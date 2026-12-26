@@ -1,15 +1,21 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
+import { makeRef } from "../../__tests__/helpers/factories.js";
 import { FakeGraphSelection } from "../../__tests__/helpers/fake-graph-selection.svelte.js";
 import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
-import { jumpTo } from "../../__tests__/helpers/graph/graph-jump.js";
 import {
 	commitAt,
 	oidAt,
 	pageFrom,
 } from "../../__tests__/helpers/graph/graph-pages.js";
+import {
+	answerRebuildsWith,
+	graphSaying,
+	openAnsweredPages,
+	openTwoPages,
+	runTimers,
+} from "../../__tests__/helpers/graph/rebuilt-graph.js";
 import { columnWidth } from "../../__tests__/helpers/graph-columns.js";
 import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
@@ -22,10 +28,6 @@ beforeEach(() => {
 });
 
 describe("refreshes that arrive while one is running", () => {
-	function graphSaying(summary: string) {
-		return graphOf([makeCommit({ oid: "5".repeat(40), summary })]);
-	}
-
 	it("wait for it", async () => {
 		host.holdNextReply("refresh_commit_graph");
 		const graph = openGraph();
@@ -65,35 +67,9 @@ describe("refreshes that arrive while one is running", () => {
 });
 
 describe("a rebuild after the user read a second page", () => {
-	/** The widest author is on the second page only. */
-	const NARROW = { author_name: "Ann" };
-	const WIDE = { author_name: "Wilhelmina Wollstonecraft" };
-	const PAGES = [pageFrom(0, NARROW), pageFrom(PAGE, WIDE)];
-
-	function answerRebuildsWith(available: number): void {
-		host.answers("refresh_commit_graph", ({ loaded }) => {
-			const asked = Math.max(loaded, PAGE);
-			const commits = PAGES.flat().slice(0, Math.min(asked, available));
-
-			return graphOf(commits, { has_more: asked < available });
-		});
-	}
-
-	async function openTwoPages() {
-		host.answers("get_commit_graph", ({ offset }) =>
-			graphOf(PAGES[offset / PAGE] ?? []),
-		);
-		const graph = openGraph();
-		await screen.findByText("commit 0");
-		await jumpTo(graph.component, oidAt(PAGE));
-		await repliesShown();
-
-		return graph;
-	}
-
 	it("asks for as many rows as the graph already holds", async () => {
-		answerRebuildsWith(2 * PAGE);
-		const graph = await openTwoPages();
+		answerRebuildsWith(host, 2 * PAGE);
+		const graph = await openAnsweredPages(host);
 
 		await graph.changes.change("graph");
 		await repliesShown();
@@ -108,8 +84,8 @@ describe("a rebuild after the user read a second page", () => {
 	});
 
 	it("keeps every commit the graph had read", async () => {
-		answerRebuildsWith(2 * PAGE);
-		const graph = await openTwoPages();
+		answerRebuildsWith(host, 2 * PAGE);
+		const graph = await openAnsweredPages(host);
 
 		await graph.changes.change("graph");
 		await repliesShown();
@@ -118,8 +94,8 @@ describe("a rebuild after the user read a second page", () => {
 	});
 
 	it("keeps the author width the second page earned", async () => {
-		answerRebuildsWith(2 * PAGE);
-		const graph = await openTwoPages();
+		answerRebuildsWith(host, 2 * PAGE);
+		const graph = await openAnsweredPages(host);
 		const widened = columnWidth(graph.container, "author");
 
 		await graph.changes.change("graph");
@@ -129,8 +105,8 @@ describe("a rebuild after the user read a second page", () => {
 	});
 
 	it("narrows the author column when the history really lost those commits", async () => {
-		answerRebuildsWith(PAGE);
-		const graph = await openTwoPages();
+		answerRebuildsWith(host, PAGE);
+		const graph = await openAnsweredPages(host);
 		const widened = columnWidth(graph.container, "author");
 
 		await graph.changes.change("graph");
@@ -161,26 +137,11 @@ describe("a newer graph in the cache", () => {
 		host.seedResponse("get_graph_prefix", graphOf(cached, { revision: 2 }));
 	});
 
-	async function openTwoPages() {
-		const graph = openGraph({ selection }, { scheduler });
-		await screen.findByText("commit 0");
-		await jumpTo(graph.component, oidAt(PAGE));
-		await repliesShown();
-
-		return graph;
-	}
-
-	async function runTimers(): Promise<void> {
-		await repliesShown();
-		scheduler.flush();
-		await repliesShown();
-	}
-
 	it("is read, as deep as the one on screen, while the tab is shown", async () => {
-		const graph = await openTwoPages();
+		const graph = await openTwoPages(scheduler, selection);
 
 		await graph.changes.publish(2);
-		await runTimers();
+		await runTimers(scheduler);
 
 		expect(host.sent("get_graph_prefix")).toEqual([
 			{ path: "/test/repo", loaded: 2 * PAGE },
@@ -191,22 +152,22 @@ describe("a newer graph in the cache", () => {
 	});
 
 	it("is not read while the tab is hidden", async () => {
-		const graph = await openTwoPages();
+		const graph = await openTwoPages(scheduler, selection);
 
 		await graph.rerender({ tabActive: false });
 		await graph.changes.publish(2);
-		await runTimers();
+		await runTimers(scheduler);
 
 		expect(host.count("get_graph_prefix")).toBe(0);
 	});
 
 	it("is read once the hidden tab is shown", async () => {
-		const graph = await openTwoPages();
+		const graph = await openTwoPages(scheduler, selection);
 		await graph.rerender({ tabActive: false });
 		await graph.changes.publish(2);
 
 		await graph.rerender({ tabActive: true });
-		await runTimers();
+		await runTimers(scheduler);
 
 		expect(host.count("get_graph_prefix")).toBe(1);
 		expect(graph.pages.commits[0].refs).toEqual([
@@ -215,10 +176,10 @@ describe("a newer graph in the cache", () => {
 	});
 
 	it("keeps the rows read and the selected commit, and reads no repository", async () => {
-		const graph = await openTwoPages();
+		const graph = await openTwoPages(scheduler, selection);
 
 		await graph.changes.publish(2);
-		await runTimers();
+		await runTimers(scheduler);
 
 		const row = screen
 			.getByText("commit 0")

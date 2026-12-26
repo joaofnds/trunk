@@ -1,11 +1,16 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
-import type { ComponentProps } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { commentPills } from "../../__tests__/helpers/comment-pills.js";
-import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
+import { makeCommit } from "../../__tests__/helpers/factories.js";
 import { FakeGraphSelection } from "../../__tests__/helpers/fake-graph-selection.svelte.js";
 import { FakeWipRow } from "../../__tests__/helpers/fake-wip-row.svelte.js";
 import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
+import {
+	FIRST,
+	openRowOnMain,
+	openUncommittedRow,
+	pressOnList,
+} from "../../__tests__/helpers/graph/opened-rows.js";
 import { columnsHiding } from "../../__tests__/helpers/graph-columns.js";
 import {
 	MAIN_TIP,
@@ -23,9 +28,8 @@ import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
-import type CommitGraph from "./CommitGraph.svelte";
 
-const [FIRST, SECOND] = TWO_COMMITS;
+const SECOND = TWO_COMMITS[1];
 
 let host: GraphHost;
 
@@ -162,15 +166,6 @@ describe("the list of commits", () => {
 });
 
 describe("ArrowDown", () => {
-	async function pressOnList(init: KeyboardEventInit, wipCount = 0) {
-		const selection = new FakeGraphSelection();
-		openGraph({ wipCount, selection });
-		await screen.findByText("first commit");
-		await fireEvent.keyDown(screen.getByRole("listbox"), init);
-
-		return selection.asked;
-	}
-
 	it("selects the first commit", async () => {
 		const selected = await pressOnList({ key: "ArrowDown" });
 
@@ -219,23 +214,14 @@ describe("the lanes", () => {
 });
 
 describe("the row of uncommitted changes", () => {
-	async function uncommittedRow(
-		props: Partial<ComponentProps<typeof CommitGraph>> = {},
-	) {
-		openGraph({ wipCount: 1, ...props });
-		await screen.findByText("first commit");
-
-		return screen.getByText("// WIP").closest("[data-testid=commit-row]");
-	}
-
 	it("shows as selected while no commit is", async () => {
-		const row = await uncommittedRow();
+		const row = await openUncommittedRow();
 
 		expect(row).toHaveAttribute("aria-selected", "true");
 	});
 
 	it("shows as unselected while a commit is", async () => {
-		const row = await uncommittedRow({
+		const row = await openUncommittedRow({
 			selection: FakeGraphSelection.of(FIRST.oid),
 		});
 
@@ -243,7 +229,7 @@ describe("the row of uncommitted changes", () => {
 	});
 
 	it("shows as unselected while two commits are compared", async () => {
-		const row = await uncommittedRow({
+		const row = await openUncommittedRow({
 			selection: FakeGraphSelection.comparing(FIRST.oid, SECOND.oid),
 		});
 
@@ -252,25 +238,15 @@ describe("the row of uncommitted changes", () => {
 });
 
 describe("a commit's row", () => {
-	async function rowOnMain(
-		props: Partial<ComponentProps<typeof CommitGraph>> = {},
-	) {
-		host.seedCommits([{ ...FIRST, lane_ref: makeRef({ short_name: "main" }) }]);
-		openGraph(props);
-		await repliesShown();
-
-		return screen.findByTestId("commit-row");
-	}
-
 	it("is an option of the list", async () => {
-		const row = await rowOnMain();
+		const row = await openRowOnMain(host);
 
 		expect(screen.getByRole("listbox")).toContainElement(row);
 		expect(row).toHaveAttribute("role", "option");
 	});
 
 	it("shows as selected while its commit is", async () => {
-		const row = await rowOnMain({
+		const row = await openRowOnMain(host, {
 			selection: FakeGraphSelection.of(FIRST.oid),
 		});
 
@@ -278,7 +254,7 @@ describe("a commit's row", () => {
 	});
 
 	it("names its lane while the pointer is on it", async () => {
-		const row = await rowOnMain();
+		const row = await openRowOnMain(host);
 
 		await fireEvent.mouseEnter(row);
 
@@ -286,7 +262,7 @@ describe("a commit's row", () => {
 	});
 
 	it("stops naming the lane once the pointer leaves", async () => {
-		const row = await rowOnMain();
+		const row = await openRowOnMain(host);
 		await fireEvent.mouseEnter(row);
 
 		await fireEvent.mouseLeave(row);
@@ -295,7 +271,7 @@ describe("a commit's row", () => {
 	});
 
 	it("fades the lane's name through its colour, which paints in place at any zoom", async () => {
-		const row = await rowOnMain();
+		const row = await openRowOnMain(host);
 
 		await fireEvent.mouseEnter(row);
 
@@ -305,7 +281,7 @@ describe("a commit's row", () => {
 	});
 
 	it("gives the lane's name nothing to press", async () => {
-		const row = await rowOnMain();
+		const row = await openRowOnMain(host);
 
 		await fireEvent.mouseEnter(row);
 

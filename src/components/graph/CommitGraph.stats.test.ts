@@ -1,17 +1,23 @@
-import { fireEvent, screen, waitFor } from "@testing-library/svelte";
+import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
 import { historyOf } from "../../__tests__/helpers/graph/graph-pages.js";
-import { listViewport } from "../../__tests__/helpers/graph/graph-panning.js";
+import {
+	additionsOn,
+	mountedEnd,
+	numbersShownOn,
+	rowsAsked,
+	scrollToRow,
+	statsOf,
+} from "../../__tests__/helpers/graph/graph-stats.js";
 import { columnsHiding } from "../../__tests__/helpers/graph-columns.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { layOutWindow } from "../../__tests__/helpers/graph-window.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
-import type { CommandError, GraphCommit } from "../../lib/command-replies.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import { TrunkError } from "../../lib/trunk-error.js";
 
 const BATCH = 32;
@@ -19,15 +25,6 @@ const UNAVAILABLE: CommandError = {
 	code: "io_error",
 	message: "stats unavailable",
 };
-
-function statsOf(commits: readonly GraphCommit[]) {
-	return Object.fromEntries(
-		commits.map(({ oid }) => [
-			oid,
-			{ files_changed: 1, insertions: 11, deletions: 0 },
-		]),
-	);
-}
 
 describe("the numbers in the Diff column", () => {
 	let host: GraphHost;
@@ -125,46 +122,6 @@ describe("the numbers of a history longer than the window", () => {
 		host.seedGraph(graphOf(HISTORY), statsOf(HISTORY));
 	});
 
-	function additionsOn(row: number): Element | null | undefined {
-		return screen
-			.getByText(`commit ${row}`)
-			.closest("[data-testid=commit-row]")
-			?.querySelector('[data-diff-seg="add"]');
-	}
-
-	async function numbersShownOn(row: number): Promise<void> {
-		await waitFor(() => expect(additionsOn(row)).toBeTruthy());
-	}
-
-	function mountedEnd(container: HTMLElement): number {
-		const rows = container.querySelectorAll<HTMLElement>(
-			"[data-original-index]",
-		);
-
-		return (
-			Math.max(
-				...Array.from(rows).map((row) => Number(row.dataset.originalIndex)),
-			) + 1
-		);
-	}
-
-	function rowsAsked(): number[][] {
-		return host
-			.sent("get_commit_stats")
-			.map(({ offset, count }) =>
-				Array.from({ length: Number(count) }, (_, i) => Number(offset) + i),
-			);
-	}
-
-	async function scrollToRow(
-		container: HTMLElement,
-		row: number,
-	): Promise<void> {
-		await fireEvent.scroll(listViewport(container), {
-			target: { scrollTop: row * ROW_HEIGHT },
-		});
-	}
-
 	it("are read for the mounted rows alone, a batch at a time, past a batch that has none", async () => {
 		layOutWindow({ viewportHeight: 1400 });
 		host.seedGraph(graphOf(HISTORY), statsOf(HISTORY.slice(BATCH)));
@@ -175,8 +132,8 @@ describe("the numbers of a history longer than the window", () => {
 
 		const mounted = Array.from({ length: mountedEnd(container) }, (_, i) => i);
 
-		expect(rowsAsked().flat()).toEqual(mounted);
-		expect(rowsAsked().filter((batch) => batch.length > BATCH)).toEqual([]);
+		expect(rowsAsked(host).flat()).toEqual(mounted);
+		expect(rowsAsked(host).filter((batch) => batch.length > BATCH)).toEqual([]);
 		expect(additionsOn(0)).toBeNull();
 	});
 
@@ -187,13 +144,13 @@ describe("the numbers of a history longer than the window", () => {
 		await first.entered;
 		await screen.findByText("commit 0");
 		await scrollToRow(container, 70);
-		const askedWhileBusy = rowsAsked().length;
+		const askedWhileBusy = rowsAsked(host).length;
 
 		first.release(statsOf(HISTORY.slice(0, BATCH)));
 		await numbersShownOn(70);
 
 		expect(askedWhileBusy).toBe(1);
-		expect(rowsAsked()[1][0]).toBeGreaterThan(BATCH);
+		expect(rowsAsked(host)[1][0]).toBeGreaterThan(BATCH);
 	});
 
 	it("are asked for once a row, a row without any included, as the list scrolls to and fro", async () => {
@@ -208,7 +165,7 @@ describe("the numbers of a history longer than the window", () => {
 		await scrollToRow(container, 50);
 		await numbersShownOn(30);
 
-		const asked = rowsAsked().flat();
+		const asked = rowsAsked(host).flat();
 		expect(asked).toContain(bare);
 		expect(asked).toHaveLength(new Set(asked).size);
 	});

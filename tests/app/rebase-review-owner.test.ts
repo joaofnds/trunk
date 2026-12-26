@@ -3,6 +3,7 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 import { fileOf } from "./histories/file-of.js";
+import { baseLines, changedLine } from "./histories/rebased-lines.js";
 
 const FILE = "src/rebase.ts";
 const ANCHOR = `${FILE}:L8-L8`;
@@ -200,21 +201,3 @@ describe("an interactive-rebase diff comment", () => {
 		expect(doc).toContain(NOTE_DRAFT);
 	});
 });
-
-function baseLines(): string[] {
-	return [
-		"one",
-		"two",
-		"three",
-		"four",
-		"five",
-		"six",
-		"seven",
-		"eight",
-		"nine",
-	];
-}
-
-function changedLine(lines: string[], line: number, content: string): string[] {
-	return lines.with(line - 1, content);
-}

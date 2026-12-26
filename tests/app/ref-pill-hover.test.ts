@@ -1,32 +1,14 @@
 import { tick } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
-import type { RepoSpec } from "./harness/host-client.js";
-import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
 
-const TWO_REFS_ON_ONE_COMMIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "base.txt", content: "base" },
-		{ step: "commit", message: "Base" },
-		{ step: "branch", name: "topic" },
-	],
-};
-
-async function openWithPill() {
-	const app = await setup({ repo: TWO_REFS_ON_ONE_COMMIT });
-	await app.repo.open();
-	await waitFor("the main pill", () =>
-		app.refPills.labels().includes("main") ? true : null,
-	);
-
-	return app;
-}
+import { teardown } from "./harness/index.js";
+import { openTwoRefs } from "./histories/two-refs.js";
 
 describe("ref pills", () => {
 	afterEach(teardown);
 
 	it("lists every ref of the commit under a hovered overflow badge", async () => {
-		const app = await openWithPill();
+		const app = await openTwoRefs();
 
 		await app.refPills.hoverOverflowBadge("main");
 
@@ -34,7 +16,7 @@ describe("ref pills", () => {
 	});
 
 	it("lists every ref of the commit under a hovered pill", async () => {
-		const app = await openWithPill();
+		const app = await openTwoRefs();
 
 		await app.refPills.hover("main");
 		await tick();
@@ -43,7 +25,7 @@ describe("ref pills", () => {
 	});
 
 	it("keeps the list open while the pointer moves from the badge into it", async () => {
-		const app = await openWithPill();
+		const app = await openTwoRefs();
 		await app.refPills.hoverOverflowBadge("main");
 
 		app.refPills.leaveOverflowBadge("main");
@@ -55,7 +37,7 @@ describe("ref pills", () => {
 	});
 
 	it("closes the list 50ms after the pointer leaves the badge for elsewhere", async () => {
-		const app = await openWithPill();
+		const app = await openTwoRefs();
 		await app.refPills.hoverOverflowBadge("main");
 
 		app.refPills.leaveOverflowBadge("main");
@@ -69,7 +51,7 @@ describe("ref pills", () => {
 	});
 
 	it("leaves keyboard focus on the commit list when a pill is pressed", async () => {
-		const app = await openWithPill();
+		const app = await openTwoRefs();
 
 		await app.refPills.press("main");
 
@@ -77,7 +59,7 @@ describe("ref pills", () => {
 	});
 
 	it("leaves keyboard focus on the commit list when a listed ref is pressed", async () => {
-		const app = await openWithPill();
+		const app = await openTwoRefs();
 		await app.refPills.hoverOverflowBadge("main");
 
 		app.refPills.pressHoveredRef("topic");
@@ -86,7 +68,7 @@ describe("ref pills", () => {
 	});
 
 	it("opens the ref's menu on a right click of its pill", async () => {
-		const app = await openWithPill();
+		const app = await openTwoRefs();
 
 		await app.refPills.openMenu("main");
 

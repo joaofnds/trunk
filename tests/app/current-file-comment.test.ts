@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import { openTheUntouchedFile } from "./histories/untouched-file.js";
 
 const UNTOUCHED = "src/untouched.ts";
 
@@ -19,12 +20,6 @@ const ONE_UNTOUCHED_FILE: RepoSpec = {
 		{ step: "file", path: "other.txt", content: "edited\n" },
 	],
 };
-
-async function openTheUntouchedFile(app: Awaited<ReturnType<typeof setup>>) {
-	await app.repo.open();
-	await app.review.openPanel();
-	await app.openTrackedFile("untouched");
-}
 
 describe("commenting on a file no pending change touches", () => {
 	afterEach(teardown);

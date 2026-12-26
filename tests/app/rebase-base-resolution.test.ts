@@ -2,19 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
-
-const FOUR_COMMITS: RepoSpec = {
-	steps: [
-		{ step: "file", path: "c1.txt", content: "1" },
-		{ step: "commit", message: "C1" },
-		{ step: "file", path: "c2.txt", content: "2" },
-		{ step: "commit", message: "C2" },
-		{ step: "file", path: "c3.txt", content: "3" },
-		{ step: "commit", message: "C3" },
-		{ step: "file", path: "c4.txt", content: "4" },
-		{ step: "commit", message: "C4" },
-	],
-};
+import { FOUR_COMMITS } from "./histories/four-commits.js";
 
 const FORKED: RepoSpec = {
 	steps: [

@@ -7,6 +7,7 @@ import {
 	openRepository,
 	SIDES,
 } from "./histories/uncommitted-line.js";
+import { sendWholeFileComment } from "./histories/whole-file-comment.js";
 
 interface View {
 	readonly view: string;
@@ -22,15 +23,6 @@ const VIEWS: View[] = [
 const SIDES_IN_EVERY_VIEW = SIDES.flatMap((side) =>
 	VIEWS.map((view) => ({ ...side, ...view })),
 );
-
-async function sendWholeFileComment(
-	app: AppDriver,
-	text: string,
-): Promise<void> {
-	await app.composer.commentOnFile();
-	await app.composer.write(text);
-	await app.composer.submit();
-}
 
 describe("a comment sent on an open working-tree diff", () => {
 	afterEach(teardown);

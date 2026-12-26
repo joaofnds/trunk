@@ -1,50 +1,33 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { pressText } from "../../__tests__/helpers/press-text.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
+import {
+	anchor,
+	comment,
+	numberedLines,
+	showExcerpt,
+	showLongExcerpt,
+} from "../../__tests__/helpers/review/shown-excerpt.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
-import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import {
 	EXCERPT,
 	EXCERPT_CODE,
 	EXCERPT_NUMBER,
 } from "../../__tests__/helpers/thread-parts.js";
-import type { Anchor, Thread } from "../../lib/command-replies.js";
 import { copiedCode } from "../../lib/diff/code-copy.js";
 import ThreadExcerpt from "./ThreadExcerpt.svelte";
 
-const anchor: Anchor = {
-	commit_oid: "abc123",
-	file_path: "src/foo.ts",
-	source: "Diff",
-	side: "New",
-	start_line: 10,
-	end_line: 11,
-};
-const comment: Thread = new ThreadBuilder({
-	cached_excerpt: "+const x = 2;\n const y = 3;",
-})
-	.onLines(anchor)
-	.build();
-
-function renderExcerpt({ thread = comment, dimmed = false } = {}) {
-	return render(ThreadExcerpt, { props: { thread, dimmed, open: false } });
-}
-
-function linesOf(count: number): string[] {
-	return Array.from({ length: count }, (_, at) => `line ${at + 1}`);
-}
-
 describe(ThreadExcerpt, () => {
 	it("numbers its lines beside the code", () => {
-		const { container } = renderExcerpt();
+		const { container } = showExcerpt();
 
 		expect(textsOf(container, EXCERPT_NUMBER)).toEqual(["10", "11"]);
 	});
 
 	it("draws nothing for a thread that saved no code", () => {
-		const { container } = renderExcerpt({
+		const { container } = showExcerpt({
 			thread: { ...comment, cached_excerpt: null },
 		});
 
@@ -52,7 +35,7 @@ describe(ThreadExcerpt, () => {
 	});
 
 	it("colours the excerpt's code by the spans the backend sends", () => {
-		const { container } = renderExcerpt({
+		const { container } = showExcerpt({
 			thread: {
 				...comment,
 				cached_excerpt: "+let x",
@@ -81,7 +64,7 @@ describe(ThreadExcerpt, () => {
 		});
 
 		it("copies a full-file excerpt's lines without its unchanged-lines marker", () => {
-			const { container } = renderExcerpt({
+			const { container } = showExcerpt({
 				thread: {
 					...comment,
 					anchor: {
@@ -109,22 +92,12 @@ describe(ThreadExcerpt, () => {
 	});
 
 	describe("capping a long excerpt at 10 lines", () => {
-		const long = linesOf(25);
+		const long = numberedLines(25);
 
 		beforeEach(() => void recordReveals());
 
-		function renderLong(excerpt: readonly string[]) {
-			return renderExcerpt({
-				thread: {
-					...comment,
-					anchor: { ...anchor, start_line: 1, end_line: excerpt.length },
-					cached_excerpt: excerpt.map((line) => `+${line}`).join("\n"),
-				},
-			});
-		}
-
 		it("shows its first 10 lines and how many more it holds", () => {
-			const { container } = renderLong(long);
+			const { container } = showLongExcerpt(long);
 
 			expect(textsOf(container, EXCERPT_CODE)).toEqual(long.slice(0, 10));
 			expect(
@@ -133,7 +106,7 @@ describe(ThreadExcerpt, () => {
 		});
 
 		it("shows every line once asked", async () => {
-			const { container } = renderLong(long);
+			const { container } = showLongExcerpt(long);
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Show 15 more lines" }),
@@ -143,7 +116,7 @@ describe(ThreadExcerpt, () => {
 		});
 
 		it("folds back to its first 10 lines", async () => {
-			const { container } = renderLong(long);
+			const { container } = showLongExcerpt(long);
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Show 15 more lines" }),
 			);
@@ -156,7 +129,7 @@ describe(ThreadExcerpt, () => {
 		});
 
 		it("brings its control back into view once folded, so the reader stays on the card", async () => {
-			const { container } = renderLong(long);
+			const { container } = showLongExcerpt(long);
 			const rowsAtScroll: number[] = [];
 			const revealed = recordReveals(() =>
 				rowsAtScroll.push(textsOf(container, EXCERPT_CODE).length),
@@ -177,7 +150,7 @@ describe(ThreadExcerpt, () => {
 		});
 
 		it("counts lines of code, not an unchanged-lines marker, toward its 10 and its rest", () => {
-			const { container } = renderExcerpt({
+			const { container } = showExcerpt({
 				thread: {
 					...comment,
 					anchor: {
@@ -187,9 +160,9 @@ describe(ThreadExcerpt, () => {
 						end_line: 320,
 					},
 					cached_excerpt: [
-						...linesOf(4),
+						...numberedLines(4),
 						"\u2026 300 lines unchanged \u2026",
-						...linesOf(10),
+						...numberedLines(10),
 					].join("\n"),
 				},
 			});
@@ -201,7 +174,7 @@ describe(ThreadExcerpt, () => {
 		});
 
 		it("names one folded line in the singular", () => {
-			renderLong(linesOf(11));
+			showLongExcerpt(numberedLines(11));
 
 			expect(
 				screen.getByRole("button", { name: "Show 1 more line" }),
@@ -209,9 +182,9 @@ describe(ThreadExcerpt, () => {
 		});
 
 		it("shows an excerpt of exactly 10 lines whole, with nothing to open", () => {
-			const { container } = renderLong(linesOf(10));
+			const { container } = showLongExcerpt(numberedLines(10));
 
-			expect(textsOf(container, EXCERPT_CODE)).toEqual(linesOf(10));
+			expect(textsOf(container, EXCERPT_CODE)).toEqual(numberedLines(10));
 			expect(
 				screen.queryByRole("button", { name: /more line|fewer lines/ }),
 			).not.toBeInTheDocument();

@@ -7,6 +7,10 @@ import {
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
 import {
+	openComposerOnAddedLine,
+	submitComposer,
+} from "../../__tests__/helpers/diff/comment-on-added-line.js";
+import {
 	fullFileGutterOf,
 	gutterOf,
 	pressLine,
@@ -324,27 +328,10 @@ describe("DiffPanel comments on lines", () => {
 		expect(await screen.findByText("Comments on lines 2-3")).toBeTruthy();
 	});
 
-	async function openComposerOnAddLine() {
-		await fireEvent.mouseDown(gutterOf("const x = 2;"));
-		await tick();
-		await fireEvent.click(
-			screen.getByRole("button", { name: /^Comment Lines \(/ }),
-		);
-		await tick();
-	}
-
-	async function submitComposer(note: string) {
-		const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
-		await fireEvent.input(textarea, { target: { value: note } });
-		await tick();
-		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
-		await flushPrefs();
-	}
-
 	it("creates no review when the composer opens", async () => {
 		await showCommitDiff();
 
-		await openComposerOnAddLine();
+		await openComposerOnAddedLine();
 
 		expect(screen.getByRole("textbox")).toBeTruthy();
 		expect(host.commands).toEqual(
@@ -358,7 +345,7 @@ describe("DiffPanel comments on lines", () => {
 
 	it("creates the review by submitting the comment", async () => {
 		await showCommitDiff();
-		await openComposerOnAddLine();
+		await openComposerOnAddedLine();
 
 		await submitComposer("first note");
 
@@ -367,7 +354,7 @@ describe("DiffPanel comments on lines", () => {
 
 	it("submits a comment while review threads are hidden", async () => {
 		await showCommitDiff({ review: { filter: "none" } });
-		await openComposerOnAddLine();
+		await openComposerOnAddedLine();
 
 		await submitComposer("note while hidden");
 

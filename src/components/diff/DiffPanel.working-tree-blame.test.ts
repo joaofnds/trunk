@@ -1,11 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import type { ComponentProps } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-	added,
-	hunkWith,
-	unchanged,
-} from "../../__tests__/helpers/changed-file.js";
+import { added, hunkWith } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { creditsReply } from "../../__tests__/helpers/credits-reply.js";
 import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
@@ -15,7 +10,6 @@ import {
 	BLAME,
 	CREDIT,
 	creditedChangeProps,
-	creditedCommitProps,
 	mountOverTree,
 	RUN,
 	renderCreditedChanges,
@@ -28,10 +22,15 @@ import {
 	flushPrefs,
 	showDiff,
 } from "../../__tests__/helpers/diff/shown-diff.js";
+import {
+	answerWholeFile,
+	mountWholeFile,
+	WHOLE,
+	wholeFileProps,
+} from "../../__tests__/helpers/diff/whole-file-credits.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { CommandArguments } from "../../lib/command-arguments.js";
-import type { FileDiff, LineCredits } from "../../lib/command-replies.js";
+import type { FileDiff } from "../../lib/command-replies.js";
 
 let host: RepositoryReadHost;
 
@@ -52,19 +51,6 @@ describe("DiffPanel blame of the working tree", () => {
 	);
 
 	describe("in a file shown whole", () => {
-		const WHOLE: FileDiff = {
-			...testDiff,
-			hunks: [
-				{
-					...hunkWith("@@ -1,3 +1,3 @@", [
-						unchanged("import { foo } from 'bar';", 1),
-						unchanged("const x = 2;", 2),
-						unchanged("export { x };", 3),
-					]),
-					fingerprint: "whole",
-				},
-			],
-		};
 		const ADDS_TOP: FileDiff = {
 			...WHOLE,
 			hunks: [
@@ -77,48 +63,9 @@ describe("DiffPanel blame of the working tree", () => {
 			],
 		};
 
-		function answerWhole(unstaged: FileDiff | null) {
-			host.seedResponse("diff_unstaged", unstaged);
-			host.answers("line_credits", (args) =>
-				wholeReply(args, unstaged !== null),
-			);
-		}
-
-		function wholeReply(
-			args: CommandArguments["line_credits"],
-			addsTop: boolean,
-		): LineCredits {
-			const { first, last } = args.lines;
-			const reply = creditsReply(args, "Ana Lima");
-			if (!addsTop || first > 1) return reply;
-
-			const [run] = reply.runs;
-			const rest =
-				last > 1 ? [{ ...run, line: 2, count: last - 1, source_line: 8 }] : [];
-			return {
-				...reply,
-				runs: [
-					{ line: 1, count: 1, kind: "uncommitted", change: "unstaged" },
-					...rest,
-				],
-			};
-		}
-
-		function wholeProps(): ComponentProps<typeof DiffPanel> {
-			return creditedCommitProps({
-				file: WHOLE,
-				commitDetail: null,
-				kind: "current_file",
-			});
-		}
-
-		function mountWhole() {
-			return mountOverTree(wholeProps());
-		}
-
 		it("credits a line to the commit that wrote it", async () => {
-			answerWhole(null);
-			await showDiff(wholeProps());
+			answerWholeFile(host, null);
+			await showDiff(wholeFileProps());
 
 			await fireEvent.click(screen.getByText("const x = 2;"));
 
@@ -128,8 +75,8 @@ describe("DiffPanel blame of the working tree", () => {
 		});
 
 		it("names a line the working tree added by the unstaged change", async () => {
-			answerWhole(ADDS_TOP);
-			await showDiff(wholeProps());
+			answerWholeFile(host, ADDS_TOP);
+			await showDiff(wholeFileProps());
 
 			await fireEvent.click(screen.getByText("import { foo } from 'bar';"));
 
@@ -137,8 +84,8 @@ describe("DiffPanel blame of the working tree", () => {
 		});
 
 		it("asks for the line as the working tree shows it", async () => {
-			answerWhole(null);
-			await showDiff(wholeProps());
+			answerWholeFile(host, null);
+			await showDiff(wholeFileProps());
 
 			await fireEvent.click(screen.getByText("const x = 2;"));
 			await screen.findByRole("button", { name: CREDIT });
@@ -147,14 +94,14 @@ describe("DiffPanel blame of the working tree", () => {
 		});
 
 		it("reads the reader's line afresh once what the working tree changes moves", async () => {
-			answerWhole(null);
-			const tree = mountWhole();
+			answerWholeFile(host, null);
+			const tree = mountWholeFile();
 			await flushPrefs();
 			await fireEvent.click(
 				await screen.findByText("import { foo } from 'bar';"),
 			);
 			await screen.findByRole("button", { name: CREDIT });
-			answerWhole(ADDS_TOP);
+			answerWholeFile(host, ADDS_TOP);
 
 			tree.change();
 
@@ -162,13 +109,13 @@ describe("DiffPanel blame of the working tree", () => {
 		});
 
 		it("reads the lines of the blame column again once what the working tree changes moves", async () => {
-			answerWhole(null);
-			const tree = mountWhole();
+			answerWholeFile(host, null);
+			const tree = mountWholeFile();
 			await fireEvent.click(await screen.findByRole("button", { name: BLAME }));
 			await waitFor(() =>
 				expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(3),
 			);
-			answerWhole(ADDS_TOP);
+			answerWholeFile(host, ADDS_TOP);
 
 			tree.change();
 
@@ -178,8 +125,8 @@ describe("DiffPanel blame of the working tree", () => {
 		});
 
 		it("leaves the credit as read when a refresh finds the same change", async () => {
-			answerWhole(null);
-			const tree = mountWhole();
+			answerWholeFile(host, null);
+			const tree = mountWholeFile();
 			await flushPrefs();
 			await fireEvent.click(await screen.findByText("const x = 2;"));
 			await screen.findByRole("button", { name: CREDIT });
@@ -193,8 +140,8 @@ describe("DiffPanel blame of the working tree", () => {
 		});
 
 		it("reads the change once while a parent hands down the same props", async () => {
-			answerWhole(null);
-			const props = wholeProps();
+			answerWholeFile(host, null);
+			const props = wholeFileProps();
 			const { rerender } = render(DiffPanel, {
 				props,
 				context: clockContext(),
@@ -210,7 +157,7 @@ describe("DiffPanel blame of the working tree", () => {
 		it("keeps a newer read of the change over an older one that lands late", async () => {
 			const older = host.holdNextReply("diff_unstaged");
 			host.answers("line_credits", (args) => creditsReply(args, "Ana Lima"));
-			const tree = mountWhole();
+			const tree = mountWholeFile();
 			await flushPrefs();
 			tree.change();
 			await fireEvent.click(
@@ -230,7 +177,7 @@ describe("DiffPanel blame of the working tree", () => {
 				message: "index locked",
 			});
 
-			render(DiffPanel, { props: wholeProps(), context: clockContext() });
+			render(DiffPanel, { props: wholeFileProps(), context: clockContext() });
 
 			await waitFor(() =>
 				expect(toastsShown()).toEqual([
@@ -241,7 +188,7 @@ describe("DiffPanel blame of the working tree", () => {
 
 		it("says nothing of an older read that fails after a newer one", async () => {
 			const older = host.holdNextReply("diff_unstaged");
-			const tree = mountWhole();
+			const tree = mountWholeFile();
 			await flushPrefs();
 			tree.change();
 			await flushPrefs();
@@ -253,8 +200,8 @@ describe("DiffPanel blame of the working tree", () => {
 		});
 
 		it("lets the keys move the credit through its code", () => {
-			answerWhole(null);
-			render(DiffPanel, { props: wholeProps(), context: clockContext() });
+			answerWholeFile(host, null);
+			render(DiffPanel, { props: wholeFileProps(), context: clockContext() });
 
 			expect(screen.getByRole("textbox", { name: "Code" })).toBeInTheDocument();
 		});

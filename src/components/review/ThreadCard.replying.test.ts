@@ -5,6 +5,10 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
+	heldReply,
+	sentReply,
+} from "../../__tests__/helpers/review/sent-reply.js";
+import {
 	lineComment,
 	showThread,
 } from "../../__tests__/helpers/review/thread-card.js";
@@ -24,14 +28,6 @@ beforeEach(() => {
 	host.accepts("add_reply");
 });
 
-function sent(text: string) {
-	return { path: "/repo", threadId: "c1", text, delivery: "send" };
-}
-
-function held(text: string) {
-	return { path: "/repo", threadId: "c1", text, delivery: "hold" };
-}
-
 describe(ThreadCard, () => {
 	describe("the reply field", () => {
 		it("rests on one line beside the thread's actions", () => {
@@ -49,7 +45,7 @@ describe(ThreadCard, () => {
 
 			await press("Reply");
 
-			expect(host.sent("add_reply")).toEqual([sent("on it")]);
+			expect(host.sent("add_reply")).toEqual([sentReply("on it")]);
 		});
 
 		it("sends what it holds from the keyboard", async () => {
@@ -58,7 +54,7 @@ describe(ThreadCard, () => {
 
 			await sendWithKeys("Reply");
 
-			expect(host.sent("add_reply")).toEqual([sent("on it")]);
+			expect(host.sent("add_reply")).toEqual([sentReply("on it")]);
 		});
 
 		it("empties once the reply is sent", async () => {
@@ -99,7 +95,10 @@ describe(ThreadCard, () => {
 			await writeIn("Reply", "second");
 			await press("Reply");
 
-			expect(host.sent("add_reply")).toEqual([sent("first"), sent("second")]);
+			expect(host.sent("add_reply")).toEqual([
+				sentReply("first"),
+				sentReply("second"),
+			]);
 		});
 	});
 
@@ -110,7 +109,7 @@ describe(ThreadCard, () => {
 
 			await press("Start a batch");
 
-			expect(host.sent("add_reply")).toEqual([held("on it")]);
+			expect(host.sent("add_reply")).toEqual([heldReply("on it")]);
 		});
 
 		it("shows the batch busy, not the reply, while it saves", async () => {
@@ -135,7 +134,7 @@ describe(ThreadCard, () => {
 
 				await press("Add to batch");
 
-				expect(host.sent("add_reply")).toEqual([held("on it")]);
+				expect(host.sent("add_reply")).toEqual([heldReply("on it")]);
 			});
 
 			it("offers no way to send a reply alone", async () => {
@@ -194,8 +193,8 @@ describe(ThreadCard, () => {
 			await press("Reply");
 
 			expect(host.sent("add_reply")).toEqual([
-				sent("reply for the first card"),
-				sent("reply after the first"),
+				sentReply("reply for the first card"),
+				sentReply("reply after the first"),
 			]);
 		});
 
@@ -212,8 +211,8 @@ describe(ThreadCard, () => {
 			await press("Reply");
 
 			expect(host.sent("add_reply")).toEqual([
-				sent("returning reply"),
-				sent("one more thought"),
+				sentReply("returning reply"),
+				sentReply("one more thought"),
 			]);
 		});
 	});

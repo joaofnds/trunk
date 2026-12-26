@@ -14,7 +14,9 @@ import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
 import {
 	flushPrefs,
 	showDiff,
+	showFileDiff,
 } from "../../__tests__/helpers/diff/shown-diff.js";
+import { splitRows } from "../../__tests__/helpers/diff/split-halves.js";
 import {
 	ADDED_LINE,
 	CHANGED_WORD,
@@ -23,7 +25,6 @@ import {
 	DIFF_LINE,
 	DIFF_ROWS,
 	SPLIT_HALF,
-	SPLIT_ROW,
 } from "../../__tests__/helpers/diff-parts.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
@@ -138,20 +139,14 @@ describe("DiffPanel", () => {
 		["Side-by-side view"],
 		["More view options"],
 	])("the %s control", (title) => {
-		function open(file: FileDiff) {
-			return showDiff({
-				file: file,
-			});
-		}
-
 		it("is not offered for a binary file, which has no lines to view", async () => {
-			await open(binaryDiff);
+			await showFileDiff(binaryDiff);
 
 			expect(screen.queryByRole("button", { name: title })).toBeNull();
 		});
 
 		it("is offered for a text file", async () => {
-			await open(testDiff);
+			await showFileDiff(testDiff);
 
 			expect(screen.getByRole("button", { name: title })).toBeInTheDocument();
 		});
@@ -243,10 +238,6 @@ describe("DiffPanel showing a whole file", () => {
 });
 
 describe("DiffPanel in the split layout", () => {
-	function rowsShown() {
-		return Array.from(document.querySelectorAll(SPLIT_ROW));
-	}
-
 	beforeEach(() => {
 		host.preferences.set("diff_layout_mode", "split");
 	});
@@ -254,7 +245,7 @@ describe("DiffPanel in the split layout", () => {
 	it("seats the two sides of the diff in one row", async () => {
 		await showDiff();
 
-		expect(rowsShown().map((row) => textsOf(row, SPLIT_HALF).length)).toEqual([
+		expect(splitRows().map((row) => textsOf(row, SPLIT_HALF).length)).toEqual([
 			2, 2, 2, 2,
 		]);
 	});
@@ -262,20 +253,20 @@ describe("DiffPanel in the split layout", () => {
 	it("opens from the toolbar", async () => {
 		host.preferences.set("diff_layout_mode", "inline");
 		await showDiff();
-		expect(rowsShown()).toEqual([]);
+		expect(splitRows()).toEqual([]);
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Side-by-side view" }),
 		);
 		await flushPrefs();
 
-		expect(rowsShown()).not.toEqual([]);
+		expect(splitRows()).not.toEqual([]);
 	});
 
 	it("numbers each side with its own line", async () => {
 		await showDiff();
 
-		expect(rowsShown().map(numbersBeside)).toEqual([
+		expect(splitRows().map(numbersBeside)).toEqual([
 			["1", "1"],
 			["2", "2"],
 			["3"],

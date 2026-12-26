@@ -2,6 +2,7 @@ import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
 import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
+import { reopened } from "../../__tests__/helpers/graph/reopened-graph.js";
 import { StoredColumnWidths } from "../../__tests__/helpers/graph/stored-column-widths.js";
 import {
 	columnWidth,
@@ -20,16 +21,6 @@ beforeEach(() => {
 	host = GraphHost.untilTestEnds();
 	stored = new StoredColumnWidths(host);
 });
-
-async function reopened(
-	graph: { unmount: () => void },
-	repoPath = "/test/repo",
-): Promise<HTMLElement> {
-	graph.unmount();
-
-	const again = await openReadGraph({ repoPath });
-	return again.container;
-}
 
 describe("a column's width once the graph opens again", () => {
 	it("is the one the user dragged it to", async () => {

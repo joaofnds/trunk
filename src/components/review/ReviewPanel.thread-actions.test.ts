@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { editMessage } from "../../__tests__/helpers/review/edit-message.js";
 import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	lineThread,
@@ -23,16 +24,6 @@ beforeEach(() => {
 	});
 });
 
-async function edit(
-	what: "Edit comment" | "Edit reply",
-	text: string,
-): Promise<void> {
-	await fireEvent.click(screen.getByRole("button", { name: what }));
-	await fireEvent.input(screen.getByRole("textbox", { name: what }), {
-		target: { value: text },
-	});
-}
-
 describe("editing a comment", () => {
 	it("starts from what the comment says", async () => {
 		await host.open();
@@ -46,7 +37,7 @@ describe("editing a comment", () => {
 
 	it("saves the new text", async () => {
 		await host.open();
-		await edit("Edit comment", "edited text");
+		await editMessage("Edit comment", "edited text");
 
 		await fireEvent.click(screen.getByText("Save"));
 		await repliesShown();
@@ -59,14 +50,14 @@ describe("editing a comment", () => {
 	it("saves nothing while the text is only spaces", async () => {
 		await host.open();
 
-		await edit("Edit comment", "  ");
+		await editMessage("Edit comment", "  ");
 
 		expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 	});
 
 	it("saves nothing on Cancel", async () => {
 		await host.open();
-		await edit("Edit comment", "edited text");
+		await editMessage("Edit comment", "edited text");
 
 		await fireEvent.click(screen.getByText("Cancel"));
 		await repliesShown();
@@ -78,7 +69,7 @@ describe("editing a comment", () => {
 	it("keeps the text while the filter hides the thread and the panel is closed", async () => {
 		const props = host.propsWith();
 		const first = await host.open(props);
-		await edit("Edit comment", "unfinished edit");
+		await editMessage("Edit comment", "unfinished edit");
 		await first.rerender({ threadFilter: SETTLED });
 		expect(screen.queryByDisplayValue("unfinished edit")).not.toBeVisible();
 		first.unmount();
@@ -105,7 +96,7 @@ describe("replying to a thread", () => {
 
 	it("saves an edit to a reply", async () => {
 		await host.open();
-		await edit("Edit reply", "corrected");
+		await editMessage("Edit reply", "corrected");
 
 		await fireEvent.click(screen.getByText("Save"));
 		await repliesShown();
@@ -118,7 +109,7 @@ describe("replying to a thread", () => {
 	it("keeps an edit to a reply while the panel is closed", async () => {
 		const props = host.propsWith();
 		const first = await host.open(props);
-		await edit("Edit reply", "unfinished edit");
+		await editMessage("Edit reply", "unfinished edit");
 		first.unmount();
 
 		await host.open(props);

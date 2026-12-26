@@ -10,6 +10,11 @@ import {
 	flushPrefs,
 	showDiff,
 } from "../../__tests__/helpers/diff/shown-diff.js";
+import {
+	hunkActionsShown,
+	sentLines,
+	showWorkingDiff,
+} from "../../__tests__/helpers/diff/working-diff.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
@@ -29,14 +34,6 @@ beforeEach(() => {
 });
 
 describe("DiffPanel staging", () => {
-	const HUNK_ACTIONS = ["Stage Hunk", "Discard Hunk", "Unstage Hunk"];
-
-	function hunkActions() {
-		return HUNK_ACTIONS.filter((name) =>
-			screen.queryByRole("button", { name }),
-		);
-	}
-
 	describe.each(["inline", "split"] as const)("in the %s layout", (layout) => {
 		beforeEach(() => {
 			host.preferences.set("diff_layout_mode", layout);
@@ -51,7 +48,7 @@ describe("DiffPanel staging", () => {
 			async ({ kind, offered }) => {
 				await showDiff({ kind, repoPath: "/repo" });
 
-				expect(hunkActions()).toEqual(offered);
+				expect(hunkActionsShown()).toEqual(offered);
 			},
 		);
 
@@ -62,7 +59,7 @@ describe("DiffPanel staging", () => {
 				repoPath: "/repo",
 			});
 
-			expect(hunkActions()).toEqual([]);
+			expect(hunkActionsShown()).toEqual([]);
 		});
 
 		it("stages the hunk as the diff shows it while whitespace changes are ignored", async () => {
@@ -81,25 +78,8 @@ describe("DiffPanel staging", () => {
 	});
 
 	describe("when the selection holds context lines", () => {
-		function renderWorkingDiff(
-			kind: "unstaged" | "staged",
-			takesComments = true,
-		) {
-			return showDiff({
-				review: { takesComments },
-				kind,
-				repoPath: "/repo",
-			});
-		}
-
-		function sentLines(
-			command: "stage_lines" | "unstage_lines" | "discard_lines",
-		): readonly number[] | undefined {
-			return host.sent(command)[0]?.lineIndices;
-		}
-
 		it("draws no comment action when its changed lines are all removed ones on the working tree", async () => {
-			await renderWorkingDiff("unstaged");
+			await showWorkingDiff("unstaged");
 
 			await selectLines("import { foo } from 'bar';", "const x = 1;");
 
@@ -109,7 +89,7 @@ describe("DiffPanel staging", () => {
 		});
 
 		it("counts only the changed lines on its staging actions", async () => {
-			await renderWorkingDiff("unstaged");
+			await showWorkingDiff("unstaged");
 
 			await selectLines("const x = 2;", "export { x };");
 
@@ -122,33 +102,37 @@ describe("DiffPanel staging", () => {
 		});
 
 		it("stages only the changed lines", async () => {
-			await renderWorkingDiff("unstaged");
+			await showWorkingDiff("unstaged");
 			await selectLines("const x = 2;", "export { x };");
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Stage Lines (2)" }),
 			);
 
-			await waitFor(() => expect(sentLines("stage_lines")).toEqual([2, 3]));
+			await waitFor(() =>
+				expect(sentLines(host, "stage_lines")).toEqual([2, 3]),
+			);
 		});
 
 		it("discards only the changed lines", async () => {
 			host.dialog.confirms();
-			await renderWorkingDiff("unstaged");
+			await showWorkingDiff("unstaged");
 			await selectLines("const x = 2;", "export { x };");
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Discard Lines (2)" }),
 			);
 
-			await waitFor(() => expect(sentLines("discard_lines")).toEqual([2, 3]));
+			await waitFor(() =>
+				expect(sentLines(host, "discard_lines")).toEqual([2, 3]),
+			);
 			expect(host.dialog.questions).toEqual([
 				"Discard 2 selected lines? This cannot be undone.",
 			]);
 		});
 
 		it("names one discarded line in the singular", async () => {
-			await renderWorkingDiff("unstaged");
+			await showWorkingDiff("unstaged");
 			await selectLines("const x = 2;", "const x = 2;");
 
 			await fireEvent.click(
@@ -164,7 +148,7 @@ describe("DiffPanel staging", () => {
 
 		it("reports one discarded line in the singular", async () => {
 			host.dialog.confirms();
-			await renderWorkingDiff("unstaged");
+			await showWorkingDiff("unstaged");
 			await selectLines("const x = 2;", "const x = 2;");
 
 			await fireEvent.click(
@@ -179,14 +163,16 @@ describe("DiffPanel staging", () => {
 		});
 
 		it("unstages only the changed lines", async () => {
-			await renderWorkingDiff("staged");
+			await showWorkingDiff("staged");
 			await selectLines("const x = 2;", "export { x };");
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Unstage Lines (2)" }),
 			);
 
-			await waitFor(() => expect(sentLines("unstage_lines")).toEqual([2, 3]));
+			await waitFor(() =>
+				expect(sentLines(host, "unstage_lines")).toEqual([2, 3]),
+			);
 		});
 
 		it.each([
@@ -195,7 +181,7 @@ describe("DiffPanel staging", () => {
 		] as const)(
 			"acts on the whole hunk from $kind changes while no changed line is selected",
 			async ({ kind, action, command }) => {
-				await renderWorkingDiff(kind);
+				await showWorkingDiff(kind);
 				await selectLines("export { x };", "export { x };");
 
 				await fireEvent.click(screen.getByRole("button", { name: action }));
@@ -279,7 +265,7 @@ describe("DiffPanel staging", () => {
 		});
 
 		it("draws no line number control on a context line where neither comments nor history are taken", async () => {
-			await renderWorkingDiff("unstaged", false);
+			await showWorkingDiff("unstaged", false);
 
 			expect(
 				rowOf("export { x };").querySelector("[data-gutter-grip]"),

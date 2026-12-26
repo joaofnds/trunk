@@ -1,31 +1,23 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { FakeWipRow } from "../../__tests__/helpers/fake-wip-row.svelte.js";
+import {
+	showUncommittedSummary,
+	summaryLabel,
+} from "../../__tests__/helpers/graph/shown-uncommitted-summary.js";
 import { NOTHING_CHANGED } from "../../__tests__/helpers/wip-stats.js";
 import UncommittedSummary from "./UncommittedSummary.svelte";
 
 describe(UncommittedSummary, () => {
-	function show(...shown: ConstructorParameters<typeof FakeWipRow>) {
-		const wip = new FakeWipRow(...shown);
-		render(UncommittedSummary, { wip, onfocus: () => {} });
-
-		return wip.asked;
-	}
-
-	function label(): HTMLElement {
-		return screen.getByRole("button", { name: /edit commit summary/ });
-	}
-
 	it("asks for the draft's summary when it is clicked", async () => {
-		const asked = show();
+		const asked = showUncommittedSummary();
 
-		await fireEvent.click(label());
+		await fireEvent.click(summaryLabel());
 
 		expect(asked).toEqual(["edit the draft"]);
 	});
 
 	it("draws no box behind its message", () => {
-		show({ summary: "a draft" });
+		showUncommittedSummary({ summary: "a draft" });
 
 		const message = screen.getByTestId("commit-row-summary");
 		expect(message.outerHTML).not.toMatch(/\bbg-/);
@@ -33,9 +25,9 @@ describe(UncommittedSummary, () => {
 
 	describe("while the draft has no subject", () => {
 		it("reads // WIP in muted italics", () => {
-			show({ summary: "" });
+			showUncommittedSummary({ summary: "" });
 
-			expect(within(label()).getByText("// WIP")).toHaveClass(
+			expect(within(summaryLabel()).getByText("// WIP")).toHaveClass(
 				"italic",
 				"text-text-muted",
 			);
@@ -44,16 +36,16 @@ describe(UncommittedSummary, () => {
 
 	describe("while the draft has a subject", () => {
 		it("draws it the way a committed row does", () => {
-			show({ summary: "feat(ui): label the draft" });
+			showUncommittedSummary({ summary: "feat(ui): label the draft" });
 
-			expect(label()).toHaveTextContent("feat(ui): label the draft");
-			expect(within(label()).getByText("feat(ui)").style.color).toBe(
+			expect(summaryLabel()).toHaveTextContent("feat(ui): label the draft");
+			expect(within(summaryLabel()).getByText("feat(ui)").style.color).toBe(
 				"var(--color-success)",
 			);
 		});
 
 		it("draws it upright", () => {
-			show({ summary: "feat(ui): label the draft" });
+			showUncommittedSummary({ summary: "feat(ui): label the draft" });
 
 			expect(screen.getByTestId("uncommitted-summary-text")).not.toHaveClass(
 				"italic",
@@ -61,15 +53,17 @@ describe(UncommittedSummary, () => {
 		});
 
 		it("is named by the text it shows", () => {
-			show({ summary: "fix: draft" });
+			showUncommittedSummary({ summary: "fix: draft" });
 
-			expect(label()).toHaveAccessibleName("fix: draft, edit commit summary");
+			expect(summaryLabel()).toHaveAccessibleName(
+				"fix: draft, edit commit summary",
+			);
 		});
 	});
 
 	describe("its pencil", () => {
 		it("shows only under the pointer while the draft's field is elsewhere", () => {
-			show({ summaryFocused: false });
+			showUncommittedSummary({ summaryFocused: false });
 
 			expect(screen.getByTestId("wip-edit-mark")).toHaveClass(
 				"invisible",
@@ -78,7 +72,7 @@ describe(UncommittedSummary, () => {
 		});
 
 		it("shows in the accent while the draft's field has the focus", () => {
-			show({ summaryFocused: true });
+			showUncommittedSummary({ summaryFocused: true });
 
 			const pencil = screen.getByTestId("wip-edit-mark");
 			expect(pencil).toHaveClass("text-accent");
@@ -88,7 +82,9 @@ describe(UncommittedSummary, () => {
 
 	describe("its file counts", () => {
 		it("count each kind of change that has files", () => {
-			show({ stats: { ...NOTHING_CHANGED, modified: 5, new: 1, deleted: 2 } });
+			showUncommittedSummary({
+				stats: { ...NOTHING_CHANGED, modified: 5, new: 1, deleted: 2 },
+			});
 
 			expect(
 				screen.getAllByText(/^[A-Z!] \d+$/).map((count) => count.textContent),
@@ -96,13 +92,13 @@ describe(UncommittedSummary, () => {
 		});
 
 		it("stay outside the label", () => {
-			show({ stats: { ...NOTHING_CHANGED, modified: 2 } });
+			showUncommittedSummary({ stats: { ...NOTHING_CHANGED, modified: 2 } });
 
-			expect(label()).not.toHaveTextContent("M 2");
+			expect(summaryLabel()).not.toHaveTextContent("M 2");
 		});
 
 		it("are absent while no file is counted", () => {
-			show({ stats: NOTHING_CHANGED });
+			showUncommittedSummary({ stats: NOTHING_CHANGED });
 
 			expect(screen.queryAllByText(/^[A-Z!] \d+$/)).toEqual([]);
 		});

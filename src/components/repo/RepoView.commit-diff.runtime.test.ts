@@ -7,6 +7,10 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { CommitHistory } from "../../__tests__/helpers/repo/commit-history.js";
 import {
+	closeDiffButton,
+	commitDetailPane,
+} from "../../__tests__/helpers/repo/repo-panes.js";
+import {
 	clickCommit,
 	commitRow,
 	listed,
@@ -165,8 +169,6 @@ describe("a commit file's diff", () => {
 });
 
 describe("stepping to an older commit with a file's diff open", () => {
-	const detail = () => screen.getByTestId("commit-detail");
-
 	it("opens the same file when that commit changes it", async () => {
 		const history = await CommitHistory.open(host, {
 			first: ["notes"],
@@ -205,7 +207,7 @@ describe("stepping to an older commit with a file's diff open", () => {
 
 		expect(screen.queryByText("Loading diff…")).toBeNull();
 		expect(screen.getByText("notes in first")).toBeVisible();
-		expect(detail()).toHaveTextContent("first change");
+		expect(commitDetailPane()).toHaveTextContent("first change");
 	});
 
 	it("shows the commit and its diff together once the diff is read", async () => {
@@ -221,8 +223,8 @@ describe("stepping to an older commit with a file's diff open", () => {
 		next.release(history.diff("notes", "second"));
 
 		expect(await screen.findByText("notes in second")).toBeVisible();
-		expect(detail()).toHaveTextContent("second change");
-		expect(detail()).not.toHaveTextContent("first change");
+		expect(commitDetailPane()).toHaveTextContent("second change");
+		expect(commitDetailPane()).not.toHaveTextContent("first change");
 	});
 
 	it("moves to the commit and says so when its diff cannot be read", async () => {
@@ -236,7 +238,7 @@ describe("stepping to an older commit with a file's diff open", () => {
 		await history.stepToOlder();
 
 		expect(await screen.findByText("Could not load diff")).toBeVisible();
-		expect(detail()).toHaveTextContent("second change");
+		expect(commitDetailPane()).toHaveTextContent("second change");
 		expect(screen.queryByText("notes in first")).toBeNull();
 	});
 
@@ -252,7 +254,7 @@ describe("stepping to an older commit with a file's diff open", () => {
 		await repliesShown();
 
 		expect(screen.getByText("notes in first")).toBeVisible();
-		expect(detail()).toHaveTextContent("first change");
+		expect(commitDetailPane()).toHaveTextContent("first change");
 	});
 
 	it("stays on the shown commit when the diff closes before the next is read", async () => {
@@ -269,7 +271,7 @@ describe("stepping to an older commit with a file's diff open", () => {
 		next.release(history.diff("notes", "second"));
 		await repliesShown();
 
-		expect(detail()).toHaveTextContent("first change");
+		expect(commitDetailPane()).toHaveTextContent("first change");
 		expect(screen.queryByText("notes in second")).toBeNull();
 	});
 
@@ -347,8 +349,8 @@ describe("stepping to an older commit with a file's diff open", () => {
 
 				expect(screen.getByText("notes in third")).toBeVisible();
 				expect(screen.queryByText("notes in second")).toBeNull();
-				expect(detail()).toHaveTextContent("third change");
-				expect(detail()).not.toHaveTextContent("second.txt");
+				expect(commitDetailPane()).toHaveTextContent("third change");
+				expect(commitDetailPane()).not.toHaveTextContent("second.txt");
 			},
 		);
 	});
@@ -356,7 +358,6 @@ describe("stepping to an older commit with a file's diff open", () => {
 
 describe("moving to a commit with no diff open", () => {
 	const files = { first: ["notes"], second: ["notes"] };
-	const openDiff = () => screen.queryByRole("button", { name: "Close diff" });
 
 	it("opens no diff when none was open", async () => {
 		const history = await CommitHistory.open(host, files);
@@ -368,7 +369,7 @@ describe("moving to a commit with no diff open", () => {
 		expect(screen.getByTestId("commit-detail")).toHaveTextContent(
 			"second change",
 		);
-		expect(openDiff()).toBeNull();
+		expect(closeDiffButton()).toBeNull();
 	});
 
 	it("opens no diff after the last one was closed", async () => {
@@ -382,7 +383,7 @@ describe("moving to a commit with no diff open", () => {
 		expect(screen.getByTestId("commit-detail")).toHaveTextContent(
 			"second change",
 		);
-		expect(openDiff()).toBeNull();
+		expect(closeDiffButton()).toBeNull();
 	});
 
 	it("opens no diff after the commit's details were closed over one", async () => {
@@ -396,6 +397,6 @@ describe("moving to a commit with no diff open", () => {
 		expect(screen.getByTestId("commit-detail")).toHaveTextContent(
 			"second change",
 		);
-		expect(openDiff()).toBeNull();
+		expect(closeDiffButton()).toBeNull();
 	});
 });

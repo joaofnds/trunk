@@ -1,8 +1,14 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { findButton } from "../../__tests__/helpers/button-named.js";
 import { makeRef } from "../../__tests__/helpers/factories.js";
 import { aBranchName } from "../../__tests__/helpers/git-names.js";
 import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
+import {
+	hoverPill,
+	listedRefs,
+	openGraphOnRefs,
+} from "../../__tests__/helpers/graph/graph-refs.js";
 import {
 	FEATURE_TIP,
 	MAIN_TIP,
@@ -12,17 +18,12 @@ import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { LANDED } from "../../__tests__/helpers/outcomes.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
-import type { RefLabel } from "../../lib/command-replies.js";
 
 let host: GraphHost;
 
 beforeEach(() => {
 	host = GraphHost.untilTestEnds();
 });
-
-function pill(label: string): Promise<HTMLElement> {
-	return screen.findByRole("button", { name: label });
-}
 
 // git resolves a bare shorthand by trying refs/tags before refs/heads and
 // refs/remotes, so a tag named `origin/topic` would capture every action aimed at
@@ -64,7 +65,7 @@ describe("the ref an action names to Git", () => {
 		host.seedResponse("checkout_remote_branch", aBranchName("topic"));
 		openGraph();
 
-		await fireEvent.dblClick(await pill("origin/topic"));
+		await fireEvent.dblClick(await findButton("origin/topic"));
 		await repliesShown();
 
 		expect(host.sent("checkout_remote_branch")).toEqual([
@@ -98,25 +99,8 @@ describe("a ref pill under the pointer", () => {
 		short_name: "feature/a-name-far-too-long-for-the-column-it-sits-in",
 	});
 
-	async function openGraphOnRefs(...refs: readonly RefLabel[]): Promise<void> {
-		host.seedCommits([{ ...MAIN_TIP, refs }]);
-		openGraph();
-		await screen.findAllByTestId("commit-row");
-		await repliesShown();
-	}
-
-	async function hoverPill(label: string): Promise<void> {
-		await fireEvent.mouseEnter(await pill(label));
-	}
-
-	function listedRefs(): (string | null)[] {
-		return screen
-			.getAllByRole("menuitem")
-			.map((ref) => ref.getAttribute("aria-label"));
-	}
-
 	it("lists every ref of a commit that holds more than one", async () => {
-		await openGraphOnRefs(MAIN, REMOTE);
+		await openGraphOnRefs(host, MAIN, REMOTE);
 
 		await hoverPill("main");
 
@@ -127,7 +111,7 @@ describe("a ref pill under the pointer", () => {
 	});
 
 	it("opens nothing over a single ref whose name fits", async () => {
-		await openGraphOnRefs(MAIN);
+		await openGraphOnRefs(host, MAIN);
 
 		await hoverPill("main");
 
@@ -136,7 +120,7 @@ describe("a ref pill under the pointer", () => {
 
 	it("checks out a listed branch on a double click", async () => {
 		host.seedResponse("checkout_remote_branch", aBranchName("topic"));
-		await openGraphOnRefs(MAIN, REMOTE);
+		await openGraphOnRefs(host, MAIN, REMOTE);
 		await hoverPill("main");
 
 		await fireEvent.dblClick(
@@ -150,7 +134,7 @@ describe("a ref pill under the pointer", () => {
 	});
 
 	it("opens a listed ref's own menu on a right click", async () => {
-		await openGraphOnRefs(MAIN, REMOTE);
+		await openGraphOnRefs(host, MAIN, REMOTE);
 		await hoverPill("main");
 
 		await host.openMenuOn(
@@ -161,9 +145,9 @@ describe("a ref pill under the pointer", () => {
 	});
 
 	it("checks nothing out on a double click of a tag", async () => {
-		await openGraphOnRefs(TAG);
+		await openGraphOnRefs(host, TAG);
 
-		await fireEvent.dblClick(await pill("v1.0.0"));
+		await fireEvent.dblClick(await findButton("v1.0.0"));
 		await repliesShown();
 
 		expect(
@@ -173,7 +157,7 @@ describe("a ref pill under the pointer", () => {
 
 	describe("whose name the column cut short", () => {
 		beforeEach(async () => {
-			await openGraphOnRefs(LONG);
+			await openGraphOnRefs(host, LONG);
 			await hoverPill(LONG.short_name);
 		});
 

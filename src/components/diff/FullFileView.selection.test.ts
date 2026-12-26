@@ -6,44 +6,22 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { lineOf } from "../../__tests__/helpers/diff/diff-lines.js";
 import { threadsWith } from "../../__tests__/helpers/diff/diff-threads.js";
 import { FakeFullFileCommands } from "../../__tests__/helpers/diff/fake-full-file-commands.js";
 import { fullFileProps } from "../../__tests__/helpers/diff/full-file-props.js";
-import { composerOn } from "../../__tests__/helpers/diff/open-composer.js";
 import {
-	DIFF_LINE,
-	DIFF_VIEWPORT,
-	LINE_CODE,
-} from "../../__tests__/helpers/diff-parts.js";
+	commentAction,
+	dragOver,
+	numberOf,
+	scrollToLine,
+	selectedLines,
+} from "../../__tests__/helpers/diff/full-file-selection.js";
+import { composerOn } from "../../__tests__/helpers/diff/open-composer.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import FullFileView from "./FullFileView.svelte";
 
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
-
-function numberOf(text: string): HTMLElement {
-	return within(rowOf(text)).getByRole("button", { name: /^Select/ });
-}
-
-function rowOf(text: string): HTMLElement {
-	const row = screen.getByText(text).closest<HTMLElement>(DIFF_LINE);
-	if (!row) throw new Error(`no line reads "${text}"`);
-
-	return row;
-}
-
-function commentAction(): HTMLElement | null {
-	return screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ });
-}
-
-function selectedLines(): (string | undefined)[] {
-	return Array.from(document.querySelectorAll(`${DIFF_LINE}.in-selection`)).map(
-		(row) => row.querySelector(LINE_CODE)?.textContent.trim(),
-	);
-}
-
-async function dragOver(text: string, buttons = 1): Promise<void> {
-	await fireEvent.mouseOver(screen.getByText(text), { buttons });
-}
 
 describe("FullFileView line selection", () => {
 	it("offers no comment while nothing is selected", () => {
@@ -70,7 +48,7 @@ describe("FullFileView line selection", () => {
 		render(FullFileView, { props: fullFileProps(), context: clockContext() });
 
 		expect(
-			within(rowOf("removed one")).queryByRole("button"),
+			within(lineOf("removed one")).queryByRole("button"),
 		).not.toBeInTheDocument();
 	});
 
@@ -145,14 +123,6 @@ describe("FullFileView line selection", () => {
 				),
 			),
 		]);
-
-		async function scrollToLine(index: number): Promise<void> {
-			const viewport = document.querySelector(DIFF_VIEWPORT);
-			if (!viewport) throw new Error("the file is not on screen");
-
-			viewport.scrollTop = index * 18;
-			await fireEvent.scroll(viewport);
-		}
 
 		it("extends a selection past the lines a scroll took off screen", async () => {
 			render(FullFileView, {
@@ -266,7 +236,7 @@ describe("FullFileView comment on the selection", () => {
 
 		await fireEvent.click(numberOf("added three"), { shiftKey: true });
 
-		expect(rowOf("added three")).toContainElement(commentAction());
+		expect(lineOf("added three")).toContainElement(commentAction());
 	});
 
 	it("opens on every line selected", async () => {

@@ -1,16 +1,22 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
-	fileDiff,
+	clickStageHunk,
+	openCurrentFile,
+	openDiffThenReloadItRejectedAs,
+	pickCurrentFile,
+	reloadCurrentFileRejectedAs,
+	stageHunkWithStatusRejectedAs,
+} from "../../__tests__/helpers/repo/rejected-reloads.js";
+import {
 	listed,
 	loadedFile,
 	RepoViewHost,
 	selectChangedLine,
 } from "../../__tests__/helpers/repo-view-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { CommandError } from "../../lib/command-replies.js";
 
 let host: RepoViewHost;
 
@@ -214,13 +220,6 @@ describe("RepoView staging selection", () => {
 		);
 	});
 
-	async function clickStageHunk() {
-		await vi.dynamicImportSettled();
-		await fireEvent.click(
-			await screen.findByRole("button", { name: "Stage Hunk" }),
-		);
-	}
-
 	it.each([
 		["unstaged", "staged", "Unstage Hunk"],
 		["staged", "unstaged", "Stage Hunk"],
@@ -299,7 +298,7 @@ describe("RepoView staging selection", () => {
 
 	describe("when a change of the repository reloads the open diff", () => {
 		it("shows why a reload that was rejected failed", async () => {
-			await openDiffThenReloadItRejectedAs({
+			await openDiffThenReloadItRejectedAs(host, {
 				code: "git_error",
 				message: "index is locked",
 			});
@@ -311,7 +310,7 @@ describe("RepoView staging selection", () => {
 		it.each(["machine_not_connected", "connection_ended"] as const)(
 			"keeps the diff it shows when the reload is rejected as %s",
 			async (code) => {
-				await openDiffThenReloadItRejectedAs({
+				await openDiffThenReloadItRejectedAs(host, {
 					code,
 					message: "Not connected to delta.",
 				});
@@ -346,30 +345,11 @@ describe("RepoView staging selection", () => {
 
 			expect(screen.getByText("index is locked")).toBeVisible();
 		});
-
-		async function openDiffThenReloadItRejectedAs(rejection: CommandError) {
-			const file = loadedFile("one", "first file content");
-			host.seedResponse("get_status", {
-				unstaged: [listed("one")],
-				staged: [],
-				conflicted: [],
-			});
-			host.seedResponse("diff_unstaged", file);
-			await host.openRepository();
-			await fireEvent.click(await screen.findByText(file.path));
-			await screen.findByText("first file content");
-			const reload = host.holdNextReply("diff_unstaged");
-
-			await host.emitRepoChanged("/repo", { kind: "command", revision: null });
-			await reload.entered;
-			reload.reject(rejection);
-			await repliesShown();
-		}
 	});
 
 	describe("when the status reload after a hunk action is rejected", () => {
 		it("reports the rejection", async () => {
-			await stageHunkWithStatusRejectedAs({
+			await stageHunkWithStatusRejectedAs(host, {
 				code: "git_error",
 				message: "index is locked",
 			});
@@ -380,7 +360,7 @@ describe("RepoView staging selection", () => {
 		it.each(["machine_not_connected", "connection_ended"] as const)(
 			"says nothing of one rejected as %s",
 			async (code) => {
-				await stageHunkWithStatusRejectedAs({
+				await stageHunkWithStatusRejectedAs(host, {
 					code,
 					message: "Not connected to delta.",
 				});
@@ -388,25 +368,6 @@ describe("RepoView staging selection", () => {
 				expect(messagesShown()).toEqual([]);
 			},
 		);
-
-		async function stageHunkWithStatusRejectedAs(rejection: CommandError) {
-			const file = loadedFile("one", "first file content");
-			host.seedResponse("get_status", {
-				unstaged: [listed("one")],
-				staged: [],
-				conflicted: [],
-			});
-			host.seedResponse("diff_unstaged", file);
-			await host.openRepository();
-			await fireEvent.click(await screen.findByText(file.path));
-			host.seedResponse("stage_hunk", { file_still_changed: true });
-			const status = host.holdNextReply("get_status");
-
-			await clickStageHunk();
-			await status.entered;
-			status.reject(rejection);
-			await repliesShown();
-		}
 	});
 });
 
@@ -414,7 +375,7 @@ describe("RepoView current file", () => {
 	it("reports a file the user opened that is rejected for want of a connection", async () => {
 		const opened = host.holdNextReply("open_current_file");
 
-		await pickCurrentFile();
+		await pickCurrentFile(host);
 		await opened.entered;
 		opened.reject({
 			code: "machine_not_connected",
@@ -427,7 +388,7 @@ describe("RepoView current file", () => {
 
 	it("drops the failure it shows while a retry of the file is under way", async () => {
 		const opened = host.holdNextReply("open_current_file");
-		await pickCurrentFile();
+		await pickCurrentFile(host);
 		await opened.entered;
 		opened.reject({ code: "git_error", message: "index is locked" });
 		await screen.findByText("index is locked");
@@ -441,9 +402,9 @@ describe("RepoView current file", () => {
 
 	describe("when a change of the repository reloads the open file", () => {
 		it("shows why a reload that was rejected failed", async () => {
-			await openCurrentFile();
+			await openCurrentFile(host);
 
-			await reloadCurrentFileRejectedAs({
+			await reloadCurrentFileRejectedAs(host, {
 				code: "git_error",
 				message: "index is locked",
 			});
@@ -455,9 +416,9 @@ describe("RepoView current file", () => {
 		it.each(["machine_not_connected", "connection_ended"] as const)(
 			"keeps the file it shows when the reload is rejected as %s",
 			async (code) => {
-				await openCurrentFile();
+				await openCurrentFile(host);
 
-				await reloadCurrentFileRejectedAs({
+				await reloadCurrentFileRejectedAs(host, {
 					code,
 					message: "Not connected to delta.",
 				});
@@ -469,43 +430,17 @@ describe("RepoView current file", () => {
 
 		it("keeps the failure it shows when the reload is rejected for want of a connection", async () => {
 			const opened = host.holdNextReply("open_current_file");
-			await pickCurrentFile();
+			await pickCurrentFile(host);
 			await opened.entered;
 			opened.reject({ code: "git_error", message: "index is locked" });
 			await screen.findByText("index is locked");
 
-			await reloadCurrentFileRejectedAs({
+			await reloadCurrentFileRejectedAs(host, {
 				code: "connection_ended",
 				message: "The connection to delta ended before it answered.",
 			});
 
 			expect(screen.getByText("index is locked")).toBeVisible();
 		});
-
-		async function openCurrentFile() {
-			host.seedResponse("open_current_file", fileDiff("current"));
-			await pickCurrentFile();
-			await screen.findByText("current file content");
-		}
-
-		async function reloadCurrentFileRejectedAs(rejection: CommandError) {
-			const reload = host.holdNextReply("open_current_file");
-			await host.emitRepoChanged("/repo", { kind: "command", revision: null });
-			await reload.entered;
-			reload.reject(rejection);
-			await repliesShown();
-		}
 	});
-
-	async function pickCurrentFile() {
-		host.seedResponse("list_tracked_files", [
-			{ path: "current.txt", changed: false },
-		]);
-		const view = await host.openRepository();
-		await view.reviewing(true);
-		await fireEvent.click(await screen.findByText(/Comment on a file/));
-		await fireEvent.click(
-			await screen.findByRole("option", { name: "current.txt" }),
-		);
-	}
 });

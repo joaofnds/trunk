@@ -1,6 +1,12 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import {
+	copyButton,
+	copyThreads,
+	filterBy,
+	filterField,
+	openWithFilter,
+} from "../../__tests__/helpers/review/copied-threads.js";
 import { FIXTURE_REVIEW_ID } from "../../__tests__/helpers/review-fixture.js";
 import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
@@ -29,20 +35,11 @@ beforeEach(() => {
 	host.seedResponse("generate_review_doc", "the doc");
 });
 
-function copyButton(): HTMLElement {
-	return screen.getByRole("button", { name: /^Copy \d+ (?:shown )?threads?$/ });
-}
-
-async function copy(): Promise<void> {
-	await fireEvent.click(copyButton());
-	await repliesShown();
-}
-
 describe("Copy", () => {
 	it("copies the doc of every thread the panel shows", async () => {
 		await host.open();
 
-		await copy();
+		await copyThreads();
 
 		expect(host.sent("generate_review_doc")).toEqual([
 			{
@@ -57,7 +54,7 @@ describe("Copy", () => {
 	it("says how many threads it copied", async () => {
 		await host.open();
 
-		await copy();
+		await copyThreads();
 
 		expect(toastsShown()).toEqual([
 			{
@@ -73,7 +70,7 @@ describe("Copy", () => {
 	])("copies $view alone when only they show", async ({ filter, copied }) => {
 		await host.open({ threadFilter: filter });
 
-		await copy();
+		await copyThreads();
 
 		expect(host.sent("generate_review_doc")).toMatchObject([
 			{ threadIds: [copied] },
@@ -99,7 +96,7 @@ describe("Copy", () => {
 		host.clipboard.refuseWrites("plugin disabled");
 		await host.open();
 
-		await copy();
+		await copyThreads();
 
 		expect(toastsShown()).toEqual([
 			{ message: "Failed to copy: plugin disabled", kind: "error" },
@@ -113,30 +110,13 @@ describe("Copy", () => {
 		});
 		await host.open();
 
-		await copy();
+		await copyThreads();
 
 		expect(errorsShown()).toEqual(["Failed to copy: No comments to include"]);
 	});
 });
 
 describe("a text filter over the threads", () => {
-	function field(): HTMLElement {
-		return screen.getByRole("textbox", { name: "Filter threads" });
-	}
-
-	async function filterBy(text: string): Promise<void> {
-		await fireEvent.input(field(), { target: { value: text } });
-	}
-
-	async function openWithFilter(
-		props: Parameters<ReviewPanelHost["open"]>[0] = {},
-	): Promise<void> {
-		await host.open(props);
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Filter threads" }),
-		);
-	}
-
 	it("opens with the focus in it on /", async () => {
 		await host.open();
 		const panel = screen.getByRole("region", { name: "Review threads" });
@@ -144,7 +124,7 @@ describe("a text filter over the threads", () => {
 
 		await fireEvent.keyDown(panel, { key: "/" });
 
-		expect(field()).toHaveFocus();
+		expect(filterField()).toHaveFocus();
 	});
 
 	describe("over a thread with more replies than it shows", () => {
@@ -160,7 +140,7 @@ describe("a text filter over the threads", () => {
 					{ ...OPEN, text: "checkpoints" },
 				],
 			});
-			await openWithFilter({ threadFilter: SETTLED });
+			await openWithFilter(host, { threadFilter: SETTLED });
 		});
 
 		it("unfolds an earlier reply that matches, whatever its case", async () => {
@@ -172,7 +152,7 @@ describe("a text filter over the threads", () => {
 		it("folds the reply again on Escape", async () => {
 			await filterBy("CHECKPOINT");
 
-			await fireEvent.keyDown(field(), { key: "Escape" });
+			await fireEvent.keyDown(filterField(), { key: "Escape" });
 
 			expect(document.querySelector(EARLY)).toBeNull();
 		});
@@ -180,7 +160,7 @@ describe("a text filter over the threads", () => {
 		it("copies the matches of the pressed preset alone", async () => {
 			await filterBy("CHECKPOINT");
 
-			await copy();
+			await copyThreads();
 
 			expect(host.sent("generate_review_doc")).toMatchObject([
 				{ threadIds: ["c2"] },
@@ -190,7 +170,7 @@ describe("a text filter over the threads", () => {
 
 	it("leaves nothing to copy once the commit of its matches is folded", async () => {
 		host.holds({ threads: [OPEN] });
-		await openWithFilter();
+		await openWithFilter(host);
 		await filterBy("look");
 
 		await fireEvent.click(
@@ -206,7 +186,7 @@ describe("a text filter over the threads", () => {
 		host.holds({
 			threads: [OPEN, currentFileThread("cf", "track this"), DONE],
 		});
-		await openWithFilter();
+		await openWithFilter(host);
 
 		await filterBy("SRC/");
 
@@ -216,7 +196,7 @@ describe("a text filter over the threads", () => {
 	});
 
 	it("says when nothing matches", async () => {
-		await openWithFilter();
+		await openWithFilter(host);
 
 		await filterBy("missing.file");
 
@@ -224,14 +204,14 @@ describe("a text filter over the threads", () => {
 	});
 
 	it("leaves the pressed preset as it was when it is cleared", async () => {
-		await openWithFilter({ threadFilter: NEEDS_ME });
+		await openWithFilter(host, { threadFilter: NEEDS_ME });
 		await filterBy("missing.file");
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Clear text filter" }),
 		);
 
-		expect(field()).toHaveValue("");
+		expect(filterField()).toHaveValue("");
 		expect(screen.getByRole("button", { name: /Needs me/ })).toHaveAttribute(
 			"aria-pressed",
 			"true",

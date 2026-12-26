@@ -1,5 +1,4 @@
 import { screen } from "@testing-library/svelte";
-import { createRawSnippet } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
 	aChange,
@@ -11,29 +10,16 @@ import {
 	aDocument,
 	showRendered,
 } from "../../__tests__/helpers/diff/rendered-diff.js";
+import { draftOnDocument } from "../../__tests__/helpers/diff/rendered-draft.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import type { DiffComposer } from "../../lib/review/composer-place.js";
 import RenderedDiff from "./RenderedDiff.svelte";
-
-const card = createRawSnippet<Parameters<DiffComposer["card"]>>(
-	(placement) => ({ render: () => `<div>Draft in ${placement()}</div>` }),
-);
-const footer = createRawSnippet<[DiffComposer["card"]]>(() => ({
-	render: () => "<div>Draft in footer</div>",
-}));
 
 let host: RepositoryReadHost;
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
-
-function draftOn(side: "Old" | "New", startLine: number, endLine: number) {
-	const place = { path: "README.md", side, startLine, endLine } as const;
-
-	return { place: { ...place, wholeFile: false }, card, footer };
-}
 
 describe(RenderedDiff, () => {
 	describe("with a comment being written", () => {
@@ -45,7 +31,7 @@ describe(RenderedDiff, () => {
 		it("holds the draft under the removed block its old lines are in", async () => {
 			const { container } = await showRendered(host, twoRemovals, {
 				layoutMode: "split",
-				composer: draftOn("Old", 2, 4),
+				composer: draftOnDocument("Old", 2, 4),
 			});
 
 			expect(container).toHaveTextContent(
@@ -56,7 +42,7 @@ describe(RenderedDiff, () => {
 		it("says a side is missing once though the draft cuts the columns", async () => {
 			await showRendered(host, twoRemovals, {
 				layoutMode: "split",
-				composer: draftOn("Old", 2, 4),
+				composer: draftOnDocument("Old", 2, 4),
 			});
 
 			expect(screen.getAllByText("Not present at this revision")).toHaveLength(
@@ -67,7 +53,7 @@ describe(RenderedDiff, () => {
 		it("holds the draft in the footer for new lines no block is on", async () => {
 			const { container } = await showRendered(host, twoRemovals, {
 				layoutMode: "split",
-				composer: draftOn("New", 2, 4),
+				composer: draftOnDocument("New", 2, 4),
 			});
 
 			expect(container).toHaveTextContent(
@@ -85,7 +71,7 @@ describe(RenderedDiff, () => {
 					),
 					changedLines: [1],
 				},
-				{ contentMode: "hunk", composer: draftOn("New", 9, 9) },
+				{ contentMode: "hunk", composer: draftOnDocument("New", 9, 9) },
 			);
 
 			expect(container).toHaveTextContent(/^New block\s*Draft in footer$/);
@@ -100,7 +86,7 @@ describe(RenderedDiff, () => {
 			};
 
 			const { container } = await showRendered(host, aDocument(list), {
-				composer: draftOn("Old", 2, 2),
+				composer: draftOnDocument("Old", 2, 2),
 			});
 
 			expect(container).toHaveTextContent(/deleted.*Draft in block/);

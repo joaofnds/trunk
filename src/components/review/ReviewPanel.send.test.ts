@@ -2,6 +2,10 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
+	confirmSending,
+	sendOffer,
+} from "../../__tests__/helpers/review/send-question.js";
+import {
 	aReview,
 	FIXTURE_REVIEW_ID,
 } from "../../__tests__/helpers/review-fixture.js";
@@ -22,10 +26,6 @@ beforeEach(() => {
 	host = ReviewPanelHost.untilTestEnds();
 	host.holds({ threads: [HELD] });
 });
-
-function sendOffer(): HTMLElement | null {
-	return screen.queryByRole("button", { name: /^Send/ });
-}
 
 describe("Send", () => {
 	it("counts the comments it would send, replies included", async () => {
@@ -63,13 +63,6 @@ describe("the question before sending", () => {
 		});
 	});
 
-	async function confirm(): Promise<void> {
-		await fireEvent.click(
-			within(question).getByRole("button", { name: "Send" }),
-		);
-		await repliesShown();
-	}
-
 	it("says what sending does, and sends nothing yet", () => {
 		expect(question).toHaveTextContent(
 			"The agent will be able to read and reply to 1 held comment. Nothing is deleted.",
@@ -78,7 +71,7 @@ describe("the question before sending", () => {
 	});
 
 	it("sends the review's batch on Send", async () => {
-		await confirm();
+		await confirmSending(question);
 
 		expect(host.sent("send_review")).toEqual([
 			{ path: "/repo", reviewId: FIXTURE_REVIEW_ID },
@@ -140,7 +133,7 @@ describe("the question before sending", () => {
 			message: "No active review session",
 		});
 
-		await confirm();
+		await confirmSending(question);
 
 		expect(errorsShown()).toEqual([
 			"Failed to send review: No active review session",

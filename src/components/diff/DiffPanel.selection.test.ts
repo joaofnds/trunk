@@ -20,6 +20,12 @@ import {
 	testDiff,
 } from "../../__tests__/helpers/diff/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
+import { showAcrossMissingNewline } from "../../__tests__/helpers/diff/missing-newline.js";
+import {
+	cellsOf,
+	selectedCount,
+	showCommitSideBySide,
+} from "../../__tests__/helpers/diff/selected-lines.js";
 import {
 	flushPrefs,
 	showCommitDiff,
@@ -51,17 +57,6 @@ const hunksOfDifferentLengths: FileDiff = changedFile([
 ]);
 
 describe("DiffPanel line selection", () => {
-	async function renderCommitInSplitLayout() {
-		host.preferences.set("diff_layout_mode", "split");
-		await showCommitDiff();
-	}
-
-	function selectedCount(): number {
-		const action = screen.queryByRole("button", { name: /^Comment Lines \(/ });
-
-		return Number(action?.getAttribute("aria-label")?.match(/\d+/)?.[0] ?? 0);
-	}
-
 	it("paints the whole range when dragging across lines", async () => {
 		await showCommitDiff();
 
@@ -74,7 +69,7 @@ describe("DiffPanel line selection", () => {
 	});
 
 	it("paints the whole range when dragging across split rows", async () => {
-		await renderCommitInSplitLayout();
+		await showCommitSideBySide(host);
 
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
 		await tick();
@@ -85,7 +80,7 @@ describe("DiffPanel line selection", () => {
 	});
 
 	it("keeps a split drag on the side it started from", async () => {
-		await renderCommitInSplitLayout();
+		await showCommitSideBySide(host);
 
 		await fireEvent.mouseDown(gutterOf("const x = 1;"));
 		await tick();
@@ -133,7 +128,7 @@ describe("DiffPanel line selection", () => {
 	});
 
 	it("selects a split row from the keyboard", async () => {
-		await renderCommitInSplitLayout();
+		await showCommitSideBySide(host);
 
 		await fireEvent.keyDown(gutterOf("const x = 2;"), { key: "Enter" });
 		await tick();
@@ -446,12 +441,6 @@ describe("DiffPanel line selection", () => {
 			host.preferences.set("diff_layout_mode", "split");
 		});
 
-		function cellsOf(text: string): HTMLElement[] {
-			return screen
-				.getAllByText(text)
-				.map((el) => el.closest("[data-line-index]") as HTMLElement);
-		}
-
 		it("selects a context line from either side's line number", async () => {
 			await showCommitDiff();
 			const [oldSide] = cellsOf("export { x };");
@@ -497,40 +486,8 @@ describe("DiffPanel line selection", () => {
 		});
 	});
 
-	async function renderAcrossMissingNewline(
-		overrides: Record<string, unknown> = {},
-	) {
-		const hunk = testDiff.hunks[0];
-		const replacement: FileDiff = {
-			...testDiff,
-			hunks: [
-				{
-					...hunk,
-					lines: [
-						hunk.lines[1],
-						{
-							origin: "NoNewline",
-							content: "\\ No newline at end of file",
-							old_lineno: null,
-							new_lineno: null,
-							spans: [],
-							pairing: { kind: "unknown" },
-						},
-						hunk.lines[2],
-					],
-				},
-			],
-		};
-		await showDiff({
-			file: replacement,
-			kind: "unstaged",
-			repoPath: "/repo",
-			...overrides,
-		});
-	}
-
 	it("counts only the two changed lines across a missing-newline marker", async () => {
-		await renderAcrossMissingNewline();
+		await showAcrossMissingNewline();
 
 		await selectLines("const x = 1;", "const x = 2;");
 
@@ -540,7 +497,7 @@ describe("DiffPanel line selection", () => {
 	});
 
 	it("draws no line number control on the marker for a missing final newline", async () => {
-		await renderAcrossMissingNewline({
+		await showAcrossMissingNewline({
 			history: diffHistory({ showLines: () => {} }),
 		});
 

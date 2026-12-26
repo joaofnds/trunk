@@ -2,9 +2,8 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { pressKey } from "../../__tests__/helpers/repo/repo-view-selection.js";
+import { placeOn } from "../../__tests__/helpers/repo/shown-place.js";
 import { WanderingReader } from "../../__tests__/helpers/repo/wandering-reader.js";
-
-const on = (oid: string) => ({ row: oid, details: oid });
 
 let reader: WanderingReader;
 
@@ -21,7 +20,7 @@ describe("going back from a commit's parent", () => {
 	it("returns to the commit whose link was followed", async () => {
 		await reader.go("back");
 
-		expect(reader.on).toEqual(on("first"));
+		expect(reader.on).toEqual(placeOn("first"));
 	});
 
 	it("retraces each link, the last one first", async () => {
@@ -31,8 +30,8 @@ describe("going back from a commit's parent", () => {
 
 		await reader.go("back");
 
-		expect(once).toEqual(on("second"));
-		expect(reader.on).toEqual(on("first"));
+		expect(once).toEqual(placeOn("second"));
+		expect(reader.on).toEqual(placeOn("first"));
 	});
 
 	it("goes to the parent again on forward", async () => {
@@ -40,7 +39,7 @@ describe("going back from a commit's parent", () => {
 
 		await reader.go("forward");
 
-		expect(reader.on).toEqual(on("second"));
+		expect(reader.on).toEqual(placeOn("second"));
 	});
 
 	it("leaves the way back open after going forward", async () => {
@@ -49,7 +48,7 @@ describe("going back from a commit's parent", () => {
 
 		await reader.go("back");
 
-		expect(reader.on).toEqual(on("first"));
+		expect(reader.on).toEqual(placeOn("first"));
 	});
 
 	it("forgets the way forward once another commit is selected", async () => {
@@ -58,7 +57,7 @@ describe("going back from a commit's parent", () => {
 
 		await reader.go("forward");
 
-		expect(reader.on).toEqual(on("fourth"));
+		expect(reader.on).toEqual(placeOn("fourth"));
 	});
 
 	it("closes a file opened since before it leaves the commit", async () => {
@@ -68,8 +67,8 @@ describe("going back from a commit's parent", () => {
 
 		await reader.go("back");
 
-		expect(once).toEqual({ ...on("second"), reads: false });
-		expect(reader.on).toEqual(on("first"));
+		expect(once).toEqual({ ...placeOn("second"), reads: false });
+		expect(reader.on).toEqual(placeOn("first"));
 	});
 });
 
@@ -98,7 +97,7 @@ it("returns to the file that was open when a parent's link was followed", async 
 
 	await reader.go("back");
 
-	expect(reader.on).toEqual(on("first"));
+	expect(reader.on).toEqual(placeOn("first"));
 	expect(reader.reads("first")).toBe(true);
 });
 
@@ -119,7 +118,7 @@ it("finds the graph scrolled where it was when a branch was pressed", async () =
 
 	await reader.go("back");
 
-	expect(reader.on).toEqual(on("fourth"));
+	expect(reader.on).toEqual(placeOn("fourth"));
 	expect(reader.graph.scrollTop).toBe(37);
 });
 
@@ -129,7 +128,7 @@ it("stays where it is on back once a branch is pressed for the commit on show", 
 
 	await reader.go("back");
 
-	expect(reader.on).toEqual(on("first"));
+	expect(reader.on).toEqual(placeOn("first"));
 });
 
 it("returns in one step from a search to the commit it started on", async () => {
@@ -140,8 +139,8 @@ it("returns in one step from a search to the commit it started on", async () => 
 
 	await reader.go("back");
 
-	expect(found).toEqual(on("first"));
-	expect(reader.on).toEqual(on("fourth"));
+	expect(found).toEqual(placeOn("first"));
+	expect(reader.on).toEqual(placeOn("fourth"));
 });
 
 describe("going back from a file open over the graph", () => {
@@ -154,7 +153,7 @@ describe("going back from a file open over the graph", () => {
 		await reader.go("back");
 
 		expect(reader.reads("first")).toBe(false);
-		expect(reader.on).toEqual(on("first"));
+		expect(reader.on).toEqual(placeOn("first"));
 	});
 
 	it("opens the file again on forward", async () => {
@@ -170,7 +169,7 @@ describe("going back from a file open over the graph", () => {
 
 		await reader.go("back");
 
-		expect(reader.on).toEqual(on("first"));
+		expect(reader.on).toEqual(placeOn("first"));
 	});
 });
 
@@ -217,6 +216,6 @@ describe("going back from the review the toolbar opened", () => {
 
 		await reader.go("back");
 
-		expect(reader.on).toEqual(on("first"));
+		expect(reader.on).toEqual(placeOn("first"));
 	});
 });

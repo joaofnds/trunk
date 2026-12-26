@@ -2,6 +2,7 @@ import { fireEvent, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
 import { listViewport } from "../../__tests__/helpers/graph/graph-panning.js";
+import { rowCell } from "../../__tests__/helpers/graph/row-cell.js";
 import {
 	columnHeader,
 	columnsHiding,
@@ -177,15 +178,6 @@ describe("a column's header", () => {
 });
 
 describe("the header and the rows beneath it", () => {
-	function rowCell(container: HTMLElement, column: string): HTMLElement {
-		const cell = container.querySelector<HTMLElement>(
-			`[data-testid=commit-row] [data-column=${column}]`,
-		);
-		if (!cell) throw new Error(`no row cell for "${column}"`);
-
-		return cell;
-	}
-
 	it("hold Message at its floor", async () => {
 		const { container } = await openReadGraph();
 

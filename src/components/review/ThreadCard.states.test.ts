@@ -1,7 +1,8 @@
-import { fireEvent, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { offeredActions } from "../../__tests__/helpers/review/offered-actions.js";
 import {
 	lineComment,
 	showInlineThread,
@@ -16,16 +17,6 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 	host.accepts("set_thread_state");
 });
-
-function offeredActions(): (string | undefined)[] {
-	const actions = within(screen.getByRole("banner")).getByRole("group", {
-		name: "Thread actions",
-	});
-
-	return within(actions)
-		.queryAllByRole("button")
-		.map((button) => button.textContent?.trim());
-}
 
 describe(ThreadCard, () => {
 	it("names the thread's state in its header", () => {

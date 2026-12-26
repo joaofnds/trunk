@@ -2,18 +2,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { git } from "./harness/git.js";
-import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
-
-const TWO_COMMITS: RepoSpec = {
-	steps: [
-		{ step: "file", path: "c1.txt", content: "1" },
-		{ step: "commit", message: "C1" },
-		{ step: "file", path: "c2.txt", content: "2" },
-		{ step: "commit", message: "C2" },
-	],
-};
+import { TWO_COMMITS } from "./histories/held-branch.js";
 
 describe("branch mutation", () => {
 	afterEach(teardown);

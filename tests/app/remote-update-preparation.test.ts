@@ -1,13 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { ONE_COMMIT } from "./drivers/one-commit.js";
-import { git } from "./harness/git.js";
+import { branchesOf } from "./harness/branches-of.js";
 import { setup, teardown } from "./harness/index.js";
-
-function branches(repoPath: string): string[] {
-	return git(repoPath, ["branch", "--format=%(refname:short)"])
-		.split("\n")
-		.filter(Boolean);
-}
 
 describe("a repository command on another machine during update preparation", () => {
 	afterEach(teardown);
@@ -20,6 +14,6 @@ describe("a repository command on another machine during update preparation", ()
 		const answer = app.createBranchOnDelta("made-during-the-update");
 
 		await expect(answer).rejects.toMatchObject({ code: "update_busy" });
-		expect(branches(app.repo.path)).not.toContain("made-during-the-update");
+		expect(branchesOf(app.repo.path)).not.toContain("made-during-the-update");
 	});
 });

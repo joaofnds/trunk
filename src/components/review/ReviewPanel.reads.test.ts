@@ -1,6 +1,10 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import {
+	failToRead,
+	readAgain,
+} from "../../__tests__/helpers/review/failing-reads.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import {
@@ -27,21 +31,8 @@ describe("a review that could not be read", () => {
 
 	beforeEach(async () => {
 		host.holds();
-		await failToRead();
+		await failToRead(host);
 	});
-
-	async function failToRead(): Promise<void> {
-		host.store.refuseToRead({
-			code: "store",
-			message: "Repository is not open",
-		});
-		await host.refresh();
-	}
-
-	async function read(): Promise<void> {
-		host.store.readAgain();
-		await host.refresh();
-	}
 
 	it("is told to the user", async () => {
 		await host.open();
@@ -53,8 +44,8 @@ describe("a review that could not be read", () => {
 		await host.open();
 		dismissToast(toasts.items[0].id);
 
-		await failToRead();
-		await failToRead();
+		await failToRead(host);
+		await failToRead(host);
 
 		expect(errorsShown()).toEqual([]);
 	});
@@ -62,15 +53,15 @@ describe("a review that could not be read", () => {
 	it("is told again when it fails after a read that worked", async () => {
 		await host.open();
 		dismissToast(toasts.items[0].id);
-		await read();
+		await readAgain(host);
 
-		await failToRead();
+		await failToRead(host);
 
 		expect(errorsShown()).toEqual([SAID]);
 	});
 
 	it("is not told once it was read", async () => {
-		await read();
+		await readAgain(host);
 
 		await host.open();
 

@@ -7,6 +7,11 @@ import {
 	oidAt,
 } from "../../__tests__/helpers/graph/graph-pages.js";
 import { listViewport } from "../../__tests__/helpers/graph/graph-panning.js";
+import {
+	firstPage,
+	lastPageAsked,
+	openPages,
+} from "../../__tests__/helpers/graph/opened-pages.js";
 import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import {
 	followScrolls,
@@ -16,8 +21,6 @@ import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
-import type { GraphCommit } from "../../lib/command-replies.js";
-import type { GraphRow } from "../../lib/graph/wip-row.js";
 
 const HISTORY = historyOf(840);
 const HIDDEN = "hidden".padStart(40, "0");
@@ -29,24 +32,6 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 	host.seedGraph(graphOf(HISTORY));
 });
-
-async function openPages() {
-	const handedOn: { rows: readonly GraphRow[]; atEnd: boolean }[] = [];
-	const graph = openGraph({
-		onrows: ({ rows, hasMore }) => handedOn.push({ rows, atEnd: !hasMore }),
-	});
-	await screen.findByText("commit 0");
-
-	return { graph, handedOn, viewport: listViewport(graph.container) };
-}
-
-function lastPageAsked() {
-	return host.sent("get_commit_graph").at(-1);
-}
-
-function firstPage(rows: readonly GraphCommit[], revision: number) {
-	return graphOf(rows.slice(0, PAGE), { revision });
-}
 
 describe("a jump deep into the history", () => {
 	it("stays in view when a refresh of fewer rows lands after it", async () => {
@@ -218,7 +203,7 @@ describe("a jump to a commit the graph hides", () => {
 		await Promise.all([hidden, visible]);
 
 		expect(graph.pages.commits.length).toBe(240 + PAGE);
-		expect(lastPageAsked()).toMatchObject({
+		expect(lastPageAsked(host)).toMatchObject({
 			offset: PAGE,
 			revision: 1,
 			through: oidAt(240),
@@ -239,7 +224,7 @@ describe("a jump to a commit the graph hides", () => {
 		await repliesShown();
 
 		expect(graph.pages.commits.length).toBe(2 * PAGE);
-		expect(lastPageAsked()).toEqual({
+		expect(lastPageAsked(host)).toEqual({
 			path: "/test/repo",
 			offset: PAGE,
 			through: null,
@@ -260,7 +245,7 @@ describe("a jump to a commit the graph hides", () => {
 		await jump;
 
 		expect(graph.pages.commits.length).toBe(240 + PAGE);
-		expect(lastPageAsked()).toMatchObject({
+		expect(lastPageAsked(host)).toMatchObject({
 			offset: PAGE,
 			revision: 2,
 			through: HIDDEN,

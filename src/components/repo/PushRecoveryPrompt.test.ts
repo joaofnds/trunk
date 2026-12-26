@@ -13,46 +13,23 @@ import {
 	failRemote,
 	idleRemote,
 } from "../../__tests__/helpers/remote-state.js";
+import {
+	commandError,
+	confirmationFor,
+	promptProps,
+	REFUSAL,
+	refusedForcePush,
+	stateAfter,
+} from "../../__tests__/helpers/repo/push-recovery.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import type { CommandError, Operation } from "../../lib/command-replies.js";
-import type { RemoteOpKind } from "../../lib/remote/remote-error.js";
-import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
-import { toasts } from "../../lib/toast.svelte.js";
+import { successesShown } from "../../__tests__/helpers/shown-toasts.js";
+import type { Operation } from "../../lib/command-replies.js";
 import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";
 
 let host: RepositoryReadHost;
 let changes: FakeRepositoryChanges;
 
 const PUSH_TARGET = aPushTarget("origin", "feature");
-
-function err(code: CommandError["code"], message = "boom"): CommandError {
-	return { code, message };
-}
-
-async function stateWith(
-	error: CommandError,
-	kind: RemoteOpKind = "push",
-): Promise<RemoteState> {
-	const rs = idleRemote();
-	await failRemote(rs, host, { kind, error });
-
-	return rs;
-}
-
-function propsFor(rs: RemoteState, overrides = {}) {
-	return {
-		repoPath: "/repo",
-		remoteState: rs,
-		changes,
-		...overrides,
-	};
-}
-
-function announced(): string[] {
-	return toasts.items
-		.filter(({ kind }) => kind === "success")
-		.map(({ message }) => message);
-}
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
@@ -67,7 +44,7 @@ beforeEach(() => {
 describe(PushRecoveryPrompt, () => {
 	it("renders nothing when there is no error", () => {
 		const { container } = render(PushRecoveryPrompt, {
-			props: propsFor(idleRemote()),
+			props: promptProps(changes, idleRemote()),
 			context: clockContext(),
 		});
 		expect(container.textContent?.trim()).toBe("");
@@ -75,7 +52,10 @@ describe(PushRecoveryPrompt, () => {
 
 	it("offers Pull, Force Push and Cancel for a diverged push, naming branch and remote", async () => {
 		render(PushRecoveryPrompt, {
-			props: propsFor(await stateWith(err("non_fast_forward"))),
+			props: promptProps(
+				changes,
+				await stateAfter(host, commandError("non_fast_forward")),
+			),
 			context: clockContext(),
 		});
 
@@ -93,7 +73,10 @@ describe(PushRecoveryPrompt, () => {
 
 	it("paints Force Push in the danger tone beside a plain Cancel", async () => {
 		render(PushRecoveryPrompt, {
-			props: propsFor(await stateWith(err("non_fast_forward"))),
+			props: promptProps(
+				changes,
+				await stateAfter(host, commandError("non_fast_forward")),
+			),
 			context: clockContext(),
 		});
 
@@ -105,7 +88,10 @@ describe(PushRecoveryPrompt, () => {
 
 	it("offers Pull and Cancel only on a lease/if-includes refusal", async () => {
 		render(PushRecoveryPrompt, {
-			props: propsFor(await stateWith(err("push_lease_refused"))),
+			props: promptProps(
+				changes,
+				await stateAfter(host, commandError("push_lease_refused")),
+			),
 			context: clockContext(),
 		});
 
@@ -124,14 +110,14 @@ describe(PushRecoveryPrompt, () => {
 		"pulls once from the banner of a push refused with %s, and pushes nothing more",
 		async (code) => {
 			render(PushRecoveryPrompt, {
-				props: propsFor(await stateWith(err(code))),
+				props: promptProps(changes, await stateAfter(host, commandError(code))),
 				context: clockContext(),
 			});
 
 			await fireEvent.click(await screen.findByText("Pull"));
 
 			await waitFor(() =>
-				expect(announced()).toEqual([
+				expect(successesShown()).toEqual([
 					"Pulled. Push again to send your commits.",
 				]),
 			);
@@ -149,10 +135,10 @@ describe(PushRecoveryPrompt, () => {
 describe("PushRecoveryPrompt force push", () => {
 	it("confirms once naming branch and remote, then force-pushes", async () => {
 		host.dialog.confirms();
-		const rs = await stateWith(err("non_fast_forward"));
+		const rs = await stateAfter(host, commandError("non_fast_forward"));
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(rs),
+			props: promptProps(changes, rs),
 			context: clockContext(),
 		});
 		await fireEvent.click(await screen.findByText("Force Push"));
@@ -176,10 +162,10 @@ describe("PushRecoveryPrompt force push", () => {
 	// barrier: the second, accepted click cannot land before the first has finished.
 	it("sends nothing when the confirmation is declined", async () => {
 		host.dialog.dismisses();
-		const rs = await stateWith(err("non_fast_forward"));
+		const rs = await stateAfter(host, commandError("non_fast_forward"));
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(rs),
+			props: promptProps(changes, rs),
 			context: clockContext(),
 		});
 		const forcePush = await screen.findByText("Force Push");
@@ -195,7 +181,10 @@ describe("PushRecoveryPrompt force push", () => {
 	it("closes as soon as its own pull starts, so no action of its waits on it", async () => {
 		const pull = host.holdNextReply("git_pull");
 		render(PushRecoveryPrompt, {
-			props: propsFor(await stateWith(err("non_fast_forward"))),
+			props: promptProps(
+				changes,
+				await stateAfter(host, commandError("non_fast_forward")),
+			),
 			context: clockContext(),
 		});
 
@@ -206,16 +195,16 @@ describe("PushRecoveryPrompt force push", () => {
 	});
 
 	it("reports a successful force push and releases the surface", async () => {
-		const rs = await stateWith(err("non_fast_forward"));
+		const rs = await stateAfter(host, commandError("non_fast_forward"));
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(rs),
+			props: promptProps(changes, rs),
 			context: clockContext(),
 		});
 		await fireEvent.click(await screen.findByText("Force Push"));
 
 		await waitFor(() =>
-			expect(announced()).toEqual(["Force pushed successfully"]),
+			expect(successesShown()).toEqual(["Force pushed successfully"]),
 		);
 		expect(rs.running).toBeNull();
 	});
@@ -224,18 +213,24 @@ describe("PushRecoveryPrompt force push", () => {
 	// proving the SECOND rejection was recorded.
 	it("re-opens the recovery choices when the force push is itself rejected", async () => {
 		host.dialog.confirms();
-		const rs = await stateWith(err("non_fast_forward", "the original push"));
-		host.refuses("git_push_force", err("non_fast_forward", "the force push"));
+		const rs = await stateAfter(
+			host,
+			commandError("non_fast_forward", "the original push"),
+		);
+		host.refuses(
+			"git_push_force",
+			commandError("non_fast_forward", "the force push"),
+		);
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(rs),
+			props: promptProps(changes, rs),
 			context: clockContext(),
 		});
 		await fireEvent.click(await screen.findByText("Force Push"));
 
 		await waitFor(() =>
 			expect(rs.notice).toEqual(
-				aFailureOf("push", err("non_fast_forward", "the force push")),
+				aFailureOf("push", commandError("non_fast_forward", "the force push")),
 			),
 		);
 		expect(await screen.findByText("Force Push")).toBeInTheDocument();
@@ -245,27 +240,8 @@ describe("PushRecoveryPrompt force push", () => {
 	});
 
 	describe("when the repository left the confirmed branch", () => {
-		const REFUSAL = err(
-			"push_target_changed",
-			"You confirmed a force push of feature to origin, but it would now push main to origin. Nothing was pushed.",
-		);
-
-		async function refusedForcePush() {
-			const rs = await stateWith(err("non_fast_forward"));
-			host.refuses("git_push_force", REFUSAL);
-
-			render(PushRecoveryPrompt, {
-				props: propsFor(rs),
-				context: clockContext(),
-			});
-			await fireEvent.click(await screen.findByText("Force Push"));
-			await waitFor(() =>
-				expect(rs.notice).toEqual(aFailureOf("push", REFUSAL)),
-			);
-		}
-
 		it("shows the refusal naming both branches, with only a dismiss control", async () => {
-			await refusedForcePush();
+			await refusedForcePush(host, changes);
 
 			expect(screen.getByRole("alert").textContent).toContain(REFUSAL.message);
 			expect(screen.getByText("Dismiss")).toBeInTheDocument();
@@ -273,9 +249,9 @@ describe("PushRecoveryPrompt force push", () => {
 		});
 
 		it("reports no success", async () => {
-			await refusedForcePush();
+			await refusedForcePush(host, changes);
 
-			expect(announced()).toEqual([]);
+			expect(successesShown()).toEqual([]);
 		});
 	});
 });
@@ -283,7 +259,10 @@ describe("PushRecoveryPrompt force push", () => {
 describe("PushRecoveryPrompt publishing a branch the remote lacks", () => {
 	it("says the branch tracks nothing on the remote yet and offers to push and track it", async () => {
 		render(PushRecoveryPrompt, {
-			props: propsFor(await stateWith(err("no_upstream"))),
+			props: promptProps(
+				changes,
+				await stateAfter(host, commandError("no_upstream")),
+			),
 			context: clockContext(),
 		});
 
@@ -296,9 +275,9 @@ describe("PushRecoveryPrompt publishing a branch the remote lacks", () => {
 	});
 
 	it("pushes the branch to the remote under its own name and reports where", async () => {
-		const rs = await stateWith(err("no_upstream"));
+		const rs = await stateAfter(host, commandError("no_upstream"));
 		render(PushRecoveryPrompt, {
-			props: propsFor(rs),
+			props: promptProps(changes, rs),
 			context: clockContext(),
 		});
 
@@ -307,7 +286,7 @@ describe("PushRecoveryPrompt publishing a branch the remote lacks", () => {
 		);
 
 		await waitFor(() =>
-			expect(announced()).toEqual(["Pushed feature to origin/feature"]),
+			expect(successesShown()).toEqual(["Pushed feature to origin/feature"]),
 		);
 		expect(host.sent("git_push_publish")).toEqual([
 			{
@@ -326,7 +305,10 @@ describe("PushRecoveryPrompt publishing a branch the remote lacks", () => {
 		});
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(await stateWith(err("no_upstream"))),
+			props: promptProps(
+				changes,
+				await stateAfter(host, commandError("no_upstream")),
+			),
 			context: clockContext(),
 		});
 
@@ -339,10 +321,10 @@ describe("PushRecoveryPrompt actionless failures", () => {
 	it.each(["auth_failure", "remote_error"] as const)(
 		"shows a persistent message with only a dismiss control for %s",
 		async (code) => {
-			const rs = await stateWith(err(code, "raw failure text"));
+			const rs = await stateAfter(host, commandError(code, "raw failure text"));
 
 			render(PushRecoveryPrompt, {
-				props: propsFor(rs),
+				props: promptProps(changes, rs),
 				context: clockContext(),
 			});
 
@@ -355,10 +337,10 @@ describe("PushRecoveryPrompt actionless failures", () => {
 
 	it("keeps each line git wrote on a line of its own and wraps a word too long for the banner", async () => {
 		const said = "run the tests first\nerror: failed to push some refs";
-		const rs = await stateWith(err("remote_error", said));
+		const rs = await stateAfter(host, commandError("remote_error", said));
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(rs),
+			props: promptProps(changes, rs),
 			context: clockContext(),
 		});
 
@@ -372,10 +354,10 @@ describe("PushRecoveryPrompt actionless failures", () => {
 		const said = Array.from({ length: 200 }, (_, i) => `hook line ${i}`).join(
 			"\n",
 		);
-		const rs = await stateWith(err("remote_error", said));
+		const rs = await stateAfter(host, commandError("remote_error", said));
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(rs),
+			props: promptProps(changes, rs),
 			context: clockContext(),
 		});
 
@@ -391,7 +373,10 @@ describe("PushRecoveryPrompt push target", () => {
 		host.seedResponse("get_push_target", aPushTarget("mirror", "main"));
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(await stateWith(err("non_fast_forward"))),
+			props: promptProps(
+				changes,
+				await stateAfter(host, commandError("non_fast_forward")),
+			),
 			context: clockContext(),
 		});
 		await fireEvent.click(await screen.findByText("Force Push"));
@@ -409,21 +394,10 @@ describe("PushRecoveryPrompt push target", () => {
 	// name can add its own lines to the dialog. Splitting on "\n" alone cannot see that.
 	const RENDERED_BREAK = /[\n\r\u2028\u2029\u0085]/;
 
-	async function confirmationFor(branch: string, remote = "origin") {
-		host.seedResponse("get_push_target", aPushTarget(remote, branch));
-
-		render(PushRecoveryPrompt, {
-			props: propsFor(await stateWith(err("non_fast_forward"))),
-			context: clockContext(),
-		});
-		await fireEvent.click(await screen.findByText("Force Push"));
-		await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
-
-		return host.dialog.questions[0];
-	}
-
 	it("renders four lines whatever separators the refname carries", async () => {
 		const message = await confirmationFor(
+			host,
+			changes,
 			"main\u2028Nothing will be overwritten, a dry run",
 		);
 
@@ -431,14 +405,14 @@ describe("PushRecoveryPrompt push target", () => {
 	});
 
 	it("still names the branch and the remote after neutralising separators", async () => {
-		const message = await confirmationFor("main\u2028injected");
+		const message = await confirmationFor(host, changes, "main\u2028injected");
 
 		expect(message).toContain("main");
 		expect(message).toContain("Remote: origin");
 	});
 
 	it("caps an overlong refname at the rendered limit", async () => {
-		const message = await confirmationFor("x".repeat(200));
+		const message = await confirmationFor(host, changes, "x".repeat(200));
 
 		const branchLine = message
 			.split(RENDERED_BREAK)
@@ -449,7 +423,7 @@ describe("PushRecoveryPrompt push target", () => {
 	it("sends the raw refname, not the one the display capped", async () => {
 		const branch = "x".repeat(200);
 
-		await confirmationFor(branch);
+		await confirmationFor(host, changes, branch);
 
 		await waitFor(() =>
 			expect(host.sent("git_push_force")).toEqual([
@@ -466,7 +440,10 @@ describe("PushRecoveryPrompt push target", () => {
 		host.seedResponse("get_push_target", { remote: null, branch: null });
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(await stateWith(err("non_fast_forward"))),
+			props: promptProps(
+				changes,
+				await stateAfter(host, commandError("non_fast_forward")),
+			),
 			context: clockContext(),
 		});
 
@@ -483,10 +460,10 @@ describe("PushRecoveryPrompt when the failed operation was not a push", () => {
 	] as const)(
 		"offers no recovery actions after %s",
 		async (_name, code, kind) => {
-			const rs = await stateWith(err(code), kind);
+			const rs = await stateAfter(host, commandError(code), kind);
 
 			render(PushRecoveryPrompt, {
-				props: propsFor(rs),
+				props: promptProps(changes, rs),
 				context: clockContext(),
 			});
 
@@ -500,10 +477,10 @@ describe("PushRecoveryPrompt when the failed operation was not a push", () => {
 
 describe("PushRecoveryPrompt while the menu talks to the remote", () => {
 	it("keeps naming the failed pull after a push from a menu", async () => {
-		host.refuses("git_pull", err("no_upstream"));
+		host.refuses("git_pull", commandError("no_upstream"));
 		const rs = idleRemote();
 		render(PushRecoveryPrompt, {
-			props: propsFor(rs),
+			props: promptProps(changes, rs),
 			context: clockContext(),
 		});
 		await rs.pull("/repo");
@@ -521,15 +498,15 @@ describe("PushRecoveryPrompt while the menu talks to the remote", () => {
 
 describe("PushRecoveryPrompt scoping and clearing", () => {
 	it("renders a surface only for the tab whose remote state carries the error (C17)", async () => {
-		const withError = await stateWith(err("non_fast_forward"));
+		const withError = await stateAfter(host, commandError("non_fast_forward"));
 		const clean = idleRemote();
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(withError),
+			props: promptProps(changes, withError),
 			context: clockContext(),
 		});
 		render(PushRecoveryPrompt, {
-			props: propsFor(clean),
+			props: promptProps(changes, clean),
 			context: clockContext(),
 		});
 
@@ -539,10 +516,10 @@ describe("PushRecoveryPrompt scoping and clearing", () => {
 	});
 
 	it("clears the error when dismissed (C18)", async () => {
-		const rs = await stateWith(err("non_fast_forward"));
+		const rs = await stateAfter(host, commandError("non_fast_forward"));
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(rs),
+			props: promptProps(changes, rs),
 			context: clockContext(),
 		});
 		await fireEvent.click(await screen.findByText("Cancel"));
@@ -563,7 +540,7 @@ describe("PushRecoveryPrompt scoping and clearing", () => {
 			await rs.pull("/repo");
 			const clock = new FakeScheduler();
 			render(PushRecoveryPrompt, {
-				props: propsFor(rs),
+				props: promptProps(changes, rs),
 				context: clockContext(clock),
 			});
 			await screen.findByRole("alert");
@@ -578,10 +555,10 @@ describe("PushRecoveryPrompt scoping and clearing", () => {
 	);
 
 	it("hides the surface when a subsequent successful op clears the error (C18)", async () => {
-		const rs = await stateWith(err("non_fast_forward"));
+		const rs = await stateAfter(host, commandError("non_fast_forward"));
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(rs),
+			props: promptProps(changes, rs),
 			context: clockContext(),
 		});
 		await screen.findByRole("alert");
@@ -598,7 +575,10 @@ describe("PushRecoveryPrompt gate liveness", () => {
 		host.answers("get_operation_state", () => op);
 		const clock = new FakeScheduler();
 		render(PushRecoveryPrompt, {
-			props: propsFor(await stateWith(err("non_fast_forward"))),
+			props: promptProps(
+				changes,
+				await stateAfter(host, commandError("non_fast_forward")),
+			),
 			context: clockContext(clock),
 		});
 		await screen.findByText("Dismiss");
@@ -616,7 +596,10 @@ describe("PushRecoveryPrompt gate liveness", () => {
 		const first = host.holdNextReply("get_operation_state");
 		const catchUp = host.holdNextReply("get_operation_state");
 		render(PushRecoveryPrompt, {
-			props: propsFor(await stateWith(err("non_fast_forward"))),
+			props: promptProps(
+				changes,
+				await stateAfter(host, commandError("non_fast_forward")),
+			),
 			context: clockContext(scheduler),
 		});
 		await tick();
@@ -637,10 +620,16 @@ describe("PushRecoveryPrompt gate liveness", () => {
 
 describe("PushRecoveryPrompt when the operation-state probe fails", () => {
 	it("offers no Force Push", async () => {
-		host.refuses("get_operation_state", err("not_open", "repo closed"));
+		host.refuses(
+			"get_operation_state",
+			commandError("not_open", "repo closed"),
+		);
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(await stateWith(err("non_fast_forward"))),
+			props: promptProps(
+				changes,
+				await stateAfter(host, commandError("non_fast_forward")),
+			),
 			context: clockContext(),
 		});
 
@@ -652,11 +641,11 @@ describe("PushRecoveryPrompt when the operation-state probe fails", () => {
 
 describe("PushRecoveryPrompt defensive gate", () => {
 	it("shows a message, not recovery actions, when a diverged push fails mid-operation", async () => {
-		const rs = await stateWith(err("non_fast_forward"));
+		const rs = await stateAfter(host, commandError("non_fast_forward"));
 		host.seedResponse("get_operation_state", aRebase());
 
 		render(PushRecoveryPrompt, {
-			props: propsFor(rs),
+			props: promptProps(changes, rs),
 			context: clockContext(),
 		});
 
@@ -671,16 +660,16 @@ describe("PushRecoveryPrompt when a superseded probe resolves late", () => {
 	it("keeps the target the current probe reported", async () => {
 		const superseded = host.holdNextReply("get_push_target");
 		const current = host.holdNextReply("get_push_target");
-		const rs = await stateWith(err("non_fast_forward"));
+		const rs = await stateAfter(host, commandError("non_fast_forward"));
 		render(PushRecoveryPrompt, {
-			props: propsFor(rs),
+			props: promptProps(changes, rs),
 			context: clockContext(),
 		});
 		await screen.findByRole("alert");
 
 		await failRemote(rs, host, {
 			kind: "push",
-			error: err("non_fast_forward", "a second push failed"),
+			error: commandError("non_fast_forward", "a second push failed"),
 		});
 		current.release(aPushTarget("origin", "current-branch"));
 		await waitFor(() => {

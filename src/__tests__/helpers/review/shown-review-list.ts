@@ -5,6 +5,7 @@ import { openReviewComments } from "../open-review-comments.js";
 import { repliesShown } from "../replies-shown.js";
 import { RepositoryReadHost } from "../repository-read-host.js";
 import { StoredReviews } from "../stored-reviews.js";
+import { fieldNamed } from "../write-in.js";
 
 export class ShownReviewList {
 	readonly host = RepositoryReadHost.untilTestEnds();
@@ -51,4 +52,8 @@ export class ShownReviewList {
 			reviews[0].id,
 		);
 	}
+}
+
+export function titleField(): HTMLTextAreaElement {
+	return fieldNamed("Review title");
 }

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/svelte";
+import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
 	makeCommit,
@@ -7,6 +7,13 @@ import {
 } from "../../__tests__/helpers/factories.js";
 import { aBranchName, aRemoteName } from "../../__tests__/helpers/git-names.js";
 import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
+import {
+	checkOutFeatureCommit,
+	chooseOnPill,
+	createBranchAtFeature,
+	doubleClickPill,
+	openRefusing,
+} from "../../__tests__/helpers/graph/row-actions.js";
 import {
 	FEATURE_TIP,
 	MAIN_TIP,
@@ -18,11 +25,8 @@ import {
 	errorsShown,
 	toastsShown,
 } from "../../__tests__/helpers/shown-toasts.js";
-import type { CommandError, GraphCommit } from "../../lib/command-replies.js";
-import type { CommandName } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
-
-const FEATURE_ROW = 1;
 
 let host: GraphHost;
 
@@ -43,33 +47,6 @@ describe("checking out or creating a branch", () => {
 		await screen.findAllByTestId("commit-row");
 		await repliesShown();
 	});
-
-	async function doubleClickPill(label: string): Promise<void> {
-		await fireEvent.dblClick(
-			await screen.findByRole("button", { name: label }),
-		);
-		await repliesShown();
-	}
-
-	async function checkOutFeatureCommit(): Promise<void> {
-		await host.openMenuOnRow(FEATURE_ROW);
-		host.contextMenu.choose("Checkout Commit...");
-		await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
-		await repliesShown();
-	}
-
-	async function createBranchAtFeature(name: string): Promise<void> {
-		await host.openMenuOnRow(FEATURE_ROW);
-		host.contextMenu.choose("Create Branch...");
-		await repliesShown();
-		await fireEvent.input(screen.getByLabelText(/Branch name/), {
-			target: { value: name },
-		});
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Create branch" }),
-		);
-		await repliesShown();
-	}
 
 	it("toasts the local branch it checked out", async () => {
 		host.accepts("checkout_branch");
@@ -94,7 +71,7 @@ describe("checking out or creating a branch", () => {
 	it("toasts the branch it created", async () => {
 		host.accepts("create_branch");
 
-		await createBranchAtFeature("fresh");
+		await createBranchAtFeature(host, "fresh");
 
 		expect(toastsShown()).toEqual([
 			{ message: "Checked out fresh", kind: "success" },
@@ -104,7 +81,7 @@ describe("checking out or creating a branch", () => {
 	it("toasts the commit it checked out", async () => {
 		host.accepts("checkout_commit");
 
-		await checkOutFeatureCommit();
+		await checkOutFeatureCommit(host);
 
 		expect(toastsShown()).toEqual([
 			{ message: `Checked out ${FEATURE_TIP.short_oid}`, kind: "success" },
@@ -131,7 +108,7 @@ describe("checking out or creating a branch", () => {
 		it("says so for a commit checked out detached", async () => {
 			host.refuses("checkout_commit", CONFLICT);
 
-			await checkOutFeatureCommit();
+			await checkOutFeatureCommit(host);
 
 			expect(errorsShown()).toEqual([CHECKOUT_CONFLICT_MESSAGE]);
 		});
@@ -139,7 +116,7 @@ describe("checking out or creating a branch", () => {
 		it("says so for a branch it was asked to create", async () => {
 			host.refuses("create_branch", CONFLICT);
 
-			await createBranchAtFeature("fresh");
+			await createBranchAtFeature(host, "fresh");
 
 			expect(errorsShown()).toEqual([CHECKOUT_CONFLICT_MESSAGE]);
 		});
@@ -168,51 +145,34 @@ describe("a ref or stash action that fails", () => {
 		host.seedResponse("list_remotes", [aRemoteName("origin")]);
 	});
 
-	async function openRefusing(
-		command: CommandName,
-		commit: GraphCommit,
-	): Promise<void> {
-		host.seedCommits([commit]);
-		host.refuses(command, { code: "git_error", message: "it failed" });
-		openGraph();
-		await screen.findAllByTestId("commit-row");
-		await repliesShown();
-	}
-
-	async function chooseOnPill(label: string, item: string): Promise<void> {
-		await host.openMenuOnPill(label);
-		host.contextMenu.choose(item);
-		await repliesShown();
-	}
-
 	it("reports a failed remote branch delete in a toast", async () => {
-		await openRefusing("delete_remote_branch", REMOTE_TIP);
+		await openRefusing(host, "delete_remote_branch", REMOTE_TIP);
 
-		await chooseOnPill("origin/topic", "Delete");
+		await chooseOnPill(host, "origin/topic", "Delete");
 
 		expect(errorsShown()).toEqual(["it failed"]);
 	});
 
 	it("reports a failed tag delete in a toast", async () => {
-		await openRefusing("delete_tag", TAGGED);
+		await openRefusing(host, "delete_tag", TAGGED);
 
-		await chooseOnPill("v1.0", "Delete v1.0 locally");
+		await chooseOnPill(host, "v1.0", "Delete v1.0 locally");
 
 		expect(errorsShown()).toEqual(["it failed"]);
 	});
 
 	it("reports a failed tag push in a toast", async () => {
-		await openRefusing("push_tag", TAGGED);
+		await openRefusing(host, "push_tag", TAGGED);
 
-		await chooseOnPill("v1.0", "Push v1.0 to origin");
+		await chooseOnPill(host, "v1.0", "Push v1.0 to origin");
 
 		expect(errorsShown()).toEqual(["it failed"]);
 	});
 
 	it("reports a failed push of a branch that is not checked out", async () => {
-		await openRefusing("push_branch", FEATURE_TIP);
+		await openRefusing(host, "push_branch", FEATURE_TIP);
 
-		await chooseOnPill("feature", "Push feature");
+		await chooseOnPill(host, "feature", "Push feature");
 
 		expect(errorsShown()).toEqual(["it failed"]);
 		expect(host.sent("push_branch")).toEqual([
@@ -222,7 +182,7 @@ describe("a ref or stash action that fails", () => {
 
 	it("reports a failed stash pop in a toast", async () => {
 		host.seedResponse("list_stashes", [makeStash(0, { oid: STASH.oid })]);
-		await openRefusing("stash_pop", STASH);
+		await openRefusing(host, "stash_pop", STASH);
 		await host.openMenuOnRow(0);
 
 		host.contextMenu.choose("Pop");

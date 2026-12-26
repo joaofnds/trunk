@@ -3,10 +3,10 @@ import { flushSync, tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import { aParagraph } from "../../__tests__/helpers/diff/markdown-rows.js";
 import {
 	aDocument,
 	betweenCommits,
+	documentReading,
 	mountRendered,
 	renderedDiffProps,
 	showRendered,
@@ -24,10 +24,6 @@ let host: RepositoryReadHost;
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
-
-function documentReading(text: string) {
-	return aDocument(aParagraph(text, 1));
-}
 
 describe(RenderedDiff, () => {
 	it("says why the document cannot be read", async () => {

@@ -2,16 +2,15 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { ShownReviewList } from "../../__tests__/helpers/review/shown-review-list.js";
+import {
+	ShownReviewList,
+	titleField,
+} from "../../__tests__/helpers/review/shown-review-list.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
-import { fieldNamed, writeIn } from "../../__tests__/helpers/write-in.js";
+import { writeIn } from "../../__tests__/helpers/write-in.js";
 import ReviewList from "./ReviewList.svelte";
 
 const REVIEW = aReview();
-
-function field(): HTMLTextAreaElement {
-	return fieldNamed("Review title");
-}
 
 describe(ReviewList, () => {
 	describe("the title editor", () => {
@@ -24,9 +23,9 @@ describe(ReviewList, () => {
 		});
 
 		it("holds the title, focused and selected, ready to type over", () => {
-			expect(field()).toHaveFocus();
-			expect(field()).toHaveValue(REVIEW.title);
-			expect([field().selectionStart, field().selectionEnd]).toEqual([
+			expect(titleField()).toHaveFocus();
+			expect(titleField()).toHaveValue(REVIEW.title);
+			expect([titleField().selectionStart, titleField().selectionEnd]).toEqual([
 				0,
 				REVIEW.title.length,
 			]);
@@ -35,7 +34,7 @@ describe(ReviewList, () => {
 		it("saves the new title once it is left", async () => {
 			await writeIn("Review title", "Renamed");
 
-			await fireEvent.blur(field());
+			await fireEvent.blur(titleField());
 			await repliesShown();
 
 			expect(list.host.sent("rename_review")).toEqual([
@@ -46,7 +45,7 @@ describe(ReviewList, () => {
 		it("keeps the old title when it is left blank", async () => {
 			await writeIn("Review title", "   ");
 
-			await fireEvent.blur(field());
+			await fireEvent.blur(titleField());
 			await repliesShown();
 
 			expect(list.host.commands).not.toContain("rename_review");
@@ -68,6 +67,6 @@ describe(ReviewList, () => {
 
 		await press(`Rename review ${REVIEW.id}`);
 
-		expect(field()).toHaveValue("Review 2026-08-12");
+		expect(titleField()).toHaveValue("Review 2026-08-12");
 	});
 });

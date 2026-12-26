@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import { deleteTheOpenFile } from "./histories/deleted-file.js";
 
 const WATCHED = "src/watched.ts";
 const CONTENT = "const answer = 42;\nexport { answer };\n";
@@ -14,18 +15,6 @@ const ONE_TRACKED_FILE: RepoSpec = {
 		{ step: "commit", message: "base" },
 	],
 };
-
-async function deleteTheOpenFile(
-	app: Awaited<ReturnType<typeof setup>>,
-	query: string,
-	path: string,
-): Promise<void> {
-	app.repo.deleteWorkingTreeFile(path);
-	await app.events.externalChange(app.repo.path);
-	await waitFor(`the failed read of ${query} in the pane`, () =>
-		app.diffPane.showsLoadError() ? true : null,
-	);
-}
 
 describe("a current-file view whose file stops being readable", () => {
 	afterEach(teardown);

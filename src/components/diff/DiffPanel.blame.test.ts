@@ -1,14 +1,15 @@
-import {
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-	within,
-} from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { creditsReply } from "../../__tests__/helpers/credits-reply.js";
+import {
+	chooseBlameOption,
+	detectionsRead,
+	openBlameOptions,
+	REFUSAL,
+	refuseIgnoreList,
+} from "../../__tests__/helpers/diff/blame-options.js";
 import { comparePair } from "../../__tests__/helpers/diff/compare-pair.js";
 import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
 import {
@@ -24,6 +25,10 @@ import {
 	SHOWN_LINES,
 	sidesRead,
 } from "../../__tests__/helpers/diff/credited-diff.js";
+import {
+	authorsByRow,
+	openCreditsBetweenHalves,
+} from "../../__tests__/helpers/diff/credits-between-halves.js";
 import { diffHistory } from "../../__tests__/helpers/diff/diff-history.js";
 import {
 	nonMergeCommit,
@@ -36,15 +41,9 @@ import {
 } from "../../__tests__/helpers/diff/diff-panel-host.js";
 import { HEAD } from "../../__tests__/helpers/diff/fake-working-tree.svelte.js";
 import { showDiff } from "../../__tests__/helpers/diff/shown-diff.js";
-import { SPLIT_ROW } from "../../__tests__/helpers/diff-parts.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { drawTextAt } from "../../__tests__/helpers/text-layout.js";
-import type { CommandArguments, RevSpec } from "../../lib/command-arguments.js";
-import type {
-	CommandError,
-	CommitDetail,
-	FileDiff,
-} from "../../lib/command-replies.js";
+import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { FileAtCommit } from "../../lib/history/file-history.js";
 
@@ -297,22 +296,9 @@ describe("DiffPanel blame of a commit", () => {
 	});
 
 	describe("where git refuses an ignore list", () => {
-		const REFUSAL = "fatal: could not open object name list: missing-revs";
-
 		beforeEach(() => {
-			host.answers("line_credits", (args) => refusingAList(args));
+			host.answers("line_credits", (args) => refuseIgnoreList(args));
 		});
-
-		function refusingAList(args: CommandArguments["line_credits"]) {
-			if (args.ignoreLists === "applied") {
-				throw {
-					code: "blame_ignore_list",
-					message: REFUSAL,
-				} satisfies CommandError;
-			}
-
-			return creditsReply(args, "Ana Lima");
-		}
 
 		it("offers the column a blame without ignore lists", async () => {
 			renderCreditedCommit();
@@ -374,21 +360,6 @@ describe("DiffPanel blame of a commit", () => {
 			host.answers("line_credits", (args) => creditsReply(args, "Ana Lima"));
 		});
 
-		function detectionsRead(): unknown[] {
-			return host.sent("line_credits").map(({ detection }) => detection);
-		}
-
-		async function openOptions() {
-			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
-			await screen.findAllByRole("button", { name: RUN });
-			await openMore(host);
-		}
-
-		async function chooseOption(text: string) {
-			await menuOffers(host, text);
-			host.contextMenu.choose(text);
-		}
-
 		it("are offered in More with the blame column closed", async () => {
 			renderCreditedCommit();
 
@@ -403,12 +374,12 @@ describe("DiffPanel blame of a commit", () => {
 
 		it("look past whitespace once the reader turns that on", async () => {
 			renderCreditedCommit();
-			await openOptions();
+			await openBlameOptions(host);
 
-			await chooseOption("Ignore whitespace");
+			await chooseBlameOption(host, "Ignore whitespace");
 
 			await waitFor(() =>
-				expect(detectionsRead()).toContainEqual({
+				expect(detectionsRead(host)).toContainEqual({
 					ignoreWhitespace: true,
 					moves: false,
 					copies: false,
@@ -458,38 +429,6 @@ describe("DiffPanel blame of a commit", () => {
 	});
 
 	describe("the blame column of the split layout", () => {
-		const ANY_RUN = /^Show where these lines last changed\. /;
-
-		async function openBetweenHalves() {
-			host.answers("line_credits", (args) =>
-				creditsReply(args, authorAt(args.side)),
-			);
-			const diffPreferences = new DiffPreferences();
-			diffPreferences.layoutMode.choose("split");
-			renderCreditedCommit({ diffPreferences });
-			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
-			await screen.findAllByRole("button", { name: ANY_RUN });
-		}
-
-		function authorAt(side: RevSpec) {
-			return JSON.stringify(side).includes(nonMergeCommit.parent_oids[0])
-				? "Bo Chen"
-				: "Ana Lima";
-		}
-
-		function namedByRow(): string[][] {
-			return Array.from(document.querySelectorAll<HTMLElement>(SPLIT_ROW)).map(
-				(row) =>
-					within(row)
-						.queryAllByRole("button", { name: ANY_RUN })
-						.map(
-							(run) =>
-								run.getAttribute("aria-label")?.match(/\. (\w+ \w+),/)?.[1] ??
-								"",
-						),
-			);
-		}
-
 		const BETWEEN = [
 			["Ana Lima"],
 			["Bo Chen", "Ana Lima"],
@@ -498,27 +437,27 @@ describe("DiffPanel blame of a commit", () => {
 		];
 
 		it("names one author beside an unchanged line, and the old then the new beside a changed one", async () => {
-			await openBetweenHalves();
+			await openCreditsBetweenHalves(host);
 
-			expect(namedByRow()).toEqual(BETWEEN);
+			expect(authorsByRow()).toEqual(BETWEEN);
 		});
 
 		it("stays as it is when the reader clicks a line of the other half", async () => {
-			await openBetweenHalves();
+			await openCreditsBetweenHalves(host);
 
 			await fireEvent.click(screen.getByText("const x = 1;"));
 
-			expect(namedByRow()).toEqual(BETWEEN);
+			expect(authorsByRow()).toEqual(BETWEEN);
 		});
 
 		it("stays as it is when Left crosses to the other half", async () => {
-			await openBetweenHalves();
+			await openCreditsBetweenHalves(host);
 
 			await fireEvent.keyDown(screen.getByRole("textbox", { name: "Code" }), {
 				key: "ArrowLeft",
 			});
 
-			expect(namedByRow()).toEqual(BETWEEN);
+			expect(authorsByRow()).toEqual(BETWEEN);
 		});
 	});
 

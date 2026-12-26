@@ -7,17 +7,20 @@ import {
 	oidAt,
 	pageFrom,
 } from "../../__tests__/helpers/graph/graph-pages.js";
+import {
+	answerLaterPages,
+	isLoaded,
+	jumpToRow,
+	OLD,
+	type OpenGraph,
+	openLoaded,
+	openWithPageTwoPending,
+	RUNAWAY,
+} from "../../__tests__/helpers/graph/later-pages.js";
 import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
-import type {
-	CommandError,
-	GraphCommit,
-	GraphResponse,
-} from "../../lib/command-replies.js";
-
-type OpenGraph = ReturnType<typeof openGraph>;
+import type { CommandError, GraphCommit } from "../../lib/command-replies.js";
 
 const UNAVAILABLE: CommandError = {
 	code: "graph_metadata",
@@ -71,37 +74,10 @@ describe("a history that cannot be read", () => {
 // What it holds is observed through scrollToOid, which scrolls only for a commit it
 // can find and reads more history when it cannot.
 describe("a page still loading while the graph is rebuilt", () => {
-	const OLD = { tag: "old" };
 	const NEW = { tag: "new" };
-	const isPageTwo = ({ offset }: Record<string, unknown>) => offset === PAGE;
-
-	async function openWithPageTwoPending() {
-		host.seedResponse("get_commit_graph", graphOf(pageFrom(0, OLD)));
-		const pageTwo = host.holdNextReply("get_commit_graph", isPageTwo);
-		const retry = host.holdNextReply("get_commit_graph", isPageTwo);
-		const graph = openGraph();
-		await screen.findByText("old commit 0");
-		void jumpTo(graph.component, oidAt(PAGE, "old"));
-		await pageTwo.entered;
-
-		return {
-			graph,
-			pageTwo,
-			retry,
-			shownOids: () => graph.pages.commits.map(({ oid }) => oid),
-		};
-	}
-
-	async function isLoaded(graph: OpenGraph, oid: string): Promise<boolean> {
-		const scrolls = recordScrolls();
-		await jumpTo(graph.component, oid);
-		await repliesShown();
-
-		return scrolls.length > 0;
-	}
 
 	it("is dropped when it describes the graph the rebuild replaced", async () => {
-		const { graph, pageTwo, shownOids } = await openWithPageTwoPending();
+		const { graph, pageTwo, shownOids } = await openWithPageTwoPending(host);
 
 		graph.pages.show(graphOf(pageFrom(0, NEW)));
 		await repliesShown();
@@ -113,7 +89,7 @@ describe("a page still loading while the graph is rebuilt", () => {
 
 	it("is dropped when the rebuild came from a refresh", async () => {
 		host.seedResponse("refresh_commit_graph", graphOf(pageFrom(0, NEW)));
-		const { graph, pageTwo, shownOids } = await openWithPageTwoPending();
+		const { graph, pageTwo, shownOids } = await openWithPageTwoPending(host);
 
 		await graph.changes.change("graph");
 		await repliesShown();
@@ -124,7 +100,7 @@ describe("a page still loading while the graph is rebuilt", () => {
 	});
 
 	it("is asked for again, and reaches the rebuilt graph's own rows", async () => {
-		const { graph, pageTwo, retry } = await openWithPageTwoPending();
+		const { graph, pageTwo, retry } = await openWithPageTwoPending(host);
 		graph.pages.show(graphOf(pageFrom(0, NEW)));
 		await repliesShown();
 		pageTwo.release(graphOf(pageFrom(PAGE, OLD)));
@@ -137,7 +113,7 @@ describe("a page still loading while the graph is rebuilt", () => {
 	});
 
 	it("is appended when no rebuild interrupted it", async () => {
-		const { graph, pageTwo } = await openWithPageTwoPending();
+		const { graph, pageTwo } = await openWithPageTwoPending(host);
 
 		pageTwo.release(graphOf(pageFrom(PAGE, OLD)));
 		await repliesShown();
@@ -148,32 +124,12 @@ describe("a page still loading while the graph is rebuilt", () => {
 
 describe("looking for a commit that never arrives", () => {
 	const MISSING = "missing".padStart(40, "0");
-	/** More requests than any search should need, so reaching it means the search has
-	 *  no bound. Without it these tests hang instead of failing. */
-	const RUNAWAY = 25;
-	function answerLaterPages(answer: () => GraphResponse): void {
-		host.answers("get_commit_graph", () => {
-			const asked = host.count("get_commit_graph");
-			if (asked === 1) return graphOf(pageFrom(0));
-
-			if (asked > RUNAWAY + 1) return graphOf([]);
-
-			return answer();
-		});
-	}
-
-	async function opened(): Promise<OpenGraph> {
-		const graph = openGraph();
-		await screen.findByText("commit 0");
-
-		return graph;
-	}
 
 	it("stops when every page request fails", async () => {
-		answerLaterPages(() => {
+		answerLaterPages(host, () => {
 			throw UNAVAILABLE;
 		});
-		const graph = await opened();
+		const graph = await openLoaded();
 
 		await jumpTo(graph.component, MISSING);
 		await repliesShown();
@@ -183,11 +139,11 @@ describe("looking for a commit that never arrives", () => {
 
 	it("stops when every page is dropped as stale", async () => {
 		let graph: OpenGraph;
-		answerLaterPages(() => {
+		answerLaterPages(host, () => {
 			graph.pages.show(graphOf(pageFrom(0, { tag: "new" })));
 			return graphOf(pageFrom(PAGE));
 		});
-		graph = await opened();
+		graph = await openLoaded();
 
 		await jumpTo(graph.component, MISSING);
 		await repliesShown();
@@ -196,10 +152,10 @@ describe("looking for a commit that never arrives", () => {
 	});
 
 	it("shows the failure and a way to retry once it gives up", async () => {
-		answerLaterPages(() => {
+		answerLaterPages(host, () => {
 			throw UNAVAILABLE;
 		});
-		const graph = await opened();
+		const graph = await openLoaded();
 
 		await jumpTo(graph.component, MISSING);
 		await repliesShown();
@@ -226,27 +182,15 @@ describe("reaching a commit deep in history", () => {
 		});
 	});
 
-	async function scrollTo(row: number) {
-		const graph = openGraph();
-		await screen.findByText("commit 0");
-		await repliesShown();
-		const before = host.count("get_commit_graph");
-		const scrolls = recordScrolls();
-		await jumpTo(graph.component, oidAt(row));
-		await repliesShown();
-
-		return { reads: host.count("get_commit_graph") - before, scrolls };
-	}
-
 	it("loads the rows down to the commit in one request", async () => {
-		const { reads, scrolls } = await scrollTo(2500);
+		const { reads, scrolls } = await jumpToRow(host, 2500);
 
 		expect(reads).toBe(1);
 		expect(scrolls).not.toEqual([]);
 	});
 
 	it("asks once for a commit the graph does not hold", async () => {
-		const { reads, scrolls } = await scrollTo(TOTAL + 1);
+		const { reads, scrolls } = await jumpToRow(host, TOTAL + 1);
 
 		expect(reads).toBe(1);
 		expect(scrolls).toEqual([]);

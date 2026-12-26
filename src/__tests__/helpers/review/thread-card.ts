@@ -8,6 +8,7 @@ import { ThreadFolds } from "../../../lib/review/thread-folds.svelte.js";
 import { clockContext } from "../clock-context.js";
 import { aThreadId } from "../review-ids.js";
 import { ThreadBuilder } from "../thread-builder.js";
+import { COMMENT_BODY } from "../thread-parts.js";
 
 type PanelThreadProps = ComponentProps<typeof PanelThread>;
 
@@ -98,3 +99,12 @@ export function showInlineThread(
 		context: clockContext(),
 	});
 }
+
+export function commentBody(container: Element) {
+	return container.querySelector(COMMENT_BODY);
+}
+
+export const inAList = () => ({
+	editor: new ThreadEditorSession(),
+	virtualized: true,
+});

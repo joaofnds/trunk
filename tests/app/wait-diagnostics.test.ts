@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { HostClient } from "./harness/host-client.js";
+import { never } from "./harness/never.js";
 import {
 	abandonWaits,
 	describeTimeout,
@@ -7,8 +8,6 @@ import {
 	waitFor,
 } from "./harness/wait.js";
 import { describeWindow } from "./harness/window-text.js";
-
-const NEVER = () => null;
 
 describe("a wait that times out", () => {
 	afterEach(() => {
@@ -32,7 +31,7 @@ describe("a wait that times out", () => {
 	});
 
 	it("names what it was waiting for", async () => {
-		const expired = waitFor("the stash in the graph", NEVER, 0);
+		const expired = waitFor("the stash in the graph", never, 0);
 
 		await expect(expired).rejects.toThrow("the stash in the graph");
 	});
@@ -40,7 +39,7 @@ describe("a wait that times out", () => {
 	it("reports the outstanding host commands when a source is registered", async () => {
 		describeTimeout(() => "invoke #7 list_commits, outstanding 4200ms");
 
-		const expired = waitFor("the graph", NEVER, 0);
+		const expired = waitFor("the graph", never, 0);
 
 		await expect(expired).rejects.toThrow(
 			"invoke #7 list_commits, outstanding 4200ms",
@@ -52,7 +51,7 @@ describe("a wait that times out", () => {
 			throw new Error("diagnostics blew up");
 		});
 
-		const expired = waitFor("the graph", NEVER, 0);
+		const expired = waitFor("the graph", never, 0);
 
 		await expect(expired).rejects.toThrow("the graph");
 	});
@@ -73,7 +72,7 @@ describe("a wait still going when its test ends", () => {
 	});
 
 	it("is named, so a timed-out test says where it stood", async () => {
-		const left = waitFor("the review panel", NEVER);
+		const left = waitFor("the review panel", never);
 
 		const named = abandonWaits();
 

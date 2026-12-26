@@ -1,26 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-import { fileOf } from "./histories/file-of.js";
+import { TWO_COMMITS } from "./histories/commented-change.js";
 
 const FILE = "src/main.ts";
 const COMMENT = "does this need a guard?";
 const ANSWER = "the guard was already there";
-
-const NUMBERED = Array.from({ length: 24 }, (_, at) => `line ${at + 1}`);
-
-const TWO_COMMITS: RepoSpec = {
-	steps: [
-		{ step: "file", path: FILE, content: fileOf(NUMBERED) },
-		{ step: "commit", message: "Add main" },
-		{
-			step: "file",
-			path: FILE,
-			content: fileOf(NUMBERED.with(2, "line 3 CHANGED")),
-		},
-		{ step: "commit", message: "Change main" },
-	],
-};
 
 describe("a comment on a repository on another machine", () => {
 	afterEach(teardown);

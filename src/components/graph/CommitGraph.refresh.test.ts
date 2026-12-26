@@ -1,7 +1,6 @@
 import { screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { commitAt } from "../../__tests__/helpers/graph/graph-pages.js";
-import { graphOf } from "../../__tests__/helpers/graph-commits.js";
+import { pageAtRevision } from "../../__tests__/helpers/graph/graph-pages.js";
 import { layOutWindow } from "../../__tests__/helpers/graph-window.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -12,28 +11,21 @@ let host: RepositoryReadHost;
 beforeEach(() => {
 	layOutWindow();
 	host = RepositoryReadHost.untilTestEnds();
-	host.seedGraph(graphAt(1));
+	host.seedGraph(pageAtRevision(1));
 });
-
-function graphAt(revision: number) {
-	return graphOf(
-		[commitAt(0, { summary: `revision ${revision}`, in_head_chain: true })],
-		{ revision },
-	);
-}
 
 describe("a command that finishes while the last one's changes are still read", () => {
 	it("has the graph read once more, without waiting for a timer", async () => {
 		const { changes } = openGraph();
 		await screen.findByText("revision 1");
 		const first = host.holdNextReply("refresh_commit_graph");
-		host.seedResponse("refresh_commit_graph", graphAt(3));
+		host.seedResponse("refresh_commit_graph", pageAtRevision(3));
 		await changes.complete("graph");
 		await first.entered;
 		await changes.complete("graph");
 		expect(host.count("refresh_commit_graph")).toBe(1);
 
-		first.release(graphAt(2));
+		first.release(pageAtRevision(2));
 
 		expect(await screen.findByText("revision 3")).toBeInTheDocument();
 		expect(screen.queryByText("revision 2")).toBeNull();
@@ -70,7 +62,7 @@ describe("a command that finishes while the last one's changes are still read", 
 
 describe("a refresh the graph was asked for", () => {
 	it("waits until the graph knows which refs are hidden", async () => {
-		host.seedResponse("refresh_commit_graph", graphAt(2));
+		host.seedResponse("refresh_commit_graph", pageAtRevision(2));
 		const { changes, props } = openGraph({ hiddenRefsKnown: false });
 		await changes.change("graph");
 		await repliesShown();

@@ -1,11 +1,14 @@
-import { render, screen, waitFor } from "@testing-library/svelte";
+import { screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
+
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import {
+	deliverRefs,
+	mountPanel,
+} from "../../__tests__/helpers/review/refreshed-panel.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
-import { reviewPanelProps } from "../../__tests__/helpers/review-props.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
@@ -20,7 +23,6 @@ import type {
 import { invokesSettled } from "../../lib/invoke.js";
 import { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { realScheduler } from "../../lib/scheduler.js";
-import ReviewPanel from "./ReviewPanel.svelte";
 
 const anchor = new ThreadBuilder({
 	id: aThreadId("anchor"),
@@ -76,39 +78,13 @@ beforeEach(() => {
 	host.seedResponse("resolve_thread_refs", [
 		{ id: aThreadId("anchor"), orphan_reason: null },
 	]);
-});
-
-async function mountPanel() {
 	manager = new ReviewComments("/repo", clock);
 	onTestFinished(() => manager.destroy());
-	const props = reviewPanelProps({ reviewComments: manager });
-	const view = render(ReviewPanel, {
-		props,
-		context: clockContext(clock),
-	});
-	await screen.findByText("Commit gone");
-	await screen.findByText("Code gone");
-	await waitFor(() => expect(host.count("refresh_thread_staleness")).toBe(1));
-	await manager.refresh();
-	await tick();
-	return { props, view };
-}
-
-async function deliverRefs(): Promise<void> {
-	await host.emitRepoChanged("/repo", {
-		kind: "refs",
-		revision: 2,
-		worktree_context_changed: false,
-	});
-	clock.advanceBy(200);
-	await waitFor(() =>
-		expect(host.count("refresh_thread_ref_staleness")).toBe(1),
-	);
-}
+});
 
 describe("refs-only review refresh", () => {
 	it("defers panel-only anchor reads while a diff covers the review", async () => {
-		const { props, view } = await mountPanel();
+		const { props, view } = await mountPanel(host, clock, manager);
 		const resolutions = host.count("resolve_threads");
 		await view.rerender({ shown: false, keysActive: false });
 		host.seedResponse("resolve_threads", [missing[0]]);
@@ -125,7 +101,7 @@ describe("refs-only review refresh", () => {
 	});
 
 	it("retries an anchor lookup that failed after its tab was hidden", async () => {
-		const { props, view } = await mountPanel();
+		const { props, view } = await mountPanel(host, clock, manager);
 		const failed = host.holdNextReply("resolve_threads");
 		await manager.refresh();
 		await failed.entered;
@@ -142,10 +118,10 @@ describe("refs-only review refresh", () => {
 	});
 
 	it("retries a failed refs lookup when the review returns and keeps file-pin results", async () => {
-		const { props, view } = await mountPanel();
+		const { props, view } = await mountPanel(host, clock, manager);
 		const fullReads = host.count("resolve_threads");
 		const failed = host.holdNextReply("resolve_thread_refs");
-		await deliverRefs();
+		await deliverRefs(host, clock);
 		await failed.entered;
 		await view.rerender({ shown: false, keysActive: false });
 
@@ -160,7 +136,7 @@ describe("refs-only review refresh", () => {
 		expect(host.count("resolve_threads")).toBe(fullReads);
 	});
 	it("resolves changed thread anchors only when their repository tab returns", async () => {
-		const { props, view } = await mountPanel();
+		const { props, view } = await mountPanel(host, clock, manager);
 		const resolutions = host.count("resolve_threads");
 		const revision = manager.revision;
 		await view.rerender({ keysActive: false, tabActive: false });
@@ -180,7 +156,7 @@ describe("refs-only review refresh", () => {
 	});
 
 	it("defers inactive publications, recovers a missing anchor on activation, and preserves file-pin state", async () => {
-		await mountPanel();
+		await mountPanel(host, clock, manager);
 		manager.setActive(false);
 		const reads = host.count("read_reviews");
 		const fullResolutions = host.count("resolve_threads");
@@ -222,7 +198,7 @@ describe("refs-only review refresh", () => {
 	});
 
 	it("keeps local file staleness checks immediate while the tab is inactive", async () => {
-		await mountPanel();
+		await mountPanel(host, clock, manager);
 		manager.setActive(false);
 		clock.advanceBy(REPO_CHANGE_DELAY_MS);
 		const local = host.holdNextReply("refresh_thread_staleness");
@@ -238,13 +214,13 @@ describe("refs-only review refresh", () => {
 	});
 
 	it("does not replace a pending full resolution with a refs-only answer", async () => {
-		await mountPanel();
+		await mountPanel(host, clock, manager);
 		const full = host.holdNextReply("resolve_threads");
 		await host.emit("reviews-changed", "/repo");
 		clock.advanceBy(200);
 		await full.entered;
 
-		await deliverRefs();
+		await deliverRefs(host, clock);
 		await waitFor(() => expect(manager.revisionScope).toBe("refs"));
 		expect(host.count("resolve_thread_refs")).toBe(0);
 		full.release([
@@ -264,7 +240,7 @@ describe("an anchor lookup the review panel makes by itself", () => {
 	};
 
 	it("is reported when it fails", async () => {
-		await mountPanel();
+		await mountPanel(host, clock, manager);
 		const failed = host.holdNextReply("resolve_threads");
 		await manager.refresh();
 		await failed.entered;
@@ -278,7 +254,7 @@ describe("an anchor lookup the review panel makes by itself", () => {
 	});
 
 	it("says nothing when it is rejected for want of a connection", async () => {
-		await mountPanel();
+		await mountPanel(host, clock, manager);
 		const failed = host.holdNextReply("resolve_threads");
 		await manager.refresh();
 		await failed.entered;
@@ -290,9 +266,9 @@ describe("an anchor lookup the review panel makes by itself", () => {
 	});
 
 	it("says nothing when the lookup after a change of refs is rejected for want of a connection", async () => {
-		await mountPanel();
+		await mountPanel(host, clock, manager);
 		const failed = host.holdNextReply("resolve_thread_refs");
-		await deliverRefs();
+		await deliverRefs(host, clock);
 		await failed.entered;
 
 		failed.reject(CONNECTION_ENDED);

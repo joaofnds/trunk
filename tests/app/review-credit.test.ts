@@ -1,38 +1,21 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
-
-const EDITED: RepoSpec = {
-	steps: [
-		{ step: "file", path: "a.txt", content: "one\ntwo\nthree\n" },
-		{ step: "commit", message: "base" },
-		{ step: "file", path: "a.txt", content: "one\nEDITED\nthree\n" },
-	],
-};
+import { commentOnTheEdit } from "./histories/commented-edit.js";
+import { EDITED_LINE } from "./histories/edited-line.js";
 
 const COMMITTED: RepoSpec = {
-	steps: [...EDITED.steps, { step: "commit", message: "edit the second line" }],
+	steps: [
+		...EDITED_LINE.steps,
+		{ step: "commit", message: "edit the second line" },
+	],
 };
-
-async function commentOnTheEdit(
-	app: Awaited<ReturnType<typeof setup>>,
-): Promise<void> {
-	await waitFor("the edit's diff", () => {
-		const lines = app.staging.addedLines();
-		return lines.length > 0 ? lines : null;
-	});
-	await app.composer.commentOnHunk(0);
-	await app.composer.write("this line needs a look");
-	await app.composer.submit();
-	await app.review.openPanel();
-}
 
 describe("the credit of a line a review shows again", () => {
 	afterEach(teardown);
 
 	it("reads a line left uncommitted as kept by the review", async () => {
-		const app = await setup({ repo: EDITED });
+		const app = await setup({ repo: EDITED_LINE });
 		await app.repo.open();
 		await app.staging.open();
 		await app.staging.openFile("a.txt");
@@ -60,7 +43,7 @@ describe("the credit of a line the review covers", () => {
 	afterEach(teardown);
 
 	it("leaves the page with its diff", async () => {
-		const app = await setup({ repo: EDITED });
+		const app = await setup({ repo: EDITED_LINE });
 		await app.repo.open();
 		await app.staging.open();
 		await app.staging.openFile("a.txt");

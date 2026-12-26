@@ -3,6 +3,7 @@ import { git } from "./harness/git.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import { commit, setupLookalikes } from "./histories/lookalike-names.js";
 
 afterEach(teardown);
 
@@ -47,10 +48,6 @@ it.each(["Shift+F10", "ContextMenu"] as const)(
 	},
 );
 
-function commit(repo: string, subject: string) {
-	git(repo, ["commit", "-qm", subject]);
-}
-
 it("lists a file a commit turned into a link once, with both its contents", async () => {
 	const app = await setup({ repo: EDITED_TWICE });
 	const target = git(app.repo.path, ["hash-object", "-w", "--stdin"], {
@@ -74,33 +71,6 @@ it("lists a file a commit turned into a link once, with both its contents", asyn
 	expect(app.staging.removedLines()).toEqual(["after"]);
 	expect(app.commitDetail.files()).toHaveLength(1);
 });
-
-/** Insert a path into Git directly because the checkout filesystem may reject its bytes. */
-function stagePath(repo: string, name: Buffer, text: string) {
-	const blob = git(repo, ["hash-object", "-w", "--stdin"], {
-		input: text,
-	}).trim();
-	git(repo, ["update-index", "-z", "--index-info"], {
-		input: Buffer.concat([Buffer.from(`100644 ${blob}\t`), name, Buffer.of(0)]),
-	});
-}
-
-async function setupLookalikes() {
-	const app = await setup({ repo: { steps: [] } });
-	const raw = Buffer.concat([Buffer.from([0x66, 0xff]), Buffer.from(".md")]);
-	const sibling = Buffer.from("f�.md");
-	stagePath(app.repo.path, raw, "original raw line\n");
-	stagePath(app.repo.path, sibling, "sibling line\n");
-	stagePath(app.repo.path, Buffer.from("f\\xff.md"), "literal byte escapes\n");
-	commit(app.repo.path, "both names");
-	stagePath(app.repo.path, sibling, "edited sibling\n");
-	commit(app.repo.path, "sibling only");
-	stagePath(app.repo.path, raw, "edited raw line\n");
-	commit(app.repo.path, "raw only");
-
-	await app.repo.open();
-	return app;
-}
 
 it("opens a file whose name is not UTF-8, told apart from one spelled like it", async () => {
 	const app = await setupLookalikes();

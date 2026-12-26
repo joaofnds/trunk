@@ -1,6 +1,7 @@
 import { fireEvent, render } from "@testing-library/svelte";
 import HunkView from "../../../components/diff/HunkView.svelte";
 import SplitView from "../../../components/diff/SplitView.svelte";
+import { FIXED_ROW_HEIGHTS } from "../../../lib/diff/diff-row-heights.js";
 import type {
 	DiffHunks,
 	HunkLayoutProps,
@@ -95,4 +96,8 @@ export function selecting(
 			...actions,
 		},
 	});
+}
+
+export function topOfLine(line: number): number {
+	return FIXED_ROW_HEIGHTS.hunkHeader + (line - 1) * 18;
 }

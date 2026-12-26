@@ -1,15 +1,21 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
+import {
+	headline,
+	holdTheirReview,
+	NO_REVIEWS,
+	newReviewButton,
+	showReview,
+} from "../../__tests__/helpers/review/empty-review.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import {
 	commitThread,
 	ReviewPanelHost,
 } from "../../__tests__/helpers/review-panel-host.js";
-import type { CommandError, Review } from "../../lib/command-replies.js";
+import type { CommandError } from "../../lib/command-replies.js";
 
-const NO_REVIEWS = "No reviews in this repository";
 const NO_COMMENTS = "No comments in this review";
 const OTHER = aReview({ id: aReviewId("OTHER001"), title: "Other review" });
 const LOCKED: CommandError = { code: "store", message: "database is locked" };
@@ -20,22 +26,11 @@ beforeEach(() => {
 	host = ReviewPanelHost.untilTestEnds();
 });
 
-function headline(name: string): HTMLElement | null {
-	return screen.queryByRole("heading", { name });
-}
-
 describe("a repository without reviews", () => {
 	beforeEach(async () => {
 		host.holdsNoReview();
 		await host.open();
 	});
-
-	function newReview(): HTMLElement {
-		return within(screen.getByRole("region", { name: NO_REVIEWS })).getByRole(
-			"button",
-			{ name: "New review" },
-		);
-	}
 
 	it("says what a comment can be made on", () => {
 		const ways = within(
@@ -64,15 +59,15 @@ describe("a repository without reviews", () => {
 	});
 
 	it("starts one", async () => {
-		await fireEvent.click(newReview());
+		await fireEvent.click(newReviewButton());
 
 		expect(host.sent("create_review")).toEqual([{ path: "/repo" }]);
 	});
 
 	it("starts only one for a double click", async () => {
-		await fireEvent.click(newReview(), { detail: 1 });
+		await fireEvent.click(newReviewButton(), { detail: 1 });
 
-		await fireEvent.click(newReview(), { detail: 2 });
+		await fireEvent.click(newReviewButton(), { detail: 2 });
 
 		expect(host.count("create_review")).toBe(1);
 	});
@@ -109,14 +104,8 @@ describe("the active review without comments", () => {
 });
 
 describe("another review without comments", () => {
-	async function show(review: Review): Promise<void> {
-		host.holds({ reviews: [aReview(), review] });
-		await host.open();
-		await host.pick(review.id);
-	}
-
 	it("collects none until it is made active", async () => {
-		await show(OTHER);
+		await showReview(host, OTHER);
 
 		expect(headline(NO_COMMENTS)).toBeInTheDocument();
 		expect(
@@ -125,7 +114,7 @@ describe("another review without comments", () => {
 	});
 
 	it("collects none until it is unarchived once it is archived", async () => {
-		await show({ ...OTHER, archived: true });
+		await showReview(host, { ...OTHER, archived: true });
 
 		expect(
 			screen.getByText(/Unarchive it to collect new comments here/),
@@ -159,12 +148,8 @@ describe("a picked review whose threads are not here yet", () => {
 		await host.open();
 	});
 
-	function holdTheirReview(): void {
-		host.holdNextReply("read_review");
-	}
-
 	it("is being read, not empty", async () => {
-		holdTheirReview();
+		holdTheirReview(host);
 
 		await host.pick(OTHER.id);
 
@@ -175,7 +160,7 @@ describe("a picked review whose threads are not here yet", () => {
 	});
 
 	it("shows nothing of the review shown before it", async () => {
-		holdTheirReview();
+		holdTheirReview(host);
 
 		await host.pick(OTHER.id);
 

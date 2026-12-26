@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { buttonNamed } from "../../__tests__/helpers/button-named.js";
 import { PATH } from "../../__tests__/helpers/changed-file.js";
 import {
 	COMMITTED,
@@ -15,10 +16,6 @@ import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import CommentComposer from "./CommentComposer.svelte";
-
-function button(name: string): HTMLElement {
-	return screen.getByRole("button", { name });
-}
 
 describe(CommentComposer, () => {
 	let host: RepositoryReadHost;
@@ -119,7 +116,7 @@ describe(CommentComposer, () => {
 
 			await composer.write(text);
 
-			expect(button("Add comment")).toBeDisabled();
+			expect(buttonNamed("Add comment")).toBeDisabled();
 		});
 
 		it("is on once the comment says something", async () => {
@@ -127,7 +124,7 @@ describe(CommentComposer, () => {
 
 			await composer.write("looks good");
 
-			expect(button("Add comment")).toBeEnabled();
+			expect(buttonNamed("Add comment")).toBeEnabled();
 		});
 
 		it("is off, keys included, while the view takes no comment", async () => {
@@ -136,7 +133,7 @@ describe(CommentComposer, () => {
 
 			await composer.pressEnter({ metaKey: true });
 
-			expect(button("Add comment")).toBeDisabled();
+			expect(buttonNamed("Add comment")).toBeDisabled();
 			expect(host.count("add_thread")).toBe(0);
 		});
 	});
@@ -193,8 +190,8 @@ describe(CommentComposer, () => {
 				composer.leave();
 				await composer.comeBack();
 
-				expect(button(sentBy)).toHaveAttribute("aria-busy", "true");
-				expect(button(other)).toBeDisabled();
+				expect(buttonNamed(sentBy)).toHaveAttribute("aria-busy", "true");
+				expect(buttonNamed(other)).toBeDisabled();
 			},
 		);
 
@@ -218,7 +215,10 @@ describe(CommentComposer, () => {
 			sent.release();
 			await repliesShown();
 
-			expect(button("Add comment")).not.toHaveAttribute("aria-busy", "true");
+			expect(buttonNamed("Add comment")).not.toHaveAttribute(
+				"aria-busy",
+				"true",
+			);
 			expect(composer.closes).toBe(1);
 		});
 	});

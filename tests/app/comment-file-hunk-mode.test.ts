@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { AppDriver } from "./drivers/index.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 import { fileOf } from "./histories/file-of.js";
+import { commentOnTheFile } from "./histories/whole-file-comment.js";
 
 const FILE = "src/commented.ts";
 const LINES = Array.from({ length: 12 }, (_, at) => `line ${at + 1}`);
@@ -99,12 +99,3 @@ describe("commenting on an entire file from hunk mode", () => {
 		expect(rows.slice(0, 3)).toEqual(["comment", "hunk", "line"]);
 	});
 });
-
-async function commentOnTheFile(app: AppDriver): Promise<void> {
-	await app.composer.commentOnFile();
-
-	const draft = await waitFor("the whole-file composer", () =>
-		app.composer.draft(),
-	);
-	expect(draft.range).toBe("Lines 1-12");
-}

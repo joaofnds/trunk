@@ -1,16 +1,21 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-	added,
 	changedFile,
 	hunkWith,
+	oneAddedLine,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { COMPOSER_ROW } from "../../__tests__/helpers/composer-parts.js";
 import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
 import { threadsWith } from "../../__tests__/helpers/diff/diff-threads.js";
+import {
+	contentStyle,
+	fileViewport,
+	firstLine,
+	resizablePane,
+} from "../../__tests__/helpers/diff/full-file-parts.js";
 import { fullFileProps } from "../../__tests__/helpers/diff/full-file-props.js";
 import { describeInlineThread } from "../../__tests__/helpers/diff/inline-thread-behavior.js";
 import { numberedHunk } from "../../__tests__/helpers/diff/long-diff.js";
@@ -21,66 +26,22 @@ import {
 import { markerColumnOn } from "../../__tests__/helpers/diff/thread-markers.js";
 import {
 	COMMENT_ROW,
-	DIFF_CONTENT,
 	DIFF_LINE,
 	DIFF_ROWS,
-	DIFF_VIEWPORT,
 	INVISIBLE,
-	LINE_CODE,
 	LINE_NUMBER,
 	TRAILING_SPACE,
 } from "../../__tests__/helpers/diff-parts.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
-import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
-import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
-import type { DiffLine } from "../../lib/command-replies.js";
 import FullFileView from "./FullFileView.svelte";
 
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
 
 const threadOnAddedOne = threadOn("t1", "New", 11);
-
-function contentStyle(): string {
-	const content = document.querySelector(DIFF_CONTENT);
-	return content?.getAttribute("style") ?? "";
-}
-
-function firstLine(): Element | null {
-	return document.querySelector(LINE_CODE);
-}
-
-function lineArea(): HTMLElement {
-	const area = document.querySelector<HTMLElement>("[data-pane]");
-	if (!area) throw new Error("the file is not on screen");
-
-	return area;
-}
-
-function viewport(): Element {
-	const scroller = document.querySelector(DIFF_VIEWPORT);
-	if (!scroller) throw new Error("the file is not on screen");
-
-	return scroller;
-}
-
-function resizablePane() {
-	const pane = reportWidthOf(
-		(target) => target.matches("[data-pane], [data-measured-row]"),
-		900,
-	);
-
-	return {
-		async narrowTo(width: number, threadHeight = 0): Promise<void> {
-			setLayout(lineArea(), { width });
-			pane.resize(width, threadHeight);
-			await tick();
-			await tick();
-		},
-	};
-}
 
 describe(FullFileView, () => {
 	it("draws no line of a file with no changes", () => {
@@ -226,13 +187,13 @@ describe("FullFileView sizes", () => {
 			}),
 			context: clockContext(),
 		});
-		viewport().scrollTop = 185;
-		await fireEvent.scroll(viewport());
+		fileViewport().scrollTop = 185;
+		await fireEvent.scroll(fileViewport());
 
 		await pane.narrowTo(450);
 
 		expect(contentStyle()).toContain(`height: ${900 + CONTROL_SM_HEIGHT}px`);
-		expect(viewport().scrollTop).toBe(455);
+		expect(fileViewport().scrollTop).toBe(455);
 	});
 
 	it("measures a thread again when the pane narrows", async () => {
@@ -251,12 +212,6 @@ describe("FullFileView sizes", () => {
 });
 
 describe("FullFileView whitespace", () => {
-	function oneAddedLine(content: string, spans: DiffLine["spans"] = []) {
-		return changedFile([
-			hunkWith("@@ -1,0 +1,1 @@", [{ ...added(content, 1), spans }]),
-		]);
-	}
-
 	it("shows whitespace as glyph text, one glyph for each character", () => {
 		render(FullFileView, {
 			props: fullFileProps({

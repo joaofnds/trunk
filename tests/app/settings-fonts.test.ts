@@ -1,21 +1,7 @@
-import { fireEvent, screen, within } from "@testing-library/svelte";
+import { within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
+import { chooseFont, openFontSettings } from "./drivers/font-settings.js";
 import { remount, setup, teardown } from "./harness/index.js";
-
-async function fontSettings(): Promise<HTMLElement> {
-	await fireEvent.keyDown(window, { key: ",", metaKey: true });
-	const dialog = await screen.findByRole("dialog", { name: "Settings" });
-	await fireEvent.click(within(dialog).getByRole("option", { name: "Fonts" }));
-
-	return dialog;
-}
-
-async function choose(control: HTMLElement, family: string): Promise<void> {
-	await fireEvent.click(control);
-	const field = await screen.findByRole("combobox", { name: "Find a font" });
-	await fireEvent.input(field, { target: { value: family } });
-	await fireEvent.click(await screen.findByRole("option", { name: family }));
-}
 
 describe("the fonts setting", () => {
 	afterEach(teardown);
@@ -23,9 +9,9 @@ describe("the fonts setting", () => {
 	it("draws code in the chosen font, and still does after a relaunch", async () => {
 		const app = await setup();
 		await app.settled();
-		const settings = await fontSettings();
+		const settings = await openFontSettings();
 
-		await choose(
+		await chooseFont(
 			within(settings).getByRole("button", { name: "Monospace font: Default" }),
 			"Menlo",
 		);
@@ -36,7 +22,7 @@ describe("the fonts setting", () => {
 		const { style } = document.documentElement;
 		expect(style.getPropertyValue("--font-mono")).toMatch(/^"Menlo", /);
 		expect(
-			within(await fontSettings()).getByRole("button", {
+			within(await openFontSettings()).getByRole("button", {
 				name: "Monospace font: Menlo",
 			}),
 		).toBeTruthy();

@@ -2,19 +2,13 @@ import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { nonMergeCommit } from "../../__tests__/helpers/diff/diff-panel-files.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff/diff-viewer.js";
+import { imagesShown } from "../../__tests__/helpers/diff/images-shown.js";
 import { BINARY_ROW } from "../../__tests__/helpers/diff-parts.js";
 import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import DiffViewer from "./DiffViewer.svelte";
 
 const logo: FileDiff = { ...binaryFile(), old_size: 1200, new_size: 3400 };
-
-function imagesShown(): Record<string, string | null> {
-	const images = screen.queryAllByRole("img");
-	return Object.fromEntries(
-		images.map((img) => [img.getAttribute("alt"), img.getAttribute("src")]),
-	);
-}
 
 describe(DiffViewer, () => {
 	describe("on a binary image", () => {

@@ -18,3 +18,9 @@ export function recordScrolls(): readonly Scroll[] {
 
 	return scrolls;
 }
+
+export function recordScrollTops(): () => (number | undefined)[] {
+	const scrolls = recordScrolls();
+
+	return () => scrolls.map(({ top }) => top);
+}

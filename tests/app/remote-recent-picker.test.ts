@@ -1,14 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { AppDriver } from "./drivers/index.js";
-import { ONE_COMMIT } from "./drivers/one-commit.js";
-import { setup, teardown } from "./harness/index.js";
 
-function commitsShownIn(app: AppDriver, tab: string): Promise<string[]> {
-	return app.elapseUntil(`the commits of ${tab}`, () => {
-		const rows = app.repo.commitRows();
-		return app.tabNames().includes(tab) && rows.length > 0 ? rows : null;
-	});
-}
+import { ONE_COMMIT } from "./drivers/one-commit.js";
+import { commitsShownIn } from "./drivers/remote-commits.js";
+import { setup, teardown } from "./harness/index.js";
 
 describe("the recent picker with the user's other Macs", () => {
 	afterEach(teardown);

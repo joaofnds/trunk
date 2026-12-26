@@ -1,20 +1,22 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { queryButton } from "../../__tests__/helpers/button-named.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import {
+	panelHeader,
+	panelTitle,
+	showReviewWithThreads,
+	THREADS,
+} from "../../__tests__/helpers/review/panel-header.js";
 import {
 	aReview,
 	FIXTURE_REVIEW_ID,
 } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
-import {
-	commitThread,
-	ReviewPanelHost,
-} from "../../__tests__/helpers/review-panel-host.js";
+import { ReviewPanelHost } from "../../__tests__/helpers/review-panel-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { Review } from "../../lib/command-replies.js";
 
-const THREADS = [commitThread("t1", "a note")];
 const OTHER = aReview({
 	id: aReviewId("OTHERRV1"),
 	title: "Other review",
@@ -27,18 +29,6 @@ beforeEach(() => {
 	host = ReviewPanelHost.untilTestEnds();
 });
 
-function title(): HTMLElement {
-	return screen.getByRole("heading", { level: 1 });
-}
-
-function header(): HTMLElement {
-	return title().closest("header") as HTMLElement;
-}
-
-function button(name: string | RegExp): HTMLElement | null {
-	return screen.queryByRole("button", { name });
-}
-
 describe("the header of a review", () => {
 	it("names it by title, id and state", async () => {
 		host.holds({
@@ -48,9 +38,9 @@ describe("the header of a review", () => {
 
 		await host.open();
 
-		expect(title()).toHaveTextContent("Watcher review");
-		expect(header()).toHaveTextContent(FIXTURE_REVIEW_ID);
-		expect(header()).toHaveTextContent("Open");
+		expect(panelTitle()).toHaveTextContent("Watcher review");
+		expect(panelHeader()).toHaveTextContent(FIXTURE_REVIEW_ID);
+		expect(panelHeader()).toHaveTextContent("Open");
 	});
 
 	it("says its id once when an older default title holds it too", async () => {
@@ -61,7 +51,7 @@ describe("the header of a review", () => {
 
 		await host.open();
 
-		expect(title()).toHaveTextContent(/^Review 2026-08-12$/);
+		expect(panelTitle()).toHaveTextContent(/^Review 2026-08-12$/);
 		expect(screen.getByText("2026-08-12")).toHaveClass("whitespace-nowrap");
 	});
 
@@ -70,9 +60,9 @@ describe("the header of a review", () => {
 
 		await host.open();
 
-		expect(header()).toHaveTextContent("Active");
-		expect(header()).toHaveTextContent("Not visible to the agent");
-		expect(button("Make active")).toBeNull();
+		expect(panelHeader()).toHaveTextContent("Active");
+		expect(panelHeader()).toHaveTextContent("Not visible to the agent");
+		expect(queryButton("Make active")).toBeNull();
 	});
 });
 
@@ -120,17 +110,11 @@ describe("renaming a review from its title", () => {
 	});
 });
 
-async function show(review: Review): Promise<void> {
-	host.holds({ threads: THREADS, reviews: [aReview(), review] });
-	await host.open();
-	await host.pick(review.id);
-}
-
 describe("the header of a review that is not the active one", () => {
-	beforeEach(() => show(OTHER));
+	beforeEach(() => showReviewWithThreads(host, OTHER));
 
 	it("says the agent sees it", () => {
-		expect(header()).toHaveTextContent("Visible to the agent");
+		expect(panelHeader()).toHaveTextContent("Visible to the agent");
 	});
 
 	it("copies its id from its badge", async () => {
@@ -143,7 +127,7 @@ describe("the header of a review that is not the active one", () => {
 	});
 
 	it("offers nothing to send while it holds no batch", () => {
-		expect(button(/^Send/)).toBeNull();
+		expect(queryButton(/^Send/)).toBeNull();
 	});
 
 	it.each([
@@ -161,22 +145,22 @@ describe("the header of an archived review", () => {
 	const ARCHIVED = { ...OTHER, archived: true, visible_to_agent: false };
 
 	it("says it is archived, and offers only to unarchive it", async () => {
-		await show(ARCHIVED);
+		await showReviewWithThreads(host, ARCHIVED);
 
-		expect(header()).toHaveTextContent("Archived");
-		expect(button("Unarchive")).toBeInTheDocument();
-		expect(button("Make active")).toBeNull();
-		expect(button("Archive")).toBeNull();
+		expect(panelHeader()).toHaveTextContent("Archived");
+		expect(queryButton("Unarchive")).toBeInTheDocument();
+		expect(queryButton("Make active")).toBeNull();
+		expect(queryButton("Archive")).toBeNull();
 	});
 
 	it("says the agent cannot see it", async () => {
-		await show(ARCHIVED);
+		await showReviewWithThreads(host, ARCHIVED);
 
-		expect(header()).toHaveTextContent("Not visible to the agent");
+		expect(panelHeader()).toHaveTextContent("Not visible to the agent");
 	});
 
 	it("unarchives it", async () => {
-		await show(ARCHIVED);
+		await showReviewWithThreads(host, ARCHIVED);
 
 		await fireEvent.click(screen.getByRole("button", { name: "Unarchive" }));
 		await repliesShown();
@@ -187,7 +171,7 @@ describe("the header of an archived review", () => {
 	});
 
 	it("says what it sends waits until it is unarchived", async () => {
-		await show({ ...ARCHIVED, pending_count: 1 });
+		await showReviewWithThreads(host, { ...ARCHIVED, pending_count: 1 });
 
 		await fireEvent.click(screen.getByRole("button", { name: "Send 1" }));
 		await repliesShown();

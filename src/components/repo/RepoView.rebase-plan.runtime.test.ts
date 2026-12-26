@@ -5,6 +5,7 @@ import { aStopOf, LANDED } from "../../__tests__/helpers/outcomes.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { holdLazyModule } from "../../__tests__/helpers/repo/hold-lazy-module.js";
+import { openRebaseOverSelection } from "../../__tests__/helpers/repo/rebase-over-selection.js";
 import {
 	NEWEST,
 	OLDEST,
@@ -12,7 +13,6 @@ import {
 	SOURCE,
 } from "../../__tests__/helpers/repo/rebase-preview.js";
 import {
-	clickCommit,
 	commitRow,
 	detailFor,
 	RepoViewHost,
@@ -27,17 +27,8 @@ beforeEach(() => {
 
 describe("the plan of an interactive rebase", () => {
 	describe("opened over a selected commit", () => {
-		async function openOverSelection() {
-			const preview = new RebasePreview(host);
-			await preview.openGraph();
-			await clickCommit(NEWEST.oid);
-			await screen.findByText("first.txt");
-			await preview.request();
-			await preview.shown();
-		}
-
 		it("gives back the same graph rows, unread, when cancelled", async () => {
-			await openOverSelection();
+			await openRebaseOverSelection(host);
 			const row = commitRow(NEWEST.oid);
 			const graphReads = host.count("get_commit_graph");
 
@@ -50,7 +41,7 @@ describe("the plan of an interactive rebase", () => {
 		});
 
 		it("keeps J from moving the selection under it", async () => {
-			await openOverSelection();
+			await openRebaseOverSelection(host);
 
 			await fireEvent.keyDown(window, { key: "j" });
 			await repliesShown();

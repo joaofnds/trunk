@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { blobId } from "./harness/blob-id.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -18,14 +18,6 @@ const EDITED_BINARIES: RepoSpec = {
 		{ step: "file", path: "bundle.zip", content: "PK\u0000\u0001\u0002" },
 	],
 };
-
-function blobId(content: string): string {
-	const bytes = Buffer.from(content);
-	return createHash("sha1")
-		.update(`blob ${bytes.length}\0`)
-		.update(bytes)
-		.digest("hex");
-}
 
 describe("the diff of a binary file", () => {
 	afterEach(teardown);

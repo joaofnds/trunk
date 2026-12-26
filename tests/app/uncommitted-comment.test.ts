@@ -1,22 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { git } from "./harness/git.js";
-import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
-
-const EDITED: RepoSpec = {
-	steps: [
-		{ step: "file", path: "a.txt", content: "one\ntwo\nthree\n" },
-		{ step: "commit", message: "base" },
-		{ step: "file", path: "a.txt", content: "one\nEDITED\nthree\n" },
-	],
-};
+import { EDITED_LINE } from "./histories/edited-line.js";
 
 describe("a comment on uncommitted work", () => {
 	afterEach(teardown);
 
 	it("keeps its anchor commit through git gc", async () => {
-		const app = await setup({ repo: EDITED });
+		const app = await setup({ repo: EDITED_LINE });
 		await app.repo.open();
 		await app.staging.open();
 		await app.staging.openFile("a.txt");

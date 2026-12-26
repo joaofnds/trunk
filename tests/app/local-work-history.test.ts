@@ -1,26 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
-import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
-
-const NOTES: RepoSpec["steps"] = [
-	{ step: "file", path: "notes.txt", content: "alpha\nbeta\ngamma\n" },
-	{ step: "commit", message: "write the notes" },
-	{ step: "file", path: "notes.txt", content: "alpha\nbeta, revised\ngamma\n" },
-	{ step: "commit", message: "revise the notes" },
-];
-
-const REVISED_NOTES: RepoSpec = {
-	steps: [
-		...NOTES,
-		{
-			step: "file",
-			path: "notes.txt",
-			content: "kept above\nalpha\nbeta, revised\ngamma\n",
-		},
-		{ step: "file", path: "draft.txt", content: "a draft\n" },
-	],
-};
+import { teardown } from "./harness/index.js";
+import {
+	NOTES,
+	notesShownAgainFromAReview,
+	openStashed,
+	REVISED_NOTES,
+} from "./histories/revised-notes.js";
 
 const MOVED_NOTES: RepoSpec = {
 	steps: [
@@ -36,46 +22,11 @@ const MOVED_NOTES: RepoSpec = {
 
 const BELOW = ["revise the notes", "write the notes"];
 
-type App = Awaited<ReturnType<typeof setup>>;
-
-async function stashed(repo: RepoSpec, path: string): Promise<App> {
-	const app = await setup({ repo });
-	await app.repo.open();
-	await app.staging.open();
-	await app.staging.stageEverything();
-	await app.toolbar.stash();
-	await app.elapseUntil("the stash in the graph", () =>
-		app.repo.commitRows().some((row) => row.includes("WIP on main"))
-			? true
-			: null,
-	);
-	await app.repo.selectStash();
-	await app.commitDetail.openFile(path);
-	return app;
-}
-
-async function notesShownAgainFromAReview(): Promise<App> {
-	const app = await setup({ repo: REVISED_NOTES });
-	await app.repo.open();
-	await app.staging.open();
-	await app.staging.openFile("notes.txt");
-	await waitFor("the edit's diff", () => {
-		const lines = app.staging.addedLines();
-		return lines.length > 0 ? lines : null;
-	});
-	await app.composer.commentOnHunk(0);
-	await app.composer.write("this line needs a look");
-	await app.composer.submit();
-	await app.review.openPanel();
-	await app.threads.jumpToCode();
-	return app;
-}
-
 describe("the history of a file local work keeps as a commit", () => {
 	afterEach(teardown);
 
 	it("lists a stashed file's changes from the commit the stash was taken on", async () => {
-		const app = await stashed(REVISED_NOTES, "notes.txt");
+		const app = await openStashed(REVISED_NOTES, "notes.txt");
 
 		await app.fileHistory.pressFromDiff();
 
@@ -83,7 +34,7 @@ describe("the history of a file local work keeps as a commit", () => {
 	});
 
 	it("lists a stashed file's changes from its file list from the commit the stash was taken on", async () => {
-		const app = await stashed(REVISED_NOTES, "notes.txt");
+		const app = await openStashed(REVISED_NOTES, "notes.txt");
 		await app.commitDetail.openFileMenu("notes.txt");
 
 		app.contextMenu.choose("Show file history");
@@ -92,7 +43,7 @@ describe("the history of a file local work keeps as a commit", () => {
 	});
 
 	it("lists a stashed line's changes from the commit the stash was taken on", async () => {
-		const app = await stashed(REVISED_NOTES, "notes.txt");
+		const app = await openStashed(REVISED_NOTES, "notes.txt");
 
 		await app.fileHistory.historyOfLine("beta, revised");
 
@@ -100,7 +51,7 @@ describe("the history of a file local work keeps as a commit", () => {
 	});
 
 	it("lists a file the stash moved under the name it had where the stash was taken", async () => {
-		const app = await stashed(MOVED_NOTES, "journal.txt");
+		const app = await openStashed(MOVED_NOTES, "journal.txt");
 
 		await app.fileHistory.pressFromDiff();
 
@@ -108,7 +59,7 @@ describe("the history of a file local work keeps as a commit", () => {
 	});
 
 	it("says no commit holds a file the stash added", async () => {
-		const app = await stashed(REVISED_NOTES, "draft.txt");
+		const app = await openStashed(REVISED_NOTES, "draft.txt");
 
 		await app.fileHistory.pressFromDiff();
 

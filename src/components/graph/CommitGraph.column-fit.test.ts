@@ -1,25 +1,24 @@
 import { within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
+import {
+	columnLayoutOf,
+	columnRoomIn,
+} from "../../__tests__/helpers/graph/column-layout.js";
 import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
 import {
 	columnsHiding,
 	columnWidth,
 	doubleClickColumn,
 	dragColumn,
-	headerCell,
 	observeListAt,
 	pressOnColumn,
 	resizeHandle,
-	SIZED_COLUMNS,
 	sizedTotal,
 } from "../../__tests__/helpers/graph-columns.js";
-import { GRAPH_PILLS } from "../../__tests__/helpers/graph-layers.js";
 import { openReadGraph } from "../../__tests__/helpers/open-graph.js";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import { INSTALLED_FAMILY } from "../../__tests__/helpers/text-canvas.js";
-import { MESSAGE_FLOOR } from "../../lib/graph/column-widths.js";
-import { TABLE_INSET_X } from "../../lib/graph/graph-constants.js";
 
 let host: GraphHost;
 
@@ -45,30 +44,18 @@ describe("when the fonts change", () => {
 		monospace: INSTALLED_FAMILY,
 	};
 
-	function layoutOf(container: HTMLElement) {
-		return {
-			columns: SIZED_COLUMNS.map((column) => ({
-				column,
-				width: columnWidth(container, column),
-				floor: resizeHandle(container, column).getAttribute("aria-valuemin"),
-				header: headerCell(container, column).textContent?.trim(),
-			})),
-			pills: container.querySelector(GRAPH_PILLS)?.textContent,
-		};
-	}
-
 	it("lays an open graph out as one opened in the new fonts", async () => {
 		await drawPageIn(INSTALLED);
 		const fresh = await openReadGraph();
-		const expected = layoutOf(fresh.container);
+		const expected = columnLayoutOf(fresh.container);
 		fresh.unmount();
 		await drawPageIn({});
 		const { container } = await openReadGraph();
-		expect(layoutOf(container)).not.toEqual(expected);
+		expect(columnLayoutOf(container)).not.toEqual(expected);
 
 		await drawPageIn(INSTALLED);
 
-		expect(layoutOf(container)).toEqual(expected);
+		expect(columnLayoutOf(container)).toEqual(expected);
 	});
 
 	it("widens a column the user sized once it is under its new floor", async () => {
@@ -97,16 +84,12 @@ describe("when the fonts change", () => {
 });
 
 describe("inside a list of known width", () => {
-	function roomIn(width: number): number {
-		return width - 2 * TABLE_INSET_X - MESSAGE_FLOOR;
-	}
-
 	it("fits the sized columns into what Message's floor leaves of the row", async () => {
 		observeListAt(528);
 
 		const { container } = await openReadGraph();
 
-		expect(sizedTotal(container)).toBe(roomIn(528));
+		expect(sizedTotal(container)).toBe(columnRoomIn(528));
 	});
 
 	it("narrows the fits to make room for a dragged column", async () => {
@@ -115,7 +98,7 @@ describe("inside a list of known width", () => {
 
 		await dragColumn(container, "ref", 60);
 
-		expect(sizedTotal(container)).toBe(roomIn(648));
+		expect(sizedTotal(container)).toBe(columnRoomIn(648));
 	});
 
 	it("stops a right-hand column's drag where Message reaches its floor", async () => {
@@ -124,7 +107,7 @@ describe("inside a list of known width", () => {
 
 		await dragColumn(container, "diff", -3000);
 
-		expect(sizedTotal(container)).toBe(roomIn(1608));
+		expect(sizedTotal(container)).toBe(columnRoomIn(1608));
 	});
 
 	it("stops a key where Message reaches its floor", async () => {
@@ -134,7 +117,7 @@ describe("inside a list of known width", () => {
 
 		await pressOnColumn(container, "diff", "ArrowLeft");
 
-		expect(sizedTotal(container)).toBe(roomIn(1608));
+		expect(sizedTotal(container)).toBe(columnRoomIn(1608));
 	});
 
 	it("tells assistive tech the widest Message's floor leaves a right-hand column", async () => {
@@ -145,7 +128,7 @@ describe("inside a list of known width", () => {
 		const others = sizedTotal(container) - columnWidth(container, "diff");
 		expect(resizeHandle(container, "diff")).toHaveAttribute(
 			"aria-valuemax",
-			`${roomIn(1608) - others}`,
+			`${columnRoomIn(1608) - others}`,
 		);
 	});
 

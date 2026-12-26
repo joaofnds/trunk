@@ -1,22 +1,17 @@
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { diffSizeSegment } from "../../__tests__/helpers/graph/diff-size-segment.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import DiffSize from "./DiffSize.svelte";
 
 describe(DiffSize, () => {
 	const both = { insertions: 12, deletions: 3, files_changed: 4 };
 
-	function segment(kind: "add" | "delete"): Element | null {
-		return screen
-			.getByTestId("diff-stat")
-			.querySelector(`[data-diff-seg="${kind}"]`);
-	}
-
 	it("draws the lines added and the lines deleted, each at least a sliver", () => {
 		render(DiffSize, { stat: both });
 
-		expect(segment("add")).toHaveClass("min-w-px");
-		expect(segment("delete")).toHaveClass("min-w-px");
+		expect(diffSizeSegment("add")).toHaveClass("min-w-px");
+		expect(diffSizeSegment("delete")).toHaveClass("min-w-px");
 	});
 
 	it("starts its bar at the column's edge, sized by how much changed", () => {
@@ -53,8 +48,8 @@ describe(DiffSize, () => {
 	it("rounds the outer end of each segment", () => {
 		render(DiffSize, { stat: both });
 
-		expect(segment("add")).toHaveClass("rounded-l-full");
-		expect(segment("delete")).toHaveClass("rounded-r-full");
+		expect(diffSizeSegment("add")).toHaveClass("rounded-l-full");
+		expect(diffSizeSegment("delete")).toHaveClass("rounded-r-full");
 	});
 
 	it.each([
@@ -65,8 +60,8 @@ describe(DiffSize, () => {
 		({ only, other, insertions, deletions }) => {
 			render(DiffSize, { stat: { insertions, deletions, files_changed: 1 } });
 
-			expect(segment(only)).toHaveClass("rounded-full");
-			expect(segment(other)).toBeNull();
+			expect(diffSizeSegment(only)).toHaveClass("rounded-full");
+			expect(diffSizeSegment(other)).toBeNull();
 		},
 	);
 

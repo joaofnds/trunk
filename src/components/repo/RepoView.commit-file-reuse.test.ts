@@ -1,56 +1,37 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
 	added,
 	changedFile,
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
+
 import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
+import {
+	mountCommit,
+	oneLineFile,
+	openCommitFile,
+	selectCommitFile,
+} from "../../__tests__/helpers/repo/opened-commit-files.js";
+import { detailFor } from "../../__tests__/helpers/repo-view-host.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
-import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
-import RepoView from "./RepoView.svelte";
 
 let host: RepositoryReadHost;
-
-function file(path: string, content?: string): FileDiff {
-	return changedFile(
-		content === undefined ? [] : [hunkWith("@@ -1 +1 @@", [added(content, 1)])],
-		path,
-	);
-}
-
-function detail(oid: string): CommitDetail {
-	return {
-		oid,
-		short_oid: oid,
-		summary: "first commit",
-		body: null,
-		message: "first commit",
-		author_name: "Test",
-		author_email: "test@test.com",
-		author_timestamp: 0,
-		committer_name: "Test",
-		committer_email: "test@test.com",
-		committer_timestamp: 0,
-		parent_oids: [],
-		is_stash: false,
-	};
-}
+let diffPreferences: DiffPreferences;
 
 beforeEach(() => {
+	diffPreferences = new DiffPreferences();
 	host = RepositoryReadHost.untilTestEnds();
 	stubVirtualListLayout();
 	host.seedGraph(
 		graphOf([makeCommit({ oid: "commit-1", summary: "first commit" })]),
 	);
 	host.seedResponse("list_commit_files", [makeFile("f.ts"), makeFile("g.ts")]);
-	host.seedResponse("get_commit_detail", detail("commit-1"));
+	host.seedResponse("get_commit_detail", detailFor("commit-1"));
 	host.seedResponse("commit_stat", {
 		files_changed: 2,
 		insertions: 2,
@@ -58,51 +39,20 @@ beforeEach(() => {
 	});
 });
 
-let diffPreferences = new DiffPreferences();
-
-async function mountCommit() {
-	diffPreferences = new DiffPreferences();
-	const view = render(RepoView, {
-		props: repoViewProps({
-			diffPreferences,
-		}),
-		context: clockContext(),
-	});
-	const rows = await screen.findAllByTestId("commit-row");
-	await fireEvent.click(rows[0]);
-	await screen.findByTestId("commit-detail");
-
-	return view;
-}
-
-async function openFile(path: string, content: string) {
-	host.seedResponse("diff_commit_file", file(path, content));
-	await fireEvent.click(
-		within(screen.getByTestId("commit-detail")).getByText(path),
-	);
-	await screen.findByText(content);
-}
-
-async function selectFile(path: string) {
-	await fireEvent.click(
-		within(screen.getByTestId("commit-detail")).getByText(path),
-	);
-}
-
 describe("RepoView commit file reuse", () => {
 	it("returns to a loaded file without another backend read", async () => {
-		await mountCommit();
-		await openFile("f.ts", "FIRST");
-		await openFile("g.ts", "SECOND");
+		await mountCommit(diffPreferences);
+		await openCommitFile(host, "f.ts", "FIRST");
+		await openCommitFile(host, "g.ts", "SECOND");
 
-		await openFile("f.ts", "FIRST");
+		await openCommitFile(host, "f.ts", "FIRST");
 
 		expect(screen.getByText("FIRST")).toBeTruthy();
 		expect(host.count("diff_commit_file")).toBe(2);
 	});
 
 	it("preserves syntax highlighting and word emphasis when returning to a file", async () => {
-		await mountCommit();
+		await mountCommit(diffPreferences);
 		const spans = [
 			{ start: 0, end: 5, syntax_class: "syn-keyword", emphasized: true },
 		];
@@ -110,14 +60,14 @@ describe("RepoView commit file reuse", () => {
 			{ ...added("TOKEN", 1), spans },
 		]);
 		host.seedResponse("diff_commit_file", changedFile([highlighted], "f.ts"));
-		await selectFile("f.ts");
+		await selectCommitFile("f.ts");
 		expect(await screen.findByText("TOKEN")).toHaveClass(
 			"syn-keyword",
 			"word-add",
 		);
-		await openFile("g.ts", "SECOND");
+		await openCommitFile(host, "g.ts", "SECOND");
 
-		await selectFile("f.ts");
+		await selectCommitFile("f.ts");
 
 		expect(await screen.findByText("TOKEN")).toHaveClass(
 			"syn-keyword",
@@ -127,23 +77,26 @@ describe("RepoView commit file reuse", () => {
 	});
 
 	it("reopens a closed file from its retained payload", async () => {
-		await mountCommit();
-		await openFile("f.ts", "FIRST");
+		await mountCommit(diffPreferences);
+		await openCommitFile(host, "f.ts", "FIRST");
 
 		await fireEvent.click(screen.getByRole("button", { name: "Close diff" }));
-		await openFile("f.ts", "FIRST");
+		await openCommitFile(host, "f.ts", "FIRST");
 
 		expect(host.count("diff_commit_file")).toBe(1);
 	});
 
 	it("reuses a loaded binary file without requiring text hunks", async () => {
-		await mountCommit();
-		host.seedResponse("diff_commit_file", { ...file("f.ts"), is_binary: true });
-		await selectFile("f.ts");
+		await mountCommit(diffPreferences);
+		host.seedResponse("diff_commit_file", {
+			...oneLineFile("f.ts"),
+			is_binary: true,
+		});
+		await selectCommitFile("f.ts");
 		await screen.findByText("Binary file");
-		await openFile("g.ts", "SECOND");
+		await openCommitFile(host, "g.ts", "SECOND");
 
-		await selectFile("f.ts");
+		await selectCommitFile("f.ts");
 		await screen.findByText("Binary file");
 
 		expect(host.count("diff_commit_file")).toBe(2);
@@ -156,11 +109,11 @@ describe("RepoView commit file reuse", () => {
 				makeCommit({ oid: "commit-2" }),
 			]),
 		);
-		await mountCommit();
-		await openFile("f.ts", "FIRST COMMIT");
-		host.seedResponse("diff_commit_file", file("f.ts", "SECOND COMMIT"));
+		await mountCommit(diffPreferences);
+		await openCommitFile(host, "f.ts", "FIRST COMMIT");
+		host.seedResponse("diff_commit_file", oneLineFile("f.ts", "SECOND COMMIT"));
 
-		host.seedResponse("get_commit_detail", detail("commit-2"));
+		host.seedResponse("get_commit_detail", detailFor("commit-2"));
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Go to older commit" }),
 		);
@@ -171,29 +124,29 @@ describe("RepoView commit file reuse", () => {
 	});
 
 	it("loads a retained hunk file again for full-file mode", async () => {
-		const view = await mountCommit();
-		await openFile("f.ts", "FIRST HUNK");
-		await openFile("g.ts", "SECOND HUNK");
-		host.seedResponse("diff_commit_file", file("g.ts", "SECOND FULL"));
+		const view = await mountCommit(diffPreferences);
+		await openCommitFile(host, "f.ts", "FIRST HUNK");
+		await openCommitFile(host, "g.ts", "SECOND HUNK");
+		host.seedResponse("diff_commit_file", oneLineFile("g.ts", "SECOND FULL"));
 		await view.rerender({ contentMode: "full" });
 		await screen.findByText("SECOND FULL");
 
-		await openFile("f.ts", "FIRST FULL");
+		await openCommitFile(host, "f.ts", "FIRST FULL");
 
 		expect(screen.queryByText("FIRST HUNK")).toBeNull();
 		expect(host.count("diff_commit_file")).toBe(4);
 	});
 
 	it("hides a retained hunk payload while that file's full content loads", async () => {
-		const view = await mountCommit();
-		await openFile("g.ts", "SECOND HUNK");
-		await openFile("f.ts", "FIRST HUNK");
-		host.seedResponse("diff_commit_file", file("f.ts", "FIRST FULL"));
+		const view = await mountCommit(diffPreferences);
+		await openCommitFile(host, "g.ts", "SECOND HUNK");
+		await openCommitFile(host, "f.ts", "FIRST HUNK");
+		host.seedResponse("diff_commit_file", oneLineFile("f.ts", "FIRST FULL"));
 		await view.rerender({ contentMode: "full" });
 		await screen.findByText("FIRST FULL");
 		const pending = host.holdNextReply("diff_commit_file");
 
-		await selectFile("g.ts");
+		await selectCommitFile("g.ts");
 		await pending.entered;
 
 		expect(screen.queryByText("SECOND HUNK")).toBeNull();
@@ -201,9 +154,9 @@ describe("RepoView commit file reuse", () => {
 	});
 
 	it("keeps a full-file payload on screen while it reloads in the same mode", async () => {
-		const view = await mountCommit();
+		const view = await mountCommit(diffPreferences);
 		await view.rerender({ contentMode: "full" });
-		await openFile("f.ts", "FIRST FULL");
+		await openCommitFile(host, "f.ts", "FIRST FULL");
 		const pending = host.holdNextReply("diff_commit_file");
 
 		diffPreferences.ignoreWhitespace.choose(true);
@@ -214,31 +167,34 @@ describe("RepoView commit file reuse", () => {
 	});
 
 	it("loads a retained file again after whitespace options change", async () => {
-		await mountCommit();
-		await openFile("f.ts", "FIRST ORIGINAL");
-		await openFile("g.ts", "SECOND ORIGINAL");
-		host.seedResponse("diff_commit_file", file("g.ts", "SECOND FILTERED"));
+		await mountCommit(diffPreferences);
+		await openCommitFile(host, "f.ts", "FIRST ORIGINAL");
+		await openCommitFile(host, "g.ts", "SECOND ORIGINAL");
+		host.seedResponse(
+			"diff_commit_file",
+			oneLineFile("g.ts", "SECOND FILTERED"),
+		);
 		diffPreferences.ignoreWhitespace.choose(true);
 		await screen.findByText("SECOND FILTERED");
 
-		await openFile("f.ts", "FIRST FILTERED");
+		await openCommitFile(host, "f.ts", "FIRST FILTERED");
 
 		expect(screen.queryByText("FIRST ORIGINAL")).toBeNull();
 		expect(host.count("diff_commit_file")).toBe(4);
 	});
 
 	it("drops a pending file response after returning to a loaded file", async () => {
-		await mountCommit();
-		await openFile("f.ts", "FIRST");
+		await mountCommit(diffPreferences);
+		await openCommitFile(host, "f.ts", "FIRST");
 		const pending = host.holdNextReply("diff_commit_file");
-		await selectFile("g.ts");
+		await selectCommitFile("g.ts");
 		await pending.entered;
 
-		await selectFile("f.ts");
+		await selectCommitFile("f.ts");
 		await screen.findByText("FIRST");
-		pending.release(file("g.ts", "STALE"));
+		pending.release(oneLineFile("g.ts", "STALE"));
 		await repliesShown();
-		await openFile("g.ts", "FRESH");
+		await openCommitFile(host, "g.ts", "FRESH");
 
 		expect(screen.getByText("FRESH")).toBeTruthy();
 		expect(screen.queryByText("STALE")).toBeNull();
@@ -248,15 +204,15 @@ describe("RepoView commit file reuse", () => {
 
 	describe("when a file read fails", () => {
 		it("clears the failure when returning to a loaded file", async () => {
-			await mountCommit();
-			await openFile("f.ts", "FIRST");
+			await mountCommit(diffPreferences);
+			await openCommitFile(host, "f.ts", "FIRST");
 			const pending = host.holdNextReply("diff_commit_file");
-			await selectFile("g.ts");
+			await selectCommitFile("g.ts");
 			await pending.entered;
 			pending.reject({ code: "not_found", message: "File unavailable" });
 			await screen.findByRole("button", { name: "Retry" });
 
-			await selectFile("f.ts");
+			await selectCommitFile("f.ts");
 			await screen.findByText("FIRST");
 
 			expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
@@ -264,13 +220,13 @@ describe("RepoView commit file reuse", () => {
 		});
 
 		it("retries a failed file through the backend", async () => {
-			await mountCommit();
+			await mountCommit(diffPreferences);
 			const pending = host.holdNextReply("diff_commit_file");
-			await selectFile("f.ts");
+			await selectCommitFile("f.ts");
 			await pending.entered;
 			pending.reject({ code: "not_found", message: "File unavailable" });
 			const retry = await screen.findByRole("button", { name: "Retry" });
-			host.seedResponse("diff_commit_file", file("f.ts", "RECOVERED"));
+			host.seedResponse("diff_commit_file", oneLineFile("f.ts", "RECOVERED"));
 
 			await fireEvent.click(retry);
 			await screen.findByText("RECOVERED");

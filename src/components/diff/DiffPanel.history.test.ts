@@ -2,6 +2,10 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { hunkWith, unchanged } from "../../__tests__/helpers/changed-file.js";
+import {
+	linesOfMain,
+	showCommitAsking,
+} from "../../__tests__/helpers/diff/asked-histories.js";
 import { comparePair } from "../../__tests__/helpers/diff/compare-pair.js";
 import { diffHistory } from "../../__tests__/helpers/diff/diff-history.js";
 import {
@@ -15,11 +19,14 @@ import {
 } from "../../__tests__/helpers/diff/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
 import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
+import {
+	fileHistoryButton,
+	lineHistoryButton,
+} from "../../__tests__/helpers/diff/history-buttons.js";
 import { showCommitDiff } from "../../__tests__/helpers/diff/shown-diff.js";
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
-import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownFile, ShownLines } from "../../lib/files/shown-file.js";
 
 let host: RepositoryReadHost;
@@ -52,46 +59,22 @@ describe("DiffPanel line history of selected lines", () => {
 		asked = [];
 	});
 
-	async function renderCommit(overrides: Record<string, unknown> = {}) {
-		const shown = await showCommitDiff({
-			history: diffHistory({ showLines: (shown) => asked.push(shown) }),
-			...overrides,
-		});
-		return shown;
-	}
-
-	function lineHistory(): HTMLElement | null {
-		return screen.queryByRole("button", { name: "Line history" });
-	}
-
-	function linesOf(
-		side: ShownFile["side"],
-		first: number,
-		last: number,
-	): ShownLines {
-		return {
-			side,
-			path: pathKey("src/main.ts"),
-			lines: { first, last },
-			shownId: null,
-			ignoreWhitespace: false,
-		};
-	}
-
 	it("presses the selected lines as the commit shown holds them", async () => {
-		await renderCommit();
+		await showCommitAsking(asked);
 		await selectLines("const x = 2;", "const y = 3;");
 
-		await fireEvent.click(lineHistory() as HTMLElement);
+		await fireEvent.click(lineHistoryButton() as HTMLElement);
 
-		expect(asked).toEqual([linesOf(COMMIT, 2, 3)]);
+		expect(asked).toEqual([linesOfMain(COMMIT, 2, 3)]);
 	});
 
 	it("presses them with the id of the version the diff drew", async () => {
-		await renderCommit({ file: { ...testDiff, new_id: anObjectId("b10b") } });
+		await showCommitAsking(asked, {
+			file: { ...testDiff, new_id: anObjectId("b10b") },
+		});
 		await selectLines("const x = 2;", "const y = 3;");
 
-		await fireEvent.click(lineHistory() as HTMLElement);
+		await fireEvent.click(lineHistoryButton() as HTMLElement);
 
 		expect(asked).toEqual([
 			{
@@ -105,12 +88,12 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("presses them ignoring whitespace where the diff ignores it", async () => {
-		await renderCommit({
+		await showCommitAsking(asked, {
 			diffPreferences: preferencesWith({ ignoreWhitespace: true }),
 		});
 		await selectLines("const x = 2;", "const y = 3;");
 
-		await fireEvent.click(lineHistory() as HTMLElement);
+		await fireEvent.click(lineHistoryButton() as HTMLElement);
 
 		expect(asked).toEqual([
 			{
@@ -124,23 +107,23 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("offers it beside the comment on the selection's last line", async () => {
-		await renderCommit();
+		await showCommitAsking(asked);
 
 		await selectLines("const x = 2;", "const y = 3;");
 
 		const last = screen.getByText("const y = 3;").closest("[data-line-index]");
-		expect(last).toContainElement(lineHistory());
+		expect(last).toContainElement(lineHistoryButton());
 		expect(last).toContainElement(
 			screen.getByRole("button", { name: "Comment on 2 lines" }),
 		);
 	});
 
 	it("offers it alone where the diff takes no comments", async () => {
-		await renderCommit({ review: { takesComments: false } });
+		await showCommitAsking(asked, { review: { takesComments: false } });
 
 		await selectLines("const x = 2;", "const y = 3;");
 
-		expect(lineHistory()).toBeInTheDocument();
+		expect(lineHistoryButton()).toBeInTheDocument();
 		expect(
 			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
 		).toBeNull();
@@ -148,22 +131,22 @@ describe("DiffPanel line history of selected lines", () => {
 
 	describe("of unchanged lines", () => {
 		it("presses them while the diff takes no comments", async () => {
-			await renderCommit({ review: { takesComments: false } });
+			await showCommitAsking(asked, { review: { takesComments: false } });
 			await selectLines("export { x };", "export { x };");
 
-			await fireEvent.click(lineHistory() as HTMLElement);
+			await fireEvent.click(lineHistoryButton() as HTMLElement);
 
-			expect(asked).toEqual([linesOf(COMMIT, 4, 4)]);
+			expect(asked).toEqual([linesOfMain(COMMIT, 4, 4)]);
 		});
 
 		it("presses a merge's as the merge holds them", async () => {
-			await renderCommit({ commitDetail: mergeCommit });
+			await showCommitAsking(asked, { commitDetail: mergeCommit });
 			await selectLines("export { x };", "export { x };");
 
-			await fireEvent.click(lineHistory() as HTMLElement);
+			await fireEvent.click(lineHistoryButton() as HTMLElement);
 
 			expect(asked).toEqual([
-				linesOf({ type: "commit", oid: mergeCommit.oid }, 4, 4),
+				linesOfMain({ type: "commit", oid: mergeCommit.oid }, 4, 4),
 			]);
 		});
 	});
@@ -178,24 +161,26 @@ describe("DiffPanel line history of selected lines", () => {
 			],
 			is_stash: true,
 		};
-		await renderCommit({ commitDetail: stash });
+		await showCommitAsking(asked, { commitDetail: stash });
 		await selectLines("const x = 2;", "const y = 3;");
 
-		await fireEvent.click(lineHistory() as HTMLElement);
+		await fireEvent.click(lineHistoryButton() as HTMLElement);
 
-		expect(asked).toEqual([linesOf({ type: "commit", oid: stash.oid }, 2, 3)]);
+		expect(asked).toEqual([
+			linesOfMain({ type: "commit", oid: stash.oid }, 2, 3),
+		]);
 	});
 
 	it("offers none where nothing lists the history", async () => {
-		await renderCommit({ history: diffHistory() });
+		await showCommitAsking(asked, { history: diffHistory() });
 
 		await selectLines("const x = 2;", "const y = 3;");
 
-		expect(lineHistory()).toBeNull();
+		expect(lineHistoryButton()).toBeNull();
 	});
 
 	it("draws no action on lines that take neither a comment nor a history", async () => {
-		await renderCommit({
+		await showCommitAsking(asked, {
 			review: { takesComments: false },
 			history: null,
 		});
@@ -209,7 +194,7 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("opens no comment when C is pressed on lines that take none", async () => {
-		await renderCommit({ review: { takesComments: false } });
+		await showCommitAsking(asked, { review: { takesComments: false } });
 		await selectLines("const x = 2;", "const y = 3;");
 
 		await fireEvent.keyDown(window, { key: "c" });
@@ -220,35 +205,35 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("presses lines no commit holds yet as the working tree holds them", async () => {
-		await renderCommit({ kind: "unstaged", commitDetail: null });
+		await showCommitAsking(asked, { kind: "unstaged", commitDetail: null });
 		await selectLines("const x = 2;", "const y = 3;");
 
-		await fireEvent.click(lineHistory() as HTMLElement);
+		await fireEvent.click(lineHistoryButton() as HTMLElement);
 
-		expect(asked).toEqual([linesOf({ type: "workingTree" }, 2, 3)]);
+		expect(asked).toEqual([linesOfMain({ type: "workingTree" }, 2, 3)]);
 	});
 
 	it("presses staged lines as the index holds them", async () => {
-		await renderCommit({ kind: "staged", commitDetail: null });
+		await showCommitAsking(asked, { kind: "staged", commitDetail: null });
 		await selectLines("export { x };", "export { x };");
 
-		await fireEvent.click(lineHistory() as HTMLElement);
+		await fireEvent.click(lineHistoryButton() as HTMLElement);
 
-		expect(asked).toEqual([linesOf({ type: "index" }, 4, 4)]);
+		expect(asked).toEqual([linesOfMain({ type: "index" }, 4, 4)]);
 	});
 
 	it("presses the lines selected in the whole file", async () => {
-		await renderCommit({ path: "src/main.ts", contentMode: "full" });
+		await showCommitAsking(asked, { path: "src/main.ts", contentMode: "full" });
 		await fireEvent.click(fullFileGutterOf("const x = 2;"));
 		await fireEvent.click(fullFileGutterOf("const y = 3;"), { shiftKey: true });
 
-		await fireEvent.click(lineHistory() as HTMLElement);
+		await fireEvent.click(lineHistoryButton() as HTMLElement);
 
-		expect(asked).toEqual([linesOf(COMMIT, 2, 3)]);
+		expect(asked).toEqual([linesOfMain(COMMIT, 2, 3)]);
 	});
 
 	it("offers it alone on lines selected in a whole file that takes no comments", async () => {
-		await renderCommit({
+		await showCommitAsking(asked, {
 			path: "src/main.ts",
 			contentMode: "full",
 			review: { takesComments: false },
@@ -256,14 +241,14 @@ describe("DiffPanel line history of selected lines", () => {
 
 		await fireEvent.click(fullFileGutterOf("const x = 2;"));
 
-		expect(lineHistory()).toBeInTheDocument();
+		expect(lineHistoryButton()).toBeInTheDocument();
 		expect(
 			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
 		).toBeNull();
 	});
 
 	it("opens no comment when C is pressed on whole-file lines that take none", async () => {
-		await renderCommit({
+		await showCommitAsking(asked, {
 			path: "src/main.ts",
 			contentMode: "full",
 			review: { takesComments: false },
@@ -278,7 +263,7 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("offers the comment beside the history of whole-file lines no commit holds yet", async () => {
-		await renderCommit({
+		await showCommitAsking(asked, {
 			path: "src/main.ts",
 			contentMode: "full",
 			kind: "unstaged",
@@ -286,16 +271,16 @@ describe("DiffPanel line history of selected lines", () => {
 		});
 		await fireEvent.click(fullFileGutterOf("const x = 2;"));
 
-		await fireEvent.click(lineHistory() as HTMLElement);
+		await fireEvent.click(lineHistoryButton() as HTMLElement);
 
-		expect(asked).toEqual([linesOf({ type: "workingTree" }, 2, 2)]);
+		expect(asked).toEqual([linesOfMain({ type: "workingTree" }, 2, 2)]);
 		expect(
 			screen.getByRole("button", { name: "Comment on 1 line" }),
 		).toBeInTheDocument();
 	});
 
 	it("presses a line of a file shown whole as the working tree holds it", async () => {
-		await renderCommit({
+		await showCommitAsking(asked, {
 			kind: "current_file",
 			commitDetail: null,
 			file: testFileShownWhole,
@@ -303,9 +288,9 @@ describe("DiffPanel line history of selected lines", () => {
 		});
 
 		await fireEvent.click(fullFileGutterOf("export { x };"));
-		await fireEvent.click(lineHistory() as HTMLElement);
+		await fireEvent.click(lineHistoryButton() as HTMLElement);
 
-		expect(asked).toEqual([linesOf({ type: "workingTree" }, 4, 4)]);
+		expect(asked).toEqual([linesOfMain({ type: "workingTree" }, 4, 4)]);
 	});
 
 	describe("in the split layout", () => {
@@ -314,7 +299,7 @@ describe("DiffPanel line history of selected lines", () => {
 		});
 
 		it("presses the lines removed on the old side as the parent holds them", async () => {
-			await renderCommit();
+			await showCommitAsking(asked);
 			const removed = screen
 				.getByText("const x = 1;")
 				.closest("[data-line-index]") as HTMLElement;
@@ -323,10 +308,14 @@ describe("DiffPanel line history of selected lines", () => {
 			);
 			await fireEvent.mouseUp(window);
 
-			await fireEvent.click(lineHistory() as HTMLElement);
+			await fireEvent.click(lineHistoryButton() as HTMLElement);
 
 			expect(asked).toEqual([
-				linesOf({ type: "commit", oid: nonMergeCommit.parent_oids[0] }, 2, 2),
+				linesOfMain(
+					{ type: "commit", oid: nonMergeCommit.parent_oids[0] },
+					2,
+					2,
+				),
 			]);
 		});
 	});
@@ -335,35 +324,25 @@ describe("DiffPanel line history of selected lines", () => {
 describe("DiffPanel file history from the toolbar", () => {
 	const COMMIT = { type: "commit", oid: nonMergeCommit.oid } as const;
 
-	function renderCommit(overrides: Record<string, unknown> = {}) {
-		return showCommitDiff({
-			...overrides,
-		});
-	}
-
-	function fileHistory(): HTMLElement {
-		return screen.getByRole("button", { name: "File history" });
-	}
-
 	it("presses the selected file as the version after the change holds it", async () => {
 		const pressed: ShownFile[] = [];
-		await renderCommit({
+		await showCommitDiff({
 			history: diffHistory({ toggle: (shown) => pressed.push(shown) }),
 		});
 
-		await fireEvent.click(fileHistory());
+		await fireEvent.click(fileHistoryButton());
 
 		expect(pressed).toEqual([{ side: COMMIT, path: "src/main.ts" }]);
 	});
 
 	it("presses a file the commit deleted on the commit itself", async () => {
 		const pressed: ShownFile[] = [];
-		await renderCommit({
+		await showCommitDiff({
 			file: { ...testDiff, status: "Deleted" },
 			history: diffHistory({ toggle: (shown) => pressed.push(shown) }),
 		});
 
-		await fireEvent.click(fileHistory());
+		await fireEvent.click(fileHistoryButton());
 
 		expect(pressed).toEqual([
 			{
@@ -375,7 +354,7 @@ describe("DiffPanel file history from the toolbar", () => {
 
 	it("presses a file a comparison's target lacks on the base that holds it", async () => {
 		const pressed: ShownFile[] = [];
-		await renderCommit({
+		await showCommitDiff({
 			file: { ...testDiff, status: "Deleted" },
 			comparison: comparePair({
 				baseOid: "ba5e",
@@ -384,7 +363,7 @@ describe("DiffPanel file history from the toolbar", () => {
 			history: diffHistory({ toggle: (shown) => pressed.push(shown) }),
 		});
 
-		await fireEvent.click(fileHistory());
+		await fireEvent.click(fileHistoryButton());
 
 		expect(pressed).toEqual([
 			{ side: { type: "commit", oid: "ba5e" }, path: "src/main.ts" },
@@ -392,32 +371,32 @@ describe("DiffPanel file history from the toolbar", () => {
 	});
 
 	it("shows the history open while it is the one the file was pressed for", async () => {
-		await renderCommit({
+		await showCommitDiff({
 			history: diffHistory({
 				shows: (shown) =>
 					shown.side.type === "commit" && shown.side.oid === COMMIT.oid,
 			}),
 		});
 
-		expect(fileHistory()).toHaveAttribute("aria-pressed", "true");
+		expect(fileHistoryButton()).toHaveAttribute("aria-pressed", "true");
 	});
 
 	it.each([
 		["the diff loads", { file: null, loading: true }],
 		["the commit the diff shows is unknown", { commitDetail: null }],
 	])("keeps its place, greyed, while %s", async (_, unknown) => {
-		await renderCommit({ ...unknown, history: diffHistory() });
+		await showCommitDiff({ ...unknown, history: diffHistory() });
 
-		expect(fileHistory()).toBeDisabled();
+		expect(fileHistoryButton()).toBeDisabled();
 	});
 
 	it("shows it closed while another history is open", async () => {
-		await renderCommit({
+		await showCommitDiff({
 			history: diffHistory({
 				shows: (shown) => shown.side.type === "workingTree",
 			}),
 		});
 
-		expect(fileHistory()).toHaveAttribute("aria-pressed", "false");
+		expect(fileHistoryButton()).toHaveAttribute("aria-pressed", "false");
 	});
 });

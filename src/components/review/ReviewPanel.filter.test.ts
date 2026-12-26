@@ -1,6 +1,14 @@
-import { fireEvent, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
+import {
+	openUnder,
+	preset,
+	pressedPresets,
+	pressedStates,
+	stateTallies,
+	stateTally,
+} from "../../__tests__/helpers/review/thread-filter.js";
 import {
 	COMMIT_B,
 	commitThread,
@@ -33,36 +41,12 @@ beforeEach(() => {
 	asked = [];
 });
 
-async function openUnder(threadFilter: ThreadFilter): Promise<void> {
-	await host.open({
-		threadFilter,
-		onthreadfilterchange: (filter) => asked.push(filter),
-	});
-}
-
-function pressed(buttons: readonly HTMLElement[]): [string, boolean][] {
-	return buttons.map((button) => [
-		button.getAttribute("aria-label") ?? "",
-		button.getAttribute("aria-pressed") === "true",
-	]);
-}
-
 describe("the counts of each state", () => {
-	function counts(): HTMLElement[] {
-		return within(
-			screen.getByRole("list", { name: "Show threads by state" }),
-		).getAllByRole("button");
-	}
-
-	function count(name: string): HTMLElement {
-		return screen.getByRole("button", { name: `${name} threads` });
-	}
-
 	it("name only the states a thread is in", async () => {
-		await openUnder(ALL_THREADS);
+		await openUnder(host, asked, ALL_THREADS);
 
 		expect(
-			counts().map((state) => [
+			stateTallies().map((state) => [
 				state.getAttribute("aria-label"),
 				state.textContent?.trim(),
 			]),
@@ -75,9 +59,9 @@ describe("the counts of each state", () => {
 	});
 
 	it("are all pressed while every thread shows", async () => {
-		await openUnder(ALL_THREADS);
+		await openUnder(host, asked, ALL_THREADS);
 
-		expect(pressed(counts())).toEqual([
+		expect(pressedStates(stateTallies())).toEqual([
 			["Open threads", true],
 			["Addressed threads", true],
 			["Done threads", true],
@@ -86,18 +70,18 @@ describe("the counts of each state", () => {
 	});
 
 	it("are released for a state the filter hides", async () => {
-		await openUnder(NEEDS_ME);
+		await openUnder(host, asked, NEEDS_ME);
 
-		expect(pressed([count("Open"), count("Done")])).toEqual([
+		expect(pressedStates([stateTally("Open"), stateTally("Done")])).toEqual([
 			["Open threads", true],
 			["Done threads", false],
 		]);
 	});
 
 	it("hide a state's threads when pressed", async () => {
-		await openUnder(ALL_THREADS);
+		await openUnder(host, asked, ALL_THREADS);
 
-		await fireEvent.click(count("Done"));
+		await fireEvent.click(stateTally("Done"));
 
 		expect(asked).toEqual([
 			{ states: ["open", "addressed", "dismissed"], stale: true },
@@ -105,32 +89,24 @@ describe("the counts of each state", () => {
 	});
 
 	it("hide the stale threads when pressed", async () => {
-		await openUnder(ALL_THREADS);
+		await openUnder(host, asked, ALL_THREADS);
 
-		await fireEvent.click(count("Stale"));
+		await fireEvent.click(stateTally("Stale"));
 
 		expect(asked).toEqual([{ ...ALL_THREADS, stale: false }]);
 	});
 
 	it("say what they count and what a press does", async () => {
-		await openUnder(NEEDS_ME);
-		expect(tooltipOver(count("Done"))).toBe("Done: 1 thread. Click to show.");
+		await openUnder(host, asked, NEEDS_ME);
+		expect(tooltipOver(stateTally("Done"))).toBe(
+			"Done: 1 thread. Click to show.",
+		);
 	});
 });
 
 describe("the presets", () => {
-	function preset(label: string): HTMLElement {
-		return screen.getByRole("button", { name: new RegExp(`^${label} ?\\d`) });
-	}
-
-	function pressedPresets(): string[] {
-		return ["All", "Needs me", "Settled"].filter(
-			(label) => preset(label).getAttribute("aria-pressed") === "true",
-		);
-	}
-
 	it("count the threads each shows", async () => {
-		await openUnder(ALL_THREADS);
+		await openUnder(host, asked, ALL_THREADS);
 
 		expect(preset("All")).toHaveTextContent("4");
 		expect(preset("Needs me")).toHaveTextContent("3");
@@ -138,19 +114,19 @@ describe("the presets", () => {
 	});
 
 	it("press the one whose threads show", async () => {
-		await openUnder(NEEDS_ME);
+		await openUnder(host, asked, NEEDS_ME);
 
 		expect(pressedPresets()).toEqual(["Needs me"]);
 	});
 
 	it("press none for a mix of states no preset holds", async () => {
-		await openUnder({ states: ["open", "done"], stale: true });
+		await openUnder(host, asked, { states: ["open", "done"], stale: true });
 
 		expect(pressedPresets()).toEqual([]);
 	});
 
 	it("ask for their threads when pressed", async () => {
-		await openUnder(ALL_THREADS);
+		await openUnder(host, asked, ALL_THREADS);
 
 		await fireEvent.click(preset("Settled"));
 
@@ -160,19 +136,19 @@ describe("the presets", () => {
 
 describe("the threads a filter hides", () => {
 	it("are counted", async () => {
-		await openUnder(NEEDS_ME);
+		await openUnder(host, asked, NEEDS_ME);
 
 		expect(screen.getByText(/1 thread\s+hidden\./)).toBeVisible();
 	});
 
 	it("are not mentioned while every thread shows", async () => {
-		await openUnder(ALL_THREADS);
+		await openUnder(host, asked, ALL_THREADS);
 
 		expect(screen.queryByText(/hidden\./)).toBeNull();
 	});
 
 	it("come back with Show all", async () => {
-		await openUnder(NEEDS_ME);
+		await openUnder(host, asked, NEEDS_ME);
 
 		await fireEvent.click(screen.getByRole("button", { name: "Show all" }));
 
@@ -181,7 +157,7 @@ describe("the threads a filter hides", () => {
 
 	it("come back with Show all when they are every thread there is", async () => {
 		host.holds({ threads: [commitThread("open", "an open note")] });
-		await openUnder(SETTLED);
+		await openUnder(host, asked, SETTLED);
 
 		await fireEvent.click(screen.getByRole("button", { name: "Show all" }));
 
@@ -197,7 +173,7 @@ describe("the threads a filter hides", () => {
 			],
 		});
 
-		await openUnder(NEEDS_ME);
+		await openUnder(host, asked, NEEDS_ME);
 
 		expect(screen.getByText("bbbbbbb")).not.toBeVisible();
 		expect(screen.getByText("1 commit · 1 thread")).toBeVisible();

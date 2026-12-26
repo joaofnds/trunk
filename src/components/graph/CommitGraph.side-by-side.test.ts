@@ -1,5 +1,10 @@
 import { fireEvent } from "@testing-library/svelte";
 import { assert, beforeEach, describe, expect, it } from "vitest";
+import {
+	clipPathsDeclaredIn,
+	clipPathsNamedIn,
+	openGraphPair,
+} from "../../__tests__/helpers/graph/clip-paths.js";
 import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
 import { jumpTo } from "../../__tests__/helpers/graph/graph-jump.js";
 import { TWO_COMMITS } from "../../__tests__/helpers/graph-commits.js";
@@ -15,16 +20,8 @@ beforeEach(() => {
 });
 
 describe("a graph beside one in a background tab", () => {
-	async function openPair() {
-		const background = openGraph({ repoPath: "/repo/a", tabActive: false });
-		const shown = openGraph({ repoPath: "/repo/b" });
-		await repliesShown();
-
-		return { background, shown };
-	}
-
 	it("focuses its own search field, with its text selected", async () => {
-		const { background, shown } = await openPair();
+		const { background, shown } = await openGraphPair();
 		shown.component.openFind();
 		await repliesShown();
 		const field = shown.getByPlaceholderText("Search commits…");
@@ -44,7 +41,7 @@ describe("a graph beside one in a background tab", () => {
 	});
 
 	it("leaves the background tab's search closed", async () => {
-		const { background } = await openPair();
+		const { background } = await openGraphPair();
 
 		background.component.openFind();
 		await repliesShown();
@@ -53,7 +50,7 @@ describe("a graph beside one in a background tab", () => {
 	});
 
 	it("centers a row in its own list", async () => {
-		const { shown } = await openPair();
+		const { shown } = await openGraphPair();
 		const scrolls = recordScrolls();
 
 		await jumpTo(shown.component, TWO_COMMITS[1].oid);
@@ -70,27 +67,15 @@ describe("a graph beside one in a background tab", () => {
 // a reference resolves to whichever came first. Collapsing the graph in one tab then
 // clips away another tab's rails, and no amount of scrolling brings them back.
 describe("a graph's clip paths", () => {
-	function declaredIn(container: HTMLElement): string[] {
-		return Array.from(container.querySelectorAll("clipPath")).map(
-			({ id }) => id,
-		);
-	}
-
-	function namedIn(container: HTMLElement): string[] {
-		return Array.from(container.querySelectorAll("[clip-path]")).map(
-			(node) => node.getAttribute("clip-path")?.slice(5, -1) ?? "",
-		);
-	}
-
 	it("share no id with another graph's", async () => {
 		const first = openGraph({ repoPath: "/first" });
 		const second = openGraph({ repoPath: "/second" });
 		await repliesShown();
 
-		const ids = declaredIn(first.container);
+		const ids = clipPathsDeclaredIn(first.container);
 
 		expect(ids).not.toEqual([]);
-		expect(declaredIn(second.container)).not.toEqual(
+		expect(clipPathsDeclaredIn(second.container)).not.toEqual(
 			expect.arrayContaining(ids),
 		);
 	});
@@ -99,9 +84,11 @@ describe("a graph's clip paths", () => {
 		const { container } = openGraph();
 		await repliesShown();
 
-		const named = namedIn(container);
+		const named = clipPathsNamedIn(container);
 
 		expect(named).not.toEqual([]);
-		expect(declaredIn(container)).toEqual(expect.arrayContaining(named));
+		expect(clipPathsDeclaredIn(container)).toEqual(
+			expect.arrayContaining(named),
+		);
 	});
 });

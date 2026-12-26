@@ -13,3 +13,9 @@ export function errorsShown(): string[] {
 		.filter(({ kind }) => kind === "error")
 		.map(({ message }) => message);
 }
+
+export function successesShown(): string[] {
+	return toasts.items
+		.filter(({ kind }) => kind === "success")
+		.map(({ message }) => message);
+}

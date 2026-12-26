@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { linesButton } from "../../__tests__/helpers/review/lines-button.js";
 import {
 	COMMIT_A,
 	currentFileThread,
@@ -14,10 +15,6 @@ let host: ReviewPanelHost;
 beforeEach(() => {
 	host = ReviewPanelHost.untilTestEnds();
 });
-
-function linesButton(): HTMLElement {
-	return screen.getByRole("button", { name: "Lines 10–12" });
-}
 
 describe("the lines a comment cites", () => {
 	it("open in their diff", async () => {

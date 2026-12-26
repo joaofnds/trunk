@@ -2,8 +2,6 @@ import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
-	readdirSync,
-	readFileSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
@@ -14,13 +12,8 @@ import { pressIconButton } from "./drivers/dom.js";
 import { ONE_COMMIT } from "./drivers/one-commit.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
+import { sourcesMatching } from "./harness/sources-matching.js";
 import { waitFor } from "./harness/wait.js";
-
-const HARNESS_ROOTS = [
-	"tests/app/harness",
-	"tests/app/drivers",
-	"tests/app/fakes",
-];
 
 const SUITE_ROOTS = ["tests/app"];
 
@@ -112,18 +105,3 @@ describe("the harness", () => {
 		expect(sourcesMatching(MENU_API, SUITE_ROOTS)).toEqual([]);
 	});
 });
-
-function sourcesMatching(
-	pattern: RegExp,
-	roots: string[] = HARNESS_ROOTS,
-): string[] {
-	return roots
-		.flatMap(sourcesUnder)
-		.filter((path) => pattern.test(readFileSync(path, "utf8")));
-}
-
-function sourcesUnder(root: string): string[] {
-	return readdirSync(root, { recursive: true, withFileTypes: true })
-		.filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
-		.map((entry) => join(entry.parentPath, entry.name));
-}

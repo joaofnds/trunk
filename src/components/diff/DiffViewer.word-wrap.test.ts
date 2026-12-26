@@ -3,25 +3,15 @@ import { describe, expect, it } from "vitest";
 import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
 import { DiffReader } from "../../__tests__/helpers/diff/diff-reader.js";
 import { fortyHunks } from "../../__tests__/helpers/diff/long-diff.js";
+import {
+	headerAt,
+	LINE,
+	lineAt,
+	wrappedLine,
+} from "../../__tests__/helpers/diff/wrapped-lines.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import DiffViewer from "./DiffViewer.svelte";
-
-const HEADER = FIXED_ROW_HEIGHTS.hunkHeader;
-const LINE = 18;
-
-function headerAt(hunk: number, lineHeight: number): number {
-	return hunk * (HEADER + 5 * lineHeight);
-}
-
-function lineAt(hunk: number, row: number, lineHeight: number): number {
-	return headerAt(hunk, lineHeight) + HEADER + row * lineHeight;
-}
-
-function wrappedLine({ contentHeight }: DiffReader, unwrapped: number): number {
-	return LINE + (contentHeight - unwrapped) / 200;
-}
 
 describe(DiffViewer, () => {
 	// Every line's number has four digits and every line is several times wider

@@ -5,10 +5,8 @@ import {
 	getByTooltip,
 	queryByTooltip,
 } from "../../__tests__/helpers/by-tooltip.js";
-import {
-	COMPOSER,
-	COMPOSER_ROW,
-} from "../../__tests__/helpers/composer-parts.js";
+import { COMPOSER } from "../../__tests__/helpers/composer-parts.js";
+import { composerAndLines } from "../../__tests__/helpers/diff/composer-and-lines.js";
 import { gutterOf } from "../../__tests__/helpers/diff/diff-lines.js";
 import {
 	nonMergeCommit,
@@ -21,7 +19,6 @@ import {
 	showCommitDiff,
 	showDiff,
 } from "../../__tests__/helpers/diff/shown-diff.js";
-import { DIFF_LINE } from "../../__tests__/helpers/diff-parts.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
@@ -106,12 +103,6 @@ describe("DiffPanel comments on a file", () => {
 			"Lines 1-4",
 		);
 	});
-
-	function composerAndLines(): string[] {
-		return Array.from(
-			document.querySelectorAll(`${COMPOSER_ROW}, ${DIFF_LINE}`),
-		).map((el) => (el.matches(DIFF_LINE) ? "line" : "composer"));
-	}
 
 	it("opens a comment on the whole file above the file's first line", async () => {
 		await showDiff({

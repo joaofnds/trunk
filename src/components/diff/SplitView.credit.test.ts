@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMIT_SIDES } from "../../__tests__/helpers/credited-reader.js";
 import {
@@ -11,17 +11,12 @@ import {
 	selecting,
 	showSideBySide,
 } from "../../__tests__/helpers/diff/shown-hunks.js";
-import { halvesOf } from "../../__tests__/helpers/diff/split-halves.js";
+import { contextIn } from "../../__tests__/helpers/diff/split-halves.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { pathKey } from "../../lib/files/file-status.js";
-import type { LineSide } from "../../lib/files/shown-file.js";
 import SplitView from "./SplitView.svelte";
-
-function contextIn(side: LineSide): HTMLElement {
-	return within(halvesOf("context before")[side]).getByText("context before");
-}
 
 describe(SplitView, () => {
 	describe("the credit of the reader's line", () => {

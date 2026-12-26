@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { commitElsewhere, MADE_ELSEWHERE } from "./drivers/commit-elsewhere.js";
+import { commitElsewhere } from "./drivers/commit-elsewhere.js";
 import { pressButton } from "./drivers/dom.js";
-import type { AppDriver } from "./drivers/index.js";
+
 import { ONE_COMMIT } from "./drivers/one-commit.js";
+import {
+	showsCommitMadeElsewhere,
+	viewListenerRequested,
+} from "./drivers/view-listener.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
 
 const NESTED_FILE: RepoSpec = {
 	steps: [
@@ -13,23 +16,6 @@ const NESTED_FILE: RepoSpec = {
 		{ step: "commit", message: "First" },
 	],
 };
-
-async function viewListenerRequested(app: AppDriver): Promise<void> {
-	await waitFor("the view's repo-changed listener", () =>
-		app
-			.invokes()
-			.some(
-				({ cmd, args }) =>
-					cmd === "plugin:event|listen" && args.event === "repo-changed",
-			)
-			? true
-			: null,
-	);
-}
-
-function showsCommitMadeElsewhere(app: AppDriver): true | null {
-	return app.repo.commitRows().includes(MADE_ELSEWHERE) ? true : null;
-}
 
 describe("opening a repository", () => {
 	afterEach(teardown);

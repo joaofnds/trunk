@@ -1,6 +1,10 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+	openAndSettle,
+	openRecordingJumps,
+} from "../../__tests__/helpers/review/panel-key-steps.js";
+import {
 	cardSaying,
 	focusedThread,
 	LINES_AND_NOTE,
@@ -11,7 +15,6 @@ import {
 	commitThread,
 	currentFileThread,
 	done,
-	NEEDS_ME,
 	ONE_ON_MAIN,
 	ReviewPanelHost,
 } from "../../__tests__/helpers/review-panel-host.js";
@@ -143,32 +146,14 @@ describe("D, X and O", () => {
 });
 
 describe("a thread that leaves the view once the keys settle it", () => {
-	const NOTES = ["first", "second", "third"].map((id) =>
-		commitThread(id, `${id} note`),
-	);
-
-	async function openAndSettle(
-		id: string,
-		...keys: readonly string[]
-	): Promise<void> {
-		host.holds({ commits: ONE_ON_MAIN, threads: NOTES });
-		await host.open({ threadFilter: NEEDS_ME });
-		await press(...keys);
-		host.holds({
-			commits: ONE_ON_MAIN,
-			threads: NOTES.map((note) => (note.id === id ? done(note) : note)),
-		});
-		await host.refresh();
-	}
-
 	it("hands the cursor to the thread that took its place", async () => {
-		await openAndSettle("second", "j", "j");
+		await openAndSettle(host, "second", "j", "j");
 
 		expect(focusedThread()).toHaveTextContent("third note");
 	});
 
 	it("lets J move on from there", async () => {
-		await openAndSettle("first", "j");
+		await openAndSettle(host, "first", "j");
 
 		await press("j");
 
@@ -176,7 +161,7 @@ describe("a thread that leaves the view once the keys settle it", () => {
 	});
 
 	it("hands the cursor up when it was the last", async () => {
-		await openAndSettle("third", "j", "j", "j");
+		await openAndSettle(host, "third", "j", "j", "j");
 
 		expect(focusedThread()).toHaveTextContent("second note");
 	});
@@ -189,12 +174,8 @@ describe("Enter", () => {
 		jumps = [];
 	});
 
-	async function open(): Promise<void> {
-		await host.open({ onjump: ({ id }) => jumps.push(id) });
-	}
-
 	it("opens the focused thread's code", async () => {
-		await open();
+		await openRecordingJumps(host, jumps);
 
 		await press("j", "j", "Enter");
 
@@ -206,7 +187,7 @@ describe("Enter", () => {
 			commits: [],
 			threads: [currentFileThread("pinned", "on the file")],
 		});
-		await open();
+		await openRecordingJumps(host, jumps);
 
 		await press("j", "Enter");
 
@@ -214,7 +195,7 @@ describe("Enter", () => {
 	});
 
 	it("opens nothing for a note on the whole commit", async () => {
-		await open();
+		await openRecordingJumps(host, jumps);
 
 		await press("j", "Enter");
 
@@ -222,7 +203,7 @@ describe("Enter", () => {
 	});
 
 	it("opens the thread J reached from another thread's button", async () => {
-		await open();
+		await openRecordingJumps(host, jumps);
 		await press("j");
 		const control = within(cardSaying("on the commit")).getByRole("button", {
 			name: "Mark done",
@@ -240,7 +221,7 @@ describe("Enter", () => {
 		{ role: "button", name: "Mark done" },
 		{ role: "textbox", name: "Reply" },
 	])("is left to the $name $role it was pressed in", async ({ role, name }) => {
-		await open();
+		await openRecordingJumps(host, jumps);
 		await press("j", "j");
 		const control = within(cardSaying("on the lines")).getByRole(role, {
 			name,

@@ -2,6 +2,7 @@ import { setImmediate as settled } from "node:timers/promises";
 import { render } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
 import { FakeScheduler } from "../../../../tests/app/fakes/scheduler.js";
+import type { FileDiff } from "../../../lib/command-replies.js";
 import { clockContext } from "../clock-context.js";
 import DiffPanel from "./controlled-diff-panel.svelte";
 import { nonMergeCommit, testDiff } from "./diff-panel-files.js";
@@ -52,4 +53,10 @@ export function showCommitDiff(
 export async function flushPrefs() {
 	await settled();
 	await tick();
+}
+
+export function showFileDiff(file: FileDiff) {
+	return showDiff({
+		file: file,
+	});
 }

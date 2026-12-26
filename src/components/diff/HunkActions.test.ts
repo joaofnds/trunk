@@ -1,33 +1,14 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import type { ComponentProps } from "svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { hunksWith } from "../../__tests__/helpers/diff/diff-hunks.js";
 import { FakeHunkCommands } from "../../__tests__/helpers/diff/fake-hunk-commands.js";
 import { FakeSelectedLines } from "../../__tests__/helpers/diff/fake-selected-lines.js";
+import {
+	actionsIn,
+	HUNK_PLACE,
+	showHunkActions,
+} from "../../__tests__/helpers/diff/shown-hunk-actions.js";
 import HunkActions from "./HunkActions.svelte";
-
-const place = { path: "src/main.ts", hunkIndex: 0 };
-
-function showActions(
-	overrides: Partial<ComponentProps<typeof HunkActions>> = {},
-) {
-	return render(HunkActions, {
-		props: {
-			place,
-			diffKind: "unstaged",
-			takesComments: true,
-			hunks: hunksWith({}),
-			...overrides,
-		},
-	});
-}
-
-function actionsIn(group: string): (string | null)[] {
-	const buttons = within(screen.getByRole("group", { name: group }));
-	return buttons
-		.getAllByRole("button")
-		.map((button) => button.getAttribute("aria-label") ?? button.textContent);
-}
 
 describe(HunkActions, () => {
 	it.each([
@@ -36,7 +17,7 @@ describe(HunkActions, () => {
 		["unstaged", "Stage Hunk", "text-success"],
 		["staged", "Unstage Hunk", "text-warning"],
 	] as const)("paints the %s %s with %s", (diffKind, name, tone) => {
-		showActions({ diffKind });
+		showHunkActions({ diffKind });
 
 		expect(
 			screen.getByRole("button", { name }).querySelector("svg"),
@@ -44,7 +25,7 @@ describe(HunkActions, () => {
 	});
 
 	it("groups the comment apart when it covers more lines than the change does", () => {
-		showActions({
+		showHunkActions({
 			hunks: hunksWith({
 				selection: new FakeSelectedLines({ lines: [0, 1], changes: [1] }),
 			}),
@@ -64,13 +45,15 @@ describe(HunkActions, () => {
 		"acts once on a double click of the %s %s",
 		async (diffKind, name, command) => {
 			const commands = new FakeHunkCommands();
-			showActions({ diffKind, hunks: hunksWith({ commands }) });
+			showHunkActions({ diffKind, hunks: hunksWith({ commands }) });
 			const button = screen.getByRole("button", { name });
 
 			await fireEvent.click(button, { detail: 1 });
 			await fireEvent.click(button, { detail: 2 });
 
-			expect(commands.asked).toEqual([{ command, part: "hunk", place }]);
+			expect(commands.asked).toEqual([
+				{ command, part: "hunk", place: HUNK_PLACE },
+			]);
 		},
 	);
 });

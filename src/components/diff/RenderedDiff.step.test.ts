@@ -1,6 +1,6 @@
-import { screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { blockOf } from "../../__tests__/helpers/diff/drawn-blocks.js";
 import {
 	aChange,
 	anAddition,
@@ -11,10 +11,7 @@ import {
 	aDocument,
 	showRendered,
 } from "../../__tests__/helpers/diff/rendered-diff.js";
-import {
-	RENDERED_BLOCK,
-	RENDERED_DIFF,
-} from "../../__tests__/helpers/diff-parts.js";
+import { RENDERED_DIFF } from "../../__tests__/helpers/diff-parts.js";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import RenderedDiff from "./RenderedDiff.svelte";
@@ -25,13 +22,6 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 	stubLayout();
 });
-
-function blockOf(text: string): Element {
-	const block = screen.getByText(text).closest(RENDERED_BLOCK);
-	if (!block) throw new Error(`no block reads "${text}"`);
-
-	return block;
-}
 
 describe(RenderedDiff, () => {
 	describe("step", () => {

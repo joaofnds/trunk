@@ -1,21 +1,22 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
-import { type ComponentProps, tick } from "svelte";
+import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { FakeGraphSelection } from "../../__tests__/helpers/fake-graph-selection.svelte.js";
-import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
+import {
+	graphAt,
+	mountGraphAt,
+	uncheckedGraphAt,
+} from "../../__tests__/helpers/graph/graph-at-revision.js";
 import { jumpTo } from "../../__tests__/helpers/graph/graph-jump.js";
 import { historyOf } from "../../__tests__/helpers/graph/graph-pages.js";
+import { listViewport } from "../../__tests__/helpers/graph/graph-panning.js";
 import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
-import type GraphOnPages from "../../__tests__/helpers/graph-on-pages.svelte";
-import { LIST_VIEWPORT } from "../../__tests__/helpers/list-parts.js";
-import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
-import type { GraphResponse } from "../../lib/command-replies.js";
 
 let host: RepositoryReadHost;
 let clock: FakeScheduler;
@@ -26,53 +27,13 @@ beforeEach(() => {
 	stubVirtualListLayout({ viewportHeight: 200 });
 });
 
-function graph(revision: number): GraphResponse {
-	return graphOf(
-		[
-			makeCommit({
-				oid: "head",
-				summary: `revision ${revision}`,
-				in_head_chain: true,
-			}),
-		],
-		{ revision },
-	);
-}
-
-interface GraphOnView
-	extends Omit<ComponentProps<typeof GraphOnPages>, "changes"> {
-	readonly listening: boolean;
-}
-
-function mountGraph(
-	revision: number,
-	{ listening = true, ...given }: Partial<GraphOnView> = {},
-) {
-	const changes = new FakeRepositoryChanges();
-	changes.graphRevision = revision;
-	changes.listening = listening;
-
-	return openGraph(
-		{ repoPath: "/repo", ...given },
-		{ scheduler: clock, changes },
-	);
-}
-
-function unchecked(revision: number): GraphResponse {
-	return { ...graph(revision), checked: false };
-}
-
-function graphViewport(container: HTMLElement): HTMLElement {
-	const viewport = container.querySelector<HTMLElement>(LIST_VIEWPORT);
-	if (!viewport) throw new Error("missing graph viewport");
-
-	return viewport;
-}
-
 describe("CommitGraph before its first page", () => {
 	it("shows no uncommitted changes row alone while the stored ref visibility is read", async () => {
-		host.seedGraph(graph(5));
-		const view = mountGraph(5, { wipCount: 2, hiddenRefsKnown: false });
+		host.seedGraph(graphAt(5));
+		const view = mountGraphAt(clock, 5, {
+			wipCount: 2,
+			hiddenRefsKnown: false,
+		});
 		await tick();
 		const rowsBeforeThePage = screen.queryAllByTestId("commit-row-summary");
 
@@ -86,9 +47,9 @@ describe("CommitGraph before its first page", () => {
 
 describe("CommitGraph automatic ref updates", () => {
 	it("refreshes a first page that predates a reported change", async () => {
-		host.seedGraph(unchecked(5));
-		host.seedResponse("refresh_commit_graph", graph(6));
-		mountGraph(5);
+		host.seedGraph(uncheckedGraphAt(5));
+		host.seedResponse("refresh_commit_graph", graphAt(6));
+		mountGraphAt(clock, 5);
 
 		await screen.findByText("revision 6");
 
@@ -96,12 +57,12 @@ describe("CommitGraph automatic ref updates", () => {
 	});
 
 	it("shows a later unchecked graph as it stands", async () => {
-		host.seedGraph(graph(5));
-		host.seedResponse("refresh_commit_graph", graph(7));
-		const view = mountGraph(5);
+		host.seedGraph(graphAt(5));
+		host.seedResponse("refresh_commit_graph", graphAt(7));
+		const view = mountGraphAt(clock, 5);
 		await screen.findByText("revision 5");
 
-		view.pages.show(unchecked(6));
+		view.pages.show(uncheckedGraphAt(6));
 		await tick();
 
 		expect(screen.getByText("revision 6")).toBeInTheDocument();
@@ -109,10 +70,10 @@ describe("CommitGraph automatic ref updates", () => {
 	});
 
 	it("refreshes a first graph shown by a visibility push that predates a reported change", async () => {
-		host.seedResponse("refresh_commit_graph", graph(6));
-		const view = mountGraph(5, { hiddenRefsKnown: false });
+		host.seedResponse("refresh_commit_graph", graphAt(6));
+		const view = mountGraphAt(clock, 5, { hiddenRefsKnown: false });
 
-		view.pages.show(unchecked(5));
+		view.pages.show(uncheckedGraphAt(5));
 		view.props.hiddenRefsKnown = true;
 
 		await screen.findByText("revision 6");
@@ -120,10 +81,10 @@ describe("CommitGraph automatic ref updates", () => {
 	});
 
 	it("reads no further page once a visibility push has shown the first graph", async () => {
-		const view = mountGraph(5, { hiddenRefsKnown: false });
+		const view = mountGraphAt(clock, 5, { hiddenRefsKnown: false });
 
 		view.pages.show({
-			...graph(5),
+			...graphAt(5),
 			commits: historyOf(PAGE),
 			has_more: true,
 		});
@@ -133,8 +94,8 @@ describe("CommitGraph automatic ref updates", () => {
 	});
 
 	it("reads no page until the view's repo-changed listener is registered", async () => {
-		host.seedGraph(graph(5));
-		const view = mountGraph(5, { listening: false });
+		host.seedGraph(graphAt(5));
+		const view = mountGraphAt(clock, 5, { listening: false });
 		await tick();
 		const pagesBeforeRegistration = host.count("get_commit_graph");
 
@@ -146,13 +107,13 @@ describe("CommitGraph automatic ref updates", () => {
 
 	it("uses the pending initial page when its revision already matches the publication", async () => {
 		const first = host.holdNextReply("get_commit_graph");
-		host.seedGraph(graph(5));
-		mountGraph(5);
+		host.seedGraph(graphAt(5));
+		mountGraphAt(clock, 5);
 		await first.entered;
 		await tick();
 
 		expect(host.count("get_commit_graph")).toBe(1);
-		first.release(graph(5));
+		first.release(graphAt(5));
 		await screen.findByText("revision 5");
 		await tick();
 
@@ -162,14 +123,14 @@ describe("CommitGraph automatic ref updates", () => {
 	it("catches a newer publication arriving before the initial page resolves", async () => {
 		const first = host.holdNextReply("get_commit_graph");
 		const newer = host.holdNextReply("get_graph_prefix");
-		const view = mountGraph(1);
+		const view = mountGraphAt(clock, 1);
 		await first.entered;
 
 		await view.changes.publish(6);
 		expect(host.count("get_commit_graph")).toBe(1);
-		first.release(graph(5));
+		first.release(graphAt(5));
 		await newer.entered;
-		newer.release(graph(6));
+		newer.release(graphAt(6));
 		await screen.findByText("revision 6");
 
 		expect(host.count("get_commit_graph")).toBe(1);
@@ -177,8 +138,8 @@ describe("CommitGraph automatic ref updates", () => {
 	});
 
 	it("ignores equal and older publications after a graph has loaded", async () => {
-		host.seedGraph(graph(5));
-		const view = mountGraph(5);
+		host.seedGraph(graphAt(5));
+		const view = mountGraphAt(clock, 5);
 		await screen.findByText("revision 5");
 
 		await view.changes.publish(5);
@@ -208,7 +169,7 @@ describe("CommitGraph automatic ref updates", () => {
 			);
 		const history = graphOf(commits, { has_more: false });
 		host.seedGraph(history, stats(0, 200));
-		const view = mountGraph(1);
+		const view = mountGraphAt(clock, 1);
 		await screen.findByText("commit 0");
 		await waitFor(() =>
 			expect(screen.getAllByTestId("diff-stat-bar").length).toBeGreaterThan(0),
@@ -218,7 +179,7 @@ describe("CommitGraph automatic ref updates", () => {
 			selection: FakeGraphSelection.of("oid-250"),
 		});
 		await jumpTo(view.component, "oid-250");
-		await fireEvent.scroll(graphViewport(view.container), {
+		await fireEvent.scroll(listViewport(view.container), {
 			target: { scrollTop: 250 * ROW_HEIGHT },
 		});
 		const requestedStats = await secondStats.entered;
@@ -276,10 +237,10 @@ describe("CommitGraph automatic ref updates", () => {
 
 	it("recovers a backend graph_changed stats rejection through the cached graph", async () => {
 		const oldStats = host.holdNextReply("get_commit_stats");
-		host.seedGraph(graph(1));
-		mountGraph(1);
+		host.seedGraph(graphAt(1));
+		mountGraphAt(clock, 1);
 		await oldStats.entered;
-		host.seedGraph(graph(2), {
+		host.seedGraph(graphAt(2), {
 			head: { files_changed: 1, insertions: 0, deletions: 22 },
 		});
 
@@ -305,10 +266,10 @@ describe("CommitGraph automatic ref updates", () => {
 	it("drops a stats reply from the old revision while the replacement stats are pending", async () => {
 		const oldStats = host.holdNextReply("get_commit_stats");
 		const newStats = host.holdNextReply("get_commit_stats");
-		host.seedGraph(graph(1));
-		const view = mountGraph(1);
+		host.seedGraph(graphAt(1));
+		const view = mountGraphAt(clock, 1);
 		await oldStats.entered;
-		host.seedGraph(graph(2));
+		host.seedGraph(graphAt(2));
 
 		await view.changes.publish(2);
 		await screen.findByText("revision 2");
@@ -353,14 +314,14 @@ describe("CommitGraph automatic ref updates", () => {
 				]),
 			),
 		);
-		const view = mountGraph(1);
+		const view = mountGraphAt(clock, 1);
 		await screen.findByText("commit 0");
 		await waitFor(() =>
 			expect(screen.getAllByTestId("diff-stat-bar").length).toBeGreaterThan(0),
 		);
 		const page = host.holdNextReply("get_commit_graph");
 		const replacement = {
-			...graph(2),
+			...graphAt(2),
 			commits: [
 				commits[0],
 				makeCommit({

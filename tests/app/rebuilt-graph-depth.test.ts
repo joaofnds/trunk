@@ -1,16 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { GraphResponse } from "../../src/lib/command-replies.js";
-import { HostClient, type SpecStep } from "./harness/host-client.js";
+import { HostClient } from "./harness/host-client.js";
+import { numberedCommits } from "./histories/numbered-commits.js";
 
 const PAGE = 200;
 const DEPTH = 2 * PAGE + 40;
-
-function commits(count: number): SpecStep[] {
-	return Array.from({ length: count }, (_, i) => ({
-		step: "commit" as const,
-		message: `commit ${i}`,
-	}));
-}
 
 describe("a rebuild and the depth the caller already holds", () => {
 	let host: HostClient;
@@ -20,7 +14,7 @@ describe("a rebuild and the depth the caller already holds", () => {
 		host = await HostClient.spawn();
 		path = await host.seedRepo({
 			steps: [
-				...commits(DEPTH),
+				...numberedCommits(DEPTH),
 				{ step: "branch", name: "topic" },
 				{ step: "checkout", name: "topic" },
 				{ step: "file", path: "t.txt", content: "t" },

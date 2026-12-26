@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeRef } from "../../__tests__/helpers/factories.js";
+import {
+	commitGroup,
+	commitsShown,
+	namesOf,
+} from "../../__tests__/helpers/review/commits-shown.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	COMMIT_A,
@@ -26,18 +31,6 @@ beforeEach(() => {
 	host = ReviewPanelHost.untilTestEnds();
 });
 
-function commit(shortOid: string): HTMLElement {
-	return screen.getByRole("listitem", { name: `Commit ${shortOid}` });
-}
-
-function namesOf(elements: readonly HTMLElement[]): (string | null)[] {
-	return elements.map((element) => element.getAttribute("aria-label"));
-}
-
-function commitsShown(): (string | null)[] {
-	return namesOf(screen.queryAllByRole("listitem", { name: /^Commit / }));
-}
-
 describe("the commits of a review", () => {
 	it("are listed, a hand-picked one without a comment included", async () => {
 		host.holds();
@@ -57,8 +50,8 @@ describe("the commits of a review", () => {
 
 		await host.open();
 
-		expect(within(commit("aaaaaaa")).getByText("note on A")).toBeVisible();
-		expect(within(commit("bbbbbbb")).getByText("note on B")).toBeVisible();
+		expect(within(commitGroup("aaaaaaa")).getByText("note on A")).toBeVisible();
+		expect(within(commitGroup("bbbbbbb")).getByText("note on B")).toBeVisible();
 	});
 
 	it("each count their threads in their own bar", async () => {
@@ -73,7 +66,7 @@ describe("the commits of a review", () => {
 		await host.open();
 
 		const barOf = (shortOid: string) =>
-			commit(shortOid).querySelector('[data-testid="review-group-bar"]');
+			commitGroup(shortOid).querySelector('[data-testid="review-group-bar"]');
 		expect(barOf("aaaaaaa")).toHaveTextContent("2 threads");
 		expect(barOf("bbbbbbb")).toHaveTextContent("1 thread");
 	});
@@ -96,7 +89,9 @@ describe("the commits of a review", () => {
 
 		await host.open();
 
-		expect(within(commit("aaaaaaa")).getByText("eyes on this")).toBeVisible();
+		expect(
+			within(commitGroup("aaaaaaa")).getByText("eyes on this"),
+		).toBeVisible();
 		expect(screen.queryByText("(commit gone)")).toBeNull();
 		expect(
 			screen.queryByRole("heading", {
@@ -136,7 +131,9 @@ describe("the commits of a review", () => {
 
 		await host.open({}, clockContext(clock));
 
-		expect(within(commit("aaaaaaa")).getByText("2d ago")).toBeInTheDocument();
+		expect(
+			within(commitGroup("aaaaaaa")).getByText("2d ago"),
+		).toBeInTheDocument();
 	});
 
 	it("say when the repository lost one, and keep its files shut", async () => {
@@ -150,7 +147,7 @@ describe("the commits of a review", () => {
 
 		await host.open();
 
-		const gone = within(commit("aaaaaaa"));
+		const gone = within(commitGroup("aaaaaaa"));
 		expect(
 			gone.getByText("gone work · commit no longer exists"),
 		).toBeInTheDocument();

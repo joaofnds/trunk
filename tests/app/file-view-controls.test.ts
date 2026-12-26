@@ -2,8 +2,12 @@ import { afterEach, expect, it } from "vitest";
 import { iconButton, pressIconButton } from "./drivers/dom.js";
 import { type RepoSpec, setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import {
+	collapseAndExpand,
+	FILE,
+	switchToListAndBack,
+} from "./histories/file-view-switches.js";
 
-const FILE = "src/value.ts";
 const NESTED_FILE = "src/detail/example.ts";
 const REPO: RepoSpec = {
 	steps: [
@@ -17,37 +21,6 @@ const REPO: RepoSpec = {
 };
 
 afterEach(teardown);
-
-async function collapseAndExpand(owner: ParentNode) {
-	await waitFor("the expanded file row", () =>
-		owner.querySelector(`[role="treeitem"][data-path="${FILE}"]`),
-	);
-	const collapse = await iconButton("Collapse all directories", owner);
-	collapse.click();
-	const expand = await iconButton("Expand all directories", owner);
-	expect(expand).toBe(collapse);
-	expect(
-		owner.querySelector(`[role="treeitem"][data-path="${FILE}"]`),
-	).toBeNull();
-
-	expand.click();
-	expect(await iconButton("Collapse all directories", owner)).toBe(expand);
-	expect(
-		owner.querySelector(`[role="treeitem"][data-path="${FILE}"]`),
-	).not.toBeNull();
-}
-
-async function switchToListAndBack(owner: ParentNode) {
-	await pressIconButton("Tree view", owner);
-	await waitFor("the file in list view", () =>
-		owner.querySelector(`[role="option"][data-path="${FILE}"]`),
-	);
-
-	await pressIconButton("Tree view", owner);
-	await waitFor("the expanded file after switching to tree view", () =>
-		owner.querySelector(`[role="treeitem"][data-path="${FILE}"]`),
-	);
-}
 
 it("opens every folder when selecting a commit in tree view", async () => {
 	const app = await setup({ repo: REPO });

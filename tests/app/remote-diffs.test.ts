@@ -1,40 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { AppDriver } from "./drivers/index.js";
-import type { RepoSpec } from "./harness/host-client.js";
-import { setup, teardown } from "./harness/index.js";
+
+import { teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
-
-const EDITED_SINCE_ITS_COMMIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "a.txt", content: "a\n" },
-		{
-			step: "file",
-			path: "doc.md",
-			content: "# Title\n\ndoomed paragraph\n\n## Section\n\nbody\n",
-		},
-		{ step: "commit", message: "First" },
-		{ step: "file", path: "a.txt", content: "b\n" },
-		{
-			step: "file",
-			path: "doc.md",
-			content: "# Title\n\n## Section\n\nbody\n\nfresh paragraph\n",
-		},
-	],
-};
-
-async function showingItOnDelta(): Promise<AppDriver> {
-	const app = await setup({
-		repo: EDITED_SINCE_ITS_COMMIT,
-		otherMachines: true,
-	});
-	await app.openOnDelta("First");
-
-	return app;
-}
-
-function nonEmpty(lines: string[]): string[] | null {
-	return lines.length > 0 ? lines : null;
-}
+import { nonEmpty, showingItOnDelta } from "./histories/edited-on-delta.js";
 
 describe("the diffs of a repository on another machine", () => {
 	afterEach(teardown);

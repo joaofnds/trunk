@@ -1,25 +1,17 @@
-import { fireEvent, screen } from "@testing-library/svelte";
+import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { pressInGraph } from "../../__tests__/helpers/repo/press-in-graph.js";
 import {
 	pressKey,
 	RepoViewSelection,
 } from "../../__tests__/helpers/repo/repo-view-selection.js";
-import { commitRow } from "../../__tests__/helpers/repo-view-host.js";
 
 let host: RepoViewSelection;
 
 beforeEach(() => {
 	host = RepoViewSelection.untilTestEnds();
 });
-
-async function pressInGraph(key: string): Promise<void> {
-	const [graph] = screen
-		.getAllByRole("listbox")
-		.filter((list) => list.contains(commitRow("first")));
-
-	await fireEvent.keyDown(graph, { key });
-}
 
 describe("RepoView stepping through the commits", () => {
 	it.each([

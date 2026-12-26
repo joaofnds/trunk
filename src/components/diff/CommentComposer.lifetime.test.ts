@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import type { ComponentProps } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
@@ -11,7 +10,10 @@ import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
 import { DraftHost } from "../../__tests__/helpers/diff/draft-host.js";
 import {
-	COMMITTED,
+	composerProps,
+	mountComposer,
+} from "../../__tests__/helpers/diff/mounted-composer.js";
+import {
 	draftOn,
 	linesTaken,
 } from "../../__tests__/helpers/diff/shown-composer.js";
@@ -20,7 +22,6 @@ import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { ReviewComposerSession } from "../../lib/review/review-composer.svelte.js";
-import CommentComposer from "./CommentComposer.svelte";
 
 describe("composer operation lifetime", () => {
 	let host: DraftHost;
@@ -30,32 +31,10 @@ describe("composer operation lifetime", () => {
 		scheduler = new FakeScheduler();
 	});
 
-	function props(
-		session = new ReviewComposerSession(),
-	): ComponentProps<typeof CommentComposer> {
-		return {
-			target: COMMITTED,
-			captured: linesTaken(1),
-			repoPath: "/repo",
-			composerSession: session,
-			extendable: false,
-			placement: "row",
-			canSubmit: true,
-			activeReview: null,
-			onclose: () => session.close(),
-		};
-	}
-	function mount(p = props()) {
-		return render(CommentComposer, {
-			props: p,
-			context: clockContext(scheduler),
-		});
-	}
-
 	it("keeps a newer empty edit when a disk read arrives", async () => {
 		host.draft = draftOn(linesTaken(1), "old disk text");
 		const release = host.hold("get_draft");
-		mount();
+		mountComposer(scheduler);
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "new text" },
 		});
@@ -71,8 +50,8 @@ describe("composer operation lifetime", () => {
 
 	it("does not seed an already restored editor again after remount", async () => {
 		host.draft = draftOn(linesTaken(1), "old disk text");
-		const p = props();
-		const view = mount(p);
+		const p = composerProps();
+		const view = mountComposer(scheduler, p);
 		await waitFor(() =>
 			expect(screen.getByRole("textbox")).toHaveValue("old disk text"),
 		);
@@ -81,23 +60,23 @@ describe("composer operation lifetime", () => {
 		});
 		view.unmount();
 
-		mount(p);
+		mountComposer(scheduler, p);
 		await repliesShown();
 
 		expect(screen.getByRole("textbox")).toHaveValue("");
 	});
 
 	it("saves the pending edit when the rendered composer moves from footer to block", async () => {
-		const p = props();
+		const p = composerProps();
 		const footer = { ...p, placement: "footer" as const };
 		const block = { ...p, placement: "block" as const };
-		const view = mount(footer);
+		const view = mountComposer(scheduler, footer);
 		await repliesShown();
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "typed while Markdown loads" },
 		});
 		view.unmount();
-		mount(block);
+		mountComposer(scheduler, block);
 
 		scheduler.flush();
 		await repliesShown();
@@ -108,10 +87,10 @@ describe("composer operation lifetime", () => {
 	});
 
 	it("waits for the footer's save before the block composer cancels the draft", async () => {
-		const p = props();
+		const p = composerProps();
 		const footer = { ...p, placement: "footer" as const };
 		const block = { ...p, placement: "block" as const };
-		const view = mount(footer);
+		const view = mountComposer(scheduler, footer);
 		await repliesShown();
 		const release = host.hold("save_draft");
 		await fireEvent.input(screen.getByRole("textbox"), {
@@ -120,7 +99,7 @@ describe("composer operation lifetime", () => {
 		scheduler.flush();
 		await waitFor(() => expect(host.entered.has("save_draft")).toBe(true));
 		view.unmount();
-		mount(block);
+		mountComposer(scheduler, block);
 
 		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 		try {
@@ -134,9 +113,9 @@ describe("composer operation lifetime", () => {
 
 	it("keeps the new editor autosaving after an older restore finishes", async () => {
 		const release = host.hold("get_draft");
-		const view = mount();
+		const view = mountComposer(scheduler);
 		await waitFor(() => expect(host.entered.has("get_draft")).toBe(true));
-		const replacement = props();
+		const replacement = composerProps();
 		await view.rerender(replacement);
 		await repliesShown();
 
@@ -153,15 +132,15 @@ describe("composer operation lifetime", () => {
 	});
 
 	it("finishes cancel against its original editor after navigation", async () => {
-		const original = props();
-		const view = mount(original);
+		const original = composerProps();
+		const view = mountComposer(scheduler, original);
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "discard me" },
 		});
 		const release = host.hold("delete_draft");
 		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 		await waitFor(() => expect(host.entered.has("delete_draft")).toBe(true));
-		const replacement = props();
+		const replacement = composerProps();
 		replacement.composerSession.draft.write("keep replacement");
 		await view.rerender(replacement);
 
@@ -173,10 +152,10 @@ describe("composer operation lifetime", () => {
 
 	it("keeps its text when another review becomes active before the draft is saved", async () => {
 		const p = {
-			...props(),
+			...composerProps(),
 			activeReview: aReview({ id: aReviewId("review-a") }),
 		};
-		const view = mount(p);
+		const view = mountComposer(scheduler, p);
 		await repliesShown();
 		const release = host.hold("save_draft");
 		await fireEvent.input(screen.getByRole("textbox"), {
@@ -198,8 +177,8 @@ describe("composer operation lifetime", () => {
 	});
 
 	it("goes into the first review that becomes active before the draft is saved", async () => {
-		const p = props();
-		const view = mount(p);
+		const p = composerProps();
+		const view = mountComposer(scheduler, p);
 		await repliesShown();
 		const release = host.hold("save_draft");
 		await fireEvent.input(screen.getByRole("textbox"), {

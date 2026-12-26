@@ -1,12 +1,15 @@
 import { screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
+
 import {
 	type Pane,
 	paneDivider,
 } from "../../__tests__/helpers/pane-divider.js";
-import { RepoPanes } from "../../__tests__/helpers/repo/repo-panes.js";
+import {
+	RepoPanes,
+	windowAt,
+} from "../../__tests__/helpers/repo/repo-panes.js";
 import { RepoViewHost } from "../../__tests__/helpers/repo-view-host.js";
 
 const COLLAPSED = {
@@ -18,10 +21,6 @@ beforeEach(() => {
 	RepoViewHost.untilTestEnds();
 	windowAt(2000);
 });
-
-function windowAt(width: number) {
-	return reportWidthOf((target) => target.tagName === "MAIN", width);
-}
 
 describe("RepoView side panes", () => {
 	it("tell assistive tech their width and the widths they move between", async () => {

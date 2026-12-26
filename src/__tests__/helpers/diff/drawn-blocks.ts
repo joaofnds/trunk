@@ -1,3 +1,4 @@
+import { screen } from "@testing-library/svelte";
 import {
 	RENDERED_BLOCK,
 	RENDERED_COLUMN,
@@ -49,4 +50,11 @@ function markedText(block: Element): string {
 	}
 
 	return copy.textContent?.trim() ?? "";
+}
+
+export function blockOf(text: string): Element {
+	const block = screen.getByText(text).closest(RENDERED_BLOCK);
+	if (!block) throw new Error(`no block reads "${text}"`);
+
+	return block;
 }

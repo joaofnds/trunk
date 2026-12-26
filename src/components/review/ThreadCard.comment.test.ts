@@ -7,12 +7,12 @@ import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
+	commentBody,
 	lineComment,
 	showInlineThread,
 	showThread,
 } from "../../__tests__/helpers/review/thread-card.js";
 import {
-	COMMENT_BODY,
 	EXCERPT_NUMBER,
 	THREAD_MESSAGE,
 } from "../../__tests__/helpers/thread-parts.js";
@@ -34,10 +34,6 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 	host.accepts("edit_thread", "delete_thread");
 });
-
-function commentBody(container: Element) {
-	return container.querySelector(COMMENT_BODY);
-}
 
 describe(ThreadCard, () => {
 	describe("the comment it starts with", () => {

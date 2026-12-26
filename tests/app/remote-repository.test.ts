@@ -1,14 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { AppDriver } from "./drivers/index.js";
+
 import { ONE_COMMIT } from "./drivers/one-commit.js";
+import { showsItsCommits } from "./drivers/remote-commits.js";
 import { setup, teardown } from "./harness/index.js";
 import { isRunning } from "./harness/processes.js";
-
-function showsItsCommits(app: AppDriver): Promise<true> {
-	return app.elapseUntil("the commits of the repository on delta", () =>
-		app.repo.commitRows().includes("First") ? true : null,
-	);
-}
 
 describe("a repository on another machine", () => {
 	afterEach(teardown);

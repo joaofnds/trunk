@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
+	clickInNote,
+	repliedNote,
+	replyField,
+} from "../../__tests__/helpers/review/replied-note.js";
+import {
 	cardSaying,
 	LINES_AND_NOTE,
 	press,
@@ -22,19 +27,6 @@ beforeEach(() => {
 	host.holds({ commits: ONE_ON_MAIN, threads: LINES_AND_NOTE });
 });
 
-function note(): HTMLElement {
-	return cardSaying("on the commit");
-}
-
-function replyField(): HTMLElement {
-	return within(note()).getByRole("textbox", { name: "Reply" });
-}
-
-async function click(name: string): Promise<void> {
-	await fireEvent.click(within(note()).getByRole("button", { name }));
-	await repliesShown();
-}
-
 describe("R", () => {
 	it("starts a reply to the focused thread", async () => {
 		await host.open();
@@ -47,7 +39,7 @@ describe("R", () => {
 	it("unfolds the thread for its reply", async () => {
 		await host.open();
 		await press("j");
-		await click("Collapse thread");
+		await clickInNote("Collapse thread");
 
 		await press("r");
 
@@ -62,8 +54,8 @@ describe("R", () => {
 		await press("j", "r");
 		const field = replyField();
 		await fireEvent.input(field, { target: { value: text } });
-		await click("Preview");
-		note().focus();
+		await clickInNote("Preview");
+		repliedNote().focus();
 
 		await press("r");
 
@@ -83,8 +75,10 @@ describe("R", () => {
 			"render_comment_preview",
 			aMarkup('<p><a href="https://example.org">docs</a></p>'),
 		);
-		await click("Preview");
-		const link = await within(note()).findByRole("link", { name: "docs" });
+		await clickInNote("Preview");
+		const link = await within(repliedNote()).findByRole("link", {
+			name: "docs",
+		});
 		link.focus();
 
 		await pressOn(link, "r");
@@ -107,8 +101,8 @@ describe("R", () => {
 			});
 			await host.open();
 			await press("j");
-			const card = note();
-			await click(editor);
+			const card = repliedNote();
+			await clickInNote(editor);
 			await fireEvent.input(
 				within(card).getByRole("textbox", { name: editor }),
 				{ target: { value: "unfinished edit" } },
@@ -132,10 +126,10 @@ describe("R", () => {
 	it("lets go of the focus the user moves before the reply opens", async () => {
 		await host.open();
 		await press("j");
-		await click("Collapse thread");
-		note().focus();
+		await clickInNote("Collapse thread");
+		repliedNote().focus();
 		const other = cardSaying("on the lines");
-		note().dispatchEvent(
+		repliedNote().dispatchEvent(
 			new KeyboardEvent("keydown", { bubbles: true, key: "r" }),
 		);
 

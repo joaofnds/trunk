@@ -1,6 +1,6 @@
 import type { GraphCommit } from "../../../lib/command-replies.js";
 import { makeCommit } from "../factories.js";
-import { PAGE } from "../graph-commits.js";
+import { graphOf, PAGE } from "../graph-commits.js";
 
 export function oidAt(row: number, tag = ""): string {
 	return `${tag}${row}`.padStart(40, "0");
@@ -31,5 +31,12 @@ export function pageFrom(
 export function historyOf(count: number): GraphCommit[] {
 	return Array.from({ length: count }, (_, row) =>
 		commitAt(row, { in_head_chain: row === 0 }),
+	);
+}
+
+export function pageAtRevision(revision: number) {
+	return graphOf(
+		[commitAt(0, { summary: `revision ${revision}`, in_head_chain: true })],
+		{ revision },
 	);
 }

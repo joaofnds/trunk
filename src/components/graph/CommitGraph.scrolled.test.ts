@@ -1,34 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-	dotRows,
-	dots,
-	mountScrolledGraph,
-	tallFixture,
-} from "../../__tests__/helpers/graph-render.js";
+	FIXTURE_ROWS,
+	scrolledToRow,
+} from "../../__tests__/helpers/graph/scrolled-graph.js";
+import { dotRows, dots } from "../../__tests__/helpers/graph-render.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 
 describe("the commit graph scrolled", () => {
-	// Well past VirtualList's 20-row buffer plus the ~8 rows a 200px viewport
-	// holds, so a scrolled window is a strict subset of the fixture.
-	const FIXTURE_ROWS = 200;
-	const VIEWPORT_HEIGHT = 200;
 	const SCROLL_TO_ROW = 100;
-
-	async function scrolledToRow(
-		row: number,
-		{ stashRows = [], rowHeight = ROW_HEIGHT } = {} as {
-			stashRows?: readonly number[];
-			rowHeight?: number;
-		},
-	) {
-		const graph = await mountScrolledGraph(
-			tallFixture(FIXTURE_ROWS, stashRows),
-			{ viewportHeight: VIEWPORT_HEIGHT, rowHeight },
-		);
-
-		await graph.scrollTo(row * rowHeight);
-		return graph;
-	}
 
 	/**
 	 * The rows are given a height the component cannot arrive at by guessing.

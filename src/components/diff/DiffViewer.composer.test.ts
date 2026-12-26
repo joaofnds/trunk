@@ -1,5 +1,4 @@
 import { screen } from "@testing-library/svelte";
-import { createRawSnippet } from "svelte";
 import { describe, expect, it } from "vitest";
 import {
 	changedFile,
@@ -7,32 +6,12 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { COMPOSER_FOOTER } from "../../__tests__/helpers/composer-parts.js";
+import { composerAt } from "../../__tests__/helpers/diff/composer-in-placement.js";
 import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff/diff-viewer.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import type {
-	ComposerPlacement,
-	DiffComposer,
-} from "../../lib/review/composer-place.js";
 import DiffViewer from "./DiffViewer.svelte";
-
-const card = createRawSnippet<[ComposerPlacement]>((placement) => ({
-	render: () => `<p>the composer card in the ${placement()}</p>`,
-}));
-
-function composerAt(line: number): DiffComposer {
-	return {
-		place: {
-			path: "README.md",
-			side: "New",
-			startLine: line,
-			endLine: line,
-			wholeFile: false,
-		},
-		card,
-	};
-}
 
 const oneLine = changedFile(
 	[hunkWith("@@ -1 +1 @@", [unchanged("only line", 1)])],

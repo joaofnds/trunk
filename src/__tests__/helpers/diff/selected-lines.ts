@@ -1,0 +1,20 @@
+import { screen } from "@testing-library/svelte";
+import type { RepositoryReadHost } from "../repository-read-host.js";
+import { showCommitDiff } from "./shown-diff.js";
+
+export async function showCommitSideBySide(host: RepositoryReadHost) {
+	host.preferences.set("diff_layout_mode", "split");
+	await showCommitDiff();
+}
+
+export function selectedCount(): number {
+	const action = screen.queryByRole("button", { name: /^Comment Lines \(/ });
+
+	return Number(action?.getAttribute("aria-label")?.match(/\d+/)?.[0] ?? 0);
+}
+
+export function cellsOf(text: string): HTMLElement[] {
+	return screen
+		.getAllByText(text)
+		.map((el) => el.closest("[data-line-index]") as HTMLElement);
+}

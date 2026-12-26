@@ -1,26 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { RepoSpec } from "./harness/host-client.js";
-import { setup, teardown } from "./harness/index.js";
+
+import { teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
-import { fileOf } from "./histories/file-of.js";
-
-const FILE = "src/main.ts";
-const COMMITTED = ["line 1", "line 2", "line 3"];
-const WORKING = [...COMMITTED, "extra a", "extra b", "extra c"];
-
-const THREE_ADDED_LINES: RepoSpec = {
-	steps: [
-		{ step: "file", path: FILE, content: fileOf(COMMITTED) },
-		{ step: "commit", message: "Add main" },
-		{ step: "file", path: FILE, content: fileOf(WORKING) },
-	],
-};
+import { openThreeAddedLines } from "./histories/three-added-lines.js";
 
 describe("a drag down a diff's gutter", () => {
 	afterEach(teardown);
 
 	it("selects every line the pointer crosses with the button held", async () => {
-		const app = await openDiff();
+		const app = await openThreeAddedLines();
 
 		await app.staging.dragLines("extra a", "extra b", "extra c");
 
@@ -31,7 +19,7 @@ describe("a drag down a diff's gutter", () => {
 	});
 
 	it("selects nothing more once the pointer moves with no button held", async () => {
-		const app = await openDiff();
+		const app = await openThreeAddedLines();
 		await app.staging.dragLines("extra a");
 
 		app.staging.hoverLine("extra c");
@@ -43,16 +31,3 @@ describe("a drag down a diff's gutter", () => {
 		]);
 	});
 });
-
-async function openDiff() {
-	const app = await setup({ repo: THREE_ADDED_LINES });
-	await app.repo.open();
-	await app.staging.open();
-	await app.staging.openFile(FILE);
-	await waitFor("the file's hunk", () =>
-		app.staging.addedLines().length === 3 ? true : null,
-	);
-	await app.settled();
-
-	return app;
-}

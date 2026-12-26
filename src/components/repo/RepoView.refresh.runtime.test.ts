@@ -1,9 +1,14 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
-import { graphOf } from "../../__tests__/helpers/graph-commits.js";
+
+import { makeFile } from "../../__tests__/helpers/factories.js";
+
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import {
+	firstCommitAt,
+	readsAfter,
+	reportRefs,
+} from "../../__tests__/helpers/repo/counted-reads.js";
 import { RepoViewFiles } from "../../__tests__/helpers/repo/repo-view-files.js";
 import {
 	loadedFile,
@@ -57,52 +62,6 @@ describe("RepoView repository refresh", () => {
 	});
 
 	describe("when the graph changes outside the window", () => {
-		const graphAt = (revision: number) =>
-			graphOf([makeCommit({ oid: "first", summary: `revision ${revision}` })], {
-				revision,
-			});
-		const READS = [
-			"get_commit_graph",
-			"get_graph_prefix",
-			"refresh_commit_graph",
-			"get_status",
-			"get_wip_diff_stats",
-			"list_stashes",
-			"get_operation_state",
-			"diff_unstaged",
-		] as const;
-
-		async function readsAfter(
-			scheduler: FakeScheduler,
-			change: () => Promise<void>,
-		) {
-			await repliesShown();
-			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
-			await repliesShown();
-			const from = host.requests.length;
-
-			await change();
-			await repliesShown();
-			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
-			await repliesShown();
-			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
-			await repliesShown();
-
-			const sent = host.commands.slice(from);
-			return READS.filter((read) => sent.includes(read)).map((read) => [
-				read,
-				sent.filter((command) => command === read).length,
-			]);
-		}
-
-		async function reportRefs(revision: number) {
-			await host.emitRepoChanged("/repo", {
-				kind: "refs",
-				revision: revision,
-				worktree_context_changed: false,
-			});
-		}
-
 		it.each([
 			{
 				how: "rebuilding it",
@@ -120,8 +79,8 @@ describe("RepoView repository refresh", () => {
 				host.seedStatus({ unstaged: [makeFile("readme")] });
 				const { scheduler } = await host.openRepository();
 
-				const reads = await readsAfter(scheduler, async () => {
-					host.seedGraph(graphAt(2));
+				const reads = await readsAfter(host, scheduler, async () => {
+					host.seedGraph(firstCommitAt(2));
 					await host.emitRepoChanged("/repo", change);
 				});
 
@@ -138,9 +97,9 @@ describe("RepoView repository refresh", () => {
 		it("reads a changed ref's graph once, and neither the status nor the stashes", async () => {
 			const { scheduler } = await host.openRepository();
 
-			const reads = await readsAfter(scheduler, async () => {
-				host.seedGraph(graphAt(3));
-				await reportRefs(3);
+			const reads = await readsAfter(host, scheduler, async () => {
+				host.seedGraph(firstCommitAt(3));
+				await reportRefs(host, 3);
 			});
 
 			expect(screen.getByText("revision 3")).toBeVisible();
@@ -152,9 +111,9 @@ describe("RepoView repository refresh", () => {
 				const { rerender, scheduler } = await host.openRepository();
 				await rerender({ tabActive: false });
 
-				const reads = await readsAfter(scheduler, async () => {
-					host.seedGraph(graphAt(3));
-					await reportRefs(3);
+				const reads = await readsAfter(host, scheduler, async () => {
+					host.seedGraph(firstCommitAt(3));
+					await reportRefs(host, 3);
 				});
 
 				expect(reads).toEqual([]);
@@ -164,12 +123,12 @@ describe("RepoView repository refresh", () => {
 			it("catches up once the tab is shown", async () => {
 				const { rerender, scheduler } = await host.openRepository();
 				await rerender({ tabActive: false });
-				await readsAfter(scheduler, async () => {
-					host.seedGraph(graphAt(3));
-					await reportRefs(3);
+				await readsAfter(host, scheduler, async () => {
+					host.seedGraph(firstCommitAt(3));
+					await reportRefs(host, 3);
 				});
 
-				const reads = await readsAfter(scheduler, () =>
+				const reads = await readsAfter(host, scheduler, () =>
 					rerender({ tabActive: true }),
 				);
 

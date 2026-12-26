@@ -14,7 +14,7 @@ import {
 import type { HeldReply } from "../../__tests__/helpers/next-replies.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
+import { recordScrollTops } from "../../__tests__/helpers/scroll-recorder.js";
 import {
 	changeNamed,
 	matches,
@@ -34,17 +34,11 @@ beforeEach(async () => {
 	]);
 });
 
-function scrollTops(): () => (number | undefined)[] {
-	const scrolls = recordScrolls();
-
-	return () => scrolls.map(({ top }) => top);
-}
-
 describe("a match on a page that is not read yet", () => {
 	it("is scrolled to once its page is", async () => {
 		host.seedResponse("search_commits", matches("unread"));
 		const page = host.holdNextReply("get_commit_graph");
-		const tops = scrollTops();
+		const tops = recordScrollTops();
 		await search.searchFor("change");
 
 		page.release(graphOf([changeNamed("unread")]));
@@ -55,7 +49,7 @@ describe("a match on a page that is not read yet", () => {
 
 	it("is scrolled to with the search closed when the user jumped to it another way", async () => {
 		const page = host.holdNextReply("get_commit_graph");
-		const tops = scrollTops();
+		const tops = recordScrollTops();
 		void jumpTo(search.component, "unread");
 		await search.close();
 		await page.entered;
@@ -72,7 +66,7 @@ describe("a match on a page that is not read yet", () => {
 		await search.rerender({ tabActive: false });
 		await search.rerender({ tabActive: true });
 		const page = host.holdNextReply("get_commit_graph");
-		const tops = scrollTops();
+		const tops = recordScrollTops();
 
 		await search.next();
 		await page.entered;
@@ -136,7 +130,7 @@ describe("a match on a page still being read when the user moves on", () => {
 			scrolledTo: [],
 		},
 	])("is not scrolled to after $move", async ({ go, selected, scrolledTo }) => {
-		const tops = scrollTops();
+		const tops = recordScrollTops();
 		await go();
 		await repliesShown();
 
@@ -154,7 +148,7 @@ describe("a second jump while the first one's page is read", () => {
 		host.seedResponse("search_commits", matches("first", "next"));
 		const firstPage = host.holdNextReply("get_commit_graph");
 		const nextPage = host.holdNextReply("get_commit_graph");
-		const tops = scrollTops();
+		const tops = recordScrollTops();
 		await search.searchFor("change");
 		await firstPage.entered;
 
@@ -175,7 +169,7 @@ describe("a second jump while the first one's page is read", () => {
 
 	it("reads no more when that page holds its commit too", async () => {
 		const page = host.holdNextReply("get_commit_graph");
-		const tops = scrollTops();
+		const tops = recordScrollTops();
 		const first = jumpTo(search.component, oidAt(PAGE));
 		await page.entered;
 

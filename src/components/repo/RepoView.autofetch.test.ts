@@ -1,15 +1,17 @@
-import { render, screen, waitFor, within } from "@testing-library/svelte";
+import { screen, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import { makeBranch, makeCommit } from "../../__tests__/helpers/factories.js";
+
+import { makeCommit } from "../../__tests__/helpers/factories.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
-import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
+import {
+	headStatus,
+	mountRepo,
+	refsWith,
+} from "../../__tests__/helpers/repo/fetched-repository.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
-import type { RefsResponse } from "../../lib/command-replies.js";
-import RepoView from "./RepoView.svelte";
 
 let host: RepositoryReadHost;
 let clock: FakeScheduler;
@@ -27,48 +29,16 @@ beforeEach(() => {
 			}),
 		]),
 	);
-	host.seedResponse("list_refs", refs("main", ["main", "develop"]));
+	host.seedResponse("list_refs", refsWith("main", ["main", "develop"]));
 });
-
-function refs(head: string, names: readonly string[]): RefsResponse {
-	return {
-		local: names.map((name) => makeBranch(name, { is_head: name === head })),
-		remote: [],
-		tags: [],
-		stashes: [],
-	};
-}
-
-async function mountRepo(tabActive: boolean) {
-	const view = render(RepoView, {
-		props: repoViewProps({
-			tabActive,
-		}),
-		context: clockContext(clock),
-	});
-	await screen.findByText("initial commit");
-	await waitFor(() =>
-		expect(within(headStatus()).getByText("main")).toBeTruthy(),
-	);
-	await tick();
-
-	return view;
-}
-
-function headStatus(): HTMLElement {
-	const status = screen.getByText("0 files changed").parentElement;
-	if (!status) throw new Error("missing worktree branch status");
-
-	return status;
-}
 
 describe("RepoView automatic ref updates", () => {
 	it("refreshes branch names and HEAD for the active tab without a worktree scan", async () => {
-		await mountRepo(true);
+		await mountRepo(clock, true);
 		const before = host.count("get_status");
 		host.seedResponse(
 			"list_refs",
-			refs("develop", ["main", "develop", "fetched-topic"]),
+			refsWith("develop", ["main", "develop", "fetched-topic"]),
 		);
 
 		await host.emitRepoChanged("/repo", {
@@ -87,11 +57,11 @@ describe("RepoView automatic ref updates", () => {
 	});
 
 	it("keeps an inactive tab's branch list and HEAD until activation", async () => {
-		const view = await mountRepo(false);
+		const view = await mountRepo(clock, false);
 		const before = host.count("list_refs");
 		host.seedResponse(
 			"list_refs",
-			refs("develop", ["main", "develop", "fetched-topic"]),
+			refsWith("develop", ["main", "develop", "fetched-topic"]),
 		);
 
 		await host.emitRepoChanged("/repo", {
@@ -116,7 +86,7 @@ describe("RepoView automatic ref updates", () => {
 	});
 
 	it("starts no fetch of its own", async () => {
-		await mountRepo(true);
+		await mountRepo(clock, true);
 
 		clock.advanceBy(600_000);
 		await tick();

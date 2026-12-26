@@ -1,10 +1,7 @@
-import { fireEvent, screen, within } from "@testing-library/svelte";
+import { fireEvent, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
+import { settingsDialog } from "./drivers/settings-dialog.js";
 import { setup, teardown } from "./harness/index.js";
-
-async function settings(): Promise<HTMLElement> {
-	return screen.findByRole("dialog", { name: "Settings" });
-}
 
 describe("the sharing setting", () => {
 	afterEach(teardown);
@@ -16,7 +13,7 @@ describe("the sharing setting", () => {
 			await app.settled();
 
 			await fireEvent.keyDown(window, { key: ",", metaKey: true });
-			const dialog = await settings();
+			const dialog = await settingsDialog();
 
 			const reasons = await within(dialog).findByRole("list", {
 				name: "Why this Mac cannot share",
@@ -36,7 +33,7 @@ describe("the sharing setting", () => {
 			await app.settled();
 
 			await fireEvent.keyDown(window, { key: ",", metaKey: true });
-			const dialog = await settings();
+			const dialog = await settingsDialog();
 
 			expect(
 				await within(dialog).findByText("Sharing is available on macOS."),
@@ -53,7 +50,7 @@ describe("the sharing setting", () => {
 		await app.events.settingsChosen();
 
 		expect(
-			within(await settings()).getByRole("heading", { name: "Sharing" }),
+			within(await settingsDialog()).getByRole("heading", { name: "Sharing" }),
 		).toBeTruthy();
 	});
 });

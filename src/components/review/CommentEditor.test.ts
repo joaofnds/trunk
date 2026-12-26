@@ -1,15 +1,16 @@
 import { setImmediate } from "node:timers/promises";
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { WrittenComment } from "../../__tests__/helpers/review/written-comment.svelte.js";
+import {
+	frameOf,
+	showCommentEditor,
+	typeMarked,
+} from "../../__tests__/helpers/review/shown-comment-editor.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
-import type { Delivery } from "../../lib/command-arguments.js";
-import type { BatchChoice } from "../../lib/review/batch.js";
-import type { CommentDraft } from "../../lib/review/review-composer.svelte.js";
-import CommentEditor, { type EscapeKey } from "./CommentEditor.svelte";
+import CommentEditor from "./CommentEditor.svelte";
 
 let host: RepositoryReadHost;
 
@@ -17,59 +18,12 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-function renderEditor({
-	text = "",
-	busy = null,
-	savable = true,
-	...overrides
-}: Partial<
-	CommentDraft & {
-		batch: BatchChoice;
-		escapeKey: EscapeKey;
-		collapsible: boolean;
-	}
-> = {}) {
-	const calls: string[] = [];
-	const draft = new WrittenComment({ text, busy, savable });
-	const props = {
-		draft,
-		label: "Comment",
-		placeholder: "Leave a comment",
-		submitLabel: "Comment",
-		batch: "offer" as const,
-		escapeKey: "leaves" as const,
-		onsubmit: (delivery: Delivery) => calls.push(delivery),
-		oncancel: () => calls.push("cancel"),
-		...overrides,
-	};
-	render(CommentEditor, { props });
-	const field = screen.getByRole("textbox", {
-		name: "Comment",
-	}) as HTMLTextAreaElement;
-	return { calls, draft, field };
-}
-
-function frameOf(field: HTMLElement): Element {
-	const frame = field.closest('[data-testid="comment-editor"]');
-	if (!frame) throw new Error("the field sits in no frame");
-
-	return frame;
-}
-
-async function type(field: HTMLTextAreaElement, marked: string) {
-	const start = marked.indexOf("[");
-	const value = marked.replace("[", "").replace("]", "");
-	await fireEvent.input(field, { target: { value } });
-	if (start >= 0) field.setSelectionRange(start, marked.indexOf("]") - 1);
-	else field.setSelectionRange(value.length, value.length);
-}
-
 describe(CommentEditor, () => {
 	it.each([
 		["Cmd+Enter", { metaKey: true }],
 		["Ctrl+Enter", { ctrlKey: true }],
 	])("submits on %s", async (_, modifier) => {
-		const { calls, field } = renderEditor({ text: "looks good" });
+		const { calls, field } = showCommentEditor({ text: "looks good" });
 
 		await fireEvent.keyDown(field, { key: "Enter", ...modifier });
 
@@ -77,7 +31,7 @@ describe(CommentEditor, () => {
 	});
 
 	it("keeps a plain Enter for a new line", async () => {
-		const { calls, field } = renderEditor({ text: "first line" });
+		const { calls, field } = showCommentEditor({ text: "first line" });
 
 		const typed = await fireEvent.keyDown(field, { key: "Enter" });
 
@@ -86,8 +40,8 @@ describe(CommentEditor, () => {
 	});
 
 	it("continues a list on Enter", async () => {
-		const { field } = renderEditor();
-		await type(field, "- one");
+		const { field } = showCommentEditor();
+		await typeMarked(field, "- one");
 
 		await fireEvent.keyDown(field, { key: "Enter" });
 
@@ -95,8 +49,8 @@ describe(CommentEditor, () => {
 	});
 
 	it("keeps Shift+Enter a plain new line inside a list", async () => {
-		const { field } = renderEditor();
-		await type(field, "- one");
+		const { field } = showCommentEditor();
+		await typeMarked(field, "- one");
 
 		const typed = await fireEvent.keyDown(field, {
 			key: "Enter",
@@ -112,8 +66,8 @@ describe(CommentEditor, () => {
 		["i", "_"],
 		["e", "`"],
 	])("wraps the selection on Cmd+%s", async (key, mark) => {
-		const { field } = renderEditor();
-		await type(field, "a [word]");
+		const { field } = showCommentEditor();
+		await typeMarked(field, "a [word]");
 
 		await fireEvent.keyDown(field, { key, metaKey: true });
 
@@ -126,7 +80,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("names the submit shortcut by the keys the keyboard has", () => {
-			renderEditor();
+			showCommentEditor();
 
 			expect(screen.getByText(/to comment/)).toHaveTextContent(
 				"Ctrl↵ to comment",
@@ -134,8 +88,8 @@ describe(CommentEditor, () => {
 		});
 
 		it("wraps the selection on Ctrl+B", async () => {
-			const { field } = renderEditor();
-			await type(field, "a [word]");
+			const { field } = showCommentEditor();
+			await typeMarked(field, "a [word]");
 
 			await fireEvent.keyDown(field, { key: "b", ctrlKey: true });
 
@@ -149,7 +103,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("submits on Ctrl+Enter", async () => {
-			const { calls, field } = renderEditor({ text: "looks good" });
+			const { calls, field } = showCommentEditor({ text: "looks good" });
 
 			await fireEvent.keyDown(field, { key: "Enter", ctrlKey: true });
 
@@ -159,8 +113,8 @@ describe(CommentEditor, () => {
 		it.each(["a", "b", "e", "i", "k"])(
 			"leaves Ctrl+%s to the field's own line editing",
 			async (key) => {
-				const { field } = renderEditor();
-				await type(field, "a [word]");
+				const { field } = showCommentEditor();
+				await typeMarked(field, "a [word]");
 
 				const typed = await fireEvent.keyDown(field, { key, ctrlKey: true });
 
@@ -170,8 +124,8 @@ describe(CommentEditor, () => {
 		);
 
 		it("wraps the selection on Cmd+E", async () => {
-			const { field } = renderEditor();
-			await type(field, "a [word]");
+			const { field } = showCommentEditor();
+			await typeMarked(field, "a [word]");
 
 			await fireEvent.keyDown(field, { key: "e", metaKey: true });
 
@@ -180,8 +134,8 @@ describe(CommentEditor, () => {
 	});
 
 	it("links the selection on Cmd+K, without reaching the app's shortcuts", async () => {
-		const { field } = renderEditor();
-		await type(field, "see [docs]");
+		const { field } = showCommentEditor();
+		await typeMarked(field, "see [docs]");
 		const reached: string[] = [];
 		const listener = (event: KeyboardEvent) => reached.push(event.key);
 		window.addEventListener("keydown", listener);
@@ -198,8 +152,8 @@ describe(CommentEditor, () => {
 		["Digit7", "1. one"],
 		["Period", "> one"],
 	])("prefixes the line on Cmd+Shift+%s", async (code, after) => {
-		const { field } = renderEditor();
-		await type(field, "one");
+		const { field } = showCommentEditor();
+		await typeMarked(field, "one");
 
 		await fireEvent.keyDown(field, {
 			key: "x",
@@ -212,8 +166,8 @@ describe(CommentEditor, () => {
 	});
 
 	it("links the selection to a pasted url", async () => {
-		const { field } = renderEditor();
-		await type(field, "see [this]");
+		const { field } = showCommentEditor();
+		await typeMarked(field, "see [this]");
 
 		await fireEvent.paste(field, {
 			clipboardData: { getData: () => "https://example.com" },
@@ -223,7 +177,7 @@ describe(CommentEditor, () => {
 	});
 
 	it("submits from its button", async () => {
-		const { calls } = renderEditor({ text: "looks good" });
+		const { calls } = showCommentEditor({ text: "looks good" });
 
 		await fireEvent.click(screen.getByRole("button", { name: "Comment" }));
 
@@ -231,7 +185,7 @@ describe(CommentEditor, () => {
 	});
 
 	it("cancels from its button", async () => {
-		const { calls } = renderEditor({ text: "looks good" });
+		const { calls } = showCommentEditor({ text: "looks good" });
 
 		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
@@ -239,14 +193,14 @@ describe(CommentEditor, () => {
 	});
 
 	it("takes the focus when it opens", () => {
-		const { field } = renderEditor();
+		const { field } = showCommentEditor();
 		expect(field).toHaveFocus();
 	});
 
 	it("grows with its text", async () => {
-		const { field } = renderEditor();
+		const { field } = showCommentEditor();
 
-		await type(field, "one\ntwo\nthree");
+		await typeMarked(field, "one\ntwo\nthree");
 
 		expect(field.parentElement).toHaveAttribute(
 			"data-value",
@@ -260,7 +214,7 @@ describe(CommentEditor, () => {
 				"render_comment_preview",
 				aMarkup("<p><strong>looks good</strong></p>"),
 			);
-			const { field } = renderEditor({ text: "**looks good**" });
+			const { field } = showCommentEditor({ text: "**looks good**" });
 
 			await fireEvent.click(screen.getByRole("button", { name: "Preview" }));
 
@@ -277,10 +231,10 @@ describe(CommentEditor, () => {
 				"render_comment_preview",
 				aMarkup("<p>Second version</p>"),
 			);
-			const { field } = renderEditor({ text: "First version" });
+			const { field } = showCommentEditor({ text: "First version" });
 			await fireEvent.click(screen.getByRole("button", { name: "Preview" }));
 			await fireEvent.click(screen.getByRole("button", { name: "Write" }));
-			await type(field, "Second version");
+			await typeMarked(field, "Second version");
 			await fireEvent.click(screen.getByRole("button", { name: "Preview" }));
 			expect(
 				await screen.findByText("Second version", { selector: "p" }),
@@ -297,7 +251,7 @@ describe(CommentEditor, () => {
 
 		it("opens on Cmd+Shift+P", async () => {
 			host.seedResponse("render_comment_preview", aMarkup("<p>looks good</p>"));
-			const { field } = renderEditor({ text: "looks good" });
+			const { field } = showCommentEditor({ text: "looks good" });
 
 			await fireEvent.keyDown(field, {
 				key: "p",
@@ -311,7 +265,7 @@ describe(CommentEditor, () => {
 
 		it("goes back to writing with the field focused", async () => {
 			host.seedResponse("render_comment_preview", aMarkup("<p>looks good</p>"));
-			const { field } = renderEditor({ text: "looks good" });
+			const { field } = showCommentEditor({ text: "looks good" });
 			await fireEvent.click(screen.getByRole("button", { name: "Preview" }));
 			await screen.findByText("looks good");
 
@@ -322,7 +276,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("leaves an empty reply ready to write when its preview is cancelled", async () => {
-			const { field, calls } = renderEditor({ collapsible: true });
+			const { field, calls } = showCommentEditor({ collapsible: true });
 			field.focus();
 			await tick();
 			await fireEvent.click(screen.getByRole("button", { name: "Preview" }));
@@ -336,7 +290,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("says an empty comment has nothing to preview", async () => {
-			renderEditor();
+			showCommentEditor();
 
 			await fireEvent.click(screen.getByRole("button", { name: "Preview" }));
 
@@ -347,7 +301,10 @@ describe(CommentEditor, () => {
 
 	describe("in a review that holds a batch", () => {
 		it("adds the comment to it from the button and from Cmd+Enter", async () => {
-			const { calls, field } = renderEditor({ text: "nit", batch: "join" });
+			const { calls, field } = showCommentEditor({
+				text: "nit",
+				batch: "join",
+			});
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Add to batch" }),
@@ -358,7 +315,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("offers no way to send the comment alone or to start another", () => {
-			renderEditor({ text: "nit", batch: "join" });
+			showCommentEditor({ text: "nit", batch: "join" });
 
 			expect(
 				screen.queryByRole("button", { name: /^(Comment|Start a batch)$/ }),
@@ -366,7 +323,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("holds its button busy while the comment is saved", () => {
-			renderEditor({ text: "nit", batch: "join", busy: "hold" });
+			showCommentEditor({ text: "nit", batch: "join", busy: "hold" });
 
 			expect(
 				screen.getByRole("button", { name: "Add to batch" }),
@@ -375,7 +332,7 @@ describe(CommentEditor, () => {
 	});
 
 	it("offers no batch to an edit", () => {
-		renderEditor({ text: "nit", batch: "none" });
+		showCommentEditor({ text: "nit", batch: "none" });
 
 		expect(
 			screen.queryByRole("button", { name: "Start a batch" }),
@@ -384,7 +341,7 @@ describe(CommentEditor, () => {
 
 	describe("when submitting is disabled", () => {
 		it("ignores Cmd+Enter", async () => {
-			const { calls, field } = renderEditor({ savable: false });
+			const { calls, field } = showCommentEditor({ savable: false });
 
 			await fireEvent.keyDown(field, { key: "Enter", metaKey: true });
 
@@ -394,7 +351,7 @@ describe(CommentEditor, () => {
 
 	describe("while its comment is being saved", () => {
 		it("holds submit busy and the others unavailable while submit runs", () => {
-			renderEditor({ text: "looks good", busy: "send" });
+			showCommentEditor({ text: "looks good", busy: "send" });
 
 			const submit = screen.getByRole("button", { name: "Comment" });
 			expect(submit).toHaveAttribute("aria-busy", "true");
@@ -406,7 +363,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("holds the batch busy and the others unavailable while the batch runs", () => {
-			renderEditor({ text: "looks good", busy: "hold" });
+			showCommentEditor({ text: "looks good", busy: "hold" });
 
 			const batch = screen.getByRole("button", { name: "Start a batch" });
 			expect(batch).toHaveAttribute("aria-busy", "true");
@@ -416,7 +373,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("holds cancel busy and the others unavailable while cancel runs", () => {
-			renderEditor({ text: "looks good", busy: "cancel" });
+			showCommentEditor({ text: "looks good", busy: "cancel" });
 
 			const cancel = screen.getByRole("button", { name: "Cancel" });
 			expect(cancel).toHaveAttribute("aria-busy", "true");
@@ -428,7 +385,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("ignores Cmd+Enter", async () => {
-			const { calls, field } = renderEditor({
+			const { calls, field } = showCommentEditor({
 				text: "looks good",
 				busy: "send",
 			});
@@ -439,7 +396,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("keeps the editor open on Escape", async () => {
-			const { calls, field } = renderEditor({
+			const { calls, field } = showCommentEditor({
 				text: "looks good",
 				busy: "send",
 				escapeKey: "cancels",
@@ -451,7 +408,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("keeps the text readable", () => {
-			const { field } = renderEditor({ text: "looks good", busy: "send" });
+			const { field } = showCommentEditor({ text: "looks good", busy: "send" });
 
 			expect(field).toHaveAttribute("readonly");
 			expect(field).toBeEnabled();
@@ -484,7 +441,7 @@ describe(CommentEditor, () => {
 		] as const)(
 			"leaves the text as it was when %s",
 			async (_, text, [start, end], edit) => {
-				const { draft, field } = renderEditor({ text, busy: "send" });
+				const { draft, field } = showCommentEditor({ text, busy: "send" });
 				field.setSelectionRange(start, end);
 
 				await edit(field);
@@ -497,7 +454,7 @@ describe(CommentEditor, () => {
 
 	describe("when Escape is pressed", () => {
 		it("cancels where Escape cancels", async () => {
-			const { calls, field } = renderEditor({ escapeKey: "cancels" });
+			const { calls, field } = showCommentEditor({ escapeKey: "cancels" });
 
 			await fireEvent.keyDown(field, { key: "Escape" });
 
@@ -505,7 +462,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("only lets go of the focus where Escape leaves the field", async () => {
-			const { calls, field } = renderEditor({ escapeKey: "leaves" });
+			const { calls, field } = showCommentEditor({ escapeKey: "leaves" });
 
 			await fireEvent.keyDown(field, { key: "Escape" });
 
@@ -516,17 +473,17 @@ describe(CommentEditor, () => {
 
 	describe("when collapsible", () => {
 		it("waits for a click to take the focus", () => {
-			const { field } = renderEditor({ collapsible: true });
+			const { field } = showCommentEditor({ collapsible: true });
 			expect(field).not.toHaveFocus();
 		});
 
 		it("rests without its actions", () => {
-			renderEditor({ collapsible: true });
+			showCommentEditor({ collapsible: true });
 			expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
 		});
 
 		it("opens its actions once the field takes the focus", async () => {
-			const { field } = renderEditor({ collapsible: true });
+			const { field } = showCommentEditor({ collapsible: true });
 
 			await fireEvent.focusIn(field);
 
@@ -534,7 +491,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("keeps its actions open while it holds text", () => {
-			renderEditor({ collapsible: true, text: "half a thought" });
+			showCommentEditor({ collapsible: true, text: "half a thought" });
 			expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
 		});
 	});
@@ -554,7 +511,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("steps its frame up to a field's focused frame while its field has the focus, and draws no ring", () => {
-			const { field } = renderEditor();
+			const { field } = showCommentEditor();
 
 			field.focus();
 
@@ -564,7 +521,7 @@ describe(CommentEditor, () => {
 		});
 
 		it("rests its frame once the focus leaves", () => {
-			const { field } = renderEditor();
+			const { field } = showCommentEditor();
 			field.focus();
 
 			field.blur();

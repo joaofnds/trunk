@@ -1,6 +1,12 @@
-import { fireEvent, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import {
+	addNoteButton,
+	noteComposer,
+	openNoteComposer,
+	writeNote,
+} from "../../__tests__/helpers/review/commit-note.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import {
 	COMMIT_A,
@@ -14,36 +20,17 @@ beforeEach(() => {
 	host.holds({ reviews: [aReview({ title: "Pass one" })] });
 });
 
-async function openComposer(): Promise<void> {
-	await fireEvent.click(screen.getAllByText("Add note")[0]);
-	await repliesShown();
-}
-
-function composer() {
-	return within(screen.getByRole("group", { name: "Note on aaaaaaa" }));
-}
-
-function addButton(): HTMLElement {
-	return composer().getByRole("button", { name: "Add note" });
-}
-
-async function write(text: string): Promise<void> {
-	await fireEvent.input(screen.getByRole("textbox"), {
-		target: { value: text },
-	});
-}
-
 describe("a note on a commit", () => {
 	it("says which review it lands in", async () => {
 		await host.open();
 
-		await openComposer();
+		await openNoteComposer();
 
-		expect(composer().getByText("Pass one")).toBeInTheDocument();
+		expect(noteComposer().getByText("Pass one")).toBeInTheDocument();
 	});
 
 	it.each([
-		{ way: "Add note", add: () => fireEvent.click(addButton()) },
+		{ way: "Add note", add: () => fireEvent.click(addNoteButton()) },
 		{
 			way: "Cmd-Enter",
 			add: () =>
@@ -54,8 +41,8 @@ describe("a note on a commit", () => {
 		},
 	])("is sent with $way", async ({ add }) => {
 		await host.open();
-		await openComposer();
-		await write("a fresh note");
+		await openNoteComposer();
+		await writeNote("a fresh note");
 
 		await add();
 		await repliesShown();
@@ -78,10 +65,12 @@ describe("a note on a commit", () => {
 		async ({ pending_count, label }) => {
 			host.holds({ reviews: [aReview({ pending_count })] });
 			await host.open();
-			await openComposer();
-			await write("a fresh note");
+			await openNoteComposer();
+			await writeNote("a fresh note");
 
-			await fireEvent.click(composer().getByRole("button", { name: label }));
+			await fireEvent.click(
+				noteComposer().getByRole("button", { name: label }),
+			);
 			await repliesShown();
 
 			expect(host.sent("add_commit_thread")).toMatchObject([
@@ -95,16 +84,16 @@ describe("a note on a commit", () => {
 		{ text: "   ", says: "only spaces" },
 	])("cannot be added while it says $says", async ({ text }) => {
 		await host.open();
-		await openComposer();
+		await openNoteComposer();
 
-		await write(text);
+		await writeNote(text);
 
-		expect(addButton()).toBeDisabled();
+		expect(addNoteButton()).toBeDisabled();
 	});
 
 	it("is dropped on Escape", async () => {
 		await host.open();
-		await openComposer();
+		await openNoteComposer();
 
 		await fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
 		await repliesShown();
@@ -115,39 +104,39 @@ describe("a note on a commit", () => {
 	it("keeps its commit and its text while the panel is closed", async () => {
 		const props = host.propsWith();
 		const first = await host.open(props);
-		await openComposer();
-		await write("unfinished note");
+		await openNoteComposer();
+		await writeNote("unfinished note");
 		first.unmount();
 
 		await host.open(props);
 
-		expect(composer().getByRole("textbox")).toHaveValue("unfinished note");
+		expect(noteComposer().getByRole("textbox")).toHaveValue("unfinished note");
 	});
 });
 
 describe("a note being saved", () => {
 	beforeEach(async () => {
 		await host.open();
-		await openComposer();
-		await write("one note");
+		await openNoteComposer();
+		await writeNote("one note");
 		host.holdNextReply("add_commit_thread");
 	});
 
 	it("is not saved twice by a second click", async () => {
-		await fireEvent.click(addButton());
+		await fireEvent.click(addNoteButton());
 
-		await fireEvent.click(addButton());
+		await fireEvent.click(addNoteButton());
 
-		expect(addButton()).toHaveAttribute("aria-busy", "true");
+		expect(addNoteButton()).toHaveAttribute("aria-busy", "true");
 		expect(host.count("add_commit_thread")).toBe(1);
 	});
 
 	it("shows as busy the button the user pressed", async () => {
-		const hold = composer().getByRole("button", { name: "Start a batch" });
+		const hold = noteComposer().getByRole("button", { name: "Start a batch" });
 
 		await fireEvent.click(hold);
 
 		expect(hold).toHaveAttribute("aria-busy", "true");
-		expect(addButton()).toBeDisabled();
+		expect(addNoteButton()).toBeDisabled();
 	});
 });

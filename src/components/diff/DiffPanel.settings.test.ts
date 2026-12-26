@@ -1,18 +1,13 @@
-import { fireEvent, render, within } from "@testing-library/svelte";
+import { fireEvent, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
-import { testDiff } from "../../__tests__/helpers/diff/diff-panel-files.js";
 import {
 	chooseFromMore,
 	diffPanelHost,
 	menuOffers,
 	openMore,
 } from "../../__tests__/helpers/diff/diff-panel-host.js";
-import {
-	diffProps,
-	showDiff,
-} from "../../__tests__/helpers/diff/shown-diff.js";
+import { showSharingPreferences } from "../../__tests__/helpers/diff/sharing-preferences.js";
+import { showDiff } from "../../__tests__/helpers/diff/shown-diff.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 
@@ -23,12 +18,8 @@ beforeEach(() => {
 });
 
 describe("DiffPanel word wrap", () => {
-	async function renderUnwrapped() {
-		await showDiff();
-	}
-
 	it("saves word wrap once the reader turns it on", async () => {
-		await renderUnwrapped();
+		await showDiff();
 
 		await chooseFromMore(host, "Wrap lines");
 
@@ -36,7 +27,7 @@ describe("DiffPanel word wrap", () => {
 	});
 
 	it("shows word wrap checked once the reader turns it on", async () => {
-		await renderUnwrapped();
+		await showDiff();
 		await openMore(host);
 		await menuOffers(host, "Wrap lines");
 		expect(host.contextMenu.checked("Wrap lines")).toBe(false);
@@ -50,19 +41,6 @@ describe("DiffPanel word wrap", () => {
 });
 
 describe("DiffPanel settings shared between open diffs", () => {
-	function renderSharing(
-		diffPreferences: DiffPreferences,
-		path = testDiff.path,
-	) {
-		return render(DiffPanel, {
-			props: diffProps({
-				file: { ...testDiff, path },
-				diffPreferences,
-			}),
-			context: clockContext(),
-		});
-	}
-
 	it.each([
 		"Ignore whitespace changes",
 		"Show invisible characters",
@@ -71,8 +49,8 @@ describe("DiffPanel settings shared between open diffs", () => {
 		"shows %s turned on in one open diff in every other diff open at once",
 		async (toggle) => {
 			const diffPreferences = new DiffPreferences();
-			const changed = renderSharing(diffPreferences);
-			const other = renderSharing(diffPreferences);
+			const changed = showSharingPreferences(diffPreferences);
+			const other = showSharingPreferences(diffPreferences);
 
 			await chooseFromMore(host, toggle, changed.container);
 
@@ -84,8 +62,8 @@ describe("DiffPanel settings shared between open diffs", () => {
 
 	it("shows the layout chosen in one open diff in every other diff open at once", async () => {
 		const diffPreferences = new DiffPreferences();
-		const changed = renderSharing(diffPreferences);
-		const other = renderSharing(diffPreferences);
+		const changed = showSharingPreferences(diffPreferences);
+		const other = showSharingPreferences(diffPreferences);
 
 		await fireEvent.click(
 			within(changed.container).getByRole("button", {
@@ -105,8 +83,8 @@ describe("DiffPanel settings shared between open diffs", () => {
 			changedLines: [],
 		});
 		const diffPreferences = new DiffPreferences();
-		const changed = renderSharing(diffPreferences, "README.md");
-		const other = renderSharing(diffPreferences, "README.md");
+		const changed = showSharingPreferences(diffPreferences, "README.md");
+		const other = showSharingPreferences(diffPreferences, "README.md");
 
 		await fireEvent.click(
 			within(changed.container).getByRole("button", {

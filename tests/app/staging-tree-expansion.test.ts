@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { iconButton, pressIconButton } from "./drivers/dom.js";
+import { pressFolder, visibleFiles } from "./drivers/staging-tree.js";
 import { type RepoSpec, setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
 
 const FILE = "src/value.ts";
 const NESTED_FILE = "src/lib/example.ts";
@@ -15,28 +15,6 @@ const REPO: RepoSpec = {
 		{ step: "file", path: NESTED_FILE, content: "export const example = 2;\n" },
 	],
 };
-
-function section(kind: "staged" | "unstaged") {
-	return document.querySelector(`[data-testid="staging-${kind}-section"]`);
-}
-
-function visibleFiles(kind: "staged" | "unstaged") {
-	return Array.from(
-		section(kind)?.querySelectorAll('[role="treeitem"][data-path]') ?? [],
-		(row) => row.getAttribute("data-path"),
-	);
-}
-
-async function pressFolder(kind: "staged" | "unstaged", expanded: boolean) {
-	const folder = await waitFor(
-		`the ${expanded ? "open" : "closed"} folder in ${kind}`,
-		() =>
-			section(kind)?.querySelector<HTMLElement>(
-				`[role="treeitem"][aria-expanded="${expanded}"]`,
-			) ?? null,
-	);
-	folder.click();
-}
 
 afterEach(teardown);
 

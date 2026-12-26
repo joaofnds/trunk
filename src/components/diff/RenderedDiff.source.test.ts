@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { sourcesOf } from "../../__tests__/helpers/diff/block-sources.js";
 import {
 	aChange,
 	anAddition,
@@ -9,7 +10,6 @@ import {
 import {
 	aDocument,
 	mountRendered,
-	showRendered,
 } from "../../__tests__/helpers/diff/rendered-diff.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -43,23 +43,6 @@ beforeEach(() => {
 
 describe(RenderedDiff, () => {
 	describe("the lines a block asks for actions on", () => {
-		async function sourcesOf(
-			text: string | RegExp,
-			layoutMode: "inline" | "split",
-		) {
-			const asked: BlockSource[] = [];
-			await showRendered(host, document, {
-				layoutMode,
-				onblockcontextmenu: (_event, source) => asked.push(source),
-			});
-
-			for (const copy of screen.getAllByText(text)) {
-				await fireEvent.contextMenu(copy);
-			}
-
-			return asked;
-		}
-
 		it.each([
 			{
 				copy: "an unchanged block",
@@ -92,7 +75,7 @@ describe(RenderedDiff, () => {
 				source: { side: "new", first: 8, last: 8 },
 			},
 		])("are the ones of $copy", async ({ text, source }) => {
-			expect(await sourcesOf(text, "inline")).toEqual([source]);
+			expect(await sourcesOf(document, host, text, "inline")).toEqual([source]);
 		});
 
 		it.each([
@@ -117,11 +100,11 @@ describe(RenderedDiff, () => {
 				source: { side: "new", first: 8, last: 8 },
 			},
 		])("are the ones of $copy side by side", async ({ text, source }) => {
-			expect(await sourcesOf(text, "split")).toEqual([source]);
+			expect(await sourcesOf(document, host, text, "split")).toEqual([source]);
 		});
 
 		it("are the ones after the change for either copy of an unchanged block side by side", async () => {
-			expect(await sourcesOf("kept prose", "split")).toEqual([
+			expect(await sourcesOf(document, host, "kept prose", "split")).toEqual([
 				{ side: "new", first: 1, last: 2 },
 				{ side: "new", first: 1, last: 2 },
 			]);

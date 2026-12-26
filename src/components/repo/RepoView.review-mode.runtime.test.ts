@@ -2,13 +2,15 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { reviewScroll } from "../../__tests__/helpers/open-review-panel.js";
 import {
+	changeLockedReviews,
+	LOCKED,
+} from "../../__tests__/helpers/repo/locked-reviews.js";
+import {
 	ACTIVE,
 	OTHER,
 	TwoReviews,
 } from "../../__tests__/helpers/repo/two-reviews.js";
 import { RepoViewHost } from "../../__tests__/helpers/repo-view-host.js";
-import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 
 let host: RepoViewHost;
 
@@ -188,28 +190,13 @@ describe("RepoView in review mode", () => {
 		});
 
 		describe("when the store cannot be read again", () => {
-			const LOCKED = { code: "store", message: "database is locked" } as const;
-
-			async function changeReviews(
-				view: Awaited<ReturnType<typeof host.openRepository>>,
-			): Promise<void> {
-				await host.emit("reviews-changed", "/repo");
-				view.scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
-				await waitFor(() =>
-					expect(toastsShown()).toContainEqual({
-						message: expect.stringContaining(LOCKED.message),
-						kind: "error",
-					}),
-				);
-			}
-
 			it("keeps the active review's threads", async () => {
 				const reviews = new TwoReviews(host);
 				const view = await host.openRepository({ reviewActive: true });
 				await reviews.openThread();
 				host.refuses("read_reviews", LOCKED);
 
-				await changeReviews(view);
+				await changeLockedReviews(host, view);
 
 				expect(await reviews.cardInTheDiff()).toHaveTextContent(ACTIVE.note);
 			});
@@ -221,7 +208,7 @@ describe("RepoView in review mode", () => {
 				await reviews.openThread();
 				host.refuses("read_reviews", LOCKED);
 
-				await changeReviews(view);
+				await changeLockedReviews(host, view);
 
 				await screen.findByRole("button", { name: "Close diff" });
 				expect(screen.queryByRole("article")).toBeNull();

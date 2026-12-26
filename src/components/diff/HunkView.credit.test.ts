@@ -19,10 +19,10 @@ import {
 	scrollRowsTo,
 	selecting,
 	showInline,
+	topOfLine,
 } from "../../__tests__/helpers/diff/shown-hunks.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import { drawTextAt } from "../../__tests__/helpers/text-layout.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import HunkView from "./HunkView.svelte";
 
 const oneAdded = changedFile([
@@ -32,10 +32,6 @@ const oneAdded = changedFile([
 	]),
 ]);
 const long = changedFile([numberedHunk(1, 3000)]);
-
-function topOf(line: number): number {
-	return FIXED_ROW_HEIGHTS.hunkHeader + (line - 1) * 18;
-}
 
 describe(HunkView, () => {
 	describe("the credit of the reader's line", () => {
@@ -115,7 +111,7 @@ describe(HunkView, () => {
 		describe("from the keyboard", () => {
 			it("starts at the first line in view on Down", async () => {
 				showInline({ authors: code.shown, file: long });
-				await scrollRowsTo(topOf(1000));
+				await scrollRowsTo(topOfLine(1000));
 
 				await pressInCode("ArrowDown");
 
@@ -162,7 +158,7 @@ describe(HunkView, () => {
 			it("scrolls the line it moves to back into view", async () => {
 				showInline({ authors: code.shown, file: long });
 				await clickCode(screen.getByText("line 1"));
-				await scrollRowsTo(topOf(2001));
+				await scrollRowsTo(topOfLine(2001));
 
 				await pressInCode("ArrowDown");
 

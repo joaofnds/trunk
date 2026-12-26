@@ -3,13 +3,17 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
 import {
+	columnsOffered,
+	headerBar,
+	questionBeforeReset,
+} from "../../__tests__/helpers/graph/graph-menu.js";
+import {
 	FEATURE_TIP,
 	MAIN_TIP,
 } from "../../__tests__/helpers/graph-commits.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { aCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
-import type { GraphCommit } from "../../lib/command-replies.js";
 
 let host: GraphHost;
 
@@ -92,34 +96,20 @@ describe("resetting to a commit", () => {
 	});
 	const DETACHED_TIP = makeCommit({ oid: MAIN_TIP.oid, is_head: true });
 
-	async function questionBefore(
-		mode: "Soft" | "Mixed" | "Hard",
-		commits: readonly GraphCommit[],
-		headBranch: string | null = null,
-	): Promise<string> {
-		host.seedCommits(commits);
-		openGraph({ headBranch });
-		await host.openMenuOnRow(1);
-		host.contextMenu.choose(mode);
-		await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
-
-		return host.dialog.questions[0];
-	}
-
 	it("names the branch it moves and the commit it moves it to", async () => {
-		const question = await questionBefore("Hard", [MAIN_TIP, OLDER]);
+		const question = await questionBeforeReset(host, "Hard", [MAIN_TIP, OLDER]);
 
 		expect(question).toMatch(/^Reset main to bbb222b "older work"\?/);
 	});
 
 	it("warns that a hard reset leaves the branch with the target's history", async () => {
-		const question = await questionBefore("Hard", [MAIN_TIP, OLDER]);
+		const question = await questionBeforeReset(host, "Hard", [MAIN_TIP, OLDER]);
 
 		expect(question).toContain("leaves main with only the history of bbb222b.");
 	});
 
 	it("warns that a hard reset deletes new files that were only staged", async () => {
-		const question = await questionBefore("Hard", [MAIN_TIP, OLDER]);
+		const question = await questionBeforeReset(host, "Hard", [MAIN_TIP, OLDER]);
 
 		expect(question).toContain(
 			"Hard reset discards your uncommitted changes to tracked files and deletes new files you staged but never committed. Neither can be recovered. Untracked files stay.",
@@ -127,7 +117,7 @@ describe("resetting to a commit", () => {
 	});
 
 	it("says a soft reset leaves unstaged changes unstaged", async () => {
-		const question = await questionBefore("Soft", [MAIN_TIP, OLDER]);
+		const question = await questionBeforeReset(host, "Soft", [MAIN_TIP, OLDER]);
 
 		expect(question).toContain(
 			"Soft reset keeps your files as they are. The difference from bbb222b shows as staged, and unstaged changes stay unstaged.",
@@ -135,7 +125,8 @@ describe("resetting to a commit", () => {
 	});
 
 	it("names the checked-out branch even when its tip is not among the loaded rows", async () => {
-		const question = await questionBefore(
+		const question = await questionBeforeReset(
+			host,
 			"Mixed",
 			[FEATURE_TIP, OLDER],
 			"main",
@@ -145,13 +136,17 @@ describe("resetting to a commit", () => {
 	});
 
 	it("names HEAD as what moves when no branch is checked out", async () => {
-		const question = await questionBefore("Soft", [DETACHED_TIP, OLDER]);
+		const question = await questionBeforeReset(host, "Soft", [
+			DETACHED_TIP,
+			OLDER,
+		]);
 
 		expect(question).toMatch(/^Reset HEAD to bbb222b "older work"\?/);
 	});
 
 	it("names the branch the loaded history shows checked out when the branch list has not caught up", async () => {
-		const question = await questionBefore(
+		const question = await questionBeforeReset(
+			host,
 			"Mixed",
 			[MAIN_TIP, OLDER],
 			"feature",
@@ -161,7 +156,8 @@ describe("resetting to a commit", () => {
 	});
 
 	it("names HEAD when the loaded history shows it detached and the branch list has not caught up", async () => {
-		const question = await questionBefore(
+		const question = await questionBeforeReset(
+			host,
 			"Mixed",
 			[DETACHED_TIP, OLDER],
 			"main",
@@ -178,7 +174,7 @@ describe("resetting to a commit", () => {
 		});
 		const target = { ...OLDER, summary: "older\u2028work" };
 
-		const question = await questionBefore("Mixed", [head, target]);
+		const question = await questionBeforeReset(host, "Mixed", [head, target]);
 
 		expect(question).toMatch(
 			/^Reset ma\uFFFDin to bbb222b "older\uFFFDwork"\?/,
@@ -217,25 +213,12 @@ describe("a right click", () => {
 		await repliesShown();
 	});
 
-	function columnsOffered(): string[] {
-		return host.menuLabels.filter(
-			(label) => host.contextMenu.checked(label) !== undefined,
-		);
-	}
-
-	function headerBar(): Element {
-		const bar = screen.getByTestId("column-header").parentElement;
-		if (!bar) throw new Error("the column header has no bar around it");
-
-		return bar;
-	}
-
 	it("on the column header offers the columns, in place of the native menu", async () => {
 		const unhandled = await fireEvent.contextMenu(screen.getByText("Author"));
 		await waitFor(() => expect(host.contextMenu.items()).not.toEqual([]));
 
 		expect(unhandled).toBe(false);
-		expect(columnsOffered()).toEqual([
+		expect(columnsOffered(host)).toEqual([
 			"Branch/Tag",
 			"Graph",
 			"Message",
@@ -249,12 +232,12 @@ describe("a right click", () => {
 	it("on the header bar's own padding offers the columns", async () => {
 		await host.openMenuOn(headerBar());
 
-		expect(columnsOffered()).toHaveLength(7);
+		expect(columnsOffered(host)).toHaveLength(7);
 	});
 
 	it("on a commit offers no columns", async () => {
 		await host.openMenuOnRow(1);
 
-		expect(columnsOffered()).toEqual([]);
+		expect(columnsOffered(host)).toEqual([]);
 	});
 });

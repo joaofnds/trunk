@@ -1,21 +1,13 @@
 import { afterEach, describe, it } from "vitest";
-import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
-
-const EDITED: RepoSpec = {
-	steps: [
-		{ step: "file", path: "a.txt", content: "one\ntwo\nthree\n" },
-		{ step: "commit", message: "base" },
-		{ step: "file", path: "a.txt", content: "one\nEDITED\nthree\n" },
-	],
-};
+import { EDITED_LINE } from "./histories/edited-line.js";
 
 describe("staleness on a comment about uncommitted work", () => {
 	afterEach(teardown);
 
 	it("shows and clears the marker as the anchored content changes", async () => {
-		const app = await setup({ repo: EDITED });
+		const app = await setup({ repo: EDITED_LINE });
 		await app.repo.open();
 		await app.staging.open();
 		await app.staging.openFile("a.txt");
@@ -49,7 +41,7 @@ describe("staleness on a comment about uncommitted work", () => {
 	});
 
 	it("shows the marker for content rewritten while the repository was closed", async () => {
-		const app = await setup({ repo: EDITED });
+		const app = await setup({ repo: EDITED_LINE });
 		await app.repo.open();
 		await app.staging.open();
 		await app.staging.openFile("a.txt");

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { testDiff } from "../../__tests__/helpers/diff/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
 import { FakeWorkingTree } from "../../__tests__/helpers/diff/fake-working-tree.svelte.js";
-import { showDiff } from "../../__tests__/helpers/diff/shown-diff.js";
+import { showWork } from "../../__tests__/helpers/diff/shown-work.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -21,19 +21,11 @@ describe(DiffPanel, () => {
 		tree = new FakeWorkingTree();
 	});
 
-	const showWork = (kind: "unstaged" | "staged" | "commit", file = testDiff) =>
-		showDiff({
-			file: file,
-			kind,
-			repoPath: "/test/repo",
-			workingTree: tree,
-		});
-
 	describe("Discard File", () => {
 		it.each(["staged", "commit"] as const)(
 			"is not offered on a %s diff",
 			async (kind) => {
-				await showWork(kind);
+				await showWork(tree, kind);
 
 				expect(
 					screen.queryByRole("button", { name: "Discard File" }),
@@ -42,7 +34,7 @@ describe(DiffPanel, () => {
 		);
 
 		it("comes before Stage File", async () => {
-			await showWork("unstaged");
+			await showWork(tree, "unstaged");
 
 			const discard = screen.getByRole("button", { name: "Discard File" });
 			const stage = screen.getByRole("button", { name: "Stage File" });
@@ -53,7 +45,7 @@ describe(DiffPanel, () => {
 
 		it("discards the file once the user confirms", async () => {
 			host.dialog.confirms();
-			await showWork("unstaged");
+			await showWork(tree, "unstaged");
 
 			await press("Discard File");
 
@@ -66,7 +58,7 @@ describe(DiffPanel, () => {
 		});
 
 		it("keeps the file when the user cancels", async () => {
-			await showWork("unstaged");
+			await showWork(tree, "unstaged");
 
 			await press("Discard File");
 
@@ -76,7 +68,7 @@ describe(DiffPanel, () => {
 		});
 
 		it("warns that the changes to a tracked file go", async () => {
-			await showWork("unstaged");
+			await showWork(tree, "unstaged");
 
 			await press("Discard File");
 
@@ -87,7 +79,7 @@ describe(DiffPanel, () => {
 		});
 
 		it("warns that an untracked file goes for good", async () => {
-			await showWork("unstaged", {
+			await showWork(tree, "unstaged", {
 				...testDiff,
 				path: "src/new.ts",
 				status: "New",
@@ -108,7 +100,7 @@ describe(DiffPanel, () => {
 				code: "git_error",
 				message: "discard exploded",
 			});
-			await showWork("unstaged");
+			await showWork(tree, "unstaged");
 
 			await press("Discard File");
 

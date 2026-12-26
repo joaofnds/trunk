@@ -1,33 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { AppDriver } from "./drivers/index.js";
-import type { RepoSpec } from "./harness/host-client.js";
-import { setup, teardown } from "./harness/index.js";
+
+import { teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
-
-const ONE_EDIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "a.txt", content: "a\n" },
-		{ step: "commit", message: "First" },
-		{ step: "file", path: "a.txt", content: "b\n" },
-	],
-};
-
-async function showingItsWorkingTreeOnDelta(): Promise<AppDriver> {
-	const app = await setup({ repo: ONE_EDIT, otherMachines: true });
-	await app.openOnDelta("First");
-	await app.staging.open();
-	await app.elapseUntil("the edit on delta", () =>
-		app.staging.unstagedFiles().length > 0 ? true : null,
-	);
-
-	return app;
-}
-
-function showsBothFiles(app: AppDriver): string[] | null {
-	const files = app.staging.unstagedFiles();
-
-	return files.length > 1 ? files : null;
-}
+import {
+	showingItsWorkingTreeOnDelta,
+	showsBothFiles,
+} from "./histories/edit-on-delta.js";
 
 describe("a change in a repository on another machine", () => {
 	afterEach(teardown);

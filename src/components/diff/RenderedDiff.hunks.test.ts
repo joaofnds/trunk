@@ -12,6 +12,7 @@ import {
 	aDocument,
 	renderedDiffProps,
 	showRendered,
+	showRenderedHunks,
 } from "../../__tests__/helpers/diff/rendered-diff.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -26,13 +27,6 @@ let host: RepositoryReadHost;
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
-
-function showHunks(
-	document: MarkdownDiff,
-	layoutMode: "inline" | "split" = "inline",
-) {
-	return showRendered(host, document, { contentMode: "hunk", layoutMode });
-}
 
 describe(RenderedDiff, () => {
 	describe("showing only the changes", () => {
@@ -94,13 +88,17 @@ describe(RenderedDiff, () => {
 			};
 
 			it("draws the copy that folds the unchanged items away", async () => {
-				const { container } = await showHunks(aDocument(list));
+				const { container } = await showRenderedHunks(host, aDocument(list));
 
 				expect(drawnBlocks(container)).toEqual(["  folded list merged"]);
 			});
 
 			it("draws the folded copy in both columns", async () => {
-				const { container } = await showHunks(aDocument(list), "split");
+				const { container } = await showRenderedHunks(
+					host,
+					aDocument(list),
+					"split",
+				);
 
 				expect(drawnColumns(container)).toEqual([
 					[["- folded list before"], ["+ folded list"]],
@@ -108,7 +106,10 @@ describe(RenderedDiff, () => {
 			});
 
 			it("draws the whole list once the whole file is asked for", async () => {
-				const { container, rerender } = await showHunks(aDocument(list));
+				const { container, rerender } = await showRenderedHunks(
+					host,
+					aDocument(list),
+				);
 
 				await rerender(renderedDiffProps({ contentMode: "full" }));
 
@@ -123,13 +124,13 @@ describe(RenderedDiff, () => {
 			);
 
 			it("says so over the whole document", async () => {
-				const { container } = await showHunks(unchanged);
+				const { container } = await showRenderedHunks(host, unchanged);
 
 				expect(container).toHaveTextContent(/^No changes\s*alpha\s*beta$/);
 			});
 
 			it("says so when only whitespace did", async () => {
-				await showHunks({ ...unchanged, whitespaceOnly: true });
+				await showRenderedHunks(host, { ...unchanged, whitespaceOnly: true });
 
 				expect(screen.getByText(WHITESPACE_ONLY)).toBeVisible();
 			});

@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
+	LOOKING,
+	markedSeen,
+	openLooking,
+} from "../../__tests__/helpers/review/marked-seen.js";
+import {
 	answerOn,
 	cardOf,
 	replyReading,
@@ -27,10 +32,9 @@ import {
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { aReply } from "../../__tests__/helpers/thread-fixture.js";
 import { BAR_HEIGHT } from "../../lib/chrome-heights.js";
-import type { CommandError, Thread } from "../../lib/command-replies.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import { dismissToast, toasts } from "../../lib/toast.svelte.js";
 
-const LOOKING = { windowFocused: true };
 const BUSY: CommandError = { code: "store", message: "store is busy" };
 const READ_ONLY: CommandError = {
 	code: "store",
@@ -43,19 +47,9 @@ beforeEach(() => {
 	host = ReviewPanelHost.untilTestEnds();
 });
 
-async function open(...threads: readonly Thread[]) {
-	host.holdsOnMain(...threads);
-
-	return host.open(LOOKING);
-}
-
-function marked(): unknown[] {
-	return host.sent("mark_replies_seen").flatMap(({ ids }) => ids);
-}
-
 describe("an unseen reply the user can see", () => {
 	it("is marked seen", async () => {
-		await open(answered("c1"));
+		await openLooking(host, answered("c1"));
 
 		await scrollIntoView(cardOf(aThreadId("c1")), answerOn(aThreadId("c1")));
 
@@ -66,7 +60,7 @@ describe("an unseen reply the user can see", () => {
 
 	it("is marked with every other one in view", async () => {
 		const thread = answered("c1");
-		await open({
+		await openLooking(host, {
 			...thread,
 			replies: [...thread.replies, anUnseenAnswer("later", "a later answer")],
 		});
@@ -77,66 +71,66 @@ describe("an unseen reply the user can see", () => {
 			replyReading("a later answer"),
 		);
 
-		expect(marked()).toEqual(["c1-answer", "later"]);
+		expect(markedSeen(host)).toEqual(["c1-answer", "later"]);
 	});
 
 	it("is marked once though it leaves and comes back before the store answers", async () => {
-		await open(answered("c1"));
+		await openLooking(host, answered("c1"));
 		await scrollIntoView(cardOf(aThreadId("c1")), answerOn(aThreadId("c1")));
 		await scrollOutOfView(answerOn(aThreadId("c1")));
 
 		await scrollIntoView(answerOn(aThreadId("c1")));
 
-		expect(marked()).toEqual(["c1-answer"]);
+		expect(markedSeen(host)).toEqual(["c1-answer"]);
 	});
 
 	it("is marked when it arrives while its card is in view", async () => {
-		await open({ ...answered("c1"), replies: [] });
+		await openLooking(host, { ...answered("c1"), replies: [] });
 		await scrollIntoView(cardOf(aThreadId("c1")));
 		host.holdsOnMain(answered("c1"));
 		await host.refresh();
 
 		await scrollIntoView(answerOn(aThreadId("c1")));
 
-		expect(marked()).toEqual(["c1-answer"]);
+		expect(markedSeen(host)).toEqual(["c1-answer"]);
 	});
 
 	it("is marked as soon as one pixel of it is in view", async () => {
-		await open(answered("c1"));
+		await openLooking(host, answered("c1"));
 		await scrollIntoView(cardOf(aThreadId("c1")));
 		await scrollToTheEdge(answerOn(aThreadId("c1")));
 
 		await scrollIntoViewByAPixel(answerOn(aThreadId("c1")));
 
-		expect(marked()).toEqual(["c1-answer"]);
+		expect(markedSeen(host)).toEqual(["c1-answer"]);
 	});
 });
 
 describe("an unseen reply the user cannot see", () => {
 	it("stays unread while only its card's header is in view", async () => {
-		await open(answered("c1"));
+		await openLooking(host, answered("c1"));
 
 		await scrollIntoView(cardOf(aThreadId("c1")));
 
-		expect(marked()).toEqual([]);
+		expect(markedSeen(host)).toEqual([]);
 	});
 
 	it("stays unread while it only touches the panel's edge", async () => {
-		await open(answered("c1"));
+		await openLooking(host, answered("c1"));
 		await scrollIntoView(cardOf(aThreadId("c1")));
 
 		await scrollToTheEdge(answerOn(aThreadId("c1")));
 
-		expect(marked()).toEqual([]);
+		expect(markedSeen(host)).toEqual([]);
 	});
 
 	it("stays unread in a commit folded under its bar", async () => {
-		await open(answered("c1"));
+		await openLooking(host, answered("c1"));
 		await press("Collapse commit");
 
 		await scrollIntoView(cardOf(aThreadId("c1")), answerOn(aThreadId("c1")));
 
-		expect(marked()).toEqual([]);
+		expect(markedSeen(host)).toEqual([]);
 	});
 
 	it.each([
@@ -150,7 +144,7 @@ describe("an unseen reply the user cannot see", () => {
 
 		await scrollIntoView(cardOf(aThreadId("c1")), answerOn(aThreadId("c1")));
 
-		expect(marked()).toEqual([]);
+		expect(markedSeen(host)).toEqual([]);
 	});
 
 	it.each([
@@ -165,7 +159,7 @@ describe("an unseen reply the user cannot see", () => {
 		await view.rerender(host.propsWith(LOOKING));
 		await repliesShown();
 
-		expect(marked()).toEqual(["c1-answer"]);
+		expect(markedSeen(host)).toEqual(["c1-answer"]);
 	});
 
 	it("is marked once the window regains focus after a refresh", async () => {
@@ -177,7 +171,7 @@ describe("an unseen reply the user cannot see", () => {
 		await view.rerender(LOOKING);
 		await repliesShown();
 
-		expect(marked()).toEqual(["c1-answer"]);
+		expect(markedSeen(host)).toEqual(["c1-answer"]);
 	});
 });
 
@@ -186,16 +180,16 @@ describe("an unseen reply under the sticky bars", () => {
 	const BELOW_FILE_BAR = 3 * BAR_HEIGHT + 1;
 
 	it("is marked on a whole-commit note once it clears the branch and commit bars", async () => {
-		await open(answered("n1"));
+		await openLooking(host, answered("n1"));
 		await scrollIntoView(cardOf(aThreadId("n1")));
 
 		await scrollDownTo(BELOW_COMMIT_BAR, answerOn(aThreadId("n1")));
 
-		expect(marked()).toEqual(["n1-answer"]);
+		expect(markedSeen(host)).toEqual(["n1-answer"]);
 	});
 
 	it("stays unread on a file's thread at a height that shows a note's", async () => {
-		await open(answered("n1"), answeredOnFile("f1"));
+		await openLooking(host, answered("n1"), answeredOnFile("f1"));
 		await scrollIntoView(cardOf(aThreadId("n1")), cardOf(aThreadId("f1")));
 
 		await scrollDownTo(
@@ -204,23 +198,23 @@ describe("an unseen reply under the sticky bars", () => {
 			answerOn(aThreadId("f1")),
 		);
 
-		expect(marked()).toEqual(["n1-answer"]);
+		expect(markedSeen(host)).toEqual(["n1-answer"]);
 	});
 
 	it("is marked on a file's thread once it clears the file bar", async () => {
-		await open(answeredOnFile("f1"));
+		await openLooking(host, answeredOnFile("f1"));
 		await scrollIntoView(cardOf(aThreadId("f1")));
 
 		await scrollDownTo(BELOW_FILE_BAR, answerOn(aThreadId("f1")));
 
-		expect(marked()).toEqual(["f1-answer"]);
+		expect(markedSeen(host)).toEqual(["f1-answer"]);
 	});
 });
 
 describe("a mark the store refuses", () => {
 	beforeEach(async () => {
 		host.refusesNext("mark_replies_seen", BUSY);
-		await open(answered("c1"));
+		await openLooking(host, answered("c1"));
 		await scrollIntoView(cardOf(aThreadId("c1")), answerOn(aThreadId("c1")));
 	});
 
@@ -233,14 +227,14 @@ describe("a mark the store refuses", () => {
 
 		await scrollIntoView(answerOn(aThreadId("c1")));
 
-		expect(marked()).toEqual(["c1-answer", "c1-answer"]);
+		expect(markedSeen(host)).toEqual(["c1-answer", "c1-answer"]);
 	});
 });
 
 describe("marks the store keeps refusing", () => {
 	beforeEach(async () => {
 		host.refuses("mark_replies_seen", READ_ONLY);
-		await open(answered("c1"), answered("c2"), answered("c3"));
+		await openLooking(host, answered("c1"), answered("c2"), answered("c3"));
 		await scrollIntoView(cardOf(aThreadId("c1")), answerOn(aThreadId("c1")));
 		dismissToast(toasts.items[0].id);
 	});
@@ -250,7 +244,7 @@ describe("marks the store keeps refusing", () => {
 
 		await scrollIntoView(answerOn(aThreadId("c1")));
 
-		expect(marked()).toEqual(["c1-answer", "c1-answer"]);
+		expect(markedSeen(host)).toEqual(["c1-answer", "c1-answer"]);
 		expect(errorsShown()).toEqual([]);
 	});
 
@@ -267,13 +261,13 @@ describe("marks the store keeps refusing", () => {
 
 describe("an unseen reply in a settled thread's folded card", () => {
 	beforeEach(async () => {
-		await open(seen(answered("c0")), done(answered("c1")));
+		await openLooking(host, seen(answered("c0")), done(answered("c1")));
 		await scrollIntoView(cardOf(aThreadId("c1")));
 	});
 
 	it("stays unread while the card is folded", () => {
 		expect(screen.queryByText("answer on c1")).toBeNull();
-		expect(marked()).toEqual([]);
+		expect(markedSeen(host)).toEqual([]);
 	});
 
 	it("is marked once the card is unfolded", async () => {
@@ -281,7 +275,7 @@ describe("an unseen reply in a settled thread's folded card", () => {
 
 		await scrollIntoView(answerOn(aThreadId("c1")));
 
-		expect(marked()).toEqual(["c1-answer"]);
+		expect(markedSeen(host)).toEqual(["c1-answer"]);
 	});
 });
 
@@ -291,13 +285,16 @@ describe("an unseen reply that later entries fold away", () => {
 		const later = [3_000, 3_001, 3_002, 3_003].map((created_at) =>
 			aReply({ id: aReplyId(`later-${created_at}`), created_at }),
 		);
-		await open({ ...thread, replies: [...thread.replies, ...later] });
+		await openLooking(host, {
+			...thread,
+			replies: [...thread.replies, ...later],
+		});
 		await scrollIntoView(cardOf(aThreadId("c1")));
 	});
 
 	it("stays unread while it is folded away", () => {
 		expect(screen.queryByText("answer on c1")).toBeNull();
-		expect(marked()).toEqual([]);
+		expect(markedSeen(host)).toEqual([]);
 	});
 
 	it("is marked once it is expanded", async () => {
@@ -305,6 +302,6 @@ describe("an unseen reply that later entries fold away", () => {
 
 		await scrollIntoView(answerOn(aThreadId("c1")));
 
-		expect(marked()).toEqual(["c1-answer"]);
+		expect(markedSeen(host)).toEqual(["c1-answer"]);
 	});
 });

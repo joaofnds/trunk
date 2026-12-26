@@ -1,22 +1,22 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { unchanged } from "../../__tests__/helpers/changed-file.js";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
 import { pressLine } from "../../__tests__/helpers/diff/diff-lines.js";
 import {
 	shiftDiffLines,
 	testDiff,
 } from "../../__tests__/helpers/diff/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
-import { diffProps } from "../../__tests__/helpers/diff/shown-diff.js";
+import {
+	foldedFile,
+	openFolded,
+	unfoldAbove,
+} from "../../__tests__/helpers/diff/folded-diff.js";
 import { DIFF_LINE, SPLIT_ROW } from "../../__tests__/helpers/diff-parts.js";
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { FileDiff } from "../../lib/command-replies.js";
-import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
-import type { PanelDiff } from "../../lib/diff/panel-diff.js";
 
 let host: RepositoryReadHost;
 
@@ -25,12 +25,6 @@ beforeEach(() => {
 });
 
 describe("DiffPanel lines unfolded above a hunk", () => {
-	const shifted = shiftDiffLines(testDiff, 2);
-	const file: FileDiff = {
-		...shifted,
-		hunks: [{ ...shifted.hunks[0], header: "@@ -3,3 +3,4 @@" }],
-	};
-
 	const full = {
 		...testDiff,
 		hunks: [
@@ -41,36 +35,11 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 				lines: [
 					unchanged("first", 1),
 					unchanged("second", 2),
-					...file.hunks[0].lines,
+					...foldedFile.hunks[0].lines,
 				],
 			},
 		],
 	} satisfies FileDiff;
-
-	function open(
-		load: PanelDiff["fullFile"],
-		layout: "inline" | "split" = "inline",
-		source = file,
-	) {
-		const diffPreferences = new DiffPreferences();
-		diffPreferences.layoutMode.choose(layout);
-		return render(DiffPanel, {
-			props: diffProps({
-				diffPreferences,
-				file: source,
-				kind: "unstaged",
-				repoPath: "/repo",
-				fullFile: load,
-			}),
-			context: clockContext(),
-		});
-	}
-
-	function expand() {
-		return fireEvent.click(
-			screen.getByRole("button", { name: "Show 2 unchanged lines above" }),
-		);
-	}
 
 	it.each([
 		["inline", 1],
@@ -78,9 +47,9 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 	] as const)(
 		"shows them on demand in %s, under a header that spans them",
 		async (layout, columns) => {
-			open(async () => full, layout);
+			openFolded(async () => full, layout);
 
-			await expand();
+			await unfoldAbove();
 
 			expect(screen.getByText("@@ -1,5 +1,6 @@")).toBeVisible();
 			expect(screen.getAllByText("second")).toHaveLength(columns);
@@ -90,8 +59,8 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 	it.each(["inline", "split"] as const)(
 		"folds them away again in %s",
 		async (layout) => {
-			open(async () => full, layout);
-			await expand();
+			openFolded(async () => full, layout);
+			await unfoldAbove();
 
 			await press("Collapse unchanged lines");
 
@@ -101,7 +70,7 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 	);
 
 	it("are not offered where the whole file cannot be read", () => {
-		open(null);
+		openFolded(null);
 
 		expect(
 			screen.queryByRole("button", { name: "Show 2 unchanged lines above" }),
@@ -110,18 +79,18 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 
 	it("reads the whole file once, when first asked for them", async () => {
 		const reads: string[] = [];
-		open(async () => {
-			reads.push(file.path);
+		openFolded(async () => {
+			reads.push(foldedFile.path);
 			return full;
 		});
 		const readBefore = Array.from(reads);
-		await expand();
+		await unfoldAbove();
 		await press("Collapse unchanged lines");
 
-		await expand();
+		await unfoldAbove();
 
 		expect(readBefore).toEqual([]);
-		expect(reads).toEqual([file.path]);
+		expect(reads).toEqual([foldedFile.path]);
 	});
 
 	it("pages only the gap between hunks and keeps split partners together", async () => {
@@ -180,7 +149,7 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 				},
 			],
 		};
-		open(async () => whole, "split", source);
+		openFolded(async () => whole, "split", source);
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Show 20 unchanged lines above" }),
@@ -203,13 +172,13 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 
 	it("keeps keyboard focus while fetching and after showing the last lines", async () => {
 		const read = Promise.withResolvers<FileDiff>();
-		open(() => read.promise);
+		openFolded(() => read.promise);
 		const button = screen.getByRole("button", {
 			name: "Show 2 unchanged lines above",
 		});
 		button.focus();
 
-		await expand();
+		await unfoldAbove();
 		expect(button).toBeEnabled();
 		expect(button).toHaveAttribute("aria-busy", "true");
 		read.resolve(full);
@@ -222,10 +191,10 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 	});
 
 	it("reveals nearby lines when the full diff omits the beginning of a large file", async () => {
-		open(
+		openFolded(
 			async () => shiftDiffLines(full, 120000),
 			"inline",
-			shiftDiffLines(file, 120000),
+			shiftDiffLines(foldedFile, 120000),
 		);
 
 		await fireEvent.click(
@@ -239,10 +208,10 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 	});
 
 	it("keeps the selection on the changed line while unfolding above it", async () => {
-		open(async () => full);
+		openFolded(async () => full);
 		await pressLine("const x = 2;");
 
-		await expand();
+		await unfoldAbove();
 
 		expect(screen.getByText("const x = 2;").closest(DIFF_LINE)).toHaveClass(
 			"in-selection",
@@ -250,8 +219,8 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 	});
 
 	it("drops expanded indices when another tab switches the content mode", async () => {
-		const { rerender } = open(async () => full);
-		await expand();
+		const { rerender } = openFolded(async () => full);
+		await unfoldAbove();
 		await pressLine("const y = 3;");
 		expect(
 			screen.getByRole("button", { name: "Stage Lines (1)" }),
@@ -273,8 +242,8 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 	});
 
 	it("stages the original line index and fingerprint after expansion", async () => {
-		open(async () => full);
-		await expand();
+		openFolded(async () => full);
+		await unfoldAbove();
 		await pressLine("const x = 2;");
 
 		await fireEvent.click(
@@ -290,9 +259,9 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 	});
 
 	it("keeps context from a different revision out of the view", async () => {
-		open(async () => ({ ...full, new_id: anObjectId("different") }));
+		openFolded(async () => ({ ...full, new_id: anObjectId("different") }));
 
-		await expand();
+		await unfoldAbove();
 
 		expect(screen.queryByText("first")).toBeNull();
 	});

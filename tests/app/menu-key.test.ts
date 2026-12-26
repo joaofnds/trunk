@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { pressMenuKey } from "./drivers/dom.js";
 import type { AppDriver } from "./drivers/index.js";
+import { offeredMenu } from "./drivers/offered-menu.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 
@@ -17,11 +18,6 @@ const TOPIC: RepoSpec = {
 
 describe("the menu key", () => {
 	let app: AppDriver;
-	const offered = () =>
-		app.elapseUntil("a context menu", () => {
-			const labels = app.contextMenu.items().map(({ label }) => label);
-			return labels.length > 0 ? labels : null;
-		});
 
 	beforeEach(async () => {
 		app = await setup({ repo: TOPIC });
@@ -35,7 +31,7 @@ describe("the menu key", () => {
 
 		pressMenuKey(row, "Shift+F10");
 
-		await expect(offered()).resolves.toContain("Checkout topic");
+		await expect(offeredMenu(app)).resolves.toContain("Checkout topic");
 	});
 
 	it("opens the selected commit's menu on the graph", async () => {
@@ -44,7 +40,7 @@ describe("the menu key", () => {
 
 		pressMenuKey(graph, "Shift+F10");
 
-		await expect(offered()).resolves.toContain("Cherry-pick");
+		await expect(offeredMenu(app)).resolves.toContain("Cherry-pick");
 	});
 
 	it("opens a tab's menu on the tab", async () => {
@@ -52,7 +48,7 @@ describe("the menu key", () => {
 
 		pressMenuKey(within(tabs).getByRole("tab"), "ContextMenu");
 
-		await expect(offered()).resolves.toContain("Close Others");
+		await expect(offeredMenu(app)).resolves.toContain("Close Others");
 	});
 
 	it("leaves a text field its own menu", () => {

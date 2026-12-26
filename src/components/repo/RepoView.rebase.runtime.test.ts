@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { HeldReply } from "../../__tests__/helpers/next-replies.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { pickFileWhileHeadLoads } from "../../__tests__/helpers/repo/file-picked-while-head-loads.js";
 import { RebasePreview } from "../../__tests__/helpers/repo/rebase-preview.js";
 import {
 	detailFor,
@@ -70,24 +71,8 @@ describe("interactive rebase preview", () => {
 		},
 	);
 
-	async function pickFileWhileHeadLoads() {
-		const plan = await new RebasePreview(host).open();
-		await screen.findByText("first.txt");
-		host.seedCommit("second");
-		await fireEvent.click(within(plan).getByText("second change"));
-		await screen.findByText("second.txt");
-
-		const files = host.holdNextReply("list_commit_files");
-		host.seedResponse("get_commit_detail", detailFor("first"));
-		await fireEvent.click(within(plan).getByText("first change"));
-		expect(await files.entered).toMatchObject({ oid: "first" });
-		await fireEvent.click(screen.getByText("second.txt"));
-		await screen.findByText("second file content");
-		return files;
-	}
-
 	it("shows the newly focused commit's diff of a file picked while its files load", async () => {
-		const files = await pickFileWhileHeadLoads();
+		const files = await pickFileWhileHeadLoads(host);
 		const diff = host.holdNextReply("diff_commit_file");
 
 		files.release([listed("second")]);
@@ -102,7 +87,7 @@ describe("interactive rebase preview", () => {
 	});
 
 	it("closes a file picked while the new commit loads if that commit lacks it", async () => {
-		const files = await pickFileWhileHeadLoads();
+		const files = await pickFileWhileHeadLoads(host);
 
 		files.release([listed("first")]);
 
@@ -111,7 +96,7 @@ describe("interactive rebase preview", () => {
 	});
 
 	it("closes a file picked while the newly focused commit fails to load", async () => {
-		const files = await pickFileWhileHeadLoads();
+		const files = await pickFileWhileHeadLoads(host);
 
 		files.reject({ code: "git_error", message: "list failed" });
 		await repliesShown();

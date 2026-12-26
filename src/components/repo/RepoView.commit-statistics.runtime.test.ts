@@ -1,6 +1,7 @@
-import { fireEvent, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { addedLineTotal } from "../../__tests__/helpers/repo/repo-panes.js";
 import {
 	closeDetails,
 	pressKey,
@@ -17,12 +18,6 @@ beforeEach(() => {
 	host = RepoViewSelection.untilTestEnds();
 });
 
-function addedLines(): string | undefined {
-	return within(screen.getByTestId("commit-detail"))
-		.queryByText(/^\+\d+$/)
-		?.textContent?.trim();
-}
-
 describe("RepoView the statistics of a selected commit", () => {
 	it("leave its files and details usable while they are read", async () => {
 		host.holdNextReply("commit_stat");
@@ -30,7 +25,7 @@ describe("RepoView the statistics of a selected commit", () => {
 		await host.openOn("first");
 
 		expect(host.selection.details).toBe("first");
-		expect(addedLines()).toBeUndefined();
+		expect(addedLineTotal()).toBeUndefined();
 	});
 
 	it("leave its files opening while they are read", async () => {
@@ -49,7 +44,7 @@ describe("RepoView the statistics of a selected commit", () => {
 		statistics.release(firstStatistics);
 		await repliesShown();
 
-		expect(addedLines()).toBe("+17");
+		expect(addedLineTotal()).toBe("+17");
 	});
 
 	it("never replace those of a commit selected since", async () => {
@@ -61,7 +56,7 @@ describe("RepoView the statistics of a selected commit", () => {
 		await repliesShown();
 
 		expect(host.selection.details).toBe("second");
-		expect(addedLines()).toBe("+23");
+		expect(addedLineTotal()).toBe("+23");
 	});
 
 	it("open no details that were closed since", async () => {
@@ -85,7 +80,7 @@ describe("RepoView the statistics of a selected commit", () => {
 		statistics.release(firstStatistics);
 		await repliesShown();
 
-		expect(addedLines()).toBe("+17");
+		expect(addedLineTotal()).toBe("+17");
 	});
 
 	it("stay when an earlier read of them fails", async () => {
@@ -97,7 +92,7 @@ describe("RepoView the statistics of a selected commit", () => {
 		statistics.reject({ code: "git_error", message: "unavailable" });
 		await repliesShown();
 
-		expect(addedLines()).toBe("+17");
+		expect(addedLineTotal()).toBe("+17");
 	});
 
 	it("are missing without a word when they cannot be read", async () => {
@@ -138,7 +133,7 @@ describe("RepoView the statistics of a selected commit", () => {
 			await repliesShown();
 
 			expect(host.selection).toEqual({ row: "first", details: "first" });
-			expect(addedLines()).toBe("+17");
+			expect(addedLineTotal()).toBe("+17");
 		});
 
 		it("still arrive", async () => {
@@ -150,7 +145,7 @@ describe("RepoView the statistics of a selected commit", () => {
 			statistics.release(firstStatistics);
 			await repliesShown();
 
-			expect(addedLines()).toBe("+17");
+			expect(addedLineTotal()).toBe("+17");
 		});
 	});
 });

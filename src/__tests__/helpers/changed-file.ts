@@ -78,3 +78,9 @@ export function fileOfLines(
 ): FileDiff {
 	return { ...changedFile([hunkOfLines(lines)], path), status };
 }
+
+export function oneAddedLine(content: string, spans: DiffLine["spans"] = []) {
+	return changedFile([
+		hunkWith("@@ -1,0 +1,1 @@", [{ ...added(content, 1), spans }]),
+	]);
+}

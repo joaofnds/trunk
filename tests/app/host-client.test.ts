@@ -2,12 +2,14 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { RefsResponse } from "../../src/lib/command-replies.js";
+import { filesUnder } from "./harness/files-under.js";
 import {
 	HostClient,
 	type RepoSpec,
 	type SpecStep,
 } from "./harness/host-client.js";
 import { isRunning } from "./harness/processes.js";
+import { settles, turnOfTheEventLoop } from "./harness/settling.js";
 import { waitFor } from "./harness/wait.js";
 
 describe("host client", () => {
@@ -228,26 +230,3 @@ describe("host client", () => {
 		await expect(run).rejects.toThrow("host shut down");
 	});
 });
-
-function filesUnder(root: string): string[] {
-	return readdirSync(root, { recursive: true, withFileTypes: true })
-		.filter((entry) => entry.isFile())
-		.map((entry) => entry.name);
-}
-
-function settles(promise: Promise<unknown>): () => boolean {
-	let settled = false;
-	promise.then(
-		() => {
-			settled = true;
-		},
-		() => {
-			settled = true;
-		},
-	);
-	return () => settled;
-}
-
-function turnOfTheEventLoop(): Promise<void> {
-	return new Promise((resolve) => setImmediate(resolve));
-}

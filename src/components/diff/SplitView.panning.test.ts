@@ -7,6 +7,7 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
+import { shownElement } from "../../__tests__/helpers/diff/shown-element.js";
 import { showSideBySide } from "../../__tests__/helpers/diff/shown-hunks.js";
 import {
 	DIFF_ROWS,
@@ -20,25 +21,19 @@ import { setLayout } from "../../__tests__/helpers/layout-stub.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import SplitView from "./SplitView.svelte";
 
-function shown(selector: string): HTMLElement {
-	const element = document.querySelector<HTMLElement>(selector);
-	assert(element, `no ${selector} on screen`);
-	return element;
-}
-
 describe(SplitView, () => {
 	describe("panning the code", () => {
 		it("holds each row at the pane's left edge, one pane wide", () => {
 			showSideBySide();
 
-			expect(shown(SPLIT_ROW)).toHaveStyle(
+			expect(shownElement(SPLIT_ROW)).toHaveStyle(
 				`position: sticky; left: 0; width: ${window.innerWidth}px`,
 			);
 		});
 
 		it("stops each half at its own widest line", () => {
 			showSideBySide();
-			const row = shown(SPLIT_ROW);
+			const row = shownElement(SPLIT_ROW);
 			const half = window.innerWidth / 2;
 			row.style.setProperty("--pan-x", "200px");
 			row.style.setProperty("--max-l", `${half + 88}px`);
@@ -55,19 +50,19 @@ describe(SplitView, () => {
 		it("moves the code inside a window that clips it and stays put", () => {
 			showSideBySide();
 
-			const codeWindow = shown("[data-split-window]");
+			const codeWindow = shownElement("[data-split-window]");
 
 			expect(codeWindow).toHaveClass("overflow-clip");
 			expect(getComputedStyle(codeWindow).transform).not.toContain(
 				"translateX",
 			);
-			expect(codeWindow).toContainElement(shown("[data-split-pan]"));
+			expect(codeWindow).toContainElement(shownElement("[data-split-pan]"));
 		});
 
 		it("leaves the line numbers where they are", () => {
 			showSideBySide();
 
-			const numbers = shown(LINE_NUMBER);
+			const numbers = shownElement(LINE_NUMBER);
 
 			expect(getComputedStyle(numbers).transform).not.toContain("translateX");
 			expect(numbers.closest("[data-split-pan]")).toBeNull();
@@ -84,7 +79,7 @@ describe(SplitView, () => {
 
 			showSideBySide();
 
-			const { style } = shown(".split-view");
+			const { style } = shownElement(".split-view");
 			expect({
 				old: style.getPropertyValue("--max-l"),
 				new: style.getPropertyValue("--max-r"),
@@ -96,26 +91,32 @@ describe(SplitView, () => {
 		it("breaks a line mid-word when on", () => {
 			showSideBySide({ preferences: preferencesWith({ wordWrap: true }) });
 
-			expect(shown(LINE_CODE)).toHaveClass("break-all", "whitespace-pre-wrap");
+			expect(shownElement(LINE_CODE)).toHaveClass(
+				"break-all",
+				"whitespace-pre-wrap",
+			);
 		});
 
 		it("keeps a line whole when off", () => {
 			showSideBySide({ preferences: preferencesWith({ wordWrap: false }) });
 
-			expect(shown(LINE_CODE)).toHaveClass("break-normal", "whitespace-pre");
+			expect(shownElement(LINE_CODE)).toHaveClass(
+				"break-normal",
+				"whitespace-pre",
+			);
 		});
 
 		it("keeps the code as wide as its window when on", () => {
 			showSideBySide({ preferences: preferencesWith({ wordWrap: true }) });
 
-			expect(shown("[data-split-pan]")).toHaveClass("w-full");
-			expect(shown("[data-split-pan]")).not.toHaveClass("w-max");
+			expect(shownElement("[data-split-pan]")).toHaveClass("w-full");
+			expect(shownElement("[data-split-pan]")).not.toHaveClass("w-max");
 		});
 
 		it("lets the code be as wide as its text when off", () => {
 			showSideBySide({ preferences: preferencesWith({ wordWrap: false }) });
 
-			expect(shown("[data-split-pan]")).toHaveClass("w-max");
+			expect(shownElement("[data-split-pan]")).toHaveClass("w-max");
 		});
 	});
 
@@ -138,7 +139,9 @@ describe(SplitView, () => {
 			await tick();
 
 			expect(viewport.scrollLeft).toBe(40);
-			expect(shown(DIFF_ROWS).style.getPropertyValue("--pan-x")).toBe("40px");
+			expect(shownElement(DIFF_ROWS).style.getPropertyValue("--pan-x")).toBe(
+				"40px",
+			);
 		});
 
 		it("is marked across syntax and visible whitespace, in its half alone", () => {
@@ -157,14 +160,14 @@ describe(SplitView, () => {
 				activeMatch: { row: 0, side: "new", start: 1, end: 6 },
 			});
 
-			const newHalf = shown('[data-code-line="new"]');
+			const newHalf = shownElement('[data-code-line="new"]');
 			expect(newHalf.textContent).toBe("fn→··main\t");
 			expect(textsOf(newHalf, "[data-diff-match]").join("")).toBe("n→··m");
 			expect(textsOf(newHalf, `[data-diff-match] ${INVISIBLE}`).join("")).toBe(
 				"→··",
 			);
 			expect(
-				textsOf(shown('[data-code-line="old"]'), "[data-diff-match]"),
+				textsOf(shownElement('[data-code-line="old"]'), "[data-diff-match]"),
 			).toEqual([]);
 		});
 	});

@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
+	expectFolded,
+	headerBackground,
+} from "../../__tests__/helpers/review/folded-card.js";
+import {
 	lineComment,
 	linesTenAndEleven,
 	showInlineThread,
@@ -21,23 +25,6 @@ let host: RepositoryReadHost;
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
-
-function headerBackground(): Element {
-	const background = document.querySelector("[data-fold-hit-area]");
-	if (!background) throw new Error("no header folds the card");
-
-	return background;
-}
-
-function expectFolded() {
-	expect(screen.getByRole("button", { name: "Expand thread" })).toHaveAttribute(
-		"aria-expanded",
-		"false",
-	);
-	expect(
-		screen.queryByRole("textbox", { name: "Reply" }),
-	).not.toBeInTheDocument();
-}
 
 describe(ThreadCard, () => {
 	describe("folding", () => {

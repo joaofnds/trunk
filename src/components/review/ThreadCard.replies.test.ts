@@ -4,6 +4,7 @@ import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
+	inAList,
 	lineComment,
 	showInlineThread,
 	showThread,
@@ -180,11 +181,6 @@ describe(ThreadCard, () => {
 	});
 
 	describe("the focus of an editor in a list that drops cards out of view", () => {
-		const inAList = () => ({
-			editor: new ThreadEditorSession(),
-			virtualized: true,
-		});
-
 		it.each(["Edit comment", "Edit reply"])(
 			"goes to %s once asked for",
 			async (name) => {

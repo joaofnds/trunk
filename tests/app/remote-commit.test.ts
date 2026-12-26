@@ -1,15 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { git } from "./harness/git.js";
-import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-
-const ONE_EDIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "a.txt", content: "a\n" },
-		{ step: "commit", message: "First" },
-		{ step: "file", path: "a.txt", content: "b\n" },
-	],
-};
+import { ONE_EDIT } from "./histories/one-edit.js";
 
 describe("a commit in a repository on another machine", () => {
 	afterEach(teardown);

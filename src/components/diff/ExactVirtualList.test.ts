@@ -1,66 +1,26 @@
-import { render } from "@testing-library/svelte";
-import { createRawSnippet, tick } from "svelte";
+import { tick } from "svelte";
 import { describe, expect, it } from "vitest";
+import { viewportOf } from "../../__tests__/helpers/diff/diff-lines.js";
+import {
+	heightOf,
+	mountExactList,
+	mountHeights,
+	numberedItem,
+	ROW_HEIGHT,
+	rowIndices,
+	rowsTop,
+	VIEWPORT_HEIGHT,
+} from "../../__tests__/helpers/diff/exact-list.js";
 import { measuredRowOf } from "../../__tests__/helpers/diff/measured-row.js";
 import {
 	DIFF_CONTENT,
 	DIFF_ROWS,
 	DIFF_SURFACE,
-	DIFF_VIEWPORT,
 } from "../../__tests__/helpers/diff-parts.js";
 import { reportSizes } from "../../__tests__/helpers/fake-resize-observer.js";
-import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
+import { setLayout } from "../../__tests__/helpers/layout-stub.js";
 import { nothingDrawn } from "../../__tests__/helpers/nothing-drawn.js";
 import ExactVirtualList from "./ExactVirtualList.svelte";
-
-const ROW_HEIGHT = 18;
-const VIEWPORT_HEIGHT = 200;
-
-const renderItem = createRawSnippet<[unknown, number]>((_, index) => ({
-	render: () => `<div data-index="${index()}"></div>`,
-}));
-
-function mountList(count: number, rowHeight: number = ROW_HEIGHT) {
-	return mountHeights(Array.from({ length: count }, () => rowHeight));
-}
-
-function mountHeights(
-	heights: readonly (number | string)[],
-	trailingSpace = 0,
-) {
-	stubLayout({ width: 800, height: VIEWPORT_HEIGHT });
-
-	return render(ExactVirtualList, {
-		props: {
-			items: heights.map((_, index) => index),
-			heights,
-			contentWidth: "1000px",
-			trailingSpace,
-			renderItem,
-			rangeEdgeAt: () => undefined,
-			over: nothingDrawn,
-		},
-	});
-}
-
-function heightOf(container: Element, selector: string): string | undefined {
-	return container.querySelector<HTMLElement>(selector)?.style.height;
-}
-
-function viewportOf(container: Element): HTMLElement {
-	return container.querySelector(DIFF_VIEWPORT) as HTMLElement;
-}
-
-function rowIndices(container: Element): number[] {
-	return Array.from(
-		container.querySelectorAll<HTMLElement>("[data-index]"),
-		(row) => Number(row.dataset.index),
-	);
-}
-
-function rowsTop(container: Element): string | undefined {
-	return container.querySelector<HTMLElement>(DIFF_ROWS)?.style.top;
-}
 
 describe(ExactVirtualList, () => {
 	it("allocates scroll space from the live height of a row outside the code window", async () => {
@@ -104,19 +64,19 @@ describe(ExactVirtualList, () => {
 	});
 
 	it("mounts the rows covering the viewport plus one screen of runway", () => {
-		const { container } = mountList(5000);
+		const { container } = mountExactList(5000);
 
 		expect(container.querySelectorAll("[data-index]").length).toBe(23);
 	});
 
 	it("keeps the mounted count independent of the list's length", () => {
-		const { container } = mountList(50_000);
+		const { container } = mountExactList(50_000);
 
 		expect(container.querySelectorAll("[data-index]").length).toBeLessThan(200);
 	});
 
 	it("preserves the full scroll extent around a viewport-height row surface", () => {
-		const { container } = mountList(5000);
+		const { container } = mountExactList(5000);
 
 		const content = container.querySelector<HTMLElement>(DIFF_CONTENT);
 		const surface = content?.querySelector<HTMLElement>(DIFF_SURFACE);
@@ -127,7 +87,7 @@ describe(ExactVirtualList, () => {
 	});
 
 	it("stretches the rows container to the full content width", () => {
-		const { container } = mountList(5000);
+		const { container } = mountExactList(5000);
 
 		const rows = container.querySelector(DIFF_ROWS);
 
@@ -135,13 +95,13 @@ describe(ExactVirtualList, () => {
 	});
 
 	it("suppresses horizontal overscroll chaining on the viewport", () => {
-		const { container } = mountList(5000);
+		const { container } = mountExactList(5000);
 
 		expect(viewportOf(container)).toHaveClass("overscroll-x-none");
 	});
 
 	it("publishes the viewport's horizontal offset for the rows to pan from", async () => {
-		const { container } = mountList(5000);
+		const { container } = mountExactList(5000);
 		const viewport = viewportOf(container);
 
 		viewport.scrollLeft = 420;
@@ -154,7 +114,7 @@ describe(ExactVirtualList, () => {
 	});
 
 	it("keeps the horizontal offset published across a vertical scroll", async () => {
-		const { container } = mountList(5000);
+		const { container } = mountExactList(5000);
 		const viewport = viewportOf(container);
 
 		viewport.scrollLeft = 420;
@@ -215,7 +175,7 @@ describe(ExactVirtualList, () => {
 			"updates the row window and surface height as it $direction",
 			async ({ height, firstIndex, count, top }) => {
 				const sizes = reportSizes();
-				const { container } = mountList(5000);
+				const { container } = mountExactList(5000);
 				const viewport = viewportOf(container);
 				viewport.scrollTop = 800;
 				viewport.dispatchEvent(new Event("scroll"));
@@ -335,7 +295,7 @@ describe(ExactVirtualList, () => {
 
 	describe("when the content shrinks while scrolled", () => {
 		it("fills the new final viewport before the browser reports its clamped scroll offset", async () => {
-			const { container, rerender } = mountList(5000);
+			const { container, rerender } = mountExactList(5000);
 			const viewport = viewportOf(container);
 			viewport.scrollTop = 800;
 			viewport.dispatchEvent(new Event("scroll"));
@@ -354,7 +314,7 @@ describe(ExactVirtualList, () => {
 
 describe("scrollToIndex", () => {
 	it("puts the requested row's top at the top of the viewport", () => {
-		const { container, component } = mountList(5000);
+		const { container, component } = mountExactList(5000);
 
 		component.scrollToIndex(300);
 
@@ -362,7 +322,7 @@ describe("scrollToIndex", () => {
 	});
 
 	it("clamps past the end of the list", () => {
-		const { container, component } = mountList(10);
+		const { container, component } = mountExactList(10);
 
 		component.scrollToIndex(999);
 
@@ -377,7 +337,7 @@ describe("revealIndex", () => {
 	])(
 		"reveals row $target from the native position before its scroll event",
 		async ({ target, visibleTop }) => {
-			const { container, component } = mountList(5000);
+			const { container, component } = mountExactList(5000);
 			const viewport = viewportOf(container);
 			viewport.scrollTop = 300 * ROW_HEIGHT;
 
@@ -390,7 +350,7 @@ describe("revealIndex", () => {
 	);
 
 	it("scrolls a row below the viewport up until its bottom edge shows", () => {
-		const { container, component } = mountList(5000);
+		const { container, component } = mountExactList(5000);
 
 		component.revealIndex(100);
 
@@ -400,7 +360,7 @@ describe("revealIndex", () => {
 	});
 
 	it("scrolls a row above the viewport down until its top edge shows", () => {
-		const { container, component } = mountList(5000);
+		const { container, component } = mountExactList(5000);
 		component.scrollToIndex(300);
 
 		component.revealIndex(250);
@@ -409,7 +369,7 @@ describe("revealIndex", () => {
 	});
 
 	it("leaves the scroll alone when the row already shows whole", () => {
-		const { container, component } = mountList(5000);
+		const { container, component } = mountExactList(5000);
 		component.scrollToIndex(300);
 
 		component.revealIndex(303);
@@ -420,7 +380,7 @@ describe("revealIndex", () => {
 
 describe("firstWholeIndex", () => {
 	it("is the top row when the viewport starts at its top edge", async () => {
-		const { container, component } = mountList(5000);
+		const { container, component } = mountExactList(5000);
 		const viewport = viewportOf(container);
 
 		viewport.scrollTop = 300 * ROW_HEIGHT;
@@ -431,7 +391,7 @@ describe("firstWholeIndex", () => {
 	});
 
 	it("is the row below a top row the viewport cuts", async () => {
-		const { container, component } = mountList(5000);
+		const { container, component } = mountExactList(5000);
 		const viewport = viewportOf(container);
 
 		viewport.scrollTop = 300 * ROW_HEIGHT + 5;
@@ -455,7 +415,7 @@ describe("firstWholeIndex", () => {
 
 describe("scrollToIndex with new heights", () => {
 	it("puts a row back at the top", async () => {
-		const { container, component, rerender } = mountList(5000);
+		const { container, component, rerender } = mountExactList(5000);
 		component.scrollToIndex(300);
 
 		const anchor = component.topIndex();
@@ -463,7 +423,7 @@ describe("scrollToIndex with new heights", () => {
 			items: Array.from({ length: 5000 }, (_, index) => index),
 			heights: Array.from({ length: 5000 }, () => ROW_HEIGHT * 2),
 			contentWidth: "1000px",
-			renderItem,
+			renderItem: numberedItem,
 			rangeEdgeAt: () => undefined,
 			over: nothingDrawn,
 		});

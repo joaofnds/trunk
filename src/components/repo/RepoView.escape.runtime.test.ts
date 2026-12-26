@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { makeFile, makeMergeSides } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { pressEscapeOn } from "../../__tests__/helpers/repo/press-escape-on.js";
 import {
 	pressKey,
 	RepoViewSelection,
@@ -14,12 +15,6 @@ let host: RepoViewSelection;
 beforeEach(() => {
 	host = RepoViewSelection.untilTestEnds();
 });
-
-async function pressEscapeIn(field: HTMLElement): Promise<void> {
-	field.focus();
-	await fireEvent.keyDown(field, { key: "Escape" });
-	await repliesShown();
-}
 
 describe("RepoView on Escape", () => {
 	it("deselects the selected commit", async () => {
@@ -47,7 +42,7 @@ describe("RepoView on Escape", () => {
 		await host.openOn("first");
 		await press("Create new branch");
 
-		await pressEscapeIn(
+		await pressEscapeOn(
 			screen.getByRole("textbox", { name: "New branch name" }),
 		);
 
@@ -62,7 +57,7 @@ describe("RepoView on Escape", () => {
 		await screen.findByRole("textbox", { name: "Merge output" });
 		await writeIn("Merge output", "resolved\n");
 
-		await pressEscapeIn(fieldNamed("Merge output"));
+		await pressEscapeOn(fieldNamed("Merge output"));
 
 		expect(fieldNamed("Merge output")).toHaveValue("resolved\n");
 	});

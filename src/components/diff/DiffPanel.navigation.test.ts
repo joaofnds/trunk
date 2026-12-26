@@ -1,21 +1,12 @@
-import {
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-	within,
-} from "@testing-library/svelte";
+import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
 	added,
 	changedFile,
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
 import {
 	clampScrollTop,
 	viewportOf,
@@ -26,10 +17,12 @@ import {
 } from "../../__tests__/helpers/diff/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
 import {
-	diffProps,
-	flushPrefs,
-	showDiff,
-} from "../../__tests__/helpers/diff/shown-diff.js";
+	doneThread,
+	showJumpTarget,
+	showNavigated,
+	showWholeFile,
+} from "../../__tests__/helpers/diff/navigated-diff.js";
+import { flushPrefs } from "../../__tests__/helpers/diff/shown-diff.js";
 import {
 	DIFF_CONTENT,
 	HUNK_HEADER,
@@ -42,7 +35,7 @@ import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
-import type { FileDiff, Thread } from "../../lib/command-replies.js";
+import type { FileDiff } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 
 let host: RepositoryReadHost;
@@ -52,21 +45,6 @@ beforeEach(() => {
 });
 
 describe("DiffPanel hunk navigation", () => {
-	function renderNav(threads: readonly Thread[] = [], keysActive = true) {
-		const clock = new FakeScheduler();
-		const result = render(DiffPanel, {
-			props: diffProps({
-				file: navDiff,
-				kind: "unstaged",
-				repoPath: "/repo",
-				review: { threads },
-				keysActive,
-			}),
-			context: clockContext(clock),
-		});
-		return { ...result, clock, ready: flushPrefs() };
-	}
-
 	const overlappingAnchor = {
 		commit_oid: "abc123",
 		file_path: "src/main.ts",
@@ -89,7 +67,7 @@ describe("DiffPanel hunk navigation", () => {
 		})
 			.onLines(overlappingAnchor)
 			.build();
-		const { ready } = renderNav([first, second]);
+		const { ready } = showNavigated([first, second]);
 		await ready;
 
 		const before = await screen.findByRole("article", {
@@ -135,7 +113,7 @@ describe("DiffPanel hunk navigation", () => {
 		})
 			.onLines(overlappingAnchor)
 			.build();
-		const { container, component, ready } = renderNav([before, after]);
+		const { container, component, ready } = showNavigated([before, after]);
 		await ready;
 
 		component.jumpToThread(after, 1, "New");
@@ -159,7 +137,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("steps through hunks with the toolbar and reports the destination", async () => {
-		const { container, ready } = renderNav();
+		const { container, ready } = showNavigated();
 		await ready;
 		const next = screen.getByRole("button", { name: "Next hunk" });
 
@@ -173,7 +151,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("follows a manual scroll when stepping back with the toolbar", async () => {
-		const { container, ready } = renderNav();
+		const { container, ready } = showNavigated();
 		await ready;
 		const viewport = viewportOf(container);
 		viewport.scrollTop = secondHunkTop;
@@ -190,7 +168,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("scrolls the list to the next hunk's row on ]", async () => {
-		const { container, ready } = renderNav();
+		const { container, ready } = showNavigated();
 		await ready;
 
 		await fireEvent.keyDown(window, { key: "]" });
@@ -201,7 +179,7 @@ describe("DiffPanel hunk navigation", () => {
 
 	it("scrolls the split list to the next hunk's row on ]", async () => {
 		host.preferences.set("diff_layout_mode", "split");
-		const { container, ready } = renderNav();
+		const { container, ready } = showNavigated();
 		await ready;
 
 		await fireEvent.keyDown(window, { key: "]" });
@@ -221,7 +199,7 @@ describe("DiffPanel hunk navigation", () => {
 		{ name: "Ctrl+]", key: "]", ctrlKey: true },
 		{ name: "Alt+]", key: "]", altKey: true },
 	])("stays put on $name", async ({ name: _, ...init }) => {
-		const { container, ready } = renderNav();
+		const { container, ready } = showNavigated();
 		await ready;
 
 		await fireEvent.keyDown(window, init);
@@ -231,7 +209,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("stays put on ] while its tab is hidden", async () => {
-		const { container, ready } = renderNav([], false);
+		const { container, ready } = showNavigated([], false);
 		await ready;
 
 		await fireEvent.keyDown(window, { key: "]" });
@@ -241,7 +219,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("scrolls back to the previous hunk's row on [", async () => {
-		const { container, ready } = renderNav();
+		const { container, ready } = showNavigated();
 		await ready;
 
 		await fireEvent.keyDown(window, { key: "]" });
@@ -253,7 +231,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("stays put on ] once the last hunk is focused", async () => {
-		const { container, ready } = renderNav();
+		const { container, ready } = showNavigated();
 		await ready;
 
 		await fireEvent.keyDown(window, { key: "]" });
@@ -265,7 +243,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("scrolls back to the hunk above on [ after the reader scrolled past it", async () => {
-		const { container, ready } = renderNav();
+		const { container, ready } = showNavigated();
 		await ready;
 		const viewport = viewportOf(container);
 
@@ -278,7 +256,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("scrolls to the hunk below on ] after the reader scrolled back above it", async () => {
-		const { container, ready } = renderNav();
+		const { container, ready } = showNavigated();
 		await ready;
 		const viewport = viewportOf(container);
 
@@ -294,7 +272,7 @@ describe("DiffPanel hunk navigation", () => {
 
 	it("steps from the source viewport after it scrolls away and back to a clamped jump", async () => {
 		stubLayout({ width: 900, height: 116 });
-		const { container, clock, ready } = renderNav();
+		const { container, clock, ready } = showNavigated();
 		await ready;
 		const viewport = viewportOf(container);
 		const content = viewport.querySelector<HTMLElement>(DIFF_CONTENT);
@@ -326,7 +304,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("scrolls to the hunk below on ] after a refetch moved the hunks", async () => {
-		const { container, ready, rerender } = renderNav();
+		const { container, ready, rerender } = showNavigated();
 		await ready;
 		const [first, second] = navDiff.hunks;
 		const context = (content: string, lineno: number) => ({
@@ -361,29 +339,10 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	describe("with the whole file shown", () => {
-		async function renderWhole(
-			layout: "inline" | "split",
-			file: FileDiff = navDiff,
-		) {
-			host.preferences.set("diff_layout_mode", layout);
-			const clock = new FakeScheduler();
-			const result = await showDiff(
-				{
-					file,
-					kind: "unstaged",
-					contentMode: "full",
-					repoPath: "/repo",
-					keysActive: true,
-				},
-				clock,
-			);
-			return { ...result, clock };
-		}
-
 		it.each(["inline", "split"] as const)(
 			"reaches a lone change in the %s view from the toolbar",
 			async (layout) => {
-				const { container } = await renderWhole(layout);
+				const { container } = await showWholeFile(host, layout);
 				const position = screen.getByRole("status", { name: "Change" });
 				expect(position).toHaveTextContent("0 / 1");
 
@@ -399,7 +358,7 @@ describe("DiffPanel hunk navigation", () => {
 		it.each(["inline", "split"] as const)(
 			"scrolls the %s view to the next run of changed lines on ]",
 			async (layout) => {
-				const { container } = await renderWhole(layout);
+				const { container } = await showWholeFile(host, layout);
 
 				await fireEvent.keyDown(window, { key: "]" });
 				await tick();
@@ -411,7 +370,7 @@ describe("DiffPanel hunk navigation", () => {
 		it.each(["inline", "split"] as const)(
 			"flashes the %s view's run of changed lines on ] and clears it when the flash ends",
 			async (layout) => {
-				const { container, clock } = await renderWhole(layout);
+				const { container, clock } = await showWholeFile(host, layout);
 
 				await fireEvent.keyDown(window, { key: "]" });
 				await tick();
@@ -428,7 +387,8 @@ describe("DiffPanel hunk navigation", () => {
 		);
 
 		it("flashes the empty half beside an added line with it", async () => {
-			await renderWhole(
+			await showWholeFile(
+				host,
 				"split",
 				changedFile([
 					hunkWith("@@ -1 +1,2 @@", [unchanged("alpha", 1), added("beta", 2)]),
@@ -444,7 +404,7 @@ describe("DiffPanel hunk navigation", () => {
 		});
 
 		it("scrolls the inline view to the anchored line's own row", async () => {
-			const { container, component } = await renderWhole("inline");
+			const { container, component } = await showWholeFile(host, "inline");
 
 			component.scrollToLine(11, "New");
 			await tick();
@@ -454,7 +414,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("scrolls to the anchored new-side line's own row, not to its hunk header", async () => {
-		const { container, component, ready } = renderNav();
+		const { container, component, ready } = showNavigated();
 		await ready;
 
 		component.scrollToLine(11, "New");
@@ -466,7 +426,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("resolves an old-side anchor against the old line numbers", async () => {
-		const { container, component, ready } = renderNav();
+		const { container, component, ready } = showNavigated();
 		await ready;
 
 		component.scrollToLine(11, "Old");
@@ -478,7 +438,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("falls back to the hunk's own row for a line number the hunk does not carry", async () => {
-		const { container, component, ready } = renderNav();
+		const { container, component, ready } = showNavigated();
 		await ready;
 
 		component.scrollToLine(12, "Old");
@@ -495,7 +455,7 @@ describe("DiffPanel hunk navigation", () => {
 				start_line: 5,
 			})
 			.build();
-		const { container, component, ready } = renderNav([between]);
+		const { container, component, ready } = showNavigated([between]);
 		await ready;
 
 		component.scrollToLine(5, "New");
@@ -515,7 +475,7 @@ describe("DiffPanel hunk navigation", () => {
 				start_line: 5,
 			})
 			.build();
-		const { container, component, ready } = renderNav([between]);
+		const { container, component, ready } = showNavigated([between]);
 		await ready;
 
 		component.scrollToLine(5, "Old");
@@ -526,7 +486,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("falls back to the first hunk when no hunk covers the line", async () => {
-		const { container, component, ready } = renderNav();
+		const { container, component, ready } = showNavigated();
 		await ready;
 
 		await fireEvent.keyDown(window, { key: "]" });
@@ -538,7 +498,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("flashes the target hunk's header row and clears it when the flash ends", async () => {
-		const { clock, ready } = renderNav();
+		const { clock, ready } = showNavigated();
 		await ready;
 
 		await fireEvent.keyDown(window, { key: "]" });
@@ -554,30 +514,6 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	describe("when a jump lands on a done thread", () => {
-		const done = new ThreadBuilder({ id: aThreadId("t-done"), state: "done" })
-			.onLines({
-				commit_oid: "abc123",
-				file_path: "src/main.ts",
-				start_line: 11,
-			})
-			.build();
-
-		async function renderJumpTarget(props: {
-			layout: "inline" | "split";
-			contentMode: "hunk" | "full";
-			fileDiff: FileDiff;
-		}) {
-			host.preferences.set("diff_layout_mode", props.layout);
-			const result = await showDiff({
-				file: props.fileDiff,
-				kind: "unstaged",
-				contentMode: props.contentMode,
-				repoPath: "/repo",
-				review: { threads: [done] },
-			});
-			return result;
-		}
-
 		it.each([
 			{ layout: "inline", contentMode: "hunk" },
 			{ layout: "split", contentMode: "hunk" },
@@ -586,13 +522,13 @@ describe("DiffPanel hunk navigation", () => {
 		] as const)(
 			"opens it in the $layout layout in $contentMode mode",
 			async ({ layout, contentMode }) => {
-				const { component } = await renderJumpTarget({
+				const { component } = await showJumpTarget(host, {
 					layout,
 					contentMode,
 					fileDiff: navDiff,
 				});
 
-				component.jumpToThread(done, 11, "New");
+				component.jumpToThread(doneThread, 11, "New");
 				await tick();
 
 				expect(
@@ -602,12 +538,12 @@ describe("DiffPanel hunk navigation", () => {
 		);
 
 		it("keeps it open through a switch to the side-by-side view", async () => {
-			const { component, container } = await renderJumpTarget({
+			const { component, container } = await showJumpTarget(host, {
 				layout: "inline",
 				contentMode: "hunk",
 				fileDiff: navDiff,
 			});
-			component.jumpToThread(done, 11, "New");
+			component.jumpToThread(doneThread, 11, "New");
 			await tick();
 
 			await fireEvent.click(
@@ -622,13 +558,13 @@ describe("DiffPanel hunk navigation", () => {
 		});
 
 		it("opens it under the note of a file with no changes", async () => {
-			const { component } = await renderJumpTarget({
+			const { component } = await showJumpTarget(host, {
 				layout: "inline",
 				contentMode: "hunk",
 				fileDiff: { ...navDiff, hunks: [] },
 			});
 
-			component.jumpToThread(done, 11, "New");
+			component.jumpToThread(doneThread, 11, "New");
 			await tick();
 
 			expect(

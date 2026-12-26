@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
+import {
+	mountAllFourShapes,
+	withFirstRefNamed,
+} from "../../__tests__/helpers/graph/drawn-exports.js";
 import { GRAPH_PILLS } from "../../__tests__/helpers/graph-layers.js";
 import {
 	dashedPaths,
 	dots,
 	expectMatchesGolden,
 	goldenNames,
-	type LayoutExport,
 	laneOffset,
 	loadExport,
 	mountGraph,
@@ -29,18 +32,6 @@ import {
 	LANE_WIDTH,
 } from "../../lib/graph/graph-constants.js";
 import { wipMarkerPath } from "../../lib/graph/overlay-paths.js";
-
-function withFirstRefNamed(fixture: LayoutExport, name: string): LayoutExport {
-	const first = fixture.layout.commits.flatMap((commit) => commit.refs).at(0);
-	const commits = fixture.layout.commits.map((commit) => ({
-		...commit,
-		refs: commit.refs.map((ref) =>
-			ref === first ? { ...ref, short_name: name } : ref,
-		),
-	}));
-
-	return { ...fixture, layout: { ...fixture.layout, commits } };
-}
 
 describe("CommitGraph", () => {
 	describe("the graph overlay", () => {
@@ -72,10 +63,8 @@ describe("CommitGraph", () => {
 	// One render carrying all four: a WIP row above a stash, above a merge tip,
 	// above an ordinary commit. `.claude/rules/commit-graph.md` binds the shapes.
 	describe("the node shape ladder", () => {
-		const allFourShapes = () => mountGraph(loadExport("stash-14-merge-tip"), 1);
-
 		it("paints the WIP row as a dashed hollow circle", async () => {
-			const { svg } = await allFourShapes();
+			const { svg } = await mountAllFourShapes();
 
 			const wip = dots(svg)[0];
 			expect(shapeOf(wip)).toEqual({
@@ -94,7 +83,7 @@ describe("CommitGraph", () => {
 		});
 
 		it("paints a stash as a dashed hollow square", async () => {
-			const { svg } = await allFourShapes();
+			const { svg } = await mountAllFourShapes();
 
 			expect(shapeOf(dots(svg)[1])).toEqual({
 				element: "rect",
@@ -105,7 +94,7 @@ describe("CommitGraph", () => {
 		});
 
 		it("paints a merge as a hollow circle with the merge stroke", async () => {
-			const { svg } = await allFourShapes();
+			const { svg } = await mountAllFourShapes();
 
 			expect(shapeOf(dots(svg)[2])).toEqual({
 				element: "circle",
@@ -116,7 +105,7 @@ describe("CommitGraph", () => {
 		});
 
 		it("paints an ordinary commit as a filled circle", async () => {
-			const { svg } = await allFourShapes();
+			const { svg } = await mountAllFourShapes();
 
 			expect(shapeOf(dots(svg)[3])).toEqual({
 				element: "circle",

@@ -4,6 +4,11 @@ import { findByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
+	commitSearchField,
+	pressBranch,
+	searchCommits,
+} from "../../__tests__/helpers/repo/commit-jumps.js";
+import {
 	pressKey,
 	RepoViewSelection,
 } from "../../__tests__/helpers/repo/repo-view-selection.js";
@@ -17,29 +22,12 @@ import { matches } from "../../__tests__/helpers/searched-graph.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
-import { TYPING_PAUSE_MS } from "../../lib/graph/graph-search.svelte.js";
 
 let host: RepoViewSelection;
 
 beforeEach(() => {
 	host = RepoViewSelection.untilTestEnds();
 });
-
-async function pressBranch(): Promise<void> {
-	await fireEvent.click(await screen.findByText("topic"));
-	await repliesShown();
-}
-
-function searchField(): Promise<HTMLElement> {
-	return screen.findByPlaceholderText("Search commits…");
-}
-
-async function search(query: string): Promise<void> {
-	await host.emit("search-toggle", null);
-	await fireEvent.input(await searchField(), { target: { value: query } });
-	await host.passes(TYPING_PAUSE_MS);
-	await repliesShown();
-}
 
 describe("RepoView jumping to a branch's commit", () => {
 	beforeEach(() => {
@@ -161,7 +149,7 @@ describe("RepoView jumping to a search result", () => {
 		await host.openRepository();
 		const answer = host.holdNextReply("search_commits");
 		const lookup = host.holdNextReply("resolve_ref");
-		await search("change");
+		await searchCommits(host, "change");
 		await pressBranch();
 		answer.release(matches("second"));
 		await repliesShown();
@@ -179,8 +167,8 @@ describe("RepoView jumping to a search result", () => {
 	it("leaves the details closed when it answers after Escape", async () => {
 		await host.openOn("first");
 		const answer = host.holdNextReply("search_commits");
-		await search("change");
-		const field = await searchField();
+		await searchCommits(host, "change");
+		const field = await commitSearchField();
 		field.blur();
 		await pressKey("Escape");
 
@@ -196,7 +184,7 @@ describe("RepoView jumping to a search result", () => {
 			await host.openRepository();
 			host.seedCommit("first");
 			host.seedResponse("search_commits", matches("first"));
-			await search("first");
+			await searchCommits(host, "first");
 		});
 
 		it("keeps it selected on the way to the next match", async () => {
@@ -206,7 +194,7 @@ describe("RepoView jumping to a search result", () => {
 		});
 
 		it("keeps it selected on Enter", async () => {
-			await fireEvent.keyDown(await searchField(), { key: "Enter" });
+			await fireEvent.keyDown(await commitSearchField(), { key: "Enter" });
 			await repliesShown();
 
 			expect(host.selection).toEqual({ row: "first", details: "first" });

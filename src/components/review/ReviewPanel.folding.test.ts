@@ -1,5 +1,6 @@
-import { fireEvent, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { foldButton } from "../../__tests__/helpers/review/commit-fold.js";
 import {
 	focusedThread,
 	press,
@@ -25,12 +26,6 @@ beforeEach(() => {
 	host = ReviewPanelHost.untilTestEnds();
 });
 
-function fold(name: string): HTMLElement {
-	return within(
-		screen.getByRole("listitem", { name: "Commit aaaaaaa" }),
-	).getByRole("button", { name });
-}
-
 describe("folding", () => {
 	beforeEach(async () => {
 		host.holds({ threads: [ON_LINES, NOTE, ON_SECOND] });
@@ -38,7 +33,7 @@ describe("folding", () => {
 	});
 
 	it("puts a commit's threads and notes away, and no other commit's", async () => {
-		await fireEvent.click(fold("Collapse commit"));
+		await fireEvent.click(foldButton("Collapse commit"));
 
 		expect(screen.getByText(ON_LINES.text)).not.toBeVisible();
 		expect(screen.getByText(NOTE.text)).not.toBeVisible();
@@ -46,22 +41,22 @@ describe("folding", () => {
 	});
 
 	it("is undone from the commit's bar", async () => {
-		await fireEvent.click(fold("Collapse commit"));
+		await fireEvent.click(foldButton("Collapse commit"));
 
-		await fireEvent.click(fold("Expand commit"));
+		await fireEvent.click(foldButton("Expand commit"));
 
 		expect(screen.getByText(ON_LINES.text)).toBeVisible();
 	});
 
 	it("puts a file's threads away and leaves its commit's notes", async () => {
-		await fireEvent.click(fold("Collapse file"));
+		await fireEvent.click(foldButton("Collapse file"));
 
 		expect(screen.getByText(ON_LINES.text)).not.toBeVisible();
 		expect(screen.getByText(NOTE.text)).toBeVisible();
 	});
 
 	it("keeps J from the threads it put away", async () => {
-		await fireEvent.click(fold("Collapse commit"));
+		await fireEvent.click(foldButton("Collapse commit"));
 
 		await press("j");
 
@@ -85,7 +80,7 @@ describe("folding in a review the user comes back to", () => {
 	});
 
 	it("leaves the same commit open in the other", async () => {
-		await fireEvent.click(fold("Collapse commit"));
+		await fireEvent.click(foldButton("Collapse commit"));
 
 		await host.pick(OTHER.id);
 
@@ -93,7 +88,7 @@ describe("folding in a review the user comes back to", () => {
 	});
 
 	it("is kept for a commit", async () => {
-		await fireEvent.click(fold("Collapse commit"));
+		await fireEvent.click(foldButton("Collapse commit"));
 		await host.pick(OTHER.id);
 
 		await host.pick(aReview().id);
@@ -102,12 +97,15 @@ describe("folding in a review the user comes back to", () => {
 	});
 
 	it("is kept for a thread", async () => {
-		await fireEvent.click(fold("Collapse thread"));
+		await fireEvent.click(foldButton("Collapse thread"));
 		await host.pick(OTHER.id);
 
 		await host.pick(aReview().id);
 
-		expect(fold("Expand thread")).toHaveAttribute("aria-expanded", "false");
+		expect(foldButton("Expand thread")).toHaveAttribute(
+			"aria-expanded",
+			"false",
+		);
 	});
 });
 
@@ -121,7 +119,10 @@ describe("a commit whose threads are settled", () => {
 
 		await host.open();
 
-		expect(fold("Expand commit")).toHaveAttribute("aria-expanded", "false");
+		expect(foldButton("Expand commit")).toHaveAttribute(
+			"aria-expanded",
+			"false",
+		);
 		expect(screen.getByText(NOTE.text)).not.toBeVisible();
 	});
 
@@ -131,14 +132,14 @@ describe("a commit whose threads are settled", () => {
 		await host.open();
 
 		expect(screen.getByText(NOTE.text)).toBeVisible();
-		expect(fold("Expand file")).toHaveAttribute("aria-expanded", "false");
+		expect(foldButton("Expand file")).toHaveAttribute("aria-expanded", "false");
 	});
 
 	it("unfolds from its bar", async () => {
 		host.holdsOnMain(done(NOTE));
 		await host.open();
 
-		await fireEvent.click(fold("Expand commit"));
+		await fireEvent.click(foldButton("Expand commit"));
 
 		expect(screen.getByText(NOTE.text)).toBeVisible();
 	});
@@ -150,7 +151,10 @@ describe("a commit whose threads are settled", () => {
 		host.holdsOnMain(done(NOTE));
 		await host.refresh();
 
-		expect(fold("Collapse commit")).toHaveAttribute("aria-expanded", "true");
+		expect(foldButton("Collapse commit")).toHaveAttribute(
+			"aria-expanded",
+			"true",
+		);
 	});
 
 	it("unfolds when one of them reopens", async () => {

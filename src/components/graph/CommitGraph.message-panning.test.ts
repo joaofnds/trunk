@@ -20,7 +20,11 @@ import {
 	summaryShifts,
 	watchWrites,
 } from "../../__tests__/helpers/graph/message-panning.js";
-import { StoredColumnWidths } from "../../__tests__/helpers/graph/stored-column-widths.js";
+import {
+	ONE_LANE,
+	openMessages,
+	showOneLaneBeforeMessage,
+} from "../../__tests__/helpers/graph/opened-messages.js";
 import {
 	columnsHiding,
 	observeListAt,
@@ -29,16 +33,11 @@ import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { MESSAGE_FLOOR } from "../../lib/graph/column-widths.js";
-import {
-	COLUMN_PADDING_X,
-	LANE_WIDTH,
-	TABLE_INSET_X,
-} from "../../lib/graph/graph-constants.js";
+import { TABLE_INSET_X } from "../../lib/graph/graph-constants.js";
 import { trackScrollActivity } from "../../lib/scroll/scrollbar-activity.js";
 
 const LONG = "a".repeat(50);
 const SHORT = "b".repeat(20);
-const ONE_LANE = LANE_WIDTH + 2 * COLUMN_PADDING_X;
 
 let host: GraphHost;
 let columnVisibility: ReturnType<typeof columnsHiding>;
@@ -47,22 +46,6 @@ beforeEach(() => {
 	host = GraphHost.untilTestEnds();
 	columnVisibility = columnsHiding("ref", "graph");
 });
-
-function showOneLaneBeforeMessage(): void {
-	new StoredColumnWidths(host).set({ graph: ONE_LANE });
-	columnVisibility = columnsHiding("ref");
-}
-
-async function openMessages(
-	...summaries: readonly string[]
-): Promise<HTMLElement> {
-	host.seedCommits(commitsSaying(summaries));
-	const { container } = openGraph({ columnVisibility });
-	await repliesShown();
-	layOutSummaries(container);
-
-	return container;
-}
 
 describe("a sideways wheel over Message", () => {
 	it("moves every summary by the swipe, a stash's too", async () => {
@@ -78,7 +61,7 @@ describe("a sideways wheel over Message", () => {
 	});
 
 	it("stops where the longest cut summary on screen ends", async () => {
-		const graph = await openMessages(SHORT, LONG);
+		const graph = await openMessages(host, columnVisibility, SHORT, LONG);
 
 		wheelAt(graph, 50, { deltaX: 1000 });
 		await tick();
@@ -87,7 +70,7 @@ describe("a sideways wheel over Message", () => {
 	});
 
 	it("stops where the summaries on screen end, whatever the rows off it hold", async () => {
-		const graph = await openMessages(SHORT, LONG);
+		const graph = await openMessages(host, columnVisibility, SHORT, LONG);
 		layOutSummaries(graph, { bottom: SUMMARY_ROW });
 
 		wheelAt(graph, 50, { deltaX: 1000 });
@@ -97,7 +80,7 @@ describe("a sideways wheel over Message", () => {
 	});
 
 	it("pans from anywhere across a Message column wider than its floor", async () => {
-		const graph = await openMessages(LONG);
+		const graph = await openMessages(host, columnVisibility, LONG);
 		layOutSummaries(graph, { width: 400 });
 
 		wheelAt(graph, 350, { deltaX: 30 });
@@ -107,7 +90,7 @@ describe("a sideways wheel over Message", () => {
 	});
 
 	it("pans from the first point of Message, which a hidden Graph does not claim", async () => {
-		const graph = await openMessages(LONG);
+		const graph = await openMessages(host, columnVisibility, LONG);
 
 		wheelAt(graph, 0, { deltaX: 30 });
 		await tick();
@@ -116,8 +99,8 @@ describe("a sideways wheel over Message", () => {
 	});
 
 	it("pans with the Graph column shown before it", async () => {
-		showOneLaneBeforeMessage();
-		const graph = await openMessages(LONG);
+		columnVisibility = showOneLaneBeforeMessage(host);
+		const graph = await openMessages(host, columnVisibility, LONG);
 
 		wheelAt(graph, ONE_LANE + 10, { deltaX: 30 });
 		await tick();
@@ -126,7 +109,7 @@ describe("a sideways wheel over Message", () => {
 	});
 
 	it("leaves the summaries still under a swipe over the next column", async () => {
-		const graph = await openMessages(LONG);
+		const graph = await openMessages(host, columnVisibility, LONG);
 
 		wheelAt(graph, MESSAGE_FLOOR + 5, { deltaX: 30 });
 		await tick();
@@ -135,7 +118,7 @@ describe("a sideways wheel over Message", () => {
 	});
 
 	it("leaves the summaries still under a swipe more vertical than sideways", async () => {
-		const graph = await openMessages(LONG);
+		const graph = await openMessages(host, columnVisibility, LONG);
 
 		wheelAt(graph, 50, { deltaX: 2, deltaY: 30 });
 		await tick();
@@ -147,7 +130,7 @@ describe("a sideways wheel over Message", () => {
 	// WebKit, whether or not a rule read it (docs/performance-patterns.md), so a pan
 	// writes to each summary's own text and nowhere else.
 	it("writes to nothing but the summaries' text as it pans", async () => {
-		const graph = await openMessages(LONG, SHORT);
+		const graph = await openMessages(host, columnVisibility, LONG, SHORT);
 		const written = watchWrites(screen.getByRole("listbox"));
 
 		wheelAt(graph, 50, { deltaX: 30 });
@@ -179,7 +162,7 @@ describe("a sideways wheel over Message", () => {
 
 describe("once the pan has gone further than the summaries now run", () => {
 	it("pulls the summaries back as the list scrolls", async () => {
-		const graph = await openMessages(LONG, SHORT);
+		const graph = await openMessages(host, columnVisibility, LONG, SHORT);
 		wheelAt(graph, 50, { deltaX: 1000 });
 		await tick();
 
@@ -192,7 +175,7 @@ describe("once the pan has gone further than the summaries now run", () => {
 
 	it("pulls the summaries back as their rows widen", async () => {
 		const list = observeListAt(600);
-		const graph = await openMessages(LONG);
+		const graph = await openMessages(host, columnVisibility, LONG);
 		wheelAt(graph, 50, { deltaX: 1000 });
 		await tick();
 
@@ -225,7 +208,7 @@ describe("once the pan has gone further than the summaries now run", () => {
 
 describe("when the table scrolls sideways too", () => {
 	it("takes the gesture while the summaries pan", async () => {
-		const graph = await openMessages(LONG);
+		const graph = await openMessages(host, columnVisibility, LONG);
 		scrollTableSideways(graph);
 
 		const event = wheelAt(graph, 50, { deltaX: 30 });
@@ -234,7 +217,7 @@ describe("when the table scrolls sideways too", () => {
 	});
 
 	it("hands the gesture on to the table once the summaries reach their end", async () => {
-		const graph = await openMessages(LONG);
+		const graph = await openMessages(host, columnVisibility, LONG);
 		scrollTableSideways(graph);
 		wheelAt(graph, 50, { deltaX: 1000 });
 		await tick();
@@ -245,7 +228,7 @@ describe("when the table scrolls sideways too", () => {
 	});
 
 	it("hands a swipe back toward the start on to the table while the summaries are at their start", async () => {
-		const graph = await openMessages(LONG);
+		const graph = await openMessages(host, columnVisibility, LONG);
 		scrollTableSideways(graph);
 
 		const event = wheelAt(graph, 50, { deltaX: -10 });
@@ -254,7 +237,7 @@ describe("when the table scrolls sideways too", () => {
 	});
 
 	it("leaves the gesture to the table when every summary on screen fits", async () => {
-		const graph = await openMessages(SHORT);
+		const graph = await openMessages(host, columnVisibility, SHORT);
 		layOutSummaries(graph, { shown: 200 });
 		scrollTableSideways(graph);
 
@@ -274,7 +257,7 @@ describe("the thumb a pan of the summaries shows", () => {
 	});
 
 	it("appears as the summaries pan", async () => {
-		const graph = await openMessages(LONG);
+		const graph = await openMessages(host, columnVisibility, LONG);
 
 		wheelAt(graph, 50, { deltaX: 30 });
 
@@ -282,7 +265,7 @@ describe("the thumb a pan of the summaries shows", () => {
 	});
 
 	it("moves the summaries to their end when it is dragged past its own", async () => {
-		const graph = await openMessages(LONG);
+		const graph = await openMessages(host, columnVisibility, LONG);
 		wheelAt(graph, 50, { deltaX: 30 });
 
 		dragThumbPastItsEnd();
@@ -292,8 +275,8 @@ describe("the thumb a pan of the summaries shows", () => {
 	});
 
 	it("lies under the Message column", async () => {
-		showOneLaneBeforeMessage();
-		const graph = await openMessages(LONG);
+		columnVisibility = showOneLaneBeforeMessage(host);
+		const graph = await openMessages(host, columnVisibility, LONG);
 
 		wheelAt(graph, ONE_LANE + 10, { deltaX: 1000 });
 

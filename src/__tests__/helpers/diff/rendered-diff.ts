@@ -12,6 +12,7 @@ import { clockContext } from "../clock-context.js";
 import { reactiveProps } from "../reactive-props.svelte.js";
 import { repliesShown } from "../replies-shown.js";
 import type { RepositoryReadHost } from "../repository-read-host.js";
+import { aParagraph } from "./markdown-rows.js";
 
 type RenderedDiffProps = ComponentProps<typeof RenderedDiff>;
 
@@ -83,4 +84,23 @@ export function mountRendered(
 	flushSync();
 
 	return props;
+}
+
+export function showRenderedHunks(
+	host: RepositoryReadHost,
+	document: MarkdownDiff,
+	layoutMode: "inline" | "split" = "inline",
+) {
+	return showRendered(host, document, { contentMode: "hunk", layoutMode });
+}
+
+export function documentReading(text: string) {
+	return aDocument(aParagraph(text, 1));
+}
+
+export function showRenderedSideBySide(
+	host: RepositoryReadHost,
+	document: MarkdownDiff,
+) {
+	return showRendered(host, document, { layoutMode: "split" });
 }

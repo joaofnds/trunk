@@ -2,6 +2,12 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewSelection } from "../../__tests__/helpers/repo/repo-view-selection.js";
+import {
+	draftSummary,
+	pressRowMessage,
+	rowMessage,
+	writeSummary,
+} from "../../__tests__/helpers/repo/row-message.js";
 import { getCommitDraft } from "../../lib/staging/commit-drafts.js";
 
 let host: RepoViewSelection;
@@ -10,23 +16,6 @@ beforeEach(() => {
 	host = RepoViewSelection.untilTestEnds();
 	host.seedUncommittedChanges();
 });
-
-function draftSummary(): HTMLElement {
-	return screen.getByTestId("commit-form-subject");
-}
-
-async function writeSummary(text: string): Promise<void> {
-	await fireEvent.input(draftSummary(), { target: { value: text } });
-}
-
-function rowMessage(): Promise<HTMLElement> {
-	return screen.findByRole("button", { name: /edit commit summary/ });
-}
-
-async function pressRowMessage(): Promise<void> {
-	await fireEvent.click(await rowMessage());
-	await repliesShown();
-}
 
 describe("RepoView the message of the uncommitted changes", () => {
 	it("reads as the draft while it is typed", async () => {

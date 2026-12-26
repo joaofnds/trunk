@@ -1,9 +1,10 @@
-import { fireEvent, render } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import RepoView from "../../../components/repo/RepoView.svelte";
 import { WindowReview } from "../../../lib/review/window-review.svelte.js";
 import { clockContext } from "../clock-context.js";
 import { FakePanes, type PanesAsSet } from "../fake-panes.svelte.js";
+import { reportWidthOf } from "../fake-resize-observer.js";
 import { type Pane, paneDivider, paneWidth } from "../pane-divider.js";
 import { repoViewProps } from "../repo-view-props.js";
 
@@ -64,4 +65,19 @@ export class RepoPanes {
 		}
 		await fireEvent.mouseUp(window);
 	}
+}
+
+export const commitDetailPane = () => screen.getByTestId("commit-detail");
+
+export const closeDiffButton = () =>
+	screen.queryByRole("button", { name: "Close diff" });
+
+export function addedLineTotal(): string | undefined {
+	return within(screen.getByTestId("commit-detail"))
+		.queryByText(/^\+\d+$/)
+		?.textContent?.trim();
+}
+
+export function windowAt(width: number) {
+	return reportWidthOf((target) => target.tagName === "MAIN", width);
 }
