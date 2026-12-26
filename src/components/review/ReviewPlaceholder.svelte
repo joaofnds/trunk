@@ -6,8 +6,8 @@ import { startNewReview } from "../../lib/review/review-actions.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { singleClick } from "../../lib/single-click.js";
 import Button from "../../lib/ui/Button.svelte";
+import EmptyState from "../../lib/ui/EmptyState.svelte";
 import PaneMessage from "../../lib/ui/PaneMessage.svelte";
-import ReviewEmpty from "./ReviewEmpty.svelte";
 import WaysToComment from "./WaysToComment.svelte";
 
 const {
@@ -47,7 +47,7 @@ const fillsHow = $derived.by(() => {
 		{/snippet}
 	</PaneMessage>
 {:else if reviewComments.reviews.length === 0}
-	<ReviewEmpty title="No reviews in this repository">
+	<EmptyState title="No reviews in this repository">
 		{#snippet icon()}
 			<ClipboardCheck size={16} />
 		{/snippet}
@@ -68,16 +68,16 @@ const fillsHow = $derived.by(() => {
 				<Plus size={14} aria-hidden="true" />New review
 			</Button>
 		{/snippet}
-	</ReviewEmpty>
+	</EmptyState>
 {:else if !review}
-	<ReviewEmpty title="No review is active" icon={message}>
+	<EmptyState title="No review is active" icon={message}>
 		<p>
 			Your next comment starts a new review. Pick one from the list to read it.
 		</p>
 		<WaysToComment />
-	</ReviewEmpty>
+	</EmptyState>
 {:else}
-	<ReviewEmpty
+	<EmptyState
 		title={active
 			? "This review is active and empty"
 			: "No comments in this review"}
@@ -89,5 +89,5 @@ const fillsHow = $derived.by(() => {
 			batch you hold it in.
 		</p>
 		<WaysToComment />
-	</ReviewEmpty>
+	</EmptyState>
 {/if}

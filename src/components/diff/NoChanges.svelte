@@ -4,7 +4,7 @@ import type { DiffThreads } from "../../lib/diff/diff-threads.js";
 import { filterThreads } from "../../lib/review/review-filter.js";
 import { threadsOnFile } from "../../lib/review/thread-location.js";
 import Button from "../../lib/ui/Button.svelte";
-import ReviewEmpty from "../review/ReviewEmpty.svelte";
+import EmptyState from "../../lib/ui/EmptyState.svelte";
 import InlineThread from "./InlineThread.svelte";
 
 interface Props {
@@ -39,7 +39,7 @@ const onFile = $derived(
 
 <div class="h-full grid content-center-safe overflow-y-auto" data-thread-scroll>
 	{#if file?.status === "Renamed" && file.old_path}
-		<ReviewEmpty
+		<EmptyState
 			title="Renamed without changes"
 			actions={ignoreWhitespace ? showWhitespace : undefined}
 		>
@@ -47,15 +47,15 @@ const onFile = $derived(
 				This file's content matches
 				{file.old_path}{ignoreWhitespace ? " once whitespace is ignored" : ""}.
 			</p>
-		</ReviewEmpty>
+		</EmptyState>
 	{:else if file && ignoreWhitespace}
-		<ReviewEmpty title="No changes to show" actions={showWhitespace}>
+		<EmptyState title="No changes to show" actions={showWhitespace}>
 			<p>Nothing is left to show with whitespace ignored.</p>
-		</ReviewEmpty>
+		</EmptyState>
 	{:else}
-		<ReviewEmpty title="No changes to show">
+		<EmptyState title="No changes to show">
 			<p>This file has no diff here.</p>
-		</ReviewEmpty>
+		</EmptyState>
 	{/if}
 	{#if onFile.length > 0}
 		<div class="flex flex-col gap-2 p-2">

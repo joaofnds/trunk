@@ -17,10 +17,10 @@ const headingId = $props.id();
 	aria-labelledby={headingId}
 	class="flex flex-1 items-center justify-center p-6"
 >
-	<div class="review-empty flex flex-col gap-2">
+	<div class="empty-state flex flex-col gap-2">
 		{#if icon}
 			<span
-				class="review-empty-icon inline-flex items-center justify-center mb-1 rounded border border-border bg-surface-raised text-text-muted"
+				class="empty-state-icon inline-flex items-center justify-center mb-1 rounded border border-border bg-surface-raised text-text-muted"
 				aria-hidden="true"
 				>{@render icon()}</span
 			>
@@ -36,16 +36,16 @@ const headingId = $props.id();
 </section>
 
 <style>
-.review-empty {
+.empty-state {
 	max-width: calc(96 * var(--u));
 }
 
-.review-empty-icon {
+.empty-state-icon {
 	width: calc(9 * var(--u));
 	height: calc(9 * var(--u));
 }
 
-.review-empty :global(p) {
+.empty-state :global(p) {
 	margin: 0;
 	color: var(--color-text-muted);
 	font-size: var(--text-body);
