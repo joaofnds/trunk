@@ -8,6 +8,7 @@ import { codeText } from "../../lib/diff/code-copy.js";
 import { HeldRows } from "../../lib/diff/held-rows.svelte.js";
 import { lineEndTabStop } from "../../lib/diff/line-end.js";
 import { flattened } from "../../lib/display-text.js";
+import { itemAt } from "../../lib/item-at.js";
 import type { MergeFile } from "../../lib/merge/merge-file.svelte.js";
 import { MERGE_LINE_HEIGHT } from "../../lib/merge/merge-line-height.js";
 import type { MergePanes } from "../../lib/merge/merge-panes.svelte.js";
@@ -264,19 +265,19 @@ function hiddenLabel(count: number): string {
 					? undefined
 					: `calc(${rows.widest}ch + 18 * var(--u))`}
 			>
-				<div class="shrink-0" style:height="{offsets[top]}px"></div>
+				<div class="shrink-0" style:height="{itemAt(offsets, top)}px"></div>
 				{#each rowsAndGaps(runs, top, offsets) as entry (entry.kind === "gap"
 					? entry.key
-					: keyOf(rows.model.rows[entry.row]))}
+					: keyOf(itemAt(rows.model.rows, entry.row)))}
 					{#if entry.kind === "gap"}
 						<div class="shrink-0" style:height="{entry.height}px"></div>
 					{:else}
-						{@render sideRow(rows.model.rows[entry.row], entry.row)}
+						{@render sideRow(itemAt(rows.model.rows, entry.row), entry.row)}
 					{/if}
 				{/each}
 				<div
 					class="shrink-0"
-					style:height="{panes.visible.totalHeight - offsets[bottom]}px"
+					style:height="{panes.visible.totalHeight - itemAt(offsets, bottom)}px"
 				></div>
 			</div>
 		{/key}

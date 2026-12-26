@@ -1,4 +1,5 @@
 import type { MergeRegion } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 import { buildOffsets } from "../virtual-window.js";
 import { conflictScroll, placesOf } from "./merge-conflict-scroll.js";
 import { contextScroll } from "./merge-context-scroll.js";
@@ -43,13 +44,13 @@ function joined(
 	return {
 		toOutput(side, y) {
 			const i = regionAt(source, y);
-			const within = y - source[i];
-			return output[i] + (maps[i]?.toOutput(side, within) ?? within);
+			const within = y - itemAt(source, i);
+			return itemAt(output, i) + (maps[i]?.toOutput(side, within) ?? within);
 		},
 		toSide(y) {
 			const i = regionAt(output, y);
-			const within = y - output[i];
-			return source[i] + (maps[i]?.toSide(within) ?? within);
+			const within = y - itemAt(output, i);
+			return itemAt(source, i) + (maps[i]?.toSide(within) ?? within);
 		},
 	};
 }

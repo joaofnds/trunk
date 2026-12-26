@@ -102,11 +102,13 @@ export function outputLineStarts(text: string): number[] | null {
 	if (!/\r(?!\n|$)/.test(text)) return null;
 
 	const rows = text.split("\n");
-	const starts = [0];
+	let next = 0;
+	const starts = [next];
 	rows.forEach((row, i) => {
 		const last = i === rows.length - 1;
 		const body = !last && row.endsWith("\r") ? row.slice(0, -1) : row;
-		starts.push(starts[i] + body.split("\r").length);
+		next += body.split("\r").length;
+		starts.push(next);
 	});
 	return starts;
 }

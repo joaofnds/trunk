@@ -1,3 +1,4 @@
+import { itemAt } from "../item-at.js";
 import { mergeLineHeight } from "./merge-line-height.js";
 import {
 	type OutputSeam,
@@ -59,9 +60,10 @@ export class OutputLines {
 		const starts = this.#starts;
 		if (starts === null) return sources;
 
-		return sources.flatMap((source, line) =>
-			new Array<OutputSource>(starts[line + 1] - starts[line]).fill(source),
-		);
+		return sources.flatMap((source, line) => {
+			const lines = itemAt(starts, line + 1) - itemAt(starts, line);
+			return new Array<OutputSource>(lines).fill(source);
+		});
 	});
 
 	readonly seamTops: ReadonlyMap<number, number> = $derived.by(() => {
@@ -74,7 +76,7 @@ export class OutputLines {
 		for (const seam of this.#view.seams) {
 			const line = this.#starts?.[seam.line] ?? seam.line;
 			while (next < line && next < lines.length) {
-				top += this.heights[next] ?? this.#heightOf(lines[next]);
+				top += this.heights[next] ?? this.#heightOf(itemAt(lines, next));
 				next++;
 			}
 			tops.set(seam.region, top);

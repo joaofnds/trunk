@@ -1,6 +1,7 @@
 import type { Attachment } from "svelte/attachments";
 import type { MergeRegion, MergeSides } from "../command-replies.js";
 import { displayColumns, TAB_SIZE } from "../display-columns.js";
+import { itemAt } from "../item-at.js";
 import { measureRowMetrics, type RowMetrics } from "../row-metrics.js";
 import {
 	buildMergeSideRows,
@@ -73,7 +74,8 @@ export class MergeRows {
 		this.view
 			.conflicts()
 			.map(
-				(region) => this.model.regionTops[region] + CONFLICT_HEADER_HEIGHT / 2,
+				(region) =>
+					itemAt(this.model.regionTops, region) + CONFLICT_HEADER_HEIGHT / 2,
 			),
 	);
 

@@ -1,3 +1,4 @@
+import { itemAt } from "../item-at.js";
 import { windowFor } from "../virtual-window.js";
 import type { MergeSideRow, SideRows } from "./merge-side-rows.js";
 import type { MergeSide } from "./taken-lines.js";
@@ -28,10 +29,10 @@ export function reflowedSideTop(reflow: Reflow): number {
 	if (row === undefined) return top;
 
 	const within = Math.min(
-		top - before.offsets[first],
-		after.rows[row].height - 1,
+		top - itemAt(before.offsets, first),
+		itemAt(after.rows, row).height - 1,
 	);
-	return after.offsets[row] + within;
+	return itemAt(after.offsets, row) + within;
 }
 
 function focusedConflictTop(reflow: Reflow): number | undefined {
@@ -39,10 +40,12 @@ function focusedConflictTop(reflow: Reflow): number | undefined {
 	if (focusedRegion === undefined) return undefined;
 
 	const header = before.regionTops[focusedRegion];
-	const onScreen = header >= top && header < top + viewport;
-	if (!onScreen) return undefined;
+	if (header === undefined || header < top || header >= top + viewport) {
+		return undefined;
+	}
 
-	return Math.max(0, after.regionTops[focusedRegion] - (header - top));
+	const moved = itemAt(after.regionTops, focusedRegion);
+	return Math.max(0, moved - (header - top));
 }
 
 function rowShowing(

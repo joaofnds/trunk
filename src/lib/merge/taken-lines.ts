@@ -1,4 +1,5 @@
 import type { MergeRegion } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 
 export type MergeSide = "ours" | "theirs";
 
@@ -108,7 +109,7 @@ function choicesOf(
 	region: number,
 	regions: readonly MergeRegion[],
 ): SourceLine[] {
-	const lines = linesOf(regions[region], side);
+	const lines = linesOf(itemAt(regions, region), side);
 	return Array.from({ length: Math.max(lines.length, 1) }, (_, index) => ({
 		side,
 		region,

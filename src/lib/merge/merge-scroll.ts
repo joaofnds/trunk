@@ -1,3 +1,4 @@
+import { itemAt } from "../item-at.js";
 import { partitionPoint } from "../partition-point.js";
 
 /**
@@ -19,19 +20,27 @@ export function mapOffset(
 	const last = from.length - 1;
 	if (last <= 0) return y;
 
-	if (y >= from[last]) return to[last] + (y - from[last]);
+	const end = itemAt(from, last);
+	if (y >= end) return itemAt(to, last) + (y - end);
 
 	if (y < 0) return 0;
 
-	const lo = regionAt(from, y);
-	const height = from[lo + 1] - from[lo];
-	const fraction = height === 0 ? 0 : (y - from[lo]) / height;
-	return to[lo] + fraction * (to[lo + 1] - to[lo]);
+	const region = regionAt(from, y);
+	const top = itemAt(from, region);
+	const height = itemAt(from, region + 1) - top;
+	const fraction = height === 0 ? 0 : (y - top) / height;
+
+	const mappedTop = itemAt(to, region);
+	const mappedHeight = itemAt(to, region + 1) - mappedTop;
+	return mappedTop + fraction * mappedHeight;
 }
 
 /** Index of the region containing y, or the final boundary beyond the document. */
 export function regionAt(from: RegionLayout, y: number): number {
-	const reached = partitionPoint(from.length, (region) => from[region] <= y);
+	const reached = partitionPoint(
+		from.length,
+		(region) => itemAt(from, region) <= y,
+	);
 
 	return Math.max(0, reached - 1);
 }
@@ -40,14 +49,15 @@ export function conflictNearest(
 	headerCentres: readonly number[],
 	middle: number,
 ): number {
-	let best = 0;
-	for (let i = 1; i < headerCentres.length; i++) {
-		if (
-			Math.abs(headerCentres[i] - middle) <
-			Math.abs(headerCentres[best] - middle)
-		) {
-			best = i;
+	let nearest = 0;
+	let least = Number.POSITIVE_INFINITY;
+	for (const [conflict, centre] of headerCentres.entries()) {
+		const distance = Math.abs(centre - middle);
+		if (distance < least) {
+			nearest = conflict;
+			least = distance;
 		}
 	}
-	return best;
+
+	return nearest;
 }

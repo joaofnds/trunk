@@ -1,6 +1,7 @@
 import { BAR_HEIGHT } from "../chrome-heights.js";
 import type { MergeRegion, MergeSides } from "../command-replies.js";
 import { pairedIndices } from "../files/line-pairs.js";
+import { itemAt } from "../item-at.js";
 import { buildOffsets } from "../virtual-window.js";
 import { MERGE_LINE_HEIGHT, mergeLineHeight } from "./merge-line-height.js";
 import {
@@ -111,7 +112,7 @@ export function buildMergeSideRows(
 	}
 
 	const offsets = buildOffsets(rows.map((row) => row.height));
-	const regionTops = regionRows.map((row) => offsets[row]);
+	const regionTops = regionRows.map((row) => itemAt(offsets, row));
 	return { rows, offsets, regionRows, regionTops, gaps };
 }
 
@@ -126,7 +127,7 @@ function foldOf(
 		regions[neighbour]?.type === "conflict";
 	const head = besideConflict(regionIdx - 1) ? context : 0;
 	const tail = besideConflict(regionIdx + 1) ? context : 0;
-	const hidden = slotsOf(regions[regionIdx]) - head - tail;
+	const hidden = slotsOf(itemAt(regions, regionIdx)) - head - tail;
 	return hidden > 0 ? { head, tail, hidden } : undefined;
 }
 

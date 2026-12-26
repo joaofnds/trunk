@@ -1,4 +1,5 @@
 import { appendToList } from "../append-to-list.js";
+import { itemAt } from "../item-at.js";
 import { partitionPoint } from "../partition-point.js";
 import { buildOffsets } from "../virtual-window.js";
 import { MERGE_LINE_HEIGHT, mergeLineHeight } from "./merge-line-height.js";
@@ -24,7 +25,7 @@ export function contextScroll(
 			? buildOffsets(lines.map((line) => mergeLineHeight(line, columns)))
 			: null;
 	const topOf = (line: number) =>
-		tops ? tops[line] : line * MERGE_LINE_HEIGHT;
+		tops ? itemAt(tops, line) : line * MERGE_LINE_HEIGHT;
 	const matches = new ScrollMatches();
 	const match = ({ row, line }: Match) =>
 		matches.add(source.top(row), topOf(line));
@@ -108,7 +109,7 @@ class OutputStretch {
 		const places = this.#places.get(text) ?? [];
 		const passed = partitionPoint(
 			places.length,
-			(at) => places[at] < this.#next,
+			(at) => itemAt(places, at) < this.#next,
 		);
 		return places[passed] ?? this.end;
 	}

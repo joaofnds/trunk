@@ -1,3 +1,4 @@
+import { itemAt } from "../item-at.js";
 import { mapOffset } from "./merge-scroll.js";
 import type { MergeSideRow, SideGap, SideRows } from "./merge-side-rows.js";
 import type { MergeSide } from "./taken-lines.js";
@@ -21,18 +22,18 @@ export class RegionSource {
 		private readonly model: SideRows,
 		index: number,
 	) {
-		this.start = model.regionRows[index];
-		this.end = model.regionRows[index + 1];
+		this.start = itemAt(model.regionRows, index);
+		this.end = itemAt(model.regionRows, index + 1);
 		this.gap = model.gaps.get(index);
-		this.#base = model.regionTops[index];
+		this.#base = itemAt(model.regionTops, index);
 	}
 
 	row(index: number): MergeSideRow {
-		return this.model.rows[index];
+		return itemAt(this.model.rows, index);
 	}
 
 	top(row: number): number {
-		return this.model.offsets[row] - this.#base;
+		return itemAt(this.model.offsets, row) - this.#base;
 	}
 }
 
@@ -62,8 +63,11 @@ export class ScrollMatches {
 	}
 
 	#continues(last: number, from: number, to: number): boolean {
-		const [fromStart, fromEnd] = [this.#from[last - 1], this.#from[last]];
-		const [toStart, toEnd] = [this.#to[last - 1], this.#to[last]];
+		const fromStart = itemAt(this.#from, last - 1);
+		const fromEnd = itemAt(this.#from, last);
+		const toStart = itemAt(this.#to, last - 1);
+		const toEnd = itemAt(this.#to, last);
+
 		return (
 			(from - fromEnd) * (toEnd - toStart) ===
 			(to - toEnd) * (fromEnd - fromStart)
