@@ -107,7 +107,6 @@ onWindowShortcuts({
 	opens,
 	zoom,
 	panes,
-	frozen,
 	openSettings,
 });
 onMenuCommand({ event: "settings-open", name: "Settings" }, openSettings);

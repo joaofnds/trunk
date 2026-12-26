@@ -1,10 +1,11 @@
 import { screen, within } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { ReviewingReader } from "../../__tests__/helpers/repo/reviewing-reader.js";
 import { commitRow } from "../../__tests__/helpers/repo-view-host.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
+import { setUpdateFrozen } from "../../lib/update-freeze.js";
 
 let reader: ReviewingReader;
 
@@ -173,6 +174,15 @@ describe("a thread's code opened from the review", () => {
 
 		expect(reviewingOverCode).toBe(false);
 		expect(reader.onReview).toBe(true);
+	});
+
+	it("stays under the mouse's back button while an update restarts Trunk", async () => {
+		setUpdateFrozen(true);
+		onTestFinished(() => setUpdateFrozen(false));
+
+		await reader.pressMouse("back");
+
+		expect(reader.onReview).toBe(false);
 	});
 
 	it("finds its thread brought into view on the way back", async () => {

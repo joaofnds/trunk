@@ -11,7 +11,6 @@ interface ShortcutsView {
 	readonly opens: RepositoryOpens;
 	readonly zoom: WindowZoom;
 	readonly panes: PaneLayout;
-	frozen(): boolean;
 	openSettings(): void;
 }
 
@@ -62,7 +61,7 @@ const TAB_CHORD = /^Meta\+([1-9])$/;
 export function onWindowShortcuts(view: ShortcutsView): void {
 	onMount(() => {
 		function press(event: KeyboardEvent) {
-			if (view.frozen() || event.defaultPrevented) return;
+			if (event.defaultPrevented) return;
 
 			const command = commandFor(event);
 			if (!command) return;

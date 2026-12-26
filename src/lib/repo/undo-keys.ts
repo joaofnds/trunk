@@ -1,6 +1,5 @@
 import { onMount } from "svelte";
 import { focusInEditable, keyChord, onMac } from "../keyboard.js";
-import { isUpdateFrozen } from "../update-freeze.js";
 
 interface UndoKeysView {
 	undo(): Promise<void>;
@@ -36,7 +35,6 @@ function stepOf(chord: string): "undo" | "redo" | null {
 
 function belongsElsewhere(): boolean {
 	return (
-		isUpdateFrozen() ||
 		focusInEditable(document.activeElement) ||
 		document.querySelector("dialog[open]") !== null
 	);

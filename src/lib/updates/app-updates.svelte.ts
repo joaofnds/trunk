@@ -11,6 +11,7 @@ import { invokesSettled } from "../invoke.js";
 import { createOwnedTimer } from "../owned-timer.js";
 import { getScheduler } from "../scheduler.js";
 import { setUpdateFrozen } from "../update-freeze.js";
+import { refuseInputWhile } from "./refused-input.js";
 import { releaseUrl, updates } from "./updates.js";
 import { UpdatePreparation } from "./updates-lifecycle.js";
 import { UpdateCheckScheduler } from "./updates-scheduler.js";
@@ -48,13 +49,6 @@ const AT_REST: readonly UpdatePhase[] = [
 	"idle",
 	"available",
 	"ready",
-];
-const INPUT_EVENTS = [
-	"keydown",
-	"beforeinput",
-	"input",
-	"click",
-	"pointerdown",
 ];
 
 export class AppUpdates {
@@ -105,7 +99,7 @@ export class AppUpdates {
 			verified = true;
 			untrack(() => void this.#verifyStartup());
 		});
-		$effect(() => this.#refuseInputWhileFrozen());
+		$effect(() => refuseInputWhile(() => this.#frozen));
 		onDestroy(() => {
 			this.#checks.update({ enabled: false, paused: false });
 			setUpdateFrozen(false);
@@ -309,26 +303,5 @@ export class AppUpdates {
 			this.#status = await updates.status();
 			if (!this.#isIn(AT_REST)) throw error;
 		}
-	}
-
-	#refuseInputWhileFrozen(): () => void {
-		const refuse = (event: Event) => {
-			const inPanel =
-				event.target instanceof Element &&
-				event.target.closest("[data-update-panel]");
-			if (!this.#frozen || inPanel) return;
-
-			event.preventDefault();
-			event.stopImmediatePropagation();
-		};
-		for (const event of INPUT_EVENTS) {
-			window.addEventListener(event, refuse, true);
-		}
-
-		return () => {
-			for (const event of INPUT_EVENTS) {
-				window.removeEventListener(event, refuse, true);
-			}
-		};
 	}
 }

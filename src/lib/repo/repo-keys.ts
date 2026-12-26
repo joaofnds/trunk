@@ -25,7 +25,7 @@ export class RepoKeys {
 	constructor(private readonly view: RepoKeysView) {}
 
 	readonly press = (event: KeyboardEvent): void => {
-		if (!this.view.tabActive() || isUpdateFrozen()) return;
+		if (!this.view.tabActive()) return;
 
 		// The diff's own Escape, which clears a line selection, has already run,
 		// and a key typed into a field, the merge output included, is the field's.

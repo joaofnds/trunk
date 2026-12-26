@@ -9,7 +9,6 @@ import {
 	undoButtonsHost,
 } from "../../__tests__/helpers/toolbar/undo-buttons.js";
 import { pushRedo } from "../../lib/refs/undo-redo.svelte.js";
-import { setUpdateFrozen } from "../../lib/update-freeze.js";
 
 let host: RepositoryReadHost;
 
@@ -134,19 +133,6 @@ describe("the undo and redo keys", () => {
 			);
 			onTestFinished(() => dialog.remove());
 			dialog.setAttribute("open", "");
-
-			const notCancelled = await pressUndoKey(document.body, cmdZ);
-
-			expect(notCancelled).toBe(true);
-			expect(history.tip).toBe("tip");
-		});
-
-		it("leaves Cmd+Z alone while an update freezes the app", async () => {
-			const history = new LinearHistory(host, ["root", "parent", "tip"]);
-			const { undo } = showButtonsOver(history);
-			await waitFor(() => expect(undo).toBeEnabled());
-			setUpdateFrozen(true);
-			onTestFinished(() => setUpdateFrozen(false));
 
 			const notCancelled = await pressUndoKey(document.body, cmdZ);
 
