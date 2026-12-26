@@ -59,14 +59,25 @@ const path = $derived(
 		? displayed.path
 		: (tab.repoPath ?? (tab.repoName || "New Tab")),
 );
-const title = $derived(
-	standing ? `${path}\n${standing.says} ${standing.next}` : path,
+const explained = $derived(
+	[
+		path,
+		dirty && "Uncommitted changes",
+		standing && `${standing.says} ${standing.next}`,
+	]
+		.filter(Boolean)
+		.join("\n"),
 );
-const named = $derived.by(() => {
-	if (parent) return `${tab.repoName}, ${tab.repoPath}`;
-
-	return machine || long ? tab.repoName : undefined;
-});
+const named = $derived(
+	[
+		tab.repoName || label.name,
+		parent && tab.repoPath,
+		dirty && "uncommitted changes",
+		standing?.says,
+	]
+		.filter(Boolean)
+		.join(", "),
+);
 
 $effect(() => {
 	const of = tab.repoPath;
@@ -96,9 +107,9 @@ function showMenu(event: MouseEvent) {
 	<Tab
 		variant="framed"
 		{tabindex}
-		aria-label={named && standing ? `${named}, ${standing.says}` : named}
+		aria-label={named}
 		selected={active}
-		tooltip={title}
+		tooltip={explained}
 		onmousedown={onpress}
 		{onkeydown}
 		oncontextmenu={showMenu}

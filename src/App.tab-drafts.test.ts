@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFile, makeMergeSides } from "./__tests__/helpers/factories.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
+import { tabNamed } from "./__tests__/helpers/tab-strip-parts.js";
 import { REPO_CHANGE_DELAY_MS } from "./lib/coalesced-task.js";
 import { toasts } from "./lib/toast.svelte.js";
 
@@ -109,7 +110,7 @@ describe("tabs with unsaved merge output", () => {
 		async (action) => {
 			await app.prepareNextRepository();
 			await app.activate("other");
-			await fireEvent.contextMenu(screen.getByRole("tab", { name: "other" }));
+			await fireEvent.contextMenu(tabNamed("other"));
 			await repliesShown();
 
 			app.host.contextMenu.choose(action);
@@ -117,10 +118,8 @@ describe("tabs with unsaved merge output", () => {
 
 			expect(screen.getByText(/draft.txt in \/active/)).toBeInTheDocument();
 			expect(app.paths("close_repo")).toEqual([]);
-			expect(
-				screen.getByRole("tab", { name: "other", selected: true }),
-			).toBeInTheDocument();
-			expect(screen.getByRole("tab", { name: "active" })).toBeInTheDocument();
+			expect(tabNamed("other")).toHaveAttribute("aria-selected", "true");
+			expect(tabNamed("active")).toBeInTheDocument();
 		},
 	);
 
@@ -134,10 +133,8 @@ describe("tabs with unsaved merge output", () => {
 
 		expect(screen.getByText(/draft.txt in \/active/)).toBeInTheDocument();
 		expect(app.paths("close_repo")).toEqual([]);
-		expect(
-			screen.getByRole("tab", { name: "other", selected: true }),
-		).toBeInTheDocument();
-		expect(screen.getByRole("tab", { name: "active" })).toBeInTheDocument();
+		expect(tabNamed("other")).toHaveAttribute("aria-selected", "true");
+		expect(tabNamed("active")).toBeInTheDocument();
 	});
 
 	it("allows closing after recovering and discarding a draft resolved elsewhere", async () => {

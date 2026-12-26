@@ -26,8 +26,14 @@ export function selectedTab(): string | undefined {
 		.at(0);
 }
 
+/** The tab `name` names, whatever its name goes on to say of its repository. */
 export function tabNamed(name: string | RegExp): HTMLElement {
-	return screen.getByRole("tab", { name });
+	return screen.getByRole("tab", {
+		name:
+			typeof name === "string"
+				? (whole) => `${whole}, `.startsWith(`${name}, `)
+				: name,
+	});
 }
 
 /** The tab reading `text`, whatever longer name assistive tech gives it. */

@@ -44,6 +44,19 @@ describe(TabBar, () => {
 		]);
 	});
 
+	it("says a tab's repository has uncommitted changes, by name and under the pointer", async () => {
+		await ShownTabStrip.show({ tabs, isDirty: (id) => id === "other" });
+
+		const [clean, changed] = screen.getAllByRole("tab");
+		expect(clean).toHaveAccessibleName("trunk");
+		expect(clean).toHaveAttribute("data-tooltip", tabs[0].repoPath);
+		expect(changed).toHaveAccessibleName("other, uncommitted changes");
+		expect(changed).toHaveAttribute(
+			"data-tooltip",
+			`${tabs[1].repoPath}\nUncommitted changes`,
+		);
+	});
+
 	it("keeps each close beside its tab, not inside it", async () => {
 		await ShownTabStrip.show({ tabs });
 
