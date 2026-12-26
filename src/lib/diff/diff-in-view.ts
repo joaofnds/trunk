@@ -7,7 +7,7 @@ import {
 import { type FileKey, fileKey } from "../files/file-status.js";
 import { itemAt } from "../item-at.js";
 
-type DiffTarget =
+export type DiffTarget =
 	| { readonly kind: "file"; readonly path: FileKey }
 	| { readonly kind: "empty" };
 

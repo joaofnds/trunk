@@ -1,6 +1,7 @@
 import { untrack } from "svelte";
 import type { DiffRequestOptions } from "../command-arguments.js";
-import { resolveDiffTarget } from "../diff/diff-in-view.js";
+import type { FileStatus } from "../command-replies.js";
+import { type DiffTarget, resolveDiffTarget } from "../diff/diff-in-view.js";
 import type { LoadedDiff } from "../diff/loaded-diffs.js";
 import {
 	RevisionDetails,
@@ -231,7 +232,7 @@ export class CommitSelection {
 		}
 	}
 
-	#keptFile(files: Parameters<typeof resolveDiffTarget>[1]) {
+	#keptFile(files: readonly FileStatus[]): DiffTarget | null {
 		if (this.#read?.opening !== undefined || this.#fileInView === null) {
 			return null;
 		}
@@ -239,7 +240,7 @@ export class CommitSelection {
 		return resolveDiffTarget(this.#fileInView, files, this.view.treeView());
 	}
 
-	async #openAfterRead(kept: ReturnType<typeof resolveDiffTarget> | null) {
+	async #openAfterRead(kept: DiffTarget | null) {
 		const opening = this.#read?.opening;
 		this.#read = null;
 		if (opening) await opening.open();
