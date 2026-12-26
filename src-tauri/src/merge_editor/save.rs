@@ -110,7 +110,7 @@ fn snapshot<'a>(
     path: &'a str,
 ) -> Result<(WorkingTreeEdit<'a>, git2::IndexConflict, String), TrunkError> {
     let conflict = check_text_sides(repo, path)?;
-    let working = WorkingTreeEdit::open(repo, path).map_err(|_| WorkingTreeEdit::changed())?;
+    let working = WorkingTreeEdit::open(repo, path)?;
     let revision = revision_of(repo, path, working.bytes(), &conflict)?;
 
     Ok((working, conflict, revision))

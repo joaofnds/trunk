@@ -16,11 +16,12 @@ pub struct WorkingTreeEdit<'a> {
 impl<'a> WorkingTreeEdit<'a> {
     /// # Errors
     ///
-    /// Refuses missing files, links and non-regular paths below the workdir.
+    /// Returns `conflict_changed` when a regular file is no longer there, a link in its
+    /// place included, and `io_error` when it will not read.
     pub fn open(repo: &git2::Repository, input: &'a str) -> Result<Self, TrunkError> {
         let path = ValidatedRelativePath::parse(input)?;
-        let directory = open_parent(repo, &path)?;
-        let mut file = open_regular_file(&directory, &path)?;
+        let directory = open_parent(repo, &path).map_err(changed_when_gone)?;
+        let mut file = open_regular_file(&directory, &path).map_err(changed_when_gone)?;
         let permissions = file
             .metadata()
             .map_err(|e| io_error(input, e))?
@@ -81,13 +82,7 @@ impl<'a> WorkingTreeEdit<'a> {
         let mut options = no_link_open_options();
         options.write(true);
 
-        open_regular_file_with(&self.directory, &self.path, &options).map_err(|error| {
-            if error.code == Code::NotFound {
-                Self::changed()
-            } else {
-                error
-            }
-        })
+        open_regular_file_with(&self.directory, &self.path, &options).map_err(changed_when_gone)
     }
 
     #[must_use]
@@ -96,6 +91,14 @@ impl<'a> WorkingTreeEdit<'a> {
             Code::ConflictChanged,
             "This conflict changed after the editor opened. Copy your draft and reopen the file to review it before staging.",
         )
+    }
+}
+
+fn changed_when_gone(error: TrunkError) -> TrunkError {
+    if error.code == Code::NotFound {
+        WorkingTreeEdit::changed()
+    } else {
+        error
     }
 }
 

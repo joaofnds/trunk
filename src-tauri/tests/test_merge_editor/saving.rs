@@ -212,6 +212,24 @@ fn save_merge_result_preserves_a_link_that_replaced_the_working_copy() {
 
 #[cfg(unix)]
 #[test]
+fn save_merge_result_says_why_the_working_copy_cannot_be_read() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let ctx = conflicted_file_txt();
+    let revision = ctx.get_merge_sides("file.txt").unwrap().revision;
+    let file = ctx.repo_path().join("file.txt");
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000)).unwrap();
+
+    let err = ctx
+        .save_merge_draft("file.txt", "resolved content", &revision)
+        .unwrap_err();
+
+    assert_eq!(err.code, Code::IoError);
+    assert_eq!(err.message, "file.txt: Permission denied (os error 13)");
+}
+
+#[cfg(unix)]
+#[test]
 fn save_merge_result_refuses_a_file_inside_a_linked_directory() {
     let ctx = conflicted_on("dir/file.txt");
     let revision = ctx.get_merge_sides("dir/file.txt").unwrap().revision;
