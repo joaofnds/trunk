@@ -44,38 +44,33 @@ impl<'a> GraphRebuild<'a> {
     /// # Panics
     ///
     /// Panics when the cache's lock is poisoned.
-    pub async fn rebuild<F, S>(&self, path: RepoPath, walk: F) -> Result<GraphSnapshot, TrunkError>
-    where
-        F: FnOnce() -> Result<S, TrunkError> + Send + 'static,
-        S: Into<GraphRead> + Send + 'static,
-    {
+    pub async fn rebuild(
+        &self,
+        path: RepoPath,
+        walk: impl FnOnce() -> Result<GraphRead, TrunkError> + Send + 'static,
+    ) -> Result<GraphSnapshot, TrunkError> {
         let session = self.cache.capture_session(&path)?;
 
         self.rebuild_in_session(path, session, walk).await
     }
 
-    pub(crate) async fn rebuild_in_session<F, S>(
+    pub(crate) async fn rebuild_in_session(
         &self,
         path: RepoPath,
         session: u64,
-        walk: F,
-    ) -> Result<GraphSnapshot, TrunkError>
-    where
-        F: FnOnce() -> Result<S, TrunkError> + Send + 'static,
-        S: Into<GraphRead> + Send + 'static,
-    {
+        walk: impl FnOnce() -> Result<GraphRead, TrunkError> + Send + 'static,
+    ) -> Result<GraphSnapshot, TrunkError> {
         let (_gate, ticket) = self.cache.begin_rebuild(&path, session).await?;
-        let read: GraphRead = self.activity.run_blocking(walk).await?.into();
-        if read.changed {
+        let read = self.activity.run_blocking(walk).await?;
+        let Some(refs) = read.ref_state else {
             return self
                 .cache
                 .graphs
                 .lock()
                 .unwrap()
                 .retain_current(&path, ticket);
-        }
+        };
 
-        let refs = read.ref_state;
         let visibility = self.ref_visibility.get(&path);
         let snapshot = self
             .activity

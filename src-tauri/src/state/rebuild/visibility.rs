@@ -28,7 +28,7 @@ impl GraphRebuild<'_> {
                 .activity
                 .run_blocking(move || repository.read_graph()?.laid_out(visibility))
                 .await?;
-            self.publish_relayout(path, snapshot, refs, ticket.requiring_fresh())?;
+            self.publish_relayout(path, snapshot, Some(refs), ticket.requiring_fresh())?;
         }
 
         self.cache.versioned_in_session(path, session)

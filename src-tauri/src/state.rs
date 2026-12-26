@@ -1,7 +1,7 @@
 mod commit_cache;
 mod commit_stats;
 #[cfg(test)]
-mod fixture;
+pub(crate) mod fixture;
 mod graph_cache;
 mod graph_read;
 mod open_repos;

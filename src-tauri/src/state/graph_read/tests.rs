@@ -23,10 +23,10 @@ fn a_capture_retries_until_refs_stop_changing() {
     .unwrap();
 
     assert_eq!(attempts, 3);
-    assert!(!read.changed);
     assert!(read.ref_state.is_some());
     assert!(
-        read.refs
+        read.source
+            .refs
             .values()
             .flatten()
             .any(|label| label.name == "refs/heads/change-2")
@@ -57,11 +57,11 @@ fn a_late_ref_change_is_rechecked_after_the_worktree_observation() {
     .unwrap();
 
     assert_eq!(observations, 2);
-    assert!(!read.changed);
     assert!(read.ref_state.is_some());
-    assert!(read.placement.worktree_dirty);
+    assert!(read.source.placement.worktree_dirty);
     assert!(
-        read.refs
+        read.source
+            .refs
             .values()
             .flatten()
             .any(|label| label.name == "refs/heads/late")
@@ -110,9 +110,8 @@ fn a_changed_fetch_mapping_retries_with_the_current_upstream() {
     .unwrap();
 
     assert_eq!(attempts, 2);
-    assert!(!read.changed);
     assert!(read.ref_state.is_some());
-    assert_eq!(read.placement.tracked_upstream, Some(upstream));
+    assert_eq!(read.source.placement.tracked_upstream, Some(upstream));
 }
 
 #[test]
@@ -138,9 +137,8 @@ fn a_reference_change_during_capture_is_never_stamped_as_current() {
         .unwrap();
     let after = crate::ref_state::RefState::read(&repo).unwrap();
 
-    let read = GraphRead::checked(source, before, after);
+    let read = GraphRead::checked(source, &before, after);
 
-    assert!(read.changed);
     assert!(read.ref_state.is_none());
 }
 

@@ -11,7 +11,8 @@ use super::*;
 use crate::repo_path::fixture::REPO;
 use crate::state::GraphCache;
 use crate::state::fixture::{
-    HeldRebuild, activity, cache_holding, tagged_graph, two_root_source_with_topic_tip,
+    HeldRebuild, activity, cache_holding, read_undisturbed, tagged_graph,
+    two_root_source_with_topic_tip,
 };
 
 type Queued<'a> = Pin<Box<dyn Future<Output = Result<(), TrunkError>> + 'a>>;
@@ -26,7 +27,7 @@ fn a_rebuild<'a>(
         GraphRebuild::new(activity(), cache, visibility)
             .rebuild(REPO.clone(), move || {
                 ran.store(true, Ordering::Release);
-                Ok(GraphSource::default())
+                Ok(read_undisturbed(GraphSource::default()))
             })
             .await
             .map(drop)
@@ -44,7 +45,7 @@ fn a_rebuild_in_the_current_session<'a>(
         GraphRebuild::new(activity(), cache, visibility)
             .rebuild_in_session(REPO.clone(), session, move || {
                 ran.store(true, Ordering::Release);
-                Ok(GraphSource::default())
+                Ok(read_undisturbed(GraphSource::default()))
             })
             .await
             .map(drop)

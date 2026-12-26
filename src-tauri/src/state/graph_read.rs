@@ -23,9 +23,9 @@ pub(super) fn read_graph_with_capture(
         let before = RefState::read(repo)?;
         let source = capture(repo)?;
         let after = RefState::read(repo)?;
-        let read = GraphRead::checked(source, before, after);
+        let read = GraphRead::checked(source, &before, after);
         remaining -= 1;
-        if !read.changed || remaining == 0 {
+        if read.ref_state.is_some() || remaining == 0 {
             return Ok(read);
         }
     }
@@ -34,51 +34,30 @@ pub(super) fn read_graph_with_capture(
 #[derive(Debug)]
 pub struct GraphRead {
     pub source: GraphSource,
+    /// `None` when the refs moved while the graph was captured.
     pub(super) ref_state: Option<RefState>,
-    pub(super) changed: bool,
 }
 
 impl GraphRead {
     pub(super) fn laid_out(
         self,
         visibility: RefVisibility,
-    ) -> Result<(GraphSnapshot, Option<RefState>), TrunkError> {
-        if self.changed {
-            return Err(TrunkError::new(
+    ) -> Result<(GraphSnapshot, RefState), TrunkError> {
+        let ref_state = self.ref_state.ok_or_else(|| {
+            TrunkError::new(
                 Code::GraphChanged,
                 "Repository changed while refreshing its graph",
-            ));
-        }
+            )
+        })?;
 
-        Ok((GraphSnapshot::new(self.source, visibility), self.ref_state))
+        Ok((GraphSnapshot::new(self.source, visibility), ref_state))
     }
 
-    pub(super) fn checked(source: GraphSource, before: RefState, after: RefState) -> Self {
-        let changed = before != after;
+    pub(super) fn checked(source: GraphSource, before: &RefState, after: RefState) -> Self {
         Self {
             source,
-            ref_state: (!changed).then_some(after),
-            changed,
+            ref_state: (*before == after).then_some(after),
         }
-    }
-}
-
-#[cfg(any(test, feature = "test-util"))]
-impl From<GraphSource> for GraphRead {
-    fn from(source: GraphSource) -> Self {
-        Self {
-            source,
-            ref_state: None,
-            changed: false,
-        }
-    }
-}
-
-impl std::ops::Deref for GraphRead {
-    type Target = GraphSource;
-
-    fn deref(&self) -> &Self::Target {
-        &self.source
     }
 }
 

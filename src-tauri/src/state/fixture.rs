@@ -9,6 +9,7 @@ use trunk_git::placement::PlacementInput;
 
 use super::graph_read::read_graph_with_capture;
 use super::{CommitCache, GraphCache, GraphRead, GraphRebuild, RefVisibilityState, read_graph};
+use crate::ref_state::RefState;
 use crate::repo_path::RepoPath;
 use crate::repo_path::fixture::REPO;
 
@@ -98,6 +99,20 @@ pub(super) fn two_root_source_with_topic_tip() -> GraphSource {
     }
 }
 
+pub(super) fn refs_of_an_empty_repository() -> RefState {
+    let directory = tempfile::tempdir().unwrap();
+    let repo = git2::Repository::init_bare(directory.path()).unwrap();
+
+    RefState::read(&repo).unwrap()
+}
+
+/// What a capture of `source` answers when no ref moved under it.
+pub(crate) fn read_undisturbed(source: GraphSource) -> GraphRead {
+    let refs = refs_of_an_empty_repository();
+
+    GraphRead::checked(source, &refs, refs.clone())
+}
+
 pub(super) fn tagged_graph(tag: &str) -> GraphSnapshot {
     let mut visibility = RefVisibility::default();
     visibility.hidden_refs.insert(format!("refs/tags/{tag}"));
@@ -171,7 +186,7 @@ impl HeldRebuild {
                     move || {
                         started.send(()).unwrap();
                         resumed.recv().unwrap();
-                        Ok(captured)
+                        Ok(read_undisturbed(captured))
                     },
                 ),
             )

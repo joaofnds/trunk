@@ -5,7 +5,8 @@ use trunk_git::error::Code;
 use super::*;
 use crate::repo_path::fixture::REPO;
 use crate::state::fixture::{
-    HeldRebuild, activity, cache_holding, oid, tagged_graph, two_root_source_with_topic_tip,
+    HeldRebuild, activity, cache_holding, oid, read_undisturbed, tagged_graph,
+    two_root_source_with_topic_tip,
 };
 use crate::state::{CommitCache, GraphCache, RefVisibilityState};
 
@@ -81,7 +82,9 @@ fn a_toggle_from_a_closed_session_cannot_hide_refs_after_reopening() {
             .await
             .unwrap_err();
         let graph = rebuild
-            .rebuild(REPO.clone(), || Ok(two_root_source_with_topic_tip()))
+            .rebuild(REPO.clone(), || {
+                Ok(read_undisturbed(two_root_source_with_topic_tip()))
+            })
             .await
             .unwrap();
         (error, graph)

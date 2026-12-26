@@ -7,8 +7,8 @@ use super::*;
 use crate::repo_path::fixture::REPO;
 use crate::state::GraphCache;
 use crate::state::fixture::{
-    HeldRebuild, activity, cache_holding, capture_repository, oid, read_while_refs_move,
-    tagged_graph, two_root_source_with_topic_tip,
+    HeldRebuild, activity, cache_holding, capture_repository, oid, read_undisturbed,
+    read_while_refs_move, tagged_graph, two_root_source_with_topic_tip,
 };
 
 mod queued;
@@ -22,9 +22,9 @@ fn a_rebuild_lays_out_under_the_visibility_set_for_the_path() {
     ref_visibility.set(REPO.clone(), hidden.clone());
     let rebuild = GraphRebuild::new(activity(), &cache, &ref_visibility);
 
-    tauri::async_runtime::block_on(
-        rebuild.rebuild(REPO.clone(), || Ok(two_root_source_with_topic_tip())),
-    )
+    tauri::async_runtime::block_on(rebuild.rebuild(REPO.clone(), || {
+        Ok(read_undisturbed(two_root_source_with_topic_tip()))
+    }))
     .unwrap();
 
     let snapshot = cache.snapshot(&REPO).unwrap();
@@ -58,7 +58,7 @@ fn another_repos_graph_refreshed_mid_rebuild_is_not_rolled_back() {
             .lock()
             .unwrap()
             .insert(&concurrently_refreshed, tagged_graph("9"));
-        Ok(GraphSource::default())
+        Ok(read_undisturbed(GraphSource::default()))
     }))
     .unwrap();
 
@@ -87,9 +87,7 @@ fn a_failed_rebuild_leaves_the_cache_untouched() {
     let rebuild = GraphRebuild::new(activity(), &cache, &ref_visibility);
 
     let err = tauri::async_runtime::block_on(
-        rebuild.rebuild(walked.clone(), || -> Result<GraphSource, _> {
-            Err(TrunkError::new(Code::IoError, "no"))
-        }),
+        rebuild.rebuild(walked.clone(), || Err(TrunkError::new(Code::IoError, "no"))),
     )
     .unwrap_err();
 
@@ -120,7 +118,7 @@ fn a_capture_the_refs_moved_under_is_not_published() {
         GraphRebuild::new(activity(), &cache, &visibility).rebuild(REPO.clone(), move || {
             Ok(GraphRead::checked(
                 two_root_source_with_topic_tip(),
-                before,
+                &before,
                 after,
             ))
         }),

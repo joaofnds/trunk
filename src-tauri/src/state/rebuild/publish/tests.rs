@@ -8,8 +8,8 @@ use super::*;
 use crate::repo_path::RepoPath;
 use crate::repo_path::fixture::REPO;
 use crate::state::fixture::{
-    HeldRebuild, activity, cache_holding, cache_of, capture_repository, tagged_graph,
-    two_root_source_with_topic_tip,
+    HeldRebuild, activity, cache_holding, cache_of, capture_repository, read_undisturbed,
+    refs_of_an_empty_repository, tagged_graph, two_root_source_with_topic_tip,
 };
 use crate::state::{CommitCache, GraphCache, OpenRepo, RefVisibilityState};
 
@@ -78,7 +78,7 @@ fn a_refresh_raced_by_a_local_write_keeps_the_previous_graph() {
             &REPO,
             ticket,
             tagged_graph("2"),
-            None,
+            refs_of_an_empty_repository(),
         ));
 
     assert_eq!(result.unwrap_err().code, Code::GraphChanged);
@@ -97,8 +97,9 @@ fn count_publications(cache: &CommitCache) -> Arc<AtomicUsize> {
 
 fn rebuild(cache: &CommitCache, visibility: &RefVisibilityState) -> GraphSnapshot {
     tauri::async_runtime::block_on(
-        GraphRebuild::new(activity(), cache, visibility)
-            .rebuild(REPO.clone(), || Ok(GraphSource::default())),
+        GraphRebuild::new(activity(), cache, visibility).rebuild(REPO.clone(), || {
+            Ok(read_undisturbed(GraphSource::default()))
+        }),
     )
     .unwrap()
 }

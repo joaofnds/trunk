@@ -115,14 +115,14 @@ fn refresh(
     repository: &OpenRepo,
     previous: Option<(GraphSnapshot, RefState)>,
     visibility: RefVisibility,
-) -> Result<(GraphSnapshot, Option<RefState>), TrunkError> {
+) -> Result<(GraphSnapshot, RefState), TrunkError> {
     let mut repo = git2::Repository::open(repository.location())?;
     if let Some((snapshot, captured)) = previous
         && RefState::read(&repo)? == captured
     {
         let dirty = trunk_git::status::worktree_dirty(&repo);
         if RefState::read(&repo)? == captured {
-            return Ok((snapshot.with_worktree_dirty(dirty), Some(captured)));
+            return Ok((snapshot.with_worktree_dirty(dirty), captured));
         }
     }
 

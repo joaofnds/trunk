@@ -12,7 +12,7 @@ impl GraphRebuild<'_> {
         path: &RepoPath,
         ticket: GraphTicket,
         mut snapshot: GraphSnapshot,
-        refs: Option<RefState>,
+        refs: RefState,
     ) -> Result<GraphSnapshot, TrunkError> {
         for _ in 0..3 {
             let visibility = self.ref_visibility.get(path);
@@ -27,7 +27,7 @@ impl GraphRebuild<'_> {
             let visibility = self.ref_visibility.0.lock().unwrap();
             if visibility.get(path).cloned().unwrap_or_default() == *snapshot.visibility() {
                 let mut cache = self.cache.graphs.lock().unwrap();
-                let publication = cache.publish(path, ticket, snapshot, refs)?;
+                let publication = cache.publish(path, ticket, snapshot, Some(refs))?;
                 drop(cache);
                 drop(visibility);
 

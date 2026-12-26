@@ -8,6 +8,7 @@ use super::super::fixture::{
 };
 use super::*;
 use crate::repo_path::fixture::REPO;
+use crate::state::fixture::read_undisturbed;
 use crate::state::{GraphRebuild, RefVisibilityState, StatsCache};
 
 #[test]
@@ -66,7 +67,7 @@ fn stats_completed_across_a_revision_change_are_reused() {
             async move {
                 computations.fetch_add(1, Ordering::Relaxed);
                 GraphRebuild::new(activity(), cache, visibility)
-                    .rebuild(REPO.clone(), || Ok(source()))
+                    .rebuild(REPO.clone(), || Ok(read_undisturbed(source())))
                     .await?;
                 Ok(computed)
             }
@@ -115,7 +116,7 @@ fn stats_from_a_closed_opening_session_are_discarded() {
                 stored.0.lock().unwrap().forget(&REPO);
                 cache.open_session(&REPO);
                 GraphRebuild::new(activity(), cache, visibility)
-                    .rebuild(REPO.clone(), || Ok(source()))
+                    .rebuild(REPO.clone(), || Ok(read_undisturbed(source())))
                     .await?;
                 Ok(computed)
             }
