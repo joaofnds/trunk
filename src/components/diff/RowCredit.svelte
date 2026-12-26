@@ -38,7 +38,7 @@ function fits({
 	const range = code.ownerDocument.createRange();
 	range.selectNodeContents(code);
 	// The line's break mark runs past every window's edge, so it is always under the credit.
-	const breakMark = code.querySelector(".line-end");
+	const breakMark = code.querySelector("[data-line-end]");
 	if (breakMark) range.setEndBefore(breakMark);
 
 	return (

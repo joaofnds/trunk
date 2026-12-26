@@ -299,6 +299,8 @@ async function copyShown() {
 	<div
 		bind:this={body}
 		onscroll={scroll.onscroll}
+		data-testid="review-body"
+		data-thread-scroll
 		class="review-body flex flex-col flex-1 min-h-0 overflow-auto pb-6 bg-bg text-text text-callout leading-normal"
 	>
 		{#if all.length === 0}

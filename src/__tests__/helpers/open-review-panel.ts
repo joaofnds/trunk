@@ -6,10 +6,7 @@ function reviewPanel(): HTMLElement {
 }
 
 export function reviewScroll(): HTMLElement {
-	const body = reviewPanel().querySelector<HTMLElement>(".review-body");
-	if (!body) throw new Error("the review has no scroll body");
-
-	return body;
+	return within(reviewPanel()).getByTestId("review-body");
 }
 
 export function currentThread(): HTMLElement {

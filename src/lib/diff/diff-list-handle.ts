@@ -2,6 +2,7 @@ import type { ThreadReadingPosition } from "../review/diff-thread-position.js";
 
 export interface DiffListHandle {
 	isReady(): boolean;
+	focus(): void;
 	readingThread(): ThreadReadingPosition | null;
 	restoreThread(position: ThreadReadingPosition): boolean;
 	preservePosition(update: () => void): void;

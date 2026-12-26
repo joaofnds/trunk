@@ -63,7 +63,7 @@ interface ColumnPansView {
 	readonly columns: GraphColumns;
 	readonly laneCount: () => number;
 	readonly viewport: () => HTMLElement | null;
-	readonly messageHeader: () => HTMLElement | null;
+	readonly messageWidth: () => number;
 	readonly trackRows: () => void;
 }
 
@@ -157,12 +157,12 @@ export class ColumnPans {
 	}
 
 	#messagePan(): ColumnPan {
-		const { columns, messageHeader } = this.view;
+		const { columns, messageWidth } = this.view;
 
 		return columnPan({
 			band: () => ({
 				start: columns.graphStart + columns.graphWidth,
-				width: messageHeader()?.getBoundingClientRect().width ?? 0,
+				width: messageWidth(),
 			}),
 			offset: () => this.#messageOffset,
 			range: () => this.#messageOverrun(),

@@ -101,6 +101,10 @@ export class VirtualizedDiff implements DiffNav {
 		return this.ready && (this.deps.list()?.isReady() ?? false);
 	}
 
+	focus(): void {
+		this.deps.list()?.focus();
+	}
+
 	readingLine(): ReadingLine | null {
 		return this.#reading.line;
 	}

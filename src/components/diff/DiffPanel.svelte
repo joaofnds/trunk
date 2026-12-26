@@ -144,7 +144,6 @@ let {
 	onlinehistory,
 	headCommit = null,
 }: Props = $props();
-let panel: HTMLDivElement;
 let find = $state<DiffFind | null>(null);
 let viewer = $state<DiffViewer | null>(null);
 const nav = $derived<DiffNav | null>(viewer?.nav() ?? null);
@@ -328,12 +327,6 @@ export function jumpToThread(thread: Thread, line: number, side: Side) {
 	jump.to({ line, side, threadId: thread.id });
 }
 
-function focusDiff() {
-	panel
-		.querySelector<HTMLElement>(".exact-virtual-viewport")
-		?.focus({ preventScroll: true });
-}
-
 function openCredit(author: LineAuthor) {
 	if (shown.version) history?.showLastChange(author, shown.version);
 }
@@ -454,7 +447,6 @@ function changeFile(action: StagingAction) {
 {/snippet}
 
 <div
-	bind:this={panel}
 	{@attach findScope(openFind, () => find?.closeFind() ?? false)}
 	class="h-full flex flex-col overflow-hidden bg-surface"
 >
@@ -512,7 +504,6 @@ function changeFile(action: StagingAction) {
 	>
 		<DiffFind
 			bind:this={find}
-			{focusDiff}
 			source={nav}
 			subject={shown.subject}
 			enabled={keysActive &&

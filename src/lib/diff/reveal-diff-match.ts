@@ -16,10 +16,10 @@ function revealOffset({
 	return Math.max(0, end - visibleEnd);
 }
 
-export function revealDiffMatch(mark: HTMLElement): void {
-	const viewport = mark.closest<HTMLElement>(".exact-virtual-viewport");
-	if (!viewport) return;
-
+export function revealDiffMatch(
+	mark: HTMLElement,
+	viewport: HTMLElement,
+): void {
 	const clip = viewport.getBoundingClientRect();
 	const match = mark.getBoundingClientRect();
 	const dy = revealOffset({
@@ -30,7 +30,7 @@ export function revealDiffMatch(mark: HTMLElement): void {
 	});
 	if (dy) viewport.scrollTop += dy;
 
-	const pan = mark.closest(".split-pan");
+	const pan = mark.closest("[data-split-pan]");
 	const window = pan?.parentElement?.getBoundingClientRect();
 	const bounds = window ?? clip;
 	const dx = revealOffset({

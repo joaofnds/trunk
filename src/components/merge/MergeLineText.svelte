@@ -54,7 +54,9 @@ const trailing = $derived(
 		{/each}
 	{:else}
 		<MergeText {text} {showInvisibles} trailingStart={trailing} />
-	{/if}<span class="line-end" aria-hidden="true">{"\t"}</span></span
+	{/if}<span class="line-end" data-line-end aria-hidden="true"
+		>{"\t"}</span
+	></span
 >
 
 <style>

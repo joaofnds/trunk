@@ -80,7 +80,7 @@ export { diffLineText };
 		><span>{@render tokens(line, invisibles, match.end)}</span>
 	{:else}
 		{@render tokens(line, invisibles)}
-	{/if}<span class="line-end" aria-hidden="true">{"\t"}</span>
+	{/if}<span class="line-end" data-line-end aria-hidden="true">{"\t"}</span>
 {/snippet}
 
 <style>

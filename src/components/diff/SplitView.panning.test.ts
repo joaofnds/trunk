@@ -43,7 +43,7 @@ describe(SplitView, () => {
 			row.style.setProperty("--max-r", `${half + 488}px`);
 
 			const pans = Array.from(
-				row.querySelectorAll(".split-pan"),
+				row.querySelectorAll("[data-split-pan]"),
 				(pan) => getComputedStyle(pan).transform,
 			);
 
@@ -53,13 +53,13 @@ describe(SplitView, () => {
 		it("moves the code inside a window that clips it and stays put", () => {
 			showSideBySide();
 
-			const codeWindow = shown(".split-window");
+			const codeWindow = shown("[data-split-window]");
 
 			expect(codeWindow).toHaveClass("overflow-clip");
 			expect(getComputedStyle(codeWindow).transform).not.toContain(
 				"translateX",
 			);
-			expect(codeWindow).toContainElement(shown(".split-pan"));
+			expect(codeWindow).toContainElement(shown("[data-split-pan]"));
 		});
 
 		it("leaves the line numbers where they are", () => {
@@ -68,7 +68,7 @@ describe(SplitView, () => {
 			const numbers = shown(".gutter-num");
 
 			expect(getComputedStyle(numbers).transform).not.toContain("translateX");
-			expect(numbers.closest(".split-pan")).toBeNull();
+			expect(numbers.closest("[data-split-pan]")).toBeNull();
 		});
 
 		it("counts the numbers and margins of a half in how far it pans", () => {
@@ -106,14 +106,14 @@ describe(SplitView, () => {
 		it("keeps the code as wide as its window when on", () => {
 			showSideBySide({ preferences: preferencesWith({ wordWrap: true }) });
 
-			expect(shown(".split-pan")).toHaveClass("w-full");
-			expect(shown(".split-pan")).not.toHaveClass("w-max");
+			expect(shown("[data-split-pan]")).toHaveClass("w-full");
+			expect(shown("[data-split-pan]")).not.toHaveClass("w-max");
 		});
 
 		it("lets the code be as wide as its text when off", () => {
 			showSideBySide({ preferences: preferencesWith({ wordWrap: false }) });
 
-			expect(shown(".split-pan")).toHaveClass("w-max");
+			expect(shown("[data-split-pan]")).toHaveClass("w-max");
 		});
 	});
 
@@ -125,7 +125,7 @@ describe(SplitView, () => {
 			});
 			const mark = screen.getByRole("mark");
 			const viewport = mark.closest<HTMLElement>(DIFF_VIEWPORT);
-			const pan = mark.closest<HTMLElement>(".split-pan");
+			const pan = mark.closest<HTMLElement>("[data-split-pan]");
 			assert(viewport && pan?.parentElement);
 			setLayout(pan.parentElement, { left: 60, width: 380 });
 			setLayout(pan, { left: -240, width: 680 });

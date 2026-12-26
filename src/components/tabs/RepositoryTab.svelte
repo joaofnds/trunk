@@ -142,7 +142,7 @@ function showMenu(event: MouseEvent) {
 					<span class="dirty-dot"></span>
 				{/if}
 				{#if !cut}
-					<span class="tab-close inline-flex opacity-0">
+					<span class="tab-close inline-flex opacity-0" data-tab-close>
 						<Button
 							icon
 							size="xs"

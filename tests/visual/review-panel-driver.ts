@@ -45,7 +45,7 @@ class ReviewPanelDriver {
 	) {}
 
 	private get scroller(): Locator {
-		return this.panel.locator(".review-body");
+		return this.panel.getByTestId("review-body");
 	}
 
 	async scrollToReply(reply: number): Promise<number> {

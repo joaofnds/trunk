@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
+import { reviewScroll } from "./open-review-panel.js";
 import { press } from "./press-button.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepoViewSelection } from "./repo-view-selection.js";
@@ -66,12 +67,7 @@ export class ReviewingReader {
 	}
 
 	get threads(): HTMLElement {
-		const body = screen
-			.getByRole("region", { name: "Review threads" })
-			.querySelector<HTMLElement>(".review-body");
-		if (!body) throw new Error("the review panel has no threads to scroll");
-
-		return body;
+		return reviewScroll();
 	}
 
 	/** A browser takes the focus off the hidden panel by the next frame. jsdom

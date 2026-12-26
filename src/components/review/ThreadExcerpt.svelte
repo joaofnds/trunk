@@ -74,7 +74,9 @@ async function toggle(control: HTMLElement) {
 							{:else}
 								{line.content}
 							{/if}</span
-						><span class="line-end" aria-hidden="true">{"\t"}</span></span
+						><span class="line-end" data-line-end aria-hidden="true"
+							>{"\t"}</span
+						></span
 					>
 				</div>
 			{/each}

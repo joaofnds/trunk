@@ -11,6 +11,7 @@ export interface DiffNav {
 	searchRows(): readonly DiffRow[];
 	revealSearchRow(row: number, onrevealed: (mark: HTMLElement) => void): void;
 	isReady(): boolean;
+	focus(): void;
 	scrollToHunk(hunkIndex: number): void;
 	scrollToLine(line: HunkLine): void;
 	scrollToThread(start: ThreadStart): boolean;

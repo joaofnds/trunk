@@ -14,6 +14,7 @@ import { indexOfCommit, WipRow } from "./wip-row.js";
 const PAGE_ATTEMPT_BUDGET = 3;
 
 export interface GraphList {
+	scroller(): HTMLElement | undefined;
 	reveal(index: number): void;
 }
 
@@ -27,7 +28,6 @@ export interface GraphPlace {
 interface GraphScrollerView {
 	readonly pages: GraphPages;
 	readonly list: () => GraphList | null;
-	readonly viewport: () => HTMLElement | null;
 	readonly mountedRow: (index: number) => Element | null;
 }
 
@@ -63,7 +63,7 @@ export class GraphScroller {
 	}
 
 	rowsPerPage(): number {
-		const height = this.view.viewport()?.clientHeight ?? 0;
+		const height = this.view.list()?.scroller()?.clientHeight ?? 0;
 		return Math.max(1, Math.floor(height / this.rowHeight) - 1);
 	}
 
@@ -75,7 +75,7 @@ export class GraphScroller {
 		const index = await this.#loadRow(oid, isCurrent);
 		if (!isCurrent() || index < 0) return;
 
-		const viewport = this.view.viewport();
+		const viewport = this.view.list()?.scroller();
 		viewport?.scrollTo({
 			top: centredRowTop(index, this.#geometry(viewport)),
 			behavior: "smooth",
@@ -92,7 +92,7 @@ export class GraphScroller {
 	}
 
 	place(): GraphPlace | null {
-		const viewport = this.view.viewport();
+		const viewport = this.view.list()?.scroller();
 		if (!viewport) return null;
 
 		const top = viewport.scrollTop;
@@ -108,11 +108,14 @@ export class GraphScroller {
 		const found = this.#indexOf(oid);
 		const moved = found < 0 ? 0 : found - index;
 
-		this.view.viewport()?.scrollTo({ top: top + moved * this.rowHeight });
+		this.view
+			.list()
+			?.scroller()
+			?.scrollTo({ top: top + moved * this.rowHeight });
 	}
 
 	holdPlace(): (isCurrent: () => boolean) => Promise<void> {
-		const viewport = this.view.viewport();
+		const viewport = this.view.list()?.scroller();
 		const held = this.place();
 		const isUnmoved = this.watch();
 
@@ -183,7 +186,7 @@ export class GraphScroller {
 
 	async #openAt(index: number): Promise<void> {
 		await tick();
-		const viewport = this.view.viewport();
+		const viewport = this.view.list()?.scroller();
 		viewport?.scrollTo({
 			top: openingScrollTop(index, this.#geometry(viewport)),
 		});

@@ -73,6 +73,10 @@ export function isReady(): boolean {
 	return heights.ready;
 }
 
+export function focus(): void {
+	viewport.element?.focus({ preventScroll: true });
+}
+
 export function topIndex(): number {
 	return viewport.topIndex();
 }
@@ -146,6 +150,7 @@ export function revealSearchRow(
 
 <section
 	data-testid="diff-viewport"
+	data-thread-scroll
 	aria-label="Diff content"
 	class="exact-virtual-viewport h-full overflow-x-auto overflow-y-auto overscroll-x-none"
 	tabindex="-1"

@@ -118,18 +118,10 @@ let containerRef = $state<HTMLDivElement | null>(null);
 let header = $state<GraphHeader | null>(null);
 let listRef = $state<GraphList | null>(null);
 
-function listViewport(): HTMLElement | null {
-	return (
-		containerRef?.querySelector<HTMLElement>(".virtual-list-viewport") ?? null
-	);
-}
-
 const syncTableScroll = createHorizontalScrollSync();
 
 $effect(() => {
-	if (!listRef) return;
-
-	const viewport = listViewport();
+	const viewport = listRef?.scroller();
 	if (!viewport) return;
 
 	return syncTableScroll(viewport).destroy;
@@ -164,11 +156,8 @@ const columns = new GraphColumns({
 const pans = new ColumnPans({
 	columns,
 	laneCount: () => pages.laneCount,
-	viewport: () => (listRef ? listViewport() : null),
-	messageHeader: () =>
-		containerRef?.querySelector<HTMLElement>(
-			"[data-testid=column-header] > [data-column=message]",
-		) ?? null,
+	viewport: () => listRef?.scroller() ?? null,
+	messageWidth: () => header?.messageWidth() ?? 0,
 	trackRows() {
 		void pages.rows;
 		void wipMessage;
@@ -186,7 +175,6 @@ const stats = new GraphDiffStats({
 const scroller = new GraphScroller({
 	pages: untrack(() => pages),
 	list: () => listRef,
-	viewport: listViewport,
 	mountedRow: (index) =>
 		containerRef?.querySelector(`[data-original-index="${index}"]`) ?? null,
 });

@@ -97,6 +97,11 @@ const HEADERS: readonly ColumnHeader[] = [
 ];
 
 let header = $state<HTMLElement | null>(null);
+let messageCell = $state<HTMLElement | null>(null);
+
+export function messageWidth(): number {
+	return messageCell?.getBoundingClientRect().width ?? 0;
+}
 
 export async function openMenu(event: MouseEvent) {
 	if (!(event.target instanceof Node) || !header?.contains(event.target)) {
@@ -169,6 +174,7 @@ function refit(column: SizedColumn) {
 					</div>
 				{:else}
 					<div
+						bind:this={messageCell}
 						class="relative flex-1 overflow-hidden whitespace-nowrap"
 						data-column={col.key}
 						style:padding="0 {COLUMN_PADDING_X}px"

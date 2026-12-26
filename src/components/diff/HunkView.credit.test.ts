@@ -91,7 +91,7 @@ describe(HunkView, () => {
 
 		it("is drawn beside a short line though its break mark runs under it", async () => {
 			drawTextAt((range) =>
-				Array.from(document.querySelectorAll(".line-end")).some((mark) =>
+				Array.from(document.querySelectorAll("[data-line-end]")).some((mark) =>
 					range.intersectsNode(mark),
 				)
 					? [{ left: 0, right: 900, top: 0, bottom: 16 }]

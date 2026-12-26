@@ -126,9 +126,10 @@ const match = $derived(
 		>
 	{/if}
 	{#if half}
-		<div class="split-window flex-1 min-w-0 overflow-clip">
+		<div data-split-window class="flex-1 min-w-0 overflow-clip">
 			<div
-				class="split-pan min-w-full"
+				data-split-pan
+				class="min-w-full"
 				class:pan-left={half === "old"}
 				class:pan-right={half === "new"}
 				class:w-full={layout.view.wrapActive}

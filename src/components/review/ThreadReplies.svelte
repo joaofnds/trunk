@@ -125,9 +125,7 @@ $effect(() => {
 	const timelineList = list;
 	const count = earlierEntries.length;
 	const recent = timelineList?.children.item(count);
-	const viewport = timelineList?.closest<HTMLElement>(
-		".exact-virtual-viewport, .review-body, [data-thread-scroll]",
-	);
+	const viewport = timelineList?.closest<HTMLElement>("[data-thread-scroll]");
 	if (!expanded || count === 0 || !timelineList || !recent || !viewport) {
 		earlierHistoryExceedsViewport = false;
 		return;

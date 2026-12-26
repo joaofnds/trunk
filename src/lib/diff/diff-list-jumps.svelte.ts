@@ -41,9 +41,10 @@ export class DiffListJumps {
 			void tick().then(() => {
 				const mark =
 					this.viewport.rows?.querySelector<HTMLElement>("[data-diff-match]");
-				if (!this.viewport.element || !mark) return;
+				const viewport = this.viewport.element;
+				if (!viewport || !mark) return;
 
-				revealDiffMatch(mark);
+				revealDiffMatch(mark, viewport);
 				// A second Find step can arrive before the native scroll event.
 				flushSync(() => this.viewport.follow());
 				onrevealed(mark);

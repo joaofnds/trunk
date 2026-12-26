@@ -9,10 +9,9 @@ interface Props {
 	source: DiffNav | null;
 	subject: string;
 	enabled: boolean;
-	focusDiff: () => void;
 }
 
-let { source, subject, enabled, focusDiff }: Props = $props();
+let { source, subject, enabled }: Props = $props();
 let open = $derived.by(() => {
 	void subject;
 	void enabled;
@@ -60,7 +59,7 @@ $effect(() => {
 });
 
 function avoidCoveringMatch(mark: HTMLElement) {
-	bar?.avoidCovering(mark, mark.closest(".split-window"));
+	bar?.avoidCovering(mark, mark.closest("[data-split-window]"));
 }
 
 /** Stepping stays on a match that is alone, which the reader may have scrolled
@@ -80,7 +79,7 @@ export function closeFind(): boolean {
 	if (previousFocus?.isConnected && previousFocus !== document.body) {
 		previousFocus.focus({ preventScroll: true });
 	} else {
-		focusDiff();
+		source?.focus();
 	}
 	previousFocus = null;
 	return true;

@@ -305,7 +305,7 @@ it("scrolls a thread clear of the branch, commit and file bars above it", async 
 	const { container } = await host.open();
 	container.style.setProperty("--bar-h", "32px");
 
-	expect(container.querySelector(".review-body")).toHaveStyle({
+	expect(screen.getByTestId("review-body")).toHaveStyle({
 		"scroll-padding-top": "96px",
 	});
 });

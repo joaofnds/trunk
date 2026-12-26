@@ -89,7 +89,7 @@ export class StripDrag {
 			return;
 		}
 
-		if (event.target.closest(".tab-close")) return;
+		if (event.target.closest("[data-tab-close]")) return;
 
 		const { elements, folds } = this.view;
 		const slot = event.target.closest<HTMLElement>("[data-slot-key]");

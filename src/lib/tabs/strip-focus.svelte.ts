@@ -31,7 +31,7 @@ export class StripFocus {
 		const target = event.target;
 		if (!(target instanceof HTMLElement)) return;
 
-		const slot = target.closest<HTMLElement>(".strip-slot");
+		const slot = target.closest<HTMLElement>("[data-slot-key]");
 		const key = slot?.dataset.slotKey;
 		this.#chip = slot?.dataset.kind === "tab" ? undefined : key;
 		if (!slot || !key || !target.matches(":focus-visible")) return;
@@ -45,7 +45,10 @@ export class StripFocus {
 
 	navigate(event: KeyboardEvent) {
 		const target = event.target;
-		if (!(target instanceof HTMLElement) || target.closest(".tab-close")) {
+		if (
+			!(target instanceof HTMLElement) ||
+			target.closest("[data-tab-close]")
+		) {
 			return;
 		}
 
@@ -77,7 +80,7 @@ export class StripFocus {
 				: null;
 		if (!this.#focused) return;
 
-		const slot = this.#focused.closest<HTMLElement>(".strip-slot");
+		const slot = this.#focused.closest<HTMLElement>("[data-slot-key]");
 		this.#followsSelection =
 			this.#focused.getAttribute("aria-selected") === "true" ||
 			!slots.some(({ key }) => key === slot?.dataset.slotKey);

@@ -134,6 +134,10 @@ const measureRows: Attachment<HTMLElement> = (rows) => {
 	return () => observer.disconnect();
 };
 
+export function scroller(): HTMLElement | undefined {
+	return viewport;
+}
+
 export function reveal(index: number): void {
 	if (!viewport) return;
 

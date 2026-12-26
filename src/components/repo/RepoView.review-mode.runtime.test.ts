@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { reviewScroll } from "../../__tests__/helpers/open-review-panel.js";
 import {
 	clickCommit,
 	RepoViewHost,
@@ -44,32 +45,24 @@ describe("RepoView in review mode", () => {
 	});
 
 	describe("when another review is shown", () => {
-		const scroller = () => {
-			const body = screen
-				.getByRole("region", { name: "Review threads" })
-				.querySelector<HTMLElement>(".review-body");
-			if (!body) throw new Error("the review panel has no threads to scroll");
-
-			return body;
-		};
 		let reviews: TwoReviews;
 
 		beforeEach(async () => {
 			reviews = new TwoReviews(host);
 			await host.openRepository({ reviewActive: true });
 			await screen.findByText(ACTIVE.note);
-			await fireEvent.scroll(scroller(), { target: { scrollTop: 120 } });
+			await fireEvent.scroll(reviewScroll(), { target: { scrollTop: 120 } });
 			await reviews.show(OTHER);
 		});
 
 		it("starts at its top", () => {
-			expect(scroller().scrollTop).toBe(0);
+			expect(reviewScroll().scrollTop).toBe(0);
 		});
 
 		it("leaves the first one scrolled as it was", async () => {
 			await reviews.show(ACTIVE);
 
-			expect(scroller().scrollTop).toBe(120);
+			expect(reviewScroll().scrollTop).toBe(120);
 		});
 	});
 
