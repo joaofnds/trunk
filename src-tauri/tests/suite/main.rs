@@ -29,6 +29,7 @@ mod serve_session;
 mod shipped_code;
 mod swappable_arguments;
 mod test_programs;
+mod undeclared_sources;
 mod update_activity;
 mod watcher;
 mod workflows;

@@ -3,6 +3,8 @@ use std::path::{Path, PathBuf};
 use quote::ToTokens;
 use syn::{Item, ItemMod};
 
+use crate::commands::sources::rust_sources;
+
 pub(crate) fn workspace_crate_roots() -> Vec<PathBuf> {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut roots = vec![manifest.to_path_buf()];
@@ -14,6 +16,16 @@ pub(crate) fn workspace_crate_roots() -> Vec<PathBuf> {
     }
 
     roots
+}
+
+/// Every Rust file in the workspace that Cargo compiles into a library or a program.
+pub(crate) fn workspace_sources() -> Vec<PathBuf> {
+    workspace_crate_roots()
+        .iter()
+        .flat_map(|root| ["src", "tests", "benches", "examples"].map(|folder| root.join(folder)))
+        .filter(|folder| folder.is_dir())
+        .flat_map(|folder| rust_sources(&folder))
+        .collect()
 }
 
 /// The files a release compiles from `root`, found through the modules each declares.

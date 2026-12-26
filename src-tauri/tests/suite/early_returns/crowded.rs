@@ -4,17 +4,13 @@ use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{Block, Expr, Stmt};
 
-use crate::commands::sources::rust_sources;
-use crate::shipped_code::workspace_crate_roots;
+use crate::shipped_code::workspace_sources;
 
 pub(super) fn crowded_in_the_workspace() -> Vec<String> {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
 
-    workspace_crate_roots()
-        .iter()
-        .flat_map(|root| ["src", "tests", "benches", "examples"].map(|folder| root.join(folder)))
-        .filter(|folder| folder.is_dir())
-        .flat_map(|folder| rust_sources(&folder))
+    workspace_sources()
+        .into_iter()
         .flat_map(|file| {
             let source = std::fs::read_to_string(&file).unwrap();
             let shown = file.strip_prefix(manifest).unwrap().display().to_string();
