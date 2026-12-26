@@ -12,7 +12,6 @@ use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::{GraphRebuild, OpenRepo, PublishedGraphs, RefVisibilityState};
 use trunk_lib::watcher::{WatcherState, watch_in_background};
-use trunk_watch::changes::Paths;
 
 /// How long a test waits for a watch to go live. macOS registers the watch through
 /// fseventsd, which takes tens of seconds while it is busy. It bounds a failure, never
@@ -197,7 +196,7 @@ fn graph_was_invalidated(app: &tauri::App<headless::Runtime>, path: &Path) -> bo
 fn deliver<const N: usize>(app: &tauri::App<headless::Runtime>, root: &Path, files: [&str; N]) {
     tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
         &named(root),
-        Paths::of(files.map(|file| root.join(file))).unwrap(),
+        files.map(|file| root.join(file)),
         app.handle(),
     ))
     .unwrap();

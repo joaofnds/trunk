@@ -31,8 +31,8 @@ fn written(root: &Path, relative: &str) -> Changes {
     Changes::Paths(Paths::of([root.join(relative)]).unwrap())
 }
 
-fn edit(root: &Path, relative: &str) -> Batch {
-    Batch::Paths(vec![(root.join(relative), PathKind::Worktree)])
+fn edit(relative: &str) -> Batch {
+    Batch::Paths(vec![(relative.into(), PathKind::Worktree)])
 }
 
 #[test]
@@ -41,10 +41,7 @@ fn an_edit_goes_out_once_its_batch_is_due() {
 
     follower.record(ms(0), written(&root, "src.rs"));
 
-    assert_eq!(
-        follower.take_due(GATHER_WINDOW),
-        Some(edit(&root, "src.rs"))
-    );
+    assert_eq!(follower.take_due(GATHER_WINDOW), Some(edit("src.rs")));
 }
 
 #[test]
@@ -73,7 +70,7 @@ fn a_batch_that_went_out_paces_the_next() {
     let paced = follower.take_due(ms(110) + GATHER_WINDOW);
     let due = follower.take_due(ms(100) + PACING_INTERVAL);
 
-    assert_eq!((paced, due), (None, Some(edit(&root, "src.rs"))));
+    assert_eq!((paced, due), (None, Some(edit("src.rs"))));
 }
 
 mod when_a_batch_shows_nothing {
@@ -98,7 +95,7 @@ mod when_a_batch_shows_nothing {
 
         assert_eq!(
             follower.take_due(ms(110) + GATHER_WINDOW),
-            Some(edit(&root, "src.rs"))
+            Some(edit("src.rs"))
         );
     }
 }
@@ -117,7 +114,7 @@ mod when_the_repository_is_being_written {
         std::fs::remove_file(&lock).unwrap();
         let released = follower.take_due(GATHER_WINDOW + ms(5));
 
-        assert_eq!((locked, released), (None, Some(edit(&root, "src.rs"))));
+        assert_eq!((locked, released), (None, Some(edit("src.rs"))));
     }
 
     #[test]
@@ -130,7 +127,7 @@ mod when_the_repository_is_being_written {
         drop(turn);
         let written = follower.take_due(GATHER_WINDOW + APP_WRITE_RECHECK);
 
-        assert_eq!((writing, written), (None, Some(edit(&root, "src.rs"))));
+        assert_eq!((writing, written), (None, Some(edit("src.rs"))));
     }
 }
 
@@ -174,7 +171,7 @@ mod when_a_refresh_covers_what_is_pending {
 
         assert_eq!(
             follower.take_due(ms(10) + GATHER_WINDOW),
-            Some(edit(&root, "later.txt"))
+            Some(edit("later.txt"))
         );
     }
 

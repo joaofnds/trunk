@@ -33,7 +33,7 @@ use trunk_git::environment::Environment;
 use trunk_lib::activity::ActivityState;
 use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::headless::{self, Headless};
-use trunk_lib::repo_changed::{RepoChanged, WatchedRepository, publish_worktree_change};
+use trunk_lib::repo_changed::{RepoChanged, publish_worktree_change};
 use trunk_lib::traffic_lights::TrafficLights;
 use trunk_lib::watcher::WatcherState;
 
@@ -205,14 +205,9 @@ fn boot(connecting: &Deadlines) -> Headless {
 }
 
 fn changed(repo: &str, paths: &[String]) -> RepoChanged {
-    let root = PathBuf::from(repo);
-    let changed: Vec<PathBuf> = paths.iter().map(|path| root.join(path)).collect();
-    let repository = WatchedRepository {
-        root_forms: vec![root],
-        repo: repo.into(),
-    };
+    let files: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
 
-    RepoChanged::scoped_to(&repository, &changed)
+    RepoChanged::scoped_to(repo.into(), &files)
 }
 
 #[expect(

@@ -25,7 +25,7 @@ impl GitDirs {
     /// # Errors
     ///
     /// Returns the system's error when either directory no longer resolves.
-    pub fn of(repo: &Repository) -> io::Result<Self> {
+    pub(crate) fn of(repo: &Repository) -> io::Result<Self> {
         Ok(Self {
             private: repo.path().canonicalize()?,
             common: repo.commondir().canonicalize()?,

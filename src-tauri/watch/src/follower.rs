@@ -43,6 +43,11 @@ impl Follower {
         self.pacer.deadline()
     }
 
+    #[cfg(feature = "test-util")]
+    pub(crate) fn batch_of(&mut self, changes: Changes) -> Option<Batch> {
+        self.filter.batch_of(changes)
+    }
+
     pub(crate) fn take_due(&mut self, now: Duration) -> Option<Batch> {
         let mut batch = None;
 

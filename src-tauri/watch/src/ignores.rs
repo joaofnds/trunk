@@ -5,8 +5,6 @@ use std::path::{Component, Path, PathBuf};
 use git2::{ErrorCode, Index, Repository};
 use trunk_git::{file_mode, setting};
 
-use crate::roots::root_forms;
-
 /// Answers whether git ignores a path of one worktree.
 ///
 /// It keeps the index between batches, because parsing it is what an answer costs. Each
@@ -15,7 +13,6 @@ use crate::roots::root_forms;
 /// setting it was parsed under changed, or its file is gone.
 pub(crate) struct Ignores {
     worktree: PathBuf,
-    forms: Vec<PathBuf>,
     kept: Option<KeptIndex>,
 }
 
@@ -29,7 +26,6 @@ struct KeptIndex {
 pub(crate) struct IgnoreView<'a> {
     repo: Repository,
     index: &'a Index,
-    forms: &'a [PathBuf],
     ignored_whole: HashMap<PathBuf, bool>,
 }
 
@@ -38,7 +34,6 @@ impl Ignores {
     pub(crate) fn of(worktree: &Path) -> Self {
         Self {
             worktree: worktree.to_owned(),
-            forms: root_forms(worktree),
             kept: None,
         }
     }
@@ -62,7 +57,6 @@ impl Ignores {
         Ok(IgnoreView {
             repo,
             index: &kept.index,
-            forms: &self.forms,
             ignored_whole: HashMap::new(),
         })
     }
@@ -70,15 +64,7 @@ impl Ignores {
 
 impl IgnoreView<'_> {
     #[must_use]
-    pub(crate) fn ignores(&mut self, path: &Path) -> bool {
-        let Some(relative) = self
-            .forms
-            .iter()
-            .find_map(|form| path.strip_prefix(form).ok())
-        else {
-            return false;
-        };
-
+    pub(crate) fn ignores(&mut self, relative: &Path) -> bool {
         if is_never_ignored(relative) {
             return false;
         }

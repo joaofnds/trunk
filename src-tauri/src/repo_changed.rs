@@ -1,5 +1,4 @@
-use std::ffi::OsStr;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Runtime};
@@ -25,14 +24,6 @@ pub struct RepoChanged {
     /// numbers its graphs from its own start, so the window forgets the number of the
     /// graph it shows and reads again what it shows.
     pub server_replaced: bool,
-}
-
-#[derive(Clone)]
-pub struct WatchedRepository {
-    pub repo: RepoPath,
-    /// The watched path and its canonical form, since `notify` reports a repository under
-    /// `/var/...` as under `/private/var/...` on macOS.
-    pub root_forms: Vec<PathBuf>,
 }
 
 impl RepoChanged {
@@ -68,50 +59,39 @@ impl RepoChanged {
         }
     }
 
-    /// A path outside `repository`, or one that cannot be made relative to it, leaves the
-    /// payload unscoped rather than naming a file no subscriber can match.
+    /// A change of `files`, each relative to the root of `repo`. The root itself, or a path
+    /// that names no file under it, leaves the change unscoped rather than naming a file no
+    /// subscriber can match.
     #[must_use]
-    pub fn scoped_to(repository: &WatchedRepository, changed: &[PathBuf]) -> Self {
-        let mut paths = Vec::with_capacity(changed.len());
-
-        for path in changed {
-            let Some(relative) = repository
-                .root_forms
-                .iter()
-                .find_map(|root| path.strip_prefix(root).ok())
-            else {
-                return Self::whole_repo(repository.repo.clone());
-            };
-
-            // The root stripped against itself, so the report names the whole
-            // repository rather than a file in it.
-            if relative.as_os_str().is_empty() {
-                return Self::whole_repo(repository.repo.clone());
-            }
-
-            let Some(name) = as_git_names(relative) else {
-                return Self::whole_repo(repository.repo.clone());
-            };
-
-            paths.push(name);
-        }
+    pub fn scoped_to(repo: RepoPath, files: &[PathBuf]) -> Self {
+        let names: Option<Vec<String>> = files.iter().map(|file| as_git_names(file)).collect();
+        let Some(mut paths) = names else {
+            return Self::whole_repo(repo);
+        };
 
         paths.sort_unstable();
         paths.dedup();
 
         Self {
             paths,
-            ..Self::whole_repo(repository.repo.clone())
+            ..Self::whole_repo(repo)
         }
     }
 }
 
-/// `file` with the `/` git puts between folders on every system. `None` where a part of
-/// it is not text.
+/// `file` with the `/` git puts between folders on every system. `None` where it names no
+/// file under a root, or where a part of it is not text.
 fn as_git_names(file: &Path) -> Option<String> {
-    let parts: Option<Vec<&str>> = file.iter().map(OsStr::to_str).collect();
+    let mut parts = Vec::new();
+    for component in file.components() {
+        let Component::Normal(part) = component else {
+            return None;
+        };
 
-    Some(parts?.join("/"))
+        parts.push(part.to_str()?);
+    }
+
+    (!parts.is_empty()).then(|| parts.join("/"))
 }
 
 pub fn publish_worktree_change<R: Runtime>(app: &AppHandle<R>, change: &RepoChanged) {

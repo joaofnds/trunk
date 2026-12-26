@@ -33,10 +33,7 @@ fn let_through(relative: &[&str]) -> Vec<(String, PathKind)> {
     match filter.batch_of(changed(&root, relative)) {
         Some(Batch::Paths(paths)) => paths
             .into_iter()
-            .map(|(path, kind)| {
-                let relative = path.strip_prefix(&root).unwrap();
-                (relative.to_str().unwrap().to_owned(), kind)
-            })
+            .map(|(path, kind)| (path.to_str().unwrap().to_owned(), kind))
             .collect(),
         Some(Batch::Unscoped) => panic!("a change that names its paths keeps them"),
         None => Vec::new(),
@@ -81,7 +78,7 @@ fn a_moved_head_is_let_through_where_the_worktree_ignores_its_git_directory() {
     let batch =
         Filter::of(&root, GitDirs::of(&repo).unwrap()).batch_of(changed(&root, &["meta/HEAD"]));
 
-    let head = (root.join("meta/HEAD"), PathKind::GitState);
+    let head = ("meta/HEAD".into(), PathKind::GitState);
     assert_eq!(batch, Some(Batch::Paths(vec![head])));
 }
 
@@ -93,8 +90,36 @@ fn ignored_output_is_let_through_while_the_configuration_will_not_parse() {
 
     let batch = Filter::of(&root, git).batch_of(changed(&root, &["target/app"]));
 
-    let output = (root.join("target/app"), PathKind::Worktree);
+    let output = ("target/app".into(), PathKind::Worktree);
     assert_eq!(batch, Some(Batch::Paths(vec![output])));
+}
+
+#[test]
+fn a_file_reported_through_the_resolved_root_is_named_in_the_worktree() {
+    let (_dir, repo, root) = ignoring_target();
+    let beside = TempDir::new().unwrap();
+    let link = beside.path().join("link");
+    std::os::unix::fs::symlink(&root, &link).unwrap();
+    let mut filter = Filter::of(&link, GitDirs::of(&repo).unwrap());
+
+    let batch = filter.batch_of(changed(&root, &["src.rs", "target/app"]));
+
+    let source = ("src.rs".into(), PathKind::Worktree);
+    assert_eq!(batch, Some(Batch::Paths(vec![source])));
+}
+
+#[test]
+fn a_branch_moved_outside_a_linked_worktree_keeps_its_whole_path() {
+    let (_dir, repo, main) = ignoring_target();
+    let apart = TempDir::new().unwrap();
+    let root = apart.path().canonicalize().unwrap().join("linked");
+    repo.worktree("linked", &root, None).unwrap();
+    let git = GitDirs::of(&Repository::open(&root).unwrap()).unwrap();
+    let branch = main.join(".git/refs/heads/main");
+
+    let batch = Filter::of(&root, git).batch_of(changed(&main, &[".git/refs/heads/main"]));
+
+    assert_eq!(batch, Some(Batch::Paths(vec![(branch, PathKind::Refs)])));
 }
 
 #[test]

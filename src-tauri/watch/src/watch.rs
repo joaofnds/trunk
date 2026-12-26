@@ -8,6 +8,8 @@ use notify::{RecommendedWatcher, Watcher};
 
 use crate::batch::{Batch, Filter};
 use crate::changes::Changes;
+#[cfg(feature = "test-util")]
+use crate::changes::Paths;
 use crate::error::WatchError;
 use crate::follower::Follower;
 use crate::git_dirs::GitDirs;
@@ -78,6 +80,13 @@ impl Watch {
     #[must_use]
     pub fn requests(&self) -> Requests {
         self.requests.clone()
+    }
+
+    /// The batch the watch would hand on for a report of `changed`, without the wait for
+    /// one or for a writer to end.
+    #[cfg(feature = "test-util")]
+    pub fn batch_of(&mut self, changed: impl IntoIterator<Item = PathBuf>) -> Option<Batch> {
+        self.follower.batch_of(Changes::Paths(Paths::of(changed)?))
     }
 
     #[expect(

@@ -2,16 +2,15 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 #[cfg(feature = "test-util")]
+use std::path::PathBuf;
+
+#[cfg(feature = "test-util")]
 use tauri::{AppHandle, Runtime};
 #[cfg(feature = "test-util")]
 use trunk_git::error::{Code, TrunkError};
-#[cfg(feature = "test-util")]
-use trunk_watch::batch::Filter;
-#[cfg(feature = "test-util")]
-use trunk_watch::changes::{Changes, Paths};
-#[cfg(feature = "test-util")]
-use trunk_watch::git_dirs::GitDirs;
 use trunk_watch::watch::Requests;
+#[cfg(feature = "test-util")]
+use trunk_watch::watch::Watch;
 
 use super::ref_reconciliation::RefReconciliations;
 #[cfg(feature = "test-util")]
@@ -116,25 +115,31 @@ impl WatcherState {
     }
 
     /// # Errors
-    /// Returns the error when `repo` cannot be read, and `spawn_error` when the
+    /// Returns `git_error` when `repo` cannot be watched, and `spawn_error` when the
     /// reconciliation task fails to join.
     #[cfg(feature = "test-util")]
     pub async fn deliver_changes<R: Runtime>(
         &self,
         repo: &RepoPath,
-        changed: Paths,
+        changed: impl IntoIterator<Item = PathBuf>,
         app: &AppHandle<R>,
     ) -> Result<(), TrunkError> {
-        let git = GitDirs::of(&git2::Repository::open(repo.location())?)?;
-        let router = ChangeRouter::new(
-            repo.clone(),
-            &git,
-            app.clone(),
-            self.reconciliations.clone(),
-        );
-        let batch = Filter::of(repo.location(), git).batch_of(Changes::Paths(changed));
+        let reconciling = {
+            let mut watch = Watch::of(repo.location(), |_, _| Ok(()))
+                .map_err(|error| TrunkError::new(Code::GitError, error.to_string()))?;
+            let router = ChangeRouter::new(
+                repo.clone(),
+                watch.git_dirs(),
+                app.clone(),
+                self.reconciliations.clone(),
+            );
 
-        if let Some(reconciling) = batch.and_then(|batch| router.route(batch)) {
+            watch
+                .batch_of(changed)
+                .and_then(|batch| router.route(batch))
+        };
+
+        if let Some(reconciling) = reconciling {
             reconciling
                 .await
                 .map_err(|error| TrunkError::new(Code::SpawnError, error.to_string()))?;

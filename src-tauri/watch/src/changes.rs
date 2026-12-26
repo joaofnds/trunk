@@ -5,7 +5,7 @@ use notify::event::{AccessKind, AccessMode};
 use notify::{Event, EventKind};
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum Changes {
+pub(crate) enum Changes {
     Paths(Paths),
     Unscoped,
 }
@@ -38,11 +38,11 @@ impl Changes {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct Paths(BTreeSet<PathBuf>);
+pub(crate) struct Paths(BTreeSet<PathBuf>);
 
 impl Paths {
     #[must_use]
-    pub fn of(paths: impl IntoIterator<Item = PathBuf>) -> Option<Self> {
+    pub(crate) fn of(paths: impl IntoIterator<Item = PathBuf>) -> Option<Self> {
         let paths: BTreeSet<PathBuf> = paths.into_iter().collect();
 
         if paths.is_empty() {

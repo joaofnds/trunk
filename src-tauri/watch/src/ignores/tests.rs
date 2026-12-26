@@ -25,21 +25,21 @@ fn answers_for(dir: &TempDir) -> Ignores {
     Ignores::of(&dir.path().canonicalize().unwrap())
 }
 
-fn ignored_by(answers: &mut Ignores, dir: &TempDir, relative: &str) -> bool {
-    let path = dir.path().canonicalize().unwrap().join(relative);
-
-    answers.view().is_ok_and(|mut view| view.ignores(&path))
+fn ignored_by(answers: &mut Ignores, relative: &str) -> bool {
+    answers
+        .view()
+        .is_ok_and(|mut view| view.ignores(Path::new(relative)))
 }
 
 fn ignores(dir: &TempDir, relative: &str) -> bool {
-    ignored_by(&mut answers_for(dir), dir, relative)
+    ignored_by(&mut answers_for(dir), relative)
 }
 
 /// Answers for `dir` that have read it once, so a later answer comes from what the
 /// first one kept.
 fn watching(dir: &TempDir) -> Ignores {
     let mut answers = answers_for(dir);
-    ignored_by(&mut answers, dir, "target/x");
+    ignored_by(&mut answers, "target/x");
 
     answers
 }
@@ -168,27 +168,13 @@ fn a_path_outside_the_worktree_is_not_ignored() {
 }
 
 #[test]
-fn a_path_under_the_canonical_form_of_a_root_reached_through_a_symlink_is_answered() {
-    let dir = ignoring_build_output();
-    let beside = TempDir::new().unwrap();
-    let link = beside.path().join("link");
-    std::os::unix::fs::symlink(dir.path(), &link).unwrap();
-    let mut answers = Ignores::of(&link);
-    let mut view = answers.view().unwrap();
-
-    let ignored = view.ignores(&dir.path().canonicalize().unwrap().join("target/x"));
-
-    assert!(ignored);
-}
-
-#[test]
 fn a_rule_added_after_the_first_batch_holds_in_the_next() {
     let dir = ignoring_build_output();
     let mut answers = watching(&dir);
 
     fs::write(dir.path().join(".gitignore"), "target/\n*.log\n*.tmp\n").unwrap();
 
-    assert!(ignored_by(&mut answers, &dir, "swap.tmp"));
+    assert!(ignored_by(&mut answers, "swap.tmp"));
 }
 
 #[test]
@@ -198,7 +184,7 @@ fn a_rule_removed_after_the_first_batch_no_longer_holds_in_the_next() {
 
     fs::write(dir.path().join(".gitignore"), "*.log\n").unwrap();
 
-    assert!(!ignored_by(&mut answers, &dir, "target/x"));
+    assert!(!ignored_by(&mut answers, "target/x"));
 }
 
 #[test]
@@ -208,7 +194,7 @@ fn a_file_tracked_after_the_first_batch_is_not_ignored_in_the_next() {
 
     track(&dir, "target/kept");
 
-    assert!(!ignored_by(&mut answers, &dir, "target/kept"));
+    assert!(!ignored_by(&mut answers, "target/kept"));
 }
 
 #[test]
@@ -219,7 +205,7 @@ fn a_tracked_file_is_ignored_again_once_the_index_file_is_gone() {
 
     fs::remove_file(dir.path().join(".git/index")).unwrap();
 
-    assert!(ignored_by(&mut answers, &dir, "target/kept"));
+    assert!(ignored_by(&mut answers, "target/kept"));
 }
 
 #[test]
@@ -231,11 +217,11 @@ fn an_excludes_file_named_after_the_first_batch_holds_in_the_next() {
     fs::write(excludes.path().join("empty"), "").unwrap();
     set_config(&dir, "core.excludesFile", &file("ignoring"));
     let mut answers = watching(&dir);
-    assert!(ignored_by(&mut answers, &dir, "notes/scratch.txt"));
+    assert!(ignored_by(&mut answers, "notes/scratch.txt"));
 
     set_config(&dir, "core.excludesFile", &file("empty"));
 
-    assert!(!ignored_by(&mut answers, &dir, "notes/scratch.txt"));
+    assert!(!ignored_by(&mut answers, "notes/scratch.txt"));
 }
 
 #[test]
@@ -244,11 +230,11 @@ fn turning_on_ignore_case_after_the_first_batch_holds_in_the_next() {
     set_config(&dir, "core.ignoreCase", "false");
     track(&dir, "target/kept");
     let mut answers = watching(&dir);
-    assert!(ignored_by(&mut answers, &dir, "target/KEPT"));
+    assert!(ignored_by(&mut answers, "target/KEPT"));
 
     set_config(&dir, "core.ignoreCase", "true");
 
-    assert!(!ignored_by(&mut answers, &dir, "target/KEPT"));
+    assert!(!ignored_by(&mut answers, "target/KEPT"));
 }
 
 #[test]

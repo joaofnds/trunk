@@ -7,7 +7,6 @@ use trunk_lib::headless::{self, Caller, Headless};
 use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::state::{GraphRebuild, PublishedGraphs, RefVisibilityState};
 use trunk_lib::watcher::WatcherState;
-use trunk_watch::changes::Paths;
 
 use crate::background_fetch::fixtures::told_changes::ToldChanges;
 use crate::common::application::{ApplicationHarness, invoke};
@@ -95,7 +94,7 @@ impl Harness {
         let changed = path.canonicalize().unwrap().join(file);
         tauri::async_runtime::block_on(self.app().state::<WatcherState>().deliver_changes(
             &path.to_str().unwrap().into(),
-            Paths::of([changed]).unwrap(),
+            [changed],
             self.app().handle(),
         ))
         .unwrap();
