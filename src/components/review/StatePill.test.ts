@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import StatePill from "./StatePill.svelte";
 
-describe("StatePill", () => {
+describe(StatePill, () => {
 	describe("for a thread", () => {
 		it.each([
 			["open", "Open"],

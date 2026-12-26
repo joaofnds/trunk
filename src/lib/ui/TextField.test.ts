@@ -11,7 +11,7 @@ const counter = createRawSnippet(() => ({
 	render: () => '<span data-testid="counter">3/72</span>',
 }));
 
-describe("TextField", () => {
+describe(TextField, () => {
 	beforeEach(() => {
 		document.documentElement.style.setProperty("--field-mark-gutter", "44px");
 	});

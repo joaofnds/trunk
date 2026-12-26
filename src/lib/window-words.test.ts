@@ -77,7 +77,7 @@ const FAILURES: readonly Failure[] = [
 	},
 ];
 
-describe("inWindowWords", () => {
+describe(inWindowWords, () => {
 	it.each(FAILURES)("shows $code from $command as “$shown”", (failure) => {
 		expect(inWindowWords(failure, failure.command)).toBe(failure.shown);
 	});

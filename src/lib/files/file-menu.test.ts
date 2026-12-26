@@ -3,7 +3,7 @@ import { pathMenuEntriesOf } from "./file-menu.js";
 
 const REPO = "/repo";
 
-describe("pathMenuEntriesOf", () => {
+describe(pathMenuEntriesOf, () => {
 	it("offers the file's two paths when it was not renamed", () => {
 		expect(
 			pathMenuEntriesOf({ repoPath: REPO, path: "src/a.ts", oldPath: null }),

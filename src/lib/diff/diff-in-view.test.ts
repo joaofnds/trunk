@@ -3,7 +3,7 @@ import { listedFile } from "../../__tests__/helpers/listed-file.js";
 import { fileKey, pathKey } from "../files/file-status.js";
 import { resolveDiffTarget } from "./diff-in-view.js";
 
-describe("resolveDiffTarget", () => {
+describe(resolveDiffTarget, () => {
 	it("keeps the remembered path when the new commit touches it", () => {
 		const result = resolveDiffTarget(
 			pathKey("b.ts"),

@@ -15,7 +15,7 @@ function showToasts(): FakeScheduler {
 	return scheduler;
 }
 
-describe("Toast", () => {
+describe(Toast, () => {
 	it("takes a success down three seconds after it was shown", async () => {
 		const scheduler = showToasts();
 		showToast("Checked out feature", "success");

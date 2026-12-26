@@ -42,7 +42,7 @@ function nameField(): HTMLInputElement {
 	return screen.getByRole<HTMLInputElement>("textbox", { name: "Group name" });
 }
 
-describe("TabGroupEditor", () => {
+describe(TabGroupEditor, () => {
 	it("shows the group's name, ready to type over", () => {
 		renderEditor();
 

@@ -199,7 +199,7 @@ describe(captureDiffLines, () => {
 	});
 });
 
-describe("hunkSelectableIndices", () => {
+describe(hunkSelectableIndices, () => {
 	it("returns only the non-context indices of a mixed Add/Delete/Context hunk", () => {
 		const h = hunkOfLines([
 			unchanged("ctx", 40),

@@ -7,7 +7,7 @@ const rows = createRawSnippet(() => ({
 	render: () => "<div><div>First</div><div>Second</div></div>",
 }));
 
-describe("SettingsGroup", () => {
+describe(SettingsGroup, () => {
 	it("names its rows with its title", () => {
 		render(SettingsGroup, { props: { title: "This Mac", children: rows } });
 

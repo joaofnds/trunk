@@ -6,7 +6,7 @@ import { repositoryFiles } from "./repository-files.js";
 const NOT_WRITTEN_TO_BE_IMPORTED =
 	/^src\/lib\/(?:command-arguments|command-replies|event-payloads)\.ts |__fixtures__|^src-tauri\/fixtures\/content\/|^[\w.]+\.config\.ts /;
 
-describe("needlessExports", () => {
+describe(needlessExports, () => {
 	it.each([
 		"export interface Kept {}",
 		"export type Kept = string;",

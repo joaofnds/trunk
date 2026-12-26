@@ -4,7 +4,7 @@ import { errorMessage, reportErrorToast } from "./error-report.js";
 import { toasts } from "./toast.svelte.js";
 import { TrunkError } from "./trunk-error.js";
 
-describe("errorMessage", () => {
+describe(errorMessage, () => {
 	it("returns a native Error's message", () => {
 		expect(errorMessage(new Error("plugin disabled"), "fallback")).toBe(
 			"plugin disabled",
@@ -45,7 +45,7 @@ describe("errorMessage", () => {
 	});
 });
 
-describe("reportErrorToast", () => {
+describe(reportErrorToast, () => {
 	it("raises an error toast carrying the message", () => {
 		reportErrorToast(
 			new TrunkError({ code: "git_conflict", message: "merge conflict" }),

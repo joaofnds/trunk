@@ -14,7 +14,7 @@ const FRAMED = {
 	trailing: close,
 } as const;
 
-describe("Tab", () => {
+describe(Tab, () => {
 	it("is a tab that submits nothing", () => {
 		render(Tab, { props: STRIP });
 

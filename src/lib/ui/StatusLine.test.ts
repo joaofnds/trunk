@@ -13,7 +13,7 @@ const action = createRawSnippet(() => ({
 	render: () => "<span>Restart</span>",
 }));
 
-describe("StatusLine", () => {
+describe(StatusLine, () => {
 	it("says its sentence as a status", () => {
 		render(StatusLine, { props: { tone: "on", children } });
 

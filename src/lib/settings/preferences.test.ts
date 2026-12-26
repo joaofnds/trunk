@@ -15,7 +15,7 @@ beforeEach(() => {
 	preferences = FakePreferences.install();
 });
 
-describe("updatePreference", () => {
+describe(updatePreference, () => {
 	const add = (name: string) => (saved: unknown) => [
 		...savedStrings(saved),
 		name,
@@ -41,7 +41,7 @@ describe("updatePreference", () => {
 	});
 });
 
-describe("savePreference", () => {
+describe(savePreference, () => {
 	it("keeps the later of two saves when the earlier one is slow to land", async () => {
 		const slow = preferences.holdNextWrite();
 		const earlier = savePreference("zoom_level", 1);
@@ -91,7 +91,7 @@ describe("savePreference", () => {
 	});
 });
 
-describe("flushPreferencesForUpdate", () => {
+describe(flushPreferencesForUpdate, () => {
 	function freeze() {
 		setUpdateFrozen(true);
 		onTestFinished(() => setUpdateFrozen(false));

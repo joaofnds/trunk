@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { joinMessage, splitMessage } from "./message-parts.js";
 
-describe("splitMessage", () => {
+describe(splitMessage, () => {
 	it.each([
 		{ name: "a subject alone", message: "subject", body: "" },
 		{
@@ -35,7 +35,7 @@ describe("splitMessage", () => {
 	});
 });
 
-describe("joinMessage", () => {
+describe(joinMessage, () => {
 	it("puts a blank line between the summary and the body", () => {
 		expect(joinMessage({ summary: " subject ", body: "\nbody\n" })).toBe(
 			"subject\n\nbody",

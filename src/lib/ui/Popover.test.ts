@@ -20,7 +20,7 @@ function surface(variant?: PopoverVariant): HTMLElement {
 	return screen.getByRole("menu", { name: "Pull options" });
 }
 
-describe("Popover", () => {
+describe(Popover, () => {
 	it("holds what it is given", () => {
 		expect(surface()).toHaveTextContent("Fetch all remotes");
 	});

@@ -11,7 +11,7 @@ import {
 	requireIncrement,
 } from "./release.js";
 
-describe("currentVersion", () => {
+describe(currentVersion, () => {
 	it("reads the version field out of tauri.conf.json", () => {
 		const contents = JSON.stringify({ version: "0.12.8", other: "x" });
 
@@ -19,7 +19,7 @@ describe("currentVersion", () => {
 	});
 });
 
-describe("requireIncrement", () => {
+describe(requireIncrement, () => {
 	it("accepts a version strictly greater than the current one", () => {
 		expect(() =>
 			requireIncrement({ current: "0.44.0", next: "0.45.0" }),
@@ -88,7 +88,7 @@ describe("requireIncrement", () => {
 	});
 });
 
-describe("bumpTauriConf", () => {
+describe(bumpTauriConf, () => {
 	it("replaces the version field and preserves the rest of the document", () => {
 		const contents = JSON.stringify(
 			{ productName: "Trunk", version: "0.12.8", identifier: "com.x" },
@@ -114,7 +114,7 @@ describe("bumpTauriConf", () => {
 	});
 });
 
-describe("bumpPackageJson", () => {
+describe(bumpPackageJson, () => {
 	it("replaces the version field and preserves the rest of the document", () => {
 		const contents = JSON.stringify(
 			{ name: "trunk", version: "0.1.0", license: "Apache-2.0" },
@@ -144,7 +144,7 @@ describe("bumpPackageJson", () => {
 	});
 });
 
-describe("bumpCargoToml", () => {
+describe(bumpCargoToml, () => {
 	it("replaces the package version line and leaves the rest untouched", () => {
 		const contents = [
 			"[package]",
@@ -186,7 +186,7 @@ describe("bumpCargoToml", () => {
 	});
 });
 
-describe("bumpCargoLock", () => {
+describe(bumpCargoLock, () => {
 	it("replaces only the trunk package's own version entry", () => {
 		const contents = [
 			"[[package]]",
@@ -239,7 +239,7 @@ describe("bumpCargoLock", () => {
 	});
 });
 
-describe("releaseBaseline", () => {
+describe(releaseBaseline, () => {
 	it("takes the highest release tag when it is ahead of the manifest", () => {
 		expect(releaseBaseline("0.12.8", ["v0.43.0", "v0.44.0", "v0.9.0"])).toBe(
 			"0.44.0",
@@ -275,7 +275,7 @@ describe("releaseBaseline", () => {
 	});
 });
 
-describe("nextVersion", () => {
+describe(nextVersion, () => {
 	it("increments the patch segment for a patch bump", () => {
 		expect(nextVersion({ baseline: "0.47.4", level: "patch" })).toBe("0.47.5");
 	});

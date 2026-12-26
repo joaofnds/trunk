@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { setLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
 import { openFocusedMenu } from "./focused-menu.js";
 
-describe("openFocusedMenu", () => {
+describe(openFocusedMenu, () => {
 	let asked: MouseEvent[];
 	const askedOf = () => asked.map(({ target }) => (target as Element).id);
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isSideways } from "./wheel.js";
 
-describe("isSideways", () => {
+describe(isSideways, () => {
 	it.each([
 		{ deltaX: 40, deltaY: 0, sideways: true },
 		{ deltaX: 40, deltaY: 30, sideways: true },

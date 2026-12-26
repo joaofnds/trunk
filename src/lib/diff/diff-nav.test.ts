@@ -3,7 +3,7 @@ import { adjacentStop } from "./diff-nav.js";
 
 const stops = [0, 10, 20];
 
-describe("adjacentStop", () => {
+describe(adjacentStop, () => {
 	it("goes to the first stop below the row at the top", () => {
 		expect(adjacentStop(stops, 4, 1, null)).toBe(1);
 	});

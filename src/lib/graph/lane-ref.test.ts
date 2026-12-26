@@ -36,7 +36,7 @@ function makeCommit(o: Partial<GraphCommit> = {}): GraphCommit {
 	} as GraphCommit;
 }
 
-describe("laneRefForRow", () => {
+describe(laneRefForRow, () => {
 	it("names the ref that claimed the row's lane", () => {
 		const commits = [makeCommit({ oid: "A", lane_ref: makeRef() })];
 

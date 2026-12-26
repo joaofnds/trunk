@@ -15,7 +15,7 @@ function loadedFor(path: string, showFullFile = false): LoadedDiff {
 	};
 }
 
-describe("loadedDiffFor", () => {
+describe(loadedDiffFor, () => {
 	it("finds the diff loaded at the same source and path", () => {
 		const diff = loadedFor("a.ts");
 
@@ -43,7 +43,7 @@ describe("loadedDiffFor", () => {
 	});
 });
 
-describe("withLoadedDiff", () => {
+describe(withLoadedDiff, () => {
 	it("keeps the diffs of other paths loaded for the same source", () => {
 		const first = loadedFor("a.ts");
 

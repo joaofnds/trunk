@@ -21,7 +21,7 @@ function paint(control: HTMLElement) {
 	return { track, thumb: track.firstElementChild as HTMLElement };
 }
 
-describe("Switch", () => {
+describe(Switch, () => {
 	it("is a switch named by its label", () => {
 		aSwitch({ checked: false });
 

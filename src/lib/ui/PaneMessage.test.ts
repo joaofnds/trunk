@@ -11,7 +11,7 @@ const actions = createRawSnippet(() => ({
 	render: () => "<button>Retry</button>",
 }));
 
-describe("PaneMessage", () => {
+describe(PaneMessage, () => {
 	it.each(["busy", "attention"] as const)(
 		"says a pane that is %s as a status",
 		(tone) => {

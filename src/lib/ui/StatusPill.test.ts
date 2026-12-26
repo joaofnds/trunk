@@ -11,7 +11,7 @@ function pill(): HTMLElement {
 	return screen.getByText("Taken").parentElement as HTMLElement;
 }
 
-describe("StatusPill", () => {
+describe(StatusPill, () => {
 	it("is a framed pill of the small control height, set in the sans face", () => {
 		render(StatusPill, { props: { children: label } });
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { crowdedEarlyReturns } from "./early-returns.js";
 import { repositoryFiles } from "./repository-files.js";
 
-describe("crowdedEarlyReturns", () => {
+describe(crowdedEarlyReturns, () => {
 	it.each([
 		["a return", "if (!open) return;\nwrite();", "if (!open) return;"],
 		["a throw", "if (!open) throw gone;\nwrite();", "if (!open) throw gone;"],

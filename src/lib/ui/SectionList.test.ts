@@ -24,7 +24,7 @@ function sections(selected: typeof GENERAL) {
 	};
 }
 
-describe("SectionList", () => {
+describe(SectionList, () => {
 	it("lists each section by its name", () => {
 		sections(GENERAL);
 

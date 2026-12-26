@@ -36,7 +36,7 @@ async function type(palette: HTMLElement, name: string): Promise<HTMLElement> {
 	return field;
 }
 
-describe("FontsSection", () => {
+describe(FontsSection, () => {
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();
 		host.seedResponse("list_fonts", [

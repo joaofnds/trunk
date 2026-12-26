@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sameData } from "./same-data.js";
 
-describe("sameData", () => {
+describe(sameData, () => {
 	it("holds two copies of the same nested data equal", () => {
 		const read = () => [{ path: "a", hunks: [{ lines: [{ n: 1, s: null }] }] }];
 

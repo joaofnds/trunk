@@ -12,7 +12,7 @@ const NOTHING: WipStats = {
 	conflicted: 0,
 };
 
-describe("wipStatsOf", () => {
+describe(wipStatsOf, () => {
 	it("counts nothing in a clean working tree", () => {
 		expect(wipStatsOf([])).toEqual(NOTHING);
 	});

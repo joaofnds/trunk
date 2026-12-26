@@ -26,7 +26,7 @@ function keyed(
 	};
 }
 
-describe("pickerKeyAction", () => {
+describe(pickerKeyAction, () => {
 	it("maps ArrowDown to highlight-down and prevents default", () => {
 		expect(pickerKeyAction(keyed("ArrowDown", false))).toEqual({
 			action: { kind: "highlight-down" },
@@ -126,7 +126,7 @@ describe("pickerKeyAction for the keys that browse a Mac's folders", () => {
 	});
 });
 
-describe("folderKeys", () => {
+describe(folderKeys, () => {
 	const inCode = { folder: "~/code", filter: "" };
 	const notes: EntryThere = {
 		name: "tailnet://m5p/Users/ada/code/notes",
@@ -196,7 +196,7 @@ describe("folderKeys", () => {
 	});
 });
 
-describe("nextHighlightedIdx", () => {
+describe(nextHighlightedIdx, () => {
 	it("moves down one step within bounds", () => {
 		expect(nextHighlightedIdx("down", { current: 0, length: 5 })).toBe(1);
 		expect(nextHighlightedIdx("down", { current: 2, length: 5 })).toBe(3);
@@ -221,7 +221,7 @@ describe("nextHighlightedIdx", () => {
 	});
 });
 
-describe("clampHighlightedIdx", () => {
+describe(clampHighlightedIdx, () => {
 	it("returns the index unchanged when in bounds", () => {
 		expect(clampHighlightedIdx(2, { length: 5 })).toBe(2);
 		expect(clampHighlightedIdx(0, { length: 5 })).toBe(0);

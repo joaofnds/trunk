@@ -10,7 +10,7 @@ const commits = [
 	makeCommit({ oid: "base", parent_oids: [] }),
 ];
 
-describe("canFastForward", () => {
+describe(canFastForward, () => {
 	it("allows a commit that descends from HEAD", () => {
 		expect(
 			canFastForward(commits, { head: "main", target: "feature-tip" }),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { itemAt, lastItem } from "./item-at.js";
 
-describe("itemAt", () => {
+describe(itemAt, () => {
 	it("returns the item at the index", () => {
 		expect(itemAt(["a", "b", "c"], 1)).toBe("b");
 	});
@@ -20,7 +20,7 @@ describe("itemAt", () => {
 	);
 });
 
-describe("lastItem", () => {
+describe(lastItem, () => {
 	it("returns the last item", () => {
 		expect(lastItem(["a", "b", "c"])).toBe("c");
 	});

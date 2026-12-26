@@ -10,13 +10,13 @@ const NOT_SAVED = {
 	why: "failed to lock file 'refs/stash.lock' for writing: ",
 } as const;
 
-describe("noticeOfPull", () => {
+describe(noticeOfPull, () => {
 	it("leaves nothing to read of a pull that landed", () => {
 		expect(noticeOfPull(aPull())).toBeNull();
 	});
 });
 
-describe("noticeMessage", () => {
+describe(noticeMessage, () => {
 	it("says why an operation failed", () => {
 		const notice = aFailureOf("push", { code: "no_upstream", message: "raw" });
 

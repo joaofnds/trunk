@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import BranchChip from "./BranchChip.svelte";
 
-describe("BranchChip", () => {
+describe(BranchChip, () => {
 	let host: RepositoryReadHost;
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();

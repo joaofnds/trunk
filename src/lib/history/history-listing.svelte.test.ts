@@ -16,7 +16,7 @@ import {
 } from "../../__tests__/helpers/retry-histories.js";
 import { HistoryListing } from "./history-listing.svelte.js";
 
-describe("HistoryListing", () => {
+describe(HistoryListing, () => {
 	let histories: FakeFileHistories;
 
 	beforeEach(() => {

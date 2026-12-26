@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { groupSamples, summarize } from "./perf-stats.js";
 
-describe("summarize", () => {
+describe(summarize, () => {
 	it("counts the samples and reports their mean and extremes", () => {
 		const summary = summarize([10, 20, 30, 40]);
 
@@ -47,7 +47,7 @@ describe("summarize", () => {
 	});
 });
 
-describe("groupSamples", () => {
+describe(groupSamples, () => {
 	const samples = [
 		{ name: "invoke:diff", ms: 100, kind: "span" as const, at: 1 },
 		{ name: "invoke:diff", ms: 200, kind: "span" as const, at: 2 },

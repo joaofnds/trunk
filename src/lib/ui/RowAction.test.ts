@@ -7,7 +7,7 @@ const glyph = createRawSnippet(() => ({
 	render: () => "<svg aria-hidden='true'></svg>",
 }));
 
-describe("RowAction", () => {
+describe(RowAction, () => {
 	it("is a button named by its label that submits nothing", () => {
 		render(RowAction, {
 			props: { "aria-label": "Hide topic", children: glyph },

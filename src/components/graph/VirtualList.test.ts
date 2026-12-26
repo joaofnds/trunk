@@ -54,7 +54,7 @@ function mountedRows(container: Element): { first: number; last: number } {
 	return { first: indexes[0], last: indexes[indexes.length - 1] };
 }
 
-describe("VirtualList", () => {
+describe(VirtualList, () => {
 	it("mounts the rows in the viewport and twenty past either edge", async () => {
 		const { container } = render(VirtualList, { props: listOf(ROWS) });
 

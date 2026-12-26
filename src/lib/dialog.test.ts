@@ -18,7 +18,7 @@ afterEach(() => {
 	clearMocks();
 });
 
-describe("ask", () => {
+describe(ask, () => {
 	it("offers the action it names beside Cancel", async () => {
 		const asked = answering(() => "Discard");
 

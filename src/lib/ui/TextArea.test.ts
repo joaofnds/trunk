@@ -3,7 +3,7 @@ import { createAttachmentKey } from "svelte/attachments";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import TextArea from "./TextArea.svelte";
 
-describe("TextArea", () => {
+describe(TextArea, () => {
 	it("is a multi-line text box holding its value", () => {
 		render(TextArea, { props: { "aria-label": "Body", value: "Fix it" } });
 

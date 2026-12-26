@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { typedInto } from "./form-request.js";
 
-describe("typedInto", () => {
+describe(typedInto, () => {
 	it("reads what was typed into a field", () => {
 		expect(typedInto({ name: "topic" }, "name")).toBe("topic");
 	});

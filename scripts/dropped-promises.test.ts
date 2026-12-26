@@ -7,7 +7,7 @@ export class Draft {
 	async keep(): Promise<void> {}
 }`;
 
-describe("droppedPromises", () => {
+describe(droppedPromises, () => {
 	it.each(["save();", "draft.keep();"])(
 		"names a promise a component drops, as in %s",
 		(statement) => {

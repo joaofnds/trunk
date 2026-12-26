@@ -21,7 +21,7 @@ import {
 } from "./tab-groups.js";
 import { stripItems } from "./tab-strip.js";
 
-describe("addToNewGroup", () => {
+describe(addToNewGroup, () => {
 	it("gathers the tab into an unnamed group in the first lane color", () => {
 		const strip = stripOf("atlas", "zephyr");
 
@@ -130,7 +130,7 @@ describe("addToNewGroup", () => {
 	});
 });
 
-describe("addToGroup", () => {
+describe(addToGroup, () => {
 	it("moves the tab to the end of the group's run", () => {
 		const strip = grouped(["a", "b", "c", "d"], { work: ["b", "c"] });
 
@@ -156,7 +156,7 @@ describe("addToGroup", () => {
 	});
 });
 
-describe("ungroup", () => {
+describe(ungroup, () => {
 	it("leaves every tab open where it was", () => {
 		const strip = grouped(["a", "b", "c"], { work: ["b", "c"] });
 
@@ -166,7 +166,7 @@ describe("ungroup", () => {
 	});
 });
 
-describe("renameGroup", () => {
+describe(renameGroup, () => {
 	it("gives the group its new name", () => {
 		const strip = grouped(["a"], { work: ["a"] });
 
@@ -176,7 +176,7 @@ describe("renameGroup", () => {
 	});
 });
 
-describe("recolorGroup", () => {
+describe(recolorGroup, () => {
 	it("gives the group its new color", () => {
 		const strip = grouped(["a"], { work: ["a"] });
 
@@ -186,7 +186,7 @@ describe("recolorGroup", () => {
 	});
 });
 
-describe("toggleFold", () => {
+describe(toggleFold, () => {
 	it("folds an open group", () => {
 		const strip = grouped(["a"], { work: ["a"] });
 
@@ -200,7 +200,7 @@ describe("toggleFold", () => {
 	});
 });
 
-describe("reveal", () => {
+describe(reveal, () => {
 	it("unfolds the folded group holding the tab", () => {
 		const strip = folded(grouped(["a", "b"], { work: ["a"] }), "work");
 
@@ -214,7 +214,7 @@ describe("reveal", () => {
 	});
 });
 
-describe("removeTab", () => {
+describe(removeTab, () => {
 	it("takes the tab out of its group", () => {
 		const strip = grouped(["a", "b", "c"], { work: ["b", "c"] });
 

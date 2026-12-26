@@ -13,7 +13,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-describe("subscribeToRepoChanges", () => {
+describe(subscribeToRepoChanges, () => {
 	it.each<WhatChanged>([
 		{ kind: "unscoped" },
 		{ kind: "files", paths: ["src/a.ts", "src/b.ts"] },

@@ -62,7 +62,7 @@ function rowsTop(container: Element): string | undefined {
 	return container.querySelector<HTMLElement>(DIFF_ROWS)?.style.top;
 }
 
-describe("ExactVirtualList", () => {
+describe(ExactVirtualList, () => {
 	it("allocates scroll space from the live height of a row outside the code window", async () => {
 		const sizes = reportSizes();
 		const heights: (number | string)[] = Array.from(

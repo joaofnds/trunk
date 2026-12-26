@@ -4,7 +4,7 @@ import { buildOffsets, mountedRuns, windowFor } from "./virtual-window.js";
 const uniform = (count: number, height: number) =>
 	buildOffsets(new Array(count).fill(height));
 
-describe("buildOffsets", () => {
+describe(buildOffsets, () => {
 	it("starts at zero so the first row's top is the content top", () => {
 		expect(buildOffsets([10, 20, 30])[0]).toBe(0);
 	});
@@ -24,7 +24,7 @@ describe("buildOffsets", () => {
 	});
 });
 
-describe("windowFor", () => {
+describe(windowFor, () => {
 	it("covers the viewport from the top of an unscrolled list", () => {
 		const view = windowFor(uniform(1000, 20), {
 			scrollTop: 0,
@@ -210,7 +210,7 @@ describe("windowFor", () => {
 	});
 });
 
-describe("mountedRuns", () => {
+describe(mountedRuns, () => {
 	const shown = { start: 40, end: 60 };
 
 	it("mounts the window alone when no row is held", () => {

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { attached } from "../../__tests__/helpers/attached.js";
 import { dismissible } from "./dismissible.js";
 
-describe("dismissible", () => {
+describe(dismissible, () => {
 	let surface: HTMLElement;
 	let inside: HTMLElement;
 	let outside: HTMLElement;

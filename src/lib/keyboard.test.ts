@@ -8,7 +8,7 @@ import {
 	shortcutLabel,
 } from "./keyboard.js";
 
-describe("keyChord", () => {
+describe(keyChord, () => {
 	it.each([
 		{ name: "a plain letter", init: { key: "j" }, chord: "j" },
 		{ name: "a named key", init: { key: "ArrowDown" }, chord: "ArrowDown" },
@@ -78,7 +78,7 @@ describe("keyChord", () => {
 	});
 });
 
-describe("focusInEditable", () => {
+describe(focusInEditable, () => {
 	it.each([
 		{ name: "an input", make: () => document.createElement("input") },
 		{ name: "a textarea", make: () => document.createElement("textarea") },

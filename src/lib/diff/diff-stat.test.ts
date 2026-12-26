@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { diffBarFractions } from "./diff-stat.js";
 
-describe("diffBarFractions", () => {
+describe(diffBarFractions, () => {
 	it("returns zero fractions when there are no changes", () => {
 		expect(diffBarFractions({ insertions: 0, deletions: 0 })).toEqual({
 			addFrac: 0,

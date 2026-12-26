@@ -6,7 +6,7 @@ function texts(groups: readonly (readonly { text: string }[])[]): string[][] {
 	return groups.map((group) => group.map((entry) => entry.text));
 }
 
-describe("tagMenuEntriesOf", () => {
+describe(tagMenuEntriesOf, () => {
 	it("offers a push to each remote, then a delete here and on each remote", () => {
 		const groups = tagMenuEntriesOf(
 			"v1.0",

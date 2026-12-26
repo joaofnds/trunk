@@ -11,7 +11,7 @@ import {
 const BLACK: Oklch = { lightness: 0, chroma: 0, hue: 0, alpha: 1 };
 const WHITE: Oklch = { lightness: 1, chroma: 0, hue: 0, alpha: 1 };
 
-describe("srgbOf", () => {
+describe(srgbOf, () => {
 	it("gives the color a browser paints", () => {
 		const red = { lightness: 0.628, chroma: 0.2577, hue: 29.23, alpha: 1 };
 
@@ -25,7 +25,7 @@ describe("srgbOf", () => {
 	});
 });
 
-describe("contrastRatio", () => {
+describe(contrastRatio, () => {
 	it("is 21 between black and white, in either order", () => {
 		expect(contrastRatio(srgbOf(BLACK), srgbOf(WHITE))).toBeCloseTo(21);
 		expect(contrastRatio(srgbOf(WHITE), srgbOf(BLACK))).toBeCloseTo(21);
@@ -38,13 +38,13 @@ describe("contrastRatio", () => {
 	});
 });
 
-describe("over", () => {
+describe(over, () => {
 	it("shows the color below through a translucent one", () => {
 		expect(over(faded(WHITE, 0.25), [0, 0, 0])).toEqual([0.25, 0.25, 0.25]);
 	});
 });
 
-describe("mixed", () => {
+describe(mixed, () => {
 	it("mixes lightness and chroma by their shares", () => {
 		const mix = mixed(
 			{ lightness: 0.8, chroma: 0.1, hue: 40, alpha: 1 },

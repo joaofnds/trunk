@@ -8,7 +8,7 @@ const tabs = createRawSnippet(() => ({
 		'<div><button type="button" role="tab">Commit</button><button type="button" role="tab">Amend</button></div>',
 }));
 
-describe("TabStrip", () => {
+describe(TabStrip, () => {
 	it("is a tab list holding its tabs", () => {
 		render(TabStrip, { props: { "aria-label": "Mode", children: tabs } });
 

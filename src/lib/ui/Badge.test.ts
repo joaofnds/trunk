@@ -8,7 +8,7 @@ const sha = createRawSnippet(() => ({
 	render: () => "<span>a3f9c21</span>",
 }));
 
-describe("Badge", () => {
+describe(Badge, () => {
 	it("is a button that submits nothing", () => {
 		render(Badge, { props: { children: sha } });
 

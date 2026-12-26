@@ -8,7 +8,7 @@ const actions = createRawSnippet(() => ({
 	render: () => "<button>Create</button>",
 }));
 
-describe("Dialog", () => {
+describe(Dialog, () => {
 	it("is open as a modal named by its title from the moment it mounts", () => {
 		render(Dialog, { props: { title: "Create Branch", children: body } });
 

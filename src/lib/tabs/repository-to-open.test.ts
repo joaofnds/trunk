@@ -8,7 +8,7 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-describe("repositoryToOpen", () => {
+describe(repositoryToOpen, () => {
 	it("opens a repository's root as chosen", async () => {
 		host.seedResponse("enclosing_repository", null);
 

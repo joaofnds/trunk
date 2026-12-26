@@ -87,7 +87,7 @@ describe.each([
 	});
 });
 
-describe("buildInlineRows", () => {
+describe(buildInlineRows, () => {
 	it("numbers a line by its hunk, its place in it and its place in the file", () => {
 		const model = buildInlineRows(twoHunks, HUNKS);
 
@@ -132,7 +132,7 @@ describe("buildInlineRows", () => {
 	);
 });
 
-describe("buildSplitRows", () => {
+describe(buildSplitRows, () => {
 	it("draws one row per pair of lines, a line facing nothing included", () => {
 		const model = buildSplitRows(pairable, FULL);
 
@@ -180,7 +180,7 @@ describe("buildSplitRows", () => {
 	});
 });
 
-describe("countLines", () => {
+describe(countLines, () => {
 	it("counts the lines of every hunk", () => {
 		expect(countLines(twoHunks)).toBe(3);
 	});

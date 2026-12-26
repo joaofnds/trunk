@@ -38,7 +38,7 @@ function showToolbar(remoteState = idleRemote()) {
 	});
 }
 
-describe("Toolbar", () => {
+describe(Toolbar, () => {
 	it("renders Pull button", () => {
 		showToolbar();
 		expect(screen.getByRole("button", { name: "Pull" })).toBeInTheDocument();

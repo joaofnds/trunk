@@ -67,7 +67,7 @@ function spanOf(side: DiffSides["after"], first: number, last: number) {
 	};
 }
 
-describe("BlameColumn", () => {
+describe(BlameColumn, () => {
 	let authors: FakeLineAuthors;
 	let sides: DiffSides;
 	let ignoreWhitespace: boolean;

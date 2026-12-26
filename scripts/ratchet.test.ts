@@ -13,7 +13,7 @@ import {
 	moduleMocksIn,
 } from "./ratchet.js";
 
-describe("moduleMocksIn", () => {
+describe(moduleMocksIn, () => {
 	it("counts each module a test replaces, its own or a package's", () => {
 		const source = `
 			vi.mock("../lib/invoke.js", async () => ({}));
@@ -33,7 +33,7 @@ describe("moduleMocksIn", () => {
 	});
 });
 
-describe("mockFunctionsIn", () => {
+describe(mockFunctionsIn, () => {
 	it("counts each mocked callback, with an answer or a type or neither", () => {
 		const source = `
 			const onclose = vi.fn();
@@ -49,7 +49,7 @@ describe("mockFunctionsIn", () => {
 	});
 });
 
-describe("classLookupsIn", () => {
+describe(classLookupsIn, () => {
 	it("counts each lookup by a class, wherever the selector names it", () => {
 		const source = `
 			row.closest(".diff-line");
@@ -96,7 +96,7 @@ describe("classLookupsIn", () => {
 	});
 });
 
-describe("citationsIn", () => {
+describe(citationsIn, () => {
 	it("counts a card, a scratch path and a file with its line", () => {
 		const source = `
 			// The listener missed it (TRUNK-45).
@@ -147,7 +147,7 @@ describe("citationsIn", () => {
 	});
 });
 
-describe("emDashesIn", () => {
+describe(emDashesIn, () => {
 	it("counts each one in a comment", () => {
 		const source = `
 			/// Kept \u2014 and named \u2014 on purpose.
@@ -162,7 +162,7 @@ describe("emDashesIn", () => {
 	});
 });
 
-describe("guessedWaitsIn", () => {
+describe(guessedWaitsIn, () => {
 	it("counts each wait for one step of a promise", () => {
 		const source = `
 			await Promise.resolve();
@@ -189,7 +189,7 @@ describe("guessedWaitsIn", () => {
 	});
 });
 
-describe("helpersIn", () => {
+describe(helpersIn, () => {
 	it("counts each function, class and arrow function a test file declares", () => {
 		const source = `
 class FakePan implements Pan {}
@@ -259,7 +259,7 @@ afterEach(() => cleanup());
 	});
 });
 
-describe("joinedAbsencesIn", () => {
+describe(joinedAbsencesIn, () => {
 	it("counts each denial of several classes at once", () => {
 		expect(
 			joinedAbsencesIn(`
@@ -286,7 +286,7 @@ describe("joinedAbsencesIn", () => {
 	});
 });
 
-describe("isTestCode", () => {
+describe(isTestCode, () => {
 	it.each([
 		"src/App.test.ts",
 		"src/__tests__/helpers/factories.ts",
@@ -305,7 +305,7 @@ describe("isTestCode", () => {
 	});
 });
 
-describe("isSource", () => {
+describe(isSource, () => {
 	it.each([
 		"src/App.svelte",
 		"src/app.css",
@@ -326,7 +326,7 @@ describe("isSource", () => {
 	);
 });
 
-describe("breaches", () => {
+describe(breaches, () => {
 	it("is empty when every file holds what is recorded", () => {
 		expect(breaches({ "a.ts": 2 }, { "a.ts": 2 })).toEqual([]);
 	});

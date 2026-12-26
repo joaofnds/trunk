@@ -111,7 +111,7 @@ describe(isSettled, () => {
 	);
 });
 
-describe("presetOf", () => {
+describe(presetOf, () => {
 	it.each(["all", "needs", "settled"] as const)(
 		"names the %s preset from its filter",
 		(id) => {
@@ -138,7 +138,7 @@ describe("presetOf", () => {
 	});
 });
 
-describe("tallyBadgeThreads", () => {
+describe(tallyBadgeThreads, () => {
 	const threads = [
 		new ThreadBuilder({ id: aThreadId("o1"), state: "open" }).build(),
 		new ThreadBuilder({ id: aThreadId("o2"), state: "open" }).build(),
@@ -162,7 +162,7 @@ describe("tallyBadgeThreads", () => {
 	});
 });
 
-describe("toggleState", () => {
+describe(toggleState, () => {
 	it("hides a state that shows", () => {
 		expect(toggleState(ALL_THREADS, "done")).toEqual({
 			states: ["open", "addressed", "dismissed"],
@@ -185,7 +185,7 @@ describe("toggleState", () => {
 	});
 });
 
-describe("toggleStale", () => {
+describe(toggleStale, () => {
 	it.each([true, false])("flips stale threads from %s", (stale) => {
 		expect(toggleStale({ ...ALL_THREADS, stale })).toEqual({
 			...ALL_THREADS,

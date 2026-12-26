@@ -36,7 +36,7 @@ function figure(label: string): HTMLElement {
 	return screen.getByRole("figure", { name: new RegExp(`^${label}`) });
 }
 
-describe("ImageDiff", () => {
+describe(ImageDiff, () => {
 	it("shows the image before and after the change, with each side's size", () => {
 		show(image());
 

@@ -27,7 +27,7 @@ function makePath(overrides: {
 
 const NOTHING: OverlayElements = { paths: [], dots: [], pills: [] };
 
-describe("getVisibleOverlayElements", () => {
+describe(getVisibleOverlayElements, () => {
 	describe("empty input", () => {
 		it("returns empty paths, dots, pills for empty input", () => {
 			const result = getVisibleOverlayElements(NOTHING, { first: 0, last: 10 });

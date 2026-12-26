@@ -21,7 +21,7 @@ function numbers(...props: Parameters<typeof aDiffThread>) {
 
 const GAP = "\u2026 3 lines unchanged \u2026";
 
-describe("threadExcerpt", () => {
+describe(threadExcerpt, () => {
 	it("holds no lines for a note on a whole commit", () => {
 		expect(
 			threadExcerpt(new ThreadBuilder({ cached_excerpt: "+a" }).build()),

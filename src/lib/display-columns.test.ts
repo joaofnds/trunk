@@ -3,7 +3,7 @@ import { columnsUpTo, displayColumns } from "./display-columns.js";
 
 const TABS = { tabSize: 4, invisibles: false };
 
-describe("displayColumns", () => {
+describe(displayColumns, () => {
 	it.each([
 		["\t", 4],
 		["abcde\t", 8],
@@ -31,7 +31,7 @@ describe("displayColumns", () => {
 	});
 });
 
-describe("columnsUpTo", () => {
+describe(columnsUpTo, () => {
 	it("fits the whole string when the limit is its own column count", () => {
 		const text = "\tconst x = 1;";
 

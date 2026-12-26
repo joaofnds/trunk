@@ -7,7 +7,7 @@ function err(code: ErrorCode, message = "raw git stderr"): TrunkError {
 	return new TrunkError({ code, message });
 }
 
-describe("remoteErrorMessage", () => {
+describe(remoteErrorMessage, () => {
 	it.each([
 		[
 			"auth_failure",

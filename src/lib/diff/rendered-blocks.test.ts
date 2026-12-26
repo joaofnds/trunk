@@ -19,7 +19,7 @@ const list = {
 	hunkAfterHtml: aMarkup("folded after"),
 };
 
-describe("inlineRow", () => {
+describe(inlineRow, () => {
 	function copies(row: MarkdownRow, contentMode: ContentMode) {
 		return inlineRow(row, contentMode).blocks.map(({ html }) => html.markup);
 	}
@@ -53,7 +53,7 @@ describe("inlineRow", () => {
 	});
 });
 
-describe("splitSegments", () => {
+describe(splitSegments, () => {
 	function columns(row: MarkdownRow, contentMode: ContentMode) {
 		const segments = splitSegments(
 			[{ kind: "row", row, change: 0 }],

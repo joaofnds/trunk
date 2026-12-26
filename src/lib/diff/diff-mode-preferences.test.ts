@@ -10,7 +10,7 @@ beforeEach(() => {
 	preferences = FakePreferences.install();
 });
 
-describe("contentModePreference", () => {
+describe("the content mode preference", () => {
 	it("starts on hunks", async () => {
 		expect(await contentModePreference.read()).toBe("hunk");
 	});
@@ -22,7 +22,7 @@ describe("contentModePreference", () => {
 	});
 });
 
-describe("layoutModePreference", () => {
+describe("the layout mode preference", () => {
 	it("starts inline", async () => {
 		expect(await layoutModePreference.read()).toBe("inline");
 	});

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { descendantsOf } from "./harness/processes.js";
 
-describe("descendantsOf", () => {
+describe(descendantsOf, () => {
 	test("names the host's children and theirs, and nothing else", () => {
 		const table = [
 			"    1     0 10-00:00:00   1:00.00 /sbin/launchd",

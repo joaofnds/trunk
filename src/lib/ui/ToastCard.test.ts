@@ -7,7 +7,7 @@ const message = createRawSnippet(() => ({
 	render: () => "<span>Pushed main to origin</span>",
 }));
 
-describe("ToastCard", () => {
+describe(ToastCard, () => {
 	it("is a button named by its message that submits nothing", () => {
 		render(ToastCard, { props: { children: message } });
 

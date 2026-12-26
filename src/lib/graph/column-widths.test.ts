@@ -67,7 +67,7 @@ function pillLabels(commits: readonly GraphCommit[], width: number): string[] {
 	}).map((pill) => pill.truncatedLabel);
 }
 
-describe("authorContentWidth", () => {
+describe(authorContentWidth, () => {
 	it("fits the longest author name, with room for the avatar", () => {
 		const commits = [
 			makeCommit({ oid: "a".repeat(40), author_name: "Ada" }),
@@ -112,7 +112,7 @@ describe("authorContentWidth", () => {
 	});
 });
 
-describe("dateContentWidth", () => {
+describe(dateContentWidth, () => {
 	it("fits the widest label the relative clock can produce", () => {
 		expect(dateContentWidth(measure)).toBe(measure("12mo ago") + PADDING);
 	});
@@ -147,7 +147,7 @@ describe("dateContentWidth", () => {
 	});
 });
 
-describe("shaContentWidth", () => {
+describe(shaContentWidth, () => {
 	it("fits a seven-character abbreviated sha", () => {
 		expect(shaContentWidth(measure)).toBe(measure("0000000") + PADDING);
 	});
@@ -159,7 +159,7 @@ describe("shaContentWidth", () => {
 	});
 });
 
-describe("graphTargetWidth", () => {
+describe(graphTargetWidth, () => {
 	it("fits every lane", () => {
 		expect(graphTargetWidth(3)).toBe(3 * LANE_WIDTH + PADDING);
 	});
@@ -175,7 +175,7 @@ describe("graphTargetWidth", () => {
 	});
 });
 
-describe("headerMinWidths", () => {
+describe(headerMinWidths, () => {
 	it("fits each header label plus its padding and breathing room", () => {
 		expect(headerMinWidths(measure).author).toBe(measure("Author") + PADDING);
 	});
@@ -192,7 +192,7 @@ describe("headerMinWidths", () => {
 	});
 });
 
-describe("columnFloors", () => {
+describe(columnFloors, () => {
 	it("lets the graph shrink to a single lane of commits", () => {
 		expect(columnFloors(measure).graph).toBe(LANE_WIDTH + PADDING);
 	});
@@ -260,7 +260,7 @@ describe("columnFloors", () => {
 	);
 });
 
-describe("authorShowsName", () => {
+describe(authorShowsName, () => {
 	const floor = columnFloors(measure).author;
 	const shortest = measure("Abc…");
 
@@ -273,7 +273,7 @@ describe("authorShowsName", () => {
 	});
 });
 
-describe("messageFit", () => {
+describe(messageFit, () => {
 	it("asks for Message's fit while Message shows", () => {
 		expect(messageFit({ message: true })).toBe(MESSAGE_FIT);
 	});
@@ -283,7 +283,7 @@ describe("messageFit", () => {
 	});
 });
 
-describe("showsHeaderLabel", () => {
+describe(showsHeaderLabel, () => {
 	it("shows the word when the column fits it", () => {
 		expect(showsHeaderLabel(100, { labelMin: 50 })).toBe(true);
 	});
@@ -297,7 +297,7 @@ describe("showsHeaderLabel", () => {
 	});
 });
 
-describe("refContentWidth", () => {
+describe(refContentWidth, () => {
 	const head = makeRef({ short_name: "main", is_head: true });
 	const topic = makeRef({ short_name: "backup-pre-rebase" });
 	const topicRemote = makeRef({
@@ -358,7 +358,7 @@ describe("refContentWidth", () => {
 	});
 });
 
-describe("shareBudget", () => {
+describe(shareBudget, () => {
 	const floors = columnFloors(measure);
 	const everyColumn = [
 		"ref",
@@ -538,7 +538,7 @@ describe("shareBudget", () => {
 	});
 });
 
-describe("tableMinWidth", () => {
+describe(tableMinWidth, () => {
 	const shown = {
 		ref: true,
 		graph: true,

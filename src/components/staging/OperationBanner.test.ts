@@ -37,7 +37,7 @@ function renderBanner({
 	return shown;
 }
 
-describe("OperationBanner", () => {
+describe(OperationBanner, () => {
 	it("shows 'Merging' for merge operations", () => {
 		renderBanner({
 			operation: aMerge(),

@@ -11,7 +11,7 @@ const refName = createRawSnippet(() => ({
 	render: () => "<span>main</span>",
 }));
 
-describe("Chip", () => {
+describe(Chip, () => {
 	it("is a button that submits nothing", () => {
 		render(Chip, { props: { children: label } });
 

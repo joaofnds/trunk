@@ -23,7 +23,7 @@ function columnOf(width: number): PillColumn {
 const aCommit = (overrides: Partial<GraphCommit> = {}) =>
 	makeCommit({ oid: "abc123", ...overrides });
 
-describe("sortRefs", () => {
+describe(sortRefs, () => {
 	it.each(REF_ORDER_CASES)("orders the refs when $when", ({ refs, order }) => {
 		const labels = refs.map(({ name, type, isHead }) =>
 			makeRef({
@@ -51,7 +51,7 @@ describe("sortRefs", () => {
 	});
 });
 
-describe("buildRefPills", () => {
+describe(buildRefPills, () => {
 	it("returns empty array for nodes with no refs", () => {
 		const nodes = [makeNode({ x: 0, y: 0 })];
 		const commits = [aCommit({ refs: [] })];

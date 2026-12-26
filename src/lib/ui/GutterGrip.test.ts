@@ -7,7 +7,7 @@ const numbers = createRawSnippet(() => ({
 	render: () => "<span>12</span>",
 }));
 
-describe("GutterGrip", () => {
+describe(GutterGrip, () => {
 	it("is a button in the Tab order that submits nothing", () => {
 		render(GutterGrip, { props: { children: numbers } });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { graphKeyTarget, isGraphKey } from "./graph-keys.js";
 
-describe("graphKeyTarget", () => {
+describe(graphKeyTarget, () => {
 	it.each([
 		["ArrowDown", 3, 4],
 		["ArrowUp", 3, 2],
@@ -65,7 +65,7 @@ describe("graphKeyTarget", () => {
 	});
 });
 
-describe("isGraphKey", () => {
+describe(isGraphKey, () => {
 	it("takes the navigation keys and nothing chorded", () => {
 		expect(isGraphKey("PageDown")).toBe(true);
 		expect(isGraphKey("Shift+ArrowDown")).toBe(false);

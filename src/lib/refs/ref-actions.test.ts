@@ -37,7 +37,7 @@ beforeEach(() => {
 	host.dialog.confirms();
 });
 
-describe("deleteRemoteBranch", () => {
+describe(deleteRemoteBranch, () => {
 	it("deletes the branch once the user agrees and says so", async () => {
 		await deleteRemoteBranch(
 			"/repo",
@@ -160,7 +160,7 @@ describe("deleteRemoteBranch", () => {
 	});
 });
 
-describe("deleteTag", () => {
+describe(deleteTag, () => {
 	it("deletes the tag once the user agrees and says so", async () => {
 		await deleteTag("/repo", aTagName("v1.0"));
 
@@ -217,7 +217,7 @@ describe("deleteTag", () => {
 	});
 });
 
-describe("pushBranch", () => {
+describe(pushBranch, () => {
 	const untracked: CommandError = {
 		code: "no_upstream",
 		message: "feature does not track a branch on origin yet.",
@@ -289,7 +289,7 @@ describe("pushBranch", () => {
 	});
 });
 
-describe("renameBranch", () => {
+describe(renameBranch, () => {
 	it("renames the branch to the trimmed name and says so", async () => {
 		await renameBranch("/repo", {
 			from: aBranchName("topic"),
@@ -337,7 +337,7 @@ describe("renameBranch", () => {
 	});
 });
 
-describe("runTagAction", () => {
+describe(runTagAction, () => {
 	function pushTag(remoteState = idleRemote()) {
 		return runTagAction(
 			"/repo",

@@ -5,7 +5,7 @@ import { FakeHostChannel } from "./fakes/host-channel.js";
 import { TauriInternals } from "./harness/internals.js";
 import { waitFor } from "./harness/wait.js";
 
-describe("TauriInternals", () => {
+describe(TauriInternals, () => {
 	let host: FakeHostChannel;
 	let internals: TauriInternals;
 

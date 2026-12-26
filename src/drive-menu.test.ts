@@ -20,7 +20,7 @@ const branchMenu: RecordedItem[] = [
 	item("Move", { enabled: false, submenu: [item("Up")] }),
 ];
 
-describe("itemAt", () => {
+describe(itemAt, () => {
 	it("finds a top-level item by the label a user reads", () => {
 		expect(itemAt(branchMenu, ["Delete main"])).toBe(branchMenu[2]);
 	});
@@ -50,7 +50,7 @@ describe("itemAt", () => {
 	});
 });
 
-describe("shownAs", () => {
+describe(shownAs, () => {
 	it("lists each item's label and whether it is enabled, submenus nested", () => {
 		expect(shownAs(branchMenu)).toEqual([
 			{ label: "Checkout", enabled: false },

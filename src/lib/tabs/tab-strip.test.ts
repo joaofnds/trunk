@@ -12,7 +12,7 @@ import { addToGroup, removeTab } from "./tab-groups.js";
 import { canMoveTab, moveTab } from "./tab-moves.js";
 import { stripItems } from "./tab-strip.js";
 
-describe("stripItems", () => {
+describe(stripItems, () => {
 	it("leads each group's tabs with its chip", () => {
 		const strip = grouped(["a", "b", "c"], { work: ["b", "c"] });
 

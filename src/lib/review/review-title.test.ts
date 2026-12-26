@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import { reviewTitle, titleRuns } from "./review-title.js";
 
-describe("reviewTitle", () => {
+describe(reviewTitle, () => {
 	it("drops the short id an older default title repeated", () => {
 		expect(
 			reviewTitle({
@@ -31,7 +31,7 @@ describe("reviewTitle", () => {
 	});
 });
 
-describe("titleRuns", () => {
+describe(titleRuns, () => {
 	it("holds each ISO date as one run that may not break", () => {
 		expect(titleRuns("Review 2026-09-08 then 2026-10-01")).toEqual([
 			{ text: "Review ", whole: false },

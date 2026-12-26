@@ -36,7 +36,7 @@ function edgeRows(model: DiffRowModel, activeThread: string | null): number[] {
 	);
 }
 
-describe("attachRanges", () => {
+describe(attachRanges, () => {
 	it("draws an edge from a thread's first line down to its comment", () => {
 		const model = inlineRanges([threadOn("range", "New", 2, 3)]);
 

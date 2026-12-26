@@ -16,7 +16,7 @@ const DELETED: DeletedBranch = {
 	head_oid: "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
 };
 
-describe("deletePrompt", () => {
+describe(deletePrompt, () => {
 	it("asks the plain question when no worktree holds the branch", () => {
 		expect(deletePrompt(aBranchName("topic"), { kind: "not_held" }, 0)).toEqual(
 			{
@@ -208,7 +208,7 @@ describe("deletePrompt", () => {
 	});
 });
 
-describe("deleteBranch", () => {
+describe(deleteBranch, () => {
 	let host: RepositoryReadHost;
 
 	beforeEach(() => {

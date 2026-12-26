@@ -3,7 +3,7 @@ import { availableCharsFor, rowHeightFor } from "./row-metrics.js";
 
 const metrics = { charWidthPx: 10, lineHeightPx: 20, monospace: true };
 
-describe("availableCharsFor", () => {
+describe(availableCharsFor, () => {
 	it("fits the characters left after the gutter and the padding", () => {
 		expect(
 			availableCharsFor(
@@ -41,7 +41,7 @@ describe("availableCharsFor", () => {
 	});
 });
 
-describe("rowHeightFor", () => {
+describe(rowHeightFor, () => {
 	it("gives a line that fits one visual row", () => {
 		expect(
 			rowHeightFor({ contentChars: 50, availableChars: 100 }, metrics),

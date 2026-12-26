@@ -23,7 +23,7 @@ describe(isMarkdownPath, () => {
 	);
 });
 
-describe("renderMarkdownDiff", () => {
+describe(renderMarkdownDiff, () => {
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();
 		host.seedResponse("render_markdown_diff", {

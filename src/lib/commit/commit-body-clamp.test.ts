@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BODY_CLAMP_LINES, bodyOverflows } from "./commit-body-clamp.js";
 
-describe("bodyOverflows", () => {
+describe(bodyOverflows, () => {
 	it("is false for a body with no text", () => {
 		expect(bodyOverflows(null, undefined)).toBe(false);
 		expect(bodyOverflows("", undefined)).toBe(false);

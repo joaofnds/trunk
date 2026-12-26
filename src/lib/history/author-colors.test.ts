@@ -6,7 +6,7 @@ function team(count: number): string[] {
 	return Array.from({ length: count }, (_, index) => `Author ${index}`);
 }
 
-describe("AUTHOR_COLORS", () => {
+describe("the author colors", () => {
 	it("counts the author colors tokens.css declares", () => {
 		const declared = new DeclaredTokens("tokens.css").names("--author-");
 
@@ -16,8 +16,8 @@ describe("AUTHOR_COLORS", () => {
 	});
 });
 
-describe("authorColors", () => {
-	it("gives an author one color in every file no other author of claims it", () => {
+describe(authorColors, () => {
+	it("gives an author the same color in every file where nobody else takes it", () => {
 		const alone = authorColors(["Ana Lima"]).get("Ana Lima");
 
 		expect(authorColors(["Ana Lima", "Bo Chen"]).get("Ana Lima")).toBe(alone);

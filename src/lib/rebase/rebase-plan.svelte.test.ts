@@ -11,7 +11,7 @@ const COMMITS = ["oldest", "middle", "newest"].map((oid) => ({
 	author_timestamp: 1_700_000_000,
 }));
 
-describe("RebasePlan", () => {
+describe(RebasePlan, () => {
 	let commits = $state.raw(COMMITS);
 	let plan: RebasePlan;
 	let dispose: () => void;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildOffsets } from "../virtual-window.js";
 import { conflictNearest, mapOffset } from "./merge-scroll.js";
 
-describe("mapOffset", () => {
+describe(mapOffset, () => {
 	const sides = buildOffsets([100, 50, 100]);
 	const output = buildOffsets([100, 20, 100]);
 
@@ -45,7 +45,7 @@ describe("mapOffset", () => {
 	});
 });
 
-describe("conflictNearest", () => {
+describe(conflictNearest, () => {
 	it("picks the conflict whose header is nearest the middle", () => {
 		expect(conflictNearest([100, 400, 900], 600)).toBe(1);
 	});

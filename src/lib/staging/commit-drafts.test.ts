@@ -66,7 +66,7 @@ describe("commit drafts", () => {
 	});
 });
 
-describe("flushCommitDraftForUpdate", () => {
+describe(flushCommitDraftForUpdate, () => {
 	beforeEach(() => {
 		setUpdateFrozen(true);
 		onTestFinished(() => setUpdateFrozen(false));

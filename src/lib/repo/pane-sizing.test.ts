@@ -51,7 +51,7 @@ function release() {
 	window.dispatchEvent(new MouseEvent("mouseup"));
 }
 
-describe("PaneSizing", () => {
+describe(PaneSizing, () => {
 	it("collapses on a step below its floor", () => {
 		const { pane, sizing } = sidebarAt(88);
 

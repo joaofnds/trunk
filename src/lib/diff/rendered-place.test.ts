@@ -33,7 +33,7 @@ function rowUnder(place: Place, rewrites: Partial<MarkdownDiff> = {}) {
 	return row && rowText(row);
 }
 
-describe("rowUnderComment", () => {
+describe(rowUnderComment, () => {
 	it.each([
 		["a removed block", { startLine: 3, endLine: 3 }, "removed"],
 		["a changed block", { startLine: 8, endLine: 8 }, "changed"],

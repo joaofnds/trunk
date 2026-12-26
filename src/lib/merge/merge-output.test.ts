@@ -16,7 +16,7 @@ import {
 } from "./merge-output.js";
 import { TakenLines } from "./taken-lines.js";
 
-describe("mergedOutput", () => {
+describe(mergedOutput, () => {
 	const oneConflict = [merged("A"), conflict(["X"], ["Y"]), merged("C")];
 
 	it("outputs only the merged lines when no conflict lines are taken", () => {
@@ -61,7 +61,7 @@ describe("mergedOutput", () => {
 	});
 });
 
-describe("outputLayout", () => {
+describe(outputLayout, () => {
 	it("names the side each output line was taken from, and none for text git merged", () => {
 		const regions = [merged("A"), conflict(["X"], ["Y1", "Y2"]), merged("C")];
 
@@ -97,7 +97,7 @@ describe("outputLayout", () => {
 	});
 });
 
-describe("outputLineStarts", () => {
+describe(outputLineStarts, () => {
 	it("is absent while every line break is a newline", () => {
 		expect(outputLineStarts("a\r\nb\nc\r")).toBeNull();
 	});
@@ -107,7 +107,7 @@ describe("outputLineStarts", () => {
 	});
 });
 
-describe("lineEndingOf", () => {
+describe(lineEndingOf, () => {
 	it("reads the endings of the merged text where Git normalized both sides", () => {
 		const regions = [
 			gitMergedRegion({

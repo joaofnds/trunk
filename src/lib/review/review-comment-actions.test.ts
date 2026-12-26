@@ -25,7 +25,7 @@ beforeEach(() => {
 	);
 });
 
-describe("addReply", () => {
+describe(addReply, () => {
 	it.each(["send", "hold"] as const)(
 		"sends the repo path, thread id, text and %s to add_reply",
 		async (delivery) => {
@@ -55,7 +55,7 @@ describe("addReply", () => {
 	});
 });
 
-describe("deleteThread", () => {
+describe(deleteThread, () => {
 	it("sends the repo path and thread id to delete_thread", async () => {
 		await deleteThread("/repo", aThreadId("thread-1"));
 
@@ -80,7 +80,7 @@ describe("deleteThread", () => {
 	});
 });
 
-describe("editThread", () => {
+describe(editThread, () => {
 	it("sends the repo path, comment id and text to edit_thread", async () => {
 		await editThread("/repo", aThreadId("thread-1"), "sharper");
 
@@ -106,7 +106,7 @@ describe("editThread", () => {
 	});
 });
 
-describe("editReply", () => {
+describe(editReply, () => {
 	it("sends the repo path, reply id and text to edit_reply", async () => {
 		await editReply("/repo", aReplyId("reply-1"), "corrected");
 
@@ -132,7 +132,7 @@ describe("editReply", () => {
 	});
 });
 
-describe("deleteReply", () => {
+describe(deleteReply, () => {
 	it("sends the repo path and reply id to delete_reply", async () => {
 		await deleteReply("/repo", aReplyId("reply-1"));
 
@@ -157,7 +157,7 @@ describe("deleteReply", () => {
 	});
 });
 
-describe("setThreadState", () => {
+describe(setThreadState, () => {
 	it("sends the repo path, id and target state to set_thread_state", async () => {
 		await setThreadState("/repo", aThreadId("thread-1"), "done");
 

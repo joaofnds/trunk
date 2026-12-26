@@ -8,7 +8,7 @@ import {
 	UsageError,
 } from "./command-line.js";
 
-describe("parse", () => {
+describe(parse, () => {
 	it("reads a gesture's words, then what its options say", () => {
 		const line = parse([
 			"click",
@@ -84,7 +84,7 @@ describe("parse", () => {
 	});
 });
 
-describe("exactly", () => {
+describe(exactly, () => {
 	it("refuses a name left unquoted, rather than cutting it at a space", () => {
 		const line = parse(["list", "tab", "panel"]);
 
@@ -96,7 +96,7 @@ describe("exactly", () => {
 	});
 });
 
-describe("number", () => {
+describe(number, () => {
 	it("reads a distance back the way", () => {
 		expect(number("-120")).toBe(-120);
 	});
@@ -106,7 +106,7 @@ describe("number", () => {
 	});
 });
 
-describe("repository", () => {
+describe(repository, () => {
 	it("makes a path on this machine absolute", () => {
 		expect(repository("repos/kitchen-sink")).toBe(
 			resolve("repos/kitchen-sink"),

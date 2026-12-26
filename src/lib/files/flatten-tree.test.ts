@@ -6,7 +6,7 @@ import { pathKey } from "./file-status.js";
 import type { FlatDirRow, FlatFileRow } from "./flatten-tree.js";
 import { collectDirPaths, flattenTree } from "./flatten-tree.js";
 
-describe("flattenTree", () => {
+describe(flattenTree, () => {
 	describe("empty input", () => {
 		it("returns empty array for empty nodes", () => {
 			expect(flattenTree([], new Set())).toEqual([]);
@@ -190,7 +190,7 @@ describe("flattenTree", () => {
 	});
 });
 
-describe("collectDirPaths", () => {
+describe(collectDirPaths, () => {
 	it("returns empty set for empty input", () => {
 		expect(collectDirPaths([])).toEqual(new Set());
 	});

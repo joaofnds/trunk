@@ -25,7 +25,7 @@ beforeEach(() => {
 	clearErrorToasts();
 });
 
-describe("LoadedPreference", () => {
+describe(LoadedPreference, () => {
 	it("shows what an unsaved preference is until the saved one is read, then the saved one", async () => {
 		preferences.saved.set("zoom_level", 1.3);
 		const zoom = new LoadedPreference(zoomLevel, "the zoom level");

@@ -10,7 +10,7 @@ const SHOWN = "Push \ufffdniam\ufffd to origin\ufffdDelete main";
 const NOTHING = () => {};
 const CLICK = new MouseEvent("contextmenu", { clientX: 40, clientY: 60 });
 
-describe("popupMenu", () => {
+describe(popupMenu, () => {
 	let host: RepositoryReadHost;
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();

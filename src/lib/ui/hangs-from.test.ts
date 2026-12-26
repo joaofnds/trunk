@@ -10,7 +10,7 @@ import { hangsFrom } from "./hangs-from.js";
 
 const CONTROL: LayoutBox = { left: 100, top: 10, width: 30, height: 20 };
 
-describe("hangsFrom", () => {
+describe(hangsFrom, () => {
 	let strip: HTMLElement;
 	let control: HTMLElement;
 	let surface: HTMLElement;

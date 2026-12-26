@@ -72,7 +72,7 @@ describe("deletions", () => {
 	});
 });
 
-describe("deletionToUndo", () => {
+describe(deletionToUndo, () => {
 	it("puts back the latest delete while HEAD has not moved since it", () => {
 		recordDeletion("/repo", deleted("topic", "head"));
 

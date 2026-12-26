@@ -13,7 +13,7 @@ afterEach(() => {
 	document.body.innerHTML = "";
 });
 
-describe("pointToPress", () => {
+describe(pointToPress, () => {
 	it("goes to the middle of the control", () => {
 		document.body.innerHTML = "<button>Commit</button>";
 		drawAt({ button: [100, 40, 80, 20] });
@@ -76,7 +76,7 @@ describe("pointToPress", () => {
 	});
 });
 
-describe("pointOver", () => {
+describe(pointOver, () => {
 	it("goes to a disabled control too, whose tooltip says why it is", () => {
 		document.body.innerHTML = "<button disabled>Commit</button>";
 		drawAt({ button: [0, 0, 80, 20] });
@@ -88,7 +88,7 @@ describe("pointOver", () => {
 	});
 });
 
-describe("pointToDrag", () => {
+describe(pointToDrag, () => {
 	it("refuses a link, whose drag macOS would draw on the user's screen", () => {
 		document.body.innerHTML = '<a href="https://example.com">docs</a>';
 		drawAt({ a: [0, 0, 80, 20] });
@@ -99,7 +99,7 @@ describe("pointToDrag", () => {
 	});
 });
 
-describe("fieldOf", () => {
+describe(fieldOf, () => {
 	it("finds the field to type in", () => {
 		document.body.innerHTML = '<textarea aria-label="Description"></textarea>';
 

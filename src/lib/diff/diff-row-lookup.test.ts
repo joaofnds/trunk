@@ -16,7 +16,7 @@ import {
 
 const HUNKS = rowOptions({ content: "hunk" });
 
-describe("rowIndexForLine", () => {
+describe(rowIndexForLine, () => {
 	it("counts the comments its hunk carries before the line", () => {
 		const model = buildInlineRows(
 			twoHunks,
@@ -57,7 +57,7 @@ describe("rowIndexForLine", () => {
 	});
 });
 
-describe("readingLineAt", () => {
+describe(readingLineAt, () => {
 	it("names the first line at or after a row by its file and numbers", () => {
 		const model = buildInlineRows(twoHunks, HUNKS);
 
@@ -85,7 +85,7 @@ describe("readingLineAt", () => {
 	});
 });
 
-describe("rowIndexForReadingLine", () => {
+describe(rowIndexForReadingLine, () => {
 	it("finds the line in another layout's rows", () => {
 		const added = { path: PATH, oldLine: null, newLine: 2 };
 		const model = buildSplitRows(pairable, HUNKS);
@@ -149,7 +149,7 @@ describe("rowIndexForReadingLine", () => {
 	});
 });
 
-describe("rowIndexForThread", () => {
+describe(rowIndexForThread, () => {
 	const inTheGap = buildInlineRows(
 		twoHunks,
 		rowOptions({ content: "hunk", comments: [threadOn("t1", "New", 5, 6)] }),

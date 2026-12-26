@@ -39,7 +39,7 @@ function apply(
 	return result && marked(f.value, result);
 }
 
-describe("continueList", () => {
+describe(continueList, () => {
 	it.each([
 		["- one|", "- one\n- |"],
 		["* one|", "* one\n* |"],
@@ -76,7 +76,7 @@ describe("continueList", () => {
 	});
 });
 
-describe("wrapSelection", () => {
+describe(wrapSelection, () => {
 	it("wraps the selected text and keeps it selected", () => {
 		expect(apply((f) => wrapSelection(f, "**"), "a [bold] word")).toBe(
 			"a **[bold]** word",
@@ -94,7 +94,7 @@ describe("wrapSelection", () => {
 	});
 });
 
-describe("linkSelection", () => {
+describe(linkSelection, () => {
 	it("makes the selected text a link and selects the url to type over", () => {
 		expect(apply(linkSelection, "see [the docs]")).toBe(
 			"see [the docs]([url])",
@@ -106,7 +106,7 @@ describe("linkSelection", () => {
 	});
 });
 
-describe("prefixLines", () => {
+describe(prefixLines, () => {
 	it("prefixes every line the selection touches", () => {
 		expect(apply((f) => prefixLines(f, "- "), "[one\ntwo]")).toBe(
 			"[- one\n- two]",
@@ -130,7 +130,7 @@ describe("prefixLines", () => {
 	});
 });
 
-describe("pasteAsLink", () => {
+describe(pasteAsLink, () => {
 	it("links the selected text to a pasted url", () => {
 		expect(
 			apply((f) => pasteAsLink(f, "https://example.com"), "see [this]"),

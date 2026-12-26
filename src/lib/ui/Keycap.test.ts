@@ -5,7 +5,7 @@ import Keycap from "./Keycap.svelte";
 
 const j = createRawSnippet(() => ({ render: () => "<span>J</span>" }));
 
-describe("Keycap", () => {
+describe(Keycap, () => {
 	it("marks its key up as keyboard input", () => {
 		const { container } = render(Keycap, { props: { children: j } });
 

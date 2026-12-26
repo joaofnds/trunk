@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { machineOf, repositoryName, writtenFrom } from "./path.js";
 
-describe("machineOf", () => {
+describe(machineOf, () => {
 	it.each([
 		["tailnet://delta/Users/ada/code/atlas", "delta"],
 		["/Users/ada/code/atlas", null],
@@ -11,7 +11,7 @@ describe("machineOf", () => {
 	});
 });
 
-describe("repositoryName", () => {
+describe(repositoryName, () => {
 	it.each([
 		["/Users/test/code/trunk", "trunk"],
 		["/Users/test/code/trunk/", "trunk"],
@@ -26,7 +26,7 @@ describe("repositoryName", () => {
 	});
 });
 
-describe("writtenFrom", () => {
+describe(writtenFrom, () => {
 	it.each([
 		["/Users/test", "/Users/test", "~/"],
 		["/Users/test", "/Users/test/code/trunk", "~/code/trunk"],

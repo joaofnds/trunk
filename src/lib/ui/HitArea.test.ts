@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import HitArea from "./HitArea.svelte";
 
-describe("HitArea", () => {
+describe(HitArea, () => {
 	it("is a named button that submits nothing", () => {
 		render(HitArea, { props: { "aria-label": "main" } });
 

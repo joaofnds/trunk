@@ -18,7 +18,7 @@ function branch(name: string, colorIndex: number, isHead = false): RefLabel {
 const main = branch("main", 0, true);
 const feature = branch("feature", 3);
 
-describe("reviewSections", () => {
+describe(reviewSections, () => {
 	it("gathers commits into one section per branch, in graph order", () => {
 		const commits = [
 			aSessionCommit({ oid: "f1", lane_ref: feature }),

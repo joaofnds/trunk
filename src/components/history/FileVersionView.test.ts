@@ -77,7 +77,7 @@ function aTableOf(rows: number) {
 	};
 }
 
-describe("FileVersionView", () => {
+describe(FileVersionView, () => {
 	beforeEach(() => {
 		stubLayout({ width: 900, height: 600 });
 	});

@@ -9,7 +9,7 @@ import CASES from "./relative-time-cases.json";
 
 const nowMinute = 30_000_000;
 
-describe("relativeLabel", () => {
+describe(relativeLabel, () => {
 	it.each(CASES.relative)(
 		"renders $when as $label",
 		({ secondsAgo, label }) => {
@@ -24,7 +24,7 @@ describe("relativeLabel", () => {
 	});
 });
 
-describe("compactLabel", () => {
+describe(compactLabel, () => {
 	it.each([
 		{ name: "the current minute", m: 0, expected: "now" },
 		{ name: "one minute", m: 1, expected: "1m" },
@@ -41,7 +41,7 @@ describe("compactLabel", () => {
 	});
 });
 
-describe("exactLabel", () => {
+describe(exactLabel, () => {
 	const pinned = { locale: "en-US", timeZone: "UTC" } as const;
 
 	it("renders the full date and time with the zone", () => {
@@ -54,7 +54,7 @@ describe("exactLabel", () => {
 	});
 });
 
-describe("dateTimeLabel", () => {
+describe(dateTimeLabel, () => {
 	it.each(CASES.dateTime)("renders $when as $label", ({ timestamp, label }) => {
 		expect(dateTimeLabel(timestamp, { locale: "en-US", timeZone: "UTC" })).toBe(
 			label,

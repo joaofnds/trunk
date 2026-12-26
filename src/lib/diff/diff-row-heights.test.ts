@@ -36,7 +36,7 @@ function oneLine(content: string) {
 	return changedFile([hunkWith("@@ -1 +1 @@", [unchanged(content, 1)])]);
 }
 
-describe("rowHeights", () => {
+describe(rowHeights, () => {
 	it("gives a line longer than the pane one line of height when wrap is off", () => {
 		const model = buildInlineRows(oneLine("x".repeat(200)), rowOptions());
 

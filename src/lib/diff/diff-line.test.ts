@@ -7,7 +7,7 @@ import {
 } from "../../__tests__/helpers/changed-file.js";
 import { codeLine, gripLabel, takesNewComment } from "./diff-line.js";
 
-describe("gripLabel", () => {
+describe(gripLabel, () => {
 	it.each([
 		{
 			name: "an added line by its new number",
@@ -29,7 +29,7 @@ describe("gripLabel", () => {
 	});
 });
 
-describe("takesNewComment", () => {
+describe(takesNewComment, () => {
 	it.each([
 		{ kind: "commit", given: added("a", 12), takes: true },
 		{ kind: "commit", given: removed("a", 7), takes: true },

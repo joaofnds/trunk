@@ -13,7 +13,7 @@ const UNCHANGED: DiffLine = unchanged("const attempts = 3;", 10);
 const REMOVED: DiffLine = removed("retry(1000)", 11);
 const ADDED: DiffLine = added("retry(2500)", 11);
 
-describe("inlineShownLines", () => {
+describe(inlineShownLines, () => {
 	it("reads a removed line before the change and an added one after it", () => {
 		const rows = [makeLineRow(REMOVED), makeLineRow(ADDED)];
 
@@ -44,7 +44,7 @@ describe("inlineShownLines", () => {
 	});
 });
 
-describe("splitShownLines", () => {
+describe(splitShownLines, () => {
 	const pair = (left: DiffLine | null, right: DiffLine | null): DiffRow => ({
 		kind: "pair",
 		hunkIndex: 0,

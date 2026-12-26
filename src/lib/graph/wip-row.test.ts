@@ -16,7 +16,7 @@ const OTHER = makeCommit({
 	color_index: 1,
 });
 
-describe("withWipRow", () => {
+describe(withWipRow, () => {
 	it("prepends a row for the uncommitted changes", () => {
 		const rows = withWipRow([HEAD]);
 
@@ -57,7 +57,7 @@ describe("withWipRow", () => {
 	});
 });
 
-describe("indexOfCommit", () => {
+describe(indexOfCommit, () => {
 	it("counts the WIP row among the rows", () => {
 		const rows = withWipRow([OTHER, HEAD]);
 

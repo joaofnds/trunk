@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { centredRowTop, openingScrollTop } from "./graph-scroll.js";
 
-describe("openingScrollTop", () => {
+describe(openingScrollTop, () => {
 	it("stays at the top while HEAD's row is on the first screen", () => {
 		expect(openingScrollTop(1, { rowHeight: 28, viewportHeight: 600 })).toBe(0);
 	});
@@ -17,7 +17,7 @@ describe("openingScrollTop", () => {
 	});
 });
 
-describe("centredRowTop", () => {
+describe(centredRowTop, () => {
 	it("never scrolls above the first row", () => {
 		expect(centredRowTop(2, { rowHeight: 28, viewportHeight: 600 })).toBe(0);
 	});

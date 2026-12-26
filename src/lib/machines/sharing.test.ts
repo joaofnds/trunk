@@ -5,7 +5,7 @@ import {
 } from "../../__tests__/helpers/sharing-fixture.js";
 import { aboutSharing, failed, standing } from "./sharing.js";
 
-describe("standing", () => {
+describe(standing, () => {
 	it.each([
 		["off", "off"],
 		["on", "on"],
@@ -183,7 +183,7 @@ describe("standing", () => {
 	});
 });
 
-describe("failed", () => {
+describe(failed, () => {
 	it.each([
 		["read", "Couldn't read how sharing stands."],
 		["turn-on", "Sharing couldn't turn on."],
@@ -205,7 +205,7 @@ describe("failed", () => {
 	);
 });
 
-describe("aboutSharing", () => {
+describe(aboutSharing, () => {
 	it("says how long a push still running has once sharing turns off", () => {
 		expect(
 			aboutSharing(aState({ kind: "off" }, { cutAfterSeconds: 45 })),

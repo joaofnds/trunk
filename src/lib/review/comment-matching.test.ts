@@ -9,7 +9,7 @@ import {
 } from "./comment-matching.js";
 import { NO_SNAPSHOTS } from "./review-store-read.js";
 
-describe("resolveViewOid", () => {
+describe(resolveViewOid, () => {
 	it("resolves a commit view to its commitOid", () => {
 		const view: ViewDescriptor = {
 			kind: "commit",
@@ -61,7 +61,7 @@ describe("resolveViewOid", () => {
 	});
 });
 
-describe("commentsForView", () => {
+describe(commentsForView, () => {
 	const FILE = "src/main.ts";
 
 	function commitView(commitOid: string): ViewDescriptor {
@@ -244,7 +244,7 @@ describe("commentsForView", () => {
 	});
 });
 
-describe("indexFileThreads", () => {
+describe(indexFileThreads, () => {
 	const location = { commit_oid: "oid", file_path: "src/main.ts" };
 
 	it("marks the start of a range and hangs its comment only on the last line", () => {

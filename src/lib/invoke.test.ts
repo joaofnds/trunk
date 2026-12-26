@@ -17,7 +17,7 @@ function refuse(command: CommandName, sent: unknown) {
 	});
 }
 
-describe("safeInvoke", () => {
+describe(safeInvoke, () => {
 	it("preserves a structured native admission error", async () => {
 		refuse("stage_all", {
 			code: "update_busy",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { distanceInto, rowsWithin } from "./uniform-rows.js";
 
-describe("rowsWithin", () => {
+describe(rowsWithin, () => {
 	it("takes in the rows the band cuts at either edge", () => {
 		expect(
 			rowsWithin({ top: 25, bottom: 65 }, { rowHeight: 20, count: 100 }),
@@ -57,7 +57,7 @@ describe("rowsWithin", () => {
 	});
 });
 
-describe("distanceInto", () => {
+describe(distanceInto, () => {
 	const open = { top: 100, bottom: 300 };
 
 	it("goes back to the top of a row above the band", () => {

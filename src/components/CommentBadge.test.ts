@@ -10,7 +10,7 @@ function pillsOf(tally: ReviewTally): string[] {
 	return commentPills(container);
 }
 
-describe("CommentBadge", () => {
+describe(CommentBadge, () => {
 	it("is an image named by its count and their state for assistive tech", () => {
 		render(CommentBadge, { props: { tally: { open: 3 } } });
 

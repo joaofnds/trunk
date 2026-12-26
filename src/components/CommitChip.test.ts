@@ -5,7 +5,7 @@ import CommitChip from "./CommitChip.svelte";
 
 const OID = "7d6008b2c4e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7";
 
-describe("CommitChip", () => {
+describe(CommitChip, () => {
 	let host: RepositoryReadHost;
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();

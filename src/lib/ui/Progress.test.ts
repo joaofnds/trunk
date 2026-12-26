@@ -6,7 +6,7 @@ function meter(): HTMLElement {
 	return screen.getByRole("progressbar", { name: "Update download" });
 }
 
-describe("Progress", () => {
+describe(Progress, () => {
 	it("draws a bar unless asked for a ring", () => {
 		render(Progress, { props: { value: 40, label: "Update download" } });
 

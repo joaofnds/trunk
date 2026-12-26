@@ -37,7 +37,7 @@ function fixture(tries: "fail" | "cannot be made" | "never end" = "fail") {
 	return { clock, connections, triedAt, advance, loseDelta };
 }
 
-describe("MachineConnections", () => {
+describe(MachineConnections, () => {
 	it("says nothing of a machine it heard nothing about", () => {
 		const { connections } = fixture();
 

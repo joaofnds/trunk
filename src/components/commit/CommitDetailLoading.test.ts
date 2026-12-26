@@ -15,7 +15,7 @@ const pending = {
 	awaiting: null,
 };
 
-describe("CommitDetailLoading", () => {
+describe(CommitDetailLoading, () => {
 	it("names the commit it is loading by its short id", () => {
 		render(CommitDetailLoading, {
 			props: pending,

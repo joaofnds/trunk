@@ -59,7 +59,7 @@ function details(): HTMLElement {
 	return folded;
 }
 
-describe("SharingSection", () => {
+describe(SharingSection, () => {
 	it("turns sharing on from the switch", async () => {
 		const { asked } = shown(aSharingState());
 

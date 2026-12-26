@@ -13,7 +13,7 @@ const leading = createRawSnippet(() => ({
 	render: () => "<span>Glyph</span>",
 }));
 
-describe("SettingRow", () => {
+describe(SettingRow, () => {
 	it("sets its label in the strong text", () => {
 		render(SettingRow, { props: { label: "Share", control } });
 

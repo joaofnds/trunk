@@ -13,7 +13,7 @@ import {
 import { ALL_THREADS, type ReviewTally } from "./review-filter.js";
 import { NO_SNAPSHOTS } from "./review-store-read.js";
 
-describe("commitOidForComment", () => {
+describe(commitOidForComment, () => {
 	it("returns the anchor's commit oid for a line comment", () => {
 		expect(
 			commitOidForComment(
@@ -320,7 +320,7 @@ describe(fileTalliesForOid, () => {
 	});
 });
 
-describe("tallyInSubtree", () => {
+describe(tallyInSubtree, () => {
 	it("counts nothing when no descendant has a comment", () => {
 		const tree = buildTree([makeFile("src/a.ts"), makeFile("src/b.ts")]);
 

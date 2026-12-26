@@ -16,7 +16,7 @@ const onLines: ComposerPlace = {
 };
 const onTheFile: ComposerPlace = { ...onLines, wholeFile: true };
 
-describe("diffHoldsComposer", () => {
+describe(diffHoldsComposer, () => {
 	it.each([
 		{ about: "a line it shows", place: onLines },
 		{ about: "a file it shows", place: onTheFile },

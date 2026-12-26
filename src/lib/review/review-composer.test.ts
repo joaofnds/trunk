@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ReviewComposerSession } from "./review-composer.svelte.js";
 
-describe("ReviewComposerSession", () => {
+describe(ReviewComposerSession, () => {
 	it("restores a saved draft into an untouched composer", async () => {
 		const session = new ReviewComposerSession();
 

@@ -4,7 +4,7 @@ import { linkCases } from "../../__tests__/helpers/link-cases.js";
 import { buildGraphData } from "./active-lanes.js";
 import { withWipRow } from "./wip-row.js";
 
-describe("buildGraphData", () => {
+describe(buildGraphData, () => {
 	describe("basic structure", () => {
 		it("returns empty nodes/connections for empty input", () => {
 			expect(buildGraphData([])).toEqual({ nodes: [], connections: [] });

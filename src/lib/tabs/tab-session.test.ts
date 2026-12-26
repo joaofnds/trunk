@@ -10,7 +10,7 @@ beforeEach(() => {
 	preferences = FakePreferences.install();
 });
 
-describe("openTabSession", () => {
+describe(openTabSession, () => {
 	const atlas = { id: "atlas", repoPath: "/atlas", repoName: "atlas" };
 	const work: TabGroup = {
 		id: "work",

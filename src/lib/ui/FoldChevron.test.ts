@@ -8,7 +8,7 @@ function chevron(open: boolean): SVGElement {
 	return container.querySelector("svg") as SVGElement;
 }
 
-describe("FoldChevron", () => {
+describe(FoldChevron, () => {
 	it("points right while its fold is closed", () => {
 		expect(chevron(false)).toHaveClass("lucide-chevron-right");
 	});

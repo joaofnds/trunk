@@ -25,7 +25,7 @@ const EDIT = {
 	kind: "edited",
 } as const satisfies FileChange;
 
-describe("GitFileHistories", () => {
+describe(GitFileHistories, () => {
 	let host: RepositoryReadHost;
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();
@@ -359,7 +359,7 @@ describe("GitFileHistories", () => {
 	});
 });
 
-describe("changeEvent", () => {
+describe(changeEvent, () => {
 	it.each([
 		[{ kind: "added" }, "Added"],
 		[{ kind: "deleted" }, "Deleted"],

@@ -9,7 +9,7 @@ function detailPaneOf(width: number, open = true): PaneWidths {
 	return { width, floor: 200, ceiling: 700, open };
 }
 
-describe("fitPanes", () => {
+describe(fitPanes, () => {
 	it("draws each pane at its width while both fit beside the center's floor", () => {
 		const fit = fitPanes({
 			width: 1280,

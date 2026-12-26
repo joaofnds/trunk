@@ -12,7 +12,7 @@ import { removeStaleStallReports } from "./harness/stall-reports.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-describe("removeStaleStallReports", () => {
+describe(removeStaleStallReports, () => {
 	let dir: string | undefined;
 
 	afterEach(() => {

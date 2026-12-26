@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { hunkOf } from "../../__tests__/helpers/hunk-of.js";
 import { lineBeforeChange } from "./line-before-change.js";
 
-describe("lineBeforeChange", () => {
+describe(lineBeforeChange, () => {
 	it("keeps the line where the file did not change", () => {
 		expect(lineBeforeChange([], 12)).toBe(12);
 	});

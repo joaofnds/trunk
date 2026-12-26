@@ -13,7 +13,7 @@ beforeEach(() => {
 	preferences = FakePreferences.install();
 });
 
-describe("DiffPreferences", () => {
+describe(DiffPreferences, () => {
 	it("starts from its defaults", async () => {
 		const loaded = await DiffPreferences.load();
 

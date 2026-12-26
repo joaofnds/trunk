@@ -82,7 +82,7 @@ function resizablePane() {
 	};
 }
 
-describe("FullFileView", () => {
+describe(FullFileView, () => {
 	it("draws no line of a file with no changes", () => {
 		render(FullFileView, {
 			props: fullFileProps({ file: changedFile([]) }),

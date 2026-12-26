@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { aMarkup } from "../__tests__/helpers/markup.js";
 import { type Markup, markup } from "./markup.js";
 
-describe("markup", () => {
+describe(markup, () => {
 	it("reads the markup a Markup holds", () => {
 		expect(markup(aMarkup("<p>hi</p>"))).toBe("<p>hi</p>");
 	});

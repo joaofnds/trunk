@@ -24,7 +24,7 @@ function renderAuthor(lineage: {
 	return visited;
 }
 
-describe("CommitAuthor", () => {
+describe(CommitAuthor, () => {
 	it("shows when the commit was authored, to the minute", () => {
 		renderAuthor({ parentOids: [], childOids: [] });
 

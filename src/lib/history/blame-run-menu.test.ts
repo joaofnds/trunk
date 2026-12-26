@@ -11,7 +11,7 @@ const CHANGE = aLineAuthor("Ana Lima", {
 	path: pathKey("src/backoff.ts"),
 });
 
-describe("showBlameRunMenu", () => {
+describe(showBlameRunMenu, () => {
 	let host: RepositoryReadHost;
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();

@@ -68,7 +68,7 @@ function remembering(
 
 const order = (strip: TabStrip<Tab>) => strip.tabs.map(({ id }) => id);
 
-describe("machinePlacement", () => {
+describe(machinePlacement, () => {
 	const delta = remembering({ delta: { group: "delta-tabs", color: 3 } });
 
 	it("makes a group for a machine that has none", () => {
@@ -238,7 +238,7 @@ describe("machinePlacement", () => {
 	});
 });
 
-describe("placeOnMachine", () => {
+describe(placeOnMachine, () => {
 	it("makes a group named after the machine and remembers it", () => {
 		const strip = stripOf({ x: "/home/me/x", a: on("delta", "atlas") });
 
@@ -334,7 +334,7 @@ describe("placeOnMachine", () => {
 	});
 });
 
-describe("noteArranged", () => {
+describe(noteArranged, () => {
 	const delta = remembering({ delta: { group: "delta-tabs", color: 3 } });
 	const atlas = on("delta", "atlas");
 	const inGroup = withGroups(
@@ -427,7 +427,7 @@ describe("noteArranged", () => {
 	});
 });
 
-describe("noteUngrouped", () => {
+describe(noteUngrouped, () => {
 	const delta = remembering({ delta: { group: "delta-tabs", color: 3 } });
 
 	it("stops Trunk making a group for a machine whose group the user ungrouped", () => {
@@ -439,7 +439,7 @@ describe("noteUngrouped", () => {
 	});
 });
 
-describe("rememberedColors", () => {
+describe(rememberedColors, () => {
 	it("lists the color each machine keeps", () => {
 		const memory = remembering({
 			delta: { group: "d", color: 3 },
@@ -450,7 +450,7 @@ describe("rememberedColors", () => {
 	});
 });
 
-describe("gatherMachines", () => {
+describe(gatherMachines, () => {
 	const ids = () => {
 		let next = 0;
 		return () => `g${++next}`;

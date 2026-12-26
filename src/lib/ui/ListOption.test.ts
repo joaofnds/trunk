@@ -7,7 +7,7 @@ const label = createRawSnippet(() => ({
 	render: () => "<span>src/main.rs</span>",
 }));
 
-describe("ListOption", () => {
+describe(ListOption, () => {
 	it.each(["option", "menuitem"] as const)(
 		"submits nothing as a %s",
 		(role) => {

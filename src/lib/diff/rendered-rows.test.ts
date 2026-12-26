@@ -25,7 +25,7 @@ function hunks(
 	return drawnText(drawn);
 }
 
-describe("renderedRows", () => {
+describe(renderedRows, () => {
 	const page = [
 		aChange("top", 1),
 		...[2, 3, 4, 5, 6, 7].map((line) => aParagraph(`line ${line}`, line)),
@@ -161,7 +161,7 @@ describe("renderedRows", () => {
 	});
 });
 
-describe("absentSide", () => {
+describe(absentSide, () => {
 	it("is before when the file was added", () => {
 		expect(absentSide([anAddition("new", 1)])).toBe("before");
 	});

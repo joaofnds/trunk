@@ -15,7 +15,7 @@ import {
 } from "./closed-groups.js";
 import { stripItems } from "./tab-strip.js";
 
-describe("closeGroup", () => {
+describe(closeGroup, () => {
 	it("keeps the group, holding its tabs, where its chip stood", () => {
 		const strip = grouped(["a", "b", "c", "d"], { work: ["b", "c"] });
 
@@ -43,7 +43,7 @@ describe("closeGroup", () => {
 	});
 });
 
-describe("closeTabs", () => {
+describe(closeTabs, () => {
 	it("keeps each group it empties as a closed group", () => {
 		const strip = grouped(["a", "b", "c", "d"], { work: ["b", "c"] });
 
@@ -70,7 +70,7 @@ describe("closeTabs", () => {
 	});
 });
 
-describe("closeFailed", () => {
+describe(closeFailed, () => {
 	it("takes a tab that failed to open out of a group that keeps others", () => {
 		const strip = grouped(["a", "b", "c"], { work: ["b", "c"] });
 
@@ -97,7 +97,7 @@ describe("closeFailed", () => {
 	});
 });
 
-describe("reopenGroup", () => {
+describe(reopenGroup, () => {
 	const strip = closeGroup(
 		grouped(["a", "b", "c", "d"], { work: ["b", "c"] }),
 		"work",
@@ -129,7 +129,7 @@ describe("reopenGroup", () => {
 	});
 });
 
-describe("forgetGroup", () => {
+describe(forgetGroup, () => {
 	it("removes a closed group, leaving the chips after it in place", () => {
 		const strip = closeGroup(
 			closeGroup(

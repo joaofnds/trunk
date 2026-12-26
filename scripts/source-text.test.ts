@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { commentsIn, lineAt, withoutComments } from "./source-text.js";
 
-describe("commentsIn", () => {
+describe(commentsIn, () => {
 	it.each([
 		"<!-- drawn once -->",
 		"/* one\n * two */",
@@ -19,7 +19,7 @@ describe("commentsIn", () => {
 	});
 });
 
-describe("withoutComments", () => {
+describe(withoutComments, () => {
 	it("keeps every line and column where it was", () => {
 		expect(withoutComments("a /* b\nc */ d // e\nf")).toBe(
 			"a     \n     d     \nf",
@@ -27,7 +27,7 @@ describe("withoutComments", () => {
 	});
 });
 
-describe("lineAt", () => {
+describe(lineAt, () => {
 	it("counts from one", () => {
 		expect(lineAt("a\nb\nc", 2)).toBe(2);
 	});

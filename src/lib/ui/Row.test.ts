@@ -11,7 +11,7 @@ const eye = createRawSnippet(() => ({
 	render: () => "<button type='button' aria-label='Hide topic'></button>",
 }));
 
-describe("Row", () => {
+describe(Row, () => {
 	it("draws one primary button named by its label that submits nothing", () => {
 		render(Row, { props: { "aria-label": "topic", children: name } });
 

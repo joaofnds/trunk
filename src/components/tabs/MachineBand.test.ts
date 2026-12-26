@@ -76,7 +76,7 @@ function lines(): string[] {
 	);
 }
 
-describe("MachineBand", () => {
+describe(MachineBand, () => {
 	it("says nothing of a repository on this machine", () => {
 		render(MachineBand, { props: { repoPath: "/home/me/atlas" } });
 

@@ -15,7 +15,7 @@ function seats(lines: readonly DiffLine[]): [string | null, string | null][] {
 	]);
 }
 
-describe("pairLines", () => {
+describe(pairLines, () => {
 	it("seats a context line on both sides", () => {
 		expect(seats([unchanged("hello", 1)])).toEqual([["hello", "hello"]]);
 	});

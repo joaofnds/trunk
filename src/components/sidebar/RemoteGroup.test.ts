@@ -18,7 +18,7 @@ function renderGroup(groupState: GroupState, filtered = false) {
 	});
 }
 
-describe("RemoteGroup", () => {
+describe(RemoteGroup, () => {
 	it("heads its branches with the remote's name", () => {
 		renderGroup("none");
 

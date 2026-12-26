@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { startAppServices } from "./app-services.js";
 
-describe("startAppServices", () => {
+describe(startAppServices, () => {
 	let host: RepositoryReadHost;
 	let logged: unknown[];
 	beforeEach(() => {

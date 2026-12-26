@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { splitInvisibles, trailingWhitespaceStart } from "./invisibles.js";
 
-describe("splitInvisibles", () => {
+describe(splitInvisibles, () => {
 	const letter = (text: string) => ({
 		text,
 		glyph: "",
@@ -55,7 +55,7 @@ describe("splitInvisibles", () => {
 	});
 });
 
-describe("trailingWhitespaceStart", () => {
+describe(trailingWhitespaceStart, () => {
 	it.each([
 		{ name: "where trailing spaces begin", text: "hello   ", start: 5 },
 		{ name: "where a trailing tab begins", text: "hello\t", start: 5 },

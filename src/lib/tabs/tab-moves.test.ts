@@ -10,7 +10,7 @@ import {
 } from "../../__tests__/helpers/tab-strips.js";
 import { canMoveGroup, canMoveTab, moveGroup, moveTab } from "./tab-moves.js";
 
-describe("moveTab", () => {
+describe(moveTab, () => {
 	it("swaps two ungrouped tabs", () => {
 		const strip = stripOf("a", "b", "c");
 
@@ -84,7 +84,7 @@ describe("moveTab", () => {
 	});
 });
 
-describe("canMoveTab", () => {
+describe(canMoveTab, () => {
 	it.each([
 		{ tab: "a", step: -1 as const },
 		{ tab: "b", step: 1 as const },
@@ -106,7 +106,7 @@ describe("canMoveTab", () => {
 	});
 });
 
-describe("moveGroup", () => {
+describe(moveGroup, () => {
 	const strip = grouped(["a", "b", "c", "d"], { work: ["b", "c"] });
 
 	it.each([
@@ -180,7 +180,7 @@ describe("moveGroup", () => {
 	});
 });
 
-describe("canMoveGroup", () => {
+describe(canMoveGroup, () => {
 	const strip = grouped(["a", "b", "c"], { work: ["a", "b"], play: ["c"] });
 
 	it.each([

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { chooserOffset } from "./merge-chooser-offset.js";
 
-describe("chooserOffset", () => {
+describe(chooserOffset, () => {
 	const pane = { inset: 4, height: 30, paneHeight: 200 };
 
 	it("centers the choices on their seam", () => {

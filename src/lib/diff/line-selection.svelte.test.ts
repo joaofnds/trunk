@@ -366,7 +366,7 @@ describe("LineSelection", () => {
 	});
 });
 
-describe("linesBetween", () => {
+describe(linesBetween, () => {
 	it("takes the lines in either order", () => {
 		const down = linesBetween(REMOVED, ALSO_ADDED, LINES, () => true);
 		const up = linesBetween(ALSO_ADDED, REMOVED, LINES, () => true);

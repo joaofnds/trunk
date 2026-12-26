@@ -5,7 +5,7 @@ import {
 	storedDetections,
 } from "./blame-options.js";
 
-describe("storedDetections", () => {
+describe(storedDetections, () => {
 	it("reads what each repository looks past", () => {
 		const copies = { ignoreWhitespace: true, moves: false, copies: true };
 		const stored = {
@@ -51,7 +51,7 @@ describe("storedDetections", () => {
 	});
 });
 
-describe("detectionEntries", () => {
+describe(detectionEntries, () => {
 	it("offers to ignore whitespace and detect moved and copied lines", () => {
 		expect(detectionEntries(PLAIN_DETECTION)).toEqual([
 			{

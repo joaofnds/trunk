@@ -7,7 +7,7 @@ function openDraft(text: string): DraftText {
 	return draft;
 }
 
-describe("DraftText", () => {
+describe(DraftText, () => {
 	describe("save", () => {
 		it("writes the text and closes once it is saved", async () => {
 			const draft = openDraft("a note");

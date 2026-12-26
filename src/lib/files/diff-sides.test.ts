@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { comparedSides, sidesOf } from "./diff-sides.js";
 
-describe("sidesOf", () => {
+describe(sidesOf, () => {
 	it("compares the working tree with the index", () => {
 		expect(sidesOf({ kind: "unstaged", commit: null })).toEqual({
 			before: { type: "index" },

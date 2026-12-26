@@ -10,7 +10,7 @@ import {
 } from "../../__tests__/helpers/tab-strips.js";
 import { dropGroup, dropTab } from "./tab-drops.js";
 
-describe("dropTab", () => {
+describe(dropTab, () => {
 	it("moves an ungrouped tab between ungrouped tabs", () => {
 		const strip = stripOf("a", "b", "c");
 
@@ -131,7 +131,7 @@ describe("dropTab", () => {
 	});
 });
 
-describe("dropGroup", () => {
+describe(dropGroup, () => {
 	it("moves the whole group after the tab it was dropped behind", () => {
 		const strip = grouped(["a", "b", "c", "d"], { work: ["a", "b"] });
 

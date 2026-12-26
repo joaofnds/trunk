@@ -13,7 +13,7 @@ function getTypes(nodes: readonly TreeNode[]): string[] {
 	return nodes.map((n) => n.type);
 }
 
-describe("buildTree", () => {
+describe(buildTree, () => {
 	describe("empty input", () => {
 		it("returns empty array for empty input", () => {
 			expect(buildTree([])).toEqual([]);
@@ -297,7 +297,7 @@ describe("tree of ranked file matches", () => {
 	});
 });
 
-describe("countFiles", () => {
+describe(countFiles, () => {
 	it("returns 0 for empty array", () => {
 		expect(countFiles([])).toBe(0);
 	});
@@ -313,7 +313,7 @@ describe("countFiles", () => {
 	});
 });
 
-describe("collectFilePaths", () => {
+describe(collectFilePaths, () => {
 	it("returns empty array for empty input", () => {
 		expect(collectFilePaths([])).toEqual([]);
 	});

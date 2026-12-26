@@ -36,7 +36,7 @@ function linesOf(count: number): string[] {
 	return Array.from({ length: count }, (_, at) => `line ${at + 1}`);
 }
 
-describe("ThreadExcerpt", () => {
+describe(ThreadExcerpt, () => {
 	it("numbers its lines beside the code", () => {
 		const { container } = renderExcerpt();
 

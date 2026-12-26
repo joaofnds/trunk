@@ -14,7 +14,7 @@ import {
 const FONT: TextFont = { family: "sans", weight: 400, sizePx: 12 };
 const CODE_FONT: TextFont = { family: "mono", weight: 400, sizePx: 12 };
 
-describe("measureTextWidth", () => {
+describe(measureTextWidth, () => {
 	it("measures the text", () => {
 		expect(measureTextWidth("hello", FONT)).toBe(stubTextWidth("hello"));
 	});
@@ -43,7 +43,7 @@ describe("measureTextWidth", () => {
 	});
 });
 
-describe("truncateMiddle", () => {
+describe(truncateMiddle, () => {
 	it("returns full text when it fits within maxWidth", () => {
 		const result = truncateMiddle("hi", 100, FONT, sevenPerCharacter);
 		expect(result.text).toBe("hi");

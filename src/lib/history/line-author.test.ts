@@ -83,7 +83,7 @@ function onlyChange(credits: Credits): LastChange {
 	return change;
 }
 
-describe("GitLineAuthors", () => {
+describe(GitLineAuthors, () => {
 	let host: RepositoryReadHost;
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();
@@ -326,7 +326,7 @@ describe("GitLineAuthors", () => {
 	});
 });
 
-describe("creditLabel", () => {
+describe(creditLabel, () => {
 	const NOW_MINUTE = Math.floor(1_765_000_000 / 60) + 3 * 24 * 60;
 
 	it("names the author and how long ago they wrote the line", () => {
@@ -347,13 +347,13 @@ describe("creditLabel", () => {
 	);
 });
 
-describe("refusalLabel", () => {
+describe(refusalLabel, () => {
 	it("names why no line of the file can be credited in a few words", () => {
 		expect(refusalLabel("filterDriver")).toBe("Filtered file");
 	});
 });
 
-describe("refusalDetail", () => {
+describe(refusalDetail, () => {
 	it("says in a sentence why no line of the file can be credited", () => {
 		expect(refusalDetail("tooLarge")).toBe(
 			"This file is too large for Trunk to name who wrote each line.",
@@ -361,7 +361,7 @@ describe("refusalDetail", () => {
 	});
 });
 
-describe("creditDetail", () => {
+describe(creditDetail, () => {
 	it("gives the exact time, the commit and where the text stood, a line each", () => {
 		const lines = creditDetail(anAuthor(), {
 			timeZone: "UTC",

@@ -16,7 +16,7 @@ function paths(repos: readonly Repo[], query: string): string[] {
 	);
 }
 
-describe("matchRecents", () => {
+describe(matchRecents, () => {
 	it("lists every repository in recency order, unmarked, for an empty search", () => {
 		const matched = matchRecents([trunk, lms], (repo) => repo.path, "  ");
 

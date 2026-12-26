@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import Radio from "./Radio.svelte";
 
-describe("Radio", () => {
+describe(Radio, () => {
 	it("is a button that reports whether it is the chosen one", () => {
 		render(Radio, { props: { checked: true, "aria-label": "Active review" } });
 

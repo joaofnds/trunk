@@ -22,7 +22,7 @@ const DOT_R = DOT_RADIUS;
 const DASH_GAP = 3;
 const KAPPA = (4 * (Math.SQRT2 - 1)) / 3;
 
-describe("buildOverlayPaths", () => {
+describe(buildOverlayPaths, () => {
 	describe("empty input", () => {
 		it("returns empty array for empty connections", () => {
 			const result = buildOverlayPaths(makeGraphData([]), ROW);
@@ -555,7 +555,7 @@ describe("buildOverlayPaths", () => {
 	});
 });
 
-describe("makePathContext", () => {
+describe(makePathContext, () => {
 	it("centers a column in its lane", () => {
 		expect(makePathContext(ROW).cx(2)).toBe(2 * LANE + LANE / 2);
 	});
@@ -571,7 +571,7 @@ describe("makePathContext", () => {
 	});
 });
 
-describe("wipMarkerPath", () => {
+describe(wipMarkerPath, () => {
 	it("dashes the ring clockwise from its rightmost point, 3px on and 3px off", () => {
 		const radius = 9 / Math.PI;
 

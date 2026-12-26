@@ -64,7 +64,7 @@ beforeEach(() => {
 	host.dialog.confirms();
 });
 
-describe("PushRecoveryPrompt", () => {
+describe(PushRecoveryPrompt, () => {
 	it("renders nothing when there is no error", () => {
 		const { container } = render(PushRecoveryPrompt, {
 			props: propsFor(idleRemote()),

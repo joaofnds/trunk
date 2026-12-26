@@ -8,7 +8,7 @@ const label = createRawSnippet(() => ({
 	render: () => "<span>abc1234</span>",
 }));
 
-describe("LinkButton", () => {
+describe(LinkButton, () => {
 	it("is a button that reads as the text around it", () => {
 		render(LinkButton, { props: { children: label } });
 

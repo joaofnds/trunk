@@ -19,7 +19,7 @@ const parents: Record<string, string | null> = {
 };
 const firstParentOf = (oid: string) => parents[oid] ?? null;
 
-describe("cmdClick", () => {
+describe(cmdClick, () => {
 	it("selects the commit when nothing is selected", () => {
 		expect(cmdClick(none, "A3")).toEqual({ selectedOid: "A3", compare: null });
 	});
@@ -57,7 +57,7 @@ describe("cmdClick", () => {
 	});
 });
 
-describe("shiftClick", () => {
+describe(shiftClick, () => {
 	it("selects the commit when nothing is selected", () => {
 		expect(shiftClick(none, "A3", order, firstParentOf)).toEqual({
 			selectedOid: "A3",
@@ -113,7 +113,7 @@ describe("shiftClick", () => {
 	});
 });
 
-describe("plainClick", () => {
+describe(plainClick, () => {
 	it("single-selects and clears any compare", () => {
 		const paired = cmdClick({ selectedOid: "A3", compare: null }, "C2");
 		expect(plainClick(paired, "B2")).toEqual({
@@ -123,7 +123,7 @@ describe("plainClick", () => {
 	});
 });
 
-describe("swapCompare", () => {
+describe(swapCompare, () => {
 	it("exchanges Base and Target", () => {
 		const paired = cmdClick({ selectedOid: "A3", compare: null }, "C2");
 		expect(swapCompare(paired).compare).toEqual({

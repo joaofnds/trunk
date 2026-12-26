@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { diffLabel } from "./thread-labels.js";
 
-describe("diffLabel", () => {
+describe(diffLabel, () => {
 	it("is null for a note on a whole commit", () => {
 		expect(diffLabel(new ThreadBuilder().build(), { split: true })).toBeNull();
 	});

@@ -10,7 +10,7 @@ import {
 	firstShownBesides,
 } from "./next-active-tab.js";
 
-describe("activeAfterClose", () => {
+describe(activeAfterClose, () => {
 	it("activates the tab to the right of the closing tab", () => {
 		const strip = stripOf("a", "b", "c");
 
@@ -56,7 +56,7 @@ describe("activeAfterClose", () => {
 	});
 });
 
-describe("activeAfterFold", () => {
+describe(activeAfterFold, () => {
 	it("keeps the active tab when it sits outside the folding group", () => {
 		const strip = grouped(["a", "b", "c"], { work: ["b", "c"] });
 
@@ -114,7 +114,7 @@ describe("activeAfterFold", () => {
 	});
 });
 
-describe("firstShownBesides", () => {
+describe(firstShownBesides, () => {
 	it("picks the first tab no folded group hides", () => {
 		const strip = folded(
 			grouped(["a", "b", "c", "d"], { work: ["a", "b"] }),

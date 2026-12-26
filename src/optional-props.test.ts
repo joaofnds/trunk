@@ -15,7 +15,7 @@ const { label, tone = "plain" }: Props = $props();
 </script>
 {label}{tone}`;
 
-describe("needlessOptions", () => {
+describe(needlessOptions, () => {
 	it.each([
 		['<Row label="a" tone="loud" />', "an attribute"],
 		['<Row label="a" {tone} />', "a shorthand"],

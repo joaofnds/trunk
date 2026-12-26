@@ -9,7 +9,7 @@ import {
 } from "../../__tests__/helpers/source-lines.js";
 import { getConflictIndices, TakenLines } from "./taken-lines.js";
 
-describe("TakenLines", () => {
+describe(TakenLines, () => {
 	describe("taking all of a side", () => {
 		const regions = [
 			merged("A"),
@@ -137,7 +137,7 @@ describe("TakenLines", () => {
 	});
 });
 
-describe("getConflictIndices", () => {
+describe(getConflictIndices, () => {
 	it("returns indices of conflict regions only", () => {
 		const regions = [
 			merged("A"),

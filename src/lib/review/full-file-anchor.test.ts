@@ -106,7 +106,7 @@ describe(captureFullFileLines, () => {
 	});
 });
 
-describe("fileSelectableIndices", () => {
+describe(fileSelectableIndices, () => {
 	it("returns the flat indices of every new-side line, excluding Delete lines", () => {
 		const lines = [
 			unchanged("ctx", 40),

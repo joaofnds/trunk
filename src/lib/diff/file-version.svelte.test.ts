@@ -23,7 +23,7 @@ const FULL: DiffRequestOptions = {
 	showFullFile: true,
 };
 
-describe("GitFileVersions", () => {
+describe(GitFileVersions, () => {
 	let host: RepositoryReadHost;
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();
@@ -67,7 +67,7 @@ describe("GitFileVersions", () => {
 	});
 });
 
-describe("VersionRead", () => {
+describe(VersionRead, () => {
 	const versions = new FakeFileVersions();
 
 	beforeEach(() => {

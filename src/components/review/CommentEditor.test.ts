@@ -64,7 +64,7 @@ async function type(field: HTMLTextAreaElement, marked: string) {
 	else field.setSelectionRange(value.length, value.length);
 }
 
-describe("CommentEditor", () => {
+describe(CommentEditor, () => {
 	it.each([
 		["Cmd+Enter", { metaKey: true }],
 		["Ctrl+Enter", { ctrlKey: true }],

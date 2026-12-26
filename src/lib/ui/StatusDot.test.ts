@@ -8,7 +8,7 @@ function dot(tone: StatusDotTone): Element {
 	return container.firstElementChild as Element;
 }
 
-describe("StatusDot", () => {
+describe(StatusDot, () => {
 	it.each(["on", "off", "attention", "fault", "busy"] as const)(
 		"is decoration in the %s tone, which the words beside it carry for assistive tech",
 		(tone) => {

@@ -25,7 +25,7 @@ const twoRuns = changedFile([
 	]),
 ]);
 
-describe("stepRows", () => {
+describe(stepRows, () => {
 	it("steps between hunks when the rows show hunks", () => {
 		const model = buildInlineRows(twoHunks, rowOptions({ content: "hunk" }));
 
@@ -54,7 +54,7 @@ describe("stepRows", () => {
 	});
 });
 
-describe("changeRunEnd", () => {
+describe(changeRunEnd, () => {
 	it.each([
 		{ where: "at the first unchanged row", start: 1, expected: 3 },
 		{ where: "with the rows", start: 5, expected: 6 },

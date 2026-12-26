@@ -22,7 +22,7 @@ beforeEach(() => {
 	host.dialog.confirms();
 });
 
-describe("saveStash", () => {
+describe(saveStash, () => {
 	it("saves the stash under its message and says so", async () => {
 		const changed = await saveStash("/repo", { message: "wip" });
 
@@ -92,7 +92,7 @@ describe("saveStash", () => {
 	});
 });
 
-describe("popStash", () => {
+describe(popStash, () => {
 	it("pops the stash and says so", async () => {
 		await popStash("/repo", { oid: "stash-0" });
 
@@ -135,7 +135,7 @@ describe("popStash", () => {
 	});
 });
 
-describe("applyStash", () => {
+describe(applyStash, () => {
 	it("applies the stash and says so", async () => {
 		await applyStash("/repo", { oid: "stash-0" });
 
@@ -178,7 +178,7 @@ describe("applyStash", () => {
 	});
 });
 
-describe("dropStash", () => {
+describe(dropStash, () => {
 	it("drops the stash once the user agrees and says so", async () => {
 		await dropStash("/repo", STASH);
 

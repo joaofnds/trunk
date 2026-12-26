@@ -7,7 +7,7 @@ import {
 	isImagePath,
 } from "./binary-file.js";
 
-describe("isImagePath", () => {
+describe(isImagePath, () => {
 	it.each([
 		"logo.png",
 		"photo.JPG",
@@ -34,7 +34,7 @@ describe("isImagePath", () => {
 	);
 });
 
-describe("formatSize", () => {
+describe(formatSize, () => {
 	it.each([
 		[0, "0 bytes"],
 		[1, "1 byte"],
@@ -50,7 +50,7 @@ describe("formatSize", () => {
 	});
 });
 
-describe("binarySummary", () => {
+describe(binarySummary, () => {
 	it("names the size on each side", () => {
 		expect(
 			binarySummary({ status: "Modified", old_size: 6, new_size: 8 }),
@@ -82,7 +82,7 @@ describe("binarySummary", () => {
 	});
 });
 
-describe("assetUrl", () => {
+describe(assetUrl, () => {
 	it.each(
 		ASSET_URL_CASES as Array<Parameters<typeof assetUrl>[0] & { url: string }>,
 	)(

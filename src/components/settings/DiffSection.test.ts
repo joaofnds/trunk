@@ -6,7 +6,7 @@ import DiffSection from "./DiffSection.svelte";
 
 const LINE_CREDIT = "Show who changed the line you're on";
 
-describe("DiffSection", () => {
+describe(DiffSection, () => {
 	let host: RepositoryReadHost;
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();

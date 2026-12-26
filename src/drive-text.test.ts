@@ -6,7 +6,7 @@ afterEach(() => {
 	document.body.innerHTML = "";
 });
 
-describe("rangeOf", () => {
+describe(rangeOf, () => {
 	it("finds text that runs over several elements", () => {
 		document.body.innerHTML =
 			"<p><b>let</b> sum = <i>a</i> + b;</p><p>return sum;</p>";

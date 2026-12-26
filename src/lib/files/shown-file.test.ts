@@ -50,7 +50,7 @@ function line(
 	};
 }
 
-describe("creditedLine", () => {
+describe(creditedLine, () => {
 	it("credits an added line in the commit shown, at its new path and line", () => {
 		const added = line("Add", null, 12);
 
@@ -188,7 +188,7 @@ describe("creditedLine", () => {
 	});
 });
 
-describe("selectedLines", () => {
+describe(selectedLines, () => {
 	it("names the lines selected after the change where any is there", () => {
 		const selected = [
 			line("Delete", 4, null),
@@ -240,7 +240,7 @@ describe("selectedLines", () => {
 	});
 });
 
-describe("shownFileOf", () => {
+describe(shownFileOf, () => {
 	const deleted = makeFile("src/backoff.ts", "Deleted");
 
 	it("names the file the version after the change holds", () => {

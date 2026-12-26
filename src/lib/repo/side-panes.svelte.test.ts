@@ -43,7 +43,7 @@ async function sidePanesIn(panes: Panes) {
 	};
 }
 
-describe("SidePanes", () => {
+describe(SidePanes, () => {
 	it("gives the sidebar the detail pane's room in review mode", async () => {
 		const { sidePanes } = await sidePanesIn({
 			view: "review",

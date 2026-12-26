@@ -5,7 +5,7 @@ import {
 	fetchIntervalPreference,
 } from "./fetch-interval.js";
 
-describe("fetchIntervalPreference", () => {
+describe("the fetch interval preference", () => {
 	it.each([
 		{ saved: null, interval: DEFAULT_FETCH_INTERVAL_MS },
 		{ saved: "60000", interval: DEFAULT_FETCH_INTERVAL_MS },

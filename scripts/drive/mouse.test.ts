@@ -3,7 +3,7 @@ import { clicking, dragging } from "./mouse.js";
 
 const AT = { x: 10, y: 20 };
 
-describe("clicking", () => {
+describe(clicking, () => {
 	it("moves the pointer there, then presses and lets go", () => {
 		expect(clicking(AT)).toEqual([
 			{ act: "move", x: 10, y: 20 },
@@ -32,7 +32,7 @@ describe("clicking", () => {
 	});
 });
 
-describe("dragging", () => {
+describe(dragging, () => {
 	it("presses at one end, moves by steps, and lets go at the other", () => {
 		const steps = dragging(AT, { x: 60, y: 20 });
 

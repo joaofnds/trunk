@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createHorizontalScrollSync } from "./scroll-sync.js";
 
-describe("createHorizontalScrollSync", () => {
+describe(createHorizontalScrollSync, () => {
 	it("mirrors one column's scrollLeft to every other registered column", () => {
 		const sync = createHorizontalScrollSync();
 		const a = document.createElement("div");

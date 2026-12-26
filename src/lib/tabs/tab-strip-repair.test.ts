@@ -11,7 +11,7 @@ import {
 import { stripItems } from "./tab-strip.js";
 import { repair } from "./tab-strip-repair.js";
 
-describe("repair", () => {
+describe(repair, () => {
 	it("gathers a split group after its first member", () => {
 		const strip = grouped(["a", "b", "c", "d"], { work: ["a", "c"] });
 

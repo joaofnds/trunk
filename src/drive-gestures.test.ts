@@ -17,7 +17,7 @@ afterEach(() => {
 	document.body.innerHTML = "";
 });
 
-describe("findByRole", () => {
+describe(findByRole, () => {
 	it("finds a button by the text it shows", () => {
 		document.body.innerHTML =
 			"<button>Cancel</button><button> Commit </button>";
@@ -205,7 +205,7 @@ describe("findByRole", () => {
 	});
 });
 
-describe("namesOf", () => {
+describe(namesOf, () => {
 	it("lists the name of every shown element with the role, in page order", () => {
 		document.body.innerHTML =
 			'<div role="option">new two</div><div role="option" hidden>gone</div><div role="option">base one</div>';
@@ -214,7 +214,7 @@ describe("namesOf", () => {
 	});
 });
 
-describe("rightClick", () => {
+describe(rightClick, () => {
 	it("sends the events a secondary click sends, in order, up to the document", () => {
 		document.body.innerHTML = "<button>main</button>";
 		const row = findByRole({ role: "button", name: "main" }) as HTMLElement;
@@ -252,7 +252,7 @@ describe("rightClick", () => {
 	});
 });
 
-describe("click", () => {
+describe(click, () => {
 	it("sends the events a pointer click sends, in order, up to the document", () => {
 		document.body.innerHTML = "<button>Commit</button>";
 		const button = findByRole({
@@ -310,7 +310,7 @@ describe("click", () => {
 	});
 });
 
-describe("isEnabled", () => {
+describe(isEnabled, () => {
 	it.each([
 		["an enabled button", "<button>Go</button>", true],
 		["a disabled button", "<button disabled>Go</button>", false],
@@ -385,7 +385,7 @@ describe(control, () => {
 	});
 });
 
-describe("pressKey", () => {
+describe(pressKey, () => {
 	it("sends keydown then keyup from the focused element up to the window", () => {
 		document.body.innerHTML = "<textarea></textarea>";
 		document.querySelector("textarea")?.focus();

@@ -3,7 +3,7 @@ import { SplitRowGeometry } from "./diff-row-geometry.js";
 
 const metrics = { charWidthPx: 9, lineHeightPx: 18, monospace: true };
 
-describe("SplitRowGeometry", () => {
+describe(SplitRowGeometry, () => {
 	it("pans each side as far as that side's own widest line", () => {
 		const geometry = new SplitRowGeometry(
 			{ columns: [27, 5], gutterChars: 2, markerChars: 3 },

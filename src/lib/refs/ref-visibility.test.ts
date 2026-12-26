@@ -11,7 +11,7 @@ import {
 const topic = "refs/remotes/origin/topic";
 const forkTopic = "refs/remotes/origin-fork/topic";
 
-describe("withHidden", () => {
+describe(withHidden, () => {
 	it("hides every member of the group", () => {
 		expect(
 			withHidden([], { members: [topic, forkTopic], hidden: true }),
@@ -42,7 +42,7 @@ describe("withHidden", () => {
 	});
 });
 
-describe("groupState", () => {
+describe(groupState, () => {
 	it.each<[GroupState, string[]]>([
 		["none", []],
 		["some", [topic]],
@@ -56,7 +56,7 @@ describe("groupState", () => {
 	});
 });
 
-describe("hideableNames", () => {
+describe(hideableNames, () => {
 	it("leaves out HEAD's own branch", () => {
 		const head = { refName: "refs/heads/main", isHead: true };
 		const other = { refName: "refs/heads/other", isHead: false };
@@ -65,7 +65,7 @@ describe("hideableNames", () => {
 	});
 });
 
-describe("sameVisibility", () => {
+describe(sameVisibility, () => {
 	it("holds for a distinct object that hides the same", () => {
 		expect(
 			sameVisibility(EVERYTHING_VISIBLE, { hiddenRefs: [], hiddenStashes: [] }),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { partitionPoint } from "./partition-point.js";
 
-describe("partitionPoint", () => {
+describe(partitionPoint, () => {
 	it.each([
 		{ items: [], count: 0 },
 		{ items: [5], count: 0 },

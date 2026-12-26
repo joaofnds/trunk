@@ -3,7 +3,7 @@ import { HeldFetches } from "../../__tests__/helpers/held-fetches.js";
 import { ObservedScheduler } from "../../__tests__/helpers/observed-scheduler.js";
 import { AutofetchScheduler } from "./autofetch.js";
 
-describe("AutofetchScheduler", () => {
+describe(AutofetchScheduler, () => {
 	it.each([
 		{
 			timing: "before opening",

@@ -35,7 +35,7 @@ function renderPaneThatCloses() {
 	return { toggles, splitter: screen.getByRole("slider") };
 }
 
-describe("Splitter", () => {
+describe(Splitter, () => {
 	it.each([
 		{ variant: "pane", key: "ArrowRight", step: 8 },
 		{ variant: "pane", key: "ArrowLeft", step: -8 },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lineEndTabStop } from "./line-end.js";
 
-describe("lineEndTabStop", () => {
+describe(lineEndTabStop, () => {
 	it("reaches past a window wider than every line of short code", () => {
 		expect(lineEndTabStop(80)).toBe(2000);
 	});

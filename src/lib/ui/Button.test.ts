@@ -6,7 +6,7 @@ import Button from "./Button.svelte";
 
 const label = createRawSnippet(() => ({ render: () => "<span>Save</span>" }));
 
-describe("Button", () => {
+describe(Button, () => {
 	it("is a button that submits nothing unless told to", () => {
 		render(Button, { props: { children: label } });
 

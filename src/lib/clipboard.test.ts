@@ -8,7 +8,7 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-describe("copySha", () => {
+describe(copySha, () => {
 	it("copies the full oid to the clipboard", async () => {
 		await copySha("abc1234567890");
 
@@ -24,7 +24,7 @@ describe("copySha", () => {
 	});
 });
 
-describe("copyText", () => {
+describe(copyText, () => {
 	it("copies the name to the clipboard", async () => {
 		await copyText("feature/login");
 

@@ -24,7 +24,7 @@ function turn(chevron: HTMLElement): string {
 	return getComputedStyle(chevron).transform;
 }
 
-describe("Disclosure", () => {
+describe(Disclosure, () => {
 	it("keeps what it holds folded under its label", () => {
 		render(Disclosure, { props: { label: "About sharing", children: more } });
 
