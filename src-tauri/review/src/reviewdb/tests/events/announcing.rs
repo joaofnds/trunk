@@ -6,7 +6,7 @@ use crate::test_review::ReviewRepo;
 const NOTHING: [StoreEvent; 0] = [];
 
 #[test]
-fn store_events_fire_on_a_foreign_commit() {
+fn a_commit_through_another_connection_is_announced() {
     let repo = ReviewRepo::new();
     let feed = StoreFeed::on(&repo);
 
@@ -17,7 +17,7 @@ fn store_events_fire_on_a_foreign_commit() {
 }
 
 #[test]
-fn store_events_ignore_a_ring_with_no_commit_behind_it() {
+fn a_doorbell_with_no_commit_behind_it_announces_nothing() {
     let repo = ReviewRepo::new();
     let feed = StoreFeed::on(&repo);
 
@@ -27,7 +27,7 @@ fn store_events_ignore_a_ring_with_no_commit_behind_it() {
 }
 
 #[test]
-fn store_events_stay_silent_for_a_draft_autosave() {
+fn a_draft_autosave_announces_nothing() {
     let repo = ReviewRepo::new();
     let feed = StoreFeed::on(&repo);
 
@@ -39,7 +39,7 @@ fn store_events_stay_silent_for_a_draft_autosave() {
 /// The two rings arrive as two events or as one, by whether the second commit landed before
 /// the first ring was answered. The feed ends at the same revision either way.
 #[test]
-fn store_events_announce_where_two_commits_left_the_store() {
+fn two_commits_are_announced_up_to_where_the_second_left_the_store() {
     let repo = ReviewRepo::new();
     let feed = StoreFeed::on(&repo);
 
@@ -58,7 +58,7 @@ fn store_events_announce_where_two_commits_left_the_store() {
 /// or in what it announced since, and no event alone could tell a lost commit from the
 /// first case.
 #[test]
-fn store_events_survive_a_commit_racing_the_subscribe() {
+fn a_commit_racing_the_subscribe_is_accounted_for() {
     let repo = ReviewRepo::new();
     let before = repo.revision();
 

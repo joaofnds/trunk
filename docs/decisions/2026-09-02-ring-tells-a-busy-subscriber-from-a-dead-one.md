@@ -15,7 +15,7 @@ another doorbell and never learned why: `ring` finds subscribers by listing
 that directory, so once the entry is gone the subscriber is deaf for good, with
 no error raised anywhere.
 
-TRUNK-114 saw this as a hung test: `store_events_survive_a_commit_racing_the_subscribe`
+TRUNK-114 saw this as a hung test: `a_commit_racing_the_subscribe_is_accounted_for`
 hung in `UnixListener::accept` with nothing ever connecting. The general defect
 above (a busy subscriber's socket unlinked on a refused doorbell) is confirmed —
 see the "Tests" section — but the specific mechanism that produced *this* hang is
@@ -78,10 +78,10 @@ destroys the subscription, which is what this decision buys.
 
 ## Tests
 
-- `store_events_survive_a_doorbell_that_cannot_connect` fills the accept backlog
+- `a_subscriber_that_refused_a_doorbell_hears_the_next_one` fills the accept backlog
   until `connect` is refused, rings, and asserts the live socket survives and the
   feed still announces afterwards.
-- `store_events_reclaim_a_socket_whose_owner_is_gone` leaks a bound socket named
+- `a_doorbell_removes_a_socket_whose_owner_is_gone` leaks a bound socket named
   for an impossible pid and asserts `ring` still reclaims it. Review (2026-09-02)
   confirmed by direct run that this test also passes against the pre-fix code:
   it pins real, correct reclaim behavior but does not by itself prove this fix.

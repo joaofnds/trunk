@@ -12,7 +12,7 @@ use crate::test_review::ReviewRepo;
 const NOBODYS_PID: u32 = 999_999;
 
 #[test]
-fn store_events_survive_a_peer_that_connects_and_says_nothing() {
+fn a_peer_that_connects_and_says_nothing_holds_no_announcement_back() {
     let repo = ReviewRepo::new();
     let feed = StoreFeed::on(&repo);
     let _silent_peer = UnixStream::connect(only_socket(&repo)).unwrap();
@@ -24,7 +24,7 @@ fn store_events_survive_a_peer_that_connects_and_says_nothing() {
 }
 
 #[test]
-fn store_events_survive_a_doorbell_that_cannot_connect() {
+fn a_subscriber_that_refused_a_doorbell_hears_the_next_one() {
     let repo = ReviewRepo::new();
     let feed = StoreFeed::on(&repo);
     let socket = only_socket(&repo);
@@ -52,7 +52,7 @@ fn a_doorbell_does_not_wait_for_a_subscriber_that_stopped_answering() {
 }
 
 #[test]
-fn sync_waits_out_a_full_accept_queue_instead_of_reporting_a_dead_feed() {
+fn a_feed_is_not_reported_dead_while_its_full_queue_drains() {
     let repo = ReviewRepo::new();
     let feed = StoreFeed::on(&repo);
     let full = FullQueue::at(&only_socket(&repo));
@@ -63,7 +63,7 @@ fn sync_waits_out_a_full_accept_queue_instead_of_reporting_a_dead_feed() {
 }
 
 #[test]
-fn store_events_reclaim_a_socket_whose_owner_is_gone() {
+fn a_doorbell_removes_a_socket_whose_owner_is_gone() {
     let repo = ReviewRepo::new();
     let orphan = ring_dir(&repo).join(format!("{NOBODYS_PID}-0.sock"));
     drop(bound_socket(&orphan));

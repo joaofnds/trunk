@@ -4,7 +4,7 @@ use crate::test_review::ReviewRepo;
 const NEVER_OPENED: &str = "on-a-machine-trunk-never-ran-on";
 
 #[test]
-fn poll_announces_a_foreign_commit_on_the_next_cycle() {
+fn a_commit_through_another_connection_is_announced_on_the_next_cycle() {
     let repo = ReviewRepo::new();
     let poll = PolledStore::under(repo.ctx.data_dir());
 
@@ -14,7 +14,7 @@ fn poll_announces_a_foreign_commit_on_the_next_cycle() {
 }
 
 #[test]
-fn a_draft_write_triggers_no_emit() {
+fn a_draft_autosave_announces_nothing() {
     let repo = ReviewRepo::new();
     let poll = PolledStore::under(repo.ctx.data_dir());
 
@@ -24,7 +24,7 @@ fn a_draft_write_triggers_no_emit() {
 }
 
 #[test]
-fn poll_started_before_the_stores_directory_exists_announces_the_first_commit() {
+fn the_first_commit_is_announced_where_the_store_had_no_folder_when_polling_began() {
     let repo = ReviewRepo::new();
     let never_opened = repo.ctx.data_dir().join(NEVER_OPENED);
     let poll = PolledStore::under(&never_opened);
@@ -36,7 +36,7 @@ fn poll_started_before_the_stores_directory_exists_announces_the_first_commit() 
 }
 
 #[test]
-fn poll_stays_silent_when_another_connection_only_creates_the_store() {
+fn creating_the_store_announces_nothing() {
     let repo = ReviewRepo::new();
     let never_opened = repo.ctx.data_dir().join(NEVER_OPENED);
     let poll = PolledStore::under(&never_opened);
