@@ -1,4 +1,4 @@
-import type { Operation } from "../command-replies.js";
+import type { Operation, Outcome } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
@@ -70,6 +70,12 @@ const CONTINUATIONS: Record<"cherry_pick" | "revert", Continuation> = {
 	},
 };
 
+function tellOfALandedRebase(outcome: Outcome): void {
+	if (outcome.kind === "stopped") return;
+
+	showToast("Rebase completed", "success");
+}
+
 interface StoppedOperationView {
 	/** Asks for the message of the commit that ends the operation, or answers
 	 *  null when the user cancels, which commits nothing and leaves the
@@ -105,12 +111,13 @@ export class StoppedOperation {
 	}
 
 	continueRebase(message: string): Promise<void> {
-		return this.#run("continue", "Rebase continue failed", () =>
-			safeInvoke("rebase_continue", {
+		return this.#run("continue", "Rebase continue failed", async () => {
+			const outcome = await safeInvoke("rebase_continue", {
 				path: this.repo,
 				message: message || null,
-			}),
-		);
+			});
+			tellOfALandedRebase(outcome);
+		});
 	}
 
 	continuePick(kind: keyof typeof CONTINUATIONS): Promise<void> {
@@ -120,9 +127,10 @@ export class StoppedOperation {
 	}
 
 	skipRebase(): Promise<void> {
-		return this.#run("skip", "Skip failed", () =>
-			safeInvoke("rebase_skip", { path: this.repo }),
-		);
+		return this.#run("skip", "Skip failed", async () => {
+			const outcome = await safeInvoke("rebase_skip", { path: this.repo });
+			tellOfALandedRebase(outcome);
+		});
 	}
 
 	async abort(kind: Operation["kind"]): Promise<void> {

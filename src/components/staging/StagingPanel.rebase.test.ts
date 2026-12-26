@@ -2,8 +2,12 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { aConflict } from "../../__tests__/helpers/factories.js";
 import { aRebase } from "../../__tests__/helpers/operations.js";
+import { aStopOf, LANDED } from "../../__tests__/helpers/outcomes.js";
 import { press } from "../../__tests__/helpers/press-button.js";
-import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
+import {
+	errorsShown,
+	toastsShown,
+} from "../../__tests__/helpers/shown-toasts.js";
 import { StagingHost } from "../../__tests__/helpers/staging-host.js";
 import { buttonStates } from "../../__tests__/helpers/staging-panel.js";
 import type { CommandName } from "../../lib/invoke.js";
@@ -89,6 +93,31 @@ describe(StagingPanel, () => {
 			await press("Continue Rebase");
 
 			expect(errorsShown()).toEqual([refusal]);
+		});
+
+		describe.each([
+			{ button: "Continue Rebase", command: "rebase_continue" },
+			{ button: "Skip", command: "rebase_skip" },
+		] as const)("pressing $button", ({ button, command }) => {
+			it("says the rebase completed once git lands the last commit", async () => {
+				host.seedResponse(command, LANDED);
+				await host.open();
+
+				await press(button);
+
+				expect(toastsShown()).toEqual([
+					{ message: "Rebase completed", kind: "success" },
+				]);
+			});
+
+			it("says nothing when git stops at the next commit, which the panel shows", async () => {
+				host.seedResponse(command, aStopOf("rebase"));
+				await host.open();
+
+				await press(button);
+
+				expect(toastsShown()).toEqual([]);
+			});
 		});
 
 		it.each<{
