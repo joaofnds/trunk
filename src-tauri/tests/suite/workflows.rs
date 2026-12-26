@@ -179,7 +179,11 @@ mod branching {
         let ctx = two_branches();
         let listed = |ctx: &TestContext| {
             let refs = ctx.list_refs().unwrap();
-            let branches: Vec<String> = refs.local.into_iter().map(|branch| branch.name).collect();
+            let branches: Vec<String> = refs
+                .local
+                .iter()
+                .map(|branch| branch.name.to_string())
+                .collect();
             let tags: Vec<String> = refs.tags.into_iter().map(|tag| tag.short_name).collect();
             (branches.join(" "), tags.join(" "))
         };

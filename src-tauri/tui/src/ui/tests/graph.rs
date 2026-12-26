@@ -136,7 +136,7 @@ fn a_stash_row_shows_neither_author_nor_date() {
 fn a_branch_shows_how_far_it_is_ahead_of_and_behind_its_upstream() {
     let refs = Refs {
         local: vec![LocalBranch {
-            name: "feature".to_owned(),
+            name: "feature".parse().unwrap(),
             is_head: false,
             upstream: None,
             tip: None,
@@ -162,7 +162,7 @@ fn a_branch_shows_how_far_it_is_ahead_of_and_behind_its_upstream() {
 fn a_long_branch_name_stops_short_of_the_divider() {
     let refs = Refs {
         local: vec![LocalBranch {
-            name: "feature/notifications-email-digest".to_owned(),
+            name: "feature/notifications-email-digest".parse().unwrap(),
             is_head: false,
             upstream: None,
             tip: Some(CommitId::repeating('c')),

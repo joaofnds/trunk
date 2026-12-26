@@ -39,7 +39,7 @@ fn local_branches(ctx: &TestContext) -> Vec<String> {
         .unwrap()
         .local
         .into_iter()
-        .map(|branch| branch.name)
+        .map(|branch| branch.name.to_string())
         .collect();
     names.sort();
     names

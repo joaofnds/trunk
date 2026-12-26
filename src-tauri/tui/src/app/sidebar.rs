@@ -201,7 +201,7 @@ fn local_entry(branch: &LocalBranch) -> Entry {
     Entry::Ref {
         section: Section::Local,
         id: format!("refs/heads/{}", branch.name),
-        label: branch.name.clone(),
+        label: branch.name.to_string(),
         is_head: branch.is_head,
         tip: branch.tip,
         ahead: branch.ahead,

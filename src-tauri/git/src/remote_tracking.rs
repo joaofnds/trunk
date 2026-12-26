@@ -1,3 +1,5 @@
+use crate::remote_name::RemoteName;
+
 /// The repository's remotes, read once so that naming the remote of every
 /// remote-tracking ref does not reread the config per ref, as
 /// `Repository::branch_remote_name` does.
@@ -8,7 +10,7 @@ pub struct Remotes<'repo> {
 }
 
 pub struct RemoteBranch {
-    pub remote: String,
+    pub remote: RemoteName,
     pub branch: String,
 }
 
@@ -68,9 +70,8 @@ impl<'repo> Remotes<'repo> {
     }
 
     #[must_use]
-    pub(crate) fn name_of(&self, remote_ref: &str) -> Option<String> {
-        self.writer_of(remote_ref)
-            .and_then(|writer| writer.name().ok().flatten().map(str::to_owned))
+    pub(crate) fn name_of(&self, remote_ref: &str) -> Option<RemoteName> {
+        self.writer_of(remote_ref).and_then(name_of)
     }
 
     /// The branch that remote-tracking branch `name`, such as `origin/feature`,
@@ -90,7 +91,7 @@ impl<'repo> Remotes<'repo> {
                     .ok()
                     .map(str::to_owned)
             })?;
-            let remote = writer.name().ok().flatten()?.to_owned();
+            let remote = name_of(writer)?;
             return Some(RemoteBranch { remote, branch });
         }
 
@@ -99,7 +100,7 @@ impl<'repo> Remotes<'repo> {
             .iter()
             .any(|configured| configured.name().ok().flatten() == Some(remote))
             .then(|| RemoteBranch {
-                remote: remote.to_owned(),
+                remote: RemoteName(remote.to_owned()),
                 branch: branch.to_owned(),
             })
     }
@@ -148,6 +149,14 @@ impl<'repo> Remotes<'repo> {
 
         Some(writer)
     }
+}
+
+fn name_of(remote: &git2::Remote<'_>) -> Option<RemoteName> {
+    remote
+        .name()
+        .ok()
+        .flatten()
+        .map(|name| RemoteName(name.to_owned()))
 }
 
 /// Remote-tracking ref `remote_ref` as the destination of fetch refspec `spec`

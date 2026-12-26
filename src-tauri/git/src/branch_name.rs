@@ -25,6 +25,12 @@ impl BranchName {
         }
     }
 
+    /// The name of a branch that is already there, with a replacement character where its
+    /// bytes are not UTF-8.
+    pub(crate) fn listed(name: &[u8]) -> Self {
+        Self(String::from_utf8_lossy(name).into_owned())
+    }
+
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0

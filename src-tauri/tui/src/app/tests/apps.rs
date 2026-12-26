@@ -3,6 +3,7 @@ use trunk_git::diff::Origin;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph_layout::GraphCommit;
 use trunk_git::refs::{Head, LocalBranch, Refs, RemoteTrackingBranch, Tag};
+use trunk_git::remote_name::RemoteName;
 use trunk_git::status::{Change, ChangedFile, WorkingTree};
 use trunk_git::test_rows::blank_row;
 
@@ -40,7 +41,7 @@ pub(crate) fn wip_app() -> App {
 
 pub(crate) fn local(name: &str, is_head: bool, tip: Option<char>) -> LocalBranch {
     LocalBranch {
-        name: name.to_owned(),
+        name: name.parse().unwrap(),
         is_head,
         upstream: None,
         tip: tip.map(CommitId::repeating),
@@ -61,14 +62,14 @@ pub(crate) fn tag(short_name: &str, tip: Option<char>) -> Tag {
 pub(crate) fn remote(remote: Option<&str>, name: &str) -> RemoteTrackingBranch {
     RemoteTrackingBranch {
         name: name.to_owned(),
-        remote: remote.map(str::to_owned),
+        remote: remote.map(|remote| RemoteName(remote.to_owned())),
         tip: None,
     }
 }
 
 pub(crate) fn main_at_c() -> (Refs, Vec<GraphCommit>) {
     let refs = Refs {
-        head: Head::Branch("main".to_owned()),
+        head: Head::Branch("main".parse().unwrap()),
         local: vec![local("main", true, Some('c'))],
         tags: vec![tag("v1", Some('a'))],
         ..Refs::default()

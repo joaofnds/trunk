@@ -1,6 +1,7 @@
 use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
 use crate::refs;
+use crate::remote_name::RemoteName;
 use crate::remote_tracking::spelled_by;
 
 use super::check_out::check_out;
@@ -39,7 +40,7 @@ pub fn check_out_remote(
             start: Some(remote_ref),
         };
         let upstream = vec![
-            ("remote".to_owned(), tracking.remote),
+            ("remote".to_owned(), tracking.remote.0),
             ("merge".to_owned(), tracking.merge),
         ];
         // The upstream goes first: once the branch exists, trying again checks it out as
@@ -55,7 +56,7 @@ pub fn check_out_remote(
 }
 
 struct Tracking {
-    remote: String,
+    remote: RemoteName,
     name: BranchName,
     /// The branch on the remote, which a renaming refspec makes differ from `name`.
     merge: String,
@@ -63,8 +64,8 @@ struct Tracking {
 
 impl Tracking {
     fn of(repo: &git2::Repository, remote_ref: &str) -> Result<Self, TrunkError> {
-        let remote = repo.branch_remote_name(remote_ref)?.as_str()?.to_owned();
-        let found = repo.find_remote(&remote)?;
+        let remote = RemoteName(repo.branch_remote_name(remote_ref)?.as_str()?.to_owned());
+        let found = repo.find_remote(&remote.0)?;
         let (spec, spelled) = found
             .refspecs()
             .find_map(|spec| spelled_by(&spec, remote_ref).map(|spelled| (spec, spelled)))

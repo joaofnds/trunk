@@ -3,6 +3,7 @@ use tempfile::TempDir;
 
 use super::{commit_file, fixture};
 use crate::refs::{AheadBehindMemo, RemoteTrackingBranch, list};
+use crate::remote_name::RemoteName;
 
 fn repo_with_remote_fetching(
     remote: &str,
@@ -31,7 +32,7 @@ fn point(repo: &Repository, name: &str, target: &str) {
         .unwrap();
 }
 
-fn names_and_remotes(repo: &mut Repository) -> Vec<(String, Option<String>)> {
+fn names_and_remotes(repo: &mut Repository) -> Vec<(String, Option<RemoteName>)> {
     list(repo, &AheadBehindMemo::default())
         .unwrap()
         .remote
@@ -40,14 +41,17 @@ fn names_and_remotes(repo: &mut Repository) -> Vec<(String, Option<String>)> {
         .collect()
 }
 
-fn listed(name: &str, remote: Option<&str>) -> (String, Option<String>) {
-    (name.to_owned(), remote.map(str::to_owned))
+fn listed(name: &str, remote: Option<&str>) -> (String, Option<RemoteName>) {
+    (
+        name.to_owned(),
+        remote.map(|remote| RemoteName(remote.to_owned())),
+    )
 }
 
 fn branch(name: &str, remote: Option<&str>) -> RemoteTrackingBranch {
     RemoteTrackingBranch {
         name: name.to_owned(),
-        remote: remote.map(str::to_owned),
+        remote: remote.map(|remote| RemoteName(remote.to_owned())),
         tip: None,
     }
 }

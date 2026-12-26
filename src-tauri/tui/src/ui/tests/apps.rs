@@ -41,9 +41,9 @@ pub(crate) fn app() -> App {
 
 pub(crate) fn app_of(commit: GraphCommit) -> App {
     let refs = Refs {
-        head: Head::Branch("main".to_owned()),
+        head: Head::Branch("main".parse().unwrap()),
         local: vec![LocalBranch {
-            name: "main".to_owned(),
+            name: "main".parse().unwrap(),
             is_head: true,
             upstream: None,
             tip: Some(CommitId::repeating('c')),

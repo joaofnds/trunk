@@ -14,7 +14,7 @@ fn list_refs_returns_local_branches() {
     let main = refs
         .local
         .iter()
-        .find(|b| b.name == "main")
+        .find(|b| b.name.as_str() == "main")
         .expect("expected main branch");
     assert!(main.is_head, "expected main branch to be HEAD");
 }
@@ -58,14 +58,14 @@ fn list_refs_head_flag_tracks_current_branch() {
     let feat = refs
         .local
         .iter()
-        .find(|b| b.name == "feat")
+        .find(|b| b.name.as_str() == "feat")
         .expect("expected feat branch");
     assert!(feat.is_head, "expected feat branch to be HEAD");
 
     let main = refs
         .local
         .iter()
-        .find(|b| b.name == "main")
+        .find(|b| b.name.as_str() == "main")
         .expect("expected main branch");
     assert!(!main.is_head, "expected main branch NOT to be HEAD");
 }

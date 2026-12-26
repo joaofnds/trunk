@@ -145,7 +145,7 @@ fn the_sections_run_local_remote_tags_stashes_with_a_stash_named_by_its_index() 
 #[test]
 fn a_branch_with_no_commit_yet_is_still_the_one_checked_out() {
     let refs = Refs {
-        head: Head::Branch("main".to_owned()),
+        head: Head::Branch("main".parse().unwrap()),
         ..Refs::default()
     };
 

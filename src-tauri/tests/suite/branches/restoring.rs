@@ -228,7 +228,7 @@ fn a_restore_the_config_refuses_leaves_no_branch_and_can_be_tried_again() {
         .unwrap()
         .local
         .iter()
-        .any(|b| b.name == "feature");
+        .any(|b| b.name.as_str() == "feature");
     drop(lock);
     ctx.restore_branch(&deleted).unwrap();
 

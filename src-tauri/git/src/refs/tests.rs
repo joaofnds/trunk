@@ -7,6 +7,7 @@ use git2::{Oid, Repository, Signature, StashFlags};
 use tempfile::TempDir;
 
 use super::{AheadBehindMemo, Head, LocalBranch, RemoteTrackingBranch, Stash, Tag, list};
+use crate::remote_name::RemoteName;
 use crate::test_repo::add_to_config;
 
 const COMMITTED_AT: i64 = 1_700_000_000;
@@ -81,7 +82,7 @@ fn lists_local_branches_with_the_checked_out_one_marked() {
     let refs = list(&mut repo, &AheadBehindMemo::default()).unwrap();
 
     let branch = |name: &str, is_head| LocalBranch {
-        name: name.to_owned(),
+        name: name.parse().unwrap(),
         is_head,
         upstream: None,
         tip: Some(tip.into()),
@@ -98,7 +99,7 @@ fn a_new_repositorys_head_is_its_branch_with_no_commit_yet() {
 
     let refs = list(&mut repo, &AheadBehindMemo::default()).unwrap();
 
-    assert_eq!(refs.head, Head::Branch("main".to_owned()));
+    assert_eq!(refs.head, Head::Branch("main".parse().unwrap()));
 }
 
 #[test]
@@ -134,7 +135,7 @@ fn lists_remote_tracking_branches_under_their_remote_without_its_head_alias() {
         refs.remote,
         [RemoteTrackingBranch {
             name: "origin/main".to_owned(),
-            remote: Some("origin".to_owned()),
+            remote: Some(RemoteName("origin".to_owned())),
             tip: Some(tip.into()),
         }]
     );

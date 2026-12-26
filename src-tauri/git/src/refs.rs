@@ -5,21 +5,23 @@ use git2::{Branch, BranchType, ErrorCode, Repository};
 pub use ahead_behind::AheadBehindMemo;
 use ahead_behind::{AheadBehind, Tips};
 
+use crate::branch_name::BranchName;
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
+use crate::remote_name::RemoteName;
 use crate::remote_tracking::{Remotes, is_remote_head_alias};
 use crate::stash::{self, Stash};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum Head {
-    Branch(String),
+    Branch(BranchName),
     #[default]
     Detached,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocalBranch {
-    pub name: String,
+    pub name: BranchName,
     pub is_head: bool,
     pub upstream: Option<String>,
     pub tip: Option<CommitId>,
@@ -34,7 +36,7 @@ pub struct RemoteTrackingBranch {
     pub name: String,
     /// The remote it belongs to, which may itself hold a "/". None when no remote's
     /// fetch refspec writes it, or more than one does.
-    pub remote: Option<String>,
+    pub remote: Option<RemoteName>,
     pub tip: Option<CommitId>,
 }
 
@@ -44,7 +46,7 @@ impl RemoteTrackingBranch {
     /// listed under its name up to the first "/", and one with no "/" under no remote.
     #[must_use]
     pub fn remote_and_name(&self) -> (Option<&str>, &str) {
-        if let Some(remote) = self.remote.as_deref()
+        if let Some(RemoteName(remote)) = &self.remote
             && let Some(name) = self
                 .name
                 .strip_prefix(remote)
@@ -128,7 +130,9 @@ fn checked_out(repo: &Repository) -> Result<Option<Vec<u8>>, TrunkError> {
 fn head(checked_out: Option<&[u8]>) -> Head {
     checked_out
         .and_then(|target| target.strip_prefix(b"refs/heads/"))
-        .map_or(Head::Detached, |name| Head::Branch(lossy(name)))
+        .map_or(Head::Detached, |name| {
+            Head::Branch(BranchName::listed(name))
+        })
 }
 
 fn local_branches(
@@ -178,7 +182,7 @@ fn uncounted_branch(
         });
 
     let listed = LocalBranch {
-        name: branch.name_bytes().map(lossy).unwrap_or_default(),
+        name: BranchName::listed(branch.name_bytes().unwrap_or_default()),
         is_head: checked_out == Some(branch.get().name_bytes()),
         upstream: upstream.and_then(|upstream| upstream.name_bytes().ok().map(lossy)),
         tip: tip.as_ref().map(|tip| tip.id().into()),

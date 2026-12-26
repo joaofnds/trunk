@@ -13,8 +13,7 @@ use crate::state::RepoState;
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct BranchInfo {
-    #[ts(as = "BranchName")]
-    pub name: String,
+    pub name: BranchName,
     pub is_head: bool,
     pub upstream: Option<String>,
     pub ahead: usize,
