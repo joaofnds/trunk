@@ -4,8 +4,7 @@ import {
 	listMacs,
 	macsListed,
 	sharing,
-} from "../../__tests__/helpers/listed-macs.js";
-import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+} from "../../__tests__/helpers/picker/listed-macs.js";
 import {
 	keyIn,
 	markedIn,
@@ -16,7 +15,8 @@ import {
 	searchFor,
 	searchNamed,
 	twoRecent,
-} from "../../__tests__/helpers/shown-repository-picker.js";
+} from "../../__tests__/helpers/picker/shown-repository-picker.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { Recent } from "../../lib/command-replies.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
 

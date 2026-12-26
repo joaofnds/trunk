@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { FakeFileHistories } from "../../__tests__/helpers/fake-file-histories.js";
-import { anObjectId } from "../../__tests__/helpers/object-ids.js";
+import type { FakeFileHistories } from "../../__tests__/helpers/history/fake-file-histories.js";
 import {
 	COMMIT_DIFF,
 	creditTo,
@@ -14,7 +13,8 @@ import {
 	SHOWN_AT_TIP,
 	TIP,
 	visitFrom,
-} from "../../__tests__/helpers/retry-histories.js";
+} from "../../__tests__/helpers/history/retry-histories.js";
+import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { pathKey } from "../files/file-status.js";
 import type { ShownLines } from "../files/shown-file.js";
 import type {

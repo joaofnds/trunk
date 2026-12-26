@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { FakeFileHistories } from "../../__tests__/helpers/fake-file-histories.js";
+import type { FakeFileHistories } from "../../__tests__/helpers/history/fake-file-histories.js";
 import {
 	BACKOFF,
 	EARLIER,
@@ -13,7 +13,7 @@ import {
 	RETRY,
 	RETRY_LINES,
 	retryHistories,
-} from "../../__tests__/helpers/retry-histories.js";
+} from "../../__tests__/helpers/history/retry-histories.js";
 import { HistoryListing } from "./history-listing.svelte.js";
 
 describe(HistoryListing, () => {

@@ -1,8 +1,8 @@
 import { screen, waitFor } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
 import { makeFile } from "./__tests__/helpers/factories.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 
 const file = makeFile("src/review/index.ts");
 const tabs = [

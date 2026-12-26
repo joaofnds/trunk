@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import {
 	commitFormHost,
 	DESCRIPTION,
@@ -6,9 +8,7 @@ import {
 	pressEnterIn,
 	SUMMARY,
 	showCommitForm,
-} from "../../__tests__/helpers/commit-form.js";
-import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
+} from "../../__tests__/helpers/staging/commit-form.js";
 import CommitForm from "./CommitForm.svelte";
 
 describe(CommitForm, () => {

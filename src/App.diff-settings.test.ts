@@ -1,16 +1,16 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-	ignoreWhitespaceInTheSecondDiff,
-	whitespaceIgnoredInEachDiff,
-} from "./__tests__/helpers/more-view-options.js";
-import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import {
 	openADiffInEachTab,
 	REPO_A,
 	REPO_B,
 	RestoredApp,
-} from "./__tests__/helpers/restored-app.js";
+} from "./__tests__/helpers/app/restored-app.js";
+import {
+	ignoreWhitespaceInTheSecondDiff,
+	whitespaceIgnoredInEachDiff,
+} from "./__tests__/helpers/more-view-options.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 
 describe("App diff settings", () => {
 	describe("while the saved settings are being read", () => {

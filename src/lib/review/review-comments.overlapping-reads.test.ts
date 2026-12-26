@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	LOCKED,
 	ofReview,
@@ -12,8 +11,9 @@ import {
 	review,
 	stored,
 	thread,
-} from "../../__tests__/helpers/reviewed-repo.js";
-import { shownContents } from "../../__tests__/helpers/shown-contents.js";
+} from "../../__tests__/helpers/review/reviewed-repo.js";
+import { shownContents } from "../../__tests__/helpers/review/shown-contents.js";
+import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	contentsOf,
 	reviewsRead,

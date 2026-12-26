@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { showUncommittedRow } from "../../__tests__/helpers/shown-uncommitted-row.js";
+import { showUncommittedRow } from "../../__tests__/helpers/graph/shown-uncommitted-row.js";
 import UncommittedRow from "./UncommittedRow.svelte";
 
 describe(UncommittedRow, () => {

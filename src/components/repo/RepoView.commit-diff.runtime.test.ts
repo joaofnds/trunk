@@ -1,11 +1,11 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
-import { CommitHistory } from "../../__tests__/helpers/commit-history.js";
 import { insideInert } from "../../__tests__/helpers/inert.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { CommitHistory } from "../../__tests__/helpers/repo/commit-history.js";
 import {
 	clickCommit,
 	commitRow,

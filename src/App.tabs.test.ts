@@ -1,16 +1,16 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+	REPO_A,
+	REPO_B,
+	RestoredApp,
+} from "./__tests__/helpers/app/restored-app.js";
+import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { aPushTarget } from "./__tests__/helpers/git-names.js";
 import { graphOf } from "./__tests__/helpers/graph-commits.js";
 import { press } from "./__tests__/helpers/press-button.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import {
-	REPO_A,
-	REPO_B,
-	RestoredApp,
-} from "./__tests__/helpers/restored-app.js";
-import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 
 describe("a tab that opens another repository in place", () => {
 	let app: RestoredApp;

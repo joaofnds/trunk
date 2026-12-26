@@ -1,8 +1,19 @@
 import { screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { COMPOSER_ROW } from "../../__tests__/helpers/composer-parts.js";
-import { hunksWith } from "../../__tests__/helpers/diff-hunks.js";
-import { lineOf } from "../../__tests__/helpers/diff-lines.js";
+import { hunksWith } from "../../__tests__/helpers/diff/diff-hunks.js";
+import { lineOf } from "../../__tests__/helpers/diff/diff-lines.js";
+import { threadsWith } from "../../__tests__/helpers/diff/diff-threads.js";
+import { FakeSelectedLines } from "../../__tests__/helpers/diff/fake-selected-lines.js";
+import {
+	COMPOSER_TEXT,
+	composerOn,
+} from "../../__tests__/helpers/diff/open-composer.js";
+import {
+	selecting,
+	showInline,
+} from "../../__tests__/helpers/diff/shown-hunks.js";
+import { markerOn } from "../../__tests__/helpers/diff/thread-markers.js";
 import {
 	COMMENT_ROW,
 	DIFF_CONTENT,
@@ -10,16 +21,8 @@ import {
 	DIFF_ROWS,
 } from "../../__tests__/helpers/diff-parts.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
-import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
-import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
-import {
-	COMPOSER_TEXT,
-	composerOn,
-} from "../../__tests__/helpers/open-composer.js";
-import { selecting, showInline } from "../../__tests__/helpers/shown-hunks.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
-import { markerOn } from "../../__tests__/helpers/thread-markers.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import HunkView from "./HunkView.svelte";

@@ -9,6 +9,16 @@ import {
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { COMPOSER_ROW } from "../../__tests__/helpers/composer-parts.js";
+import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
+import { threadsWith } from "../../__tests__/helpers/diff/diff-threads.js";
+import { fullFileProps } from "../../__tests__/helpers/diff/full-file-props.js";
+import { describeInlineThread } from "../../__tests__/helpers/diff/inline-thread-behavior.js";
+import { numberedHunk } from "../../__tests__/helpers/diff/long-diff.js";
+import {
+	COMPOSER_TEXT,
+	composerOn,
+} from "../../__tests__/helpers/diff/open-composer.js";
+import { markerColumnOn } from "../../__tests__/helpers/diff/thread-markers.js";
 import {
 	COMMENT_ROW,
 	DIFF_CONTENT,
@@ -20,21 +30,11 @@ import {
 	LINE_NUMBER,
 	TRAILING_SPACE,
 } from "../../__tests__/helpers/diff-parts.js";
-import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
-import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
-import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
-import { describeInlineThread } from "../../__tests__/helpers/inline-thread-behavior.js";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { numberedHunk } from "../../__tests__/helpers/long-diff.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
-import {
-	COMPOSER_TEXT,
-	composerOn,
-} from "../../__tests__/helpers/open-composer.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
-import { markerColumnOn } from "../../__tests__/helpers/thread-markers.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import type { DiffLine } from "../../lib/command-replies.js";
 import FullFileView from "./FullFileView.svelte";

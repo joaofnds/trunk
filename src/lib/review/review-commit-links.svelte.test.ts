@@ -1,10 +1,10 @@
 import { setImmediate } from "node:timers/promises";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	KNOWN_COMMIT,
 	LinkedComment,
-} from "../../__tests__/helpers/linked-comment.svelte.js";
-import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+} from "../../__tests__/helpers/review/linked-comment.svelte.js";
 import { linkCommitReferences } from "./review-commit-links.svelte.js";
 
 describe(linkCommitReferences, () => {

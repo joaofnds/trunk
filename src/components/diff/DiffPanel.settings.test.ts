@@ -1,16 +1,19 @@
 import { fireEvent, render, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
-import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
+import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
+import { testDiff } from "../../__tests__/helpers/diff/diff-panel-files.js";
 import {
 	chooseFromMore,
 	diffPanelHost,
 	menuOffers,
 	openMore,
-} from "../../__tests__/helpers/diff-panel-host.js";
+} from "../../__tests__/helpers/diff/diff-panel-host.js";
+import {
+	diffProps,
+	showDiff,
+} from "../../__tests__/helpers/diff/shown-diff.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { diffProps, showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 
 let host: RepositoryReadHost;

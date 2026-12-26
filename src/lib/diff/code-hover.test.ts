@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { stackLines } from "../../__tests__/helpers/stacked-lines.js";
+import { stackLines } from "../../__tests__/helpers/diff/stacked-lines.js";
 import { codeHovers } from "./code-hover.js";
 
 afterEach(() => {

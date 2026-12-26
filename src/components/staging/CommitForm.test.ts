@@ -8,7 +8,7 @@ import {
 	showCommitForm,
 	submitButton,
 	write,
-} from "../../__tests__/helpers/commit-form.js";
+} from "../../__tests__/helpers/staging/commit-form.js";
 import CommitForm from "./CommitForm.svelte";
 
 function counter() {

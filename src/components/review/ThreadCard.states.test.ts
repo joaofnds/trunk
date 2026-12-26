@@ -6,7 +6,7 @@ import {
 	lineComment,
 	showInlineThread,
 	showThread,
-} from "../../__tests__/helpers/thread-card.js";
+} from "../../__tests__/helpers/review/thread-card.js";
 import type { ThreadState } from "../../lib/command-replies.js";
 import ThreadCard from "./ThreadCard.svelte";
 

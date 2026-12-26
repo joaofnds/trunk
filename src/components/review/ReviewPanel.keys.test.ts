@@ -1,6 +1,13 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+	cardSaying,
+	focusedThread,
+	LINES_AND_NOTE,
+	press,
+	pressOn,
+} from "../../__tests__/helpers/review/review-panel-keys.js";
+import {
 	commitThread,
 	currentFileThread,
 	done,
@@ -8,13 +15,6 @@ import {
 	ONE_ON_MAIN,
 	ReviewPanelHost,
 } from "../../__tests__/helpers/review-panel-host.js";
-import {
-	cardSaying,
-	focusedThread,
-	LINES_AND_NOTE,
-	press,
-	pressOn,
-} from "../../__tests__/helpers/review-panel-keys.js";
 
 let host: ReviewPanelHost;
 

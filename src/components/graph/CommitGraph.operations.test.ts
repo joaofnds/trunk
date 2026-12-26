@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
+import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
 import {
 	FEATURE_TIP,
 	MAIN_TIP,
 } from "../../__tests__/helpers/graph-commits.js";
-import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { aStopOf } from "../../__tests__/helpers/outcomes.js";
 import {

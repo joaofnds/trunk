@@ -7,7 +7,7 @@ import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import {
 	LOGIN,
 	OpenRebaseEditor,
-} from "../../__tests__/helpers/rebase-editor.js";
+} from "../../__tests__/helpers/rebase/rebase-editor.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";

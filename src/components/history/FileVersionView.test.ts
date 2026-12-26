@@ -4,16 +4,16 @@ import { added, hunkWith } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import {
-	aFileChange,
-	FakeFileHistories,
-} from "../../__tests__/helpers/fake-file-histories.js";
-import {
 	aVersionContent,
 	FakeFileVersions,
 } from "../../__tests__/helpers/fake-file-versions.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
+import {
+	aFileChange,
+	FakeFileHistories,
+} from "../../__tests__/helpers/history/fake-file-histories.js";
+import { pressTo } from "../../__tests__/helpers/history/press-to.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { pressTo } from "../../__tests__/helpers/press-to.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { atTop } from "../../lib/diff/diff-reading-place.svelte.js";
 import { VersionRead } from "../../lib/diff/file-version.svelte.js";

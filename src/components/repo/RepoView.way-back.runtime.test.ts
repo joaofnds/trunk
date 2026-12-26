@@ -1,8 +1,8 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
-import { pressKey } from "../../__tests__/helpers/repo-view-selection.js";
-import { WanderingReader } from "../../__tests__/helpers/wandering-reader.js";
+import { pressKey } from "../../__tests__/helpers/repo/repo-view-selection.js";
+import { WanderingReader } from "../../__tests__/helpers/repo/wandering-reader.js";
 
 const on = (oid: string) => ({ row: oid, details: oid });
 

@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { TabStripApp } from "./__tests__/helpers/tab-strip-app.js";
+import { TabStripApp } from "./__tests__/helpers/app/tab-strip-app.js";
 import {
 	chipOf,
 	laneOf,

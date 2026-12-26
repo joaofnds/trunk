@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { HeldFetches } from "../../__tests__/helpers/held-fetches.js";
-import { ObservedScheduler } from "../../__tests__/helpers/observed-scheduler.js";
+import { HeldFetches } from "../../__tests__/helpers/remote/held-fetches.js";
+import { ObservedScheduler } from "../../__tests__/helpers/remote/observed-scheduler.js";
 import { AutofetchScheduler } from "./autofetch.js";
 
 describe(AutofetchScheduler, () => {

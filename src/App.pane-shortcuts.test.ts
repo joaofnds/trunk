@@ -1,13 +1,13 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+	pressCommandWith,
+	RestoredApp,
+} from "./__tests__/helpers/app/restored-app.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { graphOf } from "./__tests__/helpers/graph-commits.js";
 import { paneWidth } from "./__tests__/helpers/pane-divider.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import {
-	pressCommandWith,
-	RestoredApp,
-} from "./__tests__/helpers/restored-app.js";
 import { runOnPlatform } from "./__tests__/helpers/run-on-platform.js";
 
 let app: RestoredApp;

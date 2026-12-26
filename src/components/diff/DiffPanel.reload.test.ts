@@ -2,10 +2,10 @@ import { screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
-import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
+import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
+import { showDiff } from "../../__tests__/helpers/diff/shown-diff.js";
 import { FakePerfSink } from "../../__tests__/helpers/fake-perf-sink.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { disablePerf, enablePerf, flushPerf } from "../../lib/perf.js";
 
 describe("DiffPanel", () => {

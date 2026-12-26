@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, it } from "vitest";
-import NestedDisclosure from "../../__tests__/helpers/nested-disclosure-harness.svelte";
+import NestedDisclosure from "../../__tests__/helpers/ui/nested-disclosure-harness.svelte";
 import Disclosure from "./Disclosure.svelte";
 
 const more = createRawSnippet(() => ({

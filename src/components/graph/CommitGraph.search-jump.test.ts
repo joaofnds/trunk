@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
-import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
+import { jumpTo } from "../../__tests__/helpers/graph/graph-jump.js";
 import {
 	commitAt,
 	historyOf,
 	oidAt,
 	pageFrom,
-} from "../../__tests__/helpers/graph-pages.js";
+} from "../../__tests__/helpers/graph/graph-pages.js";
+import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import {
 	centreOf,
 	layOutWindow,

@@ -2,8 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
-import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { scrollTo } from "../../__tests__/helpers/scrolling-pane.js";
+import { scrollTo } from "../../__tests__/helpers/files/scrolling-pane.js";
 import {
 	finderField,
 	finderList,
@@ -12,7 +11,8 @@ import {
 	resultLabels,
 	selectedResult,
 	showFileFinder,
-} from "../../__tests__/helpers/shown-file-finder.js";
+} from "../../__tests__/helpers/files/shown-file-finder.js";
+import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import FileFinder from "./FileFinder.svelte";
 
 const ROW = 30;

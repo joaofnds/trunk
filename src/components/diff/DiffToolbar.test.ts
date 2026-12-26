@@ -2,18 +2,18 @@ import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
-import { modesWith } from "../../__tests__/helpers/diff-modes.js";
-import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
+import { modesWith } from "../../__tests__/helpers/diff/diff-modes.js";
+import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
+import {
+	NOTHING_SHOWN,
+	shownFile,
+} from "../../__tests__/helpers/diff/shown-file-header.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { TooltipPage } from "../../__tests__/helpers/hovered-tooltip.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { openMoreOptions } from "../../__tests__/helpers/more-view-options.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import {
-	NOTHING_SHOWN,
-	shownFile,
-} from "../../__tests__/helpers/shown-file-header.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
 import { PLAIN_DETECTION } from "../../lib/history/blame-options.js";
 import type { StagingAction } from "../../lib/staging/working-tree-file.js";

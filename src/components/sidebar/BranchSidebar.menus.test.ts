@@ -11,7 +11,7 @@ import { aPull } from "../../__tests__/helpers/pulled.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import { Sidebar } from "../../__tests__/helpers/sidebar.js";
+import { Sidebar } from "../../__tests__/helpers/sidebar/sidebar.js";
 
 const branches = {
 	local: [makeBranch("main", { is_head: true }), makeBranch("feature")],

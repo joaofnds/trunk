@@ -4,11 +4,11 @@ import {
 	gitMergedRegion,
 	mergedRegion,
 } from "../../__tests__/helpers/factories.js";
-import { sideRowsOf } from "../../__tests__/helpers/side-rows-of.js";
+import { sideRowsOf } from "../../__tests__/helpers/merge/side-rows-of.js";
 import {
 	oursLine as ours,
 	theirsLine as theirs,
-} from "../../__tests__/helpers/source-lines.js";
+} from "../../__tests__/helpers/merge/source-lines.js";
 import { mergeScrollLayouts } from "./merge-scroll-layouts.js";
 import { TakenLines } from "./taken-lines.js";
 

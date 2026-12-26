@@ -13,9 +13,12 @@ import {
 	SAVE,
 	TAKE_ALL_CURRENT,
 	typeOutput,
-} from "../../__tests__/helpers/merge-editor.js";
-import { MergeEditorHost } from "../../__tests__/helpers/merge-editor-host.js";
-import { sidesOf, THREE_LINES } from "../../__tests__/helpers/merge-sides.js";
+} from "../../__tests__/helpers/merge/merge-editor.js";
+import { MergeEditorHost } from "../../__tests__/helpers/merge/merge-editor-host.js";
+import {
+	sidesOf,
+	THREE_LINES,
+} from "../../__tests__/helpers/merge/merge-sides.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { CommandError } from "../../lib/command-replies.js";

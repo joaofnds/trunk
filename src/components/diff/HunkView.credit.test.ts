@@ -7,20 +7,20 @@ import {
 	removed,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import { COMMIT_SIDES } from "../../__tests__/helpers/credited-reader.js";
 import {
 	CreditedCode,
 	clickCode,
 	creditTo,
 	pressInCode,
-} from "../../__tests__/helpers/credited-code.js";
-import { COMMIT_SIDES } from "../../__tests__/helpers/credited-reader.js";
-import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
-import { numberedHunk } from "../../__tests__/helpers/long-diff.js";
+} from "../../__tests__/helpers/diff/credited-code.js";
+import { numberedHunk } from "../../__tests__/helpers/diff/long-diff.js";
 import {
 	scrollRowsTo,
 	selecting,
 	showInline,
-} from "../../__tests__/helpers/shown-hunks.js";
+} from "../../__tests__/helpers/diff/shown-hunks.js";
+import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
 import { drawTextAt } from "../../__tests__/helpers/text-layout.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import HunkView from "./HunkView.svelte";

@@ -1,15 +1,15 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+	NOTED_COMMIT,
+	ShownCommitNotes,
+} from "../../__tests__/helpers/commit/shown-commit-notes.js";
 import { CommitReviewBuilder } from "../../__tests__/helpers/commit-review-builder.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
-import {
-	NOTED_COMMIT,
-	ShownCommitNotes,
-} from "../../__tests__/helpers/shown-commit-notes.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import {

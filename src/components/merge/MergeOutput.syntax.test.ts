@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { TRAILING_SPACE } from "../../__tests__/helpers/diff-parts.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { revealFirstStretch } from "../../__tests__/helpers/revealed-text.js";
+import { revealFirstStretch } from "../../__tests__/helpers/merge/revealed-text.js";
 import {
 	ShownMergeOutput,
 	syntaxSpan,
-} from "../../__tests__/helpers/shown-merge-output.js";
+} from "../../__tests__/helpers/merge/shown-merge-output.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { MergedSpan } from "../../lib/command-replies.js";
 import MergeOutput from "./MergeOutput.svelte";
 

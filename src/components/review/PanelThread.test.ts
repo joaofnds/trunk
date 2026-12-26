@@ -8,7 +8,7 @@ import {
 	pinnedComment,
 	showThread,
 	wholeFileComment,
-} from "../../__tests__/helpers/thread-card.js";
+} from "../../__tests__/helpers/review/thread-card.js";
 import { EXCERPT, THREAD_SCOPE } from "../../__tests__/helpers/thread-parts.js";
 import type { Thread } from "../../lib/command-replies.js";
 import PanelThread from "./PanelThread.svelte";

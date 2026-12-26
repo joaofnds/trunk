@@ -3,11 +3,10 @@ import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
-import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	paneAroundList,
 	scrollTo,
-} from "../../__tests__/helpers/scrolling-pane.js";
+} from "../../__tests__/helpers/files/scrolling-pane.js";
 import {
 	cursorRow,
 	directoryNamed,
@@ -15,7 +14,8 @@ import {
 	flatList,
 	pressKey,
 	showFileList,
-} from "../../__tests__/helpers/shown-file-list.js";
+} from "../../__tests__/helpers/files/shown-file-list.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { FileTreeExpansion } from "../../lib/files/file-tree-expansion.svelte.js";
 import TreeFileList from "./TreeFileList.svelte";
 

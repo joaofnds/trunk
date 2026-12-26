@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FakeScheduler } from "../tests/app/fakes/scheduler.js";
-import { drawnUntil } from "./__tests__/helpers/drawn-until.js";
+import { drawnUntil } from "./__tests__/helpers/app/drawn-until.js";
 import { AmbiguousControl, NotYet } from "./drive-gestures.js";
 import { settled } from "./drive-settle.js";
 

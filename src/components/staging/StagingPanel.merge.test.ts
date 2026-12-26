@@ -5,14 +5,14 @@ import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.j
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { aMerge } from "../../__tests__/helpers/operations.js";
 import { press } from "../../__tests__/helpers/press-button.js";
-import { StagingHost } from "../../__tests__/helpers/staging-host.js";
+import { StagingHost } from "../../__tests__/helpers/staging/staging-host.js";
 import {
 	buttonStates,
 	fileRow,
 	filesIn,
 	filesListed,
 	pressOn,
-} from "../../__tests__/helpers/staging-panel.js";
+} from "../../__tests__/helpers/staging/staging-panel.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import type { CommandName } from "../../lib/invoke.js";
 import StagingPanel from "./StagingPanel.svelte";

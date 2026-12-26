@@ -5,18 +5,18 @@ import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import {
 	CreditedCode,
 	clickCode,
-} from "../../__tests__/helpers/credited-code.js";
+} from "../../__tests__/helpers/diff/credited-code.js";
+import {
+	fullFileProps,
+	modifiedFile,
+} from "../../__tests__/helpers/diff/full-file-props.js";
+import { describeLineCredit } from "../../__tests__/helpers/diff/line-credit-behavior.js";
+import { noAuthors } from "../../__tests__/helpers/diff/plain-layout.js";
 import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../../__tests__/helpers/fake-line-authors.js";
-import {
-	fullFileProps,
-	modifiedFile,
-} from "../../__tests__/helpers/full-file-props.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { describeLineCredit } from "../../__tests__/helpers/line-credit-behavior.js";
-import { noAuthors } from "../../__tests__/helpers/plain-layout.js";
 import type { DiffSides } from "../../lib/files/diff-sides.js";
 import { BlameColumn } from "../../lib/history/blame-column.svelte.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";

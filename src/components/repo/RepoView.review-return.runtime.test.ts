@@ -1,9 +1,9 @@
 import { screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { ReviewingReader } from "../../__tests__/helpers/repo/reviewing-reader.js";
 import { commitRow } from "../../__tests__/helpers/repo-view-host.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
-import { ReviewingReader } from "../../__tests__/helpers/reviewing-reader.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 
 let reader: ReviewingReader;

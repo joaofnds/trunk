@@ -3,7 +3,7 @@ import {
 	folded,
 	grouped,
 	stripOf,
-} from "../../__tests__/helpers/tab-strips.js";
+} from "../../__tests__/helpers/tabs/tab-strips.js";
 import {
 	activeAfterClose,
 	activeAfterFold,

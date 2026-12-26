@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
-import { RepoViewFiles } from "../../__tests__/helpers/repo-view-files.js";
+import { RepoViewFiles } from "../../__tests__/helpers/repo/repo-view-files.js";
 
 let host: RepoViewFiles;
 

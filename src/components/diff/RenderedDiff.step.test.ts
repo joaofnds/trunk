@@ -2,20 +2,20 @@ import { screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-	RENDERED_BLOCK,
-	RENDERED_DIFF,
-} from "../../__tests__/helpers/diff-parts.js";
-import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import {
 	aChange,
 	anAddition,
 	aParagraph,
 	aRemoval,
-} from "../../__tests__/helpers/markdown-rows.js";
+} from "../../__tests__/helpers/diff/markdown-rows.js";
 import {
 	aDocument,
 	showRendered,
-} from "../../__tests__/helpers/rendered-diff.js";
+} from "../../__tests__/helpers/diff/rendered-diff.js";
+import {
+	RENDERED_BLOCK,
+	RENDERED_DIFF,
+} from "../../__tests__/helpers/diff-parts.js";
+import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import RenderedDiff from "./RenderedDiff.svelte";
 

@@ -1,17 +1,17 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
+import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
+import { StoredColumnWidths } from "../../__tests__/helpers/graph/stored-column-widths.js";
 import {
 	columnWidth,
 	doubleClickColumn,
 	dragColumn,
 	pressOnColumn,
 } from "../../__tests__/helpers/graph-columns.js";
-import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { openReadGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
-import { StoredColumnWidths } from "../../__tests__/helpers/stored-column-widths.js";
 
 let host: GraphHost;
 let stored: StoredColumnWidths;

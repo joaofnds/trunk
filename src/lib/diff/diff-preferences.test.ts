@@ -1,6 +1,6 @@
 import { setImmediate } from "node:timers/promises";
 import { beforeEach, describe, expect, it } from "vitest";
-import { settingsOf } from "../../__tests__/helpers/diff-preferences.js";
+import { settingsOf } from "../../__tests__/helpers/diff/diff-preferences.js";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
 import type { Detection } from "../command-arguments.js";
 import { PLAIN_DETECTION } from "../history/blame-options.js";

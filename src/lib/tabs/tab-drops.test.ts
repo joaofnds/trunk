@@ -7,7 +7,7 @@ import {
 	order,
 	stripOf,
 	tab,
-} from "../../__tests__/helpers/tab-strips.js";
+} from "../../__tests__/helpers/tabs/tab-strips.js";
 import { dropGroup, dropTab } from "./tab-drops.js";
 
 describe(dropTab, () => {

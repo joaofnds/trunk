@@ -1,7 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	cursorRow,
 	directoryNamed,
@@ -9,7 +8,8 @@ import {
 	flatList,
 	pressKey,
 	showFileList,
-} from "../../__tests__/helpers/shown-file-list.js";
+} from "../../__tests__/helpers/files/shown-file-list.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { FileTreeExpansion } from "../../lib/files/file-tree-expansion.svelte.js";
 import TreeFileList from "./TreeFileList.svelte";
 

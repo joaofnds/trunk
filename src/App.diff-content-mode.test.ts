@@ -1,13 +1,13 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { openDiffOf } from "./__tests__/helpers/one-file-commits.js";
-import { repliesShown } from "./__tests__/helpers/replies-shown.js";
+import { openDiffOf } from "./__tests__/helpers/app/one-file-commits.js";
 import {
 	openADiffInEachTab,
 	REPO_A,
 	REPO_B,
 	RestoredApp,
-} from "./__tests__/helpers/restored-app.js";
+} from "./__tests__/helpers/app/restored-app.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 
 describe("App diff content mode", () => {
 	describe("while the saved mode is being read", () => {

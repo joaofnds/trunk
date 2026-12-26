@@ -5,12 +5,12 @@ import { commentPills } from "../../__tests__/helpers/comment-pills.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { FakeGraphSelection } from "../../__tests__/helpers/fake-graph-selection.svelte.js";
 import { FakeWipRow } from "../../__tests__/helpers/fake-wip-row.svelte.js";
+import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
 import { columnsHiding } from "../../__tests__/helpers/graph-columns.js";
 import {
 	MAIN_TIP,
 	TWO_COMMITS,
 } from "../../__tests__/helpers/graph-commits.js";
-import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import {
 	GRAPH_DOTS,
 	GRAPH_LANES,

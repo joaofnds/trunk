@@ -9,12 +9,12 @@ import {
 } from "../../__tests__/helpers/changed-file.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	NEWEST,
 	OLDEST,
 	RebasePreview,
-} from "../../__tests__/helpers/rebase-preview.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+} from "../../__tests__/helpers/repo/rebase-preview.js";
 import {
 	listed,
 	loadedFile,

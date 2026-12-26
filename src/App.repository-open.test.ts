@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { itemOf } from "./__tests__/helpers/tab-strip-parts.js";
 import type { CommandError } from "./lib/command-replies.js";
 import { toasts } from "./lib/toast.svelte.js";

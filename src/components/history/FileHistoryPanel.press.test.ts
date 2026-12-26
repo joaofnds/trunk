@@ -1,12 +1,12 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { FakeFileHistories } from "../../__tests__/helpers/fake-file-histories.js";
-import { showHistory } from "../../__tests__/helpers/history-panel.js";
+import { FakeFileHistories } from "../../__tests__/helpers/history/fake-file-histories.js";
+import { showHistory } from "../../__tests__/helpers/history/history-panel.js";
 import {
 	NEWEST,
 	RETRY,
 	visitFrom,
-} from "../../__tests__/helpers/retry-histories.js";
+} from "../../__tests__/helpers/history/retry-histories.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownLines } from "../../lib/files/shown-file.js";
 import type {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	brokenRuns,
 	strayClosedChips,
-} from "../../__tests__/helpers/broken-strip.js";
+} from "../../__tests__/helpers/tabs/broken-strip.js";
 import {
 	chip,
 	folded,
@@ -10,7 +10,7 @@ import {
 	type Tab,
 	tab,
 	withClosedChips,
-} from "../../__tests__/helpers/tab-strips.js";
+} from "../../__tests__/helpers/tabs/tab-strips.js";
 import { closeGroup, forgetGroup } from "./closed-groups.js";
 import { dropGroup, dropTab } from "./tab-drops.js";
 import { addToGroup, addToNewGroup, removeTab } from "./tab-groups.js";

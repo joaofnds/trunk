@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { TabStripApp } from "./__tests__/helpers/tab-strip-app.js";
+import { TabStripApp } from "./__tests__/helpers/app/tab-strip-app.js";
 import { strip } from "./__tests__/helpers/tab-strip-parts.js";
 import { work } from "./__tests__/helpers/work-group.js";
 

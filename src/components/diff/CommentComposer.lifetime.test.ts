@@ -8,16 +8,16 @@ import {
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
-import { DraftHost } from "../../__tests__/helpers/draft-host.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { aReview } from "../../__tests__/helpers/review-fixture.js";
-import { aReviewId } from "../../__tests__/helpers/review-ids.js";
+import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
+import { DraftHost } from "../../__tests__/helpers/diff/draft-host.js";
 import {
 	COMMITTED,
 	draftOn,
 	linesTaken,
-} from "../../__tests__/helpers/shown-composer.js";
+} from "../../__tests__/helpers/diff/shown-composer.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { ReviewComposerSession } from "../../lib/review/review-composer.svelte.js";
 import CommentComposer from "./CommentComposer.svelte";

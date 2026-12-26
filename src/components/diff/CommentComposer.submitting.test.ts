@@ -1,10 +1,6 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { PATH } from "../../__tests__/helpers/changed-file.js";
-import { press } from "../../__tests__/helpers/press-button.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import {
 	COMMITTED,
 	composerHost,
@@ -12,7 +8,11 @@ import {
 	ShownComposer,
 	threadOn,
 	wholeFileTaken,
-} from "../../__tests__/helpers/shown-composer.js";
+} from "../../__tests__/helpers/diff/shown-composer.js";
+import { press } from "../../__tests__/helpers/press-button.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import CommentComposer from "./CommentComposer.svelte";
 

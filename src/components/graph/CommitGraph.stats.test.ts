@@ -1,11 +1,11 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
+import { historyOf } from "../../__tests__/helpers/graph/graph-pages.js";
+import { listViewport } from "../../__tests__/helpers/graph/graph-panning.js";
 import { columnsHiding } from "../../__tests__/helpers/graph-columns.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
-import { GraphHost } from "../../__tests__/helpers/graph-host.js";
-import { historyOf } from "../../__tests__/helpers/graph-pages.js";
-import { listViewport } from "../../__tests__/helpers/graph-panning.js";
 import { layOutWindow } from "../../__tests__/helpers/graph-window.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";

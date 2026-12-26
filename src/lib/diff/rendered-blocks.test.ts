@@ -4,7 +4,7 @@ import {
 	anAddition,
 	aParagraph,
 	aRemoval,
-} from "../../__tests__/helpers/markdown-rows.js";
+} from "../../__tests__/helpers/diff/markdown-rows.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import type { MarkdownRow } from "../command-replies.js";
 import type { ContentMode } from "../files/diff-modes.js";

@@ -4,13 +4,13 @@ import {
 	getAllByTooltip,
 	getByTooltip,
 } from "../../__tests__/helpers/by-tooltip.js";
-import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
-import { press } from "../../__tests__/helpers/press-button.js";
-import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	base,
 	showComparison,
-} from "../../__tests__/helpers/shown-comparison.js";
+} from "../../__tests__/helpers/commit/shown-comparison.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
+import { press } from "../../__tests__/helpers/press-button.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { exactLabel } from "../../lib/relative-time.js";
 import ComparePanel from "./ComparePanel.svelte";
 

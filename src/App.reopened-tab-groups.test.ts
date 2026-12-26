@@ -1,7 +1,10 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import {
+	savedTab,
+	TabStripApp,
+} from "./__tests__/helpers/app/tab-strip-app.js";
 import { messagesShown } from "./__tests__/helpers/shown-toasts.js";
-import { savedTab, TabStripApp } from "./__tests__/helpers/tab-strip-app.js";
 import {
 	closedChipOf,
 	selectedTab,

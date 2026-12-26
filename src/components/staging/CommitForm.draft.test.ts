@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { press } from "../../__tests__/helpers/press-button.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
 	commitFormHost,
 	DESCRIPTION,
@@ -7,11 +11,7 @@ import {
 	SUMMARY,
 	showCommitForm,
 	write,
-} from "../../__tests__/helpers/commit-form.js";
-import { press } from "../../__tests__/helpers/press-button.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
+} from "../../__tests__/helpers/staging/commit-form.js";
 import { CommitFormSession } from "../../lib/staging/commit-form-session.svelte.js";
 import CommitForm from "./CommitForm.svelte";
 

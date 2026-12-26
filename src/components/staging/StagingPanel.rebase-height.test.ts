@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { aMerge, aRebase } from "../../__tests__/helpers/operations.js";
-import { StagingHost } from "../../__tests__/helpers/staging-host.js";
+import { StagingHost } from "../../__tests__/helpers/staging/staging-host.js";
 import StagingPanel from "./StagingPanel.svelte";
 
 let host: StagingHost;

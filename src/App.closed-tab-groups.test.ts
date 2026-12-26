@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { savedTab, TabStripApp } from "./__tests__/helpers/tab-strip-app.js";
+import {
+	savedTab,
+	TabStripApp,
+} from "./__tests__/helpers/app/tab-strip-app.js";
 import {
 	closedChipOf,
 	selectedTab,

@@ -1,13 +1,13 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { reviewScroll } from "../../__tests__/helpers/open-review-panel.js";
-import { RepoViewHost } from "../../__tests__/helpers/repo-view-host.js";
-import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
 	ACTIVE,
 	OTHER,
 	TwoReviews,
-} from "../../__tests__/helpers/two-reviews.js";
+} from "../../__tests__/helpers/repo/two-reviews.js";
+import { RepoViewHost } from "../../__tests__/helpers/repo-view-host.js";
+import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 
 let host: RepoViewHost;

@@ -2,18 +2,18 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { unchanged } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
-import { pressLine } from "../../__tests__/helpers/diff-lines.js";
+import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
+import { pressLine } from "../../__tests__/helpers/diff/diff-lines.js";
 import {
 	shiftDiffLines,
 	testDiff,
-} from "../../__tests__/helpers/diff-panel-files.js";
-import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+} from "../../__tests__/helpers/diff/diff-panel-files.js";
+import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
+import { diffProps } from "../../__tests__/helpers/diff/shown-diff.js";
 import { DIFF_LINE, SPLIT_ROW } from "../../__tests__/helpers/diff-parts.js";
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { diffProps } from "../../__tests__/helpers/shown-diff.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { PanelDiff } from "../../lib/diff/panel-diff.js";

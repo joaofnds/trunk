@@ -12,15 +12,15 @@ import {
 	pressLine,
 	selectionComment,
 	selectLines,
-} from "../../__tests__/helpers/diff-lines.js";
-import { mergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
-import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
-import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+} from "../../__tests__/helpers/diff/diff-lines.js";
+import { mergeCommit } from "../../__tests__/helpers/diff/diff-panel-files.js";
+import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
 import {
 	flushPrefs,
 	showCommitDiff,
 	showDiff,
-} from "../../__tests__/helpers/shown-diff.js";
+} from "../../__tests__/helpers/diff/shown-diff.js";
+import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 
 let host: RepositoryReadHost;

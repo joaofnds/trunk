@@ -7,8 +7,8 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { COMPOSER_FOOTER } from "../../__tests__/helpers/composer-parts.js";
-import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
-import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
+import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
+import { showDiffViewer } from "../../__tests__/helpers/diff/diff-viewer.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type {

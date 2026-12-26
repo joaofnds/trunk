@@ -5,15 +5,15 @@ import { makeFile } from "../../__tests__/helpers/factories.js";
 import {
 	aFileChange,
 	FakeFileHistories,
-} from "../../__tests__/helpers/fake-file-histories.js";
-import { showHistory } from "../../__tests__/helpers/history-panel.js";
-import { pressTo } from "../../__tests__/helpers/press-to.js";
-import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+} from "../../__tests__/helpers/history/fake-file-histories.js";
+import { showHistory } from "../../__tests__/helpers/history/history-panel.js";
+import { pressTo } from "../../__tests__/helpers/history/press-to.js";
 import {
 	RETRY,
 	TIP,
 	visitFrom,
-} from "../../__tests__/helpers/retry-histories.js";
+} from "../../__tests__/helpers/history/retry-histories.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownFile } from "../../lib/files/shown-file.js";

@@ -3,18 +3,18 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
 	drawnColumns,
 	washedBlocks,
-} from "../../__tests__/helpers/drawn-blocks.js";
+} from "../../__tests__/helpers/diff/drawn-blocks.js";
 import {
 	aChange,
 	anAddition,
 	aParagraph,
 	aRemoval,
-} from "../../__tests__/helpers/markdown-rows.js";
-import { aMarkup } from "../../__tests__/helpers/markup.js";
+} from "../../__tests__/helpers/diff/markdown-rows.js";
 import {
 	aDocument,
 	showRendered,
-} from "../../__tests__/helpers/rendered-diff.js";
+} from "../../__tests__/helpers/diff/rendered-diff.js";
+import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { MarkdownDiff } from "../../lib/command-replies.js";
 import RenderedDiff from "./RenderedDiff.svelte";

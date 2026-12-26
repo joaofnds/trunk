@@ -2,8 +2,8 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { ShownReviewList } from "../../__tests__/helpers/review/shown-review-list.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
-import { ShownReviewList } from "../../__tests__/helpers/shown-review-list.js";
 import type { Review } from "../../lib/command-replies.js";
 import ReviewList from "./ReviewList.svelte";
 

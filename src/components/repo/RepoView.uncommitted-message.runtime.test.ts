@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { RepoViewSelection } from "../../__tests__/helpers/repo-view-selection.js";
+import { RepoViewSelection } from "../../__tests__/helpers/repo/repo-view-selection.js";
 import { getCommitDraft } from "../../lib/staging/commit-drafts.js";
 
 let host: RepoViewSelection;

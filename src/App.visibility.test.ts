@@ -1,10 +1,10 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
+import { UpdatingApp } from "./__tests__/helpers/app/updating-app.js";
 import { makeBranch, makeCommit } from "./__tests__/helpers/factories.js";
 import { graphOf } from "./__tests__/helpers/graph-commits.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
-import { UpdatingApp } from "./__tests__/helpers/updating-app.js";
 import type { RefsResponse } from "./lib/command-replies.js";
 
 const first = { id: "first", repoPath: "/first", repoName: "first" };

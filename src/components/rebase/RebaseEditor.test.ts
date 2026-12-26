@@ -8,7 +8,7 @@ import {
 	NULL_CHECK,
 	OpenRebaseEditor,
 	README,
-} from "../../__tests__/helpers/rebase-editor.js";
+} from "../../__tests__/helpers/rebase/rebase-editor.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";

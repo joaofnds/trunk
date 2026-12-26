@@ -3,9 +3,12 @@ import {
 	conflictRegion,
 	mergedRegion,
 } from "../../__tests__/helpers/factories.js";
-import { lineText, selection } from "../../__tests__/helpers/merge-editor.js";
-import { MergeEditorHost } from "../../__tests__/helpers/merge-editor-host.js";
-import { sidesOf } from "../../__tests__/helpers/merge-sides.js";
+import {
+	lineText,
+	selection,
+} from "../../__tests__/helpers/merge/merge-editor.js";
+import { MergeEditorHost } from "../../__tests__/helpers/merge/merge-editor-host.js";
+import { sidesOf } from "../../__tests__/helpers/merge/merge-sides.js";
 import { pressText } from "../../__tests__/helpers/press-text.js";
 import { copiedCode } from "../../lib/diff/code-copy.js";
 import MergeEditor from "./MergeEditor.svelte";

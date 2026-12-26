@@ -1,9 +1,9 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { UpdatingApp } from "./__tests__/helpers/app/updating-app.js";
 import { NO_UPDATES } from "./__tests__/helpers/no-updates.js";
 import { press } from "./__tests__/helpers/press-button.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import { UpdatingApp } from "./__tests__/helpers/updating-app.js";
 import type { CommandError, UpdateStatus } from "./lib/command-replies.js";
 
 const RELEASE_PAGE = "https://github.com/joaofnds/trunk/releases/tag/v2.0.0";

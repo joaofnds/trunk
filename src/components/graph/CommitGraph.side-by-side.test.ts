@@ -1,8 +1,8 @@
 import { fireEvent } from "@testing-library/svelte";
 import { assert, beforeEach, describe, expect, it } from "vitest";
+import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
+import { jumpTo } from "../../__tests__/helpers/graph/graph-jump.js";
 import { TWO_COMMITS } from "../../__tests__/helpers/graph-commits.js";
-import { GraphHost } from "../../__tests__/helpers/graph-host.js";
-import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";

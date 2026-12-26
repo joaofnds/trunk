@@ -7,30 +7,30 @@ import {
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
-import { diffHistory } from "../../__tests__/helpers/diff-history.js";
+import { diffHistory } from "../../__tests__/helpers/diff/diff-history.js";
 import {
 	gutterOf,
 	pressLine,
 	rowOf,
 	selectionComment,
 	selectLines,
-} from "../../__tests__/helpers/diff-lines.js";
+} from "../../__tests__/helpers/diff/diff-lines.js";
 import {
 	mergeCommit,
 	testDiff,
-} from "../../__tests__/helpers/diff-panel-files.js";
-import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+} from "../../__tests__/helpers/diff/diff-panel-files.js";
+import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
+import {
+	flushPrefs,
+	showCommitDiff,
+	showDiff,
+} from "../../__tests__/helpers/diff/shown-diff.js";
 import {
 	DIFF_LINE,
 	DIFF_VIEWPORT,
 	SPLIT_ROW,
 } from "../../__tests__/helpers/diff-parts.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import {
-	flushPrefs,
-	showCommitDiff,
-	showDiff,
-} from "../../__tests__/helpers/shown-diff.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 
 let host: RepositoryReadHost;

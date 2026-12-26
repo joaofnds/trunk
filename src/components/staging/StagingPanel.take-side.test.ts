@@ -7,8 +7,11 @@ import {
 } from "../../__tests__/helpers/factories.js";
 import { aMerge } from "../../__tests__/helpers/operations.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
-import { REVISION, StagingHost } from "../../__tests__/helpers/staging-host.js";
-import { fileRow } from "../../__tests__/helpers/staging-panel.js";
+import {
+	REVISION,
+	StagingHost,
+} from "../../__tests__/helpers/staging/staging-host.js";
+import { fileRow } from "../../__tests__/helpers/staging/staging-panel.js";
 import type { MergeSides } from "../../lib/command-replies.js";
 import StagingPanel from "./StagingPanel.svelte";
 

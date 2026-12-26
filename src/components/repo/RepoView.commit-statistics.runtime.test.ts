@@ -5,7 +5,7 @@ import {
 	closeDetails,
 	pressKey,
 	RepoViewSelection,
-} from "../../__tests__/helpers/repo-view-selection.js";
+} from "../../__tests__/helpers/repo/repo-view-selection.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 
 const firstStatistics = { files_changed: 1, insertions: 17, deletions: 2 };

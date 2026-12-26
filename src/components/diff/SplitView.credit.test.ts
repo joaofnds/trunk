@@ -1,20 +1,20 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { COMMIT_SIDES } from "../../__tests__/helpers/credited-reader.js";
 import {
 	CreditedCode,
 	clickCode,
 	creditTo,
 	pressInCode,
-} from "../../__tests__/helpers/credited-code.js";
-import { COMMIT_SIDES } from "../../__tests__/helpers/credited-reader.js";
-import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
-import { press } from "../../__tests__/helpers/press-button.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+} from "../../__tests__/helpers/diff/credited-code.js";
 import {
 	selecting,
 	showSideBySide,
-} from "../../__tests__/helpers/shown-hunks.js";
-import { halvesOf } from "../../__tests__/helpers/split-halves.js";
+} from "../../__tests__/helpers/diff/shown-hunks.js";
+import { halvesOf } from "../../__tests__/helpers/diff/split-halves.js";
+import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
+import { press } from "../../__tests__/helpers/press-button.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import type { LineSide } from "../../lib/files/shown-file.js";
 import SplitView from "./SplitView.svelte";

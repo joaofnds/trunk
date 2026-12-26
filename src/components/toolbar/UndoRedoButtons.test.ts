@@ -8,7 +8,7 @@ import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
 	showUndoButtons,
 	undoButtonsHost,
-} from "../../__tests__/helpers/undo-buttons.js";
+} from "../../__tests__/helpers/toolbar/undo-buttons.js";
 import type { CommandError } from "../../lib/command-replies.js";
 import { pendingRedo, pushRedo } from "../../lib/refs/undo-redo.svelte.js";
 import UndoRedoButtons from "./UndoRedoButtons.svelte";

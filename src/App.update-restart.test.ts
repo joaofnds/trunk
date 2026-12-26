@@ -1,14 +1,14 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { CLEAN } from "./__tests__/helpers/clean-status.js";
-import { insideInert } from "./__tests__/helpers/inert.js";
-import { press } from "./__tests__/helpers/press-button.js";
-import { repliesShown } from "./__tests__/helpers/replies-shown.js";
+import { CLEAN } from "./__tests__/helpers/app/clean-status.js";
 import {
 	DISK_FULL,
 	UpdatingApp,
 	updateIn,
-} from "./__tests__/helpers/updating-app.js";
+} from "./__tests__/helpers/app/updating-app.js";
+import { insideInert } from "./__tests__/helpers/inert.js";
+import { press } from "./__tests__/helpers/press-button.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 
 let app: UpdatingApp;
 beforeEach(() => {

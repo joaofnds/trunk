@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { pushOutlivingItsTab } from "../../__tests__/helpers/outliving-push.js";
 import { keepRunning } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { pushOutlivingItsTab } from "../../__tests__/helpers/tabs/outliving-push.js";
 import { toasts } from "../toast.svelte.js";
 import type { TabInfo } from "./tab-info.js";
 import { TabStates } from "./tab-states.svelte.js";

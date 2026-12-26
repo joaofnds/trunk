@@ -2,11 +2,11 @@ import { setImmediate } from "node:timers/promises";
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { UpdateRepositoryHarness } from "../../__tests__/helpers/repo/update-repository-harness.js";
 import {
 	openReview,
 	StoredReviews,
 } from "../../__tests__/helpers/stored-reviews.js";
-import { UpdateRepositoryHarness } from "../../__tests__/helpers/update-repository-harness.js";
 import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import { setUpdateFrozen } from "../../lib/update-freeze.js";
 

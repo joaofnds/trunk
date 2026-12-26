@@ -1,13 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { aReview } from "../../__tests__/helpers/review-fixture.js";
-import { aReviewId } from "../../__tests__/helpers/review-ids.js";
-import {
-	commitThread,
-	ONE_ON_MAIN,
-	ReviewPanelHost,
-} from "../../__tests__/helpers/review-panel-host.js";
 import {
 	cardSaying,
 	focusedThread,
@@ -15,7 +8,14 @@ import {
 	LINES_AND_NOTE,
 	press,
 	pressOn,
-} from "../../__tests__/helpers/review-panel-keys.js";
+} from "../../__tests__/helpers/review/review-panel-keys.js";
+import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { aReviewId } from "../../__tests__/helpers/review-ids.js";
+import {
+	commitThread,
+	ONE_ON_MAIN,
+	ReviewPanelHost,
+} from "../../__tests__/helpers/review-panel-host.js";
 
 let host: ReviewPanelHost;
 

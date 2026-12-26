@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { RecordedSteps } from "../../__tests__/helpers/commit/recorded-steps.js";
 import { press } from "../../__tests__/helpers/press-button.js";
-import { RecordedSteps } from "../../__tests__/helpers/recorded-steps.js";
 import { ShownCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
 import type { CommitPager } from "../../lib/repo/commit-pager.js";
 import CommitDetail from "./CommitDetail.svelte";

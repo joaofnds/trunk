@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
+import { directoryNamed } from "../../__tests__/helpers/files/shown-file-list.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	filesListed,
@@ -9,7 +10,6 @@ import {
 	renamedFrom,
 	ShownChangedFiles,
 } from "../../__tests__/helpers/shown-changed-files.js";
-import { directoryNamed } from "../../__tests__/helpers/shown-file-list.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import ChangedFileList from "./ChangedFileList.svelte";
 

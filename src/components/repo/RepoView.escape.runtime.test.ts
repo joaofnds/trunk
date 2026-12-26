@@ -6,7 +6,7 @@ import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	pressKey,
 	RepoViewSelection,
-} from "../../__tests__/helpers/repo-view-selection.js";
+} from "../../__tests__/helpers/repo/repo-view-selection.js";
 import { fieldNamed, writeIn } from "../../__tests__/helpers/write-in.js";
 
 let host: RepoViewSelection;

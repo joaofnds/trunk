@@ -6,7 +6,7 @@ import {
 	aParagraph,
 	aRemoval,
 	drawnText,
-} from "../../__tests__/helpers/markdown-rows.js";
+} from "../../__tests__/helpers/diff/markdown-rows.js";
 import type { MarkdownRow } from "../command-replies.js";
 import { absentSide, renderedRows } from "./rendered-rows.js";
 

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { FakeTabReview } from "../../__tests__/helpers/fake-tab-review.svelte.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { FakeTabReview } from "../../__tests__/helpers/toolbar/fake-tab-review.svelte.js";
 import { WindowReview } from "../../lib/review/window-review.svelte.js";
 import type { CommentCounts } from "../../lib/tabs/tab-states.svelte.js";
 import ReviewButtons from "./ReviewButtons.svelte";

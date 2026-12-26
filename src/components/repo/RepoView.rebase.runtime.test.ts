@@ -2,8 +2,8 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { HeldReply } from "../../__tests__/helpers/next-replies.js";
 import { press } from "../../__tests__/helpers/press-button.js";
-import { RebasePreview } from "../../__tests__/helpers/rebase-preview.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { RebasePreview } from "../../__tests__/helpers/repo/rebase-preview.js";
 import {
 	detailFor,
 	listed,

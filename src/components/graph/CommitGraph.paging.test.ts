@@ -1,13 +1,13 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
-import { GraphHost } from "../../__tests__/helpers/graph-host.js";
-import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
+import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
+import { jumpTo } from "../../__tests__/helpers/graph/graph-jump.js";
 import {
 	commitAt,
 	oidAt,
 	pageFrom,
-} from "../../__tests__/helpers/graph-pages.js";
+} from "../../__tests__/helpers/graph/graph-pages.js";
+import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";

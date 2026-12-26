@@ -7,7 +7,7 @@ import {
 	review,
 	stored,
 	thread,
-} from "../../__tests__/helpers/reviewed-repo.js";
+} from "../../__tests__/helpers/review/reviewed-repo.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { reviewsRead } from "../../__tests__/helpers/stored-reviews.js";
 import type { CommandError } from "../command-replies.js";

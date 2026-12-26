@@ -4,13 +4,13 @@ import { findByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
+	pressKey,
+	RepoViewSelection,
+} from "../../__tests__/helpers/repo/repo-view-selection.js";
+import {
 	clickCommit,
 	detailFor,
 } from "../../__tests__/helpers/repo-view-host.js";
-import {
-	pressKey,
-	RepoViewSelection,
-} from "../../__tests__/helpers/repo-view-selection.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
 import { matches } from "../../__tests__/helpers/searched-graph.js";

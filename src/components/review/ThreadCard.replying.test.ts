@@ -7,7 +7,7 @@ import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host
 import {
 	lineComment,
 	showThread,
-} from "../../__tests__/helpers/thread-card.js";
+} from "../../__tests__/helpers/review/thread-card.js";
 import {
 	fieldNamed,
 	pressEscapeIn,

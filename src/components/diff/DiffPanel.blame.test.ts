@@ -8,8 +8,9 @@ import {
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import { comparePair } from "../../__tests__/helpers/compare-pair.js";
-import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
+import { creditsReply } from "../../__tests__/helpers/credits-reply.js";
+import { comparePair } from "../../__tests__/helpers/diff/compare-pair.js";
+import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
 import {
 	answerBlame,
 	answerUncommitted,
@@ -22,22 +23,21 @@ import {
 	renderCreditedCommit,
 	SHOWN_LINES,
 	sidesRead,
-} from "../../__tests__/helpers/credited-diff.js";
-import { creditsReply } from "../../__tests__/helpers/credits-reply.js";
-import { diffHistory } from "../../__tests__/helpers/diff-history.js";
+} from "../../__tests__/helpers/diff/credited-diff.js";
+import { diffHistory } from "../../__tests__/helpers/diff/diff-history.js";
 import {
 	nonMergeCommit,
 	testDiff,
-} from "../../__tests__/helpers/diff-panel-files.js";
+} from "../../__tests__/helpers/diff/diff-panel-files.js";
 import {
 	diffPanelHost,
 	menuOffers,
 	openMore,
-} from "../../__tests__/helpers/diff-panel-host.js";
+} from "../../__tests__/helpers/diff/diff-panel-host.js";
+import { HEAD } from "../../__tests__/helpers/diff/fake-working-tree.svelte.js";
+import { showDiff } from "../../__tests__/helpers/diff/shown-diff.js";
 import { SPLIT_ROW } from "../../__tests__/helpers/diff-parts.js";
-import { HEAD } from "../../__tests__/helpers/fake-working-tree.svelte.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { drawTextAt } from "../../__tests__/helpers/text-layout.js";
 import type { CommandArguments, RevSpec } from "../../lib/command-arguments.js";
 import type {

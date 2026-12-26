@@ -1,8 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { seedBranchesAndTags } from "./__tests__/helpers/branches-and-tags.js";
+import { seedBranchesAndTags } from "./__tests__/helpers/app/branches-and-tags.js";
+import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
 import { messagesShown } from "./__tests__/helpers/shown-toasts.js";
-import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 
 let app: StartupHarness;
 

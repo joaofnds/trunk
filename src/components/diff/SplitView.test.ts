@@ -1,7 +1,15 @@
 import { screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { hunksWith } from "../../__tests__/helpers/diff-hunks.js";
-import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
+import { hunksWith } from "../../__tests__/helpers/diff/diff-hunks.js";
+import { gutterOf } from "../../__tests__/helpers/diff/diff-lines.js";
+import { threadsWith } from "../../__tests__/helpers/diff/diff-threads.js";
+import { FakeSelectedLines } from "../../__tests__/helpers/diff/fake-selected-lines.js";
+import {
+	selecting,
+	showSideBySide,
+} from "../../__tests__/helpers/diff/shown-hunks.js";
+import { halvesOf } from "../../__tests__/helpers/diff/split-halves.js";
+import { markerOn } from "../../__tests__/helpers/diff/thread-markers.js";
 import {
 	BINARY_ROW,
 	COMMENT_ROW,
@@ -15,14 +23,6 @@ import {
 	binaryFile,
 	threadOn,
 } from "../../__tests__/helpers/diff-row-fixture.js";
-import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
-import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
-import {
-	selecting,
-	showSideBySide,
-} from "../../__tests__/helpers/shown-hunks.js";
-import { halvesOf } from "../../__tests__/helpers/split-halves.js";
-import { markerOn } from "../../__tests__/helpers/thread-markers.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import SplitView from "./SplitView.svelte";

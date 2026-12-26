@@ -1,12 +1,12 @@
 import { screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { aFetchReport } from "./__tests__/helpers/fetch-report.js";
 import { graphOf } from "./__tests__/helpers/graph-commits.js";
 import { openPullOptions } from "./__tests__/helpers/pull-options.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import type { FetchReport } from "./lib/command-replies.js";
 
 const REPO = { id: "tab-1", repoPath: "/repo", repoName: "repo" };

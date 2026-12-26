@@ -5,9 +5,16 @@ import {
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
-import { lineOf, numbersBeside } from "../../__tests__/helpers/diff-lines.js";
-import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
-import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+import {
+	lineOf,
+	numbersBeside,
+} from "../../__tests__/helpers/diff/diff-lines.js";
+import { testDiff } from "../../__tests__/helpers/diff/diff-panel-files.js";
+import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
+import {
+	flushPrefs,
+	showDiff,
+} from "../../__tests__/helpers/diff/shown-diff.js";
 import {
 	ADDED_LINE,
 	CHANGED_WORD,
@@ -19,7 +26,6 @@ import {
 	SPLIT_ROW,
 } from "../../__tests__/helpers/diff-parts.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { flushPrefs, showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 

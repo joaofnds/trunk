@@ -6,6 +6,8 @@ import {
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
+import { showSideBySide } from "../../__tests__/helpers/diff/shown-hunks.js";
 import {
 	DIFF_ROWS,
 	DIFF_VIEWPORT,
@@ -14,9 +16,7 @@ import {
 	LINE_NUMBER,
 	SPLIT_ROW,
 } from "../../__tests__/helpers/diff-parts.js";
-import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { setLayout } from "../../__tests__/helpers/layout-stub.js";
-import { showSideBySide } from "../../__tests__/helpers/shown-hunks.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import SplitView from "./SplitView.svelte";
 

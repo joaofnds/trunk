@@ -1,9 +1,9 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
+import { nonMergeCommit } from "../../__tests__/helpers/diff/diff-panel-files.js";
+import { showDiffViewer } from "../../__tests__/helpers/diff/diff-viewer.js";
 import { BINARY_ROW } from "../../__tests__/helpers/diff-parts.js";
 import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
-import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import DiffViewer from "./DiffViewer.svelte";
 

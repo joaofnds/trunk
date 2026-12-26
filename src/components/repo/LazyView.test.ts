@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import Harness from "../../__tests__/helpers/lazy-view-harness.svelte";
-import { ViewLoader } from "../../__tests__/helpers/view-loader.js";
+import Harness from "../../__tests__/helpers/repo/lazy-view-harness.svelte";
+import { ViewLoader } from "../../__tests__/helpers/repo/view-loader.js";
 
 describe("LazyView", () => {
 	it("shows loading until the requested view is available", async () => {

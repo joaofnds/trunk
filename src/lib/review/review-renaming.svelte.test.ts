@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { RenamedReview } from "../../__tests__/helpers/renamed-review.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { RenamedReview } from "../../__tests__/helpers/review/renamed-review.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { ReviewRenaming } from "./review-renaming.svelte.js";
 

@@ -5,7 +5,7 @@ import {
 	aParagraph,
 	aRemoval,
 	rowText,
-} from "../../__tests__/helpers/markdown-rows.js";
+} from "../../__tests__/helpers/diff/markdown-rows.js";
 import type { MarkdownDiff } from "../command-replies.js";
 import type { ComposerPlace } from "../review/composer-place.js";
 import { rowUnderComment } from "./rendered-place.js";

@@ -6,7 +6,7 @@ import {
 import {
 	oursLine as ours,
 	theirsLine as theirs,
-} from "../../__tests__/helpers/source-lines.js";
+} from "../../__tests__/helpers/merge/source-lines.js";
 import { getConflictIndices, TakenLines } from "./taken-lines.js";
 
 describe(TakenLines, () => {

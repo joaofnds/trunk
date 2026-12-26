@@ -3,15 +3,15 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import {
-	aTab,
-	ShownTabStrip,
-} from "../../__tests__/helpers/shown-tab-strip.js";
-import {
 	closeOf,
 	itemOf,
 	tabNamed,
 	tabTexts,
 } from "../../__tests__/helpers/tab-strip-parts.js";
+import {
+	aTab,
+	ShownTabStrip,
+} from "../../__tests__/helpers/tabs/shown-tab-strip.js";
 import TabBar from "./TabBar.svelte";
 
 const tabs = [aTab("trunk"), aTab("other")];

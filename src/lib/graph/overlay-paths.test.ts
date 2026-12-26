@@ -5,8 +5,8 @@ import {
 	makeConn,
 	makeGraphData,
 	makeNode,
-} from "../../__tests__/helpers/overlay-fixture.js";
-import { dashSpans, pathYs } from "../../__tests__/helpers/svg-path.js";
+} from "../../__tests__/helpers/graph/overlay-fixture.js";
+import { dashSpans, pathYs } from "../../__tests__/helpers/graph/svg-path.js";
 import { ROW_HEIGHT } from "../chrome-heights.js";
 import { DOT_RADIUS, LANE_WIDTH } from "./graph-constants.js";
 import {

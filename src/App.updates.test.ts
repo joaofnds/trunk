@@ -1,11 +1,11 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { UpdatingApp, updateIn } from "./__tests__/helpers/app/updating-app.js";
 import { changedFile } from "./__tests__/helpers/changed-file.js";
 import { makeFile } from "./__tests__/helpers/factories.js";
 import { NO_UPDATES } from "./__tests__/helpers/no-updates.js";
 import { press } from "./__tests__/helpers/press-button.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import { UpdatingApp, updateIn } from "./__tests__/helpers/updating-app.js";
 
 describe("App updates", () => {
 	it.each(["manual", "idle", "checking"] as const)(

@@ -5,7 +5,7 @@ import {
 	folded,
 	grouped,
 	tab,
-} from "../../__tests__/helpers/tab-strips.js";
+} from "../../__tests__/helpers/tabs/tab-strips.js";
 import { closeGroup } from "./closed-groups.js";
 import { dropGroup, dropTab } from "./tab-drops.js";
 import { addToGroup, removeTab } from "./tab-groups.js";

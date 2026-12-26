@@ -5,7 +5,7 @@ import { COMPOSER } from "../../__tests__/helpers/composer-parts.js";
 import { DIFF_LINE } from "../../__tests__/helpers/diff-parts.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { RepoViewFiles } from "../../__tests__/helpers/repo-view-files.js";
+import { RepoViewFiles } from "../../__tests__/helpers/repo/repo-view-files.js";
 import { loadedFile } from "../../__tests__/helpers/repo-view-host.js";
 import { toasts } from "../../lib/toast.svelte.js";
 

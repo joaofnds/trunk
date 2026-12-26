@@ -1,8 +1,8 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findAllByTooltip } from "../../__tests__/helpers/by-tooltip.js";
-import { jumpToReviewLine } from "../../__tests__/helpers/jump-to-review-line.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { jumpToReviewLine } from "../../__tests__/helpers/repo/jump-to-review-line.js";
 import {
 	clickCommit,
 	commitRow,

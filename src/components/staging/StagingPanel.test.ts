@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { commentPills } from "../../__tests__/helpers/comment-pills.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
-import { StagingHost } from "../../__tests__/helpers/staging-host.js";
+import { StagingHost } from "../../__tests__/helpers/staging/staging-host.js";
 import {
 	filesListed,
 	sectionOf,
-} from "../../__tests__/helpers/staging-panel.js";
+} from "../../__tests__/helpers/staging/staging-panel.js";
 import type { ReviewTally } from "../../lib/review/review-filter.js";
 import { toasts } from "../../lib/toast.svelte.js";
 import StagingPanel from "./StagingPanel.svelte";

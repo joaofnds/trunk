@@ -1,10 +1,10 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
 import {
 	FEATURE_TIP,
 	MAIN_TIP,
 } from "../../__tests__/helpers/graph-commits.js";
-import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { FIXTURE_REVIEW_ID } from "../../__tests__/helpers/review-fixture.js";

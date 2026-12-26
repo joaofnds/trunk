@@ -5,26 +5,26 @@ import {
 	changedFile,
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
-import { hunksWith } from "../../__tests__/helpers/diff-hunks.js";
-import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
-import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
-import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
-import { FakeHunkCommands } from "../../__tests__/helpers/fake-hunk-commands.js";
-import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
-import { describeInlineThread } from "../../__tests__/helpers/inline-thread-behavior.js";
-import { describeLineCredit } from "../../__tests__/helpers/line-credit-behavior.js";
-import { numberedHunk } from "../../__tests__/helpers/long-diff.js";
+import { hunksWith } from "../../__tests__/helpers/diff/diff-hunks.js";
+import { gutterOf } from "../../__tests__/helpers/diff/diff-lines.js";
+import { threadsWith } from "../../__tests__/helpers/diff/diff-threads.js";
+import { FakeHunkCommands } from "../../__tests__/helpers/diff/fake-hunk-commands.js";
+import { FakeSelectedLines } from "../../__tests__/helpers/diff/fake-selected-lines.js";
+import { describeInlineThread } from "../../__tests__/helpers/diff/inline-thread-behavior.js";
+import { describeLineCredit } from "../../__tests__/helpers/diff/line-credit-behavior.js";
+import { numberedHunk } from "../../__tests__/helpers/diff/long-diff.js";
 import {
 	COMPOSER_TEXT,
 	composerOn,
-} from "../../__tests__/helpers/open-composer.js";
-import { press } from "../../__tests__/helpers/press-button.js";
+} from "../../__tests__/helpers/diff/open-composer.js";
 import {
 	HUNK_LAYOUTS,
 	scrollRowsTo,
 	selecting,
-} from "../../__tests__/helpers/shown-hunks.js";
-import { markerColumnOn } from "../../__tests__/helpers/thread-markers.js";
+} from "../../__tests__/helpers/diff/shown-hunks.js";
+import { markerColumnOn } from "../../__tests__/helpers/diff/thread-markers.js";
+import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 
 const long = changedFile([numberedHunk(1, 3000)]);
 

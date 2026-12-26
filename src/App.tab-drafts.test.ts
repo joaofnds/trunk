@@ -1,8 +1,8 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
 import { makeFile, makeMergeSides } from "./__tests__/helpers/factories.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { tabNamed } from "./__tests__/helpers/tab-strip-parts.js";
 import { REPO_CHANGE_DELAY_MS } from "./lib/coalesced-task.js";
 import { toasts } from "./lib/toast.svelte.js";

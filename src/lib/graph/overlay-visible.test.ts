@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeRef } from "../../__tests__/helpers/factories.js";
-import { makeNode } from "../../__tests__/helpers/overlay-fixture.js";
+import { makeNode } from "../../__tests__/helpers/graph/overlay-fixture.js";
 import { ROW_HEIGHT } from "../chrome-heights.js";
 import type { OverlayConnection } from "./active-lanes.js";
 import { buildOverlayPaths, type OverlayPath } from "./overlay-paths.js";

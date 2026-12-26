@@ -10,8 +10,8 @@ import {
 	review,
 	stored,
 	thread,
-} from "../../__tests__/helpers/reviewed-repo.js";
-import { shownContents } from "../../__tests__/helpers/shown-contents.js";
+} from "../../__tests__/helpers/review/reviewed-repo.js";
+import { shownContents } from "../../__tests__/helpers/review/shown-contents.js";
 import { contentsOf } from "../../__tests__/helpers/stored-reviews.js";
 import { ReviewComments } from "./review-comments.svelte.js";
 

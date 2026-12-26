@@ -1,5 +1,8 @@
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { press } from "../../__tests__/helpers/press-button.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	commitFormHost,
 	drafted,
@@ -7,10 +10,7 @@ import {
 	openTab,
 	showCommitForm,
 	submitButton,
-} from "../../__tests__/helpers/commit-form.js";
-import { press } from "../../__tests__/helpers/press-button.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+} from "../../__tests__/helpers/staging/commit-form.js";
 import { saveStash } from "../../lib/staging/stash-actions.js";
 import CommitForm from "./CommitForm.svelte";
 

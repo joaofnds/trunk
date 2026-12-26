@@ -1,12 +1,12 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
-import { LinearHistory } from "../../__tests__/helpers/linear-history.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
+import { LinearHistory } from "../../__tests__/helpers/toolbar/linear-history.js";
 import {
 	showUndoButtons,
 	undoButtonsHost,
-} from "../../__tests__/helpers/undo-buttons.js";
+} from "../../__tests__/helpers/toolbar/undo-buttons.js";
 import { pushRedo } from "../../lib/refs/undo-redo.svelte.js";
 import { setUpdateFrozen } from "../../lib/update-freeze.js";
 

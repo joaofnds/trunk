@@ -1,0 +1,30 @@
+import type { ComponentProps } from "svelte";
+import { MergePicksStore } from "../../../lib/merge/merge-picks.js";
+import { NO_SNAPSHOTS } from "../../../lib/review/review-store-read.js";
+import { CommitFormSession } from "../../../lib/staging/commit-form-session.svelte.js";
+import { FakeRepositoryChanges } from "../fake-repository-changes.svelte.js";
+import type StagingOnTree from "./staging-on-tree.svelte";
+
+export type StagingPanelProps = ComponentProps<typeof StagingOnTree>;
+
+export function stagingPanelProps(
+	props: Partial<StagingPanelProps> = {},
+): StagingPanelProps {
+	return {
+		repoPath: "/repo",
+		commentTallies: new Map(),
+		changes: new FakeRepositoryChanges(),
+		currentBranch: null,
+		mergePicks: new MergePicksStore(),
+		commitFormSession: new CommitFormSession(),
+		snapshots: NO_SNAPSHOTS,
+		treeViewEnabled: false,
+		selected: null,
+		onfileselect: () => {},
+		onfileadvance: () => {},
+		ontreeviewtoggle: () => {},
+		onopenmessageeditor: async () => null,
+		onfilehistory: () => {},
+		...props,
+	};
+}

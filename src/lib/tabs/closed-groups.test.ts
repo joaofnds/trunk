@@ -5,7 +5,7 @@ import {
 	membersOf,
 	order,
 	tab,
-} from "../../__tests__/helpers/tab-strips.js";
+} from "../../__tests__/helpers/tabs/tab-strips.js";
 import {
 	closeFailed,
 	closeGroup,

@@ -2,14 +2,14 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { commentPills } from "../../__tests__/helpers/comment-pills.js";
-import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { press } from "../../__tests__/helpers/press-button.js";
 import {
 	directoryNamed,
 	fileTree,
 	flatList,
 	showFileList,
-} from "../../__tests__/helpers/shown-file-list.js";
+} from "../../__tests__/helpers/files/shown-file-list.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import type { ReviewTally } from "../../lib/review/review-filter.js";
 import TreeFileList from "./TreeFileList.svelte";
 

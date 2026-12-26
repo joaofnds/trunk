@@ -6,7 +6,7 @@ import {
 	type Pane,
 	paneDivider,
 } from "../../__tests__/helpers/pane-divider.js";
-import { RepoPanes } from "../../__tests__/helpers/repo-panes.js";
+import { RepoPanes } from "../../__tests__/helpers/repo/repo-panes.js";
 import { RepoViewHost } from "../../__tests__/helpers/repo-view-host.js";
 
 const COLLAPSED = {

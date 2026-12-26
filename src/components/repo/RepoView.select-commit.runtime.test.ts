@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { recordStatuses } from "../../__tests__/helpers/recorded-statuses.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { clickCommit } from "../../__tests__/helpers/repo-view-host.js";
+import { recordStatuses } from "../../__tests__/helpers/repo/recorded-statuses.js";
 import {
 	closeDetails,
 	RepoViewSelection,
-} from "../../__tests__/helpers/repo-view-selection.js";
+} from "../../__tests__/helpers/repo/repo-view-selection.js";
+import { clickCommit } from "../../__tests__/helpers/repo-view-host.js";
 
 let host: RepoViewSelection;
 

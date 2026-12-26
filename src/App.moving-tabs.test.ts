@@ -1,7 +1,7 @@
 import { fireEvent } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { TabStripApp } from "./__tests__/helpers/app/tab-strip-app.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import { TabStripApp } from "./__tests__/helpers/tab-strip-app.js";
 import {
 	selectedTab,
 	strip,

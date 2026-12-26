@@ -1,15 +1,15 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+	composerHost,
+	linesTaken,
+	ShownComposer,
+} from "../../__tests__/helpers/diff/shown-composer.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
-import {
-	composerHost,
-	linesTaken,
-	ShownComposer,
-} from "../../__tests__/helpers/shown-composer.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import CommentComposer from "./CommentComposer.svelte";
 

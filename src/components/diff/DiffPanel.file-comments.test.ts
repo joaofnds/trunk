@@ -9,22 +9,22 @@ import {
 	COMPOSER,
 	COMPOSER_ROW,
 } from "../../__tests__/helpers/composer-parts.js";
-import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
+import { gutterOf } from "../../__tests__/helpers/diff/diff-lines.js";
 import {
 	nonMergeCommit,
 	shiftDiffLines,
 	testDiff,
-} from "../../__tests__/helpers/diff-panel-files.js";
-import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
-import { DIFF_LINE } from "../../__tests__/helpers/diff-parts.js";
-import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { aReview } from "../../__tests__/helpers/review-fixture.js";
-import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
+} from "../../__tests__/helpers/diff/diff-panel-files.js";
+import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
 import {
 	flushPrefs,
 	showCommitDiff,
 	showDiff,
-} from "../../__tests__/helpers/shown-diff.js";
+} from "../../__tests__/helpers/diff/shown-diff.js";
+import { DIFF_LINE } from "../../__tests__/helpers/diff-parts.js";
+import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aReview } from "../../__tests__/helpers/review-fixture.js";
+import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { ReviewId } from "../../lib/command-replies.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";

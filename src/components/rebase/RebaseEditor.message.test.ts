@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import {
 	OpenRebaseEditor,
 	README,
-} from "../../__tests__/helpers/rebase-editor.js";
+} from "../../__tests__/helpers/rebase/rebase-editor.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";

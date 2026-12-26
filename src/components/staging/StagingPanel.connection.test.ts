@@ -5,8 +5,11 @@ import {
 	errorsShown,
 	toastsShown,
 } from "../../__tests__/helpers/shown-toasts.js";
-import { StagingHost } from "../../__tests__/helpers/staging-host.js";
-import { fileRow, pressOn } from "../../__tests__/helpers/staging-panel.js";
+import { StagingHost } from "../../__tests__/helpers/staging/staging-host.js";
+import {
+	fileRow,
+	pressOn,
+} from "../../__tests__/helpers/staging/staging-panel.js";
 import type { CommandError } from "../../lib/command-replies.js";
 import type { CommandName } from "../../lib/invoke.js";
 import {

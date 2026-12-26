@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { commitAt } from "../../__tests__/helpers/graph/graph-pages.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
-import { commitAt } from "../../__tests__/helpers/graph-pages.js";
 import { layOutWindow } from "../../__tests__/helpers/graph-window.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";

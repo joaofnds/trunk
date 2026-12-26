@@ -1,5 +1,7 @@
 import { fireEvent, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
+import { listViewport } from "../../__tests__/helpers/graph/graph-panning.js";
 import {
 	columnHeader,
 	columnsHiding,
@@ -12,8 +14,6 @@ import {
 	SIZED_COLUMNS,
 	sizedTotal,
 } from "../../__tests__/helpers/graph-columns.js";
-import { GraphHost } from "../../__tests__/helpers/graph-host.js";
-import { listViewport } from "../../__tests__/helpers/graph-panning.js";
 import { LIST_CONTENT } from "../../__tests__/helpers/list-parts.js";
 import { openReadGraph } from "../../__tests__/helpers/open-graph.js";
 import { MESSAGE_FLOOR } from "../../lib/graph/column-widths.js";

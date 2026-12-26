@@ -4,7 +4,7 @@ import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { makeBranch, makeStash } from "../../__tests__/helpers/factories.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import { Sidebar } from "../../__tests__/helpers/sidebar.js";
+import { Sidebar } from "../../__tests__/helpers/sidebar/sidebar.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 
 const main = makeBranch("main", { is_head: true });

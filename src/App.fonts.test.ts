@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { REPO_A, RestoredApp } from "./__tests__/helpers/app/restored-app.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import { REPO_A, RestoredApp } from "./__tests__/helpers/restored-app.js";
 
 let app: RestoredApp;
 

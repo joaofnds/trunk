@@ -2,12 +2,12 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
-import { press } from "../../__tests__/helpers/press-button.js";
 import {
 	labelText,
 	renamed,
 	showFileRow,
-} from "../../__tests__/helpers/shown-file-row.js";
+} from "../../__tests__/helpers/files/shown-file-row.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import { treeIndent } from "../../lib/chrome-heights.js";
 import FileRow from "./FileRow.svelte";
 

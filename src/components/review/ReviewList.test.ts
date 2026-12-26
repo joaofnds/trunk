@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { ShownReviewList } from "../../__tests__/helpers/review/shown-review-list.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
-import { ShownReviewList } from "../../__tests__/helpers/shown-review-list.js";
 import ReviewList from "./ReviewList.svelte";
 
 const ACTIVE = aReview();

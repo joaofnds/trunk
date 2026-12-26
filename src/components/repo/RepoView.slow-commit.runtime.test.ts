@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
 	recordStatuses,
 	statusesShown,
-} from "../../__tests__/helpers/recorded-statuses.js";
-import { listed } from "../../__tests__/helpers/repo-view-host.js";
+} from "../../__tests__/helpers/repo/recorded-statuses.js";
 import {
 	closeDetails,
 	pressKey,
 	RepoViewSelection,
-} from "../../__tests__/helpers/repo-view-selection.js";
+} from "../../__tests__/helpers/repo/repo-view-selection.js";
+import { listed } from "../../__tests__/helpers/repo-view-host.js";
 import type { CommandError } from "../../lib/command-replies.js";
 import { COMMIT_READ_MOMENT_MS } from "../../lib/repo/commit-selection.svelte.js";
 

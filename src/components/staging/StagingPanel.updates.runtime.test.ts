@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { aRebase } from "../../__tests__/helpers/operations.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import UpdateStagingHarness from "../../__tests__/helpers/staging/update-staging-harness.svelte";
 import { anUpdatePermit } from "../../__tests__/helpers/update-permit.js";
-import UpdateStagingHarness from "../../__tests__/helpers/update-staging-harness.svelte";
 import { setUpdateFrozen } from "../../lib/update-freeze.js";
 import { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
 

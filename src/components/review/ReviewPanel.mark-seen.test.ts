@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	answerOn,
 	cardOf,
@@ -10,8 +11,13 @@ import {
 	scrollIntoViewByAPixel,
 	scrollOutOfView,
 	scrollToTheEdge,
-} from "../../__tests__/helpers/replies-in-view.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+} from "../../__tests__/helpers/review/replies-in-view.js";
+import {
+	answered,
+	answeredOnFile,
+	anUnseenAnswer,
+	seen,
+} from "../../__tests__/helpers/review/unread-answers.js";
 import { aReplyId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	done,
@@ -20,12 +26,6 @@ import {
 } from "../../__tests__/helpers/review-panel-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { aReply } from "../../__tests__/helpers/thread-fixture.js";
-import {
-	answered,
-	answeredOnFile,
-	anUnseenAnswer,
-	seen,
-} from "../../__tests__/helpers/unread-answers.js";
 import { BAR_HEIGHT } from "../../lib/chrome-heights.js";
 import type { CommandError, Thread } from "../../lib/command-replies.js";
 import { dismissToast, toasts } from "../../lib/toast.svelte.js";

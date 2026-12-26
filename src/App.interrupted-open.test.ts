@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
 import type { HeldReply } from "./__tests__/helpers/next-replies.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 
 describe("a repository whose tab goes while it opens", () => {
 	let app: StartupHarness;

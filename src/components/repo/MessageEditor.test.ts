@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { ShownMessageEditor } from "../../__tests__/helpers/shown-message-editor.js";
+import { ShownMessageEditor } from "../../__tests__/helpers/repo/shown-message-editor.js";
 import MessageEditor from "./MessageEditor.svelte";
 
 describe(MessageEditor, () => {

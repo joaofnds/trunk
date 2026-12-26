@@ -1,10 +1,13 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
-import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
-import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
-import { DiffReader } from "../../__tests__/helpers/diff-reader.js";
-import { fortyHunks, numberedHunk } from "../../__tests__/helpers/long-diff.js";
+import { nonMergeCommit } from "../../__tests__/helpers/diff/diff-panel-files.js";
+import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
+import { DiffReader } from "../../__tests__/helpers/diff/diff-reader.js";
+import {
+	fortyHunks,
+	numberedHunk,
+} from "../../__tests__/helpers/diff/long-diff.js";
 import { atTop } from "../../lib/diff/diff-reading-place.svelte.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import DiffViewer from "./DiffViewer.svelte";

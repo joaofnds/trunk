@@ -3,18 +3,18 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import {
+	repliesInOrder,
+	shownEntries,
+	showReplies,
+	threadWithReplies,
+} from "../../__tests__/helpers/review/thread-replies.js";
 import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	aFollow,
 	aReply,
 	aStateChange,
 } from "../../__tests__/helpers/thread-fixture.js";
-import {
-	repliesInOrder,
-	shownEntries,
-	showReplies,
-	threadWithReplies,
-} from "../../__tests__/helpers/thread-replies.js";
 import { fieldNamed, writeIn } from "../../__tests__/helpers/write-in.js";
 import type { Markup } from "../../lib/markup.js";
 import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";

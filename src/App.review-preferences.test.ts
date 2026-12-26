@@ -1,13 +1,13 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { openDiffOf } from "./__tests__/helpers/one-file-commits.js";
-import { repliesShown } from "./__tests__/helpers/replies-shown.js";
+import { openDiffOf } from "./__tests__/helpers/app/one-file-commits.js";
 import {
 	presetButton,
 	REPO_A,
 	RestoredApp,
 	reviewCount,
-} from "./__tests__/helpers/restored-app.js";
+} from "./__tests__/helpers/app/restored-app.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { openReview } from "./__tests__/helpers/stored-reviews.js";
 
 const showThreads = () =>

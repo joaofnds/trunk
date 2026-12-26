@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { RepoViewComparisons } from "../../__tests__/helpers/repo-view-comparisons.js";
+import { RepoViewComparisons } from "../../__tests__/helpers/repo/repo-view-comparisons.js";
 import {
 	clickCommit,
 	commitRow,

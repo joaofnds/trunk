@@ -1,16 +1,16 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-	currentThread,
-	reviewScroll,
-} from "./__tests__/helpers/open-review-panel.js";
-import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import {
 	pressCommandWith,
 	REPO_A,
 	REPO_B,
 	RestoredApp,
-} from "./__tests__/helpers/restored-app.js";
+} from "./__tests__/helpers/app/restored-app.js";
+import {
+	currentThread,
+	reviewScroll,
+} from "./__tests__/helpers/open-review-panel.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { aReplyId, aThreadId } from "./__tests__/helpers/review-ids.js";
 import { lineThread } from "./__tests__/helpers/review-panel-host.js";
 import { doneReview, openReview } from "./__tests__/helpers/stored-reviews.js";

@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { RepoViewComparisons } from "../../__tests__/helpers/repo-view-comparisons.js";
+import { RepoViewComparisons } from "../../__tests__/helpers/repo/repo-view-comparisons.js";
 import { listed, loadedFile } from "../../__tests__/helpers/repo-view-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 

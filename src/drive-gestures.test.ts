@@ -1,7 +1,7 @@
 import { setImmediate } from "node:timers/promises";
 import { afterEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../tests/app/fakes/scheduler.js";
-import { eventsReachingDocument } from "./__tests__/helpers/events-reaching-document.js";
+import { eventsReachingDocument } from "./__tests__/helpers/app/events-reaching-document.js";
 import {
 	AmbiguousControl,
 	click,

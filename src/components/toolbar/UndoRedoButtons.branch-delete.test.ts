@@ -11,7 +11,7 @@ import {
 import {
 	showUndoButtons,
 	undoButtonsHost,
-} from "../../__tests__/helpers/undo-buttons.js";
+} from "../../__tests__/helpers/toolbar/undo-buttons.js";
 import type { CommandError, DeletedBranch } from "../../lib/command-replies.js";
 import {
 	pendingRedo,

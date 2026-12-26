@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { RepoViewSelection } from "../../__tests__/helpers/repo-view-selection.js";
+import { RepoViewSelection } from "../../__tests__/helpers/repo/repo-view-selection.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { CommandError } from "../../lib/command-replies.js";
 

@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { RepoViewComparisons } from "../../__tests__/helpers/repo-view-comparisons.js";
+import { RepoViewComparisons } from "../../__tests__/helpers/repo/repo-view-comparisons.js";
 import {
 	commitRow,
 	detailFor,

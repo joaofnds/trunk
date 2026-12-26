@@ -6,7 +6,7 @@ import {
 	focusSomethingElse,
 	idle,
 	mountUpdateControl,
-} from "../../__tests__/helpers/shown-update-control.js";
+} from "../../__tests__/helpers/updates/shown-update-control.js";
 
 describe("update control", () => {
 	it.each([

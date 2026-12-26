@@ -2,13 +2,13 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	lineComment,
 	linesTenAndEleven,
 	showInlineThread,
 	showThread,
-} from "../../__tests__/helpers/thread-card.js";
+} from "../../__tests__/helpers/review/thread-card.js";
+import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	aReply,
 	aStateChange,

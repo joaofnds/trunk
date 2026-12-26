@@ -1,7 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { press } from "../../__tests__/helpers/press-button.js";
-import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	keyIn,
 	markedIn,
@@ -12,7 +10,9 @@ import {
 	searchFor,
 	searchNamed,
 	twoRecent,
-} from "../../__tests__/helpers/shown-repository-picker.js";
+} from "../../__tests__/helpers/picker/shown-repository-picker.js";
+import { press } from "../../__tests__/helpers/press-button.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
 

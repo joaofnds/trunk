@@ -6,14 +6,14 @@ import {
 	errorsShown,
 	toastsShown,
 } from "../../__tests__/helpers/shown-toasts.js";
-import { StagingHost } from "../../__tests__/helpers/staging-host.js";
+import { StagingHost } from "../../__tests__/helpers/staging/staging-host.js";
 import {
 	actionOn,
 	fileRow,
 	filesIn,
 	filterFiles,
 	folderRow,
-} from "../../__tests__/helpers/staging-panel.js";
+} from "../../__tests__/helpers/staging/staging-panel.js";
 import type { CommandError } from "../../lib/command-replies.js";
 import StagingPanel from "./StagingPanel.svelte";
 

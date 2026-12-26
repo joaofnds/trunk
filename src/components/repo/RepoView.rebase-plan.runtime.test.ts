@@ -1,16 +1,16 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { holdLazyModule } from "../../__tests__/helpers/hold-lazy-module.js";
 import { insideInert } from "../../__tests__/helpers/inert.js";
 import { aStopOf, LANDED } from "../../__tests__/helpers/outcomes.js";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { holdLazyModule } from "../../__tests__/helpers/repo/hold-lazy-module.js";
 import {
 	NEWEST,
 	OLDEST,
 	RebasePreview,
 	SOURCE,
-} from "../../__tests__/helpers/rebase-preview.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+} from "../../__tests__/helpers/repo/rebase-preview.js";
 import {
 	clickCommit,
 	commitRow,

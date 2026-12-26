@@ -13,14 +13,14 @@ import {
 	selectionIn,
 	TAKE_ALL_CURRENT,
 	typeOutput,
-} from "../../__tests__/helpers/merge-editor.js";
-import { MergeEditorHost } from "../../__tests__/helpers/merge-editor-host.js";
+} from "../../__tests__/helpers/merge/merge-editor.js";
+import { MergeEditorHost } from "../../__tests__/helpers/merge/merge-editor-host.js";
 import {
 	sidesOf,
 	THREE_CURRENT,
 	THREE_INCOMING,
 	THREE_LINES,
-} from "../../__tests__/helpers/merge-sides.js";
+} from "../../__tests__/helpers/merge/merge-sides.js";
 import type { HeldReply } from "../../__tests__/helpers/next-replies.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";

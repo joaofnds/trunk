@@ -15,16 +15,21 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
+import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
 import {
 	clampScrollTop,
 	viewportOf,
-} from "../../__tests__/helpers/diff-lines.js";
+} from "../../__tests__/helpers/diff/diff-lines.js";
 import {
 	navDiff,
 	secondHunkTop,
-} from "../../__tests__/helpers/diff-panel-files.js";
-import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+} from "../../__tests__/helpers/diff/diff-panel-files.js";
+import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
+import {
+	diffProps,
+	flushPrefs,
+	showDiff,
+} from "../../__tests__/helpers/diff/shown-diff.js";
 import {
 	DIFF_CONTENT,
 	HUNK_HEADER,
@@ -35,11 +40,6 @@ import {
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
-import {
-	diffProps,
-	flushPrefs,
-	showDiff,
-} from "../../__tests__/helpers/shown-diff.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { FileDiff, Thread } from "../../lib/command-replies.js";

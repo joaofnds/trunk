@@ -2,38 +2,38 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import { comparePair } from "../../__tests__/helpers/compare-pair.js";
-import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
-import { diffHistory } from "../../__tests__/helpers/diff-history.js";
+import { comparePair } from "../../__tests__/helpers/diff/compare-pair.js";
+import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
+import { diffHistory } from "../../__tests__/helpers/diff/diff-history.js";
 import {
 	clampScrollTop,
 	viewportOf,
-} from "../../__tests__/helpers/diff-lines.js";
+} from "../../__tests__/helpers/diff/diff-lines.js";
 import {
 	navDiff,
 	nonMergeCommit,
 	secondHunkTop,
 	testDiff,
-} from "../../__tests__/helpers/diff-panel-files.js";
+} from "../../__tests__/helpers/diff/diff-panel-files.js";
 import {
 	diffPanelHost,
 	menuOffers,
-} from "../../__tests__/helpers/diff-panel-host.js";
+} from "../../__tests__/helpers/diff/diff-panel-host.js";
+import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
+import {
+	diffProps,
+	showCommitDiff,
+	showDiff,
+} from "../../__tests__/helpers/diff/shown-diff.js";
 import {
 	LIT,
 	RENDERED_BLOCK,
 	RENDERED_DIFF,
 } from "../../__tests__/helpers/diff-parts.js";
-import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
-import {
-	diffProps,
-	showCommitDiff,
-	showDiff,
-} from "../../__tests__/helpers/shown-diff.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { MarkdownRow } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";

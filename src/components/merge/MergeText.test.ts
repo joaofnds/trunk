@@ -1,7 +1,7 @@
 import { render } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { TRAILING_SPACE } from "../../__tests__/helpers/diff-parts.js";
-import { revealFirstStretch } from "../../__tests__/helpers/revealed-text.js";
+import { revealFirstStretch } from "../../__tests__/helpers/merge/revealed-text.js";
 import MergeText from "./MergeText.svelte";
 
 describe(MergeText, () => {

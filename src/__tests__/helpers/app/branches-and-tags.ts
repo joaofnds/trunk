@@ -1,0 +1,48 @@
+import {
+	makeBranch,
+	makeCommit,
+	makeRef,
+	makeRemoteBranch,
+} from "../factories.js";
+import { aRemoteName } from "../git-names.js";
+import { graphOf } from "../graph-commits.js";
+import type { RepositoryReadHost } from "../repository-read-host.js";
+
+const V1 = makeRef({ short_name: "v1", name: "refs/tags/v1", ref_type: "Tag" });
+
+export function seedBranchesAndTags(host: RepositoryReadHost): void {
+	host.seedGraph(
+		graphOf([
+			makeCommit({
+				oid: "main-oid",
+				summary: "on main",
+				is_head: true,
+				refs: [makeRef({ short_name: "main", is_head: true })],
+			}),
+			makeCommit({
+				oid: "feature-oid",
+				summary: "on feature",
+				refs: [makeRef({ short_name: "feature" })],
+			}),
+			makeCommit({
+				oid: "fix-oid",
+				summary: "on origin/fix",
+				refs: [
+					makeRef({
+						short_name: "origin/fix",
+						name: "refs/remotes/origin/fix",
+						ref_type: "RemoteBranch",
+					}),
+				],
+			}),
+			makeCommit({ oid: "tag-oid", summary: "tagged v1", refs: [V1] }),
+		]),
+	);
+	host.seedResponse("list_refs", {
+		local: [makeBranch("main", { is_head: true }), makeBranch("feature")],
+		remote: [makeRemoteBranch("origin", "fix")],
+		tags: [V1],
+		stashes: [],
+	});
+	host.seedResponse("list_remotes", [aRemoteName("origin")]);
+}

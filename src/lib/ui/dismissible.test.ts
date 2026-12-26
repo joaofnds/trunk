@@ -1,6 +1,6 @@
 import { fireEvent } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
-import { attached } from "../../__tests__/helpers/attached.js";
+import { attached } from "../../__tests__/helpers/ui/attached.js";
 import { dismissible } from "./dismissible.js";
 
 describe(dismissible, () => {

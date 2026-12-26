@@ -10,7 +10,7 @@ import {
 	lineComment,
 	showInlineThread,
 	showThread,
-} from "../../__tests__/helpers/thread-card.js";
+} from "../../__tests__/helpers/review/thread-card.js";
 import {
 	COMMENT_BODY,
 	EXCERPT_NUMBER,

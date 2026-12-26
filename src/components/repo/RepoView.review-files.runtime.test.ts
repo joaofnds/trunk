@@ -9,7 +9,7 @@ import {
 	diffScroller,
 	RepoViewFiles,
 	unchangedFile,
-} from "../../__tests__/helpers/repo-view-files.js";
+} from "../../__tests__/helpers/repo/repo-view-files.js";
 import { loadedFile } from "../../__tests__/helpers/repo-view-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import {

@@ -1,23 +1,23 @@
 import { screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	answerOn,
 	cardOf,
 	scrollIntoView,
 	scrollOutOfView,
-} from "../../__tests__/helpers/replies-in-view.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+} from "../../__tests__/helpers/review/replies-in-view.js";
+import {
+	answered,
+	anUnseenAnswer,
+	seen,
+} from "../../__tests__/helpers/review/unread-answers.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	ReviewPanelHost,
 	SETTLED,
 } from "../../__tests__/helpers/review-panel-host.js";
-import {
-	answered,
-	anUnseenAnswer,
-	seen,
-} from "../../__tests__/helpers/unread-answers.js";
 
 const LOOKING = { windowFocused: true };
 

@@ -5,13 +5,13 @@ import {
 	anAddition,
 	aParagraph,
 	aRemoval,
-} from "../../__tests__/helpers/markdown-rows.js";
-import { aMarkup } from "../../__tests__/helpers/markup.js";
+} from "../../__tests__/helpers/diff/markdown-rows.js";
 import {
 	aDocument,
 	mountRendered,
 	showRendered,
-} from "../../__tests__/helpers/rendered-diff.js";
+} from "../../__tests__/helpers/diff/rendered-diff.js";
+import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { BlockSource } from "../../lib/markdown.js";
 import RenderedDiff from "./RenderedDiff.svelte";

@@ -1,12 +1,12 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { paneDivider, paneWidth } from "./__tests__/helpers/pane-divider.js";
-import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import {
 	pressCommandWith,
 	REPO_A,
 	RestoredApp,
-} from "./__tests__/helpers/restored-app.js";
+} from "./__tests__/helpers/app/restored-app.js";
+import { paneDivider, paneWidth } from "./__tests__/helpers/pane-divider.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { openReview } from "./__tests__/helpers/stored-reviews.js";
 import {
 	DEFAULT_DETAIL_PANE_WIDTH,

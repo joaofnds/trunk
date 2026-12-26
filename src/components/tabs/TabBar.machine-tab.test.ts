@@ -1,11 +1,11 @@
 import { within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { textOf } from "../../__tests__/helpers/shown-text.js";
+import { tabNamed } from "../../__tests__/helpers/tab-strip-parts.js";
 import {
 	aTab,
 	ShownTabStrip,
-} from "../../__tests__/helpers/shown-tab-strip.js";
-import { textOf } from "../../__tests__/helpers/shown-text.js";
-import { tabNamed } from "../../__tests__/helpers/tab-strip-parts.js";
+} from "../../__tests__/helpers/tabs/shown-tab-strip.js";
 import TabBar from "./TabBar.svelte";
 
 const atlas = aTab("atlas on delta", {

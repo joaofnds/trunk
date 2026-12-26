@@ -3,15 +3,15 @@ import { flushSync, tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import { RENDERED_DIFF } from "../../__tests__/helpers/diff-parts.js";
-import { aParagraph } from "../../__tests__/helpers/markdown-rows.js";
+import { aParagraph } from "../../__tests__/helpers/diff/markdown-rows.js";
 import {
 	aDocument,
 	betweenCommits,
 	mountRendered,
 	renderedDiffProps,
 	showRendered,
-} from "../../__tests__/helpers/rendered-diff.js";
+} from "../../__tests__/helpers/diff/rendered-diff.js";
+import { RENDERED_DIFF } from "../../__tests__/helpers/diff-parts.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { atTop } from "../../lib/diff/diff-reading-place.svelte.js";

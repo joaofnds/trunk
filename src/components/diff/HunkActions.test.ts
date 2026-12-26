@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { describe, expect, it } from "vitest";
-import { hunksWith } from "../../__tests__/helpers/diff-hunks.js";
-import { FakeHunkCommands } from "../../__tests__/helpers/fake-hunk-commands.js";
-import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
+import { hunksWith } from "../../__tests__/helpers/diff/diff-hunks.js";
+import { FakeHunkCommands } from "../../__tests__/helpers/diff/fake-hunk-commands.js";
+import { FakeSelectedLines } from "../../__tests__/helpers/diff/fake-selected-lines.js";
 import HunkActions from "./HunkActions.svelte";
 
 const place = { path: "src/main.ts", hunkIndex: 0 };

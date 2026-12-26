@@ -1,11 +1,11 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
-import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
-import { FakeWorkingTree } from "../../__tests__/helpers/fake-working-tree.svelte.js";
+import { testDiff } from "../../__tests__/helpers/diff/diff-panel-files.js";
+import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
+import { FakeWorkingTree } from "../../__tests__/helpers/diff/fake-working-tree.svelte.js";
+import { showDiff } from "../../__tests__/helpers/diff/shown-diff.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import DiffPanel from "./DiffPanel.svelte";
 

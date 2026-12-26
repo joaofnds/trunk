@@ -1,5 +1,9 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+	focusedThread,
+	press,
+} from "../../__tests__/helpers/review/review-panel-keys.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import {
@@ -10,10 +14,6 @@ import {
 	ONE_ON_MAIN,
 	ReviewPanelHost,
 } from "../../__tests__/helpers/review-panel-host.js";
-import {
-	focusedThread,
-	press,
-} from "../../__tests__/helpers/review-panel-keys.js";
 
 const ON_LINES = lineThread("a1", "on the first");
 const NOTE = commitThread("a2", "a note on the first");

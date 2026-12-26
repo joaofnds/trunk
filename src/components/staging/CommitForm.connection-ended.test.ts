@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { press } from "../../__tests__/helpers/press-button.js";
+import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
 	commitFormHost,
 	drafted,
@@ -8,10 +11,7 @@ import {
 	SUMMARY,
 	showCommitForm,
 	write,
-} from "../../__tests__/helpers/commit-form.js";
-import { press } from "../../__tests__/helpers/press-button.js";
-import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
+} from "../../__tests__/helpers/staging/commit-form.js";
 import type { CommandError } from "../../lib/command-replies.js";
 import {
 	MACHINE_CONNECTIONS,

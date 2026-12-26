@@ -1,11 +1,11 @@
 import { fireEvent } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { attached } from "../../__tests__/helpers/attached.js";
 import {
 	type LayoutBox,
 	setLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
+import { attached } from "../../__tests__/helpers/ui/attached.js";
 import { hangsFrom } from "./hangs-from.js";
 
 const CONTROL: LayoutBox = { left: 100, top: 10, width: 30, height: 20 };

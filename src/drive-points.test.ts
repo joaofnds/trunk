@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { drawAt } from "./__tests__/helpers/hit-testing.js";
+import { drawAt } from "./__tests__/helpers/app/hit-testing.js";
 
 import { NotYet } from "./drive-gestures.js";
 import {

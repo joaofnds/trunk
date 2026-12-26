@@ -6,16 +6,16 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { threadsWith } from "../../__tests__/helpers/diff/diff-threads.js";
+import { FakeFullFileCommands } from "../../__tests__/helpers/diff/fake-full-file-commands.js";
+import { fullFileProps } from "../../__tests__/helpers/diff/full-file-props.js";
+import { composerOn } from "../../__tests__/helpers/diff/open-composer.js";
 import {
 	DIFF_LINE,
 	DIFF_VIEWPORT,
 	LINE_CODE,
 } from "../../__tests__/helpers/diff-parts.js";
-import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
-import { FakeFullFileCommands } from "../../__tests__/helpers/fake-full-file-commands.js";
-import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { composerOn } from "../../__tests__/helpers/open-composer.js";
 import FullFileView from "./FullFileView.svelte";
 
 beforeEach(() => stubLayout({ width: 900, height: 400 }));

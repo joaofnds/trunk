@@ -3,14 +3,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
 	aFileChange,
 	FakeFileHistories,
-} from "../../__tests__/helpers/fake-file-histories.js";
-import { showHistory } from "../../__tests__/helpers/history-panel.js";
-import { pressTo } from "../../__tests__/helpers/press-to.js";
+} from "../../__tests__/helpers/history/fake-file-histories.js";
+import { showHistory } from "../../__tests__/helpers/history/history-panel.js";
+import { pressTo } from "../../__tests__/helpers/history/press-to.js";
 import {
 	RETRY,
 	TIP,
 	visitFrom,
-} from "../../__tests__/helpers/retry-histories.js";
+} from "../../__tests__/helpers/history/retry-histories.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import type { LineSpan } from "../../lib/command-replies.js";
 

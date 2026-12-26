@@ -1,8 +1,8 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
 import { aPull } from "./__tests__/helpers/pulled.js";
 import { messagesShown } from "./__tests__/helpers/shown-toasts.js";
-import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import type { CommandName } from "./lib/invoke.js";
 import { toasts } from "./lib/toast.svelte.js";
 

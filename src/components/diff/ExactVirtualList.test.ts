@@ -1,6 +1,7 @@
 import { render } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { describe, expect, it } from "vitest";
+import { measuredRowOf } from "../../__tests__/helpers/diff/measured-row.js";
 import {
 	DIFF_CONTENT,
 	DIFF_ROWS,
@@ -9,7 +10,6 @@ import {
 } from "../../__tests__/helpers/diff-parts.js";
 import { reportSizes } from "../../__tests__/helpers/fake-resize-observer.js";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { measuredRowOf } from "../../__tests__/helpers/measured-row.js";
 import { nothingDrawn } from "../../__tests__/helpers/nothing-drawn.js";
 import ExactVirtualList from "./ExactVirtualList.svelte";
 

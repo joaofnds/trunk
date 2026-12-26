@@ -7,7 +7,7 @@ import {
 	places,
 	stripOf,
 	withClosedChips,
-} from "../../__tests__/helpers/tab-strips.js";
+} from "../../__tests__/helpers/tabs/tab-strips.js";
 import { canMoveGroup, canMoveTab, moveGroup, moveTab } from "./tab-moves.js";
 
 describe(moveTab, () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	restoredFrom,
 	savedTab,
-} from "../../__tests__/helpers/restored-strip.js";
+} from "../../__tests__/helpers/tabs/restored-strip.js";
 import { restoredTabs } from "./restored-tabs.js";
 
 describe(restoredTabs, () => {

@@ -5,11 +5,11 @@ import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { FakeIntersectionObserver } from "../../__tests__/helpers/fake-intersection-observer.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
+import { closeOf, itemOf } from "../../__tests__/helpers/tab-strip-parts.js";
 import {
 	aTab,
 	ShownTabStrip,
-} from "../../__tests__/helpers/shown-tab-strip.js";
-import { closeOf, itemOf } from "../../__tests__/helpers/tab-strip-parts.js";
+} from "../../__tests__/helpers/tabs/shown-tab-strip.js";
 import { trackScrollActivity } from "../../lib/scroll/scrollbar-activity.js";
 import { THUMB_CLASS } from "../../lib/scroll/scrollbar-thumb.js";
 import TabBar from "./TabBar.svelte";

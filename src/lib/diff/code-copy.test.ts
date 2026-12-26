@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
 	type CodeSelectionFixture,
 	selectCode,
-} from "../../__tests__/helpers/selected-code.js";
+} from "../../__tests__/helpers/diff/selected-code.js";
 import { copiedCode } from "./code-copy.js";
 
 afterEach(() => {

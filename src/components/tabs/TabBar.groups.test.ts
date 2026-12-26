@@ -2,14 +2,14 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import {
-	aTab,
-	ShownTabStrip,
-} from "../../__tests__/helpers/shown-tab-strip.js";
-import {
 	chipOf,
 	laneOf,
 	tabNamed,
 } from "../../__tests__/helpers/tab-strip-parts.js";
+import {
+	aTab,
+	ShownTabStrip,
+} from "../../__tests__/helpers/tabs/shown-tab-strip.js";
 import { writeIn } from "../../__tests__/helpers/write-in.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import TabBar from "./TabBar.svelte";

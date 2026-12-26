@@ -1,11 +1,11 @@
 import { screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { openTab } from "../../__tests__/helpers/commit-form.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
-import { StagingHost } from "../../__tests__/helpers/staging-host.js";
+import { openTab } from "../../__tests__/helpers/staging/commit-form.js";
+import { StagingHost } from "../../__tests__/helpers/staging/staging-host.js";
 import {
 	actionOn,
 	fileRow,
@@ -14,7 +14,7 @@ import {
 	pressOn,
 	rowOf,
 	sectionOf,
-} from "../../__tests__/helpers/staging-panel.js";
+} from "../../__tests__/helpers/staging/staging-panel.js";
 import type { CommandName } from "../../lib/invoke.js";
 import StagingPanel from "./StagingPanel.svelte";
 

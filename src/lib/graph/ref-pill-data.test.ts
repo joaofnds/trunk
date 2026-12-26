@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
-import { cx, cy, makeNode } from "../../__tests__/helpers/overlay-fixture.js";
+import {
+	cx,
+	cy,
+	makeNode,
+} from "../../__tests__/helpers/graph/overlay-fixture.js";
 import { sevenPerCharacter } from "../../__tests__/helpers/text-canvas.js";
 import { ROW_HEIGHT } from "../chrome-heights.js";
 import type { GraphCommit, RefLabel } from "../command-replies.js";

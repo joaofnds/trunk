@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { RecordedPreparation } from "../../__tests__/helpers/recorded-preparation.js";
-import UpdateBlockerHarness from "../../__tests__/helpers/update-blocker-harness.svelte";
+import UpdateBlockerHarness from "../../__tests__/helpers/updates/update-blocker-harness.svelte";
 
 describe("mounted update blockers", () => {
 	it("blocks a naming dialog and unregisters it when the component closes", async () => {

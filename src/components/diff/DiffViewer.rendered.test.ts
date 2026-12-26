@@ -5,8 +5,8 @@ import {
 	changedFile,
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
+import { showDiffViewer } from "../../__tests__/helpers/diff/diff-viewer.js";
 import { RENDERED_DIFF } from "../../__tests__/helpers/diff-parts.js";
-import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import { listedFile } from "../../__tests__/helpers/listed-file.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { pathKey } from "../../lib/files/file-status.js";

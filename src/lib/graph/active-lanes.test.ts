@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeCommit, makeEdge } from "../../__tests__/helpers/factories.js";
-import { linkCases } from "../../__tests__/helpers/link-cases.js";
+import { linkCases } from "../../__tests__/helpers/graph/link-cases.js";
 import { buildGraphData } from "./active-lanes.js";
 import { withWipRow } from "./wip-row.js";
 

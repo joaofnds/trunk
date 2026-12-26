@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { showBranchRow } from "../../__tests__/helpers/shown-branch-row.js";
+import { showBranchRow } from "../../__tests__/helpers/sidebar/shown-branch-row.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
 
 const toggle = () => {};

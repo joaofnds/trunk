@@ -7,7 +7,8 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
+import { creditsReply } from "../../__tests__/helpers/credits-reply.js";
+import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
 import {
 	answerBlame,
 	answerUncommitted,
@@ -20,12 +21,14 @@ import {
 	renderCreditedChanges,
 	SHOWN_LINES,
 	sidesRead,
-} from "../../__tests__/helpers/credited-diff.js";
-import { creditsReply } from "../../__tests__/helpers/credits-reply.js";
-import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
-import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+} from "../../__tests__/helpers/diff/credited-diff.js";
+import { testDiff } from "../../__tests__/helpers/diff/diff-panel-files.js";
+import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
+import {
+	flushPrefs,
+	showDiff,
+} from "../../__tests__/helpers/diff/shown-diff.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { flushPrefs, showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { CommandArguments } from "../../lib/command-arguments.js";
 import type { FileDiff, LineCredits } from "../../lib/command-replies.js";

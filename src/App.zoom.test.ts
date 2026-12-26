@@ -1,10 +1,10 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import {
 	pressCommandWith,
 	RestoredApp,
-} from "./__tests__/helpers/restored-app.js";
+} from "./__tests__/helpers/app/restored-app.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 
 let app: RestoredApp;
 

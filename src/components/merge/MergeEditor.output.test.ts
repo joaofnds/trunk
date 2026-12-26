@@ -8,13 +8,13 @@ import {
 	paintedOutput,
 	RESET,
 	typeOutput,
-} from "../../__tests__/helpers/merge-editor.js";
-import { MergeEditorHost } from "../../__tests__/helpers/merge-editor-host.js";
+} from "../../__tests__/helpers/merge/merge-editor.js";
+import { MergeEditorHost } from "../../__tests__/helpers/merge/merge-editor-host.js";
 import {
 	THREE_CURRENT,
 	THREE_INCOMING,
 	THREE_LINES,
-} from "../../__tests__/helpers/merge-sides.js";
+} from "../../__tests__/helpers/merge/merge-sides.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import MergeEditor from "./MergeEditor.svelte";

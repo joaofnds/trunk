@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { FakePan } from "../../__tests__/helpers/fake-pan.js";
+import { FakePan } from "../../__tests__/helpers/scroll/fake-pan.js";
 import { announcePan } from "./scroll-pan.js";
 import { trackScrollActivity } from "./scrollbar-activity.js";
 import { THUMB_CLASS } from "./scrollbar-thumb.js";

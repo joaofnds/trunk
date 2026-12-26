@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
-import { PreferencesHost } from "../../__tests__/helpers/preferences-host.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { settingsMissing } from "../../__tests__/helpers/settings-missing.js";
-import { ShownRepository } from "../../__tests__/helpers/shown-repository.js";
+import { PreferencesHost } from "../../__tests__/helpers/repo/preferences-host.js";
+import { settingsMissing } from "../../__tests__/helpers/repo/settings-missing.js";
+import { ShownRepository } from "../../__tests__/helpers/repo/shown-repository.js";
 import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import { ViewSettings } from "../../lib/view-settings.svelte.js";
 

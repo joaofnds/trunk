@@ -3,18 +3,18 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	lineComment,
 	showInlineThread,
 	showThread,
-} from "../../__tests__/helpers/thread-card.js";
+} from "../../__tests__/helpers/review/thread-card.js";
+import { shownEntries } from "../../__tests__/helpers/review/thread-replies.js";
+import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
 	aFollow,
 	aReply,
 	aStateChange,
 } from "../../__tests__/helpers/thread-fixture.js";
-import { shownEntries } from "../../__tests__/helpers/thread-replies.js";
 import {
 	fieldNamed,
 	pressEscapeIn,

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { WindowTabsHarness } from "../../__tests__/helpers/window-tabs-harness.js";
+import { WindowTabsHarness } from "../../__tests__/helpers/tabs/window-tabs-harness.js";
 import type { TabGroup } from "./tab-strip.js";
 import { WindowTabs } from "./window-tabs.svelte.js";
 

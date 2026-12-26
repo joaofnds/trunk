@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FakeUpdateHost } from "../../__tests__/helpers/fake-update-host.js";
+import { FakeUpdateHost } from "../../__tests__/helpers/updates/fake-update-host.js";
 import {
 	type UpdateParticipant,
 	UpdatePreparation,

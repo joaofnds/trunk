@@ -4,13 +4,13 @@ import { assert, beforeEach, describe, expect, it } from "vitest";
 import { TRAILING_SPACE } from "../../__tests__/helpers/diff-parts.js";
 import { FakeIntersectionObserver } from "../../__tests__/helpers/fake-intersection-observer.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
-import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { revealFirstStretch } from "../../__tests__/helpers/revealed-text.js";
+import { revealFirstStretch } from "../../__tests__/helpers/merge/revealed-text.js";
 import {
 	insetOf,
 	ShownMergeOutput,
-} from "../../__tests__/helpers/shown-merge-output.js";
+} from "../../__tests__/helpers/merge/shown-merge-output.js";
+import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import MergeOutput from "./MergeOutput.svelte";
 
 describe(MergeOutput, () => {

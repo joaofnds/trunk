@@ -4,7 +4,7 @@ import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { RepoViewFiles } from "../../__tests__/helpers/repo-view-files.js";
+import { RepoViewFiles } from "../../__tests__/helpers/repo/repo-view-files.js";
 import {
 	loadedFile,
 	selectChangedLine,

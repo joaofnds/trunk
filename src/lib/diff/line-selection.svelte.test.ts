@@ -6,7 +6,7 @@ import {
 	removed,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
-import { SelectableDiff } from "../../__tests__/helpers/selectable-diff.svelte.js";
+import { SelectableDiff } from "../../__tests__/helpers/diff/selectable-diff.svelte.js";
 import { linesBetween } from "./line-selection.svelte.js";
 
 const BEFORE = 0;

@@ -1,10 +1,10 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { press } from "../../__tests__/helpers/press-button.js";
 import {
 	directoryOf,
 	showDirectoryRow,
-} from "../../__tests__/helpers/shown-directory-row.js";
+} from "../../__tests__/helpers/files/shown-directory-row.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import { treeIndent } from "../../lib/chrome-heights.js";
 import DirectoryRow from "./DirectoryRow.svelte";
 

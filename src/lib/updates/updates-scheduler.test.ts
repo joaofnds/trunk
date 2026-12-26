@@ -1,7 +1,7 @@
 import { setImmediate } from "node:timers/promises";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, describe, expect, it } from "vitest";
-import { UpdateChecks } from "../../__tests__/helpers/update-checks.js";
+import { UpdateChecks } from "../../__tests__/helpers/updates/update-checks.js";
 import { updates } from "./updates.js";
 import { UpdateCheckScheduler } from "./updates-scheduler.js";
 

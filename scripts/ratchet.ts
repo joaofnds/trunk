@@ -63,7 +63,7 @@ const RULES: readonly Rule[] = [
 	},
 	{
 		name: "test-file-helpers",
-		why: "A helper or a Fake declared in a test file hides its tests and is copied by the next file that needs it. Give it a file of its own in src/__tests__/helpers, tests/app/harness or tests/visual, or beside a script's test.",
+		why: "A helper or a Fake declared in a test file hides its tests and is copied by the next file that needs it. Give it a file of its own in its feature's folder of src/__tests__/helpers, in tests/app/harness or tests/visual, or beside a script's test.",
 		covers: (path) => /^(?:src|tests|scripts)\/.*\.test\.ts$/.test(path),
 		count: helpersIn,
 	},

@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { RestoredApp } from "./__tests__/helpers/app/restored-app.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import { RestoredApp } from "./__tests__/helpers/restored-app.js";
 import { runOnPlatform } from "./__tests__/helpers/run-on-platform.js";
 
 describe("App title bar", () => {

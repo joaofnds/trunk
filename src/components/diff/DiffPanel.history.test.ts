@@ -2,22 +2,22 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { hunkWith, unchanged } from "../../__tests__/helpers/changed-file.js";
-import { comparePair } from "../../__tests__/helpers/compare-pair.js";
-import { diffHistory } from "../../__tests__/helpers/diff-history.js";
+import { comparePair } from "../../__tests__/helpers/diff/compare-pair.js";
+import { diffHistory } from "../../__tests__/helpers/diff/diff-history.js";
 import {
 	fullFileGutterOf,
 	selectLines,
-} from "../../__tests__/helpers/diff-lines.js";
+} from "../../__tests__/helpers/diff/diff-lines.js";
 import {
 	mergeCommit,
 	nonMergeCommit,
 	testDiff,
-} from "../../__tests__/helpers/diff-panel-files.js";
-import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
-import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
+} from "../../__tests__/helpers/diff/diff-panel-files.js";
+import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
+import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
+import { showCommitDiff } from "../../__tests__/helpers/diff/shown-diff.js";
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { showCommitDiff } from "../../__tests__/helpers/shown-diff.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownFile, ShownLines } from "../../lib/files/shown-file.js";

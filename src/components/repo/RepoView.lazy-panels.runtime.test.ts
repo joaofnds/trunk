@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { holdLazyModule } from "../../__tests__/helpers/hold-lazy-module.js";
+import { holdLazyModule } from "../../__tests__/helpers/repo/hold-lazy-module.js";
 import {
 	commitRow,
 	RepoViewHost,

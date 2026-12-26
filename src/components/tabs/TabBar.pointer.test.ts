@@ -1,11 +1,11 @@
 import { fireEvent } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { closeOf, tabNamed } from "../../__tests__/helpers/tab-strip-parts.js";
 import {
 	aTab,
 	auxClick,
 	ShownTabStrip,
-} from "../../__tests__/helpers/shown-tab-strip.js";
-import { closeOf, tabNamed } from "../../__tests__/helpers/tab-strip-parts.js";
+} from "../../__tests__/helpers/tabs/shown-tab-strip.js";
 import TabBar from "./TabBar.svelte";
 
 describe(TabBar, () => {

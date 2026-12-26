@@ -1,12 +1,12 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { openDiffOf } from "./__tests__/helpers/one-file-commits.js";
+import { openDiffOf } from "./__tests__/helpers/app/one-file-commits.js";
 import {
 	REPO_A,
 	REPO_B,
 	RestoredApp,
 	reviewCount,
-} from "./__tests__/helpers/restored-app.js";
+} from "./__tests__/helpers/app/restored-app.js";
 import { doneReview, openReview } from "./__tests__/helpers/stored-reviews.js";
 
 describe("App review filter", () => {

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { TabGroupEdits } from "../../__tests__/helpers/tab-group-edits.js";
+import { TabGroupEdits } from "../../__tests__/helpers/tabs/tab-group-edits.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import TabGroupEditor from "./TabGroupEditor.svelte";
 

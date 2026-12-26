@@ -3,12 +3,7 @@ import { tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { FakeWipRow } from "../../__tests__/helpers/fake-wip-row.svelte.js";
-import {
-	columnsHiding,
-	observeListAt,
-} from "../../__tests__/helpers/graph-columns.js";
-import { graphOf } from "../../__tests__/helpers/graph-commits.js";
-import { GraphHost } from "../../__tests__/helpers/graph-host.js";
+import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
 import {
 	dragThumbPastItsEnd,
 	listViewport,
@@ -16,7 +11,7 @@ import {
 	sidewaysThumb,
 	sidewaysThumbEnd,
 	wheelAt,
-} from "../../__tests__/helpers/graph-panning.js";
+} from "../../__tests__/helpers/graph/graph-panning.js";
 import {
 	commitsSaying,
 	layOutSummaries,
@@ -24,10 +19,15 @@ import {
 	summariesIn,
 	summaryShifts,
 	watchWrites,
-} from "../../__tests__/helpers/message-panning.js";
+} from "../../__tests__/helpers/graph/message-panning.js";
+import { StoredColumnWidths } from "../../__tests__/helpers/graph/stored-column-widths.js";
+import {
+	columnsHiding,
+	observeListAt,
+} from "../../__tests__/helpers/graph-columns.js";
+import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { StoredColumnWidths } from "../../__tests__/helpers/stored-column-widths.js";
 import { MESSAGE_FLOOR } from "../../lib/graph/column-widths.js";
 import {
 	COLUMN_PADDING_X,

@@ -8,14 +8,14 @@ import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
 	resolutionsOf,
 	StagingHost,
-} from "../../__tests__/helpers/staging-host.js";
+} from "../../__tests__/helpers/staging/staging-host.js";
 import {
 	actionOn,
 	filesIn,
 	filterFiles,
 	folderRow,
 	pressOn,
-} from "../../__tests__/helpers/staging-panel.js";
+} from "../../__tests__/helpers/staging/staging-panel.js";
 import type { CommandError } from "../../lib/command-replies.js";
 import StagingPanel from "./StagingPanel.svelte";
 

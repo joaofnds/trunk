@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
-import { showBranchSection } from "../../__tests__/helpers/shown-branch-section.js";
+import { showBranchSection } from "../../__tests__/helpers/sidebar/shown-branch-section.js";
 import BranchSection from "./BranchSection.svelte";
 
 describe(BranchSection, () => {

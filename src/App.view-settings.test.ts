@@ -1,8 +1,8 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { REPO_A, RestoredApp } from "./__tests__/helpers/app/restored-app.js";
 import { listedFile } from "./__tests__/helpers/listed-file.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
-import { REPO_A, RestoredApp } from "./__tests__/helpers/restored-app.js";
 import { COMMIT_READ_MOMENT_MS } from "./lib/repo/commit-selection.svelte.js";
 
 const FILE = "src/a.ts";

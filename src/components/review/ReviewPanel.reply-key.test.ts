@@ -3,16 +3,16 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
-	commitThread,
-	ONE_ON_MAIN,
-	ReviewPanelHost,
-} from "../../__tests__/helpers/review-panel-host.js";
-import {
 	cardSaying,
 	LINES_AND_NOTE,
 	press,
 	pressOn,
-} from "../../__tests__/helpers/review-panel-keys.js";
+} from "../../__tests__/helpers/review/review-panel-keys.js";
+import {
+	commitThread,
+	ONE_ON_MAIN,
+	ReviewPanelHost,
+} from "../../__tests__/helpers/review-panel-host.js";
 import { aReply } from "../../__tests__/helpers/thread-fixture.js";
 
 let host: ReviewPanelHost;

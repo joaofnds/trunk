@@ -1,9 +1,9 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeGraphSelection } from "../../__tests__/helpers/fake-graph-selection.svelte.js";
+import { historyOf, oidAt } from "../../__tests__/helpers/graph/graph-pages.js";
+import { listViewport } from "../../__tests__/helpers/graph/graph-panning.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
-import { historyOf, oidAt } from "../../__tests__/helpers/graph-pages.js";
-import { listViewport } from "../../__tests__/helpers/graph-panning.js";
 import {
 	layOutWindow,
 	WINDOW_HEIGHT,

@@ -5,13 +5,13 @@ import {
 	changedFile,
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
-import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
-import { BINARY_ROW } from "../../__tests__/helpers/diff-parts.js";
-import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
+import { nonMergeCommit } from "../../__tests__/helpers/diff/diff-panel-files.js";
 import {
 	type DiffViewerProps,
 	showDiffViewer,
-} from "../../__tests__/helpers/diff-viewer.js";
+} from "../../__tests__/helpers/diff/diff-viewer.js";
+import { BINARY_ROW } from "../../__tests__/helpers/diff-parts.js";
+import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import DiffViewer from "./DiffViewer.svelte";
 

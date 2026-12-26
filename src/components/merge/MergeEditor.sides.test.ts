@@ -11,9 +11,9 @@ import {
 	output,
 	pane,
 	scrollerOf,
-} from "../../__tests__/helpers/merge-editor.js";
-import { MergeEditorHost } from "../../__tests__/helpers/merge-editor-host.js";
-import { sidesOf } from "../../__tests__/helpers/merge-sides.js";
+} from "../../__tests__/helpers/merge/merge-editor.js";
+import { MergeEditorHost } from "../../__tests__/helpers/merge/merge-editor-host.js";
+import { sidesOf } from "../../__tests__/helpers/merge/merge-sides.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { MergedSpan } from "../../lib/command-replies.js";
 import MergeEditor from "./MergeEditor.svelte";

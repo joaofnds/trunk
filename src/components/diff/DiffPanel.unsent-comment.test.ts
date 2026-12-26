@@ -1,14 +1,14 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
-import { DraftHost } from "../../__tests__/helpers/draft-host.js";
-import { press } from "../../__tests__/helpers/press-button.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { nonMergeCommit } from "../../__tests__/helpers/diff/diff-panel-files.js";
+import { DraftHost } from "../../__tests__/helpers/diff/draft-host.js";
 import {
 	showCommitDiff,
 	showDiff,
-} from "../../__tests__/helpers/shown-diff.js";
+} from "../../__tests__/helpers/diff/shown-diff.js";
+import { press } from "../../__tests__/helpers/press-button.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import DiffPanel from "./DiffPanel.svelte";
 
 describe(DiffPanel, () => {

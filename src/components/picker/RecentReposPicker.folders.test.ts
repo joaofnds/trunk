@@ -4,18 +4,18 @@ import {
 	BrowsedMac,
 	folders,
 	home,
-} from "../../__tests__/helpers/browsed-mac.js";
-import { press } from "../../__tests__/helpers/press-button.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
-import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
+} from "../../__tests__/helpers/picker/browsed-mac.js";
 import {
 	keyIn,
 	markedIn,
 	pick,
 	searchNamed,
-} from "../../__tests__/helpers/shown-repository-picker.js";
+} from "../../__tests__/helpers/picker/shown-repository-picker.js";
+import { press } from "../../__tests__/helpers/press-button.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
+import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { FolderThere } from "../../lib/command-replies.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";

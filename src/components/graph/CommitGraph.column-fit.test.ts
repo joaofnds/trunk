@@ -1,6 +1,7 @@
 import { within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
+import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
 import {
 	columnsHiding,
 	columnWidth,
@@ -13,7 +14,6 @@ import {
 	SIZED_COLUMNS,
 	sizedTotal,
 } from "../../__tests__/helpers/graph-columns.js";
-import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { GRAPH_PILLS } from "../../__tests__/helpers/graph-layers.js";
 import { openReadGraph } from "../../__tests__/helpers/open-graph.js";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";

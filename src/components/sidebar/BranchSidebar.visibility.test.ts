@@ -10,7 +10,7 @@ import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import { Sidebar } from "../../__tests__/helpers/sidebar.js";
+import { Sidebar } from "../../__tests__/helpers/sidebar/sidebar.js";
 import type { GraphResponse } from "../../lib/command-replies.js";
 
 const HIDDEN_TOPIC = {
