@@ -33,6 +33,26 @@ export function noticeMessage(notice: RemoteNotice): string {
 	}
 }
 
+/** What `notice` says to a user who closed the tab of its repository. */
+export function noticeAfterClose(
+	notice: RemoteNotice,
+	repoName: string,
+): string {
+	if (notice.kind === "failed") {
+		return `The ${notice.operation} from ${repoName} failed after its tab closed. ${noticeMessage(notice)}`;
+	}
+
+	const { outcome, safety_copy } = notice.pulled;
+	if (outcome.kind === "stopped") {
+		return `The pull from ${repoName} stopped after its tab closed. ${noticeMessage(notice)}`;
+	}
+
+	return withSafetyCopy(
+		`The pull from ${repoName} finished after its tab closed.`,
+		safety_copy,
+	);
+}
+
 export function reportsAStop(notice: RemoteNotice): boolean {
 	return notice.kind === "pulled" && notice.pulled.outcome.kind === "stopped";
 }

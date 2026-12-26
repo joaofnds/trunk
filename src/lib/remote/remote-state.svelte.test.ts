@@ -210,7 +210,27 @@ describe(RemoteState, () => {
 				{
 					kind: "error",
 					message:
-						"The pull from trunk failed after its tab closed. Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase",
+						"The pull from trunk stopped after its tab closed. Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase",
+				},
+			]);
+		});
+
+		it("says a pull finished where it kept a copy after its tab closed", async () => {
+			const safetyCopy = {
+				kind: "kept",
+				name: "Trunk: changes before pull",
+			} as const;
+			host.seedResponse("git_pull", aPull({ safety_copy: safetyCopy }));
+			const remoteState = idleRemote();
+			remoteState.tabClosed("trunk");
+
+			await remoteState.pull("/repo");
+
+			expect(toasts.items).toMatchObject([
+				{
+					kind: "error",
+					message:
+						"The pull from trunk finished after its tab closed. Trunk also kept a copy of your changes from before the pull in the stash, named “Trunk: changes before pull”.",
 				},
 			]);
 		});

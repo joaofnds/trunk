@@ -5,7 +5,7 @@ import { TrunkError } from "../trunk-error.js";
 import type { AutofetchReport } from "./autofetch-status.js";
 import type { RemoteOpKind } from "./remote-error.js";
 import {
-	noticeMessage,
+	noticeAfterClose,
 	noticeOfPull,
 	type RemoteNotice,
 } from "./remote-notice.js";
@@ -144,10 +144,7 @@ export class RemoteState {
 
 		if (this.#closedTabName === null) return;
 
-		showToast(
-			`The ${kind} from ${this.#closedTabName} failed after its tab closed. ${noticeMessage(notice)}`,
-			"error",
-		);
+		showToast(noticeAfterClose(notice, this.#closedTabName), "error");
 	}
 
 	async #noticeAfter(
