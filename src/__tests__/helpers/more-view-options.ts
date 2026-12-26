@@ -1,8 +1,18 @@
 import { fireEvent, screen } from "@testing-library/svelte";
+import type { FakeMenu } from "../../../tests/app/fakes/menu.js";
 import { repliesShown } from "./replies-shown.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
+const MORE = "More view options";
 const IGNORE_WHITESPACE = "Ignore whitespace changes";
+
+export async function openMoreOptions(
+	host: RepositoryReadHost,
+): Promise<FakeMenu> {
+	await openMoreOf(screen.getByRole("button", { name: MORE }));
+
+	return host.contextMenu;
+}
 
 export async function ignoreWhitespaceInTheSecondDiff(
 	host: RepositoryReadHost,
@@ -25,7 +35,7 @@ export async function whitespaceIgnoredInEachDiff(
 }
 
 function moreButtons(): HTMLElement[] {
-	return screen.getAllByRole("button", { name: "More view options" });
+	return screen.getAllByRole("button", { name: MORE });
 }
 
 async function openMoreOf(button: HTMLElement): Promise<void> {

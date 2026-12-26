@@ -302,6 +302,24 @@ describe("DiffPanel line selection", () => {
 		).toBeNull();
 	});
 
+	it.each([
+		{ change: "layout", presses: ["Side-by-side view"] },
+		{ change: "content", presses: ["Show full file", "Show hunks"] },
+	])(
+		"lets go of the selected lines when the reader changes the $change",
+		async ({ presses }) => {
+			await showCommitDiff();
+			await selectLines("const x = 2;", "const y = 3;");
+
+			for (const name of presses) {
+				await fireEvent.click(screen.getByRole("button", { name }));
+			}
+			await flushPrefs();
+
+			expect(selectedCount()).toBe(0);
+		},
+	);
+
 	it("leaves the selection alone on Escape while its tab is hidden", async () => {
 		await showCommitDiff({ keysActive: false });
 		await selectLines("const x = 2;", "const y = 3;");

@@ -1,16 +1,11 @@
 <script lang="ts">
 import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 import X from "@lucide/svelte/icons/x";
+import type { BlameControls } from "../../lib/diff/diff-authors.svelte.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
-import type { ViewToggle } from "../../lib/diff/diff-view-menu.js";
 import type { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
-import type {
-	ContentMode,
-	LayoutMode,
-	RenderMode,
-} from "../../lib/files/diff-modes.js";
-import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
+import type { DiffModes } from "../../lib/diff/view-modes.svelte.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
 import { isMarkdownPath } from "../../lib/markdown.js";
 import type { ReviewTally } from "../../lib/review/review-filter.js";
@@ -30,17 +25,11 @@ interface Props {
 		"kind" | "path" | "file" | "named" | "status" | "byteEscaped"
 	>;
 	preferences: DiffPreferences;
-	contentMode: ContentMode;
-	renderMode: RenderMode;
-	oncontentmodechange: (mode: ContentMode) => void;
-	onlayoutmodechange: (mode: LayoutMode) => void;
-	onrendermodechange: (mode: RenderMode) => void;
+	modes: DiffModes;
+	authors: BlameControls;
+	fileHistory: FileHistoryToggle | null;
 	takesComments: boolean;
 	commentTally: ReviewTally | null;
-	blame: Pick<BlameColumn, "file" | "status"> | null;
-	onblameretry: () => void;
-	fileHistory: FileHistoryToggle | null;
-	onmore: (anchor: DOMRect, toggles: readonly ViewToggle[]) => void;
 	staging: boolean;
 	onstaging: (action: StagingAction) => void;
 	oncommentfile: () => void;
@@ -52,17 +41,11 @@ let {
 	navigation,
 	shown,
 	preferences,
-	contentMode,
-	renderMode,
-	oncontentmodechange,
-	onlayoutmodechange,
-	onrendermodechange,
+	modes,
+	authors,
+	fileHistory,
 	takesComments,
 	commentTally,
-	blame,
-	onblameretry,
-	fileHistory,
-	onmore,
 	staging,
 	onstaging,
 	oncommentfile,
@@ -84,7 +67,7 @@ const position = $derived(navigation?.position() ?? null);
 /** One hunk is already on screen, while the file shown whole can hold its only
  *  change out of sight. */
 const paged = $derived(
-	position !== null && position.total >= (contentMode === "hunk" ? 2 : 1),
+	position !== null && position.total >= (modes.content === "hunk" ? 2 : 1),
 );
 
 let toolbarWidth = $state(Number.POSITIVE_INFINITY);
@@ -146,7 +129,7 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 			{#if navigation && position && paged}
 				<DiffPager
 					{position}
-					{contentMode}
+					contentMode={modes.content}
 					onstep={(direction) => navigation.step(direction)}
 				/>
 			{/if}
@@ -157,16 +140,10 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 					{shown}
 					{markdown}
 					{showsLines}
-					{contentMode}
-					{renderMode}
 					{preferences}
-					{oncontentmodechange}
-					{onlayoutmodechange}
-					{onrendermodechange}
-					{blame}
-					{onblameretry}
+					{modes}
+					{authors}
 					{fileHistory}
-					{onmore}
 				/>
 			</div>
 		{/if}

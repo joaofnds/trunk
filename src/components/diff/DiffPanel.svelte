@@ -12,10 +12,6 @@ import type { DiffReview } from "../../lib/diff/diff-review.js";
 import { DiffSelectionActions } from "../../lib/diff/diff-selection-actions.svelte.js";
 import { DiffStaging } from "../../lib/diff/diff-staging.svelte.js";
 import type { DiffThreads } from "../../lib/diff/diff-threads.js";
-import {
-	showDiffViewMenu,
-	type ViewToggle,
-} from "../../lib/diff/diff-view-menu.js";
 import type { DiffWorkingTree } from "../../lib/diff/diff-working-tree.js";
 import type { HunkCommands } from "../../lib/diff/hunk-commands.js";
 import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
@@ -24,12 +20,9 @@ import type { PanelDiff } from "../../lib/diff/panel-diff.js";
 import { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
 import { SourceJump } from "../../lib/diff/source-jump.svelte.js";
 import { UnfoldedDiff } from "../../lib/diff/unfolded-diff.svelte.js";
+import { ViewModes } from "../../lib/diff/view-modes.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
-import type {
-	ContentMode,
-	LayoutMode,
-	RenderMode,
-} from "../../lib/files/diff-modes.js";
+import type { ContentMode } from "../../lib/files/diff-modes.js";
 import { type FileKey, fileKey } from "../../lib/files/file-status.js";
 import { findScope } from "../../lib/find-scope.js";
 import type { DiffHistory } from "../../lib/history/diff-history.js";
@@ -52,9 +45,9 @@ import DiffViewer from "./DiffViewer.svelte";
 
 interface Props {
 	diff: PanelDiff;
-	openAt?: ReadingAnchor | null;
+	openAt: ReadingAnchor | null;
 	onclose: () => void;
-	backLabel?: string | null;
+	backLabel: string | null;
 	repoPath: string;
 	/** Null where the diff only ever shows commits. */
 	workingTree: DiffWorkingTree | null;
@@ -71,9 +64,9 @@ interface Props {
 
 let {
 	diff,
-	openAt = null,
+	openAt,
 	onclose,
-	backLabel = null,
+	backLabel,
 	repoPath,
 	workingTree,
 	diffPreferences,
@@ -92,11 +85,6 @@ const shown = new ShownDiff({
 	diff: () => diff,
 	contentMode: () => contentMode,
 });
-// A current-file view has no hunks to choose. The stored preference is left alone, so
-// leaving this view restores it.
-const effectiveContentMode = $derived(
-	shown.kind === "current_file" ? "full" : contentMode,
-);
 
 const unfolded = new UnfoldedDiff({
 	file: () => shown.file,
@@ -215,11 +203,14 @@ const jump = new SourceJump({
 		shown.path !== null &&
 		isMarkdownPath(shown.path),
 });
-const renderMode = $derived(
-	jump.showsSource || shown.byteEscaped
-		? "source"
-		: diffPreferences.renderMode.value,
-);
+const modes = new ViewModes({
+	shown,
+	jump,
+	preferences: () => diffPreferences,
+	contentMode: () => contentMode,
+	changeContentMode: (mode) => oncontentmodechange(mode),
+	clearSelection,
+});
 
 const diffComposer = $derived<DiffComposer | null>(
 	comments.place && { place: comments.place, card: composerCard },
@@ -278,22 +269,6 @@ function openBefore(author: LineAuthor) {
 	if (shown.version) history?.showBeforeChange(author, shown.version);
 }
 
-async function showMore(anchor: DOMRect, toggles: readonly ViewToggle[]) {
-	const { blame, detection } = authors;
-	try {
-		await showDiffViewMenu({
-			anchor,
-			toggles,
-			blame: blame && {
-				detection,
-				onchange: (chosen) => authors.changeDetection(chosen),
-			},
-		});
-	} catch (e) {
-		reportErrorToast(e, "Could not show the view options");
-	}
-}
-
 function showBlockMenu(event: MouseEvent, source: BlockSource) {
 	event.preventDefault();
 
@@ -331,23 +306,6 @@ async function readWhole(): Promise<FileDiff | null> {
 	} catch (error) {
 		reportErrorToast(error, "Failed to load full file");
 		return null;
-	}
-}
-
-function changeContentMode(mode: ContentMode) {
-	clearSelection();
-	oncontentmodechange(mode);
-}
-
-function changeLayoutMode(mode: LayoutMode) {
-	clearSelection();
-	diffPreferences.layoutMode.choose(mode);
-}
-
-function changeRenderMode(mode: RenderMode) {
-	jump.end();
-	if (mode !== diffPreferences.renderMode.value) {
-		diffPreferences.renderMode.choose(mode);
 	}
 }
 
@@ -400,17 +358,11 @@ function changeFile(action: StagingAction) {
 		navigation={shown.kind === "current_file" ? null : nav}
 		{shown}
 		preferences={diffPreferences}
-		{contentMode}
-		{renderMode}
-		oncontentmodechange={changeContentMode}
-		onlayoutmodechange={changeLayoutMode}
-		onrendermodechange={changeRenderMode}
+		{modes}
+		{authors}
+		{fileHistory}
 		takesComments={review.takesComments}
 		commentTally={selectedFileTally}
-		blame={authors.blame}
-		onblameretry={() => authors.retryBlame()}
-		{fileHistory}
-		onmore={(anchor, toggles) => void showMore(anchor, toggles)}
 		staging={staging.busy}
 		onstaging={changeFile}
 		oncommentfile={commentOnFile}
@@ -422,9 +374,9 @@ function changeFile(action: StagingAction) {
 		bind:this={viewer}
 		activeMatch={find?.currentMatch() ?? null}
 		{keysActive}
-		contentMode={effectiveContentMode}
+		contentMode={modes.content}
 		preferences={diffPreferences}
-		{renderMode}
+		renderMode={modes.render}
 		{diff}
 		file={unfolded.file}
 		{shown}

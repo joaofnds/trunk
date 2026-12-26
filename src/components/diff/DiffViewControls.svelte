@@ -7,15 +7,15 @@ import FoldVertical from "@lucide/svelte/icons/fold-vertical";
 import History from "@lucide/svelte/icons/history";
 import Rows2 from "@lucide/svelte/icons/rows-2";
 import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
+import type { BlameControls } from "../../lib/diff/diff-authors.svelte.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
-import { type ViewToggle, viewToggles } from "../../lib/diff/diff-view-menu.js";
+import {
+	showDiffViewMenu,
+	viewToggles,
+} from "../../lib/diff/diff-view-menu.js";
 import type { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
-import type {
-	ContentMode,
-	LayoutMode,
-	RenderMode,
-} from "../../lib/files/diff-modes.js";
-import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
+import type { DiffModes } from "../../lib/diff/view-modes.svelte.js";
+import { reportErrorToast } from "../../lib/error-report.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
 import { DIFF_ROW_FONT, measureRowMetrics } from "../../lib/row-metrics.js";
 import Button from "../../lib/ui/Button.svelte";
@@ -25,44 +25,30 @@ interface Props {
 	shown: Pick<ShownDiff, "kind" | "byteEscaped">;
 	markdown: boolean;
 	showsLines: boolean;
-	contentMode: ContentMode;
-	renderMode: RenderMode;
 	preferences: DiffPreferences;
-	oncontentmodechange: (mode: ContentMode) => void;
-	onlayoutmodechange: (mode: LayoutMode) => void;
-	onrendermodechange: (mode: RenderMode) => void;
-	blame: Pick<BlameColumn, "file" | "status"> | null;
-	onblameretry: () => void;
+	modes: DiffModes;
+	authors: BlameControls;
 	fileHistory: FileHistoryToggle | null;
-	onmore: (anchor: DOMRect, toggles: readonly ViewToggle[]) => void;
 }
 
 let {
 	shown,
 	markdown,
 	showsLines,
-	contentMode,
-	renderMode,
 	preferences,
-	oncontentmodechange,
-	onlayoutmodechange,
-	onrendermodechange,
-	blame,
-	onblameretry,
+	modes,
+	authors,
 	fileHistory,
-	onmore,
 }: Props = $props();
 
 const renderModeLabel = $derived(
-	renderMode === "source" ? "Show rendered markdown" : "Show source",
+	modes.render === "source" ? "Show rendered markdown" : "Show source",
 );
 const contentModeLabel = $derived(
-	contentMode === "hunk" ? "Show full file" : "Show hunks",
+	modes.content === "hunk" ? "Show full file" : "Show hunks",
 );
 const layoutModeLabel = $derived(
-	preferences.layoutMode.value === "inline"
-		? "Side-by-side view"
-		: "Inline view",
+	modes.layout === "inline" ? "Side-by-side view" : "Inline view",
 );
 
 let fontProbe = $state<HTMLSpanElement | null>(null);
@@ -73,12 +59,20 @@ $effect(() => {
 });
 
 function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
-	onmore(
-		event.currentTarget.getBoundingClientRect(),
-		viewToggles(preferences, {
+	const { blame, detection } = authors;
+
+	showDiffViewMenu({
+		anchor: event.currentTarget.getBoundingClientRect(),
+		toggles: viewToggles(preferences, {
 			wraps: fixedPitch,
-			drawsInvisibles: !(markdown && renderMode === "rendered"),
+			drawsInvisibles: !(markdown && modes.render === "rendered"),
 		}),
+		blame: blame && {
+			detection,
+			onchange: (chosen) => authors.changeDetection(chosen),
+		},
+	}).catch((error) =>
+		reportErrorToast(error, "Could not show the view options"),
 	);
 }
 </script>
@@ -98,9 +92,9 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 				? "Markdown previews require a UTF-8 file path"
 				: undefined}
 			onclick={() =>
-				onrendermodechange(renderMode === "source" ? "rendered" : "source")}
+				modes.chooseRender(modes.render === "source" ? "rendered" : "source")}
 		>
-			{#if renderMode === "source"}
+			{#if modes.render === "source"}
 				<Eye size={14} />
 			{:else}
 				<Code2 size={14} />
@@ -117,9 +111,9 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 				aria-label={contentModeLabel}
 				tooltip={contentModeLabel}
 				onclick={() =>
-					oncontentmodechange(contentMode === "hunk" ? "full" : "hunk")}
+					modes.chooseContent(modes.content === "hunk" ? "full" : "hunk")}
 			>
-				{#if contentMode === "hunk"}
+				{#if modes.content === "hunk"}
 					<UnfoldVertical size={14} />
 				{:else}
 					<FoldVertical size={14} />
@@ -134,22 +128,20 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 			aria-label={layoutModeLabel}
 			tooltip={layoutModeLabel}
 			onclick={() =>
-				onlayoutmodechange(
-					preferences.layoutMode.value === "inline" ? "split" : "inline",
-				)}
+				modes.chooseLayout(modes.layout === "inline" ? "split" : "inline")}
 		>
-			{#if preferences.layoutMode.value === "inline"}
+			{#if modes.layout === "inline"}
 				<Columns2 size={14} />
 			{:else}
 				<Rows2 size={14} />
 			{/if}
 		</Button>
 
-		{#if blame}
+		{#if authors.blame}
 			<BlameToggle
-				column={blame}
+				column={authors.blame}
 				onchange={(open) => preferences.changeBlameColumn(open)}
-				onretry={onblameretry}
+				onretry={() => authors.retryBlame()}
 			/>
 		{/if}
 	{/if}

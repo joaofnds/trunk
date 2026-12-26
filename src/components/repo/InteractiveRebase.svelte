@@ -86,6 +86,8 @@ export function findTarget(): Searchable | null {
 							review={workspace.rebaseReview}
 							workingTree={null}
 							history={null}
+							openAt={null}
+							backLabel={null}
 							onclose={() => diff.close()}
 						/>
 					{/snippet}

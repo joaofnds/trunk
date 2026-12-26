@@ -1,19 +1,21 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
+import { modesWith } from "../../__tests__/helpers/diff-modes.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { TooltipPage } from "../../__tests__/helpers/hovered-tooltip.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
+import { openMoreOptions } from "../../__tests__/helpers/more-view-options.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	NOTHING_SHOWN,
 	shownFile,
 } from "../../__tests__/helpers/shown-file-header.js";
-import type { ViewToggle } from "../../lib/diff/diff-view-menu.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
+import { PLAIN_DETECTION } from "../../lib/history/blame-options.js";
 import type { StagingAction } from "../../lib/staging/working-tree-file.js";
 import DiffToolbar from "./DiffToolbar.svelte";
 
@@ -22,11 +24,7 @@ const MAIN = shownFile("src/main.rs");
 const baseProps = {
 	shown: MAIN,
 	preferences: preferencesWith({}),
-	contentMode: "hunk" as const,
-	renderMode: "source" as const,
-	oncontentmodechange: () => {},
-	onlayoutmodechange: () => {},
-	onrendermodechange: () => {},
+	modes: modesWith({}),
 	takesComments: true,
 	staging: false,
 	onstaging: () => {},
@@ -34,31 +32,20 @@ const baseProps = {
 	onclose: () => {},
 	navigation: null,
 	commentTally: null,
-	blame: null,
-	onblameretry: () => {},
+	authors: {
+		blame: null,
+		detection: PLAIN_DETECTION,
+		changeDetection: () => {},
+		retryBlame: () => {},
+	},
 	fileHistory: null,
-	onmore: () => {},
 	backLabel: null,
 };
 
-let offered: ViewToggle[] = [];
-afterEach(() => {
-	offered = [];
+let host: RepositoryReadHost;
+beforeEach(() => {
+	host = RepositoryReadHost.untilTestEnds();
 });
-
-async function openMore(): Promise<void> {
-	await fireEvent.click(
-		screen.getByRole("button", { name: "More view options" }),
-	);
-}
-
-async function moreToggle(text: string): Promise<ViewToggle> {
-	await openMore();
-	const toggle = offered.find((offer) => offer.text === text);
-	if (toggle === undefined) throw new Error(`More offers no "${text}"`);
-
-	return toggle;
-}
 
 describe("DiffToolbar review actions", () => {
 	it("offers Comment File where the diff takes comments", () => {
@@ -151,7 +138,7 @@ describe("DiffToolbar Source|Rendered toggle", () => {
 			props: {
 				...baseProps,
 				shown: shownFile("docs/guide.markdown"),
-				renderMode: "rendered",
+				modes: modesWith({ render: "rendered" }),
 			},
 		});
 		expect(
@@ -164,7 +151,7 @@ describe("DiffToolbar Source|Rendered toggle", () => {
 			props: {
 				...baseProps,
 				shown: shownFile("docs/guide.markdown"),
-				renderMode: "rendered",
+				modes: modesWith({ render: "rendered" }),
 			},
 		});
 
@@ -202,14 +189,16 @@ describe("DiffToolbar invisibles toggle", () => {
 			props: {
 				...baseProps,
 				shown: shownFile("README.md"),
-				renderMode: "rendered",
-				onmore: (_, toggles) => offered.push(...toggles),
+				modes: modesWith({ render: "rendered" }),
 			},
 		});
 
-		const invisibles = await moreToggle("Show invisible characters");
+		const menu = await openMoreOptions(host);
 
-		expect(invisibles.enabled).toBe(false);
+		expect(menu.items()).toContainEqual({
+			label: "Show invisible characters",
+			enabled: false,
+		});
 	});
 
 	it("can show invisible characters in source mode", async () => {
@@ -217,14 +206,16 @@ describe("DiffToolbar invisibles toggle", () => {
 			props: {
 				...baseProps,
 				shown: shownFile("README.md"),
-				renderMode: "source",
-				onmore: (_, toggles) => offered.push(...toggles),
+				modes: modesWith({ render: "source" }),
 			},
 		});
 
-		const invisibles = await moreToggle("Show invisible characters");
+		const menu = await openMoreOptions(host);
 
-		expect(invisibles.enabled).toBe(true);
+		expect(menu.items()).toContainEqual({
+			label: "Show invisible characters",
+			enabled: true,
+		});
 	});
 });
 
@@ -282,7 +273,7 @@ describe("DiffToolbar file history", () => {
 });
 
 describe("DiffToolbar toggles", () => {
-	it("hands the More menu the toggles that are on as checked", async () => {
+	it("checks the toggles that are on in the More menu", async () => {
 		render(DiffToolbar, {
 			props: {
 				...baseProps,
@@ -290,13 +281,14 @@ describe("DiffToolbar toggles", () => {
 					ignoreWhitespace: true,
 					showInvisibles: true,
 				}),
-				onmore: (_, toggles) => offered.push(...toggles),
 			},
 		});
 
-		await openMore();
+		const menu = await openMoreOptions(host);
 
-		expect(offered.map(({ text, checked }) => [text, checked])).toEqual([
+		expect(
+			menu.items().map(({ label }) => [label, menu.checked(label)]),
+		).toEqual([
 			["Wrap lines", false],
 			["Show invisible characters", true],
 			["Ignore whitespace changes", true],
@@ -306,19 +298,17 @@ describe("DiffToolbar toggles", () => {
 		).not.toHaveAttribute("aria-pressed");
 	});
 
-	it("turns a toggle on through the change it hands the More menu", async () => {
-		RepositoryReadHost.untilTestEnds();
+	it("turns a toggle on from the More menu", async () => {
 		const preferences = preferencesWith({});
 		render(DiffToolbar, {
 			props: {
 				...baseProps,
 				preferences,
-				onmore: (_, toggles) => offered.push(...toggles),
 			},
 		});
 
-		const whitespace = await moreToggle("Ignore whitespace changes");
-		whitespace.change(true);
+		const menu = await openMoreOptions(host);
+		menu.choose("Ignore whitespace changes");
 
 		expect(preferences.ignoreWhitespace.value).toBe(true);
 	});
@@ -540,13 +530,13 @@ describe("DiffToolbar word wrap toggle", () => {
 			props: {
 				...baseProps,
 				preferences: preferencesWith({ wordWrap: true }),
-				onmore: (_, toggles) => offered.push(...toggles),
 			},
 		});
 
-		const wrap = await moreToggle("Wrap lines");
+		const menu = await openMoreOptions(host);
 
-		expect([wrap.enabled, wrap.checked]).toEqual([true, true]);
+		expect(menu.items()).toContainEqual({ label: "Wrap lines", enabled: true });
+		expect(menu.checked("Wrap lines")).toBe(true);
 	});
 
 	it("offers no word wrap when the font is not fixed-pitch", async () => {
@@ -560,13 +550,16 @@ describe("DiffToolbar word wrap toggle", () => {
 			props: {
 				...baseProps,
 				preferences: preferencesWith({ wordWrap: true }),
-				onmore: (_, toggles) => offered.push(...toggles),
 			},
 		});
 
-		const wrap = await moreToggle("Wrap lines");
+		const menu = await openMoreOptions(host);
 
-		expect([wrap.enabled, wrap.checked]).toEqual([false, false]);
+		expect(menu.items()).toContainEqual({
+			label: "Wrap lines",
+			enabled: false,
+		});
+		expect(menu.checked("Wrap lines")).toBe(false);
 	});
 
 	it("offers no word wrap once the font chosen is not fixed-pitch", async () => {
@@ -581,14 +574,16 @@ describe("DiffToolbar word wrap toggle", () => {
 		render(DiffToolbar, {
 			props: {
 				...baseProps,
-				onmore: (_, toggles) => offered.push(...toggles),
 			},
 		});
 
 		await drawPageIn({ monospace: "Proportional" });
 
-		const wrap = await moreToggle("Wrap lines");
-		expect(wrap.enabled).toBe(false);
+		const menu = await openMoreOptions(host);
+		expect(menu.items()).toContainEqual({
+			label: "Wrap lines",
+			enabled: false,
+		});
 	});
 });
 
@@ -598,7 +593,7 @@ describe("DiffToolbar rendered markdown", () => {
 			props: {
 				...baseProps,
 				shown: shownFile("README.md"),
-				renderMode: "rendered" as const,
+				modes: modesWith({ render: "rendered" }),
 			},
 		});
 

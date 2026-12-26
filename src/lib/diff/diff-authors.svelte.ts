@@ -27,6 +27,11 @@ interface DiffAuthorsView {
 	openBefore(author: LineAuthor): void;
 }
 
+export type BlameControls = Pick<
+	DiffAuthors,
+	"blame" | "changeDetection" | "detection" | "retryBlame"
+>;
+
 /** What it reads of the view goes through deriveds, since a host that hands
  *  its props through one object signals all of them when any moves, and a
  *  derived passes a change on only when its value changed. */

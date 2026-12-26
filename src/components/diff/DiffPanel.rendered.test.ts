@@ -39,6 +39,8 @@ import type { MarkdownRow } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import type { ShownLines } from "../../lib/files/shown-file.js";
 
+const CAFE_IN_LATIN_1 = [0x63, 0x61, 0x66, 0xe9, 0x2e, 0x6d, 0x64];
+
 let host: RepositoryReadHost;
 
 beforeEach(() => {
@@ -411,6 +413,41 @@ describe("DiffPanel navigation of rendered changes", () => {
 		expect(viewportOf(container).scrollTop).toBe(
 			secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader,
 		);
+	});
+
+	it("draws the document again when the reader leaves the source a block opened", async () => {
+		host.seedResponse("render_markdown_diff", {
+			rows: inlineChanges,
+			whitespaceOnly: false,
+			changedLines: changeLines,
+		});
+		await showCommitDiff({
+			diffPreferences: preferencesWith({ renderMode: "rendered" }),
+			file: { ...navDiff, path: "README.md" },
+			commitDetail: nonMergeCommit,
+			history: diffHistory({ showLines: () => {} }),
+		});
+		await fireEvent.contextMenu(await screen.findByText("before 3"));
+		await menuOffers(host, "Show in source");
+		await host.choose("Show in source");
+		expect(screen.queryByText("before 3")).toBeNull();
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show rendered markdown" }),
+		);
+
+		expect(await screen.findByText("before 3")).toBeVisible();
+	});
+
+	it("shows the source of a document whose name is not UTF-8 text", async () => {
+		const { container } = await showCommitDiff({
+			diffPreferences: preferencesWith({ renderMode: "rendered" }),
+			file: { ...navDiff, path: "caf\uFFFD.md", path_bytes: CAFE_IN_LATIN_1 },
+			commitDetail: nonMergeCommit,
+		});
+
+		expect(container.querySelector(RENDERED_DIFF)).toBeNull();
+		expect(viewportOf(container)).toBeVisible();
 	});
 
 	it("shows a removed block in the source on the side before the change", async () => {

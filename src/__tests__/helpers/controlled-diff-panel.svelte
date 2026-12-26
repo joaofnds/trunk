@@ -16,10 +16,12 @@ import { ThreadBuilder } from "./thread-builder.js";
 
 type DiffPanelProps = ComponentProps<typeof DiffPanel>;
 type AppOwned =
+	| "backLabel"
 	| "contentMode"
 	| "oncontentmodechange"
 	| "diffPreferences"
 	| "history"
+	| "openAt"
 	| "workingTree";
 type Props = Omit<DiffPanelProps, AppOwned | "diff" | "review"> &
 	Partial<Pick<DiffPanelProps, AppOwned>> &
@@ -33,6 +35,8 @@ let {
 	diffPreferences: suppliedPreferences,
 	review: givenReview = {},
 	history = null,
+	openAt = null,
+	backLabel = null,
 	workingTree = new FakeWorkingTree(),
 	...props
 }: Props = $props();
@@ -99,6 +103,8 @@ export function jumpToThread(thread: Thread, line: number, side: Side) {
 		{diff}
 		{review}
 		{history}
+		{openAt}
+		{backLabel}
 		{workingTree}
 		oncontentmodechange={handleContentModeChange}
 	/>
