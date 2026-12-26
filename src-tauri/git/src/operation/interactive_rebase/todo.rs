@@ -72,13 +72,14 @@ impl RebaseTodo {
             .rev()
             .map(|commit| {
                 let id = CommitId::from(commit.id());
+                let author = Signature::of_author(commit);
                 RebaseTodoItem {
                     short_oid: id.short(),
                     oid: id,
                     summary: summary(commit),
                     message: message(commit),
-                    author_name: Signature::of_author(commit).name,
-                    author_timestamp: commit.time().seconds(),
+                    author_name: author.name,
+                    author_timestamp: author.time,
                 }
             })
             .collect();

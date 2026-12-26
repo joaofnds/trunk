@@ -1,3 +1,5 @@
+use git2::Signature;
+
 use crate::commit_id::CommitId;
 use crate::test_repo::TestRepository;
 
@@ -41,4 +43,13 @@ pub(in super::super) fn with_a_merge() -> TestRepository {
         .with_file("c.txt", "c")
         .with_commit("C")
         .build()
+}
+
+/// Rewrites HEAD as `committer` would by amending it, which leaves its author as it was.
+pub(in super::super) fn amend_as(repository: &TestRepository, committer: &Signature<'_>) {
+    let repo = repository.repo();
+    let head = repo.head().unwrap().peel_to_commit().unwrap();
+
+    head.amend(Some("HEAD"), None, Some(committer), None, None, None)
+        .unwrap();
 }

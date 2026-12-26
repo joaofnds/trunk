@@ -4,7 +4,7 @@ mod refs;
 mod starting;
 mod todo_rows;
 
-pub(super) use histories::{four_commits, linear, with_a_merge};
+pub(super) use histories::{amend_as, four_commits, linear, with_a_merge};
 pub(super) use listing::{list_from, list_since, summaries_of};
 pub(super) use refs::{alias, point_at};
 pub(super) use starting::{

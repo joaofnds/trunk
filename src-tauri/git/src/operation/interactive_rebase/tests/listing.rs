@@ -1,5 +1,5 @@
 use super::fixture::{
-    alias, four_commits, list_from, list_since, point_at, summaries_of, with_a_merge,
+    alias, amend_as, four_commits, list_from, list_since, point_at, summaries_of, with_a_merge,
 };
 use crate::error::Code;
 use crate::operation::interactive_rebase::todo::RebaseTodoItem;
@@ -53,6 +53,28 @@ mod from_a_commit {
                 author_name: "Mia".to_owned(),
                 author_timestamp: 100,
             }]
+        );
+    }
+
+    #[test]
+    fn dates_an_amended_commit_by_its_author_and_not_by_who_amended_it() {
+        let repository = one_commit();
+        commit_files_as(
+            &repository.repo(),
+            &[("a.txt", Some("a"))],
+            &by("Mia", 100),
+            "Change a",
+        );
+        amend_as(&repository, &by("Leo", 200));
+
+        let todo = list_from(&repository, repository.id_of("HEAD")).unwrap();
+
+        let [item] = todo.items.as_slice() else {
+            panic!("the list holds the amended commit alone: {:?}", todo.items);
+        };
+        assert_eq!(
+            (item.author_name.as_str(), item.author_timestamp),
+            ("Mia", 100)
         );
     }
 
