@@ -166,12 +166,13 @@ export function rustHelpersIn(source: string): number {
 }
 
 /** How often `pattern`, which captures the indentation, matches outside every
- *  block but a module's. rustfmt indents each block by four spaces. */
+ *  block but a module's. A module named by a macro's argument belongs to that macro.
+ *  rustfmt indents each block by four spaces. */
 function countInModules(code: string, pattern: RegExp): number {
 	return Array.from(code.matchAll(pattern)).filter(
 		({ index, 1: indentation = "" }) =>
 			indentation === "" ||
-			/^ *(?:pub(?:\([^)]*\))? )?mod /.test(
+			/^ *(?:pub(?:\([^)]*\))? )?mod \w/.test(
 				openingOf(code.slice(0, index), indentation.length),
 			),
 	).length;

@@ -366,6 +366,15 @@ macro_rules! cases {
     };
 }
 
+macro_rules! cases_in_two_directions {
+    ($($name:ident,)*) => {$(
+        mod $name {
+            #[test]
+            fn applied() {}
+        }
+    )*};
+}
+
 command_set! {
     repository:
     commands::staging::stage_all,

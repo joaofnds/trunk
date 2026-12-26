@@ -10,7 +10,6 @@
 	},
 	"test-file-helpers": {},
 	"rust-test-file-helpers": {
-		"src-tauri/review/src/reviewdb/reviews/tests/sent_threads.rs": 2,
 		"src-tauri/fixtures/tests/cli.rs": 1,
 		"src-tauri/fixtures/tests/fingerprint.rs": 6,
 		"src-tauri/fixtures/tests/in_one_pack.rs": 1,
@@ -18,7 +17,6 @@
 		"src-tauri/fixtures/tests/oracle.rs": 2,
 		"src-tauri/fixtures/tests/parity/main.rs": 4,
 		"src-tauri/git/src/error/tests.rs": 1,
-		"src-tauri/git/src/staging/selected_lines/tests/context_cases.rs": 1,
 		"src-tauri/src/activity/preparation/tests.rs": 3,
 		"src-tauri/src/app_identity/tests.rs": 1,
 		"src-tauri/src/background_fetch/freshness/tests.rs": 7,
