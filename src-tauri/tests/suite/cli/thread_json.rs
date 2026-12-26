@@ -1,181 +1,91 @@
+use serde_json::json;
 use trunk_git::commit_id::CommitId;
-use trunk_review::channel::Channel;
-use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
-use trunk_review::reviewdb::{self, threads};
-use trunk_review::target::Target;
-use trunk_review::test_review::Comment;
-use trunk_review::thread_state::ThreadState;
 
-use crate::cli::fixtures::binary::review_cli;
-use crate::cli::fixtures::comments::add_comment;
-use crate::cli::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
-use crate::cli::fixtures::threads::seed_anchored_thread;
-use crate::common::context::TestContext;
+use crate::cli::fixtures::reviewed::Reviewed;
 
 #[test]
-fn cli_thread_json_speaks_the_watch_field_vocabulary() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let anchored = seed_anchored_thread(&ctx, &published);
+fn threads_prints_an_object_for_each_thread() {
+    let repo = Reviewed::new();
+    let thread = repo.comment_on_the_whole_file();
 
-    let threads = review_cli(&ctx, &["threads", published.as_str(), "--json"]);
-    let one = review_cli(&ctx, &["thread", anchored.as_str(), "--json"]);
+    let printed = repo.printed_as_json_by(&["threads", repo.sent.as_str(), "--json"]);
 
-    let indexed: serde_json::Value = String::from_utf8_lossy(&threads.stdout)
-        .lines()
-        .map(|l| serde_json::from_str::<serde_json::Value>(l).expect("each line is one object"))
-        .find(|v| v["thread"] == anchored.as_str())
-        .expect("the anchored thread is in the index");
-    assert_eq!(indexed["review"], published.as_str());
-    assert_eq!(indexed["state"], "open");
-    assert_eq!(indexed["anchor"]["file_path"], "a.txt");
-    assert_eq!(indexed["anchor"]["start_line"], 3);
-
-    let chain: serde_json::Value =
-        serde_json::from_str(String::from_utf8_lossy(&one.stdout).trim()).unwrap();
-    assert_eq!(chain["review"], published.as_str());
-    assert_eq!(chain["thread"], anchored.as_str());
     assert_eq!(
-        chain["text"],
-        "please rename this\nand mind the second line"
+        printed,
+        [
+            json!({
+                "review": repo.sent,
+                "thread": repo.note,
+                "state": "open",
+                "stale": false,
+                "text": "a note",
+            }),
+            json!({
+                "review": repo.sent,
+                "thread": thread,
+                "state": "open",
+                "stale": false,
+                "text": "split this file up",
+                "content_pin": { "file_path": "a.txt", "start_line": 1, "end_line": 3 },
+                "whole_file": true,
+            }),
+        ],
     );
-    assert_eq!(chain["anchor"]["side"], "New");
-    assert_eq!(chain["replies"][0]["channel"], "agent");
-    assert_eq!(chain["replies"][0]["text"], "REPLY_TOKEN body");
-    assert_eq!(chain["allowed_transitions"][0], "addressed");
 }
 
 #[test]
-fn cli_thread_json_names_whose_action_came_last() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let anchored = seed_anchored_thread(&ctx, &published);
-    let last_action = || {
-        let out = review_cli(&ctx, &["thread", anchored.as_str(), "--json"]);
-        let chain: serde_json::Value =
-            serde_json::from_str(String::from_utf8_lossy(&out.stdout).trim()).unwrap();
-        chain["last_action"].clone()
-    };
-    let answered = last_action();
+fn thread_prints_the_whole_conversation() {
+    let repo = Reviewed::new();
+    let thread = repo.comment_on_a_line("please rename this\nand mind the second line");
+    let reply = repo.agent_reply(&thread, "renamed it");
 
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    reviewdb::open(ctx.data_dir())
-        .unwrap()
-        .write(|tx| {
-            threads::set_state(
-                tx,
-                &canonical,
-                &anchored,
-                ThreadState::Dismissed,
-                Channel::Human,
-                900,
-            )
-        })
-        .unwrap();
-    let after_the_reviewer_dismisses = last_action();
+    let printed = repo.printed_as_json_by(&["thread", thread.as_str(), "--json"]);
 
-    assert_eq!(answered, "agent");
-    assert_eq!(after_the_reviewer_dismisses, "human");
-}
-
-mod json_names_only_the_location_a_thread_has {
-    use super::*;
-
-    fn location_keys(thread: &serde_json::Value) -> Vec<&str> {
-        ["anchor", "commit_oid"]
-            .into_iter()
-            .filter(|key| thread.get(key).is_some())
-            .collect()
-    }
-
-    fn indexed(ctx: &TestContext, review: &ReviewId, thread: &ThreadId) -> serde_json::Value {
-        let index = review_cli(ctx, &["threads", review.as_str(), "--json"]);
-        String::from_utf8_lossy(&index.stdout)
-            .lines()
-            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
-            .find(|indexed| indexed["thread"] == thread.as_str())
-            .expect("the thread is indexed")
-    }
-
-    #[test]
-    fn on_an_anchored_thread_in_the_index() {
-        let ctx = repo_with_one_file();
-        let (_, published) = seed_reviews(&ctx);
-        let anchored = seed_anchored_thread(&ctx, &published);
-
-        let thread = indexed(&ctx, &published, &anchored);
-
-        assert_eq!(location_keys(&thread), ["anchor"]);
-    }
-
-    #[test]
-    fn on_a_commit_level_thread_in_the_index() {
-        let ctx = repo_with_one_file();
-        let (_, published) = seed_reviews(&ctx);
-        let note = Comment::saying("commit note").on(Target::Commit(CommitId::repeating('d')));
-        let commit_level = add_comment(&ctx, &published, note, 970);
-
-        let thread = indexed(&ctx, &published, &commit_level);
-
-        assert_eq!(location_keys(&thread), ["commit_oid"]);
-    }
-
-    #[test]
-    fn on_a_thread_with_no_target_in_the_index() {
-        let ctx = repo_with_one_file();
-        let (_, published) = seed_reviews(&ctx);
-        let untargeted = published_thread_id(&ctx, &published);
-
-        let thread = indexed(&ctx, &published, &untargeted);
-
-        assert_eq!(location_keys(&thread), [] as [&str; 0]);
-    }
-
-    #[test]
-    fn on_a_thread_with_no_target_printed_alone() {
-        let ctx = repo_with_one_file();
-        let (_, published) = seed_reviews(&ctx);
-        let untargeted = published_thread_id(&ctx, &published);
-
-        let one = review_cli(&ctx, &["thread", untargeted.as_str(), "--json"]);
-
-        let thread: serde_json::Value = serde_json::from_slice(&one.stdout).unwrap();
-        assert_eq!(thread["thread"], untargeted.as_str());
-        assert_eq!(location_keys(&thread), [] as [&str; 0]);
-    }
+    assert_eq!(
+        printed,
+        [json!({
+            "review": repo.sent,
+            "thread": thread,
+            "state": "open",
+            "stale": false,
+            "text": "please rename this\nand mind the second line",
+            "anchor": {
+                "commit_oid": CommitId::repeating('a'),
+                "source": "Diff",
+                "file_path": "a.txt",
+                "side": "New",
+                "start_line": 3,
+                "end_line": 5,
+            },
+            "channel": "human",
+            "excerpt": "let four = 4;",
+            "replies": [{ "reply": reply, "channel": "agent", "text": "renamed it" }],
+            "allowed_transitions": ["addressed"],
+            "last_action": "agent",
+        })],
+    );
 }
 
 #[test]
-fn thread_json_reads_the_same_once_the_app_has_shown_its_reply() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let (_, published) = seed_reviews(&ctx);
-    let thread_id = published_thread_id(&ctx, &published);
-    review_cli(&ctx, &["reply", thread_id.as_str(), "an answer"]);
-    let read = || review_cli(&ctx, &["thread", thread_id.as_str(), "--json"]);
-    let before = read();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let reply_ids: Vec<ReplyId> = store
-        .read(|c| {
-            reviewdb::replies::list_for_threads(c, std::slice::from_ref(&thread_id), Channel::Human)
-        })
-        .unwrap()[&thread_id]
-        .iter()
-        .map(|r| r.id.clone())
-        .collect();
+fn thread_says_the_reviewer_acted_last_once_they_settle_it() {
+    let repo = Reviewed::new();
+    repo.agent_reply(&repo.note, "an answer");
+    repo.settle(&repo.note);
 
-    let marked = store
-        .write(|tx| reviewdb::replies::mark_seen(tx, &canonical, &reply_ids))
-        .unwrap();
-    let after = read();
+    let printed = repo.printed_as_json_by(&["thread", repo.note.as_str(), "--json"]);
 
-    assert!(before.status.success());
-    assert_eq!(
-        marked, 1,
-        "the mark must write for the sameness to mean anything"
-    );
-    assert_eq!(
-        String::from_utf8_lossy(&after.stdout),
-        String::from_utf8_lossy(&before.stdout)
-    );
+    assert_eq!(printed[0]["last_action"], "human");
+}
+
+#[test]
+fn thread_reads_the_same_once_the_app_has_shown_its_reply() {
+    let repo = Reviewed::new();
+    let reply = repo.agent_reply(&repo.note, "an answer");
+    let args = ["thread", repo.note.as_str(), "--json"];
+    let before = repo.printed_by(&args);
+
+    let newly_shown = repo.show_replies(&[reply]);
+
+    assert_eq!(newly_shown, 1, "the store changed");
+    assert_eq!(repo.printed_by(&args), before);
 }

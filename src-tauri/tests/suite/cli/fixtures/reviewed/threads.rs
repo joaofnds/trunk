@@ -1,8 +1,10 @@
+use trunk_git::commit_id::CommitId;
+use trunk_review::anchor::{Anchor, FileLines, Source};
 use trunk_review::content_pin::ContentPin;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads;
 use trunk_review::target::{Scope, Target};
-use trunk_review::test_review::{self, Comment};
+use trunk_review::test_review::{self, Comment, lines_of};
 
 use crate::cli::fixtures::reviewed::Reviewed;
 
@@ -15,6 +17,14 @@ impl Reviewed {
         self.store
             .write(|tx| threads::insert(tx, review, comment.into(), 500))
             .unwrap()
+    }
+
+    pub(crate) fn comment_on_a_line(&self, text: &str) -> ThreadId {
+        self.comment(
+            Comment::saying(text)
+                .on_lines("a.txt", 3..=5)
+                .quoting("let four = 4;"),
+        )
     }
 
     pub(crate) fn mark_stale(&self, thread: &ThreadId) {
@@ -47,6 +57,25 @@ impl Reviewed {
                 end_line: 3,
             },
         )
+    }
+
+    pub(crate) fn comment_on_the_whole_file_of_a_commit(&self) -> ThreadId {
+        let lines = FileLines {
+            source: Source::FullFile,
+            ..lines_of("a.txt", 1..=3)
+        };
+        let anchor = Anchor {
+            commit_oid: CommitId::repeating('a'),
+            lines,
+        };
+        let comment = Comment::saying("split this file up")
+            .on(Target::Diff {
+                anchor,
+                scope: Scope::WholeFile,
+            })
+            .quoting("one\ntwo\nthree");
+
+        self.comment(comment)
     }
 
     fn comment_on_the_current_file(&self, text: &str, scope: Scope, pin: ContentPin) -> ThreadId {

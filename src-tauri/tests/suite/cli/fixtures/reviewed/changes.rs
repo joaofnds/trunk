@@ -36,26 +36,26 @@ impl Reviewed {
     }
 
     pub(crate) fn reply(&self, thread: &ThreadId, text: &str) -> ReplyId {
-        self.reply_with(Delivery::Send, thread, text)
+        self.reply_from(Channel::Human, Delivery::Send, thread, text)
     }
 
     pub(crate) fn hold_reply(&self, thread: &ThreadId, text: &str) {
-        self.reply_with(Delivery::Hold, thread, text);
+        self.reply_from(Channel::Human, Delivery::Hold, thread, text);
     }
 
-    fn reply_with(&self, delivery: Delivery, thread: &ThreadId, text: &str) -> ReplyId {
+    pub(crate) fn agent_reply(&self, thread: &ThreadId, text: &str) -> ReplyId {
+        self.reply_from(Channel::Agent, Delivery::Send, thread, text)
+    }
+
+    fn reply_from(
+        &self,
+        channel: Channel,
+        delivery: Delivery,
+        thread: &ThreadId,
+        text: &str,
+    ) -> ReplyId {
         self.store
-            .write(|tx| {
-                replies::add(
-                    tx,
-                    &self.canonical,
-                    thread,
-                    text,
-                    Channel::Human,
-                    delivery,
-                    700,
-                )
-            })
+            .write(|tx| replies::add(tx, &self.canonical, thread, text, channel, delivery, 700))
             .unwrap()
     }
 

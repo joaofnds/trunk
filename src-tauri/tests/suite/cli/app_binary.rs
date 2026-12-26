@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use crate::cli::fixtures::binary::{trunk, trunk_with_env};
-use crate::cli::fixtures::store::{repo_with_one_file, seed_reviews};
+use crate::cli::fixtures::reviewed::Reviewed;
 
 fn appimage(dir: &Path) -> (std::path::PathBuf, std::path::PathBuf) {
     let image = dir.join("Trunk.AppImage");
@@ -14,7 +14,7 @@ fn appimage(dir: &Path) -> (std::path::PathBuf, std::path::PathBuf) {
 }
 
 #[test]
-fn cli_guide_names_the_appimage_file_the_binary_runs_from() {
+fn guide_names_the_appimage_file_the_binary_runs_from() {
     let outside = tempfile::TempDir::new().unwrap();
     let (image, mount) = appimage(outside.path());
 
@@ -33,15 +33,14 @@ fn cli_guide_names_the_appimage_file_the_binary_runs_from() {
 }
 
 #[test]
-fn cli_show_names_the_appimage_file_the_binary_runs_from() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let (image, mount) = appimage(ctx.data_dir());
+fn show_names_the_appimage_file_the_binary_runs_from() {
+    let repo = Reviewed::new();
+    let (image, mount) = appimage(repo.ctx.data_dir());
 
     let out = trunk_with_env(
-        ctx.repo_path(),
-        &["review", "show", published.as_str()],
-        ctx.data_dir(),
+        repo.ctx.repo_path(),
+        &["review", "show", repo.sent.as_str()],
+        repo.ctx.data_dir(),
         &[("APPIMAGE", &image), ("APPDIR", &mount)],
     );
 
@@ -53,7 +52,7 @@ fn cli_show_names_the_appimage_file_the_binary_runs_from() {
 }
 
 #[test]
-fn cli_guide_prints_the_procedure_outside_a_repository_and_opens_no_store() {
+fn guide_prints_the_procedure_outside_a_repository_and_opens_no_store() {
     let outside = tempfile::TempDir::new().unwrap();
     let data_dir = outside.path().join("store");
 

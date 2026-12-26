@@ -2,7 +2,9 @@ use std::path::Path;
 use std::process::Output;
 
 use crate::cli::fixtures::binary::{printed, review_cli, trunk_review_in};
-use crate::cli::fixtures::store::{bare_repository, comment_in_the_window, repo_with_one_file};
+use crate::cli::fixtures::repositories::{
+    bare_repository, comment_in_the_window, repo_with_one_file,
+};
 use crate::common::context::TestContext;
 
 fn listed(answer: Output) -> usize {

@@ -2,125 +2,75 @@ use trunk_git::commit_id::CommitId;
 use trunk_review::target::Target;
 use trunk_review::test_review::Comment;
 
-use crate::cli::fixtures::binary::review_cli;
-use crate::cli::fixtures::comments::add_comment;
 use crate::cli::fixtures::output::{parts_missing_from, section_of};
-use crate::cli::fixtures::store::{repo_with_one_file, seed_reviews};
-use crate::cli::fixtures::threads::seed_anchored_thread;
+use crate::cli::fixtures::reviewed::Reviewed;
 
 #[test]
-fn cli_thread_prints_the_chain_from_one_thread() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let anchored = seed_anchored_thread(&ctx, &published);
+fn prints_the_comment_its_place_its_replies_and_what_the_agent_may_do() {
+    let repo = Reviewed::new();
+    let thread = repo.comment_on_a_line("please rename this");
+    repo.agent_reply(&thread, "renamed it");
 
-    let out = review_cli(&ctx, &["thread", anchored.as_str()]);
+    let printed = repo.printed_by(&["thread", thread.as_str()]);
 
-    assert_eq!(
-        out.status.code(),
-        Some(0),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    let missing = parts_missing_from(
-        &stdout,
-        &[
-            "a.txt:L3-L5",
-            "after",
-            "aaaaaaa",
-            "EXCERPT_TOKEN line",
-            "please rename this",
-            "**Agent reply:**",
-            "REPLY_TOKEN body",
-            "State: open",
-            "You can: reply, address",
-        ],
-    );
-    assert_eq!(missing, Vec::<&str>::new(), "{stdout}");
+    let parts = [
+        "a.txt:L3-L5",
+        "after",
+        "aaaaaaa",
+        "let four = 4;",
+        "please rename this",
+        "**Agent reply:**",
+        "renamed it",
+        "State: open",
+        "You can: reply, address",
+    ];
+    assert_eq!(parts_missing_from(&printed, &parts), [""; 0], "{printed}");
 }
 
 #[test]
-fn cli_thread_markdown_matches_the_documents_section() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let anchored = seed_anchored_thread(&ctx, &published);
+fn prints_the_section_the_document_has_for_it() {
+    let repo = Reviewed::new();
+    let thread = repo.comment_on_a_line("please rename this");
+    repo.agent_reply(&thread, "renamed it");
 
-    let one = review_cli(&ctx, &["thread", anchored.as_str()]);
-    let doc = review_cli(&ctx, &["show", published.as_str()]);
+    let printed = repo.printed_by(&["thread", thread.as_str()]);
 
-    assert_eq!(
-        one.status.code(),
-        Some(0),
-        "stderr: {}",
-        String::from_utf8_lossy(&one.stderr)
-    );
-    let one = String::from_utf8_lossy(&one.stdout);
-    let doc = String::from_utf8_lossy(&doc.stdout);
-    let section = section_of(&one);
-    assert!(
-        section.contains("EXCERPT_TOKEN line") && section.contains("REPLY_TOKEN body"),
-        "the section must be the thread's whole content, got {section:?}",
-    );
-    assert!(
-        doc.contains(section),
-        "the thread's markdown must be the doc's section verbatim;\nsection: {section:?}\ndoc: {doc:?}",
-    );
+    let section = section_of(&printed);
+    let document = repo.printed_by(&["show", repo.sent.as_str()]);
+    let parts = ["please rename this", "renamed it"];
+    assert_eq!(parts_missing_from(section, &parts), [""; 0], "{section}");
+    assert!(document.contains(section), "{section}\n---\n{document}");
 }
 
 #[test]
-fn cli_thread_answers_a_unsent_thread_exactly_as_missing() {
-    let ctx = repo_with_one_file();
-    let (unsent, _) = seed_reviews(&ctx);
-    let unsent_thread = add_comment(&ctx, &unsent, Comment::saying("unpublished").held(), 600);
+fn answers_a_thread_of_an_unsent_review_as_nobodys() {
+    let repo = Reviewed::new();
+    let unsent = repo.comment_in(&repo.unsent, Comment::saying("not sent").held());
 
-    let of_unsent = review_cli(&ctx, &["thread", unsent_thread.as_str()]);
-    let of_missing = review_cli(&ctx, &["thread", "ZZZZZZZZ"]);
-
-    assert_eq!(
-        of_unsent.status.code(),
-        Some(1),
-        "a served verb refusing a target exits 1, not the usage code 2; stderr: {}",
-        String::from_utf8_lossy(&of_unsent.stderr),
-    );
-    assert_eq!(of_unsent.status.code(), of_missing.status.code());
-    assert_eq!(
-        String::from_utf8_lossy(&of_unsent.stderr).replace(unsent_thread.as_str(), "ZZZZZZZZ"),
-        String::from_utf8_lossy(&of_missing.stderr),
-        "an unpublished review's thread must not leak through the thread verb",
-    );
-    assert!(of_unsent.stdout.is_empty(), "no partial write");
+    repo.assert_answered_as_nobodys(unsent.as_str(), &["thread", unsent.as_str()]);
 }
 
-mod cli_thread_prints_the_comment_of {
+mod prints_the_text_of_a_comment {
     use super::*;
 
-    fn prints_its_text(text: &str, target: Target) {
-        let ctx = repo_with_one_file();
-        let (_, published) = seed_reviews(&ctx);
-        let comment = Comment::saying(text).on(target);
-        let thread = add_comment(&ctx, &published, comment, 960);
+    fn assert_prints_its_text(target: Target) {
+        let repo = Reviewed::new();
+        let thread = repo.comment(Comment::saying("what it says").on(target));
 
-        let out = review_cli(&ctx, &["thread", thread.as_str()]);
+        let printed = repo.printed_by(&["thread", thread.as_str()]);
 
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        let section = section_of(&stdout);
-        assert!(
-            section.contains("**Reviewer:**") && section.contains(text),
-            "the section must carry its comment, got {section:?}",
-        );
+        let section = section_of(&printed);
+        let parts = ["**Reviewer:**", "what it says"];
+        assert_eq!(parts_missing_from(section, &parts), [""; 0], "{section}");
     }
 
     #[test]
-    fn a_commit_level_thread() {
-        prints_its_text(
-            "COMMIT_LEVEL_BODY",
-            Target::Commit(CommitId::repeating('b')),
-        );
+    fn on_a_commit() {
+        assert_prints_its_text(Target::Commit(CommitId::repeating('b')));
     }
 
     #[test]
-    fn a_thread_with_no_target() {
-        prints_its_text("NO_TARGET_BODY", Target::None);
+    fn on_nothing() {
+        assert_prints_its_text(Target::None);
     }
 }

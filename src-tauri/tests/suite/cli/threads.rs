@@ -2,156 +2,125 @@ use trunk_git::commit_id::CommitId;
 use trunk_review::target::Target;
 use trunk_review::test_review::Comment;
 
-use crate::cli::fixtures::binary::review_cli;
-use crate::cli::fixtures::comments::add_comment;
-use crate::cli::fixtures::output::parts_missing_from;
-use crate::cli::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
-use crate::cli::fixtures::threads::{mark_stale, seed_anchored_thread, seed_current_file_thread};
+use crate::cli::fixtures::reviewed::Reviewed;
 
 #[test]
-fn cli_threads_locates_a_current_file_thread_by_its_file() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    seed_current_file_thread(&ctx, &published);
+fn prints_a_line_for_each_thread_in_the_order_they_were_left() {
+    let repo = Reviewed::new();
+    let later = repo.comment(Comment::saying("a later note"));
 
-    let out = review_cli(&ctx, &["threads", published.as_str()]);
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(
-        stdout.contains("a.txt:1-1"),
-        "the index must locate a current-file thread, not print 'no target':\n{stdout}",
-    );
-
-    let json = review_cli(&ctx, &["threads", published.as_str(), "--json"]);
-    let json_out = String::from_utf8_lossy(&json.stdout);
-    assert!(
-        json_out.contains("content_pin") && json_out.contains("a.txt"),
-        "and --json must carry the pin, since a reader tells a thread's shape by its fields:\n{json_out}",
-    );
-}
-
-#[test]
-fn cli_threads_marks_a_stale_thread_in_the_index() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let thread = seed_current_file_thread(&ctx, &published);
-    mark_stale(&ctx, &thread);
-
-    let out = review_cli(&ctx, &["threads", published.as_str()]);
-
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(
-        stdout.contains("(stale)"),
-        "the index an agent scans must mark a stale thread, or it sends them to \
-         lines the comment no longer describes; got {stdout:?}",
-    );
-}
-
-#[test]
-fn cli_threads_indexes_a_published_reviews_threads() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let anchored = seed_anchored_thread(&ctx, &published);
-    let plain = published_thread_id(&ctx, &published);
-
-    let out = review_cli(&ctx, &["threads", published.as_str()]);
+    let index = repo.printed_by(&["threads", repo.sent.as_str()]);
 
     assert_eq!(
-        out.status.code(),
-        Some(0),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    let anchored_line = stdout
-        .lines()
-        .find(|l| l.contains(anchored.as_str()))
-        .unwrap_or_else(|| panic!("the anchored thread must be indexed, got {stdout:?}"));
-    assert_eq!(
-        parts_missing_from(anchored_line, &["open", "a.txt:3-5", "please rename this"]),
-        Vec::<&str>::new(),
-        "{anchored_line}"
-    );
-    assert!(
-        !anchored_line.contains("and mind the second line"),
-        "one thread is one line, got {anchored_line:?}",
-    );
-    assert!(
-        stdout.lines().any(|l| l.contains(plain.as_str())),
-        "every thread of the review is indexed, got {stdout:?}",
+        index,
+        format!(
+            "- {} open no target: a note\n- {later} open no target: a later note\n",
+            repo.note
+        )
     );
 }
 
 #[test]
-fn cli_threads_names_each_thread_shapes_location() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let anchored = seed_anchored_thread(&ctx, &published);
-    let untargeted = published_thread_id(&ctx, &published);
-    let commit_level = add_comment(
-        &ctx,
-        &published,
-        Comment::saying("this commit needs a why").on(Target::Commit(CommitId::repeating('c'))),
-        800,
-    );
+fn prints_only_the_first_line_of_a_comment() {
+    let repo = Reviewed::new();
+    let thread = repo.comment(Comment::saying(
+        "please rename this\nand mind the second line",
+    ));
 
-    let out = review_cli(&ctx, &["threads", published.as_str()]);
-
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    let line_for = |id: &str| {
-        stdout
-            .lines()
-            .find(|l| l.contains(id))
-            .unwrap_or_else(|| panic!("{id} must be indexed, got {stdout:?}"))
-            .to_string()
-    };
-    assert!(line_for(anchored.as_str()).contains("a.txt:3-5"));
-    let commit_line = line_for(commit_level.as_str());
-    assert!(
-        commit_line.contains(" ccccccc:"),
-        "a commit-level thread shows the short oid, got {commit_line:?}",
-    );
-    assert!(line_for(untargeted.as_str()).contains("no target"));
-}
-
-#[test]
-fn cli_threads_filters_by_state() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let anchored = seed_anchored_thread(&ctx, &published);
-    let still_open = published_thread_id(&ctx, &published);
-    review_cli(&ctx, &["address", anchored.as_str()]);
-
-    let out = review_cli(
-        &ctx,
-        &["threads", published.as_str(), "--state", "addressed"],
-    );
-
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(
-        stdout.contains(anchored.as_str()) && !stdout.contains(still_open.as_str()),
-        "--state must keep only the threads in that state, got {stdout:?}",
+    assert_eq!(
+        repo.index_line_of(&thread),
+        format!("- {thread} open no target: please rename this")
     );
 }
 
 #[test]
-fn cli_threads_answers_a_unsent_review_exactly_as_missing() {
-    let ctx = repo_with_one_file();
-    let (unsent, _) = seed_reviews(&ctx);
-
-    let of_unsent = review_cli(&ctx, &["threads", unsent.as_str()]);
-    let of_missing = review_cli(&ctx, &["threads", "ZZZZZZZZ"]);
+fn marks_a_stale_thread() {
+    let repo = Reviewed::new();
+    repo.mark_stale(&repo.note);
 
     assert_eq!(
-        of_unsent.status.code(),
-        Some(1),
-        "a served verb refusing a target exits 1, not the usage code 2; stderr: {}",
-        String::from_utf8_lossy(&of_unsent.stderr),
+        repo.index_line_of(&repo.note),
+        format!("- {} open (stale) no target: a note", repo.note)
     );
-    assert_eq!(of_unsent.status.code(), of_missing.status.code());
+}
+
+#[test]
+fn keeps_only_the_threads_in_the_state_asked_for() {
+    let repo = Reviewed::new();
+    let addressed = repo.comment(Comment::saying("addressed"));
+    repo.printed_by(&["address", addressed.as_str()]);
+
+    let index = repo.printed_by(&["threads", repo.sent.as_str(), "--state", "addressed"]);
+
     assert_eq!(
-        String::from_utf8_lossy(&of_unsent.stderr).replace(unsent.as_str(), "ZZZZZZZZ"),
-        String::from_utf8_lossy(&of_missing.stderr),
-        "an unsent review must be indistinguishable from a missing one",
+        index,
+        format!("- {addressed} addressed no target: addressed\n")
     );
-    assert!(of_unsent.stdout.is_empty(), "no partial write");
+}
+
+#[test]
+fn answers_an_unsent_review_as_nobodys() {
+    let repo = Reviewed::new();
+
+    repo.assert_answered_as_nobodys(repo.unsent.as_str(), &["threads", repo.unsent.as_str()]);
+}
+
+mod locates_a_comment {
+    use super::*;
+
+    #[test]
+    fn on_lines_of_a_diff_by_its_file_and_lines() {
+        let repo = Reviewed::new();
+        let thread = repo.comment_on_a_line("please rename this");
+
+        assert_eq!(
+            repo.index_line_of(&thread),
+            format!("- {thread} open a.txt:3-5: please rename this")
+        );
+    }
+
+    #[test]
+    fn on_lines_of_the_current_file_by_its_file_and_lines() {
+        let repo = Reviewed::new();
+        let thread = repo.comment_on_the_first_line();
+
+        assert_eq!(
+            repo.index_line_of(&thread),
+            format!("- {thread} open a.txt:1-1: this constant needs a name")
+        );
+    }
+
+    #[test]
+    fn on_the_whole_current_file_by_its_file_alone() {
+        let repo = Reviewed::new();
+        let thread = repo.comment_on_the_whole_file();
+
+        assert_eq!(
+            repo.index_line_of(&thread),
+            format!("- {thread} open a.txt (whole file): split this file up")
+        );
+    }
+
+    #[test]
+    fn on_the_whole_file_of_a_commit_by_its_file_alone() {
+        let repo = Reviewed::new();
+        let thread = repo.comment_on_the_whole_file_of_a_commit();
+
+        assert_eq!(
+            repo.index_line_of(&thread),
+            format!("- {thread} open a.txt (whole file): split this file up")
+        );
+    }
+
+    #[test]
+    fn on_a_commit_by_its_short_hash() {
+        let repo = Reviewed::new();
+        let commit = Target::Commit(CommitId::repeating('c'));
+        let thread = repo.comment(Comment::saying("this commit needs a why").on(commit));
+
+        assert_eq!(
+            repo.index_line_of(&thread),
+            format!("- {thread} open ccccccc: this commit needs a why")
+        );
+    }
 }
