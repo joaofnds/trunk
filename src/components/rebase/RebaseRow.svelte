@@ -159,7 +159,7 @@ function press(event: KeyboardEvent) {
 }
 
 .rebase-row:hover:not(.rebase-row-focused) {
-	background: var(--color-surface);
+	background: var(--color-hover);
 }
 
 .rebase-row-focused {

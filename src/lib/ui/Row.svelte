@@ -77,7 +77,7 @@ const HOVERS: Record<RowVariant, string> = {
 	divider: "",
 	fill: "",
 	item: "hover:bg-hover",
-	parent: "hover:bg-surface",
+	parent: "hover:bg-hover",
 };
 
 const TONES: Record<RowTone, string> = {

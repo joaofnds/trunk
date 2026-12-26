@@ -467,14 +467,15 @@ describe("Row", () => {
 	});
 
 	describe("when it folds the items under it", () => {
-		it("takes the row height, the surface color under the pointer and the pointer", () => {
+		it("takes the row height, the hover color of the rows it folds and the pointer", () => {
 			const { container } = render(Row, {
 				props: { variant: "parent", "aria-label": "src", children: name },
 			});
 
-			const row = container.firstElementChild;
-			expect(row).toHaveClass("h-row", "hover:bg-surface");
-			expect(row).not.toHaveClass("hover:bg-hover");
+			expect(container.firstElementChild).toHaveClass(
+				"h-row",
+				"hover:bg-hover",
+			);
 			expect(screen.getByRole("button", { name: "src" })).toHaveClass(
 				"cursor-pointer",
 			);

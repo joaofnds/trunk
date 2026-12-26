@@ -161,19 +161,19 @@ const FILE_ROW: Section = {
 };
 
 const DROPPED_COMMIT: Section = {
-	title: "Commit a rebase drops, on its selected row",
-	checks: [
-		aaa("message and author", {
+	title: "Commit a rebase drops",
+	checks: ["hover", "selected-row"].flatMap((fill) => [
+		aaa(`message and author on ${fill}`, {
 			ink: "--color-text",
-			on: ["--color-selected-row"],
+			on: [`--color-${fill}`],
 			opacity: "--opacity-dimmed",
 		}),
-		aa("date", {
+		aa(`date on ${fill}`, {
 			ink: "--color-text-muted",
-			on: ["--color-selected-row"],
+			on: [`--color-${fill}`],
 			opacity: "--opacity-dimmed",
 		}),
-	],
+	]),
 };
 
 export const LISTS: readonly Section[] = [
