@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { FakeScheduler } from "./fakes/scheduler.js";
 import { HostClient } from "./harness/host-client.js";
 import {
 	abandonWaits,
@@ -122,19 +121,6 @@ describe("what a wait that times out says of the window", () => {
 		document.body.innerHTML = '<div role="status"></div>';
 
 		expect(describeWindow()).toBe("the window says nothing of a failure");
-	});
-});
-
-describe("the application scheduler", () => {
-	it("fires every timer inside an interval in deadline order", () => {
-		const scheduler = new FakeScheduler();
-		const fired: string[] = [];
-		scheduler.setTimeout(() => fired.push("later"), 200);
-		scheduler.setTimeout(() => fired.push("earlier"), 100);
-
-		scheduler.advanceBy(200);
-
-		expect(fired).toEqual(["earlier", "later"]);
 	});
 });
 

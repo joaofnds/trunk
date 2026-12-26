@@ -61,6 +61,17 @@ describe("the fake scheduler", () => {
 		expect(scheduler.pending).toBe(0);
 	});
 
+	it("fires every timer inside an interval in deadline order", () => {
+		const scheduler = new FakeScheduler();
+		const fired: string[] = [];
+		scheduler.setTimeout(() => fired.push("later"), 200);
+		scheduler.setTimeout(() => fired.push("earlier"), 100);
+
+		scheduler.advanceBy(200);
+
+		expect(fired).toEqual(["earlier", "later"]);
+	});
+
 	it("holds an armed timer until the test fires it", () => {
 		const scheduler = new FakeScheduler();
 		let fired = false;

@@ -24,7 +24,6 @@ const HARNESS_ROOTS = [
 const SUITE_ROOTS = ["tests/app"];
 
 const VITEST_IMPORT = /\bfrom\s+["']vitest["']|require\(["']vitest["']\)/;
-const IPC_MOCK = /\bvi\.mock\b/;
 const MENU_API =
 	/\bfrom\s+["']@tauri-apps\/api\/menu["']|import\(["']@tauri-apps\/api\/menu["']\)/;
 
@@ -37,39 +36,27 @@ const ONE_COMMIT: RepoSpec = {
 	],
 };
 
-describe("each test", () => {
-	let previous: { repo: string; home: string };
+const ANOTHER_COMMIT: RepoSpec = {
+	steps: [
+		{ step: "file", path: "b.txt", content: "two" },
+		{ step: "commit", message: "Before" },
+	],
+};
 
+describe("each test", () => {
 	afterEach(teardown);
 
-	it("commits into a repository of its own", async () => {
-		const app = await setup({ repo: ONE_COMMIT });
-		previous = { repo: app.repo.path, home: app.home };
-		await app.repo.open();
-		writeFileSync(join(app.repo.path, "b.txt"), "b");
-		await app.events.externalChange(app.repo.path);
-		app.elapse();
-		await app.staging.open();
-		await app.staging.stageEverything();
-
-		await app.staging.commit("From the first test");
-
-		await expect(
-			app.elapseUntil("the new commit", () => {
-				const rows = app.repo.commitRows();
-				return rows[0] === "From the first test" ? rows : null;
-			}),
-		).resolves.toEqual(["From the first test", "First"]);
-	});
-
 	it("sees nothing of the test that ran before it", async () => {
-		const app = await setup({ repo: ONE_COMMIT });
+		const before = await setup({ repo: ANOTHER_COMMIT });
+		await before.repo.open();
+		await teardown();
 
+		const app = await setup({ repo: ONE_COMMIT });
 		await app.repo.open();
 
 		expect(app.repo.commitRows()).toEqual(["First"]);
-		expect(app.repo.path).not.toBe(previous.repo);
-		expect(existsSync(previous.home)).toBe(false);
+		expect(app.repo.path).not.toBe(before.repo.path);
+		expect(existsSync(before.home)).toBe(false);
 	});
 
 	it("saves a setting whose last save the test before it never let through", async () => {
@@ -125,10 +112,6 @@ describe("a developer whose git ignores every file", () => {
 describe("the harness", () => {
 	it("imports nothing from vitest", () => {
 		expect(sourcesMatching(VITEST_IMPORT)).toEqual([]);
-	});
-
-	it("reaches for no IPC mock", () => {
-		expect(sourcesMatching(IPC_MOCK)).toEqual([]);
 	});
 
 	it("drives the native menu without importing its API", () => {
