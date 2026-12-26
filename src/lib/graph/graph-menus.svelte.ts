@@ -85,25 +85,29 @@ export class GraphMenus {
 	readonly ofCommit = (event: MouseEvent, commit: GraphCommit): void => {
 		event.preventDefault();
 		if (!commit.is_stash) {
-			void showCommitMenu(commit, this.#commitView());
+			void showCommitMenu(commit, this.#commitView(), event);
 		} else if (this.#stashOids === null || this.#stashOids.has(commit.oid)) {
-			void showStashMenu(this.view.repository(), commit);
+			void showStashMenu(this.view.repository(), commit, event);
 		}
 	};
 
 	readonly ofRef = (event: MouseEvent, ref: GraphRef): void => {
 		event.preventDefault();
 		event.stopPropagation();
-		void showRefMenu(ref, {
-			repoPath: this.view.repository(),
-			head: this.#checkedOut,
-			remoteState: this.view.remoteState(),
-			openMessageEditor: this.view.messageEditor(),
-			openRebaseEditor: this.view.rebaseEditor(),
-			ask: this.#ask,
-			checkOut: this.#checkOut,
-			onScreen: () => this.#onScreen,
-		});
+		void showRefMenu(
+			ref,
+			{
+				repoPath: this.view.repository(),
+				head: this.#checkedOut,
+				remoteState: this.view.remoteState(),
+				openMessageEditor: this.view.messageEditor(),
+				openRebaseEditor: this.view.rebaseEditor(),
+				ask: this.#ask,
+				checkOut: this.#checkOut,
+				onScreen: () => this.#onScreen,
+			},
+			event,
+		);
 	};
 
 	readonly checkOut = (event: MouseEvent, ref: BranchRef): void => {

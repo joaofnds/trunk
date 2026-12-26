@@ -141,14 +141,14 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 				else tabs.close(id);
 			}}
 			onnew={() => tabs.add()}
-			oncontextmenu={(id) => showTabMenu(tabs, id)}
+			oncontextmenu={(id, event) => showTabMenu(tabs, id, event)}
 			onauxclose={(id) => tabs.close(id)}
 			onarrange={(strip) => tabs.arrange(strip)}
 			onungroup={(id) => tabs.ungroup(id)}
 			onfold={(id) => tabs.fold(id)}
 			onclosegroup={(id) => tabs.closeGroup(id)}
 			onreopen={(id) => tabs.reopenGroup(id)}
-			onclosedmenu={(id) => showClosedGroupMenu(tabs, id)}
+			onclosedmenu={(id, event) => showClosedGroupMenu(tabs, id, event)}
 			bind:editing={tabs.editingGroup}
 		/>
 		<div data-tauri-drag-region class="flex-1 min-w-6 h-full"></div>

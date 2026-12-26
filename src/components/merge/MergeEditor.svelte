@@ -99,14 +99,14 @@ function openPathMenu(event: MouseEvent) {
 	if (!open || file.loading) return;
 
 	const fromKeyboard = event.type === "click" && event.detail === 0;
-	const anchor =
+	const opener =
 		fromKeyboard && event.currentTarget instanceof HTMLElement
 			? event.currentTarget.getBoundingClientRect()
-			: undefined;
+			: event;
 	void showFilePathMenu({
 		repoPath: open.repo,
 		path: open.path,
-		anchor,
+		opener,
 	}).catch((e) => reportErrorToast(e, "Could not open path menu"));
 }
 </script>

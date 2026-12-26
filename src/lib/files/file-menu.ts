@@ -1,5 +1,5 @@
 import { copyText } from "../clipboard.js";
-import { type MenuAction, popupMenu } from "../native-menu.js";
+import { type MenuAction, type MenuOpener, popupMenu } from "../native-menu.js";
 import { absolutePath } from "../path.js";
 
 interface PathMenuEntry {
@@ -41,13 +41,13 @@ export async function showFilePathMenu({
 	repoPath,
 	path,
 	oldPath = null,
-	anchor,
+	opener,
 	onfilehistory,
 }: {
 	repoPath: string;
 	path: string;
 	oldPath?: string | null;
-	anchor: DOMRect | undefined;
+	opener: MenuOpener;
 	onfilehistory?: (() => void) | undefined;
 }) {
 	const history: MenuAction[] = onfilehistory
@@ -55,5 +55,5 @@ export async function showFilePathMenu({
 		: [];
 	const copies = pathMenuEntriesOf({ repoPath, path, oldPath }).map(copyEntry);
 
-	await popupMenu([[...history, ...copies]], anchor);
+	await popupMenu([[...history, ...copies]], opener);
 }

@@ -9,7 +9,7 @@ export async function copySha(oid: string): Promise<void> {
 
 export async function showCopyShaMenu(event: MouseEvent, oid: string) {
 	event.preventDefault();
-	await popupMenu([[{ text: "Copy SHA", action: () => copySha(oid) }]]);
+	await popupMenu([[{ text: "Copy SHA", action: () => copySha(oid) }]], event);
 }
 
 export async function copyText(text: string, shown = text): Promise<void> {

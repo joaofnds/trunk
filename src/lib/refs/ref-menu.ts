@@ -3,7 +3,7 @@ import type { BranchName } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import type { FormRequest } from "../form-request.js";
 import type { OpenMessageEditor } from "../message-editor.js";
-import { type MenuGroup, popupMenu } from "../native-menu.js";
+import { type MenuGroup, type MenuOpener, popupMenu } from "../native-menu.js";
 import type { RemoteState } from "../remote/remote-state.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import { deleteBranch } from "./branch-delete.js";
@@ -43,14 +43,15 @@ interface RefMenuView {
 export async function showRefMenu(
 	ref: GraphRef,
 	view: RefMenuView,
+	opener: MenuOpener,
 ): Promise<void> {
 	if (ref.refType === "LocalBranch") {
 		const groups = await localBranchGroups(ref, view);
-		await popupMenu(groups);
+		await popupMenu(groups, opener);
 	} else if (ref.refType === "RemoteBranch") {
-		await popupMenu(remoteBranchGroups(ref, view));
+		await popupMenu(remoteBranchGroups(ref, view), opener);
 	} else if (ref.refType === "Tag") {
-		await showTagMenu(ref.shown, view);
+		await showTagMenu(ref.shown, view, opener);
 	}
 }
 
@@ -125,11 +126,13 @@ function together(ref: BranchRef, view: RefMenuView): MenuGroup {
 async function showTagMenu(
 	tag: TagName,
 	{ repoPath, remoteState }: RefMenuView,
+	opener: MenuOpener,
 ): Promise<void> {
 	const remotes = await listRemotes(repoPath);
 	await popupTagMenu(
 		tagMenuEntriesOf(tag, remotes, remoteState.running !== null),
 		(action) => runTagAction(repoPath, tag, action, remoteState),
+		opener,
 	);
 }
 

@@ -363,6 +363,7 @@ function showBlockMenu(event: MouseEvent, source: BlockSource) {
 	event.preventDefault();
 
 	showBlockSourceMenu({
+		opener: event,
 		show: () => jump.toBlock(source),
 		copies: !(window.getSelection()?.isCollapsed ?? true),
 	}).catch((error) => reportErrorToast(error, "Could not show the menu"));

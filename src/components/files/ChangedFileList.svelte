@@ -44,13 +44,9 @@ let tree = $state<TreeFileList | null>(null);
 const filterPaths = $derived(createPathFilter(files));
 const matches = $derived(filterPaths(query));
 
-function showContextMenu(
-	anchor: DOMRect | undefined,
-	path: FileKey,
-	file: FileStatus,
-) {
+function showContextMenu(event: MouseEvent, path: FileKey, file: FileStatus) {
 	void showFilePathMenu({
-		anchor,
+		opener: event,
 		repoPath,
 		path,
 		oldPath: file.old_path,

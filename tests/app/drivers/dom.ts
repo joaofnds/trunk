@@ -119,6 +119,22 @@ export async function openContextMenu(
 	);
 }
 
+export type MenuKey = "Shift+F10" | "ContextMenu";
+
+/** Presses a menu key on `target` and answers whether the app took it. */
+export function pressMenuKey(target: HTMLElement, key: MenuKey): boolean {
+	target.focus();
+	const press = new KeyboardEvent("keydown", {
+		key: key === "Shift+F10" ? "F10" : key,
+		shiftKey: key === "Shift+F10",
+		bubbles: true,
+		cancelable: true,
+	});
+	target.dispatchEvent(press);
+
+	return press.defaultPrevented;
+}
+
 export function visible(element: HTMLElement): boolean {
 	for (
 		let node: HTMLElement | null = element;

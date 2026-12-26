@@ -4,8 +4,10 @@ import {
 	type CommentBadge,
 	commentBadgeIn,
 	fileRowAt,
+	type MenuKey,
 	openContextMenu,
 	outsideInert,
+	pressMenuKey,
 	textOf,
 } from "./dom.js";
 
@@ -104,21 +106,13 @@ export class CommitDetailDriver {
 		button.click();
 	}
 
-	async openFileMenuWithKey(key: "Shift+F10" | "ContextMenu"): Promise<void> {
+	async openFileMenuWithKey(key: MenuKey): Promise<void> {
 		const list = await waitFor("the selected commit's file list", () =>
 			document.querySelector<HTMLElement>(
 				'[data-testid="commit-detail"] :is([role="tree"], [role="listbox"])',
 			),
 		);
-		list.focus();
-		list.dispatchEvent(
-			new KeyboardEvent("keydown", {
-				key: key === "Shift+F10" ? "F10" : key,
-				shiftKey: key === "Shift+F10",
-				bubbles: true,
-				cancelable: true,
-			}),
-		);
+		pressMenuKey(list, key);
 
 		await waitFor(
 			"the focused file's context menu",

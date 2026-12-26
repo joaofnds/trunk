@@ -11,7 +11,7 @@ function openMenu(event: MouseEvent) {
 	if (!(event.target instanceof Node) || !header.contains(event.target)) return;
 
 	event.preventDefault();
-	void columns.openMenu();
+	void columns.openMenu(event);
 }
 </script>
 

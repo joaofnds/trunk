@@ -36,12 +36,15 @@ const hover = $derived(
 
 async function showMenu(event: MouseEvent) {
 	event.preventDefault();
-	await popupMenu([
+	await popupMenu(
 		[
-			{ text: "Show in graph", action: onshowcommit },
-			{ text: "Copy SHA", action: () => copySha(change.commit) },
+			[
+				{ text: "Show in graph", action: onshowcommit },
+				{ text: "Copy SHA", action: () => copySha(change.commit) },
+			],
 		],
-	]);
+		event,
+	);
 }
 </script>
 

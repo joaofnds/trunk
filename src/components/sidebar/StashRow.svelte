@@ -28,16 +28,19 @@ async function openMenu(event: MouseEvent) {
 	event.preventDefault();
 	const { oid, name: message } = stash;
 
-	await popupMenu([
+	await popupMenu(
 		[
-			{ text: "Pop", action: () => popStash(repoPath, { oid }) },
-			{ text: "Apply", action: () => applyStash(repoPath, { oid }) },
-			{
-				text: "Drop",
-				action: () => dropStash(repoPath, { oid, message }),
-			},
+			[
+				{ text: "Pop", action: () => popStash(repoPath, { oid }) },
+				{ text: "Apply", action: () => applyStash(repoPath, { oid }) },
+				{
+					text: "Drop",
+					action: () => dropStash(repoPath, { oid, message }),
+				},
+			],
 		],
-	]);
+		event,
+	);
 }
 </script>
 

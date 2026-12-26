@@ -5,7 +5,7 @@ import { reportErrorToast } from "../error-report.js";
 import type { FormRequest } from "../form-request.js";
 import { safeInvoke } from "../invoke.js";
 import type { OpenMessageEditor } from "../message-editor.js";
-import { type MenuGroup, popupMenu } from "../native-menu.js";
+import { type MenuGroup, type MenuOpener, popupMenu } from "../native-menu.js";
 import { integrationEntries } from "../refs/branch-menu.js";
 import { canFastForward } from "../refs/fast-forward.js";
 import { applyStash, dropStash, popStash } from "../staging/stash-actions.js";
@@ -48,33 +48,41 @@ const RESET_MODES: readonly { text: string; mode: ResetMode }[] = [
 export async function showCommitMenu(
 	commit: GraphCommit,
 	view: CommitMenuView,
+	opener: MenuOpener,
 ): Promise<void> {
-	await popupMenu([
-		branchGroup(commit, view),
-		moveBranchGroup(commit, view),
-		compareGroup(commit, view),
-		reviewGroup(commit, view),
-		copyGroup(commit, view),
-		createGroup(commit, view),
-		applyGroup(commit, view),
-		resetGroup(commit, view),
-	]);
+	await popupMenu(
+		[
+			branchGroup(commit, view),
+			moveBranchGroup(commit, view),
+			compareGroup(commit, view),
+			reviewGroup(commit, view),
+			copyGroup(commit, view),
+			createGroup(commit, view),
+			applyGroup(commit, view),
+			resetGroup(commit, view),
+		],
+		opener,
+	);
 }
 
 export async function showStashMenu(
 	repoPath: string,
 	{ oid, summary }: GraphCommit,
+	opener: MenuOpener,
 ): Promise<void> {
-	await popupMenu([
+	await popupMenu(
 		[
-			{ text: "Pop", action: () => popStash(repoPath, { oid }) },
-			{ text: "Apply", action: () => applyStash(repoPath, { oid }) },
-			{
-				text: "Drop",
-				action: () => dropStash(repoPath, { oid, message: summary }),
-			},
+			[
+				{ text: "Pop", action: () => popStash(repoPath, { oid }) },
+				{ text: "Apply", action: () => applyStash(repoPath, { oid }) },
+				{
+					text: "Drop",
+					action: () => dropStash(repoPath, { oid, message: summary }),
+				},
+			],
 		],
-	]);
+		opener,
+	);
 }
 
 function branchGroup(commit: GraphCommit, view: CommitMenuView): MenuGroup {

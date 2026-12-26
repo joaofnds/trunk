@@ -35,7 +35,7 @@ const clock = getMinuteClock();
 
 function showMenu(event: MouseEvent, change: LineAuthor) {
 	event.preventDefault();
-	void showBlameRunMenu({ change, onopen, onbefore });
+	void showBlameRunMenu({ opener: event, change, onopen, onbefore });
 }
 
 const author = $derived(

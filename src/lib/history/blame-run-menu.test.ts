@@ -5,6 +5,7 @@ import { pathKey } from "../files/file-status.js";
 import { showBlameRunMenu } from "./blame-run-menu.js";
 import type { LineAuthor } from "./line-author.js";
 
+const CLICK = new MouseEvent("contextmenu");
 const CHANGE = aLineAuthor("Ana Lima", {
 	commit: "fade",
 	path: pathKey("src/backoff.ts"),
@@ -18,6 +19,7 @@ describe("showBlameRunMenu", () => {
 
 	it("offers the change and the file before it", async () => {
 		await showBlameRunMenu({
+			opener: CLICK,
 			change: CHANGE,
 			onopen: () => {},
 			onbefore: () => {},
@@ -35,6 +37,7 @@ describe("showBlameRunMenu", () => {
 		const opened: LineAuthor[] = [];
 		const before: LineAuthor[] = [];
 		await showBlameRunMenu({
+			opener: CLICK,
 			change: CHANGE,
 			onopen: (author) => opened.push(author),
 			onbefore: (author) => before.push(author),
@@ -47,6 +50,7 @@ describe("showBlameRunMenu", () => {
 
 	it("offers no file before a change that had no parent", async () => {
 		await showBlameRunMenu({
+			opener: CLICK,
 			change: aLineAuthor("Ana Lima", null),
 			onopen: () => {},
 			onbefore: () => {},

@@ -8,6 +8,7 @@ import { setPageZoom } from "./page-zoom.js";
 const HOSTILE = "Push \u202eniam\u202c to origin\u2028Delete main";
 const SHOWN = "Push \ufffdniam\ufffd to origin\ufffdDelete main";
 const NOTHING = () => {};
+const CLICK = new MouseEvent("contextmenu", { clientX: 40, clientY: 60 });
 
 describe("popupMenu", () => {
 	let host: RepositoryReadHost;
@@ -16,16 +17,19 @@ describe("popupMenu", () => {
 	});
 
 	it("divides the groups that hold an entry", async () => {
-		await popupMenu([
-			[],
-			[{ text: "Stage", action: NOTHING }],
-			[],
+		await popupMenu(
 			[
-				{ text: "Copy path", action: NOTHING },
-				{ text: "Discard", action: NOTHING },
+				[],
+				[{ text: "Stage", action: NOTHING }],
+				[],
+				[
+					{ text: "Copy path", action: NOTHING },
+					{ text: "Discard", action: NOTHING },
+				],
+				[],
 			],
-			[],
-		]);
+			CLICK,
+		);
 
 		expect(host.contextMenu.groups()).toEqual([
 			["Stage"],
@@ -34,20 +38,25 @@ describe("popupMenu", () => {
 	});
 
 	describe("in a window zoomed to one and a half", () => {
+		const groups = [[{ text: "Stage", action: NOTHING }]];
 		beforeEach(() => setPageZoom(1.5));
 		afterEach(() => setPageZoom(1));
 
-		it("opens under the control that asked for it", async () => {
-			const control = new DOMRect(20, 10, 80, 30);
+		it("opens at the click", async () => {
+			await popupMenu(groups, CLICK);
 
-			await popupMenu([[{ text: "Stage", action: NOTHING }]], control);
+			expect(host.contextMenu.openedAt).toEqual({ Logical: { x: 60, y: 90 } });
+		});
+
+		it("opens under the control that asked for it", async () => {
+			await popupMenu(groups, new DOMRect(20, 10, 80, 30));
 
 			expect(host.contextMenu.openedAt).toEqual({ Logical: { x: 30, y: 60 } });
 		});
 	});
 
 	it("frees the menu once it closes", async () => {
-		await popupMenu([[{ text: "Stage", action: NOTHING }]]);
+		await popupMenu([[{ text: "Stage", action: NOTHING }]], CLICK);
 
 		expect(host.contextMenu.allFreed).toBe(true);
 	});
@@ -59,16 +68,17 @@ describe("popupMenu", () => {
 	])(
 		"replaces the characters that would change the layout of %s",
 		async (_what, entry) => {
-			await popupMenu([[entry]]);
+			await popupMenu([[entry]], CLICK);
 
 			expect(host.contextMenu.groups()).toEqual([[SHOWN]]);
 		},
 	);
 
 	it("replaces the characters that would change the layout of an entry in a fold", async () => {
-		await popupMenu([
-			[{ text: "Reset...", groups: [[{ text: HOSTILE, action: NOTHING }]] }],
-		]);
+		await popupMenu(
+			[[{ text: "Reset...", groups: [[{ text: HOSTILE, action: NOTHING }]] }]],
+			CLICK,
+		);
 
 		expect(host.contextMenu.within("Reset...")).toEqual([SHOWN]);
 	});
@@ -76,13 +86,16 @@ describe("popupMenu", () => {
 	it("keeps a long label whole, since cutting it could drop the remote it names", async () => {
 		const label = `Delete ${"t".repeat(80)} from upstream`;
 
-		await popupMenu([[{ text: label, action: NOTHING }]]);
+		await popupMenu([[{ text: label, action: NOTHING }]], CLICK);
 
 		expect(host.contextMenu.groups()).toEqual([[label]]);
 	});
 
 	it("shows an entry that is off as off", async () => {
-		await popupMenu([[{ text: "Pull", enabled: false, action: NOTHING }]]);
+		await popupMenu(
+			[[{ text: "Pull", enabled: false, action: NOTHING }]],
+			CLICK,
+		);
 
 		expect(host.contextMenu.items()).toEqual([
 			{ label: "Pull", enabled: false },
@@ -91,19 +104,22 @@ describe("popupMenu", () => {
 
 	it("runs the action of the entry chosen in a fold", async () => {
 		const ran: string[] = [];
-		await popupMenu([
+		await popupMenu(
 			[
-				{
-					text: "Reset...",
-					groups: [
-						[
-							{ text: "Soft", action: () => ran.push("soft") },
-							{ text: "Hard", action: () => ran.push("hard") },
+				[
+					{
+						text: "Reset...",
+						groups: [
+							[
+								{ text: "Soft", action: () => ran.push("soft") },
+								{ text: "Hard", action: () => ran.push("hard") },
+							],
 						],
-					],
-				},
+					},
+				],
 			],
-		]);
+			CLICK,
+		);
 
 		host.contextMenu.choose("Hard");
 
@@ -112,7 +128,7 @@ describe("popupMenu", () => {
 
 	describe("when an entry's action fails", () => {
 		async function chosen(text: string, action: () => unknown) {
-			await popupMenu([[{ text, action }]]);
+			await popupMenu([[{ text, action }]], CLICK);
 			host.contextMenu.choose(text);
 			await repliesShown();
 		}

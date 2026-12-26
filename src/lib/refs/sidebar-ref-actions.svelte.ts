@@ -72,21 +72,25 @@ export class SidebarRefActions {
 		return outcome === "checked-out";
 	}
 
-	openMenu(ref: ListedRef): Promise<void> {
+	openMenu(ref: ListedRef, opener: MouseEvent): Promise<void> {
 		const { head, remoteState, openMessageEditor, openRebaseEditor } =
 			this.#view;
 
-		return showRefMenu(ref, {
-			repoPath: this.#path,
-			head,
-			remoteState,
-			openMessageEditor,
-			openRebaseEditor,
-			ask: (form) => {
-				this.form = form;
+		return showRefMenu(
+			ref,
+			{
+				repoPath: this.#path,
+				head,
+				remoteState,
+				openMessageEditor,
+				openRebaseEditor,
+				ask: (form) => {
+					this.form = form;
+				},
+				checkOut: (branch) => this.checkOut(branch),
+				onScreen: () => !this.#closed,
 			},
-			checkOut: (branch) => this.checkOut(branch),
-			onScreen: () => !this.#closed,
-		});
+			opener,
+		);
 	}
 }

@@ -374,6 +374,7 @@ $effect(() => {
 	style:--column-sha-width="{columns.widths.sha}px"
 	tabindex="0"
 	role="listbox"
+	aria-label="Commits"
 	aria-multiselectable="true"
 	bind:this={containerRef}
 	onkeydown={handleKeydown}

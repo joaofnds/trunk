@@ -147,10 +147,10 @@ export function preserveViewportForBulkChange(expanded: boolean) {
 			}}
 			loadingFiles={busy}
 			onfileclick={(path) => onselect(path, section)}
-			onfilecontextmenu={(anchor, _path, file) =>
-				menus.openFile(section, file, anchor)}
-			ondirectorycontextmenu={(anchor, directory) =>
-				menus.openFolder(section, directory, anchor)}
+			onfilecontextmenu={(event, _path, file) =>
+				menus.openFile(section, file, event)}
+			ondirectorycontextmenu={(event, directory) =>
+				menus.openFolder(section, directory, event)}
 			selectedPath={selected?.kind === section ? selected.path : null}
 			commentTallies={fileTalliesForOid(commentTallies, oid)}
 		/>

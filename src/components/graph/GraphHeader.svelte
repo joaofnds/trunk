@@ -104,16 +104,19 @@ export async function openMenu(event: MouseEvent) {
 	}
 
 	event.preventDefault();
-	await popupMenu([
-		HEADERS.map(({ key, label }) => ({
-			text: label,
-			checked: columns.visible[key],
-			enabled: key !== "message",
-			action: () => {
-				if (key !== "message") columns.toggle(key);
-			},
-		})),
-	]);
+	await popupMenu(
+		[
+			HEADERS.map(({ key, label }) => ({
+				text: label,
+				checked: columns.visible[key],
+				enabled: key !== "message",
+				action: () => {
+					if (key !== "message") columns.toggle(key);
+				},
+			})),
+		],
+		event,
+	);
 }
 
 function refit(column: SizedColumn) {

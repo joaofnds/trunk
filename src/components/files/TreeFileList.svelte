@@ -32,14 +32,11 @@ interface Props {
 	loadingFiles?: ReadonlySet<string>;
 	onfileclick: (path: FileKey) => void;
 	onfilecontextmenu: (
-		anchor: DOMRect | undefined,
+		event: MouseEvent,
 		path: FileKey,
 		status: FileStatus,
 	) => void;
-	ondirectorycontextmenu?: (
-		anchor: DOMRect | undefined,
-		dirPath: FileKey,
-	) => void;
+	ondirectorycontextmenu?: (event: MouseEvent, dirPath: FileKey) => void;
 	selectedPath: string | null;
 	commentTallies: TallyMap;
 }
@@ -140,11 +137,6 @@ function handleKeydown(e: KeyboardEvent) {
 	const { index, row } = cursor;
 	if (!row) return;
 
-	if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
-		openMenu(e, row);
-		return;
-	}
-
 	// A directory's button holds the focus once clicked and answers Enter and
 	// Space itself, so the list leaves those two to it.
 	const fromRow = e.target !== e.currentTarget;
@@ -192,19 +184,6 @@ function press(e: KeyboardEvent, row: FlatRow) {
 
 	e.preventDefault();
 }
-
-function openMenu(e: KeyboardEvent, row: FlatRow) {
-	const anchor = list
-		?.querySelector('[aria-selected="true"]')
-		?.getBoundingClientRect();
-	if (row.type === "file") {
-		e.preventDefault();
-		onfilecontextmenu(anchor, row.node.path, row.node.file);
-	} else if (ondirectorycontextmenu) {
-		e.preventDefault();
-		ondirectorycontextmenu(anchor, row.node.path);
-	}
-}
 </script>
 
 {#snippet builtRows()}
@@ -227,7 +206,7 @@ function openMenu(e: KeyboardEvent, row: FlatRow) {
 					run: () => staging.onfolder(row.node.path),
 				}}
 				oncontextmenu={ondirectorycontextmenu
-					? () => ondirectorycontextmenu(undefined, row.node.path)
+					? (event) => ondirectorycontextmenu(event, row.node.path)
 					: undefined}
 				{commentTallies}
 				isLoading={rows.holdsBusyFile(row.node)}
@@ -246,8 +225,8 @@ function openMenu(e: KeyboardEvent, row: FlatRow) {
 					onfileclick(row.node.path);
 				}}
 				onfocus={takeFocus}
-				oncontextmenu={() =>
-					onfilecontextmenu(undefined, row.node.path, row.node.file)}
+				oncontextmenu={(event) =>
+					onfilecontextmenu(event, row.node.path, row.node.file)}
 				depth={treeMode ? row.depth : 0}
 				selected={isMarked(i, row)}
 				commentTally={commentTallies.get(row.node.path) ?? null}

@@ -1,11 +1,13 @@
-import { type MenuAction, popupMenu } from "../native-menu.js";
+import { type MenuAction, type MenuOpener, popupMenu } from "../native-menu.js";
 import type { LineAuthor } from "./line-author.js";
 
 export async function showBlameRunMenu({
+	opener,
 	change,
 	onopen,
 	onbefore,
 }: {
+	opener: MenuOpener;
 	change: LineAuthor;
 	onopen: (author: LineAuthor) => void;
 	onbefore: ((author: LineAuthor) => void) | undefined;
@@ -20,5 +22,5 @@ export async function showBlameRunMenu({
 		});
 	}
 
-	await popupMenu([entries]);
+	await popupMenu([entries], opener);
 }

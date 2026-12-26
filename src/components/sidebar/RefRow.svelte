@@ -37,7 +37,7 @@ const isTag = $derived(ref.refType === "Tag");
 	{behind}
 	onclick={() => actions.goTo(ref.refName)}
 	ondblclick={checksOut(ref) ? () => actions.checkOut(ref) : undefined}
-	oncontextmenu={() => actions.openMenu(ref)}
+	oncontextmenu={(event) => actions.openMenu(ref, event)}
 	hidden={hidden.isHidden(ref)}
 	ontogglevisibility={ref.isHead ? undefined : () => hidden.toggle([ref])}
 />

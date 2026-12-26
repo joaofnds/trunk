@@ -118,14 +118,17 @@ export class RebaseColumns {
 		);
 	}
 
-	openMenu(): Promise<void> {
-		return popupMenu([
-			COLUMNS.map(({ column, label }) => ({
-				text: label,
-				checked: this.shows(column),
-				action: () => this.#toggle(column),
-			})),
-		]);
+	openMenu(opener: MouseEvent): Promise<void> {
+		return popupMenu(
+			[
+				COLUMNS.map(({ column, label }) => ({
+					text: label,
+					checked: this.shows(column),
+					action: () => this.#toggle(column),
+				})),
+			],
+			opener,
+		);
 	}
 
 	#toggle(column: Column): void {

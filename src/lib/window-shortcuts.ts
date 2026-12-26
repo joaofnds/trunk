@@ -1,4 +1,5 @@
 import { onMount } from "svelte";
+import { openFocusedMenu } from "./focused-menu.js";
 import { focusInEditable, keyChord, keyInDialog, onMac } from "./keyboard.js";
 import type { PaneLayout } from "./repo/pane-layout.svelte.js";
 import type { WindowZoom } from "./settings/window-zoom.svelte.js";
@@ -50,6 +51,8 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map([
 	["Ctrl+k", toggleDetailPane],
 	["Meta+,", openSettings],
 	["Ctrl+,", openSettings],
+	["Shift+F10", openFocusedMenu],
+	["ContextMenu", openFocusedMenu],
 ]);
 
 const TAB_CHORD = /^Meta\+([1-9])$/;
@@ -100,10 +103,12 @@ function closesTab(chord: string): boolean {
 function leaveOpen(): void {}
 
 /** Whether a text field answers a chord itself. On macOS a Ctrl+letter chord is
- *  the field's own line editing, as Ctrl+A and Ctrl+E are. */
+ *  the field's own line editing, as Ctrl+A and Ctrl+E are. Elsewhere the menu key
+ *  opens the field's own menu of cut, copy and paste. */
 function fieldTakes(chord: string): boolean {
 	return (
 		COMMANDS.get(chord) === pickRecent ||
+		COMMANDS.get(chord) === openFocusedMenu ||
 		(onMac() && /^Ctrl\+[a-z]$/.test(chord))
 	);
 }

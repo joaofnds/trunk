@@ -3,7 +3,7 @@ import { sidesOf } from "../files/diff-sides.js";
 import { copyEntry, pathMenuEntriesOf } from "../files/file-menu.js";
 import { displayPath, type FileKey, fileKey } from "../files/file-status.js";
 import { type ShownFile, shownFileOf } from "../files/shown-file.js";
-import { type MenuGroup, popupMenu } from "../native-menu.js";
+import { type MenuGroup, type MenuOpener, popupMenu } from "../native-menu.js";
 import { isUntracked } from "./file-discard.js";
 import type { StagingActions } from "./staging-actions.svelte.js";
 import type { StagingLists } from "./staging-lists.svelte.js";
@@ -25,24 +25,24 @@ export class StagingMenus {
 	async openFile(
 		section: StagingSection,
 		file: FileStatus,
-		anchor: DOMRect | undefined,
+		opener: MenuOpener,
 	): Promise<void> {
 		const groups =
 			section === "conflicted"
 				? await this.#ofConflict(fileKey(file))
 				: this.#ofFile(section, file);
 
-		await popupMenu(groups, anchor);
+		await popupMenu(groups, opener);
 	}
 
 	openFolder(
 		section: StagingSection,
 		directory: FileKey,
-		anchor: DOMRect | undefined,
+		opener: MenuOpener,
 	): Promise<void> {
 		return popupMenu(
 			[this.#copies(directory), this.#ofFolder(section, directory)],
-			anchor,
+			opener,
 		);
 	}
 

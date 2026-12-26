@@ -30,6 +30,9 @@ export type MenuEntry = MenuAction | MenuFold | SystemEntry;
 
 export type MenuGroup = readonly MenuEntry[];
 
+/** The right-click that asked for a menu, or the box of the control it hangs from. */
+export type MenuOpener = MouseEvent | DOMRect;
+
 type NativeEntry =
 	| CheckMenuItemOptions
 	| MenuItemOptions
@@ -37,8 +40,8 @@ type NativeEntry =
 	| SubmenuOptions;
 
 /**
- * Opens `groups` as a native context menu, at the pointer or under `anchor`, and
- * settles once it has closed. A group with no entry draws nothing.
+ * Opens `groups` as a native context menu, at the click or under the control that
+ * asked for it, and settles once it has closed. A group with no entry draws nothing.
  *
  * The menu crosses to the native side whole, in one call, and is freed whole
  * once it closes. The menu API loads on the first menu rather than with the
@@ -46,22 +49,26 @@ type NativeEntry =
  */
 export async function popupMenu(
 	groups: readonly MenuGroup[],
-	anchor?: DOMRect | undefined,
+	opener: MenuOpener,
 ): Promise<void> {
 	const menus = await import("@tauri-apps/api/menu");
 	const menu = await menus.Menu.new({ items: nativeEntries(groups) });
 	try {
-		await menu.popup(anchor && under(anchor));
+		await menu.popup(placeOf(opener));
 	} finally {
 		await menu.close();
 	}
 }
 
 /** The page measures in CSS pixels and the window in units the zoom leaves alone. */
-function under(anchor: DOMRect): LogicalPosition {
+function placeOf(opener: MenuOpener): LogicalPosition {
 	const zoom = pageZoom();
+	const [x, y] =
+		opener instanceof MouseEvent
+			? [opener.clientX, opener.clientY]
+			: [opener.left, opener.bottom];
 
-	return new LogicalPosition(anchor.left * zoom, anchor.bottom * zoom);
+	return new LogicalPosition(x * zoom, y * zoom);
 }
 
 function nativeEntries(groups: readonly MenuGroup[]): NativeEntry[] {
