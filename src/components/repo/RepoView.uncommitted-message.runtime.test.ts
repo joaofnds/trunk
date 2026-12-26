@@ -9,6 +9,7 @@ import {
 	writeSummary,
 } from "../../__tests__/helpers/repo/row-message.js";
 import { getCommitDraft } from "../../lib/staging/commit-drafts.js";
+import RepoView from "./RepoView.svelte";
 
 let host: RepoViewSelection;
 
@@ -17,129 +18,131 @@ beforeEach(() => {
 	host.seedUncommittedChanges();
 });
 
-describe("RepoView the message of the uncommitted changes", () => {
-	it("reads as the draft while it is typed", async () => {
-		await host.openRepository();
+describe(RepoView, () => {
+	describe("the message of the uncommitted changes", () => {
+		it("reads as the draft while it is typed", async () => {
+			await host.openRepository();
 
-		await writeSummary("feat: live label");
+			await writeSummary("feat: live label");
 
-		expect(await rowMessage()).toHaveTextContent("feat: live label");
-	});
-
-	it("reads as no message while the draft holds only spaces", async () => {
-		await host.openRepository();
-
-		await writeSummary("   ");
-
-		expect(await rowMessage()).toHaveTextContent("// WIP");
-	});
-
-	it("leads from a selected commit to the draft's summary", async () => {
-		await host.openRepository();
-		await writeSummary("fix: draft");
-		await host.show("first");
-
-		await pressRowMessage();
-
-		expect(draftSummary()).toHaveFocus();
-		expect(draftSummary()).toHaveValue("fix: draft");
-	});
-
-	it("opens a collapsed detail pane before the summary takes the focus", async () => {
-		const view = await host.openRepository({ detailPaneCollapsed: true });
-		const reachableAtFocus: boolean[] = [];
-		draftSummary().addEventListener("focus", () =>
-			reachableAtFocus.push(draftSummary().closest("[inert]") === null),
-		);
-
-		await pressRowMessage();
-
-		expect(view.panes.detailPane.collapsed).toBe(false);
-		expect(reachableAtFocus).toEqual([true]);
-	});
-
-	it("shows its pencil while the draft's summary has the focus", async () => {
-		await host.openRepository();
-
-		await pressRowMessage();
-
-		expect(screen.getByTestId("wip-edit-mark")).toHaveClass("text-accent");
-	});
-
-	it("keeps an amend being written across a look at a commit", async () => {
-		host.seedResponse("get_head_commit_message", {
-			oid: "head-oid",
-			message: "feat: as committed\n",
+			expect(await rowMessage()).toHaveTextContent("feat: live label");
 		});
-		await host.openRepository();
-		await fireEvent.click(await screen.findByRole("tab", { name: "Amend" }));
-		await repliesShown();
-		await writeSummary("feat: as amended");
-		await host.show("first");
 
-		await host.pressUncommittedChanges();
+		it("reads as no message while the draft holds only spaces", async () => {
+			await host.openRepository();
 
-		expect(screen.getByRole("tab", { name: "Amend" })).toHaveAttribute(
-			"aria-selected",
-			"true",
-		);
-		expect(draftSummary()).toHaveValue("feat: as amended");
-	});
+			await writeSummary("   ");
 
-	describe("typed just before the view closes", () => {
-		it("is saved as the draft", async () => {
-			const view = await host.openRepository();
-			await writeSummary("feat: last words");
+			expect(await rowMessage()).toHaveTextContent("// WIP");
+		});
 
-			view.unmount();
+		it("leads from a selected commit to the draft's summary", async () => {
+			await host.openRepository();
+			await writeSummary("fix: draft");
+			await host.show("first");
+
+			await pressRowMessage();
+
+			expect(draftSummary()).toHaveFocus();
+			expect(draftSummary()).toHaveValue("fix: draft");
+		});
+
+		it("opens a collapsed detail pane before the summary takes the focus", async () => {
+			const view = await host.openRepository({ detailPaneCollapsed: true });
+			const reachableAtFocus: boolean[] = [];
+			draftSummary().addEventListener("focus", () =>
+				reachableAtFocus.push(draftSummary().closest("[inert]") === null),
+			);
+
+			await pressRowMessage();
+
+			expect(view.panes.detailPane.collapsed).toBe(false);
+			expect(reachableAtFocus).toEqual([true]);
+		});
+
+		it("shows its pencil while the draft's summary has the focus", async () => {
+			await host.openRepository();
+
+			await pressRowMessage();
+
+			expect(screen.getByTestId("wip-edit-mark")).toHaveClass("text-accent");
+		});
+
+		it("keeps an amend being written across a look at a commit", async () => {
+			host.seedResponse("get_head_commit_message", {
+				oid: "head-oid",
+				message: "feat: as committed\n",
+			});
+			await host.openRepository();
+			await fireEvent.click(await screen.findByRole("tab", { name: "Amend" }));
 			await repliesShown();
+			await writeSummary("feat: as amended");
+			await host.show("first");
 
-			expect(await getCommitDraft("/repo")).toEqual({
-				subject: "feat: last words",
-				body: "",
+			await host.pressUncommittedChanges();
+
+			expect(screen.getByRole("tab", { name: "Amend" })).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+			expect(draftSummary()).toHaveValue("feat: as amended");
+		});
+
+		describe("typed just before the view closes", () => {
+			it("is saved as the draft", async () => {
+				const view = await host.openRepository();
+				await writeSummary("feat: last words");
+
+				view.unmount();
+				await repliesShown();
+
+				expect(await getCommitDraft("/repo")).toEqual({
+					subject: "feat: last words",
+					body: "",
+				});
+			});
+
+			it("leaves no draft once cleared", async () => {
+				const view = await host.openRepository();
+				await writeSummary("feat: changed my mind");
+				await writeSummary("");
+
+				view.unmount();
+				await repliesShown();
+
+				expect(await getCommitDraft("/repo")).toBeNull();
 			});
 		});
 
-		it("leaves no draft once cleared", async () => {
-			const view = await host.openRepository();
-			await writeSummary("feat: changed my mind");
-			await writeSummary("");
+		describe("whose saved draft cannot be read", () => {
+			const saved = { subject: "feat: written yesterday", body: "" };
 
-			view.unmount();
-			await repliesShown();
+			beforeEach(() => {
+				host.preferences.set("commit_drafts", { "/repo": saved });
+				host.refusesNext(
+					"prefs_get",
+					{ code: "io_error", message: "disk full" },
+					({ key }) => key === "commit_drafts",
+				);
+			});
 
-			expect(await getCommitDraft("/repo")).toBeNull();
-		});
-	});
+			it("can still be written", async () => {
+				await host.openRepository();
 
-	describe("whose saved draft cannot be read", () => {
-		const saved = { subject: "feat: written yesterday", body: "" };
+				await writeSummary("feat: written today");
 
-		beforeEach(() => {
-			host.preferences.set("commit_drafts", { "/repo": saved });
-			host.refusesNext(
-				"prefs_get",
-				{ code: "io_error", message: "disk full" },
-				({ key }) => key === "commit_drafts",
-			);
-		});
+				expect(await rowMessage()).toHaveTextContent("feat: written today");
+			});
 
-		it("can still be written", async () => {
-			await host.openRepository();
+			it("leaves the saved draft as it was", async () => {
+				const view = await host.openRepository();
+				await writeSummary("feat: written today");
 
-			await writeSummary("feat: written today");
+				view.unmount();
+				await repliesShown();
 
-			expect(await rowMessage()).toHaveTextContent("feat: written today");
-		});
-
-		it("leaves the saved draft as it was", async () => {
-			const view = await host.openRepository();
-			await writeSummary("feat: written today");
-
-			view.unmount();
-			await repliesShown();
-
-			expect(await getCommitDraft("/repo")).toEqual(saved);
+				expect(await getCommitDraft("/repo")).toEqual(saved);
+			});
 		});
 	});
 });

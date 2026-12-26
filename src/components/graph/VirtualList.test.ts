@@ -79,167 +79,167 @@ describe(VirtualList, () => {
 
 		expect(listPart(container, "content").style.minWidth).toBe("600px");
 	});
-});
 
-describe("VirtualList loading more rows", () => {
-	it("asks once for a page however long it takes", async () => {
-		const pages = new HeldListPages();
-		const { container } = render(VirtualList, {
-			props: { ...listOf(ROWS), hasMore: true, onloadmore: pages.load },
-		});
-
-		await scrollListTo(container, END - ROW);
-		await scrollListTo(container, END);
-
-		expect(pages.asked).toBe(1);
-	});
-
-	it("asks for nothing while the mounted rows are far from the end", async () => {
-		const pages = new HeldListPages();
-		render(VirtualList, {
-			props: { ...listOf(ROWS), hasMore: true, onloadmore: pages.load },
-		});
-		await tick();
-
-		expect(pages.asked).toBe(0);
-	});
-
-	it("asks again once a page that still ends in sight has arrived", async () => {
-		const pages = new HeldListPages();
-		const { rerender } = render(VirtualList, {
-			props: { ...listOf(10), hasMore: true, onloadmore: pages.load },
-		});
-		await tick();
-
-		await pages.arrive();
-		await rerender({ items: numberedItems(20) });
-
-		expect(pages.asked).toBe(2);
-	});
-
-	it("asks for nothing once every row is loaded", async () => {
-		const pages = new HeldListPages();
-		const { container } = render(VirtualList, {
-			props: { ...listOf(ROWS), hasMore: false, onloadmore: pages.load },
-		});
-
-		await scrollListTo(container, END);
-
-		expect(pages.asked).toBe(0);
-	});
-});
-
-describe("VirtualList revealing a row", () => {
-	it.each([
-		{ place: "above", index: 10, top: 10 * ROW },
-		{ place: "below", index: 70, top: 71 * ROW - VIEWPORT },
-	])(
-		"scrolls a row $place the viewport to the nearest edge",
-		async ({ index, top }) => {
-			const { container, component } = render(VirtualList, {
-				props: listOf(ROWS),
+	describe("loading more rows", () => {
+		it("asks once for a page however long it takes", async () => {
+			const pages = new HeldListPages();
+			const { container } = render(VirtualList, {
+				props: { ...listOf(ROWS), hasMore: true, onloadmore: pages.load },
 			});
-			await scrollListTo(container, 40 * ROW);
-			const scrolls = recordScrolls();
 
-			component.reveal(index);
+			await scrollListTo(container, END - ROW);
+			await scrollListTo(container, END);
 
-			expect(scrolls.map((scroll) => scroll.top)).toEqual([top]);
-		},
-	);
-});
+			expect(pages.asked).toBe(1);
+		});
 
-// Native scrolling moves the viewport before the list re-renders, so rows laid
-// out in the tall document can leave the view between two renders and WebKit
-// paints nothing there. The rows paint inside a surface that stays at the
-// viewport instead, offset by the position the list last read.
-describe("VirtualList scrolled by the native scroller", () => {
-	it("keeps the full scroll extent around a surface the viewport's height", async () => {
-		const container = await mountListScrolledTo(0);
+		it("asks for nothing while the mounted rows are far from the end", async () => {
+			const pages = new HeldListPages();
+			render(VirtualList, {
+				props: { ...listOf(ROWS), hasMore: true, onloadmore: pages.load },
+			});
+			await tick();
 
-		const content = listPart(container, "content");
-		const surface = listPart(container, "surface");
+			expect(pages.asked).toBe(0);
+		});
 
-		expect({
-			extent: content.style.height,
-			surface: surface.style.height,
-		}).toEqual({ extent: `${ROWS * ROW}px`, surface: `${VIEWPORT}px` });
-		expect(surface).toHaveClass("sticky", "overflow-clip");
-		expect(surface).toContainElement(listPart(container, "rows"));
+		it("asks again once a page that still ends in sight has arrived", async () => {
+			const pages = new HeldListPages();
+			const { rerender } = render(VirtualList, {
+				props: { ...listOf(10), hasMore: true, onloadmore: pages.load },
+			});
+			await tick();
+
+			await pages.arrive();
+			await rerender({ items: numberedItems(20) });
+
+			expect(pages.asked).toBe(2);
+		});
+
+		it("asks for nothing once every row is loaded", async () => {
+			const pages = new HeldListPages();
+			const { container } = render(VirtualList, {
+				props: { ...listOf(ROWS), hasMore: false, onloadmore: pages.load },
+			});
+
+			await scrollListTo(container, END);
+
+			expect(pages.asked).toBe(0);
+		});
 	});
 
-	it("paints each mounted row where the scroll position it last read puts it", async () => {
-		const container = await mountListScrolledTo(600);
+	describe("revealing a row", () => {
+		it.each([
+			{ place: "above", index: 10, top: 10 * ROW },
+			{ place: "below", index: 70, top: 71 * ROW - VIEWPORT },
+		])(
+			"scrolls a row $place the viewport to the nearest edge",
+			async ({ index, top }) => {
+				const { container, component } = render(VirtualList, {
+					props: listOf(ROWS),
+				});
+				await scrollListTo(container, 40 * ROW);
+				const scrolls = recordScrolls();
 
-		const { index, y } = firstRowPaintsAt(container);
+				component.reveal(index);
 
-		expect(y).toBe(index * ROW - 600);
-	});
-
-	it("paints the overlay inside the surface with the rows", async () => {
-		const container = await mountListScrolledTo(600);
-
-		const surface = listPart(container, "surface");
-
-		expect(surface).toContainElement(
-			container.querySelector("[data-testid=overlay]"),
+				expect(scrolls.map((scroll) => scroll.top)).toEqual([top]);
+			},
 		);
 	});
 
-	describe("when the viewport is padded", () => {
-		const PADDING = 8;
-		let style: HTMLStyleElement;
-
-		beforeEach(() => {
-			style = document.createElement("style");
-			style.textContent = `${LIST_VIEWPORT} { padding-top: ${PADDING}px; padding-bottom: ${PADDING}px; }`;
-			document.head.append(style);
-		});
-
-		afterEach(() => {
-			style.remove();
-		});
-
-		it("stretches the surface over the padding the rows scroll through", async () => {
-			const container = await mountListScrolledTo(600);
-
-			const surface = listPart(container, "surface");
-
-			expect({
-				top: surface.style.top,
-				height: surface.style.height,
-			}).toEqual({ top: `${-PADDING}px`, height: `${VIEWPORT}px` });
-		});
-
-		it("paints each mounted row where it sat below the padding", async () => {
-			const container = await mountListScrolledTo(600);
-
-			const { index, y } = firstRowPaintsAt(container);
-
-			expect(y).toBe(PADDING + index * ROW - 600);
-		});
-
-		it("keeps a list that fits no taller than its content", async () => {
-			const container = await mountListScrolledTo(0, 5);
+	// Native scrolling moves the viewport before the list re-renders, so rows laid
+	// out in the tall document can leave the view between two renders and WebKit
+	// paints nothing there. The rows paint inside a surface that stays at the
+	// viewport instead, offset by the position the list last read.
+	describe("scrolled by the native scroller", () => {
+		it("keeps the full scroll extent around a surface the viewport's height", async () => {
+			const container = await mountListScrolledTo(0);
 
 			const content = listPart(container, "content");
 			const surface = listPart(container, "surface");
 
-			expect(surface.style.height).toBe(content.style.height);
+			expect({
+				extent: content.style.height,
+				surface: surface.style.height,
+			}).toEqual({ extent: `${ROWS * ROW}px`, surface: `${VIEWPORT}px` });
+			expect(surface).toHaveClass("sticky", "overflow-clip");
+			expect(surface).toContainElement(listPart(container, "rows"));
 		});
-	});
 
-	describe("when the viewport overscrolls", () => {
-		it.each([
-			{ edge: "start", scrollTop: -90, shift: 0 },
-			{ edge: "end", scrollTop: END + 90, shift: -END },
-		])(
-			"leaves the native bounce at the $edge out of the rows",
-			async ({ scrollTop, shift }) => {
-				const container = await mountListScrolledTo(scrollTop);
+		it("paints each mounted row where the scroll position it last read puts it", async () => {
+			const container = await mountListScrolledTo(600);
 
-				expect(px(listPart(container, "document"))).toBe(shift);
-			},
-		);
+			const { index, y } = firstRowPaintsAt(container);
+
+			expect(y).toBe(index * ROW - 600);
+		});
+
+		it("paints the overlay inside the surface with the rows", async () => {
+			const container = await mountListScrolledTo(600);
+
+			const surface = listPart(container, "surface");
+
+			expect(surface).toContainElement(
+				container.querySelector("[data-testid=overlay]"),
+			);
+		});
+
+		describe("when the viewport is padded", () => {
+			const PADDING = 8;
+			let style: HTMLStyleElement;
+
+			beforeEach(() => {
+				style = document.createElement("style");
+				style.textContent = `${LIST_VIEWPORT} { padding-top: ${PADDING}px; padding-bottom: ${PADDING}px; }`;
+				document.head.append(style);
+			});
+
+			afterEach(() => {
+				style.remove();
+			});
+
+			it("stretches the surface over the padding the rows scroll through", async () => {
+				const container = await mountListScrolledTo(600);
+
+				const surface = listPart(container, "surface");
+
+				expect({
+					top: surface.style.top,
+					height: surface.style.height,
+				}).toEqual({ top: `${-PADDING}px`, height: `${VIEWPORT}px` });
+			});
+
+			it("paints each mounted row where it sat below the padding", async () => {
+				const container = await mountListScrolledTo(600);
+
+				const { index, y } = firstRowPaintsAt(container);
+
+				expect(y).toBe(PADDING + index * ROW - 600);
+			});
+
+			it("keeps a list that fits no taller than its content", async () => {
+				const container = await mountListScrolledTo(0, 5);
+
+				const content = listPart(container, "content");
+				const surface = listPart(container, "surface");
+
+				expect(surface.style.height).toBe(content.style.height);
+			});
+		});
+
+		describe("when the viewport overscrolls", () => {
+			it.each([
+				{ edge: "start", scrollTop: -90, shift: 0 },
+				{ edge: "end", scrollTop: END + 90, shift: -END },
+			])(
+				"leaves the native bounce at the $edge out of the rows",
+				async ({ scrollTop, shift }) => {
+					const container = await mountListScrolledTo(scrollTop);
+
+					expect(px(listPart(container, "document"))).toBe(shift);
+				},
+			);
+		});
 	});
 });

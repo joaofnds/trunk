@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/svelte";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import DiffLine from "../../__tests__/helpers/diff/diff-line.svelte";
+import DiffLineText from "./DiffLineText.svelte";
 
-describe("DiffLineText", () => {
+describe(DiffLineText, () => {
 	const styles = document.createElement("style");
 
 	beforeAll(() => {

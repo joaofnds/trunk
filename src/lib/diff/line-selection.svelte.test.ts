@@ -7,7 +7,7 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { SelectableDiff } from "../../__tests__/helpers/diff/selectable-diff.svelte.js";
-import { linesBetween } from "./line-selection.svelte.js";
+import { LineSelection, linesBetween } from "./line-selection.svelte.js";
 
 const BEFORE = 0;
 const REMOVED = 1;
@@ -28,7 +28,7 @@ const FILE = changedFile([
 	hunkWith("@@ -9 +10,2 @@", [unchanged("later", 9, 10), added("last", 11)]),
 ]);
 
-describe("LineSelection", () => {
+describe(LineSelection, () => {
 	let diff: SelectableDiff;
 
 	beforeEach(() => {

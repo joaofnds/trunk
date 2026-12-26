@@ -29,6 +29,7 @@ import {
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import type { FileDiff } from "../../lib/command-replies.js";
+import DiffPanel from "./DiffPanel.svelte";
 
 let host: RepositoryReadHost;
 
@@ -89,7 +90,7 @@ const replacedWord: FileDiff = changedFile(
 	"src/main.rs",
 );
 
-describe("DiffPanel", () => {
+describe(DiffPanel, () => {
 	it("heads a hunk with the lines it covers", async () => {
 		await showDiff();
 
@@ -194,120 +195,124 @@ describe("DiffPanel", () => {
 		expect(textsOf(container, ".syn-keyword")).toEqual(["hello ", "hello "]);
 		expect(textsOf(container, ".syn-string")).toEqual(["world", "mars"]);
 	});
-});
 
-describe("DiffPanel showing a whole file", () => {
-	it("drops the hunk headers once the reader asks for the whole file", async () => {
-		await showDiff();
+	describe("showing a whole file", () => {
+		it("drops the hunk headers once the reader asks for the whole file", async () => {
+			await showDiff();
 
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Show full file" }),
-		);
-		await flushPrefs();
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Show full file" }),
+			);
+			await flushPrefs();
 
-		expect(screen.queryByText("@@ -1,3 +1,4 @@")).toBeNull();
-		expect(screen.getByText("const x = 2;")).toBeInTheDocument();
-	});
-
-	it("numbers a line on each side that has it", async () => {
-		await showDiff({ contentMode: "full" });
-
-		expect(numbersBeside(lineOf("export { x };"))).toEqual(["3", "4"]);
-	});
-
-	it("mounts only the rows near the viewport of a long file", async () => {
-		const longFile: FileDiff = {
-			...testDiff,
-			hunks: [
-				hunkWith(
-					"@@ -1,5000 +1,5000 @@",
-					Array.from({ length: 5000 }, (_, index) =>
-						unchanged(`line ${index}`, index + 1),
-					),
-				),
-			],
-		};
-
-		const { container } = await showDiff({
-			contentMode: "full",
-			file: longFile,
+			expect(screen.queryByText("@@ -1,3 +1,4 @@")).toBeNull();
+			expect(screen.getByText("const x = 2;")).toBeInTheDocument();
 		});
 
-		expect(container.querySelectorAll(DIFF_LINE).length).toBeLessThan(200);
-	});
-});
+		it("numbers a line on each side that has it", async () => {
+			await showDiff({ contentMode: "full" });
 
-describe("DiffPanel in the split layout", () => {
-	beforeEach(() => {
-		host.preferences.set("diff_layout_mode", "split");
-	});
+			expect(numbersBeside(lineOf("export { x };"))).toEqual(["3", "4"]);
+		});
 
-	it("seats the two sides of the diff in one row", async () => {
-		await showDiff();
+		it("mounts only the rows near the viewport of a long file", async () => {
+			const longFile: FileDiff = {
+				...testDiff,
+				hunks: [
+					hunkWith(
+						"@@ -1,5000 +1,5000 @@",
+						Array.from({ length: 5000 }, (_, index) =>
+							unchanged(`line ${index}`, index + 1),
+						),
+					),
+				],
+			};
 
-		expect(splitRows().map((row) => textsOf(row, SPLIT_HALF).length)).toEqual([
-			2, 2, 2, 2,
-		]);
-	});
+			const { container } = await showDiff({
+				contentMode: "full",
+				file: longFile,
+			});
 
-	it("opens from the toolbar", async () => {
-		host.preferences.set("diff_layout_mode", "inline");
-		await showDiff();
-		expect(splitRows()).toEqual([]);
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Side-by-side view" }),
-		);
-		await flushPrefs();
-
-		expect(splitRows()).not.toEqual([]);
+			expect(container.querySelectorAll(DIFF_LINE).length).toBeLessThan(200);
+		});
 	});
 
-	it("numbers each side with its own line", async () => {
-		await showDiff();
+	describe("in the split layout", () => {
+		beforeEach(() => {
+			host.preferences.set("diff_layout_mode", "split");
+		});
 
-		expect(splitRows().map(numbersBeside)).toEqual([
-			["1", "1"],
-			["2", "2"],
-			["3"],
-			["3", "4"],
-		]);
+		it("seats the two sides of the diff in one row", async () => {
+			await showDiff();
+
+			expect(splitRows().map((row) => textsOf(row, SPLIT_HALF).length)).toEqual(
+				[2, 2, 2, 2],
+			);
+		});
+
+		it("opens from the toolbar", async () => {
+			host.preferences.set("diff_layout_mode", "inline");
+			await showDiff();
+			expect(splitRows()).toEqual([]);
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Side-by-side view" }),
+			);
+			await flushPrefs();
+
+			expect(splitRows()).not.toEqual([]);
+		});
+
+		it("numbers each side with its own line", async () => {
+			await showDiff();
+
+			expect(splitRows().map(numbersBeside)).toEqual([
+				["1", "1"],
+				["2", "2"],
+				["3"],
+				["3", "4"],
+			]);
+		});
+
+		it("marks the line each side changed", async () => {
+			await showDiff();
+
+			expect(
+				lineOf("const x = 1;").querySelector(".lucide-minus"),
+			).toBeTruthy();
+			expect(lineOf("const x = 2;").querySelector(".lucide-plus")).toBeTruthy();
+		});
 	});
 
-	it("marks the line each side changed", async () => {
-		await showDiff();
+	describe("scrolling sideways", () => {
+		it("keeps the hunk's actions in view", async () => {
+			await showDiff();
 
-		expect(lineOf("const x = 1;").querySelector(".lucide-minus")).toBeTruthy();
-		expect(lineOf("const x = 2;").querySelector(".lucide-plus")).toBeTruthy();
-	});
-});
+			const toolbar = screen.getByText("@@ -1,3 +1,4 @@").parentElement;
 
-describe("DiffPanel scrolling sideways", () => {
-	it("keeps the hunk's actions in view", async () => {
-		await showDiff();
+			expect(toolbar).toHaveStyle("position: sticky; left: 0");
+		});
 
-		const toolbar = screen.getByText("@@ -1,3 +1,4 @@").parentElement;
+		it("measures the hunk's actions against the panel rather than the longest line", async () => {
+			await showDiff();
 
-		expect(toolbar).toHaveStyle("position: sticky; left: 0");
-	});
+			expect(lineOf("const x = 2;").closest(".\\@container")).not.toBeNull();
+		});
 
-	it("measures the hunk's actions against the panel rather than the longest line", async () => {
-		await showDiff();
+		it("stops at the ends of a line without moving the panel around it", async () => {
+			await showDiff();
 
-		expect(lineOf("const x = 2;").closest(".\\@container")).not.toBeNull();
-	});
+			expect(lineOf("const x = 2;").closest(".\\@container")).toHaveClass(
+				"overscroll-x-none",
+			);
+		});
 
-	it("stops at the ends of a line without moving the panel around it", async () => {
-		await showDiff();
+		it("colors a short line across the full width", async () => {
+			await showDiff();
 
-		expect(lineOf("const x = 2;").closest(".\\@container")).toHaveClass(
-			"overscroll-x-none",
-		);
-	});
-
-	it("colors a short line across the full width", async () => {
-		await showDiff();
-
-		expect(lineOf("const x = 2;").closest(DIFF_ROWS)).toHaveClass("min-w-full");
+			expect(lineOf("const x = 2;").closest(DIFF_ROWS)).toHaveClass(
+				"min-w-full",
+			);
+		});
 	});
 });

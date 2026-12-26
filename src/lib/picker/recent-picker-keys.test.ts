@@ -64,51 +64,51 @@ describe(pickerKeyAction, () => {
 			preventDefault: false,
 		});
 	});
-});
 
-describe("pickerKeyAction for the keys that browse a Mac's folders", () => {
-	it("completes the highlighted subfolder on Tab, keeping the focus in the field", () => {
-		expect(
-			pickerKeyAction(keyContext("Tab", false, { completes: true })),
-		).toEqual({
-			action: { kind: "complete" },
-			preventDefault: true,
+	describe("for the keys that browse a Mac's folders", () => {
+		it("completes the highlighted subfolder on Tab, keeping the focus in the field", () => {
+			expect(
+				pickerKeyAction(keyContext("Tab", false, { completes: true })),
+			).toEqual({
+				action: { kind: "complete" },
+				preventDefault: true,
+			});
 		});
-	});
 
-	it.each([
-		["with nothing to complete", { completes: false }],
-		["with Shift", { completes: true, shift: true }],
-	])("leaves Tab to move the focus %s", (_, held) => {
-		expect(pickerKeyAction(keyContext("Tab", false, held))).toEqual({
-			action: { kind: "ignore" },
-			preventDefault: false,
+		it.each([
+			["with nothing to complete", { completes: false }],
+			["with Shift", { completes: true, shift: true }],
+		])("leaves Tab to move the focus %s", (_, held) => {
+			expect(pickerKeyAction(keyContext("Tab", false, held))).toEqual({
+				action: { kind: "ignore" },
+				preventDefault: false,
+			});
 		});
-	});
 
-	it("leaves ArrowRight to the caret", () => {
-		expect(pickerKeyAction(keyContext("ArrowRight", true))).toEqual({
-			action: { kind: "ignore" },
-			preventDefault: false,
+		it("leaves ArrowRight to the caret", () => {
+			expect(pickerKeyAction(keyContext("ArrowRight", true))).toEqual({
+				action: { kind: "ignore" },
+				preventDefault: false,
+			});
 		});
-	});
 
-	it.each([
-		["the period", "."],
-		["what Shift makes of the period", ">"],
-	])("toggles the hidden folders on Command-Shift and %s", (_, key) => {
-		expect(
-			pickerKeyAction(keyContext(key, false, { command: true, shift: true })),
-		).toEqual({ action: { kind: "toggle-hidden" }, preventDefault: true });
-	});
+		it.each([
+			["the period", "."],
+			["what Shift makes of the period", ">"],
+		])("toggles the hidden folders on Command-Shift and %s", (_, key) => {
+			expect(
+				pickerKeyAction(keyContext(key, false, { command: true, shift: true })),
+			).toEqual({ action: { kind: "toggle-hidden" }, preventDefault: true });
+		});
 
-	it.each([
-		["Command alone", { command: true, shift: false }],
-		["Shift alone", { command: false, shift: true }],
-	])("types the period with %s", (_, modifiers) => {
-		expect(pickerKeyAction(keyContext(".", false, modifiers))).toEqual({
-			action: { kind: "ignore" },
-			preventDefault: false,
+		it.each([
+			["Command alone", { command: true, shift: false }],
+			["Shift alone", { command: false, shift: true }],
+		])("types the period with %s", (_, modifiers) => {
+			expect(pickerKeyAction(keyContext(".", false, modifiers))).toEqual({
+				action: { kind: "ignore" },
+				preventDefault: false,
+			});
 		});
 	});
 });

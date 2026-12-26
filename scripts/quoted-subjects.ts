@@ -1,18 +1,32 @@
+import { basename } from "node:path";
 import ts from "typescript";
 
 /**
- * Each test group titled with the name of something its file imports. Vitest takes the
- * function or class itself as the title, which a rename then carries along.
+ * Each test group whose title spells the function, class or component it tests. Vitest
+ * takes the thing itself as the title, which a rename then carries along, and what the
+ * group says about it belongs in a group inside.
  */
 export function quotedSubjects(sources: ReadonlyMap<string, string>): string[] {
 	return Array.from(sources).flatMap(([path, source]) => {
 		const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);
 		const imported = importedValues(file);
+		const tested = new Set([...imported, stemOf(path)]);
 
 		return groupTitles(file, file)
-			.filter((title) => imported.has(title))
+			.filter((title) => imported.has(title) || opensOn(title, tested))
 			.map((title) => `${path}: ${title}`);
 	});
+}
+
+function stemOf(path: string): string {
+	return basename(path).replace(/\..*$/, "");
+}
+
+/** A name with no capital in it may be the plain word a sentence starts with. */
+function opensOn(title: string, names: ReadonlySet<string>): boolean {
+	const word = title.split(" ").at(0) ?? "";
+
+	return /[A-Z]/.test(word) && names.has(word);
 }
 
 function importedValues(file: ts.SourceFile): Set<string> {

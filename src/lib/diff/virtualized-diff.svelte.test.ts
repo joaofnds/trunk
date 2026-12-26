@@ -5,6 +5,7 @@ import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
+import { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 
 // jsdom reports a zero box for every element, so nothing measures. Every case
 // here gives the pane a real box; the shared 900px width makes the metrics
@@ -16,7 +17,7 @@ const onLineEleven = new ThreadBuilder({ id: aThreadId("t1") })
 	.onLines({ source: "FullFile", start_line: 11 })
 	.build();
 
-describe("VirtualizedDiff", () => {
+describe(VirtualizedDiff, () => {
 	it("publishes code geometry before the live conversation reports a height", () => {
 		const { vd } = mountVirtualizedDiff({ comments: [onLineEleven] });
 

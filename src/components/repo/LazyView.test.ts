@@ -2,8 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import Harness from "../../__tests__/helpers/repo/lazy-view-harness.svelte";
 import { ViewLoader } from "../../__tests__/helpers/repo/view-loader.js";
+import LazyView from "./LazyView.svelte";
 
-describe("LazyView", () => {
+describe(LazyView, () => {
 	it("shows loading until the requested view is available", async () => {
 		const loader = new ViewLoader();
 		render(Harness, { load: loader.load });

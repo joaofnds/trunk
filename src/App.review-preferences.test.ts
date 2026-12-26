@@ -10,6 +10,7 @@ import {
 import { buttonNamed } from "./__tests__/helpers/button-named.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { openReview } from "./__tests__/helpers/stored-reviews.js";
+import App from "./App.svelte";
 
 const SHOW_THREADS = "Show review threads";
 const HIDE_THREADS = "Hide review threads";
@@ -21,131 +22,133 @@ beforeEach(() => {
 	app.reviews.seed(REPO_A, openReview());
 });
 
-describe("App review preference", () => {
-	it.each([
-		{ name: "no preference", saved: {} },
-		{
-			name: "a preference it does not know",
-			saved: { review_filter: "legacy-toggle" },
-		},
-		{
-			name: "a single-state filter from before the presets",
-			saved: { review_filter: "done" },
-		},
-	])(
-		"shows every thread over $name saved, converting nothing",
-		async ({ saved }) => {
-			app.savePreferences({ show_inline_comments: false, ...saved });
+describe(App, () => {
+	describe("review preference", () => {
+		it.each([
+			{ name: "no preference", saved: {} },
+			{
+				name: "a preference it does not know",
+				saved: { review_filter: "legacy-toggle" },
+			},
+			{
+				name: "a single-state filter from before the presets",
+				saved: { review_filter: "done" },
+			},
+		])(
+			"shows every thread over $name saved, converting nothing",
+			async ({ saved }) => {
+				app.savePreferences({ show_inline_comments: false, ...saved });
+
+				app.start();
+				await repliesShown();
+
+				expect(buttonNamed(HIDE_THREADS)).toBeVisible();
+				expect(app.host.sent("prefs_set")).toEqual([]);
+				expect(app.host.sent("prefs_get")).not.toContainEqual({
+					key: "show_inline_comments",
+				});
+			},
+		);
+
+		it("shows the threads and reports a preference it could not read", async () => {
+			app.refusePreferenceRead("review_filter");
 
 			app.start();
 			await repliesShown();
 
 			expect(buttonNamed(HIDE_THREADS)).toBeVisible();
-			expect(app.host.sent("prefs_set")).toEqual([]);
-			expect(app.host.sent("prefs_get")).not.toContainEqual({
-				key: "show_inline_comments",
-			});
-		},
-	);
+			expect(
+				screen.getByText("Could not load hidden review threads"),
+			).toBeVisible();
+		});
 
-	it("shows the threads and reports a preference it could not read", async () => {
-		app.refusePreferenceRead("review_filter");
+		it("keeps the user's choice when the saved one arrives later", async () => {
+			const read = app.holdPreferenceRead("review_filter");
+			app.start();
+			await read.entered;
+			await app.hideReviewThreads();
+			await fireEvent.click(buttonNamed(SHOW_THREADS));
 
-		app.start();
-		await repliesShown();
+			read.release("none");
+			await repliesShown();
 
-		expect(buttonNamed(HIDE_THREADS)).toBeVisible();
-		expect(
-			screen.getByText("Could not load hidden review threads"),
-		).toBeVisible();
+			expect(buttonNamed(HIDE_THREADS)).toBeVisible();
+		});
 	});
 
-	it("keeps the user's choice when the saved one arrives later", async () => {
-		const read = app.holdPreferenceRead("review_filter");
-		app.start();
-		await read.entered;
-		await app.hideReviewThreads();
-		await fireEvent.click(buttonNamed(SHOW_THREADS));
+	describe("hidden review threads", () => {
+		it("stay hidden after a relaunch", async () => {
+			app.start();
+			await app.hideReviewThreads();
 
-		read.release("none");
-		await repliesShown();
+			await app.relaunch();
 
-		expect(buttonNamed(HIDE_THREADS)).toBeVisible();
-	});
-});
+			expect(buttonNamed(SHOW_THREADS)).toBeVisible();
+		});
 
-describe("App hidden review threads", () => {
-	it("stay hidden after a relaunch", async () => {
-		app.start();
-		await app.hideReviewThreads();
+		it("are hidden and reported when the choice cannot be saved", async () => {
+			app.refusePreferenceWrite("review_filter");
+			app.start();
 
-		await app.relaunch();
+			await app.hideReviewThreads();
 
-		expect(buttonNamed(SHOW_THREADS)).toBeVisible();
-	});
+			expect(buttonNamed(SHOW_THREADS)).toBeVisible();
+			expect(
+				screen.getByText("Could not save hidden review threads"),
+			).toBeVisible();
+		});
 
-	it("are hidden and reported when the choice cannot be saved", async () => {
-		app.refusePreferenceWrite("review_filter");
-		app.start();
+		it("show in the review panel", async () => {
+			app.start();
+			await app.hideReviewThreads();
 
-		await app.hideReviewThreads();
+			await app.enterReviewOfCommits();
 
-		expect(buttonNamed(SHOW_THREADS)).toBeVisible();
-		expect(
-			screen.getByText("Could not save hidden review threads"),
-		).toBeVisible();
-	});
+			expect(screen.getByText("open thread")).toBeVisible();
+		});
 
-	it("show in the review panel", async () => {
-		app.start();
-		await app.hideReviewThreads();
+		it("still count on the Review button", async () => {
+			app.start();
 
-		await app.enterReviewOfCommits();
+			await app.hideReviewThreads();
 
-		expect(screen.getByText("open thread")).toBeVisible();
-	});
+			expect(reviewCount()).toBe(1);
+		});
 
-	it("still count on the Review button", async () => {
-		app.start();
+		it("stay hidden when the panel picks a preset", async () => {
+			app.start();
+			await app.hideReviewThreads();
+			await app.enterReviewOfCommits();
 
-		await app.hideReviewThreads();
+			await app.pickPreset("Settled");
 
-		expect(reviewCount()).toBe(1);
-	});
+			expect(await presetButton("Settled")).toHaveAttribute(
+				"aria-pressed",
+				"true",
+			);
+			expect(buttonNamed(SHOW_THREADS)).toBeVisible();
+		});
 
-	it("stay hidden when the panel picks a preset", async () => {
-		app.start();
-		await app.hideReviewThreads();
-		await app.enterReviewOfCommits();
+		it("leave Comment on a file in the review panel", async () => {
+			app.start();
+			await app.hideReviewThreads();
 
-		await app.pickPreset("Settled");
+			await app.enterReviewOfCommits();
 
-		expect(await presetButton("Settled")).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
-		expect(buttonNamed(SHOW_THREADS)).toBeVisible();
-	});
+			expect(
+				screen.getByRole("button", { name: "Comment on a file…" }),
+			).toBeVisible();
+		});
 
-	it("leave Comment on a file in the review panel", async () => {
-		app.start();
-		await app.hideReviewThreads();
+		it("take Comment File out of a graph diff", async () => {
+			app.commits.seed(REPO_A, "commit-a", "a.ts");
+			app.start();
+			await app.hideReviewThreads();
 
-		await app.enterReviewOfCommits();
+			await openDiffOf("a.ts");
 
-		expect(
-			screen.getByRole("button", { name: "Comment on a file…" }),
-		).toBeVisible();
-	});
-
-	it("take Comment File out of a graph diff", async () => {
-		app.commits.seed(REPO_A, "commit-a", "a.ts");
-		app.start();
-		await app.hideReviewThreads();
-
-		await openDiffOf("a.ts");
-
-		expect(screen.getByText(`HUNK ${REPO_A}`)).toBeVisible();
-		expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
+			expect(screen.getByText(`HUNK ${REPO_A}`)).toBeVisible();
+			expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
+		});
 	});
 });

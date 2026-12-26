@@ -1,8 +1,9 @@
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import JoinedButtons from "../../__tests__/helpers/ui/joined-buttons.svelte";
+import ButtonGroup from "./ButtonGroup.svelte";
 
-describe("ButtonGroup", () => {
+describe(ButtonGroup, () => {
 	it("groups both actions", () => {
 		render(JoinedButtons);
 

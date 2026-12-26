@@ -8,146 +8,149 @@ import {
 	RestoredApp,
 } from "./__tests__/helpers/app/restored-app.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
+import App from "./App.svelte";
 
-describe("App diff content mode", () => {
-	describe("while the saved mode is being read", () => {
-		it("shows the repository as loading", async () => {
-			const app = RestoredApp.withOneTab();
-			app.commits.seed(REPO_A, "commit-a", "a.ts");
-			const read = app.holdPreferenceRead("diff_content_mode");
+describe(App, () => {
+	describe("diff content mode", () => {
+		describe("while the saved mode is being read", () => {
+			it("shows the repository as loading", async () => {
+				const app = RestoredApp.withOneTab();
+				app.commits.seed(REPO_A, "commit-a", "a.ts");
+				const read = app.holdPreferenceRead("diff_content_mode");
 
-			app.start();
-			await read.entered;
-			await repliesShown();
+				app.start();
+				await read.entered;
+				await repliesShown();
 
-			expect(screen.getByText("Loading repository…")).toBeVisible();
-			expect(
-				screen.queryByRole("button", { name: "Open Repository" }),
-			).toBeNull();
+				expect(screen.getByText("Loading repository…")).toBeVisible();
+				expect(
+					screen.queryByRole("button", { name: "Open Repository" }),
+				).toBeNull();
+			});
+
+			it("shows the repository once the mode arrives", async () => {
+				const app = RestoredApp.withOneTab();
+				app.commits.seed(REPO_A, "commit-a", "a.ts");
+				const read = app.holdPreferenceRead("diff_content_mode");
+				app.start();
+				await read.entered;
+
+				read.release("hunk");
+
+				expect(await screen.findByTestId("commit-row")).toBeVisible();
+			});
 		});
 
-		it("shows the repository once the mode arrives", async () => {
-			const app = RestoredApp.withOneTab();
-			app.commits.seed(REPO_A, "commit-a", "a.ts");
-			const read = app.holdPreferenceRead("diff_content_mode");
-			app.start();
-			await read.entered;
+		describe("when the mode cannot be saved", () => {
+			beforeEach(async () => {
+				const app = RestoredApp.withOneTab();
+				app.commits.seed(REPO_A, "commit-a", "a.ts");
+				app.refusePreferenceWrite("diff_content_mode");
+				app.start();
+				await openDiffOf("a.ts");
 
-			read.release("hunk");
+				await fireEvent.click(
+					screen.getByRole("button", { name: "Show full file" }),
+				);
+				await repliesShown();
+			});
 
-			expect(await screen.findByTestId("commit-row")).toBeVisible();
-		});
-	});
+			it("shows the mode picked", () => {
+				expect(screen.getByText(`FULL ${REPO_A}`)).toBeVisible();
+			});
 
-	describe("when the mode cannot be saved", () => {
-		beforeEach(async () => {
-			const app = RestoredApp.withOneTab();
-			app.commits.seed(REPO_A, "commit-a", "a.ts");
-			app.refusePreferenceWrite("diff_content_mode");
-			app.start();
-			await openDiffOf("a.ts");
-
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Show full file" }),
-			);
-			await repliesShown();
+			it("reports the failure", () => {
+				expect(
+					screen.getByText("Could not save diff content mode"),
+				).toBeVisible();
+			});
 		});
 
-		it("shows the mode picked", () => {
-			expect(screen.getByText(`FULL ${REPO_A}`)).toBeVisible();
+		describe("when the saved mode cannot be read", () => {
+			beforeEach(async () => {
+				const app = RestoredApp.withOneTab();
+				app.commits.seed(REPO_A, "commit-a", "a.ts");
+				app.refusePreferenceRead("diff_content_mode");
+
+				app.start();
+				await openDiffOf("a.ts");
+			});
+
+			it("shows hunks", () => {
+				expect(screen.getByText(`HUNK ${REPO_A}`)).toBeVisible();
+			});
+
+			it("reports the failure", () => {
+				expect(
+					screen.getByText("Could not load diff content mode"),
+				).toBeVisible();
+			});
 		});
 
-		it("reports the failure", () => {
-			expect(
-				screen.getByText("Could not save diff content mode"),
-			).toBeVisible();
-		});
-	});
+		describe("when two tabs show full files and one switches to hunks", () => {
+			let app: RestoredApp;
 
-	describe("when the saved mode cannot be read", () => {
-		beforeEach(async () => {
-			const app = RestoredApp.withOneTab();
-			app.commits.seed(REPO_A, "commit-a", "a.ts");
-			app.refusePreferenceRead("diff_content_mode");
+			beforeEach(async () => {
+				app = RestoredApp.withTwoTabs();
+				app.savePreferences({ diff_content_mode: "full" });
+				app.commits.leaveHunksUnanswered();
+				await openADiffInEachTab(app);
+				await app.showTab("A");
 
-			app.start();
-			await openDiffOf("a.ts");
-		});
+				await fireEvent.click(
+					screen.getAllByRole("button", { name: "Show hunks" })[0],
+				);
+				await repliesShown();
+			});
 
-		it("shows hunks", () => {
-			expect(screen.getByText(`HUNK ${REPO_A}`)).toBeVisible();
-		});
+			it("asks for the hunks of both open diffs", () => {
+				expect(
+					app.commits.repositoriesAskedFor((options) => !options.showFullFile),
+				).toEqual([REPO_A, REPO_B]);
+			});
 
-		it("reports the failure", () => {
-			expect(
-				screen.getByText("Could not load diff content mode"),
-			).toBeVisible();
-		});
-	});
+			it("takes both full files down before the hunks arrive", () => {
+				expect(screen.queryByText(/^FULL/)).toBeNull();
+			});
 
-	describe("when two tabs show full files and one switches to hunks", () => {
-		let app: RestoredApp;
+			it("saves the mode", () => {
+				expect(app.savedPreference("diff_content_mode")).toBe("hunk");
+			});
 
-		beforeEach(async () => {
-			app = RestoredApp.withTwoTabs();
-			app.savePreferences({ diff_content_mode: "full" });
-			app.commits.leaveHunksUnanswered();
-			await openADiffInEachTab(app);
-			await app.showTab("A");
+			it("opens the next diff on its hunks", async () => {
+				app.commits.answerEveryDiff();
+				await fireEvent.click(screen.getAllByLabelText("Close diff")[0]);
 
-			await fireEvent.click(
-				screen.getAllByRole("button", { name: "Show hunks" })[0],
-			);
-			await repliesShown();
+				await fireEvent.click(await screen.findByText("a.ts"));
+
+				expect(await screen.findByText(`HUNK ${REPO_A}`)).toBeVisible();
+			});
 		});
 
-		it("asks for the hunks of both open diffs", () => {
-			expect(
-				app.commits.repositoriesAskedFor((options) => !options.showFullFile),
-			).toEqual([REPO_A, REPO_B]);
-		});
+		describe("when two tabs show hunks and one switches to the full file", () => {
+			let app: RestoredApp;
 
-		it("takes both full files down before the hunks arrive", () => {
-			expect(screen.queryByText(/^FULL/)).toBeNull();
-		});
+			beforeEach(async () => {
+				app = RestoredApp.withTwoTabs();
+				app.commits.leaveFullFilesUnanswered();
+				await openADiffInEachTab(app);
+				await app.showTab("A");
 
-		it("saves the mode", () => {
-			expect(app.savedPreference("diff_content_mode")).toBe("hunk");
-		});
+				await fireEvent.click(
+					screen.getAllByRole("button", { name: "Show full file" })[0],
+				);
+				await repliesShown();
+			});
 
-		it("opens the next diff on its hunks", async () => {
-			app.commits.answerEveryDiff();
-			await fireEvent.click(screen.getAllByLabelText("Close diff")[0]);
+			it("asks for the full file of both open diffs", () => {
+				expect(
+					app.commits.repositoriesAskedFor((options) => options.showFullFile),
+				).toEqual([REPO_A, REPO_B]);
+			});
 
-			await fireEvent.click(await screen.findByText("a.ts"));
-
-			expect(await screen.findByText(`HUNK ${REPO_A}`)).toBeVisible();
-		});
-	});
-
-	describe("when two tabs show hunks and one switches to the full file", () => {
-		let app: RestoredApp;
-
-		beforeEach(async () => {
-			app = RestoredApp.withTwoTabs();
-			app.commits.leaveFullFilesUnanswered();
-			await openADiffInEachTab(app);
-			await app.showTab("A");
-
-			await fireEvent.click(
-				screen.getAllByRole("button", { name: "Show full file" })[0],
-			);
-			await repliesShown();
-		});
-
-		it("asks for the full file of both open diffs", () => {
-			expect(
-				app.commits.repositoriesAskedFor((options) => options.showFullFile),
-			).toEqual([REPO_A, REPO_B]);
-		});
-
-		it("takes both diffs' hunks down before the full files arrive", () => {
-			expect(screen.queryByText(/^HUNK/)).toBeNull();
+			it("takes both diffs' hunks down before the full files arrive", () => {
+				expect(screen.queryByText(/^HUNK/)).toBeNull();
+			});
 		});
 	});
 });

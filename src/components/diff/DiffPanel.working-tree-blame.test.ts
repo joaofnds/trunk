@@ -38,306 +38,318 @@ beforeEach(() => {
 	host = diffPanelHost();
 });
 
-describe("DiffPanel blame of the working tree", () => {
-	beforeEach(() => answerBlame(host, "Ana Lima"));
+describe(DiffPanel, () => {
+	describe("blame of the working tree", () => {
+		beforeEach(() => answerBlame(host, "Ana Lima"));
 
-	it.each(["staged", "unstaged"] as const)(
-		"lets the keys move the credit through the code of the %s diff",
-		(kind) => {
-			renderCreditedChanges(kind);
+		it.each(["staged", "unstaged"] as const)(
+			"lets the keys move the credit through the code of the %s diff",
+			(kind) => {
+				renderCreditedChanges(kind);
 
-			expect(screen.getByRole("textbox", { name: "Code" })).toBeInTheDocument();
-		},
-	);
+				expect(
+					screen.getByRole("textbox", { name: "Code" }),
+				).toBeInTheDocument();
+			},
+		);
 
-	describe("in a file shown whole", () => {
-		const ADDS_TOP: FileDiff = {
-			...WHOLE,
-			hunks: [
-				{
-					...hunkWith("@@ -0,0 +1 @@", [
-						added("import { foo } from 'bar';", 1),
+		describe("in a file shown whole", () => {
+			const ADDS_TOP: FileDiff = {
+				...WHOLE,
+				hunks: [
+					{
+						...hunkWith("@@ -0,0 +1 @@", [
+							added("import { foo } from 'bar';", 1),
+						]),
+						fingerprint: "top",
+					},
+				],
+			};
+
+			it("credits a line to the commit that wrote it", async () => {
+				answerWholeFile(host, null);
+				await showDiff(wholeFileProps());
+
+				await fireEvent.click(screen.getByText("const x = 2;"));
+
+				expect(
+					await screen.findByRole("button", { name: CREDIT }),
+				).toBeInTheDocument();
+			});
+
+			it("names a line the working tree added by the unstaged change", async () => {
+				answerWholeFile(host, ADDS_TOP);
+				await showDiff(wholeFileProps());
+
+				await fireEvent.click(screen.getByText("import { foo } from 'bar';"));
+
+				expect(await screen.findByText("Unstaged")).toBeInTheDocument();
+			});
+
+			it("asks for the line as the working tree shows it", async () => {
+				answerWholeFile(host, null);
+				await showDiff(wholeFileProps());
+
+				await fireEvent.click(screen.getByText("const x = 2;"));
+				await screen.findByRole("button", { name: CREDIT });
+
+				expect(sidesRead(host)).toEqual([{ type: "workingTree" }]);
+			});
+
+			it("reads the reader's line afresh once what the working tree changes moves", async () => {
+				answerWholeFile(host, null);
+				const tree = mountWholeFile();
+				await flushPrefs();
+				await fireEvent.click(
+					await screen.findByText("import { foo } from 'bar';"),
+				);
+				await screen.findByRole("button", { name: CREDIT });
+				answerWholeFile(host, ADDS_TOP);
+
+				tree.change();
+
+				expect(await screen.findByText("Unstaged")).toBeInTheDocument();
+			});
+
+			it("reads the lines of the blame column again once what the working tree changes moves", async () => {
+				answerWholeFile(host, null);
+				const tree = mountWholeFile();
+				await fireEvent.click(
+					await screen.findByRole("button", { name: BLAME }),
+				);
+				await waitFor(() =>
+					expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(3),
+				);
+				answerWholeFile(host, ADDS_TOP);
+
+				tree.change();
+
+				await waitFor(() =>
+					expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(2),
+				);
+			});
+
+			it("leaves the credit as read when a refresh finds the same change", async () => {
+				answerWholeFile(host, null);
+				const tree = mountWholeFile();
+				await flushPrefs();
+				await fireEvent.click(await screen.findByText("const x = 2;"));
+				await screen.findByRole("button", { name: CREDIT });
+				const before = host.count("line_credits");
+
+				tree.change();
+				await waitFor(() => expect(host.count("diff_unstaged")).toBe(2));
+				await flushPrefs();
+
+				expect(host.count("line_credits")).toBe(before);
+			});
+
+			it("reads the change once while a parent hands down the same props", async () => {
+				answerWholeFile(host, null);
+				const props = wholeFileProps();
+				const { rerender } = render(DiffPanel, {
+					props,
+					context: clockContext(),
+				});
+				await flushPrefs();
+
+				await rerender(props);
+				await flushPrefs();
+
+				expect(host.count("diff_unstaged")).toBe(1);
+			});
+
+			it("keeps a newer read of the change over an older one that lands late", async () => {
+				const older = host.holdNextReply("diff_unstaged");
+				host.answers("line_credits", (args) => creditsReply(args, "Ana Lima"));
+				const tree = mountWholeFile();
+				await flushPrefs();
+				tree.change();
+				await fireEvent.click(
+					await screen.findByText("import { foo } from 'bar';"),
+				);
+				await screen.findByRole("button", { name: CREDIT });
+
+				older.release(ADDS_TOP);
+				await flushPrefs();
+
+				expect(
+					screen.getByRole("button", { name: CREDIT }),
+				).toBeInTheDocument();
+			});
+
+			it("says why when what the working tree changes cannot be read", async () => {
+				host.refuses("diff_unstaged", {
+					code: "git_error",
+					message: "index locked",
+				});
+
+				render(DiffPanel, { props: wholeFileProps(), context: clockContext() });
+
+				await waitFor(() =>
+					expect(toastsShown()).toEqual([
+						{ message: "index locked", kind: "error" },
 					]),
-					fingerprint: "top",
-				},
-			],
-		};
-
-		it("credits a line to the commit that wrote it", async () => {
-			answerWholeFile(host, null);
-			await showDiff(wholeFileProps());
-
-			await fireEvent.click(screen.getByText("const x = 2;"));
-
-			expect(
-				await screen.findByRole("button", { name: CREDIT }),
-			).toBeInTheDocument();
-		});
-
-		it("names a line the working tree added by the unstaged change", async () => {
-			answerWholeFile(host, ADDS_TOP);
-			await showDiff(wholeFileProps());
-
-			await fireEvent.click(screen.getByText("import { foo } from 'bar';"));
-
-			expect(await screen.findByText("Unstaged")).toBeInTheDocument();
-		});
-
-		it("asks for the line as the working tree shows it", async () => {
-			answerWholeFile(host, null);
-			await showDiff(wholeFileProps());
-
-			await fireEvent.click(screen.getByText("const x = 2;"));
-			await screen.findByRole("button", { name: CREDIT });
-
-			expect(sidesRead(host)).toEqual([{ type: "workingTree" }]);
-		});
-
-		it("reads the reader's line afresh once what the working tree changes moves", async () => {
-			answerWholeFile(host, null);
-			const tree = mountWholeFile();
-			await flushPrefs();
-			await fireEvent.click(
-				await screen.findByText("import { foo } from 'bar';"),
-			);
-			await screen.findByRole("button", { name: CREDIT });
-			answerWholeFile(host, ADDS_TOP);
-
-			tree.change();
-
-			expect(await screen.findByText("Unstaged")).toBeInTheDocument();
-		});
-
-		it("reads the lines of the blame column again once what the working tree changes moves", async () => {
-			answerWholeFile(host, null);
-			const tree = mountWholeFile();
-			await fireEvent.click(await screen.findByRole("button", { name: BLAME }));
-			await waitFor(() =>
-				expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(3),
-			);
-			answerWholeFile(host, ADDS_TOP);
-
-			tree.change();
-
-			await waitFor(() =>
-				expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(2),
-			);
-		});
-
-		it("leaves the credit as read when a refresh finds the same change", async () => {
-			answerWholeFile(host, null);
-			const tree = mountWholeFile();
-			await flushPrefs();
-			await fireEvent.click(await screen.findByText("const x = 2;"));
-			await screen.findByRole("button", { name: CREDIT });
-			const before = host.count("line_credits");
-
-			tree.change();
-			await waitFor(() => expect(host.count("diff_unstaged")).toBe(2));
-			await flushPrefs();
-
-			expect(host.count("line_credits")).toBe(before);
-		});
-
-		it("reads the change once while a parent hands down the same props", async () => {
-			answerWholeFile(host, null);
-			const props = wholeFileProps();
-			const { rerender } = render(DiffPanel, {
-				props,
-				context: clockContext(),
-			});
-			await flushPrefs();
-
-			await rerender(props);
-			await flushPrefs();
-
-			expect(host.count("diff_unstaged")).toBe(1);
-		});
-
-		it("keeps a newer read of the change over an older one that lands late", async () => {
-			const older = host.holdNextReply("diff_unstaged");
-			host.answers("line_credits", (args) => creditsReply(args, "Ana Lima"));
-			const tree = mountWholeFile();
-			await flushPrefs();
-			tree.change();
-			await fireEvent.click(
-				await screen.findByText("import { foo } from 'bar';"),
-			);
-			await screen.findByRole("button", { name: CREDIT });
-
-			older.release(ADDS_TOP);
-			await flushPrefs();
-
-			expect(screen.getByRole("button", { name: CREDIT })).toBeInTheDocument();
-		});
-
-		it("says why when what the working tree changes cannot be read", async () => {
-			host.refuses("diff_unstaged", {
-				code: "git_error",
-				message: "index locked",
+				);
 			});
 
-			render(DiffPanel, { props: wholeFileProps(), context: clockContext() });
+			it("says nothing of an older read that fails after a newer one", async () => {
+				const older = host.holdNextReply("diff_unstaged");
+				const tree = mountWholeFile();
+				await flushPrefs();
+				tree.change();
+				await flushPrefs();
 
-			await waitFor(() =>
-				expect(toastsShown()).toEqual([
-					{ message: "index locked", kind: "error" },
-				]),
-			);
+				older.reject({ code: "git_error", message: "index locked" });
+				await flushPrefs();
+
+				expect(toastsShown()).toEqual([]);
+			});
+
+			it("lets the keys move the credit through its code", () => {
+				answerWholeFile(host, null);
+				render(DiffPanel, { props: wholeFileProps(), context: clockContext() });
+
+				expect(
+					screen.getByRole("textbox", { name: "Code" }),
+				).toBeInTheDocument();
+			});
 		});
 
-		it("says nothing of an older read that fails after a newer one", async () => {
-			const older = host.holdNextReply("diff_unstaged");
-			const tree = mountWholeFile();
-			await flushPrefs();
-			tree.change();
-			await flushPrefs();
+		describe("in the staged diff", () => {
+			it("names a line the staged change wrote", async () => {
+				answerUncommitted(host);
+				renderCreditedChanges("staged");
 
-			older.reject({ code: "git_error", message: "index locked" });
-			await flushPrefs();
+				await fireEvent.click(screen.getByText("const x = 2;"));
 
-			expect(toastsShown()).toEqual([]);
+				expect(await screen.findByText("Staged")).toBeInTheDocument();
+			});
+
+			it("opens the blame column from the toolbar", async () => {
+				renderCreditedChanges("staged");
+
+				await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+
+				expect(
+					await screen.findAllByRole("button", { name: RUN }),
+				).toHaveLength(SHOWN_LINES);
+			});
+
+			it("reads the reader's line afresh once HEAD moves", async () => {
+				const tree = mountOverTree(creditedChangeProps("staged"));
+				await fireEvent.click(await screen.findByText("const x = 2;"));
+				await screen.findByRole("button", { name: CREDIT });
+				answerBlame(host, "Bo Chen");
+
+				tree.commit();
+
+				expect(
+					await screen.findByRole("button", {
+						name: /^Show where this line last changed\. Bo Chen/,
+					}),
+				).toBeInTheDocument();
+			});
+
+			it("reads the reader's line afresh once the diff reloads", async () => {
+				const { rerender } = renderCreditedChanges("staged");
+				await fireEvent.click(screen.getByText("const x = 2;"));
+				await screen.findByRole("button", { name: CREDIT });
+				answerBlame(host, "Bo Chen");
+
+				await rerender({ file: { ...testDiff } });
+				await fireEvent.click(screen.getByText("const x = 2;"));
+
+				expect(
+					await screen.findByRole("button", {
+						name: /^Show where this line last changed\. Bo Chen/,
+					}),
+				).toBeInTheDocument();
+			});
 		});
 
-		it("lets the keys move the credit through its code", () => {
-			answerWholeFile(host, null);
-			render(DiffPanel, { props: wholeFileProps(), context: clockContext() });
+		describe("in the unstaged diff", () => {
+			it("names a line the unstaged change wrote", async () => {
+				answerUncommitted(host, "unstaged");
+				renderCreditedChanges("unstaged");
 
-			expect(screen.getByRole("textbox", { name: "Code" })).toBeInTheDocument();
-		});
-	});
+				await fireEvent.click(screen.getByText("const x = 2;"));
 
-	describe("in the staged diff", () => {
-		it("names a line the staged change wrote", async () => {
-			answerUncommitted(host);
-			renderCreditedChanges("staged");
+				expect(await screen.findByText("Unstaged")).toBeInTheDocument();
+			});
 
-			await fireEvent.click(screen.getByText("const x = 2;"));
+			it("asks for a line of the working tree as the working tree shows it", async () => {
+				renderCreditedChanges("unstaged");
 
-			expect(await screen.findByText("Staged")).toBeInTheDocument();
-		});
+				await fireEvent.click(screen.getByText("const x = 2;"));
+				await screen.findByRole("button", { name: CREDIT });
 
-		it("opens the blame column from the toolbar", async () => {
-			renderCreditedChanges("staged");
+				expect(sidesRead(host)).toEqual([
+					{ type: "workingTree" },
+					{ type: "index" },
+				]);
+			});
 
-			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+			it("reads the reader's line afresh once a commit moves HEAD", async () => {
+				answerUncommitted(host);
+				const tree = mountOverTree(creditedChangeProps("unstaged"));
+				await fireEvent.click(
+					await screen.findByText("import { foo } from 'bar';"),
+				);
+				await screen.findByText("Staged");
+				answerBlame(host, "Ana Lima");
 
-			expect(await screen.findAllByRole("button", { name: RUN })).toHaveLength(
-				SHOWN_LINES,
-			);
-		});
+				tree.commit();
 
-		it("reads the reader's line afresh once HEAD moves", async () => {
-			const tree = mountOverTree(creditedChangeProps("staged"));
-			await fireEvent.click(await screen.findByText("const x = 2;"));
-			await screen.findByRole("button", { name: CREDIT });
-			answerBlame(host, "Bo Chen");
+				expect(
+					await screen.findByRole("button", { name: CREDIT }),
+				).toBeInTheDocument();
+			});
 
-			tree.commit();
+			it("reads the lines of the blame column again once a commit moves HEAD", async () => {
+				const tree = mountOverTree(creditedChangeProps("unstaged"));
+				await fireEvent.click(
+					await screen.findByRole("button", { name: BLAME }),
+				);
+				await screen.findAllByRole("button", { name: RUN });
+				answerBlame(host, "Bo Chen");
 
-			expect(
-				await screen.findByRole("button", {
-					name: /^Show where this line last changed\. Bo Chen/,
-				}),
-			).toBeInTheDocument();
-		});
+				tree.commit();
 
-		it("reads the reader's line afresh once the diff reloads", async () => {
-			const { rerender } = renderCreditedChanges("staged");
-			await fireEvent.click(screen.getByText("const x = 2;"));
-			await screen.findByRole("button", { name: CREDIT });
-			answerBlame(host, "Bo Chen");
+				expect(
+					await screen.findAllByRole("button", {
+						name: /^Show where these lines last changed\. Bo Chen/,
+					}),
+				).toHaveLength(SHOWN_LINES);
+			});
 
-			await rerender({ file: { ...testDiff } });
-			await fireEvent.click(screen.getByText("const x = 2;"));
+			it("reads the lines of the blame column again once the diff reloads", async () => {
+				const { rerender } = renderCreditedChanges("unstaged");
+				await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+				await screen.findAllByRole("button", { name: RUN });
+				answerBlame(host, "Bo Chen");
 
-			expect(
-				await screen.findByRole("button", {
-					name: /^Show where this line last changed\. Bo Chen/,
-				}),
-			).toBeInTheDocument();
-		});
-	});
+				await rerender({ file: { ...testDiff } });
 
-	describe("in the unstaged diff", () => {
-		it("names a line the unstaged change wrote", async () => {
-			answerUncommitted(host, "unstaged");
-			renderCreditedChanges("unstaged");
+				expect(
+					await screen.findAllByRole("button", {
+						name: /^Show where these lines last changed\. Bo Chen/,
+					}),
+				).toHaveLength(SHOWN_LINES);
+			});
 
-			await fireEvent.click(screen.getByText("const x = 2;"));
+			it("closes the blame column once the file has no diff left", async () => {
+				const { rerender } = renderCreditedChanges("unstaged");
+				await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+				await screen.findAllByRole("button", { name: RUN });
 
-			expect(await screen.findByText("Unstaged")).toBeInTheDocument();
-		});
+				await rerender({ file: null });
 
-		it("asks for a line of the working tree as the working tree shows it", async () => {
-			renderCreditedChanges("unstaged");
-
-			await fireEvent.click(screen.getByText("const x = 2;"));
-			await screen.findByRole("button", { name: CREDIT });
-
-			expect(sidesRead(host)).toEqual([
-				{ type: "workingTree" },
-				{ type: "index" },
-			]);
-		});
-
-		it("reads the reader's line afresh once a commit moves HEAD", async () => {
-			answerUncommitted(host);
-			const tree = mountOverTree(creditedChangeProps("unstaged"));
-			await fireEvent.click(
-				await screen.findByText("import { foo } from 'bar';"),
-			);
-			await screen.findByText("Staged");
-			answerBlame(host, "Ana Lima");
-
-			tree.commit();
-
-			expect(
-				await screen.findByRole("button", { name: CREDIT }),
-			).toBeInTheDocument();
-		});
-
-		it("reads the lines of the blame column again once a commit moves HEAD", async () => {
-			const tree = mountOverTree(creditedChangeProps("unstaged"));
-			await fireEvent.click(await screen.findByRole("button", { name: BLAME }));
-			await screen.findAllByRole("button", { name: RUN });
-			answerBlame(host, "Bo Chen");
-
-			tree.commit();
-
-			expect(
-				await screen.findAllByRole("button", {
-					name: /^Show where these lines last changed\. Bo Chen/,
-				}),
-			).toHaveLength(SHOWN_LINES);
-		});
-
-		it("reads the lines of the blame column again once the diff reloads", async () => {
-			const { rerender } = renderCreditedChanges("unstaged");
-			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
-			await screen.findAllByRole("button", { name: RUN });
-			answerBlame(host, "Bo Chen");
-
-			await rerender({ file: { ...testDiff } });
-
-			expect(
-				await screen.findAllByRole("button", {
-					name: /^Show where these lines last changed\. Bo Chen/,
-				}),
-			).toHaveLength(SHOWN_LINES);
-		});
-
-		it("closes the blame column once the file has no diff left", async () => {
-			const { rerender } = renderCreditedChanges("unstaged");
-			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
-			await screen.findAllByRole("button", { name: RUN });
-
-			await rerender({ file: null });
-
-			expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
-				"aria-pressed",
-				"false",
-			);
+				expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
+					"aria-pressed",
+					"false",
+				);
+			});
 		});
 	});
 });

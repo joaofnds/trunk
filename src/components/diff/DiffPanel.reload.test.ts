@@ -7,8 +7,9 @@ import { showDiff } from "../../__tests__/helpers/diff/shown-diff.js";
 import { FakePerfSink } from "../../__tests__/helpers/fake-perf-sink.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { disablePerf, enablePerf, flushPerf } from "../../lib/perf.js";
+import DiffPanel from "./DiffPanel.svelte";
 
-describe("DiffPanel", () => {
+describe(DiffPanel, () => {
 	beforeEach(() => stubLayout({ width: 900, height: 400 }));
 	afterEach(() => {
 		disablePerf();

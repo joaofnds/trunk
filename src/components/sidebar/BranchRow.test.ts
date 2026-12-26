@@ -6,8 +6,9 @@ import {
 	showHideableBranch,
 } from "../../__tests__/helpers/sidebar/shown-branch-row.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
+import BranchRow from "./BranchRow.svelte";
 
-describe("BranchRow", () => {
+describe(BranchRow, () => {
 	it("renders branch name", () => {
 		showBranchRow({ name: "feature/login" });
 		expect(screen.getByText("feature/login")).toBeInTheDocument();
@@ -47,146 +48,146 @@ describe("BranchRow", () => {
 
 		expect(container.querySelectorAll("svg")).toHaveLength(0);
 	});
-});
 
-describe("BranchRow visibility toggle", () => {
-	it("offers no toggle when the row cannot be hidden", () => {
-		showBranchRow({ name: "main", isHead: true });
-		expect(
-			screen.queryByLabelText(/^(Hide|Show) main$/),
-		).not.toBeInTheDocument();
-	});
-
-	it("offers to hide a visible row", async () => {
-		let toggles = 0;
-		showBranchRow({
-			name: "topic",
-			hidden: false,
-			ontogglevisibility: () => {
-				toggles += 1;
-			},
+	describe("visibility toggle", () => {
+		it("offers no toggle when the row cannot be hidden", () => {
+			showBranchRow({ name: "main", isHead: true });
+			expect(
+				screen.queryByLabelText(/^(Hide|Show) main$/),
+			).not.toBeInTheDocument();
 		});
 
-		await fireEvent.click(screen.getByLabelText("Hide topic"));
+		it("offers to hide a visible row", async () => {
+			let toggles = 0;
+			showBranchRow({
+				name: "topic",
+				hidden: false,
+				ontogglevisibility: () => {
+					toggles += 1;
+				},
+			});
 
-		expect(toggles).toBe(1);
-	});
+			await fireEvent.click(screen.getByLabelText("Hide topic"));
 
-	it("offers to show a hidden row", () => {
-		showHideableBranch({ hidden: true });
-		expect(screen.getByLabelText("Show topic")).toBeInTheDocument();
-	});
-
-	it("keeps a hidden row listed and marks it hidden", () => {
-		showHideableBranch({ hidden: true });
-		expect(screen.getByText("topic")).toBeInTheDocument();
-		expect(screen.getByTestId("branch-row")).toHaveAttribute(
-			"data-hidden",
-			"true",
-		);
-	});
-
-	it("does not navigate when the toggle is clicked", async () => {
-		let clicks = 0;
-		showHideableBranch({
-			hidden: false,
-			onclick: () => {
-				clicks += 1;
-			},
+			expect(toggles).toBe(1);
 		});
 
-		await fireEvent.click(screen.getByLabelText("Hide topic"));
-
-		expect(clicks).toBe(0);
-	});
-
-	it("opens the row's menu from a right-click on the toggle", async () => {
-		const menus: MouseEvent[] = [];
-		showHideableBranch({
-			oncontextmenu: (event) => menus.push(event),
+		it("offers to show a hidden row", () => {
+			showHideableBranch({ hidden: true });
+			expect(screen.getByLabelText("Show topic")).toBeInTheDocument();
 		});
 
-		await fireEvent.contextMenu(screen.getByLabelText("Hide topic"));
+		it("keeps a hidden row listed and marks it hidden", () => {
+			showHideableBranch({ hidden: true });
+			expect(screen.getByText("topic")).toBeInTheDocument();
+			expect(screen.getByTestId("branch-row")).toHaveAttribute(
+				"data-hidden",
+				"true",
+			);
+		});
 
-		expect(menus).toHaveLength(1);
-		expect(menus[0].defaultPrevented).toBe(true);
-	});
-});
+		it("does not navigate when the toggle is clicked", async () => {
+			let clicks = 0;
+			showHideableBranch({
+				hidden: false,
+				onclick: () => {
+					clicks += 1;
+				},
+			});
 
-// WCAG 2.2 SC 2.5.8 asks for a 24x24 CSS px target (or 24px of clear spacing around a
-// smaller one). The icon stays 12px; only the button's hit area grows to meet it.
-// jsdom lays nothing out -- getBoundingClientRect and offsetWidth are both 0 here -- so
-// this pins the declared minimum, which is what makes the box 24x24 once a real engine
-// lays it out. The rendered box was measured in Chrome at 24x24 (was 20x12).
-describe("BranchRow visibility toggle target size", () => {
-	it("declares a 24x24 minimum on the toggle", () => {
-		showHideableBranch({ hidden: false });
+			await fireEvent.click(screen.getByLabelText("Hide topic"));
 
-		expect(screen.getByLabelText("Hide topic")).toHaveClass(
-			"min-w-target",
-			"min-h-target",
-		);
-	});
-});
+			expect(clicks).toBe(0);
+		});
 
-// The eye leaves the flow when the row is idle, so the name takes the full width
-// instead of truncating against a gutter for an icon that is usually not there,
-// following VS Code's SCM view (João, 2026-09-02). The pointer and focus bring it
-// back in the stylesheet, which jsdom does not apply, so these read which of the
-// two the row asks for.
-describe("BranchRow trailing action layout", () => {
-	it("takes no width while the row is idle", () => {
-		showHideableBranch({ hidden: false });
+		it("opens the row's menu from a right-click on the toggle", async () => {
+			const menus: MouseEvent[] = [];
+			showHideableBranch({
+				oncontextmenu: (event) => menus.push(event),
+			});
 
-		expect(screen.getByLabelText("Hide topic").parentElement).toHaveClass(
-			"hidden",
-			"group-hover:flex",
-			"group-focus-within:flex",
-		);
+			await fireEvent.contextMenu(screen.getByLabelText("Hide topic"));
+
+			expect(menus).toHaveLength(1);
+			expect(menus[0].defaultPrevented).toBe(true);
+		});
 	});
 
-	it("stays in the row while the ref is hidden", () => {
-		showHideableBranch({ hidden: true });
+	// WCAG 2.2 SC 2.5.8 asks for a 24x24 CSS px target (or 24px of clear spacing around a
+	// smaller one). The icon stays 12px; only the button's hit area grows to meet it.
+	// jsdom lays nothing out -- getBoundingClientRect and offsetWidth are both 0 here -- so
+	// this pins the declared minimum, which is what makes the box 24x24 once a real engine
+	// lays it out. The rendered box was measured in Chrome at 24x24 (was 20x12).
+	describe("visibility toggle target size", () => {
+		it("declares a 24x24 minimum on the toggle", () => {
+			showHideableBranch({ hidden: false });
 
-		expect(screen.getByLabelText("Show topic").parentElement).not.toHaveClass(
-			"hidden",
-		);
+			expect(screen.getByLabelText("Hide topic")).toHaveClass(
+				"min-w-target",
+				"min-h-target",
+			);
+		});
 	});
 
-	it("carries the full name even when it is truncated on screen", () => {
-		const long = "backup-pre-update-1.25.0-2026-08-14";
-		showBranchRow({ name: long });
+	// The eye leaves the flow when the row is idle, so the name takes the full width
+	// instead of truncating against a gutter for an icon that is usually not there,
+	// following VS Code's SCM view (João, 2026-09-02). The pointer and focus bring it
+	// back in the stylesheet, which jsdom does not apply, so these read which of the
+	// two the row asks for.
+	describe("trailing action layout", () => {
+		it("takes no width while the row is idle", () => {
+			showHideableBranch({ hidden: false });
 
-		expect(screen.getByRole("button", { name: long })).toBeInTheDocument();
-		expect(screen.getByText(long)).toHaveAttribute("data-tooltip", long);
+			expect(screen.getByLabelText("Hide topic").parentElement).toHaveClass(
+				"hidden",
+				"group-hover:flex",
+				"group-focus-within:flex",
+			);
+		});
+
+		it("stays in the row while the ref is hidden", () => {
+			showHideableBranch({ hidden: true });
+
+			expect(screen.getByLabelText("Show topic").parentElement).not.toHaveClass(
+				"hidden",
+			);
+		});
+
+		it("carries the full name even when it is truncated on screen", () => {
+			const long = "backup-pre-update-1.25.0-2026-08-14";
+			showBranchRow({ name: long });
+
+			expect(screen.getByRole("button", { name: long })).toBeInTheDocument();
+			expect(screen.getByText(long)).toHaveAttribute("data-tooltip", long);
+		});
 	});
-});
 
-describe("BranchRow tone", () => {
-	it.each([
-		["the checked-out branch", { isHead: true }, "text-text-strong"],
-		["a hidden ref", { hidden: true }, "text-text-muted"],
-		["a branch being checked out", { isLoading: true }, "text-text-muted"],
-		["any other branch", {}, "text-text"],
-	])("draws %s in its own text color", (_, props, color) => {
-		showBranchRow({ name: "topic", ...props });
+	describe("tone", () => {
+		it.each([
+			["the checked-out branch", { isHead: true }, "text-text-strong"],
+			["a hidden ref", { hidden: true }, "text-text-muted"],
+			["a branch being checked out", { isLoading: true }, "text-text-muted"],
+			["any other branch", {}, "text-text"],
+		])("draws %s in its own text color", (_, props, color) => {
+			showBranchRow({ name: "topic", ...props });
 
-		expect(
-			screen.getByRole("button", { name: "topic" }).parentElement,
-		).toHaveClass(color);
-	});
-});
-
-describe("BranchRow trailing controls", () => {
-	it("renders the visibility toggle as its one trailing control", () => {
-		showHideableBranch({ hidden: true });
-
-		expect(buttonNames()).toEqual(["topic", "Show topic"]);
+			expect(
+				screen.getByRole("button", { name: "topic" }).parentElement,
+			).toHaveClass(color);
+		});
 	});
 
-	it("renders no trailing control on a row that has no eye", () => {
-		showBranchRow({ name: "main", isHead: true });
+	describe("trailing controls", () => {
+		it("renders the visibility toggle as its one trailing control", () => {
+			showHideableBranch({ hidden: true });
 
-		expect(buttonNames()).toEqual(["main"]);
+			expect(buttonNames()).toEqual(["topic", "Show topic"]);
+		});
+
+		it("renders no trailing control on a row that has no eye", () => {
+			showBranchRow({ name: "main", isHead: true });
+
+			expect(buttonNames()).toEqual(["main"]);
+		});
 	});
 });

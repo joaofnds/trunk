@@ -6,6 +6,7 @@ import {
 	pressKey,
 	RepoViewSelection,
 } from "../../__tests__/helpers/repo/repo-view-selection.js";
+import RepoView from "./RepoView.svelte";
 
 let host: RepoViewSelection;
 
@@ -13,47 +14,49 @@ beforeEach(() => {
 	host = RepoViewSelection.untilTestEnds();
 });
 
-describe("RepoView stepping through the commits", () => {
-	it.each([
-		{ key: "ArrowDown", from: "first", to: "third" },
-		{ key: "j", from: "first", to: "third" },
-		{ key: "ArrowUp", from: "third", to: "first" },
-		{ key: "k", from: "third", to: "first" },
-	])(
-		"steps on with $key from a commit that is still loading",
-		async ({ key, from, to }) => {
-			await host.openOn(from);
-			const between = await host.pending("second", () => pressInGraph(key));
-			const reached = await host.pending(to, () => pressInGraph(key));
+describe(RepoView, () => {
+	describe("stepping through the commits", () => {
+		it.each([
+			{ key: "ArrowDown", from: "first", to: "third" },
+			{ key: "j", from: "first", to: "third" },
+			{ key: "ArrowUp", from: "third", to: "first" },
+			{ key: "k", from: "third", to: "first" },
+		])(
+			"steps on with $key from a commit that is still loading",
+			async ({ key, from, to }) => {
+				await host.openOn(from);
+				const between = await host.pending("second", () => pressInGraph(key));
+				const reached = await host.pending(to, () => pressInGraph(key));
 
-			await reached.arrives();
-			await between.arrives();
+				await reached.arrives();
+				await between.arrives();
 
-			expect(host.selection).toEqual({ row: to, details: to });
-		},
-	);
+				expect(host.selection).toEqual({ row: to, details: to });
+			},
+		);
 
-	it("shows the file of the last commit stepped to, whichever arrives first", async () => {
-		await host.openRepository();
-		await host.openFileOf("first");
-		const second = await host.stepPending("second");
-		const third = await host.stepPending("third");
+		it("shows the file of the last commit stepped to, whichever arrives first", async () => {
+			await host.openRepository();
+			await host.openFileOf("first");
+			const second = await host.stepPending("second");
+			const third = await host.stepPending("third");
 
-		await third.arrives();
-		await second.arrives();
+			await third.arrives();
+			await second.arrives();
 
-		expect(screen.getByText("third file content")).toBeVisible();
-		expect(screen.queryByText("second file content")).not.toBeInTheDocument();
-	});
+			expect(screen.getByText("third file content")).toBeVisible();
+			expect(screen.queryByText("second file content")).not.toBeInTheDocument();
+		});
 
-	it("leaves the selection of a tab in the background", async () => {
-		const { rerender } = await host.openOn("first");
-		await rerender({ tabActive: false });
+		it("leaves the selection of a tab in the background", async () => {
+			const { rerender } = await host.openOn("first");
+			await rerender({ tabActive: false });
 
-		await pressKey("j");
-		await repliesShown();
-		await rerender({ tabActive: true });
+			await pressKey("j");
+			await repliesShown();
+			await rerender({ tabActive: true });
 
-		expect(host.selection.row).toBe("first");
+			expect(host.selection.row).toBe("first");
+		});
 	});
 });

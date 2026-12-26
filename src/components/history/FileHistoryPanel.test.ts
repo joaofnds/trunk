@@ -25,6 +25,7 @@ import {
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import { pathKey } from "../../lib/files/file-status.js";
+import FileHistoryPanel from "./FileHistoryPanel.svelte";
 
 const RENAME = aFileChange("5eed000000000000000000000000000000000000", {
 	summary: "Name the module for what it does",
@@ -41,7 +42,7 @@ const OLDEST = aFileChange("decade0000000000000000000000000000000000", {
 	change: { kind: "added" },
 });
 
-describe("FileHistoryPanel", () => {
+describe(FileHistoryPanel, () => {
 	let host: RepositoryReadHost;
 	const histories = new FakeFileHistories();
 	let revealed: readonly Element[] = [];

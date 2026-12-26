@@ -3,13 +3,14 @@ import {
 	drawPageIn,
 	pageFamilies,
 } from "../../__tests__/helpers/page-fonts.js";
+import { setPageFonts } from "./page-fonts.svelte.js";
 
 const SANS =
 	'-apple-system, BlinkMacSystemFont, "SF Pro", "Helvetica Neue", "Segoe UI", sans-serif';
 const MONO =
 	'"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-describe("setPageFonts", () => {
+describe(setPageFonts, () => {
 	it("draws the defaults until a font is chosen", async () => {
 		await drawPageIn({});
 

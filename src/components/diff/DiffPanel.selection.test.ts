@@ -38,6 +38,7 @@ import {
 } from "../../__tests__/helpers/diff-parts.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { FileDiff } from "../../lib/command-replies.js";
+import DiffPanel from "./DiffPanel.svelte";
 
 let host: RepositoryReadHost;
 
@@ -56,479 +57,503 @@ const hunksOfDifferentLengths: FileDiff = changedFile([
 	]),
 ]);
 
-describe("DiffPanel line selection", () => {
-	it("paints the whole range when dragging across lines", async () => {
-		await showCommitDiff();
+describe(DiffPanel, () => {
+	describe("line selection", () => {
+		it("paints the whole range when dragging across lines", async () => {
+			await showCommitDiff();
 
-		await fireEvent.mouseDown(gutterOf("const x = 2;"));
-		await tick();
-		await fireEvent.mouseOver(screen.getByText("const y = 3;"), { buttons: 1 });
-		await tick();
+			await fireEvent.mouseDown(gutterOf("const x = 2;"));
+			await tick();
+			await fireEvent.mouseOver(screen.getByText("const y = 3;"), {
+				buttons: 1,
+			});
+			await tick();
 
-		expect(selectedCount()).toBe(2);
-	});
-
-	it("paints the whole range when dragging across split rows", async () => {
-		await showCommitSideBySide(host);
-
-		await fireEvent.mouseDown(gutterOf("const x = 2;"));
-		await tick();
-		await fireEvent.mouseOver(screen.getByText("const y = 3;"), { buttons: 1 });
-		await tick();
-
-		expect(selectedCount()).toBe(2);
-	});
-
-	it("keeps a split drag on the side it started from", async () => {
-		await showCommitSideBySide(host);
-
-		await fireEvent.mouseDown(gutterOf("const x = 1;"));
-		await tick();
-		await fireEvent.mouseOver(screen.getByText("const y = 3;"), { buttons: 1 });
-		await tick();
-
-		expect(selectedCount()).toBe(1);
-	});
-
-	it("keeps a drag inside the hunk it started in", async () => {
-		await showCommitDiff({
-			file: hunksOfDifferentLengths,
+			expect(selectedCount()).toBe(2);
 		});
 
-		await fireEvent.mouseDown(gutterOf("first hunk, pressed"));
-		await tick();
-		await fireEvent.mouseOver(screen.getByText("second hunk, added"), {
-			buttons: 1,
-		});
-		await tick();
+		it("paints the whole range when dragging across split rows", async () => {
+			await showCommitSideBySide(host);
 
-		expect(selectedCount()).toBe(1);
-	});
+			await fireEvent.mouseDown(gutterOf("const x = 2;"));
+			await tick();
+			await fireEvent.mouseOver(screen.getByText("const y = 3;"), {
+				buttons: 1,
+			});
+			await tick();
 
-	it("selects a line from the keyboard", async () => {
-		await showCommitDiff();
-
-		await fireEvent.keyDown(gutterOf("const x = 2;"), { key: "Enter" });
-		await tick();
-
-		expect(selectedCount()).toBe(1);
-	});
-
-	it("extends the selection from the keyboard with Shift held", async () => {
-		await showCommitDiff();
-
-		await fireEvent.keyDown(gutterOf("const x = 2;"), { key: "Enter" });
-		await fireEvent.keyDown(gutterOf("const y = 3;"), {
-			key: " ",
-			shiftKey: true,
-		});
-		await tick();
-
-		expect(selectedCount()).toBe(2);
-	});
-
-	it("selects a split row from the keyboard", async () => {
-		await showCommitSideBySide(host);
-
-		await fireEvent.keyDown(gutterOf("const x = 2;"), { key: "Enter" });
-		await tick();
-
-		expect(selectedCount()).toBe(1);
-	});
-
-	it("does not extend the selection on a hover with no button held", async () => {
-		await showCommitDiff();
-
-		await fireEvent.mouseDown(gutterOf("const x = 2;"));
-		await tick();
-		await fireEvent.mouseOver(screen.getByText("const y = 3;"), { buttons: 0 });
-		await tick();
-
-		expect(selectedCount()).toBe(1);
-	});
-
-	it("keeps the drag alive across a hover that reports no held button", async () => {
-		await showCommitDiff();
-
-		await fireEvent.mouseDown(gutterOf("const x = 2;"));
-		await tick();
-		await fireEvent.mouseOver(screen.getByText("const y = 3;"), { buttons: 0 });
-		await tick();
-		await fireEvent.mouseOver(screen.getByText("const y = 3;"), { buttons: 1 });
-		await tick();
-
-		expect(selectedCount()).toBe(2);
-	});
-
-	it("stops painting once the button is released", async () => {
-		await showCommitDiff();
-
-		await fireEvent.mouseDown(gutterOf("const x = 2;"));
-		await tick();
-		await fireEvent.mouseUp(window);
-		await fireEvent.mouseOver(screen.getByText("const y = 3;"), { buttons: 1 });
-		await tick();
-
-		expect(selectedCount()).toBe(1);
-	});
-
-	it("ends the hunk drag when Escape clears its selection before release", async () => {
-		await showCommitDiff();
-		const first = screen.getByText("const x = 2;");
-		const next = screen.getByText("const y = 3;");
-
-		await fireEvent.mouseDown(gutterOf("const x = 2;"), { buttons: 1 });
-		await fireEvent.mouseOver(next, { buttons: 1 });
-		expect(next.closest("[data-line-index]")).toHaveClass("in-selection");
-		await fireEvent.keyDown(document.body, { key: "Escape" });
-		expect(next.closest("[data-line-index]")).not.toHaveClass("in-selection");
-		await fireEvent.mouseOver(first, { buttons: 1 });
-		await fireEvent.mouseUp(window);
-
-		expect(selectedCount()).toBe(0);
-	});
-
-	it("deselects the range when the drag starts on an already-selected line", async () => {
-		await showCommitDiff();
-
-		await fireEvent.mouseDown(gutterOf("const x = 2;"));
-		await tick();
-		await fireEvent.mouseOver(screen.getByText("const y = 3;"), { buttons: 1 });
-		await tick();
-		expect(selectedCount()).toBe(2);
-
-		await fireEvent.mouseDown(gutterOf("const x = 2;"));
-		await tick();
-		await fireEvent.mouseOver(screen.getByText("const y = 3;"), { buttons: 1 });
-		await tick();
-		expect(selectedCount()).toBe(0);
-	});
-
-	it("paints a range whose anchor row was unmounted while scrolling", async () => {
-		const lines = Array.from({ length: 3000 }, (_, index) => ({
-			origin: "Add" as const,
-			content: `line ${index}`,
-			old_lineno: null,
-			new_lineno: index + 1,
-			spans: [],
-			pairing: { kind: "unknown" as const },
-		}));
-		const long: FileDiff = changedFile(
-			[hunkWith("@@ -1,3000 +1,3000 @@", lines)],
-			"src/long.ts",
-		);
-		const { container } = await showCommitDiff({
-			file: long,
+			expect(selectedCount()).toBe(2);
 		});
 
-		await fireEvent.mouseDown(gutterOf("line 10"));
-		await tick();
+		it("keeps a split drag on the side it started from", async () => {
+			await showCommitSideBySide(host);
 
-		const viewport = container.querySelector(DIFF_VIEWPORT) as HTMLElement;
-		viewport.scrollTop = 2500 * 18;
-		viewport.dispatchEvent(new Event("scroll"));
-		await tick();
-		expect(screen.queryAllByText("line 10").length).toBe(0);
+			await fireEvent.mouseDown(gutterOf("const x = 1;"));
+			await tick();
+			await fireEvent.mouseOver(screen.getByText("const y = 3;"), {
+				buttons: 1,
+			});
+			await tick();
 
-		await fireEvent.mouseOver(screen.getByText("line 2500"), { buttons: 1 });
-		await tick();
-
-		viewport.scrollTop = 0;
-		viewport.dispatchEvent(new Event("scroll"));
-		await tick();
-
-		expect(selectedCount()).toBe(2491);
-	});
-
-	it("does not arm a selection when the press lands on code content", async () => {
-		await showCommitDiff();
-
-		await fireEvent.mouseDown(screen.getByText("const x = 2;"));
-		await tick();
-
-		expect(selectedCount()).toBe(0);
-	});
-
-	it("keeps the gutter unselectable", async () => {
-		await showCommitDiff();
-
-		expect(gutterOf("const x = 2;")).toHaveClass("select-none");
-	});
-
-	it("drops the selection when the diff it was made on reloads with a shorter hunk", async () => {
-		const view = await showDiff({ kind: "unstaged", repoPath: "/repo" });
-		await pressLine("const y = 3;");
-		expect(
-			screen.getByRole("button", { name: /^Stage Lines/ }),
-		).toBeInTheDocument();
-		const shorter: FileDiff = {
-			...testDiff,
-			hunks: [
-				{ ...testDiff.hunks[0], lines: testDiff.hunks[0].lines.slice(1, 3) },
-			],
-		};
-
-		await view.rerender({ file: shorter });
-		await flushPrefs();
-
-		expect(screen.getByText("const x = 2;")).toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: /^Stage Lines/ })).toBeNull();
-	});
-
-	it("puts the selection's action on its last line", async () => {
-		await showCommitDiff();
-
-		await selectLines("const x = 2;", "const y = 3;");
-
-		expect(rowOf("const y = 3;")).toContainElement(selectionComment());
-	});
-
-	it("clears the selection on Escape and says the key is handled", async () => {
-		await showCommitDiff();
-		await selectLines("const x = 2;", "const y = 3;");
-
-		const unhandled = await fireEvent.keyDown(document.body, {
-			key: "Escape",
+			expect(selectedCount()).toBe(1);
 		});
 
-		expect(unhandled).toBe(false);
-		expect(
-			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
-		).toBeNull();
-	});
+		it("keeps a drag inside the hunk it started in", async () => {
+			await showCommitDiff({
+				file: hunksOfDifferentLengths,
+			});
 
-	it.each([
-		{ change: "layout", presses: ["Side-by-side view"] },
-		{ change: "content", presses: ["Show full file", "Show hunks"] },
-	])(
-		"lets go of the selected lines when the reader changes the $change",
-		async ({ presses }) => {
+			await fireEvent.mouseDown(gutterOf("first hunk, pressed"));
+			await tick();
+			await fireEvent.mouseOver(screen.getByText("second hunk, added"), {
+				buttons: 1,
+			});
+			await tick();
+
+			expect(selectedCount()).toBe(1);
+		});
+
+		it("selects a line from the keyboard", async () => {
+			await showCommitDiff();
+
+			await fireEvent.keyDown(gutterOf("const x = 2;"), { key: "Enter" });
+			await tick();
+
+			expect(selectedCount()).toBe(1);
+		});
+
+		it("extends the selection from the keyboard with Shift held", async () => {
+			await showCommitDiff();
+
+			await fireEvent.keyDown(gutterOf("const x = 2;"), { key: "Enter" });
+			await fireEvent.keyDown(gutterOf("const y = 3;"), {
+				key: " ",
+				shiftKey: true,
+			});
+			await tick();
+
+			expect(selectedCount()).toBe(2);
+		});
+
+		it("selects a split row from the keyboard", async () => {
+			await showCommitSideBySide(host);
+
+			await fireEvent.keyDown(gutterOf("const x = 2;"), { key: "Enter" });
+			await tick();
+
+			expect(selectedCount()).toBe(1);
+		});
+
+		it("does not extend the selection on a hover with no button held", async () => {
+			await showCommitDiff();
+
+			await fireEvent.mouseDown(gutterOf("const x = 2;"));
+			await tick();
+			await fireEvent.mouseOver(screen.getByText("const y = 3;"), {
+				buttons: 0,
+			});
+			await tick();
+
+			expect(selectedCount()).toBe(1);
+		});
+
+		it("keeps the drag alive across a hover that reports no held button", async () => {
+			await showCommitDiff();
+
+			await fireEvent.mouseDown(gutterOf("const x = 2;"));
+			await tick();
+			await fireEvent.mouseOver(screen.getByText("const y = 3;"), {
+				buttons: 0,
+			});
+			await tick();
+			await fireEvent.mouseOver(screen.getByText("const y = 3;"), {
+				buttons: 1,
+			});
+			await tick();
+
+			expect(selectedCount()).toBe(2);
+		});
+
+		it("stops painting once the button is released", async () => {
+			await showCommitDiff();
+
+			await fireEvent.mouseDown(gutterOf("const x = 2;"));
+			await tick();
+			await fireEvent.mouseUp(window);
+			await fireEvent.mouseOver(screen.getByText("const y = 3;"), {
+				buttons: 1,
+			});
+			await tick();
+
+			expect(selectedCount()).toBe(1);
+		});
+
+		it("ends the hunk drag when Escape clears its selection before release", async () => {
+			await showCommitDiff();
+			const first = screen.getByText("const x = 2;");
+			const next = screen.getByText("const y = 3;");
+
+			await fireEvent.mouseDown(gutterOf("const x = 2;"), { buttons: 1 });
+			await fireEvent.mouseOver(next, { buttons: 1 });
+			expect(next.closest("[data-line-index]")).toHaveClass("in-selection");
+			await fireEvent.keyDown(document.body, { key: "Escape" });
+			expect(next.closest("[data-line-index]")).not.toHaveClass("in-selection");
+			await fireEvent.mouseOver(first, { buttons: 1 });
+			await fireEvent.mouseUp(window);
+
+			expect(selectedCount()).toBe(0);
+		});
+
+		it("deselects the range when the drag starts on an already-selected line", async () => {
+			await showCommitDiff();
+
+			await fireEvent.mouseDown(gutterOf("const x = 2;"));
+			await tick();
+			await fireEvent.mouseOver(screen.getByText("const y = 3;"), {
+				buttons: 1,
+			});
+			await tick();
+			expect(selectedCount()).toBe(2);
+
+			await fireEvent.mouseDown(gutterOf("const x = 2;"));
+			await tick();
+			await fireEvent.mouseOver(screen.getByText("const y = 3;"), {
+				buttons: 1,
+			});
+			await tick();
+			expect(selectedCount()).toBe(0);
+		});
+
+		it("paints a range whose anchor row was unmounted while scrolling", async () => {
+			const lines = Array.from({ length: 3000 }, (_, index) => ({
+				origin: "Add" as const,
+				content: `line ${index}`,
+				old_lineno: null,
+				new_lineno: index + 1,
+				spans: [],
+				pairing: { kind: "unknown" as const },
+			}));
+			const long: FileDiff = changedFile(
+				[hunkWith("@@ -1,3000 +1,3000 @@", lines)],
+				"src/long.ts",
+			);
+			const { container } = await showCommitDiff({
+				file: long,
+			});
+
+			await fireEvent.mouseDown(gutterOf("line 10"));
+			await tick();
+
+			const viewport = container.querySelector(DIFF_VIEWPORT) as HTMLElement;
+			viewport.scrollTop = 2500 * 18;
+			viewport.dispatchEvent(new Event("scroll"));
+			await tick();
+			expect(screen.queryAllByText("line 10").length).toBe(0);
+
+			await fireEvent.mouseOver(screen.getByText("line 2500"), { buttons: 1 });
+			await tick();
+
+			viewport.scrollTop = 0;
+			viewport.dispatchEvent(new Event("scroll"));
+			await tick();
+
+			expect(selectedCount()).toBe(2491);
+		});
+
+		it("does not arm a selection when the press lands on code content", async () => {
+			await showCommitDiff();
+
+			await fireEvent.mouseDown(screen.getByText("const x = 2;"));
+			await tick();
+
+			expect(selectedCount()).toBe(0);
+		});
+
+		it("keeps the gutter unselectable", async () => {
+			await showCommitDiff();
+
+			expect(gutterOf("const x = 2;")).toHaveClass("select-none");
+		});
+
+		it("drops the selection when the diff it was made on reloads with a shorter hunk", async () => {
+			const view = await showDiff({ kind: "unstaged", repoPath: "/repo" });
+			await pressLine("const y = 3;");
+			expect(
+				screen.getByRole("button", { name: /^Stage Lines/ }),
+			).toBeInTheDocument();
+			const shorter: FileDiff = {
+				...testDiff,
+				hunks: [
+					{ ...testDiff.hunks[0], lines: testDiff.hunks[0].lines.slice(1, 3) },
+				],
+			};
+
+			await view.rerender({ file: shorter });
+			await flushPrefs();
+
+			expect(screen.getByText("const x = 2;")).toBeInTheDocument();
+			expect(screen.queryByRole("button", { name: /^Stage Lines/ })).toBeNull();
+		});
+
+		it("puts the selection's action on its last line", async () => {
+			await showCommitDiff();
+
+			await selectLines("const x = 2;", "const y = 3;");
+
+			expect(rowOf("const y = 3;")).toContainElement(selectionComment());
+		});
+
+		it("clears the selection on Escape and says the key is handled", async () => {
 			await showCommitDiff();
 			await selectLines("const x = 2;", "const y = 3;");
 
-			for (const name of presses) {
-				await fireEvent.click(screen.getByRole("button", { name }));
-			}
-			await flushPrefs();
+			const unhandled = await fireEvent.keyDown(document.body, {
+				key: "Escape",
+			});
 
-			expect(selectedCount()).toBe(0);
-		},
-	);
-
-	it("leaves the selection alone on Escape while its tab is hidden", async () => {
-		await showCommitDiff({ keysActive: false });
-		await selectLines("const x = 2;", "const y = 3;");
-
-		const unhandled = await fireEvent.keyDown(document.body, {
-			key: "Escape",
+			expect(unhandled).toBe(false);
+			expect(
+				screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
+			).toBeNull();
 		});
 
-		expect(unhandled).toBe(true);
-		expect(selectionComment()).toBeTruthy();
-	});
+		it.each([
+			{ change: "layout", presses: ["Side-by-side view"] },
+			{ change: "content", presses: ["Show full file", "Show hunks"] },
+		])(
+			"lets go of the selected lines when the reader changes the $change",
+			async ({ presses }) => {
+				await showCommitDiff();
+				await selectLines("const x = 2;", "const y = 3;");
 
-	it("draws no selection action without a selection", async () => {
-		await showCommitDiff();
+				for (const name of presses) {
+					await fireEvent.click(screen.getByRole("button", { name }));
+				}
+				await flushPrefs();
 
-		expect(
-			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
-		).toBeNull();
-	});
+				expect(selectedCount()).toBe(0);
+			},
+		);
 
-	it("shows the selection action as soon as a press starts a range", async () => {
-		await showCommitDiff();
+		it("leaves the selection alone on Escape while its tab is hidden", async () => {
+			await showCommitDiff({ keysActive: false });
+			await selectLines("const x = 2;", "const y = 3;");
 
-		await fireEvent.mouseDown(gutterOf("const x = 2;"));
+			const unhandled = await fireEvent.keyDown(document.body, {
+				key: "Escape",
+			});
 
-		expect(selectionComment()).toHaveAccessibleName("Comment on 1 line");
-	});
-
-	it("counts the lines a held press has dragged across on the selection action", async () => {
-		await showCommitDiff();
-		await fireEvent.mouseDown(gutterOf("const x = 2;"));
-
-		await fireEvent.mouseOver(screen.getByText("const y = 3;"), { buttons: 1 });
-
-		expect(selectionComment()).toHaveAccessibleName("Comment on 2 lines");
-	});
-
-	it("leaves C to the release while a press is still dragging a range", async () => {
-		await showCommitDiff();
-		await fireEvent.mouseDown(gutterOf("const x = 2;"));
-
-		await fireEvent.keyDown(window, { key: "c" });
-		await flushPrefs();
-
-		expect(screen.queryByRole("textbox")).toBeNull();
-	});
-
-	it("hides the selection action while the composer is open", async () => {
-		await showCommitDiff();
-		await selectLines("const x = 2;", "const y = 3;");
-
-		await fireEvent.click(selectionComment());
-		await screen.findByRole("textbox");
-
-		expect(
-			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
-		).toBeNull();
-	});
-
-	it("draws no selection action on a merge commit", async () => {
-		await showDiff({
-			commitDetail: mergeCommit,
-			kind: "commit",
-			repoPath: "/repo",
+			expect(unhandled).toBe(true);
+			expect(selectionComment()).toBeTruthy();
 		});
 
-		await selectLines("const x = 2;", "const y = 3;");
-
-		expect(
-			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
-		).toBeNull();
-	});
-
-	it("selects a context line from its line number", async () => {
-		await showCommitDiff();
-		await pressLine("export { x };");
-
-		await fireEvent.click(selectionComment());
-
-		expect(await screen.findByText("Comment on line 4")).toBeTruthy();
-	});
-
-	it("selects a context line from the keyboard", async () => {
-		await showCommitDiff();
-		await fireEvent.keyDown(gutterOf("export { x };"), { key: "Enter" });
-
-		await fireEvent.keyDown(window, { key: "c" });
-
-		expect(await screen.findByText("Comment on line 4")).toBeTruthy();
-	});
-
-	it("extends a selection onto a context line from the keyboard with Shift held", async () => {
-		await showCommitDiff();
-		await fireEvent.keyDown(gutterOf("const x = 2;"), { key: "Enter" });
-
-		await fireEvent.keyDown(gutterOf("export { x };"), {
-			key: " ",
-			shiftKey: true,
-		});
-
-		expect(rowOf("const y = 3;")).toHaveClass("in-selection");
-		expect(rowOf("export { x };")).toHaveClass("in-selection");
-	});
-
-	it("carries a drag from a changed line onto the context lines it crosses", async () => {
-		await showCommitDiff();
-		await selectLines("const x = 2;", "export { x };");
-
-		await fireEvent.click(selectionComment());
-
-		expect(await screen.findByText("Comments on lines 2-4")).toBeTruthy();
-	});
-
-	it("marks a context line the selection takes", async () => {
-		await showCommitDiff();
-
-		await pressLine("export { x };");
-
-		expect(rowOf("export { x };")).toHaveClass("in-selection");
-	});
-
-	describe("in the split layout", () => {
-		beforeEach(() => {
-			host.preferences.set("diff_layout_mode", "split");
-		});
-
-		it("selects a context line from either side's line number", async () => {
+		it("draws no selection action without a selection", async () => {
 			await showCommitDiff();
-			const [oldSide] = cellsOf("export { x };");
-
-			await fireEvent.mouseDown(
-				oldSide.querySelector("[data-gutter-grip]") as HTMLElement,
-			);
-			await fireEvent.mouseUp(window);
 
 			expect(
-				cellsOf("export { x };").map((cell) =>
-					cell.classList.contains("in-selection"),
-				),
-			).toEqual([true, true]);
+				screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
+			).toBeNull();
 		});
 
-		it("puts the selection's action on its last line's row", async () => {
+		it("shows the selection action as soon as a press starts a range", async () => {
 			await showCommitDiff();
-			const [, newSide] = cellsOf("export { x };");
 
-			await fireEvent.mouseDown(
-				newSide.querySelector("[data-gutter-grip]") as HTMLElement,
-			);
-			await fireEvent.mouseUp(window);
+			await fireEvent.mouseDown(gutterOf("const x = 2;"));
 
-			expect(newSide.closest(SPLIT_ROW)).toContainElement(selectionComment());
+			expect(selectionComment()).toHaveAccessibleName("Comment on 1 line");
 		});
 
-		it("carries a drag from a context line onto the added lines", async () => {
+		it("counts the lines a held press has dragged across on the selection action", async () => {
 			await showCommitDiff();
-			const [, newSide] = cellsOf("export { x };");
-			await fireEvent.mouseDown(
-				newSide.querySelector("[data-gutter-grip]") as HTMLElement,
-			);
-			await fireEvent.mouseOver(screen.getByText("const x = 2;"), {
+			await fireEvent.mouseDown(gutterOf("const x = 2;"));
+
+			await fireEvent.mouseOver(screen.getByText("const y = 3;"), {
 				buttons: 1,
 			});
-			await fireEvent.mouseUp(window);
+
+			expect(selectionComment()).toHaveAccessibleName("Comment on 2 lines");
+		});
+
+		it("leaves C to the release while a press is still dragging a range", async () => {
+			await showCommitDiff();
+			await fireEvent.mouseDown(gutterOf("const x = 2;"));
+
+			await fireEvent.keyDown(window, { key: "c" });
+			await flushPrefs();
+
+			expect(screen.queryByRole("textbox")).toBeNull();
+		});
+
+		it("hides the selection action while the composer is open", async () => {
+			await showCommitDiff();
+			await selectLines("const x = 2;", "const y = 3;");
+
+			await fireEvent.click(selectionComment());
+			await screen.findByRole("textbox");
+
+			expect(
+				screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
+			).toBeNull();
+		});
+
+		it("draws no selection action on a merge commit", async () => {
+			await showDiff({
+				commitDetail: mergeCommit,
+				kind: "commit",
+				repoPath: "/repo",
+			});
+
+			await selectLines("const x = 2;", "const y = 3;");
+
+			expect(
+				screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
+			).toBeNull();
+		});
+
+		it("selects a context line from its line number", async () => {
+			await showCommitDiff();
+			await pressLine("export { x };");
+
+			await fireEvent.click(selectionComment());
+
+			expect(await screen.findByText("Comment on line 4")).toBeTruthy();
+		});
+
+		it("selects a context line from the keyboard", async () => {
+			await showCommitDiff();
+			await fireEvent.keyDown(gutterOf("export { x };"), { key: "Enter" });
+
+			await fireEvent.keyDown(window, { key: "c" });
+
+			expect(await screen.findByText("Comment on line 4")).toBeTruthy();
+		});
+
+		it("extends a selection onto a context line from the keyboard with Shift held", async () => {
+			await showCommitDiff();
+			await fireEvent.keyDown(gutterOf("const x = 2;"), { key: "Enter" });
+
+			await fireEvent.keyDown(gutterOf("export { x };"), {
+				key: " ",
+				shiftKey: true,
+			});
+
+			expect(rowOf("const y = 3;")).toHaveClass("in-selection");
+			expect(rowOf("export { x };")).toHaveClass("in-selection");
+		});
+
+		it("carries a drag from a changed line onto the context lines it crosses", async () => {
+			await showCommitDiff();
+			await selectLines("const x = 2;", "export { x };");
 
 			await fireEvent.click(selectionComment());
 
 			expect(await screen.findByText("Comments on lines 2-4")).toBeTruthy();
 		});
-	});
 
-	it("counts only the two changed lines across a missing-newline marker", async () => {
-		await showAcrossMissingNewline();
+		it("marks a context line the selection takes", async () => {
+			await showCommitDiff();
 
-		await selectLines("const x = 1;", "const x = 2;");
+			await pressLine("export { x };");
 
-		expect(
-			screen.getByRole("button", { name: "Discard Lines (2)" }),
-		).toBeTruthy();
-	});
-
-	it("draws no line number control on the marker for a missing final newline", async () => {
-		await showAcrossMissingNewline({
-			history: diffHistory({ showLines: () => {} }),
+			expect(rowOf("export { x };")).toHaveClass("in-selection");
 		});
 
-		const marker = screen
-			.getByText("\\ No newline at end of file", { exact: false })
-			.closest(DIFF_LINE) as HTMLElement;
+		describe("in the split layout", () => {
+			beforeEach(() => {
+				host.preferences.set("diff_layout_mode", "split");
+			});
 
-		expect(marker.querySelector("[data-gutter-grip]")).toBeNull();
-	});
+			it("selects a context line from either side's line number", async () => {
+				await showCommitDiff();
+				const [oldSide] = cellsOf("export { x };");
 
-	it("does not paint after a release that arrived while the discard prompt was open", async () => {
-		host.dialog.confirms();
-		await showCommitDiff();
-		await pressLine("const x = 1;");
-		await fireEvent.click(
-			screen.getByRole("button", { name: /^Comment Lines \(/ }),
-		);
-		await fireEvent.input(screen.getByRole("textbox"), {
-			target: { value: "unsaved note" },
+				await fireEvent.mouseDown(
+					oldSide.querySelector("[data-gutter-grip]") as HTMLElement,
+				);
+				await fireEvent.mouseUp(window);
+
+				expect(
+					cellsOf("export { x };").map((cell) =>
+						cell.classList.contains("in-selection"),
+					),
+				).toEqual([true, true]);
+			});
+
+			it("puts the selection's action on its last line's row", async () => {
+				await showCommitDiff();
+				const [, newSide] = cellsOf("export { x };");
+
+				await fireEvent.mouseDown(
+					newSide.querySelector("[data-gutter-grip]") as HTMLElement,
+				);
+				await fireEvent.mouseUp(window);
+
+				expect(newSide.closest(SPLIT_ROW)).toContainElement(selectionComment());
+			});
+
+			it("carries a drag from a context line onto the added lines", async () => {
+				await showCommitDiff();
+				const [, newSide] = cellsOf("export { x };");
+				await fireEvent.mouseDown(
+					newSide.querySelector("[data-gutter-grip]") as HTMLElement,
+				);
+				await fireEvent.mouseOver(screen.getByText("const x = 2;"), {
+					buttons: 1,
+				});
+				await fireEvent.mouseUp(window);
+
+				await fireEvent.click(selectionComment());
+
+				expect(await screen.findByText("Comments on lines 2-4")).toBeTruthy();
+			});
 		});
 
-		host.dialog.whileAsking(() => void fireEvent.mouseUp(window));
-		await fireEvent.mouseDown(gutterOf("const x = 2;"));
-		await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
-		await fireEvent.mouseOver(screen.getByText("const y = 3;"), { buttons: 1 });
-		await tick();
+		it("counts only the two changed lines across a missing-newline marker", async () => {
+			await showAcrossMissingNewline();
 
-		const count = screen
-			.getByRole("button", { name: /^Comment Lines \(/ })
-			.getAttribute("aria-label")
-			?.match(/\((\d+)\)/)?.[1];
-		expect(count).toBe("2");
+			await selectLines("const x = 1;", "const x = 2;");
+
+			expect(
+				screen.getByRole("button", { name: "Discard Lines (2)" }),
+			).toBeTruthy();
+		});
+
+		it("draws no line number control on the marker for a missing final newline", async () => {
+			await showAcrossMissingNewline({
+				history: diffHistory({ showLines: () => {} }),
+			});
+
+			const marker = screen
+				.getByText("\\ No newline at end of file", { exact: false })
+				.closest(DIFF_LINE) as HTMLElement;
+
+			expect(marker.querySelector("[data-gutter-grip]")).toBeNull();
+		});
+
+		it("does not paint after a release that arrived while the discard prompt was open", async () => {
+			host.dialog.confirms();
+			await showCommitDiff();
+			await pressLine("const x = 1;");
+			await fireEvent.click(
+				screen.getByRole("button", { name: /^Comment Lines \(/ }),
+			);
+			await fireEvent.input(screen.getByRole("textbox"), {
+				target: { value: "unsaved note" },
+			});
+
+			host.dialog.whileAsking(() => void fireEvent.mouseUp(window));
+			await fireEvent.mouseDown(gutterOf("const x = 2;"));
+			await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+			await fireEvent.mouseOver(screen.getByText("const y = 3;"), {
+				buttons: 1,
+			});
+			await tick();
+
+			const count = screen
+				.getByRole("button", { name: /^Comment Lines \(/ })
+				.getAttribute("aria-label")
+				?.match(/\((\d+)\)/)?.[1];
+			expect(count).toBe("2");
+		});
 	});
 });

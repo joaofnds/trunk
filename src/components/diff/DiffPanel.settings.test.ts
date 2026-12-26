@@ -10,6 +10,7 @@ import { showSharingPreferences } from "../../__tests__/helpers/diff/sharing-pre
 import { showDiff } from "../../__tests__/helpers/diff/shown-diff.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import DiffPanel from "./DiffPanel.svelte";
 
 let host: RepositoryReadHost;
 
@@ -17,83 +18,85 @@ beforeEach(() => {
 	host = diffPanelHost();
 });
 
-describe("DiffPanel word wrap", () => {
-	it("saves word wrap once the reader turns it on", async () => {
-		await showDiff();
+describe(DiffPanel, () => {
+	describe("word wrap", () => {
+		it("saves word wrap once the reader turns it on", async () => {
+			await showDiff();
 
-		await chooseFromMore(host, "Wrap lines");
+			await chooseFromMore(host, "Wrap lines");
 
-		expect(host.preferences.get("diff_word_wrap")).toBe(true);
+			expect(host.preferences.get("diff_word_wrap")).toBe(true);
+		});
+
+		it("shows word wrap checked once the reader turns it on", async () => {
+			await showDiff();
+			await openMore(host);
+			await menuOffers(host, "Wrap lines");
+			expect(host.contextMenu.checked("Wrap lines")).toBe(false);
+
+			await chooseFromMore(host, "Wrap lines");
+
+			await openMore(host);
+			await menuOffers(host, "Wrap lines");
+			expect(host.contextMenu.checked("Wrap lines")).toBe(true);
+		});
 	});
 
-	it("shows word wrap checked once the reader turns it on", async () => {
-		await showDiff();
-		await openMore(host);
-		await menuOffers(host, "Wrap lines");
-		expect(host.contextMenu.checked("Wrap lines")).toBe(false);
+	describe("settings shared between open diffs", () => {
+		it.each([
+			"Ignore whitespace changes",
+			"Show invisible characters",
+			"Wrap lines",
+		])(
+			"shows %s turned on in one open diff in every other diff open at once",
+			async (toggle) => {
+				const diffPreferences = new DiffPreferences();
+				const changed = showSharingPreferences(diffPreferences);
+				const other = showSharingPreferences(diffPreferences);
 
-		await chooseFromMore(host, "Wrap lines");
+				await chooseFromMore(host, toggle, changed.container);
 
-		await openMore(host);
-		await menuOffers(host, "Wrap lines");
-		expect(host.contextMenu.checked("Wrap lines")).toBe(true);
-	});
-});
+				await openMore(host, other.container);
+				await menuOffers(host, toggle);
+				expect(host.contextMenu.checked(toggle)).toBe(true);
+			},
+		);
 
-describe("DiffPanel settings shared between open diffs", () => {
-	it.each([
-		"Ignore whitespace changes",
-		"Show invisible characters",
-		"Wrap lines",
-	])(
-		"shows %s turned on in one open diff in every other diff open at once",
-		async (toggle) => {
+		it("shows the layout chosen in one open diff in every other diff open at once", async () => {
 			const diffPreferences = new DiffPreferences();
 			const changed = showSharingPreferences(diffPreferences);
 			const other = showSharingPreferences(diffPreferences);
 
-			await chooseFromMore(host, toggle, changed.container);
+			await fireEvent.click(
+				within(changed.container).getByRole("button", {
+					name: "Side-by-side view",
+				}),
+			);
 
-			await openMore(host, other.container);
-			await menuOffers(host, toggle);
-			expect(host.contextMenu.checked(toggle)).toBe(true);
-		},
-	);
-
-	it("shows the layout chosen in one open diff in every other diff open at once", async () => {
-		const diffPreferences = new DiffPreferences();
-		const changed = showSharingPreferences(diffPreferences);
-		const other = showSharingPreferences(diffPreferences);
-
-		await fireEvent.click(
-			within(changed.container).getByRole("button", {
-				name: "Side-by-side view",
-			}),
-		);
-
-		expect(
-			within(other.container).getByRole("button", { name: "Inline view" }),
-		).toBeTruthy();
-	});
-
-	it("shows the markdown view chosen in one open diff in every other diff open at once", async () => {
-		host.seedResponse("render_markdown_diff", {
-			rows: [],
-			whitespaceOnly: false,
-			changedLines: [],
+			expect(
+				within(other.container).getByRole("button", { name: "Inline view" }),
+			).toBeTruthy();
 		});
-		const diffPreferences = new DiffPreferences();
-		const changed = showSharingPreferences(diffPreferences, "README.md");
-		const other = showSharingPreferences(diffPreferences, "README.md");
 
-		await fireEvent.click(
-			within(changed.container).getByRole("button", {
-				name: "Show rendered markdown",
-			}),
-		);
+		it("shows the markdown view chosen in one open diff in every other diff open at once", async () => {
+			host.seedResponse("render_markdown_diff", {
+				rows: [],
+				whitespaceOnly: false,
+				changedLines: [],
+			});
+			const diffPreferences = new DiffPreferences();
+			const changed = showSharingPreferences(diffPreferences, "README.md");
+			const other = showSharingPreferences(diffPreferences, "README.md");
 
-		expect(
-			within(other.container).getByRole("button", { name: "Show source" }),
-		).toBeTruthy();
+			await fireEvent.click(
+				within(changed.container).getByRole("button", {
+					name: "Show rendered markdown",
+				}),
+			);
+
+			expect(
+				within(other.container).getByRole("button", { name: "Show source" }),
+			).toBeTruthy();
+		});
 	});
 });

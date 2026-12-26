@@ -30,8 +30,9 @@ import {
 	LANE_WIDTH,
 } from "../../lib/graph/graph-constants.js";
 import { wipMarkerPath } from "../../lib/graph/overlay-paths.js";
+import CommitGraph from "./CommitGraph.svelte";
 
-describe("CommitGraph", () => {
+describe(CommitGraph, () => {
 	describe("the graph overlay", () => {
 		it.each(renderVariants())(
 			"matches the committed render golden for $name",

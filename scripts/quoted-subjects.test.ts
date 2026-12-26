@@ -27,12 +27,34 @@ describe(quotedSubjects, () => {
 
 	it.each([
 		[
+			"what it imports",
+			"a.test.ts",
+			'import SaveBar from "./SaveBar.svelte";\n',
+		],
+		["the file it tests", "src/SaveBar.closing.test.ts", ""],
+	])(
+		"names a group whose title opens on the name of %s",
+		(_, path, imported) => {
+			const source = `${imported}describe("SaveBar on closing", () => {});`;
+
+			expect(quotedSubjects(new Map([[path, source]]))).toEqual([
+				`${path}: SaveBar on closing`,
+			]);
+		},
+	);
+
+	it.each([
+		[
 			"takes the symbol",
 			'import { save } from "./save.js";\ndescribe(save, () => {});',
 		],
 		[
 			"says something else",
 			'import { save } from "./save.js";\ndescribe("a save", () => {});',
+		],
+		[
+			"opens on a word that is also a plain name",
+			'import { save } from "./save.js";\ndescribe("save again", () => {});',
 		],
 		[
 			"names a type",
@@ -48,7 +70,7 @@ describe(quotedSubjects, () => {
 });
 
 describe("the tests", () => {
-	it("title no group with the name of a function or class in quotes", () => {
+	it("title no group with the quoted name of what it tests", () => {
 		const sources = new Map(
 			repositoryFiles()
 				.filter((path) => path.endsWith(".test.ts"))

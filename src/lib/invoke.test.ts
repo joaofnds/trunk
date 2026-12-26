@@ -99,40 +99,40 @@ describe(safeInvoke, () => {
 		await safeInvoke("list_refs", { path: "/repo" });
 		expect(host.sent("list_refs")).toEqual([{ path: "/repo" }]);
 	});
-});
 
-describe("safeInvoke instrumentation", () => {
-	afterEach(disablePerf);
+	describe("instrumentation", () => {
+		afterEach(disablePerf);
 
-	it("times every command under its own name, with no edit at the call site", async () => {
-		const sink = new FakePerfSink();
-		enablePerf({ sink, scheduler: new FakeScheduler() });
+		it("times every command under its own name, with no edit at the call site", async () => {
+			const sink = new FakePerfSink();
+			enablePerf({ sink, scheduler: new FakeScheduler() });
 
-		await safeInvoke("list_refs", { path: "/repo" });
-		await flushPerf();
+			await safeInvoke("list_refs", { path: "/repo" });
+			await flushPerf();
 
-		expect(sink.names()).toEqual(["invoke:list_refs"]);
-	});
+			expect(sink.names()).toEqual(["invoke:list_refs"]);
+		});
 
-	it("times a command that failed, so a slow error is not invisible", async () => {
-		const sink = new FakePerfSink();
-		enablePerf({ sink, scheduler: new FakeScheduler() });
-		refuseWith(host, "list_refs", "boom");
+		it("times a command that failed, so a slow error is not invisible", async () => {
+			const sink = new FakePerfSink();
+			enablePerf({ sink, scheduler: new FakeScheduler() });
+			refuseWith(host, "list_refs", "boom");
 
-		await expect(
-			safeInvoke("list_refs", { path: "/repo" }),
-		).rejects.toBeTruthy();
-		await flushPerf();
+			await expect(
+				safeInvoke("list_refs", { path: "/repo" }),
+			).rejects.toBeTruthy();
+			await flushPerf();
 
-		expect(sink.names()).toEqual(["invoke:list_refs"]);
-	});
+			expect(sink.names()).toEqual(["invoke:list_refs"]);
+		});
 
-	it("records nothing while instrumentation is off", async () => {
-		const sink = new FakePerfSink();
+		it("records nothing while instrumentation is off", async () => {
+			const sink = new FakePerfSink();
 
-		await safeInvoke("list_refs", { path: "/repo" });
-		await flushPerf();
+			await safeInvoke("list_refs", { path: "/repo" });
+			await flushPerf();
 
-		expect(sink.batches.length).toBe(0);
+			expect(sink.batches.length).toBe(0);
+		});
 	});
 });

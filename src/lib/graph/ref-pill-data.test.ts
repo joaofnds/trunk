@@ -208,25 +208,25 @@ describe(buildRefPills, () => {
 		expect(result).toHaveLength(1);
 		expect(result[0].rowIndex).toBe(3);
 	});
-});
 
-describe("buildRefPills at a column with no room for a label", () => {
-	const dotInset = LANE_WIDTH / 2 - DOT_RADIUS;
-	const iconOnlyColumn =
-		2 * COLUMN_PADDING_X + 2 * PILL_PADDING_X + ICON_WIDTH + dotInset;
+	describe("at a column with no room for a label", () => {
+		const dotInset = LANE_WIDTH / 2 - DOT_RADIUS;
+		const iconOnlyColumn =
+			2 * COLUMN_PADDING_X + 2 * PILL_PADDING_X + ICON_WIDTH + dotInset;
 
-	it("draws the pill as its icon alone, capsule whole", () => {
-		const commits = [aCommit({ refs: [makeRef({ short_name: "main" })] })];
+		it("draws the pill as its icon alone, capsule whole", () => {
+			const commits = [aCommit({ refs: [makeRef({ short_name: "main" })] })];
 
-		const [pill] = buildRefPills(
-			[makeNode({ x: 0, y: 0 })],
-			commits,
-			pillColumnOf(iconOnlyColumn),
-		);
+			const [pill] = buildRefPills(
+				[makeNode({ x: 0, y: 0 })],
+				commits,
+				pillColumnOf(iconOnlyColumn),
+			);
 
-		expect({ label: pill.truncatedLabel, width: pill.width }).toEqual({
-			label: "",
-			width: 2 * PILL_PADDING_X + ICON_WIDTH,
+			expect({ label: pill.truncatedLabel, width: pill.width }).toEqual({
+				label: "",
+				width: 2 * PILL_PADDING_X + ICON_WIDTH,
+			});
 		});
 	});
 });

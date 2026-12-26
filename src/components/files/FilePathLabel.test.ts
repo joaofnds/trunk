@@ -2,36 +2,39 @@ import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { showFullPath } from "../../__tests__/helpers/files/shown-path-label.js";
+import FilePathLabel from "./FilePathLabel.svelte";
 
-describe("FilePathLabel in Full Path", () => {
-	it("mutes the folders of a full path and sets its file name in bold", () => {
-		showFullPath({ path: "src/lib/main.ts" });
+describe(FilePathLabel, () => {
+	describe("in Full Path", () => {
+		it("mutes the folders of a full path and sets its file name in bold", () => {
+			showFullPath({ path: "src/lib/main.ts" });
 
-		expect(
-			getByTooltip(document.body, "src/lib/main.ts").textContent?.trim(),
-		).toBe("src/lib/main.ts");
-		expect(screen.getByText("src/lib/")).toHaveClass("text-text-muted");
-		expect(screen.getByText("main.ts")).toHaveClass("font-semibold");
-	});
-
-	it("keeps a full path's file name at its weight while a filter marks it", () => {
-		const view = showFullPath({
-			path: "src/main.ts",
-			match: { path: [4, 5], oldPath: [] },
+			expect(
+				getByTooltip(document.body, "src/lib/main.ts").textContent?.trim(),
+			).toBe("src/lib/main.ts");
+			expect(screen.getByText("src/lib/")).toHaveClass("text-text-muted");
+			expect(screen.getByText("main.ts")).toHaveClass("font-semibold");
 		});
 
-		expect(view.container.querySelector("span.font-semibold")).toBeNull();
-		expect(getByTooltip(document.body, "src/main.ts").textContent?.trim()).toBe(
-			"src/main.ts",
-		);
-	});
+		it("keeps a full path's file name at its weight while a filter marks it", () => {
+			const view = showFullPath({
+				path: "src/main.ts",
+				match: { path: [4, 5], oldPath: [] },
+			});
 
-	it("prints a file at the root without a folder", () => {
-		showFullPath({ path: "main.ts" });
+			expect(view.container.querySelector("span.font-semibold")).toBeNull();
+			expect(
+				getByTooltip(document.body, "src/main.ts").textContent?.trim(),
+			).toBe("src/main.ts");
+		});
 
-		expect(getByTooltip(document.body, "main.ts").textContent?.trim()).toBe(
-			"main.ts",
-		);
-		expect(screen.getByText("main.ts")).toHaveClass("font-semibold");
+		it("prints a file at the root without a folder", () => {
+			showFullPath({ path: "main.ts" });
+
+			expect(getByTooltip(document.body, "main.ts").textContent?.trim()).toBe(
+				"main.ts",
+			);
+			expect(screen.getByText("main.ts")).toHaveClass("font-semibold");
+		});
 	});
 });

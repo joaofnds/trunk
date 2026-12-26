@@ -13,6 +13,7 @@ import {
 } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toasts } from "../../lib/toast.svelte.js";
+import PullDropdown from "./PullDropdown.svelte";
 
 let host: RepositoryReadHost;
 
@@ -20,7 +21,7 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-describe("PullDropdown", () => {
+describe(PullDropdown, () => {
 	it("renders the pull button beside its options", () => {
 		renderPull();
 
