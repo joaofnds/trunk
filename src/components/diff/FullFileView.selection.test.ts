@@ -12,6 +12,7 @@ import {
 	LINE_CODE,
 } from "../../__tests__/helpers/diff-parts.js";
 import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
+import { FakeFullFileCommands } from "../../__tests__/helpers/fake-full-file-commands.js";
 import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { composerOn } from "../../__tests__/helpers/open-composer.js";
@@ -38,17 +39,6 @@ function selectedLines(): (string | undefined)[] {
 	return Array.from(document.querySelectorAll(`${DIFF_LINE}.in-selection`)).map(
 		(row) => row.querySelector(LINE_CODE)?.textContent.trim(),
 	);
-}
-
-function lineRecorder() {
-	const recorded: (readonly number[])[] = [];
-
-	return {
-		recorded,
-		record: (lines: ReadonlySet<number>) => {
-			recorded.push(Array.from(lines).sort((a, b) => a - b));
-		},
-	};
 }
 
 async function dragOver(text: string, buttons = 1): Promise<void> {
@@ -93,9 +83,9 @@ describe("FullFileView line selection", () => {
 	});
 
 	it("selects from the pressed line to the one the pointer reaches", async () => {
-		const { recorded, record } = lineRecorder();
+		const commands = new FakeFullFileCommands();
 		render(FullFileView, {
-			props: fullFileProps({ oncommentfullfile: record }),
+			props: fullFileProps({ commands }),
 			context: clockContext(),
 		});
 
@@ -104,7 +94,7 @@ describe("FullFileView line selection", () => {
 		await fireEvent.mouseUp(window);
 		await fireEvent.keyDown(window, { key: "c" });
 
-		expect(recorded).toEqual([[1, 2, 3, 4]]);
+		expect(commands.commented).toEqual([[1, 2, 3, 4]]);
 	});
 
 	// WebKit reports no held button on the hovers a scroll causes mid-drag.
@@ -280,9 +270,9 @@ describe("FullFileView comment on the selection", () => {
 	});
 
 	it("opens on every line selected", async () => {
-		const { recorded, record } = lineRecorder();
+		const commands = new FakeFullFileCommands();
 		render(FullFileView, {
-			props: fullFileProps({ oncommentfullfile: record }),
+			props: fullFileProps({ commands }),
 			context: clockContext(),
 		});
 		await fireEvent.click(numberOf("added one"));
@@ -292,72 +282,72 @@ describe("FullFileView comment on the selection", () => {
 			screen.getByRole("button", { name: "Comment on 3 lines" }),
 		);
 
-		expect(recorded).toEqual([[1, 2, 3, 4]]);
+		expect(commands.commented).toEqual([[1, 2, 3, 4]]);
 	});
 
 	it("follows a selection extended while it is being written", async () => {
-		const { recorded, record } = lineRecorder();
+		const commands = new FakeFullFileCommands();
 		render(FullFileView, {
-			props: fullFileProps({ onextendcomment: record }),
+			props: fullFileProps({ commands }),
 			context: clockContext(),
 		});
 
 		await fireEvent.click(numberOf("added one"));
 		await fireEvent.click(numberOf("added three"), { shiftKey: true });
 
-		expect(recorded).toEqual([[1, 2, 3, 4]]);
+		expect(commands.stretched).toEqual([[1, 2, 3, 4]]);
 	});
 
 	describe("from the C key", () => {
 		it("opens on the selection", async () => {
-			const { recorded, record } = lineRecorder();
+			const commands = new FakeFullFileCommands();
 			render(FullFileView, {
-				props: fullFileProps({ oncommentfullfile: record }),
+				props: fullFileProps({ commands }),
 				context: clockContext(),
 			});
 			await fireEvent.click(numberOf("added one"));
 
 			await fireEvent.keyDown(window, { key: "c" });
 
-			expect(recorded).toEqual([[1]]);
+			expect(commands.commented).toEqual([[1]]);
 		});
 
 		it("opens on nothing while the view is hidden", async () => {
-			const { recorded, record } = lineRecorder();
+			const commands = new FakeFullFileCommands();
 			render(FullFileView, {
-				props: fullFileProps({ oncommentfullfile: record, keysActive: false }),
+				props: fullFileProps({ commands, keysActive: false }),
 				context: clockContext(),
 			});
 			await fireEvent.click(numberOf("added one"));
 
 			await fireEvent.keyDown(window, { key: "c" });
 
-			expect(recorded).toEqual([]);
+			expect(commands.commented).toEqual([]);
 		});
 
 		it("opens on nothing without a selection", async () => {
-			const { recorded, record } = lineRecorder();
+			const commands = new FakeFullFileCommands();
 			render(FullFileView, {
-				props: fullFileProps({ oncommentfullfile: record }),
+				props: fullFileProps({ commands }),
 				context: clockContext(),
 			});
 
 			await fireEvent.keyDown(window, { key: "c" });
 
-			expect(recorded).toEqual([]);
+			expect(commands.commented).toEqual([]);
 		});
 
 		it("waits for the release while a press is still dragging", async () => {
-			const { recorded, record } = lineRecorder();
+			const commands = new FakeFullFileCommands();
 			render(FullFileView, {
-				props: fullFileProps({ oncommentfullfile: record }),
+				props: fullFileProps({ commands }),
 				context: clockContext(),
 			});
 			await fireEvent.mouseDown(numberOf("added one"));
 
 			await fireEvent.keyDown(window, { key: "c" });
 
-			expect(recorded).toEqual([]);
+			expect(commands.commented).toEqual([]);
 		});
 	});
 });

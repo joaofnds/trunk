@@ -13,6 +13,7 @@ import { DiffSelectionActions } from "../../lib/diff/diff-selection-actions.svel
 import { DiffStaging } from "../../lib/diff/diff-staging.svelte.js";
 import type { DiffThreads } from "../../lib/diff/diff-threads.js";
 import type { DiffWorkingTree } from "../../lib/diff/diff-working-tree.js";
+import type { FullFileCommands } from "../../lib/diff/full-file-commands.js";
 import type { HunkCommands } from "../../lib/diff/hunk-commands.js";
 import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
 import { LineSelection } from "../../lib/diff/line-selection.svelte.js";
@@ -154,6 +155,11 @@ const hunkCommands: HunkCommands = {
 	},
 	comment: (part, place) =>
 		part === "lines" ? commentOnSelection() : void comments.openOnHunk(place),
+};
+const fullFileCommands: FullFileCommands = {
+	comment: (lines) => void comments.openInWholeFile(lines),
+	stretchComment: (lines) => comments.stretchInWholeFile(lines),
+	linesHistory: (file, lines) => actions.linesHistory(file, lines),
 };
 const hunks: DiffHunks = {
 	selection,
@@ -382,15 +388,13 @@ function changeFile(action: StagingAction) {
 		{shown}
 		{openAt}
 		{hunks}
-		linesHistory={actions.linesHistory}
+		{fullFileCommands}
 		onblockcontextmenu={showBlockMenu}
 		{authors}
 		{repoPath}
 		{takesComments}
 		{threads}
 		refreshToken={workingTree?.changes ?? 0}
-		oncommentfullfile={(lines) => comments.openInWholeFile(lines)}
-		onextendcomment={(lines) => comments.stretchInWholeFile(lines)}
 		composer={diffComposer}
 	>
 		<DiffFind

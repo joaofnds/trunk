@@ -6,23 +6,20 @@ import {
 } from "../../lib/diff/diff-layout.svelte.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import type { DiffRow } from "../../lib/diff/diff-rows.js";
+import type { FullFileCommands } from "../../lib/diff/full-file-commands.js";
 import { FullFileSelection } from "../../lib/diff/full-file-selection.svelte.js";
 import type { LineGrip } from "../../lib/diff/line-grip.js";
 import { lineMark } from "../../lib/diff/line-mark.js";
 import { focusInEditable, keyChord } from "../../lib/keyboard.js";
 import DiffSurface from "./DiffSurface.svelte";
 import InlineCodeRow from "./InlineCodeRow.svelte";
-import SelectionActions, { type LinesHistory } from "./SelectionActions.svelte";
+import SelectionActions from "./SelectionActions.svelte";
 
 interface Props extends DiffLayoutProps {
 	/** Whether this view's keys act: false while its tab is behind another or
 	 *  the rebase editor covers it, since its listener is on the window. */
 	keysActive: boolean;
-	/** Comments on the selected lines, by their places in the file's lines
-	 *  flattened out of its hunks. */
-	oncommentfullfile: (selectedIndices: ReadonlySet<number>) => void;
-	onextendcomment: (selectedIndices: ReadonlySet<number>) => void;
-	linesHistory: LinesHistory;
+	commands: FullFileCommands;
 }
 
 type LineRow = Extract<DiffRow, { readonly kind: "line" }>;
@@ -40,7 +37,7 @@ export const nav: DiffNav = layout.view;
 
 const selection = new FullFileSelection({
 	file: () => props.file,
-	onextend: (lines) => props.onextendcomment(lines),
+	onextend: (lines) => props.commands.stretchComment(lines),
 });
 
 // An allowlist, not a denylist: a diff kind the store cannot anchor a thread
@@ -53,7 +50,9 @@ const kindTakesComments = $derived(
 const commentable = $derived(props.takesComments && kindTakesComments);
 
 const history = $derived(
-	selection.empty ? null : props.linesHistory(props.file, selection.content),
+	selection.empty
+		? null
+		: props.commands.linesHistory(props.file, selection.content),
 );
 
 const actionIndex = $derived(
@@ -65,7 +64,7 @@ const actionIndex = $derived(
 );
 
 function comment() {
-	if (!selection.empty) props.oncommentfullfile(selection.lines);
+	if (!selection.empty) props.commands.comment(selection.lines);
 }
 
 function commentFromKeys(e: KeyboardEvent) {

@@ -5,6 +5,7 @@ import DiffViewer from "./controlled-diff-viewer.svelte";
 import { hunksWith } from "./diff-hunks.js";
 import { preferencesWith } from "./diff-preferences.js";
 import { threadsWith } from "./diff-threads.js";
+import { FakeFullFileCommands } from "./fake-full-file-commands.js";
 import { stubLayout } from "./layout-stub.js";
 import { nothingDrawn } from "./nothing-drawn.js";
 import { noAuthors } from "./plain-layout.js";
@@ -27,12 +28,10 @@ function diffViewerProps(
 		keysActive: true,
 		authors: noAuthors,
 		repoPath: "/repo",
-		oncommentfullfile: () => {},
+		fullFileCommands: new FakeFullFileCommands(),
 		children: nothingDrawn,
 		openAt: null,
 		composer: null,
-		onextendcomment: () => {},
-		linesHistory: () => null,
 		onblockcontextmenu: () => {},
 		refreshToken: 0,
 		...overrides,

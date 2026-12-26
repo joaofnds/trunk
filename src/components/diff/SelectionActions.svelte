@@ -1,12 +1,6 @@
 <script lang="ts" module>
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
-import type { DiffLine, FileDiff } from "../../lib/command-replies.js";
 import { plural } from "../../lib/plural.js";
-
-export type LinesHistory = (
-	file: FileDiff,
-	lines: readonly DiffLine[],
-) => (() => void) | null;
 
 export const SELECTION_ACTIONS_CLEARANCE = CONTROL_SM_HEIGHT;
 </script>

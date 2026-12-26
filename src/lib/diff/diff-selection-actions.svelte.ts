@@ -58,10 +58,10 @@ export class DiffSelectionActions {
 		);
 	}
 
-	readonly linesHistory = (
+	linesHistory(
 		file: FileDiff,
 		lines: readonly DiffLine[],
-	): (() => void) | null => {
+	): (() => void) | null {
 		const showLines = this.#showLines;
 		if (showLines === null) return null;
 
@@ -72,7 +72,7 @@ export class DiffSelectionActions {
 			this.view.ignoreWhitespace(),
 		);
 		return shown === null ? null : () => showLines(shown);
-	};
+	}
 
 	get #showLines(): DiffHistory["showLines"] {
 		return this.view.history()?.showLines ?? null;

@@ -9,6 +9,7 @@ import {
 } from "./changed-file.js";
 import { preferencesWith } from "./diff-preferences.js";
 import { threadsWith } from "./diff-threads.js";
+import { FakeFullFileCommands } from "./fake-full-file-commands.js";
 import { plainLayout } from "./plain-layout.js";
 
 type FullFileProps = ComponentProps<typeof FullFileView>;
@@ -35,9 +36,7 @@ export function fullFileProps(
 		repoPath: "/repo",
 		diffKind: "commit",
 		keysActive: true,
-		oncommentfullfile: () => {},
-		onextendcomment: () => {},
-		linesHistory: () => null,
+		commands: new FakeFullFileCommands(),
 		...overrides,
 	};
 }

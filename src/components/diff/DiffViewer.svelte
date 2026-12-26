@@ -13,6 +13,7 @@ import {
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
 import type { DiffThreads } from "../../lib/diff/diff-threads.js";
+import type { FullFileCommands } from "../../lib/diff/full-file-commands.js";
 import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
 import type { PanelDiff } from "../../lib/diff/panel-diff.js";
 import { ReadingHandoff } from "../../lib/diff/reading-handoff.svelte.js";
@@ -30,7 +31,6 @@ import HunkView from "./HunkView.svelte";
 import ImageDiff from "./ImageDiff.svelte";
 import NoChanges from "./NoChanges.svelte";
 import RenderedDiff from "./RenderedDiff.svelte";
-import type { LinesHistory } from "./SelectionActions.svelte";
 import SplitView from "./SplitView.svelte";
 
 interface Props {
@@ -61,9 +61,7 @@ interface Props {
 	takesComments: boolean;
 	threads: DiffThreads;
 	composer: DiffComposer | null;
-	oncommentfullfile: (selectedIndices: ReadonlySet<number>) => void;
-	onextendcomment: (selectedIndices: ReadonlySet<number>) => void;
-	linesHistory: LinesHistory;
+	fullFileCommands: FullFileCommands;
 	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
 	authors: ShownAuthors;
 	refreshToken: number;
@@ -85,9 +83,7 @@ let {
 	takesComments,
 	threads,
 	composer,
-	oncommentfullfile,
-	onextendcomment,
-	linesHistory,
+	fullFileCommands,
 	onblockcontextmenu,
 	authors,
 	refreshToken,
@@ -264,9 +260,7 @@ const inlineComposer = $derived(
 				{preferences}
 				{repoPath}
 				diffKind={shown.kind}
-				{oncommentfullfile}
-				{linesHistory}
-				{onextendcomment}
+				commands={fullFileCommands}
 				{takesComments}
 				{threads}
 				composer={inlineComposer}
