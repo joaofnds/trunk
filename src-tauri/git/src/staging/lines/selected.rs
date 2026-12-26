@@ -1,6 +1,8 @@
 use std::collections::HashSet;
+use std::ops::Range;
 
 use super::LineSelection;
+use crate::changed_run::ReportedLines;
 use crate::diff::{Hunk, Origin};
 
 /// The changed lines the user chose from one hunk.
@@ -37,9 +39,12 @@ impl SelectedLines {
     /// The old side's text with the chosen lines changed.
     #[must_use]
     pub(super) fn applied_to(&self, old: &[u8]) -> Vec<u8> {
-        let side = HunkSide {
+        let held = ReportedLines {
             start: self.hunk.old_start,
-            held: self.hunk.old_lines,
+            count: self.hunk.old_lines,
+        };
+        let side = HunkSide {
+            held: held.range(),
             own: Origin::Delete,
         };
 
@@ -49,9 +54,12 @@ impl SelectedLines {
     /// The new side's text with the chosen lines back as the old side has them.
     #[must_use]
     pub(in crate::staging) fn reverted_in(&self, new: &[u8]) -> Vec<u8> {
-        let side = HunkSide {
+        let held = ReportedLines {
             start: self.hunk.new_start,
-            held: self.hunk.new_lines,
+            count: self.hunk.new_lines,
+        };
+        let side = HunkSide {
+            held: held.range(),
             own: Origin::Add,
         };
 
@@ -62,7 +70,7 @@ impl SelectedLines {
         let mut lines = text.split_inclusive(|&byte| byte == b'\n');
         let mut laid = LaidLines::default();
         let mut open_end = None;
-        laid.extend(lines.by_ref().take(side.lines_before()));
+        laid.extend(lines.by_ref().take(side.held.start as usize - 1));
 
         for (at, shown) in (0..).zip(&self.hunk.lines) {
             match shown.origin {
@@ -96,22 +104,8 @@ impl SelectedLines {
 /// Where the hunk sits in one side's text, and how it marks the changed lines that text
 /// holds.
 struct HunkSide {
-    start: u32,
-    held: u32,
+    held: Range<u32>,
     own: Origin,
-}
-
-impl HunkSide {
-    /// A hunk that holds none of the side's lines starts at the line before it.
-    const fn lines_before(&self) -> usize {
-        let before = if self.held == 0 {
-            self.start
-        } else {
-            self.start.saturating_sub(1)
-        };
-
-        before as usize
-    }
 }
 
 /// The new side spells a last line that gained a newline as a line of its own, the first

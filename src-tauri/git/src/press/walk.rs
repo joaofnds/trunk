@@ -1,11 +1,12 @@
 use super::indexed_diff::IndexedDiff;
 use super::{Press, PressStart, PressStep};
+use crate::changed_run::ChangedRun;
 use crate::error::TrunkError;
 use crate::history_start::HistoryStart;
-use crate::line_origin::{Hunk, OriginOptions, UncommittedVersion, Version, hunks};
+use crate::line_origin::{OriginOptions, UncommittedVersion, Version, changed_runs};
 use crate::line_span::LineSpan;
 use std::collections::BTreeSet;
-use std::ops::RangeInclusive;
+use std::ops::{Range, RangeInclusive};
 
 /// What the walk carries into one version: lines, and positions, a position `p`
 /// lying between line `p` and line `p + 1`.
@@ -39,13 +40,14 @@ impl Carried {
         self.lines.is_empty() && self.positions.is_empty()
     }
 
-    fn replaced_by(&mut self, hunk: &Hunk) {
-        if hunk.old_lines == 0 {
-            self.position(hunk.old_start);
+    fn replaced_by(&mut self, run: &ChangedRun) {
+        let Range { start, end } = run.old_lines;
+        if run.old_lines.is_empty() {
+            self.position(start - 1);
             return;
         }
 
-        let removed = Self::block(hunk.old_start..=hunk.old_start + hunk.old_lines - 1);
+        let removed = Self::block(start..=end - 1);
         self.lines.extend(removed.lines);
         self.positions.extend(removed.positions);
     }
@@ -123,14 +125,14 @@ impl Walk {
     ///
     /// A line any version below keeps goes to the first that keeps it. Otherwise
     /// the change wrote it, and what it replaced is carried against each version
-    /// below. A position goes on to each version below, from what a hunk replaced
-    /// where it touches one the change owns. A hunk a merged-in commit made is that
+    /// below. A position goes on to each version below, from what a run replaced
+    /// where it touches one the change owns. A run a merged-in commit made is that
     /// commit's to follow, so the position passes it by.
     fn step(&mut self, version: &UncommittedVersion, carried: Carried) -> Result<(), TrunkError> {
         let mut below = version
             .below
             .iter()
-            .map(|below| hunks(below.text(), &version.text, self.options).map(Below::new))
+            .map(|below| changed_runs(below.text(), &version.text, self.options).map(Below::new))
             .collect::<Result<Vec<_>, _>>()?;
         let wrote_a_line = carry_lines(&carried.lines, &mut below);
         let owns_a_position = carry_positions(&carried.positions, &mut below);
@@ -174,16 +176,16 @@ fn carry_lines(lines: &BTreeSet<u32>, below: &mut [Below]) -> bool {
 fn carry_positions(positions: &BTreeSet<u32>, below: &mut [Below]) -> bool {
     let mut owns = false;
     for &position in positions {
-        let owned = owns_hunk_at(below, position);
+        let owned = owns_run_at(below, position);
         owns |= owned;
         for below in &mut *below {
             match below.diff.touching(position) {
-                Some(hunk) if owned => {
-                    below.replacing.insert(hunk);
+                Some(run) if owned => {
+                    below.replacing.insert(run);
                 }
-                Some(hunk) => below
+                Some(run) => below
                     .carried
-                    .position(beside(&below.diff.hunks[hunk], position)),
+                    .position(beside(&below.diff.runs[run], position)),
                 None => below.carried.position(below.diff.old_of(position)),
             }
         }
@@ -195,15 +197,15 @@ fn carry_positions(positions: &BTreeSet<u32>, below: &mut [Below]) -> bool {
 struct Below {
     diff: IndexedDiff,
     carried: Carried,
-    /// Each hunk whose replaced lines go below, carried once however many lines it
-    /// wrote, so a large hunk costs its size and not its size squared.
+    /// Each run whose replaced lines go below, carried once however many lines it
+    /// wrote, so a large run costs its size and not its size squared.
     replacing: BTreeSet<usize>,
 }
 
 impl Below {
-    fn new(hunks: Vec<Hunk>) -> Self {
+    fn new(runs: Vec<ChangedRun>) -> Self {
         Self {
-            diff: IndexedDiff::new(hunks),
+            diff: IndexedDiff::new(runs),
             carried: Carried::default(),
             replacing: BTreeSet::new(),
         }
@@ -211,23 +213,23 @@ impl Below {
 
     fn carried(self) -> Carried {
         let mut carried = self.carried;
-        for hunk in self.replacing {
-            carried.replaced_by(&self.diff.hunks[hunk]);
+        for run in self.replacing {
+            carried.replaced_by(&self.diff.runs[run]);
         }
 
         carried
     }
 }
 
-/// Whether the hunk at `position` is the change's own: every version below has a hunk
+/// Whether the run at `position` is the change's own: every version below has a run
 /// there, and none keeps the lines the first one's adds. Otherwise a merged-in commit
 /// made the change, and the step lists nothing.
-fn owns_hunk_at(below: &[Below], position: u32) -> bool {
+fn owns_run_at(below: &[Below], position: u32) -> bool {
     let Some((first, others)) = below.split_first() else {
         return false;
     };
 
-    let Some(hunk) = first.diff.touching(position) else {
+    let Some(run) = first.diff.touching(position) else {
         return false;
     };
 
@@ -238,16 +240,17 @@ fn owns_hunk_at(below: &[Below], position: u32) -> bool {
         return false;
     }
 
-    let added = &first.diff.hunks[hunk];
-    let mut added_lines = added.new_start..added.new_start + added.new_lines;
-    !added_lines.any(|line| others.iter().any(|below| below.diff.adding(line).is_none()))
+    let added = &first.diff.runs[run];
+    !added
+        .new_lines
+        .clone()
+        .any(|line| others.iter().any(|below| below.diff.adding(line).is_none()))
 }
 
-const fn beside(hunk: &Hunk, position: u32) -> u32 {
-    let before = hunk.old_first() - 1;
-    if position < hunk.new_first() {
-        before
+const fn beside(run: &ChangedRun, position: u32) -> u32 {
+    if position < run.new_lines.start {
+        run.old_lines.start - 1
     } else {
-        before + hunk.old_lines
+        run.old_lines.end - 1
     }
 }

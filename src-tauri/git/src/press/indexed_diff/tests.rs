@@ -1,42 +1,32 @@
 use super::IndexedDiff;
-use crate::line_origin::{OriginOptions, hunks};
+use crate::line_origin::{OriginOptions, changed_runs};
 
 mod scanned {
-    use crate::line_origin::Hunk;
+    use crate::changed_run::ChangedRun;
 
-    pub(super) fn adding(diff: &[Hunk], line: u32) -> Option<usize> {
-        diff.iter().position(|hunk| {
-            hunk.new_lines > 0 && hunk.new_start <= line && line < hunk.new_start + hunk.new_lines
-        })
+    pub(super) fn adding(diff: &[ChangedRun], line: u32) -> Option<usize> {
+        diff.iter().position(|run| run.new_lines.contains(&line))
     }
 
-    pub(super) fn touching(diff: &[Hunk], position: u32) -> Option<usize> {
-        diff.iter().position(|hunk| {
-            if hunk.new_lines == 0 {
-                position == hunk.new_start
-            } else {
-                hunk.new_start - 1 <= position && position < hunk.new_start + hunk.new_lines
-            }
-        })
+    pub(super) fn touching(diff: &[ChangedRun], position: u32) -> Option<usize> {
+        diff.iter()
+            .position(|run| (run.new_lines.start - 1..run.new_lines.end).contains(&position))
     }
 
-    pub(crate) fn old_of(diff: &[Hunk], new: u32) -> u32 {
-        let before = diff.iter().filter(|hunk| {
-            if hunk.new_lines == 0 {
-                hunk.new_start < new
-            } else {
-                hunk.new_start + hunk.new_lines <= new
-            }
-        });
-        let (removed, added) = before.fold((0, 0), |(removed, added), hunk| {
-            (removed + hunk.old_lines, added + hunk.new_lines)
+    pub(crate) fn old_of(diff: &[ChangedRun], new: u32) -> u32 {
+        let before = diff.iter().filter(|run| run.new_lines.end <= new);
+        let (removed, added) = before.fold((0, 0), |(removed, added), run| {
+            (
+                removed + run.old_lines.end - run.old_lines.start,
+                added + run.new_lines.end - run.new_lines.start,
+            )
         });
         new - added + removed
     }
 }
 
 #[test]
-fn finds_each_hunk_as_a_scan_over_every_hunk_does() {
+fn finds_each_run_as_a_scan_over_every_run_does() {
     let texts: Vec<String> = (0..=5u32)
         .flat_map(|length| {
             (0..1u32 << length).map(move |bits| {
@@ -53,7 +43,7 @@ fn finds_each_hunk_as_a_scan_over_every_hunk_does() {
 
     for old in &texts {
         for new in &texts {
-            let found = hunks(old.as_bytes(), new.as_bytes(), exact).unwrap();
+            let found = changed_runs(old.as_bytes(), new.as_bytes(), exact).unwrap();
             let diff = IndexedDiff::new(found.clone());
             let lines = u32::try_from(new.lines().count()).unwrap();
             for at in 0..=lines + 1 {

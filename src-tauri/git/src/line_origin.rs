@@ -1,15 +1,15 @@
+use crate::changed_run::ChangedRun;
+use crate::diff::new_diff_options;
 use crate::error::TrunkError;
 use crate::history_start::HistoryStart;
 
-mod changed_runs;
 mod refusal;
 mod version;
 
-pub(crate) use changed_runs::{Hunk, hunks, line_count};
 pub(crate) use refusal::MAX_LINES;
 pub(crate) use refusal::MAX_TEXT_BYTES;
 pub use refusal::Refusal;
-pub(crate) use version::{StartVersion, UncommittedVersion};
+pub(crate) use version::{StartVersion, UncommittedVersion, line_count};
 pub use version::{UncommittedChange, Version};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,28 +110,39 @@ fn uncommitted_origins(
     })
 }
 
+pub(crate) fn changed_runs(
+    old: &[u8],
+    new: &[u8],
+    options: OriginOptions,
+) -> Result<Vec<ChangedRun>, git2::Error> {
+    let mut diff_options = new_diff_options();
+    diff_options.ignore_whitespace(options.ignore_whitespace);
+
+    ChangedRun::between(old, new, diff_options)
+}
+
 fn kept_lines(
     old: &[u8],
     new: &[u8],
     options: OriginOptions,
 ) -> Result<Vec<Option<u32>>, TrunkError> {
-    let hunks = hunks(old, new, options)?;
+    let runs = changed_runs(old, new, options)?;
 
     let new_count = line_count(new);
     let mut kept = Vec::with_capacity(new_count as usize);
     let mut old_line = 1;
     let mut new_line = 1;
-    for hunk in &hunks {
-        while new_line < hunk.new_first() {
+    for run in &runs {
+        while new_line < run.new_lines.start {
             kept.push(Some(old_line));
             old_line += 1;
             new_line += 1;
         }
-        for _ in 0..hunk.new_lines {
+        for _ in run.new_lines.clone() {
             kept.push(None);
             new_line += 1;
         }
-        old_line = hunk.old_first() + hunk.old_lines;
+        old_line = run.old_lines.end;
     }
     while new_line <= new_count {
         kept.push(Some(old_line));

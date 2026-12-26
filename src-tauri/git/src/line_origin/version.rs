@@ -1,7 +1,6 @@
 use git2::Oid;
 use ts_rs::TS;
 
-use super::line_count;
 use crate::error::TrunkError;
 use crate::history_start::HistoryStart;
 
@@ -66,4 +65,15 @@ impl Version {
                 Self::Uncommitted(version) => version.below.iter().any(|below| below.any(test)),
             }
     }
+}
+
+/// Lines as libgit2 counts them: a last line without a newline still counts.
+pub(crate) fn line_count(text: &[u8]) -> u32 {
+    let terminated = text.strip_suffix(b"\n").unwrap_or(text);
+    let lines = if text.is_empty() {
+        0
+    } else {
+        terminated.split(|byte| *byte == b'\n').count()
+    };
+    u32::try_from(lines).unwrap_or(u32::MAX)
 }

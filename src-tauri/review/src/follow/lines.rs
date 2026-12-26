@@ -3,6 +3,7 @@ use crate::reviewdb::follows::{Landed, LineRange, Lines};
 use crate::target::Scope;
 use git2::{Commit, Repository, Tree};
 use std::path::Path;
+use trunk_git::changed_run::ChangedRun;
 use trunk_git::error::TrunkError;
 use trunk_git::tree_entry;
 
@@ -37,11 +38,11 @@ pub(super) fn carry(
         });
     }
 
-    let hunks = hunks(repo, before.as_ref(), after.as_ref(), &lines.file_path)?;
+    let runs = changed_runs(repo, before.as_ref(), after.as_ref(), &lines.file_path)?;
 
     Ok(Landed {
-        range: map_range(&hunks, lines.range, line_count(after_blob.content())),
-        changed: hunks.iter().any(|hunk| overlaps(hunk, lines.range)),
+        range: map_range(&runs, lines.range, line_count(after_blob.content())),
+        changed: runs.iter().any(|run| overlaps(run, lines.range)),
     })
 }
 
@@ -79,60 +80,38 @@ fn blob_at<'r>(
     }
 }
 
-/// A diff hunk with no context, in the 1-based numbering libgit2 reports.
-struct Hunk {
-    old_start: u32,
-    old_lines: u32,
-    new_start: u32,
-    new_lines: u32,
-}
-
-fn hunks(
+fn changed_runs(
     repo: &Repository,
     before: Option<&Tree<'_>>,
     after: Option<&Tree<'_>>,
     file_path: &str,
-) -> Result<Vec<Hunk>, TrunkError> {
+) -> Result<Vec<ChangedRun>, TrunkError> {
     let mut options = git2::DiffOptions::new();
     options
         .pathspec(file_path)
         .disable_pathspec_match(true)
         .context_lines(0);
     let diff = repo.diff_tree_to_tree(before, after, Some(&mut options))?;
-    let mut hunks = Vec::new();
+    let mut runs = Vec::new();
 
     for index in 0..diff.deltas().len() {
-        let Some(patch) = git2::Patch::from_diff(&diff, index)? else {
-            continue;
-        };
-
-        for hunk in 0..patch.num_hunks() {
-            let (header, _) = patch.hunk(hunk)?;
-            hunks.push(Hunk {
-                old_start: header.old_start(),
-                old_lines: header.old_lines(),
-                new_start: header.new_start(),
-                new_lines: header.new_lines(),
-            });
+        if let Some(patch) = git2::Patch::from_diff(&diff, index)? {
+            runs.extend(ChangedRun::all_in(&patch)?);
         }
     }
 
-    Ok(hunks)
+    Ok(runs)
 }
 
-/// Whether a hunk touches the range. An insertion between two of its lines
+/// Whether a run touches the range. An insertion between two of its lines
 /// does; one at either boundary does not.
-const fn overlaps(hunk: &Hunk, range: LineRange) -> bool {
-    if hunk.old_lines == 0 {
-        return range.start <= hunk.old_start && hunk.old_start < range.end;
-    }
-
-    hunk.old_start <= range.end && hunk.old_start + hunk.old_lines > range.start
+const fn overlaps(run: &ChangedRun, range: LineRange) -> bool {
+    run.old_lines.start <= range.end && run.old_lines.end > range.start
 }
 
-fn map_range(hunks: &[Hunk], range: LineRange, length: u32) -> LineRange {
-    let start = map_line(hunks, range.start, End::Start).clamp(1, length.max(1));
-    let end = map_line(hunks, range.end, End::End).clamp(start, length.max(start));
+fn map_range(runs: &[ChangedRun], range: LineRange, length: u32) -> LineRange {
+    let start = map_line(runs, range.start, End::Start).clamp(1, length.max(1));
+    let end = map_line(runs, range.end, End::End).clamp(start, length.max(start));
 
     LineRange { start, end }
 }
@@ -143,37 +122,27 @@ enum End {
     End,
 }
 
-/// Where one end of a range lands. A line no hunk touches shifts by the lines
-/// the hunks above it added. A line inside a hunk lands on the matching end of
-/// the hunk's new span, or, for a pure deletion, on the line after the gap.
-fn map_line(hunks: &[Hunk], line: u32, end: End) -> u32 {
-    let mut shift = i64::from(line);
-    for hunk in hunks {
-        if hunk.old_lines == 0 {
-            if line <= hunk.old_start {
-                break;
-            }
-
-            shift += i64::from(hunk.new_lines);
-            continue;
-        }
-
-        if line < hunk.old_start {
+/// Where one end of a range lands. A line no run touches shifts by the lines
+/// the runs above it added. A line inside a run lands on the matching end of
+/// the run's new lines, or, for a pure deletion, on the line after the gap.
+fn map_line(runs: &[ChangedRun], line: u32, end: End) -> u32 {
+    let mut landed = line;
+    for run in runs {
+        if line < run.old_lines.start {
             break;
         }
 
-        if line < hunk.old_start + hunk.old_lines {
-            return match (hunk.new_lines, end) {
-                (0, _) => hunk.new_start + 1,
-                (_, End::Start) => hunk.new_start,
-                (added, End::End) => hunk.new_start + added - 1,
+        if line < run.old_lines.end {
+            return match end {
+                End::End if !run.new_lines.is_empty() => run.new_lines.end - 1,
+                End::Start | End::End => run.new_lines.start,
             };
         }
 
-        shift += i64::from(hunk.new_lines) - i64::from(hunk.old_lines);
+        landed = run.new_lines.end + (line - run.old_lines.end);
     }
 
-    u32::try_from(shift).unwrap_or(1)
+    landed
 }
 
 fn line_count(content: &[u8]) -> u32 {
