@@ -4,13 +4,15 @@ import { errorMessage } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import type { MergeFile } from "./merge-file.svelte.js";
 
-export interface ShownBase {
+type BaseRead =
+	| { readonly step: "reading" }
+	| { readonly step: "read"; readonly content: MergeBaseView }
+	| { readonly step: "failed"; readonly error: string };
+
+export type ShownBase = BaseRead & {
 	/** Which conflict it is of, counted from 1. */
 	readonly conflict: number;
-	/** What was read, or null while it is being read. */
-	readonly content: MergeBaseView | null;
-	readonly error: string | null;
-}
+};
 
 export class MergeBase {
 	#shown = $state.raw<ShownBase | null>(null);
@@ -30,11 +32,7 @@ export class MergeBase {
 		const region = open?.sides.regions[regionIdx];
 		if (loading || !open?.sides.base_oid || region?.type !== "conflict") return;
 
-		const asked: ShownBase = {
-			conflict: conflictNum,
-			content: null,
-			error: null,
-		};
+		const asked: ShownBase = { conflict: conflictNum, step: "reading" };
 		this.#shown = asked;
 		this.#opener = opener;
 		try {
@@ -48,11 +46,14 @@ export class MergeBase {
 					theirs: region.theirsLines,
 				},
 			});
-			if (this.#shown === asked) this.#shown = { ...asked, content };
+			if (this.#shown === asked) {
+				this.#shown = { conflict: conflictNum, step: "read", content };
+			}
 		} catch (error) {
 			if (this.#shown === asked) {
 				this.#shown = {
-					...asked,
+					conflict: conflictNum,
+					step: "failed",
 					error: errorMessage(error, "Could not read the merge base"),
 				};
 			}

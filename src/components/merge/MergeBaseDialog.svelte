@@ -15,7 +15,7 @@ interface Props {
 const { base, filePath, wordWrap, onclose }: Props = $props();
 
 const MAX_ROWS = 24;
-const content = $derived(base.content);
+const content = $derived(base.step === "read" ? base.content : null);
 const text = $derived(content && content.scope !== "empty" ? content.text : "");
 const rows = $derived(
 	Math.min(MAX_ROWS, Math.max(2, text.split("\n", MAX_ROWS).length)),
@@ -33,9 +33,9 @@ const rows = $derived(
 		<div class="flex items-center text-callout text-text-muted"
 			><FilePathLabel path={filePath} /></div
 		>
-		{#if base.error}
+		{#if base.step === "failed"}
 			<p role="alert" class="text-callout text-text-muted">{base.error}</p>
-		{:else if !content}
+		{:else if content === null}
 			<p role="status" class="text-callout text-text-muted"
 				>Reading merge base…</p
 			>
