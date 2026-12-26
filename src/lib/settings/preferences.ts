@@ -1,6 +1,6 @@
 import type { UpdatePermit } from "../command-replies.js";
 import { invokeForUpdate, safeInvoke } from "../invoke.js";
-import { WorkQueue } from "../work-queue.js";
+import { WorkQueues } from "../work-queue.js";
 
 export interface Preference<T> {
 	/** What it is until the user first saves it. */
@@ -39,7 +39,7 @@ export function readPreferenceForUpdate(
 
 // Two saves of one preference made close together could otherwise land in either
 // order, since the backend answers each on a thread of its own.
-const queues = new Map<string, WorkQueue>();
+const queues = new WorkQueues();
 const unfinished = new Set<Promise<unknown>>();
 const latest = new Map<string, unknown>();
 const newestSaves = new Map<string, symbol>();
@@ -78,10 +78,8 @@ export function updatePreference(
 
 function inTurn(key: string, save: () => Promise<void>): Promise<void> {
 	generation += 1;
-	const queue = queues.get(key) ?? new WorkQueue();
-	queues.set(key, queue);
 
-	return finishBeforeUpdate(queue.run(save));
+	return finishBeforeUpdate(queues.run(key, save));
 }
 
 /** Makes an update that restarts the app wait for `work`, which saves a

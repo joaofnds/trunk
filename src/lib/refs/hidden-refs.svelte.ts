@@ -4,6 +4,7 @@ import type { GraphResponse, StashEntry } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke, trackPending } from "../invoke.js";
 import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
+import { WorkQueues } from "../work-queue.js";
 import {
 	EVERYTHING_VISIBLE,
 	type GroupState,
@@ -12,8 +13,11 @@ import {
 	sameVisibility,
 	withHidden,
 } from "./ref-visibility.js";
-import { enqueueVisibility } from "./ref-visibility-jobs.js";
-import { getRefVisibility, setRefVisibility } from "./saved-ref-visibility.js";
+import {
+	getRefVisibility,
+	savedRefVisibilitySettled,
+	setRefVisibility,
+} from "./saved-ref-visibility.js";
 import type { ListedRef } from "./shown-ref.js";
 
 interface HiddenRefsView {
@@ -23,6 +27,16 @@ interface HiddenRefsView {
 }
 
 type Edit = (current: RefVisibility) => RefVisibility;
+
+/** A sidebar that closes leaves its changes running here, and the next one on the
+ *  same repository starts after them. */
+const changes = new WorkQueues();
+
+/** Settles once every change to what this repository hides is laid out and saved. */
+export async function hiddenRefsSettled(repoPath: string): Promise<void> {
+	await changes.settled(repoPath);
+	await savedRefVisibilitySettled(repoPath);
+}
 
 export class HiddenRefs {
 	readonly #path: string;
@@ -59,7 +73,7 @@ export class HiddenRefs {
 			},
 			"which refs are hidden",
 		);
-		void enqueueVisibility(path, async () => {
+		void this.#inTurn(async () => {
 			await this.#saved.load();
 			this.#known = true;
 		});
@@ -114,7 +128,15 @@ export class HiddenRefs {
 		this.#saved.change(edit);
 
 		// Closing the tab waits for these before it replaces the backend session.
-		void trackPending(enqueueVisibility(this.#path, () => this.#apply()));
+		void trackPending(this.#inTurn(() => this.#apply()));
+	}
+
+	#inTurn(work: () => Promise<void>): Promise<void> {
+		return changes
+			.run(this.#path, work)
+			.catch((error: unknown) =>
+				console.error("Changing the hidden refs failed", error),
+			);
 	}
 
 	/** A stored set that could not be laid out counts as unread, so the next

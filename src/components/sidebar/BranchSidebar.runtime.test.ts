@@ -28,8 +28,8 @@ import SidebarOnRefs from "../../__tests__/helpers/sidebar-on-refs.svelte";
 import { sidebarOf } from "../../__tests__/helpers/sidebar-props.js";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import type { GraphResponse, RefsResponse } from "../../lib/command-replies.js";
+import { hiddenRefsSettled } from "../../lib/refs/hidden-refs.svelte.js";
 import { EVERYTHING_VISIBLE } from "../../lib/refs/ref-visibility.js";
-import { visibilityJobsSettled } from "../../lib/refs/ref-visibility-jobs.js";
 import { isStashing } from "../../lib/staging/stash-actions.js";
 
 let host: RepositoryReadHost;
@@ -625,7 +625,7 @@ describe("BranchSidebar ref visibility", () => {
 		await fireEvent.click(screen.getByLabelText("Show topic"));
 		await fireEvent.click(screen.getByLabelText("Hide topic"));
 		hide.release(graphAtRevision(1));
-		await visibilityJobsSettled("/repo");
+		await hiddenRefsSettled("/repo");
 
 		expect(screen.getByLabelText("Show topic")).toBeInTheDocument();
 		expect(host.count("set_ref_visibility")).toBe(1);
