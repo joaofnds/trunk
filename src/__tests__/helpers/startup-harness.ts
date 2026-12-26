@@ -1,4 +1,3 @@
-import { setImmediate } from "node:timers";
 import {
 	cleanup,
 	fireEvent,
@@ -6,7 +5,6 @@ import {
 	screen,
 	within,
 } from "@testing-library/svelte";
-import { tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import App from "../../App.svelte";
 import type { CommandName } from "../../lib/invoke.js";
@@ -15,12 +13,13 @@ import { clockContext } from "./clock-context.js";
 import { makeCommit } from "./factories.js";
 import { graphOf } from "./graph-commits.js";
 import { insideInert } from "./inert.js";
+import { repliesShown } from "./replies-shown.js";
 import { detailFor } from "./repo-view-host.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import { stubVirtualListLayout } from "./virtual-list-layout.js";
 
 export class StartupHarness {
-	readonly host = new RepositoryReadHost();
+	readonly host = RepositoryReadHost.untilTestEnds();
 	readonly clock = new FakeScheduler();
 
 	static withThreeTabs(): StartupHarness {
@@ -35,7 +34,6 @@ export class StartupHarness {
 	}
 
 	constructor(tabs: readonly TabInfo[], activeId: string) {
-		this.host.install();
 		stubVirtualListLayout();
 		this.host.preferences.set("open_tabs", tabs);
 		this.host.preferences.set("active_tab_id", activeId);
@@ -50,6 +48,10 @@ export class StartupHarness {
 		render(App, { context: clockContext(this.clock) });
 	}
 
+	quit(): void {
+		cleanup();
+	}
+
 	async launch(): Promise<void> {
 		this.start();
 		await this.historyShown();
@@ -57,12 +59,18 @@ export class StartupHarness {
 
 	async historyShown(): Promise<void> {
 		await screen.findByText("restored history");
-		await this.settle();
+		await repliesShown();
 	}
 
-	async settle(): Promise<void> {
-		await new Promise<void>((resolve) => setImmediate(resolve));
-		await tick();
+	/** The commit list of the tab the window shows. The other tabs keep theirs
+	 *  mounted and out of reach. */
+	commitList(): HTMLElement {
+		const shown = screen
+			.getAllByRole("listbox", { name: "Commits" })
+			.find((list) => !insideInert(list));
+		if (!shown) throw new Error("no tab shows a commit list");
+
+		return shown;
 	}
 
 	async activate(name: string): Promise<void> {
@@ -90,7 +98,7 @@ export class StartupHarness {
 
 	async prepareNextRepository(): Promise<void> {
 		this.clock.advanceBy(0);
-		await this.settle();
+		await repliesShown();
 	}
 
 	async enterReview(): Promise<void> {
@@ -147,7 +155,7 @@ export class StartupHarness {
 		await fireEvent.input(screen.getByDisplayValue(body), {
 			target: { value: "" },
 		});
-		await this.settle();
+		await repliesShown();
 	}
 
 	/** Whether the restart froze input in the tab strip and the view under it. */
@@ -169,7 +177,7 @@ export class StartupHarness {
 		const before = this.host.count("updates_prepare");
 		for (let look = 0; look < 10; look += 1) {
 			this.clock.advanceBy(0);
-			await this.settle();
+			await repliesShown();
 			if (this.host.count("updates_prepare") > before) return;
 		}
 		throw new Error("The restart never asked the backend to prepare.");
@@ -178,7 +186,7 @@ export class StartupHarness {
 	async advanceFetches(count: number): Promise<void> {
 		for (let i = 0; i < count; i += 1) {
 			this.clock.advanceBy(60_000);
-			await this.settle();
+			await repliesShown();
 		}
 	}
 
@@ -186,11 +194,6 @@ export class StartupHarness {
 		const strip = screen.getByRole("tablist", { name: "Repository tabs" });
 
 		return within(strip).getAllByRole("tab");
-	}
-
-	teardown(): void {
-		cleanup();
-		this.host.dispose();
 	}
 }
 

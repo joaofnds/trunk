@@ -27,11 +27,8 @@ const EMPTY_REVIEW: StoredReview = {
 let host: RepoViewFiles;
 
 beforeEach(() => {
-	host = new RepoViewFiles();
-	host.install();
+	host = RepoViewFiles.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 describe("RepoView file finder", () => {
 	beforeEach(() => new StoredReviews(host).seed("/repo", EMPTY_REVIEW));

@@ -58,15 +58,17 @@ export class RepositoryReadHost implements HostChannel {
 	readonly opener = new FakeOpener();
 	readonly webview = new FakeWebview();
 
-	static untilTestEnds(): RepositoryReadHost {
-		const host = new RepositoryReadHost();
+	static untilTestEnds<Host extends RepositoryReadHost>(
+		this: new () => Host,
+	): Host {
+		const host = new this();
 		host.install();
 		onTestFinished(() => host.dispose());
 
 		return host;
 	}
 
-	install(): void {
+	protected install(): void {
 		this.transport.route([
 			new FakeWindow(),
 			this.webview,

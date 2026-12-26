@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
@@ -15,11 +15,8 @@ import type { TrunkError } from "../../lib/invoke.js";
 let host: RepoViewHost;
 
 beforeEach(() => {
-	host = new RepoViewHost();
-	host.install();
+	host = RepoViewHost.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 describe("RepoView staging selection", () => {
 	it.each([true, false])(

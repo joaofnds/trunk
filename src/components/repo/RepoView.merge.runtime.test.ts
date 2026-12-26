@@ -1,23 +1,13 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import {
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	onTestFinished,
-} from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { RepoViewFiles } from "../../__tests__/helpers/repo-view-files.js";
 
 let host: RepoViewFiles;
 
 beforeEach(() => {
-	host = new RepoViewFiles();
-	host.install();
+	host = RepoViewFiles.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 describe("RepoView merge editor", () => {
 	it("closes the active merge on Escape while another tab holds an anchored dialog", async () => {

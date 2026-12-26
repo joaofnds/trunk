@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
@@ -10,14 +10,9 @@ import { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
 
 let host: RepositoryReadHost;
 beforeEach(() => {
-	host = new RepositoryReadHost();
-	host.install();
+	host = RepositoryReadHost.untilTestEnds();
 });
-afterEach(() => {
-	cleanup();
-	setUpdateFrozen(false);
-	host.dispose();
-});
+afterEach(() => setUpdateFrozen(false));
 
 async function openPausedRebase(message: string) {
 	host.seedResponse("get_operation_state", {

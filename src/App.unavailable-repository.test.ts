@@ -1,5 +1,6 @@
 import { screen, waitFor } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import type { TrunkError } from "./lib/invoke.js";
 import { toasts } from "./lib/toast.svelte.js";
@@ -13,10 +14,6 @@ const ONLY_TAB = { id: "active", repoPath: "/active", repoName: "active" };
 
 describe("a repository that will not open", () => {
 	let app: StartupHarness;
-
-	afterEach(() => {
-		app.teardown();
-	});
 
 	describe("behind the tab on screen", () => {
 		beforeEach(async () => {
@@ -54,7 +51,7 @@ describe("a repository that will not open", () => {
 			app.host.refusesNext("open_repo", MISSING);
 
 			await app.activate("last");
-			await app.settle();
+			await repliesShown();
 
 			expect(app.tabNames()).toEqual(["first", "active"]);
 			expect(app.activeTab()).toBe("active");
@@ -100,7 +97,7 @@ describe("a repository that will not open", () => {
 
 		it("says why", async () => {
 			await app.pickRecent("unplugged");
-			await app.settle();
+			await repliesShown();
 
 			expect(toasts.items).toContainEqual(
 				expect.objectContaining({
@@ -113,7 +110,7 @@ describe("a repository that will not open", () => {
 
 		it("stays in the list", async () => {
 			await app.pickRecent("unplugged");
-			await app.settle();
+			await repliesShown();
 
 			expect(app.host.preferences.get("recent_repos")).toEqual([unplugged]);
 		});
@@ -126,10 +123,6 @@ describe("a repository Trunk cannot watch", () => {
 	beforeEach(async () => {
 		app = StartupHarness.withThreeTabs();
 		await app.launch();
-	});
-
-	afterEach(() => {
-		app.teardown();
 	});
 
 	it("warns that changes made outside Trunk will not show", async () => {

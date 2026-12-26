@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { CLEAN } from "./__tests__/helpers/clean-status.js";
 import { insideInert } from "./__tests__/helpers/inert.js";
 import { press } from "./__tests__/helpers/press-button.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import {
 	DISK_FULL,
 	UpdatingApp,
@@ -21,7 +22,7 @@ describe("App update restart", () => {
 
 		await app.confirmRestart();
 		await app.untilRestartBegins();
-		await app.settle();
+		await repliesShown();
 
 		expect(app.host.sent("updates_prepare")).toEqual([{ version: "2.0.0" }]);
 		expect(app.host.sent("updates_install")).toEqual([
@@ -79,7 +80,7 @@ describe("App update restart", () => {
 		it("saves the tabs under the restart's permit", async () => {
 			await app.confirmRestart();
 			await app.untilRestartBegins();
-			await app.settle();
+			await repliesShown();
 
 			expect(app.host.sent("prefs_set_tabs").at(-1)).toMatchObject({
 				tabs: remaining,
@@ -94,7 +95,7 @@ describe("App update restart", () => {
 
 			await app.confirmRestart();
 			await app.untilRestartBegins();
-			await app.settle();
+			await repliesShown();
 
 			expect(screen.getByRole("alert")).toHaveTextContent("Disk full");
 			expect(app.host.count("updates_install")).toBe(0);
@@ -104,12 +105,12 @@ describe("App update restart", () => {
 			app.host.refusesNext("prefs_set_tabs", DISK_FULL);
 			await app.confirmRestart();
 			await app.untilRestartBegins();
-			await app.settle();
+			await repliesShown();
 			app.hasDownloaded("second-permit");
 
 			await app.confirmRestart();
 			await app.untilRestartBegins();
-			await app.settle();
+			await repliesShown();
 
 			expect(app.savedPreference("open_tabs")).toEqual(remaining);
 			expect(app.host.sent("prefs_set_tabs").at(-1)).toMatchObject({
@@ -165,7 +166,7 @@ describe("App update restart", () => {
 
 			refresh.release(CLEAN);
 			await app.untilRestartBegins();
-			await app.settle();
+			await repliesShown();
 
 			expect(app.host.count("updates_install")).toBe(1);
 		});
@@ -176,7 +177,7 @@ describe("App update restart", () => {
 
 			await press("Cancel restart");
 			refresh.release(CLEAN);
-			await app.settle();
+			await repliesShown();
 
 			expect(
 				screen.queryByText(
@@ -210,7 +211,7 @@ describe("App update restart", () => {
 
 			refresh.release(CLEAN);
 			await app.untilRestartBegins();
-			await app.settle();
+			await repliesShown();
 
 			expect(app.panel()).toBeVisible();
 		});
@@ -228,7 +229,7 @@ describe("App update restart", () => {
 
 		opening.release();
 		await app.untilRestartBegins();
-		await app.settle();
+		await repliesShown();
 
 		expect(app.activeTab()).toBe("picked");
 		expect(app.savedPreference("recent_repos")).toEqual([

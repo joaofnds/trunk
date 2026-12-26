@@ -8,11 +8,9 @@ import { subscribeToRepoChanges } from "./repo-change-subscription.js";
 
 let host: RepositoryReadHost;
 beforeEach(() => {
-	host = new RepositoryReadHost();
-	host.install();
+	host = RepositoryReadHost.untilTestEnds();
 });
 afterEach(() => {
-	host.dispose();
 	vi.restoreAllMocks();
 });
 

@@ -1,12 +1,5 @@
-import {
-	cleanup,
-	fireEvent,
-	render,
-	screen,
-	within,
-} from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import RepoView from "../../components/repo/RepoView.svelte";
 import { repoPanels } from "../../components/repo/repo-panels.js";
@@ -37,15 +30,10 @@ import { stubVirtualListLayout } from "./virtual-list-layout.js";
 
 export class RepoViewHost extends RepositoryReadHost {
 	readonly diffPreferences = new DiffPreferences();
-	override install(): void {
+
+	protected override install(): void {
 		super.install();
 		stubVirtualListLayout({ viewportHeight: 200 });
-	}
-
-	override dispose(): void {
-		vi.useRealTimers();
-		cleanup();
-		super.dispose();
 	}
 
 	async openRepository(

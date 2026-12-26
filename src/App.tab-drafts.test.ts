@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFile, makeMergeSides } from "./__tests__/helpers/factories.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { REPO_CHANGE_DELAY_MS } from "./lib/coalesced-task.js";
 import { toasts } from "./lib/toast.svelte.js";
@@ -12,10 +13,6 @@ const recent = [
 	{ name: "new", path: "/new" },
 ];
 let app: StartupHarness;
-
-afterEach(() => {
-	app.teardown();
-});
 
 beforeEach(async () => {
 	app = new StartupHarness([active, other], active.id);
@@ -53,7 +50,7 @@ beforeEach(async () => {
 describe("tabs with unsaved merge output", () => {
 	it("keeps the tab and the draft after the editor has been dismissed", async () => {
 		await app.close("active");
-		await app.settle();
+		await repliesShown();
 
 		expect(app.paths("close_repo")).toEqual([]);
 		expect(screen.getByText(/draft.txt in \/active/)).toBeInTheDocument();
@@ -67,7 +64,7 @@ describe("tabs with unsaved merge output", () => {
 			screen.getByRole("button", { name: "Reset merge selections" }),
 		);
 		await vi.dynamicImportSettled();
-		await app.settle();
+		await repliesShown();
 		expect(app.host.dialog.questions).toContain(
 			"Discard the text you typed into the output?",
 		);
@@ -76,14 +73,14 @@ describe("tabs with unsaved merge output", () => {
 		).not.toHaveValue("unfinished resolution");
 		expect(toasts.items).toEqual([]);
 		await app.close("active");
-		await app.settle();
+		await repliesShown();
 		expect(app.paths("close_repo")).toEqual(["/active"]);
 	});
 
 	it("rejects a replacement from Ctrl+R but allows switching to another open repository", async () => {
 		await app.prepareNextRepository();
 		await app.pickRecent("new");
-		await app.settle();
+		await repliesShown();
 		expect(app.paths("open_repo")).not.toContain("/new");
 		expect(
 			screen.getByText(/draft.txt in \/active before closing/),
@@ -96,7 +93,7 @@ describe("tabs with unsaved merge output", () => {
 			conflicted: [],
 		});
 		await app.pickRecent("other");
-		await app.settle();
+		await repliesShown();
 		expect(
 			screen.getByRole("tab", { selected: true, name: "other" }),
 		).toBeInTheDocument();
@@ -113,10 +110,10 @@ describe("tabs with unsaved merge output", () => {
 			await app.prepareNextRepository();
 			await app.activate("other");
 			await fireEvent.contextMenu(screen.getByRole("tab", { name: "other" }));
-			await app.settle();
+			await repliesShown();
 
 			app.host.contextMenu.choose(action);
-			await app.settle();
+			await repliesShown();
 
 			expect(screen.getByText(/draft.txt in \/active/)).toBeInTheDocument();
 			expect(app.paths("close_repo")).toEqual([]);
@@ -133,7 +130,7 @@ describe("tabs with unsaved merge output", () => {
 		await fireEvent.contextMenu(screen.getByRole("button", { name: /^Work,/ }));
 
 		await fireEvent.click(screen.getByRole("button", { name: "Close Group" }));
-		await app.settle();
+		await repliesShown();
 
 		expect(screen.getByText(/draft.txt in \/active/)).toBeInTheDocument();
 		expect(app.paths("close_repo")).toEqual([]);
@@ -151,7 +148,7 @@ describe("tabs with unsaved merge output", () => {
 		});
 		await app.host.emitRepoChanged({ repo: "/active", paths: ["draft.txt"] });
 		app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
-		await app.settle();
+		await repliesShown();
 		const recover = screen.getByRole("button", {
 			name: "Recover draft for draft.txt",
 		});
@@ -160,7 +157,7 @@ describe("tabs with unsaved merge output", () => {
 			metaKey: true,
 			shiftKey: true,
 		});
-		await app.settle();
+		await repliesShown();
 		expect(app.paths("force_close_repo")).toEqual([]);
 		expect(screen.getByText(/draft.txt in \/active/)).toBeInTheDocument();
 
@@ -172,7 +169,7 @@ describe("tabs with unsaved merge output", () => {
 			screen.getByRole("button", { name: "Discard draft" }),
 		);
 		await app.close("active");
-		await app.settle();
+		await repliesShown();
 		expect(app.paths("close_repo")).toEqual(["/active"]);
 	});
 });

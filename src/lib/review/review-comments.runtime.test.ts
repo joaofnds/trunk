@@ -12,8 +12,7 @@ let clock: FakeScheduler;
 let reviews: StoredReviews;
 
 beforeEach(async () => {
-	host = new RepositoryReadHost();
-	host.install();
+	host = RepositoryReadHost.untilTestEnds();
 	clock = new FakeScheduler();
 	reviews = new StoredReviews(host);
 	reviews.seed("/repo", {
@@ -27,7 +26,6 @@ beforeEach(async () => {
 });
 afterEach(() => {
 	manager.destroy();
-	host.dispose();
 });
 
 it("updates review projections after a completed command without either timer", async () => {

@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { WindowTabsHarness } from "../../__tests__/helpers/window-tabs-harness.js";
 import type { TabGroup } from "./tab-strip.js";
 import { WindowTabs } from "./window-tabs.svelte.js";
@@ -17,8 +18,6 @@ describe(WindowTabs, () => {
 	beforeEach(() => {
 		harness = new WindowTabsHarness();
 	});
-
-	afterEach(() => harness.dispose());
 
 	it("selects the tab to the right of the selected one it closes", async () => {
 		await harness.open({
@@ -45,7 +44,7 @@ describe(WindowTabs, () => {
 		await harness.open({ repositories: ["/api", "/web"], selected: "/api" });
 
 		harness.tabs.close("/web");
-		await harness.settle();
+		await repliesShown();
 
 		expect(harness.saved).toEqual(["/api"]);
 	});

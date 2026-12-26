@@ -1,11 +1,10 @@
-import { setImmediate } from "node:timers";
 import { render } from "@testing-library/svelte";
-import { tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import { WindowTabs } from "../../lib/tabs/window-tabs.svelte.js";
 import ComponentScope from "./component-scope.svelte";
+import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 
 interface SavedTabs {
@@ -15,16 +14,11 @@ interface SavedTabs {
 }
 
 export class WindowTabsHarness {
-	readonly host = new RepositoryReadHost();
+	readonly host = RepositoryReadHost.untilTestEnds();
 	frozen = false;
 	readonly #clock = new FakeScheduler();
 	#idsMade = 0;
 	#tabs: WindowTabs | undefined;
-	#view: ReturnType<typeof render> | undefined;
-
-	constructor() {
-		this.host.install();
-	}
 
 	get tabs(): WindowTabs {
 		if (!this.#tabs) throw new Error("the tabs have not been opened");
@@ -49,7 +43,7 @@ export class WindowTabsHarness {
 		this.host.preferences.set("tab_groups", { groups });
 		for (const path of missing) this.#failToOpen(path);
 
-		this.#view = render(ComponentScope, {
+		render(ComponentScope, {
 			init: () => {
 				this.#tabs = new WindowTabs({
 					scheduler: this.#clock,
@@ -65,7 +59,7 @@ export class WindowTabsHarness {
 				});
 			},
 		});
-		await this.settle();
+		await repliesShown();
 	}
 
 	async drawSelected(): Promise<void> {
@@ -73,13 +67,8 @@ export class WindowTabsHarness {
 
 		while (this.#clock.pendingForeground > 0) {
 			this.#clock.flushForeground();
-			await this.settle();
+			await repliesShown();
 		}
-	}
-
-	async settle(): Promise<void> {
-		await new Promise<void>((resolve) => setImmediate(resolve));
-		await tick();
 	}
 
 	get saved(): readonly (string | null)[] {
@@ -95,11 +84,6 @@ export class WindowTabsHarness {
 		void opening.entered.then(() =>
 			opening.reject({ code: "not_found", message: "No such folder" }),
 		);
-	}
-
-	dispose(): void {
-		this.#view?.unmount();
-		this.host.dispose();
 	}
 }
 

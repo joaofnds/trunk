@@ -2,6 +2,7 @@ import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { NO_UPDATES } from "./__tests__/helpers/no-updates.js";
 import { press } from "./__tests__/helpers/press-button.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { UpdatingApp, updateIn } from "./__tests__/helpers/updating-app.js";
 import type { TrunkError } from "./lib/invoke.js";
 
@@ -22,7 +23,7 @@ describe("App update readiness", () => {
 
 			app.start();
 			await opening.entered;
-			await app.settle();
+			await repliesShown();
 
 			expect(app.host.count("updates_ready")).toBe(0);
 		});
@@ -37,7 +38,7 @@ describe("App update readiness", () => {
 
 			opening.release();
 			await screen.findByDisplayValue("restored draft");
-			await app.settle();
+			await repliesShown();
 
 			expect(app.host.count("updates_ready")).toBe(1);
 		});
@@ -53,7 +54,7 @@ describe("App update readiness", () => {
 			await app.announce(updated);
 
 			verifying.release(updated);
-			await app.settle();
+			await repliesShown();
 
 			expect(app.panel()).toHaveTextContent("Trunk was updated to 2.0.0");
 		});
@@ -73,7 +74,7 @@ describe("App update readiness", () => {
 			app.host.preferences.set("update_review_composer:/active", corrupt);
 			app.start();
 			await screen.findByRole("region", { name: "Trunk updates" });
-			await app.settle();
+			await repliesShown();
 		});
 
 		it("does not verify startup", () => {

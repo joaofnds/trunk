@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewHost } from "../../__tests__/helpers/repo-view-host.js";
@@ -7,11 +7,8 @@ import { RepoViewHost } from "../../__tests__/helpers/repo-view-host.js";
 let host: RepoViewHost;
 
 beforeEach(() => {
-	host = new RepoViewHost();
-	host.install();
+	host = RepoViewHost.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 const OUTSIDE = { repo: "/repo", paths: [] };
 const COMMAND = { ...OUTSIDE, command_completed: true };

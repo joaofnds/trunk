@@ -1,5 +1,6 @@
 import { waitFor } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { REPO_CHANGE_DELAY_MS } from "./lib/coalesced-task.js";
 
@@ -11,10 +12,6 @@ describe("the dirty badge of a tab that has not been shown", () => {
 	beforeEach(async () => {
 		app = StartupHarness.withThreeTabs();
 		await app.launch();
-	});
-
-	afterEach(() => {
-		app.teardown();
 	});
 
 	it("shows for uncommitted changes once the repository opens", async () => {
@@ -32,7 +29,7 @@ describe("the dirty badge of a tab that has not been shown", () => {
 
 		await app.host.emitRepoChanged(FIRST_CHANGED);
 		app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
-		await app.settle();
+		await repliesShown();
 
 		expect(app.dirty("first")).toBe(false);
 	});
@@ -46,7 +43,7 @@ describe("the dirty badge of a tab that has not been shown", () => {
 		app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 		await read.entered;
 		read.reject({ code: "git_error", message: "the index will not read" });
-		await app.settle();
+		await repliesShown();
 
 		expect(app.dirty("first")).toBe(true);
 	});
@@ -56,7 +53,7 @@ describe("the dirty badge of a tab that has not been shown", () => {
 
 		await app.host.emitRepoChanged(FIRST_CHANGED);
 		app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
-		await app.settle();
+		await repliesShown();
 
 		expect(app.paths("get_commit_graph")).toEqual(["/active"]);
 	});
@@ -81,10 +78,10 @@ describe("the dirty badge of a tab that has not been shown", () => {
 		await waitFor(() =>
 			expect(app.paths("get_commit_graph")).toContain("/first"),
 		);
-		await app.settle();
+		await repliesShown();
 
 		read.release(true);
-		await app.settle();
+		await repliesShown();
 
 		expect(app.dirty("first")).toBe(false);
 	});
@@ -112,7 +109,7 @@ describe("the dirty badge of a tab that has not been shown", () => {
 			app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 
 			finishRead();
-			await app.settle();
+			await repliesShown();
 			app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 			await waitFor(() => expect(app.dirty("first")).toBe(true));
 

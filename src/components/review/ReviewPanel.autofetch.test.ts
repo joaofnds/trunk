@@ -1,6 +1,6 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/svelte";
+import { render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -71,8 +71,7 @@ let clock: FakeScheduler;
 let manager: ReviewComments;
 
 beforeEach(() => {
-	host = new RepositoryReadHost();
-	host.install();
+	host = RepositoryReadHost.untilTestEnds();
 	clock = new FakeScheduler();
 	stubVirtualListLayout();
 	store = new StoredReviews(host);
@@ -87,14 +86,9 @@ beforeEach(() => {
 	]);
 });
 
-afterEach(() => {
-	cleanup();
-	manager.destroy();
-	host.dispose();
-});
-
 async function mountPanel() {
 	manager = new ReviewComments("/repo", clock);
+	onTestFinished(() => manager.destroy());
 	const props = reviewPanelProps({ reviewComments: manager });
 	const view = render(ReviewPanel, {
 		props,

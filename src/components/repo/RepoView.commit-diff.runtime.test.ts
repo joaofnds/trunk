@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { CommitHistory } from "../../__tests__/helpers/commit-history.js";
 import { insideInert } from "../../__tests__/helpers/inert.js";
@@ -20,11 +20,8 @@ const UNREADABLE: TrunkError = { code: "git_error", message: "read failed" };
 let host: RepoViewHost;
 
 beforeEach(() => {
-	host = new RepoViewHost();
-	host.install();
+	host = RepoViewHost.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 const press = (name: string) =>
 	fireEvent.click(screen.getByRole("button", { name }));

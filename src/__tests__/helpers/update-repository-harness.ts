@@ -1,6 +1,7 @@
 import { setImmediate } from "node:timers/promises";
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
+import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import { setUpdateFrozen } from "../../lib/update-freeze.js";
@@ -14,7 +15,7 @@ import RepoView from "./update-repo-view-harness.svelte";
 import { UpdateRepositoryHost } from "./update-repository-host.js";
 
 export class UpdateRepositoryHarness {
-	readonly host = new UpdateRepositoryHost();
+	readonly host = UpdateRepositoryHost.untilTestEnds();
 	readonly clock = new FakeScheduler();
 	readonly installed: string[] = [];
 	readonly aborted: string[] = [];
@@ -34,6 +35,11 @@ export class UpdateRepositoryHarness {
 		},
 		waiting: () => {},
 	});
+
+	constructor() {
+		onTestFinished(() => setUpdateFrozen(false));
+	}
+
 	mount() {
 		return render(RepoView, {
 			props: {
@@ -48,7 +54,6 @@ export class UpdateRepositoryHarness {
 	}
 
 	async open() {
-		this.host.install();
 		const file: FileDiff = changedFile(
 			[hunkWith("@@ -0,0 +1,1 @@", [added("review this line", 1)])],
 			"draft.txt",
@@ -85,11 +90,5 @@ export class UpdateRepositoryHarness {
 		await fireEvent.input(composer, {
 			target: { value: "latest review comment" },
 		});
-	}
-
-	dispose() {
-		cleanup();
-		setUpdateFrozen(false);
-		this.host.dispose();
 	}
 }

@@ -13,8 +13,7 @@ import { ViewSettings } from "../../lib/view-settings.svelte.js";
 let host: PreferencesHost;
 
 beforeEach(() => {
-	host = new PreferencesHost();
-	host.install();
+	host = PreferencesHost.untilTestEnds();
 	stubVirtualListLayout({ viewportHeight: 200 });
 	host.seedGraph(
 		graphOf([makeCommit({ oid: "head", summary: "repository commit" })]),
@@ -25,7 +24,6 @@ afterEach(async () => {
 	cleanup();
 	host.releaseHeldPreferences();
 	await repliesShown();
-	host.dispose();
 });
 
 describe("RepoView global preferences", () => {

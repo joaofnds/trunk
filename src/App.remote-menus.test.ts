@@ -1,44 +1,29 @@
-import {
-	cleanup,
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-	within,
-} from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
+import { beforeEach, describe, expect, it } from "vitest";
 import { seedBranchesAndTags } from "./__tests__/helpers/branches-and-tags.js";
-import { clockContext } from "./__tests__/helpers/clock-context.js";
-import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "./__tests__/helpers/shown-toasts.js";
-import { stubVirtualListLayout } from "./__tests__/helpers/virtual-list-layout.js";
-import App from "./App.svelte";
+import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 
-let host: RepositoryReadHost;
+let app: StartupHarness;
 
 beforeEach(() => {
-	host = new RepositoryReadHost();
-	host.install();
-	stubVirtualListLayout();
-	host.preferences.set("open_tabs", [
-		{ id: "tab-1", repoPath: "/repo", repoName: "repo" },
-	]);
-	host.preferences.set("active_tab_id", "tab-1");
-	host.preferences.set("fetch_interval_ms", 0);
-	seedBranchesAndTags(host);
+	app = new StartupHarness(
+		[{ id: "tab-1", repoPath: "/repo", repoName: "repo" }],
+		"tab-1",
+	);
+	seedBranchesAndTags(app.host);
 });
 
-afterEach(() => {
-	cleanup();
-	host.dispose();
-});
+async function openApp(): Promise<void> {
+	app.start();
+	await screen.findAllByText("on main");
+}
 
 async function openAppWhilePushing(): Promise<void> {
-	render(App, { context: clockContext() });
-	await screen.findAllByText("on main");
-	host.holdNextReply("git_push");
+	await openApp();
+	app.host.holdNextReply("git_push");
 	await fireEvent.click(screen.getByRole("button", { name: "Push" }));
-	await waitFor(() => expect(host.count("git_push")).toBe(1));
+	await waitFor(() => expect(app.host.count("git_push")).toBe(1));
 }
 
 function sidebar() {
@@ -67,11 +52,13 @@ async function graphPill(name: string): Promise<Element> {
 async function remoteEntriesOn(target: Element, labels: readonly string[]) {
 	await fireEvent.contextMenu(target);
 	await waitFor(() =>
-		expect(host.contextMenu.items().map(({ label }) => label)).toEqual(
+		expect(app.host.contextMenu.items().map(({ label }) => label)).toEqual(
 			expect.arrayContaining(Array.from(labels)),
 		),
 	);
-	return host.contextMenu.items().filter(({ label }) => labels.includes(label));
+	return app.host.contextMenu
+		.items()
+		.filter(({ label }) => labels.includes(label));
 }
 
 const MENUS = [
@@ -115,15 +102,10 @@ describe("while a push runs", () => {
 	);
 });
 
-async function openApp(): Promise<void> {
-	render(App, { context: clockContext() });
-	await screen.findAllByText("on main");
-}
-
 async function menuOn(target: Element): Promise<string[]> {
 	await fireEvent.contextMenu(target);
-	await waitFor(() => expect(host.contextMenu.items()).not.toEqual([]));
-	return host.contextMenu.items().map(({ label }) => label);
+	await waitFor(() => expect(app.host.contextMenu.items()).not.toEqual([]));
+	return app.host.contextMenu.items().map(({ label }) => label);
 }
 
 const BRANCHES = [
@@ -133,7 +115,7 @@ const BRANCHES = [
 const REMOTE_ENTRIES = ["Pull", "Push", "Push feature"];
 
 describe("in a repository with no remotes", () => {
-	beforeEach(() => host.seedResponse("list_remotes", []));
+	beforeEach(() => app.host.seedResponse("list_remotes", []));
 
 	it.each(BRANCHES)(
 		"leaves the remote entries out of the sidebar menu of %s",
@@ -165,7 +147,7 @@ describe("in a repository with no remotes", () => {
 describe("when the remotes cannot be read", () => {
 	it("says so as the branch menu opens", async () => {
 		await openApp();
-		host
+		app.host
 			.holdNextReply("list_remotes")
 			.reject({ code: "git_error", message: "bad config" });
 

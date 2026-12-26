@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewComparisons } from "../../__tests__/helpers/repo-view-comparisons.js";
 import { listed, loadedFile } from "../../__tests__/helpers/repo-view-host.js";
@@ -8,11 +8,8 @@ import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 let host: RepoViewComparisons;
 
 beforeEach(() => {
-	host = new RepoViewComparisons();
-	host.install();
+	host = RepoViewComparisons.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 describe("RepoView comparison swap", () => {
 	it("reverses the base and target and reads their changed files", async () => {

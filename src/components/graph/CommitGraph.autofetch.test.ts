@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
@@ -20,16 +20,9 @@ let host: RepositoryReadHost;
 let clock: FakeScheduler;
 
 beforeEach(() => {
-	host = new RepositoryReadHost();
-	host.install();
+	host = RepositoryReadHost.untilTestEnds();
 	clock = new FakeScheduler();
 	stubVirtualListLayout({ viewportHeight: 200 });
-});
-
-afterEach(() => {
-	cleanup();
-	host.dispose();
-	vi.useRealTimers();
 });
 
 function graph(revision: number): GraphResponse {

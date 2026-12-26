@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -10,11 +10,8 @@ import { toasts } from "../../lib/toast.svelte.js";
 let host: RepoViewFiles;
 
 beforeEach(() => {
-	host = new RepoViewFiles();
-	host.install();
+	host = RepoViewFiles.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 describe("RepoView staging diff", () => {
 	const file = loadedFile("notes", "initial content");

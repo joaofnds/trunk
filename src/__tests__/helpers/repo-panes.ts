@@ -1,12 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import RepoView from "../../components/repo/RepoView.svelte";
 import { WindowReview } from "../../lib/review/window-review.svelte.js";
 import { clockContext } from "./clock-context.js";
 import { FakePanes, type PanesAsSet } from "./fake-panes.svelte.js";
+import { type Pane, paneDivider, paneWidth } from "./pane-divider.js";
 import { repoViewProps } from "./repo-view-props.js";
-
-export type Pane = "sidebar" | "detail pane";
 
 interface ShownPanes extends PanesAsSet {
 	readonly reviewActive?: boolean;
@@ -43,21 +42,15 @@ export class RepoPanes {
 		};
 	}
 
-	divider(pane: Pane): HTMLElement {
-		return screen.getByRole("slider", { name: `Resize ${pane}` });
-	}
-
 	get widths(): Record<Pane, number> {
 		return {
-			sidebar: Number(this.divider("sidebar").getAttribute("aria-valuenow")),
-			"detail pane": Number(
-				this.divider("detail pane").getAttribute("aria-valuenow"),
-			),
+			sidebar: paneWidth("sidebar"),
+			"detail pane": paneWidth("detail pane"),
 		};
 	}
 
 	async press(pane: Pane, key: string): Promise<void> {
-		await fireEvent.keyDown(this.divider(pane), { key });
+		await fireEvent.keyDown(paneDivider(pane), { key });
 	}
 
 	async drag(
@@ -65,7 +58,7 @@ export class RepoPanes {
 		from: number,
 		...through: readonly number[]
 	): Promise<void> {
-		await fireEvent.mouseDown(this.divider(pane), { clientX: from });
+		await fireEvent.mouseDown(paneDivider(pane), { clientX: from });
 		for (const clientX of through) {
 			await fireEvent.mouseMove(window, { clientX });
 		}

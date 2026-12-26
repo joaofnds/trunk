@@ -1,5 +1,4 @@
 import {
-	cleanup,
 	fireEvent,
 	render,
 	screen,
@@ -33,14 +32,9 @@ let host: RepositoryReadHost;
 let clock: FakeScheduler;
 
 beforeEach(() => {
-	host = new RepositoryReadHost();
-	host.install();
+	host = RepositoryReadHost.untilTestEnds();
 	clock = new FakeScheduler();
 	stubVirtualListLayout();
-});
-afterEach(() => {
-	cleanup();
-	host.dispose();
 });
 
 function refs(name: string): RefsResponse {

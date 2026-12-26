@@ -1,6 +1,5 @@
 import { fireEvent, type RenderResult, render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import MergeEditor from "../../components/merge/MergeEditor.svelte";
 import type { MergeSides } from "../../lib/command-replies.js";
@@ -21,14 +20,10 @@ export class MergeEditorHost extends RepositoryReadHost {
 	closed = 0;
 	#view: RenderResult<typeof MergeEditor> | null = null;
 
-	static override untilTestEnds(): MergeEditorHost {
-		const host = new MergeEditorHost();
-		host.install();
-		onTestFinished(() => host.dispose());
-		host.accepts("save_merge_result");
-		host.holds(makeMergeSides());
-
-		return host;
+	protected override install(): void {
+		super.install();
+		this.accepts("save_merge_result");
+		this.holds(makeMergeSides());
 	}
 
 	holds(sides: MergeSides): void {

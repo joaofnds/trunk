@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { HeldReply } from "./__tests__/helpers/next-replies.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 
 describe("a repository whose tab goes while it opens", () => {
@@ -16,13 +17,9 @@ describe("a repository whose tab goes while it opens", () => {
 		await opening.entered;
 	});
 
-	afterEach(() => {
-		app.teardown();
-	});
-
 	it("closes once it has opened", async () => {
 		await app.close("active");
-		await app.settle();
+		await repliesShown();
 		const closedBefore = app.paths("close_repo").length;
 
 		opening.release();
@@ -49,7 +46,7 @@ describe("a repository whose tab goes while it opens", () => {
 		await app.historyShown();
 
 		opening.release();
-		await app.settle();
+		await repliesShown();
 
 		expect(app.tabNames()).toEqual(["first", "replacement", "last"]);
 		expect(app.activeTab()).toBe("replacement");
@@ -62,7 +59,7 @@ describe("a repository whose tab goes while it opens", () => {
 		const closedBefore = app.paths("close_repo").length;
 
 		opening.release();
-		await app.settle();
+		await repliesShown();
 
 		expect(app.paths("close_repo").slice(closedBefore)).toEqual(["/active"]);
 		expect(app.paths("close_repo")).not.toContain("/replacement");

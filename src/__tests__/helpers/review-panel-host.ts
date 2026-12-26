@@ -1,6 +1,5 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import { onTestFinished } from "vitest";
 import ReviewPanel from "../../components/review/ReviewPanel.svelte";
 import type {
 	CommentResolution,
@@ -23,9 +22,6 @@ import { reviewPanelProps } from "./review-props.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
 import { StoredReviews } from "./stored-reviews.js";
 import { aThread } from "./thread-fixture.js";
-
-// jsdom lays nothing out, so it has no scrollIntoView for the panel to call.
-Element.prototype.scrollIntoView ??= () => {};
 
 export const COMMIT_A = "a".repeat(40);
 export const COMMIT_B = "b".repeat(40);
@@ -111,15 +107,13 @@ export class ReviewPanelHost extends RepositoryReadHost {
 	readonly store = new StoredReviews(this);
 	#comments: ReviewComments | undefined;
 
-	static override untilTestEnds(): ReviewPanelHost {
-		const host = new ReviewPanelHost();
-		host.install();
-		onTestFinished(() => host.dispose());
-		host.seedResponse("render_comment_preview", aMarkup(""));
-		host.seedResponse("generate_review_doc", "# stub\n");
-		host.seedResponse("create_review", aReviewId("created"));
-		host.seedResponse("mark_replies_seen", 1);
-		host.accepts(
+	protected override install(): void {
+		super.install();
+		this.seedResponse("render_comment_preview", aMarkup(""));
+		this.seedResponse("generate_review_doc", "# stub\n");
+		this.seedResponse("create_review", aReviewId("created"));
+		this.seedResponse("mark_replies_seen", 1);
+		this.accepts(
 			"add_commit_thread",
 			"add_reply",
 			"archive_review",
@@ -132,8 +126,6 @@ export class ReviewPanelHost extends RepositoryReadHost {
 			"set_thread_state",
 			"unarchive_review",
 		);
-
-		return host;
 	}
 
 	holds(stored: PanelReviews = {}): void {

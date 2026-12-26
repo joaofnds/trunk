@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
@@ -16,11 +16,8 @@ import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 let host: RepoViewFiles;
 
 beforeEach(() => {
-	host = new RepoViewFiles();
-	host.install();
+	host = RepoViewFiles.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 describe("RepoView repository refresh", () => {
 	const file = loadedFile("notes", "initial content");

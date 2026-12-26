@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 
 describe("App startup", () => {
@@ -9,16 +10,12 @@ describe("App startup", () => {
 		app = StartupHarness.withThreeTabs();
 	});
 
-	afterEach(() => {
-		app.teardown();
-	});
-
 	it("shows the saved tabs while the active repository opens", async () => {
 		const opening = app.host.holdNextReply("open_repo");
 
 		app.start();
 		await opening.entered;
-		await app.settle();
+		await repliesShown();
 
 		expect(app.tabNames()).toEqual(["first", "active", "last"]);
 		expect(app.activeTab()).toBe("active");
@@ -29,7 +26,7 @@ describe("App startup", () => {
 
 		app.start();
 		await opening.entered;
-		await app.settle();
+		await repliesShown();
 
 		expect(app.paths("open_repo")).toEqual(["/active"]);
 	});
@@ -39,7 +36,7 @@ describe("App startup", () => {
 
 		app.start();
 		await opening.entered;
-		await app.settle();
+		await repliesShown();
 
 		expect(app.paths("get_commit_graph")).toEqual([]);
 	});
@@ -58,7 +55,7 @@ describe("App startup", () => {
 
 		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
 		read.release(app.host.preferences.tabSession);
-		await app.settle();
+		await repliesShown();
 
 		expect(app.tabNames()).toEqual(["first", "active", "last", "New Tab"]);
 		expect(app.activeTab()).toBe("New Tab");
@@ -72,7 +69,7 @@ describe("App startup", () => {
 
 		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
 		read.release(saved);
-		await app.settle();
+		await repliesShown();
 
 		expect(app.host.preferences.get("open_tabs")).toEqual([
 			{ id: "first", repoPath: "/first", repoName: "first" },
@@ -115,7 +112,7 @@ describe("App startup", () => {
 			const graph = app.host.holdNextReply("get_commit_graph");
 			app.start();
 			await graph.entered;
-			await app.settle();
+			await repliesShown();
 
 			await app.prepareNextRepository();
 
@@ -132,7 +129,7 @@ describe("App startup", () => {
 			expect(app.paths("open_repo")).toEqual(["/active", "/first"]);
 
 			first.release();
-			await app.settle();
+			await repliesShown();
 			await app.prepareNextRepository();
 			expect(app.paths("open_repo")).toEqual(["/active", "/first", "/last"]);
 		});
@@ -154,7 +151,7 @@ describe("App startup", () => {
 			await graph.entered;
 
 			await app.enterReview();
-			await app.settle();
+			await repliesShown();
 			await app.prepareNextRepository();
 			await app.prepareNextRepository();
 
@@ -189,7 +186,7 @@ describe("App startup", () => {
 		const opening = app.host.holdNextReply("open_repo");
 		app.start();
 		await opening.entered;
-		await app.settle();
+		await repliesShown();
 
 		app.clock.advanceBy(120_000);
 
@@ -218,7 +215,7 @@ describe("App startup", () => {
 				expect(app.paths("get_commit_graph")).toEqual(["/active", "/last"]),
 			);
 			await app.activate("active");
-			await app.settle();
+			await repliesShown();
 
 			expect(selected).toBeInTheDocument();
 			expect(selected).toHaveAttribute("aria-selected", "true");
@@ -246,7 +243,7 @@ describe("App startup", () => {
 			await dirty.entered;
 
 			await app.activate("last");
-			await app.settle();
+			await repliesShown();
 
 			expect(app.paths("open_repo")).toEqual(["/active", "/first", "/last"]);
 		});

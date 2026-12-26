@@ -15,12 +15,10 @@ let host: RepositoryReadHost;
 
 describe("font settings", () => {
 	beforeEach(() => {
-		host = new RepositoryReadHost();
-		host.install();
+		host = RepositoryReadHost.untilTestEnds();
 	});
 
 	afterEach(() => {
-		host.dispose();
 		setPageFonts({});
 	});
 

@@ -1,7 +1,7 @@
 import { setImmediate } from "node:timers/promises";
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	openReview,
 	StoredReviews,
@@ -14,9 +14,6 @@ let harness: UpdateRepositoryHarness;
 beforeEach(() => {
 	stubVirtualListLayout({ viewportHeight: 300 });
 	harness = new UpdateRepositoryHarness();
-});
-afterEach(() => {
-	harness.dispose();
 });
 
 describe("RepoView update preparation", () => {
@@ -75,7 +72,6 @@ describe("RepoView update preparation", () => {
 		).toHaveValue("latest review comment");
 	});
 	it("reports startup recovery only after supported drafts finish loading", async () => {
-		harness.host.install();
 		const pending = harness.host.holdPreference("prefs_get", "commit_drafts");
 		harness.mount();
 		await pending.entered;
@@ -90,7 +86,6 @@ describe("RepoView update preparation", () => {
 	it.each(["commit_drafts", "update_review_composer:/repo"])(
 		"reports a failed %s restoration instead of startup readiness",
 		async (key) => {
-			harness.host.install();
 			harness.host.failPreference = key;
 			harness.mount();
 

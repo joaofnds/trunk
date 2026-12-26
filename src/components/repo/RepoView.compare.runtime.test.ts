@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewComparisons } from "../../__tests__/helpers/repo-view-comparisons.js";
@@ -15,11 +15,8 @@ import { toasts } from "../../lib/toast.svelte.js";
 let host: RepoViewComparisons;
 
 beforeEach(() => {
-	host = new RepoViewComparisons();
-	host.install();
+	host = RepoViewComparisons.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 describe("RepoView comparisons", () => {
 	it("reopens a comparison file without reading its diff again", async () => {

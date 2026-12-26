@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewComparisons } from "../../__tests__/helpers/repo-view-comparisons.js";
 import {
@@ -11,11 +11,8 @@ import {
 let host: RepoViewComparisons;
 
 beforeEach(() => {
-	host = new RepoViewComparisons();
-	host.install();
+	host = RepoViewComparisons.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 describe("RepoView comparison files", () => {
 	it("keeps the newest mode when reloads finish in reverse order", async () => {

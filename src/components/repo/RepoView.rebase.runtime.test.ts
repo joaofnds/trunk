@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { HeldReply } from "../../__tests__/helpers/next-replies.js";
 import { RebasePreview } from "../../__tests__/helpers/rebase-preview.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -15,11 +15,8 @@ import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 let host: RepoViewHost;
 
 beforeEach(() => {
-	host = new RepoViewHost();
-	host.install();
+	host = RepoViewHost.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 describe("interactive rebase preview", () => {
 	it("shows rebase files before totals and ignores a late count from the previous focus", async () => {

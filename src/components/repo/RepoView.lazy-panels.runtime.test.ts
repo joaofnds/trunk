@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { holdLazyModule } from "../../__tests__/helpers/hold-lazy-module.js";
 import {
 	commitRow,
@@ -11,11 +11,8 @@ import { COMMIT_READ_MOMENT_MS } from "../../lib/repo/commit-selection.svelte.js
 let host: RepoViewHost;
 
 beforeEach(() => {
-	host = new RepoViewHost();
-	host.install();
+	host = RepoViewHost.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 describe("RepoView panel loading", () => {
 	it("returns to staging when commit details are closed before the panel loads", async () => {

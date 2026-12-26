@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -20,11 +20,8 @@ import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 let host: RepoViewComparisons;
 
 beforeEach(() => {
-	host = new RepoViewComparisons();
-	host.install();
+	host = RepoViewComparisons.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 describe("RepoView comparison selection", () => {
 	async function openMerge() {

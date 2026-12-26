@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/svelte";
 
-type Pane = "sidebar" | "detail pane";
+export type Pane = "sidebar" | "detail pane";
 
 export function paneDivider(pane: Pane): HTMLElement {
 	return screen.getByRole("slider", { name: `Resize ${pane}` });

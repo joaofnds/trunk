@@ -4,6 +4,7 @@ import { changedFile } from "./__tests__/helpers/changed-file.js";
 import { makeFile } from "./__tests__/helpers/factories.js";
 import { NO_UPDATES } from "./__tests__/helpers/no-updates.js";
 import { press } from "./__tests__/helpers/press-button.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { UpdatingApp, updateIn } from "./__tests__/helpers/updating-app.js";
 
 describe("App updates", () => {
@@ -57,7 +58,7 @@ describe("App updates", () => {
 		await app.checkFromMenu();
 
 		await press("Cancel download");
-		await app.settle();
+		await repliesShown();
 
 		expect(app.host.count("updates_cancel")).toBe(1);
 		expect(
@@ -76,7 +77,7 @@ describe("App updates", () => {
 		await app.checkFromMenu();
 
 		await press("Cancel download");
-		await app.settle();
+		await repliesShown();
 
 		expect(within(app.panel()).getByRole("alert")).toHaveTextContent(
 			"The download is already saved",
@@ -88,7 +89,7 @@ describe("App updates", () => {
 		app.reports(updateIn("available"));
 		app.host.seedResponse("updates_download", updateIn("ready"));
 		app.start();
-		await app.settle();
+		await repliesShown();
 
 		await press("Download update 2.0.0");
 
@@ -135,7 +136,7 @@ describe("App updates", () => {
 			await app.launch();
 
 			await fireEvent.keyDown(window, { key: "j", ctrlKey: true });
-			await app.settle();
+			await repliesShown();
 
 			expect(
 				within(screen.getByRole("banner")).getByRole("button", {
@@ -149,7 +150,7 @@ describe("App updates", () => {
 			screen.getByRole("button", { name: "Download update 2.0.0" }).focus();
 
 			await app.activate("other");
-			await app.settle();
+			await repliesShown();
 
 			expect(
 				screen.getAllByRole("button", { name: "Download update 2.0.0" }),
@@ -178,12 +179,12 @@ describe("App updates", () => {
 			await app.launch();
 			await fireEvent.click(await screen.findByText(readme.path));
 			await vi.dynamicImportSettled();
-			await app.settle();
+			await repliesShown();
 			const trigger = screen.getByRole("button", {
 				name: "Download update 2.0.0",
 			});
 			trigger.focus();
-			await app.settle();
+			await repliesShown();
 
 			await fireEvent.keyDown(trigger, { key: "Escape" });
 

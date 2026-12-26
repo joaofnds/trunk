@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { holdLazyModule } from "../../__tests__/helpers/hold-lazy-module.js";
 import { insideInert } from "../../__tests__/helpers/inert.js";
 import {
@@ -19,11 +19,8 @@ import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 let host: RepoViewHost;
 
 beforeEach(() => {
-	host = new RepoViewHost();
-	host.install();
+	host = RepoViewHost.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 const press = (name: string) =>
 	fireEvent.click(screen.getByRole("button", { name }));

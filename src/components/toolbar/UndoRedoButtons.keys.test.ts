@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { LinearHistory } from "../../__tests__/helpers/linear-history.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import {
 	showUndoButtons,
 	undoButtonsHost,
@@ -107,10 +108,7 @@ describe("the undo and redo keys", () => {
 
 	describe("when on macOS", () => {
 		beforeEach(() => {
-			const platform = vi
-				.spyOn(navigator, "platform", "get")
-				.mockReturnValue("MacIntel");
-			onTestFinished(() => platform.mockRestore());
+			runOnPlatform("MacIntel");
 		});
 
 		it("undoes the last commit on Cmd+Z", async () => {

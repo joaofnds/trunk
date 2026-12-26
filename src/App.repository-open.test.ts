@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import type { TrunkError } from "./lib/invoke.js";
 import { toasts } from "./lib/toast.svelte.js";
@@ -39,10 +40,6 @@ async function dismissPicker() {
 	await fireEvent.keyDown(search, { key: "Escape" });
 }
 
-afterEach(() => {
-	app.teardown();
-});
-
 describe("repository opening at the initiating gesture", () => {
 	it("keeps a replacement in the same tab when its restored repository fails first", async () => {
 		app = new StartupHarness([activeTab, otherTab], activeTab.id);
@@ -55,9 +52,9 @@ describe("repository opening at the initiating gesture", () => {
 		await app.pickRecent(fast.name);
 		expect(await replacement.entered).toEqual({ path: fast.path });
 		restored.reject(openError);
-		await app.settle();
+		await repliesShown();
 		replacement.release();
-		await app.settle();
+		await repliesShown();
 
 		expect(
 			screen.queryByRole("tab", { name: fast.name, selected: true }),
@@ -78,13 +75,13 @@ describe("repository opening at the initiating gesture", () => {
 		await restored.entered;
 
 		await app.pickRecent(other.name);
-		await app.settle();
+		await repliesShown();
 		const beforeReply = screen.queryByRole("tab", {
 			name: activeTab.repoName,
 			selected: true,
 		});
 		restored.reject(openError);
-		await app.settle();
+		await repliesShown();
 
 		expect(beforeReply).toBeInTheDocument();
 		expect(app.host.preferences.get("recent_repos")).toEqual([fast, other]);
@@ -102,9 +99,9 @@ describe("repository opening at the initiating gesture", () => {
 		await app.pickRecent(fast.name);
 		await replacement.entered;
 		restored.reject(openError);
-		await app.settle();
+		await repliesShown();
 		replacement.reject(openError);
-		await app.settle();
+		await repliesShown();
 
 		expect(
 			screen.queryByRole("tab", { name: other.name, selected: true }),
@@ -122,9 +119,9 @@ describe("repository opening at the initiating gesture", () => {
 		await fireEvent.click(await within(welcome).findByText(slow.name));
 		await first.entered;
 		await fireEvent.click(await within(welcome).findByText(fast.name));
-		await app.settle();
+		await repliesShown();
 		first.release();
-		await app.settle();
+		await repliesShown();
 
 		expect(
 			screen.queryByRole("tab", { name: fast.name, selected: true }),
@@ -145,9 +142,9 @@ describe("repository opening at the initiating gesture", () => {
 		);
 		await lookup.entered;
 		await fireEvent.click(await within(welcome).findByText(fast.name));
-		await app.settle();
+		await repliesShown();
 		lookup.release(slow.path);
-		await app.settle();
+		await repliesShown();
 
 		expect(app.host.dialog.questions).toEqual([]);
 		expect(
@@ -173,9 +170,9 @@ describe("repository opening at the initiating gesture", () => {
 		await fireEvent.click(openFolder);
 		await second.entered;
 		first.release(slow.path);
-		await app.settle();
+		await repliesShown();
 		second.release(null);
-		await app.settle();
+		await repliesShown();
 
 		expect(app.host.dialog.questions).toEqual([]);
 		expect(
@@ -198,7 +195,7 @@ describe("repository opening at the initiating gesture", () => {
 		await lookup.entered;
 		await dismissPicker();
 		lookup.release(slow.path);
-		await app.settle();
+		await repliesShown();
 
 		expect(app.host.dialog.questions).toEqual([]);
 		expect(
@@ -220,7 +217,7 @@ describe("repository opening at the initiating gesture", () => {
 		);
 		await lookup.entered;
 		lookup.reject({ code: "spawn_error", message: "the lookup stopped" });
-		await app.settle();
+		await repliesShown();
 
 		expect(picker()).toBeInTheDocument();
 		expect(toasts.items).toContainEqual(
@@ -241,7 +238,7 @@ describe("repository opening at the initiating gesture", () => {
 
 		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 		opening.release();
-		await app.settle();
+		await repliesShown();
 
 		expect(screen.queryByRole("tab", { name: remote.name })).toBeNull();
 		expect(screen.queryByText("Connecting to delta…")).toBeNull();
@@ -258,7 +255,7 @@ describe("repository opening at the initiating gesture", () => {
 		await fireEvent.click(await within(welcome).findByText(slow.name));
 		await opening.entered;
 		opening.reject(openError);
-		await app.settle();
+		await repliesShown();
 
 		expect(screen.getByText(openError.message)).toBeInTheDocument();
 		expect(
@@ -278,7 +275,7 @@ describe("opening a recent repository", () => {
 		await app.pickRecent(fast.name);
 		await screen.findByRole("tab", { name: fast.name, selected: true });
 		opening.release();
-		await app.settle();
+		await repliesShown();
 
 		expect(
 			screen.getByRole("tab", { name: fast.name, selected: true }),
@@ -306,7 +303,7 @@ describe("opening a recent repository", () => {
 		await start();
 		const openPicker = await showPicker();
 		await app.host.emit("settings-open", null);
-		await app.settle();
+		await repliesShown();
 		expect(screen.getAllByRole("dialog")).toEqual([openPicker]);
 	});
 
@@ -316,7 +313,7 @@ describe("opening a recent repository", () => {
 		const settings = screen.getByRole("dialog", { name: "Settings" });
 
 		await fireEvent.keyDown(settings, { key: "w", metaKey: true });
-		await app.settle();
+		await repliesShown();
 
 		expect(settings).not.toBeInTheDocument();
 		expect(
@@ -341,7 +338,7 @@ describe("opening a recent repository", () => {
 		};
 
 		await app.pickRecent(activeTab.repoName);
-		await app.settle();
+		await repliesShown();
 
 		expect(revealed).toBe(true);
 	});
@@ -354,7 +351,7 @@ describe("opening a recent repository", () => {
 		expect(await opening.entered).toEqual({ path: slow.path });
 		await app.close(activeTab.repoName);
 		opening.release();
-		await app.settle();
+		await repliesShown();
 
 		expect(
 			screen.getByRole("tab", { name: "New Tab", selected: true }),
@@ -373,7 +370,7 @@ describe("opening a recent repository", () => {
 		await app.close(activeTab.repoName);
 		await app.pickRecent(slow.name);
 		opening.release();
-		await app.settle();
+		await repliesShown();
 
 		expect(
 			screen.getByRole("tab", { name: slow.name, selected: true }),
@@ -394,7 +391,7 @@ describe("opening a recent repository", () => {
 		expect(await opening.entered).toEqual({ path: slow.path });
 		await dismissPicker();
 		opening.release();
-		await app.settle();
+		await repliesShown();
 
 		expect(
 			screen.queryByRole("tab", { name: activeTab.repoName, selected: true }),
@@ -414,7 +411,7 @@ describe("opening a recent repository", () => {
 		await app.pickRecent(fast.name);
 		await screen.findByRole("tab", { name: fast.name, selected: true });
 		opening.release();
-		await app.settle();
+		await repliesShown();
 
 		expect(app.host.preferences.get("recent_repos")).toEqual([fast, slow]);
 		expect(
@@ -432,7 +429,7 @@ describe("opening a recent repository", () => {
 		await app.pickRecent(fast.name);
 		await write.entered;
 		write.reject({ code: "io_error", message: "the disk is full" });
-		await app.settle();
+		await repliesShown();
 
 		expect(
 			screen.getByRole("tab", { name: fast.name, selected: true }),
@@ -454,10 +451,10 @@ describe("opening a recent repository", () => {
 		expect(await opening.entered).toEqual({ path: slow.path });
 		await app.pickRecent(fast.name);
 		await screen.findByRole("tab", { name: fast.name, selected: true });
-		await app.settle();
+		await repliesShown();
 		await showPicker();
 		opening.reject({ code: "not_a_git_repo", message: "the drive is gone" });
-		await app.settle();
+		await repliesShown();
 
 		expect(picker()).toBeInTheDocument();
 		expect(toasts.items).toEqual([]);
@@ -475,7 +472,7 @@ describe("opening a recent repository", () => {
 				activeTab.repoName,
 			),
 		);
-		await app.settle();
+		await repliesShown();
 
 		expect(app.paths("open_repo")).toEqual([activeTab.repoPath]);
 		expect(app.tabNames()).toEqual([activeTab.repoName]);

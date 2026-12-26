@@ -1,14 +1,7 @@
-import {
-	cleanup,
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-} from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { TauriInternals } from "../../../tests/app/harness/internals.js";
 import {
 	added,
 	changedFile,
@@ -17,7 +10,6 @@ import {
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { DraftHost } from "../../__tests__/helpers/draft-host.js";
-import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
@@ -33,18 +25,10 @@ import CommentComposer from "./CommentComposer.svelte";
 
 describe("composer operation lifetime", () => {
 	let host: DraftHost;
-	let transport: TauriInternals;
 	let scheduler: FakeScheduler;
 	beforeEach(() => {
-		stubLayout({ width: 900, height: 400 });
-		host = new DraftHost();
-		transport = new TauriInternals(host);
-		transport.install();
+		host = DraftHost.untilTestEnds();
 		scheduler = new FakeScheduler();
-	});
-	afterEach(() => {
-		cleanup();
-		transport.uninstall();
 	});
 
 	function props(

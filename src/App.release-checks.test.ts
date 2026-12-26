@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { NO_UPDATES } from "./__tests__/helpers/no-updates.js";
 import { press } from "./__tests__/helpers/press-button.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { UpdatingApp } from "./__tests__/helpers/updating-app.js";
 import type { UpdateStatus } from "./lib/command-replies.js";
 import type { TrunkError } from "./lib/invoke.js";
@@ -25,7 +26,7 @@ beforeEach(() => {
 
 async function start(): Promise<void> {
 	app.start();
-	await app.settle();
+	await repliesShown();
 }
 
 describe("App GitHub release checks", () => {

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { onTestFinished, vi } from "vitest";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import { setPageFonts } from "../../lib/settings/page-fonts.svelte.js";
@@ -30,10 +30,7 @@ export class RestoredApp extends StartupHarness {
 	private constructor(tabs: readonly TabInfo[]) {
 		super(tabs, tabs[0].id);
 		setPageFonts({});
-		onTestFinished(() => {
-			this.teardown();
-			setPageFonts({});
-		});
+		onTestFinished(() => setPageFonts({}));
 	}
 
 	savePreferences(preferences: Readonly<Record<string, unknown>>): void {
@@ -63,7 +60,7 @@ export class RestoredApp extends StartupHarness {
 	}
 
 	async relaunch(): Promise<void> {
-		cleanup();
+		this.quit();
 		this.start();
 		await repliesShown();
 	}

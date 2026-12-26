@@ -1,11 +1,5 @@
-import {
-	cleanup,
-	fireEvent,
-	render,
-	screen,
-	within,
-} from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	added,
 	changedFile,
@@ -50,8 +44,7 @@ function detail(oid: string): CommitDetail {
 }
 
 beforeEach(() => {
-	host = new RepositoryReadHost();
-	host.install();
+	host = RepositoryReadHost.untilTestEnds();
 	stubVirtualListLayout();
 	host.seedGraph(
 		graphOf([makeCommit({ oid: "commit-1", summary: "first commit" })]),
@@ -63,11 +56,6 @@ beforeEach(() => {
 		insertions: 2,
 		deletions: 0,
 	});
-});
-
-afterEach(() => {
-	cleanup();
-	host.dispose();
 });
 
 let diffPreferences = new DiffPreferences();

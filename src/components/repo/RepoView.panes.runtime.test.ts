@@ -1,8 +1,12 @@
 import { screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
-import { type Pane, RepoPanes } from "../../__tests__/helpers/repo-panes.js";
+import {
+	type Pane,
+	paneDivider,
+} from "../../__tests__/helpers/pane-divider.js";
+import { RepoPanes } from "../../__tests__/helpers/repo-panes.js";
 import { RepoViewHost } from "../../__tests__/helpers/repo-view-host.js";
 
 const COLLAPSED = {
@@ -10,16 +14,9 @@ const COLLAPSED = {
 	detailPane: { collapsed: true },
 };
 
-let host: RepoViewHost;
-
 beforeEach(() => {
-	host = new RepoViewHost();
-	host.install();
+	RepoViewHost.untilTestEnds();
 	windowAt(2000);
-});
-
-afterEach(() => {
-	host.dispose();
 });
 
 function windowAt(width: number) {
@@ -31,11 +28,8 @@ describe("RepoView side panes", () => {
 		const panes = await RepoPanes.open();
 
 		expect(panes.widths).toEqual({ sidebar: 200, "detail pane": 300 });
-		expect(panes.divider("sidebar")).toHaveAttribute("aria-valuemax", "600");
-		expect(panes.divider("detail pane")).toHaveAttribute(
-			"aria-valuemax",
-			"700",
-		);
+		expect(paneDivider("sidebar")).toHaveAttribute("aria-valuemax", "600");
+		expect(paneDivider("detail pane")).toHaveAttribute("aria-valuemax", "700");
 	});
 
 	it("take no room while collapsed", async () => {
@@ -98,12 +92,12 @@ describe("RepoView side panes", () => {
 					sidebar: { width: 84 },
 					detailPane: { width: 204 },
 				});
-				panes.divider(pane).focus();
+				paneDivider(pane).focus();
 
 				await panes.press(pane, key);
 
 				expect(panes.changes).toEqual([collapsed]);
-				expect(panes.divider(pane)).toHaveFocus();
+				expect(paneDivider(pane)).toHaveFocus();
 			},
 		);
 
@@ -170,13 +164,13 @@ describe("RepoView side panes", () => {
 			"collapse the open $pane and keep the focus on its divider",
 			async ({ pane, collapsed }) => {
 				const panes = await RepoPanes.open();
-				panes.divider(pane).focus();
+				paneDivider(pane).focus();
 
 				await panes.press(pane, "Enter");
 
 				expect(panes.changes).toEqual([collapsed]);
 				expect(panes.widths[pane]).toBe(0);
-				expect(panes.divider(pane)).toHaveFocus();
+				expect(paneDivider(pane)).toHaveFocus();
 			},
 		);
 
@@ -379,13 +373,13 @@ describe("RepoView side panes", () => {
 			it("never offer a maximum below their floor", async () => {
 				windowAt(500);
 
-				const panes = await RepoPanes.open({
+				await RepoPanes.open({
 					sidebar: { width: 220 },
 					detailPane: { width: 280 },
 				});
 
-				expect(panes.divider("sidebar")).toHaveAttribute("aria-valuemax", "80");
-				expect(panes.divider("detail pane")).toHaveAttribute(
+				expect(paneDivider("sidebar")).toHaveAttribute("aria-valuemax", "80");
+				expect(paneDivider("detail pane")).toHaveAttribute(
 					"aria-valuemax",
 					"200",
 				);

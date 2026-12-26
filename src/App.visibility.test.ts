@@ -1,7 +1,8 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { makeBranch, makeCommit } from "./__tests__/helpers/factories.js";
 import { graphOf } from "./__tests__/helpers/graph-commits.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { UpdatingApp } from "./__tests__/helpers/updating-app.js";
 import type { RefsResponse } from "./lib/command-replies.js";
@@ -21,8 +22,6 @@ const filteredGraph = graphOf(
 );
 
 let app: StartupHarness;
-afterEach(() => app?.teardown());
-
 describe("App ref visibility", () => {
 	it("restores just the selected tab when saved tabs share a repository path", async () => {
 		app = new StartupHarness(
@@ -55,7 +54,7 @@ describe("App ref visibility", () => {
 		await save.entered;
 
 		await app.activate(second.repoName);
-		await app.settle();
+		await repliesShown();
 
 		expect(app.paths("get_commit_graph")).toEqual([
 			first.repoPath,
@@ -80,7 +79,7 @@ describe("App restart while a ref's visibility is being saved", () => {
 		await app.confirmRestart();
 		await save.entered;
 		app.clock.advanceBy(0);
-		await app.settle();
+		await repliesShown();
 
 		expect(app.frozen()).toBe(false);
 		expect(app.host.count("updates_prepare")).toBe(0);
@@ -96,7 +95,7 @@ describe("App restart while a ref's visibility is being saved", () => {
 
 		await app.confirmRestart();
 		await app.untilRestartBegins();
-		await app.settle();
+		await repliesShown();
 
 		expect(app.host.sent("prefs_set")).toContainEqual({
 			key: "ref_visibility",

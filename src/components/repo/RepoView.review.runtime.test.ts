@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findAllByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { jumpToReviewLine } from "../../__tests__/helpers/jump-to-review-line.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -52,11 +52,8 @@ const ANOTHER: StoredReview = {
 let host: RepoViewHost;
 
 beforeEach(() => {
-	host = new RepoViewHost();
-	host.install();
+	host = RepoViewHost.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 describe("RepoView review jumps", () => {
 	let reviews: StoredReviews;

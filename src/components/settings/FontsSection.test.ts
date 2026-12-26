@@ -38,8 +38,7 @@ async function type(palette: HTMLElement, name: string): Promise<HTMLElement> {
 
 describe("FontsSection", () => {
 	beforeEach(() => {
-		host = new RepositoryReadHost();
-		host.install();
+		host = RepositoryReadHost.untilTestEnds();
 		host.seedResponse("list_fonts", [
 			{ name: "Charter", monospace: false },
 			{ name: "Inter", monospace: false },
@@ -53,7 +52,6 @@ describe("FontsSection", () => {
 	});
 
 	afterEach(() => {
-		host.dispose();
 		setPageFonts({});
 	});
 

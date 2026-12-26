@@ -1,6 +1,7 @@
 import { screen, waitFor } from "@testing-library/svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { makeFile } from "./__tests__/helpers/factories.js";
+import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 
 const file = makeFile("src/review/index.ts");
@@ -13,8 +14,6 @@ const fullPath = (_: string, el: Element | null) =>
 	el?.tagName === "BDI" && el.textContent === file.path;
 
 let app: StartupHarness;
-afterEach(() => app.teardown());
-
 function setup() {
 	app = new StartupHarness(tabs, "one");
 	app.host.seedResponse("get_status", {
@@ -50,7 +49,7 @@ describe("App file labels", () => {
 		} finally {
 			saved.release("full-path");
 		}
-		await app.settle();
+		await repliesShown();
 		expect(screen.getByText("index.ts")).toBeVisible();
 		expect(screen.queryByText(fullPath)).toBeNull();
 	});

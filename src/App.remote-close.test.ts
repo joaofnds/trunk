@@ -1,55 +1,27 @@
-import {
-	cleanup,
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-	within,
-} from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { clockContext } from "./__tests__/helpers/clock-context.js";
-import { makeCommit } from "./__tests__/helpers/factories.js";
-import { graphOf } from "./__tests__/helpers/graph-commits.js";
-import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
+import { beforeEach, describe, expect, it } from "vitest";
 import { messagesShown } from "./__tests__/helpers/shown-toasts.js";
-import { stubVirtualListLayout } from "./__tests__/helpers/virtual-list-layout.js";
-import App from "./App.svelte";
+import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import type { CommandName } from "./lib/invoke.js";
 import { toasts } from "./lib/toast.svelte.js";
 
-let host: RepositoryReadHost;
+let app: StartupHarness;
 
-beforeEach(() => {
-	host = new RepositoryReadHost();
-	host.install();
-	stubVirtualListLayout();
-	host.preferences.set("open_tabs", [
-		{ id: "tab-1", repoPath: "/repo", repoName: "repo" },
-	]);
-	host.preferences.set("active_tab_id", "tab-1");
-	host.preferences.set("fetch_interval_ms", 0);
-	host.preferences.set("recent_repos", [{ path: "/repo", name: "repo" }]);
-	host.seedGraph(
-		graphOf([makeCommit({ oid: "head-oid", summary: "head commit" })]),
+beforeEach(async () => {
+	app = new StartupHarness(
+		[{ id: "tab-1", repoPath: "/repo", repoName: "repo" }],
+		"tab-1",
 	);
+	app.host.preferences.set("recent_repos", [{ path: "/repo", name: "repo" }]);
+	await app.launch();
 });
-
-afterEach(() => {
-	cleanup();
-	host.dispose();
-});
-
-async function openApp(): Promise<void> {
-	render(App, { context: clockContext() });
-	await screen.findAllByText("head commit");
-}
 
 async function startThenCloseTab(command: CommandName, button: string) {
-	const operation = host.holdNextReply(command);
+	const operation = app.host.holdNextReply(command);
 	await fireEvent.click(screen.getByRole("button", { name: button }));
 	await operation.entered;
-	await fireEvent.click(screen.getByRole("button", { name: "Close tab" }));
-	await waitFor(() => expect(host.count("close_repo")).toBe(1));
+	await app.close("repo");
+	await waitFor(() => expect(app.host.count("close_repo")).toBe(1));
 	return operation;
 }
 
@@ -58,17 +30,12 @@ function pushThenCloseTab() {
 }
 
 async function reopenRepository(): Promise<void> {
-	await fireEvent.keyDown(window, { key: "r", ctrlKey: true });
-	const recents = await screen.findByRole("listbox", {
-		name: "Recent repositories",
-	});
-	await fireEvent.click(within(recents).getByText("repo"));
-	await screen.findAllByText("head commit");
+	await app.pickRecent("repo");
+	await app.historyShown();
 }
 
 describe("a push whose tab closes before it ends", () => {
 	it("reports its failure, since no tab shows it", async () => {
-		await openApp();
 		const push = await pushThenCloseTab();
 
 		push.reject({ code: "remote_error", message: "pre-push hook refused" });
@@ -81,7 +48,6 @@ describe("a push whose tab closes before it ends", () => {
 	});
 
 	it("shows as running in a tab that opens its repository again", async () => {
-		await openApp();
 		await pushThenCloseTab();
 
 		await reopenRepository();
@@ -93,7 +59,6 @@ describe("a push whose tab closes before it ends", () => {
 	});
 
 	it("reports its failure in the tab that opened its repository again", async () => {
-		await openApp();
 		const push = await pushThenCloseTab();
 		await reopenRepository();
 
@@ -102,8 +67,8 @@ describe("a push whose tab closes before it ends", () => {
 		await screen.findByText("pre-push hook refused");
 		expect(toasts.items).toEqual([]);
 	});
+
 	it("leaves a failure it already reported out of a tab opened after it", async () => {
-		await openApp();
 		const push = await pushThenCloseTab();
 		push.reject({ code: "remote_error", message: "pre-push hook refused" });
 		await waitFor(() => expect(toasts.items).toHaveLength(1));
@@ -120,7 +85,6 @@ describe("a push whose tab closes before it ends", () => {
 
 describe("a pull whose tab closes before it lands", () => {
 	it("names its repository when it lands, since no tab shows it", async () => {
-		await openApp();
 		const pull = await startThenCloseTab("git_pull", "Pull");
 
 		pull.release(null);

@@ -4,11 +4,9 @@ import { subscribeToAppEvent } from "./app-event.js";
 
 let host: RepositoryReadHost;
 beforeEach(() => {
-	host = new RepositoryReadHost();
-	host.install();
+	host = RepositoryReadHost.untilTestEnds();
 });
 afterEach(() => {
-	host.dispose();
 	vi.restoreAllMocks();
 });
 

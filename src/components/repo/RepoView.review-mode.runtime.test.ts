@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	clickCommit,
 	RepoViewHost,
@@ -18,11 +18,8 @@ import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 let host: RepoViewHost;
 
 beforeEach(() => {
-	host = new RepoViewHost();
-	host.install();
+	host = RepoViewHost.untilTestEnds();
 });
-
-afterEach(() => host.dispose());
 
 describe("RepoView in review mode", () => {
 	it("gives the branches back when it ends", async () => {

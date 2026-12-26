@@ -1,5 +1,4 @@
 import { render } from "@testing-library/svelte";
-import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { SentCommand } from "../../../tests/app/harness/sent-command.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
@@ -56,16 +55,12 @@ export class StagingHost extends RepositoryReadHost {
 		() => new Promise(() => {}),
 	);
 
-	static override untilTestEnds(): StagingHost {
+	protected override install(): void {
+		super.install();
 		// The lists build only the rows in view, and jsdom lays nothing out.
 		stubLayout({ width: 300, height: 4000 });
-		const host = new StagingHost();
-		host.install();
-		onTestFinished(() => host.dispose());
-		host.accepts(...WRITES);
-		host.findsMarkersIn();
-
-		return host;
+		this.accepts(...WRITES);
+		this.findsMarkersIn();
 	}
 
 	holds(files: Partial<WorkingTreeStatus>): void {

@@ -1,6 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { TrunkError } from "../../lib/invoke.js";
 import type { HeldReply } from "./next-replies.js";
@@ -36,14 +35,6 @@ class PendingCommit {
 
 export class RepoViewSelection extends RepoViewHost {
 	private scheduler = new FakeScheduler();
-
-	static override untilTestEnds(): RepoViewSelection {
-		const host = new RepoViewSelection();
-		host.install();
-		onTestFinished(() => host.dispose());
-
-		return host;
-	}
 
 	override async openRepository(
 		options?: Parameters<RepoViewHost["openRepository"]>[0],

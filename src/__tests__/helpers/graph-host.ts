@@ -1,23 +1,14 @@
 import { screen } from "@testing-library/svelte";
-import { onTestFinished } from "vitest";
 import type { GraphCommit } from "../../lib/command-replies.js";
 import { graphOf, TWO_COMMITS } from "./graph-commits.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 
-// jsdom scrolls nothing, and has neither method.
-Element.prototype.scrollTo ??= () => {};
-Element.prototype.scrollIntoView ??= () => {};
-
 export class GraphHost extends RepositoryReadHost {
-	static override untilTestEnds(): GraphHost {
-		const host = new GraphHost();
-		host.install();
-		onTestFinished(() => host.dispose());
-		host.seedResponse("list_remotes", []);
-		host.seedCommits(TWO_COMMITS);
-
-		return host;
+	protected override install(): void {
+		super.install();
+		this.seedResponse("list_remotes", []);
+		this.seedCommits(TWO_COMMITS);
 	}
 
 	seedCommits(commits: readonly GraphCommit[]): void {

@@ -1,12 +1,6 @@
-import {
-	cleanup,
-	render,
-	screen,
-	waitFor,
-	within,
-} from "@testing-library/svelte";
+import { render, screen, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeBranch, makeCommit } from "../../__tests__/helpers/factories.js";
@@ -21,8 +15,7 @@ let host: RepositoryReadHost;
 let clock: FakeScheduler;
 
 beforeEach(() => {
-	host = new RepositoryReadHost();
-	host.install();
+	host = RepositoryReadHost.untilTestEnds();
 	clock = new FakeScheduler();
 	stubVirtualListLayout();
 	host.seedGraph(
@@ -35,11 +28,6 @@ beforeEach(() => {
 		]),
 	);
 	host.seedResponse("list_refs", refs("main", ["main", "develop"]));
-});
-
-afterEach(() => {
-	cleanup();
-	host.dispose();
 });
 
 function refs(head: string, names: readonly string[]): RefsResponse {

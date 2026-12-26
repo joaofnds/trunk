@@ -1,5 +1,4 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { onTestFinished } from "vitest";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import type { UpdatePhase, UpdateStatus } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
@@ -8,6 +7,7 @@ import { makeFile, makeMergeSides } from "./factories.js";
 import type { HeldReply } from "./next-replies.js";
 import { NO_UPDATES } from "./no-updates.js";
 import { press } from "./press-button.js";
+import { repliesShown } from "./replies-shown.js";
 import { StartupHarness } from "./startup-harness.js";
 import { anUpdatePermit } from "./update-permit.js";
 import { writeIn } from "./write-in.js";
@@ -55,7 +55,6 @@ export class UpdatingApp extends StartupHarness {
 		super(tabs, ACTIVE.id);
 		this.reports(NO_UPDATES);
 		this.host.accepts("updates_install");
-		onTestFinished(() => this.teardown());
 	}
 
 	reports(status: UpdateStatus): void {
@@ -72,17 +71,17 @@ export class UpdatingApp extends StartupHarness {
 
 	async announce(status: UpdateStatus): Promise<void> {
 		await this.host.emit("updates-changed", status);
-		await this.settle();
+		await repliesShown();
 	}
 
 	async checkFromMenu(): Promise<void> {
 		await this.host.emit("updates-open", null);
-		await this.settle();
+		await repliesShown();
 	}
 
 	async untilFirstCheck(): Promise<void> {
 		this.clock.advanceBy(15_000);
-		await this.settle();
+		await repliesShown();
 	}
 
 	panel(): HTMLElement {
@@ -114,7 +113,7 @@ export class UpdatingApp extends StartupHarness {
 			code: "update_preparing",
 			message: "Preparation was aborted.",
 		});
-		await this.settle();
+		await repliesShown();
 	}
 
 	async restartDuringRefresh(): Promise<HeldReply<"get_status">> {
