@@ -18,7 +18,7 @@ pub(crate) async fn set_ref_visibility(
 ) -> Result<GraphResponse, TrunkError> {
     let session = cache.capture_session(&path)?;
     let shown = GraphRebuild::new(activity, &cache, &ref_visibility)
-        .set_visibility_in_session(&path, session, visibility, &state)
+        .set_visibility_in_session(session, visibility, &state)
         .await?;
 
     Ok(GraphResponse::prefix(&shown, loaded))

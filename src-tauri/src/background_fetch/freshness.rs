@@ -5,7 +5,7 @@ use trunk_git::error::TrunkError;
 use super::DEFAULT_FETCH_INTERVAL_MS;
 use super::report::{Outcome, RemoteOutcome};
 use crate::repo_path::RepoPath;
-use crate::state::SessionId;
+use crate::state::{RepoSession, SessionId};
 
 pub(super) const MAX_BACKOFF_MS: u64 = 15 * 60_000;
 
@@ -33,6 +33,15 @@ pub(super) struct FreshnessKey {
     pub(super) path: RepoPath,
     pub(super) session: SessionId,
     pub(super) remote: String,
+}
+
+impl FreshnessKey {
+    pub(super) const fn repo_session(&self) -> RepoSession<'_> {
+        RepoSession {
+            path: &self.path,
+            id: self.session,
+        }
+    }
 }
 
 impl Freshness {

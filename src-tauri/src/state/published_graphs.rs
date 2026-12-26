@@ -8,7 +8,7 @@ use trunk_git::graph_input::GraphSnapshot;
 use super::commit_stats::CommitStatsCache;
 use super::graph_cache::{GraphCache, GraphTicket};
 use super::ref_visibility::RefVisibilityState;
-use super::session_id::SessionId;
+use super::repo_session::RepoSession;
 use crate::diff_stat::DiffStat;
 use crate::repo_path::RepoPath;
 
@@ -86,20 +86,24 @@ impl PublishedGraphs {
         gate.lock_owned().await
     }
 
-    pub(crate) fn capture_session(&self, path: &RepoPath) -> Result<SessionId, TrunkError> {
-        self.graphs.lock().unwrap().capture_session(path)
+    pub(crate) fn capture_session<'a>(
+        &self,
+        path: &'a RepoPath,
+    ) -> Result<RepoSession<'a>, TrunkError> {
+        let id = self.graphs.lock().unwrap().capture_session(path)?;
+
+        Ok(RepoSession { path, id })
     }
 
     pub(crate) async fn begin_rebuild(
         &self,
-        path: &RepoPath,
-        session: SessionId,
+        session: RepoSession<'_>,
     ) -> Result<(tokio::sync::OwnedMutexGuard<()>, GraphTicket), TrunkError> {
-        let gate = self.lock_rebuild(path).await;
+        let gate = self.lock_rebuild(session.path).await;
         let ticket = {
             let mut cache = self.graphs.lock().unwrap();
-            cache.require_session(path, session)?;
-            cache.begin(path)?
+            cache.require_session(session.path, session.id)?;
+            cache.begin(session.path)?
         };
         Ok((gate, ticket))
     }
@@ -118,18 +122,17 @@ impl PublishedGraphs {
     /// take the two locks, so a close cannot race the session check.
     pub(crate) fn store_stats_in_session(
         &self,
-        path: &RepoPath,
-        session: SessionId,
+        session: RepoSession<'_>,
         commit_stats: &CommitStatsCache,
         stats: impl IntoIterator<Item = (CommitId, DiffStat)>,
     ) -> Result<(), TrunkError> {
         let cache = self.graphs.lock().unwrap();
-        cache.require_session(path, session)?;
+        cache.require_session(session.path, session.id)?;
         commit_stats
             .0
             .lock()
             .unwrap()
-            .extend(path.to_owned(), stats);
+            .extend(session.path.clone(), stats);
         drop(cache);
         Ok(())
     }

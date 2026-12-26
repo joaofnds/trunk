@@ -89,7 +89,6 @@ mod when_the_refs_were_read_again {
 
         announce_reconciled(
             app.handle(),
-            &REPO,
             session,
             &Ok(Some(ReconciledGraph {
                 revision: GraphRevision::numbered(7),
@@ -112,7 +111,7 @@ mod when_the_refs_were_read_again {
         let (app, session) = with_an_open_repository();
         let changes = changes(&app);
 
-        announce_reconciled(app.handle(), &REPO, session, &Ok(None));
+        announce_reconciled(app.handle(), session, &Ok(None));
 
         assert_eq!(changes.try_iter().count(), 0);
     }
@@ -122,7 +121,7 @@ mod when_the_refs_were_read_again {
         let (app, session) = with_an_open_repository();
         let changes = changes(&app);
 
-        announce_reconciled(app.handle(), &REPO, session, &unreadable());
+        announce_reconciled(app.handle(), session, &unreadable());
 
         assert_eq!(
             changes.try_iter().collect::<Vec<_>>(),
@@ -137,7 +136,7 @@ mod when_the_refs_were_read_again {
         app.state::<PublishedGraphs>().open_session(&REPO);
         let changes = changes(&app);
 
-        announce_reconciled(app.handle(), &REPO, earlier, &unreadable());
+        announce_reconciled(app.handle(), earlier, &unreadable());
 
         assert_eq!(changes.try_iter().count(), 0);
     }
@@ -149,7 +148,6 @@ mod when_the_refs_were_read_again {
 
         announce_reconciled(
             app.handle(),
-            &REPO,
             session,
             &Err(TrunkError::new(Code::NotOpen, "closed")),
         );
@@ -157,11 +155,11 @@ mod when_the_refs_were_read_again {
         assert_eq!(changes.try_iter().count(), 0);
     }
 
-    fn with_an_open_repository() -> (tauri::App<MockRuntime>, SessionId) {
+    fn with_an_open_repository() -> (tauri::App<MockRuntime>, RepoSession<'static>) {
         let app = mock_app();
         let cache = PublishedGraphs::new(crate::state::GraphCache::default());
         cache.open_session(&REPO);
-        let session = cache.session_id(&REPO).unwrap();
+        let session = cache.session(&REPO).unwrap();
         app.manage(cache);
 
         (app, session)

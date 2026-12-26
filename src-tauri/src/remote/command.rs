@@ -8,7 +8,7 @@ use crate::activity::Activity;
 use crate::completed_change;
 use crate::remote_ops::{self, RemoteReservation, RemoteTarget};
 use crate::repo_path::RepoPath;
-use crate::state::{OpenRepo, PublishedGraphs, RepoState, RunningOp, SessionId};
+use crate::state::{OpenRepo, PublishedGraphs, RepoSession, RepoState, RunningOp};
 use crate::user_git::{ReservedGit, UserGit};
 
 pub struct RemoteCommand<'a, R: Runtime> {
@@ -20,7 +20,7 @@ pub struct RemoteCommand<'a, R: Runtime> {
 
 pub(super) struct Slot<'a> {
     pub(super) reservation: RemoteReservation<'a>,
-    pub(super) session: SessionId,
+    pub(super) session: RepoSession<'a>,
 }
 
 impl<'a, R: Runtime> RemoteCommand<'a, R> {
@@ -80,7 +80,7 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
     pub(super) async fn take_slot(&self) -> Result<Slot<'a>, TrunkError> {
         let cache = self.app.state::<PublishedGraphs>();
         let session = cache
-            .session_id(self.path)
+            .session(self.path)
             .ok_or_else(remote_ops::session_closed)?;
         let common = self.in_repository(|repo| shared_directory(repo)).await?;
 
@@ -90,7 +90,7 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
                 path: self.path,
                 common: &common,
             },
-            || cache.session_id(self.path) == Some(session),
+            || cache.is_open(session),
         )
         .await?;
 
@@ -115,18 +115,11 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         ReservedGit::start(git, reservation)?.finish().await
     }
 
-    pub(super) fn announce_failed(&self, session: SessionId) {
-        completed_change::announce_failed(self.app, self.path, session);
+    pub(super) fn announce_failed(&self, session: RepoSession<'_>) {
+        completed_change::announce_failed(self.app, session);
     }
 
-    pub(super) async fn publish_graph(&self, session: SessionId) {
-        completed_change::publish(
-            self.activity,
-            self.app,
-            self.path,
-            session,
-            self.repository.clone(),
-        )
-        .await;
+    pub(super) async fn publish_graph(&self, session: RepoSession<'_>) {
+        completed_change::publish(self.activity, self.app, session, self.repository.clone()).await;
     }
 }

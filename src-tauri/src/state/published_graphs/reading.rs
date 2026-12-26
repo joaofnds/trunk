@@ -4,6 +4,7 @@ use trunk_git::graph_input::GraphSnapshot;
 use super::PublishedGraphs;
 use crate::repo_path::RepoPath;
 use crate::state::graph_revision::GraphRevision;
+use crate::state::repo_session::RepoSession;
 use crate::state::session_id::SessionId;
 
 impl PublishedGraphs {
@@ -26,6 +27,16 @@ impl PublishedGraphs {
     #[must_use]
     pub fn session_id(&self, path: &RepoPath) -> Option<SessionId> {
         self.graphs.lock().unwrap().session(path)
+    }
+
+    pub(crate) fn session<'a>(&self, path: &'a RepoPath) -> Option<RepoSession<'a>> {
+        let id = self.session_id(path)?;
+
+        Some(RepoSession { path, id })
+    }
+
+    pub(crate) fn is_open(&self, session: RepoSession<'_>) -> bool {
+        self.session_id(session.path) == Some(session.id)
     }
 
     pub(crate) fn checked_revision(&self, path: &RepoPath) -> Option<GraphRevision> {
@@ -71,11 +82,10 @@ impl PublishedGraphs {
 
     pub(crate) fn versioned_in_session(
         &self,
-        path: &RepoPath,
-        session: SessionId,
+        session: RepoSession<'_>,
     ) -> Result<VersionedGraph, TrunkError> {
-        let shown = self.versioned(path)?;
-        if shown.session != session {
+        let shown = self.versioned(session.path)?;
+        if shown.session != session.id {
             return Err(TrunkError::new(Code::NotOpen, "Repository session closed"));
         }
 

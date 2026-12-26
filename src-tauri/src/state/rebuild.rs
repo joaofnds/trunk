@@ -4,7 +4,7 @@ use trunk_git::graph_input::GraphSnapshot;
 use super::graph_read::GraphRead;
 use super::published_graphs::PublishedGraphs;
 use super::ref_visibility::RefVisibilityState;
-use super::session_id::SessionId;
+use super::repo_session::RepoSession;
 use crate::repo_path::RepoPath;
 
 mod publish;
@@ -52,16 +52,15 @@ impl<'a> GraphRebuild<'a> {
     ) -> Result<GraphSnapshot, TrunkError> {
         let session = self.cache.capture_session(&path)?;
 
-        self.rebuild_in_session(path, session, walk).await
+        self.rebuild_in_session(session, walk).await
     }
 
     pub(crate) async fn rebuild_in_session(
         &self,
-        path: RepoPath,
-        session: SessionId,
+        session: RepoSession<'_>,
         walk: impl FnOnce() -> Result<GraphRead, TrunkError> + Send + 'static,
     ) -> Result<GraphSnapshot, TrunkError> {
-        let (_gate, ticket) = self.cache.begin_rebuild(&path, session).await?;
+        let (_gate, ticket) = self.cache.begin_rebuild(session).await?;
         let read = self.activity.run_blocking(walk).await?;
         let Some(refs) = read.ref_state else {
             return self
@@ -69,16 +68,16 @@ impl<'a> GraphRebuild<'a> {
                 .graphs
                 .lock()
                 .unwrap()
-                .retain_current(&path, ticket);
+                .retain_current(session.path, ticket);
         };
 
-        let visibility = self.ref_visibility.get(&path);
+        let visibility = self.ref_visibility.get(session.path);
         let snapshot = self
             .activity
             .run_blocking(move || Ok(GraphSnapshot::new(read.source, visibility)))
             .await?;
 
-        self.publish(&path, ticket, snapshot, refs).await
+        self.publish(session.path, ticket, snapshot, refs).await
     }
 }
 

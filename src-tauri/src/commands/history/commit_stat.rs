@@ -42,7 +42,7 @@ where
     }
 
     let stat = compute().await?;
-    cache.store_stats_in_session(path, session, commit_stats, [(oid, stat.clone())])?;
+    cache.store_stats_in_session(session, commit_stats, [(oid, stat.clone())])?;
     Ok(stat)
 }
 

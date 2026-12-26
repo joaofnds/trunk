@@ -9,7 +9,7 @@ use super::FetchContext;
 use super::report::FetchReport;
 use crate::repo_changed::{announce_reconciled, announce_unreconciled};
 use crate::repo_path::RepoPath;
-use crate::state::{GraphRebuild, OpenRepo, OpenRepos, PublishedGraphs, SessionId};
+use crate::state::{GraphRebuild, OpenRepo, OpenRepos, PublishedGraphs, RepoSession, SessionId};
 
 pub(super) struct OpenWorktrees {
     pub(super) repositories: OpenRepos,
@@ -46,8 +46,8 @@ impl OpenWorktrees {
             .await;
         let Ok(sharing) = sharing else {
             report.graph_error = Some(Code::SpawnError);
-            for (path, id) in &sessions {
-                announce_unreconciled(context.app, path, *id);
+            for (path, &id) in &sessions {
+                announce_unreconciled(context.app, RepoSession { path, id });
             }
             return;
         };
@@ -59,19 +59,16 @@ impl OpenWorktrees {
                 continue;
             };
 
-            if !context.session(&path, id).is_open() {
+            let session = RepoSession { path: &path, id };
+            if !context.cache.is_open(session) {
                 continue;
             }
 
             let reconciled = match repository {
-                Ok(repository) => {
-                    rebuild
-                        .reconcile_refs_in_session(path.clone(), repository, id)
-                        .await
-                }
+                Ok(repository) => rebuild.reconcile_refs_in_session(session, repository).await,
                 Err(error) => Err(error),
             };
-            announce_reconciled(context.app, &path, id, &reconciled);
+            announce_reconciled(context.app, session, &reconciled);
             report.count_reconciled(&reconciled);
         }
     }

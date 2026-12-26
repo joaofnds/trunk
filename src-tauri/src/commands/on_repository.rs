@@ -62,9 +62,9 @@ pub(crate) async fn change_among_open<R: Runtime, T: Send + 'static>(
     let outcome = blocking(activity, move || work(&open_repos, &addressed)).await;
 
     if outcome.is_ok() {
-        completed_change::publish(activity, app, &path, session, repository).await;
+        completed_change::publish(activity, app, session, repository).await;
     } else {
-        completed_change::announce_failed(app, &path, session);
+        completed_change::announce_failed(app, session);
     }
     outcome
 }
@@ -81,6 +81,6 @@ pub(crate) async fn change_files<R: Runtime, T: Send + 'static>(
 
     let outcome = run(activity, &app.state::<RepoState>(), path.clone(), work).await;
 
-    completed_change::announce(app, &path, session);
+    completed_change::announce(app, session);
     outcome
 }

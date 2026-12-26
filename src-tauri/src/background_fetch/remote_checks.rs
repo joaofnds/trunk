@@ -6,10 +6,10 @@ use trunk_git::fetch::RemoteToCheck;
 use super::BackgroundFetch;
 use super::freshness::Check;
 use super::report::{Outcome, RemoteOutcome};
-use super::session::Session;
 use crate::activity::Activity;
 use crate::ref_state::RefState;
 use crate::remote_ops::RemoteReservation;
+use crate::state::{PublishedGraphs, RepoSession};
 use crate::user_git::{ReservedGit, UserGit};
 
 /// Leaves `FETCH_HEAD` naming what the user fetched last. Repacking is turned off by the
@@ -43,7 +43,8 @@ pub(super) enum Halt {
 pub(super) struct RemoteChecks<'a> {
     pub(super) activity: &'a Activity,
     pub(super) service: &'a BackgroundFetch,
-    pub(super) session: Session<'a>,
+    pub(super) cache: &'a PublishedGraphs,
+    pub(super) session: RepoSession<'a>,
     pub(super) reservation: &'a RemoteReservation<'a>,
     pub(super) location: PathBuf,
     pub(super) interval: u64,
@@ -61,7 +62,7 @@ impl RemoteChecks<'_> {
 
     async fn check(&mut self, remote: &RemoteToCheck) -> Result<(), Halt> {
         let name = &remote.name;
-        if let Some(deferred) = self.service.deferred(self.session, name)? {
+        if let Some(deferred) = self.service.deferred(self.cache, self.session, name)? {
             self.outcomes.push(deferred);
             return Ok(());
         }
@@ -128,7 +129,9 @@ impl RemoteChecks<'_> {
             outcome,
             failure,
         };
-        let recorded = self.service.record(self.session, remote, check)?;
+        let recorded = self
+            .service
+            .record(self.cache, self.session, remote, check)?;
         self.outcomes.push(recorded);
 
         Ok(())

@@ -5,8 +5,8 @@ use super::GraphResponse;
 use crate::activity::Activity;
 use crate::repo_path::RepoPath;
 use crate::state::{
-    GraphRebuild, GraphRevision, OpenRepos, PublishedGraphs, RefVisibilityState, RepoState,
-    SessionId,
+    GraphRebuild, GraphRevision, OpenRepos, PublishedGraphs, RefVisibilityState, RepoSession,
+    RepoState,
 };
 
 /// Answers `None` when the caller already shows the graph, at `shown_revision`, since a
@@ -26,7 +26,7 @@ pub(crate) async fn refresh_commit_graph(
     let state_map = state.snapshot();
     refresh_graph_in_session(
         &activity,
-        &path,
+        session,
         Shown {
             rows: loaded,
             revision: shown_revision,
@@ -34,7 +34,6 @@ pub(crate) async fn refresh_commit_graph(
         state_map,
         &cache,
         &ref_visibility,
-        session,
     )
     .await
 }
@@ -46,20 +45,19 @@ struct Shown {
 
 async fn refresh_graph_in_session(
     activity: &Activity,
-    path: &RepoPath,
+    session: RepoSession<'_>,
     shown: Shown,
     state_map: OpenRepos,
     cache: &PublishedGraphs,
     ref_visibility: &RefVisibilityState,
-    session: SessionId,
 ) -> Result<Option<GraphResponse>, TrunkError> {
     let rebuild = GraphRebuild::new(activity.clone(), cache, ref_visibility);
-    let repository = state_map.repository(path)?.clone();
+    let repository = state_map.repository(session.path)?.clone();
     rebuild
-        .refresh_worktree_in_session(path.to_owned(), repository, session)
+        .refresh_worktree_in_session(session, repository)
         .await?;
 
-    let latest = cache.versioned(path)?;
+    let latest = cache.versioned(session.path)?;
 
     Ok((shown.revision != latest.revision).then(|| GraphResponse::prefix(&latest, shown.rows)))
 }

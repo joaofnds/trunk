@@ -8,7 +8,9 @@ use super::graph::PAGE;
 use crate::diff_stat::DiffStat;
 use crate::parallel;
 use crate::repo_path::RepoPath;
-use crate::state::{CommitStatsCache, GraphRevision, OpenRepo, PublishedGraphs, RepoState};
+use crate::state::{
+    CommitStatsCache, GraphRevision, OpenRepo, PublishedGraphs, RepoSession, RepoState,
+};
 
 #[tauri::command]
 pub(crate) async fn get_commit_stats(
@@ -92,8 +94,10 @@ where
     // The OID results stay useful after a revision change, but belong only to
     // the opening session that requested them. Keep them before rejecting a stale response.
     cache.store_stats_in_session(
-        path,
-        shown.session,
+        RepoSession {
+            path,
+            id: shown.session,
+        },
         commit_stats,
         computed.iter().map(|(oid, stat)| (*oid, stat.clone())),
     )?;

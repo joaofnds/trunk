@@ -12,7 +12,7 @@ use safety_copy::Guard;
 
 use crate::background_fetch::BackgroundFetch;
 use crate::remote_ops;
-use crate::state::{PublishedGraphs, SessionId};
+use crate::state::{PublishedGraphs, RepoSession};
 use crate::user_git::UserConfig;
 use crate::watcher::WatcherState;
 
@@ -104,7 +104,7 @@ async fn run_pull<R: Runtime>(
 async fn finish_pull<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     turn: Turn,
-    session: SessionId,
+    session: RepoSession<'_>,
 ) -> Result<(), TrunkError> {
     mark_upstream_checked(command, session).await;
     let conflicted = command
@@ -113,11 +113,7 @@ async fn finish_pull<R: Runtime>(
 
     let cache = command.app.state::<PublishedGraphs>();
     let watch_refresh = match command.app.try_state::<WatcherState>() {
-        Some(watcher) => {
-            watcher
-                .cover_pending(command.path, session, &cache, &turn)
-                .await
-        }
+        Some(watcher) => watcher.cover_pending(session, &cache, &turn).await,
         None => None,
     };
     drop(turn);
@@ -139,7 +135,10 @@ async fn finish_pull<R: Runtime>(
     Ok(())
 }
 
-async fn mark_upstream_checked<R: Runtime>(command: &RemoteCommand<'_, R>, session: SessionId) {
+async fn mark_upstream_checked<R: Runtime>(
+    command: &RemoteCommand<'_, R>,
+    session: RepoSession<'_>,
+) {
     let upstream = command
         .in_repository(|repo| Ok(upstream_remote(repo)?))
         .await;
@@ -147,10 +146,9 @@ async fn mark_upstream_checked<R: Runtime>(command: &RemoteCommand<'_, R>, sessi
         && remote != "."
     {
         command.app.state::<BackgroundFetch>().checked_by_user(
-            command.path,
+            &command.app.state::<PublishedGraphs>(),
             session,
             &remote,
-            &command.app.state::<PublishedGraphs>(),
         );
     }
 }

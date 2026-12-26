@@ -2,7 +2,6 @@ mod clock;
 mod freshness;
 mod remote_checks;
 mod report;
-mod session;
 mod worktrees;
 
 use std::collections::HashMap;
@@ -19,12 +18,11 @@ use freshness::{Check, Freshness, FreshnessKey};
 use remote_checks::{Halt, RemoteChecks};
 pub use report::FetchReport;
 pub(crate) use report::{Outcome, RemoteOutcome};
-use session::Session;
 use worktrees::OpenWorktrees;
 
 use crate::remote_ops::{RemoteReservation, RemoteTarget};
 use crate::repo_path::RepoPath;
-use crate::state::{PublishedGraphs, RefVisibilityState, RepoState, RunningOp, SessionId};
+use crate::state::{PublishedGraphs, RefVisibilityState, RepoSession, RepoState, RunningOp};
 
 const DEFAULT_FETCH_INTERVAL_MS: u64 = 60_000;
 const DEADLINE: Duration = Duration::from_secs(60);
@@ -69,36 +67,34 @@ impl BackgroundFetch {
 
     pub(crate) fn checked_by_user(
         &self,
-        path: &RepoPath,
-        session: SessionId,
-        remote: &str,
         cache: &PublishedGraphs,
+        session: RepoSession<'_>,
+        remote: &str,
     ) {
-        let session = Session {
-            cache,
-            path,
-            id: session,
-        };
-
-        self.with_freshness(session, remote, Freshness::checked_by_user);
+        self.with_freshness(cache, session, remote, Freshness::checked_by_user);
     }
 
     #[must_use]
-    pub(crate) fn report(&self, path: &RepoPath, session: SessionId) -> FetchReport {
+    pub(crate) fn report(&self, session: RepoSession<'_>) -> FetchReport {
         let mut remotes = self
             .freshness
             .lock()
             .unwrap()
             .iter()
-            .filter(|(key, _)| key.path == *path && key.session == session)
+            .filter(|(key, _)| key.repo_session() == session)
             .map(|(key, value)| value.response(&key.remote, value.outcome))
             .collect::<Vec<_>>();
         remotes.sort_by(|left, right| left.remote.cmp(&right.remote));
         FetchReport::of(remotes)
     }
 
-    fn deferred(&self, session: Session<'_>, remote: &str) -> Result<Option<RemoteOutcome>, Halt> {
-        self.with_freshness(session, remote, |freshness, now| {
+    fn deferred(
+        &self,
+        cache: &PublishedGraphs,
+        session: RepoSession<'_>,
+        remote: &str,
+    ) -> Result<Option<RemoteOutcome>, Halt> {
+        self.with_freshness(cache, session, remote, |freshness, now| {
             freshness
                 .deferred(now)
                 .map(|outcome| freshness.response(remote, outcome))
@@ -108,12 +104,13 @@ impl BackgroundFetch {
 
     fn record(
         &self,
-        session: Session<'_>,
+        cache: &PublishedGraphs,
+        session: RepoSession<'_>,
         remote: &str,
         check: Check,
     ) -> Result<RemoteOutcome, Halt> {
         let outcome = check.outcome;
-        self.with_freshness(session, remote, |freshness, now| {
+        self.with_freshness(cache, session, remote, |freshness, now| {
             freshness.record(now, check);
             freshness.response(remote, outcome)
         })
@@ -124,12 +121,13 @@ impl BackgroundFetch {
     /// behind.
     fn with_freshness<T>(
         &self,
-        session: Session<'_>,
+        cache: &PublishedGraphs,
+        session: RepoSession<'_>,
         remote: &str,
         act: impl FnOnce(&mut Freshness, u64) -> T,
     ) -> Option<T> {
         let mut records = self.freshness.lock().unwrap();
-        if !session.is_open() {
+        if !cache.is_open(session) {
             return None;
         }
 
@@ -158,26 +156,15 @@ pub(crate) struct FetchContext<'a, R: Runtime> {
     pub app: &'a AppHandle<R>,
 }
 
-impl<R: Runtime> FetchContext<'_, R> {
-    const fn session<'a>(&'a self, path: &'a RepoPath, id: SessionId) -> Session<'a> {
-        Session {
-            cache: self.cache,
-            path,
-            id,
-        }
-    }
-}
-
 pub(crate) async fn fetch<R: Runtime>(
     path: &RepoPath,
     interval_ms: u64,
     context: FetchContext<'_, R>,
 ) -> Result<FetchReport, TrunkError> {
-    let id = context
+    let session = context
         .cache
-        .session_id(path)
+        .session(path)
         .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository is closed"))?;
-    let session = context.session(path, id);
     let worktrees = OpenWorktrees::now(context.state.snapshot(), context.cache);
     let location = worktrees.repositories.path_for(path)?.to_path_buf();
 
@@ -192,7 +179,7 @@ pub(crate) async fn fetch<R: Runtime>(
             path,
             common: &preflight.common,
         },
-        || session.is_open(),
+        || context.cache.is_open(session),
     );
     let reservation = match reserved {
         Ok(reservation) => reservation,
@@ -205,6 +192,7 @@ pub(crate) async fn fetch<R: Runtime>(
     let mut checks = RemoteChecks {
         activity: context.activity,
         service: context.service,
+        cache: context.cache,
         session,
         reservation: &reservation,
         location,

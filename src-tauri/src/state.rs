@@ -8,6 +8,7 @@ mod open_repos;
 mod published_graphs;
 mod rebuild;
 mod ref_visibility;
+mod repo_session;
 mod review_store;
 mod session_id;
 
@@ -22,6 +23,7 @@ pub use open_repos::*;
 pub use published_graphs::*;
 pub use rebuild::*;
 pub use ref_visibility::*;
+pub(crate) use repo_session::RepoSession;
 pub use review_store::*;
 pub use session_id::SessionId;
 

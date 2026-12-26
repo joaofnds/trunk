@@ -29,11 +29,11 @@ fn history_expands_after_boundary_removal(metadata: &str) {
     assert_eq!(cache.snapshot(&path).unwrap().oids().len(), 1);
     std::fs::remove_file(boundary).unwrap();
     cache.invalidate(&path);
-    let session = cache.session_id(&path).unwrap();
+    let session = cache.session(&path).unwrap();
 
     let refreshed = tauri::async_runtime::block_on(
         GraphRebuild::new(activity(), &cache, &RefVisibilityState::default())
-            .refresh_worktree_in_session(path, OpenRepo::new(directory.path().to_owned()), session),
+            .refresh_worktree_in_session(session, OpenRepo::new(directory.path().to_owned())),
     )
     .unwrap();
 
@@ -59,7 +59,7 @@ fn an_old_remote_job_cannot_begin_ref_reconciliation_for_a_reopened_session() {
     let (_directory, repo) = capture_repository();
     let cache = PublishedGraphs::new(GraphCache::default());
     cache.open_session(&REPO);
-    let old_session = cache.session_id(&REPO).unwrap();
+    let old_session = cache.session(&REPO).unwrap();
     cache.forget(&REPO);
     cache.open_session(&REPO);
     let previous = tagged_graph("7");
@@ -68,9 +68,8 @@ fn an_old_remote_job_cannot_begin_ref_reconciliation_for_a_reopened_session() {
 
     let result = tauri::async_runtime::block_on(
         GraphRebuild::new(activity(), &cache, &visibility).reconcile_refs_in_session(
-            REPO.clone(),
-            OpenRepo::new(repo.workdir().unwrap().to_path_buf()),
             old_session,
+            OpenRepo::new(repo.workdir().unwrap().to_path_buf()),
         ),
     );
 
@@ -84,7 +83,6 @@ fn a_worktree_refresh_rejects_a_write_after_its_observation() {
     let path = RepoPath::from(directory.path().to_str().unwrap());
     let cache = Arc::new(cache_of(repo, &path));
     let revision = cache.checked_revision(&path).unwrap();
-    let session = cache.session_id(&path).unwrap();
     let (observed, was_observed) = mpsc::channel();
     let (resume, resumed) = mpsc::channel();
     cache.hold_next_refresh_observation(observed, resumed);
@@ -94,7 +92,7 @@ fn a_worktree_refresh_rejects_a_write_after_its_observation() {
         move || {
             tauri::async_runtime::block_on(
                 GraphRebuild::new(activity(), &cache, &RefVisibilityState::default())
-                    .refresh_worktree_in_session(path, repository, session),
+                    .refresh_worktree_in_session(cache.session(&path).unwrap(), repository),
             )
         }
     });

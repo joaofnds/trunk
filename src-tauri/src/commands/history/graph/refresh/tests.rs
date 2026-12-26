@@ -27,7 +27,6 @@ struct PublishedRepository {
     path: RepoPath,
     cache: PublishedGraphs,
     visibility: RefVisibilityState,
-    session: SessionId,
 }
 
 impl PublishedRepository {
@@ -44,7 +43,6 @@ impl PublishedRepository {
             }),
         )
         .unwrap();
-        let session = cache.capture_session(&path).unwrap();
 
         Self {
             directory,
@@ -52,7 +50,6 @@ impl PublishedRepository {
             path,
             cache,
             visibility,
-            session,
         }
     }
 
@@ -68,7 +65,7 @@ impl PublishedRepository {
     fn refresh(&self, shown: GraphRevision) -> Option<GraphResponse> {
         tauri::async_runtime::block_on(refresh_graph_in_session(
             &activity(),
-            &self.path,
+            self.cache.session(&self.path).unwrap(),
             Shown {
                 rows: PAGE,
                 revision: shown,
@@ -76,7 +73,6 @@ impl PublishedRepository {
             OpenRepos::from_iter([(self.path.clone(), self.directory.path().to_owned())]),
             &self.cache,
             &self.visibility,
-            self.session,
         ))
         .unwrap()
     }

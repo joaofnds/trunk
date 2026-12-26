@@ -3,7 +3,7 @@ use trunk_git::error::TrunkError;
 
 use super::command::RemoteCommand;
 use crate::background_fetch::{BackgroundFetch, FetchReport};
-use crate::state::{PublishedGraphs, SessionId};
+use crate::state::{PublishedGraphs, RepoSession};
 
 /// Fetch every remote, then rebuild the graph and report what each remote's fetch did,
 /// or `None` when the repository closed while the fetch ran, since its report went with it.
@@ -33,17 +33,15 @@ pub(crate) fn report<R: Runtime>(command: &RemoteCommand<'_, R>) -> Option<Fetch
     let session = command
         .app
         .state::<PublishedGraphs>()
-        .session_id(command.path)?;
+        .session(command.path)?;
 
-    Some(
-        command
-            .app
-            .state::<BackgroundFetch>()
-            .report(command.path, session),
-    )
+    Some(command.app.state::<BackgroundFetch>().report(session))
 }
 
-async fn mark_remotes_checked<R: Runtime>(command: &RemoteCommand<'_, R>, session: SessionId) {
+async fn mark_remotes_checked<R: Runtime>(
+    command: &RemoteCommand<'_, R>,
+    session: RepoSession<'_>,
+) {
     let Ok(names) = command
         .in_repository(|repo| trunk_git::fetch::applicable_remotes(repo))
         .await
@@ -54,6 +52,6 @@ async fn mark_remotes_checked<R: Runtime>(command: &RemoteCommand<'_, R>, sessio
     let service = command.app.state::<BackgroundFetch>();
     let cache = command.app.state::<PublishedGraphs>();
     for name in names {
-        service.checked_by_user(command.path, session, &name, &cache);
+        service.checked_by_user(&cache, session, &name);
     }
 }

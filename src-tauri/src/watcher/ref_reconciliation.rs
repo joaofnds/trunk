@@ -76,7 +76,7 @@ impl<R: Runtime> RefReconciliation<R> {
 
     async fn reconcile(&self) {
         let cache = self.app.state::<PublishedGraphs>();
-        let Some(session) = cache.session_id(&self.repo) else {
+        let Some(session) = cache.session(&self.repo) else {
             return;
         };
 
@@ -89,9 +89,9 @@ impl<R: Runtime> RefReconciliation<R> {
             &cache,
             &self.app.state::<RefVisibilityState>(),
         )
-        .reconcile_refs_in_session(self.repo.clone(), repository, session)
+        .reconcile_refs_in_session(session, repository)
         .await;
 
-        announce_reconciled(&self.app, &self.repo, session, &reconciled);
+        announce_reconciled(&self.app, session, &reconciled);
     }
 }

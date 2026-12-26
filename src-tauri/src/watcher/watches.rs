@@ -17,7 +17,7 @@ use super::ref_reconciliation::RefReconciliations;
 use super::routing::ChangeRouter;
 use super::watch_refresh::WatchRefresh;
 use crate::repo_path::RepoPath;
-use crate::state::{PublishedGraphs, SessionId};
+use crate::state::{PublishedGraphs, RepoSession};
 
 struct LiveWatch(Requests);
 
@@ -94,13 +94,19 @@ impl WatcherState {
     /// turn so the batch stays held until the watcher acknowledges the request.
     pub(crate) async fn cover_pending(
         &self,
-        repo: &RepoPath,
-        session: SessionId,
+        session: RepoSession<'_>,
         cache: &PublishedGraphs,
         _turn: &trunk_git::write_gate::Turn,
     ) -> Option<WatchRefresh> {
-        let watch = self.watches.lock().unwrap().live.get(repo)?.0.clone();
-        if cache.session_id(repo) != Some(session) {
+        let watch = self
+            .watches
+            .lock()
+            .unwrap()
+            .live
+            .get(session.path)?
+            .0
+            .clone();
+        if !cache.is_open(session) {
             return None;
         }
 

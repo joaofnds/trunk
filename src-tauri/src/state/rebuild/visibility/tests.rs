@@ -48,7 +48,6 @@ fn a_toggle_writes_its_graph_when_nothing_landed_ahead_of_it() {
 
     let applied = tauri::async_runtime::block_on(
         GraphRebuild::new(activity(), &cache, &visibility).set_visibility_in_session(
-            &REPO,
             session,
             hidden.clone(),
             &repositories,
@@ -78,7 +77,7 @@ fn a_toggle_from_a_closed_session_cannot_hide_refs_after_reopening() {
     cache.open_session(path);
     let (error, graph) = tauri::async_runtime::block_on(async {
         let error = rebuild
-            .set_visibility_in_session(path, old_session, hidden, &repositories)
+            .set_visibility_in_session(old_session, hidden, &repositories)
             .await
             .unwrap_err();
         let graph = rebuild
@@ -107,7 +106,6 @@ fn a_rejected_toggle_without_a_capture_keeps_the_previous_visibility() {
     let hidden = tagged_graph("toggle").visibility().clone();
 
     let error = tauri::async_runtime::block_on(rebuild.set_visibility_in_session(
-        path,
         session,
         hidden,
         &repositories,

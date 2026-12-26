@@ -143,11 +143,11 @@ fn a_worktree_change_over_the_same_history_tells_no_publication_observer() {
     let cache = cache_of(repo, &path);
     let told = count_publications(&cache);
     std::fs::write(directory.path().join("untracked.txt"), "new\n").unwrap();
-    let session = cache.session_id(&path).unwrap();
+    let session = cache.session(&path).unwrap();
 
     let refreshed = tauri::async_runtime::block_on(
         GraphRebuild::new(activity(), &cache, &RefVisibilityState::default())
-            .refresh_worktree_in_session(path, OpenRepo::new(directory.path().to_owned()), session),
+            .refresh_worktree_in_session(session, OpenRepo::new(directory.path().to_owned())),
     )
     .unwrap();
 

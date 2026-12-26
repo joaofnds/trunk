@@ -40,10 +40,10 @@ fn a_rebuild_in_the_current_session<'a>(
     ran: &Arc<AtomicBool>,
 ) -> Queued<'a> {
     let ran = Arc::clone(ran);
-    let session = cache.session_id(&REPO).unwrap();
+    let session = cache.session(&REPO).unwrap();
     Box::pin(async move {
         GraphRebuild::new(activity(), cache, visibility)
-            .rebuild_in_session(REPO.clone(), session, move || {
+            .rebuild_in_session(session, move || {
                 ran.store(true, Ordering::Release);
                 Ok(read_undisturbed(GraphSource::default()))
             })

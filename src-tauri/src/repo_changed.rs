@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use crate::event::Event;
 use crate::repo_path::RepoPath;
-use crate::state::{GraphRevision, PublishedGraphs, ReconciledGraph, SessionId};
+use crate::state::{GraphRevision, PublishedGraphs, ReconciledGraph, RepoSession};
 
 pub(crate) const REPO_CHANGED: Event<RepoChanged> = Event::named("repo-changed");
 
@@ -99,32 +99,27 @@ pub fn publish_worktree_change<R: Runtime>(app: &AppHandle<R>, change: &RepoChan
     REPO_CHANGED.emit(app, change);
 }
 
-/// Tells the window what reading the refs of `repo` again came to, in the opening `session`
+/// Tells the window what reading a repository's refs again came to, in the opening `session`
 /// the reading began in.
 pub(crate) fn announce_reconciled<R: Runtime>(
     app: &AppHandle<R>,
-    repo: &RepoPath,
-    session: SessionId,
+    session: RepoSession<'_>,
     reconciled: &Result<Option<ReconciledGraph>, TrunkError>,
 ) {
     match reconciled {
         Ok(Some(graph)) => {
-            REPO_CHANGED.emit(app, &RepoChanged::reconciled(repo.clone(), graph));
+            REPO_CHANGED.emit(app, &RepoChanged::reconciled(session.path.clone(), graph));
         }
         Ok(None) => {}
         Err(error) if error.code == Code::NotOpen => {}
-        Err(_) => announce_unreconciled(app, repo, session),
+        Err(_) => announce_unreconciled(app, session),
     }
 }
 
-/// Has the window read `repo` for itself, unless the opening `session` is over.
-pub(crate) fn announce_unreconciled<R: Runtime>(
-    app: &AppHandle<R>,
-    repo: &RepoPath,
-    session: SessionId,
-) {
-    if app.state::<PublishedGraphs>().session_id(repo) == Some(session) {
-        REPO_CHANGED.emit(app, &RepoChanged::whole_repo(repo.clone()));
+/// Has the window read the repository for itself, unless the opening `session` is over.
+pub(crate) fn announce_unreconciled<R: Runtime>(app: &AppHandle<R>, session: RepoSession<'_>) {
+    if app.state::<PublishedGraphs>().is_open(session) {
+        REPO_CHANGED.emit(app, &RepoChanged::whole_repo(session.path.clone()));
     }
 }
 

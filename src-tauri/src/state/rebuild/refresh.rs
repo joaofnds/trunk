@@ -8,18 +8,17 @@ use crate::state::graph_cache::{GraphTicket, PublishedGraph};
 use crate::state::graph_read::read_graph;
 use crate::state::graph_revision::GraphRevision;
 use crate::state::open_repos::OpenRepo;
-use crate::state::session_id::SessionId;
+use crate::state::repo_session::RepoSession;
 
 impl GraphRebuild<'_> {
     pub(crate) async fn refresh_worktree_in_session(
         &self,
-        path: RepoPath,
+        session: RepoSession<'_>,
         repository: OpenRepo,
-        session: SessionId,
     ) -> Result<GraphSnapshot, TrunkError> {
-        let (_gate, ticket) = self.cache.begin_rebuild(&path, session).await?;
+        let (_gate, ticket) = self.cache.begin_rebuild(session).await?;
 
-        self.refresh_locked(path, repository, ticket.requiring_fresh())
+        self.refresh_locked(session.path, repository, ticket.requiring_fresh())
             .await
     }
 
@@ -36,17 +35,15 @@ impl GraphRebuild<'_> {
         repository: OpenRepo,
     ) -> Result<Option<ReconciledGraph>, TrunkError> {
         let session = self.cache.capture_session(&path)?;
-        self.reconcile_refs_in_session(path, repository, session)
-            .await
+        self.reconcile_refs_in_session(session, repository).await
     }
 
     pub(crate) async fn reconcile_refs_in_session(
         &self,
-        path: RepoPath,
+        session: RepoSession<'_>,
         repository: OpenRepo,
-        session: SessionId,
     ) -> Result<Option<ReconciledGraph>, TrunkError> {
-        let _gate = self.cache.lock_rebuild(&path).await;
+        let _gate = self.cache.lock_rebuild(session.path).await;
         let probe = repository.location().to_owned();
         let refs = self
             .activity
@@ -57,9 +54,9 @@ impl GraphRebuild<'_> {
             .await?;
         let (ticket, worktree_context_changed) = {
             let mut cache = self.cache.graphs.lock().unwrap();
-            cache.require_session(&path, session)?;
+            cache.require_session(session.path, session.id)?;
             let shown = cache
-                .published(&path)
+                .published(session.path)
                 .and_then(PublishedGraph::checked_refs);
             if shown == Some(&refs) {
                 return Ok(None);
@@ -68,13 +65,13 @@ impl GraphRebuild<'_> {
             let worktree_context_changed =
                 shown.is_none_or(|shown| refs.changes_worktree_context(shown));
             (
-                cache.begin(&path)?.requiring_fresh(),
+                cache.begin(session.path)?.requiring_fresh(),
                 worktree_context_changed,
             )
         };
-        self.refresh_locked(path.clone(), repository, ticket)
+        self.refresh_locked(session.path, repository, ticket)
             .await?;
-        let shown = self.cache.versioned_in_session(&path, session)?;
+        let shown = self.cache.versioned_in_session(session)?;
 
         Ok(Some(ReconciledGraph {
             revision: shown.revision,
@@ -84,17 +81,17 @@ impl GraphRebuild<'_> {
 
     async fn refresh_locked(
         &self,
-        path: RepoPath,
+        path: &RepoPath,
         repository: OpenRepo,
         ticket: GraphTicket,
     ) -> Result<GraphSnapshot, TrunkError> {
         let previous = {
             let cache = self.cache.graphs.lock().unwrap();
             cache
-                .published(&path)
+                .published(path)
                 .and_then(|shown| Some((shown.graph.clone(), shown.captured_refs()?.clone())))
         };
-        let visibility = self.ref_visibility.get(&path);
+        let visibility = self.ref_visibility.get(path);
 
         let (snapshot, refs) = self
             .activity
@@ -104,7 +101,7 @@ impl GraphRebuild<'_> {
         #[cfg(test)]
         self.cache.finish_refresh_observation();
 
-        self.publish(&path, ticket, snapshot, refs).await
+        self.publish(path, ticket, snapshot, refs).await
     }
 }
 
