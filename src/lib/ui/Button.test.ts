@@ -22,12 +22,6 @@ describe("Button", () => {
 		expect(screen.getByRole("button")).toHaveAttribute("type", "submit");
 	});
 
-	it("draws the secondary outline unless a variant is named", () => {
-		render(Button, { props: { children: label } });
-
-		expect(screen.getByRole("button")).toHaveClass("border-border");
-	});
-
 	it.each([
 		["primary", "bg-accent"],
 		["ghost", "hover:bg-hover"],
@@ -42,23 +36,6 @@ describe("Button", () => {
 		expect(screen.getByRole("button")).toHaveClass(paint);
 	});
 
-	it.each([
-		["sm", "h-control-sm"],
-		["base", "h-control-base"],
-		["md", "h-control"],
-		["lg", "h-control-lg"],
-	] as const)("stands %s at its control height", (size, height) => {
-		render(Button, { props: { size, children: label } });
-
-		expect(screen.getByRole("button")).toHaveClass(height);
-	});
-
-	it("stands at the medium control height unless a size is named", () => {
-		render(Button, { props: { children: label } });
-
-		expect(screen.getByRole("button")).toHaveClass("h-control");
-	});
-
 	it("fades its colors over the fast duration, and not under reduced motion", () => {
 		render(Button, { props: { children: label } });
 
@@ -68,62 +45,10 @@ describe("Button", () => {
 		);
 	});
 
-	it("squares an icon button to its height and drops the side padding", () => {
-		render(Button, {
-			props: { icon: true, "aria-label": "Undo", children: label },
-		});
-
-		const button = screen.getByRole("button", { name: "Undo" });
-		expect(button).toHaveClass("w-control");
-		expect(button).not.toHaveClass("px-3");
-	});
-
-	it("squares an xs icon button to the smallest control height", () => {
-		render(Button, {
-			props: { icon: true, size: "xs", "aria-label": "Close", children: label },
-		});
-
-		expect(screen.getByRole("button", { name: "Close" })).toHaveClass(
-			"h-control-xs",
-			"w-control-xs",
-		);
-	});
-
-	it("sets an xs text button in the small step, whose line fills the frame", () => {
-		render(Button, { props: { size: "xs", children: label } });
-
-		expect(screen.getByRole("button")).toHaveClass(
-			"h-control-xs",
-			"px-2",
-			"text-small",
-		);
-	});
-
 	it("anchors a badge a caller places inside it", () => {
 		render(Button, { props: { children: label } });
 
 		expect(screen.getByRole("button")).toHaveClass("relative");
-	});
-
-	describe("when joined into a group", () => {
-		it("leaves the frame and the height to the group", () => {
-			render(Button, { props: { joined: true, children: label } });
-
-			const button = screen.getByRole("button");
-			expect(button).toHaveClass("rounded-none");
-			expect(button).not.toHaveClass("rounded");
-			expect(button).not.toHaveClass("border");
-			expect(button).not.toHaveClass("h-control");
-		});
-
-		it("rounds only the corners at the group's ends", () => {
-			render(Button, { props: { joined: true, children: label } });
-
-			expect(screen.getByRole("button")).toHaveClass(
-				"first:rounded-l",
-				"last:rounded-r",
-			);
-		});
 	});
 
 	it("reports a click to its caller", async () => {

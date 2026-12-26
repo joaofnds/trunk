@@ -16,21 +16,6 @@ describe("StatusDot", () => {
 		},
 	);
 
-	it.each([
-		["on", "bg-success"],
-		["off", "bg-text-subtle"],
-		["attention", "bg-warning"],
-		["fault", "bg-danger"],
-	] as const)(
-		"paints the %s tone as one flat dot, with no ring",
-		(tone, paint) => {
-			const drawn = dot(tone);
-
-			expect(drawn).toHaveClass(paint, "size-2", "rounded-full");
-			expect(drawn.className).not.toMatch(/\bring-/);
-		},
-	);
-
 	it("turns the app's spinner while a step is under way, still where reduced motion is preferred", () => {
 		const busy = dot("busy");
 

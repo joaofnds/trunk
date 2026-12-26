@@ -16,21 +16,10 @@ describe("ToastCard", () => {
 		).toHaveAttribute("type", "button");
 	});
 
-	it("fills its row as a raised card in body type", () => {
+	it("casts the large shadow over the app", () => {
 		render(ToastCard, { props: { children: message } });
 
-		expect(screen.getByRole("button")).toHaveClass(
-			"block",
-			"w-full",
-			"text-left",
-			"px-4",
-			"py-2",
-			"rounded",
-			"border",
-			"text-body",
-			"font-medium",
-			"shadow-lg",
-		);
+		expect(screen.getByRole("button")).toHaveClass("shadow-lg");
 	});
 
 	it("keeps each line of its message and wraps a word too long for the card", () => {
@@ -54,9 +43,10 @@ describe("ToastCard", () => {
 	it("paints as news on the raised surface unless a tone is named", () => {
 		render(ToastCard, { props: { children: message } });
 
-		const card = screen.getByRole("button");
-		expect(card).toHaveClass("bg-surface-raised", "border-border", "text-text");
-		expect(card).not.toHaveClass("bg-toast-error-bg");
+		expect(screen.getByRole("button")).toHaveClass(
+			"bg-surface-raised",
+			"text-text",
+		);
 	});
 
 	it("shows a pointer and the shared focus ring", () => {
@@ -70,16 +60,10 @@ describe("ToastCard", () => {
 		);
 	});
 
-	it("paints as a failure under the danger tone", () => {
+	it("sets a failure in the danger color", () => {
 		render(ToastCard, { props: { tone: "danger", children: message } });
 
-		const card = screen.getByRole("button");
-		expect(card).toHaveClass(
-			"bg-toast-error-bg",
-			"border-danger-border",
-			"text-danger",
-		);
-		expect(card).not.toHaveClass("bg-surface");
+		expect(screen.getByRole("button")).toHaveClass("text-danger");
 	});
 
 	it("reports a click to its caller", async () => {

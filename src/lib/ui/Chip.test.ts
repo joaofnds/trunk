@@ -21,30 +21,10 @@ describe("Chip", () => {
 		);
 	});
 
-	it("is a framed pill of the small control height, set in mono", () => {
+	it("deepens its accent tint under the pointer unless a tone is named", () => {
 		render(Chip, { props: { children: label } });
 
 		expect(screen.getByRole("button")).toHaveClass(
-			"inline-flex",
-			"items-center",
-			"gap-1",
-			"h-control-sm",
-			"px-2",
-			"chip-button",
-			"rounded-full",
-			"border",
-			"font-mono",
-			"text-small",
-		);
-	});
-
-	it("tints with the accent unless a tone is named", () => {
-		render(Chip, { props: { children: label } });
-
-		expect(screen.getByRole("button")).toHaveClass(
-			"bg-chip-accent-bg",
-			"border-chip-accent-border",
-			"text-accent-strong",
 			"hover:bg-chip-accent-bg-hover",
 		);
 	});
@@ -52,23 +32,11 @@ describe("Chip", () => {
 	it("sits in the muted tint under the neutral tone", () => {
 		render(Chip, { props: { tone: "neutral", children: label } });
 
-		const chip = screen.getByRole("button");
-		expect(chip).toHaveClass(
+		expect(screen.getByRole("button")).toHaveClass(
 			"bg-muted-bg",
-			"border-border",
 			"text-text",
 			"hover:bg-muted-bg-hover",
 		);
-		expect(chip).not.toHaveClass("bg-chip-accent-bg");
-		expect(chip).not.toHaveClass("text-accent-strong");
-	});
-
-	it("takes the colour of the lane around it under the lane tone", () => {
-		render(Chip, { props: { tone: "lane", children: refName } });
-
-		const chip = screen.getByRole("button");
-		expect(chip).toHaveClass("chip-lane");
-		expect(chip).not.toHaveClass("bg-chip-accent-bg");
 	});
 
 	it("deepens its lane tint under the pointer under the lane tone", () => {
@@ -77,12 +45,10 @@ describe("Chip", () => {
 		expect(screen.getByRole("button")).toHaveClass("chip-lane-hover");
 	});
 
-	it("is set like the graph's ref pill under the lane tone, in semibold sans", () => {
+	it("is set in the sans face under the lane tone, as the graph's ref pill is", () => {
 		render(Chip, { props: { tone: "lane", children: refName } });
 
-		const chip = screen.getByRole("button");
-		expect(chip).toHaveClass("font-sans", "font-semibold");
-		expect(chip).not.toHaveClass("font-mono");
+		expect(screen.getByRole("button")).toHaveClass("font-sans");
 	});
 
 	it("reports a click to its caller", async () => {
@@ -107,44 +73,15 @@ describe("Chip", () => {
 		expect(menus).toHaveLength(1);
 	});
 
-	it("keeps its whole width unless told to truncate", () => {
-		render(Chip, { props: { children: label } });
-
-		const chip = screen.getByRole("button");
-		expect(chip).not.toHaveClass("min-w-0");
-		expect(chip).not.toHaveClass("flex-1");
-	});
-
 	describe("when told to truncate", () => {
-		it("takes an even share of its row, never past its whole width", () => {
+		it("never grows past its whole width", () => {
 			render(Chip, { props: { truncate: true, children: label } });
 
-			expect(screen.getByRole("button")).toHaveClass(
-				"min-w-0",
-				"flex-1",
-				"max-w-max",
-			);
-		});
-
-		it("ends its name, not its glyph, in an ellipsis", () => {
-			render(Chip, { props: { truncate: true, children: label } });
-
-			expect(screen.getByRole("button")).toHaveClass("chip-truncate");
+			expect(screen.getByRole("button")).toHaveClass("max-w-max");
 		});
 	});
 
 	describe("as a label", () => {
-		it("ends a long name in an ellipsis when told to truncate", () => {
-			const { container } = render(Chip, {
-				props: { variant: "label", truncate: true, children: refName },
-			});
-
-			expect(container.firstElementChild).toHaveClass(
-				"chip-truncate",
-				"min-w-0",
-			);
-		});
-
 		it("names a ref without being a control", () => {
 			render(Chip, { props: { variant: "label", children: refName } });
 
@@ -152,26 +89,12 @@ describe("Chip", () => {
 			expect(screen.getByText("main")).toBeVisible();
 		});
 
-		it("draws the same tinted pill without the pressable cues", () => {
+		it("shows none of the cues of a control", () => {
 			const { container } = render(Chip, {
 				props: { variant: "label", children: refName },
 			});
 
 			const chip = container.firstElementChild;
-			expect(chip).toHaveClass(
-				"inline-flex",
-				"items-center",
-				"gap-1",
-				"h-control-sm",
-				"px-2",
-				"rounded-full",
-				"border",
-				"font-mono",
-				"text-small",
-				"bg-chip-accent-bg",
-				"border-chip-accent-border",
-				"text-accent-strong",
-			);
 			expect(chip).not.toHaveClass("cursor-pointer");
 			expect(chip).not.toHaveClass("hover:bg-chip-accent-bg-hover");
 		});

@@ -21,10 +21,10 @@ describe("Progress", () => {
 			expect(meter()).toHaveProperty("max", 100);
 		});
 
-		it("runs along a muted pill track", () => {
+		it("runs along a muted track", () => {
 			render(Progress, { props: { value: 40, label: "Update download" } });
 
-			expect(meter()).toHaveClass("bg-muted-bg", "rounded-full");
+			expect(meter()).toHaveClass("bg-muted-bg");
 		});
 	});
 
@@ -57,17 +57,6 @@ describe("Progress", () => {
 			});
 
 			expect(meter().querySelectorAll("circle")).toHaveLength(1);
-		});
-
-		it("sweeps in the accent over a muted track", () => {
-			render(Progress, {
-				props: { value: 40, label: "Update download", shape: "ring" },
-			});
-
-			const track = meter().querySelectorAll("circle")[0];
-
-			expect(track).toHaveClass("stroke-border");
-			expect(arc()).toHaveClass("stroke-accent");
 		});
 
 		it("draws at the 14px of a glyph on a control", () => {

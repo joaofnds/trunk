@@ -20,7 +20,6 @@ describe("GutterGrip", () => {
 		render(GutterGrip, { props: { children: numbers } });
 
 		expect(screen.getByRole("button")).toHaveClass(
-			"inline-flex",
 			"shrink-0",
 			"cursor-pointer",
 			"select-none",

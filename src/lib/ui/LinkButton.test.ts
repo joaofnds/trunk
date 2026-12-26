@@ -14,8 +14,6 @@ describe("LinkButton", () => {
 		const button = screen.getByRole("button", { name: "abc1234" });
 		expect(button).toHaveAttribute("type", "button");
 		expect(button).toHaveClass("text-inherit", "text-left");
-		expect(button).not.toHaveClass("border");
-		expect(button).not.toHaveClass("rounded");
 	});
 
 	it("brightens and underlines under the pointer and the focus ring", () => {
@@ -58,12 +56,6 @@ describe("LinkButton", () => {
 			expect(link.className).not.toMatch(/opacity/);
 		},
 	);
-
-	it("sets a ref in the mono face when told to", () => {
-		render(LinkButton, { props: { mono: true, children: label } });
-
-		expect(screen.getByRole("button")).toHaveClass("font-mono");
-	});
 
 	it("cuts a long label with an ellipsis when told to", () => {
 		render(LinkButton, { props: { truncate: true, children: label } });

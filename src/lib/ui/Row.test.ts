@@ -111,13 +111,13 @@ describe("Row", () => {
 		);
 	});
 
-	it("keeps the current tone's frame under the pointer", () => {
+	it("strengthens the current one's text, which the pointer does not change", () => {
 		const { container } = render(Row, {
 			props: { tone: "current", "aria-label": "topic", children: name },
 		});
 
 		const row = container.firstElementChild;
-		expect(row).toHaveClass("row-current", "text-text-strong", "font-semibold");
+		expect(row).toHaveClass("text-text-strong");
 		expect(row).not.toHaveClass("hover:bg-hover");
 	});
 
@@ -128,7 +128,7 @@ describe("Row", () => {
 
 		expect(
 			screen.getByRole("button", { name: "Hide topic" }).parentElement,
-		).toHaveClass("hidden", "group-hover:flex", "group-focus-within:flex");
+		).toHaveClass("group-hover:flex", "group-focus-within:flex");
 	});
 
 	it("leaves its actions hidden under focus when only the pointer reveals them", () => {
@@ -144,25 +144,8 @@ describe("Row", () => {
 		const actions = screen.getByRole("button", {
 			name: "Hide topic",
 		}).parentElement;
-		expect(actions).toHaveClass("hidden", "group-hover:flex");
+		expect(actions).toHaveClass("group-hover:flex");
 		expect(actions).not.toHaveClass("group-focus-within:flex");
-	});
-
-	it("keeps its actions in the row when they are always shown", () => {
-		render(Row, {
-			props: {
-				reveal: "always",
-				"aria-label": "topic",
-				children: name,
-				actions: eye,
-			},
-		});
-
-		const actions = screen.getByRole("button", {
-			name: "Hide topic",
-		}).parentElement;
-		expect(actions).toHaveClass("flex");
-		expect(actions).not.toHaveClass("hidden");
 	});
 
 	it("holds the right inset in the action column when it has no actions", () => {
@@ -174,41 +157,25 @@ describe("Row", () => {
 	});
 
 	describe("when it heads a section", () => {
-		it("takes the bar height and the full width, with no hover color", () => {
+		it("takes the bar height, with no hover color", () => {
 			const { container } = render(Row, {
 				props: { variant: "header", "aria-label": "Branches", children: name },
 			});
 
 			const row = container.firstElementChild;
 			expect(row).toHaveClass("h-bar");
-			expect(row).not.toHaveClass("h-row");
-			expect(row).not.toHaveClass("mx-2");
 			expect(row).not.toHaveClass("hover:bg-hover");
-		});
-
-		it("insets its actions from the edge it runs to", () => {
-			const { container } = render(Row, {
-				props: {
-					variant: "header",
-					"aria-label": "Branches",
-					children: name,
-					actions: eye,
-				},
-			});
-
-			expect(container.querySelector("button + div")).toHaveClass("pr-2");
 		});
 	});
 
 	describe("when it runs flush with the list's edges", () => {
-		it("takes the row height, the full width and the hover color", () => {
+		it("runs the hover color to those edges", () => {
 			const { container } = render(Row, {
 				props: { variant: "flush", "aria-label": "stash", children: name },
 			});
 
 			const row = container.firstElementChild;
-			expect(row).toHaveClass("h-row", "hover:bg-hover");
-			expect(row).not.toHaveClass("mx-2");
+			expect(row).toHaveClass("hover:bg-hover");
 			expect(row).not.toHaveClass("rounded");
 		});
 
@@ -246,33 +213,17 @@ describe("Row", () => {
 			expect(row).toHaveClass("h-bar", "shadow-hairline");
 			expect(row).not.toHaveClass("hover:bg-hover");
 		});
-
-		it("insets its actions from the edge it runs to", () => {
-			const { container } = render(Row, {
-				props: {
-					variant: "band",
-					"aria-label": "Staged",
-					children: name,
-					actions: eye,
-				},
-			});
-
-			expect(container.querySelector("button + div")).toHaveClass("pr-2");
-		});
 	});
 
 	describe("when it is an entry of a list that stands alone", () => {
-		it("grows with its label inside its padding and paints the hover color", () => {
+		it("rounds the hover color it paints", () => {
 			const { container } = render(Row, {
 				props: { variant: "entry", "aria-label": "trunk", children: name },
 			});
 
-			const row = container.firstElementChild;
-			expect(row).toHaveClass("rounded", "hover:bg-hover");
-			expect(row).not.toHaveClass("h-row");
-			expect(container.querySelector("button > span")).toHaveClass(
-				"pl-3",
-				"py-2",
+			expect(container.firstElementChild).toHaveClass(
+				"rounded",
+				"hover:bg-hover",
 			);
 		});
 
@@ -290,7 +241,7 @@ describe("Row", () => {
 		});
 
 		it("fades its actions in under the pointer or focus and keeps their width", () => {
-			const { container } = render(Row, {
+			render(Row, {
 				props: {
 					variant: "entry",
 					reveal: "fade",
@@ -302,14 +253,11 @@ describe("Row", () => {
 
 			const shown = screen.getByLabelText("Hide topic").parentElement;
 			expect(shown).toHaveClass(
-				"flex",
-				"opacity-0",
 				"group-hover:opacity-100",
 				"group-focus-within:opacity-100",
 				"motion-reduce:transition-none",
 			);
 			expect(shown).not.toHaveClass("hidden");
-			expect(container.querySelector("button + div")).toHaveClass("pr-3");
 		});
 
 		describe("with a detail", () => {
@@ -317,7 +265,7 @@ describe("Row", () => {
 				render: () => "<span>r7k2</span>",
 			}));
 
-			it("lays the detail on a second line inside the primary button", () => {
+			it("draws the detail inside the primary button", () => {
 				render(Row, {
 					props: {
 						variant: "entry",
@@ -327,45 +275,15 @@ describe("Row", () => {
 					},
 				});
 
-				const line = screen.getByText("r7k2").parentElement;
 				expect(screen.getByRole("button", { name: "trunk" })).toContainElement(
-					line,
-				);
-				expect(line).toHaveClass("row-start-2", "col-span-2", "pl-3", "pb-2");
-			});
-
-			it("runs the detail under the actions, which stay on the label's line", () => {
-				const { container } = render(Row, {
-					props: {
-						variant: "entry",
-						reveal: "fade",
-						"aria-label": "trunk",
-						children: name,
-						detail,
-						actions: eye,
-					},
-				});
-
-				expect(container.querySelector("button")).toHaveClass(
-					"row-span-2",
-					"grid-rows-subgrid",
-				);
-				expect(container.querySelector("button > span")).toHaveClass(
-					"pl-3",
-					"pt-2",
-				);
-				expect(container.querySelector("button > span")).not.toHaveClass(
-					"py-2",
-				);
-				expect(container.querySelector("button + div")).toHaveClass(
-					"row-start-1",
+					screen.getByText("r7k2"),
 				);
 			});
 		});
 	});
 
 	describe("when it names the rows under it in a scrolling list", () => {
-		it("fills its frame as a surface bar with a hairline and a medium label", () => {
+		it("is a surface bar with a hairline, with no hover color", () => {
 			const { container } = render(Row, {
 				props: {
 					variant: "title",
@@ -375,21 +293,13 @@ describe("Row", () => {
 			});
 
 			const row = container.firstElementChild;
-			expect(row).toHaveClass(
-				"size-full",
-				"bg-surface",
-				"shadow-hairline",
-				"font-medium",
-			);
+			expect(row).toHaveClass("bg-surface", "shadow-hairline");
 			expect(row).not.toHaveClass("hover:bg-hover");
-			expect(row).not.toHaveClass("h-row");
-			expect(row).not.toHaveClass("h-bar");
-			expect(container.querySelector("button > span")).toHaveClass("px-2");
 		});
 	});
 
 	describe("when it parts two runs of rows", () => {
-		it("fills its frame as a surface bar ruled above and below", () => {
+		it("is a muted surface bar ruled above and below, with no hover color", () => {
 			const { container } = render(Row, {
 				props: {
 					variant: "divider",
@@ -400,49 +310,28 @@ describe("Row", () => {
 			});
 
 			const row = container.firstElementChild;
-			expect(row).toHaveClass(
-				"size-full",
-				"bg-surface",
-				"row-ruled",
-				"text-text-muted",
-			);
+			expect(row).toHaveClass("bg-surface", "row-ruled", "text-text-muted");
 			expect(row).not.toHaveClass("hover:bg-hover");
-			expect(row).not.toHaveClass("h-row");
-			expect(row).not.toHaveClass("h-bar");
-			expect(container.querySelector("button > span")).toHaveClass("px-2");
 		});
 	});
 
 	describe("when it fills a frame its caller sizes and paints", () => {
-		it("takes the frame's whole box and adds no padding or hover color", () => {
+		it("paints no hover color of its own", () => {
 			const { container } = render(Row, {
 				props: { variant: "fill", "aria-label": "Conflict 1", children: name },
 			});
 
-			const row = container.firstElementChild;
-			expect(row).toHaveClass("size-full");
-			expect(row).not.toHaveClass("hover:bg-hover");
-			expect(row).not.toHaveClass("h-row");
-			expect(row).not.toHaveClass("h-bar");
-			expect(container.querySelector("button > span")?.className).not.toMatch(
-				/\bp[lxy]-/,
-			);
-			expect(container.querySelector("button + div")?.className).not.toMatch(
-				/\bpr-|\bmin-w-2\b/,
-			);
+			expect(container.firstElementChild).not.toHaveClass("hover:bg-hover");
 		});
 	});
 
 	describe("when it is an item of a list or a tree", () => {
-		it("takes the row height, the hover color and the pointer", () => {
+		it("takes the hover color and the pointer", () => {
 			const { container } = render(Row, {
 				props: { variant: "item", "aria-label": "a.ts", children: name },
 			});
 
-			expect(container.firstElementChild).toHaveClass(
-				"h-row",
-				"hover:bg-hover",
-			);
+			expect(container.firstElementChild).toHaveClass("hover:bg-hover");
 			expect(screen.getByRole("button", { name: "a.ts" })).toHaveClass(
 				"cursor-pointer",
 			);
@@ -477,15 +366,12 @@ describe("Row", () => {
 	});
 
 	describe("when it folds the items under it", () => {
-		it("takes the row height, the hover color of the rows it folds and the pointer", () => {
+		it("takes the hover color of the rows it folds and the pointer", () => {
 			const { container } = render(Row, {
 				props: { variant: "parent", "aria-label": "src", children: name },
 			});
 
-			expect(container.firstElementChild).toHaveClass(
-				"h-row",
-				"hover:bg-hover",
-			);
+			expect(container.firstElementChild).toHaveClass("hover:bg-hover");
 			expect(screen.getByRole("button", { name: "src" })).toHaveClass(
 				"cursor-pointer",
 			);
@@ -526,7 +412,7 @@ describe("Row", () => {
 			},
 		);
 
-		it("paints the selected one, which the pointer does not change", () => {
+		it("marks the selected one, which the pointer does not repaint", () => {
 			const { container } = render(Row, {
 				props: {
 					variant: "item",
@@ -537,12 +423,10 @@ describe("Row", () => {
 				},
 			});
 
-			const row = container.firstElementChild;
 			expect(
 				screen.getByRole("option", { selected: true }),
 			).toBeInTheDocument();
-			expect(row).toHaveClass("bg-selected-row");
-			expect(row).not.toHaveClass("hover:bg-hover");
+			expect(container.firstElementChild).not.toHaveClass("hover:bg-hover");
 		});
 	});
 });

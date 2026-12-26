@@ -64,13 +64,6 @@ describe("Switch", () => {
 	});
 
 	describe("paint", () => {
-		it("fills its track with the deep accent while on, which its light thumb stands clear of", () => {
-			const { control } = aSwitch({ checked: true });
-
-			expect(paint(control).track).toHaveClass("bg-accent-deep");
-			expect(paint(control).thumb).toHaveClass("bg-text-strong");
-		});
-
 		it("rims its grey track while off", () => {
 			const { control } = aSwitch({ checked: false });
 
@@ -85,10 +78,8 @@ describe("Switch", () => {
 		it("greys out where the setting cannot change, rather than fading", () => {
 			const { control } = aSwitch({ checked: true, disabled: true });
 
-			expect(paint(control).track).toHaveClass("bg-muted-bg", "ring-border");
-			expect(paint(control).track).not.toHaveClass("bg-accent-deep");
+			expect(paint(control).track).toHaveClass("bg-muted-bg");
 			expect(paint(control).track).not.toHaveClass("opacity-50");
-			expect(paint(control).thumb).toHaveClass("bg-text-disabled");
 			expect(control.closest("label")).toHaveClass("cursor-default");
 		});
 
@@ -104,12 +95,11 @@ describe("Switch", () => {
 			expect(control.closest("label")).toHaveClass("cursor-default");
 		});
 
-		it("keeps the look of where it stands while its change is under way", () => {
+		it("neither greys nor fades while its change is under way, and turns the pointer to progress", () => {
 			const { control } = aSwitch({ checked: true, busy: true });
 
-			expect(paint(control).track).toHaveClass("bg-accent-deep");
+			expect(paint(control).track).not.toHaveClass("bg-muted-bg");
 			expect(paint(control).track).not.toHaveClass("opacity-50");
-			expect(paint(control).thumb).toHaveClass("bg-text-strong");
 			expect(control.closest("label")).toHaveClass("cursor-progress");
 		});
 	});

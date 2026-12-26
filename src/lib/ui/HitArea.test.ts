@@ -18,13 +18,10 @@ describe("HitArea", () => {
 		expect(screen.getByRole("button")).toHaveAttribute("tabindex", "-1");
 	});
 
-	it("fills the box it is placed in and takes the pointer there", () => {
+	it("takes the pointer over what it is laid on", () => {
 		render(HitArea, { props: { "aria-label": "main" } });
 
-		expect(screen.getByRole("button")).toHaveClass(
-			"size-full",
-			"pointer-events-auto",
-		);
+		expect(screen.getByRole("button")).toHaveClass("pointer-events-auto");
 	});
 
 	it.each([

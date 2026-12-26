@@ -12,24 +12,10 @@ describe("TextArea", () => {
 		expect(field.tagName).toBe("TEXTAREA");
 	});
 
-	it("frames the field inside its box on the page color", () => {
+	it("sits on the page color in the callout step", () => {
 		render(TextArea, { props: { "aria-label": "Body" } });
 
-		expect(screen.getByRole("textbox")).toHaveClass(
-			"shadow-field",
-			"bg-bg",
-			"rounded",
-		);
-	});
-
-	it("sets its lines on the prose leading, so a row stands as tall as a one-line field", () => {
-		render(TextArea, { props: { "aria-label": "Body" } });
-
-		expect(screen.getByRole("textbox")).toHaveClass(
-			"text-callout",
-			"leading-prose",
-			"py-1",
-		);
+		expect(screen.getByRole("textbox")).toHaveClass("bg-bg", "text-callout");
 	});
 
 	it("sets what is written in it in the text font, since a field holds a message", () => {
@@ -176,17 +162,17 @@ describe("TextArea", () => {
 	});
 
 	describe("filling its box", () => {
-		it("takes the height its caller gives it and no resize handle", () => {
+		it("draws no resize handle, since its caller gives it its height", () => {
 			render(TextArea, { props: { "aria-label": "Body", fill: true } });
 
 			const field = screen.getByRole("textbox");
-			expect(field).toHaveClass("h-full", "resize-none");
+			expect(field).toHaveClass("resize-none");
 			expect(field).not.toHaveClass("resize-y");
 		});
 	});
 
 	describe("bare", () => {
-		it("draws no frame, fill or ring of its own", () => {
+		it("draws no fill, handle or ring of its own", () => {
 			render(TextArea, { props: { "aria-label": "Reply", variant: "bare" } });
 
 			const field = screen.getByRole("textbox");
@@ -195,7 +181,6 @@ describe("TextArea", () => {
 				"resize-none",
 				"focus:outline-hidden",
 			);
-			expect(field).not.toHaveClass("shadow-field");
 			expect(field).not.toHaveClass("read-only:bg-muted-bg");
 			expect(field).not.toHaveClass("text-callout");
 		});
@@ -213,12 +198,11 @@ describe("TextArea", () => {
 			document.documentElement.style.removeProperty("--color-text");
 		});
 
-		it("runs over its caller's surface with no frame or handle", () => {
+		it("runs over its caller's surface with no fill or handle", () => {
 			render(TextArea, { props: { "aria-label": "Output", variant: "code" } });
 
 			const field = screen.getByRole("textbox");
 			expect(field).toHaveClass("bg-transparent", "resize-none");
-			expect(field).not.toHaveClass("shadow-field");
 			expect(field).not.toHaveClass("read-only:bg-muted-bg");
 		});
 

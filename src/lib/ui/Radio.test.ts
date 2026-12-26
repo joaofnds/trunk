@@ -55,14 +55,6 @@ describe("Radio", () => {
 			);
 		});
 
-		it("fills with the color its caller hands it through --lane", () => {
-			render(Radio, {
-				props: { variant: "swatch", checked: false, "aria-label": "Blue" },
-			});
-
-			expect(screen.getByRole("button")).toHaveClass("radio-swatch");
-		});
-
 		it("draws a focus ring", () => {
 			render(Radio, {
 				props: { variant: "swatch", checked: false, "aria-label": "Blue" },

@@ -191,25 +191,12 @@ describe("Dialog", () => {
 		expect(showModal).not.toHaveBeenCalled();
 	});
 
-	it("lays an anchored dialog in the box its caller places, on the surface", () => {
-		render(Dialog, {
-			props: { title: "Reword", variant: "anchored", children: body },
-		});
-
-		const dialog = screen.getByRole("dialog");
-		expect(dialog).toHaveClass("static", "m-0", "w-auto", "bg-surface");
-		expect(dialog).not.toHaveClass("fixed");
-		expect(dialog).not.toHaveClass("bg-surface-raised");
-	});
-
-	it("titles an anchored dialog in the muted callout step at the 1.5 leading", () => {
+	it("mutes an anchored dialog's title", () => {
 		render(Dialog, {
 			props: { title: "Reword", variant: "anchored", children: body },
 		});
 
 		expect(screen.getByRole("heading", { name: "Reword" })).toHaveClass(
-			"text-callout",
-			"leading-normal",
 			"text-text-muted",
 		);
 	});

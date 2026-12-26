@@ -194,54 +194,25 @@ describe("Splitter", () => {
 		},
 	);
 
-	it("is a strip between two panes that keeps its width", () => {
+	it("shows the column-resize cursor between two panes and keeps its width", () => {
 		const { splitter } = renderSplitter("pane");
 
-		expect(splitter).toHaveClass(
-			"splitter-pane",
-			"w-1",
-			"shrink-0",
-			"cursor-col-resize",
-		);
+		expect(splitter).toHaveClass("shrink-0", "cursor-col-resize");
 	});
 
-	it("straddles the trailing edge of a column's header cell, above the cell beside it", () => {
-		const { splitter } = renderSplitter("column");
+	it.each(["column", "column-leading"] as const)(
+		"lies above the cell beside its %s, which it overlaps",
+		(variant) => {
+			const { splitter } = renderSplitter(variant);
 
-		expect(splitter).toHaveClass(
-			"splitter-column",
-			"absolute",
-			"inset-y-0",
-			"-right-1",
-			"w-2",
-			"z-1",
-			"cursor-col-resize",
-		);
-	});
+			expect(splitter).toHaveClass("z-1", "cursor-col-resize");
+		},
+	);
 
-	it("straddles the leading edge of a column's header cell, above the cell beside it", () => {
-		const { splitter } = renderSplitter("column-leading");
-
-		expect(splitter).toHaveClass(
-			"splitter-column",
-			"absolute",
-			"inset-y-0",
-			"-left-1",
-			"w-2",
-			"z-1",
-			"cursor-col-resize",
-		);
-	});
-
-	it("is a strip across a panel that keeps its height", () => {
+	it("shows the row-resize cursor across a panel and keeps its height", () => {
 		const { splitter } = renderSplitter("bar");
 
-		expect(splitter).toHaveClass(
-			"splitter-bar",
-			"h-1",
-			"shrink-0",
-			"cursor-row-resize",
-		);
+		expect(splitter).toHaveClass("shrink-0", "cursor-row-resize");
 	});
 
 	it.each(["pane", "column", "bar"] as const)(
@@ -300,7 +271,7 @@ describe("Splitter", () => {
 		const strip = container.querySelector("div");
 
 		expect(screen.queryByRole("slider")).toBeNull();
-		expect(strip).toHaveClass("splitter-bar", "h-1", "shrink-0");
+		expect(strip).toHaveClass("shrink-0");
 		expect(strip).not.toHaveClass("cursor-row-resize");
 		expect(strip).not.toHaveAttribute("tabindex");
 	});

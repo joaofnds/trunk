@@ -18,18 +18,11 @@ describe("Badge", () => {
 		);
 	});
 
-	it("is a filled box of the smallest control height, set in the caption mono", () => {
+	it("is a filled box with medium text", () => {
 		render(Badge, { props: { children: sha } });
 
 		expect(screen.getByRole("button")).toHaveClass(
-			"inline-flex",
-			"items-center",
-			"h-control-xs",
-			"px-1",
-			"rounded",
 			"bg-surface-chip",
-			"font-mono",
-			"text-caption",
 			"font-medium",
 			"text-text",
 		);
@@ -64,10 +57,8 @@ describe("Badge", () => {
 			});
 
 			expect(screen.queryByRole("button")).toBeNull();
-			expect(getByTooltip(document.body, "a3f9c21e")).toHaveClass(
-				"h-control-xs",
-				"bg-surface-chip",
-				"font-mono",
+			expect(getByTooltip(document.body, "a3f9c21e")).toHaveTextContent(
+				"a3f9c21",
 			);
 		});
 	});

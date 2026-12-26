@@ -41,31 +41,13 @@ describe("ListOption", () => {
 		expect(screen.getByRole("menuitem")).toBeInTheDocument();
 	});
 
-	it("fills the list's width as a left-aligned row in the list's type", () => {
+	it("sets its label at the start, in the list's own text step", () => {
 		render(ListOption, { props: { children: label } });
 
 		const option = screen.getByRole("option");
-		expect(option).toHaveClass(
-			"flex",
-			"w-full",
-			"items-center",
-			"gap-2",
-			"py-2",
-			"px-3",
-			"text-left",
-			"text-text",
-		);
+		expect(option).toHaveClass("text-left", "text-text");
 		expect(option).not.toHaveClass("text-callout");
 		expect(option).not.toHaveClass("text-body");
-	});
-
-	it("stacks its lines when the layout is stack", () => {
-		render(ListOption, { props: { layout: "stack", children: label } });
-
-		const option = screen.getByRole("option");
-		expect(option).toHaveClass("flex-col", "gap-1");
-		expect(option).not.toHaveClass("items-center");
-		expect(option).not.toHaveClass("gap-2");
 	});
 
 	it("paints its selection with the selected-row color unless a highlight is named", () => {

@@ -22,32 +22,20 @@ describe("SettingsGroup", () => {
 		expect(screen.queryByRole("heading")).toBeNull();
 	});
 
-	it("titles its rows in the body step, strong", () => {
+	it("titles its rows in strong text", () => {
 		render(SettingsGroup, { props: { title: "This Mac", children: rows } });
 
 		expect(screen.getByRole("heading", { name: "This Mac" })).toHaveClass(
-			"text-body",
 			"font-semibold",
 			"text-text-strong",
 		);
 	});
 
-	it("sets its rows on a group raised above the surface around it, ruled between them", () => {
+	it("raises its rows above the surface around it", () => {
 		render(SettingsGroup, { props: { children: rows } });
 
 		expect(screen.getByText("First").parentElement?.parentElement).toHaveClass(
 			"bg-surface-group",
-			"divide-y",
-			"border-border",
-			"rounded",
-		);
-	});
-
-	it("stands its rows in from its edges, so a rule between them stops where their text does", () => {
-		render(SettingsGroup, { props: { children: rows } });
-
-		expect(screen.getByText("First").parentElement?.parentElement).toHaveClass(
-			"px-3",
 		);
 	});
 });

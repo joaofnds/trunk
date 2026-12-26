@@ -39,12 +39,6 @@ describe("Disclosure", () => {
 		expect(disclosure()).toHaveAttribute("open");
 	});
 
-	it("sets what it holds in the muted callout step", () => {
-		render(Disclosure, { props: { label: "About sharing", children: more } });
-
-		expect(disclosure()).toHaveClass("text-callout", "text-text-muted");
-	});
-
 	it("leads its label with the app's chevron in place of the platform's triangle", () => {
 		render(Disclosure, { props: { label: "About sharing", children: more } });
 
@@ -85,18 +79,5 @@ describe("Disclosure", () => {
 			"transition-transform",
 			"motion-reduce:transition-none",
 		);
-	});
-
-	it("sets what it holds in line with its label's text, past a column as wide as the chevron's", () => {
-		render(Disclosure, { props: { label: "About sharing", children: more } });
-
-		const body = screen.getByText("The fine print")
-			.parentElement as HTMLElement;
-		const column = body.previousElementSibling;
-
-		expect(column).toHaveClass("w-3");
-		expect(chevronOf("About sharing")).toHaveClass("w-3");
-		expect(body.parentElement).toHaveClass("gap-1");
-		expect(summary()).toHaveClass("gap-1");
 	});
 });

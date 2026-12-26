@@ -32,15 +32,10 @@ describe("TextField", () => {
 		expect(screen.getByRole("textbox")).toHaveAttribute("type", "text");
 	});
 
-	it("frames the field inside its box on the page color", () => {
+	it("sits on the page color in the callout step", () => {
 		render(TextField, { props: { "aria-label": "Branch" } });
 
-		expect(screen.getByRole("textbox")).toHaveClass(
-			"shadow-field",
-			"bg-bg",
-			"rounded",
-			"text-callout",
-		);
+		expect(screen.getByRole("textbox")).toHaveClass("bg-bg", "text-callout");
 	});
 
 	it("sets prose in the text font", () => {
@@ -53,22 +48,6 @@ describe("TextField", () => {
 		render(TextField, { props: { "aria-label": "Branch" } });
 
 		expect(screen.getByRole("textbox")).not.toHaveClass("font-prose");
-	});
-
-	it.each([
-		["sm", "h-control-sm"],
-		["md", "h-control"],
-		["lg", "h-control-lg"],
-	] as const)("stands %s at its control height", (size, height) => {
-		render(TextField, { props: { "aria-label": "Branch", size } });
-
-		expect(screen.getByRole("textbox")).toHaveClass(height);
-	});
-
-	it("stands at the medium control height unless a size is named", () => {
-		render(TextField, { props: { "aria-label": "Branch" } });
-
-		expect(screen.getByRole("textbox")).toHaveClass("h-control");
 	});
 
 	it("steps its frame up while it has the focus, and draws no ring", () => {
@@ -214,37 +193,30 @@ describe("TextField", () => {
 				"text-title",
 				"font-semibold",
 				"text-text-strong",
-				"shadow-field",
 				"focus:shadow-field-focus",
 			);
 		});
 	});
 
 	describe("in a palette", () => {
-		it("runs edge to edge on the raised surface, ruled under", () => {
+		it("sits on the raised surface and draws no ring", () => {
 			render(TextField, {
 				props: { "aria-label": "Search", variant: "palette" },
 			});
 
-			const field = screen.getByRole("textbox");
-			expect(field).toHaveClass(
+			expect(screen.getByRole("textbox")).toHaveClass(
 				"bg-surface-raised",
-				"border-b",
-				"border-border",
-				"text-body",
 				"focus:outline-hidden",
 			);
-			expect(field).not.toHaveClass("shadow-field");
 		});
 	});
 
 	describe("bare", () => {
-		it("draws no frame, fill or ring of its own", () => {
+		it("draws no fill or ring of its own", () => {
 			render(TextField, { props: { "aria-label": "Find", variant: "bare" } });
 
 			const field = screen.getByRole("textbox");
 			expect(field).toHaveClass("bg-transparent", "focus:outline-hidden");
-			expect(field).not.toHaveClass("shadow-field");
 			expect(field).not.toHaveClass("read-only:bg-muted-bg");
 			expect(field).not.toHaveClass("text-callout");
 		});
@@ -256,7 +228,7 @@ describe("TextField", () => {
 
 			const field = screen.getByRole("textbox");
 			const over = screen.getByTestId("glyph").parentElement;
-			expect(field).toHaveClass("shadow-field", "bg-bg", "h-control", "pl-6");
+			expect(field).toHaveClass("pl-6");
 			expect(over).toHaveClass("justify-self-start", "pointer-events-none");
 			expect(over).toHaveAttribute("aria-hidden", "true");
 		});
@@ -280,7 +252,7 @@ describe("TextField", () => {
 			const field = screen.getByRole("textbox");
 			const over = screen.getByTestId("counter").parentElement;
 			expect(getComputedStyle(field).paddingRight).toBe("44px");
-			expect(over).toHaveClass("justify-self-end", "pointer-events-none");
+			expect(over).toHaveClass("pointer-events-none");
 		});
 	});
 

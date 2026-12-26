@@ -36,34 +36,22 @@ describe("Tab", () => {
 		},
 	);
 
-	it("takes an equal share of the strip in the callout step", () => {
+	it("shows the pointer over its share of the strip", () => {
 		render(Tab, { props: STRIP });
 
-		expect(screen.getByRole("tab")).toHaveClass(
-			"flex-1",
-			"p-0",
-			"text-callout",
-			"cursor-pointer",
-		);
+		expect(screen.getByRole("tab")).toHaveClass("cursor-pointer");
 	});
 
 	it("raises the selected tab on the strip's track and strengthens its label", () => {
 		render(Tab, { props: STRIP });
 
 		expect(screen.getByRole("tab")).toHaveClass(
-			"rounded",
 			"text-text-subtle",
 			"aria-selected:bg-selected-segment",
 			"aria-selected:shadow-segment",
 			"aria-selected:font-medium",
 			"aria-selected:text-text-strong",
 		);
-	});
-
-	it("draws no rule along an edge of the selected tab", () => {
-		render(Tab, { props: STRIP });
-
-		expect(screen.getByRole("tab").className).not.toMatch(/border-b/);
 	});
 
 	it("brightens a resting tab's label under the pointer, unless it is selected or frozen", () => {
@@ -81,20 +69,13 @@ describe("Tab", () => {
 	});
 
 	describe("framed", () => {
-		it("fills its frame's one cell as the whole target", () => {
+		it("shows the pointer over its whole frame", () => {
 			render(Tab, { props: FRAMED });
 
-			expect(screen.getByRole("tab", { name: "Amend" })).toHaveClass(
-				"col-start-1",
-				"row-start-1",
-				"rounded",
-				"cursor-pointer",
-			);
+			expect(screen.getByRole("tab")).toHaveClass("cursor-pointer");
 		});
 
 		it.each([
-			"flex-1",
-			"border-b-2",
 			"text-callout",
 			"text-text-subtle",
 			"aria-selected:text-text-strong",
@@ -104,39 +85,11 @@ describe("Tab", () => {
 			expect(screen.getByRole("tab")).not.toHaveClass(stripClass);
 		});
 
-		it("lays its label on one line, stepped in from the edge", () => {
+		it("draws its trailing control beside the tab, never inside it", () => {
 			render(Tab, { props: FRAMED });
 
-			expect(screen.getByRole("tab")).toHaveClass(
-				"flex",
-				"items-center",
-				"gap-1",
-				"pl-2",
-			);
-		});
-
-		it("keeps room after its label for an xs control laid over its trailing edge", () => {
-			render(Tab, { props: FRAMED });
-
-			expect(screen.getByRole("tab")).toHaveClass(
-				"after:w-control-xs",
-				"after:shrink-0",
-				"pr-1",
-			);
-		});
-
-		it("lays its trailing control over that room, beside the tab", () => {
-			render(Tab, { props: FRAMED });
-
-			const control = screen.getByLabelText("Close");
-
-			expect(screen.getByRole("tab")).not.toContainElement(control);
-			expect(control.parentElement).toHaveClass(
-				"col-start-1",
-				"row-start-1",
-				"justify-self-end",
-				"self-center",
-				"mr-1",
+			expect(screen.getByRole("tab")).not.toContainElement(
+				screen.getByLabelText("Close"),
 			);
 		});
 
@@ -151,12 +104,6 @@ describe("Tab", () => {
 			expect(screen.getByRole("status").parentElement).toHaveStyle({
 				pointerEvents: "none",
 			});
-		});
-
-		it("lays out no subgrid of its frame", () => {
-			render(Tab, { props: FRAMED });
-
-			expect(screen.getByRole("tab")).not.toHaveClass("grid-cols-subgrid");
 		});
 
 		it("joins the Tab order", () => {

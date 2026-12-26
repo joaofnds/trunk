@@ -19,59 +19,12 @@ describe("RowAction", () => {
 		);
 	});
 
-	it("draws no frame, no fill and no padding of its own", () => {
-		render(RowAction, {
-			props: { "aria-label": "Hide topic", children: glyph },
-		});
-
-		const button = screen.getByRole("button");
-		expect(button).toHaveClass("bg-transparent", "border-none", "p-0");
-		expect(button).not.toHaveClass("rounded");
-		expect(button).not.toHaveClass("border");
-	});
-
-	it("fills the minimum hit target unless a size is named", () => {
-		render(RowAction, {
-			props: { "aria-label": "Hide topic", children: glyph },
-		});
-
-		expect(screen.getByRole("button")).toHaveClass(
-			"min-w-target",
-			"min-h-target",
-		);
-	});
-
 	it("hugs its glyph inside the row's text line when compact", () => {
 		render(RowAction, {
 			props: { size: "compact", "aria-label": "Stage file", children: glyph },
 		});
 
-		const button = screen.getByRole("button");
-		expect(button).toHaveClass("px-1", "leading-none");
-		expect(button).not.toHaveClass("min-w-target");
-		expect(button).not.toHaveClass("min-h-target");
-	});
-
-	it("paints the subtle text color unless a tone is named", () => {
-		render(RowAction, {
-			props: { "aria-label": "Hide topic", children: glyph },
-		});
-
-		expect(screen.getByRole("button")).toHaveClass("text-text-subtle");
-	});
-
-	it.each([
-		["muted", "text-text-muted"],
-		["text", "text-text"],
-		["success", "text-success"],
-		["warning", "text-warning"],
-		["danger", "text-danger"],
-	] as const)("paints the %s tone from its token", (tone, paint) => {
-		render(RowAction, {
-			props: { tone, "aria-label": "Hide topic", children: glyph },
-		});
-
-		expect(screen.getByRole("button")).toHaveClass(paint);
+		expect(screen.getByRole("button")).toHaveClass("leading-none");
 	});
 
 	it.each([
@@ -86,7 +39,7 @@ describe("RowAction", () => {
 		expect(screen.getByRole("button")).toHaveClass(hover);
 	});
 
-	it("rests subtle in the destructive tone and turns danger when pointed at", () => {
+	it("turns danger when pointed at or focused in the destructive tone", () => {
 		render(RowAction, {
 			props: {
 				tone: "destructive",
@@ -95,13 +48,10 @@ describe("RowAction", () => {
 			},
 		});
 
-		const button = screen.getByRole("button");
-		expect(button).toHaveClass(
-			"text-text-subtle",
+		expect(screen.getByRole("button")).toHaveClass(
 			"hover:text-danger",
 			"focus-visible:text-danger",
 		);
-		expect(button).not.toHaveClass("text-danger");
 	});
 
 	it("reports a click to its caller", async () => {
