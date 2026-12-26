@@ -1,11 +1,11 @@
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::git_path::GitPath;
 use trunk_git::rev_spec::RevSpec;
 
 use crate::commands::on_repository::blocking;
 use crate::commands::shown_side::shown_of;
 use crate::file_history::starts::{FileStart, below, file_starts};
-use crate::git_path::GitPath;
 use crate::press_turn::{Press, in_turn};
 use crate::repo_path::RepoPath;
 use crate::shown_side::Side;

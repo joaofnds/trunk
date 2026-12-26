@@ -9,7 +9,6 @@ use super::{
 };
 use crate::activity::UpdatePermit;
 use crate::blame::{Detection, IgnoreLists};
-use crate::git_path::GitPath;
 use crate::merge_editor::{ConfirmedFile, MergeBaseSelection, MergeReadPurpose};
 use crate::operation::commit::NewMessage;
 use crate::operation::interactive_rebase::{RebasePreviewTarget, RebaseSource, RebaseTodoAction};
@@ -22,6 +21,7 @@ use crate::state::GraphRevision;
 use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
+use trunk_git::git_path::GitPath;
 use trunk_git::graph_input::RefVisibility;
 use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;

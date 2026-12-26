@@ -1,5 +1,6 @@
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::git_path::GitPath;
 use trunk_git::line_origin::{OriginOptions, Refusal};
 use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;
@@ -9,7 +10,6 @@ use super::on_repository::blocking;
 use super::shown_side::shown_of;
 use crate::blame::line_credit::{CreditQuery, LineCredits, credit};
 use crate::blame::{Detection, IgnoreLists, RememberedBlames};
-use crate::git_path::GitPath;
 use crate::press_turn::{Press, in_turn};
 use crate::repo_path::RepoPath;
 use crate::shown_lines::ShownLines;
@@ -31,7 +31,7 @@ pub(crate) async fn line_credits<R: Runtime>(
     remembered: State<'_, RememberedBlames>,
     app: AppHandle<R>,
 ) -> Result<LineCredits, TrunkError> {
-    let GitPath::Text(file_path) = file_path else {
+    let Some(file_path) = file_path.as_text().map(str::to_owned) else {
         return Ok(LineCredits::Refused {
             reason: Refusal::PathNotUtf8,
         });

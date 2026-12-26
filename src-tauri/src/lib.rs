@@ -26,7 +26,6 @@ mod file_labels;
 pub mod file_status;
 mod folder;
 mod fonts;
-mod git_path;
 pub mod headless;
 mod history_git;
 mod idle;

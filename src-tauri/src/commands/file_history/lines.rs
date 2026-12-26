@@ -1,13 +1,13 @@
 use tauri::State;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 use trunk_git::history_start::HistoryStart;
 use trunk_git::line_span::LineSpan;
 
 use super::PAGE;
 use crate::file_history::line_history::{LineHistory, LineHistoryQuery};
 use crate::file_history::page::Page;
-use crate::git_path::GitPath;
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 

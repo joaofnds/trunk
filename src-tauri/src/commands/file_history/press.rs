@@ -1,5 +1,6 @@
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::git_path::GitPath;
 use trunk_git::line_origin::{OriginOptions, Refusal};
 use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;
@@ -8,7 +9,6 @@ use trunk_git::rev_spec::RevSpec;
 use crate::commands::on_repository::blocking;
 use crate::commands::shown_side::shown_of;
 use crate::file_history::press::{HistoryPress, press_of};
-use crate::git_path::GitPath;
 use crate::press_turn::{Press, in_turn};
 use crate::repo_path::RepoPath;
 use crate::shown_lines::ShownLines;
@@ -27,7 +27,7 @@ pub(crate) async fn history_press<R: Runtime>(
     state: State<'_, RepoState>,
     app: AppHandle<R>,
 ) -> Result<HistoryPress, TrunkError> {
-    let GitPath::Text(file_path) = file_path else {
+    let Some(file_path) = file_path.as_text().map(str::to_owned) else {
         return Ok(HistoryPress::Refused {
             reason: Refusal::PathNotUtf8,
         });

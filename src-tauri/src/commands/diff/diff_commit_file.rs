@@ -2,10 +2,10 @@ use tauri::State;
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 
 use super::on_repository;
 use crate::file_diff::{FileDiff, commit_file};
-use crate::git_path::GitPath;
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 

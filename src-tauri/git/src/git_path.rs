@@ -1,16 +1,48 @@
 use std::collections::HashSet;
 use std::path::Path;
 
+use serde::{Deserialize, Deserializer};
+use ts_rs::TS;
+
 use crate::error::{Code, TrunkError};
 
 /// A path from the repository's root as git holds it, bytes that need not be UTF-8.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, TS)]
+#[ts(as = "SentPath")]
 pub struct GitPath(Vec<u8>);
 
 impl GitPath {
     #[must_use]
     pub fn as_bytes(&self) -> &[u8] {
         &self.0
+    }
+
+    #[must_use]
+    pub fn as_text(&self) -> Option<&str> {
+        std::str::from_utf8(&self.0).ok()
+    }
+}
+
+impl AsRef<[u8]> for GitPath {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+/// The window sends a path's text, or its bytes where the text it shows escapes some.
+#[derive(Deserialize, TS)]
+#[serde(untagged)]
+enum SentPath {
+    Text(String),
+    Bytes(Vec<u8>),
+}
+
+impl<'de> Deserialize<'de> for GitPath {
+    fn deserialize<D: Deserializer<'de>>(sent: D) -> Result<Self, D::Error> {
+        Ok(Self(match SentPath::deserialize(sent)? {
+            SentPath::Text(path) => path.into_bytes(),
+            SentPath::Bytes(bytes) => bytes,
+        }))
     }
 }
 
@@ -91,3 +123,6 @@ pub fn display_old_git_path(bytes: Option<&[u8]>) -> (Option<String>, Option<Vec
         .map(display_git_path)
         .map_or((None, None), |(label, raw)| (Some(label), raw))
 }
+
+#[cfg(test)]
+mod tests;
