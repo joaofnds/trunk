@@ -1,8 +1,7 @@
-use std::time::SystemTime;
-
 use git2::{Index, Repository};
 
 use crate::error::{Code, TrunkError};
+use crate::index_file::IndexFile;
 use crate::write_gate;
 
 const TRIES: usize = 3;
@@ -33,7 +32,7 @@ pub(crate) fn change_index_in_turn(
 ) -> Result<(), TrunkError> {
     let mut index = repo.index()?;
 
-    let written = change_and_write(&mut index, change);
+    let written = change_and_write(repo, &mut index, change);
     if written.is_err() {
         index.read(true)?;
     }
@@ -42,15 +41,16 @@ pub(crate) fn change_index_in_turn(
 }
 
 fn change_and_write(
+    repo: &Repository,
     index: &mut Index,
     change: impl Fn(&mut Index) -> Result<(), TrunkError>,
 ) -> Result<(), TrunkError> {
     for _ in 0..TRIES {
-        let before = version_on_disk(index);
+        let before = IndexFile::of(repo);
         index.read(true)?;
         change(index)?;
 
-        if version_on_disk(index) == before {
+        if IndexFile::of(repo) == before {
             return Ok(index.write()?);
         }
     }
@@ -61,8 +61,5 @@ fn change_and_write(
     ))
 }
 
-fn version_on_disk(index: &Index) -> Option<(SystemTime, u64)> {
-    let file = std::fs::metadata(index.path()?).ok()?;
-
-    Some((file.modified().ok()?, file.len()))
-}
+#[cfg(all(test, unix))]
+mod tests;
