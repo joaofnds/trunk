@@ -3,7 +3,7 @@ use crate::shown_file::ShownFile;
 use crate::shown_file::test_sides::{
     STAGED, UNSTAGED, link_tree, origins, refusal, signature, stage_entry, write,
 };
-use crate::test_repo::{commit_files, fixture, head_commit, stage};
+use crate::test_repo::{commit_files, commit_tree, fixture, head_commit, stage};
 use git2::build::CheckoutBuilder;
 use std::fs;
 use std::path::Path;
@@ -15,10 +15,8 @@ fn refuses_a_submodule() {
     let head = repo.find_commit(head_commit(&repo)).unwrap();
     let mut tree = repo.treebuilder(Some(&head.tree().unwrap())).unwrap();
     tree.insert("module", head.id(), 0o160_000).unwrap();
-    let tree = repo.find_tree(tree.write().unwrap()).unwrap();
-    let commit = repo
-        .commit(None, &signature(), &signature(), "gitlink", &tree, &[&head])
-        .unwrap();
+    let tree = tree.write().unwrap();
+    let commit = commit_tree(&repo, tree, &[head.id()], &signature(), "gitlink");
 
     assert_eq!(
         refusal(&repo, ShownFile::Commit(commit), "module"),

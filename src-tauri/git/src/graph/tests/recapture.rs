@@ -1,12 +1,12 @@
-use std::path::Path;
 use std::sync::Arc;
 
 use git2::build::CheckoutBuilder;
-use git2::{Commit, Oid, Repository};
+use git2::{Oid, Repository};
 
 use super::super::{CommitMemo, capture, capture_remembering};
 use super::history::{generated_history, main_tip, signature};
 use crate::graph_input::{CapturedGraph, GraphSource};
+use crate::test_repo::{commit_beside, commit_files_as};
 
 fn committed(source: &GraphSource) -> String {
     serde_json::to_string(&CapturedGraph::from_source(source)).unwrap()
@@ -21,33 +21,15 @@ fn remembering(repo: &mut Repository, memo: &CommitMemo) -> String {
 }
 
 fn commit_on(repo: &Repository, message: &str, parents: &[Oid]) -> Oid {
-    let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
-    let tree = repo.find_tree(tree_oid).unwrap();
-    let parents: Vec<Commit> = parents
-        .iter()
-        .map(|&oid| repo.find_commit(oid).unwrap())
-        .collect();
-    let parents: Vec<&Commit> = parents.iter().collect();
-    let sig = signature(9_000_000);
-
-    repo.commit(None, &sig, &sig, message, &tree, &parents)
-        .unwrap()
+    commit_beside(repo, parents, &[], &signature(9_000_000), message)
 }
 
 fn on_main_with_a_file(repo: &Repository) {
     repo.set_head("refs/heads/main").unwrap();
     repo.checkout_head(Some(CheckoutBuilder::new().force()))
         .unwrap();
-    let workdir = repo.workdir().unwrap();
-    std::fs::write(workdir.join("work.txt"), "work").unwrap();
-    let mut index = repo.index().unwrap();
-    index.add_path(Path::new("work.txt")).unwrap();
-    index.write().unwrap();
-    let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-    let head = repo.find_commit(main_tip(repo)).unwrap();
-    let sig = signature(9_000_000);
-    repo.commit(Some("HEAD"), &sig, &sig, "add work", &tree, &[&head])
-        .unwrap();
+    let work = [("work.txt", Some("work"))];
+    commit_files_as(repo, &work, &signature(9_000_000), "add work");
 }
 
 fn stash_an_edit(repo: &mut Repository) {

@@ -15,10 +15,10 @@ pub(super) mod continuations;
 pub(super) mod merges;
 pub(super) mod stashes;
 
-use std::path::Path;
-
 use git2::{Oid, Repository};
 use tempfile::TempDir;
+
+use crate::test_repo::{commit_tree, stage};
 
 pub(super) type Shape = (TempDir, Repository);
 
@@ -66,7 +66,7 @@ impl History {
     }
 
     pub(super) fn stage(&self, file: &str, content: &str) {
-        stage(&self.repo, file, content);
+        stage(&self.repo, &[(file, content)]);
     }
 
     pub(super) fn stash(&mut self, secs: i64, message: &str) -> Oid {
@@ -126,32 +126,13 @@ impl Branch<'_> {
         (file, content): (&str, &str),
         parents: &[Oid],
     ) -> Oid {
-        let tree = stage(self.repo, file, content).write_tree().unwrap();
-        let tree = self.repo.find_tree(tree).unwrap();
-        let sig = sig_at(secs);
-        let parents: Vec<_> = parents
-            .iter()
-            .map(|parent| self.repo.find_commit(*parent).unwrap())
-            .collect();
-
+        stage(self.repo, &[(file, content)]);
+        let tree = self.repo.index().unwrap().write_tree().unwrap();
+        let commit = commit_tree(self.repo, tree, parents, &sig_at(secs), summary);
         self.repo
-            .commit(
-                Some(self.refname),
-                &sig,
-                &sig,
-                summary,
-                &tree,
-                &parents.iter().collect::<Vec<_>>(),
-            )
-            .unwrap()
+            .reference(self.refname, commit, true, "commit")
+            .unwrap();
+
+        commit
     }
-}
-
-fn stage(repo: &Repository, file: &str, content: &str) -> git2::Index {
-    std::fs::write(repo.workdir().unwrap().join(file), content).unwrap();
-    let mut index = repo.index().unwrap();
-    index.add_path(Path::new(file)).unwrap();
-    index.write().unwrap();
-
-    index
 }

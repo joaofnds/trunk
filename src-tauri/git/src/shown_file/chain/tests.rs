@@ -7,7 +7,9 @@ use crate::shown_file::test_sides::{
     STAGED, UNSTAGED, UNTRACKED, commit_beside_head, held, origins, refusal, signature,
     staged_rename_from_latin1, write,
 };
-use crate::test_repo::{commit_files, fixture, head_commit, skip_worktree, stage, stage_move};
+use crate::test_repo::{
+    commit_beside, commit_files, fixture, head_commit, skip_worktree, stage, stage_move,
+};
 use std::path::Path;
 
 #[test]
@@ -212,16 +214,8 @@ fn writes_a_stat_clean_file_a_text_attribute_renormalizes_by_unstaged() {
 #[test]
 fn writes_every_line_of_a_snapshot_with_no_parent_by_the_review() {
     let (_dir, repo) = fixture();
-    let tree = {
-        let mut builder = repo.treebuilder(None).unwrap();
-        builder
-            .insert("f", repo.blob(b"a\nb\n").unwrap(), 0o100_644)
-            .unwrap();
-        repo.find_tree(builder.write().unwrap()).unwrap()
-    };
-    let snapshot = repo
-        .commit(None, &signature(), &signature(), "root", &tree, &[])
-        .unwrap();
+    let files = [("f", Some("a\nb\n"))];
+    let snapshot = commit_beside(&repo, &[], &files, &signature(), "root");
 
     let kept = LineOrigin::Written(UncommittedChange::KeptByReview);
     assert_eq!(

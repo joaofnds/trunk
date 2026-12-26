@@ -1,44 +1,23 @@
 mod ahead_behind;
 mod remote_branches;
 
-use std::path::Path;
-
 use git2::{Oid, Repository, Signature, StashFlags};
 use tempfile::TempDir;
 
 use super::{AheadBehindMemo, Head, LocalBranch, RemoteTrackingBranch, Stash, Tag, list};
 use crate::remote_name::RemoteName;
-use crate::test_repo::add_to_config;
+use crate::test_repo::{add_to_config, by, commit_files_as, head_commit};
 
 const COMMITTED_AT: i64 = 1_700_000_000;
 
 fn signature() -> Signature<'static> {
-    Signature::new(
-        "Fixture",
-        "fixture@example.invalid",
-        &git2::Time::new(COMMITTED_AT, 0),
-    )
-    .unwrap()
+    by("Fixture", COMMITTED_AT)
 }
 
 fn commit_file(repo: &Repository, name: &str, contents: &str) -> Oid {
-    std::fs::write(repo.workdir().unwrap().join(name), contents).unwrap();
-    let mut index = repo.index().unwrap();
-    index.add_path(Path::new(name)).unwrap();
-    index.write().unwrap();
-    let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-    let parent = repo.head().ok().and_then(|head| head.peel_to_commit().ok());
-    let parents: Vec<&git2::Commit<'_>> = parent.iter().collect();
+    commit_files_as(repo, &[(name, Some(contents))], &signature(), name);
 
-    repo.commit(
-        Some("HEAD"),
-        &signature(),
-        &signature(),
-        name,
-        &tree,
-        &parents,
-    )
-    .unwrap()
+    head_commit(repo)
 }
 
 fn tag_annotated(repo: &Repository, name: &str, commit: Oid) {

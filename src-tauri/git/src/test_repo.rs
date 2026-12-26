@@ -1,5 +1,6 @@
 mod assertions;
 mod builder;
+mod commits;
 #[cfg(unix)]
 mod fifo;
 mod git;
@@ -24,10 +25,13 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 
 use git2::build::CheckoutBuilder;
-use git2::{IndexEntry, IndexEntryExtendedFlag, Oid, Repository, Signature, Time};
+use git2::{IndexEntry, IndexEntryExtendedFlag, Oid, Repository};
 use tempfile::TempDir;
 
 pub use builder::{RemoteCommit, RepositoryBuilder};
+pub use commits::{
+    by, commit_beside, commit_files, commit_files_as, commit_index, commit_tree, head_commit,
+};
 #[cfg(unix)]
 pub use fifo::make_fifo;
 pub use git::git;
@@ -86,74 +90,12 @@ pub fn delete_loose_object(repo: &Repository, oid: Oid) {
     fs::remove_file(&loose).unwrap_or_else(|e| panic!("removing {}: {e}", loose.display()));
 }
 
-/// Writes each `(name, Some(contents))`, removes each `(name, None)`, stages it all
-/// and commits it on HEAD.
-///
-/// # Panics
-///
-/// When the temporary directory or a write to it fails.
-pub fn commit_files(repo: &Repository, files: &[(&str, Option<&str>)]) {
-    let signature = Signature::new("Fixture", "fixture@example.invalid", &Time::new(0, 0)).unwrap();
-
-    commit_files_as(repo, files, &signature, "change");
-}
-
-/// # Panics
-///
-/// When the temporary directory or a write to it fails.
-pub fn commit_files_as(
-    repo: &Repository,
-    files: &[(&str, Option<&str>)],
-    signature: &Signature<'_>,
-    message: &str,
-) {
-    let workdir = repo.workdir().unwrap();
-    let mut index = repo.index().unwrap();
-    for &(name, contents) in files {
-        if let Some(contents) = contents {
-            fs::write(workdir.join(name), contents).unwrap();
-            index.add_path(Path::new(name)).unwrap();
-        } else {
-            fs::remove_file(workdir.join(name)).unwrap();
-            index.remove_path(Path::new(name)).unwrap();
-        }
-    }
-    index.write().unwrap();
-    let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-    let parent = repo.head().ok().and_then(|head| head.peel_to_commit().ok());
-    let parents: Vec<&git2::Commit<'_>> = parent.iter().collect();
-
-    repo.commit(Some("HEAD"), signature, signature, message, &tree, &parents)
-        .unwrap();
-}
-
-/// # Panics
-///
-/// When `name` holds a character git refuses in a signature.
-#[must_use]
-pub fn by(name: &str, seconds: i64) -> Signature<'static> {
-    Signature::new(
-        name,
-        &format!("{name}@example.invalid"),
-        &Time::new(seconds, 0),
-    )
-    .unwrap()
-}
-
 /// # Panics
 ///
 /// When the file is missing or its permissions will not change.
 #[cfg(unix)]
 pub fn make_executable(path: &Path) {
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
-}
-
-/// # Panics
-///
-/// When HEAD does not point at a commit.
-#[must_use]
-pub fn head_commit(repo: &Repository) -> Oid {
-    repo.head().unwrap().peel_to_commit().unwrap().id()
 }
 
 /// # Panics

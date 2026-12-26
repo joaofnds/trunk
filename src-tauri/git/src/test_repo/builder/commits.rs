@@ -1,26 +1,3 @@
-pub(super) fn head_commit(repo: &git2::Repository) -> Option<git2::Commit<'_>> {
-    match repo.head() {
-        Ok(head) => Some(head.peel_to_commit().unwrap()),
-        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => None,
-        Err(error) => panic!("HEAD is unreadable: {error}"),
-    }
-}
-
-pub(super) fn commit_index(
-    repo: &git2::Repository,
-    index: &mut git2::Index,
-    sig: &git2::Signature<'_>,
-    message: &str,
-    parent: Option<&git2::Commit<'_>>,
-) -> git2::Oid {
-    let tree_oid = index.write_tree().unwrap();
-    let tree = repo.find_tree(tree_oid).unwrap();
-    let parents: Vec<&git2::Commit> = parent.into_iter().collect();
-
-    repo.commit(None, sig, sig, message, &tree, &parents)
-        .unwrap()
-}
-
 /// Move HEAD's branch to `tip`, logging each commit since its old tip in HEAD's reflog as
 /// `git commit` does, since Undo reads that log to tell a commit from a checkout.
 pub(super) fn write_branch(repo: &git2::Repository, tip: git2::Oid) {

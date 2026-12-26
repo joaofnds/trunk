@@ -1,39 +1,21 @@
 use std::fs;
-use std::path::Path;
+
+use git2::{Oid, Repository};
 use tempfile::TempDir;
 
-#[must_use]
-pub(crate) fn sig() -> git2::Signature<'static> {
-    git2::Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()
-}
+use crate::test_repo::{commit_files, fixture, head_commit, stage};
 
 /// # Panics
 ///
 /// When the temporary directory or any git write fails.
 #[must_use]
-pub fn with_three_revs() -> (TempDir, git2::Repository, git2::Oid) {
-    let dir = TempDir::new().unwrap();
-    let repo = git2::Repository::init(dir.path()).unwrap();
+pub fn with_three_revs() -> (TempDir, Repository, Oid) {
+    let (dir, repo) = fixture();
 
-    fs::write(dir.path().join("doc.md"), b"committed").unwrap();
-    let commit_oid = {
-        let mut index = repo.index().unwrap();
-        index.add_path(Path::new("doc.md")).unwrap();
-        index.write().unwrap();
-        let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-        let s = sig();
-        repo.commit(Some("HEAD"), &s, &s, "initial", &tree, &[])
-            .unwrap()
-    };
-
-    fs::write(dir.path().join("doc.md"), b"staged").unwrap();
-    {
-        let mut index = repo.index().unwrap();
-        index.add_path(Path::new("doc.md")).unwrap();
-        index.write().unwrap();
-    }
-
+    commit_files(&repo, &[("doc.md", Some("committed"))]);
+    stage(&repo, &[("doc.md", "staged")]);
     fs::write(dir.path().join("doc.md"), b"workdir").unwrap();
 
-    (dir, repo, commit_oid)
+    let committed = head_commit(&repo);
+    (dir, repo, committed)
 }

@@ -6,8 +6,8 @@ use git2::Repository;
 
 #[cfg(all(test, unix))]
 use super::PausedHook;
-use super::by;
 use super::repository::TestRepository;
+use super::{by, commit_index};
 use crate::error::TrunkError;
 use crate::write_gate;
 
@@ -161,20 +161,7 @@ pub fn unstage_everything(repo: &Repository) {
 
 /// # Panics
 ///
-/// When HEAD names no commit, or a write fails.
+/// When a write to the repository fails.
 pub fn commit_what_is_staged(repo: &Repository) {
-    let tree = repo
-        .find_tree(repo.index().unwrap().write_tree().unwrap())
-        .unwrap();
-    let parent = repo.head().unwrap().peel_to_commit().unwrap();
-    let writer = by("Leo", 100);
-    repo.commit(
-        Some("HEAD"),
-        &writer,
-        &writer,
-        "Committed meanwhile",
-        &tree,
-        &[&parent],
-    )
-    .unwrap();
+    commit_index(repo, &by("Leo", 100), "Committed meanwhile");
 }

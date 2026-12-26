@@ -1,4 +1,4 @@
-use git2::{Commit, Oid, Repository, Signature, Time};
+use git2::{Commit, Oid, Repository, Signature};
 use tempfile::TempDir;
 
 struct Seeded(u64);
@@ -17,7 +17,7 @@ impl Seeded {
 }
 
 pub(super) fn signature(seconds: i64) -> Signature<'static> {
-    Signature::new("Fixture", "fixture@example.invalid", &Time::new(seconds, 0)).unwrap()
+    crate::test_repo::by("Fixture", seconds)
 }
 
 pub(super) fn generated_history(seed: u64) -> (TempDir, Repository) {

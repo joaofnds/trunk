@@ -1,31 +1,18 @@
-use super::*;
 use std::fs;
+
+use git2::Repository;
 use tempfile::TempDir;
 
-fn sig() -> git2::Signature<'static> {
-    git2::Signature::new("Test", "test@example.com", &git2::Time::new(0, 0)).unwrap()
-}
+use super::*;
+use crate::test_repo::RepositoryBuilder;
 
-fn repo_tracking(files: &[(&str, &str)]) -> (TempDir, git2::Repository) {
-    let dir = TempDir::new().unwrap();
-    let repo = git2::Repository::init(dir.path()).unwrap();
-
-    {
-        let mut index = repo.index().unwrap();
-        for (path, content) in files {
-            let full = dir.path().join(path);
-            if let Some(parent) = full.parent() {
-                fs::create_dir_all(parent).unwrap();
-            }
-            fs::write(&full, content).unwrap();
-            index.add_path(std::path::Path::new(path)).unwrap();
-        }
-        index.write().unwrap();
-        let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-        let s = sig();
-        repo.commit(Some("HEAD"), &s, &s, "initial", &tree, &[])
-            .unwrap();
+fn repo_tracking(files: &[(&str, &str)]) -> (TempDir, Repository) {
+    let mut builder = RepositoryBuilder::new();
+    for (path, content) in files {
+        builder.with_file(path, content);
     }
+    let dir: TempDir = builder.with_commit("initial").build();
+    let repo = Repository::open(dir.path()).unwrap();
 
     (dir, repo)
 }

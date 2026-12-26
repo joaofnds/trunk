@@ -3,18 +3,13 @@ use std::os::unix::process::CommandExt;
 use std::process::{Command, Stdio};
 
 use super::ProcessGroup;
-use crate::test_repo::by;
+use crate::test_repo::{by, commit_beside};
 
 #[test]
 fn a_stopped_git_removes_the_lock_files_it_holds() {
     let temp = tempfile::tempdir().unwrap();
     let repo = git2::Repository::init_bare(temp.path()).unwrap();
-    let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
-    let tree = repo.find_tree(tree_oid).unwrap();
-    let signature = by("Mia", 100);
-    let oid = repo
-        .commit(None, &signature, &signature, "Initial", &tree, &[])
-        .unwrap();
+    let oid = commit_beside(&repo, &[], &[], &by("Mia", 100), "Initial");
     let mut child = Command::new("git")
         .args(["update-ref", "--stdin"])
         .current_dir(temp.path())

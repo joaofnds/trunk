@@ -16,6 +16,7 @@ mod walk;
 
 use super::*;
 use crate::graph_input::RefVisibility;
+use crate::test_repo::{by, commit_files_as, head_commit};
 
 #[test]
 fn capture_observes_worktree_after_refs() {
@@ -23,26 +24,9 @@ fn capture_observes_worktree_after_refs() {
     let mut repo = git2::Repository::init(directory.path()).unwrap();
     let config = git2::Config::open(&repo.path().join("config")).unwrap();
     repo.set_config(&config).unwrap();
-    let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
-    let tree = repo.find_tree(tree_oid).unwrap();
-    let signature = git2::Signature::new(
-        "Fixture",
-        "fixture@example.invalid",
-        &git2::Time::new(1_000, 0),
-    )
-    .unwrap();
-    let oid = repo
-        .commit(
-            Some("refs/heads/main"),
-            &signature,
-            &signature,
-            "initial",
-            &tree,
-            &[],
-        )
-        .unwrap();
-    drop(tree);
     repo.set_head("refs/heads/main").unwrap();
+    commit_files_as(&repo, &[], &by("Fixture", 1_000), "initial");
+    let oid = head_commit(&repo);
 
     let captured = capture_with_worktree_reader(&mut repo, &CommitMemo::default(), |repo| {
         std::fs::write(repo.workdir().unwrap().join("late.txt"), "late work").unwrap();

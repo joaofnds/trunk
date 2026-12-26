@@ -1,10 +1,12 @@
 use std::path::Path;
 
 use super::clock::{Clock, pinned_signature};
-use super::commits::{commit_index, head_commit, write_branch};
+use super::commits::write_branch;
 use super::refs;
+use crate::test_repo::commits::born_head;
 #[cfg(unix)]
 use crate::test_repo::make_executable;
+use crate::test_repo::{commit_beside, commit_tree};
 
 pub(super) enum BuildStep {
     WriteFile {
@@ -194,11 +196,9 @@ impl<'a> Build<'a> {
             }
         }
 
-        let parent = self.unwritten_tip.map_or_else(
-            || head_commit(&self.repo),
-            |tip| Some(self.repo.find_commit(tip).unwrap()),
-        );
-        let tip = commit_index(&self.repo, &mut index, &sig, message, parent.as_ref());
+        let parent = self.unwritten_tip.or_else(|| born_head(&self.repo));
+        let tree = index.write_tree().unwrap();
+        let tip = commit_tree(&self.repo, tree, parent.as_slice(), &sig, message);
 
         self.unwritten_tip = Some(tip);
     }
@@ -242,14 +242,9 @@ impl<'a> Build<'a> {
         index.add_path(Path::new(".stash_marker")).unwrap();
         index.write().unwrap();
 
-        let parent = head_commit(&self.repo);
-        let commit = commit_index(
-            &self.repo,
-            &mut index,
-            sig,
-            "Add stash marker",
-            parent.as_ref(),
-        );
+        let parent = born_head(&self.repo);
+        let tree = index.write_tree().unwrap();
+        let commit = commit_tree(&self.repo, tree, parent.as_slice(), sig, "Add stash marker");
         write_branch(&self.repo, commit);
     }
 
@@ -258,20 +253,11 @@ impl<'a> Build<'a> {
         let bare =
             git2::Repository::open(self.root.join(format!("{}.git", commit.remote))).unwrap();
         let refname = format!("refs/heads/{}", commit.branch);
-        let tip = bare
-            .find_reference(&refname)
-            .unwrap()
-            .peel_to_commit()
-            .unwrap();
+        let tip = bare.refname_to_id(&refname).unwrap();
+        let file = (commit.path.as_str(), Some(commit.content.as_str()));
 
-        let blob = bare.blob(commit.content.as_bytes()).unwrap();
-        let mut tree = bare.treebuilder(Some(&tip.tree().unwrap())).unwrap();
-        tree.insert(&commit.path, blob, git2::FileMode::Blob.into())
-            .unwrap();
-        let tree = bare.find_tree(tree.write().unwrap()).unwrap();
-
-        bare.commit(Some(&refname), &sig, &sig, &commit.message, &tree, &[&tip])
-            .unwrap();
+        let pushed = commit_beside(&bare, &[tip], &[file], &sig, &commit.message);
+        bare.reference(&refname, pushed, true, "push").unwrap();
     }
 }
 

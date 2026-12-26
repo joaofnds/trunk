@@ -3,6 +3,7 @@ use git2::{ErrorCode, Oid, Repository, Sort};
 use super::super::{WalkedCommit, walk_order, walk_tips};
 use super::history::{generated_history, main_tip, signature, walk_history};
 use crate::error::Code;
+use crate::test_repo::commit_beside;
 
 fn libgit2_order(repo: &Repository, stashes: &[Oid]) -> Vec<Oid> {
     let mut revwalk = repo.revwalk().unwrap();
@@ -45,9 +46,7 @@ fn the_walk_starts_from_the_same_tips_as_libgit2s_globs_and_pushes() {
         let tree = head.tree().unwrap();
         let blob = repo.blob(b"not a commit").unwrap();
         let off_ref = |message: &str, seconds: i64| {
-            let sig = signature(seconds);
-            repo.commit(None, &sig, &sig, message, &tree, &[&head])
-                .unwrap()
+            commit_beside(&repo, &[main], &[], &signature(seconds), message)
         };
         let stashes = [off_ref("stash a", 1_000_000), off_ref("stash b", 9_000_000)];
         repo.tag_lightweight("on-a-tree", tree.as_object(), true)

@@ -4,13 +4,13 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 use git2::build::CheckoutBuilder;
-use git2::{Oid, Repository, Signature, Time};
+use git2::{Oid, Repository, Signature};
 
 use super::{ShownFile, version_of};
 use crate::history_start::HistoryStart;
 use crate::index_entry::index_entry;
 use crate::line_origin::{LineOrigin, OriginOptions, Refusal, UncommittedChange, line_origins};
-use crate::test_repo::{commit_files, head_commit};
+use crate::test_repo::{by, commit_beside, commit_files, commit_index, head_commit};
 
 pub(crate) const EXACT: OriginOptions = OriginOptions {
     ignore_whitespace: false,
@@ -40,19 +40,16 @@ pub(crate) fn write(repo: &Repository, path: &str, contents: &[u8]) {
 }
 
 pub(crate) fn signature() -> Signature<'static> {
-    Signature::new("Fixture", "fixture@example.invalid", &Time::new(0, 0)).unwrap()
+    by("Fixture", 0)
 }
 
 pub(crate) fn commit_beside_head(repo: &Repository, files: &[(&str, &str)]) -> Oid {
-    let head = repo.find_commit(head_commit(repo)).unwrap();
-    let mut tree = repo.treebuilder(Some(&head.tree().unwrap())).unwrap();
-    for &(name, contents) in files {
-        let blob = repo.blob(contents.as_bytes()).unwrap();
-        tree.insert(name, blob, 0o100_644).unwrap();
-    }
-    let tree = repo.find_tree(tree.write().unwrap()).unwrap();
-    repo.commit(None, &signature(), &signature(), "beside", &tree, &[&head])
-        .unwrap()
+    let files: Vec<_> = files
+        .iter()
+        .map(|&(name, text)| (name, Some(text)))
+        .collect();
+
+    commit_beside(repo, &[head_commit(repo)], &files, &signature(), "beside")
 }
 
 pub(crate) fn link_tree(repo: &Repository, name: &str, target: &str) -> Oid {
@@ -83,20 +80,8 @@ pub(crate) fn staged_rename_from_latin1(repo: &Repository) -> Oid {
     commit_files(repo, &[("other", Some("x\n"))]);
     let blob = repo.blob(b"a\nb\n").unwrap();
     stage_entry(repo, b"caf\xe9.txt", blob, 0o100_644);
-    let tree = repo
-        .find_tree(repo.index().unwrap().write_tree().unwrap())
-        .unwrap();
-    let parent = repo.find_commit(head_commit(repo)).unwrap();
-    let commit = repo
-        .commit(
-            Some("HEAD"),
-            &signature(),
-            &signature(),
-            "latin-1",
-            &tree,
-            &[&parent],
-        )
-        .unwrap();
+    commit_index(repo, &signature(), "latin-1");
+    let commit = head_commit(repo);
     let mut index = repo.index().unwrap();
     index
         .remove_path(Path::new(std::ffi::OsStr::from_bytes(b"caf\xe9.txt")))

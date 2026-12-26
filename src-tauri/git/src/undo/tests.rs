@@ -5,7 +5,7 @@ use git2::{Oid, Repository};
 use tempfile::TempDir;
 
 use super::*;
-use crate::test_repo::{commit_files, fixture, head_commit};
+use crate::test_repo::{by, commit_beside, commit_files, fixture, head_commit};
 
 const GONE: &str = "0123456789abcdef0123456789abcdef01234567";
 
@@ -42,21 +42,7 @@ fn stay_in_place(repo: &Repository, action: &str) {
 }
 
 fn loose_commit(repo: &Repository, parents: &[Oid]) -> CommitId {
-    let parents: Vec<_> = parents
-        .iter()
-        .map(|&oid| repo.find_commit(oid).unwrap())
-        .collect();
-    let author = parents[0].author();
-    repo.commit(
-        None,
-        &author,
-        &author,
-        "loose",
-        &parents[0].tree().unwrap(),
-        &parents.iter().collect::<Vec<_>>(),
-    )
-    .unwrap()
-    .into()
+    commit_beside(repo, parents, &[], &by("Mia", 100), "loose").into()
 }
 
 mod undo {
