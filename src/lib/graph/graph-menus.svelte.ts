@@ -10,11 +10,8 @@ import { showRefMenu } from "../refs/ref-menu.js";
 import type { BranchRef, GraphRef } from "../refs/shown-ref.js";
 import type { RemoteState } from "../remote/remote-state.svelte.js";
 import type { Scheduler } from "../scheduler.js";
-import {
-	type CommitMenuView,
-	showCommitMenu,
-	showStashMenu,
-} from "./commit-menu.js";
+import { showStashMenu } from "../staging/stash-menu.js";
+import { type CommitMenuView, showCommitMenu } from "./commit-menu.js";
 import type { ComparedCommits } from "./compare-select.js";
 
 interface GraphMenusView {
@@ -87,7 +84,8 @@ export class GraphMenus {
 		if (!commit.is_stash) {
 			void showCommitMenu(commit, this.#commitView(), event);
 		} else if (this.#stashOids === null || this.#stashOids.has(commit.oid)) {
-			void showStashMenu(this.view.repository(), commit, event);
+			const { oid, summary: message } = commit;
+			void showStashMenu(this.view.repository(), { oid, message }, event);
 		}
 	};
 

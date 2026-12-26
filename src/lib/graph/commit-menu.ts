@@ -8,7 +8,6 @@ import type { OpenMessageEditor } from "../message-editor.js";
 import { type MenuGroup, type MenuOpener, popupMenu } from "../native-menu.js";
 import { integrationEntries } from "../refs/branch-menu.js";
 import { canFastForward } from "../refs/fast-forward.js";
-import { applyStash, dropStash, popStash } from "../staging/stash-actions.js";
 import {
 	checkOutCommit,
 	cherryPick,
@@ -60,26 +59,6 @@ export async function showCommitMenu(
 			createGroup(commit, view),
 			applyGroup(commit, view),
 			resetGroup(commit, view),
-		],
-		opener,
-	);
-}
-
-export async function showStashMenu(
-	repoPath: string,
-	{ oid, summary }: GraphCommit,
-	opener: MenuOpener,
-): Promise<void> {
-	await popupMenu(
-		[
-			[
-				{ text: "Pop", action: () => popStash(repoPath, { oid }) },
-				{ text: "Apply", action: () => applyStash(repoPath, { oid }) },
-				{
-					text: "Drop",
-					action: () => dropStash(repoPath, { oid, message: summary }),
-				},
-			],
 		],
 		opener,
 	);

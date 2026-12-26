@@ -1,14 +1,9 @@
 <script lang="ts">
 import Archive from "@lucide/svelte/icons/archive";
 import type { StashEntry } from "../../lib/command-replies.js";
-import { popupMenu } from "../../lib/native-menu.js";
 import type { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
 import { visibilityVerb } from "../../lib/refs/ref-visibility.js";
-import {
-	applyStash,
-	dropStash,
-	popStash,
-} from "../../lib/staging/stash-actions.js";
+import { showStashMenu } from "../../lib/staging/stash-menu.js";
 import Row from "../../lib/ui/Row.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
 import VisibilityIcon from "./VisibilityIcon.svelte";
@@ -24,23 +19,10 @@ const { repoPath, stash, hidden, ongoto }: Props = $props();
 
 const isHidden = $derived(hidden.isStashHidden(stash));
 
-async function openMenu(event: MouseEvent) {
+function openMenu(event: MouseEvent) {
 	event.preventDefault();
 	const { oid, name: message } = stash;
-
-	await popupMenu(
-		[
-			[
-				{ text: "Pop", action: () => popStash(repoPath, { oid }) },
-				{ text: "Apply", action: () => applyStash(repoPath, { oid }) },
-				{
-					text: "Drop",
-					action: () => dropStash(repoPath, { oid, message }),
-				},
-			],
-		],
-		event,
-	);
+	void showStashMenu(repoPath, { oid, message }, event);
 }
 </script>
 
