@@ -1,4 +1,5 @@
-const SAID = '[role="status"], [role="alert"], dialog[open] [role="option"]';
+const SAID =
+	'[role="status"], [role="alert"], [role="log"] > *, dialog[open] [role="option"]';
 
 export function describeWindow(): string {
 	const said = Array.from(document.querySelectorAll<HTMLElement>(SAID))

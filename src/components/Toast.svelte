@@ -85,10 +85,14 @@ function revealEnd() {
 		bind:this={viewport}
 		onscroll={measure}
 	>
-		<div class="flex shrink-0 flex-col gap-2" bind:this={list}>
+		<div
+			role="log"
+			aria-label="Notifications"
+			class="flex shrink-0 flex-col gap-2"
+			bind:this={list}
+		>
 			{#each toasts.items as toast (toast.id)}
 				<div
-					role="status"
 					class="pointer-events-auto"
 					{@attach closesItself(toast)}
 					transition:fly={{ y: 8, duration: motionDuration(150) }}

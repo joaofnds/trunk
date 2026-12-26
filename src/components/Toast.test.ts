@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
@@ -41,23 +41,21 @@ describe("Toast", () => {
 		expect(messagesShown()).toEqual(["refused"]);
 	});
 
-	it("renders nothing when no toasts", () => {
-		render(Toast, { context: clockContext() });
-		expect(screen.queryByRole("status")).toBeNull();
-	});
+	it("adds each notification to a live region that was there before it", async () => {
+		showToasts();
+		const notifications = screen.getByRole("log", { name: "Notifications" });
+		const before = notifications.textContent;
 
-	it("renders toast message with role=status", () => {
-		showToast("Hello", "success");
-		render(Toast, { context: clockContext() });
-		const status = screen.getByRole("status");
-		expect(status).toHaveTextContent("Hello");
-	});
+		showToast("Checked out feature", "success");
+		showToast("refused", "error");
+		await tick();
 
-	it("renders error toast message", () => {
-		showToast("Fail", "error");
-		render(Toast, { context: clockContext() });
-		const status = screen.getByRole("status");
-		expect(status).toHaveTextContent("Fail");
+		expect(before).toBe("");
+		expect(
+			within(notifications)
+				.getAllByRole("button")
+				.map((card) => card.textContent),
+		).toEqual(["Checked out feature", "refused"]);
 	});
 
 	it("adds no whitespace of its own around a message of several lines", () => {
@@ -107,16 +105,19 @@ describe("Toast", () => {
 		showToast("Reach me", "success");
 		render(Toast, { context: clockContext() });
 
-		expect(screen.getByRole("status")).toHaveClass("pointer-events-auto");
+		expect(
+			screen.getByRole("button", { name: "Reach me" }).parentElement,
+		).toHaveClass("pointer-events-auto");
 	});
 
 	it("brings the clipped earlier notification into focus without dismissing it", async () => {
 		showToast("Earlier", "error");
 		showToast("Latest", "error");
 		render(Toast, { context: clockContext() });
-		const firstCard = screen.getAllByRole("status")[0];
-		const viewport = firstCard.parentElement?.parentElement;
-		if (!viewport) throw new Error("Missing notification viewport");
+		const notifications = screen.getByRole("log");
+		const firstCard = notifications.firstElementChild;
+		const viewport = notifications.parentElement;
+		if (!firstCard || !viewport) throw new Error("Missing notifications");
 
 		Object.defineProperty(viewport, "scrollHeight", { value: 180 });
 		Object.defineProperty(viewport, "clientHeight", { value: 120 });
@@ -133,16 +134,6 @@ describe("Toast", () => {
 
 		expect(screen.getByRole("button", { name: "Earlier" })).toHaveFocus();
 		expect(revealed).toEqual([firstCard]);
-		expect(screen.getAllByRole("status")).toHaveLength(2);
-	});
-
-	it("renders multiple toasts", () => {
-		showToast("First", "success");
-		showToast("Second", "error");
-		render(Toast, { context: clockContext() });
-		const statuses = screen.getAllByRole("status");
-		expect(statuses).toHaveLength(2);
-		expect(statuses[0]).toHaveTextContent("First");
-		expect(statuses[1]).toHaveTextContent("Second");
+		expect(notifications.children).toHaveLength(2);
 	});
 });

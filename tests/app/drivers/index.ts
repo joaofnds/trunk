@@ -44,7 +44,7 @@ import { ThreadCardsDriver } from "./thread-cards.js";
 import { ToolbarDriver } from "./toolbar.js";
 import { WayBackDriver } from "./way-back.js";
 
-const TOAST = '.toast-stack [role="status"]';
+const TOAST = '.toast-stack [role="log"] > *';
 const FAILED_OPEN = '[role="alert"]';
 const OPENING = '[data-testid="welcome-screen"] [role="status"]';
 
