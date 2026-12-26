@@ -174,7 +174,6 @@ pub enum Code {
     Store,
     StoreCorrupt,
     StoreIncomplete,
-    StoreLocked,
     StoreNewer,
     TabSessionReplaced,
     TagExists,

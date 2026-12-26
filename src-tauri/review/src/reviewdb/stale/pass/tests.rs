@@ -240,12 +240,10 @@ fn repository_observation_does_not_block_an_unrelated_store_write() {
         &store,
         &repo_path(),
         &|_, _| {
-            let connection = store.conn.try_lock().map_err(|_| {
-                TrunkError::new(
-                    Code::StoreLocked,
-                    "repository observation held the store mutex",
-                )
-            })?;
+            let connection = store
+                .conn
+                .try_lock()
+                .expect("the observation leaves the store unlocked");
             drop(connection);
             store.write(|tx| {
                 reviews::ensure_active(tx, &PathBuf::from("/other-repo"), 1).map(|_| ())
