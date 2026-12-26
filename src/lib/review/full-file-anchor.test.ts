@@ -15,7 +15,7 @@ import {
 } from "./full-file-anchor.js";
 
 describe(captureFullFileLines, () => {
-	it("V1: yields a FullFile/New anchor with start/end = min/max new_lineno for a contiguous span", () => {
+	it("anchors a selection to the new side, from its first line to its last", () => {
 		const lines = [
 			unchanged("ctx", 40),
 			added("first", 41),
@@ -32,7 +32,7 @@ describe(captureFullFileLines, () => {
 		expect(taken.file_path).toBe("src/a.ts");
 	});
 
-	it("V1: a single-line selection yields start_line === end_line === that line's new_lineno", () => {
+	it("starts and ends a one-line selection on that line", () => {
 		const lines = [unchanged("only", 7)];
 		const f = fileOfLines(lines, { path: "src/single.ts" });
 
@@ -42,9 +42,7 @@ describe(captureFullFileLines, () => {
 		expect(taken.end_line).toBe(7);
 	});
 
-	it("V2: a span passing over a Delete line excludes it from BOTH the range and the excerpt", () => {
-		// The Delete line's old_lineno (99) sits outside the new-side range; a buggy
-		// impl folding it in would widen the range to 41..99.
+	it("leaves a deleted line out of the range and the excerpt", () => {
 		const lines = [
 			added("kept-a", 41),
 			removed("gone", 99),
@@ -60,10 +58,9 @@ describe(captureFullFileLines, () => {
 		expect(taken.start_line).toBe(41);
 		expect(taken.end_line).toBe(42);
 		expect(cachedExcerpt).toBe("kept-a\nkept-b");
-		expect(cachedExcerpt).not.toContain("gone");
 	});
 
-	it("V3: cachedExcerpt is plain new-side content joined by newline, with no +/-/space prefix", () => {
+	it("quotes the lines without diff markers", () => {
 		const lines = [
 			added("const x = 1;", 10),
 			added("const y = 2;", 11),
@@ -74,11 +71,9 @@ describe(captureFullFileLines, () => {
 		const { cachedExcerpt } = captureFullFileLines(f, new Set([0, 1, 2]));
 
 		expect(cachedExcerpt).toBe("const x = 1;\nconst y = 2;\nreturn x + y;");
-		expect(cachedExcerpt.startsWith("+")).toBe(false);
-		expect(cachedExcerpt.startsWith(" ")).toBe(false);
 	});
 
-	it("V4: a gap-crossing span keeps a correct blob range and inserts a '… N lines unchanged …' marker", () => {
+	it("marks the lines a selection skips across a gap", () => {
 		const lines = [unchanged("before-gap", 5), unchanged("after-gap", 50)];
 		const f = fileOfLines(lines, { path: "src/d.ts" });
 
