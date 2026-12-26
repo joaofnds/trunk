@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::fetch::RemoteToCheck;
+use trunk_git::remote_name::RemoteName;
 
 use super::BackgroundFetch;
 use super::freshness::Check;
@@ -108,7 +109,7 @@ impl RemoteChecks<'_> {
         if remote.writes_only_copies {
             git.args(PRUNE);
         }
-        git.args(["--", &remote.name]);
+        git.args(["--", &remote.name.0]);
         for (name, value) in ASKING_NOBODY {
             git.env(name, value);
         }
@@ -120,7 +121,7 @@ impl RemoteChecks<'_> {
 
     fn record(
         &mut self,
-        remote: &str,
+        remote: &RemoteName,
         outcome: Outcome,
         failure: Option<TrunkError>,
     ) -> Result<(), Halt> {

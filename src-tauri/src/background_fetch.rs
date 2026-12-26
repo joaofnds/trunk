@@ -12,6 +12,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::fetch::FetchPreflight;
+use trunk_git::remote_name::RemoteName;
 
 use clock::Clock;
 use freshness::{Check, Freshness, FreshnessKey};
@@ -69,7 +70,7 @@ impl BackgroundFetch {
         &self,
         cache: &PublishedGraphs,
         session: RepoSession<'_>,
-        remote: &str,
+        remote: &RemoteName,
     ) {
         self.with_freshness(cache, session, remote, Freshness::checked_by_user);
     }
@@ -92,7 +93,7 @@ impl BackgroundFetch {
         &self,
         cache: &PublishedGraphs,
         session: RepoSession<'_>,
-        remote: &str,
+        remote: &RemoteName,
     ) -> Result<Option<RemoteOutcome>, Halt> {
         self.with_freshness(cache, session, remote, |freshness, now| {
             freshness
@@ -106,7 +107,7 @@ impl BackgroundFetch {
         &self,
         cache: &PublishedGraphs,
         session: RepoSession<'_>,
-        remote: &str,
+        remote: &RemoteName,
         check: Check,
     ) -> Result<RemoteOutcome, Halt> {
         let outcome = check.outcome;
@@ -123,7 +124,7 @@ impl BackgroundFetch {
         &self,
         cache: &PublishedGraphs,
         session: RepoSession<'_>,
-        remote: &str,
+        remote: &RemoteName,
         act: impl FnOnce(&mut Freshness, u64) -> T,
     ) -> Option<T> {
         let mut records = self.freshness.lock().unwrap();
@@ -136,7 +137,7 @@ impl BackgroundFetch {
             .entry(FreshnessKey {
                 path: session.path.clone(),
                 session: session.id,
-                remote: remote.to_owned(),
+                remote: remote.clone(),
             })
             .or_default();
         let answer = act(freshness, now);

@@ -4,6 +4,7 @@ use serde::Deserialize;
 use tauri::{Manager, Runtime};
 use trunk_git::conflict_stop::{ConflictStop, StoppedOperation};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::remote_name::RemoteName;
 use trunk_git::write_gate::{self, Turn};
 use ts_rs::TS;
 
@@ -142,9 +143,7 @@ async fn mark_upstream_checked<R: Runtime>(
     let upstream = command
         .in_repository(|repo| Ok(upstream_remote(repo)?))
         .await;
-    if let Ok(remote) = upstream
-        && remote != "."
-    {
+    if let Ok(Some(remote)) = upstream {
         command.app.state::<BackgroundFetch>().checked_by_user(
             &command.app.state::<PublishedGraphs>(),
             session,
@@ -153,15 +152,14 @@ async fn mark_upstream_checked<R: Runtime>(
     }
 }
 
-/// The remote the checked-out branch pulls from, `.` when it tracks a local branch.
-fn upstream_remote(repo: &git2::Repository) -> Result<String, git2::Error> {
+/// The remote the checked-out branch pulls from, or `None` when it tracks a local branch.
+fn upstream_remote(repo: &git2::Repository) -> Result<Option<RemoteName>, git2::Error> {
     let head = repo.head()?;
     let branch = head.shorthand()?;
     let config = repo.config()?.snapshot()?;
+    let remote = config.get_str(&format!("branch.{branch}.remote"))?;
 
-    config
-        .get_str(&format!("branch.{branch}.remote"))
-        .map(str::to_owned)
+    Ok((remote != ".").then(|| RemoteName(remote.to_owned())))
 }
 
 struct PullConfig {

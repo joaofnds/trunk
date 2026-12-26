@@ -1,6 +1,7 @@
 use std::hash::BuildHasher;
 
 use trunk_git::error::TrunkError;
+use trunk_git::remote_name::RemoteName;
 
 use super::DEFAULT_FETCH_INTERVAL_MS;
 use super::report::{Outcome, RemoteOutcome};
@@ -32,7 +33,7 @@ pub(super) struct Check {
 pub(super) struct FreshnessKey {
     pub(super) path: RepoPath,
     pub(super) session: SessionId,
-    pub(super) remote: String,
+    pub(super) remote: RemoteName,
 }
 
 impl FreshnessKey {
@@ -97,9 +98,9 @@ impl Freshness {
         floor + self.jitter.hash_one((self.attempt, self.failures)) % (spread + 1)
     }
 
-    pub(super) fn response(&self, remote: &str, outcome: Outcome) -> RemoteOutcome {
+    pub(super) fn response(&self, remote: &RemoteName, outcome: Outcome) -> RemoteOutcome {
         RemoteOutcome {
-            remote: remote.to_owned(),
+            remote: remote.clone(),
             outcome,
             last_attempt_ms: self.attempt,
             last_success_ms: self.success,

@@ -296,7 +296,7 @@ export type RefsResponse = { readonly local: ReadonlyArray<BranchInfo>, readonly
 
 export type RemoteBranchInfo = { readonly name: string, readonly remote: string | null, readonly name_in_remote: string, };
 
-export type RemoteFetchOutcome = { readonly remote: string, readonly outcome: FetchOutcome, readonly last_attempt_ms: number | null, readonly last_success_ms: number | null, readonly retry_at_ms: number | null, readonly error_code: ErrorCode | null, readonly error_message: string | null, };
+export type RemoteFetchOutcome = { readonly remote: RemoteName, readonly outcome: FetchOutcome, readonly last_attempt_ms: number | null, readonly last_success_ms: number | null, readonly retry_at_ms: number | null, readonly error_code: ErrorCode | null, readonly error_message: string | null, };
 
 export type RemoteName = string & { readonly [kind]: "RemoteName" };
 

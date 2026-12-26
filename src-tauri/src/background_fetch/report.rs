@@ -1,5 +1,6 @@
 use serde::Serialize;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::remote_name::RemoteName;
 use ts_rs::TS;
 
 use crate::state::ReconciledGraph;
@@ -23,7 +24,7 @@ pub enum Outcome {
 #[derive(Clone, Debug, Serialize, TS)]
 #[ts(rename = "RemoteFetchOutcome")]
 pub struct RemoteOutcome {
-    pub remote: String,
+    pub remote: RemoteName,
     pub outcome: Outcome,
     pub last_attempt_ms: Option<u64>,
     pub last_success_ms: Option<u64>,

@@ -4,19 +4,20 @@ use git2::{Config, Repository};
 
 use crate::error::TrunkError;
 use crate::mid_operation::is_mid_operation;
+use crate::remote_name::RemoteName;
 use crate::repository::shared_directory;
 use crate::setting;
 
 /// # Errors
 /// Returns a repository or configuration read error.
-pub fn applicable_remotes(repo: &Repository) -> Result<Vec<String>, TrunkError> {
+pub fn applicable_remotes(repo: &Repository) -> Result<Vec<RemoteName>, TrunkError> {
     let config = repo.config()?;
     let mut names = Vec::new();
     for name in &repo.remotes()? {
         if let Some(name) = name?
             && setting::boolean(&config, &format!("remote.{name}.skipFetchAll"))? != Some(true)
         {
-            names.push(name.to_owned());
+            names.push(RemoteName(name.to_owned()));
         }
     }
     Ok(names)
@@ -29,7 +30,7 @@ pub struct FetchPreflight {
 }
 
 pub struct RemoteToCheck {
-    pub name: String,
+    pub name: RemoteName,
     /// Every ref a fetch from it writes is Trunk's copy of one there, so a copy whose
     /// original is gone can go too.
     pub writes_only_copies: bool,
@@ -64,7 +65,7 @@ pub fn preflight(path: &Path) -> Result<FetchPreflight, TrunkError> {
 }
 
 /// The right side of each of the remote's fetch refspecs, a ref or a pattern of them.
-fn refs_written(config: &Config, remote: &str) -> Result<Vec<String>, git2::Error> {
+fn refs_written(config: &Config, remote: &RemoteName) -> Result<Vec<String>, git2::Error> {
     let mut refspecs = config.multivar(&format!("remote.{remote}.fetch"), None)?;
     let mut written = Vec::new();
     while let Some(refspec) = refspecs.next() {
