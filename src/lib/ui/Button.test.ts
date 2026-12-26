@@ -200,6 +200,48 @@ describe("Button", () => {
 		});
 	});
 
+	describe("with a reason it cannot be pressed", () => {
+		const REASON = "No threads shown to copy";
+		const held = (props = {}) =>
+			render(Button, {
+				props: { disabledReason: REASON, children: label, ...props },
+			});
+
+		it("keeps the focus and the pointer, which open the reason", () => {
+			held({ tooltip: "Copy the threads" });
+
+			const button = screen.getByRole("button", { name: "Save" });
+			expect(button).toBeEnabled();
+			expect(button).toHaveAttribute("aria-disabled", "true");
+			expect(button).toHaveAttribute("data-tooltip", REASON);
+			expect(button).toHaveAccessibleDescription(REASON);
+		});
+
+		it("ignores a press", async () => {
+			const clicks: MouseEvent[] = [];
+			held({ onclick: (event: MouseEvent) => clicks.push(event) });
+
+			await fireEvent.click(screen.getByRole("button"));
+
+			expect(clicks).toEqual([]);
+		});
+
+		it("draws as a disabled one does", () => {
+			held({ variant: "primary" });
+
+			expect(screen.getByRole("button")).toHaveClass(
+				"bg-muted-bg",
+				"text-text-disabled",
+			);
+		});
+
+		it("gives the reason before the disabled state it also has", () => {
+			held({ disabled: true });
+
+			expect(screen.getByRole("button")).toBeEnabled();
+		});
+	});
+
 	describe("when busy", () => {
 		it("says it is busy and unavailable while its element stays enabled", () => {
 			render(Button, { props: { busy: true, children: label } });

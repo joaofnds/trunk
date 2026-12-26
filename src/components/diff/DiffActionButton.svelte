@@ -22,14 +22,19 @@ interface Props {
 	action: keyof typeof icons;
 	label: string;
 	onclick: (event: MouseEvent) => void;
-	disabled: boolean;
+	disabled?: boolean;
 	disabledReason?: string | undefined;
 }
 
-let { action, label, onclick, disabled, disabledReason }: Props = $props();
+let {
+	action,
+	label,
+	onclick,
+	disabled = false,
+	disabledReason,
+}: Props = $props();
 const Icon = $derived(icons[action]);
-const explainsDisabled = $derived(disabled && disabledReason !== undefined);
-const reasonId = $props.id();
+const held = $derived(disabled || disabledReason !== undefined);
 </script>
 
 <Button
@@ -38,18 +43,14 @@ const reasonId = $props.id();
 	variant="ghost"
 	compactHeader
 	aria-label={label}
-	aria-describedby={explainsDisabled ? reasonId : undefined}
-	aria-disabled={explainsDisabled || undefined}
-	tooltip={disabled ? (disabledReason ?? "") : label}
-	disabled={disabled && !explainsDisabled}
+	tooltip={label}
+	{disabled}
+	{disabledReason}
 	{onclick}
 >
 	<Icon
 		size={14}
-		class={disabled ? undefined : colors[action]}
+		class={held ? undefined : colors[action]}
 		aria-hidden="true"
 	/>
 </Button>
-{#if explainsDisabled}
-	<span id={reasonId} hidden>{disabledReason}</span>
-{/if}

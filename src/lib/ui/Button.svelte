@@ -25,6 +25,9 @@ type Props = Omit<HTMLButtonAttributes, "class" | "style" | "title"> & {
 	readonly joined?: boolean;
 	readonly wrap?: boolean;
 	readonly tooltip?: string | undefined;
+	/** Why it cannot be pressed now. While it is given the button is disabled,
+	 *  and still takes the pointer and the focus that show the reason. */
+	readonly disabledReason?: string | undefined;
 	readonly busy?: boolean | undefined;
 };
 
@@ -36,6 +39,8 @@ let {
 	joined = false,
 	wrap = false,
 	tooltip,
+	disabledReason,
+	disabled,
 	busy = false,
 	"aria-disabled": ariaDisabled,
 	type = "button",
@@ -97,7 +102,11 @@ const ICON_WIDTHS: Record<ButtonSize, string> = {
 };
 
 const wrapsText = $derived(wrap && !icon && !joined);
-const unavailable = $derived(ariaDisabled === true || ariaDisabled === "true");
+const reasonId = $props.id();
+const explained = $derived(disabledReason !== undefined);
+const unavailable = $derived(
+	explained || ariaDisabled === true || ariaDisabled === "true",
+);
 const cursor = $derived.by(() => {
 	if (busy) return "cursor-progress";
 
@@ -139,10 +148,12 @@ function press(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		icon ? ICON_WIDTHS[size] : SIZES[size],
 		cursor,
 	]}
-	data-tooltip={tooltip}
+	disabled={disabled && !explained}
+	data-tooltip={disabledReason ?? (disabled ? undefined : tooltip)}
 	aria-busy={busy || undefined}
-	aria-disabled={busy || ariaDisabled}
+	aria-disabled={busy || explained || ariaDisabled}
 	{...rest}
+	aria-describedby={explained ? reasonId : rest["aria-describedby"]}
 	onclick={press}
 >
 	{#if busy}
@@ -150,6 +161,9 @@ function press(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
 	{/if}
 	{#if !(busy && icon)}
 		{@render children?.()}
+	{/if}
+	{#if explained}
+		<span id={reasonId} hidden>{disabledReason}</span>
 	{/if}
 </button>
 

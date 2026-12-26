@@ -53,14 +53,9 @@ export class DiffPaneDriver {
 		const toolbar = document.querySelector(DIFF_PATH)?.closest(".toolbar");
 		return Array.from(
 			toolbar?.querySelectorAll<HTMLButtonElement>(
-				'button:disabled[data-tooltip], button[aria-disabled="true"][aria-describedby]',
+				'button[aria-disabled="true"][aria-describedby]',
 			) ?? [],
-			(button) => {
-				const description = button.getAttribute("aria-describedby");
-				return description
-					? (document.getElementById(description)?.textContent?.trim() ?? "")
-					: (button.dataset.tooltip ?? "");
-			},
+			(button) => button.dataset.tooltip ?? "",
 		);
 	}
 

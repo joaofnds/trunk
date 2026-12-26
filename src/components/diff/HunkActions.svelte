@@ -49,7 +49,6 @@ function partLabel(lines: number): string {
 	<DiffActionButton
 		action="comment"
 		label={`Comment ${partLabel(lineCount)}`}
-		disabled={commentDisabledReason !== undefined}
 		disabledReason={commentDisabledReason}
 		onclick={() => hunks.commands.comment(commented, place)}
 	/>

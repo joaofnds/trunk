@@ -92,11 +92,11 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 			icon
 			size="sm"
 			variant="ghost"
-			disabled={shown.byteEscaped}
 			aria-label={renderModeLabel}
-			tooltip={shown.byteEscaped
+			tooltip={renderModeLabel}
+			disabledReason={shown.byteEscaped
 				? "Markdown previews require a UTF-8 file path"
-				: renderModeLabel}
+				: undefined}
 			onclick={() =>
 				onrendermodechange(renderMode === "source" ? "rendered" : "source")}
 		>

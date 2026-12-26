@@ -36,9 +36,9 @@ let {
 	variant="ghost"
 	aria-label="Toggle word wrap"
 	aria-pressed={wordWrap && fixedPitch}
-	disabled={!fixedPitch}
-	tooltip={fixedPitch
-		? "Toggle word wrap"
+	tooltip="Toggle word wrap"
+	disabledReason={fixedPitch
+		? undefined
 		: "Word wrap needs a fixed-pitch diff font"}
 	onclick={() => onwordwrapchange(!wordWrap)}
 	><TextWrap size={14} /></Button

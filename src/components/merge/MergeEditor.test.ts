@@ -128,11 +128,14 @@ describe(MergeEditor, () => {
 		});
 		await host.open();
 		const wrap = screen.getByRole("button", { name: "Toggle word wrap" });
-		expect(wrap).toBeEnabled();
+		expect(wrap).not.toHaveAttribute("aria-disabled");
 
 		await drawPageIn({ monospace: "Proportional" });
 
-		expect(wrap).toBeDisabled();
+		expect(wrap).toHaveAttribute("aria-disabled", "true");
+		expect(wrap).toHaveAccessibleDescription(
+			"Word wrap needs a fixed-pitch diff font",
+		);
 	});
 
 	describe("the menu of the file's name", () => {

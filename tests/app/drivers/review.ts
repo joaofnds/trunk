@@ -232,17 +232,26 @@ export class ReviewDriver {
 	}
 
 	copyState(): "absent" | "disabled" | "enabled" {
-		const button = firstMatching("button", (text) => COPY.test(text));
-		if (!(button instanceof HTMLButtonElement)) return "absent";
+		const button = copyButton();
+		if (button === null) return "absent";
 
-		return button.disabled ? "disabled" : "enabled";
+		return isHeld(button) ? "disabled" : "enabled";
 	}
 
 	async copyDoc(): Promise<void> {
-		const button = await waitFor("an enabled copy button", () =>
-			firstMatching("button:enabled", (text) => COPY.test(text)),
-		);
+		const button = await waitFor("an enabled copy button", () => {
+			const shown = copyButton();
+			return shown !== null && !isHeld(shown) ? shown : null;
+		});
 
 		button.click();
 	}
 }
+
+function copyButton(): HTMLButtonElement | null {
+	const label = firstMatching("button > span", (text) => COPY.test(text));
+	return label?.closest("button") ?? null;
+}
+
+const isHeld = (button: HTMLButtonElement): boolean =>
+	button.getAttribute("aria-disabled") === "true";

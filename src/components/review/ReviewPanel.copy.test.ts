@@ -85,11 +85,14 @@ describe("Copy", () => {
 
 		await host.open({ threadFilter: SETTLED });
 
-		expect(copyButton()).toBeDisabled();
+		await fireEvent.click(copyButton());
+
+		expect(copyButton()).toHaveAttribute("aria-disabled", "true");
 		expect(copyButton()).toHaveAttribute(
 			"data-tooltip",
 			"No threads shown to copy",
 		);
+		expect(host.clipboard.text).toBeNull();
 	});
 
 	it("says why the clipboard refused the copy", async () => {
@@ -196,7 +199,7 @@ describe("a text filter over the threads", () => {
 
 		expect(
 			screen.getByRole("button", { name: "Copy 0 shown threads" }),
-		).toBeDisabled();
+		).toHaveAccessibleDescription("No threads shown to copy");
 	});
 
 	it("matches the paths of files in diffs and as they are now", async () => {

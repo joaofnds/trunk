@@ -38,7 +38,6 @@ const stagingBlocked = $derived(
 		<DiffActionButton
 			action="comment"
 			label="Comment File"
-			disabled={shown.byteEscaped}
 			disabledReason={shown.byteEscaped
 				? "Comments require a UTF-8 file path"
 				: undefined}
@@ -55,7 +54,7 @@ const stagingBlocked = $derived(
 		<DiffActionButton
 			action="stage"
 			label="Stage File"
-			disabled={staging || stagingBlocked !== undefined}
+			disabled={staging}
 			disabledReason={stagingBlocked}
 			onclick={(event) => singleClick(event, () => onstaging("stage"))}
 		/>
@@ -63,7 +62,7 @@ const stagingBlocked = $derived(
 		<DiffActionButton
 			action="unstage"
 			label="Unstage File"
-			disabled={staging || stagingBlocked !== undefined}
+			disabled={staging}
 			disabledReason={stagingBlocked}
 			onclick={(event) => singleClick(event, () => onstaging("unstage"))}
 		/>

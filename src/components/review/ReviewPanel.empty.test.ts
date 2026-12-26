@@ -186,7 +186,7 @@ describe("a picked review whose threads are not here yet", () => {
 		expect(screen.queryByText("Old review note")).toBeNull();
 		expect(
 			screen.getByRole("button", { name: /^Copy \d+ (?:shown )?threads?$/ }),
-		).toBeDisabled();
+		).toHaveAccessibleDescription("No threads shown to copy");
 	});
 
 	describe("because they could not be read", () => {

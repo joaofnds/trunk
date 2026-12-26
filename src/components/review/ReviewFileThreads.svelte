@@ -44,7 +44,6 @@ const gone = $derived(group.kind === "gone");
 				<LinkButton
 					truncate
 					aria-label="Open {file.path}"
-					tooltip={gone ? "Commit was garbage-collected" : `Open ${file.path}`}
 					disabled={gone}
 					onclick={onopen}
 				>

@@ -54,13 +54,11 @@ const copied = $derived(threads.toCopy.length);
 const copyCount = $derived(
 	plural(copied, threads.searching ? "shown thread" : "thread"),
 );
-const copyTitle = $derived.by(() => {
-	if (copied === 0) return "No threads shown to copy";
-
-	return threads.searching
+const copies = $derived(
+	threads.searching
 		? "Copy the shown threads as a prompt for an agent"
-		: "Copy the threads in this state preset as a prompt for an agent";
-});
+		: "Copy the threads in this state preset as a prompt for an agent",
+);
 </script>
 
 {#snippet dot()}
@@ -79,8 +77,8 @@ const copyTitle = $derived.by(() => {
 	<Button
 		size="base"
 		onclick={oncopy}
-		disabled={copied === 0}
-		tooltip={copyTitle}
+		tooltip={copies}
+		disabledReason={copied === 0 ? "No threads shown to copy" : undefined}
 	>
 		<Copy size={12} />
 		<span>Copy {copyCount}</span>
