@@ -78,9 +78,9 @@ describe("the author's name of the line pointed at", () => {
 				context,
 				diffText(EDITED, FILE, view),
 				async (diff) => {
-					await diff.pointAt(FIRST, side);
-					await diff.pointAt(LAST, side);
-					return diff.lineHoldingAuthor();
+					await diff.pointedLine.pointAt(FIRST, side);
+					await diff.pointedLine.pointAt(LAST, side);
+					return diff.pointedLine.lineHoldingAuthor();
 				},
 			);
 
@@ -93,9 +93,9 @@ describe("the author's name of the line pointed at", () => {
 			context,
 			diffText(LONG, FILE, "inline"),
 			async (diff) => {
-				await diff.pointAt("const line9 = 9;");
-				await diff.wheel(90);
-				return diff.lineHoldingAuthor();
+				await diff.pointedLine.pointAt("const line9 = 9;");
+				await diff.pointedLine.wheel(90);
+				return diff.pointedLine.lineHoldingAuthor();
 			},
 		);
 
@@ -107,10 +107,10 @@ describe("the author's name of the line pointed at", () => {
 			context,
 			diffText(WIDE, FILE, "inline"),
 			async (diff) => {
-				await diff.pointAt("under();");
-				await diff.leaveSideways("under();");
+				await diff.pointedLine.pointAt("under();");
+				await diff.pointedLine.leaveSideways("under();");
 				await diff.wrap();
-				return diff.lineHoldingAuthor();
+				return diff.pointedLine.lineHoldingAuthor();
 			},
 		);
 
@@ -123,7 +123,7 @@ describe("the author's name of the line pointed at", () => {
 			const oneLayer = await harness.open(
 				context,
 				diffText(EDITED, FILE, view),
-				(diff) => diff.namesFromOneLayer(FIRST, LAST),
+				(diff) => diff.pointedLine.namesFromOneLayer(FIRST, LAST),
 			);
 
 			expect(oneLayer).toBe(true);
@@ -141,7 +141,7 @@ describe("the author's name of the line pointed at", () => {
 			const selected = await harness.open(
 				context,
 				diffText(EDITED, FILE, view),
-				(diff) => diff.dragOntoAuthor(FIRST, side),
+				(diff) => diff.pointedLine.dragOntoAuthor(FIRST, side),
 			);
 
 			expect(selected.trimEnd()).toBe(FIRST);
@@ -155,8 +155,8 @@ describe("the author's name of the line pointed at", () => {
 				context,
 				diffText(ADDED, FILE, view),
 				async (diff) => {
-					await diff.dragLinesBackOntoAuthor("two();", "four();");
-					return diff.commentActions();
+					await diff.pointedLine.dragLinesBackOntoAuthor("two();", "four();");
+					return diff.comments.actions();
 				},
 			);
 
@@ -180,7 +180,7 @@ describe("the line the pointer leaves the code from", () => {
 			const line = await harness.open(
 				context,
 				diffText(EDITED, FILE, view),
-				(diff) => diff.flickOut(FIRST, "below"),
+				(diff) => diff.pointedLine.flickOut(FIRST, "below"),
 			);
 
 			expect(line).toBe(LAST);
@@ -193,7 +193,7 @@ describe("the line the pointer leaves the code from", () => {
 			const line = await harness.open(
 				context,
 				diffText(EDITED, FILE, view),
-				(diff) => diff.flickOut(LAST, "above"),
+				(diff) => diff.pointedLine.flickOut(LAST, "above"),
 			);
 
 			expect(line).toBe(FIRST);

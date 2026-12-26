@@ -27,8 +27,11 @@ describe("diff text selection", () => {
 				context,
 				diffText(EDITED, FILE, view),
 				async (diff) => {
-					await diff.dragFromEndTo("const finish = 3;", "const start = 1;");
-					return diff.selectionStyles();
+					await diff.selection.dragFromEndTo(
+						"const finish = 3;",
+						"const start = 1;",
+					);
+					return diff.selection.styles();
 				},
 			);
 
@@ -48,7 +51,7 @@ describe("diff text selection", () => {
 			const short = await harness.open(
 				context,
 				diffText(EDITED, FILE, view),
-				(diff) => diff.linesWithoutFullHeightBox(),
+				(diff) => diff.layout.linesWithoutFullHeightBox(),
 			);
 
 			expect(short).toEqual([]);
@@ -62,8 +65,8 @@ describe("diff text selection", () => {
 				context,
 				diffText(EDITED, FILE, view),
 				async (diff) => {
-					await diff.dragOntoCommentAction("const current = 2;");
-					return diff.commentActions();
+					await diff.comments.dragOntoAction("const current = 2;");
+					return diff.comments.actions();
 				},
 			);
 
@@ -78,8 +81,8 @@ describe("diff text selection", () => {
 				context,
 				diffText(EDITED, FILE, view),
 				async (diff) => {
-					await diff.dragOntoCommentAction("const current = 2;");
-					return diff.commentOnSelection();
+					await diff.comments.dragOntoAction("const current = 2;");
+					return diff.comments.openOnSelection();
 				},
 			);
 
@@ -93,16 +96,19 @@ describe("diff text selection", () => {
 			diffText(EDITED, FILE, "inline"),
 			async (diff) => {
 				await diff.windowFocus(true);
-				await diff.dragFromEndTo("const finish = 3;", "const start = 1;");
-				const front = await diff.selectionFillTurns("--color-selection");
+				await diff.selection.dragFromEndTo(
+					"const finish = 3;",
+					"const start = 1;",
+				);
+				const front = await diff.selection.fillTurns("--color-selection");
 
 				await diff.windowFocus(false);
-				const background = await diff.selectionFillTurns(
+				const background = await diff.selection.fillTurns(
 					"--color-selection-inactive",
 				);
 
 				await diff.windowFocus(true);
-				const returned = await diff.selectionFillTurns("--color-selection");
+				const returned = await diff.selection.fillTurns("--color-selection");
 				return { front, background, returned };
 			},
 		);
@@ -117,13 +123,13 @@ describe("diff text selection", () => {
 			diffText(CROSSES_TEN, NUMBERED, "split"),
 			async (diff) => {
 				const line = "        app = new App();";
-				const old = await diff.rowEnd(line, "old");
-				const before = await diff.rowEnd(line, "new");
+				const old = await diff.selection.rowEnd(line, "old");
+				const before = await diff.selection.rowEnd(line, "new");
 
-				await diff.dragFromEndTo("    });", "    let other: App;");
-				await diff.rowEndRepaints(line, "old", old);
+				await diff.selection.dragFromEndTo("    });", "    let other: App;");
+				await diff.selection.rowEndRepaints(line, "old", old);
 
-				return { before, after: await diff.rowEnd(line, "new") };
+				return { before, after: await diff.selection.rowEnd(line, "new") };
 			},
 		);
 
@@ -135,9 +141,19 @@ describe("diff text selection", () => {
 			context,
 			diffText(CROSSES_TEN, NUMBERED, "split"),
 			async (diff) => {
-				await diff.dragFromEndTo("    });", "    let app: App;", 40, "old");
-				await diff.dragFromEndTo("    });", "    let app: App;", 40, "new");
-				return diff.copy();
+				await diff.selection.dragFromEndTo(
+					"    });",
+					"    let app: App;",
+					40,
+					"old",
+				);
+				await diff.selection.dragFromEndTo(
+					"    });",
+					"    let app: App;",
+					40,
+					"new",
+				);
+				return diff.selection.copy();
 			},
 		);
 
@@ -166,13 +182,13 @@ describe("diff text selection", () => {
 				context,
 				diffText(repo, FILE, view),
 				async (diff) => {
-					await diff.dragFromEndTo("const line001", "const line005");
-					await diff.scrollToEnd("const line239");
-					await diff.extendToEnd("const line239");
+					await diff.selection.dragFromEndTo("const line001", "const line005");
+					await diff.selection.scrollToEnd("const line239");
+					await diff.selection.extendToEnd("const line239");
 					return {
-						anchor: await diff.anchor(),
-						reach: await diff.selectionReach(),
-						copied: await diff.copy(),
+						anchor: await diff.selection.anchor(),
+						reach: await diff.selection.reach(),
+						copied: await diff.selection.copy(),
 					};
 				},
 			);
@@ -206,10 +222,13 @@ describe("diff text selection", () => {
 			diffText(repo, FILE, "inline"),
 			async (diff) => {
 				await diff.wrap();
-				await diff.dragFromEndTo("const finish = 3;", "const start = 1;");
+				await diff.selection.dragFromEndTo(
+					"const finish = 3;",
+					"const start = 1;",
+				);
 				return {
-					reach: await diff.selectionReach(),
-					copied: await diff.copy(),
+					reach: await diff.selection.reach(),
+					copied: await diff.selection.copy(),
 				};
 			},
 		);

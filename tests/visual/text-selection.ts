@@ -45,3 +45,16 @@ export async function selectProse(
 		};
 	});
 }
+
+export async function tripleClick(
+	page: Page,
+	text: Locator,
+	signal: AbortSignal,
+): Promise<string> {
+	await text.click({ clickCount: 3, position: { x: 8, y: 4 }, signal });
+	return selectedText(page);
+}
+
+export function selectedText(page: Page): Promise<string> {
+	return page.evaluate(() => document.getSelection()?.toString() ?? "");
+}

@@ -58,8 +58,8 @@ describe("diff line breaks", () => {
 				context,
 				diffText(CROSSES_TEN, NUMBERED, view),
 				async (diff) => {
-					await diff.dragFromEndTo("    });", "    let app: App;");
-					return diff.selectionReach();
+					await diff.selection.dragFromEndTo("    });", "    let app: App;");
+					return diff.selection.reach();
 				},
 			);
 
@@ -84,8 +84,8 @@ describe("diff line breaks", () => {
 				context,
 				diffText(WIDE_ADDED, FILE, view),
 				async (diff) => {
-					await diff.dragFromEndTo("const b = 2;", "const a = 1;");
-					return diff.selectionReach();
+					await diff.selection.dragFromEndTo("const b = 2;", "const a = 1;");
+					return diff.selection.reach();
 				},
 			);
 
@@ -101,7 +101,7 @@ describe("diff line breaks", () => {
 				diffText(CROSSES_TEN, NUMBERED, view),
 				async (diff) => {
 					await diff.wrap();
-					return diff.marksOnTheirOwnLine();
+					return diff.layout.marksOnTheirOwnLine();
 				},
 			);
 
@@ -147,10 +147,10 @@ describe("review excerpt line breaks", () => {
 			context,
 			reviewExcerpt(added(lines), FILE),
 			async (excerpt) => {
-				await excerpt.dragFromEndTo("}", "function greet() {");
+				await excerpt.selection.dragFromEndTo("}", "function greet() {");
 				return {
-					reach: await excerpt.selectionReach(),
-					copied: await excerpt.copy(),
+					reach: await excerpt.selection.reach(),
+					copied: await excerpt.selection.copy(),
 				};
 			},
 		);
@@ -168,7 +168,7 @@ describe("review excerpt line breaks", () => {
 		const cut = await harness.open(
 			context,
 			reviewExcerpt(added(greet(LONG)), FILE),
-			(excerpt) => excerpt.linesCut(),
+			(excerpt) => excerpt.layout.linesCut(),
 		);
 
 		expect(cut).toEqual([LONG]);
@@ -193,10 +193,10 @@ describe("merge editor line breaks", () => {
 			context,
 			mergeText("nested-conflict", CONFLICTED),
 			async (merge) => {
-				await merge.dragFromEndTo(PERMISSION, ACTION, 8);
+				await merge.selection.dragFromEndTo(PERMISSION, ACTION, 8);
 				return {
-					reach: await merge.selectionReach(),
-					copied: await merge.copy(),
+					reach: await merge.selection.reach(),
+					copied: await merge.selection.copy(),
 				};
 			},
 		);
@@ -213,7 +213,7 @@ describe("merge editor line breaks", () => {
 		const extent = await harness.open(
 			context,
 			mergeText("nested-conflict", CONFLICTED),
-			(merge) => merge.scrollExtent(),
+			(merge) => merge.layout.scrollExtent(),
 		);
 
 		expect(extent.scrollWidth).toBeLessThanOrEqual(extent.surfaceWidth);
@@ -225,7 +225,7 @@ describe("merge editor line breaks", () => {
 			mergeText("nested-conflict", CONFLICTED),
 			async (merge) => {
 				await merge.wrap();
-				return merge.marksOnTheirOwnLine();
+				return merge.layout.marksOnTheirOwnLine();
 			},
 		);
 

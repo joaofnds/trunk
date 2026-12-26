@@ -18,7 +18,7 @@ describe("diff text layout", () => {
 			const { drawn, token } = await harness.open(
 				context,
 				diffText(EDITED, FILE, view),
-				(diff) => diff.codeFamilies(),
+				(diff) => diff.layout.codeFamilies(),
 			);
 
 			expect(drawn).toEqual([token]);
@@ -31,7 +31,7 @@ describe("diff text layout", () => {
 			const starts = await harness.open(
 				context,
 				diffText(CROSSES_TEN, NUMBERED, view),
-				(diff) => diff.codeStarts(),
+				(diff) => diff.layout.codeStarts(),
 			);
 
 			const xPerLane = Object.values(starts).map((lefts) => lefts.length);
@@ -46,9 +46,9 @@ describe("diff text layout", () => {
 				context,
 				diffText(CROSSES_TEN, NUMBERED, view),
 				async (diff) => {
-					await diff.pressBeyondEnd("    });", 40);
-					const anchor = await diff.anchor();
-					await diff.release();
+					await diff.selection.pressBeyondEnd("    });", 40);
+					const anchor = await diff.selection.anchor();
+					await diff.selection.release();
 					return anchor;
 				},
 			);
@@ -80,8 +80,8 @@ describe("diff text layout", () => {
 				context,
 				diffText(CROSSES_TEN, NUMBERED, view),
 				async (diff) => {
-					await diff.dragFromEndTo("    });", "    let app: App;");
-					return diff.copy();
+					await diff.selection.dragFromEndTo("    });", "    let app: App;");
+					return diff.selection.copy();
 				},
 			);
 

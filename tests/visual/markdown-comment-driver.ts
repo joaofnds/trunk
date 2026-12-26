@@ -10,8 +10,9 @@ import type {
 } from "../../src/lib/command-replies.js";
 import type { LineSide } from "../../src/lib/files/shown-file.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
-import { type ProseSelection, selectProse } from "./prose-selection.js";
 import type { Scene } from "./scene.js";
+import { painted } from "./settle.js";
+import { type ProseSelection, selectProse } from "./text-selection.js";
 import { openUnstagedFile } from "./unstaged-file.js";
 
 const EDITOR = `${COMPOSER} textarea[aria-label="Comment"]`;
@@ -146,12 +147,7 @@ export class MarkdownCommentDriver {
 
 	async resize(width: number, height: number): Promise<void> {
 		await this.page.setViewportSize({ width, height });
-		await this.page.evaluate(
-			() =>
-				new Promise<void>((painted) => {
-					requestAnimationFrame(() => requestAnimationFrame(() => painted()));
-				}),
-		);
+		await painted(this.page);
 	}
 
 	async showRendered(lastParagraph: string): Promise<void> {

@@ -6,6 +6,7 @@ import { type Clip, captureColorLine } from "./color-line.js";
 import { leftOf, type Point } from "./measure-element.js";
 import "./page/bindings.js";
 import type { Scene } from "./scene.js";
+import { painted } from "./settle.js";
 
 interface TabStripView extends Omit<RestoredWindow, "prefs"> {
 	readonly groups?: readonly TabGroup[];
@@ -309,11 +310,9 @@ export class TabStripDriver {
 		});
 	}
 
-	settle(): Promise<void> {
-		return this.strip.evaluate(async (strip) => {
-			await new Promise<void>((resolve) =>
-				requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-			);
+	async settle(): Promise<void> {
+		await painted(this.page);
+		await this.strip.evaluate(async (strip) => {
 			await Promise.allSettled(
 				strip
 					.getAnimations({ subtree: true })

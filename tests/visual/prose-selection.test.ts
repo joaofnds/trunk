@@ -57,7 +57,7 @@ describe("prose selection", () => {
 			context,
 			diffText(COMMITTED, FILE, "commit"),
 			async (diff) => {
-				await diff.commentOnHunk(`Renamed it.\n\n${LAST_PARAGRAPH}`);
+				await diff.comments.addToHunk(`Renamed it.\n\n${LAST_PARAGRAPH}`);
 				return diff.tripleClickProse(LAST_PARAGRAPH);
 			},
 		);
@@ -69,7 +69,7 @@ describe("prose selection", () => {
 		const selected = await harness.open(
 			context,
 			diffText(COMMITTED, FILE, "commit"),
-			(diff) => diff.tripleClickLine("const start = 1;"),
+			(diff) => diff.selection.tripleClickLine("const start = 1;"),
 		);
 
 		expect(selected.trimEnd()).toBe("const start = 1;");

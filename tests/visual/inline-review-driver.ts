@@ -67,7 +67,9 @@ export async function commentOnHunk(
 	await viewport
 		.getByRole("button", { name: "Add comment", exact })
 		.click({ signal });
-	await viewport.getByText(text, { exact }).waitFor({ signal });
+
+	const lastLine = text.split("\n").at(-1) ?? text;
+	await viewport.getByText(lastLine, { exact }).waitFor({ signal });
 }
 
 export async function sendReplies(
