@@ -26,6 +26,12 @@ export function focusMessage() {
 	region.focus({ preventScroll: true });
 }
 
+export function revealMatch() {
+	region
+		.querySelector("mark")
+		?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
 // The prose is selectable; taking focus on the initial press leaves the
 // browser's default drag and double-click selection gestures intact.
 function focusProse(event: PointerEvent) {
@@ -33,14 +39,6 @@ function focusProse(event: PointerEvent) {
 		focusMessage();
 	}
 }
-
-$effect(() => {
-	if (match) {
-		region
-			.querySelector("mark")
-			?.scrollIntoView({ block: "nearest", inline: "nearest" });
-	}
-});
 
 // A long body used to push the file list past the bottom of the panel, since
 // the body, the notes and the file list share one scroller. The body is clamped

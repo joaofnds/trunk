@@ -1,4 +1,5 @@
 <script lang="ts" generics="Match">
+import { untrack } from "svelte";
 import { findScope } from "../lib/find-scope.js";
 import { FoundPlace } from "../lib/found-place.svelte.js";
 import type { FoundMatches } from "../lib/literal-pattern.js";
@@ -7,13 +8,20 @@ import SearchBar from "./SearchBar.svelte";
 interface Props {
 	placeholder: string;
 	matches: (query: string) => FoundMatches<Match>;
+	/** Runs once the match on show is drawn, to bring it into view. */
+	onmatch: () => void;
 	onclose: (match: Match | undefined) => void;
 }
 
-let { placeholder, matches, onclose }: Props = $props();
+let { placeholder, matches, onmatch, onclose }: Props = $props();
 let open = $state(false);
 let bar = $state<SearchBar>();
 const place = new FoundPlace<Match>((query) => (open ? matches(query) : []));
+
+$effect(() => {
+	void place.asked;
+	if (place.match !== undefined) untrack(onmatch);
+});
 
 export function currentMatch(): Match | undefined {
 	return place.match;

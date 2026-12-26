@@ -162,7 +162,8 @@ const laterParents = $derived(
 		<PaneFind
 			bind:this={messageFind}
 			placeholder="Find in commit message…"
-			matches={(query) => messageMatches(commitDetail, query)}
+			matches={(text) => messageMatches(commitDetail, text)}
+			onmatch={() => message?.revealMatch()}
 			onclose={() => message?.focusMessage()}
 		/>
 	{/key}

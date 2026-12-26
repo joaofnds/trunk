@@ -48,6 +48,7 @@ export function openFind() {
 }
 
 $effect(() => {
+	void place.asked;
 	void side;
 	void start;
 	void end;
@@ -60,16 +61,6 @@ $effect(() => {
 
 function avoidCoveringMatch(mark: HTMLElement) {
 	bar?.avoidCovering(mark, mark.closest("[data-split-window]"));
-}
-
-/** Stepping stays on a match that is alone, which the reader may have scrolled
- *  away from. */
-function step(by: 1 | -1) {
-	if (place.total === 1 && row !== undefined) {
-		source?.revealSearchRow(row, avoidCoveringMatch);
-	} else {
-		place.step(by);
-	}
 }
 
 export function closeFind(): boolean {
@@ -96,8 +87,8 @@ export function closeFind(): boolean {
 		totalMatches={place.total}
 		searching={false}
 		onquerychange={place.lookFor}
-		onprev={() => step(-1)}
-		onnext={() => step(1)}
+		onprev={() => place.step(-1)}
+		onnext={() => place.step(1)}
 		onclose={closeFind}
 	/>
 {/if}

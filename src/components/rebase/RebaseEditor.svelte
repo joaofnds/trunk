@@ -71,15 +71,13 @@ registerUpdateBlocker(
 	() => "Finish or cancel the rebase editor before restarting.",
 );
 
-// Selecting a row reads its files and stats, so that waits until the reader leaves
-// Find.
-$effect(() => {
-	if (found) {
-		list
-			?.querySelector("mark")
-			?.scrollIntoView({ block: "nearest", inline: "nearest" });
-	}
-});
+/** Selecting the row would read its files and stats, so that waits until the reader
+ *  leaves Find. */
+function revealMatch() {
+	list
+		?.querySelector("mark")
+		?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
 
 export function openFind() {
 	if (!running) find?.openFind();
@@ -190,7 +188,8 @@ function reorderable(node: HTMLElement) {
 	<PaneFind
 		bind:this={find}
 		placeholder="Find in rebase plan…"
-		matches={(query) => findInPlan(plan, query)}
+		matches={(text) => findInPlan(plan, text)}
+		onmatch={revealMatch}
 		onclose={leaveFind}
 	/>
 	<RebaseColumnHeader {columns} />

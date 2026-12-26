@@ -470,6 +470,18 @@ describe("RebaseEditor find", () => {
 		},
 	);
 
+	it("brings a match that is alone back into view on Enter", async () => {
+		new OpenRebaseEditor(host, {
+			commits: [{ ...LOGIN, summary: "add the login" }],
+		});
+		const field = await find("login");
+		const shown = scrolled.length;
+
+		await fireEvent.keyDown(field, { key: "Enter" });
+
+		expect(scrolled.slice(shown)).toEqual([screen.getByRole("mark")]);
+	});
+
 	it("counts the matching subjects from the newest", async () => {
 		new OpenRebaseEditor(host);
 

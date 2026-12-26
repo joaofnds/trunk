@@ -7,8 +7,8 @@ describe(FoundPlace, () => {
 
 	beforeEach(() => {
 		words = ["tag", "table", "commit", "tab"];
-		place = new FoundPlace((query) =>
-			words.filter((word) => word.startsWith(query)),
+		place = new FoundPlace((text) =>
+			words.filter((word) => word.startsWith(text)),
 		);
 	});
 
@@ -24,7 +24,7 @@ describe(FoundPlace, () => {
 		expect(place.match).toBe("tag");
 	});
 
-	it("goes back to the first match for another query", () => {
+	it("goes back to the first match for another text", () => {
 		place.lookFor("ta");
 		place.step(1);
 
@@ -50,6 +50,16 @@ describe(FoundPlace, () => {
 		words = ["tag", "table"];
 
 		expect(place.match).toBe("table");
+	});
+
+	it("asks anew for a match that is alone", () => {
+		place.lookFor("com");
+		const asked = place.asked;
+
+		place.step(1);
+
+		expect(place.match).toBe("commit");
+		expect(place.asked).not.toBe(asked);
 	});
 
 	it("goes nowhere when nothing matches", () => {

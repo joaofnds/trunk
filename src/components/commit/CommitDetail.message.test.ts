@@ -144,6 +144,18 @@ describe(CommitDetail, () => {
 			expect(bodyShown()).toEqual({ clamped: "false" });
 		});
 
+		it("brings a match that is alone back into view on Enter", async () => {
+			const revealed = recordReveals();
+			await showBody("the only word");
+			await press("Find in commit message");
+			await writeIn(FIND, "only");
+			const shown = revealed.length;
+
+			await fireEvent.keyDown(fieldNamed(FIND), { key: "Enter" });
+
+			expect(revealed.slice(shown)).toEqual([match()]);
+		});
+
 		it("cuts the body again and returns the focus to the message on Escape", async () => {
 			await findNull();
 			await fireEvent.keyDown(fieldNamed(FIND), { key: "Enter" });
