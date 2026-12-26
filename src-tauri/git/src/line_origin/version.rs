@@ -12,7 +12,7 @@ pub enum UncommittedChange {
     Unstaged,
     Untracked,
     Stashed,
-    KeptByReview,
+    Snapshot,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

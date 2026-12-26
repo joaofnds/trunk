@@ -94,7 +94,7 @@ pub(super) fn ensure_no_conflicts(index: &Index, paths: &HashSet<&Path>) -> Resu
             return Err(TrunkError::new(
                 Code::FileConflicted,
                 format!(
-                    "{} now has a conflict. Resolve it from Conflicted files.",
+                    "{} now has a conflict",
                     display_git_path(path.as_os_str().as_encoded_bytes()).text
                 ),
             ));

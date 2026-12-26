@@ -72,7 +72,7 @@ fn base_text(repo: &git2::Repository, shown: ShownBase<'_>) -> Result<String, Tr
         .map(str::to_owned)
         .ok_or_else(|| {
             TrunkError::new(
-                Code::BinaryConflict,
+                Code::BaseUnavailable,
                 "The merge base cannot be displayed as text.",
             )
         })

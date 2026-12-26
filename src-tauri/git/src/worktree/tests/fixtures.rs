@@ -15,6 +15,18 @@ pub(crate) fn refused<const N: usize>(reason: Refusal, paths: [String; N]) -> Br
 
 #[track_caller]
 pub(crate) fn assert_refused_and_unchanged(held: &HeldBranch, expected: &BranchHold) {
+    assert_unchanged_by_a_refusal(held, expected, Code::WorktreeRefused);
+}
+
+#[track_caller]
+pub(crate) fn assert_in_use_and_unchanged(held: &HeldBranch) {
+    let expected = refused(Refusal::InUse, [held.path()]);
+
+    assert_unchanged_by_a_refusal(held, &expected, Code::WorktreeInUse);
+}
+
+#[track_caller]
+fn assert_unchanged_by_a_refusal(held: &HeldBranch, expected: &BranchHold, code: Code) {
     let before = held.contents();
 
     let assessed = held.assess().unwrap();
@@ -23,7 +35,7 @@ pub(crate) fn assert_refused_and_unchanged(held: &HeldBranch, expected: &BranchH
 
     assert_eq!(assessed, *expected);
     assert_eq!(deleted.code, Code::WorktreeChanged);
-    assert_eq!(removed.code, Code::WorktreeRefused);
+    assert_eq!(removed.code, code);
     held.session.repository.assert_branch_exists("held");
     assert_eq!(held.contents(), before);
 }

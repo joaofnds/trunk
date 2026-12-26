@@ -26,15 +26,9 @@ beforeEach(() => {
 describe(MergeEditor, () => {
 	describe("when the conflict cannot be loaded", () => {
 		it.each<[CommandError["code"], string]>([
-			[
-				"binary_conflict",
-				"logo.png is binary, so resolve it outside the merge editor.",
-			],
-			["delete_conflict", "logo.png was deleted on one side."],
-			[
-				"link_conflict",
-				"logo.png is a symbolic link on one side, so resolve it outside the merge editor.",
-			],
+			["binary_conflict", "logo.png is binary"],
+			["delete_conflict", "logo.png was deleted on one side"],
+			["link_conflict", "logo.png is a symbolic link on one side"],
 		])(
 			"says why and offers no Retry for a %s, which a reload returns again",
 			async (code, message) => {
@@ -143,7 +137,9 @@ describe(MergeEditor, () => {
 			message: "binary.png is binary",
 		});
 		await host.open({ filePath: "binary.png" });
-		const refusal = screen.getByText("binary.png is binary");
+		const refusal = screen.getByText(
+			"binary.png is binary, so resolve it outside the merge editor.",
+		);
 		const next = host.holdNextReply("get_merge_sides");
 		await host.showFile("new.ts");
 		expect(refusal).toBeVisible();

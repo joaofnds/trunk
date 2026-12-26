@@ -89,7 +89,7 @@ impl<'a> WorkingTreeEdit<'a> {
     pub fn changed() -> TrunkError {
         TrunkError::new(
             Code::ConflictChanged,
-            "This conflict changed after the editor opened. Copy your draft and reopen the file to review it before staging.",
+            "The conflict changed after it was read",
         )
     }
 }

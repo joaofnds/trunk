@@ -152,7 +152,7 @@ fn walks_a_review_snapshot_over_its_parent() {
         found,
         vec![
             held(parent, "f", 1),
-            LineOrigin::Written(UncommittedChange::KeptByReview)
+            LineOrigin::Written(UncommittedChange::Snapshot)
         ]
     );
 }
@@ -217,7 +217,7 @@ fn writes_every_line_of_a_snapshot_with_no_parent_by_the_review() {
     let files = [("f", Some("a\nb\n"))];
     let snapshot = commit_beside(&repo, &[], &files, &signature(), "root");
 
-    let kept = LineOrigin::Written(UncommittedChange::KeptByReview);
+    let kept = LineOrigin::Written(UncommittedChange::Snapshot);
     assert_eq!(
         origins(&repo, ShownFile::Snapshot(snapshot), "f"),
         vec![kept.clone(), kept]

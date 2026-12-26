@@ -145,7 +145,7 @@ fn follows_a_reviews_kept_line_from_the_snapshots_parent() {
         &query(ShownFile::Snapshot(snapshot), "a.txt", 2..=2),
     );
 
-    assert_eq!(changes(&steps), [UncommittedChange::KeptByReview]);
+    assert_eq!(changes(&steps), [UncommittedChange::Snapshot]);
     assert_eq!(starts, [start(parent, "a.txt", None)]);
 }
 

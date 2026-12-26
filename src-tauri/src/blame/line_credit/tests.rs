@@ -227,7 +227,7 @@ fn credits_reach_the_window_tagged_by_status_and_kind() {
                 line: 3,
                 count: 1,
                 source: RunSource::Uncommitted {
-                    change: UncommittedChange::KeptByReview,
+                    change: UncommittedChange::Snapshot,
                 },
             },
         ],
@@ -248,7 +248,7 @@ fn credits_reach_the_window_tagged_by_status_and_kind() {
                     "source_line": 4,
                     "credit": "changed",
                 },
-                { "line": 3, "count": 1, "kind": "uncommitted", "change": "keptByReview" },
+                { "line": 3, "count": 1, "kind": "uncommitted", "change": "snapshot" },
             ],
             "commits": {},
         })

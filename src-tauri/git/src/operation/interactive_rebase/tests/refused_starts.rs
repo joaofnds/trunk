@@ -37,7 +37,7 @@ fn where_a_commit_landed_after_the_list_opened() {
     assert_eq!(refused.code, Code::RebaseTodoStale);
     assert_eq!(
         refused.message,
-        "The branch changed after the rebase editor opened. Open it again to see the current commits."
+        "The branch changed after its commits were read"
     );
     assert_untouched(&repository, landed);
 }

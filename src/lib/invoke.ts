@@ -9,6 +9,7 @@ import { span } from "./perf.js";
 import type { Scheduler } from "./scheduler.js";
 import { TrunkError } from "./trunk-error.js";
 import { isUpdateFrozen } from "./update-freeze.js";
+import { inWindowWords } from "./window-words.js";
 
 export type CommandName = keyof CommandReplies;
 
@@ -85,13 +86,13 @@ function send<Command extends CommandName>(
 		try {
 			return await invoke<CommandReplies[Command]>(cmd, args);
 		} catch (e: unknown) {
-			throw asTrunkError(e);
+			throw asTrunkError(e, cmd);
 		}
 	});
 }
 
-function asTrunkError(rejection: unknown): TrunkError {
-	if (isCommandError(rejection)) return new TrunkError(rejection);
+function asTrunkError(rejection: unknown, cmd: CommandName): TrunkError {
+	if (isCommandError(rejection)) return inTheWindow(rejection, cmd);
 
 	if (typeof rejection !== "string") {
 		return new TrunkError({
@@ -101,16 +102,20 @@ function asTrunkError(rejection: unknown): TrunkError {
 	}
 
 	return (
-		sentAsJson(rejection) ??
+		sentAsJson(rejection, cmd) ??
 		new TrunkError({ code: "unknown_error", message: rejection })
 	);
 }
 
+function inTheWindow(error: CommandError, cmd: CommandName): TrunkError {
+	return new TrunkError({ ...error, message: inWindowWords(error, cmd) });
+}
+
 /** An error from another machine, whose Trunk sends it as JSON in a string. */
-function sentAsJson(payload: string): TrunkError | null {
+function sentAsJson(payload: string, cmd: CommandName): TrunkError | null {
 	try {
 		const parsed: unknown = JSON.parse(payload);
-		return isCommandError(parsed) ? new TrunkError(parsed) : null;
+		return isCommandError(parsed) ? inTheWindow(parsed, cmd) : null;
 	} catch {
 		return null;
 	}

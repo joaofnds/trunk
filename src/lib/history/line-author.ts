@@ -49,7 +49,7 @@ const UNCOMMITTED_LABELS: Record<UncommittedChangeKind, string> = {
 	unstaged: "Unstaged",
 	untracked: "Untracked",
 	stashed: "Stashed",
-	keptByReview: "Kept by a review",
+	snapshot: "Kept by a review",
 };
 
 export function uncommittedLabel(change: UncommittedChange): string {

@@ -28,12 +28,12 @@ pub struct DeletedBranch {
 pub fn delete(
     repo: &git2::Repository,
     name: &BranchName,
-    open_tabs: &[PathBuf],
+    in_use: &[PathBuf],
     deletions: &Deletions,
 ) -> Result<DeletedBranch, TrunkError> {
     let branch = repo.find_branch(name.as_str(), BranchType::Local)?;
 
-    Doomed::new(repo, branch, name)?.delete(open_tabs, deletions)
+    Doomed::new(repo, branch, name)?.delete(in_use, deletions)
 }
 
 /// # Errors
@@ -44,14 +44,14 @@ pub fn delete_with_worktree(
     repo: &git2::Repository,
     name: &BranchName,
     worktree: &WorktreeRemoval,
-    open_tabs: &[PathBuf],
+    in_use: &[PathBuf],
     deletions: &Deletions,
 ) -> Result<DeletedBranch, TrunkError> {
     let branch = repo.find_branch(name.as_str(), BranchType::Local)?;
     let doomed = Doomed::new(repo, branch, name)?;
 
-    worktree::remove(repo, name, worktree, open_tabs)?;
-    doomed.delete(open_tabs, deletions).map_err(|error| {
+    worktree::remove(repo, name, worktree, in_use)?;
+    doomed.delete(in_use, deletions).map_err(|error| {
         TrunkError::new(
             Code::BranchNotDeleted,
             format!(
@@ -76,7 +76,7 @@ pub fn delete_again(
     repo: &git2::Repository,
     name: &BranchName,
     expected_tip: CommitId,
-    open_tabs: &[PathBuf],
+    in_use: &[PathBuf],
     deletions: &Deletions,
 ) -> Result<DeletedBranch, TrunkError> {
     let stale = || {
@@ -100,7 +100,7 @@ pub fn delete_again(
     }
 
     Doomed::new(repo, branch, name)?
-        .delete(open_tabs, deletions)
+        .delete(in_use, deletions)
         .map_err(|error| {
             if error.code == Code::GitModified {
                 stale()
@@ -142,10 +142,10 @@ impl<'a> Doomed<'a> {
 
     fn delete(
         mut self,
-        open_tabs: &[PathBuf],
+        in_use: &[PathBuf],
         deletions: &Deletions,
     ) -> Result<DeletedBranch, TrunkError> {
-        let settings = self.delete_unused(open_tabs)?;
+        let settings = self.delete_unused(in_use)?;
 
         let deletion = deletions.keep(Deletion {
             git_dir: self.repo.path().to_path_buf(),
@@ -161,8 +161,8 @@ impl<'a> Doomed<'a> {
         })
     }
 
-    fn delete_unused(&mut self, open_tabs: &[PathBuf]) -> Result<Settings, TrunkError> {
-        worktree::ensure_not_held(self.repo, self.name, open_tabs)?;
+    fn delete_unused(&mut self, in_use: &[PathBuf]) -> Result<Settings, TrunkError> {
+        worktree::ensure_not_held(self.repo, self.name, in_use)?;
 
         SettingsEdit::apply(self.repo, |edit| {
             let settings = edit.clear(self.name)?;

@@ -48,6 +48,6 @@ pub(super) fn ensure_rebase_source(
 pub(super) fn stale_todo() -> TrunkError {
     TrunkError::new(
         Code::RebaseTodoStale,
-        "The branch changed after the rebase editor opened. Open it again to see the current commits.",
+        "The branch changed after its commits were read",
     )
 }

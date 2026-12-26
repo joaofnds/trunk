@@ -12,14 +12,14 @@ use crate::worktree::{self, BranchHold, WorktreeRemoval};
 /// A repository open in a tab, with the branches deleted from it since.
 pub(crate) struct Session {
     pub(crate) repository: TestRepository,
-    pub(crate) open_tabs: Vec<PathBuf>,
+    pub(crate) in_use: Vec<PathBuf>,
     deletions: Deletions,
 }
 
 impl Session {
     pub(crate) fn over(repository: TestRepository) -> Self {
         Self {
-            open_tabs: vec![repository.repo_path().canonicalize().unwrap()],
+            in_use: vec![repository.repo_path().canonicalize().unwrap()],
             repository,
             deletions: Deletions::default(),
         }
@@ -37,7 +37,7 @@ impl Session {
     ) -> Result<DeletedBranch, TrunkError> {
         let repo = Repository::open(worktree).unwrap();
 
-        branch::delete(&repo, &branch(name), &self.open_tabs, &self.deletions)
+        branch::delete(&repo, &branch(name), &self.in_use, &self.deletions)
     }
 
     pub(crate) fn delete_with(
@@ -49,7 +49,7 @@ impl Session {
             &self.repository.repo(),
             &branch(name),
             worktree,
-            &self.open_tabs,
+            &self.in_use,
             &self.deletions,
         )
     }
@@ -62,7 +62,7 @@ impl Session {
             &self.repository.repo(),
             &deleted.name,
             deleted.tip,
-            &self.open_tabs,
+            &self.in_use,
             &self.deletions,
         )
     }
@@ -99,6 +99,6 @@ impl Session {
     ) -> Result<BranchHold, TrunkError> {
         let repo = Repository::open(worktree).unwrap();
 
-        worktree::assess(&repo, &branch(name), &self.open_tabs)
+        worktree::assess(&repo, &branch(name), &self.in_use)
     }
 }

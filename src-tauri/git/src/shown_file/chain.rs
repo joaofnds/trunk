@@ -54,7 +54,7 @@ impl Chains<'_> {
             ShownFile::WorkingTree => self.working_tree(path),
             ShownFile::Stash(commit) => self.over_parent(commit, path, UncommittedChange::Stashed),
             ShownFile::Snapshot(commit) => {
-                self.over_parent(commit, path, UncommittedChange::KeptByReview)
+                self.over_parent(commit, path, UncommittedChange::Snapshot)
             }
         }
     }

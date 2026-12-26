@@ -67,7 +67,7 @@ fn is_refused_where_it_is_binary() {
 
     let refused = base_of(&repository, "ours", "theirs").unwrap_err();
 
-    assert_eq!(refused.code, Code::BinaryConflict);
+    assert_eq!(refused.code, Code::BaseUnavailable);
 }
 
 #[test]

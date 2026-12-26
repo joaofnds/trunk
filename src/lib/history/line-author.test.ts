@@ -338,7 +338,7 @@ describe("creditLabel", () => {
 		["unstaged", "Unstaged"],
 		["untracked", "Untracked"],
 		["stashed", "Stashed"],
-		["keptByReview", "Kept by a review"],
+		["snapshot", "Kept by a review"],
 	] as const)(
 		"names a line a %s change wrote, with no author or time",
 		(change, label) => {

@@ -77,7 +77,7 @@ describe("DiffPanel blame of a commit", () => {
 		});
 
 		it("names the runs a review kept in the blame column", async () => {
-			answerUncommitted(host, "keptByReview");
+			answerUncommitted(host, "snapshot");
 			renderCreditedCommit({ commitDetail: snapshotDetail });
 
 			await fireEvent.click(screen.getByRole("button", { name: BLAME }));

@@ -177,7 +177,7 @@ describe("deletePrompt", () => {
 				"Cannot delete 'topic'. More than one worktree uses it:\n\n- /work/wt\n- /work/wt2",
 			],
 			[
-				"open_in_tab",
+				"in_use",
 				[PATH],
 				"Cannot delete 'topic' while the worktree at /work/wt, which has it checked out, is open in a tab. Close that tab, then delete again.",
 			],
@@ -290,6 +290,29 @@ describe("deleteBranch", () => {
 				}),
 			);
 			expect(host.dialog.questions).toEqual([]);
+		});
+
+		it("says to close the tab the worktree was opened in while it asked", async () => {
+			host.dialog.confirms();
+			host.seedResponse("branch_hold", {
+				kind: "offer",
+				name: "wt",
+				path: PATH,
+			});
+			host.refuses("delete_branch", {
+				code: "worktree_in_use",
+				message: "the worktree at /work/wt is in use, so nothing was removed",
+			});
+
+			const deleting = deleteBranch("/repo", aBranchName("topic"));
+
+			await expect(deleting).rejects.toEqual(
+				new TrunkError({
+					code: "worktree_in_use",
+					message:
+						"the worktree at /work/wt is open in a tab: close it, then delete again, so nothing was removed",
+				}),
+			);
 		});
 	});
 });

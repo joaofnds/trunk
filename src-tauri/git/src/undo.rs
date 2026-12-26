@@ -69,7 +69,7 @@ impl Undo {
         let Some(head) = head::commit_if_still(repo, expected_head)? else {
             return Err(TrunkError::new(
                 Code::UndoStale,
-                "HEAD is no longer the commit Undo was pressed on, so nothing was undone",
+                "HEAD is no longer the commit to undo, so nothing was undone",
             ));
         };
 

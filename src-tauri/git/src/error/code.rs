@@ -197,6 +197,7 @@ pub enum Code {
     Watch,
     WorktreeAtRisk,
     WorktreeChanged,
+    WorktreeInUse,
     WorktreeNotRemoved,
     WorktreePartlyRemoved,
     WorktreeRefused,

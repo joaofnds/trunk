@@ -4,7 +4,7 @@ use git2::{Repository, WorktreePruneOptions};
 use serde::Deserialize;
 use ts_rs::TS;
 
-use super::{BranchHold, assess};
+use super::{BranchHold, Refusal, assess};
 use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
 
@@ -17,8 +17,8 @@ pub struct WorktreeRemoval {
 
 /// # Errors
 ///
-/// Returns `worktree_refused` when removing it would be wrong whatever the user agrees
-/// to, `worktree_changed` when another worktree now holds the branch,
+/// Returns `worktree_in_use` when one of the directories `in_use` lies in it,
+/// `worktree_refused` when removing it would be wrong for another reason, `worktree_changed` when another worktree now holds the branch,
 /// `worktree_at_risk` when the worktree may hold work and the user has not gone ahead,
 /// `worktree_not_removed` when the worktree will not prune, and `worktree_partly_removed`
 /// when it was unregistered but some of its files could not be deleted.
@@ -26,9 +26,9 @@ pub fn remove(
     repo: &Repository,
     branch: &BranchName,
     removal: &WorktreeRemoval,
-    open_tabs: &[PathBuf],
+    in_use: &[PathBuf],
 ) -> Result<(), TrunkError> {
-    ensure_agreed(assess(repo, branch, open_tabs)?, branch, removal)?;
+    ensure_agreed(assess(repo, branch, in_use)?, branch, removal)?;
     prune(repo, removal)?;
 
     // libgit2 stops at the first entry it cannot delete, and deletes nothing at all when
@@ -70,7 +70,10 @@ fn ensure_agreed(
             ))
         }
         BranchHold::Refuse { paths, reason } => Err(TrunkError::new(
-            Code::WorktreeRefused,
+            match reason {
+                Refusal::InUse => Code::WorktreeInUse,
+                _ => Code::WorktreeRefused,
+            },
             format!(
                 "{}, so nothing was removed",
                 reason.explain(&paths.join(" and "))

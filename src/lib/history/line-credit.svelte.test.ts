@@ -131,7 +131,7 @@ describe(LineCredit, () => {
 
 		it.each([
 			["unstaged", "After, line 12, unstaged"],
-			["keptByReview", "After, line 12, kept by a review"],
+			["snapshot", "After, line 12, kept by a review"],
 		] as const)("names a change that is %s", async (change, news) => {
 			reader.authors.seed(12, { commit: null, change });
 

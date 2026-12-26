@@ -19,7 +19,7 @@ pub(crate) async fn delete_branch<R: Runtime>(
 
     on_repository::change_among_open(&activity, &app, path, move |repos, path| {
         let repo = repos.open(path)?;
-        let open_tabs = repos.canonical_locations();
+        let in_use = repos.canonical_locations();
         let deletions = handle.state::<Deletions>();
 
         if let Some(worktree) = &worktree {
@@ -27,12 +27,12 @@ pub(crate) async fn delete_branch<R: Runtime>(
                 &repo,
                 &branch_name,
                 worktree,
-                &open_tabs,
+                &in_use,
                 &deletions,
             );
         }
 
-        branch::delete(&repo, &branch_name, &open_tabs, &deletions)
+        branch::delete(&repo, &branch_name, &in_use, &deletions)
     })
     .await
 }

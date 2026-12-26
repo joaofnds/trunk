@@ -33,7 +33,7 @@ pub fn restore(
     if head::commit_id(repo)? != seen_head {
         return Err(TrunkError::new(
             Code::UndoStale,
-            "HEAD has moved since Undo was pressed, so nothing was undone",
+            "HEAD is no longer where it was seen, so nothing was undone",
         ));
     }
 

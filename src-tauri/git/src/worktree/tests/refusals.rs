@@ -1,7 +1,8 @@
 use std::fs;
 
 use super::fixtures::{
-    add_another_worktree, assert_kept_for_the_rebase, assert_refused_and_unchanged, refused,
+    add_another_worktree, assert_in_use_and_unchanged, assert_kept_for_the_rebase,
+    assert_refused_and_unchanged, refused,
 };
 use crate::test_repo::histories::one_commit;
 use crate::test_repo::interrupted::{
@@ -157,19 +158,19 @@ mod when_the_folder_is_not_the_worktree_the_repository_recorded {
 }
 
 #[test]
-fn a_worktree_open_in_a_tab_stays() {
+fn a_worktree_in_use_stays() {
     let mut held = HeldBranch::new();
-    held.session.open_tabs.push(held.worktree.clone());
+    held.session.in_use.push(held.worktree.clone());
 
-    assert_refused_and_unchanged(&held, &refused(Refusal::OpenInTab, [held.path()]));
+    assert_in_use_and_unchanged(&held);
 }
 
 #[test]
-fn a_worktree_with_a_repository_inside_it_open_in_a_tab_stays() {
+fn a_worktree_with_a_repository_inside_it_in_use_stays() {
     let mut held = HeldBranch::new();
-    held.session.open_tabs.push(held.worktree.join("inner"));
+    held.session.in_use.push(held.worktree.join("inner"));
 
-    assert_refused_and_unchanged(&held, &refused(Refusal::OpenInTab, [held.path()]));
+    assert_in_use_and_unchanged(&held);
 }
 
 #[test]

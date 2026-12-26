@@ -113,9 +113,7 @@ fn unreadable(file_path: &str, error: ReadError) -> TrunkError {
     match error {
         ReadError::UnclosedConflict => TrunkError::new(
             Code::UnclosedConflict,
-            format!(
-                "{file_path} has a conflict whose markers do not close. Fix the markers in your editor, then open it here again."
-            ),
+            format!("{file_path} has a conflict whose markers do not close"),
         ),
         ReadError::Git(error) => error.into(),
     }

@@ -90,7 +90,7 @@ async function askThenDelete(
 		throw new TrunkError(
 			{
 				code: e.code,
-				message: forDisplay(e.message, MAX_MESSAGE_CHARS),
+				message: forDisplay(refusedText(e, prompt), MAX_MESSAGE_CHARS),
 			},
 			{ cause: e },
 		);
@@ -99,6 +99,15 @@ async function askThenDelete(
 	// only a plain delete is left for Undo.
 	if (prompt.kind === "ask") recordDeletion(repoPath, deleted);
 	return { kind: "deleted", report: deletedReport(deleted) };
+}
+
+/** The worktree was opened in a tab while the question was on show. */
+function refusedText(refused: TrunkError, prompt: DeletePrompt): string {
+	if (refused.code !== "worktree_in_use" || prompt.kind !== "remove") {
+		return refused.message;
+	}
+
+	return `the worktree at ${prompt.removal.path} is open in a tab: close it, then delete again, so nothing was removed`;
 }
 
 export function deletedReport(deleted: DeletedBranch): string {
@@ -186,7 +195,7 @@ function refusalText(
 			return `Cannot delete '${branch}'. The worktree at ${paths.join(", ")} has it checked out, and its .git file does not point back at this repository, so Trunk will not remove it.`;
 		case "several_holders":
 			return `Cannot delete '${branch}'. More than one worktree uses it:\n\n${paths.map((path) => `- ${path}`).join("\n")}`;
-		case "open_in_tab":
+		case "in_use":
 			return `Cannot delete '${branch}' while the worktree at ${paths.join(", ")}, which has it checked out, is open in a tab. Close that tab, then delete again.`;
 		case "checked_out":
 			return `Cannot delete '${branch}' while the worktree at ${paths.join(", ")} has it checked out. Check out another branch there, then delete again.`;

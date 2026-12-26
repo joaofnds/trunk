@@ -217,7 +217,9 @@ describe(MergeEditor, () => {
 
 			await host.showFile("src/main.ts");
 
-			expect(screen.getByText(/The revision changed/)).toBeVisible();
+			expect(
+				screen.getByText(/This conflict changed after the editor opened/),
+			).toBeVisible();
 		});
 
 		it("copies the draft with the file's own line endings", async () => {

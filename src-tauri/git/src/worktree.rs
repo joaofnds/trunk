@@ -45,8 +45,9 @@ pub enum Refusal {
     /// directory is not this worktree. Git refuses this even with `--force --force`.
     Mismatched,
     SeveralHolders,
-    /// The tab's watcher and any remote operation it runs live on this directory.
-    OpenInTab,
+    /// The caller works in this directory, so removing it would take it from under a
+    /// running operation.
+    InUse,
     CheckedOut,
     /// Deleting the branch under a rebase makes `git rebase --continue` fail.
     Rebasing,
@@ -66,9 +67,7 @@ impl Refusal {
             Self::SeveralHolders => {
                 format!("the worktrees at {paths} all use the branch")
             }
-            Self::OpenInTab => {
-                format!("the worktree at {paths} is open in a tab: close it, then delete again")
-            }
+            Self::InUse => format!("the worktree at {paths} is in use"),
             Self::CheckedOut => format!("the worktree at {paths} has the branch checked out"),
             Self::Rebasing => format!("the worktree at {paths} is rebasing the branch"),
             Self::Bisecting => format!("the worktree at {paths} is bisecting from the branch"),
@@ -83,7 +82,7 @@ impl Refusal {
 pub fn assess(
     repo: &Repository,
     branch: &BranchName,
-    open_tabs: &[PathBuf],
+    in_use: &[PathBuf],
 ) -> Result<BranchHold, TrunkError> {
     let mut users = users(repo, &branch.ref_name())?;
     if users.len() > 1 {
@@ -103,7 +102,7 @@ pub fn assess(
     };
 
     let path = user.worktree.root().display().to_string();
-    let holder = match removable(&user, open_tabs) {
+    let holder = match removable(&user, in_use) {
         Ok(holder) => holder,
         Err(reason) => {
             return Ok(BranchHold::Refuse {
@@ -126,7 +125,7 @@ pub fn assess(
     }
 }
 
-fn removable<'a>(user: &'a User, open_tabs: &[PathBuf]) -> Result<&'a LinkedWorktree, Refusal> {
+fn removable<'a>(user: &'a User, in_use: &[PathBuf]) -> Result<&'a LinkedWorktree, Refusal> {
     let rebasing = user
         .uses
         .iter()
@@ -147,8 +146,8 @@ fn removable<'a>(user: &'a User, open_tabs: &[PathBuf]) -> Result<&'a LinkedWork
         Err(Refusal::Missing)
     } else if !points_back(holder) {
         Err(Refusal::Mismatched)
-    } else if open_tabs.iter().any(|tab| tab.starts_with(&holder.root)) {
-        Err(Refusal::OpenInTab)
+    } else if in_use.iter().any(|used| used.starts_with(&holder.root)) {
+        Err(Refusal::InUse)
     } else {
         Ok(holder)
     }
@@ -169,9 +168,9 @@ pub(crate) fn held_elsewhere(
 pub(crate) fn ensure_not_held(
     repo: &Repository,
     branch: &BranchName,
-    open_tabs: &[PathBuf],
+    in_use: &[PathBuf],
 ) -> Result<(), TrunkError> {
-    match assess(repo, branch, open_tabs)? {
+    match assess(repo, branch, in_use)? {
         BranchHold::NotHeld => Ok(()),
         _ => Err(TrunkError::new(
             Code::WorktreeChanged,

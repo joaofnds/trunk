@@ -68,7 +68,7 @@ pub(super) fn sides_with_text<'a>(
         };
         return Err(TrunkError::new(
             Code::LinkConflict,
-            format!("{file_path} is {kind} on one side, so resolve it outside the merge editor."),
+            format!("{file_path} is {kind} on one side"),
         ));
     }
 
@@ -107,10 +107,7 @@ pub(super) fn check_text_sides(
 }
 
 pub(super) fn binary_conflict(file_path: &str) -> TrunkError {
-    TrunkError::new(
-        Code::BinaryConflict,
-        format!("{file_path} is binary, so resolve it outside the merge editor."),
-    )
+    TrunkError::new(Code::BinaryConflict, format!("{file_path} is binary"))
 }
 
 /// The working-tree file at `file_path`, read without following a link, so a link
