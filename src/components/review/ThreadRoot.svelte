@@ -81,8 +81,9 @@ async function saveEdit() {
 		/>
 	{:else}
 		<div
-			class="comment-card-text markdown-body select-text"
+			class="comment-card-text markdown-body"
 			class:comment-card-text-dim={thread.state === "dismissed"}
+			data-prose
 			data-thread-root-body
 			use:externalLinks
 			{@attach linkCommitReferences(commitLinks, {

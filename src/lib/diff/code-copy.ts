@@ -1,46 +1,11 @@
-import type { Attachment } from "svelte/attachments";
-
-/** The text a surface's row of code holds on one side, "" for a surface with
- *  one column, without its line break. Undefined where the row holds no code
- *  on that side: a header, a thread, the empty half of a split row. */
-export type CodeText = (row: number, side: string) => string | undefined;
-
-export const SURFACE = "[data-code-selection]";
-/** One row's code on one side, named by `data-code-line`, "" for a surface
- *  with one column. */
-export const CELL = "[data-code-line]";
-const PROSE = "[data-prose-selection], .markdown-body";
-
-const sources = new WeakMap<Element, CodeText>();
-
-/** Lets copy read the text of `surface`'s rows from `source` instead of from
- *  the page, which shows whitespace as glyphs and mounts only the rows in
- *  view. Each code cell names its row with `data-row`. */
-export function codeText(source: CodeText): Attachment<HTMLElement> {
-	return (surface) => {
-		sources.set(surface, source);
-		return () => sources.delete(surface);
-	};
-}
+import { selectableCode } from "./code-selection.js";
+import { type CodeSide, cellsOf, linesOf, rowOf } from "./code-surface.js";
 
 /** A place in a side's text. A column one past the row's text stands after
  *  its line break. */
 interface Point {
 	readonly row: number;
 	readonly column: number;
-}
-
-function closest(node: Node | null, selector: string) {
-	const element = node instanceof Element ? node : node?.parentElement;
-	return element?.closest<HTMLElement>(selector) ?? undefined;
-}
-
-export function rowOf(cell: HTMLElement) {
-	return Number(cell.dataset.row);
-}
-
-function lineOf(source: CodeText, side: string, row: number) {
-	return `${source(row, side) ?? ""}\n`;
 }
 
 function contentsOf(cell: HTMLElement) {
@@ -51,15 +16,11 @@ function contentsOf(cell: HTMLElement) {
 
 /** A point inside one of the side's cells keeps its column, counted in the
  *  characters the cell shows, which stand one for one for the row's text.
- *  Any other point stands where the next of the side's cells starts, or after
- *  the last one's line break when no cell follows it. */
-function pointAt(
-	node: Node,
-	offset: number,
-	cells: readonly HTMLElement[],
-	measure: (row: number) => string,
-): Point {
-	for (const cell of cells) {
+ *  Any other point stands where the next of the side's cells starts, or at the
+ *  end of its text when no cell follows it. */
+function pointAt(node: Node, offset: number, code: CodeSide): Point {
+	const lines = linesOf(code);
+	for (const cell of cellsOf(code)) {
 		const contents = contentsOf(cell);
 		const place = contents.comparePoint(node, offset);
 		if (place < 0) return { row: rowOf(cell), column: 0 };
@@ -68,75 +29,34 @@ function pointAt(
 
 		contents.setEnd(node, offset);
 		const row = rowOf(cell);
-		return {
-			row,
-			column: Math.min(contents.toString().length, measure(row).length),
-		};
+		const pastBreak = (lines[row]?.length ?? 0) + 1;
+		return { row, column: Math.min(contents.toString().length, pastBreak) };
 	}
 
-	const last = cells.at(-1);
-	if (!last) throw new Error("A code selection needs a cell to start in.");
-
-	const row = rowOf(last);
-	return { row, column: measure(row).length };
-}
-
-function before(a: Point, b: Point) {
-	return a.row < b.row || (a.row === b.row && a.column <= b.column);
-}
-
-interface SelectedEnds {
-	readonly surface: HTMLElement;
-	readonly source: CodeText;
-	readonly side: string;
-	readonly start: Point;
-	readonly end: Point;
-}
-
-function endsOf(selection: Selection): SelectedEnds | undefined {
-	const { anchorNode, focusNode } = selection;
-	if (selection.isCollapsed || !anchorNode || !focusNode) return;
-
-	const anchorCell = closest(anchorNode, CELL);
-	const surface = closest(anchorCell ?? null, SURFACE);
-	const source = surface && sources.get(surface);
-	if (!anchorCell || !surface || !source) return;
-
-	if (closest(focusNode, SURFACE) !== surface || closest(focusNode, PROSE)) {
-		return;
-	}
-
-	const side = anchorCell.dataset.codeLine ?? "";
-	const cells = Array.from(surface.querySelectorAll<HTMLElement>(CELL)).filter(
-		(cell) => (cell.dataset.codeLine ?? "") === side,
-	);
-	const measure = (row: number) => lineOf(source, side, row);
-	const anchor = pointAt(anchorNode, selection.anchorOffset, cells, measure);
-	const focus = pointAt(focusNode, selection.focusOffset, cells, measure);
-	const [start, end] = before(anchor, focus)
-		? [anchor, focus]
-		: [focus, anchor];
-
-	return { surface, source, side, start, end };
+	return { row: lines.length, column: 0 };
 }
 
 /** The text a copy of `selection` puts on the clipboard, read from the rows of
- *  the code surface it starts in and only from the side it starts on.
- *  Undefined where copy is the page's own: a selection that starts outside
- *  code, or one that reaches past its surface or into prose. */
+ *  the code it lies in. Undefined where copy is the page's own, for a selection
+ *  of anything else. */
 export function copiedCode(selection: Selection): string | undefined {
-	const ends = endsOf(selection);
-	if (!ends) return;
+	if (selection.isCollapsed) return;
 
-	const { source, side, start, end } = ends;
+	const range = selection.getRangeAt(0);
+	const document = range.startContainer.ownerDocument;
+	const code = document ? selectableCode(document) : undefined;
+	if (!code?.surface.contains(range.commonAncestorContainer)) return;
+
+	const start = pointAt(range.startContainer, range.startOffset, code);
+	const end = pointAt(range.endContainer, range.endOffset, code);
+
 	let text = "";
-	for (let row = start.row; row <= end.row; row++) {
-		if (source(row, side) === undefined) continue;
+	for (const [row, line] of linesOf(code).entries()) {
+		if (line === undefined || row < start.row || row > end.row) continue;
 
-		const line = lineOf(source, side, row);
 		const from = row === start.row ? start.column : 0;
-		const to = row === end.row ? end.column : line.length;
-		text += line.slice(from, to);
+		const to = row === end.row ? end.column : undefined;
+		text += `${line}\n`.slice(from, to);
 	}
 
 	return text;

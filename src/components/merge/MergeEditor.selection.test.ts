@@ -6,6 +6,7 @@ import {
 import { lineText, selection } from "../../__tests__/helpers/merge-editor.js";
 import { MergeEditorHost } from "../../__tests__/helpers/merge-editor-host.js";
 import { sidesOf } from "../../__tests__/helpers/merge-sides.js";
+import { pressText } from "../../__tests__/helpers/press-text.js";
 import { copiedCode } from "../../lib/diff/code-copy.js";
 import MergeEditor from "./MergeEditor.svelte";
 
@@ -26,6 +27,7 @@ beforeEach(async () => {
 describe(MergeEditor, () => {
 	describe("a selection longer than the lines the page draws", () => {
 		beforeEach(async () => {
+			pressText(lineText("current", "line 2"));
 			selection().setBaseAndExtent(
 				lineText("current", "line 2"),
 				5,

@@ -35,7 +35,7 @@ function sourceMenu(node: HTMLElement) {
 	{@attach changes.mark(change)}
 	{@attach sourceMenu}
 >
-	<div class="markdown-body">{@html markup(block.html)}</div>
+	<div class="markdown-body" data-prose>{@html markup(block.html)}</div>
 </div>
 
 <style>

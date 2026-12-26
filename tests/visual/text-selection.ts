@@ -46,6 +46,29 @@ export async function selectProse(
 	});
 }
 
+/** Holds the button down from the start of `from` to the end of `to`. */
+export async function dragAcross(
+	page: Page,
+	ends: { readonly from: Locator; readonly to: Locator },
+	signal: AbortSignal,
+): Promise<void> {
+	const from = await ends.from.boundingBox({ signal });
+	const to = await ends.to.boundingBox({ signal });
+	if (!from || !to) throw new Error("The text has no box to drag across.");
+
+	await page.mouse.move(from.x + 1, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(to.x + to.width - 1, to.y + to.height / 2, {
+		steps: 8,
+	});
+	await page.mouse.up();
+}
+
+/** What the Select All menu item does. */
+export function selectAll(page: Page): Promise<boolean> {
+	return page.evaluate(() => document.execCommand("selectAll"));
+}
+
 export async function tripleClick(
 	page: Page,
 	text: Locator,

@@ -2,11 +2,15 @@ import type { Locator, Page } from "playwright";
 import type { AppPage } from "./app-page.js";
 import { CodeComments } from "./code-comments-driver.js";
 import { CodeLayout } from "./code-layout-driver.js";
+import { codeLine } from "./code-lines.js";
 import { CodeSelection } from "./code-selection-driver.js";
 import { chooseFromMore } from "./more-menu.js";
 import { PointedLine } from "./pointed-line-driver.js";
 import {
+	dragAcross,
 	type ProseSelection,
+	selectAll,
+	selectedText,
 	selectProse,
 	tripleClick,
 } from "./text-selection.js";
@@ -60,11 +64,60 @@ export class DiffTextDriver {
 	}
 
 	selectProse(text: string): Promise<ProseSelection> {
-		return selectProse(
+		return selectProse(this.page, this.prose(text), this.signal);
+	}
+
+	/** Everything Select All takes after a press in `line`. */
+	async selectAllFrom(line: string): Promise<string> {
+		await codeLine(this.viewport, line).click({ signal: this.signal });
+		await selectAll(this.page);
+
+		return this.selection.copy();
+	}
+
+	/** Everything Select All takes after a press in the prose. */
+	async selectAllFromProse(text: string): Promise<string> {
+		await this.prose(text).click({ signal: this.signal });
+		await selectAll(this.page);
+
+		return selectedText(this.page);
+	}
+
+	async dragIntoProse(line: string, text: string): Promise<string> {
+		await dragAcross(
 			this.page,
-			this.page.getByText(text, { exact: true }).first(),
+			{ from: codeLine(this.viewport, line), to: this.prose(text) },
 			this.signal,
 		);
+
+		return this.selection.copy();
+	}
+
+	async dragFromProse(text: string, line: string): Promise<string> {
+		await dragAcross(
+			this.page,
+			{ from: this.prose(text), to: codeLine(this.viewport, line) },
+			this.signal,
+		);
+
+		return this.selection.copy();
+	}
+
+	async dragIntoIncoming(line: string, incoming: string): Promise<string> {
+		const pane = this.page.getByRole("region", {
+			name: "Incoming (Theirs)",
+			exact: true,
+		});
+		await dragAcross(
+			this.page,
+			{
+				from: codeLine(this.viewport, line),
+				to: codeLine(pane, incoming),
+			},
+			this.signal,
+		);
+
+		return this.selection.copy();
 	}
 
 	tripleClickProse(text: string): Promise<string> {
@@ -73,5 +126,9 @@ export class DiffTextDriver {
 			this.viewport.getByText(text, { exact: true }).first(),
 			this.signal,
 		);
+	}
+
+	private prose(text: string): Locator {
+		return this.page.getByText(text, { exact: true }).first();
 	}
 }

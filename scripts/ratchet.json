@@ -192,7 +192,6 @@
 		"src/lib/diff/rendered-blocks.test.ts": 2,
 		"src/lib/diff/rendered-place.test.ts": 1,
 		"src/lib/diff/rendered-rows.test.ts": 1,
-		"src/lib/diff/selection-side.test.ts": 2,
 		"src/lib/diff/shown-lines.test.ts": 1,
 		"src/lib/diff/virtualized-diff.svelte.test.ts": 1,
 		"src/lib/draft-text.test.ts": 1,

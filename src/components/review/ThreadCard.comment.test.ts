@@ -52,13 +52,10 @@ describe(ThreadCard, () => {
 			);
 		});
 
-		it("lets the reader select its text and its code, but no line number", () => {
+		it("lets the reader select its text, but no line number", () => {
 			const { container } = showThread(lineComment.build());
 
-			expect(commentBody(container)).toHaveClass("select-text");
-			expect(
-				screen.getByText("const x = 2;").closest("[data-code-line]"),
-			).toHaveClass("select-text");
+			expect(commentBody(container)).toHaveAttribute("data-prose");
 			expect(container.querySelector(EXCERPT_NUMBER)).toHaveClass(
 				"select-none",
 			);

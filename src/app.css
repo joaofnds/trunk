@@ -40,11 +40,18 @@ body {
 	vertical-align: top;
 }
 
-/* A selection that starts in one side of a split diff stays on that side,
-   since the two columns interleave row by row in the page.
-   src/lib/diff/selection-side.ts names the side. docs/decisions/2026-12-10-text-selection-paint.md */
-[data-selecting-side="old"] [data-code-line="new"],
-[data-selecting-side="new"] [data-code-line="old"] {
+/* A selection stays in the code it starts in, one side of one surface, or in
+   prose. src/lib/diff/code-selection.ts names the side.
+   docs/decisions/2026-12-10-text-selection-paint.md */
+[data-prose],
+[data-selecting-side=""] [data-code-line=""],
+[data-selecting-side="old"] [data-code-line="old"],
+[data-selecting-side="new"] [data-code-line="new"] {
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+:root:has([data-selecting-side]) [data-prose] {
 	-webkit-user-select: none;
 	user-select: none;
 }
@@ -214,8 +221,6 @@ body {
    and also colour a review card's code excerpt (.comment-card-diff). */
 .markdown-body {
 	--md-list-gutter: 1.6em;
-	user-select: text;
-	-webkit-user-select: text;
 	color: var(--color-text);
 	font-family: var(--font-prose);
 	line-height: var(--leading-normal);

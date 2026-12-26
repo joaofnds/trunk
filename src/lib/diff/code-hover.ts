@@ -1,6 +1,6 @@
 import type { Attachment } from "svelte/attachments";
-import { CELL, rowOf } from "./code-copy.js";
 import { forgetKeys } from "./code-keys.js";
+import { CELL, rowOf } from "./code-surface.js";
 
 interface Point {
 	readonly x: number;

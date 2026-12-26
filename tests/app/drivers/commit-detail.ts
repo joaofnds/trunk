@@ -29,7 +29,7 @@ export class CommitDetailDriver {
 	async readBody(): Promise<void> {
 		const prose = await waitFor("the selected commit's body", () =>
 			document.querySelector<HTMLElement>(
-				'[data-testid="commit-body"] [data-prose-block]',
+				'[data-testid="commit-body"] [data-prose]',
 			),
 		);
 		prose.dispatchEvent(

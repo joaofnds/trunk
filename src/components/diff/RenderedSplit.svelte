@@ -55,7 +55,6 @@ const COLUMN =
 			>
 				<div
 					class="shares-rows min-w-full"
-					data-prose-selection
 					class:w-full={wordWrap}
 					class:w-max={!wordWrap}
 					style:grid-row="span {rows.length}"

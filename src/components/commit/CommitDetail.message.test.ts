@@ -38,7 +38,7 @@ describe(CommitDetail, () => {
 			async (text) => {
 				await showBody("The parser met a null.");
 
-				expect(screen.getByText(text)).toHaveClass("select-text");
+				expect(screen.getByText(text)).toHaveAttribute("data-prose");
 			},
 		);
 

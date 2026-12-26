@@ -11,8 +11,8 @@ import TitleBarUpdates from "./components/updates/TitleBarUpdates.svelte";
 import WelcomeScreen from "./components/WelcomeScreen.svelte";
 import { onAppEvent } from "./lib/app-event.js";
 import { installCodeCopy } from "./lib/diff/code-copy.js";
+import { installCodeSelection } from "./lib/diff/code-selection.js";
 import { installParagraphSelection } from "./lib/diff/paragraph-selection.js";
-import { installSideLock } from "./lib/diff/selection-side.js";
 import { provideFileLabelStyle } from "./lib/files/file-label-style.svelte.js";
 import { keyInDialog, onMac } from "./lib/keyboard.js";
 import { provideMachineConnections } from "./lib/machines/machine-connections.svelte.js";
@@ -39,7 +39,7 @@ import { WindowState } from "./lib/window-state.svelte.js";
 provideFileLabelStyle();
 provideMachineConnections();
 onMount(() => installCodeCopy(document));
-onMount(() => installSideLock(document));
+onMount(() => installCodeSelection(document));
 onMount(() => installParagraphSelection(document));
 
 const scheduler = getScheduler();

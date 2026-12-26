@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { pressText } from "../../__tests__/helpers/press-text.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
@@ -100,6 +101,7 @@ describe("ThreadExcerpt", () => {
 				throw new Error("No excerpt to select");
 			}
 
+			pressText(first);
 			selection.setBaseAndExtent(first, 0, last, 1);
 
 			expect(copiedCode(selection)).toBe("a\nb");

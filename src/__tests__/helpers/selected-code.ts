@@ -1,4 +1,5 @@
-import { codeText } from "../../lib/diff/code-copy.js";
+import { codeText } from "../../lib/diff/code-surface.js";
+import { pressText } from "./press-text.js";
 
 interface CodeSurfaceFixture {
 	readonly markup: string;
@@ -19,7 +20,7 @@ function mountCode({ markup, rows }: CodeSurfaceFixture): HTMLElement {
 	const surface = document.querySelector<HTMLElement>("[data-code-selection]");
 	if (!surface) throw new Error("Missing code surface fixture");
 
-	codeText((row, side) => rows[row]?.[side])(surface);
+	codeText((side) => rows.map((row) => row[side]))(surface);
 	return surface;
 }
 
@@ -35,6 +36,7 @@ function selectMarked({
 		throw new Error("Missing selection fixture");
 	}
 
+	pressText(backward ? focus : anchor);
 	if (backward) selection.setBaseAndExtent(focus, end, anchor, start);
 	else selection.setBaseAndExtent(anchor, start, focus, end);
 	return selection;

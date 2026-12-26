@@ -41,14 +41,14 @@ describe(RenderedDiff, () => {
 	});
 
 	it("widens each column of its own inside the panel side by side", async () => {
-		const { container } = await showRendered(host, document, {
+		await showRendered(host, document, {
 			layoutMode: "split",
 			wordWrap: false,
 		});
 
-		const [before, after] = container.querySelectorAll(
-			"[data-prose-selection]",
-		);
+		const [before, after] = screen
+			.getAllByTestId("rendered-column")
+			.map((column) => column.firstElementChild);
 		expect(screen.getByTestId("rendered-content")).toHaveClass("w-full");
 		expect(before).toHaveClass("w-max", "min-w-full");
 		expect(after).toHaveClass("w-max", "min-w-full");

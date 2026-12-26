@@ -47,7 +47,7 @@ class FontDriver {
 
 		return this.families({
 			summary: message.getByText(subject, { exact: true }),
-			body: message.getByTestId("commit-body").locator("[data-prose-block]"),
+			body: message.getByTestId("commit-body").locator("[data-prose]"),
 		});
 	}
 

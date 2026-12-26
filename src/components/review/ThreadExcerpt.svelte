@@ -1,7 +1,7 @@
 <script lang="ts">
 import { tick } from "svelte";
 import type { Thread } from "../../lib/command-replies.js";
-import { type CodeText, codeText } from "../../lib/diff/code-copy.js";
+import { type CodeText, codeText } from "../../lib/diff/code-surface.js";
 import { plural } from "../../lib/plural.js";
 import { rowsHolding, threadExcerpt } from "../../lib/review/thread-excerpt.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
@@ -22,12 +22,8 @@ const linesPastCap = $derived(
 );
 const shown = $derived(open ? lines : lines.slice(0, cut));
 
-const code: CodeText = (row) => {
-	const line = shown[row];
-	if (line?.kind === "gap") return;
-
-	return line?.content;
-};
+const code: CodeText = () =>
+	shown.map((line) => (line.kind === "gap" ? undefined : line.content));
 
 async function toggle(control: HTMLElement) {
 	open = !open;
@@ -66,7 +62,7 @@ async function toggle(control: HTMLElement) {
 					<span class="diff-gutter text-text-subtle select-none"
 						>{line.gutter}</span
 					>
-					<span class="diff-content select-text" data-code-line data-row={i}
+					<span class="diff-content cursor-text" data-code-line data-row={i}
 						><span
 							data-testid="excerpt-code"
 							class="min-w-0 overflow-hidden text-ellipsis"

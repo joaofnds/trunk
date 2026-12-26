@@ -1,5 +1,5 @@
 import type { Attachment } from "svelte/attachments";
-import { CELL, rowOf } from "./code-copy.js";
+import { CELL, rowOf } from "./code-surface.js";
 
 export function codeClicks(
 	onclick: (row: number, side: string) => void,

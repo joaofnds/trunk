@@ -143,7 +143,8 @@ function onfocusout(
 	{#if preview.open}
 		<section
 			bind:this={previewPane}
-			class="comment-editor-preview markdown-body select-text"
+			class="comment-editor-preview markdown-body"
+			data-prose
 			aria-label="Comment preview"
 			tabindex="-1"
 			use:externalLinks

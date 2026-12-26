@@ -266,7 +266,8 @@ async function saveReplyEdit() {
 							/>
 						{:else}
 							<div
-								class="thread-reply-text markdown-body select-text"
+								class="thread-reply-text markdown-body"
+								data-prose
 								data-thread-reply-body
 								use:externalLinks
 								{@attach linkCommitReferences(commitLinks, {

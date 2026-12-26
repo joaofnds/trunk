@@ -79,7 +79,7 @@ const match = $derived(
 {#snippet code()}
 	<span
 		class={[
-			"min-w-0 flex-1 self-stretch cursor-text select-text",
+			"min-w-0 flex-1 self-stretch cursor-text",
 			layout.view.wrapActive
 				? "whitespace-pre-wrap break-all"
 				: "whitespace-pre break-normal",

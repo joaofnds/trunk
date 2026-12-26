@@ -29,10 +29,7 @@ export function focusMessage() {
 // The prose is selectable; taking focus on the initial press leaves the
 // browser's default drag and double-click selection gestures intact.
 function focusProse(event: PointerEvent) {
-	if (
-		event.target instanceof Element &&
-		event.target.closest("[data-prose-block]")
-	) {
+	if (event.target instanceof Element && event.target.closest("[data-prose]")) {
 		focusMessage();
 	}
 }
@@ -97,13 +94,12 @@ let bodyClamped = $derived(
 	bind:this={region}
 	{@attach findScope(onfind, onclosefind)}
 	class="p-3 border-b border-border"
-	data-prose-selection
 >
 	<div
-		class="select-text summary font-prose text-body font-semibold text-text leading-normal"
+		class="summary font-prose text-body font-semibold text-text leading-normal"
 		class:has-body={body}
 		data-testid="commit-summary"
-		data-prose-block
+		data-prose
 	>
 		{@render passage(summary, "summary")}
 	</div>
@@ -121,9 +117,7 @@ let bodyClamped = $derived(
 			data-clamped={bodyClamped}
 			style:--body-clamp-lines={BODY_CLAMP_LINES}
 		>
-			<div class="select-text" data-prose-block use:measureBody
-				>{@render passage(body, "body")}</div
-			>
+			<div data-prose use:measureBody>{@render passage(body, "body")}</div>
 		</div>
 		{#if bodyExpandable && match?.part !== "body"}
 			<div class="mt-1">

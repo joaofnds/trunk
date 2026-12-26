@@ -1,13 +1,13 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { codeClicks } from "../../lib/diff/code-click.js";
-import { type CodeText, codeText } from "../../lib/diff/code-copy.js";
 import { codeHovers } from "../../lib/diff/code-hover.js";
 import {
 	codeKeys,
 	inlineCreditKeys,
 	splitCreditKeys,
 } from "../../lib/diff/code-keys.js";
+import { type CodeText, codeText } from "../../lib/diff/code-surface.js";
 import type { DiffLayout } from "../../lib/diff/diff-layout.svelte.js";
 import { codeLine } from "../../lib/diff/diff-line.js";
 import type { SourcePane } from "../../lib/diff/diff-pane.js";
@@ -39,10 +39,11 @@ const creditEnd = $derived(
 		: "var(--space-2)",
 );
 
-const codeOf: CodeText = (index, half) => {
-	const at = lineAt(index, half);
-	return at && codeLine(at.line);
-};
+const code: CodeText = (half) =>
+	layout.model.rows.map((_, index) => {
+		const at = lineAt(index, half);
+		return at && codeLine(at.line);
+	});
 
 function lineAt(index: number, half: string) {
 	return layout.lineAt(index, half === "old" ? "old" : "new");
@@ -127,7 +128,7 @@ function pointAtRow(index: number, half: string) {
 	style:--diff-marker-width={view.markerW}
 	style:--code-tab-stop={view.codeTabStop}
 	data-code-selection
-	{@attach codeText(codeOf)}
+	{@attach codeText(code)}
 	{@attach codeClicks(creditRow)}
 	{@attach credit && codeHovers(pointAtRow, () => credit.chosenLine !== null)}
 	{@attach credit &&

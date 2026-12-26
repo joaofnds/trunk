@@ -36,17 +36,23 @@ The selection is WebKit's own, and nothing paints over it.
   clip cuts it at the code's right edge. A selection that covers a line's break
   fills the rest of the row, a blank line all the way across (7c40ea12,
   ae38f4d3, 248dc43b).
-- A selection that starts and ends in one code surface copies the rows' source
-  text from the model, not the page (`src/lib/diff/code-copy.ts`, c70f8ca0). The
-  glyphs and break marks stay off the clipboard, and rows the list has not
-  mounted between the two ends are copied too. Any other selection, one that
-  starts outside code or runs into prose or another surface, is the page's own
-  copy, which writes the glyphs and break marks as drawn (card #464 on the task
-  board).
+- A selection holds either code, on one side of one surface, or prose, and never
+  both (`src/lib/diff/code-selection.ts`). The last press in text decides which,
+  and `user-select: none` takes everything else out of the selection, so WebKit
+  neither paints it nor lets the drag land in it. Prose is every element that
+  carries `data-prose`. A press in a control leaves the selection where it is.
+- A selection of code copies the rows' source text from the model, not the page
+  (`src/lib/diff/code-copy.ts`, c70f8ca0). The glyphs and break marks stay off
+  the clipboard, and rows the list has not mounted between the two ends are
+  copied too. A selection of prose is the page's own copy.
+- Select All takes the whole of the code the last press was in, or the prose
+  where it was elsewhere. A list draws its first and last lines before Select All
+  runs (`src/lib/diff/held-rows.svelte.ts`), since the engine selects only what
+  is on the page.
 - The list keeps the rows that hold a selection's two ends mounted while it
   scrolls, since the engine drops a selection whose end node leaves the page
-  (`mountedRuns` in `src/lib/virtual-window.ts`, ce53ced2). The merge editor's
-  rows do not do this yet (card #465 on the task board).
+  (`mountedRuns` in `src/lib/virtual-window.ts`, ce53ced2), in the diff and in
+  the merge editor.
 - `::selection` sets a translucent fill and no color, so each token keeps its
   own ink under it. The fill is `--color-selection`, the `--accent-lo` ramp step
   at 43%. It stays translucent because the painter's CSS recorded that WebKit
@@ -63,12 +69,10 @@ The selection is WebKit's own, and nothing paints over it.
 - In the split view a selection stays on the side it starts in. The two columns
   interleave row by row in the page, so a native range from one old line to
   another also covers the new lines between them. A press in a code cell names
-  its side on the surface (`src/lib/diff/selection-side.ts`), and `user-select: none`
-  takes the other side's cells out of the selection, so WebKit neither paints
-  them nor lets the drag land in them. A shift press, a secondary press and a
-  control press keep the side, since the first extends the selection already
-  there and the other two open the context menu over it (f614dd6d). Copy reads
-  only the starting side of a selection that stays in one surface.
+  its side on the surface, and only that side's cells can be selected. A shift
+  press, a secondary press and a control press in code keep the side, since the
+  first extends the selection already there and the other two open the context
+  menu over it (f614dd6d).
 - Each code cell starts with an empty inline box one line tall and aligned to
   the line's top (`[data-code-line]::before` in `src/app.css`), so a selection
   over several rows fills each row and meets the next with no gap. The system
@@ -92,6 +96,7 @@ The selection is WebKit's own, and nothing paints over it.
 | Zed, One Dark | `#74ade83d` over `#282c33` (1.57:1) under the token colors | `assets/themes/one/one.json` in zed-industries/zed |
 | GitHub, dark | Code view selection `rgba(56,139,253,0.4)` over `#0d1117` (1.87:1) under the token colors | https://primer.style/guides/react/theme-reference |
 | Refined GitHub | Restricts a split diff's selection to the column it starts in, with a data attribute naming the side and `user-select` on the other | https://github.com/refined-github/refined-github/pull/3698 |
+| GitHub Desktop | Lets code be selected only while the diff has the focus. Select All then takes the diff alone and copies its lines from the model | `app/styles/ui/_side-by-side-diff.scss`, and `onSelectAll` and `onCutOrCopy` in `app/src/ui/diff/side-by-side-diff.tsx`, in desktop/desktop |
 | react-diff-view | `optimizeSelection`: "user can only select code from either old or new side" in split mode | https://github.com/otakustay/react-diff-view/blob/master/README.md |
 
 All three editors keep the token colors under the selection, and none forces the

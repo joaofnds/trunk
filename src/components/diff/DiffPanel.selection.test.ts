@@ -253,11 +253,10 @@ describe("DiffPanel line selection", () => {
 		expect(selectedCount()).toBe(0);
 	});
 
-	it("keeps the gutter unselectable and the code content selectable", async () => {
+	it("keeps the gutter unselectable", async () => {
 		await showCommitDiff();
 
 		expect(gutterOf("const x = 2;")).toHaveClass("select-none");
-		expect(screen.getByText("const x = 2;")).toHaveClass("select-text");
 	});
 
 	it("drops the selection when the diff it was made on reloads with a shorter hunk", async () => {

@@ -23,7 +23,7 @@ const trailing = $derived(
 </script>
 
 <span
-	class="select-text cursor-text pl-1 flex-1 min-w-0 overflow-x-clip text-diff-text"
+	class="cursor-text pl-1 flex-1 min-w-0 overflow-x-clip text-diff-text"
 	data-code-line
 	data-row={index}
 	class:whitespace-pre={!wraps}

@@ -106,20 +106,8 @@ describe(copiedCode, () => {
 	describe("when copy is the page's own", () => {
 		it.each([
 			{
-				name: "a selection that ends in prose",
-				markup: `<span data-code-line data-row="0" data-start>source</span><p data-prose-selection data-end>comment</p>`,
-				start: 0,
-				end: 4,
-			},
-			{
-				name: "a selection that starts outside code",
-				markup: `<p data-start>heading</p><span data-code-line data-row="0" data-end>source</span>`,
-				start: 0,
-				end: 4,
-			},
-			{
-				name: "a selection that ends in another code surface",
-				markup: `<span data-code-line data-row="0" data-start>source</span><div data-code-selection><span data-code-line data-row="0" data-end>other</span></div>`,
+				name: "a selection that starts in prose",
+				markup: `<p data-prose data-start>heading</p><span data-code-line data-row="0" data-end>source</span>`,
 				start: 0,
 				end: 4,
 			},

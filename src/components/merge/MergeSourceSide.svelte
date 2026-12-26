@@ -4,7 +4,7 @@ import CheckCheck from "@lucide/svelte/icons/check-check";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import CircleX from "@lucide/svelte/icons/circle-x";
 import Plus from "@lucide/svelte/icons/plus";
-import { codeText } from "../../lib/diff/code-copy.js";
+import { codeText } from "../../lib/diff/code-surface.js";
 import { HeldRows } from "../../lib/diff/held-rows.svelte.js";
 import { lineEndTabStop } from "../../lib/diff/line-end.js";
 import { flattened } from "../../lib/display-text.js";
@@ -258,7 +258,7 @@ function hiddenLabel(count: number): string {
 			<div
 				bind:this={text}
 				data-code-selection
-				{@attach codeText(rows.textOf(side))}
+				{@attach codeText(() => rows.linesOf(side))}
 				style:--code-tab-stop={lineEndTabStop(rows.widest)}
 				class:min-w-full={!rows.wraps}
 				style:width={rows.wraps

@@ -136,8 +136,8 @@ export class MergeRows {
 		this.#widths[side] = width;
 	}
 
-	textOf(side: MergeSide): (row: number) => string | undefined {
-		return (row) => this.model.rows[row]?.[side]?.text.replace(/\r$/, "");
+	linesOf(side: MergeSide): readonly (string | undefined)[] {
+		return this.model.rows.map((row) => row[side]?.text.replace(/\r$/, ""));
 	}
 }
 
