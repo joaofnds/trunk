@@ -1,4 +1,5 @@
 import type { RefLabel, RefType } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 import {
 	type MeasureText,
 	type TextFont,
@@ -55,7 +56,7 @@ export function rowPill(refs: readonly RefLabel[]): {
 	font: TextFont;
 } {
 	const sorted = sortRefs(refs);
-	const primary = sorted[0];
+	const primary = itemAt(sorted, 0);
 
 	return {
 		sorted,
@@ -110,7 +111,7 @@ export function buildRefPills(
 	column: PillColumn,
 ): OverlayRefPill[] {
 	return nodes.flatMap((node) => {
-		const row = rows[node.y];
+		const row = itemAt(rows, node.y);
 		if (row instanceof WipRow || row.is_stash || row.refs.length === 0) {
 			return [];
 		}

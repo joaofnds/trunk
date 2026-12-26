@@ -1,4 +1,5 @@
 import type { GraphCommit } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 
 /** Whether the branch at `head` can fast-forward to `target`, which it can when
  *  `target` descends from `head` and is not `head` itself. The rows arrive newest
@@ -21,7 +22,7 @@ export function canFastForward(
 		if (row === undefined || row >= headRow || seen.has(oid)) continue;
 
 		seen.add(oid);
-		pending.push(...commits[row].parent_oids);
+		pending.push(...itemAt(commits, row).parent_oids);
 	}
 	return false;
 }

@@ -1,3 +1,4 @@
+import { itemAt } from "../item-at.js";
 import {
 	joinMessage,
 	type MessageParts,
@@ -43,7 +44,7 @@ export class RebaseMessage {
 		const given = splitMessage(plan.messageAt(index).text);
 		this.summary = given.summary;
 		this.body = given.body;
-		this.#opened = { oid: plan.items[index].oid, given };
+		this.#opened = { oid: itemAt(plan.items, index).oid, given };
 	}
 
 	update(): void {

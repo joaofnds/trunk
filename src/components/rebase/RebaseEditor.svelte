@@ -7,6 +7,7 @@ import type {
 } from "../../lib/command-arguments.js";
 import type { RebaseTodoItem } from "../../lib/command-replies.js";
 import { findScope } from "../../lib/find-scope.js";
+import { itemAt } from "../../lib/item-at.js";
 import { FAST_MS, motionDuration } from "../../lib/motion-duration.js";
 import { RebaseColumns } from "../../lib/rebase/rebase-columns.svelte.js";
 import { findInPlan, type PlanMatch } from "../../lib/rebase/rebase-find.js";
@@ -119,7 +120,7 @@ function move(from: number, to: number) {
 }
 
 function act(index: number, action: RebaseAction) {
-	const commit = plan.items[index];
+	const commit = itemAt(plan.items, index);
 	if (message.isOn(commit)) message.close();
 	plan.act(commit.oid, action);
 }

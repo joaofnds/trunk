@@ -1,3 +1,4 @@
+import { itemAt, lastItem } from "../item-at.js";
 import { decodeGitName, filePathText, splitFilePath } from "./file-path.js";
 import { type FileKey, fileKey, pathKey } from "./file-status.js";
 import type { FilteredFile } from "./path-filter.js";
@@ -109,7 +110,7 @@ class Directories {
 	): GrowingDirectory[] {
 		let siblings = this.roots;
 		return labels.map((label, index) => {
-			const node = this.#directory(paths[index], label, siblings);
+			const node = this.#directory(itemAt(paths, index), label, siblings);
 			siblings = node.children;
 			return node;
 		});
@@ -183,7 +184,7 @@ function finished(nodes: readonly GrowingNode[], ranked: boolean): TreeNode[] {
 
 function joined(directory: GrowingDirectory, ranked: boolean): DirectoryNode {
 	const chain = chainFrom(directory);
-	const last = chain[chain.length - 1];
+	const last = lastItem(chain);
 	const name = chain.map((link) => link.name).join("/");
 	const positions = hitsAlong(chain);
 

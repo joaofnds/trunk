@@ -2,6 +2,7 @@ import { onDestroy, untrack } from "svelte";
 import type { SearchResult } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
+import { itemAt } from "../item-at.js";
 import type { Scheduler } from "../scheduler.js";
 import { TrunkError } from "../trunk-error.js";
 import type { GraphPages } from "./graph-pages.svelte.js";
@@ -134,7 +135,7 @@ export class GraphSearch {
 		const index = (from + direction + count) % count;
 		if (this.#results) {
 			this.#index = index;
-			this.#select(this.#results[index].oid);
+			this.#select(itemAt(this.#results, index).oid);
 		} else {
 			this.#step = { index, isCurrent: this.view.watchNavigation() };
 		}

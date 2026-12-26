@@ -14,6 +14,7 @@ import {
 import type { DraftText } from "../../lib/draft-text.svelte.js";
 import type { FileKey } from "../../lib/files/file-status.js";
 import { findScope } from "../../lib/find-scope.js";
+import { itemAt } from "../../lib/item-at.js";
 import { shortcutLabel } from "../../lib/keyboard.js";
 import type { CommitPager } from "../../lib/repo/commit-pager.js";
 import { holdsBatch } from "../../lib/review/batch.js";
@@ -127,7 +128,9 @@ const laterParents = $derived(
 	>
 		<p>
 			Changes against the first parent,
-			<span class="font-mono">{shortOid(commitDetail.parent_oids[0])}</span>
+			<span class="font-mono"
+				>{shortOid(itemAt(commitDetail.parent_oids, 0))}</span
+			>
 		</p>
 		{#if oncompareparent}
 			{#each laterParents as parentOid (parentOid)}

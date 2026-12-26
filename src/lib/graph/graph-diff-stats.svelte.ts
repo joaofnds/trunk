@@ -2,6 +2,7 @@ import { onDestroy, untrack } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
 import type { DiffStat, GraphCommit } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
+import { itemAt } from "../item-at.js";
 import { getScheduler } from "../scheduler.js";
 import { TrunkError } from "../trunk-error.js";
 import type { GraphColumns } from "./graph-columns.svelte.js";
@@ -139,7 +140,7 @@ export class GraphDiffStats {
 			!this.#commits.has(oid) && !this.#attempted.has(oid);
 
 		let offset = Math.max(0, this.#rendered.start - wipRows);
-		while (offset < end && !isUnread(commits[offset])) offset += 1;
+		while (offset < end && !isUnread(itemAt(commits, offset))) offset += 1;
 		if (offset >= end) return;
 
 		const rest = commits.slice(offset, Math.min(end, offset + STATS_BATCH));

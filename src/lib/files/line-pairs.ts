@@ -1,4 +1,5 @@
 import type { DiffLine } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 
 interface Seat {
 	readonly line: DiffLine;
@@ -21,7 +22,7 @@ export function pairLines(lines: readonly DiffLine[]): PairedRow[] {
 
 	let at = 0;
 	while (at < lines.length) {
-		const line = lines[at];
+		const line = itemAt(lines, at);
 		switch (line.origin) {
 			case "Context": {
 				const seat = { line, lineIndex: at };
@@ -87,8 +88,11 @@ function runOf(
 	origin: DiffLine["origin"],
 ): Seat[] {
 	const run: Seat[] = [];
-	for (let i = start; lines[i]?.origin === origin; i++) {
-		run.push({ line: lines[i], lineIndex: i });
+	for (let lineIndex = start; lineIndex < lines.length; lineIndex++) {
+		const line = itemAt(lines, lineIndex);
+		if (line.origin !== origin) break;
+
+		run.push({ line, lineIndex });
 	}
 
 	return run;
@@ -115,7 +119,7 @@ function pairChange(change: ChangeRun): PairedRow[] {
 function partnersOf({ deletes, adds }: ChangeRun): (number | null)[] {
 	return deletes.map(({ line }) =>
 		line.pairing.kind === "partner"
-			? line.pairing.line - adds[0].lineIndex
+			? line.pairing.line - itemAt(adds, 0).lineIndex
 			: null,
 	);
 }

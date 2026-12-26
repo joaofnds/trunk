@@ -1,5 +1,6 @@
 import type { RebaseAction, RebaseTodoAction } from "../command-arguments.js";
 import type { RebaseTodoItem } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 import {
 	gitNeeds,
 	type PlannedMessage,
@@ -52,7 +53,7 @@ export class RebasePlan {
 	readonly changed: boolean = $derived.by(() =>
 		this.#items.some(
 			({ oid, action }, index) =>
-				action !== "pick" || oid !== this.#untouched[index].oid,
+				action !== "pick" || oid !== this.#untouched[index]?.oid,
 		),
 	);
 
@@ -74,7 +75,7 @@ export class RebasePlan {
 	get steps(): readonly RebaseTodoAction[] {
 		return this.#items
 			.map(({ oid, action }, index) => {
-				const message = this.#messages[index];
+				const message = this.messageAt(index);
 				const asked = action === "reword" || action === "squash";
 				return {
 					oid,
@@ -86,12 +87,12 @@ export class RebasePlan {
 	}
 
 	messageAt(index: number): PlannedMessage {
-		return this.#messages[index];
+		return itemAt(this.#messages, index);
 	}
 
 	takesMessage(index: number): boolean {
-		const { oid, action } = this.#items[index];
-		if (action === "squash") return this.#messages[index].covers !== oid;
+		const { oid, action } = itemAt(this.#items, index);
+		if (action === "squash") return this.messageAt(index).covers !== oid;
 
 		return action !== "drop";
 	}
@@ -101,8 +102,11 @@ export class RebasePlan {
 	}
 
 	press(index: number): void {
-		if (this.#cursor === index) this.view.onfocus(this.#items[index].oid);
-		else this.#cursor = index;
+		if (this.#cursor === index) {
+			this.view.onfocus(itemAt(this.#items, index).oid);
+		} else {
+			this.#cursor = index;
+		}
 	}
 
 	step(direction: 1 | -1): void {
@@ -118,7 +122,7 @@ export class RebasePlan {
 		if (!this.holds(to)) return;
 
 		const others = this.#items.toSpliced(from, 1);
-		this.#items = others.toSpliced(to, 0, this.#items[from]);
+		this.#items = others.toSpliced(to, 0, itemAt(this.#items, from));
 		this.#cursor = to;
 	}
 
@@ -136,9 +140,9 @@ export class RebasePlan {
 		readonly message: string;
 	}): void {
 		const index = this.#items.findIndex((item) => item.oid === oid);
-		const covers = this.#messages[index].covers;
+		const covers = this.messageAt(index).covers;
 		this.#written = new Map(this.#written).set(covers, message);
-		if (this.#items[index].action === "pick") this.act(oid, "reword");
+		if (itemAt(this.#items, index).action === "pick") this.act(oid, "reword");
 	}
 
 	reset(): void {
@@ -166,7 +170,7 @@ function problemIn(items: readonly PlannedCommit[]): PlanProblem | null {
 		return { index: items.length - 1, message: "Cannot drop all commits" };
 	}
 
-	if (items[oldestKept].action === "squash") {
+	if (itemAt(items, oldestKept).action === "squash") {
 		return { index: oldestKept, message: "Cannot squash the first commit" };
 	}
 

@@ -1,4 +1,5 @@
 import type { GraphCommit } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 import { type GraphRow, indexOfCommit, WipRow } from "./wip-row.js";
 
 type NodeMark = "commit" | "merge" | "stash" | "wip";
@@ -74,7 +75,7 @@ function nodesByOid(
 ): ReadonlyMap<string, OverlayNode> {
 	const byOid = new Map<string, OverlayNode>();
 	for (const [y, row] of rows.entries()) {
-		if (!(row instanceof WipRow)) byOid.set(row.oid, nodes[y]);
+		if (!(row instanceof WipRow)) byOid.set(row.oid, itemAt(nodes, y));
 	}
 
 	return byOid;
@@ -101,13 +102,13 @@ function wipConnections(
 
 	const stops: number[] = [];
 	for (let y = wipY + 1; y < headY; y++) {
-		if (rows[y].column === column) stops.push(y);
+		if (itemAt(rows, y).column === column) stops.push(y);
 	}
 	stops.push(headY);
 
 	return stops.map((stop, i) => ({
 		childX: column,
-		childY: i === 0 ? wipY : stops[i - 1],
+		childY: stops[i - 1] ?? wipY,
 		parentX: column,
 		parentY: stop,
 		colorIndex,

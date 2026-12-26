@@ -1,5 +1,6 @@
 import { extendedMatch, Fzf, type FzfResultItem } from "fzf";
 import type { FileStatus } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 import { filePathText } from "./file-path.js";
 
 export interface PathMatch {
@@ -99,12 +100,14 @@ export function displayPositions(
 	let cursor = 0;
 	for (const { segment, index } of segmenter.segment(text)) {
 		runeEnd += Array.from(segment).length;
-		if (ordered[cursor] >= runeEnd) continue;
+		if (itemAt(ordered, cursor) >= runeEnd) continue;
 
 		for (let offset = 0; offset < segment.length; offset++) {
 			mapped.push(index + offset);
 		}
-		while (cursor < ordered.length && ordered[cursor] < runeEnd) cursor++;
+		while (cursor < ordered.length && itemAt(ordered, cursor) < runeEnd) {
+			cursor++;
+		}
 		if (cursor === ordered.length) break;
 	}
 	return mapped;

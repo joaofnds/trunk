@@ -7,6 +7,7 @@ import {
 } from "../../lib/commit-body-clamp.js";
 import type { MessageMatch } from "../../lib/commit-message-find.js";
 import { findScope } from "../../lib/find-scope.js";
+import { lastItem } from "../../lib/item-at.js";
 import Button from "../../lib/ui/Button.svelte";
 
 interface Props {
@@ -58,10 +59,11 @@ let bodyExpanded = $derived.by(() => {
 });
 let renderedLines = $state<number>();
 function measureBody(node: HTMLElement) {
-	const observer = new ResizeObserver(([entry]) => {
+	const observer = new ResizeObserver((entries) => {
+		const height = lastItem(entries).contentRect.height;
 		const lineHeight = Number.parseFloat(getComputedStyle(node).lineHeight);
-		if (lineHeight > 0 && entry.contentRect.height > 0) {
-			renderedLines = Math.round(entry.contentRect.height / lineHeight);
+		if (lineHeight > 0 && height > 0) {
+			renderedLines = Math.round(height / lineHeight);
 		}
 	});
 	observer.observe(node);

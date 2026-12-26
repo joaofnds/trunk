@@ -29,7 +29,7 @@ const ranges = $derived.by(() => {
 		if (start >= text.length) break;
 
 		const space = spaceSeparator.test(
-			clusters?.containing(start)?.segment ?? text[start],
+			clusters?.containing(start)?.segment ?? text.charAt(start),
 		);
 		const last = runs.at(-1);
 		if (last?.end === start && last.space === space) last.end++;

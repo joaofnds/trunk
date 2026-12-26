@@ -26,6 +26,7 @@ import {
 	indexOfCommit,
 	WipRow,
 } from "../../lib/graph/wip-row.js";
+import { itemAt, lastItem } from "../../lib/item-at.js";
 import { focusInEditable, keyChord } from "../../lib/keyboard.js";
 import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { RefPointer } from "../../lib/refs/ref-menu.js";
@@ -138,8 +139,8 @@ $effect(() => {
 	const list = containerRef;
 	if (!list) return;
 
-	const observer = new ResizeObserver(([entry]) => {
-		rowWidth = entry.contentRect.width - 2 * TABLE_INSET_X;
+	const observer = new ResizeObserver((entries) => {
+		rowWidth = lastItem(entries).contentRect.width - 2 * TABLE_INSET_X;
 	});
 	observer.observe(list);
 
@@ -330,7 +331,7 @@ function handleKeydown(e: KeyboardEvent) {
 	});
 	if (nextIdx === null) return;
 
-	const row = rows[nextIdx];
+	const row = itemAt(rows, nextIdx);
 	const isLatest = scroller.claim();
 	if (row instanceof WipRow) onWipClick();
 	else oncommitnavigate(row.oid);
