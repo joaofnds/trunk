@@ -1,6 +1,7 @@
 import { reportErrorToast } from "../error-report.js";
 import type { FileKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
+import type { ReadStatus } from "../read-status.js";
 import type { FilesRead } from "./commit-files.svelte.js";
 import type {
 	FileChange,
@@ -10,7 +11,6 @@ import type {
 } from "./file-history.js";
 import {
 	HistoryListing,
-	type HistoryStatus,
 	type ListedHistory,
 } from "./history-listing.svelte.js";
 import {
@@ -82,7 +82,7 @@ export class FileHistoryVisit {
 		return this.#listing.more;
 	}
 
-	get status(): HistoryStatus | null {
+	get status(): ReadStatus | null {
 		return this.#listing.status;
 	}
 

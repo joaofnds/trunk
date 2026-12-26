@@ -1,9 +1,10 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { CommitDetail, FileDiff } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
-import type { ContentMode } from "../files/diff-modes.js";
+import { type ContentMode, modeFor } from "../files/diff-modes.js";
 import { gitPathArgument } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
+import { failureOf, type ReadStatus } from "../read-status.js";
 import type { FileAtCommit } from "./file-history.js";
 
 export interface VersionContent {
@@ -45,64 +46,65 @@ export class GitFileVersions implements FileVersions {
 	}
 }
 
-interface Asked {
+interface AskedVersion {
 	readonly file: FileAtCommit;
 	readonly options: DiffRequestOptions;
+	readonly read: ReadStatus;
+}
+
+interface ShownVersion {
+	readonly file: FileAtCommit;
+	readonly content: VersionContent;
+	readonly mode: ContentMode;
 }
 
 export class VersionRead {
 	readonly #versions: FileVersions;
-	#content = $state.raw<VersionContent | null>(null);
-	#shown = $state.raw<FileAtCommit | null>(null);
-	#mode = $state<ContentMode | null>(null);
-	#loading = $state(false);
-	#error = $state<string | null>(null);
-	#asked: Asked | null = null;
-	#generation = 0;
+	#asked = $state.raw<AskedVersion | null>(null);
+	#shown = $state.raw<ShownVersion | null>(null);
 
 	constructor(props: { versions: FileVersions }) {
 		this.#versions = props.versions;
 	}
 
 	get content(): VersionContent | null {
-		return this.#content;
+		return this.#shown?.content ?? null;
 	}
 
 	get shown(): FileAtCommit | null {
-		return this.#shown;
+		return this.#shown?.file ?? null;
 	}
 
 	get mode(): ContentMode | null {
-		return this.#mode;
+		return this.#shown?.mode ?? null;
 	}
 
 	get loading(): boolean {
-		return this.#loading;
+		return this.#asked?.read.status === "loading";
 	}
 
 	get error(): string | null {
-		return this.#error;
+		return failureOf(this.#asked?.read);
 	}
 
 	async read(file: FileAtCommit, options: DiffRequestOptions): Promise<void> {
-		const generation = ++this.#generation;
-		this.#asked = { file, options };
-		this.#loading = true;
-		this.#error = null;
+		const asked: AskedVersion = { file, options, read: { status: "loading" } };
+		this.#asked = asked;
 
 		try {
 			const content = await this.#versions.contentOf(file, options);
-			if (generation !== this.#generation) return;
+			if (this.#asked !== asked) return;
 
-			this.#content = content;
-			this.#shown = file;
-			this.#mode = options.showFullFile ? "full" : "hunk";
+			this.#shown = { file, content, mode: modeFor(options) };
+			this.#asked = { ...asked, read: { status: "ready" } };
 		} catch (e) {
-			if (generation !== this.#generation) return;
+			if (this.#asked !== asked) return;
 
-			this.#error = errorMessage(e, "Could not read this version of the file");
-		} finally {
-			if (generation === this.#generation) this.#loading = false;
+			const message = errorMessage(
+				e,
+				"Could not read this version of the file",
+			);
+			this.#asked = { ...asked, read: { status: "failed", message } };
 		}
 	}
 
