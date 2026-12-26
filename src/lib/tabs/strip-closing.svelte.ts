@@ -39,7 +39,7 @@ export class StripClosing {
 		const { elements, folds, strip } = this.view;
 		const tabs = strip().tabs;
 		const refused = tabs.some(({ id }) => id === tabId);
-		const emptied = tabs.length === 1 && tabs[0].fallback;
+		const emptied = tabs.length === 1 && tabs.every((tab) => tab.fallback);
 		if (refused || emptied) return;
 
 		const slot = elements.tab(tabId)?.parentElement;

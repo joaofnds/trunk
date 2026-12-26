@@ -15,8 +15,7 @@ export function activeAfterClose<T extends Identified>(
 	tabId: string,
 ): string | null {
 	const index = indexOf(strip.tabs, tabId);
-	const rest = strip.tabs.filter(({ id }) => id !== tabId);
-	if (index === -1 || rest.length === 0) return null;
+	if (index === -1) return null;
 
 	const own = groupOf(strip.groups, tabId);
 	const sibling = [strip.tabs[index + 1], strip.tabs[index - 1]].find(
@@ -25,7 +24,9 @@ export function activeAfterClose<T extends Identified>(
 	if (sibling !== undefined) return sibling.id;
 
 	const shown = nearestShown(strip.tabs, index, hiddenTabs(strip.groups));
-	return (shown ?? rest[Math.min(index, rest.length - 1)]).id;
+	const placed = strip.tabs[index + 1] ?? strip.tabs[index - 1];
+
+	return (shown ?? placed)?.id ?? null;
 }
 
 /** The tab to activate when a group folds: the active one unless the group

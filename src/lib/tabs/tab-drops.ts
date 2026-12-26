@@ -1,4 +1,5 @@
 import {
+	firstMember,
 	groupOf,
 	type Identified,
 	itemBefore,
@@ -109,7 +110,7 @@ function tabLanding<T extends Identified>(
 
 	if (group.folded) return lastMember(group);
 
-	return itemBefore(rest, group.members[0]);
+	return itemBefore(rest, firstMember(group));
 }
 
 /** The item a dropped group lands right after, null for the strip's start. */

@@ -1,3 +1,4 @@
+import { itemAt } from "../item-at.js";
 import type { MovableSlot, Slot } from "./strip-slots.js";
 import { groupForTabDrop, type TrailingTabDrop } from "./tab-drops.js";
 import type { TabGroup } from "./tab-strip.js";
@@ -66,7 +67,6 @@ export interface Drop {
 }
 
 export function projectDrop(scene: StripScene, held: Held): Drop {
-	const { slots, groups } = scene;
 	const run = dragRun(scene, held);
 	const landing = landingOf(scene, held, run);
 	const offsets = previewOffsets(scene, landing, run);
@@ -83,8 +83,8 @@ export function projectDrop(scene: StripScene, held: Held): Drop {
 	const trailing = joinsGroupBefore(scene, held, { run, landing, offsets })
 		? "join-group"
 		: "outside";
-	const group = groupForTabDrop(groups, { ...landing, trailing });
-	const place = scene.geometry.places[slots.indexOf(held.source)];
+	const group = groupForTabDrop(scene.groups, { ...landing, trailing });
+	const place = placeOf(scene, held.source);
 	const rail =
 		group &&
 		projectedRail(scene, group, offsets, {
@@ -146,24 +146,26 @@ function dragRun(
 ): DragRun {
 	const start = slots.indexOf(source);
 	const end = runEnd(slots, start);
-	const right = places[end + 1]?.left ?? places[end].right + trailingMargin;
+	const right =
+		places[end + 1]?.left ?? itemAt(places, end).right + trailingMargin;
 	const pointer = Math.max(bounds.left, Math.min(at.x, bounds.right));
 
 	return {
 		start,
 		end,
-		width: right - places[start].left,
+		width: right - itemAt(places, start).left,
 		left: pointer - grabOffset,
 	};
 }
 
 function runEnd(slots: readonly Slot[], start: number): number {
-	const first = slots[start];
+	const first = itemAt(slots, start);
 	if (first.kind === "closed") return start;
 
-	let end = start;
-	while (end + 1 < slots.length && partOfDrag(slots[end + 1], first)) end++;
-	return end;
+	const after = slots.findIndex(
+		(slot, index) => index > start && !partOfDrag(slot, first),
+	);
+	return after === -1 ? slots.length - 1 : after - 1;
 }
 
 function landingOf(
@@ -178,19 +180,21 @@ function landingOf(
 	let next: Slot | null = null;
 	const lastMember = lastMemberElsewhere(slots, source);
 	for (let first = 0; first < slots.length; first++) {
-		const slot = slots[first];
+		const slot = itemAt(slots, first);
 		if (partOfDrag(slot, source)) continue;
 
 		const last = source.kind === "chip" ? runEnd(slots, first) : first;
 		const movesLeft = run.end < first && first <= lastMember;
 		const x = movesLeft ? run.left + run.width : at.x;
-		if (x < (places[first].left + places[last].right) / 2) {
+		const middle =
+			(itemAt(places, first).left + itemAt(places, last).right) / 2;
+		if (x < middle) {
 			next = slot;
 			index = first;
 			break;
 		}
 
-		previous = slots[last];
+		previous = itemAt(slots, last);
 		first = last;
 	}
 
@@ -215,8 +219,15 @@ function lastMemberElsewhere(
 	);
 }
 
-function joinsGroupBefore(
+function placeOf(
 	{ slots, geometry: { places } }: StripScene,
+	slot: Slot,
+): SlotBounds {
+	return itemAt(places, slots.indexOf(slot));
+}
+
+function joinsGroupBefore(
+	scene: StripScene,
 	{ source, at }: Held,
 	{
 		run,
@@ -230,8 +241,8 @@ function joinsGroupBefore(
 ): boolean {
 	if (previous?.kind !== "tab" || previous.group === undefined) return false;
 
-	const place = places[slots.indexOf(source)];
-	const edge = places[slots.indexOf(previous)].right;
+	const place = placeOf(scene, source);
+	const edge = placeOf(scene, previous).right;
 	const offset = offsets.get(previous.key) ?? 0;
 	const stays = source.group?.id === previous.group.id;
 	const probe = stays || offset < 0 ? run.left : at.x;
@@ -251,7 +262,7 @@ function projectedRail(
 	for (const [index, slot] of slots.entries()) {
 		if (slot.key === held.key || slot.group?.id !== group.id) continue;
 
-		const place = places[index];
+		const place = itemAt(places, index);
 		const destination = place.left + (offsets.get(slot.key) ?? 0);
 		moving ||= Math.abs(place.paintedLeft - destination) > 1;
 		left = Math.min(left, place.paintedLeft);
@@ -278,7 +289,7 @@ function previewOffsets(
 		}
 	};
 
-	shift({ from: start, to: end + 1 }, left - places[start].left);
+	shift({ from: start, to: end + 1 }, left - itemAt(places, start).left);
 	if (!landing?.moved) return offsets;
 
 	if (landing.index < start) shift({ from: landing.index, to: start }, width);

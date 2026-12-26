@@ -151,6 +151,10 @@ function finishResize({ currentTarget }: Event) {
 	if (currentTarget instanceof Element) folds.finish(currentTarget);
 }
 
+function isCut(slot: Slot | undefined): boolean {
+	return slot !== undefined && visibility.isCut(slot.key);
+}
+
 function laneOf(slot: Slot): string | undefined {
 	const group = slot.kind === "closed" ? slot.closed : slot.group;
 	return group && laneColor(group.color);
@@ -232,9 +236,8 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 		style:--tab-label-width="{labelWidth + 1}px"
 		style:--tab-prefix-width="{prefixWidth + 1}px"
 		class:qualified={anyQualified}
-		class:fade-start={slots.length > 0 && visibility.isCut(slots[0].key)}
-		class:fade-end={slots.length > 0 &&
-			visibility.isCut(slots[slots.length - 1].key)}
+		class:fade-start={isCut(slots[0])}
+		class:fade-end={isCut(slots.at(-1))}
 		class:dragging={drag.source !== undefined}
 		role="tablist"
 		tabindex="-1"

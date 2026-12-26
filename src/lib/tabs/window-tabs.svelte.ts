@@ -201,10 +201,9 @@ export class WindowTabs {
 
 	activateBeside(step: 1 | -1): void {
 		const count = this.all.length;
-		if (count === 0) return;
-
 		const from = this.all.findIndex(({ id }) => id === this.activeId);
-		this.activate(this.all[(from + step + count) % count].id);
+		const beside = this.all[(from + step + count) % count];
+		if (beside) this.activate(beside.id);
 	}
 
 	add(): void {

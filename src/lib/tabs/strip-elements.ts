@@ -1,3 +1,4 @@
+import { lastItem } from "../item-at.js";
 import type { StripGeometry } from "./strip-drop.js";
 import { chipKey } from "./strip-slots.js";
 
@@ -70,9 +71,7 @@ export class StripElements {
 			bounds,
 			places,
 			scrollLeft,
-			trailingMargin: pixels(
-				getComputedStyle(slots[slots.length - 1]).marginRight,
-			),
+			trailingMargin: pixels(getComputedStyle(lastItem(slots)).marginRight),
 		};
 	}
 

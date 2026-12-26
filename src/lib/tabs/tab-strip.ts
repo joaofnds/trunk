@@ -1,3 +1,4 @@
+import { itemAt, lastItem } from "../item-at.js";
 import type { LaneColor } from "../lane-color.js";
 
 export interface TabGroup {
@@ -65,8 +66,12 @@ export function indexOf<T extends Identified>(
 	return tabs.findIndex(({ id }) => id === tabId);
 }
 
+export function firstMember(group: TabGroup): string {
+	return itemAt(group.members, 0);
+}
+
 export function lastMember(group: TabGroup): string {
-	return group.members[group.members.length - 1];
+	return lastItem(group.members);
 }
 
 export function replaceGroup(
@@ -81,7 +86,7 @@ export function itemBefore<T extends Identified>(
 	tabId: string,
 ): string | null {
 	const index = indexOf(strip.tabs, tabId);
-	const previous = index > 0 ? strip.tabs[index - 1].id : null;
+	const previous = strip.tabs[index - 1]?.id ?? null;
 
 	return closedAfter(strip.closed, previous).at(-1)?.id ?? previous;
 }

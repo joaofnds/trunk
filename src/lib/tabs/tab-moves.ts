@@ -1,6 +1,8 @@
+import { itemAt } from "../item-at.js";
 import { removeFromGroup } from "./tab-groups.js";
 import {
 	type ClosedGroup,
+	firstMember,
 	groupOf,
 	type Identified,
 	indexOf,
@@ -49,12 +51,13 @@ export function moveTab<T extends Identified>(
 		});
 	}
 
-	const neighbor = strip.tabs[indexOf(strip.tabs, tabId) + step].id;
+	const at = indexOf(strip.tabs, tabId);
+	const neighbor = itemAt(strip.tabs, at + step).id;
 	const target = groupOf(strip.groups, neighbor);
 	if (target === undefined) return stepPast(strip, tabId, { step, neighbor });
 
 	if (target.folded) {
-		const farEnd = step === 1 ? lastMember(target) : target.members[0];
+		const farEnd = step === 1 ? lastMember(target) : firstMember(target);
 		return stepPast(strip, tabId, { step, neighbor: farEnd });
 	}
 
@@ -94,7 +97,7 @@ export function moveGroup<T extends Identified>(
 	const chip = strip.closed.find(({ id }) => id === beside);
 	const after = chip
 		? chip.after
-		: itemBefore(strip, passed ? passed.members[0] : beside);
+		: itemBefore(strip, passed ? firstMember(passed) : beside);
 	return moveGroupAfter(strip, group, after);
 }
 
@@ -103,7 +106,7 @@ function itemBeside<T extends Identified>(
 	group: TabGroup,
 	step: TabStep,
 ): string | null {
-	if (step === -1) return itemBefore(strip, group.members[0]);
+	if (step === -1) return itemBefore(strip, firstMember(group));
 
 	const last = lastMember(group);
 	const chip = strip.closed.find(({ after }) => after === last);
@@ -151,8 +154,5 @@ function stepPast<T extends Identified>(
 }
 
 function swapAt<E>(items: readonly E[], one: number, other: number): E[] {
-	const swapped = Array.from(items);
-	swapped[one] = items[other];
-	swapped[other] = items[one];
-	return swapped;
+	return items.with(one, itemAt(items, other)).with(other, itemAt(items, one));
 }

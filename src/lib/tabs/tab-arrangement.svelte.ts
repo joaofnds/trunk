@@ -21,6 +21,7 @@ import type { TabInfo } from "./tab-info.js";
 import type { TabSnapshot } from "./tab-session.js";
 import {
 	type ClosedGroup,
+	firstMember,
 	groupOf,
 	type TabGroup,
 	type TabStrip,
@@ -166,7 +167,7 @@ export class TabArrangement {
 
 	#activeAfterUnfold(group: TabGroup): string {
 		return this.#keptVisible && !group.members.includes(this.activeId)
-			? group.members[0]
+			? firstMember(group)
 			: this.activeId;
 	}
 }

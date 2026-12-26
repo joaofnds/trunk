@@ -1,6 +1,7 @@
 import { removeTab } from "./tab-groups.js";
 import {
 	type ClosedGroup,
+	firstMember,
 	groupOf,
 	type Identified,
 	indexOf,
@@ -19,7 +20,7 @@ export function closeGroup<T extends Identified>(
 	if (group === undefined) return strip;
 
 	const members = strip.tabs.filter(({ id }) => group.members.includes(id));
-	const after = itemBefore(strip, group.members[0]);
+	const after = itemBefore(strip, firstMember(group));
 	const lifted = members.reduce((rest, { id }) => lift(rest, id), strip);
 	const closed: ClosedGroup<T> = {
 		id: group.id,
