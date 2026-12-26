@@ -10,6 +10,7 @@ use super::fifo::make_fifo;
 use super::program::write_program;
 use super::repository::TestRepository;
 use super::waiting::before_the_deadline;
+use crate::shell_word::shell_word;
 
 pub struct LeftRunning {
     gate: TempDir,
@@ -155,10 +156,12 @@ impl TestRepository {
     #[must_use]
     pub fn install_hook_leaving_a_process_running(&self, name: &str) -> LeftRunning {
         let gate = tempfile::tempdir().unwrap();
-        let quoted = gate.path().display().to_string().replace('\'', r"'\''");
         self.install_hook(
             name,
-            &format!("(while [ -d '{quoted}' ]; do sleep 0.05; done) &"),
+            &format!(
+                "(while [ -d {} ]; do sleep 0.05; done) &",
+                shell_word(gate.path())
+            ),
         );
         LeftRunning { gate }
     }

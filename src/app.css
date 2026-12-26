@@ -217,8 +217,7 @@ body {
    Applies to {@html} output: comment bodies (.comment-card-text.markdown-body)
    and the .md diff view (.rendered-col.markdown-body). GLOBAL on purpose:
    {@html} markup escapes Svelte's scoped-style hashing, so a scoped rule would
-   never reach it; the reused .syn-* rules below are global for the same reason,
-   and also colour a review card's code excerpt (.comment-card-diff). */
+   never reach it; the .syn-* rules below are global for the same reason. */
 .markdown-body {
 	--md-list-gutter: 1.6em;
 	color: var(--color-text);

@@ -1,9 +1,9 @@
 //! Trunk's own commands, by which machine each acts on. A plugin registers its own, and
-//! those are in neither set.
+//! those are in no set here.
 //!
-//! A command reaches a handler only by being written into one of the two sets below, so
+//! A command reaches a handler only by being written into one of the three sets below, so
 //! registering a command is classifying it. A Trunk that serves a repository to a window
-//! on another machine answers the repository set and nothing else
+//! on another machine answers the repository and machine sets and nothing else
 //! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`).
 //!
 //! `tests/suite/classification/` holds every `#[tauri::command]` to exactly one set,
@@ -260,7 +260,7 @@ command_set! {
     commands::prefs::prefs_set_tabs,
 }
 
-/// Answer a command from the set that names it. A name in neither set is rejected as
+/// Answer a command from the set that names it. A name in no set is rejected as
 /// not found.
 ///
 /// A repository command whose path names a repository on another machine is answered

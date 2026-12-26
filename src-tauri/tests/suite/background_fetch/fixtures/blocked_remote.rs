@@ -5,6 +5,7 @@ use std::sync::mpsc::{Receiver, Sender};
 use std::thread::{self, JoinHandle};
 
 use serde_json::Value;
+use trunk_git::shell_word::shell_word;
 use trunk_git::test_repo::{make_fifo, write_program};
 use trunk_lib::repo_changed::RepoChanged;
 
@@ -30,9 +31,9 @@ impl BlockedRemote {
             &directory.path().join("upload-pack"),
             &format!(
                 "#!/bin/sh\nexec 3> {}\nprintf 'ready\\n' > {}\nIFS= read -r marker < {}\nexec git-upload-pack \"$@\"\n",
-                shell_quote(&exit),
-                shell_quote(&ready),
-                shell_quote(&blocked),
+                shell_word(&exit),
+                shell_word(&ready),
+                shell_word(&blocked),
             ),
         );
         let wake = open_both_ends(&ready);
@@ -48,7 +49,7 @@ impl BlockedRemote {
 
     /// The command line for a remote's `uploadpack` setting.
     pub(crate) fn upload_pack(&self) -> String {
-        shell_quote(&self.directory.path().join("upload-pack"))
+        shell_word(&self.directory.path().join("upload-pack"))
     }
 
     pub(crate) fn release(&self) {
@@ -129,8 +130,4 @@ fn open_both_ends(fifo: &Path) -> File {
         .write(true)
         .open(fifo)
         .unwrap()
-}
-
-fn shell_quote(path: &Path) -> String {
-    format!("'{}'", path.to_str().unwrap().replace('\'', "'\\''"))
 }

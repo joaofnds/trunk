@@ -1,6 +1,8 @@
 use std::path::Path;
 
 #[cfg(unix)]
+use trunk_git::shell_word::shell_word;
+#[cfg(unix)]
 use trunk_git::test_repo::make_fifo;
 #[cfg(unix)]
 use trunk_git::test_repo::write_program;
@@ -32,8 +34,8 @@ impl ScriptBarrier {
             path,
             &format!(
                 "#!/bin/sh\necho started > {}\nread _ < {}\n{after_release}",
-                shell_quote(&self.dir.path().join("started")),
-                shell_quote(&self.dir.path().join("release")),
+                shell_word(&self.dir.path().join("started")),
+                shell_word(&self.dir.path().join("release")),
             ),
         );
     }
@@ -69,9 +71,4 @@ impl Drop for ScriptBarrier {
             .custom_flags(libc::O_NONBLOCK)
             .open(self.dir.path().join("started"));
     }
-}
-
-#[cfg(unix)]
-pub(crate) fn shell_quote(path: &Path) -> String {
-    format!("'{}'", path.display().to_string().replace('\'', r"'\''"))
 }

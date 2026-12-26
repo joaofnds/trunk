@@ -4,6 +4,8 @@ use trunk_git::copy_after_pull::CopyAfterPull;
 use trunk_git::error::Code;
 use trunk_git::operation::conflict_stop::Outcome;
 use trunk_git::pull_safety::PullSafetyCopy;
+#[cfg(unix)]
+use trunk_git::shell_word::shell_word;
 use trunk_git::test_repo::git;
 #[cfg(unix)]
 use trunk_git::test_repo::write_program;
@@ -17,7 +19,6 @@ use crate::remote::fixtures::repo::{read, write};
 use crate::remote::fixtures::safety_copy::{
     blob_at, pull_safety_copy_tree, stash_names, the_kept_copy,
 };
-use crate::remote::fixtures::script_barrier::shell_quote;
 use crate::remote::fixtures::stops::{a_merge_stopped_at, a_rebase_stopped_at};
 
 fn lock_the_stash_list(ctx: &TestContext) {
@@ -253,7 +254,7 @@ fn pull_that_finishes_clean_drops_its_own_copy_and_not_the_entry_stashed_above_i
         &upload_pack,
         &format!(
             "#!/bin/sh\nenv -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C {} stash store -m 'stashed elsewhere' {elsewhere}\nexec git-upload-pack \"$@\"\n",
-            shell_quote(ctx.repo_path())
+            shell_word(ctx.repo_path())
         ),
     );
     ctx.set_config(&[(
