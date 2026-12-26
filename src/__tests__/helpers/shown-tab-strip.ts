@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { type ComponentProps, flushSync } from "svelte";
+import { flushSync } from "svelte";
 import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import TabBar from "../../components/tabs/TabBar.svelte";
@@ -10,12 +10,11 @@ import {
 import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import type { TabStrip } from "../../lib/tabs/tab-strip.js";
 import { clockContext } from "./clock-context.js";
+import { FakeWindowTabs, type GivenTabs } from "./fake-window-tabs.svelte.js";
 import { repliesShown } from "./replies-shown.js";
 import { recordReveals, restoreReveals } from "./reveal-recorder.js";
 
-type StripProps = Partial<ComponentProps<typeof TabBar>> & {
-	readonly tabs: readonly TabInfo[];
-};
+type GivenStrip = Partial<GivenTabs> & Pick<GivenTabs, "tabs">;
 
 export function aTab(name: string, overrides: Partial<TabInfo> = {}): TabInfo {
 	return {
@@ -27,46 +26,31 @@ export function aTab(name: string, overrides: Partial<TabInfo> = {}): TabInfo {
 }
 
 export class ShownTabStrip {
-	readonly activated: string[] = [];
-	readonly closed: { readonly id: string; readonly forced: boolean }[] = [];
-	readonly middleClosed: string[] = [];
 	readonly menus: string[] = [];
-	readonly arranged: TabStrip<TabInfo>[] = [];
-	readonly folded: string[] = [];
-	readonly ungrouped: string[] = [];
-	newTabs = 0;
+	readonly #tabs: FakeWindowTabs;
 	readonly #revealed = recordReveals();
 	readonly clock = new FakeScheduler();
 	readonly #connections = new MachineConnections(
 		this.clock,
 		() => new Promise(() => {}),
 	);
-	readonly #view;
 
-	private constructor(props: StripProps) {
+	private constructor(given: GivenStrip) {
 		onTestFinished(restoreReveals);
-		this.#view = render(TabBar, {
+		this.#tabs = new FakeWindowTabs({
+			activeTabId: given.tabs[0].id,
+			editing: null,
+			groups: [],
+			closed: [],
+			machines: [],
+			isDirty: () => false,
+			...given,
+		});
+		render(TabBar, {
 			props: {
-				activeTabId: props.tabs[0].id,
-				editing: null,
-				groups: [],
-				closed: [],
-				machines: [],
-				isDirty: () => false,
-				onactivate: (id) => this.activated.push(id),
-				onclose: (id, forced) => this.closed.push({ id, forced }),
-				onnew: () => {
-					this.newTabs += 1;
-				},
+				tabs: this.#tabs,
 				oncontextmenu: (id) => this.menus.push(id),
-				onauxclose: (id) => this.middleClosed.push(id),
-				onarrange: (strip) => this.arranged.push(strip),
-				onungroup: (id) => this.ungrouped.push(id),
-				onfold: (id) => this.folded.push(id),
-				onclosegroup: () => {},
-				onreopen: () => {},
 				onclosedmenu: () => {},
-				...props,
 			},
 			context: new Map<symbol, unknown>([
 				...clockContext(this.clock),
@@ -75,8 +59,8 @@ export class ShownTabStrip {
 		});
 	}
 
-	static async show(props: StripProps): Promise<ShownTabStrip> {
-		const strip = new ShownTabStrip(props);
+	static async show(given: GivenStrip): Promise<ShownTabStrip> {
+		const strip = new ShownTabStrip(given);
 		await repliesShown();
 		return strip;
 	}
@@ -85,12 +69,36 @@ export class ShownTabStrip {
 		return screen.getByRole("tablist", { name: "Repository tabs" });
 	}
 
+	get activated(): readonly string[] {
+		return this.#tabs.activated;
+	}
+
+	get closed(): FakeWindowTabs["closed"] {
+		return this.#tabs.closed;
+	}
+
+	get arranged(): readonly TabStrip<TabInfo>[] {
+		return this.#tabs.arranged;
+	}
+
+	get folded(): readonly string[] {
+		return this.#tabs.folded;
+	}
+
+	get ungrouped(): readonly string[] {
+		return this.#tabs.ungrouped;
+	}
+
+	get newTabs(): number {
+		return this.#tabs.added;
+	}
+
 	get arrangedOrders(): string[][] {
 		return this.arranged.map(({ tabs }) => tabs.map(({ id }) => id));
 	}
 
-	async given(props: Partial<StripProps>): Promise<void> {
-		await this.#view.rerender(props);
+	async given(changed: Partial<GivenTabs>): Promise<void> {
+		this.#tabs.give(changed);
 		await repliesShown();
 	}
 

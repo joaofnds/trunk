@@ -5,7 +5,6 @@ import { keyChord } from "../../lib/keyboard.js";
 import { laneColor } from "../../lib/lane-color.js";
 import { motionDuration } from "../../lib/motion-duration.js";
 import { getScheduler } from "../../lib/scheduler.js";
-import type { MachineGroup } from "../../lib/tabs/machine-groups.js";
 import { StripClosing } from "../../lib/tabs/strip-closing.svelte.js";
 import { StripDrag } from "../../lib/tabs/strip-drag.svelte.js";
 import { StripElements } from "../../lib/tabs/strip-elements.js";
@@ -21,7 +20,6 @@ import {
 } from "../../lib/tabs/strip-slots.js";
 import { StripVisibility } from "../../lib/tabs/strip-visibility.svelte.js";
 import { recolorGroup, renameGroup } from "../../lib/tabs/tab-groups.js";
-import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import {
 	canMoveGroup,
 	canMoveTab,
@@ -29,11 +27,8 @@ import {
 	moveTab,
 	type TabStep,
 } from "../../lib/tabs/tab-moves.js";
-import {
-	type ClosedGroup,
-	type TabGroup,
-	type TabStrip,
-} from "../../lib/tabs/tab-strip.js";
+import type { TabGroup } from "../../lib/tabs/tab-strip.js";
+import type { ShownTabs } from "../../lib/tabs/window-tabs.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import ClosedGroupChip from "./ClosedGroupChip.svelte";
 import GroupChip from "./GroupChip.svelte";
@@ -42,46 +37,12 @@ import LabelSamples from "./LabelSamples.svelte";
 import RepositoryTab from "./RepositoryTab.svelte";
 
 interface Props {
-	tabs: readonly TabInfo[];
-	groups: readonly TabGroup[];
-	closed: readonly ClosedGroup<TabInfo>[];
-	machines: readonly MachineGroup[];
-	activeTabId: string;
-	isDirty: (tabId: string) => boolean;
-	onactivate: (tabId: string) => void;
-	onclose: (tabId: string, force: boolean) => void;
-	onnew: () => void;
+	tabs: ShownTabs;
 	oncontextmenu: (tabId: string, event: MouseEvent) => void;
-	onauxclose: (tabId: string) => void;
-	onarrange: (strip: TabStrip<TabInfo>) => void;
-	onungroup: (groupId: string) => void;
-	onfold: (groupId: string) => void;
-	onclosegroup: (groupId: string) => void;
-	onreopen: (groupId: string) => void;
 	onclosedmenu: (groupId: string, event: MouseEvent) => void;
-	editing: string | null;
 }
 
-let {
-	tabs,
-	groups,
-	closed,
-	machines,
-	activeTabId,
-	isDirty,
-	onactivate,
-	onclose,
-	onnew,
-	oncontextmenu,
-	onauxclose,
-	onarrange,
-	onungroup,
-	onfold,
-	onclosegroup,
-	onreopen,
-	onclosedmenu,
-	editing = $bindable(),
-}: Props = $props();
+const { tabs, oncontextmenu, onclosedmenu }: Props = $props();
 
 const OPEN_BLANK_MS = 150;
 
@@ -98,9 +59,10 @@ let stripEnd: HTMLSpanElement;
 let labelWidth = $state(0);
 let prefixWidth = $state(0);
 
-const strip: TabStrip<TabInfo> = $derived({ tabs, groups, closed });
+const strip = $derived(tabs.strip);
+const activeTabId = $derived(tabs.activeId);
 const machineOfGroup = $derived(
-	new Map(machines.map(({ group, machine }) => [group, machine])),
+	new Map(tabs.machines.map(({ group, machine }) => [group, machine])),
 );
 const labels = $derived(labelTabs(strip, machineOfGroup));
 const anyQualified = $derived(
@@ -108,7 +70,9 @@ const anyQualified = $derived(
 );
 const slots = $derived(stripSlots(strip, activeTabId, labels));
 const layout = $derived(slotLayout(slots));
-const edited = $derived(groups.find(({ id }) => id === editing));
+const edited = $derived(
+	strip.groups.find(({ id }) => id === tabs.editingGroup),
+);
 
 const scheduler = getScheduler();
 const elements = new StripElements({
@@ -126,7 +90,7 @@ const drag = new StripDrag(scheduler, {
 	folds,
 	slots: () => slots,
 	strip: () => strip,
-	onarrange: (arranged) => onarrange(arranged),
+	onarrange: (arranged) => tabs.arrange(arranged),
 });
 const selection = new StripSelection({
 	elements,
@@ -142,7 +106,7 @@ const focus = new StripFocus({
 	slots: () => slots,
 	activeTabId: () => activeTabId,
 	isCut: (key) => visibility.isCut(key),
-	onactivate: (tabId) => onactivate(tabId),
+	onactivate: (tabId) => tabs.activate(tabId),
 });
 
 const heldWidth = $derived(closing.width ?? drag.heldWidth);
@@ -155,7 +119,7 @@ export function revealActive() {
 function toggleGroup({ id, folded, members }: TabGroup) {
 	selection.beforeFold(members);
 	closing.release();
-	void folds.run(folded, () => onfold(id));
+	void folds.run(folded, () => tabs.fold(id));
 }
 
 function transitionDuration(slot: Slot): number {
@@ -166,7 +130,7 @@ function transitionDuration(slot: Slot): number {
 	// Opening a group can also retire the selected member of another folded group.
 	if (folds.requested !== null) return folds.requested;
 
-	if (slot.tab.fallback || tabs.length < 2) return 0;
+	if (slot.tab.fallback || strip.tabs.length < 2) return 0;
 
 	const isBlank = slot.id === activeTabId && slot.tab.repoPath === null;
 	return isBlank ? motionDuration(OPEN_BLANK_MS) : 0;
@@ -196,12 +160,12 @@ function pressTab(event: MouseEvent, tabId: string) {
 	if (event.button !== 0) return;
 
 	closing.release();
-	onactivate(tabId);
+	tabs.activate(tabId);
 }
 
 function activateOrMove(event: KeyboardEvent, tabId: string) {
 	if (event.key === "Enter" || event.key === " ") {
-		onactivate(tabId);
+		tabs.activate(tabId);
 		return;
 	}
 
@@ -209,7 +173,7 @@ function activateOrMove(event: KeyboardEvent, tabId: string) {
 	if (step === undefined || !canMoveTab(strip, tabId, step)) return;
 
 	selection.revealMoved(tabId);
-	onarrange(moveTab(strip, tabId, step));
+	tabs.arrange(moveTab(strip, tabId, step));
 }
 
 function moveOnChord(event: KeyboardEvent, groupId: string) {
@@ -221,7 +185,7 @@ function stepGroup(groupId: string, step: TabStep) {
 	if (!canMoveGroup(strip, groupId, step)) return;
 
 	selection.revealMoved(chipKey(groupId));
-	onarrange(moveGroup(strip, groupId, step));
+	tabs.arrange(moveGroup(strip, groupId, step));
 }
 
 function takeStep(event: KeyboardEvent): TabStep | undefined {
@@ -232,7 +196,8 @@ function takeStep(event: KeyboardEvent): TabStep | undefined {
 }
 
 function closeTab(event: MouseEvent, tabId: string) {
-	onclose(tabId, event.shiftKey);
+	if (event.shiftKey) tabs.forceClose(tabId);
+	else tabs.close(tabId);
 	// A click the keyboard makes counts no presses, and has no pointer to keep
 	// the next close under.
 	if (event.detail > 0) closing.reserve(tabId);
@@ -242,7 +207,7 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 	if (event.button !== 1) return;
 
 	event.preventDefault();
-	onauxclose(tabId);
+	tabs.close(tabId);
 	closing.reserve(tabId);
 }
 </script>
@@ -320,24 +285,24 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 						group={slot.closed}
 						slotKey={key}
 						{tabindex}
-						onreopen={() => onreopen(slot.id)}
+						onreopen={() => tabs.reopenGroup(slot.id)}
 						onmenu={(event) => onclosedmenu(slot.id, event)}
 					/>
 				{:else if slot.kind === "chip"}
 					<GroupChip
 						group={slot.group}
-						{tabs}
+						tabs={strip.tabs}
 						machine={machineOfGroup.get(slot.id)}
 						slotKey={key}
 						{tabindex}
 						ontoggle={() => toggleGroup(slot.group)}
 						onkeydown={(event) => moveOnChord(event, slot.id)}
-						onedit={() => (editing = slot.id)}
+						onedit={() => (tabs.editingGroup = slot.id)}
 					/>
 				{:else}
 					<RepositoryTab
 						tab={slot.tab}
-						dirty={isDirty(slot.id)}
+						dirty={tabs.isDirty(slot.id)}
 						label={slot.label}
 						active={slot.id === activeTabId}
 						grouped={group !== undefined}
@@ -377,7 +342,7 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 		aria-label="New tab"
 		tabindex={0}
 		tooltip="New tab"
-		onclick={onnew}
+		onclick={() => tabs.add()}
 	>
 		<Plus size={14} />
 	</Button>
@@ -387,13 +352,14 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 			group={edited}
 			{elements}
 			{layout}
-			onrename={(name) => onarrange(renameGroup(strip, { groupId: id, name }))}
-			onrecolor={(color) => onarrange(recolorGroup(strip, id, color))}
+			onrename={(name) =>
+				tabs.arrange(renameGroup(strip, { groupId: id, name }))}
+			onrecolor={(color) => tabs.arrange(recolorGroup(strip, id, color))}
 			canMove={(step) => canMoveGroup(strip, id, step)}
 			onmove={(step) => stepGroup(id, step)}
-			onungroup={() => onungroup(id)}
-			onclosegroup={() => onclosegroup(id)}
-			onclose={() => (editing = null)}
+			onungroup={() => tabs.ungroup(id)}
+			onclosegroup={() => tabs.closeGroup(id)}
+			onclose={() => (tabs.editingGroup = null)}
 		/>
 	{/if}
 </div>

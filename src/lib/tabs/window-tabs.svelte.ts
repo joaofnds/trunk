@@ -48,6 +48,24 @@ interface ShownRepository {
 	readonly name: string;
 }
 
+export type ShownTabs = Pick<
+	WindowTabs,
+	| "strip"
+	| "machines"
+	| "activeId"
+	| "editingGroup"
+	| "isDirty"
+	| "activate"
+	| "add"
+	| "close"
+	| "forceClose"
+	| "arrange"
+	| "fold"
+	| "ungroup"
+	| "closeGroup"
+	| "reopenGroup"
+>;
+
 export class WindowTabs {
 	readonly states: TabStates;
 	readonly repositories: RepositoryTabs;
@@ -139,6 +157,10 @@ export class WindowTabs {
 
 	isDrawn(tab: TabInfo): boolean {
 		return this.view.drawable() && this.repositories.wasVisited(tab);
+	}
+
+	isDirty(tabId: string): boolean {
+		return this.states.of(tabId).dirty;
 	}
 
 	isRecovered(tab: TabInfo): boolean {

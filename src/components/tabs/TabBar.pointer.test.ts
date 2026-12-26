@@ -44,14 +44,14 @@ describe(TabBar, () => {
 		it("closes the tab in place of the webview's action on a middle click", async () => {
 			const webviewAction = await auxClick(find("other"), 1);
 
-			expect(strip.middleClosed).toEqual(["other"]);
+			expect(strip.closed).toEqual([{ id: "other", forced: false }]);
 			expect(webviewAction).toBe(false);
 		});
 
 		it("keeps the tab open on an auxiliary click of the right button", async () => {
 			await auxClick(find("other"), 2);
 
-			expect(strip.middleClosed).toEqual([]);
+			expect(strip.closed).toEqual([]);
 		});
 	});
 
