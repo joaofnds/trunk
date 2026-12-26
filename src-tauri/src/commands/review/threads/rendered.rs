@@ -150,3 +150,6 @@ impl RenderedReply {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
