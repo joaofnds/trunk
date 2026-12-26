@@ -253,7 +253,11 @@ describe("BranchSidebar ref visibility", () => {
 		beforeEach(() => host.preferences.set("ref_visibility", HIDDEN_OTHER));
 
 		it("keeps it hidden with the next ref, once the saved set can be read", async () => {
-			host.refusesNext("prefs_get", DISK_FULL, isHiddenSet);
+			host.refusesNext(
+				"prefs_get",
+				DISK_FULL,
+				({ key }) => key === "ref_visibility",
+			);
 			const sidebar = new Sidebar(host, { refs });
 			await waitFor(() => expect(toastsShown()).toHaveLength(1));
 
@@ -296,7 +300,3 @@ describe("BranchSidebar ref visibility", () => {
 		});
 	});
 });
-
-function isHiddenSet({ key }: { readonly key: string }): boolean {
-	return key === "ref_visibility";
-}
