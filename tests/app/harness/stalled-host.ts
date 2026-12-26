@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { inspect } from "node:util";
 import { descendantsOf } from "./processes.js";
 import { removeStaleStallReports, stallReportPath } from "./stall-reports.js";
 
@@ -64,7 +65,11 @@ export class StalledHostSampler {
 						path,
 						`\n${started}\n${this.host.describeOutstanding()}\n`,
 					);
-				} catch {}
+				} catch (error) {
+					process.stderr.write(
+						`could not add to ${path} what the host was asked: ${inspect(error)}\n`,
+					);
+				}
 			});
 		});
 	}

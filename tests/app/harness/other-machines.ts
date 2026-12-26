@@ -113,7 +113,7 @@ export class OtherMachines {
 	}
 
 	async leftRunning(): Promise<string[]> {
-		await this.haveLeftNothing().catch(() => {});
+		await Promise.allSettled([this.haveLeftNothing()]);
 
 		return this.tailnet?.leftRunning() ?? [];
 	}

@@ -227,10 +227,7 @@
 		},
 		{
 			"includes": ["src/**", "!**/*.test.ts", "!src/__tests__/**"],
-			"plugins": [
-				"./scripts/biome/html-sinks.grit",
-				"./scripts/biome/empty-catch.grit"
-			]
+			"plugins": ["./scripts/biome/html-sinks.grit"]
 		},
 		{
 			"includes": [
@@ -254,6 +251,7 @@
 			"includes": ["**/*.ts", "**/*.svelte"],
 			"plugins": [
 				"./scripts/biome/awaited-operand.grit",
+				"./scripts/biome/empty-catch.grit",
 				"./scripts/biome/lone-spread.grit",
 				"./scripts/biome/readonly-members.grit",
 				"./scripts/biome/unbraced-body.grit"

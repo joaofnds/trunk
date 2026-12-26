@@ -48,7 +48,7 @@ describe("RepositoryReadHost answers", () => {
 
 	it("fails the test on disposal when the application swallowed that refusal", async () => {
 		const host = new RepositoryReadHost();
-		await host.invoke("rename_branch", {}).catch(() => {});
+		await Promise.allSettled([host.invoke("rename_branch", {})]);
 
 		expect(() => host.dispose()).toThrow(
 			"No answer is seeded for rename_branch",

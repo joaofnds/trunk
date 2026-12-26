@@ -60,7 +60,7 @@ describe("TauriInternals", () => {
 		const discard = sendCommand("discard_all", { path: "/repo" });
 
 		host.fail({ code: "io_error", message: "Close the file." });
-		await discard.catch(() => {});
+		await Promise.allSettled([discard]);
 
 		expect(internals.describeTrail()).toBe(
 			[
