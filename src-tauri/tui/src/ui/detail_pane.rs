@@ -5,13 +5,14 @@ use ratatui::widgets::Paragraph;
 use trunk_git::commit::Commit;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
+use trunk_git::status::{ChangedFile, WorkingTree};
 
 use super::changed_file::file_line;
 use super::fit::{cells, clipped, text_lines, truncate};
 use super::regions::Regions;
 use super::{GAP, selection};
 use crate::app::{App, Focus};
-use crate::detail::{ChangedFile, Changes, Detail, Group, Uncommitted};
+use crate::detail::{Changes, Detail, Group, groups};
 use crate::{labels, theme};
 
 pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
@@ -106,12 +107,12 @@ impl Listing {
     }
 }
 
-fn uncommitted_lines(uncommitted: &Uncommitted, width: usize) -> Listing {
+fn uncommitted_lines(tree: &WorkingTree, width: usize) -> Listing {
     let mut listing = Listing::of(text_lines("Uncommitted changes", width, strong()));
     listing.push(Line::default());
 
-    let conflicts = !uncommitted.conflicted.is_empty();
-    for (group, files) in uncommitted.groups() {
+    let conflicts = !tree.conflicted.is_empty();
+    for (group, files) in groups(tree) {
         let (label, shown) = match group {
             Group::Conflicted => ("Conflicted files", conflicts),
             Group::Unstaged => ("Unstaged files", !(conflicts && files.is_empty())),

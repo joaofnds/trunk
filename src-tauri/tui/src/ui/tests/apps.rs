@@ -5,11 +5,11 @@ use trunk_git::error::TrunkError;
 use trunk_git::git_path::GitPath;
 use trunk_git::graph_layout::{GraphCommit, RefLabel, RefType};
 use trunk_git::refs::{Head, LocalBranch, Refs};
-use trunk_git::status::Change;
+use trunk_git::status::{Change, ChangedFile, WorkingTree};
 use trunk_git::test_rows::blank_row;
 
 use crate::app::{Action, App};
-use crate::detail::{ChangedFile, Changes, Changeset, Detail, Selection, Uncommitted};
+use crate::detail::{Changes, Changeset, Detail, Selection};
 use crate::diff::FileDiff;
 use crate::fixture::{blank_commit, diff_line, hunk};
 use crate::ui::tests::drawing::{NOW, cells};
@@ -101,7 +101,7 @@ pub(crate) fn detail_app(read: Result<Detail, TrunkError>) -> App {
     app
 }
 
-pub(crate) fn wip_app(changes: Uncommitted) -> App {
+pub(crate) fn wip_app(changes: WorkingTree) -> App {
     let mut app = App::new("trunk".to_owned(), &Refs::default(), vec![commit()], true);
     app.show_detail(Selection::Wip, Ok(Detail::Uncommitted(changes)));
     app
@@ -114,8 +114,8 @@ pub(crate) fn detail_pane(app: &mut App, height: u16) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn uncommitted(conflicted: Vec<ChangedFile>) -> Uncommitted {
-    Uncommitted {
+pub(crate) fn uncommitted(conflicted: Vec<ChangedFile>) -> WorkingTree {
+    WorkingTree {
         conflicted,
         unstaged: vec![
             changed("a.rs", None, Change::Modified),

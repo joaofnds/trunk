@@ -1,6 +1,7 @@
 use std::fs;
 
 use git2::Repository;
+use trunk_git::status::working_tree;
 use trunk_git::test_repo::stage;
 
 use super::session::Session;
@@ -123,7 +124,7 @@ fn s_typed_ahead_after_leaving_the_wip_row_stages_nothing() {
 
     session.type_ahead("jls");
 
-    let staged = crate::detail::uncommitted(&session.repo).unwrap().staged;
+    let staged = working_tree(&session.repo).unwrap().staged;
     assert!(staged.is_empty(), "{staged:?}\n{}", session.dump());
 }
 

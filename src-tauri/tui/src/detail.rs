@@ -3,8 +3,7 @@ use trunk_git::commit::Commit;
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::{DiffRequestOptions, commit_diff};
 use trunk_git::error::TrunkError;
-use trunk_git::git_path::GitPath;
-use trunk_git::status::{self, Change, working_tree};
+use trunk_git::status::{ChangedFile, WorkingTree, changed_files, working_tree};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Selection {
@@ -14,7 +13,7 @@ pub enum Selection {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Detail {
-    Uncommitted(Uncommitted),
+    Uncommitted(WorkingTree),
     Commit(Box<Commit>, Changes),
 }
 
@@ -35,12 +34,11 @@ impl Detail {
                     file,
                 })
                 .collect(),
-            Self::Uncommitted(uncommitted) => uncommitted
-                .groups()
+            Self::Uncommitted(tree) => groups(tree)
                 .into_iter()
                 .flat_map(|(group, files)| {
                     files.iter().map(move |file| Listed {
-                        changeset: group.changeset(),
+                        changeset: Changeset::Uncommitted(group),
                         file,
                     })
                 })
@@ -52,33 +50,13 @@ impl Detail {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Changeset {
     Commit(CommitId),
-    Conflicted,
-    Unstaged,
-    Staged,
+    Uncommitted(Group),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Listed<'d> {
     pub changeset: Changeset,
     pub file: &'d ChangedFile,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Uncommitted {
-    pub conflicted: Vec<ChangedFile>,
-    pub unstaged: Vec<ChangedFile>,
-    pub staged: Vec<ChangedFile>,
-}
-
-impl Uncommitted {
-    #[must_use]
-    pub fn groups(&self) -> [(Group, &[ChangedFile]); 3] {
-        [
-            (Group::Conflicted, &self.conflicted),
-            (Group::Unstaged, &self.unstaged),
-            (Group::Staged, &self.staged),
-        ]
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -88,24 +66,22 @@ pub enum Group {
     Staged,
 }
 
-impl Group {
-    #[must_use]
-    pub const fn changeset(self) -> Changeset {
-        match self {
-            Self::Conflicted => Changeset::Conflicted,
-            Self::Unstaged => Changeset::Unstaged,
-            Self::Staged => Changeset::Staged,
-        }
-    }
+/// The files of `tree` in the order the detail pane lists them.
+pub(crate) fn groups(tree: &WorkingTree) -> [(Group, &[ChangedFile]); 3] {
+    [
+        (Group::Conflicted, &tree.conflicted),
+        (Group::Unstaged, &tree.unstaged),
+        (Group::Staged, &tree.staged),
+    ]
 }
 
 /// # Errors
 ///
-/// Returns the git error when the hash does not parse or [`commit`] or [`uncommitted`]
+/// Returns the git error when the hash does not parse or [`commit`] or [`working_tree`]
 /// fails.
 pub(crate) fn read(repo: &Repository, selection: &Selection) -> Result<Detail, TrunkError> {
     match selection {
-        Selection::Wip => Ok(Detail::Uncommitted(uncommitted(repo)?)),
+        Selection::Wip => Ok(Detail::Uncommitted(working_tree(repo)?)),
         Selection::Commit(oid) => {
             let (commit, changes) = commit(repo, *oid)?;
             Ok(Detail::of_commit(commit, changes))
@@ -120,13 +96,6 @@ pub struct Changes {
     pub deletions: usize,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ChangedFile {
-    pub path: GitPath,
-    pub old_path: Option<GitPath>,
-    pub change: Change,
-}
-
 /// # Errors
 ///
 /// Returns the git error when the commit, its trees or its diff will not read.
@@ -137,39 +106,11 @@ pub(crate) fn commit(repo: &Repository, oid: CommitId) -> Result<(Commit, Change
     Ok((Commit::of(&commit), changes(&diff)?))
 }
 
-/// # Errors
-///
-/// Returns the git error when HEAD, the index or the working tree will not read.
-pub(crate) fn uncommitted(repo: &Repository) -> Result<Uncommitted, TrunkError> {
-    let tree = working_tree(repo)?;
-    let listed =
-        |files: Vec<status::ChangedFile>| files.into_iter().map(ChangedFile::from).collect();
-
-    Ok(Uncommitted {
-        conflicted: listed(tree.conflicted),
-        unstaged: listed(tree.unstaged),
-        staged: listed(tree.staged),
-    })
-}
-
-impl From<status::ChangedFile> for ChangedFile {
-    fn from(file: status::ChangedFile) -> Self {
-        Self {
-            path: file.path,
-            old_path: file.old_path,
-            change: file.change,
-        }
-    }
-}
-
 fn changes(diff: &Diff<'_>) -> Result<Changes, git2::Error> {
     let totals = diff.stats()?;
 
     Ok(Changes {
-        files: status::changed_files(diff)
-            .into_iter()
-            .map(ChangedFile::from)
-            .collect(),
+        files: changed_files(diff),
         insertions: totals.insertions(),
         deletions: totals.deletions(),
     })

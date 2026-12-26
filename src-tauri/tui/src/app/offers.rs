@@ -1,4 +1,4 @@
-use crate::detail::Changeset;
+use crate::detail::{Changeset, Group};
 use crate::staging::{Part, Staging};
 
 use super::{Action, App, Edit, Focus, Job};
@@ -15,9 +15,9 @@ impl App {
         };
 
         match listed.changeset {
-            Changeset::Unstaged => Some(Staging::Stage(part)),
-            Changeset::Staged => Some(Staging::Unstage(part)),
-            Changeset::Commit(_) | Changeset::Conflicted => None,
+            Changeset::Uncommitted(Group::Unstaged) => Some(Staging::Stage(part)),
+            Changeset::Uncommitted(Group::Staged) => Some(Staging::Unstage(part)),
+            Changeset::Commit(_) | Changeset::Uncommitted(Group::Conflicted) => None,
         }
     }
 

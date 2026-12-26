@@ -2,10 +2,11 @@ use std::fmt::Write as _;
 use std::fs;
 
 use trunk_git::diff::{Hunk, Line, Origin, PatchFile};
+use trunk_git::status::working_tree;
 use trunk_git::test_repo::{conflict, fixture, stage, stage_link};
 
 use super::{FileDiff, read, text};
-use crate::detail::{self, Changeset};
+use crate::detail::{Changeset, Group};
 use crate::fixture::{commit_files, diff_line as line, hunk, stage_unwritten};
 
 fn two_hunks() -> FileDiff {
@@ -89,9 +90,9 @@ fn a_commits_file_diff_numbers_each_line_on_the_side_it_belongs_to() {
 fn a_file_whose_name_is_not_utf_8_shows_its_diff() {
     let (_dir, repo) = fixture();
     stage_unwritten(&repo, b"caf\xe9", "menu\n");
-    let file = &detail::uncommitted(&repo).unwrap().staged[0];
+    let file = &working_tree(&repo).unwrap().staged[0];
 
-    let diff = read(&repo, &Changeset::Staged, &file.path).unwrap();
+    let diff = read(&repo, &Changeset::Uncommitted(Group::Staged), &file.path).unwrap();
 
     assert_eq!(
         diff.hunks[0].lines,
@@ -131,7 +132,12 @@ fn an_untracked_file_is_all_added_among_the_unstaged_changes() {
     let (dir, repo) = fixture();
     fs::write(dir.path().join("draft"), "a\nb\n").unwrap();
 
-    let diff = read(&repo, &Changeset::Unstaged, &"draft".into()).unwrap();
+    let diff = read(
+        &repo,
+        &Changeset::Uncommitted(Group::Unstaged),
+        &"draft".into(),
+    )
+    .unwrap();
 
     assert_eq!(
         diff.hunks[0].lines,
@@ -172,9 +178,9 @@ macro_rules! side_cases {
 
 side_cases! {
     the_unstaged_diff_shows_what_the_working_tree_holds_that_the_index_does_not:
-        Changeset::Unstaged => "staged", "unstaged",
+        Changeset::Uncommitted(Group::Unstaged) => "staged", "unstaged",
     the_staged_diff_shows_what_the_index_holds_that_head_does_not:
-        Changeset::Staged => "one", "staged",
+        Changeset::Uncommitted(Group::Staged) => "one", "staged",
 }
 
 #[test]
@@ -182,7 +188,7 @@ fn a_file_staged_on_an_unborn_branch_is_all_added() {
     let (_dir, repo) = fixture();
     stage(&repo, &[("a", "one\n")]);
 
-    let diff = read(&repo, &Changeset::Staged, &"a".into()).unwrap();
+    let diff = read(&repo, &Changeset::Uncommitted(Group::Staged), &"a".into()).unwrap();
 
     assert_eq!(
         diff.hunks[0].lines,
@@ -196,7 +202,7 @@ fn a_staged_diff_whose_head_will_not_read_fails() {
     stage(&repo, &[("a", "one\n")]);
     fs::write(dir.path().join(".git/HEAD"), "ref: refs/heads/a..b\n").unwrap();
 
-    let read = read(&repo, &Changeset::Staged, &"a".into());
+    let read = read(&repo, &Changeset::Uncommitted(Group::Staged), &"a".into());
 
     assert!(read.is_err(), "{read:?}");
 }
@@ -218,7 +224,7 @@ fn a_staged_rename_shows_only_the_lines_its_move_changed() {
         &[("new", &lines.replace("line 20\n", "line twenty\n"))],
     );
 
-    let diff = read(&repo, &Changeset::Staged, &"new".into()).unwrap();
+    let diff = read(&repo, &Changeset::Uncommitted(Group::Staged), &"new".into()).unwrap();
 
     let changed: Vec<&Line> = diff.hunks[0]
         .lines
@@ -240,7 +246,7 @@ fn a_file_staged_as_a_link_shows_the_file_removed_then_the_link_added() {
     commit_files(&repo, &[("a", Some("one\n"))], "first");
     stage_link(&repo, "a", "elsewhere");
 
-    let diff = read(&repo, &Changeset::Staged, &"a".into()).unwrap();
+    let diff = read(&repo, &Changeset::Uncommitted(Group::Staged), &"a".into()).unwrap();
 
     let lines: Vec<_> = diff
         .hunks
@@ -263,7 +269,12 @@ fn a_conflicted_file_shows_its_conflict_against_head() {
     let (_dir, repo) = fixture();
     conflict(&repo, "a", ["base\n", "ours\n", "theirs\n"]);
 
-    let diff = read(&repo, &Changeset::Conflicted, &"a".into()).unwrap();
+    let diff = read(
+        &repo,
+        &Changeset::Uncommitted(Group::Conflicted),
+        &"a".into(),
+    )
+    .unwrap();
 
     let first_added = diff.hunks[0]
         .lines
@@ -280,7 +291,12 @@ fn a_binary_file_is_marked_binary_with_no_hunks() {
     let (dir, repo) = fixture();
     fs::write(dir.path().join("image"), [0_u8, 159, 146, 150, 0, 1]).unwrap();
 
-    let diff = read(&repo, &Changeset::Unstaged, &"image".into()).unwrap();
+    let diff = read(
+        &repo,
+        &Changeset::Uncommitted(Group::Unstaged),
+        &"image".into(),
+    )
+    .unwrap();
 
     assert_eq!(
         diff,

@@ -3,6 +3,7 @@ mod notices;
 mod selection_gone;
 mod selection_kept;
 
+use trunk_git::status::working_tree;
 use trunk_git::test_repo::stage;
 
 use crate::journeys::session::Session;
@@ -60,7 +61,7 @@ fn a_j_typed_ahead_after_a_capital_r_moves_among_the_files_it_read() {
 
     session.type_ahead("Rjs");
 
-    let staged = crate::detail::uncommitted(&session.repo).unwrap().staged;
+    let staged = working_tree(&session.repo).unwrap().staged;
     let paths: Vec<_> = staged
         .iter()
         .map(|file| shown_path(&file.path).into_owned())

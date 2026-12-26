@@ -5,11 +5,11 @@ use git2::Repository;
 use trunk_git::diff::Hunk;
 use trunk_git::git_process;
 use trunk_git::staging::stage_paths;
-use trunk_git::status::Change;
+use trunk_git::status::{Change, ChangedFile, WorkingTree, working_tree};
 use trunk_git::test_repo::{conflict, fixture, replace_with_a_directory, stage};
 
 use super::{Part, Refusal, Staging};
-use crate::detail::{ChangedFile, Changeset, Uncommitted, uncommitted};
+use crate::detail::{Changeset, Group};
 use crate::diff;
 use crate::fixture::commit_files;
 
@@ -57,10 +57,10 @@ fn staging_a_file_moves_its_change_to_the_staged_side() {
     Staging::Stage(Part::File("a".into())).run(&repo).unwrap();
 
     assert_eq!(
-        uncommitted(&repo).unwrap(),
-        Uncommitted {
+        working_tree(&repo).unwrap(),
+        WorkingTree {
             staged: vec![file("a", Change::Modified)],
-            ..Uncommitted::default()
+            ..WorkingTree::default()
         }
     );
 }
@@ -74,10 +74,10 @@ fn unstaging_a_file_moves_its_change_back_to_the_unstaged_side() {
     Staging::Unstage(Part::File("a".into())).run(&repo).unwrap();
 
     assert_eq!(
-        uncommitted(&repo).unwrap(),
-        Uncommitted {
+        working_tree(&repo).unwrap(),
+        WorkingTree {
             unstaged: vec![file("a", Change::Modified)],
-            ..Uncommitted::default()
+            ..WorkingTree::default()
         }
     );
 }
@@ -121,7 +121,7 @@ fn staging_a_hunk_stages_its_lines_alone() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some(&numbered(&[])))], "first");
     fs::write(dir.path().join("a"), numbered(&[2, 29])).unwrap();
-    let first = shown_hunk(&repo, &Changeset::Unstaged, "a", 0);
+    let first = shown_hunk(&repo, &Changeset::Uncommitted(Group::Unstaged), "a", 0);
 
     Staging::Stage(Part::Hunk("a".into(), first))
         .run(&repo)
@@ -136,7 +136,7 @@ fn unstaging_a_hunk_unstages_its_lines_alone() {
     commit_files(&repo, &[("a", Some(&numbered(&[])))], "first");
     fs::write(dir.path().join("a"), numbered(&[2, 29])).unwrap();
     stage_paths(&repo, &["a"], git_process::on_path).unwrap();
-    let first = shown_hunk(&repo, &Changeset::Staged, "a", 0);
+    let first = shown_hunk(&repo, &Changeset::Uncommitted(Group::Staged), "a", 0);
 
     Staging::Unstage(Part::Hunk("a".into(), first))
         .run(&repo)
@@ -150,7 +150,7 @@ fn staging_a_hunk_the_file_no_longer_has_is_refused_as_stale() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("hello\n"))], "first");
     fs::write(dir.path().join("a"), "changed\n").unwrap();
-    let shown = shown_hunk(&repo, &Changeset::Unstaged, "a", 0);
+    let shown = shown_hunk(&repo, &Changeset::Uncommitted(Group::Unstaged), "a", 0);
     fs::write(dir.path().join("a"), "changed again\n").unwrap();
 
     let staged = Staging::Stage(Part::Hunk("a".into(), shown)).run(&repo);

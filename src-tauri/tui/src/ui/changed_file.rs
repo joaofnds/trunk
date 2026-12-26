@@ -1,9 +1,8 @@
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use trunk_git::status::Change;
+use trunk_git::status::{Change, ChangedFile};
 
 use super::fit::clipped;
-use crate::detail::ChangedFile;
 use crate::shown_path::shown_path;
 use crate::theme;
 

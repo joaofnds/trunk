@@ -5,7 +5,7 @@ use trunk_git::status::Change;
 
 use crate::app::{Action, App, Motion, Notice};
 use crate::clock::Minute;
-use crate::detail::{Changeset, Detail};
+use crate::detail::{Changeset, Detail, Group};
 use crate::keymap;
 use crate::ui::footer::hints;
 use crate::ui::tests::apps::{
@@ -221,10 +221,10 @@ macro_rules! wip_diff_footer_cases {
     }
 
 wip_diff_footer_cases! {
-    the_footer_in_an_unstaged_diff_offers_to_stage_the_hunk_under_the_cursor: [], Changeset::Unstaged
+    the_footer_in_an_unstaged_diff_offers_to_stage_the_hunk_under_the_cursor: [], Changeset::Uncommitted(Group::Unstaged)
         => " ? keys   j/k move   J/K file   }/{ hunk   s stage hunk   e edit   esc back ",
     the_footer_in_a_staged_diff_offers_to_unstage_the_hunk_under_the_cursor:
-        [Action::Move(Motion::Down), Action::Move(Motion::Down)], Changeset::Staged
+        [Action::Move(Motion::Down), Action::Move(Motion::Down)], Changeset::Uncommitted(Group::Staged)
         => " ? keys   j/k move   J/K file   }/{ hunk   u unstage hunk   e edit   esc back ",
 }
 
@@ -270,9 +270,9 @@ hint_key_cases! {
         app.apply(Action::Move(Motion::Down), 1);
         app
     },
-    every_key_an_unstaged_diff_hints_does_something: wip_diff_app(&[], Changeset::Unstaged),
+    every_key_an_unstaged_diff_hints_does_something: wip_diff_app(&[], Changeset::Uncommitted(Group::Unstaged)),
     every_key_a_staged_diff_hints_does_something: wip_diff_app(
         &[Action::Move(Motion::Down), Action::Move(Motion::Down)],
-        Changeset::Staged,
+        Changeset::Uncommitted(Group::Staged),
     ),
 }

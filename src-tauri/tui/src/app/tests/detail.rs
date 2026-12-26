@@ -4,7 +4,7 @@ use trunk_git::refs::Refs;
 
 use crate::app::tests::apps::{app, commit, commit_c, file, files_app, unread, wip, wip_app};
 use crate::app::{Action, App, Motion};
-use crate::detail::{Changeset, Selection};
+use crate::detail::{Changeset, Group, Selection};
 
 fn selected_file_of(app: &App) -> Option<(Changeset, GitPath)> {
     app.detail
@@ -74,7 +74,7 @@ fn the_wip_read_again_keeps_the_selected_file_on_its_side() {
 
     assert_eq!(
         selected_file_of(&app),
-        Some((Changeset::Staged, "a".into()))
+        Some((Changeset::Uncommitted(Group::Staged), "a".into()))
     );
 }
 

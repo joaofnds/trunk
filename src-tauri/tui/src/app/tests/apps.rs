@@ -3,11 +3,11 @@ use trunk_git::diff::Origin;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph_layout::GraphCommit;
 use trunk_git::refs::{Head, LocalBranch, Refs, RemoteTrackingBranch, Tag};
-use trunk_git::status::Change;
+use trunk_git::status::{Change, ChangedFile, WorkingTree};
 use trunk_git::test_rows::blank_row;
 
 use crate::app::{Action, App, Entry};
-use crate::detail::{ChangedFile, Changes, Changeset, Detail, Selection, Uncommitted};
+use crate::detail::{Changes, Changeset, Detail, Group, Selection};
 use crate::diff::FileDiff;
 use crate::fixture::{blank_commit, diff_line, hunk};
 
@@ -105,7 +105,7 @@ pub(crate) fn file(path: &str) -> ChangedFile {
 }
 
 pub(crate) fn wip(unstaged: &[&str], staged: &[&str]) -> Detail {
-    Detail::Uncommitted(Uncommitted {
+    Detail::Uncommitted(WorkingTree {
         conflicted: Vec::new(),
         unstaged: unstaged.iter().map(|path| file(path)).collect(),
         staged: staged.iter().map(|path| file(path)).collect(),
@@ -141,9 +141,9 @@ pub(crate) fn wip_files_app() -> App {
 
 pub(crate) fn conflicted_files_app() -> App {
     let mut app = wip_app();
-    let conflicted = Uncommitted {
+    let conflicted = WorkingTree {
         conflicted: vec![file("c")],
-        ..Uncommitted::default()
+        ..WorkingTree::default()
     };
     app.show_detail(Selection::Wip, Ok(Detail::Uncommitted(conflicted)));
     app.apply(Action::NextPane, 10);
@@ -153,7 +153,11 @@ pub(crate) fn conflicted_files_app() -> App {
 pub(crate) fn unstaged_diff_app() -> App {
     let mut app = wip_files_app();
     app.apply(Action::Open, 10);
-    app.show_diff(Changeset::Unstaged, "a".into(), Ok(two_hunks()));
+    app.show_diff(
+        Changeset::Uncommitted(Group::Unstaged),
+        "a".into(),
+        Ok(two_hunks()),
+    );
     app
 }
 

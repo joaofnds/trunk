@@ -10,7 +10,7 @@ use trunk_git::git_path::GitPath;
 use trunk_git::head;
 use trunk_git::working_tree_diff::tree_to_working_tree;
 
-use crate::detail::Changeset;
+use crate::detail::{Changeset, Group};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FileDiff {
@@ -104,13 +104,15 @@ fn diff_of<'r>(
             &repo.find_commit(oid.oid())?,
             &DiffRequestOptions::default(),
         ),
-        Changeset::Conflicted => tree_to_working_tree(
+        Changeset::Uncommitted(Group::Conflicted) => tree_to_working_tree(
             repo,
             head::tree(repo)?.as_ref(),
             &mut workdir_diff_opts(file_path.as_bytes()),
         ),
-        Changeset::Unstaged => unstaged_view_diff(repo, file_path.as_bytes(), &view_options()),
-        Changeset::Staged => staged_diff(repo, &view_options()),
+        Changeset::Uncommitted(Group::Unstaged) => {
+            unstaged_view_diff(repo, file_path.as_bytes(), &view_options())
+        }
+        Changeset::Uncommitted(Group::Staged) => staged_diff(repo, &view_options()),
     }
 }
 

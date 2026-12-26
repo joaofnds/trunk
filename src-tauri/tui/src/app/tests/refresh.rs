@@ -4,7 +4,7 @@ use crate::app::App;
 use crate::app::tests::apps::{
     app, commit, commit_c, file, main_at_c, two_hunks_app, unread, unstaged_diff_app, wip, wip_app,
 };
-use crate::detail::{Changeset, Selection};
+use crate::detail::{Changeset, Group, Selection};
 
 fn commit_c_selected() -> Selection {
     Selection::Commit(CommitId::repeating('c'))
@@ -72,5 +72,8 @@ fn wants_the_diff_of_an_uncommitted_file() {
 
     refresh(&mut app, true);
 
-    assert_eq!(app.diff_wanted(), Some((Changeset::Unstaged, "a".into())));
+    assert_eq!(
+        app.diff_wanted(),
+        Some((Changeset::Uncommitted(Group::Unstaged), "a".into()))
+    );
 }

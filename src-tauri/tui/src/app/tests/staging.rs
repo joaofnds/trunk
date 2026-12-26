@@ -4,14 +4,18 @@ use crate::app::tests::apps::{
     conflicted_files_app, files_app, two_hunks, two_hunks_app, unstaged_diff_app, wip_files_app,
 };
 use crate::app::{Action, App, Job, Motion};
-use crate::detail::Changeset;
+use crate::detail::{Changeset, Group};
 use crate::staging::{Part, Staging};
 
 fn staged_diff_app() -> App {
     let mut app = wip_files_app();
     app.apply(Action::Move(Motion::Down), 10);
     app.apply(Action::Open, 10);
-    app.show_diff(Changeset::Staged, "b".into(), Ok(two_hunks()));
+    app.show_diff(
+        Changeset::Uncommitted(Group::Staged),
+        "b".into(),
+        Ok(two_hunks()),
+    );
     app
 }
 
