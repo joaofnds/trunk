@@ -13,6 +13,7 @@ import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	clickCommit,
 	commitRow,
+	detailFor,
 	RepoViewHost,
 } from "../../__tests__/helpers/repo-view-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -103,6 +104,20 @@ describe("the plan of an interactive rebase", () => {
 
 		expect(plan).toBeVisible();
 		expect(toastsShown()).toEqual([]);
+	});
+
+	it("copies the SHA of the parent named beside the commit it shows", async () => {
+		const preview = new RebasePreview(host);
+		host.seedResponse("get_commit_detail", {
+			...detailFor(NEWEST.oid),
+			parent_oids: ["parent1abc"],
+		});
+		await preview.open();
+		await screen.findByTestId("commit-detail");
+
+		await press("parent1");
+
+		expect(host.clipboard.text).toBe("parent1abc");
 	});
 
 	describe("names its base", () => {

@@ -1,11 +1,11 @@
 <script lang="ts">
 import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
-import { showCopyShaMenu } from "../../lib/clipboard.js";
+import { copySha, showCopyShaMenu } from "../../lib/clipboard.js";
 import { exactDate } from "../../lib/exact-date.js";
 import { dateTimeLabel } from "../../lib/relative-time.js";
 import { shortOid } from "../../lib/short-oid.js";
-import Chip from "../../lib/ui/Chip.svelte";
+import Chip, { type ChipTone } from "../../lib/ui/Chip.svelte";
 import Avatar from "../Avatar.svelte";
 
 interface Props {
@@ -15,6 +15,8 @@ interface Props {
 	authorTimestamp: number;
 	parentOids: readonly string[];
 	childOids: readonly string[];
+	/** Absent where the view holds no history to go to, and a relative's chip copies
+	 *  its SHA there, as the chip of a commit does everywhere else. */
 	onjump: ((oid: string) => void) | undefined;
 }
 
@@ -28,7 +30,34 @@ let {
 }: Props = $props();
 
 let authorDate = $derived(dateTimeLabel(authorTimestamp));
+
+function press(oid: string) {
+	if (onjump) onjump(oid);
+	else void copySha(oid);
+}
+
+function tooltip(relation: "child" | "parent", oid: string): string {
+	if (!onjump) return "Copy SHA";
+
+	return `Go to ${relation} ${shortOid(oid)} (right-click to copy SHA)`;
+}
 </script>
+
+{#snippet relative(relation: "child" | "parent", oid: string, tone: ChipTone)}
+	<Chip
+		{tone}
+		tooltip={tooltip(relation, oid)}
+		onclick={() => press(oid)}
+		oncontextmenu={(e) => showCopyShaMenu(e, oid)}
+	>
+		{#if relation === "child"}
+			<ArrowUp size={12} />
+		{:else}
+			<ArrowDown size={12} />
+		{/if}
+		{shortOid(oid)}
+	</Chip>
+{/snippet}
 
 <div
 	class="border-b border-border px-3 py-2 text-small leading-normal text-text-muted"
@@ -51,14 +80,7 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 						>{childOids.length > 1 ? "Children" : "Child"}</span
 					>
 					{#each childOids as childOid (childOid)}
-						<Chip
-							tooltip="Go to child {shortOid(
-								childOid,
-							)} (right-click to copy SHA)"
-							onclick={() => onjump?.(childOid)}
-							oncontextmenu={(e) => showCopyShaMenu(e, childOid)}
-							><ArrowUp size={12} />{shortOid(childOid)}</Chip
-						>
+						{@render relative("child", childOid, "accent")}
 					{/each}
 				</div>
 			{/if}
@@ -68,15 +90,11 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 						>{parentOids.length > 1 ? "Parents" : "Parent"}</span
 					>
 					{#each parentOids as parentOid, i (parentOid)}
-						<Chip
-							tone={i === 0 ? "accent" : "neutral"}
-							tooltip="Go to parent {shortOid(
-								parentOid,
-							)} (right-click to copy SHA)"
-							onclick={() => onjump?.(parentOid)}
-							oncontextmenu={(e) => showCopyShaMenu(e, parentOid)}
-							><ArrowDown size={12} />{shortOid(parentOid)}</Chip
-						>
+						{@render relative(
+							"parent",
+							parentOid,
+							i === 0 ? "accent" : "neutral",
+						)}
 					{/each}
 				</div>
 			{/if}
