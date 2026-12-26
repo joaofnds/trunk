@@ -1,8 +1,8 @@
 use tauri::State;
+use trunk_git::conflict_resolution::MarkConfirmation;
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
-use crate::merge_editor::MarkConfirmation;
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 

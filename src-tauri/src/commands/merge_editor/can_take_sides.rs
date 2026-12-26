@@ -1,8 +1,8 @@
 use tauri::State;
+use trunk_git::conflict_resolution;
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
-use crate::merge_editor;
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
@@ -14,7 +14,7 @@ pub(crate) async fn can_take_sides(
     state: State<'_, RepoState>,
 ) -> Result<bool, TrunkError> {
     on_repository::run(&activity, &state, path, move |repo| {
-        merge_editor::can_take_sides(repo, &file_path)
+        conflict_resolution::can_take_sides(repo, &file_path)
     })
     .await
 }

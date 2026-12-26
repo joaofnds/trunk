@@ -13,7 +13,7 @@ use crate::git_file;
 ///
 /// Returns `io_error` when the file will not read, and `invalid_oid` when a line of it
 /// names no commit.
-pub fn merge_heads(repo: &Repository) -> Result<Vec<CommitId>, TrunkError> {
+pub(crate) fn merge_heads(repo: &Repository) -> Result<Vec<CommitId>, TrunkError> {
     let recorded = git_file::read(&repo.path().join("MERGE_HEAD"))?.unwrap_or_default();
 
     String::from_utf8_lossy(&recorded)
@@ -27,21 +27,21 @@ pub fn merge_heads(repo: &Repository) -> Result<Vec<CommitId>, TrunkError> {
 /// # Errors
 ///
 /// Returns the git error when the ref or its commit will not read.
-pub fn cherry_pick_head(repo: &Repository) -> Result<Option<Commit<'_>>, TrunkError> {
+pub(crate) fn cherry_pick_head(repo: &Repository) -> Result<Option<Commit<'_>>, TrunkError> {
     recorded(repo, "CHERRY_PICK_HEAD")
 }
 
 /// # Errors
 ///
 /// Returns the git error when the ref or its commit will not read.
-pub fn revert_head(repo: &Repository) -> Result<Option<Commit<'_>>, TrunkError> {
+pub(crate) fn revert_head(repo: &Repository) -> Result<Option<Commit<'_>>, TrunkError> {
     recorded(repo, "REVERT_HEAD")
 }
 
 /// # Errors
 ///
 /// Returns the git error when the ref or its commit will not read.
-pub fn rebase_head(repo: &Repository) -> Result<Option<Commit<'_>>, TrunkError> {
+pub(crate) fn rebase_head(repo: &Repository) -> Result<Option<Commit<'_>>, TrunkError> {
     recorded(repo, "REBASE_HEAD")
 }
 

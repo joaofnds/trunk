@@ -1,9 +1,8 @@
 use std::path::Path;
 
-use trunk_git::conflicted_file;
-use trunk_git::error::{Code, TrunkError};
-use trunk_git::file_mode;
-use trunk_git::working_tree_file::{self, WorkingTreeFile};
+use crate::error::{Code, TrunkError};
+use crate::working_tree_file::{self, WorkingTreeFile};
+use crate::{conflicted_file, file_mode};
 
 /// The file's conflict entry, or `not_conflicted` when the index holds none for
 /// it. Both the read and the write path ask this first: the editor outlives the

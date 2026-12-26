@@ -1,9 +1,10 @@
 use tauri::{AppHandle, Runtime};
+use trunk_git::conflict_resolution::{self, Draft};
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
-use crate::merge_editor::{self, Draft};
 use crate::repo_path::RepoPath;
+use crate::user_git;
 
 #[tauri::command]
 pub(crate) async fn save_merge_result<R: Runtime>(
@@ -20,7 +21,7 @@ pub(crate) async fn save_merge_result<R: Runtime>(
             revision: &expected_revision,
         };
 
-        merge_editor::save(repo, &file_path, draft)
+        conflict_resolution::save(repo, &file_path, draft, user_git::command)
     })
     .await
 }

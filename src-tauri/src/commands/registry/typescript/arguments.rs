@@ -3,6 +3,7 @@ use std::fmt::Write as _;
 
 use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
+use trunk_git::conflict_resolution::{ConfirmedFile, MergeBaseSelection, MergeReadPurpose};
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::git_path::GitPath;
 use trunk_git::graph_input::RefVisibility;
@@ -35,7 +36,6 @@ use super::{
 };
 use crate::activity::UpdatePermit;
 use crate::blame::{Detection, IgnoreLists};
-use crate::merge_editor::{ConfirmedFile, MergeBaseSelection, MergeReadPurpose};
 use crate::preferences::TabSave;
 use crate::remote::PullStrategy;
 use crate::repo_path::RepoPath;

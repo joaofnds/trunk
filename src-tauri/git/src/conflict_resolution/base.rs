@@ -1,12 +1,12 @@
-use trunk_git::conflicted_file::{self, ShownConflict};
-use trunk_git::error::{Code, TrunkError};
-use trunk_git::file_mode;
-use trunk_git::object_id::ObjectId;
-use trunk_git::working_tree_file::WorkingTreeFile;
 use ts_rs::TS;
 
 use super::conflict::{conflict_entry, conflict_marker_size, read_working_file};
 use super::line_endings::LineEndings;
+use crate::conflicted_file::{self, ShownConflict};
+use crate::error::{Code, TrunkError};
+use crate::file_mode;
+use crate::object_id::ObjectId;
+use crate::working_tree_file::WorkingTreeFile;
 
 #[derive(Clone, Copy)]
 pub struct ShownBase<'a> {
@@ -22,7 +22,7 @@ pub struct MergeBaseSelection {
     pub theirs: Vec<String>,
 }
 
-#[derive(Debug, serde::Serialize, TS)]
+#[derive(Debug, PartialEq, Eq, serde::Serialize, TS)]
 #[serde(tag = "scope", content = "text", rename_all = "lowercase")]
 pub enum MergeBaseView {
     Empty,

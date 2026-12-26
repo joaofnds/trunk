@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use trunk_git::error::TrunkError;
-use trunk_git::index_entry::index_entry;
+use crate::error::TrunkError;
+use crate::index_entry::index_entry;
 
 /// Puts `object` in the index as the resolution of `path`, or no entry at all where the
 /// file was deleted.

@@ -1,14 +1,13 @@
 use std::path::Path;
 
-use trunk_git::error::{Code, TrunkError};
-use trunk_git::index_change::change_index;
-use trunk_git::working_tree_file::WorkingTreeEdit;
-use trunk_git::{file_mode, staging};
-
 use super::conflict::{MergeAttributes, check_text_sides, merge_revision};
 use super::index::stage_entry;
 use super::mode::mode_to_stage;
-use crate::user_git;
+use crate::error::{Code, TrunkError};
+use crate::git_process::UsersGit;
+use crate::index_change::change_index;
+use crate::working_tree_file::WorkingTreeEdit;
+use crate::{file_mode, staging, write_gate};
 
 #[derive(Clone, Copy)]
 pub struct Draft<'a> {
@@ -24,13 +23,18 @@ pub struct Draft<'a> {
 /// or the conflict is not what `draft` was made from, and `write_error` when the file
 /// will not take the text. Any other error is why the written file could not be staged,
 /// and carries the `working_revision` a retry starts from.
-pub fn save(repo: &git2::Repository, file_path: &str, draft: Draft<'_>) -> Result<(), TrunkError> {
+pub fn save(
+    repo: &git2::Repository,
+    file_path: &str,
+    draft: Draft<'_>,
+    users_git: UsersGit,
+) -> Result<(), TrunkError> {
     let workdir = repo
         .workdir()
         .ok_or_else(|| TrunkError::new(Code::BareRepo, "Bare repository"))?;
     let approved = draft.text.as_bytes();
 
-    let written = trunk_git::write_gate::hold(repo, |repo| {
+    let written = write_gate::hold(repo, |repo| {
         let (working, conflict, revision) = open_text(repo, file_path)?;
         if revision != draft.revision {
             return Err(WorkingTreeEdit::changed());
@@ -45,7 +49,7 @@ pub fn save(repo: &git2::Repository, file_path: &str, draft: Draft<'_>) -> Resul
         path: file_path,
         revision: &written,
     };
-    file.stage(repo)
+    file.stage(repo, users_git)
         .map_err(|error| file.explain(workdir, error))
 }
 
@@ -55,8 +59,8 @@ struct WrittenFile<'a> {
 }
 
 impl WrittenFile<'_> {
-    fn stage(&self, repo: &git2::Repository) -> Result<(), TrunkError> {
-        let converted = staging::converted(repo, &repo.index()?, &[self.path], user_git::command)?;
+    fn stage(&self, repo: &git2::Repository, users_git: UsersGit) -> Result<(), TrunkError> {
+        let converted = staging::converted(repo, &repo.index()?, &[self.path], users_git)?;
 
         change_index(repo, |index| {
             let (working, conflict, revision) = open_text(repo, self.path)?;

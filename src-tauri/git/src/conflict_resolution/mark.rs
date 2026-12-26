@@ -1,17 +1,16 @@
 use std::collections::HashMap;
 
 use git2::FileMode;
-use trunk_git::conflicted_file;
-use trunk_git::error::{Code, TrunkError};
-use trunk_git::index_change::change_index;
-use trunk_git::working_tree_file::{self, ResolutionFile};
-use trunk_git::{file_mode, staging};
 use ts_rs::TS;
 
 use super::conflict::{MergeAttributes, conflict_entry, merge_revision};
 use super::index::stage_entry;
 use super::mode::mode_to_stage;
-use crate::user_git;
+use crate::error::{Code, TrunkError};
+use crate::git_process::UsersGit;
+use crate::index_change::change_index;
+use crate::working_tree_file::{self, ResolutionFile};
+use crate::{conflicted_file, file_mode, staging};
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, TS)]
 pub struct ConfirmedFile {
@@ -52,12 +51,16 @@ impl MarkConfirmation {
 /// # Errors
 ///
 /// Refuses the batch if any confirmed working entry or conflict stage has changed.
-pub fn mark_resolved(repo: &git2::Repository, files: &[ConfirmedFile]) -> Result<(), TrunkError> {
+pub fn mark_resolved(
+    repo: &git2::Repository,
+    files: &[ConfirmedFile],
+    users_git: UsersGit,
+) -> Result<(), TrunkError> {
     if files.is_empty() {
         return Ok(());
     }
 
-    let objects = objects_to_stage(repo, files)?;
+    let objects = objects_to_stage(repo, files, users_git)?;
 
     change_index(repo, |index| {
         for file in files {
@@ -74,6 +77,7 @@ pub fn mark_resolved(repo: &git2::Repository, files: &[ConfirmedFile]) -> Result
 fn objects_to_stage<'a>(
     repo: &git2::Repository,
     files: &'a [ConfirmedFile],
+    users_git: UsersGit,
 ) -> Result<HashMap<&'a str, (git2::Oid, FileMode)>, TrunkError> {
     let mut objects = HashMap::new();
     let mut regular = Vec::new();
@@ -95,7 +99,7 @@ fn objects_to_stage<'a>(
     }
 
     let paths: Vec<_> = regular.iter().map(|&(path, _)| path).collect();
-    let converted = staging::converted(repo, &repo.index()?, &paths, user_git::command)?;
+    let converted = staging::converted(repo, &repo.index()?, &paths, users_git)?;
     objects.extend(
         regular
             .into_iter()

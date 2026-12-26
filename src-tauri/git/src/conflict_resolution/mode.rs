@@ -1,6 +1,7 @@
 use git2::{FileMode, IndexConflict, Repository};
-use trunk_git::error::TrunkError;
-use trunk_git::file_mode;
+
+use crate::error::TrunkError;
+use crate::file_mode;
 
 /// The mode that stages a working file `on_disk` as the resolution of `conflict`. A link
 /// or an executable bit the disk cannot hold is taken from the conflict instead.

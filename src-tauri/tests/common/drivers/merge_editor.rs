@@ -1,6 +1,8 @@
-use crate::common::context::TestContext;
+use trunk_git::conflict_resolution::{MarkConfirmation, mark_resolved};
 use trunk_git::error::TrunkError;
-use trunk_lib::merge_editor::{self, MarkConfirmation};
+use trunk_lib::user_git;
+
+use crate::common::context::TestContext;
 
 impl TestContext {
     pub(crate) fn mark_resolved(&self, file: &str) -> Result<(), TrunkError> {
@@ -10,6 +12,6 @@ impl TestContext {
             Vec::<String>::new(),
             "resolution still contains conflict markers"
         );
-        merge_editor::mark_resolved(&self.repo(), &approved.files)
+        mark_resolved(&self.repo(), &approved.files, user_git::command)
     }
 }

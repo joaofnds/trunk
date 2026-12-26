@@ -1,13 +1,13 @@
 use std::path::Path;
 
 use git2::{Commit, IndexEntry, Repository};
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
-use trunk_git::head;
-use trunk_git::operation::in_progress::{OperationType, extract_merge_source};
-use trunk_git::operation::prepared_message;
-use trunk_git::operation_heads::{cherry_pick_head, merge_heads, rebase_head};
-use trunk_git::tree_entry;
+
+use crate::commit_id::CommitId;
+use crate::error::TrunkError;
+use crate::operation::in_progress::{OperationType, extract_merge_source};
+use crate::operation::prepared_message;
+use crate::operation_heads::{cherry_pick_head, merge_heads, rebase_head};
+use crate::{head, tree_entry};
 
 pub(super) fn current_label(
     repo: &Repository,

@@ -34,7 +34,7 @@ when an import closes a ring, in this crate or in another.
 | `desktop/`, `application/` | Building the Tauri application: its plugins, the state every command shares and its start. `desktop` runs it in a window. `headless.rs` runs the same application without one, for the tests and for `trunk serve` |
 | `commands/` | What the window can ask for, one file for each command, in a folder named for its noun. A command reads its arguments, calls the module that does the work and answers. Only `application` uses it |
 | `remote/` | What talks to a remote by running the user's git: fetching, pulling, pushing, and the branches and tags there |
-| `merge_editor/` | The two sides of a conflicted file, their base, and saving and staging a resolution |
+| `merge_editor/` | The colors and the changed words of a conflicted file's two sides. `trunk-git` reads the sides and saves a resolution |
 | `file_diff/`, `word_spans/`, `syntax/`, `markdown/` | A file's change as the window draws it: hunks and lines, the words that changed in them, their colors, and a rendered document |
 | `blame/`, `file_history/`, `history_git/` | Who wrote a line and which commits changed a file or a range of lines, read by running git |
 | `user_git/` | Every git the application starts, on the PATH of the user's login shell |

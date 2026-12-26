@@ -1,8 +1,9 @@
 use tauri::State;
+use trunk_git::conflict_resolution::MergeReadPurpose;
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
-use crate::merge_editor::{MergeReadPurpose, MergeSides};
+use crate::merge_editor::MergeSides;
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 

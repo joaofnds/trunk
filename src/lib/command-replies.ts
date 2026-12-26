@@ -266,7 +266,7 @@ export type MergeBeginResult = { readonly "kind": "fast_forwarded" } | { readonl
 
 export type MergeRegion = { readonly "type": "merged", readonly oursLines: ReadonlyArray<string>, readonly theirsLines: ReadonlyArray<string>, readonly mergedLines: ReadonlyArray<string>, } | { readonly "type": "conflict", readonly oursLines: ReadonlyArray<string>, readonly theirsLines: ReadonlyArray<string>, };
 
-export type MergeSides = { readonly revision: string, readonly base_oid: ObjectId | null, readonly current_label: string | null, readonly incoming_label: string | null, readonly regions: ReadonlyArray<MergeRegion>, readonly conflict_partners?: { readonly [key in number]: ReadonlyArray<number | null> }, readonly ours_spans?: { readonly [key in number]: ReadonlyArray<MergedSpan> }, readonly theirs_spans?: { readonly [key in number]: ReadonlyArray<MergedSpan> }, };
+export type MergeSides = { readonly conflict_partners?: { readonly [key in number]: ReadonlyArray<number | null> }, readonly ours_spans?: { readonly [key in number]: ReadonlyArray<MergedSpan> }, readonly theirs_spans?: { readonly [key in number]: ReadonlyArray<MergedSpan> }, readonly revision: string, readonly base_oid: ObjectId | null, readonly current_label: string | null, readonly incoming_label: string | null, readonly regions: ReadonlyArray<MergeRegion>, };
 
 export type MergedSpan = { readonly start: number, readonly end: number, readonly syntax_class: string, readonly emphasized: boolean, };
 

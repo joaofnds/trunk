@@ -1,21 +1,23 @@
 use std::path::Path;
 
+use trunk_git::conflict_resolution::{ConflictSides, Draft, MergeReadPurpose, save};
 use trunk_git::test_repo::{conflict, fixture};
-use trunk_lib::merge_editor::{self, Draft, MergeReadPurpose, MergeSides};
+use trunk_lib::user_git;
 
 #[test]
 fn a_saved_resolution_is_written_and_staged() {
     let (dir, repo) = fixture();
     conflict(&repo, "file.txt", ["base", "ours", "theirs"]);
-    let sides = MergeSides::read(&repo, "file.txt", MergeReadPurpose::Editor).unwrap();
+    let sides = ConflictSides::read(&repo, "file.txt", MergeReadPurpose::Editor).unwrap();
 
-    merge_editor::save(
+    save(
         &repo,
         "file.txt",
         Draft {
             text: "resolved",
             revision: &sides.revision,
         },
+        user_git::command,
     )
     .unwrap();
 

@@ -1,13 +1,13 @@
 use std::fs;
 use std::path::Path;
 
-use git2::Repository;
+use git2::{IndexEntry, Repository};
 
 use crate::error::{Code, TrunkError};
 use crate::git_process;
 use crate::staging::stage_paths;
 use crate::status::{Change, working_tree};
-use crate::test_repo::{commit_files, file, fixture};
+use crate::test_repo::{TestRepository, commit_files, file, fixture};
 
 fn stage_all(repo: &Repository) -> Result<(), TrunkError> {
     super::stage_all(repo, git_process::on_path)
@@ -90,4 +90,43 @@ mod when_an_untracked_repository_is_nested_in_the_working_tree {
         assert_eq!(refused.map_err(|error| error.code), Err(Code::StageFailed));
         assert_eq!(working_tree(&repo).unwrap().staged, []);
     }
+}
+
+/// Shown as text, the conflicted file's name is the same as the other file's.
+#[test]
+fn stages_a_file_beside_a_conflicted_one_whose_name_is_not_utf_8() {
+    let repository = TestRepository::builder()
+        .with_a_conflict_over("file.txt")
+        .build();
+    let conflicted = b"version-\xff.txt";
+    let repo = repository.repo();
+    let mut index = repo.index().unwrap();
+    for stage in 1..=3 {
+        let side = index.get_path(Path::new("file.txt"), stage).unwrap();
+        index
+            .add(&IndexEntry {
+                path: conflicted.to_vec(),
+                ..side
+            })
+            .unwrap();
+    }
+    index.write().unwrap();
+    repository.write("version-\u{fffd}.txt", "new file");
+
+    stage_all(&repo).unwrap();
+
+    index.read(true).unwrap();
+    let stages = |name: &[u8]| -> Vec<_> {
+        index
+            .iter()
+            .filter(|entry| entry.path == name)
+            .map(|entry| entry.id)
+            .collect()
+    };
+    assert_eq!(
+        repository.staged_content("version-\u{fffd}.txt"),
+        "new file"
+    );
+    assert_eq!(stages(conflicted), stages(b"file.txt"));
+    assert_eq!(stages(conflicted).len(), 3);
 }

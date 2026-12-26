@@ -21,7 +21,6 @@ mod early_returns;
 mod history;
 mod host;
 mod machines;
-mod merge_editor;
 mod module_layering;
 mod remote;
 mod remote_driver;

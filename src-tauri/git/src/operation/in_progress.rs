@@ -172,7 +172,7 @@ fn lossy(name: &[u8]) -> String {
 /// The name git's own merge message records for what it merges, in the forms
 /// `git fmt-merge-msg` writes for a single branch, remote-tracking branch or tag.
 #[must_use]
-pub fn extract_merge_source(merge_msg: Option<&str>) -> Option<String> {
+pub(crate) fn extract_merge_source(merge_msg: Option<&str>) -> Option<String> {
     let msg = merge_msg?.lines().next()?;
     [
         "Merge branch '",
