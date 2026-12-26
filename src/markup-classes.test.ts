@@ -7,6 +7,7 @@ import {
 import { caretColors } from "./__tests__/helpers/markup-guards/caret-colors.js";
 import { classOffences } from "./__tests__/helpers/markup-guards/class-offences.js";
 import { disabledFades } from "./__tests__/helpers/markup-guards/disabled-fades.js";
+import { disabledText } from "./__tests__/helpers/markup-guards/disabled-text.js";
 import {
 	handDrawnFolds,
 	offScaleGlyphs,
@@ -778,6 +779,29 @@ describe("markup classes", () => {
 		"%s greys a disabled control rather than fading it (docs/design-system.md, Principles)",
 		(file) => {
 			expect(disabledFades(join(root, file))).toEqual([]);
+		},
+	);
+
+	it.each([
+		['<b class="text-text-disabled">3</b>', "<b> at line 1"],
+		["<b class:text-text-disabled={!on}>3</b>", "<b> at line 1"],
+		["<b class={on ? 'p-2' : 'text-text-disabled'}>3</b>", "<b> at line 1"],
+	])("finds %s, live text in the disabled color", (markup, offence) => {
+		expect(disabledText(markup)).toEqual([offence]);
+	});
+
+	it.each([
+		'<b class="text-text-disabled" aria-hidden="true">·</b>',
+		'<b class="disabled:text-text-disabled">3</b>',
+		'<b class="text-text-subtle">3</b>',
+	])("leaves %s, which is no text to read or is disabled", (markup) => {
+		expect(disabledText(markup)).toEqual([]);
+	});
+
+	it.each(callers)(
+		"%s keeps the disabled color for a disabled control (docs/design-system.md, Principles)",
+		(file) => {
+			expect(disabledText(sourceOf(file))).toEqual([]);
 		},
 	);
 

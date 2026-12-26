@@ -35,6 +35,10 @@ const CARDS: Section = {
 			ink: "--color-text-subtle",
 			on: [SURFACE],
 		}),
+		aaa("count of a state the tally hides", {
+			ink: "--color-text-subtle",
+			on: [SURFACE],
+		}),
 		aaa("excerpt line number", { ink: "--color-text-muted", on: [CARD] }),
 		...(["add", "delete"] as const).flatMap((origin) =>
 			[CARD, PAGE].map((surface) =>

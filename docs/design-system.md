@@ -64,6 +64,9 @@ so a change here is a change there.
   opacity class. Hold a control whose work is under way with `busy`, never
   `disabled`, since `Button`'s `busy` keeps its full color and its focus while
   it turns the spinner.
+  The disabled text color is 2:1 on the page, so keep it off text a user still
+  reads or presses. The same test fails it on one outside `src/lib/ui/`, unless
+  the element is hidden from assistive tech, as a separator is.
 - Draw no ring on a field the user types into, because the browser rings a text
   field on a click as well as from the keyboard and keeps the ring while the user
   types. Its caret, in the text color, marks the focus, and its frame steps up to

@@ -35,7 +35,7 @@ const STATES = [
 					<span
 						class="inline-flex items-center gap-1 font-mono"
 						class:off={!on}
-						class:text-text-disabled={!on}
+						class:text-text-subtle={!on}
 					>
 						<span class="inline-flex {tone}" aria-hidden="true">
 							<StateGlyph {state} size={12} />
