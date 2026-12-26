@@ -5,6 +5,7 @@ use trunk_lib::remote::PullStrategy;
 use crate::common::context::TestContext;
 use crate::remote::fixtures::divergence::diverged_on_file_txt;
 use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, track_upstream};
+use crate::remote::fixtures::stops::{a_merge_stopped_at, a_rebase_stopped_at};
 
 #[test]
 fn pull_reports_autostash_conflict() {
@@ -88,15 +89,9 @@ fn merge_pull_that_conflicts_names_the_conflict() {
     let ctx = diverged_on_file_txt("false");
     ctx.set_config(&[("pull.rebase", "false")]);
 
-    let err = ctx.remote().pull(None).unwrap_err();
+    let pulled = ctx.remote().pull(None).unwrap();
 
-    assert_eq!(err.code, Code::MergeConflict);
-    assert!(
-        err.message
-            .contains("CONFLICT (content): Merge conflict in file.txt"),
-        "{}",
-        err.message
-    );
+    assert_eq!(pulled.outcome, a_merge_stopped_at(&ctx, "origin/main"));
 }
 
 #[test]
@@ -104,16 +99,16 @@ fn a_rebasing_pull_that_conflicts_is_named_when_git_gives_no_conflict_advice() {
     let ctx = diverged_on_file_txt("false");
     ctx.set_config(&[("advice.mergeConflict", "false")]);
 
-    let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
+    let pulled = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
-    assert_eq!(err.code, Code::RebaseConflict);
+    assert_eq!(pulled.outcome, a_rebase_stopped_at(&ctx, "main"));
 }
 
 #[test]
 fn a_pull_refused_while_a_merge_is_stopped_on_a_conflict_is_no_new_conflict() {
     let ctx = diverged_on_file_txt("false");
     ctx.set_config(&[("pull.rebase", "false")]);
-    ctx.remote().pull(None).unwrap_err();
+    ctx.remote().pull(None).unwrap();
 
     let err = ctx.remote().pull(None).unwrap_err();
 

@@ -30,35 +30,6 @@ describe("remoteErrorMessage", () => {
 		expect(remoteErrorMessage(err(code), "push")).toBe(expected);
 	});
 
-	it("says a stopped rebase in its own words, not git's", () => {
-		const message = remoteErrorMessage(
-			err(
-				"rebase_conflict",
-				'Rebasing (1/1) error: could not apply a3d06e5... hint: run "git rebase --continue".',
-			),
-			"pull",
-		);
-
-		expect(message).toBe(
-			"Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase",
-		);
-		expect(message).not.toContain("hint:");
-	});
-
-	it("says a stopped merge in its own words, not git's", () => {
-		const message = remoteErrorMessage(
-			err(
-				"merge_conflict",
-				"CONFLICT (content): Merge conflict in file.txt\nAutomatic merge failed; fix conflicts and then commit the result.",
-			),
-			"pull",
-		);
-
-		expect(message).toBe(
-			"Pulled with a merge and stopped on a conflict. Resolve the conflicted files, then commit the merge",
-		);
-	});
-
 	// git 2.56's output for a push a pre-receive hook declined, as it reaches a
 	// pipe: each "remote:" line that carries text padded with the spaces that
 	// clear a terminal line, and a bare "remote: " where the hook printed an
@@ -99,42 +70,15 @@ describe("remoteErrorMessage", () => {
 		expect(remoteErrorMessage(err(code), kind)).not.toContain("Push");
 	});
 
-	it("names the pull safety copy a stopped pull kept", () => {
-		const stopped = new TrunkError({
-			code: "rebase_conflict",
-			message: "raw git stderr",
+	it("names the pull safety copy a cancelled pull kept", () => {
+		const cancelled = new TrunkError({
+			code: "cancelled",
+			message: "Operation cancelled",
 			pull_safety_copy: { kind: "kept", name: "Trunk: changes before pull" },
 		});
 
-		expect(remoteErrorMessage(stopped, "pull")).toMatch(
-			/continue the rebase\. Trunk also kept a copy of your changes from before the pull in the stash, named “Trunk: changes before pull”\.$/,
-		);
-	});
-
-	it("says a pull ran without its safety copy, and why", () => {
-		const finished = new TrunkError({
-			code: "pull_without_copy",
-			message: "The pull finished.",
-			pull_safety_copy: {
-				kind: "not_saved",
-				why: "failed to lock file 'refs/stash.lock' for writing: ",
-			},
-		});
-
-		expect(remoteErrorMessage(finished, "pull")).toBe(
-			"The pull finished. Trunk could not save a copy of your changes before the pull: failed to lock file 'refs/stash.lock' for writing",
-		);
-	});
-
-	it("ends a sentence once before naming the copy", () => {
-		const finished = new TrunkError({
-			code: "pull_kept_copy",
-			message: "The pull finished.\n",
-			pull_safety_copy: { kind: "kept", name: "Trunk: changes before pull" },
-		});
-
-		expect(remoteErrorMessage(finished, "pull")).toBe(
-			"The pull finished. Trunk also kept a copy of your changes from before the pull in the stash, named “Trunk: changes before pull”.",
+		expect(remoteErrorMessage(cancelled, "pull")).toBe(
+			"Operation cancelled. Trunk also kept a copy of your changes from before the pull in the stash, named “Trunk: changes before pull”.",
 		);
 	});
 });

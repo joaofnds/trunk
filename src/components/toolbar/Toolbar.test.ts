@@ -5,6 +5,7 @@ import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeStash } from "../../__tests__/helpers/factories.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import {
+	aFailureOf,
 	idleRemote,
 	keepRunning,
 	remoteRunning,
@@ -15,7 +16,6 @@ import { aTabState } from "../../__tests__/helpers/tab-state.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
 import { WindowReview } from "../../lib/review/window-review.svelte.js";
 import { saveStash } from "../../lib/staging/stash-actions.js";
-import { TrunkError } from "../../lib/trunk-error.js";
 import Toolbar from "./Toolbar.svelte";
 
 let host: RepositoryReadHost;
@@ -122,8 +122,8 @@ describe("Toolbar remote failure feedback", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Push" }));
 
 		await waitFor(() =>
-			expect(remoteState.failure?.error).toEqual(
-				new TrunkError({
+			expect(remoteState.notice).toEqual(
+				aFailureOf("push", {
 					code: "non_fast_forward",
 					message: "rejected",
 				}),
@@ -144,7 +144,7 @@ describe("Toolbar remote failure feedback", () => {
 				kind: "success",
 			}),
 		);
-		expect(remoteState.failure).toBeNull();
+		expect(remoteState.notice).toBeNull();
 	});
 });
 

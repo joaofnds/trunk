@@ -9,7 +9,7 @@ fn a_pull_that_stops_on_a_conflict_tells_the_windows_what_it_left() {
     let remote = ctx.remote();
     let changes = remote.announced_changes();
 
-    remote.pull(None).unwrap_err();
+    remote.pull(None).unwrap();
 
     assert_eq!(
         changes.try_recv(),

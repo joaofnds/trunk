@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use trunk_git::conflict_stop::Outcome;
 use trunk_git::copy_after_pull::CopyAfterPull;
 use trunk_git::error::Code;
 use trunk_git::pull_safety::PullSafetyCopy;
@@ -17,6 +18,7 @@ use crate::remote::fixtures::safety_copy::{
     blob_at, pull_safety_copy_tree, stash_names, the_kept_copy,
 };
 use crate::remote::fixtures::script_barrier::shell_quote;
+use crate::remote::fixtures::stops::{a_merge_stopped_at, a_rebase_stopped_at};
 
 fn lock_the_stash_list(ctx: &TestContext) {
     std::fs::write(ctx.repo_path().join(".git/refs/stash.lock"), "").unwrap();
@@ -27,10 +29,10 @@ fn pull_stopped_on_a_rebase_conflict_keeps_a_pull_safety_copy_of_the_uncommitted
     let ctx = diverged_on_file_txt("true");
     write(&ctx, "notes.txt", "uncommitted notes");
 
-    let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
+    let pulled = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
-    assert_eq!(err.code, Code::RebaseConflict);
-    assert_eq!(err.pull_safety_copy, Some(the_kept_copy()));
+    assert_eq!(pulled.outcome, a_rebase_stopped_at(&ctx, "main"));
+    assert_eq!(pulled.safety_copy, Some(the_kept_copy()));
     let copy = pull_safety_copy_tree(&ctx).expect("the pull leaves a pull safety copy");
     assert_eq!(blob_at(&ctx, copy, "notes.txt"), "uncommitted notes");
 }
@@ -95,11 +97,11 @@ fn pull_that_finishes_without_its_safety_copy_says_why_none_was_saved() {
     write(&ctx, "notes.txt", "uncommitted notes");
     lock_the_stash_list(&ctx);
 
-    let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
+    let pulled = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
-    assert_eq!(err.code, Code::PullWithoutCopy);
-    let Some(CopyAfterPull::NotSaved { why }) = err.pull_safety_copy else {
-        panic!("no copy was saved, got {:?}", err.pull_safety_copy);
+    assert_eq!(pulled.outcome, Outcome::Landed);
+    let Some(CopyAfterPull::NotSaved { why }) = pulled.safety_copy else {
+        panic!("no copy was saved, got {:?}", pulled.safety_copy);
     };
 
     assert!(why.contains("stash"), "{why}");
@@ -113,11 +115,11 @@ fn pull_that_stops_on_a_conflict_without_its_safety_copy_says_so_beside_the_conf
     write(&ctx, "notes.txt", "uncommitted notes");
     lock_the_stash_list(&ctx);
 
-    let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
+    let pulled = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
-    assert_eq!(err.code, Code::RebaseConflict);
+    assert_eq!(pulled.outcome, a_rebase_stopped_at(&ctx, "main"));
     assert!(matches!(
-        err.pull_safety_copy,
+        pulled.safety_copy,
         Some(CopyAfterPull::NotSaved { .. })
     ));
 }
@@ -128,7 +130,10 @@ fn pull_with_nothing_uncommitted_needs_no_safety_copy() {
     upstream_changes_file_txt(&ctx);
     lock_the_stash_list(&ctx);
 
-    assert_eq!(ctx.remote().pull(Some(PullStrategy::Rebase)), Ok(()));
+    let pulled = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
+
+    assert_eq!(pulled.outcome, Outcome::Landed);
+    assert_eq!(pulled.safety_copy, None);
 }
 
 #[test]
@@ -148,9 +153,9 @@ fn pull_that_git_refuses_on_a_dirty_tree_leaves_the_stash_list_and_the_tree_as_t
 fn pull_on_a_clean_tree_makes_no_stash_entry() {
     let ctx = diverged_on_file_txt("true");
 
-    let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
+    let pulled = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
-    assert_eq!(err.code, Code::RebaseConflict);
+    assert_eq!(pulled.outcome, a_rebase_stopped_at(&ctx, "main"));
     assert_eq!(stash_names(&ctx), Vec::<String>::new());
 }
 
@@ -184,11 +189,11 @@ fn pull_that_git_finishes_with_a_merge_left_in_progress_names_the_copy() {
         &["commit", "-q", "--allow-empty", "-m", "Local commit"],
     );
 
-    let err = ctx.remote().pull(None).unwrap_err();
+    let pulled = ctx.remote().pull(None).unwrap();
 
     assert!(ctx.repo_path().join(".git/MERGE_HEAD").exists());
-    assert_eq!(err.code, Code::PullKeptCopy);
-    assert_eq!(err.pull_safety_copy, Some(the_kept_copy()));
+    assert_eq!(pulled.outcome, Outcome::Landed);
+    assert_eq!(pulled.safety_copy, Some(the_kept_copy()));
 }
 
 #[test]
@@ -225,11 +230,11 @@ fn merge_pull_that_conflicts_with_merge_autostash_keeps_the_copy() {
     ctx.set_config(&[("pull.rebase", "false"), ("merge.autostash", "true")]);
     write(&ctx, "notes.txt", "uncommitted notes");
 
-    let err = ctx.remote().pull(None).unwrap_err();
+    let pulled = ctx.remote().pull(None).unwrap();
 
-    assert_eq!(err.code, Code::MergeConflict);
+    assert_eq!(pulled.outcome, a_merge_stopped_at(&ctx, "origin/main"));
     assert!(ctx.repo_path().join(".git/MERGE_AUTOSTASH").exists());
-    assert_eq!(err.pull_safety_copy, Some(the_kept_copy()));
+    assert_eq!(pulled.safety_copy, Some(the_kept_copy()));
     let copy = pull_safety_copy_tree(&ctx).unwrap();
     assert_eq!(blob_at(&ctx, copy, "notes.txt"), "uncommitted notes");
 }

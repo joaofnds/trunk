@@ -1,8 +1,9 @@
 mod safety_copy;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::{Manager, Runtime};
-use trunk_git::conflict_stop::{ConflictStop, StoppedOperation};
+use trunk_git::conflict_stop::{ConflictStop, Outcome};
+use trunk_git::copy_after_pull::CopyAfterPull;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::remote_name::RemoteName;
 use trunk_git::user_config::UserConfig;
@@ -10,9 +11,10 @@ use trunk_git::write_gate::{self, Turn};
 use ts_rs::TS;
 
 use super::command::{RemoteCommand, Slot};
+use super::fetch;
 use safety_copy::Guard;
 
-use crate::background_fetch::BackgroundFetch;
+use crate::background_fetch::{BackgroundFetch, FetchReport};
 use crate::remote_ops;
 use crate::state::{PublishedGraphs, RepoSession};
 use crate::user_git;
@@ -36,20 +38,26 @@ impl PullStrategy {
     }
 }
 
+#[derive(Debug, Serialize, TS)]
+pub struct Pulled {
+    pub outcome: Outcome,
+    /// Set where the user has to hear of the copy, whichever way the pull ended.
+    pub safety_copy: Option<CopyAfterPull>,
+    pub fetched: Option<FetchReport>,
+}
+
 /// # Errors
 ///
 /// Returns a `git_*` code when the repository will not open, `spawn_error` when a blocking
-/// step cannot be joined, `rebase_conflict` or `merge_conflict` when the pull stops on a
-/// conflict, `autostash_conflict` when the pull finished but restoring the autostash
-/// conflicted, `cancelled` when a cancel or a close stopped git partway, `auth_failure` when
-/// the remote refuses the credentials, and `remote_error` carrying git's own message
-/// otherwise. Each carries what became of the safety copy when the pull kept one or could
-/// not save one. A pull git finished returns `pull_kept_copy` or `pull_without_copy` then,
-/// so the user always hears of it.
+/// step cannot be joined, `autostash_conflict` when the pull finished but restoring the
+/// autostash conflicted, `cancelled` when a cancel or a close stopped git partway,
+/// `auth_failure` when the remote refuses the credentials, and `remote_error` carrying git's
+/// own message otherwise. Each carries what became of the safety copy when the pull kept one
+/// or could not save one.
 pub async fn run<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     strategy: Option<PullStrategy>,
-) -> Result<(), TrunkError> {
+) -> Result<Pulled, TrunkError> {
     let config = command.in_repository(|repo| PullConfig::read(repo)).await?;
     let args = pull_args(strategy, &config);
 
@@ -66,42 +74,51 @@ pub async fn run<R: Runtime>(
     };
     let guard = Guard::save(command).await;
     let ran = run_pull(command, &args, &slot).await;
-    let copy = guard.settle(command).await;
-    let finished = match ran {
-        Ok(()) => finish_pull(command, turn, slot.session).await,
-        Err(refused) => {
+    let safety_copy = guard.settle(command).await;
+    let ended = match ran {
+        Ok(Outcome::Landed) => finish_pull(command, turn, slot.session)
+            .await
+            .map(|()| Outcome::Landed),
+        halted => {
             command.announce_failed(slot.session);
-            Err(refused)
+            halted
         }
     };
 
-    safety_copy::named_on(finished, copy)
+    match ended {
+        Ok(outcome) => Ok(Pulled {
+            outcome,
+            safety_copy,
+            fetched: fetch::report(command),
+        }),
+        Err(refused) => Err(TrunkError {
+            pull_safety_copy: safety_copy,
+            ..refused
+        }),
+    }
 }
 
 async fn run_pull<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     args: &[&str],
     slot: &Slot<'_>,
-) -> Result<(), TrunkError> {
+) -> Result<Outcome, TrunkError> {
     let before = command
         .in_repository(|repo| ConflictStop::read(repo))
         .await?;
 
-    let Err(mut refused) = command.run_git(args, &slot.reservation).await else {
-        return Ok(());
+    let Err(refused) = command.run_git(args, &slot.reservation).await else {
+        return Ok(Outcome::Landed);
     };
 
     let after = command
         .in_repository(|repo| ConflictStop::read(repo))
         .await?;
-    if let Some(stop) = after.filter(|stop| Some(stop) != before.as_ref()) {
-        refused.code = match stop.operation {
-            StoppedOperation::Merge => Code::MergeConflict,
-            StoppedOperation::Rebase => Code::RebaseConflict,
-            StoppedOperation::CherryPick | StoppedOperation::Revert => refused.code,
-        };
-    }
-    Err(refused)
+
+    after
+        .filter(|stop| Some(stop) != before.as_ref())
+        .map(Outcome::Stopped)
+        .ok_or(refused)
 }
 
 async fn finish_pull<R: Runtime>(

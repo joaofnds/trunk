@@ -6,7 +6,10 @@ import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
 import { aBranchName, aPushTarget } from "../../__tests__/helpers/git-names.js";
 import { aMerge, aRebase } from "../../__tests__/helpers/operations.js";
+import { aStopOf } from "../../__tests__/helpers/outcomes.js";
+import { aPull } from "../../__tests__/helpers/pulled.js";
 import {
+	aFailureOf,
 	failRemote,
 	idleRemote,
 } from "../../__tests__/helpers/remote-state.js";
@@ -56,7 +59,8 @@ beforeEach(() => {
 	changes = new FakeRepositoryChanges();
 	host.seedResponse("get_operation_state", null);
 	host.seedResponse("get_push_target", PUSH_TARGET);
-	host.accepts("git_pull", "git_push_force", "git_push_publish");
+	host.accepts("git_push_force", "git_push_publish");
+	host.seedResponse("git_pull", aPull());
 	host.dialog.confirms();
 });
 
@@ -198,7 +202,7 @@ describe("PushRecoveryPrompt force push", () => {
 		await fireEvent.click(await screen.findByRole("button", { name: "Pull" }));
 
 		expect(screen.queryByRole("alert")).toBeNull();
-		pull.release(null);
+		pull.release(aPull());
 	});
 
 	it("reports a successful force push and releases the surface", async () => {
@@ -230,7 +234,9 @@ describe("PushRecoveryPrompt force push", () => {
 		await fireEvent.click(await screen.findByText("Force Push"));
 
 		await waitFor(() =>
-			expect(rs.failure?.error.message).toBe("the force push"),
+			expect(rs.notice).toEqual(
+				aFailureOf("push", err("non_fast_forward", "the force push")),
+			),
 		);
 		expect(await screen.findByText("Force Push")).toBeInTheDocument();
 		expect(
@@ -254,7 +260,7 @@ describe("PushRecoveryPrompt force push", () => {
 			});
 			await fireEvent.click(await screen.findByText("Force Push"));
 			await waitFor(() =>
-				expect(rs.failure?.error.code).toBe("push_target_changed"),
+				expect(rs.notice).toEqual(aFailureOf("push", REFUSAL)),
 			);
 		}
 
@@ -310,7 +316,7 @@ describe("PushRecoveryPrompt publishing a branch the remote lacks", () => {
 				branch: "feature",
 			},
 		]);
-		expect(rs.failure).toBeNull();
+		expect(rs.notice).toBeNull();
 	});
 
 	it("offers nothing to push when the backend cannot name a remote", async () => {
@@ -541,18 +547,20 @@ describe("PushRecoveryPrompt scoping and clearing", () => {
 		});
 		await fireEvent.click(await screen.findByText("Cancel"));
 
-		expect(rs.failure).toBeNull();
+		expect(rs.notice).toBeNull();
 	});
 
 	it.each([
-		["rebase_conflict", aRebase()],
-		["merge_conflict", aMerge()],
+		["rebase", aRebase()],
+		["merge", aMerge()],
 	] as const)(
-		"keeps a pull stopped on %s up only while that operation is in progress",
-		async (code, stopped) => {
+		"keeps a pull whose %s stopped up only while that operation is in progress",
+		async (operation, stopped) => {
 			let op: Operation | null = stopped;
 			host.answers("get_operation_state", () => op);
-			const rs = await stateWith(err(code), "pull");
+			host.seedResponse("git_pull", aPull({ outcome: aStopOf(operation) }));
+			const rs = idleRemote();
+			await rs.pull("/repo");
 			const clock = new FakeScheduler();
 			render(PushRecoveryPrompt, {
 				props: propsFor(rs),
@@ -565,7 +573,7 @@ describe("PushRecoveryPrompt scoping and clearing", () => {
 			await waitFor(() => expect(clock.pending).toBe(1));
 			clock.flush();
 
-			await waitFor(() => expect(rs.failure).toBeNull());
+			await waitFor(() => expect(rs.notice).toBeNull());
 		},
 	);
 

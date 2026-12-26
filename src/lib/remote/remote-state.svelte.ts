@@ -1,19 +1,19 @@
-import type { CommandArguments } from "../command-arguments.js";
+import type { CommandArguments, PullStrategy } from "../command-arguments.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 import { TrunkError } from "../trunk-error.js";
 import type { AutofetchReport } from "./autofetch-status.js";
+import type { RemoteOpKind } from "./remote-error.js";
 import {
-	type RemoteFailure,
-	type RemoteOpKind,
-	remoteErrorMessage,
-} from "./remote-error.js";
+	noticeMessage,
+	noticeOfPull,
+	type RemoteNotice,
+} from "./remote-notice.js";
 
 const OP_KINDS = {
 	git_push: "push",
 	git_push_force: "push",
 	git_push_publish: "push",
-	git_pull: "pull",
 	git_fetch: "fetch",
 } as const satisfies Record<string, RemoteOpKind>;
 
@@ -24,9 +24,20 @@ const ALREADY_RUNNING = {
 	message: "A remote operation is already running",
 } as const;
 
+interface PullChoice {
+	readonly strategy: PullStrategy | null;
+	/** What the user reads once the pull landed. */
+	readonly done: string;
+}
+
+const AS_CONFIGURED: PullChoice = {
+	strategy: null,
+	done: "Pulled successfully",
+};
+
 export class RemoteState {
 	#running = $state<RemoteOpKind | null>(null);
-	#failure = $state.raw<RemoteFailure | null>(null);
+	#notice = $state.raw<RemoteNotice | null>(null);
 	#autofetch = $state.raw<AutofetchReport>();
 	#closedTabName: string | null = null;
 
@@ -36,8 +47,8 @@ export class RemoteState {
 		return this.#running;
 	}
 
-	get failure(): RemoteFailure | null {
-		return this.#failure;
+	get notice(): RemoteNotice | null {
+		return this.#notice;
 	}
 
 	get autofetch(): AutofetchReport | undefined {
@@ -69,38 +80,33 @@ export class RemoteState {
 		args: CommandArguments[Command],
 		done: string,
 	): Promise<void> {
-		if (this.refusesAnother()) return;
+		await this.#report(OP_KINDS[command], done, async () => {
+			const report = await safeInvoke(command, args);
+			if (report) this.#autofetch = report;
+			if (command === "git_fetch") this.onfetched();
 
-		const kind = OP_KINDS[command];
-		try {
-			await this.runAs(kind, () => this.#send(command, args));
-		} catch (e: unknown) {
-			this.#failed(kind, e);
-			return;
-		}
-
-		showToast(
-			this.#closedTabName === null
-				? done
-				: `The ${kind} from ${this.#closedTabName} finished after its tab closed.`,
-			"success",
-		);
+			return null;
+		});
 	}
 
-	pull(repoPath: string): Promise<void> {
-		return this.run(
-			"git_pull",
-			{ path: repoPath, strategy: null },
-			"Pulled successfully",
-		);
+	async pull(
+		repoPath: string,
+		{ strategy, done }: PullChoice = AS_CONFIGURED,
+	): Promise<void> {
+		await this.#report("pull", done, async () => {
+			const pulled = await safeInvoke("git_pull", { path: repoPath, strategy });
+			if (pulled.fetched) this.#autofetch = pulled.fetched;
+
+			return noticeOfPull(pulled);
+		});
 	}
 
 	push(repoPath: string): Promise<void> {
 		return this.run("git_push", { path: repoPath }, "Pushed successfully");
 	}
 
-	dismissFailure(): void {
-		this.#failure = null;
+	dismissNotice(): void {
+		this.#notice = null;
 	}
 
 	fetchedInBackground(report: AutofetchReport): void {
@@ -115,30 +121,52 @@ export class RemoteState {
 		this.#closedTabName = null;
 	}
 
-	async #send<Command extends RemoteCommand>(
-		command: Command,
-		args: CommandArguments[Command],
+	async #report(
+		kind: RemoteOpKind,
+		done: string,
+		talk: () => Promise<RemoteNotice | null>,
 	): Promise<void> {
-		this.#failure = null;
-		const report = await safeInvoke(command, args);
-		if (report) this.#autofetch = report;
-		if (command === "git_fetch") this.onfetched();
-	}
+		if (this.refusesAnother()) return;
 
-	#failed(kind: RemoteOpKind, rejection: unknown): void {
-		const error =
-			rejection instanceof TrunkError
-				? rejection
-				: new TrunkError({
-						code: "unknown_error",
-						message: String(rejection),
-					});
-		this.#failure = { kind, error };
+		this.#notice = null;
+		const notice = await this.#noticeAfter(kind, talk);
+		this.#notice = notice;
+
+		if (notice === null) {
+			showToast(
+				this.#closedTabName === null
+					? done
+					: `The ${kind} from ${this.#closedTabName} finished after its tab closed.`,
+				"success",
+			);
+			return;
+		}
+
 		if (this.#closedTabName === null) return;
 
 		showToast(
-			`The ${kind} from ${this.#closedTabName} failed after its tab closed. ${remoteErrorMessage(error, kind)}`,
+			`The ${kind} from ${this.#closedTabName} failed after its tab closed. ${noticeMessage(notice)}`,
 			"error",
 		);
 	}
+
+	async #noticeAfter(
+		kind: RemoteOpKind,
+		talk: () => Promise<RemoteNotice | null>,
+	): Promise<RemoteNotice | null> {
+		try {
+			return await this.runAs(kind, talk);
+		} catch (e: unknown) {
+			return { kind: "failed", operation: kind, error: asTrunkError(e) };
+		}
+	}
+}
+
+function asTrunkError(rejection: unknown): TrunkError {
+	if (rejection instanceof TrunkError) return rejection;
+
+	return new TrunkError({
+		code: "unknown_error",
+		message: String(rejection),
+	});
 }

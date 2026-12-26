@@ -94,7 +94,10 @@ fn a_pull_that_lands_after_its_repository_closed_answers_that_it_landed() {
 
     let pulled = closed_while_running(&ctx, "git_pull", "post-merge", "close_repo");
 
-    assert_eq!(pulled, Ok(Value::Null));
+    assert_eq!(
+        pulled,
+        Ok(json!({ "outcome": { "kind": "landed" }, "safety_copy": null, "fetched": null }))
+    );
     assert_eq!(
         std::fs::read_to_string(ctx.repo_path().join("b.txt")).unwrap(),
         "two"

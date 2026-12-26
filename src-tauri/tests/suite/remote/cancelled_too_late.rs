@@ -7,6 +7,7 @@ use crate::remote::fixtures::divergence::{
 use crate::remote::fixtures::remote::{bare_remote, remote_tip, track_upstream};
 use crate::remote::fixtures::repo::{read, repo_on_main, write};
 use crate::remote::fixtures::script_barrier::ScriptBarrier;
+use crate::remote::fixtures::stops::a_merge_stopped_at;
 
 #[test]
 fn push_that_landed_succeeds() {
@@ -67,12 +68,12 @@ fn pull_that_stopped_on_a_conflict_names_it() {
     let barrier = ScriptBarrier::new();
     barrier.hold_the_fetch(&ctx);
 
-    let err = ctx
+    let pulled = ctx
         .remote()
         .pull_cancelled_too_late(PullStrategy::Ff, barrier.wait_started(), || {
             barrier.release();
         })
-        .unwrap_err();
+        .unwrap();
 
-    assert_eq!(err.code, Code::MergeConflict);
+    assert_eq!(pulled.outcome, a_merge_stopped_at(&ctx, "origin/main"));
 }

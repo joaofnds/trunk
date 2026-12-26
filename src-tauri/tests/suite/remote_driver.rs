@@ -12,6 +12,7 @@ use trunk_git::remote_name::RemoteName;
 use trunk_git::repository::shared_directory;
 use trunk_lib::activity::ActivityState;
 use trunk_lib::headless::{self, Headless};
+use trunk_lib::remote::pull::Pulled;
 use trunk_lib::remote::{self, ConfirmedPush, PullStrategy, RemoteCommand, TagOnRemote};
 use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::repo_path::RepoPath;
@@ -37,7 +38,7 @@ impl TestContext {
 }
 
 impl RemoteDriver<'_> {
-    pub(crate) fn pull(&self, strategy: Option<PullStrategy>) -> Result<(), TrunkError> {
+    pub(crate) fn pull(&self, strategy: Option<PullStrategy>) -> Result<Pulled, TrunkError> {
         self.block_on(async |command| remote::pull::run(command, strategy).await)
     }
 
@@ -45,7 +46,7 @@ impl RemoteDriver<'_> {
         &self,
         strategy: Option<PullStrategy>,
         reached: impl FnOnce() + Send + 'static,
-    ) -> Result<(), TrunkError> {
+    ) -> Result<Pulled, TrunkError> {
         let running = &self.application.app().state::<RunningOp>().0;
         let reached = tauri::async_runtime::spawn_blocking(reached);
         self.block_on(async |command| {
@@ -69,7 +70,7 @@ impl RemoteDriver<'_> {
         strategy: PullStrategy,
         reached: impl FnOnce() + Send + 'static,
         release: impl FnOnce(),
-    ) -> Result<(), TrunkError> {
+    ) -> Result<Pulled, TrunkError> {
         self.cancelled_too_late(
             async |command| remote::pull::run(command, Some(strategy)).await,
             reached,
@@ -91,12 +92,12 @@ impl RemoteDriver<'_> {
     }
 
     #[cfg(unix)]
-    fn cancelled_too_late(
+    fn cancelled_too_late<T>(
         &self,
-        operation: impl AsyncFnOnce(&RemoteCommand<'_, headless::Runtime>) -> Result<(), TrunkError>,
+        operation: impl AsyncFnOnce(&RemoteCommand<'_, headless::Runtime>) -> Result<T, TrunkError>,
         reached: impl FnOnce() + Send + 'static,
         release: impl FnOnce(),
-    ) -> Result<(), TrunkError> {
+    ) -> Result<T, TrunkError> {
         let running = &self.application.app().state::<RunningOp>().0;
         let reached = tauri::async_runtime::spawn_blocking(reached);
 

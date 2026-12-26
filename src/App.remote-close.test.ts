@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { aPull } from "./__tests__/helpers/pulled.js";
 import { messagesShown } from "./__tests__/helpers/shown-toasts.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import type { CommandName } from "./lib/invoke.js";
@@ -87,7 +88,7 @@ describe("a pull whose tab closes before it lands", () => {
 	it("names its repository when it lands, since no tab shows it", async () => {
 		const pull = await startThenCloseTab("git_pull", "Pull");
 
-		pull.release(null);
+		pull.release(aPull());
 
 		await waitFor(() =>
 			expect(messagesShown()).toEqual([

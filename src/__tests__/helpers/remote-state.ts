@@ -1,6 +1,8 @@
 import type { CommandError } from "../../lib/command-replies.js";
 import type { RemoteOpKind } from "../../lib/remote/remote-error.js";
+import type { RemoteNotice } from "../../lib/remote/remote-notice.js";
 import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
+import { TrunkError } from "../../lib/trunk-error.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
 const COMMANDS = {
@@ -8,6 +10,17 @@ const COMMANDS = {
 	pull: "git_pull",
 	fetch: "git_fetch",
 } as const satisfies Record<RemoteOpKind, string>;
+
+const REPO = { path: "/repo" };
+
+const START = {
+	push: (remoteState) => remoteState.run("git_push", REPO, "done"),
+	pull: (remoteState) => remoteState.pull(REPO.path),
+	fetch: (remoteState) => remoteState.run("git_fetch", REPO, "done"),
+} as const satisfies Record<
+	RemoteOpKind,
+	(remoteState: RemoteState) => Promise<void>
+>;
 
 export function keepRunning(
 	remoteState: RemoteState,
@@ -39,5 +52,12 @@ export async function failRemote(
 	{ kind, error }: { kind: RemoteOpKind; error: CommandError },
 ): Promise<void> {
 	host.holdNextReply(COMMANDS[kind]).reject(error);
-	await remoteState.run(COMMANDS[kind], { path: "/repo" }, "done");
+	await START[kind](remoteState);
+}
+
+export function aFailureOf(
+	operation: RemoteOpKind,
+	error: CommandError,
+): RemoteNotice {
+	return { kind: "failed", operation, error: new TrunkError(error) };
 }

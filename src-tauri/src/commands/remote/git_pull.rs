@@ -1,8 +1,8 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
 
-use crate::background_fetch::FetchReport;
-use crate::remote::{PullStrategy, RemoteCommand, fetch, pull};
+use crate::remote::pull::{self, Pulled};
+use crate::remote::{PullStrategy, RemoteCommand};
 use crate::repo_path::RepoPath;
 
 #[tauri::command]
@@ -11,9 +11,8 @@ pub(crate) async fn git_pull<R: Runtime>(
     path: RepoPath,
     strategy: Option<PullStrategy>,
     app: AppHandle<R>,
-) -> Result<Option<FetchReport>, TrunkError> {
+) -> Result<Pulled, TrunkError> {
     let command = RemoteCommand::on(&activity, &app, &path)?;
-    pull::run(&command, strategy).await?;
 
-    Ok(fetch::report(&command))
+    pull::run(&command, strategy).await
 }

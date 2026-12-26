@@ -7,7 +7,7 @@ import { safeInvoke } from "../invoke.js";
 import type { RepositoryChanges } from "../repository-changes.js";
 import type { Scheduler } from "../scheduler.js";
 import type { TrunkError } from "../trunk-error.js";
-import { remoteErrorMessage } from "./remote-error.js";
+import { noticeMessage, reportsAStop } from "./remote-notice.js";
 import type { RemoteState } from "./remote-state.svelte.js";
 
 interface RecoveryTarget {
@@ -49,7 +49,7 @@ export class PushRecovery {
 
 		$effect(() => {
 			const path = view.repository();
-			if (view.remote().failure) {
+			if (view.remote().notice) {
 				untrack(() => this.#reading.request());
 				return this.#readTarget(path);
 			}
@@ -59,22 +59,19 @@ export class PushRecovery {
 			return;
 		});
 		view.changes.follow("operation", (start) => {
-			if (view.remote().failure) start(this.#reading);
+			if (view.remote().notice) start(this.#reading);
 		});
 	}
 
 	dismiss(): void {
-		this.view.remote().dismissFailure();
+		this.view.remote().dismissNotice();
 	}
 
 	pull(): Promise<void> {
-		return this.view
-			.remote()
-			.run(
-				"git_pull",
-				{ path: this.view.repository(), strategy: null },
-				"Pulled. Push again to send your commits.",
-			);
+		return this.view.remote().pull(this.view.repository(), {
+			strategy: null,
+			done: "Pulled. Push again to send your commits.",
+		});
 	}
 
 	publish({ remote, branch }: RecoveryTarget): Promise<void> {
@@ -109,18 +106,17 @@ export class PushRecovery {
 	}
 
 	#recovery(): Recovery | null {
-		const failure = this.view.remote().failure;
-		if (failure === null) return null;
+		const notice = this.view.remote().notice;
+		if (notice === null) return null;
 
 		const kind =
-			failure.kind === "push" ? this.#recoveryOf(failure.error) : null;
+			notice.kind === "failed" && notice.operation === "push"
+				? this.#recoveryOf(notice.error)
+				: null;
 		const { remote, branch } = this.#target ?? {};
 		return kind && remote && branch
 			? { kind, remote, branch }
-			: {
-					kind: "message",
-					text: remoteErrorMessage(failure.error, failure.kind),
-				};
+			: { kind: "message", text: noticeMessage(notice) };
 	}
 
 	#recoveryOf(refused: TrunkError): PushRecoveryKind | null {
@@ -149,26 +145,22 @@ export class PushRecovery {
 
 	async #readOperation(): Promise<void> {
 		const path = this.view.repository();
-		const failure = this.view.remote().failure;
-		if (failure === null) return;
+		const notice = this.view.remote().notice;
+		if (notice === null) return;
 
 		const isCurrent = () =>
 			!this.#closed &&
 			this.view.repository() === path &&
-			this.view.remote().failure === failure;
+			this.view.remote().notice === notice;
 		try {
 			const operation = await safeInvoke("get_operation_state", { path });
 			if (!isCurrent()) return;
 
 			const idle = operation === null;
 			this.#operation = idle ? "none" : "in_progress";
-			if (idle && reportsAStop(failure.error)) this.dismiss();
+			if (idle && reportsAStop(notice)) this.dismiss();
 		} catch {
 			if (isCurrent()) this.#operation = "unknown";
 		}
 	}
-}
-
-function reportsAStop({ code }: TrunkError): boolean {
-	return code === "rebase_conflict" || code === "merge_conflict";
 }

@@ -51,6 +51,7 @@ use crate::markdown::MarkdownDiff;
 use crate::markup::Markup;
 use crate::merge_editor::{MergeLineSpans, MergeSides};
 use crate::preferences::TabSession;
+use crate::remote::pull::Pulled;
 use crate::sharing::{State, TurnedOff};
 use crate::updates::UpdateStatus;
 
@@ -107,6 +108,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         Option<Operation>,
         Option<String>,
         Outcome,
+        Pulled,
         PushTarget,
         RebaseStartResult,
         RebaseTodo,

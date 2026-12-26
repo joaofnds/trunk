@@ -136,8 +136,6 @@ pub enum Code {
     OpInProgressLocal,
     PathEscape,
     PostCheckoutFailed,
-    PullKeptCopy,
-    PullWithoutCopy,
     PushDeclined,
     PushLeaseRefused,
     PushTargetChanged,

@@ -1,38 +1,13 @@
-import type { CopyAfterPull } from "../command-replies.js";
 import type { TrunkError } from "../trunk-error.js";
+import { withSafetyCopy } from "./safety-copy.js";
 
 export type RemoteOpKind = "push" | "pull" | "fetch";
-
-export interface RemoteFailure {
-	readonly kind: RemoteOpKind;
-	readonly error: TrunkError;
-}
 
 export function remoteErrorMessage(
 	error: TrunkError,
 	kind: RemoteOpKind,
 ): string {
-	const message = describeFailure(error, kind);
-	const copy = error.pullSafetyCopy;
-	if (copy === null) return message;
-
-	const ended = message.trimEnd();
-	const sentence = /[.!?]$/.test(ended) ? ended : `${ended}.`;
-	return `${sentence} ${describeSafetyCopy(copy)}`;
-}
-
-function describeSafetyCopy(copy: CopyAfterPull): string {
-	switch (copy.kind) {
-		case "kept":
-			return `Trunk also kept a copy of your changes from before the pull in the stash, named “${copy.name}”.`;
-		case "not_saved":
-			return `Trunk could not save a copy of your changes before the pull: ${withoutLooseEnd(copy.why)}`;
-	}
-}
-
-/** libgit2 ends some messages with a colon and no cause after it. */
-function withoutLooseEnd(message: string): string {
-	return message.replace(/[:\s]+$/, "");
+	return withSafetyCopy(describeFailure(error, kind), error.pullSafetyCopy);
 }
 
 function describeFailure(error: TrunkError, kind: RemoteOpKind): string {
@@ -53,10 +28,6 @@ function describeFailure(error: TrunkError, kind: RemoteOpKind): string {
 				"The remote refused this push because a branch protection rule or a server-side hook rejected it",
 				...whatTheServerSaid(error.message),
 			].join("\n");
-		case "rebase_conflict":
-			return "Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase";
-		case "merge_conflict":
-			return "Pulled with a merge and stopped on a conflict. Resolve the conflicted files, then commit the merge";
 		default:
 			return error.message;
 	}

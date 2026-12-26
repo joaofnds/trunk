@@ -6,6 +6,7 @@ import {
 	makeStash,
 } from "../../__tests__/helpers/factories.js";
 import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
+import { aPull } from "../../__tests__/helpers/pulled.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -32,7 +33,8 @@ describe("BranchSidebar branch menu", () => {
 	] as const)(
 		"runs $item on the checked-out branch",
 		async ({ item, command, sent }) => {
-			host.accepts(command);
+			host.seedResponse("git_pull", aPull());
+			host.accepts("git_push");
 			const sidebar = new Sidebar(host, { refs: branches });
 
 			await sidebar.choose(item, "main");

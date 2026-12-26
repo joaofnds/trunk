@@ -5,6 +5,7 @@ import {
 	aTagName,
 } from "../../__tests__/helpers/git-names.js";
 import {
+	aFailureOf,
 	failRemote,
 	idleRemote,
 	remoteRunning,
@@ -12,7 +13,6 @@ import {
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { CommandError } from "../command-replies.js";
-import { TrunkError } from "../trunk-error.js";
 import {
 	deleteRemoteBranch,
 	deleteTag,
@@ -285,7 +285,7 @@ describe("pushBranch", () => {
 
 		await pushBranch("/repo", aBranchName("feature"), remoteState);
 
-		expect(remoteState.failure?.error).toEqual(new TrunkError(rejected));
+		expect(remoteState.notice).toEqual(aFailureOf("push", rejected));
 	});
 });
 

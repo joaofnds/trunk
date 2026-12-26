@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { aFetchReport } from "../../__tests__/helpers/fetch-report.js";
+import { aStopOf } from "../../__tests__/helpers/outcomes.js";
+import { aPull } from "../../__tests__/helpers/pulled.js";
 import {
+	aFailureOf,
 	failRemote,
 	idleRemote,
 	remoteRunning,
@@ -16,21 +20,16 @@ let host: RepositoryReadHost;
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
-	host.accepts(
-		"git_push",
-		"git_push_force",
-		"git_push_publish",
-		"git_pull",
-		"git_fetch",
-	);
+	host.accepts("git_push", "git_push_force", "git_push_publish", "git_fetch");
+	host.seedResponse("git_pull", aPull());
 });
 
 describe(RemoteState, () => {
-	it("starts idle with nothing failed", () => {
+	it("starts idle with nothing to read", () => {
 		const remoteState = idleRemote();
 
 		expect(remoteState.running).toBeNull();
-		expect(remoteState.failure).toBeNull();
+		expect(remoteState.notice).toBeNull();
 	});
 
 	describe("run", () => {
@@ -38,7 +37,6 @@ describe(RemoteState, () => {
 			["git_push", "push"],
 			["git_push_force", "push"],
 			["git_push_publish", "push"],
-			["git_pull", "pull"],
 			["git_fetch", "fetch"],
 		] as const)("shows %s as a running %s", async (command, kind) => {
 			const remoteState = idleRemote();
@@ -59,7 +57,7 @@ describe(RemoteState, () => {
 
 			await remoteState.pull("/repo");
 
-			expect(remoteState.failure).toBeNull();
+			expect(remoteState.notice).toBeNull();
 		});
 
 		it("keeps a failure that is not Trunk's own describable", async () => {
@@ -68,12 +66,13 @@ describe(RemoteState, () => {
 
 			await remoteState.pull("/repo");
 
-			expect(remoteState.failure?.error.message).toContain("a bare string");
+			expect(remoteState.notice).toMatchObject({
+				error: { message: "a bare string, not a TrunkError" },
+			});
 		});
 
 		it.each([
 			["git_push_publish", "push"],
-			["git_pull", "pull"],
 			["git_fetch", "fetch"],
 		] as const)("reports a failed %s as a %s", async (command, kind) => {
 			host.refuses(command, REJECTED);
@@ -81,10 +80,7 @@ describe(RemoteState, () => {
 
 			await remoteState.run(command, TO_ORIGIN, "done");
 
-			expect(remoteState.failure).toEqual({
-				kind,
-				error: new TrunkError(REJECTED),
-			});
+			expect(remoteState.notice).toEqual(aFailureOf(kind, REJECTED));
 		});
 
 		describe("when an operation already runs", () => {
@@ -141,6 +137,94 @@ describe(RemoteState, () => {
 		});
 	});
 
+	describe("pull", () => {
+		it("shows a running pull until it ends", async () => {
+			const remoteState = idleRemote();
+			const reply = host.holdNextReply("git_pull");
+
+			const running = remoteState.pull("/repo");
+			await reply.entered;
+
+			expect(remoteState.running).toBe("pull");
+			reply.release(aPull());
+			await running;
+			expect(remoteState.running).toBeNull();
+		});
+
+		it("says a pull that landed did, and leaves nothing to read", async () => {
+			const remoteState = idleRemote();
+
+			await remoteState.pull("/repo", { strategy: "ff", done: "Pulled" });
+
+			expect(host.sent("git_pull")).toEqual([
+				{ path: "/repo", strategy: "ff" },
+			]);
+			expect(remoteState.notice).toBeNull();
+			expect(toasts.items).toMatchObject([
+				{ kind: "success", message: "Pulled" },
+			]);
+		});
+
+		it("shows what the pull's fetch did", async () => {
+			const fetched = aFetchReport("changed");
+			host.seedResponse("git_pull", aPull({ fetched }));
+			const remoteState = idleRemote();
+
+			await remoteState.pull("/repo");
+
+			expect(remoteState.autofetch).toEqual(fetched);
+		});
+
+		it("leaves a pull that stopped to read, with no toast that passes", async () => {
+			const stopped = aPull({ outcome: aStopOf("merge") });
+			host.seedResponse("git_pull", stopped);
+			const remoteState = idleRemote();
+
+			await remoteState.pull("/repo");
+
+			expect(remoteState.notice).toEqual({ kind: "pulled", pulled: stopped });
+			expect(toasts.items).toEqual([]);
+		});
+
+		it("leaves a pull that landed beside a kept copy to read", async () => {
+			const landed = aPull({
+				safety_copy: { kind: "kept", name: "Trunk: changes before pull" },
+			});
+			host.seedResponse("git_pull", landed);
+			const remoteState = idleRemote();
+
+			await remoteState.pull("/repo");
+
+			expect(remoteState.notice).toEqual({ kind: "pulled", pulled: landed });
+			expect(toasts.items).toEqual([]);
+		});
+
+		it("names the repository of a pull that stopped after its tab closed", async () => {
+			host.seedResponse("git_pull", aPull({ outcome: aStopOf("rebase") }));
+			const remoteState = idleRemote();
+			remoteState.tabClosed("trunk");
+
+			await remoteState.pull("/repo");
+
+			expect(toasts.items).toMatchObject([
+				{
+					kind: "error",
+					message:
+						"The pull from trunk failed after its tab closed. Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase",
+				},
+			]);
+		});
+
+		it("reports a failed pull as a pull", async () => {
+			host.refuses("git_pull", REJECTED);
+			const remoteState = idleRemote();
+
+			await remoteState.pull("/repo");
+
+			expect(remoteState.notice).toEqual(aFailureOf("pull", REJECTED));
+		});
+	});
+
 	describe("runAs", () => {
 		it("marks the tab busy with its operation until the operation ends", async () => {
 			const remoteState = idleRemote();
@@ -170,10 +254,7 @@ describe(RemoteState, () => {
 
 			await remoteState.runAs("push", () => Promise.resolve());
 
-			expect(remoteState.failure).toEqual({
-				kind: "push",
-				error: new TrunkError(REJECTED),
-			});
+			expect(remoteState.notice).toEqual(aFailureOf("push", REJECTED));
 		});
 
 		it("refuses a second operation while one runs, and keeps the first one marked", async () => {

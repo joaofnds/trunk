@@ -6,10 +6,13 @@ import {
 	pullOptions,
 	renderPull,
 } from "../../__tests__/helpers/pull-options.js";
-import { idleRemote } from "../../__tests__/helpers/remote-state.js";
+import { aPull } from "../../__tests__/helpers/pulled.js";
+import {
+	aFailureOf,
+	idleRemote,
+} from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toasts } from "../../lib/toast.svelte.js";
-import { TrunkError } from "../../lib/trunk-error.js";
 
 let host: RepositoryReadHost;
 
@@ -88,7 +91,7 @@ describe("PullDropdown", () => {
 		{ option: "Fast-forward only", strategy: "ff-only" },
 		{ option: "Pull (rebase)", strategy: "rebase" },
 	])("pulls as $option asks", async ({ option, strategy }) => {
-		host.accepts("git_pull");
+		host.seedResponse("git_pull", aPull());
 		renderPull();
 		await openPullOptions();
 
@@ -116,8 +119,8 @@ describe("PullDropdown", () => {
 			await host.choose("Fetch");
 
 			await waitFor(() =>
-				expect(remoteState.failure?.error).toEqual(
-					new TrunkError({
+				expect(remoteState.notice).toEqual(
+					aFailureOf("fetch", {
 						code: "non_fast_forward",
 						message: "rejected",
 					}),

@@ -35,29 +35,26 @@ const options: MenuGroup = [
 	{
 		text: "Fast-forward if possible",
 		action: () =>
-			remoteState.run(
-				"git_pull",
-				{ path: repoPath, strategy: "ff" },
-				"Pulled successfully",
-			),
+			remoteState.pull(repoPath, {
+				strategy: "ff",
+				done: "Pulled successfully",
+			}),
 	},
 	{
 		text: "Fast-forward only",
 		action: () =>
-			remoteState.run(
-				"git_pull",
-				{ path: repoPath, strategy: "ff-only" },
-				"Pulled successfully",
-			),
+			remoteState.pull(repoPath, {
+				strategy: "ff-only",
+				done: "Pulled successfully",
+			}),
 	},
 	{
 		text: "Pull (rebase)",
 		action: () =>
-			remoteState.run(
-				"git_pull",
-				{ path: repoPath, strategy: "rebase" },
-				"Pulled successfully (rebase)",
-			),
+			remoteState.pull(repoPath, {
+				strategy: "rebase",
+				done: "Pulled successfully (rebase)",
+			}),
 	},
 ];
 
