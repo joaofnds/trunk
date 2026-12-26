@@ -1,12 +1,10 @@
-import type { Review } from "../command-replies.js";
-import type { SendAction } from "../draft-text.svelte.js";
+import type { Delivery } from "../command-arguments.js";
 import { addCommitThread } from "../review/review-comment-actions.js";
 import type { ReviewNoteEditorSession } from "../review/review-editors.svelte.js";
 
 interface CommitNoteView {
 	repoPath(): string;
 	session(): ReviewNoteEditorSession;
-	activeReview(): Review | null;
 }
 
 export class CommitNote {
@@ -16,40 +14,27 @@ export class CommitNote {
 
 	constructor(private readonly view: CommitNoteView) {}
 
-	get joinsBatch(): boolean {
-		return (this.view.activeReview()?.pending_count ?? 0) > 0;
-	}
-
 	isOn(oid: string): boolean {
 		return this.session.target === oid;
 	}
 
 	open(oid: string): void {
-		if (this.session.draft.sending === null) this.session.open(oid);
+		if (this.session.draft.saving === null) this.session.open(oid);
 	}
 
 	cancel(): void {
-		if (this.session.draft.sending === null) this.session.draft.close();
+		if (this.session.draft.saving === null) this.session.draft.close();
 	}
 
-	submit(): Promise<void> {
-		return this.#save("submit");
-	}
-
-	hold(): Promise<void> {
-		return this.#save("hold");
-	}
-
-	async #save(action: SendAction): Promise<void> {
+	async save(delivery: Delivery): Promise<void> {
 		const { target, draft } = this.session;
 		if (target === null) return;
 
-		const held = action === "hold" || this.joinsBatch;
-		await draft.send(action, (text) =>
+		await draft.save(delivery, (text) =>
 			addCommitThread(
 				this.view.repoPath(),
 				{ commitOid: target, text },
-				held ? "hold" : "send",
+				delivery,
 			),
 		);
 	}

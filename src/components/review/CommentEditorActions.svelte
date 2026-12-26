@@ -4,6 +4,7 @@ export type CommentEditorVariant = "framed" | "flush" | "fill" | "footer";
 
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Delivery } from "../../lib/command-arguments.js";
 import { shortcutKeys } from "../../lib/keyboard.js";
 import type { CommentAction } from "../../lib/review/review-composer.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
@@ -11,27 +12,30 @@ import Keycap from "../../lib/ui/Keycap.svelte";
 
 interface Props {
 	variant: CommentEditorVariant;
+	/** What the submit button does with the comment. */
+	submits: Delivery;
 	submitLabel: string;
 	submitDisabled: boolean;
 	busy: CommentAction | null;
+	startsBatch: boolean;
 	previewing: boolean;
 	hint: Snippet | undefined;
 	ontogglepreview: () => void;
 	oncancel: () => void;
-	onhold: (() => void) | undefined;
-	onsubmit: () => void;
+	onsubmit: (delivery: Delivery) => void;
 }
 
 let {
 	variant,
+	submits,
 	submitLabel,
 	submitDisabled,
 	busy,
+	startsBatch,
 	previewing,
 	hint,
 	ontogglepreview,
 	oncancel,
-	onhold,
 	onsubmit,
 }: Props = $props();
 
@@ -73,12 +77,12 @@ function unavailable(action: CommentAction): boolean {
 			onclick={oncancel}
 			>Cancel</Button
 		>
-		{#if onhold}
+		{#if startsBatch}
 			<Button
 				{...shared}
 				busy={busy === "hold"}
 				disabled={unavailable("hold")}
-				onclick={onhold}
+				onclick={() => onsubmit("hold")}
 				>Start a batch</Button
 			>
 		{/if}
@@ -86,9 +90,9 @@ function unavailable(action: CommentAction): boolean {
 			{...shared}
 			variant="primary"
 			data-testid="comment-submit"
-			busy={busy === "submit"}
-			disabled={unavailable("submit")}
-			onclick={onsubmit}
+			busy={busy === submits}
+			disabled={unavailable(submits)}
+			onclick={() => onsubmit(submits)}
 			>{submitLabel}</Button
 		>
 	</span>

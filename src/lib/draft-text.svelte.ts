@@ -1,10 +1,10 @@
-export type SendAction = "submit" | "hold";
+import type { Delivery } from "./command-arguments.js";
 
 export class DraftText {
 	#editing = $state(false);
 	#text = $state("");
 	#revision = $state(0);
-	#sending = $state<SendAction | null>(null);
+	#saving = $state<Delivery | null>(null);
 
 	get editing(): boolean {
 		return this.#editing;
@@ -27,8 +27,12 @@ export class DraftText {
 		return this.#text.trim().length > 0;
 	}
 
-	get sending(): SendAction | null {
-		return this.#sending;
+	get saving(): Delivery | null {
+		return this.#saving;
+	}
+
+	get savable(): boolean {
+		return this.valid && this.#saving === null;
 	}
 
 	open(text = ""): void {
@@ -45,14 +49,14 @@ export class DraftText {
 	 * Writes the text as it stands, and closes the draft once it is saved unless
 	 * the user has changed it since. Resolves to whether the draft closed.
 	 */
-	async send(
-		action: SendAction,
+	async save(
+		delivery: Delivery,
 		write: (text: string) => Promise<boolean>,
 	): Promise<boolean> {
-		if (!this.valid || this.#sending !== null) return false;
+		if (!this.savable) return false;
 
 		const revision = this.#revision;
-		this.#sending = action;
+		this.#saving = delivery;
 		try {
 			const saved = await write(this.#text);
 			if (!saved || this.#revision !== revision) return false;
@@ -60,7 +64,7 @@ export class DraftText {
 			this.close();
 			return true;
 		} finally {
-			this.#sending = null;
+			this.#saving = null;
 		}
 	}
 }

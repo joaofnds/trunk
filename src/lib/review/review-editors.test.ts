@@ -137,12 +137,12 @@ describe("review editor store", () => {
 		const note = store.note(aReviewId("review-a"), "review-note");
 		note.open("commit-1");
 		note.draft.text = "a note";
-		void note.draft.send("hold", unsettled);
+		void note.draft.save("hold", unsettled);
 
 		const remounted = store.note(aReviewId("review-a"), "review-note");
 
 		expect(remounted.target).toBe("commit-1");
-		expect(remounted.draft.sending).toBe("hold");
+		expect(remounted.draft.saving).toBe("hold");
 	});
 
 	it("ends an add-note once its note is saved", async () => {
@@ -151,7 +151,7 @@ describe("review editor store", () => {
 		note.open("commit-1");
 		note.draft.text = "a note";
 
-		await note.draft.send("submit", async () => true);
+		await note.draft.save("send", async () => true);
 
 		expect(note.target).toBeNull();
 	});
@@ -177,7 +177,7 @@ describe("review editor store", () => {
 			aThreadId("thread-1"),
 		);
 		session.editReply(aReplyId("reply-1"), "first edit");
-		void session.replyEdit.send("submit", unsettled);
+		void session.replyEdit.save("send", unsettled);
 
 		session.editReply(aReplyId("reply-2"), "second edit");
 
@@ -365,7 +365,7 @@ describe("review editor store", () => {
 		{
 			action: "a successful submission",
 			end: (session: ReviewComposerSession) =>
-				session.draft.send("submit", async () => true),
+				session.draft.save("send", async () => true),
 		},
 	])(
 		"keeps a draft reopened after $action across navigation",
@@ -403,7 +403,7 @@ describe("review editor store", () => {
 		const store = new ReviewEditorStore();
 		const first = store.composer(diffTarget, null);
 		first.draft.text = "a comment";
-		void first.draft.send("hold", unsettled);
+		void first.draft.save("hold", unsettled);
 
 		store.composer({ ...diffTarget, commitOid: "commit-2" }, null);
 
@@ -502,7 +502,7 @@ describe("review update capture", () => {
 				aThreadId("thread-1"),
 			)[editor];
 			draft.open("a thought");
-			void draft.send("submit", unsettled);
+			void draft.save("send", unsettled);
 
 			expect(editors.captureUpdate().blocker).toContain(
 				"Wait for the review save",
@@ -517,7 +517,7 @@ describe("review update capture", () => {
 			target: "commit-1",
 		});
 		draft.open("a note");
-		void draft.send("hold", unsettled);
+		void draft.save("hold", unsettled);
 
 		expect(editors.captureUpdate().blocker).toContain(
 			"Wait for the review save",

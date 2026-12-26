@@ -16,6 +16,7 @@ import type { FileKey } from "../../lib/files/file-status.js";
 import { findScope } from "../../lib/find-scope.js";
 import { shortcutLabel } from "../../lib/keyboard.js";
 import type { CommitPager } from "../../lib/repo/commit-pager.js";
+import { holdsBatch } from "../../lib/review/batch.js";
 import {
 	fileTalliesForOid,
 	type TallyMap,
@@ -204,7 +205,7 @@ const laterParents = $derived(
 			commitOid={commitDetail.oid}
 			{reviewFilter}
 			{activeReviewId}
-			batchHeld={(reviewComments.activeReview?.pending_count ?? 0) > 0}
+			batchHeld={holdsBatch(reviewComments.activeReview)}
 			{editorSessionForThread}
 			{editorDraftFor}
 		/>

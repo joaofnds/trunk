@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Delivery } from "../../lib/command-arguments.js";
 import type { Review, ReviewId } from "../../lib/command-replies.js";
 import type { CommentAction } from "../../lib/review/review-composer.svelte.js";
 import { reviewTitle } from "../../lib/review/review-title.js";
@@ -16,10 +17,10 @@ interface Props {
 	placeholder: string;
 	text: string;
 	busy: CommentAction | null;
+	batchHeld: boolean;
 	submitLabel: string;
 	submitDisabled: boolean;
-	onsubmit: () => void;
-	onhold: (() => void) | undefined;
+	onsubmit: (delivery: Delivery) => void;
 	oncancel: () => void;
 	oninput?: () => void;
 	onescape?: () => void;
@@ -36,10 +37,10 @@ let {
 	placeholder,
 	text = $bindable(),
 	busy,
+	batchHeld,
 	submitLabel,
 	submitDisabled,
 	onsubmit,
-	onhold,
 	oncancel,
 	oninput,
 	onescape,
@@ -80,10 +81,10 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 		label="Comment"
 		{placeholder}
 		{busy}
+		{batchHeld}
 		{submitLabel}
 		{submitDisabled}
 		{onsubmit}
-		{onhold}
 		{oncancel}
 		{oninput}
 		{onescape}

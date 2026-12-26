@@ -1,9 +1,10 @@
+import type { Delivery } from "../command-arguments.js";
 import type { Draft, ReviewId } from "../command-replies.js";
-import { DraftText, type SendAction } from "../draft-text.svelte.js";
+import { DraftText } from "../draft-text.svelte.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { CapturedLines } from "./diff-anchor.js";
 
-export type CommentAction = SendAction | "cancel";
+export type CommentAction = Delivery | "cancel";
 
 export type ReviewComposerMode = "diff" | "full-file";
 
@@ -149,7 +150,7 @@ export class ReviewComposerSession {
 	}
 
 	get busy(): CommentAction | null {
-		return this.#cancelling ? "cancel" : this.draft.sending;
+		return this.#cancelling ? "cancel" : this.draft.saving;
 	}
 
 	get submitting(): boolean {

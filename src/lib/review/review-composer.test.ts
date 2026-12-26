@@ -121,7 +121,7 @@ describe("ReviewComposerSession", () => {
 		it("leaves a comment that is being submitted", async () => {
 			const session = new ReviewComposerSession();
 			session.draft.open("a comment");
-			void session.draft.send("submit", () => new Promise(() => {}));
+			void session.draft.save("send", () => new Promise(() => {}));
 			let removed = false;
 
 			const closed = await session.cancel(async () => {

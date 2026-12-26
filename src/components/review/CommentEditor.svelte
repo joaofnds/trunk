@@ -1,6 +1,7 @@
 <script lang="ts">
 import { flushSync, type Snippet } from "svelte";
 import type { HTMLTextareaAttributes } from "svelte/elements";
+import type { Delivery } from "../../lib/command-arguments.js";
 import { externalLinks } from "../../lib/external-links.js";
 import { markup } from "../../lib/markup.js";
 import {
@@ -21,11 +22,13 @@ interface Props {
 		| Pick<HTMLTextareaAttributes, "title" | "aria-keyshortcuts">
 		| undefined;
 	placeholder: string;
+	/** Whether the review holds a batch, which a new comment then joins. Unset for
+	 *  an edit, which leaves its comment where it is. */
+	batchHeld?: boolean | undefined;
 	submitLabel: string;
 	submitDisabled: boolean;
 	busy: CommentAction | null;
-	onsubmit: () => void;
-	onhold?: (() => void) | undefined;
+	onsubmit: (delivery: Delivery) => void;
 	oncancel: () => void;
 	oninput?: (() => void) | undefined;
 	onescape?: (() => void) | undefined;
@@ -40,11 +43,11 @@ let {
 	label,
 	fieldHint,
 	placeholder,
+	batchHeld,
 	submitLabel,
 	submitDisabled,
 	busy,
 	onsubmit,
-	onhold,
 	oncancel,
 	oninput,
 	onescape,
@@ -59,6 +62,7 @@ let previewPane = $state<HTMLElement | null>(null);
 let focused = $state(false);
 const preview = new CommentPreview(() => text);
 const underway = $derived(busy !== null);
+const submits = $derived<Delivery>(batchHeld ? "hold" : "send");
 const open = $derived(!collapsible || focused || text !== "" || preview.open);
 
 const keyed = onCommentKeys({
@@ -68,7 +72,7 @@ const keyed = onCommentKeys({
 	get submitDisabled() {
 		return submitDisabled;
 	},
-	submit: () => onsubmit(),
+	submit: () => onsubmit(submits),
 	togglePreview,
 	escape: () => {
 		if (onescape) onescape();
@@ -157,14 +161,15 @@ function onfocusout(
 	{#if open}
 		<CommentEditorActions
 			{variant}
-			{submitLabel}
+			{submits}
+			submitLabel={batchHeld ? "Add to batch" : submitLabel}
 			{submitDisabled}
 			{busy}
+			startsBatch={batchHeld === false}
 			previewing={preview.open}
 			{hint}
 			ontogglepreview={togglePreview}
 			oncancel={cancel}
-			{onhold}
 			{onsubmit}
 		/>
 	{/if}

@@ -5,6 +5,7 @@ import File from "@lucide/svelte/icons/file";
 import { copyText } from "../../lib/clipboard.js";
 import type { Review } from "../../lib/command-replies.js";
 import { plural } from "../../lib/plural.js";
+import { holdsBatch } from "../../lib/review/batch.js";
 import {
 	activateReview,
 	archiveReview,
@@ -94,7 +95,7 @@ const copyTitle = $derived.by(() => {
 			<span>Archive</span>
 		</Button>
 	{/if}
-	{#if review && review.pending_count > 0}
+	{#if review && holdsBatch(review)}
 		<ReviewSend {repoPath} {review} filtered={threads.hiddenCount > 0} />
 	{/if}
 {/snippet}

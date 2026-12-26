@@ -107,7 +107,7 @@ describe("CommitNotes", () => {
 		expect(host.sent("add_commit_thread")[0]).toEqual({
 			path: "/repo",
 			commitOid,
-			text: "a new note",
+			text: "  a new note  ",
 			delivery: "send",
 		});
 	});

@@ -57,7 +57,7 @@ let {
 const commitLinks = reviewCommitLinks();
 const replyEditDraft = $derived(editorSession.replyEdit);
 const editingReplyId = $derived(editorSession.editingReplyId);
-const replyEditSaving = $derived(replyEditDraft.sending !== null);
+const replyEditSaving = $derived(replyEditDraft.saving !== null);
 const timelineId = $props.id();
 
 const timeline = $derived(threadTimeline(replies, history, follows));
@@ -181,7 +181,7 @@ async function saveReplyEdit() {
 	const replyId = editingReplyId;
 	if (replyId === null) return;
 
-	await replyEditDraft.send("submit", (text) => onreplyedit(replyId, text));
+	await replyEditDraft.save("send", (text) => onreplyedit(replyId, text));
 }
 </script>
 
@@ -260,8 +260,8 @@ async function saveReplyEdit() {
 								label="Edit reply"
 								placeholder="Leave a reply"
 								submitLabel="Save"
-								submitDisabled={!replyEditDraft.valid || replyEditSaving}
-								busy={replyEditDraft.sending}
+								submitDisabled={!replyEditDraft.savable}
+								busy={replyEditDraft.saving}
 								onsubmit={() => void saveReplyEdit()}
 								oncancel={cancelReplyEdit}
 								onescape={cancelReplyEdit}

@@ -4,9 +4,9 @@ import { untrack } from "svelte";
 import { copyText } from "../../lib/clipboard.js";
 import type { Delivery } from "../../lib/command-arguments.js";
 import type { Review, ReviewId } from "../../lib/command-replies.js";
-import type { SendAction } from "../../lib/draft-text.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import { createOwnedTimer } from "../../lib/owned-timer.js";
+import { holdsBatch } from "../../lib/review/batch.js";
 import type { ComposerPlacement } from "../../lib/review/composer-place.js";
 import {
 	addCurrentFileThread,
@@ -79,7 +79,6 @@ async function restoreDraft(session: ReviewComposerSession, path: string) {
 const DRAFT_DEBOUNCE_MS = 300;
 const draftSave = createOwnedTimer();
 
-const batchHeld = $derived((activeReview?.pending_count ?? 0) > 0);
 const submitDisabled = $derived(!canSubmit || !draft.valid || submitting);
 
 function scheduleDraftSave() {
@@ -110,12 +109,12 @@ function persistDraft(session: ReviewComposerSession) {
 	void session.writeAutosave(() => saveDraft(path, unsent));
 }
 
-async function submit(action: SendAction) {
+async function submit(delivery: Delivery) {
 	if (submitDisabled) return;
 
 	const close = onclose;
-	const add = addition(action === "hold" || batchHeld ? "hold" : "send");
-	if (await composerSession.draft.send(action, add)) close();
+	const add = addition(delivery);
+	if (await composerSession.draft.save(delivery, add)) close();
 }
 
 function addition(delivery: Delivery): (text: string) => Promise<boolean> {
@@ -183,10 +182,10 @@ registerUpdateBlocker(() =>
 	extendHint={placement === "row" && extendable}
 	bind:text={draft.text}
 	busy={composerSession.busy}
-	submitLabel={batchHeld ? "Add to batch" : "Add comment"}
+	batchHeld={holdsBatch(activeReview)}
+	submitLabel="Add comment"
 	{submitDisabled}
-	onsubmit={() => void submit("submit")}
-	onhold={batchHeld ? undefined : () => void submit("hold")}
+	onsubmit={(delivery) => void submit(delivery)}
 	oncancel={cancel}
 	oninput={scheduleDraftSave}
 >

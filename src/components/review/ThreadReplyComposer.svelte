@@ -1,6 +1,7 @@
 <script lang="ts">
+import type { Delivery } from "../../lib/command-arguments.js";
 import type { Thread } from "../../lib/command-replies.js";
-import type { DraftText, SendAction } from "../../lib/draft-text.svelte.js";
+import type { DraftText } from "../../lib/draft-text.svelte.js";
 import { addReply } from "../../lib/review/review-comment-actions.js";
 import {
 	type KeysActOn,
@@ -25,12 +26,9 @@ export function focusForWriting() {
 	editor?.focusForWriting();
 }
 
-async function submit(action: SendAction) {
-	const { id, batch_held } = thread;
-	const held = action === "hold" || batch_held;
-	await draft.send(action, (text) =>
-		addReply(repoPath, id, text, held ? "hold" : "send"),
-	);
+async function submit(delivery: Delivery) {
+	const id = thread.id;
+	await draft.save(delivery, (text) => addReply(repoPath, id, text, delivery));
 }
 </script>
 
@@ -44,11 +42,11 @@ async function submit(action: SendAction) {
 		label="Reply"
 		fieldHint={shortcutHint("Write a reply", REVIEW_KEYS.reply, keysActOn)}
 		placeholder="Reply…"
-		submitLabel={thread.batch_held ? "Add to batch" : "Reply"}
-		submitDisabled={!draft.valid || draft.sending !== null}
-		busy={draft.sending}
-		onsubmit={() => void submit("submit")}
-		onhold={thread.batch_held ? undefined : () => void submit("hold")}
+		batchHeld={thread.batch_held}
+		submitLabel="Reply"
+		submitDisabled={!draft.savable}
+		busy={draft.saving}
+		onsubmit={(delivery) => void submit(delivery)}
 		oncancel={() => draft.close()}
 		focusOnMount={!virtualized}
 		collapsible

@@ -8,12 +8,12 @@ function openDraft(text: string): DraftText {
 }
 
 describe("DraftText", () => {
-	describe("send", () => {
+	describe("save", () => {
 		it("writes the text and closes once it is saved", async () => {
 			const draft = openDraft("a note");
 			const written: string[] = [];
 
-			await draft.send("submit", async (text) => {
+			await draft.save("send", async (text) => {
 				written.push(text);
 				return true;
 			});
@@ -23,47 +23,47 @@ describe("DraftText", () => {
 			expect(draft.text).toBe("");
 		});
 
-		it("names the action under way until the write settles", async () => {
+		it("names the delivery under way until the write settles", async () => {
 			const draft = openDraft("a note");
 			const write = Promise.withResolvers<boolean>();
 
-			const sent = draft.send("hold", () => write.promise);
+			const saving = draft.save("hold", () => write.promise);
 
-			expect(draft.sending).toBe("hold");
+			expect(draft.saving).toBe("hold");
 			write.resolve(true);
-			await sent;
-			expect(draft.sending).toBeNull();
+			await saving;
+			expect(draft.saving).toBeNull();
 		});
 
 		it("keeps the text when the write is refused", async () => {
 			const draft = openDraft("a note");
 
-			await draft.send("submit", async () => false);
+			await draft.save("send", async () => false);
 
 			expect(draft.editing).toBe(true);
 			expect(draft.text).toBe("a note");
-			expect(draft.sending).toBeNull();
+			expect(draft.saving).toBeNull();
 		});
 
 		it("keeps the text when the write fails", async () => {
 			const draft = openDraft("a note");
 			const failure = new Error("offline");
 
-			const sent = draft.send("submit", () => Promise.reject(failure));
+			const saving = draft.save("send", () => Promise.reject(failure));
 
-			await expect(sent).rejects.toBe(failure);
+			await expect(saving).rejects.toBe(failure);
 			expect(draft.text).toBe("a note");
-			expect(draft.sending).toBeNull();
+			expect(draft.saving).toBeNull();
 		});
 
 		it("keeps text typed while the write was under way", async () => {
 			const draft = openDraft("a note");
 			const write = Promise.withResolvers<boolean>();
-			const sent = draft.send("submit", () => write.promise);
+			const saving = draft.save("send", () => write.promise);
 
 			draft.text = "a second thought";
 			write.resolve(true);
-			await sent;
+			await saving;
 
 			expect(draft.text).toBe("a second thought");
 		});
@@ -72,7 +72,7 @@ describe("DraftText", () => {
 			const draft = openDraft("   ");
 			const written: string[] = [];
 
-			await draft.send("submit", async (text) => {
+			await draft.save("send", async (text) => {
 				written.push(text);
 				return true;
 			});
@@ -90,10 +90,10 @@ describe("DraftText", () => {
 				return write.promise;
 			};
 
-			const sent = draft.send("submit", record);
-			await draft.send("hold", record);
+			const saving = draft.save("send", record);
+			await draft.save("hold", record);
 			write.resolve(true);
-			await sent;
+			await saving;
 
 			expect(written).toEqual(["a note"]);
 		});
@@ -104,7 +104,7 @@ describe("DraftText", () => {
 		])("tells the caller the draft $outcome", async ({ saved, closed }) => {
 			const draft = openDraft("a note");
 
-			const result = await draft.send("submit", async () => saved);
+			const result = await draft.save("send", async () => saved);
 
 			expect(result).toBe(closed);
 		});

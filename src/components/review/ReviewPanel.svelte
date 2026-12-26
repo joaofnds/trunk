@@ -122,7 +122,6 @@ const note = new CommitNote({
 	repoPath: () => repoPath,
 	session: () =>
 		editorNoteSessionFor(reviewComments.activeReviewId, "review-note"),
-	activeReview: () => reviewComments.activeReview,
 });
 
 const visibility = new ReviewVisibility();

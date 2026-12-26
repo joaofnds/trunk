@@ -2,8 +2,9 @@
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import MessageSquarePlus from "@lucide/svelte/icons/message-square-plus";
 import { copyText } from "../../lib/clipboard.js";
+import type { Delivery } from "../../lib/command-arguments.js";
 import type { ReviewId, Thread } from "../../lib/command-replies.js";
-import type { DraftText, SendAction } from "../../lib/draft-text.svelte.js";
+import type { DraftText } from "../../lib/draft-text.svelte.js";
 import {
 	addCommitThread,
 	deleteThread,
@@ -61,15 +62,10 @@ function cancelAddNote() {
 	draft.close();
 }
 
-async function saveNote(action: SendAction) {
+async function saveNote(delivery: Delivery) {
 	const oid = commitOid;
-	const held = action === "hold" || batchHeld;
-	await draft.send(action, (text) =>
-		addCommitThread(
-			repoPath,
-			{ commitOid: oid, text: text.trim() },
-			held ? "hold" : "send",
-		),
+	await draft.save(delivery, (text) =>
+		addCommitThread(repoPath, { commitOid: oid, text }, delivery),
 	);
 }
 </script>
@@ -104,11 +100,11 @@ async function saveNote(action: SendAction) {
 				oncopyreviewid={copyText}
 				placeholder="Leave a note on this commit…"
 				bind:text={draft.text}
-				busy={draft.sending}
-				submitLabel={batchHeld ? "Add to batch" : "Add note"}
-				submitDisabled={!draft.valid || draft.sending !== null}
-				onsubmit={() => void saveNote("submit")}
-				onhold={batchHeld ? undefined : () => void saveNote("hold")}
+				busy={draft.saving}
+				{batchHeld}
+				submitLabel="Add note"
+				submitDisabled={!draft.savable}
+				onsubmit={(delivery) => void saveNote(delivery)}
 				oncancel={cancelAddNote}
 				onescape={cancelAddNote}
 			>

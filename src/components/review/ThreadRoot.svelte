@@ -41,7 +41,7 @@ function cancelEdit() {
 
 async function saveEdit() {
 	const id = thread.id;
-	await draft.send("submit", (text) => onedit(id, text));
+	await draft.save("send", (text) => onedit(id, text));
 }
 </script>
 
@@ -73,8 +73,8 @@ async function saveEdit() {
 			label="Edit comment"
 			placeholder="Leave a comment"
 			submitLabel="Save"
-			submitDisabled={!draft.valid || draft.sending !== null}
-			busy={draft.sending}
+			submitDisabled={!draft.savable}
+			busy={draft.saving}
 			onsubmit={saveEdit}
 			oncancel={cancelEdit}
 			onescape={cancelEdit}
