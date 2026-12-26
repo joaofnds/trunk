@@ -1,6 +1,6 @@
 use super::*;
 use crate::updates::fixture::PersistenceFixture;
-use crate::updates::{ready, status};
+use crate::updates::{allow_exit, ready, status};
 
 #[test]
 fn startup_keeps_the_record_and_blocks_work_when_preferences_are_corrupt() {
@@ -53,4 +53,14 @@ fn malformed_updater_state_preserves_the_record_and_leaves_ordinary_work_usable(
         std::fs::read(fixture.path("trunk-updater.json")).unwrap(),
         b"{broken"
     );
+}
+
+#[test]
+fn a_launch_held_for_recovery_can_still_quit() {
+    let fixture = PersistenceFixture::after_installing("0.1.0");
+    std::fs::write(fixture.path("trunk-prefs.json"), "{broken").unwrap();
+
+    initialize(fixture.app.handle());
+
+    assert!(allow_exit(fixture.app.handle()));
 }

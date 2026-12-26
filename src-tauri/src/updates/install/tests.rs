@@ -105,6 +105,71 @@ fn an_installed_update_lets_trunk_quit() {
     assert!(allow_exit(app));
 }
 
+#[test]
+fn giving_a_preparation_up_leaves_the_download_ready() {
+    let app = prepared_app();
+    let permit = prepare(app.handle(), "2.0.0").unwrap();
+
+    let kept = abort(app.handle(), &permit).unwrap();
+
+    assert_eq!(kept.phase, Phase::Ready);
+    assert_eq!(kept.version.as_deref(), Some("2.0.0"));
+    assert!(prepare(app.handle(), "2.0.0").is_ok());
+}
+
+#[test]
+fn an_installation_under_way_shows_as_one_and_cannot_be_given_up() {
+    let fixture = PersistenceFixture::with_download();
+    let app = fixture.app.handle();
+    let permit = prepare(app, "2.0.0").unwrap();
+    let mut shown = None;
+    let mut given_up = None;
+
+    install_with(app, "2.0.0", &permit, |_, _| {
+        shown = Some(status(app).phase);
+        given_up = Some(abort(app, &permit).is_ok());
+        Ok(())
+    })
+    .unwrap();
+
+    assert_eq!(shown, Some(Phase::Installing));
+    assert_eq!(given_up, Some(false));
+}
+
+mod an_installation_that_is_not_the_one_prepared {
+    use super::*;
+
+    fn refused_for(version: &str, permit: Option<UpdatePermit>) {
+        let app = prepared_app();
+        let prepared = prepare(app.handle(), "2.0.0").unwrap();
+        let mut ran = false;
+
+        let refused = install_with(
+            app.handle(),
+            version,
+            &permit.unwrap_or(prepared),
+            |_, _| {
+                ran = true;
+                Ok(())
+            },
+        );
+
+        assert!(refused.is_err());
+        assert!(!ran);
+        assert_eq!(status(app.handle()).phase, Phase::Preparing);
+    }
+
+    #[test]
+    fn never_runs_with_another_permit() {
+        refused_for("2.0.0", Some(UpdatePermit::from("stale")));
+    }
+
+    #[test]
+    fn never_runs_for_another_version() {
+        refused_for("3.0.0", None);
+    }
+}
+
 mod when_the_installer_fails {
     use std::path::PathBuf;
 

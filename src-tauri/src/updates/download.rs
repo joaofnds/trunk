@@ -1,3 +1,4 @@
+use std::future::Future;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -17,20 +18,41 @@ pub(crate) async fn download<R: Runtime>(
     app: AppHandle<R>,
     version: &str,
 ) -> Result<UpdateStatus, TrunkError> {
-    let (cancel, candidate) = begin(&app, version)?;
-    let gate = ProgressGate::default();
+    let panel = app.clone();
 
-    let result = network::fetch(
-        candidate.download_url.as_str(),
-        Bounds {
+    download_with(app, version, |update, cancel| async move {
+        let gate = ProgressGate::default();
+        let bounds = Bounds {
             bytes: usize::try_from(MAX_PACKAGE_BYTES).expect("a package fits in memory"),
             time: Duration::from_secs(300),
-        },
-        cancel,
-        |downloaded, total| report(&app, &gate, Progress { downloaded, total }),
-    )
+        };
+
+        network::fetch(
+            update.download_url.as_str(),
+            bounds,
+            cancel,
+            |downloaded, total| report(&panel, &gate, Progress { downloaded, total }),
+        )
+        .await
+    })
     .await
-    .and_then(|bytes| verify(&candidate, &bytes).map(|()| bytes));
+}
+
+async fn download_with<R, F, Fut>(
+    app: AppHandle<R>,
+    version: &str,
+    fetch: F,
+) -> Result<UpdateStatus, TrunkError>
+where
+    R: Runtime,
+    F: FnOnce(Update, Cancellation) -> Fut,
+    Fut: Future<Output = Result<Vec<u8>, TrunkError>>,
+{
+    let (cancel, candidate) = begin(&app, version)?;
+
+    let result = fetch(candidate.clone(), cancel)
+        .await
+        .and_then(|bytes| verify(&candidate, &bytes).map(|()| bytes));
 
     let mut coordinator = UpdateState::of(&app);
     let message = match result {

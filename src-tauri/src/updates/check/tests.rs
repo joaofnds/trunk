@@ -1,6 +1,6 @@
 use super::*;
-use crate::updates::fixture::{PersistenceFixture, prepared_app};
-use crate::updates::{abort, download, initialize, prepare, status};
+use crate::updates::fixture::{PersistenceFixture, offering_app, prepared_app};
+use crate::updates::{abort, cancel, download, initialize, prepare, status};
 use serde_json::json;
 
 fn offline() -> TrunkError {
@@ -40,15 +40,7 @@ fn failed_refresh_preserves_the_verified_download() {
 
 #[test]
 fn no_update_refresh_clears_an_undownloaded_candidate() {
-    let app = prepared_app();
-    {
-        let mut coordinator = UpdateState::of(app.handle());
-        coordinator.bytes = None;
-        coordinator.status.notes = Some("Earlier release notes".into());
-        coordinator.status.downloaded = 2;
-        coordinator.status.total = Some(4);
-        coordinator.settle(None);
-    }
+    let app = offering_app();
 
     let refreshed = tauri::async_runtime::block_on(check_with_discovery(
         app.handle().clone(),
@@ -231,6 +223,23 @@ mod when_the_feed_cannot_serve_a_copy_that_installs_updates {
     }
 
     #[test]
+    fn a_feed_that_answers_offers_its_update_to_download() {
+        let app = copy_without_an_offer();
+        let update = offered_update(&app);
+
+        let status = tauri::async_runtime::block_on(check_with_discovery(
+            app.handle().clone(),
+            |_, _, _| async { Ok(Some(update)) },
+        ))
+        .unwrap();
+
+        assert_eq!(status.phase, Phase::Available);
+        assert_eq!(status.version.as_deref(), Some("2.0.0"));
+        assert_eq!(status.message, None);
+        assert!(status.eligible);
+    }
+
+    #[test]
     fn a_later_feed_brings_the_installable_offer_back() {
         let app = copy_without_an_offer();
         check_after(&app, offline()).unwrap();
@@ -249,9 +258,7 @@ mod when_the_feed_cannot_serve_a_copy_that_installs_updates {
 
     #[test]
     fn the_installable_offer_it_already_has_stays() {
-        let app = prepared_app();
-        UpdateState::of(app.handle()).bytes = None;
-        UpdateState::of(app.handle()).settle(None);
+        let app = offering_app();
 
         let checked = check_after(&app, offline());
 
@@ -299,4 +306,57 @@ async fn release_checks_hold_request_ownership_until_completion() {
         ))
         .unwrap();
     assert_eq!(first.await.unwrap().unwrap().phase, Phase::Available);
+}
+
+#[test]
+fn cancelling_reaches_the_check_on_its_way() {
+    let app = prepared_app();
+
+    let stopped = tauri::async_runtime::block_on(check_with_discovery(
+        app.handle().clone(),
+        |handle, _, cancellation| async move {
+            assert_eq!(cancel(&handle).phase, Phase::Checking);
+            cancellation.cancelled().await;
+
+            Err(offline())
+        },
+    ));
+
+    assert_eq!(stopped.err(), Some(offline()));
+    assert_eq!(status(app.handle()).phase, Phase::Ready);
+}
+
+#[test]
+fn a_download_is_not_prepared_while_a_check_runs() {
+    let app = prepared_app();
+    let mut refused = None;
+
+    tauri::async_runtime::block_on(check_with_discovery(
+        app.handle().clone(),
+        |_, _, _| async {
+            refused = prepare(app.handle(), "2.0.0").err();
+
+            Ok(None)
+        },
+    ))
+    .unwrap();
+
+    assert_eq!(refused.map(|error| error.code), Some(Code::UpdateStale));
+}
+
+#[test]
+fn no_check_starts_while_an_update_is_prepared() {
+    let app = prepared_app();
+    prepare(app.handle(), "2.0.0").unwrap();
+
+    let refused = tauri::async_runtime::block_on(check_with_discovery(
+        app.handle().clone(),
+        |_, _, _| async { panic!("preparation must not start a request") },
+    ));
+
+    assert_eq!(
+        refused.err().map(|error| error.code),
+        Some(Code::UpdateActive)
+    );
+    assert_eq!(status(app.handle()).phase, Phase::Preparing);
 }

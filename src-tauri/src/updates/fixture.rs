@@ -46,6 +46,14 @@ pub(super) fn prepared_app() -> App<MockRuntime> {
     app
 }
 
+/// An app told of version 2.0.0, which it has not downloaded.
+pub(super) fn offering_app() -> App<MockRuntime> {
+    let app = updating_app();
+    offer(&app);
+
+    app
+}
+
 pub(super) fn offered_update(app: &App<MockRuntime>) -> Update {
     let feed = released_feed("13.3").to_string();
 
@@ -67,12 +75,19 @@ fn build(mut context: Context<MockRuntime>, backend: Backend) -> App<MockRuntime
         .unwrap()
 }
 
-fn finish_download(app: &App<MockRuntime>) {
+fn offer(app: &App<MockRuntime>) {
     let update = offered_update(app);
     let mut coordinator = UpdateState::of(app.handle());
     coordinator.target = Some(Target::MacAppleSilicon);
     coordinator.offer(update.version.clone(), None);
     coordinator.candidate = Some(update);
+    coordinator.settle(None);
+}
+
+fn finish_download(app: &App<MockRuntime>) {
+    offer(app);
+
+    let mut coordinator = UpdateState::of(app.handle());
     coordinator.bytes = Some(Arc::new(PACKAGE.to_vec()));
     coordinator.settle(None);
 }
