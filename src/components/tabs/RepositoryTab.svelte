@@ -121,7 +121,7 @@ function showMenu(event: MouseEvent) {
 		>
 			<span
 				data-testid="tab-name"
-				class="tab-text cut"
+				class="tab-text min-w-0 overflow-clip text-ellipsis"
 				class:short={label.letters.length <= SHORTEST_CUT}
 				>{#if long}
 					<span class="prefix"
@@ -147,7 +147,9 @@ function showMenu(event: MouseEvent) {
 						<span class="tab-parent min-w-0 inline-flex">
 							<span data-testid="tab-ancestor"
 								><bdi>{parent.ancestor}</bdi></span
-							><span class="tab-text cut">{parent.tail}</span>
+							><span class="min-w-0 overflow-clip text-ellipsis"
+								>{parent.tail}</span
+							>
 						</span>
 					{/if}
 				</span>
@@ -235,13 +237,7 @@ function showMenu(event: MouseEvent) {
 	}
 }
 
-.tab-text.cut {
-	min-width: 0;
-	overflow: clip;
-	text-overflow: ellipsis;
-}
-
-.tab-label > .tab-text.cut {
+.tab-label > .tab-text {
 	--tab-label-feather: min(
 		var(--space-4),
 		calc(var(--space-4) * 6 * (1 - var(--tab-fold-width-progress)))
