@@ -5,19 +5,19 @@ use trunk_git::error::Code;
 fn open_invalid_path_returns_error() {
     let dir = tempfile::tempdir().unwrap();
     let result = trunk_git::repository::validate_and_open(dir.path());
-    assert!(result.is_err());
-    assert_eq!(result.unwrap_err().code, Code::NotAGitRepo);
+    assert_eq!(result.err().unwrap().code, Code::NotAGitRepo);
 }
 
 #[test]
-fn open_valid_repo_succeeds() {
+fn a_repository_opens_at_its_working_tree() {
     let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
 
-    let result = ctx.validate_and_open();
-    assert!(result.is_ok());
+    let opened = ctx.validate_and_open().ok().unwrap();
+
+    assert_eq!(opened.workdir(), ctx.repo().workdir());
 }
 
 #[test]

@@ -40,10 +40,9 @@ pub(crate) fn writing_in_memory(repo: &git2::Repository) -> Result<git2::Reposit
 /// # Errors
 ///
 /// Returns `not_a_git_repo` carrying git's own message when it is not.
-pub fn validate_and_open(path: &std::path::Path) -> Result<(), TrunkError> {
+pub fn validate_and_open(path: &std::path::Path) -> Result<git2::Repository, TrunkError> {
     git2::Repository::open(path)
-        .map_err(|e| TrunkError::new(Code::NotAGitRepo, e.message().to_owned()))?;
-    Ok(())
+        .map_err(|e| TrunkError::new(Code::NotAGitRepo, e.message().to_owned()))
 }
 
 /// The working tree a folder lies inside, found as git finds it from there, and

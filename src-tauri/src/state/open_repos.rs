@@ -128,8 +128,14 @@ impl OpenRepo {
     ///
     /// The git error when the repository will not open, and whatever `read_graph` returns.
     pub fn read_graph(&self) -> Result<GraphRead, TrunkError> {
-        let mut repo = git2::Repository::open(&self.location)?;
-        read_graph(&mut repo, &self.commits)
+        self.read_graph_through(git2::Repository::open(&self.location)?)
+    }
+
+    pub(crate) fn read_graph_through(
+        &self,
+        mut handle: git2::Repository,
+    ) -> Result<GraphRead, TrunkError> {
+        read_graph(&mut handle, &self.commits)
     }
 
     pub(crate) fn list_refs(&self) -> Result<Refs, TrunkError> {

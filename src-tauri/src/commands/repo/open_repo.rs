@@ -24,8 +24,8 @@ pub(crate) async fn open_repo<R: Runtime>(
     let opening = entry.clone();
     rebuild
         .rebuild(path.clone(), move || -> Result<GraphRead, TrunkError> {
-            repository::validate_and_open(opening.location())?;
-            opening.read_graph()
+            let handle = repository::validate_and_open(opening.location())?;
+            opening.read_graph_through(handle)
         })
         .await?;
 
