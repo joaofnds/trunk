@@ -156,9 +156,8 @@ Fix (both were needed on 2026-08-30):
 ## `src-tauri/target` keeps superseded output, and slows every build
 
 Cargo keys each artifact by a build hash and leaves superseded output behind.
-Its automatic cache cleanup covers downloads, not build artifacts. The recipes that
-start or ship the app, clippy and the Rust tests first run `just target-sweep`, and so
-does `just check`. It removes output no build has read
+Its automatic cache cleanup covers downloads, not build artifacts. Every recipe that
+compiles into this folder runs `just target-sweep` first. It removes output no build has read
 for two days and the incremental caches older than the last change to
 `src-tauri/Cargo.lock`. A release bump or a dependency change gives a crate a new
 hash, so its older caches are never read again. A crate the change left alone

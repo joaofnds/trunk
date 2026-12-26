@@ -79,7 +79,7 @@ drive-native: drive-build
     bun scripts/drive/native.ts "{{target}}/debug/trunk-drive" repos/graph-lanes/02-local-ahead-no-remote "{{target}}/drive/activations"
 
 # Dev server with performance instrumentation on (samples: /tmp/trunk-perf/samples.jsonl)
-perf:
+perf: target-sweep
     VITE_PERF=1 bun run tauri dev -c tauri.dev.conf.json
 
 # Per-operation timing distributions from the last `just perf` session (`just perf-report 100` also lists each sample at or over 100ms)
@@ -234,7 +234,7 @@ clippy-for system triple selection:
         --target-dir "{{target}}/{{system}}-build" --target {{triple}} {{selection}} -- -D warnings
 
 # Write what every command takes and answers with and what every event carries, from the Rust types (src/lib/command-arguments.ts, src/lib/command-replies.ts, src/lib/event-payloads.ts)
-command-types:
+command-types: target-sweep
     TRUNK_WRITE_COMMAND_TYPES=1 cargo nextest run --workspace --manifest-path {{manifest}} -E 'test(/^commands::registry::typescript::/)'
 
 # No `--doc` line, since there are no runnable doctests and the rustdoc pass alone
@@ -252,7 +252,7 @@ cargo-test-file-events: target-sweep
 file-events: cargo-test-file-events app-test-file-events
 
 # Run Rust tests with coverage
-cargo-test-cov:
+cargo-test-cov: target-sweep
     cargo llvm-cov nextest --workspace --manifest-path {{manifest}} --html --output-dir rust-coverage-html --fail-under-lines 88
 
 # Run frontend tests, or the files whose path holds a name given (`just vitest src/lib/graph`)
@@ -265,17 +265,17 @@ vitest-cov:
     bun run test -- --coverage.enabled
 
 # Drive the assembled app headlessly: the real Svelte tree against a real Rust backend (name test files to run only those, after the same build)
-app-test *files:
+app-test *files: target-sweep
     cargo build {{workspace}} --example app_host --bin trunk
     TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_CLI="{{target}}/debug/trunk" bun run test:app --exclude {{file_event_app_tests}} {{files}}
 
 # The application harness tests that wait on file events (`file_event_app_tests`)
-app-test-file-events:
+app-test-file-events: target-sweep
     cargo build {{workspace}} --example app_host --bin trunk
     TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_CLI="{{target}}/debug/trunk" bun run test:app {{file_event_app_tests}}
 
 # Screenshot the graph column of the graph, stash and kitchen-sink fixtures in the real app and compare with the committed baselines (needs: bunx playwright install webkit; docs/visual-regression.md)
-visual:
+visual: target-sweep
     cargo build {{workspace}} --example app_host --bin fixtures
     TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_FIXTURES="{{target}}/debug/fixtures" bun run test:visual
 
@@ -284,7 +284,7 @@ visual-accept reason="":
     scripts/visual-accept.sh {{quote(reason)}}
 
 # Serve the real app to a browser so its rendered DOM can be measured (jsdom has no layout)
-measure:
+measure: target-sweep
     #!/usr/bin/env bash
     set -euo pipefail
     cargo build {{workspace}} --example app_host
@@ -351,21 +351,21 @@ graph-sweep *args="--run":
 # ── Fixtures ─────────────────────────────────────────
 
 # Build the fixture corpus into repos/ (every case, or the ones whose name contains an argument: `just fixtures nested`)
-fixtures *cases:
+fixtures *cases: target-sweep
     cargo run --quiet --manifest-path {{manifest}} -p trunk-fixtures -- build {{cases}}
 
 # List the cases and what each one proves
-fixtures-list:
+fixtures-list: target-sweep
     cargo run --quiet --manifest-path {{manifest}} -p trunk-fixtures -- list
 
 # ── Benchmarks ───────────────────────────────────────
 
 # Run all benchmarks
-bench:
+bench: target-sweep
     cd src-tauri && cargo bench
 
 # `--no-run` links, so CI runs this only after `just cargo-test` has built the crate.
 # Next to a check-only job it rebuilds the dependency tree from source (187s against 37s).
 # Compile-check benchmarks
-bench-check:
+bench-check: target-sweep
     cargo test {{workspace}} --benches --no-run

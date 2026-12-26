@@ -1,6 +1,8 @@
 import ast
+import json
 import re
 import shlex
+import subprocess
 import tomllib
 import unittest
 
@@ -19,6 +21,8 @@ SPLIT_FEATURES = ('cargo resolves features across the packages one command selec
 BUILDS = {'build', 'test', 'nextest', 'clippy', 'check'}
 GLOBALS_WITH_A_VALUE = {'--explain', '--color', '-C', '--config', '-Z'}
 NARROWING = ('-p', '--package', '--exclude')
+COMPILES = re.compile(r'\bcargo (?:build|test|nextest|clippy|check|run|bench|llvm-cov)\b|\btauri (?:dev|build)\b')
+SWEEP = 'target-sweep'
 GATES_TARGET = {'{{target}}', '$TARGET', '${TARGET}'}
 READABLE = ('.sh', '.py')
 
@@ -101,7 +105,36 @@ def debug_settings(profiles):
     return settings
 
 
+def recipes():
+    """Each recipe of the justfile, as `just` reads it."""
+    dump = subprocess.run(['just', '--dump', '--dump-format', 'json'], cwd=ROOT, check=True, capture_output=True,
+                          text=True, timeout=30).stdout
+
+    return json.loads(dump)['recipes']
+
+
+def compiles(recipe):
+    lines = (''.join(part for part in line if isinstance(part, str)) for line in recipe['body'])
+
+    return any(COMPILES.search(line) for line in lines)
+
+
+def sweeps_first(name, all_recipes):
+    before = [dependency['recipe'] for dependency in all_recipes[name]['dependencies']]
+
+    return SWEEP in before or any(sweeps_first(recipe, all_recipes) for recipe in before)
+
+
 class CargoBuilds(unittest.TestCase):
+    def test_every_recipe_that_compiles_sweeps_the_target_first(self):
+        all_recipes = recipes()
+
+        unswept = [name for name, recipe in all_recipes.items()
+                   if compiles(recipe) and not recipe['private'] and not sweeps_first(name, all_recipes)]
+
+        self.assertEqual(unswept, [], 'cargo keeps every superseded build, so a session that runs only these grows '
+                                      f'the target without bound; make them depend on {SWEEP}')
+
     def test_no_build_makes_debug_info(self):
         profiles = tomllib.loads((ROOT / 'src-tauri' / 'Cargo.toml').read_text()).get('profile', {})
 
