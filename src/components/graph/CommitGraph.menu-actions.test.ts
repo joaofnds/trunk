@@ -7,6 +7,7 @@ import {
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { FIXTURE_REVIEW_ID } from "../../__tests__/helpers/review-fixture.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 
 describe("what a commit's menu does", () => {
@@ -23,7 +24,7 @@ describe("what a commit's menu does", () => {
 
 	describe("with the review", () => {
 		it("adds the commit to it", async () => {
-			host.seedResponse("add_review_commit", null);
+			host.seedResponse("add_review_commit", undefined);
 			openGraph();
 
 			await host.chooseOnRow(FEATURE, "Add to review");
@@ -34,7 +35,7 @@ describe("what a commit's menu does", () => {
 		});
 
 		it("takes a commit it holds out of it", async () => {
-			host.seedResponse("remove_review_commit", null);
+			host.seedResponse("remove_review_commit", undefined);
 			openGraph({
 				reviewComments: {
 					oids: new Set([FEATURE_TIP.oid]),
@@ -50,7 +51,7 @@ describe("what a commit's menu does", () => {
 		});
 
 		it("adds the commits from the base to this one, and is done with the base", async () => {
-			host.seedResponse("seed_review_range", null);
+			host.seedResponse("seed_review_range", undefined);
 			openGraph();
 			await host.chooseOnRow(FEATURE, "Set as review base");
 
@@ -65,7 +66,7 @@ describe("what a commit's menu does", () => {
 
 		it("says why the range was refused, and is done with the base", async () => {
 			host.refuses("seed_review_range", {
-				code: "review_error",
+				code: "git_error",
 				message: "no path between them",
 			});
 			openGraph();
@@ -92,7 +93,10 @@ describe("what a commit's menu does", () => {
 			const { props } = openGraph();
 			await host.chooseOnRow(FEATURE, "Set as review base");
 
-			props.reviewComments = { oids: new Set(), activeReviewId: "r2" };
+			props.reviewComments = {
+				oids: new Set(),
+				activeReviewId: FIXTURE_REVIEW_ID,
+			};
 
 			await host.openMenuOnRow(MAIN);
 			expect(host.menuLabels).toContain("Set as review base");
@@ -108,7 +112,7 @@ describe("what a commit's menu does", () => {
 			"moves the branch to the commit in %s mode once confirmed",
 			async (entry, mode) => {
 				host.dialog.confirms();
-				host.seedResponse("reset_to_commit", null);
+				host.seedResponse("reset_to_commit", undefined);
 				openGraph();
 
 				await host.chooseOnRow(FEATURE, entry);
@@ -130,7 +134,7 @@ describe("what a commit's menu does", () => {
 	});
 
 	it("tags the commit with the name and the message typed", async () => {
-		host.seedResponse("create_tag", null);
+		host.seedResponse("create_tag", undefined);
 		openGraph();
 		await host.chooseOnRow(FEATURE, "Create Tag...");
 
@@ -163,7 +167,7 @@ describe("what a commit's menu does", () => {
 		});
 
 		it("moves the branch to the commit", async () => {
-			host.seedResponse("fast_forward_to", null);
+			host.seedResponse("fast_forward_to", undefined);
 			openGraph();
 
 			await host.chooseOnRow(0, "Fast-forward main to here");
