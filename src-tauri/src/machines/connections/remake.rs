@@ -4,7 +4,7 @@ use super::Connections;
 use super::attempt::Try;
 use crate::machines::connection::Connection;
 use crate::machines::notice::{Notice, Tell};
-use crate::machines::reached::{Locked, Reached};
+use crate::machines::reached::{Locked, Reached, Standing};
 use crate::machines::{Refused, Settings};
 
 impl Connections {
@@ -30,21 +30,19 @@ impl Connections {
         let mut reached = self
             .tried
             .wait_while(self.reached.lock().unwrap(), |reached| {
-                reached
-                    .get(machine)
-                    .is_some_and(|known| known.trying.is_some())
+                reached.get(machine).is_some_and(Reached::is_being_tried)
             })
             .unwrap();
         let (Some(settings), Some(known)) = (&self.settings, reached.get_mut(machine)) else {
             return;
         };
 
-        if known.lost || !known.ended_with_repositories_open() {
+        if known.is_lost() || !known.ended_with_repositories_open() {
             return;
         }
 
-        if known.unused {
-            known.lost = true;
+        if matches!(known.standing, Standing::Connected { unused: true, .. }) {
+            known.standing = Standing::Lost;
             tell(Notice::not_connected(machine, None));
             return;
         }
@@ -102,16 +100,16 @@ impl Connections {
             .get_mut(&machine)
             .expect("a machine stays known while it is tried");
 
-        match made {
-            Ok(_) => known.unused = true,
-            Err(_) if known.open.is_empty() => {
-                reached.remove(&machine);
-                tell(Notice::connected(&machine));
-            }
-            Err(unreachable) => {
-                known.lost = true;
-                tell(Notice::not_connected(&machine, Some(&unreachable)));
-            }
+        let Err(unreachable) = made else {
+            return;
+        };
+
+        if known.open.is_empty() {
+            reached.remove(&machine);
+            tell(Notice::connected(&machine));
+        } else {
+            known.standing = Standing::Lost;
+            tell(Notice::not_connected(&machine, Some(&unreachable)));
         }
     }
 }

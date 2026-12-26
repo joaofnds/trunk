@@ -106,7 +106,7 @@ impl Connections {
         if made.is_ok()
             && let Some(known) = reached.get_mut(machine)
         {
-            known.unused = false;
+            known.mark_used();
         }
 
         (reached, made)
@@ -123,7 +123,7 @@ impl Connections {
         };
 
         let known = reached.entry(machine.to_owned()).or_default();
-        if known.lost {
+        if known.is_lost() {
             return (reached, Err(Refused::Lost));
         }
 

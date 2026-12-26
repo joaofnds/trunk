@@ -7,7 +7,7 @@ use crate::machines::connection::{Connection, Reported};
 use crate::machines::notice::{Notice, Tell};
 use crate::machines::open_repositories::{Hidden, OpenRepositories, reopen};
 use crate::machines::reach::Failure;
-use crate::machines::reached::{Locked, Reached, Trying};
+use crate::machines::reached::{Locked, Reached, Standing};
 use crate::machines::{Name, Settings};
 
 /// A try at connecting to a machine, which is being tried until this is over. A
@@ -32,7 +32,7 @@ impl Try {
 
     fn end(&self, reached: &mut HashMap<String, Reached>) {
         if let Some(known) = reached.get_mut(&self.machine) {
-            known.trying = None;
+            known.gives_up_its_try();
         }
         self.connections.tried.notify_all();
     }
@@ -80,7 +80,7 @@ impl Connections {
             .get_mut(machine)
             .expect("a machine is known before it is tried");
         let number = self.tries.fetch_add(1, Ordering::Relaxed);
-        known.trying = Some(Trying::Unanswered(number));
+        known.begins_a_try(number);
 
         Try {
             connections: Arc::clone(self),
@@ -104,7 +104,10 @@ impl Connections {
             reached
                 .get_mut(&trying.machine)
                 .expect("a machine stays known while it is tried")
-                .last_connection = Some(Arc::clone(connection));
+                .standing = Standing::Connected {
+                connection: Arc::clone(connection),
+                unused: true,
+            };
         }
         trying.ends_under(&mut reached);
 
@@ -219,8 +222,8 @@ impl Connections {
         let known = reached
             .get_mut(machine)
             .expect("a machine stays known while it is tried");
-        let was_not_connected = std::mem::take(&mut known.lost);
-        known.trying = Some(Trying::Answered);
+        let was_not_connected = known.is_lost();
+        known.mark_answered();
         let open = known.open.all();
         drop(reached);
 
@@ -232,19 +235,17 @@ impl Connections {
     /// now on, as after a try that failed: `tell` is told so, with no reason since
     /// the try may yet be answered, and each request that waited for the try is
     /// rejected. All under one hold of the lock, so no request made once the
-    /// window was told waits. A try that is over, or that a server has answered,
-    /// is none that keeps the window waiting.
+    /// window was told waits.
     fn out_of_grace(&self, machine: &str, number: u64, tell: &Tell) {
         let mut reached = self.reached.lock().unwrap();
         let Some(known) = reached.get_mut(machine) else {
             return;
         };
 
-        if !known.is_kept_waiting_by(number) {
+        if !known.outlasts_its_grace(number) {
             return;
         }
 
-        known.lost = true;
         tell(Notice::not_connected(machine, None));
         drop(reached);
         self.tried.notify_all();

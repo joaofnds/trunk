@@ -75,12 +75,12 @@ fn closes_what_cannot_be_reached(
         return false;
     };
 
-    if !known.lost || !request.closes() {
+    if !known.is_lost() || !request.closes() {
         return false;
     }
 
     known.open.keep(request);
-    if known.trying.is_none() && known.open.is_empty() {
+    if !known.is_being_tried() && known.open.is_empty() {
         reached.remove(&request.machine);
         tell(Notice::connected(&request.machine));
     }

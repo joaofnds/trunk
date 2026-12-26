@@ -5,7 +5,7 @@ use serde_json::{Map, json};
 use tauri::ipc::InvokeBody;
 
 use super::connection::{Connection, rejection};
-use super::reached::Reached;
+use super::reached::{Reached, Standing};
 use super::refused::not_connected;
 use super::*;
 
@@ -28,7 +28,10 @@ impl DeltaNotAnswering {
     fn just_ended() -> Self {
         let delta = Self::never_reached();
         let ended = Reached {
-            last_connection: Some(Arc::new(Connection::ended())),
+            standing: Standing::Connected {
+                connection: Arc::new(Connection::ended()),
+                unused: false,
+            },
             ..Reached::default()
         };
         ended.open.keep(&request("open_repo"));

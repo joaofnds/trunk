@@ -6,56 +6,68 @@ use super::open_repositories::OpenRepositories;
 
 pub(super) type Locked<'a> = MutexGuard<'a, HashMap<String, Reached>>;
 
-/// A machine's connection, and the repositories the window has opened there. A
-/// server holds a repository only once it was asked to open it, and leaves out of
+/// Where this Trunk stands with a machine, and the repositories the window has opened
+/// there. A server holds a repository only once it was asked to open it, and leaves out of
 /// its graph only the refs it was told to hide, so the connection that replaces one
 /// that ended opens them again and hides in each what the window hid.
 #[derive(Default)]
 pub(super) struct Reached {
-    pub(super) last_connection: Option<Arc<Connection>>,
+    pub(super) standing: Standing,
     pub(super) open: OpenRepositories,
-    /// The connection ended with repositories open and none could be made in its
-    /// place, or none was within the grace of the try at making one, and the window
-    /// was told so. A request is rejected where it is made from then on, and once
-    /// no try is under way only `Connections::reconnect` makes one. It holds until a
-    /// server there sends its first message, which is before that server has
-    /// opened the repositories and before the window is told the machine is
-    /// connected.
-    pub(super) lost: bool,
-    /// The connection was made with no request waiting for it, and the window has
-    /// sent none on it since. When such a connection ends it is not made again at
-    /// once, so a server that ends as soon as it starts is not started over and over
-    /// with nothing between two starts.
-    pub(super) unused: bool,
-    /// A try at connecting to the machine is under way. The lock on the machines
-    /// is let go for as long as a try waits for its connection, so that a machine
-    /// that does not answer holds up nothing for another, and this says meanwhile
-    /// that the machine has no connection to hand out and that no second try is to
-    /// be made.
-    /// A request for a machine that is not connected is answered at once all the
-    /// same, until the try has heard from a server there. Any other request for the
-    /// machine waits for the try to be over, and so does the thread that read the
-    /// machine's last connection.
-    pub(super) trying: Option<Trying>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Trying {
-    Unanswered(u64),
-    Answered,
+#[derive(Default)]
+pub(super) enum Standing {
+    #[default]
+    Idle,
+    /// The try numbered `number` waits for a server there. The lock on the machines is let
+    /// go for as long as it does, so that a machine that does not answer holds up nothing
+    /// for another. A request for the machine waits for the try to be over, unless the
+    /// window was `told_lost`, when it is rejected where it is made.
+    Connecting { number: u64, told_lost: bool },
+    /// A server there sent its first message, and the try has it open the repositories
+    /// again. Each request waits for the try to be over, so one the window makes when it
+    /// hears the server was replaced is sent on the new connection.
+    Reopening,
+    /// The connection may have ended with nothing done about it yet. While it is `unused`,
+    /// the window has sent no request on it, and when it ends it is not made again at once,
+    /// so a server that ends as soon as it starts is not started over and over with nothing
+    /// between two starts.
+    Connected {
+        connection: Arc<Connection>,
+        unused: bool,
+    },
+    /// The connection ended with repositories open and none could be made in its place, and
+    /// the window was told so. A request is rejected where it is made, and only
+    /// `Connections::reconnect` tries again.
+    Lost,
 }
 
 impl Reached {
+    pub(super) const fn is_lost(&self) -> bool {
+        matches!(
+            self.standing,
+            Standing::Lost
+                | Standing::Connecting {
+                    told_lost: true,
+                    ..
+                }
+        )
+    }
+
+    pub(super) const fn is_being_tried(&self) -> bool {
+        matches!(
+            self.standing,
+            Standing::Connecting { .. } | Standing::Reopening
+        )
+    }
+
     pub(super) const fn keeps_a_request(&self) -> bool {
-        self.trying.is_some() && !self.lost
+        self.is_being_tried() && !self.is_lost()
     }
 
     pub(super) const fn may_be_tried_again(&self) -> bool {
-        self.lost && self.trying.is_none()
-    }
-
-    pub(super) fn is_kept_waiting_by(&self, number: u64) -> bool {
-        self.trying == Some(Trying::Unanswered(number)) && !self.lost && !self.open.is_empty()
+        matches!(self.standing, Standing::Lost)
     }
 
     pub(super) fn ended_with_repositories_open(&self) -> bool {
@@ -65,8 +77,55 @@ impl Reached {
     /// The connection a request is sent on. `None` when none was made yet and when
     /// the last one has ended.
     pub(super) fn connection(&self) -> Option<Arc<Connection>> {
-        self.last_connection
-            .clone()
-            .filter(|connection| !connection.has_ended())
+        match &self.standing {
+            Standing::Connected { connection, .. } if !connection.has_ended() => {
+                Some(Arc::clone(connection))
+            }
+            _ => None,
+        }
+    }
+
+    pub(super) fn begins_a_try(&mut self, number: u64) {
+        self.standing = Standing::Connecting {
+            number,
+            told_lost: self.is_lost(),
+        };
+    }
+
+    /// Whether the try numbered `number` is lost from now on, for having kept the window
+    /// waiting too long. A try that is over, or that a server has answered, is none that
+    /// keeps the window waiting.
+    pub(super) fn outlasts_its_grace(&mut self, number: u64) -> bool {
+        match &mut self.standing {
+            Standing::Connecting {
+                number: under_way,
+                told_lost,
+            } if *under_way == number && !*told_lost && !self.open.is_empty() => {
+                *told_lost = true;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    pub(super) fn mark_answered(&mut self) {
+        self.standing = Standing::Reopening;
+    }
+
+    /// The machine as it stood before a try that made no connection.
+    pub(super) fn gives_up_its_try(&mut self) {
+        if self.is_being_tried() {
+            self.standing = if self.is_lost() {
+                Standing::Lost
+            } else {
+                Standing::Idle
+            };
+        }
+    }
+
+    pub(super) const fn mark_used(&mut self) {
+        if let Standing::Connected { unused, .. } = &mut self.standing {
+            *unused = false;
+        }
     }
 }
