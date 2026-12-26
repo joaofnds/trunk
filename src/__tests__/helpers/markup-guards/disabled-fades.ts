@@ -1,4 +1,4 @@
-import { drawnClasses } from "./drawn-attributes.js";
+import { drawnClasses } from "./drawn-elements.js";
 
 const FADE = /(?:^|:)(?:[a-z-]*-)?disabled:(?:.*:)?opacity-/;
 

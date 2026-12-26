@@ -1,7 +1,5 @@
-import { parse } from "svelte/compiler";
 import { lineAt, withoutComments } from "../../../../scripts/source-text.js";
-import { scope, words } from "./class-strings.js";
-import { elementsIn, lineOf } from "./markup-tree.js";
+import { drawnElements } from "./drawn-elements.js";
 
 const STATE_HUE =
 	/var\(--(?:[\w-]*-)?(?:accent|warning|warn|danger|err|success|ok|info|diff-add|diff-delete|lane)(?:-[\w-]*)?\)/;
@@ -77,25 +75,13 @@ export function oneEdgeRules(text: string): string[] {
 }
 
 export function oneEdgeClasses(source: string): string[] {
-	const ast = parse(source, { modern: true });
-	const bindings = scope(ast.module, ast.instance);
-	const elements = elementsIn(ast.fragment);
-
-	return elements.flatMap((element) => {
-		const drawn = element.attributes.flatMap((attribute) => {
-			if (attribute.type === "ClassDirective") return [attribute.name];
-
-			if (attribute.type === "Attribute" && attribute.name === "class") {
-				return words(attribute.value, bindings);
-			}
-
-			return [];
-		});
-		const bare = drawn.map((word) => word.slice(word.lastIndexOf(":") + 1));
+	return drawnElements(source).flatMap((element) => {
+		const bare = element.classes.map((word) =>
+			word.slice(word.lastIndexOf(":") + 1),
+		);
 		const side = bare.find((word) => SIDE_WIDTH.test(word));
 		const hue = bare.find((word) => STATE_BORDER.test(word));
-		return side && hue
-			? [`<${element.name}> ${side} ${hue} at line ${lineOf(source, element)}`]
-			: [];
+
+		return side && hue ? [element.offence(side, hue)] : [];
 	});
 }

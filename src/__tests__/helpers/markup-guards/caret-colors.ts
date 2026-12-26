@@ -1,13 +1,13 @@
 import { cssOf } from "../../../../scripts/frontend-sources.js";
-import { drawnAttributes, drawnClasses } from "./drawn-attributes.js";
+import { drawnClasses, drawnElements } from "./drawn-elements.js";
 
 const CARET_UTILITY = /(?:^|:)caret-/;
 const TEXT_CARET = /(?:^|:)caret-text$/;
 const CARET_DECLARATION = /caret-color\s*:\s*([^;}]+)/g;
 
 export function caretColors(source: string): string[] {
-	const directives = drawnAttributes(source)
-		.attributes.filter((attribute) => attribute.type === "StyleDirective")
+	const directives = drawnElements(source)
+		.flatMap((element) => element.styleDirectives)
 		.filter((directive) => directive.name === "caret-color")
 		.map((directive) => `style:${directive.name}`);
 	const utilities = drawnClasses(source).filter(

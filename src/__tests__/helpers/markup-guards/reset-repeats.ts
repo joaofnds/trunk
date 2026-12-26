@@ -1,4 +1,4 @@
-import { drawnClasses } from "./drawn-attributes.js";
+import { drawnClasses } from "./drawn-elements.js";
 
 const NOTHING_LEFT_TO_SET =
 	/^(?:[mp][trblxyse]?-0|border-(?:0|none)|list-none)$/;

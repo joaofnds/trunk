@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { type AST, parse } from "svelte/compiler";
-import { OPAQUE, UNREAD, words } from "./class-strings.js";
-import { drawnAttributes } from "./drawn-attributes.js";
+import { OPAQUE, UNREAD } from "./class-strings.js";
+import { drawnElements } from "./drawn-elements.js";
 import { descendants, type Node } from "./markup-tree.js";
 import { files, root, stylesheets, stylesOf } from "./source-files.js";
 import { utility } from "./theme-utilities.js";
@@ -54,19 +54,12 @@ function declaredClasses(source: string): Set<string> {
 
 export function classOffences(source: string): string[] {
 	const declared = declaredClasses(source);
-	const { attributes, bindings } = drawnAttributes(source);
-	const offences = attributes.flatMap((attribute) => {
-		if (attribute.type === "ClassDirective") {
-			const { name } = attribute;
-			return vouchedFor(name, declared) ? [] : [`class:${name}`];
-		}
-
-		if (attribute.type !== "Attribute" || attribute.name !== "class") return [];
-
-		return words(attribute.value, bindings).flatMap((word) =>
-			wordOffences(word, declared),
-		);
-	});
+	const offences = drawnElements(source).flatMap((element) => [
+		...element.classWords.flatMap((word) => wordOffences(word, declared)),
+		...element.classDirectives
+			.filter((name) => !vouchedFor(name, declared))
+			.map((name) => `class:${name}`),
+	]);
 
 	return Array.from(new Set(offences));
 }

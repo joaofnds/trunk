@@ -1,8 +1,6 @@
-import { parse } from "svelte/compiler";
 import { lineAt } from "../../../../scripts/source-text.js";
-import { scope, words } from "./class-strings.js";
 import { DECLARATION, RULE } from "./css-rules.js";
-import { elementsIn, lineOf } from "./markup-tree.js";
+import { drawnElements } from "./drawn-elements.js";
 
 const STATE_VARIANT =
 	/^(?:(?:group|peer)-)?(?:hover|aria-selected|aria-pressed|aria-current|data-highlighted|data-selected)$/;
@@ -10,27 +8,20 @@ const ACCENT_UTILITY =
 	/^(?:bg|text|border(?:-[lrtbxyse])?|ring|outline|divide|fill|stroke|decoration|shadow)-(?:[\w-]*-)?(?:on-)?accent(?:-[\w-]+)?$/;
 
 export function accentStateClasses(source: string): string[] {
-	const ast = parse(source, { modern: true });
-	const bindings = scope(ast.module, ast.instance);
-	const elements = elementsIn(ast.fragment);
+	return drawnElements(source).flatMap((element) =>
+		element.classWords
+			.filter(paintsAStateInTheAccent)
+			.map((word) => element.offence(word)),
+	);
+}
 
-	return elements.flatMap((element) =>
-		element.attributes
-			.filter((attribute) => attribute.type === "Attribute")
-			.filter((attribute) => attribute.name === "class")
-			.flatMap((attribute) => words(attribute.value, bindings))
-			.filter((word) => {
-				const variants = word.split(":");
-				const utility = variants.pop() ?? "";
-				return (
-					ACCENT_UTILITY.test(utility) &&
-					variants.some((variant) => STATE_VARIANT.test(variant))
-				);
-			})
-			.map(
-				(word) =>
-					`<${element.name}> ${word} at line ${lineOf(source, element)}`,
-			),
+function paintsAStateInTheAccent(word: string): boolean {
+	const variants = word.split(":");
+	const utility = variants.pop() ?? "";
+
+	return (
+		ACCENT_UTILITY.test(utility) &&
+		variants.some((variant) => STATE_VARIANT.test(variant))
 	);
 }
 

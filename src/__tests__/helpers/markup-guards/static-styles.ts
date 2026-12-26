@@ -1,9 +1,9 @@
-import { drawnAttributes } from "./drawn-attributes.js";
+import { drawnElements } from "./drawn-elements.js";
 import { isStatic } from "./markup-tree.js";
 
 export function staticStyleDirectives(source: string): string[] {
-	return drawnAttributes(source)
-		.attributes.filter((attribute) => attribute.type === "StyleDirective")
+	return drawnElements(source)
+		.flatMap((element) => element.styleDirectives)
 		.filter(
 			(directive) =>
 				!directive.name.startsWith("--") && isStatic(directive.value),
