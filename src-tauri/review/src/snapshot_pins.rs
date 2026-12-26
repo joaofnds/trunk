@@ -119,6 +119,18 @@ pub fn sweep(store: &Store, repo_path: &Path, now: i64) -> Result<usize, TrunkEr
     })
 }
 
+/// [`sweep`] after other work that is already stored, so a sweep that fails is reported to
+/// stderr and the next one tries again.
+pub fn sweep_or_report(store: &Store, repo_path: &Path, now: i64) {
+    if let Err(error) = sweep(store, repo_path, now) {
+        eprintln!(
+            "snapshot pin sweep failed for {}: {}",
+            repo_path.display(),
+            error.message
+        );
+    }
+}
+
 fn finished_with(
     conn: &Connection,
     repo_path: &Path,

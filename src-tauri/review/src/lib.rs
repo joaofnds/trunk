@@ -3,6 +3,7 @@ pub mod channel;
 pub mod commit_set;
 pub mod content_pin;
 pub mod contents;
+pub mod deletion;
 pub mod delivery;
 pub mod doc;
 pub mod follow;

@@ -2,7 +2,7 @@ use trunk_lib::commands::review::sweep_once;
 use trunk_lib::state::SweptRepos;
 use trunk_review::snapshot::SnapshotKind;
 use trunk_review::submission::submit;
-use trunk_review::{reviewdb, snapshot_pins};
+use trunk_review::{deletion, reviewdb, snapshot_pins};
 
 use crate::reviewdb::fixtures::anchored_threads::SWEEP_NOW;
 use crate::reviewdb::fixtures::comments::submission;
@@ -109,6 +109,19 @@ fn the_sweep_reclaims_a_pin_whose_review_was_deleted() {
     repo.delete_review();
 
     repo.sweep(1_002);
+
+    assert!(!repo.is_pinned(anchored));
+}
+
+#[test]
+fn deleting_a_review_reclaims_the_pin_only_its_thread_kept() {
+    let repo = ReviewRepo::new();
+    let anchored = repo.snapshot("edit 1", 1_000);
+    repo.comment_on(anchored, 1_000);
+    repo.snapshot("edit 2", 1_001);
+    let review_id = only_review(&repo.store, &repo.canonical).id;
+
+    deletion::delete_review(&repo.store, &repo.canonical, &review_id, 1_002).unwrap();
 
     assert!(!repo.is_pinned(anchored));
 }

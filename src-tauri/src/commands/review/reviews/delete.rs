@@ -1,10 +1,10 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
+use trunk_review::deletion;
 use trunk_review::reviewdb::ids::ReviewId;
-use trunk_review::reviewdb::reviews;
+use trunk_review::reviewdb::now_secs;
 
 use crate::commands::review::repo_reviews::RepoReviews;
-use crate::commands::review::snapshots::sweep;
 use crate::repo_path::RepoPath;
 
 #[tauri::command]
@@ -14,15 +14,8 @@ pub(crate) async fn delete_review<R: Runtime>(
     review_id: ReviewId,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    let repo_reviews = RepoReviews::open(&activity, &app, &path).await?;
-
-    repo_reviews
-        .change(move |store, repo| {
-            store.write(|tx| reviews::delete(tx, repo, &review_id))?;
-            // The deleted threads were what kept their snapshots' pins.
-            sweep(store, repo);
-
-            Ok(())
-        })
+    RepoReviews::open(&activity, &app, &path)
+        .await?
+        .change(move |store, repo| deletion::delete_review(store, repo, &review_id, now_secs()))
         .await
 }

@@ -7,18 +7,6 @@ use crate::state::SweptRepos;
 
 pub fn sweep_once(store: &Store, repo: &Path, swept: &SweptRepos) {
     if swept.claim(repo) {
-        sweep(store, repo);
-    }
-}
-
-/// Sweep the repository's snapshot pins, reporting a failure to stderr, since the command
-/// the sweep rides on has done its own work by then.
-pub(in crate::commands::review) fn sweep(store: &Store, repo: &Path) {
-    if let Err(error) = snapshot_pins::sweep(store, repo, now_secs()) {
-        eprintln!(
-            "snapshot pin sweep failed for {}: {}",
-            repo.display(),
-            error.message
-        );
+        snapshot_pins::sweep_or_report(store, repo, now_secs());
     }
 }
