@@ -1,7 +1,8 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import { findDiffMatches } from "../../lib/diff/diff-find.js";
+import { type DiffMatch, findDiffMatches } from "../../lib/diff/diff-find.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
+import { FoundPlace } from "../../lib/found-place.svelte.js";
 import SearchBar from "../SearchBar.svelte";
 
 interface Props {
@@ -19,23 +20,16 @@ let open = $derived.by(() => {
 });
 let bar = $state<SearchBar | null>(null);
 let previousFocus: HTMLElement | null = null;
-let query = $state("");
-let ordinal = $state(0);
-const results = $derived(
-	open && enabled && source && query
-		? findDiffMatches(source.searchRows(), query)
-		: null,
+const place = new FoundPlace<DiffMatch>((query) =>
+	open && enabled && source ? findDiffMatches(source.searchRows(), query) : [],
 );
-const total = $derived(results?.length ?? 0);
-const index = $derived(Math.min(ordinal, Math.max(0, total - 1)));
-const match = $derived(results?.at(index) ?? null);
-const row = $derived(match?.row);
-const side = $derived(match?.side);
-const start = $derived(match?.start);
-const end = $derived(match?.end);
+const row = $derived(place.match?.row);
+const side = $derived(place.match?.side);
+const start = $derived(place.match?.start);
+const end = $derived(place.match?.end);
 
 export function currentMatch() {
-	return match;
+	return place.match;
 }
 
 export function openFind() {
@@ -50,7 +44,7 @@ export function openFind() {
 		document.activeElement instanceof HTMLElement
 			? document.activeElement
 			: null;
-	changeQuery("");
+	place.lookFor("");
 	open = true;
 }
 
@@ -69,16 +63,13 @@ function avoidCoveringMatch(mark: HTMLElement) {
 	bar?.avoidCovering(mark, mark.closest(".split-window"));
 }
 
-function changeQuery(value: string) {
-	query = value;
-	ordinal = 0;
-}
-
-function step(direction: number) {
-	if (total === 1 && match) {
-		source?.revealSearchRow(match.row, avoidCoveringMatch);
-	} else if (total > 1) {
-		ordinal = (index + direction + total) % total;
+/** Stepping stays on a match that is alone, which the reader may have scrolled
+ *  away from. */
+function step(by: 1 | -1) {
+	if (place.total === 1 && row !== undefined) {
+		source?.revealSearchRow(row, avoidCoveringMatch);
+	} else {
+		place.step(by);
 	}
 }
 
@@ -101,11 +92,11 @@ export function closeFind(): boolean {
 		bind:this={bar}
 		placeholder="Find in diff…"
 		animate={false}
-		{query}
-		currentIndex={index}
-		totalMatches={total}
+		query={place.query}
+		currentIndex={place.index}
+		totalMatches={place.total}
 		searching={false}
-		onquerychange={changeQuery}
+		onquerychange={place.lookFor}
 		onprev={() => step(-1)}
 		onnext={() => step(1)}
 		onclose={closeFind}
