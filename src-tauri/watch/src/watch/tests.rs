@@ -96,7 +96,7 @@ fn a_watch_registers_the_worktree() {
     });
 
     assert!(watch.is_ok());
-    assert_eq!(registered, [dir.path()]);
+    assert_eq!(registered, [dir.path().canonicalize().unwrap()]);
 }
 
 mod when_it_cannot_start {

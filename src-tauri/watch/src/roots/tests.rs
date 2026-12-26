@@ -25,6 +25,18 @@ fn a_repository_is_watched_at_its_worktree_alone_when_git_lives_inside_it() {
 }
 
 #[test]
+fn a_repository_reached_through_a_symlink_is_watched_where_its_git_directory_resolves() {
+    let (_dir, repo, root) = committed();
+    let links = TempDir::new().unwrap();
+    let link = links.path().join("link");
+    std::os::unix::fs::symlink(&root, &link).unwrap();
+
+    let watched = watched_paths(&link, &GitDirs::of(&repo).unwrap()).unwrap();
+
+    assert_eq!(watched, [root]);
+}
+
+#[test]
 fn a_linked_worktree_is_watched_with_the_git_directory_it_shares() {
     let (dir, repo, _) = committed();
     let linked_dir = TempDir::new().unwrap();
@@ -35,7 +47,7 @@ fn a_linked_worktree_is_watched_with_the_git_directory_it_shares() {
 
     let watched = watched_paths(&linked_root, &GitDirs::of(&linked).unwrap()).unwrap();
 
-    assert_eq!(watched, [linked_root, common]);
+    assert_eq!(watched, [linked_root.canonicalize().unwrap(), common]);
 }
 
 fn worktree_with_its_git_directory_apart() -> (TempDir, TempDir, PathBuf, PathBuf, PathBuf) {
@@ -67,7 +79,7 @@ fn a_worktree_whose_git_directory_lies_apart_is_watched_there_too() {
 
     let watched = watched_paths(&root, &GitDirs::of(&repo).unwrap()).unwrap();
 
-    assert_eq!(watched, [root, common, private]);
+    assert_eq!(watched, [root.canonicalize().unwrap(), common, private]);
 }
 
 #[test]
