@@ -3,43 +3,28 @@ use trunk_review::reviewdb;
 use trunk_review::test_review::mark_stale;
 
 use crate::common::context::TestContext;
-use crate::reviews::following::fixtures::clones::{
-    behind_upstream, commented_then_pulled_with_rebase,
-};
-use crate::reviews::following::fixtures::comments::{comment_on, thread};
-
-fn behind_the_stores_back(ctx: &TestContext, sql: &str) {
-    rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE))
-        .unwrap()
-        .execute_batch(sql)
-        .unwrap();
-}
+use crate::reviews::fixtures::stored::Stored;
 
 #[test]
 fn a_thread_written_on_a_commit_that_already_left_the_graph_follows_on_the_next_recheck() {
-    let ctx = behind_upstream();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let written_on = commented_then_pulled_with_rebase(&ctx, &store);
-    let review = ctx.review();
+    let repo = Stored::behind_upstream();
+    let written_on = repo.pull_with_rebase_after_a_comment();
+    let review = repo.ctx.review();
     review.wait_for_background_work();
-    let late = comment_on(&store, &ctx, written_on);
+    let late = repo.comment_on_the_fourth_line(written_on);
 
     review.refresh_staleness().unwrap();
 
-    assert_eq!(
-        thread(&store, &ctx, &late).anchor.unwrap().commit_oid,
-        ctx.id_of("HEAD")
-    );
+    assert_eq!(repo.commit_of(&late), repo.ctx.id_of("HEAD"));
 }
 
 #[test]
 fn the_narrower_ref_recheck_announces_the_follow_it_makes() {
-    let ctx = behind_upstream();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let written_on = commented_then_pulled_with_rebase(&ctx, &store);
-    let review = ctx.review();
+    let repo = Stored::behind_upstream();
+    let written_on = repo.pull_with_rebase_after_a_comment();
+    let review = repo.ctx.review();
     review.wait_for_background_work();
-    let late = comment_on(&store, &ctx, written_on);
+    let late = repo.comment_on_the_fourth_line(written_on);
     let announced = review.announcements();
 
     review.refresh_ref_staleness().unwrap();
@@ -47,76 +32,78 @@ fn the_narrower_ref_recheck_announces_the_follow_it_makes() {
     announced
         .try_recv()
         .expect("the ref recheck returned before announcing its follow");
-    assert_eq!(
-        thread(&store, &ctx, &late).anchor.unwrap().commit_oid,
-        ctx.id_of("HEAD")
-    );
+    assert_eq!(repo.commit_of(&late), repo.ctx.id_of("HEAD"));
 }
 
 #[test]
 fn a_follow_decided_on_a_graph_older_than_the_published_one_moves_nothing() {
-    let ctx = behind_upstream();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let review = ctx.review();
+    let repo = Stored::behind_upstream();
+    let review = repo.ctx.review();
     let before_the_pull = review.published_graph();
-    commented_then_pulled_with_rebase(&ctx, &store);
+    repo.pull_with_rebase_after_a_comment();
     review.refresh_graph();
     review.wait_for_background_work();
 
-    let moved = review.follow_against(&store, &before_the_pull);
+    let moved = review.follow_against(&repo, &before_the_pull);
 
     assert_eq!(moved, 0);
 }
 
-#[test]
-fn a_follow_that_fails_still_lets_the_recheck_clear_a_stale_marker() {
-    let ctx = behind_upstream();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let written_on = ctx.id_of("HEAD");
-    let id = comment_on(&store, &ctx, written_on);
-    mark_stale(&store, &id);
-    behind_the_stores_back(
-        &ctx,
-        "ALTER TABLE thread_follows RENAME TO thread_follows_gone;",
-    );
-    git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
-    let review = ctx.review();
+mod when_a_follow_fails {
+    use super::*;
 
-    review.refresh_staleness().unwrap();
+    fn behind_the_stores_back(repo: &Stored, sql: &str) {
+        rusqlite::Connection::open(repo.ctx.data_dir().join(reviewdb::DB_FILE))
+            .unwrap()
+            .execute_batch(sql)
+            .unwrap();
+    }
 
-    behind_the_stores_back(
-        &ctx,
-        "ALTER TABLE thread_follows_gone RENAME TO thread_follows;",
-    );
-    let unmoved = thread(&store, &ctx, &id);
-    assert_eq!(unmoved.anchor.unwrap().commit_oid, written_on);
-    assert!(!unmoved.stale);
+    #[test]
+    fn the_recheck_still_clears_a_stale_marker() {
+        let repo = Stored::behind_upstream();
+        let written_on = repo.ctx.id_of("HEAD");
+        let thread = repo.comment_on_the_fourth_line(written_on);
+        mark_stale(&repo.store, &thread);
+        behind_the_stores_back(
+            &repo,
+            "ALTER TABLE thread_follows RENAME TO thread_follows_gone;",
+        );
+        repo.pull_with_rebase();
+
+        repo.ctx.review().refresh_staleness().unwrap();
+
+        behind_the_stores_back(
+            &repo,
+            "ALTER TABLE thread_follows_gone RENAME TO thread_follows;",
+        );
+        assert_eq!(repo.commit_of(&thread), written_on);
+        assert!(!repo.is_stale(&thread));
+    }
 }
 
 #[test]
 fn a_commit_only_a_hidden_branch_reaches_keeps_its_threads_beside_its_cherry_pick() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one\ntwo\nthree\n")
-        .with_commit("base")
-        .with_branch("side")
-        .with_file("b.txt", "b\n")
-        .with_commit("main moves on")
-        .checkout("side")
-        .with_file("a.txt", "one\ntwo\nthree\nfour\n")
-        .with_commit("local adds four")
-        .checkout("main")
-        .build();
-    let on_side = ctx.id_of("side");
-    git(ctx.repo_path(), &["cherry-pick", "side"]);
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let id = comment_on(&store, &ctx, on_side);
-    let review = ctx.review();
+    let repo = Stored::over(
+        TestContext::builder()
+            .with_file("a.txt", "one\ntwo\nthree\n")
+            .with_commit("base")
+            .with_branch("side")
+            .with_file("b.txt", "b\n")
+            .with_commit("main moves on")
+            .checkout("side")
+            .with_file("a.txt", "one\ntwo\nthree\nfour\n")
+            .with_commit("local adds four")
+            .checkout("main")
+            .build(),
+    );
+    let on_side = repo.ctx.id_of("side");
+    git(repo.ctx.repo_path(), &["cherry-pick", "side"]);
+    let thread = repo.comment_on_the_fourth_line(on_side);
+    let review = repo.ctx.review();
     review.hide_ref("refs/heads/side");
 
     review.refresh_staleness().unwrap();
 
-    assert_eq!(
-        thread(&store, &ctx, &id).anchor.unwrap().commit_oid,
-        on_side
-    );
+    assert_eq!(repo.commit_of(&thread), on_side);
 }

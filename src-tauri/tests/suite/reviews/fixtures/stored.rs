@@ -11,7 +11,7 @@ use trunk_review::test_review::Comment;
 
 use crate::common::context::TestContext;
 
-/// A repository with one commit, and the store the app reads its reviews from.
+/// A repository and the store the app reads its reviews from.
 pub(crate) struct Stored {
     pub(crate) ctx: TestContext,
     pub(crate) store: Store,
@@ -20,10 +20,15 @@ pub(crate) struct Stored {
 
 impl Stored {
     pub(crate) fn new() -> Self {
-        let ctx = TestContext::builder()
-            .with_file("a.txt", "one")
-            .with_commit("the commit under review")
-            .build();
+        Self::over(
+            TestContext::builder()
+                .with_file("a.txt", "one")
+                .with_commit("the commit under review")
+                .build(),
+        )
+    }
+
+    pub(crate) fn over(ctx: TestContext) -> Self {
         let store = reviewdb::open(ctx.data_dir()).unwrap();
         let canonical = ctx.repo_path().canonicalize().unwrap();
 

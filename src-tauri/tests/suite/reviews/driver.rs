@@ -23,6 +23,7 @@ pub(crate) use answers::{ReviewContents, Reviews, Thread};
 
 use crate::common::application::{ApplicationHarness, invoke};
 use crate::common::context::TestContext;
+use crate::reviews::fixtures::stored::Stored;
 
 pub(crate) struct ReviewDriver<'a> {
     ctx: &'a TestContext,
@@ -232,16 +233,10 @@ impl ReviewDriver<'_> {
             .unwrap()
     }
 
-    pub(crate) fn follow_against(
-        &self,
-        store: &reviewdb::Store,
-        published: &GraphSnapshot,
-    ) -> usize {
-        let canonical = self.ctx.repo_path().canonicalize().unwrap();
-
+    pub(crate) fn follow_against(&self, repo: &Stored, published: &GraphSnapshot) -> usize {
         follow_rewritten_commits(
-            store,
-            &canonical,
+            &repo.store,
+            &repo.canonical,
             self.ctx.path(),
             Some(published),
             &self.application.app().state::<PublishedGraphs>(),

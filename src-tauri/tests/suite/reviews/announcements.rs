@@ -1,6 +1,7 @@
 use trunk_review::reviewdb;
 
 use crate::common::context::TestContext;
+use crate::reviews::fixtures::stored::Stored;
 
 #[test]
 fn a_new_comment_is_announced() {
@@ -54,15 +55,14 @@ mod when_a_reply_was_already_seen {
 
     #[test]
     fn marking_it_again_leaves_the_store_revision_other_windows_poll() {
-        let ctx = TestContext::new_empty();
-        let review = ctx.review();
+        let repo = Stored::over(TestContext::new_empty());
+        let review = repo.ctx.review();
         let replies = [review.comment_an_agent_answers()];
         review.mark_replies_seen(&replies).unwrap();
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        let before = store.read(reviewdb::revision).unwrap();
+        let before = repo.store.read(reviewdb::revision).unwrap();
 
         review.mark_replies_seen(&replies).unwrap();
 
-        assert_eq!(store.read(reviewdb::revision).unwrap(), before);
+        assert_eq!(repo.store.read(reviewdb::revision).unwrap(), before);
     }
 }
