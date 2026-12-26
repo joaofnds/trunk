@@ -25,48 +25,22 @@ if [ -z "$REASON" ]; then
 	exit 1
 fi
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CHANGELOG="$ROOT/docs/commit-graph-changelog.md"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+. scripts/record-accepted.sh
 
+CHANGELOG="docs/commit-graph-changelog.md"
 if [ ! -f "$CHANGELOG" ]; then
 	printf '# Commit graph: accepted layout changes\n\nEach entry records a deliberate change to the pinned layout, and why it was accepted.\nWritten by `scripts/graph-accept.sh`; see `.claude/rules/commit-graph.md`.\n' >"$CHANGELOG"
 fi
 
-# The layout the backend computes, and the render the frontend paints from it.
-# Both halves of the guarantee move together, so both are accepted under one reason.
-GOLDEN_DIRS=("src-tauri/git/graph-corpus/goldens" "src/__tests__/goldens/graph-render")
-
-# Content, not `git status`: a brand-new golden is untracked, so counting status
-# lines reports a change on every run and records a reason for nothing.
-fingerprint() {
-	local dir
-	for dir in "${GOLDEN_DIRS[@]}"; do
-		# Absent on the run that first creates it, which is not a drift signal.
-		[ -d "$ROOT/$dir" ] || continue
-		find "$ROOT/$dir" -type f \( -name '*.txt' -o -name '*.json' \) -exec shasum {} +
-	done | sed "s|$ROOT/||" | sort | shasum | cut -d' ' -f1
+# The layout the backend computes, then the render the frontend paints from it,
+# which reads the exports the first run rewrites. Both halves of the guarantee
+# move together, so both are accepted under one reason.
+accept_goldens() {
+	export TRUNK_ACCEPT_GRAPH_GOLDENS=1
+	scripts/graph-tests.sh matches_its_committed &&
+		bun run test -- --run src/components/graph/CommitGraph.render.test.ts
 }
 
-BEFORE="$(fingerprint)"
-
-TRUNK_ACCEPT_GRAPH_GOLDENS=1 "$ROOT/scripts/graph-tests.sh" matches_its_committed
-
-# After the exports, never before: the render goldens are taken from them.
-(
-	cd "$ROOT"
-	TRUNK_ACCEPT_GRAPH_GOLDENS=1 \
-		bun run test -- --run src/components/graph/CommitGraph.render.test.ts
-)
-
-if [ "$BEFORE" = "$(fingerprint)" ]; then
-	echo "no golden changed; nothing recorded." >&2
-	exit 0
-fi
-
-{
-	printf '\n## %s\n\n%s\n\nChanged goldens:\n\n' "$(date -u '+%Y-%m-%d')" "$REASON"
-	git -C "$ROOT" status --porcelain --untracked-files=all "${GOLDEN_DIRS[@]}" |
-		sed 's/^/    /'
-} >>"$CHANGELOG"
-
-printf '\nRecorded in %s\n' "${CHANGELOG#"$ROOT"/}"
+record_accepted goldens "$CHANGELOG" "$REASON" accept_goldens \
+	src-tauri/git/graph-corpus/goldens src/__tests__/goldens/graph-render
