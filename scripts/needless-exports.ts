@@ -1,6 +1,6 @@
 import { itemAt } from "../src/lib/item-at.js";
+import { withoutComments } from "./source-text.js";
 
-const COMMENT = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g;
 const NAME = /[A-Za-z_$][\w$]*/g;
 const EXPORTED =
 	/^\s*export (?:default )?(?:abstract |async )?(?:interface|type|const|let|enum|class|function\*?) ([A-Za-z_$][\w$]*)/gm;
@@ -10,7 +10,7 @@ export function needlessExports(
 ): string[] {
 	const code = Array.from(sources).map(([path, source]) => ({
 		path,
-		code: source.replace(COMMENT, ""),
+		code: withoutComments(source),
 	}));
 	const filesNaming = countFilesByName(code.map((file) => file.code));
 

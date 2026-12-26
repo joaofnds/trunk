@@ -1,15 +1,10 @@
 import { parse } from "svelte/compiler";
-import { descendants, type Node } from "./markup-tree.js";
+import { type Node, propsTaken } from "./markup-tree.js";
 
 /** The props a control takes by name, in order. `children` is what it holds
  *  rather than an option, and a rest element names nothing. */
 export function optionsTaken(source: string): string[] {
-	const ast = parse(source, { modern: true });
-
-	return descendants(ast.instance?.content, "VariableDeclarator")
-		.filter(({ init }) =>
-			descendants(init, "Identifier").some(({ name }) => name === "$props"),
-		)
+	return propsTaken(parse(source, { modern: true }))
 		.flatMap(
 			({ id }) => (id as { readonly properties?: Node[] }).properties ?? [],
 		)

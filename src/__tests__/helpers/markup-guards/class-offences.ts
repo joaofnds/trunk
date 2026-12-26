@@ -4,7 +4,7 @@ import { type AST, parse } from "svelte/compiler";
 import { OPAQUE, UNREAD, words } from "./class-strings.js";
 import { drawnAttributes } from "./drawn-attributes.js";
 import { descendants, type Node } from "./markup-tree.js";
-import { files, root, stripped } from "./source-files.js";
+import { files, root, stylesheets, stylesOf } from "./source-files.js";
 import { utility } from "./theme-utilities.js";
 
 /** Tailwind's variant anchors. `group` emits nothing itself; `group-hover:` reads it.
@@ -24,8 +24,8 @@ const hooks = new Set(
 	].flatMap((file) => selected(readFileSync(file, "utf8"))),
 );
 const globalClasses = new Set(
-	files(root, ".css").flatMap((file) =>
-		Array.from(stripped(file).matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)).map(
+	stylesheets.flatMap((file) =>
+		Array.from(stylesOf(file).matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)).map(
 			([, name]) => name,
 		),
 	),

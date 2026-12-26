@@ -1,6 +1,11 @@
-import { basename, dirname, join } from "node:path/posix";
+import { basename } from "node:path/posix";
 import { type AST, parse } from "svelte/compiler";
-import { descendants, type Node } from "./markup-tree.js";
+import {
+	descendants,
+	importedComponents,
+	type Node,
+	propsTaken,
+} from "./markup-tree.js";
 
 interface Drawing {
 	readonly component: string;
@@ -84,10 +89,7 @@ function ownMembers(type: Node): Node[] {
 }
 
 function inlineProps(ast: AST.Root): Node[] {
-	return descendants(ast.instance?.content, "VariableDeclarator")
-		.filter(({ init }) =>
-			descendants(init, "Identifier").some(({ name }) => name === "$props"),
-		)
+	return propsTaken(ast)
 		.flatMap(({ id }) =>
 			descendants((id as Node).typeAnnotation, "TSTypeLiteral"),
 		)
@@ -113,27 +115,6 @@ function drawingsIn(
 			spreads: drawn.attributes.some(({ type }) => type === "SpreadAttribute"),
 		};
 	});
-}
-
-function importedComponents(path: string, ast: AST.Root): Map<string, string> {
-	const imports = [ast.module, ast.instance].flatMap((script) =>
-		descendants(script?.content, "ImportDeclaration"),
-	);
-
-	return new Map(
-		imports
-			.map(({ source, specifiers }) => ({
-				from: String((source as Node).value),
-				specifiers: specifiers as readonly Node[],
-			}))
-			.filter(({ from }) => from.endsWith(".svelte"))
-			.flatMap(({ from, specifiers }) =>
-				specifiers.map((specifier): [string, string] => [
-					String((specifier.local as Node).name),
-					join(dirname(path), from),
-				]),
-			),
-	);
 }
 
 function onlyOneNamed(

@@ -1,8 +1,8 @@
 import { parse } from "svelte/compiler";
+import { lineAt } from "../../../../scripts/source-text.js";
 import { scope, words } from "./class-strings.js";
 import { DECLARATION, RULE } from "./css-rules.js";
 import { elementsIn, lineOf } from "./markup-tree.js";
-import { lineAt, withoutComments } from "./source-text.js";
 
 const STATE_VARIANT =
 	/^(?:(?:group|peer)-)?(?:hover|aria-selected|aria-pressed|aria-current|data-highlighted|data-selected)$/;
@@ -37,19 +37,8 @@ export function accentStateClasses(source: string): string[] {
 const STATE_SELECTOR =
 	/:hover|\[aria-(?:selected|pressed|current)|\[data-(?:highlighted|selected)|\.(?:[\w-]*-)?(?:selected|selection|cursor|current|highlighted|pressed)(?![\w])/;
 const ACCENT_VAR = /var\(--(?:color-)?(?:[\w-]*-)?(?:on-)?accent(?:-[\w-]*)?\)/;
-const STYLE_BLOCK = /<style[^>]*>([\s\S]*?)<\/style>/g;
 
-export function accentStateRules(text: string): string[] {
-	const styles = text.includes("<style")
-		? text.replace(/[^\n]/g, " ").split("")
-		: null;
-	if (styles !== null) {
-		for (const block of text.matchAll(STYLE_BLOCK)) {
-			const start = (block.index ?? 0) + block[0].indexOf(block[1]);
-			for (let i = 0; i < block[1].length; i++) styles[start + i] = block[1][i];
-		}
-	}
-	const css = withoutComments(styles?.join("") ?? text);
+export function accentStateRules(css: string): string[] {
 	const at = (index: number) => lineAt(css, index);
 
 	return Array.from(css.matchAll(RULE)).flatMap((rule) => {

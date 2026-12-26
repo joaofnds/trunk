@@ -1,4 +1,4 @@
-import { lineAt, withoutComments } from "./source-text.js";
+import { lineAt, withoutComments } from "../../../../scripts/source-text.js";
 
 const RAISED_SHADOW =
 	/(?<![\w-])shadow-(?:md|lg)(?![\w-])|var\(--shadow-(?:md|lg|1|2)\)/g;

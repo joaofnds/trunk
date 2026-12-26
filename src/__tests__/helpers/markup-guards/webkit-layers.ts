@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { relative } from "node:path";
 import { type AST, parse } from "svelte/compiler";
+import { cssOf } from "../../../../scripts/frontend-sources.js";
 import {
 	OPAQUE,
 	type Scope,
@@ -10,8 +11,13 @@ import {
 	words,
 } from "./class-strings.js";
 import { DECLARATION, RULE } from "./css-rules.js";
-import { elementsIn, isStatic, lineOf } from "./markup-tree.js";
-import { files, root, stripped } from "./source-files.js";
+import {
+	elementsIn,
+	importedComponents,
+	isStatic,
+	lineOf,
+} from "./markup-tree.js";
+import { root, stylesheets, stylesOf } from "./source-files.js";
 import { theme } from "./theme-utilities.js";
 
 /** What makes WebKit paint an element through a layer of its own. Inside an
@@ -64,9 +70,7 @@ function layeredClasses(css: string): Set<string> {
 	return names;
 }
 
-const globallyLayered = layeredClasses(
-	files(root, ".css").map(stripped).join("\n"),
-);
+const globallyLayered = layeredClasses(stylesheets.map(stylesOf).join("\n"));
 
 export type Read = (file: string) => string;
 export const readSource: Read = (file) => readFileSync(file, "utf8");
@@ -80,39 +84,15 @@ interface Drawing {
 	readonly imports: ReadonlyMap<string, string>;
 }
 
-function importedComponents(file: string, ast: AST.Root): Map<string, string> {
-	const imports = new Map<string, string>();
-	const statements = [ast.module, ast.instance].flatMap(
-		(script) => script?.content.body ?? [],
-	);
-	for (const statement of statements) {
-		if (statement.type !== "ImportDeclaration") continue;
-
-		const from = String(statement.source.value);
-		if (!from.startsWith(".") || !from.endsWith(".svelte")) continue;
-
-		const path = resolve(dirname(file), from);
-		for (const specifier of statement.specifiers) {
-			if (specifier.type === "ImportDefaultSpecifier") {
-				imports.set(specifier.local.name, path);
-			}
-		}
-	}
-	return imports;
-}
-
 function drawing(file: string, read: Read): Drawing {
 	const source = read(file);
 	const ast = parse(source, { modern: true });
-	const styles = ast.css
-		? source.slice(ast.css.content.start, ast.css.content.end)
-		: "";
 	return {
 		file,
 		source,
 		ast,
 		bindings: scope(ast.module, ast.instance),
-		layered: layeredClasses(styles),
+		layered: layeredClasses(cssOf(file, { source })),
 		imports: importedComponents(file, ast),
 	};
 }

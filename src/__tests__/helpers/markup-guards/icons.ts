@@ -1,6 +1,12 @@
 import { type AST, parse } from "svelte/compiler";
-import { descendants, isElement, lineOf, type Node } from "./markup-tree.js";
-import { lineAt, withoutComments } from "./source-text.js";
+import { lineAt, withoutComments } from "../../../../scripts/source-text.js";
+import {
+	defaultImportsIn,
+	descendants,
+	isElement,
+	lineOf,
+	type Node,
+} from "./markup-tree.js";
 
 /** Unicode's Geometric Shapes, Miscellaneous Symbols and Dingbats blocks, the
  *  triangles, circles, warning signs and check marks a component might type in
@@ -63,20 +69,9 @@ const FOLD_GLYPHS = new Set([
 ]);
 
 function foldGlyphNames(ast: AST.Root): Map<string, string> {
-	const names = new Map<string, string>();
-	for (const script of [ast.module, ast.instance]) {
-		for (const statement of script?.content.body ?? []) {
-			if (statement.type !== "ImportDeclaration") continue;
-
-			const from = String(statement.source.value);
-			if (!FOLD_GLYPHS.has(from)) continue;
-
-			for (const specifier of statement.specifiers) {
-				names.set(specifier.local.name, from);
-			}
-		}
-	}
-	return names;
+	return new Map(
+		defaultImportsIn(ast).filter(([, from]) => FOLD_GLYPHS.has(from)),
+	);
 }
 
 export function handDrawnFolds(source: string): string[] {

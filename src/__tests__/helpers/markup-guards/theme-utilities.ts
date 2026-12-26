@@ -1,15 +1,14 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
 import { __unstable__loadDesignSystem } from "tailwindcss";
-import { root, stripped } from "./source-files.js";
+import { root, stylesOf } from "./source-files.js";
 
 const require = createRequire(import.meta.url);
 
 /** The design system the app builds: Tailwind over theme.css and nothing else,
  *  so a class the reset removed generates no CSS here either. */
 export const theme = await __unstable__loadDesignSystem(
-	`@import "tailwindcss";\n${stripped(join(root, "theme.css"))}`,
+	`@import "tailwindcss";\n${stylesOf("theme.css")}`,
 	{
 		base: root,
 		loadStylesheet: async (id, base) => ({

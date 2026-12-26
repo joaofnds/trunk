@@ -1,6 +1,6 @@
 import { type AST, parse, parseCss } from "svelte/compiler";
+import { lineAt } from "../../../../scripts/source-text.js";
 import { descendants, type Node } from "./markup-tree.js";
-import { lineAt } from "./source-text.js";
 
 const LOOK = new Set([
 	"color",

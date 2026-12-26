@@ -34,14 +34,13 @@ import {
 	components,
 	root,
 	sourceOf,
-	stripped,
 	stylesheets,
+	stylesOf,
 } from "./__tests__/helpers/markup-guards/source-files.js";
 import { staticStyleDirectives } from "./__tests__/helpers/markup-guards/static-styles.js";
 import { textareasOnLabelLeading } from "./__tests__/helpers/markup-guards/textarea-leading.js";
 import { utility } from "./__tests__/helpers/markup-guards/theme-utilities.js";
 import {
-	componentStyle,
 	movesWithoutReducedForm,
 	ungatedTransitions,
 } from "./__tests__/helpers/markup-guards/ungated-motion.js";
@@ -738,8 +737,8 @@ describe("markup classes", () => {
 			[".diff-line.in-selection::before var(--color-accent-bg) at line 1"],
 		],
 		[
-			"<style>\n.card-cursor {\n\tborder-color: var(--color-accent);\n}\n</style>",
-			[".card-cursor var(--color-accent) at line 3"],
+			".card-cursor {\n\tborder-color: var(--color-accent);\n}",
+			[".card-cursor var(--color-accent) at line 2"],
 		],
 	])(
 		"finds the accent a stylesheet paints a hover or a selection in %s",
@@ -752,7 +751,6 @@ describe("markup classes", () => {
 		".item:focus-visible { outline: 2px solid var(--color-accent); }",
 		".radio[data-checked] { border-color: var(--color-accent); }",
 		".find-match { background-color: var(--color-accent); }",
-		"<script>\nif (row.selected) { tone = 'var(--color-accent)'; }\n</script>",
 	])("leaves %s, which keeps the accent off hover and selection", (source) => {
 		expect(accentStateRules(source)).toEqual([]);
 	});
@@ -769,7 +767,7 @@ describe("markup classes", () => {
 			const allowed = ACCENT_AT_REST[file] ?? [];
 
 			const offences = [
-				...accentStateRules(source),
+				...accentStateRules(stylesOf(file)),
 				...(file.endsWith(".svelte") ? accentStateClasses(source) : []),
 			].filter((offence) => !allowed.some((own) => offence.startsWith(own)));
 
@@ -830,7 +828,7 @@ describe("markup classes", () => {
 	it.each([...components, ...stylesheets.filter((file) => file !== "app.css")])(
 		"%s turns the app's spinner rather than keying a spin of its own (docs/design-system.md, Principles)",
 		(file) => {
-			expect(spinningKeyframes(stripped(join(root, file)))).toEqual([]);
+			expect(spinningKeyframes(stylesOf(file))).toEqual([]);
 		},
 	);
 
@@ -1058,14 +1056,14 @@ describe("markup classes", () => {
 			const source = sourceOf(file);
 
 			expect(ungatedTransitions(source)).toEqual([]);
-			expect(movesWithoutReducedForm(componentStyle(source))).toBe(false);
+			expect(movesWithoutReducedForm(stylesOf(file))).toBe(false);
 		},
 	);
 
 	it.each(stylesheets)(
 		"%s holds still for a user who asked for less motion (docs/design-system.md, Tokens)",
 		(file) => {
-			expect(movesWithoutReducedForm(sourceOf(file))).toBe(false);
+			expect(movesWithoutReducedForm(stylesOf(file))).toBe(false);
 		},
 	);
 });

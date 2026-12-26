@@ -1,11 +1,10 @@
 import { readFileSync } from "node:fs";
-import { parse } from "svelte/compiler";
+import { cssOf } from "../../../../scripts/frontend-sources.js";
 import { words } from "./class-strings.js";
 import { drawnAttributes } from "./drawn-attributes.js";
 
 export function caretColors(file: string): string[] {
 	const source = readFileSync(file, "utf8");
-	const ast = parse(source, { modern: true });
 	const { attributes, bindings } = drawnAttributes(file);
 	const found: string[] = [];
 	for (const attribute of attributes) {
@@ -24,9 +23,7 @@ export function caretColors(file: string): string[] {
 			),
 		);
 	}
-	const styles = ast.css
-		? source.slice(ast.css.content.start, ast.css.content.end)
-		: "";
+	const styles = cssOf(file, { source });
 	for (const [, value] of styles.matchAll(/caret-color\s*:\s*([^;}]+)/g)) {
 		if (value.trim() !== "var(--color-text)") {
 			found.push(`caret-color: ${value.trim()}`);

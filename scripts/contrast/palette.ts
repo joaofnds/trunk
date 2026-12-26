@@ -1,6 +1,7 @@
 import { itemAt } from "../../src/lib/item-at.js";
+import { withoutComments } from "../source-text.js";
 import { faded, mixed, type Oklch } from "./oklch.js";
-import { listed, withoutComments } from "./stylesheet.js";
+import { listed } from "./stylesheet.js";
 
 const DECLARATION = /(--[\w-]+)\s*:\s*([^;]+);/g;
 const CALL = /^([\w-]+)\((.*)\)$/s;

@@ -13,12 +13,9 @@ describe("listed", () => {
 
 describe(Stylesheet, () => {
 	const sheet = new Stylesheet(`
-		<script>const style = { color: "red" };</script>
-		<style>
 			.row { color: var(--first); outline-color: var(--ring); }
 			.row,
 			:is(.cell, .head) {
-				/* color: var(--old); */
 				color: color-mix(
 					in oklch,
 					var(--second) 5%,
@@ -26,7 +23,6 @@ describe(Stylesheet, () => {
 				);
 			}
 			@media print { .leaf { color: var(--ink); } }
-		</style>
 	`);
 
 	it("gives the last value a selector sets, on one line", () => {

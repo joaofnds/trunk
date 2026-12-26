@@ -1,5 +1,6 @@
+import { dirname, join } from "node:path";
 import type { AST } from "svelte/compiler";
-import { lineAt } from "./source-text.js";
+import { lineAt } from "../../../../scripts/source-text.js";
 
 export type Node = Record<string, unknown>;
 const isNode = (value: unknown): value is Node =>
@@ -35,3 +36,38 @@ export const elementsIn = (fragment: AST.Fragment) =>
 	ELEMENTS.flatMap((type) => descendants(fragment, type))
 		.filter(isElement)
 		.sort((a, b) => a.start - b.start);
+
+/** The name each default import takes in a component, and what it names. */
+export function defaultImportsIn(ast: AST.Root): [string, string][] {
+	return [ast.module, ast.instance]
+		.flatMap((script) => script?.content.body ?? [])
+		.filter((statement) => statement.type === "ImportDeclaration")
+		.flatMap(({ source, specifiers }) =>
+			specifiers
+				.filter(({ type }) => type === "ImportDefaultSpecifier")
+				.map(({ local }): [string, string] => [
+					local.name,
+					String(source.value),
+				]),
+		);
+}
+
+/** The file behind each component that the one at `path` can draw. */
+export function importedComponents(
+	path: string,
+	ast: AST.Root,
+): Map<string, string> {
+	return new Map(
+		defaultImportsIn(ast)
+			.filter(([, from]) => /^\..*\.svelte$/.test(from))
+			.map(([name, from]) => [name, join(dirname(path), from)]),
+	);
+}
+
+/** Where a component names the props it takes. */
+export function propsTaken(ast: AST.Root): Node[] {
+	return descendants(ast.instance?.content, "VariableDeclarator").filter(
+		({ init }) =>
+			descendants(init, "Identifier").some(({ name }) => name === "$props"),
+	);
+}

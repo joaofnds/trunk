@@ -1,25 +1,19 @@
 import { readFileSync } from "node:fs";
 import { itemAt } from "../../src/lib/item-at.js";
+import { cssOf } from "../frontend-sources.js";
 
 const RULE = /([^{}]+)\{([^{}]*)\}/g;
-const COMMENT = /\/\*[\s\S]*?\*\//g;
-const BEFORE_STYLE = /^[\s\S]*<style[^>]*>/;
 
 /** What a selector sets, over every rule that names it. */
 interface Rule {
 	valueOf(property: string): string;
 }
 
-/** The rules of a stylesheet, or of the `<style>` of a component. */
 export class Stylesheet {
-	private readonly css: string;
-
-	constructor(source: string) {
-		this.css = withoutComments(source.replace(BEFORE_STYLE, ""));
-	}
+	constructor(private readonly css: string) {}
 
 	static read(path: string): Stylesheet {
-		return new Stylesheet(readFileSync(path, "utf8"));
+		return new Stylesheet(cssOf(path, { source: readFileSync(path, "utf8") }));
 	}
 
 	rule(selector: string): Rule {
@@ -39,10 +33,6 @@ export class Stylesheet {
 			},
 		};
 	}
-}
-
-export function withoutComments(css: string): string {
-	return css.replace(COMMENT, "");
 }
 
 /** The entries of a CSS list, whose commas inside parentheses split nothing. */

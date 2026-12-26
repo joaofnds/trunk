@@ -1,7 +1,7 @@
 import { parse } from "svelte/compiler";
+import { lineAt, withoutComments } from "../../../../scripts/source-text.js";
 import { scope, words } from "./class-strings.js";
 import { elementsIn, lineOf } from "./markup-tree.js";
-import { lineAt, withoutComments } from "./source-text.js";
 
 const STATE_HUE =
 	/var\(--(?:[\w-]*-)?(?:accent|warning|warn|danger|err|success|ok|info|diff-add|diff-delete|lane)(?:-[\w-]*)?\)/;

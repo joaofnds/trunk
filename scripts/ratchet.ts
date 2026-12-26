@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { repositoryFiles } from "./repository-files.js";
+import { commentsIn } from "./source-text.js";
 
 type Counts = Record<string, number>;
 
@@ -70,7 +71,6 @@ const RULES: readonly Rule[] = [
 
 const MODULE_MOCK = /\bvi\s*\.\s*(?:doMock|mock)\(/g;
 const MOCK_FUNCTION = /\bvi\s*\.\s*fn\b/g;
-const COMMENTS = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g;
 const CITATIONS =
 	/\bTRUNK-\d+|\bD\d+\b|\bmilestone \d+|(?<![\w/])\/tmp\/|\b[\w-]+\.(?:rs|ts|svelte|css|md):\d+|\bdoc-\d+|\.boris\//g;
 const EM_DASH = /\u2014/g;
@@ -104,9 +104,8 @@ export function emDashesIn(source: string): number {
 }
 
 function countInComments(source: string, pattern: RegExp): number {
-	const comments = source.match(COMMENTS) ?? [];
-
-	return comments.flatMap((comment) => comment.match(pattern) ?? []).length;
+	return commentsIn(source).flatMap((comment) => comment.match(pattern) ?? [])
+		.length;
 }
 
 export function guessedWaitsIn(source: string): number {
