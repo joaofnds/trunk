@@ -3,27 +3,28 @@ use std::sync::Mutex;
 
 use super::{OperationKind, RemoteOps};
 
-pub(crate) struct RefReconciliation<'a> {
+pub(crate) struct FetchHeldOff<'a> {
     running: &'a Mutex<RemoteOps>,
     common: PathBuf,
 }
 
-impl Drop for RefReconciliation<'_> {
+impl Drop for FetchHeldOff<'_> {
     fn drop(&mut self) {
         let mut running = self.running.lock().unwrap();
-        let readers = running.ref_reconciliations.get_mut(&self.common).unwrap();
-        *readers -= 1;
-        if *readers == 0 {
-            running.ref_reconciliations.remove(&self.common);
+        let holders = running.fetches_held_off.get_mut(&self.common).unwrap();
+        *holders -= 1;
+        if *holders == 0 {
+            running.fetches_held_off.remove(&self.common);
         }
     }
 }
 
-/// Await the executing owner and exclude a new background job through reconciliation.
-pub(crate) async fn wait_background_idle<'a>(
+/// Waits for a background fetch under way to end, and lets none start until the guard is
+/// dropped.
+pub(crate) async fn hold_fetch_off<'a>(
     running: &'a Mutex<RemoteOps>,
     common: &Path,
-) -> RefReconciliation<'a> {
+) -> FetchHeldOff<'a> {
     RemoteOps::until(running, |registry| {
         let busy = registry.operations.values().any(|operation| {
             operation.common == common && operation.kind == OperationKind::Background
@@ -33,14 +34,14 @@ pub(crate) async fn wait_background_idle<'a>(
         }
 
         *registry
-            .ref_reconciliations
+            .fetches_held_off
             .entry(common.to_path_buf())
             .or_default() += 1;
         Some(())
     })
     .await;
 
-    RefReconciliation {
+    FetchHeldOff {
         running,
         common: common.to_path_buf(),
     }

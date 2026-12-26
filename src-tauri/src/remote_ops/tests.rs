@@ -120,9 +120,9 @@ async fn a_user_operation_given_up_while_waiting_leaves_its_place() {
 }
 
 #[tokio::test]
-async fn ref_reconciliation_excludes_a_new_background_owner() {
+async fn a_fetch_held_off_does_not_start() {
     let running = Mutex::new(RemoteOps::default());
-    let observation = wait_background_idle(&running, repo().common).await;
+    let observation = hold_fetch_off(&running, repo().common).await;
 
     let attempted = running.lock().unwrap().reserve_background(repo());
 
@@ -132,10 +132,10 @@ async fn ref_reconciliation_excludes_a_new_background_owner() {
 }
 
 #[tokio::test]
-async fn ref_reconciliation_allows_foreground_and_unrelated_background_work() {
+async fn holding_a_fetch_off_stops_no_user_operation_and_no_fetch_elsewhere() {
     let running = Mutex::new(RemoteOps::default());
-    let first = wait_background_idle(&running, repo().common).await;
-    let second = wait_background_idle(&running, repo().common).await;
+    let first = hold_fetch_off(&running, repo().common).await;
+    let second = hold_fetch_off(&running, repo().common).await;
     let foreground = running.lock().unwrap().reserve_foreground(repo()).unwrap();
     running.lock().unwrap().complete(foreground);
     let unrelated = running

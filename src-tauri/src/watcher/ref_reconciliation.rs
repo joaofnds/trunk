@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager, Runtime};
 
 use crate::activity::Activity;
-use crate::remote_ops::wait_background_idle;
+use crate::remote_ops::hold_fetch_off;
 use crate::repo_changed::announce_reconciled;
 use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, GraphRebuild, RefVisibilityState, RepoState, RunningOp};
@@ -64,7 +64,7 @@ impl<R: Runtime> RefReconciliation<R> {
     pub(super) async fn run(self) {
         let running = self.app.state::<RunningOp>();
         loop {
-            let _fetch_held_off = wait_background_idle(&running.0, &self.common).await;
+            let _fetch_held_off = hold_fetch_off(&running.0, &self.common).await;
             self.reconciliations.read_refs_now(&self.repo);
             self.reconcile().await;
 

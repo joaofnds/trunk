@@ -1,4 +1,4 @@
-mod reconciliation;
+mod fetch_held_off;
 mod reservation;
 
 use std::collections::HashMap;
@@ -10,7 +10,7 @@ use tokio::sync::Notify;
 use trunk_git::child::ProcessGroup;
 use trunk_git::error::{Code, TrunkError};
 
-pub(crate) use reconciliation::wait_background_idle;
+pub(crate) use fetch_held_off::hold_fetch_off;
 pub use reservation::RemoteReservation;
 
 #[derive(Debug)]
@@ -47,7 +47,7 @@ struct Waiter {
 pub struct RemoteOps {
     operations: HashMap<u64, Operation>,
     waiters: HashMap<u64, Waiter>,
-    ref_reconciliations: HashMap<PathBuf, usize>,
+    fetches_held_off: HashMap<PathBuf, usize>,
     sequence: u64,
     quitting: bool,
     changed: Arc<Notify>,
@@ -76,7 +76,7 @@ impl RemoteOps {
             .any(|waiter| waiter.common == target.common);
         if !self.operations.is_empty()
             || user_waits
-            || self.ref_reconciliations.contains_key(target.common)
+            || self.fetches_held_off.contains_key(target.common)
         {
             return Err(operation_in_progress());
         }
