@@ -134,8 +134,8 @@ pub fn render_thread_doc(
 }
 
 #[must_use]
-pub(crate) fn render(session: &RenderInput) -> String {
-    let threads = session.threads.iter();
+pub(crate) fn render(review: &RenderInput) -> String {
+    let threads = review.threads.iter();
     let on_current_files = threads
         .clone()
         .filter(|thread| matches!(thread.target, Target::CurrentFile { .. }));
@@ -145,12 +145,12 @@ pub(crate) fn render(session: &RenderInput) -> String {
     let on_nothing = threads.filter(|thread| matches!(thread.target, Target::None));
 
     let mut out = String::new();
-    emit_header(&mut out, session);
-    emit_commits(&mut out, session);
-    emit_anchored(&mut out, session);
+    emit_header(&mut out, review);
+    emit_commits(&mut out, review);
+    emit_anchored(&mut out, review);
     emit_section(
         &mut out,
-        session,
+        review,
         &Opening {
             heading: "## Comments On Current File Content",
             explanation: "Each comment below is about a file's content as it stands in the working tree, not at any commit. The line numbers are where the code sat when the comment was written; a comment marked stale pointed at code the file no longer held when the app last checked, and its excerpt is the only record of it, so read the file as it stands now. A comment about the whole file is marked stale when the app sees any edit to the file, and has no excerpt.",
@@ -159,7 +159,7 @@ pub(crate) fn render(session: &RenderInput) -> String {
     );
     emit_section(
         &mut out,
-        session,
+        review,
         &Opening {
             heading: "## Commit-level Comments",
             explanation: "Each comment below is about a whole commit rather than a line. Run `git --no-optional-locks show <hash>` to read it, then act on the comment.",
@@ -168,7 +168,7 @@ pub(crate) fn render(session: &RenderInput) -> String {
     );
     emit_section(
         &mut out,
-        session,
+        review,
         &Opening {
             heading: "## Comments With No Target",
             explanation: "The comments below record neither a file nor a commit. Answer each from its text alone.",
@@ -182,21 +182,21 @@ pub(crate) fn render(session: &RenderInput) -> String {
     out
 }
 
-fn emit_commits(out: &mut String, session: &RenderInput) {
-    if session.commits.commits.is_empty() {
+fn emit_commits(out: &mut String, review: &RenderInput) {
+    if review.commits.commits.is_empty() {
         return;
     }
 
     out.push_str("## Commits\n\nThe comments below were written while reviewing these commits. They are context for reading the excerpts, not a list of things to review on their own.\n\n");
-    for member in &session.commits.commits {
-        let _ = writeln!(out, "- {}", session.commits.name(member.oid));
+    for member in &review.commits.commits {
+        let _ = writeln!(out, "- {}", review.commits.name(member.oid));
     }
     out.push('\n');
 }
 
-fn emit_anchored(out: &mut String, session: &RenderInput) {
+fn emit_anchored(out: &mut String, review: &RenderInput) {
     let mut groups: BTreeMap<(&str, CommitId), Vec<(u32, &DocThread)>> = BTreeMap::new();
-    for thread in &session.threads {
+    for thread in &review.threads {
         if let Target::Diff { anchor, .. } = &thread.target {
             groups
                 .entry((&anchor.lines.file_path, anchor.commit_oid))
@@ -214,7 +214,7 @@ fn emit_anchored(out: &mut String, session: &RenderInput) {
         let _ = writeln!(out, "### {file_path} ({})\n", commit_oid.short());
         threads.sort_by_key(|(start_line, _)| *start_line);
         for (_, thread) in threads {
-            emit_thread_section(out, &session.commits, thread);
+            emit_thread_section(out, &review.commits, thread);
         }
     }
 }
@@ -226,7 +226,7 @@ struct Opening<'a> {
 
 fn emit_section<'a>(
     out: &mut String,
-    session: &RenderInput,
+    review: &RenderInput,
     opening: &Opening<'_>,
     threads: impl Iterator<Item = &'a DocThread>,
 ) {
@@ -237,7 +237,7 @@ fn emit_section<'a>(
 
     let _ = writeln!(out, "{}\n\n{}\n", opening.heading, opening.explanation);
     for thread in threads {
-        emit_thread_section(out, &session.commits, thread);
+        emit_thread_section(out, &review.commits, thread);
     }
 }
 

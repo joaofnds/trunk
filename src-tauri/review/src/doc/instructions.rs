@@ -11,26 +11,26 @@ use super::rules::{
     WHAT_THE_COMMANDS_DO,
 };
 
-pub(super) fn emit_header(out: &mut String, session: &RenderInput) {
-    let settled = session
+pub(super) fn emit_header(out: &mut String, review: &RenderInput) {
+    let settled = review
         .threads
         .iter()
         .filter(|thread| thread.state.is_settled())
         .count();
-    let count = session.threads.len() - settled;
+    let count = review.threads.len() - settled;
 
-    emit_title(out, session);
+    emit_title(out, review);
     emit_task(out, count);
     if settled > 0 {
         emit_paragraph(out, LEAVE_SETTLED_COMMENTS);
     }
-    match &session.workdir {
+    match &review.workdir {
         Some(root) => emit_working_tree(out, root),
-        None => emit_bare_repository(out, &session.repo_dir),
+        None => emit_bare_repository(out, &review.repo_dir),
     }
     emit_paragraph(out, FIND_THE_CODE);
     emit_paragraph(out, FRESHNESS_RULE);
-    if session.workdir.is_some() {
+    if review.workdir.is_some() {
         emit_paragraph(
             out,
             &format!("{GIT_WRITE_BAN} {COMMIT_OVERRIDE} {UNCOMMITTED_DIFF} {GIT_READ_RULE}"),
@@ -45,25 +45,25 @@ pub(super) fn emit_header(out: &mut String, session: &RenderInput) {
     }
     emit_paragraph(out, VERBATIM_TEXT);
     emit_paragraph(out, PROVENANCE_RULE);
-    if let Some(binary) = &session.cli_binary {
+    if let Some(binary) = &review.cli_binary {
         emit_review_commands(out, binary);
     }
     emit_report_format(out, count);
 }
 
-fn emit_title(out: &mut String, session: &RenderInput) {
-    let name = sanitize_heading_text(&repo_name(session));
-    let title = sanitize_heading_text(&session.title);
+fn emit_title(out: &mut String, review: &RenderInput) {
+    let name = sanitize_heading_text(&repo_name(review));
+    let title = sanitize_heading_text(&review.title);
 
     emit_paragraph(out, &format!("# Code review: {name}"));
-    emit_paragraph(out, &format!("Review `{}`: {title}", session.review_id));
+    emit_paragraph(out, &format!("Review `{}`: {title}", review.review_id));
 }
 
-fn repo_name(session: &RenderInput) -> String {
-    session
+fn repo_name(review: &RenderInput) -> String {
+    review
         .workdir
         .as_deref()
-        .unwrap_or(&session.repo_dir)
+        .unwrap_or(&review.repo_dir)
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or("repository")
