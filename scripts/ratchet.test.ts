@@ -7,6 +7,7 @@ import {
 	helpersIn,
 	isSource,
 	isTestCode,
+	joinedAbsencesIn,
 	mockFunctionsIn,
 	moduleMocksIn,
 } from "./ratchet.js";
@@ -172,6 +173,33 @@ afterEach(() => cleanup());
 `;
 
 		expect(helpersIn(source)).toBe(0);
+	});
+});
+
+describe("joinedAbsencesIn", () => {
+	it("counts each denial of several classes at once", () => {
+		expect(
+			joinedAbsencesIn(`
+				expect(row).not.toHaveClass("h-row", "mx-2");
+				expect(row).not.toHaveClass("h-row mx-2");
+				expect(row).not.toHaveClass(
+					"h-row",
+					"mx-2",
+				);
+			`),
+		).toBe(3);
+	});
+
+	it("leaves out a denial of one class, and classes expected together", () => {
+		expect(
+			joinedAbsencesIn(`
+				expect(row).not.toHaveClass("h-row");
+				expect(row).not.toHaveClass(
+					"thread-replies-dismissed",
+				);
+				expect(row).toHaveClass("h-row", "mx-2");
+			`),
+		).toBe(0);
 	});
 });
 

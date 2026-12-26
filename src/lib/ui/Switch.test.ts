@@ -86,10 +86,8 @@ describe("Switch", () => {
 			const { control } = aSwitch({ checked: true, disabled: true });
 
 			expect(paint(control).track).toHaveClass("bg-muted-bg", "ring-border");
-			expect(paint(control).track).not.toHaveClass(
-				"bg-accent-deep",
-				"opacity-50",
-			);
+			expect(paint(control).track).not.toHaveClass("bg-accent-deep");
+			expect(paint(control).track).not.toHaveClass("opacity-50");
 			expect(paint(control).thumb).toHaveClass("bg-text-disabled");
 			expect(control.closest("label")).toHaveClass("cursor-default");
 		});

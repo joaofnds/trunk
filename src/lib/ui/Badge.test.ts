@@ -79,7 +79,8 @@ describe("Badge", () => {
 
 			const badge = screen.getByTitle("3");
 			expect(badge).toHaveClass("font-regular", "text-text-muted");
-			expect(badge).not.toHaveClass("font-medium", "text-text");
+			expect(badge).not.toHaveClass("font-medium");
+			expect(badge).not.toHaveClass("text-text");
 		});
 	});
 });

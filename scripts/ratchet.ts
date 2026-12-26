@@ -48,6 +48,12 @@ const RULES: readonly Rule[] = [
 		count: guessedWaitsIn,
 	},
 	{
+		name: "joined-absences",
+		why: "toHaveClass under not passes as long as one of the classes is missing, so the others can appear unseen. Deny one class in each assertion.",
+		covers: isTestCode,
+		count: joinedAbsencesIn,
+	},
+	{
 		name: "test-file-helpers",
 		why: "A helper or a Fake declared in a test file hides its tests and is copied by the next file that needs it. Give it a file of its own in src/__tests__/helpers, tests/app/harness or tests/visual.",
 		covers: (path) => /^(?:src|tests)\/.*\.test\.ts$/.test(path),
@@ -63,6 +69,8 @@ const CITATIONS =
 const EM_DASH = /\u2014/g;
 const GUESSED_WAIT =
 	/\bawait\s+Promise\.resolve\(\)|\bnew Promise(?:<\w+>)?\(\s*\((\w+)\)\s*=>\s*setTimeout\(\1(?:,\s*[\d_]+)?\)/g;
+const JOINED_ABSENCE =
+	/\.not\s*\.toHaveClass\(\s*(?:"[^"]*\s[^"]*"|[^),]+,\s*[^)\s])/g;
 const HELPER =
 	/^\s*(?:async )?function\*? \w+|^\s*(?:abstract )?class \w+|^const \w+(?:: [^=\n]+)? = (?:async )?(?:<[^>\n]+>)?(?:\([^)]*\)(?:: [^=\n]+)?|\w+) =>/gm;
 
@@ -90,6 +98,10 @@ function countInComments(source: string, pattern: RegExp): number {
 
 export function guessedWaitsIn(source: string): number {
 	return source.match(GUESSED_WAIT)?.length ?? 0;
+}
+
+export function joinedAbsencesIn(source: string): number {
+	return source.match(JOINED_ABSENCE)?.length ?? 0;
 }
 
 export function helpersIn(source: string): number {

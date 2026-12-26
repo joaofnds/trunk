@@ -4,6 +4,7 @@
 	"comment-citations": {},
 	"em-dashes": {},
 	"guessed-waits": {},
+	"joined-absences": {},
 	"test-file-helpers": {
 		"src/App.autofetch.test.ts": 4,
 		"src/App.file-labels.test.ts": 2,

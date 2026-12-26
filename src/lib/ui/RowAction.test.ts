@@ -26,7 +26,8 @@ describe("RowAction", () => {
 
 		const button = screen.getByRole("button");
 		expect(button).toHaveClass("bg-transparent", "border-none", "p-0");
-		expect(button).not.toHaveClass("rounded", "border");
+		expect(button).not.toHaveClass("rounded");
+		expect(button).not.toHaveClass("border");
 	});
 
 	it("fills the minimum hit target unless a size is named", () => {
@@ -47,7 +48,8 @@ describe("RowAction", () => {
 
 		const button = screen.getByRole("button");
 		expect(button).toHaveClass("px-1", "leading-none");
-		expect(button).not.toHaveClass("min-w-target", "min-h-target");
+		expect(button).not.toHaveClass("min-w-target");
+		expect(button).not.toHaveClass("min-h-target");
 	});
 
 	it("paints the subtle text color unless a tone is named", () => {

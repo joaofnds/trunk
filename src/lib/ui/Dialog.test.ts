@@ -182,7 +182,8 @@ describe("Dialog", () => {
 
 		const dialog = screen.getByRole("dialog");
 		expect(dialog).toHaveClass("static", "m-0", "w-auto", "bg-surface");
-		expect(dialog).not.toHaveClass("fixed", "bg-surface-raised");
+		expect(dialog).not.toHaveClass("fixed");
+		expect(dialog).not.toHaveClass("bg-surface-raised");
 	});
 
 	it("titles an anchored dialog in the muted callout step at the 1.5 leading", () => {

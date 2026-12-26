@@ -14,7 +14,8 @@ describe("LinkButton", () => {
 		const button = screen.getByRole("button", { name: "abc1234" });
 		expect(button).toHaveAttribute("type", "button");
 		expect(button).toHaveClass("text-inherit", "text-left");
-		expect(button).not.toHaveClass("border", "rounded");
+		expect(button).not.toHaveClass("border");
+		expect(button).not.toHaveClass("rounded");
 	});
 
 	it("brightens and underlines under the pointer and the focus ring", () => {
@@ -74,7 +75,8 @@ describe("LinkButton", () => {
 	it("keeps its label on one line otherwise", () => {
 		render(LinkButton, { props: { children: label } });
 
-		expect(screen.getByRole("button")).not.toHaveClass("truncate", "block");
+		expect(screen.getByRole("button")).not.toHaveClass("truncate");
+		expect(screen.getByRole("button")).not.toHaveClass("block");
 	});
 
 	it("reports a click to its caller", async () => {

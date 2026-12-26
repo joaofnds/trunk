@@ -111,7 +111,9 @@ describe("Button", () => {
 
 			const button = screen.getByRole("button");
 			expect(button).toHaveClass("rounded-none");
-			expect(button).not.toHaveClass("rounded", "border", "h-control");
+			expect(button).not.toHaveClass("rounded");
+			expect(button).not.toHaveClass("border");
+			expect(button).not.toHaveClass("h-control");
 		});
 
 		it("rounds only the corners at the group's ends", () => {

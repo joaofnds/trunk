@@ -181,7 +181,9 @@ describe("Row", () => {
 
 			const row = container.firstElementChild;
 			expect(row).toHaveClass("h-bar");
-			expect(row).not.toHaveClass("h-row", "mx-2", "hover:bg-hover");
+			expect(row).not.toHaveClass("h-row");
+			expect(row).not.toHaveClass("mx-2");
+			expect(row).not.toHaveClass("hover:bg-hover");
 		});
 
 		it("insets its actions from the edge it runs to", () => {
@@ -206,7 +208,8 @@ describe("Row", () => {
 
 			const row = container.firstElementChild;
 			expect(row).toHaveClass("h-row", "hover:bg-hover");
-			expect(row).not.toHaveClass("mx-2", "rounded");
+			expect(row).not.toHaveClass("mx-2");
+			expect(row).not.toHaveClass("rounded");
 		});
 
 		it("insets its actions from the edge it runs to", () => {
@@ -377,7 +380,9 @@ describe("Row", () => {
 				"shadow-hairline",
 				"font-medium",
 			);
-			expect(row).not.toHaveClass("hover:bg-hover", "h-row", "h-bar");
+			expect(row).not.toHaveClass("hover:bg-hover");
+			expect(row).not.toHaveClass("h-row");
+			expect(row).not.toHaveClass("h-bar");
 			expect(container.querySelector("button > span")).toHaveClass("px-2");
 		});
 	});
@@ -400,7 +405,9 @@ describe("Row", () => {
 				"row-ruled",
 				"text-text-muted",
 			);
-			expect(row).not.toHaveClass("hover:bg-hover", "h-row", "h-bar");
+			expect(row).not.toHaveClass("hover:bg-hover");
+			expect(row).not.toHaveClass("h-row");
+			expect(row).not.toHaveClass("h-bar");
 			expect(container.querySelector("button > span")).toHaveClass("px-2");
 		});
 	});
@@ -413,7 +420,9 @@ describe("Row", () => {
 
 			const row = container.firstElementChild;
 			expect(row).toHaveClass("size-full");
-			expect(row).not.toHaveClass("hover:bg-hover", "h-row", "h-bar");
+			expect(row).not.toHaveClass("hover:bg-hover");
+			expect(row).not.toHaveClass("h-row");
+			expect(row).not.toHaveClass("h-bar");
 			expect(container.querySelector("button > span")?.className).not.toMatch(
 				/\bp[lxy]-/,
 			);

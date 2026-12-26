@@ -55,7 +55,8 @@ describe("ListOption", () => {
 			"text-left",
 			"text-text",
 		);
-		expect(option).not.toHaveClass("text-callout", "text-body");
+		expect(option).not.toHaveClass("text-callout");
+		expect(option).not.toHaveClass("text-body");
 	});
 
 	it("stacks its lines when the layout is stack", () => {
@@ -63,7 +64,8 @@ describe("ListOption", () => {
 
 		const option = screen.getByRole("option");
 		expect(option).toHaveClass("flex-col", "gap-1");
-		expect(option).not.toHaveClass("items-center", "gap-2");
+		expect(option).not.toHaveClass("items-center");
+		expect(option).not.toHaveClass("gap-2");
 	});
 
 	it("paints its selection with the selected-row color unless a highlight is named", () => {
