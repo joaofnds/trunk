@@ -21,7 +21,17 @@ Most Git GUIs feel heavy or hide what Git is doing. Trunk renders the full commi
 - **Code review** with inline comments anchored to diff lines
 - **Live updates** from a filesystem watcher that refreshes status when files change on disk
 
-## Install with Nix
+## Install
+
+On a Mac, with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask joaofnds/tap/trunk
+```
+
+Installers for macOS, Windows and Linux are on the [releases page](https://github.com/joaofnds/trunk/releases/latest).
+
+### Nix
 
 On Apple Silicon and x86 Linux, run the latest release with:
 
@@ -74,7 +84,7 @@ just check    # all checks, from formatting to the visual baselines
 
 Run `just check` before you commit.
 
-Architecture notes, decision records, and known issues live in [`docs/`](docs/README.md).
+Architecture notes and decision records live in [`docs/`](docs/README.md).
 
 ## License
 

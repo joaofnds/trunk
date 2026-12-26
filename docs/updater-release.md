@@ -8,8 +8,8 @@ key and why Trunk signs in a job of its own.
 
 Two files turn updates on:
 
-- `src-tauri/updater-targets.json` lists the targets that update in the app. While it is
-  `[]`, releases carry no feed and every copy points its user at the release page.
+- `src-tauri/updater-targets.json` lists the targets that update in the app. A copy built for
+  any other target points its user at the release page.
 - `plugins.updater.pubkey` in `src-tauri/tauri.conf.json` is the public half of the signing
   key. The private half is the `UPDATER_KEY` secret of the GitHub repository.
 
@@ -21,10 +21,10 @@ Two files turn updates on:
 | `windows-x86_64-nsis` | `Trunk_<version>_x64-setup.exe` |
 | `windows-x86_64-msi` | `Trunk_<version>_x64_en-US.msi` |
 
-The first macOS target also needs `auto_updates true` in the cask that
-`scripts/homebrew-cask.sh` writes, above `depends_on`, and a test fails until both are there.
-A user can tell Homebrew to leave apps that update themselves alone, so a cask that said so
-too early would keep that user on an old version.
+While a macOS target is in the file, the cask that `scripts/homebrew-cask.sh` writes says
+`auto_updates true`, and a test holds the two together. A user can tell Homebrew to leave apps
+that update themselves alone, so a cask that said it with no macOS target would keep that user on
+an old version.
 
 A target added to the file reaches users one release late. The release that adds it teaches
 copies to update, and the release after that is the first they can install from inside the

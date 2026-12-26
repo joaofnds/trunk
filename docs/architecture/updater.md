@@ -54,10 +54,6 @@ preparation begins. A changed version invalidates that confirmation. Updates use
 modal dialog. A downloaded update stays in memory until quit; checking again, including
 a failed check, preserves it. There is no automatic installation or downgrade.
 
-This interaction follows T3 Code's sidebar updater at commit
-`c2e54e3ac9c8c0d5ceaf7df5acd4f4374fa19b6f`, adapted to Trunk's existing title bar,
-icon button, and installation safeguards.
-
 ## Trust and bounded downloads
 
 Manual release discovery requests the fixed GitHub API endpoint for this

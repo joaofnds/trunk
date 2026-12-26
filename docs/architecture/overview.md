@@ -100,7 +100,9 @@ holds where each open repository is, and each command opens its own handle on a 
 fetch, commit and amend, switching branches, merge, rebase, cherry-pick, revert and reset run the
 git binary. So do blame, file history and line history, for the reasons in
 `docs/decisions/2026-12-18-blame-runs-the-git-binary.md`, and staging a file with a filter driver
-or a working-tree encoding, which libgit2 cannot convert. Everything else goes through libgit2.
+or a working-tree encoding, which libgit2 cannot convert. Pull, push and blame read the user's
+settings through `git config`, because libgit2 skips `GIT_CONFIG_GLOBAL`. Everything else goes
+through libgit2.
 AGENTS.md says when a new git process is allowed. In the application each one starts through
 `UserGit` in `src-tauri/src/user_git.rs`, whose `output` and `spawn` return when git exits and
 not when its output closes, because a process that a hook leaves in the background holds that
@@ -219,10 +221,11 @@ too, because git can change the repository before it stops, as a cherry-pick doe
 before git starts until the graph it left is published, and the hold is what a cancel stops. Git's
 own output goes to a file, which is read for the reason when git fails.
 
-A pull runs `git pull` under the user's configuration. Where that sets neither `pull.ff` nor
-autostash, the main button's pull adds `--ff` and every pull adds `--autostash`, so a diverged
-branch merges and uncommitted changes ride across it, as in GitKraken, where git alone would
-refuse.
+A pull runs `git pull` under the user's configuration, and fills in three settings the user left
+unset. The main button's pull passes `--ff` where `pull.ff` is unset, so a diverged branch merges
+where git alone would refuse. Every pull sets `merge.autostash` and `rebase.autostash` for itself,
+each only where the user set neither value for it, so uncommitted changes ride across the pull, as
+in GitKraken. It never passes `--autostash`, which would outrank a setting the user did choose.
 
 Before git starts, `src-tauri/git/src/pull_safety.rs` saves a copy of the uncommitted changes to
 tracked files and leaves the index and the working tree as they were. The copy is kept when the

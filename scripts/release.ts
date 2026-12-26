@@ -32,11 +32,8 @@ function order(a: string, b: string): number {
 	return a1 - b1 || a2 - b2 || a3 - b3;
 }
 
-// The manifest version is the wrong baseline on its own: it sat frozen at
-// 0.12.8 while releases ran past v0.44.0, so comparing against it alone accepts
-// a version far below the newest tag and cuts a backwards release. Take the
-// highest released tag when there is one, and fall back to the manifest only on
-// a repository with no release tags yet.
+// The manifest can fall behind the tags, and a version checked against it alone
+// could then be older than one already released.
 export function releaseBaseline(
 	manifestVersion: string,
 	tags: readonly string[],

@@ -1,20 +1,17 @@
 # Cutting a release
 
 `just release-bump <major|minor|patch>` and `just release <version>` are the only ways to
-bump the app's version. Tauri names every
-bundle from `src-tauri/tauri.conf.json`'s `version` field, and the release workflow
-(`.github/workflows/release.yml`) reads the same field into `TAURI_VERSION` to build the
-DMG asset URLs it downloads — a version that only ever changes by hand drifts from the
-tag the moment someone forgets the manual step, which is what left every release between
-early development and 2026-09 shipping DMGs named `trunk_0.12.8_*.dmg` regardless of tag.
+bump the app's version. Tauri names every bundle from the `version` field of
+`src-tauri/tauri.conf.json`, and the release workflow (`.github/workflows/release.yml`)
+writes the same field into the addresses the Homebrew cask downloads from. A version changed
+by hand can differ from the tag, and then those addresses lead nowhere.
 
 ## What it does
 
 1. Refuses if the working tree is dirty (`git status --porcelain`), so a tag is always
    cut from exactly what it claims to ship.
-2. Refuses if `<version>` is not a strict increment over the version currently in
-   `src-tauri/tauri.conf.json` (numeric triplet comparison, so `0.9.0` → `0.10.0` is
-   accepted and `0.10.0` → `0.9.0` is refused).
+2. Refuses if `<version>` is not above both the version in `src-tauri/tauri.conf.json` and
+   every release tag. The three numbers are compared one by one, so `0.10.0` is above `0.9.0`.
 3. Writes `<version>` into four files in lockstep: `package.json`,
    `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` (the workspace member's own pinned
    entry — cargo silently rewrites this back to the on-disk `Cargo.toml` version on the
@@ -30,10 +27,7 @@ pushes. Push the commit and the tag yourself once you're ready to cut the releas
 ## Choosing the version for you
 
 `just release-bump major|minor|patch` computes the next version from the newest release
-tag and hands it to `just release`, so the level is the only thing a caller decides. It
-is the same computation the release skill used to spell out as prose and redo by hand
-every release, which is why it now lives in `scripts/release.ts` under unit test: an
-arithmetic slip there is what pushes a backwards tag.
+tag and hands it to `just release`, so the level is the only thing a caller decides.
 
 An unrecognized level is refused before any git command runs, so the argument never
 reaches `git commit` or `git tag`.
@@ -127,7 +121,7 @@ Package versions do not enter the key, so a version bump keeps the cache. A depe
 change does change it, and so does a new Rust preinstalled on a GitHub runner image,
 because rust-cache hashes every installed toolchain. A tag build in the day between such
 a change and the next scheduled run restores an older entry for the same toolchains if
-one exists, and otherwise compiles cold, as every release did before this cache existed.
+one exists, and otherwise compiles cold.
 
 A release binary therefore links dependency objects compiled by an earlier scheduled run
 on main, not only ones compiled from source in its own job. A build failure caused by a

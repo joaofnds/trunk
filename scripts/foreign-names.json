@@ -1,11 +1,9 @@
 {
 	"Git settings": [
-		"autoSetupRemote",
 		"conflictStyle",
 		"hooksPath"
 	],
 	"Cargo": [
-		"aho_corasick",
 		"EnvVarChanged",
 		"FeaturesChanged",
 		"StaleDepFingerprint",
