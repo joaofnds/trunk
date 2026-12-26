@@ -197,7 +197,7 @@ describe("BranchSidebar", () => {
 			await sidebar.createBranch("fresh");
 
 			await waitFor(() => expect(toastsShown()).toEqual(refused));
-			expect(screen.getByTestId("branch-create-input")).toHaveValue("fresh");
+			expect(sidebar.newBranchName()).toHaveValue("fresh");
 		});
 
 		it("keeps the explanation through a refresh while the changes remain", async () => {
@@ -258,7 +258,9 @@ describe("BranchSidebar", () => {
 			await sidebar.createBranch("fresh");
 
 			await waitFor(() => expect(toastsShown()).toEqual(told));
-			expect(screen.queryByTestId("branch-create-input")).toBeNull();
+			expect(
+				screen.queryByRole("textbox", { name: "New branch name" }),
+			).toBeNull();
 		});
 	});
 });

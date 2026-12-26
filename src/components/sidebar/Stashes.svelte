@@ -2,10 +2,9 @@
 import type { StashEntry } from "../../lib/command-replies.js";
 import type { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
 import { isStashing, saveStash } from "../../lib/staging/stash-actions.js";
-import Button from "../../lib/ui/Button.svelte";
-import TextField from "../../lib/ui/TextField.svelte";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import BranchSection from "./BranchSection.svelte";
+import CreateForm from "./CreateForm.svelte";
 import StashRow from "./StashRow.svelte";
 
 interface Props {
@@ -20,25 +19,24 @@ interface Props {
 const { repoPath, stashes, total, search, hidden, ongoto }: Props = $props();
 
 let expanded = $state(false);
-let creating = $state(false);
-let newName = $state("");
+let naming = $state(false);
 
-function toggleForm() {
-	creating = !creating;
-	newName = "";
+function toggleNaming() {
+	naming = !naming;
 	expanded = true;
 }
 
-async function save() {
-	const saved = await saveStash(repoPath, { message: newName.trim() });
-	if (!saved) return;
+function stopNaming() {
+	naming = false;
+}
 
-	creating = false;
-	newName = "";
+async function save(message: string) {
+	const saved = await saveStash(repoPath, { message });
+	if (saved) stopNaming();
 }
 
 registerUpdateBlocker(() =>
-	creating ? "Make or cancel the new stash before restarting." : null,
+	naming ? "Make or cancel the new stash before restarting." : null,
 );
 </script>
 
@@ -51,29 +49,17 @@ registerUpdateBlocker(() =>
 	ontoggle={() => (expanded = !expanded)}
 	groupState={hidden.stateOfStashes(stashes)}
 	ontogglevisibility={() => hidden.toggleStashes(stashes)}
-	showCreateButton={true}
-	createLabel="Create new stash"
-	oncreate={toggleForm}
+	create={{ label: "Create new stash", start: toggleNaming }}
 >
-	{#if creating}
-		<div class="flex gap-1 px-2 py-1">
-			<TextField
-				size="sm"
-				aria-label="Stash name"
-				placeholder="Stash name (optional)"
-				bind:value={newName}
-				onkeydown={({ key }) => key === "Enter" && save()}
-				readonly={isStashing(repoPath)}
-			/>
-			<Button
-				size="sm"
-				variant="primary"
-				onclick={save}
-				busy={isStashing(repoPath)}
-			>
-				Stash
-			</Button>
-		</div>
+	{#if naming}
+		<CreateForm
+			label="Stash name"
+			placeholder="Stash name (optional)"
+			submitLabel="Stash"
+			busy={isStashing(repoPath)}
+			oncreate={save}
+			oncancel={stopNaming}
+		/>
 	{/if}
 	{#each stashes as stash (stash.index)}
 		<StashRow {repoPath} {stash} {hidden} {ongoto} />

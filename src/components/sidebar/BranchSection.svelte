@@ -17,9 +17,8 @@ interface Props {
 	filterQuery: string;
 	expanded: boolean;
 	ontoggle: () => void;
-	showCreateButton?: boolean;
-	oncreate?: () => void;
-	createLabel?: string;
+	/** The button in its header that starts a new one of what it lists. */
+	create?: { readonly label: string; readonly start: () => void };
 	groupState: GroupState;
 	ontogglevisibility: (() => void) | undefined;
 	children: Snippet;
@@ -32,9 +31,7 @@ let {
 	filterQuery,
 	expanded,
 	ontoggle,
-	showCreateButton = false,
-	oncreate,
-	createLabel = "Create new branch",
+	create,
 	groupState,
 	ontogglevisibility,
 	children,
@@ -52,15 +49,15 @@ let allHidden = $derived(groupState === "all");
 </script>
 
 {#snippet actions()}
-	{#if showCreateButton}
+	{#if create}
 		<RowAction
 			tone="text"
 			data-testid="branch-section-create-btn"
 			onclick={() => {
 				if (filterQuery) open = true;
-				oncreate?.();
+				create.start();
 			}}
-			aria-label={createLabel}
+			aria-label={create.label}
 		>
 			<Plus size={12} />
 		</RowAction>

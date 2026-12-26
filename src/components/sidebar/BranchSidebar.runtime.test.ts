@@ -20,6 +20,7 @@ import {
 import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
 import { aBranchName, aRemoteName } from "../../__tests__/helpers/git-names.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -99,6 +100,34 @@ describe("BranchSidebar branch creation", () => {
 		expect(input).toHaveValue("draft");
 	});
 
+	it("waits for a name before it creates", async () => {
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Create new branch" }),
+		);
+		const input = screen.getByRole("textbox", { name: "New branch name" });
+		await fireEvent.input(input, { target: { value: "  " } });
+
+		const waiting = screen.getByRole("button", { name: "Create" });
+
+		expect(waiting).toBeDisabled();
+	});
+
+	it("creates one branch however often its button is pressed", async () => {
+		const created = host.holdNextReply("create_branch");
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Create new branch" }),
+		);
+		const input = screen.getByRole("textbox", { name: "New branch name" });
+		await fireEvent.input(input, { target: { value: "topic" } });
+		await press("Create");
+
+		await press("Create");
+
+		expect(host.count("create_branch")).toBe(1);
+		created.release();
+		await waitFor(() => expect(input).not.toBeInTheDocument());
+	});
+
 	it("discards the draft when Escape cancels branch creation", async () => {
 		const create = await screen.findByRole("button", {
 			name: "Create new branch",
@@ -148,10 +177,27 @@ describe("BranchSidebar stash creation", () => {
 		return field;
 	}
 
-	it("saves the stash under the typed name on Enter", async () => {
+	it("opens on the stash's name", async () => {
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Create new stash" }),
+		);
+
+		expect(screen.getByRole("textbox", { name: FIELD })).toHaveFocus();
+	});
+
+	it("closes on Escape and makes nothing", async () => {
 		const field = await nameTheStash("wip");
 
-		await fireEvent.keyDown(field, { key: "Enter" });
+		await fireEvent.keyDown(field, { key: "Escape" });
+
+		expect(field).not.toBeInTheDocument();
+		expect(host.count("stash_save")).toBe(0);
+	});
+
+	it("saves the stash under the typed name", async () => {
+		await nameTheStash("wip");
+
+		await press("Stash");
 
 		expect(host.requests.filter(({ cmd }) => cmd === "stash_save")).toEqual([
 			{ cmd: "stash_save", args: { path: "/repo", message: "wip" } },
@@ -162,16 +208,16 @@ describe("BranchSidebar stash creation", () => {
 		it("holds the stash name still and keeps it readable", async () => {
 			const field = await nameTheStash("wip");
 
-			await fireEvent.keyDown(field, { key: "Enter" });
+			await press("Stash");
 
 			expect(field).toHaveAttribute("readonly");
 			expect(field).toBeEnabled();
 		});
 
 		it("shows the Stash button as busy rather than unavailable", async () => {
-			const field = await nameTheStash("wip");
+			await nameTheStash("wip");
 
-			await fireEvent.keyDown(field, { key: "Enter" });
+			await press("Stash");
 
 			const stash = screen.getByRole("button", { name: "Stash" });
 			expect(stash).toHaveAttribute("aria-busy", "true");

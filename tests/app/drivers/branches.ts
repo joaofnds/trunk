@@ -5,7 +5,7 @@ import { firstMatching, openContextMenu, typeInto } from "./dom.js";
 const BRANCH_ROW = '[data-testid="branch-row"]';
 const ROW_BUTTON = "button";
 const CREATE_BUTTON = '[aria-label="Create new branch"]';
-const CREATE_INPUT = '[data-testid="branch-create-input"]';
+const CREATE_INPUT = 'input[aria-label="New branch name"]';
 const ROW_VISIBILITY = '[data-testid="branch-row-visibility-btn"]';
 const SECTION_VISIBILITY = '[data-testid="branch-section-visibility-btn"]';
 const REMOTE_SECTION = '[data-testid="branch-section-remote"]';
@@ -32,9 +32,7 @@ export class BranchesDriver {
 			document.querySelector<HTMLInputElement>(CREATE_INPUT),
 		);
 		typeInto(input, name);
-		input.dispatchEvent(
-			new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-		);
+		input.form?.requestSubmit();
 	}
 
 	async filter(text: string): Promise<void> {

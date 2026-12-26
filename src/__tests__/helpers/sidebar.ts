@@ -75,9 +75,12 @@ export class Sidebar {
 
 	async createBranch(name: string): Promise<void> {
 		await fireEvent.click(await screen.findByLabelText("Create new branch"));
-		const input = screen.getByTestId("branch-create-input");
-		await fireEvent.input(input, { target: { value: name } });
-		await fireEvent.keyDown(input, { key: "Enter" });
+		await fireEvent.input(this.newBranchName(), { target: { value: name } });
+		await fireEvent.click(screen.getByRole("button", { name: "Create" }));
+	}
+
+	newBranchName(): HTMLElement {
+		return screen.getByRole("textbox", { name: "New branch name" });
 	}
 
 	async press(label: string): Promise<void> {

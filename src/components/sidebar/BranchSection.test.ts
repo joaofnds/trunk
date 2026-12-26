@@ -35,21 +35,14 @@ describe(BranchSection, () => {
 		});
 
 		it("asks for a new branch", async () => {
-			const asked = showBranchSection({ showCreateButton: true });
+			let started = 0;
+			showBranchSection({
+				create: { label: "Create new branch", start: () => started++ },
+			});
 
 			await press("Create new branch");
 
-			expect(asked).toEqual(["create"]);
-		});
-
-		it("is named after what the section creates", () => {
-			showBranchSection({
-				label: "Stashes",
-				showCreateButton: true,
-				createLabel: "Create new stash",
-			});
-
-			expect(screen.getByLabelText("Create new stash")).toBeInTheDocument();
+			expect(started).toBe(1);
 		});
 	});
 
@@ -96,7 +89,10 @@ describe(BranchSection, () => {
 		});
 
 		it("keeps its button to the right of the one that creates", () => {
-			showBranchSection({ groupState: "none", showCreateButton: true });
+			showBranchSection({
+				groupState: "none",
+				create: { label: "Create new branch", start: () => {} },
+			});
 
 			expect(
 				screen

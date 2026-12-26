@@ -2,9 +2,9 @@
 import type { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
 import type { LocalBranch } from "../../lib/refs/ref-list.js";
 import type { SidebarRefActions } from "../../lib/refs/sidebar-ref-actions.svelte.js";
-import TextField from "../../lib/ui/TextField.svelte";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import BranchSection from "./BranchSection.svelte";
+import CreateForm from "./CreateForm.svelte";
 import RefRow from "./RefRow.svelte";
 
 interface Props {
@@ -19,36 +19,30 @@ interface Props {
 const { branches, total, search, loading, hidden, actions }: Props = $props();
 
 let expanded = $state(true);
+let naming = $state(false);
 let creating = $state(false);
-let newName = $state("");
-let nameField = $state<HTMLInputElement | null>(null);
+let form = $state<ReturnType<typeof CreateForm>>();
 
-function startCreating() {
+function startNaming() {
 	expanded = true;
+	naming = true;
+	form?.focus();
+}
+
+function stopNaming() {
+	naming = false;
+}
+
+async function create(name: string) {
 	creating = true;
-	nameField?.focus();
-}
-
-function stopCreating() {
-	creating = false;
-	newName = "";
-}
-
-async function create() {
-	const name = newName.trim();
-	if (!name) return;
-
 	const created = await actions.createBranch(name);
-	if (created) stopCreating();
-}
+	creating = false;
 
-function onNameKeydown({ key }: KeyboardEvent) {
-	if (key === "Enter") void create();
-	if (key === "Escape") stopCreating();
+	if (created) stopNaming();
 }
 
 registerUpdateBlocker(() =>
-	creating ? "Create or cancel the new branch before restarting." : null,
+	naming ? "Create or cancel the new branch before restarting." : null,
 );
 </script>
 
@@ -60,26 +54,23 @@ registerUpdateBlocker(() =>
 		filteredFrom={search ? total : undefined}
 		{expanded}
 		ontoggle={() => (expanded = !expanded)}
-		showCreateButton={true}
-		oncreate={startCreating}
+		create={{ label: "Create new branch", start: startNaming }}
 		groupState={hidden.stateOf(branches)}
 		ontogglevisibility={branches.some(({ isHead }) => !isHead)
 			? () => hidden.toggle(branches)
 			: undefined}
 	>
-		{#if creating}
-			<div class="py-1 px-2">
-				<TextField
-					data-testid="branch-create-input"
-					size="lg"
-					aria-label="New branch name"
-					placeholder="New branch name"
-					bind:value={newName}
-					bind:ref={nameField}
-					{@attach (field) => field.focus()}
-					onkeydown={onNameKeydown}
-				/>
-			</div>
+		{#if naming}
+			<CreateForm
+				bind:this={form}
+				label="New branch name"
+				placeholder="New branch name"
+				submitLabel="Create"
+				required
+				busy={creating}
+				oncreate={create}
+				oncancel={stopNaming}
+			/>
 		{/if}
 		{#each branches as branch (branch.refName)}
 			<RefRow

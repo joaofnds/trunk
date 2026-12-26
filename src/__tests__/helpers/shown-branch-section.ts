@@ -16,7 +16,6 @@ export function showBranchSection(
 			count: 3,
 			expanded: false,
 			ontoggle: () => asked.push("fold"),
-			oncreate: () => asked.push("create"),
 			ontogglevisibility: props.groupState
 				? () => asked.push("visibility")
 				: undefined,
