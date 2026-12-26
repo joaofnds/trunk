@@ -142,14 +142,4 @@ impl TestContext {
             "expected the stash entry's '{file}' to be '{expected}', got '{content}'"
         );
     }
-
-    pub(crate) fn assert_conflict_state(&self) {
-        let repo = self.repo();
-        assert!(
-            repo.find_reference("MERGE_HEAD").is_ok()
-                || repo.state() != git2::RepositoryState::Clean,
-            "expected repo to be in conflict/merge state, but state is {:?}",
-            repo.state()
-        );
-    }
 }

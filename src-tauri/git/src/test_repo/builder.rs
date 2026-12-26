@@ -188,3 +188,6 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
         T::from(dir)
     }
 }
+
+#[cfg(test)]
+mod tests;

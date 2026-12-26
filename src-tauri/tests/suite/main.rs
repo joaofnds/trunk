@@ -18,7 +18,6 @@ mod crate_layering;
 mod diff;
 mod doctest_guard;
 mod early_returns;
-mod harness_smoke;
 mod history;
 mod host;
 mod interactive_rebase;
