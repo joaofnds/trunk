@@ -128,7 +128,8 @@
 	--default-mono:
 		"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 	--default-sans:
-		-apple-system, BlinkMacSystemFont, "SF Pro", "Helvetica Neue", sans-serif;
+		-apple-system, BlinkMacSystemFont, "SF Pro", "Helvetica Neue", "Segoe UI",
+		sans-serif;
 	--font-mono: var(--default-mono);
 	--font-sans: var(--default-sans);
 	--font-prose: var(--font-sans);

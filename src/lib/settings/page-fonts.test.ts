@@ -2,17 +2,19 @@ import { describe, expect, it } from "vitest";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 
 const SANS =
-	'-apple-system, BlinkMacSystemFont, "SF Pro", "Helvetica Neue", sans-serif';
+	'-apple-system, BlinkMacSystemFont, "SF Pro", "Helvetica Neue", "Segoe UI", sans-serif';
 const MONO =
 	'"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
 function families() {
 	const page = getComputedStyle(document.documentElement);
+	const listed = (name: string) =>
+		page.getPropertyValue(name).replaceAll(/\s+/g, " ");
 
 	return {
-		interface: page.getPropertyValue("--font-sans"),
-		text: page.getPropertyValue("--font-prose"),
-		monospace: page.getPropertyValue("--font-mono"),
+		interface: listed("--font-sans"),
+		text: listed("--font-prose"),
+		monospace: listed("--font-mono"),
 	};
 }
 
