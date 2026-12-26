@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { FormField } from "../lib/form-request.js";
+import type { FormField, FormValues } from "../lib/form-request.js";
 import Button from "../lib/ui/Button.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
 import TextArea from "../lib/ui/TextArea.svelte";
@@ -9,7 +9,7 @@ import { registerUpdateBlocker } from "../lib/updates/updates-context.js";
 interface Props {
 	title: string;
 	fields: readonly FormField[];
-	onsubmit: (values: Readonly<Record<string, string>>) => void;
+	onsubmit: (values: FormValues) => void;
 	oncancel: () => void;
 	confirmLabel: string;
 }
@@ -28,7 +28,7 @@ const canSubmit = $derived(
 	fields.every((field) => !field.required || written(field).trim().length > 0),
 );
 
-function submittedValues(): Record<string, string> {
+function submittedValues(): FormValues {
 	return Object.fromEntries(
 		fields.map((field) => {
 			const value = written(field);

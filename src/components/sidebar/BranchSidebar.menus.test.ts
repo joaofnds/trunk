@@ -54,6 +54,20 @@ describe("BranchSidebar branch menu", () => {
 		);
 	});
 
+	it("renames the branch to the name typed", async () => {
+		host.accepts("rename_branch");
+		const sidebar = new Sidebar(host, { refs: branches });
+
+		await sidebar.choose("Rename…", "feature");
+		await sidebar.renameTo("topic");
+
+		await waitFor(() =>
+			expect(host.sent("rename_branch")).toEqual([
+				{ path: "/test/repo", oldName: "feature", newName: "topic" },
+			]),
+		);
+	});
+
 	it("pushes a branch that is not checked out", async () => {
 		host.accepts("push_branch");
 		const sidebar = new Sidebar(host, { refs: branches });

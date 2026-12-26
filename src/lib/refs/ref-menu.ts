@@ -1,7 +1,7 @@
 import type { RebasePreviewTarget, TagName } from "../command-arguments.js";
 import type { BranchName } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
-import type { FormRequest } from "../form-request.js";
+import { type FormRequest, typedInto } from "../form-request.js";
 import type { OpenMessageEditor } from "../message-editor.js";
 import { type MenuGroup, type MenuOpener, popupMenu } from "../native-menu.js";
 import type { RemoteState } from "../remote/remote-state.svelte.js";
@@ -162,6 +162,7 @@ function renameForm(repoPath: string, branch: BranchName): FormRequest {
 				defaultValue: branch,
 			},
 		],
-		onsubmit: ({ name }) => renameBranch(repoPath, { from: branch, to: name }),
+		onsubmit: (values) =>
+			renameBranch(repoPath, { from: branch, to: typedInto(values, "name") }),
 	};
 }

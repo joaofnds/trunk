@@ -4,7 +4,7 @@ import type { GraphCommit } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { forDisplay } from "../display-text.js";
 import { reportErrorToast } from "../error-report.js";
-import type { FormRequest } from "../form-request.js";
+import { type FormRequest, typedInto } from "../form-request.js";
 import { safeInvoke } from "../invoke.js";
 import type { OpenMessageEditor } from "../message-editor.js";
 import { checkOutDetached, createBranch } from "../refs/checkout.js";
@@ -31,8 +31,11 @@ export function newBranchForm(path: string, { oid }: Commit): FormRequest {
 		title: "Create Branch",
 		confirmLabel: "Create branch",
 		fields: [{ key: "name", label: "Branch name", required: true }],
-		onsubmit: async ({ name }) => {
-			await createBranch(path, { name, fromOid: oid });
+		onsubmit: async (values) => {
+			await createBranch(path, {
+				name: typedInto(values, "name"),
+				fromOid: oid,
+			});
 		},
 	};
 }
@@ -45,9 +48,14 @@ export function newTagForm(path: string, { oid }: Commit): FormRequest {
 			{ key: "name", label: "Tag name", required: true },
 			{ key: "message", label: "Message (optional)", multiline: true },
 		],
-		onsubmit: async ({ name: tagName, message }) => {
+		onsubmit: async (values) => {
 			try {
-				await safeInvoke("create_tag", { path, oid, tagName, message });
+				await safeInvoke("create_tag", {
+					path,
+					oid,
+					tagName: typedInto(values, "name"),
+					message: typedInto(values, "message"),
+				});
 			} catch (e) {
 				reportErrorToast(e, "Failed to create tag");
 			}

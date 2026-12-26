@@ -2,7 +2,7 @@ import { onDestroy } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
 import type { RebasePreviewTarget } from "../command-arguments.js";
 import type { GraphCommit } from "../command-replies.js";
-import type { FormRequest } from "../form-request.js";
+import type { FormRequest, FormValues } from "../form-request.js";
 import { safeInvoke } from "../invoke.js";
 import type { OpenMessageEditor } from "../message-editor.js";
 import { checkOutRef } from "../refs/checkout.js";
@@ -73,7 +73,7 @@ export class GraphMenus {
 		this.#form = null;
 	};
 
-	submitForm(values: Readonly<Record<string, string>>): void {
+	submitForm(values: FormValues): void {
 		const form = this.#form;
 		this.#form = null;
 		void form?.onsubmit(values);

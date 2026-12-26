@@ -3,7 +3,7 @@ import Search from "@lucide/svelte/icons/search";
 import { untrack } from "svelte";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
-import type { FormRequest } from "../../lib/form-request.js";
+import type { FormRequest, FormValues } from "../../lib/form-request.js";
 import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
 import { isEmpty, matching } from "../../lib/refs/ref-list.js";
@@ -90,10 +90,7 @@ function onSearchKeydown(event: KeyboardEvent) {
 	search = "";
 }
 
-function submitForm(
-	{ onsubmit }: FormRequest,
-	values: Readonly<Record<string, string>>,
-) {
+function submitForm({ onsubmit }: FormRequest, values: FormValues) {
 	actions.form = null;
 	void onsubmit(values);
 }

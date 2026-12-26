@@ -79,6 +79,16 @@ export class Sidebar {
 		await fireEvent.click(screen.getByRole("button", { name: "Create" }));
 	}
 
+	/** Answers the form that a branch's Rename opens. */
+	async renameTo(name: string): Promise<void> {
+		await fireEvent.input(await screen.findByLabelText(/^New name/), {
+			target: { value: name },
+		});
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Rename branch" }),
+		);
+	}
+
 	newBranchName(): HTMLElement {
 		return screen.getByRole("textbox", { name: "New branch name" });
 	}

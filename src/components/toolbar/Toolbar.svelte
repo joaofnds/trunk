@@ -3,6 +3,7 @@ import Archive from "@lucide/svelte/icons/archive";
 import ArchiveRestore from "@lucide/svelte/icons/archive-restore";
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import GitBranch from "@lucide/svelte/icons/git-branch";
+import { type FormValues, typedInto } from "../../lib/form-request.js";
 import { createBranch } from "../../lib/refs/checkout.js";
 import type { WindowReview } from "../../lib/review/window-review.svelte.js";
 import {
@@ -52,12 +53,12 @@ function handleBranch() {
 	branchDialogOpen = true;
 }
 
-async function handleBranchCreate(values: Readonly<Record<string, string>>) {
+async function handleBranchCreate(values: FormValues) {
 	branchDialogOpen = false;
-	const name = values.name?.trim();
-	if (!name) return;
-
-	await createBranch(repoPath, { name, fromOid: null });
+	await createBranch(repoPath, {
+		name: typedInto(values, "name"),
+		fromOid: null,
+	});
 }
 </script>
 
