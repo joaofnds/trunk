@@ -1,6 +1,7 @@
 import { onDestroy, tick, untrack } from "svelte";
 import type { ReviewId, Thread } from "../command-replies.js";
 import type { Scheduler } from "../scheduler.js";
+import { notesOnCommit } from "./comment-matching.js";
 import { buildCommentTallies } from "./comment-tallies.js";
 import { ReviewComments } from "./review-comments.svelte.js";
 import type { ReviewComposerTarget } from "./review-composer.svelte.js";
@@ -81,9 +82,7 @@ export class RepoReview {
 	}
 
 	notesOn(oid: string): readonly Thread[] {
-		return this.comments.threads.filter(
-			({ anchor, commit_oid }) => anchor === null && commit_oid === oid,
-		);
+		return notesOnCommit(this.comments.threads, oid);
 	}
 
 	readonly noteEditor = (reviewId: ReviewId | null, surface: string) =>

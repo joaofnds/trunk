@@ -17,6 +17,7 @@ import { findScope } from "../../lib/find-scope.js";
 import { shortcutLabel } from "../../lib/keyboard.js";
 import type { CommitPager } from "../../lib/repo/commit-pager.js";
 import { holdsBatch } from "../../lib/review/batch.js";
+import { notesOnCommit } from "../../lib/review/comment-matching.js";
 import {
 	fileTalliesForOid,
 	type TallyMap,
@@ -110,9 +111,7 @@ let fileCommentTallies = $derived(
 );
 
 let commitNotes = $derived(
-	reviewComments.threads.filter(
-		(t) => t.anchor === null && t.commit_oid === commitDetail.oid,
-	),
+	notesOnCommit(reviewComments.threads, commitDetail.oid),
 );
 
 // A stash's later parents hold the index and the untracked files it saved, which are no

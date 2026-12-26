@@ -202,3 +202,12 @@ function firstNumberOn(hunk: DiffHunk, side: Side): number | null {
 function numberOn(line: DiffLine, side: Side): number | null {
 	return side === "Old" ? line.old_lineno : line.new_lineno;
 }
+
+export function notesOnCommit(
+	threads: readonly Thread[],
+	oid: string,
+): readonly Thread[] {
+	return threads.filter(
+		({ anchor, commit_oid }) => anchor === null && commit_oid === oid,
+	);
+}
