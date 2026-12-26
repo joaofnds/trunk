@@ -8,9 +8,10 @@ use tauri::{Listener, Manager};
 use trunk_git::status::{Entries, dirty_status_options};
 use trunk_lib::activity::ActivityState;
 use trunk_lib::headless::{self, Headless};
+use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::{CommitCache, GraphRebuild, OpenRepo, RefVisibilityState};
-use trunk_lib::watcher::{RepoChanged, WatcherState, watch_in_background};
+use trunk_lib::watcher::{WatcherState, watch_in_background};
 use trunk_watch::changes::Paths;
 
 /// How long a test waits for a watch to go live. macOS registers the watch through

@@ -3,8 +3,9 @@ use std::path::Path;
 use tauri::Manager;
 use trunk_git::repository::shared_directory;
 use trunk_lib::remote_ops::{RemoteReservation, RemoteTarget};
+use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::state::RunningOp;
-use trunk_lib::watcher::{RepoChanged, WatcherState};
+use trunk_lib::watcher::WatcherState;
 
 use crate::background_fetch::fixtures::graph::has_ref;
 use crate::background_fetch::fixtures::harness::Harness;

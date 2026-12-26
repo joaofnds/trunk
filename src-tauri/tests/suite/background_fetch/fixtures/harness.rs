@@ -4,8 +4,9 @@ use std::time::Duration;
 use tauri::{App, Listener, Manager};
 use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::headless::{self, Caller, Headless};
+use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::state::{CommitCache, GraphRebuild, RefVisibilityState};
-use trunk_lib::watcher::{RepoChanged, WatcherState};
+use trunk_lib::watcher::WatcherState;
 use trunk_watch::changes::Paths;
 
 use crate::background_fetch::fixtures::told_changes::ToldChanges;

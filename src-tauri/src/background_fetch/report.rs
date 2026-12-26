@@ -1,6 +1,8 @@
 use serde::Serialize;
-use trunk_git::error::Code;
+use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
+
+use crate::state::ReconciledGraph;
 
 #[derive(Clone, Copy, Debug, Default, Serialize, PartialEq, Eq, TS)]
 #[ts(rename = "FetchOutcome")]
@@ -57,7 +59,19 @@ impl FetchReport {
         }
     }
 
-    pub(super) fn count_rebuild(&mut self) {
+    pub(super) fn count_reconciled(
+        &mut self,
+        reconciled: &Result<Option<ReconciledGraph>, TrunkError>,
+    ) {
+        match reconciled {
+            Ok(Some(_)) => self.count_rebuild(),
+            Ok(None) => {}
+            Err(error) if error.code == Code::NotOpen => {}
+            Err(error) => self.graph_error = Some(error.code),
+        }
+    }
+
+    fn count_rebuild(&mut self) {
         self.graph_rebuilds += 1;
         if self.outcome == Outcome::Unchanged {
             self.outcome = Outcome::Changed;

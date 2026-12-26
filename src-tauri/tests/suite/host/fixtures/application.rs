@@ -13,5 +13,5 @@ pub(crate) fn boot(watcher: WatcherState) -> Headless {
 
 pub(crate) fn graph_revision(app: &App<headless::Runtime>, ctx: &TestContext) -> Option<u64> {
     let cache = app.state::<CommitCache>();
-    trunk_lib::watcher::RepoChanged::completed(ctx.path().clone(), &cache).graph_revision
+    trunk_lib::repo_changed::RepoChanged::completed(ctx.path().clone(), &cache).graph_revision
 }

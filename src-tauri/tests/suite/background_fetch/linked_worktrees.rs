@@ -2,8 +2,8 @@ use git2::{Oid, Repository};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use trunk_git::test_repo::by;
+use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::repo_path::RepoPath;
-use trunk_lib::watcher::RepoChanged;
 
 use crate::background_fetch::fixtures::graph::{has_ref, has_stash, head_oid};
 use crate::background_fetch::fixtures::harness::Harness;

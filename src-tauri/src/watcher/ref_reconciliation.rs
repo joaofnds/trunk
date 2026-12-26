@@ -3,15 +3,12 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use tauri::{AppHandle, Manager, Runtime};
-use trunk_git::error::{Code, TrunkError};
 
-use super::repo_changed::{REPO_CHANGED, RepoChanged};
 use crate::activity::Activity;
 use crate::remote_ops::wait_background_idle;
+use crate::repo_changed::announce_reconciled;
 use crate::repo_path::RepoPath;
-use crate::state::{
-    CommitCache, GraphRebuild, ReconciledGraph, RefVisibilityState, RepoState, RunningOp,
-};
+use crate::state::{CommitCache, GraphRebuild, RefVisibilityState, RepoState, RunningOp};
 
 #[derive(Clone, Default)]
 pub(super) struct RefReconciliations(Arc<Mutex<HashMap<RepoPath, Progress>>>);
@@ -69,7 +66,7 @@ impl<R: Runtime> RefReconciliation<R> {
         loop {
             let _fetch_held_off = wait_background_idle(&running.0, &self.common).await;
             self.reconciliations.read_refs_now(&self.repo);
-            self.announce(self.reconcile().await);
+            self.reconcile().await;
 
             if self.reconciliations.finish(&self.repo) {
                 break;
@@ -77,30 +74,24 @@ impl<R: Runtime> RefReconciliation<R> {
         }
     }
 
-    async fn reconcile(&self) -> Result<Option<ReconciledGraph>, TrunkError> {
-        let repository = self
-            .app
-            .state::<RepoState>()
-            .repository(&self.repo)
-            .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository closed"))?;
-
-        GraphRebuild::new(
-            self.activity.clone(),
-            &self.app.state::<CommitCache>(),
-            &self.app.state::<RefVisibilityState>(),
-        )
-        .reconcile_refs(self.repo.clone(), repository)
-        .await
-    }
-
-    fn announce(&self, reconciled: Result<Option<ReconciledGraph>, TrunkError>) {
-        let change = match reconciled {
-            Ok(Some(graph)) => RepoChanged::reconciled(self.repo.clone(), &graph),
-            Ok(None) => return,
-            Err(error) if error.code == Code::NotOpen => return,
-            Err(_) => RepoChanged::whole_repo(self.repo.clone()),
+    async fn reconcile(&self) {
+        let cache = self.app.state::<CommitCache>();
+        let Some(session) = cache.session_id(&self.repo) else {
+            return;
         };
 
-        REPO_CHANGED.emit(&self.app, &change);
+        let Some(repository) = self.app.state::<RepoState>().repository(&self.repo) else {
+            return;
+        };
+
+        let reconciled = GraphRebuild::new(
+            self.activity.clone(),
+            &cache,
+            &self.app.state::<RefVisibilityState>(),
+        )
+        .reconcile_refs_in_session(self.repo.clone(), repository, session)
+        .await;
+
+        announce_reconciled(&self.app, &self.repo, session, &reconciled);
     }
 }

@@ -1,4 +1,4 @@
-use trunk_lib::watcher::RepoChanged;
+use trunk_lib::repo_changed::RepoChanged;
 
 use crate::remote::fixtures::divergence::diverged_on_file_txt;
 use crate::remote::fixtures::repo::set_config;

@@ -6,8 +6,9 @@ use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::headless::{self, Caller, Headless};
+use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::traffic_lights::TrafficLights;
-use trunk_lib::watcher::{RepoChanged, WatcherState};
+use trunk_lib::watcher::WatcherState;
 
 pub(crate) struct ApplicationHarness {
     environment: Environment,

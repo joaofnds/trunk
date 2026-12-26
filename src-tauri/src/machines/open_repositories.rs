@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 use super::Name;
 use super::connection::Connection;
 use super::request::{HIDES, OPENS, PATH, Request};
-use crate::watcher::RepoChanged;
+use crate::repo_changed::RepoChanged;
 
 /// The thread that reads a connection looks a repository up for each change its server
 /// reports, so this has a lock of its own, which nothing holds while it waits for a server.

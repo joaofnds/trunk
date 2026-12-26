@@ -2,7 +2,7 @@ use serde_json::Value;
 use serde_json::json;
 use trunk_git::test_repo::RemoteCommit;
 use trunk_lib::commands::registry;
-use trunk_lib::watcher::RepoChanged;
+use trunk_lib::repo_changed::RepoChanged;
 
 use crate::common::context::TestContext;
 use crate::common::hooks::RecordingMergeDriver;

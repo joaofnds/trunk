@@ -4,7 +4,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender};
 use std::thread::{self, JoinHandle};
-use trunk_lib::watcher::RepoChanged;
+use trunk_lib::repo_changed::RepoChanged;
 
 use crate::common::fifo::make_fifo;
 use crate::common::program::write_program;

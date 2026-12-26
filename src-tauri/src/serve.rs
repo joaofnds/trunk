@@ -30,8 +30,9 @@ use std::time::Duration;
 
 use trunk_git::environment::Environment;
 
+use crate::repo_changed::REPO_CHANGED;
 use crate::state::REVIEWS_CHANGED;
-use crate::watcher::{REPO_CHANGED, WATCH_UNAVAILABLE};
+use crate::watcher::WATCH_UNAVAILABLE;
 
 /// launchd waits as long for a listener told to stop before it kills it.
 pub(crate) const TIME_FOR_SESSIONS: Duration = Duration::from_secs(30);

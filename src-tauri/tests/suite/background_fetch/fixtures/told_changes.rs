@@ -1,7 +1,7 @@
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
-use trunk_lib::watcher::RepoChanged;
+use trunk_lib::repo_changed::RepoChanged;
 
 /// Every change the window was told of, oldest first.
 ///

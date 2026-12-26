@@ -8,8 +8,8 @@ use tempfile::TempDir;
 
 use super::*;
 use crate::application::{Backend, fixture};
+use crate::repo_changed::{REPO_CHANGED, RepoChanged};
 use crate::repo_path::fixture::REPO;
-use crate::watcher::{REPO_CHANGED, RepoChanged};
 
 /// How long a held registration waits for its release. It bounds a stalled
 /// test and never decides a pass.

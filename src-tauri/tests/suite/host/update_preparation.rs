@@ -85,14 +85,17 @@ fn reopening_after_preparation_invalidates_graphs_and_refreshes_reviews() {
     invoke(caller, "updates_drained", json!({ "token": token })).unwrap();
     let cache = app.state::<CommitCache>();
     assert!(
-        trunk_lib::watcher::RepoChanged::completed(ctx.path().clone(), &cache)
+        trunk_lib::repo_changed::RepoChanged::completed(ctx.path().clone(), &cache)
             .graph_revision
             .is_some()
     );
     let (repo_events, repositories) = std::sync::mpsc::channel();
     app.listen_any("repo-changed", move |event| {
         repo_events
-            .send(serde_json::from_str::<trunk_lib::watcher::RepoChanged>(event.payload()).unwrap())
+            .send(
+                serde_json::from_str::<trunk_lib::repo_changed::RepoChanged>(event.payload())
+                    .unwrap(),
+            )
             .unwrap();
     });
     let (review_events, reviews) = std::sync::mpsc::channel();
@@ -105,12 +108,12 @@ fn reopening_after_preparation_invalidates_graphs_and_refreshes_reviews() {
     trunk_lib::resume_after_update(app.handle()).unwrap();
 
     assert_eq!(
-        trunk_lib::watcher::RepoChanged::completed(ctx.path().clone(), &cache).graph_revision,
+        trunk_lib::repo_changed::RepoChanged::completed(ctx.path().clone(), &cache).graph_revision,
         None
     );
     assert_eq!(
         repositories.try_recv().unwrap(),
-        trunk_lib::watcher::RepoChanged::whole_repo(ctx.path().clone())
+        trunk_lib::repo_changed::RepoChanged::whole_repo(ctx.path().clone())
     );
     assert_eq!(reviews.try_recv(), Ok(()));
 }

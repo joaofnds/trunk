@@ -1,8 +1,8 @@
 use tauri::{AppHandle, Manager, Runtime};
 
 use crate::activity::{Activity, ActivityError};
+use crate::repo_changed::{RepoChanged, publish_worktree_change};
 use crate::state::{REVIEWS_CHANGED, RepoState};
-use crate::watcher::{RepoChanged, publish_worktree_change};
 
 /// # Errors
 ///

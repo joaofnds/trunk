@@ -48,6 +48,7 @@ mod press_turn;
 mod program;
 pub mod remote;
 pub mod remote_ops;
+pub mod repo_changed;
 pub mod repo_path;
 pub mod serve;
 mod sharing;

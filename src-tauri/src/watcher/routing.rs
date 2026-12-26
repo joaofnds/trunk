@@ -7,8 +7,8 @@ use trunk_watch::git_dirs::{GitDirs, PathKind};
 use trunk_watch::roots::root_forms;
 
 use super::ref_reconciliation::{RefReconciliation, RefReconciliations};
-use super::repo_changed::{RepoChanged, WatchedRepository, publish_worktree_change};
 use crate::activity::Activity;
+use crate::repo_changed::{RepoChanged, WatchedRepository, publish_worktree_change};
 use crate::repo_path::RepoPath;
 
 pub(super) struct ChangeRouter<R: Runtime> {

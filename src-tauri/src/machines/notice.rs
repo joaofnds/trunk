@@ -6,7 +6,7 @@ use ts_rs::TS;
 
 use super::Name;
 use super::reach::Failure;
-use crate::watcher::RepoChanged;
+use crate::repo_changed::RepoChanged;
 
 pub enum Notice {
     Repository(RepoChanged),

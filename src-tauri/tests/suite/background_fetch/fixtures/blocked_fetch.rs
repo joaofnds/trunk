@@ -2,9 +2,10 @@ use serde_json::{Value, json};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
 use tauri::{Listener, Manager};
+use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::RunningOp;
-use trunk_lib::watcher::{RepoChanged, WatcherState};
+use trunk_lib::watcher::WatcherState;
 
 use crate::background_fetch::fixtures::blocked_remote::{BlockedRemote, FetchEvent};
 use crate::background_fetch::fixtures::harness::Harness;

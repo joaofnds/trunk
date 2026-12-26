@@ -33,8 +33,9 @@ use trunk_git::environment::Environment;
 use trunk_lib::activity::ActivityState;
 use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::headless::{self, Headless};
+use trunk_lib::repo_changed::{RepoChanged, WatchedRepository, publish_worktree_change};
 use trunk_lib::traffic_lights::TrafficLights;
-use trunk_lib::watcher::{RepoChanged, WatchedRepository, WatcherState, publish_worktree_change};
+use trunk_lib::watcher::WatcherState;
 
 const LISTEN_COMMAND: &str = "plugin:event|listen";
 

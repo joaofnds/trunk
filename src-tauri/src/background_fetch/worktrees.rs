@@ -7,9 +7,9 @@ use trunk_git::repository::shared_directory;
 
 use super::FetchContext;
 use super::report::FetchReport;
+use crate::repo_changed::{announce_reconciled, announce_unreconciled};
 use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, GraphRebuild, OpenRepo, OpenRepos};
-use crate::watcher::{REPO_CHANGED, RepoChanged};
 
 pub(super) struct OpenWorktrees {
     pub(super) repositories: OpenRepos,
@@ -47,7 +47,7 @@ impl OpenWorktrees {
         let Ok(sharing) = sharing else {
             report.graph_error = Some(Code::SpawnError);
             for (path, id) in &sessions {
-                announce_unreconciled(context, path, *id);
+                announce_unreconciled(context.app, path, *id);
             }
             return;
         };
@@ -71,26 +71,9 @@ impl OpenWorktrees {
                 }
                 Err(error) => Err(error),
             };
-            match reconciled {
-                Ok(Some(graph)) => {
-                    report.count_rebuild();
-                    let change = RepoChanged::reconciled(path, &graph);
-                    REPO_CHANGED.emit(context.app, &change);
-                }
-                Ok(None) => {}
-                Err(error) if error.code == Code::NotOpen => {}
-                Err(error) => {
-                    report.graph_error = Some(error.code);
-                    announce_unreconciled(context, &path, id);
-                }
-            }
+            announce_reconciled(context.app, &path, id, &reconciled);
+            report.count_reconciled(&reconciled);
         }
-    }
-}
-
-fn announce_unreconciled<R: Runtime>(context: &FetchContext<'_, R>, path: &RepoPath, id: u64) {
-    if context.session(path, id).is_open() {
-        REPO_CHANGED.emit(context.app, &RepoChanged::whole_repo(path.clone()));
     }
 }
 

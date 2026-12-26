@@ -3,10 +3,12 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Runtime};
+use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 use crate::event::Event;
 use crate::repo_path::RepoPath;
+use crate::state::{CommitCache, ReconciledGraph};
 
 pub(crate) const REPO_CHANGED: Event<RepoChanged> = Event::named("repo-changed");
 
@@ -47,7 +49,7 @@ impl RepoChanged {
     }
 
     #[must_use]
-    pub fn completed(repo: RepoPath, cache: &crate::state::CommitCache) -> Self {
+    pub fn completed(repo: RepoPath, cache: &CommitCache) -> Self {
         let graph_revision = cache.checked_revision(&repo);
 
         Self {
@@ -58,7 +60,7 @@ impl RepoChanged {
     }
 
     #[must_use]
-    pub(crate) fn reconciled(repo: RepoPath, graph: &crate::state::ReconciledGraph) -> Self {
+    pub(crate) fn reconciled(repo: RepoPath, graph: &ReconciledGraph) -> Self {
         Self {
             graph_revision: Some(graph.revision),
             refs_only: !graph.worktree_context_changed,
@@ -113,9 +115,33 @@ fn as_git_names(file: &Path) -> Option<String> {
 }
 
 pub fn publish_worktree_change<R: Runtime>(app: &AppHandle<R>, change: &RepoChanged) {
-    app.state::<crate::state::CommitCache>()
-        .invalidate(&change.repo);
+    app.state::<CommitCache>().invalidate(&change.repo);
     REPO_CHANGED.emit(app, change);
+}
+
+/// Tells the window what reading the refs of `repo` again came to, in the opening `session`
+/// the reading began in.
+pub(crate) fn announce_reconciled<R: Runtime>(
+    app: &AppHandle<R>,
+    repo: &RepoPath,
+    session: u64,
+    reconciled: &Result<Option<ReconciledGraph>, TrunkError>,
+) {
+    match reconciled {
+        Ok(Some(graph)) => {
+            REPO_CHANGED.emit(app, &RepoChanged::reconciled(repo.clone(), graph));
+        }
+        Ok(None) => {}
+        Err(error) if error.code == Code::NotOpen => {}
+        Err(_) => announce_unreconciled(app, repo, session),
+    }
+}
+
+/// Has the window read `repo` for itself, unless the opening `session` is over.
+pub(crate) fn announce_unreconciled<R: Runtime>(app: &AppHandle<R>, repo: &RepoPath, session: u64) {
+    if app.state::<CommitCache>().session_id(repo) == Some(session) {
+        REPO_CHANGED.emit(app, &RepoChanged::whole_repo(repo.clone()));
+    }
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use std::sync::{Condvar, Mutex};
-use trunk_lib::watcher::RepoChanged;
+use trunk_lib::repo_changed::RepoChanged;
 
 #[derive(Default)]
 pub(crate) struct Told {

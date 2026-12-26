@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 use std::path::Path;
 use trunk_git::test_repo::by;
-use trunk_lib::watcher::RepoChanged;
+use trunk_lib::repo_changed::RepoChanged;
 
 use crate::background_fetch::fixtures::blocked_fetch::BlockedFetch;
 use crate::background_fetch::fixtures::graph::{has_stash, refs, row, rows};

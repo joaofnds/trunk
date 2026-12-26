@@ -1,9 +1,9 @@
 use tauri::{AppHandle, Manager, Runtime};
 
 use crate::activity::Activity;
+use crate::repo_changed::{REPO_CHANGED, RepoChanged};
 use crate::repo_path::RepoPath;
 use crate::state::{CommitCache, GraphRebuild, OpenRepo, RefVisibilityState};
-use crate::watcher::{REPO_CHANGED, RepoChanged};
 
 /// The change stands whatever happens here. Where its graph will not read, the windows are
 /// told without one, so each reads the graph for itself and shows why it cannot.

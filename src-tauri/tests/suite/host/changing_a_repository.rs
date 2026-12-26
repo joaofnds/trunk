@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 use trunk_lib::headless::{Caller, Headless};
-use trunk_lib::watcher::{RepoChanged, WatcherState};
+use trunk_lib::repo_changed::RepoChanged;
+use trunk_lib::watcher::WatcherState;
 
 use crate::common::application::{announced_changes, invoke};
 use crate::common::context::TestContext;

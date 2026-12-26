@@ -12,9 +12,9 @@ use trunk_git::repository::shared_directory;
 use trunk_lib::activity::ActivityState;
 use trunk_lib::headless::{self, Headless};
 use trunk_lib::remote::{self, ConfirmedPush, PullStrategy, RemoteCommand, TagOnRemote};
+use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::{CommitCache, RepoState, RunningOp};
-use trunk_lib::watcher::RepoChanged;
 
 pub(crate) struct RemoteDriver<'a> {
     ctx: &'a TestContext,

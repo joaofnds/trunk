@@ -7,8 +7,8 @@ use tauri::{AppHandle, Manager, Runtime};
 use super::{
     Answer, AssetRequest, MACHINE_CONNECTION_CHANGED, Machines, Notice, Question, Refused, Request,
 };
+use crate::repo_changed::REPO_CHANGED;
 use crate::state::REVIEWS_CHANGED;
-use crate::watcher::REPO_CHANGED;
 
 pub(super) fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send + Sync + 'static {
     let window = app.clone();

@@ -10,10 +10,11 @@ use crate::event::Event;
 use crate::file_labels::{FILE_LABEL_STYLE_CHANGED, FILE_LABEL_STYLE_SAVE_FAILED};
 use crate::machines::MACHINE_CONNECTION_CHANGED;
 use crate::menu::{FILE_HISTORY_FIND, REVIEW_TOGGLE, SEARCH_TOGGLE, SETTINGS_OPEN, UPDATES_OPEN};
+use crate::repo_changed::REPO_CHANGED;
 use crate::serve::PUSHED_EVENTS;
 use crate::state::REVIEWS_CHANGED;
 use crate::updates::UPDATES_CHANGED;
-use crate::watcher::{REPO_CHANGED, WATCH_UNAVAILABLE};
+use crate::watcher::WATCH_UNAVAILABLE;
 
 const HEADER: &str = "\
 // Written by `just command-types` from the Rust types the backend's events carry. Change
