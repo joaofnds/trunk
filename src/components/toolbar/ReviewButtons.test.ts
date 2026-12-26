@@ -41,23 +41,23 @@ describe("the review buttons", () => {
 	});
 
 	it("shows active state while the review panel is on show", () => {
-		review.open = true;
+		review.show(true);
 		showReviewButtons();
 		const btn = screen.getByRole("button", { name: /Review/ });
 		expect(btn).toHaveAttribute("aria-pressed", "true");
 	});
 
 	it("shows inactive state when a diff is showing inside an active review", () => {
-		review.open = true;
-		review.follow(new FakeTabReview("diff"));
+		review.show(true);
+		review.join(new FakeTabReview("diff"));
 		showReviewButtons();
 		const btn = screen.getByRole("button", { name: /Review/ });
 		expect(btn).toHaveAttribute("aria-pressed", "false");
 	});
 
 	it("go back to the panel when clicked while a diff is showing in review", async () => {
-		review.open = true;
-		review.follow(new FakeTabReview("diff"));
+		review.show(true);
+		review.join(new FakeTabReview("diff"));
 		showReviewButtons();
 		const button = screen.getByRole("button", { name: /Review/ });
 
@@ -68,8 +68,8 @@ describe("the review buttons", () => {
 	});
 
 	it("end the review when clicked while the review panel is showing", async () => {
-		review.open = true;
-		review.follow(new FakeTabReview("panel"));
+		review.show(true);
+		review.join(new FakeTabReview("panel"));
 		showReviewButtons();
 
 		await fireEvent.click(screen.getByRole("button", { name: /Review/ }));

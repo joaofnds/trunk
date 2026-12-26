@@ -1,4 +1,4 @@
-import { onDestroy, tick, untrack } from "svelte";
+import { onDestroy } from "svelte";
 import type { ReviewId, Thread } from "../command-replies.js";
 import type { Scheduler } from "../scheduler.js";
 import { notesOnCommit } from "./comment-matching.js";
@@ -12,20 +12,20 @@ import {
 import type { ReviewFilter } from "./review-filter.js";
 import { ReviewSession } from "./review-session.svelte.js";
 import { provideSigningReviewer } from "./reviewer.svelte.js";
+import type { TabReview, WindowReview } from "./window-review.svelte.js";
 
 interface RepoReviewView {
 	readonly tabActive: () => boolean;
-	readonly windowReviews: () => boolean;
+	readonly window: WindowReview;
 	readonly filter: () => ReviewFilter;
-	readonly review: (open: boolean) => void;
-	readonly ontoggle: (open: boolean) => void;
+	readonly showsPanel: () => boolean;
+	readonly onopening: () => void;
+	readonly onclosed: () => void;
 }
 
-export class RepoReview {
-	readonly session = new ReviewSession();
+export class RepoReview implements TabReview {
+	readonly session = new ReviewSession(() => this.open);
 	#entered = $state(false);
-	#windowReviewed: boolean;
-	#asked: boolean | null = null;
 	readonly comments: ReviewComments;
 	readonly editors = new ReviewEditorStore();
 	readonly panelEditor = this.#editorsIn("review-panel");
@@ -46,17 +46,27 @@ export class RepoReview {
 		scheduler: Scheduler,
 		private readonly view: RepoReviewView,
 	) {
-		this.#windowReviewed = view.windowReviews();
 		this.comments = new ReviewComments(repo, scheduler);
 		provideSigningReviewer(repo);
 		onDestroy(() => this.comments.destroy());
 		$effect(() => this.comments.setActive(view.tabActive()));
-		$effect(() => this.#followWindow());
+		onDestroy(view.window.join(this));
+		$effect(() => {
+			if (this.open && this.onScreen) this.#entered = true;
+		});
 		$effect(() => this.#dropDeadEditors());
 	}
 
 	get open(): boolean {
-		return this.session.shows !== null;
+		return this.view.window.open;
+	}
+
+	get onScreen(): boolean {
+		return this.view.tabActive();
+	}
+
+	get showsPanel(): boolean {
+		return this.view.showsPanel();
 	}
 
 	get entered(): boolean {
@@ -69,12 +79,20 @@ export class RepoReview {
 		return this.open ? this.comments.diffThreads : this.comments.threads;
 	}
 
-	async show(open: boolean): Promise<void> {
-		if (this.open === open) return;
+	show(open: boolean): void {
+		this.view.window.show(open, this);
+	}
 
-		this.#asked = open;
-		this.view.review(open);
-		await tick();
+	showPanel(): void {
+		this.session.showPanel();
+	}
+
+	opening(): void {
+		this.view.onopening();
+	}
+
+	closed(): void {
+		this.view.onclosed();
 	}
 
 	composerFor(target: ReviewComposerTarget | null) {
@@ -96,24 +114,6 @@ export class RepoReview {
 	#editorsIn(host: ReviewEditorHost) {
 		return (thread: Thread) =>
 			this.editors.thread(thread.review_id, host, thread.id);
-	}
-
-	#followWindow() {
-		const reviews = this.view.windowReviews();
-		const toggled = reviews !== this.#windowReviewed;
-		const asked = this.#asked === reviews;
-		this.#windowReviewed = reviews;
-		this.#asked = null;
-		if (reviews && !this.view.tabActive()) return;
-
-		untrack(() => {
-			if (toggled && !asked) this.view.ontoggle(reviews);
-			if (this.open === reviews) return;
-
-			if (reviews) this.session.enter();
-			else this.session.leave();
-			this.#entered ||= reviews;
-		});
 	}
 
 	/** Reads the whole active review, since a thread a filter hides is not

@@ -423,9 +423,9 @@ describe("review file finder", () => {
 		await fireEvent.click(await screen.findByText(/Comment on a file/));
 		await older.entered;
 
-		view.windowReview.open = false;
+		view.windowReview.press();
 		await view.rerender({ tabActive: false });
-		view.windowReview.open = true;
+		view.windowReview.press();
 		await view.rerender({ tabActive: true });
 		host.seedResponse("list_tracked_files", [
 			{ path: "current.txt", changed: false },

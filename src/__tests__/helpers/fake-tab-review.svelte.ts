@@ -1,6 +1,7 @@
 import type { TabReview } from "../../lib/review/window-review.svelte.js";
 
 export class FakeTabReview implements TabReview {
+	readonly onScreen = true;
 	#shows: "panel" | "diff";
 
 	constructor(shows: "panel" | "diff") {
@@ -14,4 +15,8 @@ export class FakeTabReview implements TabReview {
 	showPanel(): void {
 		this.#shows = "panel";
 	}
+
+	opening(): void {}
+
+	closed(): void {}
 }

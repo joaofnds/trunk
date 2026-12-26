@@ -18,7 +18,7 @@ export class RepoPanes {
 	private constructor({ reviewActive = false, ...panes }: ShownPanes) {
 		this.#panes = new FakePanes(panes);
 		const windowReview = new WindowReview();
-		windowReview.open = reviewActive;
+		windowReview.show(reviewActive);
 		render(RepoView, {
 			props: repoViewProps({ panes: this.#panes, windowReview }),
 			context: clockContext(),

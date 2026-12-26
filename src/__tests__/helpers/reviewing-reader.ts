@@ -34,6 +34,13 @@ export class ReviewingReader {
 		await this.reviews.settle();
 	}
 
+	async toggleReviewInAnotherTab(open: boolean): Promise<void> {
+		await this.view.rerender({ tabActive: false });
+		await this.toggleReview(open);
+		await this.view.rerender({ tabActive: true });
+		await this.reviews.settle();
+	}
+
 	async followCommit(): Promise<void> {
 		await press("Jump to commit first");
 		await this.focusLeavesPanel();

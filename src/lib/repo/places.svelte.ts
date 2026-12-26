@@ -116,10 +116,7 @@ export class Places {
 		const { navigation, review } = this.view;
 		// A commit still being read would open its diff over what is shown here.
 		navigation.cancelPress();
-		const showsReview = place.review !== null;
-		await review.show(showsReview);
-		if (review.open !== showsReview) return false;
-
+		review.show(place.review !== null);
 		if (place.review === "panel") {
 			this.view.history.close();
 			review.session.showPanel();

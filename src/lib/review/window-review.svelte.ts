@@ -20,13 +20,19 @@ const threadsHiddenPreference: Preference<boolean> = {
 };
 
 export interface TabReview {
+	readonly onScreen: boolean;
 	readonly showsPanel: boolean;
 	showPanel(): void;
+	/** Before the reader opens the review over this tab. */
+	opening(): void;
+	/** After the review closed from outside this tab. */
+	closed(): void;
 }
 
 export class WindowReview {
-	open = $state(false);
-	#onScreen = $state.raw<TabReview | null>(null);
+	#open = $state(false);
+	#tabs = $state.raw<readonly TabReview[]>([]);
+	readonly #onScreen = $derived(this.#tabs.find((tab) => tab.onScreen));
 	threadFilter = $state.raw<ThreadFilter>(ALL_THREADS);
 	readonly #threadsHidden = new LoadedPreference(
 		threadsHiddenPreference,
@@ -37,21 +43,40 @@ export class WindowReview {
 		void this.#threadsHidden.load();
 	}
 
+	get open(): boolean {
+		return this.#open;
+	}
+
 	get panelShowing(): boolean {
 		return this.open && (this.#onScreen?.showsPanel ?? true);
 	}
 
-	follow(review: TabReview): () => void {
-		this.#onScreen = review;
+	join(tab: TabReview): () => void {
+		this.#tabs = [...this.#tabs, tab];
 
 		return () => {
-			if (this.#onScreen === review) this.#onScreen = null;
+			this.#tabs = this.#tabs.filter((other) => other !== tab);
 		};
 	}
 
 	press(): void {
-		if (this.open && !this.panelShowing) this.#onScreen?.showPanel();
-		else this.open = !this.open;
+		if (this.open && !this.panelShowing) {
+			this.#onScreen?.showPanel();
+			return;
+		}
+
+		if (!this.open) this.#onScreen?.opening();
+		this.show(!this.open);
+	}
+
+	show(open: boolean, by?: TabReview): void {
+		if (open === this.open) return;
+
+		this.#open = open;
+		for (const tab of this.#tabs) {
+			if (open) tab.showPanel();
+			else if (tab !== by) tab.closed();
+		}
 	}
 
 	get threadsHidden(): boolean {

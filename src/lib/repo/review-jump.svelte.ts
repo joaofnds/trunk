@@ -18,7 +18,7 @@ interface ReviewJumpsView {
 	readonly openPath: () => string | null;
 	readonly diff: () => JumpableDiff | null;
 	readonly reviewShown: (thread: Thread) => boolean;
-	readonly leaveReview: () => Promise<void>;
+	readonly leaveReview: () => void;
 }
 
 interface Landing {
@@ -56,11 +56,8 @@ export class ReviewJumps {
 	async toCommit(oid: string) {
 		const { navigation, commit } = this.view;
 		navigation.cancelPress();
-		const isCurrent = navigation.intent();
 		commit.expect(oid);
-		await this.view.leaveReview();
-		if (!isCurrent()) return;
-
+		this.view.leaveReview();
 		await navigation.goTo(oid);
 	}
 

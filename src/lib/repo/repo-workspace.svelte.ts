@@ -318,15 +318,11 @@ export class RepoWorkspace {
 		const view = this.view;
 		return new RepoReview(view.repoPath, this.#scheduler, {
 			tabActive: () => view.tabActive,
-			windowReviews: () => view.windowReview.open,
+			window: view.windowReview,
 			filter: () => this.reviewFilter,
-			review: (open) => {
-				view.windowReview.open = open;
-			},
-			ontoggle: (open) => {
-				if (open) this.wayBack.leave({ intoReview: true });
-				else this.wayBack.reviewClosed();
-			},
+			showsPanel: () => this.center.showsReview,
+			onopening: () => this.wayBack.leave({ intoReview: true }),
+			onclosed: () => this.wayBack.reviewClosed(),
 		});
 	}
 
@@ -473,7 +469,7 @@ export class RepoWorkspace {
 			available: (purpose) =>
 				purpose === "history"
 					? this.view.tabActive && !this.center.showsRebase
-					: this.view.windowReview.open && this.center.reviewVisible,
+					: this.center.reviewVisible,
 			review: () =>
 				comments.revision === 0
 					? null
@@ -563,9 +559,7 @@ export class RepoWorkspace {
 			openPath: () => (this.diffs.open ? this.diffs.path : null),
 			diff: () => this.diffView,
 			reviewShown: (thread) =>
-				this.view.windowReview.open &&
-				review.open &&
-				review.comments.shownReviewId === thread.review_id,
+				review.open && review.comments.shownReviewId === thread.review_id,
 			leaveReview: () => review.show(false),
 		});
 	}

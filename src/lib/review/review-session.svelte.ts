@@ -1,30 +1,20 @@
 type Shown = "panel" | "code";
 
 export class ReviewSession {
-	#shows = $state<Shown | null>(null);
+	#shown = $state<Shown>("panel");
+
+	constructor(private readonly open: () => boolean) {}
 
 	/** What review mode shows, or null outside it. */
 	get shows(): Shown | null {
-		return this.#shows;
-	}
-
-	enter(): void {
-		this.#shows = "panel";
-	}
-
-	leave(): void {
-		this.#shows = null;
+		return this.open() ? this.#shown : null;
 	}
 
 	showPanel(): void {
-		this.#show("panel");
+		this.#shown = "panel";
 	}
 
 	showDiff(): void {
-		this.#show("code");
-	}
-
-	#show(shown: Shown): void {
-		if (this.#shows !== null) this.#shows = shown;
+		this.#shown = "code";
 	}
 }

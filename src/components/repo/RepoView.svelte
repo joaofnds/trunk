@@ -114,17 +114,6 @@ onMenuCommand({ event: "file-history-find", name: "File History" }, () => {
 });
 
 $effect(() => {
-	if (!tabActive) return;
-
-	return props.windowReview.follow({
-		get showsPanel() {
-			return center.showsReview;
-		},
-		showPanel: () => review.session.showPanel(),
-	});
-});
-
-$effect(() => {
 	const view = badgeFor(workspace.commentsInFront, workspace.reviewFilter);
 	const total = badgeFor(
 		review.comments.threads,

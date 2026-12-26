@@ -99,6 +99,25 @@ describe("going back from a commit the review led to", () => {
 
 		expect(reader.onReview).toBe(false);
 	});
+
+	it("does nothing once the reader closed the review in another tab", async () => {
+		await reader.followCommit();
+		await reader.toggleReview(true);
+		await reader.toggleReviewInAnotherTab(false);
+
+		await reader.pressMouse("back");
+
+		expect(reader.onReview).toBe(false);
+	});
+
+	it("starts on the panel again once the review opened in another tab", async () => {
+		await reader.openCode();
+		await reader.toggleReviewInAnotherTab(false);
+
+		await reader.toggleReviewInAnotherTab(true);
+
+		expect(reader.onReview).toBe(true);
+	});
 });
 
 describe("going forward from the review", () => {
