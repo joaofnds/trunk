@@ -45,10 +45,12 @@ Rejected:
 - A new Rust preinstalled on a runner image changes the key, because rust-cache
   hashes every installed toolchain. Tags pushed within the day before the next
   scheduled run compile cold.
-- Four release entries join the repository's cache budget, which held 8.5GB on
-  2026-10-09, part of it stale CI entries from an older key. Eviction of a release
-  entry costs one cold release and is rebuilt by the next day's run.
+- Four release entries join the repository's cache budget, and GitHub evicts them
+  first, because nothing reads them between releases. Stale CI entries filled the
+  budget on most days, so `.github/workflows/caches.yml` deletes each entry of main
+  that a newer one replaces. An evicted release entry costs one cold release and is
+  rebuilt by the next day's run.
 - Release binaries link dependency objects compiled by an earlier scheduled run on
   main. Recorded in `docs/release.md` §Build cache with how to force a rebuild.
-- The speed-up is unmeasured until a scheduled run has saved the cache and a tag
-  has restored it.
+- A build job that restores its entry takes about 5 minutes in "Build and upload", and
+  one that finds none 11 to 13, measured on the runs of v0.86.6 and v0.86.5.

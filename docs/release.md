@@ -123,6 +123,11 @@ because rust-cache hashes every installed toolchain. A tag build in the day betw
 a change and the next scheduled run restores an older entry for the same toolchains if
 one exists, and otherwise compiles cold.
 
+GitHub keeps 10 GB of caches and evicts the one read longest ago, which between two releases
+is a release's. One set of every cache this repository saves takes about 8 GB, so the `Caches`
+workflow deletes each cache of main that a newer one replaces, after every run of CI on main
+and every scheduled `warm-cache`.
+
 A release binary therefore links dependency objects compiled by an earlier scheduled run
 on main, not only ones compiled from source in its own job. A build failure caused by a
 bad cached build script still recovers through the clean retry above. To make the next
