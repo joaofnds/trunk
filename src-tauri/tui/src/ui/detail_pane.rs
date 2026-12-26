@@ -10,7 +10,7 @@ use super::changed_file::file_line;
 use super::fit::{cells, clipped, text_lines, truncate};
 use super::regions::Regions;
 use super::{GAP, selection};
-use crate::app::{App, Focus, View};
+use crate::app::{App, Focus};
 use crate::detail::{ChangedFile, Changes, Detail, Group, Uncommitted};
 use crate::{labels, theme};
 
@@ -42,18 +42,12 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
 
     let selected = file_rows.get(app.detail.file()).copied();
     let height = usize::from(regions.detail_rows.height);
-    app.detail.offset = selected.map_or(0, |line| {
-        let view = View {
-            offset: app.detail.offset,
-            selected: line,
-        };
-        view.offset_showing_selection(height)
-    });
+    app.detail.show_selection(selected, height);
     let highlight = Style::new().bg(selection(app, Focus::Detail));
     let shown: Vec<Line<'_>> = lines
         .into_iter()
         .enumerate()
-        .skip(app.detail.offset)
+        .skip(app.detail.offset())
         .take(height)
         .map(|(index, line)| {
             if Some(index) == selected {

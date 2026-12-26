@@ -103,21 +103,21 @@ fn keys_in_the_focused_detail_pane_move_among_its_files_and_leave_the_selection(
 #[test]
 fn a_new_detail_starts_at_its_top_and_its_first_file() {
     let mut app = files_app();
-    app.detail.offset = 3;
+    app.detail.show_selection(Some(9), 7);
     app.apply(Action::Move(Motion::Down), 4);
 
     app.show_detail(Selection::Commit(CommitId::repeating('b')), Err(unread()));
 
-    assert_eq!((app.detail.offset, app.detail.file()), (0, 0));
+    assert_eq!((app.detail.offset(), app.detail.file()), (0, 0));
 }
 
 #[test]
 fn returning_to_the_first_file_scrolls_the_detail_back_to_its_top() {
     let mut app = files_app();
     app.apply(Action::Move(Motion::Down), 4);
-    app.detail.offset = 3;
+    app.detail.show_selection(Some(9), 7);
 
     app.apply(Action::Move(Motion::Up), 4);
 
-    assert_eq!(app.detail.offset, 0);
+    assert_eq!(app.detail.offset(), 0);
 }

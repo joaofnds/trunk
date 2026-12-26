@@ -6,16 +6,12 @@ use ratatui::widgets::Paragraph;
 
 use super::fit::{cells, fit};
 use super::selection;
-use crate::app::{App, Entry, Focus, Section, View};
+use crate::app::{App, Entry, Focus, Section};
 use crate::theme;
 
 pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
     let height = usize::from(area.height);
-    app.sidebar.offset = View {
-        offset: app.sidebar.offset,
-        selected: app.sidebar.row(),
-    }
-    .offset_showing_selection(height);
+    app.sidebar.show_selection(height);
     let width = usize::from(area.width);
 
     let lines: Vec<Line<'_>> = app
@@ -23,7 +19,7 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
         .entries()
         .iter()
         .enumerate()
-        .skip(app.sidebar.offset)
+        .skip(app.sidebar.offset())
         .take(height)
         .map(|(index, entry)| {
             let line = entry_line(entry, width);

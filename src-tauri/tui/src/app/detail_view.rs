@@ -1,7 +1,7 @@
 use trunk_git::error::TrunkError;
 
 use super::Motion;
-use super::motion::Place;
+use super::motion::{Place, View};
 use super::shown::{ReadAt, Shown};
 use crate::detail::{Changeset, Detail, Listed, RepoPath, Selection};
 
@@ -9,7 +9,8 @@ use crate::detail::{Changeset, Detail, Listed, RepoPath, Selection};
 pub struct DetailView {
     shown: Option<Shown<Selection, Detail>>,
     file: usize,
-    pub offset: usize,
+    /// Of the lines the detail is drawn as, where the selected file has one.
+    view: View,
 }
 
 impl DetailView {
@@ -29,6 +30,22 @@ impl DetailView {
     #[must_use]
     pub const fn file(&self) -> usize {
         self.file
+    }
+
+    #[must_use]
+    pub const fn offset(&self) -> usize {
+        self.view.offset()
+    }
+
+    /// Scrolls to `line`, the one that lists the selected file, or to the top without one.
+    pub(crate) const fn show_selection(&mut self, line: Option<usize>, height: usize) {
+        match line {
+            Some(line) => {
+                self.view.select(line);
+                self.view.show_selection(height);
+            }
+            None => self.view = View::of(0),
+        }
     }
 
     #[must_use]
@@ -67,7 +84,7 @@ impl DetailView {
         });
 
         if !same_row {
-            self.offset = 0;
+            self.view = View::default();
             self.file = 0;
             return false;
         }
@@ -93,7 +110,7 @@ impl DetailView {
         }
         .moved(motion, page);
         if self.file == 0 {
-            self.offset = 0;
+            self.view = View::default();
         }
     }
 }

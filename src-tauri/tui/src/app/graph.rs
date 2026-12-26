@@ -19,8 +19,7 @@ pub struct Graph {
     worktree_dirty: bool,
     /// Drawn from `commits`, so whatever replaces them draws it again.
     rails: Vec<Vec<Cell>>,
-    row: usize,
-    pub offset: usize,
+    view: View,
 }
 
 impl Graph {
@@ -29,8 +28,7 @@ impl Graph {
             rails: rails::rasterize(&rows::nodes(&commits, worktree_dirty)),
             commits,
             worktree_dirty,
-            row: 0,
-            offset: 0,
+            view: View::default(),
         }
     }
 
@@ -63,22 +61,31 @@ impl Graph {
 
     #[must_use]
     pub const fn row(&self) -> usize {
-        self.row
+        self.view.selected()
+    }
+
+    #[must_use]
+    pub const fn offset(&self) -> usize {
+        self.view.offset()
+    }
+
+    pub(crate) const fn show_selection(&mut self, height: usize) {
+        self.view.show_selection(height);
     }
 
     pub(super) fn selected(&self) -> Option<Selection> {
-        if self.row >= self.row_count() {
+        if self.row() >= self.row_count() {
             return None;
         }
 
-        Some(match self.row_at(self.row) {
+        Some(match self.row_at(self.row()) {
             Row::Wip => Selection::Wip,
             Row::Commit(commit) => Selection::Commit(commit.oid),
         })
     }
 
     pub(super) fn selected_parents(&self) -> Option<&[CommitId]> {
-        let commit = self.row.checked_sub(self.first_commit_row())?;
+        let commit = self.row().checked_sub(self.first_commit_row())?;
 
         self.commits
             .get(commit)
@@ -87,31 +94,29 @@ impl Graph {
 
     pub(super) fn reload(&mut self, commits: Vec<GraphCommit>, worktree_dirty: bool) {
         let selected = self.selected();
-        let view = View {
-            offset: self.offset,
-            selected: self.row,
-        };
-        let place_among_commits = self.row.saturating_sub(self.first_commit_row());
+        let mut view = self.view;
+        let place_among_commits = self.row().saturating_sub(self.first_commit_row());
 
         *self = Self::of(commits, worktree_dirty);
 
         let last_row = self.row_count().saturating_sub(1);
         let same_place = place_among_commits + self.first_commit_row();
-        self.row = selected
+        let row = selected
             .and_then(|selection| self.row_of(&selection))
             .unwrap_or_else(|| same_place.min(last_row));
-        self.offset = view.offset_with_selection_at(self.row);
+        view.follow_selection_to(row);
+        self.view = view;
     }
 
     const fn place(&self) -> Place {
         Place {
-            index: self.row,
+            index: self.row(),
             count: self.row_count(),
         }
     }
 
     pub(super) fn move_by(&mut self, motion: Motion, page: usize) {
-        self.row = self.place().moved(motion, page);
+        self.view.select(self.place().moved(motion, page));
     }
 
     pub(super) fn select_commit(&mut self, oid: CommitId) -> bool {
@@ -119,7 +124,7 @@ impl Graph {
             return false;
         };
 
-        self.row = row;
+        self.view.select(row);
         true
     }
 
@@ -135,7 +140,7 @@ impl Graph {
             return false;
         };
 
-        self.row = row;
+        self.view.select(row);
         true
     }
 

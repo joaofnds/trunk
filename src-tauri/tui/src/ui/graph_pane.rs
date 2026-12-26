@@ -8,7 +8,7 @@ use super::fit::{cells, fit, truncate};
 use super::graph_columns::{Columns, REF_WIDTH, Widths, header_line};
 use super::regions::Regions;
 use super::{GAP, selection};
-use crate::app::{App, Focus, Row, View};
+use crate::app::{App, Focus, Row};
 use crate::clock::Minute;
 use crate::rails::{self, Cell, Glyphs};
 use crate::{labels, theme};
@@ -16,11 +16,7 @@ use crate::{labels, theme};
 pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions, now: Minute) {
     let (area, header, rows) = (regions.graph, regions.graph_header, regions.graph_rows);
     let height = usize::from(rows.height);
-    app.graph.offset = View {
-        offset: app.graph.offset,
-        selected: app.graph.row(),
-    }
-    .offset_showing_selection(height);
+    app.graph.show_selection(height);
 
     let rails_width = app.graph.rails_width().max("GRAPH".len());
     let columns = Columns::sized(Widths {
@@ -30,7 +26,7 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions, now:
 
     frame.render_widget(Paragraph::new(header_line(&columns)), header);
 
-    let lines: Vec<Line<'_>> = (app.graph.offset..app.graph.row_count())
+    let lines: Vec<Line<'_>> = (app.graph.offset()..app.graph.row_count())
         .take(height)
         .map(|index| {
             let line = graph_line(

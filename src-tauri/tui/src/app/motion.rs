@@ -53,32 +53,60 @@ pub(super) const fn half(page: usize) -> usize {
     if page > 1 { page / 2 } else { 1 }
 }
 
-#[derive(Clone, Copy)]
-pub struct View {
-    pub offset: usize,
-    pub selected: usize,
+/// The row a pane has selected and the first one it shows.
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct View {
+    offset: usize,
+    selected: usize,
 }
 
 impl View {
-    #[must_use]
-    pub const fn offset_showing_selection(self, height: usize) -> usize {
-        if self.selected < self.offset {
-            self.selected
-        } else if height > 0 && self.selected >= self.offset + height {
-            self.selected + 1 - height
-        } else {
-            self.offset
+    pub(super) const fn of(selected: usize) -> Self {
+        Self {
+            offset: 0,
+            selected,
         }
     }
 
-    /// Where the view starts once a reload moved its selection to `row`. A view at its
-    /// top stays there, so what arrives above shows; a scrolled one keeps the selection on
-    /// its line.
-    pub(super) const fn offset_with_selection_at(self, row: usize) -> usize {
-        if self.offset == 0 {
-            return 0;
+    pub(super) const fn starting_at(selected: usize) -> Self {
+        Self {
+            offset: selected,
+            selected,
+        }
+    }
+
+    pub(super) const fn offset(self) -> usize {
+        self.offset
+    }
+
+    pub(super) const fn selected(self) -> usize {
+        self.selected
+    }
+
+    pub(super) const fn select(&mut self, row: usize) {
+        self.selected = row;
+    }
+
+    /// Follows its selection to the `row` a reload moved it to. A view at its top stays
+    /// there, so what arrives above shows; a scrolled one keeps the selection on its line.
+    pub(super) const fn follow_selection_to(&mut self, row: usize) {
+        if self.offset > 0 {
+            let line = self.selected.saturating_sub(self.offset);
+            self.offset = row.saturating_sub(line);
         }
 
-        row.saturating_sub(self.selected.saturating_sub(self.offset))
+        self.selected = row;
+    }
+
+    pub(super) fn scroll_back_to(&mut self, offset: usize) {
+        self.offset = self.offset.min(offset);
+    }
+
+    pub(super) const fn show_selection(&mut self, height: usize) {
+        if self.selected < self.offset {
+            self.offset = self.selected;
+        } else if height > 0 && self.selected >= self.offset + height {
+            self.offset = self.selected + 1 - height;
+        }
     }
 }

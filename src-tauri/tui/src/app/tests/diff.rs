@@ -151,7 +151,7 @@ fn the_next_hunk_scrolls_its_header_to_the_top_and_the_last_stays() {
     let mut offsets = Vec::new();
     for _ in 0..2 {
         app.apply(Action::NextHunk, 10);
-        offsets.push(app.diff.offset);
+        offsets.push(app.diff.offset());
     }
 
     assert_eq!(offsets, [4, 4]);
@@ -165,7 +165,7 @@ fn the_previous_hunk_from_inside_one_returns_to_its_header() {
 
     app.apply(Action::PreviousHunk, 10);
 
-    assert_eq!(app.diff.offset, 0);
+    assert_eq!(app.diff.offset(), 0);
 }
 
 #[test]
@@ -186,5 +186,5 @@ fn the_previous_hunk_from_a_hunks_header_goes_to_the_hunk_before() {
 
     app.apply(Action::PreviousHunk, 10);
 
-    assert_eq!(app.diff.offset, 0);
+    assert_eq!(app.diff.offset(), 0);
 }

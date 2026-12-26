@@ -65,20 +65,15 @@ struct Named {
 
 pub struct Sidebar {
     entries: Vec<Entry>,
-    row: usize,
-    pub offset: usize,
+    view: View,
 }
 
 impl Sidebar {
     pub(super) fn of(refs: &Refs) -> Self {
         let entries = entries(refs);
-        let row = first_ref(&entries);
+        let view = View::of(first_ref(&entries));
 
-        Self {
-            entries,
-            row,
-            offset: 0,
-        }
+        Self { entries, view }
     }
 
     #[must_use]
@@ -88,11 +83,20 @@ impl Sidebar {
 
     #[must_use]
     pub const fn row(&self) -> usize {
-        self.row
+        self.view.selected()
+    }
+
+    #[must_use]
+    pub const fn offset(&self) -> usize {
+        self.view.offset()
+    }
+
+    pub(crate) const fn show_selection(&mut self, height: usize) {
+        self.view.show_selection(height);
     }
 
     pub(super) fn selected_tip(&self) -> Option<CommitId> {
-        match self.entries.get(self.row)? {
+        match self.entries.get(self.row())? {
             Entry::Ref { tip, .. } => *tip,
             Entry::Gap | Entry::Heading { .. } | Entry::Remote(_) => None,
         }
@@ -101,23 +105,19 @@ impl Sidebar {
     pub(super) fn reload(&mut self, refs: &Refs) {
         let selected = self
             .entries
-            .get(self.row)
+            .get(self.row())
             .and_then(Entry::id)
             .map(str::to_owned);
-        let view = View {
-            offset: self.offset,
-            selected: self.row,
-        };
 
         self.entries = entries(refs);
-        self.row = selected
+        let row = selected
             .and_then(|id| {
                 self.entries
                     .iter()
                     .position(|entry| entry.id() == Some(id.as_str()))
             })
             .unwrap_or_else(|| first_ref(&self.entries));
-        self.offset = view.offset_with_selection_at(self.row);
+        self.view.follow_selection_to(row);
     }
 
     pub(super) fn move_by(&mut self, motion: Motion, page: usize) {
@@ -128,7 +128,7 @@ impl Sidebar {
             .filter(|(_, entry)| matches!(entry, Entry::Ref { .. }))
             .map(|(index, _)| index)
             .collect();
-        let Some(current) = refs.iter().position(|&index| index == self.row) else {
+        let Some(current) = refs.iter().position(|&index| index == self.row()) else {
             return;
         };
 
@@ -138,14 +138,14 @@ impl Sidebar {
         };
         let target = match motion {
             Motion::PageDown => {
-                let line = self.row + page;
+                let line = self.row() + page;
                 refs.iter()
                     .rposition(|&index| index <= line)
                     .filter(|&reached| reached > current)
                     .unwrap_or_else(|| place.moved(Motion::Down, page))
             }
             Motion::PageUp => {
-                let line = self.row.saturating_sub(page);
+                let line = self.row().saturating_sub(page);
                 refs.iter()
                     .position(|&index| index >= line)
                     .filter(|&reached| reached < current)
@@ -153,7 +153,7 @@ impl Sidebar {
             }
             Motion::Up | Motion::Down | Motion::Top | Motion::Bottom => place.moved(motion, page),
         };
-        self.row = refs[target];
+        self.view.select(refs[target]);
     }
 }
 

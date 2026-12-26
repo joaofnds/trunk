@@ -41,7 +41,7 @@ fn the_open_diff_shows_the_files_new_contents_with_its_cursor_and_scroll_kept() 
     );
     session.refresh();
     session.press("k<enter><enter>}j");
-    let place = (session.app.diff.row(), session.app.diff.offset);
+    let place = (session.app.diff.row(), session.app.diff.offset());
 
     session.write(
         "a.txt",
@@ -50,7 +50,8 @@ fn the_open_diff_shows_the_files_new_contents_with_its_cursor_and_scroll_kept() 
     session.refresh();
 
     assert!(
-        session.shows("EDITED AGAIN") && (session.app.diff.row(), session.app.diff.offset) == place,
+        session.shows("EDITED AGAIN")
+            && (session.app.diff.row(), session.app.diff.offset()) == place,
         "{place:?}\n{}",
         session.dump()
     );

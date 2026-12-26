@@ -12,7 +12,7 @@ use super::changed_file::file_line;
 use super::fit::{fit, text_lines};
 use super::regions::Regions;
 use super::{GAP, selection};
-use crate::app::{App, Focus, View};
+use crate::app::{App, Focus};
 use crate::diff::{FileDiff, text};
 use crate::theme::{self, Mix};
 
@@ -29,15 +29,11 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
         regions.graph_header,
     );
 
-    let body = Body::of(app.diff.read(), width);
     let height = usize::from(regions.graph_rows.height);
-    let offset = View {
-        offset: app.diff.offset.min(body.rows().saturating_sub(height)),
-        selected: app.diff.row(),
-    }
-    .offset_showing_selection(height);
+    app.diff.show_selection(height);
+    let offset = app.diff.offset();
 
-    let mut lines = body.lines(offset..offset + height, width);
+    let mut lines = Body::of(app.diff.read(), width).lines(offset..offset + height, width);
     let cursor = Style::new().bg(selection(app, Focus::Diff));
     if let Some(selected) = app
         .diff
@@ -48,7 +44,6 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
         *selected = std::mem::take(selected).style(cursor);
     }
 
-    app.diff.offset = offset;
     frame.render_widget(Paragraph::new(lines), regions.graph_rows);
 }
 
@@ -67,13 +62,6 @@ impl<'a> Body<'a> {
             Some(Ok(diff)) if diff.binary => note(" Binary file"),
             Some(Ok(diff)) if diff.hunks.is_empty() => note(" No changes"),
             Some(Ok(diff)) => Self::Diff(diff),
-        }
-    }
-
-    fn rows(&self) -> usize {
-        match self {
-            Self::Diff(diff) => diff.rows(),
-            Self::Message(lines) => lines.len(),
         }
     }
 

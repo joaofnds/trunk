@@ -1,7 +1,7 @@
 use trunk_git::error::TrunkError;
 
 use super::Motion;
-use super::motion::{Direction, Place};
+use super::motion::{Direction, Place, View};
 use super::shown::{ReadAt, Shown};
 use crate::detail::{Changeset, RepoPath};
 use crate::diff::FileDiff;
@@ -9,8 +9,7 @@ use crate::diff::FileDiff;
 #[derive(Default)]
 pub struct DiffView {
     shown: Option<Shown<(Changeset, RepoPath), FileDiff>>,
-    row: usize,
-    pub offset: usize,
+    view: View,
 }
 
 impl DiffView {
@@ -21,7 +20,23 @@ impl DiffView {
 
     #[must_use]
     pub const fn row(&self) -> usize {
-        self.row
+        self.view.selected()
+    }
+
+    #[must_use]
+    pub const fn offset(&self) -> usize {
+        self.view.offset()
+    }
+
+    /// Scrolls back over the lines a diff read again no longer has.
+    pub(crate) fn show_selection(&mut self, height: usize) {
+        let rows = match self.read() {
+            Some(Ok(diff)) => diff.rows(),
+            Some(Err(_)) | None => 0,
+        };
+
+        self.view.scroll_back_to(rows.saturating_sub(height));
+        self.view.show_selection(height);
     }
 
     pub(super) fn of(&self, change: &(Changeset, RepoPath)) -> Option<&FileDiff> {
@@ -43,11 +58,10 @@ impl DiffView {
         read: Result<FileDiff, TrunkError>,
     ) {
         if self.shown.as_ref().is_none_or(|shown| shown.of != change) {
-            self.row = 0;
-            self.offset = 0;
+            self.view = View::default();
         }
         let rows = read.as_ref().map_or(0, FileDiff::rows);
-        self.row = self.row.min(rows.saturating_sub(1));
+        self.view.select(self.row().min(rows.saturating_sub(1)));
 
         self.shown = Some(Shown {
             of: change,
@@ -58,10 +72,10 @@ impl DiffView {
 
     pub(super) fn move_by(&mut self, change: &(Changeset, RepoPath), motion: Motion, page: usize) {
         let place = Place {
-            index: self.row,
+            index: self.row(),
             count: self.of(change).map_or(0, FileDiff::rows),
         };
-        self.row = place.moved(motion, page);
+        self.view.select(place.moved(motion, page));
     }
 
     pub(super) fn select_hunk(&mut self, change: &(Changeset, RepoPath), direction: Direction) {
@@ -71,13 +85,12 @@ impl DiffView {
 
         let mut starts = diff.hunk_starts().into_iter();
         let start = match direction {
-            Direction::Forward => starts.find(|&start| start > self.row),
-            Direction::Backward => starts.rfind(|&start| start < self.row),
+            Direction::Forward => starts.find(|&start| start > self.row()),
+            Direction::Backward => starts.rfind(|&start| start < self.row()),
         };
 
         if let Some(start) = start {
-            self.row = start;
-            self.offset = start;
+            self.view = View::starting_at(start);
         }
     }
 }
