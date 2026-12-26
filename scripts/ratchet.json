@@ -257,7 +257,6 @@
 		"src/lib/ui/StatusDot.test.ts": 1,
 		"src/lib/ui/StatusPill.test.ts": 1,
 		"src/lib/ui/Switch.test.ts": 2,
-		"src/lib/updates/updates-context.test.ts": 1,
 		"src/lib/updates/updates-lifecycle.test.ts": 1,
 		"src/lib/updates/updates-pending-calls.test.ts": 2,
 		"src/lib/virtual-window.test.ts": 1,

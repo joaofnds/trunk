@@ -8,10 +8,10 @@ import { plural } from "../../lib/plural.js";
 import {
 	activateReview,
 	deleteReview,
-	renameReview,
 	startNewReview,
 } from "../../lib/review/review-actions.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
+import { ReviewRenaming } from "../../lib/review/review-renaming.svelte.js";
 import { reviewTitle } from "../../lib/review/review-title.js";
 import { selectOnOpen } from "../../lib/select-on-open.js";
 import { singleClick } from "../../lib/single-click.js";
@@ -22,7 +22,6 @@ import Radio from "../../lib/ui/Radio.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
 import TextField from "../../lib/ui/TextField.svelte";
-import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import ReviewTitle from "./ReviewTitle.svelte";
 import StatePill from "./StatePill.svelte";
 
@@ -47,25 +46,7 @@ function activate(id: ReviewId) {
 	void activateReview(repoPath, id);
 }
 
-let renamingId = $state<ReviewId | null>(null);
-let renameText = $state("");
-
-function openRename(review: Review) {
-	renamingId = review.id;
-	renameText = reviewTitle(review);
-}
-
-function renameKeys(event: KeyboardEvent) {
-	if (event.key === "Enter") commitRename();
-	if (event.key === "Escape") renamingId = null;
-}
-
-function commitRename() {
-	const id = renamingId;
-	renamingId = null;
-	if (id) void renameReview(repoPath, id, renameText);
-}
-
+const renaming = new ReviewRenaming(() => repoPath);
 let deleteConfirmingId = $state<ReviewId | null>(null);
 
 function confirmDelete(id: ReviewId) {
@@ -81,10 +62,6 @@ function deletePrompt(review: Review): string {
 	const agent = review.visible_to_agent ? " The agent loses access to it." : "";
 	return `${threads}?${agent} This can’t be undone.`;
 }
-
-registerUpdateBlocker(() =>
-	renamingId === null ? null : "Finish renaming the review before restarting.",
-);
 </script>
 
 {#snippet reviewItem(review: Review)}
@@ -95,7 +72,7 @@ registerUpdateBlocker(() =>
 			"review-item mx-2 rounded transition-colors motion-reduce:transition-none",
 			isShown ? "bg-selected-row" : "hover:bg-hover",
 		]}
-		class:review-item-renaming={renamingId === review.id}
+		class:review-item-renaming={renaming.holds(review)}
 	>
 		<span class="review-item-radio">
 			{#if review.archived}
@@ -113,12 +90,12 @@ registerUpdateBlocker(() =>
 				/>
 			{/if}
 		</span>
-		{#if renamingId === review.id}
+		{#if renaming.holds(review)}
 			<div class="py-1 pr-2">
 				<TextField
-					bind:value={renameText}
-					onblur={commitRename}
-					onkeydown={renameKeys}
+					bind:value={renaming.typed}
+					onblur={renaming.commit}
+					onkeydown={renaming.press}
 					aria-label="Review title"
 					{@attach selectOnOpen}
 				/>
@@ -129,11 +106,11 @@ registerUpdateBlocker(() =>
 				reveal="fade"
 				hover={false}
 				onclick={() => reviewComments.select(review.id)}
-				ondblclick={() => openRename(review)}
+				ondblclick={() => renaming.open(review)}
 				onkeydown={(e) => {
 					if (e.key === "F2") {
 						e.preventDefault();
-						openRename(review);
+						renaming.open(review);
 					}
 				}}
 				title="Click to show · double-click or F2 to rename"
@@ -162,7 +139,7 @@ registerUpdateBlocker(() =>
 				{#snippet actions()}
 					<RowAction
 						size="compact"
-						onclick={() => openRename(review)}
+						onclick={() => renaming.open(review)}
 						aria-label="Rename review {review.id}"
 						title="Rename"
 					>

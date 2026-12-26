@@ -1,35 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { RecordedPreparation } from "../../__tests__/helpers/recorded-preparation.js";
 import UpdateBlockerHarness from "../../__tests__/helpers/update-blocker-harness.svelte";
-import { anUpdatePermit } from "../../__tests__/helpers/update-permit.js";
-import { UpdatePreparation } from "./updates-lifecycle.js";
-
-function preparation() {
-	const calls: string[] = [];
-	return {
-		calls,
-		coordinator: new UpdatePreparation({
-			prepare: async () => {
-				calls.push("prepare");
-				return anUpdatePermit("permit");
-			},
-			drained: async () => {},
-			install: async () => {
-				calls.push("install");
-			},
-			abort: async () => {
-				calls.push("abort");
-			},
-			freeze: () => {},
-			settle: async () => {},
-			waiting: () => {},
-		}),
-	};
-}
 
 describe("mounted update blockers", () => {
 	it("blocks a naming dialog and unregisters it when the component closes", async () => {
-		const { calls, coordinator } = preparation();
+		const { calls, coordinator } = new RecordedPreparation();
 		const view = render(UpdateBlockerHarness, {
 			props: { preparation: coordinator, kind: "input" },
 		});
@@ -43,7 +19,7 @@ describe("mounted update blockers", () => {
 	});
 
 	it("blocks an open message editor until its draft is explicitly cancelled", async () => {
-		const { calls, coordinator } = preparation();
+		const { calls, coordinator } = new RecordedPreparation();
 		const view = render(UpdateBlockerHarness, {
 			props: { preparation: coordinator, kind: "message" },
 		});
