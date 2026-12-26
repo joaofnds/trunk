@@ -1,11 +1,12 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { RecordedSteps } from "../../__tests__/helpers/recorded-steps.js";
 import { ShownCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
 import type { CommitPager } from "../../lib/repo/commit-pager.js";
 import CommitDetail from "./CommitDetail.svelte";
 
-const pager: CommitPager = {
+const place: CommitPager = {
 	index: 12,
 	total: 340,
 	hasMore: true,
@@ -17,7 +18,9 @@ const pager: CommitPager = {
 describe(CommitDetail, () => {
 	describe("stepping through the history", () => {
 		it("counts the commit among the ones read so far", async () => {
-			await ShownCommitDetail.show({ pager, stepFrom: pager });
+			await ShownCommitDetail.show({
+				steps: new RecordedSteps({ shown: place }),
+			});
 
 			expect(screen.getByText("12 / 340+")).toBeInTheDocument();
 		});
@@ -27,7 +30,9 @@ describe(CommitDetail, () => {
 			"Go to older commit",
 			"Close commit detail",
 		])("draws %s as a small ghost icon control", async (name) => {
-			await ShownCommitDetail.show({ pager, stepFrom: pager });
+			await ShownCommitDetail.show({
+				steps: new RecordedSteps({ shown: place }),
+			});
 
 			expect(screen.getByRole("button", { name })).toHaveClass(
 				"w-control-sm",
@@ -39,17 +44,20 @@ describe(CommitDetail, () => {
 			{ name: "Go to newer commit", oid: "newerOid123" },
 			{ name: "Go to older commit", oid: "olderOid456" },
 		])("goes to $oid on $name", async ({ name, oid }) => {
-			const pane = await ShownCommitDetail.show({ pager, stepFrom: pager });
+			const steps = new RecordedSteps({ shown: place });
+			await ShownCommitDetail.show({ steps });
 
 			await press(name);
 
-			expect(pane.navigated).toEqual([oid]);
+			expect(steps.taken).toEqual([oid]);
 		});
 
 		it("offers no newer commit at the top of the history", async () => {
 			await ShownCommitDetail.show({
-				pager,
-				stepFrom: { ...pager, newerOid: null },
+				steps: new RecordedSteps({
+					shown: place,
+					from: { ...place, newerOid: null },
+				}),
 			});
 
 			expect(
@@ -61,24 +69,22 @@ describe(CommitDetail, () => {
 			{ key: "j", oid: "olderOid456" },
 			{ key: "k", oid: "newerOid123" },
 		])("goes to $oid on $key", async ({ key, oid }) => {
-			const pane = await ShownCommitDetail.show({ pager, stepFrom: pager });
+			const steps = new RecordedSteps({ shown: place });
+			await ShownCommitDetail.show({ steps });
 
 			await fireEvent.keyDown(window, { key });
 
-			expect(pane.navigated).toEqual([oid]);
+			expect(steps.taken).toEqual([oid]);
 		});
 
 		it("leaves j and k to the review panel while it claims them", async () => {
-			const pane = await ShownCommitDetail.show({
-				pager,
-				stepFrom: pager,
-				pagerKeys: false,
-			});
+			const steps = new RecordedSteps({ shown: place, keys: false });
+			await ShownCommitDetail.show({ steps });
 
 			await fireEvent.keyDown(window, { key: "j" });
 			await fireEvent.keyDown(window, { key: "k" });
 
-			expect(pane.navigated).toEqual([]);
+			expect(steps.taken).toEqual([]);
 		});
 
 		it.each([
@@ -87,11 +93,12 @@ describe(CommitDetail, () => {
 			{ name: "Ctrl+J", key: "j", ctrlKey: true },
 			{ name: "Alt+K", key: "k", altKey: true },
 		])("goes nowhere on $name", async ({ name: _, ...keys }) => {
-			const pane = await ShownCommitDetail.show({ pager, stepFrom: pager });
+			const steps = new RecordedSteps({ shown: place });
+			await ShownCommitDetail.show({ steps });
 
 			await fireEvent.keyDown(window, keys);
 
-			expect(pane.navigated).toEqual([]);
+			expect(steps.taken).toEqual([]);
 		});
 	});
 
@@ -106,7 +113,10 @@ describe(CommitDetail, () => {
 
 		it("goes to its child", async () => {
 			const pane = await ShownCommitDetail.show({
-				pager: { ...pager, childOids: ["childOid789"] },
+				steps: new RecordedSteps({
+					shown: { ...place, childOids: ["childOid789"] },
+					from: place,
+				}),
 			});
 
 			await press("childOi");

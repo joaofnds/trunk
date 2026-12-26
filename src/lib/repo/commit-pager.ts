@@ -10,6 +10,18 @@ export interface CommitPager {
 	readonly childOids: readonly string[];
 }
 
+/** How a pane on a commit steps to the ones beside it in the history. */
+export interface CommitSteps {
+	/** The place of the commit on show. */
+	readonly shown: CommitPager | null;
+	/** Where the next step starts, which is past the commit on show while the one
+	 *  already stepped to is still being read. */
+	readonly from: CommitPager | null;
+	/** Whether J and K step too. */
+	readonly keys: boolean;
+	readonly goTo: (oid: string) => void;
+}
+
 interface LoadedCommits {
 	readonly commits: readonly GraphCommit[];
 	readonly hasMore: boolean;

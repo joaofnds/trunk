@@ -79,6 +79,15 @@ describe("RepoView a pressed commit that loads for longer than a moment", () => 
 		expect(host.selection.row).toBe("third");
 	});
 
+	it("is the one whose place in the history is counted", async () => {
+		await host.openOn("first");
+		await host.pressPending("second");
+
+		await host.passes(COMMIT_READ_MOMENT_MS);
+
+		expect(screen.getByText(/^2 \/ \d+$/)).toBeVisible();
+	});
+
 	it("leaves no commit selected once closed", async () => {
 		await host.openOn("first");
 		await host.pressPending("second");

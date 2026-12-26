@@ -67,7 +67,7 @@ const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 			{panels}
 			{DetailPanel}
 			{detailContext}
-			pagerKeys={tabActive && !review.open && !center.showsRebase}
+			stepKeys={tabActive && !review.open && !center.showsRebase}
 			onfilehistory={workspace.openFileHistory}
 		>
 			{#if workspace.drafts.commit.loaded}

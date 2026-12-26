@@ -11,9 +11,7 @@ import CommitDetailLoading from "./CommitDetailLoading.svelte";
 const pending = {
 	oid: "abc123def4567890",
 	onclose: () => {},
-	pager: null,
-	onnavigate: () => {},
-	pagerKeys: true,
+	steps: { shown: null, from: null, keys: true, goTo: () => {} },
 	awaiting: null,
 };
 

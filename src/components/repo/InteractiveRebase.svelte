@@ -122,6 +122,8 @@ export function findTarget(): Searchable | null {
 						selectedFile={file}
 						onfileselect={(path) => void diff.open(path)}
 						onclose={() => rebase.dismissDetail()}
+						steps={null}
+						onjump={null}
 					/>
 				{/snippet}
 			</LazyView>

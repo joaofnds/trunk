@@ -31,7 +31,6 @@ export function aCommitDetail(
 }
 
 export class ShownCommitDetail {
-	readonly navigated: string[] = [];
 	readonly followed: string[] = [];
 	readonly compared: string[] = [];
 	closes = 0;
@@ -42,6 +41,7 @@ export class ShownCommitDetail {
 			props: {
 				...commitOutsideReview(),
 				commitDetail: aCommitDetail(),
+				stat: null,
 				files: [makeFile("src/main.ts"), makeFile("src/lib/utils.ts", "New")],
 				selectedFile: null,
 				repoPath: "/repo",
@@ -51,7 +51,7 @@ export class ShownCommitDetail {
 				onclose: () => {
 					this.closes += 1;
 				},
-				onnavigate: (oid) => this.navigated.push(oid),
+				steps: null,
 				onjump: (oid) => this.followed.push(oid),
 				oncompareparent: (oid) => this.compared.push(oid),
 				...props,

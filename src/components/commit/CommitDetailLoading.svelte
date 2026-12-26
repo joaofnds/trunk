@@ -1,6 +1,6 @@
 <script lang="ts">
 import { machineConnections } from "../../lib/machines/machine-connections.svelte.js";
-import type { CommitPager } from "../../lib/repo/commit-pager.js";
+import type { CommitSteps } from "../../lib/repo/commit-pager.js";
 import { shortOid } from "../../lib/short-oid.js";
 import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import CommitDetailToolbar from "./CommitDetailToolbar.svelte";
@@ -8,13 +8,11 @@ import CommitDetailToolbar from "./CommitDetailToolbar.svelte";
 interface Props {
 	oid: string;
 	onclose: () => void;
-	pager: CommitPager | null;
-	onnavigate: (oid: string) => void;
-	pagerKeys: boolean;
+	steps: CommitSteps;
 	awaiting: string | null;
 }
 
-let { oid, onclose, pager, onnavigate, pagerKeys, awaiting }: Props = $props();
+let { oid, onclose, steps, awaiting }: Props = $props();
 
 const short = $derived(shortOid(oid));
 const connections = machineConnections();
@@ -27,15 +25,7 @@ const stands = $derived(
 	class="w-full min-w-0 flex flex-col h-full overflow-hidden bg-surface"
 	data-testid="commit-detail-pending"
 >
-	<CommitDetailToolbar
-		{oid}
-		shortOid={short}
-		{onclose}
-		{pager}
-		stepFrom={pager}
-		{onnavigate}
-		{pagerKeys}
-	/>
+	<CommitDetailToolbar {oid} shortOid={short} {onclose} {steps} />
 	<PaneMessage tone={stands?.tone ?? "busy"}>
 		{#if awaiting === null}
 			Loading commit {short}…

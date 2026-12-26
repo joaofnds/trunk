@@ -8,6 +8,7 @@ import {
 	shownFileOf,
 } from "../../lib/files/shown-file.js";
 import type { CommitNavigation } from "../../lib/repo/commit-navigation.svelte.js";
+import type { CommitSteps } from "../../lib/repo/commit-pager.js";
 import type { CommitSelection } from "../../lib/repo/commit-selection.svelte.js";
 import type { Comparison } from "../../lib/repo/comparison.svelte.js";
 import CommitDetailLoading from "../commit/CommitDetailLoading.svelte";
@@ -22,7 +23,9 @@ interface Props {
 	panels: typeof repoPanels;
 	DetailPanel: CommitDetailPanel | null;
 	detailContext: CommitDetailContext;
-	pagerKeys: boolean;
+	/** Whether J and K step through the history, which they do not while a review
+	 *  moves between its threads on them. */
+	stepKeys: boolean;
 	onfilehistory: (shown: ShownFile) => void;
 	children: Snippet;
 }
@@ -34,13 +37,19 @@ const {
 	panels,
 	DetailPanel,
 	detailContext,
-	pagerKeys,
+	stepKeys,
 	onfilehistory,
 	children,
 }: Props = $props();
 
 const details = $derived(commit.details);
 const compared = $derived(comparison.details);
+const steps: CommitSteps = $derived({
+	shown: navigation.pager,
+	from: navigation.requestedPager,
+	keys: stepKeys,
+	goTo: (oid) => void navigation.goTo(oid),
+});
 
 function pressCommitFileHistory(file: ChangedFile) {
 	const detail = details.detail;
@@ -96,9 +105,7 @@ function pressHistory(shown: ShownFile | null) {
 		oid={commit.loadingOid}
 		awaiting={commit.awaitedMachine}
 		onclose={() => navigation.clear()}
-		pager={navigation.requestedPager}
-		onnavigate={(oid) => navigation.goTo(oid)}
-		{pagerKeys}
+		steps={{ ...steps, shown: steps.from }}
 	/>
 {:else if commit.oid && details.detail && DetailPanel}
 	{@const commitDetail = details.detail}
@@ -114,11 +121,8 @@ function pressHistory(shown: ShownFile | null) {
 			navigation.compareParent({ mergeOid: commitDetail.oid, parentOid })}
 		onclose={() => navigation.clear()}
 		scrollPlaces={commit.scrollPlaces}
-		pager={navigation.pager}
-		stepFrom={navigation.requestedPager}
-		onnavigate={(oid) => navigation.goTo(oid)}
-		onjump={(oid) => navigation.jumpTo(oid)}
-		{pagerKeys}
+		{steps}
+		onjump={(oid) => void navigation.jumpTo(oid)}
 	/>
 {:else}
 	{@render children()}

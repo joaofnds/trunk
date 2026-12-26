@@ -114,9 +114,11 @@ describe("the plan of an interactive rebase", () => {
 		});
 		await preview.open();
 		await screen.findByTestId("commit-detail");
+		const parent = screen.getByRole("button", { name: "parent1" });
 
-		await press("parent1");
+		await fireEvent.click(parent);
 
+		expect(parent).toHaveAttribute("data-tooltip", "Copy SHA");
 		expect(host.clipboard.text).toBe("parent1abc");
 	});
 

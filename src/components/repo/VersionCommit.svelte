@@ -39,13 +39,14 @@ const files = $derived(listed?.status === "ready" ? listed.files : []);
 			<CommitDetail
 				{...detailContext}
 				{commitDetail}
+				stat={null}
 				{files}
 				selectedFile={history.version?.path ?? null}
 				onfileselect={(path) => void history.showFile(path)}
 				onclose={() => void history.backToDiff()}
 				onfilehistory={(file) => void history.followFile(fileKey(file))}
+				steps={null}
 				{onjump}
-				pagerKeys={false}
 			/>
 		{/snippet}
 	</LazyView>

@@ -15,9 +15,9 @@ interface Props {
 	authorTimestamp: number;
 	parentOids: readonly string[];
 	childOids: readonly string[];
-	/** Absent where the view holds no history to go to, and a relative's chip copies
-	 *  its SHA there, as the chip of a commit does everywhere else. */
-	onjump: ((oid: string) => void) | undefined;
+	/** Null where there is no history to go to, and a relative's chip copies its SHA
+	 *  there, as the chip of a commit does everywhere else. */
+	onjump: ((oid: string) => void) | null;
 }
 
 let {
@@ -32,12 +32,12 @@ let {
 let authorDate = $derived(dateTimeLabel(authorTimestamp));
 
 function press(oid: string) {
-	if (onjump) onjump(oid);
-	else void copySha(oid);
+	if (onjump === null) void copySha(oid);
+	else onjump(oid);
 }
 
 function tooltip(relation: "child" | "parent", oid: string): string {
-	if (!onjump) return "Copy SHA";
+	if (onjump === null) return "Copy SHA";
 
 	return `Go to ${relation} ${shortOid(oid)} (right-click to copy SHA)`;
 }

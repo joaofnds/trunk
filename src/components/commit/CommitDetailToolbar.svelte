@@ -5,7 +5,7 @@ import X from "@lucide/svelte/icons/x";
 import type { Snippet } from "svelte";
 import { copySha } from "../../lib/clipboard.js";
 import { focusInEditable, keyChord, keyInDialog } from "../../lib/keyboard.js";
-import type { CommitPager } from "../../lib/repo/commit-pager.js";
+import type { CommitSteps } from "../../lib/repo/commit-pager.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import Button from "../../lib/ui/Button.svelte";
 
@@ -13,37 +13,26 @@ interface Props {
 	oid: string;
 	shortOid: string;
 	onclose: () => void;
-	pager: CommitPager | null;
-	stepFrom: CommitPager | null;
-	onnavigate: ((oid: string) => void) | undefined;
-	/** False while the review panel holds the center, whose J and K move between threads. */
-	pagerKeys: boolean;
+	/** Null where the commit is shown apart from the history. */
+	steps: CommitSteps | null;
 	children?: Snippet;
 }
 
-let {
-	oid,
-	shortOid,
-	onclose,
-	pager,
-	stepFrom,
-	onnavigate,
-	pagerKeys,
-	children,
-}: Props = $props();
+let { oid, shortOid, onclose, steps, children }: Props = $props();
 
-const newerOid = $derived(stepFrom?.newerOid ?? null);
-const olderOid = $derived(stepFrom?.olderOid ?? null);
+const place = $derived(steps?.shown ?? null);
+const newerOid = $derived(steps?.from?.newerOid ?? null);
+const olderOid = $derived(steps?.from?.olderOid ?? null);
 
 function goTo(target: string | null) {
-	if (target !== null) onnavigate?.(target);
+	if (target !== null) steps?.goTo(target);
 }
 
 // j/k step older/newer through the same navigate path as the pager, so review
 // flows without focusing the graph. Vim-style: j = down = older, k = up = newer.
 // Arrow keys are left to CommitGraph's own (container-scoped) handler.
 function handlePaneKeydown(e: KeyboardEvent) {
-	if (!pagerKeys) return;
+	if (!steps?.keys) return;
 
 	const chord = keyChord(e);
 	if (chord !== "j" && chord !== "k") return;
@@ -74,7 +63,7 @@ function handlePaneKeydown(e: KeyboardEvent) {
 	</span>
 	{@render children?.()}
 
-	{#if pager}
+	{#if place}
 		<span class="inline-flex items-center shrink-0">
 			<Button
 				icon
@@ -87,7 +76,7 @@ function handlePaneKeydown(e: KeyboardEvent) {
 				><ChevronUp size={14} /></Button
 			>
 			<span class="text-caption text-text-subtle tabular-nums"
-				>{`${pager.index} / ${pager.total}${pager.hasMore ? "+" : ""}`}</span
+				>{`${place.index} / ${place.total}${place.hasMore ? "+" : ""}`}</span
 			>
 			<Button
 				icon

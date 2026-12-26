@@ -16,7 +16,7 @@ import type { FileKey } from "../../lib/files/file-status.js";
 import { findScope } from "../../lib/find-scope.js";
 import { itemAt } from "../../lib/item-at.js";
 import { shortcutLabel } from "../../lib/keyboard.js";
-import type { CommitPager } from "../../lib/repo/commit-pager.js";
+import type { CommitSteps } from "../../lib/repo/commit-pager.js";
 import { notesOnCommit } from "../../lib/review/comment-matching.js";
 import {
 	fileTalliesForOid,
@@ -38,7 +38,7 @@ import CommitNotes from "./CommitNotes.svelte";
 
 interface Props {
 	commitDetail: CommitDetail;
-	stat?: DiffStat | null;
+	stat: DiffStat | null;
 	files: readonly FileStatus[];
 	selectedFile: FileKey | null;
 	onfileselect: (path: FileKey) => void;
@@ -49,11 +49,10 @@ interface Props {
 	scrollPlaces?: ScrollPlaces;
 	treeViewEnabled: boolean;
 	ontreeviewtoggle: () => void;
-	pager?: CommitPager | null;
-	stepFrom?: CommitPager | null;
-	onnavigate?: (oid: string) => void;
-	onjump?: (oid: string) => void;
-	pagerKeys?: boolean;
+	/** Null where the commit is shown apart from the history. */
+	steps: CommitSteps | null;
+	/** Null where there is no history to go to a parent or a child in. */
+	onjump: ((oid: string) => void) | null;
 	reviewComments: Pick<ReviewComments, "threads" | "activeReview">;
 	reviewFilter: ReviewFilter;
 	commentTallies: TallyMap;
@@ -66,7 +65,7 @@ interface Props {
 
 let {
 	commitDetail,
-	stat = null,
+	stat,
 	files,
 	selectedFile,
 	onfileselect,
@@ -77,11 +76,8 @@ let {
 	scrollPlaces = new ScrollPlaces(),
 	treeViewEnabled,
 	ontreeviewtoggle,
-	pager = null,
-	stepFrom = null,
-	onnavigate,
+	steps,
 	onjump,
-	pagerKeys = true,
 	reviewComments,
 	reviewFilter,
 	commentTallies,
@@ -148,10 +144,7 @@ const laterParents = $derived(
 		oid={commitDetail.oid}
 		shortOid={commitDetail.short_oid}
 		{onclose}
-		{pager}
-		{stepFrom}
-		{onnavigate}
-		{pagerKeys}
+		{steps}
 	>
 		<Button
 			icon
@@ -195,7 +188,7 @@ const laterParents = $derived(
 			authorEmail={commitDetail.author_email}
 			authorTimestamp={commitDetail.author_timestamp}
 			parentOids={commitDetail.parent_oids}
-			childOids={pager?.childOids ?? []}
+			childOids={steps?.shown?.childOids ?? []}
 			{onjump}
 		/>
 
