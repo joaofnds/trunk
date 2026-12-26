@@ -77,6 +77,7 @@ describe(Palette, () => {
 	describe("number", () => {
 		it("gives a token that holds a plain number", () => {
 			expect(PALETTE.number("--opacity-dimmed")).toBe(0.8);
+			expect(PALETTE.number("var(--opacity-dimmed)")).toBe(0.8);
 		});
 
 		it("refuses a token that holds anything else", () => {

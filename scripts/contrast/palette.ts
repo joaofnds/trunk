@@ -4,6 +4,7 @@ import { listed, withoutComments } from "./stylesheet.js";
 const DECLARATION = /(--[\w-]+)\s*:\s*([^;]+);/g;
 const CALL = /^([\w-]+)\((.*)\)$/s;
 const COLOR = /^([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?$/;
+const READ = /^var\((--[\w-]+)\)$/;
 const SHARE = /^(.*\S)\s+([\d.]+)%$/s;
 
 /** Works out the colors a stylesheet's tokens stand for. */
@@ -38,7 +39,9 @@ export class Palette {
 		}
 	}
 
-	number(token: string): number {
+	/** `expression` is a token's name or the `var()` that reads it. */
+	number(expression: string): number {
+		const [, token = expression] = READ.exec(expression) ?? [];
 		const value = Number(this.valueOf(token));
 		if (Number.isNaN(value)) throw new Error(`${token} is not a number`);
 

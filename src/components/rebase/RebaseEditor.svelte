@@ -252,7 +252,7 @@ function reorderable(node: HTMLElement) {
 }
 
 :global(.rebase-row-ghost) {
-	opacity: 0.4;
+	opacity: var(--opacity-drag-ghost);
 }
 
 :global(.rebase-row-chosen) {
@@ -266,7 +266,7 @@ function reorderable(node: HTMLElement) {
 :global(.rebase-row-fallback) {
 	background: var(--color-surface);
 	box-shadow: var(--shadow-sm);
-	opacity: 0.9;
+	opacity: var(--opacity-dragged);
 }
 
 .message {

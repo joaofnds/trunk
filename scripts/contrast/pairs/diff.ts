@@ -173,8 +173,8 @@ const DISC_INK = avatar.rule(".colored").valueOf("color");
 
 const BLAME: Section = {
 	title: "Blame column",
-	checks: Array.from({ length: 8 }, (_, index) => `--author-${index}`).flatMap(
-		(author) => [
+	checks: Array.from({ length: 8 }, (_, index) => `--author-${index}`)
+		.flatMap((author) => [
 			aaa(`${author} initials on their disc`, { ink: DISC_INK, on: [author] }),
 			apart(`${author} disc against the column`, {
 				fill: [SURFACE, author],
@@ -185,8 +185,16 @@ const BLAME: Section = {
 				ink: "--color-text",
 				on: [SURFACE, POINTED_RUN.replaceAll("var(--author)", author)],
 			}),
-		],
-	),
+		])
+		.concat(
+			(["name", "age"] as const).map((part) =>
+				aa(`${part} while another author is pointed at`, {
+					ink: blame.rule(`.blame-${part}`).valueOf("color"),
+					on: [SURFACE],
+					opacity: blame.rule(".passed-by .blame-label").valueOf("opacity"),
+				}),
+			),
+		),
 };
 
 const RENDERED_MARKS: Section = {

@@ -112,6 +112,10 @@ body {
 	* {
 		outline-color: var(--color-accent);
 	}
+	a:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 1px;
+	}
 }
 
 @layer base {
@@ -172,7 +176,7 @@ body {
 }
 @keyframes pulse {
 	50% {
-		opacity: 0.5;
+		opacity: var(--opacity-pulse);
 	}
 }
 @keyframes spin {
@@ -263,10 +267,6 @@ a.review-commit-link {
 a.review-commit-link:is(:hover, :focus-visible) {
 	text-decoration: underline;
 	text-underline-offset: 0.18em;
-}
-a.review-commit-link:focus-visible {
-	outline: 1px solid var(--color-text-muted);
-	outline-offset: calc(var(--u) / 4);
 }
 @media (forced-colors: active) {
 	a.review-commit-link {

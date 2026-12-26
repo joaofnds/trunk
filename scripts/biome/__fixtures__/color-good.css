@@ -22,3 +22,7 @@
 	);
 }
 .good { --color-syn-x: #ffffff; }
+.good { opacity: 0; }
+.good { opacity: 1; }
+.good { opacity: var(--opacity-dimmed); }
+.good { opacity: clamp(0, calc((var(--progress) - 0.6) * 2.5), 1); }

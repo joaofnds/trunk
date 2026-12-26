@@ -230,7 +230,7 @@ const named = $derived(
 	color: var(--color-text);
 }
 .passed-by .blame-label {
-	opacity: 0.4;
+	opacity: var(--opacity-passed-by);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -62,7 +62,7 @@ function press(event: KeyboardEvent) {
 </script>
 
 <div
-	class="rebase-row"
+	class="rebase-row focus-visible:outline-hidden"
 	class:h-row={!match}
 	class:rebase-row-focused={current}
 	class:rebase-row-match={match !== undefined}

@@ -7,7 +7,7 @@ export type Stack = readonly [string, ...string[]];
 interface Inked {
 	readonly ink: string;
 	readonly on: Stack;
-	/** The token that dims the ink. */
+	/** The token that dims the ink, or the `var()` that reads it. */
 	readonly opacity?: string;
 }
 

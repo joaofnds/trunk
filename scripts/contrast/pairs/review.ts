@@ -1,7 +1,13 @@
 import { aa, aaa, graphic, type Section, type Stack } from "../audit.js";
+import { Stylesheet } from "../stylesheet.js";
 import { THREAD_STATES } from "./inks.js";
 import { COMMIT_LINK, COMMIT_LINK_FOCUS } from "./links.js";
 import { CARD, CARD_HEADER, PAGE, SURFACE, tint } from "./surfaces.js";
+
+const CURSOR_RING = Stylesheet.read("src/components/review/ThreadCard.svelte")
+	.rule(".comment-card-cursor")
+	.valueOf("outline")
+	.replace(/^\d+px solid /, "");
 
 const PILLS: Section = {
 	title: "Review state pills and counts",
@@ -29,6 +35,12 @@ const PILLS: Section = {
 const CARDS: Section = {
 	title: "Review cards",
 	checks: [
+		...[CARD, SURFACE].map((surface) =>
+			graphic(`ring of the thread the keys reached, on ${surface}`, {
+				ink: CURSOR_RING,
+				on: [surface],
+			}),
+		),
 		aaa("filter", { ink: "--color-text", on: [SURFACE] }),
 		aaa("agent name", { ink: "--color-accent-alt", on: [CARD] }),
 		aaa("file of a comment that lost its place", {

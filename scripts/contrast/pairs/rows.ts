@@ -29,13 +29,13 @@ const COMMIT_ROW: Section = {
 		aa("muted text while a search matches other rows", {
 			ink: "--color-text-muted",
 			on: [SURFACE],
-			opacity: "--opacity-search-dim",
+			opacity: "--opacity-passed-by",
 		}),
 		...Array.from({ length: 8 }, (_, index) => `--lane-${index}`).map((lane) =>
 			aa(`${lane} branch pill while a search matches other rows`, {
 				ink: lane,
 				on: [SURFACE, tint(lane, 14)],
-				opacity: "--opacity-search-dim",
+				opacity: "--opacity-passed-by",
 			}),
 		),
 	],

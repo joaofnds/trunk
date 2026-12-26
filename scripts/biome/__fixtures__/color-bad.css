@@ -9,3 +9,6 @@
 .bad { background: var(--color-accent-bg, var(--color-surface)); }
 .bad { color: color-mix(in srgb, var(--fg-1) 50%, transparent); }
 .bad { background: linear-gradient(to right, #000 0%, var(--line) 100%); }
+.bad { opacity: 0.4; }
+.bad { opacity: 50%; }
+.bad { opacity: var(--opacity-dimmed, 0.8); }

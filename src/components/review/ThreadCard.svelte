@@ -272,9 +272,6 @@ async function requestDeleteReply(replyId: ReplyId) {
 .comment-card:focus {
 	outline: none;
 }
-.comment-card-cursor {
-	border-color: var(--color-border-strong);
-}
 .comment-card-inline {
 	width: 100%;
 }
@@ -288,6 +285,7 @@ async function requestDeleteReply(replyId: ReplyId) {
 	border-inline-start-width: 2px;
 	border-start-start-radius: 0;
 }
+.comment-card-cursor,
 .comment-card-attached:focus-visible {
 	outline: 2px solid var(--color-accent);
 	outline-offset: -2px;

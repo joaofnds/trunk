@@ -203,6 +203,6 @@ function closePill() {
 
 <style>
 .search-dim {
-	opacity: var(--opacity-search-dim);
+	opacity: var(--opacity-passed-by);
 }
 </style>

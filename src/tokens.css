@@ -403,6 +403,12 @@
 	--shadow-segment:
 		inset 0 0 0 1px var(--color-border-strong), 0 1px 2px var(--color-backdrop);
 
+	/* The row a drag lifts and the place it left, both shown only while it is
+	   held. */
+	--opacity-drag-ghost: 0.4;
+	--opacity-dragged: 0.9;
+	--opacity-pulse: 0.5;
+
 	/* De-emphasis opacity for rebase "drop" rows. Raised to 0.8 so the dimmed
 	   primary text (commit message / author, --fg-1) clears AAA (7.65) on the
 	   worst selected-row backdrop; the secondary date (--fg-2) lands at AA (5.11),
@@ -410,10 +416,8 @@
 	   and Drop control. */
 	--opacity-dimmed: 0.8;
 
-	/* De-emphasis for non-matching content while a graph search is active
-	   (CommitRow rows + the CommitGraph SVG overlay). 0.75 keeps the dimmed
-	   secondary text (--fg-2 author/date/sha) and ref-pill labels at AA while
-	   preserving a visible match-vs-rest distinction; this is a transient search
-	   state, not default text. */
-	--opacity-search-dim: 0.75;
+	/* What a graph search or the pointer over a blame author passes by. 0.75
+	   keeps the faded secondary text (--fg-2) and ref-pill labels at AA, since
+	   the user still reads them to choose. */
+	--opacity-passed-by: 0.75;
 }

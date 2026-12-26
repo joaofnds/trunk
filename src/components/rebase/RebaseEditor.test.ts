@@ -76,6 +76,14 @@ describe("RebaseEditor", () => {
 		expect(Sortable.get(list)?.option("animation")).toBe(animation);
 	});
 
+	it("marks the commit the keys are on with the list's fill, not a second ring", () => {
+		new OpenRebaseEditor(host);
+
+		const [commit] = screen.getAllByRole("option");
+
+		expect(commit).toHaveClass("focus-visible:outline-hidden");
+	});
+
 	it("paints starting in the success tone and cancelling in the neutral tone", () => {
 		new OpenRebaseEditor(host);
 
