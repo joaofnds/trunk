@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/svelte";
+import { screen, waitFor } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import {
 	aFetchReport,
@@ -7,9 +7,9 @@ import {
 	RETRY_AT,
 } from "../../__tests__/helpers/fetch-report.js";
 import { TooltipPage } from "../../__tests__/helpers/hovered-tooltip.js";
+import { renderPull } from "../../__tests__/helpers/pull-options.js";
 import { idleRemote } from "../../__tests__/helpers/remote-state.js";
 import type { AutofetchReport } from "../../lib/remote/autofetch-status.js";
-import PullDropdown from "./PullDropdown.svelte";
 
 const WHAT_IS_WRONG = "'/srv/gone.git' does not appear to be a git repository";
 const NO_REPOSITORY: FetchFailure = {
@@ -113,14 +113,7 @@ describe("Pull automatic fetch status", () => {
 		({ report, expected }) => {
 			const state = idleRemote();
 			state.fetchedInBackground(report);
-			render(PullDropdown, {
-				props: {
-					repoPath: "/repo",
-					disabled: false,
-					remoteState: state,
-					onpull() {},
-				},
-			});
+			renderPull({ remoteState: state });
 
 			expect(
 				screen.getByRole("button", { name: "Pull" }),
@@ -132,14 +125,7 @@ describe("Pull automatic fetch status", () => {
 		const tooltips = TooltipPage.untilTestEnds();
 		const state = idleRemote();
 		state.fetchedInBackground(aFetchReport("unchanged"));
-		render(PullDropdown, {
-			props: {
-				repoPath: "/repo",
-				disabled: false,
-				remoteState: state,
-				onpull() {},
-			},
-		});
+		renderPull({ remoteState: state });
 		const pull = screen.getByRole("button", { name: "Pull" });
 		tooltips.focus(pull);
 

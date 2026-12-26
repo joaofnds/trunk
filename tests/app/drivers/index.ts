@@ -121,7 +121,7 @@ export class AppDriver implements AppClock {
 		this.commitDetail = new CommitDetailDriver(fakes.menu);
 		this.branches = new BranchesDriver(fakes.menu);
 		this.staging = new StagingDriver(fakes.menu);
-		this.remote = new RemoteDriver();
+		this.remote = new RemoteDriver(fakes.menu);
 		this.machines = new MachinesDriver({
 			host,
 			repoPath,

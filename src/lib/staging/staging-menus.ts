@@ -1,10 +1,6 @@
 import type { FileStatus } from "../command-replies.js";
 import { sidesOf } from "../files/diff-sides.js";
-import {
-	copyEntry,
-	fileMenuPosition,
-	pathMenuEntriesOf,
-} from "../files/file-menu.js";
+import { copyEntry, pathMenuEntriesOf } from "../files/file-menu.js";
 import { displayPath, type FileKey, fileKey } from "../files/file-status.js";
 import { type ShownFile, shownFileOf } from "../files/shown-file.js";
 import { type MenuGroup, popupMenu } from "../native-menu.js";
@@ -36,7 +32,7 @@ export class StagingMenus {
 				? await this.#ofConflict(fileKey(file))
 				: this.#ofFile(section, file);
 
-		await popupMenu(groups, fileMenuPosition(anchor));
+		await popupMenu(groups, anchor);
 	}
 
 	openFolder(
@@ -46,7 +42,7 @@ export class StagingMenus {
 	): Promise<void> {
 		return popupMenu(
 			[this.#copies(directory), this.#ofFolder(section, directory)],
-			fileMenuPosition(anchor),
+			anchor,
 		);
 	}
 

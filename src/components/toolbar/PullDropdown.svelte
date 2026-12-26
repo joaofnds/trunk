@@ -1,13 +1,11 @@
 <script lang="ts">
 import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import { focusInEditable } from "../../lib/keyboard.js";
+import { type MenuGroup, popupMenu } from "../../lib/native-menu.js";
 import { autofetchSummary } from "../../lib/remote/autofetch-status.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
-import ListOption from "../../lib/ui/ListOption.svelte";
-import Popover from "../../lib/ui/Popover.svelte";
 
 interface Props {
 	repoPath: string;
@@ -17,7 +15,6 @@ interface Props {
 }
 
 let { repoPath, disabled, remoteState, onpull }: Props = $props();
-let open = $state(false);
 const statusId = $props.id();
 const fetchStatus = $derived(autofetchSummary(remoteState.autofetch));
 const pulling = $derived(
@@ -29,19 +26,14 @@ const pullTooltip = $derived.by(() => {
 	return remoteState.running === "fetch" ? "Fetching…" : "Pulling…";
 });
 
-interface PullOption {
-	readonly label: string;
-	readonly action: () => Promise<void>;
-}
-
-const options: readonly PullOption[] = [
+const options: MenuGroup = [
 	{
-		label: "Fetch",
+		text: "Fetch",
 		action: () =>
 			remoteState.run("git_fetch", { path: repoPath }, "Fetched successfully"),
 	},
 	{
-		label: "Fast-forward if possible",
+		text: "Fast-forward if possible",
 		action: () =>
 			remoteState.run(
 				"git_pull",
@@ -50,7 +42,7 @@ const options: readonly PullOption[] = [
 			),
 	},
 	{
-		label: "Fast-forward only",
+		text: "Fast-forward only",
 		action: () =>
 			remoteState.run(
 				"git_pull",
@@ -59,7 +51,7 @@ const options: readonly PullOption[] = [
 			),
 	},
 	{
-		label: "Pull (rebase)",
+		text: "Pull (rebase)",
 		action: () =>
 			remoteState.run(
 				"git_pull",
@@ -69,107 +61,38 @@ const options: readonly PullOption[] = [
 	},
 ];
 
-function handleOptionClick(opt: PullOption) {
-	open = false;
-	void opt.action();
-}
-
-function toggle() {
-	if (!disabled) open = !open;
-}
-
-function handleWindowClick(e: MouseEvent) {
-	const inside =
-		e.target instanceof Element && e.target.closest(".pull-dropdown");
-	if (!inside) open = false;
-}
-
-let menu: HTMLElement | undefined = $state();
-let optionsButton: HTMLButtonElement | undefined;
-
-// Claimed on the window before anything below it, so the view behind the menu
-// neither clears its diff's selected lines nor closes the diff.
-function closeOnEscape(e: KeyboardEvent) {
-	if (!open || e.key !== "Escape") return;
-
-	if (focusInEditable(document.activeElement)) return;
-
-	e.preventDefault();
-	e.stopPropagation();
-	const focusInMenu = menu?.contains(document.activeElement) ?? false;
-	open = false;
-	// Focus on an option would fall to the page as the menu goes, so it returns to
-	// the button that opened the menu. Focus anywhere else stays where it is.
-	if (focusInMenu) optionsButton?.focus();
+function openOptions(event: MouseEvent & { currentTarget: HTMLElement }) {
+	void popupMenu([options], event.currentTarget.getBoundingClientRect());
 }
 </script>
 
-<svelte:window
-	onclickcapture={handleWindowClick}
-	onkeydowncapture={closeOnEscape}
-/>
-
-<style>
-.pull-dropdown {
-	position: relative;
-	display: inline-flex;
-}
-
-.dropdown-panel {
-	position: absolute;
-	top: 100%;
-	left: 0;
-	z-index: 100;
-	margin-top: var(--space-1);
-	min-width: calc(45 * var(--u));
-	font-size: var(--text-callout);
-}
-</style>
-
-<div class="pull-dropdown">
-	<ButtonGroup>
-		<Button
-			icon
-			joined
-			busy={pulling}
-			disabled={disabled && !pulling}
-			onclick={onpull}
-			aria-label="Pull"
-			aria-describedby={remoteState.autofetch ? statusId : undefined}
-			tooltip={pullTooltip}
-		>
-			<ArrowDown size={14} />
-		</Button>
-		<Button
-			icon
-			joined
-			size="sm"
-			variant="ghost"
-			{disabled}
-			onclick={toggle}
-			aria-label="Pull options"
-			aria-expanded={open}
-			tooltip="Pull options"
-			{@attach (el: HTMLButtonElement) => {
-				optionsButton = el;
-			}}
-		>
-			<ChevronDown size={12} />
-		</Button>
-	</ButtonGroup>
-	{#if remoteState.autofetch}
-		<span id={statusId} class="sr-only">{fetchStatus}</span>
-	{/if}
-
-	{#if open}
-		<div class="dropdown-panel" bind:this={menu}>
-			<Popover role="menu" aria-label="Pull options">
-				{#each options as opt}
-					<ListOption role="menuitem" onclick={() => handleOptionClick(opt)}>
-						{opt.label}
-					</ListOption>
-				{/each}
-			</Popover>
-		</div>
-	{/if}
-</div>
+<ButtonGroup>
+	<Button
+		icon
+		joined
+		busy={pulling}
+		disabled={disabled && !pulling}
+		onclick={onpull}
+		aria-label="Pull"
+		aria-describedby={remoteState.autofetch ? statusId : undefined}
+		tooltip={pullTooltip}
+	>
+		<ArrowDown size={14} />
+	</Button>
+	<Button
+		icon
+		joined
+		size="sm"
+		variant="ghost"
+		{disabled}
+		onclick={openOptions}
+		aria-label="Pull options"
+		aria-haspopup="menu"
+		tooltip="Pull options"
+	>
+		<ChevronDown size={12} />
+	</Button>
+</ButtonGroup>
+{#if remoteState.autofetch}
+	<span id={statusId} class="sr-only">{fetchStatus}</span>
+{/if}

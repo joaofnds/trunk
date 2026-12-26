@@ -1,5 +1,4 @@
 import type { Detection } from "../command-arguments.js";
-import { fileMenuPosition } from "../files/file-menu.js";
 import { detectionEntries } from "../history/blame-options.js";
 import { type MenuGroup, popupMenu } from "../native-menu.js";
 import type { DiffPreferences } from "./diff-preferences.svelte.js";
@@ -80,7 +79,7 @@ export async function showDiffViewMenu({
 			? []
 			: [{ text: BLAME_OPTIONS, groups: [detectionGroup(blame)] }];
 
-	await popupMenu([view, options], fileMenuPosition(anchor));
+	await popupMenu([view, options], anchor);
 }
 
 function detectionGroup({ detection, onchange }: BlameChoices): MenuGroup {

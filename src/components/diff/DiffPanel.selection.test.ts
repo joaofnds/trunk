@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
@@ -19,7 +19,6 @@ import {
 	testDiff,
 } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
-import { idleRemote } from "../../__tests__/helpers/remote-state.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	flushPrefs,
@@ -27,7 +26,6 @@ import {
 	showDiff,
 } from "../../__tests__/helpers/shown-diff.js";
 import type { FileDiff } from "../../lib/command-replies.js";
-import PullDropdown from "../toolbar/PullDropdown.svelte";
 
 let host: RepositoryReadHost;
 
@@ -299,25 +297,6 @@ describe("DiffPanel line selection", () => {
 		expect(
 			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
 		).toBeNull();
-	});
-
-	it("leaves the selection alone on an Escape that closes a menu opened after it", async () => {
-		await showCommitDiff();
-		await selectLines("const x = 2;", "const y = 3;");
-		render(PullDropdown, {
-			props: {
-				repoPath: "/repo",
-				disabled: false,
-				remoteState: idleRemote(),
-				onpull: () => {},
-			},
-		});
-		await fireEvent.click(screen.getByRole("button", { name: "Pull options" }));
-
-		await fireEvent.keyDown(document.body, { key: "Escape" });
-
-		expect(screen.queryByRole("menu")).toBeNull();
-		expect(selectionComment()).toBeTruthy();
 	});
 
 	it("leaves the selection alone on Escape while its tab is hidden", async () => {

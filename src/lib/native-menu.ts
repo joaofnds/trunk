@@ -1,4 +1,4 @@
-import type { LogicalPosition } from "@tauri-apps/api/dpi";
+import { LogicalPosition } from "@tauri-apps/api/dpi";
 import type {
 	CheckMenuItemOptions,
 	MenuItemOptions,
@@ -36,7 +36,7 @@ type NativeEntry =
 	| SubmenuOptions;
 
 /**
- * Opens `groups` as a native context menu, at the pointer or at `at`, and
+ * Opens `groups` as a native context menu, at the pointer or under `anchor`, and
  * settles once it has closed. A group with no entry draws nothing.
  *
  * The menu crosses to the native side whole, in one call, and is freed whole
@@ -45,12 +45,12 @@ type NativeEntry =
  */
 export async function popupMenu(
 	groups: readonly MenuGroup[],
-	at?: LogicalPosition,
+	anchor?: DOMRect | undefined,
 ): Promise<void> {
 	const menus = await import("@tauri-apps/api/menu");
 	const menu = await menus.Menu.new({ items: nativeEntries(groups) });
 	try {
-		await menu.popup(at);
+		await menu.popup(anchor && new LogicalPosition(anchor.left, anchor.bottom));
 	} finally {
 		await menu.close();
 	}

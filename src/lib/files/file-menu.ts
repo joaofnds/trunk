@@ -1,4 +1,3 @@
-import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { copyText } from "../clipboard.js";
 import { type MenuAction, popupMenu } from "../native-menu.js";
 import { absolutePath } from "../path.js";
@@ -38,10 +37,6 @@ export function copyEntry({ text, value }: PathMenuEntry): MenuAction {
 	return { text, action: () => copyText(value) };
 }
 
-export function fileMenuPosition(anchor: DOMRect | undefined) {
-	return anchor ? new LogicalPosition(anchor.left, anchor.bottom) : undefined;
-}
-
 export async function showFilePathMenu({
 	repoPath,
 	path,
@@ -60,5 +55,5 @@ export async function showFilePathMenu({
 		: [];
 	const copies = pathMenuEntriesOf({ repoPath, path, oldPath }).map(copyEntry);
 
-	await popupMenu([[...history, ...copies]], fileMenuPosition(anchor));
+	await popupMenu([[...history, ...copies]], anchor);
 }

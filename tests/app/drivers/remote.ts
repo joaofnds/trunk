@@ -1,5 +1,6 @@
+import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
-import { enabledControl, firstMatching, textOf } from "./dom.js";
+import { enabledControl, textOf } from "./dom.js";
 
 const PUSH = '[aria-label="Push"]';
 const PULL_OPTIONS = '[aria-label="Pull options"]';
@@ -21,6 +22,8 @@ export interface Recovery {
  * out the one before it.
  */
 export class RemoteDriver {
+	constructor(private readonly menu: FakeMenu) {}
+
 	async push(): Promise<void> {
 		const button = await waitFor("an enabled push button", () =>
 			enabledControl(PUSH),
@@ -36,11 +39,11 @@ export class RemoteDriver {
 
 		chevron.click();
 
-		const option = await waitFor(`the ${PULL_REBASE} option`, () =>
-			firstMatching("button", (text) => text === PULL_REBASE),
+		await waitFor(`the ${PULL_REBASE} option`, () =>
+			this.menu.offers(PULL_REBASE) ? true : null,
 		);
 
-		option.click();
+		this.menu.choose(PULL_REBASE);
 	}
 
 	async pullFromRecovery(): Promise<void> {

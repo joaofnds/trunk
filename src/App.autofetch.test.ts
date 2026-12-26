@@ -17,6 +17,7 @@ import { clockContext } from "./__tests__/helpers/clock-context.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { aFetchReport } from "./__tests__/helpers/fetch-report.js";
 import { graphOf } from "./__tests__/helpers/graph-commits.js";
+import { openPullOptions } from "./__tests__/helpers/pull-options.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import App from "./App.svelte";
@@ -69,8 +70,8 @@ async function restoreApp() {
 }
 
 async function fetchManually(): Promise<void> {
-	await fireEvent.click(screen.getByRole("button", { name: "Pull options" }));
-	await fireEvent.click(screen.getByRole("menuitem", { name: "Fetch" }));
+	await openPullOptions();
+	await host.choose("Fetch");
 }
 
 async function pickRecentRepository(name: string): Promise<void> {

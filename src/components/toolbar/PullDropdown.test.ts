@@ -1,9 +1,18 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import {
+	restoreLayout,
+	setLayout,
+	stubLayout,
+} from "../../__tests__/helpers/layout-stub.js";
+import {
+	openPullOptions,
+	pullOptions,
+	renderPull,
+} from "../../__tests__/helpers/pull-options.js";
 import { idleRemote } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toasts } from "../../lib/toast.svelte.js";
-import PullDropdown from "./PullDropdown.svelte";
 
 let host: RepositoryReadHost;
 
@@ -12,19 +21,8 @@ beforeEach(() => {
 });
 
 describe("PullDropdown", () => {
-	function renderDropdown(disabled = false, onpull = () => {}) {
-		return render(PullDropdown, {
-			props: {
-				repoPath: "/repo",
-				disabled,
-				remoteState: idleRemote(),
-				onpull,
-			},
-		});
-	}
-
 	it("renders the pull button beside its options", () => {
-		renderDropdown();
+		renderPull();
 
 		expect(screen.getByRole("group")).toContainElement(
 			screen.getByRole("button", { name: "Pull" }),
@@ -36,8 +34,10 @@ describe("PullDropdown", () => {
 
 	it("runs the pull action from its main button", async () => {
 		let pulls = 0;
-		renderDropdown(false, () => {
-			pulls += 1;
+		renderPull({
+			onpull: () => {
+				pulls += 1;
+			},
 		});
 
 		await fireEvent.click(screen.getByRole("button", { name: "Pull" }));
@@ -45,102 +45,66 @@ describe("PullDropdown", () => {
 		expect(pulls).toBe(1);
 	});
 
-	it("shows dropdown options when clicked", async () => {
-		renderDropdown();
-		const button = screen.getByRole("button", { name: "Pull options" });
-		await fireEvent.click(button);
-		expect(screen.getByText("Fetch")).toBeInTheDocument();
-		expect(screen.getByText("Fast-forward if possible")).toBeInTheDocument();
-		expect(screen.getByText("Fast-forward only")).toBeInTheDocument();
-		expect(screen.getByText("Pull (rebase)")).toBeInTheDocument();
+	it("says that its options open a menu", () => {
+		renderPull();
+
+		expect(pullOptions()).toHaveAttribute("aria-haspopup", "menu");
 	});
 
-	it("closes dropdown on second click", async () => {
-		renderDropdown();
-		const button = screen.getByRole("button", { name: "Pull options" });
-		await fireEvent.click(button);
-		expect(screen.getByText("Fetch")).toBeInTheDocument();
-		await fireEvent.click(button);
-		expect(screen.queryByText("Fetch")).toBeNull();
+	it("offers a fetch and each way to pull", async () => {
+		renderPull();
+
+		await openPullOptions();
+
+		expect(host.contextMenu.groups()).toEqual([
+			[
+				"Fetch",
+				"Fast-forward if possible",
+				"Fast-forward only",
+				"Pull (rebase)",
+			],
+		]);
 	});
 
-	it("closes the menu on Escape", async () => {
-		renderDropdown();
-		await fireEvent.click(screen.getByRole("button", { name: "Pull options" }));
+	it("opens the options under their button", async () => {
+		onTestFinished(restoreLayout);
+		stubLayout();
+		renderPull();
+		setLayout(pullOptions(), { left: 120, top: 8, width: 20, height: 28 });
 
-		await fireEvent.keyDown(document.body, { key: "Escape" });
+		await openPullOptions();
 
-		expect(screen.queryByRole("menu")).toBeNull();
+		expect(host.contextMenu.openedAt).toEqual({ Logical: { x: 120, y: 36 } });
 	});
 
-	it("keeps an Escape that closes the menu from reaching the view behind it", async () => {
-		renderDropdown();
-		await fireEvent.click(screen.getByRole("button", { name: "Pull options" }));
-		const reachedBehind = escapeSeenBehind();
+	it("fetches", async () => {
+		host.accepts("git_fetch");
+		renderPull();
+		await openPullOptions();
 
-		await fireEvent.keyDown(document.body, { key: "Escape" });
+		await host.choose("Fetch");
 
-		expect(reachedBehind()).toBe(false);
+		expect(host.sent("git_fetch")).toEqual([{ path: "/repo" }]);
 	});
 
-	it("returns focus to the options button when Escape closes the menu from an option", async () => {
-		renderDropdown();
-		await fireEvent.click(screen.getByRole("button", { name: "Pull options" }));
-		const option = screen.getAllByRole("menuitem")[0];
-		option.focus();
+	it.each([
+		{ option: "Fast-forward if possible", strategy: "ff" },
+		{ option: "Fast-forward only", strategy: "ff-only" },
+		{ option: "Pull (rebase)", strategy: "rebase" },
+	])("pulls as $option asks", async ({ option, strategy }) => {
+		host.accepts("git_pull");
+		renderPull();
+		await openPullOptions();
 
-		await fireEvent.keyDown(option, { key: "Escape" });
+		await host.choose(option);
 
-		expect(screen.getByRole("button", { name: "Pull options" })).toHaveFocus();
+		expect(host.sent("git_pull")).toEqual([{ path: "/repo", strategy }]);
 	});
 
-	it("leaves focus where it was when Escape closes the menu from outside it", async () => {
-		renderDropdown();
-		await fireEvent.click(screen.getByRole("button", { name: "Pull options" }));
+	it("holds its options while another remote action runs", () => {
+		renderPull({ disabled: true });
 
-		await fireEvent.keyDown(document.body, { key: "Escape" });
-
-		expect(
-			screen.getByRole("button", { name: "Pull options" }),
-		).not.toHaveFocus();
-	});
-
-	it("leaves other keys to the app while the menu is open", async () => {
-		renderDropdown();
-		await fireEvent.click(screen.getByRole("button", { name: "Pull options" }));
-
-		await fireEvent.keyDown(document.body, { key: "Tab" });
-
-		expect(screen.getByRole("menu")).toBeInTheDocument();
-	});
-
-	it("leaves an Escape typed in a field to the field", async () => {
-		renderDropdown();
-		await fireEvent.click(screen.getByRole("button", { name: "Pull options" }));
-		const field = document.createElement("input");
-		document.body.append(field);
-		onTestFinished(() => field.remove());
-		field.focus();
-
-		await fireEvent.keyDown(field, { key: "Escape" });
-
-		expect(screen.getByRole("menu")).toBeInTheDocument();
-	});
-
-	it("leaves an Escape to the view behind it while the menu is closed", async () => {
-		renderDropdown();
-		const reachedBehind = escapeSeenBehind();
-
-		await fireEvent.keyDown(document.body, { key: "Escape" });
-
-		expect(reachedBehind()).toBe(true);
-	});
-
-	it("does not open when disabled", async () => {
-		renderDropdown(true);
-		const button = screen.getByRole("button", { name: "Pull options" });
-		await fireEvent.click(button);
-		expect(screen.queryByText("Fetch")).toBeNull();
+		expect(pullOptions()).toBeDisabled();
 	});
 
 	describe("when a remote operation fails", () => {
@@ -151,18 +115,9 @@ describe("PullDropdown", () => {
 			});
 			const remoteState = idleRemote();
 
-			render(PullDropdown, {
-				props: {
-					repoPath: "/repo",
-					disabled: false,
-					remoteState,
-					onpull: () => {},
-				},
-			});
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Pull options" }),
-			);
-			await fireEvent.click(screen.getByText("Fetch"));
+			renderPull({ remoteState });
+			await openPullOptions();
+			await host.choose("Fetch");
 
 			await waitFor(() =>
 				expect(remoteState.failure?.error).toEqual({
@@ -174,14 +129,3 @@ describe("PullDropdown", () => {
 		});
 	});
 });
-
-function escapeSeenBehind(): () => boolean {
-	let seen = false;
-	const listener = (event: KeyboardEvent) => {
-		if (event.key === "Escape" && !event.defaultPrevented) seen = true;
-	};
-	window.addEventListener("keydown", listener);
-	onTestFinished(() => window.removeEventListener("keydown", listener));
-
-	return () => seen;
-}
