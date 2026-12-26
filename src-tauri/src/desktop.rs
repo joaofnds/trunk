@@ -14,7 +14,7 @@ use crate::state::RunningOp;
 use crate::traffic_lights::TrafficLights;
 use crate::updates::{self, ReleaseSource};
 use crate::watcher::WatcherState;
-use crate::{activity, app_identity, machines};
+use crate::{activity, app_identity, data_folder, machines};
 
 pub(crate) fn run(environment: Environment) {
     #[cfg(target_os = "macos")]
@@ -25,6 +25,14 @@ pub(crate) fn run(environment: Environment) {
         eprintln!("{refusal}");
         std::process::exit(1);
     }
+
+    if let Err(refusal) =
+        data_folder::refuse_the_users_own(&context.config().identifier, &environment)
+    {
+        eprintln!("{}", refusal.message);
+        std::process::exit(1);
+    }
+
     let builder = configure(
         builder(),
         Backend {

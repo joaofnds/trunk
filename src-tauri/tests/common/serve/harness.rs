@@ -68,7 +68,7 @@ impl ServeHarness {
         std::fs::rename(&updated, &self.trunk).unwrap();
     }
 
-    pub(crate) fn with_the_store_under_home(mut self) -> Self {
+    pub(crate) fn with_no_data_folder_named(mut self) -> Self {
         self.data_dir = None;
         self
     }

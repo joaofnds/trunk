@@ -121,29 +121,48 @@ fn pushes_reviews_changed_when_trunk_review_replies_and_then_lists_the_reply() {
     );
 }
 
-#[test]
-fn keeps_its_store_under_the_home_directory_where_trunk_review_reads_it() {
-    let repository = repository();
-    let harness = harness().with_the_store_under_home();
-    let (_server, mut viewer) = harness.serve();
-    viewer.call("open_repo", json!({ "path": repository.path() }));
+mod a_debug_build_told_of_no_data_folder {
+    use std::process::Output;
 
-    comment(&mut viewer, &repository, "kept under the home directory");
-    let threads = threads_shown_by(&mut viewer, &repository);
-    let review = threads[0]["review_id"].as_str().unwrap();
-    let listed = stdout(&harness.trunk_review(repository.repo_path(), &["threads", review]));
+    use super::*;
 
-    assert_eq!(files_named("reviews.db", harness.home()).len(), 1);
-    assert!(
-        listed.contains("kept under the home directory"),
-        "trunk review threads printed: {listed}"
-    );
+    fn assert_refused(refused: &Output, harness: &ServeHarness) {
+        let said = String::from_utf8_lossy(&refused.stderr);
+
+        assert_eq!(refused.status.code(), Some(1), "{said}");
+        assert!(said.contains("Set TRUNK_DATA_DIR"), "{said}");
+        assert_eq!(files_named("reviews.db", harness.home()).len(), 0);
+    }
+
+    #[test]
+    fn serves_none_of_the_users_reviews() {
+        let harness = harness().with_no_data_folder_named();
+
+        assert_refused(&harness.trunk(&["serve"]), &harness);
+    }
+
+    #[test]
+    fn listens_for_no_viewer() {
+        let harness = harness().with_no_data_folder_named();
+
+        assert_refused(&harness.trunk(&["serve", "--port", "0"]), &harness);
+    }
+
+    #[test]
+    fn lists_none_of_the_users_reviews() {
+        let repository = repository();
+        let harness = harness().with_no_data_folder_named();
+
+        let refused = harness.trunk_review(repository.repo_path(), &["list"]);
+
+        assert_refused(&refused, &harness);
+    }
 }
 
 #[test]
 fn two_servers_on_one_store_each_list_a_comment_written_through_the_other() {
     let repository = repository();
-    let harness = harness().with_the_store_under_home();
+    let harness = harness();
     let (_first_server, mut first) = harness.serve();
     let (_second_server, mut second) = harness.serve();
     first.call("open_repo", json!({ "path": repository.path() }));

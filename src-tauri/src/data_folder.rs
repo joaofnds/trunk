@@ -7,8 +7,12 @@ use trunk_git::error::{Code, TrunkError};
 use crate::app_identity;
 
 pub(crate) fn of<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, TrunkError> {
-    #[cfg(feature = "drive")]
-    if let Some(folder) = app.state::<Environment>().path("TRUNK_DATA_DIR") {
+    let identifier = &app.config().identifier;
+    let environment = app.state::<Environment>();
+    refuse_the_users_own(identifier, &environment)?;
+    if (cfg!(feature = "drive") || derives_the_users_own(identifier))
+        && let Some(folder) = environment.path("TRUNK_DATA_DIR")
+    {
         return Ok(folder);
     }
 
@@ -43,7 +47,27 @@ pub(crate) fn of_reviews<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, Trun
 
 /// The folder of the Trunk the user runs, whichever build asks.
 pub(crate) fn of_released(environment: &Environment) -> Result<PathBuf, TrunkError> {
-    of_identifier(app_identity::RELEASED, environment)
+    named_or_derived(app_identity::RELEASED, environment)
+}
+
+/// A debug build under the released identifier derives the folder of the Trunk the user
+/// runs, and could leave their reviews in a form that Trunk no longer opens.
+pub(crate) fn refuse_the_users_own(
+    identifier: &str,
+    environment: &Environment,
+) -> Result<(), TrunkError> {
+    if !derives_the_users_own(identifier) || environment.path("TRUNK_DATA_DIR").is_some() {
+        return Ok(());
+    }
+
+    Err(TrunkError::new(
+        Code::NoDataDir,
+        "This debug build has the identifier of the Trunk you use and would open your own reviews and settings. Set TRUNK_DATA_DIR to a folder for its data, or start it with `just dev`, whose build keeps its own",
+    ))
+}
+
+fn derives_the_users_own(identifier: &str) -> bool {
+    cfg!(debug_assertions) && identifier == app_identity::RELEASED
 }
 
 /// The folder the Trunk built under `identifier` keeps its data in.
@@ -54,6 +78,12 @@ pub(crate) fn of_identifier(
     identifier: &str,
     environment: &Environment,
 ) -> Result<PathBuf, TrunkError> {
+    refuse_the_users_own(identifier, environment)?;
+
+    named_or_derived(identifier, environment)
+}
+
+fn named_or_derived(identifier: &str, environment: &Environment) -> Result<PathBuf, TrunkError> {
     if let Some(named) = environment.path("TRUNK_DATA_DIR") {
         return Ok(named);
     }

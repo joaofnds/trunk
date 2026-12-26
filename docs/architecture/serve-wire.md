@@ -66,7 +66,7 @@ outside a shell needs the same.
 
 The review store is the one `trunk review` on the same machine reads: under the home
 directory, at the place the installed app keeps it, unless `TRUNK_DATA_DIR` names
-another. The launch agent Turn On writes sets `TRUNK_DATA_DIR` to the folder the
+another. A debug build under the released identifier refuses to serve until it does. The launch agent Turn On writes sets `TRUNK_DATA_DIR` to the folder the
 Trunk that turned sharing on keeps its data in, so the listener reads the secret
 that Trunk wrote and the store it reads.
 

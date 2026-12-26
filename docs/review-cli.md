@@ -26,11 +26,12 @@ without the cask:
 /Applications/Trunk.app/Contents/MacOS/trunk review list
 ```
 
-Set `TRUNK_DATA_DIR` whenever you run `src-tauri/target/debug/trunk review` by hand.
-That file reads the dev store only when `just dev` or `just dev-app` built it last. A build
-for the tests, as in `just check`, writes the same file with the released identifier, and
-then it opens your real reviews. `TRUNK_DATA_DIR` names the store's folder for both the app
-and the CLI.
+`src-tauri/target/debug/trunk` reads the dev store only when `just dev` or `just dev-app`
+built it last. A build for the tests, as in `just check`, writes the same file with the
+released identifier, whose store is your own. That build opens no store and starts neither
+the app nor `trunk serve` until `TRUNK_DATA_DIR` names a folder, which then holds its
+settings as well as its reviews. In every other build `TRUNK_DATA_DIR` names the folder of
+the review store alone, for the app and the CLI.
 
 `trunk --help`, `-h`, `help`, `--version` and `-V` answer directly, without
 opening the app. `trunk serve` runs the server that shares this machine's

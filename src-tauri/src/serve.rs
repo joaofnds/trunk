@@ -83,6 +83,13 @@ pub(crate) fn run(
         return 1;
     }
 
+    if let Err(refusal) =
+        crate::data_folder::refuse_the_users_own(&context.config().identifier, &environment)
+    {
+        eprintln!("trunk serve: {}", refusal.message);
+        return 1;
+    }
+
     let Some(home) = environment.text("HOME") else {
         eprintln!("trunk serve: HOME is not set to a path a message can carry");
         return 1;
