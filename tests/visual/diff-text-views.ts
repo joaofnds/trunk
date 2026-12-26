@@ -19,7 +19,7 @@ export function diffText(
 
 		const viewport = app.page.locator(
 			view === "file"
-				? ".full-file .exact-virtual-viewport"
+				? '[data-pane="full"] .exact-virtual-viewport'
 				: ".exact-virtual-viewport",
 		);
 		return codeIn(app, viewport, signal);

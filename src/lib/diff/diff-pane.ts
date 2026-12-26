@@ -9,7 +9,7 @@ import type { ChangedFile } from "../files/shown-file.js";
 import { isMarkdownPath } from "../markdown.js";
 import { isImagePath } from "./binary-file.js";
 
-type SourcePane = "hunk" | "full" | "split";
+export type SourcePane = "hunk" | "full" | "split";
 
 type DiffPane =
 	| SourcePane

@@ -49,13 +49,13 @@ const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 	onmousedown={(e) => pane.startResize(e)}
 />
 <div
-	class="relative shrink-0 overflow-hidden flex flex-col"
+	class="stacked shrink-0 overflow-hidden"
 	style:width="{pane.width}px"
 	hidden={review.open}
 	{@attach inertWhile(pane.collapsed)}
 >
 	<div
-		class="flex min-h-0 flex-1 flex-col overflow-hidden"
+		class="flex flex-col overflow-hidden"
 		class:invisible={showsVersion}
 		{@attach inertWhile(showsVersion)}
 	>
@@ -95,7 +95,7 @@ const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 		</CommitPane>
 	</div>
 	{#if showsVersion}
-		<div class="absolute inset-0 flex flex-col">
+		<div class="flex flex-col">
 			<VersionCommit
 				commitDetail={workspace.version.content?.detail ?? null}
 				history={workspace.history}

@@ -24,7 +24,9 @@ export function inlineReview(
 		await page
 			.getByRole("button", { name: "Side-by-side view", exact: true })
 			.click({ signal });
-		const viewport = page.locator(".split-view .exact-virtual-viewport");
+		const viewport = page.locator(
+			'[data-pane="split"] .exact-virtual-viewport',
+		);
 		await commentOnHunk(viewport, "Root comment", signal);
 		await sendReplies(app, path, replies);
 
@@ -363,7 +365,7 @@ class InlineReviewDriver {
 			.getByRole("button", { name: "Inline view", exact: true })
 			.click(options);
 		await this.page
-			.locator(".hunk-view .exact-virtual-viewport")
+			.locator('[data-pane="hunk"] .exact-virtual-viewport')
 			.waitFor(options);
 		await painted(this.page);
 	}
@@ -374,7 +376,7 @@ class InlineReviewDriver {
 			.getByRole("button", { name: "Show full file", exact: true })
 			.click(options);
 		await this.page
-			.locator(".full-file .exact-virtual-viewport")
+			.locator('[data-pane="full"] .exact-virtual-viewport')
 			.waitFor(options);
 		await painted(this.page);
 	}

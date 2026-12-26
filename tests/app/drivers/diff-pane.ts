@@ -93,9 +93,7 @@ export class DiffPaneDriver {
 
 	async showFullFile(): Promise<void> {
 		await waitFor("the diff source view", () =>
-			document.querySelector<HTMLElement>(
-				".hunk-view, .split-view, .full-file, .rendered-diff",
-			),
+			document.querySelector<HTMLElement>("[data-pane], .rendered-diff"),
 		);
 		const button = await waitFor("the full-file mode control", () =>
 			document.querySelector<HTMLButtonElement>(
@@ -116,7 +114,7 @@ export class DiffPaneDriver {
 
 	rowsFromTop(): ("comment" | "hunk" | "line")[] {
 		const rows = document.querySelectorAll<HTMLElement>(
-			`.hunk-view :is(${COMMENT_ROW}, ${HUNK_HEADER}, ${DIFF_LINE})`,
+			`[data-pane="hunk"] :is(${COMMENT_ROW}, ${HUNK_HEADER}, ${DIFF_LINE})`,
 		);
 
 		return Array.from(rows)
@@ -132,7 +130,7 @@ export class DiffPaneDriver {
 
 	commentRows(): string[] {
 		const rows = document.querySelectorAll<HTMLElement>(
-			`:is(.hunk-view, .split-view, .full-file) ${COMMENT_ROW}`,
+			`[data-pane] ${COMMENT_ROW}`,
 		);
 
 		return Array.from(rows)

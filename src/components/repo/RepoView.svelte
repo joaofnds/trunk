@@ -161,14 +161,11 @@ async function loadDetailPanel() {
 		remoteState={tab.remoteState}
 		changes={workspace.changes}
 	/>
-	<main
-		class="flex-1 overflow-hidden flex relative"
-		{@attach sidePanes.observeRow}
-	>
+	<main class="stacked flex-1 overflow-hidden" {@attach sidePanes.observeRow}>
 		<!-- The graph and the panes stay mounted under the rebase editor, so leaving it
 		     returns to the rows, scroll position and selection the user left. -->
 		<div
-			class="flex flex-1 overflow-hidden"
+			class="flex overflow-hidden"
 			class:invisible={center.showsRebase}
 			{@attach inertWhile(center.showsRebase)}
 		>

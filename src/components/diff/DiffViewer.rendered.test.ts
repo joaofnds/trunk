@@ -74,7 +74,7 @@ describe(DiffViewer, () => {
 				file: changedFile([hunkWith("@@ -0,0 +1 @@", [added("first", 1)])]),
 			});
 
-			const source = container.querySelector(".hunk-view");
+			const source = container.querySelector('[data-pane="hunk"]');
 
 			expect(source?.parentElement).toHaveClass("overflow-clip");
 		});

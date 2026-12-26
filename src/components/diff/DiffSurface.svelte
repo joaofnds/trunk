@@ -10,6 +10,7 @@ import {
 } from "../../lib/diff/code-keys.js";
 import type { DiffLayout } from "../../lib/diff/diff-layout.svelte.js";
 import { codeLine } from "../../lib/diff/diff-line.js";
+import type { SourcePane } from "../../lib/diff/diff-pane.js";
 import { FIXED_ROW_HEIGHT_VARS } from "../../lib/diff/diff-row-heights.js";
 import type { DiffRow } from "../../lib/diff/diff-rows.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
@@ -20,11 +21,12 @@ import RowCredit from "./RowCredit.svelte";
 import { SELECTION_ACTIONS_CLEARANCE } from "./SelectionActions.svelte";
 
 interface Props {
+	pane: SourcePane;
 	layout: DiffLayout;
 	row: Snippet<[DiffRow, number]>;
 }
 
-let { layout, row }: Props = $props();
+let { pane, layout, row }: Props = $props();
 
 const { given, view } = $derived(layout);
 const credit = $derived(
@@ -104,7 +106,8 @@ function pointAtRow(index: number, half: string) {
 {/snippet}
 
 <div
-	class="list-area absolute inset-0"
+	class="list-area relative h-full"
+	data-pane={pane}
 	style:--diff-flash-duration={FLASH_DURATION}
 	style:--blame-inset-old={blameInset}
 	style:--blame-inset-new={blameInset}

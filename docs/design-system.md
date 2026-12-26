@@ -163,6 +163,11 @@ utility generates CSS only for a value the mapping names, so `text-sm`, `py-1.5`
 `bg-white` and the default palette emit nothing, and a class the markup spells
 wrong fails `src/markup-classes.test.ts` rather than silently styling nothing.
 
+Give the element that holds views covering each other, the tabs' repositories or
+the graph under an open file, the `stacked` class of `src/app.css`. It lays its
+children in one grid cell, so none of them needs an absolute place. Hide the
+covered ones with `invisible` and `inertWhile`, which keeps their scroll position.
+
 ### Runtime-set properties
 
 A component that computes a length for a stylesheet to read, a diff view's row

@@ -123,4 +123,4 @@ export function clearSelection() {
 	{/if}
 {/snippet}
 
-<div class="full-file absolute inset-0"><DiffSurface {layout} {row} /></div>
+<DiffSurface pane="full" {layout} {row} />

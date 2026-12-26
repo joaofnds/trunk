@@ -64,4 +64,4 @@ function actionsOn(item: Extract<DiffRow, { kind: "line" }>) {
 	{/if}
 {/snippet}
 
-<div class="hunk-view absolute inset-0"><DiffSurface {layout} {row} /></div>
+<DiffSurface pane="hunk" {layout} {row} />

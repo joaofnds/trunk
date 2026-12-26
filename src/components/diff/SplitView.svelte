@@ -143,14 +143,13 @@ function actionSide({ hunkIndex, row }: PairRow): Side | null {
 	style:--max-l="{layout.maxLeftPx}px"
 	style:--max-r="{layout.maxRightPx}px"
 >
-	<DiffSurface {layout} {row} />
+	<DiffSurface pane="split" {layout} {row} />
 </div>
 
 <style>
 .split-view {
 	--split-half: calc((100cqi - var(--blame-between)) / 2);
-	position: absolute;
-	inset: 0;
+	height: 100%;
 }
 @container (min-width: 640px) {
 	.split-view :global(.range-card) {

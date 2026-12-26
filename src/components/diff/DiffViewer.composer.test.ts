@@ -41,9 +41,9 @@ const oneLine = changedFile(
 describe(DiffViewer, () => {
 	describe("the comment composer", () => {
 		it.each([
-			{ layoutMode: "inline", contentMode: "hunk", view: ".hunk-view" },
-			{ layoutMode: "inline", contentMode: "full", view: ".full-file" },
-			{ layoutMode: "split", contentMode: "hunk", view: ".split-view" },
+			{ layoutMode: "inline", contentMode: "hunk", view: '[data-pane="hunk"]' },
+			{ layoutMode: "inline", contentMode: "full", view: '[data-pane="full"]' },
+			{ layoutMode: "split", contentMode: "hunk", view: '[data-pane="split"]' },
 		] as const)(
 			"opens under its line inside $view",
 			async ({ layoutMode, contentMode, view }) => {
@@ -70,7 +70,9 @@ describe(DiffViewer, () => {
 			const card = screen.getByText(/^the composer card/);
 
 			expect(card).toHaveTextContent("the composer card in the footer");
-			expect(container.querySelector(".hunk-view")).not.toContainElement(card);
+			expect(
+				container.querySelector('[data-pane="hunk"]'),
+			).not.toContainElement(card);
 		});
 
 		it("opens below rendered Markdown when no block holds its line", async () => {

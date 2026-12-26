@@ -143,6 +143,18 @@ body {
 	}
 }
 
+/* Views that cover each other share one cell, each as large as it, so a covered
+   one keeps its size and its scroll position. What is placed absolutely in one
+   measures from the cell, `sr-only` text included. */
+.stacked {
+	position: relative;
+	display: grid;
+	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.stacked > * {
+	grid-area: 1 / 1;
+}
+
 /* The tooltip stands in <body>, where no component's scoped styles reach it. */
 .tooltip-pop {
 	position: fixed;

@@ -154,7 +154,7 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 	</header>
 
 	<div class="flex min-h-0 flex-1 flex-col" inert={updates.frozen}>
-		<div class="flex-1 overflow-hidden relative">
+		<div class="stacked flex-1 overflow-hidden">
 			{#if tabs.restoreError !== null}
 				<PaneMessage tone="fault" cause={tabs.restoreError}>
 					Could not restore tabs
@@ -167,7 +167,7 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 			{/if}
 			{#each tabViews as tab (tab.id)}
 				<div
-					class="absolute inset-0 flex flex-col"
+					class="flex flex-col"
 					class:invisible={tab.id !== tabs.activeId}
 					class:pointer-events-none={tab.id !== tabs.activeId}
 				>

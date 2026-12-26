@@ -47,17 +47,14 @@ const { center, changes, navigation, review, reviewJumps } =
 
 <!-- What a view covers stays mounted under it, hidden and inert, so closing the
      cover returns to the scroll position and the selection the reader left. -->
-<div class="flex-1 overflow-hidden relative">
+<div class="stacked flex-1 overflow-hidden">
 	<div
-		class="absolute inset-0"
+		class="stacked"
 		class:invisible={center.showsVersion}
 		{@attach inertWhile(center.showsVersion)}
 	>
 		{#if review.entered}
-			<div
-				class="flex flex-col h-full min-h-0 overflow-hidden"
-				hidden={!center.showsReview}
-			>
+			<div class="flex flex-col overflow-hidden" hidden={!center.showsReview}>
 				<LazyView
 					{onready}
 					active={center.reviewVisible}
@@ -91,7 +88,6 @@ const { center, changes, navigation, review, reviewJumps } =
 		{/if}
 		{#if workspace.diffs.open}
 			<div
-				class="absolute inset-0"
 				class:invisible={center.showsReview}
 				{@attach inertWhile(center.showsReview)}
 			>
@@ -99,7 +95,6 @@ const { center, changes, navigation, review, reviewJumps } =
 			</div>
 		{/if}
 		<div
-			class="absolute inset-0"
 			class:invisible={center.coversGraph}
 			{@attach inertWhile(center.coversGraph)}
 		>
@@ -134,7 +129,7 @@ const { center, changes, navigation, review, reviewJumps } =
 		</div>
 	</div>
 	{#if center.showsVersion && !center.showsRebase}
-		<div class="absolute inset-0">
+		<div>
 			<LazyView load={panels.FileVersionView} label="file version">
 				{#snippet children(FileVersionView)}
 					<FileVersionView

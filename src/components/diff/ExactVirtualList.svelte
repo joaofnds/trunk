@@ -147,7 +147,7 @@ export function revealSearchRow(
 <section
 	data-testid="diff-viewport"
 	aria-label="Diff content"
-	class="exact-virtual-viewport absolute inset-0 overflow-x-auto overflow-y-auto overscroll-x-none"
+	class="exact-virtual-viewport h-full overflow-x-auto overflow-y-auto overscroll-x-none"
 	tabindex="-1"
 	bind:this={viewport.element}
 	{onscroll}

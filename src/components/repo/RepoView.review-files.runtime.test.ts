@@ -138,7 +138,7 @@ describe("RepoView current file opened over a staging file", () => {
 		await rerender({ contentMode: "hunk" });
 		await repliesShown();
 
-		expect(document.querySelector(".full-file")).not.toBeNull();
+		expect(document.querySelector('[data-pane="full"]')).not.toBeNull();
 		expect(screen.getByText("const answer = 42;")).toBeVisible();
 		expect(
 			host.requests.slice(before).map(({ cmd }) => cmd),

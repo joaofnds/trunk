@@ -47,13 +47,10 @@ export function findTarget(): Searchable | null {
 }
 </script>
 
-<section
-	aria-label="Interactive rebase"
-	class="absolute inset-0 flex overflow-hidden"
->
-	<div class="relative min-w-0 flex-1 overflow-hidden">
+<section aria-label="Interactive rebase" class="flex overflow-hidden">
+	<div class="stacked min-w-0 flex-1 overflow-hidden">
 		<div
-			class="absolute inset-0 flex-col"
+			class="flex-col"
 			class:flex={file === null}
 			class:hidden={file !== null}
 		>
@@ -80,7 +77,7 @@ export function findTarget(): Searchable | null {
 			</LazyView>
 		</div>
 		{#if file !== null}
-			<div class="absolute inset-0">
+			<div>
 				<LazyView
 					{onready}
 					oncancel={() => diff.close()}
