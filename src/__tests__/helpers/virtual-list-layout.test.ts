@@ -1,26 +1,14 @@
-import { afterEach, describe, expect, it } from "vitest";
-import {
-	restoreVirtualListLayout,
-	stubVirtualListLayout,
-} from "./virtual-list-layout.js";
+import { describe, expect, it, onTestFinished } from "vitest";
+import { stubVirtualListLayout } from "./virtual-list-layout.js";
 
-describe("the virtual list layout stub", () => {
-	afterEach(restoreVirtualListLayout);
-
-	it("puts back the ResizeObserver it replaced", () => {
+describe(stubVirtualListLayout, () => {
+	it("puts back the ResizeObserver it replaced when the test ends", () => {
 		const original = globalThis.ResizeObserver;
+		onTestFinished(() => expect(globalThis.ResizeObserver).toBe(original));
 
 		stubVirtualListLayout({ viewportHeight: 200 });
-		restoreVirtualListLayout();
 
-		expect(globalThis.ResizeObserver).toBe(original);
-	});
-
-	it("puts back the layout properties it replaced", () => {
-		stubVirtualListLayout({ viewportHeight: 200 });
-		restoreVirtualListLayout();
-
-		expect(document.createElement("div").clientHeight).toBe(0);
+		expect(globalThis.ResizeObserver).not.toBe(original);
 	});
 
 	it("measures a row and the viewport that holds it as different heights", () => {

@@ -1,5 +1,5 @@
 import { render } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	added,
 	changedFile,
@@ -8,10 +8,7 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import {
-	restoreLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
@@ -26,7 +23,6 @@ import type { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 // probe's "i", "W" and "0" runs measure equal, which reports a 9px monospace
 // character, the same numbers the view suites lean on.
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
-afterEach(restoreLayout);
 
 const modifiedFile: FileDiff = changedFile([
 	hunkWith("@@ -10,4 +10,4 @@", [
@@ -94,7 +90,6 @@ describe("VirtualizedDiff", () => {
 		// The "W" run measures wider than the "i" run, which is the condition
 		// under which character-count arithmetic stops being exact.
 		stubLayout({
-			replace: true,
 			width: 900,
 			height: 400,
 			measure: (el) =>
@@ -199,7 +194,6 @@ describe("VirtualizedDiff", () => {
 
 	it("measures the rows again when the monospace font changes", async () => {
 		stubLayout({
-			replace: true,
 			width: 900,
 			height: 400,
 			measure: (el) =>

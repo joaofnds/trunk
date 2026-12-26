@@ -9,14 +9,6 @@ import { aCommitDetail } from "./__tests__/helpers/shown-commit-detail.js";
 import App from "./App.svelte";
 import type { GraphCommit } from "./lib/command-replies.js";
 
-if (typeof Element.prototype.scrollTo === "undefined") {
-	Element.prototype.scrollTo = () => {};
-}
-
-if (typeof Element.prototype.scrollIntoView === "undefined") {
-	Element.prototype.scrollIntoView = () => {};
-}
-
 const REPO_A = "/repo/A";
 const REPO_B = "/repo/B";
 

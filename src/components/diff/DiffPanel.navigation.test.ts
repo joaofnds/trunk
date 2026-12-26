@@ -277,7 +277,7 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("steps from the source viewport after it scrolls away and back to a clamped jump", async () => {
-		stubLayout({ width: 900, height: 116, replace: true });
+		stubLayout({ width: 900, height: 116 });
 		const { container, clock, ready } = renderNav();
 		await ready;
 		const viewport = viewportOf(container);

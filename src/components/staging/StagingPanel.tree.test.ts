@@ -77,7 +77,7 @@ describe(StagingPanel, () => {
 	});
 
 	it("keeps both controls in a narrow header", async () => {
-		stubLayout({ width: 200, height: 700, replace: true });
+		stubLayout({ width: 200, height: 700 });
 
 		await host.open({ treeViewEnabled: true });
 

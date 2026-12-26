@@ -1,12 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../__tests__/helpers/clock-context.js";
-import {
-	recordReveals,
-	restoreReveals,
-} from "../__tests__/helpers/reveal-recorder.js";
+import { recordReveals } from "../__tests__/helpers/reveal-recorder.js";
 import { messagesShown } from "../__tests__/helpers/shown-toasts.js";
 import { showToast, toasts } from "../lib/toast.svelte.js";
 import Toast from "./Toast.svelte";
@@ -125,7 +122,6 @@ describe("Toast", () => {
 			new DOMRect(0, -60, 100, 90),
 		);
 		const revealed = recordReveals();
-		onTestFinished(restoreReveals);
 		await fireEvent.scroll(viewport);
 
 		await fireEvent.click(

@@ -1,15 +1,10 @@
-import { onTestFinished } from "vitest";
-import {
-	installDomPolyfills,
-	restoreDomPolyfills,
-} from "../../../tests/app/harness/dom.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
+import { stubVirtualListLayout } from "./virtual-list-layout.js";
 
 export const WINDOW_HEIGHT = 200;
 
 export function layOutWindow({ viewportHeight = WINDOW_HEIGHT } = {}): void {
-	installDomPolyfills({ viewportHeight });
-	onTestFinished(restoreDomPolyfills);
+	stubVirtualListLayout({ viewportHeight });
 }
 
 export function followScrolls(viewport: HTMLElement): void {

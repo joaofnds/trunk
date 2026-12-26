@@ -1,10 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
-import {
-	restoreLayout,
-	setLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	openPullOptions,
 	pullOptions,
@@ -67,7 +63,6 @@ describe("PullDropdown", () => {
 	});
 
 	it("opens the options under their button", async () => {
-		onTestFinished(restoreLayout);
 		stubLayout();
 		renderPull();
 		setLayout(pullOptions(), { left: 120, top: 8, width: 20, height: 28 });

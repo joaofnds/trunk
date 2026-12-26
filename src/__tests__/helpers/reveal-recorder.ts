@@ -1,17 +1,17 @@
-const native = Element.prototype.scrollIntoView;
-const revealed: Element[] = [];
+import { replaceUntilTestEnds } from "./replace-until-test-ends.js";
 
 export function recordReveals(
 	onreveal: () => void = () => {},
 ): readonly Element[] {
-	revealed.length = 0;
-	Element.prototype.scrollIntoView = function (this: Element) {
-		revealed.push(this);
-		onreveal();
-	};
-	return revealed;
-}
+	const revealed: Element[] = [];
+	replaceUntilTestEnds(
+		Element.prototype,
+		"scrollIntoView",
+		function (this: Element) {
+			revealed.push(this);
+			onreveal();
+		},
+	);
 
-export function restoreReveals(): void {
-	Element.prototype.scrollIntoView = native;
+	return revealed;
 }

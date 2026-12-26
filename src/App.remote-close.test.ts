@@ -7,15 +7,12 @@ import {
 	within,
 } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-	installDomPolyfills,
-	restoreDomPolyfills,
-} from "../tests/app/harness/dom.js";
 import { clockContext } from "./__tests__/helpers/clock-context.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { graphOf } from "./__tests__/helpers/graph-commits.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "./__tests__/helpers/shown-toasts.js";
+import { stubVirtualListLayout } from "./__tests__/helpers/virtual-list-layout.js";
 import App from "./App.svelte";
 import type { CommandName } from "./lib/invoke.js";
 import { toasts } from "./lib/toast.svelte.js";
@@ -25,7 +22,7 @@ let host: RepositoryReadHost;
 beforeEach(() => {
 	host = new RepositoryReadHost();
 	host.install();
-	installDomPolyfills();
+	stubVirtualListLayout();
 	host.preferences.set("open_tabs", [
 		{ id: "tab-1", repoPath: "/repo", repoName: "repo" },
 	]);
@@ -40,7 +37,6 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	host.dispose();
-	restoreDomPolyfills();
 });
 
 async function openApp(): Promise<void> {

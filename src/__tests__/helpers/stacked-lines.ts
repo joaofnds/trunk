@@ -1,10 +1,9 @@
-import { onTestFinished } from "vitest";
+import { replaceUntilTestEnds } from "./replace-until-test-ends.js";
 
 export function stackLines(elements: readonly Element[], height: number): void {
-	const before = document.elementFromPoint;
-	document.elementFromPoint = (_x, y) =>
-		elements[Math.floor(y / height)] ?? null;
-	onTestFinished(() => {
-		document.elementFromPoint = before;
-	});
+	replaceUntilTestEnds(
+		document,
+		"elementFromPoint",
+		(_x, y) => elements[Math.floor(y / height)] ?? null,
+	);
 }

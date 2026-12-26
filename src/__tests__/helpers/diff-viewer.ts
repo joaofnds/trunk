@@ -1,6 +1,5 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import { onTestFinished } from "vitest";
 import DiffViewer from "../../components/diff/DiffViewer.svelte";
 import { sidesOf } from "../../lib/files/diff-sides.js";
 import { clockContext } from "./clock-context.js";
@@ -8,7 +7,7 @@ import { hunksWith } from "./diff-hunks.js";
 import { loadWith } from "./diff-load.js";
 import { preferencesWith } from "./diff-preferences.js";
 import { threadsWith } from "./diff-threads.js";
-import { restoreLayout, stubLayout } from "./layout-stub.js";
+import { stubLayout } from "./layout-stub.js";
 import { nothingDrawn } from "./nothing-drawn.js";
 import { noAuthors } from "./plain-layout.js";
 import { repliesShown } from "./replies-shown.js";
@@ -54,7 +53,6 @@ function diffViewerProps(
 
 export async function showDiffViewer(overrides: Partial<DiffViewerProps> = {}) {
 	stubLayout({ width: 900, height: 600 });
-	onTestFinished(restoreLayout);
 	const shown = render(DiffViewer, {
 		props: diffViewerProps(overrides),
 		context: clockContext(),

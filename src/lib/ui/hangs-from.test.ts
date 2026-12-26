@@ -1,9 +1,8 @@
 import { fireEvent } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { attached } from "../../__tests__/helpers/attached.js";
 import {
 	type LayoutBox,
-	restoreLayout,
 	setLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
@@ -18,7 +17,6 @@ describe("hangsFrom", () => {
 
 	beforeEach(() => {
 		stubLayout();
-		onTestFinished(restoreLayout);
 		document.body.innerHTML = "<nav><button></button></nav><div></div>";
 		strip = document.querySelector("nav") ?? document.body;
 		control = document.querySelector("button") ?? document.body;

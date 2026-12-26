@@ -1,15 +1,12 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { showCommitRow } from "../../__tests__/helpers/shown-commit-row.js";
-import {
-	layOutText,
-	restoreTextLayout,
-} from "../../__tests__/helpers/text-layout.js";
+import { layOutText } from "../../__tests__/helpers/text-layout.js";
 import { exactLabel } from "../../lib/relative-time.js";
 import CommitRow from "./CommitRow.svelte";
 
@@ -220,10 +217,6 @@ describe(CommitRow, () => {
 			showCommitRow({ summary, is_stash });
 		});
 
-		afterEach(() => {
-			restoreTextLayout();
-		});
-
 		it("reads whole in a tooltip while its column cuts it", async () => {
 			const cell = screen.getByTestId("commit-row-summary");
 			layOutText(cell, 400, 150);
@@ -244,10 +237,6 @@ describe(CommitRow, () => {
 
 		beforeEach(() => {
 			showCommitRow({ author_name: name });
-		});
-
-		afterEach(() => {
-			restoreTextLayout();
 		});
 
 		it("reads whole in a tooltip while its column cuts it", async () => {

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	added,
 	hunkWith,
@@ -29,10 +29,6 @@ import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { flushPrefs, showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import {
-	drawTextAt,
-	forgetTextBoxes,
-} from "../../__tests__/helpers/text-layout.js";
 import type { CommandArguments } from "../../lib/command-arguments.js";
 import type { FileDiff, LineCredits } from "../../lib/command-replies.js";
 
@@ -43,14 +39,7 @@ beforeEach(() => {
 });
 
 describe("DiffPanel blame of the working tree", () => {
-	beforeEach(() => {
-		answerBlame(host, "Ana Lima");
-		drawTextAt([]);
-	});
-
-	afterEach(() => {
-		forgetTextBoxes();
-	});
+	beforeEach(() => answerBlame(host, "Ana Lima"));
 
 	it.each(["staged", "unstaged"] as const)(
 		"lets the keys move the credit through the code of the %s diff",

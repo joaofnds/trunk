@@ -29,7 +29,7 @@ describe(DiffViewer, () => {
 					commit: "fade000000000000000000000000000000000000",
 					path: pathKey("README.md"),
 				});
-				const code = CreditedCode.untilTestEnds();
+				const code = CreditedCode.turnedOn();
 				code.authors.seed(1, ana);
 				await showDiffViewer({
 					authors: code.shown,

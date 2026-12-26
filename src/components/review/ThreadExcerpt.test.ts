@@ -1,10 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-	recordReveals,
-	restoreReveals,
-} from "../../__tests__/helpers/reveal-recorder.js";
+import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import type { Anchor, Thread } from "../../lib/command-replies.js";
 import { copiedCode } from "../../lib/diff/code-copy.js";
@@ -109,7 +106,6 @@ describe("ThreadExcerpt", () => {
 		const long = linesOf(25);
 
 		beforeEach(() => void recordReveals());
-		afterEach(restoreReveals);
 
 		function excerptCode(container: HTMLElement): (string | null)[] {
 			return Array.from(

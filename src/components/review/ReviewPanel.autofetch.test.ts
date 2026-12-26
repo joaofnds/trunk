@@ -2,10 +2,6 @@ import { cleanup, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import {
-	installDomPolyfills,
-	restoreDomPolyfills,
-} from "../../../tests/app/harness/dom.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
@@ -17,6 +13,7 @@ import {
 	aPinnedThread,
 	aThread,
 } from "../../__tests__/helpers/thread-fixture.js";
+import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import type { CommentResolution, Review } from "../../lib/command-replies.js";
 import { invokesSettled, type TrunkError } from "../../lib/invoke.js";
@@ -77,7 +74,7 @@ beforeEach(() => {
 	host = new RepositoryReadHost();
 	host.install();
 	clock = new FakeScheduler();
-	installDomPolyfills();
+	stubVirtualListLayout();
 	store = new StoredReviews(host);
 	store.seed("/repo", {
 		review,
@@ -94,7 +91,6 @@ afterEach(() => {
 	cleanup();
 	manager.destroy();
 	host.dispose();
-	restoreDomPolyfills();
 });
 
 async function mountPanel() {

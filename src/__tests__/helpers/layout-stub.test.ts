@@ -1,60 +1,44 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { restoreLayout, stubLayout } from "./layout-stub.js";
+import { describe, expect, it, onTestFinished } from "vitest";
+import { setLayout, stubLayout } from "./layout-stub.js";
 
-describe("the layout stub", () => {
-	afterEach(() => {
-		for (let i = 0; i < 8; i++) restoreLayout();
-	});
-
-	it("reports the box it was given", () => {
+describe(stubLayout, () => {
+	it("gives an element the box", () => {
 		stubLayout({ height: 4000 });
 
 		expect(document.createElement("div").clientHeight).toBe(4000);
 	});
 
-	it("puts the prototypes back when its last caller restores", () => {
-		stubLayout({ height: 4000 });
-		restoreLayout();
-
-		expect(document.createElement("div").clientHeight).toBe(0);
-	});
-
-	/**
-	 * Two helpers stub the layout in one test file, and the inner one finishing
-	 * must not tear the outer one's stubs off the prototype.
-	 *
-	 * `graph-render.ts` installs at module load and never restores: it holds the
-	 * 4000px viewport all 121 render goldens are pinned to. A suite that also uses
-	 * a layout-stub consumer of its own used to strip that on its own teardown,
-	 * collapsing the viewport to 0. The goldens then truncate to 22 rows and go
-	 * red for a reason that is not a defect in the graph.
-	 */
-	it("replaces the box when the same caller re-stubs, and still restores once", () => {
+	it("gives way to a later box in the same test", () => {
 		stubLayout({ height: 400 });
-		stubLayout({ height: 900, replace: true });
+		stubLayout({ height: 900 });
 
 		expect(document.createElement("div").clientHeight).toBe(900);
-
-		restoreLayout();
-
-		expect(document.createElement("div").clientHeight).toBe(0);
 	});
 
-	it("leaves nothing installed when a re-stubbing caller restores once", () => {
+	it("measures an element over the box, and one laid out on its own over both", () => {
+		const [measured, laidOut] = [
+			document.createElement("p"),
+			document.createElement("p"),
+		];
+		stubLayout({
+			height: 400,
+			measure: (el) => (el.matches("p") ? { height: 20 } : undefined),
+		});
+		setLayout(laidOut, { height: 7 });
+
+		expect([
+			document.body.clientHeight,
+			measured.clientHeight,
+			laidOut.clientHeight,
+		]).toEqual([400, 20, 7]);
+	});
+
+	it("goes when the test ends, however often it was called", () => {
+		onTestFinished(() =>
+			expect(document.createElement("div").clientHeight).toBe(0),
+		);
+
 		stubLayout({ height: 400 });
-		stubLayout({ height: 111, replace: true });
-		stubLayout({ height: 222, replace: true });
-		restoreLayout();
-
-		expect(document.createElement("div").clientHeight).toBe(0);
-	});
-
-	it("keeps an outer caller's box when an inner caller restores", () => {
-		stubLayout({ height: 4000 });
-
-		stubLayout({ height: 500 });
-		restoreLayout();
-
-		expect(document.createElement("div").clientHeight).toBe(4000);
+		stubLayout({ height: 900 });
 	});
 });

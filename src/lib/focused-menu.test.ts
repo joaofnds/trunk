@@ -1,9 +1,5 @@
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
-import {
-	restoreLayout,
-	setLayout,
-	stubLayout,
-} from "../__tests__/helpers/layout-stub.js";
+import { setLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
 import { openFocusedMenu } from "./focused-menu.js";
 
 describe("openFocusedMenu", () => {
@@ -23,7 +19,6 @@ describe("openFocusedMenu", () => {
 	});
 
 	it("asks the focused control for its menu, under the control", () => {
-		onTestFinished(restoreLayout);
 		stubLayout();
 		document.body.innerHTML = '<button id="row">main</button>';
 		const row = document.body.children[0] as HTMLElement;

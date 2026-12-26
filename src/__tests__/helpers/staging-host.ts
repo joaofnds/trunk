@@ -16,7 +16,7 @@ import { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { TakenLines } from "../../lib/merge/taken-lines.js";
 import { clockContext } from "./clock-context.js";
 import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
-import { restoreLayout, stubLayout } from "./layout-stub.js";
+import { stubLayout } from "./layout-stub.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import StagingOnTree from "./staging-on-tree.svelte";
@@ -59,7 +59,6 @@ export class StagingHost extends RepositoryReadHost {
 	static override untilTestEnds(): StagingHost {
 		// The lists build only the rows in view, and jsdom lays nothing out.
 		stubLayout({ width: 300, height: 4000 });
-		onTestFinished(restoreLayout);
 		const host = new StagingHost();
 		host.install();
 		onTestFinished(() => host.dispose());

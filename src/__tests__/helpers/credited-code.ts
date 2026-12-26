@@ -1,5 +1,4 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { onTestFinished } from "vitest";
 import type { ShownAuthors } from "../../lib/diff/diff-layout.svelte.js";
 import type { LineSide } from "../../lib/files/shown-file.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
@@ -7,7 +6,6 @@ import { LineCredit } from "../../lib/history/line-credit.svelte.js";
 import { COMMIT_SIDES } from "./credited-reader.js";
 import { FakeLineAuthors } from "./fake-line-authors.js";
 import { repliesShown } from "./replies-shown.js";
-import { drawTextAt, forgetTextBoxes } from "./text-layout.js";
 
 export class CreditedCode {
 	readonly authors = new FakeLineAuthors();
@@ -26,9 +24,7 @@ export class CreditedCode {
 		});
 	}
 
-	static untilTestEnds(): CreditedCode {
-		drawTextAt([]);
-		onTestFinished(forgetTextBoxes);
+	static turnedOn(): CreditedCode {
 		return new CreditedCode(true);
 	}
 

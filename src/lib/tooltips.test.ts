@@ -5,10 +5,7 @@ import {
 	standAt,
 	TooltipPage,
 } from "../__tests__/helpers/hovered-tooltip.js";
-import {
-	layOutText,
-	restoreTextLayout,
-} from "../__tests__/helpers/text-layout.js";
+import { layOutText } from "../__tests__/helpers/text-layout.js";
 import { SHOW_DELAY_MS } from "./tooltip.js";
 import { trackTooltips } from "./tooltips.js";
 
@@ -427,7 +424,6 @@ describe(trackTooltips, () => {
 			cell = page.put(summary, "when-cut");
 			cell.textContent = summary;
 		});
-		afterEach(restoreTextLayout);
 
 		it("shows the whole text while its box cuts it", () => {
 			layOutText(cell, 300, 120);

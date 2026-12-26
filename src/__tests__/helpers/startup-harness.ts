@@ -8,10 +8,6 @@ import {
 } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import {
-	installDomPolyfills,
-	restoreDomPolyfills,
-} from "../../../tests/app/harness/dom.js";
 import App from "../../App.svelte";
 import type { CommandName } from "../../lib/invoke.js";
 import type { TabInfo } from "../../lib/tabs/tab-info.js";
@@ -21,6 +17,7 @@ import { graphOf } from "./graph-commits.js";
 import { insideInert } from "./inert.js";
 import { detailFor } from "./repo-view-host.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
+import { stubVirtualListLayout } from "./virtual-list-layout.js";
 
 export class StartupHarness {
 	readonly host = new RepositoryReadHost();
@@ -39,7 +36,7 @@ export class StartupHarness {
 
 	constructor(tabs: readonly TabInfo[], activeId: string) {
 		this.host.install();
-		installDomPolyfills();
+		stubVirtualListLayout();
 		this.host.preferences.set("open_tabs", tabs);
 		this.host.preferences.set("active_tab_id", activeId);
 		this.host.preferences.set("fetch_interval_ms", 0);
@@ -194,7 +191,6 @@ export class StartupHarness {
 	teardown(): void {
 		cleanup();
 		this.host.dispose();
-		restoreDomPolyfills();
 	}
 }
 

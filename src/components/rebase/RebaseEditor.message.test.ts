@@ -1,22 +1,12 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import {
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	onTestFinished,
-} from "vitest";
-import {
-	installDomPolyfills,
-	restoreDomPolyfills,
-} from "../../../tests/app/harness/dom.js";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import {
 	OpenRebaseEditor,
 	README,
 } from "../../__tests__/helpers/rebase-editor.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import type { RebaseTodoAction } from "../../lib/command-arguments.js";
 
 const NOTHING_CHANGED = [
@@ -28,11 +18,9 @@ const NOTHING_CHANGED = [
 let host: RepositoryReadHost;
 
 beforeEach(() => {
-	installDomPolyfills();
+	stubVirtualListLayout();
 	host = RepositoryReadHost.untilTestEnds();
 });
-
-afterEach(restoreDomPolyfills);
 
 function summaryField(): HTMLElement {
 	return within(screen.getByRole("dialog")).getByRole("textbox", {

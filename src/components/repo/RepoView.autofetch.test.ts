@@ -8,15 +8,12 @@ import {
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import {
-	installDomPolyfills,
-	restoreDomPolyfills,
-} from "../../../tests/app/harness/dom.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeBranch, makeCommit } from "../../__tests__/helpers/factories.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import type { RefsResponse } from "../../lib/command-replies.js";
 import RepoView from "./RepoView.svelte";
 
@@ -27,7 +24,7 @@ beforeEach(() => {
 	host = new RepositoryReadHost();
 	host.install();
 	clock = new FakeScheduler();
-	installDomPolyfills();
+	stubVirtualListLayout();
 	host.seedGraph(
 		graphOf([
 			makeCommit({
@@ -43,7 +40,6 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	host.dispose();
-	restoreDomPolyfills();
 });
 
 function refs(head: string, names: readonly string[]): RefsResponse {

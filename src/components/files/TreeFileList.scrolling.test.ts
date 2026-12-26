@@ -1,12 +1,9 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
-import {
-	restoreLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	paneAroundList,
 	scrollTo,
@@ -32,7 +29,6 @@ const paths = Array.from(
 describe(TreeFileList, () => {
 	describe("with more files than its viewport holds", () => {
 		beforeEach(() => stubLayout({ width: 300, height: VIEWPORT }));
-		afterEach(restoreLayout);
 
 		it("builds the rows in view and a viewport either side, not all of them", () => {
 			showFileList(paths);

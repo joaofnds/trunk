@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
 	dotRows,
 	dots,
@@ -14,12 +14,6 @@ describe("the commit graph scrolled", () => {
 	const VIEWPORT_HEIGHT = 200;
 	const SCROLL_TO_ROW = 100;
 
-	let close: (() => void) | null = null;
-	afterEach(() => {
-		close?.();
-		close = null;
-	});
-
 	async function scrolledToRow(
 		row: number,
 		{ stashRows = [], rowHeight = ROW_HEIGHT } = {} as {
@@ -31,7 +25,6 @@ describe("the commit graph scrolled", () => {
 			tallFixture(FIXTURE_ROWS, stashRows),
 			{ viewportHeight: VIEWPORT_HEIGHT, rowHeight },
 		);
-		close = graph.unmount;
 
 		await graph.scrollTo(row * rowHeight);
 		return graph;

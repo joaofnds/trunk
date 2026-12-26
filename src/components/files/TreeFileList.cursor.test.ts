@@ -1,10 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-	restoreLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	cursorRow,
 	directoryNamed,
@@ -19,7 +16,6 @@ const ABC = ["a.ts", "b.ts", "c.ts"];
 
 describe(TreeFileList, () => {
 	beforeEach(() => stubLayout({ width: 300, height: 4000 }));
-	afterEach(restoreLayout);
 
 	describe("the cursor", () => {
 		it("moves with the arrow keys", async () => {

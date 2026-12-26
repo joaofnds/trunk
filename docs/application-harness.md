@@ -24,6 +24,7 @@ and a test then fails for a reason the source no longer holds.
 ## How it fits together
 
 ```
+tests/app/setup.ts           gives each test file's page what jsdom lacks
 tests/app/*.test.ts          the tests
   └─ harness/index.ts        setup() / teardown()
        ├─ harness/host-client.ts   one host process per test, newline-delimited JSON
@@ -31,7 +32,6 @@ tests/app/*.test.ts          the tests
        │    ├─ stalled-host.ts     the record of a host that stopped answering
        │    └─ cli-runs.ts         the `trunk` runs a test starts
        ├─ harness/internals.ts     window.__TAURI_INTERNALS__, the invoke router
-       ├─ harness/dom.ts           the jsdom polyfills
        ├─ fakes/                   menu, dialog, clipboard, opener, window, webview, path,
        │                           scheduler, host channel
        └─ drivers/                 repo, branches, staging, remote, review, comment composer,
@@ -41,8 +41,8 @@ tests/app/*.test.ts          the tests
                                    events, agent
 ```
 
-`setup()` spawns a host, seeds a repository, installs the transport seam, runs the polyfills,
-and mounts the same root `src/main.ts` mounts with the same two side effects. `teardown()`
+`setup()` spawns a host, seeds a repository, installs the transport seam, lays the lists
+out, and mounts the same root `src/main.ts` mounts with the same two side effects. `teardown()`
 unmounts, lets go of every command the test still held back, waits until the application's
 last commands are answered, ends any `trunk` run `HostClient.cli` started that has not
 exited, reaps the process and removes its tempdir. The application queues its saves in
@@ -329,7 +329,7 @@ derives the store's directory from the identifier, which `data_dir_matches_the_a
 A headless DOM cannot observe layout and paint, WKWebView-specific rendering, native OS chrome,
 or real pointer gestures. Those still need a human or a render golden.
 
-Scroll and virtualization it *can* observe, since `harness/dom.ts` began measuring by role.
+Scroll and virtualization it *can* observe, since it measures by role.
 jsdom lays nothing out, so the harness supplies the layout — but a stub that answers one height
 for every element conflates the scroll viewport with the rows inside it, and a virtual list then
 measures a row as tall as the whole viewport. One row fills the viewport, the visible range never
@@ -338,13 +338,14 @@ share `src/__tests__/helpers/virtual-list-layout.ts` instead: the viewport measu
 test asked for, the mounted rows measure the real row height each, and the list's own arithmetic
 decides the rest.
 That module also installs a `ResizeObserver` that reports the first observation of each element,
-without which the list is never told its rows have a size and never measures them at all. It reports
-that one and nothing after it: nothing watches for a later resize, so a test that changes an
-element's size and waits for a callback waits forever.
+without which the list is never told its rows have a size and never measures them at all. Nothing
+watches for a later resize, so a test that changes an element's size and waits for a callback waits
+forever. `reportSizes` in `src/__tests__/helpers/fake-resize-observer.ts`, which it is built on, gives a
+component test a `report()` to call instead.
 
-`harness/dom.ts` also installs `FakeIntersectionObserver`
-(`src/__tests__/helpers/fake-intersection-observer.ts`) as the `IntersectionObserver` jsdom
-lacks. It reports every element outside its root until the test places it:
+`src/__tests__/helpers/fill-in-platform.ts` gives the page of every test file, here and under `src`,
+what jsdom lacks. Among it is `FakeIntersectionObserver`
+(`src/__tests__/helpers/fake-intersection-observer.ts`), the page's `IntersectionObserver`. It reports every element outside its root until the test places it:
 `FakeIntersectionObserver.enter(element)` puts it in view and `leave` takes it out. A scroll
 moves nothing into view, so the review panel marks no reply seen until the test enters the
 reply's element. Those two ignore the observer's `rootMargin`. `span(element, { top, bottom })`

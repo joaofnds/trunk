@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import {
@@ -14,10 +14,7 @@ import {
 	TIP,
 	visitFrom,
 } from "../../__tests__/helpers/retry-histories.js";
-import {
-	recordReveals,
-	restoreReveals,
-} from "../../__tests__/helpers/reveal-recorder.js";
+import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownFile } from "../../lib/files/shown-file.js";
 import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
@@ -48,10 +45,6 @@ describe("FileHistoryPanel", () => {
 		histories.reset();
 		histories.seed(RETRY, [NEWEST, RENAME, OLDEST]);
 		revealed = recordReveals();
-	});
-
-	afterEach(() => {
-		restoreReveals();
 	});
 
 	async function opened(): Promise<FileHistoryVisit> {

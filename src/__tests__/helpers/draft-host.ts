@@ -5,7 +5,7 @@ import {
 } from "../../../tests/app/harness/internals.js";
 import type { Draft } from "../../lib/command-replies.js";
 import type { CommandName } from "../../lib/invoke.js";
-import { restoreLayout, stubLayout } from "./layout-stub.js";
+import { stubLayout } from "./layout-stub.js";
 
 export class DraftHost implements HostChannel {
 	draft: Draft | null = null;
@@ -15,7 +15,6 @@ export class DraftHost implements HostChannel {
 
 	static untilTestEnds(): DraftHost {
 		stubLayout({ width: 900, height: 400 });
-		onTestFinished(restoreLayout);
 		const host = new DraftHost();
 		const transport = new TauriInternals(host);
 		transport.install();

@@ -7,10 +7,6 @@ import {
 } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-	installDomPolyfills,
-	restoreDomPolyfills,
-} from "../../../tests/app/harness/dom.js";
-import {
 	added,
 	changedFile,
 	hunkWith,
@@ -21,6 +17,7 @@ import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { repoViewProps } from "../../__tests__/helpers/repo-view-props.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import RepoView from "./RepoView.svelte";
@@ -55,7 +52,7 @@ function detail(oid: string): CommitDetail {
 beforeEach(() => {
 	host = new RepositoryReadHost();
 	host.install();
-	installDomPolyfills();
+	stubVirtualListLayout();
 	host.seedGraph(
 		graphOf([makeCommit({ oid: "commit-1", summary: "first commit" })]),
 	);
@@ -71,7 +68,6 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	host.dispose();
-	restoreDomPolyfills();
 });
 
 let diffPreferences = new DiffPreferences();

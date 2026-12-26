@@ -1,19 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import Sortable from "sortablejs";
-import {
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	onTestFinished,
-	vi,
-} from "vitest";
-import {
-	restoreLayout,
-	setLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
+import { preferReducedMotion } from "../../__tests__/helpers/motion-preference.js";
 import {
 	LOGIN,
 	NULL_CHECK,
@@ -22,25 +11,18 @@ import {
 } from "../../__tests__/helpers/rebase-editor.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { RebaseBase } from "../../lib/rebase/rebase-preview.svelte.js";
 
 const BASE_OID = "9959ac6f00d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5";
 
 let host: RepositoryReadHost;
-const scrolled: Element[] = [];
-const originalScrollIntoView = Element.prototype.scrollIntoView;
+let scrolled: readonly Element[];
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
-	scrolled.length = 0;
-	Element.prototype.scrollIntoView = function scrollIntoView() {
-		scrolled.push(this);
-	};
-});
-
-afterEach(() => {
-	Element.prototype.scrollIntoView = originalScrollIntoView;
+	scrolled = recordReveals();
 });
 
 describe("RebaseEditor", () => {
@@ -65,10 +47,7 @@ describe("RebaseEditor", () => {
 			animation: 0,
 		},
 	])("$motion", ({ reduced, animation }) => {
-		vi.stubGlobal("matchMedia", (query: string) => ({
-			matches: reduced && query === "(prefers-reduced-motion: reduce)",
-		}));
-		onTestFinished(() => void vi.unstubAllGlobals());
+		preferReducedMotion(reduced);
 
 		new OpenRebaseEditor(host);
 
@@ -314,7 +293,6 @@ describe("RebaseEditor", () => {
 		});
 
 		it("opens its menu under itself", async () => {
-			onTestFinished(restoreLayout);
 			stubLayout();
 			const editor = new OpenRebaseEditor(host);
 			const button = editor.actionButton(0);

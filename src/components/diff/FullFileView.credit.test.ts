@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import {
 	CreditedCode,
@@ -14,23 +14,15 @@ import {
 	fullFileProps,
 	modifiedFile,
 } from "../../__tests__/helpers/full-file-props.js";
-import {
-	restoreLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { describeLineCredit } from "../../__tests__/helpers/line-credit-behavior.js";
 import { noAuthors } from "../../__tests__/helpers/plain-layout.js";
-import {
-	drawTextAt,
-	forgetTextBoxes,
-} from "../../__tests__/helpers/text-layout.js";
 import type { DiffSides } from "../../lib/files/diff-sides.js";
 import { BlameColumn } from "../../lib/history/blame-column.svelte.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
 import FullFileView from "./FullFileView.svelte";
 
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
-afterEach(restoreLayout);
 
 describe("FullFileView blame column", () => {
 	const BEFORE = "decade0000000000000000000000000000000000";
@@ -64,9 +56,7 @@ describe("FullFileView blame column", () => {
 			ignoreWhitespace: () => false,
 		});
 		await blame.open(modifiedFile);
-		drawTextAt([]);
 	});
-	afterEach(forgetTextBoxes);
 
 	it("names who last changed a run once, at its first line", () => {
 		render(FullFileView, {
@@ -206,7 +196,7 @@ describe(FullFileView, () => {
 	);
 
 	it("marks a credit that passed over an ignored commit", async () => {
-		const code = CreditedCode.untilTestEnds();
+		const code = CreditedCode.turnedOn();
 		code.authors.seed(11, {
 			...aLineAuthor("Ana Lima"),
 			credit: "passed_over_ignored",

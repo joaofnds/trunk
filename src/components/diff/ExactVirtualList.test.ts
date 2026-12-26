@@ -1,24 +1,14 @@
 import { render } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { FakeLayoutResizeObserver } from "../../__tests__/helpers/fake-layout-resize-observer.js";
-import {
-	restoreLayout,
-	setLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { describe, expect, it } from "vitest";
+import { reportSizes } from "../../__tests__/helpers/fake-resize-observer.js";
+import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { measuredRowOf } from "../../__tests__/helpers/measured-row.js";
 import { nothingDrawn } from "../../__tests__/helpers/nothing-drawn.js";
 import ExactVirtualList from "./ExactVirtualList.svelte";
 
 const ROW_HEIGHT = 18;
 const VIEWPORT_HEIGHT = 200;
-
-afterEach(() => {
-	restoreLayout();
-	FakeLayoutResizeObserver.reset();
-	vi.unstubAllGlobals();
-});
 
 const renderItem = createRawSnippet<[unknown, number]>((_, index) => ({
 	render: () => `<div class="row" data-index="${index()}"></div>`,
@@ -67,7 +57,7 @@ function rowsTop(container: Element): string | undefined {
 
 describe("ExactVirtualList", () => {
 	it("allocates scroll space from the live height of a row outside the code window", async () => {
-		vi.stubGlobal("ResizeObserver", FakeLayoutResizeObserver);
+		const sizes = reportSizes();
 		const heights: (number | string)[] = Array.from(
 			{ length: 500 },
 			() => ROW_HEIGHT,
@@ -82,7 +72,7 @@ describe("ExactVirtualList", () => {
 
 		expect(row.inert).toBe(true);
 		setLayout(row, { height: 500.5 });
-		FakeLayoutResizeObserver.resize(row);
+		sizes.report();
 		await tick();
 
 		expect(content()).toBe("9482.5px");
@@ -224,7 +214,7 @@ describe("ExactVirtualList", () => {
 		])(
 			"updates the row window and surface height as it $direction",
 			async ({ height, firstIndex, count, top }) => {
-				vi.stubGlobal("ResizeObserver", FakeLayoutResizeObserver);
+				const sizes = reportSizes();
 				const { container } = mountList(5000);
 				const viewport = viewportOf(container);
 				viewport.scrollTop = 800;
@@ -232,7 +222,7 @@ describe("ExactVirtualList", () => {
 				await tick();
 
 				setLayout(viewport, { height });
-				FakeLayoutResizeObserver.resize(viewport);
+				sizes.report();
 				await tick();
 
 				expect(rowIndices(container)).toEqual(

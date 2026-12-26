@@ -1,11 +1,7 @@
 import { screen, within } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { makeMergeSides } from "../../__tests__/helpers/factories.js";
-import {
-	restoreLayout,
-	setLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { click, pane } from "../../__tests__/helpers/merge-editor.js";
 import { MergeEditorHost } from "../../__tests__/helpers/merge-editor-host.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
@@ -117,7 +113,6 @@ describe(MergeEditor, () => {
 	});
 
 	it("disables word wrap once the font chosen is not fixed-pitch", async () => {
-		onTestFinished(restoreLayout);
 		stubLayout({
 			width: 900,
 			height: 400,
@@ -161,7 +156,6 @@ describe(MergeEditor, () => {
 		});
 
 		it("opens under the name from the keyboard", async () => {
-			onTestFinished(restoreLayout);
 			stubLayout();
 			setLayout(pathButton(), { left: 120, top: 60, width: 80, height: 20 });
 

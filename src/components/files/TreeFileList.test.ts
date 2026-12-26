@@ -1,11 +1,8 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { commentPills } from "../../__tests__/helpers/comment-pills.js";
-import {
-	restoreLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import {
 	directoryNamed,
@@ -20,7 +17,6 @@ describe(TreeFileList, () => {
 	// The list builds only the rows in view, and jsdom lays nothing out, so it is
 	// given a viewport tall enough to hold every row.
 	beforeEach(() => stubLayout({ width: 300, height: 4000 }));
-	afterEach(restoreLayout);
 
 	describe("when flat", () => {
 		it("is a listbox of options", () => {

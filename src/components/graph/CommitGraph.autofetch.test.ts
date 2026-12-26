@@ -2,10 +2,6 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import {
-	installDomPolyfills,
-	restoreDomPolyfills,
-} from "../../../tests/app/harness/dom.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
 import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
@@ -16,6 +12,7 @@ import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { GraphResponse } from "../../lib/command-replies.js";
 
@@ -26,13 +23,12 @@ beforeEach(() => {
 	host = new RepositoryReadHost();
 	host.install();
 	clock = new FakeScheduler();
-	installDomPolyfills({ viewportHeight: 200 });
+	stubVirtualListLayout({ viewportHeight: 200 });
 });
 
 afterEach(() => {
 	cleanup();
 	host.dispose();
-	restoreDomPolyfills();
 	vi.useRealTimers();
 });
 

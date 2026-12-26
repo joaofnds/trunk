@@ -11,10 +11,7 @@ import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { TooltipPage } from "../../__tests__/helpers/hovered-tooltip.js";
-import {
-	restoreLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
@@ -534,8 +531,6 @@ describe("DiffToolbar way back", () => {
 });
 
 describe("DiffToolbar word wrap toggle", () => {
-	afterEach(restoreLayout);
-
 	it("offers word wrap when the diff font is fixed-pitch", async () => {
 		stubLayout({ width: 900, height: 400 });
 		render(DiffToolbar, {

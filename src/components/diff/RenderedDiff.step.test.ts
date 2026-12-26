@@ -1,11 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
-import {
-	restoreLayout,
-	setLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	aChange,
 	anAddition,
@@ -24,7 +20,6 @@ let host: RepositoryReadHost;
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 	stubLayout();
-	onTestFinished(restoreLayout);
 });
 
 function blockOf(text: string): Element {

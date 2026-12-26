@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	BrowsedMac,
 	folders,
@@ -8,10 +8,7 @@ import {
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import {
-	recordReveals,
-	restoreReveals,
-} from "../../__tests__/helpers/reveal-recorder.js";
+import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import {
 	keyIn,
@@ -35,7 +32,6 @@ describe(RecentReposPicker, () => {
 
 		beforeEach(() => {
 			recordReveals();
-			onTestFinished(restoreReveals);
 			host = RepositoryReadHost.untilTestEnds();
 			mac = new BrowsedMac(host);
 		});

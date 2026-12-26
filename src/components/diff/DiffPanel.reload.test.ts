@@ -6,10 +6,7 @@ import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { FakePerfSink } from "../../__tests__/helpers/fake-perf-sink.js";
-import {
-	restoreLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { disablePerf, enablePerf, flushPerf } from "../../lib/perf.js";
@@ -19,7 +16,6 @@ describe("DiffPanel", () => {
 	beforeEach(() => stubLayout({ width: 900, height: 400 }));
 	afterEach(() => {
 		disablePerf();
-		restoreLayout();
 	});
 
 	it.each(["inline", "split"] as const)(

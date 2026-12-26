@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { flushSync } from "svelte";
-import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import TabBar from "../../components/tabs/TabBar.svelte";
 import {
@@ -12,7 +11,7 @@ import type { TabStrip } from "../../lib/tabs/tab-strip.js";
 import { clockContext } from "./clock-context.js";
 import { FakeWindowTabs, type GivenTabs } from "./fake-window-tabs.svelte.js";
 import { repliesShown } from "./replies-shown.js";
-import { recordReveals, restoreReveals } from "./reveal-recorder.js";
+import { recordReveals } from "./reveal-recorder.js";
 
 type GivenStrip = Partial<GivenTabs> & Pick<GivenTabs, "tabs">;
 
@@ -36,7 +35,6 @@ export class ShownTabStrip {
 	);
 
 	private constructor(given: GivenStrip) {
-		onTestFinished(restoreReveals);
 		this.#tabs = new FakeWindowTabs({
 			activeTabId: given.tabs[0].id,
 			editing: null,

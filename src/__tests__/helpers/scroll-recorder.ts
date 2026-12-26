@@ -1,23 +1,20 @@
-import { onTestFinished } from "vitest";
+import { replaceUntilTestEnds } from "./replace-until-test-ends.js";
 
 interface Scroll {
 	readonly target: Element;
 	readonly top: number | undefined;
 }
 
-export function recordScrolls(): Scroll[] {
+export function recordScrolls(): readonly Scroll[] {
 	const scrolls: Scroll[] = [];
-	const native = Element.prototype.scrollTo;
-	onTestFinished(() => {
-		Element.prototype.scrollTo = native;
-	});
-	Element.prototype.scrollTo = function scrollTo(
-		this: Element,
-		options?: ScrollToOptions | number,
-	) {
-		const top = typeof options === "object" ? options.top : undefined;
-		scrolls.push({ target: this, top });
-	};
+	replaceUntilTestEnds(
+		Element.prototype,
+		"scrollTo",
+		function (this: Element, options?: ScrollToOptions | number) {
+			const top = typeof options === "object" ? options.top : undefined;
+			scrolls.push({ target: this, top });
+		},
+	);
 
 	return scrolls;
 }

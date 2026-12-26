@@ -39,7 +39,7 @@ export function describeLineCredit(
 		let code: CreditedCode;
 
 		beforeEach(() => {
-			code = CreditedCode.untilTestEnds();
+			code = CreditedCode.turnedOn();
 			code.authors.seed(11, ana);
 			show({ authors: code.shown, file: twoAdded });
 		});

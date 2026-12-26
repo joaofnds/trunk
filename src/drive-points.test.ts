@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { drawAt, restoreHitTesting } from "./__tests__/helpers/hit-testing.js";
-import { restoreLayout } from "./__tests__/helpers/layout-stub.js";
+import { drawAt } from "./__tests__/helpers/hit-testing.js";
+
 import { NotYet } from "./drive-gestures.js";
 import {
 	fieldOf,
@@ -11,8 +11,6 @@ import {
 
 afterEach(() => {
 	document.body.innerHTML = "";
-	restoreHitTesting();
-	restoreLayout();
 });
 
 describe("pointToPress", () => {

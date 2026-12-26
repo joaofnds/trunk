@@ -1,9 +1,5 @@
 import { cleanup, fireEvent, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-	installDomPolyfills,
-	restoreDomPolyfills,
-} from "../../../tests/app/harness/dom.js";
 import { findByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeCommit, makeFile } from "../../__tests__/helpers/factories.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
@@ -11,6 +7,7 @@ import { PreferencesHost } from "../../__tests__/helpers/preferences-host.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { settingsMissing } from "../../__tests__/helpers/settings-missing.js";
 import { ShownRepository } from "../../__tests__/helpers/shown-repository.js";
+import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import { ViewSettings } from "../../lib/view-settings.svelte.js";
 
 let host: PreferencesHost;
@@ -18,7 +15,7 @@ let host: PreferencesHost;
 beforeEach(() => {
 	host = new PreferencesHost();
 	host.install();
-	installDomPolyfills({ viewportHeight: 200 });
+	stubVirtualListLayout({ viewportHeight: 200 });
 	host.seedGraph(
 		graphOf([makeCommit({ oid: "head", summary: "repository commit" })]),
 	);
@@ -29,7 +26,6 @@ afterEach(async () => {
 	host.releaseHeldPreferences();
 	await repliesShown();
 	host.dispose();
-	restoreDomPolyfills();
 });
 
 describe("RepoView global preferences", () => {

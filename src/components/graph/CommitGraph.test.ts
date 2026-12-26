@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { commentPills } from "../../__tests__/helpers/comment-pills.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
 import { columnsHiding } from "../../__tests__/helpers/graph-columns.js";
@@ -10,10 +10,7 @@ import {
 } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { showingCommit } from "../../__tests__/helpers/graph-props.js";
-import {
-	restoreLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { openReviewComments } from "../../__tests__/helpers/open-review-comments.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -309,7 +306,6 @@ describe("a commit's row", () => {
 
 describe("where the graph opens", () => {
 	it("is the top while HEAD's row is on the first screen", async () => {
-		onTestFinished(restoreLayout);
 		stubLayout({ width: 900, height: 600 });
 		const scrolls = recordScrolls();
 		const tips = Array.from({ length: 12 }, (_, i) =>

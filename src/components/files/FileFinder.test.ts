@@ -1,12 +1,8 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
-import {
-	restoreLayout,
-	setLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { scrollTo } from "../../__tests__/helpers/scrolling-pane.js";
 import {
 	finderField,
@@ -34,7 +30,6 @@ describe(FileFinder, () => {
 				el.matches(".finder-row-probe") ? { height: ROW } : undefined,
 		});
 	});
-	afterEach(restoreLayout);
 
 	it("opens as a modal named for assistive tech", () => {
 		showFileFinder();

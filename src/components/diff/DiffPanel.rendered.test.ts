@@ -218,7 +218,6 @@ describe("DiffPanel navigation of rendered changes", () => {
 		stubLayout({
 			width: 900,
 			height: 400,
-			replace: true,
 			measure(el) {
 				if (el.matches(".rendered-diff")) {
 					return { top: paneTop, height: geometry.viewportHeight };

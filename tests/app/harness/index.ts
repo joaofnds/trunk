@@ -2,6 +2,7 @@ import { mount, unmount } from "svelte";
 import App from "../../../src/App.svelte";
 import "../../../src/app.css";
 import { dismissToasts } from "../../../src/__tests__/helpers/dismiss-toasts.js";
+import { stubVirtualListLayout } from "../../../src/__tests__/helpers/virtual-list-layout.js";
 import { repoPanels } from "../../../src/components/repo/repo-panels.js";
 import { startAppServices } from "../../../src/lib/app-services.js";
 import { SCHEDULER } from "../../../src/lib/scheduler.js";
@@ -15,7 +16,6 @@ import { FakePath } from "../fakes/path.js";
 import { FakeScheduler } from "../fakes/scheduler.js";
 import { FakeWebview } from "../fakes/webview.js";
 import { FakeWindow } from "../fakes/window.js";
-import { installDomPolyfills, restoreDomPolyfills } from "./dom.js";
 import { HostClient, type RepoSpec } from "./host-client.js";
 import { TauriInternals } from "./internals.js";
 import type { ReachedAs } from "./tailnet.js";
@@ -76,8 +76,7 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 	driveWaitsWith((elapsedMs) => scheduler.advanceForegroundBy(elapsedMs));
 	undo.defer(() => driveWaitsWith(null));
 
-	installDomPolyfills({ viewportHeight: options.viewportHeight });
-	undo.defer(restoreDomPolyfills);
+	stubVirtualListLayout({ viewportHeight: options.viewportHeight });
 	internals.install();
 	undo.defer(() => internals.uninstall());
 	const root = document.body.appendChild(document.createElement("div"));

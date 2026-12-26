@@ -1,18 +1,8 @@
 import { fireEvent } from "@testing-library/svelte";
 import { tick } from "svelte";
-import {
-	assert,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	onTestFinished,
-} from "vitest";
+import { assert, beforeEach, describe, expect, it } from "vitest";
 import { FakeIntersectionObserver } from "../../__tests__/helpers/fake-intersection-observer.js";
-import {
-	restoreLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { revealFirstStretch } from "../../__tests__/helpers/revealed-text.js";
@@ -64,7 +54,6 @@ describe(MergeOutput, () => {
 		});
 
 		it("wraps them again once the monospace font widens", async () => {
-			onTestFinished(restoreLayout);
 			stubLayout({
 				width: 900,
 				measure: (el) =>

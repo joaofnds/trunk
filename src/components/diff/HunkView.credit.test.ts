@@ -42,7 +42,7 @@ describe(HunkView, () => {
 		let code: CreditedCode;
 
 		beforeEach(() => {
-			code = CreditedCode.untilTestEnds();
+			code = CreditedCode.turnedOn();
 			code.authors.seed(11, aLineAuthor("Ana Lima"));
 		});
 

@@ -1,5 +1,4 @@
 import { fireEvent, render } from "@testing-library/svelte";
-import { onTestFinished } from "vitest";
 import HunkView from "../../components/diff/HunkView.svelte";
 import SplitView from "../../components/diff/SplitView.svelte";
 import type {
@@ -21,7 +20,7 @@ import { viewportOf } from "./diff-lines.js";
 import { preferencesWith } from "./diff-preferences.js";
 import { threadsWith } from "./diff-threads.js";
 import { FakeSelectedLines } from "./fake-selected-lines.js";
-import { restoreLayout, stubLayout } from "./layout-stub.js";
+import { stubLayout } from "./layout-stub.js";
 import { plainLayout } from "./plain-layout.js";
 
 export const rewritten = changedFile([
@@ -73,7 +72,6 @@ export const HUNK_LAYOUTS = [
 
 function givePaneABox() {
 	stubLayout({ width: 900, height: 400 });
-	onTestFinished(restoreLayout);
 }
 
 export async function scrollRowsTo(top: number): Promise<void> {

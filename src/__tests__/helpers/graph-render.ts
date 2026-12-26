@@ -38,21 +38,6 @@ export function loadExport(name: string): LayoutExport {
 	return JSON.parse(readFileSync(join(EXPORTS_DIR, `${name}.json`), "utf8"));
 }
 
-if (typeof Element.prototype.scrollTo === "undefined") {
-	Element.prototype.scrollTo = () => {};
-}
-
-// jsdom lays nothing out, so VirtualList's container measures 0 high, its visible
-// range collapses to the buffer, and the overlay renders 22 rows however tall the
-// fixture is. The truncated render is self-consistent, so nothing about it looks
-// wrong. Removing this stub silently caps every render golden at 22 rows.
-//
-// `./virtual-list-layout.js` measures by role rather than answering one number
-// for everything: at `UNSCROLLED_VIEWPORT_HEIGHT` every fixture still fits, which
-// is the state the 121 goldens are pinned to, and `mountScrolledGraph` below is
-// the same mount at a viewport short enough to scroll.
-stubVirtualListLayout({ viewportHeight: UNSCROLLED_VIEWPORT_HEIGHT });
-
 async function flushRound(): Promise<void> {
 	await repliesShown();
 }
@@ -87,6 +72,9 @@ export async function mountGraph(
 	fixture: LayoutExport,
 	wipCount = 0,
 ): Promise<MountedGraph> {
+	// Tall enough for every row of every fixture. In a shorter viewport the list renders
+	// the rows in view and its buffer, and a golden of that looks right and is cut short.
+	stubVirtualListLayout({ viewportHeight: UNSCROLLED_VIEWPORT_HEIGHT });
 	const { container, unmount } = await renderGraph(fixture, wipCount);
 
 	const expectedRows = fixture.layout.commits.length + (wipCount > 0 ? 1 : 0);
@@ -199,17 +187,12 @@ interface ScrolledGraph {
 	readonly svg: SVGSVGElement;
 	readonly rowHeight: () => number;
 	readonly scrollTo: (top: number) => Promise<void>;
-	readonly unmount: () => void;
 }
 
 /**
  * The graph behind a viewport shorter than its own content: the state the render
  * goldens cannot reach, because every one of them mounts tall enough to fit the
  * whole fixture and so never leaves `visibleStart` 0.
- *
- * Restores the goldens' full-height layout on unmount. The stub is on the
- * prototypes and is shared by every mount in the process, so a scrolled test that
- * left it installed would silently shrink the viewport under a golden.
  */
 export async function mountScrolledGraph(
 	fixture: LayoutExport,
@@ -218,7 +201,7 @@ export async function mountScrolledGraph(
 	const { viewportHeight, rowHeight = ROW_HEIGHT, wipCount = 0 } = options;
 	stubVirtualListLayout({ viewportHeight, rowHeight });
 
-	const { container, unmount } = await renderGraph(fixture, wipCount);
+	const { container } = await renderGraph(fixture, wipCount);
 
 	const viewport = container.querySelector<HTMLElement>(
 		".virtual-list-viewport",
@@ -231,18 +214,6 @@ export async function mountScrolledGraph(
 		svg,
 		rowHeight: () => overlayRowHeight(svg),
 		scrollTo: (top: number) => settledScroll(container, viewport, top),
-		// Reinstalls the tall stub rather than uninstalling: every other mount in
-		// this module is a render golden and needs it, so returning to jsdom's
-		// zeros here would break the next golden rather than isolate this test.
-		// `replace: true` swaps this call's own frame back to the tall box instead
-		// of pushing a new one nothing would ever pop.
-		unmount: () => {
-			unmount();
-			stubVirtualListLayout({
-				viewportHeight: UNSCROLLED_VIEWPORT_HEIGHT,
-				replace: true,
-			});
-		},
 	};
 }
 

@@ -1,10 +1,8 @@
 import { render } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-	restoreVirtualListLayout,
-	stubVirtualListLayout,
-} from "../__tests__/helpers/virtual-list-layout.js";
+import { recordScrolls } from "../__tests__/helpers/scroll-recorder.js";
+import { stubVirtualListLayout } from "../__tests__/helpers/virtual-list-layout.js";
 import VirtualList from "./VirtualList.svelte";
 
 const VIEWPORT = 200;
@@ -14,10 +12,6 @@ const END = ROWS * ROW - VIEWPORT;
 
 beforeEach(() => {
 	stubVirtualListLayout({ viewportHeight: VIEWPORT, rowHeight: ROW });
-});
-
-afterEach(() => {
-	restoreVirtualListLayout();
 });
 
 function rows(count: number): string[] {
@@ -184,20 +178,6 @@ describe("VirtualList loading more rows", () => {
 });
 
 describe("VirtualList revealing a row", () => {
-	const scrolls: (number | undefined)[] = [];
-	const { scrollTo: original } = Element.prototype;
-
-	beforeEach(() => {
-		scrolls.length = 0;
-		Element.prototype.scrollTo = (options?: ScrollToOptions | number) => {
-			if (typeof options === "object") scrolls.push(options.top);
-		};
-	});
-
-	afterEach(() => {
-		Element.prototype.scrollTo = original;
-	});
-
 	it.each([
 		{ place: "above", index: 10, top: 10 * ROW },
 		{ place: "below", index: 70, top: 71 * ROW - VIEWPORT },
@@ -208,10 +188,11 @@ describe("VirtualList revealing a row", () => {
 				props: listOf(ROWS),
 			});
 			await scrollTo(container, 40 * ROW);
+			const scrolls = recordScrolls();
 
 			component.reveal(index);
 
-			expect(scrolls).toEqual([top]);
+			expect(scrolls.map((scroll) => scroll.top)).toEqual([top]);
 		},
 	);
 });

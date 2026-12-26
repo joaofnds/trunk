@@ -1,11 +1,8 @@
 import { screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { commitRow } from "../../__tests__/helpers/repo-view-host.js";
-import {
-	recordReveals,
-	restoreReveals,
-} from "../../__tests__/helpers/reveal-recorder.js";
+import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import { ReviewingReader } from "../../__tests__/helpers/reviewing-reader.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 
@@ -15,8 +12,6 @@ beforeEach(async () => {
 	runOnPlatform("MacIntel");
 	reader = await ReviewingReader.start();
 });
-
-afterEach(restoreReveals);
 
 describe("going back from a commit the review led to", () => {
 	it("shows the review again on the mouse's back button", async () => {

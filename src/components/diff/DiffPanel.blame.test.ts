@@ -6,7 +6,7 @@ import {
 	within,
 } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { comparePair } from "../../__tests__/helpers/compare-pair.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
@@ -38,10 +38,7 @@ import {
 } from "../../__tests__/helpers/diff-panel-host.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { showDiff } from "../../__tests__/helpers/shown-diff.js";
-import {
-	drawTextAt,
-	forgetTextBoxes,
-} from "../../__tests__/helpers/text-layout.js";
+import { drawTextAt } from "../../__tests__/helpers/text-layout.js";
 import type { CommandArguments, RevSpec } from "../../lib/command-arguments.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
@@ -56,14 +53,7 @@ beforeEach(() => {
 });
 
 describe("DiffPanel blame of a commit", () => {
-	beforeEach(() => {
-		answerBlame(host, "Ana Lima");
-		drawTextAt([]);
-	});
-
-	afterEach(() => {
-		forgetTextBoxes();
-	});
+	beforeEach(() => answerBlame(host, "Ana Lima"));
 
 	const BEFORE = "Show the file before this change";
 

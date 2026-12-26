@@ -4,11 +4,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { FakeIntersectionObserver } from "../../__tests__/helpers/fake-intersection-observer.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
-import {
-	restoreLayout,
-	setLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	aTab,
 	closeOf,
@@ -64,7 +60,6 @@ describe(TabBar, () => {
 
 		it("keeps its place between two wide tabs when neither fits", async () => {
 			stubLayout({ width: 200 });
-			onTestFinished(restoreLayout);
 			const { list, clock } = await ShownTabStrip.show({ tabs });
 			setLayout(itemOf("trunk").parentElement as HTMLElement, { left: -100 });
 			setLayout(itemOf("other").parentElement as HTMLElement, { left: 100 });
@@ -140,7 +135,6 @@ describe(TabBar, () => {
 
 		it("follows the selection after a close that was refused", async () => {
 			stubLayout({ width: 140 });
-			onTestFinished(restoreLayout);
 			const strip = await ShownTabStrip.show({ tabs });
 			await fireEvent.click(closeOf("other"), { detail: 1 });
 

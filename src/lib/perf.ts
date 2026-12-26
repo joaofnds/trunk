@@ -12,7 +12,7 @@ export interface PerfSample {
 	readonly attrs?: Attrs;
 }
 
-export interface Observation {
+interface Observation {
 	attr(key: string, value: string | number): void;
 }
 

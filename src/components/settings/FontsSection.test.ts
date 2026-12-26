@@ -1,9 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-	restoreLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
@@ -56,7 +53,6 @@ describe("FontsSection", () => {
 	});
 
 	afterEach(() => {
-		restoreLayout();
 		host.dispose();
 		setPageFonts({});
 	});

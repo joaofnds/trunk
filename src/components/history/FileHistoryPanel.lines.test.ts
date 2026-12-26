@@ -1,5 +1,5 @@
 import { screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	aFileChange,
 	FakeFileHistories,
@@ -11,10 +11,7 @@ import {
 	TIP,
 	visitFrom,
 } from "../../__tests__/helpers/retry-histories.js";
-import {
-	recordReveals,
-	restoreReveals,
-} from "../../__tests__/helpers/reveal-recorder.js";
+import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import type { LineSpan } from "../../lib/command-replies.js";
 
 describe("FileHistoryPanel on a run of the file's lines", () => {
@@ -23,10 +20,6 @@ describe("FileHistoryPanel on a run of the file's lines", () => {
 	beforeEach(() => {
 		histories.reset();
 		recordReveals();
-	});
-
-	afterEach(() => {
-		restoreReveals();
 	});
 
 	const RETRY_LINES = { ...RETRY, lines: { first: 12, last: 14 } };

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { added, hunkWith } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
@@ -12,10 +12,7 @@ import {
 	FakeFileVersions,
 } from "../../__tests__/helpers/fake-file-versions.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
-import {
-	restoreLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { pressTo } from "../../__tests__/helpers/press-to.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { atTop } from "../../lib/diff/diff-reading-place.svelte.js";
@@ -84,13 +81,6 @@ function aTableOf(rows: number) {
 describe("FileVersionView", () => {
 	beforeEach(() => {
 		stubLayout({ width: 900, height: 600 });
-		Element.prototype.scrollIntoView = () => {};
-	});
-
-	afterEach(() => {
-		restoreLayout();
-		// jsdom has no scrollIntoView of its own to put back.
-		Reflect.deleteProperty(Element.prototype, "scrollIntoView");
 	});
 
 	it("opens the version a credit leads to at the credited line", async () => {

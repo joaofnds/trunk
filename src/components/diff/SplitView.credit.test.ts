@@ -29,7 +29,7 @@ describe(SplitView, () => {
 		let code: CreditedCode;
 
 		beforeEach(() => {
-			code = CreditedCode.untilTestEnds();
+			code = CreditedCode.turnedOn();
 			code.authors.seed(10, ana);
 			showSideBySide({ authors: code.shown });
 		});

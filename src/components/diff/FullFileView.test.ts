@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	added,
 	changedFile,
@@ -14,11 +14,7 @@ import { threadsWith } from "../../__tests__/helpers/diff-threads.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { fullFileProps } from "../../__tests__/helpers/full-file-props.js";
 import { describeInlineThread } from "../../__tests__/helpers/inline-thread-behavior.js";
-import {
-	restoreLayout,
-	setLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { numberedHunk } from "../../__tests__/helpers/long-diff.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import {
@@ -31,7 +27,6 @@ import type { DiffLine } from "../../lib/command-replies.js";
 import FullFileView from "./FullFileView.svelte";
 
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
-afterEach(restoreLayout);
 
 const threadOnAddedOne = threadOn("t1", "New", 11);
 
@@ -134,7 +129,7 @@ describe("FullFileView", () => {
 
 describe("FullFileView sizes", () => {
 	it("withholds jumps while the mounted conversation lacks a height", () => {
-		stubLayout({ width: 900, height: 0, replace: true });
+		stubLayout({ width: 900, height: 0 });
 
 		const { component } = render(FullFileView, {
 			props: fullFileProps({
@@ -167,7 +162,6 @@ describe("FullFileView sizes", () => {
 		// A run of "W" wider than a run of "i" means the font advances per glyph,
 		// so no wrapped row's height follows from its columns.
 		stubLayout({
-			replace: true,
 			width: 900,
 			height: 400,
 			measure: (el) =>
@@ -204,7 +198,7 @@ describe("FullFileView sizes", () => {
 
 	it("recomputes wrapped heights and holds the reader's place when the pane narrows", async () => {
 		const pane = resizablePane();
-		stubLayout({ width: 900, height: 160, replace: true });
+		stubLayout({ width: 900, height: 160 });
 		const tenWideLines = changedFile([
 			hunkWith(
 				"@@ -1,10 +1,10 @@",

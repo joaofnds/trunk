@@ -207,7 +207,7 @@ describe("isTestCode", () => {
 	it.each([
 		"src/App.test.ts",
 		"src/__tests__/helpers/factories.ts",
-		"tests/app/harness/dom.ts",
+		"tests/app/harness/index.ts",
 	])("holds %s", (path) => {
 		expect(isTestCode(path)).toBe(true);
 	});
@@ -228,7 +228,7 @@ describe("isSource", () => {
 		"src/App.test.ts",
 		"src-tauri/git/src/refs.rs",
 		"src-tauri/tests/suite/remote.rs",
-		"tests/app/harness/dom.ts",
+		"tests/app/harness/index.ts",
 		"scripts/contrast/contrast.ts",
 	])("holds %s", (path) => {
 		expect(isSource(path)).toBe(true);

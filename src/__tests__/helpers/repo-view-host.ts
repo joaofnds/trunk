@@ -8,10 +8,6 @@ import {
 import { tick } from "svelte";
 import { vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import {
-	installDomPolyfills,
-	restoreDomPolyfills,
-} from "../../../tests/app/harness/dom.js";
 import RepoView from "../../components/repo/RepoView.svelte";
 import { repoPanels } from "../../components/repo/repo-panels.js";
 import type {
@@ -37,19 +33,19 @@ import { listedFile } from "./listed-file.js";
 import { repoViewProps } from "./repo-view-props.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import { aTabState } from "./tab-state.js";
+import { stubVirtualListLayout } from "./virtual-list-layout.js";
 
 export class RepoViewHost extends RepositoryReadHost {
 	readonly diffPreferences = new DiffPreferences();
 	override install(): void {
 		super.install();
-		installDomPolyfills({ viewportHeight: 200 });
+		stubVirtualListLayout({ viewportHeight: 200 });
 	}
 
 	override dispose(): void {
 		vi.useRealTimers();
 		cleanup();
 		super.dispose();
-		restoreDomPolyfills();
 	}
 
 	async openRepository(

@@ -9,10 +9,6 @@ import {
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../tests/app/fakes/scheduler.js";
-import {
-	installDomPolyfills,
-	restoreDomPolyfills,
-} from "../tests/app/harness/dom.js";
 import { clockContext } from "./__tests__/helpers/clock-context.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { aFetchReport } from "./__tests__/helpers/fetch-report.js";
@@ -20,6 +16,7 @@ import { graphOf } from "./__tests__/helpers/graph-commits.js";
 import { openPullOptions } from "./__tests__/helpers/pull-options.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
+import { stubVirtualListLayout } from "./__tests__/helpers/virtual-list-layout.js";
 import App from "./App.svelte";
 import type { FetchReport } from "./lib/command-replies.js";
 
@@ -36,7 +33,7 @@ beforeEach(() => {
 	host = new RepositoryReadHost();
 	host.install();
 	clock = new FakeScheduler();
-	installDomPolyfills();
+	stubVirtualListLayout();
 	host.preferences.set("open_tabs", [
 		{ id: "tab-1", repoPath: "/repo", repoName: "repo" },
 	]);
@@ -51,7 +48,6 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	host.dispose();
-	restoreDomPolyfills();
 });
 
 async function restoreToolbar() {

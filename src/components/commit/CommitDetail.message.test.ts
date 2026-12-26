@@ -1,12 +1,9 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it } from "vitest";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import {
-	recordReveals,
-	restoreReveals,
-} from "../../__tests__/helpers/reveal-recorder.js";
+import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import {
 	aCommitDetail,
 	ShownCommitDetail,
@@ -123,7 +120,6 @@ describe(CommitDetail, () => {
 
 		async function findNull(): Promise<readonly Element[]> {
 			const revealed = recordReveals();
-			onTestFinished(restoreReveals);
 			await showBody(bodyMatchPastTheLimit);
 			await press("Find in commit message");
 			await writeIn(FIND, "null");

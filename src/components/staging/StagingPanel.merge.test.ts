@@ -86,7 +86,7 @@ describe(StagingPanel, () => {
 
 	describe("when a merge stops at a conflict", () => {
 		it("counts the conflicts and offers to resolve them in a narrow pane", async () => {
-			stubLayout({ width: 200, height: 700, replace: true });
+			stubLayout({ width: 200, height: 700 });
 			host.holds({ conflicted: [aConflict("src/a.ts")] });
 
 			await host.open();

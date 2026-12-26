@@ -1,11 +1,8 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
-import {
-	restoreLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	filesListed,
 	marksIn,
@@ -21,7 +18,6 @@ const foo = renamedFrom("old/Foo.ts", "lib/new.ts");
 
 describe(ChangedFileList, () => {
 	beforeEach(() => stubLayout({ width: 300, height: 4000 }));
-	afterEach(restoreLayout);
 
 	it("opens a clicked file", async () => {
 		const list = new ShownChangedFiles([main]);

@@ -17,10 +17,7 @@ import {
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { DraftHost } from "../../__tests__/helpers/draft-host.js";
-import {
-	restoreLayout,
-	stubLayout,
-} from "../../__tests__/helpers/layout-stub.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
@@ -48,7 +45,6 @@ describe("composer operation lifetime", () => {
 	afterEach(() => {
 		cleanup();
 		transport.uninstall();
-		restoreLayout();
 	});
 
 	function props(
