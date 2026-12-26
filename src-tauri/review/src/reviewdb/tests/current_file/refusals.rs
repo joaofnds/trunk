@@ -1,169 +1,92 @@
-use crate::content_pin::Selection;
-use crate::delivery::Delivery;
-use crate::reviewdb;
-use crate::submission::{CurrentFileComment, submit_on_current_file};
 use trunk_git::error::Code;
+use trunk_git::test_repo::{replace_with_a_link, stage_link};
 
-use crate::reviewdb::tests::fixtures::stored::thread_count;
+use crate::content_pin::Selection;
+use crate::reviewdb::tests::fixtures::links::{
+    link_the_folder_into_git, repo_tracking_a_file_in_a_folder,
+};
 use crate::test_context::TestContext;
+use crate::test_review::ReviewRepo;
+
+const FIRST_LINE: Selection = Selection::Lines { start: 1, end: 1 };
 
 #[test]
-fn pinning_refuses_an_untracked_file() {
-    assert_pinning_finds_nothing_at("secret.env");
+fn an_untracked_file_is_not_found() {
+    let repo = ReviewRepo::new();
+    repo.ctx.write("secret.env", "TOKEN=abc123");
+
+    let refused = repo
+        .comment_on_current_file("secret.env", FIRST_LINE)
+        .unwrap_err();
+
+    assert_eq!(refused.code, Code::NotFound);
 }
 
 #[test]
-fn pinning_refuses_a_path_inside_the_git_directory() {
-    assert_pinning_finds_nothing_at(".git/config");
+fn a_path_inside_the_git_directory_is_not_found() {
+    let repo = ReviewRepo::new();
+
+    let refused = repo
+        .comment_on_current_file(".git/config", FIRST_LINE)
+        .unwrap_err();
+
+    assert_eq!(refused.code, Code::NotFound);
 }
 
-fn assert_pinning_finds_nothing_at(path: &str) {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    std::fs::write(ctx.repo_path().join("secret.env"), "TOKEN=abc123").unwrap();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
+/// A tracked link reads whatever it points at, so being tracked is not enough.
+#[test]
+fn a_tracked_symlink_is_not_found() {
+    let repo = ReviewRepo::new();
+    repo.ctx.write("secret.env", "TOKEN=abc123");
+    stage_link(&repo.ctx.repo(), "a.txt", "secret.env");
 
-    let err = submit_on_current_file(
-        &store,
-        &canonical,
-        CurrentFileComment {
-            file_path: path.to_string(),
-            selection: Selection::Lines { start: 1, end: 1 },
-            text: "look".to_string(),
-            delivery: Delivery::Send,
-        },
-        1_000,
-    )
-    .unwrap_err();
+    let refused = repo
+        .comment_on_current_file("a.txt", FIRST_LINE)
+        .unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound);
+    assert_eq!(refused.code, Code::NotFound);
 }
 
 #[test]
-fn pinning_refuses_a_tracked_symlink() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    std::fs::write(ctx.repo_path().join("secret.env"), "TOKEN=abc123").unwrap();
-    std::os::unix::fs::symlink("secret.env", ctx.repo_path().join("link")).unwrap();
-    let repo = git2::Repository::open(ctx.repo_path()).unwrap();
-    let mut index = repo.index().unwrap();
-    index.add_path(std::path::Path::new("link")).unwrap();
-    index.write().unwrap();
+fn a_tracked_file_replaced_by_a_symlink_is_not_found_and_says_nothing_of_its_target() {
+    let repo = ReviewRepo::new();
+    repo.ctx.write("secret.env", "DUMMY_SECRET");
+    replace_with_a_link(&repo.ctx.repo(), "a.txt", "secret.env");
 
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
+    let refused = repo
+        .comment_on_current_file("a.txt", FIRST_LINE)
+        .unwrap_err();
 
-    let err = submit_on_current_file(
-        &store,
-        &canonical,
-        CurrentFileComment {
-            file_path: "link".to_string(),
-            selection: Selection::Lines { start: 1, end: 1 },
-            text: "look".to_string(),
-            delivery: Delivery::Send,
-        },
-        1_000,
-    )
-    .unwrap_err();
-
-    assert_eq!(
-        err.code,
-        Code::NotFound,
-        "a tracked symlink reads whatever it points at, so trackedness alone is not enough",
-    );
+    assert_eq!(refused.code, Code::NotFound);
+    assert!(!refused.message.contains("DUMMY_SECRET"));
+    assert!(repo.threads().is_empty());
 }
 
 #[test]
-fn pinning_refuses_a_regular_index_entry_replaced_by_a_symlink_before_writing() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "tracked")
-        .with_commit("c1")
-        .build();
-    std::fs::write(ctx.repo_path().join("secret.env"), "DUMMY_SECRET").unwrap();
-    std::fs::remove_file(ctx.repo_path().join("a.txt")).unwrap();
-    std::os::unix::fs::symlink("secret.env", ctx.repo_path().join("a.txt")).unwrap();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
+fn a_tracked_file_below_a_symlinked_parent_is_not_found_and_says_nothing_of_its_target() {
+    let repo = repo_tracking_a_file_in_a_folder("tracked");
+    link_the_folder_into_git(&repo, "DUMMY_SECRET");
 
-    let error = submit_on_current_file(
-        &store,
-        &canonical,
-        CurrentFileComment {
-            file_path: "a.txt".to_string(),
-            selection: Selection::Lines { start: 1, end: 1 },
-            text: "look".to_string(),
-            delivery: Delivery::Send,
-        },
-        1_000,
-    )
-    .unwrap_err();
+    let refused = repo
+        .comment_on_current_file("alias/private", FIRST_LINE)
+        .unwrap_err();
 
-    assert_eq!(error.code, Code::NotFound);
-    assert!(!error.message.contains("DUMMY_SECRET"));
-    assert_eq!(thread_count(&store, &canonical), 0);
+    assert_eq!(refused.code, Code::NotFound);
+    assert!(!refused.message.contains("DUMMY_SECRET"));
+    assert!(repo.threads().is_empty());
 }
 
 #[test]
-fn pinning_refuses_a_regular_index_entry_below_a_symlinked_parent_before_writing() {
-    let ctx = TestContext::builder()
-        .with_file("alias/private", "tracked")
-        .with_commit("c1")
-        .build();
-    std::fs::remove_file(ctx.repo_path().join("alias/private")).unwrap();
-    std::fs::remove_dir(ctx.repo_path().join("alias")).unwrap();
-    std::fs::write(ctx.repo_path().join(".git/private"), "DUMMY_SECRET").unwrap();
-    std::os::unix::fs::symlink(".git", ctx.repo_path().join("alias")).unwrap();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
+fn an_index_that_will_not_read_is_reported_and_leaves_no_thread() {
+    let repo = ReviewRepo::new();
+    repo.ctx.write(".git/index", "not a git index");
 
-    let error = submit_on_current_file(
-        &store,
-        &canonical,
-        CurrentFileComment {
-            file_path: "alias/private".to_string(),
-            selection: Selection::Lines { start: 1, end: 1 },
-            text: "look".to_string(),
-            delivery: Delivery::Send,
-        },
-        1_000,
-    )
-    .unwrap_err();
+    let refused = repo
+        .comment_on_current_file("a.txt", FIRST_LINE)
+        .unwrap_err();
 
-    assert_eq!(error.code, Code::NotFound);
-    assert!(!error.message.contains("DUMMY_SECRET"));
-    assert_eq!(thread_count(&store, &canonical), 0);
-}
-
-#[test]
-fn pinning_reports_an_unreadable_index_before_writing() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "tracked")
-        .with_commit("c1")
-        .build();
-    std::fs::write(ctx.repo_path().join(".git/index"), "not a git index").unwrap();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-
-    let error = submit_on_current_file(
-        &store,
-        &canonical,
-        CurrentFileComment {
-            file_path: "a.txt".to_string(),
-            selection: Selection::Lines { start: 1, end: 1 },
-            text: "look".to_string(),
-            delivery: Delivery::Send,
-        },
-        1_000,
-    )
-    .unwrap_err();
-
-    assert_eq!(error.code, Code::GitError);
-    assert_eq!(thread_count(&store, &canonical), 0);
+    assert_eq!(refused.code, Code::GitError);
+    assert!(repo.threads().is_empty());
 }
 
 /// The current-file view refuses a file by git's own rule, a NUL in its first
@@ -172,27 +95,18 @@ fn pinning_reports_an_unreadable_index_before_writing() {
 /// that only reads the pinned range. The review document renders stored rows
 /// only, so a refused pin is also the observed control bytes kept out of it.
 #[test]
-fn pinning_refuses_a_file_the_current_file_view_calls_binary() {
-    let ctx = TestContext::builder()
-        .with_binary_file("b.bin", &[0, 1, 2, 3, b'\n', b'A', b'B', b'\n'])
-        .with_commit("c1")
-        .build();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
+fn a_file_the_current_file_view_calls_binary_is_not_found() {
+    let repo = ReviewRepo::over(
+        TestContext::builder()
+            .with_binary_file("b.bin", &[0, 1, 2, 3, b'\n', b'A', b'B', b'\n'])
+            .with_commit("c1")
+            .build(),
+    );
 
-    let error = submit_on_current_file(
-        &store,
-        &canonical,
-        CurrentFileComment {
-            file_path: "b.bin".to_string(),
-            selection: Selection::Lines { start: 2, end: 2 },
-            text: "look".to_string(),
-            delivery: Delivery::Send,
-        },
-        1_000,
-    )
-    .unwrap_err();
+    let refused = repo
+        .comment_on_current_file("b.bin", Selection::Lines { start: 2, end: 2 })
+        .unwrap_err();
 
-    assert_eq!(error.code, Code::NotFound);
-    assert_eq!(thread_count(&store, &canonical), 0);
+    assert_eq!(refused.code, Code::NotFound);
+    assert!(repo.threads().is_empty());
 }

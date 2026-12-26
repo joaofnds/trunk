@@ -10,7 +10,6 @@ use crate::{reviewdb, snapshot_pins};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::Code;
 
-use crate::reviewdb::tests::fixtures::anchored_threads::a_diff_thread_on;
 use crate::reviewdb::tests::fixtures::comments::{
     draft, full_file_submission, member, reply_from, submission,
 };
@@ -18,6 +17,7 @@ use crate::reviewdb::tests::fixtures::earlier_schema::upgraded_from_v8;
 use crate::reviewdb::tests::fixtures::review_schema;
 use crate::reviewdb::tests::fixtures::stored::{seen, shown_threads};
 use crate::test_context::TestContext;
+use crate::test_review::Comment;
 
 /// A frozen snapshot of the v1 DDL that later rungs read, written directly so
 /// this test proves the migration is additive against a REAL v1 store rather
@@ -356,8 +356,9 @@ fn a_store_with_many_anchors_on_one_snapshot_upgrades() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     let shared = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
-    submit(&store, &canonical, a_diff_thread_on(shared), 1_001).unwrap();
-    submit(&store, &canonical, a_diff_thread_on(shared), 1_002).unwrap();
+    let on_the_snapshot = || Comment::saying("a note").on_lines_in(shared, "a.txt", 1..=1);
+    submit(&store, &canonical, on_the_snapshot().into(), 1_001).unwrap();
+    submit(&store, &canonical, on_the_snapshot().into(), 1_002).unwrap();
     let drafted = Draft {
         commit_oid: Some(shared),
         ..draft("half typed")

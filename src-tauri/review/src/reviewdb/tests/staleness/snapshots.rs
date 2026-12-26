@@ -1,141 +1,156 @@
-use crate::reviewdb::{self, stale};
-
 use crate::repository_manifest::repository_manifest;
+use crate::reviewdb::stale;
 use crate::reviewdb::tests::fixtures::anchored_threads::{
     a_thread_on_a_workdir_snapshot, a_thread_on_an_index_snapshot,
 };
-use crate::reviewdb::tests::fixtures::stored::only_thread;
-use crate::test_review::writing_elsewhere;
+use crate::test_review::{ReviewRepo, writing_elsewhere};
 
-#[test]
-fn a_thread_on_a_superseded_snapshot_goes_stale_when_the_file_changes() {
-    let (ctx, store, _) = a_thread_on_a_workdir_snapshot("this line is wrong");
-    let canonical = ctx.repo_path().canonicalize().unwrap();
+mod when_the_file_was_edited {
+    use super::*;
 
-    std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
-    let changed = stale::recompute(&store, &canonical).unwrap();
+    fn edited_since_the_comment() -> ReviewRepo {
+        let (repo, _) = a_thread_on_a_workdir_snapshot();
+        repo.edit("edited again");
 
-    assert_eq!(changed, 1, "the superseded thread must change value");
-    assert!(
-        only_thread(&store, &canonical).stale,
-        "a comment on working-tree code the user has since edited is stale, and no \
-         gesture advanced the stored snapshot pointer in between",
-    );
+        repo
+    }
+
+    #[test]
+    fn the_thread_goes_stale() {
+        let repo = edited_since_the_comment();
+
+        let changed = repo.recompute_stale();
+
+        assert_eq!(changed, 1);
+        assert!(repo.only_thread().stale);
+    }
+
+    #[test]
+    fn the_store_announces_it_moved() {
+        let repo = edited_since_the_comment();
+        let before = repo.revision();
+
+        repo.recompute_stale();
+
+        assert!(repo.revision() > before);
+    }
+
+    #[test]
+    fn marking_the_thread_leaves_the_repository_untouched() {
+        let repo = edited_since_the_comment();
+        let before = repository_manifest(repo.ctx.repo_path());
+
+        repo.recompute_stale();
+
+        assert_eq!(repository_manifest(repo.ctx.repo_path()), before);
+    }
+
+    #[test]
+    fn undoing_the_edit_clears_the_marker() {
+        let repo = edited_since_the_comment();
+        repo.recompute_stale();
+        repo.edit("edited");
+
+        let changed = repo.recompute_stale();
+
+        assert_eq!(changed, 1);
+        assert!(!repo.only_thread().stale);
+    }
+
+    #[test]
+    fn clearing_the_marker_leaves_the_repository_untouched() {
+        let repo = edited_since_the_comment();
+        repo.recompute_stale();
+        repo.edit("edited");
+        let before = repository_manifest(repo.ctx.repo_path());
+
+        repo.recompute_stale();
+
+        assert_eq!(repository_manifest(repo.ctx.repo_path()), before);
+    }
 }
 
-#[test]
-fn a_thread_on_the_current_snapshot_stays_fresh() {
-    let (ctx, store, _) = a_thread_on_a_workdir_snapshot("still true");
-    let canonical = ctx.repo_path().canonicalize().unwrap();
+mod when_the_snapshot_is_current {
+    use super::*;
 
-    let changed = stale::recompute(&store, &canonical).unwrap();
+    #[test]
+    fn the_thread_stays_fresh() {
+        let (repo, _) = a_thread_on_a_workdir_snapshot();
 
-    assert_eq!(
-        changed, 0,
-        "an unchanged repo gives the poll nothing to hear"
-    );
-    assert!(!only_thread(&store, &canonical).stale);
+        let changed = repo.recompute_stale();
+
+        assert_eq!(changed, 0);
+        assert!(!repo.only_thread().stale);
+    }
+
+    #[test]
+    fn a_pass_waits_for_no_other_writer() {
+        let (repo, _) = a_thread_on_a_workdir_snapshot();
+        let _writer = writing_elsewhere(&repo.ctx);
+
+        let changed = stale::recompute(&repo.store, &repo.canonical);
+
+        assert_eq!(changed, Ok(0));
+    }
+
+    #[test]
+    fn a_pass_over_the_refs_waits_for_no_other_writer() {
+        let (repo, _) = a_thread_on_a_workdir_snapshot();
+        let _writer = writing_elsewhere(&repo.ctx);
+
+        let changed = stale::recompute_refs(&repo.store, &repo.canonical);
+
+        assert_eq!(changed, Ok(0));
+    }
+
+    #[test]
+    fn a_pass_leaves_the_repository_untouched() {
+        let (repo, _) = a_thread_on_a_workdir_snapshot();
+        let before = repository_manifest(repo.ctx.repo_path());
+
+        repo.recompute_stale();
+
+        assert_eq!(repository_manifest(repo.ctx.repo_path()), before);
+    }
 }
 
-#[test]
-fn a_pass_with_nothing_to_change_waits_for_no_other_writer() {
-    let (ctx, store, _) = a_thread_on_a_workdir_snapshot("still true");
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let _writer = writing_elsewhere(&ctx);
+mod of_what_was_staged {
+    use super::*;
 
-    let changed = stale::recompute(&store, &canonical);
+    #[test]
+    fn stays_fresh_while_the_index_still_holds_it() {
+        let repo = a_thread_on_an_index_snapshot();
+        repo.edit("worktree");
 
-    assert_eq!(changed, Ok(0));
-}
+        let changed = repo.recompute_stale();
 
-#[test]
-fn a_pass_over_the_refs_with_nothing_to_change_waits_for_no_other_writer() {
-    let (ctx, store, _) = a_thread_on_a_workdir_snapshot("still true");
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let _writer = writing_elsewhere(&ctx);
+        assert_eq!(changed, 0);
+        assert!(!repo.only_thread().stale);
+    }
 
-    let changed = stale::recompute_refs(&store, &canonical);
+    #[test]
+    fn goes_stale_once_neither_the_index_nor_the_worktree_holds_it() {
+        let repo = a_thread_on_an_index_snapshot();
+        repo.edit("new index");
+        repo.stage();
+        repo.edit("worktree");
 
-    assert_eq!(changed, Ok(0));
-}
+        let changed = repo.recompute_stale();
 
-#[test]
-fn a_thread_going_stale_announces_the_store_moved() {
-    let (ctx, store, _) = a_thread_on_a_workdir_snapshot("this line is wrong");
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
-    let before = store.read(reviewdb::revision).unwrap();
+        assert_eq!(changed, 1);
+        assert!(repo.only_thread().stale);
+    }
 
-    stale::recompute(&store, &canonical).unwrap();
+    #[test]
+    fn leaves_the_index_and_the_worktree_untouched() {
+        let repo = a_thread_on_an_index_snapshot();
+        repo.edit("new index");
+        repo.stage();
+        repo.edit("worktree");
+        let before = repository_manifest(repo.ctx.repo_path());
 
-    assert!(store.read(reviewdb::revision).unwrap() > before);
-}
+        repo.recompute_stale();
 
-#[test]
-fn unchanged_snapshot_recomputation_leaves_the_repository_untouched() {
-    let (ctx, store, _) = a_thread_on_a_workdir_snapshot("still true");
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let before = repository_manifest(ctx.repo_path());
-
-    let first = stale::recompute(&store, &canonical).unwrap();
-    let second = stale::recompute(&store, &canonical).unwrap();
-
-    assert_eq!((first, second), (0, 0));
-    assert_eq!(repository_manifest(ctx.repo_path()), before);
-}
-
-#[test]
-fn a_matching_staged_index_keeps_a_snapshot_fresh_while_the_worktree_differs() {
-    let (ctx, store) = a_thread_on_an_index_snapshot("still staged");
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    std::fs::write(ctx.repo_path().join("a.txt"), "worktree").unwrap();
-    let before = repository_manifest(ctx.repo_path());
-
-    let changed = stale::recompute(&store, &canonical).unwrap();
-
-    assert_eq!(changed, 0);
-    assert!(!only_thread(&store, &canonical).stale);
-    assert_eq!(repository_manifest(ctx.repo_path()), before);
-}
-
-#[test]
-fn a_staged_snapshot_goes_stale_when_neither_index_nor_worktree_matches() {
-    let (ctx, store) = a_thread_on_an_index_snapshot("no longer staged");
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    std::fs::write(ctx.repo_path().join("a.txt"), "new index").unwrap();
-    let repo = ctx.repo();
-    let mut index = repo.index().unwrap();
-    index.add_path(std::path::Path::new("a.txt")).unwrap();
-    index.write().unwrap();
-    std::fs::write(ctx.repo_path().join("a.txt"), "worktree").unwrap();
-    let before = repository_manifest(ctx.repo_path());
-
-    let changed = stale::recompute(&store, &canonical).unwrap();
-
-    assert_eq!(changed, 1);
-    assert!(only_thread(&store, &canonical).stale);
-    assert_eq!(repository_manifest(ctx.repo_path()), before);
-}
-
-#[test]
-fn reverting_worktree_content_clears_a_snapshot_stale_marker_without_writing_the_repository() {
-    let (ctx, store, _) = a_thread_on_a_workdir_snapshot("watch this");
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    std::fs::write(ctx.repo_path().join("a.txt"), "changed").unwrap();
-    let changed_manifest = repository_manifest(ctx.repo_path());
-
-    let raised = stale::recompute(&store, &canonical).unwrap();
-
-    assert_eq!(raised, 1);
-    assert!(only_thread(&store, &canonical).stale);
-    assert_eq!(repository_manifest(ctx.repo_path()), changed_manifest);
-
-    std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let reverted_manifest = repository_manifest(ctx.repo_path());
-
-    let cleared = stale::recompute(&store, &canonical).unwrap();
-
-    assert_eq!(cleared, 1);
-    assert!(!only_thread(&store, &canonical).stale);
-    assert_eq!(repository_manifest(ctx.repo_path()), reverted_manifest);
+        assert_eq!(repository_manifest(repo.ctx.repo_path()), before);
+    }
 }

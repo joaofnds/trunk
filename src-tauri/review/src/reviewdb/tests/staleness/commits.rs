@@ -1,119 +1,77 @@
-use crate::reviewdb::stale;
-use crate::snapshot::SnapshotKind;
-use crate::submission::submit;
-use crate::{reviewdb, snapshot_pins};
 use trunk_git::error::Code;
 
+use crate::reviewdb::stale;
 use crate::reviewdb::tests::fixtures::anchored_threads::{
-    SWEEP_NOW, a_diff_thread_on, a_thread_on_a_workdir_snapshot,
+    SWEEP_NOW, a_thread_on_a_workdir_snapshot,
 };
 use crate::reviewdb::tests::fixtures::objects;
-use crate::reviewdb::tests::fixtures::stored::only_thread;
-use crate::test_context::TestContext;
+use crate::snapshot::keep_snapshot_ref;
+use crate::test_review::ReviewRepo;
 
 #[test]
-fn a_commit_diff_thread_survives_a_staleness_pass() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let repo = ctx.repo();
-    let head = repo.head().unwrap().peel_to_commit().unwrap().id().into();
-    submit(&store, &canonical, a_diff_thread_on(head), 1_000).unwrap();
-    std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 2_000).unwrap();
+fn a_thread_on_a_commit_stays_fresh_however_far_the_working_tree_moves() {
+    let repo = ReviewRepo::new();
+    repo.comment_on(repo.ctx.id_of("HEAD"), 1_000);
+    repo.snapshot("edited", 2_000);
 
-    stale::recompute(&store, &canonical).unwrap();
+    repo.recompute_stale();
 
-    assert!(
-        !only_thread(&store, &canonical).stale,
-        "an oid this repo never pinned as a snapshot is a real commit, and a commit-diff \
-         thread never goes stale however far the working tree moves",
-    );
+    assert!(!repo.only_thread().stale);
 }
 
 #[test]
-fn a_commit_claiming_the_snapshot_author_never_goes_stale() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let impostor = objects::a_commit_impersonating_a_snapshot(&ctx);
-    submit(&store, &canonical, a_diff_thread_on(impostor), 1_000).unwrap();
+fn a_thread_on_a_commit_claiming_the_snapshot_author_stays_fresh() {
+    let repo = ReviewRepo::new();
+    let impostor = objects::a_commit_impersonating_a_snapshot(&repo.ctx);
+    repo.comment_on(impostor, 1_000);
 
-    stale::recompute(&store, &canonical).unwrap();
+    repo.recompute_stale();
 
-    assert!(
-        !only_thread(&store, &canonical).stale,
-        "a commit Trunk never minted is a real commit whatever author it claims",
-    );
+    assert!(!repo.only_thread().stale);
 }
 
 /// A ref can land in the keepalive namespace without Trunk minting anything: a
 /// mirror clone or a `+refs/*:refs/*` fetch puts one there, and the sweep adopts
 /// every ref it finds. Adopting a pin must not make its commit a snapshot.
 #[test]
-fn a_commit_under_a_keepalive_ref_trunk_never_minted_never_goes_stale() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let repo = ctx.repo();
-    let impostor = objects::a_commit_impersonating_a_snapshot(&ctx);
-    crate::snapshot::keep_snapshot_ref(&repo, impostor.oid()).unwrap();
-    snapshot_pins::sweep(&store, &canonical, SWEEP_NOW).unwrap();
+fn a_thread_on_a_commit_someone_else_kept_alive_stays_fresh() {
+    let repo = ReviewRepo::new();
+    let impostor = objects::a_commit_impersonating_a_snapshot(&repo.ctx);
+    keep_snapshot_ref(&repo.ctx.repo(), impostor.oid()).unwrap();
+    repo.sweep(SWEEP_NOW);
     assert!(
-        store
-            .read(|c| reviewdb::pins::recorded(c, &canonical, impostor))
-            .unwrap(),
+        repo.is_recorded(impostor),
         "the sweep must adopt the planted ref, or this test exercises nothing",
     );
-    submit(&store, &canonical, a_diff_thread_on(impostor), SWEEP_NOW).unwrap();
+    repo.comment_on(impostor, SWEEP_NOW);
 
-    stale::recompute(&store, &canonical).unwrap();
+    repo.recompute_stale();
 
-    assert!(
-        !only_thread(&store, &canonical).stale,
-        "a ref someone else put in the keepalive namespace is not Trunk's mint record",
-    );
+    assert!(!repo.only_thread().stale);
 }
 
 #[test]
-fn a_thread_whose_anchor_object_is_collected_is_stale() {
-    let (ctx, store, snapshot) = a_thread_on_a_workdir_snapshot("this line is wrong");
-    let canonical = ctx.repo_path().canonicalize().unwrap();
+fn a_thread_whose_commit_was_collected_goes_stale() {
+    let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
+    objects::collect_the_object(&repo.ctx, snapshot);
 
-    objects::collect_the_object(&ctx, snapshot);
-    let changed = stale::recompute(&store, &canonical).unwrap();
+    let changed = repo.recompute_stale();
 
-    assert_eq!(changed, 1, "the collected thread must change value");
-    assert!(
-        only_thread(&store, &canonical).stale,
-        "a thread whose anchor snapshot is unrecoverable is maximally stale",
-    );
+    assert_eq!(changed, 1);
+    assert!(repo.only_thread().stale);
 }
 
 #[test]
-fn a_thread_whose_anchor_object_will_not_read_is_not_marked_stale() {
-    let (ctx, store, snapshot) = a_thread_on_a_workdir_snapshot("this line is wrong");
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    objects::make_the_object_unreadable(&ctx, snapshot);
+fn a_thread_whose_commit_will_not_read_keeps_its_marker() {
+    let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
+    objects::make_the_object_unreadable(&repo.ctx, snapshot);
 
-    let outcome = stale::recompute(&store, &canonical);
+    let outcome = stale::recompute(&repo.store, &repo.canonical);
 
     assert_eq!(
         outcome.map_err(|failure| failure.code),
         Err(Code::GitError),
         "the pass reports the read it could not make",
     );
-    assert!(
-        !only_thread(&store, &canonical).stale,
-        "a failed read says nothing about whether the commit is gone",
-    );
+    assert!(!repo.only_thread().stale);
 }

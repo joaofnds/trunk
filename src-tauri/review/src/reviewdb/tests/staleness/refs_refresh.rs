@@ -1,90 +1,113 @@
-use crate::reviewdb::stale;
-use crate::submission::submit;
-use crate::{resolution, reviewdb};
-
+use crate::resolution::OrphanReason;
 use crate::reviewdb::tests::fixtures::anchored_threads::{
-    a_diff_thread_on, a_repo_with_a_pinned_block, a_thread_on_a_workdir_snapshot,
+    a_repo_with_a_pinned_block, a_thread_on_a_workdir_snapshot,
 };
+use crate::reviewdb::tests::fixtures::lost_object::LostObject;
 use crate::reviewdb::tests::fixtures::objects;
-use crate::reviewdb::tests::fixtures::stored::only_thread;
-use crate::test_context::TestContext;
+use crate::test_review::ReviewRepo;
 
-#[test]
-fn refs_refresh_preserves_current_file_staleness_and_resolution() {
-    let (ctx, store) = a_repo_with_a_pinned_block("a.txt", "pinned\n", "pinned", 1);
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    std::fs::write(ctx.repo_path().join("a.txt"), "changed\n").unwrap();
+mod of_a_thread_on_a_current_file {
+    use super::*;
 
-    assert_eq!(stale::recompute_refs(&store, &canonical).unwrap(), 0);
-    assert!(!only_thread(&store, &canonical).stale);
-    assert_eq!(
-        resolution::of_commit_threads(&store, &canonical, None).unwrap(),
-        [] as [crate::resolution::CommentResolution; 0]
-    );
-    assert_eq!(stale::recompute(&store, &canonical).unwrap(), 1);
+    #[test]
+    fn leaves_an_edit_to_the_full_pass() {
+        let repo = a_repo_with_a_pinned_block("a.txt", "pinned\n", "pinned", 1);
+        repo.edit("changed\n");
+
+        let changed = repo.recompute_refs();
+
+        assert_eq!(changed, 0);
+        assert!(!repo.only_thread().stale);
+    }
+
+    #[test]
+    fn has_no_commit_to_resolve() {
+        let repo = a_repo_with_a_pinned_block("a.txt", "pinned\n", "pinned", 1);
+
+        assert_eq!(repo.resolved_commits(), []);
+    }
 }
 
-#[test]
-fn refs_refresh_preserves_snapshot_supersession() {
-    let (ctx, store, _) = a_thread_on_a_workdir_snapshot("snapshot comment");
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    std::fs::write(ctx.repo_path().join("a.txt"), "changed\n").unwrap();
+mod of_a_thread_on_a_snapshot {
+    use super::*;
 
-    assert_eq!(stale::recompute_refs(&store, &canonical).unwrap(), 0);
-    assert!(!only_thread(&store, &canonical).stale);
-    assert_eq!(stale::recompute(&store, &canonical).unwrap(), 1);
-    assert_eq!(stale::recompute_refs(&store, &canonical).unwrap(), 0);
-    assert!(only_thread(&store, &canonical).stale);
+    #[test]
+    fn leaves_an_edit_to_the_full_pass() {
+        let (repo, _) = a_thread_on_a_workdir_snapshot();
+        repo.edit("changed\n");
+
+        let changed = repo.recompute_refs();
+
+        assert_eq!(changed, 0);
+        assert!(!repo.only_thread().stale);
+    }
+
+    #[test]
+    fn keeps_the_marker_the_full_pass_set() {
+        let (repo, _) = a_thread_on_a_workdir_snapshot();
+        repo.edit("changed\n");
+        repo.recompute_stale();
+
+        let changed = repo.recompute_refs();
+
+        assert_eq!(changed, 0);
+        assert!(repo.only_thread().stale);
+    }
+
+    #[test]
+    fn finds_the_snapshot_gone_once_its_object_is_lost() {
+        let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
+
+        LostObject::from(&repo.ctx, snapshot);
+
+        assert_eq!(repo.resolved_commits(), [Err(OrphanReason::CommitGone)]);
+    }
+
+    #[test]
+    fn keeps_the_marker_of_an_edit_once_the_object_is_back() {
+        let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
+        repo.edit("changed\n");
+        repo.recompute_stale();
+        LostObject::from(&repo.ctx, snapshot).give_back();
+
+        let changed = repo.recompute_refs();
+
+        assert_eq!(changed, 0);
+        assert!(repo.only_thread().stale);
+        assert_eq!(repo.resolved_commits(), [Ok(())]);
+    }
 }
 
-#[test]
-fn refs_refresh_recovers_a_snapshot_anchor_without_clearing_supersession() {
-    let (ctx, store, snapshot) = a_thread_on_a_workdir_snapshot("snapshot comment");
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    std::fs::write(ctx.repo_path().join("a.txt"), "changed\n").unwrap();
-    stale::recompute(&store, &canonical).unwrap();
-    let object = objects::loose_object(&ctx, snapshot);
-    let bytes = std::fs::read(&object).unwrap();
-    std::fs::remove_file(&object).unwrap();
+mod of_a_thread_on_a_commit {
+    use super::*;
 
-    let missing = resolution::of_commit_threads(&store, &canonical, None).unwrap();
+    #[test]
+    fn marks_it_once_the_commit_is_lost() {
+        let repo = ReviewRepo::new();
+        let commit = objects::a_commit_off_every_branch(&repo.ctx);
+        repo.comment_on(commit, 1_000);
+        LostObject::from(&repo.ctx, commit);
 
-    assert_eq!(missing.len(), 1);
-    assert_eq!(
-        missing[0].reason,
-        Some(crate::resolution::OrphanReason::CommitGone)
-    );
-    assert!(only_thread(&store, &canonical).stale);
+        let changed = repo.recompute_refs();
 
-    std::fs::write(&object, bytes).unwrap();
-    assert_eq!(stale::recompute_refs(&store, &canonical).unwrap(), 0);
-    let restored = resolution::of_commit_threads(&store, &canonical, None).unwrap();
+        assert_eq!(changed, 1);
+        assert!(repo.only_thread().stale);
+        assert_eq!(repo.resolved_commits(), [Err(OrphanReason::CommitGone)]);
+    }
 
-    assert_eq!(restored.len(), 1);
-    assert!(restored[0].resolvable);
-    assert_eq!(restored[0].reason, None);
-    assert!(only_thread(&store, &canonical).stale);
-}
+    #[test]
+    fn clears_the_marker_once_the_commit_is_back() {
+        let repo = ReviewRepo::new();
+        let commit = objects::a_commit_off_every_branch(&repo.ctx);
+        repo.comment_on(commit, 1_000);
+        let lost = LostObject::from(&repo.ctx, commit);
+        repo.recompute_refs();
+        lost.give_back();
 
-#[test]
-fn refs_refresh_recovers_a_restored_commit_anchor() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let oid = objects::a_commit_off_every_branch(&ctx);
-    submit(&store, &canonical, a_diff_thread_on(oid), 1_000).unwrap();
-    let object = objects::loose_object(&ctx, oid);
-    let bytes = std::fs::read(&object).unwrap();
-    std::fs::remove_file(&object).unwrap();
-    assert_eq!(stale::recompute_refs(&store, &canonical).unwrap(), 1);
-    assert!(only_thread(&store, &canonical).stale);
-    assert!(!resolution::of_commit_threads(&store, &canonical, None).unwrap()[0].resolvable);
-    std::fs::write(&object, bytes).unwrap();
+        let changed = repo.recompute_refs();
 
-    assert_eq!(stale::recompute_refs(&store, &canonical).unwrap(), 1);
-    assert!(!only_thread(&store, &canonical).stale);
-    assert!(resolution::of_commit_threads(&store, &canonical, None).unwrap()[0].resolvable);
+        assert_eq!(changed, 1);
+        assert!(!repo.only_thread().stale);
+        assert_eq!(repo.resolved_commits(), [Ok(())]);
+    }
 }

@@ -4,12 +4,9 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::test_repo::git;
 
-use crate::content_pin::Selection;
-use crate::delivery::Delivery;
 use crate::reviewdb::tests::fixtures::comments::draft;
 use crate::reviewdb::tests::fixtures::earlier_schema::upgraded_from_v8;
 use crate::snapshot::{SnapshotKind, pinned_snapshot_oids};
-use crate::submission::{CurrentFileComment, submit_on_current_file};
 use crate::test_review::ReviewRepo;
 use crate::{reviewdb, snapshot_pins};
 
@@ -80,19 +77,12 @@ impl ReviewRepo {
         })
     }
 
-    pub(crate) fn comment_on_current_lines(&self, start: u32, end: u32) {
-        let comment = CurrentFileComment {
-            file_path: "a.txt".to_owned(),
-            selection: Selection::Lines { start, end },
-            text: "look at this".to_owned(),
-            delivery: Delivery::Send,
-        };
-
-        submit_on_current_file(&self.store, &self.canonical, comment, 1_000).unwrap();
-    }
-
     pub(crate) fn recompute_stale(&self) -> usize {
         reviewdb::stale::recompute(&self.store, &self.canonical).unwrap()
+    }
+
+    pub(crate) fn recompute_refs(&self) -> usize {
+        reviewdb::stale::recompute_refs(&self.store, &self.canonical).unwrap()
     }
 
     pub(crate) fn upgraded_from_v8(self) -> Self {

@@ -1,10 +1,7 @@
 use crate::snapshot::SnapshotKind;
-use crate::submission::submit;
 use crate::{deletion, reviewdb, snapshot_pins};
 
 use crate::reviewdb::tests::fixtures::anchored_threads::SWEEP_NOW;
-use crate::reviewdb::tests::fixtures::comments::submission;
-use crate::reviewdb::tests::fixtures::stored::only_review;
 use crate::test_review::ReviewRepo;
 
 #[test]
@@ -67,7 +64,7 @@ fn a_failed_store_write_leaves_the_old_pin_in_place() {
 fn review_deletion_touches_no_refs() {
     let repo = ReviewRepo::new();
     let snapshot = repo.snapshot("edited", 1_000);
-    submit(&repo.store, &repo.canonical, submission("x"), 1_000).unwrap();
+    repo.comment("x");
 
     repo.delete_review();
 
@@ -117,7 +114,7 @@ fn deleting_a_review_reclaims_the_pin_only_its_thread_kept() {
     let anchored = repo.snapshot("edit 1", 1_000);
     repo.comment_on(anchored, 1_000);
     repo.snapshot("edit 2", 1_001);
-    let review_id = only_review(&repo.store, &repo.canonical).id;
+    let review_id = repo.only_review().id;
 
     deletion::delete_review(&repo.store, &repo.canonical, &review_id, 1_002).unwrap();
 

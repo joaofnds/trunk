@@ -19,6 +19,10 @@ pub(crate) struct ReviewRepo {
 }
 
 impl ReviewRepo {
+    pub(crate) fn empty() -> Self {
+        Self::over(TestContext::new_empty())
+    }
+
     /// `a.txt` in the one commit.
     pub(crate) fn new() -> Self {
         Self::holding("one")
@@ -42,6 +46,14 @@ impl ReviewRepo {
             store,
             canonical,
         }
+    }
+
+    /// The same repository and store, as a restart finds them.
+    pub(crate) fn reopened(self) -> Self {
+        let Self { ctx, store, .. } = self;
+        drop(store);
+
+        Self::over(ctx)
     }
 
     pub(crate) fn submit(&self, comment: Comment, now: i64) -> ThreadId {

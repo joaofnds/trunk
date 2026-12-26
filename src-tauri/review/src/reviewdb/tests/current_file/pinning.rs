@@ -1,21 +1,11 @@
 use crate::content_pin::{ContentPin, Selection};
-use crate::delivery::Delivery;
-use crate::reviewdb::tests::fixtures::stored::shown_threads;
-use crate::submission::{CurrentFileComment, submit, submit_on_current_file};
 use crate::target::{Scope, Target};
-
 use crate::test_context::TestContext;
-use crate::test_review::Comment;
-use crate::test_review::ReviewRepo;
-
-fn only_pin(repo: &ReviewRepo) -> ContentPin {
-    let thread = repo.only_thread();
-    thread.target.content_pin().cloned().expect("a content pin")
-}
+use crate::test_review::{Comment, ReviewRepo};
 
 #[test]
 fn a_current_file_thread_stores_its_pinned_block_and_ordinal() {
-    let repo = ReviewRepo::over(TestContext::new_empty());
+    let repo = ReviewRepo::empty();
     let pin = ContentPin {
         file_path: "src/main.rs".into(),
         block: "fn main() {}".into(),
@@ -28,20 +18,19 @@ fn a_current_file_thread_stores_its_pinned_block_and_ordinal() {
         scope: Scope::Lines,
     });
 
-    submit(&repo.store, &repo.canonical, comment.into(), 1_000).unwrap();
+    repo.submit(comment, 1_000);
 
-    let threads = shown_threads(&repo.store, &repo.canonical);
-    assert_eq!(threads[0].thread.target.content_pin(), Some(&pin));
+    assert_eq!(repo.only_pin(), pin);
 }
 
 #[test]
-fn pinning_a_line_range_captures_that_range_from_the_file() {
+fn a_pin_on_a_line_range_captures_that_range_from_the_file() {
     let repo = ReviewRepo::holding("one\ntwo\nthree\nfour\n");
 
     repo.comment_on_current_lines(2, 3);
 
     assert_eq!(
-        only_pin(&repo),
+        repo.only_pin(),
         ContentPin {
             file_path: "a.txt".into(),
             block: "two\nthree".into(),
@@ -53,7 +42,7 @@ fn pinning_a_line_range_captures_that_range_from_the_file() {
 }
 
 #[test]
-fn submitting_a_current_file_thread_stores_the_line_the_user_selected() {
+fn a_thread_stores_the_line_the_user_selected() {
     let repo = ReviewRepo::holding("one\ntwo\nthree\nfour\n");
 
     repo.comment_on_current_lines(2, 3);
@@ -62,33 +51,28 @@ fn submitting_a_current_file_thread_stores_the_line_the_user_selected() {
 }
 
 #[test]
-fn submitting_against_a_later_twin_stores_that_twins_line_and_ordinal() {
+fn a_thread_on_a_later_twin_stores_that_twins_line_and_ordinal() {
     let repo = ReviewRepo::holding("dup\nother\ndup\n");
 
     repo.comment_on_current_lines(3, 3);
 
     assert_eq!(repo.only_thread().resolved_start_line, Some(3));
-    assert_eq!(only_pin(&repo).ordinal, 1);
+    assert_eq!(repo.only_pin().ordinal, 1);
 }
 
 #[test]
-fn pinning_a_nested_file_keeps_its_full_path() {
+fn a_pin_on_a_nested_file_keeps_its_full_path() {
     let repo = ReviewRepo::over(
         TestContext::builder()
             .with_file("nested/a.txt", "one\ntwo\nthree\n")
             .with_commit("c1")
             .build(),
     );
-    let comment = CurrentFileComment {
-        file_path: "nested/a.txt".to_string(),
-        selection: Selection::Lines { start: 2, end: 2 },
-        text: "look at this".to_string(),
-        delivery: Delivery::Send,
-    };
 
-    submit_on_current_file(&repo.store, &repo.canonical, comment, 1_000).unwrap();
+    repo.comment_on_current_file("nested/a.txt", Selection::Lines { start: 2, end: 2 })
+        .unwrap();
 
-    let pin = only_pin(&repo);
+    let pin = repo.only_pin();
     assert_eq!((&*pin.file_path, &*pin.block), ("nested/a.txt", "two"));
 }
 
@@ -96,11 +80,9 @@ fn pinning_a_nested_file_keeps_its_full_path() {
 fn a_current_file_thread_survives_a_restart_on_the_same_lines() {
     let repo = ReviewRepo::holding("one\ntwo\nthree\n");
     repo.comment_on_current_lines(2, 2);
-    let written = only_pin(&repo);
-    let ReviewRepo { ctx, store, .. } = repo;
-    drop(store);
+    let written = repo.only_pin();
 
-    let reopened = ReviewRepo::over(ctx);
+    let reopened = repo.reopened();
 
-    assert_eq!(only_pin(&reopened), written);
+    assert_eq!(reopened.only_pin(), written);
 }

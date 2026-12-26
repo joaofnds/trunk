@@ -1,7 +1,4 @@
-use crate::reviewdb::tests::fixtures::stored::shown_threads;
-use crate::submission::submit;
 use crate::target::Target;
-use trunk_git::commit_id::CommitId;
 
 use crate::reviewdb::tests::fixtures::anchored_threads::SWEEP_NOW;
 use crate::reviewdb::tests::fixtures::objects;
@@ -138,25 +135,18 @@ mod when_a_comment_outlives_the_grace_window {
 
         repo.comment_on(stale, SWEEP_NOW + 1);
 
-        let threads = shown_threads(&repo.store, &repo.canonical);
-        assert_eq!(threads.len(), 1);
+        assert_eq!(repo.threads().len(), 1);
     }
 }
 
 mod when_the_commit_is_not_a_snapshot {
     use super::*;
 
-    fn head(repo: &ReviewRepo) -> CommitId {
-        let git = repo.ctx.repo();
-        let head = git.head().unwrap().peel_to_commit().unwrap();
-        head.id().into()
-    }
-
     #[test]
     fn a_comment_on_its_lines_pins_nothing() {
         let repo = ReviewRepo::new();
 
-        repo.comment_on(head(&repo), 1_000);
+        repo.comment_on(repo.ctx.id_of("HEAD"), 1_000);
 
         assert_eq!(repo.pins(), NO_PINS);
     }
@@ -164,9 +154,9 @@ mod when_the_commit_is_not_a_snapshot {
     #[test]
     fn a_note_on_the_whole_commit_pins_nothing() {
         let repo = ReviewRepo::new();
-        let note = Comment::saying("a note").on(Target::Commit(head(&repo)));
+        let note = Comment::saying("a note").on(Target::Commit(repo.ctx.id_of("HEAD")));
 
-        submit(&repo.store, &repo.canonical, note.into(), 1_000).unwrap();
+        repo.submit(note, 1_000);
 
         assert_eq!(repo.pins(), NO_PINS);
     }

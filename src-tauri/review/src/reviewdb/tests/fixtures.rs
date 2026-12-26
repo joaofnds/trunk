@@ -1,10 +1,14 @@
 pub(super) mod anchored_threads;
 pub(super) mod comments;
 pub(super) mod conversation;
+mod current_file;
 pub(super) mod earlier_schema;
 pub(super) mod full_queue;
+pub(super) mod links;
+pub(super) mod lost_object;
 pub(super) mod objects;
 pub(super) mod polled_store;
+mod resolved;
 pub(super) mod review_schema;
 pub(super) mod sent_review;
 pub(super) mod snapshots;

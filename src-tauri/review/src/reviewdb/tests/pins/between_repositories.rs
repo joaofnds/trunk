@@ -1,8 +1,7 @@
 use crate::reviewdb::pins;
-use crate::submission::submit;
 use trunk_git::commit_id::CommitId;
 
-use crate::reviewdb::tests::fixtures::anchored_threads::{SWEEP_NOW, a_diff_thread_on};
+use crate::reviewdb::tests::fixtures::anchored_threads::SWEEP_NOW;
 use crate::test_review::ReviewRepo;
 
 fn shared() -> CommitId {
@@ -65,10 +64,10 @@ fn anchoring_in_one_repo_does_not_mark_anothers_snapshot() {
 
 #[test]
 fn a_thread_in_one_repo_does_not_pin_another_repos_snapshot() {
-    let (mine, other) = (ReviewRepo::new(), ReviewRepo::new());
+    let mine = ReviewRepo::new();
+    let other = ReviewRepo::new().storing_under(mine.ctx.data_dir());
     let superseded = mine.snapshot("edit 1", 1_000);
-    let foreign = a_diff_thread_on(superseded);
-    submit(&mine.store, &other.canonical, foreign, 1_000).unwrap();
+    other.comment_on(superseded, 1_000);
     mine.snapshot("edit 2", 1_001);
 
     mine.sweep(SWEEP_NOW);

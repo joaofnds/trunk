@@ -2,9 +2,8 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::test_repo::git;
 
 use crate::repository_manifest::repository_manifest;
+use crate::reviewdb::pins;
 use crate::reviewdb::tests::fixtures::anchored_threads::SWEEP_NOW;
-use crate::reviewdb::{pins, stale};
-use crate::test_context::TestContext;
 use crate::test_review::ReviewRepo;
 
 mod when_a_pin_has_no_record {
@@ -165,19 +164,13 @@ mod when_no_ref_can_be_deleted {
 }
 
 #[test]
-fn empty_review_recomputation_leaves_the_repository_untouched() {
-    let ctx = TestContext::builder()
-        .with_file("tracked.txt", "tracked")
-        .with_commit("c1")
-        .build();
-    std::fs::write(ctx.repo_path().join("untracked.txt"), "untracked").unwrap();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = crate::reviewdb::open(ctx.data_dir()).unwrap();
-    let before = repository_manifest(ctx.repo_path());
+fn a_staleness_pass_over_no_threads_leaves_the_repository_untouched() {
+    let repo = ReviewRepo::new();
+    repo.ctx.write("untracked.txt", "untracked");
+    let before = repository_manifest(repo.ctx.repo_path());
 
-    let first = stale::recompute(&store, &canonical).unwrap();
-    let second = stale::recompute(&store, &canonical).unwrap();
+    let changed = repo.recompute_stale();
 
-    assert_eq!((first, second), (0, 0));
-    assert_eq!(repository_manifest(ctx.repo_path()), before);
+    assert_eq!(changed, 0);
+    assert_eq!(repository_manifest(repo.ctx.repo_path()), before);
 }
