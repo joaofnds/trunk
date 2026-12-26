@@ -1,8 +1,9 @@
 use std::path::{Path, PathBuf};
 
-use git2::{Config, Repository, RepositoryState};
+use git2::{Config, Repository};
 
 use crate::error::TrunkError;
+use crate::mid_operation::is_mid_operation;
 use crate::repository::shared_directory;
 use crate::setting;
 
@@ -38,7 +39,7 @@ pub struct RemoteToCheck {
 /// since it would drop the commits they have not pushed.
 ///
 /// # Errors
-/// Returns a repository, configuration or shared-directory read error.
+/// Returns a repository, index, configuration or shared-directory read error.
 pub fn preflight(path: &Path) -> Result<FetchPreflight, TrunkError> {
     let repo = Repository::open(path)?;
     let config = repo.config()?;
@@ -58,7 +59,7 @@ pub fn preflight(path: &Path) -> Result<FetchPreflight, TrunkError> {
     Ok(FetchPreflight {
         common: shared_directory(&repo)?,
         remotes,
-        clean: repo.state() == RepositoryState::Clean,
+        clean: !is_mid_operation(&repo)?,
     })
 }
 
