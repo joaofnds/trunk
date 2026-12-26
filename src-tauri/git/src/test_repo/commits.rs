@@ -90,12 +90,7 @@ pub fn commit_beside(
 }
 
 /// Writes a commit of `tree` and moves no ref to it.
-///
-/// # Panics
-///
-/// When `tree` or a parent is missing, or the write fails.
-#[must_use]
-pub fn commit_tree(
+pub(crate) fn commit_tree(
     repo: &Repository,
     tree: Oid,
     parents: &[Oid],

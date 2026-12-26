@@ -1,13 +1,15 @@
 use std::fs;
+#[cfg(test)]
 use std::path::Path;
 
 use super::TestRepository;
+#[cfg(test)]
 use crate::commit_id::CommitId;
 #[cfg(test)]
 use crate::error::{Code, TrunkError};
-use crate::refs;
 use crate::status::{self, ChangedFile, WorkingTree};
-use crate::tree_entry;
+#[cfg(test)]
+use crate::{refs, tree_entry};
 
 impl TestRepository {
     /// # Panics
@@ -42,33 +44,22 @@ impl TestRepository {
         status::working_tree(&self.repo()).unwrap()
     }
 
-    /// # Panics
-    ///
-    /// When there is no local branch `name`.
+    #[cfg(test)]
     #[track_caller]
-    pub fn assert_branch_exists(&self, name: &str) {
+    pub(crate) fn assert_branch_exists(&self, name: &str) {
         assert!(self.has(&format!("refs/heads/{name}")), "no branch {name}");
     }
 
-    /// # Panics
-    ///
-    /// When there is a local branch `name`.
+    #[cfg(test)]
     #[track_caller]
-    pub fn assert_branch_not_exists(&self, name: &str) {
+    pub(crate) fn assert_branch_not_exists(&self, name: &str) {
         assert!(
             !self.has(&format!("refs/heads/{name}")),
             "there is a branch {name}"
         );
     }
 
-    /// # Panics
-    ///
-    /// When there is no tag `name`.
-    #[track_caller]
-    pub fn assert_tag_exists(&self, name: &str) {
-        assert!(self.has(&format!("refs/tags/{name}")), "no tag {name}");
-    }
-
+    #[cfg(test)]
     fn has(&self, name: &str) -> bool {
         refs::exists(&self.repo(), name).unwrap()
     }
@@ -107,11 +98,9 @@ impl TestRepository {
         assert!(message.contains(expected), "HEAD's message is {message:?}");
     }
 
-    /// # Panics
-    ///
-    /// When HEAD's commit does not hold `file`.
+    #[cfg(test)]
     #[track_caller]
-    pub fn assert_head_has_file(&self, file: &str) {
+    pub(crate) fn assert_head_has_file(&self, file: &str) {
         let repo = self.repo();
         let tree = repo.head().unwrap().peel_to_tree().unwrap();
 
@@ -132,11 +121,9 @@ impl TestRepository {
         assert_eq!(content, expected, "in '{file}'");
     }
 
-    /// # Panics
-    ///
-    /// When the stash entry `oid` does not hold `expected` in `file`.
+    #[cfg(test)]
     #[track_caller]
-    pub fn assert_stash_content(&self, oid: CommitId, file: &str, expected: &str) {
+    pub(crate) fn assert_stash_content(&self, oid: CommitId, file: &str, expected: &str) {
         let repo = self.repo();
         let tree = repo.find_commit(oid.oid()).unwrap().tree().unwrap();
         let entry = tree_entry::at(&tree, Path::new(file))

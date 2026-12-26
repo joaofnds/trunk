@@ -109,7 +109,7 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
 
     /// `feature` and `main` a commit each from the first one, each changing `path` its own
     /// way. HEAD is on `main`.
-    pub fn with_two_branches_changing(&mut self, path: &str) -> &mut Self {
+    pub(crate) fn with_two_branches_changing(&mut self, path: &str) -> &mut Self {
         self.with_file(path, "hello")
             .with_commit("Initial commit")
             .with_branch("feature")

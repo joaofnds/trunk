@@ -3,6 +3,7 @@ use std::path::Path;
 use git2::IndexEntry;
 
 use super::repository::TestRepository;
+#[cfg(test)]
 use crate::index_entry::index_entry;
 #[cfg(test)]
 use crate::status::{self, ChangedFile};
@@ -34,11 +35,8 @@ impl TestRepository {
     /// Stages `content` under `name` without writing the file. The index accepts every
     /// name git does, and a filesystem can refuse one, as APFS refuses bytes that are not
     /// UTF-8.
-    ///
-    /// # Panics
-    ///
-    /// When the index will not read or write.
-    pub fn stage_only_in_the_index(&self, name: &[u8], content: &[u8]) {
+    #[cfg(test)]
+    pub(crate) fn stage_only_in_the_index(&self, name: &[u8], content: &[u8]) {
         let repo = self.repo();
         let mut index = repo.index().unwrap();
         let id = repo.blob(content).unwrap();
@@ -55,22 +53,15 @@ impl TestRepository {
         String::from_utf8_lossy(&self.staged_bytes(file_path)).into_owned()
     }
 
-    /// # Panics
-    ///
-    /// When the file is not staged.
-    #[must_use]
-    pub fn staged_bytes(&self, file_path: &str) -> Vec<u8> {
+    pub(crate) fn staged_bytes(&self, file_path: &str) -> Vec<u8> {
         let repo = self.repo();
         let blob = repo.find_blob(self.staged_entry(file_path).id).unwrap();
 
         blob.content().to_vec()
     }
 
-    /// # Panics
-    ///
-    /// When the file is not staged.
-    #[must_use]
-    pub fn staged_mode(&self, file_path: &str) -> u32 {
+    #[cfg(test)]
+    pub(crate) fn staged_mode(&self, file_path: &str) -> u32 {
         self.staged_entry(file_path).mode
     }
 

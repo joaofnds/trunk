@@ -54,9 +54,8 @@ pub(crate) use assertions::code;
 #[cfg(test)]
 pub(crate) use branch_settings::settings;
 pub use builder::{RemoteCommit, RepositoryBuilder};
-pub use commits::{
-    by, commit_beside, commit_files, commit_files_as, commit_index, commit_tree, head_commit,
-};
+pub(crate) use commits::commit_tree;
+pub use commits::{by, commit_beside, commit_files, commit_files_as, commit_index, head_commit};
 #[cfg(all(test, unix))]
 pub(crate) use failing_hook::told_of_the_failed_hook;
 #[cfg(unix)]
@@ -70,7 +69,8 @@ pub(crate) use held_branch::HeldBranch;
 pub use hooks::{LeftRunning, PausedHook, RecordingMergeDriver};
 #[cfg(all(test, target_os = "macos"))]
 pub(crate) use open_editor::OpenEditor;
-pub use other_writer::{commit_what_is_staged, stage_path, unstage_everything};
+#[cfg(test)]
+pub(crate) use other_writer::{commit_what_is_staged, stage_path, unstage_everything};
 #[cfg(unix)]
 pub use program::write_program;
 #[cfg(test)]
@@ -127,18 +127,13 @@ pub fn delete_loose_object(repo: &Repository, oid: Oid) {
     fs::remove_file(&loose).unwrap_or_else(|e| panic!("removing {}: {e}", loose.display()));
 }
 
-/// # Panics
-///
-/// When the file is missing or its permissions will not change.
 #[cfg(unix)]
-pub fn make_executable(path: &Path) {
+pub(crate) fn make_executable(path: &Path) {
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
-/// # Panics
-///
-/// When a write fails.
-pub fn keep_git_files(repo: &Repository, files: &[(&str, &str)]) {
+#[cfg(test)]
+pub(crate) fn keep_git_files(repo: &Repository, files: &[(&str, &str)]) {
     for (name, contents) in files {
         let file = repo.path().join(name);
         fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -146,10 +141,8 @@ pub fn keep_git_files(repo: &Repository, files: &[(&str, &str)]) {
     }
 }
 
-/// # Panics
-///
-/// When the directory will not be made.
-pub fn keep_an_unreadable_git_file(repo: &Repository, name: &str) {
+#[cfg(test)]
+pub(crate) fn keep_an_unreadable_git_file(repo: &Repository, name: &str) {
     fs::create_dir_all(repo.path().join(name)).unwrap();
 }
 
@@ -375,26 +368,22 @@ pub fn stage_link(repo: &Repository, name: &str, target: &str) {
 
 /// Holds `path` at `mode` until it drops, then gives it back `restored`, so the fixture
 /// can remove the directory whatever the test asserted.
-#[cfg(unix)]
-pub struct HeldMode<'a> {
+#[cfg(all(test, unix))]
+pub(crate) struct HeldMode<'a> {
     path: &'a Path,
     restored: u32,
 }
 
-#[cfg(unix)]
+#[cfg(all(test, unix))]
 impl<'a> HeldMode<'a> {
-    /// # Panics
-    ///
-    /// When the mode cannot be set.
-    #[must_use]
-    pub fn new(path: &'a Path, mode: u32, restored: u32) -> Self {
+    pub(crate) fn new(path: &'a Path, mode: u32, restored: u32) -> Self {
         fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
 
         Self { path, restored }
     }
 }
 
-#[cfg(unix)]
+#[cfg(all(test, unix))]
 impl Drop for HeldMode<'_> {
     fn drop(&mut self) {
         fs::set_permissions(self.path, fs::Permissions::from_mode(self.restored)).unwrap();

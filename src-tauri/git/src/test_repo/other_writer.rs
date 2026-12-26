@@ -7,6 +7,7 @@ use git2::Repository;
 #[cfg(all(test, unix))]
 use super::PausedHook;
 use super::repository::TestRepository;
+#[cfg(test)]
 use super::{by, commit_index};
 use crate::error::TrunkError;
 use crate::write_gate;
@@ -40,15 +41,7 @@ impl TestRepository {
     /// Runs `act` while another writer holds the repository, interleaved as two
     /// overlapping commands are: that writer runs `read` before `act` starts, and runs
     /// `write` with what it read once `act` has finished or is waiting for the gate.
-    ///
-    /// # Errors
-    ///
-    /// What `act` answers.
-    ///
-    /// # Panics
-    ///
-    /// When the other writer fails, or `act` panics.
-    pub fn act_while_another_writer<R, T: Send>(
+    pub(crate) fn act_while_another_writer<R, T: Send>(
         &self,
         read: impl FnOnce(&mut Repository) -> R,
         write: impl FnOnce(&mut Repository, R),
@@ -113,15 +106,8 @@ impl TestRepository {
 
     /// Runs `act`, and has another writer run `write` as soon as `act` first lets the
     /// repository go.
-    ///
-    /// # Errors
-    ///
-    /// What `act` answers.
-    ///
-    /// # Panics
-    ///
-    /// When the other writer fails.
-    pub fn act_then_another_writer_at_release<T>(
+    #[cfg(test)]
+    pub(crate) fn act_then_another_writer_at_release<T>(
         &self,
         write: impl FnOnce(&mut Repository) + Send + 'static,
         act: impl FnOnce() -> Result<T, TrunkError>,
@@ -140,28 +126,22 @@ impl TestRepository {
     }
 }
 
-/// # Panics
-///
-/// When the index will not read or write.
-pub fn stage_path(repo: &Repository, file_path: &str) {
+#[cfg(test)]
+pub(crate) fn stage_path(repo: &Repository, file_path: &str) {
     let mut index = repo.index().unwrap();
     index.add_path(Path::new(file_path)).unwrap();
     index.write().unwrap();
 }
 
-/// # Panics
-///
-/// When HEAD names no commit, or the index will not write.
-pub fn unstage_everything(repo: &Repository) {
+#[cfg(test)]
+pub(crate) fn unstage_everything(repo: &Repository) {
     let head = repo.head().unwrap().peel_to_tree().unwrap();
     let mut index = repo.index().unwrap();
     index.read_tree(&head).unwrap();
     index.write().unwrap();
 }
 
-/// # Panics
-///
-/// When a write to the repository fails.
-pub fn commit_what_is_staged(repo: &Repository) {
+#[cfg(test)]
+pub(crate) fn commit_what_is_staged(repo: &Repository) {
     commit_index(repo, &by("Leo", 100), "Committed meanwhile");
 }
