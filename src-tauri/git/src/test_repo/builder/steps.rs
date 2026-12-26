@@ -136,9 +136,26 @@ impl<'a> Build<'a> {
 
     pub(super) fn finish(mut self) -> git2::Repository {
         self.write_unwritten_tip();
-        self.repo.index().unwrap().write().unwrap();
+        self.write_index();
 
         self.repo
+    }
+
+    /// This index is written after the edits it must show, so git would miss one that kept the
+    /// size and fell in the same clock tick as the version it replaced. With the recorded time
+    /// cleared, git compares the file's content.
+    fn write_index(&self) {
+        let mut index = self.repo.index().unwrap();
+        for change in &self.pending {
+            if let PendingChange::Add(path) = change
+                && let Some(mut entry) = index.get_path(Path::new(path), 0)
+            {
+                entry.mtime = git2::IndexTime::new(0, 0);
+                index.add(&entry).unwrap();
+            }
+        }
+
+        index.write().unwrap();
     }
 
     fn write_unwritten_tip(&mut self) {
@@ -256,3 +273,6 @@ enum PendingChange {
     Add(String),
     Remove(String),
 }
+
+#[cfg(test)]
+mod tests;
