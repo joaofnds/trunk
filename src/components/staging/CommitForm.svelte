@@ -4,8 +4,8 @@ import { reportErrorToast } from "../../lib/error-report.js";
 import { shortcutModifier } from "../../lib/keyboard.js";
 import { machineConnections } from "../../lib/machines/machine-connections.svelte.js";
 import { plural } from "../../lib/plural.js";
-import {
-	type CommitFormMode,
+import type {
+	CommitFormMode,
 	CommitFormSession,
 } from "../../lib/staging/commit-form-session.svelte.js";
 import { CommitFormSubmission } from "../../lib/staging/commit-form-submission.js";

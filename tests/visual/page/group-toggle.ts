@@ -28,6 +28,34 @@ interface GroupParts {
 	readonly head: Element;
 }
 
+interface TabFolder {
+	readonly name: string;
+	readonly clipped: boolean;
+}
+
+interface TabLabel {
+	readonly folder: TabFolder | undefined;
+	readonly width: number;
+	readonly start: number;
+	readonly textOverflow: string;
+	readonly partial: boolean;
+	readonly softEdge: boolean;
+	readonly opacity: number;
+}
+
+interface GroupPlaces {
+	readonly position: number;
+	readonly neighborWidth: number;
+	readonly chipWidth: number;
+	readonly anchor: number;
+}
+
+interface GroupSample extends GroupPlaces {
+	readonly labels: readonly TabLabel[];
+	readonly stripRight: number;
+	readonly railStartsAtChip: boolean;
+}
+
 class GroupToggle {
 	private readonly strip: Element;
 	private readonly chip: Element;
@@ -117,8 +145,8 @@ class GroupToggle {
 		return position;
 	}
 
-	private async sample() {
-		const samples = [];
+	private async sample(): Promise<GroupSample[]> {
+		const samples: GroupSample[] = [];
 		for (const share of SAMPLED) {
 			const elapsed = this.duration() * (this.expanding ? share : 1 - share);
 			for (const [motion, duration] of this.held) {
@@ -141,7 +169,7 @@ class GroupToggle {
 		while (this.motions().some(ends)) await this.nextPaint();
 	}
 
-	private places() {
+	private places(): GroupPlaces {
 		return {
 			position: this.neighbor.getBoundingClientRect().left,
 			neighborWidth: this.neighbor.getBoundingClientRect().width,
@@ -150,7 +178,7 @@ class GroupToggle {
 		};
 	}
 
-	private labels() {
+	private labels(): TabLabel[] {
 		return Array.from(
 			this.strip.querySelectorAll('[data-group] [data-testid="tab-name"]'),
 			(text) => readLabel(text, this.strip),
@@ -258,7 +286,7 @@ function ends(motion: Animation): boolean {
 	);
 }
 
-function readLabel(text: Element, strip: Element) {
+function readLabel(text: Element, strip: Element): TabLabel {
 	const viewport = text.getBoundingClientRect();
 	const range = document.createRange();
 	range.selectNodeContents(text);
@@ -276,7 +304,7 @@ function readLabel(text: Element, strip: Element) {
 	};
 }
 
-function readFolder(text: Element) {
+function readFolder(text: Element): TabFolder | undefined {
 	const folder = text.parentElement?.querySelector(
 		'[data-testid="tab-ancestor"]',
 	);

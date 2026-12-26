@@ -1,7 +1,7 @@
 <script lang="ts">
 import FoldVertical from "@lucide/svelte/icons/fold-vertical";
 import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
-import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import { showFilePathMenu } from "../../lib/files/file-menu.js";
 import { shortcutKeys } from "../../lib/keyboard.js";
@@ -9,7 +9,7 @@ import { MergeBase } from "../../lib/merge/merge-base.svelte.js";
 import { MergeFile } from "../../lib/merge/merge-file.svelte.js";
 import { onMergeKeys } from "../../lib/merge/merge-keys.js";
 import { MergePanes } from "../../lib/merge/merge-panes.svelte.js";
-import { MergePicksStore } from "../../lib/merge/merge-picks.js";
+import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import { MergeResolution } from "../../lib/merge/merge-resolution.svelte.js";
 import { MergeRows } from "../../lib/merge/merge-rows.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";

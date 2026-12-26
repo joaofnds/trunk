@@ -27,13 +27,19 @@ export async function closeAfterFailure(
 	opened: Opened,
 	error: unknown,
 ): Promise<never> {
+	const failures = [error];
 	try {
 		await opened.close();
 	} catch (closing) {
+		failures.push(closing);
+	}
+
+	if (failures.length > 1) {
 		throw new AggregateError(
-			[error, closing],
+			failures,
 			"the visual harness did not start, and did not close",
 		);
 	}
+
 	throw error;
 }

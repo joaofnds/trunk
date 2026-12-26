@@ -87,10 +87,13 @@ async function askThenDelete(
 		// repository chose, so it is flattened like the question was.
 		if (!(e instanceof TrunkError)) throw e;
 
-		throw new TrunkError({
-			code: e.code,
-			message: forDisplay(e.message, MAX_MESSAGE_CHARS),
-		});
+		throw new TrunkError(
+			{
+				code: e.code,
+				message: forDisplay(e.message, MAX_MESSAGE_CHARS),
+			},
+			{ cause: e },
+		);
 	}
 	// A removed worktree cannot come back, which the question already said, so
 	// only a plain delete is left for Undo.

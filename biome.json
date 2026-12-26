@@ -38,44 +38,82 @@
 	],
 	"linter": {
 		"enabled": true,
+		"includes": ["**", "!scripts/biome/__fixtures__/**"],
 		"rules": {
 			"preset": "recommended",
 			"complexity": {
+				"noDivRegex": "error",
 				"noExcessiveCognitiveComplexity": "error",
-				"useMaxParams": "error",
 				"noExcessiveLinesPerFunction": {
 					"level": "error",
 					"options": { "maxLines": 50 }
-				}
+				},
+				"noForEach": "error",
+				"noRedundantDefaultExport": "error",
+				"noUnnecessaryTemplateExpression": "error",
+				"noUselessCatchBinding": "error",
+				"noUselessStringConcat": "error",
+				"useArrayFind": "error",
+				"useMaxParams": "error",
+				"useRegexpTest": "error"
 			},
 			"correctness": {
+				"noGlobalDirnameFilename": "error",
+				"noUndeclaredDependencies": "error",
 				"useImportExtensions": {
 					"level": "error",
 					"options": { "extensionMappings": { "ts": "js" } }
-				}
+				},
+				"useSingleJsDocAsterisk": "error"
 			},
 			"nursery": {
-				"noFloatingPromises": "error"
+				"noBaseToString": "error",
+				"noFloatingPromises": "error",
+				"noMismatchedMapKey": "error",
+				"noMisusedSpread": "error",
+				"noNegationInEqualityCheck": "error",
+				"noSelfImport": "error",
+				"noUnsafePlusOperands": "error",
+				"noUnsafeUnaryMinus": "error",
+				"noUselessTypeAssertion": "error",
+				"useAwaitThenable": "error",
+				"useExhaustiveSwitchCases": "error"
 			},
 			"suspicious": {
+				"noAlert": "error",
+				"noConditionalExpect": "error",
+				"noConstantBinaryExpressions": "error",
+				"noDeprecatedImports": "error",
 				"noDuplicateSelectors": "error",
+				"noDuplicateTestHooks": "error",
+				"noDuplicatedSpreadProps": "error",
+				"noEmptySource": "error",
+				"noEvolvingTypes": "error",
+				"noExportsInTest": "error",
+				"noFocusedTests": "error",
+				"noIdenticalTestTitle": "error",
 				"noImportCycles": {
 					"level": "error",
 					"options": { "ignoreTypes": false }
 				},
-				"noShadow": "error"
+				"noParametersOnlyUsedInRecursion": "error",
+				"noShadow": "error",
+				"noSkippedTests": "error",
+				"noUnusedExpressions": "error",
+				"noVar": "error",
+				"useGuardForIn": "error"
 			},
 			"style": {
+				"noCommonJs": "error",
+				"noEnum": "error",
 				"noHexColors": "error",
 				"noInferrableTypes": "error",
 				"noInlineStyles": "error",
+				"noMultiAssign": "error",
+				"noNamespace": "error",
 				"noNegationElse": "error",
 				"noNestedTernary": "error",
-				"useConsistentBuiltinInstantiation": "error",
-				"useConsistentTypeDefinitions": "error",
-				"useExplicitLengthCheck": "error",
-				"useNumberNamespace": "error",
-				"useReadonlyClassProperties": "error",
+				"noParameterAssign": "error",
 				"noRestrictedImports": {
 					"level": "error",
 					"options": {
@@ -90,7 +128,37 @@
 							"@tauri-apps/plugin-dialog": "Open dialogs through src/lib/dialog, which holds a restart until the user answers and keeps a file or ref name from adding lines to the question."
 						}
 					}
-				}
+				},
+				"noSubstr": "error",
+				"noUselessElse": "error",
+				"noYodaExpression": "error",
+				"useAsConstAssertion": "error",
+				"useCollapsedElseIf": "error",
+				"useCollapsedIf": "error",
+				"useConsistentArrayType": "error",
+				"useConsistentBuiltinInstantiation": "error",
+				"useConsistentTypeDefinitions": "error",
+				"useDefaultParameterLast": "error",
+				"useErrorCause": "error",
+				"useExplicitLengthCheck": "error",
+				"useGroupedAccessorPairs": "error",
+				"useImportsFirst": "error",
+				"useNodeAssertStrict": "error",
+				"useNumberNamespace": "error",
+				"useObjectSpread": "error",
+				"useReadonlyClassProperties": "error",
+				"useReduceTypeParameter": "error",
+				"useSelfClosingElements": "error",
+				"useShorthandAssign": "error",
+				"useSingleVarDeclarator": "error",
+				"useSpreadOverApply": "error",
+				"useSymbolDescription": "error",
+				"useTestHooksInOrder": "error",
+				"useTestHooksOnTop": "error",
+				"useThrowNewError": "error",
+				"useThrowOnlyError": "error",
+				"useTrimStartEnd": "error",
+				"useUnifiedTypeSignatures": "error"
 			}
 		}
 	},
@@ -184,7 +252,7 @@
 			"plugins": ["./scripts/biome/page-random.grit"]
 		},
 		{
-			"includes": ["**/*.ts", "**/*.svelte", "!scripts/biome/__fixtures__/**"],
+			"includes": ["**/*.ts", "**/*.svelte"],
 			"plugins": [
 				"./scripts/biome/awaited-operand.grit",
 				"./scripts/biome/lone-spread.grit",
@@ -197,8 +265,7 @@
 				"src/**",
 				"scripts/**",
 				"!**/*.test.ts",
-				"!src/__tests__/**",
-				"!scripts/biome/__fixtures__/**"
+				"!src/__tests__/**"
 			],
 			"plugins": [
 				"./scripts/biome/awaited-argument.grit",
@@ -215,14 +282,6 @@
 			"plugins": ["./scripts/biome/scoped-focus.grit"],
 			"linter": {
 				"rules": {
-					"style": {
-						"useConst": "off",
-						"useImportType": "off"
-					},
-					"correctness": {
-						"noUnusedVariables": "off",
-						"noUnusedImports": "off"
-					},
 					"a11y": {
 						"noNoninteractiveElementInteractions": "error",
 						"noLabelWithoutControl": {

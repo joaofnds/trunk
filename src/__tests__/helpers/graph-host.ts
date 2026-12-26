@@ -26,7 +26,7 @@ export class GraphHost extends RepositoryReadHost {
 
 	async chooseOnRow(row: number, label: string): Promise<void> {
 		await this.openMenuOnRow(row);
-		await this.contextMenu.choose(label);
+		this.contextMenu.choose(label);
 		await repliesShown();
 	}
 

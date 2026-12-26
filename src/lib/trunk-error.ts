@@ -14,8 +14,8 @@ export class TrunkError extends Error {
 	readonly pullSafetyCopyRefused: string | null;
 	readonly workingRevision: string | null;
 
-	constructor(props: TrunkErrorProps) {
-		super(props.message);
+	constructor(props: TrunkErrorProps, options?: ErrorOptions) {
+		super(props.message, options);
 		this.code = props.code;
 		this.pullSafetyCopy = props.pull_safety_copy ?? null;
 		this.pullSafetyCopyRefused = props.pull_safety_copy_refused ?? null;
