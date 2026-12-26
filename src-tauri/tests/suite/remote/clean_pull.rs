@@ -24,7 +24,7 @@ fn commit_many_on_remote(bare: &Path, branch: &str, count: usize, message: &str)
 }
 
 #[test]
-fn clean_pull_returns_ok() {
+fn a_pull_brings_the_remotes_commit_into_the_graph() {
     let ctx = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
