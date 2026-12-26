@@ -56,8 +56,8 @@ crate or in another.
 A feature is a folder of `src/components/` for what is drawn and one of the same name in
 `src/lib/` for what is decided. Some have only one of the two. A name stands for one thing across
 the pair, which `scripts/shared-names.test.ts` checks. What several features use sits at the root
-of each. `src/App.svelte` puts the window together and `src/components/repo/RepoView.svelte` one
-repository.
+of each, and `scripts/one-feature-files.test.ts` fails a file there that one feature alone reads.
+`src/App.svelte` puts the window together and `src/components/repo/RepoView.svelte` one repository.
 
 | Folder | What it owns |
 |--------|--------------|
@@ -77,6 +77,7 @@ repository.
 | `settings` | The settings, and reading and saving a preference |
 | `updates` | Checking for and installing a new version |
 | `scroll` | Scroll positions, scrollbars and what the wheel moves |
+| `tooltip` | The app's own tooltip: when it opens, where it stands and what it says |
 | `ui` | The primitives the rest is built from, which `docs/design-system.md` owns |
 
 ## What holds between the parts
@@ -173,7 +174,7 @@ tab the user chooses meanwhile goes next. A view is built when its tab is first 
 from then on, so its selection, scroll and unsaved text survive a change of tab.
 
 The diff, the merge and rebase editors, the review and the commit details load their code when
-they are first shown, through `src/components/LazyView.svelte`, which offers a retry when that
+they are first shown, through `src/components/repo/LazyView.svelte`, which offers a retry when that
 fails.
 
 ### A change on disk

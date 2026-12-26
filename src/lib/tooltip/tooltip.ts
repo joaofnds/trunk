@@ -1,5 +1,5 @@
-import type { Scheduler } from "./scheduler.js";
-import { textOverrun } from "./text-overrun.js";
+import type { Scheduler } from "../scheduler.js";
+import { textOverrun } from "../text-overrun.js";
 import { TooltipPopup } from "./tooltip-popup.js";
 
 export const SHOW_DELAY_MS = 300;

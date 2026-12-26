@@ -12,7 +12,7 @@ import type { CommitSteps } from "../../lib/repo/commit-pager.js";
 import type { CommitSelection } from "../../lib/repo/commit-selection.svelte.js";
 import type { Comparison } from "../../lib/repo/comparison.svelte.js";
 import CommitDetailLoading from "../commit/CommitDetailLoading.svelte";
-import LazyView from "../LazyView.svelte";
+import LazyView from "./LazyView.svelte";
 import type { CommitDetailContext } from "./pane-context.js";
 import type { CommitDetailPanel, repoPanels } from "./repo-panels.js";
 

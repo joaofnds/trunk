@@ -157,7 +157,7 @@ Recorded so the survey is not read as a to-do list. Two of these are settled by 
 experiment, and re-proposing them needs evidence that contradicts what is here.
 
 1. **Virtualize the diff views.** Still the answer to the freeze, and still unbuilt. Tracked
-   separately. `src/components/VirtualList.svelte` exists and is proven in
+   separately. `src/components/graph/VirtualList.svelte` exists and is proven in
    `CommitGraph.svelte`, so there is an in-repo starting point.
 2. **Per-row `content-visibility: auto`. TRIED AND REJECTED. Do not retry it.** Applied to
    every diff row and measured live against a 3,201-line file, it was markedly worse than the

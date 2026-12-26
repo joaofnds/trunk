@@ -10,11 +10,11 @@ import {
 	hasChanges,
 	renderedRows,
 } from "../../lib/diff/rendered-rows.js";
+import { FLASH_DURATION } from "../../lib/diff/row-flash.svelte.js";
 import type { ContentMode } from "../../lib/files/diff-modes.js";
 import type { DiffSides } from "../../lib/files/diff-sides.js";
 import type { BlockSource } from "../../lib/markdown.js";
 import type { DiffComposer } from "../../lib/review/composer-place.js";
-import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../../lib/scroll/scroll-sync.js";
 import PaneMessage from "../../lib/ui/PaneMessage.svelte";

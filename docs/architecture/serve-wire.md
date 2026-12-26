@@ -544,7 +544,7 @@ another repository the window has open on the same machine, as an address naming
 repository open on the viewing machine is read there.
 
 It labels the bytes with the type the file's extension names in
-`src/lib/image-types.json`, as it labels a file of its own, and does not read the reply's
+`src/lib/diff/image-types.json`, as it labels a file of its own, and does not read the reply's
 `mime`, so no server chooses the label. A label is all that is: an `<img>` decodes a raster
 format by the content of the bytes, whatever type they arrive under, so the label does not
 hold a server to the format the name says.

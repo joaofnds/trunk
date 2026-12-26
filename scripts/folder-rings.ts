@@ -3,7 +3,7 @@ import ts from "typescript";
 import { itemAt } from "../src/lib/item-at.js";
 import { codeOf, sourcesUnder } from "./frontend-sources.js";
 
-interface FileImport {
+export interface FileImport {
 	readonly importer: string;
 	readonly imported: string;
 }

@@ -1,4 +1,4 @@
-import type { Delivery } from "./command-arguments.js";
+import type { Delivery } from "../command-arguments.js";
 
 export class DraftText {
 	#editing = $state(false);

@@ -1,4 +1,4 @@
-import type { Scheduler } from "./scheduler.js";
+import type { Scheduler } from "../scheduler.js";
 import { Tooltip } from "./tooltip.js";
 
 /** Shows the text any element carries in `data-tooltip` beside it while it is

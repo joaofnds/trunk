@@ -1,7 +1,7 @@
 import { onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
-import { trackTooltips } from "../../lib/tooltips.js";
+import { SHOW_DELAY_MS } from "../../lib/tooltip/tooltip.js";
+import { trackTooltips } from "../../lib/tooltip/tooltips.js";
 
 const TOOLTIP = '[role="tooltip"]';
 

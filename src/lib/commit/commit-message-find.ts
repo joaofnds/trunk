@@ -2,7 +2,7 @@ import {
 	type FoundMatches,
 	findLiteralMatches,
 	type MatchRange,
-} from "./literal-pattern.js";
+} from "../literal-pattern.js";
 
 interface MessageLocation {
 	readonly part: "summary" | "body";

@@ -13,7 +13,7 @@ import { codeLine } from "../../lib/diff/diff-line.js";
 import type { SourcePane } from "../../lib/diff/diff-pane.js";
 import { FIXED_ROW_HEIGHT_VARS } from "../../lib/diff/diff-row-heights.js";
 import type { DiffRow } from "../../lib/diff/diff-rows.js";
-import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
+import { FLASH_DURATION } from "../../lib/diff/row-flash.svelte.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
 import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";

@@ -1,5 +1,5 @@
 import type { ReviewContents, ReviewId } from "../command-replies.js";
-import { NewestReadSlots } from "../newest-read-slots.js";
+import { NewestReadSlots } from "./newest-read-slots.js";
 import {
 	type ReadFailure,
 	readReview,

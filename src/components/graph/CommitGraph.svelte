@@ -41,12 +41,12 @@ import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import StatusLine from "../../lib/ui/StatusLine.svelte";
 import InputDialog from "../InputDialog.svelte";
 import SearchBar from "../SearchBar.svelte";
-import VirtualList from "../VirtualList.svelte";
 import CommitRow from "./CommitRow.svelte";
 import GraphHeader from "./GraphHeader.svelte";
 import GraphOverlay from "./GraphOverlay.svelte";
 import GraphSkeleton from "./GraphSkeleton.svelte";
 import UncommittedRow from "./UncommittedRow.svelte";
+import VirtualList from "./VirtualList.svelte";
 
 interface Props {
 	onready: () => void;

@@ -9,7 +9,7 @@ import {
 	ShownCommitDetail,
 } from "../../__tests__/helpers/shown-commit-detail.js";
 import { fieldNamed, writeIn } from "../../__tests__/helpers/write-in.js";
-import { BODY_CLAMP_LINES } from "../../lib/commit-body-clamp.js";
+import { BODY_CLAMP_LINES } from "../../lib/commit/commit-body-clamp.js";
 import CommitDetail from "./CommitDetail.svelte";
 
 function linesOf(count: number): string {

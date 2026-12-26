@@ -2,12 +2,12 @@ import { SvelteMap } from "svelte/reactivity";
 import type { OriginRefusal } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
 import type { ShownLines } from "../files/shown-file.js";
-import { keepRecent } from "../recent-entries.js";
 import {
 	IgnoreListRefused,
 	type LastChange,
 	type LineAuthors,
 } from "./line-author.js";
+import { keepRecent } from "./recent-entries.js";
 
 export type CreditedVersion = Omit<ShownLines, "lines">;
 

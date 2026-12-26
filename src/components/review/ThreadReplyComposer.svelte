@@ -1,8 +1,8 @@
 <script lang="ts">
 import type { Delivery } from "../../lib/command-arguments.js";
 import type { Thread } from "../../lib/command-replies.js";
-import type { DraftText } from "../../lib/draft-text.svelte.js";
 import { newCommentBatch } from "../../lib/review/batch.js";
+import type { DraftText } from "../../lib/review/draft-text.svelte.js";
 import { addReply } from "../../lib/review/review-comment-actions.js";
 import {
 	type KeysActOn,

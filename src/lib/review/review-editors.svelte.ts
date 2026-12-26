@@ -5,7 +5,7 @@ import type {
 	Thread,
 	ThreadId,
 } from "../command-replies.js";
-import { DraftText } from "../draft-text.svelte.js";
+import { DraftText } from "./draft-text.svelte.js";
 import {
 	ReviewComposerSession,
 	type ReviewComposerTarget,

@@ -4,8 +4,8 @@ import {
 	drawTall,
 	standAt,
 	TooltipPage,
-} from "../__tests__/helpers/hovered-tooltip.js";
-import { layOutText } from "../__tests__/helpers/text-layout.js";
+} from "../../__tests__/helpers/hovered-tooltip.js";
+import { layOutText } from "../../__tests__/helpers/text-layout.js";
 import { SHOW_DELAY_MS } from "./tooltip.js";
 import { trackTooltips } from "./tooltips.js";
 

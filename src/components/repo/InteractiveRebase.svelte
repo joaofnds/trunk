@@ -1,11 +1,11 @@
 <script lang="ts">
-import { inertWhile } from "../../lib/inert-while.js";
 import type { Searchable } from "../../lib/repo/find-request.svelte.js";
+import { inertWhile } from "../../lib/repo/inert-while.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
 import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import Splitter from "../../lib/ui/Splitter.svelte";
-import LazyView from "../LazyView.svelte";
+import LazyView from "./LazyView.svelte";
 import type { CommitDetailContext, DiffContext } from "./pane-context.js";
 import type { repoPanels } from "./repo-panels.js";
 

@@ -2,14 +2,14 @@
 import { pathKey } from "../../lib/files/file-status.js";
 import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
 import type { WipRowView } from "../../lib/graph/wip-row-view.js";
-import { inertWhile } from "../../lib/inert-while.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
+import { inertWhile } from "../../lib/repo/inert-while.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { WindowReview } from "../../lib/review/window-review.svelte.js";
 import type { LoadedPreference } from "../../lib/settings/loaded-preference.svelte.js";
 import CommitGraph from "../graph/CommitGraph.svelte";
-import LazyView from "../LazyView.svelte";
+import LazyView from "./LazyView.svelte";
 import OpenFile from "./OpenFile.svelte";
 import type { DiffContext } from "./pane-context.js";
 import type { repoPanels } from "./repo-panels.js";

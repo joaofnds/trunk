@@ -2,8 +2,8 @@ import { getContext, setContext } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { showCopyShaMenu } from "../clipboard.js";
 import type { ResolvedHashes } from "../commit-hash-lookups.js";
-import { CommitHashText, mayNameCommit } from "../commit-hash-text.js";
-import { whenUnselected } from "../unselected.js";
+import { CommitHashText, mayNameCommit } from "./commit-hash-text.js";
+import { whenUnselected } from "./unselected.js";
 
 interface ReviewCommitLinks {
 	resolve(hashes: readonly string[]): Promise<ResolvedHashes>;

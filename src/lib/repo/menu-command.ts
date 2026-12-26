@@ -1,8 +1,8 @@
-import { onAppEvent } from "./app-event.js";
-import { reportErrorToast } from "./error-report.js";
-import type { EventPayloads } from "./event-payloads.js";
-import { keyInDialog } from "./keyboard.js";
-import { isUpdateFrozen } from "./update-freeze.js";
+import { onAppEvent } from "../app-event.js";
+import { reportErrorToast } from "../error-report.js";
+import type { EventPayloads } from "../event-payloads.js";
+import { keyInDialog } from "../keyboard.js";
+import { isUpdateFrozen } from "../update-freeze.js";
 
 export function onMenuCommand(
 	{

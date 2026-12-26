@@ -13,7 +13,7 @@ import {
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { ReviewRenaming } from "../../lib/review/review-renaming.svelte.js";
 import { reviewTitle } from "../../lib/review/review-title.js";
-import { selectOnOpen } from "../../lib/select-on-open.js";
+import { selectOnOpen } from "../../lib/review/select-on-open.js";
 import { singleClick } from "../../lib/single-click.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import Button from "../../lib/ui/Button.svelte";

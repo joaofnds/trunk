@@ -1,5 +1,5 @@
 <script lang="ts">
-import LazyView from "../../components/LazyView.svelte";
+import LazyView from "../../components/repo/LazyView.svelte";
 import type Button from "../../lib/ui/Button.svelte";
 
 let { load }: { load: () => Promise<{ default: typeof Button }> } = $props();

@@ -243,7 +243,7 @@ variant there.
 ### Tooltips
 
 Text that explains a control, or spells out a name cut short, shows in the app's
-own tooltip (`src/lib/tooltips.ts`) and never in the browser's `title`, whose delay
+own tooltip (`src/lib/tooltip/tooltips.ts`) and never in the browser's `title`, whose delay
 cannot be shortened and which a keyboard never opens. A primitive takes the text as
 `tooltip`. An element a component writes itself carries it in `data-tooltip`, with
 `data-tooltip-shows="when-cut"` where it repeats a name in full, so a name that fits

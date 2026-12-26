@@ -1,6 +1,6 @@
 import type { ShownLines } from "../files/shown-file.js";
-import { keepRecent } from "../recent-entries.js";
 import type { Credits, LineAuthors } from "./line-author.js";
+import { keepRecent } from "./recent-entries.js";
 
 export class RememberedLineAuthors implements LineAuthors {
 	readonly #authors: LineAuthors;

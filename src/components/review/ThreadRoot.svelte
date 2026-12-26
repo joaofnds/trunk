@@ -3,9 +3,9 @@ import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { tick } from "svelte";
 import type { Thread } from "../../lib/command-replies.js";
-import type { DraftText } from "../../lib/draft-text.svelte.js";
 import { externalLinks } from "../../lib/external-links.js";
 import { markup } from "../../lib/markup.js";
+import type { DraftText } from "../../lib/review/draft-text.svelte.js";
 import { editThread } from "../../lib/review/review-comment-actions.js";
 import {
 	linkCommitReferences,

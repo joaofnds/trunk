@@ -1,8 +1,8 @@
 import type { Delivery } from "../command-arguments.js";
 import type { Draft, ReviewId } from "../command-replies.js";
-import { DraftText } from "../draft-text.svelte.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { CapturedLines } from "./diff-anchor.js";
+import { DraftText } from "./draft-text.svelte.js";
 
 export type CommentAction = Delivery | "cancel";
 

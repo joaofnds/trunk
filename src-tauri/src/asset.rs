@@ -73,7 +73,7 @@ const ENCODED: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'~');
 
 static IMAGE_TYPES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../src/lib/image-types.json"))
+    serde_json::from_str(include_str!("../../src/lib/diff/image-types.json"))
         .expect("the image type table is a JSON object of strings")
 });
 

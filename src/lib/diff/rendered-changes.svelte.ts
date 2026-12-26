@@ -1,9 +1,9 @@
 import { onDestroy } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { itemAt } from "../item-at.js";
-import { RowFlash } from "../row-flash.svelte.js";
 import type { Scheduler } from "../scheduler.js";
 import { adjacentStop, type StopJump } from "./diff-nav.js";
+import { RowFlash } from "./row-flash.svelte.js";
 
 export class RenderedChanges {
 	viewport: HTMLElement | null = null;

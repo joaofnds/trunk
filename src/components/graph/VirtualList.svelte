@@ -1,7 +1,7 @@
 <script lang="ts" generics="TItem">
 import { type Snippet, untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
-import { distanceInto, rowsWithin } from "../lib/uniform-rows.js";
+import { distanceInto, rowsWithin } from "../../lib/uniform-rows.js";
 
 const BUFFER_ROWS = 20;
 const LOAD_AHEAD_ROWS = 50;

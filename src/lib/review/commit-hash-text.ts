@@ -1,4 +1,4 @@
-import type { ResolvedHashes } from "./commit-hash-lookups.js";
+import type { ResolvedHashes } from "../commit-hash-lookups.js";
 
 const COMMIT_HASH = /(?<!\w)[a-f\d]{4,40}(?!\w)/gi;
 

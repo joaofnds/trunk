@@ -1,8 +1,8 @@
 import { render, within } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { recordScrolls } from "../__tests__/helpers/scroll-recorder.js";
-import { stubVirtualListLayout } from "../__tests__/helpers/virtual-list-layout.js";
+import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
+import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import VirtualList from "./VirtualList.svelte";
 
 const VIEWPORT = 200;

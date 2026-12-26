@@ -1,6 +1,6 @@
 import type { Thread } from "../command-replies.js";
-import type { DraftText } from "../draft-text.svelte.js";
 import type { CommentTallies } from "./comment-tallies.js";
+import type { DraftText } from "./draft-text.svelte.js";
 import type { ReviewComments } from "./review-comments.svelte.js";
 import type { ThreadEditorSession } from "./review-editors.svelte.js";
 import type { ReviewFilter } from "./review-filter.js";

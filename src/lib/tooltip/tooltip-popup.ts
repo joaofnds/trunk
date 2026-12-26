@@ -1,4 +1,4 @@
-import type { Scheduler } from "./scheduler.js";
+import type { Scheduler } from "../scheduler.js";
 import { tooltipPlace } from "./tooltip-place.js";
 
 export class TooltipPopup {

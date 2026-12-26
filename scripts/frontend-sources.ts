@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path/posix";
+import { dirname, join } from "node:path/posix";
 import { parse } from "svelte/compiler";
 import { blanked, withoutComments } from "./source-text.js";
 
@@ -12,6 +12,13 @@ export function sourcesUnder(root: string): Map<string, string> {
 			.filter((path) => !/\.(test|types)\.ts$|(^|\/)__tests__\//.test(path))
 			.map((path) => [path, readFileSync(join(root, path), "utf8")]),
 	);
+}
+
+export const NO_FEATURE = "";
+
+/** The feature that `path`, such as `lib/diff/rows.ts`, belongs to. */
+export function featureOf(path: string): string {
+	return dirname(path).split("/").slice(1).join("/");
 }
 
 export function codeOf(

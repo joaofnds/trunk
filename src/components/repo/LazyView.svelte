@@ -1,7 +1,7 @@
 <script lang="ts" generics="View extends Component<never>">
 import { type Component, type Snippet, tick, untrack } from "svelte";
-import Button from "../lib/ui/Button.svelte";
-import PaneMessage from "../lib/ui/PaneMessage.svelte";
+import Button from "../../lib/ui/Button.svelte";
+import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 
 let {
 	load,

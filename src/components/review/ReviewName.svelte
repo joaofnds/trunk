@@ -2,7 +2,7 @@
 import type { Review } from "../../lib/command-replies.js";
 import { ReviewRenaming } from "../../lib/review/review-renaming.svelte.js";
 import { reviewTitle } from "../../lib/review/review-title.js";
-import { selectOnOpen } from "../../lib/select-on-open.js";
+import { selectOnOpen } from "../../lib/review/select-on-open.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import TextField from "../../lib/ui/TextField.svelte";
 import ReviewTitle from "./ReviewTitle.svelte";

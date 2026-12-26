@@ -1,4 +1,4 @@
-import type { Scheduler } from "./scheduler.js";
+import type { Scheduler } from "../scheduler.js";
 
 const FLASH_MS = 600;
 export const FLASH_DURATION = `${FLASH_MS}ms`;

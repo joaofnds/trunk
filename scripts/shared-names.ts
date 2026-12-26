@@ -1,6 +1,6 @@
 import { dirname, join } from "node:path/posix";
 import ts from "typescript";
-import { codeOf } from "./frontend-sources.js";
+import { codeOf, featureOf, NO_FEATURE } from "./frontend-sources.js";
 
 interface KnownName {
 	readonly name: string;
@@ -30,12 +30,6 @@ export function sharedNames(sources: ReadonlyMap<string, string>): string[] {
 
 function placesOf(uses: readonly KnownName[]): string[] {
 	return Array.from(new Set(uses.map(({ declaredIn }) => declaredIn))).sort();
-}
-
-const NO_FEATURE = "";
-
-function featureOf(path: string): string {
-	return dirname(path).split("/").slice(1).join("/");
 }
 
 function namesIn(path: string, { code }: { readonly code: string }) {

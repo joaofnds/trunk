@@ -16,7 +16,7 @@ re-derive wrongly.
 | `src/lib/scroll/scroll-pan.ts` | `Pan` and `announcePan`, for an offset a component keeps itself. |
 | `src/lib/app-services.ts` | Wires the tracker once, at startup. |
 | `src/lib/scroll/scroll-sync.ts` | Mirrors one scroller's `scrollLeft` onto others: the commit list's header follows its rows through it, and the rendered diff's split columns pan as one. |
-| `src/components/VirtualList.svelte` | Sizes a virtual list's content, which decides whether a pane has anything to scroll at all. |
+| `src/components/graph/VirtualList.svelte` | Sizes a virtual list's content, which decides whether a pane has anything to scroll at all. |
 
 ## Why the native scrollbar is hidden
 

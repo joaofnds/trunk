@@ -8,7 +8,7 @@ import type {
 import {
 	type MessageMatch,
 	messageMatches,
-} from "../../lib/commit-message-find.js";
+} from "../../lib/commit/commit-message-find.js";
 import type { FileKey } from "../../lib/files/file-status.js";
 import { findScope } from "../../lib/find-scope.js";
 import { itemAt } from "../../lib/item-at.js";

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { BODY_CLAMP_LINES } from "../../src/lib/commit-body-clamp.js";
+import { BODY_CLAMP_LINES } from "../../src/lib/commit/commit-body-clamp.js";
 import {
 	scrollsVertically,
 	verticalScrollersAround,

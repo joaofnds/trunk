@@ -4,8 +4,8 @@ import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import {
 	BODY_CLAMP_LINES,
 	bodyOverflows,
-} from "../../lib/commit-body-clamp.js";
-import type { MessageMatch } from "../../lib/commit-message-find.js";
+} from "../../lib/commit/commit-body-clamp.js";
+import type { MessageMatch } from "../../lib/commit/commit-message-find.js";
 import { findScope } from "../../lib/find-scope.js";
 import { lastItem } from "../../lib/item-at.js";
 import Button from "../../lib/ui/Button.svelte";

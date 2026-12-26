@@ -1,12 +1,12 @@
 <script lang="ts">
-import { inertWhile } from "../../lib/inert-while.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
+import { inertWhile } from "../../lib/repo/inert-while.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
 import Splitter from "../../lib/ui/Splitter.svelte";
 import FileHistoryPanel from "../history/FileHistoryPanel.svelte";
-import LazyView from "../LazyView.svelte";
 import BranchSidebar from "../sidebar/BranchSidebar.svelte";
+import LazyView from "./LazyView.svelte";
 import type { repoPanels } from "./repo-panels.js";
 
 interface Props {
