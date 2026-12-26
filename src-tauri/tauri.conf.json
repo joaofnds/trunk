@@ -5,7 +5,7 @@
   "identifier": "com.joaofnds.trunk",
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDA1QURBMjA2ODVGRThBOEYKUldTUGl2NkZCcUt0QlpBVGZTUFY3UWlFZ0VyakYwVVdCUjFNd29UUFdmcGVEUkRCSldIT0wzWHgK",
       "requireSignedVersion": true
     }
   },

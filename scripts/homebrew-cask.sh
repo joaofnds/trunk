@@ -49,6 +49,7 @@ cask "$2" do
   desc "Desktop Git GUI"
   homepage "https://github.com/joaofnds/trunk"
 
+  auto_updates true
   depends_on macos: :ventura
 
   app "Trunk.app"
