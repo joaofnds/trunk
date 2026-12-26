@@ -108,6 +108,14 @@ mod the_path_of_an_image {
     }
 
     #[test]
+    fn keeps_a_backslash_in_the_document_folder_as_part_of_its_name() {
+        assert_eq!(
+            at_head("a\\b/README.md").path_of("logo.png"),
+            "a\\b/logo.png"
+        );
+    }
+
+    #[test]
     fn stays_as_written_beside_a_document_at_the_root() {
         assert_eq!(at_head("README.md").path_of("logo.png"), "logo.png");
     }

@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use comrak::nodes::{AstNode, NodeValue};
 use percent_encoding::percent_decode_str;
 use trunk_git::blob_reader::RevSpec;
@@ -40,10 +38,7 @@ impl Document<'_> {
     }
 
     pub(super) fn path_of(&self, url: &str) -> String {
-        let folder = Path::new(self.path)
-            .parent()
-            .map(|folder| folder.to_string_lossy().replace('\\', "/"))
-            .unwrap_or_default();
+        let folder = self.path.rsplit_once('/').map_or("", |(folder, _)| folder);
         let address = url
             .split_once(['?', '#'])
             .map_or(url, |(address, _)| address);
