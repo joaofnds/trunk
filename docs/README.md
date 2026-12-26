@@ -78,11 +78,6 @@ color token.
 | [decisions/2026-10-09-release-builds-restore-a-daily-dependency-cache.md](decisions/2026-10-09-release-builds-restore-a-daily-dependency-cache.md) | Why a daily job saves the dependency cache that release builds restore. |
 | [decisions/2026-09-04-release-builds-compile-cold.md](decisions/2026-09-04-release-builds-compile-cold.md) | Why release builds once compiled without a cache, which the 2026-10-09 record replaced. |
 
-## Known issues
-
-[known-issues/](known-issues/) holds open bugs that are reproduced and understood but not yet
-fixed, one file each. Delete the file when the fix lands.
-
 ## Testing
 
 | Doc | What it answers |
