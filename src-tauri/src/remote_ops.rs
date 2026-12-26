@@ -123,6 +123,7 @@ impl RemoteOps {
 
     /// A user operation still waiting for a background fetch is the one cancelled, and the
     /// fetch it waits for runs on.
+    #[must_use = "the process runs on until it is stopped, which the caller does once the lock is free"]
     pub fn cancel(&mut self, path: &RepoPath) -> Option<ProcessGroup> {
         let mut waiter_cancelled = false;
         for waiter in self.waiters.values_mut() {
@@ -149,6 +150,7 @@ impl RemoteOps {
 
     /// An operation the user started is left to finish, since stopping a pull partway can
     /// leave a rebase half done.
+    #[must_use = "the process runs on until it is stopped, which the caller does once the lock is free"]
     pub(crate) fn cancel_background(&mut self, path: &RepoPath) -> Option<ProcessGroup> {
         let operation = self.operations.values_mut().find(|operation| {
             operation.path == *path && operation.kind == OperationKind::Background

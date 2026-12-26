@@ -46,7 +46,7 @@ fn cancelling_does_not_admit_a_new_operation_before_the_old_one_exits() {
     let mut running = RemoteOps::default();
     running.reserve_background(repo()).unwrap();
 
-    running.cancel(repo().path);
+    let _ = running.cancel(repo().path);
     let next = running.reserve_foreground(repo());
 
     assert_eq!(next.unwrap_err().code, Code::OpInProgress);
