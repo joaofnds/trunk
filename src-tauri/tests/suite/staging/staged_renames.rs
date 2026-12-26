@@ -38,7 +38,8 @@ fn an_edit_shown_before_a_rename_cannot_unstage_the_move() {
         ctx.repo_path().join("new.txt"),
     )
     .unwrap();
-    ctx.stage_files(&["two.txt", "new.txt"]).unwrap();
+    ctx.stage_file("two.txt").unwrap();
+    ctx.stage_file("new.txt").unwrap();
 
     let result = ctx.unstage_shown_hunk("two.txt", &shown);
 

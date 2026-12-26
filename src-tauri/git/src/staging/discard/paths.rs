@@ -191,3 +191,6 @@ const TRACKED_WORKTREE_CHANGE: Status = Status::WT_MODIFIED
     .union(Status::WT_DELETED)
     .union(Status::WT_RENAMED)
     .union(Status::WT_TYPECHANGE);
+
+#[cfg(all(test, unix))]
+mod tests;

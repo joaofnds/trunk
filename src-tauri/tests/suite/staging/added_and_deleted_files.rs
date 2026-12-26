@@ -1,10 +1,6 @@
-#[cfg(target_os = "macos")]
-use trunk_git::error::Code;
 #[cfg(unix)]
 use trunk_git::test_repo::make_executable;
 
-#[cfg(target_os = "macos")]
-use crate::staging::fixtures::editor::{open_draft, save_again};
 use crate::staging::fixtures::files::committed;
 use crate::staging::fixtures::index::staged_paths;
 
@@ -96,21 +92,4 @@ fn discarding_the_hunk_of_an_untracked_file_deletes_it() {
     ctx.discard_hunk("scratch.txt", 0).unwrap();
 
     assert!(!file.exists(), "the untracked file is gone");
-}
-
-#[cfg(target_os = "macos")]
-#[test]
-fn discarding_an_untracked_hunk_preserves_an_open_editors_next_save() {
-    let ctx = committed("README.md", "hello\n");
-    let path = ctx.repo_path().join("draft.txt");
-    let editor = open_draft(&path, "shown\n");
-
-    let result = ctx.discard_hunk("draft.txt", 0);
-    save_again(editor);
-
-    assert_eq!(result.unwrap_err().code, Code::LineApplyFailed);
-    assert_eq!(std::fs::read(&path).unwrap(), b"shown\nlater\n");
-
-    ctx.discard_hunk("draft.txt", 0).unwrap();
-    assert!(!path.exists());
 }

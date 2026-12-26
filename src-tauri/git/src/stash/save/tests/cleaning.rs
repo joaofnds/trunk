@@ -7,7 +7,7 @@ use crate::stash::save_staged;
 use crate::stash::tests::fixture::newest;
 #[cfg(unix)]
 use crate::test_repo::HeldMode;
-use crate::test_repo::histories::one_commit;
+use crate::test_repo::histories::{one_commit, with_a_file_marked_intent_to_add};
 use crate::test_repo::{TestRepository, leave_out, stage, stage_removal};
 
 #[test]
@@ -19,6 +19,18 @@ fn puts_a_staged_deletion_back() {
 
     repository.assert_file_content("file.txt", "hello");
     repository.assert_status_clean();
+}
+
+#[test]
+fn leaves_a_file_marked_intent_to_add_as_it_was() {
+    let repository = with_a_file_marked_intent_to_add("new.txt");
+    stage(&repository.repo(), &[("file.txt", "staged edit")]);
+
+    save_staged(&repository.repo(), "wip").unwrap();
+
+    repository.assert_file_content("file.txt", "hello");
+    repository.assert_file_content("new.txt", "new");
+    assert_eq!(repository.changed_paths().unstaged, ["new.txt"]);
 }
 
 #[test]

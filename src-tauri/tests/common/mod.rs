@@ -10,4 +10,3 @@ pub(crate) mod rendered_threads;
 #[cfg(unix)]
 pub(crate) mod serve;
 pub(crate) mod snapshots;
-pub(crate) mod submodules;

@@ -6,7 +6,7 @@ use crate::error::{Code, TrunkError};
 use crate::stash::save_staged;
 use crate::stash::tests::fixture::stashes;
 use crate::test_repo::TestRepository;
-use crate::test_repo::histories::one_commit;
+use crate::test_repo::histories::{one_commit, with_a_file_marked_intent_to_add};
 
 fn refusal(repository: &TestRepository) -> TrunkError {
     save_staged(&repository.repo(), "wip").unwrap_err()
@@ -40,6 +40,15 @@ fn refuses_unstaged_changes_alone_and_leaves_them() {
     assert_eq!(stashes(&repository), []);
     assert_eq!(repository.changed_paths(), before);
     repository.assert_file_content("file.txt", "unstaged edit");
+}
+
+#[test]
+fn refuses_a_file_marked_intent_to_add_alone() {
+    let repository = with_a_file_marked_intent_to_add("new.txt");
+
+    let refused = refusal(&repository);
+
+    assert_eq!(refused.code, Code::NothingToStash);
 }
 
 #[test]

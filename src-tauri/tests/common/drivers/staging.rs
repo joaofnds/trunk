@@ -21,29 +21,6 @@ impl TestContext {
         staging::unstage_paths(&self.repo(), &[file_path])
     }
 
-    pub(crate) fn discard_file(&self, file_path: &str) -> Result<(), TrunkError> {
-        staging::discard_paths(&self.repo(), &[file_path])
-    }
-
-    pub(crate) fn discard_files(&self, file_paths: &[&str]) -> Result<(), TrunkError> {
-        let paths: Vec<String> = file_paths
-            .iter()
-            .map(std::string::ToString::to_string)
-            .collect();
-        staging::discard_paths(&self.repo(), &paths)
-    }
-
-    pub(crate) fn discard_all(&self) -> Result<(), TrunkError> {
-        let shown = self.get_status()?.unstaged;
-        let paths: Vec<&str> = shown.iter().map(|file| file.path.text.as_str()).collect();
-        self.discard_all_of(&paths)
-    }
-
-    pub(crate) fn discard_all_of(&self, confirmed: &[&str]) -> Result<(), TrunkError> {
-        let paths: Vec<String> = confirmed.iter().map(|path| (*path).to_owned()).collect();
-        staging::discard_all(&self.repo(), &paths)
-    }
-
     pub(crate) fn shown_unstaged_hunk(&self, file_path: &str, hunk_index: u32) -> ShownHunk {
         self.shown_unstaged_hunk_with_options(file_path, hunk_index, &DiffRequestOptions::default())
     }
@@ -296,22 +273,6 @@ impl TestContext {
             LineSelection::Lines(line_indices),
             options,
         )
-    }
-
-    pub(crate) fn stage_files(&self, file_paths: &[&str]) -> Result<(), TrunkError> {
-        let paths: Vec<String> = file_paths
-            .iter()
-            .map(std::string::ToString::to_string)
-            .collect();
-        staging::stage_paths(&self.repo(), &paths, user_git::command)
-    }
-
-    pub(crate) fn unstage_files(&self, file_paths: &[&str]) -> Result<(), TrunkError> {
-        let paths: Vec<String> = file_paths
-            .iter()
-            .map(std::string::ToString::to_string)
-            .collect();
-        staging::unstage_paths(&self.repo(), &paths)
     }
 }
 

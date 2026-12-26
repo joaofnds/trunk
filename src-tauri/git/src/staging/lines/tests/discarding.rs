@@ -9,6 +9,7 @@ use super::on_disk::{index_paths, staged_text, write_executable};
 use crate::diff::{DiffRequestOptions, Origin};
 use crate::error::Code;
 use crate::staging::{LineSelection, discard_lines};
+use crate::status::{WorkingTree, working_tree};
 use crate::test_repo::{code, commit_files, fixture, replace_with_a_directory};
 
 #[test]
@@ -39,6 +40,47 @@ fn discarding_a_hunk_takes_its_lines_alone_out_of_the_working_tree() {
             staged_text(&repo, "a")
         ),
         (numbered(&[29]), numbered(&[]))
+    );
+}
+
+#[test]
+fn discarding_the_only_hunk_of_a_file_git_writes_with_other_line_endings_leaves_it_unchanged() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("one\ntwo\n"))]);
+    repo.config()
+        .unwrap()
+        .set_bool("core.autocrlf", true)
+        .unwrap();
+    fs::write(dir.path().join("a"), "one\nedited\n").unwrap();
+    let shown = unstaged_hunk(&repo, "a", 0);
+
+    discard_hunk(&repo, "a", &shown).unwrap();
+
+    assert_eq!(
+        (
+            fs::read_to_string(dir.path().join("a")).unwrap(),
+            working_tree(&repo).unwrap()
+        ),
+        ("one\r\ntwo\r\n".to_owned(), WorkingTree::default())
+    );
+}
+
+#[test]
+fn discarding_a_hunk_leaves_the_files_whose_names_the_name_would_match_as_a_pattern() {
+    let (dir, repo) = fixture();
+    commit_files(
+        &repo,
+        &[("a[1]", Some("committed\n")), ("a1", Some("committed\n"))],
+    );
+    fs::write(dir.path().join("a[1]"), "edited\n").unwrap();
+    fs::write(dir.path().join("a1"), "edited\n").unwrap();
+    let shown = unstaged_hunk(&repo, "a[1]", 0);
+
+    discard_hunk(&repo, "a[1]", &shown).unwrap();
+
+    assert_eq!(
+        ["a[1]", "a1"].map(|name| fs::read_to_string(dir.path().join(name)).unwrap()),
+        ["committed\n", "edited\n"]
     );
 }
 

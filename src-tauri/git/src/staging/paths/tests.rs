@@ -301,6 +301,16 @@ fn staging_a_name_that_is_not_utf8_leaves_the_file_whose_name_reads_the_same() {
     assert_eq!(repository.paths_staged_over_head(), [READS_THE_SAME]);
 }
 
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn staging_an_untracked_name_that_is_not_utf8_leaves_the_file_whose_name_reads_the_same() {
+    let repository = lookalikes::both_untracked();
+
+    super::stage_paths(&repository.repo(), &[NOT_UTF8], git_process::on_path).unwrap();
+
+    assert_eq!(repository.changed_paths().unstaged, [READS_THE_SAME]);
+}
+
 #[test]
 fn staging_waits_for_another_writer_and_keeps_what_it_staged() {
     let repository = one_commit();

@@ -1,6 +1,6 @@
 #[cfg(unix)]
 use super::git;
-use super::{TestRepository, stage};
+use super::{TestRepository, mark_intent_to_add, stage};
 use crate::commit_id::CommitId;
 
 pub(crate) fn one_commit() -> TestRepository {
@@ -8,6 +8,15 @@ pub(crate) fn one_commit() -> TestRepository {
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
         .build()
+}
+
+/// As [`one_commit`], with `name` in the working tree and git knowing it by name alone.
+pub(crate) fn with_a_file_marked_intent_to_add(name: &str) -> TestRepository {
+    let repository = one_commit();
+    repository.write(name, "new");
+    mark_intent_to_add(&repository.repo(), name);
+
+    repository
 }
 
 /// `file.txt` in the first commit and `second.txt` in the second, the one HEAD is on.

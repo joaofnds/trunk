@@ -1,5 +1,6 @@
 use trunk_git::error::Code;
 use trunk_git::status::Change;
+use trunk_git::test_repo::mark_intent_to_add;
 
 use crate::common::context::TestContext;
 
@@ -99,6 +100,20 @@ fn a_new_file_is_untracked_until_it_is_staged() {
         (staged.status, staged.untracked),
         (Some(Change::New), false)
     );
+}
+
+#[test]
+fn a_file_marked_intent_to_add_is_a_new_file() {
+    let ctx = TestContext::builder()
+        .with_file("README.md", "hello")
+        .with_commit("Initial commit")
+        .build();
+    std::fs::write(ctx.repo_path().join("new.txt"), "one\n").unwrap();
+    mark_intent_to_add(&ctx.repo(), "new.txt");
+
+    let file = ctx.diff_unstaged("new.txt").unwrap();
+
+    assert_eq!(file.status, Some(Change::New));
 }
 
 #[test]

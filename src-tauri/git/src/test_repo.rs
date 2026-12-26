@@ -21,6 +21,8 @@ mod linked_worktrees;
 mod locks;
 #[cfg(all(test, unix))]
 pub(crate) mod lookalikes;
+#[cfg(all(test, target_os = "macos"))]
+mod open_editor;
 mod other_writer;
 #[cfg(unix)]
 mod program;
@@ -32,6 +34,7 @@ mod session;
 #[cfg(all(test, unix))]
 mod signing;
 mod staged;
+#[cfg(test)]
 mod submodules;
 mod waiting;
 #[cfg(test)]
@@ -65,6 +68,8 @@ pub(crate) use git::git_that_stops;
 pub(crate) use held_branch::HeldBranch;
 #[cfg(unix)]
 pub use hooks::{LeftRunning, PausedHook, RecordingMergeDriver};
+#[cfg(all(test, target_os = "macos"))]
+pub(crate) use open_editor::OpenEditor;
 pub use other_writer::{commit_what_is_staged, stage_path, unstage_everything};
 #[cfg(unix)]
 pub use program::write_program;
