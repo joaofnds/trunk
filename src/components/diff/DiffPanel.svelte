@@ -63,7 +63,7 @@ interface Props {
 	history: DiffHistory | null;
 }
 
-let {
+const {
 	diff,
 	openAt,
 	onclose,

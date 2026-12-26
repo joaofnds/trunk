@@ -23,7 +23,7 @@ interface Props {
 	onclose(): void;
 }
 
-let { focused, diffPreferences, machineGrouping, onclose }: Props = $props();
+const { focused, diffPreferences, machineGrouping, onclose }: Props = $props();
 
 const SECTIONS = [
 	{

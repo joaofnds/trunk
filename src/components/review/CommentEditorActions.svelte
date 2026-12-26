@@ -26,7 +26,7 @@ interface Props {
 	onsubmit: (delivery: Delivery) => void;
 }
 
-let {
+const {
 	draft,
 	variant,
 	batch,

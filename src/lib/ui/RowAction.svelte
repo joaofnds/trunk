@@ -24,7 +24,7 @@ interface Props
 	tooltip?: string;
 }
 
-let {
+const {
 	tone = "subtle",
 	size = "target",
 	tooltip,

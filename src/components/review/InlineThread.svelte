@@ -30,8 +30,15 @@ interface Props {
 	attachment?: RangeAttachment | undefined;
 }
 
-let { thread, repoPath, editor, folds, virtualized, split, attachment }: Props =
-	$props();
+const {
+	thread,
+	repoPath,
+	editor,
+	folds,
+	virtualized,
+	split,
+	attachment,
+}: Props = $props();
 
 const rangeLabel = $derived(attachment ? diffLabel(thread, { split }) : null);
 </script>

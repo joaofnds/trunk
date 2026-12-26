@@ -46,6 +46,7 @@ import {
 } from "./__tests__/helpers/markup-guards/source-files.js";
 import { staticStyleDirectives } from "./__tests__/helpers/markup-guards/static-styles.js";
 import { textareasOnLabelLeading } from "./__tests__/helpers/markup-guards/textarea-leading.js";
+import { unchangedLets } from "./__tests__/helpers/markup-guards/unchanged-lets.js";
 import {
 	movesWithoutReducedForm,
 	ungatedTransitions,
@@ -357,6 +358,13 @@ describe("markup classes", () => {
 		"%s holds still for a user who asked for less motion (docs/design-system.md, Tokens)",
 		(file) => {
 			expect(movesWithoutReducedForm(stylesOf(file))).toBe(false);
+		},
+	);
+
+	it.each(components)(
+		"%s declares with let only what it assigns, so a prop cannot part from what its parent passes",
+		(file) => {
+			expect(unchangedLets(sourceOf(file))).toEqual([]);
 		},
 	);
 });

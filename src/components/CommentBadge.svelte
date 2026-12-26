@@ -12,7 +12,7 @@ interface Props {
 	tally: ReviewTally | null | undefined;
 }
 
-let { tally }: Props = $props();
+const { tally }: Props = $props();
 
 const pills = $derived(tallyEntries(tally));
 </script>

@@ -19,7 +19,7 @@ interface Props {
 	keysActOn: KeysActOn;
 }
 
-let { thread, repoPath, draft, virtualized, keysActOn }: Props = $props();
+const { thread, repoPath, draft, virtualized, keysActOn }: Props = $props();
 
 let editor: ReturnType<typeof CommentEditor> | undefined = $state();
 

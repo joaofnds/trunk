@@ -9,7 +9,7 @@ interface Props {
 	actions?: Snippet | undefined;
 }
 
-let { tone, children, cause, actions }: Props = $props();
+const { tone, children, cause, actions }: Props = $props();
 
 const FRAME =
 	"flex h-full min-h-0 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto p-4 text-center text-body text-text-muted";

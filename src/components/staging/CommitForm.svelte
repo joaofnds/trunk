@@ -29,7 +29,7 @@ interface Props {
 	session: CommitFormSession;
 }
 
-let { repoPath, stagedCount, showStagedCount, session }: Props = $props();
+const { repoPath, stagedCount, showStagedCount, session }: Props = $props();
 const submission = new CommitFormSubmission({
 	repository: () => repoPath,
 	session: () => session,

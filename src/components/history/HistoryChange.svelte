@@ -9,7 +9,7 @@ interface Props {
 	change: FileChange;
 }
 
-let { change }: Props = $props();
+const { change }: Props = $props();
 
 const WHAT = "flex min-w-0 flex-col";
 const LEAD = "lead flex min-w-0 items-baseline gap-x-2";

@@ -16,7 +16,7 @@ interface Props {
 	actions: Snippet | undefined;
 }
 
-let { layout, item, index, grip, mark, actions }: Props = $props();
+const { layout, item, index, grip, mark, actions }: Props = $props();
 
 const given = $derived(layout.given);
 const numbers = $derived.by((): LineNumber[] => {

@@ -1,7 +1,7 @@
 <script lang="ts">
 import Keycap from "../../lib/ui/Keycap.svelte";
 
-let {
+const {
 	keys,
 }: {
 	keys: readonly [readonly string[], string][];

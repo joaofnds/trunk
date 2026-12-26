@@ -6,7 +6,7 @@ interface Props {
 	hidden: boolean;
 }
 
-let { hidden }: Props = $props();
+const { hidden }: Props = $props();
 </script>
 
 {#if hidden}

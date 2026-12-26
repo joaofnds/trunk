@@ -14,7 +14,7 @@ interface Props {
 	split: boolean;
 }
 
-let { item, repoPath, threads, activeRangeThreadId, split }: Props = $props();
+const { item, repoPath, threads, activeRangeThreadId, split }: Props = $props();
 
 const others = $derived(
 	item.threads.filter((thread) => !item.attachedRanges?.has(thread.id)),

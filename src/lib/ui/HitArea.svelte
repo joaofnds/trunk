@@ -18,7 +18,7 @@ interface Props
 	shape?: HitAreaShape;
 }
 
-let { type = "button", cursor, shape, children, ...rest }: Props = $props();
+const { type = "button", cursor, shape, children, ...rest }: Props = $props();
 
 const BASE = "flex items-center size-full text-start pointer-events-auto";
 

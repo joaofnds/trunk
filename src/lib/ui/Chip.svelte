@@ -23,7 +23,7 @@ interface LabelChip {
 	readonly children: Snippet;
 }
 
-let {
+const {
 	variant = "button",
 	tone = "accent",
 	truncate = false,

@@ -23,7 +23,7 @@ interface Props {
 	keysActive: boolean;
 }
 
-let {
+const {
 	visit,
 	read,
 	repoPath,

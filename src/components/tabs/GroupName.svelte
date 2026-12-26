@@ -1,5 +1,5 @@
 <script lang="ts">
-let { name }: { name: string } = $props();
+const { name }: { name: string } = $props();
 </script>
 
 <span class="group-name truncate">{name}</span>

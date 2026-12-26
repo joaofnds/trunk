@@ -24,7 +24,7 @@ interface Props {
 	children: Snippet;
 }
 
-let {
+const {
 	label,
 	count,
 	filteredFrom,
@@ -45,7 +45,7 @@ function toggle() {
 	else ontoggle();
 }
 
-let allHidden = $derived(groupState === "all");
+const allHidden = $derived(groupState === "all");
 </script>
 
 {#snippet actions()}

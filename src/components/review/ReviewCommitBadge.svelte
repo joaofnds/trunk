@@ -10,7 +10,7 @@ interface Props {
 	hash: string;
 }
 
-let { hash }: Props = $props();
+const { hash }: Props = $props();
 const shown = $derived(shortOid(hash));
 const commitLinks = reviewCommitLinks();
 </script>

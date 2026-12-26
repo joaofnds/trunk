@@ -6,7 +6,7 @@ interface Props
 	readonly tooltip?: string | undefined;
 }
 
-let {
+const {
 	type = "button",
 	tabindex = 0,
 	tooltip,

@@ -7,7 +7,7 @@ interface Props {
 	muted?: boolean;
 }
 
-let { status, muted = false }: Props = $props();
+const { status, muted = false }: Props = $props();
 
 const badge = $derived(STATUS_BADGES[status]);
 </script>

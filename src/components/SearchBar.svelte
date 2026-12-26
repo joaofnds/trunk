@@ -15,7 +15,7 @@ interface Props {
 	onclose: () => void;
 }
 
-let { finder, placeholder, placement, onclose }: Props = $props();
+const { finder, placeholder, placement, onclose }: Props = $props();
 
 const count = $derived.by(() => {
 	if (finder.text === "" || finder.searching) return "";

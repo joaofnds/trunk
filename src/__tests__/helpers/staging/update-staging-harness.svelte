@@ -5,7 +5,7 @@ import type { UpdatePreparation } from "../../../lib/updates/updates-lifecycle.j
 import StagingOnTree from "./staging-on-tree.svelte";
 import { stagingPanelProps } from "./staging-props.js";
 
-let { preparation }: { preparation: UpdatePreparation } = $props();
+const { preparation }: { preparation: UpdatePreparation } = $props();
 provideUpdatePreparation(untrack(() => preparation));
 </script>
 

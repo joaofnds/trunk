@@ -6,7 +6,7 @@ interface Props {
 	open: boolean;
 }
 
-let { open }: Props = $props();
+const { open }: Props = $props();
 </script>
 
 {#if open}

@@ -18,7 +18,7 @@ interface Props {
 	keysActOn: KeysActOn;
 }
 
-let { thread, repoPath, keysActOn }: Props = $props();
+const { thread, repoPath, keysActOn }: Props = $props();
 
 interface StateAction {
 	readonly next: ThreadState;

@@ -9,7 +9,7 @@ interface Props {
 	tone?: ChipTone;
 }
 
-let { name, tone = "accent" }: Props = $props();
+const { name, tone = "accent" }: Props = $props();
 
 const Glyph = $derived(tone === "lane" ? Laptop : GitBranch);
 </script>

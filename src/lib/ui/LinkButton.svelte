@@ -17,7 +17,7 @@ interface Props
 	tooltip?: string;
 }
 
-let {
+const {
 	tone = "inherit",
 	mono = false,
 	truncate = false,

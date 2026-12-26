@@ -22,7 +22,8 @@ interface Props {
 	onchoose: () => void;
 }
 
-let { id, choice, machines, selected, onhighlight, onchoose }: Props = $props();
+const { id, choice, machines, selected, onhighlight, onchoose }: Props =
+	$props();
 
 const clock = getMinuteClock();
 

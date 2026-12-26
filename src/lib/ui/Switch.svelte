@@ -7,7 +7,7 @@ interface Props {
 	onchange?(on: boolean): void;
 }
 
-let {
+const {
 	checked,
 	label,
 	disabled = false,

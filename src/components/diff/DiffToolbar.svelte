@@ -37,7 +37,7 @@ interface Props {
 	backLabel: string | null;
 }
 
-let {
+const {
 	navigation,
 	shown,
 	preferences,

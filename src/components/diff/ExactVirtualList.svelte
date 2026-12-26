@@ -31,7 +31,7 @@ interface Props {
 	over: Snippet<[ArrayLike<number>]>;
 }
 
-let {
+const {
 	items,
 	rangeEdgeAt,
 	heights: rowHeights,

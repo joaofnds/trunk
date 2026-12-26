@@ -11,7 +11,7 @@ interface Props {
 	windowed: boolean;
 }
 
-let { lines, spans, showInvisibles, windowed }: Props = $props();
+const { lines, spans, showInvisibles, windowed }: Props = $props();
 </script>
 
 {#each lines as line, i}

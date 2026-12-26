@@ -3,7 +3,7 @@ import { type Component, type Snippet, tick, untrack } from "svelte";
 import Button from "../../lib/ui/Button.svelte";
 import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 
-let {
+const {
 	load,
 	label,
 	children,

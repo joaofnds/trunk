@@ -11,7 +11,7 @@ interface Props {
 	context: HunkContext | undefined;
 }
 
-let { header, index, context }: Props = $props();
+const { header, index, context }: Props = $props();
 
 const gap = $derived(context?.controls(index));
 const range = $derived(header.match(/^@@ [^@]+ @@/)?.[0] ?? header);

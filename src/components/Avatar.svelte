@@ -7,7 +7,7 @@ interface Props {
 	tone?: "neutral" | "author";
 }
 
-let { name, size = 18, tone = "neutral" }: Props = $props();
+const { name, size = 18, tone = "neutral" }: Props = $props();
 </script>
 
 <span

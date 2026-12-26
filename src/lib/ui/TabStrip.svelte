@@ -3,7 +3,7 @@ import type { HTMLAttributes } from "svelte/elements";
 
 type Props = Omit<HTMLAttributes<HTMLDivElement>, "class" | "style" | "role">;
 
-let { children, ...rest }: Props = $props();
+const { children, ...rest }: Props = $props();
 
 const BASE =
 	"flex h-control shrink-0 rounded border-2 border-transparent bg-bg " +

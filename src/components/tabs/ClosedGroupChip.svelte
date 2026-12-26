@@ -14,7 +14,7 @@ interface Props {
 	onmenu: (event: MouseEvent) => void;
 }
 
-let { group, slotKey, tabindex, onreopen, onmenu }: Props = $props();
+const { group, slotKey, tabindex, onreopen, onmenu }: Props = $props();
 
 const name = $derived(groupName(group));
 </script>

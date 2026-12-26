@@ -4,7 +4,7 @@ import type { ConnectionStanding } from "../../lib/machines/machine-connections.
 import StatusDot from "../../lib/ui/StatusDot.svelte";
 
 /** How the machine stands, null while it is connected. */
-let { standing }: { standing: ConnectionStanding | null } = $props();
+const { standing }: { standing: ConnectionStanding | null } = $props();
 
 const TONES: Record<Exclude<ConnectionStanding["tone"], "busy">, string> = {
 	attention: "text-warning",

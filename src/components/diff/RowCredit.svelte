@@ -14,7 +14,7 @@ interface Props {
 	onbefore: (author: LineAuthor) => void;
 }
 
-let { credit, row, rowTops, end, onopen, onbefore }: Props = $props();
+const { credit, row, rowTops, end, onopen, onbefore }: Props = $props();
 
 const scheduler = getScheduler();
 

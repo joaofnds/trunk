@@ -15,7 +15,7 @@ interface Props {
 	hunks: DiffHunks;
 }
 
-let { place, diffKind, takesComments, hunks }: Props = $props();
+const { place, diffKind, takesComments, hunks }: Props = $props();
 
 const selected = $derived(hunks.selection.isIn(place));
 const lineCount = $derived(selected ? hunks.selection.lines.size : 0);

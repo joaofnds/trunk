@@ -20,7 +20,7 @@ interface Props {
 	error: string | null;
 }
 
-let { onopen, opening, error }: Props = $props();
+const { onopen, opening, error }: Props = $props();
 
 let openRow: HTMLDivElement;
 

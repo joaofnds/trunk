@@ -11,7 +11,7 @@ interface Props {
 	enabled: boolean;
 }
 
-let { source, subject, enabled }: Props = $props();
+const { source, subject, enabled }: Props = $props();
 let open = $derived.by(() => {
 	void subject;
 	void enabled;

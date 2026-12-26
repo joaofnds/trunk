@@ -11,7 +11,7 @@ interface Props {
 	card: ComponentProps<typeof PanelThread>;
 }
 
-let { visibility, card }: Props = $props();
+const { visibility, card }: Props = $props();
 
 // A context is set once, at mount, so the first visibility is the only one.
 provideReviewVisibility(untrack(() => visibility));

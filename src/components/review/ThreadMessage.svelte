@@ -13,7 +13,7 @@ interface Props {
 	children: Snippet;
 }
 
-let { channel, createdAt, pending, actions, children }: Props = $props();
+const { channel, createdAt, pending, actions, children }: Props = $props();
 </script>
 
 <div

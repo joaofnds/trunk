@@ -12,7 +12,7 @@ interface Props {
 	action?: Snippet | undefined;
 }
 
-let { tone, children, more, action }: Props = $props();
+const { tone, children, more, action }: Props = $props();
 
 const FRAME = "flex flex-col gap-1 text-callout text-text-muted";
 const SILENT = "sr-only";

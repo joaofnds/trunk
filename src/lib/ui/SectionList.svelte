@@ -18,7 +18,7 @@ interface Props {
 	onselect(section: Section): void;
 }
 
-let { label, sections, selected, onselect }: Props = $props();
+const { label, sections, selected, onselect }: Props = $props();
 
 let list: HTMLDivElement | undefined = $state();
 

@@ -4,7 +4,7 @@ let segmenter: Intl.Segmenter | undefined;
 </script>
 
 <script lang="ts">
-let {
+const {
 	text,
 	positions,
 	offset = 0,

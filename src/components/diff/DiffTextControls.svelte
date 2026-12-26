@@ -11,7 +11,7 @@ interface Props {
 	onwordwrapchange: (wrap: boolean) => void;
 }
 
-let {
+const {
 	showInvisibles,
 	wordWrap,
 	fixedPitch,

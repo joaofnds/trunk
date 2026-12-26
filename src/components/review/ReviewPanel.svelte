@@ -58,7 +58,7 @@ interface Props {
 	windowFocused: boolean;
 }
 
-let {
+const {
 	repoPath,
 	reviewComments,
 	onjump,

@@ -11,7 +11,7 @@ interface Props {
 	onclose: () => void;
 }
 
-let { names, start, onclose }: Props = $props();
+const { names, start, onclose }: Props = $props();
 
 const BAR =
 	"flex min-h-bar shrink-0 items-center gap-2 py-1 pl-3 pr-1 shadow-hairline";

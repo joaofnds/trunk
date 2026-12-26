@@ -20,7 +20,7 @@ interface Props {
 	onclosefind: () => boolean;
 }
 
-let { summary, body, oid, match, onfind, onclosefind }: Props = $props();
+const { summary, body, oid, match, onfind, onclosefind }: Props = $props();
 let region: HTMLElement;
 export function focusMessage() {
 	region.focus({ preventScroll: true });
@@ -69,8 +69,8 @@ function measureBody(node: HTMLElement) {
 		},
 	};
 }
-let bodyExpandable = $derived(bodyOverflows(body, renderedLines));
-let bodyClamped = $derived(
+const bodyExpandable = $derived(bodyOverflows(body, renderedLines));
+const bodyClamped = $derived(
 	bodyExpandable && !bodyExpanded && match?.part !== "body",
 );
 </script>

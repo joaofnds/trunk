@@ -10,7 +10,7 @@ interface Props {
 	lit: boolean;
 }
 
-let { item, view, lit }: Props = $props();
+const { item, view, lit }: Props = $props();
 </script>
 
 <fieldset

@@ -14,7 +14,7 @@ interface Props {
 	onpull: () => void;
 }
 
-let { repoPath, disabled, remoteState, onpull }: Props = $props();
+const { repoPath, disabled, remoteState, onpull }: Props = $props();
 const statusId = $props.id();
 const fetchStatus = $derived(autofetchSummary(remoteState.autofetch));
 const pulling = $derived(

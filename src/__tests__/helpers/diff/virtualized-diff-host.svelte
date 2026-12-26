@@ -26,7 +26,7 @@ interface Props {
 	onready: (vd: VirtualizedDiff) => void;
 }
 
-let {
+const {
 	layout,
 	file,
 	wordWrap,

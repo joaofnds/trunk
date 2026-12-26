@@ -10,7 +10,7 @@ interface Props {
 	words: HistoryWords;
 }
 
-let { visit, words }: Props = $props();
+const { visit, words }: Props = $props();
 
 const BESIDE_ROWS = "px-3";
 const ALONE = "flex flex-1 items-center justify-center px-3 py-6";

@@ -9,7 +9,7 @@ interface Props {
 	createdAt: number;
 }
 
-let { channel, createdAt }: Props = $props();
+const { channel, createdAt }: Props = $props();
 
 const clock = getMinuteClock();
 </script>

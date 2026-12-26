@@ -22,7 +22,7 @@ type Props = Omit<HTMLButtonAttributes, "class" | "style" | "role" | "title"> &
 		readonly selected: boolean;
 	};
 
-let {
+const {
 	variant = "strip",
 	selected,
 	tooltip,

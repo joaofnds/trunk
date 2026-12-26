@@ -37,7 +37,7 @@ interface Props
 	tooltip?: string;
 }
 
-let {
+const {
 	variant = "inset",
 	role,
 	selected,

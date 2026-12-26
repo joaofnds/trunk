@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 
-let { label, children }: { label: string; children: Snippet } = $props();
+const { label, children }: { label: string; children: Snippet } = $props();
 </script>
 
 <fieldset

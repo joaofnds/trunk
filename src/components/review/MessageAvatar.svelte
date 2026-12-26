@@ -8,7 +8,7 @@ interface Props {
 	size?: "md" | "sm";
 }
 
-let { channel, size = "md" }: Props = $props();
+const { channel, size = "md" }: Props = $props();
 
 const BOX =
 	"message-avatar inline-flex shrink-0 items-center justify-center select-none";

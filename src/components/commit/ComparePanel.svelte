@@ -34,7 +34,7 @@ interface Props {
 	ontreeviewtoggle: () => void;
 }
 
-let {
+const {
 	base,
 	repoPath,
 	onfilehistory,

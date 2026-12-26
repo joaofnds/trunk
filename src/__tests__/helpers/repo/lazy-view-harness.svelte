@@ -2,7 +2,7 @@
 import LazyView from "../../../components/repo/LazyView.svelte";
 import type Button from "../../../lib/ui/Button.svelte";
 
-let { load }: { load: () => Promise<{ default: typeof Button }> } = $props();
+const { load }: { load: () => Promise<{ default: typeof Button }> } = $props();
 </script>
 
 <LazyView {load} label="editor">

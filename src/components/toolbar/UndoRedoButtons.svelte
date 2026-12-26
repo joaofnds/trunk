@@ -11,7 +11,7 @@ interface Props {
 	shownHeadOid: string | null;
 }
 
-let { repoPath, shownHeadOid }: Props = $props();
+const { repoPath, shownHeadOid }: Props = $props();
 
 const steps = new RepoUndo(
 	{ repoPath: () => repoPath, shownHeadOid: () => shownHeadOid },

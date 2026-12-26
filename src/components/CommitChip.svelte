@@ -8,7 +8,7 @@ interface Props {
 	oid: string;
 }
 
-let { oid }: Props = $props();
+const { oid }: Props = $props();
 </script>
 
 <Chip tooltip="Copy SHA" onclick={() => copySha(oid)}

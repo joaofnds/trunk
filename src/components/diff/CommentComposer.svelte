@@ -39,7 +39,7 @@ interface Props {
 	activeReview: Pick<Review, "id" | "title" | "pending_count"> | null;
 }
 
-let {
+const {
 	target,
 	captured,
 	repoPath,

@@ -36,7 +36,7 @@ interface Props {
 	picks: MergePicksStore;
 }
 
-let {
+const {
 	diffPreferences,
 	keysActive,
 	repoPath,

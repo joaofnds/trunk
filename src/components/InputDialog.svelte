@@ -14,7 +14,7 @@ interface Props {
 	confirmLabel: string;
 }
 
-let { title, fields, onsubmit, oncancel, confirmLabel }: Props = $props();
+const { title, fields, onsubmit, oncancel, confirmLabel }: Props = $props();
 
 const formId = $props.id();
 

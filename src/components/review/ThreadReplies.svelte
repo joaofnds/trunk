@@ -31,7 +31,7 @@ interface Props {
 	ondelete: (id: ReplyId) => void;
 }
 
-let { thread, repoPath, editor, searchQuery, virtualized, ondelete }: Props =
+const { thread, repoPath, editor, searchQuery, virtualized, ondelete }: Props =
 	$props();
 
 const visibility = reviewVisibility();

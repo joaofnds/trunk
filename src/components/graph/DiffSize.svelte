@@ -9,7 +9,7 @@ interface Props {
 	stat: DiffStat | undefined;
 }
 
-let { stat }: Props = $props();
+const { stat }: Props = $props();
 
 const bar = $derived(
 	stat

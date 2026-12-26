@@ -34,7 +34,7 @@ type Props = Omit<
 	readonly busy?: boolean | undefined;
 };
 
-let {
+const {
 	variant = "secondary",
 	size = "md",
 	icon = false,

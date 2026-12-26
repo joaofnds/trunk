@@ -11,7 +11,7 @@ interface Props {
 	change: StateChange;
 }
 
-let { change }: Props = $props();
+const { change }: Props = $props();
 
 const clock = getMinuteClock();
 </script>

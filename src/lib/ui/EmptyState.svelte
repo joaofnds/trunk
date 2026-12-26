@@ -8,7 +8,7 @@ interface Props {
 	actions?: Snippet | undefined;
 }
 
-let { icon, title, children, actions }: Props = $props();
+const { icon, title, children, actions }: Props = $props();
 
 const headingId = $props.id();
 </script>

@@ -21,7 +21,7 @@ interface Props {
 	safeEnd?: boolean;
 }
 
-let {
+const {
 	commentCount,
 	oncomment,
 	history,

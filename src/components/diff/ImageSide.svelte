@@ -8,7 +8,7 @@ interface Props {
 	size: number | null;
 }
 
-let { label, url, size }: Props = $props();
+const { label, url, size }: Props = $props();
 
 type Drawn =
 	| {

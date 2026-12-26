@@ -24,7 +24,7 @@ interface Props {
 	isLoading: boolean;
 }
 
-let {
+const {
 	node,
 	depth,
 	expanded,
@@ -37,9 +37,9 @@ let {
 	isLoading,
 }: Props = $props();
 
-let fileCount = $derived(countFiles(node.children));
+const fileCount = $derived(countFiles(node.children));
 
-let commentTally = $derived(tallyInSubtree(node.children, commentTallies));
+const commentTally = $derived(tallyInSubtree(node.children, commentTallies));
 
 // WebKit leaves a clicked button unfocused, and the focus is what sends Enter
 // and Space to this directory instead of to the list's cursor.

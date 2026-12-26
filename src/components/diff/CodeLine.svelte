@@ -43,7 +43,7 @@ interface Props {
 	showsCredit: boolean;
 }
 
-let {
+const {
 	layout,
 	row,
 	half,

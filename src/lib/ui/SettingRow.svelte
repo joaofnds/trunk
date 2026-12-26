@@ -9,7 +9,7 @@ interface Props {
 	status?: Snippet;
 }
 
-let { label, detail, leading, control, status }: Props = $props();
+const { label, detail, leading, control, status }: Props = $props();
 
 const ROW = "flex flex-col gap-2 py-3";
 const LINE = "flex items-start gap-3";

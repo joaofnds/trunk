@@ -11,7 +11,7 @@ interface Props {
 	onfocus: () => void;
 }
 
-let { wip, onfocus }: Props = $props();
+const { wip, onfocus }: Props = $props();
 
 const PLACEHOLDER = "// WIP";
 // The name starts with the text the label shows, so a user who reads it out to

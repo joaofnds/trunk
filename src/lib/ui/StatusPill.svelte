@@ -10,7 +10,7 @@ interface Props {
 	children: Snippet;
 }
 
-let { tone = "neutral", children }: Props = $props();
+const { tone = "neutral", children }: Props = $props();
 
 const FRAME =
 	"inline-flex items-center gap-1 shrink-0 h-control-sm pl-1 pr-2 rounded-full border font-sans text-small whitespace-nowrap";

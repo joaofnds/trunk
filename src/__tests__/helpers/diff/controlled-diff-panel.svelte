@@ -29,7 +29,7 @@ type Props = Omit<DiffPanelProps, AppOwned | "diff" | "review"> &
 		readonly review?: Partial<DiffReview>;
 	};
 
-let {
+const {
 	contentMode: suppliedContentMode = "hunk",
 	oncontentmodechange,
 	diffPreferences: suppliedPreferences,

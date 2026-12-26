@@ -12,7 +12,7 @@ interface Props {
 	awaiting: string | null;
 }
 
-let { oid, onclose, steps, awaiting }: Props = $props();
+const { oid, onclose, steps, awaiting }: Props = $props();
 
 const short = $derived(shortOid(oid));
 const connections = machineConnections();

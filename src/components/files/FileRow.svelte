@@ -22,7 +22,7 @@ interface Props {
 	commentTally: ReviewTally | null;
 }
 
-let {
+const {
 	file,
 	role,
 	isLoading,

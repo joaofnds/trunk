@@ -6,7 +6,7 @@ interface Props {
 	children: Snippet;
 }
 
-let { title, children }: Props = $props();
+const { title, children }: Props = $props();
 
 const headingId = $props.id();
 

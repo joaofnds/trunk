@@ -21,7 +21,7 @@ interface Props {
 	onretry: () => void;
 }
 
-let { answer, onopen, onbefore, onretry }: Props = $props();
+const { answer, onopen, onbefore, onretry }: Props = $props();
 
 const clock = getMinuteClock();
 

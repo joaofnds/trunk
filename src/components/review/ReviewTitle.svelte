@@ -5,7 +5,7 @@ interface Props {
 	title: string;
 }
 
-let { title }: Props = $props();
+const { title }: Props = $props();
 </script>
 
 {#each titleRuns(title) as run, i (i)}

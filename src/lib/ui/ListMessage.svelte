@@ -8,7 +8,7 @@ interface Props {
 	children: Snippet | undefined;
 }
 
-let { id, children }: Props = $props();
+const { id, children }: Props = $props();
 
 const LINE = "px-3 py-2 text-callout text-text-muted wrap-anywhere";
 const SILENT = "sr-only";

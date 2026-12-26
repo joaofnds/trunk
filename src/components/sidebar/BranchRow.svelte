@@ -23,7 +23,7 @@ interface Props {
 	ontogglevisibility: (() => void) | undefined;
 }
 
-let {
+const {
 	name,
 	kind,
 	isHead,
@@ -46,7 +46,7 @@ function rowTone(): RowTone {
 	return "plain";
 }
 
-let tone = $derived(rowTone());
+const tone = $derived(rowTone());
 
 function openMenu(e: MouseEvent) {
 	e.preventDefault();

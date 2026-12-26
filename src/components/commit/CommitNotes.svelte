@@ -20,7 +20,7 @@ interface Props {
 	review: CommitReview;
 }
 
-let { repoPath, commitOid, review }: Props = $props();
+const { repoPath, commitOid, review }: Props = $props();
 
 const folds = new ThreadFolds();
 const filter = $derived(review.filter);

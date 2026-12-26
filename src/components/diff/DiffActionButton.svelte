@@ -26,7 +26,7 @@ interface Props {
 	disabledReason?: string | undefined;
 }
 
-let {
+const {
 	action,
 	label,
 	onclick,

@@ -19,7 +19,7 @@ interface LabelBadge {
 	readonly children: Snippet;
 }
 
-let {
+const {
 	variant = "button",
 	tone = "plain",
 	type = "button",

@@ -42,7 +42,7 @@ interface Props {
 	commentTallies: TallyMap;
 }
 
-let {
+const {
 	label,
 	files,
 	treeMode,

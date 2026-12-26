@@ -17,7 +17,7 @@ interface Props {
 	repoPath: string;
 }
 
-let {
+const {
 	file,
 	ignoreWhitespace,
 	onshowwhitespace,

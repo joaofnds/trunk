@@ -14,7 +14,7 @@ type Props = Omit<
 	readonly children: Snippet;
 };
 
-let { variant = "menu", children, ...rest }: Props = $props();
+const { variant = "menu", children, ...rest }: Props = $props();
 
 const SURFACE = "rounded border border-border bg-surface-raised text-text";
 const VARIANTS: Record<PopoverVariant, string> = {

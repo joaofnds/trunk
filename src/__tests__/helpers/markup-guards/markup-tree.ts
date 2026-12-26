@@ -3,7 +3,7 @@ import type { AST } from "svelte/compiler";
 import { lineAt } from "../../../../scripts/source-text.js";
 
 export type Node = Record<string, unknown>;
-const isNode = (value: unknown): value is Node =>
+export const isNode = (value: unknown): value is Node =>
 	typeof value === "object" && value !== null && "type" in value;
 
 export function descendants(tree: unknown, type: string): Node[] {

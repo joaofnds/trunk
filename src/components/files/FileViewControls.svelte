@@ -6,7 +6,7 @@ import List from "@lucide/svelte/icons/list";
 import type { DirectoryExpansion } from "../../lib/files/file-tree-expansion.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 
-let {
+const {
 	treeMode,
 	expansion,
 	onsetexpanded,

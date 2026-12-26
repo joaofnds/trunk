@@ -4,7 +4,7 @@ import { provideUpdatePreparation } from "../../../lib/updates/updates-context.j
 import type { UpdatePreparation } from "../../../lib/updates/updates-lifecycle.js";
 import RepoView from "./controlled-repo-view.svelte";
 
-let {
+const {
 	preparation,
 	...props
 }: ComponentProps<typeof RepoView> & { preparation: UpdatePreparation } =

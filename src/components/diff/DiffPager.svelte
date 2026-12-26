@@ -11,7 +11,7 @@ interface Props {
 	onstep: DiffNav["step"];
 }
 
-let { position, contentMode, onstep }: Props = $props();
+const { position, contentMode, onstep }: Props = $props();
 
 const stop = $derived(contentMode === "hunk" ? "hunk" : "change");
 </script>

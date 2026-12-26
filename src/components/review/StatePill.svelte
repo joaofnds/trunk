@@ -27,7 +27,7 @@ type Props =
 	| { readonly state: "orphaned"; readonly reason: string }
 	| { readonly review: ReviewState };
 
-let props: Props = $props();
+const props: Props = $props();
 
 const glyph = $derived("state" in props ? props.state : null);
 const shown = $derived("state" in props ? props.state : props.review);

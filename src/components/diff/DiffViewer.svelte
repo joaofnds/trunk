@@ -67,7 +67,7 @@ interface Props {
 	refreshToken: number;
 }
 
-let {
+const {
 	children,
 	activeMatch,
 	contentMode,

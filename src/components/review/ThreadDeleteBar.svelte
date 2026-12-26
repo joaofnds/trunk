@@ -6,7 +6,7 @@ interface Props {
 	oncancel: () => void;
 }
 
-let { onconfirm, oncancel }: Props = $props();
+const { onconfirm, oncancel }: Props = $props();
 </script>
 
 <div

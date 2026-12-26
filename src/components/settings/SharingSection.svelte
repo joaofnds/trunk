@@ -25,7 +25,7 @@ interface Props {
 	oncopy(command: string): void;
 }
 
-let { current, underway, trouble, onstep, oncopy }: Props = $props();
+const { current, underway, trouble, onstep, oncopy }: Props = $props();
 
 const LABEL = "Share this Mac's repositories";
 

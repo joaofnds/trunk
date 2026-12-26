@@ -8,7 +8,7 @@ interface Props {
 	summary: string;
 }
 
-let { summary }: Props = $props();
+const { summary }: Props = $props();
 
 const parsed = $derived(parseSummary(summary));
 </script>

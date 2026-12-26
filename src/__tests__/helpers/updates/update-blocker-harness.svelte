@@ -5,7 +5,7 @@ import MessageEditor from "../../../components/repo/MessageEditor.svelte";
 import { provideUpdatePreparation } from "../../../lib/updates/updates-context.js";
 import type { UpdatePreparation } from "../../../lib/updates/updates-lifecycle.js";
 
-let {
+const {
 	preparation,
 	kind,
 }: { preparation: UpdatePreparation; kind: "input" | "message" } = $props();

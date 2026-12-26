@@ -10,7 +10,7 @@ interface Props {
 	counted: string;
 }
 
-let { count, tone, counted }: Props = $props();
+const { count, tone, counted }: Props = $props();
 </script>
 
 <span

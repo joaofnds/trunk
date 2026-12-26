@@ -18,7 +18,7 @@ interface MarkRadio {
 	readonly type?: never;
 }
 
-let {
+const {
 	variant = "button",
 	checked,
 	tooltip,

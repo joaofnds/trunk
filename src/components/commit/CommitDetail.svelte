@@ -49,7 +49,7 @@ interface Props {
 	review: CommitReview;
 }
 
-let {
+const {
 	commitDetail,
 	stat,
 	files,
@@ -82,7 +82,7 @@ function openMessageFind() {
 	messageFind?.openFind();
 }
 
-let fileCommentTallies = $derived(
+const fileCommentTallies = $derived(
 	fileTalliesForOid(review.tallies.byFile, commitDetail.oid),
 );
 

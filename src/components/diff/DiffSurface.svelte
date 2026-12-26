@@ -26,7 +26,7 @@ interface Props {
 	row: Snippet<[DiffRow, number]>;
 }
 
-let { pane, layout, row }: Props = $props();
+const { pane, layout, row }: Props = $props();
 
 const { given, view } = $derived(layout);
 const credit = $derived(

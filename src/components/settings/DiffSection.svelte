@@ -8,7 +8,7 @@ interface Props {
 	preferences: DiffPreferences;
 }
 
-let { preferences }: Props = $props();
+const { preferences }: Props = $props();
 
 const LINE_CREDIT = "Show who changed the line you're on";
 </script>

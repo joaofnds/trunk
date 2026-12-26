@@ -29,7 +29,7 @@ interface Props {
 	onbefore: (author: LineAuthor) => void;
 }
 
-let { column, cell, names, atTop, width, onopen, onbefore }: Props = $props();
+const { column, cell, names, atTop, width, onopen, onbefore }: Props = $props();
 
 const clock = getMinuteClock();
 

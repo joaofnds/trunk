@@ -66,7 +66,7 @@ interface Props {
 	reviewComments: Pick<ReviewComments, "oids" | "activeReviewId">;
 }
 
-let {
+const {
 	repoPath,
 	pages,
 	remoteState,

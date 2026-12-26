@@ -31,7 +31,7 @@ interface Props {
 	fileHistory: FileHistoryToggle | null;
 }
 
-let {
+const {
 	shown,
 	markdown,
 	showsLines,

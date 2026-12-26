@@ -24,7 +24,7 @@ interface Props {
 	oncancel(): void;
 }
 
-let {
+const {
 	status,
 	busy,
 	frozen,

@@ -24,7 +24,7 @@ interface Props {
 	onclose: (event: MouseEvent) => void;
 }
 
-let {
+const {
 	tab,
 	dirty,
 	label,

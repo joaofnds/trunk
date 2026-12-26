@@ -23,7 +23,7 @@ interface Props {
 	ondelete: () => void;
 }
 
-let { thread, repoPath, draft, virtualized, ondelete }: Props = $props();
+const { thread, repoPath, draft, virtualized, ondelete }: Props = $props();
 
 const commitLinks = reviewCommitLinks();
 let editor: ReturnType<typeof CommentEditor> | undefined = $state();

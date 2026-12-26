@@ -9,7 +9,7 @@ interface Props {
 	collapsed: boolean;
 }
 
-let { thread, collapsed }: Props = $props();
+const { thread, collapsed }: Props = $props();
 
 const clock = getMinuteClock();
 

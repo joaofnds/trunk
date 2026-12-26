@@ -21,7 +21,7 @@ interface Props {
 	onclose: () => void;
 }
 
-let {
+const {
 	group,
 	elements,
 	layout,

@@ -7,7 +7,7 @@ interface Props {
 	children: Snippet;
 }
 
-let { label, children }: Props = $props();
+const { label, children }: Props = $props();
 
 const FRAME = "px-1 text-callout text-text-muted";
 const SUMMARY =

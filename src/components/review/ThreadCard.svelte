@@ -35,7 +35,7 @@ interface Props extends HTMLAttributes<HTMLElement> {
 	excerpt?: Snippet;
 }
 
-let {
+const {
 	thread,
 	repoPath,
 	editor,

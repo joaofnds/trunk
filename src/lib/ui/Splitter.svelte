@@ -53,7 +53,7 @@ interface Fixed extends Shared {
 
 type Props = ClosingPane | Moving | Fixed;
 
-let {
+const {
 	variant,
 	fixed = false,
 	value,

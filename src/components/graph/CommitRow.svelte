@@ -35,7 +35,7 @@ interface Props {
 	messageScrollX: number;
 }
 
-let {
+const {
 	commit,
 	onselect,
 	oncontextmenu,

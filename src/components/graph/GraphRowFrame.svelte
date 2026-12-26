@@ -29,7 +29,7 @@ interface Props {
 	onfocus: () => void;
 }
 
-let {
+const {
 	selected,
 	standing,
 	mark,

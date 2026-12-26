@@ -30,7 +30,7 @@ interface Props {
 	reviewComments: ReviewComments;
 }
 
-let { repoPath, reviewComments }: Props = $props();
+const { repoPath, reviewComments }: Props = $props();
 
 const reviews = $derived(reviewComments.reviews.filter((r) => !r.archived));
 const archivedReviews = $derived(

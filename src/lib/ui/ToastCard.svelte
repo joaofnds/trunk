@@ -9,7 +9,12 @@ interface Props extends Omit<HTMLButtonAttributes, "class" | "style"> {
 	tone?: ToastTone;
 }
 
-let { tone = "neutral", type = "button", children, ...rest }: Props = $props();
+const {
+	tone = "neutral",
+	type = "button",
+	children,
+	...rest
+}: Props = $props();
 
 const BASE =
 	"block w-full max-h-dropdown-max overflow-y-auto text-left whitespace-pre-line wrap-anywhere px-4 py-2 rounded border text-body font-medium shadow-lg cursor-pointer " +

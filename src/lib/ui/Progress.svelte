@@ -7,7 +7,7 @@ interface Props {
 	shape?: "bar" | "ring";
 }
 
-let { value, label, shape = "bar" }: Props = $props();
+const { value, label, shape = "bar" }: Props = $props();
 
 const BAR =
 	"progress block h-1 w-full appearance-none overflow-clip rounded-full bg-muted-bg ring-1 ring-inset ring-border";

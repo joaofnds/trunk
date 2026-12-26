@@ -23,7 +23,7 @@ interface Props {
 	onjump: (thread: Thread) => void;
 }
 
-let {
+const {
 	thread,
 	repoPath,
 	editor,

@@ -20,7 +20,7 @@ interface Props {
 	oncancel: () => void;
 }
 
-let {
+const {
 	title,
 	label,
 	placeholder,

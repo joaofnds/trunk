@@ -10,7 +10,7 @@ interface Props {
 	origin: DiffOrigin;
 }
 
-let { marker, origin }: Props = $props();
+const { marker, origin }: Props = $props();
 </script>
 
 <span data-testid="marker-column" class="thread-marker-cell"

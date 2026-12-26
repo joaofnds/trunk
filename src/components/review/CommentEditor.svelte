@@ -38,7 +38,7 @@ interface Props {
 	hint?: Snippet | undefined;
 }
 
-let {
+const {
 	draft,
 	label,
 	fieldHint,

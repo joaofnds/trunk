@@ -9,7 +9,7 @@ import MergeWhitespaceWindow, {
 	MARKER_CHUNK,
 } from "./MergeWhitespaceWindow.svelte";
 
-let {
+const {
 	text,
 	showInvisibles,
 	trailingStart,

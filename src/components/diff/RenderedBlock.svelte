@@ -15,7 +15,7 @@ interface Props {
 	oncontextmenu: (event: MouseEvent, source: BlockSource) => void;
 }
 
-let { block, change, changes, oncontextmenu }: Props = $props();
+const { block, change, changes, oncontextmenu }: Props = $props();
 
 // A block is prose, not a control, so its context menu is a shortcut: the
 // keyboard reaches the same lines' history through the source view.

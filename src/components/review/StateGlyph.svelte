@@ -9,7 +9,7 @@ interface Props {
 	size: number;
 }
 
-let { state, size }: Props = $props();
+const { state, size }: Props = $props();
 </script>
 
 {#if state === "stale"}

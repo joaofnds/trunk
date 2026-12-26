@@ -16,7 +16,7 @@ interface Props {
 	onshowcommit: (commit: string) => void;
 }
 
-let { visit, uncommittedLabel, onshowcommit }: Props = $props();
+const { visit, uncommittedLabel, onshowcommit }: Props = $props();
 
 const PANEL = "history flex size-full min-h-0 flex-col bg-surface";
 const SCROLL = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-2";

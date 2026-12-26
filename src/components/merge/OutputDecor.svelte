@@ -10,7 +10,7 @@ interface Props {
 	scrollTop: number;
 }
 
-let { lines, seams, scrollTop }: Props = $props();
+const { lines, seams, scrollTop }: Props = $props();
 
 const numbered = $derived(lines.painted !== null);
 </script>

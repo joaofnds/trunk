@@ -13,7 +13,7 @@ interface Props {
 	onclose: (match: Match | undefined) => void;
 }
 
-let { placeholder, matches, onmatch, onclose }: Props = $props();
+const { placeholder, matches, onmatch, onclose }: Props = $props();
 let open = $state(false);
 let bar = $state<SearchBar>();
 const place = new FoundPlace<Match>((text) => (open ? matches(text) : []));

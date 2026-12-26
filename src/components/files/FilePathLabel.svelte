@@ -11,20 +11,20 @@ interface Props {
 	match?: PathMatch | undefined;
 }
 
-let { path, oldPath = null, tree = false, match }: Props = $props();
+const { path, oldPath = null, tree = false, match }: Props = $props();
 
 const style = getFileLabelStyle();
-let fullPath = $derived(!tree && style.current === "full-path");
-let current = $derived(splitFilePath(path));
-let previous = $derived(oldPath === null ? null : splitFilePath(oldPath));
-let moved = $derived(
+const fullPath = $derived(!tree && style.current === "full-path");
+const current = $derived(splitFilePath(path));
+const previous = $derived(oldPath === null ? null : splitFilePath(oldPath));
+const moved = $derived(
 	!fullPath && previous !== null && previous.directory !== current.directory,
 );
-let from = $derived(fullPath ? oldPath : previous?.name);
-let to = $derived(fullPath ? path : current.name);
-let title = $derived(oldPath === null ? path : `${oldPath} → ${path}`);
-let toOffset = $derived(path.length - to.length);
-let fromOffset = $derived(oldPath && from ? oldPath.length - from.length : 0);
+const from = $derived(fullPath ? oldPath : previous?.name);
+const to = $derived(fullPath ? path : current.name);
+const title = $derived(oldPath === null ? path : `${oldPath} → ${path}`);
+const toOffset = $derived(path.length - to.length);
+const fromOffset = $derived(oldPath && from ? oldPath.length - from.length : 0);
 
 function sharedPositions(shift: number) {
 	if (!match?.oldPath.length) return match?.path;
@@ -34,10 +34,10 @@ function sharedPositions(shift: number) {
 	return Array.from(positions).sort((a, b) => a - b);
 }
 
-let namePositions = $derived(
+const namePositions = $derived(
 	from === to ? sharedPositions(toOffset - fromOffset) : match?.path,
 );
-let directoryPositions = $derived(
+const directoryPositions = $derived(
 	previous && !moved ? sharedPositions(0) : match?.path,
 );
 

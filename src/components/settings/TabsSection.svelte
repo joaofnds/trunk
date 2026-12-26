@@ -8,7 +8,7 @@ interface Props {
 	machineGrouping: LoadedPreference<boolean>;
 }
 
-let { machineGrouping }: Props = $props();
+const { machineGrouping }: Props = $props();
 
 const LABEL = "Group each machine's tabs";
 </script>

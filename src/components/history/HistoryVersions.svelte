@@ -11,7 +11,7 @@ interface Props {
 	onshowcommit: (commit: string) => void;
 }
 
-let { visit, of, uncommittedRow, onshowcommit }: Props = $props();
+const { visit, of, uncommittedRow, onshowcommit }: Props = $props();
 
 const SECTION = "flex flex-col gap-1";
 const TITLE = "px-3 text-small font-medium text-text-muted";

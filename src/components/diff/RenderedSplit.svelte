@@ -15,7 +15,7 @@ interface Props {
 	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
 }
 
-let {
+const {
 	rows,
 	absentSide,
 	saysAbsent,

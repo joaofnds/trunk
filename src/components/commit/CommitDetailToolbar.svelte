@@ -18,7 +18,7 @@ interface Props {
 	children?: Snippet;
 }
 
-let { oid, shortOid, onclose, steps, children }: Props = $props();
+const { oid, shortOid, onclose, steps, children }: Props = $props();
 
 const place = $derived(steps?.shown ?? null);
 const newerOid = $derived(steps?.from?.newerOid ?? null);

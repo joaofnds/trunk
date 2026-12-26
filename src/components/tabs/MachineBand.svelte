@@ -10,7 +10,7 @@ interface Props {
 	repoPath: string;
 }
 
-let { repoPath }: Props = $props();
+const { repoPath }: Props = $props();
 const connections = machineConnections();
 
 interface Said {

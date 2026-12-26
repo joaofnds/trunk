@@ -33,7 +33,7 @@ interface Props {
 	onclose: () => void;
 }
 
-let {
+const {
 	group,
 	onrename,
 	onrecolor,

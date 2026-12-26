@@ -26,7 +26,7 @@ interface Props {
 	onclose: () => void;
 }
 
-let { openingName, hiddenFolders, onpick, onclose }: Props = $props();
+const { openingName, hiddenFolders, onpick, onclose }: Props = $props();
 
 let field = $state<HTMLInputElement | null>(null);
 let list = $state<PickerList>();

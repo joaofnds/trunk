@@ -18,7 +18,7 @@ interface Props {
 	onclose: () => void;
 }
 
-let { files, purpose, commentTallies, onselect, onclose }: Props = $props();
+const { files, purpose, commentTallies, onselect, onclose }: Props = $props();
 
 const WORDS: Record<
 	FinderPurpose,

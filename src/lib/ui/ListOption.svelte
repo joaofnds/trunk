@@ -28,7 +28,7 @@ interface MenuItem extends Shared {
 
 type Props = Option | MenuItem;
 
-let {
+const {
 	role = "option",
 	selected,
 	layout = "row",

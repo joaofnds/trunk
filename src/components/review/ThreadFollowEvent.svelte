@@ -10,7 +10,7 @@ interface Props {
 	follow: ThreadFollow;
 }
 
-let { follow }: Props = $props();
+const { follow }: Props = $props();
 
 const clock = getMinuteClock();
 </script>

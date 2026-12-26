@@ -13,8 +13,10 @@ interface Chunk {
 </script>
 
 <script lang="ts">
-let { text, children }: { text: string; children: Snippet<[number, number]> } =
-	$props();
+const {
+	text,
+	children,
+}: { text: string; children: Snippet<[number, number]> } = $props();
 
 // Offscreen chunks stay plain text so the browser lays out the same tabs,
 // bidi text and soft breaks. One observer serves every merge pane.

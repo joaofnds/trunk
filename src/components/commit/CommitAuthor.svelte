@@ -20,7 +20,7 @@ interface Props {
 	onjump: ((oid: string) => void) | null;
 }
 
-let {
+const {
 	authorName,
 	authorEmail,
 	authorTimestamp,
@@ -29,7 +29,7 @@ let {
 	onjump,
 }: Props = $props();
 
-let authorDate = $derived(dateTimeLabel(authorTimestamp));
+const authorDate = $derived(dateTimeLabel(authorTimestamp));
 
 function press(oid: string) {
 	if (onjump === null) void copySha(oid);

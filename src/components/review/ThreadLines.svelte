@@ -8,7 +8,7 @@ interface Props {
 	split: boolean;
 }
 
-let { thread, split }: Props = $props();
+const { thread, split }: Props = $props();
 
 const location = $derived(threadLocation(thread));
 </script>

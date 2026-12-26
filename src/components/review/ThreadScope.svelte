@@ -12,7 +12,7 @@ interface Props {
 	onjump: (thread: Thread) => void;
 }
 
-let { thread, jumpable, onjump }: Props = $props();
+const { thread, jumpable, onjump }: Props = $props();
 
 const location = $derived(threadLocation(thread));
 </script>

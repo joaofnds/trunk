@@ -10,7 +10,7 @@ interface Props {
 	tone: StatusDotTone;
 }
 
-let { tone }: Props = $props();
+const { tone }: Props = $props();
 
 const DOT = "inline-block size-2 shrink-0 rounded-full";
 const TONES: Record<StatusDotPaint, string> = {

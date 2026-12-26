@@ -38,7 +38,7 @@ interface Props {
 	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
 }
 
-let {
+const {
 	layoutMode,
 	selectedPath,
 	oldPath,

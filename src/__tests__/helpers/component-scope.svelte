@@ -5,7 +5,7 @@ interface Props {
 	init: () => void;
 }
 
-let { init }: Props = $props();
+const { init }: Props = $props();
 
 untrack(() => init());
 </script>

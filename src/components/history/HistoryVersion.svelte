@@ -19,7 +19,7 @@ interface Props {
 	onshowcommit: () => void;
 }
 
-let { change, selected, onfocus, onshow, onshowcommit }: Props = $props();
+const { change, selected, onfocus, onshow, onshowcommit }: Props = $props();
 
 const clock = getMinuteClock();
 

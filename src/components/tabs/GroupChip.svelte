@@ -22,7 +22,7 @@ interface Props {
 	onedit: () => void;
 }
 
-let {
+const {
 	group,
 	tabs,
 	machine,

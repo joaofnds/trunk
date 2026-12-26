@@ -14,7 +14,7 @@ interface Props {
 	picker: RecentPicker;
 }
 
-let { id, picker }: Props = $props();
+const { id, picker }: Props = $props();
 
 let listbox: HTMLDivElement;
 

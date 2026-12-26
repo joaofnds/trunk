@@ -1,7 +1,7 @@
 <script lang="ts">
 import { plural } from "../../lib/plural.js";
 
-let { lines }: { lines: number } = $props();
+const { lines }: { lines: number } = $props();
 </script>
 
 <div class="rendered-sep flex items-center gap-3 py-3 px-4 bg-bg">

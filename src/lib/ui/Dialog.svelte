@@ -51,7 +51,7 @@ interface Window extends Omit<Common, "oncancel"> {
 
 type Props = Modal | Anchored | Palette | Window;
 
-let {
+const {
 	title,
 	size = "sm",
 	variant = "modal",

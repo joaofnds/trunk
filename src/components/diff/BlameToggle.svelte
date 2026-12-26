@@ -11,7 +11,7 @@ interface Props {
 	onretry: () => void;
 }
 
-let { column, onchange, onretry }: Props = $props();
+const { column, onchange, onretry }: Props = $props();
 
 const open = $derived(column.file !== null);
 </script>

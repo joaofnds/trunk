@@ -22,7 +22,7 @@ interface Props {
 	hint?: Snippet | undefined;
 }
 
-let {
+const {
 	heading,
 	activeReview,
 	placeholder,

@@ -14,7 +14,7 @@ interface Props {
 	oncomment: () => void;
 }
 
-let {
+const {
 	shown,
 	takesComments,
 	ignoreWhitespace,

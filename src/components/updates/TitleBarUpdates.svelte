@@ -7,7 +7,7 @@ interface Props {
 	updates: AppUpdates;
 }
 
-let { updates }: Props = $props();
+const { updates }: Props = $props();
 
 const RETRY_LABEL = {
 	status: "Retry update status",
