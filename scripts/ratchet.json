@@ -67,7 +67,6 @@
 		"src/components/graph/CommitGraph.graph-panning.test.ts": 2,
 		"src/components/graph/CommitGraph.menu.test.ts": 3,
 		"src/components/graph/CommitGraph.message-panning.test.ts": 2,
-		"src/components/graph/CommitGraph.operations.test.ts": 1,
 		"src/components/graph/CommitGraph.page-depth.test.ts": 3,
 		"src/components/graph/CommitGraph.paging.test.ts": 5,
 		"src/components/graph/CommitGraph.rebuild.test.ts": 5,

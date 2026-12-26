@@ -2,6 +2,7 @@ import { screen } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
 import type { GraphCommit } from "../../lib/command-replies.js";
 import { graphOf, TWO_COMMITS } from "./graph-commits.js";
+import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 
 // jsdom scrolls nothing, and has neither method.
@@ -30,6 +31,12 @@ export class GraphHost extends RepositoryReadHost {
 	async openMenuOnRow(row: number): Promise<void> {
 		const rows = await screen.findAllByTestId("commit-row");
 		await this.openMenuOn(rows[row]);
+	}
+
+	async chooseOnRow(row: number, label: string): Promise<void> {
+		await this.openMenuOnRow(row);
+		await this.contextMenu.choose(label);
+		await repliesShown();
 	}
 
 	async openMenuOnPill(label: string): Promise<void> {

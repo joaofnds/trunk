@@ -6,7 +6,6 @@ import {
 } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	errorsShown,
 	toastsShown,
@@ -22,12 +21,6 @@ beforeEach(() => {
 	host.seedCommits([MAIN_TIP, FEATURE_TIP]);
 });
 
-async function chooseOnRow(row: number, label: string): Promise<void> {
-	await host.openMenuOnRow(row);
-	host.contextMenu.choose(label);
-	await repliesShown();
-}
-
 describe("cherry-picking a commit", () => {
 	it("reports no error when the pick stops on conflicts", async () => {
 		host.refuses("cherry_pick", {
@@ -36,7 +29,7 @@ describe("cherry-picking a commit", () => {
 		});
 		openGraph();
 
-		await chooseOnRow(FEATURE_ROW, "Cherry-pick");
+		await host.chooseOnRow(FEATURE_ROW, "Cherry-pick");
 
 		expect(errorsShown()).toEqual([]);
 	});
@@ -48,7 +41,7 @@ describe("cherry-picking a commit", () => {
 		});
 		openGraph();
 
-		await chooseOnRow(FEATURE_ROW, "Cherry-pick");
+		await host.chooseOnRow(FEATURE_ROW, "Cherry-pick");
 
 		expect(errorsShown()).toEqual(["bad object"]);
 	});
@@ -60,7 +53,7 @@ describe("cherry-picking a commit", () => {
 		});
 		openGraph();
 
-		await chooseOnRow(FEATURE_ROW, "Cherry-pick");
+		await host.chooseOnRow(FEATURE_ROW, "Cherry-pick");
 
 		expect(toastsShown()).toEqual([
 			{
@@ -77,7 +70,7 @@ describe("reverting a commit", () => {
 		host.seedResponse("revert_commit_begin", { message: "Revert default" });
 		openGraph({ onopenmessageeditor: editor.open });
 
-		await chooseOnRow(MAIN_ROW, "Revert");
+		await host.chooseOnRow(MAIN_ROW, "Revert");
 
 		expect(editor.opened).toEqual([
 			{ message: "Revert default", title: "Revert commit message" },
@@ -90,7 +83,7 @@ describe("reverting a commit", () => {
 		host.seedResponse("revert_continue", "committed");
 		openGraph({ onopenmessageeditor: editor.open });
 
-		await chooseOnRow(MAIN_ROW, "Revert");
+		await host.chooseOnRow(MAIN_ROW, "Revert");
 
 		expect(host.sent("revert_commit_begin")).toEqual([
 			{ path: "/test/repo", oid: MAIN_TIP.oid },
@@ -105,7 +98,7 @@ describe("reverting a commit", () => {
 		host.seedResponse("revert_commit_begin", { message: "Revert default" });
 		openGraph({ onopenmessageeditor: editor.open });
 
-		await chooseOnRow(MAIN_ROW, "Revert");
+		await host.chooseOnRow(MAIN_ROW, "Revert");
 
 		expect(host.commands).not.toContain("revert_continue");
 	});
@@ -118,7 +111,7 @@ describe("reverting a commit", () => {
 		});
 		openGraph();
 
-		await chooseOnRow(FEATURE_ROW, "Revert");
+		await host.chooseOnRow(FEATURE_ROW, "Revert");
 
 		expect(toastsShown()).toEqual([
 			{
@@ -134,7 +127,7 @@ describe("reverting a commit", () => {
 		host.seedResponse("revert_continue", "skipped");
 		openGraph({ onopenmessageeditor: editor.open });
 
-		await chooseOnRow(MAIN_ROW, "Revert");
+		await host.chooseOnRow(MAIN_ROW, "Revert");
 
 		expect(toastsShown()).toEqual([
 			{
@@ -152,7 +145,7 @@ describe("reverting a commit", () => {
 		});
 		openGraph();
 
-		await chooseOnRow(MAIN_ROW, "Revert");
+		await host.chooseOnRow(MAIN_ROW, "Revert");
 
 		expect(errorsShown()).toEqual([]);
 	});
@@ -167,7 +160,7 @@ describe("merging a branch", () => {
 		});
 		openGraph({ onopenmessageeditor: editor.open });
 
-		await chooseOnRow(FEATURE_ROW, "Merge feature into main");
+		await host.chooseOnRow(FEATURE_ROW, "Merge feature into main");
 
 		expect(editor.opened).toEqual([
 			{ message: "Merge default", title: "Merge commit message" },
@@ -183,7 +176,7 @@ describe("merging a branch", () => {
 		});
 		openGraph({ onopenmessageeditor: editor.open });
 
-		await chooseOnRow(FEATURE_ROW, "Merge feature into main");
+		await host.chooseOnRow(FEATURE_ROW, "Merge feature into main");
 
 		expect(host.sent("merge_branch_begin")).toEqual([
 			{ path: "/test/repo", branch: "refs/heads/feature" },
@@ -201,7 +194,7 @@ describe("merging a branch", () => {
 		host.seedResponse("merge_branch_begin", { kind });
 		openGraph({ onopenmessageeditor: editor.open });
 
-		await chooseOnRow(FEATURE_ROW, "Merge feature into main");
+		await host.chooseOnRow(FEATURE_ROW, "Merge feature into main");
 
 		expect(editor.opened).toEqual([]);
 		expect(host.commands).not.toContain("merge_continue");
