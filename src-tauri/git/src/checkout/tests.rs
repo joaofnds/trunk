@@ -2,7 +2,7 @@ use super::commit;
 use crate::error::Code;
 use crate::git_process::on_path;
 use crate::test_repo::histories::{TwoCommits, two_commits};
-use crate::test_repo::{stage, unstage_everything};
+use crate::test_repo::{stage, told_of_the_failed_hook, unstage_everything};
 
 #[test]
 fn detaches_head_at_the_commit() {
@@ -80,4 +80,17 @@ mod when_another_writer_runs_meanwhile {
 
         assert_eq!(repository.paths_staged_over_head(), Vec::<String>::new());
     }
+}
+
+#[test]
+fn the_commit_is_checked_out_when_the_post_checkout_hook_fails() {
+    let TwoCommits {
+        repository, first, ..
+    } = two_commits();
+    repository.fail_after_each_checkout();
+
+    let told = commit(&repository.repo(), first, on_path).unwrap_err();
+
+    assert_eq!(told, told_of_the_failed_hook());
+    assert_eq!(repository.id_of("HEAD"), first);
 }

@@ -89,3 +89,6 @@ fn tag_label(tag: Tag) -> RefLabel {
         color_index: 0,
     }
 }
+
+#[cfg(test)]
+mod tests;

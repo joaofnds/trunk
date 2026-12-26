@@ -7,10 +7,6 @@ use trunk_lib::user_git;
 use crate::common::context::TestContext;
 
 impl TestContext {
-    pub(crate) fn checkout_commit(&self, oid: &str) -> Result<(), TrunkError> {
-        trunk_git::checkout::commit(&self.repo(), oid.parse()?, user_git::command)
-    }
-
     pub(crate) fn create_tag(
         &self,
         oid: &str,

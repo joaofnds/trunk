@@ -1,6 +1,10 @@
 mod assertions;
+#[cfg(test)]
+mod branch_settings;
 mod builder;
 mod commits;
+#[cfg(all(test, unix))]
+mod failing_hook;
 #[cfg(unix)]
 mod fifo;
 mod git;
@@ -8,6 +12,10 @@ mod git;
 pub(crate) mod histories;
 #[cfg(unix)]
 mod hooks;
+#[cfg(test)]
+mod linked_worktrees;
+#[cfg(test)]
+mod locks;
 mod other_writer;
 #[cfg(unix)]
 mod program;
@@ -29,10 +37,14 @@ use git2::build::CheckoutBuilder;
 use git2::{IndexEntry, IndexEntryExtendedFlag, Oid, Repository};
 use tempfile::TempDir;
 
+#[cfg(test)]
+pub(crate) use branch_settings::settings;
 pub use builder::{RemoteCommit, RepositoryBuilder};
 pub use commits::{
     by, commit_beside, commit_files, commit_files_as, commit_index, commit_tree, head_commit,
 };
+#[cfg(all(test, unix))]
+pub(crate) use failing_hook::told_of_the_failed_hook;
 #[cfg(unix)]
 pub use fifo::make_fifo;
 pub use git::git;
@@ -40,6 +52,8 @@ pub use git::git;
 pub(crate) use git::git_that_stops;
 #[cfg(unix)]
 pub use hooks::{LeftRunning, PausedHook, RecordingMergeDriver};
+#[cfg(test)]
+pub(crate) use linked_worktrees::branch_checked_out_in;
 pub use other_writer::{commit_what_is_staged, stage_path, unstage_everything};
 #[cfg(unix)]
 pub use program::write_program;
@@ -50,6 +64,8 @@ pub use repository::TestRepository;
 pub(crate) use staged::ChangedPaths;
 pub use waiting::{DEADLINE, before_the_deadline};
 
+#[cfg(test)]
+use crate::branch_name::BranchName;
 use crate::index_entry::index_entry;
 #[cfg(test)]
 use crate::status::{Change, ChangedFile};
@@ -290,6 +306,11 @@ pub fn conflict(repo: &Repository, name: &str, [base, ours, theirs]: [&str; 3]) 
 
     let theirs = repo.find_annotated_commit(theirs).unwrap();
     repo.merge(&[&theirs], None, None).unwrap();
+}
+
+#[cfg(test)]
+pub(crate) fn branch(name: &str) -> BranchName {
+    name.parse().unwrap()
 }
 
 #[cfg(test)]

@@ -85,3 +85,6 @@ fn put_back(
         ),
     }
 }
+
+#[cfg(test)]
+mod tests;

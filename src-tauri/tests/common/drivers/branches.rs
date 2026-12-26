@@ -1,9 +1,7 @@
 use trunk_git::branch::{self, DeletedBranch};
-use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::head;
-use trunk_git::ref_name::RefName;
 use trunk_git::worktree::{self, BranchHold, WorktreeRemoval};
 use trunk_lib::commands::branches::RefsResponse;
 use trunk_lib::user_git;
@@ -80,10 +78,6 @@ impl TestContext {
         )
     }
 
-    pub(crate) fn commits_only_on(&self, name: &str) -> Result<usize, TrunkError> {
-        branch::commits_only_on(&self.repo(), &name.parse()?)
-    }
-
     fn open_tabs(&self) -> Vec<std::path::PathBuf> {
         self.state_map.canonical_locations()
     }
@@ -93,19 +87,6 @@ impl TestContext {
             location.to_str().unwrap().into(),
             trunk_lib::state::OpenRepo::new(location.to_path_buf()),
         );
-    }
-
-    pub(crate) fn checkout_branch_in(
-        &mut self,
-        location: &std::path::Path,
-        name: &str,
-    ) -> Result<(), TrunkError> {
-        self.open_in_tab(location);
-        branch::check_out(
-            &git2::Repository::open(location)?,
-            &name.parse()?,
-            user_git::command,
-        )
     }
 
     pub(crate) fn delete_branch_in(
@@ -150,10 +131,6 @@ impl TestContext {
         path.canonicalize().expect("worktree path")
     }
 
-    pub(crate) fn rename_branch(&self, old: &str, new: &str) -> Result<(), TrunkError> {
-        branch::rename(&self.repo(), &old.parse()?, new)
-    }
-
     pub(crate) fn create_branch(
         &self,
         name: &str,
@@ -163,17 +140,6 @@ impl TestContext {
             &self.repo(),
             name,
             from_oid.map(str::parse).transpose()?,
-            user_git::command,
-        )
-    }
-
-    pub(crate) fn checkout_remote_branch(
-        &self,
-        remote_ref: &str,
-    ) -> Result<BranchName, TrunkError> {
-        branch::check_out_remote(
-            &self.repo(),
-            &RefName(remote_ref.to_owned()),
             user_git::command,
         )
     }

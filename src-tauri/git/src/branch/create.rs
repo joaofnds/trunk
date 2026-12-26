@@ -94,3 +94,6 @@ fn branch_in_the_path_of(
 
     Ok(None)
 }
+
+#[cfg(test)]
+mod tests;

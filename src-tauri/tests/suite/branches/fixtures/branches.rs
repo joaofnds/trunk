@@ -1,20 +1,5 @@
 use crate::common::context::TestContext;
 
-pub(crate) fn repo_where_feat_changes_a_and_b() -> TestContext {
-    TestContext::builder()
-        .with_file("a", "base")
-        .with_file("b", "base")
-        .with_file("c", "base")
-        .with_commit("Initial commit")
-        .with_branch("feat")
-        .checkout("feat")
-        .with_file("a", "feat")
-        .with_file("b", "feat")
-        .with_commit("Feature edit")
-        .checkout("main")
-        .build()
-}
-
 pub(crate) fn force_branch(ctx: &TestContext, branch: &str, oid: &str) {
     let repo = ctx.repo();
     let commit = repo.find_commit(git2::Oid::from_str(oid).unwrap()).unwrap();

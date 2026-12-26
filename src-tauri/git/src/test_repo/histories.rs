@@ -109,3 +109,82 @@ pub(crate) fn with_a_staged_and_an_unstaged_edit() -> (TestRepository, CommitId)
 
     (repository, first)
 }
+
+/// `feature` is two commits ahead of `main`, the branch HEAD is on, and each adds a file.
+pub(crate) fn feature_two_ahead() -> TestRepository {
+    TestRepository::builder()
+        .with_file("file.txt", "hello")
+        .with_commit("Initial commit")
+        .with_branch("feature")
+        .checkout("feature")
+        .with_file("a.txt", "a")
+        .with_commit("First feature commit")
+        .with_file("b.txt", "b")
+        .with_commit("Second feature commit")
+        .checkout("main")
+        .build()
+}
+
+/// `feature` changed `a` and `b` of the three files that `main`, the branch HEAD is on,
+/// holds as `base`.
+pub(crate) fn feature_changing_a_and_b() -> TestRepository {
+    TestRepository::builder()
+        .with_file("a", "base")
+        .with_file("b", "base")
+        .with_file("c", "base")
+        .with_commit("Initial commit")
+        .with_branch("feature")
+        .checkout("feature")
+        .with_file("a", "feature")
+        .with_file("b", "feature")
+        .with_commit("Feature edit")
+        .checkout("main")
+        .build()
+}
+
+/// `main`, the branch HEAD is on, records a submodule at `name` that `before` lacks.
+pub(crate) fn with_a_submodule(name: &str) -> TestRepository {
+    let repository = TestRepository::builder()
+        .with_file("file.txt", "base")
+        .with_commit("base")
+        .with_branch("before")
+        .build();
+    repository.commit_submodule(name);
+
+    repository
+}
+
+/// As [`with_a_submodule`], with a second commit in the submodule that `main` does not
+/// record.
+pub(crate) fn with_a_moved_submodule(name: &str) -> TestRepository {
+    let repository = with_a_submodule(name);
+    repository.move_submodule(name);
+
+    repository
+}
+
+/// The commit of `feature` is also `topic` on the remote `remote`.
+pub(crate) fn with_topic_on(remote: &str) -> TestRepository {
+    with_feature_fetched_as(
+        &format!("refs/remotes/{remote}/topic"),
+        remote,
+        &format!("+refs/heads/*:refs/remotes/{remote}/*"),
+    )
+}
+
+/// The commit of `feature` is also `tracking`, which the remote `remote` writes by `refspec`.
+pub(crate) fn with_feature_fetched_as(
+    tracking: &str,
+    remote: &str,
+    refspec: &str,
+) -> TestRepository {
+    let repository = feature_changing_a_and_b();
+    let feature = repository.id_of("feature");
+    let repo = repository.repo();
+    repo.remote_with_fetch(remote, "file:///nowhere", refspec)
+        .unwrap();
+    repo.reference(tracking, feature.oid(), false, "fetch")
+        .unwrap();
+
+    repository
+}

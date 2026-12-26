@@ -1,3 +1,5 @@
+use trunk_git::test_repo::{TestRepository, delete_loose_object};
+
 use super::*;
 
 #[test]
@@ -34,4 +36,27 @@ fn a_registered_path_resolves_to_its_location_on_disk() {
     let open = OpenRepos::from_iter([("key".into(), PathBuf::from("/on/disk"))]);
 
     assert_eq!(open.path_for(&"key".into()).unwrap(), Path::new("/on/disk"));
+}
+
+#[test]
+fn a_branch_that_has_not_moved_keeps_its_counts_between_listings() {
+    let repository = TestRepository::builder()
+        .with_file("a", "1")
+        .with_commit("published")
+        .with_remote("origin")
+        .with_pushed("origin", "main")
+        .with_tracking("origin", "main")
+        .with_file("a", "2")
+        .with_commit("local")
+        .with_file("a", "3")
+        .with_commit("local again")
+        .build();
+    let key = RepoPath::from("key");
+    let open = OpenRepos::from_iter([(key.clone(), repository.repo_path().to_owned())]);
+    open.list_refs(&key).unwrap();
+    delete_loose_object(&repository.repo(), repository.id_of("main~1").oid());
+
+    let main = open.list_refs(&key).unwrap().local.remove(0);
+
+    assert_eq!((main.ahead, main.behind), (2, 0));
 }

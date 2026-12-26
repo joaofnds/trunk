@@ -30,3 +30,6 @@ pub fn commits_only_on(repo: &git2::Repository, name: &BranchName) -> Result<usi
     walk.try_fold(0, |count, oid| oid.map(|_| count + 1))
         .map_err(TrunkError::from)
 }
+
+#[cfg(test)]
+mod tests;

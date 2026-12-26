@@ -35,3 +35,6 @@ pub fn check_out(
 
     checkout::switch(repo, &NewHead::Branch(branch_name), users_git)?.report()
 }
+
+#[cfg(test)]
+mod tests;

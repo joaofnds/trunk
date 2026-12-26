@@ -1,6 +1,36 @@
 use super::*;
 use crate::head;
-use crate::test_repo::{commit_files, fixture};
+use crate::test_repo::histories::one_commit;
+use crate::test_repo::{commit_files, fixture, git};
+
+#[test]
+fn a_branch_names_the_commit_it_points_at() {
+    let repository = one_commit();
+    let head = head::commit_id(&repository.repo()).unwrap().unwrap();
+
+    let named = commit_named(&repository.repo(), "main").unwrap();
+
+    assert_eq!(named, head);
+}
+
+#[test]
+fn an_annotated_tag_names_the_commit_it_is_on() {
+    let repository = one_commit();
+    git(repository.repo_path(), &["tag", "--message", "one", "v1"]);
+
+    let named = commit_named(&repository.repo(), "v1").unwrap();
+
+    assert_eq!(named, repository.id_of("main"));
+}
+
+#[test]
+fn a_name_nothing_has_is_not_found() {
+    let repository = one_commit();
+
+    let refused = commit_named(&repository.repo(), "refs/heads/gone").unwrap_err();
+
+    assert_eq!(refused.code, Code::GitNotFound);
+}
 
 #[test]
 fn a_shortened_id_names_the_commit_it_begins() {
