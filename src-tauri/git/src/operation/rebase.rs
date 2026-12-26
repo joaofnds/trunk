@@ -4,7 +4,7 @@ use git2::Repository;
 
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or, refusal, run};
-use crate::operation::conflict_stop::ConflictStop;
+use crate::operation::conflict_stop::{ConflictStop, Outcome};
 use crate::operation::mid_operation::has_unmerged_paths;
 use crate::operation::rebase_files::RebaseFiles;
 use crate::operation::rebase_plan::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor};
@@ -19,7 +19,7 @@ pub fn start(
     repo: &Repository,
     onto_branch: &RefName,
     users_git: UsersGit,
-) -> Result<(), TrunkError> {
+) -> Result<Outcome, TrunkError> {
     write_gate::hold_for_git(repo, |repo| {
         run_to_a_stop(repo, users_git(repo).args(["rebase", "--", &onto_branch.0]))
     })
@@ -33,7 +33,7 @@ pub fn resume(
     repo: &Repository,
     message: Option<&str>,
     users_git: UsersGit,
-) -> Result<(), TrunkError> {
+) -> Result<Outcome, TrunkError> {
     write_gate::hold_for_git(repo, |repo| {
         if has_unmerged_paths(repo)? {
             return Err(TrunkError::new(
@@ -58,7 +58,7 @@ pub fn resume(
 ///
 /// Returns `rebase_error` carrying git's own message when `users_git` will not run or the skip
 /// fails.
-pub fn skip(repo: &Repository, users_git: UsersGit) -> Result<(), TrunkError> {
+pub fn skip(repo: &Repository, users_git: UsersGit) -> Result<Outcome, TrunkError> {
     write_gate::hold_for_git(repo, |repo| resume_with(repo, "--skip", users_git))
 }
 
@@ -79,7 +79,7 @@ pub fn abort(repo: &Repository, users_git: UsersGit) -> Result<(), TrunkError> {
 ///
 /// It can open an editor for a reword or squash, and this subprocess has no TTY, so an
 /// inherited interactive editor would block it forever.
-fn resume_with(repo: &Repository, step: &str, users_git: UsersGit) -> Result<(), TrunkError> {
+fn resume_with(repo: &Repository, step: &str, users_git: UsersGit) -> Result<Outcome, TrunkError> {
     let editor = KeyedRebaseEditor::write()?;
 
     run_to_a_stop(
@@ -91,20 +91,30 @@ fn resume_with(repo: &Repository, step: &str, users_git: UsersGit) -> Result<(),
     )
 }
 
-fn run_to_a_stop(repo: &Repository, rebase: &mut Command) -> Result<(), TrunkError> {
+pub(super) fn run_to_a_stop(
+    repo: &Repository,
+    rebase: &mut Command,
+) -> Result<Outcome, TrunkError> {
     let before = ConflictStop::read(repo)?;
-
     let output = output_or(rebase, Code::RebaseError)?;
-    if output.status.success() {
-        return Ok(());
-    }
-
     let after = ConflictStop::read(repo)?;
-    if after.is_some() && after != before {
-        return Ok(());
+
+    if let Some(stop) = after
+        && before != after
+    {
+        return Ok(Outcome::Stopped(stop));
     }
 
-    Err(TrunkError::new(Code::RebaseError, refusal(&output)))
+    if !output.status.success() {
+        return Err(TrunkError::new(Code::RebaseError, refusal(&output)));
+    }
+
+    // Git also exits with success where the rebase's list tells it to break.
+    if RebaseFiles::of(repo.path()).is_some() {
+        return ConflictStop::of_rebase_at_head(repo).map(Outcome::Stopped);
+    }
+
+    Ok(Outcome::Landed)
 }
 
 #[cfg(all(test, unix))]

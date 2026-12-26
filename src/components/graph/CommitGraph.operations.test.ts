@@ -6,6 +6,7 @@ import {
 } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
+import { aStopOf } from "../../__tests__/helpers/outcomes.js";
 import {
 	errorsShown,
 	toastsShown,
@@ -201,11 +202,11 @@ describe("merging a branch", () => {
 	});
 
 	it.each([
-		{ outcome: "fast-forwards", kind: "fast_forwarded" as const },
-		{ outcome: "stops on conflicts", kind: "conflicts" as const },
-	])("asks for no message when the merge $outcome", async ({ kind }) => {
+		{ outcome: "fast-forwards", begun: { kind: "fast_forwarded" } as const },
+		{ outcome: "stops on conflicts", begun: aStopOf("merge") },
+	])("asks for no message when the merge $outcome", async ({ begun }) => {
 		const editor = new FakeMessageEditor("edited merge");
-		host.seedResponse("merge_branch_begin", { kind });
+		host.seedResponse("merge_branch_begin", begun);
 		openGraph({ onopenmessageeditor: editor.open });
 
 		await host.chooseOnRow(FEATURE_ROW, "Merge feature into main");

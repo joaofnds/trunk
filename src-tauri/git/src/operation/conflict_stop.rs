@@ -23,7 +23,8 @@ pub enum Outcome {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 pub struct ConflictStop {
     pub operation: StoppedOperation,
-    /// The commit whose changes conflict, a stash entry being one.
+    /// The commit whose changes conflict, a stash entry being one. Where a rebase's own
+    /// list says to stop, it is the commit git had reached.
     pub commit: CommitId,
 }
 
@@ -60,10 +61,21 @@ impl ConflictStop {
             return Ok(None);
         }
 
-        Ok(Some(Self {
+        Self::of_merge(repo).map(Some)
+    }
+
+    pub(super) fn of_rebase_at_head(repo: &git2::Repository) -> Result<Self, TrunkError> {
+        Ok(Self {
+            operation: StoppedOperation::Rebase,
+            commit: repo.refname_to_id("HEAD")?.into(),
+        })
+    }
+
+    pub(super) fn of_merge(repo: &git2::Repository) -> Result<Self, TrunkError> {
+        Ok(Self {
             operation: StoppedOperation::Merge,
             commit: repo.refname_to_id("MERGE_HEAD")?.into(),
-        }))
+        })
     }
 }
 

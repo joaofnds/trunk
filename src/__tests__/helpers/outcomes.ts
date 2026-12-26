@@ -3,6 +3,8 @@ import { anObjectId } from "./object-ids.js";
 
 export const LANDED: Outcome = { kind: "landed" };
 
-export function aStopOf(operation: ConflictStop["operation"]): Outcome {
+export function aStopOf(
+	operation: ConflictStop["operation"],
+): Extract<Outcome, { kind: "stopped" }> {
 	return { kind: "stopped", operation, commit: anObjectId("theirs") };
 }

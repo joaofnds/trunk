@@ -45,7 +45,7 @@ describe("BranchSidebar branch menu", () => {
 	);
 
 	it("rebases onto the branch by its full name, which a tag of the same name cannot take", async () => {
-		host.accepts("rebase_branch");
+		host.seedResponse("rebase_branch", LANDED);
 		const sidebar = new Sidebar(host, { refs: branches });
 
 		await sidebar.choose("Rebase main onto feature", "feature");

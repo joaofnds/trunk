@@ -9,7 +9,7 @@ use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
 use trunk_git::operation::conflict_stop::Outcome;
 use trunk_git::operation::in_progress::Operation;
-use trunk_git::operation::interactive_rebase::{RebaseStartResult, RebaseTodo};
+use trunk_git::operation::interactive_rebase::RebaseTodo;
 use trunk_git::operation::merge::MergeBeginResult;
 use trunk_git::operation::revert::RevertBeginResult;
 use trunk_git::operation::sequencer::Conclusion;
@@ -110,7 +110,6 @@ const REPLIES: &[(&str, Add)] = by_signature![
         Outcome,
         Pulled,
         PushTarget,
-        RebaseStartResult,
         RebaseTodo,
         Recent,
         RefsResponse,

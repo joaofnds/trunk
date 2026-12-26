@@ -1,10 +1,11 @@
 use super::*;
 use crate::git_process::on_path;
+use crate::operation::conflict_stop::StoppedOperation;
 use crate::operation::in_progress::OperationKind;
 use crate::test_repo::histories::on_feature_diverged_on_one_file;
 use crate::test_repo::{TestRepository, git, git_that_stops, stage};
 
-fn onto_main(repository: &TestRepository) -> Result<(), TrunkError> {
+fn onto_main(repository: &TestRepository) -> Result<Outcome, TrunkError> {
     start(&repository.repo(), &RefName("main".to_owned()), on_path)
 }
 
@@ -37,6 +38,17 @@ fn stopped_before_one_that_writes(file: &str, text: &str) -> TestRepository {
     repository
 }
 
+/// The same history and the same stop, in a rebase whose list a terminal's user edited with
+/// `editor`.
+fn stopped_in_a_list_edited_with(editor: &str) -> TestRepository {
+    let repository = stopped_before_one_that_writes("other.txt", "other");
+    abort(&repository.repo(), on_path).unwrap();
+    repository.set_config(&[("core.editor", "false"), ("sequence.editor", editor)]);
+    git_that_stops(repository.repo_path(), &["rebase", "--interactive", "main"]);
+
+    repository
+}
+
 fn resolve(repository: &TestRepository) {
     stage(&repository.repo(), &[("file.txt", "resolved")]);
 }
@@ -47,6 +59,14 @@ fn is_rebasing(repository: &TestRepository) -> bool {
 
 fn stopped_at(repository: &TestRepository) -> String {
     repository.commit_at("REBASE_HEAD").summary
+}
+
+/// The stop on the last commit of `feature`, which stays where it was until the rebase ends.
+fn stopped_on_the_tip_of_feature(repository: &TestRepository) -> Outcome {
+    Outcome::Stopped(ConflictStop {
+        operation: StoppedOperation::Rebase,
+        commit: repository.id_of("feature"),
+    })
 }
 
 mod starting_one {
@@ -65,9 +85,10 @@ mod starting_one {
             .with_commit("Feature commit")
             .build();
 
-        onto_main(&repository).unwrap();
+        let ended = onto_main(&repository).unwrap();
 
         let head = repository.commit_at("HEAD");
+        assert_eq!(ended, Outcome::Landed);
         assert!(!is_rebasing(&repository));
         repository.assert_head_at("feature");
         assert_eq!(head.summary, "Feature commit");
@@ -78,8 +99,9 @@ mod starting_one {
     fn stops_on_a_conflict() {
         let repository = on_feature_diverged_on_one_file();
 
-        onto_main(&repository).unwrap();
+        let ended = onto_main(&repository).unwrap();
 
+        assert_eq!(ended, stopped_on_the_tip_of_feature(&repository));
         assert_eq!(stopped_at(&repository), "Feature commit");
     }
 
@@ -98,9 +120,9 @@ mod starting_one {
         let repository = on_feature_diverged_on_one_file();
         repository.set_config(&[("rebase.backend", "apply")]);
 
-        onto_main(&repository).unwrap();
+        let ended = onto_main(&repository).unwrap();
 
-        assert_eq!(stopped_at(&repository), "Feature commit");
+        assert_eq!(ended, stopped_on_the_tip_of_feature(&repository));
     }
 
     /// Git reads options before names, and `--exec` runs what follows it. Whoever writes to
@@ -169,8 +191,9 @@ mod continuing_one {
         let repository = stopped_on_a_conflict();
         resolve(&repository);
 
-        resume(&repository.repo(), Some("Resolved feature"), on_path).unwrap();
+        let ended = resume(&repository.repo(), Some("Resolved feature"), on_path).unwrap();
 
+        assert_eq!(ended, Outcome::Landed);
         assert!(!is_rebasing(&repository));
         assert_eq!(repository.commit_at("HEAD").message, "Resolved feature\n");
     }
@@ -205,9 +228,37 @@ mod continuing_one {
         let repository = stopped_before_one_that_writes("file.txt", "feature again");
         resolve(&repository);
 
-        resume(&repository.repo(), None, on_path).unwrap();
+        let ended = resume(&repository.repo(), None, on_path).unwrap();
 
+        assert_eq!(ended, stopped_on_the_tip_of_feature(&repository));
         assert_eq!(stopped_at(&repository), "Second on feature");
+    }
+
+    #[test]
+    fn stops_at_a_commit_the_list_says_to_edit() {
+        let repository = stopped_in_a_list_edited_with("sed -i.bak '2s/^pick/edit/'");
+        resolve(&repository);
+
+        let ended = resume(&repository.repo(), None, on_path).unwrap();
+
+        assert_eq!(ended, stopped_on_the_tip_of_feature(&repository));
+    }
+
+    #[test]
+    fn stops_at_a_break_in_the_list_after_the_commit_before_it() {
+        let repository = stopped_in_a_list_edited_with("echo break >>");
+        resolve(&repository);
+
+        let ended = resume(&repository.repo(), None, on_path).unwrap();
+
+        assert!(is_rebasing(&repository));
+        assert_eq!(
+            ended,
+            Outcome::Stopped(ConflictStop {
+                operation: StoppedOperation::Rebase,
+                commit: repository.id_of("HEAD"),
+            })
+        );
     }
 
     #[test]
@@ -256,21 +307,16 @@ mod skipping_a_commit {
     fn stops_on_the_next_conflict() {
         let repository = stopped_before_one_that_writes("file.txt", "feature again");
 
-        skip(&repository.repo(), on_path).unwrap();
+        let ended = skip(&repository.repo(), on_path).unwrap();
 
+        assert_eq!(ended, stopped_on_the_tip_of_feature(&repository));
         assert_eq!(stopped_at(&repository), "Second on feature");
     }
 
     /// There is no terminal to run the editor in, so one git started would wait forever.
     #[test]
     fn rewords_the_one_after_it_without_asking_the_users_editor() {
-        let repository = stopped_before_one_that_writes("other.txt", "other");
-        abort(&repository.repo(), on_path).unwrap();
-        repository.set_config(&[
-            ("core.editor", "false"),
-            ("sequence.editor", "sed -i.bak '2s/^pick/reword/'"),
-        ]);
-        git_that_stops(repository.repo_path(), &["rebase", "--interactive", "main"]);
+        let repository = stopped_in_a_list_edited_with("sed -i.bak '2s/^pick/reword/'");
 
         skip(&repository.repo(), on_path).unwrap();
 

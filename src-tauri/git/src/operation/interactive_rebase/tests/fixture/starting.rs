@@ -3,11 +3,10 @@ use super::todo_rows::{dropped, picked};
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::git_process::on_path;
+use crate::operation::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
 use crate::operation::in_progress::{Operation, OperationKind};
 use crate::operation::interactive_rebase::source::read_rebase_source;
-use crate::operation::interactive_rebase::{
-    RebaseStartResult, RebaseTodo, RebaseTodoAction, start,
-};
+use crate::operation::interactive_rebase::{RebaseTodo, RebaseTodoAction, start};
 use crate::test_repo::{TestRepository, git_that_stops, stage};
 
 /// Starts the rebase over `base`, or from the root where there is none, with the branch as
@@ -16,7 +15,7 @@ pub(in super::super) fn start_over(
     repository: &TestRepository,
     base: impl Into<Option<CommitId>>,
     items: &[RebaseTodoAction],
-) -> Result<RebaseStartResult, TrunkError> {
+) -> Result<Outcome, TrunkError> {
     let repo = repository.repo();
     let (source, _) = read_rebase_source(&repo)?;
 
@@ -28,7 +27,7 @@ pub(in super::super) fn start_from(
     repository: &TestRepository,
     listed: &RebaseTodo,
     items: &[RebaseTodoAction],
-) -> Result<RebaseStartResult, TrunkError> {
+) -> Result<Outcome, TrunkError> {
     start(
         &repository.repo(),
         &listed.source,
@@ -36,6 +35,13 @@ pub(in super::super) fn start_from(
         items,
         on_path,
     )
+}
+
+pub(in super::super) const fn stopped_on(commit: CommitId) -> Outcome {
+    Outcome::Stopped(ConflictStop {
+        operation: StoppedOperation::Rebase,
+        commit,
+    })
 }
 
 pub(in super::super) fn is_stopped(repository: &TestRepository) -> bool {
@@ -65,12 +71,12 @@ pub(in super::super) fn conflicting_once_one_is_dropped(
 /// Has the rebase stop on the conflict, with `last` for the commit that conflicts.
 pub(in super::super) fn rebase_to_the_conflict(
     repository: &TestRepository,
-    [base, kept, leaves, _]: [CommitId; 4],
+    [base, kept, leaves, conflicts]: [CommitId; 4],
     last: RebaseTodoAction,
 ) {
     let started = start_over(repository, base, &[picked(kept), dropped(leaves), last]);
 
-    assert_eq!(started, Ok(RebaseStartResult::Stopped));
+    assert_eq!(started, Ok(stopped_on(conflicts)));
 }
 
 pub(in super::super) fn rebase_in_a_terminal_to_the_conflict(repository: &TestRepository) {

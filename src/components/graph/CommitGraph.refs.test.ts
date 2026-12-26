@@ -9,6 +9,7 @@ import {
 } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
+import { LANDED } from "../../__tests__/helpers/outcomes.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import type { RefLabel } from "../../lib/command-replies.js";
@@ -47,7 +48,7 @@ describe("the ref an action names to Git", () => {
 	});
 
 	it("is the full name of the branch a rebase lands on", async () => {
-		host.accepts("rebase_branch");
+		host.seedResponse("rebase_branch", LANDED);
 		openGraph();
 		await host.openMenuOnRow(FEATURE_ROW);
 

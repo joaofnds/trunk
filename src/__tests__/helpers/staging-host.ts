@@ -16,6 +16,7 @@ import { TakenLines } from "../../lib/merge/taken-lines.js";
 import { clockContext } from "./clock-context.js";
 import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
 import { stubLayout } from "./layout-stub.js";
+import { LANDED } from "./outcomes.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import StagingOnTree from "./staging-on-tree.svelte";
@@ -29,8 +30,6 @@ const WRITES: readonly SentCommand[] = [
 	"merge_abort",
 	"merge_continue",
 	"rebase_abort",
-	"rebase_continue",
-	"rebase_skip",
 	"save_merge_result",
 	"stage_all",
 	"stage_file",
@@ -60,6 +59,8 @@ export class StagingHost extends RepositoryReadHost {
 		// The lists build only the rows in view, and jsdom lays nothing out.
 		stubLayout({ width: 300, height: 4000 });
 		this.accepts(...WRITES);
+		this.seedResponse("rebase_continue", LANDED);
+		this.seedResponse("rebase_skip", LANDED);
 		this.findsMarkersIn();
 	}
 

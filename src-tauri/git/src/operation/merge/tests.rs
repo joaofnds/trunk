@@ -2,6 +2,7 @@ use serde_json::json;
 
 use super::*;
 use crate::git_process::on_path;
+use crate::operation::conflict_stop::StoppedOperation;
 use crate::operation::heads::merge_heads;
 use crate::test_repo::histories::{diverged, diverged_on_one_file, feature_ahead, one_commit};
 use crate::test_repo::{TestRepository, git, stage};
@@ -20,6 +21,13 @@ fn ready(message: &str) -> MergeBeginResult {
     MergeBeginResult::Ready {
         message: message.to_owned(),
     }
+}
+
+fn stopped_on(branch_tip: CommitId) -> MergeBeginResult {
+    MergeBeginResult::Stopped(ConflictStop {
+        operation: StoppedOperation::Merge,
+        commit: branch_tip,
+    })
 }
 
 mod starting_one {
@@ -87,7 +95,7 @@ mod starting_one {
 
         let begun = begin(&repository, "feature").unwrap();
 
-        assert_eq!(begun, MergeBeginResult::Conflicts);
+        assert_eq!(begun, stopped_on(repository.id_of("feature")));
         assert!(is_merging(&repository.repo()));
     }
 
@@ -102,7 +110,7 @@ mod starting_one {
 
         let begun = begin(&repository, "feature").unwrap();
 
-        assert_eq!(begun, MergeBeginResult::Conflicts);
+        assert_eq!(begun, stopped_on(repository.id_of("feature")));
     }
 
     #[test]
@@ -373,10 +381,10 @@ mod the_answer_the_window_reads {
     }
 
     #[test]
-    fn is_only_its_kind_on_a_conflict() {
+    fn names_the_commit_that_conflicts() {
         assert_eq!(
-            serde_json::to_value(MergeBeginResult::Conflicts).unwrap(),
-            json!({ "kind": "conflicts" })
+            serde_json::to_value(stopped_on(CommitId::repeating('a'))).unwrap(),
+            json!({ "kind": "stopped", "operation": "merge", "commit": "a".repeat(40) })
         );
     }
 

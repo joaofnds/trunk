@@ -1,8 +1,9 @@
 use super::fixture::{
     conflicting_once_one_is_dropped, dropped, four_commits, is_stopped, list_from, picked,
-    reworded, start_from, start_over, with_a_merge,
+    reworded, start_from, start_over, stopped_on, with_a_merge,
 };
-use crate::operation::interactive_rebase::{RebaseStartResult, RebaseTodoAction};
+use crate::operation::conflict_stop::Outcome;
+use crate::operation::interactive_rebase::RebaseTodoAction;
 
 #[test]
 fn replays_the_commits_in_the_order_of_the_list() {
@@ -11,7 +12,7 @@ fn replays_the_commits_in_the_order_of_the_list() {
 
     let started = start_from(&repository, &listed, &[picked(c3), picked(c4), picked(c2)]);
 
-    assert_eq!(started, Ok(RebaseStartResult::Completed));
+    assert_eq!(started, Ok(Outcome::Landed));
     assert!(!is_stopped(&repository));
     assert_eq!(repository.summaries(4), ["C2", "C4", "C3", "C1"]);
 }
@@ -27,7 +28,7 @@ fn replays_the_root_commit_after_another() {
         &[picked(c2), picked(c1), picked(c3), picked(c4)],
     );
 
-    assert_eq!(started, Ok(RebaseStartResult::Completed));
+    assert_eq!(started, Ok(Outcome::Landed));
     assert!(!is_stopped(&repository));
     assert_eq!(repository.summaries(4), ["C4", "C3", "C1", "C2"]);
 }
@@ -39,7 +40,7 @@ fn leaves_every_commit_as_it_was_where_the_list_is_as_it_opened() {
 
     let started = start_from(&repository, &listed, &[picked(c2), picked(c3), picked(c4)]);
 
-    assert_eq!(started, Ok(RebaseStartResult::Completed));
+    assert_eq!(started, Ok(Outcome::Landed));
     assert!(!is_stopped(&repository));
     assert_eq!(repository.id_of("HEAD"), c4);
 }
@@ -55,7 +56,7 @@ fn stops_on_a_conflict() {
         &[picked(kept), dropped(leaves), picked(conflicts)],
     );
 
-    assert_eq!(started, Ok(RebaseStartResult::Stopped));
+    assert_eq!(started, Ok(stopped_on(conflicts)));
     assert_eq!(repository.id_of("REBASE_HEAD"), conflicts);
 }
 
@@ -78,7 +79,7 @@ fn drops_a_commit_where_git_checks_for_missing_ones() {
 
     let started = start_over(&repository, c1, &[dropped(c2), picked(c3), picked(c4)]);
 
-    assert_eq!(started, Ok(RebaseStartResult::Completed));
+    assert_eq!(started, Ok(Outcome::Landed));
     assert_eq!(repository.summaries(4), ["C4", "C3", "C1"]);
 }
 

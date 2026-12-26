@@ -1,5 +1,6 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
+use trunk_git::operation::conflict_stop::Outcome;
 use trunk_git::operation::rebase;
 use trunk_git::ref_name::RefName;
 
@@ -13,7 +14,7 @@ pub(crate) async fn rebase_branch<R: Runtime>(
     path: RepoPath,
     onto_branch: RefName,
     app: AppHandle<R>,
-) -> Result<(), TrunkError> {
+) -> Result<Outcome, TrunkError> {
     on_repository::change(&activity, &app, path, move |repo| {
         rebase::start(repo, &onto_branch, user_git::command)
     })

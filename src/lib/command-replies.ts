@@ -44,7 +44,8 @@ export type ConfirmedFile = { readonly path: string, readonly revision: string, 
 
 export type ConflictStop = { readonly operation: StoppedOperation, 
 /**
- * The commit whose changes conflict, a stash entry being one.
+ * The commit whose changes conflict, a stash entry being one. Where a rebase's own
+ * list says to stop, it is the commit git had reached.
  */
 readonly commit: CommitId, };
 
@@ -270,7 +271,7 @@ export type MatchType = "Sha" | "Message" | "Ref" | "Author";
 
 export type MergeBaseView = { readonly "scope": "empty" } | { readonly "scope": "conflict", readonly "text": string } | { readonly "scope": "file", readonly "text": string };
 
-export type MergeBeginResult = { readonly "kind": "fast_forwarded" } | { readonly "kind": "conflicts" } | { readonly "kind": "ready", readonly message: string, };
+export type MergeBeginResult = { readonly "kind": "fast_forwarded" } | { readonly "kind": "ready", readonly message: string, } | { readonly "kind": "stopped" } & ConflictStop;
 
 export type MergeRegion = { readonly "type": "merged", readonly oursLines: ReadonlyArray<string>, readonly theirsLines: ReadonlyArray<string>, readonly mergedLines: ReadonlyArray<string>, } | { readonly "type": "conflict", readonly oursLines: ReadonlyArray<string>, readonly theirsLines: ReadonlyArray<string>, };
 
@@ -305,8 +306,6 @@ export type RebaseOnto = { readonly commit: CommitId, readonly branch: string | 
 export type RebaseProgress = { readonly step: number, readonly of: number, };
 
 export type RebaseSource = { readonly ref_name: string, readonly tip_oid: CommitId, };
-
-export type RebaseStartResult = { readonly "kind": "completed" } | { readonly "kind": "stopped" };
 
 export type RebaseTodo = { readonly source: RebaseSource, readonly base_oid: CommitId | null, readonly base_branch: string | null, readonly items: ReadonlyArray<RebaseTodoItem>, };
 
@@ -540,9 +539,9 @@ export interface CommandReplies {
 	readonly read_review: ReviewContents;
 	readonly read_reviews: RepositoryReviews;
 	readonly rebase_abort: void;
-	readonly rebase_branch: void;
-	readonly rebase_continue: void;
-	readonly rebase_skip: void;
+	readonly rebase_branch: Outcome;
+	readonly rebase_continue: Outcome;
+	readonly rebase_skip: Outcome;
 	readonly reconnect_machine: void;
 	readonly redo_branch_delete: DeletedBranch;
 	readonly redo_commit: void;
@@ -581,7 +580,7 @@ export interface CommandReplies {
 	readonly stage_files: void;
 	readonly stage_hunk: LineActionOutcome;
 	readonly stage_lines: LineActionOutcome;
-	readonly start_interactive_rebase: RebaseStartResult;
+	readonly start_interactive_rebase: Outcome;
 	readonly stash_apply: Outcome;
 	readonly stash_drop: void;
 	readonly stash_pop: Outcome;

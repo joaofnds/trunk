@@ -1,8 +1,4 @@
-use std::process::Output;
-
 use git2::Repository;
-use serde::Serialize;
-use ts_rs::TS;
 
 use super::action::RebaseTodoAction;
 use super::messages::message_bindings;
@@ -10,7 +6,9 @@ use super::range::ensure_todo_lists_the_range;
 use super::source::{RebaseSource, ensure_rebase_source};
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
-use crate::git_process::{UsersGit, output_or, refusal, run};
+use crate::git_process::{UsersGit, run};
+use crate::operation::conflict_stop::Outcome;
+use crate::operation::rebase::run_to_a_stop;
 use crate::operation::rebase_files::RebaseFiles;
 use crate::operation::rebase_plan::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor, RebasePlan};
 use crate::write_gate;
@@ -28,7 +26,7 @@ pub fn start(
     base_oid: Option<CommitId>,
     todo_items: &[RebaseTodoAction],
     users_git: UsersGit,
-) -> Result<RebaseStartResult, TrunkError> {
+) -> Result<Outcome, TrunkError> {
     let scratch = scratch_dir()?;
 
     write_gate::hold_for_git(repo, |repo| {
@@ -56,64 +54,38 @@ pub fn start(
         // The Trunk writer gate covers this check through Git's exit. An external
         // process can still change HEAD before Git reads it from the worktree.
         ensure_rebase_source(repo, expected_source)?;
-        let output = output_or(&mut rebase, Code::RebaseError)?;
 
-        conclude(repo, &output, users_git)
+        run_to_a_stop(repo, &mut rebase)
+            .map_err(|refused| undo_unstarted_rebase(repo, refused, users_git))
     })
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq, TS)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum RebaseStartResult {
-    Completed,
-    Stopped,
-}
-
-/// Tells a stop from a failure by what git records, never by its stderr prose. A refused
-/// todo also leaves a rebase behind, having applied nothing, so finding one is not enough
-/// to call it a pause.
-fn conclude(
-    repo: &Repository,
-    output: &Output,
-    users_git: UsersGit,
-) -> Result<RebaseStartResult, TrunkError> {
-    let rebase = RebaseFiles::of(repo.path());
-    if let Some(rebase) = &rebase
-        && rebase.stopped_at()?.is_some()
-    {
-        return Ok(RebaseStartResult::Stopped);
-    }
-
-    if output.status.success() {
-        return Ok(RebaseStartResult::Completed);
-    }
-
-    let refused = refusal(output);
-    if rebase.is_some_and(|rebase| rebase.refused_its_todo()) {
-        undo_unstarted_rebase(repo, &refused, users_git)?;
-    }
-
-    Err(TrunkError::new(Code::RebaseError, refused))
-}
-
+/// The refusal to report. git leaves a rebase behind when it refuses the todo, having
+/// applied nothing, so that one is aborted.
 fn undo_unstarted_rebase(
     repo: &Repository,
-    refused: &str,
+    refused: TrunkError,
     users_git: UsersGit,
-) -> Result<(), TrunkError> {
-    run(
+) -> TrunkError {
+    let unstarted = RebaseFiles::of(repo.path()).is_some_and(|rebase| rebase.refused_its_todo());
+    if !unstarted {
+        return refused;
+    }
+
+    let aborted = run(
         users_git(repo).args(["rebase", "--abort"]),
         Code::RebaseError,
-    )
-    .map_err(|abort| {
-        TrunkError::new(
+    );
+    match aborted {
+        Ok(()) => refused,
+        Err(abort) => TrunkError::new(
             Code::RebaseError,
             format!(
-                "{refused}\n\nThe rebase could not be undone, so it is still in progress: {}",
-                abort.message
+                "{}\n\nThe rebase could not be undone, so it is still in progress: {}",
+                refused.message, abort.message
             ),
-        )
-    })
+        ),
+    }
 }
 
 /// One scratch directory per invocation, removed when this value drops.

@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { holdLazyModule } from "../../__tests__/helpers/hold-lazy-module.js";
 import { insideInert } from "../../__tests__/helpers/inert.js";
+import { aStopOf, LANDED } from "../../__tests__/helpers/outcomes.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import {
 	NEWEST,
@@ -151,7 +152,7 @@ describe("the plan of an interactive rebase", () => {
 describe("starting an interactive rebase", () => {
 	it("starts from the base the backend resolved, not the commit it was asked on", async () => {
 		await new RebasePreview(host, { baseOid: "parent" }).open();
-		host.seedResponse("start_interactive_rebase", { kind: "completed" });
+		host.seedResponse("start_interactive_rebase", LANDED);
 
 		await press("Start Rebase");
 
@@ -183,7 +184,7 @@ describe("starting an interactive rebase", () => {
 
 	it("says where to resolve a rebase that stops", async () => {
 		await new RebasePreview(host).open();
-		host.seedResponse("start_interactive_rebase", { kind: "stopped" });
+		host.seedResponse("start_interactive_rebase", aStopOf("rebase"));
 
 		await press("Start Rebase");
 		await repliesShown();

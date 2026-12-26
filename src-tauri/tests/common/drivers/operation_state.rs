@@ -1,4 +1,5 @@
 use trunk_git::error::TrunkError;
+use trunk_git::operation::conflict_stop::Outcome;
 use trunk_git::operation::in_progress::OperationKind;
 use trunk_git::operation::merge::{self, MergeBeginResult};
 use trunk_git::operation::rebase;
@@ -20,7 +21,7 @@ impl TestContext {
         merge::abort(&self.repo(), user_git::command)
     }
 
-    pub(crate) fn rebase_skip(&self) -> Result<(), TrunkError> {
+    pub(crate) fn rebase_skip(&self) -> Result<Outcome, TrunkError> {
         rebase::skip(&self.repo(), user_git::command)
     }
 
@@ -32,7 +33,7 @@ impl TestContext {
         merge::start(&self.repo(), &RefName(branch.to_owned()), user_git::command)
     }
 
-    pub(crate) fn rebase_branch(&self, branch: &str) -> Result<(), TrunkError> {
+    pub(crate) fn rebase_branch(&self, branch: &str) -> Result<Outcome, TrunkError> {
         rebase::start(&self.repo(), &RefName(branch.to_owned()), user_git::command)
     }
 }

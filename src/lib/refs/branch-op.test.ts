@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { LANDED } from "../../__tests__/helpers/outcomes.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { mergeBranch, rebaseBranch } from "./branch-op.js";
@@ -8,7 +9,8 @@ let messagesOffered: number;
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
-	host.accepts("merge_continue", "rebase_branch");
+	host.accepts("merge_continue");
+	host.seedResponse("rebase_branch", LANDED);
 	messagesOffered = 0;
 });
 

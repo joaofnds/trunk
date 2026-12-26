@@ -5,6 +5,7 @@ use ts_rs::TS;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or, refusal, run};
+use crate::operation::conflict_stop::ConflictStop;
 use crate::operation::in_progress::OperationKind;
 use crate::operation::{commit, prepared_message};
 use crate::ref_name::RefName;
@@ -14,8 +15,8 @@ use crate::write_gate;
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum MergeBeginResult {
     FastForwarded,
-    Conflicts,
     Ready { message: String },
+    Stopped(ConflictStop),
 }
 
 /// # Errors
@@ -101,7 +102,7 @@ fn merge(
         // A merge under --no-commit that started and still failed met a conflict. Its
         // index can hold none, when rerere.autoupdate staged the resolutions it knew.
         if started {
-            return Ok(MergeBeginResult::Conflicts);
+            return ConflictStop::of_merge(repo).map(MergeBeginResult::Stopped);
         }
 
         return Err(TrunkError::new(Code::MergeError, refusal(&output)));

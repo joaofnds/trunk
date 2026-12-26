@@ -1,13 +1,35 @@
 use std::fs;
+use std::process::Command;
+
+use git2::Repository;
 
 use super::fixture::{
-    four_commits, is_stopped, list_from, picked, squashed, start_from, start_over, with_a_merge,
+    dropped, four_commits, is_stopped, list_from, picked, squashed, start_from, start_over,
+    with_a_merge,
 };
 use crate::commit_id::CommitId;
 use crate::error::Code;
 use crate::git_process::on_path;
 use crate::operation::interactive_rebase::start;
 use crate::test_repo::{TestRepository, commit_files, commit_what_is_staged};
+
+const REFUSES_TO_ABORT: &str = r#"
+case "$*" in
+    *--abort) echo "abort refused" >&2; exit 1 ;;
+    *) exec git "$@" ;;
+esac
+"#;
+
+fn git_that_will_not_abort(repo: &Repository) -> Command {
+    let git = on_path(repo);
+    let mut shell = Command::new("/bin/sh");
+    shell
+        .current_dir(repo.workdir().unwrap())
+        .args(["-c", REFUSES_TO_ABORT, "git"])
+        .args(git.get_args());
+
+    shell
+}
 
 fn assert_untouched(repository: &TestRepository, before: CommitId) {
     assert!(!is_stopped(repository));
@@ -162,6 +184,19 @@ fn over_an_edit_git_would_lose() {
     repository.assert_file_content("c1.txt", "an edit");
 }
 
+#[test]
+fn while_a_merge_is_stopped_on_a_conflict() {
+    let repository = TestRepository::builder()
+        .with_a_conflict_over("file.txt")
+        .build();
+    let [base, last] = ["HEAD~1", "HEAD"].map(|name| repository.id_of(name));
+
+    let refused = start_over(&repository, base, &[picked(last)]).unwrap_err();
+
+    assert_eq!(refused.code, Code::RebaseError);
+    assert_untouched(&repository, last);
+}
+
 /// Git has started the rebase by the time it reads the list, and leaves it under way.
 #[test]
 fn undo_the_rebase_whose_list_git_will_not_run() {
@@ -171,4 +206,47 @@ fn undo_the_rebase_whose_list_git_will_not_run() {
 
     assert_eq!(refused.code, Code::RebaseError);
     assert_untouched(&repository, c4);
+}
+
+#[test]
+fn say_that_the_rebase_is_still_under_way_where_git_will_not_undo_it() {
+    let (repository, [_, _, c3, c4]) = four_commits();
+    let listed = list_from(&repository, c3).unwrap();
+
+    let refused = start(
+        &repository.repo(),
+        &listed.source,
+        listed.base_oid,
+        &[squashed(c3), picked(c4)],
+        git_that_will_not_abort,
+    )
+    .unwrap_err();
+
+    let (why, still_there) = refused.message.split_once("\n\n").unwrap();
+    assert!(why.contains("squash"), "{why}");
+    assert_eq!(
+        still_there,
+        "The rebase could not be undone, so it is still in progress: abort refused"
+    );
+}
+
+/// Its first commits may already be in place by then, so the user goes on from there.
+#[test]
+fn keep_the_rebase_that_a_file_stands_in_the_way_of() {
+    let (repository, [_, c2, c3, c4]) = four_commits();
+    commit_files(&repository.repo(), &[("c4.txt", None)]);
+    let removes_it = repository.id_of("HEAD");
+    repository.write("c4.txt", "mine");
+
+    let refused = start_over(
+        &repository,
+        c2,
+        &[dropped(c3), picked(c4), picked(removes_it)],
+    )
+    .unwrap_err();
+
+    assert_eq!(refused.code, Code::RebaseError);
+    assert!(refused.message.contains("c4.txt"), "{refused:?}");
+    assert!(is_stopped(&repository));
+    repository.assert_file_content("c4.txt", "mine");
 }
