@@ -12,6 +12,7 @@ import {
 	recordReveals,
 	restoreReveals,
 } from "../../__tests__/helpers/reveal-recorder.js";
+import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import {
 	keyIn,
 	markedIn,
@@ -241,13 +242,30 @@ describe(RecentReposPicker, () => {
 				]);
 			});
 
-			it("tell assistive tech the shortcut that shows them", async () => {
+			it.each([
+				["MacIntel", "Meta+Shift+Period"],
+				["Win32", "Control+Shift+Period"],
+			])(
+				"tell assistive tech the shortcut that shows them on %s",
+				async (platform, shortcut) => {
+					runOnPlatform(platform);
+
+					await mac.browse();
+
+					expect(toggle()).toHaveAttribute("aria-keyshortcuts", shortcut);
+				},
+			);
+
+			it.each([
+				["MacIntel", { metaKey: true }],
+				["Win32", { ctrlKey: true }],
+			])("show on the shortcut %s has for them", async (platform, held) => {
+				runOnPlatform(platform);
 				await mac.browse();
 
-				expect(toggle()).toHaveAttribute(
-					"aria-keyshortcuts",
-					"Meta+Shift+Period",
-				);
+				await mac.key(">", { shiftKey: true, ...held });
+
+				expect(optionNamed(/\.t3/)).toBeInTheDocument();
 			});
 		});
 

@@ -4,6 +4,7 @@ export type CommentEditorVariant = "framed" | "flush" | "fill" | "footer";
 
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { shortcutKeys } from "../../lib/keyboard.js";
 import type { CommentAction } from "../../lib/review/review-composer.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
@@ -52,7 +53,9 @@ function unavailable(action: CommentAction): boolean {
 	<span class="comment-editor-hint" class:in-footer={inFooter}
 		>{#if hint}
 			{@render hint()}
-		{/if}<Keycap>⌘</Keycap><Keycap>↵</Keycap>
+		{/if}{#each shortcutKeys("↵") as key (key)}
+			<Keycap>{key}</Keycap>
+		{/each}
 		to {submitLabel.toLowerCase()}</span
 	>
 	<span

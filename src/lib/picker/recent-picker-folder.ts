@@ -1,6 +1,7 @@
 import { Fzf, type FzfResultItem } from "fzf";
 import type { EntryThere, FolderThere } from "../command-replies.js";
 import { displayPositions } from "../files/path-filter.js";
+import { shortcutLabel } from "../keyboard.js";
 import { leftOut } from "../machines/mac-standing.js";
 import { folderName } from "../path.js";
 import { plural } from "../plural.js";
@@ -86,7 +87,7 @@ function folderNotices(folder: ListedFolder, shown: number): PickerItem[] {
 function noneShown(hidden: number): string {
 	if (hidden === 0) return "No folders here";
 
-	return `${plural(hidden, "hidden folder")}. Type . or press ⌘⇧. to show ${hidden === 1 ? "it" : "them"}`;
+	return `${plural(hidden, "hidden folder")}. Type . or press ${shortcutLabel("⇧", ".")} to show ${hidden === 1 ? "it" : "them"}`;
 }
 
 function matching(

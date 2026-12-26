@@ -1,6 +1,6 @@
 <script lang="ts">
 import Search from "@lucide/svelte/icons/search";
-import { onMac } from "../../lib/keyboard.js";
+import { shortcutLabel } from "../../lib/keyboard.js";
 import type { RebaseBase } from "../../lib/rebase/rebase-preview.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Chip from "../../lib/ui/Chip.svelte";
@@ -46,7 +46,7 @@ const { branch, base, changed, held, onfind, onreset }: Props = $props();
 			size="sm"
 			variant="ghost"
 			aria-label="Find in rebase plan"
-			tooltip={`Find in rebase plan (${onMac() ? "⌘" : "Ctrl+"}F)`}
+			tooltip="Find in rebase plan ({shortcutLabel("F")})"
 			disabled={held}
 			onclick={onfind}
 			><Search size={14} /></Button

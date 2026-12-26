@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import type { EntryThere, FolderThere } from "../command-replies.js";
 import { folderName } from "../path.js";
 import {
@@ -160,6 +161,7 @@ describe("a Mac's folders", () => {
 			],
 			["No folders here", []],
 		])("says %j where an empty filter lists no subfolder", (text, entries) => {
+			runOnPlatform("MacIntel");
 			const folder: FolderThere = { ...code, path: "/x", entries };
 
 			expect(fieldItems(inCode, folder, false)).toContainEqual({

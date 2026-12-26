@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import type { EntryThere } from "../command-replies.js";
 import type { FieldPath } from "./recent-picker-folder.js";
 import type { PickerChoice } from "./recent-picker-items.js";
@@ -136,6 +137,8 @@ describe("folderKeys", () => {
 	};
 
 	it("names each key a subfolder answers to", () => {
+		runOnPlatform("MacIntel");
+
 		expect(
 			folderKeys({ kind: "entry", entry: notes, marks: [] }, inCode),
 		).toEqual([

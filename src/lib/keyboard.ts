@@ -84,3 +84,19 @@ export function shortcutModifier(e: KeyboardEvent): boolean {
 
 	return e.ctrlKey || e.metaKey;
 }
+
+/** A shortcut's keys as this system's keyboard prints them, the modifier first. */
+export function shortcutKeys(...keys: string[]): string[] {
+	if (onMac()) return ["⌘", ...keys];
+
+	return ["Ctrl", ...keys.map((key) => (key === "⇧" ? "Shift" : key))];
+}
+
+export function shortcutLabel(...keys: string[]): string {
+	return shortcutKeys(...keys).join(onMac() ? "" : "+");
+}
+
+/** The same shortcut as `aria-keyshortcuts` spells it. */
+export function ariaShortcut(keys: string): string {
+	return `${onMac() ? "Meta" : "Control"}+${keys}`;
+}

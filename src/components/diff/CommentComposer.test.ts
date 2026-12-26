@@ -4,6 +4,7 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
+import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import {
 	composerHost,
 	linesTaken,
@@ -42,6 +43,8 @@ describe(CommentComposer, () => {
 		});
 
 		it("are said to grow on a shift-click where the diff lets them", async () => {
+			runOnPlatform("MacIntel");
+
 			await ShownComposer.show({ extendable: true });
 
 			expect(

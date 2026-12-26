@@ -4,7 +4,7 @@ import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import { showFilePathMenu } from "../../lib/files/file-menu.js";
-import { onMac } from "../../lib/keyboard.js";
+import { shortcutKeys } from "../../lib/keyboard.js";
 import { MergeBase } from "../../lib/merge/merge-base.svelte.js";
 import { MergeFile } from "../../lib/merge/merge-file.svelte.js";
 import { onMergeKeys } from "../../lib/merge/merge-keys.js";
@@ -163,8 +163,9 @@ function openPathMenu(event: MouseEvent) {
 			>
 		{/if}
 		<span class="flex items-center gap-1"
-			><Keycap>{onMac() ? "⌘" : "Ctrl"}</Keycap><Keycap>↵</Keycap
-			><span>save and mark resolved</span></span
+			>{#each shortcutKeys("↵") as key (key)}
+				<Keycap>{key}</Keycap>
+			{/each}<span>save and mark resolved</span></span
 		>
 	</footer>
 {/snippet}

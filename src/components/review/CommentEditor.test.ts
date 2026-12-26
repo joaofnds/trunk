@@ -120,6 +120,14 @@ describe("CommentEditor", () => {
 			runOnPlatform("Win32");
 		});
 
+		it("names the submit shortcut by the keys the keyboard has", () => {
+			renderEditor();
+
+			expect(screen.getByText(/to comment/)).toHaveTextContent(
+				"Ctrl↵ to comment",
+			);
+		});
+
 		it("wraps the selection on Ctrl+B", async () => {
 			const { field } = renderEditor();
 			await type(field, "a [word]");

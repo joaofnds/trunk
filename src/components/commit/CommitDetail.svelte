@@ -14,7 +14,7 @@ import {
 import type { DraftText } from "../../lib/draft-text.svelte.js";
 import type { FileKey } from "../../lib/files/file-status.js";
 import { findScope } from "../../lib/find-scope.js";
-import { onMac } from "../../lib/keyboard.js";
+import { shortcutLabel } from "../../lib/keyboard.js";
 import type { CommitPager } from "../../lib/repo/commit-pager.js";
 import {
 	fileTalliesForOid,
@@ -158,7 +158,7 @@ const laterParents = $derived(
 			size="sm"
 			variant="ghost"
 			aria-label="Find in commit message"
-			tooltip={`Find in commit message (${onMac() ? "⌘" : "Ctrl+"}F)`}
+			tooltip="Find in commit message ({shortcutLabel("F")})"
 			{@attach findScope(openMessageFind)}
 			onclick={openMessageFind}
 			><Search size={14} /></Button

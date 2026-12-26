@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { focusInEditable, keyChord } from "./keyboard.js";
+import { runOnPlatform } from "../__tests__/helpers/run-on-platform.js";
+import {
+	ariaShortcut,
+	focusInEditable,
+	keyChord,
+	shortcutKeys,
+	shortcutLabel,
+} from "./keyboard.js";
 
 describe("keyChord", () => {
 	it.each([
@@ -95,5 +102,31 @@ describe("focusInEditable", () => {
 		{ name: "nothing focused", make: () => null },
 	])("is false for $name", ({ make }) => {
 		expect(focusInEditable(make())).toBe(false);
+	});
+});
+
+describe("a shortcut as it is printed", () => {
+	it.each([
+		{ platform: "MacIntel", keys: ["⌘", "⇧", "."], label: "⌘⇧." },
+		{ platform: "Win32", keys: ["Ctrl", "Shift", "."], label: "Ctrl+Shift+." },
+		{
+			platform: "Linux x86_64",
+			keys: ["Ctrl", "Shift", "."],
+			label: "Ctrl+Shift+.",
+		},
+	])("names the keys a $platform keyboard has", ({ platform, keys, label }) => {
+		runOnPlatform(platform);
+
+		expect(shortcutKeys("⇧", ".")).toEqual(keys);
+		expect(shortcutLabel("⇧", ".")).toBe(label);
+	});
+
+	it.each([
+		{ platform: "MacIntel", named: "Meta+Enter" },
+		{ platform: "Win32", named: "Control+Enter" },
+	])("tells assistive tech $named on $platform", ({ platform, named }) => {
+		runOnPlatform(platform);
+
+		expect(ariaShortcut("Enter")).toBe(named);
 	});
 });

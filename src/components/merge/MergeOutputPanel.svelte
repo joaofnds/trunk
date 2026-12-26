@@ -3,7 +3,7 @@ import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
 import X from "@lucide/svelte/icons/x";
-import { onMac } from "../../lib/keyboard.js";
+import { ariaShortcut } from "../../lib/keyboard.js";
 import type { MergeFile } from "../../lib/merge/merge-file.svelte.js";
 import { MERGE_LINE_HEIGHT } from "../../lib/merge/merge-line-height.js";
 import type { MergePanes } from "../../lib/merge/merge-panes.svelte.js";
@@ -155,7 +155,7 @@ const offered = $derived.by(() => {
 				onclick={() => file.save()}
 				busy={file.saving}
 				disabled={!resolution.settled}
-				aria-keyshortcuts={onMac() ? "Meta+Enter" : "Control+Enter"}
+				aria-keyshortcuts={ariaShortcut("Enter")}
 				>{resolution.needsReview
 					? "Review and Save…"
 					: "Save and Mark Resolved"}</Button

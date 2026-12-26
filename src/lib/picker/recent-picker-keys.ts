@@ -1,3 +1,4 @@
+import { shortcutKeys } from "../keyboard.js";
 import type { FieldPath } from "./recent-picker-folder.js";
 import type { PickerChoice } from "./recent-picker-items.js";
 
@@ -76,7 +77,7 @@ export function folderKeys(
 	if (field?.filter === "" && field.folder !== "~" && field.folder !== "/") {
 		keys.push([["⌫"], "up"]);
 	}
-	keys.push([["⌘", "⇧", "."], "hidden folders"], [["esc"], "close"]);
+	keys.push([shortcutKeys("⇧", "."), "hidden folders"], [["esc"], "close"]);
 
 	return keys;
 }

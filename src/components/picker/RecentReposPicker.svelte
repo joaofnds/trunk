@@ -2,6 +2,11 @@
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import Eye from "@lucide/svelte/icons/eye";
 import EyeOff from "@lucide/svelte/icons/eye-off";
+import {
+	ariaShortcut,
+	shortcutLabel,
+	shortcutModifier,
+} from "../../lib/keyboard.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { RecentPicker } from "../../lib/picker/recent-picker.svelte.js";
 import { pickerKeyAction } from "../../lib/picker/recent-picker-keys.js";
@@ -51,7 +56,7 @@ function handleKeydown(e: KeyboardEvent) {
 	const { action, preventDefault } = pickerKeyAction({
 		key: e.key,
 		queryEmpty: picker.query.length === 0,
-		command: e.metaKey,
+		command: shortcutModifier(e),
 		shift: e.shiftKey,
 		completes: picker.completes,
 	});
@@ -90,8 +95,8 @@ function handleKeydown(e: KeyboardEvent) {
 					variant="ghost"
 					aria-label="Show hidden folders"
 					aria-pressed={showHidden}
-					aria-keyshortcuts="Meta+Shift+Period"
-					tooltip="Show hidden folders ⌘⇧."
+					aria-keyshortcuts={ariaShortcut("Shift+Period")}
+					tooltip="Show hidden folders {shortcutLabel("⇧", ".")}"
 					onclick={toggleHidden}
 					>{#if showHidden}
 						<Eye size={14} />
