@@ -159,10 +159,10 @@ quick: guards fmt biome svelte-check
 front: biome svelte-check vitest
 
 # The Rust side of `just check` (~40s, more after an edit)
-rust: guards fmt clippy clippy-shipped clippy-linux clippy-windows cargo-test
+rust: guards fmt clippy clippy-shipped crates-alone clippy-linux clippy-windows cargo-test
 
 # Run every check a commit needs, the ones that take milliseconds first. The file-watch tests are left to `just file-events` and CI
-check: guards fmt biome svelte-check clippy clippy-shipped clippy-linux clippy-windows cargo-test vitest app-test visual
+check: guards fmt biome svelte-check clippy clippy-shipped crates-alone clippy-linux clippy-windows cargo-test vitest app-test visual
 
 # The checks that only read the repository's files, every scripts/test_*.py among them (~3s)
 guards: contrast ratchet graph-sweep-check
@@ -213,6 +213,19 @@ clippy: target-sweep
 # Clippy the configuration that ships
 clippy-shipped: target-sweep
     cargo clippy --workspace --manifest-path {{manifest}} --lib --bins -- -D warnings
+
+# Selecting the whole workspace turns on, for every crate, each feature any other crate
+# asks for, so a crate whose tests use a feature it does not declare passes every other
+# recipe and fails for whoever runs `cargo nextest run -p` on it. The target dir of its
+# own keeps the second copy of the crates that resolve differently out of the gate's.
+# Check that each crate's tests compile with that crate alone selected (~3s, more after an edit)
+crates-alone: target-sweep
+    #!/usr/bin/env bash
+    set -euo pipefail
+    members=$(cargo metadata --no-deps --format-version 1 --manifest-path {{manifest}} | python3 -c 'import json, sys; print(*(package["name"] for package in json.load(sys.stdin)["packages"]))')
+    for member in $members; do
+        cargo check --tests --manifest-path {{manifest}} --target-dir "{{target}}/alone-build" -p "$member"
+    done
 
 # Clippy what ships on Linux and every test, from any machine, in the two configurations of `clippy` and `clippy-shipped`
 clippy-linux: target-sweep (clippy-for "linux" linux "--all-targets") (clippy-for "linux" linux "--lib --bins")
