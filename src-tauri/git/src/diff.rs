@@ -30,7 +30,7 @@ const fn default_context_lines() -> u32 {
 impl Default for DiffRequestOptions {
     fn default() -> Self {
         Self {
-            context_lines: 3,
+            context_lines: default_context_lines(),
             ignore_whitespace: false,
             show_full_file: false,
         }
