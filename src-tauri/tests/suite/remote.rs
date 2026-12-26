@@ -1,7 +1,6 @@
 mod cancelled_pull;
 #[cfg(unix)]
 mod cancelled_too_late;
-mod classifying_errors;
 mod clean_pull;
 mod deleting_a_remote_branch;
 mod fixtures;

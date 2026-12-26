@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use trunk_git::child::ProcessGroup;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::remote_failure;
 
-use super::git_error::classify_git_error;
 use super::{RunningGit, UserGit, refusal};
 use crate::remote_ops::{self, RemoteReservation};
 
@@ -58,7 +58,7 @@ fn answer(
     }
 
     let output = ended.map_err(unfinished)?;
-    let mut refused = classify_git_error(&String::from_utf8_lossy(&output.stderr));
+    let mut refused = remote_failure::classify(&String::from_utf8_lossy(&output.stderr));
     refused.message = what_git_said(&output);
     Err(refused)
 }

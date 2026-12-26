@@ -49,6 +49,7 @@ pub mod rebase_plan;
 pub mod ref_name;
 pub mod ref_state;
 pub mod refs;
+pub mod remote_failure;
 pub mod remote_name;
 pub mod remote_tracking;
 pub mod reported_size;

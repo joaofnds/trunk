@@ -1,7 +1,7 @@
-use trunk_git::error::{Code, TrunkError};
+use crate::error::{Code, TrunkError};
 
 #[must_use]
-pub fn classify_git_error(stderr: &str) -> TrunkError {
+pub fn classify(stderr: &str) -> TrunkError {
     let lower = stderr.to_lowercase();
 
     if git_own_lines(&lower).any(|line| {
@@ -41,3 +41,6 @@ fn git_own_lines(lower: &str) -> impl Iterator<Item = &str> {
         .lines()
         .filter(|line| !line.trim_start().starts_with("remote:"))
 }
+
+#[cfg(test)]
+mod tests;
