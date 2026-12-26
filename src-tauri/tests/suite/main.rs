@@ -32,6 +32,7 @@ mod repo;
 mod repository;
 mod review_archive;
 mod review_batch;
+mod review_commits;
 mod review_driver;
 mod review_emit;
 mod review_excerpt;

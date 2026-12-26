@@ -150,6 +150,40 @@ impl ReviewDriver<'_> {
         )
     }
 
+    pub(crate) fn add_commit(&self, oid: &str) -> Result<(), TrunkError> {
+        self.send(
+            "add_review_commit",
+            json!({ "path": self.ctx.path(), "oid": oid }),
+        )
+    }
+
+    pub(crate) fn remove_commit(&self, oid: &str) -> Result<(), TrunkError> {
+        self.send(
+            "remove_review_commit",
+            json!({ "path": self.ctx.path(), "oid": oid }),
+        )
+    }
+
+    pub(crate) fn seed_range(&self, base_oid: &str, tip_oid: &str) -> Result<(), TrunkError> {
+        self.send(
+            "seed_review_range",
+            json!({ "path": self.ctx.path(), "baseOid": base_oid, "tipOid": tip_oid }),
+        )
+    }
+
+    pub(crate) fn commit_summaries(&self) -> Vec<String> {
+        self.read_reviews()
+            .unwrap()
+            .active
+            .map_or_else(Vec::new, |active| {
+                active
+                    .commits
+                    .into_iter()
+                    .map(|commit| commit.summary)
+                    .collect()
+            })
+    }
+
     pub(crate) fn threads(&self) -> Vec<Thread> {
         self.read_reviews()
             .unwrap()
