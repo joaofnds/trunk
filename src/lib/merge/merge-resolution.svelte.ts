@@ -2,21 +2,18 @@ import type { MergeRegion } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { MergeEditHistory, type OutputEdit } from "./merge-edit-history.js";
 import {
-	countUnresolved,
-	getConflictIndices,
-	isUnresolved,
 	lineEndingOf,
+	mergedOutput,
 	type OutputLayout,
 	outputLayout,
-	outputRegions,
-	sideProgress,
-	takeAll,
-	takeBoth,
-	toggleHunk,
-	toggleLine,
-} from "./merge-parser.js";
-import type { MergePicks } from "./merge-picks.js";
-import type { MergeSide } from "./merge-side-rows.js";
+} from "./merge-output.js";
+import type { MergePicks, OutputDraft } from "./merge-picks.js";
+import {
+	getConflictIndices,
+	type MergeSide,
+	type SourceLine,
+	TakenLines,
+} from "./taken-lines.js";
 
 const UNMARKED: OutputLayout = { sources: null, seams: [] };
 
@@ -33,23 +30,21 @@ export interface TypedEdit extends Pick<OutputEdit, "value" | "range"> {
  *  or the output typed over them. Construct during component
  *  initialisation. */
 export class MergeResolution {
-	#taken = $state.raw<ReadonlySet<string>>(new Set());
+	#taken = $state.raw(TakenLines.NONE);
 	#typed = $state<string | null>(null);
-	#lastPressed: string | null = null;
+	#lastPressed: SourceLine | null = null;
 	#edits = new MergeEditHistory();
 
 	readonly conflicts: readonly number[] = $derived.by(() =>
 		getConflictIndices(this.view.regions()),
 	);
 
-	readonly unresolved: number = $derived.by(() =>
-		countUnresolved(this.view.regions(), this.#taken),
+	readonly unresolved: number = $derived.by(
+		() => this.conflicts.filter((region) => this.isUnresolved(region)).length,
 	);
 
 	readonly output: string = $derived.by(
-		() =>
-			this.#typed ??
-			outputRegions(this.view.regions(), this.#taken).flat().join("\n"),
+		() => this.#typed ?? mergedOutput(this.view.regions(), this.#taken),
 	);
 
 	readonly layout: OutputLayout = $derived.by(() =>
@@ -60,7 +55,7 @@ export class MergeResolution {
 
 	constructor(private readonly view: MergeResolutionView) {}
 
-	get taken(): ReadonlySet<string> {
+	get taken(): TakenLines {
 		return this.#taken;
 	}
 
@@ -77,25 +72,26 @@ export class MergeResolution {
 	}
 
 	get picks(): MergePicks {
-		return {
-			taken: this.#taken,
-			typed: this.#typed,
-			selectedOutput:
-				!this.typed && this.#taken.size > 0 ? this.output : undefined,
-		};
+		return { taken: this.#taken, draft: this.#draft };
+	}
+
+	get #draft(): OutputDraft | null {
+		if (!this.typed && this.#taken.none) return null;
+
+		return { text: this.output, typed: this.typed };
 	}
 
 	isUnresolved(region: number): boolean {
-		return isUnresolved(region, this.view.regions(), this.#taken);
+		return !this.#taken.resolves(region, this.view.regions());
 	}
 
 	progress(side: MergeSide, region: number): { taken: number; total: number } {
-		return sideProgress(side, region, this.view.regions(), this.#taken);
+		return this.#taken.progress(side, region, this.view.regions());
 	}
 
-	open(kept: Pick<MergePicks, "taken" | "typed"> | undefined): void {
-		this.#taken = new Set(kept?.taken);
-		this.#typed = kept?.typed ?? null;
+	open(kept: Pick<MergePicks, "taken" | "draft"> | undefined): void {
+		this.#taken = kept?.taken ?? TakenLines.NONE;
+		this.#typed = kept?.draft?.typed ? kept.draft.text : null;
 		this.#lastPressed = null;
 		this.#edits = new MergeEditHistory();
 	}
@@ -114,35 +110,35 @@ export class MergeResolution {
 	}
 
 	takeAll(side: MergeSide): void {
-		void this.#retake(() => takeAll(side, this.view.regions()));
+		void this.#retake(() => TakenLines.allOf(side, this.view.regions()));
 	}
 
 	takeBoth(region: number): void {
-		void this.#retake(() => takeBoth(region, this.view.regions(), this.#taken));
+		void this.#retake(() => this.#taken.takeBoth(region, this.view.regions()));
 	}
 
 	toggleSide(side: MergeSide, region: number): void {
 		void this.#retake(() =>
-			toggleHunk(side, region, this.view.regions(), this.#taken),
+			this.#taken.toggleSide(side, region, this.view.regions()),
 		);
 	}
 
-	toggleLine(key: string, extending: boolean): void {
+	toggleLine(line: SourceLine, extending: boolean): void {
 		void this.#retake(() => {
 			const from = extending ? this.#lastPressed : null;
-			this.#lastPressed = key;
-			return toggleLine(key, this.#taken, from ?? key);
+			this.#lastPressed = line;
+			return this.#taken.toggleLine(line, from ?? line);
 		});
 	}
 
 	reset(): void {
 		void this.#retake(() => {
 			this.#lastPressed = null;
-			return new Set();
+			return TakenLines.NONE;
 		});
 	}
 
-	async #retake(take: () => ReadonlySet<string>): Promise<void> {
+	async #retake(take: () => TakenLines): Promise<void> {
 		if (this.view.held()) return;
 
 		if (this.typed) {

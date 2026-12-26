@@ -11,7 +11,8 @@ import type { MergeRows } from "./merge-rows.svelte.js";
 import { conflictNearest } from "./merge-scroll.js";
 import { mergeScrollLayouts } from "./merge-scroll-layouts.js";
 import { reflowedSideTop } from "./merge-side-reflow.js";
-import type { MergeSide, MergeSideRow } from "./merge-side-rows.js";
+import type { MergeSideRow } from "./merge-side-rows.js";
+import type { MergeSide } from "./taken-lines.js";
 
 interface MergePanesView {
 	readonly rows: MergeRows;

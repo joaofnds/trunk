@@ -3,18 +3,21 @@ import type { MergeRegion, MergeSides } from "../command-replies.js";
 import { pairedIndices } from "../files/line-pairs.js";
 import { buildOffsets } from "../virtual-window.js";
 import { MERGE_LINE_HEIGHT, mergeLineHeight } from "./merge-line-height.js";
-import { pickKey } from "./merge-parser.js";
+import {
+	linesOf,
+	type MergeSide,
+	type SourceLine,
+	sourceLineKey,
+} from "./taken-lines.js";
 
 export const CONFLICT_HEADER_HEIGHT = BAR_HEIGHT + 1;
-
-export type MergeSide = "ours" | "theirs";
 
 export const MERGE_SIDE_NAME = {
 	ours: { short: "Current", long: "Current (Ours)" },
 	theirs: { short: "Incoming", long: "Incoming (Theirs)" },
 } as const;
 
-export interface SideLine {
+export interface SideLine extends SourceLine {
 	readonly text: string;
 	readonly lineNum: number;
 	readonly key: string;
@@ -146,7 +149,10 @@ class RegionRows {
 		private readonly place: RegionPlace,
 		private readonly view: SideRowsView,
 	) {
-		this.#lines = { ours: region.oursLines, theirs: region.theirsLines };
+		this.#lines = {
+			ours: linesOf(region, "ours"),
+			theirs: linesOf(region, "theirs"),
+		};
 		this.#slots = slotsOf(region);
 	}
 
@@ -239,10 +245,12 @@ class RegionRows {
 		const text = this.#lines[side][index];
 		if (text === undefined) return undefined;
 
+		const line = { side, region: this.place.regionIdx, index };
 		return {
+			...line,
 			text,
 			lineNum: this.place.firstLine[side] + index,
-			key: pickKey(side, this.place.regionIdx, index),
+			key: sourceLineKey(line),
 		};
 	}
 

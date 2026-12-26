@@ -1,5 +1,7 @@
-import { SvelteSet } from "svelte/reactivity";
+import { untrack } from "svelte";
+import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { flattened } from "../display-text.js";
+import type { TakenLines } from "./taken-lines.js";
 
 export interface MergePosition {
 	readonly conflict: number;
@@ -14,10 +16,16 @@ export interface MergePosition {
 	readonly direction: "forward" | "backward" | "none";
 }
 
+/** Output begun and not saved. Its text is kept whole, since the file can change
+ *  under the lines it was taken from. */
+export interface OutputDraft {
+	readonly text: string;
+	readonly typed: boolean;
+}
+
 export interface MergePicks {
-	readonly taken: ReadonlySet<string>;
-	readonly typed: string | null;
-	readonly selectedOutput?: string | undefined;
+	readonly taken: TakenLines;
+	readonly draft: OutputDraft | null;
 	readonly position?: MergePosition | undefined;
 }
 
@@ -39,8 +47,7 @@ interface RefusedOutput {
 }
 
 export class MergePicksStore {
-	readonly #kept = new Map<string, FileDraft>();
-	readonly #drafts = new SvelteSet<string>();
+	readonly #kept = new SvelteMap<string, FileDraft>();
 	readonly #saving = new SvelteSet<string>();
 
 	get(place: FilePlace): FileDraft | undefined {
@@ -48,15 +55,14 @@ export class MergePicksStore {
 	}
 
 	draftText(place: FilePlace): string | undefined {
-		const picks = this.get(place)?.picks;
-		return picks?.typed ?? picks?.selectedOutput;
+		return this.get(place)?.picks.draft?.text;
 	}
 
 	draftPaths(repo: string): string[] {
 		const prefix = keyOf({ repo, path: "" });
-		return Array.from(this.#drafts)
-			.filter((key) => key.startsWith(prefix))
-			.map((key) => key.slice(prefix.length));
+		return Array.from(this.#kept)
+			.filter(([key, { picks }]) => key.startsWith(prefix) && picks.draft)
+			.map(([key]) => key.slice(prefix.length));
 	}
 
 	isSaving(place: FilePlace): boolean {
@@ -76,30 +82,19 @@ export class MergePicksStore {
 	}
 
 	refused(place: FilePlace, { revision, text, reason }: RefusedOutput): void {
-		const key = keyOf(place);
-		const entry = this.#kept.get(key);
-		if (entry?.revision !== revision) return;
+		const entry = this.#at(place, revision);
+		if (entry === undefined) return;
 
-		this.#drafts.add(key);
-		this.#kept.set(key, {
+		this.#kept.set(keyOf(place), {
 			revision,
 			refusalReason: reason,
-			picks: { ...entry.picks, typed: text },
+			picks: { ...entry.picks, draft: { text, typed: true } },
 		});
 	}
 
 	set(place: FilePlace, revision: string, picks: MergePicks): void {
-		const key = keyOf(place);
-		const previous = this.#kept.get(key);
-		const position =
-			previous?.revision === revision ? previous.picks.position : undefined;
-		this.#kept.set(key, { revision, picks: { ...picks, position } });
-
-		if (picks.typed !== null || picks.selectedOutput !== undefined) {
-			this.#drafts.add(key);
-		} else {
-			this.#drafts.delete(key);
-		}
+		const position = this.#at(place, revision)?.picks.position;
+		this.#kept.set(keyOf(place), { revision, picks: { ...picks, position } });
 	}
 
 	rememberPosition(
@@ -107,17 +102,24 @@ export class MergePicksStore {
 		revision: string,
 		position: MergePosition,
 	): void {
-		const key = keyOf(place);
-		const entry = this.#kept.get(key);
-		if (entry?.revision !== revision) return;
+		const entry = this.#at(place, revision);
+		if (entry === undefined) return;
 
-		this.#kept.set(key, { ...entry, picks: { ...entry.picks, position } });
+		this.#kept.set(keyOf(place), {
+			...entry,
+			picks: { ...entry.picks, position },
+		});
 	}
 
 	forget(place: FilePlace): void {
-		const key = keyOf(place);
-		this.#kept.delete(key);
-		this.#drafts.delete(key);
+		this.#kept.delete(keyOf(place));
+	}
+
+	/** Untracked, since an effect that writes a file's picks reads them here
+	 *  first and would run again on its own write. */
+	#at(place: FilePlace, revision: string): FileDraft | undefined {
+		const entry = untrack(() => this.get(place));
+		return entry?.revision === revision ? entry : undefined;
 	}
 }
 

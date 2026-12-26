@@ -12,6 +12,7 @@ import type {
 } from "./merge-picks.js";
 import type { MergeResolution } from "./merge-resolution.svelte.js";
 import { reportUnsaved } from "./report-unsaved.js";
+import { TakenLines } from "./taken-lines.js";
 
 interface MergeFileView {
 	readonly resolution: MergeResolution;
@@ -288,7 +289,10 @@ export class MergeFile {
 		const picks = this.view.picks();
 		const written = error.working_revision;
 		if (typeof written === "string") {
-			picks.set(saved, written, { taken: new Set(), typed: output });
+			picks.set(saved, written, {
+				taken: TakenLines.NONE,
+				draft: { text: output, typed: true },
+			});
 			if (!this.#stillShows(saved)) return;
 
 			this.#shown = { ...saved, revision: written };

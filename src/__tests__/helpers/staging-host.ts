@@ -13,6 +13,7 @@ import {
 	MachineConnections,
 } from "../../lib/machines/machine-connections.svelte.js";
 import { MergePicksStore } from "../../lib/merge/merge-picks.js";
+import { TakenLines } from "../../lib/merge/taken-lines.js";
 import { clockContext } from "./clock-context.js";
 import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
 import { restoreLayout, stubLayout } from "./layout-stub.js";
@@ -132,8 +133,8 @@ export class StagingHost extends RepositoryReadHost {
 
 	drafts(path: string, text: string): void {
 		this.mergePicks.set({ repo: "/repo", path }, REVISION, {
-			taken: new Set(),
-			typed: text,
+			taken: TakenLines.NONE,
+			draft: { text: text, typed: true },
 		});
 	}
 

@@ -9,6 +9,7 @@ import {
 } from "./merge-region-scroll.js";
 import { regionAt } from "./merge-scroll.js";
 import type { SideRows } from "./merge-side-rows.js";
+import type { TakenLines } from "./taken-lines.js";
 
 /** A pick only changes conflict geometry. Reuse folded/wrapped context until
  *  the source rows or Output width change. */
@@ -16,11 +17,11 @@ export function mergeScrollLayouts(
 	model: SideRows,
 	regions: readonly MergeRegion[],
 	columns: number,
-): (taken: ReadonlySet<string>) => MergeScrollLayout {
+): (taken: TakenLines) => MergeScrollLayout {
 	const layouts = regions.map((region, index) => {
 		const source = new RegionSource(model, index);
 		if (region.type === "conflict") {
-			return (taken: ReadonlySet<string>) =>
+			return (taken: TakenLines) =>
 				conflictScroll(source, placesOf(region, index, taken, columns));
 		}
 

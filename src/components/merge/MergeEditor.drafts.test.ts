@@ -19,6 +19,7 @@ import { sidesOf, THREE_LINES } from "../../__tests__/helpers/merge-sides.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { TrunkError } from "../../lib/invoke.js";
+import { TakenLines } from "../../lib/merge/taken-lines.js";
 import MergeEditor from "./MergeEditor.svelte";
 
 const CHANGED = {
@@ -231,8 +232,8 @@ describe(MergeEditor, () => {
 		(code) => {
 			beforeEach(async () => {
 				host.picks.set({ repo: "/repo", path: "src/main.ts" }, "snapshot", {
-					taken: new Set(),
-					typed: "my unsaved output",
+					taken: TakenLines.NONE,
+					draft: { text: "my unsaved output", typed: true },
 				});
 				host.refuses("get_merge_sides", {
 					code,

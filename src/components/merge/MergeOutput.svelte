@@ -1,10 +1,10 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { chooserOffset } from "../../lib/merge/merge-chooser-offset.js";
+import type { OutputSeam, OutputSource } from "../../lib/merge/merge-output.js";
 import { OutputLines } from "../../lib/merge/merge-output-lines.svelte.js";
 import { OutputSyntax } from "../../lib/merge/merge-output-syntax.svelte.js";
 import { columnsAcross } from "../../lib/merge/merge-output-wrap.js";
-import type { OutputSeam, OutputSource } from "../../lib/merge/merge-parser.js";
 import type { TypedEdit } from "../../lib/merge/merge-resolution.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import TextArea, { CODE_INSET } from "../../lib/ui/TextArea.svelte";

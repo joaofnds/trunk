@@ -1,14 +1,16 @@
-import type { MergeRegion } from "../command-replies.js";
 import { mergeLineHeight } from "./merge-line-height.js";
-import { pickedConflictLines } from "./merge-parser.js";
+import { type ConflictRegion, takenFrom } from "./merge-output.js";
 import {
 	type RegionScroll,
 	type RegionSource,
 	ScrollMatches,
 } from "./merge-region-scroll.js";
-import type { MergeSide, MergeSideRow } from "./merge-side-rows.js";
-
-type ConflictRegion = Extract<MergeRegion, { readonly type: "conflict" }>;
+import type { MergeSideRow } from "./merge-side-rows.js";
+import {
+	type MergeSide,
+	sourceLineKey,
+	type TakenLines,
+} from "./taken-lines.js";
 
 interface OutputPlace {
 	readonly top: number;
@@ -23,15 +25,15 @@ interface PickPlaces {
 export function placesOf(
 	region: ConflictRegion,
 	index: number,
-	taken: ReadonlySet<string>,
+	taken: TakenLines,
 	columns: number,
 ): PickPlaces {
 	const byKey = new Map<string, OutputPlace>();
 	let height = 0;
-	for (const { key, text } of pickedConflictLines(region, index, taken)) {
+	for (const line of takenFrom(region, index, taken)) {
 		const top = height;
-		height += mergeLineHeight(text, columns);
-		byKey.set(key, { top, bottom: height });
+		height += mergeLineHeight(line.text, columns);
+		byKey.set(sourceLineKey(line), { top, bottom: height });
 	}
 	return { height, byKey };
 }

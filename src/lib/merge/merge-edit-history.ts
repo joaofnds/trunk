@@ -1,4 +1,4 @@
-import type { LineEnding } from "./merge-parser.js";
+import type { LineEnding } from "./merge-output.js";
 
 export interface OutputEdit {
 	readonly previous: string;

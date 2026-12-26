@@ -5,7 +5,12 @@ import {
 	mergedRegion,
 } from "../../__tests__/helpers/factories.js";
 import { sideRowsOf } from "../../__tests__/helpers/side-rows-of.js";
+import {
+	oursLine as ours,
+	theirsLine as theirs,
+} from "../../__tests__/helpers/source-lines.js";
 import { mergeScrollLayouts } from "./merge-scroll-layouts.js";
+import { TakenLines } from "./taken-lines.js";
 
 describe(mergeScrollLayouts, () => {
 	it("anchors repeated picked text to its source line, including both picks on a row", () => {
@@ -20,7 +25,7 @@ describe(mergeScrollLayouts, () => {
 			model,
 			regions,
 			0,
-		)(new Set(["ours-0-50", "theirs-0-50", "theirs-0-7"]));
+		)(TakenLines.of([ours(0, 50), theirs(0, 50), theirs(0, 7)]));
 
 		expect(layout.toOutput("ours", model.offsets[51])).toBe(0);
 		expect(layout.toOutput("theirs", model.offsets[51])).toBe(36);
@@ -43,7 +48,7 @@ describe(mergeScrollLayouts, () => {
 			model,
 			[mergedRegion(...lines)],
 			60,
-		)(new Set());
+		)(TakenLines.NONE);
 
 		expect(layout.toOutput("ours", model.offsets[1])).toBe(72);
 		expect(layout.toSide(72)).toBe(216);
@@ -65,7 +70,7 @@ describe(mergeScrollLayouts, () => {
 		];
 		const model = sideRowsOf(regions, { wrapColumns: 5 });
 
-		const layout = mergeScrollLayouts(model, regions, 50)(new Set());
+		const layout = mergeScrollLayouts(model, regions, 50)(TakenLines.NONE);
 
 		expect(layout.toOutput("ours", model.offsets[1])).toBe(18);
 		expect(layout.toOutput("ours", model.offsets[3])).toBe(54);
@@ -79,7 +84,11 @@ describe(mergeScrollLayouts, () => {
 		];
 		const model = sideRowsOf(regions, { context: 2 });
 
-		const layout = mergeScrollLayouts(model, regions, 4)(new Set(["ours-1-0"]));
+		const layout = mergeScrollLayouts(
+			model,
+			regions,
+			4,
+		)(TakenLines.of([ours(1, 0)]));
 
 		expect(layout.toOutput("ours", model.offsets[1])).toBe(7 * 18);
 		expect(layout.toSide(7 * 18)).toBe(model.offsets[1]);

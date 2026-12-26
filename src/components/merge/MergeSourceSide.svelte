@@ -15,10 +15,10 @@ import type { MergeResolution } from "../../lib/merge/merge-resolution.svelte.js
 import type { MergeRows } from "../../lib/merge/merge-rows.svelte.js";
 import {
 	MERGE_SIDE_NAME,
-	type MergeSide,
 	type MergeSideRow,
 	type SideLine,
 } from "../../lib/merge/merge-side-rows.js";
+import type { MergeSide } from "../../lib/merge/taken-lines.js";
 import { plural } from "../../lib/plural.js";
 import Button from "../../lib/ui/Button.svelte";
 import Chip from "../../lib/ui/Chip.svelte";
@@ -70,7 +70,7 @@ function pressLine(line: SideLine, event: MouseEvent) {
 	// A key press that activates the control carries the modifiers held for
 	// something else.
 	const pointer = event.detail > 0;
-	resolution.toggleLine(line.key, pointer && event.shiftKey);
+	resolution.toggleLine(line, pointer && event.shiftKey);
 }
 
 function keyOf(row: MergeSideRow): string {
@@ -144,7 +144,7 @@ function hiddenLabel(count: number): string {
 {/snippet}
 
 {#snippet conflictLine(row: MergeSideRow, line: SideLine, index: number)}
-	{@const taken = resolution.taken.has(line.key)}
+	{@const taken = resolution.taken.has(line)}
 	<div
 		class="merge-line shrink-0 flex min-w-0"
 		class:taken

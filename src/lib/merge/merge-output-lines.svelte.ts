@@ -3,7 +3,7 @@ import {
 	type OutputSeam,
 	type OutputSource,
 	outputLineStarts,
-} from "./merge-parser.js";
+} from "./merge-output.js";
 
 const MAX_PAINTED_LENGTH = 128 * 1024;
 const MAX_PAINTED_LINES = 1000;

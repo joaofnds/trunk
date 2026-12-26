@@ -3,10 +3,10 @@ import { reportErrorToast } from "../error-report.js";
 import { displayPath, type FileKey } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
-import { computeOutput, takeAll } from "./merge-parser.js";
+import { mergedOutput } from "./merge-output.js";
 import type { FilePlace, MergePicksStore } from "./merge-picks.js";
-import type { MergeSide } from "./merge-side-rows.js";
 import { reportUnsaved } from "./report-unsaved.js";
+import { type MergeSide, TakenLines } from "./taken-lines.js";
 
 const NAMES_SHOWN = 5;
 
@@ -78,7 +78,7 @@ export class ConflictedFiles {
 					expectedRevision: revision,
 					path: this.repo,
 					filePath: path,
-					content: computeOutput(regions, takeAll(side, regions)),
+					content: mergedOutput(regions, TakenLines.allOf(side, regions)),
 				});
 				this.picks.forget(this.#placeOf(path));
 				return true;

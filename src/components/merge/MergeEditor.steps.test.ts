@@ -14,6 +14,7 @@ import { MergeEditorHost } from "../../__tests__/helpers/merge-editor-host.js";
 import { sidesOf } from "../../__tests__/helpers/merge-sides.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { TakenLines } from "../../lib/merge/taken-lines.js";
 import MergeEditor from "./MergeEditor.svelte";
 
 const CONTEXT = mergedRegion(...new Array<string>(100).fill("context"));
@@ -85,8 +86,8 @@ describe(MergeEditor, () => {
 
 	it("returns to the conflict the user left for a draft that is no longer conflicted", async () => {
 		host.picks.set({ repo: "/repo", path: "src/other.ts" }, "snapshot", {
-			taken: new Set(),
-			typed: "my unsaved output",
+			taken: TakenLines.NONE,
+			draft: { text: "my unsaved output", typed: true },
 		});
 		await host.open();
 		await press(NEXT);

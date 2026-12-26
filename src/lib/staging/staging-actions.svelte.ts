@@ -16,7 +16,7 @@ import {
 	type Write,
 } from "../machines/unconfirmed-writes.svelte.js";
 import type { ConflictedFiles } from "../merge/conflicted-files.js";
-import type { MergeSide } from "../merge/merge-side-rows.js";
+import type { MergeSide } from "../merge/taken-lines.js";
 import { plural } from "../plural.js";
 import { showToast } from "../toast.svelte.js";
 import { confirmFileDiscard, isUntracked } from "./file-discard.js";

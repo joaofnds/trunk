@@ -1,10 +1,6 @@
 import { mapOffset } from "./merge-scroll.js";
-import type {
-	MergeSide,
-	MergeSideRow,
-	SideGap,
-	SideRows,
-} from "./merge-side-rows.js";
+import type { MergeSideRow, SideGap, SideRows } from "./merge-side-rows.js";
+import type { MergeSide } from "./taken-lines.js";
 
 export interface MergeScrollLayout {
 	toOutput(side: MergeSide, y: number): number;

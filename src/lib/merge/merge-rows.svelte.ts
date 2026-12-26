@@ -5,8 +5,8 @@ import { measureRowMetrics, type RowMetrics } from "../row-metrics.js";
 import {
 	buildMergeSideRows,
 	CONFLICT_HEADER_HEIGHT,
-	type MergeSide,
 } from "./merge-side-rows.js";
+import type { MergeSide } from "./taken-lines.js";
 import { WrappedLines } from "./wrapped-lines.svelte.js";
 
 interface MergeRowsView {
