@@ -78,7 +78,7 @@ export class ReviewJumps {
 	}
 
 	#wanted(thread: Thread): boolean {
-		return this.view.session.showsDiff && this.view.reviewShown(thread);
+		return this.view.session.shows !== "panel" && this.view.reviewShown(thread);
 	}
 
 	#land() {

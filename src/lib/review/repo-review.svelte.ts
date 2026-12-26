@@ -55,7 +55,7 @@ export class RepoReview {
 	}
 
 	get open(): boolean {
-		return this.session.active;
+		return this.session.shows !== null;
 	}
 
 	get entered(): boolean {

@@ -23,9 +23,9 @@ export class CenterView {
 	);
 	readonly showsReview = $derived.by(() => {
 		const { review, diffs } = this.parts;
-		const showsDiff = review.session.showsDiff && diffs.open;
+		const shown = review.session.shows;
 
-		return review.open && !showsDiff;
+		return shown === "panel" || (shown === "code" && !diffs.open);
 	});
 	readonly showsVersion = $derived.by(() => this.parts.versionOpen());
 	readonly coversGraph = $derived.by(

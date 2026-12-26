@@ -1,29 +1,30 @@
+type Shown = "panel" | "code";
+
 export class ReviewSession {
-	#active = $state(false);
-	#showsDiff = $state(false);
+	#shows = $state<Shown | null>(null);
 
-	get active(): boolean {
-		return this.#active;
-	}
-
-	get showsDiff(): boolean {
-		return this.#showsDiff;
+	/** What review mode shows, or null outside it. */
+	get shows(): Shown | null {
+		return this.#shows;
 	}
 
 	enter(): void {
-		this.#active = true;
-		this.showPanel();
+		this.#shows = "panel";
 	}
 
 	leave(): void {
-		this.#active = false;
+		this.#shows = null;
 	}
 
 	showPanel(): void {
-		this.#showsDiff = false;
+		this.#show("panel");
 	}
 
 	showDiff(): void {
-		this.#showsDiff = true;
+		this.#show("code");
+	}
+
+	#show(shown: Shown): void {
+		if (this.#shows !== null) this.#shows = shown;
 	}
 }
