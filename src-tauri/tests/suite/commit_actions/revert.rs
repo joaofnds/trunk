@@ -1,7 +1,7 @@
 use trunk_git::error::Code;
 use trunk_lib::operation::Conclusion;
 
-use crate::commit_actions::fixtures::history::build_two_commit_ctx;
+use crate::commit_actions::fixtures::history::{build_two_commit_ctx, on_a_branch_with_no_commit};
 use crate::common::context::TestContext;
 
 #[test]
@@ -82,6 +82,26 @@ fn revert_commit_begin_refuses_while_changes_are_staged() {
         "no revert was started"
     );
     assert_eq!(ctx.staged_content("file.txt"), "staged edit");
+}
+
+#[test]
+fn revert_commit_begin_refuses_what_is_staged_on_a_branch_with_no_commit() {
+    let (ctx, side_oid) = on_a_branch_with_no_commit();
+    std::fs::write(ctx.repo_path().join("new.txt"), "staged").unwrap();
+    ctx.stage_file("new.txt").unwrap();
+
+    let refusal = ctx.revert_commit_begin(&side_oid).unwrap_err();
+
+    assert_eq!(refusal.code, Code::StagedChanges);
+}
+
+#[test]
+fn revert_commit_begin_stops_on_a_conflict_on_a_branch_with_no_commit() {
+    let (ctx, side_oid) = on_a_branch_with_no_commit();
+
+    let stopped = ctx.revert_commit_begin(&side_oid).unwrap_err();
+
+    assert_eq!(stopped.code, Code::ConflictState);
 }
 
 #[test]

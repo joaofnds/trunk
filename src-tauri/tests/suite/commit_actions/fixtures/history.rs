@@ -1,3 +1,6 @@
+use std::ffi::OsStr;
+
+use super::terminal::terminal_git;
 use crate::common::context::TestContext;
 
 pub(crate) fn build_two_commit_ctx() -> (TestContext, String, String) {
@@ -14,4 +17,19 @@ pub(crate) fn build_two_commit_ctx() -> (TestContext, String, String) {
     let first_oid = head.parent(0).unwrap().id().to_string();
 
     (ctx, first_oid, second_oid)
+}
+
+/// Checks out a branch with no commit, as `git switch --orphan` makes one, and names the
+/// commit left behind, which changed `f.txt`.
+pub(crate) fn on_a_branch_with_no_commit() -> (TestContext, String) {
+    let ctx = TestContext::builder()
+        .with_file("f.txt", "base\n")
+        .with_commit("Base")
+        .with_file("f.txt", "side\n")
+        .with_commit("Side change")
+        .build();
+    let side = ctx.resolve_ref("HEAD").unwrap();
+    terminal_git(&ctx, &["switch", "--orphan", "empty"].map(OsStr::new));
+
+    (ctx, side)
 }

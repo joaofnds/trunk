@@ -3,6 +3,7 @@ use std::process::Output;
 use git2::{Repository, RepositoryState};
 use serde::Serialize;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::status;
 use trunk_git::write_gate;
 use ts_rs::TS;
 
@@ -106,10 +107,7 @@ impl Sequencer {
             return Ok(false);
         }
 
-        let head_tree = repo.head()?.peel_to_tree()?;
-        let staged = repo.diff_tree_to_index(Some(&head_tree), Some(&index), None)?;
-
-        Ok(staged.deltas().len() == 0)
+        Ok(!status::has_staged_changes(repo, &index)?)
     }
 
     pub(super) fn skip(self, repo: &Repository) -> Result<(), TrunkError> {

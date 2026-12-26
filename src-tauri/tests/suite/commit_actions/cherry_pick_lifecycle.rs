@@ -2,6 +2,7 @@ use trunk_git::error::Code;
 use trunk_lib::operation::Conclusion;
 use trunk_lib::operation::in_progress::OperationType;
 
+use crate::commit_actions::fixtures::history::on_a_branch_with_no_commit;
 use crate::common::context::TestContext;
 
 fn conflicting_cherry_pick_ctx() -> (TestContext, String) {
@@ -258,6 +259,35 @@ fn cherry_pick_abort_restores_a_clean_tree() {
         "main\n",
         "abort must restore HEAD's content"
     );
+}
+
+mod on_a_branch_with_no_commit {
+    use super::*;
+
+    #[test]
+    fn continuing_a_pick_commits_the_resolution_as_the_first_commit() {
+        let (ctx, side_oid) = on_a_branch_with_no_commit();
+        ctx.cherry_pick(&side_oid).unwrap_err();
+        resolve_conflict(&ctx);
+
+        let conclusion = ctx.cherry_pick_continue("Pick the side change").unwrap();
+
+        assert_eq!(conclusion, Conclusion::Committed);
+        assert_eq!(summaries_from_head(&ctx, 2), ["Pick the side change"]);
+    }
+
+    #[test]
+    fn continuing_a_pick_resolved_to_no_file_ends_it_without_a_commit() {
+        let (ctx, side_oid) = on_a_branch_with_no_commit();
+        ctx.cherry_pick(&side_oid).unwrap_err();
+        std::fs::remove_file(ctx.repo_path().join("f.txt")).unwrap();
+        ctx.mark_resolved("f.txt").unwrap();
+
+        let conclusion = ctx.cherry_pick_continue_unasked().unwrap();
+
+        assert_eq!(conclusion, Conclusion::Skipped);
+        assert!(!cherry_pick_head_exists(&ctx));
+    }
 }
 
 mod when_the_pick_was_ended_elsewhere {

@@ -2,12 +2,13 @@ mod entries;
 
 pub use entries::Entries;
 
-use git2::{Delta, Diff, DiffDelta, Repository, Status, StatusOptions, StatusShow};
+use git2::{Delta, Diff, DiffDelta, Index, Repository, Status, StatusOptions, StatusShow};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::diff::{DiffRequestOptions, staged_diff};
 use crate::error::TrunkError;
+use crate::head;
 
 /// The one definition of "dirty" in Trunk, shared by the graph walk and the status that
 /// lists the changed files so the two cannot drift.
@@ -74,6 +75,19 @@ pub fn has_tracked_changes(repo: &Repository) -> Result<bool, TrunkError> {
     Ok(entries
         .iter()
         .any(|entry| entry.status().intersects(TRACKED_CHANGE_BITS)))
+}
+
+/// Whether `index` holds what HEAD does not, which on a branch with no commit is
+/// everything it holds.
+///
+/// # Errors
+///
+/// Returns the git error when HEAD or the index will not read.
+pub fn has_staged_changes(repo: &Repository, index: &Index) -> Result<bool, TrunkError> {
+    let head = head::tree(repo)?;
+    let staged = repo.diff_tree_to_index(head.as_ref(), Some(index), None)?;
+
+    Ok(staged.deltas().len() > 0)
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]

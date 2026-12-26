@@ -1,5 +1,6 @@
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::status;
 use trunk_git::write_gate;
 
 use super::{Sequencer, prepared_message};
@@ -45,10 +46,7 @@ pub fn start(repo: &git2::Repository, oid: CommitId) -> Result<Option<String>, T
 /// the staged changes too, and Abort would then throw them away. `--no-commit`
 /// skips that check, so it is made here.
 fn refuse_staged_changes(repo: &git2::Repository) -> Result<(), TrunkError> {
-    let head_tree = repo.head()?.peel_to_tree()?;
-    let index = repo.index()?;
-    let staged = repo.diff_tree_to_index(Some(&head_tree), Some(&index), None)?;
-    if staged.deltas().len() == 0 {
+    if !status::has_staged_changes(repo, &repo.index()?)? {
         return Ok(());
     }
 
