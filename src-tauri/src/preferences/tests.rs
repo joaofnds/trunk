@@ -270,3 +270,13 @@ fn leaves_no_tmp_file_after_a_set() {
         .collect();
     assert_eq!(tmp_leftovers, Vec::<String>::new());
 }
+
+#[test]
+fn preferences_that_cannot_be_read_are_told_from_damaged_ones() {
+    let dir = TempDir::new().unwrap();
+    std::fs::create_dir(dir.path().join("trunk-prefs.json")).unwrap();
+
+    let refused = verify_readable(dir.path()).unwrap_err();
+
+    assert!(matches!(refused, Unreadable::NotRead(_)));
+}

@@ -1,5 +1,3 @@
-use std::error::Error;
-
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::{Code, TrunkError};
 
@@ -8,6 +6,7 @@ use super::{
     record::{self, Record},
 };
 use crate::activity::{Activity, ActivityState};
+use crate::{data_folder, preferences};
 
 pub(crate) fn ready<R: Runtime>(app: &AppHandle<R>) -> Result<UpdateStatus, TrunkError> {
     let _activity = Activity::for_app(app)?;
@@ -38,7 +37,7 @@ pub(crate) fn ready<R: Runtime>(app: &AppHandle<R>) -> Result<UpdateStatus, Trun
         format!("Trunk {installing} is not installed. This is version {current}.")
     };
 
-    let data_dir = crate::data_folder::of(app)?;
+    let data_dir = data_folder::of(app)?;
     record::save(&data_dir, &Record::default())?;
     coordinator.record.installing = None;
     coordinator.settle(Some(message));
@@ -47,25 +46,22 @@ pub(crate) fn ready<R: Runtime>(app: &AppHandle<R>) -> Result<UpdateStatus, Trun
 }
 
 pub(super) fn check_saved_data<R: Runtime>(app: &AppHandle<R>) -> Result<(), TrunkError> {
-    let prefs = crate::data_folder::of(app)?.join("trunk-prefs.json");
-    if prefs.exists() {
-        let bytes = std::fs::read(&prefs)
-            .map_err(|error| unreadable("Saved preferences could not be read", &error))?;
-        serde_json::from_slice::<serde_json::Map<String, serde_json::Value>>(&bytes)
-            .map_err(|error| unreadable("Saved preferences could not be verified", &error))?;
-    }
+    preferences::verify_readable(&data_folder::of(app)?)
+        .map_err(|error| unreadable(format!("Saved preferences {error}")))?;
 
-    let reviews = crate::data_folder::of_reviews(app)?;
-    trunk_review::reviewdb::verify_readable(&reviews)
-        .map_err(|error| unreadable("The saved review database could not be verified", &error))
+    trunk_review::reviewdb::verify_readable(&data_folder::of_reviews(app)?).map_err(|error| {
+        unreadable(format!(
+            "The saved review database could not be verified: {error}"
+        ))
+    })
 }
 
 pub(super) fn saved_data_advice(error: &TrunkError) -> String {
     format!("{error}. Quit Trunk and recover the saved data before continuing.")
 }
 
-fn unreadable(what: &str, why: &dyn Error) -> TrunkError {
-    TrunkError::new(Code::UpdateSavedData, format!("{what}: {why}"))
+fn unreadable(why: String) -> TrunkError {
+    TrunkError::new(Code::UpdateSavedData, why)
 }
 
 #[cfg(test)]

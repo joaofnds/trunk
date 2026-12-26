@@ -13,7 +13,9 @@ mod recent_repositories;
 mod tab_session;
 
 use std::collections::HashMap;
+use std::fmt;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -27,7 +29,35 @@ pub(crate) use tab_session::TabSave;
 pub(crate) use tab_session::TabSession;
 use tab_session::TabWriters;
 
-pub(crate) const FILE: &str = "trunk-prefs.json";
+const FILE: &str = "trunk-prefs.json";
+
+#[derive(Debug)]
+pub(crate) enum Unreadable {
+    NotRead(io::Error),
+    NotJson(serde_json::Error),
+}
+
+impl fmt::Display for Unreadable {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotRead(error) => write!(formatter, "could not be read: {error}"),
+            Self::NotJson(error) => write!(formatter, "could not be verified: {error}"),
+        }
+    }
+}
+
+/// Whether the preferences in `data_dir` would open, which they do where there are none.
+/// Damaged ones stay where they are, for the user to recover.
+pub(crate) fn verify_readable(data_dir: &Path) -> Result<(), Unreadable> {
+    let raw = match fs::read(file_in(data_dir)) {
+        Ok(raw) => raw,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(Unreadable::NotRead(error)),
+    };
+
+    serde_json::from_slice::<HashMap<String, Value>>(&raw).map_err(Unreadable::NotJson)?;
+    Ok(())
+}
 
 #[derive(Default)]
 pub(crate) struct Preferences(Mutex<Kept>);
@@ -72,7 +102,7 @@ fn load(data_dir: &Path) -> Result<HashMap<String, Value>, TrunkError> {
     let path = file_in(data_dir);
     let raw = match fs::read_to_string(&path) {
         Ok(raw) => raw,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(HashMap::new()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(HashMap::new()),
         Err(error) => return Err(error.into()),
     };
     if let Ok(values) = serde_json::from_str(&raw) {
