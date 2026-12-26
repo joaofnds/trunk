@@ -15,7 +15,6 @@ import { failedForNoConnection } from "../machines/no-connection.js";
 import { machineOf } from "../path.js";
 import { span } from "../perf.js";
 import type { Scheduler } from "../scheduler.js";
-import { ScrollPlaces } from "../scroll/scroll-places.js";
 import { TrunkError } from "../trunk-error.js";
 
 /** A read that is over sooner shows no sign of loading, so a repository on
@@ -47,7 +46,6 @@ interface CommitSelectionView {
 export class CommitSelection {
 	readonly details = new RevisionDetails();
 	readonly diff: RevisionDiff<string>;
-	readonly scrollPlaces = new ScrollPlaces();
 	#oid = $state<string | null>(null);
 	#requestedOid = $state<string | null>(null);
 	#fileInView = $state<FileKey | null>(null);

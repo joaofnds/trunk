@@ -128,6 +128,7 @@ const clock = getMinuteClock();
 	{#key `${base?.oid ?? ""}/${target.oid}`}
 		<ChangedFileList
 			fill
+			commentTallies={new Map()}
 			{repoPath}
 			{onfilehistory}
 			{files}

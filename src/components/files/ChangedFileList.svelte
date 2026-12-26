@@ -12,7 +12,7 @@ import ListFilter from "../ListFilter.svelte";
 import FileViewControls from "./FileViewControls.svelte";
 import TreeFileList from "./TreeFileList.svelte";
 
-let {
+const {
 	files,
 	stat,
 	selectedFile,
@@ -21,7 +21,7 @@ let {
 	ontreeviewtoggle,
 	repoPath,
 	onfilehistory,
-	commentTallies = new Map(),
+	commentTallies,
 	fill = false,
 	basis,
 }: {
@@ -32,8 +32,8 @@ let {
 	treeViewEnabled: boolean;
 	ontreeviewtoggle: () => void;
 	repoPath: string;
-	onfilehistory: ((file: FileStatus) => void) | undefined;
-	commentTallies?: TallyMap;
+	onfilehistory: ((file: FileStatus) => void) | null;
+	commentTallies: TallyMap;
 	fill?: boolean;
 	basis?: Snippet | undefined;
 } = $props();
@@ -55,7 +55,7 @@ function showContextMenu(event: MouseEvent, path: FileKey, file: FileStatus) {
 		repoPath,
 		path,
 		oldPath: file.old_path,
-		onfilehistory: onfilehistory && (() => onfilehistory?.(file)),
+		onfilehistory: onfilehistory && (() => onfilehistory(file)),
 	});
 }
 </script>

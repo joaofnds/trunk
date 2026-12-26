@@ -2,6 +2,7 @@ import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import CommitDetailPane from "../../components/commit/CommitDetail.svelte";
 import type { CommitDetail } from "../../lib/command-replies.js";
+import { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
 import { clockContext } from "./clock-context.js";
 import { CommitReviewBuilder } from "./commit-review-builder.js";
 import { makeFile } from "./factories.js";
@@ -51,6 +52,8 @@ export class ShownCommitDetail {
 				onclose: () => {
 					this.closes += 1;
 				},
+				onfilehistory: null,
+				scrollPlaces: new ScrollPlaces(),
 				steps: null,
 				onjump: (oid) => this.followed.push(oid),
 				oncompareparent: (oid) => this.compared.push(oid),

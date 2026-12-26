@@ -17,7 +17,7 @@ import type { CommitSteps } from "../../lib/repo/commit-pager.js";
 import { fileTalliesForOid } from "../../lib/review/comment-tallies.js";
 import type { CommitReview } from "../../lib/review/commit-review.js";
 import { RememberedScroll } from "../../lib/scroll/remembered-scroll.svelte.js";
-import { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
+import type { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
 import { shortOid } from "../../lib/short-oid.js";
 import Button from "../../lib/ui/Button.svelte";
 import ChangedFileList from "../files/ChangedFileList.svelte";
@@ -35,9 +35,11 @@ interface Props {
 	onfileselect: (path: FileKey) => void;
 	onclose: () => void;
 	repoPath: string;
-	onfilehistory?: (file: FileStatus) => void;
-	oncompareparent?: (parentOid: string) => void;
-	scrollPlaces?: ScrollPlaces;
+	/** Null in a view that opens no file's history. */
+	onfilehistory: ((file: FileStatus) => void) | null;
+	/** Null in a view that shows no comparison. */
+	oncompareparent: ((parentOid: string) => void) | null;
+	scrollPlaces: ScrollPlaces;
 	treeViewEnabled: boolean;
 	ontreeviewtoggle: () => void;
 	/** Null where the commit is shown apart from the history. */
@@ -57,7 +59,7 @@ let {
 	repoPath,
 	onfilehistory,
 	oncompareparent,
-	scrollPlaces = new ScrollPlaces(),
+	scrollPlaces,
 	treeViewEnabled,
 	ontreeviewtoggle,
 	steps,

@@ -107,7 +107,9 @@ function openPathMenu(event: MouseEvent) {
 	void showFilePathMenu({
 		repoPath: open.repo,
 		path: open.path,
+		oldPath: null,
 		opener,
+		onfilehistory: null,
 	}).catch((e) => reportErrorToast(e, "Could not open path menu"));
 }
 </script>

@@ -40,15 +40,15 @@ export function copyEntry({ text, value }: PathMenuEntry): MenuAction {
 export async function showFilePathMenu({
 	repoPath,
 	path,
-	oldPath = null,
+	oldPath,
 	opener,
 	onfilehistory,
 }: {
 	repoPath: string;
 	path: string;
-	oldPath?: string | null;
+	oldPath: string | null;
 	opener: MenuOpener;
-	onfilehistory?: (() => void) | undefined;
+	onfilehistory: (() => void) | null;
 }) {
 	const history: MenuAction[] = onfilehistory
 		? [{ text: "Show file history", action: onfilehistory }]

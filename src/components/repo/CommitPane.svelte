@@ -120,7 +120,6 @@ function pressHistory(shown: ShownFile | null) {
 		oncompareparent={(parentOid) =>
 			navigation.compareParent({ mergeOid: commitDetail.oid, parentOid })}
 		onclose={() => navigation.clear()}
-		scrollPlaces={commit.scrollPlaces}
 		{steps}
 		onjump={(oid) => void navigation.jumpTo(oid)}
 	/>

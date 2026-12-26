@@ -126,6 +126,8 @@ export function findTarget(): Searchable | null {
 						onclose={() => rebase.dismissDetail()}
 						steps={null}
 						onjump={null}
+						onfilehistory={null}
+						oncompareparent={null}
 					/>
 				{/snippet}
 			</LazyView>

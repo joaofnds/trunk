@@ -45,6 +45,7 @@ const files = $derived(listed?.status === "ready" ? listed.files : []);
 				onfileselect={(path) => void history.showFile(path)}
 				onclose={() => void history.backToDiff()}
 				onfilehistory={(file) => void history.followFile(fileKey(file))}
+				oncompareparent={null}
 				steps={null}
 				{onjump}
 			/>

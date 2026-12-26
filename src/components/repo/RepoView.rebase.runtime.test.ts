@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { HeldReply } from "../../__tests__/helpers/next-replies.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import { RebasePreview } from "../../__tests__/helpers/rebase-preview.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
@@ -154,6 +155,19 @@ describe("interactive rebase preview", () => {
 		expect(await screen.findByText("second.txt")).toBeVisible();
 	});
 
+	it("finds a commit's details scrolled where they were left before they were dismissed", async () => {
+		const plan = await new RebasePreview(host).open();
+		await fireEvent.scroll(await screen.findByTestId("commit-detail-content"), {
+			target: { scrollTop: 90 },
+		});
+		await press("Close commit detail");
+
+		await fireEvent.click(within(plan).getByText("first change"));
+
+		const reopened = await screen.findByTestId("commit-detail-content");
+		expect(reopened.scrollTop).toBe(90);
+	});
+
 	it("keeps the rebase diff open without reading it again on a second click", async () => {
 		await new RebasePreview(host).openDiff();
 
@@ -208,6 +222,16 @@ describe("interactive rebase preview", () => {
 			expect(within(preview).queryByRole("button", { name })).toBeNull();
 		},
 	);
+
+	it("offers no file history in the menu of a commit's file", async () => {
+		await new RebasePreview(host).open();
+
+		await fireEvent.contextMenu(await screen.findByText("first.txt"));
+		await repliesShown();
+
+		expect(host.contextMenu.offers("Copy Relative Path")).toBe(true);
+		expect(host.contextMenu.offers("Show file history")).toBe(false);
+	});
 
 	it("shows pending totals after reopening details for the same commit", async () => {
 		const totals = host.holdNextReply("commit_stat");

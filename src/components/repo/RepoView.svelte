@@ -12,6 +12,7 @@ import {
 } from "../../lib/repo/repo-workspace.svelte.js";
 import { SidePanes } from "../../lib/repo/side-panes.svelte.js";
 import { badgeFor } from "../../lib/review/review-filter.js";
+import { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
 import type { LoadedPreference } from "../../lib/settings/loaded-preference.svelte.js";
 import { clearErrorsSaying } from "../../lib/toast.svelte.js";
 import FileFinder from "../files/FileFinder.svelte";
@@ -78,6 +79,7 @@ const detailContext: CommitDetailContext = {
 		return repoPath;
 	},
 	review,
+	scrollPlaces: new ScrollPlaces(),
 	get treeViewEnabled() {
 		return workspace.treeView;
 	},
