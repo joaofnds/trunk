@@ -34,7 +34,6 @@ export function updateIn(
 		phase,
 		version: "2.0.0",
 		eligible: true,
-		adopted: true,
 		...rest,
 	};
 }

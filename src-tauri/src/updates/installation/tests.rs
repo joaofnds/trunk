@@ -27,9 +27,23 @@ fn a_translocated_bundle_is_ineligible() {
 }
 
 #[test]
-fn a_homebrew_bundle_is_ineligible() {
+fn a_copy_inside_homebrews_own_folder_is_ineligible() {
     assert!(!mac_bundle_executable(Path::new(
         "/opt/homebrew/Caskroom/trunk/1.0/Trunk.app/Contents/MacOS/trunk"
+    )));
+}
+
+#[test]
+fn a_nix_darwin_copy_is_ineligible() {
+    assert!(!mac_bundle_executable(Path::new(
+        "/Applications/Nix Apps/Trunk.app/Contents/MacOS/trunk"
+    )));
+}
+
+#[test]
+fn a_home_manager_copy_is_ineligible() {
+    assert!(!mac_bundle_executable(Path::new(
+        "/Users/someone/Applications/Home Manager Apps/Trunk.app/Contents/MacOS/trunk"
     )));
 }
 
@@ -38,7 +52,99 @@ fn a_managed_linux_executable_is_ineligible() {
     assert!(blocked_path(Path::new("/nix/store/package/bin/trunk")));
 }
 
+mod the_target_of {
+    use super::*;
+
+    #[test]
+    fn an_apple_silicon_app() {
+        let build = Build {
+            system: "macos",
+            processor: "aarch64",
+            bundle: BundleType::App,
+        };
+
+        assert_eq!(build.target(), Some(Target::MacAppleSilicon));
+    }
+
+    #[test]
+    fn an_intel_mac_app() {
+        let build = Build {
+            system: "macos",
+            processor: "x86_64",
+            bundle: BundleType::App,
+        };
+
+        assert_eq!(build.target(), Some(Target::MacIntel));
+    }
+
+    #[test]
+    fn a_windows_setup_program() {
+        let build = Build {
+            system: "windows",
+            processor: "x86_64",
+            bundle: BundleType::Nsis,
+        };
+
+        assert_eq!(build.target(), Some(Target::WindowsSetup));
+    }
+
+    #[test]
+    fn a_windows_installer_package() {
+        let build = Build {
+            system: "windows",
+            processor: "x86_64",
+            bundle: BundleType::Msi,
+        };
+
+        assert_eq!(build.target(), Some(Target::WindowsMsi));
+    }
+
+    #[test]
+    fn an_app_image() {
+        let build = Build {
+            system: "linux",
+            processor: "x86_64",
+            bundle: BundleType::AppImage,
+        };
+
+        assert_eq!(build.target(), Some(Target::LinuxAppImage));
+    }
+
+    #[test]
+    fn an_arm_app_image_is_none() {
+        let build = Build {
+            system: "linux",
+            processor: "aarch64",
+            bundle: BundleType::AppImage,
+        };
+
+        assert_eq!(build.target(), None);
+    }
+
+    #[test]
+    fn a_debian_package_is_none() {
+        let build = Build {
+            system: "linux",
+            processor: "x86_64",
+            bundle: BundleType::Deb,
+        };
+
+        assert_eq!(build.target(), None);
+    }
+
+    #[test]
+    fn an_arm_windows_setup_program_is_none() {
+        let build = Build {
+            system: "windows",
+            processor: "aarch64",
+            bundle: BundleType::Nsis,
+        };
+
+        assert_eq!(build.target(), None);
+    }
+}
+
 #[test]
 fn a_development_executable_is_ineligible() {
-    assert_eq!(installation(&Environment::default()), None);
+    assert_eq!(target(&Environment::default()), None);
 }

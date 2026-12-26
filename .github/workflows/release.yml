@@ -44,19 +44,15 @@ jobs:
           - platform: 'macos-latest'
             args: '--target aarch64-apple-darwin'
             rust_target: 'aarch64-apple-darwin'
-            updater_targets: 'darwin-aarch64'
           - platform: 'macos-latest'
             args: '--target x86_64-apple-darwin'
             rust_target: 'x86_64-apple-darwin'
-            updater_targets: 'darwin-x86_64'
           - platform: 'ubuntu-22.04'
             args: ''
             rust_target: ''
-            updater_targets: 'linux-x86_64-appimage'
           - platform: 'windows-latest'
             args: ''
             rust_target: ''
-            updater_targets: 'windows-x86_64-nsis windows-x86_64-msi'
 
     runs-on: ${{ matrix.platform }}
 
@@ -152,30 +148,17 @@ jobs:
         shell: bash
         run: scripts/shipped-gate.sh "src-tauri/target/${{ matrix.rust_target }}/release/trunk${{ runner.os == 'Windows' && '.exe' || '' }}"
 
-      - name: Sign accepted updater artifacts
-        if: ${{ !contains(github.ref_name, '-') }}
+      - name: Record what the packages hash to
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          UPDATER_DARWIN_AARCH64_KEY: ${{ secrets.UPDATER_DARWIN_AARCH64_KEY }}
-          UPDATER_DARWIN_AARCH64_PASSWORD: ${{ secrets.UPDATER_DARWIN_AARCH64_PASSWORD }}
-          UPDATER_DARWIN_X86_64_KEY: ${{ secrets.UPDATER_DARWIN_X86_64_KEY }}
-          UPDATER_DARWIN_X86_64_PASSWORD: ${{ secrets.UPDATER_DARWIN_X86_64_PASSWORD }}
-          UPDATER_WINDOWS_X86_64_NSIS_KEY: ${{ secrets.UPDATER_WINDOWS_X86_64_NSIS_KEY }}
-          UPDATER_WINDOWS_X86_64_NSIS_PASSWORD: ${{ secrets.UPDATER_WINDOWS_X86_64_NSIS_PASSWORD }}
-          UPDATER_WINDOWS_X86_64_MSI_KEY: ${{ secrets.UPDATER_WINDOWS_X86_64_MSI_KEY }}
-          UPDATER_WINDOWS_X86_64_MSI_PASSWORD: ${{ secrets.UPDATER_WINDOWS_X86_64_MSI_PASSWORD }}
-          UPDATER_LINUX_X86_64_APPIMAGE_KEY: ${{ secrets.UPDATER_LINUX_X86_64_APPIMAGE_KEY }}
-          UPDATER_LINUX_X86_64_APPIMAGE_PASSWORD: ${{ secrets.UPDATER_LINUX_X86_64_APPIMAGE_PASSWORD }}
-        run: python3 scripts/updater-release.py prepare --upload ${{ matrix.updater_targets }}
+        run: scripts/updater-feed.sh hashes "src-tauri/target/${{ matrix.rust_target }}/release/bundle" > package-hashes.txt
 
-      - name: Retain verified updater artifacts
-        if: hashFiles('updater-output/release-input.json') != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      # A re-run job uploads again under the same name.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: updater-${{ matrix.platform }}-${{ matrix.rust_target || 'x64' }}
-          path: updater-output/
+          name: package-hashes-${{ matrix.rust_target || matrix.platform }}
+          path: package-hashes.txt
           if-no-files-found: error
+          overwrite: true
 
       - name: Create portable archive (macOS)
         if: runner.os == 'macOS'
@@ -244,17 +227,43 @@ jobs:
         if: steps.rust-cache.outputs.cache-hit != 'true'
         run: bunx tauri build ${{ matrix.args }} --no-bundle
 
-  finalize-updater:
+  # Signs away from the builds, which run the build scripts of every dependency, and
+  # restores no cache, since one saved elsewhere could hold another bun.
+  updater-feed:
     needs: [build]
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Activate the repository's pinned Rust toolchain
-        run: rustup show active-toolchain
-      - name: Verify complete updater feed and hosted bytes
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          version: 2026.11.5
+          install_args: bun
+          cache: false
+
+      - run: bun install --frozen-lockfile
+
+      - *rust-toolchain
+
+      - name: Download the packages this run built
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/updater-release.py finalize
+        run: scripts/updater-feed.sh download "$GITHUB_REF_NAME" "$RUNNER_TEMP/updates"
+
+      - name: Sign them
+        env:
+          UPDATER_KEY: ${{ secrets.UPDATER_KEY }}
+        run: scripts/updater-feed.sh sign "$GITHUB_REF_NAME" "$RUNNER_TEMP/updates"
+
+      - name: Add the feed that lists them
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/updater-feed.sh publish "$GITHUB_REF_NAME" "$RUNNER_TEMP/updates"
 
   # The tag's own runs build and never test, so nothing else keeps a commit whose
   # checks failed from reaching users.
@@ -275,7 +284,7 @@ jobs:
         run: scripts/await-ci.sh "$(git rev-parse HEAD)" 30
 
   publish:
-    needs: [build, finalize-updater, ci-passed]
+    needs: [build, updater-feed, ci-passed]
     runs-on: ubuntu-latest
     permissions:
       contents: write

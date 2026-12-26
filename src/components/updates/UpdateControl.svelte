@@ -38,10 +38,9 @@ let pointerShown = $state(false);
 let focusShown = $state(false);
 const visible = $derived(open || pointerShown || focusShown);
 let suppressFocusOpen = false;
-const eligible = $derived(status?.eligible && status.adopted);
 const checking = $derived(status?.phase === "checking");
 const downloading = $derived(status?.phase === "downloading");
-const ready = $derived(eligible && status?.phase === "ready");
+const ready = $derived(status?.phase === "ready");
 const available = $derived(status?.phase === "available");
 const percent = $derived(
 	status?.total

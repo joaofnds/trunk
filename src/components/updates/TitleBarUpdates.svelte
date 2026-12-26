@@ -46,7 +46,6 @@ const retry = $derived(
 					confirmVersion={updates.confirming}
 					{retry}
 					onclose={closePanel}
-					onenable={() => updates.enable()}
 					oncheck={() => updates.check()}
 					ondownload={(version) => updates.download(version)}
 					onrestart={(version) => updates.askToRestart(version)}

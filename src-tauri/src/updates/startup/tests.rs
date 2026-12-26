@@ -3,9 +3,9 @@ use crate::updates::fixture::PersistenceFixture;
 use crate::updates::{ready, status};
 
 #[test]
-fn startup_preserves_intent_and_blocks_work_when_preferences_are_corrupt() {
-    let fixture = PersistenceFixture::with_intent();
-    let intent = fixture.intent();
+fn startup_keeps_the_record_and_blocks_work_when_preferences_are_corrupt() {
+    let fixture = PersistenceFixture::after_installing("0.1.0");
+    let installing = fixture.installing();
     std::fs::write(fixture.path("trunk-prefs.json"), "{broken").unwrap();
 
     initialize(fixture.app.handle());
@@ -13,7 +13,7 @@ fn startup_preserves_intent_and_blocks_work_when_preferences_are_corrupt() {
     assert_eq!(status(fixture.app.handle()).phase, Phase::Recovery);
     assert!(!fixture.ordinary_work_is_allowed());
     assert!(ready(fixture.app.handle()).is_err());
-    assert_eq!(fixture.intent(), intent);
+    assert_eq!(fixture.installing(), installing);
     assert_eq!(
         std::fs::read(fixture.path("trunk-prefs.json")).unwrap(),
         b"{broken"
@@ -21,9 +21,9 @@ fn startup_preserves_intent_and_blocks_work_when_preferences_are_corrupt() {
 }
 
 #[test]
-fn startup_preserves_intent_and_blocks_work_when_reviews_are_corrupt() {
-    let fixture = PersistenceFixture::with_intent();
-    let intent = fixture.intent();
+fn startup_keeps_the_record_and_blocks_work_when_reviews_are_corrupt() {
+    let fixture = PersistenceFixture::after_installing("0.1.0");
+    let installing = fixture.installing();
     std::fs::write(fixture.path("reviews.db"), "broken review data").unwrap();
 
     initialize(fixture.app.handle());
@@ -31,7 +31,7 @@ fn startup_preserves_intent_and_blocks_work_when_reviews_are_corrupt() {
     assert_eq!(status(fixture.app.handle()).phase, Phase::Recovery);
     assert!(!fixture.ordinary_work_is_allowed());
     assert!(ready(fixture.app.handle()).is_err());
-    assert_eq!(fixture.intent(), intent);
+    assert_eq!(fixture.installing(), installing);
     assert_eq!(
         std::fs::read(fixture.path("reviews.db")).unwrap(),
         b"broken review data"

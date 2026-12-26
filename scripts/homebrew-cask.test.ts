@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import updaterTargets from "../src-tauri/updater-targets.json";
 import { ARM, HomebrewTap } from "./homebrew-tap.js";
+
+const targets: readonly string[] = updaterTargets;
 
 describe("homebrew-cask.sh", () => {
 	it("writes the cask for a release tag", async () => {
@@ -15,6 +18,17 @@ describe("homebrew-cask.sh", () => {
 			"https://github.com/joaofnds/trunk/releases/download/v0.63.0/Trunk_0.63.0_aarch64.dmg",
 		);
 		expect(cask).toContain(`sha256 "${ARM}"`);
+	});
+
+	it("tells Homebrew that the app updates itself exactly while a Mac target does", async () => {
+		const tap = await HomebrewTap.empty();
+
+		tap.release("0.63.0");
+
+		const cask = await tap.cask("trunk");
+		expect(cask.includes("\n  auto_updates true\n")).toBe(
+			targets.some((target) => target.startsWith("darwin-")),
+		);
 	});
 
 	it("pins the same cask under the release's own token", async () => {

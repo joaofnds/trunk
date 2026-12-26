@@ -1,14 +1,11 @@
 use std::sync::Arc;
 
 use tauri::{AppHandle, Manager, Runtime};
+use tauri_plugin_updater::Update;
 use trunk_git::error::{Code, TrunkError};
 
 use super::resume_after_update;
-use super::{
-    Phase, UpdateState, UpdateStatus,
-    feed::{Candidate, untrusted},
-    record::{self, Intent},
-};
+use super::{Phase, UpdateState, UpdateStatus, feed::verify, record};
 use crate::activity::{ActivityState, UpdatePermit};
 
 pub(crate) fn prepare<R: Runtime>(
@@ -66,32 +63,34 @@ pub(crate) fn install<R: Runtime>(
     version: &str,
     permit: &UpdatePermit,
 ) -> Result<(), TrunkError> {
+    install_with(app, version, permit, |update, bytes| update.install(bytes))?;
+
+    app.restart();
+}
+
+fn install_with<R: Runtime>(
+    app: &AppHandle<R>,
+    version: &str,
+    permit: &UpdatePermit,
+    run_installer: impl FnOnce(&Update, &[u8]) -> tauri_plugin_updater::Result<()>,
+) -> Result<(), TrunkError> {
     let (candidate, bytes) = begin(app, version, permit)?;
 
-    if let Err(error) = preflight(app, &candidate, &bytes) {
+    let installed = preflight(app, &candidate, &bytes)
+        .and_then(|()| run_installer(&candidate, &bytes).map_err(|error| not_installed(&error)));
+    if let Err(error) = installed {
         reopen(app, permit, &error)?;
         return Err(error);
     }
 
-    // Admission remains closed through the real installer and process restart.
-    // A failed installer may already have replaced part of the bundle. Do not
-    // resume writes based only on an executable hash or the plugin's error.
-    if candidate.update.install(bytes.as_slice()).is_err() {
-        ask_for_manual_recovery(app, &candidate.update.version);
-        return Err(TrunkError::new(
-            Code::UpdateRecovery,
-            "Installation could not be confirmed; manual recovery is required",
-        ));
-    }
-
-    app.restart();
+    Ok(())
 }
 
 fn begin<R: Runtime>(
     app: &AppHandle<R>,
     version: &str,
     permit: &UpdatePermit,
-) -> Result<(Candidate, Arc<Vec<u8>>), TrunkError> {
+) -> Result<(Update, Arc<Vec<u8>>), TrunkError> {
     let mut coordinator = UpdateState::of(app);
     let downloaded = coordinator.candidate.clone().zip(coordinator.bytes.clone());
     let Some(downloaded) = downloaded.filter(|_| {
@@ -112,17 +111,14 @@ fn begin<R: Runtime>(
 
 fn preflight<R: Runtime>(
     app: &AppHandle<R>,
-    candidate: &Candidate,
+    candidate: &Update,
     bytes: &[u8],
 ) -> Result<(), TrunkError> {
-    candidate
-        .update
-        .verify(bytes)
-        .map_err(|_| untrusted("The downloaded update failed verification"))?;
+    verify(candidate, bytes)?;
     #[cfg(not(feature = "drive"))]
     save_window_state(app)?;
 
-    record_intent(app, candidate)
+    record_installing(app, candidate)
 }
 
 #[cfg(not(feature = "drive"))]
@@ -153,21 +149,29 @@ fn save_window_state<R: Runtime>(app: &AppHandle<R>) -> Result<(), TrunkError> {
         })
 }
 
-fn record_intent<R: Runtime>(app: &AppHandle<R>, candidate: &Candidate) -> Result<(), TrunkError> {
+fn record_installing<R: Runtime>(app: &AppHandle<R>, candidate: &Update) -> Result<(), TrunkError> {
     let data_dir = crate::data_folder::of(app)?;
     let mut coordinator = UpdateState::of(app);
-    coordinator.record.intent = Some(Intent {
-        from_version: coordinator.status.current_version.clone(),
-        to_version: candidate.update.version.clone(),
-        target: candidate.update.target.clone(),
-        artifact_sha256: candidate.artifact.hash.clone(),
-    });
-    let saved = record::save(&data_dir, &coordinator.record);
-    if saved.is_err() {
-        coordinator.record.intent = None;
-    }
+    coordinator.record.installing = Some(
+        candidate
+            .version
+            .parse()
+            .expect("the updater wrote it from a version"),
+    );
 
-    saved
+    record::save(&data_dir, &coordinator.record)
+}
+
+fn not_installed(error: &tauri_plugin_updater::Error) -> TrunkError {
+    let message = match error {
+        tauri_plugin_updater::Error::PreviousAppNotRestored(kept) => format!(
+            "The update was not installed, and this copy of Trunk is now at {}. Move it back or install Trunk again before you quit.",
+            kept.display()
+        ),
+        error => format!("The update was not installed: {error}"),
+    };
+
+    TrunkError::new(Code::UpdateNotInstalled, message)
 }
 
 fn reopen<R: Runtime>(
@@ -178,21 +182,17 @@ fn reopen<R: Runtime>(
     let mut coordinator = UpdateState::of(app);
     app.state::<ActivityState>().recover_install(permit)?;
     coordinator.preparation = None;
+    if coordinator.record.installing.take().is_some() {
+        // A record this leaves behind is settled by the next launch, which finds the old version.
+        let _ = crate::data_folder::of(app)
+            .and_then(|data_dir| record::save(&data_dir, &coordinator.record));
+    }
     coordinator.settle(Some(error.message.clone()));
     coordinator.emit(app);
     drop(coordinator);
     resume_after_update(app)?;
 
     Ok(())
-}
-
-fn ask_for_manual_recovery<R: Runtime>(app: &AppHandle<R>, version: &str) {
-    let mut coordinator = UpdateState::of(app);
-    coordinator.status.phase = Phase::Recovery;
-    coordinator.status.message = Some(format!(
-        "The installer did not finish. Quit Trunk and install version {version} or a newer stable release using the same installation method. Your saved data is outside the application bundle."
-    ));
-    coordinator.emit(app);
 }
 
 fn stale(message: &str) -> TrunkError {

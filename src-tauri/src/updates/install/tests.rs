@@ -1,5 +1,5 @@
 use super::*;
-use crate::updates::fixture::prepared_app;
+use crate::updates::fixture::{PersistenceFixture, prepared_app};
 use crate::updates::{allow_exit, status};
 
 #[test]
@@ -55,16 +55,91 @@ fn preparation_checks_the_exact_downloaded_version() {
 }
 
 #[test]
-fn changed_download_is_rejected_before_any_install_and_reopens_work() {
+fn a_changed_download_never_reaches_the_installer() {
     let app = prepared_app();
     let permit = prepare(app.handle(), "2.0.0").unwrap();
     UpdateState::of(app.handle()).bytes = Some(Arc::new(b"tampered".to_vec()));
-    assert!(install(app.handle(), "2.0.0", &permit).is_err());
+    let mut ran = false;
+
+    let refused = install_with(app.handle(), "2.0.0", &permit, |_, _| {
+        ran = true;
+        Ok(())
+    });
+
+    assert_eq!(
+        refused.map_err(|error| error.code),
+        Err(Code::UpdateUntrusted)
+    );
+    assert!(!ran);
     assert_eq!(status(app.handle()).phase, Phase::Ready);
     assert!(
         app.state::<crate::activity::ActivityState>()
             .acquire()
             .is_ok()
     );
-    assert!(UpdateState::of(app.handle()).record.intent.is_none());
+}
+
+#[test]
+fn the_version_is_on_record_while_its_installer_runs() {
+    let fixture = PersistenceFixture::with_download();
+    let permit = prepare(fixture.app.handle(), "2.0.0").unwrap();
+    let mut recorded = None;
+
+    install_with(fixture.app.handle(), "2.0.0", &permit, |_, _| {
+        recorded = fixture.installing();
+        Ok(())
+    })
+    .unwrap();
+
+    assert_eq!(recorded.as_deref(), Some("2.0.0"));
+}
+
+mod when_the_installer_fails {
+    use std::path::PathBuf;
+
+    use tauri_plugin_updater::Error;
+
+    use super::*;
+
+    fn fail_with(error: Error) -> (PersistenceFixture, TrunkError) {
+        let fixture = PersistenceFixture::with_download();
+        let permit = prepare(fixture.app.handle(), "2.0.0").unwrap();
+
+        let refused = install_with(fixture.app.handle(), "2.0.0", &permit, |_, _| Err(error));
+
+        (fixture, refused.unwrap_err())
+    }
+
+    #[test]
+    fn says_why() {
+        let (_, refused) = fail_with(Error::AuthenticationFailed);
+
+        assert_eq!(
+            refused.message,
+            "The update was not installed: Authentication failed or was cancelled"
+        );
+    }
+
+    #[test]
+    fn work_goes_on_with_the_download_still_ready() {
+        let (fixture, refused) = fail_with(Error::AuthenticationFailed);
+
+        let status = status(fixture.app.handle());
+        assert_eq!(status.phase, Phase::Ready);
+        assert_eq!(status.message, Some(refused.message));
+        assert!(fixture.ordinary_work_is_allowed());
+        assert_eq!(fixture.installing(), None);
+    }
+
+    #[test]
+    fn says_where_the_old_app_is_when_it_could_not_be_put_back() {
+        let kept = PathBuf::from("/Users/ada/Trunk.app");
+
+        let (_, refused) = fail_with(Error::PreviousAppNotRestored(kept));
+
+        assert_eq!(
+            refused.message,
+            "The update was not installed, and this copy of Trunk is now at /Users/ada/Trunk.app. Move it back or install Trunk again before you quit."
+        );
+    }
 }

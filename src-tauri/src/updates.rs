@@ -5,6 +5,8 @@ mod feed;
 mod fixture;
 mod install;
 mod installation;
+#[cfg(target_os = "macos")]
+mod mac_os;
 mod network;
 mod readiness;
 mod record;
@@ -28,10 +30,10 @@ pub use releases::ReleaseSource;
 pub use resume::resume_after_update;
 pub(crate) use startup::initialize;
 
-use feed::Candidate;
-use installation::Installation;
 use network::Cancellation;
 use record::Record;
+use tauri_plugin_updater::Update;
+use trunk_update_release::Target;
 
 use crate::activity::UpdatePermit;
 use crate::event::Event;
@@ -64,7 +66,6 @@ pub(crate) struct UpdateStatus {
     downloaded: u64,
     total: Option<u64>,
     eligible: bool,
-    adopted: bool,
 }
 
 impl Default for UpdateStatus {
@@ -78,7 +79,6 @@ impl Default for UpdateStatus {
             downloaded: 0,
             total: None,
             eligible: false,
-            adopted: false,
         }
     }
 }
@@ -109,31 +109,6 @@ pub(crate) fn allow_exit<R: Runtime>(app: &AppHandle<R>) -> bool {
         .is_ok_and(|coordinator| coordinator.status.phase == Phase::Recovery)
 }
 
-pub(crate) fn enable<R: Runtime>(
-    app: &AppHandle<R>,
-    enabled: bool,
-) -> Result<UpdateStatus, TrunkError> {
-    let mut coordinator = UpdateState::of(app);
-    coordinator.available()?;
-    let path = coordinator.installed()?.path.clone();
-    let previous = coordinator.record.adopted_for.take();
-    coordinator.record.adopted_for = enabled.then_some(path);
-    let saved = crate::data_folder::of(app)
-        .and_then(|data_dir| record::save(&data_dir, &coordinator.record));
-    if let Err(error) = saved {
-        coordinator.record.adopted_for = previous;
-        return Err(error);
-    }
-
-    coordinator.status.adopted = enabled;
-    if !enabled || coordinator.release.is_some() {
-        coordinator.withdraw();
-    }
-    coordinator.settle(None);
-
-    Ok(coordinator.emit(app))
-}
-
 pub(crate) fn cancel<R: Runtime>(app: &AppHandle<R>) -> UpdateStatus {
     let coordinator = UpdateState::of(app);
     if let Some(cancellation) = &coordinator.cancellation {
@@ -146,9 +121,9 @@ pub(crate) fn cancel<R: Runtime>(app: &AppHandle<R>) -> UpdateStatus {
 #[derive(Default)]
 struct Coordinator {
     status: UpdateStatus,
-    installation: Option<Installation>,
+    target: Option<Target>,
     record: Record,
-    candidate: Option<Candidate>,
+    candidate: Option<Update>,
     release: Option<releases::Release>,
     bytes: Option<Arc<Vec<u8>>>,
     cancellation: Option<Cancellation>,
@@ -158,9 +133,7 @@ struct Coordinator {
 
 impl Coordinator {
     const fn resting_phase(&self) -> Phase {
-        if self.record.intent.is_some() {
-            Phase::Recovery
-        } else if self.bytes.is_some() {
+        if self.bytes.is_some() {
             Phase::Ready
         } else if self.candidate.is_some() || self.release.is_some() {
             Phase::Available
@@ -169,16 +142,6 @@ impl Coordinator {
         } else {
             Phase::Manual
         }
-    }
-
-    const fn installs_updates(&self) -> bool {
-        self.status.eligible && self.status.adopted
-    }
-
-    fn installed(&self) -> Result<&Installation, TrunkError> {
-        self.installation
-            .as_ref()
-            .ok_or_else(installation::unsupported)
     }
 
     fn available(&self) -> Result<(), TrunkError> {
@@ -195,16 +158,11 @@ impl Coordinator {
         ))
     }
 
-    fn begin_installable(&mut self, phase: Phase) -> Result<Cancellation, TrunkError> {
+    fn begin_installable(&mut self, phase: Phase) -> Result<(Cancellation, Target), TrunkError> {
         self.available()?;
-        if !self.installs_updates() {
-            return Err(TrunkError::new(
-                Code::UpdateNotEnabled,
-                "Enable updates for this installation first",
-            ));
-        }
+        let target = self.target.ok_or_else(installation::unsupported)?;
 
-        Ok(self.start(phase))
+        Ok((self.start(phase), target))
     }
 
     fn start(&mut self, phase: Phase) -> Cancellation {
@@ -218,15 +176,16 @@ impl Coordinator {
 
     fn settle(&mut self, message: Option<String>) {
         self.cancellation = None;
+        self.status.eligible = self.target.is_some() && self.release.is_none();
         self.status.phase = self.resting_phase();
         self.status.message = message;
     }
 
-    fn offer(&mut self, version: String, notes: Option<String>, total: Option<u64>) {
+    fn offer(&mut self, version: String, notes: Option<String>) {
         self.status.version = Some(version);
         self.status.notes = notes;
         self.status.downloaded = 0;
-        self.status.total = total;
+        self.status.total = None;
     }
 
     fn withdraw(&mut self) {

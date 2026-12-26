@@ -43,7 +43,6 @@ drive = [
   "objc2-foundation/NSData",
   "objc2-foundation/NSDictionary",
   "objc2-foundation/NSGeometry",
-  "objc2-foundation/NSProcessInfo",
   "objc2-foundation/NSUndoManager",
 ]
 
@@ -74,7 +73,7 @@ sha2 = "0.10"
 # Already in the tree through syntect and tauri, at this version. Reads what dscl
 # prints and the login window's preferences, and writes the LaunchAgent.
 plist = "1.10"
-semver = "1"
+semver = { version = "1", features = ["serde"] }
 # Already in the tree through tauri's own `url`.
 percent-encoding = "2.3"
 comrak = "0.59"
@@ -144,6 +143,7 @@ objc2-foundation = { version = "0.3", features = [
   "NSArray",
   "NSNotification",
   "NSOperation",
+  "NSProcessInfo",
   "NSString",
   "NSUUID",
   "block2",

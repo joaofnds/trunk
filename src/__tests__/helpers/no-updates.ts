@@ -9,5 +9,4 @@ export const NO_UPDATES: UpdateStatus = {
 	downloaded: 0,
 	total: null,
 	eligible: false,
-	adopted: false,
 };

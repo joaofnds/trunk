@@ -84,18 +84,15 @@ describe("App GitHub release checks", () => {
 	});
 
 	describe("in a copy that does not install its own updates", () => {
-		it.each([false, true])(
-			"opens the release page from the title bar when eligible is %s",
-			async (eligible) => {
-				app.reports({ ...available, eligible });
-				await start();
+		it("opens the release page from the title bar", async () => {
+			app.reports(available);
+			await start();
 
-				await press("Download update 2.0.0");
+			await press("Download update 2.0.0");
 
-				expect(app.host.opener.opened).toEqual([RELEASE_PAGE]);
-				expect(app.host.count("updates_download")).toBe(0);
-			},
-		);
+			expect(app.host.opener.opened).toEqual([RELEASE_PAGE]);
+			expect(app.host.count("updates_download")).toBe(0);
+		});
 
 		it("opens the release page from the panel", async () => {
 			app.reports(available);

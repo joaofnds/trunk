@@ -12,7 +12,6 @@ const ready: UpdateStatus = {
 	downloaded: 100,
 	total: 100,
 	eligible: true,
-	adopted: true,
 };
 
 function mount(
@@ -35,7 +34,6 @@ function mount(
 			onconfirmcancel: () => calls.push("confirm-cancel"),
 			onwaitcancel: () => calls.push("wait-cancel"),
 			onclose: () => calls.push("close"),
-			onenable: () => calls.push("enable"),
 			oncheck: () => calls.push("check"),
 			ondownload: (version: string) => calls.push(`download:${version}`),
 			onrestart: (version: string) => calls.push(`restart:${version}`),
@@ -151,13 +149,12 @@ describe("update panel", () => {
 		expect(screen.queryByRole("progressbar")).toBeNull();
 	});
 
-	it("keeps managed or disabled installations on the manual route", () => {
+	it("sends a copy that cannot install updates to the release page", () => {
 		mount({
 			...ready,
 			phase: "manual",
 			version: null,
 			eligible: false,
-			adopted: false,
 		});
 
 		expect(
@@ -169,22 +166,15 @@ describe("update panel", () => {
 		expect(screen.queryByRole("button", { name: /Restart Trunk/ })).toBeNull();
 	});
 
-	it("requires adoption before offering download or restart", async () => {
-		const { calls } = mount({ ...ready, adopted: false });
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Enable updates for this copy" }),
-		);
-
-		expect(calls).toEqual(["enable"]);
-		expect(screen.queryByRole("button", { name: /Restart Trunk/ })).toBeNull();
-	});
-
 	describe("while an update action runs", () => {
-		const unadopted = { ...ready, adopted: false };
+		const manual: UpdateStatus = {
+			...ready,
+			phase: "available",
+			eligible: false,
+		};
 
 		function mountStartingWork() {
-			const view = mount(unadopted);
+			const view = mount(manual);
 			view.rerender({ oncheck: () => view.rerender({ busy: true }) });
 			return view;
 		}
@@ -200,21 +190,21 @@ describe("update panel", () => {
 
 			expect(action("Check for updates")).toHaveAttribute("aria-busy", "true");
 			expect(action("Check for updates")).toBeEnabled();
-			expect(action("Enable updates for this copy")).toBeDisabled();
+			expect(action("Download update")).toBeDisabled();
 		});
 
 		it("holds every action while work it did not start runs", () => {
-			const view = mount(unadopted);
+			const view = mount(manual);
 
 			view.rerender({ busy: true });
 
 			expect(action("Check for updates")).toBeDisabled();
 			expect(action("Check for updates")).not.toHaveAttribute("aria-busy");
-			expect(action("Enable updates for this copy")).toBeDisabled();
+			expect(action("Download update")).toBeDisabled();
 		});
 
 		it("lets go of a pressed action whose work never started", async () => {
-			const view = mount(unadopted);
+			const view = mount(manual);
 			await fireEvent.click(action("Check for updates"));
 
 			view.rerender({ busy: true });
@@ -266,17 +256,16 @@ describe("update panel", () => {
 
 		expect(screen.getByRole("region", { name: "Trunk updates" })).toHaveFocus();
 	});
-	it("keeps manual recovery available when installation cannot unfreeze", () => {
+	it("offers an earlier version while saved data cannot be opened", () => {
 		mount({ ...ready, phase: "recovery" }, true);
 
 		expect(
 			screen.getByRole("link", { name: "Download a release" }),
-		).toHaveAttribute(
-			"href",
-			"https://github.com/joaofnds/trunk/releases/latest",
-		);
+		).toHaveAttribute("href", "https://github.com/joaofnds/trunk/releases");
 		expect(
-			screen.getByText(/Keep your application data when reinstalling/),
+			screen.getByText(
+				"The version you had before may still open it. Keep your application data if you reinstall.",
+			),
 		).toBeVisible();
 		expect(
 			screen.queryByText("Saving drafts and preparing to restart…"),

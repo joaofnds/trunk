@@ -1,72 +1,78 @@
 use super::*;
-use serde_json::{Value, json};
+use crate::updates::fixture::{PACKAGE, released_feed, updating_app};
 
-fn feed() -> Value {
-    json!({"version":"2.0.0","platforms":{"darwin-aarch64":{
-        "url":"https://github.com/joaofnds/trunk/releases/download/v2.0.0/Trunk.app.tar.gz",
-        "signature":"unused", "minimumOsVersion":"13.0", "size":4,
-        "sha256":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
-    }}})
+fn offer(target: Target, feed: &Value) -> Result<Option<Update>, TrunkError> {
+    let app = updating_app();
+
+    offered(app.handle(), target, feed.to_string().as_bytes())
 }
 
-fn policy() -> TargetPolicy {
-    TargetPolicy {
-        public_key: "unused".into(),
-        minimum_os_version: "13.0".into(),
-        acceptance_record: "unused".into(),
-    }
-}
-
-fn assert_refused_with(path: &str, value: Value) {
-    let mut changed = feed();
-    *changed.pointer_mut(path).unwrap() = value;
-
-    assert!(artifact(&changed, "darwin-aarch64", &policy()).is_err());
+fn code<T>(result: Result<T, TrunkError>) -> Option<Code> {
+    result.err().map(|error| error.code)
 }
 
 #[test]
-fn a_stable_release_for_this_machine_is_accepted() {
-    assert!(artifact(&feed(), "darwin-aarch64", &policy()).is_ok());
-}
-
-#[test]
-fn a_prerelease_is_refused() {
-    assert_refused_with("/version", json!("2.0.0-beta.1"));
-}
-
-#[test]
-fn another_oldest_supported_system_is_refused() {
-    assert_refused_with("/platforms/darwin-aarch64/minimumOsVersion", json!("14.0"));
-}
-
-#[test]
-fn an_oversized_artifact_is_refused() {
-    assert_refused_with(
-        "/platforms/darwin-aarch64/size",
-        json!(MAX_ARTIFACT_BYTES + 1),
+fn the_targets_in_the_repository_are_ones_a_release_publishes() {
+    assert!(
+        serde_json::from_str::<Vec<Target>>(include_str!("../../../updater-targets.json")).is_ok()
     );
 }
 
 #[test]
-fn an_artifact_from_another_release_is_refused() {
-    assert_refused_with(
-        "/platforms/darwin-aarch64/url",
-        json!("https://github.com/joaofnds/trunk/releases/download/v1.0.0/Trunk.app.tar.gz"),
-    );
+fn a_target_is_turned_on_only_with_a_key_to_check_its_packages() {
+    let config: Value = serde_json::from_str(include_str!("../../../tauri.conf.json")).unwrap();
+
+    assert!(targets().is_empty() || config["plugins"]["updater"]["pubkey"] != "");
 }
 
 #[test]
-fn an_artifact_outside_the_release_is_refused() {
-    assert_refused_with(
-        "/platforms/darwin-aarch64/url",
-        json!("https://github.com/joaofnds/trunk/releases/download/v2.0.0/nested/Trunk.app.tar.gz"),
+fn a_released_update_is_offered() {
+    let update = offer(Target::MacAppleSilicon, &released_feed("13.3"));
+
+    assert_eq!(
+        update.unwrap().map(|update| update.version).as_deref(),
+        Some("2.0.0")
     );
 }
 
+#[cfg(target_os = "macos")]
 #[test]
-fn an_artifact_with_no_name_is_refused() {
-    assert_refused_with(
-        "/platforms/darwin-aarch64/url",
-        json!("https://github.com/joaofnds/trunk/releases/download/v2.0.0/"),
-    );
+fn a_release_that_needs_a_newer_macos_is_not_offered() {
+    let update = offer(Target::MacAppleSilicon, &released_feed("99.0"));
+
+    assert_eq!(code(update), Some(Code::UpdateUnsupported));
+}
+
+#[test]
+fn a_feed_that_leaves_this_target_out_is_refused() {
+    let update = offer(Target::LinuxAppImage, &released_feed("13.3"));
+
+    assert_eq!(code(update), Some(Code::UpdateUntrusted));
+}
+
+#[test]
+fn a_released_package_is_accepted() {
+    let update = offer(Target::MacAppleSilicon, &released_feed("13.3"));
+
+    assert_eq!(verify(&update.unwrap().unwrap(), PACKAGE), Ok(()));
+}
+
+#[test]
+fn a_changed_package_is_refused() {
+    let update = offer(Target::MacAppleSilicon, &released_feed("13.3"));
+
+    let verified = verify(&update.unwrap().unwrap(), b"changed");
+
+    assert_eq!(code(verified), Some(Code::UpdateUntrusted));
+}
+
+#[test]
+fn a_package_released_for_another_target_is_refused() {
+    let mut feed = released_feed("13.3");
+    feed["platforms"]["darwin-x86_64"] = feed["platforms"]["darwin-aarch64"].clone();
+    let update = offer(Target::MacIntel, &feed);
+
+    let verified = verify(&update.unwrap().unwrap(), PACKAGE);
+
+    assert_eq!(code(verified), Some(Code::UpdateUntrusted));
 }

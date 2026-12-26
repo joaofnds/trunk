@@ -3,12 +3,7 @@ use std::path::{Component, Path};
 use tauri::utils::config::BundleType;
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
-
-#[derive(Debug, PartialEq, Eq)]
-pub(super) struct Installation {
-    pub(super) target: String,
-    pub(super) path: String,
-}
+use trunk_update_release::Target;
 
 pub(super) fn unsupported() -> TrunkError {
     TrunkError::new(
@@ -17,45 +12,55 @@ pub(super) fn unsupported() -> TrunkError {
     )
 }
 
-pub(super) fn installation(environment: &Environment) -> Option<Installation> {
+pub(super) fn target(environment: &Environment) -> Option<Target> {
     if cfg!(any(debug_assertions, feature = "drive")) {
         return None;
     }
 
-    let executable = std::env::current_exe().ok()?.canonicalize().ok()?;
+    let executable = tauri::utils::platform::current_exe().ok()?;
     if !executable.is_file() || blocked_path(&executable) {
         return None;
     }
 
-    let bundle = tauri::utils::platform::bundle_type()?;
-    let (target, installed) = match (std::env::consts::OS, std::env::consts::ARCH, bundle) {
-        ("macos", arch @ ("aarch64" | "x86_64"), BundleType::App)
-            if mac_bundle_executable(&executable) =>
-        {
-            (format!("darwin-{arch}"), executable)
-        }
-        ("windows", "x86_64", kind @ (BundleType::Msi | BundleType::Nsis)) => {
-            if !windows_local_executable(&executable) {
-                return None;
-            }
-
-            (format!("windows-x86_64-{kind}"), executable)
-        }
-        ("linux", "x86_64", BundleType::AppImage) => {
+    let target = Build::of_this_program()?.target()?;
+    let replaceable = match target {
+        Target::MacAppleSilicon | Target::MacIntel => mac_bundle_executable(&executable),
+        Target::WindowsSetup | Target::WindowsMsi => windows_local_executable(&executable),
+        Target::LinuxAppImage => {
             let image = environment.path("APPIMAGE")?.canonicalize().ok()?;
-            if !image.is_file() || blocked_path(&image) {
-                return None;
-            }
 
-            ("linux-x86_64-appimage".into(), image)
+            image.is_file() && !blocked_path(&image)
         }
-        _ => return None,
     };
 
-    Some(Installation {
-        target,
-        path: installed.to_str()?.to_owned(),
-    })
+    replaceable.then_some(target)
+}
+
+struct Build {
+    system: &'static str,
+    processor: &'static str,
+    bundle: BundleType,
+}
+
+impl Build {
+    fn of_this_program() -> Option<Self> {
+        Some(Self {
+            system: std::env::consts::OS,
+            processor: std::env::consts::ARCH,
+            bundle: tauri::utils::platform::bundle_type()?,
+        })
+    }
+
+    fn target(&self) -> Option<Target> {
+        match (self.system, self.processor, &self.bundle) {
+            ("macos", "aarch64", BundleType::App) => Some(Target::MacAppleSilicon),
+            ("macos", "x86_64", BundleType::App) => Some(Target::MacIntel),
+            ("windows", "x86_64", BundleType::Nsis) => Some(Target::WindowsSetup),
+            ("windows", "x86_64", BundleType::Msi) => Some(Target::WindowsMsi),
+            ("linux", "x86_64", BundleType::AppImage) => Some(Target::LinuxAppImage),
+            _ => None,
+        }
+    }
 }
 
 fn blocked_path(path: &Path) -> bool {
@@ -66,7 +71,15 @@ fn blocked_path(path: &Path) -> bool {
 
         matches!(
             part.to_string_lossy().to_ascii_lowercase().as_str(),
-            "volumes" | "apptranslocation" | "caskroom" | "cellar" | "nix" | "snap" | "flatpak"
+            "volumes"
+                | "apptranslocation"
+                | "caskroom"
+                | "cellar"
+                | "nix"
+                | "nix apps"
+                | "home manager apps"
+                | "snap"
+                | "flatpak"
         )
     })
 }

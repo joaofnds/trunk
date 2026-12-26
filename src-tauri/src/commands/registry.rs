@@ -229,7 +229,6 @@ pub fn served<R: Runtime>(invoke: Invoke<R>) -> bool {
 command_set! {
     app:
     commands::updates::updates_status,
-    commands::updates::updates_enable,
     commands::updates::updates_check,
     commands::updates::updates_download,
     commands::updates::updates_cancel,

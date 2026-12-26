@@ -4,7 +4,7 @@ import Button from "../../lib/ui/Button.svelte";
 import Popover from "../../lib/ui/Popover.svelte";
 import Progress from "../../lib/ui/Progress.svelte";
 import StatusDot from "../../lib/ui/StatusDot.svelte";
-import { releaseUrl } from "../../lib/updates/updates.js";
+import { RELEASES, releaseUrl } from "../../lib/updates/updates.js";
 
 interface Props {
 	status: UpdateStatus | null;
@@ -15,7 +15,6 @@ interface Props {
 	confirmVersion: string | null;
 	retry: { label: string; run(): void } | undefined;
 	onclose(): void;
-	onenable(): void;
 	oncheck(): void;
 	ondownload(version: string): void;
 	onrestart(version: string): void;
@@ -34,7 +33,6 @@ let {
 	confirmVersion,
 	retry,
 	onclose,
-	onenable,
 	oncheck,
 	ondownload,
 	onrestart,
@@ -44,14 +42,14 @@ let {
 	oncancel,
 }: Props = $props();
 const downloading = $derived(status?.phase === "downloading");
-const manual = $derived(!status?.eligible || !status.adopted);
+const manual = $derived(!status?.eligible);
 const recovery = $derived(status?.phase === "recovery");
 const percent = $derived(
 	status?.total
 		? Math.min(100, Math.round((status.downloaded / status.total) * 100))
 		: null,
 );
-type Action = "retry" | "confirm" | "download" | "check" | "enable";
+type Action = "retry" | "confirm" | "download" | "check";
 let pressed = $state<Action | null>(null);
 $effect(() => {
 	if (!busy) pressed = null;
@@ -113,8 +111,8 @@ $effect(() => {
 		{/if}
 		{#if recovery}
 			<p class="text-text-muted"
-				>Use your original installation method to update Trunk. Keep your
-				application data when reinstalling.</p
+				>The version you had before may still open it. Keep your application
+				data if you reinstall.</p
 			>
 		{:else if waiting}
 			<p role="status">Trunk will restart when the current work finishes.</p>
@@ -174,19 +172,6 @@ $effect(() => {
 				onclick={() => press("check", oncheck)}
 				>Check for updates</Button
 			>
-			{#if status.eligible}
-				<p class="text-text-muted"
-					>Enable in-app installation only for a copy installed directly,
-					outside Homebrew, your organization, or another package manager.</p
-				>
-				<Button
-					size="sm"
-					busy={running === "enable"}
-					disabled={held("enable")}
-					onclick={() => press("enable", onenable)}
-					>Enable updates for this copy</Button
-				>
-			{/if}
 		{:else if downloading}
 			<p role="status" class="flex items-center gap-2">
 				{#if percent === null}
@@ -229,7 +214,7 @@ $effect(() => {
 			<div class="flex items-center justify-between gap-3">
 				<a
 					class="text-accent underline"
-					href={releaseUrl(recovery ? null : (status?.version ?? null))}
+					href={recovery ? RELEASES : releaseUrl(status?.version ?? null)}
 					>{(manual && !status?.version) || recovery
 						? "Download a release"
 						: "Update details"}</a

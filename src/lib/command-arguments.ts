@@ -210,7 +210,6 @@ export interface CommandArguments {
 	readonly updates_abort: { readonly token: UpdatePermit };
 	readonly updates_download: { readonly version: string };
 	readonly updates_drained: { readonly token: UpdatePermit };
-	readonly updates_enable: { readonly enabled: boolean };
 	readonly updates_install: { readonly version: string; readonly token: UpdatePermit };
 	readonly updates_prepare: { readonly version: string };
 }

@@ -1,27 +1,28 @@
 # Desktop updates
 
 Trunk uses Tauri's updater verifier and native installer behind its own download
-and lifecycle coordinator. GitHub Releases hosts the metadata and packages. The
-release contract and target activation requirements are in
-[updater-release.md](../updater-release.md).
+and lifecycle coordinator. GitHub Releases hosts the feed and the packages.
+[updater-release.md](../updater-release.md) says how a release fills them and how a
+target is turned on, and
+[the decision record](../decisions/2026-12-26-trunk-installs-its-own-updates.md) why it
+works this way.
 
-Release discovery works independently of installation eligibility. Copies without
-an adopted updater target check GitHub's latest public release and link to that
-release for manual installation. This needs neither an updater key nor Apple
-signing credentials. The initial target registry is empty, so this is the current
-distribution path. Enabling in-app installation still requires native acceptance
-evidence and a distinct public key for the target.
+A copy that cannot install updates still finds them. It asks GitHub for the latest
+public release and links to that release's page, which needs no feed and no key.
 
-## Eligibility and consent
+## Which copies install updates
 
-The client chooses its lane from the running executable's architecture and local
-bundle marker. Debug and drive builds, unknown package types, mounted or
-translocated applications, and recognized package-manager paths are ineligible
-for in-app installation. They can still check for public releases.
-An eligible installation still requires explicit adoption. Adoption records the
-canonical installation path; moving the application requires adopting it again.
-The path checks cannot identify every externally managed installation. The
-adoption prompt asks the user to establish that this is a direct installation.
+`src-tauri/src/updates/installation.rs` works out the target from the running
+executable's architecture and the bundle marker Tauri writes into it, and
+`src-tauri/updater-targets.json` lists the targets that are turned on. A Homebrew copy
+installs updates as a copied one does. Debug and drive builds, unknown package types,
+mounted or translocated applications, applications inside Homebrew's own Caskroom and
+Cellar folders, and copies that Nix, nix-darwin, Home Manager, Snap or Flatpak put in
+place do not. The path checks cannot recognize every tool that manages an installation.
+
+On macOS, a window started through a link first starts again from the program the link
+leads to (`src-tauri/src/desktop/start.rs`), because Tauri neither updates nor restarts an
+app it reached through one. Homebrew's `trunk` command is such a link.
 
 Release checks run after 15 seconds and every four hours while running.
 A failed check gets at most three exponential retries with jitter. Checks pause
@@ -30,30 +31,27 @@ preparation, and during recovery. Resuming preserves the remaining check delay.
 Background failures do not open the panel or show a notification; explicit checks
 show errors in the panel.
 
-The existing title bar shows an update icon after the repository controls only
-when an update is available, downloading, or ready to restart. Idle and automatic
-checks add no window controls. The icon stays in the same app-level location
-across repositories, reviews, and interactive rebase, without adding a row or
-reducing content height. For manual updates, clicking the icon opens the matching
-GitHub release in the default browser. Package-managed copies keep using their
-original installation method. For adopted updater targets, the icon downloads
-the signed package, opens progress and cancellation controls, or requests a
-restart. Hovering or focusing the
-icon opens a compact anchored panel with the current state and its actions, even
-when release notes are absent. Update details opens the matching GitHub release
-in the default browser; release notes are not rendered inside Trunk. Tab enters
-the panel and Escape closes it. A completed download changes the button to its
-restart state without opening a panel or showing a notification.
+The existing title bar shows an update icon after the repository controls only when an
+update is available, downloading, or ready to restart. Idle and automatic checks add no
+window controls. The icon stays in the same app-level location across repositories,
+reviews, and interactive rebase, without adding a row or reducing content height. On a
+copy that cannot install updates, clicking the icon opens the matching GitHub release in
+the default browser. On one that can, the icon downloads the signed package, opens
+progress and cancellation controls, or requests a restart. Hovering or focusing the icon
+opens a compact anchored panel with the current state and its actions, even when release
+notes are absent. Update details opens the matching GitHub release in the default
+browser; release notes are not rendered inside Trunk. Tab enters the panel and Escape
+closes it. A completed download changes the button to its restart state without opening
+a panel or showing a notification.
 
 Check for Updates in the native menu starts a check immediately in manual, idle,
-available, or ready state, including copies without updater adoption. Other
-states open their anchored panel, including download cancellation and recovery.
-An explicit menu request or an explicit check error can reveal the control
-outside its usual actionable states. Restart requires confirmation inside that
-panel, naming the exact downloaded version before draft preparation begins. A
-changed version invalidates that confirmation. Updates use no modal dialog.
-A downloaded update stays in memory until quit; checking again, including a failed
-check, preserves it. There is no automatic installation or downgrade.
+available, or ready state, on every copy. Other states open their anchored panel,
+including download cancellation and recovery. An explicit menu request or an explicit
+check error can reveal the control outside its usual actionable states. Restart requires
+confirmation inside that panel, naming the exact downloaded version before draft
+preparation begins. A changed version invalidates that confirmation. Updates use no
+modal dialog. A downloaded update stays in memory until quit; checking again, including
+a failed check, preserves it. There is no automatic installation or downgrade.
 
 This interaction follows T3 Code's sidebar updater at commit
 `c2e54e3ac9c8c0d5ceaf7df5acd4f4374fa19b6f`, adapted to Trunk's existing title bar,
@@ -67,12 +65,16 @@ tag, constructs the release-page link from that version, and never creates an
 installable candidate from this response. The installer feed's trust rules remain
 separate from release notices.
 
-The installed registry supplies the lane's key and compatibility baseline. A
-manifest cannot choose a verification key or change that baseline. The client
-accepts stable versions and exact release asset paths, then requires the artifact
-signature to authenticate the advertised version. Each installer lane uses a
-different key because a platform label in unsigned metadata cannot bind an
-artifact to an architecture or installer family.
+The app holds one public key, `plugins.updater.pubkey`, and the feed cannot choose
+another. The signature covers the package's bytes, its file name and the version it was
+released as, so an altered package, one built for another platform and an older release
+offered under a newer number are all refused. The feed carries no checksum, which would add
+nothing to that. On macOS the feed also names the oldest version the release runs on, and a
+Mac below it says so and keeps the version it has. The feed itself is not signed, so that
+name is advice and not protection.
+
+When the feed serves a release this copy cannot take, the check falls back to the public
+release notice, which links to the release's page.
 
 The downloader allows HTTPS GitHub release endpoints and the official release
 asset hosts. It validates each redirect, pins resolved public addresses, disables
@@ -82,10 +84,8 @@ artifacts to 128 MiB and 300 seconds. The limits cover streamed bytes and the wh
 request, including resolution and redirects. Cancellation retains ownership until
 the request settles. Network errors do not expose signed asset URLs.
 
-The client checks byte count and SHA-256, then the plugin verifies the signature
-and signed version. Installation verifies again. The hash detects metadata/asset
-inconsistency; the signature establishes authenticity. Release notes are plain
-text.
+The signature, the signed name and the signed version are checked when the download ends
+and again before installing. Release notes are plain text.
 
 ## Preparing to restart
 
@@ -120,7 +120,7 @@ exit prevents a later preparation. A preparation still waiting on earlier work
 ends and lets the exit through. Once that earlier work has settled, preparation
 and installation prevent a normal exit. The updater's explicit restart is
 allowed. Before replacement, a checked window-state save runs on the main
-thread, and an atomic intent record is saved outside the application bundle.
+thread, and the version being installed is recorded outside the application bundle.
 Aborting reopens admission, invalidates repository caches, and refreshes
 repositories and reviews after frontend input resumes.
 
@@ -129,42 +129,28 @@ review database while GUI admission is closed. SQLite and the existing schema
 compatibility checks govern that coexistence; the updater does not acquire a
 machine-wide lock over CLI work or external Git commands.
 
-## Recovery
+## When an update does not take
 
-`trunk-updater.json` contains installation adoption and any outstanding install
-intent: source version, expected version, target, and artifact hash. A malformed
-or oversized record is preserved and stops updating. A preflight failure before
-the installer runs reopens normal work. An installer error leaves work blocked
-because an executable hash alone cannot establish that the whole bundle is intact.
-Quit and manually install the attempted update version, or a compatible newer
-stable version for the same architecture and installer family, in that case.
-Reinstalling the older source version does not satisfy the outstanding intent.
+`trunk-updater.json` holds the version an installer was started for, and nothing once a
+launch has settled it. A malformed or oversized record is kept and stops updating.
 
-At startup, an outstanding intent triggers preference parsing and a read-only
-review database check before normal startup can quarantine data. A failed check
-keeps the intent and blocks ordinary GUI work for data recovery. Read-only SQLite
-access may create WAL bookkeeping files; it does not migrate, quarantine, or
-change stored review data. A healthy frontend startup clears the intent only when
-the running installation has the expected lane and at least the expected stable
-version, and saved data passes another check. There is no automatic rollback or
-claim that a successful installer call proves a successful relaunch.
+When an installer fails on macOS or Linux it puts the old copy back, so the panel says why,
+work goes on and the download stays ready to try again. When macOS could not put the old
+copy back either, the message says where it is. On Windows the installer runs after Trunk
+has quit, so the next launch is the first to know how it went.
 
-The initial implementation cannot replace a lost or compromised updater key
-through the single latest feed for clients that skipped intervening releases.
-Manual reinstallation establishes new trust. The app bundle and saved data remain
-separate during that recovery.
+A launch that finds a recorded version first checks that the preferences parse and that
+the review database opens, before normal startup could quarantine either. Read-only
+SQLite access may create WAL bookkeeping files. It does not migrate, quarantine or
+change stored review data. When both open, Trunk clears the record and says that it was
+updated, or that the version was not installed and which one is still running. When one
+does not, it keeps the record, blocks work that could move that data aside, and advises
+recovering the data or going back to the version that could read it. Nothing rolls back
+on its own.
 
-## Acceptance boundaries
+## What the tests cover
 
-The automated suite exercises the coordinator, real signature verifier, bounded
-HTTP response reads, admission and cancellation, draft persistence, and release
-assembly. A native macOS fixture also exercised Tauri installation and restart
-from a disposable app bundle. It used ad-hoc signing on one arm64 host and did
-not run Trunk's complete UI lifecycle.
-
-Activation still requires a packaged Trunk upgrade with real draft/tab recovery,
-platform signing and notarization where applicable, the oldest supported runtime,
-each architecture and installer family, read-only and privileged paths, and
-interruption/manual-recovery cases. The release workflow deliberately refuses an
-enabled lane without its native acceptance receipt. These requirements are gates
-to enabling distribution, not claims made by the unit tests.
+The Rust and window suites cover the coordinator, the signature check, bounded reads,
+admission and cancellation, saved drafts and the feed. None of them replaces an installed
+app, so a target is turned on only after the check in
+[updater-release.md](../updater-release.md#before-adding-a-target).

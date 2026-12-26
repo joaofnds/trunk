@@ -3,12 +3,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use tauri::{AppHandle, Runtime};
+use tauri_plugin_updater::Update;
 use trunk_git::error::{Code, TrunkError};
-use trunk_update_release::MAX_ARTIFACT_BYTES;
+use trunk_update_release::MAX_PACKAGE_BYTES;
 
 use super::{
     Phase, UpdateState, UpdateStatus,
-    feed::{Candidate, untrusted},
+    feed::verify,
     network::{self, Bounds, Cancellation},
 };
 
@@ -20,22 +21,16 @@ pub(crate) async fn download<R: Runtime>(
     let gate = ProgressGate::default();
 
     let result = network::fetch(
-        candidate.update.download_url.as_str(),
+        candidate.download_url.as_str(),
         Bounds {
-            bytes: usize::try_from(MAX_ARTIFACT_BYTES).expect("an artifact fits in memory"),
+            bytes: usize::try_from(MAX_PACKAGE_BYTES).expect("a package fits in memory"),
             time: Duration::from_secs(300),
         },
         cancel,
-        |downloaded, total| {
-            let progress = Progress {
-                downloaded,
-                total: total.unwrap_or(candidate.artifact.size),
-            };
-            report(&app, &gate, progress);
-        },
+        |downloaded, total| report(&app, &gate, Progress { downloaded, total }),
     )
     .await
-    .and_then(|bytes| verified(&candidate, bytes));
+    .and_then(|bytes| verify(&candidate, &bytes).map(|()| bytes));
 
     let mut coordinator = UpdateState::of(&app);
     let message = match result {
@@ -53,12 +48,12 @@ pub(crate) async fn download<R: Runtime>(
 fn begin<R: Runtime>(
     app: &AppHandle<R>,
     version: &str,
-) -> Result<(Cancellation, Candidate), TrunkError> {
+) -> Result<(Cancellation, Update), TrunkError> {
     let mut coordinator = UpdateState::of(app);
     let candidate = coordinator
         .candidate
         .as_ref()
-        .filter(|candidate| candidate.update.version == version)
+        .filter(|candidate| candidate.version == version)
         .ok_or_else(|| {
             TrunkError::new(
                 Code::UpdateStale,
@@ -73,7 +68,7 @@ fn begin<R: Runtime>(
         ));
     }
 
-    let cancel = coordinator.begin_installable(Phase::Downloading)?;
+    let (cancel, _) = coordinator.begin_installable(Phase::Downloading)?;
     coordinator.status.downloaded = 0;
     coordinator.emit(app);
     drop(coordinator);
@@ -84,33 +79,16 @@ fn begin<R: Runtime>(
 fn report<R: Runtime>(app: &AppHandle<R>, gate: &ProgressGate, progress: Progress) {
     let mut coordinator = UpdateState::of(app);
     coordinator.status.downloaded = progress.downloaded;
-    coordinator.status.total = Some(progress.total);
+    coordinator.status.total = progress.total;
     if gate.admit(progress).is_some() {
         coordinator.emit(app);
     }
 }
 
-fn verified(candidate: &Candidate, bytes: Vec<u8>) -> Result<Vec<u8>, TrunkError> {
-    if bytes.len() as u64 != candidate.artifact.size
-        || trunk_update_release::sha256(&bytes) != candidate.artifact.hash
-    {
-        return Err(untrusted(
-            "The downloaded update does not match the release metadata",
-        ));
-    }
-
-    candidate
-        .update
-        .verify(&bytes)
-        .map_err(|_| untrusted("The update signature or signed version is invalid"))?;
-
-    Ok(bytes)
-}
-
 #[derive(Clone, Copy)]
 struct Progress {
     downloaded: u64,
-    total: u64,
+    total: Option<u64>,
 }
 
 /// Lets a download's progress through when the whole percent the update panel
@@ -126,12 +104,10 @@ impl Default for ProgressGate {
 
 impl ProgressGate {
     fn admit(&self, Progress { downloaded, total }: Progress) -> Option<u64> {
-        let percent = if total == 0 {
-            0
-        } else {
+        let percent = total.filter(|total| *total > 0).map_or(0, |total| {
             (downloaded.saturating_mul(200).saturating_add(total) / total.saturating_mul(2))
                 .min(100)
-        };
+        });
 
         (self.0.swap(percent, Ordering::Relaxed) != percent).then_some(percent)
     }

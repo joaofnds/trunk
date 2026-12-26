@@ -13,7 +13,6 @@ const idle: UpdateStatus = {
 	downloaded: 0,
 	total: null,
 	eligible: true,
-	adopted: true,
 };
 const panel = createRawSnippet<[() => void]>((close) => ({
 	render: () =>

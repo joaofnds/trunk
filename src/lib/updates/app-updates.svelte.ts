@@ -103,7 +103,7 @@ export class AppUpdates {
 			if (verified || !this.#status || !view.startupReady()) return;
 
 			verified = true;
-			untrack(() => void this.#start("readiness"));
+			untrack(() => void this.#verifyStartup());
 		});
 		$effect(() => this.#refuseInputWhileFrozen());
 		onDestroy(() => {
@@ -148,13 +148,9 @@ export class AppUpdates {
 		void this.#run(updates.check);
 	}
 
-	enable(): void {
-		void this.#run(() => updates.enable(true));
-	}
-
 	download(version: string): void {
 		void this.#run(async () => {
-			if (this.#status?.eligible && this.#status.adopted) {
+			if (this.#status?.eligible) {
 				return updates.download(version);
 			}
 
@@ -235,6 +231,14 @@ export class AppUpdates {
 			this.#failedStep = step;
 			this.report(errorMessage(error, STARTUP[step].failure));
 		}
+	}
+
+	async #verifyStartup(): Promise<void> {
+		const before = this.#status?.message;
+		await this.#start("readiness");
+
+		const message = this.#status?.message;
+		if (message && message !== before) this.open = true;
 	}
 
 	#openFromMenu(): void {

@@ -43,6 +43,30 @@ describe("App update readiness", () => {
 		});
 	});
 
+	describe("at the first launch after an update", () => {
+		const updated = updateIn("idle", { message: "Trunk was updated to 2.0.0" });
+
+		it("says which version is running", async () => {
+			const verifying = app.host.holdNextReply("updates_ready");
+			app.start();
+			await verifying.entered;
+			await app.announce(updated);
+
+			verifying.release(updated);
+			await app.settle();
+
+			expect(app.panel()).toHaveTextContent("Trunk was updated to 2.0.0");
+		});
+
+		it("does not say it again when the window loads again", async () => {
+			app.reports(updated);
+
+			await app.launch();
+
+			expect(app.openPanel()).toBeNull();
+		});
+	});
+
 	describe("when a stored draft cannot be read", () => {
 		const corrupt = { corrupt: true };
 		beforeEach(async () => {

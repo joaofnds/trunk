@@ -1,77 +1,84 @@
 use std::sync::Arc;
 
+use semver::Version;
 use serde_json::json;
-use tauri::Manager;
-use tauri::test::{mock_context, noop_assets};
+use tauri::test::{MockRuntime, mock_context, noop_assets};
+use tauri::{App, Context, Manager};
 use tauri_plugin_updater::Update;
 use trunk_git::environment::Environment;
-use trunk_update_release::TargetPolicy;
+use trunk_update_release::{Package, Release, Target};
 
 use super::{
     UpdateState,
-    feed::{Artifact, Candidate, configured_updater},
-    installation::Installation,
-    record::{self, Intent, Record},
+    feed::offered,
+    record::{self, Record},
 };
 use crate::application::{self, Backend};
 
-const PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE0OUVGNDc0NkZBNkU2RDcKUldUWDVxWnZkUFNlcERHV2cyYno4bjZBclFuQk13Z1FLMWdlVm9zb3JjYkx6Y3VuRCtLSitjWWU=";
-const SIGNATURE: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUWDVxWnZkUFNlcFBGMnpzanZQL0wvVFF0QkxSbldSdmFxKzRvbUsxVUV1Z3RRcC9VU3JHaUkxdjc2MnNEeTNpZDNhb3I3YlJDOUVUeWVvdDZsTUhIcldvWjVoalVNMVFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkxNjQ5MDUxCWZpbGU6cGF5bG9hZAl2ZXJzaW9uOjIuMC4wCkREcTJDTE9FbDVjUW1DMmVKUkhsblpQVlZpT1pzdTFDanBQS1FvZWk0QS9YQmZrRHFHTzBCK1FNcmNySGdFUTVxVjNtbmU3NXRkRldoSnBxVVhoOUFBPT0=";
+const PUBLIC_KEY: &str = include_str!("../../update-release/tests/fixtures/public-key.txt");
+const SIGNATURE: &str = include_str!("../../update-release/tests/fixtures/apple-silicon.sig");
+pub(super) const PACKAGE: &[u8] =
+    include_bytes!("../../update-release/tests/fixtures/package.tar.gz");
 
-pub(super) fn prepared_app() -> tauri::App<tauri::test::MockRuntime> {
-    let mut context = mock_context(noop_assets());
+/// What the release tool writes for a version 2.0.0 that needs `minimum_mac_os`.
+pub(super) fn released_feed(minimum_mac_os: &str) -> serde_json::Value {
+    Release {
+        version: Version::new(2, 0, 0),
+        public_key: PUBLIC_KEY,
+        minimum_mac_os,
+    }
+    .feed(&[Package {
+        target: Target::MacAppleSilicon,
+        bytes: PACKAGE.to_vec(),
+        signature: SIGNATURE.to_owned(),
+    }])
+    .unwrap()
+}
+
+pub(super) fn updating_app() -> App<MockRuntime> {
+    build(mock_context(noop_assets()), application::fixture::backend())
+}
+
+pub(super) fn prepared_app() -> App<MockRuntime> {
+    let app = updating_app();
+    finish_download(&app);
+
+    app
+}
+
+pub(super) fn offered_update(app: &App<MockRuntime>) -> Update {
+    let feed = released_feed("13.3").to_string();
+
+    offered(app.handle(), Target::MacAppleSilicon, feed.as_bytes())
+        .unwrap()
+        .unwrap()
+}
+
+fn build(mut context: Context<MockRuntime>, backend: Backend) -> App<MockRuntime> {
     context.config_mut().plugins.0.insert(
         "updater".into(),
         json!({"pubkey":PUBLIC_KEY,"requireSignedVersion":true}),
     );
-    let app = application::fixture::builder(application::fixture::backend())
+
+    application::fixture::builder(backend)
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_window_state::Builder::default().build())
         .build(context)
-        .unwrap();
-    let update = signed_update(&app);
-    {
-        let mut coordinator = UpdateState::of(app.handle());
-        coordinator.status.eligible = true;
-        coordinator.status.adopted = true;
-        coordinator.status.version = Some("2.0.0".into());
-        coordinator.installation = Some(Installation {
-            target: "darwin-aarch64".into(),
-            path: "/Applications/Trunk.app/Contents/MacOS/trunk".into(),
-        });
-        coordinator.candidate = Some(Candidate {
-            update,
-            artifact: Artifact {
-                hash: trunk_update_release::sha256(b"test"),
-                size: 4,
-            },
-        });
-        coordinator.bytes = Some(Arc::new(b"test".to_vec()));
-        coordinator.settle(None);
-    }
-    app
+        .unwrap()
 }
 
-fn signed_update(app: &tauri::App<tauri::test::MockRuntime>) -> Update {
-    let policy = TargetPolicy {
-        public_key: PUBLIC_KEY.into(),
-        minimum_os_version: "13.0".into(),
-        acceptance_record: "unused".into(),
-    };
-    let update = configured_updater(app.handle(), "darwin-aarch64", &policy)
-        .unwrap()
-        .restore_update(json!({"version":"2.0.0","platforms":{"darwin-aarch64":{
-            "url":"https://github.com/joaofnds/trunk/releases/download/v2.0.0/test.app.tar.gz",
-            "signature":SIGNATURE
-        }}}))
-        .unwrap()
-        .unwrap();
-    update.verify(b"test").unwrap();
-
-    update
+fn finish_download(app: &App<MockRuntime>) {
+    let update = offered_update(app);
+    let mut coordinator = UpdateState::of(app.handle());
+    coordinator.target = Some(Target::MacAppleSilicon);
+    coordinator.offer(update.version.clone(), None);
+    coordinator.candidate = Some(update);
+    coordinator.bytes = Some(Arc::new(PACKAGE.to_vec()));
+    coordinator.settle(None);
 }
 
 pub(super) struct PersistenceFixture {
-    pub(super) app: tauri::App<tauri::test::MockRuntime>,
+    pub(super) app: App<MockRuntime>,
     directory: tempfile::TempDir,
 }
 
@@ -85,9 +92,7 @@ impl PersistenceFixture {
             environment: Environment::from_iter([("HOME", "/home"), ("APPDATA", "/home")]),
             ..application::fixture::backend()
         };
-        let app = application::fixture::builder(backend)
-            .build(context)
-            .unwrap();
+        let app = build(context, backend);
         assert_eq!(crate::data_folder::of(app.handle()).unwrap(), isolated);
         assert_eq!(
             crate::data_folder::of_reviews(app.handle()).unwrap(),
@@ -97,21 +102,21 @@ impl PersistenceFixture {
         Self { app, directory }
     }
 
-    pub(super) fn with_intent() -> Self {
+    pub(super) fn with_download() -> Self {
+        let fixture = Self::new();
+        finish_download(&fixture.app);
+
+        fixture
+    }
+
+    pub(super) fn after_installing(version: &str) -> Self {
         let fixture = Self::new();
         std::fs::write(fixture.path("trunk-prefs.json"), "{}").unwrap();
         drop(trunk_review::reviewdb::open(fixture.directory.path()).unwrap());
-        let intent = Intent {
-            from_version: "0.1.0".into(),
-            to_version: fixture.app.package_info().version.to_string(),
-            target: "darwin-aarch64".into(),
-            artifact_sha256: trunk_update_release::sha256(b"test"),
-        };
         record::save(
             fixture.directory.path(),
             &Record {
-                adopted_for: None,
-                intent: Some(intent),
+                installing: Some(version.parse().unwrap()),
             },
         )
         .unwrap();
@@ -123,8 +128,10 @@ impl PersistenceFixture {
         self.directory.path().join(name)
     }
 
-    pub(super) fn intent(&self) -> Intent {
-        record::load(self.directory.path()).unwrap().intent.unwrap()
+    pub(super) fn installing(&self) -> Option<String> {
+        let record = record::load(self.directory.path()).unwrap();
+
+        record.installing.map(|version| version.to_string())
     }
 
     pub(super) fn ordinary_work_is_allowed(&self) -> bool {

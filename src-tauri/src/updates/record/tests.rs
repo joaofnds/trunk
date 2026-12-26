@@ -2,25 +2,19 @@ use super::*;
 
 fn prepared() -> Record {
     Record {
-        adopted_for: Some("/Applications/Trunk.app/Contents/MacOS/trunk".into()),
-        intent: Some(Intent {
-            from_version: "1.0.0".into(),
-            to_version: "1.1.0".into(),
-            target: "darwin-aarch64".into(),
-            artifact_sha256: "0123456789abcdef".repeat(4),
-        }),
+        installing: Some(Version::new(1, 1, 0)),
     }
 }
 
 #[test]
-fn missing_state_starts_without_adoption_or_intent() {
+fn missing_state_starts_with_nothing_being_installed() {
     let dir = tempfile::tempdir().unwrap();
 
     assert_eq!(load(dir.path()).unwrap(), Record::default());
 }
 
 #[test]
-fn intent_survives_reloading_the_saved_record() {
+fn the_version_being_installed_survives_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let record = prepared();
 
@@ -64,7 +58,7 @@ fn oversized_state_is_preserved_and_refuses_overwrite() {
 }
 
 #[test]
-fn a_failed_replacement_preserves_the_recorded_intent() {
+fn a_failed_replacement_preserves_the_record() {
     let dir = tempfile::tempdir().unwrap();
     let record = prepared();
     save(dir.path(), &record).unwrap();
@@ -90,13 +84,12 @@ fn a_record_the_disk_refuses_says_why() {
 }
 
 #[test]
-fn an_oversized_new_record_preserves_the_recorded_intent() {
+fn an_oversized_new_record_preserves_the_old_one() {
     let dir = tempfile::tempdir().unwrap();
     let record = prepared();
     save(dir.path(), &record).unwrap();
     let oversized = Record {
-        adopted_for: Some("a".repeat(8192)),
-        intent: None,
+        installing: Some(format!("1.0.0-{}", "a".repeat(8192)).parse().unwrap()),
     };
 
     assert!(save(dir.path(), &oversized).is_err());

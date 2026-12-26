@@ -56,12 +56,11 @@ fn every_ordinary_ipc_command_requires_an_activity_lease() {
 /// The production files that start blocking work without a lease: the lease itself, the
 /// updater that waits for every lease, reads an update may cut short, and the processes
 /// that no window of this one waits on.
-const STARTS_WORK_WITHOUT_A_LEASE: [&str; 14] = [
+const STARTS_WORK_WITHOUT_A_LEASE: [&str; 13] = [
     "activity/lease.rs",
     "application.rs",
     "boundary.rs",
     "commands/updates/updates_drained.rs",
-    "commands/updates/updates_enable.rs",
     "commands/updates/updates_install.rs",
     "commands/updates/updates_ready.rs",
     "commands/updates/updates_resume.rs",

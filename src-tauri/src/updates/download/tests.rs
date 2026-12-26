@@ -10,7 +10,7 @@ fn download_progress_reaches_the_panel_once_for_each_percent_it_shows() {
         .filter_map(|chunks| {
             gate.admit(Progress {
                 downloaded: chunks * CHUNK,
-                total,
+                total: Some(total),
             })
         })
         .collect();
@@ -24,7 +24,7 @@ fn download_progress_rounds_half_a_percent_up_as_the_panel_does() {
     let shown = |downloaded| {
         gate.admit(Progress {
             downloaded,
-            total: 200,
+            total: Some(200),
         })
     };
 

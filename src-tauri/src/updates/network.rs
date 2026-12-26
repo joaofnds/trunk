@@ -8,7 +8,6 @@ use std::time::Duration;
 use reqwest::{Client, Response, Url};
 use tokio::sync::Notify;
 use trunk_git::error::{Code, TrunkError};
-use trunk_update_release::MAX_MANIFEST_BYTES;
 
 use super::feed::untrusted;
 
@@ -47,7 +46,7 @@ pub(super) struct Bounds {
 }
 
 pub(super) const METADATA: Bounds = Bounds {
-    bytes: MAX_MANIFEST_BYTES,
+    bytes: 256 * 1024,
     time: Duration::from_secs(30),
 };
 

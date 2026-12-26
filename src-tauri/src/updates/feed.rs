@@ -2,90 +2,70 @@ use serde_json::Value;
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_updater::{Update, Updater, UpdaterBuilder, UpdaterExt};
 use trunk_git::error::{Code, TrunkError};
-use trunk_update_release::{
-    MAX_ARTIFACT_BYTES, TargetPolicy, TargetRegistry, release_file, stable_version,
-};
+use trunk_update_release::{Target, signed_for};
 
-use super::{
-    installation,
-    network::{self, Cancellation, METADATA},
-};
+#[cfg(target_os = "macos")]
+use super::mac_os;
+use super::network::{self, Cancellation, METADATA};
 
 const FEED: &str = "https://github.com/joaofnds/trunk/releases/latest/download/latest.json";
 
-#[derive(Clone)]
-pub(super) struct Candidate {
-    pub(super) update: Update,
-    pub(super) artifact: Artifact,
-}
-
-#[derive(Clone)]
-pub(super) struct Artifact {
-    pub(super) hash: String,
-    pub(super) size: u64,
-}
-
-pub(super) fn installed_policies() -> Result<TargetRegistry, TrunkError> {
-    TargetRegistry::parse(include_str!("../../updater-targets.json"))
-        .map_err(|_| untrusted("The installed update policy is invalid"))
+pub(super) fn targets() -> Vec<Target> {
+    serde_json::from_str(include_str!("../../updater-targets.json"))
+        .expect("a test reads the same file")
 }
 
 pub(super) async fn discover<R: Runtime>(
     app: &AppHandle<R>,
-    target: &str,
+    target: Target,
     cancel: Cancellation,
-) -> Result<Option<Candidate>, TrunkError> {
+) -> Result<Option<Update>, TrunkError> {
     let bytes = network::fetch(FEED, METADATA, cancel, |_, _| {}).await?;
-    let raw: Value = serde_json::from_slice(&bytes)
-        .map_err(|_| untrusted("The update feed is not valid JSON"))?;
-    let registry = installed_policies()?;
-    let policy = registry
-        .targets
-        .get(target)
-        .ok_or_else(installation::unsupported)?;
-    let artifact = artifact(&raw, target, policy)?;
-    let update = configured_updater(app, target, policy)?
-        .restore_update(raw)
-        .map_err(|_| untrusted("The update feed is invalid for this installation"))?;
 
-    Ok(update.map(|update| Candidate { update, artifact }))
+    offered(app, target, &bytes)
 }
 
-fn artifact(raw: &Value, target: &str, policy: &TargetPolicy) -> Result<Artifact, TrunkError> {
-    let fail = || untrusted("The release metadata does not match the installed update policy");
-    let version = raw["version"].as_str().ok_or_else(fail)?;
-    let version = stable_version(version).map_err(|_| fail())?;
-    let artifact = &raw["platforms"][target];
-    let hash = artifact["sha256"].as_str().ok_or_else(fail)?;
-    let size = artifact["size"].as_u64().ok_or_else(fail)?;
-    let url = artifact["url"].as_str().ok_or_else(fail)?;
-    if release_file(&version, url).is_none()
-        || artifact["minimumOsVersion"].as_str() != Some(policy.minimum_os_version.as_str())
-        || size == 0
-        || size > MAX_ARTIFACT_BYTES
-        || hash.len() != 64
-        || !hash.bytes().all(|byte| byte.is_ascii_hexdigit())
-    {
-        return Err(fail());
+pub(super) fn offered<R: Runtime>(
+    app: &AppHandle<R>,
+    target: Target,
+    feed: &[u8],
+) -> Result<Option<Update>, TrunkError> {
+    let feed: Value =
+        serde_json::from_slice(feed).map_err(|_| untrusted("The update feed is not valid JSON"))?;
+
+    let update = updater(app, target)?
+        .restore_update(feed)
+        .map_err(|_| untrusted("The update feed is invalid for this installation"))?;
+    #[cfg(target_os = "macos")]
+    if let Some(update) = &update {
+        mac_os::refuse_unsupported(update, mac_os::running())?;
     }
 
-    Ok(Artifact {
-        hash: hash.to_owned(),
-        size,
-    })
+    Ok(update)
 }
 
-pub(super) fn configured_updater<R: Runtime>(
-    app: &AppHandle<R>,
-    target: &str,
-    policy: &TargetPolicy,
-) -> Result<Updater, TrunkError> {
+fn updater<R: Runtime>(app: &AppHandle<R>, target: Target) -> Result<Updater, TrunkError> {
     app.updater_builder()
-        .target(target)
-        .pubkey(&policy.public_key)
+        .target(target.name())
         .endpoints(vec![FEED.parse().expect("static release URL")])
         .and_then(UpdaterBuilder::build)
         .map_err(|_| untrusted("Could not initialize the updater"))
+}
+
+pub(super) fn verify(update: &Update, bytes: &[u8]) -> Result<(), TrunkError> {
+    let refused = || untrusted("The update is not signed for this copy of Trunk");
+    update.verify(bytes).map_err(|_| refused())?;
+
+    let target = Target::try_from(update.target.clone()).expect("the updater was built for one");
+    let version = update
+        .version
+        .parse()
+        .expect("the updater wrote it from a version");
+    if !signed_for(&update.signature, target, &version) {
+        return Err(refused());
+    }
+
+    Ok(())
 }
 
 pub(super) fn untrusted(message: &str) -> TrunkError {

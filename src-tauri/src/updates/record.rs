@@ -2,26 +2,18 @@ use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
+use semver::Version;
 use serde::{Deserialize, Serialize};
 use trunk_git::error::{Code, TrunkError};
 
 const FILE_NAME: &str = "trunk-updater.json";
 const MAX_RECORD_BYTES: u64 = 8 * 1024;
 
+/// The version an installer was started for, until a launch finds out whether it took.
 #[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Record {
-    pub adopted_for: Option<String>,
-    pub intent: Option<Intent>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct Intent {
-    pub from_version: String,
-    pub to_version: String,
-    pub target: String,
-    pub artifact_sha256: String,
+    pub(super) installing: Option<Version>,
 }
 
 pub(super) fn load(dir: &Path) -> Result<Record, TrunkError> {

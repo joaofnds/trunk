@@ -1,7 +1,6 @@
 use super::*;
 use crate::updates::fixture::{PersistenceFixture, prepared_app};
-use crate::updates::installation::Installation;
-use crate::updates::{abort, download, enable, initialize, prepare, status};
+use crate::updates::{abort, download, initialize, prepare, status};
 use serde_json::json;
 
 fn offline() -> TrunkError {
@@ -15,7 +14,7 @@ fn failed_refresh_preserves_the_verified_download() {
     let result = tauri::async_runtime::block_on(check_with_discovery(
         app.handle().clone(),
         |_, target, _| async move {
-            assert_eq!(target, "darwin-aarch64");
+            assert_eq!(target, Target::MacAppleSilicon);
             Err(offline())
         },
     ));
@@ -31,7 +30,6 @@ fn failed_refresh_preserves_the_verified_download() {
             .candidate
             .as_ref()
             .unwrap()
-            .update
             .verify(coordinator.bytes.as_ref().unwrap())
             .unwrap();
     }
@@ -89,7 +87,7 @@ fn no_update_refresh_preserves_a_download_ready_to_install() {
 }
 
 #[test]
-fn release_checks_find_newer_versions_without_an_enabled_installation() {
+fn a_copy_that_cannot_install_updates_still_finds_newer_versions() {
     let fixture = PersistenceFixture::new();
     initialize(fixture.app.handle());
 
@@ -105,7 +103,6 @@ fn release_checks_find_newer_versions_without_an_enabled_installation() {
     assert_eq!(result.phase, Phase::Available);
     assert_eq!(result.version.as_deref(), Some("999.0.0"));
     assert!(!result.eligible);
-    assert!(!result.adopted);
     assert!(
         tauri::async_runtime::block_on(download(fixture.app.handle().clone(), "999.0.0")).is_err()
     );
@@ -113,12 +110,12 @@ fn release_checks_find_newer_versions_without_an_enabled_installation() {
 }
 
 #[test]
-fn adopted_installations_keep_using_signed_discovery() {
+fn a_copy_that_installs_updates_asks_only_for_a_signed_one() {
     let app = prepared_app();
 
     let result = tauri::async_runtime::block_on(check_with_sources(
         app.handle().clone(),
-        |_| async { panic!("Adopted installations must not request unsigned discovery") },
+        |_| async { panic!("an installable copy must not request the unsigned release") },
         |_, _, _| async { Ok(None) },
     ))
     .unwrap();
@@ -185,7 +182,8 @@ fn current_release_clears_a_previous_notice() {
 
 #[test]
 fn release_checks_cannot_replace_recovery_state() {
-    let fixture = PersistenceFixture::with_intent();
+    let fixture = PersistenceFixture::after_installing("0.1.0");
+    std::fs::write(fixture.path("trunk-prefs.json"), "{broken").unwrap();
     initialize(fixture.app.handle());
 
     let result = tauri::async_runtime::block_on(check_release_with_fetch(
@@ -195,6 +193,83 @@ fn release_checks_cannot_replace_recovery_state() {
 
     assert!(result.is_err());
     assert_eq!(status(fixture.app.handle()).phase, Phase::Recovery);
+}
+
+mod when_the_feed_cannot_serve_a_copy_that_installs_updates {
+    use super::*;
+    use crate::updates::fixture::{offered_update, updating_app};
+
+    const NEWER: &[u8] = br#"{"tag_name":"v999.0.0","draft":false,"prerelease":false}"#;
+
+    fn copy_without_an_offer() -> tauri::App<tauri::test::MockRuntime> {
+        let app = updating_app();
+        UpdateState::of(app.handle()).target = Some(Target::MacAppleSilicon);
+
+        app
+    }
+
+    fn check_after(
+        app: &tauri::App<tauri::test::MockRuntime>,
+        refusal: TrunkError,
+    ) -> Result<UpdateStatus, TrunkError> {
+        tauri::async_runtime::block_on(check_with_sources(
+            app.handle().clone(),
+            |_| async { Ok(NEWER.to_vec()) },
+            |_, _, _| async { Err(refusal) },
+        ))
+    }
+
+    #[test]
+    fn it_hears_of_the_release_and_installs_it_by_hand() {
+        let app = copy_without_an_offer();
+
+        let status = check_after(&app, feed::untrusted("no feed for this target")).unwrap();
+
+        assert_eq!(status.phase, Phase::Available);
+        assert_eq!(status.version.as_deref(), Some("999.0.0"));
+        assert!(!status.eligible);
+    }
+
+    #[test]
+    fn a_later_feed_brings_the_installable_offer_back() {
+        let app = copy_without_an_offer();
+        check_after(&app, offline()).unwrap();
+        let update = offered_update(&app);
+
+        let status = tauri::async_runtime::block_on(check_with_sources(
+            app.handle().clone(),
+            |_| async { panic!("the feed answered") },
+            |_, _, _| async { Ok(Some(update)) },
+        ))
+        .unwrap();
+
+        assert_eq!(status.version.as_deref(), Some("2.0.0"));
+        assert!(status.eligible);
+    }
+
+    #[test]
+    fn the_installable_offer_it_already_has_stays() {
+        let app = prepared_app();
+        UpdateState::of(app.handle()).bytes = None;
+        UpdateState::of(app.handle()).settle(None);
+
+        let checked = check_after(&app, offline());
+
+        assert_eq!(checked.err(), Some(offline()));
+        assert_eq!(status(app.handle()).version.as_deref(), Some("2.0.0"));
+        assert!(status(app.handle()).eligible);
+    }
+
+    #[test]
+    fn a_release_this_machine_cannot_run_is_not_offered_by_hand() {
+        let app = copy_without_an_offer();
+        let refusal = TrunkError::new(Code::UpdateUnsupported, "needs a newer macOS");
+
+        let checked = check_after(&app, refusal.clone());
+
+        assert_eq!(checked.err(), Some(refusal));
+        assert_eq!(status(app.handle()).version, None);
+    }
 }
 
 #[tokio::test]
@@ -224,46 +299,4 @@ async fn release_checks_hold_request_ownership_until_completion() {
         ))
         .unwrap();
     assert_eq!(first.await.unwrap().unwrap().phase, Phase::Available);
-}
-
-#[test]
-fn adopting_an_installation_clears_the_unsigned_release_notice() {
-    let fixture = PersistenceFixture::new();
-    {
-        let mut coordinator = UpdateState::of(fixture.app.handle());
-        coordinator.status.eligible = true;
-        coordinator.installation = Some(Installation {
-            target: "darwin-aarch64".into(),
-            path: "/Applications/Trunk.app/Contents/MacOS/trunk".into(),
-        });
-        coordinator.settle(None);
-    }
-    tauri::async_runtime::block_on(check_release_with_fetch(
-        fixture.app.handle().clone(),
-        |_| async { Ok(br#"{"tag_name":"v999.0.0","draft":false,"prerelease":false}"#.to_vec()) },
-    ))
-    .unwrap();
-
-    let snapshot = enable(fixture.app.handle(), true).unwrap();
-
-    assert!(snapshot.adopted);
-    assert_eq!(snapshot.phase, Phase::Idle);
-    assert!(snapshot.version.is_none());
-    assert!(
-        tauri::async_runtime::block_on(download(fixture.app.handle().clone(), "999.0.0")).is_err()
-    );
-}
-
-#[test]
-fn unsigned_discovery_cannot_replace_an_adopted_installations_candidate() {
-    let app = prepared_app();
-
-    let result =
-        tauri::async_runtime::block_on(check_release_with_fetch(app.handle().clone(), |_| async {
-            panic!("adopted installation must use signed discovery")
-        }));
-
-    assert!(result.is_err());
-    assert_eq!(status(app.handle()).phase, Phase::Ready);
-    assert_eq!(status(app.handle()).version.as_deref(), Some("2.0.0"));
 }

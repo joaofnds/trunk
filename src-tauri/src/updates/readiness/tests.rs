@@ -2,57 +2,49 @@ use super::*;
 use crate::updates::fixture::PersistenceFixture;
 use crate::updates::{initialize, status};
 
-mod an_intent_to_reach_2_0_0 {
+mod a_launch_whose_saved_data_opens {
     use super::*;
 
-    fn is_met_by(version: &str, target: Option<&str>) -> bool {
-        matches_intent(
-            version,
-            target,
-            &Intent {
-                from_version: "1.0.0".into(),
-                to_version: "2.0.0".into(),
-                target: "darwin-aarch64".into(),
-                artifact_sha256: "fixture".into(),
-            },
-        )
+    fn message_after_installing(version: &str) -> Option<String> {
+        let fixture = PersistenceFixture::after_installing(version);
+        initialize(fixture.app.handle());
+
+        let status = ready(fixture.app.handle()).unwrap();
+
+        assert_eq!(status.phase, Phase::Manual);
+        assert_eq!(fixture.installing(), None);
+        status.message
     }
 
     #[test]
-    fn is_met_by_that_version() {
-        assert!(is_met_by("2.0.0", Some("darwin-aarch64")));
+    fn confirms_the_version_the_update_set_out_to_install() {
+        assert_eq!(
+            message_after_installing("0.1.0").as_deref(),
+            Some("Trunk was updated to 0.1.0")
+        );
     }
 
     #[test]
-    fn is_met_by_a_later_version() {
-        assert!(is_met_by("2.1.0", Some("darwin-aarch64")));
+    fn confirms_a_later_version_installed_by_hand() {
+        assert_eq!(
+            message_after_installing("0.0.9").as_deref(),
+            Some("Trunk was updated to 0.1.0")
+        );
     }
 
     #[test]
-    fn is_not_met_by_the_version_it_started_from() {
-        assert!(!is_met_by("1.0.0", Some("darwin-aarch64")));
-    }
-
-    #[test]
-    fn is_not_met_by_another_target() {
-        assert!(!is_met_by("2.0.0", Some("darwin-x86_64")));
-    }
-
-    #[test]
-    fn is_not_met_by_an_unknown_target() {
-        assert!(!is_met_by("2.0.0", None));
-    }
-
-    #[test]
-    fn is_not_met_by_a_prerelease() {
-        assert!(!is_met_by("2.1.0-beta", Some("darwin-aarch64")));
+    fn says_so_when_the_old_version_is_the_one_running() {
+        assert_eq!(
+            message_after_installing("2.0.0").as_deref(),
+            Some("Trunk 2.0.0 is not installed. This is version 0.1.0.")
+        );
     }
 }
 
 #[test]
-fn readiness_preserves_intent_and_blocks_work_when_preferences_corrupt_after_startup() {
-    let fixture = PersistenceFixture::with_intent();
-    let intent = fixture.intent();
+fn readiness_keeps_the_record_and_blocks_work_when_preferences_corrupt_after_startup() {
+    let fixture = PersistenceFixture::after_installing("0.1.0");
+    let installing = fixture.installing();
     initialize(fixture.app.handle());
     assert!(fixture.ordinary_work_is_allowed());
     std::fs::write(fixture.path("trunk-prefs.json"), "{broken").unwrap();
@@ -66,7 +58,7 @@ fn readiness_preserves_intent_and_blocks_work_when_preferences_corrupt_after_sta
     );
     assert_eq!(status(fixture.app.handle()).phase, Phase::Recovery);
     assert!(!fixture.ordinary_work_is_allowed());
-    assert_eq!(fixture.intent(), intent);
+    assert_eq!(fixture.installing(), installing);
     assert_eq!(
         std::fs::read(fixture.path("trunk-prefs.json")).unwrap(),
         b"{broken"
@@ -74,9 +66,9 @@ fn readiness_preserves_intent_and_blocks_work_when_preferences_corrupt_after_sta
 }
 
 #[test]
-fn readiness_preserves_intent_and_blocks_work_when_reviews_corrupt_after_startup() {
-    let fixture = PersistenceFixture::with_intent();
-    let intent = fixture.intent();
+fn readiness_keeps_the_record_and_blocks_work_when_reviews_corrupt_after_startup() {
+    let fixture = PersistenceFixture::after_installing("0.1.0");
+    let installing = fixture.installing();
     initialize(fixture.app.handle());
     assert!(fixture.ordinary_work_is_allowed());
     std::fs::write(fixture.path("reviews.db"), "broken review data").unwrap();
@@ -93,7 +85,7 @@ fn readiness_preserves_intent_and_blocks_work_when_reviews_corrupt_after_startup
     );
     assert_eq!(status(fixture.app.handle()).phase, Phase::Recovery);
     assert!(!fixture.ordinary_work_is_allowed());
-    assert_eq!(fixture.intent(), intent);
+    assert_eq!(fixture.installing(), installing);
     assert_eq!(
         std::fs::read(fixture.path("reviews.db")).unwrap(),
         b"broken review data"

@@ -1,19 +1,18 @@
 use std::error::Error;
 
 use tauri::{AppHandle, Manager, Runtime};
-use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 
 use super::{
-    Phase, UpdateState, UpdateStatus, installation,
-    record::{self, Intent},
+    Phase, UpdateState, UpdateStatus,
+    record::{self, Record},
 };
 use crate::activity::{Activity, ActivityState};
 
 pub(crate) fn ready<R: Runtime>(app: &AppHandle<R>) -> Result<UpdateStatus, TrunkError> {
     let _activity = Activity::for_app(app)?;
     let mut coordinator = UpdateState::of(app);
-    let Some(intent) = coordinator.record.intent.clone() else {
+    let Some(installing) = coordinator.record.installing.clone() else {
         return Ok(coordinator.status.clone());
     };
 
@@ -32,41 +31,19 @@ pub(crate) fn ready<R: Runtime>(app: &AppHandle<R>) -> Result<UpdateStatus, Trun
         return Err(error);
     }
 
-    let target = installation::installation(&app.state::<Environment>())
-        .map(|installation| installation.target);
-    let current = &coordinator.status.current_version;
-    if !matches_intent(current, target.as_deref(), &intent) {
-        coordinator.status.phase = Phase::Recovery;
-        coordinator.status.message = Some(format!(
-            "The previous update expected version {}. Quit Trunk and install that version or a newer stable release using the same installation method; saved data will be retained.",
-            intent.to_version
-        ));
-        return Ok(coordinator.emit(app));
-    }
-
-    let data_dir = crate::data_folder::of(app)?;
-    coordinator.record.intent = None;
-    if let Err(error) = record::save(&data_dir, &coordinator.record) {
-        coordinator.record.intent = Some(intent);
-        return Err(error);
-    }
-
-    coordinator.settle(Some(
-        "Update installed and saved data opened successfully".into(),
-    ));
-
-    Ok(coordinator.emit(app))
-}
-
-fn matches_intent(version: &str, target: Option<&str>, intent: &Intent) -> bool {
-    let (Ok(actual), Ok(expected)) = (
-        semver::Version::parse(version),
-        semver::Version::parse(&intent.to_version),
-    ) else {
-        return false;
+    let current = &app.package_info().version;
+    let message = if *current >= installing {
+        format!("Trunk was updated to {current}")
+    } else {
+        format!("Trunk {installing} is not installed. This is version {current}.")
     };
 
-    actual.pre.is_empty() && actual >= expected && target == Some(intent.target.as_str())
+    let data_dir = crate::data_folder::of(app)?;
+    record::save(&data_dir, &Record::default())?;
+    coordinator.record.installing = None;
+    coordinator.settle(Some(message));
+
+    Ok(coordinator.emit(app))
 }
 
 pub(super) fn check_saved_data<R: Runtime>(app: &AppHandle<R>) -> Result<(), TrunkError> {

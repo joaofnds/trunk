@@ -3,95 +3,117 @@ use std::process::{Command, Output};
 
 use serde_json::json;
 
-struct ReleaseHarness {
-    root: tempfile::TempDir,
-}
+const PACKAGE: &str = "Trunk_2.0.0_aarch64.app.tar.gz";
 
-impl ReleaseHarness {
-    fn new() -> Self {
-        let root = tempfile::tempdir().unwrap();
-        fs::create_dir_all(root.path().join("docs/acceptance")).unwrap();
-        fs::create_dir(root.path().join("artifacts")).unwrap();
-        let bytes = include_bytes!("fixtures/package.tar.gz");
-        fs::write(root.path().join("artifacts/fixture.app.tar.gz"), bytes).unwrap();
-        let fixture = Self { root };
-        fixture.write_json(
-            "registry.json",
-            &json!({"targets":{"darwin-aarch64":{
-                "publicKey":include_str!("fixtures/public-key.txt").trim(),
-                "minimumOsVersion":"13.0", "acceptanceRecord":"docs/acceptance/darwin.json"
-            }}}),
+struct ReleaseFolder(tempfile::TempDir);
+
+impl ReleaseFolder {
+    fn updating(targets: &[&str]) -> Self {
+        let folder = Self(tempfile::tempdir().unwrap());
+        folder.write("targets.json", json!(targets).to_string());
+        folder.write(
+            "tauri.conf.json",
+            json!({
+                "bundle": {"macOS": {"minimumSystemVersion": "13.3"}},
+                "plugins": {"updater": {"pubkey": include_str!("fixtures/public-key.txt")}},
+            })
+            .to_string(),
         );
-        fixture.write_json(
-            "docs/acceptance/darwin.json",
-            &json!({
-                "target":"darwin-aarch64", "minimumOsVersion":"13.0", "oldestOsTested":"13.0",
-                "status":"accepted", "platformSigning":"verified", "evidence":"fixture only"
-            }),
-        );
-        fixture.write_json("input.json", &json!({"version":"2.0.0", "artifacts":[{
-            "target":"darwin-aarch64", "version":"2.0.0", "minimumOsVersion":"13.0",
-            "file":"fixture.app.tar.gz",
-            "url":"https://github.com/joaofnds/trunk/releases/download/v2.0.0/fixture.app.tar.gz",
-            "signature":include_str!("fixtures/package.tar.gz.sig").trim(),
-            "sha256":trunk_update_release::sha256(bytes), "size":bytes.len()
-        }]}));
-        fixture
+
+        folder
     }
 
-    fn write_json(&self, name: &str, value: &serde_json::Value) {
-        fs::write(self.root.path().join(name), value.to_string()).unwrap();
+    fn with_signed_package(self) -> Self {
+        self.write(PACKAGE, include_bytes!("fixtures/package.tar.gz"));
+        self.write(
+            &format!("{PACKAGE}.sig"),
+            include_bytes!("fixtures/apple-silicon.sig"),
+        );
+
+        self
     }
 
-    fn run(&self, command: &str) -> Output {
+    fn write(&self, name: &str, contents: impl AsRef<[u8]>) {
+        fs::write(self.0.path().join(name), contents).unwrap();
+    }
+
+    fn run(&self, args: &[&str]) -> Output {
         Command::new(env!("CARGO_BIN_EXE_trunk-update-release"))
-            .current_dir(self.root.path())
-            .args([
-                command,
-                "registry.json",
-                ".",
-                "input.json",
-                "artifacts",
-                "latest.json",
-            ])
+            .current_dir(self.0.path())
+            .args(args)
             .output()
             .unwrap()
     }
 }
 
 #[test]
-fn assembled_manifest_verifies_against_downloaded_bytes() {
-    let fixture = ReleaseHarness::new();
+fn packages_lists_the_file_each_target_updates_from() {
+    let folder = ReleaseFolder::updating(&["darwin-aarch64", "windows-x86_64-nsis"]);
 
-    let assembled = fixture.run("assemble");
-    let hosted = fixture.run("verify-hosted");
+    let listed = folder.run(&["packages", "targets.json", "2.0.0"]);
 
-    assert!(assembled.status.success(), "{assembled:?}");
-    assert!(hosted.status.success(), "{hosted:?}");
+    assert!(listed.status.success(), "{listed:?}");
+    assert_eq!(
+        String::from_utf8(listed.stdout).unwrap(),
+        "Trunk_2.0.0_aarch64.app.tar.gz\nTrunk_2.0.0_x64-setup.exe\n"
+    );
 }
 
 #[test]
-fn changed_hosted_bytes_fail_the_publication_gate() {
-    let fixture = ReleaseHarness::new();
-    assert!(fixture.run("assemble").status.success());
-    fs::write(
-        fixture.root.path().join("artifacts/fixture.app.tar.gz"),
-        b"tampered",
-    )
-    .unwrap();
+fn feed_describes_the_signed_packages() {
+    let folder = ReleaseFolder::updating(&["darwin-aarch64"]).with_signed_package();
 
-    let result = fixture.run("verify-hosted");
+    let made = folder.run(&["feed", "targets.json", "tauri.conf.json", "2.0.0", "."]);
 
-    assert!(!result.status.success());
+    assert!(made.status.success(), "{made:?}");
+    let feed: serde_json::Value = serde_json::from_slice(&made.stdout).unwrap();
+    assert_eq!(feed["version"], "2.0.0");
+    assert_eq!(
+        feed["platforms"]["darwin-aarch64"]["minimumOsVersion"],
+        "13.3"
+    );
 }
 
 #[test]
-fn missing_acceptance_record_prevents_manifest_creation() {
-    let fixture = ReleaseHarness::new();
-    fs::remove_file(fixture.root.path().join("docs/acceptance/darwin.json")).unwrap();
+fn feed_refuses_a_target_whose_package_is_missing() {
+    let folder =
+        ReleaseFolder::updating(&["darwin-aarch64", "darwin-x86_64"]).with_signed_package();
 
-    let result = fixture.run("assemble");
+    let made = folder.run(&["feed", "targets.json", "tauri.conf.json", "2.0.0", "."]);
 
-    assert!(!result.status.success());
-    assert!(!fixture.root.path().join("latest.json").exists());
+    assert!(!made.status.success());
+    assert_eq!(String::from_utf8(made.stdout).unwrap(), "");
+    assert!(
+        String::from_utf8(made.stderr)
+            .unwrap()
+            .contains("Trunk_2.0.0_x64.app.tar.gz")
+    );
+}
+
+#[test]
+fn feed_says_which_package_it_refuses() {
+    let folder = ReleaseFolder::updating(&["darwin-aarch64"]).with_signed_package();
+    folder.write(PACKAGE, "changed after it was signed");
+
+    let made = folder.run(&["feed", "targets.json", "tauri.conf.json", "2.0.0", "."]);
+
+    assert!(!made.status.success());
+    assert_eq!(
+        String::from_utf8(made.stderr).unwrap(),
+        "the darwin-aarch64 package is not signed with the key the app trusts\n"
+    );
+}
+
+#[test]
+fn an_unknown_command_is_refused_with_the_usage() {
+    let folder = ReleaseFolder::updating(&["darwin-aarch64"]);
+
+    let made = folder.run(&["sign", "targets.json", "2.0.0"]);
+
+    assert!(!made.status.success());
+    assert!(
+        String::from_utf8(made.stderr)
+            .unwrap()
+            .starts_with("usage: ")
+    );
 }
