@@ -2,9 +2,10 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::process::Output;
 
+use trunk_git::child::said;
 use trunk_git::error::TrunkError;
 
-use super::program::{answered, said, unanswered};
+use super::program::{answered, unanswered};
 use crate::sharing::agent::LISTENER_PORT;
 use crate::sharing::system::Listener;
 

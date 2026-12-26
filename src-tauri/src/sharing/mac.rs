@@ -4,6 +4,7 @@ use std::pin::Pin;
 use std::process::Output;
 use std::time::Duration;
 
+use trunk_git::child::said;
 use trunk_git::error::TrunkError;
 
 use super::agent::TIME_TO_STOP;
@@ -13,7 +14,7 @@ use crate::serve::accounts::{Directory, SignIns};
 use crate::tailscale::{Status, Tailscale};
 use launchd::Launchd;
 use listener_port::ListenerPort;
-use program::{ran, said, succeeded, unanswered};
+use program::{ran, succeeded, unanswered};
 use serve_mapping::mapped_to;
 
 mod host_name;

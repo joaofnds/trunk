@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
+use trunk_git::child::said;
+
 const TIME_TO_ANSWER: Duration = Duration::from_secs(5);
 
 const INSTALLED_AT: [&str; 3] = [
@@ -72,13 +74,7 @@ impl Tailscale {
         }
         .map_err(NoStatus::NotRun)?;
         if !output.status.success() {
-            let said = String::from_utf8_lossy(&output.stderr).trim().to_owned();
-            let why = if said.is_empty() {
-                output.status.to_string()
-            } else {
-                said
-            };
-            return Err(NoStatus::Failed(why));
+            return Err(NoStatus::Failed(said(&output)));
         }
 
         Status::read(&output.stdout)

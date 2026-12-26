@@ -2,6 +2,7 @@ use std::future::Future;
 use std::path::Path;
 use std::process::{Output, Stdio};
 
+use trunk_git::child::said;
 use trunk_git::error::{Code, TrunkError};
 
 pub(super) async fn answered(
@@ -40,15 +41,6 @@ pub(super) fn succeeded(printed: &Output) -> Result<(), TrunkError> {
     }
 
     Err(unanswered(said(printed)))
-}
-
-pub(super) fn said(printed: &Output) -> String {
-    let said = String::from_utf8_lossy(&printed.stderr).trim().to_owned();
-    if said.is_empty() {
-        return printed.status.to_string();
-    }
-
-    said
 }
 
 pub(super) fn unanswered(why: impl Into<String>) -> TrunkError {

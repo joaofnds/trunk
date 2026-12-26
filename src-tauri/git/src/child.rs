@@ -1,6 +1,6 @@
 #[cfg(unix)]
 use std::os::unix::process::CommandExt;
-use std::process::Command;
+use std::process::{Command, Output};
 
 /// A command for `program` whose child holds no descriptor of Trunk's beyond
 /// its standard input, output and error once it runs its program.
@@ -68,6 +68,18 @@ pub fn lead_own_session(command: &mut Command) {
             Ok(())
         });
     }
+}
+
+/// Why a program that printed `output` failed: its standard error, or how it exited where
+/// it left that empty.
+#[must_use]
+pub fn said(output: &Output) -> String {
+    let said = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+    if said.is_empty() {
+        return output.status.to_string();
+    }
+
+    said
 }
 
 /// Mark close-on-exec every descriptor this process holds beyond the standard

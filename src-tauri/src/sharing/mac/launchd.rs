@@ -1,9 +1,10 @@
 use std::future::Future;
 use std::path::{Path, PathBuf};
 
+use trunk_git::child::said;
 use trunk_git::error::TrunkError;
 
-use super::program::{answered, said, succeeded, unanswered};
+use super::program::{answered, succeeded, unanswered};
 use crate::sharing::agent::LABEL;
 
 const LAUNCHCTL: &str = "/bin/launchctl";
