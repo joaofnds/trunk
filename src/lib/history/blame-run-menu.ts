@@ -10,12 +10,12 @@ export async function showBlameRunMenu({
 	opener: MenuOpener;
 	change: LineAuthor;
 	onopen: (author: LineAuthor) => void;
-	onbefore: ((author: LineAuthor) => void) | undefined;
+	onbefore: (author: LineAuthor) => void;
 }): Promise<void> {
 	const entries: MenuAction[] = [
 		{ text: "Show This Change", action: () => onopen(change) },
 	];
-	if (onbefore && change.before !== null) {
+	if (change.before !== null) {
 		entries.push({
 			text: "Show File Before This Change",
 			action: () => onbefore(change),

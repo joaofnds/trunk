@@ -4,7 +4,7 @@ export const noAuthors: ShownAuthors = {
 	credit: null,
 	blame: null,
 	open: () => {},
-	openBefore: undefined,
+	openBefore: () => {},
 };
 
 export const plainLayout = {

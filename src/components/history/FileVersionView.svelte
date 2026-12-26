@@ -7,6 +7,7 @@ import {
 } from "../../lib/diff/diff-reading-place.svelte.js";
 import type { ContentMode } from "../../lib/files/diff-modes.js";
 import { displayPath } from "../../lib/files/file-status.js";
+import type { DiffHistory } from "../../lib/history/diff-history.js";
 import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import type { VersionRead } from "../../lib/history/file-version.svelte.js";
 import type { ReviewFilter } from "../../lib/review/review-filter.js";
@@ -42,6 +43,16 @@ const load = loadOf({
 	contentMode: () => contentMode,
 	retry: () => void read.retry(),
 });
+const history: DiffHistory = {
+	showLastChange: (author, shown) => void visit.showLastChange(author, shown),
+	showBeforeChange: (author, shown) =>
+		void visit.showBeforeChange(author, shown),
+	toggle: () => {
+		if (visit.showsListedFile) visit.close();
+		else void visit.follow();
+	},
+	shows: () => visit.showsListedFile,
+};
 const openAt = $derived.by((): ReadingAnchor | null => {
 	const version = visit.version;
 	if (resumeAt !== null || version === null) return resumeAt;
@@ -86,9 +97,5 @@ export function readingPlace(): ReadingAnchor | null {
 	{load}
 	backLabel="Back to diff"
 	onclose={() => void visit.backToDiff()}
-	onopencredit={(author, shown) => void visit.showLastChange(author, shown)}
-	onopenbefore={(author, shown) => void visit.showBeforeChange(author, shown)}
-	onfilehistory={() =>
-		visit.showsListedFile ? visit.close() : void visit.follow()}
-	fileHistoryOpen={() => visit.showsListedFile}
+	{history}
 />

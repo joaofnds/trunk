@@ -26,6 +26,7 @@ import {
 	sidesRead,
 } from "../../__tests__/helpers/credited-diff.js";
 import { creditsReply } from "../../__tests__/helpers/credits-reply.js";
+import { diffHistory } from "../../__tests__/helpers/diff-history.js";
 import {
 	nonMergeCommit,
 	testDiff,
@@ -181,8 +182,10 @@ describe("DiffPanel blame of a commit", () => {
 	it("shows the change its credit names, at the line, on the first press", async () => {
 		const opened: [string, string, number][] = [];
 		renderCreditedCommit({
-			onopencredit: (author) =>
-				opened.push([author.commit, author.sourcePath, author.sourceLine]),
+			history: diffHistory({
+				showLastChange: (author) =>
+					opened.push([author.commit, author.sourcePath, author.sourceLine]),
+			}),
 		});
 		await fireEvent.click(screen.getByText("const x = 2;"));
 
@@ -195,7 +198,9 @@ describe("DiffPanel blame of a commit", () => {
 	it("shows the change a run of the column names", async () => {
 		const opened: string[] = [];
 		renderCreditedCommit({
-			onopencredit: (author) => opened.push(author.commit),
+			history: diffHistory({
+				showLastChange: (author) => opened.push(author.commit),
+			}),
 		});
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 
@@ -528,7 +533,9 @@ describe("DiffPanel blame of a commit", () => {
 	it("shows the file before the change its credit names", async () => {
 		const shown: (FileAtCommit | null)[] = [];
 		renderCreditedCommit({
-			onopenbefore: (author) => shown.push(author.before),
+			history: diffHistory({
+				showBeforeChange: (author) => shown.push(author.before),
+			}),
 		});
 
 		await fireEvent.click(screen.getByText("const x = 2;"));
@@ -540,7 +547,9 @@ describe("DiffPanel blame of a commit", () => {
 	it("shows the file before the change a run of the blame column names", async () => {
 		const shown: (FileAtCommit | null)[] = [];
 		renderCreditedCommit({
-			onopenbefore: (author) => shown.push(author.before),
+			history: diffHistory({
+				showBeforeChange: (author) => shown.push(author.before),
+			}),
 		});
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 

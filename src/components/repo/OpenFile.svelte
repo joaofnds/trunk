@@ -1,5 +1,6 @@
 <script lang="ts">
 import { pathKey } from "../../lib/files/file-status.js";
+import type { DiffHistory } from "../../lib/history/diff-history.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import LazyView from "../LazyView.svelte";
@@ -20,6 +21,14 @@ const { center, diffs, history, review, staging } = $derived(workspace);
 const conflicted = $derived(
 	workspace.stagingFile?.kind === "conflicted" ? workspace.stagingFile : null,
 );
+
+const diffHistory = $derived<DiffHistory>({
+	showLastChange: (author, shown) => void history.showLastChange(author, shown),
+	showBeforeChange: (author, shown) =>
+		void history.showBeforeChange(author, shown),
+	toggle: workspace.toggleFileHistory,
+	shows: workspace.showsHistoryOf,
+});
 
 function close() {
 	workspace.closeDiff();
@@ -82,12 +91,7 @@ function close() {
 				onclose={close}
 				backLabel={review.open ? "Review" : null}
 				openAt={workspace.places.diffAt}
-				onopencredit={(author, shown) =>
-					void history.showLastChange(author, shown)}
-				onopenbefore={(author, shown) =>
-					void history.showBeforeChange(author, shown)}
-				onfilehistory={workspace.toggleFileHistory}
-				fileHistoryOpen={workspace.showsHistoryOf}
+				history={diffHistory}
 				onlinehistory={workspace.openHistory}
 				headCommit={workspace.navigation.headOid}
 			/>

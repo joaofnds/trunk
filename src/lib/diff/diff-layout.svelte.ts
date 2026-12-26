@@ -30,7 +30,7 @@ export interface ShownAuthors {
 	readonly credit: LineCredit | null;
 	readonly blame: BlameColumn | null;
 	readonly open: (author: LineAuthor) => void;
-	readonly openBefore: ((author: LineAuthor) => void) | undefined;
+	readonly openBefore: (author: LineAuthor) => void;
 }
 
 export interface DiffLayoutProps {

@@ -17,7 +17,7 @@ import RowAction from "../../lib/ui/RowAction.svelte";
 interface Props {
 	answer: CreditAnswer;
 	onopen: (author: LineAuthor) => void;
-	onbefore: ((author: LineAuthor) => void) | undefined;
+	onbefore: (author: LineAuthor) => void;
 	onretry: () => void;
 }
 
@@ -51,7 +51,7 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 				data-tooltip={detail}
 				>{creditLabel(change, clock.minute)}</LinkButton
 			>
-			{#if onbefore && change.before !== null}
+			{#if change.before !== null}
 				<RowAction
 					tone="muted"
 					size="compact"

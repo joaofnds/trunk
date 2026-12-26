@@ -38,9 +38,9 @@ import type {
 	RenderMode,
 } from "../../lib/files/diff-modes.js";
 import type { FileKey } from "../../lib/files/file-status.js";
-import type { ShownFile } from "../../lib/files/shown-file.js";
 import { findScope } from "../../lib/find-scope.js";
 import type { ComparePair } from "../../lib/graph/compare-select.js";
+import type { DiffHistory } from "../../lib/history/diff-history.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
 import type { PressTarget } from "../../lib/history/history-press.svelte.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
@@ -104,10 +104,8 @@ interface Props {
 	/** Visited tabs stay mounted, so a hidden panel's window keys would act on
 	 *  a diff the user cannot see. */
 	keysActive: boolean;
-	onopencredit?: (author: LineAuthor, shown: ShownFile) => void;
-	onopenbefore?: (author: LineAuthor, shown: ShownFile) => void;
-	onfilehistory?: (shown: ShownFile) => void;
-	fileHistoryOpen?: (shown: ShownFile) => boolean;
+	/** Null where the diff leads to no history, which then credits no line. */
+	history?: DiffHistory | null;
 	onlinehistory?: (target: PressTarget) => void;
 	/** A commit moves what the index held into HEAD while the diff stays the
 	 *  same, so the credit reads again when this moves. */
@@ -142,10 +140,7 @@ let {
 	refreshToken = 0,
 	keysActive,
 	emptyCommit = false,
-	onopencredit,
-	onopenbefore,
-	onfilehistory,
-	fileHistoryOpen = () => false,
+	history = null,
 	onlinehistory,
 	headCommit = null,
 }: Props = $props();
@@ -251,12 +246,12 @@ const authors = new DiffAuthors({
 	file: () => shown.file,
 	sides: () => shown.sides,
 	showsChanges: () =>
-		onopencredit !== undefined &&
+		history !== null &&
 		!(commitDetail?.is_stash === true && comparison === null),
 	headCommit: () => headCommit,
 	refreshToken: () => refreshToken,
 	open: openCredit,
-	openBefore: () => onopenbefore && openBefore,
+	openBefore,
 });
 const threads: DiffThreads = {
 	folds: new ThreadFolds(),
@@ -292,14 +287,14 @@ const selectedFileTally = $derived(
 		: tallyBadgeThreads(threadsOnFile(viewComments, shown.path), reviewFilter),
 );
 const fileHistory = $derived.by((): FileHistoryToggle | null => {
-	if (!onfilehistory) return null;
+	if (history === null) return null;
 
 	const version = shown.version;
 	return {
-		open: version !== null && fileHistoryOpen(version),
+		open: version !== null && history.shows(version),
 		pending: version === null,
 		press: () => {
-			if (version) onfilehistory(version);
+			if (version) history?.toggle(version);
 		},
 	};
 });
@@ -336,11 +331,11 @@ function focusDiff() {
 }
 
 function openCredit(author: LineAuthor) {
-	if (shown.version) onopencredit?.(author, shown.version);
+	if (shown.version) history?.showLastChange(author, shown.version);
 }
 
 function openBefore(author: LineAuthor) {
-	if (shown.version) onopenbefore?.(author, shown.version);
+	if (shown.version) history?.showBeforeChange(author, shown.version);
 }
 
 async function showMore(anchor: DOMRect, toggles: readonly ViewToggle[]) {

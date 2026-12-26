@@ -7,6 +7,7 @@ import { pathKey } from "../../lib/files/file-status.js";
 import { clockContext } from "./clock-context.js";
 import DiffPanel from "./controlled-diff-panel.svelte";
 import { creditsReply } from "./credits-reply.js";
+import { diffHistory } from "./diff-history.js";
 import { nonMergeCommit } from "./diff-panel-files.js";
 import { reactiveProps } from "./reactive-props.svelte.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
@@ -45,7 +46,7 @@ export function creditedCommitProps(
 		diffKind: "commit",
 		repoPath: "/repo",
 		selectedPath: pathKey("src/main.ts"),
-		onopencredit: () => {},
+		history: diffHistory(),
 		...overrides,
 	});
 }

@@ -11,7 +11,7 @@ interface Props {
 	rowTops: ArrayLike<number>;
 	end: string;
 	onopen: (author: LineAuthor) => void;
-	onbefore: ((author: LineAuthor) => void) | undefined;
+	onbefore: (author: LineAuthor) => void;
 }
 
 let { credit, row, rowTops, end, onopen, onbefore }: Props = $props();

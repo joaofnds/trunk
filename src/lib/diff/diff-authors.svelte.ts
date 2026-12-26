@@ -24,7 +24,7 @@ interface DiffAuthorsView {
 	headCommit(): string | null;
 	refreshToken(): number;
 	open(author: LineAuthor): void;
-	openBefore(): ((author: LineAuthor) => void) | undefined;
+	openBefore(author: LineAuthor): void;
 }
 
 /** What it reads of the view goes through deriveds, since a host that hands
@@ -116,8 +116,8 @@ export class DiffAuthors implements ShownAuthors {
 		return this.view.open;
 	}
 
-	get openBefore(): ((author: LineAuthor) => void) | undefined {
-		return this.view.openBefore();
+	get openBefore(): (author: LineAuthor) => void {
+		return this.view.openBefore;
 	}
 
 	get detection(): Detection {

@@ -3,6 +3,7 @@ import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { hunkWith, unchanged } from "../../__tests__/helpers/changed-file.js";
 import { comparePair } from "../../__tests__/helpers/compare-pair.js";
+import { diffHistory } from "../../__tests__/helpers/diff-history.js";
 import {
 	fullFileGutterOf,
 	selectLines,
@@ -354,7 +355,7 @@ describe("DiffPanel file history from the toolbar", () => {
 	it("presses the selected file as the version after the change holds it", async () => {
 		const pressed: ShownFile[] = [];
 		await renderCommit({
-			onfilehistory: (shown: ShownFile) => pressed.push(shown),
+			history: diffHistory({ toggle: (shown) => pressed.push(shown) }),
 		});
 
 		await fireEvent.click(fileHistory());
@@ -366,7 +367,7 @@ describe("DiffPanel file history from the toolbar", () => {
 		const pressed: ShownFile[] = [];
 		await renderCommit({
 			file: { ...testDiff, status: "Deleted" },
-			onfilehistory: (shown: ShownFile) => pressed.push(shown),
+			history: diffHistory({ toggle: (shown) => pressed.push(shown) }),
 		});
 
 		await fireEvent.click(fileHistory());
@@ -387,7 +388,7 @@ describe("DiffPanel file history from the toolbar", () => {
 				baseOid: "ba5e",
 				targetOid: nonMergeCommit.oid,
 			}),
-			onfilehistory: (shown: ShownFile) => pressed.push(shown),
+			history: diffHistory({ toggle: (shown) => pressed.push(shown) }),
 		});
 
 		await fireEvent.click(fileHistory());
@@ -399,9 +400,10 @@ describe("DiffPanel file history from the toolbar", () => {
 
 	it("shows the history open while it is the one the file was pressed for", async () => {
 		await renderCommit({
-			onfilehistory: () => {},
-			fileHistoryOpen: (shown: ShownFile) =>
-				shown.side.type === "commit" && shown.side.oid === COMMIT.oid,
+			history: diffHistory({
+				shows: (shown) =>
+					shown.side.type === "commit" && shown.side.oid === COMMIT.oid,
+			}),
 		});
 
 		expect(fileHistory()).toHaveAttribute("aria-pressed", "true");
@@ -411,15 +413,16 @@ describe("DiffPanel file history from the toolbar", () => {
 		["the diff loads", { file: null, load: loadWith({ loading: true }) }],
 		["the commit the diff shows is unknown", { commitDetail: null }],
 	])("keeps its place, greyed, while %s", async (_, unknown) => {
-		await renderCommit({ ...unknown, onfilehistory: () => {} });
+		await renderCommit({ ...unknown, history: diffHistory() });
 
 		expect(fileHistory()).toBeDisabled();
 	});
 
 	it("shows it closed while another history is open", async () => {
 		await renderCommit({
-			onfilehistory: () => {},
-			fileHistoryOpen: (shown: ShownFile) => shown.side.type === "workingTree",
+			history: diffHistory({
+				shows: (shown) => shown.side.type === "workingTree",
+			}),
 		});
 
 		expect(fileHistory()).toHaveAttribute("aria-pressed", "false");
