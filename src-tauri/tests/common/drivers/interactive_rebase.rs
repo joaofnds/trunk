@@ -1,6 +1,7 @@
 use crate::common::context::TestContext;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
+use trunk_git::ref_name::RefName;
 use trunk_lib::operation::interactive_rebase::{
     self, RebasePreviewTarget, RebaseSource, RebaseStartResult, RebaseTodo, RebaseTodoAction,
 };
@@ -27,7 +28,7 @@ impl TestContext {
         RebaseTodo::read(
             &self.repo(),
             &RebasePreviewTarget::Branch {
-                ref_name: branch.to_owned(),
+                ref_name: RefName(branch.to_owned()),
             },
         )
     }

@@ -4,6 +4,7 @@ use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::head;
+use trunk_git::ref_name::RefName;
 use trunk_git::resolve;
 use trunk_git::worktree::{self, BranchHold, WorktreeRemoval};
 use trunk_lib::commands::branches::RefsResponse;
@@ -179,6 +180,10 @@ impl TestContext {
         &self,
         remote_ref: &str,
     ) -> Result<BranchName, TrunkError> {
-        branch::check_out_remote(&self.repo(), remote_ref, user_git::command)
+        branch::check_out_remote(
+            &self.repo(),
+            &RefName(remote_ref.to_owned()),
+            user_git::command,
+        )
     }
 }

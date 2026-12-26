@@ -1,5 +1,6 @@
 use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
+use crate::ref_name::RefName;
 use crate::refs;
 use crate::remote_name::RemoteName;
 use crate::remote_tracking::spelled_by;
@@ -18,7 +19,7 @@ use crate::git_process::UsersGit;
 /// remote owns `remote_ref` or its upstream will not save.
 pub fn check_out_remote(
     repo: &git2::Repository,
-    remote_ref: &str,
+    RefName(remote_ref): &RefName,
     users_git: UsersGit,
 ) -> Result<BranchName, TrunkError> {
     if !remote_ref.starts_with("refs/remotes/") {

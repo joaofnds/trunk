@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use trunk_git::commit::{Signature, message, summary};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::ref_name::RefName;
 use trunk_git::remote_tracking::{Remotes, is_remote_head_alias};
 use ts_rs::TS;
 
@@ -28,7 +29,7 @@ pub struct RebaseTodoItem {
 )]
 pub enum RebasePreviewTarget {
     Commit { oid: CommitId },
-    Branch { ref_name: String },
+    Branch { ref_name: RefName },
 }
 
 /// The listing and the source and base it was built from.
@@ -95,7 +96,7 @@ impl RebaseTodo {
 
 fn fork_point(
     repo: &git2::Repository,
-    branch: &str,
+    RefName(branch): &RefName,
     source: git2::Oid,
 ) -> Result<git2::Oid, TrunkError> {
     let failed = |e: git2::Error| TrunkError::new(Code::ForkPointError, e.message().to_owned());

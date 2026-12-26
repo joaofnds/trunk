@@ -3,6 +3,7 @@ use trunk_git::editor::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::mid_operation::has_unmerged_paths;
 use trunk_git::rebase_files::RebaseFiles;
+use trunk_git::ref_name::RefName;
 use trunk_git::write_gate;
 
 use crate::user_git::{UserGit, refusal};
@@ -11,11 +12,11 @@ use crate::user_git::{UserGit, refusal};
 ///
 /// Returns `rebase_error` carrying git's own message when `git` will not run or the rebase
 /// fails.
-pub fn start(repo: &git2::Repository, onto_branch: &str) -> Result<(), TrunkError> {
+pub fn start(repo: &git2::Repository, onto_branch: &RefName) -> Result<(), TrunkError> {
     write_gate::hold_for_git(repo, |repo| {
         run(
             repo,
-            UserGit::in_repository(repo).args(["rebase", "--", onto_branch]),
+            UserGit::in_repository(repo).args(["rebase", "--", &onto_branch.0]),
         )
     })
 }

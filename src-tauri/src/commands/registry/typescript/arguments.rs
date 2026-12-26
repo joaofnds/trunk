@@ -25,6 +25,7 @@ use trunk_git::git_path::GitPath;
 use trunk_git::graph_input::RefVisibility;
 use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;
+use trunk_git::ref_name::RefName;
 use trunk_git::remote_name::RemoteName;
 use trunk_git::rev_spec::RevSpec;
 use trunk_git::tag_name::TagName;
@@ -70,6 +71,7 @@ const ARGUMENTS: &[(&str, Add)] = by_signature![
     Option<usize>,
     RebasePreviewTarget,
     RebaseSource,
+    RefName,
     RefVisibility,
     RemoteName,
     ReplyId,

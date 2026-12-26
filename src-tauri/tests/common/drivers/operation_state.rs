@@ -1,5 +1,6 @@
 use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
+use trunk_git::ref_name::RefName;
 use trunk_lib::operation::in_progress::OperationInfo;
 use trunk_lib::operation::merge::{self, MergeBeginResult};
 use trunk_lib::operation::rebase;
@@ -30,10 +31,10 @@ impl TestContext {
     }
 
     pub(crate) fn merge_branch_begin(&self, branch: &str) -> Result<MergeBeginResult, TrunkError> {
-        merge::start(&self.repo(), branch)
+        merge::start(&self.repo(), &RefName(branch.to_owned()))
     }
 
     pub(crate) fn rebase_branch(&self, branch: &str) -> Result<(), TrunkError> {
-        rebase::start(&self.repo(), branch)
+        rebase::start(&self.repo(), &RefName(branch.to_owned()))
     }
 }

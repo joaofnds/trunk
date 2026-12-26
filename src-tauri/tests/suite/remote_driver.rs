@@ -7,6 +7,7 @@ use crate::common::process::wait_for_exit;
 use tauri::Manager;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
+use trunk_git::ref_name::RefName;
 use trunk_git::remote_name::RemoteName;
 use trunk_git::repository::shared_directory;
 use trunk_lib::activity::ActivityState;
@@ -131,6 +132,7 @@ impl RemoteDriver<'_> {
     }
 
     pub(crate) fn delete_remote_branch(&self, name: &str) -> Result<(), TrunkError> {
+        let name = RefName(name.to_owned());
         self.block_on(async |command| remote::branch::delete(command, name).await)
     }
 

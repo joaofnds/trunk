@@ -1,3 +1,4 @@
+use crate::ref_name::RefName;
 use crate::remote_name::RemoteName;
 
 /// The repository's remotes, read once so that naming the remote of every
@@ -79,7 +80,7 @@ impl<'repo> Remotes<'repo> {
     /// fetch refspec writes it, read back through that refspec, and otherwise the
     /// configured remote named by the part of `name` before its first `/`.
     #[must_use]
-    pub fn source_of(&self, name: &str) -> Option<RemoteBranch> {
+    pub fn source_of(&self, RefName(name): &RefName) -> Option<RemoteBranch> {
         let remote_ref = format!("refs/remotes/{name}");
 
         if let Some(writer) = self.writer_of(&remote_ref) {

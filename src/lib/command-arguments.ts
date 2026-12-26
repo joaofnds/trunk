@@ -27,9 +27,11 @@ export type PullStrategy = "ff" | "ff-only" | "rebase";
 
 export type RebaseAction = "pick" | "reword" | "squash" | "drop";
 
-export type RebasePreviewTarget = { readonly "kind": "commit", readonly oid: CommitId, } | { readonly "kind": "branch", readonly refName: string, };
+export type RebasePreviewTarget = { readonly "kind": "commit", readonly oid: CommitId, } | { readonly "kind": "branch", readonly refName: RefName, };
 
 export type RebaseTodoAction = { readonly oid: CommitId, readonly action: RebaseAction, readonly newMessage: string | null, };
+
+export type RefName = string;
 
 export type RefVisibility = { readonly hiddenRefs: ReadonlyArray<string>, 
 /**
@@ -66,7 +68,7 @@ export interface CommandArguments {
 	readonly check_undo_available: { readonly path: RepoPath };
 	readonly checkout_branch: { readonly path: RepoPath; readonly branchName: BranchName };
 	readonly checkout_commit: { readonly path: RepoPath; readonly oid: CommitId };
-	readonly checkout_remote_branch: { readonly path: RepoPath; readonly remoteRef: string };
+	readonly checkout_remote_branch: { readonly path: RepoPath; readonly remoteRef: RefName };
 	readonly cherry_pick: { readonly path: RepoPath; readonly oid: CommitId };
 	readonly cherry_pick_abort: { readonly path: RepoPath };
 	readonly cherry_pick_continue: { readonly path: RepoPath; readonly message: string | null };
@@ -80,7 +82,7 @@ export interface CommandArguments {
 	readonly create_tag: { readonly path: RepoPath; readonly oid: CommitId; readonly tagName: string; readonly message: string };
 	readonly delete_branch: { readonly path: RepoPath; readonly branchName: BranchName; readonly worktree: WorktreeRemoval | null };
 	readonly delete_draft: { readonly path: RepoPath };
-	readonly delete_remote_branch: { readonly path: RepoPath; readonly branchName: string };
+	readonly delete_remote_branch: { readonly path: RepoPath; readonly branchName: RefName };
 	readonly delete_remote_tag: { readonly path: RepoPath; readonly remote: RemoteName; readonly tagName: TagName };
 	readonly delete_reply: { readonly path: RepoPath; readonly id: ReplyId };
 	readonly delete_review: { readonly path: RepoPath; readonly reviewId: ReviewId };
@@ -143,7 +145,7 @@ export interface CommandArguments {
 	readonly mark_conflicts_resolved: { readonly path: RepoPath; readonly files: ReadonlyArray<ConfirmedFile> };
 	readonly mark_replies_seen: { readonly path: RepoPath; readonly ids: ReadonlyArray<ReplyId> };
 	readonly merge_abort: { readonly path: RepoPath };
-	readonly merge_branch_begin: { readonly path: RepoPath; readonly branch: string };
+	readonly merge_branch_begin: { readonly path: RepoPath; readonly branch: RefName };
 	readonly merge_continue: { readonly path: RepoPath; readonly message: string };
 	readonly open_current_file: { readonly path: RepoPath; readonly filePath: string };
 	readonly open_repo: { readonly path: RepoPath };
@@ -158,7 +160,7 @@ export interface CommandArguments {
 	readonly read_review: { readonly path: RepoPath; readonly reviewId: ReviewId };
 	readonly read_reviews: { readonly path: RepoPath };
 	readonly rebase_abort: { readonly path: RepoPath };
-	readonly rebase_branch: { readonly path: RepoPath; readonly ontoBranch: string };
+	readonly rebase_branch: { readonly path: RepoPath; readonly ontoBranch: RefName };
 	readonly rebase_continue: { readonly path: RepoPath; readonly message: string | null };
 	readonly rebase_skip: { readonly path: RepoPath };
 	readonly reconnect_machine: { readonly machine: string };

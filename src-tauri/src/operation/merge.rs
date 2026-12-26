@@ -1,6 +1,7 @@
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::ref_name::RefName;
 use trunk_git::write_gate;
 use ts_rs::TS;
 
@@ -20,7 +21,7 @@ pub enum MergeBeginResult {
 /// Returns a `git_*` code when libgit2 cannot read the repository, `merge_error`
 /// carrying git's own message when `git` will not run or the merge fails, and `io_error`
 /// when the merge is staged and its message will not read.
-pub fn start(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult, TrunkError> {
+pub fn start(repo: &git2::Repository, branch: &RefName) -> Result<MergeBeginResult, TrunkError> {
     write_gate::hold_for_git(repo, |repo| merge(repo, &typed_name(repo, branch)))
 }
 
@@ -113,7 +114,7 @@ fn is_merging(repo: &git2::Repository) -> bool {
 /// because git would merge the tag. So does a short name git reads as something
 /// other than a branch: a whole object id names that commit, and `-` names the
 /// branch checked out before this one.
-fn typed_name(repo: &git2::Repository, branch: &str) -> String {
+fn typed_name(repo: &git2::Repository, RefName(branch): &RefName) -> String {
     let Ok(reference) = repo.find_reference(branch) else {
         return branch.to_owned();
     };
