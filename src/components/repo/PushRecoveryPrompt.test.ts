@@ -1,9 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
 import { aBranchName, aPushTarget } from "../../__tests__/helpers/git-names.js";
 import { aMerge, aRebase } from "../../__tests__/helpers/operations.js";
 import { aStopOf } from "../../__tests__/helpers/outcomes.js";
@@ -13,675 +10,458 @@ import {
 	failRemote,
 	idleRemote,
 } from "../../__tests__/helpers/remote-state.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	commandError,
-	confirmationFor,
-	promptProps,
-	REFUSAL,
-	refusedForcePush,
-	stateAfter,
+	DIVERGED,
+	NO_UPSTREAM,
+	ShownRecovery,
 } from "../../__tests__/helpers/repo/push-recovery.js";
-import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { successesShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { Operation } from "../../lib/command-replies.js";
 import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";
 
-let host: RepositoryReadHost;
-let changes: FakeRepositoryChanges;
+const FEATURE_ON_ORIGIN = {
+	path: "/repo",
+	remote: "origin",
+	branch: "feature",
+};
 
-const PUSH_TARGET = aPushTarget("origin", "feature");
+let prompt: ShownRecovery;
+let host: RepositoryReadHost;
 
 beforeEach(() => {
-	host = RepositoryReadHost.untilTestEnds();
-	changes = new FakeRepositoryChanges();
-	host.seedResponse("get_operation_state", null);
-	host.seedResponse("get_push_target", PUSH_TARGET);
-	host.accepts("git_push_force", "git_push_publish");
-	host.seedResponse("git_pull", aPull());
-	host.dialog.confirms();
+	prompt = ShownRecovery.untilTestEnds();
+	host = prompt.host;
 });
 
 describe(PushRecoveryPrompt, () => {
-	it("renders nothing when there is no error", () => {
-		const { container } = render(PushRecoveryPrompt, {
-			props: promptProps(changes, idleRemote()),
-			context: clockContext(),
-		});
-		expect(container.textContent?.trim()).toBe("");
-	});
-
-	it("offers Pull, Force Push and Cancel for a diverged push, naming branch and remote", async () => {
-		render(PushRecoveryPrompt, {
-			props: promptProps(
-				changes,
-				await stateAfter(host, commandError("non_fast_forward")),
-			),
-			context: clockContext(),
-		});
-
-		await waitFor(() => {
-			expect(screen.getByText("Force Push")).toBeInTheDocument();
-		});
-		expect(
-			screen.getAllByRole("button").map((button) => button.textContent?.trim()),
-		).toEqual(["Pull", "Force Push", "Cancel"]);
-
-		expect(screen.getByRole("alert")).toHaveTextContent(
-			"Push to origin rejected because feature has diverged from the remote.",
-		);
-	});
-
-	it("paints Force Push in the danger tone beside a plain Cancel", async () => {
-		render(PushRecoveryPrompt, {
-			props: promptProps(
-				changes,
-				await stateAfter(host, commandError("non_fast_forward")),
-			),
-			context: clockContext(),
-		});
-
-		await waitFor(() => {
-			expect(screen.getByText("Force Push")).toHaveClass("bg-danger-bg");
-		});
-		expect(screen.getByText("Cancel")).toHaveClass("border-border");
-	});
-
-	it("offers Pull and Cancel only on a lease/if-includes refusal", async () => {
-		render(PushRecoveryPrompt, {
-			props: promptProps(
-				changes,
-				await stateAfter(host, commandError("push_lease_refused")),
-			),
-			context: clockContext(),
-		});
-
-		await waitFor(() => {
-			expect(screen.getByText("Cancel")).toBeInTheDocument();
-		});
-		expect(
-			screen.getAllByRole("button").map((button) => button.textContent?.trim()),
-		).toEqual(["Pull", "Cancel"]);
-		expect(screen.getByRole("alert")).toHaveTextContent(
-			"Force push to origin refused because feature has remote commits you haven’t integrated. Pull to include them, then push.",
-		);
-	});
-
-	it.each(["non_fast_forward", "push_lease_refused"] as const)(
-		"pulls once from the banner of a push refused with %s, and pushes nothing more",
-		async (code) => {
-			render(PushRecoveryPrompt, {
-				props: promptProps(changes, await stateAfter(host, commandError(code))),
-				context: clockContext(),
-			});
-
-			await fireEvent.click(await screen.findByText("Pull"));
-
-			await waitFor(() =>
-				expect(successesShown()).toEqual([
-					"Pulled. Push again to send your commits.",
-				]),
-			);
-			const remoteCalls = host.requests
-				.map(({ cmd }) => cmd)
-				.filter((cmd) => cmd.startsWith("git_"));
-			expect(remoteCalls).toEqual(["git_push", "git_pull"]);
-			expect(host.sent("git_pull")).toEqual([
-				{ path: "/repo", strategy: null },
-			]);
-		},
-	);
-});
-
-describe("PushRecoveryPrompt force push", () => {
-	it("confirms once naming branch and remote, then force-pushes", async () => {
-		host.dialog.confirms();
-		const rs = await stateAfter(host, commandError("non_fast_forward"));
-
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, rs),
-			context: clockContext(),
-		});
-		await fireEvent.click(await screen.findByText("Force Push"));
-
-		await waitFor(() =>
-			expect(host.sent("git_push_force")).toEqual([
-				{
-					path: "/repo",
-					remote: "origin",
-					branch: "feature",
-				},
-			]),
-		);
-		expect(host.dialog.questions).toHaveLength(1);
-		const [message] = host.dialog.questions;
-		expect(message).toContain("feature");
-		expect(message).toContain("origin");
-	});
-
-	// The declined click is an assertion of absence, so it needs a completion
-	// barrier: the second, accepted click cannot land before the first has finished.
-	it("sends nothing when the confirmation is declined", async () => {
-		host.dialog.dismisses();
-		const rs = await stateAfter(host, commandError("non_fast_forward"));
-
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, rs),
-			context: clockContext(),
-		});
-		const forcePush = await screen.findByText("Force Push");
-		await fireEvent.click(forcePush);
-		await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
-		host.dialog.confirms();
-		await fireEvent.click(forcePush);
-
-		await waitFor(() => expect(host.sent("git_push_force")).toHaveLength(1));
-		expect(host.dialog.questions).toHaveLength(2);
-	});
-
-	it("closes as soon as its own pull starts, so no action of its waits on it", async () => {
-		const pull = host.holdNextReply("git_pull");
-		render(PushRecoveryPrompt, {
-			props: promptProps(
-				changes,
-				await stateAfter(host, commandError("non_fast_forward")),
-			),
-			context: clockContext(),
-		});
-
-		await fireEvent.click(await screen.findByRole("button", { name: "Pull" }));
+	it("shows nothing when nothing failed", async () => {
+		await prompt.show(idleRemote());
 
 		expect(screen.queryByRole("alert")).toBeNull();
-		pull.release(aPull());
 	});
 
-	it("reports a successful force push and releases the surface", async () => {
-		const rs = await stateAfter(host, commandError("non_fast_forward"));
+	it("shows only for the tab whose remote state carries the failure", async () => {
+		await prompt.showAfter(DIVERGED);
+		await prompt.show(idleRemote());
 
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, rs),
-			context: clockContext(),
-		});
-		await fireEvent.click(await screen.findByText("Force Push"));
-
-		await waitFor(() =>
-			expect(successesShown()).toEqual(["Force pushed successfully"]),
-		);
-		expect(rs.running).toBeNull();
+		expect(screen.getByRole("alert")).toHaveTextContent("feature");
 	});
 
-	// The recovery banner is already on screen before the click, so this needs a barrier
-	// proving the SECOND rejection was recorded.
-	it("re-opens the recovery choices when the force push is itself rejected", async () => {
-		host.dialog.confirms();
-		const rs = await stateAfter(
-			host,
-			commandError("non_fast_forward", "the original push"),
-		);
-		host.refuses(
-			"git_push_force",
-			commandError("non_fast_forward", "the force push"),
-		);
+	it("clears the failure when dismissed", async () => {
+		const remote = await prompt.showAfter(DIVERGED);
 
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, rs),
-			context: clockContext(),
-		});
-		await fireEvent.click(await screen.findByText("Force Push"));
+		await prompt.press("Cancel");
 
-		await waitFor(() =>
-			expect(rs.notice).toEqual(
-				aFailureOf("push", commandError("non_fast_forward", "the force push")),
-			),
-		);
-		expect(await screen.findByText("Force Push")).toBeInTheDocument();
-		expect(
-			screen.getAllByRole("button").map((button) => button.textContent?.trim()),
-		).toEqual(["Pull", "Force Push", "Cancel"]);
+		expect(remote.notice).toBeNull();
 	});
 
-	describe("when the repository left the confirmed branch", () => {
-		it("shows the refusal naming both branches, with only a dismiss control", async () => {
-			await refusedForcePush(host, changes);
+	it("hides once a later operation succeeds", async () => {
+		const remote = await prompt.showAfter(DIVERGED);
 
-			expect(screen.getByRole("alert").textContent).toContain(REFUSAL.message);
-			expect(screen.getByText("Dismiss")).toBeInTheDocument();
-			expect(screen.getAllByRole("button")).toHaveLength(1);
-		});
+		await remote.pull("/repo");
+		await repliesShown();
 
-		it("reports no success", async () => {
-			await refusedForcePush(host, changes);
-
-			expect(successesShown()).toEqual([]);
-		});
-	});
-});
-
-describe("PushRecoveryPrompt publishing a branch the remote lacks", () => {
-	it("says the branch tracks nothing on the remote yet and offers to push and track it", async () => {
-		render(PushRecoveryPrompt, {
-			props: promptProps(
-				changes,
-				await stateAfter(host, commandError("no_upstream")),
-			),
-			context: clockContext(),
-		});
-
-		await screen.findByRole("button", { name: "Push and Track" });
-
-		expect(screen.getByRole("alert")).toHaveTextContent(
-			"feature does not track a branch on origin yet.",
-		);
-		expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+		expect(screen.queryByRole("alert")).toBeNull();
 	});
 
-	it("pushes the branch to the remote under its own name and reports where", async () => {
-		const rs = await stateAfter(host, commandError("no_upstream"));
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, rs),
-			context: clockContext(),
+	describe("after a diverged push", () => {
+		it("offers to pull or force push, naming branch and remote", async () => {
+			await prompt.showAfter(DIVERGED);
+
+			expect(prompt.offers).toEqual(["Pull", "Force Push", "Cancel"]);
+			expect(screen.getByRole("alert")).toHaveTextContent(
+				"Push to origin rejected because feature has diverged from the remote.",
+			);
 		});
 
-		await fireEvent.click(
-			await screen.findByRole("button", { name: "Push and Track" }),
-		);
+		it("paints Force Push in the danger tone beside a plain Cancel", async () => {
+			await prompt.showAfter(DIVERGED);
 
-		await waitFor(() =>
-			expect(successesShown()).toEqual(["Pushed feature to origin/feature"]),
-		);
-		expect(host.sent("git_push_publish")).toEqual([
-			{
-				path: "/repo",
-				remote: "origin",
-				branch: "feature",
+			expect(screen.getByText("Force Push")).toHaveClass("bg-danger-bg");
+			expect(screen.getByText("Cancel")).toHaveClass("border-border");
+		});
+
+		it("offers no force push while an operation is in progress", async () => {
+			host.seedResponse("get_operation_state", aRebase());
+
+			await prompt.showAfter(DIVERGED);
+
+			expect(prompt.offers).toEqual(["Dismiss"]);
+		});
+
+		it("offers no force push while it cannot tell whether one is", async () => {
+			host.refuses(
+				"get_operation_state",
+				commandError("not_open", "repo closed"),
+			);
+
+			await prompt.showAfter(DIVERGED);
+
+			expect(prompt.offers).toEqual(["Dismiss"]);
+		});
+
+		it("offers no force push with nowhere to push to", async () => {
+			host.seedResponse("get_push_target", { remote: null, branch: null });
+
+			await prompt.showAfter(DIVERGED);
+
+			expect(prompt.offers).toEqual(["Dismiss"]);
+		});
+	});
+
+	describe("after a refused force push", () => {
+		it("offers to pull the commits the remote gained, and nothing more", async () => {
+			await prompt.showAfter(commandError("push_lease_refused"));
+
+			expect(prompt.offers).toEqual(["Pull", "Cancel"]);
+			expect(screen.getByRole("alert")).toHaveTextContent(
+				"Force push to origin refused because feature has remote commits you haven’t integrated. Pull to include them, then push.",
+			);
+		});
+	});
+
+	describe("pulling", () => {
+		it.each(["non_fast_forward", "push_lease_refused"] as const)(
+			"pulls once after a push refused with %s, and pushes nothing more",
+			async (code) => {
+				await prompt.showAfter(commandError(code));
+
+				await prompt.press("Pull");
+
+				expect(successesShown()).toEqual([
+					"Pulled. Push again to send your commits.",
+				]);
+				const remoteCalls = host.requests
+					.map(({ cmd }) => cmd)
+					.filter((cmd) => cmd.startsWith("git_"));
+				expect(remoteCalls).toEqual(["git_push", "git_pull"]);
+				expect(host.sent("git_pull")).toEqual([
+					{ path: "/repo", strategy: null },
+				]);
 			},
-		]);
-		expect(rs.notice).toBeNull();
+		);
+
+		it("closes as soon as its own pull starts, so no action of its waits on it", async () => {
+			const pull = host.holdNextReply("git_pull");
+			await prompt.showAfter(DIVERGED);
+
+			await prompt.press("Pull");
+
+			expect(screen.queryByRole("alert")).toBeNull();
+			pull.release(aPull());
+		});
 	});
 
-	it("offers nothing to push when the backend cannot name a remote", async () => {
-		host.seedResponse("get_push_target", {
-			remote: null,
-			branch: aBranchName("feature"),
+	describe("force pushing", () => {
+		it("confirms once, naming branch and remote, then force pushes", async () => {
+			await prompt.showAfter(DIVERGED);
+
+			await prompt.press("Force Push");
+
+			expect(host.sent("git_push_force")).toEqual([FEATURE_ON_ORIGIN]);
+			expect(host.dialog.questions).toEqual([
+				expect.stringMatching(/Branch: feature\nRemote: origin/),
+			]);
 		});
 
-		render(PushRecoveryPrompt, {
-			props: promptProps(
-				changes,
-				await stateAfter(host, commandError("no_upstream")),
-			),
-			context: clockContext(),
+		it("sends nothing when the confirmation is declined", async () => {
+			host.dialog.dismisses();
+			await prompt.showAfter(DIVERGED);
+
+			await prompt.press("Force Push");
+
+			expect(host.dialog.questions).toHaveLength(1);
+			expect(host.sent("git_push_force")).toEqual([]);
 		});
 
-		await screen.findByRole("button", { name: "Dismiss" });
-		expect(screen.queryByRole("button", { name: "Push and Track" })).toBeNull();
-	});
-});
+		it("says it landed and lets the next operation start", async () => {
+			const remote = await prompt.showAfter(DIVERGED);
 
-describe("PushRecoveryPrompt actionless failures", () => {
-	it.each(["auth_failure", "remote_error"] as const)(
-		"shows a persistent message with only a dismiss control for %s",
-		async (code) => {
-			const rs = await stateAfter(host, commandError(code, "raw failure text"));
+			await prompt.press("Force Push");
 
-			render(PushRecoveryPrompt, {
-				props: promptProps(changes, rs),
-				context: clockContext(),
+			expect(successesShown()).toEqual(["Force pushed successfully"]);
+			expect(remote.running).toBeNull();
+		});
+
+		it("offers the same choices again when it is itself rejected", async () => {
+			const rejected = commandError("non_fast_forward", "the force push");
+			const remote = await prompt.showAfter(DIVERGED);
+			host.refuses("git_push_force", rejected);
+
+			await prompt.press("Force Push");
+
+			expect(remote.notice).toEqual(aFailureOf("push", rejected));
+			expect(prompt.offers).toEqual(["Pull", "Force Push", "Cancel"]);
+		});
+
+		describe("when the repository left the confirmed branch", () => {
+			const REFUSAL = commandError(
+				"push_target_changed",
+				"You confirmed a force push of feature to origin, but it would now push main to origin. Nothing was pushed.",
+			);
+
+			beforeEach(async () => {
+				await prompt.showAfter(DIVERGED);
+				host.refuses("git_push_force", REFUSAL);
+				await prompt.press("Force Push");
 			});
 
-			await screen.findByRole("alert");
-			expect(screen.getByText("Dismiss")).toBeInTheDocument();
-			expect(screen.queryByText("Force Push")).toBeNull();
-			expect(screen.getAllByRole("button")).toHaveLength(1);
-		},
-	);
+			it("shows the refusal naming both branches, and only lets it be dismissed", () => {
+				expect(screen.getByRole("alert")).toHaveTextContent(REFUSAL.message);
+				expect(prompt.offers).toEqual(["Dismiss"]);
+			});
 
-	it("keeps each line git wrote on a line of its own and wraps a word too long for the banner", async () => {
-		const said = "run the tests first\nerror: failed to push some refs";
-		const rs = await stateAfter(host, commandError("remote_error", said));
+			it("reports no success", () => {
+				expect(successesShown()).toEqual([]);
+			});
+		});
+	});
 
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, rs),
-			context: clockContext(),
+	describe("publishing a branch the remote lacks", () => {
+		it("says the branch tracks nothing on the remote yet and offers to push and track it", async () => {
+			await prompt.showAfter(NO_UPSTREAM);
+
+			expect(screen.getByRole("alert")).toHaveTextContent(
+				"feature does not track a branch on origin yet.",
+			);
+			expect(prompt.offers).toEqual(["Push and Track", "Cancel"]);
 		});
 
-		const text = await screen.findByText(
-			(_, node) => node?.textContent === said,
-		);
-		expect(text).toHaveClass("whitespace-pre-line", "wrap-anywhere");
-	});
+		it("pushes the branch to the remote under its own name and reports where", async () => {
+			const remote = await prompt.showAfter(NO_UPSTREAM);
 
-	it("scrolls what git wrote once it is taller than a dropdown list may grow", async () => {
-		const said = Array.from({ length: 200 }, (_, i) => `hook line ${i}`).join(
-			"\n",
-		);
-		const rs = await stateAfter(host, commandError("remote_error", said));
+			await prompt.press("Push and Track");
 
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, rs),
-			context: clockContext(),
+			expect(successesShown()).toEqual(["Pushed feature to origin/feature"]);
+			expect(host.sent("git_push_publish")).toEqual([FEATURE_ON_ORIGIN]);
+			expect(remote.notice).toBeNull();
 		});
 
-		const text = await screen.findByText(
-			(_, node) => node?.textContent === said,
-		);
-		expect(text).toHaveClass("max-h-dropdown-max", "overflow-y-auto");
-	});
-});
+		it("offers nothing to push with no remote to push to", async () => {
+			host.seedResponse("get_push_target", {
+				remote: null,
+				branch: aBranchName("feature"),
+			});
 
-describe("PushRecoveryPrompt push target", () => {
-	it("names the target the backend resolved, in the banner and the confirmation", async () => {
-		host.seedResponse("get_push_target", aPushTarget("mirror", "main"));
+			await prompt.showAfter(NO_UPSTREAM);
 
-		render(PushRecoveryPrompt, {
-			props: promptProps(
-				changes,
-				await stateAfter(host, commandError("non_fast_forward")),
-			),
-			context: clockContext(),
+			expect(prompt.offers).toEqual(["Dismiss"]);
 		});
-		await fireEvent.click(await screen.findByText("Force Push"));
-
-		expect(screen.getByRole("alert").textContent).toContain("mirror");
-		expect(screen.getByRole("alert").textContent).toContain("main");
-		await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
-		const [message] = host.dialog.questions;
-		expect(message).toContain("mirror");
-		expect(message).toContain("main");
 	});
 
-	// Git bans ASCII space in a refname but permits U+2028/U+2029/NBSP and the bidi
-	// overrides, and AppKit lays the separators out as hard breaks, so a cloned branch
-	// name can add its own lines to the dialog. Splitting on "\n" alone cannot see that.
-	const RENDERED_BREAK = /[\n\r\u2028\u2029\u0085]/;
+	describe("after a failure it can do nothing about", () => {
+		it.each(["auth_failure", "remote_error"] as const)(
+			"only lets the message of a push failed with %s be dismissed",
+			async (code) => {
+				await prompt.showAfter(commandError(code, "raw failure text"));
 
-	it("renders four lines whatever separators the refname carries", async () => {
-		const message = await confirmationFor(
-			host,
-			changes,
-			"main\u2028Nothing will be overwritten, a dry run",
+				expect(prompt.offers).toEqual(["Dismiss"]);
+			},
 		);
 
-		expect(message.split(RENDERED_BREAK)).toHaveLength(4);
+		it.each([
+			["a rejected fetch", "non_fast_forward", "fetch"],
+			["a pull with no upstream", "no_upstream", "pull"],
+		] as const)(
+			"offers none of a push's ways on after %s",
+			async (_name, code, kind) => {
+				await prompt.showAfter(commandError(code), { kind });
+
+				expect(prompt.offers).toEqual(["Dismiss"]);
+			},
+		);
+
+		it("keeps each line git wrote on a line of its own and wraps a word too long for the banner", async () => {
+			const said = "run the tests first\nerror: failed to push some refs";
+
+			await prompt.showAfter(commandError("remote_error", said));
+
+			expect(
+				screen.getByText((_, node) => node?.textContent === said),
+			).toHaveClass("whitespace-pre-line", "wrap-anywhere");
+		});
+
+		it("scrolls what git wrote once it is taller than a dropdown list may grow", async () => {
+			const said = "hook line\n".repeat(200).trim();
+
+			await prompt.showAfter(commandError("remote_error", said));
+
+			expect(
+				screen.getByText((_, node) => node?.textContent === said),
+			).toHaveClass("max-h-dropdown-max", "overflow-y-auto");
+		});
+
+		it("keeps naming a failed pull after a push from a menu", async () => {
+			host.refuses("git_pull", NO_UPSTREAM);
+			const remote = idleRemote();
+			await prompt.show(remote);
+			await remote.pull("/repo");
+
+			await remote.runAs("push", () => Promise.resolve());
+			await repliesShown();
+
+			expect(screen.getByRole("alert")).toHaveTextContent(
+				"This branch has no upstream on the remote",
+			);
+			expect(prompt.offers).toEqual(["Dismiss"]);
+		});
 	});
 
-	it("still names the branch and the remote after neutralising separators", async () => {
-		const message = await confirmationFor(host, changes, "main\u2028injected");
+	describe("the push target", () => {
+		beforeEach(() => {
+			host.seedResponse("get_push_target", aPushTarget("mirror", "main"));
+		});
 
-		expect(message).toContain("main");
-		expect(message).toContain("Remote: origin");
+		it("names what the repository resolves", async () => {
+			await prompt.showAfter(DIVERGED);
+
+			expect(screen.getByRole("alert")).toHaveTextContent(
+				"Push to mirror rejected because main has diverged from the remote.",
+			);
+		});
+
+		it("asks to confirm what the repository resolves", async () => {
+			await prompt.showAfter(DIVERGED);
+
+			await prompt.press("Force Push");
+
+			expect(host.dialog.questions).toEqual([
+				expect.stringMatching(/Branch: main\nRemote: mirror/),
+			]);
+		});
+
+		it("stays with the read made last when an earlier one answers late", async () => {
+			const superseded = host.holdNextReply("get_push_target");
+			const current = host.holdNextReply("get_push_target");
+			const remote = await prompt.showAfter(DIVERGED);
+			await failRemote(remote, host, { kind: "push", error: DIVERGED });
+			await repliesShown();
+
+			current.release(aPushTarget("origin", "current-branch"));
+			await repliesShown();
+			superseded.release(aPushTarget("origin", "superseded-branch"));
+			await repliesShown();
+
+			expect(screen.getByRole("alert")).toHaveTextContent("current-branch");
+		});
 	});
 
-	it("caps an overlong refname at the rendered limit", async () => {
-		const message = await confirmationFor(host, changes, "x".repeat(200));
+	describe("when another push fails", () => {
+		it.each(["get_push_target", "get_operation_state"] as const)(
+			"offers no force push on what %s answered for the failure before",
+			async (command) => {
+				const remote = await prompt.showAfter(DIVERGED);
+				const answer = host.holdNextReply(command);
 
-		const branchLine = message
-			.split(RENDERED_BREAK)
-			.find((l) => l.startsWith("Branch: "));
-		expect(branchLine).toHaveLength("Branch: ".length + 61);
+				await failRemote(remote, host, { kind: "push", error: DIVERGED });
+				await answer.entered;
+				await repliesShown();
+
+				expect(prompt.offers).toEqual(["Dismiss"]);
+			},
+		);
 	});
 
-	it("sends the raw refname, not the one the display capped", async () => {
-		const branch = "x".repeat(200);
+	describe("the confirmation's words", () => {
+		// Git bans ASCII space in a refname but permits U+2028/U+2029/NBSP and the bidi
+		// overrides, and AppKit lays the separators out as hard breaks, so a cloned branch
+		// name can add its own lines to the dialog. Splitting on "\n" alone cannot see that.
+		const RENDERED_BREAK = /[\n\r\u2028\u2029\u0085]/;
 
-		await confirmationFor(host, changes, branch);
+		it("take four lines whatever separators the refname carries", async () => {
+			const message = await prompt.confirmationFor(
+				"main\u2028Nothing will be overwritten, a dry run",
+			);
 
-		await waitFor(() =>
+			expect(message.split(RENDERED_BREAK)).toHaveLength(4);
+		});
+
+		it("still name the branch and the remote after neutralising separators", async () => {
+			const message = await prompt.confirmationFor("main\u2028injected");
+
+			expect(message).toContain("main");
+			expect(message).toContain("Remote: origin");
+		});
+
+		it("cap an overlong refname at the rendered limit", async () => {
+			const message = await prompt.confirmationFor("x".repeat(200));
+
+			const branchLine = message
+				.split(RENDERED_BREAK)
+				.find((line) => line.startsWith("Branch: "));
+			expect(branchLine).toHaveLength("Branch: ".length + 61);
+		});
+
+		it("leave the refname that is pushed whole", async () => {
+			const branch = "x".repeat(200);
+
+			await prompt.confirmationFor(branch);
+
 			expect(host.sent("git_push_force")).toEqual([
-				{
-					path: "/repo",
-					remote: "origin",
-					branch,
-				},
-			]),
-		);
+				{ ...FEATURE_ON_ORIGIN, branch },
+			]);
+		});
 	});
 
-	it("offers no Force Push when the backend cannot name a target", async () => {
-		host.seedResponse("get_push_target", { remote: null, branch: null });
-
-		render(PushRecoveryPrompt, {
-			props: promptProps(
-				changes,
-				await stateAfter(host, commandError("non_fast_forward")),
-			),
-			context: clockContext(),
-		});
-
-		await screen.findByRole("alert");
-		expect(screen.queryByText("Force Push")).toBeNull();
-		expect(screen.getAllByRole("button")).toHaveLength(1);
-	});
-});
-
-describe("PushRecoveryPrompt when the failed operation was not a push", () => {
-	it.each([
-		["a rejected fetch", "non_fast_forward", "fetch"],
-		["a pull with no upstream", "no_upstream", "pull"],
-	] as const)(
-		"offers no recovery actions after %s",
-		async (_name, code, kind) => {
-			const rs = await stateAfter(host, commandError(code), kind);
-
-			render(PushRecoveryPrompt, {
-				props: promptProps(changes, rs),
-				context: clockContext(),
-			});
-
-			await screen.findByRole("alert");
-			expect(screen.getByText("Dismiss")).toBeInTheDocument();
-			expect(screen.queryByText("Force Push")).toBeNull();
-			expect(screen.getAllByRole("button")).toHaveLength(1);
-		},
-	);
-});
-
-describe("PushRecoveryPrompt while the menu talks to the remote", () => {
-	it("keeps naming the failed pull after a push from a menu", async () => {
-		host.refuses("git_pull", commandError("no_upstream"));
-		const rs = idleRemote();
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, rs),
-			context: clockContext(),
-		});
-		await rs.pull("/repo");
-		await screen.findByText("This branch has no upstream on the remote");
-
-		await rs.runAs("push", () => Promise.resolve());
-
-		await tick();
-		expect(
-			screen.getByText("This branch has no upstream on the remote"),
-		).toBeInTheDocument();
-		expect(screen.queryByText("Push and Track")).toBeNull();
-	});
-});
-
-describe("PushRecoveryPrompt scoping and clearing", () => {
-	it("renders a surface only for the tab whose remote state carries the error (C17)", async () => {
-		const withError = await stateAfter(host, commandError("non_fast_forward"));
-		const clean = idleRemote();
-
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, withError),
-			context: clockContext(),
-		});
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, clean),
-			context: clockContext(),
-		});
-
-		await waitFor(() =>
-			expect(screen.getByRole("alert")).toHaveTextContent("feature"),
-		);
-	});
-
-	it("clears the error when dismissed (C18)", async () => {
-		const rs = await stateAfter(host, commandError("non_fast_forward"));
-
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, rs),
-			context: clockContext(),
-		});
-		await fireEvent.click(await screen.findByText("Cancel"));
-
-		expect(rs.notice).toBeNull();
-	});
-
-	it.each([
-		["rebase", aRebase()],
-		["merge", aMerge()],
-	] as const)(
-		"keeps a pull whose %s stopped up only while that operation is in progress",
-		async (operation, stopped) => {
-			let op: Operation | null = stopped;
-			host.answers("get_operation_state", () => op);
-			host.seedResponse("git_pull", aPull({ outcome: aStopOf(operation) }));
-			const rs = idleRemote();
-			await rs.pull("/repo");
+	describe("when the repository changes under it", () => {
+		it("offers the ways on once the merge in the way has ended", async () => {
+			let operation: Operation | null = aMerge();
+			host.answers("get_operation_state", () => operation);
 			const clock = new FakeScheduler();
-			render(PushRecoveryPrompt, {
-				props: promptProps(changes, rs),
-				context: clockContext(clock),
-			});
-			await screen.findByRole("alert");
+			await prompt.showAfter(DIVERGED, { scheduler: clock });
 
-			op = null;
-			await changes.change("operation");
-			await waitFor(() => expect(clock.pending).toBe(1));
+			operation = null;
+			await prompt.changes.change("operation");
 			clock.flush();
+			await repliesShown();
 
-			await waitFor(() => expect(rs.notice).toBeNull());
-		},
-	);
-
-	it("hides the surface when a subsequent successful op clears the error (C18)", async () => {
-		const rs = await stateAfter(host, commandError("non_fast_forward"));
-
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, rs),
-			context: clockContext(),
+			expect(prompt.offers).toEqual(["Pull", "Force Push", "Cancel"]);
 		});
-		await screen.findByRole("alert");
 
-		await rs.pull("/repo");
+		it.each([
+			["rebase", aRebase()],
+			["merge", aMerge()],
+		] as const)(
+			"keeps a pull whose %s stopped up only while that operation is in progress",
+			async (stopped, inProgress) => {
+				let operation: Operation | null = inProgress;
+				host.answers("get_operation_state", () => operation);
+				host.seedResponse("git_pull", aPull({ outcome: aStopOf(stopped) }));
+				const remote = idleRemote();
+				await remote.pull("/repo");
+				const clock = new FakeScheduler();
+				await prompt.show(remote, clock);
+				expect(screen.getByRole("alert")).toBeVisible();
 
-		await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
-	});
-});
+				operation = null;
+				await prompt.changes.change("operation");
+				clock.flush();
+				await repliesShown();
 
-describe("PushRecoveryPrompt gate liveness", () => {
-	it("restores the recovery actions once the repo change clears the merge", async () => {
-		let op: Operation | null = aMerge();
-		host.answers("get_operation_state", () => op);
-		const clock = new FakeScheduler();
-		render(PushRecoveryPrompt, {
-			props: promptProps(
-				changes,
-				await stateAfter(host, commandError("non_fast_forward")),
-			),
-			context: clockContext(clock),
-		});
-		await screen.findByText("Dismiss");
-
-		op = null;
-		await changes.change("operation");
-		await waitFor(() => expect(clock.pending).toBe(1));
-		clock.flush();
-
-		expect(await screen.findByText("Force Push")).toBeInTheDocument();
-	});
-
-	it("admits one operation probe and one catch-up while events continue", async () => {
-		const scheduler = new FakeScheduler();
-		const first = host.holdNextReply("get_operation_state");
-		const catchUp = host.holdNextReply("get_operation_state");
-		render(PushRecoveryPrompt, {
-			props: promptProps(
-				changes,
-				await stateAfter(host, commandError("non_fast_forward")),
-			),
-			context: clockContext(scheduler),
-		});
-		await tick();
-
-		await changes.change("operation");
-		await changes.change("operation");
-		await changes.change("operation");
-		expect(host.sent("get_operation_state")).toHaveLength(1);
-
-		first.release(aMerge());
-		await waitFor(() => expect(scheduler.pending).toBe(1));
-		scheduler.advanceBy(200);
-
-		expect(host.sent("get_operation_state")).toHaveLength(2);
-		catchUp.release(null);
-	});
-});
-
-describe("PushRecoveryPrompt when the operation-state probe fails", () => {
-	it("offers no Force Push", async () => {
-		host.refuses(
-			"get_operation_state",
-			commandError("not_open", "repo closed"),
+				expect(remote.notice).toBeNull();
+			},
 		);
 
-		render(PushRecoveryPrompt, {
-			props: promptProps(
-				changes,
-				await stateAfter(host, commandError("non_fast_forward")),
-			),
-			context: clockContext(),
+		it("reads the operation once at a time and once more after a burst of changes", async () => {
+			const scheduler = new FakeScheduler();
+			const first = host.holdNextReply("get_operation_state");
+			const catchUp = host.holdNextReply("get_operation_state");
+			await prompt.showAfter(DIVERGED, { scheduler });
+
+			await prompt.changes.change("operation");
+			await prompt.changes.change("operation");
+			await prompt.changes.change("operation");
+			expect(host.sent("get_operation_state")).toHaveLength(1);
+
+			first.release(aMerge());
+			await waitFor(() => expect(scheduler.pending).toBe(1));
+			scheduler.advanceBy(200);
+
+			expect(host.sent("get_operation_state")).toHaveLength(2);
+			catchUp.release(null);
 		});
-
-		await screen.findByRole("alert");
-		expect(screen.queryByText("Force Push")).toBeNull();
-		expect(screen.getAllByRole("button")).toHaveLength(1);
-	});
-});
-
-describe("PushRecoveryPrompt defensive gate", () => {
-	it("shows a message, not recovery actions, when a diverged push fails mid-operation", async () => {
-		const rs = await stateAfter(host, commandError("non_fast_forward"));
-		host.seedResponse("get_operation_state", aRebase());
-
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, rs),
-			context: clockContext(),
-		});
-
-		await screen.findByRole("alert");
-		expect(screen.getByText("Dismiss")).toBeInTheDocument();
-		expect(screen.queryByText("Force Push")).toBeNull();
-		expect(screen.getAllByRole("button")).toHaveLength(1);
-	});
-});
-
-describe("PushRecoveryPrompt when a superseded probe resolves late", () => {
-	it("keeps the target the current probe reported", async () => {
-		const superseded = host.holdNextReply("get_push_target");
-		const current = host.holdNextReply("get_push_target");
-		const rs = await stateAfter(host, commandError("non_fast_forward"));
-		render(PushRecoveryPrompt, {
-			props: promptProps(changes, rs),
-			context: clockContext(),
-		});
-		await screen.findByRole("alert");
-
-		await failRemote(rs, host, {
-			kind: "push",
-			error: commandError("non_fast_forward", "a second push failed"),
-		});
-		current.release(aPushTarget("origin", "current-branch"));
-		await waitFor(() => {
-			expect(screen.getByRole("alert").textContent).toContain("current-branch");
-		});
-		superseded.release(aPushTarget("origin", "superseded-branch"));
-		await superseded.entered;
-		await tick();
-
-		expect(screen.getByRole("alert").textContent).toContain("current-branch");
-		expect(screen.getByRole("alert").textContent).not.toContain(
-			"superseded-branch",
-		);
 	});
 });

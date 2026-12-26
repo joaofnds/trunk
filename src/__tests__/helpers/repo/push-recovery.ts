@@ -1,14 +1,17 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { expect } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import PushRecoveryPrompt from "../../../components/repo/PushRecoveryPrompt.svelte";
 import type { CommandError } from "../../../lib/command-replies.js";
+import { itemAt } from "../../../lib/item-at.js";
 import type { RemoteOpKind } from "../../../lib/remote/remote-error.js";
 import type { RemoteState } from "../../../lib/remote/remote-state.svelte.js";
+import type { Scheduler } from "../../../lib/scheduler.js";
 import { clockContext } from "../clock-context.js";
-import type { FakeRepositoryChanges } from "../fake-repository-changes.svelte.js";
+import { FakeRepositoryChanges } from "../fake-repository-changes.svelte.js";
 import { aPushTarget } from "../git-names.js";
-import { aFailureOf, failRemote, idleRemote } from "../remote-state.js";
-import type { RepositoryReadHost } from "../repository-read-host.js";
+import { aPull } from "../pulled.js";
+import { failRemote, idleRemote } from "../remote-state.js";
+import { repliesShown } from "../replies-shown.js";
+import { RepositoryReadHost } from "../repository-read-host.js";
 
 export function commandError(
 	code: CommandError["code"],
@@ -17,67 +20,71 @@ export function commandError(
 	return { code, message };
 }
 
-export async function stateAfter(
-	host: RepositoryReadHost,
-	error: CommandError,
-	kind: RemoteOpKind = "push",
-): Promise<RemoteState> {
-	const rs = idleRemote();
-	await failRemote(rs, host, { kind, error });
+export const DIVERGED = commandError("non_fast_forward");
+export const NO_UPSTREAM = commandError("no_upstream");
 
-	return rs;
+interface Failed {
+	readonly kind?: RemoteOpKind;
+	readonly scheduler?: Scheduler;
 }
 
-export function promptProps(
-	changes: FakeRepositoryChanges,
-	rs: RemoteState,
-	overrides = {},
-) {
-	return {
-		repoPath: "/repo",
-		remoteState: rs,
-		changes,
-		...overrides,
-	};
-}
+/** The prompt over a repository whose `feature` branch pushes to `origin`,
+ *  where a force push is confirmed and lands. */
+export class ShownRecovery {
+	readonly changes = new FakeRepositoryChanges();
 
-export const REFUSAL = commandError(
-	"push_target_changed",
-	"You confirmed a force push of feature to origin, but it would now push main to origin. Nothing was pushed.",
-);
+	private constructor(readonly host: RepositoryReadHost) {}
 
-export async function refusedForcePush(
-	host: RepositoryReadHost,
-	changes: FakeRepositoryChanges,
-) {
-	const rs = await stateAfter(host, commandError("non_fast_forward"));
-	host.refuses("git_push_force", REFUSAL);
+	static untilTestEnds(): ShownRecovery {
+		const host = RepositoryReadHost.untilTestEnds();
+		host.seedResponse("get_operation_state", null);
+		host.seedResponse("get_push_target", aPushTarget("origin", "feature"));
+		host.accepts("git_push_force", "git_push_publish");
+		host.seedResponse("git_pull", aPull());
+		host.dialog.confirms();
 
-	render(PushRecoveryPrompt, {
-		props: promptProps(changes, rs),
-		context: clockContext(),
-	});
-	await fireEvent.click(await screen.findByText("Force Push"));
-	await waitFor(() => expect(rs.notice).toEqual(aFailureOf("push", REFUSAL)));
-}
+		return new ShownRecovery(host);
+	}
 
-export async function confirmationFor(
-	host: RepositoryReadHost,
-	changes: FakeRepositoryChanges,
-	branch: string,
-	remote = "origin",
-) {
-	host.seedResponse("get_push_target", aPushTarget(remote, branch));
+	/** Shows the prompt for `remoteState` and what the repository answers it. */
+	async show(remoteState: RemoteState, scheduler?: Scheduler): Promise<void> {
+		render(PushRecoveryPrompt, {
+			props: { repoPath: "/repo", remoteState, changes: this.changes },
+			context: clockContext(scheduler),
+		});
+		await repliesShown();
+	}
 
-	render(PushRecoveryPrompt, {
-		props: promptProps(
-			changes,
-			await stateAfter(host, commandError("non_fast_forward")),
-		),
-		context: clockContext(),
-	});
-	await fireEvent.click(await screen.findByText("Force Push"));
-	await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
+	async showAfter(
+		error: CommandError,
+		{ kind = "push", scheduler }: Failed = {},
+	): Promise<RemoteState> {
+		const remote = idleRemote();
+		await failRemote(remote, this.host, { kind, error });
+		await this.show(remote, scheduler);
 
-	return host.dialog.questions[0];
+		return remote;
+	}
+
+	async press(name: string): Promise<void> {
+		await fireEvent.click(screen.getByRole("button", { name }));
+		await repliesShown();
+	}
+
+	/** What the prompt offers to do about the failure it shows. */
+	get offers(): (string | undefined)[] {
+		return within(screen.getByRole("alert"))
+			.getAllByRole("button")
+			.map((button) => button.textContent?.trim());
+	}
+
+	/** What the dialog asks before `branch` is force pushed. */
+	async confirmationFor(branch: string): Promise<string> {
+		this.host.seedResponse("get_push_target", aPushTarget("origin", branch));
+		await this.showAfter(DIVERGED);
+
+		await this.press("Force Push");
+
+		return itemAt(this.host.dialog.questions, 0);
+	}
 }
