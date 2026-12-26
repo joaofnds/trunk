@@ -1,9 +1,6 @@
 <script lang="ts">
-import Check from "@lucide/svelte/icons/check";
 import CheckCheck from "@lucide/svelte/icons/check-check";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import CircleX from "@lucide/svelte/icons/circle-x";
-import Plus from "@lucide/svelte/icons/plus";
 import { codeText } from "../../lib/diff/code-surface.js";
 import { HeldRows } from "../../lib/diff/held-rows.svelte.js";
 import { lineEndTabStop } from "../../lib/diff/line-end.js";
@@ -23,10 +20,11 @@ import type { MergeSide } from "../../lib/merge/taken-lines.js";
 import { plural } from "../../lib/plural.js";
 import Button from "../../lib/ui/Button.svelte";
 import Chip from "../../lib/ui/Chip.svelte";
-import GutterGrip from "../../lib/ui/GutterGrip.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import { mountedRuns, rowsAndGaps } from "../../lib/virtual-window.js";
 import MergeConflictHeader from "./MergeConflictHeader.svelte";
+import MergeConflictLine from "./MergeConflictLine.svelte";
+import MergeLineNumber from "./MergeLineNumber.svelte";
 import MergeLineText from "./MergeLineText.svelte";
 
 interface Props {
@@ -66,13 +64,6 @@ const runs = $derived(
 );
 const top = $derived(runs[0]?.start ?? 0);
 const bottom = $derived(runs.at(-1)?.end ?? 0);
-
-function pressLine(line: SideLine, event: MouseEvent) {
-	// A key press that activates the control carries the modifiers held for
-	// something else.
-	const pointer = event.detail > 0;
-	resolution.toggleLine(line, pointer && event.shiftKey);
-}
 
 function keyOf(row: MergeSideRow): string {
 	return `${row.regionIdx}:${row.slot}`;
@@ -146,48 +137,6 @@ function hiddenLabel(count: number): string {
 	/>
 {/snippet}
 
-{#snippet conflictLine(row: MergeSideRow, line: SideLine, index: number)}
-	{@const taken = resolution.taken.has(line)}
-	<div
-		class="merge-line shrink-0 flex min-w-0"
-		data-conflict={row.regionIdx}
-		data-taken={taken || undefined}
-		style:height="{row.height}px"
-	>
-		<div class="source-gutter sticky left-0 z-1">
-			<GutterGrip
-				aria-pressed={taken}
-				aria-label={`${line.lineNum} ${line.text}`}
-				tooltip={taken
-					? "Remove this line from Output"
-					: "Take this line into Output"}
-				disabled={file.saving}
-				onclick={(e: MouseEvent) => pressLine(line, e)}
-			>
-				<span
-					class="line-no shrink-0 text-right pr-2 text-text-muted select-none"
-					>{line.lineNum}</span
-				>
-				<span class="w-5 shrink-0 flex justify-center">
-					{#if taken}
-						<span class="icon-taken"
-							><Check size={14} class="text-success" /></span
-						>
-						<span class="icon-remove"
-							><CircleX size={14} class="text-danger" /></span
-						>
-					{:else}
-						<span class="icon-add"
-							><Plus size={14} class="text-text-muted" /></span
-						>
-					{/if}
-				</span>
-			</GutterGrip>
-		</div>
-		{@render lineText(line, index)}
-	</div>
-{/snippet}
-
 {#snippet contextLine(row: MergeSideRow, line: SideLine, index: number)}
 	<div
 		tabindex="-1"
@@ -195,10 +144,8 @@ function hiddenLabel(count: number): string {
 		class="flex shrink-0 bg-transparent"
 		style:height="{row.height}px"
 	>
-		<span class="source-gutter sticky left-0 z-1 flex bg-bg">
-			<span class="line-no shrink-0 text-right pr-2 text-text-muted select-none"
-				>{line.lineNum}</span
-			>
+		<span class="sticky left-0 z-1 flex bg-bg">
+			<MergeLineNumber number={line.lineNum} />
 			<span class="w-5 shrink-0"></span>
 		</span>
 		{@render lineText(line, index)}
@@ -220,7 +167,9 @@ function hiddenLabel(count: number): string {
 	{:else if !line}
 		<div class="shrink-0" style:height="{row.height}px"></div>
 	{:else if row.type === "conflict-line"}
-		{@render conflictLine(row, line, index)}
+		<MergeConflictLine {row} {line} {resolution} disabled={file.saving}>
+			{@render lineText(line, index)}
+		</MergeConflictLine>
 	{:else}
 		{@render contextLine(row, line, index)}
 	{/if}
@@ -247,8 +196,7 @@ function hiddenLabel(count: number): string {
 	>
 		{#key file.open?.path}
 			<div aria-hidden="true" class="flex h-0 overflow-hidden">
-				<span class="line-no shrink-0"></span
-				><span class="w-5 shrink-0 mr-1"></span>
+				<MergeLineNumber /><span class="w-5 shrink-0 mr-1"></span>
 				<span
 					class="flex-1 min-w-0"
 					{@attach side === "ours" && rows.probe}
@@ -288,19 +236,6 @@ function hiddenLabel(count: number): string {
 .gap-row {
 	width: 100cqi;
 }
-.merge-line .source-gutter {
-	display: flex;
-	background-color: var(--color-bg);
-	background-image: linear-gradient(
-		var(--merge-line-faint),
-		var(--merge-line-faint)
-	);
-	box-shadow: inset 4px 0 var(--merge-rail-faint);
-}
-.merge-line[data-taken] .source-gutter {
-	background-image: linear-gradient(var(--merge-line-bg), var(--merge-line-bg));
-	box-shadow: inset 4px 0 var(--merge-source);
-}
 
 @container (max-width: 13rem) {
 	.take-side-name {
@@ -314,26 +249,6 @@ function hiddenLabel(count: number): string {
 	.take-all-icon {
 		display: inline-flex;
 	}
-}
-.merge-line .icon-add {
-	display: none;
-}
-.merge-line .source-gutter:is(:hover, :focus-within) .icon-add {
-	display: inline-flex;
-}
-
-.merge-line .icon-remove {
-	display: none;
-}
-.merge-line .source-gutter:is(:hover, :focus-within) .icon-taken {
-	display: none;
-}
-.merge-line .source-gutter:is(:hover, :focus-within) .icon-remove {
-	display: inline-flex;
-}
-
-.line-no {
-	width: calc(12 * var(--u));
 }
 
 .current-side {
@@ -352,12 +267,5 @@ function hiddenLabel(count: number): string {
 	--merge-line-faint: var(--color-merge-incoming-line-faint);
 	--merge-rail-faint: var(--color-merge-incoming-rail-faint);
 	--merge-word-bg: var(--color-merge-incoming-word);
-}
-
-.merge-line {
-	background: var(--merge-line-faint);
-}
-.merge-line[data-taken] {
-	background: var(--merge-line-bg);
 }
 </style>
