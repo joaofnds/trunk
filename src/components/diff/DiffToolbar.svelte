@@ -11,7 +11,6 @@ import type {
 	LayoutMode,
 	RenderMode,
 } from "../../lib/files/diff-modes.js";
-import { STATUS_BADGES } from "../../lib/files/status-badges.js";
 import type { BlameColumn } from "../../lib/history/blame-column.svelte.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
 import { isMarkdownPath } from "../../lib/markdown.js";
@@ -20,6 +19,7 @@ import type { StagingAction } from "../../lib/staging/working-tree-file.js";
 import Button from "../../lib/ui/Button.svelte";
 import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "../files/FilePathLabel.svelte";
+import StatusLetter from "../files/StatusLetter.svelte";
 import DiffFileActions from "./DiffFileActions.svelte";
 import DiffPager from "./DiffPager.svelte";
 import DiffViewControls from "./DiffViewControls.svelte";
@@ -70,9 +70,6 @@ let {
 	backLabel,
 }: Props = $props();
 
-const badge = $derived(
-	shown.status === null ? null : STATUS_BADGES[shown.status],
-);
 const markdown = $derived(shown.path !== null && isMarkdownPath(shown.path));
 const showsLines = $derived(!shown.file?.is_binary);
 
@@ -107,7 +104,7 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 		class={["toolbar", paged && "paged"]}
 		{@attach backLabel === null ? undefined : observeToolbarWidth}
 	>
-		<div class="file-identity">
+		<div class="file-identity" data-testid="diff-identity">
 			{#if backLabel !== null}
 				<Button
 					icon={compactBack}
@@ -125,15 +122,8 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 					{/if}
 				</Button>
 			{/if}
-			{#if badge !== null}
-				<span
-					data-testid="diff-status-badge"
-					class="status-badge"
-					title={badge.title}
-					style:color={badge.color}
-					style:background="color-mix(in oklch, {badge.color} 6%, transparent)"
-					>{badge.letter}</span
-				>
+			{#if shown.status !== null}
+				<StatusLetter status={shown.status} />
 			{/if}
 
 			<span class="filename">
@@ -297,19 +287,5 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 	font-size: var(--text-small);
 	color: var(--color-text);
 	text-align: left;
-}
-
-.status-badge {
-	flex-shrink: 0;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: calc(4 * var(--u));
-	height: calc(4 * var(--u));
-	border-radius: var(--radius);
-	font-family: var(--font-mono);
-	font-weight: var(--weight-semibold);
-	font-size: var(--text-caption);
-	line-height: var(--leading-none);
 }
 </style>

@@ -665,6 +665,6 @@ describe("DiffToolbar file header", () => {
 
 	it("shows no badge until a file is selected", () => {
 		render(DiffToolbar, { props: { ...baseProps, shown: NOTHING_SHOWN } });
-		expect(screen.queryByTestId("diff-status-badge")).toBeNull();
+		expect(screen.queryByTestId("status-letter")).toBeNull();
 	});
 });

@@ -152,7 +152,7 @@ describe("DiffPanel", () => {
 			selectedPath: pathKey("src/main.ts"),
 		});
 
-		expect(screen.queryByTestId("diff-status-badge")).toBeNull();
+		expect(screen.queryByTestId("status-letter")).toBeNull();
 	});
 
 	it("emphasizes the words a replacement changed", async () => {

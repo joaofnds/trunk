@@ -124,7 +124,7 @@ readonly change: CommitId | null, };
 
 export type FileStatus = { readonly path: string, readonly old_path: string | null, readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, readonly status: Change, };
 
-export type FolderThere = { readonly "kind": "listed", readonly name: string, readonly path: string, readonly repository: boolean, readonly entries: ReadonlyArray<EntryThere>, readonly dropped: number, } | { readonly "kind": "not_connected" } | { readonly "kind": "unavailable" } | { readonly "kind": "unreached", readonly reason: Unreached, readonly why: string, } | { readonly "kind": "failed", readonly why: string, };
+export type FolderThere = { readonly "kind": "listed", readonly name: string, readonly path: string, readonly repository: boolean, readonly entries: ReadonlyArray<EntryThere>, readonly dropped: number, } | NotAnswered;
 
 export type FollowedLines = { 
 /**
@@ -256,6 +256,8 @@ export type MergeSides = { readonly revision: string, readonly base_oid: ObjectI
 
 export type MergedSpan = { readonly start: number, readonly end: number, readonly syntax_class: string, readonly emphasized: boolean, };
 
+export type NotAnswered = { readonly "kind": "not_connected" } | { readonly "kind": "unavailable" } | { readonly "kind": "unreached", readonly reason: Unreached, readonly why: string, } | { readonly "kind": "failed", readonly why: string, };
+
 export type ObjectId = string & { readonly [kind]: "ObjectId" };
 
 export type OperationCommit = { readonly oid: CommitId, readonly summary: string, };
@@ -282,7 +284,7 @@ export type RebaseTodo = { readonly source: RebaseSource, readonly base_oid: Com
 
 export type RebaseTodoItem = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly message: string, readonly author_name: string, readonly author_timestamp: number, };
 
-export type Recent = { readonly "kind": "sharing", readonly repositories: ReadonlyArray<RepositoryThere>, readonly dropped: number, } | { readonly "kind": "not_connected" } | { readonly "kind": "unavailable" } | { readonly "kind": "unreached", readonly reason: Unreached, readonly why: string, } | { readonly "kind": "failed", readonly why: string, };
+export type Recent = { readonly "kind": "sharing", readonly repositories: ReadonlyArray<RepositoryThere>, readonly dropped: number, } | NotAnswered;
 
 export type RefLabel = { readonly name: string, readonly short_name: string, readonly ref_type: RefType, readonly is_head: boolean, readonly color_index: number, };
 

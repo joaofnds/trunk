@@ -43,7 +43,9 @@ describe("a file's diff in the rebase preview", () => {
 		await diff.entered;
 
 		expect(await screen.findByText("Loading diff…")).toBeVisible();
-		expect(screen.getByTestId("diff-status-badge")).toHaveTextContent("R");
+		expect(
+			within(screen.getByTestId("diff-identity")).getByTitle("Renamed"),
+		).toHaveTextContent("R");
 	});
 
 	it("shows the newest options when an earlier reload is read after it", async () => {

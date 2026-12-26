@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CommitHistory } from "../../__tests__/helpers/commit-history.js";
 import { insideInert } from "../../__tests__/helpers/inert.js";
@@ -51,7 +51,9 @@ describe("a commit file's diff", () => {
 		await diff.entered;
 
 		expect(await screen.findByText("Loading diff…")).toBeVisible();
-		expect(screen.getByTestId("diff-status-badge")).toHaveTextContent("R");
+		expect(
+			within(screen.getByTestId("diff-identity")).getByTitle("Renamed"),
+		).toHaveTextContent("R");
 	});
 
 	it("is timed by its path, its length and whether it shows the whole file", async () => {

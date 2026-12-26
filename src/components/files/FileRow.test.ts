@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
@@ -45,6 +45,15 @@ describe(FileRow, () => {
 		showFileRow({ isLoading: true });
 
 		expect(option().parentElement).toHaveClass("text-text-muted");
+	});
+
+	it("marks the file with its status letter, in the row's dim text while it loads", () => {
+		showFileRow({ isLoading: true });
+
+		const letter = within(option()).getByTestId("status-letter");
+		expect(letter).toHaveTextContent("M");
+		expect(letter).toHaveClass("text-text-muted");
+		expect(letter.style.color).toBe("");
 	});
 
 	it("states no level in a flat list", () => {

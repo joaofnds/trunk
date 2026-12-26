@@ -2,12 +2,12 @@
 import { treeIndent } from "../../lib/chrome-heights.js";
 import { filePathText } from "../../lib/files/file-path.js";
 import type { FilteredFile } from "../../lib/files/path-filter.js";
-import { STATUS_BADGES } from "../../lib/files/status-badges.js";
 import type { ReviewTally } from "../../lib/review/review-filter.js";
 import Row, { type RowRole } from "../../lib/ui/Row.svelte";
 import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
 import StageButton, { type RowStaging } from "./StageButton.svelte";
+import StatusLetter from "./StatusLetter.svelte";
 
 interface Props {
 	file: FilteredFile;
@@ -34,14 +34,6 @@ let {
 	selected,
 	commentTally,
 }: Props = $props();
-
-let badge = $derived(STATUS_BADGES[file.status]);
-
-let badgeBg = $derived(
-	isLoading
-		? "transparent"
-		: `color-mix(in oklch, ${badge.color} 6%, transparent)`,
-);
 
 function openMenu(e: MouseEvent) {
 	e.preventDefault();
@@ -71,12 +63,7 @@ function openMenu(e: MouseEvent) {
 	oncontextmenu={openMenu}
 	actions={staging && !isLoading ? action : undefined}
 >
-	<span
-		class="shrink-0 inline-flex items-center justify-center size-4 rounded font-mono font-semibold text-caption leading-none"
-		style:color={isLoading ? "var(--color-text-muted)" : badge.color}
-		style:background={badgeBg}
-		>{badge.letter}</span
-	>
+	<StatusLetter status={file.status} muted={isLoading} />
 
 	<FilePathLabel
 		path={filePathText(file.path, file.path_bytes)}
