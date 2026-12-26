@@ -1,4 +1,4 @@
-use trunk_git::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
+use trunk_git::operation::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
 
 use crate::common::context::TestContext;
 

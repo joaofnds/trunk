@@ -2,12 +2,12 @@ use std::process::Command;
 
 use git2::Repository;
 
-use crate::conflict_stop::ConflictStop;
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or, refusal, run};
-use crate::mid_operation::has_unmerged_paths;
-use crate::rebase_files::RebaseFiles;
-use crate::rebase_plan::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor};
+use crate::operation::conflict_stop::ConflictStop;
+use crate::operation::mid_operation::has_unmerged_paths;
+use crate::operation::rebase_files::RebaseFiles;
+use crate::operation::rebase_plan::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor};
 use crate::ref_name::RefName;
 use crate::write_gate;
 

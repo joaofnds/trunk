@@ -1,8 +1,8 @@
 use git2::RepositoryState;
 
 use super::*;
-use crate::conflict_stop::{ConflictStop, StoppedOperation};
 use crate::git_process::on_path;
+use crate::operation::conflict_stop::{ConflictStop, StoppedOperation};
 use crate::test_repo::histories::{diverged, diverged_on_one_file};
 use crate::test_repo::{TestRepository, stage_path};
 

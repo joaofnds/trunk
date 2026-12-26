@@ -1,5 +1,5 @@
 use super::*;
-use crate::conflict_stop::Outcome;
+use crate::operation::conflict_stop::Outcome;
 use crate::stash;
 use crate::test_repo::{by, commit_files, fixture, stage};
 

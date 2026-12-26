@@ -2,7 +2,7 @@ use std::path::Path;
 
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
-use trunk_git::conflict_stop::Outcome;
+use trunk_git::operation::conflict_stop::Outcome;
 use trunk_git::operation::in_progress::OperationKind;
 use trunk_git::operation::merge::MergeBeginResult;
 

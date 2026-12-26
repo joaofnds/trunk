@@ -1,6 +1,6 @@
-use trunk_git::conflict_stop::Outcome;
 use trunk_git::error::TrunkError;
 use trunk_git::operation::cherry_pick;
+use trunk_git::operation::conflict_stop::Outcome;
 use trunk_git::tag;
 use trunk_git::undo::{Undo, redo, undo};
 use trunk_lib::user_git;

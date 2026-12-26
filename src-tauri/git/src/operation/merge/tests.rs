@@ -2,7 +2,7 @@ use serde_json::json;
 
 use super::*;
 use crate::git_process::on_path;
-use crate::operation_heads::merge_heads;
+use crate::operation::heads::merge_heads;
 use crate::test_repo::histories::{diverged, diverged_on_one_file, feature_ahead, one_commit};
 use crate::test_repo::{TestRepository, git, stage};
 

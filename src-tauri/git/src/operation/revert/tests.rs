@@ -2,8 +2,8 @@ use git2::RepositoryState;
 
 use super::*;
 use crate::commit_id::CommitId;
-use crate::conflict_stop::StoppedOperation;
 use crate::git_process::on_path;
+use crate::operation::conflict_stop::StoppedOperation;
 use crate::test_repo::histories::{TwoCommits, on_a_branch_with_no_commit, two_commits};
 use crate::test_repo::{TestRepository, stage};
 

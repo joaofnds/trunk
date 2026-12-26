@@ -11,8 +11,8 @@ use super::source::{RebaseSource, ensure_rebase_source};
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or, refusal, run};
-use crate::rebase_files::RebaseFiles;
-use crate::rebase_plan::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor, RebasePlan};
+use crate::operation::rebase_files::RebaseFiles;
+use crate::operation::rebase_plan::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor, RebasePlan};
 use crate::write_gate;
 
 /// # Errors

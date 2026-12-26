@@ -4,9 +4,9 @@ use git2::{Commit, IndexEntry, Repository};
 
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
+use crate::operation::heads::{cherry_pick_head, merge_heads, rebase_head};
 use crate::operation::in_progress::{OperationKind, extract_merge_source};
 use crate::operation::prepared_message;
-use crate::operation_heads::{cherry_pick_head, merge_heads, rebase_head};
 use crate::{head, tree_entry};
 
 pub(super) fn current_label(

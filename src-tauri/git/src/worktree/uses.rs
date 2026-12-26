@@ -5,7 +5,7 @@ use git2::Repository;
 use super::read_lossy;
 use crate::error::TrunkError;
 use crate::git_file::read_trimmed;
-use crate::rebase_files::RebaseFiles;
+use crate::operation::rebase_files::RebaseFiles;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BranchUse {

@@ -9,8 +9,8 @@ use ts_rs::TS;
 
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
-use crate::mid_operation::has_unmerged_paths;
-use crate::rebase_files::RebaseFiles;
+use crate::operation::mid_operation::has_unmerged_paths;
+use crate::operation::rebase_files::RebaseFiles;
 
 /// How an operation that git carried out ended. One that git refused is an error.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]

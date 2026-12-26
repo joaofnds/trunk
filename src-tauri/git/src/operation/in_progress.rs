@@ -5,10 +5,11 @@ use ts_rs::TS;
 use crate::commit::summary;
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
+use crate::head;
+use crate::operation::heads;
 use crate::operation::prepared_message;
-use crate::rebase_files::RebaseFiles;
-pub use crate::rebase_files::RebaseProgress;
-use crate::{head, operation_heads};
+use crate::operation::rebase_files::RebaseFiles;
+pub use crate::operation::rebase_files::RebaseProgress;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum OperationKind {
@@ -95,10 +96,10 @@ impl Operation {
             OperationKind::Merge => merge_in_progress(repo).map(Some),
             OperationKind::Rebase => rebase_in_progress(repo),
             OperationKind::CherryPick => Ok(Some(Self::CherryPick {
-                commit: operation_heads::cherry_pick_head(repo)?.map(named),
+                commit: heads::cherry_pick_head(repo)?.map(named),
             })),
             OperationKind::Revert => Ok(Some(Self::Revert {
-                commit: operation_heads::revert_head(repo)?.map(named),
+                commit: heads::revert_head(repo)?.map(named),
             })),
         }
     }
@@ -147,7 +148,7 @@ fn named(commit: git2::Commit<'_>) -> OperationCommit {
 }
 
 fn merge_head_branch(repo: &Repository) -> Result<Option<String>, TrunkError> {
-    match operation_heads::merge_heads(repo)?.as_slice() {
+    match heads::merge_heads(repo)?.as_slice() {
         [merged] => branch_at(repo, *merged),
         _ => Ok(None),
     }

@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use git2::{Config, Repository};
 
 use crate::error::TrunkError;
-use crate::mid_operation::is_mid_operation;
+use crate::operation::mid_operation::is_mid_operation;
 use crate::remote_name::RemoteName;
 use crate::repository::shared_directory;
 use crate::setting;

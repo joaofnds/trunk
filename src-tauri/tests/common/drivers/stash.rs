@@ -1,7 +1,7 @@
 use crate::common::context::TestContext;
 use trunk_git::commit_id::CommitId;
-use trunk_git::conflict_stop::Outcome;
 use trunk_git::error::TrunkError;
+use trunk_git::operation::conflict_stop::Outcome;
 use trunk_git::stash::{self, Stash};
 
 impl TestContext {

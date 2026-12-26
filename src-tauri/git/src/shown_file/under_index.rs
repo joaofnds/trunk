@@ -5,7 +5,7 @@ use crate::diff::DiffRequestOptions;
 use crate::diff::renames::{Sides, paired_diff};
 use crate::error::TrunkError;
 use crate::head;
-use crate::operation_heads::merge_heads;
+use crate::operation::heads::merge_heads;
 
 pub(crate) fn commits_under_index(repo: &Repository) -> Result<Vec<Oid>, TrunkError> {
     let mut commits: Vec<Oid> = head::commit_id(repo)?

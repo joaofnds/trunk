@@ -8,10 +8,10 @@ use std::path::PathBuf;
 use git2::Repository;
 
 use crate::commit_id::CommitId;
-use crate::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
 use crate::error::{Code, TrunkError};
 use crate::git_path::git_path;
-use crate::mid_operation::has_unmerged_paths;
+use crate::operation::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
+use crate::operation::mid_operation::has_unmerged_paths;
 use crate::status::ChangedFile;
 use crate::write_gate;
 use apply::apply_keeping_staged;

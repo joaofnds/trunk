@@ -1,8 +1,8 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::commit_id::CommitId;
-use trunk_git::conflict_stop::Outcome;
 use trunk_git::error::TrunkError;
 use trunk_git::operation::cherry_pick;
+use trunk_git::operation::conflict_stop::Outcome;
 
 use super::on_repository;
 use crate::repo_path::RepoPath;

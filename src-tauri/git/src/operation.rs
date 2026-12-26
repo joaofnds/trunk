@@ -1,10 +1,16 @@
 pub mod cherry_pick;
 pub mod commit;
+pub mod conflict_stop;
+pub(crate) mod heads;
 pub mod in_progress;
 pub mod interactive_rebase;
 pub mod merge;
+mod message_comments;
+pub mod mid_operation;
 pub mod prepared_message;
 pub mod rebase;
+pub(crate) mod rebase_files;
+mod rebase_plan;
 pub mod reset;
 pub mod revert;
 pub mod sequencer;

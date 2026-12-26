@@ -4,12 +4,13 @@ use git2::{Commit, Repository};
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or, refusal, run};
 use crate::operation::commit;
+use crate::operation::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
+use crate::operation::heads;
 use crate::operation::in_progress::{OperationKind, applies_several_commits};
-use crate::{operation_heads, status, write_gate};
+use crate::{status, write_gate};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -173,8 +174,8 @@ impl Sequencer {
     /// The commit it is at, which git records from the start of the operation to its end.
     fn head(self, repo: &Repository) -> Result<Option<Commit<'_>>, TrunkError> {
         match self {
-            Self::CherryPick => operation_heads::cherry_pick_head(repo),
-            Self::Revert => operation_heads::revert_head(repo),
+            Self::CherryPick => heads::cherry_pick_head(repo),
+            Self::Revert => heads::revert_head(repo),
         }
     }
 

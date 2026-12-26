@@ -1,5 +1,6 @@
 use crate::error::TrunkError;
-use crate::{git_file, message_comments};
+use crate::git_file;
+use crate::operation::message_comments;
 
 /// The message git prepared for the commit that ends the operation in progress, without
 /// the list of conflicted files it ends with. `None` when it prepared none.

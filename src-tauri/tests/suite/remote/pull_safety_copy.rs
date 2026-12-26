@@ -1,8 +1,8 @@
 use std::path::Path;
 
-use trunk_git::conflict_stop::Outcome;
 use trunk_git::copy_after_pull::CopyAfterPull;
 use trunk_git::error::Code;
+use trunk_git::operation::conflict_stop::Outcome;
 use trunk_git::pull_safety::PullSafetyCopy;
 use trunk_git::test_repo::git;
 #[cfg(unix)]

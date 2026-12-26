@@ -6,8 +6,8 @@ use ts_rs::TS;
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::git_file::read_trimmed;
-use crate::message_comments::{without_conflict_list, without_squash_headings};
-use crate::rebase_plan::PlannedMessages;
+use crate::operation::message_comments::{without_conflict_list, without_squash_headings};
+use crate::operation::rebase_plan::PlannedMessages;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Backend {

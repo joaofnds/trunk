@@ -3,9 +3,9 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::commit_id::CommitId;
-use crate::conflict_stop::ConflictStop;
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or};
+use crate::operation::conflict_stop::ConflictStop;
 use crate::operation::prepared_message;
 use crate::operation::sequencer::Sequencer;
 use crate::{status, write_gate};

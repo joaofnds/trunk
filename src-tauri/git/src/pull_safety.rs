@@ -1,6 +1,6 @@
 use crate::error::TrunkError;
-use crate::mid_operation::has_unmerged_paths;
-use crate::rebase_files::RebaseFiles;
+use crate::operation::mid_operation::has_unmerged_paths;
+use crate::operation::rebase_files::RebaseFiles;
 use crate::stash;
 use crate::status::has_tracked_changes;
 

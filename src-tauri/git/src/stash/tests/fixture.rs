@@ -1,7 +1,7 @@
 use git2::StashFlags;
 
 use crate::commit_id::CommitId;
-use crate::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
+use crate::operation::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
 use crate::stash::{Stash, list, save_staged};
 use crate::test_repo::histories::one_commit;
 use crate::test_repo::{TestRepository, by, commit_files, stage};

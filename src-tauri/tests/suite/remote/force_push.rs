@@ -1,5 +1,5 @@
 use trunk_git::error::Code;
-use trunk_git::mid_operation::has_unmerged_paths;
+use trunk_git::operation::mid_operation::has_unmerged_paths;
 use trunk_git::test_repo::git;
 use trunk_lib::remote::confirmed_push::FORCE_PUSH_ARGS;
 

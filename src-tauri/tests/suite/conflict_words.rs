@@ -47,6 +47,6 @@ fn no_source_learns_of_a_conflict_from_gits_words() {
     assert_eq!(
         searching,
         Vec::<String>::new(),
-        "read trunk_git::conflict_stop instead"
+        "read trunk_git::operation::conflict_stop instead"
     );
 }

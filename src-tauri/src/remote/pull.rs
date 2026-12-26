@@ -2,9 +2,9 @@ mod safety_copy;
 
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, Runtime};
-use trunk_git::conflict_stop::{ConflictStop, Outcome};
 use trunk_git::copy_after_pull::CopyAfterPull;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::operation::conflict_stop::{ConflictStop, Outcome};
 use trunk_git::remote_name::RemoteName;
 use trunk_git::user_config::UserConfig;
 use trunk_git::write_gate::{self, Turn};
@@ -128,7 +128,7 @@ async fn finish_pull<R: Runtime>(
 ) -> Result<(), TrunkError> {
     mark_upstream_checked(command, session).await;
     let conflicted = command
-        .in_repository(|repo| trunk_git::mid_operation::has_unmerged_paths(repo))
+        .in_repository(|repo| trunk_git::operation::mid_operation::has_unmerged_paths(repo))
         .await?;
 
     let cache = command.app.state::<PublishedGraphs>();
