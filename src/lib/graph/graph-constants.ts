@@ -26,15 +26,3 @@ export const BADGE_HEIGHT = 4 * UNIT;
 export const BADGE_FONT_SIZE = 10;
 export const ICON_WIDTH = 10;
 export const ICON_GAP = 2;
-
-let graphInstanceCount = 0;
-
-/**
- * A number unique to one mounted commit graph, for scoping the ids of the SVG
- * definitions it references. Several repositories stay mounted at once and a
- * duplicated id resolves to the wrong one.
- */
-export function nextGraphInstanceId(): number {
-	graphInstanceCount += 1;
-	return graphInstanceCount;
-}

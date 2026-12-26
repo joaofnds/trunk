@@ -1,3 +1,7 @@
+<script lang="ts" module>
+let drawn = 0;
+</script>
+
 <script lang="ts">
 import { buildGraphData } from "../../lib/graph/active-lanes.js";
 import type { ColumnPans } from "../../lib/graph/column-pans.svelte.js";
@@ -5,7 +9,6 @@ import { graphBand, heldDotX } from "../../lib/graph/graph-band.js";
 import type { GraphColumns } from "../../lib/graph/graph-columns.svelte.js";
 import {
 	COLUMN_PADDING_X,
-	nextGraphInstanceId,
 	PILL_HEIGHT,
 	TABLE_INSET_X,
 } from "../../lib/graph/graph-constants.js";
@@ -59,9 +62,10 @@ const {
 }: Props = $props();
 
 /** Every open repository keeps its graph mounted, so an id used in two of
- *  them resolves to whichever came first. Counted rather than random, since
- *  the goldens compare the markup. */
-const scope = `g${nextGraphInstanceId()}`;
+ *  them resolves to whichever came first. `$props.id()` also counts the other
+ *  components that ask for one, and the goldens hold this number. */
+drawn += 1;
+const scope = `g${drawn}`;
 const HOVER_LINGER_MS = 50;
 
 const geometry = $derived(makePathContext(rowHeight));
