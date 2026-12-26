@@ -62,6 +62,18 @@ fn a_thread_whose_commit_was_collected_goes_stale() {
 }
 
 #[test]
+fn a_thread_whose_commit_was_collected_stays_stale() {
+    let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
+    objects::collect_the_object(&repo.ctx, snapshot);
+    repo.recompute_stale();
+
+    let changed = repo.recompute_stale();
+
+    assert_eq!(changed, 0);
+    assert!(repo.only_thread().stale);
+}
+
+#[test]
 fn a_thread_whose_commit_will_not_read_keeps_its_marker() {
     let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
     objects::make_the_object_unreadable(&repo.ctx, snapshot);

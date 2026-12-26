@@ -20,5 +20,6 @@ mod watch;
 mod watch_in_process;
 mod watch_locations;
 mod watch_removals;
+mod watch_rewrites;
 mod watch_stale;
 mod whole_file_threads;

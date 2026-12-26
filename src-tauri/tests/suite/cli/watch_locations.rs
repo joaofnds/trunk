@@ -1,28 +1,23 @@
+use serde_json::json;
 use trunk_git::commit_id::CommitId;
 use trunk_review::target::Target;
 use trunk_review::test_review::Comment;
 
-use crate::cli::fixtures::comments::add_comment;
-use crate::cli::fixtures::store::{repo_with_one_file, seed_reviews};
-use crate::cli::fixtures::threads::{seed_current_file_thread, seed_whole_file_thread};
-use crate::cli::fixtures::watch_child::WatchChild;
-use crate::common::context::TestContext;
+use crate::cli::fixtures::reviewed::Reviewed;
 
 #[test]
-fn watch_json_locates_a_current_file_thread_by_its_content_pin() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let watch = WatchChild::spawn_json(&ctx);
+fn a_comment_on_the_current_file_names_its_file_and_lines_and_repeats_the_code() {
+    let repo = Reviewed::new();
+    let watch = repo.watch_json();
 
-    seed_current_file_thread(&ctx, &published);
+    let thread = repo.comment_on_the_first_line();
 
-    let event = watch.next_event();
     assert_eq!(
-        event,
-        serde_json::json!({
+        watch.next_event(),
+        json!({
             "event": "thread_added",
-            "review": published,
-            "thread": event["thread"],
+            "review": repo.sent,
+            "thread": thread,
             "state": "open",
             "text": "this constant needs a name",
             "content_pin": {
@@ -37,23 +32,18 @@ fn watch_json_locates_a_current_file_thread_by_its_content_pin() {
 }
 
 #[test]
-fn watch_json_marks_a_whole_file_thread_and_leaves_out_the_file() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one\ntwo\nthree")
-        .with_commit("c1")
-        .build();
-    let (_, published) = seed_reviews(&ctx);
-    let watch = WatchChild::spawn_json(&ctx);
+fn a_comment_on_the_whole_file_leaves_out_the_code() {
+    let repo = Reviewed::new();
+    let watch = repo.watch_json();
 
-    seed_whole_file_thread(&ctx, &published);
+    let thread = repo.comment_on_the_whole_file();
 
-    let event = watch.next_event();
     assert_eq!(
-        event,
-        serde_json::json!({
+        watch.next_event(),
+        json!({
             "event": "thread_added",
-            "review": published,
-            "thread": event["thread"],
+            "review": repo.sent,
+            "thread": thread,
             "state": "open",
             "text": "split this file up",
             "content_pin": { "file_path": "a.txt", "start_line": 1, "end_line": 3 },
@@ -63,49 +53,38 @@ fn watch_json_marks_a_whole_file_thread_and_leaves_out_the_file() {
 }
 
 #[test]
-fn watch_json_names_only_the_commit_on_a_commit_level_thread() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let watch = WatchChild::spawn_json(&ctx);
+fn a_comment_on_a_commit_names_only_the_commit() {
+    let repo = Reviewed::new();
+    let watch = repo.watch_json();
+    let commit = CommitId::repeating('c');
 
-    let thread = add_comment(
-        &ctx,
-        &published,
-        Comment::saying("about the whole commit").on(Target::Commit(CommitId::repeating('c'))),
-        600,
-    );
+    let thread = repo.comment(Comment::saying("about the commit").on(Target::Commit(commit)));
 
     assert_eq!(
         watch.next_event(),
-        serde_json::json!({
+        json!({
             "event": "thread_added",
-            "review": published,
+            "review": repo.sent,
             "thread": thread,
             "state": "open",
-            "text": "about the whole commit",
-            "commit_oid": CommitId::repeating('c'),
+            "text": "about the commit",
+            "commit_oid": commit,
         }),
     );
 }
 
 #[test]
-fn watch_json_names_no_location_on_a_target_less_thread() {
-    let ctx = repo_with_one_file();
-    let (_, published) = seed_reviews(&ctx);
-    let watch = WatchChild::spawn_json(&ctx);
+fn a_comment_on_nothing_names_no_location() {
+    let repo = Reviewed::new();
+    let watch = repo.watch_json();
 
-    let thread = add_comment(
-        &ctx,
-        &published,
-        Comment::saying("about nothing in particular"),
-        600,
-    );
+    let thread = repo.comment(Comment::saying("about nothing in particular"));
 
     assert_eq!(
         watch.next_event(),
-        serde_json::json!({
+        json!({
             "event": "thread_added",
-            "review": published,
+            "review": repo.sent,
             "thread": thread,
             "state": "open",
             "text": "about nothing in particular",

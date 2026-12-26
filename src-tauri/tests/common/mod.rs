@@ -9,4 +9,3 @@ pub(crate) mod process;
 pub(crate) mod rendered_threads;
 #[cfg(unix)]
 pub(crate) mod serve;
-pub(crate) mod snapshots;
