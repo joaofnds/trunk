@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { itemAt } from "../src/lib/item-at.js";
 import { repositoryFiles } from "./repository-files.js";
 
 const RECORDS =
@@ -14,10 +15,12 @@ export function currentDocuments(): string[] {
 }
 
 export function missingFilesNamedIn(document: string): string[] {
-	return Array.from(readFileSync(document, "utf8").matchAll(QUOTED_PATH))
-		.map(([, path]) => path)
-		.filter(
-			(path) =>
-				!FILES.some((file) => file === path || file.endsWith(`/${path}`)),
-		);
+	const named = Array.from(
+		readFileSync(document, "utf8").matchAll(QUOTED_PATH),
+		(quoted) => itemAt(quoted, 1),
+	);
+
+	return named.filter(
+		(path) => !FILES.some((file) => file === path || file.endsWith(`/${path}`)),
+	);
 }

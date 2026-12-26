@@ -60,7 +60,7 @@ const READY = "trunk-drive:ready";
 const REPLY = "trunk-drive:reply";
 const HEARD = "trunk-drive:heard";
 
-interface DriveHooks {
+export interface DriveHooks {
 	run(id: number, expression: string): Promise<void>;
 	until(expression: string): Promise<unknown>;
 	click(target: Target): Promise<void>;

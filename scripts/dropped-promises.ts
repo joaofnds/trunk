@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
+import { itemAt } from "../src/lib/item-at.js";
 import { lintReport } from "./biome/lint-report.js";
 import { codeOf } from "./frontend-sources.js";
 
@@ -34,7 +35,8 @@ export function droppedPromises(
 			}))
 			.filter(({ script }) => script.endsWith(SCRIPT))
 			.map(({ script, line }) => {
-				const statement = code.get(script)?.split("\n")[line - 1].trim();
+				const lines = code.get(script)?.split("\n") ?? [];
+				const statement = itemAt(lines, line - 1).trim();
 
 				return `${script.replace(SCRIPT, ".svelte")}: ${statement}`;
 			});

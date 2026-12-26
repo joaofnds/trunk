@@ -1,4 +1,5 @@
 import type { GraphResponse } from "../../../src/lib/command-replies.js";
+import { itemAt } from "../../../src/lib/item-at.js";
 import type { TauriFake } from "../fakes/index.js";
 import { HeldCommands } from "./held-commands.js";
 import type { EventHandler } from "./host-client.js";
@@ -311,7 +312,7 @@ function refusal(error: unknown): string {
 }
 
 function pluginOf(cmd: SentCommand): string {
-	return cmd.slice("plugin:".length).split("|")[0];
+	return itemAt(cmd.slice("plugin:".length).split("|"), 0);
 }
 
 function commandOf(cmd: SentCommand): string {

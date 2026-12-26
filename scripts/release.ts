@@ -10,26 +10,38 @@ export function currentVersion(tauriConfContents: string): string {
 }
 
 // Anchored so a trailing shell metacharacter or extra segment ("1.0.0foo",
-// `1.0.0"; rm -rf ~`) fails the match instead of producing a NaN component
-// that Number-based comparison silently treats as "greater". A version
-// matching this shape is also safe to splice into the justfile's `git commit`
-// and `git tag` arguments unquoted, since it can hold no shell metacharacter.
-const VERSION_SHAPE = /^\d+\.\d+\.\d+$/;
+// `1.0.0"; rm -rf ~`) fails the match. A version matching this shape is safe to
+// splice into the justfile's `git commit` and `git tag` arguments unquoted, since
+// it can hold no shell metacharacter.
+const VERSION_SHAPE = /^(\d+)\.(\d+)\.(\d+)$/;
 
-function requireVersionShape(version: string): void {
-	if (!VERSION_SHAPE.test(version)) {
-		throw new ReleaseError(`"${version}" is not a valid x.y.z version`);
-	}
+interface Version {
+	readonly major: number;
+	readonly minor: number;
+	readonly patch: number;
 }
 
-function parts(version: string): number[] {
-	return version.split(".").map(Number);
+function versionOf(version: string): Version {
+	const numbers = VERSION_SHAPE.exec(version);
+	if (!numbers) {
+		throw new ReleaseError(`"${version}" is not a valid x.y.z version`);
+	}
+
+	return {
+		major: Number(numbers[1]),
+		minor: Number(numbers[2]),
+		patch: Number(numbers[3]),
+	};
 }
 
 function order(a: string, b: string): number {
-	const [a1, a2, a3] = parts(a);
-	const [b1, b2, b3] = parts(b);
-	return a1 - b1 || a2 - b2 || a3 - b3;
+	const left = versionOf(a);
+	const right = versionOf(b);
+	return (
+		left.major - right.major ||
+		left.minor - right.minor ||
+		left.patch - right.patch
+	);
 }
 
 // The manifest can fall behind the tags, and a version checked against it alone
@@ -54,7 +66,6 @@ export function requireIncrement({
 	readonly current: string;
 	readonly next: string;
 }): void {
-	requireVersionShape(next);
 	if (order(next, current) <= 0) {
 		throw new ReleaseError(
 			`${next} is not greater than the current version ${current}`,
@@ -134,9 +145,7 @@ export function nextVersion({
 	readonly baseline: string;
 	readonly level: string;
 }): string {
-	requireVersionShape(baseline);
-
-	const [major, minor, patch] = parts(baseline);
+	const { major, minor, patch } = versionOf(baseline);
 
 	switch (level) {
 		case "major":

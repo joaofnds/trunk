@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
 import { readFileSync } from "node:fs";
+import { itemAt, lastItem } from "../src/lib/item-at.js";
 import type { PerfSample } from "../src/lib/perf.js";
 import { groupSamples } from "../src/lib/perf-stats.js";
 
@@ -31,18 +32,17 @@ function describe(attrs: PerfSample["attrs"]): string {
 }
 
 function table(rows: readonly (readonly string[])[]): string {
-	const widths = rows[0].map((_, column) =>
-		Math.max(...rows.map((row) => row[column].length)),
+	const widths = itemAt(rows, 0).map((_, column) =>
+		Math.max(...rows.map((row) => itemAt(row, column).length)),
 	);
 
 	return rows
 		.map((row) =>
 			row
-				.map((cell, column) =>
-					column === 0
-						? cell.padEnd(widths[column])
-						: cell.padStart(widths[column]),
-				)
+				.map((cell, column) => {
+					const width = itemAt(widths, column);
+					return column === 0 ? cell.padEnd(width) : cell.padStart(width);
+				})
 				.join("  "),
 		)
 		.join("\n");
@@ -67,8 +67,7 @@ if (samples.length === 0) {
 }
 
 const groups = groupSamples(samples);
-const span =
-	samples.length > 1 ? samples[samples.length - 1].at - samples[0].at : 0;
+const span = lastItem(samples).at - itemAt(samples, 0).at;
 
 console.log(
 	`${samples.length} samples over ${(span / 1000).toFixed(1)}s from ${file}\n`,

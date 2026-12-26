@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { itemAt } from "../../src/lib/item-at.js";
 
 const RULE = /([^{}]+)\{([^{}]*)\}/g;
 const COMMENT = /\/\*[\s\S]*?\*\//g;
@@ -23,8 +24,8 @@ export class Stylesheet {
 
 	rule(selector: string): Rule {
 		const declarations = Array.from(this.css.matchAll(RULE))
-			.filter(([, selectors]) => listed(selectors).includes(selector))
-			.flatMap(([, , body]) => body.split(";"))
+			.filter((rule) => listed(itemAt(rule, 1)).includes(selector))
+			.flatMap((rule) => itemAt(rule, 2).split(";"))
 			.map((declaration) => declaration.trim().split(/:\s+/));
 
 		return {

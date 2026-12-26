@@ -40,6 +40,15 @@ describe("drive.ts", () => {
 		});
 	});
 
+	it("asks for the command to invoke", async () => {
+		const ended = await runDrive("/nowhere", "invoke");
+
+		expect(ended).toEqual({
+			code: 2,
+			stderr: "invoke takes more than 0 arguments\n",
+		});
+	});
+
 	it("fails with a code of its own when a command has words left over", async () => {
 		const ended = await runDrive("/nowhere", "alert", "now");
 

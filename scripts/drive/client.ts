@@ -1,5 +1,6 @@
 import { createConnection } from "node:net";
 import { join } from "node:path";
+import type { DriveHooks } from "../../src/drive.js";
 import type { Scope, Target } from "../../src/drive-gestures.js";
 import type { Point } from "../../src/drive-points.js";
 import type { TextSpan } from "../../src/drive-text.js";
@@ -49,8 +50,9 @@ type Reply<Value> =
 	| { readonly ok: true; readonly value: Value }
 	| { readonly ok: false; readonly error: string };
 
-type Hooks = Window["__trunkDrive"];
-type Answer<Name extends keyof Hooks> = Awaited<ReturnType<Hooks[Name]>>;
+type Answer<Name extends keyof DriveHooks> = Awaited<
+	ReturnType<DriveHooks[Name]>
+>;
 
 /** The alert showing over the window. */
 interface Alert {
@@ -108,9 +110,9 @@ export class Instance {
 	 * failure names the call, because the server's own timeout, for a page that
 	 * never became ready, names nothing.
 	 */
-	async hook<Name extends keyof Hooks>(
+	async hook<Name extends keyof DriveHooks>(
 		name: Name,
-		...args: Parameters<Hooks[Name]>
+		...args: Parameters<DriveHooks[Name]>
 	): Promise<Answer<Name>> {
 		const call = args.map((arg) => JSON.stringify(arg)).join(", ");
 		try {

@@ -1,3 +1,4 @@
+import { itemAt } from "../../src/lib/item-at.js";
 import { faded, mixed, type Oklch } from "./oklch.js";
 import { listed, withoutComments } from "./stylesheet.js";
 
@@ -15,7 +16,10 @@ export class Palette {
 		this.tokens = new Map(
 			Array.from(
 				withoutComments(css).matchAll(DECLARATION),
-				([, name, value]) => [name, value.trim()],
+				(declaration): [string, string] => [
+					itemAt(declaration, 1),
+					itemAt(declaration, 2).trim(),
+				],
 			),
 		);
 	}
@@ -26,8 +30,11 @@ export class Palette {
 			return this.color(this.valueOf(expression));
 		}
 
-		const [, name, content] = CALL.exec(expression) ?? [];
-		switch (name) {
+		const call = CALL.exec(expression);
+		if (!call) throw unresolved(expression);
+
+		const content = itemAt(call, 2);
+		switch (call[1]) {
 			case "var":
 				return this.color(content);
 			case "oklch":
@@ -41,7 +48,7 @@ export class Palette {
 
 	/** `expression` is a token's name or the `var()` that reads it. */
 	number(expression: string): number {
-		const [, token = expression] = READ.exec(expression) ?? [];
+		const token = READ.exec(expression)?.[1] ?? expression;
 		const value = Number(this.valueOf(token));
 		if (Number.isNaN(value)) throw new Error(`${token} is not a number`);
 
@@ -56,21 +63,22 @@ export class Palette {
 	}
 
 	private mix(content: string): Oklch {
-		const [space, share, other] = listed(content);
-		const [, first, percent] = SHARE.exec(share) ?? [];
-		if (space !== "in oklch" || first === undefined) {
+		const [space, share = "", other = ""] = listed(content);
+		const weighted = SHARE.exec(share);
+		if (space !== "in oklch" || !weighted) {
 			throw unresolved(`color-mix(${content})`);
 		}
 
-		const color = this.color(first);
-		if (other === "transparent") return faded(color, Number(percent) / 100);
+		const color = this.color(itemAt(weighted, 1));
+		const fraction = Number(weighted[2]) / 100;
+		if (other === "transparent") return faded(color, fraction);
 
 		const second = this.color(other);
 		if (color.alpha < 1 || second.alpha < 1) {
 			throw unresolved(`color-mix(${content})`);
 		}
 
-		return mixed(color, second, Number(percent) / 100);
+		return mixed(color, second, fraction);
 	}
 }
 

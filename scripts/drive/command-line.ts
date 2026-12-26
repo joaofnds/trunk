@@ -1,36 +1,50 @@
 import { resolve } from "node:path";
 import type { Scope } from "../../src/drive-gestures.js";
+import { itemAt } from "../../src/lib/item-at.js";
 import type { Click, Held } from "./mouse.js";
 
 export class UsageError extends Error {}
 
 export type Options = Scope & Click;
 
-type Read = (value: string) => Options;
+interface Option {
+	readonly takesValue: boolean;
+	readonly read: (value: string) => Options;
+}
 
-const VALUED: Readonly<Record<string, Read>> = {
-	"--in": (within) => ({ within }),
-	"--with": (modifiers) => ({ held: heldThrough(modifiers) }),
-	"--times": (times) => ({ times: number(times) }),
-};
-const ALONE: Readonly<Record<string, Options>> = {
-	"--starting": { starting: true },
-	"--middle": { button: "middle" },
-};
+const OPTIONS: ReadonlyMap<string, Option> = new Map<string, Option>([
+	["--in", { takesValue: true, read: (within) => ({ within }) }],
+	[
+		"--with",
+		{
+			takesValue: true,
+			read: (modifiers) => ({ held: heldThrough(modifiers) }),
+		},
+	],
+	[
+		"--times",
+		{ takesValue: true, read: (times) => ({ times: number(times) }) },
+	],
+	["--starting", { takesValue: false, read: () => ({ starting: true }) }],
+	["--middle", { takesValue: false, read: () => ({ button: "middle" }) }],
+]);
 
 const FINDS = ["--in", "--starting"];
 
-const GESTURES: Readonly<
-	Record<string, { words: number; options: readonly string[] }>
-> = {
-	click: { words: 2, options: [...FINDS, "--with", "--times", "--middle"] },
-	hover: { words: 2, options: FINDS },
-	context: { words: 2, options: FINDS },
-	drag: { words: 4, options: [...FINDS, "--with"] },
-	scroll: { words: 4, options: FINDS },
-	select: { words: 2, options: ["--in"] },
-	type: { words: 3, options: FINDS },
-};
+interface Gesture {
+	readonly words: number;
+	readonly options: readonly string[];
+}
+
+const GESTURES: ReadonlyMap<string, Gesture> = new Map<string, Gesture>([
+	["click", { words: 2, options: [...FINDS, "--with", "--times", "--middle"] }],
+	["hover", { words: 2, options: FINDS }],
+	["context", { words: 2, options: FINDS }],
+	["drag", { words: 4, options: [...FINDS, "--with"] }],
+	["scroll", { words: 4, options: FINDS }],
+	["select", { words: 2, options: ["--in"] }],
+	["type", { words: 3, options: FINDS }],
+]);
 
 export interface CommandLine {
 	readonly verb: string | undefined;
@@ -40,10 +54,7 @@ export interface CommandLine {
 
 export function parse(args: readonly string[]): CommandLine {
 	const [verb, ...rest] = args;
-	const gesture =
-		verb !== undefined && Object.hasOwn(GESTURES, verb)
-			? GESTURES[verb]
-			: undefined;
+	const gesture = verb === undefined ? undefined : GESTURES.get(verb);
 	if (!gesture) return { verb, words: rest, options: {} };
 
 	const words = rest.slice(0, gesture.words);
@@ -65,42 +76,39 @@ function optionsIn(
 ): Options {
 	let options: Options = {};
 	for (let at = 0; at < words.length; at++) {
-		const option = words[at];
-		if (!allowed.includes(option)) {
+		const word = itemAt(words, at);
+		const option = allowed.includes(word) ? OPTIONS.get(word) : undefined;
+		if (!option) {
 			throw new UsageError(
-				`${verb} does not take "${option}" there; quote a name or text that holds spaces, and end with any of ${allowed.join(", ")}`,
+				`${verb} does not take "${word}" there; quote a name or text that holds spaces, and end with any of ${allowed.join(", ")}`,
 			);
 		}
 
-		if (Object.hasOwn(ALONE, option)) {
-			options = { ...options, ...ALONE[option] };
-			continue;
-		}
-
-		at++;
+		if (option.takesValue) at++;
 		const value = words[at];
-		if (value === undefined) throw new UsageError(`${option} takes a value`);
+		if (value === undefined) throw new UsageError(`${word} takes a value`);
 
-		options = { ...options, ...VALUED[option](value) };
+		options = { ...options, ...option.read(value) };
 	}
 	return options;
 }
 
-const MODIFIERS: Readonly<Record<string, keyof Held>> = {
-	Meta: "meta",
-	Shift: "shift",
-	Ctrl: "ctrl",
-	Alt: "alt",
-};
+const MODIFIERS: ReadonlyMap<string, keyof Held> = new Map<string, keyof Held>([
+	["Meta", "meta"],
+	["Shift", "shift"],
+	["Ctrl", "ctrl"],
+	["Alt", "alt"],
+]);
 
 function heldThrough(modifiers: string): Held {
 	return Object.fromEntries(
 		modifiers.split("+").map((name) => {
-			if (!Object.hasOwn(MODIFIERS, name)) {
+			const modifier = MODIFIERS.get(name);
+			if (modifier === undefined) {
 				throw new UsageError(`"${name}" is not Meta, Shift, Ctrl or Alt`);
 			}
 
-			return [MODIFIERS[name], true];
+			return [modifier, true];
 		}),
 	);
 }

@@ -1,0 +1,12 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"noUncheckedIndexedAccess": true
+	},
+	"include": ["*.ts", "scripts/**/*"],
+	"exclude": [
+		"node_modules",
+		"scripts/**/*.test.ts",
+		"scripts/biome/__fixtures__"
+	]
+}

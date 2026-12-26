@@ -1,6 +1,8 @@
 export function descendantsOf(table: string, root: number): string[] {
 	const rows = table.split("\n").flatMap((line) => {
-		const [pid, ppid] = line.trim().split(/\s+/, 2).map(Number);
+		const words = line.trim().split(/\s+/, 2);
+		const pid = Number(words[0]);
+		const ppid = Number(words[1]);
 		return Number.isInteger(pid) && Number.isInteger(ppid)
 			? [{ pid, ppid, line: line.trim() }]
 			: [];

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { itemAt } from "../src/lib/item-at.js";
 import { repositoryFiles } from "./repository-files.js";
 
 const CODE =
@@ -29,7 +30,7 @@ export function wordsInCode(): Set<string> {
 
 export function namesIn(text: string): string[] {
 	const names = Array.from(text.replace(FENCED, "").matchAll(QUOTED_NAME))
-		.flatMap(([, quoted]) => quoted.match(WORD) ?? [])
+		.flatMap((quoted) => itemAt(quoted, 1).match(WORD) ?? [])
 		.filter((word) => NAME.test(word));
 
 	return Array.from(new Set(names));

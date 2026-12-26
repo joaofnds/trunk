@@ -4,6 +4,7 @@ import net from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import tls from "node:tls";
+import { itemAt } from "../../../src/lib/item-at.js";
 import { writeAccounts } from "./accounts.js";
 import { cliBinary } from "./host-environment.js";
 import { isRunning } from "./processes.js";
@@ -237,7 +238,7 @@ export class Tailnet {
 		const secured = new tls.TLSSocket(socket, {
 			isServer: true,
 			SNICallback: (name, greet) => {
-				const machine = name.split(".")[0];
+				const machine = machineIn(name);
 				const sign = this.signs.get(machine);
 				if (machine === "unreachable" || sign === "not-answering") {
 					greet(new Error(`${machine} is not answering`));
@@ -250,8 +251,7 @@ export class Tailnet {
 		});
 		secured.on("error", () => {});
 		secured.once("secure", () => {
-			const machine = secured.servername || "";
-			this.forward(machine.split(".")[0], secured);
+			this.forward(machineIn(secured.servername || ""), secured);
 		});
 	}
 
@@ -435,4 +435,9 @@ function requireStream<T>(stream: T | null): T {
 	if (!stream) throw new Error("the Trunk was spawned without piped stdio");
 
 	return stream;
+}
+
+/** The machine's own name in the full one the tailnet gives it. */
+function machineIn(name: string): string {
+	return itemAt(name.split("."), 0);
 }

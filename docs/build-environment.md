@@ -128,11 +128,13 @@ drops below 13.3.
 `tsconfig.shipped.json` holds shipped code to the JavaScript library of that
 WebKit, `ES2023`, so `just svelte-check` refuses `Map.groupBy` or a method on an
 iterator, which a Mac on 13.3 lacks. Tests and scripts run on Node and may use both.
-It also types an entry read by index or key as possibly missing. Where the code knows
-the entry is there, read it with `itemAt` from `src/lib/item-at.ts`, which throws and
-names the index.
 Raise its `lib` when the floor rises. It does not cover browser features, which
 TypeScript lists without the release that brought them.
+
+That file and `tsconfig.scripts.json`, which covers the scripts, also type an entry
+read by index or key as possibly missing. Where the code knows the entry is there,
+read it with `itemAt` from `src/lib/item-at.ts`, which throws and names the index. A
+test keeps the looser type, since a wrong index there fails the test that made it.
 
 ## macOS Gatekeeper can stall every fresh binary
 

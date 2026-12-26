@@ -198,7 +198,7 @@ fix:
     git ls-files --cached --others --exclude-standard -z '*.ts' '*.js' '*.mjs' '*.svelte' | perl -0ne 'chomp; print "$_\0" if -e' | xargs -0 bunx biome check --write --formatter-enabled=false --linter-enabled=false
     bunx biome format --write .
 
-# Type check everything, then what ships against the features the oldest supported Safari has
+# Type check everything, what ships against the oldest supported Safari, and the scripts
 svelte-check:
     bun run check
 

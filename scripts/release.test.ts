@@ -62,6 +62,12 @@ describe("requireIncrement", () => {
 		).toThrowError(new ReleaseError('"1.0.0foo" is not a valid x.y.z version'));
 	});
 
+	it("rejects a current version nothing can be compared with", () => {
+		expect(() =>
+			requireIncrement({ current: "0.44", next: "1.0.0" }),
+		).toThrowError(new ReleaseError('"0.44" is not a valid x.y.z version'));
+	});
+
 	it("rejects a version with too few segments", () => {
 		expect(() =>
 			requireIncrement({ current: "0.44.0", next: "0.44" }),

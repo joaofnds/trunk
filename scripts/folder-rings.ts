@@ -1,5 +1,6 @@
 import { dirname, join } from "node:path/posix";
 import ts from "typescript";
+import { itemAt } from "../src/lib/item-at.js";
 import { codeOf, sourcesUnder } from "./frontend-sources.js";
 
 interface FileImport {
@@ -62,7 +63,7 @@ function importsBetweenFolders(imports: readonly FileImport[]): FolderImports {
 }
 
 function folderOf(path: string): string {
-	return path.split("/")[0].replace(/\.js$/, ".ts");
+	return itemAt(path.split("/"), 0).replace(/\.js$/, ".ts");
 }
 
 function leads(

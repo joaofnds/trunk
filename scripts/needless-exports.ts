@@ -1,3 +1,5 @@
+import { itemAt } from "../src/lib/item-at.js";
+
 const COMMENT = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g;
 const NAME = /[A-Za-z_$][\w$]*/g;
 const EXPORTED =
@@ -13,9 +15,9 @@ export function needlessExports(
 	const filesNaming = countFilesByName(code.map((file) => file.code));
 
 	return code.flatMap((file) =>
-		Array.from(file.code.matchAll(EXPORTED))
-			.filter(([, name]) => filesNaming.get(name) === 1)
-			.map(([, name]) => `${file.path} exports ${name}`),
+		Array.from(file.code.matchAll(EXPORTED), (found) => itemAt(found, 1))
+			.filter((name) => filesNaming.get(name) === 1)
+			.map((name) => `${file.path} exports ${name}`),
 	);
 }
 

@@ -1,5 +1,7 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { rmSync } from "node:fs";
+import { inspect } from "node:util";
+import { itemAt } from "../../src/lib/item-at.js";
 import type { Instance } from "./client.js";
 import { type Launch, launch, pidOf, relaunch } from "./launch.js";
 
@@ -42,16 +44,8 @@ export async function driveScenario(
 		process.exitCode = 1;
 	} finally {
 		quitting = Date.now() / 1000;
-		const quits = await Promise.allSettled(
-			instances.map((instance) => instance.request({ op: "quit" })),
-		);
+		await Promise.all(instances.map(quit));
 		activations.process.kill();
-		for (const [i, quit] of quits.entries()) {
-			if (quit.status === "fulfilled") continue;
-
-			console.error(`${instances[i].dir} did not quit: ${quit.reason}`);
-			process.exitCode = 1;
-		}
 	}
 
 	const activated = activatedAmong(activations.lines, pids);
@@ -71,6 +65,15 @@ export async function driveScenario(
 		rmSync(instance.dir, { recursive: true, force: true });
 	}
 	rmSync(work, { recursive: true, force: true });
+}
+
+async function quit(instance: Instance): Promise<void> {
+	try {
+		await instance.request({ op: "quit" });
+	} catch (error) {
+		console.error(`${instance.dir} did not quit: ${inspect(error)}`);
+		process.exitCode = 1;
+	}
 }
 
 export function gitLog(repo: string): string[] {
@@ -123,5 +126,5 @@ function activatedAmong(
 	lines: readonly string[],
 	pids: readonly string[],
 ): string[] {
-	return lines.filter((line) => pids.includes(line.split(" ")[1]));
+	return lines.filter((line) => pids.includes(itemAt(line.split(" "), 1)));
 }

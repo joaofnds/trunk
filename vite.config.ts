@@ -20,7 +20,7 @@ const classicStartup: Plugin = {
 			// Vite puts even an IIFE entry in a module script in the head.
 			const entry = Array.from(
 				html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g),
-			).find((script) => script[1].endsWith(`/${chunk.fileName}`));
+			).find((script) => script[1]?.endsWith(`/${chunk.fileName}`));
 			if (!entry) throw new Error("Missing production entry script");
 
 			return {
@@ -31,15 +31,10 @@ const classicStartup: Plugin = {
 	},
 };
 
-const driveStandIns = new Map(
-	[
-		["@tauri-apps/plugin-dialog", "./src/drive-dialog.ts"],
-		["@tauri-apps/plugin-opener", "./src/drive-opener.ts"],
-	].map(([plugin, standIn]) => [
-		plugin,
-		fileURLToPath(new URL(standIn, import.meta.url)),
-	]),
-);
+const driveStandIns = new Map([
+	["@tauri-apps/plugin-dialog", pathOf("./src/drive-dialog.ts")],
+	["@tauri-apps/plugin-opener", pathOf("./src/drive-opener.ts")],
+]);
 const standInForPlugins: Plugin = {
 	name: "drive-stand-ins",
 	apply: "build",
@@ -49,6 +44,11 @@ const standInForPlugins: Plugin = {
 		return standIn && standIn !== importer ? standIn : null;
 	},
 };
+
+function pathOf(file: string): string {
+	return fileURLToPath(new URL(file, import.meta.url));
+}
+
 const driveBuild = env.VITE_TRUNK_DRIVE === "1";
 
 export default defineConfig({
