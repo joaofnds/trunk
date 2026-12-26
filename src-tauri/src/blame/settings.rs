@@ -27,7 +27,7 @@ const NAMING_FILES: [&str; 2] = ["blame.ignorerevsfile", "mailmap.file"];
 impl BlameSettings {
     pub(super) fn read(dir: &Path) -> Result<Self, TrunkError> {
         let repo = Repository::open(dir)?;
-        let config = UserConfig::read(dir, READ_BY_BLAME, Code::BlameError)?;
+        let config = UserConfig::read(&repo, READ_BY_BLAME, Code::BlameError)?;
         let root = repo.workdir().unwrap_or_else(|| repo.path());
 
         let mut files = vec![
@@ -39,7 +39,7 @@ impl BlameSettings {
         for name in NAMING_FILES {
             if config.is_set(name) {
                 files.extend(
-                    paths(dir, name)?
+                    paths(&repo, name)?
                         .iter()
                         .map(|path| content(&root.join(path))),
                 );
@@ -60,8 +60,8 @@ fn content(path: &Path) -> Content {
     Oid::hash_object(ObjectType::Blob, &bytes).map_err(|_| ErrorKind::Other)
 }
 
-fn paths(dir: &Path, name: &str) -> Result<Vec<String>, TrunkError> {
-    let output = UserGit::in_dir(dir)
+fn paths(repo: &Repository, name: &str) -> Result<Vec<String>, TrunkError> {
+    let output = UserGit::in_repository(repo)
         .args(["config", "--null", "--type=path", "--get-all", name])
         .output()
         .map_err(|e| TrunkError::new(Code::BlameError, e.to_string()))?;

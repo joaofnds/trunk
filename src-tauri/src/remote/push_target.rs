@@ -77,7 +77,7 @@ impl PushTarget {
 
 pub(super) fn push_config(repo: &git2::Repository) -> Result<UserConfig, TrunkError> {
     UserConfig::read(
-        repo.workdir().unwrap_or_else(|| repo.path()),
+        repo,
         r"^(branch\..*\.(pushremote|remote|merge)|remote\.pushdefault|push\.default|remote\.origin\.url)$",
         Code::GitError,
     )

@@ -175,7 +175,7 @@ struct PullConfig {
 impl PullConfig {
     fn read(repo: &git2::Repository) -> Result<Self, TrunkError> {
         let config = UserConfig::read(
-            repo.workdir().unwrap_or_else(|| repo.path()),
+            repo,
             r"^(pull\.ff|rebase\.autostash|merge\.autostash)$",
             Code::RemoteError,
         )?;

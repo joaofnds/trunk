@@ -4,7 +4,7 @@ use trunk_lib::remote::PullStrategy;
 use crate::common::context::TestContext;
 use crate::remote::fixtures::divergence::{pushed, upstream_changes_file_txt};
 use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, track_upstream};
-use crate::remote::fixtures::repo::{read, set_config, write};
+use crate::remote::fixtures::repo::{move_working_tree_out, read, set_config, write};
 use crate::remote::fixtures::safety_copy::stash_names;
 
 fn diverged_apart() -> TestContext {
@@ -183,6 +183,17 @@ fn pull_rebases_when_the_repository_asks_pulls_to_rebase() {
 fn pull_refuses_to_merge_when_the_repository_allows_only_fast_forwards() {
     let ctx = diverged_apart();
     set_config(&ctx, &[("pull.ff", "only")]);
+
+    ctx.remote().pull(None).unwrap_err();
+
+    assert_eq!(head_parents(&ctx), ["Initial commit"]);
+}
+
+#[test]
+fn pull_refuses_to_merge_past_fast_forwards_only_where_the_working_tree_is_elsewhere() {
+    let ctx = diverged_apart();
+    set_config(&ctx, &[("pull.ff", "only")]);
+    move_working_tree_out(&ctx, &["file.txt", "notes.txt"]);
 
     ctx.remote().pull(None).unwrap_err();
 

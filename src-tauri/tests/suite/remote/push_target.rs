@@ -6,7 +6,7 @@ use trunk_lib::remote::PushTarget;
 use crate::common::context::TestContext;
 use crate::remote::fixtures::names::{branch_named, remote_named};
 use crate::remote::fixtures::remote::track_upstream;
-use crate::remote::fixtures::repo::{repo_on_main, set_config};
+use crate::remote::fixtures::repo::{move_working_tree_out, repo_on_main, set_config};
 
 #[test]
 fn the_configured_remotes_are_named_whole() {
@@ -74,6 +74,17 @@ fn push_target_falls_back_to_origin() {
     let target = PushTarget::read(&ctx.repo()).unwrap();
 
     assert_eq!(target.remote, Some(remote_named("origin")));
+}
+
+#[test]
+fn push_target_reads_the_repository_whose_working_tree_is_elsewhere() {
+    let ctx = repo_on_main();
+    set_config(&ctx, &[("branch.main.pushRemote", "mirror")]);
+    move_working_tree_out(&ctx, &["file.txt"]);
+
+    let target = PushTarget::read(&ctx.repo()).unwrap();
+
+    assert_eq!(target.remote, Some(remote_named("mirror")));
 }
 
 #[test]

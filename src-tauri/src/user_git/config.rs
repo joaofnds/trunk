@@ -1,5 +1,4 @@
-use std::path::Path;
-
+use git2::Repository;
 use trunk_git::error::{Code, TrunkError};
 
 use super::{UserGit, refusal};
@@ -11,12 +10,8 @@ pub(crate) struct UserConfig(Vec<(String, Option<String>)>);
 
 impl UserConfig {
     /// Reads the entries whose names match `pattern`, an extended regular expression.
-    pub(crate) fn read(
-        dir: impl AsRef<Path>,
-        pattern: &str,
-        code: Code,
-    ) -> Result<Self, TrunkError> {
-        let output = UserGit::in_dir(dir)
+    pub(crate) fn read(repo: &Repository, pattern: &str, code: Code) -> Result<Self, TrunkError> {
+        let output = UserGit::in_repository(repo)
             .args(["config", "--null", "--get-regexp", pattern])
             .output()
             .map_err(|e| TrunkError::new(code, e.to_string()))?;
