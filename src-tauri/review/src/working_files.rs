@@ -65,3 +65,6 @@ fn add(index: &mut git2::Index, path: &Path) -> Result<(), TrunkError> {
         added => Ok(added?),
     }
 }
+
+#[cfg(test)]
+mod tests;

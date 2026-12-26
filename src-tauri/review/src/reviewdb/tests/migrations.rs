@@ -1,0 +1,384 @@
+use crate::channel::Channel;
+use crate::delivery::Delivery;
+use crate::reviewdb::drafts::{self, Draft};
+use crate::reviewdb::ids::{ReviewId, ThreadId};
+use crate::reviewdb::stale;
+use crate::snapshot::SnapshotKind;
+use crate::submission::submit;
+use crate::target::Scope;
+use crate::{reviewdb, snapshot_pins};
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::Code;
+
+use crate::reviewdb::tests::fixtures::anchored_threads::a_diff_thread_on;
+use crate::reviewdb::tests::fixtures::comments::{
+    draft, full_file_submission, member, reply_from, submission,
+};
+use crate::reviewdb::tests::fixtures::earlier_schema::upgraded_from_v8;
+use crate::reviewdb::tests::fixtures::review_schema;
+use crate::reviewdb::tests::fixtures::stored::{seen, shown_threads};
+use crate::test_context::TestContext;
+
+/// A frozen snapshot of the v1 DDL that later rungs read, written directly so
+/// this test proves the migration is additive against a REAL v1 store rather
+/// than one this build already upgraded on the way in.
+const V1_SNAPSHOT: &str = r"
+CREATE TABLE reviews (
+    id         TEXT PRIMARY KEY,
+    repo_path  TEXT    NOT NULL,
+    title      TEXT    NOT NULL,
+    published  INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE threads (
+    id          TEXT PRIMARY KEY,
+    review_id   TEXT    NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+    body        TEXT    NOT NULL,
+    channel     TEXT    NOT NULL CHECK (channel IN ('human', 'agent')),
+    state       TEXT    NOT NULL DEFAULT 'open'
+                CHECK (state IN ('open', 'addressed', 'done', 'dismissed')),
+    stale       INTEGER NOT NULL DEFAULT 0,
+    anchor_kind TEXT    NOT NULL CHECK (anchor_kind IN ('diff', 'commit', 'none')),
+    commit_oid  TEXT,
+    file_path   TEXT,
+    source      TEXT CHECK (source IS NULL OR source IN ('Diff', 'FullFile')),
+    side        TEXT CHECK (side IS NULL OR side IN ('Old', 'New')),
+    start_line  INTEGER,
+    end_line    INTEGER,
+    excerpt     TEXT,
+    created_at  INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL
+);
+
+CREATE TABLE review_commits (
+    review_id TEXT    NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+    oid       TEXT    NOT NULL,
+    position  INTEGER NOT NULL,
+    PRIMARY KEY (review_id, oid)
+);
+
+CREATE TABLE drafts (
+    repo_path   TEXT PRIMARY KEY,
+    body        TEXT    NOT NULL,
+    anchor_kind TEXT    NOT NULL CHECK (anchor_kind IN ('diff', 'commit', 'none')),
+    commit_oid  TEXT,
+    file_path   TEXT,
+    source      TEXT CHECK (source IS NULL OR source IN ('Diff', 'FullFile')),
+    side        TEXT CHECK (side IS NULL OR side IN ('Old', 'New')),
+    start_line  INTEGER,
+    end_line    INTEGER,
+    updated_at  INTEGER NOT NULL
+);
+
+CREATE TABLE repo_snapshots (
+    repo_path            TEXT PRIMARY KEY,
+    working_tree_snapshot TEXT,
+    index_snapshot        TEXT,
+    updated_at            INTEGER NOT NULL
+);
+
+PRAGMA user_version = 1;
+";
+
+#[test]
+fn a_migrated_store_accepts_the_current_file_anchor_kind() {
+    let ctx = TestContext::new_empty();
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+
+    let kinds: String = store
+        .read(|conn| {
+            conn.query_row(
+                "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'threads'",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|e| trunk_git::error::TrunkError::new(Code::Store, e.to_string()))
+        })
+        .unwrap();
+
+    assert!(
+        kinds.contains("current_file"),
+        "the anchor_kind CHECK must admit a current-file thread, or every insert is refused",
+    );
+}
+
+#[test]
+fn the_v8_rebuild_keeps_the_replies_hanging_off_a_thread() {
+    let ctx = TestContext::new_empty();
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+
+    let thread_id = {
+        let store = reviewdb::open(ctx.data_dir()).unwrap();
+        let id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
+        store
+            .write(|tx| {
+                reviewdb::replies::add(
+                    tx,
+                    &canonical,
+                    &id,
+                    "a reply",
+                    Channel::Human,
+                    Delivery::Send,
+                    1_001,
+                )
+            })
+            .unwrap();
+        id
+    };
+
+    {
+        let conn = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
+        review_schema::undo_steps_after(&conn, 10);
+        conn.execute_batch(
+            "ALTER TABLE threads DROP COLUMN pin_block;
+             ALTER TABLE threads DROP COLUMN pin_ordinal;
+             ALTER TABLE threads DROP COLUMN resolved_start_line;
+             DROP TABLE thread_history;
+             DROP TABLE minted_snapshots;
+             DROP TABLE legacy_snapshot_candidates;
+             PRAGMA user_version = 7;",
+        )
+        .unwrap();
+    }
+
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+
+    let threads = shown_threads(&store, &canonical);
+    let thread = threads
+        .iter()
+        .find(|t| t.thread.id == thread_id)
+        .expect("the thread");
+    assert_eq!(
+        thread.replies.len(),
+        1,
+        "a schema rebuild must not cascade every reply out of the store",
+    );
+}
+
+#[test]
+fn a_thread_saved_before_whole_file_comments_reads_back_as_about_its_lines() {
+    let ctx = TestContext::new_empty();
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+    submit(
+        &store,
+        &canonical,
+        full_file_submission("a\nb\nc", 1, 3, Scope::Lines),
+        1_000,
+    )
+    .unwrap();
+    drop(store);
+    let conn = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
+    review_schema::undo_steps_after(&conn, 12);
+    conn.execute_batch("PRAGMA user_version = 12;").unwrap();
+    drop(conn);
+
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+    let threads = shown_threads(&store, &canonical);
+
+    assert!(!threads[0].thread.target.is_whole_file());
+}
+
+mod from_v1 {
+    use std::path::Path;
+
+    use super::*;
+    use crate::reviewdb::tests::fixtures::comments::human_reply;
+
+    const REPO: &str = "/repo";
+
+    fn migrated() -> (tempfile::TempDir, reviewdb::Store) {
+        let dir = tempfile::tempdir().unwrap();
+        let v1 = rusqlite::Connection::open(dir.path().join(reviewdb::DB_FILE)).unwrap();
+        v1.execute_batch(V1_SNAPSHOT).unwrap();
+        v1.execute_batch(
+            "INSERT INTO reviews (id, repo_path, title, published, created_at, updated_at)
+             VALUES ('REVIEW01', '/repo', 'title', 0, 1000, 1000);
+             INSERT INTO threads (id, review_id, body, channel, anchor_kind, created_at, updated_at)
+             VALUES ('THREAD01', 'REVIEW01', 'pre-existing', 'human', 'none', 1000, 1000);
+             INSERT INTO review_commits (review_id, oid, position)
+             VALUES ('REVIEW01', 'dddddddddddddddddddddddddddddddddddddddd', 0);",
+        )
+        .unwrap();
+        drop(v1);
+
+        let store = reviewdb::open(dir.path()).unwrap();
+        (dir, store)
+    }
+
+    #[test]
+    fn the_store_reaches_the_current_version() {
+        let (_dir, store) = migrated();
+
+        let version = store.read(reviewdb::schema::user_version).unwrap();
+
+        assert_eq!(version, reviewdb::schema::CURRENT_VERSION);
+    }
+
+    #[test]
+    fn a_review_survives() {
+        let (_dir, store) = migrated();
+
+        let reviews = store
+            .read(|c| reviewdb::reviews::list(c, Path::new(REPO)))
+            .unwrap();
+
+        assert_eq!(reviews.len(), 1);
+        assert_eq!(reviews[0].id, ReviewId::from("REVIEW01"));
+    }
+
+    #[test]
+    fn a_commit_survives_without_a_subject() {
+        let (_dir, store) = migrated();
+
+        let commits = store
+            .read(|c| reviewdb::commits::list(c, &ReviewId::from("REVIEW01")))
+            .unwrap();
+
+        assert_eq!(commits, [member(CommitId::repeating('d'), "")]);
+    }
+
+    #[test]
+    fn a_thread_takes_replies() {
+        let (_dir, store) = migrated();
+
+        let thread = ThreadId::from("THREAD01");
+        let reply = human_reply(&store, Path::new(REPO), &thread, "a v2 reply");
+
+        let replies = store
+            .read(|c| {
+                reviewdb::replies::list_for_threads(
+                    c,
+                    std::slice::from_ref(&thread),
+                    Channel::Human,
+                )
+            })
+            .unwrap();
+        assert_eq!(replies[&thread].len(), 1);
+        assert_eq!(replies[&thread][0].id, reply);
+    }
+}
+
+#[test]
+fn an_agent_reply_saved_before_unread_signalling_reads_seen() {
+    let ctx = TestContext::new_empty();
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
+    let reply_id = reply_from(&store, &canonical, &thread_id, Channel::Agent);
+    drop(store);
+    let conn = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
+    review_schema::undo_steps_after(&conn, 14);
+    conn.execute_batch("PRAGMA user_version = 14;").unwrap();
+    drop(conn);
+
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+
+    assert!(seen(&store, &thread_id, &reply_id));
+}
+
+/// An earlier, unreleased build stamped `user_version = 5` for a different
+/// table. A store it migrated must still work: without a reconciling step the
+/// ladder skips v5 and every snapshot write fails on a missing table.
+#[test]
+fn a_store_from_the_earlier_v5_is_reconciled() {
+    let ctx = TestContext::new_empty();
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+
+    reviewdb::open(ctx.data_dir()).unwrap();
+    {
+        let conn = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
+        review_schema::undo_steps_after(&conn, 10);
+        conn.execute_batch(
+            "DROP TABLE snapshot_pins;
+             CREATE TABLE unanchored_pins (
+                 repo_path TEXT NOT NULL, oid TEXT NOT NULL, seen_at INTEGER NOT NULL,
+                 PRIMARY KEY (repo_path, oid));
+             ALTER TABLE threads DROP COLUMN pin_block;
+             ALTER TABLE threads DROP COLUMN pin_ordinal;
+             ALTER TABLE threads DROP COLUMN resolved_start_line;
+             DROP TABLE thread_history;
+             DROP TABLE minted_snapshots;
+             DROP TABLE legacy_snapshot_candidates;
+             PRAGMA user_version = 5;",
+        )
+        .unwrap();
+    }
+
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+
+    std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
+    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000)
+        .expect("a store from the earlier v5 must still take a comment");
+}
+
+#[test]
+fn a_store_newer_than_the_current_version_is_still_refused() {
+    let ctx = TestContext::new_empty();
+
+    reviewdb::open(ctx.data_dir()).unwrap();
+    {
+        let conn = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
+        conn.execute_batch(&format!(
+            "PRAGMA user_version = {};",
+            reviewdb::schema::CURRENT_VERSION + 1
+        ))
+        .unwrap();
+    }
+
+    let err = reviewdb::open(ctx.data_dir()).unwrap_err();
+    assert_eq!(
+        err.code,
+        Code::StoreNewer,
+        "a truly newer store must be refused"
+    );
+
+    let conn = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
+    let version: i64 = conn
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .unwrap();
+    assert_eq!(
+        version,
+        reviewdb::schema::CURRENT_VERSION + 1,
+        "a refused store must be left untouched"
+    );
+}
+
+#[test]
+fn a_store_with_many_anchors_on_one_snapshot_upgrades() {
+    let ctx = TestContext::builder()
+        .with_file("a.txt", "one")
+        .with_commit("c1")
+        .build();
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let store = reviewdb::open(ctx.data_dir()).unwrap();
+    std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
+    let shared = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(shared), 1_001).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(shared), 1_002).unwrap();
+    let drafted = Draft {
+        commit_oid: Some(shared),
+        ..draft("half typed")
+    };
+    drafts::autosave(&store, &canonical, &drafted, 1_003).unwrap();
+    let elsewhere = canonical.join("elsewhere");
+    drafts::autosave(&store, &elsewhere, &draft("on no commit"), 1_004).unwrap();
+
+    let store = upgraded_from_v8(&ctx, store);
+
+    std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
+    stale::recompute(&store, &canonical).unwrap();
+    let threads = store
+        .read(|conn| {
+            let review_id = reviewdb::reviews::active(conn, &canonical)?.unwrap();
+            reviewdb::threads::list_for_review(conn, &review_id, Channel::Human)
+        })
+        .unwrap();
+    assert_eq!(threads.len(), 2);
+    assert!(
+        threads.iter().all(|t| t.stale),
+        "both threads on the shared snapshot describe superseded code",
+    );
+}

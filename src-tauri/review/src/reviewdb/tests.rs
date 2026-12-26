@@ -1,3 +1,28 @@
+mod access;
+mod archive;
+mod batch;
+mod commits;
+mod current_file;
+mod deleting;
+mod derived_state;
+mod document;
+mod drafts;
+mod editing;
+mod events;
+mod excerpts;
+mod fixtures;
+mod history;
+mod last_action;
+mod migrations;
+mod pins;
+mod replies;
+mod reviews;
+mod revision;
+mod snapshots;
+mod staleness;
+mod threads;
+mod transitions;
+
 use super::test_store::{count_reviews, insert_review};
 use super::*;
 use tempfile::TempDir;

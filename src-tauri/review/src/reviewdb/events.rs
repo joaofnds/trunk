@@ -11,7 +11,7 @@
 
 mod caller;
 mod doorbell;
-#[cfg(feature = "test-util")]
+#[cfg(any(test, feature = "test-util"))]
 mod sync;
 
 pub use doorbell::ring;
@@ -41,9 +41,9 @@ pub struct StoreEvents {
     stop: Arc<AtomicBool>,
     socket_path: PathBuf,
     thread: Option<std::thread::JoinHandle<()>>,
-    #[cfg(feature = "test-util")]
+    #[cfg(any(test, feature = "test-util"))]
     synced: mpsc::Receiver<()>,
-    #[cfg(feature = "test-util")]
+    #[cfg(any(test, feature = "test-util"))]
     last_revision: Arc<Mutex<Option<i64>>>,
 }
 
@@ -96,10 +96,10 @@ pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
         .map_err(|e| TrunkError::new(Code::Watch, e.to_string()))?;
 
     let last_revision = Arc::new(Mutex::new(super::revision(&conn).ok()));
-    #[cfg(feature = "test-util")]
+    #[cfg(any(test, feature = "test-util"))]
     let baseline = Arc::clone(&last_revision);
     let (sender, receiver) = mpsc::channel();
-    #[cfg(feature = "test-util")]
+    #[cfg(any(test, feature = "test-util"))]
     let (synced_tx, synced) = mpsc::channel();
     let stop = Arc::new(AtomicBool::new(false));
 
@@ -109,7 +109,7 @@ pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
         stop: Arc::clone(&stop),
         last_revision,
         events: sender,
-        #[cfg(feature = "test-util")]
+        #[cfg(any(test, feature = "test-util"))]
         synced: synced_tx,
     };
     let thread = std::thread::spawn(move || listening.run());
@@ -119,9 +119,9 @@ pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
         stop,
         socket_path,
         thread: Some(thread),
-        #[cfg(feature = "test-util")]
+        #[cfg(any(test, feature = "test-util"))]
         synced,
-        #[cfg(feature = "test-util")]
+        #[cfg(any(test, feature = "test-util"))]
         last_revision: baseline,
     })
 }
@@ -132,7 +132,7 @@ struct Listening {
     stop: Arc<AtomicBool>,
     last_revision: Arc<Mutex<Option<i64>>>,
     events: mpsc::Sender<StoreEvent>,
-    #[cfg(feature = "test-util")]
+    #[cfg(any(test, feature = "test-util"))]
     synced: mpsc::Sender<()>,
 }
 
@@ -145,7 +145,7 @@ impl Listening {
 
             match caller::identify(&mut stream) {
                 Caller::Barrier => {
-                    #[cfg(feature = "test-util")]
+                    #[cfg(any(test, feature = "test-util"))]
                     let _ = self.synced.send(());
                 }
                 Caller::Doorbell => {

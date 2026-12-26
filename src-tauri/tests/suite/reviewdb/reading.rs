@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::Code;
@@ -7,10 +7,8 @@ use trunk_review::reviewdb::{self, Store};
 use trunk_review::submission::submit;
 
 use crate::common::context::TestContext;
+use crate::common::review_comments::comment_on;
 use crate::review_driver::ReviewContents;
-use crate::reviewdb::fixtures::anchored_threads::a_diff_thread_on;
-use crate::reviewdb::fixtures::comments::submission;
-use crate::reviewdb::fixtures::stored::only_review;
 
 fn a_commit() -> (TestContext, Store, PathBuf) {
     let ctx = TestContext::builder()
@@ -27,16 +25,19 @@ fn head(ctx: &TestContext) -> CommitId {
     ctx.repo().head().unwrap().target().unwrap().into()
 }
 
+fn the_active_review(store: &Store, repo: &Path) -> ReviewId {
+    store
+        .read(|conn| reviewdb::reviews::active(conn, repo))
+        .unwrap()
+        .unwrap()
+}
+
 fn a_review_left_for_another(ctx: &TestContext, store: &Store) -> (ReviewId, ReviewId) {
     let canonical = ctx.repo_path().canonicalize().unwrap();
-    submit(store, &canonical, a_diff_thread_on(head(ctx)), 1_000).unwrap();
-    let left = only_review(store, &canonical).id;
+    submit(store, &canonical, comment_on(head(ctx)), 1_000).unwrap();
+    let left = the_active_review(store, &canonical);
     let active = store
-        .write(|tx| {
-            let id = reviewdb::reviews::create(tx, &canonical, 0)?;
-            reviewdb::reviews::set_active(tx, &canonical, &id)?;
-            Ok(id)
-        })
+        .write(|tx| reviewdb::reviews::create_active(tx, &canonical, 0))
         .unwrap();
 
     (left, active)
@@ -71,14 +72,14 @@ mod every_review {
     #[test]
     fn the_active_one_comes_with_its_comments_and_their_commits() {
         let (ctx, store, canonical) = a_commit();
-        submit(&store, &canonical, a_diff_thread_on(head(&ctx)), 1_000).unwrap();
+        submit(&store, &canonical, comment_on(head(&ctx)), 1_000).unwrap();
         let driver = ctx.review();
 
         let read = driver.read_reviews().unwrap();
 
         let active = read.active.unwrap();
         assert_eq!(active.review_id, read.reviews[0].id);
-        assert_eq!(comments(&active), ["about the fetched commit"]);
+        assert_eq!(comments(&active), ["about the commit"]);
         assert_eq!(commits(&active), ["the commit under review"]);
     }
 
@@ -109,7 +110,7 @@ mod one_review {
         let read = driver.read_review(&left).unwrap();
 
         assert_eq!(read.review_id, left);
-        assert_eq!(comments(&read), ["about the fetched commit"]);
+        assert_eq!(comments(&read), ["about the commit"]);
         assert_eq!(commits(&read), ["the commit under review"]);
     }
 
@@ -117,8 +118,14 @@ mod one_review {
     fn one_of_another_repository_is_not_found() {
         let (ctx, store, canonical) = a_commit();
         let elsewhere = canonical.join("elsewhere");
-        submit(&store, &elsewhere, submission("private"), 1_000).unwrap();
-        let theirs = only_review(&store, &elsewhere).id;
+        submit(
+            &store,
+            &elsewhere,
+            comment_on(CommitId::repeating('a')),
+            1_000,
+        )
+        .unwrap();
+        let theirs = the_active_review(&store, &elsewhere);
         let driver = ctx.review();
 
         let refused = driver.read_review(&theirs).unwrap_err();

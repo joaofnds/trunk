@@ -164,7 +164,6 @@ trunk-git = { path = "git", features = ["test-util"] }
 trunk-review = { path = "review", features = ["test-util"] }
 trunk-watch = { path = "watch", features = ["test-util"] }
 rusqlite = { workspace = true }
-socket2 = { workspace = true }
 criterion = { version = "0.8", features = ["html_reports"] }
 
 [[bench]]

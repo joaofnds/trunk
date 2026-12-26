@@ -6500,7 +6500,6 @@ dependencies = [
  "sha2",
  "signal-hook-registry",
  "similar",
- "socket2",
  "syn 2.0.119",
  "syntect",
  "tauri",
