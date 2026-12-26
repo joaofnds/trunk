@@ -19,8 +19,7 @@ impl Signature {
         Self::on(commit, &commit.author())
     }
 
-    #[must_use]
-    pub fn of_committer(commit: &git2::Commit<'_>) -> Self {
+    fn of_committer(commit: &git2::Commit<'_>) -> Self {
         Self::on(commit, &commit.committer())
     }
 

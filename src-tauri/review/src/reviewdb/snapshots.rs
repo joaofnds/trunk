@@ -17,8 +17,7 @@ pub struct RepoSnapshots {
 }
 
 impl RepoSnapshots {
-    #[must_use]
-    pub const fn for_kind(&self, kind: SnapshotKind) -> Option<CommitId> {
+    pub(crate) const fn for_kind(&self, kind: SnapshotKind) -> Option<CommitId> {
         match kind {
             SnapshotKind::Workdir => self.working_tree_snapshot,
             SnapshotKind::Index => self.index_snapshot,

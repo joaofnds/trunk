@@ -38,8 +38,7 @@ fn line_start(text: &str, at: usize) -> usize {
 
 /// The messages of a squash, without the headings git writes over each. The first line is
 /// always one, so what it begins with is what git comments with.
-#[must_use]
-pub fn without_squash_headings(message: &str) -> String {
+pub(crate) fn without_squash_headings(message: &str) -> String {
     let comment = message.split(' ').next().unwrap_or_default();
     let messages: String = message
         .split_inclusive('\n')
