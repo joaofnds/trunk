@@ -151,10 +151,10 @@ export default defineConfig({
 			// Floors sit just under the measured numbers so they catch a
 			// regression, not ordinary churn. Raise them when they get slack.
 			thresholds: {
-				statements: 89,
-				branches: 84,
-				functions: 90,
-				lines: 91,
+				statements: 92,
+				branches: 87,
+				functions: 93,
+				lines: 94,
 			},
 		},
 	},

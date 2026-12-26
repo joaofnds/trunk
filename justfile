@@ -253,7 +253,7 @@ file-events: cargo-test-file-events app-test-file-events
 
 # Run Rust tests with coverage
 cargo-test-cov:
-    cargo llvm-cov nextest --workspace --manifest-path {{manifest}} --html --output-dir rust-coverage-html --fail-under-lines 86
+    cargo llvm-cov nextest --workspace --manifest-path {{manifest}} --html --output-dir rust-coverage-html --fail-under-lines 88
 
 # Run frontend tests, or the files whose path holds a name given (`just vitest src/lib/graph`)
 [positional-arguments]
