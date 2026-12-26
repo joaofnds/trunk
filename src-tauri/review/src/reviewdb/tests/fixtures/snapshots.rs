@@ -5,7 +5,6 @@ use trunk_git::error::TrunkError;
 use trunk_git::test_repo::git;
 
 use crate::reviewdb::tests::fixtures::comments::draft;
-use crate::reviewdb::tests::fixtures::earlier_schema::upgraded_from_v8;
 use crate::snapshot::{SnapshotKind, pinned_snapshot_oids};
 use crate::test_review::ReviewRepo;
 use crate::{reviewdb, snapshot_pins};
@@ -13,12 +12,6 @@ use crate::{reviewdb, snapshot_pins};
 pub(crate) const NO_PINS: [CommitId; 0] = [];
 
 impl ReviewRepo {
-    pub(crate) fn storing_under(self, data_dir: &Path) -> Self {
-        let store = reviewdb::open(data_dir).unwrap();
-
-        Self { store, ..self }
-    }
-
     pub(crate) fn revision(&self) -> i64 {
         self.store.read(reviewdb::revision).unwrap()
     }
@@ -83,12 +76,6 @@ impl ReviewRepo {
 
     pub(crate) fn recompute_refs(&self) -> usize {
         reviewdb::stale::recompute_refs(&self.store, &self.canonical).unwrap()
-    }
-
-    pub(crate) fn upgraded_from_v8(self) -> Self {
-        let store = upgraded_from_v8(&self.ctx, self.store);
-
-        Self { store, ..self }
     }
 
     pub(crate) fn delete_review(&self) {

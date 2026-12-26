@@ -84,7 +84,8 @@ fn a_followed_thread_lists_its_follow_for_its_timeline() {
 fn a_thread_in_an_archived_review_follows_its_commit() {
     let repo = behind_upstream();
     repo.comment_on_line(repo.ctx.id_of("HEAD"), 4);
-    let review = repo.archive(1_500);
+    let review = repo.only_review().id;
+    repo.archive(&review, 1_500);
     let replayed = repo.pull_with_rebase();
 
     let moved = repo.follow();

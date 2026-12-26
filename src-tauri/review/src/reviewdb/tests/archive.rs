@@ -1,160 +1,109 @@
-use crate::reviewdb::ids::ReviewId;
-use crate::reviewdb::{self, Store, reviews, threads};
-use crate::test_context::TestContext;
-use crate::test_review::Comment;
-use std::path::{Path, PathBuf};
 use trunk_git::error::Code;
 
-fn setup() -> (TestContext, Store, PathBuf) {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    (ctx, store, canonical)
-}
+use crate::reviewdb::reviews;
+use crate::test_review::{Comment, ReviewRepo};
 
-fn a_review(store: &Store, canonical: &Path) -> ReviewId {
-    store
-        .write(|tx| reviews::create(tx, canonical, 1_000))
-        .unwrap()
-}
+#[test]
+fn a_new_review_is_not_archived() {
+    let repo = ReviewRepo::empty();
 
-fn archived(store: &Store, id: &ReviewId) -> bool {
-    store
-        .read(|c| reviews::get(c, id))
-        .unwrap()
-        .unwrap()
-        .archived
+    let review = repo.create_review();
+
+    assert!(!repo.review(&review).archived);
 }
 
 #[test]
-fn an_archived_review_reads_archived_until_it_is_unarchived() {
-    let (_ctx, store, canonical) = setup();
-    let id = a_review(&store, &canonical);
+fn an_archived_review_reads_archived() {
+    let repo = ReviewRepo::empty();
+    let review = repo.create_review();
 
-    store
-        .write(|tx| reviews::archive(tx, &canonical, &id, 2_000))
-        .unwrap();
-    let after_archive = archived(&store, &id);
-    store
-        .write(|tx| reviews::unarchive(tx, &canonical, &id, 3_000))
+    repo.archive(&review, 2_000);
+
+    assert!(repo.review(&review).archived);
+}
+
+#[test]
+fn an_unarchived_review_no_longer_reads_archived() {
+    let repo = ReviewRepo::empty();
+    let review = repo.create_review();
+    repo.archive(&review, 2_000);
+
+    repo.store
+        .write(|tx| reviews::unarchive(tx, &repo.canonical, &review, 3_000))
         .unwrap();
 
-    assert!(after_archive);
-    assert!(!archived(&store, &id));
+    assert!(!repo.review(&review).archived);
 }
 
 #[test]
 fn an_archived_review_is_not_visible_to_the_agent_whatever_it_was_sent() {
-    let (_ctx, store, canonical) = setup();
-    let id = a_review(&store, &canonical);
-    store
-        .write(|tx| threads::insert(tx, &id, Comment::saying("sent").into(), 1_000))
-        .unwrap();
+    let repo = ReviewRepo::empty();
+    let review = repo.create_review();
+    repo.comment_in(&review, Comment::saying("sent"));
 
-    store
-        .write(|tx| reviews::archive(tx, &canonical, &id, 2_000))
-        .unwrap();
+    repo.archive(&review, 2_000);
 
-    let review = store.read(|c| reviews::get(c, &id)).unwrap().unwrap();
-    assert!(!review.visible_to_agent);
-}
-
-#[test]
-fn a_new_review_is_not_archived() {
-    let (_ctx, store, canonical) = setup();
-
-    let id = a_review(&store, &canonical);
-
-    assert!(!archived(&store, &id));
+    assert!(!repo.review(&review).visible_to_agent);
 }
 
 #[test]
 fn archiving_the_active_review_leaves_the_repo_pointing_at_none() {
-    let (_ctx, store, canonical) = setup();
-    let id = a_review(&store, &canonical);
-    store
-        .write(|tx| reviews::set_active(tx, &canonical, &id))
-        .unwrap();
+    let repo = ReviewRepo::empty();
+    let review = repo.create_review();
+    repo.switch_to(&review);
 
-    store
-        .write(|tx| reviews::archive(tx, &canonical, &id, 2_000))
-        .unwrap();
+    repo.archive(&review, 2_000);
 
-    assert_eq!(
-        store.read(|c| reviews::active(c, &canonical)).unwrap(),
-        None
-    );
+    assert_eq!(repo.active_review(), None);
 }
 
 #[test]
 fn archiving_another_review_keeps_the_active_one() {
-    let (_ctx, store, canonical) = setup();
-    let active = a_review(&store, &canonical);
-    let other = a_review(&store, &canonical);
-    store
-        .write(|tx| reviews::set_active(tx, &canonical, &active))
-        .unwrap();
+    let repo = ReviewRepo::empty();
+    let (active, other) = (repo.create_review(), repo.create_review());
+    repo.switch_to(&active);
 
-    store
-        .write(|tx| reviews::archive(tx, &canonical, &other, 2_000))
-        .unwrap();
+    repo.archive(&other, 2_000);
 
-    assert_eq!(
-        store.read(|c| reviews::active(c, &canonical)).unwrap(),
-        Some(active)
-    );
+    assert_eq!(repo.active_review(), Some(active));
 }
 
 #[test]
 fn archiving_a_review_of_another_repo_is_refused() {
-    let (_ctx, store, canonical) = setup();
-    let elsewhere = TestContext::new_empty();
-    let other_repo = elsewhere.repo_path().canonicalize().unwrap();
-    let id = a_review(&store, &other_repo);
+    let repo = ReviewRepo::empty();
+    let elsewhere = ReviewRepo::empty().storing_under(repo.ctx.data_dir());
+    let theirs = elsewhere.create_review();
 
-    let err = store
-        .write(|tx| reviews::archive(tx, &canonical, &id, 2_000))
+    let refused = repo
+        .store
+        .write(|tx| reviews::archive(tx, &repo.canonical, &theirs, 2_000))
         .unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound);
-    assert!(!archived(&store, &id));
-}
-
-#[test]
-fn a_v10_store_gains_the_archived_flag_with_every_review_unarchived() {
-    let (ctx, store, canonical) = setup();
-    let id = a_review(&store, &canonical);
-    drop(store);
-    {
-        let conn = rusqlite::Connection::open(ctx.data_dir().join("reviews.db")).unwrap();
-        crate::reviewdb::tests::fixtures::review_schema::undo_steps_after(&conn, 10);
-        conn.execute_batch("PRAGMA user_version = 10;").unwrap();
-    }
-
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-
-    assert!(!archived(&store, &id));
-    assert_eq!(
-        store.read(reviewdb::schema::user_version).unwrap(),
-        reviewdb::schema::CURRENT_VERSION
-    );
+    assert_eq!(refused.code, Code::NotFound);
+    assert!(!elsewhere.review(&theirs).archived);
 }
 
 #[test]
 fn an_archived_review_cannot_be_made_active() {
-    let (_ctx, store, canonical) = setup();
-    let id = a_review(&store, &canonical);
-    store
-        .write(|tx| reviews::archive(tx, &canonical, &id, 2_000))
-        .unwrap();
+    let repo = ReviewRepo::empty();
+    let review = repo.create_review();
+    repo.archive(&review, 2_000);
 
-    let err = store
-        .write(|tx| reviewdb::reviews::set_active_checked(tx, &canonical, &id))
+    let refused = repo
+        .store
+        .write(|tx| reviews::set_active_checked(tx, &repo.canonical, &review))
         .unwrap_err();
 
-    assert_eq!(err.code, Code::Archived);
-    assert_eq!(
-        store.read(|c| reviews::active(c, &canonical)).unwrap(),
-        None
-    );
+    assert_eq!(refused.code, Code::Archived);
+    assert_eq!(repo.active_review(), None);
+}
+
+#[test]
+fn a_store_from_before_archiving_reads_every_review_unarchived() {
+    let repo = ReviewRepo::empty();
+    let review = repo.create_review();
+
+    let upgraded = repo.upgraded_from(10);
+
+    assert!(!upgraded.review(&review).archived);
 }

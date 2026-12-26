@@ -1,51 +1,28 @@
-use crate::channel::Channel;
-use crate::contents::StoredReviews;
-use crate::reviewdb::ids::ThreadId;
-use crate::reviewdb::tests::fixtures::comments::submission;
-use crate::reviewdb::tests::fixtures::stored::shown_threads;
-use crate::reviewdb::{self, Store, history::StateChange};
-use crate::submission::submit;
-use crate::test_context::TestContext;
-use crate::thread_state::ThreadState;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::Code;
 
-fn history(store: &Store, thread: &ThreadId) -> Vec<StateChange> {
-    store
-        .read(|c| reviewdb::history::list_for_threads(c, std::slice::from_ref(thread)))
-        .unwrap()
-        .remove(thread)
-        .unwrap_or_default()
-}
-
-fn setup() -> (TestContext, Store, std::path::PathBuf, ThreadId) {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread = submit(&store, &canonical, submission("a comment"), 1_000).unwrap();
-    (ctx, store, canonical, thread)
-}
+use crate::channel::Channel;
+use crate::contents::StoredReviews;
+use crate::reviewdb::history::StateChange;
+use crate::reviewdb::statements::Statements;
+use crate::reviewdb::tests::fixtures::sent_thread::a_sent_thread;
+use crate::reviewdb::threads;
+use crate::thread_state::ThreadState;
 
 #[test]
 fn a_state_change_records_who_made_it_and_when() {
-    let (_ctx, store, canonical, thread) = setup();
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
 
-    store
+    repo.store
         .write(|tx| {
-            reviewdb::threads::set_state(
-                tx,
-                &canonical,
-                &thread,
-                ThreadState::Addressed,
-                Channel::Agent,
-                1_001,
-            )
+            let (state, from) = (ThreadState::Addressed, Channel::Agent);
+            threads::set_state(tx, &repo.canonical, &thread, state, from, 1_001)
         })
         .unwrap();
 
     assert_eq!(
-        history(&store, &thread),
-        vec![StateChange {
+        repo.thread(&thread).history,
+        [StateChange {
             state: ThreadState::Addressed,
             channel: Channel::Agent,
             commit: None,
@@ -56,148 +33,76 @@ fn a_state_change_records_who_made_it_and_when() {
 
 #[test]
 fn an_addressed_claim_keeps_the_commit_it_names() {
-    let (_ctx, store, canonical, thread) = setup();
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
+    let fix = CommitId::repeating('b');
 
-    store
+    repo.store
         .write(|tx| {
-            reviewdb::threads::set_state_at_commit(
+            threads::set_state_at_commit(
                 tx,
-                &canonical,
+                &repo.canonical,
                 &thread,
                 ThreadState::Addressed,
                 Channel::Agent,
-                Some(CommitId::repeating('b')),
+                Some(fix),
                 1_001,
             )
         })
         .unwrap();
 
-    assert_eq!(
-        history(&store, &thread)[0].commit,
-        Some(CommitId::repeating('b'))
-    );
+    assert_eq!(repo.thread(&thread).history[0].commit, Some(fix));
 }
 
 #[test]
 fn a_refused_state_change_records_nothing() {
-    let (_ctx, store, canonical, thread) = setup();
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
 
-    let refused = store.write(|tx| {
-        reviewdb::threads::set_state(
-            tx,
-            &canonical,
-            &thread,
-            ThreadState::Done,
-            Channel::Agent,
-            1_001,
-        )
+    let refused = repo.store.write(|tx| {
+        let (state, from) = (ThreadState::Done, Channel::Agent);
+        threads::set_state(tx, &repo.canonical, &thread, state, from, 1_001)
     });
 
-    assert!(refused.is_err());
-    assert_eq!(history(&store, &thread), vec![]);
+    assert_eq!(
+        refused.map_err(|error| error.code),
+        Err(Code::IllegalTransition)
+    );
+    assert_eq!(repo.thread(&thread).history, []);
 }
 
 #[test]
-fn deleting_a_thread_deletes_its_history() {
-    let (_ctx, store, canonical, thread) = setup();
-    store
-        .write(|tx| {
-            reviewdb::threads::set_state(
-                tx,
-                &canonical,
-                &thread,
-                ThreadState::Dismissed,
-                Channel::Human,
-                1_001,
-            )?;
-            reviewdb::threads::delete(tx, &canonical, &thread)
-        })
-        .unwrap();
+fn a_deleted_thread_takes_its_history_with_it() {
+    let (repo, thread) = a_sent_thread(ThreadState::Dismissed);
 
-    let left: i64 = store
-        .read(|c| {
-            c.query_row("SELECT count(*) FROM thread_history", [], |r| r.get(0))
-                .map_err(|e| trunk_git::error::TrunkError::new(Code::Store, e.to_string()))
-        })
-        .unwrap();
+    repo.delete_thread(&thread);
 
+    let left: i64 = repo
+        .store
+        .read(|conn| conn.one("SELECT count(*) FROM thread_history", [], |row| row.get(0)))
+        .unwrap();
     assert_eq!(left, 0);
 }
 
 #[test]
-fn a_listed_thread_carries_its_history() {
-    let (_ctx, store, canonical, thread) = setup();
-    store
-        .write(|tx| {
-            reviewdb::threads::set_state(
-                tx,
-                &canonical,
-                &thread,
-                ThreadState::Done,
-                Channel::Human,
-                1_001,
-            )
-        })
-        .unwrap();
-
-    let listed = shown_threads(&store, &canonical);
-
-    assert_eq!(listed[0].history.len(), 1);
-    assert_eq!(listed[0].history[0].state, ThreadState::Done);
-}
-
-#[test]
 fn a_history_row_in_a_state_it_does_not_know_fails_the_thread_read() {
-    let (_ctx, store, canonical, thread) = setup();
-    store
-        .write(|tx| {
-            reviewdb::threads::set_state(
-                tx,
-                &canonical,
-                &thread,
-                ThreadState::Done,
-                Channel::Human,
-                1_001,
-            )?;
-            tx.execute("UPDATE thread_history SET state = 'bogus'", [])
-                .map_err(reviewdb::sqlite_error)?;
-            Ok(())
-        })
+    let (repo, _) = a_sent_thread(ThreadState::Done);
+    repo.store
+        .write(|tx| tx.run("UPDATE thread_history SET state = 'bogus'", []))
         .unwrap();
 
-    let err = StoredReviews::read(&store, &canonical).err().unwrap();
+    let refused = StoredReviews::read(&repo.store, &repo.canonical)
+        .err()
+        .unwrap();
 
-    assert_eq!(err.code, Code::Store);
+    assert_eq!(refused.code, Code::Store);
 }
 
 #[test]
-fn a_v9_store_gains_the_history_table_and_keeps_its_threads() {
-    let (ctx, store, canonical, thread) = setup();
-    drop(store);
-    {
-        let conn = rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
-        crate::reviewdb::tests::fixtures::review_schema::undo_steps_after(&conn, 10);
-        conn.execute_batch("DROP TABLE thread_history; PRAGMA user_version = 9;")
-            .unwrap();
-    }
+fn a_thread_from_before_history_was_kept_records_its_next_change() {
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
+    let upgraded = repo.upgraded_from(9);
 
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    store
-        .write(|tx| {
-            reviewdb::threads::set_state(
-                tx,
-                &canonical,
-                &thread,
-                ThreadState::Dismissed,
-                Channel::Human,
-                1_002,
-            )
-        })
-        .unwrap();
+    upgraded.mark(&thread, ThreadState::Dismissed, 1_002);
 
-    assert_eq!(
-        store.read(reviewdb::schema::user_version).unwrap(),
-        reviewdb::schema::CURRENT_VERSION
-    );
-    assert_eq!(history(&store, &thread)[0].state, ThreadState::Dismissed);
+    let history = upgraded.thread(&thread).history;
+    assert_eq!(history[0].state, ThreadState::Dismissed);
 }

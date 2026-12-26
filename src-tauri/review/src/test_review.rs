@@ -5,9 +5,11 @@ mod comment;
 mod other_writer;
 #[cfg(test)]
 mod review_repo;
+mod stale_marker;
 
 pub use comment::{Comment, diff_lines, lines_of};
 #[cfg(test)]
 pub(crate) use other_writer::writing_elsewhere;
 #[cfg(test)]
 pub(crate) use review_repo::ReviewRepo;
+pub use stale_marker::mark_stale;

@@ -1,121 +1,60 @@
-use crate::channel::Channel;
-use crate::delivery::Delivery;
-use crate::reviewdb;
 use crate::reviewdb::ids::{ReplyId, ThreadId};
-use crate::submission::submit;
+use crate::reviewdb::replies;
+use crate::reviewdb::tests::fixtures::sent_thread::a_sent_thread;
+use crate::test_review::ReviewRepo;
 use crate::thread_state::ThreadState;
 
-use crate::reviewdb::tests::fixtures::comments::submission;
-use crate::reviewdb::tests::fixtures::sent_review::sent_review_with;
-use crate::reviewdb::tests::fixtures::stored::only_review;
-use crate::test_context::TestContext;
-
-#[test]
-fn deleting_a_published_thread_removes_it() {
-    let (ctx, store, _, thread_id) = sent_review_with(ThreadState::Open);
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-
-    store
-        .write(|tx| reviewdb::threads::delete(tx, &canonical, &thread_id))
-        .unwrap();
-
-    let review_id = only_review(&store, &canonical).id;
-    let threads = store
-        .read(|c| reviewdb::threads::list_for_review(c, &review_id, Channel::Human))
-        .unwrap();
-    assert!(threads.is_empty(), "{threads:?}");
-}
-
-#[test]
-fn deleting_a_published_reply_removes_it() {
-    let (ctx, store, _, thread_id) = sent_review_with(ThreadState::Open);
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let reply_id = store
-        .write(|tx| {
-            reviewdb::replies::add(
-                tx,
-                &canonical,
-                &thread_id,
-                "a reply",
-                Channel::Human,
-                Delivery::Send,
-                1_002,
-            )
-        })
-        .unwrap();
-
-    store
-        .write(|tx| reviewdb::replies::delete(tx, &canonical, &reply_id))
-        .unwrap();
-
-    let replies = store
-        .read(|c| {
-            reviewdb::replies::list_for_threads(c, std::slice::from_ref(&thread_id), Channel::Human)
-        })
-        .unwrap();
-    assert!(replies.get(&thread_id).is_none_or(Vec::is_empty));
-}
-
-#[test]
-fn deleting_a_held_reply_removes_it() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, submission("x"), 1_000).unwrap();
-    let reply_id = store
-        .write(|tx| {
-            reviewdb::replies::add(
-                tx,
-                &canonical,
-                &thread_id,
-                "a reply",
-                Channel::Human,
-                Delivery::Hold,
-                1_001,
-            )
-        })
-        .unwrap();
-
-    store
-        .write(|tx| reviewdb::replies::delete(tx, &canonical, &reply_id))
-        .unwrap();
-
-    let replies = store
-        .read(|c| {
-            reviewdb::replies::list_for_threads(c, std::slice::from_ref(&thread_id), Channel::Human)
-        })
-        .unwrap();
-    assert!(replies.get(&thread_id).is_none_or(Vec::is_empty));
-}
-
-#[test]
-fn deleting_an_unknown_reply_is_an_idempotent_no_op() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-
-    store
-        .write(|tx| reviewdb::replies::delete(tx, &canonical, &ReplyId::from("MISSING1")))
+fn delete_reply(repo: &ReviewRepo, reply: &ReplyId) {
+    repo.store
+        .write(|tx| replies::delete(tx, &repo.canonical, reply))
         .unwrap();
 }
 
 #[test]
-fn deleting_an_unknown_thread_is_an_idempotent_no_op() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("survivor"), 1_000).unwrap();
-    let id = only_review(&store, &canonical).id;
+fn a_deleted_thread_leaves_its_review() {
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
 
-    store
-        .write(|tx| reviewdb::threads::delete(tx, &canonical, &ThreadId::from("no-such-id")))
-        .unwrap();
+    repo.delete_thread(&thread);
 
-    assert_eq!(
-        store
-            .read(|c| reviewdb::threads::list_for_review(c, &id, Channel::Human))
-            .unwrap()
-            .len(),
-        1,
-    );
+    assert!(repo.threads_of(&repo.only_review().id).is_empty());
+}
+
+#[test]
+fn a_deleted_sent_reply_leaves_its_thread() {
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
+    let reply = repo.reply(&thread);
+
+    delete_reply(&repo, &reply);
+
+    assert!(repo.replies(&thread).is_empty());
+}
+
+#[test]
+fn a_deleted_held_reply_leaves_its_thread() {
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
+    let reply = repo.hold_reply(&thread);
+
+    delete_reply(&repo, &reply);
+
+    assert!(repo.replies(&thread).is_empty());
+}
+
+#[test]
+fn deleting_an_unknown_reply_leaves_the_others() {
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
+    repo.reply(&thread);
+
+    delete_reply(&repo, &ReplyId::from("MISSING1"));
+
+    assert_eq!(repo.replies(&thread).len(), 1);
+}
+
+#[test]
+fn deleting_an_unknown_thread_leaves_the_others() {
+    let repo = ReviewRepo::empty();
+    repo.comment("survivor");
+
+    repo.delete_thread(&ThreadId::from("no-such-id"));
+
+    assert_eq!(repo.threads().len(), 1);
 }

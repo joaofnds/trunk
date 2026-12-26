@@ -1,5 +1,6 @@
 use trunk_git::test_repo::git;
 use trunk_review::reviewdb;
+use trunk_review::test_review::mark_stale;
 
 use crate::common::context::TestContext;
 use crate::reviews::following::fixtures::clones::{
@@ -73,12 +74,10 @@ fn a_follow_that_fails_still_lets_the_recheck_clear_a_stale_marker() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let written_on = ctx.id_of("HEAD");
     let id = comment_on(&store, &ctx, written_on);
+    mark_stale(&store, &id);
     behind_the_stores_back(
         &ctx,
-        &format!(
-            "UPDATE threads SET stale = 1 WHERE id = '{id}';
-             ALTER TABLE thread_follows RENAME TO thread_follows_gone;"
-        ),
+        "ALTER TABLE thread_follows RENAME TO thread_follows_gone;",
     );
     git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
     let review = ctx.review();

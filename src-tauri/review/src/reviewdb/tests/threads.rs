@@ -6,7 +6,7 @@ use crate::reviewdb::reviews::ReviewState;
 use crate::submission::submit;
 use crate::target::Scope;
 
-use crate::reviewdb::tests::fixtures::comments::{full_file_submission, submission};
+use crate::reviewdb::tests::fixtures::comments::{full_file_comment, submission};
 use crate::reviewdb::tests::fixtures::stored::{only_review, shown_threads};
 use crate::test_context::TestContext;
 use crate::test_review::{Comment, diff_lines, lines_of};
@@ -83,7 +83,7 @@ fn a_whole_file_thread_reads_back_as_about_the_whole_file() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let whole = full_file_submission("a\nb\nc", 1, 3, Scope::WholeFile);
+    let whole = full_file_comment("a\nb\nc", 1, 3, Scope::WholeFile).into();
     submit(&store, &canonical, whole, 1_000).unwrap();
 
     let threads = shown_threads(&store, &canonical);
@@ -99,7 +99,7 @@ fn a_line_range_thread_reads_back_as_about_its_lines() {
     submit(
         &store,
         &canonical,
-        full_file_submission("a\nb\nc", 1, 3, Scope::Lines),
+        full_file_comment("a\nb\nc", 1, 3, Scope::Lines).into(),
         1_000,
     )
     .unwrap();

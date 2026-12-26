@@ -1,137 +1,84 @@
-use crate::channel::Channel;
-use crate::delivery::Delivery;
-use crate::reviewdb;
-use crate::reviewdb::ids::ThreadId;
-use crate::submission::submit;
-use crate::thread_state::ThreadState;
 use trunk_git::error::Code;
 
-use crate::reviewdb::tests::fixtures::comments::submission;
-use crate::reviewdb::tests::fixtures::sent_review::sent_review_with;
-use crate::reviewdb::tests::fixtures::stored::only_review;
-use crate::test_context::TestContext;
+use crate::reviewdb::ids::ThreadId;
+use crate::reviewdb::statements::Statements;
+use crate::reviewdb::tests::fixtures::sent_thread::a_sent_thread;
+use crate::reviewdb::{replies, threads};
+use crate::test_review::ReviewRepo;
+use crate::thread_state::ThreadState;
 
-#[test]
-fn editing_human_text_leaves_state_untouched() {
-    let (ctx, store, review_id, thread_id) = sent_review_with(ThreadState::Addressed);
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-
-    store
-        .write(|tx| reviewdb::threads::edit(tx, &canonical, &thread_id, "edited", 1_002))
-        .unwrap();
-
-    let threads = store
-        .read(|c| reviewdb::threads::list_for_review(c, &review_id, Channel::Human))
-        .unwrap();
-    assert_eq!(
-        threads[0].state,
-        ThreadState::Addressed,
-        "a text edit never changes state",
-    );
+fn texts(repo: &ReviewRepo) -> Vec<String> {
+    repo.threads()
+        .into_iter()
+        .map(|stored| stored.thread.text)
+        .collect()
 }
 
 #[test]
-fn editing_an_agent_reply_is_refused() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, submission("x"), 1_000).unwrap();
-    let reply_id = store
-        .write(|tx| {
-            reviewdb::replies::add(
-                tx,
-                &canonical,
-                &thread_id,
-                "agent reply",
-                Channel::Agent,
-                Delivery::Send,
-                1_001,
-            )
-        })
+fn an_edited_comment_keeps_its_state() {
+    let (repo, thread) = a_sent_thread(ThreadState::Addressed);
+
+    repo.store
+        .write(|tx| threads::edit(tx, &repo.canonical, &thread, "edited", 1_002))
         .unwrap();
 
-    let err = store
-        .write(|tx| reviewdb::replies::edit(tx, &canonical, &reply_id, "hacked", 1_002))
+    assert_eq!(repo.only_thread().state, ThreadState::Addressed);
+}
+
+#[test]
+fn only_the_named_thread_takes_the_edit() {
+    let repo = ReviewRepo::empty();
+    let first = repo.comment("first");
+    repo.comment("second");
+
+    repo.store
+        .write(|tx| threads::edit(tx, &repo.canonical, &first, "first (edited)", 3_000))
+        .unwrap();
+
+    assert_eq!(texts(&repo), ["first (edited)", "second"]);
+}
+
+#[test]
+fn an_agent_reply_refuses_an_edit() {
+    let repo = ReviewRepo::empty();
+    let thread = repo.comment("x");
+    let reply = repo.agent_reply(&thread);
+
+    let refused = repo
+        .store
+        .write(|tx| replies::edit(tx, &repo.canonical, &reply, "hacked", 1_002))
         .unwrap_err();
 
-    assert_eq!(err.code, Code::NotEditable);
+    assert_eq!(refused.code, Code::NotEditable);
 }
 
 #[test]
-fn editing_an_agent_thread_is_refused() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, submission("x"), 1_000).unwrap();
-
-    store
-        .write(|tx| {
-            tx.execute(
-                "UPDATE threads SET channel = 'agent' WHERE id = ?1",
-                [&thread_id],
-            )
-            .map_err(crate::reviewdb::sqlite_error)
-        })
+fn an_agent_thread_refuses_an_edit() {
+    let repo = ReviewRepo::empty();
+    let thread = repo.comment("x");
+    repo.store
+        .write(|tx| tx.run("UPDATE threads SET channel = 'agent'", []))
         .unwrap();
 
-    let err = store
-        .write(|tx| reviewdb::threads::edit(tx, &canonical, &thread_id, "hacked", 1_002))
+    let refused = repo
+        .store
+        .write(|tx| threads::edit(tx, &repo.canonical, &thread, "hacked", 1_002))
         .unwrap_err();
 
-    assert_eq!(err.code, Code::NotEditable);
+    assert_eq!(refused.code, Code::NotEditable);
 }
 
 #[test]
-fn editing_a_thread_targets_it_by_id() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("first"), 1_000).unwrap();
-    submit(&store, &canonical, submission("second"), 2_000).unwrap();
-    let id = only_review(&store, &canonical).id;
-    let target = store
-        .read(|c| reviewdb::threads::list_for_review(c, &id, Channel::Human))
-        .unwrap()[0]
-        .id
-        .clone();
+fn an_unknown_thread_is_not_found_and_leaves_the_others_as_they_were() {
+    let repo = ReviewRepo::empty();
+    repo.comment("untouched");
+    let unknown = ThreadId::from("no-such-id");
 
-    store
-        .write(|tx| reviewdb::threads::edit(tx, &canonical, &target, "first (edited)", 3_000))
-        .unwrap();
-
-    let threads = store
-        .read(|c| reviewdb::threads::list_for_review(c, &id, Channel::Human))
-        .unwrap();
-    assert_eq!(threads[0].text, "first (edited)");
-    assert_eq!(threads[1].text, "second", "the other thread is untouched");
-}
-
-#[test]
-fn editing_an_unknown_thread_is_not_found() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("untouched"), 1_000).unwrap();
-
-    let err = store
-        .write(|tx| {
-            reviewdb::threads::edit(
-                tx,
-                &canonical,
-                &ThreadId::from("no-such-id"),
-                "ignored",
-                2_000,
-            )
-        })
+    let refused = repo
+        .store
+        .write(|tx| threads::edit(tx, &repo.canonical, &unknown, "ignored", 2_000))
         .unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound);
-    let id = only_review(&store, &canonical).id;
-    assert_eq!(
-        store
-            .read(|c| reviewdb::threads::list_for_review(c, &id, Channel::Human))
-            .unwrap()[0]
-            .text,
-        "untouched",
-    );
+    assert_eq!(refused.code, Code::NotFound);
+    assert_eq!(texts(&repo), ["untouched"]);
 }

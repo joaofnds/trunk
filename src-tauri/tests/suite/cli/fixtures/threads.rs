@@ -3,7 +3,7 @@ use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::target::{Scope, Target};
-use trunk_review::test_review::Comment;
+use trunk_review::test_review::{self, Comment};
 
 use crate::cli::fixtures::comments::add_comment;
 use crate::common::context::TestContext;
@@ -41,14 +41,7 @@ pub(crate) fn seed_whole_file_thread(ctx: &TestContext, review: &ReviewId) -> Th
 }
 
 pub(crate) fn mark_stale(ctx: &TestContext, thread: &ThreadId) {
-    reviewdb::open(ctx.data_dir())
-        .unwrap()
-        .write(|tx| {
-            tx.execute("UPDATE threads SET stale = 1 WHERE id = ?1", [thread])
-                .unwrap();
-            Ok(())
-        })
-        .unwrap();
+    test_review::mark_stale(&reviewdb::open(ctx.data_dir()).unwrap(), thread);
 }
 
 pub(crate) fn seed_anchored_thread(ctx: &TestContext, published: &ReviewId) -> ThreadId {

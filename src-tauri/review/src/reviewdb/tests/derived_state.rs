@@ -1,206 +1,112 @@
-use crate::channel::Channel;
-use crate::delivery::Delivery;
-use crate::reviewdb;
-use crate::reviewdb::Store;
-use crate::reviewdb::ids::{ReviewId, ThreadId};
 use crate::reviewdb::reviews::ReviewState;
-use crate::submission::submit;
+use crate::reviewdb::tests::fixtures::sent_thread::a_sent_thread;
+use crate::test_review::ReviewRepo;
 use crate::thread_state::ThreadState;
-
-use crate::reviewdb::tests::fixtures::comments::held;
-use crate::reviewdb::tests::fixtures::sent_review::sent_review_with;
-use crate::reviewdb::tests::fixtures::stored::only_review;
-use crate::test_context::TestContext;
-use crate::test_review::Comment;
-
-fn mark_stale(store: &Store, thread_id: &ThreadId) {
-    store
-        .write(|tx| {
-            tx.execute("UPDATE threads SET stale = 1 WHERE id = ?1", [thread_id])
-                .map_err(reviewdb::sqlite_error)
-        })
-        .unwrap();
-}
-
-fn add_thread(store: &Store, review_id: &ReviewId, text: &str, delivery: Delivery) -> ThreadId {
-    let comment = Comment::saying(text).sent_as(delivery);
-    store
-        .write(|tx| reviewdb::threads::insert(tx, review_id, comment.into(), 1_003))
-        .unwrap()
-}
 
 #[test]
 fn a_review_with_nothing_sent_is_settled() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
+    let repo = ReviewRepo::empty();
 
-    submit(&store, &canonical, held("x"), 1_000).unwrap();
+    repo.hold("not sent yet");
 
-    assert_eq!(
-        only_review(&store, &canonical).state,
-        ReviewState::Settled,
-        "a held thread waits on nobody until it is sent",
-    );
+    assert_eq!(repo.only_review().state, ReviewState::Settled);
 }
 
 #[test]
 fn a_sent_open_thread_makes_the_review_open() {
-    let (ctx, store, _, _) = sent_review_with(ThreadState::Open);
+    let (repo, _) = a_sent_thread(ThreadState::Open);
 
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    assert_eq!(only_review(&store, &canonical).state, ReviewState::Open);
+    assert_eq!(repo.only_review().state, ReviewState::Open);
 }
 
 #[test]
 fn an_addressed_thread_keeps_the_review_open() {
-    let (ctx, store, _, _) = sent_review_with(ThreadState::Addressed);
+    let (repo, _) = a_sent_thread(ThreadState::Addressed);
 
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    assert_eq!(
-        only_review(&store, &canonical).state,
-        ReviewState::Open,
-        "an addressed thread still waits on the user",
-    );
+    assert_eq!(repo.only_review().state, ReviewState::Open);
 }
 
 #[test]
 fn a_review_with_every_thread_resolved_is_settled() {
-    let (ctx, store, _, _) = sent_review_with(ThreadState::Done);
+    let (repo, _) = a_sent_thread(ThreadState::Done);
 
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    assert_eq!(
-        only_review(&store, &canonical).state,
-        ReviewState::Settled,
-        "resolving the only open thread settles the review with no explicit gesture",
-    );
+    assert_eq!(repo.only_review().state, ReviewState::Settled);
 }
 
 #[test]
 fn a_review_whose_every_unresolved_thread_is_stale_is_stale() {
-    let (ctx, store, review_id, first) = sent_review_with(ThreadState::Open);
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let second = add_thread(&store, &review_id, "and this", Delivery::Send);
+    let (repo, first) = a_sent_thread(ThreadState::Open);
+    let second = repo.comment("and this");
 
-    mark_stale(&store, &first);
-    mark_stale(&store, &second);
+    repo.mark_stale(&first);
+    repo.mark_stale(&second);
 
-    assert_eq!(only_review(&store, &canonical).state, ReviewState::Stale);
+    assert_eq!(repo.only_review().state, ReviewState::Stale);
 }
 
 #[test]
 fn one_fresh_unresolved_thread_keeps_a_partly_stale_review_open() {
-    let (ctx, store, review_id, first) = sent_review_with(ThreadState::Open);
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    add_thread(&store, &review_id, "still here", Delivery::Send);
+    let (repo, first) = a_sent_thread(ThreadState::Open);
+    repo.comment("still here");
 
-    mark_stale(&store, &first);
+    repo.mark_stale(&first);
 
-    assert_eq!(only_review(&store, &canonical).state, ReviewState::Open);
+    assert_eq!(repo.only_review().state, ReviewState::Open);
 }
 
 #[test]
 fn a_stale_resolved_thread_leaves_the_review_settled() {
-    let (ctx, store, _, thread_id) = sent_review_with(ThreadState::Done);
-    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let (repo, thread) = a_sent_thread(ThreadState::Done);
 
-    mark_stale(&store, &thread_id);
+    repo.mark_stale(&thread);
 
-    assert_eq!(
-        only_review(&store, &canonical).state,
-        ReviewState::Settled,
-        "staleness speaks only for threads still waiting on someone",
-    );
+    assert_eq!(repo.only_review().state, ReviewState::Settled);
 }
 
 #[test]
 fn a_held_open_thread_leaves_a_settled_review_settled() {
-    let (ctx, store, review_id, _) = sent_review_with(ThreadState::Done);
-    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let (repo, _) = a_sent_thread(ThreadState::Done);
 
-    add_thread(&store, &review_id, "not sent yet", Delivery::Hold);
+    repo.hold("not sent yet");
 
-    assert_eq!(
-        only_review(&store, &canonical).state,
-        ReviewState::Settled,
-        "the state reads only what the agent was sent",
-    );
+    assert_eq!(repo.only_review().state, ReviewState::Settled);
 }
 
 #[test]
 fn a_held_fresh_thread_leaves_a_stale_review_stale() {
-    let (ctx, store, review_id, thread_id) = sent_review_with(ThreadState::Open);
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    mark_stale(&store, &thread_id);
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
+    repo.mark_stale(&thread);
 
-    add_thread(&store, &review_id, "not sent yet", Delivery::Hold);
+    repo.hold("not sent yet");
 
-    assert_eq!(only_review(&store, &canonical).state, ReviewState::Stale);
+    assert_eq!(repo.only_review().state, ReviewState::Stale);
 }
 
 #[test]
 fn reopening_a_thread_makes_a_settled_review_open() {
-    let (ctx, store, _, thread_id) = sent_review_with(ThreadState::Done);
-    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let (repo, thread) = a_sent_thread(ThreadState::Done);
 
-    store
-        .write(|tx| {
-            reviewdb::threads::set_state(
-                tx,
-                &canonical,
-                &thread_id,
-                ThreadState::Open,
-                Channel::Human,
-                1_002,
-            )
-        })
-        .unwrap();
+    repo.mark(&thread, ThreadState::Open, 1_002);
 
-    assert_eq!(
-        only_review(&store, &canonical).state,
-        ReviewState::Open,
-        "reopening a thread in a settled review flips it back to open",
-    );
+    assert_eq!(repo.only_review().state, ReviewState::Open);
 }
 
 #[test]
 fn a_new_thread_in_a_settled_review_makes_it_open() {
-    let (ctx, store, review_id, _) = sent_review_with(ThreadState::Done);
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    assert_eq!(only_review(&store, &canonical).state, ReviewState::Settled);
+    let (repo, _) = a_sent_thread(ThreadState::Done);
 
-    add_thread(&store, &review_id, "one more thing", Delivery::Send);
+    repo.comment("one more thing");
 
-    assert_eq!(
-        only_review(&store, &canonical).state,
-        ReviewState::Open,
-        "a new thread in a settled review makes it open again",
-    );
+    assert_eq!(repo.only_review().state, ReviewState::Open);
 }
 
 #[test]
-fn sending_an_all_resolved_batch_derives_settled() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, held("x"), 1_000).unwrap();
-    let review_id = only_review(&store, &canonical).id;
+fn sending_a_batch_of_resolved_threads_leaves_the_review_settled() {
+    let repo = ReviewRepo::empty();
+    let thread = repo.hold("x");
+    repo.mark(&thread, ThreadState::Done, 1_001);
 
-    store
-        .write(|tx| {
-            reviewdb::threads::set_state(
-                tx,
-                &canonical,
-                &thread_id,
-                ThreadState::Done,
-                Channel::Human,
-                1_001,
-            )
-        })
-        .unwrap();
-    store
-        .write(|tx| reviewdb::reviews::send_batch(tx, &canonical, &review_id, 1_002))
-        .unwrap();
+    repo.send(&repo.only_review().id, 1_002);
 
-    assert_eq!(only_review(&store, &canonical).state, ReviewState::Settled);
+    assert_eq!(repo.only_review().state, ReviewState::Settled);
 }

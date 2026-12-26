@@ -26,12 +26,13 @@ pub(crate) fn held(text: &str) -> NewThread {
     Comment::saying(text).on_some_code().held().into()
 }
 
-pub(crate) fn full_file_submission(
+/// On those lines of the file as the full-file view shows it.
+pub(crate) fn full_file_comment(
     excerpt: &str,
     start_line: u32,
     end_line: u32,
     scope: Scope,
-) -> NewThread {
+) -> Comment {
     let anchor = Anchor {
         commit_oid: CommitId::repeating('a'),
         lines: FileLines {
@@ -43,7 +44,6 @@ pub(crate) fn full_file_submission(
     Comment::saying("full file")
         .on(Target::Diff { anchor, scope })
         .quoting(excerpt)
-        .into()
 }
 
 pub(crate) fn reply_from(
