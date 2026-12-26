@@ -1,0 +1,55 @@
+name: Try on a runner
+
+# Runs a script on a hosted machine, to see how Trunk behaves on a system nobody
+# here has. The script starts in the repository, and what it leaves in $OUT is kept
+# with the run.
+#
+#   gh workflow run try.yml -f runner=windows-latest -f script="$(cat try.sh)"
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: The machine to run it on
+        type: choice
+        options: [windows-latest, ubuntu-22.04]
+        required: true
+      script:
+        description: The bash script to run
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    name: ${{ inputs.runner }}
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install system dependencies
+        if: runner.os == 'Linux'
+        uses: ./.github/actions/linux-build-deps
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          version: 2026.11.5
+          install: false
+          cache: false
+      - name: Run the script
+        shell: bash
+        env:
+          SCRIPT: ${{ inputs.script }}
+        run: |
+          export OUT="$RUNNER_TEMP/out"
+          mkdir -p "$OUT"
+          printf '%s\n' "$SCRIPT" > "$RUNNER_TEMP/try.sh"
+          bash "$RUNNER_TEMP/try.sh"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: out
+          path: ${{ runner.temp }}/out
+          retention-days: 7
