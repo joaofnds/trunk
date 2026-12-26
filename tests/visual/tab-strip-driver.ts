@@ -60,6 +60,18 @@ export class TabStripDriver {
 		this.moveRight = page.getByRole("button", { name: "Move Right" });
 	}
 
+	/** The title bar's buttons outside the strip, in the order they stand. */
+	titleBarButtons() {
+		return this.header.getByRole("button").evaluateAll((buttons) =>
+			buttons
+				.filter((button) => button.closest('[role="tablist"]') === null)
+				.map((button) => {
+					const { left, right } = button.getBoundingClientRect();
+					return { name: button.ariaLabel, left, right };
+				}),
+		);
+	}
+
 	slot(id: string): Locator {
 		return this.strip.locator(`[data-id="${id}"]`);
 	}
