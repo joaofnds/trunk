@@ -79,6 +79,17 @@ describe.concurrent("the staging tree at the pane minimum", () => {
 		});
 	});
 
+	test("offers a file's stage button at the minimum hit target", async (context) => {
+		await harness.open(context, fileTrees(STAGING_REPO), async (files) => {
+			await files.unstagedShows(UNCOMMITTED_FILE);
+
+			expect(await files.stageTarget(UNCOMMITTED_FILE)).toEqual({
+				width: 24,
+				height: 24,
+			});
+		});
+	});
+
 	test("moves the keyboard through its controls in order", async (context) => {
 		await harness.open(context, fileTrees(STAGING_REPO), async (files) => {
 			await files.unstagedShows(UNCOMMITTED_FILE);

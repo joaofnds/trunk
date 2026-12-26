@@ -78,6 +78,18 @@ class FileTreeDriver {
 		await this.collapse.waitFor(this.options);
 	}
 
+	async stageTarget(
+		path: string,
+	): Promise<{ width: number; height: number } | null> {
+		await fileAt(this.unstaged, path).hover(this.options);
+		const box = await this.unstaged
+			.getByRole("button", { name: "Stage file" })
+			.filter({ visible: true })
+			.boundingBox(this.options);
+
+		return box && { width: box.width, height: box.height };
+	}
+
 	async stagedCanBeClicked(path: string): Promise<boolean> {
 		return isHit(fileAt(this.staged, path), this.signal);
 	}

@@ -30,7 +30,6 @@ const look = $derived(LOOKS[staging.action]);
 </script>
 
 <RowAction
-	size="compact"
 	tone={look.tone}
 	onclick={(e: MouseEvent) => singleClick(e, staging.run)}
 	{oncontextmenu}
