@@ -8,6 +8,7 @@ import {
 	HUNK_HEADER,
 	LINE_NUMBER,
 } from "../../../src/__tests__/helpers/diff-parts.js";
+import { isEnabled } from "../../../src/drive-gestures.js";
 import { waitFor } from "../harness/wait.js";
 import {
 	enabledButton,
@@ -83,14 +84,16 @@ export class CommentComposerDriver {
 	async commentOnSelection(): Promise<void> {
 		const button = await waitFor("the full-file Comment affordance", () => {
 			const action = selectionCommentButton();
-			return action?.disabled === false ? action : null;
+			return action && isEnabled(action) ? action : null;
 		});
 
 		button.click();
 	}
 
 	canCommentOnSelection(): boolean {
-		return selectionCommentButton()?.disabled === false;
+		const action = selectionCommentButton();
+
+		return action !== null && isEnabled(action);
 	}
 
 	showsCommentOnSelection(): boolean {

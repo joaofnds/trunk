@@ -303,8 +303,6 @@ export class MarkdownCommentDriver {
 						right <= bounds.right &&
 						top >= bounds.top &&
 						bottom <= bounds.bottom;
-					if (control.matches(":disabled")) return contained;
-
 					return (
 						contained &&
 						control.contains(

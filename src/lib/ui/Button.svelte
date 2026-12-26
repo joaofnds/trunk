@@ -15,7 +15,10 @@ export type ButtonSize = "xs" | "sm" | "base" | "md" | "lg";
 import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import type { HTMLButtonAttributes } from "svelte/elements";
 
-type Props = Omit<HTMLButtonAttributes, "class" | "style" | "title"> & {
+type Props = Omit<
+	HTMLButtonAttributes,
+	"class" | "style" | "title" | "aria-disabled"
+> & {
 	readonly size?: ButtonSize | undefined;
 	/** Square, sized by its height, for a button whose only child is an icon.
 	 *  It still needs an aria-label: the icon gives it no accessible name. */
@@ -25,8 +28,7 @@ type Props = Omit<HTMLButtonAttributes, "class" | "style" | "title"> & {
 	readonly joined?: boolean;
 	readonly wrap?: boolean;
 	readonly tooltip?: string | undefined;
-	/** Why it cannot be pressed now. While it is given the button is disabled,
-	 *  and still takes the pointer and the focus that show the reason. */
+	/** Why it cannot be pressed now, which disables it while it is given. */
 	readonly disabledReason?: string | undefined;
 	readonly busy?: boolean | undefined;
 };
@@ -40,9 +42,8 @@ let {
 	wrap = false,
 	tooltip,
 	disabledReason,
-	disabled,
+	disabled = false,
 	busy = false,
-	"aria-disabled": ariaDisabled,
 	type = "button",
 	onclick,
 	children,
@@ -52,20 +53,22 @@ let {
 const BASE =
 	"relative inline-flex shrink-0 select-none items-center justify-center " +
 	"transition-colors motion-reduce:transition-none " +
-	"disabled:pointer-events-none disabled:text-text-disabled " +
-	"focus-visible:outline-2 focus-visible:outline-accent " +
-	"enabled:aria-pressed:bg-selected-segment enabled:aria-pressed:text-text-strong";
-
-const GREYED = "disabled:bg-muted-bg disabled:border-border";
+	"focus-visible:outline-2 focus-visible:outline-accent";
 
 const FRAMES = {
-	standalone: "rounded border enabled:aria-pressed:border-border-strong",
+	standalone: "rounded border",
 	joined: "rounded-none first:rounded-l last:rounded-r",
 };
 
+const PRESSED = {
+	standalone:
+		"aria-pressed:bg-selected-segment aria-pressed:text-text-strong " +
+		"aria-pressed:border-border-strong",
+	joined: "aria-pressed:bg-selected-segment aria-pressed:text-text-strong",
+};
+
 const VARIANTS: Record<ButtonVariant, string> = {
-	primary:
-		"border-accent bg-accent font-medium text-on-accent hover:bg-accent-strong",
+	primary: "border-accent bg-accent text-on-accent hover:bg-accent-strong",
 	secondary: "border-border bg-transparent text-text hover:bg-hover",
 	ghost:
 		"border-transparent bg-transparent text-text-muted hover:bg-hover hover:text-text active:bg-selected-segment",
@@ -75,6 +78,11 @@ const VARIANTS: Record<ButtonVariant, string> = {
 	warning: "border-warning-border bg-warning-bg text-warning",
 	incoming:
 		"border-merge-incoming-border bg-merge-incoming-bg text-merge-incoming",
+};
+
+const GREYED = {
+	ghost: "border-transparent bg-transparent text-text-disabled",
+	framed: "border-border bg-muted-bg text-text-disabled",
 };
 
 const HEIGHTS: Record<ButtonSize, { fixed: string; wrapping: string }> = {
@@ -104,23 +112,24 @@ const ICON_WIDTHS: Record<ButtonSize, string> = {
 const wrapsText = $derived(wrap && !icon && !joined);
 const reasonId = $props.id();
 const explained = $derived(disabledReason !== undefined);
-const unavailable = $derived(
-	explained || ariaDisabled === true || ariaDisabled === "true",
-);
+const off = $derived(disabled || explained);
+const frame = $derived(joined ? "joined" : "standalone");
+const paint = $derived.by(() => {
+	if (!off) return [VARIANTS[variant], PRESSED[frame]];
+
+	return GREYED[variant === "ghost" ? "ghost" : "framed"];
+});
 const cursor = $derived.by(() => {
 	if (busy) return "cursor-progress";
 
-	return unavailable ? "cursor-default" : "cursor-pointer";
+	return off ? "cursor-default" : "cursor-pointer";
 });
-const unavailablePaint = {
-	ghost: "border-transparent bg-transparent text-text-disabled",
-	framed: "border-border bg-muted-bg text-text-disabled",
-};
 
-/* A busy button stays enabled so it keeps its look and its focus, and a press
-   on it, a form's submit included, does nothing. */
+/* The platform takes the focus and the pointer from an element with its own
+   `disabled`, so the attribute is never set, and a press, a form's submit
+   included, is refused here. */
 function press(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
-	if (busy || unavailable) {
+	if (busy || off) {
 		event.preventDefault();
 		return;
 	}
@@ -136,11 +145,9 @@ function press(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		compactHeader
 			? "compact-header focus-visible:outline-offset-0"
 			: "focus-visible:outline-offset-1",
-		joined ? FRAMES.joined : FRAMES.standalone,
-		unavailable
-			? unavailablePaint[variant === "ghost" ? "ghost" : "framed"]
-			: VARIANTS[variant],
-		variant === "ghost" ? null : GREYED,
+		FRAMES[frame],
+		paint,
+		variant === "primary" ? "font-medium" : null,
 		joined ? null : HEIGHTS[size][wrapsText ? "wrapping" : "fixed"],
 		wrapsText
 			? "max-w-full whitespace-normal wrap-anywhere"
@@ -148,10 +155,9 @@ function press(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		icon ? ICON_WIDTHS[size] : SIZES[size],
 		cursor,
 	]}
-	disabled={disabled && !explained}
-	data-tooltip={disabledReason ?? (disabled ? undefined : tooltip)}
+	data-tooltip={disabledReason ?? tooltip}
 	aria-busy={busy || undefined}
-	aria-disabled={busy || explained || ariaDisabled}
+	aria-disabled={busy || off || undefined}
 	{...rest}
 	aria-describedby={explained ? reasonId : rest["aria-describedby"]}
 	onclick={press}

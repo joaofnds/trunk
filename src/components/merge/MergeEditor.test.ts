@@ -86,8 +86,9 @@ describe(MergeEditor, () => {
 		["Take All Current", "bg-accent-bg"],
 		["Take All Incoming", "bg-merge-incoming-bg"],
 		["Save and Mark Resolved", "bg-success-bg"],
-	])("paints %s with %s", async (name, tone) => {
+	])("paints %s with %s once it can be pressed", async (name, tone) => {
 		await host.open();
+		await press("Take All Current");
 
 		expect(screen.getByRole("button", { name })).toHaveClass(tone);
 	});
@@ -123,11 +124,11 @@ describe(MergeEditor, () => {
 		});
 		await host.open();
 		const wrap = screen.getByRole("button", { name: "Toggle word wrap" });
-		expect(wrap).not.toHaveAttribute("aria-disabled");
+		expect(wrap).toBeEnabled();
 
 		await drawPageIn({ monospace: "Proportional" });
 
-		expect(wrap).toHaveAttribute("aria-disabled", "true");
+		expect(wrap).toBeDisabled();
 		expect(wrap).toHaveAccessibleDescription(
 			"Word wrap needs a fixed-pitch diff font",
 		);

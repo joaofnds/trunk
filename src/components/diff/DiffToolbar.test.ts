@@ -1,10 +1,4 @@
-import {
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-	within,
-} from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
@@ -351,7 +345,7 @@ describe("DiffToolbar toggles", () => {
 		await fireEvent.click(stage);
 
 		expect(stage).toHaveFocus();
-		expect(stage).toHaveAttribute("aria-disabled", "true");
+		expect(stage).toBeDisabled();
 		expect(stage).toHaveAccessibleDescription(
 			"Staging is disabled while whitespace changes are ignored",
 		);
@@ -415,7 +409,7 @@ describe("DiffToolbar file staging", () => {
 		expect(tooltips.text).toBe("Stage File");
 	});
 
-	it("hides the staging tooltip once an operation starts", async () => {
+	it("still names the staging action under the pointer while one runs", async () => {
 		const tooltips = TooltipPage.untilTestEnds();
 		const props = { ...baseProps, diffKind: "unstaged" as const };
 		const { rerender } = render(DiffToolbar, { props });
@@ -423,7 +417,7 @@ describe("DiffToolbar file staging", () => {
 
 		await rerender({ ...props, staging: true });
 
-		await waitFor(() => expect(tooltips.text).toBeNull());
+		expect(tooltips.text).toBe("Stage File");
 	});
 
 	it.each([

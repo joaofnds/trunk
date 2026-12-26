@@ -134,7 +134,7 @@ describe(ChangedFileList, () => {
 			expect(list.tree).toHaveFocus();
 		});
 
-		it("gives the keys to the filter's button where the control that had them is gone", async () => {
+		it("gives the keys back to a control that went off meanwhile", async () => {
 			const list = new ShownChangedFiles([main]);
 			list.foldAll.focus();
 			await fireEvent.keyDown(list.foldAll, { key: "/" });
@@ -143,8 +143,8 @@ describe(ChangedFileList, () => {
 
 			await fireEvent.keyDown(filter, { key: "Escape" });
 
-			expect(list.filterTrigger).toHaveFocus();
 			expect(list.foldAll).toBeDisabled();
+			expect(list.foldAll).toHaveFocus();
 		});
 	});
 });

@@ -31,7 +31,7 @@ const scope = $derived(header.slice(range.length).trim());
 		aria-label={label}
 		tooltip={label}
 		busy={gap.busy}
-		aria-disabled={gap.disabled && !gap.busy}
+		disabled={gap.disabled && !gap.busy}
 		onclick={() =>
 			gap.more ? context?.reveal(index) : context?.collapse(index)}
 	>

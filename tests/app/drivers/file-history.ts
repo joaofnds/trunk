@@ -6,6 +6,7 @@ import {
 	ROW_CREDIT,
 } from "../../../src/__tests__/helpers/diff-parts.js";
 import { insideInert } from "../../../src/__tests__/helpers/inert.js";
+import { isEnabled } from "../../../src/drive-gestures.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import { openContextMenu, typeInto } from "./dom.js";
@@ -312,9 +313,7 @@ export class FileHistoryDriver {
 	async pressFromDiff(): Promise<void> {
 		const button = await waitFor(
 			"the diff's File history button",
-			() =>
-				shown<HTMLButtonElement>(FROM_DIFF).find(({ disabled }) => !disabled) ??
-				null,
+			() => shown<HTMLButtonElement>(FROM_DIFF).find(isEnabled) ?? null,
 		);
 		const before = button.getAttribute("aria-pressed");
 

@@ -37,9 +37,7 @@ async function close() {
 	open = false;
 	await tick();
 	const target =
-		opener?.isConnected &&
-		opener !== document.body &&
-		!opener.matches(":disabled")
+		opener?.isConnected && opener !== document.body
 			? opener
 			: host?.querySelector("button");
 	target?.focus({ preventScroll: true });

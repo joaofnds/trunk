@@ -1,3 +1,4 @@
+import { isEnabled } from "../../../src/drive-gestures.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import { enabledControl, textOf } from "./dom.js";
@@ -52,7 +53,7 @@ export class RemoteDriver {
 			() =>
 				Array.from(
 					document.querySelectorAll<HTMLButtonElement>(`${RECOVERY} button`),
-				).find((action) => textOf(action) === "Pull" && !action.disabled) ??
+				).find((action) => textOf(action) === "Pull" && isEnabled(action)) ??
 				null,
 		);
 

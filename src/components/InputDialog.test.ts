@@ -52,8 +52,10 @@ describe(InputDialog, () => {
 		},
 	);
 
-	it("draws the confirm as the primary action beside a plain cancel", () => {
+	it("draws the confirm as the primary action beside a plain cancel", async () => {
 		showInputDialog();
+
+		await writeName("my-branch");
 
 		expect(screen.getByText("OK")).toHaveClass("bg-accent");
 		expect(screen.getByText("Cancel")).toHaveClass("border-border");

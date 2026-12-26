@@ -2,6 +2,7 @@ import {
 	COMMENT_BADGE,
 	COMMENT_PILL,
 } from "../../../src/__tests__/helpers/comment-pills.js";
+import { isEnabled } from "../../../src/drive-gestures.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 
@@ -53,12 +54,12 @@ export function firstMatching(
 }
 
 /** The button reading exactly `label`, or null while it is absent or
- *  disabled, since jsdom dispatches no click on a disabled button. */
+ *  disabled, when it takes no click. */
 export function enabledButton(label: string): HTMLButtonElement | null {
 	const button = firstMatching("button", (text) => text === label);
 	if (!(button instanceof HTMLButtonElement)) return null;
 
-	return button.disabled ? null : button;
+	return isEnabled(button) ? button : null;
 }
 
 export async function pressButton(label: string): Promise<void> {
@@ -73,11 +74,13 @@ export function iconButton(
 	label: string,
 	owner: ParentNode,
 ): Promise<HTMLButtonElement> {
-	return waitFor(`an enabled ${label} button`, () =>
-		owner.querySelector<HTMLButtonElement>(
-			`button[aria-label="${label}"]:enabled`,
-		),
-	);
+	return waitFor(`an enabled ${label} button`, () => {
+		const found = owner.querySelector<HTMLButtonElement>(
+			`button[aria-label="${label}"]`,
+		);
+
+		return found && isEnabled(found) ? found : null;
+	});
 }
 
 export async function pressIconButton(
@@ -152,7 +155,7 @@ export function visibleElement<T extends HTMLElement>(
 export function enabledControl(selector: string): HTMLButtonElement | null {
 	const control = visibleElement<HTMLButtonElement>(selector);
 
-	return control && !control.disabled ? control : null;
+	return control && isEnabled(control) ? control : null;
 }
 
 export function enabledIn(
@@ -165,7 +168,7 @@ export function enabledIn(
 		(button) => accessibleName(button).startsWith(label),
 	);
 
-	return action && !action.disabled ? action : null;
+	return action && isEnabled(action) ? action : null;
 }
 
 export function accessibleName(control: Element): string {

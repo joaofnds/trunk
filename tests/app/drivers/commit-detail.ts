@@ -7,6 +7,7 @@ import {
 	fileRowAt,
 	type MenuKey,
 	openContextMenu,
+	pressIconButton,
 	pressMenuKey,
 	textOf,
 } from "./dom.js";
@@ -100,12 +101,7 @@ export class CommitDetailDriver {
 	}
 
 	async stepToNewer(): Promise<void> {
-		const button = await waitFor("the newer commit in the pager", () =>
-			document.querySelector<HTMLButtonElement>(
-				'[aria-label="Go to newer commit"]:enabled',
-			),
-		);
-		button.click();
+		await pressIconButton("Go to newer commit", document);
 	}
 
 	async openFileMenuWithKey(key: MenuKey): Promise<void> {

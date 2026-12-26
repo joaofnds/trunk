@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
+import { isEnabled } from "../../drive-gestures.js";
 import type { StagingSection } from "../../lib/staging/working-tree-file.js";
 import { getByTooltip } from "./by-tooltip.js";
 import { press } from "./press-button.js";
@@ -61,12 +62,9 @@ export async function filterFiles(text: string): Promise<void> {
 
 export function buttonStates(...names: readonly string[]) {
 	return names.map((name) => {
-		const button = screen.getByRole<HTMLButtonElement>("button", { name });
+		const button = screen.getByRole("button", { name });
+		const busy = button.getAttribute("aria-busy") === "true";
 
-		return {
-			name,
-			busy: button.getAttribute("aria-busy") === "true",
-			disabled: button.disabled,
-		};
+		return { name, busy, disabled: !busy && !isEnabled(button) };
 	});
 }

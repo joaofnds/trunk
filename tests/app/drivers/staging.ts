@@ -7,6 +7,7 @@ import {
 	LINE_CODE,
 } from "../../../src/__tests__/helpers/diff-parts.js";
 import { insideInert } from "../../../src/__tests__/helpers/inert.js";
+import { isEnabled } from "../../../src/drive-gestures.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import {
@@ -309,7 +310,7 @@ export class StagingDriver {
 
 		const submit = await waitFor("an enabled amend button", () => {
 			const button = document.querySelector<HTMLButtonElement>(SUBMIT);
-			return button && !button.disabled ? button : null;
+			return button && isEnabled(button) ? button : null;
 		});
 		submit.click();
 	}
@@ -322,7 +323,7 @@ export class StagingDriver {
 
 		const submit = await waitFor("an enabled commit button", () => {
 			const button = document.querySelector<HTMLButtonElement>(SUBMIT);
-			return button && !button.disabled ? button : null;
+			return button && isEnabled(button) ? button : null;
 		});
 		submit.click();
 	}

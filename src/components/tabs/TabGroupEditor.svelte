@@ -86,19 +86,18 @@ function closeOnEnter(event: KeyboardEvent) {
 			</span>
 		{/each}
 	</fieldset>
-	<!-- Kept focusable at the strip's end, so a key can step the group back. -->
 	<div class="flex gap-2">
 		<Button
 			size="sm"
 			tabindex={0}
-			aria-disabled={!canMove(-1)}
+			disabled={!canMove(-1)}
 			onclick={() => onmove(-1)}
 			>Move Left</Button
 		>
 		<Button
 			size="sm"
 			tabindex={0}
-			aria-disabled={!canMove(1)}
+			disabled={!canMove(1)}
 			onclick={() => onmove(1)}
 			>Move Right</Button
 		>

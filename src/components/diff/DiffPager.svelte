@@ -27,7 +27,7 @@ const stop = $derived(contentMode === "hunk" ? "hunk" : "change");
 		aria-label="Previous {stop}"
 		aria-keyshortcuts="["
 		tooltip="Previous {stop}  ["
-		aria-disabled={position.previous < 0}
+		disabled={position.previous < 0}
 		onclick={() => onstep(-1)}
 	>
 		<ChevronUp size={14} aria-hidden="true" />
@@ -45,7 +45,7 @@ const stop = $derived(contentMode === "hunk" ? "hunk" : "change");
 		aria-label="Next {stop}"
 		aria-keyshortcuts="]"
 		tooltip="Next {stop}  ]"
-		aria-disabled={position.next < 0}
+		disabled={position.next < 0}
 		onclick={() => onstep(1)}
 	>
 		<ChevronDown size={14} aria-hidden="true" />

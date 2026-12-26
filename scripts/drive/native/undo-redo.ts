@@ -47,5 +47,5 @@ async function refuseQuit(app: Instance): Promise<void> {
 }
 
 function toolbarButtonEnabled(name: string): string {
-	return `document.querySelector('[aria-label="${name}"]')?.disabled === false`;
+	return `document.querySelector('[aria-label="${name}"]:not([aria-disabled="true"])') !== null`;
 }

@@ -144,10 +144,10 @@ describe(TabBar, () => {
 
 				expect(
 					screen.getByRole("button", { name: "Move Left" }),
-				).toHaveAttribute("aria-disabled", "true");
+				).toBeDisabled();
 				expect(
 					screen.getByRole("button", { name: "Move Right" }),
-				).toHaveAttribute("aria-disabled", "false");
+				).toBeEnabled();
 			});
 
 			it("asks to ungroup the group", async () => {

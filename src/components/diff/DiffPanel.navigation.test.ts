@@ -164,7 +164,7 @@ describe("DiffPanel hunk navigation", () => {
 		expect(screen.getByRole("status", { name: "Hunk" })).toHaveTextContent(
 			"2 / 2",
 		);
-		expect(next).toHaveAttribute("aria-disabled", "true");
+		expect(next).toBeDisabled();
 	});
 
 	it("follows a manual scroll when stepping back with the toolbar", async () => {
@@ -181,7 +181,7 @@ describe("DiffPanel hunk navigation", () => {
 
 		expect(viewport.scrollTop).toBe(0);
 		expect(position).toHaveTextContent("1 / 2");
-		expect(previous).toHaveAttribute("aria-disabled", "true");
+		expect(previous).toBeDisabled();
 	});
 
 	it("scrolls the list to the next hunk's row on ]", async () => {

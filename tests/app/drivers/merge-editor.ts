@@ -1,6 +1,11 @@
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
-import { openContextMenu, pressButton, typeInto } from "./dom.js";
+import {
+	openContextMenu,
+	pressButton,
+	pressIconButton,
+	typeInto,
+} from "./dom.js";
 
 export class MergeEditorDriver {
 	constructor(private readonly menu: FakeMenu) {}
@@ -23,12 +28,7 @@ export class MergeEditorDriver {
 	}
 
 	async toggleWordWrap(): Promise<void> {
-		const control = await waitFor("the merge wrap control", () =>
-			document.querySelector<HTMLButtonElement>(
-				'button[aria-label="Toggle word wrap"]:not(:disabled)',
-			),
-		);
-		control.click();
+		await pressIconButton("Toggle word wrap", document);
 	}
 
 	async typeOutput(text: string): Promise<void> {

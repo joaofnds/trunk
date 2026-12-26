@@ -87,7 +87,7 @@ describe("Copy", () => {
 
 		await fireEvent.click(copyButton());
 
-		expect(copyButton()).toHaveAttribute("aria-disabled", "true");
+		expect(copyButton()).toBeDisabled();
 		expect(copyButton()).toHaveAttribute(
 			"data-tooltip",
 			"No threads shown to copy",

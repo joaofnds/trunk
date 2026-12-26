@@ -181,10 +181,10 @@ describe("RebaseEditor message editor", () => {
 		const start = screen.getByRole("button", { name: "Start Rebase" });
 
 		await editor.editMessage(0);
-		const whileOpen = start.hasAttribute("disabled");
+		const whileOpen = start.getAttribute("aria-disabled");
 		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-		expect(whileOpen).toBe(true);
+		expect(whileOpen).toBe("true");
 		expect(start).toBeEnabled();
 	});
 

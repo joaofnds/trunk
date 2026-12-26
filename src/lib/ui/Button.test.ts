@@ -62,43 +62,100 @@ describe("Button", () => {
 		expect(clicks).toHaveLength(1);
 	});
 
-	it("passes its disabled state to the element", () => {
-		render(Button, { props: { disabled: true, children: label } });
+	describe("when disabled", () => {
+		it("says so", () => {
+			render(Button, { props: { disabled: true, children: label } });
 
-		expect(screen.getByRole("button")).toBeDisabled();
-	});
+			expect(screen.getByRole("button")).toBeDisabled();
+		});
 
-	it.each([
-		"primary",
-		"secondary",
-		"accent",
-		"danger",
-		"success",
-		"warning",
-		"incoming",
-	] as const)(
-		"greys the %s variant while disabled, with no fade",
-		(variant) => {
+		it("can hold the focus, so its own press does not lose it", () => {
+			render(Button, { props: { disabled: true, children: label } });
+			const button = screen.getByRole("button");
+
+			button.focus();
+
+			expect(button).toHaveFocus();
+		});
+
+		it("still says what it is under the pointer", () => {
+			render(Button, {
+				props: { disabled: true, tooltip: "Undo", children: label },
+			});
+
+			expect(tooltipOver(screen.getByRole("button"))).toBe("Undo");
+		});
+
+		it("ignores a press", async () => {
+			const clicks: MouseEvent[] = [];
+			render(Button, {
+				props: {
+					disabled: true,
+					onclick: (event) => clicks.push(event),
+					children: label,
+				},
+			});
+
+			await fireEvent.click(screen.getByRole("button"));
+
+			expect(clicks).toEqual([]);
+		});
+
+		it("submits nothing", async () => {
+			render(Button, {
+				props: { disabled: true, type: "submit", children: label },
+			});
+
+			const goesOn = await fireEvent.click(screen.getByRole("button"));
+
+			expect(goesOn).toBe(false);
+		});
+
+		it.each([
+			"primary",
+			"secondary",
+			"accent",
+			"danger",
+			"success",
+			"warning",
+			"incoming",
+		] as const)("greys the %s variant, with no fade", (variant) => {
 			render(Button, { props: { variant, disabled: true, children: label } });
 
 			const button = screen.getByRole("button");
 			expect(button).toHaveClass(
-				"disabled:bg-muted-bg",
-				"disabled:border-border",
-				"disabled:text-text-disabled",
+				"bg-muted-bg",
+				"border-border",
+				"text-text-disabled",
 			);
 			expect(button.className).not.toMatch(/opacity/);
-		},
-	);
-
-	it("greys only the label of a disabled ghost, which keeps no fill or frame", () => {
-		render(Button, {
-			props: { variant: "ghost", disabled: true, children: label },
 		});
 
-		const button = screen.getByRole("button");
-		expect(button).toHaveClass("disabled:text-text-disabled");
-		expect(button).not.toHaveClass("disabled:bg-muted-bg");
+		it("greys only the label of a ghost, which keeps no fill or frame", () => {
+			render(Button, {
+				props: { variant: "ghost", disabled: true, children: label },
+			});
+
+			const button = screen.getByRole("button");
+			expect(button).toHaveClass("text-text-disabled");
+			expect(button).not.toHaveClass("bg-muted-bg");
+		});
+
+		it("keeps a primary button's weight, so its width holds still", () => {
+			render(Button, {
+				props: { variant: "primary", disabled: true, children: label },
+			});
+
+			expect(screen.getByRole("button")).toHaveClass("font-medium");
+		});
+
+		it("does not raise a toggle that is on", () => {
+			render(Button, {
+				props: { "aria-pressed": "true", disabled: true, children: label },
+			});
+
+			expect(screen.getByRole("button").className).not.toMatch(/aria-pressed:/);
+		});
 	});
 
 	describe("when pressed", () => {
@@ -107,9 +164,9 @@ describe("Button", () => {
 
 			const button = screen.getByRole("button");
 			expect(button).toHaveClass(
-				"enabled:aria-pressed:bg-selected-segment",
-				"enabled:aria-pressed:text-text-strong",
-				"enabled:aria-pressed:border-border-strong",
+				"aria-pressed:bg-selected-segment",
+				"aria-pressed:text-text-strong",
+				"aria-pressed:border-border-strong",
 			);
 			expect(button.className).not.toMatch(/aria-pressed:\S*accent/);
 		});
@@ -120,7 +177,7 @@ describe("Button", () => {
 			});
 
 			const button = screen.getByRole("button");
-			expect(button).toHaveClass("enabled:aria-pressed:bg-selected-segment");
+			expect(button).toHaveClass("aria-pressed:bg-selected-segment");
 			expect(button.className).not.toMatch(/aria-pressed:border-/);
 		});
 	});
@@ -132,12 +189,11 @@ describe("Button", () => {
 				props: { disabledReason: REASON, children: label, ...props },
 			});
 
-		it("keeps the focus and the pointer, which open the reason", () => {
+		it("is disabled, and gives the reason in place of its tooltip", () => {
 			held({ tooltip: "Copy the threads" });
 
 			const button = screen.getByRole("button", { name: "Save" });
-			expect(button).toBeEnabled();
-			expect(button).toHaveAttribute("aria-disabled", "true");
+			expect(button).toBeDisabled();
 			expect(button).toHaveAttribute("data-tooltip", REASON);
 			expect(button).toHaveAccessibleDescription(REASON);
 		});
@@ -159,22 +215,19 @@ describe("Button", () => {
 				"text-text-disabled",
 			);
 		});
-
-		it("gives the reason before the disabled state it also has", () => {
-			held({ disabled: true });
-
-			expect(screen.getByRole("button")).toBeEnabled();
-		});
 	});
 
 	describe("when busy", () => {
-		it("says it is busy and unavailable while its element stays enabled", () => {
-			render(Button, { props: { busy: true, children: label } });
-
+		it("says it is busy and cannot be pressed, and keeps the focus", async () => {
+			const { rerender } = render(Button, { props: { children: label } });
 			const button = screen.getByRole("button");
+			button.focus();
+
+			await rerender({ busy: true });
+
 			expect(button).toHaveAttribute("aria-busy", "true");
 			expect(button).toHaveAttribute("aria-disabled", "true");
-			expect(button).toBeEnabled();
+			expect(button).toHaveFocus();
 		});
 
 		it("ignores a press", async () => {

@@ -53,8 +53,7 @@ describe("DiffPanel comments on lines", () => {
 		const commentBtn = screen.getByRole("button", {
 			name: /^Comment Lines \(/,
 		}) as HTMLButtonElement;
-		expect(commentBtn).toBeTruthy();
-		expect(commentBtn.disabled).toBe(false);
+		expect(commentBtn).toBeEnabled();
 	});
 
 	it("says why a merge commit's hunks take no comment", async () => {
@@ -70,7 +69,7 @@ describe("DiffPanel comments on lines", () => {
 		const commentBtn = screen.getByRole("button", {
 			name: /^Comment Lines \(/,
 		}) as HTMLButtonElement;
-		expect(commentBtn).toHaveAttribute("aria-disabled", "true");
+		expect(commentBtn).toBeDisabled();
 		expect(commentBtn).toHaveAccessibleDescription(
 			"Diff comments aren't available on merge commits",
 		);
@@ -91,7 +90,7 @@ describe("DiffPanel comments on lines", () => {
 		const commentBtn = screen.getByRole("button", {
 			name: /^Comment on \d+ lines?$/,
 		}) as HTMLButtonElement;
-		expect(commentBtn.disabled).toBe(false);
+		expect(commentBtn).toBeEnabled();
 	});
 
 	it("offers a comment on the lines of an added file", async () => {
@@ -105,7 +104,7 @@ describe("DiffPanel comments on lines", () => {
 		const commentBtn = screen.getByRole("button", {
 			name: /^Comment Lines \(/,
 		}) as HTMLButtonElement;
-		expect(commentBtn.disabled).toBe(false);
+		expect(commentBtn).toBeEnabled();
 	});
 
 	it("asks before switching a dirty comment to a new range, and keeps the comment when the user cancels", async () => {

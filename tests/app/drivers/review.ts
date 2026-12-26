@@ -1,3 +1,4 @@
+import { isEnabled } from "../../../src/drive-gestures.js";
 import {
 	THREAD_PRESETS,
 	type ThreadPreset,
@@ -130,7 +131,7 @@ export class ReviewDriver {
 	async send(): Promise<void> {
 		const button = await waitFor("an enabled send button", () => {
 			const found = firstMatching("button", (text) => SEND.test(text));
-			return found instanceof HTMLButtonElement && !found.disabled
+			return found instanceof HTMLButtonElement && isEnabled(found)
 				? found
 				: null;
 		});

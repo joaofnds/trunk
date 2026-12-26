@@ -1,3 +1,4 @@
+import { isEnabled } from "../../../src/drive-gestures.js";
 import { waitFor } from "../harness/wait.js";
 
 export class ToolbarDriver {
@@ -13,7 +14,7 @@ export class ToolbarDriver {
 		const found = document.querySelector<HTMLButtonElement>(
 			'button[aria-label="Redo"]',
 		);
-		return found !== null && !found.disabled;
+		return found !== null && isEnabled(found);
 	}
 
 	async stash(): Promise<void> {
@@ -30,7 +31,7 @@ async function press(label: string): Promise<void> {
 		const found = document.querySelector<HTMLButtonElement>(
 			`button[aria-label="${label}"]`,
 		);
-		return found && !found.disabled ? found : null;
+		return found && isEnabled(found) ? found : null;
 	});
 
 	button.click();

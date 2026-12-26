@@ -183,12 +183,12 @@ describe("Toolbar stash", () => {
 
 		const elsewhere = saveStash("/test/repo", { message: "named" });
 		await tick();
-		const held = stash.hasAttribute("disabled");
+		const held = stash.getAttribute("aria-disabled");
 		save.release();
 		await elsewhere;
 		await tick();
 
-		expect(held).toBe(true);
+		expect(held).toBe("true");
 		expect(stash).not.toBeDisabled();
 	});
 
