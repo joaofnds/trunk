@@ -7,7 +7,11 @@ import tls from "node:tls";
 import { writeAccounts } from "./accounts.js";
 import { cliBinary } from "./host-environment.js";
 import { isRunning } from "./processes.js";
-import { certified } from "./tailnet-certificate.js";
+import {
+	madeCertificate,
+	TAILNET_SUFFIX,
+	type TailnetCertificate,
+} from "./tailnet-certificate.js";
 import { waitFor } from "./wait.js";
 
 const SECRET = "0123456789abcdef0123456789abcdef";
@@ -60,7 +64,6 @@ interface Listener {
 	readonly port: number;
 }
 
-const SUFFIX = "tail1234.ts.net";
 const OWNER = "ada@example.com";
 const LOGINS: Record<ReachedAs, string | null> = {
 	"the owner": OWNER,
@@ -82,7 +85,7 @@ const THIS_MACHINES_ADDRESS = "100.64.0.1";
 interface TailnetFiles {
 	readonly directory: string;
 	readonly accounts: string;
-	readonly certificate: tls.SecureContext;
+	readonly certificate: TailnetCertificate;
 }
 
 export class Tailnet {
@@ -113,7 +116,7 @@ export class Tailnet {
 		mkdirSync(directory, { recursive: true });
 		mkdirSync(String(otherMachine.HOME), { recursive: true });
 		const accounts = arrangeSharing(directory, otherMachine);
-		const certificate = certified(directory, SUFFIX);
+		const certificate = madeCertificate();
 		const serve = net.createServer();
 		await new Promise<void>((resolve) => serve.listen(0, "127.0.0.1", resolve));
 
@@ -132,7 +135,7 @@ export class Tailnet {
 			TRUNK_TAILSCALE: join(process.cwd(), TAILSCALE_STAND_IN),
 			TAILSCALE_STAND_IN_STATUS: own,
 			TRUNK_TAILNET_AT: `127.0.0.1:${this.port()}`,
-			TRUNK_TAILNET_ROOT: join(this.files.directory, "root.pem"),
+			TRUNK_TAILNET_ROOT: this.files.certificate.root,
 		};
 	}
 
@@ -241,7 +244,7 @@ export class Tailnet {
 				} else if (sign === "connecting") {
 					this.neverAnswers(machine, socket);
 				} else {
-					greet(null, this.files.certificate);
+					greet(null, this.files.certificate.served);
 				}
 			},
 		});
@@ -377,7 +380,7 @@ export class Tailnet {
 				`nodekey:${other}`,
 				{
 					UserID: USER_IDS["the owner"],
-					DNSName: `${other}.${SUFFIX}.`,
+					DNSName: `${other}.${TAILNET_SUFFIX}.`,
 					OS: "macOS",
 					Online: true,
 				},
@@ -389,14 +392,17 @@ export class Tailnet {
 				BackendState: "Running",
 				Self: {
 					UserID: USER_IDS[signedIn],
-					DNSName: `${machine}.${SUFFIX}.`,
+					DNSName: `${machine}.${TAILNET_SUFFIX}.`,
 					TailscaleIPs: [addressOf(machine)],
 					CapMap: { https: null },
 					...tags,
 				},
 				User: user,
 				Peer: peers,
-				CurrentTailnet: { MagicDNSSuffix: SUFFIX, MagicDNSEnabled: true },
+				CurrentTailnet: {
+					MagicDNSSuffix: TAILNET_SUFFIX,
+					MagicDNSEnabled: true,
+				},
 			}),
 		);
 

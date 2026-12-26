@@ -38,12 +38,17 @@ export class RunFolder {
 	/** A build replaces a program while the tests run. A listener that finds its
 	 *  own program replaced starts again on another port, which no test expects. */
 	ownCopyOf(program: string): string {
-		const programs = join(this.#path, "programs");
-		mkdirSync(programs, { recursive: true });
-		const own = join(programs, basename(program));
+		const own = join(this.folder("programs"), basename(program));
 		copyFileSync(program, own, constants.COPYFILE_FICLONE);
 
 		return own;
+	}
+
+	folder(name: string): string {
+		const folder = join(this.#path, name);
+		mkdirSync(folder, { recursive: true });
+
+		return folder;
 	}
 
 	async remove(): Promise<void> {
