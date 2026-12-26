@@ -1,8 +1,8 @@
-use super::{emit_header, shell_word};
+use super::emit_header;
 use crate::doc::tests::fixtures::{bare_review, on_nothing, review};
 use crate::doc::{DocThread, RenderInput};
 use crate::thread_state::ThreadState;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 fn header(review: &RenderInput) -> String {
     let mut out = String::new();
@@ -158,33 +158,5 @@ mod the_review_commands {
         review.cli_binary = Some(PathBuf::from("/a/My Tools/trunk"));
 
         assert_says(&header(&review), "\n'/a/My Tools/trunk' review list\n");
-    }
-}
-
-mod a_shell_word {
-    use super::*;
-
-    #[test]
-    fn is_bare_when_every_character_is_safe() {
-        assert_eq!(
-            shell_word(Path::new("/Applications/Trunk.app/Contents/MacOS/trunk")),
-            "/Applications/Trunk.app/Contents/MacOS/trunk"
-        );
-    }
-
-    #[test]
-    fn is_quoted_around_a_space() {
-        assert_eq!(
-            shell_word(Path::new("/a/My Tools/trunk")),
-            "'/a/My Tools/trunk'"
-        );
-    }
-
-    #[test]
-    fn escapes_a_quote_of_its_own() {
-        assert_eq!(
-            shell_word(Path::new("/a/it's/trunk")),
-            "'/a/it'\\''s/trunk'"
-        );
     }
 }

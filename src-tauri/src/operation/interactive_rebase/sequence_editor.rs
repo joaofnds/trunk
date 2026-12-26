@@ -1,8 +1,9 @@
 use std::path::Path;
 
-use trunk_git::editor::{editor_command, write_script};
+use trunk_git::editor::write_script;
 use trunk_git::error::TrunkError;
 use trunk_git::rebase_files::PLANNED_MESSAGES;
+use trunk_git::shell_word::shell_word;
 
 use super::action::RebaseTodoAction;
 use super::messages;
@@ -38,5 +39,5 @@ pub(super) fn write(folder: &Path, todo_items: &[RebaseTodoAction]) -> Result<St
     let script = folder.join("editor.sh");
     write_script(&script, SCRIPT)?;
 
-    Ok(editor_command(&script))
+    Ok(shell_word(&script))
 }

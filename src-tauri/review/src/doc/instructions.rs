@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use trunk_git::shell_word::shell_word;
+
 use super::RenderInput;
 use super::markdown::{Fence, emit_fence, inline_code, sanitize_heading_text};
 use super::rules::{
@@ -154,18 +156,6 @@ fn emit_report_format(out: &mut String, count: usize) {
 fn emit_paragraph(out: &mut String, text: &str) {
     out.push_str(text);
     out.push_str("\n\n");
-}
-
-#[must_use]
-pub(crate) fn shell_word(path: &Path) -> String {
-    let text = path.display().to_string();
-    let safe = |c: char| c.is_ascii_alphanumeric() || "/._-+:@%,=".contains(c);
-
-    if !text.is_empty() && text.chars().all(safe) {
-        return text;
-    }
-
-    format!("'{}'", text.replace('\'', "'\\''"))
 }
 
 #[cfg(test)]

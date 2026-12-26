@@ -9,7 +9,6 @@ mod thread_section;
 pub use answering_binary::answering_binary;
 pub(crate) use commit_labels::CommitLabels;
 pub(crate) use input::{DocThread, RenderInput};
-pub(crate) use instructions::shell_word;
 pub use markdown::sanitize_heading_text;
 pub(crate) use rules::{
     COMMIT_OVERRIDE, FRESHNESS_RULE, GIT_READ_RULE, GIT_WRITE_BAN, PROVENANCE_RULE,

@@ -4,6 +4,7 @@ use tempfile::TempPath;
 
 use crate::error::TrunkError;
 use crate::rebase_files::PLANNED_MESSAGES;
+use crate::shell_word::shell_word;
 
 /// The editor `git rebase -i` runs for every reword and every run of squashes.
 ///
@@ -67,7 +68,7 @@ impl KeyedRebaseEditor {
 
     #[must_use]
     pub fn command(&self) -> String {
-        editor_command(&self.script)
+        shell_word(&self.script)
     }
 }
 
@@ -83,13 +84,6 @@ pub fn write_script(path: &Path, body: &str) -> Result<(), TrunkError> {
     }
 
     Ok(())
-}
-
-/// The command that has git run the script at `path` in place of an editor. Git hands it to
-/// the shell, so the path is quoted: one under `$TMPDIR` can hold a space or a quote.
-#[must_use]
-pub fn editor_command(path: &Path) -> String {
-    format!("'{}'", path.display().to_string().replace('\'', "'\\''"))
 }
 
 #[cfg(test)]
