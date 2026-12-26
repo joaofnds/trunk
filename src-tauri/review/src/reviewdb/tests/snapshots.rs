@@ -1,134 +1,77 @@
-use crate::snapshot::{self, SnapshotKind};
-use crate::{reviewdb, snapshot_pins};
 use trunk_git::commit_id::CommitId;
+use trunk_git::test_repo::commit_files;
 
-use crate::test_context::TestContext;
+use crate::reviewdb;
+use crate::snapshot::{self, SnapshotKind};
 use crate::test_review::ReviewRepo;
 
 #[test]
-fn ensure_snapshot_reuses_the_repos_prior_oid() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
+fn committing_the_worktree_as_it_is_keeps_its_snapshot() {
+    let repo = ReviewRepo::new();
+    let first = repo.snapshot("edited", 1_000);
+    commit_files(&repo.ctx.repo(), &[("a.txt", Some("edited"))]);
 
-    let first = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
-    let second = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
+    let second = repo.snapshot_kind(SnapshotKind::Workdir, 1_001);
 
-    assert_eq!(
-        first, second,
-        "an unchanged worktree must reuse the stored snapshot. Without a prior, \
-         get-or-create degenerates and every submit mints a fresh snapshot commit",
-    );
+    assert_eq!(second, first);
 }
 
 #[test]
-fn a_stored_snapshot_the_repo_no_longer_holds_is_minted_again() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let collected = CommitId::repeating('5');
-    store
+fn a_changed_worktree_gets_a_snapshot_of_its_own() {
+    let repo = ReviewRepo::new();
+    let first = repo.snapshot("edited", 1_000);
+
+    let second = repo.snapshot("edited again", 1_001);
+
+    assert_ne!(second, first);
+}
+
+#[test]
+fn the_snapshot_taken_last_is_the_latest() {
+    let repo = ReviewRepo::new();
+    repo.snapshot("edited", 1_000);
+
+    let last = repo.snapshot("edited again", 1_001);
+
+    assert_eq!(repo.latest_snapshots().working_tree_snapshot, Some(last));
+}
+
+#[test]
+fn a_snapshot_the_repository_no_longer_holds_is_taken_again() {
+    let repo = ReviewRepo::new();
+    let gone = CommitId::repeating('5');
+    repo.store
         .write(|tx| {
-            reviewdb::snapshots::set(tx, &canonical, SnapshotKind::Workdir, collected, 1_000)
+            reviewdb::snapshots::set(tx, &repo.canonical, SnapshotKind::Workdir, gone, 1_000)
         })
         .unwrap();
 
-    let minted = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_001).unwrap();
+    let taken = repo.snapshot("edited", 1_001);
 
-    let repo = ctx.repo();
-    assert_ne!(minted, collected);
-    assert!(
-        repo.find_commit(minted.oid()).is_ok(),
-        "a gc'd or rebuilt repo must still take a comment on its working tree",
-    );
+    assert!(repo.has_commit(taken));
 }
 
 #[test]
-fn a_changed_worktree_mints_a_fresh_snapshot() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
+fn starting_another_review_keeps_the_repositorys_snapshot() {
+    let repo = ReviewRepo::new();
+    let taken = repo.snapshot("edited", 1_000);
 
-    let first = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
-    std::fs::write(ctx.repo_path().join("a.txt"), "edited again").unwrap();
-    let second = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
+    repo.start_review();
 
-    assert_ne!(
-        first, second,
-        "a changed tree supersedes the prior snapshot"
-    );
-    assert_eq!(
-        store
-            .read(|conn| reviewdb::snapshots::get(conn, &canonical))
-            .unwrap()
-            .working_tree_snapshot,
-        Some(second),
-        "the stored pointer tracks the latest snapshot",
-    );
+    assert_eq!(repo.latest_snapshots().working_tree_snapshot, Some(taken));
 }
 
 #[test]
-fn snapshots_are_per_repo_not_per_review() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
+fn the_index_has_a_snapshot_apart_from_the_worktrees() {
+    let repo = ReviewRepo::new();
+    let of_the_worktree = repo.snapshot("edited", 1_000);
 
-    let oid = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
-    let second_review = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
-        .unwrap();
-    store
-        .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &second_review))
-        .unwrap();
+    let of_the_index = repo.snapshot_kind(SnapshotKind::Index, 1_001);
 
-    assert_eq!(
-        store
-            .read(|conn| reviewdb::snapshots::get(conn, &canonical))
-            .unwrap()
-            .working_tree_snapshot,
-        Some(oid),
-        "switching the active review must not change which snapshot the repo is pinned to",
-    );
-}
-
-#[test]
-fn the_two_snapshot_kinds_are_tracked_apart() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-
-    let workdir = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
-    let index = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Index, 1_000).unwrap();
-
-    let stored = store
-        .read(|conn| reviewdb::snapshots::get(conn, &canonical))
-        .unwrap();
-    assert_eq!(stored.working_tree_snapshot, Some(workdir));
-    assert_eq!(stored.index_snapshot, Some(index));
-    assert_ne!(
-        stored.working_tree_snapshot, stored.index_snapshot,
-        "an unstaged comment dedups against the workdir tree, a staged one against the index",
-    );
+    assert_ne!(of_the_index, of_the_worktree);
+    let latest = repo.latest_snapshots();
+    assert_eq!(latest.working_tree_snapshot, Some(of_the_worktree));
+    assert_eq!(latest.index_snapshot, Some(of_the_index));
 }
 
 #[test]

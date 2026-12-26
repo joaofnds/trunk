@@ -4,6 +4,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::test_repo::git;
 
+use crate::reviewdb::snapshots::RepoSnapshots;
 use crate::reviewdb::tests::fixtures::comments::draft;
 use crate::snapshot::{SnapshotKind, pinned_snapshot_oids};
 use crate::test_review::ReviewRepo;
@@ -34,6 +35,12 @@ impl ReviewRepo {
 
     pub(crate) fn snapshot_kind(&self, kind: SnapshotKind, now: i64) -> CommitId {
         snapshot_pins::ensure(&self.store, &self.canonical, kind, now).unwrap()
+    }
+
+    pub(crate) fn latest_snapshots(&self) -> RepoSnapshots {
+        self.store
+            .read(|conn| reviewdb::snapshots::get(conn, &self.canonical))
+            .unwrap()
     }
 
     pub(crate) fn snapshot_during_a_write(

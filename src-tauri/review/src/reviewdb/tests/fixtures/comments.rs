@@ -1,6 +1,5 @@
 use crate::anchor::{Anchor, FileLines, Source};
 use crate::reviewdb::drafts::Draft;
-use crate::reviewdb::threads::NewThread;
 use crate::target::{Scope, Target};
 use crate::test_review::{Comment, lines_of};
 use trunk_git::commit_id::CommitId;
@@ -12,14 +11,6 @@ pub(crate) fn draft(text: &str) -> Draft {
         lines: lines_of("src/lib/foo.rs", 12..=34),
         whole_file: false,
     }
-}
-
-pub(crate) fn submission(text: &str) -> NewThread {
-    Comment::saying(text).on_some_code().into()
-}
-
-pub(crate) fn held(text: &str) -> NewThread {
-    Comment::saying(text).on_some_code().held().into()
 }
 
 /// On those lines of the file as the full-file view shows it.

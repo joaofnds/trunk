@@ -1,213 +1,139 @@
-use crate::channel::Channel;
-use crate::doc::{CheckoutPaths, ReviewDoc, Shown, render_review_doc};
-use crate::reviewdb;
-use crate::reviewdb::Store;
-use crate::reviewdb::ids::{ReviewId, ThreadId};
-use crate::reviewdb::threads::NewThread;
-use crate::submission::submit;
-use crate::target::Target;
 use trunk_git::commit_id::CommitId;
-use trunk_git::environment::Environment;
-use trunk_git::error::{Code, TrunkError};
+use trunk_git::error::Code;
+use trunk_git::test_repo::head_commit;
 
-use crate::reviewdb::tests::fixtures::comments::{held, submission};
-use crate::reviewdb::tests::fixtures::stored::only_review;
-use crate::test_context::TestContext;
+use crate::reviewdb::ids::ReviewId;
+use crate::target::Target;
 use crate::test_review::{Comment, ReviewRepo, member};
-
-fn panel_doc(
-    ctx: &TestContext,
-    store: &reviewdb::Store,
-    review_id: &ReviewId,
-    shown: &[ThreadId],
-) -> Result<String, TrunkError> {
-    let doc = ReviewDoc {
-        review_id,
-        reader: Channel::Human,
-        shown: Shown::Only(shown),
-    };
-
-    render_review_doc(
-        store,
-        &ctx.repo_path().canonicalize().unwrap(),
-        &doc,
-        &CheckoutPaths::of(&ctx.repo()),
-        &Environment::default(),
-    )
-}
-
-fn every_thread(store: &Store, review_id: &ReviewId) -> Vec<ThreadId> {
-    store
-        .read(|c| reviewdb::threads::list_for_review(c, review_id, Channel::Human))
-        .unwrap()
-        .into_iter()
-        .map(|t| t.id)
-        .collect()
-}
 
 mod of_a_review_the_agent_was_not_sent {
     use super::*;
 
-    fn rendered(head: CommitId, ctx: &TestContext) -> (ReviewId, String) {
-        let canonical = ctx.repo_path().canonicalize().unwrap();
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        submit(&store, &canonical, note("first note", head), 1_000).unwrap();
-        submit(&store, &canonical, note("second note", head), 1_000).unwrap();
-        let review = only_review(&store, &canonical).id;
-        store
-            .write(|tx| reviewdb::commits::seed(tx, &review, &[member(head, "head subject")]))
-            .unwrap();
+    fn a_held_review(repo: &ReviewRepo) -> ReviewId {
+        repo.hold("first note");
+        repo.hold("second note");
+        let review = repo.only_review().id;
+        repo.add_members(&review, &[member(CommitId::repeating('a'), "a subject")]);
 
-        let doc = panel_doc(ctx, &store, &review, &every_thread(&store, &review)).unwrap();
-        (review, doc)
-    }
-
-    fn note(text: &str, commit: CommitId) -> NewThread {
-        Comment::saying(text)
-            .on_lines_in(commit, "a.txt", 1..=1)
-            .quoting("let x = 1;")
-            .held()
-            .into()
-    }
-
-    fn repo_with_a_commit() -> (TestContext, CommitId) {
-        let ctx = TestContext::builder()
-            .with_file("a.txt", "alpha\nbeta\ngamma\n")
-            .with_commit("c1")
-            .build();
-        let head = ctx.repo().head().unwrap().target().unwrap().into();
-        (ctx, head)
+        review
     }
 
     #[test]
     fn prints_the_id_the_notes_and_the_commits() {
-        let (ctx, head) = repo_with_a_commit();
+        let repo = ReviewRepo::empty();
+        let review = a_held_review(&repo);
 
-        let (review, doc) = rendered(head, &ctx);
+        let document = repo.document(&review);
 
-        assert!(doc.contains(review.as_str()), "{doc}");
-        assert!(doc.contains("first note"), "{doc}");
-        assert!(doc.contains("second note"), "{doc}");
-        assert!(doc.contains("## Commits"), "{doc}");
+        assert!(document.contains(review.as_str()), "{document}");
+        assert!(document.contains("first note"), "{document}");
+        assert!(document.contains("second note"), "{document}");
+        assert!(document.contains("a subject"), "{document}");
     }
 
     #[test]
     fn leaves_out_the_agents_instructions() {
-        let (ctx, head) = repo_with_a_commit();
+        let repo = ReviewRepo::empty();
+        let review = a_held_review(&repo);
 
-        let (_, doc) = rendered(head, &ctx);
+        let document = repo.document(&review);
 
-        assert!(!doc.contains("review reply"), "{doc}");
+        assert!(!document.contains("review reply"), "{document}");
     }
 }
 
 #[test]
-fn a_sent_reviews_doc_teaches_the_generating_binarys_own_path_and_verbs() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("sent note"), 1_000).unwrap();
-    let id = only_review(&store, &canonical).id;
+fn a_sent_review_teaches_the_path_and_verbs_of_the_binary_that_wrote_it() {
+    let repo = ReviewRepo::empty();
+    repo.comment("sent note");
 
-    let doc = panel_doc(&ctx, &store, &id, &every_thread(&store, &id)).unwrap();
+    let document = repo.document(&repo.only_review().id);
 
-    let exe = std::env::current_exe().unwrap().display().to_string();
-    assert!(doc.contains(&format!("{exe} review reply")));
-}
-
-#[test]
-fn an_archived_reviews_doc_omits_the_cli_the_agent_cannot_use_on_it() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("sent note"), 1_000).unwrap();
-    let id = only_review(&store, &canonical).id;
-    store
-        .write(|tx| reviewdb::reviews::archive(tx, &canonical, &id, 2_000))
-        .unwrap();
-
-    let doc = panel_doc(&ctx, &store, &id, &every_thread(&store, &id)).unwrap();
-
-    assert!(doc.contains("sent note"));
+    let binary = std::env::current_exe().unwrap().display().to_string();
     assert!(
-        !doc.contains("review reply"),
-        "the CLI answers an archived review's ids as missing, so its doc must not teach it",
+        document.contains(&format!("{binary} review reply")),
+        "{document}"
     );
 }
 
 #[test]
-fn a_review_with_no_threads_refuses_to_render() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let id = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
-        .unwrap();
+fn an_archived_review_keeps_its_notes_and_leaves_out_the_cli_that_no_longer_answers_for_it() {
+    let repo = ReviewRepo::empty();
+    repo.comment("sent note");
+    let review = repo.only_review().id;
+    repo.archive(&review, 2_000);
 
-    let err = panel_doc(&ctx, &store, &id, &every_thread(&store, &id)).unwrap_err();
+    let document = repo.document(&review);
 
-    assert_eq!(err.code, Code::NoThreads);
+    assert!(document.contains("sent note"), "{document}");
+    assert!(!document.contains("review reply"), "{document}");
 }
 
 #[test]
-fn a_doc_holds_only_the_threads_the_panel_shows() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let shown = submit(&store, &canonical, submission("shown note"), 1_000).unwrap();
-    submit(&store, &canonical, submission("filtered note"), 1_000).unwrap();
-    let id = only_review(&store, &canonical).id;
+fn a_document_leaves_out_the_threads_it_was_not_asked_to_show() {
+    let repo = ReviewRepo::empty();
+    let shown = repo.comment("shown note");
+    repo.comment("filtered note");
 
-    let doc = panel_doc(&ctx, &store, &id, &[shown]).unwrap();
+    let document = repo
+        .document_showing(&repo.only_review().id, &[shown])
+        .unwrap();
 
-    assert!(doc.contains("shown note"));
-    assert!(!doc.contains("filtered note"), "got: {doc}");
+    assert!(document.contains("shown note"), "{document}");
+    assert!(!document.contains("filtered note"), "{document}");
 }
 
 #[test]
-fn a_doc_with_none_of_its_threads_shown_refuses_to_render() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("filtered note"), 1_000).unwrap();
-    let id = only_review(&store, &canonical).id;
+fn changing_one_review_leaves_the_document_of_another_as_it_was() {
+    let repo = ReviewRepo::empty();
+    repo.hold("in the first");
+    let first = repo.only_review().id;
+    let before = repo.document(&first);
 
-    let err = panel_doc(&ctx, &store, &id, &[]).unwrap_err();
+    let second = repo.start_review();
+    repo.hold("in the second");
+    repo.send(&second, 2_000);
+    repo.rename(&second, "renamed");
 
-    assert_eq!(err.code, Code::NoThreads);
+    assert_eq!(repo.document(&first), before);
 }
 
-#[test]
-fn mutating_one_review_leaves_another_doc_byte_identical() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "alpha\n")
-        .with_commit("c1")
-        .build();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, held("in the first"), 1_000).unwrap();
-    let first = only_review(&store, &canonical).id;
-    let before = panel_doc(&ctx, &store, &first, &every_thread(&store, &first)).unwrap();
+mod is_refused {
+    use super::*;
 
-    let second = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
-        .unwrap();
-    store
-        .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &second))
-        .unwrap();
-    submit(&store, &canonical, held("in the second"), 1_000).unwrap();
-    store
-        .write(|tx| reviewdb::reviews::send_batch(tx, &canonical, &second, 0))
-        .unwrap();
-    store
-        .write(|tx| reviewdb::reviews::rename(tx, &canonical, &second, "renamed", 0))
-        .unwrap();
+    #[test]
+    fn for_a_review_with_no_threads() {
+        let repo = ReviewRepo::empty();
+        let review = repo.create_review();
 
-    assert_eq!(
-        panel_doc(&ctx, &store, &first, &every_thread(&store, &first)).unwrap(),
-        before,
-        "any operation on one review must leave the others' printed content unchanged",
-    );
+        let refusal = repo.document_showing(&review, &[]).unwrap_err();
+
+        assert_eq!(refusal.code, Code::NoThreads);
+    }
+
+    #[test]
+    fn when_none_of_the_threads_are_shown() {
+        let repo = ReviewRepo::empty();
+        repo.comment("filtered note");
+
+        let refusal = repo
+            .document_showing(&repo.only_review().id, &[])
+            .unwrap_err();
+
+        assert_eq!(refusal.code, Code::NoThreads);
+    }
+
+    #[test]
+    fn for_a_review_that_was_deleted() {
+        let repo = ReviewRepo::empty();
+        let thread = repo.comment("a note");
+        let review = repo.only_review().id;
+        repo.delete_review(&review);
+
+        let refusal = repo.document_showing(&review, &[thread]).unwrap_err();
+
+        assert_eq!(refusal.code, Code::NotFound);
+    }
 }
 
 mod names_the_commit_a_note_is_on {
@@ -215,22 +141,22 @@ mod names_the_commit_a_note_is_on {
 
     fn heading_of_a_note_on(repo: &ReviewRepo, commit: CommitId) -> String {
         let note = Comment::saying("a note").on(Target::Commit(commit));
-        let shown = [submit(&repo.store, &repo.canonical, note.into(), 1_000).unwrap()];
+        let thread = repo.submit(note, 1_000);
         repo.snapshot("changed since", 2_000);
-        let review = only_review(&repo.store, &repo.canonical).id;
 
-        let doc = panel_doc(&repo.ctx, &repo.store, &review, &shown).unwrap();
+        let document = repo.document(&repo.only_review().id);
 
-        doc.lines()
+        document
+            .lines()
             .find(|line| line.starts_with("### ["))
             .unwrap()
-            .replace(shown[0].as_str(), "id")
+            .replace(thread.as_str(), "id")
     }
 
     #[test]
     fn by_its_hash_alone_when_nobody_added_it_to_the_review() {
         let repo = ReviewRepo::new();
-        let head = repo.ctx.repo().head().unwrap().target().unwrap().into();
+        let head = head_commit(&repo.ctx.repo()).into();
 
         assert_eq!(
             heading_of_a_note_on(&repo, head),
