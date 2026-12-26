@@ -130,17 +130,18 @@ mod after_the_user_pulls_while_another_remote_backs_off {
         let before = harness.fetch(fixture.clone.path());
         fixture.advance_main();
         harness.set_time_ms(USER_MS);
-        let report = harness
+        let mut pulled = harness
             .invoke(
                 "git_pull",
                 json!({ "path": fixture.path(), "strategy": "ff-only" }),
             )
             .unwrap();
+
         Pulled {
             fixture,
             harness,
             before,
-            report,
+            report: pulled["fetched"].take(),
         }
     }
 
