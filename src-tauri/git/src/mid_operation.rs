@@ -28,3 +28,6 @@ pub fn has_unmerged_paths(repo: &git2::Repository) -> Result<bool, TrunkError> {
 
     Ok(index.has_conflicts())
 }
+
+#[cfg(test)]
+mod tests;

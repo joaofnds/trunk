@@ -5,6 +5,5 @@ pub(crate) mod diff;
 pub(crate) mod history;
 pub(crate) mod merge_editor;
 pub(crate) mod operation_state;
-pub(crate) mod repo;
 pub(crate) mod staging;
 pub(crate) mod stash;

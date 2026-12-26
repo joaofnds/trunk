@@ -24,8 +24,6 @@ mod machines;
 mod module_layering;
 mod remote;
 mod remote_driver;
-mod repo;
-mod repository;
 mod review_commits;
 mod review_driver;
 mod review_emit;
