@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use crate::event::Event;
 use crate::repo_path::RepoPath;
-use crate::state::{PublishedGraphs, ReconciledGraph, SessionId};
+use crate::state::{GraphRevision, PublishedGraphs, ReconciledGraph, SessionId};
 
 pub(crate) const REPO_CHANGED: Event<RepoChanged> = Event::named("repo-changed");
 
@@ -17,7 +17,7 @@ pub struct RepoChanged {
     /// The files the change touched, relative to the repository's root and sorted. Empty
     /// where the writer could not say, so every subscriber refreshes.
     pub paths: Vec<String>,
-    pub graph_revision: Option<u64>,
+    pub graph_revision: Option<GraphRevision>,
     pub refs_only: bool,
     pub command_completed: bool,
     /// The server that answered for the repository ended and this one took its place. It

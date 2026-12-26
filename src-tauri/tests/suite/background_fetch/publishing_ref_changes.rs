@@ -4,7 +4,7 @@ use tauri::Manager;
 use trunk_git::repository::shared_directory;
 use trunk_lib::remote_ops::{RemoteReservation, RemoteTarget};
 use trunk_lib::repo_changed::RepoChanged;
-use trunk_lib::state::RunningOp;
+use trunk_lib::state::{GraphRevision, RunningOp};
 use trunk_lib::watcher::WatcherState;
 
 use crate::background_fetch::fixtures::graph::has_ref;
@@ -26,7 +26,7 @@ fn assert_changed_once(
     assert_eq!(
         changes,
         vec![RepoChanged {
-            graph_revision: graph["revision"].as_u64(),
+            graph_revision: graph["revision"].as_u64().map(GraphRevision::numbered),
             refs_only: true,
             ..RepoChanged::whole_repo(path.to_str().unwrap().into())
         }]
@@ -185,10 +185,10 @@ fn graph_indexed_reads_reject_a_replaced_revision_before_any_notification() {
         harness.changes().is_empty(),
         "revision fencing must work before an event is emitted"
     );
-    assert!(published.revision > old_revision);
+    assert!(published.revision > GraphRevision::numbered(old_revision));
     assert_eq!(page.unwrap_err()["code"], "graph_changed");
     assert_eq!(stats.unwrap_err()["code"], "graph_changed");
-    assert_eq!(current["revision"], published.revision);
+    assert_eq!(current["revision"], json!(published.revision));
     assert_eq!(current["commits"].as_array().unwrap().len(), 2);
 }
 
@@ -293,7 +293,9 @@ mod when_the_watcher_reports_refs_too {
         harness.open(fixture.clone.path());
         let running = harness.app().state::<RunningOp>();
         let _held = hold_the_repository(&running, &fixture);
-        let revision = harness.graph(fixture.clone.path())["revision"].as_u64();
+        let revision = harness.graph(fixture.clone.path())["revision"]
+            .as_u64()
+            .map(GraphRevision::numbered);
         write_a_branch(&fixture);
 
         harness.deliver_change(fixture.clone.path(), ".git/refs/heads/terminal");

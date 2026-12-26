@@ -4,7 +4,7 @@ use trunk_git::error::TrunkError;
 
 use super::{GraphResponse, PAGE};
 use crate::repo_path::RepoPath;
-use crate::state::PublishedGraphs;
+use crate::state::{GraphRevision, PublishedGraphs};
 
 /// A page asked for `through` a commit further down extends to it, with up to `PAGE - 1`
 /// rows after it, and is `None` where no row holds that commit.
@@ -14,7 +14,7 @@ pub(crate) async fn get_commit_graph(
     path: RepoPath,
     offset: usize,
     through: Option<CommitId>,
-    revision: Option<u64>,
+    revision: Option<GraphRevision>,
     cache: State<'_, PublishedGraphs>,
 ) -> Result<Option<GraphResponse>, TrunkError> {
     let shown = revision.map_or_else(

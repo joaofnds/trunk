@@ -16,12 +16,15 @@ fn a_maximum_offset_returns_no_graph_rows() {
 fn a_page_reports_the_publication_it_was_read_from() {
     let cache = cache();
     let shown = VersionedGraph {
-        revision: 3,
+        revision: GraphRevision::numbered(3),
         checked: false,
         ..cache.versioned(&REPO).unwrap()
     };
 
     let page = GraphResponse::cached(&shown, 0, PAGE);
 
-    assert_eq!((page.revision, page.checked), (3, false));
+    assert_eq!(
+        (page.revision, page.checked),
+        (GraphRevision::numbered(3), false)
+    );
 }

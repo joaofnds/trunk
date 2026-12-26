@@ -5,7 +5,8 @@ use super::GraphResponse;
 use crate::activity::Activity;
 use crate::repo_path::RepoPath;
 use crate::state::{
-    GraphRebuild, OpenRepos, PublishedGraphs, RefVisibilityState, RepoState, SessionId,
+    GraphRebuild, GraphRevision, OpenRepos, PublishedGraphs, RefVisibilityState, RepoState,
+    SessionId,
 };
 
 /// Answers `None` when the caller already shows the graph, at `shown_revision`, since a
@@ -16,7 +17,7 @@ pub(crate) async fn refresh_commit_graph(
     activity: crate::activity::Activity,
     path: RepoPath,
     loaded: usize,
-    shown_revision: u64,
+    shown_revision: GraphRevision,
     state: State<'_, RepoState>,
     cache: State<'_, PublishedGraphs>,
     ref_visibility: State<'_, RefVisibilityState>,
@@ -40,7 +41,7 @@ pub(crate) async fn refresh_commit_graph(
 
 struct Shown {
     rows: usize,
-    revision: u64,
+    revision: GraphRevision,
 }
 
 async fn refresh_graph_in_session(

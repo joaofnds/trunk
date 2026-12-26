@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use trunk_git::test_repo::by;
 use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::repo_path::RepoPath;
+use trunk_lib::state::GraphRevision;
 
 use crate::background_fetch::fixtures::graph::{has_ref, has_stash, head_oid};
 use crate::background_fetch::fixtures::harness::Harness;
@@ -54,7 +55,7 @@ mod when_one_worktree_fetches_an_update_to_a_shared_ref {
 
     fn told_of(repo: RepoPath, graph: &Value) -> RepoChanged {
         RepoChanged {
-            graph_revision: graph["revision"].as_u64(),
+            graph_revision: graph["revision"].as_u64().map(GraphRevision::numbered),
             refs_only: true,
             ..RepoChanged::whole_repo(repo)
         }

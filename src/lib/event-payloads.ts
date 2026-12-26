@@ -1,7 +1,7 @@
 // Written by `just command-types` from the Rust types the backend's events carry. Change
 // the Rust type and run it again.
 
-import type { FileLabelStyle, UpdateStatus } from "./command-replies.js";
+import type { FileLabelStyle, GraphRevision, UpdateStatus } from "./command-replies.js";
 
 export type MachineLink = { readonly machine: string, 
 /**
@@ -18,7 +18,7 @@ export type RepoChanged = { readonly repo: RepoPath,
  * The files the change touched, relative to the repository's root and sorted. Empty
  * where the writer could not say, so every subscriber refreshes.
  */
-readonly paths: ReadonlyArray<string>, readonly graph_revision: number | null, readonly refs_only: boolean, readonly command_completed: boolean, 
+readonly paths: ReadonlyArray<string>, readonly graph_revision: GraphRevision | null, readonly refs_only: boolean, readonly command_completed: boolean, 
 /**
  * The server that answered for the repository ended and this one took its place. It
  * numbers its graphs from its own start, so the window forgets the number of the

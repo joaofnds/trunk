@@ -18,6 +18,7 @@ use crate::preferences::TabSave;
 use crate::remote::PullStrategy;
 use crate::repo_path::RepoPath;
 use crate::shown_hunk::ShownHunk;
+use crate::state::GraphRevision;
 use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
@@ -52,19 +53,20 @@ const ARGUMENTS: &[(&str, Add)] = by_signature![
     DiffRequestOptions,
     Draft,
     GitPath,
+    GraphRevision,
     IgnoreLists,
     LineSpan,
     MergeBaseSelection,
     MergeReadPurpose,
     ObjectId,
     Option<CommitId>,
+    Option<GraphRevision>,
     Option<ObjectId>,
     Option<NewMessage>,
     Option<PullStrategy>,
     Option<ReviewId>,
     Option<String>,
     Option<WorktreeRemoval>,
-    Option<u64>,
     Option<usize>,
     RebasePreviewTarget,
     RebaseSource,

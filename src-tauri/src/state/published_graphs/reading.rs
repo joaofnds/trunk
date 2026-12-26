@@ -3,6 +3,7 @@ use trunk_git::graph_input::GraphSnapshot;
 
 use super::PublishedGraphs;
 use crate::repo_path::RepoPath;
+use crate::state::graph_revision::GraphRevision;
 use crate::state::session_id::SessionId;
 
 impl PublishedGraphs {
@@ -27,7 +28,7 @@ impl PublishedGraphs {
         self.graphs.lock().unwrap().session(path)
     }
 
-    pub(crate) fn checked_revision(&self, path: &RepoPath) -> Option<u64> {
+    pub(crate) fn checked_revision(&self, path: &RepoPath) -> Option<GraphRevision> {
         self.graphs
             .lock()
             .unwrap()
@@ -55,7 +56,7 @@ impl PublishedGraphs {
     pub(crate) fn at_revision(
         &self,
         path: &RepoPath,
-        revision: u64,
+        revision: GraphRevision,
     ) -> Result<VersionedGraph, TrunkError> {
         let shown = self.versioned(path)?;
         if shown.revision != revision {
@@ -87,7 +88,7 @@ impl PublishedGraphs {
 #[derive(Debug)]
 pub(crate) struct VersionedGraph {
     pub graph: GraphSnapshot,
-    pub revision: u64,
+    pub revision: GraphRevision,
     /// Whether the cache vouches that the graph shows the repository as it
     /// stands. A local change the watcher reported, or a capture that raced a
     /// ref move, leaves it false until the next rebuild publishes.

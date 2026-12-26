@@ -6,6 +6,7 @@ use crate::ref_state::RefState;
 use crate::repo_path::RepoPath;
 use crate::state::graph_cache::{GraphTicket, PublishedGraph};
 use crate::state::graph_read::read_graph;
+use crate::state::graph_revision::GraphRevision;
 use crate::state::open_repos::OpenRepo;
 use crate::state::session_id::SessionId;
 
@@ -108,7 +109,7 @@ impl GraphRebuild<'_> {
 }
 
 pub struct ReconciledGraph {
-    pub revision: u64,
+    pub revision: GraphRevision,
     pub worktree_context_changed: bool,
 }
 

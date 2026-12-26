@@ -12,7 +12,7 @@ use trunk_git::placement::PlacementInput;
 use crate::diff_stat::DiffStat;
 use crate::repo_path::fixture::REPO;
 use crate::state::{
-    CommitStatsCache, GraphCache, OpenRepos, PublishedGraphs, RepoState, StatsCache,
+    CommitStatsCache, GraphCache, GraphRevision, OpenRepos, PublishedGraphs, RepoState, StatsCache,
 };
 
 pub(super) fn activity() -> crate::activity::Activity {
@@ -67,7 +67,7 @@ pub(super) fn cache() -> PublishedGraphs {
     PublishedGraphs::new(graphs)
 }
 
-pub(super) fn revision_of(cache: &PublishedGraphs) -> u64 {
+pub(super) fn revision_of(cache: &PublishedGraphs) -> GraphRevision {
     cache.versioned(&REPO).unwrap().revision
 }
 

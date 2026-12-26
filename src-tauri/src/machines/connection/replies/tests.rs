@@ -11,6 +11,7 @@ use crate::machines::connection::Connection;
 use crate::machines::connection::fixture::Written;
 use crate::machines::connection::rejections::rejection;
 use crate::serve::wire;
+use crate::state::GraphRevision;
 
 fn pushed(name: &str, payload: &RepoChanged) -> String {
     wire::event(wire::Event {
@@ -358,7 +359,7 @@ fn part_of_an_assets_bytes_is_heard_on_its_link_before_the_rest_arrives() {
 #[test]
 fn each_change_a_server_reports_is_handed_on_between_its_replies() {
     let reported = RepoChanged {
-        graph_revision: Some(4),
+        graph_revision: Some(GraphRevision::numbered(4)),
         ..RepoChanged::whole_repo("/Users/ada/trunk".into())
     };
     let event = pushed("repo-changed", &reported);

@@ -7,7 +7,7 @@ use serde::Serialize;
 use trunk_git::graph_layout::GraphCommit;
 use ts_rs::TS;
 
-use crate::state::VersionedGraph;
+use crate::state::{GraphRevision, VersionedGraph};
 
 pub(crate) use page::*;
 pub(crate) use prefix::*;
@@ -19,7 +19,7 @@ pub struct GraphResponse {
     pub commits: Vec<GraphCommit>,
     pub has_more: bool,
     pub max_columns: usize,
-    pub revision: u64,
+    pub revision: GraphRevision,
     /// False when the graph may predate a change the watcher reported, which a
     /// refresh brings in.
     pub checked: bool,

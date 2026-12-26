@@ -19,7 +19,7 @@ fn commit_twice(repo: &git2::Repository) -> git2::Oid {
     root
 }
 
-const NOTHING_SHOWN: u64 = 0;
+const NOTHING_SHOWN: GraphRevision = GraphRevision::numbered(0);
 
 struct PublishedRepository {
     directory: tempfile::TempDir,
@@ -65,7 +65,7 @@ impl PublishedRepository {
         self.cache.invalidate(&self.path);
     }
 
-    fn refresh(&self, shown: u64) -> Option<GraphResponse> {
+    fn refresh(&self, shown: GraphRevision) -> Option<GraphResponse> {
         tauri::async_runtime::block_on(refresh_graph_in_session(
             &activity(),
             &self.path,

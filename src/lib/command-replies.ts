@@ -151,12 +151,14 @@ readonly lane_ref: RefLabel | null, };
 
 export type GraphEdge = { readonly from_column: number, readonly to_column: number, readonly edge_type: EdgeType, readonly color_index: number, readonly dashed: boolean, };
 
-export type GraphResponse = { readonly commits: ReadonlyArray<GraphCommit>, readonly has_more: boolean, readonly max_columns: number, readonly revision: number, 
+export type GraphResponse = { readonly commits: ReadonlyArray<GraphCommit>, readonly has_more: boolean, readonly max_columns: number, readonly revision: GraphRevision, 
 /**
  * False when the graph may predate a change the watcher reported, which a
  * refresh brings in.
  */
 readonly checked: boolean, };
+
+export type GraphRevision = number;
 
 export type HeadCommitMessage = { 
 /**

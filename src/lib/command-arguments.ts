@@ -1,7 +1,7 @@
 // Written by `just command-types` from the parameters the Rust commands declare. Change
 // the Rust command and run it again.
 
-import type { Anchor, BranchName, CommitId, ConfirmedFile, Draft, LineSpan, ObjectId, RebaseSource, RemoteName, ReplyId, ReviewId, ThreadId, ThreadState, UpdatePermit } from "./command-replies.js";
+import type { Anchor, BranchName, CommitId, ConfirmedFile, Draft, GraphRevision, LineSpan, ObjectId, RebaseSource, RemoteName, ReplyId, ReviewId, ThreadId, ThreadState, UpdatePermit } from "./command-replies.js";
 
 /** What sets one kind of text apart from another, so that a thread's id cannot stand in
  *  for its review's. No value in the window holds it. */
@@ -106,8 +106,8 @@ export interface CommandArguments {
 	readonly force_close_repo: { readonly path: RepoPath };
 	readonly generate_review_doc: { readonly path: RepoPath; readonly reviewId: ReviewId; readonly threadIds: ReadonlyArray<ThreadId> };
 	readonly get_commit_detail: { readonly path: RepoPath; readonly oid: CommitId };
-	readonly get_commit_graph: { readonly path: RepoPath; readonly offset: number; readonly through: CommitId | null; readonly revision: number | null };
-	readonly get_commit_stats: { readonly path: RepoPath; readonly offset: number; readonly count: number; readonly revision: number };
+	readonly get_commit_graph: { readonly path: RepoPath; readonly offset: number; readonly through: CommitId | null; readonly revision: GraphRevision | null };
+	readonly get_commit_stats: { readonly path: RepoPath; readonly offset: number; readonly count: number; readonly revision: GraphRevision };
 	readonly get_draft: { readonly path: RepoPath };
 	readonly get_graph_prefix: { readonly path: RepoPath; readonly loaded: number };
 	readonly get_head_commit_message: { readonly path: RepoPath };
@@ -164,7 +164,7 @@ export interface CommandArguments {
 	readonly reconnect_machine: { readonly machine: string };
 	readonly redo_branch_delete: { readonly path: RepoPath; readonly branchName: BranchName; readonly expectedTip: CommitId };
 	readonly redo_commit: { readonly path: RepoPath; readonly undoneOid: CommitId; readonly expectedHeadOid: CommitId; readonly expectedRepoPath: RepoPath };
-	readonly refresh_commit_graph: { readonly path: RepoPath; readonly loaded: number; readonly shownRevision: number };
+	readonly refresh_commit_graph: { readonly path: RepoPath; readonly loaded: number; readonly shownRevision: GraphRevision };
 	readonly refresh_thread_ref_staleness: { readonly path: RepoPath };
 	readonly refresh_thread_staleness: { readonly path: RepoPath };
 	readonly remove_review_commit: { readonly path: RepoPath; readonly oid: CommitId };
@@ -183,7 +183,7 @@ export interface CommandArguments {
 	readonly revert_continue: { readonly path: RepoPath; readonly message: string | null };
 	readonly save_draft: { readonly path: RepoPath; readonly draft: Draft };
 	readonly save_merge_result: { readonly path: RepoPath; readonly filePath: string; readonly content: string; readonly expectedRevision: string };
-	readonly search_commits: { readonly path: RepoPath; readonly query: string; readonly revision: number };
+	readonly search_commits: { readonly path: RepoPath; readonly query: string; readonly revision: GraphRevision };
 	readonly seed_review_range: { readonly path: RepoPath; readonly baseOid: CommitId; readonly tipOid: CommitId };
 	readonly send_review: { readonly path: RepoPath; readonly reviewId: ReviewId };
 	readonly set_active_review: { readonly path: RepoPath; readonly reviewId: ReviewId };

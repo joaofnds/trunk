@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::graph_input::GraphSnapshot;
 
+use super::graph_revision::GraphRevision;
 use super::session_id::SessionId;
 use crate::ref_state::RefState;
 use crate::repo_path::RepoPath;
@@ -26,7 +27,7 @@ struct RepositoryGraph {
 #[derive(Clone, Debug)]
 pub(super) struct PublishedGraph {
     pub(super) graph: GraphSnapshot,
-    pub(super) revision: u64,
+    pub(super) revision: GraphRevision,
     /// The refs the graph was captured from, when they held still for the capture.
     refs: Option<RefState>,
     /// Whether the watcher has reported nothing since `refs` were read.
@@ -225,12 +226,12 @@ impl GraphCache {
 
     pub(super) fn insert(&mut self, path: &RepoPath, graph: GraphSnapshot) -> &mut PublishedGraph {
         self.sequence += 1;
-        let revision = self.sequence;
+        let generation = self.sequence;
         let open = self.opening(path);
-        open.generation = revision;
+        open.generation = generation;
         open.published.insert(PublishedGraph {
             graph,
-            revision,
+            revision: GraphRevision(generation),
             refs: None,
             checked: false,
         })

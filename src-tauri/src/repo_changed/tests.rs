@@ -92,7 +92,7 @@ mod when_the_refs_were_read_again {
             &REPO,
             session,
             &Ok(Some(ReconciledGraph {
-                revision: 7,
+                revision: GraphRevision::numbered(7),
                 worktree_context_changed: false,
             })),
         );
@@ -100,7 +100,7 @@ mod when_the_refs_were_read_again {
         assert_eq!(
             changes.try_iter().collect::<Vec<_>>(),
             [RepoChanged {
-                graph_revision: Some(7),
+                graph_revision: Some(GraphRevision::numbered(7)),
                 refs_only: true,
                 ..RepoChanged::whole_repo(REPO.clone())
             }]
