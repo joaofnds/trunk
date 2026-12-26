@@ -23,7 +23,6 @@ export function stagingPanelProps(
 		selected: null,
 		onfileselect: () => {},
 		onfileadvance: () => {},
-		ondraftsummaryfocuschange: () => {},
 		ontreeviewtoggle: () => {},
 		onopenmessageeditor: async () => null,
 		onfilehistory: () => {},

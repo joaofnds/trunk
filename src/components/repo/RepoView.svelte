@@ -46,7 +46,6 @@ const { center, keys, review } = workspace;
 let root: HTMLDivElement;
 let messageEditor: MessageEditor;
 let messageTitle = $state("");
-let draftSummaryFocused = $state(false);
 
 const sidePanes = untrack(
 	() =>
@@ -213,7 +212,6 @@ function writeMessage({
 				{tabActive}
 				windowFocused={props.windowFocused}
 				windowReview={props.windowReview}
-				{draftSummaryFocused}
 				onopenmessageeditor={writeMessage}
 				{onready}
 			/>
@@ -227,9 +225,6 @@ function writeMessage({
 				{DetailPanel}
 				{detailContext}
 				onopenmessageeditor={writeMessage}
-				ondraftsummaryfocuschange={(focused) => {
-					draftSummaryFocused = focused;
-				}}
 			/>
 		</div>
 		{#if center.showsRebase}

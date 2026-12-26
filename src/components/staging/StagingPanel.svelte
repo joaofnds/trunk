@@ -44,7 +44,6 @@ interface Props {
 	commentTallies: TallyMap;
 	onfileselect: (path: FileKey, section: Section) => void;
 	onfileadvance: (path: FileKey, section: Section) => void;
-	ondraftsummaryfocuschange: (focused: boolean) => void;
 	ontreeviewtoggle: () => void;
 	onopenmessageeditor: OpenMessageEditor;
 	onfilehistory: (shown: ShownFile) => void;
@@ -62,7 +61,6 @@ const {
 	commentTallies,
 	onfileselect,
 	onfileadvance,
-	ondraftsummaryfocuschange,
 	ontreeviewtoggle,
 	onopenmessageeditor,
 	onfilehistory,
@@ -269,7 +267,6 @@ function setFoldersExpanded(expanded: boolean) {
 				stagedCount={staged.files.length}
 				showStagedCount={lists.query !== ""}
 				session={commitFormSession}
-				{ondraftsummaryfocuschange}
 				bind:this={commitForm}
 			/>
 		{/if}

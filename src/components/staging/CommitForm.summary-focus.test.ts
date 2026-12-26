@@ -59,59 +59,52 @@ describe(CommitForm, () => {
 		});
 	});
 
-	describe("reporting whether the draft's summary has the focus", () => {
-		let reported: boolean[];
-
-		beforeEach(() => {
-			reported = [];
-		});
-
-		function showReporting() {
-			return showCommitForm({
-				session: drafted(DRAFT),
-				ondraftsummaryfocuschange: (focused) => reported.push(focused),
-			});
-		}
-
-		it("says when the field takes and loses it", async () => {
-			await showReporting();
+	describe("holding the draft's summary focused", () => {
+		it("lasts while the field has the focus", async () => {
+			const session = drafted(DRAFT);
+			await showCommitForm({ session });
 
 			await fireEvent.focus(summaryField());
+			const focused = session.draftSummaryFocused;
 			await fireEvent.blur(summaryField());
 
-			expect(reported).toEqual([true, false]);
+			expect([focused, session.draftSummaryFocused]).toEqual([true, false]);
 		});
 
-		it("says it is lost when the form goes away", async () => {
-			const { unmount } = await showReporting();
+		it("ends when the form goes away", async () => {
+			const session = drafted(DRAFT);
+			const { unmount } = await showCommitForm({ session });
 			await fireEvent.focus(summaryField());
 
 			unmount();
 
-			expect(reported).toEqual([true, false]);
+			expect(session.draftSummaryFocused).toBe(false);
 		});
 
 		it("counts a stash's name, since typing there edits the draft", async () => {
-			await showReporting();
+			const session = drafted(DRAFT);
+			await showCommitForm({ session });
 			await openTab("Stash");
 
 			await fireEvent.focus(summaryField());
 
-			expect(reported).toEqual([true]);
+			expect(session.draftSummaryFocused).toBe(true);
 		});
 
-		it("says nothing while the field holds an amend's summary", async () => {
-			await showReporting();
+		it("does not count an amend's summary", async () => {
+			const session = drafted(DRAFT);
+			await showCommitForm({ session });
 			await openTab("Amend");
 
 			await fireEvent.focus(summaryField());
 
-			expect(reported).toEqual([]);
+			expect(session.draftSummaryFocused).toBe(false);
 		});
 
-		it("says it has it once an amend returns the focused field to the draft", async () => {
+		it("starts once an amend returns the focused field to the draft", async () => {
 			const amend = host.holdNextReply("amend_commit");
-			await showReporting();
+			const session = drafted(DRAFT);
+			await showCommitForm({ session });
 			await openTab("Amend");
 			await fireEvent.focus(summaryField());
 			await press("Amend");
@@ -119,7 +112,7 @@ describe(CommitForm, () => {
 			amend.release();
 			await repliesShown();
 
-			expect(reported).toEqual([true]);
+			expect(session.draftSummaryFocused).toBe(true);
 		});
 	});
 });

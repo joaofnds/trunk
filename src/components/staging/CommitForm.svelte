@@ -27,16 +27,9 @@ interface Props {
 	stagedCount: number;
 	showStagedCount: boolean;
 	session: CommitFormSession;
-	ondraftsummaryfocuschange: (focused: boolean) => void;
 }
 
-let {
-	repoPath,
-	stagedCount,
-	showStagedCount,
-	session,
-	ondraftsummaryfocuschange,
-}: Props = $props();
+let { repoPath, stagedCount, showStagedCount, session }: Props = $props();
 const submission = new CommitFormSubmission({
 	repository: () => repoPath,
 	session: () => session,
@@ -45,11 +38,6 @@ const submission = new CommitFormSubmission({
 
 let subjectError = $state("");
 let subjectInput = $state<HTMLInputElement | null>(null);
-let subjectFocused = $state(false);
-const draftSummaryFocused = $derived(
-	subjectFocused && session.mode !== "amend",
-);
-let reportedDraftSummaryFocus = false;
 
 function setSubject(value: string) {
 	subjectError = "";
@@ -112,18 +100,11 @@ export async function focusDraftSummary() {
 	subjectInput.setSelectionRange(end, end);
 }
 
-function reportDraftSummaryFocus(focused: boolean) {
-	if (focused === reportedDraftSummaryFocus) return;
-
-	reportedDraftSummaryFocus = focused;
-	ondraftsummaryfocuschange(focused);
-}
-
-$effect(() => reportDraftSummaryFocus(draftSummaryFocused));
-
 // Removing the focused field need not fire a blur, which would leave the
 // WIP row drawing its pencil for a field that is gone.
-onDestroy(() => reportDraftSummaryFocus(false));
+onDestroy(() => {
+	session.summaryFocused = false;
+});
 
 async function handleSubmit() {
 	if (session.committing) return;
@@ -205,8 +186,8 @@ function submitOnClick(e: MouseEvent) {
 			prose
 			bind:ref={subjectInput}
 			bind:value={() => session.message.subject, setSubject}
-			onfocus={() => (subjectFocused = true)}
-			onblur={() => (subjectFocused = false)}
+			onfocus={() => (session.summaryFocused = true)}
+			onblur={() => (session.summaryFocused = false)}
 			onkeydown={submitOnModEnter}
 			placeholder={session.mode === "stash"
 				? "Stash name (optional)"

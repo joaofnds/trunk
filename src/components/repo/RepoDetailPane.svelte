@@ -22,7 +22,6 @@ interface Props {
 	DetailPanel: CommitDetailPanel | null;
 	detailContext: CommitDetailContext;
 	onopenmessageeditor: OpenMessageEditor;
-	ondraftsummaryfocuschange: (focused: boolean) => void;
 }
 
 const {
@@ -35,7 +34,6 @@ const {
 	DetailPanel,
 	detailContext,
 	onopenmessageeditor,
-	ondraftsummaryfocuschange,
 }: Props = $props();
 
 const { center, review, staging } = $derived(workspace);
@@ -87,7 +85,6 @@ const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 					currentBranch={workspace.refs.headBranch}
 					commitFormSession={workspace.drafts.form}
 					onfileselect={(path, kind) => staging.open(path, kind)}
-					{ondraftsummaryfocuschange}
 					onfileadvance={(path, kind) => staging.advanceFrom(path, kind)}
 					selected={workspace.stagingFile}
 					treeViewEnabled={workspace.treeView}

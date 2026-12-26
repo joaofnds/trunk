@@ -10,10 +10,16 @@ export class CommitFormSession {
 	draft = $state.raw(NOTHING_WRITTEN);
 	mode = $state<CommitFormMode>("commit");
 	committing = $state(false);
+	summaryFocused = $state(false);
 	readonly amend = new AmendMessage(() => this.mode === "amend");
 
 	get message(): CommitDraft {
 		return this.mode === "amend" ? this.amend.text : this.draft;
+	}
+
+	/** An amend's summary is another commit's text, so typing it edits no draft. */
+	get draftSummaryFocused(): boolean {
+		return this.summaryFocused && this.mode !== "amend";
 	}
 
 	write(written: Partial<CommitDraft>): void {

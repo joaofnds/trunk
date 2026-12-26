@@ -42,7 +42,6 @@ export async function showCommitForm(
 			stagedCount: 1,
 			showStagedCount: false,
 			session: new CommitFormSession(),
-			ondraftsummaryfocuschange: () => {},
 			...props,
 		},
 		context,

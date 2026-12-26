@@ -24,7 +24,6 @@ interface Props {
 	tabActive: boolean;
 	windowFocused: boolean;
 	windowReview: WindowReview;
-	draftSummaryFocused: boolean;
 	onopenmessageeditor: OpenMessageEditor;
 	onready: () => void;
 }
@@ -39,7 +38,6 @@ const {
 	tabActive,
 	windowFocused,
 	windowReview,
-	draftSummaryFocused,
 	onopenmessageeditor,
 	onready,
 }: Props = $props();
@@ -124,7 +122,7 @@ const { center, changes, navigation, review, reviewJumps } =
 				wipStats={workspace.wipStats}
 				onWipClick={workspace.showUncommitted}
 				onFocusDraftSummary={workspace.focusDraftSummary}
-				{draftSummaryFocused}
+				draftSummaryFocused={workspace.drafts.form.draftSummaryFocused}
 				{changes}
 				selectedCommitOid={workspace.commit.oid}
 				navigationCommitOid={workspace.commit.requestedOid}
