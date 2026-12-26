@@ -1,13 +1,16 @@
 mod renamed_files;
 
-use std::fmt::Write as _;
 use trunk_git::diff::DiffRequestOptions;
-use trunk_git::diff::Origin;
+use trunk_git::diff_stat::DiffStat;
 use trunk_git::status::Change;
 
 use crate::common::context::TestContext;
 use crate::diff::fixtures::commits::{head_and_parent, head_oid};
-use renamed_files::{moved_to, renamed_with_one_edit, renamed_without_an_edit};
+use crate::diff::fixtures::contents::content_id;
+use crate::diff::fixtures::drawn::{drawn, drawn_changes};
+use renamed_files::{moved_to, renamed_with_one_edit, renamed_without_an_edit, twenty_values};
+
+const THE_ONE_EDIT: &str = "-export const value7 = 7;\n+export const value7 = 7 + offset;\n";
 
 #[test]
 fn renamed_file_lists_as_one_entry_naming_both_paths() {
@@ -65,93 +68,92 @@ fn renamed_file_diff_shows_only_the_changed_line() {
     assert_eq!(file.status, Some(Change::Renamed));
     assert_eq!(file.old_path.text.as_deref(), Some("util.ts"));
 
-    let changed: Vec<&str> = file
-        .hunks
-        .iter()
-        .flat_map(|h| &h.lines)
-        .filter(|l| matches!(l.origin, Origin::Add | Origin::Delete))
-        .map(|l| l.content.trim())
-        .collect();
-
-    assert_eq!(
-        changed,
-        vec![
-            "export const value7 = 7;",
-            "export const value7 = 7 + offset;"
-        ],
-        "a renamed file must diff against its old path, not against nothing"
-    );
+    assert_eq!(drawn_changes(&file), THE_ONE_EDIT);
 }
 
 #[test]
-fn pure_rename_has_no_hunks() {
-    let content = (1..=20).fold(String::new(), |mut out, n| {
-        let _ = writeln!(out, "export const value{n} = {n};");
-        out
-    });
-
-    let ctx = TestContext::builder()
-        .with_file("util.ts", &content)
-        .with_commit("add util.ts")
-        .with_removed_file("util.ts")
-        .with_file("renamed.ts", &content)
-        .with_commit("rename with no edit")
-        .build();
-    let oid = head_oid(&ctx);
-
-    let files = ctx.list_commit_files(&oid).unwrap();
-    assert_eq!(files, [moved_to("renamed.ts")]);
-
-    let diffed = ctx
-        .diff_commit_file(&oid, "renamed.ts")
-        .expect("diff_commit_file failed");
-    assert!(
-        diffed.hunks.is_empty(),
-        "a pure rename changes no content, so it has no hunks"
-    );
-}
-
-#[test]
-fn a_version_of_a_file_renamed_without_an_edit_shows_the_whole_file() {
+fn a_file_renamed_without_an_edit_lists_as_one_entry() {
     let ctx = renamed_without_an_edit();
-    let oid = head_oid(&ctx);
-    let whole = DiffRequestOptions {
+
+    let files = ctx.list_commit_files(&head_oid(&ctx)).unwrap();
+
+    assert_eq!(files, [moved_to("renamed.ts")]);
+}
+
+#[test]
+fn a_file_renamed_without_an_edit_shows_no_change() {
+    let ctx = renamed_without_an_edit();
+
+    let file = ctx.diff_commit_file(&head_oid(&ctx), "renamed.ts").unwrap();
+
+    assert_eq!(drawn(&file), "");
+}
+
+mod a_version_of_a_file_renamed_without_an_edit {
+    use super::*;
+
+    const WHOLE: DiffRequestOptions = DiffRequestOptions {
+        context_lines: 3,
+        ignore_whitespace: false,
         show_full_file: true,
-        ..Default::default()
     };
 
-    let version = ctx
-        .file_version(&oid, "renamed.ts", &whole)
-        .expect("file_version failed");
+    #[test]
+    fn names_the_path_it_was_moved_from() {
+        let ctx = renamed_without_an_edit();
 
-    assert_eq!(version.status, Some(Change::Renamed));
-    assert_eq!(version.old_path.text.as_deref(), Some("util.ts"));
-    let lines: Vec<_> = version.hunks.iter().flat_map(|h| &h.lines).collect();
-    assert_eq!(lines.len(), 20, "every line of the file the commit left");
-    assert!(
-        lines.iter().all(|line| line.origin == Origin::Context),
-        "the commit changed none of them"
-    );
-    assert_eq!(lines[19].content, "export const value20 = 20;\n");
-    assert_eq!(
-        (lines[19].old_lineno, lines[19].new_lineno),
-        (Some(20), Some(20))
-    );
-    let repo = git2::Repository::open(ctx.repo_path()).unwrap();
-    let kept = repo
-        .head()
-        .unwrap()
-        .peel_to_tree()
-        .unwrap()
-        .get_name("renamed.ts")
-        .unwrap()
-        .id()
-        .into();
-    assert_eq!(
-        (version.old_id, version.new_id),
-        (Some(kept), Some(kept)),
-        "the credit compares these with the version it reads"
-    );
+        let version = ctx
+            .file_version(&head_oid(&ctx), "renamed.ts", &WHOLE)
+            .unwrap();
+
+        assert_eq!(version.status, Some(Change::Renamed));
+        assert_eq!(version.old_path.text.as_deref(), Some("util.ts"));
+    }
+
+    #[test]
+    fn shows_the_whole_file_unchanged() {
+        let ctx = renamed_without_an_edit();
+
+        let version = ctx
+            .file_version(&head_oid(&ctx), "renamed.ts", &WHOLE)
+            .unwrap();
+
+        let unchanged: String = twenty_values()
+            .lines()
+            .flat_map(|line| [" ", line, "\n"])
+            .collect();
+        assert_eq!(drawn(&version), unchanged);
+    }
+
+    #[test]
+    fn numbers_each_line_alike_on_both_sides() {
+        let ctx = renamed_without_an_edit();
+
+        let version = ctx
+            .file_version(&head_oid(&ctx), "renamed.ts", &WHOLE)
+            .unwrap();
+
+        let numbers: Vec<_> = version
+            .hunks
+            .iter()
+            .flat_map(|hunk| &hunk.lines)
+            .map(|line| (line.old_lineno, line.new_lineno))
+            .collect();
+        let expected: Vec<_> = (1..=20).map(|n| (Some(n), Some(n))).collect();
+        assert_eq!(numbers, expected);
+    }
+
+    #[test]
+    fn names_the_committed_content_on_both_sides() {
+        let ctx = renamed_without_an_edit();
+
+        let version = ctx
+            .file_version(&head_oid(&ctx), "renamed.ts", &WHOLE)
+            .unwrap();
+
+        let kept = Some(content_id(twenty_values().as_bytes()));
+        assert_eq!((version.old_id, version.new_id), (kept, kept));
+    }
 }
 
 #[test]
@@ -233,13 +235,7 @@ fn comparing_a_renamed_file_diffs_only_the_changed_line() {
     assert_eq!(file.status, Some(Change::Renamed));
     assert_eq!(file.old_path.text.as_deref(), Some("util.ts"));
 
-    let changed = file
-        .hunks
-        .iter()
-        .flat_map(|h| &h.lines)
-        .filter(|l| matches!(l.origin, Origin::Add | Origin::Delete))
-        .count();
-    assert_eq!(changed, 2, "one line replaced, so one delete and one add");
+    assert_eq!(drawn_changes(&file), THE_ONE_EDIT);
 }
 
 #[test]
@@ -247,11 +243,14 @@ fn compare_stats_count_a_rename_as_its_edit_only() {
     let ctx = renamed_with_one_edit();
     let (base_oid, head_oid) = head_and_parent(&ctx);
 
-    let stat = ctx
-        .compare_stat(Some(&base_oid), &head_oid)
-        .expect("compare_stat failed");
+    let stat = ctx.compare_stat(Some(&base_oid), &head_oid).unwrap();
 
-    assert_eq!(stat.files_changed, 1);
-    assert_eq!(stat.insertions, 1);
-    assert_eq!(stat.deletions, 1);
+    assert_eq!(
+        stat,
+        DiffStat {
+            files_changed: 1,
+            insertions: 1,
+            deletions: 1
+        }
+    );
 }

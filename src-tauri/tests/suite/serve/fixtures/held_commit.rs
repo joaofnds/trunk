@@ -30,7 +30,7 @@ pub(crate) fn commit_held_by_a_hook(
     repository: &TestContext,
 ) -> (PausedHook, u64) {
     let hook = PausedHook::install(repository, "pre-commit");
-    std::fs::write(repository.repo_path().join("staged.txt"), "staged").unwrap();
+    repository.write("staged.txt", "staged");
     viewer.call("open_repo", json!({ "path": repository.path() }));
     viewer.call(
         "stage_file",

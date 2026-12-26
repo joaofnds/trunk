@@ -13,7 +13,7 @@ pub(super) fn with_a_staged_file() -> TestContext {
         .with_remote("origin")
         .with_branch("topic")
         .build();
-    std::fs::write(ctx.repo_path().join("b.txt"), "two").unwrap();
+    ctx.write("b.txt", "two");
     ctx.stage_file("b.txt").unwrap();
 
     ctx

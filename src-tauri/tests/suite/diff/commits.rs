@@ -1,54 +1,25 @@
-use trunk_git::diff::Origin;
 use trunk_git::error::Code;
 use trunk_git::status::Change;
 
 use crate::common::context::TestContext;
+use crate::diff::fixtures::commits::{head_oid, one_commit};
+use crate::diff::fixtures::drawn::drawn;
+use crate::diff::fixtures::edits::committed_edit;
 
 #[test]
 fn a_commits_diff_shows_the_line_it_replaced_and_the_line_it_wrote() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello\n")
-        .with_commit("Initial commit")
-        .with_file("README.md", "modified\n")
-        .with_commit("Second commit")
-        .build();
+    let ctx = committed_edit("a.txt", "one\n", "two\n");
 
-    let repo = ctx.repo();
-    let head_oid = repo.head().unwrap().target().unwrap().to_string();
-    drop(repo);
+    let diff = ctx.diff_commit_file(&head_oid(&ctx), "a.txt").unwrap();
 
-    let diff = ctx.diff_commit_file(&head_oid, "README.md").unwrap();
-
-    let lines: Vec<(Origin, &str)> = diff
-        .hunks
-        .iter()
-        .flat_map(|hunk| &hunk.lines)
-        .map(|line| (line.origin, line.content.trim_end()))
-        .collect();
-    assert_eq!(
-        lines,
-        [(Origin::Delete, "hello"), (Origin::Add, "modified")]
-    );
+    assert_eq!(drawn(&diff), "-one\n+two\n");
 }
 
 #[test]
 fn a_root_commit_shows_its_file_as_added() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+    let ctx = one_commit();
 
-    let repo = ctx.repo();
-    let mut revwalk = repo.revwalk().unwrap();
-    revwalk.push_head().unwrap();
-    let root_oid = revwalk
-        .filter_map(std::result::Result::ok)
-        .find(|&id| repo.find_commit(id).is_ok_and(|c| c.parent_count() == 0))
-        .expect("no root commit found");
-    let root_oid_str = root_oid.to_string();
-    drop(repo);
-
-    let file = ctx.diff_commit_file(&root_oid_str, "README.md").unwrap();
+    let file = ctx.diff_commit_file(&head_oid(&ctx), "README.md").unwrap();
 
     assert_eq!(file.status, Some(Change::New));
 }

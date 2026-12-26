@@ -23,7 +23,7 @@ pub(crate) async fn get_commit_detail(
     .await
 }
 
-#[derive(Debug, Serialize, Clone, TS)]
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct CommitDetail {
     pub oid: CommitId,
     pub short_oid: String,

@@ -1,4 +1,13 @@
+use trunk_git::test_repo::head_commit;
+
 use crate::common::context::TestContext;
+
+pub(crate) fn one_commit() -> TestContext {
+    TestContext::builder()
+        .with_file("README.md", "hello\n")
+        .with_commit("Initial commit")
+        .build()
+}
 
 pub(crate) fn head_and_parent(ctx: &TestContext) -> (String, String) {
     let repo = ctx.repo();
@@ -11,7 +20,5 @@ pub(crate) fn head_and_parent(ctx: &TestContext) -> (String, String) {
 }
 
 pub(crate) fn head_oid(ctx: &TestContext) -> String {
-    let repo = ctx.repo();
-    let oid = repo.head().unwrap().peel_to_commit().unwrap().id();
-    oid.to_string()
+    head_commit(&ctx.repo()).to_string()
 }

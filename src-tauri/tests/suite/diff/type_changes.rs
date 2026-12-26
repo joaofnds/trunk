@@ -1,12 +1,11 @@
 mod links;
 
-use git2::ObjectType;
-use trunk_git::diff::Origin;
-use trunk_git::object_id::ObjectId;
 use trunk_git::status::{Change, ChangedFile};
 use trunk_git::test_repo::replace_with_a_link;
 
-use links::{changed_lines, commit_as_a_link, one_file};
+use crate::diff::fixtures::contents::content_id;
+use crate::diff::fixtures::drawn::drawn_changes;
+use links::{commit_as_a_link, one_file};
 
 #[test]
 fn a_commit_that_turned_a_file_into_a_link_lists_it_once() {
@@ -41,10 +40,7 @@ fn a_file_committed_as_a_link_shows_the_file_removed_then_the_link_added() {
     let file = ctx.diff_commit_file(&commit, "a.txt").unwrap();
 
     assert_eq!(file.status, Some(Change::Typechange));
-    assert_eq!(
-        changed_lines(&file),
-        [(Origin::Delete, "one"), (Origin::Add, "elsewhere")]
-    );
+    assert_eq!(drawn_changes(&file), "-one\n+elsewhere");
 }
 
 #[test]
@@ -54,15 +50,10 @@ fn a_file_committed_as_a_link_names_the_content_of_both() {
 
     let file = ctx.diff_commit_file(&commit, "a.txt").unwrap();
 
-    let id = |content: &[u8]| -> ObjectId {
-        git2::Oid::hash_object(ObjectType::Blob, content)
-            .unwrap()
-            .into()
-    };
     assert_eq!((file.old_size, file.new_size), (Some(4), Some(9)));
     assert_eq!(
         (file.old_id, file.new_id),
-        (Some(id(b"one\n")), Some(id(b"elsewhere")))
+        (Some(content_id(b"one\n")), Some(content_id(b"elsewhere")))
     );
 }
 
@@ -73,8 +64,5 @@ fn a_file_replaced_by_a_link_shows_both_among_the_unstaged_changes() {
 
     let file = ctx.diff_unstaged("a.txt").unwrap();
 
-    assert_eq!(
-        changed_lines(&file),
-        [(Origin::Delete, "one"), (Origin::Add, "elsewhere")]
-    );
+    assert_eq!(drawn_changes(&file), "-one\n+elsewhere");
 }

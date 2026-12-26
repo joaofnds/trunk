@@ -5,8 +5,7 @@ pub(super) fn repo_with_an_ignored_artifact() -> TestContext {
         .with_file("tracked.txt", "tracked")
         .with_commit("initial")
         .build();
-    std::fs::write(context.repo_path().join(".gitignore"), "artifacts/\n").unwrap();
-    std::fs::create_dir(context.repo_path().join("artifacts")).unwrap();
-    std::fs::write(context.repo_path().join("artifacts/probe.txt"), "ignored").unwrap();
+    context.write(".gitignore", "artifacts/\n");
+    context.write("artifacts/probe.txt", "ignored");
     context
 }

@@ -1,11 +1,11 @@
 use trunk_git::diff::DiffRequestOptions;
-use trunk_git::diff::Origin;
 use trunk_git::diff_stat::DiffStat;
 use trunk_git::status::Change;
 
 use crate::common::context::TestContext;
 use crate::diff::fixtures::commits::{head_and_parent, head_oid};
 use crate::diff::fixtures::divergence::Divergence;
+use crate::diff::fixtures::drawn::drawn;
 
 #[test]
 fn compare_across_divergent_branches_lists_tree_differences() {
@@ -34,12 +34,7 @@ fn compare_file_diff_direction_is_base_to_target() {
         .diff_compare_file(Some(&main), &feature, "a.txt")
         .unwrap();
 
-    let lines: Vec<_> = file.hunks[0]
-        .lines
-        .iter()
-        .map(|line| (line.origin, line.content.as_str()))
-        .collect();
-    assert_eq!(lines, [(Origin::Delete, "two\n"), (Origin::Add, "one\n")]);
+    assert_eq!(drawn(&file), "-two\n+one\n");
 }
 
 #[test]

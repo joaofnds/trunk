@@ -178,10 +178,10 @@ fn force_push_refuses_a_worktree_with_unresolved_conflicts() {
     remote.push().unwrap();
     let bare = bare_remote(&ctx, "origin");
     let before = remote_tip(&bare, "main");
-    std::fs::write(ctx.repo_path().join("file.txt"), "stashed content").unwrap();
+    ctx.write("file.txt", "stashed content");
     ctx.stage_file("file.txt").unwrap();
     ctx.stash_save("wip").unwrap();
-    std::fs::write(ctx.repo_path().join("file.txt"), "committed content").unwrap();
+    ctx.write("file.txt", "committed content");
     ctx.stage_file("file.txt").unwrap();
     ctx.create_commit("Diverging commit", None).unwrap();
     ctx.stash_pop(ctx.top_stash_oid()).unwrap();

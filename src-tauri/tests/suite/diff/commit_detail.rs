@@ -1,79 +1,57 @@
 mod stashes;
+mod two_people;
+
+use trunk_lib::commands::diff::CommitDetail;
 
 use crate::common::context::TestContext;
+use crate::diff::fixtures::commits::{head_oid, one_commit};
 use stashes::stash_a_staged_file;
+use two_people::commit_written_and_committed_by_two;
 
 #[test]
-fn commit_detail_returns_metadata() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+fn a_commits_detail_tells_who_wrote_it_and_who_committed_it() {
+    let ctx = one_commit();
+    let parent = head_oid(&ctx);
+    let oid = commit_written_and_committed_by_two(&ctx, "Fix the parser\n\nIt dropped rows.\n");
 
-    let repo = ctx.repo();
-    let head_oid = repo.head().unwrap().target().unwrap().to_string();
-    drop(repo);
+    let detail = ctx.get_commit_detail(&oid.to_string()).unwrap();
 
-    let detail = ctx
-        .get_commit_detail(&head_oid)
-        .expect("get_commit_detail failed");
-    assert_eq!(detail.oid.to_string(), head_oid);
-    assert_eq!(detail.short_oid.len(), 7, "expected 7-char short_oid");
-    assert!(!detail.summary.is_empty(), "expected non-empty summary");
-    assert!(
-        !detail.author_name.is_empty(),
-        "expected non-empty author_name"
+    assert_eq!(
+        detail,
+        CommitDetail {
+            oid,
+            short_oid: oid.to_string()[..7].to_owned(),
+            summary: "Fix the parser".to_owned(),
+            body: Some("It dropped rows.".to_owned()),
+            message: "Fix the parser\n\nIt dropped rows.\n".to_owned(),
+            author_name: "Ada".to_owned(),
+            author_email: "Ada@example.invalid".to_owned(),
+            author_timestamp: 1_000,
+            committer_name: "Lin".to_owned(),
+            committer_email: "Lin@example.invalid".to_owned(),
+            committer_timestamp: 2_000,
+            parent_oids: vec![parent.parse().unwrap()],
+            is_stash: false,
+        }
     );
 }
 
 #[test]
-fn commit_detail_carries_the_message_as_written() {
+fn a_commits_detail_carries_the_message_as_written() {
     let written = "Fix the parser\nfor empty rows\n\n  It dropped them.\n";
     let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
+        .with_file("README.md", "hello\n")
         .with_commit(written)
         .build();
-    let head_oid = ctx.resolve_ref("HEAD").unwrap();
 
-    let detail = ctx.get_commit_detail(&head_oid).unwrap();
+    let detail = ctx.get_commit_detail(&head_oid(&ctx)).unwrap();
 
     assert_eq!(detail.message, written);
 }
 
 #[test]
-fn commit_detail_includes_committer_fields() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
-
-    let repo = ctx.repo();
-    let head_oid = repo.head().unwrap().target().unwrap().to_string();
-    drop(repo);
-
-    let detail = ctx
-        .get_commit_detail(&head_oid)
-        .expect("get_commit_detail failed");
-    assert!(
-        !detail.committer_name.is_empty(),
-        "expected non-empty committer_name"
-    );
-    assert!(
-        !detail.committer_email.is_empty(),
-        "expected non-empty committer_email"
-    );
-    assert!(
-        detail.committer_timestamp > 0,
-        "expected committer_timestamp > 0"
-    );
-}
-
-#[test]
-fn commit_detail_says_a_stash_is_a_stash() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+fn a_stash_is_told_from_a_commit() {
+    let ctx = one_commit();
     let stash = stash_a_staged_file(&ctx);
 
     let detail = ctx.get_commit_detail(&stash).unwrap();
@@ -82,28 +60,20 @@ fn commit_detail_says_a_stash_is_a_stash() {
 }
 
 #[test]
-fn commit_detail_says_a_commit_a_stash_was_made_on_is_no_stash() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
-    let head_oid = ctx.resolve_ref("HEAD").unwrap();
+fn a_commit_a_stash_was_made_on_is_no_stash() {
+    let ctx = one_commit();
     stash_a_staged_file(&ctx);
 
-    let detail = ctx.get_commit_detail(&head_oid).unwrap();
+    let detail = ctx.get_commit_detail(&head_oid(&ctx)).unwrap();
 
     assert!(!detail.is_stash);
 }
 
 #[test]
-fn reading_a_commit_detail_without_a_stash_writes_no_stash_log() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
-    let head_oid = ctx.resolve_ref("HEAD").unwrap();
+fn reading_a_commit_where_nothing_was_stashed_writes_no_stash_log() {
+    let ctx = one_commit();
 
-    ctx.get_commit_detail(&head_oid).unwrap();
+    ctx.get_commit_detail(&head_oid(&ctx)).unwrap();
 
     assert!(!ctx.repo().path().join("logs/refs/stash").exists());
 }

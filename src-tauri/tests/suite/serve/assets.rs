@@ -11,7 +11,7 @@ use asset_requests::{asset_url, failure_code};
 fn answers_an_asset_request_with_the_files_bytes_and_its_type() {
     let image: &[u8] = b"\x89PNG\r\n\x1a\n\x00\xff{\"id\":1}\nnot a message\n";
     let repository = repository();
-    std::fs::write(repository.repo_path().join("logo.png"), image).unwrap();
+    repository.write("logo.png", image);
     let (_server, mut viewer) = harness().serve();
     viewer.call("open_repo", json!({ "path": repository.path() }));
 

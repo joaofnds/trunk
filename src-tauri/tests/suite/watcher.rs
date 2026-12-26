@@ -136,12 +136,8 @@ fn ignored_batch_preserves_tracked_paths_and_directory_notifications() {
         .with_commit("initial")
         .build();
     let repo = context.repo();
-    std::fs::write(context.repo_path().join(".gitignore"), "artifacts/\n").unwrap();
-    std::fs::write(
-        context.repo_path().join("artifacts/untracked.txt"),
-        "ignored",
-    )
-    .unwrap();
+    context.write(".gitignore", "artifacts/\n");
+    context.write("artifacts/untracked.txt", "ignored");
     assert!(repo.is_path_ignored("artifacts/tracked.txt").unwrap());
     let host = watching();
     let app = host.app();
@@ -178,8 +174,8 @@ fn ignored_conflict_paths_and_ignore_rules_remain_observable() {
     conflicted.flags |= 1 << 12;
     index.add(&conflicted).unwrap();
     index.write().unwrap();
-    std::fs::write(context.repo_path().join(".gitignore"), "artifacts/\n").unwrap();
-    std::fs::write(context.repo_path().join("artifacts/.gitignore"), "*.log\n").unwrap();
+    context.write(".gitignore", "artifacts/\n");
+    context.write("artifacts/.gitignore", "*.log\n");
     let host = watching();
     let app = host.app();
     let events = repo_changed_events(app.handle());
@@ -211,7 +207,7 @@ fn ignored_submodule_children_still_report_parent_dirtiness() {
     let nested = submodule.clone(None).unwrap();
     submodule.add_finalize().unwrap();
     commit_index(&repo, &by("Mia", 1_000), "submodule");
-    std::fs::write(parent.repo_path().join(".gitignore"), "vendor/\n").unwrap();
+    parent.write(".gitignore", "vendor/\n");
     std::fs::write(nested.workdir().unwrap().join("src/a.rs"), "modified").unwrap();
     let entries = Entries::read(&repo, &mut dirty_status_options()).unwrap();
     assert!(

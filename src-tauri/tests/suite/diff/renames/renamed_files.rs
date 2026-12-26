@@ -32,7 +32,7 @@ pub(super) fn renamed_without_an_edit() -> TestContext {
         .build()
 }
 
-fn twenty_values() -> String {
+pub(super) fn twenty_values() -> String {
     (1..=20).fold(String::new(), |mut out, n| {
         let _ = writeln!(out, "export const value{n} = {n};");
         out

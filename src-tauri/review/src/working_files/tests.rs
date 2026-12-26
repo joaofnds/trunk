@@ -19,10 +19,9 @@ fn in_memory_capture_matches_file_changes_deletions_and_nested_untracked_paths()
         .with_file("deleted.txt", "delete me")
         .with_commit("base")
         .build();
-    std::fs::write(ctx.repo_path().join("changed.txt"), "after").unwrap();
+    ctx.write("changed.txt", "after");
     std::fs::remove_file(ctx.repo_path().join("deleted.txt")).unwrap();
-    std::fs::create_dir(ctx.repo_path().join("nested")).unwrap();
-    std::fs::write(ctx.repo_path().join("nested/untracked.txt"), "new").unwrap();
+    ctx.write("nested/untracked.txt", "new");
     let repo = ctx.repo();
     let changed = repo.blob(b"after").unwrap();
     let untracked = repo.blob(b"new").unwrap();
@@ -47,9 +46,9 @@ fn in_memory_capture_observes_a_new_ignore_rule() {
         .with_file("tracked.txt", "tracked")
         .with_commit("base")
         .build();
-    std::fs::write(ctx.repo_path().join("candidate.txt"), "candidate").unwrap();
+    ctx.write("candidate.txt", "candidate");
     let before_ignore = working_files::write_tree(&ctx.repo()).unwrap();
-    std::fs::write(ctx.repo_path().join(".git/info/exclude"), "candidate.txt\n").unwrap();
+    ctx.write(".git/info/exclude", "candidate.txt\n");
     let repo = ctx.repo();
     let tracked = repo.blob(b"tracked").unwrap();
     let expected = write_tree(&repo, &[("tracked.txt", tracked, REGULAR_FILE)]);
@@ -123,12 +122,8 @@ fn in_memory_capture_matches_attribute_driven_crlf_normalization() {
         .with_file("tracked.txt", "tracked")
         .with_commit("base")
         .build();
-    std::fs::write(
-        ctx.repo_path().join(".gitattributes"),
-        "*.txt text eol=lf\n",
-    )
-    .unwrap();
-    std::fs::write(ctx.repo_path().join("crlf.txt"), b"one\r\ntwo\r\n").unwrap();
+    ctx.write(".gitattributes", "*.txt text eol=lf\n");
+    ctx.write("crlf.txt", b"one\r\ntwo\r\n");
     let repo = ctx.repo();
     let attributes = repo.blob(b"*.txt text eol=lf\n").unwrap();
     let crlf = repo.blob(b"one\ntwo\n").unwrap();
@@ -209,7 +204,7 @@ fn a_conflicted_file_is_captured_as_the_working_tree_holds_it() {
         .checkout("main")
         .with_conflict("topic")
         .build();
-    std::fs::write(ctx.repo_path().join("a.txt"), "half resolved").unwrap();
+    ctx.write("a.txt", "half resolved");
     let repo = ctx.repo();
     let half_resolved = repo.blob(b"half resolved").unwrap();
     let expected = write_tree(&repo, &[("a.txt", half_resolved, REGULAR_FILE)]);

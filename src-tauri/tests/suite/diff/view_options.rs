@@ -1,221 +1,88 @@
-use std::fmt::Write as _;
 use trunk_git::diff::DiffRequestOptions;
 
-use crate::common::context::TestContext;
+use crate::diff::fixtures::commits::head_oid;
+use crate::diff::fixtures::drawn::drawn;
+use crate::diff::fixtures::edits::{committed_edit, uncommitted_edit};
 
-#[test]
-fn diff_unstaged_respects_context_lines() {
-    let content: String = (1..=20).fold(String::new(), |mut out, i| {
-        let _ = writeln!(out, "line {i}");
-        out
-    });
-    let ctx = TestContext::builder()
-        .with_file("big.txt", &content)
-        .with_commit("Initial commit")
-        .build();
+const NINE_LINES: &str = "1\n2\n3\n4\n5\n6\n7\n8\n9\n";
+const FIFTH_CHANGED: &str = "1\n2\n3\n4\nfive\n6\n7\n8\n9\n";
 
-    let modified: String = (1..=20)
-        .map(|i| {
-            if i == 10 {
-                "changed line 10\n".to_string()
-            } else {
-                format!("line {i}\n")
-            }
-        })
-        .collect();
-    std::fs::write(ctx.repo_path().join("big.txt"), &modified).unwrap();
+mod around_an_edit {
+    use super::*;
 
-    let opts_1 = DiffRequestOptions {
+    const ONE_LINE: DiffRequestOptions = DiffRequestOptions {
         context_lines: 1,
-        ..Default::default()
+        ignore_whitespace: false,
+        show_full_file: false,
     };
-    let result_1 = ctx.diff_unstaged_with_options("big.txt", &opts_1).unwrap();
-    let lines_1: usize = result_1.hunks.iter().map(|h| h.lines.len()).sum();
 
-    let opts_5 = DiffRequestOptions {
-        context_lines: 5,
-        ..Default::default()
-    };
-    let result_5 = ctx.diff_unstaged_with_options("big.txt", &opts_5).unwrap();
-    let lines_5: usize = result_5.hunks.iter().map(|h| h.lines.len()).sum();
+    #[test]
+    fn an_unstaged_diff_draws_as_many_lines_as_asked() {
+        let ctx = uncommitted_edit("a.txt", NINE_LINES, FIFTH_CHANGED);
 
-    assert_eq!((lines_1, lines_5), (4, 12));
+        let diff = ctx.diff_unstaged_with_options("a.txt", &ONE_LINE).unwrap();
+
+        assert_eq!(drawn(&diff), " 4\n-5\n+five\n 6\n");
+    }
+
+    #[test]
+    fn a_commits_diff_draws_as_many_lines_as_asked() {
+        let ctx = committed_edit("a.txt", NINE_LINES, FIFTH_CHANGED);
+
+        let diff = ctx
+            .diff_commit_file_with_options(&head_oid(&ctx), "a.txt", &ONE_LINE)
+            .unwrap();
+
+        assert_eq!(drawn(&diff), " 4\n-5\n+five\n 6\n");
+    }
+
+    #[test]
+    fn an_unstaged_diff_draws_the_whole_file_when_asked() {
+        let ctx = uncommitted_edit("a.txt", NINE_LINES, FIFTH_CHANGED);
+        let whole = DiffRequestOptions {
+            show_full_file: true,
+            ..Default::default()
+        };
+
+        let diff = ctx.diff_unstaged_with_options("a.txt", &whole).unwrap();
+
+        assert_eq!(drawn(&diff), " 1\n 2\n 3\n 4\n-5\n+five\n 6\n 7\n 8\n 9\n");
+    }
 }
 
-#[test]
-fn diff_unstaged_ignores_whitespace_when_enabled() {
-    let ctx = TestContext::builder()
-        .with_file("ws.txt", "hello world\n")
-        .with_commit("Initial commit")
-        .build();
+mod an_edit_of_whitespace_alone {
+    use super::*;
 
-    std::fs::write(ctx.repo_path().join("ws.txt"), "hello  world  \n").unwrap();
-
-    let opts_normal = DiffRequestOptions::default();
-    let result_normal = ctx
-        .diff_unstaged_with_options("ws.txt", &opts_normal)
-        .unwrap();
-    let has_changes = result_normal.hunks.iter().any(|h| !h.lines.is_empty());
-    assert!(has_changes, "expected changes in normal diff");
-
-    let opts_ignore = DiffRequestOptions {
+    const IGNORING: DiffRequestOptions = DiffRequestOptions {
+        context_lines: 3,
         ignore_whitespace: true,
-        ..Default::default()
+        show_full_file: false,
     };
-    let result_ignore = ctx
-        .diff_unstaged_with_options("ws.txt", &opts_ignore)
-        .unwrap();
-    // When ignoring whitespace changes, git2 produces empty hunks or no hunks
-    let ignore_lines: usize = result_ignore
-        .hunks
-        .iter()
-        .flat_map(|h| h.lines.iter())
-        .filter(|l| {
-            matches!(
-                l.origin,
-                trunk_git::diff::Origin::Add | trunk_git::diff::Origin::Delete
-            )
-        })
-        .count();
-    assert_eq!(
-        ignore_lines, 0,
-        "expected no add/delete lines when ignoring whitespace"
-    );
-}
 
-#[test]
-fn diff_unstaged_ignores_indentation_whitespace() {
-    let ctx = TestContext::builder()
-        .with_file("indent.rs", "fn main() {\nreturn 0;\n}\n")
-        .with_commit("Initial commit")
-        .build();
+    #[test]
+    fn is_drawn_unless_asked_otherwise() {
+        let ctx = uncommitted_edit("a.txt", "return 0;\n", "    return 0;\n");
 
-    std::fs::write(
-        ctx.repo_path().join("indent.rs"),
-        "fn main() {\n    return 0;\n}\n",
-    )
-    .unwrap();
+        let diff = ctx.diff_unstaged("a.txt").unwrap();
 
-    let opts_ignore = DiffRequestOptions {
-        ignore_whitespace: true,
-        ..Default::default()
-    };
-    let result_ignore = ctx
-        .diff_unstaged_with_options("indent.rs", &opts_ignore)
-        .unwrap();
-    let ignore_add_del: usize = result_ignore
-        .hunks
-        .iter()
-        .flat_map(|h| h.lines.iter())
-        .filter(|l| {
-            matches!(
-                l.origin,
-                trunk_git::diff::Origin::Add | trunk_git::diff::Origin::Delete
-            )
-        })
-        .count();
-    assert_eq!(
-        ignore_add_del, 0,
-        "expected no add/delete lines when ignoring indentation-only whitespace change, got {ignore_add_del}"
-    );
+        assert_eq!(drawn(&diff), "-return 0;\n+    return 0;\n");
+    }
 
-    let opts_normal = DiffRequestOptions::default();
-    let result_normal = ctx
-        .diff_unstaged_with_options("indent.rs", &opts_normal)
-        .unwrap();
-    let normal_add_del: usize = result_normal
-        .hunks
-        .iter()
-        .flat_map(|h| h.lines.iter())
-        .filter(|l| {
-            matches!(
-                l.origin,
-                trunk_git::diff::Origin::Add | trunk_git::diff::Origin::Delete
-            )
-        })
-        .count();
-    assert!(
-        normal_add_del > 0,
-        "expected add/delete lines in normal diff for indentation change, got 0"
-    );
-}
+    #[test]
+    fn draws_nothing_where_a_line_is_indented() {
+        let ctx = uncommitted_edit("a.txt", "return 0;\n", "    return 0;\n");
 
-#[test]
-fn diff_unstaged_show_full_file_returns_all_lines() {
-    let content: String = (1..=50).fold(String::new(), |mut out, i| {
-        let _ = writeln!(out, "line {i}");
-        out
-    });
-    let ctx = TestContext::builder()
-        .with_file("full.txt", &content)
-        .with_commit("Initial commit")
-        .build();
+        let diff = ctx.diff_unstaged_with_options("a.txt", &IGNORING).unwrap();
 
-    let modified: String = (1..=50)
-        .map(|i| {
-            if i == 25 {
-                "changed line 25\n".to_string()
-            } else {
-                format!("line {i}\n")
-            }
-        })
-        .collect();
-    std::fs::write(ctx.repo_path().join("full.txt"), &modified).unwrap();
+        assert_eq!(drawn(&diff), "");
+    }
 
-    let opts = DiffRequestOptions {
-        show_full_file: true,
-        ..Default::default()
-    };
-    let result = ctx.diff_unstaged_with_options("full.txt", &opts).unwrap();
-    let total_lines: usize = result.hunks.iter().map(|h| h.lines.len()).sum();
+    #[test]
+    fn draws_nothing_where_the_words_are_spaced_anew() {
+        let ctx = uncommitted_edit("a.txt", "hello world\n", "hello  world  \n");
 
-    assert_eq!(total_lines, 51);
-}
+        let diff = ctx.diff_unstaged_with_options("a.txt", &IGNORING).unwrap();
 
-#[test]
-fn diff_commit_respects_context_lines() {
-    let content: String = (1..=20).fold(String::new(), |mut out, i| {
-        let _ = writeln!(out, "line {i}");
-        out
-    });
-    let modified: String = (1..=20)
-        .map(|i| {
-            if i == 10 {
-                "changed line 10\n".to_string()
-            } else {
-                format!("line {i}\n")
-            }
-        })
-        .collect();
-
-    let ctx = TestContext::builder()
-        .with_file("big.txt", &content)
-        .with_commit("Initial commit")
-        .with_file("big.txt", &modified)
-        .with_commit("Modify line 10")
-        .build();
-
-    let repo = ctx.repo();
-    let head_oid = repo.head().unwrap().target().unwrap().to_string();
-    drop(repo);
-
-    let opts_1 = DiffRequestOptions {
-        context_lines: 1,
-        ..Default::default()
-    };
-    let result_1 = ctx
-        .diff_commit_file_with_options(&head_oid, "big.txt", &opts_1)
-        .unwrap();
-    let lines_1: usize = result_1.hunks.iter().map(|h| h.lines.len()).sum();
-
-    let opts_5 = DiffRequestOptions {
-        context_lines: 5,
-        ..Default::default()
-    };
-    let result_5 = ctx
-        .diff_commit_file_with_options(&head_oid, "big.txt", &opts_5)
-        .unwrap();
-    let lines_5: usize = result_5.hunks.iter().map(|h| h.lines.len()).sum();
-
-    assert_eq!((lines_1, lines_5), (4, 12));
+        assert_eq!(drawn(&diff), "");
+    }
 }

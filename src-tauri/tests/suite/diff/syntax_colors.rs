@@ -1,11 +1,10 @@
 mod colored_lines;
 
 use trunk_git::diff::DiffRequestOptions;
-use trunk_git::diff::Origin;
 
 use crate::common::context::TestContext;
-use crate::diff::fixtures::commits::head_oid;
-use crate::diff::fixtures::edits::{assert_spans_cover, lines_of_edit};
+use crate::diff::fixtures::commits::{head_oid, one_commit};
+use crate::diff::fixtures::edits::{assert_spans_cover, committed_edit, lines_of_edit};
 use colored_lines::has_syntax;
 
 #[test]
@@ -35,16 +34,8 @@ fn spans_merged_from_both_cover_the_line() {
 
 #[test]
 fn an_unknown_extension_keeps_word_emphasis_without_syntax_colors() {
-    let ctx = TestContext::builder()
-        .with_file("data.xyz123", "some content\n")
-        .with_commit("Initial commit")
-        .build();
+    let lines = lines_of_edit("data.xyz123", "some content\n", "different content\n");
 
-    std::fs::write(ctx.repo_path().join("data.xyz123"), "different content\n").unwrap();
-
-    let file = ctx.diff_unstaged("data.xyz123").unwrap();
-
-    let lines = &file.hunks[0].lines;
     let emphasized: Vec<_> = lines
         .iter()
         .flat_map(|line| &line.spans)
@@ -80,12 +71,7 @@ mod when_a_hunk_starts_inside_a_string {
 
     #[test]
     fn a_commits_diff_is_colored_by_the_whole_file() {
-        let ctx = TestContext::builder()
-            .with_file("sql.rs", BEFORE)
-            .with_commit("Initial commit")
-            .with_file("sql.rs", &after())
-            .with_commit("Use stmt.clone()")
-            .build();
+        let ctx = committed_edit("sql.rs", BEFORE, &after());
 
         let diff = ctx.diff_commit_file(&head_oid(&ctx), "sql.rs").unwrap();
 
@@ -102,18 +88,13 @@ mod when_a_hunk_starts_inside_a_string {
 
 #[test]
 fn an_untracked_file_is_highlighted_from_disk() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
-    std::fs::write(ctx.repo_path().join("new_mod.rs"), "let x = 1;\n").unwrap();
+    let ctx = one_commit();
+    ctx.write("new_mod.rs", "let x = 1;\n");
 
     let diff = ctx.diff_unstaged("new_mod.rs").unwrap();
 
-    let lines = &diff.hunks[0].lines;
-    assert_eq!(lines.len(), 1);
-    assert_eq!(lines[0].origin, Origin::Add);
-    assert!(has_syntax(&lines[0], "syn-keyword"), "{:?}", lines[0]);
+    let line = &diff.hunks[0].lines[0];
+    assert!(has_syntax(line, "syn-keyword"), "{line:?}");
 }
 
 #[test]
@@ -122,7 +103,7 @@ fn highlights_worktree_lines_after_git_cleans_crlf() {
         .with_file(".gitattributes", "*.rs text eol=crlf\n")
         .with_commit("Configure line endings")
         .build();
-    std::fs::write(ctx.repo_path().join("src.rs"), "let x = 1;\r\n").unwrap();
+    ctx.write("src.rs", "let x = 1;\r\n");
 
     let diff = ctx.diff_unstaged("src.rs").unwrap();
 
@@ -138,11 +119,7 @@ fn highlights_worktree_lines_after_git_cleans_an_expanded_id() {
         .with_file("src.rs", "// $Id$\n\n\n\n\nlet x = 1;\n")
         .with_commit("Configure identifier expansion")
         .build();
-    std::fs::write(
-        ctx.repo_path().join("src.rs"),
-        "// $Id: abc $\n\n\n\n\nlet x = 2;\n",
-    )
-    .unwrap();
+    ctx.write("src.rs", "// $Id: abc $\n\n\n\n\nlet x = 2;\n");
 
     let diff = ctx.diff_unstaged("src.rs").unwrap();
 
@@ -157,7 +134,7 @@ fn highlights_a_worktree_file_git_attributes_treat_as_text() {
         .with_file(".gitattributes", "*.rs diff\n")
         .with_commit("Request text diffs")
         .build();
-    std::fs::write(ctx.repo_path().join("src.rs"), "// \0\nlet x = 1;\n").unwrap();
+    ctx.write("src.rs", "// \0\nlet x = 1;\n");
 
     let diff = ctx.diff_unstaged("src.rs").unwrap();
 

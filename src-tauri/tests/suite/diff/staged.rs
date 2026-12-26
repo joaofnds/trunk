@@ -1,38 +1,25 @@
 use crate::common::context::TestContext;
+use crate::diff::fixtures::drawn::drawn;
+use crate::diff::fixtures::edits::uncommitted_edit;
 
 #[test]
-fn staged_modification_produces_staged_hunks() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+fn a_staged_edit_shows_the_line_committed_and_the_line_staged() {
+    let ctx = uncommitted_edit("a.txt", "one\n", "two\n");
+    ctx.stage_file("a.txt").unwrap();
+    ctx.write("a.txt", "three\n");
 
-    std::fs::write(ctx.repo_path().join("README.md"), "staged content for diff").unwrap();
-    {
-        let repo = ctx.repo();
-        let mut index = repo.index().unwrap();
-        index.add_path(std::path::Path::new("README.md")).unwrap();
-        index.write().unwrap();
-    }
+    let file = ctx.diff_staged("a.txt").unwrap();
 
-    let file = ctx.diff_staged("README.md").unwrap();
-
-    assert_eq!(file.hunks.len(), 1);
+    assert_eq!(drawn(&file), "-one\n+two\n");
 }
 
 #[test]
-fn staged_file_on_unborn_head_produces_diff() {
+fn a_file_staged_before_the_first_commit_shows_every_line_as_added() {
     let ctx = TestContext::new_empty();
+    ctx.write("a.txt", "one\n");
+    ctx.stage_file("a.txt").unwrap();
 
-    std::fs::write(ctx.repo_path().join("new_file.txt"), "brand new content").unwrap();
-    {
-        let repo = ctx.repo();
-        let mut index = repo.index().unwrap();
-        index
-            .add_path(std::path::Path::new("new_file.txt"))
-            .unwrap();
-        index.write().unwrap();
-    }
+    let file = ctx.diff_staged("a.txt").unwrap();
 
-    assert!(ctx.has_staged_diff("new_file.txt"));
+    assert_eq!(drawn(&file), "+one\n");
 }

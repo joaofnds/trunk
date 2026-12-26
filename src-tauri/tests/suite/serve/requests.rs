@@ -47,7 +47,7 @@ fn writes_its_first_message_before_anything_else() {
 #[test]
 fn opens_a_repository_and_reads_its_graph_and_its_status() {
     let repository = repository();
-    std::fs::write(repository.repo_path().join("untracked.txt"), "new").unwrap();
+    repository.write("untracked.txt", "new");
     let (_server, mut viewer) = harness().serve();
 
     viewer.call("open_repo", json!({ "path": repository.path() }));
@@ -131,7 +131,7 @@ fn pushes_repo_changed_when_a_file_is_written_in_the_working_tree() {
     viewer.call("open_repo", json!({ "path": repository.path() }));
     let watching = viewer.event("repo-changed");
 
-    std::fs::write(repository.repo_path().join("written.txt"), "new").unwrap();
+    repository.write("written.txt", "new");
     let written = viewer.event("repo-changed");
 
     let changes: [RepoChanged; 2] =

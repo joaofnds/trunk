@@ -2,12 +2,27 @@ use trunk_lib::file_diff::DiffLine;
 
 use crate::common::context::TestContext;
 
-pub(crate) fn lines_of_edit(file: &str, before: &str, after: &str) -> Vec<DiffLine> {
+pub(crate) fn uncommitted_edit(file: &str, before: &str, after: &str) -> TestContext {
     let ctx = TestContext::builder()
         .with_file(file, before)
         .with_commit("Initial commit")
         .build();
-    std::fs::write(ctx.repo_path().join(file), after).unwrap();
+    ctx.write(file, after);
+
+    ctx
+}
+
+pub(crate) fn committed_edit(file: &str, before: &str, after: &str) -> TestContext {
+    TestContext::builder()
+        .with_file(file, before)
+        .with_commit("Initial commit")
+        .with_file(file, after)
+        .with_commit("Edit")
+        .build()
+}
+
+pub(crate) fn lines_of_edit(file: &str, before: &str, after: &str) -> Vec<DiffLine> {
+    let ctx = uncommitted_edit(file, before, after);
 
     let mut diff = ctx.diff_unstaged(file).unwrap();
     diff.hunks.remove(0).lines

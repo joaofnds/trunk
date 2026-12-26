@@ -89,13 +89,15 @@ impl TestRepository {
             .collect()
     }
 
-    /// Writes `path` in the working tree and stages nothing.
+    /// Writes `path` in the working tree, with the folders above it, and stages nothing.
     ///
     /// # Panics
     ///
     /// When the write fails.
     pub fn write(&self, path: &str, content: impl AsRef<[u8]>) {
-        fs::write(self.repo_path().join(path), content).unwrap();
+        let file = self.repo_path().join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, content).unwrap();
     }
 
     /// # Panics

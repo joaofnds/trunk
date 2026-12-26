@@ -29,7 +29,7 @@ fn pull_reports_autostash_conflict() {
         "remote content",
         "Remote commit",
     );
-    std::fs::write(ctx.repo_path().join("file.txt"), "local content").unwrap();
+    ctx.write("file.txt", "local content");
 
     let err = remote.pull(Some(PullStrategy::Rebase)).unwrap_err();
 
@@ -58,10 +58,10 @@ fn pull_over_a_preexisting_stash_pop_conflict_is_not_blamed_as_an_autostash_conf
     track_upstream(&ctx, "origin", "main");
     let remote = ctx.remote();
     remote.push().unwrap();
-    std::fs::write(ctx.repo_path().join("file.txt"), "stashed content").unwrap();
+    ctx.write("file.txt", "stashed content");
     ctx.stage_file("file.txt").unwrap();
     ctx.stash_save("wip").unwrap();
-    std::fs::write(ctx.repo_path().join("file.txt"), "committed content").unwrap();
+    ctx.write("file.txt", "committed content");
     ctx.stage_file("file.txt").unwrap();
     ctx.create_commit("Diverging commit", None).unwrap();
     ctx.stash_pop(ctx.top_stash_oid()).unwrap();

@@ -3,28 +3,28 @@ use trunk_git::status::Change;
 use trunk_git::test_repo::mark_intent_to_add;
 
 use crate::common::context::TestContext;
+use crate::diff::fixtures::commits::one_commit;
+use crate::diff::fixtures::drawn::drawn;
+use crate::diff::fixtures::edits::uncommitted_edit;
 
 #[test]
-fn modified_tracked_file_produces_unstaged_hunks() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+fn an_edited_file_shows_the_line_it_had_and_the_line_it_has() {
+    let ctx = uncommitted_edit("a.txt", "one\n", "two\n");
 
-    std::fs::write(
-        ctx.repo_path().join("README.md"),
-        "modified content for diff",
-    )
-    .unwrap();
+    let file = ctx.diff_unstaged("a.txt").unwrap();
 
-    let file = ctx.diff_unstaged("README.md").unwrap();
-
-    assert!(!file.is_binary);
-    assert_eq!(file.hunks.len(), 1);
+    assert_eq!(drawn(&file), "-one\n+two\n");
 }
 
 #[test]
-fn an_unstaged_path_with_a_nul_is_refused() {
+fn a_file_without_an_edit_has_no_diff() {
+    let ctx = one_commit();
+
+    assert!(!ctx.has_unstaged_diff("README.md"));
+}
+
+#[test]
+fn a_path_with_a_nul_is_refused() {
     let ctx = TestContext::new_empty();
 
     let result = ctx.diff_unstaged("prefix\0suffix");
@@ -33,25 +33,13 @@ fn an_unstaged_path_with_a_nul_is_refused() {
 }
 
 #[test]
-fn a_clean_file_has_no_unstaged_diff() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
-
-    assert!(!ctx.has_unstaged_diff("README.md"));
-}
-
-#[test]
 fn a_file_replaced_by_a_folder_shows_its_own_removal() {
     let ctx = TestContext::builder()
         .with_file("config", "one\n")
         .with_commit("Initial commit")
         .build();
-    let config = ctx.repo_path().join("config");
-    std::fs::remove_file(&config).unwrap();
-    std::fs::create_dir(&config).unwrap();
-    std::fs::write(config.join("a"), "a\n").unwrap();
+    std::fs::remove_file(ctx.repo_path().join("config")).unwrap();
+    ctx.write("config/a", "a\n");
 
     let file = ctx.diff_unstaged("config").unwrap();
 
@@ -61,73 +49,57 @@ fn a_file_replaced_by_a_folder_shows_its_own_removal() {
     );
 }
 
-#[test]
-fn untracked_file_shows_content_in_unstaged_diff() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+mod a_new_file {
+    use super::*;
 
-    std::fs::write(
-        ctx.repo_path().join("new_file.txt"),
-        "line1\nline2\nline3\n",
-    )
-    .unwrap();
+    #[test]
+    fn shows_every_line_as_added() {
+        let ctx = one_commit();
+        ctx.write("new.txt", "one\ntwo\n");
 
-    let file = ctx.diff_unstaged("new_file.txt").unwrap();
+        let file = ctx.diff_unstaged("new.txt").unwrap();
 
-    assert_eq!(file.path.text, "new_file.txt");
-    assert_eq!(file.hunks[0].lines.len(), 3);
-}
+        assert_eq!(drawn(&file), "+one\n+two\n");
+    }
 
-#[test]
-fn a_new_file_is_untracked_until_it_is_staged() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
-    std::fs::write(ctx.repo_path().join("new.txt"), "one\n").unwrap();
+    #[test]
+    fn shows_its_lines_in_a_new_folder_too() {
+        let ctx = one_commit();
+        ctx.write("docs/new.txt", "one\ntwo\n");
 
-    let untracked = ctx.diff_unstaged("new.txt").unwrap();
-    ctx.stage_file("new.txt").unwrap();
-    let staged = ctx.diff_staged("new.txt").unwrap();
+        let file = ctx.diff_unstaged("docs/new.txt").unwrap();
 
-    assert_eq!(
-        (untracked.status, untracked.untracked),
-        (Some(Change::New), true)
-    );
-    assert_eq!(
-        (staged.status, staged.untracked),
-        (Some(Change::New), false)
-    );
-}
+        assert_eq!(file.path.text, "docs/new.txt");
+        assert_eq!(drawn(&file), "+one\n+two\n");
+    }
 
-#[test]
-fn a_file_marked_intent_to_add_is_a_new_file() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
-    std::fs::write(ctx.repo_path().join("new.txt"), "one\n").unwrap();
-    mark_intent_to_add(&ctx.repo(), "new.txt");
+    #[test]
+    fn is_untracked_until_it_is_staged() {
+        let ctx = one_commit();
+        ctx.write("new.txt", "one\n");
 
-    let file = ctx.diff_unstaged("new.txt").unwrap();
+        let untracked = ctx.diff_unstaged("new.txt").unwrap();
+        ctx.stage_file("new.txt").unwrap();
+        let staged = ctx.diff_staged("new.txt").unwrap();
 
-    assert_eq!(file.status, Some(Change::New));
-}
+        assert_eq!(
+            (untracked.status, untracked.untracked),
+            (Some(Change::New), true)
+        );
+        assert_eq!(
+            (staged.status, staged.untracked),
+            (Some(Change::New), false)
+        );
+    }
 
-#[test]
-fn untracked_file_in_subdirectory_shows_in_unstaged_diff() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
+    #[test]
+    fn stays_new_when_marked_to_be_added() {
+        let ctx = one_commit();
+        ctx.write("new.txt", "one\n");
+        mark_intent_to_add(&ctx.repo(), "new.txt");
 
-    std::fs::create_dir_all(ctx.repo_path().join("docs")).unwrap();
-    std::fs::write(ctx.repo_path().join("docs/notes.md"), "hello\nworld\n").unwrap();
+        let file = ctx.diff_unstaged("new.txt").unwrap();
 
-    let file = ctx.diff_unstaged("docs/notes.md").unwrap();
-
-    assert_eq!(file.path.text, "docs/notes.md");
-    assert_eq!(file.hunks[0].lines.len(), 2);
+        assert_eq!(file.status, Some(Change::New));
+    }
 }
