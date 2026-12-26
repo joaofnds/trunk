@@ -30,7 +30,13 @@ pub(super) fn ensure_rebase_source(
     repo: &git2::Repository,
     expected: &RebaseSource,
 ) -> Result<git2::Oid, TrunkError> {
-    let (actual, oid) = read_rebase_source(repo).map_err(|_| stale_todo())?;
+    let (actual, oid) = read_rebase_source(repo).map_err(|error| {
+        if error.code == Code::GitNotFound {
+            stale_todo()
+        } else {
+            error
+        }
+    })?;
     if &actual != expected {
         return Err(stale_todo());
     }

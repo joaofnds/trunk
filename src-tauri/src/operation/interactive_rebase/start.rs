@@ -17,7 +17,7 @@ use crate::user_git::{UserGit, refusal};
 
 /// # Errors
 ///
-/// Returns the git error when the range walk fails, `rebase_has_merge` when the range holds
+/// Returns the git error when HEAD will not read or the range walk fails, `rebase_has_merge` when the range holds
 /// a merge commit, `rebase_todo_stale` when the source ref or tip changed or the todo does
 /// not list the range, `io_error` when the todo file will not write, and `rebase_error`
 /// carrying git's own message when `git` will not run or the rebase fails.

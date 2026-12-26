@@ -104,6 +104,28 @@ fn a_start_after_a_commit_landed_since_the_listing_is_refused() {
 }
 
 #[test]
+fn a_start_says_why_its_branch_cannot_be_read() {
+    let (ctx, oids) = make_three_commit_ctx();
+    let listing = ctx.get_rebase_todo(&oids[0].to_string(), false).unwrap();
+    std::fs::write(ctx.repo_path().join(".git/refs/heads/main"), "damaged\n").unwrap();
+
+    let err = ctx.start_rebase_from_preview(&listing, &[]).unwrap_err();
+
+    assert_eq!(err.code, Code::GitError, "{}", err.message);
+}
+
+#[test]
+fn a_start_whose_branch_was_deleted_is_refused_as_changed() {
+    let (ctx, oids) = make_three_commit_ctx();
+    let listing = ctx.get_rebase_todo(&oids[0].to_string(), false).unwrap();
+    std::fs::remove_file(ctx.repo_path().join(".git/refs/heads/main")).unwrap();
+
+    let err = ctx.start_rebase_from_preview(&listing, &[]).unwrap_err();
+
+    assert_eq!(err.code, Code::RebaseTodoStale, "{}", err.message);
+}
+
+#[test]
 fn a_start_listing_a_commit_twice_is_refused() {
     let (ctx, oids) = make_three_commit_ctx();
     without_commit_signing(&ctx);
