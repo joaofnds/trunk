@@ -42,7 +42,7 @@ describe("a reply arriving while its commit is read", () => {
 		const app = await setup({ repo: LATE_CHANGE });
 		await app.repo.open();
 		await app.repo.selectCommit(COMMIT);
-		await pressIconButton("Switch to tree view", document);
+		await pressIconButton("Tree view", document);
 		await app.commitDetail.openFile(FILE);
 		const { agentReplies } = await commentedDiff(app);
 		await pressIconButton("Collapse all directories", document);

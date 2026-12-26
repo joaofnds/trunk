@@ -79,8 +79,8 @@ describe("RepoView global preferences", () => {
 		await second.leave();
 		const firstPane = within(first.container);
 		const secondPane = within(second.container);
-		const listMode = { name: "Switch to tree view" };
-		const treeMode = { name: "Switch to list view" };
+		const listMode = { name: "Tree view", checked: false };
+		const treeMode = { name: "Tree view", checked: true };
 		const firstToggle = await firstPane.findByRole("switch", listMode);
 		await secondPane.findByRole("switch", listMode);
 		const firstChanges = within(

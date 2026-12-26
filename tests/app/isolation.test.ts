@@ -76,13 +76,13 @@ describe("each test", () => {
 		const closed = await setup({ repo: ONE_COMMIT });
 		await closed.repo.open();
 		const save = closed.holdNextCommand("prefs_set", { key: SHOWN_AS_TREE });
-		await pressIconButton("Switch to tree view", document);
+		await pressIconButton("Tree view", document);
 		await save.entered();
 		await teardown();
 		const app = await setup({ repo: ONE_COMMIT });
 		await app.repo.open();
 
-		await pressIconButton("Switch to tree view", document);
+		await pressIconButton("Tree view", document);
 		await app.settled();
 
 		await expect(app.readPref(SHOWN_AS_TREE)).resolves.toBe(true);

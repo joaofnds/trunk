@@ -41,7 +41,7 @@ class FileTreeDriver {
 			bulk: page.getByRole("button", {
 				name: /^(Expand|Collapse) all directories$/,
 			}),
-			mode: page.getByRole("switch", { name: /^Switch to (list|tree) view$/ }),
+			mode: page.getByRole("switch", { name: "Tree view" }),
 		};
 		this.expand = page.getByRole("button", { name: "Expand all directories" });
 		this.collapse = page.getByRole("button", {

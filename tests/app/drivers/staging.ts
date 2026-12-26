@@ -35,7 +35,7 @@ const ADDED_LINE = `.diff-line-add ${LINE_CONTENT}`;
 const REMOVED_LINE = `.diff-line-delete ${LINE_CONTENT}`;
 const GRIP = "[data-gutter-grip]";
 const TREE_ROW = '[role="treeitem"]';
-const TREE_VIEW = '[aria-label="Switch to tree view"]';
+const TREE_VIEW = '[aria-label="Tree view"]';
 const STAGE_HUNK = "Stage Hunk";
 const DISCARD_LINES = "Discard Lines";
 const STAGE_LINES = "Stage Lines";

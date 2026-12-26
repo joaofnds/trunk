@@ -53,8 +53,8 @@ const bulkLabel = $derived(
 		tabindex={0}
 		role="switch"
 		aria-checked={treeMode}
-		aria-label={treeMode ? "Switch to list view" : "Switch to tree view"}
-		title={treeMode ? "List view" : "Tree view"}
+		aria-label="Tree view"
+		tooltip={treeMode ? "Switch to list view" : "Switch to tree view"}
 		onclick={onviewtoggle}
 	>
 		{#if treeMode}

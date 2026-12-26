@@ -44,7 +44,7 @@ it("opens every work-in-progress folder when returning from commit details in tr
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
 	await app.repo.selectCommit(COMMIT);
-	await pressIconButton("Switch to tree view", document);
+	await pressIconButton("Tree view", document);
 
 	await app.staging.open();
 	await iconButton("Stage all changes", document);
@@ -56,7 +56,7 @@ it("keeps folders open when staging and unstaging all files into an empty sectio
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
 	await app.repo.selectCommit(COMMIT);
-	await pressIconButton("Switch to tree view", document);
+	await pressIconButton("Tree view", document);
 	await app.staging.open();
 	await iconButton("Stage all changes", document);
 	await app.staging.collapseDirectories();

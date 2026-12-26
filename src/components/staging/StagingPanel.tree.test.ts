@@ -38,6 +38,21 @@ describe(StagingPanel, () => {
 		expect(button).toHaveFocus();
 	});
 
+	it.each([
+		{ shown: "the tree", treeViewEnabled: true, checked: "true" },
+		{ shown: "the list", treeViewEnabled: false, checked: "false" },
+	])(
+		"says whether the tree view is on while it shows $shown",
+		async ({ treeViewEnabled, checked }) => {
+			await host.open({ treeViewEnabled });
+
+			expect(screen.getByRole("switch", { name: "Tree view" })).toHaveAttribute(
+				"aria-checked",
+				checked,
+			);
+		},
+	);
+
 	it("asks for the list view from the switch", async () => {
 		let asked = 0;
 		await host.open({
@@ -45,9 +60,7 @@ describe(StagingPanel, () => {
 			ontreeviewtoggle: () => asked++,
 		});
 
-		await fireEvent.click(
-			screen.getByRole("switch", { name: "Switch to list view" }),
-		);
+		await fireEvent.click(screen.getByRole("switch", { name: "Tree view" }));
 
 		expect(asked).toBe(1);
 	});
@@ -59,9 +72,7 @@ describe(StagingPanel, () => {
 		await view.rerender({ treeViewEnabled: false });
 
 		expect(filesListed()).toEqual(["README.md", "src/main.ts"]);
-		expect(
-			screen.getByRole("switch", { name: "Switch to tree view" }),
-		).toBeVisible();
+		expect(screen.getByRole("switch", { name: "Tree view" })).toBeVisible();
 		expect(screen.queryByRole("button", { name: UNFOLD_ALL })).toBeNull();
 	});
 
@@ -71,9 +82,7 @@ describe(StagingPanel, () => {
 		await host.open({ treeViewEnabled: true });
 
 		expect(screen.getByRole("button", { name: FOLD_ALL })).toBeVisible();
-		expect(
-			screen.getByRole("switch", { name: "Switch to list view" }),
-		).toBeVisible();
+		expect(screen.getByRole("switch", { name: "Tree view" })).toBeVisible();
 	});
 
 	it("keeps a section folded in the list view folded in the tree view", async () => {
