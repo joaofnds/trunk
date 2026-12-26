@@ -33,11 +33,9 @@ describe("opening a repository", () => {
 		opening.release();
 
 		expect(rowsBeforeTheView).toEqual([]);
-		await expect(
-			app.elapseUntil("the commit made elsewhere", () =>
-				showsCommitMadeElsewhere(app),
-			),
-		).resolves.toBe(true);
+		await app.elapseUntil("the commit made elsewhere", () =>
+			showsCommitMadeElsewhere(app),
+		);
 	});
 
 	it("shows the repository while its recent-list update is still held", async () => {
@@ -65,11 +63,9 @@ describe("opening a repository", () => {
 
 		releaseListeners();
 
-		await expect(
-			app.elapseUntil("the commit made elsewhere", () =>
-				showsCommitMadeElsewhere(app),
-			),
-		).resolves.toBe(true);
+		await app.elapseUntil("the commit made elsewhere", () =>
+			showsCommitMadeElsewhere(app),
+		);
 	});
 
 	it("opens the repository a chosen folder lies inside once the user agrees", async () => {
@@ -82,7 +78,7 @@ describe("opening a repository", () => {
 
 		await expect(
 			app.elapseUntil("the repository's commits", () =>
-				app.repo.commitRows().includes("First") ? true : null,
+				app.repo.commitRows().includes("First"),
 			),
 		).resolves.toBe(true);
 		expect(app.dialog.questions).toHaveLength(1);

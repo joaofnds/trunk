@@ -28,7 +28,7 @@ describe("the review file finder while review threads are hidden", () => {
 
 		await app.fileFinder.open();
 
-		await waitFor("the finder", () => (app.fileFinder.isOpen() ? true : null));
+		await waitFor("the finder", () => app.fileFinder.isOpen());
 	});
 
 	it("opens a file by keyboard from results that land after threads are hidden", async () => {
@@ -42,14 +42,14 @@ describe("the review file finder while review threads are hidden", () => {
 
 		listing.release();
 		await waitFor("the tracked files", () =>
-			app.fileFinder.rows().includes(NEXT_FILE) ? true : null,
+			app.fileFinder.rows().includes(NEXT_FILE),
 		);
 		await app.fileFinder.press("PageDown");
 		expect(app.fileFinder.scrollTop()).toBeGreaterThan(0);
 		await app.fileFinder.press("Enter");
 
 		await waitFor("the selected file's content", () =>
-			app.diffPane.contextLines().includes(NEXT_FILE_CONTENT) ? true : null,
+			app.diffPane.contextLines().includes(NEXT_FILE_CONTENT),
 		);
 		expect(app.diffPane.selectedPath()).toBe(NEXT_FILE);
 	});

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitFor, waitForSome } from "./harness/wait.js";
 import { fileOf } from "./histories/file-of.js";
 
 const FILE = "src/main.ts";
@@ -36,20 +36,19 @@ describe("a working-tree file with two hunks of changes", () => {
 
 		await app.staging.openFile(FILE);
 
-		const headers = await waitFor("the file's hunks", () => {
-			const showing = app.staging.hunkHeaders();
-			return showing.length > 0 ? showing : null;
-		});
+		const headers = await waitForSome("the file's hunks", () =>
+			app.staging.hunkHeaders(),
+		);
 		expect(headers).toEqual(["@@ -1,6 +1,6 @@", "@@ -17,6 +17,9 @@ line 16"]);
 
 		await app.staging.stageHunk(0);
 		await app.events.externalChange(app.repo.path);
 
-		await app.elapseUntil("the staged hunk to leave the unstaged view", () =>
-			app.staging.hunkHeaders().length === 1 &&
-			app.staging.stagedFiles().length === 1
-				? true
-				: null,
+		await app.elapseUntil(
+			"the staged hunk to leave the unstaged view",
+			() =>
+				app.staging.hunkHeaders().length === 1 &&
+				app.staging.stagedFiles().length === 1,
 		);
 		expect(app.staging.stagedFiles()).toEqual([MODIFIED_ROW]);
 		expect(app.staging.unstagedFiles()).toEqual([MODIFIED_ROW]);
@@ -61,8 +60,9 @@ describe("a working-tree file with two hunks of changes", () => {
 		await app.staging.selectLines("extra a", "extra b");
 		await app.staging.discardSelectedLines();
 
-		await app.elapseUntil("the discarded lines to leave the pane", () =>
-			app.staging.addedLines().length === 1 ? true : null,
+		await app.elapseUntil(
+			"the discarded lines to leave the pane",
+			() => app.staging.addedLines().length === 1,
 		);
 		expect(app.staging.addedLines()).toEqual(["extra c"]);
 		expect(app.repo.workingTreeFile(FILE)).toEqual(RESTORED);
@@ -97,17 +97,15 @@ describe("staging while whitespace changes are ignored", () => {
 		await app.staging.open();
 		await app.staging.openFile(FILE);
 
-		await waitFor("the file's hunks", () => {
-			const showing = app.staging.hunkHeaders();
-			return showing.length > 0 ? showing : null;
-		});
+		await waitForSome("the file's hunks", () => app.staging.hunkHeaders());
 
 		await app.diffPane.toggleIgnoreWhitespace();
 
-		const shown = await waitFor("the whitespace hunk to leave the view", () => {
-			const showing = app.staging.hunkHeaders();
-			return showing.length === 2 ? showing : null;
-		});
+		await waitFor(
+			"the whitespace hunk to leave the view",
+			() => app.staging.hunkHeaders().length === 2,
+		);
+		const shown = app.staging.hunkHeaders();
 		expect(shown).toEqual([
 			"@@ -7,7 +7,7 @@ line 6",
 			"@@ -17,7 +17,7 @@ line 16",
@@ -122,12 +120,12 @@ describe("staging while whitespace changes are ignored", () => {
 		// pass on the unstaged pane still showing, so wait for the content to
 		// change to the staged side.
 		await app.staging.openStagedFile(FILE);
-		await app.elapseUntil("the staged diff to replace the unstaged one", () => {
-			const showing = app.staging.addedLines();
-			return showing.length === 1 && showing[0] === "REAL line 10"
-				? showing
-				: null;
-		});
+		await app.elapseUntil(
+			"the staged diff to replace the unstaged one",
+			() =>
+				app.staging.addedLines().length === 1 &&
+				app.staging.addedLines()[0] === "REAL line 10",
+		);
 	});
 });
 

@@ -14,7 +14,7 @@ describe("a server that ends while its machine still answers", () => {
 		app.repo.writeWorkingTreeFile("meanwhile.txt", "written meanwhile\n");
 
 		await app.elapseUntil("the file written meanwhile", () =>
-			app.repo.showsWorkingTreeRow() ? true : null,
+			app.repo.showsWorkingTreeRow(),
 		);
 		expect(app.connectionBand.notConnected()).toBeNull();
 		expect(app.triesAtReconnecting()).toBe(0);

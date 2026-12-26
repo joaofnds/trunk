@@ -1,7 +1,7 @@
 import type { AppDriver } from "../drivers/index.js";
 import type { RepoSpec } from "../harness/host-client.js";
 import { setup } from "../harness/index.js";
-import { waitFor } from "../harness/wait.js";
+import { waitForSome } from "../harness/wait.js";
 
 export const NOTES: RepoSpec["steps"] = [
 	{ step: "file", path: "notes.txt", content: "alpha\nbeta\ngamma\n" },
@@ -32,9 +32,7 @@ export async function openStashed(
 	await app.staging.stageEverything();
 	await app.toolbar.stash();
 	await app.elapseUntil("the stash in the graph", () =>
-		app.repo.commitRows().some((row) => row.includes("WIP on main"))
-			? true
-			: null,
+		app.repo.commitRows().some((row) => row.includes("WIP on main")),
 	);
 	await app.repo.selectStash();
 	await app.commitDetail.openFile(path);
@@ -46,10 +44,7 @@ export async function notesShownAgainFromAReview(): Promise<AppDriver> {
 	await app.repo.open();
 	await app.staging.open();
 	await app.staging.openFile("notes.txt");
-	await waitFor("the edit's diff", () => {
-		const lines = app.staging.addedLines();
-		return lines.length > 0 ? lines : null;
-	});
+	await waitForSome("the edit's diff", () => app.staging.addedLines());
 	await app.composer.commentOnHunk(0);
 	await app.composer.write("this line needs a look");
 	await app.composer.submit();

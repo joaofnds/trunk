@@ -13,14 +13,10 @@ describe("a commit pressed while its machine is not connected", () => {
 
 		await app.repo.pressCommit("First");
 
-		const says = await app.elapseUntil(
-			"the details pane to wait for delta",
-			() =>
-				app.commitDetail.pendingSays()?.includes("delta")
-					? app.commitDetail.pendingSays()
-					: null,
+		await app.elapseUntil("the details pane to wait for delta", () =>
+			app.commitDetail.waitsFor("delta"),
 		);
-		expect(says).toBe(
+		expect(app.commitDetail.pendingSays()).toBe(
 			`Commit ${app.repo.shaOf("First")} opens once delta answers.`,
 		);
 		expect(app.repo.showsAsSelected("First")).toBe(true);
@@ -33,14 +29,15 @@ describe("a commit pressed while its machine is not connected", () => {
 		await app.machines.loseDelta();
 		await app.repo.pressCommit("First");
 		await app.elapseUntil("the details pane to wait for delta", () =>
-			app.commitDetail.pendingSays()?.includes("delta") ? true : null,
+			app.commitDetail.waitsFor("delta"),
 		);
 
 		app.machines.deltaAnswersAgain();
 		app.advanceBy(LONGEST_WAIT_MS);
 
-		await app.elapseUntil("the details of First", () =>
-			app.commitDetail.summary() === "First" ? true : null,
+		await app.elapseUntil(
+			"the details of First",
+			() => app.commitDetail.summary() === "First",
 		);
 	});
 });

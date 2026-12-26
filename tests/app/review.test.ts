@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitFor, waitForSome } from "./harness/wait.js";
 import {
 	ANCHOR,
 	COMMENT,
@@ -35,8 +35,9 @@ describe("a comment left on a commit's diff", () => {
 		await app.composer.write(COMMENT);
 		await app.composer.holdInBatch();
 		await app.review.openPanel();
-		await waitFor("the held comment's Pending mark", () =>
-			app.threads.pendingCount() === 1 ? true : null,
+		await waitFor(
+			"the held comment's Pending mark",
+			() => app.threads.pendingCount() === 1,
 		);
 		expect(app.review.sendLabel()).toBe("Send 1");
 
@@ -50,8 +51,9 @@ describe("a comment left on a commit's diff", () => {
 		const app = await setup({ repo: TWO_COMMITS });
 		await createReviewThread(app);
 		await app.threads.markDone();
-		await waitFor("the thread to reach done", () =>
-			app.threads.states()[0] === "done" ? true : null,
+		await waitFor(
+			"the thread to reach done",
+			() => app.threads.states()[0] === "done",
 		);
 		await app.review.pickPreset(
 			"settled",
@@ -78,8 +80,9 @@ describe("a comment left on a commit's diff", () => {
 
 		await app.review.showAll();
 
-		await waitFor("the open thread to come back", () =>
-			app.threads.locations().length === 1 ? true : null,
+		await waitFor(
+			"the open thread to come back",
+			() => app.threads.locations().length === 1,
 		);
 		expect(app.review.preset()).toBe("all");
 	});
@@ -114,16 +117,16 @@ describe("a comment left on a commit's diff", () => {
 			app.review.activeReviewId(),
 		);
 		await app.review.newReview();
-		await waitFor("the new review's empty panel", () =>
-			app.threads.locations().length === 0 ? true : null,
+		await waitFor(
+			"the new review's empty panel",
+			() => app.threads.locations().length === 0,
 		);
 
 		await app.review.showReview(first);
 
-		const threads = await waitFor("the picked review's thread", () => {
-			const showing = app.threads.locations();
-			return showing.length > 0 ? showing : null;
-		});
+		const threads = await waitForSome("the picked review's thread", () =>
+			app.threads.locations(),
+		);
 		expect(threads).toEqual([ANCHOR]);
 		expect(app.review.readNotice()).toBeNull();
 	});

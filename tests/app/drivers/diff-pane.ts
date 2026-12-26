@@ -170,8 +170,9 @@ export class DiffPaneDriver {
 			document.querySelector<HTMLButtonElement>(CLOSE_DIFF),
 		);
 		button.click();
-		await waitFor("the diff pane to close", () =>
-			document.querySelector(CLOSE_DIFF) ? null : true,
+		await waitFor(
+			"the diff pane to close",
+			() => !document.querySelector(CLOSE_DIFF),
 		);
 	}
 
@@ -190,8 +191,9 @@ export class DiffPaneDriver {
 				cancelable: true,
 			}),
 		);
-		await waitFor("the diff pane to close", () =>
-			document.querySelector(CLOSE_DIFF) ? null : true,
+		await waitFor(
+			"the diff pane to close",
+			() => !document.querySelector(CLOSE_DIFF),
 		);
 	}
 
@@ -216,34 +218,28 @@ export class DiffPaneDriver {
 		);
 
 		more.click();
-		await waitFor("the More menu", () =>
-			this.menu.items().length > 0 ? true : null,
-		);
+		await waitFor("the More menu", () => this.menu.items().length > 0);
 		this.menu.choose("Ignore whitespace changes");
 	}
 
 	async showWhitespaceChanges(): Promise<void> {
-		const button = await waitFor(
-			"the offer to show whitespace changes",
-			() =>
-				Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
-					(candidate) =>
-						candidate.textContent?.trim() === "Show whitespace changes",
-				) ?? null,
+		const button = await waitFor("the offer to show whitespace changes", () =>
+			Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
+				(candidate) =>
+					candidate.textContent?.trim() === "Show whitespace changes",
+			),
 		);
 
 		button.click();
 	}
 
 	async renderedBlockMenu(text: string): Promise<void> {
-		const block = await waitFor(
-			`the rendered block ${text}`,
-			() =>
-				Array.from(
-					document.querySelectorAll<HTMLElement>(
-						`${RENDERED_DIFF} ${RENDERED_BLOCK}`,
-					),
-				).find((candidate) => candidate.textContent?.trim() === text) ?? null,
+		const block = await waitFor(`the rendered block ${text}`, () =>
+			Array.from(
+				document.querySelectorAll<HTMLElement>(
+					`${RENDERED_DIFF} ${RENDERED_BLOCK}`,
+				),
+			).find((candidate) => candidate.textContent?.trim() === text),
 		);
 
 		await openContextMenu(block, this.menu, text);

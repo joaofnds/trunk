@@ -6,8 +6,38 @@ import {
 	describeTimeout,
 	driveWaitsWith,
 	waitFor,
+	waitForSome,
 } from "./harness/wait.js";
 import { describeWindow } from "./harness/window-text.js";
+
+describe(waitFor, () => {
+	it.each([null, undefined, false])(
+		"looks again after reading %s",
+		async (notYet) => {
+			const readings = [notYet, "shown"];
+
+			const read = await waitFor("the graph", () => readings.shift());
+
+			expect(read).toBe("shown");
+		},
+	);
+
+	it.each(["", 0])("gives back a reading of %j", async (reading) => {
+		const read = await waitFor("the subject", () => reading);
+
+		expect(read).toBe(reading);
+	});
+});
+
+describe(waitForSome, () => {
+	it("looks again while the list is empty", async () => {
+		const readings = [[], ["First"]];
+
+		const rows = await waitForSome("the commits", () => readings.shift() ?? []);
+
+		expect(rows).toEqual(["First"]);
+	});
+});
 
 describe("a wait that times out", () => {
 	afterEach(() => {
@@ -24,9 +54,8 @@ describe("a wait that times out", () => {
 			ready = true;
 		});
 
-		await expect(
-			waitFor("virtual work", () => (ready ? true : null)),
-		).resolves.toBe(true);
+		await waitFor("virtual work", () => ready);
+
 		expect(drives).toBe(1);
 	});
 
@@ -83,7 +112,9 @@ describe("a wait still going when its test ends", () => {
 	it("leaves the next test's waits alone", async () => {
 		abandonWaits();
 
-		await expect(waitFor("the next window", () => true)).resolves.toBe(true);
+		await expect(waitFor("the next window", () => "open")).resolves.toBe(
+			"open",
+		);
 	});
 
 	it("is not named once it has ended", async () => {

@@ -16,11 +16,12 @@ describe("the reads of a rendered markdown diff", () => {
 		await app.staging.open();
 		await app.staging.openFile("doc.md");
 		await waitFor("the plain diff of doc.md", () =>
-			app.staging.addedLines().includes("fresh paragraph") ? true : null,
+			app.staging.addedLines().includes("fresh paragraph"),
 		);
 		await app.diffPane.showRendered();
-		await waitFor("the green rendered block", () =>
-			app.diffPane.renderedAdded().length > 0 ? true : null,
+		await waitFor(
+			"the green rendered block",
+			() => app.diffPane.renderedAdded().length > 0,
 		);
 		await app.settled();
 
@@ -42,8 +43,9 @@ describe("the reads of a rendered markdown diff", () => {
 		await app.commitDetail.openFile("doc.md");
 		await app.settled();
 		await app.diffPane.showRendered();
-		await waitFor("the green rendered block", () =>
-			app.diffPane.renderedAdded().length > 0 ? true : null,
+		await waitFor(
+			"the green rendered block",
+			() => app.diffPane.renderedAdded().length > 0,
 		);
 		await app.settled();
 		const before = app.count("render_markdown_diff");
@@ -65,19 +67,18 @@ describe("the reads of a rendered markdown diff", () => {
 		// asynchronously and would otherwise overwrite the toggle underneath.
 		await app.settled();
 		await app.diffPane.showRendered();
-		await waitFor("the green rendered block", () =>
-			app.diffPane.renderedAdded().length > 0 ? true : null,
+		await waitFor(
+			"the green rendered block",
+			() => app.diffPane.renderedAdded().length > 0,
 		);
 		await app.settled();
 
 		await app.commitDetail.openFile("other.md");
 
-		await expect(
-			waitFor("the other file's rendered block", () => {
-				const blocks = app.diffPane.renderedAdded();
-				return blocks.includes("other second") ? blocks : null;
-			}),
-		).resolves.toEqual(["other second"]);
+		await waitFor("the other file's rendered block", () =>
+			app.diffPane.renderedAdded().includes("other second"),
+		);
+		expect(app.diffPane.renderedAdded()).toEqual(["other second"]);
 	});
 
 	it("still refetches an unstaged diff on a repo change", async () => {
@@ -86,11 +87,12 @@ describe("the reads of a rendered markdown diff", () => {
 		await app.staging.open();
 		await app.staging.openFile("doc.md");
 		await waitFor("the plain diff of doc.md", () =>
-			app.staging.addedLines().includes("fresh paragraph") ? true : null,
+			app.staging.addedLines().includes("fresh paragraph"),
 		);
 		await app.diffPane.showRendered();
-		await waitFor("the green rendered block", () =>
-			app.diffPane.renderedAdded().length > 0 ? true : null,
+		await waitFor(
+			"the green rendered block",
+			() => app.diffPane.renderedAdded().length > 0,
 		);
 		await app.settled();
 		const before = app.count("render_markdown_diff");

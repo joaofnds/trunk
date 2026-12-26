@@ -20,9 +20,8 @@ describe("a commit whose connection to its machine ends before it is answered", 
 		await app.staging.stageFile("a.txt");
 		held = new HeldCommit(app.repo.path);
 		await app.staging.commit("Second");
-		await app.elapseUntil(
-			"the commit under way on delta",
-			() => held?.started() ?? null,
+		await app.elapseUntil("the commit under way on delta", () =>
+			held?.started(),
 		);
 
 		await app.machines.endServers();
@@ -36,8 +35,9 @@ describe("a commit whose connection to its machine ends before it is answered", 
 		expect(app.toasts()).toEqual([]);
 
 		held.release();
-		await app.elapseUntil("the commit made on delta", () =>
-			app.repo.commitRows()[0] === "Second" ? true : null,
+		await app.elapseUntil(
+			"the commit made on delta",
+			() => app.repo.commitRows()[0] === "Second",
 		);
 		expect(git(app.repo.path, ["log", "--format=%s"])).toBe("Second\nFirst\n");
 		expect(app.connectionBand.read()).toEqual({
@@ -50,8 +50,9 @@ describe("a commit whose connection to its machine ends before it is answered", 
 
 		await app.connectionBand.press("Dismiss");
 
-		await app.elapseUntil("the band cleared", () =>
-			app.connectionBand.read() === null ? true : null,
+		await app.elapseUntil(
+			"the band cleared",
+			() => app.connectionBand.read() === null,
 		);
 		expect(app.toasts()).toEqual([]);
 	});

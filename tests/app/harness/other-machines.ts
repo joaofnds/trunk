@@ -124,7 +124,7 @@ export class OtherMachines {
 	async haveLeftNothing(): Promise<void> {
 		await waitFor(
 			"the sessions and connections on other machines to end",
-			() => (this.tailnet?.leftRunning().length ? null : true),
+			() => !this.tailnet?.leftRunning().length,
 		);
 	}
 

@@ -87,9 +87,7 @@ describe("interactive rebase preview", () => {
 		app.contextMenu.choose("Interactive Rebase...");
 		await app.rebaseEditor.toolbarLabel();
 		preview.release();
-		await waitFor("all preview reads to return", () =>
-			app.answeredEverything ? true : null,
-		);
+		await waitFor("all preview reads to return", () => app.answeredEverything);
 		await app.settled();
 
 		await expect(app.rebaseEditor.toolbarLabel()).resolves.toBe(
@@ -112,8 +110,9 @@ describe("interactive rebase preview", () => {
 		await preview.entered();
 
 		await app.branches.checkout("alternate");
-		await waitFor("alternate to be checked out", () =>
-			app.branches.headBranch() === "alternate" ? true : null,
+		await waitFor(
+			"alternate to be checked out",
+			() => app.branches.headBranch() === "alternate",
 		);
 		preview.release();
 
@@ -133,9 +132,7 @@ describe("interactive rebase preview", () => {
 
 		git(app.repo.path, ["switch", "sibling"]);
 		await app.rebaseEditor.start();
-		await waitFor("the start to return", () =>
-			app.answeredEverything ? true : null,
-		);
+		await waitFor("the start to return", () => app.answeredEverything);
 		await app.settled();
 
 		expect.soft(git(app.repo.path, ["rev-parse", "sibling"])).toBe(tip);

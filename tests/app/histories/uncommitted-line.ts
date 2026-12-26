@@ -43,9 +43,11 @@ export async function openRepository(): Promise<AppDriver> {
 	return app;
 }
 
-export function commentRowsShown(app: AppDriver): Promise<string[]> {
-	return app.elapseUntil("the comment row in the diff", () => {
-		const rows = app.diffPane.commentRows();
-		return rows.length > 0 ? rows : null;
-	});
+export async function commentRowsShown(app: AppDriver): Promise<string[]> {
+	await app.elapseUntil(
+		"the comment row in the diff",
+		() => app.diffPane.commentRows().length > 0,
+	);
+
+	return app.diffPane.commentRows();
 }

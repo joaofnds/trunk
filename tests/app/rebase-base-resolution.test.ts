@@ -48,12 +48,11 @@ describe("rebase base resolution", () => {
 		await app.rebaseEditor.start();
 
 		expect(toolbar).toBe("Rebasing main onto root");
-		await expect(
-			waitFor("the reordered graph", () => {
-				const rows = app.repo.commitRows();
-				return rows[2] === "C1" ? rows : null;
-			}),
-		).resolves.toEqual(["C4", "C3", "C1", "C2"]);
+		await waitFor(
+			"the reordered graph",
+			() => app.repo.commitRows()[2] === "C1",
+		);
+		expect(app.repo.commitRows()).toEqual(["C4", "C3", "C1", "C2"]);
 		expect(app.staging.banner()).toBeNull();
 	});
 
@@ -79,7 +78,7 @@ describe("rebase base resolution", () => {
 		app.contextMenu.choose("Interactive Rebase feature...");
 
 		await expect(
-			waitFor("the nothing-to-rebase note", () => app.toasts().at(0) ?? null),
+			waitFor("the nothing-to-rebase note", () => app.toasts().at(0)),
 		).resolves.toBe(
 			"Every commit on main is already on that branch, so there is nothing to rebase.",
 		);

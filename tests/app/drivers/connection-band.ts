@@ -58,12 +58,10 @@ export class ConnectionBandDriver {
 	}
 
 	async press(label: string): Promise<void> {
-		const button = await waitFor(
-			`the band's ${label} button`,
-			() =>
-				Array.from(shownBand()?.querySelectorAll("button") ?? []).find(
-					(button) => textOf(button) === label,
-				) ?? null,
+		const button = await waitFor(`the band's ${label} button`, () =>
+			Array.from(shownBand()?.querySelectorAll("button") ?? []).find(
+				(button) => textOf(button) === label,
+			),
 		);
 
 		button.click();

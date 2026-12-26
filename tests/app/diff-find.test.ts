@@ -22,13 +22,13 @@ describe("find in a diff", () => {
 		await app.commitDetail.openFile("notes.txt");
 		await waitFor(
 			"the committed diff",
-			() => app.diffPane.selectedPath() === "notes.txt" || null,
+			() => app.diffPane.selectedPath() === "notes.txt",
 		);
 		await app.events.searchToggle();
 		await app.search.query("value");
 		await waitFor(
 			"the highlighted code",
-			() => app.diffPane.markedLine() === "value in the diff" || null,
+			() => app.diffPane.markedLine() === "value in the diff",
 		);
 		await app.commitDetail.readBody();
 		await app.events.searchToggle();
@@ -89,7 +89,7 @@ describe("find in a diff", () => {
 		diff.release();
 
 		await expect(
-			waitFor("the search bar to close", () => !app.search.isOpen() || null),
+			waitFor("the search bar to close", () => !app.search.isOpen()),
 		).resolves.toBe(true);
 	});
 
@@ -115,9 +115,8 @@ describe("find in a diff", () => {
 		await app.repo.open();
 		await app.staging.open();
 		await app.staging.openFile("notes.txt");
-		await waitFor(
-			"the working-tree diff",
-			() => app.staging.addedLines().includes("added line 0") || null,
+		await waitFor("the working-tree diff", () =>
+			app.staging.addedLines().includes("added line 0"),
 		);
 
 		expect(app.staging.addedLines()).not.toContain("new needle");
@@ -133,14 +132,14 @@ describe("find in a diff", () => {
 		await app.search.step(true);
 		await waitFor(
 			"the offscreen addition after backward wrap",
-			() => app.diffPane.markedLine() === "new needle" || null,
+			() => app.diffPane.markedLine() === "new needle",
 		);
 		expect(app.search.matchCount()).toBe("2 of 2");
 
 		await app.search.step();
 		await waitFor(
 			"the deletion after forward wrap",
-			() => app.diffPane.markedLine() === "old needle" || null,
+			() => app.diffPane.markedLine() === "old needle",
 		);
 		expect(app.search.matchCount()).toBe("1 of 2");
 	});
@@ -169,7 +168,7 @@ describe("find in a diff", () => {
 		app.diffPane.scrollToTop();
 		await waitFor(
 			"the marked line to leave the window",
-			() => app.diffPane.markedLine() === null || null,
+			() => app.diffPane.markedLine() === null,
 		);
 
 		await app.search.step();

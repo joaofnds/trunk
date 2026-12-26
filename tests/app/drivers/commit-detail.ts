@@ -18,6 +18,10 @@ const DETAIL_SPLITTER = '[role="slider"][aria-label="Resize detail pane"]';
 export class CommitDetailDriver {
 	constructor(private readonly menu: FakeMenu) {}
 
+	waitsFor(machine: string): boolean {
+		return this.pendingSays()?.includes(machine) === true;
+	}
+
 	pendingSays(): string | null {
 		return (
 			document
@@ -54,8 +58,9 @@ export class CommitDetailDriver {
 		splitter.dispatchEvent(
 			new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
 		);
-		await waitFor("the detail pane to close or open", () =>
-			splitter.getAttribute("aria-valuenow") === width ? null : true,
+		await waitFor(
+			"the detail pane to close or open",
+			() => splitter.getAttribute("aria-valuenow") !== width,
 		);
 	}
 
@@ -88,14 +93,12 @@ export class CommitDetailDriver {
 	}
 
 	async followParent(): Promise<void> {
-		const link = await waitFor(
-			"the link to the commit's parent",
-			() =>
-				Array.from(
-					document.querySelectorAll<HTMLElement>(
-						'[data-testid="commit-detail"] [data-tooltip^="Go to parent"]',
-					),
-				).find((link) => !insideInert(link)) ?? null,
+		const link = await waitFor("the link to the commit's parent", () =>
+			Array.from(
+				document.querySelectorAll<HTMLElement>(
+					'[data-testid="commit-detail"] [data-tooltip^="Go to parent"]',
+				),
+			).find((link) => !insideInert(link)),
 		);
 		link.click();
 	}
@@ -114,7 +117,7 @@ export class CommitDetailDriver {
 
 		await waitFor(
 			"the focused file's context menu",
-			() => this.menu.items().length > 0 || null,
+			() => this.menu.items().length > 0,
 		);
 	}
 

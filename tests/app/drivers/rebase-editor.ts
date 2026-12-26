@@ -1,6 +1,6 @@
 import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
 import type { FakeMenu } from "../fakes/menu.js";
-import { waitFor } from "../harness/wait.js";
+import { waitFor, waitForSome } from "../harness/wait.js";
 import { enabledButton, fileRowAt } from "./dom.js";
 
 const EDITOR = '[data-testid="rebase-editor"]';
@@ -69,8 +69,9 @@ export class RebaseEditorDriver {
 		if (!button) throw new Error(`row ${row} offers no action to set`);
 
 		button.click();
-		await waitFor(`the action menu on row ${row}`, () =>
-			this.menu.items().length > 0 ? true : null,
+		await waitFor(
+			`the action menu on row ${row}`,
+			() => this.menu.items().length > 0,
 		);
 		this.menu.choose(label);
 	}
@@ -83,8 +84,9 @@ export class RebaseEditorDriver {
 		if (!row) throw new Error(`the rebase plan has no ${summary} row`);
 
 		row.click();
-		await waitFor(`the ${summary} rebase detail`, () =>
-			textOf(document.querySelector(DETAIL_SUMMARY)) === summary ? true : null,
+		await waitFor(
+			`the ${summary} rebase detail`,
+			() => textOf(document.querySelector(DETAIL_SUMMARY)) === summary,
 		);
 	}
 
@@ -94,10 +96,10 @@ export class RebaseEditorDriver {
 		);
 
 		row.click();
-		await waitFor(`the ${path} rebase diff`, () =>
-			document.querySelector<HTMLElement>(DIFF_PATH)?.dataset.path === path
-				? true
-				: null,
+		await waitFor(
+			`the ${path} rebase diff`,
+			() =>
+				document.querySelector<HTMLElement>(DIFF_PATH)?.dataset.path === path,
 		);
 	}
 
@@ -107,8 +109,9 @@ export class RebaseEditorDriver {
 		);
 
 		close.click();
-		await waitFor("the rebase diff to close", () =>
-			document.querySelector(CLOSE_DIFF) === null ? true : null,
+		await waitFor(
+			"the rebase diff to close",
+			() => document.querySelector(CLOSE_DIFF) === null,
 		);
 	}
 
@@ -137,16 +140,16 @@ export class RebaseEditorDriver {
 
 	/** Closing takes any file opened meanwhile with it. */
 	private async closed(): Promise<void> {
-		await waitFor("the rebase editor to close", () =>
-			document.querySelector(EDITOR) === null ? true : null,
+		await waitFor(
+			"the rebase editor to close",
+			() => document.querySelector(EDITOR) === null,
 		);
 	}
 
-	private async openRows(): Promise<HTMLElement[]> {
-		return await waitFor("the rebase editor's rows", () => {
-			const rows = Array.from(document.querySelectorAll<HTMLElement>(ROW));
-			return rows.length > 0 ? rows : null;
-		});
+	private async openRows(): Promise<readonly HTMLElement[]> {
+		return await waitForSome("the rebase editor's rows", () =>
+			Array.from(document.querySelectorAll<HTMLElement>(ROW)),
+		);
 	}
 
 	private press(key: string): void {

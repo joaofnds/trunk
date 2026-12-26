@@ -41,10 +41,11 @@ describe("the images of a Markdown file in a repository on another machine", () 
 		await app.repo.selectCommit("First");
 		await app.commitDetail.openFile("doc.md");
 		await app.diffPane.showRendered();
-		const images = await waitFor("the images in the rendered file", () => {
-			const shown = app.diffPane.renderedImages();
-			return shown.length === 2 ? shown : null;
-		});
+		await waitFor(
+			"the images in the rendered file",
+			() => app.diffPane.renderedImages().length === 2,
+		);
+		const images = app.diffPane.renderedImages();
 
 		const served = await Promise.all(images.map((src) => app.imageAtRaw(src)));
 

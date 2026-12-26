@@ -78,8 +78,9 @@ describe("host client", () => {
 		const opening = settles(
 			host.invoke("open_repo", { path: "tailnet://delta/repository" }),
 		);
-		await waitFor("a connection that never answers", () =>
-			host?.otherMachines.stillWaiting().length ? true : null,
+		await waitFor(
+			"a connection that never answers",
+			() => host?.otherMachines.stillWaiting().length === 1,
 		);
 
 		await host.invoke("prefs_get", { key: "zoom_level" });
@@ -120,8 +121,9 @@ describe("host client", () => {
 			path: "tailnet://delta/repository",
 		});
 		const ended = expect(opening).rejects.toThrow("exited with code 1");
-		await waitFor("a connection that never answers", () =>
-			host?.otherMachines.stillWaiting().length ? true : null,
+		await waitFor(
+			"a connection that never answers",
+			() => host?.otherMachines.stillWaiting().length === 1,
 		);
 
 		await host.inputEnds();
@@ -149,8 +151,9 @@ describe("host client", () => {
 			path: "tailnet://delta/repository",
 		});
 		const settled = settles(opening);
-		await waitFor("a connection that never answers", () =>
-			host?.otherMachines.stillWaiting().length ? true : null,
+		await waitFor(
+			"a connection that never answers",
+			() => host?.otherMachines.stillWaiting().length === 1,
 		);
 
 		await host.quit();
@@ -186,8 +189,9 @@ describe("host client", () => {
 			path: "tailnet://delta/repository",
 		});
 		const ended = expect(opening).rejects.toThrow("exited with code 0");
-		await waitFor("a connection that never answers", () =>
-			host?.otherMachines.stillWaiting().length ? true : null,
+		await waitFor(
+			"a connection that never answers",
+			() => host?.otherMachines.stillWaiting().length === 1,
 		);
 
 		await host.inputEndsBehindARequestToShutDown();

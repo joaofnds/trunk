@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { git } from "./harness/git.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitFor, waitForSome } from "./harness/wait.js";
 import { TWO_COMMITS } from "./histories/held-branch.js";
 
 describe("branch mutation", () => {
@@ -15,30 +15,32 @@ describe("branch mutation", () => {
 
 		await app.branches.create("feature");
 
-		await expect(
-			waitFor("the feature pill", () => {
-				const pills = app.refPills.labels();
-				return pills.includes("feature") ? pills : null;
-			}),
-		).resolves.toContain("feature");
-		await waitFor("the checkout of feature", () =>
-			app.branches.headBranch() === "feature" ? true : null,
+		await waitFor("the feature pill", () =>
+			app.refPills.labels().includes("feature"),
+		);
+		expect(app.refPills.labels()).toContain("feature");
+		await waitFor(
+			"the checkout of feature",
+			() => app.branches.headBranch() === "feature",
 		);
 
 		await app.branches.checkout("main");
-		await waitFor("the checkout of main", () =>
-			app.branches.headBranch() === "main" ? true : null,
+		await waitFor(
+			"the checkout of main",
+			() => app.branches.headBranch() === "main",
 		);
 
 		app.dialog.confirms();
 		await app.branches.contextMenu("feature");
 		app.contextMenu.choose("Delete");
 
-		await waitFor("the feature branch to go", () =>
-			app.branches.lists("feature") ? null : true,
+		await waitFor(
+			"the feature branch to go",
+			() => !app.branches.lists("feature"),
 		);
-		await waitFor("the feature pill to go", () =>
-			app.refPills.labels().includes("feature") ? null : true,
+		await waitFor(
+			"the feature pill to go",
+			() => !app.refPills.labels().includes("feature"),
 		);
 	});
 
@@ -62,7 +64,7 @@ describe("branch mutation", () => {
 		app.contextMenu.choose("Delete");
 
 		await expect(
-			waitFor("the delete report", () => app.toasts().at(0) ?? null),
+			waitFor("the delete report", () => app.toasts().at(0)),
 		).resolves.toMatch(/^Deleted branch feature \(was [0-9a-f]{7}\)$/);
 		expect(app.dialog.shown).toEqual([
 			"Delete branch 'feature' with the 1 commit no other branch or tag contains?",
@@ -88,21 +90,23 @@ describe("branch mutation", () => {
 		app.dialog.confirms();
 		await app.branches.contextMenu("feature");
 		app.contextMenu.choose("Delete");
-		await waitFor("the feature branch to go", () =>
-			app.branches.lists("feature") ? null : true,
+		await waitFor(
+			"the feature branch to go",
+			() => !app.branches.lists("feature"),
 		);
 
 		await app.toolbar.undo();
 
 		await waitFor("the feature branch to come back", () =>
-			app.branches.lists("feature") ? true : null,
+			app.branches.lists("feature"),
 		);
 		expect(upstream()).toBe("refs/heads/feature");
 
 		await app.toolbar.redo();
 
-		await waitFor("the feature branch to go again", () =>
-			app.branches.lists("feature") ? null : true,
+		await waitFor(
+			"the feature branch to go again",
+			() => !app.branches.lists("feature"),
 		);
 	});
 
@@ -115,15 +119,15 @@ describe("branch mutation", () => {
 
 		await app.branches.create("feature");
 
-		await waitFor("the checkout of feature", () =>
-			app.branches.headBranch() === "feature" ? true : null,
+		await waitFor(
+			"the checkout of feature",
+			() => app.branches.headBranch() === "feature",
 		);
 		await app.staging.open();
 		await expect(
-			waitFor("the edit in the unstaged list", () => {
-				const files = app.staging.unstagedFiles();
-				return files.length > 0 ? files : null;
-			}),
+			waitForSome("the edit in the unstaged list", () =>
+				app.staging.unstagedFiles(),
+			),
 		).resolves.toEqual(["M c1.txt"]);
 		expect(readFileSync(join(app.repo.path, "c1.txt"), "utf8")).toBe("edited");
 	});
@@ -144,8 +148,9 @@ describe("branch mutation", () => {
 
 		await app.branches.checkoutRemote("topic");
 
-		await waitFor("the checkout of topic", () =>
-			app.branches.headBranch() === "topic" ? true : null,
+		await waitFor(
+			"the checkout of topic",
+			() => app.branches.headBranch() === "topic",
 		);
 	});
 });

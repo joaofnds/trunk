@@ -1,7 +1,10 @@
 import type { AppDriver } from "./index.js";
 
-export const offeredMenu = (app: AppDriver) =>
-	app.elapseUntil("a context menu", () => {
-		const labels = app.contextMenu.items().map(({ label }) => label);
-		return labels.length > 0 ? labels : null;
-	});
+export async function offeredMenu(app: AppDriver): Promise<string[]> {
+	await app.elapseUntil(
+		"a context menu",
+		() => app.contextMenu.items().length > 0,
+	);
+
+	return app.contextMenu.items().map(({ label }) => label);
+}

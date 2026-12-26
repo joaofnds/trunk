@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitFor, waitForSome } from "./harness/wait.js";
 import {
 	askedAgain,
 	askedPath,
@@ -37,8 +37,9 @@ describe("branch mutation", () => {
 			await app.branches.contextMenu("wt-branch");
 			app.contextMenu.choose("Delete");
 
-			await waitFor("the wt-branch branch to go", () =>
-				app.branches.lists("wt-branch") ? null : true,
+			await waitFor(
+				"the wt-branch branch to go",
+				() => !app.branches.lists("wt-branch"),
 			);
 			const [question] = app.dialog.shown;
 			expect(question).toContain("Remove that worktree and delete the branch?");
@@ -53,8 +54,9 @@ describe("branch mutation", () => {
 			await app.refPills.openMenu("wt-branch");
 			app.contextMenu.choose("Delete");
 
-			await waitFor("the wt-branch pill to go", () =>
-				app.refPills.labels().includes("wt-branch") ? null : true,
+			await waitFor(
+				"the wt-branch pill to go",
+				() => !app.refPills.labels().includes("wt-branch"),
 			);
 			const [question] = app.dialog.shown;
 			expect(question).toContain("Remove that worktree and delete the branch?");
@@ -68,9 +70,8 @@ describe("branch mutation", () => {
 			await app.branches.contextMenu("wt-branch");
 			app.contextMenu.choose("Delete");
 
-			const question = await waitFor(
-				"the delete question",
-				() => app.dialog.shown.at(0) ?? null,
+			const question = await waitFor("the delete question", () =>
+				app.dialog.shown.at(0),
 			);
 			await askedAgain(app);
 			expect(app.branches.lists("wt-branch")).toBe(true);
@@ -89,8 +90,9 @@ describe("branch mutation", () => {
 				await app.branches.contextMenu("wt-branch");
 				app.contextMenu.choose("Delete");
 
-				await waitFor("the wt-branch branch to go", () =>
-					app.branches.lists("wt-branch") ? null : true,
+				await waitFor(
+					"the wt-branch branch to go",
+					() => !app.branches.lists("wt-branch"),
 				);
 				const [offer, warning] = app.dialog.shown;
 				expect(offer).toContain("Remove that worktree and delete the branch?");
@@ -131,8 +133,9 @@ describe("branch mutation", () => {
 				await app.branches.contextMenu("wt-branch");
 				app.contextMenu.choose("Delete");
 
-				await waitFor("the wt-branch branch to go", () =>
-					app.branches.lists("wt-branch") ? null : true,
+				await waitFor(
+					"the wt-branch branch to go",
+					() => !app.branches.lists("wt-branch"),
 				);
 				const [offer, plain] = app.dialog.shown;
 				expect(plain).toContain("Delete branch 'wt-branch'?");
@@ -155,10 +158,9 @@ describe("branch mutation", () => {
 				await app.branches.contextMenu("wt-branch");
 				app.contextMenu.choose("Delete");
 
-				const [report] = await waitFor("the delete error", () => {
-					const toasts = app.toasts();
-					return toasts.length > 0 ? toasts : null;
-				});
+				const [report] = await waitForSome("the delete error", () =>
+					app.toasts(),
+				);
 				expect(report).toContain(
 					"was removed but the branch could not be deleted",
 				);
@@ -182,9 +184,8 @@ describe("branch mutation", () => {
 				await app.branches.contextMenu("wt-branch");
 				app.contextMenu.choose("Delete");
 
-				const refusal = await waitFor(
-					"the delete refusal",
-					() => app.toasts().at(0) ?? null,
+				const refusal = await waitFor("the delete refusal", () =>
+					app.toasts().at(0),
 				);
 				await app.settled();
 				expect(refusal).toContain("does not point back at this repository");
@@ -204,9 +205,8 @@ describe("branch mutation", () => {
 				await app.branches.contextMenu("wt-branch");
 				app.contextMenu.choose("Delete");
 
-				const refusal = await waitFor(
-					"the delete refusal",
-					() => app.toasts().at(0) ?? null,
+				const refusal = await waitFor("the delete refusal", () =>
+					app.toasts().at(0),
 				);
 				await app.settled();
 				expect(app.dialog.shown).toEqual([]);
@@ -233,8 +233,9 @@ describe("branch mutation", () => {
 				await app.branches.contextMenu("wt-branch");
 				app.contextMenu.choose("Delete");
 
-				await waitFor("the wt-branch branch to go", () =>
-					app.branches.lists("wt-branch") ? null : true,
+				await waitFor(
+					"the wt-branch branch to go",
+					() => !app.branches.lists("wt-branch"),
 				);
 				const [question] = app.dialog.shown;
 				expect(question).toContain("It has uncommitted or untracked changes.");
@@ -249,9 +250,8 @@ describe("branch mutation", () => {
 				await app.branches.contextMenu("wt-branch");
 				app.contextMenu.choose("Delete");
 
-				const question = await waitFor(
-					"the delete warning",
-					() => app.dialog.shown.at(0) ?? null,
+				const question = await waitFor("the delete warning", () =>
+					app.dialog.shown.at(0),
 				);
 				await askedAgain(app);
 				expect(question).toContain("removing it may lose work");

@@ -27,8 +27,9 @@ export async function commentedDiff(
 	await app.composer.commentOnHunk(0);
 	await app.composer.write("this line needs a look");
 	await app.composer.submit();
-	await waitFor("the comment under its line", () =>
-		app.diffPane.commentRows().length === 1 ? true : null,
+	await waitFor(
+		"the comment under its line",
+		() => app.diffPane.commentRows().length === 1,
 	);
 	await app.settled();
 
@@ -40,9 +41,7 @@ export async function commentedDiff(
 			await app.elapseUntil("the agent's reply under the line", () =>
 				app.diffPane
 					.commentRows()
-					.some((row) => row.includes("the guard was already there"))
-					? true
-					: null,
+					.some((row) => row.includes("the guard was already there")),
 			);
 			await app.settled();
 		},

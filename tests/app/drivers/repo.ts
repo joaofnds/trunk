@@ -35,9 +35,7 @@ export class RepoDriver {
 	async open(path: string = this.path): Promise<void> {
 		await this.pick(path);
 
-		await waitFor("the repository's commits", () =>
-			this.rows().length > 0 ? true : null,
-		);
+		await waitFor("the repository's commits", () => this.rows().length > 0);
 	}
 
 	async pick(path: string = this.path): Promise<void> {
@@ -54,8 +52,9 @@ export class RepoDriver {
 		);
 		close.click();
 
-		await waitFor("the repository's commits to go", () =>
-			this.rows().length === 0 ? true : null,
+		await waitFor(
+			"the repository's commits to go",
+			() => this.rows().length === 0,
 		);
 	}
 
@@ -73,13 +72,13 @@ export class RepoDriver {
 
 		row.click();
 
-		await waitFor(`the files ${summary} touched`, () =>
-			document
-				.querySelector<HTMLElement>(COMMIT_DETAIL_SHA)
-				?.textContent?.trim() === expectedSha &&
-			document.querySelector<HTMLElement>(FILE_ROW)
-				? true
-				: null,
+		await waitFor(
+			`the files ${summary} touched`,
+			() =>
+				document
+					.querySelector<HTMLElement>(COMMIT_DETAIL_SHA)
+					?.textContent?.trim() === expectedSha &&
+				document.querySelector(FILE_ROW),
 		);
 	}
 
@@ -91,13 +90,12 @@ export class RepoDriver {
 
 		found("the stash row", cell.closest<HTMLElement>(COMMIT_ROW)).click();
 
-		await waitFor(`the files ${summary} touched`, () =>
-			document
-				.querySelector<HTMLElement>(COMMIT_DETAIL)
-				?.textContent?.includes(summary) &&
-			document.querySelector<HTMLElement>(FILE_ROW)
-				? true
-				: null,
+		await waitFor(
+			`the files ${summary} touched`,
+			() =>
+				document
+					.querySelector<HTMLElement>(COMMIT_DETAIL)
+					?.textContent?.includes(summary) && document.querySelector(FILE_ROW),
 		);
 	}
 
@@ -110,9 +108,7 @@ export class RepoDriver {
 		await this.pressToCompareWith(targetSummary);
 
 		await waitFor("the compare panel's files", () =>
-			document.querySelector<HTMLElement>('[data-testid="compare-header"]')
-				? true
-				: null,
+			document.querySelector('[data-testid="compare-header"]'),
 		);
 	}
 
@@ -230,7 +226,7 @@ export class RepoDriver {
 			this.scrollTo(viewport, 0);
 			this.scrollTo(viewport, this.contentHeight());
 
-			return null;
+			return false;
 		});
 	}
 

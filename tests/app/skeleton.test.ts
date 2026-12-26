@@ -88,10 +88,11 @@ describe("the application", () => {
 		writeFileSync(join(app.repo.path, "e.txt"), "e");
 		await app.events.externalChange(app.repo.path);
 
-		const rows = await app.elapseUntil("the refreshed graph", () => {
-			const rows = app.repo.commitRows();
-			return rows.length > COMMIT_COUNT ? rows : null;
-		});
+		await app.elapseUntil(
+			"the refreshed graph",
+			() => app.repo.commitRows().length > COMMIT_COUNT,
+		);
+		const rows = app.repo.commitRows();
 		expect(rows[0]).toBe(`${WIP_PLACEHOLDER} A 1`);
 	});
 
@@ -118,12 +119,11 @@ describe("the application", () => {
 
 		await app.staging.commit("Add b");
 
-		await expect(
-			app.elapseUntil("the new commit", () => {
-				const rows = app.repo.commitRows();
-				return rows[0] === "Add b" ? rows : null;
-			}),
-		).resolves.toEqual(["Add b", "First"]);
+		await app.elapseUntil(
+			"the new commit",
+			() => app.repo.commitRows()[0] === "Add b",
+		);
+		expect(app.repo.commitRows()).toEqual(["Add b", "First"]);
 	});
 
 	it("reads a change that comes after a quiet spell, which arms no deadline", async () => {
@@ -136,12 +136,11 @@ describe("the application", () => {
 		await app.events.externalChange(app.repo.path);
 		app.elapse();
 
-		await expect(
-			waitFor("the working-tree row", () => {
-				const rows = app.repo.commitRows();
-				return rows.length > 1 ? rows : null;
-			}),
-		).resolves.toEqual([`${WIP_PLACEHOLDER} A 1`, "First"]);
+		await waitFor(
+			"the working-tree row",
+			() => app.repo.commitRows().length > 1,
+		);
+		expect(app.repo.commitRows()).toEqual([`${WIP_PLACEHOLDER} A 1`, "First"]);
 	});
 
 	it("ignores a change to a repository it does not have open", async () => {

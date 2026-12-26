@@ -15,8 +15,9 @@ describe("Retry on a tab whose machine is not connected", () => {
 		await app.connectionBand.retry();
 
 		expect(app.triesAtReconnecting()).toBe(triesBefore + 1);
-		await app.elapseUntil("the tab to say nothing of delta", () =>
-			app.connectionBand.notConnected() === null ? true : null,
+		await app.elapseUntil(
+			"the tab to say nothing of delta",
+			() => app.connectionBand.notConnected() === null,
 		);
 	});
 });

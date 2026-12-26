@@ -17,8 +17,9 @@ describe("a machine whose link goes quiet without closing, as a closed lid leave
 		app.machines.deltaAnswersAgain();
 		app.advanceBy(LONGEST_WAIT_MS);
 
-		await app.elapseUntil("the tab to say nothing of delta", () =>
-			app.connectionBand.notConnected() === null ? true : null,
+		await app.elapseUntil(
+			"the tab to say nothing of delta",
+			() => app.connectionBand.notConnected() === null,
 		);
 	});
 });

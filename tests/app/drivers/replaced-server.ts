@@ -23,16 +23,15 @@ function showsTopic(app: AppDriver): boolean {
 
 export async function hideTopic(app: AppDriver): Promise<void> {
 	await app.branches.toggleVisibility("topic");
-	await app.elapseUntil("the topic commit to leave the graph", () =>
-		showsTopic(app) ? null : true,
+	await app.elapseUntil(
+		"the topic commit to leave the graph",
+		() => !showsTopic(app),
 	);
 }
 
 async function showTopic(app: AppDriver): Promise<void> {
 	await app.branches.toggleVisibility("topic");
-	await app.elapseUntil("the topic commit to come back", () =>
-		showsTopic(app) ? true : null,
-	);
+	await app.elapseUntil("the topic commit to come back", () => showsTopic(app));
 }
 
 /** How often the tab hides the topic branch and shows it again before its
@@ -57,10 +56,10 @@ export async function endItsServer(app: AppDriver): Promise<void> {
 	await app.machines.endServers();
 }
 
-export function commitMadeElsewhere(app: AppDriver): Promise<string[]> {
-	return app.elapseUntil("the commit made on delta", () => {
-		const rows = app.repo.commitRows();
+export async function commitMadeElsewhere(app: AppDriver): Promise<string[]> {
+	await app.elapseUntil("the commit made on delta", () =>
+		app.repo.commitRows().includes(MADE_ELSEWHERE),
+	);
 
-		return rows.includes(MADE_ELSEWHERE) ? rows : null;
-	});
+	return app.repo.commitRows();
 }

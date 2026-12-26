@@ -28,16 +28,14 @@ describe("a repository on another machine whose server was replaced", () => {
 		await app.repo.selectCommit("Main one");
 
 		await app.elapseUntil("the working tree row", () =>
-			app.repo.showsWorkingTreeRow() ? true : null,
+			app.repo.showsWorkingTreeRow(),
 		);
 		await app.staging.open();
-		await expect(
-			app.elapseUntil("the file written on delta", () =>
-				app.staging.unstagedFiles().length > 0
-					? app.staging.unstagedFiles()
-					: null,
-			),
-		).resolves.toEqual(["A new.txt"]);
+		await app.elapseUntil(
+			"the file written on delta",
+			() => app.staging.unstagedFiles().length > 0,
+		);
+		expect(app.staging.unstagedFiles()).toEqual(["A new.txt"]);
 	});
 
 	it("shows a commit made there afterwards", async () => {

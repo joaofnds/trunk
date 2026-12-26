@@ -26,16 +26,12 @@ describe("history search", () => {
 
 		await app.search.query("alpha");
 
-		await expect(
-			waitFor("the match count", () => {
-				const count = app.search.matchCount();
-				return count?.includes(" of ") ? count : null;
-			}),
-		).resolves.toBe("1 of 2");
+		await waitFor("the match count", () =>
+			app.search.matchCount()?.includes(" of "),
+		);
+		expect(app.search.matchCount()).toBe("1 of 2");
 		await waitFor("the selected commit's files", () =>
-			document.querySelector(FILE_ROW)?.textContent?.includes("b.txt")
-				? true
-				: null,
+			document.querySelector(FILE_ROW)?.textContent?.includes("b.txt"),
 		);
 	});
 
@@ -67,9 +63,7 @@ describe("history search", () => {
 			"the surviving match count and selected commit's files",
 			() =>
 				app.search.matchCount() === "1 of 1" &&
-				app.commitDetail.files().includes("A root.txt")
-					? true
-					: null,
+				app.commitDetail.files().includes("A root.txt"),
 		);
 		expect(app.repo.commitRows().join("\n")).not.toContain("topic change");
 		expect(app.toasts()).toEqual([]);

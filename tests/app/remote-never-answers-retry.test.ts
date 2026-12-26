@@ -19,8 +19,9 @@ describe("Retry after a try the machine never answered", () => {
 		await app.connectionBand.retry();
 
 		expect(app.triesAtReconnecting()).toBe(triesBefore + 1);
-		await app.elapseUntil("the tab to say nothing of delta", () =>
-			app.connectionBand.notConnected() === null ? true : null,
+		await app.elapseUntil(
+			"the tab to say nothing of delta",
+			() => app.connectionBand.notConnected() === null,
 		);
 	});
 });

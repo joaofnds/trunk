@@ -32,9 +32,7 @@ describe("while-input-stays-open", () => {
 	it("ends the command once its input closes", async () => {
 		runner.stdin.end();
 
-		await waitFor("the command to end", () =>
-			isRunning(command) ? null : true,
-		);
+		await waitFor("the command to end", () => !isRunning(command));
 	});
 
 	it("ends with the status its command ended with", async () => {

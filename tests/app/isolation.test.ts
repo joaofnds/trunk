@@ -88,10 +88,7 @@ describe("a developer whose git ignores every file", () => {
 		await app.staging.open();
 
 		await expect(
-			waitFor(
-				"the new file's row",
-				() => app.staging.unstagedFiles().at(0) ?? null,
-			),
+			waitFor("the new file's row", () => app.staging.unstagedFiles().at(0)),
 		).resolves.toBe("A b.txt");
 	});
 });

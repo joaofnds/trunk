@@ -21,17 +21,19 @@ describe("a file whose only change is whitespace", () => {
 		await app.repo.open();
 		await app.staging.open();
 		await app.staging.openFile(FILE);
-		await waitFor("the file's hunk", () =>
-			app.staging.hunkHeaders().length === 1 ? true : null,
+		await waitFor(
+			"the file's hunk",
+			() => app.staging.hunkHeaders().length === 1,
 		);
 		await app.diffPane.toggleIgnoreWhitespace();
 
 		await app.diffPane.showWhitespaceChanges();
 
-		const shown = await waitFor("the whitespace hunk to come back", () => {
-			const showing = app.staging.hunkHeaders();
-			return showing.length === 1 ? showing : null;
-		});
+		await waitFor(
+			"the whitespace hunk to come back",
+			() => app.staging.hunkHeaders().length === 1,
+		);
+		const shown = app.staging.hunkHeaders();
 		expect(shown).toEqual(["@@ -1,3 +1,3 @@"]);
 	});
 });

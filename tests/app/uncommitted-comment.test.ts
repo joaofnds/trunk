@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { git } from "./harness/git.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitForSome } from "./harness/wait.js";
 import { EDITED_LINE } from "./histories/edited-line.js";
 
 describe("a comment on uncommitted work", () => {
@@ -13,10 +13,7 @@ describe("a comment on uncommitted work", () => {
 		await app.staging.open();
 		await app.staging.openFile("a.txt");
 
-		await waitFor("the unstaged diff", () => {
-			const lines = app.staging.addedLines();
-			return lines.length > 0 ? lines : null;
-		});
+		await waitForSome("the unstaged diff", () => app.staging.addedLines());
 
 		await app.composer.commentOnHunk(0);
 		await app.composer.write("this line needs a look");
@@ -28,10 +25,7 @@ describe("a comment on uncommitted work", () => {
 				.filter((l) => l.includes("review-snapshots"))
 				.map((l) => l.split(" ")[0]);
 
-		const anchors = await waitFor("the snapshot pin", () => {
-			const refs = pinned();
-			return refs.length > 0 ? refs : null;
-		});
+		const anchors = await waitForSome("the snapshot pin", () => pinned());
 		expect(anchors).toHaveLength(1);
 		const anchor = anchors[0];
 

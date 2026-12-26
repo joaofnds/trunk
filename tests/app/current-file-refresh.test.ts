@@ -29,10 +29,10 @@ describe("a current-file view whose file changes on disk", () => {
 		app.repo.writeWorkingTreeFile(WATCHED, AFTER);
 		await app.events.externalChange(app.repo.path);
 
-		const shown = await waitFor("the edited content in the open pane", () => {
-			const lines = app.diffPane.contextLines();
-			return lines.includes(MOVED_BLOCK) ? lines : null;
-		});
+		await waitFor("the edited content in the open pane", () =>
+			app.diffPane.contextLines().includes(MOVED_BLOCK),
+		);
+		const shown = app.diffPane.contextLines();
 		expect(shown).toEqual([
 			"const inserted = 0;",
 			MOVED_BLOCK,
@@ -52,7 +52,7 @@ describe("a current-file view whose file changes on disk", () => {
 		app.repo.writeWorkingTreeFile(WATCHED, AFTER);
 		await app.events.externalChange(app.repo.path);
 		await waitFor("the edited content in the open pane", () =>
-			app.diffPane.contextLines().includes(MOVED_BLOCK) ? true : null,
+			app.diffPane.contextLines().includes(MOVED_BLOCK),
 		);
 
 		expect(app.composer.canCommentOnSelection()).toBe(false);
@@ -70,7 +70,7 @@ describe("a current-file view whose file changes on disk", () => {
 		app.repo.writeWorkingTreeFile(WATCHED, AFTER);
 		await app.events.externalChange(app.repo.path);
 		await waitFor("the edited content in the open pane", () =>
-			app.diffPane.contextLines().includes(MOVED_BLOCK) ? true : null,
+			app.diffPane.contextLines().includes(MOVED_BLOCK),
 		);
 
 		expect(app.composer.draft()).toEqual({
@@ -86,13 +86,10 @@ describe("a current-file view whose file changes on disk", () => {
 		await app.openTrackedFile("watched");
 		app.repo.writeWorkingTreeFile(WATCHED, AFTER);
 		await app.events.externalChange(app.repo.path);
-		const refreshed = await waitFor(
-			"the edited content in the open pane",
-			() => {
-				const lines = app.diffPane.contextLines();
-				return lines.includes(MOVED_BLOCK) ? lines : null;
-			},
+		await waitFor("the edited content in the open pane", () =>
+			app.diffPane.contextLines().includes(MOVED_BLOCK),
 		);
+		const refreshed = app.diffPane.contextLines();
 
 		await app.composer.selectLine(refreshed.indexOf(MOVED_BLOCK) + 1);
 		await app.composer.commentOnSelection();
@@ -100,9 +97,7 @@ describe("a current-file view whose file changes on disk", () => {
 		await app.composer.submit();
 		await app.review.openPanel();
 
-		await waitFor("the thread", () =>
-			app.threads.locations().length > 0 ? true : null,
-		);
+		await waitFor("the thread", () => app.threads.locations().length > 0);
 		expect(app.threads.excerpt()).toEqual([MOVED_BLOCK]);
 	});
 });

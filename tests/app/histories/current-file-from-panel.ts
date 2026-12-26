@@ -17,11 +17,13 @@ export async function openFileFromPanel(
 ): Promise<void> {
 	await app.fileFinder.open();
 	await app.fileFinder.find(query);
-	await waitFor(`the ${query} file in the finder`, () =>
-		app.fileFinder.rows().length === 1 ? true : null,
+	await waitFor(
+		`the ${query} file in the finder`,
+		() => app.fileFinder.rows().length === 1,
 	);
 	await app.fileFinder.openTopRow();
-	await waitFor("the current-file contents", () =>
-		app.diffPane.contextLines().length > 0 ? true : null,
+	await waitFor(
+		"the current-file contents",
+		() => app.diffPane.contextLines().length > 0,
 	);
 }

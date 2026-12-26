@@ -21,7 +21,7 @@ describe("stash", () => {
 		const app = await setup({ repo: ONE_DIRTY_FILE });
 		await app.repo.open();
 		await waitFor("the working-tree row", () =>
-			app.repo.commitRows().some((row) => row.includes(WIP_ROW)) ? true : null,
+			app.repo.commitRows().some((row) => row.includes(WIP_ROW)),
 		);
 
 		await app.staging.open();
@@ -30,24 +30,22 @@ describe("stash", () => {
 		await app.toolbar.stash();
 
 		await app.elapseUntil("the stash in the graph", () =>
-			app.repo.commitRows().some((row) => row.includes(STASH_ROW))
-				? true
-				: null,
+			app.repo.commitRows().some((row) => row.includes(STASH_ROW)),
 		);
-		await waitFor("the working-tree row to go", () =>
-			app.repo.commitRows().some((row) => row.includes(WIP_ROW)) ? null : true,
+		await waitFor(
+			"the working-tree row to go",
+			() => !app.repo.commitRows().some((row) => row.includes(WIP_ROW)),
 		);
 		expect(app.repo.workingTreeFile("f.txt")).toBe("one\n");
 
 		await app.toolbar.pop();
 
-		await app.elapseUntil("the stash to leave the graph", () =>
-			app.repo.commitRows().some((row) => row.includes(STASH_ROW))
-				? null
-				: true,
+		await app.elapseUntil(
+			"the stash to leave the graph",
+			() => !app.repo.commitRows().some((row) => row.includes(STASH_ROW)),
 		);
 		await waitFor("the working-tree row back", () =>
-			app.repo.commitRows().some((row) => row.includes(WIP_ROW)) ? true : null,
+			app.repo.commitRows().some((row) => row.includes(WIP_ROW)),
 		);
 		expect(app.repo.workingTreeFile("f.txt")).toBe("one\ntwo\n");
 	});

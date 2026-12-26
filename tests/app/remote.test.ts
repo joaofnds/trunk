@@ -45,13 +45,11 @@ describe("a push to a remote that has moved", () => {
 		await app.remote.pullFromRecovery();
 		await app.remote.push();
 
-		const pills = await app.elapseUntil(
+		await app.elapseUntil(
 			"the graph to settle on one pill",
-			() => {
-				const showing = app.refPills.labels();
-				return showing.length === 1 ? showing : null;
-			},
+			() => app.refPills.labels().length === 1,
 		);
+		const pills = app.refPills.labels();
 		expect(pills).toEqual(["main"]);
 	});
 });

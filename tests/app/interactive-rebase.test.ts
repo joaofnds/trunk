@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mergeRefusal } from "./drivers/merge-refusal.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitFor, waitForSome } from "./harness/wait.js";
 import { FOUR_COMMITS } from "./histories/four-commits.js";
 
 const ONE_REWRITTEN_FILE: RepoSpec = {
@@ -79,12 +79,11 @@ describe("an interactive rebase", () => {
 		await app.rebaseEditor.move(2, 0);
 		await app.rebaseEditor.start();
 
-		await expect(
-			waitFor("the reordered graph", () => {
-				const rows = app.repo.commitRows();
-				return rows[0] === "C2" ? rows : null;
-			}),
-		).resolves.toEqual(["C2", "C4", "C3", "C1"]);
+		await waitFor(
+			"the reordered graph",
+			() => app.repo.commitRows()[0] === "C2",
+		);
+		expect(app.repo.commitRows()).toEqual(["C2", "C4", "C3", "C1"]);
 		expect(app.staging.banner()).toBeNull();
 	});
 
@@ -112,10 +111,9 @@ describe("an interactive rebase", () => {
 
 		await app.rebaseEditor.start();
 
-		await app.elapseUntil("the graph the rebase refetched", () =>
-			graphReads() > readsBefore && app.repo.commitRows().length === 4
-				? true
-				: null,
+		await app.elapseUntil(
+			"the graph the rebase refetched",
+			() => graphReads() > readsBefore && app.repo.commitRows().length === 4,
 		);
 		expect(app.repo.commitShas()).toEqual(before);
 		expect(app.staging.banner()).toBeNull();
@@ -131,10 +129,7 @@ describe("an interactive rebase", () => {
 		await app.rebaseEditor.start();
 
 		await expect(
-			waitFor("the rebase-stopped toast", () => {
-				const showing = app.toasts();
-				return showing.length > 0 ? showing : null;
-			}),
+			waitForSome("the rebase-stopped toast", () => app.toasts()),
 		).resolves.toEqual([REBASE_STOPPED]);
 		await expect(
 			waitFor("the rebase banner", () => app.staging.banner()),
@@ -149,10 +144,7 @@ describe("an interactive rebase", () => {
 
 			app.contextMenu.choose("Interactive Rebase...");
 
-			const toasts = await waitFor("the merge refusal", () => {
-				const showing = app.toasts();
-				return showing.length > 0 ? showing : null;
-			});
+			const toasts = await waitForSome("the merge refusal", () => app.toasts());
 			expect(toasts).toEqual([
 				expect.stringMatching(mergeRefusal("Merge branch 'side'")),
 			]);
@@ -166,10 +158,7 @@ describe("an interactive rebase", () => {
 
 			app.contextMenu.choose("Interactive Rebase main...");
 
-			const toasts = await waitFor("the merge refusal", () => {
-				const showing = app.toasts();
-				return showing.length > 0 ? showing : null;
-			});
+			const toasts = await waitForSome("the merge refusal", () => app.toasts());
 			expect(toasts).toEqual([
 				expect.stringMatching(mergeRefusal("Merge branch 'main'")),
 			]);

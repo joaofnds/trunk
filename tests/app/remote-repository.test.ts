@@ -13,7 +13,7 @@ describe("a repository on another machine", () => {
 
 		await app.openByName(`tailnet://delta${app.repo.path}`);
 
-		await expect(showsItsCommits(app)).resolves.toBe(true);
+		await showsItsCommits(app);
 	});
 
 	it("answers again once its server has gone", async () => {

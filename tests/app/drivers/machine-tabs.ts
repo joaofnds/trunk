@@ -56,9 +56,7 @@ export async function openInNewTab(
 ) {
 	await app.newTab();
 	await app.openByName(tab.repoPath ?? "");
-	await app.elapseUntil(`the tab of ${label}`, () =>
-		tabReading(label) ? true : null,
-	);
+	await app.elapseUntil(`the tab of ${label}`, () => tabReading(label));
 	await app.settled();
 }
 

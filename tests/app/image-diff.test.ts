@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { blobId } from "./harness/blob-id.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitFor, waitForSome } from "./harness/wait.js";
 
 /** A NUL byte is what makes git call a file binary, so each version carries
  *  one. The picture grows from 6 bytes to 8 on disk, and an archive beside it
@@ -28,10 +28,11 @@ describe("the diff of a binary file", () => {
 		await app.staging.open();
 		await app.staging.openFile("logo.png");
 
-		const sides = await waitFor("both sides of the image", () => {
-			const shown = app.diffPane.imageSides();
-			return shown.length === 2 ? shown : null;
-		});
+		await waitFor(
+			"both sides of the image",
+			() => app.diffPane.imageSides().length === 2,
+		);
+		const sides = app.diffPane.imageSides();
 
 		expect(sides.map(({ caption }) => caption)).toEqual([
 			"Before 6 bytes",
@@ -57,16 +58,17 @@ describe("the diff of a binary file", () => {
 		await app.staging.openFile("logo.png");
 		const first = await waitFor(
 			"the image's after side",
-			() => app.diffPane.imageSides()[1] ?? null,
+			() => app.diffPane.imageSides()[1],
 		);
 
 		writeFileSync(join(app.repo.path, "logo.png"), "PNG\u0000abcdefgh");
 		await app.events.externalChange(app.repo.path);
 
-		const refreshed = await waitFor("the after side read again", () => {
-			const after = app.diffPane.imageSides()[1];
-			return after && after.caption === "After 12 bytes" ? after : null;
-		});
+		await waitFor(
+			"the after side read again",
+			() => app.diffPane.imageSides()[1]?.caption === "After 12 bytes",
+		);
+		const refreshed = app.diffPane.imageSides()[1];
 		expect(refreshed.src).not.toBe(first.src);
 	});
 
@@ -77,16 +79,16 @@ describe("the diff of a binary file", () => {
 		await app.staging.openFile("logo.png");
 		const indexBefore = await waitFor(
 			"the unstaged image's index side",
-			() => app.diffPane.imageSides()[0] ?? null,
+			() => app.diffPane.imageSides()[0],
 		);
 
 		await app.staging.stageFile("logo.png");
 		await app.staging.openStagedFile("logo.png");
 
-		const staged = await waitFor("the staged image's index side", () => {
-			const after = app.diffPane.imageSides()[1];
-			return after?.src.includes("rev=index") ? after : null;
-		});
+		await waitFor("the staged image's index side", () =>
+			app.diffPane.imageSides()[1]?.src.includes("rev=index"),
+		);
+		const staged = app.diffPane.imageSides()[1];
 		expect(indexBefore.src).toContain(`&v=${blobId("PNG\u0000ab")}`);
 		expect(staged.src).toContain(`&v=${blobId("PNG\u0000abcd")}`);
 	});
@@ -98,10 +100,7 @@ describe("the diff of a binary file", () => {
 		await app.staging.openFile("bundle.zip");
 
 		await expect(
-			waitFor("the binary notice", () => {
-				const notices = app.diffPane.binaryNotices();
-				return notices.length > 0 ? notices : null;
-			}),
+			waitForSome("the binary notice", () => app.diffPane.binaryNotices()),
 		).resolves.toEqual(["Binary file, 4 bytes → 5 bytes"]);
 		expect(app.diffPane.imageSides()).toEqual([]);
 	});

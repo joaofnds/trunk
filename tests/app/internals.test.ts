@@ -86,9 +86,7 @@ describe(TauriInternals, () => {
 		await status;
 
 		await expect(
-			waitFor("the count to fall", () =>
-				internals.pendingInvokes === 0 ? true : null,
-			),
+			waitFor("the count to fall", () => internals.pendingInvokes === 0),
 		).resolves.toBe(true);
 	});
 

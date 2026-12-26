@@ -18,8 +18,9 @@ describe("an agent reply sent through the CLI", () => {
 		await app.agent.reply(thread, ANSWER);
 		await app.events.reviewStoreChanged();
 
-		await app.elapseUntil("the header's unread count", () =>
-			app.review.unreadSummary() === "1 unread thread" ? true : null,
+		await app.elapseUntil(
+			"the header's unread count",
+			() => app.review.unreadSummary() === "1 unread thread",
 		);
 		expect(app.threads.states()).toEqual(["open"]);
 	});
@@ -30,14 +31,16 @@ describe("an agent reply sent through the CLI", () => {
 		const [thread] = app.threads.ids();
 		await app.agent.reply(thread, ANSWER);
 		await app.events.reviewStoreChanged();
-		await app.elapseUntil("the header's unread count", () =>
-			app.review.unreadSummary() === "1 unread thread" ? true : null,
+		await app.elapseUntil(
+			"the header's unread count",
+			() => app.review.unreadSummary() === "1 unread thread",
 		);
 
 		await app.threads.bringReplyIntoView(ANSWER);
 
-		await app.elapseUntil("the header's unread count to clear", () =>
-			app.review.unreadSummary() === null ? true : null,
+		await app.elapseUntil(
+			"the header's unread count to clear",
+			() => app.review.unreadSummary() === null,
 		);
 	});
 });

@@ -34,19 +34,15 @@ describe("a stopped rebase", () => {
 		app.dialog.confirms();
 		await app.staging.abortRebase();
 
-		await waitFor("the banner to clear", () =>
-			app.staging.banner() ? null : true,
-		);
+		await waitFor("the banner to clear", () => !app.staging.banner());
 
-		const rows = await app.elapseUntil(
+		await app.elapseUntil(
 			"the pre-rebase graph back on main",
-			() => {
-				const showing = app.repo.commitRows();
-				return showing.length === 4 && app.branches.headBranch() === "main"
-					? showing
-					: null;
-			},
+			() =>
+				app.repo.commitRows().length === 4 &&
+				app.branches.headBranch() === "main",
 		);
+		const rows = app.repo.commitRows();
 		expect(rows).toEqual(["G-four", "G-three", "G-two", "G-one"]);
 		expect(app.repo.commitShas()).toEqual(before);
 
@@ -69,15 +65,12 @@ describe("a stopped rebase", () => {
 		);
 		await app.staging.continueRebase();
 
-		await waitFor("the banner to clear", () =>
-			app.staging.banner() ? null : true,
-		);
+		await waitFor("the banner to clear", () => !app.staging.banner());
 
-		await expect(
-			app.elapseUntil("the rebased graph", () => {
-				const rows = app.repo.commitRows();
-				return rows.length === 3 ? rows : null;
-			}),
-		).resolves.toEqual(["G-four", "G-two", "G-one"]);
+		await app.elapseUntil(
+			"the rebased graph",
+			() => app.repo.commitRows().length === 3,
+		);
+		expect(app.repo.commitRows()).toEqual(["G-four", "G-two", "G-one"]);
 	});
 });

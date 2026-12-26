@@ -9,12 +9,10 @@ export async function viewListenerRequested(app: AppDriver): Promise<void> {
 			.some(
 				({ cmd, args }) =>
 					cmd === "plugin:event|listen" && args.event === "repo-changed",
-			)
-			? true
-			: null,
+			),
 	);
 }
 
-export function showsCommitMadeElsewhere(app: AppDriver): true | null {
-	return app.repo.commitRows().includes(MADE_ELSEWHERE) ? true : null;
+export function showsCommitMadeElsewhere(app: AppDriver): boolean {
+	return app.repo.commitRows().includes(MADE_ELSEWHERE);
 }

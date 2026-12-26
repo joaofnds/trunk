@@ -19,16 +19,14 @@ it("keeps the file open while stepping to a newer commit", async () => {
 	await app.repo.open();
 	await app.repo.selectCommit("write middle");
 	await app.commitDetail.openFile("one.txt");
-	await waitFor(
-		"the middle commit's diff",
-		() => app.staging.addedLines().includes("middle") || null,
+	await waitFor("the middle commit's diff", () =>
+		app.staging.addedLines().includes("middle"),
 	);
 
 	await app.commitDetail.stepToNewer();
 
-	await waitFor(
-		"the newer commit's diff",
-		() => app.staging.addedLines().includes("after") || null,
+	await waitFor("the newer commit's diff", () =>
+		app.staging.addedLines().includes("after"),
 	);
 	expect(app.diffPane.selectedPath()).toBe("one.txt");
 });
@@ -64,9 +62,8 @@ it("lists a file a commit turned into a link once, with both its contents", asyn
 	await app.repo.selectCommit("point elsewhere");
 	await app.commitDetail.openFile("one.txt");
 
-	await waitFor(
-		"the link's target",
-		() => app.staging.addedLines().includes("elsewhere.txt") || null,
+	await waitFor("the link's target", () =>
+		app.staging.addedLines().includes("elsewhere.txt"),
 	);
 	expect(app.staging.removedLines()).toEqual(["after"]);
 	expect(app.commitDetail.files()).toHaveLength(1);
@@ -83,7 +80,7 @@ it("opens a file whose name is not UTF-8, told apart from one spelled like it", 
 	await app.commitDetail.openFile("f\\xff.md");
 
 	await expect(
-		waitFor("the edited line", () => app.staging.addedLines()[0] ?? null),
+		waitFor("the edited line", () => app.staging.addedLines()[0]),
 	).resolves.toBe("edited raw line");
 	expect(app.diffPane.selectedPath()).toBe("f\\xff.md");
 	expect(app.diffPane.disabledActionReasons()).toEqual(

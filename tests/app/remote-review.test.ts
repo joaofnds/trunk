@@ -18,10 +18,11 @@ describe("a comment on a repository on another machine", () => {
 		await app.composer.write(COMMENT);
 		await app.composer.submit();
 		await app.review.openPanel();
-		const [thread] = await app.elapseUntil("the thread in the tab", () => {
-			const showing = app.threads.ids();
-			return showing.length > 0 ? showing : null;
-		});
+		await app.elapseUntil(
+			"the thread in the tab",
+			() => app.threads.ids().length > 0,
+		);
+		const [thread] = app.threads.ids();
 
 		const waiting = await app.agentOnDelta.threads();
 		await app.agentOnDelta.reply(thread, ANSWER);
@@ -38,12 +39,11 @@ describe("a comment on a repository on another machine", () => {
 				}),
 			}),
 		]);
-		await expect(
-			app.elapseUntil("the agent's reply in the tab", () => {
-				const replies = app.threads.replies();
-				return replies.length > 0 ? replies : null;
-			}),
-		).resolves.toEqual([ANSWER]);
+		await app.elapseUntil(
+			"the agent's reply in the tab",
+			() => app.threads.replies().length > 0,
+		);
+		expect(app.threads.replies()).toEqual([ANSWER]);
 		expect(await app.agent.reviews()).toEqual([]);
 		expect(app.toasts()).toEqual([]);
 	});

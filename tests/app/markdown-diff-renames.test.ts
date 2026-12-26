@@ -79,10 +79,10 @@ describe("the rendered markdown diff of a renamed file", () => {
 		await app.diffPane.showRendered();
 		await app.diffPane.showFullFile();
 
-		const unchanged = await waitFor("the untouched rendered blocks", () => {
-			const blocks = app.diffPane.renderedUnchanged();
-			return blocks.includes("second paragraph") ? blocks : null;
-		});
+		await waitFor("the untouched rendered blocks", () =>
+			app.diffPane.renderedUnchanged().includes("second paragraph"),
+		);
+		const unchanged = app.diffPane.renderedUnchanged();
 
 		expect(unchanged).toEqual(["Title", "first paragraph", "second paragraph"]);
 		expect(app.diffPane.renderedWordAdded()).toEqual(["changed"]);
@@ -98,10 +98,10 @@ describe("the rendered markdown diff of a renamed file", () => {
 		await app.diffPane.showRendered();
 		await app.diffPane.showFullFile();
 
-		const unchanged = await waitFor("the untouched rendered blocks", () => {
-			const blocks = app.diffPane.renderedUnchanged();
-			return blocks.includes("first paragraph") ? blocks : null;
-		});
+		await waitFor("the untouched rendered blocks", () =>
+			app.diffPane.renderedUnchanged().includes("first paragraph"),
+		);
+		const unchanged = app.diffPane.renderedUnchanged();
 
 		expect(unchanged).toEqual(["Title", "first paragraph"]);
 		expect(app.diffPane.renderedAdded()).toEqual([]);
@@ -116,10 +116,10 @@ describe("the rendered markdown diff of a renamed file", () => {
 		await app.diffPane.showRendered();
 		await app.diffPane.showFullFile();
 
-		const unchanged = await waitFor("the untouched rendered blocks", () => {
-			const blocks = app.diffPane.renderedUnchanged();
-			return blocks.includes("second paragraph") ? blocks : null;
-		});
+		await waitFor("the untouched rendered blocks", () =>
+			app.diffPane.renderedUnchanged().includes("second paragraph"),
+		);
+		const unchanged = app.diffPane.renderedUnchanged();
 
 		expect(unchanged).toEqual(["Title", "first paragraph", "second paragraph"]);
 		expect(app.diffPane.renderedAdded()).toEqual([]);

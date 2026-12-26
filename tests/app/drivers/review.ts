@@ -49,10 +49,9 @@ export class ReviewDriver {
 		);
 		toggle.click();
 
-		await waitFor("the review threads to hide", () =>
-			document.querySelector(SHOW_THREADS) && observePresentation()
-				? true
-				: null,
+		await waitFor(
+			"the review threads to hide",
+			() => document.querySelector(SHOW_THREADS) && observePresentation(),
 		);
 	}
 
@@ -62,10 +61,10 @@ export class ReviewDriver {
 		);
 		toggle.click();
 
-		await waitFor("the review threads to show", () =>
-			!document.querySelector(SHOW_THREADS) && observePresentation()
-				? true
-				: null,
+		await waitFor(
+			"the review threads to show",
+			() =>
+				document.querySelector(SHOW_THREADS) === null && observePresentation(),
 		);
 	}
 
@@ -79,8 +78,9 @@ export class ReviewDriver {
 		);
 		button.click();
 
-		await waitFor(`the ${label} preset to show`, () =>
-			this.preset() === preset && observePresentation() ? true : null,
+		await waitFor(
+			`the ${label} preset to show`,
+			() => this.preset() === preset && observePresentation(),
 		);
 	}
 
@@ -90,9 +90,7 @@ export class ReviewDriver {
 		);
 		button.click();
 
-		await waitFor("the All preset to show", () =>
-			this.preset() === "all" ? true : null,
-		);
+		await waitFor("the All preset to show", () => this.preset() === "all");
 	}
 
 	/** "none" while the toolbar hides every thread, otherwise the preset the
@@ -144,9 +142,7 @@ export class ReviewDriver {
 
 		confirm.click();
 
-		await waitFor("the batch to send", () =>
-			this.sendLabel() === null ? true : null,
-		);
+		await waitFor("the batch to send", () => this.sendLabel() === null);
 	}
 
 	async openPanel(): Promise<void> {
@@ -155,8 +151,9 @@ export class ReviewDriver {
 		);
 
 		button.click();
-		await waitFor("the review panel to open", () =>
-			button.getAttribute("aria-pressed") === "true" ? true : null,
+		await waitFor(
+			"the review panel to open",
+			() => button.getAttribute("aria-pressed") === "true",
 		);
 	}
 
@@ -191,9 +188,7 @@ export class ReviewDriver {
 			enabledControl(REVIEW),
 		);
 		button.click();
-		await waitFor("the review panel to close", () =>
-			this.panelShown() ? null : true,
-		);
+		await waitFor("the review panel to close", () => !this.panelShown());
 	}
 
 	unreadSummary(): string | null {

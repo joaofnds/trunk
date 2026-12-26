@@ -18,10 +18,11 @@ describe("a machine that answers again after tries it never answered", () => {
 		app.advanceBy(LONGEST_WAIT_MS);
 
 		await app.elapseUntil("the file written meanwhile", () =>
-			app.repo.showsWorkingTreeRow() ? true : null,
+			app.repo.showsWorkingTreeRow(),
 		);
-		await app.elapseUntil("the tab to say nothing of delta", () =>
-			app.connectionBand.notConnected() === null ? true : null,
+		await app.elapseUntil(
+			"the tab to say nothing of delta",
+			() => app.connectionBand.notConnected() === null,
 		);
 	});
 });

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitFor, waitForSome } from "./harness/wait.js";
 import { RENAMED_WITH_ONE_EDIT } from "./histories/renamed-file.js";
 
 const REFLOWED_PARAGRAPH: RepoSpec = {
@@ -63,21 +63,17 @@ describe("the diff surfaces", () => {
 		await app.staging.openFile("b.txt");
 
 		await expect(
-			waitFor("the unstaged diff of b.txt", () => {
-				const lines = app.staging.addedLines();
-				return lines.length > 0 ? lines : null;
-			}),
+			waitForSome("the unstaged diff of b.txt", () => app.staging.addedLines()),
 		).resolves.toEqual(["beta"]);
 
 		await app.staging.stageFile("a.txt");
 		await app.staging.openStagedFile("a.txt");
 
-		await expect(
-			waitFor("the staged diff of a.txt", () => {
-				const lines = app.staging.addedLines();
-				return lines[0] === "alpha" ? lines : null;
-			}),
-		).resolves.toEqual(["alpha"]);
+		await waitFor(
+			"the staged diff of a.txt",
+			() => app.staging.addedLines()[0] === "alpha",
+		);
+		expect(app.staging.addedLines()).toEqual(["alpha"]);
 	});
 
 	it("emphasizes only the removed sentence when a deletion reflows a paragraph", async () => {
@@ -86,10 +82,7 @@ describe("the diff surfaces", () => {
 		await app.staging.open();
 
 		await app.staging.openFile("core.md");
-		await waitFor("the core.md diff", () => {
-			const lines = app.staging.removedLines();
-			return lines.length > 0 ? lines : null;
-		});
+		await waitForSome("the core.md diff", () => app.staging.removedLines());
 
 		const removedWords = app.staging
 			.emphasizedRemoved()
@@ -110,19 +103,13 @@ describe("the diff surfaces", () => {
 		await app.repo.selectCommit("rename a file and edit one line");
 
 		await expect(
-			waitFor("the commit's file list", () => {
-				const files = app.commitDetail.files();
-				return files.length > 0 ? files : null;
-			}),
+			waitForSome("the commit's file list", () => app.commitDetail.files()),
 		).resolves.toEqual(["R util.ts → math-util.ts src"]);
 
 		await app.commitDetail.openFile("src/math-util.ts");
 
 		await expect(
-			waitFor("the renamed file's diff", () => {
-				const added = app.staging.addedLines();
-				return added.length > 0 ? added : null;
-			}),
+			waitForSome("the renamed file's diff", () => app.staging.addedLines()),
 		).resolves.toEqual(["export const value7 = 7 + offset;"]);
 		expect(app.staging.removedLines()).toEqual(["export const value7 = 7;"]);
 	});
@@ -155,7 +142,7 @@ describe("the diff surfaces", () => {
 		app.contextMenu.choose("Copy Old Relative Path");
 
 		await waitFor("the copy's confirmation", () =>
-			app.toasts().includes("Copied src/util.ts") ? true : null,
+			app.toasts().includes("Copied src/util.ts"),
 		);
 	});
 
@@ -169,9 +156,7 @@ describe("the diff surfaces", () => {
 		app.contextMenu.choose("Copy Old Relative Path");
 
 		await waitFor("the failure's toast", () =>
-			app.toasts().includes("Failed to copy: clipboard is locked")
-				? true
-				: null,
+			app.toasts().includes("Failed to copy: clipboard is locked"),
 		);
 	});
 
@@ -186,9 +171,7 @@ describe("the diff surfaces", () => {
 		app.contextMenu.choose("Copy Old Relative Path");
 
 		await waitFor("the failure's toast", () =>
-			app.toasts().includes("Failed to copy: clipboard is locked")
-				? true
-				: null,
+			app.toasts().includes("Failed to copy: clipboard is locked"),
 		);
 	});
 

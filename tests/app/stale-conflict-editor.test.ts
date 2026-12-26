@@ -40,18 +40,18 @@ describe("a pull that stops on a conflict", () => {
 		await waitFor("the rebase banner", () => app.staging.banner());
 
 		await app.staging.openConflictedFile("shared.txt");
-		await waitFor("the conflict editor", () =>
-			app.mergeEditor.isShowing() ? true : null,
-		);
+		await waitFor("the conflict editor", () => app.mergeEditor.isShowing());
 
 		app.dialog.confirms();
 		await app.staging.abortRebase();
 
-		await app.elapseUntil("the conflict editor to close", () =>
-			app.mergeEditor.isShowing() ? null : true,
+		await app.elapseUntil(
+			"the conflict editor to close",
+			() => !app.mergeEditor.isShowing(),
 		);
-		await app.elapseUntil("the failure notice to go", () =>
-			app.remote.message() === null ? true : null,
+		await app.elapseUntil(
+			"the failure notice to go",
+			() => app.remote.message() === null,
 		);
 	});
 
@@ -65,14 +65,13 @@ describe("a pull that stops on a conflict", () => {
 		await waitFor("the rebase banner", () => app.staging.banner());
 
 		await app.staging.openConflictedFile("shared.txt");
-		await waitFor("the conflict editor", () =>
-			app.mergeEditor.isShowing() ? true : null,
-		);
+		await waitFor("the conflict editor", () => app.mergeEditor.isShowing());
 
 		await app.events.rebaseAbortedElsewhere(app.repo.path);
 
-		await app.elapseUntil("the conflict editor to close", () =>
-			app.mergeEditor.isShowing() ? null : true,
+		await app.elapseUntil(
+			"the conflict editor to close",
+			() => !app.mergeEditor.isShowing(),
 		);
 	});
 });

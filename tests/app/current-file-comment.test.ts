@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitFor, waitForSome } from "./harness/wait.js";
 import { openTheUntouchedFile } from "./histories/untouched-file.js";
 
 const UNTOUCHED = "src/untouched.ts";
@@ -34,10 +34,9 @@ describe("commenting on a file no pending change touches", () => {
 		await app.composer.submit();
 		await app.review.openPanel();
 
-		const threads = await waitFor("the thread", () => {
-			const listed = app.threads.locations();
-			return listed.length > 0 ? listed : null;
-		});
+		const threads = await waitForSome("the thread", () =>
+			app.threads.locations(),
+		);
 		expect(threads[0]).toContain(UNTOUCHED);
 		expect(app.threads.orphanBadges()[0]).toBe("");
 	});
@@ -50,9 +49,7 @@ describe("commenting on a file no pending change touches", () => {
 		await app.composer.write("this constant needs a name");
 		await app.composer.submit();
 		await app.review.openPanel();
-		await waitFor("the thread", () =>
-			app.threads.locations().length > 0 ? true : null,
-		);
+		await waitFor("the thread", () => app.threads.locations().length > 0);
 
 		writeFileSync(
 			join(app.repo.path, UNTOUCHED),
@@ -60,11 +57,11 @@ describe("commenting on a file no pending change touches", () => {
 		);
 		await app.events.externalChange(app.repo.path);
 
-		await waitFor("the orphan and stale markers the vanished code earns", () =>
-			app.threads.orphanBadges()[0] === "Code gone" &&
-			app.threads.staleMarkers()[0] === "stale"
-				? true
-				: null,
+		await waitFor(
+			"the orphan and stale markers the vanished code earns",
+			() =>
+				app.threads.orphanBadges()[0] === "Code gone" &&
+				app.threads.staleMarkers()[0] === "stale",
 		);
 	});
 
@@ -76,9 +73,7 @@ describe("commenting on a file no pending change touches", () => {
 		await app.composer.write("export the type too");
 		await app.composer.submit();
 		await app.review.openPanel();
-		await waitFor("the thread", () =>
-			app.threads.locations().length > 0 ? true : null,
-		);
+		await waitFor("the thread", () => app.threads.locations().length > 0);
 
 		await app.threads.jumpToCode();
 

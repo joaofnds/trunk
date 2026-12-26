@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitFor, waitForSome } from "./harness/wait.js";
 
 const UNTOUCHED = "src/untouched.ts";
 const EDITED = "src/edited.ts";
@@ -29,22 +29,21 @@ describe("reaching a file no pending change touches", () => {
 
 		await app.fileFinder.open();
 
-		const rows = await waitFor("the finder's rows", () => {
-			const listed = app.fileFinder.rows();
-			return listed.length > 0 ? listed : null;
-		});
+		const rows = await waitForSome("the finder's rows", () =>
+			app.fileFinder.rows(),
+		);
 		expect(rows).toEqual([`${EDITED}, changed`, UNTOUCHED]);
 
 		await app.fileFinder.find("untouched");
-		await waitFor("the narrowed list", () =>
-			app.fileFinder.rows().length === 1 ? true : null,
+		await waitFor(
+			"the narrowed list",
+			() => app.fileFinder.rows().length === 1,
 		);
 		await app.fileFinder.openTopRow();
 
-		const shown = await waitFor("the file's content in the pane", () => {
-			const lines = app.diffPane.contextLines();
-			return lines.length > 0 ? lines : null;
-		});
+		const shown = await waitForSome("the file's content in the pane", () =>
+			app.diffPane.contextLines(),
+		);
 		expect(shown).toEqual(["const answer = 42;", "export { answer };"]);
 	});
 
@@ -54,14 +53,16 @@ describe("reaching a file no pending change touches", () => {
 		await app.review.openPanel();
 		await app.fileFinder.open();
 		await app.fileFinder.find("untouched");
-		await waitFor("the narrowed list", () =>
-			app.fileFinder.rows().length === 1 ? true : null,
+		await waitFor(
+			"the narrowed list",
+			() => app.fileFinder.rows().length === 1,
 		);
 
 		await app.fileFinder.openTopRow();
 
-		await waitFor("the file's content in the pane", () =>
-			app.diffPane.contextLines().length > 0 ? true : null,
+		await waitFor(
+			"the file's content in the pane",
+			() => app.diffPane.contextLines().length > 0,
 		);
 		expect(app.fileHistory.listed()).toBe(false);
 	});
@@ -72,14 +73,14 @@ describe("reaching a file no pending change touches", () => {
 		await app.review.openPanel();
 		await app.fileFinder.open();
 		await app.fileFinder.find("untouched");
-		await waitFor("the narrowed list", () =>
-			app.fileFinder.rows().length === 1 ? true : null,
+		await waitFor(
+			"the narrowed list",
+			() => app.fileFinder.rows().length === 1,
 		);
 		await app.fileFinder.openTopRow();
-		await waitFor("the file's content in the pane", () => {
-			const lines = app.diffPane.contextLines();
-			return lines.length > 0 ? lines : null;
-		});
+		await waitForSome("the file's content in the pane", () =>
+			app.diffPane.contextLines(),
+		);
 
 		// The review panel stays mounted, hidden, under the diff, and a hidden
 		// control offers nothing.
@@ -136,10 +137,9 @@ describe("finding a file's history by name", () => {
 		await app.events.fileHistoryChosen();
 		await app.fileHistory.findFile("untouched");
 
-		const shown = await waitFor("the file's content in the pane", () => {
-			const lines = app.diffPane.contextLines();
-			return lines.length > 0 ? lines : null;
-		});
+		const shown = await waitForSome("the file's content in the pane", () =>
+			app.diffPane.contextLines(),
+		);
 		expect(shown).toEqual(["const answer = 43;", "export { answer };"]);
 	});
 

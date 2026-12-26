@@ -35,11 +35,11 @@ describe("repository changes during a sustained event stream", () => {
 		app.stopClock();
 
 		await app.staging.commit("Instant publication");
-		await waitFor("the completed commit and empty index", () =>
-			app.repo.commitRows()[0] === "Instant publication" &&
-			app.staging.stagedFiles().length === 0
-				? true
-				: null,
+		await waitFor(
+			"the completed commit and empty index",
+			() =>
+				app.repo.commitRows()[0] === "Instant publication" &&
+				app.staging.stagedFiles().length === 0,
 		);
 
 		expect(app.scheduler.time).toBe(started);
@@ -59,9 +59,7 @@ describe("repository changes during a sustained event stream", () => {
 
 		await expect(
 			waitFor("the working tree row", () =>
-				app.repo.commitRows().some((row) => row.includes("// WIP"))
-					? true
-					: null,
+				app.repo.commitRows().some((row) => row.includes("// WIP")),
 			),
 		).resolves.toBe(true);
 	});
@@ -79,12 +77,12 @@ describe("repository changes during a sustained event stream", () => {
 		// before the clock moves: a refresh that finishes later starts its
 		// own delay later, and the catch-up waits on a clock that never
 		// reaches it.
-		await waitFor("the first refresh to finish", () =>
-			app.count("refresh_commit_graph") === before + 1 &&
-			app.answeredEverything &&
-			app.scheduler.pendingForeground > 0
-				? true
-				: null,
+		await waitFor(
+			"the first refresh to finish",
+			() =>
+				app.count("refresh_commit_graph") === before + 1 &&
+				app.answeredEverything &&
+				app.scheduler.pendingForeground > 0,
 		);
 		app.mark("the first refresh finished");
 
@@ -177,9 +175,7 @@ describe("repository changes during a sustained event stream", () => {
 		const staged = app.staging.stageFile("a.txt");
 		await app.untilSent("stage_file", 1);
 		await waitFor("the optimistic staged row", () =>
-			app.staging.stagedFiles().some((file) => file.includes("a.txt"))
-				? true
-				: null,
+			app.staging.stagedFiles().some((file) => file.includes("a.txt")),
 		);
 		olderRead.release();
 		await staged;

@@ -15,9 +15,10 @@ describe("a change in a repository on another machine", () => {
 
 		app.repo.writeWorkingTreeFile("new.txt", "new\n");
 
-		await expect(
-			app.elapseUntil("the file written on delta", () => showsBothFiles(app)),
-		).resolves.toEqual(["M a.txt", "A new.txt"]);
+		await app.elapseUntil("the file written on delta", () =>
+			showsBothFiles(app),
+		);
+		expect(app.staging.unstagedFiles()).toEqual(["M a.txt", "A new.txt"]);
 	});
 
 	it("shows one written after its server was replaced", async () => {
@@ -25,15 +26,17 @@ describe("a change in a repository on another machine", () => {
 		await app.settled();
 		await app.machines.endServers();
 		await app.staging.openFile("a.txt");
-		await waitFor("the diff the new server answers with", () =>
-			app.staging.addedLines().length > 0 ? true : null,
+		await waitFor(
+			"the diff the new server answers with",
+			() => app.staging.addedLines().length > 0,
 		);
 
 		app.repo.writeWorkingTreeFile("new.txt", "new\n");
 
-		await expect(
-			app.elapseUntil("the file written on delta", () => showsBothFiles(app)),
-		).resolves.toEqual(["M a.txt", "A new.txt"]);
+		await app.elapseUntil("the file written on delta", () =>
+			showsBothFiles(app),
+		);
+		expect(app.staging.unstagedFiles()).toEqual(["M a.txt", "A new.txt"]);
 		expect(app.machines.servers()).toHaveLength(2);
 	});
 });

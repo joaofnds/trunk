@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { showRenderedDoc } from "./drivers/rendered-doc.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitFor, waitForSome } from "./harness/wait.js";
 import { editedDoc } from "./histories/edited-doc.js";
 import { EDITED_MARKDOWN } from "./histories/two-markdown-commits.js";
 
@@ -14,17 +14,16 @@ describe("the rendered markdown diff", () => {
 		await app.staging.open();
 		await app.staging.openFile("doc.md");
 		await waitFor("the plain diff of doc.md", () =>
-			app.staging.addedLines().includes("fresh paragraph") ? true : null,
+			app.staging.addedLines().includes("fresh paragraph"),
 		);
 		expect(app.staging.removedLines()).toContain("doomed paragraph");
 
 		await app.diffPane.showRendered();
 
 		await expect(
-			waitFor("the green rendered block", () => {
-				const blocks = app.diffPane.renderedAdded();
-				return blocks.length > 0 ? blocks : null;
-			}),
+			waitForSome("the green rendered block", () =>
+				app.diffPane.renderedAdded(),
+			),
 		).resolves.toEqual(["fresh paragraph"]);
 		expect(app.diffPane.renderedRemoved()).toEqual(["doomed paragraph"]);
 	});
@@ -40,10 +39,9 @@ describe("the rendered markdown diff", () => {
 		});
 		await showRenderedDoc(app);
 
-		const marks = await waitFor("the del word mark", () => {
-			const texts = app.diffPane.renderedWordDeleted();
-			return texts.length > 0 ? texts : null;
-		});
+		const marks = await waitForSome("the del word mark", () =>
+			app.diffPane.renderedWordDeleted(),
+		);
 
 		expect(marks.join(" ")).toContain("repo's own file wins over this skill");
 		expect(
@@ -64,27 +62,26 @@ describe("the rendered markdown diff", () => {
 		});
 		await showRenderedDoc(app);
 
-		const items = await waitFor("the rendered list", () => {
-			const rendered = app.diffPane.renderedListItems();
-			return rendered.length > 0 ? rendered : null;
-		});
+		const items = await waitForSome("the rendered list", () =>
+			app.diffPane.renderedListItems(),
+		);
 		expect(items.length).toBeGreaterThan(0);
 		expect(items[items.length - 1]).toContain("the stored baseline");
 
-		const tinted = await waitFor("the tinted item", () => {
-			const added = app.diffPane.renderedAdded();
-			return added.length > 0 ? added : null;
-		});
+		const tinted = await waitForSome("the tinted item", () =>
+			app.diffPane.renderedAdded(),
+		);
 		expect(tinted).toHaveLength(1);
 		expect(tinted[0]).toContain("the stored baseline");
 		expect(app.diffPane.renderedWordDeleted()).toEqual([]);
 		expect(app.diffPane.renderedWordAdded()).toEqual([]);
 
 		await app.diffPane.showFullFile();
-		const full = await waitFor("the unfolded list", () => {
-			const rendered = app.diffPane.renderedListItems();
-			return rendered.length === 3 ? rendered : null;
-		});
+		await waitFor(
+			"the unfolded list",
+			() => app.diffPane.renderedListItems().length === 3,
+		);
+		const full = app.diffPane.renderedListItems();
 		expect(full[2]).toContain("the stored baseline");
 	});
 
@@ -100,10 +97,7 @@ describe("the rendered markdown diff", () => {
 		await showRenderedDoc(app);
 
 		await expect(
-			waitFor("the reflow note", () => {
-				const notes = app.diffPane.renderedBlockNotes();
-				return notes.length > 0 ? notes : null;
-			}),
+			waitForSome("the reflow note", () => app.diffPane.renderedBlockNotes()),
 		).resolves.toEqual(["Reflowed but renders identically"]);
 	});
 
@@ -116,10 +110,9 @@ describe("the rendered markdown diff", () => {
 		});
 		await showRenderedDoc(app);
 
-		const dels = await waitFor("the merged del mark", () => {
-			const texts = app.diffPane.renderedWordDeleted();
-			return texts.length > 0 ? texts : null;
-		});
+		const dels = await waitForSome("the merged del mark", () =>
+			app.diffPane.renderedWordDeleted(),
+		);
 		expect(dels).toEqual(["old"]);
 		expect(app.diffPane.renderedWordAdded()).toEqual(["new"]);
 		expect(app.diffPane.renderedRemoved()).toEqual([]);

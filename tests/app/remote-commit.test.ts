@@ -14,19 +14,16 @@ describe("a commit in a repository on another machine", () => {
 
 		await app.staging.commit("Second");
 
-		await expect(
-			app.elapseUntil("the commit made on delta", () => {
-				const rows = app.repo.commitRows();
-				return rows[0] === "Second" ? rows : null;
-			}),
-		).resolves.toEqual(["Second", "First"]);
-		await expect(
-			app.elapseUntil("nothing left staged", () =>
-				app.staging.stagedFiles().length === 0
-					? app.staging.unstagedFiles()
-					: null,
-			),
-		).resolves.toEqual([]);
+		await app.elapseUntil(
+			"the commit made on delta",
+			() => app.repo.commitRows()[0] === "Second",
+		);
+		expect(app.repo.commitRows()).toEqual(["Second", "First"]);
+		await app.elapseUntil(
+			"nothing left staged",
+			() => app.staging.stagedFiles().length === 0,
+		);
+		expect(app.staging.unstagedFiles()).toEqual([]);
 		expect(git(app.repo.path, ["log", "--format=%s"])).toBe("Second\nFirst\n");
 		expect(git(app.repo.path, ["show", "HEAD:a.txt"])).toBe("b\n");
 		expect(app.toasts()).toEqual([]);

@@ -65,8 +65,9 @@ export class MachinesDriver {
 
 	async deltaFallsBehind(): Promise<void> {
 		await this.host.otherMachines.holdUntilAnswering("delta");
-		await waitFor("a try at connecting to delta held", () =>
-			this.host.otherMachines.holding() > 0 ? true : null,
+		await waitFor(
+			"a try at connecting to delta held",
+			() => this.host.otherMachines.holding() > 0,
 		);
 
 		await this.graceRunsOut();
@@ -99,8 +100,9 @@ export class MachinesDriver {
 	}
 
 	async connectionWaits(): Promise<void> {
-		await waitFor("a connection that never answers", () =>
-			this.connectionsLeftWaiting().length > 0 ? true : null,
+		await waitFor(
+			"a connection that never answers",
+			() => this.connectionsLeftWaiting().length > 0,
 		);
 	}
 
@@ -147,8 +149,9 @@ export class MachinesDriver {
 	 *  closes one it gave up on a moment after it says why, since the task that
 	 *  holds it ends on its own turn. */
 	private async connectionsStopWaiting(): Promise<void> {
-		await waitFor("the connections that never answered to close", () =>
-			this.connectionsLeftWaiting().length > 0 ? null : true,
+		await waitFor(
+			"the connections that never answered to close",
+			() => this.connectionsLeftWaiting().length === 0,
 		);
 	}
 

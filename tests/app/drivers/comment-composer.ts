@@ -63,17 +63,13 @@ export class CommentComposerDriver {
 	}
 
 	async selectNewLine(lineno: number): Promise<void> {
-		const gutter = await waitFor(
-			`new line ${lineno} in the pane`,
-			() =>
-				Array.from(
-					document.querySelectorAll<HTMLElement>(SELECTABLE_LINE),
-				).find(
-					(line) =>
-						line
-							.querySelectorAll<HTMLElement>(LINE_NUMBER)[1]
-							?.textContent?.trim() === String(lineno),
-				) ?? null,
+		const gutter = await waitFor(`new line ${lineno} in the pane`, () =>
+			Array.from(document.querySelectorAll<HTMLElement>(SELECTABLE_LINE)).find(
+				(line) =>
+					line
+						.querySelectorAll<HTMLElement>(LINE_NUMBER)[1]
+						?.textContent?.trim() === String(lineno),
+			),
 		);
 
 		pressGutter(gutter);

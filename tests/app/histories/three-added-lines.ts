@@ -22,9 +22,7 @@ export async function openThreeAddedLines() {
 	await app.repo.open();
 	await app.staging.open();
 	await app.staging.openFile(FILE);
-	await waitFor("the file's hunk", () =>
-		app.staging.addedLines().length === 3 ? true : null,
-	);
+	await waitFor("the file's hunk", () => app.staging.addedLines().length === 3);
 	await app.settled();
 
 	return app;

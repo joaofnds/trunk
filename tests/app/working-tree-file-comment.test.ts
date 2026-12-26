@@ -51,13 +51,10 @@ describe("a comment sent on an open working-tree diff", () => {
 
 		await sendWholeFileComment(app, "and rename it");
 
-		const shown = await app.elapseUntil(
-			"the second comment in the diff",
-			() => {
-				const text = app.diffPane.commentRows().join("\n");
-				return text.includes("and rename it") ? text : null;
-			},
+		await app.elapseUntil("the second comment in the diff", () =>
+			app.diffPane.commentRows().join("\n").includes("and rename it"),
 		);
+		const shown = app.diffPane.commentRows().join("\n");
 		expect(shown).toContain("split this file up");
 	});
 });

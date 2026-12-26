@@ -56,7 +56,8 @@ export function askedPath(question: string | undefined): string {
 export async function askedAgain(app: AppDriver): Promise<void> {
 	await app.branches.contextMenu("wt-branch");
 	app.contextMenu.choose("Delete");
-	await waitFor("the delete question again", () =>
-		app.dialog.shown.length === 2 ? true : null,
+	await waitFor(
+		"the delete question again",
+		() => app.dialog.shown.length === 2,
 	);
 }

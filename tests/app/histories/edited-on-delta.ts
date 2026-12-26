@@ -29,7 +29,3 @@ export async function showingItOnDelta(): Promise<AppDriver> {
 
 	return app;
 }
-
-export function nonEmpty(lines: string[]): string[] | null {
-	return lines.length > 0 ? lines : null;
-}

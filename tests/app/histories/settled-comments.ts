@@ -44,8 +44,9 @@ async function commentOnChange(app: AppDriver): Promise<void> {
 	await app.composer.commentOnHunk(0);
 	await app.composer.write("this line needs a look");
 	await app.composer.submit();
-	await waitFor("the submitted composer to close", () =>
-		app.composer.draft() === null ? true : null,
+	await waitFor(
+		"the submitted composer to close",
+		() => app.composer.draft() === null,
 	);
 	await app.diffPane.close();
 }

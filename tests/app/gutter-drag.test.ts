@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitForSome } from "./harness/wait.js";
 import { openThreeAddedLines } from "./histories/three-added-lines.js";
 
 describe("a drag down a diff's gutter", () => {
@@ -12,8 +12,8 @@ describe("a drag down a diff's gutter", () => {
 
 		await app.staging.dragLines("extra a", "extra b", "extra c");
 
-		const offered = await waitFor("line actions on the selection", () =>
-			app.staging.lineActions().length > 0 ? app.staging.lineActions() : null,
+		const offered = await waitForSome("line actions on the selection", () =>
+			app.staging.lineActions(),
 		);
 		expect(offered).toEqual(["Discard Lines (3)", "Stage Lines (3)"]);
 	});

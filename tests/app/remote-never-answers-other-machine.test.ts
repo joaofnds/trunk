@@ -17,7 +17,7 @@ describe("a try at a machine that never answers", () => {
 		await app.openByName(`tailnet://gamma${app.repo.path}`);
 
 		await app.elapseUntil("the change the repository on gamma has", () =>
-			app.repo.showsWorkingTreeRow() ? true : null,
+			app.repo.showsWorkingTreeRow(),
 		);
 		expect(app.machines.connectionsLeftWaiting()).toHaveLength(1);
 	});

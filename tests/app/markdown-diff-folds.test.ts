@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { showRenderedDoc } from "./drivers/rendered-doc.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitFor, waitForSome } from "./harness/wait.js";
 import { EDITED_LONG_LIST, editedDoc } from "./histories/edited-doc.js";
 
 describe("the folds of a rendered markdown diff", () => {
@@ -11,10 +11,9 @@ describe("the folds of a rendered markdown diff", () => {
 		const app = await setup({ repo: EDITED_LONG_LIST });
 		await showRenderedDoc(app);
 
-		const items = await waitFor("the rendered list", () => {
-			const rendered = app.diffPane.renderedListItems();
-			return rendered.length > 0 ? rendered : null;
-		});
+		const items = await waitForSome("the rendered list", () =>
+			app.diffPane.renderedListItems(),
+		);
 		expect(items).toEqual([
 			"item 7",
 			"item 8",
@@ -33,12 +32,11 @@ describe("the folds of a rendered markdown diff", () => {
 
 		await app.diffPane.showFullFile();
 
-		await expect(
-			waitFor("the full list", () => {
-				const rendered = app.diffPane.renderedListItems();
-				return rendered.length === 20 ? rendered : null;
-			}),
-		).resolves.toContain("item 0");
+		await waitFor(
+			"the full list",
+			() => app.diffPane.renderedListItems().length === 20,
+		);
+		expect(app.diffPane.renderedListItems()).toContain("item 0");
 		expect(app.diffPane.renderedFoldNotes()).toEqual([]);
 	});
 
@@ -61,10 +59,9 @@ describe("the folds of a rendered markdown diff", () => {
 		});
 		await showRenderedDoc(app);
 
-		await waitFor("the rendered list", () => {
-			const rendered = app.diffPane.renderedListItems();
-			return rendered.length > 0 ? rendered : null;
-		});
+		await waitForSome("the rendered list", () =>
+			app.diffPane.renderedListItems(),
+		);
 
 		const unchanged = app.diffPane.renderedUnchanged();
 		expect(unchanged).toContain("Severity");
@@ -86,20 +83,20 @@ describe("the folds of a rendered markdown diff", () => {
 		});
 		await showRenderedDoc(app);
 
-		const items = await waitFor("the rendered quote", () => {
-			const rendered = app.diffPane.renderedListItems();
-			return rendered.length > 0 ? rendered : null;
-		});
+		const items = await waitForSome("the rendered quote", () =>
+			app.diffPane.renderedListItems(),
+		);
 		expect(items.length).toBeLessThan(20);
 		expect(items.join(" ")).toContain("NINE");
 		expect(app.diffPane.renderedWordAdded()).toEqual(["NINE"]);
 		expect(app.diffPane.renderedFoldNotes().length).toBeGreaterThan(0);
 
 		await app.diffPane.showFullFile();
-		const full = await waitFor("the unfolded quote", () => {
-			const rendered = app.diffPane.renderedListItems();
-			return rendered.length === 20 ? rendered : null;
-		});
+		await waitFor(
+			"the unfolded quote",
+			() => app.diffPane.renderedListItems().length === 20,
+		);
+		const full = app.diffPane.renderedListItems();
 		expect(full[9]).toContain("NINE");
 	});
 
@@ -118,10 +115,9 @@ describe("the folds of a rendered markdown diff", () => {
 		});
 		await showRenderedDoc(app);
 
-		const notes = await waitFor("the table fold notes", () => {
-			const found = app.diffPane.renderedFoldNoteElements();
-			return found.length > 0 ? found : null;
-		});
+		const notes = await waitForSome("the table fold notes", () =>
+			app.diffPane.renderedFoldNoteElements(),
+		);
 		const spans = notes.map((note) => note.querySelector("td")?.colSpan);
 		expect(spans).toEqual([2, 2]);
 	});

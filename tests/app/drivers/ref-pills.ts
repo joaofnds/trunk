@@ -26,8 +26,9 @@ export class RefPillsDriver {
 
 		badge.dispatchEvent(new MouseEvent("mouseenter"));
 
-		await waitFor(`the refs folded beside ${label}`, () =>
-			this.hoveredRefs()?.length ? true : null,
+		await waitFor(
+			`the refs folded beside ${label}`,
+			() => (this.hoveredRefs() ?? []).length > 0,
 		);
 	}
 

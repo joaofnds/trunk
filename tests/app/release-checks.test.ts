@@ -6,9 +6,7 @@ afterEach(teardown);
 
 it("settles interactions with a future release check still scheduled", async () => {
 	const app = await setup();
-	await waitFor("the release check timer", () =>
-		app.scheduler.pending > 0 ? true : null,
-	);
+	await waitFor("the release check timer", () => app.scheduler.pending > 0);
 
 	await app.settled();
 
@@ -19,9 +17,7 @@ it("settles interactions with a future release check still scheduled", async () 
 
 it("completes a background release check through the offline application host", async () => {
 	const app = await setup();
-	await waitFor("the release check timer", () =>
-		app.scheduler.pending > 0 ? true : null,
-	);
+	await waitFor("the release check timer", () => app.scheduler.pending > 0);
 
 	app.advanceBy(15_000);
 	await app.untilSent("updates_check", 1);

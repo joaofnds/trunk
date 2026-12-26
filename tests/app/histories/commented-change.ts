@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import type { AppDriver } from "../drivers/index.js";
 import type { RepoSpec } from "../harness/host-client.js";
-import { waitFor } from "../harness/wait.js";
+import { waitFor, waitForSome } from "../harness/wait.js";
 import { fileOf } from "./file-of.js";
 
 export const FILE = "src/main.ts";
@@ -38,14 +38,14 @@ export async function createReviewThread(app: AppDriver): Promise<string> {
 	await app.composer.submit();
 	await app.review.openPanel();
 
-	const threads = await waitFor("the review panel's threads", () => {
-		const showing = app.threads.locations();
-		return showing.length > 0 ? showing : null;
-	});
+	const threads = await waitForSome("the review panel's threads", () =>
+		app.threads.locations(),
+	);
 	expect(threads).toEqual([ANCHOR]);
 	expect(app.threads.states()).toEqual(["open"]);
-	await waitFor("the unresolved review badge", () =>
-		app.review.reviewBadgeCount() === 1 ? true : null,
+	await waitFor(
+		"the unresolved review badge",
+		() => app.review.reviewBadgeCount() === 1,
 	);
 
 	return commit;

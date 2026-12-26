@@ -110,9 +110,7 @@ export async function openContextMenu(
 ): Promise<void> {
 	target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
 
-	await waitFor(`the context menu on ${on}`, () =>
-		menu.items().length > 0 ? true : null,
-	);
+	await waitFor(`the context menu on ${on}`, () => menu.items().length > 0);
 }
 
 export type MenuKey = "Shift+F10" | "ContextMenu";

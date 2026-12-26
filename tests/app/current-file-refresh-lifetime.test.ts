@@ -58,8 +58,9 @@ describe("a current-file read still in flight when more changes arrive", () => {
 		await refresh.entered();
 
 		await app.staging.openFile(EDITED);
-		await waitFor("the staging diff", () =>
-			app.staging.addedLines().length > 0 ? true : null,
+		await waitFor(
+			"the staging diff",
+			() => app.staging.addedLines().length > 0,
 		);
 		refresh.release();
 		await app.settled();

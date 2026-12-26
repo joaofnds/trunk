@@ -19,10 +19,8 @@ describe("the commit list behind a short viewport", () => {
 		const app = await setup({ repo: MANY_COMMITS, viewportHeight: 200 });
 		await app.repo.open();
 
-		const rows = await waitFor("the commit rows", () => {
-			const shown = app.repo.commitRows().length;
-			return shown > 0 ? shown : null;
-		});
+		await waitFor("the commit rows", () => app.repo.commitRows().length > 0);
+		const rows = app.repo.commitRows().length;
 
 		expect(rows).toBeLessThan(COMMIT_COUNT);
 	});
@@ -32,8 +30,9 @@ describe("the commit list behind a short viewport", () => {
 		await app.repo.open();
 
 		await expect(
-			waitFor("every commit row", () =>
-				app.repo.commitRows().length === COMMIT_COUNT ? true : null,
+			waitFor(
+				"every commit row",
+				() => app.repo.commitRows().length === COMMIT_COUNT,
 			),
 		).resolves.toBe(true);
 	});

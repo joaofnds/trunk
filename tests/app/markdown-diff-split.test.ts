@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { showRenderedDoc } from "./drivers/rendered-doc.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitForSome } from "./harness/wait.js";
 import { EDITED_LONG_LIST, editedDoc } from "./histories/edited-doc.js";
 
 const EDITED_PARAGRAPH = editedDoc({
@@ -17,10 +17,9 @@ describe("the rendered markdown diff, side by side", () => {
 		await showRenderedDoc(app);
 		await app.diffPane.showSideBySide();
 
-		const before = await waitFor("the before column's mark", () => {
-			const marks = app.diffPane.renderedColumnMarks("before");
-			return marks.length > 0 ? marks : null;
-		});
+		const before = await waitForSome("the before column's mark", () =>
+			app.diffPane.renderedColumnMarks("before"),
+		);
 
 		expect(before).toEqual(["headline"]);
 		expect(app.diffPane.renderedColumnMarks("after")).toEqual(["preamble"]);
@@ -35,10 +34,9 @@ describe("the rendered markdown diff, side by side", () => {
 		await showRenderedDoc(app);
 		await app.diffPane.showSideBySide();
 
-		const notes = await waitFor("the split fold notes", () => {
-			const found = app.diffPane.renderedFoldNotes();
-			return found.length > 0 ? found : null;
-		});
+		const notes = await waitForSome("the split fold notes", () =>
+			app.diffPane.renderedFoldNotes(),
+		);
 		expect(notes).toEqual([
 			"7 items hidden",
 			"6 items hidden",
@@ -56,10 +54,9 @@ describe("the rendered markdown diff, side by side", () => {
 		await showRenderedDoc(app);
 		await app.diffPane.showSideBySide();
 
-		const tinted = await waitFor("the tinted items", () => {
-			const found = app.diffPane.renderedTintedItems();
-			return found.length > 0 ? found : null;
-		});
+		const tinted = await waitForSome("the tinted items", () =>
+			app.diffPane.renderedTintedItems(),
+		);
 
 		expect(tinted).toEqual([
 			{ text: "old", outermost: true },

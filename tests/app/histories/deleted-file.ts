@@ -9,6 +9,6 @@ export async function deleteTheOpenFile(
 	app.repo.deleteWorkingTreeFile(path);
 	await app.events.externalChange(app.repo.path);
 	await waitFor(`the failed read of ${query} in the pane`, () =>
-		app.diffPane.showsLoadError() ? true : null,
+		app.diffPane.showsLoadError(),
 	);
 }

@@ -8,7 +8,7 @@ import {
 import { insideInert } from "../../../src/__tests__/helpers/inert.js";
 import { isEnabled } from "../../../src/drive-gestures.js";
 import type { FakeMenu } from "../fakes/menu.js";
-import { waitFor } from "../harness/wait.js";
+import { waitFor, waitForSome } from "../harness/wait.js";
 import { openContextMenu, typeInto } from "./dom.js";
 
 const PANEL =
@@ -56,12 +56,11 @@ export class FileHistoryDriver {
 	constructor(private readonly menu: FakeMenu) {}
 
 	async changes(): Promise<ListedChange[]> {
-		const rows = await waitFor("the file's history", () => {
-			const listed = shown<HTMLElement>(CHANGE).filter(
+		const rows = await waitForSome("the file's history", () =>
+			shown<HTMLElement>(CHANGE).filter(
 				(row) => row.querySelector(SUMMARY) !== null,
-			);
-			return listed.length > 0 ? listed : null;
-		});
+			),
+		);
 
 		return rows.map((row) => ({
 			summary: trimmedText(row.querySelector(SUMMARY)) ?? "",
@@ -88,26 +87,22 @@ export class FileHistoryDriver {
 	}
 
 	async choose(summary: string): Promise<void> {
-		const row = await waitFor(
-			`the ${summary} change`,
-			() =>
-				shown<HTMLElement>(CHANGE).find(
-					(candidate) =>
-						trimmedText(candidate.querySelector(SUMMARY)) === summary,
-				) ?? null,
+		const row = await waitFor(`the ${summary} change`, () =>
+			shown<HTMLElement>(CHANGE).find(
+				(candidate) =>
+					trimmedText(candidate.querySelector(SUMMARY)) === summary,
+			),
 		);
 
 		row.click();
 	}
 
 	async contextMenu(summary: string): Promise<void> {
-		const row = await waitFor(
-			`the ${summary} change`,
-			() =>
-				shown<HTMLElement>(CHANGE).find(
-					(candidate) =>
-						trimmedText(candidate.querySelector(SUMMARY)) === summary,
-				) ?? null,
+		const row = await waitFor(`the ${summary} change`, () =>
+			shown<HTMLElement>(CHANGE).find(
+				(candidate) =>
+					trimmedText(candidate.querySelector(SUMMARY)) === summary,
+			),
 		);
 
 		await openContextMenu(row, this.menu, summary);
@@ -134,17 +129,18 @@ export class FileHistoryDriver {
 		);
 
 		before.click();
-		await waitFor(`a version of ${path}`, () =>
-			shown(BACK_TO_DIFF).length > 0 && this.shownPath() === path ? true : null,
+		await waitFor(
+			`a version of ${path}`,
+			() => shown(BACK_TO_DIFF).length > 0 && this.shownPath() === path,
 		);
 	}
 
 	async listsHistoryOf(path: string): Promise<void> {
-		await waitFor(`the history of ${path}`, () =>
-			shown(`${PANEL} [aria-label="Versions of ${path}"]`).length > 0 &&
-			this.shownPath() === path
-				? true
-				: null,
+		await waitFor(
+			`the history of ${path}`,
+			() =>
+				shown(`${PANEL} [aria-label="Versions of ${path}"]`).length > 0 &&
+				this.shownPath() === path,
 		);
 	}
 
@@ -154,8 +150,9 @@ export class FileHistoryDriver {
 		);
 
 		change.click();
-		await waitFor(`a version of ${path}`, () =>
-			shown(BACK_TO_DIFF).length > 0 && this.shownPath() === path ? true : null,
+		await waitFor(
+			`a version of ${path}`,
+			() => shown(BACK_TO_DIFF).length > 0 && this.shownPath() === path,
 		);
 	}
 
@@ -177,7 +174,7 @@ export class FileHistoryDriver {
 			() =>
 				shown<HTMLElement>(
 					`${COMMIT_PANE_FILE}[data-path="${CSS.escape(path)}"]`,
-				)[0] ?? null,
+				)[0],
 		);
 
 		await openContextMenu(row, this.menu, path);
@@ -195,12 +192,10 @@ export class FileHistoryDriver {
 		text: string,
 		read: (credit: HTMLElement) => T | null,
 	): Promise<T> {
-		const line = await waitFor(
-			`the line ${text}`,
-			() =>
-				shown<HTMLElement>(NEW_SIDE_LINE).find(
-					(candidate) => trimmedText(candidate) === text,
-				) ?? null,
+		const line = await waitFor(`the line ${text}`, () =>
+			shown<HTMLElement>(NEW_SIDE_LINE).find(
+				(candidate) => trimmedText(candidate) === text,
+			),
 		);
 		const row = line.closest(DIFF_LINE);
 
@@ -221,21 +216,17 @@ export class FileHistoryDriver {
 	}
 
 	async historyOfLine(text: string): Promise<void> {
-		const grip = await waitFor(
-			`the gutter of ${text}`,
-			() =>
-				shown<HTMLElement>(DIFF_LINE)
-					.find((line) => trimmedText(line.querySelector(LINE_CODE)) === text)
-					?.querySelector<HTMLElement>(GRIP) ?? null,
+		const grip = await waitFor(`the gutter of ${text}`, () =>
+			shown<HTMLElement>(DIFF_LINE)
+				.find((line) => trimmedText(line.querySelector(LINE_CODE)) === text)
+				?.querySelector<HTMLElement>(GRIP),
 		);
 		grip.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
 		grip.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
-		const history = await waitFor(
-			"the selection's Line history",
-			() =>
-				shown<HTMLButtonElement>("button").find(
-					(button) => trimmedText(button) === "Line history",
-				) ?? null,
+		const history = await waitFor("the selection's Line history", () =>
+			shown<HTMLButtonElement>("button").find(
+				(button) => trimmedText(button) === "Line history",
+			),
 		);
 
 		history.click();
@@ -244,17 +235,18 @@ export class FileHistoryDriver {
 	async backToDiff(): Promise<void> {
 		const back = await waitFor(
 			"the Back to diff button",
-			() => shown<HTMLButtonElement>(BACK_TO_DIFF)[0] ?? null,
+			() => shown<HTMLButtonElement>(BACK_TO_DIFF)[0],
 		);
 
 		back.click();
-		await waitFor("the version to close", () =>
-			shown(BACK_TO_DIFF).length === 0 ? true : null,
+		await waitFor(
+			"the version to close",
+			() => shown(BACK_TO_DIFF).length === 0,
 		);
 	}
 
 	async escape(): Promise<void> {
-		await waitFor("the file's history", () => (this.listed() ? true : null));
+		await waitFor("the file's history", () => this.listed());
 		if (document.activeElement instanceof HTMLElement) {
 			document.activeElement.blur();
 		}
@@ -266,15 +258,16 @@ export class FileHistoryDriver {
 				cancelable: true,
 			}),
 		);
-		await waitFor("the history to close", () => (this.listed() ? null : true));
+		await waitFor("the history to close", () => !this.listed());
 	}
 
 	async showCommitInGraph(summary: string): Promise<void> {
 		await this.contextMenu(summary);
 
 		this.menu.choose("Show in graph");
-		await waitFor("the version to step aside", () =>
-			shown(BACK_TO_DIFF).length === 0 ? true : null,
+		await waitFor(
+			"the version to step aside",
+			() => shown(BACK_TO_DIFF).length === 0,
 		);
 	}
 
@@ -304,27 +297,23 @@ export class FileHistoryDriver {
 			() =>
 				shown<HTMLElement>(
 					`${COMMIT_PANE_FILE}[data-path="${CSS.escape(path)}"]`,
-				)[0] ?? null,
+				)[0],
 		);
 
 		row.click();
-		await waitFor(`the version of ${path}`, () =>
-			this.shownPath() === path ? true : null,
-		);
+		await waitFor(`the version of ${path}`, () => this.shownPath() === path);
 	}
 
 	async pressFromDiff(): Promise<void> {
-		const button = await waitFor(
-			"the diff's File history button",
-			() => shown<HTMLButtonElement>(FROM_DIFF).find(isEnabled) ?? null,
+		const button = await waitFor("the diff's File history button", () =>
+			shown<HTMLButtonElement>(FROM_DIFF).find(isEnabled),
 		);
 		const before = button.getAttribute("aria-pressed");
 
 		button.click();
-		await waitFor("the File history button to take the press", () =>
-			shown(FROM_DIFF)[0]?.getAttribute("aria-pressed") === before
-				? null
-				: true,
+		await waitFor(
+			"the File history button to take the press",
+			() => shown(FROM_DIFF)[0]?.getAttribute("aria-pressed") !== before,
 		);
 	}
 

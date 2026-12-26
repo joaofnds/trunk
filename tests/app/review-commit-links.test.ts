@@ -56,22 +56,24 @@ it("copies a commit reference inside the review and follows it on click", async 
 	await app.threads.saveRootEdit();
 	await app.agent.address(app.threads.ids()[0], hash);
 	await app.events.reviewStoreChanged();
-	await app.elapseUntil("the linked addressed event and edited comment", () =>
-		app.threads.commentLinks().join(" ") ===
-		[fullHash, shortestHash, replyHash, hash].join(" ")
-			? true
-			: null,
+	await app.elapseUntil(
+		"the linked addressed event and edited comment",
+		() =>
+			app.threads.commentLinks().join(" ") ===
+			[fullHash, shortestHash, replyHash, hash].join(" "),
 	);
 
 	await app.threads.openCommitLink(fullHash);
-	await waitFor("the commit opened from the comment", () =>
-		app.commitDetail.summary() === "Original" ? true : null,
+	await waitFor(
+		"the commit opened from the comment",
+		() => app.commitDetail.summary() === "Original",
 	);
 
 	await app.repo.selectCommit("Fix");
 	await app.review.openPanel();
 	await app.threads.openCommitLink(hash);
-	await waitFor("the commit opened from the addressed event", () =>
-		app.commitDetail.summary() === "Original" ? true : null,
+	await waitFor(
+		"the commit opened from the addressed event",
+		() => app.commitDetail.summary() === "Original",
 	);
 });

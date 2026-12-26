@@ -27,9 +27,7 @@ describe("the merge editor", () => {
 		git(app.repo.path, ["add", "g.txt"]);
 		await app.events.externalChange(app.repo.path, [".git/index"]);
 		await app.elapseUntil("g.txt to move to staged", () =>
-			app.staging.stagedFiles().some((file) => file.includes("g.txt"))
-				? true
-				: null,
+			app.staging.stagedFiles().some((file) => file.includes("g.txt")),
 		);
 		expect(app.mergeEditor.isShowing()).toBe(false);
 
@@ -59,9 +57,7 @@ describe("the merge editor", () => {
 		app.contextMenu.choose("Take All Incoming");
 
 		await waitFor("g.txt in the resolved section", () =>
-			app.staging.stagedFiles().some((file) => file.includes("g.txt"))
-				? true
-				: null,
+			app.staging.stagedFiles().some((file) => file.includes("g.txt")),
 		);
 		expect(git(app.repo.path, ["show", ":g.txt"])).toBe(INCOMING);
 	});
@@ -72,9 +68,7 @@ describe("the merge editor", () => {
 		await app.mergeEditor.saveAndResolve();
 
 		await waitFor("g.txt in the resolved section", () =>
-			app.staging.stagedFiles().some((file) => file.includes("g.txt"))
-				? true
-				: null,
+			app.staging.stagedFiles().some((file) => file.includes("g.txt")),
 		);
 		expect(app.repo.workingTreeFile("g.txt")).toBe(INCOMING);
 		expect(git(app.repo.path, ["show", ":g.txt"])).toBe(INCOMING);

@@ -12,14 +12,13 @@ describe("a refusal for a machine that was not connected", () => {
 		await app.settled();
 		await app.machines.loseDelta();
 		await app.repo.pressToCompareWith("First");
-		await app.elapseUntil("the refusal", () =>
-			app.toasts().length > 0 ? true : null,
-		);
+		await app.elapseUntil("the refusal", () => app.toasts().length > 0);
 
 		app.machines.deltaAnswersAgain();
 		await app.connectionBand.retry();
-		await app.elapseUntil("the tab to say nothing of delta", () =>
-			app.connectionBand.notConnected() === null ? true : null,
+		await app.elapseUntil(
+			"the tab to say nothing of delta",
+			() => app.connectionBand.notConnected() === null,
 		);
 
 		expect(app.toasts()).toEqual([]);

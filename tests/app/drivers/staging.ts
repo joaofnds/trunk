@@ -71,9 +71,7 @@ export class StagingDriver {
 
 		button.click();
 
-		await waitFor("an empty unstaged section", () =>
-			stageAllButton() ? null : true,
-		);
+		await waitFor("an empty unstaged section", () => !stageAllButton());
 	}
 
 	async discardEverything(): Promise<void> {
@@ -297,16 +295,16 @@ export class StagingDriver {
 	}
 
 	async amendKeepingMessage(): Promise<void> {
-		const tab = await waitFor(
-			"the Amend tab",
-			() =>
-				Array.from(document.querySelectorAll<HTMLElement>('[role="tab"]')).find(
-					(candidate) => candidate.textContent?.trim() === "Amend",
-				) ?? null,
+		const tab = await waitFor("the Amend tab", () =>
+			Array.from(document.querySelectorAll<HTMLElement>('[role="tab"]')).find(
+				(candidate) => candidate.textContent?.trim() === "Amend",
+			),
 		);
 		tab.click();
-		await waitFor("HEAD's message in the subject field", () =>
-			document.querySelector<HTMLInputElement>(SUBJECT)?.value ? true : null,
+		await waitFor(
+			"HEAD's message in the subject field",
+			() =>
+				(document.querySelector<HTMLInputElement>(SUBJECT)?.value ?? "") !== "",
 		);
 
 		const submit = await waitFor("an enabled amend button", () => {

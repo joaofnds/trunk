@@ -44,10 +44,11 @@ describe("a current-file comment under the thread filter", () => {
 		});
 		await app.composer.submit();
 		await app.review.openPanel();
-		const threads = await waitFor("the current-file thread", () => {
-			const visible = app.threads.locations();
-			return visible.length === 1 ? visible : null;
-		});
+		await waitFor(
+			"the current-file thread",
+			() => app.threads.locations().length === 1,
+		);
+		const threads = app.threads.locations();
 
 		expect(threads).toEqual([`${FILE}:L1-L1`]);
 		await app.review.copyDoc();
@@ -67,8 +68,9 @@ describe("a current-file comment under the thread filter", () => {
 		await app.composer.write("seed the active review");
 		await app.composer.submit();
 		await app.review.openPanel();
-		await waitFor("the active review seed", () =>
-			app.threads.locations().length === 1 ? true : null,
+		await waitFor(
+			"the active review seed",
+			() => app.threads.locations().length === 1,
 		);
 		await openCurrentFileFromPanel(app);
 		await app.composer.selectLine(1);
@@ -91,10 +93,11 @@ describe("a current-file comment under the thread filter", () => {
 			range: "Comment on line 1",
 		});
 		await app.review.openPanel();
-		const threads = await waitFor("the submitted current-file thread", () => {
-			const visible = app.threads.locations();
-			return visible.length === 2 ? visible : null;
-		});
+		await waitFor(
+			"the submitted current-file thread",
+			() => app.threads.locations().length === 2,
+		);
+		const threads = app.threads.locations();
 
 		expect(threads).toEqual([`${FILE}:L1-L1`, `${FILE}:L2-L2`]);
 	});
@@ -107,19 +110,21 @@ describe("a current-file comment under the thread filter", () => {
 		await app.composer.write("resolved current-file note");
 		await app.composer.submit();
 		await app.review.openPanel();
-		await waitFor("the current-file thread", () =>
-			app.threads.locations().length === 1 ? true : null,
+		await waitFor(
+			"the current-file thread",
+			() => app.threads.locations().length === 1,
 		);
 		await app.threads.markDone();
-		await waitFor("the done current-file thread", () =>
-			app.threads.states()[0] === "done" ? true : null,
+		await waitFor(
+			"the done current-file thread",
+			() => app.threads.states()[0] === "done",
 		);
 		await app.fileFinder.open();
 		await app.fileFinder.find("untouched");
-		await waitFor("the resolved file with no default badge", () =>
-			app.fileFinder.rows().length === 1 && app.fileFinder.badge() === null
-				? true
-				: null,
+		await waitFor(
+			"the resolved file with no default badge",
+			() =>
+				app.fileFinder.rows().length === 1 && app.fileFinder.badge() === null,
 		);
 
 		await app.review.pickPreset(

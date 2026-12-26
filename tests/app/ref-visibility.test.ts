@@ -27,14 +27,15 @@ describe("ref visibility", () => {
 		await app.repo.open();
 
 		await waitFor("the topic pill", () =>
-			app.refPills.labels().includes("topic") ? true : null,
+			app.refPills.labels().includes("topic"),
 		);
 		expect(app.repo.commitRows().join("\n")).toContain("Topic two");
 
 		await app.branches.toggleVisibility("topic");
 
-		await app.elapseUntil("the topic commits to leave the graph", () =>
-			app.repo.commitRows().join("\n").includes("Topic two") ? null : true,
+		await app.elapseUntil(
+			"the topic commits to leave the graph",
+			() => !app.repo.commitRows().join("\n").includes("Topic two"),
 		);
 
 		const rows = app.repo.commitRows().join("\n");
@@ -51,7 +52,7 @@ describe("ref visibility", () => {
 
 		await app.branches.toggleVisibility("topic");
 		await app.elapseUntil("topic to read as hidden", () =>
-			app.branches.isHidden("topic") ? true : null,
+			app.branches.isHidden("topic"),
 		);
 
 		expect(app.branches.lists("topic")).toBe(true);
@@ -62,13 +63,14 @@ describe("ref visibility", () => {
 		await app.repo.open();
 
 		await app.branches.toggleVisibility("topic");
-		await app.elapseUntil("the topic commits to leave", () =>
-			app.repo.commitRows().join("\n").includes("Topic two") ? null : true,
+		await app.elapseUntil(
+			"the topic commits to leave",
+			() => !app.repo.commitRows().join("\n").includes("Topic two"),
 		);
 
 		await app.branches.toggleVisibility("topic");
 		await app.elapseUntil("the topic commits to come back", () =>
-			app.repo.commitRows().join("\n").includes("Topic two") ? true : null,
+			app.repo.commitRows().join("\n").includes("Topic two"),
 		);
 
 		expect(app.refPills.labels()).toContain("topic");
@@ -78,14 +80,15 @@ describe("ref visibility", () => {
 		const app = await setup({ repo: DIVERGED });
 		await app.repo.open();
 		await waitFor("the topic pill", () =>
-			app.refPills.labels().includes("topic") ? true : null,
+			app.refPills.labels().includes("topic"),
 		);
 		await app.settled();
 		const issuedBefore = app.invokes().length;
 
 		await app.branches.toggleVisibility("topic");
-		await app.elapseUntil("the topic commits to leave the graph", () =>
-			app.repo.commitRows().join("\n").includes("Topic two") ? null : true,
+		await app.elapseUntil(
+			"the topic commits to leave the graph",
+			() => !app.repo.commitRows().join("\n").includes("Topic two"),
 		);
 		await app.settled();
 
@@ -105,8 +108,9 @@ describe("ref visibility", () => {
 		const app = await setup({ repo: DIVERGED });
 		await app.repo.open();
 
-		await waitFor("the sidebar to list both branches", () =>
-			app.branches.lists("topic") && app.branches.lists("main") ? true : null,
+		await waitFor(
+			"the sidebar to list both branches",
+			() => app.branches.lists("topic") && app.branches.lists("main"),
 		);
 		expect(app.branches.offersVisibilityToggle("main")).toBe(false);
 		expect(app.branches.offersVisibilityToggle("topic")).toBe(true);
@@ -114,7 +118,7 @@ describe("ref visibility", () => {
 		await app.branches.toggleSectionVisibility("Local");
 
 		await app.elapseUntil("topic to read as hidden", () =>
-			app.branches.isHidden("topic") ? true : null,
+			app.branches.isHidden("topic"),
 		);
 		expect(app.branches.isHidden("main")).toBe(false);
 		expect(app.refPills.labels()).toContain("main");
@@ -125,13 +129,14 @@ describe("ref visibility", () => {
 		await app.repo.open();
 
 		await app.branches.toggleVisibility("topic");
-		await app.elapseUntil("the topic commits to leave", () =>
-			app.repo.commitRows().join("\n").includes("Topic two") ? null : true,
+		await app.elapseUntil(
+			"the topic commits to leave",
+			() => !app.repo.commitRows().join("\n").includes("Topic two"),
 		);
 
 		await app.branches.create("another");
 		await app.elapseUntil("the new branch's pill", () =>
-			app.refPills.labels().includes("another") ? true : null,
+			app.refPills.labels().includes("another"),
 		);
 		await app.settled();
 
@@ -144,8 +149,9 @@ describe("ref visibility", () => {
 		await app.repo.open();
 
 		await app.branches.toggleVisibility("topic");
-		await app.elapseUntil("the topic commits to leave", () =>
-			app.repo.commitRows().join("\n").includes("Topic two") ? null : true,
+		await app.elapseUntil(
+			"the topic commits to leave",
+			() => !app.repo.commitRows().join("\n").includes("Topic two"),
 		);
 		await app.settled();
 
@@ -153,7 +159,7 @@ describe("ref visibility", () => {
 		await app.repo.open();
 
 		await app.elapseUntil("the graph to come back", () =>
-			app.repo.commitRows().join("\n").includes("Main one") ? true : null,
+			app.repo.commitRows().join("\n").includes("Main one"),
 		);
 		await app.settled();
 
@@ -187,7 +193,7 @@ describe("ref visibility", () => {
 		try {
 			await app.branches.toggleVisibility("topic");
 			await waitFor("the first Show command to be held", () =>
-				repositoryCommands().includes("set_ref_visibility") ? true : null,
+				repositoryCommands().includes("set_ref_visibility"),
 			);
 			await app.branches.toggleVisibility("topic");
 			await app.repo.close();
@@ -199,7 +205,7 @@ describe("ref visibility", () => {
 
 		expect(whileHeld).toEqual(["set_ref_visibility"]);
 		await app.elapseUntil("the reopened graph to be drawn", () =>
-			app.refPills.labels().includes("main") ? true : null,
+			app.refPills.labels().includes("main"),
 		);
 		await app.settled();
 		expect(app.branches.isHidden("topic")).toBe(true);
@@ -227,7 +233,7 @@ describe("ref visibility", () => {
 		}
 
 		await app.elapseUntil("the reopened graph to show main", () =>
-			app.repo.commitRows().includes("Main one") ? true : null,
+			app.repo.commitRows().includes("Main one"),
 		);
 		await app.settled();
 		expect(app.refPills.labels()).not.toContain("topic");
@@ -259,9 +265,7 @@ describe("ref visibility", () => {
 		await waitFor("BranchSidebar's visibility read to be gated", () =>
 			app
 				.invokes()
-				.some((i) => i.cmd === "prefs_get" && i.args.key === "ref_visibility")
-				? true
-				: null,
+				.some((i) => i.cmd === "prefs_get" && i.args.key === "ref_visibility"),
 		);
 		// CommitGraph's own first page request is a second, independent host round
 		// trip. Give it every chance to be issued and to return before the
@@ -271,7 +275,7 @@ describe("ref visibility", () => {
 		// distinguishes them.
 		await waitFor(
 			"the graph's first page to paint",
-			() => (app.repo.commitRows().length > 0 ? true : null),
+			() => app.repo.commitRows().length > 0,
 			500,
 		).catch(() => undefined);
 
@@ -279,11 +283,12 @@ describe("ref visibility", () => {
 		expect(app.refPills.labels()).not.toContain("topic");
 
 		release();
-		await waitFor("the repository's commits", () =>
-			app.repo.commitRows().length > 0 ? true : null,
+		await waitFor(
+			"the repository's commits",
+			() => app.repo.commitRows().length > 0,
 		);
 		await app.elapseUntil("the graph to settle", () =>
-			app.repo.commitRows().join("\n").includes("Main one") ? true : null,
+			app.repo.commitRows().join("\n").includes("Main one"),
 		);
 		await app.settled();
 

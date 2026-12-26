@@ -15,12 +15,8 @@ describe("a try at connecting again that goes on for longer than goes unsaid", (
 			app.connectionBand.notConnected(),
 		);
 		await app.repo.pressCommit("First");
-		const pending = await app.elapseUntil(
-			"the details pane to wait for delta",
-			() =>
-				app.commitDetail.pendingSays()?.includes("delta")
-					? app.commitDetail.pendingSays()
-					: null,
+		await app.elapseUntil("the details pane to wait for delta", () =>
+			app.commitDetail.waitsFor("delta"),
 		);
 
 		expect(said).toEqual({
@@ -29,7 +25,7 @@ describe("a try at connecting again that goes on for longer than goes unsaid", (
 			next: "Trunk tries again by itself.",
 			offers: ["Retry"],
 		});
-		expect(pending).toBe(
+		expect(app.commitDetail.pendingSays()).toBe(
 			`Commit ${app.repo.shaOf("First")} opens once delta answers.`,
 		);
 		expect(app.toasts()).toEqual([]);

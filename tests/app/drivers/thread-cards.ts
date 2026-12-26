@@ -107,7 +107,8 @@ export class ThreadCardsDriver {
 		button.click();
 		await waitFor(`${fileRef} to become dismissed`, () => {
 			const card = cardFor(fileRef);
-			return card && stateOf(card) === "dismissed" ? true : null;
+
+			return card && stateOf(card) === "dismissed";
 		});
 	}
 
@@ -118,20 +119,16 @@ export class ThreadCardsDriver {
 		button.click();
 		await this.settled();
 		// Visible, since the diff stays mounted, hidden, under the review panel.
-		await waitFor("the thread's diff", () =>
-			visibleElement(DIFF_PATH) ? true : null,
-		);
+		await waitFor("the thread's diff", () => visibleElement(DIFF_PATH));
 	}
 
 	async bringReplyIntoView(text: string): Promise<void> {
-		const body = await waitFor(
-			`the reply reading ${text}`,
-			() =>
-				cards()
-					.flatMap((card) =>
-						Array.from(card.querySelectorAll<HTMLElement>(REPLY_BODY)),
-					)
-					.find((reply) => textOf(reply) === text) ?? null,
+		const body = await waitFor(`the reply reading ${text}`, () =>
+			cards()
+				.flatMap((card) =>
+					Array.from(card.querySelectorAll<HTMLElement>(REPLY_BODY)),
+				)
+				.find((reply) => textOf(reply) === text),
 		);
 		const reply = body.closest("li");
 		if (!reply) throw new Error(`the reply reading ${text} is in no list`);
@@ -144,9 +141,8 @@ export class ThreadCardsDriver {
 	}
 
 	async writeReply(text: string): Promise<void> {
-		const field = await waitFor(
-			"the thread reply composer",
-			() => cards()[0]?.querySelector<HTMLTextAreaElement>(REPLY_TEXT) ?? null,
+		const field = await waitFor("the thread reply composer", () =>
+			cards()[0]?.querySelector<HTMLTextAreaElement>(REPLY_TEXT),
 		);
 		typeInto(field, text);
 	}
@@ -191,12 +187,10 @@ export class ThreadCardsDriver {
 	}
 
 	private async commitLink(hash: string): Promise<HTMLAnchorElement> {
-		return waitFor(
-			`a link on commit hash ${hash}`,
-			() =>
-				Array.from(cards()[0]?.querySelectorAll("a") ?? []).find(
-					(link) => textOf(link) === hash,
-				) ?? null,
+		return waitFor(`a link on commit hash ${hash}`, () =>
+			Array.from(cards()[0]?.querySelectorAll("a") ?? []).find(
+				(link) => textOf(link) === hash,
+			),
 		);
 	}
 

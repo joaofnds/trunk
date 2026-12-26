@@ -34,8 +34,9 @@ describe("a comment being written on a commit's diff", () => {
 		});
 		await app.composer.submit();
 		await app.review.openPanel();
-		await waitFor("both submitted threads", () =>
-			app.threads.locations().length === 2 ? true : null,
+		await waitFor(
+			"both submitted threads",
+			() => app.threads.locations().length === 2,
 		);
 		await app.review.copyDoc();
 		const doc = await waitFor(
@@ -56,8 +57,9 @@ describe("a comment being written on a commit's diff", () => {
 		await app.composer.commentOnHunk(0);
 		await app.composer.write("the first comment");
 		await app.composer.submit();
-		await waitFor("the first comment's composer to close", () =>
-			app.composer.draft() === null ? true : null,
+		await waitFor(
+			"the first comment's composer to close",
+			() => app.composer.draft() === null,
 		);
 		await app.composer.commentOnHunk(0);
 		await app.composer.write("the second comment");
@@ -68,8 +70,9 @@ describe("a comment being written on a commit's diff", () => {
 		expect(app.composer.draft()?.text).toBe("the second comment");
 		await app.composer.submit();
 		await app.review.openPanel();
-		await waitFor("both threads in the one review", () =>
-			app.threads.locations().length === 2 ? true : null,
+		await waitFor(
+			"both threads in the one review",
+			() => app.threads.locations().length === 2,
 		);
 	});
 
@@ -103,7 +106,7 @@ describe("a comment being written on a commit's diff", () => {
 		expect(panelReply).toBe("panel reply in progress");
 		await app.threads.submitReply();
 		await waitFor("the saved panel reply", () =>
-			app.threads.replies().includes("panel reply in progress") ? true : null,
+			app.threads.replies().includes("panel reply in progress"),
 		);
 		await app.threads.jumpToCode();
 		const inlineReply = await waitFor("the inline reply", () =>
@@ -112,10 +115,11 @@ describe("a comment being written on a commit's diff", () => {
 
 		expect(inlineReply).toBe("inline reply in progress");
 		await app.threads.submitReply();
-		const replies = await waitFor("both replies on the original thread", () => {
-			const showing = app.threads.replies();
-			return showing.length === 2 ? showing : null;
-		});
+		await waitFor(
+			"both replies on the original thread",
+			() => app.threads.replies().length === 2,
+		);
+		const replies = app.threads.replies();
 		expect(replies).toEqual([
 			"panel reply in progress",
 			"inline reply in progress",

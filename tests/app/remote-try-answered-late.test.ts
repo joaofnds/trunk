@@ -12,14 +12,15 @@ describe("a try at connecting again that the machine answers while it is under w
 		await app.machines.deltaFallsBehind();
 		await app.repo.pressCommit("First");
 		await app.elapseUntil("the details pane to wait for delta", () =>
-			app.commitDetail.pendingSays()?.includes("delta") ? true : null,
+			app.commitDetail.waitsFor("delta"),
 		);
 
 		app.machines.deltaAnswersAgain();
 		app.elapse();
 
-		await waitFor("the details of First", () =>
-			app.commitDetail.summary() === "First" ? true : null,
+		await waitFor(
+			"the details of First",
+			() => app.commitDetail.summary() === "First",
 		);
 	});
 });

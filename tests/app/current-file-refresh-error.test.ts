@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitFor, waitForSome } from "./harness/wait.js";
 import { deleteTheOpenFile } from "./histories/deleted-file.js";
 
 const WATCHED = "src/watched.ts";
@@ -37,9 +37,7 @@ describe("a current-file view whose file stops being readable", () => {
 		await app.review.openPanel();
 		await app.openTrackedFile("notes");
 		await app.diffPane.showRendered();
-		await waitFor("the rendered view", () =>
-			app.diffPane.rendersMarkdown() ? true : null,
-		);
+		await waitFor("the rendered view", () => app.diffPane.rendersMarkdown());
 
 		await deleteTheOpenFile(app, "notes", NOTES);
 
@@ -56,10 +54,9 @@ describe("a current-file view whose file stops being readable", () => {
 		app.repo.writeWorkingTreeFile(WATCHED, CONTENT);
 		await app.diffPane.retry();
 
-		const shown = await waitFor("the restored content", () => {
-			const lines = app.diffPane.contextLines();
-			return lines.length > 0 ? lines : null;
-		});
+		const shown = await waitForSome("the restored content", () =>
+			app.diffPane.contextLines(),
+		);
 		expect(shown).toEqual(["const answer = 42;", "export { answer };"]);
 	});
 });

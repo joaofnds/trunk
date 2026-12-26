@@ -162,8 +162,9 @@ export async function teardown(finished?: FinishedTest): Promise<void> {
 	// The application queues its saves in module state, which the next test in
 	// the file shares, so a save left unanswered here would hold back its saves.
 	internals.held.releaseAll();
-	await waitFor("the closed window's last commands to be answered", () =>
-		internals.pendingInvokes === 0 || host.ended ? true : null,
+	await waitFor(
+		"the closed window's last commands to be answered",
+		() => internals.pendingInvokes === 0 || host.ended,
 	);
 	dismissToasts();
 	setPageFonts({});

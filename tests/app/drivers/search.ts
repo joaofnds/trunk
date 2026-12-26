@@ -14,13 +14,10 @@ export class SearchDriver {
 	}
 
 	async escapeFromNavigation(): Promise<void> {
-		const button = await waitFor(
-			"the current finder's next button",
-			() =>
-				document.activeElement
-					?.closest("search")
-					?.querySelector<HTMLButtonElement>('[aria-label="Next match"]') ??
-				null,
+		const button = await waitFor("the current finder's next button", () =>
+			document.activeElement
+				?.closest("search")
+				?.querySelector<HTMLButtonElement>('[aria-label="Next match"]'),
 		);
 		button.focus();
 		button.dispatchEvent(

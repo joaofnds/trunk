@@ -8,7 +8,7 @@ export async function openEditedMarkdown() {
 	await app.staging.open();
 	await app.staging.openFile("doc.md");
 	await waitFor("the plain diff of doc.md", () =>
-		app.staging.addedLines().includes("fresh paragraph") ? true : null,
+		app.staging.addedLines().includes("fresh paragraph"),
 	);
 	await app.settled();
 	return app;

@@ -42,20 +42,17 @@ export class RemoteDriver {
 		chevron.click();
 
 		await waitFor(`the ${PULL_REBASE} option`, () =>
-			this.menu.offers(PULL_REBASE) ? true : null,
+			this.menu.offers(PULL_REBASE),
 		);
 
 		this.menu.choose(PULL_REBASE);
 	}
 
 	async pullFromRecovery(): Promise<void> {
-		const button = await waitFor(
-			"the prompt's enabled Pull",
-			() =>
-				Array.from(
-					document.querySelectorAll<HTMLButtonElement>(`${RECOVERY} button`),
-				).find((action) => textOf(action) === "Pull" && isEnabled(action)) ??
-				null,
+		const button = await waitFor("the prompt's enabled Pull", () =>
+			Array.from(
+				document.querySelectorAll<HTMLButtonElement>(`${RECOVERY} button`),
+			).find((action) => textOf(action) === "Pull" && isEnabled(action)),
 		);
 
 		button.click();

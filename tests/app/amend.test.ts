@@ -26,8 +26,9 @@ describe("amend", () => {
 
 		await app.staging.amendKeepingMessage();
 
-		await app.elapseUntil("HEAD to be replaced", () =>
-			git(app.repo.path, ["rev-parse", "HEAD"]) === amended ? null : true,
+		await app.elapseUntil(
+			"HEAD to be replaced",
+			() => git(app.repo.path, ["rev-parse", "HEAD"]) !== amended,
 		);
 		expect(git(app.repo.path, ["log", "-1", "--format=%B"])).toBe(written);
 		expect(git(app.repo.path, ["ls-tree", "--name-only", "HEAD"])).toBe(

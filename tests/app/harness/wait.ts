@@ -10,6 +10,8 @@ const READING_A_TIMEOUT =
 	"condition, did not see the reply. docs/application-harness.md, under " +
 	"Writing a test, has the measurements behind this.";
 
+export type NotYet = null | undefined | false;
+
 type TimeoutDescriber = () => string;
 type WaitDriver = (elapsedMs: number) => void;
 
@@ -67,30 +69,47 @@ function diagnostics(): string {
 	}
 }
 
+/** Waits until `read` gives something other than `NotYet`, and gives it back. */
 export async function waitFor<T>(
 	description: string,
-	condition: () => T | null,
+	read: () => T | NotYet,
 	timeoutMs: number = TIMEOUT_MS,
 ): Promise<T> {
 	const wait = new Wait(description);
 	going.add(wait);
 	try {
-		return await poll(wait, condition, Date.now() + timeoutMs);
+		return await poll(wait, read, Date.now() + timeoutMs);
 	} finally {
 		going.delete(wait);
 	}
 }
 
+/** Waits until `list` holds anything, and gives it back. */
+export async function waitForSome<T>(
+	description: string,
+	list: () => readonly T[],
+): Promise<readonly T[]> {
+	return waitFor(description, () => {
+		const found = list();
+
+		return found.length > 0 && found;
+	});
+}
+
+export function isNotYet(value: unknown): value is NotYet {
+	return value === null || value === undefined || value === false;
+}
+
 async function poll<T>(
 	wait: Wait,
-	condition: () => T | null,
+	read: () => T | NotYet,
 	deadline: number,
 ): Promise<T> {
 	while (true) {
 		wait.throwIfAbandoned();
 
-		const value = condition();
-		if (value !== null) return value;
+		const value = read();
+		if (!isNotYet(value)) return value;
 
 		if (Date.now() > deadline) {
 			throw new Error(

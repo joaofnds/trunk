@@ -13,9 +13,7 @@ const TWO_REFS_ON_ONE_COMMIT: RepoSpec = {
 export async function openTwoRefs() {
 	const app = await setup({ repo: TWO_REFS_ON_ONE_COMMIT });
 	await app.repo.open();
-	await waitFor("the main pill", () =>
-		app.refPills.labels().includes("main") ? true : null,
-	);
+	await waitFor("the main pill", () => app.refPills.labels().includes("main"));
 
 	return app;
 }

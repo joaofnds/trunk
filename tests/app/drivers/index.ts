@@ -17,7 +17,12 @@ import type {
 } from "../harness/host-client.js";
 import type { TauriInternals } from "../harness/internals.js";
 import type { InvokeRecord, SentCommand } from "../harness/sent-command.js";
-import { driveWaitsWith, waitFor } from "../harness/wait.js";
+import {
+	driveWaitsWith,
+	isNotYet,
+	type NotYet,
+	waitFor,
+} from "../harness/wait.js";
 import { AgentDriver } from "./agent.js";
 import type { AppClock } from "./app-clock.js";
 import { BranchesDriver } from "./branches.js";
@@ -68,7 +73,7 @@ interface AwaitedCall {
 function awaited(what: string, held: HeldCall): AwaitedCall {
 	return {
 		entered: async () => {
-			await waitFor(`${what} to be held`, () => (held.arrived ? true : null));
+			await waitFor(`${what} to be held`, () => held.arrived);
 		},
 		release: () => held.release(),
 	};
@@ -178,20 +183,22 @@ export class AppDriver implements AppClock {
 	async openOnDelta(subject: string): Promise<void> {
 		await this.openByName(`tailnet://delta${this.repo.path}`);
 		await this.elapseUntil("the commits of the repository on delta", () =>
-			this.repo.commitRows().includes(subject) ? true : null,
+			this.repo.commitRows().includes(subject),
 		);
 	}
 
 	async openTrackedFile(query: string): Promise<void> {
 		await this.fileFinder.open();
 		await this.fileFinder.find(query);
-		await waitFor(`the finder narrowed to ${query}`, () =>
-			this.fileFinder.rows().length === 1 ? true : null,
+		await waitFor(
+			`the finder narrowed to ${query}`,
+			() => this.fileFinder.rows().length === 1,
 		);
 
 		await this.fileFinder.openTopRow();
-		await waitFor("the file's content in the pane", () =>
-			this.diffPane.contextLines().length > 0 ? true : null,
+		await waitFor(
+			"the file's content in the pane",
+			() => this.diffPane.contextLines().length > 0,
 		);
 	}
 
@@ -229,8 +236,9 @@ export class AppDriver implements AppClock {
 	}
 
 	async cancelOpen(says: string): Promise<void> {
-		await waitFor(`the welcome screen to say ${says}`, () =>
-			this.opening() === says ? true : null,
+		await waitFor(
+			`the welcome screen to say ${says}`,
+			() => this.opening() === says,
 		);
 
 		await pressButton("Cancel");
@@ -308,8 +316,9 @@ export class AppDriver implements AppClock {
 	}
 
 	async untilSent(command: SentCommand, times: number): Promise<void> {
-		await waitFor(`${command} to be sent ${times} times`, () =>
-			this.count(command) === times ? true : null,
+		await waitFor(
+			`${command} to be sent ${times} times`,
+			() => this.count(command) === times,
 		);
 	}
 
@@ -338,19 +347,20 @@ export class AppDriver implements AppClock {
 	}
 
 	/**
-	 * Waits for `condition`, firing the application's timers as they arm. One
+	 * Waits as `waitFor` does, firing the application's timers as they arm. One
 	 * user action can produce several `repo-changed` emits and catch-up timers;
-	 * the test asserts on the state it wants rather than
-	 * counting emits it does not control.
+	 * the test asserts on the state it wants rather than counting emits it does
+	 * not control.
 	 */
-	async elapseUntil<T>(description: string, condition: () => T | null) {
+	async elapseUntil<T>(
+		description: string,
+		read: () => T | NotYet,
+	): Promise<T> {
 		return waitFor(description, () => {
-			const value = condition();
-			if (value !== null) return value;
+			const found = read();
+			if (isNotYet(found)) this.scheduler.flushForeground();
 
-			this.scheduler.flushForeground();
-
-			return null;
+			return found;
 		});
 	}
 
@@ -367,7 +377,7 @@ export class AppDriver implements AppClock {
 	async settled(): Promise<void> {
 		for (;;) {
 			await this.elapseUntil("the application's timers to run out", () =>
-				this.quiet() ? true : null,
+				this.quiet(),
 			);
 			await tick();
 			if (this.quiet()) break;
@@ -382,8 +392,9 @@ export class AppDriver implements AppClock {
 	 * `settled()` alone can return before the question is asked.
 	 */
 	async settledAfterQuestions(count: number): Promise<void> {
-		await this.elapseUntil(`question ${count} to be asked`, () =>
-			this.dialog.questions.length >= count ? true : null,
+		await this.elapseUntil(
+			`question ${count} to be asked`,
+			() => this.dialog.questions.length >= count,
 		);
 		await this.settled();
 	}

@@ -45,27 +45,26 @@ describe("commit actions", () => {
 		await expect(app.messageEditor.text()).resolves.toContain(REVERT_ROW);
 		await app.messageEditor.save();
 
-		await expect(
-			app.elapseUntil("the revert commit", () => {
-				const rows = app.repo.commitRows();
-				return rows[0] === REVERT_ROW ? rows : null;
-			}),
-		).resolves.toEqual([REVERT_ROW, "C3", "C2", "C1"]);
+		await app.elapseUntil(
+			"the revert commit",
+			() => app.repo.commitRows()[0] === REVERT_ROW,
+		);
+		expect(app.repo.commitRows()).toEqual([REVERT_ROW, "C3", "C2", "C1"]);
 
 		await app.toolbar.undo();
 
-		await app.elapseUntil("the revert to leave the graph", () =>
-			app.repo.commitRows().includes(REVERT_ROW) ? null : true,
+		await app.elapseUntil(
+			"the revert to leave the graph",
+			() => !app.repo.commitRows().includes(REVERT_ROW),
 		);
 
 		await app.toolbar.redo();
 
-		await expect(
-			app.elapseUntil("the redone revert", () => {
-				const rows = app.repo.commitRows();
-				return rows[0] === REVERT_ROW ? rows : null;
-			}),
-		).resolves.toEqual([REVERT_ROW, "C3", "C2", "C1"]);
+		await app.elapseUntil(
+			"the redone revert",
+			() => app.repo.commitRows()[0] === REVERT_ROW,
+		);
+		expect(app.repo.commitRows()).toEqual([REVERT_ROW, "C3", "C2", "C1"]);
 	});
 
 	it("withdraws Redo once HEAD moves away from where the undo left it", async () => {
@@ -74,22 +73,22 @@ describe("commit actions", () => {
 
 		await app.toolbar.undo();
 
-		await app.elapseUntil("C2 to leave the graph", () =>
-			app.repo.commitRows().includes("C2") ? null : true,
+		await app.elapseUntil(
+			"C2 to leave the graph",
+			() => !app.repo.commitRows().includes("C2"),
 		);
 		expect(app.toolbar.offersRedo()).toBe(true);
 
 		await app.branches.checkout("sidetrack");
-		await app.elapseUntil("sidetrack to carry HEAD", () =>
-			app.branches.headBranch() === "sidetrack" ? true : null,
+		await app.elapseUntil(
+			"sidetrack to carry HEAD",
+			() => app.branches.headBranch() === "sidetrack",
 		);
 
 		// The sidebar tags the new HEAD before the toolbar has asked where HEAD
 		// went, so the offer is what to wait on, not the tag.
 		await expect(
-			app.elapseUntil("Redo to be withdrawn", () =>
-				app.toolbar.offersRedo() ? null : true,
-			),
+			app.elapseUntil("Redo to be withdrawn", () => !app.toolbar.offersRedo()),
 		).resolves.toBe(true);
 	});
 });

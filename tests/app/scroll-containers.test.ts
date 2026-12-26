@@ -21,7 +21,7 @@ describe("the diff pane has exactly one vertical scroll container above its cont
 		const app = await openEditedMarkdown();
 		await app.diffPane.showFullFile();
 		await waitFor("the full file's lines", () =>
-			app.staging.addedLines().includes("fresh paragraph") ? true : null,
+			app.staging.addedLines().includes("fresh paragraph"),
 		);
 		await app.settled();
 		expect(app.diffPane.verticalScrollersAbove(DIFF_LINE)).toHaveLength(1);
@@ -31,7 +31,7 @@ describe("the diff pane has exactly one vertical scroll container above its cont
 		const app = await openEditedMarkdown();
 		await app.diffPane.showSideBySide();
 		await waitFor("the split view's lines", () =>
-			document.querySelector(SPLIT_HALF) ? true : null,
+			document.querySelector(SPLIT_HALF),
 		);
 		await app.settled();
 		expect(app.diffPane.verticalScrollersAbove(DIFF_LINE)).toHaveLength(1);
@@ -40,8 +40,9 @@ describe("the diff pane has exactly one vertical scroll container above its cont
 	it("in the rendered markdown view", async () => {
 		const app = await openEditedMarkdown();
 		await app.diffPane.showRendered();
-		await waitFor("the rendered blocks", () =>
-			app.diffPane.renderedAdded().length > 0 ? true : null,
+		await waitFor(
+			"the rendered blocks",
+			() => app.diffPane.renderedAdded().length > 0,
 		);
 		await app.settled();
 		expect(app.diffPane.verticalScrollersAbove(RENDERED_BLOCK)).toHaveLength(1);

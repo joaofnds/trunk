@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor } from "./harness/wait.js";
+import { waitFor, waitForSome } from "./harness/wait.js";
 import { fileOf } from "./histories/file-of.js";
 import { commentOnTheFile } from "./histories/whole-file-comment.js";
 
@@ -73,10 +73,7 @@ describe("commenting on an entire file from hunk mode", () => {
 		await app.composer.submit();
 		await app.review.openPanel();
 
-		const scopes = await waitFor("the thread", () => {
-			const listed = app.threads.scopes();
-			return listed.length > 0 ? listed : null;
-		});
+		const scopes = await waitForSome("the thread", () => app.threads.scopes());
 		expect(scopes).toEqual(["Whole file"]);
 		expect(app.threads.locations()).toEqual([FILE]);
 		expect(app.threads.excerpt()).toEqual([]);
@@ -92,10 +89,10 @@ describe("commenting on an entire file from hunk mode", () => {
 
 		await app.composer.submit();
 
-		const rows = await waitFor("the thread in the diff", () => {
-			const shown = app.diffPane.rowsFromTop();
-			return shown.includes("comment") ? shown : null;
-		});
+		await waitFor("the thread in the diff", () =>
+			app.diffPane.rowsFromTop().includes("comment"),
+		);
+		const rows = app.diffPane.rowsFromTop();
 		expect(rows.slice(0, 3)).toEqual(["comment", "hunk", "line"]);
 	});
 });

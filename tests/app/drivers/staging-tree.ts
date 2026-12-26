@@ -21,7 +21,7 @@ export async function pressFolder(
 		() =>
 			stagingSection(kind)?.querySelector<HTMLElement>(
 				`[role="treeitem"][aria-expanded="${expanded}"]`,
-			) ?? null,
+			),
 	);
 	folder.click();
 }

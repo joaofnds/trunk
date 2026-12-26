@@ -15,7 +15,7 @@ describe("the graph of a repository whose server was replaced", () => {
 		const app = await shownForAWhileOnDelta();
 		await app.branches.create("spare");
 		await app.elapseUntil("the branch the tab made", () =>
-			app.branches.lists("spare") ? true : null,
+			app.branches.lists("spare"),
 		);
 		await endItsServer(app);
 		await app.repo.selectCommit("Main one");
@@ -23,13 +23,10 @@ describe("the graph of a repository whose server was replaced", () => {
 
 		await app.search.query("one");
 
-		await expect(
-			app.elapseUntil("the match count", () => {
-				const count = app.search.matchCount();
-
-				return count?.includes(" of ") ? count : null;
-			}),
-		).resolves.toBe("1 of 2");
+		await app.elapseUntil("the match count", () =>
+			app.search.matchCount()?.includes(" of "),
+		);
+		expect(app.search.matchCount()).toBe("1 of 2");
 	});
 
 	it("keeps a hidden branch out of the graph its new server answers with", async () => {

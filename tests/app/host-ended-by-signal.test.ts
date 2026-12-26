@@ -19,8 +19,9 @@ describe("a host ended by a signal during a try at a machine that never connects
 				path: "tailnet://delta/repository",
 			});
 			const ended = expect(opening).rejects.toThrow(`signal ${signal}`);
-			await waitFor("a connection that waits to be made", () =>
-				host?.otherMachines.stillWaiting().length ? true : null,
+			await waitFor(
+				"a connection that waits to be made",
+				() => host?.otherMachines.stillWaiting().length === 1,
 			);
 
 			await host.endedBy(signal);

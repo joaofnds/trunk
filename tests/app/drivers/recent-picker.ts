@@ -58,12 +58,10 @@ export class RecentPickerDriver {
 		description: string,
 		matches: (text: string) => boolean,
 	): Promise<void> {
-		const option = await this.clock.elapseUntil(
-			description,
-			() =>
-				Array.from(document.querySelectorAll<HTMLElement>(OPTION)).find(
-					(shown) => matches(textOf(shown)),
-				) ?? null,
+		const option = await this.clock.elapseUntil(description, () =>
+			Array.from(document.querySelectorAll<HTMLElement>(OPTION)).find((shown) =>
+				matches(textOf(shown)),
+			),
 		);
 
 		option.click();

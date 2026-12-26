@@ -71,7 +71,7 @@ describe("an interactive-rebase diff comment", () => {
 		expect(app.diffPane.contextLines()).not.toContain("one");
 		await app.diffPane.showFullFile();
 		await waitFor("the full rebase file payload", () =>
-			app.diffPane.contextLines().includes("one") ? true : null,
+			app.diffPane.contextLines().includes("one"),
 		);
 
 		await app.review.hideThreads(() => app.composer.draft()?.text === DRAFT);
@@ -94,8 +94,9 @@ describe("an interactive-rebase diff comment", () => {
 		await app.rebaseEditor.cancel();
 		submission.release();
 		await app.review.openPanel();
-		await waitFor("the submitted rebase thread", () =>
-			app.threads.locations().length === 1 ? true : null,
+		await waitFor(
+			"the submitted rebase thread",
+			() => app.threads.locations().length === 1,
 		);
 		await app.review.copyDoc();
 
@@ -119,12 +120,14 @@ describe("an interactive-rebase diff comment", () => {
 		await app.composer.commentOnHunk(0);
 		await app.composer.write(DRAFT);
 		await app.composer.submit();
-		await waitFor("the rebase thread", () =>
-			app.threads.locations().length === 1 ? true : null,
+		await waitFor(
+			"the rebase thread",
+			() => app.threads.locations().length === 1,
 		);
 		await app.rebaseEditor.closeDiff();
-		await waitFor("the rebase commit-detail file badge", () =>
-			app.commitDetail.fileCommentBadge(FILE)?.count === 1 ? true : null,
+		await waitFor(
+			"the rebase commit-detail file badge",
+			() => app.commitDetail.fileCommentBadge(FILE)?.count === 1,
 		);
 		expect(app.commitDetail.fileCommentBadge(FILE)).toEqual({
 			count: 1,
@@ -140,20 +143,23 @@ describe("an interactive-rebase diff comment", () => {
 		await app.rebaseEditor.focus("C3");
 		await app.rebaseEditor.openFile(FILE);
 		await app.threads.dismiss(ANCHOR);
-		await waitFor("the dismissed rebase thread", () =>
-			app.threads.states()[0] === "dismissed" ? true : null,
+		await waitFor(
+			"the dismissed rebase thread",
+			() => app.threads.states()[0] === "dismissed",
 		);
 		await app.rebaseEditor.closeDiff();
 		await app.commitNotes.start();
 		await app.commitNotes.write("rebase commit root before editing");
 		await app.commitNotes.save();
-		await waitFor("the rebase commit note thread", () =>
-			app.threads.locations().length === 1 ? true : null,
+		await waitFor(
+			"the rebase commit note thread",
+			() => app.threads.locations().length === 1,
 		);
 		await app.threads.writeReply("reply before editing");
 		await app.threads.submitReply();
-		await waitFor("the saved rebase reply", () =>
-			app.threads.replies().length === 1 ? true : null,
+		await waitFor(
+			"the saved rebase reply",
+			() => app.threads.replies().length === 1,
 		);
 		await app.threads.startRootEdit();
 		await app.threads.writeRootEdit(ROOT_EDIT);
@@ -186,7 +192,7 @@ describe("an interactive-rebase diff comment", () => {
 		await app.review.openPanel();
 		await waitFor(
 			"the rebase notes, over the dismissed thread's folded file",
-			() => (app.threads.locations().length === 2 ? true : null),
+			() => app.threads.locations().length === 2,
 		);
 		await app.review.copyDoc();
 

@@ -35,10 +35,11 @@ describe("the diff of an image in a repository on another machine", () => {
 		await app.openOnDelta("First");
 		await app.staging.open();
 		await app.staging.openFile("logo.png");
-		const sides = await waitFor("both sides of the image", () => {
-			const shown = app.diffPane.imageSides();
-			return shown.length === 2 ? shown : null;
-		});
+		await waitFor(
+			"both sides of the image",
+			() => app.diffPane.imageSides().length === 2,
+		);
+		const sides = app.diffPane.imageSides();
 
 		const shown = await Promise.all(sides.map(({ src }) => app.imageAt(src)));
 

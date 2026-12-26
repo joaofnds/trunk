@@ -32,14 +32,15 @@ describe("a full-file comment on a commit", () => {
 		await app.composer.write("seed the review");
 		await app.composer.submit();
 		await app.review.openPanel();
-		await waitFor("the seed thread", () =>
-			app.threads.locations().length === 1 ? true : null,
+		await waitFor(
+			"the seed thread",
+			() => app.threads.locations().length === 1,
 		);
 		await app.threads.jumpToCode();
 		await app.diffPane.showFullFile();
 		await app.diffPane.showFullFile();
 		await waitFor("the whole commit file", () =>
-			app.diffPane.contextLines().includes("line 9") ? true : null,
+			app.diffPane.contextLines().includes("line 9"),
 		);
 		await app.composer.selectNewLine(8);
 		await app.composer.commentOnSelection();
@@ -60,8 +61,9 @@ describe("a full-file comment on a commit", () => {
 		});
 		await app.composer.submit();
 		await app.review.openPanel();
-		await waitFor("both commit threads", () =>
-			app.threads.locations().length === 2 ? true : null,
+		await waitFor(
+			"both commit threads",
+			() => app.threads.locations().length === 2,
 		);
 		await app.review.copyDoc();
 

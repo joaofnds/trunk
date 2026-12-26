@@ -148,8 +148,9 @@ export class Tailnet {
 		const running = this.servers().filter(isRunning);
 		for (const session of running) process.kill(session, "SIGKILL");
 
-		await waitFor("the sessions on other machines to end", () =>
-			running.some(isRunning) ? null : true,
+		await waitFor(
+			"the sessions on other machines to end",
+			() => !running.some(isRunning),
 		);
 	}
 
