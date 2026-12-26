@@ -10,7 +10,7 @@ import {
 } from "../../__tests__/helpers/reviewed-repo.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { reviewsRead } from "../../__tests__/helpers/stored-reviews.js";
-import type { TrunkError } from "../invoke.js";
+import type { CommandError } from "../command-replies.js";
 import { ReviewComments } from "./review-comments.svelte.js";
 
 let repo: ReviewedRepo;
@@ -81,7 +81,7 @@ describe(ReviewComments, () => {
 			expect(comments.threadsAuthoritative).toBe(false);
 		});
 
-		it.each<TrunkError>([
+		it.each<CommandError>([
 			{
 				code: "machine_not_connected",
 				message: "Not connected to delta.",

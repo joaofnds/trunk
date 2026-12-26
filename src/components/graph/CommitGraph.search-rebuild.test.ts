@@ -10,9 +10,9 @@ import {
 	SearchedGraph,
 } from "../../__tests__/helpers/searched-graph.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 
-const GRAPH_CHANGED: TrunkError = {
+const GRAPH_CHANGED: CommandError = {
 	code: "graph_changed",
 	message: "The graph revision changed",
 };

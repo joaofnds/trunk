@@ -139,7 +139,7 @@ describe("subscribeToRepoChanges", () => {
 		});
 		await registration.entered;
 
-		registration.reject({ code: "unknown_error", message: "listener denied" });
+		registration.reject("listener denied");
 
 		await vi.waitFor(() => expect(reports).toEqual(["settled"]));
 		dispose();

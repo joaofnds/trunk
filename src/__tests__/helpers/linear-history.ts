@@ -1,4 +1,4 @@
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
 const REPO = "/test/repo";
@@ -82,7 +82,7 @@ export class LinearHistory {
 		await this.announce();
 	}
 
-	private refuse(step: string, error: TrunkError): TrunkError {
+	private refuse(step: string, error: CommandError): CommandError {
 		this.refused.push(step);
 		return error;
 	}

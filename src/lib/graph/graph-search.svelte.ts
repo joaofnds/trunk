@@ -1,8 +1,9 @@
 import { onDestroy, untrack } from "svelte";
 import type { SearchResult } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import type { Scheduler } from "../scheduler.js";
+import { TrunkError } from "../trunk-error.js";
 import type { GraphPages } from "./graph-pages.svelte.js";
 
 export const TYPING_PAUSE_MS = 200;
@@ -39,7 +40,7 @@ interface GraphSearchView {
 }
 
 const isGraphChanged = (error: unknown): boolean =>
-	isTrunkError(error) && error.code === "graph_changed";
+	error instanceof TrunkError && error.code === "graph_changed";
 
 export class GraphSearch {
 	#text = $state("");

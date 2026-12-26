@@ -14,9 +14,9 @@ import {
 	RepoViewHost,
 } from "../../__tests__/helpers/repo-view-host.js";
 import { renamedFrom } from "../../__tests__/helpers/shown-changed-files.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 
-const UNREADABLE: TrunkError = { code: "git_error", message: "read failed" };
+const UNREADABLE: CommandError = { code: "git_error", message: "read failed" };
 
 let host: RepoViewHost;
 

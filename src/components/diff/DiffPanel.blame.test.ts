@@ -41,11 +41,14 @@ import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read
 import { showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { drawTextAt } from "../../__tests__/helpers/text-layout.js";
 import type { CommandArguments, RevSpec } from "../../lib/command-arguments.js";
-import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
+import type {
+	CommandError,
+	CommitDetail,
+	FileDiff,
+} from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import type { FileAtCommit } from "../../lib/history/file-history.js";
-import type { TrunkError } from "../../lib/invoke.js";
 
 let host: RepositoryReadHost;
 
@@ -307,7 +310,7 @@ describe("DiffPanel blame of a commit", () => {
 				throw {
 					code: "blame_ignore_list",
 					message: REFUSAL,
-				} satisfies TrunkError;
+				} satisfies CommandError;
 			}
 
 			return creditsReply(args, "Ana Lima");

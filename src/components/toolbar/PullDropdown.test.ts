@@ -9,6 +9,7 @@ import {
 import { idleRemote } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toasts } from "../../lib/toast.svelte.js";
+import { TrunkError } from "../../lib/trunk-error.js";
 
 let host: RepositoryReadHost;
 
@@ -115,10 +116,12 @@ describe("PullDropdown", () => {
 			await host.choose("Fetch");
 
 			await waitFor(() =>
-				expect(remoteState.failure?.error).toEqual({
-					code: "non_fast_forward",
-					message: "rejected",
-				}),
+				expect(remoteState.failure?.error).toEqual(
+					new TrunkError({
+						code: "non_fast_forward",
+						message: "rejected",
+					}),
+				),
 			);
 			expect(toasts.items).toEqual([]);
 		});

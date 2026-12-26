@@ -11,12 +11,15 @@ import {
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
-import type { GraphCommit, GraphResponse } from "../../lib/command-replies.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type {
+	CommandError,
+	GraphCommit,
+	GraphResponse,
+} from "../../lib/command-replies.js";
 
 type OpenGraph = ReturnType<typeof openGraph>;
 
-const UNAVAILABLE: TrunkError = {
+const UNAVAILABLE: CommandError = {
 	code: "graph_metadata",
 	message: "page unavailable",
 };

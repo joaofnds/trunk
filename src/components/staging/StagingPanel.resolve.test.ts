@@ -15,10 +15,10 @@ import {
 	folderRow,
 	pressOn,
 } from "../../__tests__/helpers/staging-panel.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import StagingPanel from "./StagingPanel.svelte";
 
-const LOCKED: TrunkError = {
+const LOCKED: CommandError = {
 	code: "git_error",
 	message: "the index is locked",
 };

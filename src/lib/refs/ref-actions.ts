@@ -3,11 +3,12 @@ import type { BranchName, RemoteName } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { forDisplay } from "../display-text.js";
 import { errorMessage, reportErrorToast } from "../error-report.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import type { MenuGroup } from "../native-menu.js";
 import { remoteErrorMessage } from "../remote/remote-error.js";
 import type { RemoteState } from "../remote/remote-state.svelte.js";
 import { showToast } from "../toast.svelte.js";
+import { TrunkError } from "../trunk-error.js";
 import type { TagAction } from "./tag-menu.js";
 
 export async function deleteRemoteBranch(
@@ -144,7 +145,7 @@ export async function pushBranch(
 	let outcome = await onRemote(remoteState, "push_branch", pushed);
 	if (
 		!outcome.ok &&
-		isTrunkError(outcome.error) &&
+		outcome.error instanceof TrunkError &&
 		outcome.error.code === "no_upstream"
 	) {
 		const agreed = await agreesToPublish(outcome.error.message);
@@ -198,7 +199,7 @@ function report(outcome: Outcome, done: string): void {
 	}
 
 	showToast(
-		isTrunkError(outcome.error)
+		outcome.error instanceof TrunkError
 			? remoteErrorMessage(outcome.error, "push")
 			: errorMessage(outcome.error, "The remote did not answer"),
 		"error",

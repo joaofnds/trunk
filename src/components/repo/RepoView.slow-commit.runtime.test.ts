@@ -10,10 +10,10 @@ import {
 	pressKey,
 	RepoViewSelection,
 } from "../../__tests__/helpers/repo-view-selection.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import { COMMIT_READ_MOMENT_MS } from "../../lib/repo/commit-selection.svelte.js";
 
-const refusal: TrunkError = {
+const refusal: CommandError = {
 	code: "git_error",
 	message: "The object could not be read.",
 };

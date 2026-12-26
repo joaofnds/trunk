@@ -18,8 +18,8 @@ import {
 	errorsShown,
 	toastsShown,
 } from "../../__tests__/helpers/shown-toasts.js";
-import type { GraphCommit } from "../../lib/command-replies.js";
-import type { CommandName, TrunkError } from "../../lib/invoke.js";
+import type { CommandError, GraphCommit } from "../../lib/command-replies.js";
+import type { CommandName } from "../../lib/invoke.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
 
 const FEATURE_ROW = 1;
@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 describe("checking out or creating a branch", () => {
-	const CONFLICT: TrunkError = {
+	const CONFLICT: CommandError = {
 		code: "dirty_workdir",
 		message: "would overwrite",
 	};

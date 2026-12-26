@@ -6,7 +6,7 @@ import type {
 import type { FileDiff } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import {
 	DISCARD,
 	reportWriteFailure,
@@ -22,6 +22,7 @@ import type {
 	StagingSide,
 } from "../staging/working-tree-file.js";
 import { showToast } from "../toast.svelte.js";
+import { TrunkError } from "../trunk-error.js";
 import type { HunkContext } from "./hunk-context.svelte.js";
 import type { LineSelection } from "./line-selection.svelte.js";
 
@@ -98,7 +99,7 @@ export class DiffStaging {
 			const emptied = unit === "file" || outcome?.file_still_changed === false;
 			await completion?.complete(emptied ? action : undefined);
 		} catch (error) {
-			const code = isTrunkError(error) ? error.code : null;
+			const code = error instanceof TrunkError ? error.code : null;
 			if (code === "stale_hunk") {
 				dropLines();
 				showToast(refusedAsStale(path, isCurrent()), "error");

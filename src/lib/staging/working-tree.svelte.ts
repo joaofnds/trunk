@@ -7,10 +7,11 @@ import type {
 } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import { type FileKey, fileKey } from "../files/file-status.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import { failedForNoConnection } from "../machines/no-connection.js";
 import type { RepositoryChanges } from "../repository-changes.js";
 import type { Scheduler } from "../scheduler.js";
+import { TrunkError } from "../trunk-error.js";
 import type { StagingAction, StagingSection } from "./working-tree-file.js";
 
 interface WorkingTreeView {
@@ -150,7 +151,7 @@ export class WorkingTree {
 		try {
 			return await safeInvoke("get_status", { path: this.repo });
 		} catch (e) {
-			if (isTrunkError(e) && e.code === "git_bare_repo") return null;
+			if (e instanceof TrunkError && e.code === "git_bare_repo") return null;
 
 			throw e;
 		}

@@ -17,7 +17,7 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import { CommitFormSession } from "../../lib/staging/commit-form-session.svelte.js";
 import CommitForm from "./CommitForm.svelte";
 
@@ -261,7 +261,7 @@ describe(CommitForm, () => {
 	});
 
 	describe("when the amend is refused because HEAD moved", () => {
-		const stale: TrunkError = {
+		const stale: CommandError = {
 			code: "amend_stale",
 			message:
 				"HEAD is no longer the commit this amend was opened on, so nothing was amended",

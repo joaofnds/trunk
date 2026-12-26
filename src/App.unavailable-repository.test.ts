@@ -2,10 +2,10 @@ import { screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
-import type { TrunkError } from "./lib/invoke.js";
+import type { CommandError } from "./lib/command-replies.js";
 import { toasts } from "./lib/toast.svelte.js";
 
-const MISSING: TrunkError = {
+const MISSING: CommandError = {
 	code: "not_found",
 	message: "missing repository",
 };

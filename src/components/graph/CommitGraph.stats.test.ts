@@ -11,11 +11,11 @@ import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
-import type { GraphCommit } from "../../lib/command-replies.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError, GraphCommit } from "../../lib/command-replies.js";
+import { TrunkError } from "../../lib/trunk-error.js";
 
 const BATCH = 32;
-const UNAVAILABLE: TrunkError = {
+const UNAVAILABLE: CommandError = {
 	code: "io_error",
 	message: "stats unavailable",
 };
@@ -96,7 +96,9 @@ describe("the numbers in the Diff column", () => {
 			await repliesShown();
 
 			expect(host.count("get_commit_stats")).toBe(1);
-			expect(logged).toEqual([["Coalesced task failed", UNAVAILABLE]]);
+			expect(logged).toEqual([
+				["Coalesced task failed", new TrunkError(UNAVAILABLE)],
+			]);
 		});
 
 		it("are asked for again by a refresh that finds the graph unchanged", async () => {

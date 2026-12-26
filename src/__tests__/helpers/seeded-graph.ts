@@ -1,6 +1,9 @@
 import type { CommandArguments } from "../../lib/command-arguments.js";
-import type { DiffStat, GraphResponse } from "../../lib/command-replies.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type {
+	CommandError,
+	DiffStat,
+	GraphResponse,
+} from "../../lib/command-replies.js";
 import { PAGE } from "./graph-commits.js";
 
 type PageRead = CommandArguments["get_commit_graph"];
@@ -53,7 +56,7 @@ export class SeededGraph {
 		throw {
 			code: "graph_changed",
 			message: "The graph revision changed",
-		} satisfies TrunkError;
+		} satisfies CommandError;
 	}
 
 	private span({ offset, through }: PageRead): Span | null {

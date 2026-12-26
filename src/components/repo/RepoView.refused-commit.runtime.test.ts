@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewSelection } from "../../__tests__/helpers/repo-view-selection.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 
-const refusal: TrunkError = {
+const refusal: CommandError = {
 	code: "git_error",
 	message: "The object could not be read.",
 };
@@ -82,7 +82,7 @@ describe("RepoView a pressed commit that cannot be read", () => {
 	});
 
 	describe("because the connection to its machine ended", () => {
-		const ended: TrunkError = {
+		const ended: CommandError = {
 			code: "connection_ended",
 			message: "The connection to delta ended before it answered.",
 		};

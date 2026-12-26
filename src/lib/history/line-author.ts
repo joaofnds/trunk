@@ -14,9 +14,10 @@ import {
 	pathKey,
 } from "../files/file-status.js";
 import type { ShownLines } from "../files/shown-file.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import { exactLabel, relativeLabel } from "../relative-time.js";
 import { shortOid } from "../short-oid.js";
+import { TrunkError } from "../trunk-error.js";
 import type { FileAtCommit } from "./file-history.js";
 
 export interface LineAuthor {
@@ -182,7 +183,7 @@ export class GitLineAuthors implements LineAuthors {
 			ignoreLists,
 			detection,
 		}).catch((e: unknown) => {
-			if (isTrunkError(e) && e.code === "blame_ignore_list") {
+			if (e instanceof TrunkError && e.code === "blame_ignore_list") {
 				throw new IgnoreListRefused(e.message);
 			}
 

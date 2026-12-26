@@ -12,8 +12,7 @@ import {
 	showUndoButtons,
 	undoButtonsHost,
 } from "../../__tests__/helpers/undo-buttons.js";
-import type { DeletedBranch } from "../../lib/command-replies.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError, DeletedBranch } from "../../lib/command-replies.js";
 import {
 	pendingRedo,
 	recordDeletion,
@@ -248,7 +247,7 @@ describe("undo of a branch delete", () => {
 		expect(takeDeletion("/test/repo")).toEqual(TOPIC);
 	});
 
-	it.each<[string, TrunkError["code"]]>([
+	it.each<[string, CommandError["code"]]>([
 		["a branch made since has taken its name", "branch_exists"],
 		["the repository no longer has its commit", "restore_missing"],
 	])("drops a delete once %s", async (_, code) => {
@@ -266,7 +265,7 @@ describe("undo of a branch delete", () => {
 		expect(takeDeletion("/test/repo")).toBeNull();
 	});
 
-	it.each<[string, TrunkError["code"]]>([
+	it.each<[string, CommandError["code"]]>([
 		["the branch is already gone", "redo_missing"],
 		["the branch has moved since the undo", "redo_stale"],
 		["the branch is checked out here", "cannot_delete_head"],

@@ -11,7 +11,8 @@ import {
 } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { TrunkError } from "../invoke.js";
+import type { CommandError } from "../command-replies.js";
+import { TrunkError } from "../trunk-error.js";
 import {
 	deleteRemoteBranch,
 	deleteTag,
@@ -217,7 +218,7 @@ describe("deleteTag", () => {
 });
 
 describe("pushBranch", () => {
-	const untracked: TrunkError = {
+	const untracked: CommandError = {
 		code: "no_upstream",
 		message: "feature does not track a branch on origin yet.",
 	};
@@ -276,7 +277,7 @@ describe("pushBranch", () => {
 
 	it("keeps a standing push banner while it pushes another branch", async () => {
 		const remoteState = idleRemote();
-		const rejected: TrunkError = {
+		const rejected: CommandError = {
 			code: "non_fast_forward",
 			message: "rejected",
 		};
@@ -284,7 +285,7 @@ describe("pushBranch", () => {
 
 		await pushBranch("/repo", aBranchName("feature"), remoteState);
 
-		expect(remoteState.failure?.error).toEqual(rejected);
+		expect(remoteState.failure?.error).toEqual(new TrunkError(rejected));
 	});
 });
 

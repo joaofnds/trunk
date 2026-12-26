@@ -1,4 +1,4 @@
-import { isTrunkError, type TrunkError } from "../invoke.js";
+import { TrunkError } from "../trunk-error.js";
 
 const NO_CONNECTION = new Set<TrunkError["code"]>([
 	"machine_not_connected",
@@ -6,5 +6,5 @@ const NO_CONNECTION = new Set<TrunkError["code"]>([
 ]);
 
 export function failedForNoConnection(rejection: unknown): boolean {
-	return isTrunkError(rejection) && NO_CONNECTION.has(rejection.code);
+	return rejection instanceof TrunkError && NO_CONNECTION.has(rejection.code);
 }

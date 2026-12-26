@@ -1,4 +1,5 @@
 import type {
+	CommandError,
 	RepositoryReviews,
 	Review,
 	ReviewContents,
@@ -7,7 +8,6 @@ import type {
 	SessionCommit,
 	Thread,
 } from "../../lib/command-replies.js";
-import type { TrunkError } from "../../lib/invoke.js";
 import { NO_SNAPSHOTS } from "../../lib/review/review-store-read.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 import { aReview } from "./review-fixture.js";
@@ -67,7 +67,7 @@ export function doneReview(
 export class StoredReviews {
 	snapshots = NO_SNAPSHOTS;
 	private readonly byPath = new Map<string, HeldReviews>();
-	private refusal: TrunkError | null = null;
+	private refusal: CommandError | null = null;
 
 	constructor(private readonly host: RepositoryReadHost) {
 		host.answers("read_reviews", ({ path }) => this.read(path));
@@ -91,7 +91,7 @@ export class StoredReviews {
 		this.byPath.set(path, { reviews, activeReviewId });
 	}
 
-	refuseToRead(error: TrunkError): void {
+	refuseToRead(error: CommandError): void {
 		this.refusal = error;
 	}
 

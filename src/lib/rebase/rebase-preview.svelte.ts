@@ -17,10 +17,11 @@ import {
 } from "../diff/revision-details.svelte.js";
 import { RevisionDiff } from "../diff/revision-diff.svelte.js";
 import { reportErrorToast } from "../error-report.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import { commentsForView } from "../review/comment-matching.js";
 import type { ReviewComposerTarget } from "../review/review-composer.svelte.js";
 import { showToast } from "../toast.svelte.js";
+import { TrunkError } from "../trunk-error.js";
 
 export type RebaseBase =
 	| { readonly kind: "branch"; readonly name: string }
@@ -197,7 +198,7 @@ export class RebasePreview {
 		} catch (error) {
 			if (!isCurrent()) return;
 
-			if (isTrunkError(error) && error.code === "rebase_todo_stale") {
+			if (error instanceof TrunkError && error.code === "rebase_todo_stale") {
 				this.close();
 			}
 			reportErrorToast(error, "Rebase failed");

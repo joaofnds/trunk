@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FolderThere, Mac, Recent } from "../command-replies.js";
+import { TrunkError } from "../trunk-error.js";
 import {
 	failedWith,
 	folderFailure,
@@ -171,7 +172,9 @@ describe("why a Mac could not answer", () => {
 
 	it("says what failed in the words of the error a question to a Mac failed with", () => {
 		expect([
-			failedWith({ code: "machine_unreachable", message: "No route" }),
+			failedWith(
+				new TrunkError({ code: "machine_unreachable", message: "No route" }),
+			),
 			failedWith("it broke"),
 		]).toEqual([
 			{ kind: "failed", why: "No route" },

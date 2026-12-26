@@ -1,5 +1,5 @@
 import { reportErrorToast } from "../error-report.js";
-import { isTrunkError, safeInvoke, type TrunkError } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import {
 	AMEND,
 	COMMIT,
@@ -9,6 +9,7 @@ import {
 } from "../machines/unconfirmed-writes.svelte.js";
 import { splitMessage } from "../message-parts.js";
 import { clearErrorToasts } from "../toast.svelte.js";
+import { TrunkError } from "../trunk-error.js";
 import type { CommitDraft } from "./commit-drafts.js";
 import type { CommitFormSession } from "./commit-form-session.svelte.js";
 import { saveStash } from "./stash-actions.js";
@@ -84,8 +85,11 @@ export class CommitFormSubmission {
 		try {
 			await safeInvoke("amend_commit", { path, message, expectedHeadOid });
 		} catch (e) {
-			if (isTrunkError(e) && e.code === "amend_stale") await this.#aimAgain(e);
-			else this.#reportFailure(AMEND, e, "Amend failed");
+			if (e instanceof TrunkError && e.code === "amend_stale") {
+				await this.#aimAgain(e);
+			} else {
+				this.#reportFailure(AMEND, e, "Amend failed");
+			}
 			return false;
 		}
 
@@ -118,7 +122,7 @@ export class CommitFormSubmission {
 			head === null
 				? refusal.message
 				: `${refusal.message}. HEAD is now "${splitMessage(head.message).summary}". ${next}`;
-		reportErrorToast({ ...refusal, message }, "Amend failed");
+		reportErrorToast(message, "Amend failed");
 	}
 
 	#reportFailure(write: Write, rejection: unknown, fallback: string): void {

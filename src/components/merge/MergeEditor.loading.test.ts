@@ -14,7 +14,7 @@ import { sidesOf } from "../../__tests__/helpers/merge-sides.js";
 import type { HeldReply } from "../../__tests__/helpers/next-replies.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import MergeEditor from "./MergeEditor.svelte";
 
 let host: MergeEditorHost;
@@ -25,7 +25,7 @@ beforeEach(() => {
 
 describe(MergeEditor, () => {
 	describe("when the conflict cannot be loaded", () => {
-		it.each<[TrunkError["code"], string]>([
+		it.each<[CommandError["code"], string]>([
 			[
 				"binary_conflict",
 				"logo.png is binary, so resolve it outside the merge editor.",

@@ -1,4 +1,5 @@
 import type { FetchReport } from "../command-replies.js";
+import { TrunkError } from "../trunk-error.js";
 import { remoteErrorMessage } from "./remote-error.js";
 
 type RemoteReport = FetchReport["remotes"][number];
@@ -46,7 +47,10 @@ function troubleOf({ outcome, error_code, error_message }: RemoteReport) {
 	if (error_code === null || error_message === null) return "";
 
 	return remoteErrorMessage(
-		{ code: error_code, message: complaintIn(error_message) },
+		new TrunkError({
+			code: error_code,
+			message: complaintIn(error_message),
+		}),
 		"fetch",
 	);
 }

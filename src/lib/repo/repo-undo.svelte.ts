@@ -4,7 +4,7 @@ import { CoalescedTask } from "../coalesced-task.js";
 import type { DeletedBranch } from "../command-replies.js";
 import { forDisplay, MAX_PATH_CHARS } from "../display-text.js";
 import { reportErrorToast } from "../error-report.js";
-import { isTrunkError, safeInvoke, type TrunkError } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import { deletedReport } from "../refs/branch-delete.js";
 import {
 	deletionToUndo,
@@ -18,6 +18,7 @@ import {
 import { subscribeToRepoChanges } from "../repo-change-subscription.js";
 import type { Scheduler } from "../scheduler.js";
 import { clearErrorToasts, showToast } from "../toast.svelte.js";
+import { TrunkError } from "../trunk-error.js";
 
 // A branch made since under the same name, or a commit the repository no longer has,
 // refuses every later try too, so the entry goes rather than staying on offer to fail
@@ -256,7 +257,7 @@ function refusedFor(
 	codes: ReadonlySet<TrunkError["code"]>,
 	error: unknown,
 ): boolean {
-	return isTrunkError(error) && codes.has(error.code);
+	return error instanceof TrunkError && codes.has(error.code);
 }
 
 function named(deleted: DeletedBranch): string {

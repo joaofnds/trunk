@@ -7,13 +7,12 @@ import {
 	commitThread,
 	ReviewPanelHost,
 } from "../../__tests__/helpers/review-panel-host.js";
-import type { Review } from "../../lib/command-replies.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError, Review } from "../../lib/command-replies.js";
 
 const NO_REVIEWS = "No reviews in this repository";
 const NO_COMMENTS = "No comments in this review";
 const OTHER = aReview({ id: aReviewId("OTHER001"), title: "Other review" });
-const LOCKED: TrunkError = { code: "store", message: "database is locked" };
+const LOCKED: CommandError = { code: "store", message: "database is locked" };
 
 let host: ReviewPanelHost;
 

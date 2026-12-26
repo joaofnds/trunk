@@ -18,7 +18,7 @@ import { MergeEditorHost } from "../../__tests__/helpers/merge-editor-host.js";
 import { sidesOf, THREE_LINES } from "../../__tests__/helpers/merge-sides.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import { TakenLines } from "../../lib/merge/taken-lines.js";
 import MergeEditor from "./MergeEditor.svelte";
 
@@ -227,7 +227,7 @@ describe(MergeEditor, () => {
 		});
 	});
 
-	describe.each<TrunkError["code"]>(["missing_file", "unclosed_conflict"])(
+	describe.each<CommandError["code"]>(["missing_file", "unclosed_conflict"])(
 		"when the file cannot be read for a %s",
 		(code) => {
 			beforeEach(async () => {

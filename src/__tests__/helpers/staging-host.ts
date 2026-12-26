@@ -3,10 +3,10 @@ import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { SentCommand } from "../../../tests/app/harness/sent-command.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import type {
+	CommandError,
 	OperationInfo,
 	WorkingTreeStatus,
 } from "../../lib/command-replies.js";
-import type { TrunkError } from "../../lib/invoke.js";
 import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
@@ -81,7 +81,7 @@ export class StagingHost extends RepositoryReadHost {
 
 	failsLeaving(
 		command: SentCommand,
-		error: TrunkError,
+		error: CommandError,
 		files: Partial<WorkingTreeStatus>,
 	): void {
 		this.answers(command, () => {

@@ -10,13 +10,13 @@ import {
 import { RevisionDiff } from "../diff/revision-diff.svelte.js";
 import { reportErrorToast } from "../error-report.js";
 import type { FileKey } from "../files/file-status.js";
-import { isTrunkError } from "../invoke.js";
 import { machineConnections } from "../machines/machine-connections.svelte.js";
 import { failedForNoConnection } from "../machines/no-connection.js";
 import { machineOf } from "../path.js";
 import { span } from "../perf.js";
 import type { Scheduler } from "../scheduler.js";
 import { ScrollPlaces } from "../scroll/scroll-places.js";
+import { TrunkError } from "../trunk-error.js";
 
 /** A read that is over sooner shows no sign of loading, so a repository on
  *  this machine does not flash one at every press. */
@@ -251,7 +251,8 @@ export class CommitSelection {
 	}
 
 	#fail(error: unknown, repository: string) {
-		const ended = isTrunkError(error) && error.code === "connection_ended";
+		const ended =
+			error instanceof TrunkError && error.code === "connection_ended";
 		if (failedForNoConnection(error) && !(ended && this.#endedOnce)) {
 			this.#endedOnce ||= ended;
 			this.#awaitedMachine = machineOf(repository);

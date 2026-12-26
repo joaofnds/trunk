@@ -10,7 +10,7 @@ import {
 	selectChangedLine,
 } from "../../__tests__/helpers/repo-view-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 
 let host: RepoViewHost;
 
@@ -351,7 +351,7 @@ describe("RepoView staging selection", () => {
 			expect(screen.getByText("index is locked")).toBeVisible();
 		});
 
-		async function openDiffThenReloadItRejectedAs(rejection: TrunkError) {
+		async function openDiffThenReloadItRejectedAs(rejection: CommandError) {
 			const file = loadedFile("one", "first file content");
 			host.seedResponse("get_status", {
 				unstaged: [listed("one")],
@@ -397,7 +397,7 @@ describe("RepoView staging selection", () => {
 			},
 		);
 
-		async function stageHunkWithStatusRejectedAs(rejection: TrunkError) {
+		async function stageHunkWithStatusRejectedAs(rejection: CommandError) {
 			const file = loadedFile("one", "first file content");
 			host.seedResponse("get_status", {
 				unstaged: [listed("one")],
@@ -496,7 +496,7 @@ describe("RepoView current file", () => {
 			await screen.findByText("current file content");
 		}
 
-		async function reloadCurrentFileRejectedAs(rejection: TrunkError) {
+		async function reloadCurrentFileRejectedAs(rejection: CommandError) {
 			const reload = host.holdNextReply("open_current_file");
 			await host.emitRepoChanged({
 				repo: "/repo",

@@ -1,6 +1,6 @@
 import { SvelteMap } from "svelte/reactivity";
 import { reportErrorToast } from "../error-report.js";
-import { isTrunkError } from "../invoke.js";
+import { TrunkError } from "../trunk-error.js";
 
 export interface Write {
 	readonly name: string;
@@ -93,7 +93,7 @@ export function reportWriteFailure(
 	{ repoPath, write, rejection, fallback }: FailedWrite,
 ): void {
 	const ended =
-		isTrunkError(rejection) && rejection.code === "connection_ended";
+		rejection instanceof TrunkError && rejection.code === "connection_ended";
 	if (writes && ended) {
 		writes.hold(repoPath, write);
 		return;

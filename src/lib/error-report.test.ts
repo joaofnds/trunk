@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { messagesShown } from "../__tests__/helpers/shown-toasts.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
 import { toasts } from "./toast.svelte.js";
+import { TrunkError } from "./trunk-error.js";
 
 describe("errorMessage", () => {
 	it("returns a native Error's message", () => {
@@ -11,7 +12,10 @@ describe("errorMessage", () => {
 	});
 
 	it("returns a TrunkError's message", () => {
-		const thrown = { code: "dirty_workdir", message: "uncommitted changes" };
+		const thrown = new TrunkError({
+			code: "dirty_workdir",
+			message: "uncommitted changes",
+		});
 
 		expect(errorMessage(thrown, "fallback")).toBe("uncommitted changes");
 	});
@@ -30,7 +34,10 @@ describe("errorMessage", () => {
 
 	it.each([
 		{ kind: "native error", rejection: new Error() },
-		{ kind: "Trunk error", rejection: { code: "git_error", message: "" } },
+		{
+			kind: "Trunk error",
+			rejection: new TrunkError({ code: "git_error", message: "" }),
+		},
 		{ kind: "raw string", rejection: "" },
 		{ kind: "whitespace", rejection: "  \n" },
 	])("uses the fallback for a blank $kind", ({ rejection }) => {
@@ -41,7 +48,7 @@ describe("errorMessage", () => {
 describe("reportErrorToast", () => {
 	it("raises an error toast carrying the message", () => {
 		reportErrorToast(
-			{ code: "git_conflict", message: "merge conflict" },
+			new TrunkError({ code: "git_conflict", message: "merge conflict" }),
 			"Merge failed",
 		);
 

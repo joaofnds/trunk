@@ -1,8 +1,9 @@
 import { onDestroy, untrack } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
 import type { DiffStat, GraphCommit } from "../command-replies.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import { getScheduler } from "../scheduler.js";
+import { TrunkError } from "../trunk-error.js";
 import type { GraphColumns } from "./graph-columns.svelte.js";
 import type { GraphPages } from "./graph-pages.svelte.js";
 
@@ -120,7 +121,9 @@ export class GraphDiffStats {
 		} catch (error) {
 			if (!this.#mounted) return;
 
-			if (!isTrunkError(error) || error.code !== "graph_changed") throw error;
+			if (!(error instanceof TrunkError) || error.code !== "graph_changed") {
+				throw error;
+			}
 
 			this.view.pages.requestCatchUp();
 

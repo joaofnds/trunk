@@ -3,24 +3,21 @@ import type {
 	SentArguments,
 	SentCommand,
 } from "../../../tests/app/harness/sent-command.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 
 type Args = Record<string, unknown>;
 
 export interface HeldReply<Command extends SentCommand> {
 	readonly entered: Promise<SentArguments[Command]>;
 	release(value: Replies[Command]): void;
-	reject(error: TrunkError | string): void;
+	reject(error: CommandError | string): void;
 }
 
 export type Matches<Command extends SentCommand> = (
 	args: SentArguments[Command],
 ) => boolean;
 
-const TEST_ENDED: TrunkError = {
-	code: "unknown_error",
-	message: "The test ended.",
-};
+const TEST_ENDED = "The test ended.";
 
 interface NextReply {
 	matches(args: Args): boolean;
@@ -56,7 +53,7 @@ export class NextReplies {
 
 	refuse<Command extends SentCommand>(
 		command: Command,
-		error: TrunkError,
+		error: CommandError,
 		matches: Matches<Command>,
 	): void {
 		this.queue(command, {

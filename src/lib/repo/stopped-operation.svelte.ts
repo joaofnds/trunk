@@ -1,9 +1,10 @@
 import type { OperationType } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { reportErrorToast } from "../error-report.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import type { OpenMessageEditor } from "../message-editor.js";
 import { showToast } from "../toast.svelte.js";
+import { TrunkError } from "../trunk-error.js";
 
 type OperationStep = "continue" | "skip" | "abort";
 
@@ -164,7 +165,7 @@ export class StoppedOperation {
 		} catch (e) {
 			// The commit landed and git stopped on the next one of the sequence,
 			// which the banner then names, with its conflicted files below.
-			if (!isTrunkError(e) || e.code !== "conflict_state") throw e;
+			if (!(e instanceof TrunkError) || e.code !== "conflict_state") throw e;
 		}
 	}
 

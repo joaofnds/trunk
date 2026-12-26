@@ -2,9 +2,9 @@ import { onDestroy, untrack } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
 import type { RevSpec } from "../command-arguments.js";
 import type { MarkdownDiff } from "../command-replies.js";
-import { isTrunkError } from "../invoke.js";
 import { type MarkdownDiffRequest, renderMarkdownDiff } from "../markdown.js";
 import type { Scheduler } from "../scheduler.js";
+import { TrunkError } from "../trunk-error.js";
 
 type RenderedDiffState =
 	| { readonly kind: "loading" }
@@ -72,9 +72,10 @@ async function readState(
 	} catch (error) {
 		return {
 			kind: "error",
-			message: isTrunkError(error)
-				? error.message
-				: "Failed to render markdown",
+			message:
+				error instanceof TrunkError
+					? error.message
+					: "Failed to render markdown",
 		};
 	}
 }

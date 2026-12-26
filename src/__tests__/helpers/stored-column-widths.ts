@@ -1,7 +1,7 @@
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
-const DISK_FAILURE: TrunkError = { code: "io_error", message: "disk full" };
+const DISK_FAILURE: CommandError = { code: "io_error", message: "disk full" };
 
 export class StoredColumnWidths {
 	constructor(private readonly host: RepositoryReadHost) {}

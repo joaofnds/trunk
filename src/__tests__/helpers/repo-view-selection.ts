@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import type { HeldReply } from "./next-replies.js";
 import { repliesShown } from "./replies-shown.js";
 import {
@@ -27,7 +27,7 @@ class PendingCommit {
 		await repliesShown();
 	}
 
-	async fails(error: TrunkError): Promise<void> {
+	async fails(error: CommandError): Promise<void> {
 		this.read.reject(error);
 		await repliesShown();
 	}

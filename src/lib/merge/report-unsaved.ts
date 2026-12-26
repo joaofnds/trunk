@@ -1,9 +1,9 @@
 import { reportErrorToast } from "../error-report.js";
-import { isTrunkError } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
+import { TrunkError } from "../trunk-error.js";
 
 export function reportUnsaved(path: string, error: unknown): void {
-	if (isTrunkError(error) && typeof error.working_revision === "string") {
+	if (error instanceof TrunkError && error.workingRevision !== null) {
 		showToast(
 			`Your resolution is in ${path}. Use + on that file to stage it when ready. ${error.message}`,
 			"error",

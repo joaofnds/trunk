@@ -3,8 +3,9 @@ import type { MergeRegion, MergeSides } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { flattened } from "../display-text.js";
 import { errorMessage } from "../error-report.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import { plural } from "../plural.js";
+import { TrunkError } from "../trunk-error.js";
 import type {
 	FilePlace,
 	MergePicksStore,
@@ -229,7 +230,7 @@ export class MergeFile {
 	}
 
 	#explain(place: FilePlace, error: unknown): void {
-		const code = isTrunkError(error) ? error.code : null;
+		const code = error instanceof TrunkError ? error.code : null;
 		const settled = code === "not_conflicted";
 		const retryable = code === null || !UNRESOLVABLE_HERE.has(code);
 		const text = this.view.picks().draftText(place);
@@ -284,11 +285,11 @@ export class MergeFile {
 	}
 
 	#keepUnsaved(saved: OpenConflict, output: string, error: unknown): void {
-		if (!isTrunkError(error)) return;
+		if (!(error instanceof TrunkError)) return;
 
 		const picks = this.view.picks();
-		const written = error.working_revision;
-		if (typeof written === "string") {
+		const written = error.workingRevision;
+		if (written !== null) {
 			picks.set(saved, written, {
 				taken: TakenLines.NONE,
 				draft: { text: output, typed: true },

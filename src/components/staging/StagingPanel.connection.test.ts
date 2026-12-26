@@ -7,7 +7,8 @@ import {
 } from "../../__tests__/helpers/shown-toasts.js";
 import { StagingHost } from "../../__tests__/helpers/staging-host.js";
 import { fileRow, pressOn } from "../../__tests__/helpers/staging-panel.js";
-import type { CommandName, TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
+import type { CommandName } from "../../lib/invoke.js";
 import {
 	DISCARD,
 	STAGING,
@@ -16,7 +17,7 @@ import {
 import StagingPanel from "./StagingPanel.svelte";
 
 const ON_DELTA = "tailnet://delta/home/me/atlas";
-const ENDED: TrunkError = {
+const ENDED: CommandError = {
 	code: "connection_ended",
 	message: "The connection to delta ended before it answered.",
 };

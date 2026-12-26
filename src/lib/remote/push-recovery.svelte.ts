@@ -3,9 +3,10 @@ import { CoalescedTask } from "../coalesced-task.js";
 import type { BranchName, PushTarget, RemoteName } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { forDisplay } from "../display-text.js";
-import { safeInvoke, type TrunkError } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import type { RepositoryChanges } from "../repository-changes.js";
 import type { Scheduler } from "../scheduler.js";
+import type { TrunkError } from "../trunk-error.js";
 import { remoteErrorMessage } from "./remote-error.js";
 import type { RemoteState } from "./remote-state.svelte.js";
 

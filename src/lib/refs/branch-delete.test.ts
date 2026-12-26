@@ -3,6 +3,7 @@ import { aBranchName } from "../../__tests__/helpers/git-names.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { emptyUndoHistory } from "../../__tests__/helpers/undo-history.js";
 import type { DeletedBranch } from "../command-replies.js";
+import { TrunkError } from "../trunk-error.js";
 import { deleteBranch, deletePrompt } from "./branch-delete.js";
 import { takeDeletion } from "./undo-redo.svelte.js";
 
@@ -281,11 +282,13 @@ describe("deleteBranch", () => {
 
 			const deleting = deleteBranch("/repo", aBranchName("topic"));
 
-			await expect(deleting).rejects.toEqual({
-				code: "delete_refused",
-				message:
-					"Cannot delete 'topic' while the worktree at /work/wt is rebasing it. Finish or abort the rebase there, then delete again.",
-			});
+			await expect(deleting).rejects.toEqual(
+				new TrunkError({
+					code: "delete_refused",
+					message:
+						"Cannot delete 'topic' while the worktree at /work/wt is rebasing it. Finish or abort the rebase there, then delete again.",
+				}),
+			);
 			expect(host.dialog.questions).toEqual([]);
 		});
 	});

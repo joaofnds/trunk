@@ -3,11 +3,11 @@ import type { CommandArguments } from "./command-arguments.js";
 import type {
 	CommandError,
 	CommandReplies,
-	ErrorCode,
 	UpdatePermit,
 } from "./command-replies.js";
 import { span } from "./perf.js";
 import type { Scheduler } from "./scheduler.js";
+import { TrunkError } from "./trunk-error.js";
 import { isUpdateFrozen } from "./update-freeze.js";
 
 export type CommandName = keyof CommandReplies;
@@ -45,23 +45,6 @@ function isUpdateCommand(cmd: CommandName): boolean {
 	return cmd.startsWith("updates_");
 }
 
-type WindowErrorCode = "delete_refused" | "unknown_error" | "update_preparing";
-
-export interface TrunkError extends Omit<CommandError, "code"> {
-	readonly code: ErrorCode | WindowErrorCode;
-}
-
-export function isTrunkError(e: unknown): e is TrunkError {
-	return (
-		typeof e === "object" &&
-		e !== null &&
-		"code" in e &&
-		"message" in e &&
-		typeof e.code === "string" &&
-		typeof e.message === "string"
-	);
-}
-
 export async function safeInvoke<
 	Command extends Exclude<CommandName, CommandWithArguments>,
 >(cmd: Command): Promise<CommandReplies[Command]>;
@@ -76,11 +59,11 @@ export async function safeInvoke(
 	if (isUpdateCommand(cmd)) return send(cmd, args);
 
 	if (isUpdateFrozen()) {
-		throw {
+		throw new TrunkError({
 			code: "update_preparing",
 			message:
 				"Trunk is preparing to restart. Try again when preparation finishes.",
-		} satisfies TrunkError;
+		});
 	}
 
 	return trackPending(send(cmd, args));
@@ -107,22 +90,39 @@ function send<Command extends CommandName>(
 	});
 }
 
-function asTrunkError(e: unknown): TrunkError {
-	if (isTrunkError(e)) return e;
+function asTrunkError(rejection: unknown): TrunkError {
+	if (isCommandError(rejection)) return new TrunkError(rejection);
 
-	if (typeof e !== "string") {
-		return { code: "unknown_error", message: "An unexpected error occurred" };
+	if (typeof rejection !== "string") {
+		return new TrunkError({
+			code: "unknown_error",
+			message: "An unexpected error occurred",
+		});
 	}
 
-	return parseTrunkError(e) ?? { code: "unknown_error", message: e };
+	return (
+		sentAsJson(rejection) ??
+		new TrunkError({ code: "unknown_error", message: rejection })
+	);
 }
 
 /** An error from another machine, whose Trunk sends it as JSON in a string. */
-function parseTrunkError(payload: string): TrunkError | null {
+function sentAsJson(payload: string): TrunkError | null {
 	try {
 		const parsed: unknown = JSON.parse(payload);
-		return isTrunkError(parsed) ? parsed : null;
+		return isCommandError(parsed) ? new TrunkError(parsed) : null;
 	} catch {
 		return null;
 	}
+}
+
+function isCommandError(sent: unknown): sent is CommandError {
+	return (
+		typeof sent === "object" &&
+		sent !== null &&
+		"code" in sent &&
+		"message" in sent &&
+		typeof sent.code === "string" &&
+		typeof sent.message === "string"
+	);
 }

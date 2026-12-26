@@ -5,8 +5,8 @@ import type {
 	Recent,
 	Unreached,
 } from "../command-replies.js";
-import { isTrunkError } from "../invoke.js";
 import { relativeLabel } from "../relative-time.js";
+import { TrunkError } from "../trunk-error.js";
 import type { StatusDotTone } from "../ui/StatusDot.svelte";
 
 export interface MacStanding {
@@ -166,7 +166,7 @@ export function folderFailure(folder: FolderThere | undefined): string | null {
 export function failedWith(error: unknown): { kind: "failed"; why: string } {
 	return {
 		kind: "failed",
-		why: isTrunkError(error) ? error.message : String(error),
+		why: error instanceof TrunkError ? error.message : String(error),
 	};
 }
 

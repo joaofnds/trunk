@@ -6,6 +6,7 @@ import {
 } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toasts } from "../toast.svelte.js";
+import { TrunkError } from "../trunk-error.js";
 import { RemoteState } from "./remote-state.svelte.js";
 
 const TO_ORIGIN = { path: "/repo", remote: "origin", branch: "main" };
@@ -80,7 +81,10 @@ describe(RemoteState, () => {
 
 			await remoteState.run(command, TO_ORIGIN, "done");
 
-			expect(remoteState.failure).toEqual({ kind, error: REJECTED });
+			expect(remoteState.failure).toEqual({
+				kind,
+				error: new TrunkError(REJECTED),
+			});
 		});
 
 		describe("when an operation already runs", () => {
@@ -152,7 +156,7 @@ describe(RemoteState, () => {
 
 		it("drops the busy mark when the operation fails, and passes the failure on", async () => {
 			const remoteState = idleRemote();
-			const refused = { code: "push_declined", message: "no" };
+			const refused = new TrunkError({ code: "push_declined", message: "no" });
 
 			await expect(
 				remoteState.runAs("push", () => Promise.reject(refused)),
@@ -166,7 +170,10 @@ describe(RemoteState, () => {
 
 			await remoteState.runAs("push", () => Promise.resolve());
 
-			expect(remoteState.failure).toEqual({ kind: "push", error: REJECTED });
+			expect(remoteState.failure).toEqual({
+				kind: "push",
+				error: new TrunkError(REJECTED),
+			});
 		});
 
 		it("refuses a second operation while one runs, and keeps the first one marked", async () => {

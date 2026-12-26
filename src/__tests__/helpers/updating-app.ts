@@ -1,7 +1,10 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
-import type { UpdatePhase, UpdateStatus } from "../../lib/command-replies.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type {
+	CommandError,
+	UpdatePhase,
+	UpdateStatus,
+} from "../../lib/command-replies.js";
 import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import { makeFile, makeMergeSides } from "./factories.js";
 import type { HeldReply } from "./next-replies.js";
@@ -23,7 +26,10 @@ const OTHER: TabInfo = {
 	repoName: "other",
 };
 
-export const DISK_FULL: TrunkError = { code: "io_error", message: "Disk full" };
+export const DISK_FULL: CommandError = {
+	code: "io_error",
+	message: "Disk full",
+};
 
 export function updateIn(
 	phase: UpdatePhase,
@@ -110,7 +116,7 @@ export class UpdatingApp extends StartupHarness {
 		await this.announce(updateIn("preparing"));
 		await press("Cancel restart");
 		drain.reject({
-			code: "update_preparing",
+			code: "update_cancelled",
 			message: "Preparation was aborted.",
 		});
 		await repliesShown();

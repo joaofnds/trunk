@@ -1,4 +1,4 @@
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import type { RemoteOpKind } from "../../lib/remote/remote-error.js";
 import { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
@@ -36,7 +36,7 @@ export function remoteRunning(kind: RemoteOpKind): RemoteState {
 export async function failRemote(
 	remoteState: RemoteState,
 	host: RepositoryReadHost,
-	{ kind, error }: { kind: RemoteOpKind; error: TrunkError },
+	{ kind, error }: { kind: RemoteOpKind; error: CommandError },
 ): Promise<void> {
 	host.holdNextReply(COMMANDS[kind]).reject(error);
 	await remoteState.run(COMMANDS[kind], { path: "/repo" }, "done");

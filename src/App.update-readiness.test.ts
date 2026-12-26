@@ -4,9 +4,9 @@ import { NO_UPDATES } from "./__tests__/helpers/no-updates.js";
 import { press } from "./__tests__/helpers/press-button.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { UpdatingApp, updateIn } from "./__tests__/helpers/updating-app.js";
-import type { TrunkError } from "./lib/invoke.js";
+import type { CommandError } from "./lib/command-replies.js";
 
-const UNREADABLE: TrunkError = {
+const UNREADABLE: CommandError = {
 	code: "update_record",
 	message: "Could not read the update record",
 };

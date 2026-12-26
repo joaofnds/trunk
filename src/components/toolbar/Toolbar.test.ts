@@ -15,6 +15,7 @@ import { aTabState } from "../../__tests__/helpers/tab-state.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
 import { WindowReview } from "../../lib/review/window-review.svelte.js";
 import { saveStash } from "../../lib/staging/stash-actions.js";
+import { TrunkError } from "../../lib/trunk-error.js";
 import Toolbar from "./Toolbar.svelte";
 
 let host: RepositoryReadHost;
@@ -121,10 +122,12 @@ describe("Toolbar remote failure feedback", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Push" }));
 
 		await waitFor(() =>
-			expect(remoteState.failure?.error).toEqual({
-				code: "non_fast_forward",
-				message: "rejected",
-			}),
+			expect(remoteState.failure?.error).toEqual(
+				new TrunkError({
+					code: "non_fast_forward",
+					message: "rejected",
+				}),
+			),
 		);
 		expect(toastsShown()).toEqual([]);
 	});

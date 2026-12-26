@@ -27,13 +27,15 @@ import {
 	seen,
 } from "../../__tests__/helpers/unread-answers.js";
 import { BAR_HEIGHT } from "../../lib/chrome-heights.js";
-import type { Thread } from "../../lib/command-replies.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError, Thread } from "../../lib/command-replies.js";
 import { dismissToast, toasts } from "../../lib/toast.svelte.js";
 
 const LOOKING = { windowFocused: true };
-const BUSY: TrunkError = { code: "store", message: "store is busy" };
-const READ_ONLY: TrunkError = { code: "store", message: "store is read-only" };
+const BUSY: CommandError = { code: "store", message: "store is busy" };
+const READ_ONLY: CommandError = {
+	code: "store",
+	message: "store is read-only",
+};
 
 let host: ReviewPanelHost;
 

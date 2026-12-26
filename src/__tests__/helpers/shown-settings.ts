@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/svelte";
 import SettingsDialog from "../../components/settings/SettingsDialog.svelte";
-import type { SharingState } from "../../lib/command-replies.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError, SharingState } from "../../lib/command-replies.js";
 import { ViewSettings } from "../../lib/view-settings.svelte.js";
 import { repliesShown } from "./replies-shown.js";
 import { aSharingState } from "./sharing-fixture.js";
@@ -16,7 +15,7 @@ export function sharingAs(kind: SharingState["kind"]): SharingState {
 
 export function failing(message: string): () => never {
 	return () => {
-		throw { code: "io_error", message } satisfies TrunkError;
+		throw { code: "io_error", message } satisfies CommandError;
 	};
 }
 

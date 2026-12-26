@@ -12,7 +12,7 @@ import {
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
@@ -24,7 +24,7 @@ import CommitForm from "./CommitForm.svelte";
 describe(CommitForm, () => {
 	describe("when the connection to the repository's machine ends", () => {
 		const ON_DELTA = "tailnet://delta/home/me/atlas";
-		const ended: TrunkError = {
+		const ended: CommandError = {
 			code: "connection_ended",
 			message: "The connection to delta ended before it answered.",
 		};

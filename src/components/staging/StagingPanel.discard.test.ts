@@ -14,10 +14,10 @@ import {
 	filterFiles,
 	folderRow,
 } from "../../__tests__/helpers/staging-panel.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import StagingPanel from "./StagingPanel.svelte";
 
-const DENIED: TrunkError = { code: "io_error", message: "permission denied" };
+const DENIED: CommandError = { code: "io_error", message: "permission denied" };
 
 let host: StagingHost;
 

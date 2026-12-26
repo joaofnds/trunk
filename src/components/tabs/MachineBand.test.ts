@@ -11,6 +11,7 @@ import {
 	COMMIT,
 	reportWriteFailure,
 } from "../../lib/machines/unconfirmed-writes.svelte.js";
+import { TrunkError } from "../../lib/trunk-error.js";
 import MachineBand from "./MachineBand.svelte";
 
 const ON_DELTA = "tailnet://delta/home/me/atlas";
@@ -40,10 +41,10 @@ function band(repoPath = ON_DELTA) {
 		reportWriteFailure(connections.unconfirmed, {
 			repoPath: onRepository,
 			write: COMMIT,
-			rejection: {
+			rejection: new TrunkError({
 				code: "connection_ended",
 				message: "The connection to delta ended before it answered.",
-			},
+			}),
 			fallback: "Commit failed",
 		});
 		flushSync();

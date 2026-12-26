@@ -2,11 +2,11 @@ import { setImmediate } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
-import type { TrunkError } from "../invoke.js";
+import type { CommandError } from "../command-replies.js";
 import { chooseFont, loadFonts } from "./font-settings.js";
 import { pageFonts, setPageFonts } from "./page-fonts.svelte.js";
 
-const UNAVAILABLE: TrunkError = {
+const UNAVAILABLE: CommandError = {
 	code: "io_error",
 	message: "the disk is full",
 };

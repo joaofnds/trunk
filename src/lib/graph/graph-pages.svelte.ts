@@ -2,11 +2,12 @@ import { onDestroy, untrack } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
 import type { GraphCommit, GraphResponse } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import { failedForNoConnection } from "../machines/no-connection.js";
 import { readAtOnce } from "../repo-change-subscription.js";
 import type { RepositoryChanges, StartRead } from "../repository-changes.js";
 import { getScheduler } from "../scheduler.js";
+import { TrunkError } from "../trunk-error.js";
 import { type GraphRow, withWipRow } from "./wip-row.js";
 
 type PageResult = "appended" | "target_absent" | "failed" | "stale";
@@ -202,7 +203,7 @@ export class GraphPages {
 		} catch (error) {
 			if (isStale()) return "stale";
 
-			if (isTrunkError(error) && error.code === "graph_changed") {
+			if (error instanceof TrunkError && error.code === "graph_changed") {
 				await this.catchUp();
 				return "stale";
 			}

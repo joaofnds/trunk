@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import { toasts } from "../toast.svelte.js";
+import { TrunkError } from "../trunk-error.js";
 import {
 	COMMIT,
 	reportWriteFailure,
@@ -16,10 +17,10 @@ describe(reportWriteFailure, () => {
 	});
 
 	const ATLAS = "tailnet://delta/home/me/atlas";
-	const ENDED = {
+	const ENDED = new TrunkError({
 		code: "connection_ended",
 		message: "The connection to delta ended before it answered.",
-	};
+	});
 	const LOST_COMMIT = {
 		repoPath: ATLAS,
 		write: COMMIT,
@@ -71,7 +72,10 @@ describe(reportWriteFailure, () => {
 	});
 
 	it("shows any other failure as a toast", () => {
-		const refused = { code: "git_error", message: "nothing to commit" };
+		const refused = new TrunkError({
+			code: "git_error",
+			message: "nothing to commit",
+		});
 
 		reportWriteFailure(unconfirmed, { ...LOST_COMMIT, rejection: refused });
 

@@ -12,8 +12,12 @@ import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
-import type { CommentResolution, Review } from "../../lib/command-replies.js";
-import { invokesSettled, type TrunkError } from "../../lib/invoke.js";
+import type {
+	CommandError,
+	CommentResolution,
+	Review,
+} from "../../lib/command-replies.js";
+import { invokesSettled } from "../../lib/invoke.js";
 import { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { realScheduler } from "../../lib/scheduler.js";
 import ReviewPanel from "./ReviewPanel.svelte";
@@ -254,7 +258,7 @@ describe("refs-only review refresh", () => {
 });
 
 describe("an anchor lookup the review panel makes by itself", () => {
-	const CONNECTION_ENDED: TrunkError = {
+	const CONNECTION_ENDED: CommandError = {
 		code: "connection_ended",
 		message: "The connection to delta ended before it answered.",
 	};

@@ -5,10 +5,11 @@ import { ask } from "../dialog.js";
 import { forDisplay } from "../display-text.js";
 import { reportErrorToast } from "../error-report.js";
 import type { FormRequest } from "../form-request.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import type { OpenMessageEditor } from "../message-editor.js";
 import { checkOutDetached, createBranch } from "../refs/checkout.js";
 import { showToast } from "../toast.svelte.js";
+import { TrunkError } from "../trunk-error.js";
 
 type Commit = Pick<GraphCommit, "oid" | "short_oid" | "summary">;
 
@@ -60,7 +61,7 @@ export async function cherryPick(path: string, commit: Commit): Promise<void> {
 	} catch (e) {
 		if (stoppedOnConflict(e)) return;
 
-		if (isTrunkError(e) && e.code === "cherry_pick_empty") {
+		if (e instanceof TrunkError && e.code === "cherry_pick_empty") {
 			showToast(
 				`HEAD already has the changes in ${named(commit)}, so there was nothing to cherry-pick.`,
 				"success",
@@ -102,7 +103,7 @@ export async function revertCommit(
 	} catch (e) {
 		if (stoppedOnConflict(e)) return;
 
-		if (isTrunkError(e) && e.code === "revert_empty") {
+		if (e instanceof TrunkError && e.code === "revert_empty") {
 			showToast(
 				`HEAD already undoes the changes in ${named(commit)}, so there was nothing to revert.`,
 				"success",
@@ -117,7 +118,7 @@ export async function revertCommit(
  *  does. The banner and the conflicted files carry it from there, so it is no
  *  error to report. */
 function stoppedOnConflict(e: unknown): boolean {
-	return isTrunkError(e) && e.code === "conflict_state";
+	return e instanceof TrunkError && e.code === "conflict_state";
 }
 
 function named({ short_oid, summary }: Commit): string {

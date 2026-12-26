@@ -11,9 +11,10 @@ import {
 	MAX_MESSAGE_CHARS,
 	MAX_PATH_CHARS,
 } from "../display-text.js";
-import { isTrunkError, safeInvoke, type TrunkError } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import { plural } from "../plural.js";
 import { shortOid } from "../short-oid.js";
+import { TrunkError } from "../trunk-error.js";
 import { recordDeletion } from "./undo-redo.svelte.js";
 
 type DeletePrompt =
@@ -44,7 +45,7 @@ export async function deleteBranch(
 	try {
 		return await askThenDelete(repoPath, branchName);
 	} catch (e) {
-		if (!isTrunkError(e) || !ASK_AGAIN.has(e.code)) throw e;
+		if (!(e instanceof TrunkError) || !ASK_AGAIN.has(e.code)) throw e;
 
 		return await askThenDelete(repoPath, branchName);
 	}
@@ -64,11 +65,7 @@ async function askThenDelete(
 	const prompt = deletePrompt(branchName, hold, lost);
 
 	if (prompt.kind === "refuse") {
-		const refusal: TrunkError = {
-			code: "delete_refused",
-			message: prompt.message,
-		};
-		throw refusal;
+		throw new TrunkError({ code: "delete_refused", message: prompt.message });
 	}
 
 	const confirmed = await ask(prompt.message, {
@@ -88,9 +85,12 @@ async function askThenDelete(
 	} catch (e) {
 		// The message names worktree paths and the files left behind, which the
 		// repository chose, so it is flattened like the question was.
-		if (!isTrunkError(e)) throw e;
+		if (!(e instanceof TrunkError)) throw e;
 
-		throw { ...e, message: forDisplay(e.message, MAX_MESSAGE_CHARS) };
+		throw new TrunkError({
+			code: e.code,
+			message: forDisplay(e.message, MAX_MESSAGE_CHARS),
+		});
 	}
 	// A removed worktree cannot come back, which the question already said, so
 	// only a plain delete is left for Undo.

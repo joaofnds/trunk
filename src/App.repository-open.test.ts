@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { itemOf } from "./__tests__/helpers/tab-strip-parts.js";
-import type { TrunkError } from "./lib/invoke.js";
+import type { CommandError } from "./lib/command-replies.js";
 import { toasts } from "./lib/toast.svelte.js";
 
 const activeTab = { id: "active", repoPath: "/active", repoName: "active" };
@@ -12,7 +12,7 @@ const slow = { path: "/slow", name: "slow" };
 const fast = { path: "/fast", name: "fast" };
 const remote = { path: "tailnet://delta/home/me/far", name: "far on delta" };
 const other = { path: otherTab.repoPath, name: otherTab.repoName };
-const openError: TrunkError = {
+const openError: CommandError = {
 	code: "not_a_git_repo",
 	message: "missing repository",
 };

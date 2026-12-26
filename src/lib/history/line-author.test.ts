@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { Detection, IgnoreLists } from "../command-arguments.js";
-import type { CreditRun, LineCredits } from "../command-replies.js";
+import type {
+	CommandError,
+	CreditRun,
+	LineCredits,
+} from "../command-replies.js";
 import { pathKey } from "../files/file-status.js";
 import type { ShownLines } from "../files/shown-file.js";
-import type { TrunkError } from "../invoke.js";
+import { TrunkError } from "../trunk-error.js";
 import {
 	type BlameOptions,
 	type Credits,
@@ -191,13 +195,13 @@ describe("GitLineAuthors", () => {
 	});
 
 	it("fails with any other refusal as git gave it", async () => {
-		const refusal: TrunkError = {
+		const refusal: CommandError = {
 			code: "blame_error",
 			message: "fatal: no such path",
 		};
 		host.refuses("line_credits", refusal);
 
-		await expect(creditsOf()).rejects.toEqual(refusal);
+		await expect(creditsOf()).rejects.toEqual(new TrunkError(refusal));
 	});
 
 	it("says why no line of the file can be credited where none can", async () => {

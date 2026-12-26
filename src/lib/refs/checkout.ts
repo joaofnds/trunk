@@ -1,7 +1,8 @@
 import type { BranchName } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
-import { isTrunkError, safeInvoke } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
+import { TrunkError } from "../trunk-error.js";
 import type { BranchRef } from "./shown-ref.js";
 
 export const CHECKOUT_CONFLICT_MESSAGE =
@@ -71,12 +72,12 @@ async function reported(
 		showToast(`Checked out ${name}`, "success");
 		return "checked-out";
 	} catch (e) {
-		if (isTrunkError(e) && e.code === "dirty_workdir") {
+		if (e instanceof TrunkError && e.code === "dirty_workdir") {
 			showToast(CHECKOUT_CONFLICT_MESSAGE, "error");
 			return "conflict";
 		}
 
-		if (isTrunkError(e) && e.code === "post_checkout_failed") {
+		if (e instanceof TrunkError && e.code === "post_checkout_failed") {
 			showToast(
 				`Checked out, but the repository's post-checkout hook failed. ${e.message}`,
 				"error",

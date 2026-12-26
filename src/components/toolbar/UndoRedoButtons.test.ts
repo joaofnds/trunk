@@ -9,7 +9,7 @@ import {
 	showUndoButtons,
 	undoButtonsHost,
 } from "../../__tests__/helpers/undo-buttons.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError } from "../../lib/command-replies.js";
 import { pendingRedo, pushRedo } from "../../lib/refs/undo-redo.svelte.js";
 import UndoRedoButtons from "./UndoRedoButtons.svelte";
 
@@ -288,7 +288,7 @@ describe("the Redo button", () => {
 		);
 	});
 
-	async function redoFailingWith(error: TrunkError) {
+	async function redoFailingWith(error: CommandError) {
 		host.refuses("redo_commit", error);
 		host.seedResponse("head_oid", "abc123");
 		pushRedo({

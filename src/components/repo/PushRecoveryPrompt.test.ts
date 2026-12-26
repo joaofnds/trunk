@@ -10,8 +10,7 @@ import {
 	idleRemote,
 } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import type { OperationInfo } from "../../lib/command-replies.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type { CommandError, OperationInfo } from "../../lib/command-replies.js";
 import type { RemoteOpKind } from "../../lib/remote/remote-error.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import { toasts } from "../../lib/toast.svelte.js";
@@ -35,12 +34,12 @@ const MERGE_OP: OperationInfo = { ...NONE_OP, op_type: "Merge" };
 
 const PUSH_TARGET = aPushTarget("origin", "feature");
 
-function err(code: TrunkError["code"], message = "boom"): TrunkError {
+function err(code: CommandError["code"], message = "boom"): CommandError {
 	return { code, message };
 }
 
 async function stateWith(
-	error: TrunkError,
+	error: CommandError,
 	kind: RemoteOpKind = "push",
 ): Promise<RemoteState> {
 	const rs = idleRemote();

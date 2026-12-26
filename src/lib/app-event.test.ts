@@ -56,10 +56,8 @@ describe(subscribeToAppEvent, () => {
 		const subscription = subscribeToAppEvent("reviews-changed", () => {});
 		await registration.entered;
 
-		registration.reject({ code: "unknown_error", message: "listener denied" });
+		registration.reject("listener denied");
 
-		await expect(subscription.registered).rejects.toMatchObject({
-			message: "listener denied",
-		});
+		await expect(subscription.registered).rejects.toBe("listener denied");
 	});
 });

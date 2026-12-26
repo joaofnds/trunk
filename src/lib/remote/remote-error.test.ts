@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { TrunkError } from "../invoke.js";
+import type { ErrorCode } from "../command-replies.js";
+import { TrunkError } from "../trunk-error.js";
 import { remoteErrorMessage } from "./remote-error.js";
 
-function err(code: TrunkError["code"], message = "raw git stderr"): TrunkError {
-	return { code, message };
+function err(code: ErrorCode, message = "raw git stderr"): TrunkError {
+	return new TrunkError({ code, message });
 }
 
 describe("remoteErrorMessage", () => {
@@ -99,10 +100,11 @@ describe("remoteErrorMessage", () => {
 	});
 
 	it("names the pull safety copy a stopped pull kept", () => {
-		const stopped: TrunkError = {
-			...err("rebase_conflict"),
+		const stopped = new TrunkError({
+			code: "rebase_conflict",
+			message: "raw git stderr",
 			pull_safety_copy: "Trunk: changes before pull",
-		};
+		});
 
 		expect(remoteErrorMessage(stopped, "pull")).toMatch(
 			/continue the rebase\. Trunk also kept a copy of your changes from before the pull in the stash, named “Trunk: changes before pull”\.$/,
@@ -110,11 +112,12 @@ describe("remoteErrorMessage", () => {
 	});
 
 	it("says a pull ran without its safety copy, and why", () => {
-		const finished: TrunkError = {
-			...err("pull_without_copy", "The pull finished."),
+		const finished = new TrunkError({
+			code: "pull_without_copy",
+			message: "The pull finished.",
 			pull_safety_copy_refused:
 				"failed to lock file 'refs/stash.lock' for writing: ",
-		};
+		});
 
 		expect(remoteErrorMessage(finished, "pull")).toBe(
 			"The pull finished. Trunk could not save a copy of your changes before the pull: failed to lock file 'refs/stash.lock' for writing",
@@ -122,10 +125,11 @@ describe("remoteErrorMessage", () => {
 	});
 
 	it("ends a sentence once before naming the copy", () => {
-		const finished: TrunkError = {
-			...err("pull_kept_copy", "The pull finished.\n"),
+		const finished = new TrunkError({
+			code: "pull_kept_copy",
+			message: "The pull finished.\n",
 			pull_safety_copy: "Trunk: changes before pull",
-		};
+		});
 
 		expect(remoteErrorMessage(finished, "pull")).toBe(
 			"The pull finished. Trunk also kept a copy of your changes from before the pull in the stash, named “Trunk: changes before pull”.",

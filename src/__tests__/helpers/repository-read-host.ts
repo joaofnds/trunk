@@ -22,8 +22,11 @@ import type {
 	SentArguments,
 	SentCommand,
 } from "../../../tests/app/harness/sent-command.js";
-import type { DiffStat, GraphResponse } from "../../lib/command-replies.js";
-import type { TrunkError } from "../../lib/invoke.js";
+import type {
+	CommandError,
+	DiffStat,
+	GraphResponse,
+} from "../../lib/command-replies.js";
 import { creditsReply } from "./credits-reply.js";
 import { EMPTY_REPOSITORY } from "./empty-repository.js";
 import { type HeldReply, type Matches, NextReplies } from "./next-replies.js";
@@ -133,7 +136,7 @@ export class RepositoryReadHost implements HostChannel {
 		for (const command of commands) this.answerers.set(command, () => null);
 	}
 
-	refuses(command: SentCommand, error: TrunkError): void {
+	refuses(command: SentCommand, error: CommandError): void {
 		this.answerers.set(command, () => {
 			throw error;
 		});
@@ -141,7 +144,7 @@ export class RepositoryReadHost implements HostChannel {
 
 	refusesNext<Command extends SentCommand>(
 		command: Command,
-		error: TrunkError,
+		error: CommandError,
 		matches: Matches<Command> = () => true,
 	): void {
 		this.nextReplies.refuse(command, error, matches);
@@ -287,8 +290,8 @@ export class RepositoryReadHost implements HostChannel {
 		this.unanswered.add(cmd);
 
 		throw {
-			code: "unknown_error",
+			code: "io_error",
 			message: `No answer is seeded for ${cmd}`,
-		} satisfies TrunkError;
+		} satisfies CommandError;
 	}
 }

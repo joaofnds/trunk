@@ -1,6 +1,7 @@
 import type { CommandArguments } from "../command-arguments.js";
-import { isTrunkError, safeInvoke, type TrunkError } from "../invoke.js";
+import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
+import { TrunkError } from "../trunk-error.js";
 import type { AutofetchReport } from "./autofetch-status.js";
 import {
 	type RemoteFailure,
@@ -18,10 +19,10 @@ const OP_KINDS = {
 
 type RemoteCommand = keyof typeof OP_KINDS;
 
-const ALREADY_RUNNING: TrunkError = {
+const ALREADY_RUNNING = {
 	code: "op_in_progress",
 	message: "A remote operation is already running",
-};
+} as const;
 
 export class RemoteState {
 	#running = $state<RemoteOpKind | null>(null);
@@ -53,7 +54,7 @@ export class RemoteState {
 	}
 
 	async runAs<T>(kind: RemoteOpKind, talk: () => Promise<T>): Promise<T> {
-		if (this.#running !== null) throw ALREADY_RUNNING;
+		if (this.#running !== null) throw new TrunkError(ALREADY_RUNNING);
 
 		this.#running = kind;
 		try {
@@ -125,9 +126,13 @@ export class RemoteState {
 	}
 
 	#failed(kind: RemoteOpKind, rejection: unknown): void {
-		const error: TrunkError = isTrunkError(rejection)
-			? rejection
-			: { code: "unknown_error", message: String(rejection) };
+		const error =
+			rejection instanceof TrunkError
+				? rejection
+				: new TrunkError({
+						code: "unknown_error",
+						message: String(rejection),
+					});
 		this.#failure = { kind, error };
 		if (this.#closedTabName === null) return;
 
