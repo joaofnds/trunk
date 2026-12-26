@@ -1,29 +1,9 @@
-use git2::Oid;
+mod placed_commits;
 
 use super::*;
 use crate::graph_input::hand_walk::{Walk, commit_ids};
 use crate::oid_map::OidSet;
-
-fn lane_of(layout: &Layout, commit: Oid) -> (usize, usize) {
-    let placement = &layout.placements[&commit];
-
-    (placement.column, placement.color_index)
-}
-
-fn lane_claim_of(layout: &Layout, commit: Oid) -> Option<Oid> {
-    layout.placements[&commit].lane_claim
-}
-
-/// One commit's whole edge list, in emission order, as `Kind(from->to)`. `EdgeType` has no
-/// `PartialEq`, and asserting the list whole is what stops a second indistinguishable edge
-/// from hiding a changed one.
-fn edge_kinds(layout: &Layout, commit: Oid) -> Vec<String> {
-    layout.placements[&commit]
-        .edges
-        .iter()
-        .map(|e| format!("{:?}({}->{})", e.edge_type, e.from_column, e.to_column))
-        .collect()
-}
+use placed_commits::{edge_kinds, lane_claim_of, lane_of};
 
 #[test]
 fn a_linear_history_stacks_in_the_head_lane() {

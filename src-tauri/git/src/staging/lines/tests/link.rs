@@ -1,26 +1,15 @@
 //! A link's text is the place it points to, which half a change would break.
 
+mod links;
+
 use std::fs;
 use std::path::Path;
-
-use git2::Repository;
-use tempfile::TempDir;
 
 use super::actions::{discard_hunk, discard_these_lines, stage_hunk, stage_these_lines};
 use super::hunks::unstaged_hunk;
 use super::on_disk::staged_text;
 use crate::error::Code;
-use crate::test_repo::{commit_files, fixture, replace_with_a_link, stage_link};
-
-fn pointed_elsewhere() -> (TempDir, Repository) {
-    let (dir, repo) = fixture();
-    commit_files(&repo, &[("a", Some("1\n"))]);
-    stage_link(&repo, "a", "one");
-    commit_files(&repo, &[]);
-    replace_with_a_link(&repo, "a", "two");
-
-    (dir, repo)
-}
+use links::pointed_elsewhere;
 
 #[test]
 fn refuses_to_stage_one_of_its_lines() {

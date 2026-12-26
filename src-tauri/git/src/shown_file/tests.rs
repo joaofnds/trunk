@@ -1,23 +1,11 @@
 mod drawn_lines;
+mod limits;
 
-use super::{Limits, version_of, version_within};
-use crate::line_origin::{MAX_LINES, MAX_TEXT_BYTES, Refusal};
+use super::{version_of, version_within};
+use crate::line_origin::Refusal;
 use crate::shown_file::ShownFile;
 use crate::test_repo::{commit_files, fixture, stage, write_file};
-
-fn bytes(bytes: u64) -> Limits {
-    Limits {
-        bytes,
-        lines: MAX_LINES,
-    }
-}
-
-fn lines(lines: u32) -> Limits {
-    Limits {
-        bytes: MAX_TEXT_BYTES,
-        lines,
-    }
-}
+use limits::{bytes, lines};
 
 #[test]
 fn admits_a_version_exactly_at_the_size_cap() {

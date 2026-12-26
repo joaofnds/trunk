@@ -1,8 +1,8 @@
 mod ref_labels;
 
 use crate::graph_layout::RefType;
-use crate::test_repo::{by, commit_files, fixture, stage};
-use ref_labels::{heads, labels, pack_branches_not_utf8};
+use crate::test_repo::{by, commit_files, fixture, head_commit, pack_refs, stage};
+use ref_labels::{heads, labels};
 
 const LOSSY: &str = "caf\u{FFFD}";
 
@@ -46,7 +46,7 @@ mod when_a_branch_name_is_not_utf8 {
     fn names_it_with_the_bad_bytes_replaced() {
         let (_directory, mut repo) = fixture();
         commit_files(&repo, &[("a", Some("1\n"))]);
-        pack_branches_not_utf8(&repo, &[b"refs/heads/caf\xe9"]);
+        pack_refs(&repo, &[b"refs/heads/caf\xe9"], head_commit(&repo));
 
         let labels = labels(&mut repo);
 
@@ -58,7 +58,7 @@ mod when_a_branch_name_is_not_utf8 {
     fn marks_it_as_head_where_it_is_checked_out() {
         let (_directory, mut repo) = fixture();
         commit_files(&repo, &[("a", Some("1\n"))]);
-        pack_branches_not_utf8(&repo, &[b"refs/heads/caf\xe9"]);
+        pack_refs(&repo, &[b"refs/heads/caf\xe9"], head_commit(&repo));
         std::fs::write(repo.path().join("HEAD"), b"ref: refs/heads/caf\xe9\n").unwrap();
 
         let labels = labels(&mut repo);
@@ -70,7 +70,11 @@ mod when_a_branch_name_is_not_utf8 {
     fn tells_it_apart_from_one_that_differs_only_in_the_bad_bytes() {
         let (_directory, mut repo) = fixture();
         commit_files(&repo, &[("a", Some("1\n"))]);
-        pack_branches_not_utf8(&repo, &[b"refs/heads/caf\xe8", b"refs/heads/caf\xe9"]);
+        pack_refs(
+            &repo,
+            &[b"refs/heads/caf\xe8", b"refs/heads/caf\xe9"],
+            head_commit(&repo),
+        );
         std::fs::write(repo.path().join("HEAD"), b"ref: refs/heads/caf\xe9\n").unwrap();
 
         let labels = labels(&mut repo);

@@ -1,31 +1,16 @@
+mod linked_files;
+
 use std::ffi::OsStr;
 use std::fs;
 use std::os::unix::ffi::OsStrExt as _;
-use std::os::unix::fs::symlink;
 use std::path::Path;
 
 use crate::error::Code;
 use crate::stash::save_staged;
 use crate::stash::tests::fixture::newest;
 use crate::test_repo::histories::one_commit;
-use crate::test_repo::{HeldMode, TestRepository, by, commit_index, stage, stage_link, stage_path};
-
-/// HEAD holds `file.txt` as a link to `target`.
-fn with_a_link_to(target: impl AsRef<Path>) -> TestRepository {
-    let repository = one_commit();
-    let link = repository.repo_path().join("file.txt");
-    fs::remove_file(&link).unwrap();
-    symlink(target, link).unwrap();
-    let repo = repository.repo();
-    stage_path(&repo, "file.txt");
-    commit_index(&repo, &by("Mia", 100), "make it a link");
-
-    repository
-}
-
-fn target_of(repository: &TestRepository) -> std::path::PathBuf {
-    fs::read_link(repository.repo_path().join("file.txt")).unwrap()
-}
+use crate::test_repo::{HeldMode, TestRepository, stage, stage_link};
+use linked_files::{target_of, with_a_link_to};
 
 #[test]
 fn puts_back_the_link_head_holds() {

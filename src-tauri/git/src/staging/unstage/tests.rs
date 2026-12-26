@@ -3,11 +3,9 @@ mod fixtures;
 use std::fs;
 use std::os::unix::fs::symlink;
 
-use git2::Repository;
-
 use super::{unstage_all, unstage_paths};
-use crate::error::{Code, TrunkError};
-use crate::git_process;
+use crate::error::Code;
+use crate::staging::test_staging::stage_paths;
 use crate::status::{Change, WorkingTree, working_tree};
 use crate::test_repo::histories::one_commit;
 use crate::test_repo::lookalikes::{self, NOT_UTF8, READS_THE_SAME};
@@ -16,10 +14,6 @@ use crate::test_repo::{
     stage_move, stage_path,
 };
 use fixtures::with_a_folder_staged_in_a_files_place;
-
-fn stage_paths(repo: &Repository, paths: &[&str]) -> Result<(), TrunkError> {
-    crate::staging::stage_paths(repo, paths, git_process::on_path)
-}
 
 #[test]
 fn unstaging_a_staged_change_moves_it_back_to_the_unstaged_side() {

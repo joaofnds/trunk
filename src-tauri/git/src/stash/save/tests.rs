@@ -4,32 +4,12 @@ mod links;
 mod naming;
 mod part_of_a_file;
 mod refusals;
+mod unstagings;
 mod with_converted_line_endings;
 
-use git2::Repository;
-
-use super::{Stashed, staged_tree, unstage_what_was_stashed};
-use crate::index_change::change_index_in_turn;
 use crate::status::{Change, working_tree};
 use crate::test_repo::{commit_files, file, fixture, stage};
-
-fn unstage_after(repo: &Repository, another_git: impl Fn(&Repository)) {
-    let head = repo.head().unwrap().peel_to_tree().unwrap();
-    let stashed = staged_tree(repo, &head).unwrap();
-    another_git(&Repository::open(repo.path()).unwrap());
-
-    change_index_in_turn(repo, |index| {
-        unstage_what_was_stashed(
-            repo,
-            index,
-            Stashed {
-                head: &head,
-                staged: &stashed,
-            },
-        )
-    })
-    .unwrap();
-}
+use unstagings::unstage_after;
 
 #[test]
 fn stashing_keeps_a_file_another_git_staged_meanwhile() {

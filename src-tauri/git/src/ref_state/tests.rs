@@ -1,10 +1,10 @@
-use git2::{BranchType, Oid, Repository};
-use tempfile::TempDir;
+mod upstreams;
 
 use super::RefState;
-use crate::test_repo::{add_to_config, commit_files, fixture, head_commit};
+use crate::test_repo::{add_to_config, commit_files, fixture};
 #[cfg(unix)]
 use crate::test_repo::{give_next_reader, make_unsized};
+use upstreams::{repository_with_two_upstream_destinations, upstream_of_main};
 
 #[test]
 fn an_upstream_fetch_mapping_change_invalidates_captured_inputs() {
@@ -101,38 +101,4 @@ fn an_upstream_with_no_value_is_read() {
     let after = RefState::read(&repo).unwrap();
 
     assert_ne!(before, after);
-}
-
-fn repository_with_two_upstream_destinations() -> (TempDir, Repository) {
-    let (directory, repo) = fixture();
-    commit_files(&repo, &[("a.txt", Some("first\n"))]);
-    let first = head_commit(&repo);
-    commit_files(&repo, &[("a.txt", Some("second\n"))]);
-    let second = head_commit(&repo);
-    for (name, target) in [
-        ("refs/heads/main", second),
-        ("refs/remotes/origin/main", first),
-        ("refs/remotes/alternate/main", second),
-    ] {
-        repo.reference(name, target, true, "fixture").unwrap();
-    }
-
-    repo.remote("origin", "file:///unused-fixture-remote")
-        .unwrap();
-    let mut config = repo.config().unwrap();
-    config.set_str("branch.main.remote", "origin").unwrap();
-    config
-        .set_str("branch.main.merge", "refs/heads/main")
-        .unwrap();
-
-    (directory, repo)
-}
-
-fn upstream_of_main(repo: &Repository) -> Option<Oid> {
-    repo.find_branch("main", BranchType::Local)
-        .unwrap()
-        .upstream()
-        .unwrap()
-        .get()
-        .target()
 }

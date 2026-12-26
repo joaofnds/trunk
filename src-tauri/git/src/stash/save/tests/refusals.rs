@@ -1,4 +1,4 @@
-use std::path::Path;
+mod refused_saves;
 
 use git2::Repository;
 
@@ -8,10 +8,7 @@ use crate::stash::tests::fixture::stashes;
 use crate::test_repo::TestRepository;
 use crate::test_repo::histories::{one_commit, with_a_file_marked_intent_to_add};
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
-
-fn refusal(repository: &TestRepository) -> TrunkError {
-    save_staged(&repository.repo(), "wip").unwrap_err()
-}
+use refused_saves::refusal;
 
 #[test]
 fn refuses_when_nothing_is_staged() {
@@ -80,21 +77,8 @@ fn refuses_in_a_bare_repository() {
 }
 
 mod a_staged_submodule {
+    use super::refused_saves::{assert_refused_and_left_staged, unstage_path};
     use super::*;
-
-    fn assert_refused_and_left_staged(repository: &TestRepository) {
-        let refused = refusal(repository);
-
-        assert_eq!(refused.code, Code::Unsupported);
-        assert_eq!(stashes(repository), []);
-        repository.assert_file_staged("module");
-    }
-
-    fn unstage_path(repository: &TestRepository, name: &str) {
-        let mut index = repository.repo().index().unwrap();
-        index.remove_path(Path::new(name)).unwrap();
-        index.write().unwrap();
-    }
 
     #[test]
     fn is_refused_when_it_moved_to_another_commit() {

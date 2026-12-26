@@ -4,7 +4,7 @@ use std::path::Path;
 use git2::{Index, Repository};
 
 use crate::error::TrunkError;
-use crate::test_repo::stage;
+use crate::test_repo::{stage, staged_bytes};
 
 pub(super) fn stage_in_the_same_tick(repo: &Repository, files: &[(&str, &str)]) {
     let index = repo.path().join("index");
@@ -30,8 +30,7 @@ pub(super) fn put(
 }
 
 pub(super) fn staged(repo: &Repository, name: &str) -> String {
-    let index = Repository::open(repo.path()).unwrap().index().unwrap();
-    let entry = index.get_path(Path::new(name), 0).unwrap();
+    let another = Repository::open(repo.path()).unwrap();
 
-    String::from_utf8(repo.find_blob(entry.id).unwrap().content().to_vec()).unwrap()
+    String::from_utf8(staged_bytes(&another, name).unwrap()).unwrap()
 }

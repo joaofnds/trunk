@@ -1,62 +1,23 @@
+mod head_moves;
 mod offering;
+mod refusals;
 mod running;
-
-use git2::{Oid, Repository};
-use tempfile::TempDir;
+mod undos;
 
 use super::*;
-use crate::test_repo::{by, commit_beside, commit_files, fixture, head_commit};
+use crate::test_repo::{commit_files, fixture};
+use head_moves::{loose_commit, move_head, stay_in_place};
+use undos::{undone, with_a_commit_to_undo};
 
 const GONE: &str = "0123456789abcdef0123456789abcdef01234567";
 
-fn two_commits() -> (TempDir, Repository, Undo) {
-    let (dir, repo) = fixture();
-    commit_files(&repo, &[("f", Some("base\n"))]);
-    let base = head_commit(&repo);
-    commit_files(&repo, &[("f", Some("changed\n"))]);
-    let undo = Undo {
-        undone: head_commit(&repo).into(),
-        lands_on: base.into(),
-    };
-
-    (dir, repo, undo)
-}
-
-fn undone() -> (TempDir, Repository, Undo) {
-    let (dir, repo, undo) = two_commits();
-    move_head(&repo, undo.lands_on.oid(), UNDO_ACTION);
-
-    (dir, repo, undo)
-}
-
-fn move_head(repo: &Repository, to: Oid, action: &str) {
-    repo.head().unwrap().set_target(to, action).unwrap();
-}
-
-/// Logs `action` as git does for one that leaves HEAD where it is, which libgit2 skips.
-fn stay_in_place(repo: &Repository, action: &str) {
-    let mut log = repo.reflog("HEAD").unwrap();
-    let head = repo.find_commit(head_commit(repo)).unwrap();
-    log.append(head.id(), &head.author(), Some(action)).unwrap();
-    log.write().unwrap();
-}
-
-fn loose_commit(repo: &Repository, parents: &[Oid]) -> CommitId {
-    commit_beside(repo, parents, &[], &by("Mia", 100), "loose").into()
-}
-
 mod undo {
+    use super::refusals::undo_refusal;
     use super::*;
-
-    fn refusal(repo: &Repository) -> Code {
-        Undo::of_head(repo, head_commit(repo).into())
-            .unwrap_err()
-            .code
-    }
 
     #[test]
     fn takes_back_the_commit_head_is_on_and_lands_on_its_parent() {
-        let (_dir, repo, undo) = two_commits();
+        let (_dir, repo, undo) = with_a_commit_to_undo();
 
         let planned = Undo::of_head(&repo, undo.undone).unwrap();
 
@@ -65,7 +26,7 @@ mod undo {
 
     #[test]
     fn refuses_a_head_that_moved_since_it_was_pressed() {
-        let (_dir, repo, undo) = two_commits();
+        let (_dir, repo, undo) = with_a_commit_to_undo();
 
         let error = Undo::of_head(&repo, undo.lands_on).unwrap_err();
 
@@ -77,17 +38,17 @@ mod undo {
         let (_dir, repo) = fixture();
         commit_files(&repo, &[("f", Some("base\n"))]);
 
-        assert_eq!(refusal(&repo), Code::NothingToUndo);
+        assert_eq!(undo_refusal(&repo), Code::NothingToUndo);
         assert!(!is_available(&repo).unwrap());
     }
 
     #[test]
     fn refuses_a_merge() {
-        let (_dir, repo, undo) = two_commits();
+        let (_dir, repo, undo) = with_a_commit_to_undo();
         let merge = loose_commit(&repo, &[undo.lands_on.oid(), undo.undone.oid()]);
         move_head(&repo, merge.oid(), "commit: merged by hand");
 
-        assert_eq!(refusal(&repo), Code::MergeCommit);
+        assert_eq!(undo_refusal(&repo), Code::MergeCommit);
         assert!(!is_available(&repo).unwrap());
     }
 
@@ -108,7 +69,7 @@ mod undo {
 
     #[test]
     fn passes_over_a_reset_that_left_head_in_place() {
-        let (_dir, repo, _undo) = two_commits();
+        let (_dir, repo, _undo) = with_a_commit_to_undo();
         stay_in_place(&repo, "reset: moving to HEAD");
 
         assert!(is_available(&repo).unwrap());
@@ -116,21 +77,18 @@ mod undo {
 
     #[test]
     fn refuses_a_commit_a_reset_moved_head_to() {
-        let (_dir, repo, undo) = two_commits();
+        let (_dir, repo, undo) = with_a_commit_to_undo();
         commit_files(&repo, &[("f", Some("changed again\n"))]);
         move_head(&repo, undo.undone.oid(), "reset: moving to HEAD~1");
 
-        assert_eq!(refusal(&repo), Code::NothingToUndo);
+        assert_eq!(undo_refusal(&repo), Code::NothingToUndo);
         assert!(!is_available(&repo).unwrap());
     }
 }
 
 mod redo {
+    use super::refusals::redo_refusal;
     use super::*;
-
-    fn refusal(repo: &Repository, undo: Undo) -> Code {
-        check_redo(repo, undo).unwrap_err().code
-    }
 
     #[test]
     fn is_allowed_where_the_undo_left_head() {
@@ -145,7 +103,7 @@ mod redo {
         let elsewhere = loose_commit(&repo, &[undo.lands_on.oid()]);
         move_head(&repo, elsewhere.oid(), "reset: moving to elsewhere");
 
-        assert_eq!(refusal(&repo, undo), Code::RedoStale);
+        assert_eq!(redo_refusal(&repo, undo), Code::RedoStale);
     }
 
     #[test]
@@ -158,7 +116,7 @@ mod redo {
             ..undo
         };
 
-        assert_eq!(refusal(&repo, undo), Code::RedoStale);
+        assert_eq!(redo_refusal(&repo, undo), Code::RedoStale);
     }
 
     #[test]
@@ -171,7 +129,7 @@ mod redo {
             ..undo
         };
 
-        assert_eq!(refusal(&repo, undo), Code::RedoStale);
+        assert_eq!(redo_refusal(&repo, undo), Code::RedoStale);
     }
 
     #[test]
@@ -183,7 +141,7 @@ mod redo {
             ..undo
         };
 
-        assert_eq!(refusal(&repo, undo), Code::RedoMissing);
+        assert_eq!(redo_refusal(&repo, undo), Code::RedoMissing);
     }
 
     #[test]
@@ -195,6 +153,6 @@ mod redo {
             ..undo
         };
 
-        assert_eq!(refusal(&repo, undo), Code::RedoMissing);
+        assert_eq!(redo_refusal(&repo, undo), Code::RedoMissing);
     }
 }

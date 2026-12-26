@@ -5,8 +5,8 @@ use std::os::unix::fs::symlink;
 
 use git2::Repository;
 
-use crate::error::{Code, TrunkError};
-use crate::git_process;
+use crate::error::Code;
+use crate::staging::test_staging::stage_paths;
 use crate::status::{Change, WorkingTree, working_tree};
 use crate::test_repo::histories::one_commit;
 use crate::test_repo::lookalikes::{self, NOT_UTF8, READS_THE_SAME};
@@ -15,10 +15,6 @@ use crate::test_repo::{
     stage,
 };
 use fixtures::with_a_file_in_a_folders_place;
-
-fn stage_paths(repo: &Repository, paths: &[&str]) -> Result<(), TrunkError> {
-    super::stage_paths(repo, paths, git_process::on_path)
-}
 
 #[test]
 fn staging_a_modified_file_moves_its_change_to_the_staged_side() {
@@ -267,7 +263,7 @@ fn staging_no_files_leaves_every_change_unstaged() {
     commit_files(&repo, &[("a", Some("1\n"))]);
     fs::write(dir.path().join("a"), "2\n").unwrap();
 
-    stage_paths(&repo, &[]).unwrap();
+    stage_paths::<&str>(&repo, &[]).unwrap();
 
     assert_eq!(
         working_tree(&repo).unwrap(),
@@ -296,7 +292,7 @@ fn staging_a_file_beside_one_with_a_conflict_stages_neither() {
 fn staging_a_name_that_is_not_utf8_leaves_the_file_whose_name_reads_the_same() {
     let repository = lookalikes::both_staged();
 
-    super::stage_paths(&repository.repo(), &[NOT_UTF8], git_process::on_path).unwrap();
+    stage_paths(&repository.repo(), &[NOT_UTF8]).unwrap();
 
     assert_eq!(repository.paths_staged_over_head(), [READS_THE_SAME]);
 }
@@ -306,7 +302,7 @@ fn staging_a_name_that_is_not_utf8_leaves_the_file_whose_name_reads_the_same() {
 fn staging_an_untracked_name_that_is_not_utf8_leaves_the_file_whose_name_reads_the_same() {
     let repository = lookalikes::both_untracked();
 
-    super::stage_paths(&repository.repo(), &[NOT_UTF8], git_process::on_path).unwrap();
+    stage_paths(&repository.repo(), &[NOT_UTF8]).unwrap();
 
     assert_eq!(repository.changed_paths().unstaged, [READS_THE_SAME]);
 }

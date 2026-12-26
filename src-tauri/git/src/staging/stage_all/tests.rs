@@ -1,19 +1,16 @@
+mod nested_repositories;
+
 use std::fs;
 use std::path::Path;
 
 use git2::{IndexEntry, Repository};
 
-use crate::error::{Code, TrunkError};
-use crate::git_process;
-use crate::staging::stage_paths;
+use crate::error::Code;
+use crate::staging::test_staging::{stage_all, stage_paths};
 use crate::status::{Change, WorkingTree, working_tree};
 use crate::test_repo::histories::one_commit;
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use crate::test_repo::{commit_files, file, fixture, leave_out};
-
-fn stage_all(repo: &Repository) -> Result<(), TrunkError> {
-    super::stage_all(repo, git_process::on_path)
-}
 
 #[test]
 fn stages_edited_new_and_deleted_files() {
@@ -66,24 +63,10 @@ fn waits_for_another_writer_and_stages_its_own_change_beside_the_other() {
 }
 
 mod when_an_untracked_repository_is_nested_in_the_working_tree {
+    use super::nested_repositories::{nested_repository, staged_commit};
     use super::*;
 
     const COMMIT_OF_ANOTHER_REPOSITORY: u32 = 0o160_000;
-
-    fn nested_repository(parent: &Path) -> git2::Oid {
-        let nested = Repository::init(parent.join("nested")).unwrap();
-        fs::write(parent.join("nested/inside"), "1\n").unwrap();
-        commit_files(&nested, &[("inside", Some("1\n"))]);
-
-        nested.head().unwrap().target().unwrap()
-    }
-
-    fn staged_commit(repo: &Repository) -> Option<(git2::Oid, u32)> {
-        let index = repo.index().unwrap();
-        let entry = index.get_path(Path::new("nested"), 0)?;
-
-        Some((entry.id, entry.mode))
-    }
 
     #[test]
     fn stages_the_commit_it_is_at() {
@@ -122,7 +105,7 @@ mod when_an_untracked_repository_is_nested_in_the_working_tree {
         let (dir, repo) = fixture();
         let commit = nested_repository(dir.path());
 
-        stage_paths(&repo, &["nested/"], git_process::on_path).unwrap();
+        stage_paths(&repo, &["nested/"]).unwrap();
 
         assert_eq!(
             staged_commit(&repo),

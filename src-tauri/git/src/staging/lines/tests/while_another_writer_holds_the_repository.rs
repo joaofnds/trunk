@@ -1,15 +1,10 @@
+mod edits;
+
 use super::actions::{discard_hunk, stage_hunk, unstage_hunk};
 use super::hunks::{staged_hunk, unstaged_hunk};
 use crate::test_lines::numbered;
-use crate::test_repo::histories::one_commit;
 use crate::test_repo::{TestRepository, stage_path};
-
-fn edited() -> TestRepository {
-    let repository = one_commit();
-    repository.write("file.txt", "changed");
-
-    repository
-}
+use edits::edited;
 
 #[test]
 fn staging_a_hunk_waits_and_keeps_the_file_it_stages() {

@@ -1,22 +1,14 @@
+mod invalid_paths;
+mod tracked_files;
+
 use super::*;
+use invalid_paths::rejects_invalid_path;
 use std::fs;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
 use tempfile::TempDir;
-
-fn repo_with_tracked_file(path: &str, content: &str) -> (TempDir, git2::Repository) {
-    let dir = TempDir::new().unwrap();
-    let repo = git2::Repository::init(dir.path()).unwrap();
-    let file = dir.path().join(path);
-    fs::create_dir_all(file.parent().unwrap()).unwrap();
-    fs::write(&file, content).unwrap();
-    let mut index = repo.index().unwrap();
-    index.add_path(Path::new(path)).unwrap();
-    index.write().unwrap();
-    drop(index);
-    (dir, repo)
-}
+use tracked_files::repo_with_tracked_file;
 
 #[test]
 fn a_later_edit_above_a_hunk_cannot_supply_its_syntax_context() {
@@ -180,22 +172,6 @@ fn no_link_final_open_is_nonblocking() {
     assert_ne!(flags, -1);
     assert_ne!(flags & libc::O_NONBLOCK, 0);
 }
-
-macro_rules! rejects_invalid_path {
-        ($($name:ident => $path:expr;)*) => {
-            $(
-                #[test]
-                fn $name() {
-                    let (_dir, repo) = repo_with_tracked_file("tracked.txt", "ordinary");
-
-                    let error =
-                        read_working_tree_file_without_links(&repo, $path).unwrap_err();
-
-                    assert_eq!(error.code, Code::NotFound);
-                }
-            )*
-        };
-    }
 
 rejects_invalid_path! {
     no_link_read_rejects_an_empty_path => "";

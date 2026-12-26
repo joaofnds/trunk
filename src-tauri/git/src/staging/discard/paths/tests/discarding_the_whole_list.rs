@@ -1,3 +1,5 @@
+mod swapped_places;
+
 use std::fs;
 
 use git2::Repository;
@@ -207,16 +209,8 @@ fn waits_for_another_writer_and_keeps_the_file_it_staged() {
 }
 
 mod when_a_file_and_a_folder_swapped_places {
+    use super::swapped_places::with_a_file_in_the_folders_place;
     use super::*;
-
-    fn with_a_file_in_the_folders_place() -> TestRepository {
-        let repository = committed("item/child", "committed");
-        let item = repository.repo_path().join("item");
-        fs::remove_dir_all(&item).unwrap();
-        fs::write(item, "new").unwrap();
-
-        repository
-    }
 
     #[test]
     fn brings_back_the_folder_a_new_file_replaced() {

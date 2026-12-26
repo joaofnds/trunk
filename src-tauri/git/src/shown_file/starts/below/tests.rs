@@ -1,3 +1,5 @@
+mod starts_below;
+
 use std::path::Path;
 
 use super::*;
@@ -5,14 +7,7 @@ use super::*;
 use crate::shown_file::test_sides::staged_rename_from_latin1;
 use crate::shown_file::test_sides::{commit_beside_head, merge, signature};
 use crate::test_repo::{commit_files, fixture, head_commit, stage_move, write_file};
-
-fn below(repo: &Repository, shown: ShownFile, path: &str) -> Vec<HistoryStart> {
-    commits_below(repo, shown, &path.into()).unwrap()
-}
-
-fn at(commit: Oid, path: &[u8]) -> HistoryStart {
-    HistoryStart::new(commit, path)
-}
+use starts_below::{at, below};
 
 #[cfg(unix)]
 #[test]

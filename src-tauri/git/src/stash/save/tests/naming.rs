@@ -1,16 +1,10 @@
+mod names;
+
 use crate::stash::tests::fixture::stashes;
 use crate::stash::{Stash, save_staged};
 use crate::test_repo::histories::one_commit;
 use crate::test_repo::stage;
-
-fn saved_as(message: &str) -> String {
-    let repository = one_commit();
-    stage(&repository.repo(), &[("new.txt", "new")]);
-
-    save_staged(&repository.repo(), message).unwrap();
-
-    stashes(&repository).remove(0).message
-}
+use names::saved_as;
 
 #[test]
 fn lists_the_stash_with_the_commit_it_was_made_on() {

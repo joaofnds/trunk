@@ -1,61 +1,10 @@
-use git2::{Oid, Repository};
-use tempfile::TempDir;
+mod listings;
+mod remote_topics;
 
-use super::{commit_file, fixture};
-use crate::refs::{AheadBehindMemo, RemoteTrackingBranch, list};
-use crate::remote_name::RemoteName;
+use super::commits::{commit_file, fixture_on_main};
 use crate::test_repo::set_a_remote_that_will_not_load;
-
-fn repo_with_remote_fetching(
-    remote: &str,
-    fetch: &str,
-    tracking: &str,
-) -> (TempDir, Repository, Oid) {
-    let (dir, repo) = fixture();
-    let tip = commit_file(&repo, "a", "1");
-    repo.remote_with_fetch(remote, "file:///nowhere", fetch)
-        .unwrap();
-    repo.reference(tracking, tip, false, "fetch").unwrap();
-
-    (dir, repo, tip)
-}
-
-fn repo_with_remote_topic(remote: &str) -> (TempDir, Repository, Oid) {
-    repo_with_remote_fetching(
-        remote,
-        &format!("+refs/heads/*:refs/remotes/{remote}/*"),
-        &format!("refs/remotes/{remote}/topic"),
-    )
-}
-
-fn point(repo: &Repository, name: &str, target: &str) {
-    repo.reference_symbolic(name, target, false, "fixture")
-        .unwrap();
-}
-
-fn names_and_remotes(repo: &mut Repository) -> Vec<(String, Option<RemoteName>)> {
-    list(repo, &AheadBehindMemo::default())
-        .unwrap()
-        .remote
-        .into_iter()
-        .map(|branch| (branch.name, branch.remote))
-        .collect()
-}
-
-fn listed(name: &str, remote: Option<&str>) -> (String, Option<RemoteName>) {
-    (
-        name.to_owned(),
-        remote.map(|remote| RemoteName(remote.to_owned())),
-    )
-}
-
-fn branch(name: &str, remote: Option<&str>) -> RemoteTrackingBranch {
-    RemoteTrackingBranch {
-        name: name.to_owned(),
-        remote: remote.map(|remote| RemoteName(remote.to_owned())),
-        tip: None,
-    }
-}
+use listings::{branch, listed, names_and_remotes};
+use remote_topics::{point, repo_with_remote_fetching, repo_with_remote_topic};
 
 mod listing {
     use super::*;
@@ -92,7 +41,7 @@ mod listing {
 
     #[test]
     fn hides_the_head_alias_of_a_remote_that_will_not_load() {
-        let (_dir, mut repo) = fixture();
+        let (_dir, mut repo) = fixture_on_main();
         let tip = commit_file(&repo, "a", "1");
         set_a_remote_that_will_not_load(&repo, "my/fork");
         repo.reference("refs/remotes/my/fork/topic", tip, false, "fetch")

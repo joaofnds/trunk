@@ -1,6 +1,8 @@
 use std::path::Path;
 
+#[cfg(test)]
 use git2::IndexEntry;
+use git2::Repository;
 
 use super::repository::TestRepository;
 #[cfg(test)]
@@ -13,6 +15,15 @@ use crate::status::{self, ChangedFile};
 pub(crate) struct ChangedPaths {
     pub(crate) staged: Vec<String>,
     pub(crate) unstaged: Vec<String>,
+}
+
+/// What the index on disk holds at `path` now, whoever wrote it last.
+pub(crate) fn staged_bytes(repo: &Repository, path: &str) -> Option<Vec<u8>> {
+    let mut index = repo.index().unwrap();
+    index.read(true).unwrap();
+    let entry = index.get_path(Path::new(path), 0)?;
+
+    Some(repo.find_blob(entry.id).unwrap().content().to_vec())
 }
 
 impl TestRepository {
@@ -54,10 +65,8 @@ impl TestRepository {
     }
 
     pub(crate) fn staged_bytes(&self, file_path: &str) -> Vec<u8> {
-        let repo = self.repo();
-        let blob = repo.find_blob(self.staged_entry(file_path).id).unwrap();
-
-        blob.content().to_vec()
+        staged_bytes(&self.repo(), file_path)
+            .unwrap_or_else(|| panic!("{file_path} is not in the index"))
     }
 
     #[cfg(test)]
@@ -85,6 +94,7 @@ impl TestRepository {
         paths
     }
 
+    #[cfg(test)]
     fn staged_entry(&self, file_path: &str) -> IndexEntry {
         self.repo()
             .index()

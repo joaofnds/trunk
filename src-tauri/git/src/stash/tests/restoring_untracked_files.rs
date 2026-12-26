@@ -1,25 +1,12 @@
+mod untracked_stashes;
+
 use std::fs;
 
 use super::fixture::{stash_with_untracked_files, stopped_on};
-use crate::commit_id::CommitId;
 use crate::error::Code;
 use crate::stash::apply;
 use crate::test_repo::histories::one_commit;
-use crate::test_repo::{TestRepository, commit_files};
-
-/// The stash changed `file.txt` and holds `new.txt`, which was untracked.
-fn with_an_untracked_file_stashed() -> (TestRepository, CommitId) {
-    let repository = one_commit();
-    repository.write("file.txt", "stashed");
-    repository.write("new.txt", "stashed untracked");
-    let stash = stash_with_untracked_files(&repository);
-
-    (repository, stash)
-}
-
-fn commit(repository: &TestRepository, path: &str, content: &str) {
-    commit_files(&repository.repo(), &[(path, Some(content))]);
-}
+use untracked_stashes::{commit, with_an_untracked_file_stashed};
 
 #[test]
 fn brings_the_file_back_untracked() {

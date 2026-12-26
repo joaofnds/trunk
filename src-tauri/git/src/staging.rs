@@ -3,6 +3,8 @@ mod lines;
 mod paths;
 mod selected_lines;
 mod stage_all;
+#[cfg(test)]
+mod test_staging;
 mod unstage;
 mod user_converted;
 

@@ -1,20 +1,17 @@
 //! The view moves on from a file only once nothing is left of its change, so what an
 //! action reports counts the changes the view hides.
 
-use std::fs;
-
-use git2::Repository;
-use tempfile::TempDir;
+mod edits;
 
 use super::actions::{
     discard_hunk_shown_with, stage_hunk, stage_hunk_shown_with, unstage_hunk, unstage_these_lines,
 };
 use super::hunks::{ignoring_whitespace, staged_hunk, unstaged_hunk, unstaged_hunk_shown_with};
-use super::on_disk::write_executable;
-use crate::git_process::on_path;
-use crate::staging::{LineActionOutcome, stage_paths};
+use crate::staging::LineActionOutcome;
+use crate::staging::test_staging::stage_paths;
 use crate::test_lines::numbered;
 use crate::test_repo::{commit_files, fixture, stage, stage_move};
+use edits::{edited, made_executable_and_rewritten, rewritten_beside_a_line_with_spaces_added};
 
 const NOTHING: LineActionOutcome = LineActionOutcome {
     file_still_changed: false,
@@ -23,25 +20,6 @@ const NOTHING: LineActionOutcome = LineActionOutcome {
 const SOMETHING: LineActionOutcome = LineActionOutcome {
     file_still_changed: true,
 };
-
-fn edited(content: &str) -> (TempDir, Repository) {
-    let (dir, repo) = fixture();
-    commit_files(&repo, &[("a", Some(&numbered(&[])))]);
-    fs::write(dir.path().join("a"), content).unwrap();
-
-    (dir, repo)
-}
-
-fn rewritten_beside_a_line_with_spaces_added() -> String {
-    numbered(&[10]).replace("line 25\n", "line 25   \n")
-}
-
-fn made_executable_and_rewritten() -> (TempDir, Repository) {
-    let (dir, repo) = edited(&numbered(&[]));
-    write_executable(dir.path(), "a", &numbered(&[10]));
-
-    (dir, repo)
-}
 
 #[test]
 fn nothing_once_the_only_hunk_is_staged() {
@@ -135,7 +113,7 @@ mod of_what_was_staged {
     #[test]
     fn something_while_the_mode_change_is_staged() {
         let (_dir, repo) = made_executable_and_rewritten();
-        stage_paths(&repo, &["a"], on_path).unwrap();
+        stage_paths(&repo, &["a"]).unwrap();
         let only = staged_hunk(&repo, "a", 0);
 
         let left = unstage_hunk(&repo, "a", &only);

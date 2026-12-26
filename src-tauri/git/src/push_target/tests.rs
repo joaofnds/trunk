@@ -1,27 +1,11 @@
+mod push_targets;
+
 use std::fs;
 
 use super::*;
 use crate::git_process::on_path;
 use crate::test_repo::{TestRepository, add_to_config};
-
-fn on_main() -> TestRepository {
-    TestRepository::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_remote("origin")
-        .build()
-}
-
-fn read(ctx: &TestRepository) -> PushTarget {
-    PushTarget::read(&ctx.repo(), on_path).unwrap()
-}
-
-fn target(remote: &str, branch: &str) -> PushTarget {
-    PushTarget {
-        remote: Some(RemoteName(remote.to_owned())),
-        branch: Some(branch.parse().unwrap()),
-    }
-}
+use push_targets::{on_main, read, target};
 
 mod the_remote {
     use super::*;

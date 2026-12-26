@@ -1,14 +1,8 @@
-use super::*;
+mod history_starts;
+
 use crate::line_origin::UncommittedChange;
 use crate::test_versions::{HEAD, MERGE_HEAD, head, index, merge_head, uncommitted, working_tree};
-
-fn starts_of(version: &Version) -> Vec<String> {
-    file_history_starts(version)
-        .unwrap()
-        .into_iter()
-        .map(|start| start.commit.to_string())
-        .collect()
-}
+use history_starts::starts_of;
 
 #[test]
 fn starts_from_a_shown_commit() {

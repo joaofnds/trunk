@@ -1,6 +1,9 @@
+mod file_limits;
+
 use super::WorkingTreeEdit;
 use crate::blob_reader::test_repo;
 use crate::error::Code;
+use file_limits::with_room_for;
 
 #[test]
 fn a_file_the_disk_has_no_room_for_keeps_what_it_held() {
@@ -56,34 +59,4 @@ fn a_link_put_in_the_files_place_is_not_written_through() {
 
     assert_eq!(refusal.code, Code::ConflictChanged);
     assert_eq!(std::fs::read(target).unwrap(), b"workdir");
-}
-
-/// Runs `act` in a process that can grow no file past `bytes`.
-fn with_room_for<T>(bytes: libc::rlim_t, act: impl FnOnce() -> T) -> T {
-    let mut before = libc::rlimit {
-        rlim_cur: 0,
-        rlim_max: 0,
-    };
-    // SAFETY: the call only fills in `before`.
-    assert_eq!(
-        unsafe { libc::getrlimit(libc::RLIMIT_FSIZE, &raw mut before) },
-        0
-    );
-    // A process past its limit is killed unless it ignores the signal that says so.
-    // SAFETY: ignoring a signal runs no code.
-    unsafe { libc::signal(libc::SIGXFSZ, libc::SIG_IGN) };
-
-    set_file_limit(&libc::rlimit {
-        rlim_cur: bytes,
-        ..before
-    });
-    let done = act();
-    set_file_limit(&before);
-
-    done
-}
-
-fn set_file_limit(limit: &libc::rlimit) {
-    // SAFETY: the call only reads `limit`.
-    assert_eq!(unsafe { libc::setrlimit(libc::RLIMIT_FSIZE, limit) }, 0);
 }

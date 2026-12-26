@@ -1,8 +1,11 @@
+mod written_files;
+
 use std::fs::File;
 
 use super::{Build, BuildStep};
 use crate::status::{Change, working_tree};
 use crate::test_repo::file;
+use written_files::write_a_txt;
 
 #[test]
 fn an_edit_in_the_clock_tick_of_the_version_it_replaces_is_a_change() {
@@ -25,11 +28,4 @@ fn an_edit_in_the_clock_tick_of_the_version_it_replaces_is_a_change() {
 
     let unstaged = working_tree(build.repository()).unwrap().unstaged;
     assert_eq!(unstaged, [file("a.txt", Change::Modified)]);
-}
-
-fn write_a_txt(content: &str) -> BuildStep {
-    BuildStep::WriteFile {
-        path: "a.txt".to_owned(),
-        content: content.as_bytes().to_vec(),
-    }
 }

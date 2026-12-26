@@ -1,3 +1,5 @@
+mod hunk_cases;
+
 use std::fs;
 use std::os::unix::fs::symlink;
 
@@ -5,13 +7,12 @@ use super::actions::{stage_hunk, stage_hunk_shown_with, stage_these_lines};
 use super::hunks::{
     ignoring_whitespace, two_alike_blocks, unstaged_hunk, unstaged_hunk_shown_with, with_context,
 };
-use super::on_disk::{
-    EXECUTABLE, index_paths, staged_bytes, staged_mode, staged_text, write_executable,
-};
+use super::on_disk::{EXECUTABLE, index_paths, staged_mode, staged_text, write_executable};
 use crate::error::Code;
 use crate::status::{Change, working_tree};
 use crate::test_lines::numbered;
-use crate::test_repo::{commit_files, conflict, file, fixture, mark_intent_to_add};
+use crate::test_repo::{commit_files, conflict, file, fixture, mark_intent_to_add, staged_bytes};
+use hunk_cases::{quoted_name_cases, stale_hunk_cases};
 
 #[test]
 fn staging_a_hunk_stages_its_lines_alone() {
@@ -128,26 +129,6 @@ fn staging_the_hunk_of_an_untracked_file_stages_the_file() {
     assert_eq!(staged_text(&repo, "sub/new"), "new content\n");
 }
 
-macro_rules! stale_hunk_cases {
-        ($($name:ident: $since:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let (dir, repo) = fixture();
-                commit_files(&repo, &[("a", Some("hello\n"))]);
-                fs::write(dir.path().join("a"), "changed\n").unwrap();
-                let shown = unstaged_hunk(&repo, "a", 0);
-                fs::write(dir.path().join("a"), $since).unwrap();
-
-                let refused = stage_hunk(&repo, "a", &shown);
-
-                assert_eq!(
-                    (refused, staged_text(&repo, "a")),
-                    (Err(Code::StaleHunk), "hello\n".to_owned())
-                );
-            }
-        )*};
-    }
-
 stale_hunk_cases! {
     staging_a_hunk_whose_lines_changed_since_shown_refuses_it: b"changed again\n",
     staging_a_hunk_of_a_file_left_clean_since_shown_refuses_it: b"hello\n",
@@ -194,22 +175,6 @@ fn staging_the_hunk_of_a_file_marked_intent_to_add_stages_the_file() {
     assert_eq!(staged_text(&repo, "new"), "one\ntwo\n");
 }
 
-macro_rules! quoted_name_cases {
-        ($($name:ident: $path:literal,)*) => {$(
-            #[test]
-            fn $name() {
-                let (dir, repo) = fixture();
-                commit_files(&repo, &[($path, Some("one\n"))]);
-                fs::write(dir.path().join($path), "one\ntwo\n").unwrap();
-                let only = unstaged_hunk(&repo, $path, 0);
-
-                stage_hunk(&repo, $path, &only).unwrap();
-
-                assert_eq!(staged_text(&repo, $path), "one\ntwo\n");
-            }
-        )*};
-    }
-
 quoted_name_cases! {
     staging_the_hunk_of_a_file_whose_name_holds_a_backslash_and_a_space_stages_it:
         "back\\slash name",
@@ -227,7 +192,7 @@ fn staging_a_hunk_keeps_the_bytes_that_are_not_utf8() {
 
     stage_hunk(&repo, "a", &only).unwrap();
 
-    assert_eq!(staged_bytes(&repo, "a"), b"one\n\xff\xfe\n");
+    assert_eq!(staged_bytes(&repo, "a").unwrap(), b"one\n\xff\xfe\n");
 }
 
 #[test]

@@ -1,23 +1,9 @@
+mod entries;
+
 use super::*;
-use crate::test_repo::{commit_files, delete_loose_object, fixture};
+use crate::test_repo::delete_loose_object;
+use entries::{kind_at, with_a_guide};
 use git2::{ObjectType, Repository};
-use tempfile::TempDir;
-
-fn with_a_guide() -> (TempDir, Repository) {
-    let (dir, repo) = fixture();
-    std::fs::create_dir(dir.path().join("docs")).unwrap();
-    commit_files(&repo, &[("docs/guide.md", Some("text"))]);
-
-    (dir, repo)
-}
-
-fn kind_at(repo: &Repository, path: &str) -> Result<Option<ObjectType>, ErrorCode> {
-    let tree = repo.head().unwrap().peel_to_tree().unwrap();
-
-    at(&tree, Path::new(path))
-        .map(|entry| entry.map(|entry| entry.kind().unwrap()))
-        .map_err(|error| error.code())
-}
 
 #[test]
 fn finds_a_file_in_a_folder() {

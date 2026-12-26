@@ -81,7 +81,7 @@ pub use repository::TestRepository;
 #[cfg(test)]
 pub(crate) use session::Session;
 #[cfg(test)]
-pub(crate) use staged::ChangedPaths;
+pub(crate) use staged::{ChangedPaths, staged_bytes};
 pub use waiting::{DEADLINE, before_the_deadline};
 #[cfg(test)]
 pub(crate) use worktree_records::branch_checked_out_in;
@@ -227,6 +227,19 @@ pub fn signed_head_shown_in_log(repo: &Repository) -> Oid {
         .unwrap();
 
     signed
+}
+
+/// Writes refs at `target` straight into `packed-refs`, so their names can hold bytes that
+/// are not UTF-8, which neither git2's API nor a macOS file name accepts.
+#[cfg(test)]
+pub(crate) fn pack_refs(repo: &Repository, names: &[&[u8]], target: Oid) {
+    let mut lines = Vec::new();
+    for name in names {
+        lines.extend_from_slice(format!("{target} ").as_bytes());
+        lines.extend_from_slice(name);
+        lines.push(b'\n');
+    }
+    fs::write(repo.path().join("packed-refs"), lines).unwrap();
 }
 
 /// Writes `name` in the working tree and stages nothing.

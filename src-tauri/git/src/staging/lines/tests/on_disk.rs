@@ -5,16 +5,10 @@ use std::path::Path;
 
 use git2::Repository;
 
-pub(super) fn staged_bytes(repo: &Repository, path: &str) -> Vec<u8> {
-    let mut index = repo.index().unwrap();
-    index.read(true).unwrap();
-    let entry = index.get_path(Path::new(path), 0).unwrap();
-
-    repo.find_blob(entry.id).unwrap().content().to_vec()
-}
+use crate::test_repo::staged_bytes;
 
 pub(super) fn staged_text(repo: &Repository, path: &str) -> String {
-    String::from_utf8(staged_bytes(repo, path)).unwrap()
+    String::from_utf8(staged_bytes(repo, path).unwrap()).unwrap()
 }
 
 pub(super) fn staged_mode(repo: &Repository, path: &str) -> String {

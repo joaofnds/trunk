@@ -1,32 +1,17 @@
+mod offers;
+
 use std::fs;
 
-use super::super::{is_available, redo, undo};
+use super::super::{redo, undo};
 use crate::branch;
 use crate::error::Code;
 use crate::git_process::on_path;
-use crate::operation::commit::{self, AmendMessage, NewMessage};
+use crate::operation::commit::{self, AmendMessage};
 use crate::operation::{cherry_pick, rebase};
 use crate::ref_name::RefName;
 use crate::test_repo::histories::{TwoCommits, diverged, two_commits};
 use crate::test_repo::{RemoteCommit, TestRepository, git, stage};
-
-fn is_offered(repository: &TestRepository) -> bool {
-    is_available(&repository.repo()).unwrap()
-}
-
-fn commit_a_file(repository: &TestRepository, name: &str) {
-    stage(&repository.repo(), &[(name, name)]);
-    let message = NewMessage {
-        subject: format!("Add {name}"),
-        body: None,
-    };
-
-    commit::create(&repository.repo(), &message, on_path).unwrap();
-}
-
-fn check_out_feature(repository: &TestRepository) {
-    branch::check_out(&repository.repo(), &"feature".parse().unwrap(), on_path).unwrap();
-}
+use offers::{check_out_feature, commit_a_file, is_offered};
 
 mod is_offered {
     use super::*;

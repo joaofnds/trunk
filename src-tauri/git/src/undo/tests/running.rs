@@ -1,3 +1,5 @@
+mod redos;
+
 use std::fs;
 
 use super::super::{Undo, redo, undo};
@@ -121,16 +123,8 @@ mod an_undo {
 }
 
 mod a_redo {
+    use super::redos::after_an_undo;
     use super::*;
-
-    fn after_an_undo() -> (TestRepository, Undo) {
-        let TwoCommits {
-            repository, second, ..
-        } = two_commits();
-        let undone = undo(&repository.repo(), second, on_path).unwrap();
-
-        (repository, undone)
-    }
 
     #[test]
     fn puts_the_commit_back_on_the_branch() {

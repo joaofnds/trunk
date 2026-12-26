@@ -1,5 +1,4 @@
-use crate::git_process;
-use crate::staging::stage_paths;
+use crate::staging::test_staging::stage_paths;
 use crate::test_repo::{TestRepository, replace_with_a_directory};
 
 /// `item` is a file in HEAD and a folder in the index. Another name comes before it, since
@@ -12,7 +11,7 @@ pub(super) fn with_a_folder_staged_in_a_files_place() -> TestRepository {
         .build();
     let repo = repository.repo();
     replace_with_a_directory(&repo, "item");
-    stage_paths(&repo, &["item", "item/nested"], git_process::on_path).unwrap();
+    stage_paths(&repo, &["item", "item/nested"]).unwrap();
 
     repository
 }

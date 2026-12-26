@@ -1,23 +1,17 @@
+mod batches;
+mod restored_modes;
+
 use super::{DiscardBatch, EmptyParent};
 use crate::diff::hunks_of;
 use crate::error::Code;
 use crate::staging::LineSelection;
 use crate::staging::selected_lines::SelectedLines;
 use crate::test_repo::{commit_files, fixture};
+use batches::{restore_from_index, select};
+use restored_modes::assert_restored_mode;
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
-
-fn select<'a>(repo: &'a git2::Repository, paths: &[&'a str]) -> DiscardBatch<'a> {
-    DiscardBatch::inspect(repo, paths.iter().copied().map(Path::new)).unwrap()
-}
-
-fn restore_from_index(
-    repo: &git2::Repository,
-    paths: &[&str],
-) -> Result<(), crate::error::TrunkError> {
-    select(repo, paths).restore_from_index(paths)
-}
 
 #[test]
 fn a_replacement_during_hunk_publication_reports_a_stale_diff() {
@@ -177,26 +171,6 @@ fn restoring_a_private_file_drops_execute_access_when_the_index_tracks_it() {
 #[test]
 fn restoring_a_private_file_keeps_execute_access_when_git_ignores_it() {
     assert_restored_mode(false, 0o700);
-}
-
-fn assert_restored_mode(track_mode: bool, expected: u32) {
-    let (dir, repo) = fixture();
-    commit_files(&repo, &[("tool", Some("run\n"))]);
-    let tool = dir.path().join("tool");
-    repo.config()
-        .unwrap()
-        .set_bool("core.filemode", track_mode)
-        .unwrap();
-    fs::write(&tool, "draft\n").unwrap();
-    fs::set_permissions(&tool, fs::Permissions::from_mode(0o700)).unwrap();
-
-    restore_from_index(&repo, &["tool"]).unwrap();
-
-    assert_eq!(fs::read(&tool).unwrap(), b"run\n");
-    assert_eq!(
-        fs::metadata(&tool).unwrap().permissions().mode() & 0o777,
-        expected
-    );
 }
 
 #[test]

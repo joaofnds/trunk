@@ -1,7 +1,10 @@
-use git2::Repository;
+mod git_folder;
+mod seeded;
 
 use super::*;
 use crate::status::worktree_dirty;
+use git_folder::{commit_times, loose_object_dirs, opened, pack_files, ref_targets};
+use seeded::every_seed_step;
 
 #[test]
 fn builder_merges_onto_the_commit_just_before_it() {
@@ -25,17 +28,6 @@ fn builder_merges_onto_the_commit_just_before_it() {
         .map(|parent| parent.message().unwrap().to_owned())
         .collect();
     assert_eq!(parents, ["Main work", "Feature work"]);
-}
-
-fn commit_times(directory: &TempDir) -> Vec<i64> {
-    let repo = opened(directory);
-    let mut walk = repo.revwalk().unwrap();
-    walk.push_head().unwrap();
-    let mut times: Vec<i64> = walk
-        .map(|oid| repo.find_commit(oid.unwrap()).unwrap().time().seconds())
-        .collect();
-    times.reverse();
-    times
 }
 
 #[test]
@@ -64,55 +56,6 @@ fn a_pinned_commit_leaves_day_spacing_untouched() {
         .build();
 
     assert_eq!(commit_times(&pinned)[1], commit_times(&spaced)[0]);
-}
-
-fn every_seed_step(builder: &mut RepositoryBuilder) -> &mut RepositoryBuilder {
-    builder
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("feature.txt", "work")
-        .with_commit("Feature work")
-        .checkout("main")
-        .with_file("README.md", "hello again")
-        .with_commit("Main work")
-        .merge("feature")
-        .with_remote("origin")
-        .with_pushed("origin", "main")
-        .with_stash(Some("parked"))
-}
-
-fn loose_object_dirs(directory: &TempDir) -> Vec<String> {
-    std::fs::read_dir(directory.path().join(".git/objects"))
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .filter(|name| name.len() == 2 && name.chars().all(|c| c.is_ascii_hexdigit()))
-        .collect()
-}
-
-fn pack_files(directory: &TempDir) -> usize {
-    std::fs::read_dir(directory.path().join(".git/objects/pack"))
-        .unwrap()
-        .filter(|entry| entry.as_ref().unwrap().path().extension() == Some("pack".as_ref()))
-        .count()
-}
-
-fn ref_targets(directory: &TempDir) -> Vec<(String, git2::Oid)> {
-    let repo = opened(directory);
-    let mut targets: Vec<(String, git2::Oid)> = repo
-        .references()
-        .unwrap()
-        .map(|reference| {
-            let reference = reference.unwrap();
-            (
-                reference.name().unwrap().to_string(),
-                reference.target().unwrap(),
-            )
-        })
-        .collect();
-    targets.sort();
-    targets
 }
 
 #[test]
@@ -218,8 +161,4 @@ fn a_packed_build_refuses_a_merge_that_left_new_content_in_the_index() {
         .with_commit("Main work")
         .with_conflict("feature")
         .build();
-}
-
-fn opened(directory: &TempDir) -> Repository {
-    Repository::open(directory.path()).unwrap()
 }

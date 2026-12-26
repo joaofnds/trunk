@@ -1,0 +1,17 @@
+macro_rules! rejects_invalid_path {
+    ($($name:ident => $path:expr;)*) => {
+        $(
+            #[test]
+            fn $name() {
+                let (_dir, repo) = repo_with_tracked_file("tracked.txt", "ordinary");
+
+                let error =
+                    read_working_tree_file_without_links(&repo, $path).unwrap_err();
+
+                assert_eq!(error.code, Code::NotFound);
+            }
+        )*
+    };
+}
+
+pub(super) use rejects_invalid_path;

@@ -1,25 +1,9 @@
+mod tracked;
+
 use std::fs;
 
-use git2::Repository;
-use tempfile::TempDir;
-
 use super::*;
-use crate::test_repo::RepositoryBuilder;
-
-fn repo_tracking(files: &[(&str, &str)]) -> (TempDir, Repository) {
-    let mut builder = RepositoryBuilder::new();
-    for (path, content) in files {
-        builder.with_file(path, content);
-    }
-    let dir: TempDir = builder.with_commit("initial").build();
-    let repo = Repository::open(dir.path()).unwrap();
-
-    (dir, repo)
-}
-
-fn paths(files: &[TrackedFile]) -> Vec<&str> {
-    files.iter().map(|f| f.path.as_str()).collect()
-}
+use tracked::{paths, repo_tracking};
 
 #[test]
 fn lists_tracked_files_excluding_untracked() {

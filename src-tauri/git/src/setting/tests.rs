@@ -1,6 +1,9 @@
+mod written_configs;
+
 use git2::Config;
 
 use super::boolean;
+use written_configs::written_in;
 
 #[test]
 fn a_boolean_nothing_sets_is_unset() {
@@ -23,11 +26,4 @@ fn a_value_that_is_no_boolean_is_an_error() {
     let config = written_in(&folder, "[core]\n\tfilemode = sometimes\n");
 
     assert!(boolean(&config, "core.filemode").is_err());
-}
-
-fn written_in(folder: &tempfile::TempDir, lines: &str) -> Config {
-    let file = folder.path().join("config");
-    std::fs::write(&file, lines).unwrap();
-
-    Config::open(&file).unwrap()
 }

@@ -1,31 +1,11 @@
+mod commit_texts;
+mod matches;
+
 use super::{CommitText, MatchType, Query};
-use crate::commit_id::CommitId;
-use crate::graph_layout::{GraphCommit, RefLabel, RefType};
+use crate::graph_layout::GraphCommit;
 use crate::test_rows::blank_row;
-
-fn sha() -> CommitId {
-    format!("9f3a0c1d{}", "0".repeat(32)).parse().unwrap()
-}
-
-fn commit<'a>(summary: &'a str, refs: &'a [RefLabel]) -> CommitText<'a> {
-    CommitText {
-        oid: sha(),
-        summary,
-        body: None,
-        author_name: "Ada Lovelace",
-        refs,
-    }
-}
-
-fn branch(short_name: &str) -> RefLabel {
-    RefLabel {
-        name: format!("refs/heads/{short_name}"),
-        short_name: short_name.to_owned(),
-        ref_type: RefType::LocalBranch,
-        is_head: false,
-        color_index: 0,
-    }
-}
+use commit_texts::{branch, commit, sha};
+use matches::matches_cases;
 
 #[test]
 fn a_blank_query_is_no_query() {
@@ -38,17 +18,6 @@ fn a_query_shows_as_typed_without_the_spaces_around_it() {
 
     assert_eq!(query.to_string(), "Fix the Footer");
 }
-
-macro_rules! matches_cases {
-        ($($name:ident: $query:expr, $commit:expr => $expected:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let query = Query::new($query).unwrap();
-
-                assert_eq!(query.matches(&$commit), $expected);
-            }
-        )*};
-    }
 
 matches_cases! {
     a_query_matches_a_commit_whose_sha_starts_with_it_whatever_the_case: "9F3A",

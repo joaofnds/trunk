@@ -1,40 +1,15 @@
-use std::fs;
-#[cfg(unix)]
-use std::path::Path;
+mod partly_staged;
 
-use crate::error::Code;
+use std::fs;
+
 use crate::stash::save_staged;
-use crate::stash::tests::fixture::{newest, stashes};
+use crate::stash::tests::fixture::newest;
 use crate::test_repo::{ChangedPaths, TestRepository, by, commit_index, stage, stage_removal};
+#[cfg(unix)]
+use partly_staged::executable_bits;
+use partly_staged::{assert_refused_naming, committed};
 
 const COMMITTED: &str = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n";
-
-fn committed(content: &str) -> TestRepository {
-    TestRepository::builder()
-        .with_file("file.txt", content)
-        .with_commit("Initial commit")
-        .build()
-}
-
-#[cfg(unix)]
-fn executable_bits(file: &Path) -> u32 {
-    use std::os::unix::fs::PermissionsExt as _;
-
-    file.metadata().unwrap().permissions().mode() & 0o111
-}
-
-fn assert_refused_naming(repository: &TestRepository, file: &str) {
-    let refused = save_staged(&repository.repo(), "wip").unwrap_err();
-
-    assert_eq!(refused.code, Code::CannotSeparateChanges);
-    assert_eq!(
-        refused.message,
-        format!(
-            "Cannot separate staged and unstaged changes in {file}. Commit or discard the unstaged changes to these files, then stash."
-        )
-    );
-    assert_eq!(stashes(repository), []);
-}
 
 #[test]
 fn leaves_the_unstaged_edit_of_another_file() {

@@ -1,26 +1,12 @@
+mod another_writers_stash;
+
 use std::fs;
 
-use git2::Repository;
-
-use super::fixture::{newest, stash_staged, stashes};
+use super::fixture::{newest, stash_staged};
 use crate::stash::{apply, pop, save_staged};
 use crate::test_repo::histories::one_commit;
-use crate::test_repo::{TestRepository, by, stage, unstage_everything};
-
-fn stash_as_another_git(repo: &mut Repository) {
-    stage(repo, &[("saved.txt", "saved.txt")]);
-    repo.stash_save(&by("Leo", 100), "saved meanwhile", None)
-        .unwrap();
-}
-
-fn assert_only_the_stash_saved_meanwhile_is_left(repository: &TestRepository) {
-    let messages: Vec<_> = stashes(repository)
-        .into_iter()
-        .map(|stash| stash.message)
-        .collect();
-
-    assert_eq!(messages, ["On main: saved meanwhile"]);
-}
+use crate::test_repo::{stage, unstage_everything};
+use another_writers_stash::{assert_only_the_stash_saved_meanwhile_is_left, stash_as_another_git};
 
 #[test]
 fn saving_takes_the_file_it_stages_into_the_stash() {

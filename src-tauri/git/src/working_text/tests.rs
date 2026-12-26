@@ -1,56 +1,16 @@
-use std::path::Path;
+mod cleaned_files;
 
-use git2::{ObjectType, Oid, Repository};
+use git2::{ObjectType, Oid};
 
 use super::cleaned;
 use crate::line_origin::Refusal;
 use crate::test_random::SeededRandom;
-use crate::test_repo::{commit_files, fixture, git};
-use crate::working_tree_diff::index_to_working_tree;
-
-fn configure(repo: &Repository, attributes: &str) {
-    let mut config = repo.config().unwrap();
-    config.set_bool("core.autocrlf", false).unwrap();
-    std::fs::write(repo.workdir().unwrap().join(".gitattributes"), attributes).unwrap();
-}
-
-fn git_stored_id(dir: &Path, path: &str) -> Oid {
-    Oid::from_str(&git(dir, &["hash-object", "--", path])).unwrap()
-}
-
-fn cleaned_id(repo: &Repository, path: &str, raw: &[u8]) -> Oid {
-    std::fs::write(repo.workdir().unwrap().join(path), raw).unwrap();
-    let text = cleaned(repo, path, raw).unwrap().unwrap();
-    Oid::hash_object(ObjectType::Blob, &text).unwrap()
-}
-
-/// The id libgit2's working-tree diff reports for `path`, which it fills in only
-/// once the patch loads the file, as the views' patches do.
-fn diff_id(repo: &Repository, path: &str) -> Oid {
-    let diff = index_to_working_tree(repo, &mut git2::DiffOptions::new()).unwrap();
-    let delta = diff
-        .deltas()
-        .position(|delta| delta.new_file().path() == Some(Path::new(path)))
-        .unwrap();
-    let drawn = git2::Patch::from_diff(&diff, delta).unwrap().unwrap();
-    drawn.delta().new_file().id()
-}
+use crate::test_repo::{commit_files, fixture};
+use cleaned_files::{assert_git_stores, cleaned_id, configure, diff_id, git_stored_id, refusal};
 
 /// A committed `f` whose size no fixture shares, so the diff never trusts the
 /// index's stat data over the file's content.
 const TRACKED: &str = "a committed placeholder of its own length\n";
-
-fn assert_git_stores(attributes: &str, raw: &[u8]) {
-    let (dir, repo) = fixture();
-    configure(&repo, attributes);
-    commit_files(&repo, &[("f", Some(TRACKED))]);
-
-    let id = cleaned_id(&repo, "f", raw);
-
-    let context = format!("{attributes:?} over {raw:?}");
-    assert_eq!(id, git_stored_id(dir.path(), "f"), "{context}");
-    assert_eq!(id, diff_id(&repo, "f"), "{context}");
-}
 
 #[test]
 fn stores_crlf_text_with_lf_endings_as_git_does() {
@@ -113,13 +73,6 @@ fn writes_nothing_to_the_object_database() {
     cleaned_id(&repo, "f", b"$Id: x $\r\n");
 
     assert_eq!(objects(), before);
-}
-
-fn refusal(attributes: &str, raw: &[u8]) -> Option<Refusal> {
-    let (_dir, repo) = fixture();
-    configure(&repo, attributes);
-    std::fs::write(repo.workdir().unwrap().join("f"), raw).unwrap();
-    cleaned(&repo, "f", raw).unwrap().err()
 }
 
 #[test]

@@ -1,59 +1,19 @@
 mod ahead_behind;
+mod commits;
 mod remote_branches;
 
-use git2::{Oid, Repository, Signature, StashFlags};
-use tempfile::TempDir;
+use git2::{Oid, StashFlags};
 
 use super::{AheadBehindMemo, Head, LocalBranch, RemoteTrackingBranch, Stash, Tag, list};
 use crate::remote_name::RemoteName;
-use crate::test_repo::{add_to_config, by, commit_files_as, head_commit};
+use crate::test_repo::{add_to_config, pack_refs};
+use commits::{commit_file, fixture_on_main, signature, tag_annotated, tag_tree_of};
 
 const COMMITTED_AT: i64 = 1_700_000_000;
 
-fn signature() -> Signature<'static> {
-    by("Fixture", COMMITTED_AT)
-}
-
-fn commit_file(repo: &Repository, name: &str, contents: &str) -> Oid {
-    commit_files_as(repo, &[(name, Some(contents))], &signature(), name);
-
-    head_commit(repo)
-}
-
-fn tag_annotated(repo: &Repository, name: &str, commit: Oid) {
-    let target = repo.find_object(commit, None).unwrap();
-    repo.tag(name, &target, &signature(), "annotated", false)
-        .unwrap();
-}
-
-fn tag_tree_of(repo: &Repository, name: &str, commit: Oid) {
-    let tree = repo.find_commit(commit).unwrap().tree().unwrap();
-    repo.tag_lightweight(name, tree.as_object(), false).unwrap();
-}
-
-/// Writes refs straight into `packed-refs`, so their names can hold bytes that are
-/// not UTF-8, which neither git2's API nor a macOS file name accepts.
-fn pack_refs(repo: &Repository, names: &[&[u8]], target: Oid) {
-    let mut lines = Vec::new();
-    for name in names {
-        lines.extend_from_slice(format!("{target} ").as_bytes());
-        lines.extend_from_slice(name);
-        lines.push(b'\n');
-    }
-    std::fs::write(repo.path().join("packed-refs"), lines).unwrap();
-}
-
-fn fixture() -> (TempDir, Repository) {
-    let dir = TempDir::new().unwrap();
-    let repo = Repository::init(dir.path()).unwrap();
-    repo.set_head("refs/heads/main").unwrap();
-
-    (dir, repo)
-}
-
 #[test]
 fn lists_local_branches_with_the_checked_out_one_marked() {
-    let (_dir, mut repo) = fixture();
+    let (_dir, mut repo) = fixture_on_main();
     let tip = commit_file(&repo, "a", "1");
     repo.branch("feature", &repo.find_commit(tip).unwrap(), false)
         .unwrap();
@@ -74,7 +34,7 @@ fn lists_local_branches_with_the_checked_out_one_marked() {
 
 #[test]
 fn a_new_repositorys_head_is_its_branch_with_no_commit_yet() {
-    let (_dir, mut repo) = fixture();
+    let (_dir, mut repo) = fixture_on_main();
 
     let refs = list(&mut repo, &AheadBehindMemo::default()).unwrap();
 
@@ -83,7 +43,7 @@ fn a_new_repositorys_head_is_its_branch_with_no_commit_yet() {
 
 #[test]
 fn a_head_on_a_bare_commit_is_detached() {
-    let (_dir, mut repo) = fixture();
+    let (_dir, mut repo) = fixture_on_main();
     let tip = commit_file(&repo, "a", "1");
     repo.set_head_detached(tip).unwrap();
 
@@ -94,7 +54,7 @@ fn a_head_on_a_bare_commit_is_detached() {
 
 #[test]
 fn lists_remote_tracking_branches_under_their_remote_without_its_head_alias() {
-    let (_dir, mut repo) = fixture();
+    let (_dir, mut repo) = fixture_on_main();
     let tip = commit_file(&repo, "a", "1");
     repo.remote("origin", "https://example.invalid/repo.git")
         .unwrap();
@@ -122,7 +82,7 @@ fn lists_remote_tracking_branches_under_their_remote_without_its_head_alias() {
 
 #[test]
 fn lists_tags_at_the_commit_they_peel_to() {
-    let (_dir, mut repo) = fixture();
+    let (_dir, mut repo) = fixture_on_main();
     let tip = commit_file(&repo, "a", "1");
     tag_annotated(&repo, "v1", tip);
 
@@ -140,7 +100,7 @@ fn lists_tags_at_the_commit_they_peel_to() {
 
 #[test]
 fn lists_a_tag_of_a_tree_with_no_commit_to_open() {
-    let (_dir, mut repo) = fixture();
+    let (_dir, mut repo) = fixture_on_main();
     let tip = commit_file(&repo, "a", "1");
     tag_tree_of(&repo, "tree", tip);
 
@@ -151,7 +111,7 @@ fn lists_a_tag_of_a_tree_with_no_commit_to_open() {
 
 #[test]
 fn lists_stashes_newest_first_with_the_commit_each_was_made_on() {
-    let (_dir, mut repo) = fixture();
+    let (_dir, mut repo) = fixture_on_main();
     let base = commit_file(&repo, "a", "1");
     std::fs::write(repo.workdir().unwrap().join("a"), "2").unwrap();
     let older = repo
@@ -183,7 +143,7 @@ const LOSSY: &str = "caf\u{FFFD}";
 
 #[test]
 fn a_branch_whose_name_is_not_utf8_is_listed_with_the_bad_bytes_replaced() {
-    let (_dir, mut repo) = fixture();
+    let (_dir, mut repo) = fixture_on_main();
     let tip = commit_file(&repo, "a", "1");
     pack_refs(&repo, &[b"refs/heads/caf\xe9"], tip);
 
@@ -200,7 +160,7 @@ fn a_branch_whose_name_is_not_utf8_is_listed_with_the_bad_bytes_replaced() {
 
 #[test]
 fn a_remote_tracking_branch_whose_name_is_not_utf8_is_listed_with_the_bad_bytes_replaced() {
-    let (_dir, mut repo) = fixture();
+    let (_dir, mut repo) = fixture_on_main();
     let tip = commit_file(&repo, "a", "1");
     pack_refs(&repo, &[b"refs/remotes/origin/caf\xe9"], tip);
 
@@ -216,7 +176,7 @@ fn a_remote_tracking_branch_whose_name_is_not_utf8_is_listed_with_the_bad_bytes_
 
 #[test]
 fn a_tag_whose_name_is_not_utf8_is_listed_with_the_bad_bytes_replaced() {
-    let (_dir, mut repo) = fixture();
+    let (_dir, mut repo) = fixture_on_main();
     let tip = commit_file(&repo, "a", "1");
     pack_refs(&repo, &[b"refs/tags/caf\xe9"], tip);
 
@@ -230,7 +190,7 @@ fn a_tag_whose_name_is_not_utf8_is_listed_with_the_bad_bytes_replaced() {
 
 #[test]
 fn an_upstream_whose_name_is_not_utf8_is_named_with_the_bad_bytes_replaced() {
-    let (_dir, mut repo) = fixture();
+    let (_dir, mut repo) = fixture_on_main();
     let tip = commit_file(&repo, "a", "1");
     pack_refs(&repo, &[b"refs/remotes/origin/caf\xe9"], tip);
     repo.remote("origin", "https://example.invalid/repo.git")
@@ -247,7 +207,7 @@ fn an_upstream_whose_name_is_not_utf8_is_named_with_the_bad_bytes_replaced() {
 
 #[test]
 fn of_two_branches_whose_names_differ_only_in_bytes_that_are_not_utf8_one_is_head() {
-    let (_dir, mut repo) = fixture();
+    let (_dir, mut repo) = fixture_on_main();
     let tip = commit_file(&repo, "a", "1");
     pack_refs(&repo, &[b"refs/heads/caf\xe8", b"refs/heads/caf\xe9"], tip);
     std::fs::write(repo.path().join("HEAD"), b"ref: refs/heads/caf\xe9\n").unwrap();

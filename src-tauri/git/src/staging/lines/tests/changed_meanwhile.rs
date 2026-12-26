@@ -8,8 +8,7 @@ use super::actions::{stage_hunk_while, unstage_hunk_while};
 use super::hunks::{staged_hunk, unstaged_hunk};
 use super::on_disk::{EXECUTABLE, stage_as_executable, staged_mode, staged_text};
 use crate::error::Code;
-use crate::git_process;
-use crate::staging::stage_paths;
+use crate::staging::test_staging::stage_paths;
 use crate::status::{Change, working_tree};
 use crate::test_repo::{commit_files, conflict, file, fixture, stage};
 
@@ -90,7 +89,7 @@ fn keeps_a_deleted_file_staged_again() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\n"))]);
     fs::remove_file(dir.path().join("a")).unwrap();
-    stage_paths(&repo, &["a"], git_process::on_path).unwrap();
+    stage_paths(&repo, &["a"]).unwrap();
     let shown = staged_hunk(&repo, "a", 0);
     let other_git = Repository::open(dir.path()).unwrap();
 

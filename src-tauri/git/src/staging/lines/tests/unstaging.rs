@@ -1,3 +1,5 @@
+mod rename_cases;
+
 use std::fs;
 
 use super::actions::{unstage_hunk, unstage_hunk_shown_with, unstage_these_lines};
@@ -5,18 +7,19 @@ use super::hunks::{ignoring_whitespace, staged_hunk, staged_hunk_shown_with};
 use super::on_disk::{EXECUTABLE, index_paths, staged_mode, staged_text, write_executable};
 use crate::diff::DiffRequestOptions;
 use crate::error::Code;
-use crate::git_process;
 use crate::shown_hunk::ShownHunk;
-use crate::staging::{LineSelection, stage_paths, unstage_lines, unstage_paths};
+use crate::staging::test_staging::stage_paths;
+use crate::staging::{LineSelection, unstage_lines, unstage_paths};
 use crate::test_lines::numbered;
 use crate::test_repo::{commit_files, fixture, stage, stage_move};
+use rename_cases::{empty_selection_cases, staged_rename_cases};
 
 #[test]
 fn unstaging_a_hunk_unstages_its_lines_alone() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some(&numbered(&[])))]);
     fs::write(dir.path().join("a"), numbered(&[2, 29])).unwrap();
-    stage_paths(&repo, &["a"], git_process::on_path).unwrap();
+    stage_paths(&repo, &["a"]).unwrap();
     let first = staged_hunk(&repo, "a", 0);
 
     unstage_hunk(&repo, "a", &first).unwrap();
@@ -29,7 +32,7 @@ fn unstaging_one_line_of_a_hunk_unstages_that_line_alone() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\ntwo\n"))]);
     fs::write(dir.path().join("a"), "one\ntwo\nthree\nfour\n").unwrap();
-    stage_paths(&repo, &["a"], git_process::on_path).unwrap();
+    stage_paths(&repo, &["a"]).unwrap();
     let only = staged_hunk(&repo, "a", 0);
 
     unstage_these_lines(&repo, "a", &only, &["+four\n"]).unwrap();
@@ -67,7 +70,7 @@ fn unstaging_a_line_added_after_an_unterminated_last_line_keeps_that_line_termin
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\ntwo"))]);
     fs::write(dir.path().join("a"), "one\ntwo\nthree\n").unwrap();
-    stage_paths(&repo, &["a"], git_process::on_path).unwrap();
+    stage_paths(&repo, &["a"]).unwrap();
     let only = staged_hunk(&repo, "a", 0);
 
     unstage_these_lines(&repo, "a", &only, &["+three\n"]).unwrap();
@@ -92,7 +95,7 @@ fn unstaging_a_hunk_of_a_file_unstaged_since_shown_refuses_it() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("hello\n"))]);
     fs::write(dir.path().join("a"), "changed\n").unwrap();
-    stage_paths(&repo, &["a"], git_process::on_path).unwrap();
+    stage_paths(&repo, &["a"]).unwrap();
     let shown = staged_hunk(&repo, "a", 0);
     unstage_paths(&repo, &["a"]).unwrap();
 
@@ -109,11 +112,11 @@ fn unstaging_a_hunk_after_a_line_was_staged_above_it_unstages_that_hunk() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some(&numbered(&[])))]);
     fs::write(dir.path().join("a"), numbered(&[10, 25])).unwrap();
-    stage_paths(&repo, &["a"], git_process::on_path).unwrap();
+    stage_paths(&repo, &["a"]).unwrap();
     let second = staged_hunk(&repo, "a", 1);
     let inserted = format!("inserted\n{}", numbered(&[10, 25]));
     fs::write(dir.path().join("a"), &inserted).unwrap();
-    stage_paths(&repo, &["a"], git_process::on_path).unwrap();
+    stage_paths(&repo, &["a"]).unwrap();
 
     unstage_hunk(&repo, "a", &second).unwrap();
 
@@ -154,59 +157,11 @@ fn reversing_a_rename_cannot_unstage_an_unrelated_child() {
     assert_eq!(index_paths(&repo), ["item/nested", "moved"]);
 }
 
-macro_rules! empty_selection_cases {
-        ($($name:ident: $indices:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let (_dir, repo) = fixture();
-                commit_files(&repo, &[("util", Some(&numbered(&[])))]);
-                stage_move(&repo, "util", "math-util");
-                stage(&repo, &[("math-util", &numbered(&[7]))]);
-                let shown = staged_hunk(&repo, "math-util", 0);
-
-                unstage_lines(
-                    &repo,
-                    b"math-util",
-                    |hunk| ShownHunk::of(&shown).matches(hunk),
-                    LineSelection::Lines(&$indices),
-                    &DiffRequestOptions::default(),
-                )
-                .unwrap();
-
-                assert_eq!(index_paths(&repo), ["math-util"]);
-                assert_eq!(staged_text(&repo, "math-util"), numbered(&[7]));
-            }
-        )*};
-    }
-
 empty_selection_cases! {
     unstaging_no_lines_leaves_a_rename_staged: [],
     unstaging_only_context_leaves_a_rename_staged: [0],
     unstaging_a_missing_line_leaves_a_rename_staged: [u32::MAX],
 }
-
-macro_rules! staged_rename_cases {
-        ($($name:ident: $from:literal -> $to:literal beside $beside:expr, leaves $left:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let (dir, repo) = fixture();
-                let beside: &[&str] = &$beside;
-                let mut committed: Vec<_> =
-                    beside.iter().map(|&name| (name, Some("beside\n"))).collect();
-                let original = numbered(&[]);
-                committed.push(($from, Some(&original)));
-                commit_files(&repo, &committed);
-                stage_move(&repo, $from, $to);
-                stage(&repo, &[($to, &numbered(&[7]))]);
-                let only = staged_hunk(&repo, $to, 0);
-
-                unstage_hunk(&repo, $to, &only).unwrap();
-
-                let left = $left.map(String::from).to_vec();
-                assert_eq!((index_paths(&repo), dir.path().join($to).exists()), (left, true));
-            }
-        )*};
-    }
 
 staged_rename_cases! {
     unstaging_the_hunk_of_a_staged_rename_puts_back_the_file_it_came_from:
@@ -240,7 +195,7 @@ fn unstaging_a_hunk_of_an_executable_keeps_it_executable() {
     write_executable(dir.path(), "run", "one\n");
     commit_files(&repo, &[("run", Some("one\n"))]);
     fs::write(dir.path().join("run"), "one\ntwo\n").unwrap();
-    stage_paths(&repo, &["run"], git_process::on_path).unwrap();
+    stage_paths(&repo, &["run"]).unwrap();
     let only = staged_hunk(&repo, "run", 0);
 
     unstage_hunk(&repo, "run", &only).unwrap();
@@ -268,7 +223,7 @@ fn unstaging_the_hunk_of_a_staged_deletion_stages_the_file_again() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\ntwo\n"))]);
     fs::remove_file(dir.path().join("a")).unwrap();
-    stage_paths(&repo, &["a"], git_process::on_path).unwrap();
+    stage_paths(&repo, &["a"]).unwrap();
     let only = staged_hunk(&repo, "a", 0);
 
     unstage_hunk(&repo, "a", &only).unwrap();
@@ -281,7 +236,7 @@ fn unstaging_a_hunk_that_rewrites_an_unterminated_last_line_unstages_it() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\ntwo"))]);
     fs::write(dir.path().join("a"), "one\nTWO").unwrap();
-    stage_paths(&repo, &["a"], git_process::on_path).unwrap();
+    stage_paths(&repo, &["a"]).unwrap();
     let only = staged_hunk(&repo, "a", 0);
 
     unstage_hunk(&repo, "a", &only).unwrap();

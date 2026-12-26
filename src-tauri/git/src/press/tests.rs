@@ -1,31 +1,11 @@
-use std::ops::RangeInclusive;
+mod presses;
 
 use super::*;
 use crate::test_versions::{
     EXACT, HEAD, IGNORING_WHITESPACE, MERGE_HEAD, head, index, merge_head, span, uncommitted,
     working_tree,
 };
-
-fn steps(press: &Press) -> Vec<UncommittedChange> {
-    press.steps.iter().map(|step| step.change).collect()
-}
-
-fn starts(press: &Press) -> Vec<(String, Option<RangeInclusive<u32>>)> {
-    press
-        .starts
-        .iter()
-        .map(|reached| {
-            (
-                reached.start.commit.to_string(),
-                reached.lines.map(LineSpan::range),
-            )
-        })
-        .collect()
-}
-
-fn at(commit: &str, lines: Option<RangeInclusive<u32>>) -> (String, Option<RangeInclusive<u32>>) {
-    (commit.to_owned(), lines)
-}
+use presses::{at, starts, steps};
 
 #[test]
 fn follows_a_commits_lines_from_that_commit() {

@@ -1,27 +1,19 @@
 //! A file replaced by a link holds one side's lines as text and the other's as the
 //! place it points to, so no single line can go from one to the other.
 
+mod typechanges;
+
 use std::fs;
 use std::path::Path;
-
-use git2::Repository;
-use tempfile::TempDir;
 
 use super::actions::{discard_hunk, stage_hunk, unstage_hunk};
 use super::hunks::{staged_hunk, unstaged_hunk};
 use super::on_disk::staged_mode;
 use crate::error::Code;
-use crate::test_repo::{commit_files, fixture, replace_with_a_link, stage_link};
+use crate::test_repo::{commit_files, fixture, stage_link};
+use typechanges::replaced_by_a_link;
 
 const LINK: &str = "120000";
-
-fn replaced_by_a_link() -> (TempDir, Repository) {
-    let (dir, repo) = fixture();
-    commit_files(&repo, &[("a", Some("one\ntwo\n"))]);
-    replace_with_a_link(&repo, "a", "elsewhere");
-
-    (dir, repo)
-}
 
 #[test]
 fn refuses_to_stage_its_lines() {

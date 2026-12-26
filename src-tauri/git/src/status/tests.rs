@@ -1,3 +1,6 @@
+mod changed_files;
+mod index_flags;
+
 use std::fs;
 
 use super::{Change, ChangedFile, WorkingTree, working_tree};
@@ -5,13 +8,7 @@ use crate::error::Code;
 use crate::test_repo::{
     code, commit_files, conflict, file, fixture, replace_with_a_link, stage, stage_link, stage_move,
 };
-
-fn renamed(from: &str, to: &str) -> ChangedFile {
-    ChangedFile {
-        old_path: Some(from.into()),
-        ..file(to, Change::Renamed)
-    }
-}
+use changed_files::renamed;
 
 #[test]
 fn lists_each_file_on_the_side_it_changed_on() {
@@ -200,15 +197,8 @@ fn a_conflicted_file_is_listed_only_among_the_conflicts() {
 
 mod when_a_sparse_checkout_leaves_a_file_out {
     use super::super::{has_tracked_changes, worktree_dirty};
+    use super::index_flags::sparse;
     use super::*;
-    use crate::test_repo::leave_out;
-
-    fn sparse() -> (tempfile::TempDir, git2::Repository) {
-        let (dir, repo) = fixture();
-        commit_files(&repo, &[("kept", Some("1\n")), ("left-out", Some("1\n"))]);
-        leave_out(&repo, "left-out");
-        (dir, repo)
-    }
 
     #[test]
     fn nothing_is_listed() {
@@ -244,17 +234,8 @@ mod when_a_sparse_checkout_leaves_a_file_out {
 
 mod when_a_file_is_marked_with_intent_to_add {
     use super::super::has_changes;
+    use super::index_flags::marked;
     use super::*;
-    use crate::test_repo::mark_intent_to_add;
-
-    fn marked(name: &str, contents: &str) -> (tempfile::TempDir, git2::Repository) {
-        let (dir, repo) = fixture();
-        commit_files(&repo, &[("kept", Some("1\n"))]);
-        fs::write(dir.path().join(name), contents).unwrap();
-        mark_intent_to_add(&repo, name);
-
-        (dir, repo)
-    }
 
     #[test]
     fn it_is_new_and_not_staged() {

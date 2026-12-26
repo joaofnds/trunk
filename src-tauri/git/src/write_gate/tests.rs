@@ -1,15 +1,9 @@
 use super::*;
-use crate::test_repo::git;
-
-fn repository() -> (tempfile::TempDir, git2::Repository) {
-    let dir = tempfile::tempdir().unwrap();
-    let repo = git2::Repository::init(dir.path()).unwrap();
-    (dir, repo)
-}
+use crate::test_repo::{fixture, git};
 
 #[test]
 fn a_held_repository_reads_what_another_handle_staged_after_this_one_read_the_index() {
-    let (dir, repo) = repository();
+    let (dir, repo) = fixture();
     assert_eq!(repo.index().unwrap().len(), 0);
     std::fs::write(dir.path().join("a.txt"), "a").unwrap();
     let other = git2::Repository::open(dir.path()).unwrap();
@@ -25,7 +19,7 @@ fn a_held_repository_reads_what_another_handle_staged_after_this_one_read_the_in
 #[test]
 #[should_panic(expected = "is already held by this thread")]
 fn holding_a_repository_again_from_inside_its_body_panics() {
-    let (_dir, repo) = repository();
+    let (_dir, repo) = fixture();
 
     let _ = hold(&repo, |repo| hold(repo, |_| Ok(())));
 }
@@ -33,7 +27,7 @@ fn holding_a_repository_again_from_inside_its_body_panics() {
 #[test]
 #[should_panic(expected = "is already held by this thread")]
 fn waiting_for_a_turn_from_inside_a_body_of_the_same_repository_panics() {
-    let (_dir, repo) = repository();
+    let (_dir, repo) = fixture();
 
     let _ = hold(&repo, |repo| {
         let _turn = wait_for_turn(repo);
@@ -43,7 +37,7 @@ fn waiting_for_a_turn_from_inside_a_body_of_the_same_repository_panics() {
 
 #[test]
 fn a_repository_can_be_held_again_after_a_body_panicked() {
-    let (_dir, repo) = repository();
+    let (_dir, repo) = fixture();
     let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         hold(&repo, |_| -> Result<(), TrunkError> {
             panic!("the body failed")
@@ -58,8 +52,8 @@ fn a_repository_can_be_held_again_after_a_body_panicked() {
 
 #[test]
 fn a_body_may_hold_another_repository() {
-    let (_one_dir, one) = repository();
-    let (_two_dir, two) = repository();
+    let (_one_dir, one) = fixture();
+    let (_two_dir, two) = fixture();
 
     let held = hold(&one, |_| hold(&two, |_| Ok("both")));
 
@@ -68,7 +62,7 @@ fn a_body_may_hold_another_repository() {
 
 #[test]
 fn a_git_process_can_be_held_for_on_an_index_libgit2_cannot_read() {
-    let (dir, repo) = repository();
+    let (dir, repo) = fixture();
     std::fs::write(dir.path().join("a.txt"), "a").unwrap();
     git(dir.path(), &["add", "a.txt"]);
     git(dir.path(), &["update-index", "--split-index"]);
@@ -82,7 +76,7 @@ fn a_git_process_can_be_held_for_on_an_index_libgit2_cannot_read() {
 
 #[test]
 fn a_repository_reads_as_held_only_while_a_writer_holds_it() {
-    let (_dir, repo) = repository();
+    let (_dir, repo) = fixture();
     let key = GateKey::of(&repo);
     let before = is_held(&key);
 
@@ -93,7 +87,7 @@ fn a_repository_reads_as_held_only_while_a_writer_holds_it() {
 
 #[test]
 fn a_turn_holds_the_repository_until_it_drops() {
-    let (_dir, repo) = repository();
+    let (_dir, repo) = fixture();
     let key = GateKey::of(&repo);
     let turn = wait_for_turn(&repo);
     let during = is_held(&key);
@@ -105,7 +99,7 @@ fn a_turn_holds_the_repository_until_it_drops() {
 
 #[test]
 fn a_repository_can_be_held_again_once_its_body_returned() {
-    let (_dir, repo) = repository();
+    let (_dir, repo) = fixture();
     hold(&repo, |_| Ok(())).unwrap();
 
     let again = hold(&repo, |_| Ok("again"));
