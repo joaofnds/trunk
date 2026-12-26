@@ -20,15 +20,14 @@ const WINDOWS = {
 	digest: `sha256:${"c".repeat(64)}`,
 };
 
-async function describeRelease(...assets: object[]) {
-	const gh = await FakeGh.releasing({ tagName: "v0.63.0", assets });
-
-	return gh.run(SCRIPT);
-}
-
 describe("nix-release.sh", () => {
 	it("gives each Nix system the file of the latest release and its hash", async () => {
-		const run = await describeRelease(WINDOWS, LINUX, MAC);
+		const gh = await FakeGh.releasing({
+			tagName: "v0.63.0",
+			assets: [WINDOWS, LINUX, MAC],
+		});
+
+		const run = gh.run(SCRIPT);
 
 		expect(run.status).toEqual(0);
 		expect(JSON.parse(run.stdout)).toEqual({
@@ -58,7 +57,9 @@ describe("nix-release.sh", () => {
 		["a hash", [MAC, { ...LINUX, digest: null }], LINUX.name],
 		["a SHA-256 hash", [MAC, { ...LINUX, digest: "sha512:ab" }], LINUX.name],
 	])("refuses a release without %s", async (_, assets, missing) => {
-		const run = await describeRelease(...assets);
+		const gh = await FakeGh.releasing({ tagName: "v0.63.0", assets });
+
+		const run = gh.run(SCRIPT);
 
 		expect(run.status).not.toEqual(0);
 		expect(run.stdout).toEqual("");

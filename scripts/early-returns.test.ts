@@ -3,9 +3,6 @@ import { describe, expect, it } from "vitest";
 import { crowdedEarlyReturns } from "./early-returns.js";
 import { repositoryFiles } from "./repository-files.js";
 
-const crowdedIn = (body: string) =>
-	crowdedEarlyReturns(new Map([["save.ts", `function save() {\n${body}\n}`]]));
-
 describe("crowdedEarlyReturns", () => {
 	it.each([
 		["a return", "if (!open) return;\nwrite();", "if (!open) return;"],
@@ -36,7 +33,11 @@ describe("crowdedEarlyReturns", () => {
 			"if (!open) return;",
 		],
 	])("names %s with code right under it", (_, body, named) => {
-		expect(crowdedIn(body)).toEqual([`save.ts: ${named}`]);
+		const source = `function save() {\n${body}\n}`;
+
+		expect(crowdedEarlyReturns(new Map([["save.ts", source]]))).toEqual([
+			`save.ts: ${named}`,
+		]);
 	});
 
 	it.each([
@@ -46,7 +47,9 @@ describe("crowdedEarlyReturns", () => {
 		["the code goes on after it", "if (!open) close();\nwrite();"],
 		["an else follows it", "if (!open) return;\nelse write();\nclose();"],
 	])("passes one where %s", (_, body) => {
-		expect(crowdedIn(body)).toEqual([]);
+		const source = `function save() {\n${body}\n}`;
+
+		expect(crowdedEarlyReturns(new Map([["save.ts", source]]))).toEqual([]);
 	});
 
 	it("reads the script of a component", () => {

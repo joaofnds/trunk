@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-const startsStatement = (text: string) => /^\t(?:if|for|while) /.test(text);
+const STATEMENT = /^\t(?:if|for|while) /;
 
 describe("unbraced-body.grit", () => {
 	it("flags a body on another line and a chain braced in part", () => {
 		const bad = fixture("unbraced-body-bad.ts");
 
-		expect(lint(["unbraced-body"], bad)).toEqual(
-			errorsWhere(bad, startsStatement),
-		);
+		expect(lint(["unbraced-body"], bad)).toEqual(errorsWhere(bad, STATEMENT));
 	});
 
 	it("passes braces and a body on its statement's own line", () => {

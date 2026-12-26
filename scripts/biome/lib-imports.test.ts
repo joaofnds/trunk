@@ -6,7 +6,7 @@ describe("lib-imports.grit", () => {
 		const bad = fixture("lib-imports-bad.ts");
 
 		expect(lint(["lib-imports"], bad)).toEqual(
-			errorsWhere(bad, (text) => text.includes("/components/")),
+			errorsWhere(bad, /\/components\//),
 		);
 	});
 

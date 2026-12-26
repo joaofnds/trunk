@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-const listsCopy = (text: string) => /^\t\t\[/.test(text);
+const COPY = /^\t\t\[/;
 
 describe("lone-spread.grit", () => {
 	it("flags every array that holds one spread and nothing else", () => {
 		const bad = fixture("lone-spread-bad.ts");
 
-		expect(lint(["lone-spread"], bad)).toEqual(errorsWhere(bad, listsCopy));
+		expect(lint(["lone-spread"], bad)).toEqual(errorsWhere(bad, COPY));
 	});
 
 	it("passes a spread beside another value, in a call or in an object", () => {

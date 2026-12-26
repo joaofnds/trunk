@@ -14,13 +14,14 @@ interface Rule {
 	count(source: string): number;
 }
 
+/** The rules' own test, whose samples hold what each rule counts. */
+const SAMPLES = "scripts/ratchet.test.ts";
+
 const RULES: readonly Rule[] = [
 	{
 		name: "module-mocks",
 		why: "A test that replaces a module keeps passing after that module changes. Run on RepositoryReadHost instead, which fakes only what is behind Tauri.",
-		covers: (path) =>
-			/^(src|tests|scripts)\/.*\.ts$/.test(path) &&
-			path !== "scripts/ratchet.test.ts",
+		covers: (path) => /^(src|tests|scripts)\/.*\.ts$/.test(path),
 		count: moduleMocksIn,
 	},
 	{
@@ -61,8 +62,8 @@ const RULES: readonly Rule[] = [
 	},
 	{
 		name: "test-file-helpers",
-		why: "A helper or a Fake declared in a test file hides its tests and is copied by the next file that needs it. Give it a file of its own in src/__tests__/helpers, tests/app/harness or tests/visual.",
-		covers: (path) => /^(?:src|tests)\/.*\.test\.ts$/.test(path),
+		why: "A helper or a Fake declared in a test file hides its tests and is copied by the next file that needs it. Give it a file of its own in src/__tests__/helpers, tests/app/harness or tests/visual, or beside a script's test.",
+		covers: (path) => /^(?:src|tests|scripts)\/.*\.test\.ts$/.test(path),
 		count: helpersIn,
 	},
 ];
@@ -142,16 +143,13 @@ function opensDescribe(before: string, depth: number): boolean {
 }
 
 export function isTestCode(path: string): boolean {
-	return /^(?:src\/.*(?:\.test\.ts$|__tests__\/.*\.ts$)|tests\/.*\.ts$)/.test(
+	return /^(?:(?:src|scripts)\/.*\.test\.ts$|src\/.*__tests__\/.*\.ts$|tests\/.*\.ts$)/.test(
 		path,
 	);
 }
 
 export function isSource(path: string): boolean {
-	return (
-		/\.(?:rs|ts|js|mjs|svelte|css)$/.test(path) &&
-		path !== "scripts/ratchet.test.ts"
-	);
+	return /\.(?:rs|ts|js|mjs|svelte|css)$/.test(path);
 }
 
 export function breaches(held: Counts, recorded: Counts): string[] {
@@ -192,7 +190,7 @@ function main(): void {
 	const recorded: Record<string, Counts> = JSON.parse(
 		readFileSync("scripts/ratchet.json", "utf8"),
 	);
-	const paths = repositoryFiles();
+	const paths = repositoryFiles().filter((path) => path !== SAMPLES);
 	let failed = false;
 	for (const rule of RULES) {
 		const found = breaches(countHeld(rule, paths), recorded[rule.name] ?? {});

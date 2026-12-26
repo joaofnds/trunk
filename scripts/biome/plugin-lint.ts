@@ -56,13 +56,10 @@ function linted({
 	return component;
 }
 
-export function errorsWhere(
-	file: string,
-	isBad: (text: string) => boolean,
-): Finding[] {
+export function errorsWhere(file: string, bad: RegExp): Finding[] {
 	return readFileSync(file, "utf8")
 		.split("\n")
 		.flatMap((text, i) =>
-			isBad(text) ? [{ severity: "error", line: i + 1 }] : [],
+			bad.test(text) ? [{ severity: "error", line: i + 1 }] : [],
 		);
 }

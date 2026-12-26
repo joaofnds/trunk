@@ -1,21 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { aa, aaa, apart, audit, graphic, type Section } from "./audit.js";
-import { Palette } from "./palette.js";
-
-const PALETTE = new Palette(`
-	--black: oklch(0 0 0);
-	--white: oklch(1 0 0);
-	--gray: oklch(0.56 0 0);
-	--opacity-dimmed: 0.5;
-`);
-
-function outcome(...checks: Section["checks"]) {
-	return audit([{ title: "Chip", checks }], PALETTE);
-}
+import { aa, aaa, apart, graphic } from "./audit.js";
+import { auditChip } from "./chip-audit.js";
 
 describe("audit", () => {
 	it("counts no miss where every pair reaches its target", () => {
-		const { missed, report } = outcome(
+		const { missed, report } = auditChip(
 			aaa("label", { ink: "--white", on: ["--black"] }),
 		);
 
@@ -24,7 +13,7 @@ describe("audit", () => {
 	});
 
 	it("names each pair that misses, under its section", () => {
-		const { missed, report } = outcome(
+		const { missed, report } = auditChip(
 			aaa("label", { ink: "--white", on: ["--black"] }),
 			aaa("faint label", { ink: "--gray", on: ["--black"] }),
 		);
@@ -36,7 +25,7 @@ describe("audit", () => {
 	});
 
 	it("lists the pairs that pass when asked for all", () => {
-		const { report } = outcome(
+		const { report } = auditChip(
 			aaa("label", { ink: "--white", on: ["--black"] }),
 			graphic("dot", { ink: "--gray", on: ["--black"] }),
 		);
@@ -47,7 +36,7 @@ describe("audit", () => {
 	});
 
 	it("measures an ink against every layer painted under it", () => {
-		const { missed } = outcome(
+		const { missed } = auditChip(
 			aaa("on white", { ink: "--white", on: ["--black", "--white"] }),
 		);
 
@@ -57,8 +46,8 @@ describe("audit", () => {
 	it("lets the surface through a translucent ink", () => {
 		const ink = "color-mix(in oklch, var(--white) 50%, transparent)";
 
-		expect(outcome(aa("half", { ink, on: ["--black"] })).report("all")).toBe(
-			outcome(
+		expect(auditChip(aa("half", { ink, on: ["--black"] })).report("all")).toBe(
+			auditChip(
 				aa("half", {
 					ink: "--white",
 					on: ["--black"],
@@ -69,7 +58,7 @@ describe("audit", () => {
 	});
 
 	it("measures how far one stack of fills stands from another", () => {
-		const { report } = outcome(
+		const { report } = auditChip(
 			apart("mark", {
 				fill: ["--black", "--white"],
 				beside: ["--black"],

@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-const opensStatement = (text: string) => /^\t(?:work|try)/.test(text);
+const STATEMENT = /^\t(?:work|try)/;
 
 describe("empty-catch.grit", () => {
 	it("flags every way its bad fixture drops a failure", () => {
 		const bad = fixture("empty-catch-bad.ts");
 
-		expect(lint(["empty-catch"], bad)).toEqual(
-			errorsWhere(bad, opensStatement),
-		);
+		expect(lint(["empty-catch"], bad)).toEqual(errorsWhere(bad, STATEMENT));
 	});
 
 	it("passes its good fixture, which reports a failure, answers it, or says why it can be left", () => {

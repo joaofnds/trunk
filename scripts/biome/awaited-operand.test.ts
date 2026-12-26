@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-const listsOperand = (text: string) => /^\t\t\S/.test(text);
+const OPERAND = /^\t\t\S/;
 
 describe("awaited-operand.grit", () => {
 	it("flags an awaited value that is read, called, negated or combined where it is awaited", () => {
 		const bad = fixture("awaited-operand-bad.ts");
 
-		expect(lint(["awaited-operand"], bad)).toEqual(
-			errorsWhere(bad, listsOperand),
-		);
+		expect(lint(["awaited-operand"], bad)).toEqual(errorsWhere(bad, OPERAND));
 	});
 
 	it("passes an awaited value that is named, or that is the whole condition or branch", () => {

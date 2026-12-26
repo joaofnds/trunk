@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-const listsDraw = (text: string) => /^\t\t\S/.test(text);
+const DRAW = /^\t\t\S/;
 
 describe("page-random.grit", () => {
 	it("flags every way its bad fixture draws at random", () => {
 		const bad = fixture("page-random-bad.ts");
 
-		expect(lint(["page-random"], bad)).toEqual(errorsWhere(bad, listsDraw));
+		expect(lint(["page-random"], bad)).toEqual(errorsWhere(bad, DRAW));
 	});
 
 	it("passes its good fixture, which is handed what it draws from", () => {

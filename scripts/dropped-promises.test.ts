@@ -20,11 +20,10 @@ import { type Draft, save } from "./saving.js";
 
 const { draft }: { draft: Draft } = $props();
 
-function press() {
+$effect(() => {
 	${statement}
-}
-</script>
-<button onclick={press}>Save</button>`,
+});
+</script>`,
 				],
 			]);
 

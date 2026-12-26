@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-const declares = (text: string) => text.startsWith("\tconst ");
+const DECLARATION = /^\tconst /;
 
 describe("one-field-pattern.grit", () => {
 	it("flags a pattern that takes one field or one entry", () => {
 		const bad = fixture("one-field-pattern-bad.ts");
 
 		expect(lint(["one-field-pattern"], bad)).toEqual(
-			errorsWhere(bad, declares),
+			errorsWhere(bad, DECLARATION),
 		);
 	});
 

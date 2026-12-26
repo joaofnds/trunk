@@ -4,7 +4,7 @@ import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
 const PLUGINS = ["color", "type", "length", "motion", "layer"] as const;
 
-const isBadDeclaration = (text: string) => /^\.bad \{ [a-z-]+:/.test(text);
+const BAD_DECLARATION = /^\.bad \{ [a-z-]+:/;
 
 describe.each(PLUGINS)("tokens-%s.grit", (plugin) => {
 	const plugins = [`tokens-${plugin}`];
@@ -12,7 +12,7 @@ describe.each(PLUGINS)("tokens-%s.grit", (plugin) => {
 	it("flags every declaration in its bad fixture as an error", () => {
 		const bad = fixture(`${plugin}-bad.css`);
 
-		expect(lint(plugins, bad)).toEqual(errorsWhere(bad, isBadDeclaration));
+		expect(lint(plugins, bad)).toEqual(errorsWhere(bad, BAD_DECLARATION));
 	});
 
 	it("passes its good fixture", () => {
@@ -33,6 +33,6 @@ describe("inside a component's <style> block", () => {
 				PLUGINS.map((plugin) => `tokens-${plugin}`),
 				component,
 			),
-		).toEqual(errorsWhere(component, isBadDeclaration));
+		).toEqual(errorsWhere(component, BAD_DECLARATION));
 	});
 });

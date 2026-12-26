@@ -5,10 +5,7 @@
  * read the token cannot reach the host, whatever origin it is served from.
  */
 
-export type Invoker = (
-	cmd: string,
-	args: Record<string, unknown>,
-) => Promise<unknown>;
+type Invoker = (cmd: string, args: Record<string, unknown>) => Promise<unknown>;
 
 export interface BridgeEvent {
 	readonly event: string;

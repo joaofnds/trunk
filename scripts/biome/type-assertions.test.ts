@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-const listsClaim = (text: string) => /^\t\t\S/.test(text);
+const CLAIM = /^\t\t\S/;
 
 describe("type-assertions.grit", () => {
 	it("flags every claim its bad fixture makes about a type", () => {
 		const bad = fixture("type-assertions-bad.ts");
 
-		expect(lint(["type-assertions"], bad)).toEqual(
-			errorsWhere(bad, listsClaim),
-		);
+		expect(lint(["type-assertions"], bad)).toEqual(errorsWhere(bad, CLAIM));
 	});
 
 	it("passes a const, a branded type and a value that is tested", () => {

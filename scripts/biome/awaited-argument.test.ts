@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-const awaits = (text: string) => text.includes("await ");
+const AWAIT = /await /;
 
 describe("awaited-argument.grit", () => {
 	it("flags an awaited value that is passed, listed, looped over or written into text", () => {
 		const bad = fixture("awaited-argument-bad.ts");
 
-		expect(lint(["awaited-argument"], bad)).toEqual(errorsWhere(bad, awaits));
+		expect(lint(["awaited-argument"], bad)).toEqual(errorsWhere(bad, AWAIT));
 	});
 
 	it("passes the name of an awaited value", () => {

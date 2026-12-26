@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-const listsRead = (text: string) => /^\t\t\S/.test(text);
+const READ = /^\t\t\S/;
 
 describe("page-clock.grit", () => {
 	it("flags every way its bad fixture reads the page's clock", () => {
 		const bad = fixture("page-clock-bad.ts");
 
-		expect(lint(["page-clock"], bad)).toEqual(errorsWhere(bad, listsRead));
+		expect(lint(["page-clock"], bad)).toEqual(errorsWhere(bad, READ));
 	});
 
 	it("passes its good fixture, which counts on a clock it is handed", () => {

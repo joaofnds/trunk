@@ -34,7 +34,7 @@ interface Measured {
 	readonly met: boolean;
 }
 
-interface Audit {
+export interface Audit {
 	readonly missed: number;
 	report(shown: "all" | "missed"): string;
 }

@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { errorsWhere, fixture, lint } from "./plugin-lint.js";
 
-const takesTexts = (text: string) =>
-	/^\s*(?:export|constructor|readonly).*\(/.test(text);
+const PARAMETERS = /^\s*(?:export|constructor|readonly).*\(/;
 
 describe("swappable-strings.grit", () => {
 	it("flags every way its bad fixture takes two texts side by side", () => {
 		const bad = fixture("swappable-strings-bad.ts");
 
 		expect(lint(["swappable-strings"], bad)).toEqual(
-			errorsWhere(bad, takesTexts),
+			errorsWhere(bad, PARAMETERS),
 		);
 	});
 
