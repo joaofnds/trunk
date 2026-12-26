@@ -93,8 +93,9 @@ $effect(() => {
 });
 </script>
 
+<!-- Any width here changes the code's scroll width. -->
 <div
-	class="row-credit-track"
+	class="sticky ml-auto size-0 self-start"
 	style:right={end}
 	style:line-height={DIFF_ROW_FONT.lineHeight}
 	bind:this={track}
@@ -115,15 +116,6 @@ $effect(() => {
 </div>
 
 <style>
-/* Any width here changes the code's scroll width. */
-.row-credit-track {
-	position: sticky;
-	align-self: flex-start;
-	width: 0;
-	height: 0;
-	margin-left: auto;
-}
-
 /* Hidden by visibility, never display, since it measures its own box. It keeps
    a layer of its own because WebKit, erasing a name drawn on the code's layer,
    leaves dark lines across a selection where a zoomed row ends between two

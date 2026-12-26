@@ -44,6 +44,7 @@ import {
 	ungatedTransitions,
 } from "./__tests__/helpers/markup-guards/ungated-motion.js";
 import { unnamedWidgets } from "./__tests__/helpers/markup-guards/unnamed-widgets.js";
+import { utilityRules } from "./__tests__/helpers/markup-guards/utility-rules.js";
 import {
 	layeredInForeignObjects,
 	type Read,
@@ -104,6 +105,55 @@ describe("markup classes", () => {
 		"%s puts a static value in a stylesheet rule, not a style directive (docs/design-system.md, Guards)",
 		(file) => {
 			expect(staticStyleDirectives(join(root, file))).toEqual([]);
+		},
+	);
+
+	it.each([
+		".box { padding: var(--space-2) 0; }",
+		".box { display: flex; color: var(--color-text); z-index: 2; opacity: 0; }",
+		".box { background: var(--color-bg); box-shadow: var(--shadow-hairline); }",
+		".box { border-bottom: 1px solid var(--color-border); }",
+		".box { flex: 1 1 0; align-items: start; }",
+		".box { font-size: var(--text-small); }",
+	])("finds that utilities say the whole of %s", (rule) => {
+		expect(utilityRules(`<style>${rule}</style>`)).toEqual([".box"]);
+	});
+
+	it.each([
+		".box { display: flex; width: calc(3 * var(--u)); }",
+		".box { border-bottom: 1px dotted var(--color-border); }",
+		".box:hover { display: flex; }",
+		".list > .box { display: flex; }",
+		".box { display: flex; &:hover { display: grid; } }",
+		"@container (width < 10em) { .box { display: none; } }",
+	])("leaves %s, which needs a rule", (rule) => {
+		expect(utilityRules(`<style>${rule}</style>`)).toEqual([]);
+	});
+
+	// Something else on the same element sets the same property: a rule outside a
+	// layer, which a utility loses to, or in `Row` a utility, which it only ties.
+	const SETTLED: Record<string, readonly string[]> = {
+		"components/diff/CodeLine.svelte": [".diff-line-add", ".diff-line-delete"],
+		"components/diff/DiffLineText.svelte": [
+			".word-add",
+			".word-delete",
+			".invisible-char",
+			".trailing-ws",
+		],
+		"components/diff/RenderedBlock.svelte": [".markdown-body"],
+		"components/review/ThreadExcerpt.svelte": [".diff-content"],
+		"components/review/ThreadReplies.svelte": [".thread-reply-text"],
+		"components/review/ThreadRoot.svelte": [
+			".comment-card-text",
+			".comment-card-text-dim",
+		],
+		"lib/ui/Row.svelte": [".row-wrap-actions"],
+	};
+
+	it.each(components)(
+		"%s writes a rule only for what a utility cannot say (docs/design-system.md, Primitives)",
+		(file) => {
+			expect(utilityRules(sourceOf(file))).toEqual(SETTLED[file] ?? []);
 		},
 	);
 
@@ -625,20 +675,18 @@ describe("markup classes", () => {
 		"border-left-color var(--color-diff-add)",
 		"border-left-color var(--color-diff-delete)",
 	];
-	const LINES: Record<string, readonly string[]> = {
-		"components/merge/OutputDecor.svelte": ["border-top var(--color-warning)"],
-	};
 
 	it.each([...components, ...stylesheets])(
 		"%s marks a state across the whole box, never with a bar along one edge (docs/design-system.md, Principles)",
 		(file) => {
 			const source = sourceOf(file);
-			const allowed = [...DIFF_RAILS, ...(LINES[file] ?? [])];
 
 			const offences = [
 				...oneEdgeRules(source),
 				...(file.endsWith(".svelte") ? oneEdgeClasses(source) : []),
-			].filter((offence) => !allowed.some((rail) => offence.startsWith(rail)));
+			].filter(
+				(offence) => !DIFF_RAILS.some((rail) => offence.startsWith(rail)),
+			);
 
 			expect(offences).toEqual([]);
 		},

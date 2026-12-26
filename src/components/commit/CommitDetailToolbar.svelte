@@ -86,7 +86,7 @@ function handlePaneKeydown(e: KeyboardEvent) {
 				onclick={() => goTo(newerOid)}
 				><ChevronUp size={14} /></Button
 			>
-			<span class="pager-pos"
+			<span class="text-caption text-text-subtle tabular-nums"
 				>{`${pager.index} / ${pager.total}${pager.hasMore ? "+" : ""}`}</span
 			>
 			<Button
@@ -110,11 +110,3 @@ function handlePaneKeydown(e: KeyboardEvent) {
 		><X size={14} /></Button
 	>
 </div>
-
-<style>
-.pager-pos {
-	font-size: var(--text-caption);
-	color: var(--color-text-subtle);
-	font-variant-numeric: tabular-nums;
-}
-</style>

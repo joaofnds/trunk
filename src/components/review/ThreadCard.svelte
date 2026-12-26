@@ -134,13 +134,17 @@ async function requestDeleteReply(replyId: ReplyId) {
 </script>
 
 <article
-	class="comment-card comment-card-{variant}"
+	class={[
+		"comment-card flex flex-col overflow-hidden rounded border border-border bg-comment-card-bg font-sans text-callout leading-normal",
+		variant === "inline" && "w-full",
+		rangeLabel !== undefined &&
+			"comment-card-attached rounded-ss-none border-s-2",
+	]}
 	data-thread-id={thread.id}
 	data-range-card={rangeLabel === undefined ? undefined : ""}
 	tabindex="-1"
 	aria-label={rangeLabel}
 	aria-current={focused ? "true" : undefined}
-	class:comment-card-attached={rangeLabel !== undefined}
 	class:comment-card-cursor={focused && cursorShown}
 	onpointerdown={onfocusrequest}
 	onfocusin={(event) => {
@@ -256,28 +260,8 @@ async function requestDeleteReply(replyId: ReplyId) {
 </article>
 
 <style>
-.comment-card {
-	display: flex;
-	flex-direction: column;
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius);
-	background: var(--color-comment-card-bg);
-	overflow: hidden;
-	/* Own the typography so the card renders identically regardless of the
-       host's inherited font: the inline diff host and the review panel pass
-       different defaults. */
-	font-family: var(--font-sans);
-	font-size: var(--text-callout);
-}
 .comment-card:focus {
 	outline: none;
-}
-.comment-card-inline {
-	width: 100%;
-}
-.comment-card-attached {
-	border-inline-start-width: 2px;
-	border-start-start-radius: 0;
 }
 .comment-card-cursor,
 .comment-card-attached:focus-visible {

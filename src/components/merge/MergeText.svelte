@@ -32,6 +32,7 @@ function endsLine(end: number): boolean {
 				<span
 					class="invisible-char relative"
 					class:trailing-ws={segment.isTrailing}
+					class:bg-trailing-ws-bg={segment.isTrailing}
 					data-glyph={segment.glyph[i]}
 					>{whitespace}</span
 				>
@@ -76,9 +77,6 @@ function endsLine(end: number): boolean {
 	position: absolute;
 	content: attr(data-glyph);
 	color: var(--color-invisible);
-}
-.trailing-ws {
-	background-color: var(--color-trailing-ws-bg);
 }
 .trailing-ws::before {
 	color: var(--color-trailing-ws-fg);

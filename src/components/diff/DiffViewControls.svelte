@@ -86,7 +86,10 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 }
 </script>
 
-<fieldset class="controls" aria-label="Diff view controls">
+<fieldset
+	class="controls flex min-w-0 items-center gap-1"
+	aria-label="Diff view controls"
+>
 	{#if markdown}
 		<Button
 			icon
@@ -190,13 +193,6 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 </fieldset>
 
 <style>
-.controls {
-	display: flex;
-	align-items: center;
-	gap: var(--space-1);
-	min-inline-size: 0;
-}
-
 @container diff-toolbar (min-width: 272px) and (max-width: 440px) {
 	.controls {
 		flex-wrap: wrap;

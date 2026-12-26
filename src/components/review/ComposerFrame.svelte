@@ -58,8 +58,14 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 	aria-labelledby={headingId}
 >
 	<header class="composer-header">
-		<span class="composer-preview" id={headingId}>{@render heading()}</span>
-		<p class="composer-landing">
+		<span
+			class="composer-preview flex items-center gap-2 text-callout leading-normal font-medium whitespace-nowrap text-text-strong"
+			id={headingId}
+			>{@render heading()}</span
+		>
+		<p
+			class="composer-landing ml-auto flex min-w-0 items-center gap-2 text-small whitespace-nowrap text-text-subtle"
+		>
 			Lands in
 			{#if landingReviewId}
 				<Badge
@@ -130,30 +136,9 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 	box-shadow: var(--shadow-hairline);
 }
 
-.composer-preview {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-	color: var(--color-text-strong);
-	font-size: var(--text-callout);
-	font-weight: var(--weight-medium);
-	white-space: nowrap;
-}
-
 .footer-composer .composer-preview {
 	min-width: 0;
 	white-space: normal;
 	overflow-wrap: anywhere;
-}
-
-.composer-landing {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-	margin: 0 0 0 auto;
-	min-width: 0;
-	white-space: nowrap;
-	color: var(--color-text-subtle);
-	font-size: var(--text-small);
 }
 </style>

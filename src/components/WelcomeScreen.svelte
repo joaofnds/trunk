@@ -91,7 +91,7 @@ async function handleRemoveRecent(path: string) {
 			{#if error}
 				<div
 					role="alert"
-					class="error-banner w-full rounded px-4 py-2 text-body"
+					class="border border-danger-border bg-danger-bg text-danger w-full rounded px-4 py-2 text-body"
 				>
 					{error}
 				</div>
@@ -164,11 +164,3 @@ async function handleRemoveRecent(path: string) {
 		{/if}
 	</div>
 </div>
-
-<style>
-.error-banner {
-	background: var(--color-danger-bg);
-	border: 1px solid var(--color-danger-border);
-	color: var(--color-danger);
-}
-</style>

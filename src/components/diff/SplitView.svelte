@@ -116,7 +116,12 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 			{#if actionsOn && props.hunks.selectionActions}
 				<!-- On the row rather than in its cell, since a cell clips what
 				     overflows it and the action straddles the line's bottom edge. -->
-				<div class="split-action" class:split-action-old={actionsOn === "Old"}>
+				<div
+					class={[
+						"split-action absolute bottom-0 flex h-0",
+						actionsOn === "Old" ? "left-0 px-4" : "right-0",
+					]}
+				>
 					<SelectionActions
 						commentCount={props.hunks.selectionActions.commentCount}
 						history={props.hunks.selectionActions.history}
@@ -175,16 +180,6 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 }
 
 .split-action {
-	position: absolute;
-	right: 0;
-	bottom: 0;
-	display: flex;
 	width: var(--split-half);
-	height: 0;
-}
-.split-action-old {
-	right: auto;
-	left: 0;
-	padding-inline: var(--space-4);
 }
 </style>

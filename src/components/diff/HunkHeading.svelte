@@ -58,25 +58,10 @@ const scope = $derived(header.slice(range.length).trim());
 		</Button>
 	{/if}
 {/if}
-<span class="hunk-header-text" data-tooltip={header}
+<span
+	class="hunk-header-text min-w-0 flex-1 truncate font-mono text-small text-text"
+	data-tooltip={header}
 	>{range}{#if scope}
-		<span class="scope">{" "}{scope}</span>
+		<span class="ms-1 text-text-muted">{" "}{scope}</span>
 	{/if}</span
 >
-
-<style>
-.hunk-header-text {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	color: var(--color-text);
-	font-size: var(--text-small);
-	font-family: var(--font-mono);
-}
-.scope {
-	color: var(--color-text-muted);
-	margin-inline-start: var(--space-1);
-}
-</style>

@@ -408,7 +408,7 @@ $effect(() => {
 			<GraphSkeleton rows={SKELETON_COUNT} inset />
 		{:else if pages.commits.length === 0 && pages.error}
 			<div
-				class="error-banner m-4 flex items-center justify-between gap-3 rounded px-4 py-3 text-body"
+				class="border border-danger-border bg-danger-bg text-danger m-4 flex items-center justify-between gap-3 rounded px-4 py-3 text-body"
 			>
 				<span class="min-w-0">{pages.error}</span>
 				<Button onclick={() => void pages.loadNext()}>Retry</Button>
@@ -521,10 +521,5 @@ $effect(() => {
 	padding-top: var(--space-2);
 	padding-bottom: var(--space-2);
 	box-sizing: border-box;
-}
-.error-banner {
-	background: var(--color-danger-bg);
-	border: 1px solid var(--color-danger-border);
-	color: var(--color-danger);
 }
 </style>

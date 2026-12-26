@@ -5,7 +5,10 @@ let { lines }: { lines: number } = $props();
 </script>
 
 <div class="rendered-sep flex items-center gap-3 py-3 px-4 bg-bg">
-	<span class="rendered-sep-label">{plural(lines, "line")} hidden</span>
+	<span
+		class="text-small leading-normal tracking-wide whitespace-nowrap text-text-muted"
+		>{plural(lines, "line")} hidden</span
+	>
 </div>
 
 <style>
@@ -15,11 +18,5 @@ let { lines }: { lines: number } = $props();
 	flex: 1;
 	height: 1px;
 	background: var(--color-border);
-}
-.rendered-sep-label {
-	color: var(--color-text-muted);
-	font-size: var(--text-small);
-	letter-spacing: var(--tracking-wide);
-	white-space: nowrap;
 }
 </style>

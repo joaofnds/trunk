@@ -22,7 +22,7 @@ let { marker, origin }: Props = $props();
 			>{marker.count}</span
 		>
 	{:else if origin === "Add" || origin === "Delete"}
-		<span class="change-sign" aria-hidden="true">
+		<span class="flex h-lh items-center self-start" aria-hidden="true">
 			{#if origin === "Add"}
 				<Plus size={12} class="text-diff-add" />
 			{:else}
@@ -42,12 +42,6 @@ let { marker, origin }: Props = $props();
 	align-self: stretch;
 	align-items: center;
 	user-select: none;
-}
-.change-sign {
-	display: flex;
-	align-items: center;
-	align-self: flex-start;
-	height: 1lh;
 }
 .thread-marker {
 	min-width: calc(4 * var(--u));

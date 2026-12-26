@@ -57,6 +57,13 @@ let {
 	hint,
 }: Props = $props();
 
+const BOXES: Record<CommentEditorVariant, string> = {
+	framed: "overflow-hidden rounded shadow-field",
+	fill: "min-h-0 flex-1",
+	flush: "",
+	footer: "@container",
+};
+
 let field = $state<HTMLTextAreaElement | null>(null);
 let previewPane = $state<HTMLElement | null>(null);
 let focused = $state(false);
@@ -123,7 +130,11 @@ function onfocusout(
 </script>
 
 <div
-	class="comment-editor comment-editor-{variant}"
+	class={[
+		"comment-editor flex min-w-0 flex-col bg-bg",
+		`comment-editor-${variant}`,
+		BOXES[variant],
+	]}
 	class:comment-editor-open={open}
 	onfocusin={() => (focused = true)}
 	{onfocusout}
@@ -180,30 +191,8 @@ function onfocusout(
 </div>
 
 <style>
-.comment-editor {
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-	background: var(--color-bg);
-}
-
-.comment-editor-framed {
-	box-shadow: var(--shadow-field);
-	border-radius: var(--radius);
-	overflow: hidden;
-}
-
 .comment-editor-framed:has(:global(textarea:focus)) {
 	box-shadow: var(--shadow-field-focus);
-}
-
-.comment-editor-fill {
-	flex: 1 1 0;
-	min-height: 0;
-}
-
-.comment-editor-footer {
-	container-type: inline-size;
 }
 
 .comment-editor-grow[hidden] {

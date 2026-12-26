@@ -75,8 +75,8 @@ async function saveNote(delivery: Delivery) {
 	style:display={reviewFilter === "none" ? "none" : "flex"}
 	aria-hidden={reviewFilter === "none"}
 >
-	<div class="commit-notes-head">
-		<span class="commit-notes-title">
+	<div class="flex h-bar shrink-0 items-center gap-2 px-3 shadow-hairline">
+		<span class="flex-1 text-callout font-semibold text-text">
 			Notes{#if visibleNotes.length > 0}
 				({visibleNotes.length})
 			{/if}
@@ -143,22 +143,3 @@ async function saveNote(delivery: Delivery) {
 		</ul>
 	{/if}
 </div>
-
-<style>
-.commit-notes-head {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-	height: var(--bar-h);
-	/* The flex column would shrink this bar below the height it declares. */
-	flex-shrink: 0;
-	box-shadow: inset 0 -1px 0 var(--color-border);
-	padding: 0 var(--space-3);
-}
-.commit-notes-title {
-	font-size: var(--text-callout);
-	font-weight: var(--weight-semibold);
-	color: var(--color-text);
-	flex: 1;
-}
-</style>

@@ -10,18 +10,26 @@ interface Props {
 
 let { channel, size = "md" }: Props = $props();
 
+const BOX =
+	"message-avatar inline-flex shrink-0 items-center justify-center select-none";
+const SIZES = { md: "size-5", sm: "size-4" };
+
 const me = reviewer();
 </script>
 
 {#if channel === "agent"}
 	<span
-		class="message-avatar message-avatar-agent message-avatar-{size} inline-flex shrink-0 items-center justify-center rounded font-mono text-caption leading-none font-semibold select-none"
+		class={[
+			BOX,
+			SIZES[size],
+			"message-avatar-agent rounded font-mono text-caption leading-none font-semibold",
+		]}
 		data-tooltip="Agent (via trunk CLI)"
 		>&gt;_</span
 	>
 {:else}
 	<span
-		class="message-avatar message-avatar-{size} inline-flex shrink-0 items-center justify-center rounded-full bg-surface-chip text-text select-none"
+		class={[BOX, SIZES[size], "rounded-full bg-surface-chip text-text"]}
 		data-tooltip="You"
 		>{#if me?.initials}
 			<span class="font-sans text-caption leading-none font-semibold"
@@ -36,14 +44,6 @@ const me = reviewer();
 <style>
 .message-avatar {
 	box-shadow: inset 0 0 0 1px var(--color-border-strong);
-}
-.message-avatar-md {
-	width: calc(5 * var(--u));
-	height: calc(5 * var(--u));
-}
-.message-avatar-sm {
-	width: var(--control-xs-h);
-	height: var(--control-xs-h);
 }
 .message-avatar-agent {
 	color: var(--color-accent-alt);

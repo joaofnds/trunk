@@ -10,15 +10,8 @@ interface Props {
 const { date, children }: Props = $props();
 </script>
 
-<span class="review-meta" {...date === undefined ? {} : exactDate(date)}
+<span
+	class="font-mono text-caption whitespace-nowrap text-text-subtle"
+	{...date === undefined ? {} : exactDate(date)}
 	>{@render children()}</span
 >
-
-<style>
-.review-meta {
-	font-family: var(--font-mono);
-	font-size: var(--text-caption);
-	color: var(--color-text-subtle);
-	white-space: nowrap;
-}
-</style>

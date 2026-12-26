@@ -35,7 +35,12 @@ const INSETS: Record<FoldInset, string> = {
 const label = $derived(`${collapsed ? "Expand" : "Collapse"} ${noun}`);
 </script>
 
-<div class="fold-bar min-w-0 flex-1" class:range-bar={inset === "range"}>
+<div
+	class={[
+		"min-w-0 flex-1 self-stretch",
+		inset === "range" ? "range-bar relative" : "fold-bar grid",
+	]}
+>
 	<HitArea
 		data-fold-hit-area
 		cursor="pointer"
@@ -68,17 +73,11 @@ const label = $derived(`${collapsed ? "Expand" : "Collapse"} ${noun}`);
 
 <style>
 .fold-bar {
-	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	align-self: stretch;
 }
 .fold-bar > :global(*) {
 	grid-area: 1 / 1;
 	min-width: 0;
-}
-.range-bar {
-	position: relative;
-	display: block;
 }
 .range-bar > :global([data-fold-hit-area]) {
 	position: absolute;

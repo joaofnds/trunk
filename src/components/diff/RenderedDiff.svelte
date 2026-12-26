@@ -129,7 +129,7 @@ export function step(direction: 1 | -1) {
 
 <div class="flex h-full flex-col">
 	<div
-		class="rendered-diff"
+		class="rendered-diff @container min-h-0 flex-1 overflow-auto bg-bg"
 		class:wrap={wordWrap}
 		style:--diff-flash-duration={FLASH_DURATION}
 		bind:this={changes.viewport}
@@ -146,7 +146,9 @@ export function step(direction: 1 | -1) {
 				<div class="rendered-nochange">{unchangedNote}</div>
 			{/if}
 			{#if load.state.kind === "error"}
-				<div class="rendered-error">{load.state.message}</div>
+				<div class="p-4 text-body leading-normal text-danger italic"
+					>{load.state.message}</div
+				>
 			{:else if diff && layoutMode === "split"}
 				{@const absent = absentSide(diff.rows)}
 				{#each splitSegments(rows, contentMode, commentRow) as segment, index}
@@ -181,7 +183,10 @@ export function step(direction: 1 | -1) {
 							/>
 						{/each}
 						{#if note}
-							<div class="rendered-fold">{note}</div>
+							<div
+								class="rendered-fold px-4 pb-2 text-small leading-normal tracking-wide text-text-muted italic"
+								>{note}</div
+							>
 						{/if}
 						{#if drawn.row === commentRow}
 							{@render comment()}
@@ -197,14 +202,6 @@ export function step(direction: 1 | -1) {
 </div>
 
 <style>
-.rendered-diff {
-	flex: 1;
-	min-height: 0;
-	container-type: inline-size;
-	overflow: auto;
-	box-sizing: border-box;
-	background: var(--color-bg);
-}
 .rendered-composer {
 	position: sticky;
 	left: 0;
@@ -219,13 +216,6 @@ export function step(direction: 1 | -1) {
 .rendered-diff:not(.wrap) .rendered-content {
 	white-space: nowrap;
 }
-.rendered-fold {
-	padding: 0 var(--space-4) var(--space-2);
-	color: var(--color-text-muted);
-	font-size: var(--text-small);
-	font-style: italic;
-	letter-spacing: var(--tracking-wide);
-}
 .rendered-nochange {
 	padding: var(--space-2) var(--space-4);
 	background: var(--color-surface);
@@ -234,11 +224,5 @@ export function step(direction: 1 | -1) {
 	font-style: italic;
 	text-align: center;
 	border-block-end: 1px solid var(--color-border);
-}
-.rendered-error {
-	padding: var(--space-4);
-	color: var(--color-danger);
-	font-size: var(--text-body);
-	font-style: italic;
 }
 </style>

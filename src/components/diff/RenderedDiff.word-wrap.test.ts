@@ -44,7 +44,9 @@ describe(RenderedDiff, () => {
 			wordWrap: false,
 		});
 
-		const [before, after] = container.querySelectorAll(".split-col-content");
+		const [before, after] = container.querySelectorAll(
+			"[data-prose-selection]",
+		);
 		expect(container.querySelector(".rendered-content")).toHaveClass("w-full");
 		expect(before).toHaveClass("w-max", "min-w-full");
 		expect(after).toHaveClass("w-max", "min-w-full");

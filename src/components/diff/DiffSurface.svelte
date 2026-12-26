@@ -65,9 +65,11 @@ function pointAtRow(index: number, half: string) {
 )}
 	{#if item.kind === "comment"}
 		<div
-			class="pan-pinned"
-			class:comment-row={item.attachedRanges === undefined}
-			class:split={layout.split}
+			class={[
+				"comment-row pan-pinned",
+				item.attachedRanges === undefined &&
+					(layout.split ? "p-2" : "py-2 pr-2 pl-3"),
+			]}
 		>
 			<DiffThreadRow
 				{item}
@@ -173,14 +175,6 @@ function pointAtRow(index: number, half: string) {
 	visibility: hidden;
 	pointer-events: none;
 	z-index: -1;
-}
-
-.comment-row {
-	padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-	box-sizing: border-box;
-}
-.comment-row.split {
-	padding-inline-start: var(--space-2);
 }
 
 .composer-row {

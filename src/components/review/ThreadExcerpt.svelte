@@ -49,7 +49,13 @@ async function toggle(control: HTMLElement) {
 	>
 		<div class="py-1">
 			{#each shown as line, i (i)}
-				<div class="diff-line diff-line-{line.kind}">
+				<div
+					class={[
+						`diff-line diff-line-${line.kind}`,
+						line.kind === "add" && "bg-diff-add-bg",
+						line.kind === "del" && "bg-diff-delete-bg",
+					]}
+				>
 					<span class="diff-number pr-2 text-right text-text-subtle select-none"
 						>{line.number ?? ""}</span
 					>
@@ -90,12 +96,6 @@ async function toggle(control: HTMLElement) {
 .diff-line {
 	display: grid;
 	grid-template-columns: calc(10 * var(--u)) calc(3 * var(--u)) minmax(0, 1fr);
-}
-.diff-line-add {
-	background: var(--color-diff-add-bg);
-}
-.diff-line-del {
-	background: var(--color-diff-delete-bg);
 }
 .diff-line-add .diff-gutter {
 	color: var(--color-diff-add);

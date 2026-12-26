@@ -375,6 +375,15 @@ too, since it can be either. A `role` handed to a component is that component's
 to draw and is not judged. A control drawn there in scoped CSS passes every other
 guard while it drifts from the primitives.
 
+The same test fails a rule on a class alone whose every declaration a utility
+says, because the class then names nothing the utilities would not, and its reader
+has two places to look. What a utility says comes from the CSS Tailwind generates
+over `theme.css`, so a new token brings its utilities under the guard. The test
+lists the rules that stay, each on an element where another rule outside a layer,
+or in `Row` another utility, sets the same property: a utility loses to the first
+and ties with the second. A `text-*` step sets its line height too, so text that
+wraps, or that gives its box its height, names its leading beside the step.
+
 The same test fails a rule in a component's `<style>` outside `src/lib/ui/` that
 reaches through `:global()` into a primitive's `textarea`, `input`, `button` or
 `dialog` and sets how it looks: its color, caret, type, fill, shadow, outline,
@@ -429,10 +438,9 @@ the opposite edge too and so frame the box; one side's border in a state
 color in a `<style>` rule or a stylesheet; and an element whose classes give one
 side a border width and the border a state color. Mark a selected, pressed or
 flagged element across its whole box, with a fill, a tint or a full ring. The
-test lists the one-edge marks that are not a state drawn along a box with
-their reasons: a diff line's add and delete gutter and the rendered-markdown
-rail beside a tint, which keep the change readable in grayscale, and the merge
-output's seam, an element as thin as its rule.
+test lists the one-edge marks that are not a state drawn along a box: a diff
+line's add and delete gutter and the rendered-markdown rail, which stand beside a
+tint and keep the change readable in grayscale.
 
 The same test fails the accent on a hover or a selection: a class whose
 variants include `hover`, `aria-selected`, `aria-pressed`, `aria-current`,

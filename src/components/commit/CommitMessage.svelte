@@ -105,8 +105,14 @@ let bodyClamped = $derived(
 		{@render passage(summary, "summary")}
 	</div>
 	{#if body}
+		<!-- Bodies arrive hard-wrapped at the author's terminal width, and some
+		     carry indented code or lists, so the newlines and the leading spaces are
+		     both content: `pre-wrap` rather than `pre-line`. The cost is that a line
+		     longer than this pane wraps a second time and leaves a short remainder
+		     under it. Narrowing the type and opening the leading keeps that remainder
+		     rare at the widths this panel is actually used at. -->
 		<div
-			class="commit-body"
+			class="commit-body mt-2 font-prose text-callout leading-normal wrap-break-word whitespace-pre-wrap text-text-muted"
 			class:clamped={bodyClamped}
 			data-testid="commit-body"
 			data-clamped={bodyClamped}
@@ -143,24 +149,9 @@ let bodyClamped = $derived(
 	margin-bottom: var(--space-2);
 }
 
-/* Commit body. Clamped to a line count rather than given its own scrollbar:
-     an inline scroll area inside the panel's own scroller is content readers
-     skip past, and it would leave the file list just as far down. */
-.commit-body {
-	font-family: var(--font-prose);
-	font-size: var(--text-callout);
-	color: var(--color-text-muted);
-	line-height: var(--leading-normal);
-	margin-top: var(--space-2);
-	/* Bodies arrive hard-wrapped at the author's terminal width, and some carry
-       indented code or lists, so the newlines and the leading spaces are both
-       content: `pre-wrap` rather than `pre-line`. The cost is that a line longer
-       than this pane wraps a second time and leaves a short remainder under it.
-       Narrowing the type and opening the leading keeps that remainder rare at
-       the widths this panel is actually used at. */
-	white-space: pre-wrap;
-	overflow-wrap: break-word;
-}
+/* Clamped to a line count rather than given its own scrollbar: an inline scroll
+   area inside the panel's own scroller is content readers skip past, and it
+   would leave the file list just as far down. */
 .commit-body.clamped {
 	max-height: calc(
 		var(--body-clamp-lines) *

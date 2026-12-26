@@ -47,8 +47,8 @@ const SHRINK = "chip-truncate min-w-0 flex-1 max-w-max";
 const TONES: Record<ChipTone, string> = {
 	accent: "border-chip-accent-border bg-chip-accent-bg text-accent-strong",
 	neutral: "border-border bg-muted-bg text-text",
-	lane: "chip-lane",
-	"lane-hollow": "chip-lane chip-hollow",
+	lane: "chip-lane chip-lane-tint",
+	"lane-hollow": "chip-lane",
 };
 
 const FACES: Record<ChipTone, string> = {
@@ -97,6 +97,9 @@ const HOVERS: Record<ChipTone, string> = {
 .chip-lane {
 	color: var(--lane);
 	border-color: color-mix(in oklch, var(--lane) 45%, transparent);
+}
+
+.chip-lane-tint {
 	background: color-mix(in oklch, var(--lane) 14%, transparent);
 }
 
@@ -110,10 +113,6 @@ const HOVERS: Record<ChipTone, string> = {
 
 .chip-lane-hover[aria-expanded="false"]:hover {
 	background: color-mix(in oklch, var(--lane) 25%, transparent);
-}
-
-.chip-hollow {
-	background: transparent;
 }
 
 .chip-hollow-hover:hover {

@@ -43,7 +43,15 @@ let {
 	</span>
 {/snippet}
 
-<div class="selection-actions-track" class:safe-end={safeEnd}>
+<!-- Sticky against the scrollport's right edge, so a line wider than the view
+     keeps its action in reach. With no width and no height it changes nothing the
+     row model measured. -->
+<div
+	class={[
+		"ml-auto h-0 self-end",
+		safeEnd ? "safe-end flex w-full justify-end-safe" : "sticky right-4 w-0",
+	]}
+>
 	<div class="selection-actions rounded bg-surface-raised" class:held>
 		<ButtonGroup>
 			{#if commentCount !== null}
@@ -68,17 +76,6 @@ let {
 </div>
 
 <style>
-/* Sticky against the scrollport's right edge, so a line wider than the view
-   keeps its action in reach; with no width and no height it changes nothing
-   the row model measured. */
-.selection-actions-track {
-	position: sticky;
-	right: var(--space-4);
-	align-self: flex-end;
-	width: 0;
-	height: 0;
-	margin-left: auto;
-}
 .selection-actions {
 	position: absolute;
 	right: 0;
@@ -90,12 +87,6 @@ let {
 	user-select: none;
 }
 
-.safe-end {
-	position: static;
-	display: flex;
-	justify-content: safe flex-end;
-	width: 100%;
-}
 .safe-end .selection-actions {
 	position: static;
 	flex: none;

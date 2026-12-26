@@ -71,10 +71,10 @@ function deletePrompt(review: Review): string {
 		class={[
 			"review-item mx-2 rounded transition-colors motion-reduce:transition-none",
 			isShown ? "bg-selected-row" : "hover:bg-hover",
+			renaming.holds(review) ? "items-center" : "items-start",
 		]}
-		class:review-item-renaming={renaming.holds(review)}
 	>
-		<span class="review-item-radio flex pt-2 pl-2">
+		<span class={["flex pl-2", renaming.holds(review) || "pt-2"]}>
 			{#if review.archived}
 				<span
 					class="inline-flex text-text-subtle"
@@ -162,7 +162,7 @@ function deletePrompt(review: Review): string {
 		{#if deleteConfirmingId === review.id}
 			<fieldset
 				aria-label="Delete {reviewTitle(review)}?"
-				class="review-confirm flex flex-col gap-2 m-0 p-2 rounded text-small leading-normal text-text"
+				class="col-span-full mx-2 mb-2 flex flex-col gap-2 rounded border border-danger-border bg-danger-bg p-2 text-small leading-normal text-text"
 			>
 				<p class="m-0">
 					Delete
@@ -255,18 +255,5 @@ function deletePrompt(review: Review): string {
 .review-item {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
-	align-items: start;
-}
-.review-item-renaming {
-	align-items: center;
-}
-.review-item-renaming .review-item-radio {
-	padding-top: 0;
-}
-.review-confirm {
-	grid-column: 1 / -1;
-	margin: 0 var(--space-2) var(--space-2);
-	background: var(--color-danger-bg);
-	border: 1px solid var(--color-danger-border);
 }
 </style>

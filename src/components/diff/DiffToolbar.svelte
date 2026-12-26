@@ -126,7 +126,9 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 				<StatusLetter status={shown.status} />
 			{/if}
 
-			<span class="filename">
+			<span
+				class="flex flex-1 items-baseline gap-1 overflow-hidden text-left text-small text-text"
+			>
 				{#if shown.path !== null}
 					<span
 						class="flex min-w-0"
@@ -276,16 +278,5 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 		grid-template-columns: minmax(16em, 1fr) repeat(3, auto);
 		grid-template-areas: "identity view actions close";
 	}
-}
-
-.filename {
-	flex: 1;
-	overflow: hidden;
-	display: flex;
-	align-items: baseline;
-	gap: var(--space-1);
-	font-size: var(--text-small);
-	color: var(--color-text);
-	text-align: left;
 }
 </style>

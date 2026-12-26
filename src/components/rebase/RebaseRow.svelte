@@ -62,9 +62,9 @@ function press(event: KeyboardEvent) {
 </script>
 
 <div
-	class="rebase-row focus-visible:outline-hidden"
+	class="rebase-row relative grid cursor-grab items-center text-body leading-normal text-text focus-visible:outline-hidden"
 	class:h-row={!match}
-	class:rebase-row-focused={current}
+	class:bg-selected-row={current}
 	class:rebase-row-match={match !== undefined}
 	class:rebase-row-drop={dropped}
 	class:pl-4={squashed}
@@ -149,21 +149,8 @@ function press(event: KeyboardEvent) {
 </div>
 
 <style>
-.rebase-row {
-	position: relative;
-	display: grid;
-	align-items: center;
-	font-size: var(--text-body);
-	color: var(--color-text);
-	cursor: grab;
-}
-
-.rebase-row:hover:not(.rebase-row-focused) {
+.rebase-row:hover:not([aria-selected="true"]) {
 	background: var(--color-hover);
-}
-
-.rebase-row-focused {
-	background: var(--color-selected-row);
 }
 
 .rebase-row-match {

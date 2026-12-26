@@ -28,13 +28,17 @@ let {
 function jumpSide({ before }: SplitRow) {
 	return before ? "before" : "after";
 }
+
+const COLUMN =
+	"split-column overflow-x-auto overscroll-x-none scrollbar-none bg-bg first:border-r first:border-border";
 </script>
 
-<div class="split-columns">
+<div class="split-columns grid grid-cols-2">
 	{#each ["before", "after"] as const as side}
 		{#if side === absentSide}
+			<!-- Outside the rows, so the note cannot stretch the first of them. -->
 			<div
-				class="split-column split-absent"
+				class={[COLUMN, "p-4 text-body leading-normal text-text-muted italic"]}
 				style:grid-row="span {rows.length}"
 			>
 				{#if saysAbsent}
@@ -43,12 +47,12 @@ function jumpSide({ before }: SplitRow) {
 			</div>
 		{:else}
 			<div
-				class="split-column"
+				class={[COLUMN, "shares-rows"]}
 				style:grid-row="span {rows.length}"
 				use:pansTogether
 			>
 				<div
-					class="split-col-content min-w-full"
+					class="shares-rows min-w-full"
 					data-prose-selection
 					class:w-full={wordWrap}
 					class:w-max={!wordWrap}
@@ -80,34 +84,12 @@ function jumpSide({ before }: SplitRow) {
 <style>
 /* Each column scrolls sideways by itself, and both take their rows from this
    grid, so a block stays level with its counterpart. */
-.split-columns {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.split-column,
-.split-col-content {
+.shares-rows {
 	display: grid;
 	grid-template-rows: subgrid;
 	grid-template-columns: minmax(0, 1fr);
 }
-.split-column {
-	overflow-x: auto;
-	overscroll-behavior-x: none;
-	scrollbar-width: none;
-	background: var(--color-bg);
-}
-.split-column:first-child {
-	border-right: 1px solid var(--color-border);
-}
 .split-cell.rendered-phantom {
 	background: var(--color-diff-phantom-bg);
-}
-/* Outside the rows, so the note cannot stretch the first of them. */
-.split-absent {
-	display: block;
-	padding: var(--space-4);
-	color: var(--color-text-muted);
-	font-size: var(--text-body);
-	font-style: italic;
 }
 </style>

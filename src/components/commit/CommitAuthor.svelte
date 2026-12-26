@@ -30,13 +30,17 @@ let {
 let authorDate = $derived(dateTimeLabel(authorTimestamp));
 </script>
 
-<div class="commit-author">
+<div
+	class="border-b border-border px-3 py-2 text-small leading-normal text-text-muted"
+>
 	<div class="flex items-center gap-3">
 		<Avatar name={authorName} size={22} />
 		<div class="names flex-1 flex flex-col min-w-0">
 			<span class="text-text-strong font-semibold">{authorName}</span>
-			<span class="email">{authorEmail}</span>
-			<span class="date" {...exactDate(authorTimestamp)}>{authorDate}</span>
+			<span class="text-text-subtle">{authorEmail}</span>
+			<span class="text-text-subtle" {...exactDate(authorTimestamp)}
+				>{authorDate}</span
+			>
 		</div>
 	</div>
 	{#if parentOids.length > 0 || childOids.length > 0}
@@ -81,21 +85,10 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 </div>
 
 <style>
-.commit-author {
-	padding: var(--space-2) var(--space-3);
-	border-bottom: 1px solid var(--color-border);
-	font-size: var(--text-small);
-	color: var(--color-text-muted);
-}
 .names > span {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-.email,
-.date {
-	color: var(--color-text-subtle);
-	font-size: var(--text-small);
 }
 
 .topo-lbl {

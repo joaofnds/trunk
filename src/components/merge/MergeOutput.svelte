@@ -196,7 +196,7 @@ function reportTyped(
 	/>
 	{#if chooser && chooserTop !== null}
 		<div
-			class="output-chooser"
+			class="absolute right-2 z-1 font-sans"
 			style:top="{chooserTop}px"
 			bind:offsetHeight={chooserHeight}
 		>
@@ -217,11 +217,16 @@ function reportTyped(
 .merge-output > :global(*) {
 	grid-row: 1;
 	grid-column: 1 / -1;
+}
+.merge-output > pre {
 	font: inherit;
-	tab-size: inherit;
+}
+.merge-output > pre,
+.merge-output > :global(textarea) {
 	white-space: pre;
 }
-.merge-output.wrapped > :global(*) {
+.merge-output.wrapped > pre,
+.merge-output.wrapped > :global(textarea) {
 	white-space: break-spaces;
 	word-break: break-all;
 }
@@ -232,17 +237,5 @@ function reportTyped(
 .merge-output.with-gutter > pre,
 .merge-output.with-gutter > :global(textarea) {
 	grid-column: 2;
-}
-/* The text's preserved whitespace would give the markup between the layer's
-   rows a line box of its own and push every row down. */
-.merge-output > :global(.output-decor) {
-	white-space: normal;
-}
-.output-chooser {
-	position: absolute;
-	right: var(--space-2);
-	z-index: 1;
-	font-family: var(--font-sans);
-	white-space: normal;
 }
 </style>

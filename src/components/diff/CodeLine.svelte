@@ -80,11 +80,13 @@ const match = $derived(
 {/snippet}
 
 <!-- The break is unconditional, since a row's height is its columns over the
-     columns a line holds, which is a height only when every line fills up. -->
+     columns a line holds, which is a height only when every line fills up. The
+     code takes every pixel left in the row, so a press anywhere beside a line's
+     text lands on that line. -->
 {#snippet code()}
 	<span
 		class={[
-			"diff-line-content select-text cursor-text",
+			"diff-line-content min-w-0 flex-1 self-stretch cursor-text select-text",
 			layout.view.wrapActive
 				? "whitespace-pre-wrap break-all"
 				: "whitespace-pre break-normal",
@@ -104,7 +106,7 @@ const match = $derived(
 		"diff-line flex items-start px-2 text-diff-text",
 		RAIL[line.origin],
 		half && "split-cell",
-		half === "old" && "split-cell-left",
+		half === "old" && "border-r border-border",
 		mark.selected && "in-selection",
 		mark.first && "selection-first",
 		mark.last && "selection-last",
@@ -199,27 +201,15 @@ const match = $derived(
 	color: var(--color-text-strong);
 }
 
-/* The code fills the rest of the row, every pixel of it, so a press anywhere
-   beside a line's text lands on that line. */
-.diff-line-content {
-	flex: 1 1 0;
-	align-self: stretch;
-	min-width: 0;
-}
-
 /* One half of a split row. `clip` rather than `hidden` so a cell never becomes a
-     scroll container and cannot steal a wheel or be scrolled by focus. */
+     scroll container and cannot steal a wheel or be scrolled by focus. The
+     divider between the halves comes out of the left half's own width, so the
+     right half's ceiling over-reserves by this 1px, which lets the pan reach a
+     pixel past the last character and never stop short of it. */
 .split-cell {
 	flex: none;
 	width: var(--split-half);
 	overflow: clip;
-}
-/* The divider between the halves. Under border-box it comes out of the left
-     half's own width, so the right half's ceiling over-reserves by this 1px,
-     which lets the pan reach a pixel past the last character and never stop
-     short of it. */
-.split-cell-left {
-	border-right: 1px solid var(--color-border);
 }
 
 /* The pan, clamped to this side's own end so a short side stops where its text

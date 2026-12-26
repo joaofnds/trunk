@@ -104,7 +104,7 @@ function showMenu(event: MouseEvent) {
 		oncontextmenu={showMenu}
 		{onauxclick}
 	>
-		<span class="tab-label flex-1 min-w-0 items-baseline gap-1">
+		<span class="tab-label @container flex flex-1 min-w-0 items-baseline gap-1">
 			<span
 				class="tab-text cut"
 				class:short={label.letters.length <= SHORTEST_CUT}
@@ -142,7 +142,7 @@ function showMenu(event: MouseEvent) {
 					<span class="dirty-dot"></span>
 				{/if}
 				{#if !cut}
-					<span class="tab-close inline-flex">
+					<span class="tab-close inline-flex opacity-0">
 						<Button
 							icon
 							size="xs"
@@ -196,11 +196,6 @@ function showMenu(event: MouseEvent) {
 	font-weight: var(--weight-medium);
 	background: var(--color-surface-chip);
 	box-shadow: inset 0 0 0 1px var(--color-border-strong);
-}
-
-.tab-label {
-	display: flex;
-	container-type: inline-size;
 }
 
 @container (min-width: 9em) {
@@ -283,9 +278,6 @@ function showMenu(event: MouseEvent) {
 /* Opacity hides a resting close so a screen reader still finds it. The focus test is
    global because the focusable buttons belong to the primitives, which this
    component's scoped class never reaches. */
-.tab-close {
-	opacity: 0;
-}
 
 .tab-item:is(.active, :hover, :has(:global(:focus-visible))) .tab-close {
 	opacity: 1;

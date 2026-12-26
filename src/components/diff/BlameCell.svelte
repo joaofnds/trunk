@@ -57,11 +57,11 @@ const named = $derived(
 {#snippet run(change: LineAuthor)}
 	{@const passedOver = change.credit === "passed_over_ignored"}
 	{#if named || passedOver}
-		<span class="blame-label" class:alone={names === "disc"}>
+		<span class="blame-label" class:justify-center={names === "disc"}>
 			{#if named}
 				<Avatar name={change.name} size={16} tone="author" />
 				{#if names === "full"}
-					<span class="blame-name">{change.name}</span>
+					<span class="mr-auto min-w-0 truncate text-text">{change.name}</span>
 				{/if}
 				{#if names === "full" || (names === "dated" && !passedOver)}
 					<span class="blame-age flex-none ml-auto text-text-muted"
@@ -89,7 +89,7 @@ const named = $derived(
 })}
 	<span
 		class="blame-label"
-		class:alone={names === "disc"}
+		class:justify-center={names === "disc"}
 		data-tooltip={detail}
 		data-tooltip-shows="at-once"
 	>
@@ -100,7 +100,12 @@ const named = $derived(
 				><CircleSlash size={12} aria-hidden="true" /></span
 			>
 		{/if}
-		<span class={names === "full" ? "blame-note" : "sr-only"}>{text}</span>
+		<span
+			class={names === "full"
+				? "mr-auto min-w-0 truncate text-text-muted"
+				: "sr-only"}
+			>{text}</span
+		>
 	</span>
 {/snippet}
 
@@ -112,7 +117,8 @@ const named = $derived(
 		(cell.kind === "refused" && cell.starts)}
 	class:pointed
 	class:passed-by={passedBy}
-	class:ruled={names !== "disc"}
+	class:border-r={names !== "disc"}
+	class:border-border={names !== "disc"}
 	style:--author={color === undefined ? undefined : `var(--author-${color})`}
 	style:width
 	style:line-height={DIFF_ROW_FONT.lineHeight}
@@ -161,9 +167,6 @@ const named = $derived(
 	user-select: none;
 	transition: background-color var(--duration-fast) var(--ease-standard);
 }
-.ruled {
-	border-right: 1px solid var(--color-border);
-}
 .run-start {
 	box-shadow: inset 0 1px 0 var(--color-border);
 }
@@ -180,20 +183,6 @@ const named = $derived(
 	font-size: var(--text-small);
 	white-space: nowrap;
 	transition: opacity var(--duration-fast) var(--ease-standard);
-}
-.alone {
-	justify-content: center;
-}
-.blame-name,
-.blame-note {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	min-width: 0;
-	margin-right: auto;
-	color: var(--color-text);
-}
-.blame-note {
-	color: var(--color-text-muted);
 }
 .blame-age + .blame-mark {
 	margin-left: 0;

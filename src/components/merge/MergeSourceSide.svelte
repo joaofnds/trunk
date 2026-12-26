@@ -114,7 +114,7 @@ function hiddenLabel(count: number): string {
 			<span class="take-all-text"
 				>Take All<span class="take-side-name">{` ${name.short}`}</span></span
 			>
-			<span class="take-all-icon"><CheckCheck size={14} /></span>
+			<span class="take-all-icon hidden"><CheckCheck size={14} /></span>
 		</Button>
 	</div>
 {/snippet}
@@ -228,7 +228,7 @@ function hiddenLabel(count: number): string {
 <section
 	class={[
 		side === "ours" ? "current-side border-r border-border" : "incoming-side",
-		"flex-1 flex flex-col min-w-0 min-h-0",
+		"@container flex min-h-0 min-w-0 flex-1 flex-col",
 	]}
 	aria-label={name.long}
 >
@@ -300,17 +300,10 @@ function hiddenLabel(count: number): string {
 	box-shadow: inset 4px 0 var(--merge-source);
 }
 
-.current-side,
-.incoming-side {
-	container-type: inline-size;
-}
 @container (max-width: 13rem) {
 	.take-side-name {
 		display: none;
 	}
-}
-.take-all-icon {
-	display: none;
 }
 @container merge-sources (max-width: 20rem) {
 	.take-all-text {

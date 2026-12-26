@@ -115,7 +115,7 @@ export function revealSearchRow(
 
 {#snippet itemAt(index: number)}
 	{@const edge = rangeEdgeAt(index, range.threadId)}
-	<div class="diff-item" class:range-edge-row={edge !== undefined}>
+	<div class="diff-item contents" class:range-edge-row={edge !== undefined}>
 		{@render renderItem(items[index], index, range.threadId)}
 		{#if edge}
 			<div
@@ -224,9 +224,6 @@ export function revealSearchRow(
 <style>
 /* Overlay the marker in the existing gutter without changing a row's height,
    text layout, or horizontal pan. The card begins at the same gutter inset. */
-.diff-item {
-	display: contents;
-}
 .diff-item.range-edge-row {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);

@@ -21,16 +21,6 @@ const recovery = new PushRecovery(getScheduler(), {
 });
 const shown = $derived(recovery.shown);
 </script>
-
-<style>
-.recovery-text {
-	font-size: var(--text-callout);
-	color: var(--color-text);
-	flex: 1;
-	min-width: 0;
-}
-</style>
-
 {#if shown}
 	<div
 		class="recovery-surface shrink-0 min-h-banded-lg py-1 px-3 shadow-hairline bg-banner-warning-bg"
@@ -39,14 +29,16 @@ const shown = $derived(recovery.shown);
 		<div class="flex items-center gap-2">
 			{#if shown.kind === "message"}
 				<span
-					class="recovery-text max-h-dropdown-max overflow-y-auto whitespace-pre-line wrap-anywhere"
+					class="recovery-text min-w-0 flex-1 text-callout leading-normal text-text max-h-dropdown-max overflow-y-auto whitespace-pre-line wrap-anywhere"
 					>{shown.text}</span
 				>
 				<div class="flex shrink-0 gap-1">
 					<Button size="sm" onclick={() => recovery.dismiss()}>Dismiss</Button>
 				</div>
 			{:else if shown.kind === "diverged"}
-				<span class="recovery-text">
+				<span
+					class="recovery-text min-w-0 flex-1 text-callout leading-normal text-text"
+				>
 					Push to <strong>{shown.remote}</strong> rejected because
 					<strong>{shown.branch}</strong>
 					has diverged from the remote.
@@ -74,7 +66,9 @@ const shown = $derived(recovery.shown);
 					>
 				</div>
 			{:else if shown.kind === "publish"}
-				<span class="recovery-text">
+				<span
+					class="recovery-text min-w-0 flex-1 text-callout leading-normal text-text"
+				>
 					<strong>{shown.branch}</strong> does not track a branch on
 					<strong>{shown.remote}</strong> yet.
 				</span>
@@ -94,7 +88,9 @@ const shown = $derived(recovery.shown);
 					>
 				</div>
 			{:else}
-				<span class="recovery-text">
+				<span
+					class="recovery-text min-w-0 flex-1 text-callout leading-normal text-text"
+				>
 					Force push to <strong>{shown.remote}</strong> refused because
 					<strong>{shown.branch}</strong>
 					has remote commits you haven&rsquo;t integrated. Pull to include them,

@@ -188,7 +188,7 @@ const BLAME: Section = {
 		])
 		.concat(
 			[
-				{ part: "name", ink: blame.rule(".blame-name").valueOf("color") },
+				{ part: "name", ink: "--color-text" },
 				{ part: "age", ink: "--color-text-muted" },
 			].map(({ part, ink }) =>
 				aa(`${part} while another author is pointed at`, {

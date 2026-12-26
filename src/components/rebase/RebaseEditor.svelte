@@ -223,7 +223,11 @@ function reorderable(node: HTMLElement) {
 						onmove={(direction) => move(index, index + direction)}
 					/>
 					{#if problem !== null}
-						<div class="problem" id={problemId} aria-hidden="true">
+						<div
+							class="bg-danger-bg-subtle px-3 py-1 text-small leading-normal text-danger"
+							id={problemId}
+							aria-hidden="true"
+						>
 							{problem}
 						</div>
 					{/if}
@@ -275,12 +279,5 @@ function reorderable(node: HTMLElement) {
 	left: calc(12 * var(--u));
 	right: calc(12 * var(--u));
 	z-index: var(--layer-pane);
-}
-
-.problem {
-	background: var(--color-danger-bg-subtle);
-	padding: var(--space-1) var(--space-3);
-	font-size: var(--text-small);
-	color: var(--color-danger);
 }
 </style>

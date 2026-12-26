@@ -15,7 +15,10 @@ let { lines, seams, scrollTop }: Props = $props();
 const numbered = $derived(lines.painted !== null);
 </script>
 
-<div aria-hidden="true" class="output-decor pointer-events-none select-none">
+<div
+	aria-hidden="true"
+	class="pointer-events-none overflow-hidden pt-1 select-none"
+>
 	<div class="relative" style:transform="translateY({-scrollTop}px)">
 		{#each lines.heights as height, i}
 			{@const source = lines.sources?.[i] ?? null}
@@ -40,7 +43,7 @@ const numbered = $derived(lines.painted !== null);
 		{/each}
 		{#each seams as seam (seam.region)}
 			<div
-				class="seam"
+				class="seam absolute right-0 left-0 h-px bg-warning"
 				class:past-gutter={numbered}
 				data-seam={seam.region}
 				style:top="{lines.seamTops.get(seam.region)}px"
@@ -50,10 +53,6 @@ const numbered = $derived(lines.painted !== null);
 </div>
 
 <style>
-.output-decor {
-	overflow: hidden;
-	padding-block-start: var(--space-1);
-}
 .gutter {
 	width: var(--output-gutter);
 	flex: none;
@@ -81,12 +80,6 @@ const numbered = $derived(lines.painted !== null);
 .from-current .gutter,
 .from-incoming .gutter {
 	box-shadow: inset 4px 0 var(--output-source);
-}
-.seam {
-	position: absolute;
-	left: 0;
-	right: 0;
-	border-top: 1px solid var(--color-warning);
 }
 .seam.past-gutter {
 	left: var(--output-gutter);
