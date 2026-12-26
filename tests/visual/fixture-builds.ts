@@ -5,6 +5,10 @@ import { ROOT } from "./server.js";
 
 const DEFAULT_FIXTURES = "src-tauri/target/debug/fixtures";
 
+export function fixturesBinary(): string {
+	return process.env.TRUNK_FIXTURES ?? join(ROOT, DEFAULT_FIXTURES);
+}
+
 /** Every build's process exits before this returns. When one fails or the
  *  builds are stopped, their directory is deleted then, without waiting for
  *  the pages, so a teardown that vitest also gives up on leaves none behind. */
@@ -13,10 +17,13 @@ export async function buildFixtures(
 	cases: readonly string[],
 	stopped: AbortSignal,
 ): Promise<void> {
-	const binary = process.env.TRUNK_FIXTURES ?? join(ROOT, DEFAULT_FIXTURES);
 	const builds = await Promise.allSettled(
 		cases.map((fixtureCase) =>
-			buildCase(binary, ["build", fixtureCase, "--out", out], stopped),
+			buildCase(
+				fixturesBinary(),
+				["build", fixtureCase, "--out", out],
+				stopped,
+			),
 		),
 	);
 	const failures = builds
