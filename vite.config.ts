@@ -8,9 +8,6 @@ import tailwindcss from "@tailwindcss/postcss";
 import { svelteTesting } from "@testing-library/svelte/vite";
 import { defineConfig, type Plugin } from "vite";
 
-// @ts-expect-error process is a nodejs global
-const host = process.env.TAURI_DEV_HOST;
-
 const macOSBundle = env.TAURI_ENV_PLATFORM === "darwin";
 const classicStartup: Plugin = {
 	name: "classic-startup",
@@ -80,7 +77,7 @@ export default defineConfig({
 					},
 				},
 			}
-		: undefined,
+		: {},
 	css: {
 		postcss: {
 			// Scan only the frontend tree for class candidates, since the repo root
@@ -96,8 +93,6 @@ export default defineConfig({
 	server: {
 		port: 1420,
 		strictPort: true,
-		host: host || false,
-		hmr: host ? { protocol: "ws", host, port: 1421 } : undefined,
 		watch: {
 			ignored: ["**/src-tauri/**", "**/.boris/**"],
 		},

@@ -238,7 +238,7 @@ repository, feeding the golden suites. `src-tauri/git/graph-corpus/rule-inputs/`
 golden and an export for everything under `inputs/`, and a rule input has neither.
 
 Both sit deliberately outside `src-tauri/git/graph-corpus/goldens/`: an input is a fixture change, not a
-golden acceptance, and `scripts/graph-accept.sh` fingerprints that directory whole.
+golden acceptance, and `scripts/graph-accept.sh` records every file that changes in that directory.
 
 **Fidelity check**: `just graph-fidelity`: rebuilds every named-rule shape, re-runs
 `graph::capture`, and byte-compares against the committed rule input. A migrated test never
