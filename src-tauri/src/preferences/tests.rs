@@ -1,8 +1,15 @@
+#[cfg(unix)]
+mod folder_modes;
+mod tab_saves;
+
 use serde_json::json;
 use tempfile::TempDir;
 
 use super::tab_session::{ACTIVE_TAB_ID, OPEN_TABS};
 use super::*;
+#[cfg(unix)]
+use folder_modes::set_dir_mode;
+use tab_saves::save;
 
 #[test]
 fn get_on_an_empty_dir_returns_none_without_creating_a_file() {
@@ -94,12 +101,6 @@ fn quarantines_an_unparseable_file_and_proceeds_empty() {
 }
 
 #[cfg(unix)]
-fn set_dir_mode(dir: &Path, mode: u32) {
-    use std::os::unix::fs::PermissionsExt;
-    fs::set_permissions(dir, fs::Permissions::from_mode(mode)).unwrap();
-}
-
-#[cfg(unix)]
 #[test]
 fn an_unreadable_file_reports_an_error_instead_of_serving_an_empty_map() {
     use std::os::unix::fs::PermissionsExt;
@@ -147,16 +148,6 @@ fn a_failed_write_keeps_serving_the_previously_persisted_value() {
     assert!(result.is_err());
     let got = state.get(dir.path(), "zoom_level").unwrap();
     assert_eq!(got, Some(json!(1.0)));
-}
-
-fn save(writer: u64, revision: u64, tabs: Value, active_tab_id: String) -> TabSave {
-    TabSave {
-        writer,
-        revision,
-        tabs,
-        tab_groups: json!({ "groups": [] }),
-        active_tab_id,
-    }
 }
 
 #[cfg(unix)]

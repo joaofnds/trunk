@@ -1,3 +1,5 @@
+mod checks;
+
 use super::*;
 use crate::updates::fixture::{
     PersistenceFixture, downloaded, offering_app, offline, prepared_app, updating_app,
@@ -197,28 +199,9 @@ fn a_check_that_ends_once_saved_data_failed_to_open_leaves_recovery_in_place() {
 }
 
 mod when_the_feed_cannot_serve_a_copy_that_installs_updates {
+    use super::checks::{check_after, copy_without_an_offer};
     use super::*;
     use crate::updates::fixture::offered_update;
-
-    const NEWER: &[u8] = br#"{"tag_name":"v999.0.0","draft":false,"prerelease":false}"#;
-
-    fn copy_without_an_offer() -> tauri::App<tauri::test::MockRuntime> {
-        let app = updating_app();
-        UpdateState::of(app.handle()).target = Some(Target::MacAppleSilicon);
-
-        app
-    }
-
-    fn check_after(
-        app: &tauri::App<tauri::test::MockRuntime>,
-        refusal: TrunkError,
-    ) -> Result<UpdateStatus, TrunkError> {
-        tauri::async_runtime::block_on(check_with_sources(
-            app.handle().clone(),
-            |_| async { Ok(NEWER.to_vec()) },
-            |_, _, _| async { Err(refusal) },
-        ))
-    }
 
     #[test]
     fn it_hears_of_the_release_and_installs_it_by_hand() {

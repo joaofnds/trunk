@@ -1,18 +1,17 @@
 mod invalid_paths;
-mod tracked_files;
 
 use super::*;
+use crate::test_repo::fixture_with_a_staged_file;
 use invalid_paths::rejects_invalid_path;
 use std::fs;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
 use tempfile::TempDir;
-use tracked_files::repo_with_tracked_file;
 
 #[test]
 fn a_later_edit_above_a_hunk_cannot_supply_its_syntax_context() {
-    let (dir, repo) = repo_with_tracked_file("main.rs", "// old\nlet x = 1;\n");
+    let (dir, repo) = fixture_with_a_staged_file("main.rs", "// old\nlet x = 1;\n");
     let expected = repo
         .index()
         .unwrap()
@@ -26,7 +25,7 @@ fn a_later_edit_above_a_hunk_cannot_supply_its_syntax_context() {
 
 #[test]
 fn no_link_read_returns_nested_regular_file_bytes() {
-    let (_dir, repo) = repo_with_tracked_file("nested/file.txt", "ordinary");
+    let (_dir, repo) = fixture_with_a_staged_file("nested/file.txt", "ordinary");
 
     let file = read_working_tree_file_without_links(&repo, "nested/file.txt").unwrap();
 
@@ -35,7 +34,7 @@ fn no_link_read_returns_nested_regular_file_bytes() {
 
 #[test]
 fn raw_read_returns_the_bytes_of_a_file_with_a_nul() {
-    let (_dir, repo) = repo_with_tracked_file("data.bin", "a\0b");
+    let (_dir, repo) = fixture_with_a_staged_file("data.bin", "a\0b");
 
     let read = read_working_tree_bytes_without_links(&repo, "data.bin", 3).unwrap();
 
@@ -44,7 +43,7 @@ fn raw_read_returns_the_bytes_of_a_file_with_a_nul() {
 
 #[test]
 fn raw_read_stops_at_a_file_over_the_limit() {
-    let (_dir, repo) = repo_with_tracked_file("big.txt", "abcd");
+    let (_dir, repo) = fixture_with_a_staged_file("big.txt", "abcd");
 
     let read = read_working_tree_bytes_without_links(&repo, "big.txt", 3).unwrap();
 
@@ -53,7 +52,7 @@ fn raw_read_stops_at_a_file_over_the_limit() {
 
 #[test]
 fn raw_read_reports_a_final_symlink_without_following_it() {
-    let (dir, repo) = repo_with_tracked_file("target.txt", "DUMMY_SECRET");
+    let (dir, repo) = fixture_with_a_staged_file("target.txt", "DUMMY_SECRET");
     std::os::unix::fs::symlink("target.txt", dir.path().join("link.txt")).unwrap();
 
     let read = read_working_tree_bytes_without_links(&repo, "link.txt", 64).unwrap();
@@ -73,7 +72,7 @@ fn no_link_read_preserves_the_bare_repo_error() {
 
 #[test]
 fn no_link_read_refuses_a_final_symlink() {
-    let (dir, repo) = repo_with_tracked_file("target.txt", "DUMMY_SECRET");
+    let (dir, repo) = fixture_with_a_staged_file("target.txt", "DUMMY_SECRET");
     std::os::unix::fs::symlink("target.txt", dir.path().join("link.txt")).unwrap();
 
     let error = read_working_tree_file_without_links(&repo, "link.txt").unwrap_err();
@@ -84,7 +83,7 @@ fn no_link_read_refuses_a_final_symlink() {
 
 #[test]
 fn no_link_read_refuses_a_symlinked_parent() {
-    let (dir, repo) = repo_with_tracked_file("protected/secret.txt", "DUMMY_SECRET");
+    let (dir, repo) = fixture_with_a_staged_file("protected/secret.txt", "DUMMY_SECRET");
     std::os::unix::fs::symlink("protected", dir.path().join("alias")).unwrap();
 
     let error = read_working_tree_file_without_links(&repo, "alias/secret.txt").unwrap_err();
@@ -95,7 +94,7 @@ fn no_link_read_refuses_a_symlinked_parent() {
 
 #[test]
 fn no_link_read_reports_a_directory_as_not_found() {
-    let (dir, repo) = repo_with_tracked_file("tracked.txt", "ordinary");
+    let (dir, repo) = fixture_with_a_staged_file("tracked.txt", "ordinary");
     fs::create_dir(dir.path().join("directory")).unwrap();
 
     let error = read_working_tree_file_without_links(&repo, "directory").unwrap_err();
@@ -105,7 +104,7 @@ fn no_link_read_reports_a_directory_as_not_found() {
 
 #[test]
 fn no_link_read_reports_permission_denied_as_io_error() {
-    let (dir, repo) = repo_with_tracked_file("private.txt", "ordinary");
+    let (dir, repo) = fixture_with_a_staged_file("private.txt", "ordinary");
     let path = dir.path().join("private.txt");
     let original = fs::metadata(&path).unwrap().permissions();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o0)).unwrap();
@@ -118,7 +117,7 @@ fn no_link_read_reports_permission_denied_as_io_error() {
 
 #[test]
 fn no_link_read_reports_a_fifo_as_not_found() {
-    let (dir, repo) = repo_with_tracked_file("pipe", "ordinary");
+    let (dir, repo) = fixture_with_a_staged_file("pipe", "ordinary");
     fs::remove_file(dir.path().join("pipe")).unwrap();
     let status = Command::new("mkfifo")
         .arg(dir.path().join("pipe"))
@@ -138,7 +137,7 @@ fn no_link_read_reports_a_fifo_as_not_found() {
 
 #[test]
 fn a_tracked_read_reports_an_index_it_cannot_read() {
-    let (dir, _repo) = repo_with_tracked_file("tracked.txt", "ordinary");
+    let (dir, _repo) = fixture_with_a_staged_file("tracked.txt", "ordinary");
     fs::write(dir.path().join(".git/index"), "not an index").unwrap();
     let reopened = git2::Repository::open(dir.path()).unwrap();
 
@@ -149,7 +148,7 @@ fn a_tracked_read_reports_an_index_it_cannot_read() {
 
 #[test]
 fn no_link_final_open_is_nonblocking() {
-    let (dir, _repo) = repo_with_tracked_file("pipe", "ordinary");
+    let (dir, _repo) = fixture_with_a_staged_file("pipe", "ordinary");
     fs::remove_file(dir.path().join("pipe")).unwrap();
     let status = Command::new("mkfifo")
         .arg(dir.path().join("pipe"))

@@ -1,36 +1,7 @@
+mod shown;
+
 use super::*;
-use std::ops::RangeInclusive;
-use tempfile::TempDir;
-use trunk_git::test_repo::{commit_files, fixture};
-
-fn two_lines() -> TempDir {
-    let (dir, repo) = fixture();
-    commit_files(&repo, &[("a.txt", Some("one\ntwo\n"))]);
-
-    dir
-}
-
-fn lines(lines: RangeInclusive<u32>) -> ShownLines {
-    ShownLines {
-        shown: ShownFile::WorkingTree,
-        path: "a.txt".into(),
-        lines: lines.try_into().unwrap(),
-        shown_id: None,
-        origin: OriginOptions {
-            ignore_whitespace: false,
-        },
-    }
-}
-
-fn blob_of(content: &[u8]) -> ObjectId {
-    git2::Oid::hash_object(git2::ObjectType::Blob, content)
-        .unwrap()
-        .into()
-}
-
-fn refusal(shown: &ShownLines, dir: &TempDir) -> Code {
-    shown.version(dir.path()).unwrap_err().code
-}
+use shown::{blob_of, lines, refusal, two_lines};
 
 #[test]
 fn a_path_inside_gits_own_directory_is_refused() {

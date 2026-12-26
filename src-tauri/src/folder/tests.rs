@@ -1,79 +1,11 @@
-use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
+mod entries;
+mod home;
 
-use super::{Entry, Folder};
-
-struct Home {
-    _made: tempfile::TempDir,
-    path: PathBuf,
-}
-
-impl Home {
-    fn new() -> Self {
-        let made = tempfile::tempdir().unwrap();
-        let path = made.path().canonicalize().unwrap();
-        Self { _made: made, path }
-    }
-
-    fn path(&self) -> &Path {
-        &self.path
-    }
-
-    fn at(&self, relative: &str) -> String {
-        self.path().join(relative).to_string_lossy().into_owned()
-    }
-
-    fn folder(&self, relative: &str, seconds: u64) -> PathBuf {
-        let made = self.path().join(relative);
-        std::fs::create_dir_all(&made).unwrap();
-        changed_at(&made, seconds);
-        made
-    }
-
-    fn repository(&self, relative: &str, git: Git, seconds: u64) {
-        let made = self.path().join(relative);
-        std::fs::create_dir_all(&made).unwrap();
-        match git {
-            Git::Folder => std::fs::create_dir(made.join(".git")).unwrap(),
-            Git::File => std::fs::write(made.join(".git"), "gitdir: /x").unwrap(),
-        }
-        changed_at(&made, seconds);
-    }
-
-    fn file(&self, relative: &str) {
-        std::fs::write(self.path().join(relative), "").unwrap();
-    }
-
-    fn list(&self, asked: &str) -> Result<Folder, trunk_git::error::TrunkError> {
-        Folder::at(asked, self.path())
-    }
-}
-
-enum Git {
-    Folder,
-    File,
-}
-
-fn changed_at(folder: &Path, seconds: u64) {
-    std::fs::File::open(folder)
-        .unwrap()
-        .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds))
-        .unwrap();
-}
-
-fn entry(name: &str, seconds: u64) -> Entry {
-    Entry {
-        name: name.into(),
-        repository: false,
-        hidden: false,
-        modified: seconds,
-    }
-}
-
-fn entries(mut folder: Folder) -> Vec<Entry> {
-    folder.entries.sort_by(|a, b| a.name.cmp(&b.name));
-    folder.entries
-}
+use super::Entry;
+use entries::{entries, entries_named, entry, link_changed};
+#[cfg(target_os = "macos")]
+use home::changed_at;
+use home::{Git, Home};
 
 #[test]
 fn lists_its_subfolders_with_when_each_last_changed_and_none_of_its_files() {
@@ -236,16 +168,6 @@ fn lists_a_link_to_a_folder_elsewhere_as_that_folder_without_looking_into_it() {
     assert_eq!(atlas, Some(entry("atlas", 1)));
 }
 
-fn link_changed(path: &str) -> u64 {
-    std::fs::symlink_metadata(path)
-        .unwrap()
-        .modified()
-        .unwrap()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .unwrap()
-        .as_secs()
-}
-
 #[test]
 fn says_where_it_is_and_whether_it_is_a_repository_itself() {
     let home = Home::new();
@@ -280,10 +202,6 @@ fn starting_with_a_tilde_is_read_from_home() {
         (listed.path, entries_named(listed.entries)),
         (home.at("code"), vec!["trunk".to_string()])
     );
-}
-
-fn entries_named(entries: Vec<Entry>) -> Vec<String> {
-    entries.into_iter().map(|entry| entry.name).collect()
 }
 
 #[test]

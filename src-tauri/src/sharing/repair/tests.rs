@@ -1,33 +1,7 @@
-use std::path::Path;
+mod installations;
 
 use super::*;
-use crate::sharing::agent::Job;
-use crate::sharing::folders::{Folders, Named};
-use crate::sharing::host::places;
-
-fn installed(home: &Path) -> Places {
-    let program = home.join("Applications/Trunk.app/Contents/MacOS/trunk");
-    std::fs::create_dir_all(program.parent().unwrap()).unwrap();
-    std::fs::write(&program, "").unwrap();
-    std::fs::create_dir_all(agent::plist_path(home).parent().unwrap()).unwrap();
-
-    let folders = Folders::try_from(Named {
-        home: home.to_owned(),
-        data: home.join("data"),
-    })
-    .unwrap();
-
-    places(crate::app_identity::RELEASED, program, &folders)
-}
-
-fn plist_running(program: &Path, places: &Places) -> Vec<u8> {
-    let job = Job {
-        program,
-        ..places.job()
-    };
-
-    job.plist()
-}
+use installations::{installed, plist_running};
 
 #[test]
 fn a_plist_naming_a_program_that_is_gone_is_pointed_at_this_trunk() {

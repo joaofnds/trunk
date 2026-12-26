@@ -1,51 +1,12 @@
+mod secrets;
+mod upgrades;
+
 use super::*;
+use upgrades::{answer, delta, upgrade, upgrade_from, upgrade_to};
 
 const SECRET: &str = "0123456789abcdef0123456789abcdef";
 
-fn secret() -> Secret {
-    let directory = tempfile::tempdir().unwrap();
-    let path = directory.path().join("secret");
-    std::fs::write(&path, SECRET).unwrap();
-
-    Secret::read(&path).unwrap()
-}
-
-fn answer(head: &[u8], own: &Status) -> Result<String, ConnectionRefusal> {
-    Upgrade::read(head, Some(&secret()))?.answer(own)
-}
-
-fn delta() -> Status {
-    Status {
-        login: Some("ada@example.com".into()),
-        name: "delta.tail1234.ts.net".into(),
-        suffix: "tail1234.ts.net".into(),
-        machines: std::collections::HashMap::new(),
-        addresses: vec![
-            "100.111.161.6".parse().unwrap(),
-            "fd7a:115c:a1e0::f135:a107".parse().unwrap(),
-        ],
-        magic_dns: true,
-        https: true,
-        macs: Vec::new(),
-    }
-}
-
-fn upgrade(extra: &str) -> Vec<u8> {
-    upgrade_from(FROM_GAMMA, extra)
-}
-
 const FROM_GAMMA: &str = "X-Forwarded-For: 100.101.102.103\r\n";
-
-fn upgrade_from(source: &str, extra: &str) -> Vec<u8> {
-    upgrade_to(&format!("/{SECRET}/"), source, extra)
-}
-
-fn upgrade_to(path: &str, source: &str, extra: &str) -> Vec<u8> {
-    format!(
-            "GET {path} HTTP/1.1\r\nHost: delta.tail1234.ts.net:47801\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{source}{extra}\r\n"
-        )
-        .into_bytes()
-}
 
 const OWNER: &str = "Tailscale-User-Login: ada@example.com\r\n";
 

@@ -1,48 +1,20 @@
-use std::collections::VecDeque;
-use std::io::{BufReader, Read};
-use std::sync::{Arc, Mutex, mpsc};
+mod reading_in_parts;
+mod reply_cases;
+mod waiting;
+
+use std::sync::Mutex;
 use trunk_git::error::Code;
 
-use serde_json::{Map, json};
+use serde_json::json;
 
 use super::*;
-use crate::machines::Answer;
-use crate::machines::connection::Connection;
 use crate::machines::connection::fixture::Written;
 use crate::machines::connection::rejections::rejection;
 use crate::serve::wire;
 use crate::state::GraphRevision;
-
-fn pushed(name: &str, payload: &RepoChanged) -> String {
-    wire::event(wire::Event {
-        name,
-        payload: &serde_json::to_string(payload).unwrap(),
-    })
-}
-
-fn waiting_for_an_asset_then_a_command() -> (Link, Answers<Vec<u8>>, Answers<Value>) {
-    let connection = Connection::over(Link::over(Written::default()), Value::Null, usize::MAX);
-    let (served, bytes) = mpsc::channel();
-    let (answered, answers) = mpsc::channel();
-    connection.request_asset(
-        "trunk-asset://a.png",
-        Box::new(move |answer| served.send(answer).unwrap()),
-    );
-    connection.send(
-        "get_status",
-        Map::new(),
-        Box::new(move |answer| answered.send(answer).unwrap()),
-    );
-    let link = Arc::into_inner(connection.link).unwrap();
-
-    (link, bytes, answers)
-}
-
-type Answers<T> = mpsc::Receiver<Result<T, Value>>;
-
-fn code_of<T: std::fmt::Debug>(answer: Result<T, Value>) -> String {
-    answer.unwrap_err()["code"].as_str().unwrap().to_owned()
-}
+use reading_in_parts::heard_while_reading;
+use reply_cases::{drops_the_app_event, misanswers, refusals};
+use waiting::{answered_with, code_of, pushed, rejected_with, waiting_for_an_asset_then_a_command};
 
 #[test]
 fn the_bytes_after_a_raw_reply_answer_its_request_whatever_they_hold() {
@@ -146,20 +118,6 @@ fn a_reply_rejects_its_request_with_the_commands_own_failure() {
     assert_eq!(answers.recv().unwrap(), Err(json!("not_open")));
 }
 
-fn answered_with(ok: &Value) -> Answer {
-    let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
-    let reply = json!({ "id": 2, "ok": ok });
-
-    deliver(
-        format!("{reply}\n").as_bytes(),
-        &link,
-        |_| {},
-        &Heard::default(),
-    );
-
-    answers.recv().unwrap()
-}
-
 #[test]
 fn markup_a_server_answers_with_reaches_its_request_as_trunk_renders_markup() {
     let thread = json!({
@@ -176,47 +134,10 @@ fn markup_a_server_answers_with_reaches_its_request_as_trunk_renders_markup() {
     );
 }
 
-macro_rules! misanswers {
-    ($($name:ident => $markup:expr;)*) => {
-        $(
-            #[test]
-            fn $name() {
-                let answer = answered_with(&json!([{ "html": { "markup": $markup } }]));
-
-                assert_eq!(code_of(answer), "machine_misanswered");
-            }
-        )*
-    };
-}
-
 misanswers! {
     markup_that_holds_an_object_rejects_its_request => json!({ "a": "<b>" });
     markup_that_holds_a_number_rejects_its_request => json!(1);
     markup_that_holds_null_rejects_its_request => Value::Null;
-}
-
-fn rejected_with(refusal: &wire::RequestRefusal<'_>) -> Value {
-    let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
-
-    deliver(
-        format!("{}\n", wire::refused(Some(2), refusal)).as_bytes(),
-        &link,
-        |_| {},
-        &Heard::default(),
-    );
-
-    answers.recv().unwrap().unwrap_err()
-}
-
-macro_rules! refusals {
-    ($($name:ident: $refusal:expr => $code:expr, $message:literal;)*) => {
-        $(
-            #[test]
-            fn $name() {
-                assert_eq!(rejected_with(&$refusal), rejection($code, $message));
-            }
-        )*
-    };
 }
 
 refusals! {
@@ -263,31 +184,6 @@ fn a_line_that_answers_no_request_is_read_past() {
     assert_eq!(answers.recv().unwrap(), Ok(json!(7)));
 }
 
-macro_rules! drops_the_app_event {
-    ($($name:ident => $event:expr;)*) => {
-        $(
-            #[test]
-            fn $name() {
-                let link = Link::over(Written::default());
-                let event = wire::event(wire::Event {
-                    name: $event,
-                    payload: "null",
-                });
-                let heard = Mutex::new(Vec::new());
-
-                deliver(
-                    format!("{event}\n").as_bytes(),
-                    &link,
-                    |reported| heard.lock().unwrap().push(reported),
-                    &Heard::default(),
-                );
-
-                assert_eq!(heard.into_inner().unwrap(), []);
-            }
-        )*
-    };
-}
-
 drops_the_app_event! {
     an_update_notice_from_a_server_is_dropped => "updates-changed";
     an_ask_to_open_updates_from_a_server_is_dropped => "updates-open";
@@ -307,36 +203,6 @@ fn a_beat_a_server_writes_is_heard_on_its_link() {
     );
 
     assert!(heard.since_asked());
-}
-
-struct InParts {
-    parts: VecDeque<Vec<u8>>,
-    heard: Heard,
-    heard_before_each: Vec<bool>,
-}
-
-impl Read for InParts {
-    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
-        self.heard_before_each.push(self.heard.since_asked());
-        let part = self.parts.pop_front().unwrap_or_default();
-        into[..part.len()].copy_from_slice(&part);
-
-        Ok(part.len())
-    }
-}
-
-fn heard_while_reading(parts: impl IntoIterator<Item = Vec<u8>>) -> Vec<bool> {
-    let (link, _bytes, _answers) = waiting_for_an_asset_then_a_command();
-    let heard = Heard::default();
-    let mut output = InParts {
-        parts: parts.into_iter().collect(),
-        heard: heard.clone(),
-        heard_before_each: Vec::new(),
-    };
-
-    deliver(BufReader::new(&mut output), &link, |_| {}, &heard);
-
-    output.heard_before_each
 }
 
 #[test]

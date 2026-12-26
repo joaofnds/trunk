@@ -1,43 +1,14 @@
-use super::shown::{added, both_sides, deleted, highlighted, new_side, syntax_classes};
+mod rust_files;
+
+use super::shown::{added, both_sides, deleted, highlighted, syntax_classes};
 use crate::file_diff::highlighting::{MAX_SYNTAX_PARSE_LINES, SYNTAX_LOOKBACK_LINES};
+use rust_files::{classes_of, colors_an_added_file_of, is_code, rust_file, rust_file_with};
 
 const LET_LINE: &str = "let total = 1;";
 
 /// A string that never closes, whose quote says nothing about whether it opens one or ends
 /// one. Only a parse that reads this line colours the lines below it as a string.
 const OPEN_STRING: &str = "let text = \"an unterminated string";
-
-fn rust_file(count: u32) -> String {
-    vec![LET_LINE; count as usize].join("\n")
-}
-
-fn rust_file_with(count: u32, at: u32, line: &str) -> String {
-    let mut lines = vec![LET_LINE; count as usize];
-    lines[at as usize - 1] = line;
-    lines.join("\n")
-}
-
-fn classes_of<const N: usize>(shown: [u32; N], file: &str) -> [Vec<String>; N] {
-    let hunks = shown.map(|lineno| vec![added(lineno, LET_LINE)]);
-    let lines = highlighted("window.rs", hunks, new_side(file));
-    let mut classes = lines.iter().map(|line| {
-        syntax_classes(line)
-            .into_iter()
-            .map(str::to_owned)
-            .collect()
-    });
-    std::array::from_fn(|_| classes.next().unwrap())
-}
-
-fn colors_an_added_file_of(count: u32) -> bool {
-    let whole = (1..=count).map(|lineno| added(lineno, LET_LINE)).collect();
-    let lines = highlighted("window.rs", [whole], new_side(&rust_file(count)));
-    is_code(&syntax_classes(lines.last().unwrap()))
-}
-
-fn is_code<S: AsRef<str>>(classes: &[S]) -> bool {
-    classes.iter().any(|class| class.as_ref() == "syn-keyword")
-}
 
 mod what_opened_above_a_hunk {
     use super::*;

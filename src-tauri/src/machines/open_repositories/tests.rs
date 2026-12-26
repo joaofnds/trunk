@@ -1,13 +1,7 @@
+mod opened;
+
 use super::*;
-
-fn open(paths: &[&str]) -> OpenRepositories {
-    let paths = paths
-        .iter()
-        .map(|path| ((*path).to_owned(), None))
-        .collect();
-
-    OpenRepositories(Arc::new(Mutex::new(paths)))
-}
+use opened::open;
 
 #[test]
 fn a_change_in_an_open_repository_names_it_as_the_window_does() {

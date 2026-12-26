@@ -1,4 +1,6 @@
-use super::fixtures::{added, assert_has, assert_lacks, changed, marked_text, removed, words};
+mod washes;
+
+use super::fixtures::{added, assert_has, changed, marked_text, removed, words};
 
 #[test]
 fn the_merged_copy_marks_the_word_that_changed() {
@@ -39,16 +41,7 @@ fn a_changed_revision_in_inline_code_is_marked() {
 }
 
 mod keeps_the_wash {
-    use super::*;
-
-    #[track_caller]
-    fn assert_washed(before: &str, after: &str) {
-        let block = changed(before, after);
-
-        assert_lacks(&block.before, "md-word");
-        assert_lacks(&block.after, "md-word");
-        assert!(!block.has_tints, "{block:?}");
-    }
+    use super::washes::assert_washed;
 
     #[test]
     fn over_a_full_rewrite() {

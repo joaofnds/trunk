@@ -1,13 +1,7 @@
+mod places;
+
 use super::*;
-
-fn admitted(gate: &Arc<Gate>) -> Place {
-    gate.admit()
-        .unwrap_or_else(|refused| panic!("the gate is {refused:?}"))
-}
-
-fn ended(gate: &Gate) -> bool {
-    gate.counts().ended()
-}
+use places::{admitted, ended};
 
 #[test]
 fn admits_requests_up_to_the_bound_and_refuses_the_next() {

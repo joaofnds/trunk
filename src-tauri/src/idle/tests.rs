@@ -1,4 +1,7 @@
+mod moments;
+
 use super::*;
+use moments::a_moment;
 
 const LIMIT: Duration = Duration::from_mins(15);
 
@@ -39,12 +42,4 @@ fn a_request_that_finishes_after_a_later_one_keeps_the_later_wait() {
     idle.heard(launched + LIMIT / 4);
 
     assert_eq!(idle.remaining(launched + LIMIT), Some(LIMIT / 2));
-}
-
-#[expect(
-    clippy::disallowed_methods,
-    reason = "an Instant comes only from the clock, and no test here reads it twice"
-)]
-fn a_moment() -> Instant {
-    Instant::now()
 }

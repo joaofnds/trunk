@@ -1,16 +1,8 @@
+mod sent_files;
+
 use serde_json::json;
 
-use super::*;
-
-fn sent(path: &[u8], old_path: Option<&[u8]>) -> serde_json::Value {
-    let file = ChangedFile {
-        path: path.into(),
-        old_path: old_path.map(GitPath::from),
-        change: Change::Renamed,
-    };
-
-    serde_json::to_value(FileStatus::from(file)).unwrap()
-}
+use sent_files::sent;
 
 #[test]
 fn a_file_that_did_not_move_is_sent_with_no_old_path() {

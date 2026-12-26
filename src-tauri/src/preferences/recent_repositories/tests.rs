@@ -1,12 +1,9 @@
+mod stored_preferences;
+
 use trunk_git::error::Code;
 
 use super::*;
-
-fn prefs(json: &str) -> tempfile::TempDir {
-    let data = tempfile::tempdir().unwrap();
-    std::fs::write(data.path().join("trunk-prefs.json"), json).unwrap();
-    data
-}
+use stored_preferences::prefs;
 
 #[test]
 fn the_recent_repositories_are_the_paths_the_recent_picker_lists_in_its_order() {

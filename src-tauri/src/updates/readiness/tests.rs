@@ -1,20 +1,11 @@
+mod launches;
+
 use super::*;
 use crate::updates::fixture::PersistenceFixture;
 use crate::updates::{Phase, initialize, status};
 
 mod a_launch_whose_saved_data_opens {
-    use super::*;
-
-    fn message_after_installing(version: &str) -> Option<String> {
-        let fixture = PersistenceFixture::after_installing(version);
-        initialize(fixture.app.handle());
-
-        let status = ready(fixture.app.handle()).unwrap();
-
-        assert_eq!(status.phase, Phase::Manual);
-        assert_eq!(fixture.installing(), None);
-        status.message
-    }
+    use super::launches::message_after_installing;
 
     #[test]
     fn confirms_the_version_the_update_set_out_to_install() {

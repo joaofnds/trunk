@@ -1,49 +1,14 @@
+mod blames;
+mod porcelain_text;
+
 use std::collections::BTreeMap;
 
 use super::*;
+use blames::{commit, run};
+use porcelain_text::details;
 
 const LEO: &str = "1111111111111111111111111111111111111111";
 const MIA: &str = "2222222222222222222222222222222222222222";
-
-fn details(oid: &str, header: &str, name: &str, summary: &str) -> String {
-    format!(
-        "{oid} {header}\n\
-             author {name}\n\
-             author-mail <{name}@example.invalid>\n\
-             author-time 1700000000\n\
-             author-tz +0100\n\
-             committer Ci\n\
-             committer-mail <ci@example.invalid>\n\
-             committer-time 1700000100\n\
-             committer-tz +0000\n\
-             summary {summary}\n"
-    )
-}
-
-fn commit(name: &str, summary: &str) -> BlameCommit {
-    BlameCommit {
-        summary: summary.to_owned(),
-        author_name: name.to_owned(),
-        author_email: format!("{name}@example.invalid"),
-        author_timestamp: 1_700_000_000,
-        committer_name: "Ci".to_owned(),
-        committer_email: "ci@example.invalid".to_owned(),
-        committer_timestamp: 1_700_000_100,
-        boundary: false,
-    }
-}
-
-fn run(line: u32, count: u32, oid: &str, source_line: u32) -> BlameRun {
-    BlameRun {
-        line,
-        count,
-        commit: oid.parse().unwrap(),
-        source_path: "retry.ts".into(),
-        source_line,
-        credit: Credit::Changed,
-        before: None,
-    }
-}
 
 #[test]
 fn a_run_credits_its_commit_with_the_author_and_summary_git_printed() {

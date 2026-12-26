@@ -1,13 +1,7 @@
-use super::fixtures::{
-    ChangedBlock, added, assert_has, assert_lacks, changed, marked_text, removed,
-};
+mod edited_cells;
 
-fn one_cell_edited() -> ChangedBlock {
-    changed(
-        "| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |",
-        "| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 99 |",
-    )
-}
+use super::fixtures::{added, assert_has, assert_lacks, changed, marked_text, removed};
+use edited_cells::one_cell_edited;
 
 #[test]
 fn an_edited_cell_is_the_only_thing_marked_in_each_column() {

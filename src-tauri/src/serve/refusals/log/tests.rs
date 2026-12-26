@@ -1,21 +1,7 @@
-use std::time::Duration;
+mod logs;
 
-use super::super::{NAME, within};
-use super::*;
-
-fn reasons(path: &Path) -> Vec<String> {
-    std::fs::read_to_string(path)
-        .unwrap()
-        .lines()
-        .map(|line| line.split_once(' ').unwrap().1.to_owned())
-        .collect()
-}
-
-fn log_at(path: &Path) -> Refusals {
-    Refusals::at(path.to_owned(), || {
-        UNIX_EPOCH + Duration::from_secs(1_700_000_000)
-    })
-}
+use super::super::{NAME, test_reasons::reasons, within};
+use logs::log_at;
 
 #[test]
 fn each_line_is_the_unix_time_it_was_written_and_then_the_reason() {

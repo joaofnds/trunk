@@ -1,37 +1,11 @@
-use std::io::Error;
+mod tries;
+
 use std::time::Duration;
 
 use tokio::time::Instant;
 
-use super::*;
-use crate::serve::refusals;
-
-fn arrivals_of(
-    directory: &std::path::Path,
-    tries: Vec<io::Result<u8>>,
-) -> Arrivals<impl AsyncFnMut() -> io::Result<u8>> {
-    let mut tries = tries.into_iter();
-
-    Arrivals::new(
-        async move || tries.next().expect("a try the test gives"),
-        Deadlines::by_the_clock(),
-        Arc::new(Refusals::at(refusals::within(directory), || {
-            std::time::SystemTime::UNIX_EPOCH
-        })),
-    )
-}
-
-fn out_of_files() -> io::Result<u8> {
-    Err(Error::other("too many open files"))
-}
-
-fn logged(directory: &std::path::Path) -> Vec<String> {
-    std::fs::read_to_string(refusals::within(directory))
-        .unwrap()
-        .lines()
-        .map(|line| line.split_once(' ').unwrap().1.to_owned())
-        .collect()
-}
+use crate::serve::refusals::{self, test_reasons::reasons};
+use tries::{arrivals_of, out_of_files};
 
 #[tokio::test(start_paused = true)]
 async fn each_failed_try_waits_a_second_before_the_next() {
@@ -59,5 +33,8 @@ async fn failures_in_a_row_are_logged_once_and_again_after_a_connection_came() {
     arrivals.next().await;
 
     let line = "could not take a connection: too many open files";
-    assert_eq!(logged(directory.path()), vec![line, line]);
+    assert_eq!(
+        reasons(&refusals::within(directory.path())),
+        vec![line, line]
+    );
 }

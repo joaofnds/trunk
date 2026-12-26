@@ -1,64 +1,14 @@
-use serde_json::{Value, json};
+mod sent_threads;
+mod stored_threads;
+
+use serde_json::json;
 use trunk_review::target::Scope;
-use trunk_review::test_review::{lines_of, run_of};
 
 use super::*;
+use sent_threads::{place, sent};
+use stored_threads::{anchor, pin, stored};
 
 const COMMENTED_AT: i64 = 1_234;
-
-fn stored(target: Target) -> StoredThread {
-    let thread = Thread {
-        id: ThreadId::from("T"),
-        review_id: ReviewId::from("R"),
-        text: "why".to_owned(),
-        target,
-        cached_excerpt: Some("plain".to_owned()),
-        state: ThreadState::Open,
-        stale: true,
-        channel: Channel::Human,
-        resolved_start_line: Some(4),
-        created_at: COMMENTED_AT,
-        pending: true,
-    };
-
-    StoredThread {
-        thread,
-        replies: Vec::new(),
-        history: Vec::new(),
-        follows: Vec::new(),
-    }
-}
-
-fn anchor() -> Anchor {
-    Anchor {
-        commit_oid: CommitId::repeating('a'),
-        lines: lines_of("notes.unknown", 3..=5),
-    }
-}
-
-fn pin() -> ContentPin {
-    ContentPin {
-        file_path: "notes.unknown".to_owned(),
-        block: "plain".to_owned(),
-        ordinal: 1,
-        span: run_of(4..=4).into(),
-    }
-}
-
-fn sent(stored: StoredThread) -> Value {
-    serde_json::to_value(RenderedThread::of(stored, false)).unwrap()
-}
-
-fn place(target: Target) -> Value {
-    let sent = sent(stored(target));
-
-    json!([
-        sent["anchor"],
-        sent["commit_oid"],
-        sent["content_pin"],
-        sent["whole_file"]
-    ])
-}
 
 #[test]
 fn a_thread_is_sent_with_everything_the_store_holds_of_it() {

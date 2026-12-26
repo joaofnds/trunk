@@ -1,67 +1,11 @@
+mod commits;
+mod line_credits;
+
 use super::*;
-use git2::Repository;
-use std::ops::RangeInclusive;
-use trunk_git::line_origin::OriginOptions;
+use commits::mia_then_leo;
+use line_credits::{authors, credits, query};
 use trunk_git::shown_file::ShownFile;
 use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit, stage, stage_move};
-
-fn query(shown: ShownFile, path: &str, lines: RangeInclusive<u32>) -> CreditQuery {
-    CreditQuery {
-        shown: ShownLines {
-            shown,
-            path: path.into(),
-            lines: lines.try_into().unwrap(),
-            shown_id: None,
-            origin: OriginOptions {
-                ignore_whitespace: false,
-            },
-        },
-        ignore_lists: IgnoreLists::Applied,
-        detection: Detection {
-            ignore_whitespace: false,
-            moves: false,
-            copies: false,
-        },
-    }
-}
-
-async fn credits(dir: &Path, query: &CreditQuery) -> Result<LineCredits, TrunkError> {
-    match query.shown.origins(dir)? {
-        Ok(origins) => credit(&RememberedBlames::default(), dir, query, origins).await,
-        Err(reason) => Ok(LineCredits::Refused { reason }),
-    }
-}
-
-fn authors(credits: &LineCredits) -> Vec<(u32, u32, String)> {
-    let LineCredits::Credited { runs, commits } = credits else {
-        panic!("refused: {credits:?}");
-    };
-
-    runs.iter()
-        .map(|run| {
-            let who = match &run.source {
-                RunSource::Committed(lines) => commits[&lines.commit].author_name.clone(),
-                RunSource::Uncommitted { change } => format!("{change:?}"),
-            };
-            (run.line, run.count, who)
-        })
-        .collect()
-}
-
-fn mia_then_leo(repo: &Repository) {
-    commit_files_as(
-        repo,
-        &[("a.txt", Some("one\ntwo\n"))],
-        &by("Mia", 100),
-        "One",
-    );
-    commit_files_as(
-        repo,
-        &[("a.txt", Some("one\ntwo\nthree\n"))],
-        &by("Leo", 200),
-        "Three",
-    );
-}
 
 #[tokio::test]
 async fn credits_each_line_at_head_to_the_commit_that_wrote_it() {

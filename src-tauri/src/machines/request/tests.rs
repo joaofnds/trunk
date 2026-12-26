@@ -1,10 +1,9 @@
+mod requests;
+
 use serde_json::json;
 
 use super::*;
-
-fn request(arguments: Value) -> Option<Request> {
-    Request::of("get_status", &InvokeBody::Json(arguments))
-}
+use requests::request;
 
 #[test]
 fn a_command_for_another_machine_carries_the_path_on_that_machine() {

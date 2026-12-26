@@ -1,22 +1,7 @@
-use super::*;
-use std::collections::HashMap;
+mod tailscale_status;
 
-fn status() -> Status {
-    Status {
-        login: Some("ada@example.com".into()),
-        name: "delta.tail1234.ts.net".into(),
-        suffix: "tail1234.ts.net".into(),
-        machines: HashMap::new(),
-        addresses: Vec::new(),
-        magic_dns: true,
-        https: true,
-        macs: vec![Mac {
-            name: "m5p".into(),
-            online: true,
-            last_seen: None,
-        }],
-    }
-}
+use super::*;
+use tailscale_status::status;
 
 #[test]
 fn a_mac_on_a_tailnet_that_names_its_machines_lists_its_other_macs() {

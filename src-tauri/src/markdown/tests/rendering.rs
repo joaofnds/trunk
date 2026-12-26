@@ -1,10 +1,9 @@
-use super::fixtures::{assert_has, assert_lacks, diff_rows};
-use crate::markdown::rendering::{build_options, format_node, render_html};
-use crate::syntax;
+mod rendered;
 
-fn render(markdown: &str) -> String {
-    render_html(markdown, &build_options()).to_string()
-}
+use super::fixtures::{assert_has, assert_lacks, diff_rows};
+use crate::markdown::rendering::{build_options, format_node};
+use crate::syntax;
+use rendered::render;
 
 #[test]
 fn headings_and_emphasis_render() {

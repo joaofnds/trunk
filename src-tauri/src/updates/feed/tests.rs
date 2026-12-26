@@ -1,16 +1,9 @@
+mod offers;
+
 use super::*;
-use crate::updates::fixture::{PACKAGE, released_feed, updating_app};
+use crate::updates::fixture::{PACKAGE, released_feed};
+use offers::{code, offer};
 use trunk_git::error::Code;
-
-fn offer(target: Target, feed: &Value) -> Result<Option<Update>, TrunkError> {
-    let app = updating_app();
-
-    offered(app.handle(), target, feed.to_string().as_bytes())
-}
-
-fn code<T>(result: Result<T, TrunkError>) -> Option<Code> {
-    result.err().map(|error| error.code)
-}
 
 #[test]
 fn the_targets_in_the_repository_are_ones_a_release_publishes() {

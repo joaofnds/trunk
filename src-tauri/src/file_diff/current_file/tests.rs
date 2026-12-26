@@ -1,34 +1,18 @@
+mod diffs;
+mod refused_paths;
+
 use super::*;
+use diffs::{contents, working_tree_version_id};
+use refused_paths::{assert_refused, refuses_path};
 use std::fs;
 use std::sync::Arc;
 use tempfile::TempDir;
 use trunk_git::error::Code;
-
-fn repo_with_file(path: &str, content: &str) -> (TempDir, git2::Repository) {
-    let dir = TempDir::new().unwrap();
-    let repo = git2::Repository::init(dir.path()).unwrap();
-    let file = dir.path().join(path);
-    fs::create_dir_all(file.parent().unwrap()).unwrap();
-    fs::write(file, content).unwrap();
-    {
-        let mut index = repo.index().unwrap();
-        index.add_path(std::path::Path::new(path)).unwrap();
-        index.write().unwrap();
-    }
-    (dir, repo)
-}
-
-fn contents(fd: &FileDiff) -> Vec<&str> {
-    fd.hunks
-        .iter()
-        .flat_map(|h| h.lines.iter())
-        .map(|l| l.content.as_str())
-        .collect()
-}
+use trunk_git::test_repo::fixture_with_a_staged_file;
 
 #[test]
 fn reuses_the_last_current_source_for_the_same_path_and_bytes() {
-    let (_dir, repo) = repo_with_file("main.rs", "let total = 1;\n");
+    let (_dir, repo) = fixture_with_a_staged_file("main.rs", "let total = 1;\n");
     let cache = CurrentSourceCache::default();
 
     let first = cache.current_file_diff(&repo, "main.rs").unwrap();
@@ -43,7 +27,7 @@ fn reuses_the_last_current_source_for_the_same_path_and_bytes() {
 
 #[test]
 fn different_paths_with_identical_bytes_build_separate_current_sources() {
-    let (dir, repo) = repo_with_file("main.rs", "let total = 1;\n");
+    let (dir, repo) = fixture_with_a_staged_file("main.rs", "let total = 1;\n");
     fs::write(dir.path().join("notes.nolang"), "let total = 1;\n").unwrap();
     let mut index = repo.index().unwrap();
     index
@@ -67,7 +51,7 @@ fn different_paths_with_identical_bytes_build_separate_current_sources() {
 
 #[test]
 fn edited_bytes_replace_the_cached_current_source() {
-    let (dir, repo) = repo_with_file("main.rs", "let total = 1;\n");
+    let (dir, repo) = fixture_with_a_staged_file("main.rs", "let total = 1;\n");
     let cache = CurrentSourceCache::default();
     let first = cache.current_file_diff(&repo, "main.rs").unwrap();
     fs::write(dir.path().join("main.rs"), "let total = 2;\n").unwrap();
@@ -80,22 +64,9 @@ fn edited_bytes_replace_the_cached_current_source() {
     assert!(Arc::ptr_eq(&edited, &edited_again));
 }
 
-fn working_tree_version_id(repo: &git2::Repository, path: &str) -> ObjectId {
-    trunk_git::shown_file::version_of(
-        repo,
-        trunk_git::shown_file::ShownFile::WorkingTree,
-        &path.into(),
-    )
-    .unwrap()
-    .unwrap()
-    .id()
-    .unwrap()
-    .into()
-}
-
 #[test]
 fn the_current_file_carries_the_id_the_credit_reads_on_both_sides() {
-    let (dir, repo) = repo_with_file("notes.txt", "one\r\ntwo\r\n");
+    let (dir, repo) = fixture_with_a_staged_file("notes.txt", "one\r\ntwo\r\n");
     fs::write(dir.path().join(".gitattributes"), "*.txt text\n").unwrap();
     let cache = CurrentSourceCache::default();
 
@@ -112,7 +83,7 @@ fn the_current_file_carries_the_id_the_credit_reads_on_both_sides() {
 
 #[test]
 fn changed_attributes_replace_the_cached_current_source() {
-    let (dir, repo) = repo_with_file("notes.txt", "one\r\n");
+    let (dir, repo) = fixture_with_a_staged_file("notes.txt", "one\r\n");
     // A global core.autocrlf would clean the CR before any attribute does.
     repo.config()
         .unwrap()
@@ -134,7 +105,7 @@ fn changed_attributes_replace_the_cached_current_source() {
 
 #[test]
 fn a_current_file_libgit2_cannot_clean_carries_no_id() {
-    let (dir, repo) = repo_with_file("notes.txt", "one\n");
+    let (dir, repo) = fixture_with_a_staged_file("notes.txt", "one\n");
     fs::write(dir.path().join(".gitattributes"), "*.txt filter=lfs\n").unwrap();
 
     let file = CurrentSourceCache::default()
@@ -148,7 +119,7 @@ fn a_current_file_libgit2_cannot_clean_carries_no_id() {
 
 #[test]
 fn different_raw_bytes_with_identical_decoded_text_replace_the_cache() {
-    let (dir, repo) = repo_with_file("notes.txt", "initial\n");
+    let (dir, repo) = fixture_with_a_staged_file("notes.txt", "initial\n");
     let cache = CurrentSourceCache::default();
     fs::write(dir.path().join("notes.txt"), [0xff]).unwrap();
     let first = cache.current_file_diff(&repo, "notes.txt").unwrap();
@@ -163,7 +134,7 @@ fn different_raw_bytes_with_identical_decoded_text_replace_the_cache() {
 #[test]
 fn a_payload_over_two_mib_is_returned_without_retention() {
     let content = "x".repeat(1_100_000);
-    let (dir, repo) = repo_with_file("large.txt", "small\n");
+    let (dir, repo) = fixture_with_a_staged_file("large.txt", "small\n");
     let cache = CurrentSourceCache::default();
     cache.current_file_diff(&repo, "large.txt").unwrap();
     fs::write(dir.path().join("large.txt"), &content).unwrap();
@@ -179,7 +150,7 @@ fn a_payload_over_two_mib_is_returned_without_retention() {
 fn many_short_lines_exceed_the_output_collection_budget() {
     // Input and copied text total 120,000 bytes; the DiffLine vector must count.
     let content = "x\n".repeat(30_000);
-    let (_dir, repo) = repo_with_file("many.txt", &content);
+    let (_dir, repo) = fixture_with_a_staged_file("many.txt", &content);
     let cache = CurrentSourceCache::default();
 
     let first = cache.current_file_diff(&repo, "many.txt").unwrap();
@@ -191,7 +162,7 @@ fn many_short_lines_exceed_the_output_collection_budget() {
 
 #[test]
 fn a_deleted_cached_file_is_refused() {
-    let (dir, repo) = repo_with_file("notes.txt", "one\n");
+    let (dir, repo) = fixture_with_a_staged_file("notes.txt", "one\n");
     let cache = CurrentSourceCache::default();
     cache.current_file_diff(&repo, "notes.txt").unwrap();
     fs::remove_file(dir.path().join("notes.txt")).unwrap();
@@ -203,7 +174,7 @@ fn a_deleted_cached_file_is_refused() {
 
 #[test]
 fn a_deindexed_cached_file_is_refused() {
-    let (_dir, repo) = repo_with_file("notes.txt", "one\n");
+    let (_dir, repo) = fixture_with_a_staged_file("notes.txt", "one\n");
     let cache = CurrentSourceCache::default();
     cache.current_file_diff(&repo, "notes.txt").unwrap();
     let mut index = repo.index().unwrap();
@@ -220,7 +191,7 @@ fn a_deindexed_cached_file_is_refused() {
 #[cfg(unix)]
 #[test]
 fn a_symlink_replacing_a_cached_file_is_refused() {
-    let (dir, repo) = repo_with_file("notes.txt", "one\n");
+    let (dir, repo) = fixture_with_a_staged_file("notes.txt", "one\n");
     let cache = CurrentSourceCache::default();
     cache.current_file_diff(&repo, "notes.txt").unwrap();
     fs::write(dir.path().join("secret.env"), "DUMMY_SECRET\n").unwrap();
@@ -235,7 +206,7 @@ fn a_symlink_replacing_a_cached_file_is_refused() {
 
 #[test]
 fn a_binary_transition_replaces_a_cached_text_view() {
-    let (dir, repo) = repo_with_file("notes.txt", "one\n");
+    let (dir, repo) = fixture_with_a_staged_file("notes.txt", "one\n");
     let cache = CurrentSourceCache::default();
     let text_before = cache.current_file_diff(&repo, "notes.txt").unwrap();
     fs::write(dir.path().join("notes.txt"), [0, 1, 2]).unwrap();
@@ -252,7 +223,7 @@ fn a_binary_transition_replaces_a_cached_text_view() {
 
 #[test]
 fn text_after_binary_is_read_and_cached_again() {
-    let (dir, repo) = repo_with_file("notes.txt", "one\n");
+    let (dir, repo) = fixture_with_a_staged_file("notes.txt", "one\n");
     let cache = CurrentSourceCache::default();
     fs::write(dir.path().join("notes.txt"), [0, 1, 2]).unwrap();
     cache.current_file_diff(&repo, "notes.txt").unwrap();
@@ -267,7 +238,7 @@ fn text_after_binary_is_read_and_cached_again() {
 
 #[test]
 fn renders_every_line_of_an_unchanged_file_as_context() {
-    let (_dir, repo) = repo_with_file("notes.txt", "one\ntwo\nthree\n");
+    let (_dir, repo) = fixture_with_a_staged_file("notes.txt", "one\ntwo\nthree\n");
 
     let fd = CurrentSourceCache::default()
         .current_file_diff(&repo, "notes.txt")
@@ -285,7 +256,7 @@ fn renders_every_line_of_an_unchanged_file_as_context() {
 
 #[test]
 fn reads_a_nested_tracked_file_at_its_full_path() {
-    let (_dir, repo) = repo_with_file("nested/notes.txt", "one\ntwo\n");
+    let (_dir, repo) = fixture_with_a_staged_file("nested/notes.txt", "one\ntwo\n");
 
     let fd = CurrentSourceCache::default()
         .current_file_diff(&repo, "nested/notes.txt")
@@ -297,7 +268,7 @@ fn reads_a_nested_tracked_file_at_its_full_path() {
 
 #[test]
 fn numbers_lines_from_one_on_both_sides() {
-    let (_dir, repo) = repo_with_file("notes.txt", "one\ntwo\n");
+    let (_dir, repo) = fixture_with_a_staged_file("notes.txt", "one\ntwo\n");
 
     let fd = CurrentSourceCache::default()
         .current_file_diff(&repo, "notes.txt")
@@ -313,7 +284,7 @@ fn numbers_lines_from_one_on_both_sides() {
 
 #[test]
 fn carries_a_hunk_spanning_the_whole_file() {
-    let (_dir, repo) = repo_with_file("notes.txt", "one\ntwo\nthree\n");
+    let (_dir, repo) = fixture_with_a_staged_file("notes.txt", "one\ntwo\nthree\n");
 
     let fd = CurrentSourceCache::default()
         .current_file_diff(&repo, "notes.txt")
@@ -333,7 +304,7 @@ fn carries_a_hunk_spanning_the_whole_file() {
 
 #[test]
 fn syntax_highlights_the_content() {
-    let (_dir, repo) = repo_with_file("main.rs", "let total = 1;\n");
+    let (_dir, repo) = fixture_with_a_staged_file("main.rs", "let total = 1;\n");
 
     let fd = CurrentSourceCache::default()
         .current_file_diff(&repo, "main.rs")
@@ -347,7 +318,7 @@ fn syntax_highlights_the_content() {
 
 #[test]
 fn keeps_a_final_line_without_a_trailing_newline() {
-    let (_dir, repo) = repo_with_file("notes.txt", "one\ntwo");
+    let (_dir, repo) = fixture_with_a_staged_file("notes.txt", "one\ntwo");
 
     let fd = CurrentSourceCache::default()
         .current_file_diff(&repo, "notes.txt")
@@ -358,7 +329,7 @@ fn keeps_a_final_line_without_a_trailing_newline() {
 
 #[test]
 fn an_empty_file_has_no_hunks() {
-    let (_dir, repo) = repo_with_file("empty.txt", "");
+    let (_dir, repo) = fixture_with_a_staged_file("empty.txt", "");
 
     let fd = CurrentSourceCache::default()
         .current_file_diff(&repo, "empty.txt")
@@ -400,28 +371,6 @@ fn a_binary_file_names_its_size_on_disk() {
         .unwrap();
 
     assert_eq!((fd.old_size, fd.new_size), (None, Some(3)));
-}
-
-fn assert_refused(file_path: &str) {
-    let dir = TempDir::new().unwrap();
-    let repo = git2::Repository::init(dir.path()).unwrap();
-
-    let err = CurrentSourceCache::default()
-        .current_file_diff(&repo, file_path)
-        .unwrap_err();
-
-    assert_eq!(err.code, Code::NotFound, "{file_path} should be refused");
-}
-
-macro_rules! refuses_path {
-    ($($name:ident => $file_path:expr;)*) => {
-        $(
-            #[test]
-            fn $name() {
-                assert_refused($file_path);
-            }
-        )*
-    };
 }
 
 refuses_path! {
@@ -481,7 +430,7 @@ fn a_tracked_symlink_into_the_repository_cannot_read_an_ignored_file() {
 
 #[test]
 fn a_regular_index_entry_replaced_by_a_worktree_symlink_is_refused() {
-    let (dir, repo) = repo_with_file("leak.txt", "tracked\n");
+    let (dir, repo) = fixture_with_a_staged_file("leak.txt", "tracked\n");
     fs::write(dir.path().join("secret.env"), "DUMMY_SECRET\n").unwrap();
     fs::remove_file(dir.path().join("leak.txt")).unwrap();
     std::os::unix::fs::symlink("secret.env", dir.path().join("leak.txt")).unwrap();
@@ -496,7 +445,7 @@ fn a_regular_index_entry_replaced_by_a_worktree_symlink_is_refused() {
 
 #[test]
 fn a_regular_index_entry_below_a_symlinked_parent_is_refused() {
-    let (dir, repo) = repo_with_file("alias/private", "tracked\n");
+    let (dir, repo) = fixture_with_a_staged_file("alias/private", "tracked\n");
     fs::remove_file(dir.path().join("alias/private")).unwrap();
     fs::remove_dir(dir.path().join("alias")).unwrap();
     fs::write(dir.path().join(".git/private"), "DUMMY_SECRET\n").unwrap();
@@ -512,7 +461,7 @@ fn a_regular_index_entry_below_a_symlinked_parent_is_refused() {
 
 #[test]
 fn an_untracked_file_inside_the_repository_is_refused() {
-    let (dir, repo) = repo_with_file("tracked.txt", "one\n");
+    let (dir, repo) = fixture_with_a_staged_file("tracked.txt", "one\n");
     fs::write(dir.path().join("untracked.txt"), "two\n").unwrap();
     let mut index = repo.index().unwrap();
     index.add_path(std::path::Path::new("tracked.txt")).unwrap();
@@ -528,7 +477,7 @@ fn an_untracked_file_inside_the_repository_is_refused() {
 
 #[test]
 fn a_missing_file_is_not_found() {
-    let (_dir, repo) = repo_with_file("present.txt", "one\n");
+    let (_dir, repo) = fixture_with_a_staged_file("present.txt", "one\n");
 
     let err = CurrentSourceCache::default()
         .current_file_diff(&repo, "absent.txt")
@@ -539,7 +488,7 @@ fn a_missing_file_is_not_found() {
 
 #[test]
 fn a_tracked_file_missing_from_the_worktree_is_not_found() {
-    let (dir, repo) = repo_with_file("present.txt", "one\n");
+    let (dir, repo) = fixture_with_a_staged_file("present.txt", "one\n");
     fs::remove_file(dir.path().join("present.txt")).unwrap();
 
     let err = CurrentSourceCache::default()
@@ -551,7 +500,7 @@ fn a_tracked_file_missing_from_the_worktree_is_not_found() {
 
 #[test]
 fn a_tracked_file_replaced_by_a_directory_is_not_found() {
-    let (dir, repo) = repo_with_file("present.txt", "one\n");
+    let (dir, repo) = fixture_with_a_staged_file("present.txt", "one\n");
     fs::remove_file(dir.path().join("present.txt")).unwrap();
     fs::create_dir(dir.path().join("present.txt")).unwrap();
 
@@ -564,7 +513,7 @@ fn a_tracked_file_replaced_by_a_directory_is_not_found() {
 
 #[test]
 fn an_unreadable_index_is_not_reported_as_a_missing_file() {
-    let (dir, repo) = repo_with_file("present.txt", "one\n");
+    let (dir, repo) = fixture_with_a_staged_file("present.txt", "one\n");
     drop(repo);
     fs::write(dir.path().join(".git/index"), "not a git index").unwrap();
     let repo = git2::Repository::open(dir.path()).unwrap();

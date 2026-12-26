@@ -1,30 +1,9 @@
+mod requests;
+
 use super::{CAPACITY, MarkdownDiffCache};
-use crate::markdown::{MarkdownDiffRequest, diff_markdown_blocks};
-use trunk_git::commit_id::CommitId;
+use crate::markdown::MarkdownDiffRequest;
+use requests::{between_commits, keep};
 use trunk_git::rev_spec::RevSpec;
-
-fn commit(digit: char) -> RevSpec {
-    RevSpec::Commit {
-        oid: CommitId::repeating(digit),
-    }
-}
-
-fn between_commits() -> MarkdownDiffRequest {
-    MarkdownDiffRequest {
-        repo_path: "/r".into(),
-        asset_repo: "/r".into(),
-        file_path: "d.md".into(),
-        old_path: None,
-        before_rev: commit('a'),
-        after_rev: commit('b'),
-        ignore_whitespace: false,
-        context_lines: 3,
-    }
-}
-
-fn keep(cache: &MarkdownDiffCache, request: &MarkdownDiffRequest) {
-    cache.keep(request.clone(), &diff_markdown_blocks("a", "b", request));
-}
 
 #[test]
 fn a_diff_between_two_commits_is_kept() {
@@ -62,14 +41,8 @@ fn a_diff_whose_new_side_moves_is_not_kept() {
 }
 
 mod a_kept_diff_does_not_answer {
+    use super::requests::assert_not_answered;
     use super::*;
-
-    fn assert_not_answered(request: &MarkdownDiffRequest) {
-        let cache = MarkdownDiffCache::default();
-        keep(&cache, &between_commits());
-
-        assert!(cache.get(request).is_none());
-    }
 
     #[test]
     fn a_request_from_another_repository() {

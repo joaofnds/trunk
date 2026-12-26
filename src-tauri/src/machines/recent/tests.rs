@@ -1,16 +1,8 @@
+mod answers;
+
 use super::*;
+use answers::{listed, repository};
 use serde_json::json;
-
-fn listed(answer: Value) -> Recent {
-    Recent::answered("m5p", Ok(Some(Ok(answer))))
-}
-
-fn repository(path: &str) -> Repository {
-    Repository {
-        name: format!("tailnet://m5p{path}"),
-        path: path.into(),
-    }
-}
 
 #[test]
 fn each_recent_repository_there_is_named_on_its_machine_in_its_order() {

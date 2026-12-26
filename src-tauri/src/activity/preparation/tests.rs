@@ -1,27 +1,11 @@
+mod flushes;
+mod permits;
+
 use std::sync::{Arc, Barrier};
-use std::thread::{self, JoinHandle};
+use std::thread::{self};
 
 use crate::activity::{ActivityError, ActivityState, UpdatePermit};
-
-fn waiting_for_preparation(
-    state: &ActivityState,
-    permit: &UpdatePermit,
-) -> JoinHandle<Result<(), ActivityError>> {
-    let waiter = thread::spawn({
-        let (state, permit) = (state.clone(), permit.clone());
-        move || state.wait_for_preparation(&permit)
-    });
-    state.wait_until_parked();
-
-    waiter
-}
-
-fn installing(state: &ActivityState) -> UpdatePermit {
-    let permit = state.begin_prepare().unwrap();
-    state.finish_prepare(&permit).unwrap();
-
-    permit
-}
+use permits::{installing, waiting_for_preparation};
 
 mod preparing {
     use super::*;
@@ -79,19 +63,8 @@ mod preparing {
 }
 
 mod a_command_sent_while_preparing {
+    use super::flushes::flush_cases;
     use super::*;
-
-    macro_rules! flush_cases {
-        ($($name:ident: $command:literal,)*) => {$(
-            #[test]
-            fn $name() {
-                let state = ActivityState::default();
-                let permit = state.begin_prepare().unwrap();
-
-                assert!(state.command_with(&permit, $command).is_ok());
-            }
-        )*};
-    }
 
     flush_cases! {
         reads_settings: "prefs_get",

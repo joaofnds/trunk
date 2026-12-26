@@ -1,62 +1,17 @@
-use std::ops::RangeInclusive;
-use std::path::Path;
+mod histories;
+mod remembered_blames;
 
-use git2::{Oid, Repository};
-use trunk_git::error::TrunkError;
-use trunk_git::history_start::HistoryStart;
-use trunk_git::test_repo::{
-    by, commit_beside, commit_files_as, delete_loose_object, fixture, head_commit,
-};
+use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
 #[cfg(unix)]
 use trunk_git::test_repo::{give_next_reader, make_unsized};
 
 use super::RememberedBlames;
-use crate::history::blame::test_blames::{PLAIN, authors};
+use crate::history::blame::test_blames::PLAIN;
 use crate::history::blame::{BlameQuery, Detection, IgnoreLists, blame};
+use histories::{commit_at, lose_text, merge_of_the_same_change, mia_then_leo};
+use remembered_blames::{authors_of, credited, query};
 
 const ROOM: usize = 100;
-
-fn mia_then_leo(repo: &Repository) {
-    let (mia, leo) = (by("Mia", 100), by("Leo", 200));
-    commit_files_as(repo, &[("retry.ts", Some("a\nb\nc\n"))], &mia, "Retry");
-    commit_files_as(repo, &[("retry.ts", Some("a\nB\nc\n"))], &leo, "Wait");
-}
-
-fn query(commit: Oid, path: &str, lines: RangeInclusive<u32>) -> BlameQuery {
-    BlameQuery {
-        start: HistoryStart::new(commit, path),
-        lines: vec![lines],
-        ignore_lists: IgnoreLists::Applied,
-        detection: PLAIN,
-    }
-}
-
-fn commit_at(repo: &Repository, revision: &str) -> Oid {
-    repo.revparse_single(revision).unwrap().id()
-}
-
-fn lose_text(repo: &Repository, revision: &str, path: &str) {
-    delete_loose_object(repo, commit_at(repo, &format!("{revision}:{path}")));
-}
-
-async fn authors_of(
-    blames: &RememberedBlames,
-    dir: &Path,
-    query: &BlameQuery,
-) -> Result<Vec<(u32, u32, String)>, TrunkError> {
-    let blame = blames.blame(dir, query).await?;
-
-    Ok(authors(&blame)
-        .into_iter()
-        .map(|(line, count, name)| (line, count, name.to_owned()))
-        .collect())
-}
-
-fn credited(runs: &[(u32, u32, &str)]) -> Vec<(u32, u32, String)> {
-    runs.iter()
-        .map(|&(line, count, name)| (line, count, name.to_owned()))
-        .collect()
-}
 
 const MIA_LEO_MIA: [(u32, u32, &str); 3] = [(1, 1, "Mia"), (2, 1, "Leo"), (3, 1, "Mia")];
 
@@ -163,19 +118,6 @@ async fn a_text_put_back_is_credited_to_the_commit_that_put_it_back() {
     );
 }
 
-fn merge_of_the_same_change(repo: &Repository) -> Oid {
-    commit_files_as(repo, &[("retry.ts", Some("a\n"))], &by("Mia", 100), "Retry");
-    let (base, ann) = (head_commit(repo), by("Ann", 300));
-    let change = [("retry.ts", Some("b\n"))];
-    commit_files_as(repo, &change, &by("Leo", 200), "Leo's");
-    let first = head_commit(repo);
-    let second = commit_beside(repo, &[base], &change, &ann, "Ann's");
-    let merge = commit_beside(repo, &[first, second], &[], &ann, "Merge");
-    repo.head().unwrap().set_target(merge, "merge").unwrap();
-
-    second
-}
-
 #[tokio::test]
 async fn a_merge_takes_its_credit_from_the_parent_git_takes_it_from() {
     let (dir, repo) = fixture();
@@ -270,15 +212,8 @@ async fn a_path_the_commit_lacks_is_refused_as_git_refuses_it() {
 }
 
 mod when_it_is_full {
+    use super::histories::two_files;
     use super::*;
-
-    fn two_files(repo: &Repository) {
-        let (mia, leo) = (by("Mia", 100), by("Leo", 200));
-        let first = [("one.ts", Some("a\nb\n")), ("two.ts", Some("c\nd\n"))];
-        let second = [("one.ts", Some("a\nB\n")), ("two.ts", Some("c\nD\n"))];
-        commit_files_as(repo, &first, &mia, "First");
-        commit_files_as(repo, &second, &leo, "Second");
-    }
 
     /// Room for the blame of one of the files, which is two runs.
     const ONE_FILE: usize = 2;
@@ -339,47 +274,13 @@ mod when_it_is_full {
 }
 
 mod when_what_decides_a_blame_changes {
+    use super::histories::configure;
+    use super::remembered_blames::{blamed_again, having_blamed, joined};
     use super::*;
-
-    async fn having_blamed(dir: &Path, head: Oid) -> RememberedBlames {
-        let blames = RememberedBlames::new(ROOM);
-        blames
-            .blame(dir, &query(head, "retry.ts", 1..=3))
-            .await
-            .unwrap();
-        blames
-    }
-
-    async fn blamed_again(
-        blames: &RememberedBlames,
-        dir: &Path,
-        head: Oid,
-    ) -> Vec<(u32, u32, String)> {
-        authors_of(blames, dir, &query(head, "retry.ts", 1..=3))
-            .await
-            .unwrap()
-    }
-
-    fn configure(repo: &Repository, name: &str, value: &str) {
-        repo.config().unwrap().set_str(name, value).unwrap();
-    }
 
     const LEO_RENAMED: &str = "Leonor <Leo@example.invalid>\n";
     const LEONOR: [(u32, u32, &str); 3] = [(1, 1, "Mia"), (2, 1, "Leonor"), (3, 1, "Mia")];
     const ALL_MIA: [(u32, u32, &str); 1] = [(1, 3, "Mia")];
-
-    /// The authors with neighboring runs of one author joined, since git keeps the
-    /// runs an ignored commit split apart.
-    fn joined(runs: Vec<(u32, u32, String)>) -> Vec<(u32, u32, String)> {
-        let mut joined: Vec<(u32, u32, String)> = Vec::new();
-        for (line, count, name) in runs {
-            match joined.last_mut() {
-                Some(last) if last.2 == name => last.1 += count,
-                _ => joined.push((line, count, name)),
-            }
-        }
-        joined
-    }
 
     #[tokio::test]
     async fn an_edited_mailmap_renames_the_author() {

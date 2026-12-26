@@ -1,13 +1,8 @@
-use super::fixtures::{added, assert_has, assert_lacks, assert_tag_balanced, marked_text, removed};
+mod merges;
+
+use super::fixtures::{added, assert_has, assert_lacks, marked_text, removed};
 use crate::markdown::word_merge::{html_token_merge, is_balanced, strip_asset_rev};
-
-#[track_caller]
-fn merge(before: &str, after: &str) -> String {
-    let merged = html_token_merge(before, after).expect("the two versions merge");
-    assert_tag_balanced(&merged);
-
-    merged
-}
+use merges::merge;
 
 #[test]
 fn only_the_changed_words_are_marked() {
@@ -140,11 +135,8 @@ mod balance {
 }
 
 mod the_revision_in_an_image_address {
+    use super::merges::image;
     use super::*;
-
-    fn image(rev: &str, path: &str) -> String {
-        format!("<img src=\"trunk-asset://asset/?repo=%2Fr&amp;rev={rev}&amp;path={path}\">")
-    }
 
     #[test]
     fn is_blanked_in_every_image() {

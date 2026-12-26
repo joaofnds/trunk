@@ -1,21 +1,8 @@
+mod parses;
+mod usage_errors;
+
 use super::*;
-use clap::Parser;
-
-#[derive(Parser)]
-struct Harness {
-    #[command(subcommand)]
-    cmd: ReviewCmd,
-}
-
-fn try_parse(words: &[&str]) -> Result<ReviewCmd, clap::Error> {
-    let mut argv = vec!["review"];
-    argv.extend_from_slice(words);
-    Harness::try_parse_from(argv).map(|h| h.cmd)
-}
-
-fn parse(args: &[&str]) -> ReviewCmd {
-    try_parse(args).unwrap_or_else(|e| panic!("{args:?} must parse, got {e}"))
-}
+use parses::{parse, try_parse};
 
 #[test]
 fn list_parses_with_and_without_a_repo() {
@@ -82,13 +69,7 @@ fn threads_parses_its_review_id_and_optional_filters() {
 }
 
 mod a_state_filter_is_refused_by {
-    use super::*;
-
-    fn assert_refuses_state(words: &[&str]) {
-        let err = try_parse(&[words, &["--state", "open"]].concat()).unwrap_err();
-
-        assert_eq!(err.kind(), clap::error::ErrorKind::UnknownArgument, "{err}");
-    }
+    use super::usage_errors::assert_refuses_state;
 
     #[test]
     fn list() {
@@ -117,17 +98,7 @@ mod a_state_filter_is_refused_by {
 }
 
 mod a_flag_is_never_taken_as_a_missing_positional {
-    use super::*;
-
-    fn assert_misses_a_positional(words: &[&str]) {
-        let err = try_parse(words).unwrap_err();
-
-        assert_eq!(
-            err.kind(),
-            clap::error::ErrorKind::MissingRequiredArgument,
-            "{err}"
-        );
-    }
+    use super::usage_errors::assert_misses_a_positional;
 
     #[test]
     fn by_thread_before_json() {

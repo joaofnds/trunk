@@ -1,24 +1,16 @@
+mod folded_lists;
+
 use super::fixtures::{
     ChangedBlock, added, assert_has, assert_tag_balanced, changed, diff_md_context, items,
     list_doc, numbers_after, quoted, removed, task_list,
 };
 use super::legibility::marks;
+use folded_lists::{notes, numbers};
 use std::fmt::Write as _;
 
-fn numbers(range: std::ops::RangeInclusive<usize>) -> Vec<usize> {
-    range.collect()
-}
-
-fn notes(html: &str) -> usize {
-    html.matches("rendered-fold-note").count()
-}
-
 mod a_long_list {
+    use super::folded_lists::with_the_tenth_item_edited;
     use super::*;
-
-    fn with_the_tenth_item_edited() -> ChangedBlock {
-        changed(&list_doc(20, 10, "old"), &list_doc(20, 10, "new"))
-    }
 
     #[test]
     fn keeps_every_item_in_the_full_copy() {

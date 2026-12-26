@@ -1,4 +1,7 @@
+mod offsets;
+
 use super::*;
+use offsets::offsets;
 
 #[test]
 fn the_spans_cover_the_whole_line() {
@@ -83,16 +86,4 @@ fn a_character_of_four_bytes_takes_two_offsets() {
 #[test]
 fn a_plain_character_takes_one_offset() {
     assert_eq!(offsets("some code", 5..9), [(0, 5), (5, 9)]);
-}
-
-fn offsets(line: &str, word: Range<u32>) -> Vec<(u32, u32)> {
-    let words = [WordSpan {
-        start: word.start,
-        end: word.end,
-    }];
-
-    spans_of(line, &[], &words)
-        .iter()
-        .map(|span| (span.start, span.end))
-        .collect()
 }

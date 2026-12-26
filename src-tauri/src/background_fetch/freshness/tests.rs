@@ -1,46 +1,13 @@
-use super::*;
+mod checks;
+mod waits;
 
-const INTERVAL: Duration = Duration::from_millis(100);
+use super::*;
+use checks::{failed, found};
+use waits::{at, fail_repeatedly, wait_after};
+
 const FIRST_WAIT: std::ops::RangeInclusive<u64> = 160..=200;
 const SECOND_WAIT: std::ops::RangeInclusive<u64> = 320..=400;
 const LONGEST_WAIT_MS: u64 = 15 * 60_000;
-
-fn failed() -> Check {
-    ended(Err(TrunkError::new(
-        Code::RemoteError,
-        "no such repository",
-    )))
-}
-
-const fn found(fetched: Fetched) -> Check {
-    ended(Ok(fetched))
-}
-
-const fn ended(result: Result<Fetched, TrunkError>) -> Check {
-    Check {
-        interval: INTERVAL,
-        result,
-    }
-}
-
-fn at(ms: u64) -> Moment {
-    Moment::from_ms(ms)
-}
-
-fn wait_after(freshness: &Freshness, checked: Moment) -> u64 {
-    freshness.retry.unwrap().as_ms() - checked.as_ms()
-}
-
-/// The moment the last failure's wait ends.
-fn fail_repeatedly(freshness: &mut Freshness, times: u32) -> Moment {
-    let mut now = at(1_000);
-    for _ in 0..times {
-        freshness.record(now, failed());
-        now = freshness.retry.unwrap();
-    }
-
-    now
-}
 
 mod when_a_check_fails {
     use super::*;
@@ -114,11 +81,8 @@ mod when_a_check_fails {
 }
 
 mod when_the_user_cancels_a_check {
+    use super::checks::cancelled;
     use super::*;
-
-    fn cancelled() -> Check {
-        ended(Err(TrunkError::new(Code::Cancelled, "cancelled")))
-    }
 
     #[test]
     fn the_wait_of_an_earlier_failure_stands() {

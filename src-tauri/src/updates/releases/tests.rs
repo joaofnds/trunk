@@ -1,12 +1,7 @@
-use super::*;
-use serde_json::json;
+mod release_metadata;
 
-fn metadata(tag: &str) -> Vec<u8> {
-    serde_json::to_vec(&json!({
-        "tag_name": tag, "draft": false, "prerelease": false, "body": "Release notes"
-    }))
-    .unwrap()
-}
+use super::*;
+use release_metadata::metadata;
 
 #[test]
 fn compares_numeric_versions_instead_of_text() {

@@ -1,79 +1,9 @@
-use std::sync::mpsc;
+mod failures;
+mod tailscale_client;
 
 use super::*;
-
-fn tailscale_printing(status: &serde_json::Value) -> (tempfile::TempDir, std::path::PathBuf) {
-    let client = tempfile::tempdir().unwrap();
-    let printed = client.path().join("status.json");
-    std::fs::write(&printed, status.to_string()).unwrap();
-    let program = client.path().join("tailscale");
-    std::fs::write(
-        &program,
-        format!("#!/bin/sh\ncat '{}'\n", printed.display()),
-    )
-    .unwrap();
-    std::fs::set_permissions(
-        &program,
-        std::os::unix::fs::PermissionsExt::from_mode(0o755),
-    )
-    .unwrap();
-
-    (client, program)
-}
-
-fn reached_through(status: &serde_json::Value, machine: &str) -> String {
-    failed_through(status, machine).why
-}
-
-fn why_unreached(settings: &Settings, machine: &str) -> Failure {
-    let (told, failures) = mpsc::channel();
-
-    let _carrier = settings.reach(machine, move |failure| told.send(failure).unwrap());
-
-    failures.recv().unwrap()
-}
-
-fn failed_through(status: &serde_json::Value, machine: &str) -> Failure {
-    let (_client, program) = tailscale_printing(status);
-    let settings =
-        Settings::from_environment(|_| Some(program.display().to_string()), |_| false).unwrap();
-
-    why_unreached(&settings, machine)
-}
-
-fn failed_dialing(at: &str) -> Failure {
-    let (_client, program) = tailscale_printing(&signed_in(7, &[]));
-    let settings = Settings::from_environment(
-        |variable| match variable {
-            "TRUNK_TAILNET_AT" => Some(at.to_owned()),
-            "TRUNK_TAILNET_ROOT" => None,
-            _ => Some(program.display().to_string()),
-        },
-        |_| false,
-    )
-    .unwrap();
-
-    why_unreached(&settings, "delta")
-}
-
-fn where_nothing_listens() -> String {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-
-    listener.local_addr().unwrap().to_string()
-}
-
-fn signed_in(self_user: u64, self_tags: &[&str]) -> serde_json::Value {
-    serde_json::json!({
-        "BackendState": "Running",
-        "Self": { "UserID": self_user, "DNSName": "here.tail1234.ts.net.", "Tags": self_tags },
-        "User": { "7": { "LoginName": "ada@example.com" } },
-        "Peer": {
-            "nodekey:1": { "UserID": 7, "DNSName": "delta.tail1234.ts.net." },
-            "nodekey:2": { "UserID": 8, "DNSName": "eve-laptop.tail1234.ts.net." },
-        },
-        "CurrentTailnet": { "MagicDNSSuffix": "tail1234.ts.net" },
-    })
-}
+use failures::{failed_dialing, failed_through, reached_through, where_nothing_listens};
+use tailscale_client::signed_in;
 
 #[test]
 fn a_name_no_machine_can_have_is_refused_before_tailscale_is_asked() {
@@ -125,13 +55,8 @@ fn tailscale_still_starting_on_this_machine_may_be_reached_by_trying_again() {
 }
 
 mod a_change_is_needed_before_dialing {
+    use super::failures::assert_needs_a_change;
     use super::*;
-
-    fn assert_needs_a_change(status: &serde_json::Value, machine: &str) {
-        let failure = failed_through(status, machine);
-
-        assert!(failure.needs_a_change, "{failure:?}");
-    }
 
     #[test]
     fn a_machine_signed_in_with_another_login() {

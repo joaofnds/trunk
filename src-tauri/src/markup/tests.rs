@@ -1,55 +1,9 @@
-use trunk_git::rev_spec::RevSpec;
+mod rendered_document;
+mod sanitizing_cases;
 
 use super::*;
-use crate::markdown::{MarkdownDiffRequest, diff_markdown_blocks};
-
-fn trunk_rendered() -> Value {
-    let document = |word: &str, step: &str, cell: &str, call: &str| {
-        let list = (0..20)
-            .map(|i| {
-                if i == 9 {
-                    format!("- item {step}")
-                } else {
-                    format!("- item {i}")
-                }
-            })
-            .collect::<Vec<_>>()
-            .join("\n");
-
-        format!(
-            "Some {word} here.\n\n- [x] done\n- [ ] {step}\n\n```rust\nfn main() {{ {call}(); }}\n```\n\n![logo](logo.png)\n\n| a | b |\n|---|---|\n| 1 | {cell} |\n\n{list}\n"
-        )
-    };
-    let diff = diff_markdown_blocks(
-        &document("text", "nine", "2", "run"),
-        &document("words", "NINE", "3", "walk"),
-        &MarkdownDiffRequest {
-            repo_path: "/r".into(),
-            asset_repo: "/r".into(),
-            file_path: "d.md".into(),
-            old_path: None,
-            before_rev: RevSpec::Head,
-            after_rev: RevSpec::WorkingTree,
-            ignore_whitespace: false,
-            context_lines: 1,
-        },
-    );
-
-    serde_json::to_value(diff).unwrap()
-}
-
-macro_rules! trunk_renders {
-        ($($name:ident => $feature:expr;)*) => {
-            $(
-                #[test]
-                fn $name() {
-                    let rendered = trunk_rendered().to_string();
-
-                    assert!(rendered.contains($feature), "{rendered}");
-                }
-            )*
-        };
-    }
+use rendered_document::trunk_rendered;
+use sanitizing_cases::{draws_a_checkbox, trunk_renders};
 
 trunk_renders! {
     trunk_renders_a_syntax_class => "syn-keyword";
@@ -81,19 +35,6 @@ fn a_fold_note_keeps_its_span_across_a_table() {
 
     assert_eq!(&*sanitized, note);
 }
-
-macro_rules! draws_a_checkbox {
-        ($($name:ident => $html:expr;)*) => {
-            $(
-                #[test]
-                fn $name() {
-                    let sanitized = Markup::sanitized($html);
-
-                    assert_eq!(&*sanitized, r#"<input type="checkbox">"#);
-                }
-            )*
-        };
-    }
 
 draws_a_checkbox! {
     a_password_field_is_drawn_as_a_checkbox => r#"<input type="password">"#;

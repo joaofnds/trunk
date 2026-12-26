@@ -1,6 +1,9 @@
+mod answers;
+
 use serde_json::json;
 
 use super::*;
+use answers::{failed, why_not};
 
 #[test]
 fn an_answer_that_was_understood_is_handed_on() {
@@ -58,12 +61,4 @@ fn a_machine_that_was_not_asked_says_why() {
             NotAnswered::Unavailable,
         ]
     );
-}
-
-fn why_not(asked: Result<Option<Answer>, Refused>) -> NotAnswered {
-    answer_to(asked, |answer| answer.as_u64()).unwrap_err()
-}
-
-fn failed(why: &str) -> NotAnswered {
-    NotAnswered::Failed { why: why.into() }
 }

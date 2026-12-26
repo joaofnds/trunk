@@ -1,21 +1,7 @@
-use tauri::Manager;
+mod prefixes;
 
-use super::*;
-use crate::commands::history::fixture::{HistoryFixture, activity};
 use crate::commands::history::graph::PAGE;
-use crate::repo_path::fixture::REPO;
-
-fn prefix(rows: usize, loaded: usize) -> GraphResponse {
-    let fixture = HistoryFixture::with_rows(rows);
-
-    tauri::async_runtime::block_on(get_graph_prefix(
-        activity(),
-        REPO.clone(),
-        loaded,
-        fixture.app.state(),
-    ))
-    .unwrap()
-}
+use prefixes::prefix;
 
 #[test]
 fn is_as_deep_as_the_rows_that_were_loaded() {

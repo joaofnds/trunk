@@ -1,5 +1,7 @@
+mod edited_items;
+
 use super::fixtures::{
-    ChangedBlock, added, assert_has, assert_lacks, changed, diff_rows, marked_text, removed, words,
+    added, assert_has, assert_lacks, changed, diff_rows, marked_text, removed, words,
 };
 use super::legibility::{illegible_rows, marks};
 
@@ -115,11 +117,8 @@ mod a_removed_item {
 }
 
 mod an_edit_to_the_markup_of_an_item {
+    use super::edited_items::unbolded;
     use super::*;
-
-    fn unbolded() -> ChangedBlock {
-        changed("- **x** item\n- keep", "- x item\n- keep")
-    }
 
     #[test]
     fn tints_that_item_alone() {

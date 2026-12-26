@@ -1,7 +1,8 @@
-use serde_json::json;
+mod versions;
 
 use super::*;
 use crate::serve::{Limits, wire};
+use versions::{ours, refusal_of_a_server_on};
 
 #[test]
 fn the_servers_first_message_says_how_often_a_beat_is_due() {
@@ -11,17 +12,6 @@ fn the_servers_first_message_says_how_often_a_beat_is_due() {
     let opening = opening(&mut output.as_slice(), &ours(env!("CARGO_PKG_VERSION"))).unwrap();
 
     assert_eq!(opening.beat, Limits::SHIPPED.beat);
-}
-
-fn ours(version: &str) -> semver::Version {
-    semver::Version::parse(version).unwrap()
-}
-
-fn refusal_of_a_server_on(version: &str, ours: &semver::Version) -> Failure {
-    let hello = json!({ "trunk": version, "beatMs": 1000, "maxRequestBytes": 1024 });
-    let output = format!("{hello}\n").into_bytes();
-
-    opening(&mut output.as_slice(), ours).unwrap_err()
 }
 
 #[test]

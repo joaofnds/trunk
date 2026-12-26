@@ -1,4 +1,7 @@
+mod beats;
+
 use super::*;
+use beats::{after, listened_by_the_clock};
 
 #[test]
 fn a_try_is_told_its_grace_ran_out_and_then_given_up_as_the_clock_says() {
@@ -30,15 +33,6 @@ fn an_opening_is_given_up_as_the_clock_says() {
     assert_eq!(passed.recv(), Ok(()));
 }
 
-fn after(heard: &[bool]) -> Vec<bool> {
-    let mut quiet = Quiet::default();
-
-    heard
-        .iter()
-        .map(|&heard| quiet.after_a_beat(heard))
-        .collect()
-}
-
 #[test]
 fn a_link_that_carries_nothing_for_its_silent_beats_is_cut() {
     assert_eq!(after(&[false, false, false]), [false, false, true]);
@@ -50,19 +44,6 @@ fn a_link_that_carries_something_starts_its_silence_over() {
         after(&[false, false, true, false, false, false]),
         [false, false, false, false, false, true]
     );
-}
-
-fn listened_by_the_clock(over: mpsc::Receiver<Infallible>) -> mpsc::Receiver<()> {
-    let (was_cut, cut) = mpsc::channel();
-
-    listen_by_the_clock(Listened {
-        beat: Duration::from_millis(1),
-        heard: Heard::default(),
-        cut: Box::new(move || was_cut.send(()).unwrap()),
-        over,
-    });
-
-    cut
 }
 
 #[test]

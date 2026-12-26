@@ -1,22 +1,9 @@
+mod published;
+
 use trunk_git::graph_input::RefVisibility;
 
-use super::*;
 use crate::repo_path::fixture::REPO;
-use crate::state::fixture::{cache_of, capture_repository};
-use crate::state::graph_cache::PublishedGraph;
-
-fn published_cache() -> (tempfile::TempDir, PublishedGraphs) {
-    let (directory, repo) = capture_repository();
-    (directory, cache_of(repo, &REPO))
-}
-
-fn captured_refs_are_known(cache: &PublishedGraphs) -> bool {
-    let graphs = cache.graphs.lock().unwrap();
-    graphs
-        .published(&REPO)
-        .and_then(PublishedGraph::captured_refs)
-        .is_some()
-}
+use published::{captured_refs_are_known, published_cache};
 
 #[test]
 fn a_graph_read_after_a_publication_is_checked() {

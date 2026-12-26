@@ -1,15 +1,9 @@
-use super::*;
-
 #[cfg(unix)]
-fn shell(body: &str) -> (tempfile::TempDir, String) {
-    let directory = tempfile::tempdir().unwrap();
-    let path = directory.path().join("shell.sh");
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(&path, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
-    let path = path.to_str().unwrap().to_owned();
+mod shells;
 
-    (directory, path)
-}
+use super::*;
+#[cfg(unix)]
+use shells::{HungShell, shell};
 
 #[cfg(unix)]
 #[test]
@@ -43,48 +37,6 @@ fn a_login_shell_out_of_time_gives_no_path() {
     let (_directory, shell) = shell("exec sleep 86400");
 
     assert_eq!(ask_login_shell(&shell, |_| None), None);
-}
-
-#[cfg(unix)]
-struct HungShell {
-    _directory: tempfile::TempDir,
-    path: String,
-    opening: std::thread::JoinHandle<std::fs::File>,
-}
-
-#[cfg(unix)]
-impl HungShell {
-    fn install() -> Self {
-        let (directory, path) = shell("exec 3>\"$0.alive\"\nsleep 86400 &\necho started >&3\nwait");
-        let alive = format!("{path}.alive");
-        let fifo = std::ffi::CString::new(alive.as_str()).unwrap();
-        assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
-
-        Self {
-            _directory: directory,
-            path,
-            opening: std::thread::spawn(move || std::fs::File::open(alive).unwrap()),
-        }
-    }
-
-    fn wait_until_started(self) -> StartedShell {
-        let mut alive = std::io::BufReader::new(self.opening.join().unwrap());
-        std::io::BufRead::read_line(&mut alive, &mut String::new()).unwrap();
-
-        StartedShell { alive }
-    }
-}
-
-#[cfg(unix)]
-struct StartedShell {
-    alive: std::io::BufReader<std::fs::File>,
-}
-
-#[cfg(unix)]
-impl StartedShell {
-    fn wait_until_gone_with_its_job(mut self) {
-        std::io::Read::read_to_end(&mut self.alive, &mut Vec::new()).unwrap();
-    }
 }
 
 #[cfg(unix)]

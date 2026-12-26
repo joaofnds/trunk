@@ -1,22 +1,9 @@
+mod jobs;
+
 use super::*;
+use jobs::{job, refusal, refused_where_it_runs};
 
 const INSTALLED: &str = "/Applications/Trunk.app/Contents/MacOS/trunk";
-
-fn job() -> Job<'static> {
-    Job {
-        program: Path::new(INSTALLED),
-        data: Path::new("/Users/ada/store"),
-    }
-}
-
-fn refusal(program: &str) -> Option<String> {
-    let trunk = Trunk {
-        program: Path::new(program),
-        identifier: RELEASED,
-    };
-
-    trunk.refusal_to_share(Path::new("/Users/ada"))
-}
 
 #[test]
 fn the_plist_runs_the_listener_on_its_port_and_again_only_when_it_fails_reading_the_guis_data_folder()
@@ -68,10 +55,6 @@ fn the_released_trunk_in_either_applications_folder_shares() {
         refusal("/Users/ada/Applications/Trunk.app/Contents/MacOS/trunk"),
         None
     );
-}
-
-fn refused_where_it_runs(program: &str) -> bool {
-    refusal(program).as_deref() == Some("Trunk is not installed in Applications")
 }
 
 #[test]

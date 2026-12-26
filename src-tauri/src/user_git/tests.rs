@@ -1,14 +1,7 @@
+mod top_levels;
+
 use super::*;
-
-fn top_level(repo: &git2::Repository) -> String {
-    let output = UserGit::in_repository(repo)
-        .args(["rev-parse", "--show-toplevel"])
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "{}", refusal(&output));
-
-    String::from_utf8(output.stdout).unwrap().trim().to_owned()
-}
+use top_levels::top_level;
 
 #[test]
 fn git_runs_in_the_working_tree_of_a_repository() {

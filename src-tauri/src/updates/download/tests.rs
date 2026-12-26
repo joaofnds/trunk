@@ -1,9 +1,9 @@
-use tauri::App;
-use tauri::test::MockRuntime;
+mod downloads;
 
 use super::*;
 use crate::updates::fixture::{PACKAGE, offering_app, offline, prepared_app};
 use crate::updates::{Phase, cancel, prepare, status};
+use downloads::{download_answering, refusal_of};
 
 #[test]
 fn download_progress_reaches_the_panel_once_for_each_percent_it_shows() {
@@ -36,20 +36,6 @@ fn download_progress_rounds_half_a_percent_up_as_the_panel_does() {
     assert_eq!(shown(0), Some(0));
     assert_eq!(shown(1), Some(1));
     assert_eq!(shown(2), None);
-}
-
-fn download_answering(app: &App<MockRuntime>, answer: Result<Vec<u8>, TrunkError>) -> UpdateStatus {
-    let download = download_with(app.handle().clone(), "2.0.0", |_, _| async { answer });
-
-    tauri::async_runtime::block_on(download).unwrap()
-}
-
-fn refusal_of(app: &App<MockRuntime>, version: &str) -> TrunkError {
-    let download = download_with(app.handle().clone(), version, |_, _| async {
-        panic!("a refused download asks for nothing")
-    });
-
-    tauri::async_runtime::block_on(download).err().unwrap()
 }
 
 #[test]

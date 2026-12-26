@@ -1,32 +1,7 @@
+mod presses;
+
 use super::*;
-use tokio::sync::oneshot;
-
-fn press(doing: &'static str) -> Press {
-    Press {
-        doing,
-        timed_out: Code::FileHistoryTimeout,
-    }
-}
-
-async fn order_of_ends(first: &str, second: &str) -> Vec<&'static str> {
-    let ends = Mutex::new(Vec::new());
-    let (let_first_end, held) = oneshot::channel();
-
-    let _ = tokio::join!(
-        in_turn(Path::new(first), press("Waiting"), async {
-            held.await.unwrap();
-            ends.lock().unwrap().push("first");
-            Ok(())
-        }),
-        in_turn(Path::new(second), press("Running"), async {
-            ends.lock().unwrap().push("second");
-            Ok(())
-        }),
-        async { let_first_end.send(()).unwrap() },
-    );
-
-    ends.into_inner().unwrap()
-}
+use presses::{order_of_ends, press};
 
 #[tokio::test]
 async fn a_press_waits_for_the_one_before_it_on_its_repository() {

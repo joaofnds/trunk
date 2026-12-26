@@ -1,8 +1,7 @@
-use super::*;
+mod printed;
 
-fn printed_with(listed: &str) -> String {
-    format!("disabled services = {{\n\t{listed}\n}}\n")
-}
+use super::*;
+use printed::printed_with;
 
 #[test]
 fn a_label_print_disabled_lists_as_disabled_is_turned_off() {

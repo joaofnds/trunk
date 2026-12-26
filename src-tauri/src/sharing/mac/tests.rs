@@ -1,53 +1,10 @@
+mod answers;
+mod stand_ins;
+
 use super::*;
 use crate::sharing::agent::TARGET;
-use std::path::PathBuf;
-
-fn passed() -> Pin<Box<dyn Future<Output = ()> + Send>> {
-    Box::pin(std::future::ready(()))
-}
-
-fn never() -> Pin<Box<dyn Future<Output = ()> + Send>> {
-    Box::pin(std::future::pending())
-}
-
-/// A Mac whose Tailscale client is the program at `tailscale`, with no deadline
-/// that passes before a call is answered and a launchd that cannot be run, so no
-/// test reaches this Mac's.
-fn with_tailscale(tailscale: &Path) -> Mac {
-    let named = tailscale.display().to_string();
-    Mac {
-        answer_by: never,
-        stop_by: never,
-        launchd: Some(Launchd {
-            program: "/nowhere/no-launchd".into(),
-            ..Launchd::of_this_account()
-        }),
-        ..Mac::from_environment(|name| (name == "TRUNK_TAILSCALE").then(|| named.clone()))
-    }
-}
-
-fn stand_in(folder: &Path, said: &str, status: i32) -> PathBuf {
-    program(
-        folder.join("tailscale"),
-        &format!("echo \"$*\" >> \"$(dirname \"$0\")/called\"\necho '{said}' >&2\nexit {status}"),
-    )
-}
-
-fn program(path: PathBuf, steps: &str) -> PathBuf {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::write(&path, format!("#!/bin/sh\n{steps}\n")).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-
-    path
-}
-
-fn called(folder: &Path) -> Vec<String> {
-    std::fs::read_to_string(folder.join("called"))
-        .unwrap()
-        .lines()
-        .map(str::to_owned)
-        .collect()
-}
+use answers::passed;
+use stand_ins::{called, program, stand_in, with_tailscale};
 
 #[tokio::test]
 async fn mapping_asks_serve_for_the_sharing_ports_root_alone_in_the_background() {

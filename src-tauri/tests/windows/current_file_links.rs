@@ -1,22 +1,8 @@
 use std::fs;
-use std::path::Path;
 use std::process::Command;
-use tempfile::TempDir;
 use trunk_git::error::Code;
+use trunk_git::test_repo::fixture_with_a_staged_file;
 use trunk_git::working_tree_file::read_tracked_working_tree_file;
-
-fn repo_with_tracked_file(path: &str) -> (TempDir, git2::Repository) {
-    let directory = TempDir::new().unwrap();
-    let repo = git2::Repository::init(directory.path()).unwrap();
-    let file = directory.path().join(path);
-    fs::create_dir_all(file.parent().unwrap()).unwrap();
-    fs::write(&file, "tracked\n").unwrap();
-    let mut index = repo.index().unwrap();
-    index.add_path(Path::new(path)).unwrap();
-    index.write().unwrap();
-    drop(index);
-    (directory, repo)
-}
 
 fn assert_current_file_is_refused(repo: &git2::Repository, path: &str) {
     let error = read_tracked_working_tree_file(repo, path).unwrap_err();
@@ -27,7 +13,7 @@ fn assert_current_file_is_refused(repo: &git2::Repository, path: &str) {
 
 #[test]
 fn a_final_file_symlink_is_refused() {
-    let (directory, repo) = repo_with_tracked_file("leak.txt");
+    let (directory, repo) = fixture_with_a_staged_file("leak.txt", "tracked\n");
     fs::write(directory.path().join("secret.env"), "DUMMY_SECRET\n").unwrap();
     fs::remove_file(directory.path().join("leak.txt")).unwrap();
     std::os::windows::fs::symlink_file("secret.env", directory.path().join("leak.txt")).unwrap();
@@ -37,7 +23,7 @@ fn a_final_file_symlink_is_refused() {
 
 #[test]
 fn a_parent_directory_symlink_is_refused() {
-    let (directory, repo) = repo_with_tracked_file("alias/private");
+    let (directory, repo) = fixture_with_a_staged_file("alias/private", "tracked\n");
     fs::remove_file(directory.path().join("alias/private")).unwrap();
     fs::remove_dir(directory.path().join("alias")).unwrap();
     fs::create_dir(directory.path().join("protected")).unwrap();
@@ -49,7 +35,7 @@ fn a_parent_directory_symlink_is_refused() {
 
 #[test]
 fn a_parent_directory_junction_is_refused() {
-    let (directory, repo) = repo_with_tracked_file("alias/private");
+    let (directory, repo) = fixture_with_a_staged_file("alias/private", "tracked\n");
     fs::remove_file(directory.path().join("alias/private")).unwrap();
     fs::remove_dir(directory.path().join("alias")).unwrap();
     fs::create_dir(directory.path().join("protected")).unwrap();

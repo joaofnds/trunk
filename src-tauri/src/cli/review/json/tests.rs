@@ -1,18 +1,10 @@
-use super::*;
+mod thread_lines;
+
 use crate::cli::review::fixture::{
-    Printed, a_commit, a_whole_current_file, a_whole_file_of_a_diff, lines_of_a_diff,
-    lines_of_the_current_file, nothing, thread_on,
+    a_commit, a_whole_current_file, a_whole_file_of_a_diff, lines_of_a_diff,
+    lines_of_the_current_file, nothing,
 };
-
-fn assert_ends_a_thread_line(Printed { target, json }: Printed) {
-    let thread = thread_on(target);
-
-    let printed = line(&ThreadLine::of(&thread.review_id, &thread)).unwrap();
-
-    let expected =
-        format!(r#"{{"review":"R","thread":"T","state":"open","stale":false,"text":"why"{json}}}"#);
-    assert_eq!(printed, expected + "\n");
-}
+use thread_lines::assert_ends_a_thread_line;
 
 mod a_line_ends_in_the_place_of_a_comment {
     use super::*;

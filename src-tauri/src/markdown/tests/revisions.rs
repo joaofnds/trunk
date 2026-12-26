@@ -1,3 +1,5 @@
+mod renames;
+
 use super::fixtures::{ChangedBlock, asking_in, assert_has, file_rows, kinds, words};
 use crate::markdown::MarkdownDiffRequest;
 use std::fs;
@@ -108,14 +110,8 @@ mod when_one_side_has_no_file {
 }
 
 mod when_the_file_was_renamed {
+    use super::renames::asking_after_the_rename;
     use super::*;
-
-    fn asking_after_the_rename(repo: &git2::Repository) -> MarkdownDiffRequest {
-        MarkdownDiffRequest {
-            old_path: Some("old.md".into()),
-            ..asking_in(repo, "new.md", RevSpec::Head, RevSpec::Index)
-        }
-    }
 
     #[test]
     fn every_block_is_unchanged() {

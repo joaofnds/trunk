@@ -1,10 +1,7 @@
-use super::*;
+mod records;
 
-fn prepared() -> Record {
-    Record {
-        installing: Some(Version::new(1, 1, 0)),
-    }
-}
+use super::*;
+use records::prepared;
 
 #[test]
 fn missing_state_starts_with_nothing_being_installed() {

@@ -1,123 +1,14 @@
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+mod registrations;
+mod watched_app;
 
-use tauri::test::{mock_context, noop_assets};
-use tempfile::TempDir;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::*;
-use crate::application::{Backend, fixture};
-use crate::repo_changed::{REPO_CHANGED, RepoChanged};
+use crate::repo_changed::test_reports::reported_changes;
 use crate::repo_path::fixture::REPO;
-
-/// How long a held registration waits for its release. It bounds a stalled
-/// test and never decides a pass.
-const STALL: Duration = Duration::from_secs(10);
-
-trait Registration:
-    FnOnce(&mut RecommendedWatcher, &[PathBuf]) -> notify::Result<()> + Send + 'static
-{
-}
-
-impl<F> Registration for F where
-    F: FnOnce(&mut RecommendedWatcher, &[PathBuf]) -> notify::Result<()> + Send + 'static
-{
-}
-
-fn app_with(state: WatcherState) -> tauri::App<tauri::test::MockRuntime> {
-    let backend = Backend {
-        watcher: state,
-        ..fixture::backend()
-    };
-
-    fixture::builder(backend)
-        .build(mock_context(noop_assets()))
-        .unwrap()
-}
-
-fn repository() -> (TempDir, RepoPath) {
-    let directory = tempfile::tempdir().unwrap();
-    git2::Repository::init(directory.path()).unwrap();
-    let path = RepoPath::from(directory.path().to_str().unwrap());
-
-    (directory, path)
-}
-
-fn recorded(app: &tauri::App<tauri::test::MockRuntime>) -> Vec<RepoPath> {
-    app.state::<WatcherState>()
-        .watches
-        .lock()
-        .unwrap()
-        .live_repositories()
-}
-
-fn changed_reports(app: &tauri::App<tauri::test::MockRuntime>) -> Receiver<RepoChanged> {
-    let (reported, reports) = mpsc::channel();
-    tauri::Listener::listen(app.handle(), REPO_CHANGED.name, move |event| {
-        let _ = reported.send(serde_json::from_str(event.payload()).unwrap());
-    });
-
-    reports
-}
-
-fn unwatched_reports(
-    app: &tauri::App<tauri::test::MockRuntime>,
-) -> Arc<Mutex<Vec<WatchUnavailable>>> {
-    let reports = Arc::new(Mutex::new(Vec::new()));
-    let reported = Arc::clone(&reports);
-    tauri::Listener::listen(app.handle(), WATCH_UNAVAILABLE.name, move |event| {
-        reported
-            .lock()
-            .unwrap()
-            .push(serde_json::from_str(event.payload()).unwrap());
-    });
-
-    reports
-}
-
-fn start(
-    app: &tauri::App<tauri::test::MockRuntime>,
-    repo: &RepoPath,
-    register: impl Registration,
-) -> Option<std::thread::JoinHandle<()>> {
-    watch_in_background_with_registration(repo.clone(), app.handle().clone(), register).unwrap()
-}
-
-fn watched(app: &tauri::App<tauri::test::MockRuntime>, repo: &RepoPath) {
-    let reports = changed_reports(app);
-    start(app, repo, registering()).unwrap();
-
-    assert_eq!(
-        reports.recv().unwrap(),
-        RepoChanged::whole_repo(repo.clone())
-    );
-}
-
-fn refused(
-    app: &tauri::App<tauri::test::MockRuntime>,
-    repo: &RepoPath,
-    register: impl Registration,
-) {
-    start(app, repo, register).unwrap().join().unwrap();
-}
-
-fn held(result: notify::Result<()>) -> (Sender<()>, impl Registration) {
-    let (release, released) = mpsc::channel::<()>();
-
-    (release, move |_: &mut RecommendedWatcher, _: &[PathBuf]| {
-        let _ = released.recv_timeout(STALL);
-        result
-    })
-}
-
-fn failing(_: &mut RecommendedWatcher, _: &[PathBuf]) -> notify::Result<()> {
-    Err(notify::Error::generic("registration failed"))
-}
-
-fn registering() -> impl Registration {
-    |_: &mut RecommendedWatcher, _: &[PathBuf]| Ok(())
-}
+use registrations::{failing, held, registering};
+use watched_app::{app_with, recorded, refused, repository, start, unwatched_reports, watched};
 
 #[test]
 fn an_enabled_start_records_the_path() {
@@ -146,7 +37,7 @@ fn stopping_one_path_leaves_the_other_registered() {
 fn stopping_a_path_ends_its_watch() {
     let app = app_with(WatcherState::default());
     let (_directory, repo) = repository();
-    let reports = changed_reports(&app);
+    let reports = reported_changes(&app);
     let watching = start(&app, &repo, registering()).unwrap();
     reports.recv().unwrap();
 
@@ -159,7 +50,7 @@ fn stopping_a_path_ends_its_watch() {
 fn the_start_returns_before_the_registration_does() {
     let app = app_with(WatcherState::default());
     let (_directory, repo) = repository();
-    let reports = changed_reports(&app);
+    let reports = reported_changes(&app);
     let (release, registration) = held(Ok(()));
 
     start(&app, &repo, registration).unwrap();

@@ -1,25 +1,8 @@
-use std::io::Write;
+mod stuck_input;
 
 use super::fixture::{Closed, Written};
 use super::*;
-
-struct TakesNothing {
-    begun: mpsc::Sender<()>,
-    until: mpsc::Receiver<()>,
-}
-
-impl Write for TakesNothing {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        let _ = self.begun.send(());
-        let _ = self.until.recv();
-
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
+use stuck_input::TakesNothing;
 
 #[test]
 fn whether_a_connection_has_ended_is_known_while_a_request_is_being_written_on_it() {

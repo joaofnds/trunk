@@ -1,14 +1,7 @@
-use super::what_git_said;
-use std::os::unix::process::ExitStatusExt;
-use std::process::{ExitStatus, Output};
+mod outputs;
 
-fn failed(stdout: &str, stderr: &str) -> Output {
-    Output {
-        status: ExitStatus::from_raw(1 << 8),
-        stdout: stdout.as_bytes().to_vec(),
-        stderr: stderr.as_bytes().to_vec(),
-    }
-}
+use super::what_git_said;
+use outputs::failed;
 
 #[test]
 fn what_git_said_puts_stderr_before_stdout() {

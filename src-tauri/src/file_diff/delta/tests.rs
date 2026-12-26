@@ -1,35 +1,10 @@
+mod hunks;
+
 use super::*;
 use crate::file_diff::unstaged_file;
-use std::fs;
-use tempfile::TempDir;
+use hunks::{origins, workdir_hunks};
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::diff::Origin;
-
-fn workdir_hunks(before: &str, after: &str) -> Vec<DiffHunk> {
-    let dir = TempDir::new().unwrap();
-    let repo = git2::Repository::init(dir.path()).unwrap();
-    let file = dir.path().join("f.txt");
-    fs::write(&file, before).unwrap();
-    {
-        let mut index = repo.index().unwrap();
-        index.add_path(std::path::Path::new("f.txt")).unwrap();
-        index.write().unwrap();
-    }
-    fs::write(&file, after).unwrap();
-
-    unstaged_file(&repo, "f.txt", &DiffRequestOptions::default())
-        .unwrap()
-        .unwrap()
-        .hunks
-}
-
-fn origins(hunks: &[DiffHunk]) -> Vec<&Origin> {
-    hunks
-        .iter()
-        .flat_map(|h| h.lines.iter())
-        .map(|l| &l.origin)
-        .collect()
-}
 
 #[test]
 fn the_no_newline_marker_reads_as_its_own_origin_not_as_context() {

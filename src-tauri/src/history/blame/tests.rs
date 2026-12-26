@@ -1,73 +1,12 @@
+mod blames;
+mod ignore_lists;
+
 use super::*;
 use crate::history::blame::test_blames::{PLAIN, authors};
+use blames::{blame_at_head, blame_detecting, blame_line_two};
 use git2::Repository;
+use ignore_lists::{configure_list, list, reformatted};
 use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
-
-async fn blame_at_head(dir: &Path, path: &str, lines: RangeInclusive<u32>) -> Blame {
-    let query = BlameQuery {
-        start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),
-        lines: vec![lines],
-        ignore_lists: IgnoreLists::Applied,
-        detection: PLAIN,
-    };
-
-    blame(dir, &query).await.unwrap()
-}
-
-fn reformatted(repo: &Repository) -> git2::Oid {
-    commit_files_as(
-        repo,
-        &[("retry.ts", Some("a\nb  \nc\n"))],
-        &by("Mia", 100),
-        "Retry",
-    );
-    commit_files_as(
-        repo,
-        &[("retry.ts", Some("a\nb\nc\n"))],
-        &by("Leo", 200),
-        "Format",
-    );
-
-    head_commit(repo)
-}
-
-fn list(dir: &Path, name: &str, commit: git2::Oid) {
-    std::fs::write(dir.join(name), format!("{commit}\n")).unwrap();
-}
-
-fn configure_list(repo: &Repository, name: &str) {
-    repo.config()
-        .unwrap()
-        .set_str("blame.ignoreRevsFile", name)
-        .unwrap();
-}
-
-async fn blame_line_two(dir: &Path, ignore_lists: IgnoreLists) -> Result<Blame, TrunkError> {
-    let query = BlameQuery {
-        start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), "retry.ts"),
-        lines: std::iter::once(2..=2).collect(),
-        ignore_lists,
-        detection: PLAIN,
-    };
-
-    blame(dir, &query).await
-}
-
-async fn blame_detecting(
-    dir: &Path,
-    path: &str,
-    lines: RangeInclusive<u32>,
-    detection: Detection,
-) -> Blame {
-    let query = BlameQuery {
-        start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),
-        lines: vec![lines],
-        ignore_lists: IgnoreLists::Applied,
-        detection,
-    };
-
-    blame(dir, &query).await.unwrap()
-}
 
 #[tokio::test]
 async fn a_reindented_line_is_credited_to_its_author_where_whitespace_is_ignored() {

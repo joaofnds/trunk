@@ -1,23 +1,11 @@
+mod records;
+
 use super::*;
+use records::{changes_in, record};
 use trunk_git::error::Code;
 
 const LEO: &str = "1111111111111111111111111111111111111111";
 const MIA: &str = "2222222222222222222222222222222222222222";
-
-fn record(commit: &str, patch: &str) -> String {
-    format!(
-        "\x1e{commit}\0\0Leo\0leo@example.invalid\x00200\0Ci\0ci@example.invalid\x00300\0Wait\0\n{patch}"
-    )
-}
-
-fn changes_in(records: &str) -> Result<Vec<LineChange>, TrunkError> {
-    let log = LineLog {
-        path: &"retry.ts".into(),
-        records: records.as_bytes(),
-    };
-
-    log.changes()
-}
 
 const EDIT: &str = "\ndiff --git a/retry.ts b/retry.ts\nindex 1..2 100644\n--- a/retry.ts\n+++ b/retry.ts\n@@ -2,1 +2,1 @@ fn\n-max\n+MAX\n";
 

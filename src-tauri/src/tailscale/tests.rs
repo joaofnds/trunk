@@ -1,22 +1,14 @@
+mod installations;
+mod printed_status;
+mod states;
+
 use super::*;
+use installations::located;
+use printed_status::{read, status, tailnet};
 use serde_json::json;
+use states::state_may_pass;
 use std::collections::HashMap;
-
-fn status(own: &serde_json::Value) -> serde_json::Value {
-    json!({
-        "BackendState": "Running",
-        "Self": own,
-        "User": {
-            "7": { "LoginName": "ada@example.com" },
-            "9": { "LoginName": "tagged-devices" },
-        },
-        "CurrentTailnet": { "MagicDNSSuffix": "tail1234.ts.net" },
-    })
-}
-
-fn read(printed: &serde_json::Value) -> Result<Status, NoStatus> {
-    Status::read(&serde_json::to_vec(printed).unwrap())
-}
+use trunk_git::test_repo::write_program;
 
 #[test]
 fn a_machine_is_known_by_its_login_its_name_and_its_addresses_on_the_tailnet() {
@@ -67,18 +59,6 @@ fn a_tagged_machine_has_no_login() {
     }));
 
     assert_eq!(read(&printed).unwrap().login, None);
-}
-
-fn tailnet(own: &serde_json::Value) -> Status {
-    let mut printed = status(own);
-    printed["User"]["8"] = json!({ "LoginName": "eve@example.com" });
-    printed["Peer"] = json!({
-        "nodekey:1": { "UserID": 7, "DNSName": "Gamma.tail1234.ts.net." },
-        "nodekey:2": { "UserID": 8, "DNSName": "eve-laptop.tail1234.ts.net." },
-        "nodekey:3": { "UserID": 9, "DNSName": "ci.tail1234.ts.net.", "Tags": ["tag:ci"] },
-    });
-
-    read(&printed).unwrap()
 }
 
 #[test]
@@ -135,23 +115,6 @@ fn a_machine_signed_out_of_tailscale_is_not_connected() {
         "Tailscale is not connected on this machine"
     );
 }
-
-macro_rules! state_may_pass {
-        ($($name:ident: $state:expr => $passes:expr;)*) => {
-            $(
-                #[test]
-                fn $name() {
-                    let mut printed =
-                        status(&json!({ "UserID": 7, "DNSName": "delta.tail1234.ts.net." }));
-                    printed["BackendState"] = json!($state);
-
-                    let failure = read(&printed).unwrap_err();
-
-                    assert_eq!(failure.may_pass(), $passes);
-                }
-            )*
-        };
-    }
 
 state_may_pass! {
     tailscale_with_no_state_yet_may_pass: "NoState" => true;
@@ -219,16 +182,10 @@ async fn a_client_that_fails_says_so() {
 async fn a_client_that_refuses_says_what_it_said() {
     let folder = tempfile::tempdir().unwrap();
     let program = folder.path().join("tailscale");
-    std::fs::write(
+    write_program(
         &program,
         "#!/bin/sh\necho 'this account may not use Tailscale' >&2\nexit 1\n",
-    )
-    .unwrap();
-    std::fs::set_permissions(
-        &program,
-        std::os::unix::fs::PermissionsExt::from_mode(0o755),
-    )
-    .unwrap();
+    );
 
     let failure = Tailscale { program }.status().await.unwrap_err();
 
@@ -260,20 +217,14 @@ async fn a_client_that_opens_its_app_when_started_outside_a_shell_answers_as_its
     let folder = tempfile::tempdir().unwrap();
     let program = folder.path().join("tailscale");
     let printed = status(&json!({ "UserID": 7, "DNSName": "delta.tail1234.ts.net." }));
-    std::fs::write(
-            &program,
-            format!(
-                "#!/bin/sh\n\
+    write_program(
+        &program,
+        &format!(
+            "#!/bin/sh\n\
                  [ \"$TAILSCALE_BE_CLI\" = 1 ] || {{ echo 'The Tailscale GUI failed to start'; exit 0; }}\n\
                  printf '%s' '{printed}'\n"
-            ),
-        )
-        .unwrap();
-    std::fs::set_permissions(
-        &program,
-        std::os::unix::fs::PermissionsExt::from_mode(0o755),
-    )
-    .unwrap();
+        ),
+    );
     let app_bundled = Tailscale { program };
 
     let answered = app_bundled.status().await.unwrap();
@@ -282,17 +233,6 @@ async fn a_client_that_opens_its_app_when_started_outside_a_shell_answers_as_its
 }
 
 const STANDALONE: &str = "/Applications/Tailscale.app/Contents/MacOS/tailscale";
-
-fn located(named: Option<&str>, installed: &[&str]) -> Option<PathBuf> {
-    Tailscale::from_environment(
-        |variable| {
-            assert_eq!(variable, "TRUNK_TAILSCALE");
-            named.map(str::to_owned)
-        },
-        |path| installed.iter().any(|at| std::path::Path::new(at) == path),
-    )
-    .map(|tailscale| tailscale.program)
-}
 
 #[test]
 fn the_client_the_variable_names_is_the_one_asked() {

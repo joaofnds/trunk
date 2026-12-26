@@ -1,21 +1,9 @@
+mod secrets;
+
 use super::*;
+use secrets::{admits, secret};
 
 const WRITTEN: &str = "0123456789abcdef0123456789abcdef";
-
-fn secret() -> Secret {
-    Secret::parse(WRITTEN).unwrap()
-}
-
-macro_rules! admits {
-        ($($name:ident: $target:expr => $admitted:expr;)*) => {
-            $(
-                #[test]
-                fn $name() {
-                    assert_eq!(secret().admits(&$target), $admitted);
-                }
-            )*
-        };
-    }
 
 admits! {
     a_target_that_starts_with_the_secret_is_admitted: format!("/{WRITTEN}/hello") => true;

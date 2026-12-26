@@ -1,15 +1,7 @@
+mod combinations;
+
 use super::*;
-
-fn pressed(combo: &str) -> Key {
-    combo.parse().expect("a key the drive can press")
-}
-
-fn refusal(combo: &str) -> String {
-    combo
-        .parse::<Key>()
-        .expect_err("a combination the drive refuses")
-        .to_string()
-}
+use combinations::{pressed, refusal};
 
 #[test]
 fn a_letter_types_itself() {

@@ -1,62 +1,10 @@
+mod emphasis;
+mod lines;
+
 use super::*;
-use crate::word_spans::{FakeClock, WORD_DIFF_BUDGET, WordDiffBudget, WordSpan};
-
-fn del(content: &str) -> DiffLine {
-    DiffLine {
-        origin: Origin::Delete,
-        content: content.to_string(),
-        old_lineno: Some(1),
-        new_lineno: None,
-        spans: vec![],
-        pairing: LinePairing::Unknown,
-    }
-}
-
-fn add(content: &str) -> DiffLine {
-    DiffLine {
-        origin: Origin::Add,
-        content: content.to_string(),
-        old_lineno: None,
-        new_lineno: Some(1),
-        spans: vec![],
-        pairing: LinePairing::Unknown,
-    }
-}
-
-/// git's "\\ No newline at end of file" marker, which libgit2 hands back as a
-/// line of the hunk between the delete and the add it annotates.
-fn eofnl() -> DiffLine {
-    DiffLine {
-        origin: Origin::NoNewline,
-        content: "\n\\ No newline at end of file\n".to_string(),
-        old_lineno: None,
-        new_lineno: None,
-        spans: vec![],
-        pairing: LinePairing::Unknown,
-    }
-}
-
-fn word_diff(lines: &[DiffLine]) -> HunkWordDiff {
-    let clock = FakeClock::stopped();
-    let now = || clock.now();
-
-    WordDiffBudget::timed_by(&now).spend(|deadline| compute_word_spans_for_hunk(lines, deadline))
-}
-
-fn emphasized(line: &DiffLine, spans: &[WordSpan]) -> Vec<String> {
-    spans
-        .iter()
-        .map(|s| line.content[s.start as usize..s.end as usize].to_string())
-        .collect()
-}
-
-fn all_emphasized(lines: &[DiffLine], spans: &[Vec<WordSpan>]) -> Vec<Vec<String>> {
-    lines
-        .iter()
-        .zip(spans.iter())
-        .map(|(l, s)| emphasized(l, s))
-        .collect()
-}
+use crate::word_spans::{FakeClock, WORD_DIFF_BUDGET, WordDiffBudget};
+use emphasis::{all_emphasized, emphasized, word_diff};
+use lines::{add, del, eofnl};
 
 #[test]
 fn emphasizes_only_the_changed_word() {

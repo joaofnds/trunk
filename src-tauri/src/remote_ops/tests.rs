@@ -1,27 +1,9 @@
+mod targets;
+mod waits;
+
 use super::*;
-use crate::repo_path::fixture::REPO;
-
-fn repo() -> RemoteTarget<'static> {
-    worktree(&REPO, "/shared.git")
-}
-
-fn worktree<'a>(path: &'a RepoPath, common: &'a str) -> RemoteTarget<'a> {
-    RemoteTarget {
-        path,
-        common: Path::new(common),
-    }
-}
-
-async fn waits_behind_background<F: std::future::Future + Unpin>(
-    running: &Mutex<RemoteOps>,
-    user: &mut F,
-) -> bool {
-    tokio::select! {
-        biased;
-        _ = user => false,
-        () = RemoteOps::until_waiting(running, repo().path) => true,
-    }
-}
+use targets::{repo, worktree};
+use waits::waits_behind_background;
 
 #[tokio::test]
 async fn a_user_operation_waits_for_a_background_fetch_and_then_runs() {

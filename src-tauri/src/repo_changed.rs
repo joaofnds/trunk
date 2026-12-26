@@ -132,4 +132,6 @@ pub(crate) fn announce_unreconciled<R: Runtime>(app: &AppHandle<R>, session: Rep
 }
 
 #[cfg(test)]
+pub(crate) mod test_reports;
+#[cfg(test)]
 mod tests;

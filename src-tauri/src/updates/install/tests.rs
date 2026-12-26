@@ -1,3 +1,6 @@
+mod failed_installs;
+mod refused_installs;
+
 use super::*;
 use crate::updates::fixture::{
     PersistenceFixture, prepared_app, tamper_with_the_prepared_download,
@@ -139,27 +142,8 @@ fn an_installation_under_way_shows_as_one_and_cannot_be_given_up() {
 }
 
 mod an_installation_that_is_not_the_one_prepared {
+    use super::refused_installs::refused_for;
     use super::*;
-
-    fn refused_for(version: &str, permit: Option<UpdatePermit>) {
-        let app = prepared_app();
-        let prepared = prepare(app.handle(), "2.0.0").unwrap();
-        let mut ran = false;
-
-        let refused = install_with(
-            app.handle(),
-            version,
-            &permit.unwrap_or(prepared),
-            |_, _| {
-                ran = true;
-                Ok(())
-            },
-        );
-
-        assert!(refused.is_err());
-        assert!(!ran);
-        assert_eq!(status(app.handle()).phase, Phase::Preparing);
-    }
 
     #[test]
     fn never_runs_with_another_permit() {
@@ -177,16 +161,8 @@ mod when_the_installer_fails {
 
     use tauri_plugin_updater::Error;
 
+    use super::failed_installs::fail_with;
     use super::*;
-
-    fn fail_with(error: Error) -> (PersistenceFixture, TrunkError) {
-        let fixture = PersistenceFixture::with_download();
-        let permit = prepare(fixture.app.handle(), "2.0.0").unwrap();
-
-        let refused = install_with(fixture.app.handle(), "2.0.0", &permit, |_, _| Err(error));
-
-        (fixture, refused.unwrap_err())
-    }
 
     #[test]
     fn says_why() {

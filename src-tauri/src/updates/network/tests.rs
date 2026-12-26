@@ -1,116 +1,15 @@
 mod explanations;
+mod fake_network;
+mod http_fixture;
 
-use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
-use tokio::sync::oneshot;
 
 use super::*;
 use explanations::assert_says_why_without_the_address;
-
-struct HttpFixture {
-    url: String,
-    stop: Option<oneshot::Sender<()>>,
-    task: tokio::task::JoinHandle<()>,
-}
-
-impl HttpFixture {
-    async fn serve(response: &'static [u8]) -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = format!(
-            "http://{}/private-test-token",
-            listener.local_addr().unwrap()
-        );
-        let (stop, mut stopped) = oneshot::channel();
-        let task = tokio::spawn(async move {
-            let (mut stream, _) = tokio::select! {
-                accepted = listener.accept() => accepted.unwrap(),
-                _ = &mut stopped => return,
-            };
-            let mut request = [0; 1024];
-            assert!(stream.read(&mut request).await.unwrap() > 0);
-            stream.write_all(response).await.unwrap();
-            let _ = stopped.await;
-        });
-
-        Self {
-            url,
-            stop: Some(stop),
-            task,
-        }
-    }
-
-    async fn response(&self) -> Response {
-        let _ = rustls::crypto::ring::default_provider().install_default();
-        Client::builder()
-            .no_proxy()
-            .build()
-            .unwrap()
-            .get(&self.url)
-            .send()
-            .await
-            .unwrap()
-    }
-
-    async fn close(mut self) {
-        self.stop.take().unwrap().send(()).unwrap();
-        self.task.await.unwrap();
-    }
-}
-
-#[derive(Default)]
-struct FakeNetwork {
-    resolutions: BTreeMap<String, Vec<SocketAddr>>,
-    routes: BTreeMap<String, String>,
-    connections: Mutex<Vec<(String, Vec<SocketAddr>)>>,
-}
-
-impl FakeNetwork {
-    fn resolve_host(&mut self, host: &str, address: &str) {
-        self.resolutions
-            .insert(host.into(), vec![address.parse().unwrap()]);
-    }
-
-    fn serve_url(&mut self, url: &str, fixture: &HttpFixture) {
-        self.routes.insert(url.into(), fixture.url.clone());
-    }
-}
-
-impl Network for FakeNetwork {
-    fn resolve(
-        &self,
-        host: &str,
-    ) -> impl Future<Output = Result<Vec<SocketAddr>, TrunkError>> + Send {
-        std::future::ready(
-            self.resolutions
-                .get(host)
-                .cloned()
-                .ok_or_else(|| undelivered("Unknown fixture host")),
-        )
-    }
-
-    async fn get(&self, url: &Url, addresses: &[SocketAddr]) -> Result<Response, TrunkError> {
-        self.connections
-            .lock()
-            .unwrap()
-            .push((url.to_string(), addresses.to_vec()));
-        let destination = self
-            .routes
-            .get(url.as_str())
-            .ok_or_else(|| undelivered("Unknown fixture route"))?;
-        Client::builder()
-            .no_proxy()
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .unwrap()
-            .get(destination)
-            .send()
-            .await
-            .map_err(|_| undelivered("Fixture connection failed"))
-    }
-}
+use fake_network::FakeNetwork;
+use http_fixture::HttpFixture;
 
 #[tokio::test]
 async fn release_metadata_uses_the_fixed_public_api() {

@@ -1,15 +1,16 @@
+mod ranges;
+
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use trunk_git::error::Code;
 
-use super::super::fixture::{
-    HistoryFixture, activity, cache, revision_of, source, source_commit, stats,
-};
+use super::super::fixture::{HistoryFixture, activity, cache, source, source_commit, stats};
 use super::*;
 use crate::repo_path::fixture::REPO;
 use crate::state::fixture::read_undisturbed;
 use crate::state::{GraphRebuild, RefVisibilityState, StatsCache};
+use ranges::first_row;
 
 #[test]
 fn a_count_limits_stats_to_the_requested_rows() {
@@ -133,12 +134,4 @@ fn stats_from_a_closed_opening_session_are_discarded() {
             .get(&REPO, source_commit())
             .is_none()
     );
-}
-
-fn first_row(cache: &PublishedGraphs) -> StatsRange {
-    StatsRange {
-        offset: 0,
-        count: 1,
-        revision: revision_of(cache),
-    }
 }

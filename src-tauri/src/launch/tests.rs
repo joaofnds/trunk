@@ -1,8 +1,7 @@
-use super::*;
+mod arguments;
 
-fn argv(parts: &[&str]) -> Vec<String> {
-    parts.iter().map(std::string::ToString::to_string).collect()
-}
+use super::*;
+use arguments::argv;
 
 #[test]
 fn a_bare_trunk_is_a_gui_launch() {

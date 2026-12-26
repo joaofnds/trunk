@@ -1,38 +1,10 @@
+mod answers;
+mod entries;
+
 use super::*;
+use answers::{folder, listed, subfolder};
+use entries::{entries_and_dropped, entry};
 use serde_json::{Value, json};
-
-fn listed(answer: Value) -> Folder {
-    Folder::answered("m5p", Ok(Some(Ok(answer))))
-}
-
-fn folder(path: &str, entries: Value) -> Value {
-    json!({ "path": path, "repository": false, "entries": entries })
-}
-
-fn subfolder(name: &str, modified: u64) -> Value {
-    json!({ "name": name, "repository": false, "hidden": false, "modified": modified })
-}
-
-fn entry(path: &str, modified: u64) -> Entry {
-    Entry {
-        name: format!("tailnet://m5p{path}"),
-        path: path.into(),
-        repository: false,
-        hidden: false,
-        modified,
-    }
-}
-
-fn entries_and_dropped(folder: Folder) -> (Vec<Entry>, usize) {
-    let Folder::Listed {
-        entries, dropped, ..
-    } = folder
-    else {
-        panic!("expected a listed folder, got {folder:?}");
-    };
-
-    (entries, dropped)
-}
 
 #[test]
 fn each_subfolder_is_named_on_its_machine_newest_first() {

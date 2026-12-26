@@ -1,9 +1,8 @@
-use super::fixtures::{
-    ChangedBlock, asking, assert_has, assert_lacks, changed, diff_rows, kinds, marked_text,
-};
+mod moved_documents;
+
+use super::fixtures::{assert_has, assert_lacks, changed, diff_rows, kinds, marked_text};
 use super::legibility::{illegible_rows, marks};
-use crate::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks};
-use trunk_git::rev_spec::RevSpec;
+use crate::markdown::MarkdownRow;
 
 #[test]
 fn an_edited_image_is_shown_in_both_views() {
@@ -71,16 +70,8 @@ mod an_unchanged_image {
 }
 
 mod an_unchanged_image_of_a_moved_document {
+    use super::moved_documents::moved;
     use super::*;
-
-    fn moved(before: &str, after: &str) -> ChangedBlock {
-        let request = MarkdownDiffRequest {
-            old_path: Some("a/doc.md".into()),
-            ..asking("b/doc.md", RevSpec::Head, RevSpec::Index)
-        };
-
-        ChangedBlock::only_one_in(&diff_markdown_blocks(before, after, &request).rows)
-    }
 
     #[test]
     fn is_not_marked_beside_an_edited_word() {

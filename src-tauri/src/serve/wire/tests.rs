@@ -1,14 +1,9 @@
+mod written_lines;
+
 use super::*;
-use serde_json::{Value, json};
+use serde_json::json;
 use std::time::Duration;
-
-fn parsed(line: &str) -> Value {
-    serde_json::from_str(line).unwrap()
-}
-
-fn arguments(value: Value) -> serde_json::Map<String, Value> {
-    value.as_object().unwrap().clone()
-}
+use written_lines::{arguments, parsed};
 
 #[test]
 fn the_first_message_states_the_version_the_home_and_the_limits() {

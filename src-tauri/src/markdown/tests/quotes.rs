@@ -1,5 +1,7 @@
-use super::fixtures::{added, assert_has, assert_lacks, changed, diff_rows, quoted, removed};
-use super::legibility::{illegible_rows, marks};
+mod legible;
+
+use super::fixtures::{added, assert_has, assert_lacks, changed, quoted, removed};
+use super::legibility::marks;
 
 #[test]
 fn an_edited_word_of_prose_is_marked() {
@@ -38,14 +40,9 @@ fn an_edited_item_alone_in_its_quoted_list_is_marked_inside_the_list() {
 }
 
 mod shows_both_sides {
-    use super::*;
+    use super::legible::assert_legible;
 
     const LIST: &str = "> - one\n> - two";
-
-    #[track_caller]
-    fn assert_legible(before: &str, after: &str) {
-        assert_eq!(illegible_rows(&diff_rows(before, after)), []);
-    }
 
     #[test]
     fn when_a_list_gains_a_paragraph() {

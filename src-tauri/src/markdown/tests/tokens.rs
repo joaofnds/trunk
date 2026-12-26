@@ -1,16 +1,7 @@
+mod token;
+
 use crate::markdown::tokens::{Token, tokenize};
-
-fn tag(text: &str) -> Token {
-    Token::Tag(text.to_string())
-}
-
-fn word(text: &str) -> Token {
-    Token::Word(text.to_string())
-}
-
-fn space() -> Token {
-    Token::Space(" ".to_string())
-}
+use token::{space, tag, word};
 
 #[test]
 fn a_tag_with_several_attributes_is_one_token() {

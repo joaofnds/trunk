@@ -1,19 +1,9 @@
-use std::sync::mpsc::{self, Receiver};
-
-use tauri::Listener;
-use tauri::test::{MockRuntime, mock_app};
+mod changes;
+mod sessions;
 
 use super::*;
 use crate::repo_path::fixture::REPO;
-
-fn files<const N: usize>(paths: [&str; N]) -> RepoChanged {
-    RepoChanged {
-        repo: REPO.clone(),
-        change: WhatChanged::Files {
-            paths: paths.map(str::to_owned).to_vec(),
-        },
-    }
-}
+use changes::files;
 
 #[test]
 fn an_unscoped_change_names_no_path() {
@@ -94,12 +84,14 @@ fn an_empty_batch_leaves_the_change_unscoped() {
 }
 
 mod when_the_refs_were_read_again {
+    use super::super::test_reports::reported_changes;
+    use super::sessions::{unreadable, with_an_open_repository};
     use super::*;
 
     #[test]
     fn a_new_graph_is_announced_under_its_revision() {
         let (app, session) = with_an_open_repository();
-        let changes = changes(&app);
+        let changes = reported_changes(&app);
 
         announce_reconciled(
             app.handle(),
@@ -125,7 +117,7 @@ mod when_the_refs_were_read_again {
     #[test]
     fn a_graph_that_stayed_the_same_is_not_announced() {
         let (app, session) = with_an_open_repository();
-        let changes = changes(&app);
+        let changes = reported_changes(&app);
 
         announce_reconciled(app.handle(), session, &Ok(None));
 
@@ -135,7 +127,7 @@ mod when_the_refs_were_read_again {
     #[test]
     fn a_graph_that_would_not_read_leaves_the_reading_to_the_window() {
         let (app, session) = with_an_open_repository();
-        let changes = changes(&app);
+        let changes = reported_changes(&app);
 
         announce_reconciled(app.handle(), session, &unreadable());
 
@@ -150,7 +142,7 @@ mod when_the_refs_were_read_again {
         let (app, earlier) = with_an_open_repository();
         app.state::<PublishedGraphs>().forget(&REPO);
         app.state::<PublishedGraphs>().open_session(&REPO);
-        let changes = changes(&app);
+        let changes = reported_changes(&app);
 
         announce_reconciled(app.handle(), earlier, &unreadable());
 
@@ -160,7 +152,7 @@ mod when_the_refs_were_read_again {
     #[test]
     fn a_repository_closed_meanwhile_is_not_announced() {
         let (app, session) = with_an_open_repository();
-        let changes = changes(&app);
+        let changes = reported_changes(&app);
 
         announce_reconciled(
             app.handle(),
@@ -169,30 +161,5 @@ mod when_the_refs_were_read_again {
         );
 
         assert_eq!(changes.try_iter().count(), 0);
-    }
-
-    fn with_an_open_repository() -> (tauri::App<MockRuntime>, RepoSession<'static>) {
-        let app = mock_app();
-        let cache = PublishedGraphs::new(crate::state::GraphCache::default());
-        cache.open_session(&REPO);
-        let session = cache.session(&REPO).unwrap();
-        app.manage(cache);
-
-        (app, session)
-    }
-
-    fn changes(app: &tauri::App<MockRuntime>) -> Receiver<RepoChanged> {
-        let (heard, changes) = mpsc::channel();
-        app.listen(REPO_CHANGED.name, move |event| {
-            heard
-                .send(serde_json::from_str(event.payload()).unwrap())
-                .unwrap();
-        });
-
-        changes
-    }
-
-    fn unreadable() -> Result<Option<ReconciledGraph>, TrunkError> {
-        Err(TrunkError::new(Code::GitError, "the refs would not read"))
     }
 }

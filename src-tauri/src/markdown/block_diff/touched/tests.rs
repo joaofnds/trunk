@@ -1,28 +1,6 @@
-use super::super::super::blocks::{Block, extract_blocks};
-use super::super::super::document::Document;
-use super::super::lines::LineDiff;
-use super::counterparts;
-use crate::repo_path::fixture::REPO;
-use trunk_git::rev_spec::RevSpec;
+mod counterparts;
 
-fn blocks_of(markdown: &str) -> Vec<Block> {
-    extract_blocks(
-        markdown,
-        Document {
-            repo: &REPO,
-            path: "d.md",
-            rev: &RevSpec::Head,
-        },
-    )
-}
-
-fn counterparts_of(before: &str, after: &str) -> Vec<(usize, usize)> {
-    counterparts(
-        &LineDiff::new(before, after),
-        &blocks_of(before),
-        &blocks_of(after),
-    )
-}
+use counterparts::counterparts_of;
 
 #[test]
 fn a_block_edited_on_one_side_only_is_still_its_counterpart_on_the_other() {

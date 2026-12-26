@@ -1,7 +1,7 @@
-use std::pin::Pin;
-use std::task::{Context, Poll, Waker};
+mod polls;
 
 use super::*;
+use polls::polled;
 
 #[test]
 fn a_step_asked_for_while_another_runs_starts_once_that_one_ends() {
@@ -19,8 +19,4 @@ fn a_step_asked_for_while_another_runs_starts_once_that_one_ends() {
     assert!(second_waits.is_pending());
     assert!(polled(first.as_mut()).is_ready());
     assert!(polled(second.as_mut()).is_ready());
-}
-
-fn polled<T>(step: Pin<&mut impl Future<Output = T>>) -> Poll<T> {
-    step.poll(&mut Context::from_waker(Waker::noop()))
 }

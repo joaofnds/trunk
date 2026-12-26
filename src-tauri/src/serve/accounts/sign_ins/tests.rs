@@ -1,11 +1,7 @@
-use super::*;
+mod accounts;
 
-fn owner() -> Account {
-    Account {
-        name: "ada".into(),
-        uid: Some(501),
-    }
-}
+use super::*;
+use accounts::owner;
 
 #[test]
 fn a_mac_one_account_alone_signs_in_to_has_nobody_else() {

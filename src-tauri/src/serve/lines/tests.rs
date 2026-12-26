@@ -1,28 +1,7 @@
+mod chunks;
+
 use super::*;
-use std::collections::VecDeque;
-
-struct Chunks(VecDeque<&'static [u8]>);
-
-impl Read for Chunks {
-    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
-        let Some(chunk) = self.0.pop_front() else {
-            return Ok(0);
-        };
-
-        into[..chunk.len()].copy_from_slice(chunk);
-        Ok(chunk.len())
-    }
-}
-
-fn lines(limit: usize, chunks: &[&'static [u8]]) -> (Lines<Chunks>, Arc<AtomicBool>) {
-    let heard = Arc::new(AtomicBool::new(false));
-    let input = Chunks(chunks.iter().copied().collect());
-    (Lines::new(input, limit, Arc::clone(&heard)), heard)
-}
-
-fn whole(line: &[u8]) -> Line {
-    Line::Whole(line.to_vec())
-}
+use chunks::{lines, whole};
 
 #[test]
 fn reads_each_line_without_its_newline() {

@@ -1,0 +1,16 @@
+use trunk_git::rev_spec::RevSpec;
+
+use crate::markdown::document::Document;
+use crate::repo_path::fixture::REPO;
+
+pub(super) fn at_head(path: &str) -> Document<'_> {
+    Document {
+        repo: &REPO,
+        path,
+        rev: &RevSpec::Head,
+    }
+}
+
+pub(super) fn address(url: &str) -> Option<String> {
+    at_head("docs/README.md").image_address(url)
+}

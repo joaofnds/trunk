@@ -1,26 +1,7 @@
-use super::shown::{added, both_sides, deleted, highlighted, syntax_classes};
-use crate::file_diff::DiffLine;
+mod emphasis;
 
-fn edited(path: &str, old: &str, new: &str) -> Vec<DiffLine> {
-    highlighted(
-        path,
-        [vec![deleted(1, old), added(1, new)]],
-        both_sides(old, new),
-    )
-}
-
-fn utf16_slice(content: &str, start: u32, end: u32) -> String {
-    let units: Vec<u16> = content.encode_utf16().collect();
-    String::from_utf16_lossy(&units[start as usize..end as usize])
-}
-
-fn emphasized(line: &DiffLine) -> Vec<String> {
-    line.spans
-        .iter()
-        .filter(|span| span.emphasized)
-        .map(|span| utf16_slice(&line.content, span.start, span.end))
-        .collect()
-}
+use super::shown::syntax_classes;
+use emphasis::{edited, emphasized, utf16_slice};
 
 #[test]
 fn a_changed_word_after_accented_characters_is_emphasized() {

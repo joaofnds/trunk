@@ -1,34 +1,10 @@
-use trunk_git::test_repo::{TestRepository, conflict};
+mod shortcuts;
 
 use super::*;
 use crate::syntax::MergedSpan;
+use shortcuts::{conflicted_over_a_shortcut, text_of};
 
 const PATH: &str = "shortcuts.ts";
-
-fn conflicted_over_a_shortcut() -> TestRepository {
-    let repository = TestRepository::new_empty();
-    conflict(
-        &repository.repo(),
-        PATH,
-        [
-            "const shortcut = 'Ctrl+A';",
-            "const shortcut = 'Ctrl+F';",
-            "const shortcut = 'Ctrl+K';",
-        ],
-    );
-
-    repository
-}
-
-fn text_of(spans: &[MergedSpan], line: &str, keep: impl Fn(&&MergedSpan) -> bool) -> String {
-    let units: Vec<u16> = line.encode_utf16().collect();
-
-    spans
-        .iter()
-        .filter(keep)
-        .map(|span| String::from_utf16(&units[span.start as usize..span.end as usize]).unwrap())
-        .collect()
-}
 
 #[test]
 fn the_editor_gets_the_words_that_changed_between_the_lines_that_pair_up() {

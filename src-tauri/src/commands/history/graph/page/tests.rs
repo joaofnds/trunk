@@ -1,8 +1,8 @@
-use tauri::Manager;
+mod pages;
 
 use super::*;
-use crate::commands::history::fixture::{HistoryFixture, activity};
-use crate::repo_path::fixture::REPO;
+use crate::commands::history::fixture::HistoryFixture;
+use pages::page;
 
 #[test]
 fn a_page_near_the_end_holds_the_rows_that_are_left() {
@@ -43,20 +43,4 @@ fn a_page_through_a_commit_already_loaded_is_one_page() {
 
     assert_eq!(page.commits.len(), PAGE);
     assert_eq!(page.commits[0].oid, fixture.oids[400]);
-}
-
-fn page(
-    fixture: &HistoryFixture,
-    offset: usize,
-    through: Option<CommitId>,
-) -> Option<GraphResponse> {
-    tauri::async_runtime::block_on(get_commit_graph(
-        activity(),
-        REPO.clone(),
-        offset,
-        through,
-        None,
-        fixture.app.state(),
-    ))
-    .unwrap()
 }

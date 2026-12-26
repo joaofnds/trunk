@@ -1,18 +1,6 @@
-use super::*;
+mod families;
 
-fn found(names: &[&str]) -> Vec<FontFamily> {
-    installed()
-        .into_iter()
-        .filter(|family| names.contains(&family.name.as_str()))
-        .collect()
-}
-
-fn family(name: &str, monospace: bool) -> FontFamily {
-    FontFamily {
-        name: name.into(),
-        monospace,
-    }
-}
+use families::{family, found};
 
 #[test]
 fn lists_the_families_a_mac_comes_with_and_which_are_monospace() {

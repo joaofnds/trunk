@@ -1,28 +1,13 @@
+mod file_histories;
+
 use std::fmt::Write as _;
 
 use super::*;
+use file_histories::{events, history_at_head, history_result};
 use git2::Repository;
 #[cfg(unix)]
 use trunk_git::test_repo::signed_head_shown_in_log;
 use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
-
-async fn history_at_head(dir: &Path, path: &str) -> FileHistory {
-    let query = FileHistoryQuery {
-        start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),
-        page: Page { skip: 0, limit: 50 },
-    };
-
-    file_history(dir, &query).await.unwrap()
-}
-
-async fn history_result(dir: &Path, path: &str) -> Result<FileHistory, TrunkError> {
-    let query = FileHistoryQuery {
-        start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),
-        page: Page { skip: 0, limit: 50 },
-    };
-
-    file_history(dir, &query).await
-}
 
 #[tokio::test]
 async fn reads_each_commit_as_stored_where_a_replace_ref_stands_in_for_it() {
@@ -128,20 +113,6 @@ async fn a_partial_clone_says_it_lacks_what_a_rename_needs_and_fetches_nothing()
 
     assert_eq!(error.code, Code::NotDownloaded);
     assert!(!repo.odb().unwrap().exists(older));
-}
-
-fn events(history: &FileHistory) -> Vec<(&str, &str, &Change)> {
-    history
-        .changes
-        .iter()
-        .map(|change| {
-            (
-                change.author_name.as_str(),
-                change.summary.as_str(),
-                &change.change,
-            )
-        })
-        .collect()
 }
 
 #[tokio::test]

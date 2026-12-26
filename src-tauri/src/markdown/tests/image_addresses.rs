@@ -1,7 +1,9 @@
+mod addresses;
+
 use super::fixtures::{ChangedBlock, asking, asking_in, assert_has, diff_rows, file_rows};
-use crate::markdown::document::{Document, has_url_scheme};
+use crate::markdown::document::has_url_scheme;
 use crate::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks};
-use crate::repo_path::fixture::REPO;
+use addresses::at_head;
 use std::fs;
 use trunk_git::rev_spec::RevSpec;
 use trunk_git::test_repo::fixture;
@@ -54,20 +56,9 @@ fn each_side_of_a_moved_document_finds_its_images_beside_it() {
     assert_has(&paragraph.after, "path=new%2Fimg%2Flogo.png");
 }
 
-fn at_head(path: &str) -> Document<'_> {
-    Document {
-        repo: &REPO,
-        path,
-        rev: &RevSpec::Head,
-    }
-}
-
 mod the_address_of_an_image {
+    use super::addresses::address;
     use super::*;
-
-    fn address(url: &str) -> Option<String> {
-        at_head("docs/README.md").image_address(url)
-    }
 
     #[test]
     fn names_the_revision_and_the_path_from_the_repository_root() {

@@ -1,27 +1,8 @@
-use super::shown::{added, highlighted, new_side, syntax_classes};
+mod coloured_lines;
+
+use coloured_lines::{assert_keyword_coloured, classes_far_below};
 
 const CODE: &str = "const total = 1;";
-
-fn classes_far_below(path: &str, opening: &str, filler: &str, line: &str) -> Vec<String> {
-    let mut file: Vec<&str> = opening.lines().collect();
-    file.resize(399, filler);
-    file.push(line);
-    let lines = highlighted(path, [vec![added(400, line)]], new_side(&file.join("\n")));
-
-    syntax_classes(&lines[0])
-        .into_iter()
-        .map(str::to_owned)
-        .collect()
-}
-
-fn assert_keyword_coloured(path: &str, opening: &str) {
-    let classes = classes_far_below(path, opening, CODE, CODE);
-
-    assert!(
-        classes.contains(&"syn-keyword".to_owned()),
-        "got {classes:?}"
-    );
-}
 
 #[test]
 fn colours_a_svelte_script_whose_tag_is_above_the_window() {

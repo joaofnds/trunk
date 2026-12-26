@@ -1,10 +1,12 @@
+mod settings_folders;
+
 use std::path::PathBuf;
 
 use tauri::Manager;
 use trunk_git::environment::Environment;
 use trunk_git::error::Code;
 
-use super::{of, of_identifier, of_released};
+use super::{of_identifier, of_released};
 use crate::app_identity::RELEASED;
 
 #[test]
@@ -39,6 +41,7 @@ fn an_environment_that_names_no_home_is_refused() {
 }
 
 mod for_a_debug_build_under_the_released_identifier {
+    use super::settings_folders::settings_folder_under;
     use super::*;
 
     #[test]
@@ -63,17 +66,6 @@ mod for_a_debug_build_under_the_released_identifier {
             of_identifier(RELEASED, &environment),
             Ok(PathBuf::from("/store"))
         );
-    }
-
-    fn settings_folder_under(environment: Environment) -> Result<PathBuf, Code> {
-        let mut context = tauri::test::mock_context(tauri::test::noop_assets());
-        context.config_mut().identifier = RELEASED.to_owned();
-        let app = tauri::test::mock_builder()
-            .manage(environment)
-            .build(context)
-            .unwrap();
-
-        of(app.handle()).map_err(|refused| refused.code)
     }
 
     #[test]

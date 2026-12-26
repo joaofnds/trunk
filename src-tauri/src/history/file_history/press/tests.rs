@@ -1,44 +1,14 @@
+mod presses;
+
 use super::*;
 use crate::history::file_history::test_edits::{committed, write};
 use git2::Oid;
-use std::ops::RangeInclusive;
+use presses::{changes, pressed, query, start};
 use trunk_git::error::Code;
-use trunk_git::history_start::HistoryStart;
-use trunk_git::line_origin::OriginOptions;
 use trunk_git::shown_file::ShownFile;
 use trunk_git::test_repo::{
     by, commit_files_as, fixture, head_commit, merging_into_a_rename, stage, stage_move,
 };
-
-fn query(shown: ShownFile, path: &str, lines: RangeInclusive<u32>) -> ShownLines {
-    ShownLines {
-        shown,
-        path: path.into(),
-        lines: lines.try_into().unwrap(),
-        shown_id: None,
-        origin: OriginOptions {
-            ignore_whitespace: false,
-        },
-    }
-}
-
-fn pressed(dir: &Path, query: &ShownLines) -> (Vec<ShownStep>, Vec<ShownStart>) {
-    match press_of(dir, query).unwrap() {
-        HistoryPress::Pressed { steps, starts, .. } => (steps, starts),
-        HistoryPress::Refused { reason } => panic!("refused: {reason:?}"),
-    }
-}
-
-fn changes(steps: &[ShownStep]) -> Vec<UncommittedChange> {
-    steps.iter().map(|step| step.change).collect()
-}
-
-fn start(commit: Oid, path: &str, lines: Option<RangeInclusive<u32>>) -> ShownStart {
-    ShownStart::from(PressStart {
-        start: HistoryStart::new(commit, path),
-        lines: lines.map(|lines| lines.try_into().unwrap()),
-    })
-}
 
 #[test]
 fn follows_a_commits_lines_from_that_commit() {

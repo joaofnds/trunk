@@ -1,117 +1,13 @@
-use std::sync::Mutex;
+mod delta;
+
 use trunk_git::error::Code;
 
 use serde_json::{Map, json};
-use tauri::ipc::InvokeBody;
 
-use super::connection::{Connection, rejection};
-use super::reached::{Reached, Standing};
+use super::connection::rejection;
 use super::refused::not_connected;
 use super::*;
-
-fn request(command: &str) -> Request {
-    let arguments = json!({ "path": "tailnet://delta/repository" });
-
-    Request::of(command, &InvokeBody::Json(arguments)).unwrap()
-}
-
-const NEVER_ANSWERED: &str = "the connection ended before its server answered";
-
-struct DeltaNotAnswering {
-    machines: Machines,
-    tries: std::path::PathBuf,
-    told: Arc<Mutex<Vec<Value>>>,
-    _directory: tempfile::TempDir,
-}
-
-impl DeltaNotAnswering {
-    fn just_ended() -> Self {
-        let delta = Self::never_reached();
-        let ended = Reached {
-            standing: Standing::Connected {
-                connection: Arc::new(Connection::ended()),
-                unused: false,
-            },
-            ..Reached::default()
-        };
-        ended.open.keep(&request("open_repo"));
-        delta
-            .machines
-            .connections
-            .reached
-            .lock()
-            .unwrap()
-            .insert("delta".into(), ended);
-
-        delta
-    }
-
-    fn never_reached() -> Self {
-        use std::os::unix::fs::PermissionsExt;
-
-        let directory = tempfile::TempDir::new().unwrap();
-        let tries = directory.path().join("tries");
-        let script = directory.path().join("delta");
-        std::fs::write(
-            &script,
-            format!("#!/bin/sh\necho tried >>'{}'\nexit 1\n", tries.display()),
-        )
-        .unwrap();
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let settings = Settings::program(script);
-
-        Self {
-            machines: Machines::new(Some(settings), Deadline::told_by(drop)),
-            tries,
-            told: Arc::default(),
-            _directory: directory,
-        }
-    }
-
-    fn telling(&self) -> impl Fn(Notice) + Send + Sync + 'static {
-        let told = Arc::clone(&self.told);
-
-        move |notice| {
-            let carried = match notice {
-                Notice::Repository(change) => serde_json::to_value(change).unwrap(),
-                Notice::Reviews => Value::Null,
-                Notice::Machine(link) => serde_json::to_value(link).unwrap(),
-            };
-            told.lock().unwrap().push(carried);
-        }
-    }
-
-    fn answer(&self, command: &str) -> Answer {
-        let (answered, answers) = mpsc::channel();
-
-        self.machines
-            .send(request(command), self.telling(), move |answer| {
-                answered.send(answer).unwrap();
-            });
-
-        answers.recv().unwrap()
-    }
-
-    fn its_end_is_acted_on(&self) {
-        let tell = Tell::new(self.telling());
-        self.machines.connections.replace("delta", &tell);
-    }
-
-    fn told(&self) -> Vec<Value> {
-        self.told.lock().unwrap().clone()
-    }
-
-    fn tries(&self) -> usize {
-        std::fs::read_to_string(&self.tries)
-            .unwrap_or_default()
-            .lines()
-            .count()
-    }
-}
-
-fn told_not_connected() -> Value {
-    json!({ "machine": "delta", "connected": false, "reason": NEVER_ANSWERED, "needs_a_change": false })
-}
+use delta::{DeltaNotAnswering, request, told_not_connected};
 
 #[test]
 #[cfg(unix)]

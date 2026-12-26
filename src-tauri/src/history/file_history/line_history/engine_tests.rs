@@ -1,43 +1,13 @@
+mod line_histories;
+
 use super::*;
 use crate::history::file_history::Change;
 use git2::Repository;
-use std::ops::RangeInclusive;
+use line_histories::{events, followed, history_at_head, history_at_head_result, paths};
 use trunk_git::error::Code;
 #[cfg(unix)]
 use trunk_git::test_repo::signed_head_shown_in_log;
 use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
-
-async fn history_at_head(dir: &Path, path: &str, lines: RangeInclusive<u32>) -> LineHistory {
-    history_at_head_result(dir, path, lines).await.unwrap()
-}
-
-async fn history_at_head_result(
-    dir: &Path,
-    path: &str,
-    lines: RangeInclusive<u32>,
-) -> Result<LineHistory, TrunkError> {
-    let query = LineHistoryQuery {
-        start: HistoryStart::new(head_commit(&Repository::open(dir).unwrap()), path),
-        lines: lines.try_into().unwrap(),
-        page: Page { skip: 0, limit: 50 },
-    };
-
-    line_history(dir, &query).await
-}
-
-fn events(history: &LineHistory) -> Vec<(&str, &str, &Change)> {
-    history
-        .changes
-        .iter()
-        .map(|change| {
-            (
-                change.file.author_name.as_str(),
-                change.file.summary.as_str(),
-                &change.file.change,
-            )
-        })
-        .collect()
-}
 
 #[tokio::test]
 async fn the_commits_that_changed_the_lines_come_newest_first() {
@@ -77,14 +47,6 @@ async fn the_commits_that_changed_the_lines_come_newest_first() {
         ]
     );
     assert!(!history.more);
-}
-
-fn followed(number: u32, text: &str, written: u32) -> FollowedLines {
-    FollowedLines {
-        number,
-        text: text.to_owned(),
-        written,
-    }
 }
 
 #[tokio::test]
@@ -127,14 +89,6 @@ async fn a_change_that_only_removed_lines_holds_the_first_it_left() {
     let history = history_at_head(dir.path(), "retry.ts", 1..=2).await;
 
     assert_eq!(history.changes[0].lines, Some(followed(1, "base", 0)));
-}
-
-fn paths(history: &LineHistory) -> Vec<&str> {
-    history
-        .changes
-        .iter()
-        .map(|change| change.file.path.text.as_str())
-        .collect()
 }
 
 const SIX: &str = "one\ntwo\nthree\nfour\nfive\nsix\n";

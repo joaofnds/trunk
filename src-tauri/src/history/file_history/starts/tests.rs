@@ -1,38 +1,14 @@
+mod commits;
+mod file_starts;
+
 use super::*;
 use crate::history::file_history::test_edits::{committed, write};
-use git2::{Oid, Repository};
+use commits::next;
+use file_starts::{file_start, history_starts, start_listing};
 use trunk_git::index_entry::index_entry;
 use trunk_git::test_repo::{
     by, commit_files_as, commit_index, fixture, head_commit, merging_into_a_rename, stage_move,
 };
-
-fn file_start(commit: Oid, path: &str) -> FileStart {
-    FileStart {
-        commit: commit.into(),
-        path: path.into(),
-        change: None,
-    }
-}
-
-fn start_listing(commit: Oid, path: &str, change: Oid) -> FileStart {
-    FileStart {
-        change: Some(change.into()),
-        ..file_start(commit, path)
-    }
-}
-
-async fn history_starts(dir: &Path, shown: ShownFile, path: &[u8]) -> Vec<FileStart> {
-    let below = below(dir, shown, &path.into()).unwrap();
-    file_starts(dir, below).await.unwrap()
-}
-
-fn next(repo: &Repository, files: &[(&str, Option<&str>)]) -> Oid {
-    let after = repo.head().ok().map_or(100, |head| {
-        head.peel_to_commit().unwrap().time().seconds() + 1
-    });
-    commit_files_as(repo, files, &by("Mia", after), "Next");
-    head_commit(repo)
-}
 
 #[tokio::test]
 async fn reads_a_commits_file_from_that_commit() {

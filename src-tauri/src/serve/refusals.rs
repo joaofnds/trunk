@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 
 #[cfg(unix)]
 mod log;
+#[cfg(all(test, unix))]
+pub(super) mod test_reasons;
 
 #[cfg(unix)]
 pub(super) use log::Refusals;

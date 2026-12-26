@@ -1,8 +1,7 @@
-use super::*;
+mod libgit2_errors;
 
-fn converted(code: git2::ErrorCode) -> TrunkError {
-    git2::Error::new(code, git2::ErrorClass::Reference, "boom").into()
-}
+use super::*;
+use libgit2_errors::converted;
 
 #[test]
 fn keeps_the_libgit2_classification_in_the_code() {

@@ -1,13 +1,7 @@
+mod refusals;
+
 use super::*;
-
-fn answered(status: u16) -> String {
-    let response = tungstenite::http::Response::builder()
-        .status(status)
-        .body(None)
-        .unwrap();
-
-    refused(&tungstenite::Error::Http(Box::new(response))).why
-}
+use refusals::{answered, answered_as, answered_needing_a_change, refused_answering};
 
 #[test]
 fn a_machine_that_lets_only_its_owner_in_says_so() {
@@ -57,48 +51,12 @@ fn a_machine_that_could_not_be_reached_may_be_reached_by_trying_again() {
     assert!(!failure.needs_a_change);
 }
 
-macro_rules! answered_needing_a_change {
-    ($($name:ident: $status:expr => $needs:expr;)*) => {
-        $(
-            #[test]
-            fn $name() {
-                let response = tungstenite::http::Response::builder()
-                    .status($status)
-                    .body(None)
-                    .unwrap();
-
-                let failure = refused(&tungstenite::Error::Http(Box::new(response)));
-
-                assert_eq!(failure.needs_a_change, $needs);
-            }
-        )*
-    };
-}
-
 answered_needing_a_change! {
     a_machine_that_lets_only_its_owner_in_needs_a_change_first: 403 => true;
     a_machine_serving_as_many_windows_as_it_can_needs_a_change_first: 429 => true;
     a_machine_with_nothing_behind_its_serve_mapping_needs_a_change_first: 502 => true;
     a_machine_whose_trunk_may_be_stopping_may_be_reached_by_trying_again: 503 => false;
     a_machine_that_answers_as_trunk_does_not_may_be_reached_by_trying_again: 404 => false;
-}
-
-macro_rules! answered_as {
-    ($($name:ident: $status:expr => $reason:expr;)*) => {
-        $(
-            #[test]
-            fn $name() {
-                let response = tungstenite::http::Response::builder()
-                    .status($status)
-                    .body(None)
-                    .unwrap();
-
-                let failure = refused(&tungstenite::Error::Http(Box::new(response)));
-
-                assert_eq!(failure.reason, $reason);
-            }
-        )*
-    };
 }
 
 answered_as! {

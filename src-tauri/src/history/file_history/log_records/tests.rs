@@ -1,20 +1,11 @@
+mod records;
+
 use super::*;
+use records::record;
 
 const LEO: &str = "1111111111111111111111111111111111111111";
 const BLOB_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const BLOB_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-
-fn record(raw: &str, paths: &[&[u8]]) -> Vec<u8> {
-    let mut out = format!(
-            "\x1e{LEO}\0\0Leo\0leo@example.invalid\x00200\0Ci\0ci@example.invalid\x00300\0Wait\0\n:{raw}\0"
-        )
-        .into_bytes();
-    for path in paths {
-        out.extend_from_slice(path);
-        out.push(0);
-    }
-    out
-}
 
 #[test]
 fn a_change_carries_the_commit_and_its_author_and_committer_as_git_printed_them() {

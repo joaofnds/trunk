@@ -102,6 +102,26 @@ pub fn fixture() -> (TempDir, Repository) {
     (dir, repo)
 }
 
+/// An empty repository whose index holds `content` at `path`, as the file on disk does.
+///
+/// # Panics
+///
+/// When the repository or the file cannot be written.
+#[must_use]
+pub fn fixture_with_a_staged_file(path: &str, content: &str) -> (TempDir, Repository) {
+    let (dir, repo) = fixture();
+    let file = dir.path().join(path);
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    fs::write(file, content).unwrap();
+
+    let mut index = repo.index().unwrap();
+    index.add_path(Path::new(path)).unwrap();
+    index.write().unwrap();
+    drop(index);
+
+    (dir, repo)
+}
+
 /// Writes `lines` at the end of the repository's own configuration, as a hand edit
 /// does, since git2 cannot write a setting with no value or one that is not UTF-8.
 ///
