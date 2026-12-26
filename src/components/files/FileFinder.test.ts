@@ -112,7 +112,17 @@ describe(FileFinder, () => {
 			});
 
 			expect(
-				screen.getByRole("img", { name: "2 review comments" }),
+				screen.getByRole("img", { name: "2 open review comments" }),
+			).toBeInTheDocument();
+		});
+
+		it("names the state its file's comments share", () => {
+			showFileFinder({
+				commentTallies: new Map([["src/alpha.ts", { open: 2 }]]),
+			});
+
+			expect(
+				screen.getByRole("option", { name: "src/alpha.ts, 2 open comments" }),
 			).toBeInTheDocument();
 		});
 

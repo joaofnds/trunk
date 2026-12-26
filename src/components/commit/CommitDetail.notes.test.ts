@@ -161,7 +161,7 @@ describe(CommitDetail, () => {
 				commentTallies: new Map([[`${oid}\0src/main.ts`, { done: 2 }]]),
 			});
 
-			const badge = screen.getByLabelText("2 review comments");
+			const badge = screen.getByLabelText("2 done review comments");
 
 			expect(commentPills(badge)).toEqual(["2 done"]);
 		});

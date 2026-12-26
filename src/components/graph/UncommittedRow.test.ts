@@ -31,7 +31,7 @@ describe(UncommittedRow, () => {
 		showUncommittedRow({ commentTally: { open: 2 } });
 
 		expect(
-			screen.getByRole("img", { name: /^2 review comments/ }),
+			screen.getByRole("img", { name: "2 open review comments" }),
 		).toBeVisible();
 	});
 

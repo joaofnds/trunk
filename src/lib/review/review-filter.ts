@@ -4,6 +4,7 @@ import {
 	type Thread,
 	type ThreadState,
 } from "../command-replies.js";
+import { plural } from "../plural.js";
 
 export interface ThreadFilter {
 	readonly states: readonly ThreadState[];
@@ -173,13 +174,14 @@ export function badgeFor(
 	};
 }
 
-export function tallyBreakdown(
-	entries: ReturnType<typeof tallyEntries>,
-): string {
-	if (entries.length < 2) return "";
+export function tallyInWords(tally: ReviewTally, noun: string): string {
+	const entries = tallyEntries(tally);
+	const only = entries.length === 1 ? entries[0] : undefined;
+	if (only) return plural(only.count, `${only.tone} ${noun}`);
 
+	const total = plural(tallyTotal(tally), noun);
 	const counts = entries.map(({ count, tone }) => `${count} ${tone}`);
-	return `${counts.slice(0, -1).join(", ")} and ${counts.at(-1)}`;
+	return `${total}, ${counts.slice(0, -1).join(", ")} and ${counts.at(-1)}`;
 }
 
 export function mostUrgentTone(threads: readonly Thread[]): ReviewTone | null {

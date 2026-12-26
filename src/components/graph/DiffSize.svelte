@@ -69,7 +69,8 @@ const title = $derived(
 	{:else if !stat}
 		<span
 			data-testid="diff-stat-placeholder"
-			class="flex-1 text-center text-small text-text-muted opacity-50"
+			aria-hidden="true"
+			class="flex-1 text-center text-small text-text-disabled"
 			>—</span
 		>
 	{/if}

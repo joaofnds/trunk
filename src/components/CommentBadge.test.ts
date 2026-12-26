@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { commentPills } from "../__tests__/helpers/comment-pills.js";
+import { tooltipOver } from "../__tests__/helpers/hovered-tooltip.js";
 import type { ReviewTally } from "../lib/review/review-filter.js";
 import CommentBadge from "./CommentBadge.svelte";
 
@@ -10,20 +11,28 @@ function pillsOf(tally: ReviewTally): string[] {
 }
 
 describe("CommentBadge", () => {
-	it("is an image named by its count for assistive tech", () => {
+	it("is an image named by its count and their state for assistive tech", () => {
 		render(CommentBadge, { props: { tally: { open: 3 } } });
 
 		expect(
-			screen.getByRole("img", { name: "3 review comments" }),
+			screen.getByRole("img", { name: "3 open review comments" }),
 		).toHaveTextContent("3");
 	});
 
 	it("names a single comment in the singular", () => {
-		render(CommentBadge, { props: { tally: { open: 1 } } });
+		render(CommentBadge, { props: { tally: { done: 1 } } });
 
 		expect(
-			screen.getByRole("img", { name: "1 review comment" }),
+			screen.getByRole("img", { name: "1 done review comment" }),
 		).toBeInTheDocument();
+	});
+
+	it("says the same under the pointer, since its color alone shows the state", () => {
+		render(CommentBadge, { props: { tally: { addressed: 2 } } });
+
+		expect(tooltipOver(screen.getByRole("img"))).toBe(
+			"2 addressed review comments",
+		);
 	});
 
 	it.each([[null], [{}]])("renders nothing for the tally %j", (tally) => {

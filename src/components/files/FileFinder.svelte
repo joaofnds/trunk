@@ -1,16 +1,11 @@
 <script lang="ts">
 import type { TrackedFile } from "../../lib/command-replies.js";
-import { plural } from "../../lib/plural.js";
 import {
 	createFileFinder,
 	type FinderPurpose,
 } from "../../lib/repo/file-finder.js";
 import type { TallyMap } from "../../lib/review/comment-tallies.js";
-import {
-	tallyBreakdown,
-	tallyEntries,
-	tallyTotal,
-} from "../../lib/review/review-filter.js";
+import { tallyInWords, tallyTotal } from "../../lib/review/review-filter.js";
 import CommentBadge from "../CommentBadge.svelte";
 import FindPalette from "../FindPalette.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
@@ -49,11 +44,8 @@ function rowLabel(file: TrackedFile): string {
 	if (file.changed) parts.push("changed");
 
 	const tally = commentTallies.get(file.path);
-	const count = tallyTotal(tally);
-	if (count > 0) {
-		parts.push(plural(count, "comment"));
-		const breakdown = tallyBreakdown(tallyEntries(tally));
-		if (breakdown) parts.push(breakdown);
+	if (tally && tallyTotal(tally) > 0) {
+		parts.push(tallyInWords(tally, "comment"));
 	}
 
 	return parts.join(", ");

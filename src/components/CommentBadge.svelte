@@ -1,10 +1,9 @@
 <script lang="ts">
 import MessageSquare from "@lucide/svelte/icons/message-square";
-import { plural } from "../lib/plural.js";
 import {
 	type ReviewTally,
-	tallyBreakdown,
 	tallyEntries,
+	tallyInWords,
 	tallyTotal,
 	threadToneColor,
 } from "../lib/review/review-filter.js";
@@ -15,22 +14,17 @@ interface Props {
 
 let { tally }: Props = $props();
 
-const count = $derived(tallyTotal(tally));
 const pills = $derived(tallyEntries(tally));
-
-const label = $derived.by(() => {
-	const total = plural(count, "review comment");
-	const breakdown = tallyBreakdown(pills);
-	return breakdown ? `${total}, ${breakdown}` : total;
-});
 </script>
 
-{#if count > 0}
+{#if tally && tallyTotal(tally) > 0}
+	{@const label = tallyInWords(tally, "review comment")}
 	<span
 		data-testid="comment-badge"
 		class="shrink-0 inline-flex items-center gap-1"
 		role="img"
 		aria-label={label}
+		data-tooltip={label}
 	>
 		{#each pills as pill, index (pill.tone)}
 			<span
