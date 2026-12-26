@@ -1,62 +1,16 @@
+mod answers;
+
 use std::fs;
 use std::path::Path;
 
-use git2::{ErrorClass, Oid, Repository};
+use git2::{ErrorClass, Oid};
 use tempfile::TempDir;
 
-use super::Ignores;
+use answers::{
+    answers_for, ignored_by, ignores, ignoring_build_output, set_config, track, watching,
+};
 use trunk_git::index_entry::index_entry;
 use trunk_git::test_repo::{commit_files, fixture};
-
-fn ignoring_build_output() -> TempDir {
-    let (dir, repo) = fixture();
-    commit_files(
-        &repo,
-        &[
-            (".gitignore", Some("target/\n*.log\n")),
-            ("kept.log", Some("tracked\n")),
-        ],
-    );
-
-    dir
-}
-
-fn answers_for(dir: &TempDir) -> Ignores {
-    Ignores::of(&dir.path().canonicalize().unwrap())
-}
-
-fn ignored_by(answers: &mut Ignores, relative: &str) -> bool {
-    answers
-        .view()
-        .is_ok_and(|mut view| view.ignores(Path::new(relative)))
-}
-
-fn ignores(dir: &TempDir, relative: &str) -> bool {
-    ignored_by(&mut answers_for(dir), relative)
-}
-
-/// Answers for `dir` that have read it once, so a later answer comes from what the
-/// first one kept.
-fn watching(dir: &TempDir) -> Ignores {
-    let mut answers = answers_for(dir);
-    ignored_by(&mut answers, "target/x");
-
-    answers
-}
-
-fn set_config(dir: &TempDir, name: &str, value: &str) {
-    let repo = Repository::open(dir.path()).unwrap();
-    repo.config().unwrap().set_str(name, value).unwrap();
-}
-
-fn track(dir: &TempDir, relative: &str) {
-    let repo = Repository::open(dir.path()).unwrap();
-    fs::create_dir_all(dir.path().join(relative).parent().unwrap()).unwrap();
-    fs::write(dir.path().join(relative), "output\n").unwrap();
-    let mut index = repo.index().unwrap();
-    index.add_path(Path::new(relative)).unwrap();
-    index.write().unwrap();
-}
 
 #[test]
 fn a_file_under_an_ignored_directory_is_ignored() {

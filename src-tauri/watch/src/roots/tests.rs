@@ -1,19 +1,11 @@
-use std::path::PathBuf;
+mod worktrees;
 
 use git2::Repository;
 use tempfile::TempDir;
 
 use super::{root_forms, watched_paths};
 use crate::git_dirs::GitDirs;
-use trunk_git::test_repo::{commit_files, fixture};
-
-fn committed() -> (TempDir, Repository, PathBuf) {
-    let (dir, repo) = fixture();
-    commit_files(&repo, &[("a.txt", Some("a\n"))]);
-    let root = dir.path().canonicalize().unwrap();
-
-    (dir, repo, root)
-}
+use worktrees::{committed, worktree_with_its_git_directory_apart};
 
 #[test]
 fn a_repository_is_watched_at_its_worktree_alone_when_git_lives_inside_it() {
@@ -50,36 +42,22 @@ fn a_linked_worktree_is_watched_with_the_git_directory_it_shares() {
     assert_eq!(watched, [linked_root.canonicalize().unwrap(), common]);
 }
 
-fn worktree_with_its_git_directory_apart() -> (TempDir, TempDir, PathBuf, PathBuf, PathBuf) {
-    let (dir, repo, _) = committed();
-    let apart = TempDir::new().unwrap();
-    let root = apart.path().join("linked");
-    repo.worktree("linked", &root, None).unwrap();
-    let common = dir.path().join(".git");
-    let private = apart.path().join("private");
-    std::fs::rename(common.join("worktrees/linked"), &private).unwrap();
-    std::fs::write(
-        root.join(".git"),
-        format!("gitdir: {}\n", private.display()),
-    )
-    .unwrap();
-    std::fs::write(private.join("commondir"), format!("{}\n", common.display())).unwrap();
-
-    let (common, private) = (
-        common.canonicalize().unwrap(),
-        private.canonicalize().unwrap(),
-    );
-    (dir, apart, root, common, private)
-}
-
 #[test]
 fn a_worktree_whose_git_directory_lies_apart_is_watched_there_too() {
-    let (_dir, _apart, root, common, private) = worktree_with_its_git_directory_apart();
-    let repo = Repository::open(&root).unwrap();
+    let worktree = worktree_with_its_git_directory_apart();
+    let root = &worktree.root;
+    let repo = Repository::open(root).unwrap();
 
-    let watched = watched_paths(&root, &GitDirs::of(&repo).unwrap()).unwrap();
+    let watched = watched_paths(root, &GitDirs::of(&repo).unwrap()).unwrap();
 
-    assert_eq!(watched, [root.canonicalize().unwrap(), common, private]);
+    assert_eq!(
+        watched,
+        [
+            root.canonicalize().unwrap(),
+            worktree.shared.clone(),
+            worktree.own.clone()
+        ]
+    );
 }
 
 #[test]

@@ -1,28 +1,7 @@
-use std::path::PathBuf;
-
-use git2::Repository;
-use tempfile::TempDir;
-use trunk_git::test_repo::fixture;
 use trunk_watch::batch::Batch;
 use trunk_watch::git_dirs::PathKind;
 
 use super::Report;
-use crate::fixture::commit_files;
-
-fn ignoring_target() -> (TempDir, Repository, PathBuf) {
-    let (dir, repo) = fixture();
-    commit_files(
-        &repo,
-        &[
-            (".gitignore", Some("target/\n")),
-            ("src.rs", Some("fn main() {}\n")),
-        ],
-        "first",
-    );
-    let root = dir.path().canonicalize().unwrap();
-
-    (dir, repo, root)
-}
 
 fn report_of(kinds: &[PathKind]) -> Report {
     Report::of(&Batch::Paths(
@@ -60,7 +39,7 @@ mod start {
     use trunk_watch::error::WatchError;
 
     use super::super::{Report, start};
-    use super::ignoring_target;
+    use trunk_git::test_repo::ignoring_target;
 
     /// The first `wanted` reports of a watch of `root`, which it is then told to stop.
     /// The watch starts past the test's setup writes, so none of them is reported as

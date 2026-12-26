@@ -1,56 +1,15 @@
-use std::path::{Path, PathBuf};
+mod batches;
+mod filter_cases;
 
 use git2::Repository;
 use tempfile::TempDir;
-use trunk_git::test_repo::{commit_files, fixture};
+use trunk_git::test_repo::{commit_files, ignoring_target};
 
 use super::{Batch, Filter};
-use crate::changes::{Changes, Paths};
+use crate::changes::Changes;
 use crate::git_dirs::{GitDirs, PathKind};
-
-fn ignoring_target() -> (TempDir, Repository, PathBuf) {
-    let (dir, repo) = fixture();
-    commit_files(
-        &repo,
-        &[
-            (".gitignore", Some("target/\n")),
-            ("src.rs", Some("fn main() {}\n")),
-        ],
-    );
-    let root = dir.path().canonicalize().unwrap();
-
-    (dir, repo, root)
-}
-
-fn changed(root: &Path, relative: &[&str]) -> Changes {
-    Changes::Paths(Paths::of(relative.iter().map(|path| root.join(path))).unwrap())
-}
-
-fn let_through(relative: &[&str]) -> Vec<(String, PathKind)> {
-    let (_dir, repo, root) = ignoring_target();
-    let mut filter = Filter::of(&root, GitDirs::of(&repo).unwrap());
-
-    match filter.batch_of(changed(&root, relative)) {
-        Some(Batch::Paths(paths)) => paths
-            .into_iter()
-            .map(|(path, kind)| (path.to_str().unwrap().to_owned(), kind))
-            .collect(),
-        Some(Batch::Unscoped) => panic!("a change that names its paths keeps them"),
-        None => Vec::new(),
-    }
-}
-
-macro_rules! filter_cases {
-    ($($name:ident: $relative:expr => [$($path:literal is $kind:ident),*],)*) => {$(
-        #[test]
-        fn $name() {
-            let expected: Vec<(String, PathKind)> =
-                vec![$(($path.to_owned(), PathKind::$kind)),*];
-
-            assert_eq!(let_through(&$relative), expected);
-        }
-    )*};
-}
+use crate::test_changes::changed;
+use filter_cases::{filter_cases, let_through};
 
 filter_cases! {
     an_edited_tracked_file_is_let_through: ["src.rs"] => ["src.rs" is Worktree],
@@ -132,11 +91,8 @@ fn a_change_the_file_system_lost_track_of_is_let_through_unscoped() {
 }
 
 mod is_only {
+    use super::batches::batch;
     use super::{Batch, PathKind};
-
-    fn batch(kinds: &[PathKind]) -> Batch {
-        Batch::Paths(kinds.iter().map(|&kind| ("path".into(), kind)).collect())
-    }
 
     #[test]
     fn holds_for_a_batch_whose_every_path_is_of_the_kind() {

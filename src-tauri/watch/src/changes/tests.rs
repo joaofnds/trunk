@@ -1,8 +1,11 @@
+mod event_cases;
+
 use notify::event::{AccessKind, AccessMode, CreateKind, Flag, ModifyKind, RemoveKind};
 use notify::{Event, EventKind};
 
 use super::{Changes, Paths};
 use crate::test_changes::paths;
+use event_cases::{a_read, a_write};
 
 #[test]
 fn no_paths_make_no_set_of_changed_paths() {
@@ -57,33 +60,11 @@ fn a_backend_error_is_an_unscoped_change() {
     assert_eq!(Changes::of(Err(error)), Some(Changes::Unscoped));
 }
 
-macro_rules! a_read {
-        ($($name:ident: $access:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let event = Event::new(EventKind::Access($access)).add_path("/repo/a".into());
-
-                assert_eq!(Changes::of(Ok(event)), None);
-            }
-        )*};
-    }
-
 a_read! {
     opening_a_file_is_no_change: AccessKind::Open(AccessMode::Any),
     reading_a_file_is_no_change: AccessKind::Read,
     closing_a_read_handle_is_no_change: AccessKind::Close(AccessMode::Read),
 }
-
-macro_rules! a_write {
-        ($($name:ident: $kind:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let event = Event::new($kind).add_path("/repo/a".into());
-
-                assert_eq!(Changes::of(Ok(event)), Some(paths(&["/repo/a"])));
-            }
-        )*};
-    }
 
 a_write! {
     closing_a_write_handle_changes_its_path:

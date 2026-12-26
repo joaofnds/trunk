@@ -16,8 +16,8 @@ trunk-git = { path = "../git" }
 tempfile = { workspace = true, optional = true }
 
 [features]
-# The barrier a test starts a watch behind, for the test and bench targets and never
-# the shipped build.
+# The barrier a test starts a watch behind and the watch it follows without a file
+# system, for the test and bench targets and never the shipped build.
 test-util = ["dep:tempfile"]
 
 [dev-dependencies]

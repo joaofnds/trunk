@@ -1,45 +1,18 @@
-use std::path::{Path, PathBuf};
-use std::time::Duration;
+mod followers;
 
-use git2::Repository;
-use tempfile::TempDir;
-use trunk_git::test_repo::{commit_files, fixture};
 use trunk_git::write_gate::wait_for_turn;
 
-use super::Follower;
-use crate::batch::{Batch, Filter};
-use crate::changes::{Changes, Paths};
-use crate::git_dirs::{GitDirs, PathKind};
+use crate::batch::Batch;
 use crate::pacer::{APP_WRITE_RECHECK, GATHER_WINDOW, PACING_INTERVAL};
-use crate::writers::Writers;
-
-const fn ms(millis: u64) -> Duration {
-    Duration::from_millis(millis)
-}
-
-fn follower() -> (TempDir, Repository, Follower, PathBuf) {
-    let (dir, repo) = fixture();
-    commit_files(&repo, &[("src.rs", Some("fn main() {}\n"))]);
-    let root = dir.path().canonicalize().unwrap();
-    let filter = Filter::of(&root, GitDirs::of(&repo).unwrap());
-    let follower = Follower::new(filter, Writers::of(&repo));
-
-    (dir, repo, follower, root)
-}
-
-fn written(root: &Path, relative: &str) -> Changes {
-    Changes::Paths(Paths::of([root.join(relative)]).unwrap())
-}
-
-fn edit(relative: &str) -> Batch {
-    Batch::Paths(vec![(relative.into(), PathKind::Worktree)])
-}
+use crate::test_changes::changed;
+use crate::test_times::ms;
+use followers::{edit, follower};
 
 #[test]
 fn an_edit_goes_out_once_its_batch_is_due() {
     let (_dir, _repo, mut follower, root) = follower();
 
-    follower.record(ms(0), written(&root, "src.rs"));
+    follower.record(ms(0), changed(&root, &["src.rs"]));
 
     assert_eq!(follower.take_due(GATHER_WINDOW), Some(edit("src.rs")));
 }
@@ -63,9 +36,9 @@ fn a_follower_holding_nothing_waits_without_a_deadline() {
 #[test]
 fn a_batch_that_went_out_paces_the_next() {
     let (_dir, _repo, mut follower, root) = follower();
-    follower.record(ms(0), written(&root, "src.rs"));
+    follower.record(ms(0), changed(&root, &["src.rs"]));
     follower.take_due(ms(100));
-    follower.record(ms(110), written(&root, "src.rs"));
+    follower.record(ms(110), changed(&root, &["src.rs"]));
 
     let paced = follower.take_due(ms(110) + GATHER_WINDOW);
     let due = follower.take_due(ms(100) + PACING_INTERVAL);
@@ -80,7 +53,7 @@ mod when_a_batch_shows_nothing {
     fn it_never_goes_out() {
         let (_dir, _repo, mut follower, root) = follower();
 
-        follower.record(ms(0), written(&root, ".git/objects/ab/cdef"));
+        follower.record(ms(0), changed(&root, &[".git/objects/ab/cdef"]));
 
         assert_eq!(follower.take_due(ms(5_000)), None);
     }
@@ -88,10 +61,10 @@ mod when_a_batch_shows_nothing {
     #[test]
     fn it_does_not_pace_the_next() {
         let (_dir, _repo, mut follower, root) = follower();
-        follower.record(ms(0), written(&root, ".git/objects/ab/cdef"));
+        follower.record(ms(0), changed(&root, &[".git/objects/ab/cdef"]));
         follower.take_due(ms(100));
 
-        follower.record(ms(110), written(&root, "src.rs"));
+        follower.record(ms(110), changed(&root, &["src.rs"]));
 
         assert_eq!(
             follower.take_due(ms(110) + GATHER_WINDOW),
@@ -108,7 +81,7 @@ mod when_the_repository_is_being_written {
         let (_dir, _repo, mut follower, root) = follower();
         let lock = root.join(".git/index.lock");
         std::fs::write(&lock, "").unwrap();
-        follower.record(ms(0), written(&root, "src.rs"));
+        follower.record(ms(0), changed(&root, &["src.rs"]));
 
         let locked = follower.take_due(GATHER_WINDOW);
         std::fs::remove_file(&lock).unwrap();
@@ -121,7 +94,7 @@ mod when_the_repository_is_being_written {
     fn a_due_batch_waits_for_the_apps_own_write_to_end() {
         let (_dir, repo, mut follower, root) = follower();
         let turn = wait_for_turn(&repo);
-        follower.record(ms(0), written(&root, "src.rs"));
+        follower.record(ms(0), changed(&root, &["src.rs"]));
 
         let writing = follower.take_due(GATHER_WINDOW);
         drop(turn);
@@ -167,7 +140,7 @@ mod when_a_refresh_covers_what_is_pending {
         follower.catch_up(ms(0));
         follower.cover_pending(|_| true);
 
-        follower.record(ms(10), written(&root, "later.txt"));
+        follower.record(ms(10), changed(&root, &["later.txt"]));
 
         assert_eq!(
             follower.take_due(ms(10) + GATHER_WINDOW),

@@ -14,6 +14,7 @@ mod held_branch;
 pub(crate) mod histories;
 #[cfg(unix)]
 mod hooks;
+mod ignored_output;
 #[cfg(all(test, unix))]
 pub(crate) mod interrupted;
 mod linked_worktrees;
@@ -69,6 +70,7 @@ pub(crate) use git::git_that_stops;
 pub(crate) use held_branch::HeldBranch;
 #[cfg(unix)]
 pub use hooks::{LeftRunning, PausedHook, RecordingMergeDriver};
+pub use ignored_output::ignoring_target;
 #[cfg(all(test, target_os = "macos"))]
 pub(crate) use open_editor::OpenEditor;
 #[cfg(test)]

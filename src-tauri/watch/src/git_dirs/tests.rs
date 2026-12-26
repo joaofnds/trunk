@@ -1,27 +1,10 @@
-use std::path::Path;
-
-use tempfile::TempDir;
+mod kind_cases;
+mod kinds;
 
 use super::{GitDirs, PathKind};
-use trunk_git::test_repo::{commit_files, fixture};
-
-fn kind_in_git_dir(relative: &str) -> Option<PathKind> {
-    let (_dir, repo) = fixture();
-    let dirs = GitDirs::of(&repo).unwrap();
-
-    dirs.classify(&repo.path().canonicalize().unwrap().join(relative))
-}
-
-macro_rules! in_the_git_dir {
-        ($($name:ident: $relative:literal => $kind:expr,)*) => {
-            $(
-                #[test]
-                fn $name() {
-                    assert_eq!(kind_in_git_dir($relative), $kind);
-                }
-            )*
-        };
-    }
+use kind_cases::{in_the_common_dir_of_a_linked_worktree, in_the_git_dir};
+use kinds::{kind_in_common_dir_of_a_linked_worktree, kind_in_git_dir, linked_worktree};
+use trunk_git::test_repo::fixture;
 
 in_the_git_dir! {
     head_is_git_state: "HEAD" => Some(PathKind::GitState),
@@ -70,43 +53,11 @@ fn git_directories_gone_since_the_repository_opened_say_why_they_will_not_resolv
     );
 }
 
-fn linked_worktree() -> (TempDir, TempDir, git2::Repository) {
-    let (main, repo) = fixture();
-    commit_files(&repo, &[("a.txt", Some("a\n"))]);
-    let beside = TempDir::new().unwrap();
-    let path = beside.path().join("linked");
-    let worktree = repo.worktree("linked", &path, None).unwrap();
-    let linked = git2::Repository::open_from_worktree(&worktree).unwrap();
-
-    (main, beside, linked)
-}
-
-fn kind_in_common_dir_of_a_linked_worktree(relative: &str) -> Option<PathKind> {
-    let (_main, _beside, linked) = linked_worktree();
-    let dirs = GitDirs::of(&linked).unwrap();
-
-    dirs.classify(
-        &linked
-            .commondir()
-            .canonicalize()
-            .unwrap()
-            .join(Path::new(relative)),
-    )
-}
-
-macro_rules! in_the_common_dir_of_a_linked_worktree {
-        ($($name:ident: $relative:literal => $kind:expr,)*) => {
-            $(
-                #[test]
-                fn $name() {
-                    assert_eq!(kind_in_common_dir_of_a_linked_worktree($relative), $kind);
-                }
-            )*
-        };
-    }
-
 mod from_a_linked_worktree {
-    use super::{GitDirs, PathKind, kind_in_common_dir_of_a_linked_worktree, linked_worktree};
+    use super::{
+        GitDirs, PathKind, in_the_common_dir_of_a_linked_worktree,
+        kind_in_common_dir_of_a_linked_worktree, linked_worktree,
+    };
 
     in_the_common_dir_of_a_linked_worktree! {
         the_main_worktrees_head_is_bookkeeping: "HEAD" => None,
@@ -127,7 +78,7 @@ mod from_a_linked_worktree {
 
     #[test]
     fn its_own_head_is_git_state() {
-        let (_main, _beside, linked) = linked_worktree();
+        let (_main, linked) = linked_worktree();
         let dirs = GitDirs::of(&linked).unwrap();
 
         let kind = dirs.classify(&linked.path().canonicalize().unwrap().join("HEAD"));
@@ -137,7 +88,7 @@ mod from_a_linked_worktree {
 
     #[test]
     fn its_own_index_is_the_index() {
-        let (_main, _beside, linked) = linked_worktree();
+        let (_main, linked) = linked_worktree();
         let dirs = GitDirs::of(&linked).unwrap();
 
         let kind = dirs.classify(&linked.path().canonicalize().unwrap().join("index"));

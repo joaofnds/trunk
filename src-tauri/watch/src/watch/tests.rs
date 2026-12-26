@@ -1,31 +1,14 @@
 use std::ops::ControlFlow;
-use std::path::Path;
-use std::sync::mpsc::{self, Receiver};
-use std::thread::{self, JoinHandle};
+use std::sync::mpsc;
 
 use tempfile::TempDir;
 use trunk_git::test_repo::fixture;
 use trunk_git::write_gate::wait_for_turn;
 
-use super::{Requests, Watch};
+use super::Watch;
 use crate::batch::Batch;
 use crate::error::WatchError;
-
-fn followed(root: &Path) -> (Requests, Receiver<Batch>, JoinHandle<()>) {
-    let root = root.to_owned();
-    let (delivered, batches) = mpsc::channel();
-    let (started, asking) = mpsc::channel();
-    let following = thread::spawn(move || {
-        let watch = Watch::of(&root, |_, _| Ok(())).unwrap();
-        started.send(watch.requests()).unwrap();
-        watch.follow(|batch| {
-            delivered.send(batch).unwrap();
-            ControlFlow::Continue(())
-        });
-    });
-
-    (asking.recv().unwrap(), batches, following)
-}
+use crate::following::followed;
 
 #[test]
 fn a_watch_first_delivers_the_catch_up() {

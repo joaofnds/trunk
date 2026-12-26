@@ -1,46 +1,15 @@
+mod releases;
+mod writers;
+
 use std::time::Duration;
 
-use super::{
-    APP_WRITE_RECHECK, Changes, GATHER_WINDOW, LOCK_PATIENCE, PACING_INTERVAL, Pacer, Writer,
-};
+use super::{APP_WRITE_RECHECK, Changes, GATHER_WINDOW, LOCK_PATIENCE, PACING_INTERVAL, Pacer};
 use crate::test_changes::paths;
+use crate::test_times::ms;
+use releases::{refreshed_once, released};
+use writers::{app_writing, locked, unlocked};
 
 const START: Duration = Duration::from_millis(100);
-
-const fn ms(count: u64) -> Duration {
-    Duration::from_millis(count)
-}
-
-const fn unlocked() -> Writer {
-    Writer::Nobody
-}
-
-const fn locked() -> Writer {
-    Writer::Git
-}
-
-const fn app_writing() -> Writer {
-    Writer::App
-}
-
-fn released(pacer: &mut Pacer, now: Duration, writer: impl FnOnce() -> Writer) -> Option<Changes> {
-    let mut delivered = None;
-    pacer.release(now, writer, |changes| {
-        delivered = Some(changes);
-        true
-    });
-
-    delivered
-}
-
-fn refreshed_once() -> (Pacer, Duration) {
-    let delivered = START + GATHER_WINDOW;
-    let mut pacer = Pacer::default();
-    pacer.record(START, paths(&["a"]));
-    released(&mut pacer, delivered, unlocked);
-
-    (pacer, delivered)
-}
 
 #[test]
 fn has_no_deadline_while_nothing_is_held() {
