@@ -252,17 +252,19 @@ export function revealSearchRow(
 	display: grid;
 	grid-template-columns: auto 1fr;
 	align-items: stretch;
-	padding-inline: var(--space-2);
+	padding-inline-end: var(--space-2);
+	/* Past the blame column, where one shows, so the edge keeps beside the line
+	   numbers. */
+	padding-inline-start: calc(var(--space-2) + var(--blame-inset));
 	pointer-events: none;
 	z-index: 1;
 }
-/* Past the blame column, where one shows, so the edge keeps beside the line
-   numbers. The side's own rule in the split layout outranks these. */
-.range-edge-pin:where([data-range-side="Old"]) {
-	padding-inline-start: calc(var(--space-2) + var(--blame-inset-old));
-}
-.range-edge-pin:where([data-range-side="New"]) {
-	padding-inline-start: calc(var(--space-2) + var(--blame-inset-new));
+.range-edge-pin[data-range-side="New"] {
+	padding-inline-start: calc(
+		var(--space-2) +
+		var(--blame-inset) +
+		var(--new-side-start)
+	);
 }
 .range-edge {
 	box-sizing: content-box;
@@ -289,18 +291,6 @@ export function revealSearchRow(
 	/* Native scroll anchoring would fight the virtual list's height arithmetic. */
 	overflow-anchor: none;
 }
-/* The edge goes on down beside a range's card (DiffThreadRow.svelte). */
-.exact-virtual-viewport :global(.range-card [data-rail]) {
-	box-sizing: content-box;
-	width: 0;
-	border: 1px solid var(--comment-range-edge);
-	border-end-start-radius: var(--radius);
-}
-.exact-virtual-viewport :global(.range-card[data-range-active] [data-rail]) {
-	border-color: var(--comment-range-active);
-}
-.exact-virtual-viewport
-	:global(.range-card[data-range-active] [data-range-label]),
 .range-edge-row:has(> .range-edge-pin[data-active-range][data-range-side="Old"])
 	:global([data-range-column~="Old"]),
 .range-edge-row:has(> .range-edge-pin[data-active-range][data-range-side="New"])

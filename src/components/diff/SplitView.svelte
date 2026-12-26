@@ -153,14 +153,9 @@ function actionSide({ hunkIndex, row }: PairRow): Side | null {
 	height: 100%;
 }
 @container (min-width: 640px) {
-	.split-view :global(.range-card) {
-		width: var(--split-half);
-	}
-	.split-view :global(.range-card[data-range-side="New"]) {
-		margin-inline-start: calc(100cqi - var(--split-half));
-	}
-	.split-view :global(.range-edge-pin[data-range-side="New"]) {
-		padding-inline-start: calc(100cqi - var(--split-half) + var(--space-2));
+	.split-view {
+		--range-card-width: var(--split-half);
+		--new-side-start: calc(100cqi - var(--split-half));
 	}
 }
 

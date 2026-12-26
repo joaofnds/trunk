@@ -112,15 +112,22 @@
 	initial-value: transparent;
 }
 
-@property --blame-inset-old {
+@property --blame-inset {
 	syntax: "*";
 	inherits: true;
 	initial-value: 0px;
 }
-@property --blame-inset-new {
+
+@property --new-side-start {
 	syntax: "*";
 	inherits: true;
 	initial-value: 0px;
+}
+
+@property --range-card-width {
+	syntax: "*";
+	inherits: true;
+	initial-value: auto;
 }
 
 @property --md-prose-inset {

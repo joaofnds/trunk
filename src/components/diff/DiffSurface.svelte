@@ -32,7 +32,6 @@ const { given, view } = $derived(layout);
 const credit = $derived(
 	given.authors.credit?.enabled ? given.authors.credit : null,
 );
-const blameInset = $derived(layout.split ? undefined : view.blameW);
 
 const creditEnd = $derived(
 	layout.split && given.authors.credit?.chosenLine?.side === "old"
@@ -112,8 +111,7 @@ function pointAtRow(index: number, half: string) {
 	class="relative h-full"
 	data-pane={pane}
 	style:--diff-flash-duration={FLASH_DURATION}
-	style:--blame-inset-old={blameInset}
-	style:--blame-inset-new={blameInset}
+	style:--blame-inset={layout.split ? undefined : view.blameW}
 	style:--diff-hunk-header-height={FIXED_ROW_HEIGHT_VARS[
 		"--diff-hunk-header-height"
 	]}

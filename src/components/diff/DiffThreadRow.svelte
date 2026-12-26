@@ -1,6 +1,7 @@
 <script lang="ts">
-import type { DiffRow } from "../../lib/diff/diff-rows.js";
+import type { AttachedRange, DiffRow } from "../../lib/diff/diff-rows.js";
 import type { DiffThreads } from "../../lib/diff/diff-threads.js";
+import type { RangeAttachment } from "../review/ThreadCard.svelte";
 import InlineThread from "./InlineThread.svelte";
 
 interface Props {
@@ -16,25 +17,33 @@ let { item, repoPath, threads, activeRangeThreadId, split }: Props = $props();
 const others = $derived(
 	item.threads.filter((thread) => !item.attachedRanges?.has(thread.id)),
 );
+
+function attachmentOf({ thread, overlaps }: AttachedRange): RangeAttachment {
+	if (thread.id === activeRangeThreadId) return "active-edge";
+
+	return overlaps ? "border" : "edge";
+}
 </script>
 
 {#each item.attachedRanges?.values() ?? [] as range (range.thread.id)}
-	{@const active = range.thread.id === activeRangeThreadId}
-	{@const railed = !range.overlaps || active}
+	{@const attachment = attachmentOf(range)}
+	{@const railed = attachment !== "border"}
 	<div
 		data-testid="range-thread"
-		class="range-card"
-		data-range-side={split ? range.side : undefined}
-		data-range-rail={railed ? "" : undefined}
-		data-range-active={active ? "" : undefined}
+		class={["range-card", railed && "railed"]}
+		data-range-side={range.side}
 	>
 		{#if railed}
-			<span data-rail aria-hidden="true"></span>
+			<span
+				data-rail
+				class={["rail", attachment === "active-edge" && "active"]}
+				aria-hidden="true"
+			></span>
 		{/if}
 		<InlineThread
 			virtualized
 			thread={range.thread}
-			rangeAttached
+			{attachment}
 			{split}
 			{repoPath}
 			{threads}
@@ -56,22 +65,26 @@ const others = $derived(
 
 <style>
 .range-card {
+	width: var(--range-card-width);
 	padding: 0 var(--space-2) var(--space-2);
-	padding-inline-start: calc(var(--space-2) + var(--blame-inset-new));
+	padding-inline-start: calc(var(--space-2) + var(--blame-inset));
 }
-.range-card:where([data-range-side="Old"]) {
-	padding-inline-start: calc(var(--space-2) + var(--blame-inset-old));
+.range-card[data-range-side="New"] {
+	margin-inline-start: var(--new-side-start);
 }
-/* The range's edge goes on down beside the card as a stroke of its own, which
-   the diff list draws as it draws the edge over the code rows. A border on the
-   card would meet the card's top border in a diagonal corner join and notch
-   the stroke. */
-.range-card[data-range-rail] {
+.railed {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
 }
-.range-card[data-range-rail] :global([data-range-card]) {
-	border-inline-start-width: 0;
-	border-end-start-radius: 0;
+/* The edge over the range's code rows (ExactVirtualList.svelte) goes on down
+   beside the card. */
+.rail {
+	box-sizing: content-box;
+	width: 0;
+	border: 1px solid var(--comment-range-edge);
+	border-end-start-radius: var(--radius);
+}
+.rail.active {
+	border-color: var(--comment-range-active);
 }
 </style>

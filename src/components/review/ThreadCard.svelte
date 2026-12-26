@@ -1,3 +1,16 @@
+<script module lang="ts">
+/** What joins a card to the lines of its range: the range's edge drawn on down
+ *  beside it, or a border of its own where another range has the edge. */
+export type RangeAttachment = "edge" | "active-edge" | "border";
+
+const ATTACHED_FRAME: Readonly<Record<RangeAttachment, string>> = {
+	// A start border beside the edge would notch it where the borders meet.
+	edge: "rounded-e border-y border-e",
+	"active-edge": "rounded-e border-y border-e",
+	border: "rounded rounded-ss-none border border-s-2",
+};
+</script>
+
 <script lang="ts">
 import { flushSync } from "svelte";
 import type { ReplyId, Thread, ThreadId } from "../../lib/command-replies.js";
@@ -35,7 +48,7 @@ interface Props {
 	confirmDelete: boolean;
 	variant: "panel" | "inline";
 	virtualized?: boolean;
-	rangeAttached?: boolean | undefined;
+	attachment?: RangeAttachment | undefined;
 	split?: boolean | undefined;
 	onjump?: (thread: Thread) => void;
 	jumpable?: boolean;
@@ -59,7 +72,7 @@ let {
 	confirmDelete,
 	variant,
 	virtualized = false,
-	rangeAttached = false,
+	attachment,
 	split = false,
 	onjump,
 	jumpable = false,
@@ -87,7 +100,7 @@ let collapsed = $derived(searchQuery ? false : folds.isCollapsed(thread));
 
 const location = $derived(threadLocation(thread));
 const rangeLabel = $derived(
-	rangeAttached ? (diffLabel(thread, { split }) ?? undefined) : undefined,
+	attachment ? (diffLabel(thread, { split }) ?? undefined) : undefined,
 );
 const orphanReason = $derived(
 	orphanLabel
@@ -137,10 +150,11 @@ async function requestDeleteReply(replyId: ReplyId) {
 
 <article
 	class={[
-		"comment-card flex flex-col overflow-hidden rounded border border-border bg-comment-card-bg font-sans text-callout leading-normal",
+		"comment-card flex flex-col overflow-hidden border-border bg-comment-card-bg font-sans text-callout leading-normal",
 		variant === "inline" && "w-full",
-		rangeLabel !== undefined &&
-			"comment-card-attached rounded-ss-none border-s-2",
+		attachment !== undefined && rangeLabel !== undefined
+			? ["comment-card-attached", ATTACHED_FRAME[attachment]]
+			: "rounded border",
 	]}
 	data-thread-id={thread.id}
 	data-range-card={rangeLabel === undefined ? undefined : ""}
@@ -168,8 +182,12 @@ async function requestDeleteReply(replyId: ReplyId) {
 		>
 			{#if rangeLabel}
 				<span
-					data-range-label
-					class="shrink-0 font-medium text-small text-text-strong"
+					class={[
+						"shrink-0 text-small",
+						attachment === "active-edge"
+							? "font-semibold text-info"
+							: "font-medium text-text-strong",
+					]}
 					>{rangeLabel}</span
 				>
 			{/if}

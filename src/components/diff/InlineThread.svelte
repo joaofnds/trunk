@@ -5,12 +5,12 @@ import {
 	deleteThread,
 	editThread,
 } from "../../lib/review/review-comment-actions.js";
-import ThreadCard from "../review/ThreadCard.svelte";
+import ThreadCard, { type RangeAttachment } from "../review/ThreadCard.svelte";
 
 interface Props {
 	thread: Thread;
 	virtualized?: boolean;
-	rangeAttached?: boolean;
+	attachment?: RangeAttachment;
 	split?: boolean;
 	repoPath: string;
 	threads: DiffThreads;
@@ -21,7 +21,7 @@ let {
 	repoPath,
 	threads,
 	virtualized = false,
-	rangeAttached,
+	attachment,
 	split,
 }: Props = $props();
 </script>
@@ -29,7 +29,7 @@ let {
 <ThreadCard
 	variant="inline"
 	{virtualized}
-	{rangeAttached}
+	{attachment}
 	{split}
 	confirmDelete={false}
 	{thread}
