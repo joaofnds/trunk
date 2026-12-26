@@ -69,13 +69,12 @@ mod from_a_commit {
 
         let todo = list_from(&repository, repository.id_of("HEAD")).unwrap();
 
-        let [item] = todo.items.as_slice() else {
-            panic!("the list holds the amended commit alone: {:?}", todo.items);
-        };
-        assert_eq!(
-            (item.author_name.as_str(), item.author_timestamp),
-            ("Mia", 100)
-        );
+        let credited: Vec<_> = todo
+            .items
+            .iter()
+            .map(|item| (item.author_name.as_str(), item.author_timestamp))
+            .collect();
+        assert_eq!(credited, [("Mia", 100)]);
     }
 
     #[test]
