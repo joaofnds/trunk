@@ -374,7 +374,10 @@ test fails a `style:` directive whose value is a literal, because a constant bel
 in a stylesheet rule where the token plugins read it; a `style:--name` directive
 is the runtime hand-off and passes. It fails a class that sets what Tailwind's
 reset has already set, such as `m-0`, `border-0` or a list's `list-none`, since it
-changes nothing and reads as if it did. The same test fails a control drawn in a
+changes nothing and reads as if it did. It fails a bar, an element at the height of
+`--bar-h`, `--row-h` or `--topbar-h`, that draws its edge with a border: the border
+takes its pixel out of that height and moves the text off the middle, where
+`shadow-hairline` paints inside the box and takes none. The same test fails a control drawn in a
 component outside `src/lib/ui/`: a raw `<button>`, an element whose `role` can be
 `button` or `tab`, a `<svelte:element>` whose `this` can be `button`, a
 `<summary>`, a `<details>`, a `<progress>`, a `<select>`, a `<textarea>`, and

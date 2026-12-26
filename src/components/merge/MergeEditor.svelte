@@ -157,7 +157,7 @@ function openPathMenu(event: MouseEvent) {
 
 {#snippet keys()}
 	<footer
-		class="h-bar bg-surface border-t border-border flex items-center gap-4 px-2 shrink-0 text-small text-text-muted"
+		class="h-bar bg-surface shadow-hairline-top flex items-center gap-4 px-2 shrink-0 text-small text-text-muted"
 	>
 		{#if resolution.conflicts.length > 0}
 			<span class="flex items-center gap-1"

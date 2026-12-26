@@ -28,6 +28,10 @@ import {
 	unlayeredRestyles,
 } from "./__tests__/helpers/markup-guards/restyled-primitives.js";
 import {
+	borderedBarRules,
+	borderedBars,
+} from "./__tests__/helpers/markup-guards/ruled-bars.js";
+import {
 	callers,
 	components,
 	root,
@@ -135,6 +139,20 @@ describe("markup classes", () => {
 			);
 
 			expect(offences).toEqual([]);
+		},
+	);
+
+	it.each(components)(
+		"%s rules a bar with a hairline, which takes no pixel of its height, and never with a border (docs/design-system.md, Tokens)",
+		(file) => {
+			expect(borderedBars(sourceOf(file))).toEqual([]);
+		},
+	);
+
+	it.each([...components, ...stylesheets])(
+		"%s rules a bar's rule with a hairline and never with a border (docs/design-system.md, Tokens)",
+		(file) => {
+			expect(borderedBarRules(stylesOf(file))).toEqual([]);
 		},
 	);
 

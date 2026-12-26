@@ -87,7 +87,7 @@ function hiddenLabel(count: number): string {
 
 {#snippet header()}
 	<div
-		class="h-bar bg-surface border-b border-border flex items-center px-2 gap-2 shrink-0"
+		class="h-bar bg-surface shadow-hairline flex items-center px-2 gap-2 shrink-0"
 	>
 		<span
 			class="flex flex-1 min-w-0 items-center gap-2"

@@ -313,7 +313,7 @@ async function copyShown() {
 		<p
 			role="note"
 			aria-label="Keyboard shortcuts"
-			class="border-t border-border flex items-center gap-1 h-bar px-4 shrink-0 overflow-hidden whitespace-nowrap text-small text-text-subtle"
+			class="shadow-hairline-top flex items-center gap-1 h-bar px-4 shrink-0 overflow-hidden whitespace-nowrap text-small text-text-subtle"
 		>
 			{#each REVIEW_KEY_LEGEND as { keys, meaning } (meaning)}
 				{#each keys as key (key)}

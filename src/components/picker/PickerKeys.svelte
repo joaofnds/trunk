@@ -11,7 +11,7 @@ let {
 <p
 	role="note"
 	aria-label="Keyboard shortcuts"
-	class="flex flex-wrap items-center gap-x-3 gap-y-1 min-h-bar px-4 py-1 shrink-0 border-t border-border text-small text-text-subtle"
+	class="flex flex-wrap items-center gap-x-3 gap-y-1 min-h-bar px-4 py-1 shrink-0 shadow-hairline-top text-small text-text-subtle"
 >
 	{#each keys as [pressed, meaning] (pressed.join(""))}
 		<span class="inline-flex items-center gap-1 whitespace-nowrap">
