@@ -37,10 +37,7 @@ export function mapOffset(
 
 /** Index of the region containing y, or the final boundary beyond the document. */
 export function regionAt(from: RegionLayout, y: number): number {
-	const reached = partitionPoint(
-		from.length,
-		(region) => itemAt(from, region) <= y,
-	);
+	const reached = partitionPoint(from, (top) => top <= y);
 
 	return Math.max(0, reached - 1);
 }

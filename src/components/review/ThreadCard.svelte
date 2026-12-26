@@ -90,7 +90,9 @@ const rangeLabel = $derived(
 	rangeAttached ? (diffLabel(thread, { split }) ?? undefined) : undefined,
 );
 const orphanReason = $derived(
-	orphanLabel ? orphanLabel[0].toUpperCase() + orphanLabel.slice(1) : null,
+	orphanLabel
+		? orphanLabel.charAt(0).toUpperCase() + orphanLabel.slice(1)
+		: null,
 );
 const keysActOn: KeysActOn = $derived.by(() => {
 	if (variant !== "panel") return "none";

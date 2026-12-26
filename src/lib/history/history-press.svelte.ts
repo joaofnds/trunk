@@ -1,6 +1,7 @@
 import type { OriginRefusal } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
 import type { ShownFile, ShownLines } from "../files/shown-file.js";
+import { itemAt } from "../item-at.js";
 import type {
 	FileHistories,
 	FileStart,
@@ -149,7 +150,7 @@ interface Reached {
 }
 
 function changeShown(starts: readonly FileStart[]): string | null {
-	return starts.length === 1 ? starts[0].change : null;
+	return starts.length === 1 ? itemAt(starts, 0).change : null;
 }
 
 function startScope(start: PressStart): HistoryScope {

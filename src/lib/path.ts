@@ -111,11 +111,9 @@ export function writtenFrom({
 }
 
 export function repositoryName(path: string): string {
-	const elsewhere = ON_ANOTHER_MACHINE.exec(path);
-	if (!elsewhere) return folderName(path);
-
-	const [, machine, pathThere] = elsewhere;
-	return `${folderName(pathThere)} on ${machine}`;
+	const name = folderName(onItsMachine(path));
+	const machine = machineOf(path);
+	return machine === null ? name : `${name} on ${machine}`;
 }
 
 export function folderName(path: string): string {

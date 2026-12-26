@@ -1,11 +1,13 @@
 <script lang="ts" module>
 import tokens from "../../tokens.css?raw";
+import { itemAt } from "../item-at.js";
 import type { ButtonSize, ButtonVariant } from "./Button.svelte";
 import type { RowReveal, RowTone, RowVariant } from "./Row.svelte";
 import type { RowActionTone } from "./RowAction.svelte";
 
-const DECLARED = Array.from(tokens.matchAll(/^\t(--[\w-]+):/gm)).map(
-	([, name]) => name,
+const DECLARED = Array.from(
+	tokens.matchAll(/^\t(--[\w-]+):/gm),
+	(declaration) => itemAt(declaration, 1),
 );
 const COLORS = DECLARED.filter((name) => name.startsWith("--color-"));
 const LANES = DECLARED.filter((name) => /^--lane-\d$/.test(name));
@@ -861,7 +863,7 @@ const SECTIONS = [
 			<SectionList
 				label="Sections"
 				sections={SECTIONS}
-				selected={SECTIONS[0]}
+				selected={itemAt(SECTIONS, 0)}
 				onselect={stay}
 			/>
 			<div class="col-span-2 flex flex-col gap-3 rounded bg-surface-raised p-4">

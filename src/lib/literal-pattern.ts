@@ -1,3 +1,4 @@
+import { itemAt } from "./item-at.js";
 import { partitionPoint } from "./partition-point.js";
 
 export interface FoundMatches<Match> {
@@ -53,21 +54,17 @@ export function findLiteralMatches<Location extends object>(
 			}
 
 			const passed = partitionPoint(
-				checkpoints.length,
-				(at) => checkpoints[at].index <= index,
+				checkpoints,
+				(checkpoint) => checkpoint.index <= index,
 			);
-			const {
-				location,
-				content,
-				offset,
-				index: first,
-			} = checkpoints[passed - 1];
-			pattern.lastIndex = offset;
-			for (let skip = first; skip < index; skip++) pattern.test(content);
+			const nearest = itemAt(checkpoints, passed - 1);
+			const content = nearest.content;
+			pattern.lastIndex = nearest.offset;
+			for (let at = nearest.index; at < index; at++) pattern.test(content);
 
 			const found = pattern.exec(content);
 			return found
-				? { ...location, start: found.index, end: pattern.lastIndex }
+				? { ...nearest.location, start: found.index, end: pattern.lastIndex }
 				: undefined;
 		},
 	};

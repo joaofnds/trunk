@@ -12,9 +12,12 @@ interface ParsedLine {
 	readonly skipped: number;
 }
 
-interface ExcerptLine extends ParsedLine {
-	readonly spans: readonly MergedSpan[];
+interface NumberedLine extends ParsedLine {
 	readonly number: number | null;
+}
+
+interface ExcerptLine extends NumberedLine {
+	readonly spans: readonly MergedSpan[];
 }
 
 export function threadExcerpt(thread: Thread): readonly ExcerptLine[] {
@@ -25,13 +28,12 @@ export function threadExcerpt(thread: Thread): readonly ExcerptLine[] {
 		thread.cached_excerpt,
 		thread.anchor?.source ?? "FullFile",
 	);
-	const numbers = lineNumbers(parsed, thread.anchor?.side ?? "New", location);
+	const numbered = withNumbers(parsed, thread.anchor?.side ?? "New", location);
 
 	return dedent(
-		parsed.map((line, at) => ({
+		numbered.map((line, at) => ({
 			...line,
 			spans: thread.excerpt_spans[at] ?? [],
-			number: numbers[at],
 		})),
 	);
 }
@@ -78,27 +80,27 @@ function plainLine(content: string): ParsedLine {
 	return { kind: "plain", gutter: " ", content, skipped: 0 };
 }
 
-function lineNumbers(
+function withNumbers(
 	lines: readonly ParsedLine[],
 	side: Side,
 	range: ThreadLocation,
-): (number | null)[] {
+): NumberedLine[] {
 	const otherSide = side === "New" ? "del" : "add";
-	const first = firstNumber(lines, otherSide, range);
-	if (first === null) return lines.map(() => null);
+	let next = firstNumber(lines, otherSide, range);
 
-	let next = first;
 	return lines.map((line) => {
-		if (line.kind === otherSide) return null;
+		if (next === null || line.kind === otherSide) {
+			return { ...line, number: null };
+		}
 
 		if (line.kind === "gap") {
 			next += line.skipped;
-			return null;
+			return { ...line, number: null };
 		}
 
 		const number = next;
 		next += 1;
-		return number;
+		return { ...line, number };
 	});
 }
 

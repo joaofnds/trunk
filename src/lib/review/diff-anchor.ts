@@ -6,6 +6,7 @@ import type {
 	FileLines,
 	Side,
 } from "../command-replies.js";
+import { itemAt, lastItem } from "../item-at.js";
 
 export interface CapturedLines {
 	readonly lines: FileLines;
@@ -64,16 +65,14 @@ export function captureDiffLines(
 	hunkIndex: number,
 	selectedLineIndices: ReadonlySet<number>,
 ): CapturedLines {
-	const hunkLines = file.hunks[hunkIndex].lines;
+	const hunkLines = itemAt(file.hunks, hunkIndex).lines;
 	const selectedIndices = Array.from(selectedLineIndices).sort((a, b) => a - b);
-	const selected = selectedIndices.map((i) => hunkLines[i]);
+	const selected = selectedIndices.map((i) => itemAt(hunkLines, i));
 
 	const side = resolveSide(file.status, selected);
 
-	const spanStart = selectedIndices[0];
-	const spanEnd = selectedIndices[selectedIndices.length - 1];
 	const cachedExcerpt = hunkLines
-		.slice(spanStart, spanEnd + 1)
+		.slice(itemAt(selectedIndices, 0), lastItem(selectedIndices) + 1)
 		.map(prefixLine)
 		.join("\n");
 

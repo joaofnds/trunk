@@ -1,3 +1,5 @@
+import { itemAt } from "../item-at.js";
+
 /** How many colors tell authors apart, the `--author-N` tokens. */
 export const AUTHOR_COLORS = 8;
 
@@ -9,7 +11,7 @@ export function authorColors(
 	const wearers = Array.from({ length: AUTHOR_COLORS }, () => 0);
 	const give = (name: string, color: number) => {
 		colors.set(name, color);
-		wearers[color] += 1;
+		wearers[color] = itemAt(wearers, color) + 1;
 	};
 
 	const clashing: string[] = [];

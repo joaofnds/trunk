@@ -100,6 +100,7 @@ const ghostPill = $derived.by(() => {
 	const node = graph.nodes[hoveredRow];
 	const laneRef = laneRefForRow(rows, hoveredRow);
 	if (!row || !node || !laneRef) return undefined;
+
 	if (row instanceof WipRow || row.refs.length > 0) return undefined;
 
 	return { ...refPill(node, [laneRef], pillColumn), isGhost: true };

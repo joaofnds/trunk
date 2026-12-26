@@ -1,4 +1,5 @@
 import type { DiffLine, FileDiff, FileLines } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 import {
 	type CapturedLines,
 	lineText,
@@ -32,7 +33,7 @@ export function captureFullFileLines(
 	const orderedIndices = Array.from(selectedIndices).sort((a, b) => a - b);
 
 	const survivors = orderedIndices.flatMap((i) => {
-		const line = allLines[i];
+		const line = itemAt(allLines, i);
 		return line.new_lineno === null ? [] : [{ line, number: line.new_lineno }];
 	});
 

@@ -1,6 +1,7 @@
 import { reportErrorToast } from "../error-report.js";
 import type { FileKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
+import { itemAt } from "../item-at.js";
 import type { ReadStatus } from "../read-status.js";
 import type { FilesRead } from "./commit-files.svelte.js";
 import type {
@@ -183,7 +184,7 @@ export class FileHistoryVisit {
 	async newer(): Promise<void> {
 		const chosen = this.chosen;
 		if (chosen === 0) this.showUncommitted();
-		if (chosen > 0) await this.show(this.changes[chosen - 1]);
+		if (chosen > 0) await this.show(itemAt(this.changes, chosen - 1));
 	}
 
 	showUncommitted(): void {
@@ -345,7 +346,7 @@ export class FileHistoryVisit {
 		// A line history may never list the commit it was pressed on, so it is
 		// read no further than its first page to find it.
 		await this.#list(
-			starts[0],
+			itemAt(starts, 0),
 			change ?? (target.kind === "file" ? shown : null),
 		);
 		return press;

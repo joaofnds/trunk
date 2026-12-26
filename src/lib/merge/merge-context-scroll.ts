@@ -107,10 +107,7 @@ class OutputStretch {
 
 		this.#places ??= placesByText(this.lines, this.#next, this.end);
 		const places = this.#places.get(text) ?? [];
-		const passed = partitionPoint(
-			places.length,
-			(at) => itemAt(places, at) < this.#next,
-		);
+		const passed = partitionPoint(places, (place) => place < this.#next);
 		return places[passed] ?? this.end;
 	}
 }

@@ -1,3 +1,4 @@
+import { itemAt } from "./item-at.js";
 import { partitionPoint } from "./partition-point.js";
 
 interface VirtualWindow {
@@ -16,7 +17,7 @@ export function buildOffsets(heights: ArrayLike<number>): Float64Array {
 
 	let running = 0;
 	for (let index = 0; index < heights.length; index++) {
-		running += heights[index];
+		running += itemAt(heights, index);
 		offsets[index + 1] = running;
 	}
 
@@ -46,7 +47,7 @@ export function windowFor(
 		return { start: 0, end: 0, offsetTop: 0, totalHeight: 0 };
 	}
 
-	const totalHeight = offsets[count];
+	const totalHeight = itemAt(offsets, count);
 	const runway = Math.max(0, overscanPx);
 	const top = Math.max(0, scrollTop - runway);
 	const bottom = Math.max(
@@ -54,11 +55,12 @@ export function windowFor(
 		scrollTop + Math.max(0, viewportHeight) + runway,
 	);
 
-	const start = partitionPoint(count, (row) => offsets[row] <= top) - 1;
-	const reached = partitionPoint(count, (row) => offsets[row] < bottom);
+	const tops = offsets.subarray(0, count);
+	const start = partitionPoint(tops, (rowTop) => rowTop <= top) - 1;
+	const reached = partitionPoint(tops, (rowTop) => rowTop < bottom);
 	const end = Math.max(start + 1, reached);
 
-	return { start, end, offsetTop: offsets[start], totalHeight };
+	return { start, end, offsetTop: itemAt(tops, start), totalHeight };
 }
 
 /** A run of consecutive rows, `start` inclusive and `end` exclusive. */
@@ -111,7 +113,7 @@ export function rowsAndGaps(
 			result.push({
 				kind: "gap",
 				key: `gap:${run.start}`,
-				height: offsets[run.start] - offsets[reached],
+				height: itemAt(offsets, run.start) - itemAt(offsets, reached),
 			});
 		}
 		for (let row = run.start; row < run.end; row++) {

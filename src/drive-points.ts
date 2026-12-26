@@ -10,6 +10,7 @@ import {
 	type Target,
 } from "./drive-gestures.js";
 import { rangeOf, type TextSpan } from "./drive-text.js";
+import { itemAt, lastItem } from "./lib/item-at.js";
 
 /** CSS pixels from the page's top left. */
 export interface Point {
@@ -74,8 +75,8 @@ export function selectionEnds(
 	range.startContainer.parentElement?.scrollIntoView(NEAREST);
 
 	const boxes = boxesOf(range);
-	const first = boxes[0];
-	const last = boxes[boxes.length - 1];
+	const first = itemAt(boxes, 0);
+	const last = lastItem(boxes);
 	return {
 		from: over(range.startContainer, {
 			x: first.left + INSIDE,
@@ -125,7 +126,7 @@ function pointOnText(target: Target): Point {
 	range.startContainer.parentElement?.scrollIntoView(NEAREST);
 
 	const boxes = boxesOf(range);
-	return over(range.startContainer, middleOf(boxes[0]));
+	return over(range.startContainer, middleOf(itemAt(boxes, 0)));
 }
 
 function scrolledTo(element: HTMLElement): Point | null {

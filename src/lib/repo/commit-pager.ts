@@ -26,8 +26,8 @@ export function pagerAt(
 		index: row + 1,
 		total: commits.length,
 		hasMore,
-		newerOid: row === 0 ? null : commits[row - 1].oid,
-		olderOid: commits.at(row + 1)?.oid ?? null,
+		newerOid: commits[row - 1]?.oid ?? null,
+		olderOid: commits[row + 1]?.oid ?? null,
 		childOids: commits
 			.filter((commit) => commit.parent_oids.includes(oid))
 			.map((commit) => commit.oid),

@@ -8,6 +8,7 @@ import type {
 } from "../command-replies.js";
 import type { DiffKind } from "../files/diff-kind.js";
 import type { LineNumbers } from "../files/shown-file.js";
+import { itemAt } from "../item-at.js";
 
 export interface ViewDescriptor {
 	readonly kind: DiffKind;
@@ -183,7 +184,7 @@ function hunkPast(
 	{ side, line }: { readonly side: Side; readonly line: number },
 ): number {
 	for (let index = start; index < hunks.length; index++) {
-		const first = firstNumberOn(hunks[index], side);
+		const first = firstNumberOn(itemAt(hunks, index), side);
 		if (first !== null && first > line) return index;
 	}
 

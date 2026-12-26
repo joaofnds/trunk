@@ -16,8 +16,8 @@ const REPLY = "[data-thread-reply-body]";
 
 function atY<T extends Element>(nodes: ArrayLike<T>, y: number): T | null {
 	const above = partitionPoint(
-		nodes.length,
-		(at) => nodes[at].getBoundingClientRect().bottom <= y,
+		nodes,
+		(node) => node.getBoundingClientRect().bottom <= y,
 	);
 
 	return nodes[above] ?? null;
