@@ -38,8 +38,10 @@ export class TooltipPage {
 		this.rest();
 	}
 
-	enter(trigger: Element): void {
-		trigger.dispatchEvent(new MouseEvent("mouseenter"));
+	enter(target: Element, from: Element = document.body): void {
+		target.dispatchEvent(
+			new MouseEvent("mouseover", { bubbles: true, relatedTarget: from }),
+		);
 	}
 
 	leave(trigger: Element, to: Element = document.body): void {
@@ -58,6 +60,13 @@ export class TooltipPage {
 
 	get tooltip(): HTMLElement | null {
 		return document.querySelector<HTMLElement>(".tooltip-pop");
+	}
+
+	get texts(): (string | null)[] {
+		return Array.from(
+			document.querySelectorAll(".tooltip-pop"),
+			(tooltip) => tooltip.textContent,
+		);
 	}
 
 	get text(): string | null {

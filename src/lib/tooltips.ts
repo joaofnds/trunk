@@ -12,16 +12,30 @@ export function trackTooltips(scheduler: Scheduler): () => void {
 	return () => tooltips.stop();
 }
 
+const carriesText = (target: EventTarget | null): target is HTMLElement =>
+	target instanceof HTMLElement && target.dataset.tooltip !== undefined;
+
+function textAround(target: EventTarget | null): HTMLElement | null {
+	if (!(target instanceof Element)) return null;
+
+	const around = target.closest("[data-tooltip]");
+	return carriesText(around) ? around : null;
+}
+
 class Tooltips {
 	readonly #listening = new AbortController();
 	readonly #attended = new Map<HTMLElement, Tooltip>();
 
 	constructor(private readonly scheduler: Scheduler) {
 		const captured = { capture: true, signal: this.#listening.signal };
-		const attend = (event: Event) => this.#attend(event.target);
-
-		document.addEventListener("mouseenter", attend, captured);
-		document.addEventListener("focus", attend, captured);
+		document.addEventListener("mouseover", (e) => this.#point(e), captured);
+		document.addEventListener(
+			"focus",
+			({ target }) => {
+				if (carriesText(target)) this.#attend(target);
+			},
+			captured,
+		);
 	}
 
 	stop(): void {
@@ -29,12 +43,21 @@ class Tooltips {
 		for (const tooltip of this.#attended.values()) tooltip.end();
 	}
 
-	#attend(trigger: EventTarget | null): void {
-		if (!(trigger instanceof HTMLElement)) return;
+	/** The pointer reads the innermost text under it. Crossing between parts of
+	 *  one element is no new visit, so a click's hiding holds until it leaves. */
+	#point({ target, relatedTarget }: MouseEvent): void {
+		const entered = textAround(target);
+		if (entered !== null && entered !== textAround(relatedTarget)) {
+			this.#attend(entered);
+		}
+	}
 
-		if (trigger.dataset.tooltip === undefined) return;
-
+	#attend(trigger: HTMLElement): void {
 		if (this.#attended.has(trigger)) return;
+
+		for (const [outer, tooltip] of this.#attended) {
+			if (outer.contains(trigger)) tooltip.end();
+		}
 
 		const leave = () => this.#attended.delete(trigger);
 		this.#attended.set(trigger, new Tooltip(trigger, this.scheduler, leave));

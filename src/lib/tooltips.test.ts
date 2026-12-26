@@ -54,6 +54,41 @@ describe(trackTooltips, () => {
 		expect(page.tooltip).toBeNull();
 	});
 
+	it("shows only the inner of two nested elements that carry a text", () => {
+		const row = page.put("A row");
+		const mark = row.appendChild(page.put("A mark in it"));
+		page.hover(row);
+
+		page.enter(mark, row);
+		page.rest();
+
+		expect(page.texts).toEqual(["A mark in it"]);
+	});
+
+	it("shows the outer one's text when the pointer goes back from the inner", () => {
+		const row = page.put("A row");
+		const mark = row.appendChild(page.put("A mark in it"));
+		page.hover(mark);
+
+		page.leave(mark, row);
+		page.enter(row, mark);
+		page.rest();
+
+		expect(page.texts).toEqual(["A row"]);
+	});
+
+	it("stays hidden after a click while the pointer moves within its element", () => {
+		const button = page.put("Stash");
+		const icon = button.appendChild(document.createElement("i"));
+		page.hover(button);
+		button.click();
+
+		page.enter(icon, button);
+		page.rest();
+
+		expect(page.tooltip).toBeNull();
+	});
+
 	it("shows the text of the focused element", () => {
 		page.focus(page.put("Stash"));
 
