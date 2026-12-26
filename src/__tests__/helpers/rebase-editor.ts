@@ -12,6 +12,7 @@ import type { RebaseTodoAction } from "../../lib/command-arguments.js";
 import type { RebaseTodoItem } from "../../lib/command-replies.js";
 import type { RebaseBase } from "../../lib/rebase/rebase-preview.svelte.js";
 import { clockContext } from "./clock-context.js";
+import { repliesShown } from "./replies-shown.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
 export const LOGIN = {
@@ -111,6 +112,11 @@ export class OpenRebaseEditor {
 		return within(this.row(index)).getByRole("button", {
 			name: /^Action for /,
 		});
+	}
+
+	async openActions(index: number): Promise<void> {
+		await fireEvent.click(this.actionButton(index));
+		await repliesShown();
 	}
 
 	async chooseAction(index: number, label: string): Promise<void> {

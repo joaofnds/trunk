@@ -110,8 +110,12 @@ export class RebasePlan {
 		this.#cursor = Math.max(0, Math.min(last, this.#cursor + direction));
 	}
 
+	holds(index: number): boolean {
+		return index >= 0 && index < this.#items.length;
+	}
+
 	move(from: number, to: number): void {
-		if (to < 0 || to >= this.#items.length) return;
+		if (!this.holds(to)) return;
 
 		const others = this.#items.toSpliced(from, 1);
 		this.#items = others.toSpliced(to, 0, this.#items[from]);

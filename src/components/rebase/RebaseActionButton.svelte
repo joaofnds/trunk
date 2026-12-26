@@ -9,9 +9,11 @@ interface Props {
 	commit: PlannedCommit;
 	disabled: boolean;
 	onchoose: (action: RebaseAction) => void;
+	canmove: (direction: 1 | -1) => boolean;
+	onmove: (direction: 1 | -1) => void;
 }
 
-const { commit, disabled, onchoose }: Props = $props();
+const { commit, disabled, onchoose, canmove, onmove }: Props = $props();
 
 const LABELS: Record<RebaseAction, string> = {
 	pick: "Pick",
@@ -27,15 +29,30 @@ const COLORS: Record<RebaseAction, string> = {
 	drop: "bg-danger",
 };
 
-function openMenu(event: MouseEvent) {
+function openMenu(event: MouseEvent & { currentTarget: HTMLElement }) {
 	event.stopPropagation();
-	void popupMenu([
-		ACTIONS.map((action) => ({
-			text: LABELS[action],
-			checked: commit.action === action,
-			action: () => onchoose(action),
-		})),
-	]);
+	void popupMenu(
+		[
+			ACTIONS.map((action) => ({
+				text: LABELS[action],
+				checked: commit.action === action,
+				action: () => onchoose(action),
+			})),
+			[
+				{
+					text: "Move Up",
+					enabled: canmove(-1),
+					action: () => onmove(-1),
+				},
+				{
+					text: "Move Down",
+					enabled: canmove(1),
+					action: () => onmove(1),
+				},
+			],
+		],
+		event.currentTarget.getBoundingClientRect(),
+	);
 }
 </script>
 

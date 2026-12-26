@@ -62,10 +62,7 @@ onRebaseKeys({
 	messageDialog: () => document.getElementById(messageId),
 	held: () => running,
 	act: (action) => act(plan.cursor, action),
-	move: (direction) => {
-		move(plan.cursor, plan.cursor + direction);
-		void tick().then(revealCurrent);
-	},
+	move: (direction) => move(plan.cursor, plan.cursor + direction),
 	reveal: () => void tick().then(revealCurrent),
 });
 registerUpdateBlocker(
@@ -114,7 +111,10 @@ function revealCurrent() {
 function move(from: number, to: number) {
 	const heldKeys = list?.contains(document.activeElement);
 	plan.move(from, to);
-	if (heldKeys) void tick().then(focusCurrent);
+	void tick().then(() => {
+		if (heldKeys) focusCurrent();
+		revealCurrent();
+	});
 }
 
 function act(index: number, action: RebaseAction) {
@@ -218,6 +218,8 @@ function reorderable(node: HTMLElement) {
 						onselect={() => plan.press(index)}
 						onedit={() => message.edit(index)}
 						onact={(action) => choose(index, action)}
+						canmove={(direction) => plan.holds(index + direction)}
+						onmove={(direction) => move(index, index + direction)}
 					/>
 					{#if problem !== null}
 						<div class="problem" id={problemId} aria-hidden="true">

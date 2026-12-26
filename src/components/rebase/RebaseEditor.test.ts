@@ -1,5 +1,17 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+} from "vitest";
+import {
+	restoreLayout,
+	setLayout,
+	stubLayout,
+} from "../../__tests__/helpers/layout-stub.js";
 import {
 	LOGIN,
 	NULL_CHECK,
@@ -256,24 +268,67 @@ describe("RebaseEditor", () => {
 	});
 
 	describe("a row's action button", () => {
-		it("offers every action with the row's own checked", async () => {
+		it("offers every action with the row's own checked, and each move", async () => {
 			const editor = new OpenRebaseEditor(host);
 
-			await fireEvent.click(editor.actionButton(0));
+			await editor.openActions(0);
 
-			await waitFor(() =>
+			expect(host.contextMenu.groups()).toEqual([
+				["Pick", "Reword", "Squash", "Drop"],
+				["Move Up", "Move Down"],
+			]);
+			expect(
+				["Pick", "Reword", "Squash", "Drop"].map((label) =>
+					host.contextMenu.checked(label),
+				),
+			).toEqual([true, false, false, false]);
+		});
+
+		it("opens its menu under itself", async () => {
+			onTestFinished(restoreLayout);
+			stubLayout();
+			const editor = new OpenRebaseEditor(host);
+			const button = editor.actionButton(0);
+			setLayout(button, { left: 40, top: 100, width: 60, height: 24 });
+
+			await editor.openActions(0);
+
+			expect(host.contextMenu.openedAt).toEqual({
+				Logical: { x: 40, y: 124 },
+			});
+		});
+
+		it.each([
+			{ move: "Move Up", to: 0 },
+			{ move: "Move Down", to: 2 },
+		])("takes its commit along with $move", async ({ move, to }) => {
+			const editor = new OpenRebaseEditor(host);
+			editor.actionButton(1).focus();
+
+			await editor.chooseAction(1, move);
+
+			expect(editor.row(to)).toHaveTextContent(NULL_CHECK.summary);
+			expect(editor.row(to)).toHaveFocus();
+		});
+
+		it.each([
+			{ row: "newest", index: 0, move: "Move Up" },
+			{ row: "oldest", index: 2, move: "Move Down" },
+		])(
+			"offers the $row commit no $move past the end",
+			async ({ index, move }) => {
+				const editor = new OpenRebaseEditor(host);
+
+				await editor.openActions(index);
+
 				expect(
 					host.contextMenu
 						.items()
-						.map(({ label }) => [label, host.contextMenu.checked(label)]),
-				).toEqual([
-					["Pick", true],
-					["Reword", false],
-					["Squash", false],
-					["Drop", false],
-				]),
-			);
-		});
+						.filter(({ enabled }) => !enabled)
+						.map(({ label }) => label),
+				).toEqual([move]);
+			},
+		);
 
 		it("shows the action chosen in its menu", async () => {
 			const editor = new OpenRebaseEditor(host);

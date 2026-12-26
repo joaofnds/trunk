@@ -25,6 +25,8 @@ interface Props {
 	onselect: () => void;
 	onedit: () => void;
 	onact: (action: RebaseAction) => void;
+	canmove: (direction: 1 | -1) => boolean;
+	onmove: (direction: 1 | -1) => void;
 }
 
 const {
@@ -39,6 +41,8 @@ const {
 	onselect,
 	onedit,
 	onact,
+	canmove,
+	onmove,
 }: Props = $props();
 
 const clock = getMinuteClock();
@@ -81,7 +85,13 @@ function press(event: KeyboardEvent) {
 		class="flex min-h-row shrink-0 items-center gap-1"
 		style:padding="0 {COLUMN_PADDING_X}px"
 	>
-		<RebaseActionButton {commit} disabled={held} onchoose={onact} />
+		<RebaseActionButton
+			{commit}
+			disabled={held}
+			onchoose={onact}
+			{canmove}
+			{onmove}
+		/>
 	</div>
 	<div
 		class="rebase-cell-message truncate"
