@@ -1,10 +1,11 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
+
+use trunk_git::test_repo::git;
 
 /// The header of a request signed in as `fetcher` with the password `secret`.
 const SIGNED_IN: &str = "Authorization: Basic ZmV0Y2hlcjpzZWNyZXQ=";
@@ -18,12 +19,7 @@ pub(crate) struct PrivateRemote {
 
 impl PrivateRemote {
     pub(crate) fn serving(repository: &Path) -> Self {
-        let listed = Command::new("git")
-            .arg("update-server-info")
-            .current_dir(repository)
-            .status()
-            .unwrap();
-        assert!(listed.success());
+        git(repository, &["update-server-info"]);
 
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();

@@ -1,9 +1,10 @@
+use trunk_git::test_repo::git;
 use trunk_review::reviewdb;
 
 use crate::common::context::TestContext;
 use crate::common::review_writer::writing_elsewhere;
 use crate::review_follow::fixtures::clones::{
-    behind_upstream, commented_then_pulled_with_rebase, commit_at, git,
+    behind_upstream, commented_then_pulled_with_rebase, commit_at,
 };
 use crate::review_follow::fixtures::comments::{comment_on, thread};
 use crate::review_follow::fixtures::rechecks::follow;
@@ -93,7 +94,7 @@ fn a_follow_that_fails_still_lets_the_recheck_clear_a_stale_marker() {
              ALTER TABLE thread_follows RENAME TO thread_follows_gone;"
         ),
     );
-    git(&ctx, &["pull", "--rebase", "--quiet"]);
+    git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
     let review = ctx.review();
 
     review.refresh_staleness().unwrap();

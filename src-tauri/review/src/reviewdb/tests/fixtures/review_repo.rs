@@ -1,20 +1,21 @@
 use std::path::{Path, PathBuf};
 
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+use trunk_git::test_repo::git;
+
 use crate::content_pin::Selection;
 use crate::delivery::Delivery;
 use crate::reviewdb::ids::ThreadId;
-use crate::reviewdb::threads::Thread;
-use crate::snapshot::{SnapshotKind, pinned_snapshot_oids};
-use crate::submission::{CurrentFileComment, submit, submit_on_current_file};
-use crate::{reviewdb, snapshot_pins};
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
-
 use crate::reviewdb::tests::fixtures::anchored_threads::a_diff_thread_on;
 use crate::reviewdb::tests::fixtures::comments::{draft, submission};
 use crate::reviewdb::tests::fixtures::earlier_schema::upgraded_from_v8;
 use crate::reviewdb::tests::fixtures::stored::{only_review, only_thread};
+use crate::reviewdb::threads::Thread;
+use crate::snapshot::{SnapshotKind, pinned_snapshot_oids};
+use crate::submission::{CurrentFileComment, submit, submit_on_current_file};
 use crate::test_context::TestContext;
+use crate::{reviewdb, snapshot_pins};
 
 pub(crate) const NO_PINS: [CommitId; 0] = [];
 
@@ -207,12 +208,7 @@ impl ReviewRepo {
     }
 
     pub(crate) fn collect_garbage(&self) {
-        let gc = std::process::Command::new("git")
-            .args(["gc", "--prune=now", "--aggressive"])
-            .current_dir(self.ctx.repo_path())
-            .output()
-            .unwrap();
-        assert!(gc.status.success(), "git gc failed: {gc:?}");
+        git(self.ctx.repo_path(), &["gc", "--prune=now", "--aggressive"]);
     }
 
     pub(crate) fn has_commit(&self, oid: CommitId) -> bool {

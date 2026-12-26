@@ -1,6 +1,5 @@
-use std::process::Command;
 use trunk_git::commit_id::CommitId;
-use trunk_git::test_repo::RemoteCommit;
+use trunk_git::test_repo::{RemoteCommit, git};
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads::{self, NewThread};
@@ -121,15 +120,6 @@ mod after_the_commented_commit_is_rewritten {
         ctx.repo().head().unwrap().target().unwrap().into()
     }
 
-    fn git(ctx: &TestContext, args: &[&str]) {
-        let ran = Command::new("git")
-            .args(args)
-            .current_dir(ctx.repo_path())
-            .status()
-            .unwrap();
-        assert!(ran.success());
-    }
-
     fn follow_rewrites(ctx: &TestContext) {
         let canonical = ctx.repo_path().canonicalize().unwrap();
         let store = reviewdb::open(ctx.data_dir()).unwrap();
@@ -168,7 +158,7 @@ mod after_the_commented_commit_is_rewritten {
         let thread = comment_on_the_fourth_line(&ctx, &published);
         let written_on = head_of(&ctx);
         let watch = WatchChild::spawn_json(&ctx);
-        git(&ctx, &["pull", "--rebase", "--quiet"]);
+        git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
 
         follow_rewrites(&ctx);
 
@@ -197,7 +187,7 @@ mod after_the_commented_commit_is_rewritten {
         let watch = WatchChild::spawn_json(&ctx);
         std::fs::write(ctx.repo_path().join("a.txt"), "one\ntwo\nthree\nFOUR\n").unwrap();
         git(
-            &ctx,
+            ctx.repo_path(),
             &["commit", "--quiet", "--all", "--amend", "--no-edit"],
         );
 

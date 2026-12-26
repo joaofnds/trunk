@@ -1,11 +1,12 @@
-use crate::common::rendered_threads::rendered_threads;
+use trunk_git::test_repo::git;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::submission::submit;
 use trunk_review::target::Target;
 
-use crate::review_follow::fixtures::clones::{behind_upstream, commit_at, git, same_second_pair};
+use crate::common::rendered_threads::rendered_threads;
+use crate::review_follow::fixtures::clones::{behind_upstream, commit_at, same_second_pair};
 use crate::review_follow::fixtures::comments::{comment_on, review_of, thread};
 use crate::review_follow::fixtures::rechecks::follow;
 
@@ -16,7 +17,7 @@ fn a_reworded_commit_takes_its_threads_by_its_unchanged_changes() {
     let written_on = commit_at(&ctx, "HEAD");
     let id = comment_on(&store, &ctx, written_on, 4);
     git(
-        &ctx,
+        ctx.repo_path(),
         &["commit", "--quiet", "--amend", "-m", "local writes four"],
     );
     let reworded = commit_at(&ctx, "HEAD");
@@ -35,11 +36,14 @@ fn an_amended_commit_kept_in_another_encoding_takes_its_threads() {
     std::fs::write(ctx.repo_path().join("subject"), b"caf\xe9 adds four").unwrap();
     let latin_1 = ["-c", "i18n.commitEncoding=ISO-8859-1", "commit", "--quiet"];
     let amend = [&latin_1[..], &["--amend", "--all"]].concat();
-    git(&ctx, &[&amend[..], &["--file", "subject"]].concat());
+    git(
+        ctx.repo_path(),
+        &[&amend[..], &["--file", "subject"]].concat(),
+    );
     let written_on = commit_at(&ctx, "HEAD");
     let id = comment_on(&store, &ctx, written_on, 4);
     std::fs::write(ctx.repo_path().join("a.txt"), "one\ntwo\nthree\n4\n").unwrap();
-    git(&ctx, &[&amend[..], &["--no-edit"]].concat());
+    git(ctx.repo_path(), &[&amend[..], &["--no-edit"]].concat());
     let amended = commit_at(&ctx, "HEAD");
 
     follow(&store, &ctx);
@@ -61,7 +65,7 @@ fn a_commit_note_follows_its_commit() {
         delivery: Delivery::Send,
     };
     let id = submit(&store, &canonical, request, 1_000).unwrap();
-    git(&ctx, &["pull", "--rebase", "--quiet"]);
+    git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
     let replayed = commit_at(&ctx, "HEAD");
 
     follow(&store, &ctx);
@@ -77,7 +81,7 @@ fn a_followed_thread_lists_its_follow_for_its_timeline() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let written_on = commit_at(&ctx, "HEAD");
     let id = comment_on(&store, &ctx, written_on, 4);
-    git(&ctx, &["pull", "--rebase", "--quiet"]);
+    git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
     let replayed = commit_at(&ctx, "HEAD");
 
     follow(&store, &ctx);
@@ -103,7 +107,7 @@ fn a_thread_in_an_archived_review_follows_its_commit() {
     store
         .write(|tx| reviewdb::reviews::archive(tx, &canonical, &archived, 1_500))
         .unwrap();
-    git(&ctx, &["pull", "--rebase", "--quiet"]);
+    git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
 
     let moved = follow(&store, &ctx);
 

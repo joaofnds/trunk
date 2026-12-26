@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_repo::git;
 
 fn repository() -> (tempfile::TempDir, git2::Repository) {
     let dir = tempfile::tempdir().unwrap();
@@ -69,16 +70,8 @@ fn a_body_may_hold_another_repository() {
 fn a_git_process_can_be_held_for_on_an_index_libgit2_cannot_read() {
     let (dir, repo) = repository();
     std::fs::write(dir.path().join("a.txt"), "a").unwrap();
-    let git = |args: &[&str]| {
-        let status = std::process::Command::new("git")
-            .args(args)
-            .current_dir(dir.path())
-            .status()
-            .unwrap();
-        assert!(status.success(), "git {args:?} failed");
-    };
-    git(&["add", "a.txt"]);
-    git(&["update-index", "--split-index"]);
+    git(dir.path(), &["add", "a.txt"]);
+    git(dir.path(), &["update-index", "--split-index"]);
 
     let for_libgit2 = hold(&repo, |_| Ok(()));
     let for_git = hold_for_git(&repo, |_| Ok("ran"));

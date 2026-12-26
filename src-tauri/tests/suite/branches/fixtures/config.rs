@@ -1,3 +1,5 @@
+use trunk_git::test_repo::git;
+
 use crate::common::context::TestContext;
 
 pub(crate) fn set_branch_config(ctx: &TestContext, branch: &str, entries: &[(&str, &str)]) {
@@ -17,14 +19,7 @@ pub(crate) fn set_branch_config(ctx: &TestContext, branch: &str, entries: &[(&st
 // Read through git itself, which places a variable in the subsection between the
 // first and the last dot, rather than through libgit2 as the code under test does.
 pub(crate) fn branch_config(ctx: &TestContext, branch: &str) -> Vec<(String, String)> {
-    let output = std::process::Command::new("git")
-        .args(["config", "--local", "--list"])
-        .current_dir(ctx.repo_path())
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "git config --list failed");
-    String::from_utf8(output.stdout)
-        .unwrap()
+    git(ctx.repo_path(), &["config", "--local", "--list"])
         .lines()
         .filter_map(|line| {
             let (name, value) = line.split_once('=').unwrap_or((line, "true"));

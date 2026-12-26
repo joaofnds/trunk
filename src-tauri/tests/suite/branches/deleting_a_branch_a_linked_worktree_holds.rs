@@ -4,7 +4,7 @@ mod refuses_and_changes_nothing;
 mod when_it_holds_work;
 
 use trunk_git::error::Code;
-use trunk_git::test_repo::HeldMode;
+use trunk_git::test_repo::{HeldMode, git};
 use trunk_git::worktree::{BranchHold, Refusal, RemovalRisk, WorktreeRemoval};
 
 use crate::common::context::TestContext;
@@ -140,8 +140,7 @@ fn git_in(dir: &std::path::Path, args: &[&str]) -> std::process::Output {
 fn stop_mid_rebase(path: &std::path::Path, args: &[&str]) {
     for content in ["first edit", "second edit"] {
         std::fs::write(path.join("README.md"), content).unwrap();
-        let committed = git_in(path, &["commit", "-qam", content]);
-        assert!(committed.status.success(), "{committed:?}");
+        git(path, &["commit", "-qam", content]);
     }
 
     git_in(path, &[&["rebase"], args].concat());

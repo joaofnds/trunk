@@ -1,7 +1,7 @@
 use trunk_git::error::Code;
+use trunk_git::test_repo::git;
 
 use crate::commit_actions::fixtures::history::build_two_commit_ctx;
-use crate::commit_actions::fixtures::terminal::terminal_git;
 use crate::common::context::TestContext;
 
 #[test]
@@ -85,21 +85,20 @@ fn undo_merge_commit_fails() {
 
 #[test]
 fn undo_takes_back_a_commit_whose_message_is_not_utf8() {
+    use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
+
     let (ctx, _, second_oid) = build_two_commit_ctx();
     std::fs::write(ctx.repo_path().join("third.txt"), "latin").unwrap();
-    terminal_git(&ctx, &["add".as_ref(), "third.txt".as_ref()]);
-    terminal_git(
-        &ctx,
+    git(ctx.repo_path(), &["add", "third.txt"]);
+    git(
+        ctx.repo_path(),
         &[
-            "-c".as_ref(),
-            "i18n.commitEncoding=ISO-8859-1".as_ref(),
-            "-c".as_ref(),
-            "commit.gpgsign=false".as_ref(),
-            "commit".as_ref(),
-            "-q".as_ref(),
-            "-m".as_ref(),
-            std::ffi::OsStr::from_bytes(b"caf\xe9"),
+            OsStr::new("-c"),
+            OsStr::new("i18n.commitEncoding=ISO-8859-1"),
+            OsStr::new("commit"),
+            OsStr::new("-qm"),
+            OsStr::from_bytes(b"caf\xe9"),
         ],
     );
 

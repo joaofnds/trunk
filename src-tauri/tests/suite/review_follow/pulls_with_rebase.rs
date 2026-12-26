@@ -1,7 +1,8 @@
+use trunk_git::test_repo::git;
 use trunk_review::reviewdb;
 
 use crate::common::waiting::DEADLINE;
-use crate::review_follow::fixtures::clones::{behind_upstream, commit_at, git};
+use crate::review_follow::fixtures::clones::{behind_upstream, commit_at};
 use crate::review_follow::fixtures::comments::{comment_on, thread};
 use crate::review_follow::fixtures::rechecks::follow;
 
@@ -11,7 +12,7 @@ fn a_thread_follows_its_commit_through_a_pull_with_rebase() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let written_on = commit_at(&ctx, "HEAD");
     let id = comment_on(&store, &ctx, written_on, 4);
-    git(&ctx, &["pull", "--rebase", "--quiet"]);
+    git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
     let replayed = commit_at(&ctx, "HEAD");
 
     let moved = follow(&store, &ctx);
@@ -30,7 +31,7 @@ fn opening_the_repository_after_a_pull_with_rebase_in_a_terminal_moves_its_threa
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let written_on = commit_at(&ctx, "HEAD");
     let id = comment_on(&store, &ctx, written_on, 4);
-    git(&ctx, &["pull", "--rebase", "--quiet"]);
+    git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
     let replayed = commit_at(&ctx, "HEAD");
     let review = ctx.review_before_opening();
     let announced = review.announcements();
@@ -53,7 +54,7 @@ fn a_pull_with_rebase_in_a_terminal_moves_the_threads_of_an_open_repository_on_i
     let review = ctx.review();
     let written_on = commit_at(&ctx, "HEAD");
     let id = comment_on(&store, &ctx, written_on, 4);
-    git(&ctx, &["pull", "--rebase", "--quiet"]);
+    git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
     let replayed = commit_at(&ctx, "HEAD");
     let announced = review.announcements();
 

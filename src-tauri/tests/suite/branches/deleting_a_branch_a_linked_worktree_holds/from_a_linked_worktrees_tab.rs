@@ -10,13 +10,9 @@ fn main_root(ctx: &TestContext) -> String {
 
 fn start_bisect(path: &std::path::Path) {
     std::fs::write(path.join("README.md"), "bisected").unwrap();
-    let committed = git_in(path, &["commit", "-qam", "bisected"]);
-    let started = git_in(path, &["bisect", "start", "HEAD", "HEAD~1"]);
-    let detached = git_in(path, &["switch", "-q", "--detach"]);
-
-    for step in [committed, started, detached] {
-        assert!(step.status.success(), "{step:?}");
-    }
+    git(path, &["commit", "-qam", "bisected"]);
+    git(path, &["bisect", "start", "HEAD", "HEAD~1"]);
+    git(path, &["switch", "-q", "--detach"]);
 }
 
 #[test]

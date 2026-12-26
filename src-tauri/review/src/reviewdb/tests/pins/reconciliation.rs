@@ -1,9 +1,10 @@
-use crate::reviewdb::{pins, stale};
 use trunk_git::commit_id::CommitId;
+use trunk_git::test_repo::git;
 
 use crate::repository_manifest::repository_manifest;
 use crate::reviewdb::tests::fixtures::anchored_threads::SWEEP_NOW;
 use crate::reviewdb::tests::fixtures::review_repo::ReviewRepo;
+use crate::reviewdb::{pins, stale};
 use crate::test_context::TestContext;
 
 mod when_a_pin_has_no_record {
@@ -131,12 +132,7 @@ mod when_no_ref_can_be_deleted {
     /// Sweep while git's folder is read-only. Deleting a packed ref rewrites
     /// packed-refs and needs a lock file in that folder, so every deletion fails.
     fn sweep_while_locked(repo: &ReviewRepo) -> Result<usize, TrunkError> {
-        let packed = std::process::Command::new("git")
-            .args(["pack-refs", "--all"])
-            .current_dir(repo.ctx.repo_path())
-            .status()
-            .unwrap();
-        assert!(packed.success());
+        git(repo.ctx.repo_path(), &["pack-refs", "--all"]);
         let git_dir = repo.ctx.repo_path().join(".git");
         let writable = std::fs::metadata(&git_dir).unwrap().permissions();
         std::fs::set_permissions(&git_dir, Permissions::from_mode(0o500)).unwrap();

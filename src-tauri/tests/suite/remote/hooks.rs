@@ -1,11 +1,12 @@
 use trunk_git::error::Code;
+use trunk_git::test_repo::git;
 use trunk_lib::remote::PullStrategy;
 
 use crate::remote::fixtures::divergence::{pushed, upstream_changes_file_txt};
 use crate::remote::fixtures::remote::{
     bare_remote, branch_on_remote, commit_on_remote, has_branch, remote_tip, track_upstream,
 };
-use crate::remote::fixtures::repo::{git, read, repo_on_main};
+use crate::remote::fixtures::repo::{read, repo_on_main};
 
 #[cfg(unix)]
 #[test]
@@ -60,7 +61,7 @@ fn push_returns_while_a_process_its_hook_started_still_runs() {
 fn fetch_returns_while_a_process_its_hook_started_still_runs() {
     let ctx = repo_on_main();
     let bare = bare_remote(&ctx, "origin");
-    git(&ctx, &["push", "origin", "main"]);
+    git(ctx.repo_path(), &["push", "origin", "main"]);
     commit_on_remote(&bare, "main", "theirs.txt", "theirs", "Their commit");
     let left_running = ctx.install_hook_leaving_a_process_running("reference-transaction");
 

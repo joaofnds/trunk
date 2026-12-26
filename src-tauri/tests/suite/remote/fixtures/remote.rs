@@ -1,7 +1,8 @@
 use std::path::Path;
 
+use trunk_git::test_repo::git;
+
 use crate::common::context::TestContext;
-use crate::remote::fixtures::repo::git;
 
 pub(crate) fn track_upstream(ctx: &TestContext, remote: &str, branch: &str) {
     ctx.set_config(&[
@@ -51,7 +52,7 @@ pub(crate) fn commit_on_remote(
 
 pub(crate) fn branch_on_remote(ctx: &TestContext, branch: &str) {
     git(
-        ctx,
+        ctx.repo_path(),
         &["push", "origin", &format!("HEAD:refs/heads/{branch}")],
     );
 }

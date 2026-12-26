@@ -1,8 +1,9 @@
 use trunk_git::error::Code;
+use trunk_git::test_repo::git;
 
 use crate::common::context::TestContext;
 use crate::remote::fixtures::remote::{bare_remote, branch_on_remote, has_branch};
-use crate::remote::fixtures::repo::{git, repo_on_main};
+use crate::remote::fixtures::repo::repo_on_main;
 
 fn refs_in_graph(remote: &crate::remote_driver::RemoteDriver<'_>) -> Vec<String> {
     remote
@@ -41,7 +42,10 @@ fn delete_remote_branch_removes_a_branch_of_a_remote_whose_name_has_a_slash() {
         .with_remote("team/fork")
         .build();
     let bare = bare_remote(&ctx, "team/fork");
-    git(&ctx, &["push", "team/fork", "HEAD:refs/heads/feature"]);
+    git(
+        ctx.repo_path(),
+        &["push", "team/fork", "HEAD:refs/heads/feature"],
+    );
 
     let remote = ctx.remote();
 
@@ -59,7 +63,7 @@ fn delete_remote_branch_removes_a_branch_a_refspec_writes_under_remotes() {
     let ctx = repo_on_main();
     let bare = bare_remote(&ctx, "origin");
     git(
-        &ctx,
+        ctx.repo_path(),
         &[
             "config",
             "remote.origin.fetch",
@@ -78,7 +82,10 @@ fn delete_remote_branch_removes_a_branch_its_remote_no_longer_fetches() {
     let ctx = repo_on_main();
     let bare = bare_remote(&ctx, "origin");
     branch_on_remote(&ctx, "feature");
-    git(&ctx, &["remote", "set-branches", "origin", "main"]);
+    git(
+        ctx.repo_path(),
+        &["remote", "set-branches", "origin", "main"],
+    );
 
     ctx.remote().delete_remote_branch("origin/feature").unwrap();
 
@@ -92,7 +99,7 @@ fn delete_remote_branch_removes_the_branch_a_renaming_refspec_reads() {
     branch_on_remote(&ctx, "team/feature");
     branch_on_remote(&ctx, "feature");
     git(
-        &ctx,
+        ctx.repo_path(),
         &[
             "config",
             "remote.origin.fetch",

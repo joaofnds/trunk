@@ -1,5 +1,5 @@
 use trunk_git::commit_id::CommitId;
-use trunk_git::test_repo::RemoteCommit;
+use trunk_git::test_repo::{RemoteCommit, git};
 use trunk_review::reviewdb::Store;
 
 use crate::common::context::TestContext;
@@ -31,21 +31,7 @@ pub(crate) fn behind_upstream() -> TestContext {
 }
 
 pub(crate) fn commit_at(ctx: &TestContext, rev: &str) -> CommitId {
-    git(ctx, &["rev-parse", rev]).parse().unwrap()
-}
-
-pub(crate) fn git(ctx: &TestContext, args: &[&str]) -> String {
-    let output = std::process::Command::new("git")
-        .args(args)
-        .current_dir(ctx.repo_path())
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "git {args:?} failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    String::from_utf8(output.stdout).unwrap().trim().to_owned()
+    git(ctx.repo_path(), &["rev-parse", rev]).parse().unwrap()
 }
 
 pub(crate) fn amend_line_four(ctx: &TestContext, text: &str) {
@@ -54,7 +40,10 @@ pub(crate) fn amend_line_four(ctx: &TestContext, text: &str) {
         format!("one\ntwo\nthree\n{text}\n"),
     )
     .unwrap();
-    git(ctx, &["commit", "--quiet", "--amend", "--no-edit", "--all"]);
+    git(
+        ctx.repo_path(),
+        &["commit", "--quiet", "--amend", "--no-edit", "--all"],
+    );
 }
 
 pub(crate) const SAME_SECOND: i64 = 1_800_000_000;
@@ -76,7 +65,7 @@ pub(crate) fn same_second_pair() -> TestContext {
 pub(crate) fn commented_then_pulled_with_rebase(ctx: &TestContext, store: &Store) -> CommitId {
     let written_on = commit_at(ctx, "HEAD");
     comment_on(store, ctx, written_on, 4);
-    git(ctx, &["pull", "--rebase", "--quiet"]);
+    git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
 
     written_on
 }

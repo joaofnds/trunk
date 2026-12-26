@@ -1,8 +1,10 @@
 use std::path::Path;
+
 use trunk_git::error::Code;
+use trunk_git::test_repo::git;
 
 use crate::remote::fixtures::remote::{bare_remote, branch_on_remote, has_branch};
-use crate::remote::fixtures::repo::{damage_ref, git, repo_on_main};
+use crate::remote::fixtures::repo::{damage_ref, repo_on_main};
 
 fn tag_on(bare: &Path, tag: &str) -> Option<git2::Oid> {
     git2::Repository::open(bare)
@@ -16,7 +18,7 @@ fn tag_on(bare: &Path, tag: &str) -> Option<git2::Oid> {
 fn push_tag_sends_the_tag_to_the_remote() {
     let ctx = repo_on_main();
     let bare = bare_remote(&ctx, "origin");
-    git(&ctx, &["tag", "v1"]);
+    git(ctx.repo_path(), &["tag", "v1"]);
 
     ctx.remote().push_tag("origin", "v1").unwrap();
 
@@ -34,7 +36,7 @@ fn push_tag_refuses_to_move_a_tag_the_remote_has_at_another_object() {
             .unwrap();
         tree
     };
-    git(&ctx, &["tag", "v1"]);
+    git(ctx.repo_path(), &["tag", "v1"]);
 
     let err = ctx.remote().push_tag("origin", "v1").unwrap_err();
 
@@ -46,8 +48,8 @@ fn push_tag_refuses_to_move_a_tag_the_remote_has_at_another_object() {
 fn delete_remote_tag_removes_the_tag_from_the_remote_and_keeps_it_here() {
     let ctx = repo_on_main();
     let bare = bare_remote(&ctx, "origin");
-    git(&ctx, &["tag", "v1"]);
-    git(&ctx, &["push", "origin", "refs/tags/v1"]);
+    git(ctx.repo_path(), &["tag", "v1"]);
+    git(ctx.repo_path(), &["push", "origin", "refs/tags/v1"]);
 
     ctx.remote().delete_remote_tag("origin", "v1").unwrap();
 
@@ -58,7 +60,7 @@ fn delete_remote_tag_removes_the_tag_from_the_remote_and_keeps_it_here() {
 #[test]
 fn a_tag_change_refuses_a_remote_the_repository_does_not_configure() {
     let ctx = repo_on_main();
-    git(&ctx, &["tag", "v1"]);
+    git(ctx.repo_path(), &["tag", "v1"]);
 
     let err = ctx
         .remote()

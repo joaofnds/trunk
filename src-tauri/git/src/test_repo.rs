@@ -1,5 +1,6 @@
 mod assertions;
 mod builder;
+mod git;
 mod repository;
 
 use std::fs;
@@ -12,6 +13,7 @@ use git2::{IndexEntry, IndexEntryExtendedFlag, Oid, Repository, Signature, Time}
 use tempfile::TempDir;
 
 pub use builder::{RemoteCommit, RepositoryBuilder};
+pub use git::git;
 pub use repository::TestRepository;
 
 #[cfg(unix)]

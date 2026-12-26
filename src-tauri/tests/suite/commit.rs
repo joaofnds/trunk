@@ -1,6 +1,7 @@
-use crate::common::context::TestContext;
 use trunk_git::error::Code;
-use trunk_git::test_repo::{by, commit_files_as};
+use trunk_git::test_repo::{by, commit_files_as, git};
+
+use crate::common::context::TestContext;
 
 fn stage_new_file(ctx: &TestContext, name: &str) {
     std::fs::write(ctx.repo_path().join(name), name).unwrap();
@@ -55,21 +56,8 @@ fn sign_with_a_fresh_ssh_key(ctx: &TestContext) -> tempfile::TempDir {
     keys
 }
 
-fn verify_head_signature(ctx: &TestContext) -> std::process::Output {
-    std::process::Command::new("git")
-        .args(["verify-commit", "HEAD"])
-        .current_dir(ctx.repo_path())
-        .output()
-        .unwrap()
-}
-
 fn assert_head_signature_verifies(ctx: &TestContext) {
-    let verify = verify_head_signature(ctx);
-    assert!(
-        verify.status.success(),
-        "git verify-commit HEAD failed: {}",
-        String::from_utf8_lossy(&verify.stderr)
-    );
+    git(ctx.repo_path(), &["verify-commit", "HEAD"]);
 }
 
 const TRAILER_HOOK: &str = "printf '\\nHook-Ran: yes\\n' >> \"$1\"";

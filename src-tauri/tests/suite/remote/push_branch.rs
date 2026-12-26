@@ -1,8 +1,9 @@
 use trunk_git::error::Code;
+use trunk_git::test_repo::git;
 
 use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, has_branch, remote_tip};
 use crate::remote::fixtures::repo::{
-    checkout_branch, damage_ref, git, local_tip, repo_with_release_branch, write,
+    checkout_branch, damage_ref, local_tip, repo_with_release_branch, write,
 };
 
 #[test]
@@ -28,7 +29,7 @@ fn push_branch_sends_new_commits_to_the_upstream_it_tracks() {
     remote.publish_branch("release").unwrap();
     checkout_branch(&ctx, "release");
     write(&ctx, "release.txt", "more release work");
-    git(&ctx, &["commit", "-qam", "More release work"]);
+    git(ctx.repo_path(), &["commit", "-qam", "More release work"]);
     checkout_branch(&ctx, "main");
 
     remote.push_branch("release").unwrap();
@@ -91,7 +92,7 @@ fn push_branch_never_forces_the_branch_a_leading_plus_would_name() {
     let bare = bare_remote(&ctx, "origin");
     commit_on_remote(&bare, "release", "theirs.txt", "theirs", "Their commit");
     let theirs = remote_tip(&bare, "release");
-    git(&ctx, &["branch", "+release", "release"]);
+    git(ctx.repo_path(), &["branch", "+release", "release"]);
 
     remote.publish_branch("+release").unwrap();
 
@@ -102,7 +103,7 @@ fn push_branch_never_forces_the_branch_a_leading_plus_would_name() {
 #[test]
 fn push_branch_pushes_a_branch_that_shares_its_name_with_a_tag() {
     let ctx = repo_with_release_branch();
-    git(&ctx, &["tag", "release", "main"]);
+    git(ctx.repo_path(), &["tag", "release", "main"]);
 
     ctx.remote().publish_branch("release").unwrap();
 

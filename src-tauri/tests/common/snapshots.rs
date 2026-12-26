@@ -1,7 +1,9 @@
 use std::path::PathBuf;
 
-use super::context::TestContext;
 use trunk_git::commit_id::CommitId;
+use trunk_git::test_repo::git;
+
+use super::context::TestContext;
 
 /// An outside actor's `git gc`: drop any keepalive ref Trunk holds the commit
 /// with, then prune, and assert the object really is unreachable, since a gc
@@ -15,12 +17,7 @@ pub(crate) fn collect_the_object(ctx: &TestContext, oid: CommitId) {
         .and_then(|mut pin| pin.delete())
         .unwrap();
 
-    let gc = std::process::Command::new("git")
-        .args(["gc", "--prune=now"])
-        .current_dir(ctx.repo_path())
-        .output()
-        .unwrap();
-    assert!(gc.status.success(), "git gc failed: {gc:?}");
+    git(ctx.repo_path(), &["gc", "--prune=now"]);
 
     let fresh = ctx.repo();
     assert!(

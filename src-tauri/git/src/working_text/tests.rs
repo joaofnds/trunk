@@ -1,11 +1,10 @@
 use std::path::Path;
-use std::process::Command;
 
 use git2::{ObjectType, Oid, Repository};
 
 use super::cleaned;
 use crate::line_origin::Refusal;
-use crate::test_repo::{commit_files, fixture};
+use crate::test_repo::{commit_files, fixture, git};
 use crate::working_tree_diff::index_to_working_tree;
 
 fn configure(repo: &Repository, attributes: &str) {
@@ -15,13 +14,7 @@ fn configure(repo: &Repository, attributes: &str) {
 }
 
 fn git_stored_id(dir: &Path, path: &str) -> Oid {
-    let output = Command::new("git")
-        .args(["hash-object", "--", path])
-        .current_dir(dir)
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "git hash-object failed");
-    Oid::from_str(String::from_utf8(output.stdout).unwrap().trim()).unwrap()
+    Oid::from_str(&git(dir, &["hash-object", "--", path])).unwrap()
 }
 
 fn cleaned_id(repo: &Repository, path: &str, raw: &[u8]) -> Oid {

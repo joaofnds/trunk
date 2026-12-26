@@ -1,5 +1,6 @@
 #[cfg(unix)]
 use trunk_git::error::Code;
+use trunk_git::test_repo::git;
 
 use crate::common::context::TestContext;
 use crate::staging::fixtures::files::{committed, edited, joined, two_rewrites, with_rewritten};
@@ -65,12 +66,7 @@ fn stage_hunk_stages_a_file_the_terminal_marked_intent_to_add() {
         .with_commit("Initial commit")
         .build();
     std::fs::write(ctx.repo_path().join("new.txt"), "one\ntwo\n").unwrap();
-    let marked = std::process::Command::new("git")
-        .args(["add", "--intent-to-add", "new.txt"])
-        .current_dir(ctx.repo_path())
-        .status()
-        .unwrap();
-    assert!(marked.success());
+    git(ctx.repo_path(), &["add", "--intent-to-add", "new.txt"]);
     let shown = ctx.shown_unstaged_hunk("new.txt", 0);
 
     ctx.stage_shown_hunk("new.txt", &shown).unwrap();

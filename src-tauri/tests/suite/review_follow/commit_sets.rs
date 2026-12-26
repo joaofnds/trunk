@@ -1,13 +1,14 @@
 use std::path::Path;
+
 use trunk_git::commit_id::CommitId;
+use trunk_git::test_repo::git;
 use trunk_review::channel::Channel;
-use trunk_review::reviewdb;
-use trunk_review::reviewdb::Store;
 use trunk_review::reviewdb::commits::ReviewCommit;
 use trunk_review::reviewdb::ids::ReviewId;
+use trunk_review::reviewdb::{self, Store};
 use trunk_review::thread_state::ThreadState;
 
-use crate::review_follow::fixtures::clones::{behind_upstream, commit_at, git, same_second_pair};
+use crate::review_follow::fixtures::clones::{behind_upstream, commit_at, same_second_pair};
 use crate::review_follow::fixtures::comments::{comment_on, review_of, thread};
 use crate::review_follow::fixtures::rechecks::follow;
 
@@ -48,7 +49,7 @@ fn a_commit_set_member_keeps_its_position_on_the_rewritten_copy_under_its_new_su
         &[(written_on, "local adds four"), (base, "base")],
     );
     git(
-        &ctx,
+        ctx.repo_path(),
         &["commit", "--quiet", "--amend", "-m", "local writes four"],
     );
     let reworded = commit_at(&ctx, "HEAD");
@@ -72,7 +73,7 @@ fn a_commit_set_member_whose_copy_is_already_a_member_leaves_the_set() {
     let written_on = commit_at(&ctx, "HEAD");
     comment_on(&store, &ctx, base, 1);
     let review = review_of(&store, &ctx);
-    git(&ctx, &["pull", "--rebase", "--quiet"]);
+    git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
     let replayed = commit_at(&ctx, "HEAD");
     add_members(
         &store,
@@ -112,7 +113,7 @@ fn a_fix_commit_names_the_rewritten_copy_of_the_commit_it_named() {
             )
         })
         .unwrap();
-    git(&ctx, &["pull", "--rebase", "--quiet"]);
+    git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
     let replayed = commit_at(&ctx, "HEAD");
 
     follow(&store, &ctx);
@@ -135,7 +136,7 @@ fn a_rewrite_in_one_clone_leaves_another_clones_commit_set_alone() {
         review
     });
     git(
-        &ctx,
+        ctx.repo_path(),
         &["commit", "--quiet", "--amend", "-m", "local writes four"],
     );
 

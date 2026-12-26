@@ -1,6 +1,5 @@
-use std::ffi::OsStr;
+use trunk_git::test_repo::git;
 
-use super::terminal::terminal_git;
 use crate::common::context::TestContext;
 
 pub(crate) fn build_two_commit_ctx() -> (TestContext, String, String) {
@@ -47,7 +46,7 @@ pub(crate) fn on_a_branch_with_no_commit() -> (TestContext, String) {
         .with_commit("Side change")
         .build();
     let side = ctx.resolve_ref("HEAD").unwrap();
-    terminal_git(&ctx, &["switch", "--orphan", "empty"].map(OsStr::new));
+    git(ctx.repo_path(), &["switch", "--orphan", "empty"]);
 
     (ctx, side)
 }

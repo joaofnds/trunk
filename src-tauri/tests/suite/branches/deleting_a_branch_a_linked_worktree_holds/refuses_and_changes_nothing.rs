@@ -51,11 +51,10 @@ fn when_the_worktree_directory_was_moved_away() {
 fn when_the_worktree_is_locked_and_its_directory_is_absent() {
     let ctx = repo_with_branch("wt-branch");
     let path = ctx.add_linked_worktree("wt", "wt-branch");
-    let locked = git_in(
+    git(
         ctx.repo_path(),
         &["worktree", "lock", "--reason", "usb", "wt"],
     );
-    assert!(locked.status.success(), "{locked:?}");
     std::fs::rename(&path, ctx.worktrees_dir().join("unmounted")).unwrap();
     let named = path_git_names(&ctx, "wt-branch");
 
@@ -73,7 +72,7 @@ fn when_the_worktree_is_locked_and_its_directory_is_absent() {
 fn when_a_worktree_recorded_by_relative_path_was_moved_away() {
     let ctx = repo_with_branch("wt-branch");
     let path = ctx.worktrees_dir().join("wt");
-    let added = git_in(
+    git(
         ctx.repo_path(),
         &[
             "worktree",
@@ -84,7 +83,6 @@ fn when_a_worktree_recorded_by_relative_path_was_moved_away() {
             "wt-branch",
         ],
     );
-    assert!(added.status.success(), "{added:?}");
     std::fs::rename(&path, ctx.worktrees_dir().join("elsewhere")).unwrap();
     let named = path_git_names(&ctx, "wt-branch");
 
@@ -124,8 +122,8 @@ fn when_a_worktree_rebase_will_move_the_branches_through_update_refs() {
     let path = ctx.add_linked_worktree("wt", "wt-branch");
     for side in ["side", "later-side"] {
         std::fs::write(path.join("README.md"), side).unwrap();
-        assert!(git_in(&path, &["commit", "-qam", side]).status.success());
-        assert!(git_in(&path, &["branch", side]).status.success());
+        git(&path, &["commit", "-qam", side]);
+        git(&path, &["branch", side]);
     }
     stop_mid_rebase(&path, &["-i", "--update-refs", "HEAD~4"]);
 

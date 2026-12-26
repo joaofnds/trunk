@@ -1,6 +1,8 @@
 use std::path::Path;
+
 use trunk_git::error::Code;
 use trunk_git::pull_safety::PullSafetyCopy;
+use trunk_git::test_repo::git;
 use trunk_lib::remote::PullStrategy;
 
 use crate::common::context::TestContext;
@@ -9,7 +11,7 @@ use crate::common::program::write_program;
 use crate::remote::fixtures::divergence::{
     diverged_on_file_txt, pushed, upstream_changes_file_txt,
 };
-use crate::remote::fixtures::repo::{git, read, write};
+use crate::remote::fixtures::repo::{read, write};
 use crate::remote::fixtures::safety_copy::{COPY, blob_at, pull_safety_copy_tree, stash_names};
 use crate::remote::fixtures::script_barrier::shell_quote;
 
@@ -166,10 +168,10 @@ fn pull_that_git_finishes_with_a_merge_left_in_progress_names_the_copy() {
         ("branch.main.mergeOptions", "--no-commit"),
     ]);
     ctx.stage_file("file.txt").unwrap();
-    git(&ctx, &["reset", "-q", "--hard", "HEAD~1"]);
+    git(ctx.repo_path(), &["reset", "-q", "--hard", "HEAD~1"]);
     write(&ctx, "notes.txt", "uncommitted notes");
     git(
-        &ctx,
+        ctx.repo_path(),
         &["commit", "-q", "--allow-empty", "-m", "Local commit"],
     );
 
@@ -183,13 +185,16 @@ fn pull_that_git_finishes_with_a_merge_left_in_progress_names_the_copy() {
 #[test]
 fn pull_over_a_resolved_merge_that_git_refuses_leaves_the_stash_list_as_it_was() {
     let ctx = diverged_on_file_txt("false");
-    git(&ctx, &["branch", "side", "HEAD~1"]);
-    git(&ctx, &["checkout", "-q", "side"]);
+    git(ctx.repo_path(), &["branch", "side", "HEAD~1"]);
+    git(ctx.repo_path(), &["checkout", "-q", "side"]);
     write(&ctx, "side.txt", "side");
-    git(&ctx, &["add", "side.txt"]);
-    git(&ctx, &["commit", "-q", "-m", "Side commit"]);
-    git(&ctx, &["checkout", "-q", "main"]);
-    git(&ctx, &["merge", "--no-commit", "--no-ff", "side"]);
+    git(ctx.repo_path(), &["add", "side.txt"]);
+    git(ctx.repo_path(), &["commit", "-q", "-m", "Side commit"]);
+    git(ctx.repo_path(), &["checkout", "-q", "main"]);
+    git(
+        ctx.repo_path(),
+        &["merge", "--no-commit", "--no-ff", "side"],
+    );
     assert!(ctx.repo_path().join(".git/MERGE_HEAD").exists());
     assert!(
         PullSafetyCopy::save(&mut ctx.repo()).unwrap().is_some(),
@@ -226,8 +231,8 @@ fn pull_that_finishes_clean_drops_its_own_copy_and_not_the_entry_stashed_above_i
     let ctx = pushed("true");
     upstream_changes_file_txt(&ctx);
     write(&ctx, "file.txt", "elsewhere");
-    let elsewhere = git(&ctx, &["stash", "create", "stashed elsewhere"]);
-    git(&ctx, &["checkout", "--", "file.txt"]);
+    let elsewhere = git(ctx.repo_path(), &["stash", "create", "stashed elsewhere"]);
+    git(ctx.repo_path(), &["checkout", "--", "file.txt"]);
     write(&ctx, "notes.txt", "uncommitted notes");
     let upload_pack = ctx.repo_path().join(".git/stash-then-upload-pack");
     write_program(

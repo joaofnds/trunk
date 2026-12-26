@@ -1,9 +1,8 @@
 use trunk_git::error::Code;
-use trunk_git::test_repo::RemoteCommit;
+use trunk_git::test_repo::{RemoteCommit, git};
 use trunk_lib::remote::PullStrategy;
 
 use crate::commit_actions::fixtures::history::build_two_commit_ctx;
-use crate::commit_actions::fixtures::terminal::terminal_git;
 use crate::common::context::TestContext;
 
 fn on_main_beside_a_feature_branch() -> TestContext {
@@ -150,9 +149,9 @@ fn undo_is_not_offered_in_a_repository_that_keeps_no_reflog() {
 fn undo_stays_offered_once_a_terminal_reset_left_head_where_it_was() {
     let (ctx, _, _) = build_two_commit_ctx();
     std::fs::write(ctx.repo_path().join("second.txt"), "edited").unwrap();
-    terminal_git(&ctx, &["add".as_ref(), "second.txt".as_ref()]);
+    git(ctx.repo_path(), &["add", "second.txt"]);
 
-    terminal_git(&ctx, &["reset".as_ref(), "-q".as_ref()]);
+    git(ctx.repo_path(), &["reset", "-q"]);
 
     assert!(ctx.check_undo_available().unwrap());
 }
@@ -168,15 +167,7 @@ fn undo_is_not_offered_once_a_terminal_reset_moved_head() {
         .with_commit("Third commit")
         .build();
 
-    terminal_git(
-        &ctx,
-        &[
-            "reset".as_ref(),
-            "-q".as_ref(),
-            "--hard".as_ref(),
-            "HEAD~1".as_ref(),
-        ],
-    );
+    git(ctx.repo_path(), &["reset", "-q", "--hard", "HEAD~1"]);
 
     assert!(!ctx.check_undo_available().unwrap());
 }
@@ -185,7 +176,7 @@ fn undo_is_not_offered_once_a_terminal_reset_moved_head() {
 fn undo_stays_offered_once_the_checked_out_branch_is_renamed_in_a_terminal() {
     let (ctx, _, _) = build_two_commit_ctx();
 
-    terminal_git(&ctx, &["branch".as_ref(), "-m".as_ref(), "trunk".as_ref()]);
+    git(ctx.repo_path(), &["branch", "-m", "trunk"]);
 
     assert!(ctx.check_undo_available().unwrap());
 }
@@ -194,15 +185,7 @@ fn undo_stays_offered_once_the_checked_out_branch_is_renamed_in_a_terminal() {
 fn undo_is_not_offered_once_a_new_branch_was_checked_out_at_head() {
     let (ctx, _, _) = build_two_commit_ctx();
 
-    terminal_git(
-        &ctx,
-        &[
-            "checkout".as_ref(),
-            "-q".as_ref(),
-            "-b".as_ref(),
-            "feature".as_ref(),
-        ],
-    );
+    git(ctx.repo_path(), &["checkout", "-q", "-b", "feature"]);
 
     assert!(!ctx.check_undo_available().unwrap());
 }

@@ -42,16 +42,8 @@ fn when_a_clean_worktree_is_sparse() {
     ctx.create_branch("wt-branch", None).unwrap();
     ctx.checkout_branch("main").unwrap();
     let path = ctx.add_linked_worktree("wt", "wt-branch");
-    let git = |args: &[&str]| {
-        std::process::Command::new("git")
-            .args(args)
-            .current_dir(&path)
-            .output()
-            .unwrap()
-    };
-    let sparse = git(&["sparse-checkout", "set", "keep"]);
-    assert!(sparse.status.success(), "{sparse:?}");
-    let listed = String::from_utf8(git(&["ls-files", "-t"]).stdout).unwrap();
+    git(&path, &["sparse-checkout", "set", "keep"]);
+    let listed = git(&path, &["ls-files", "-t"]);
     assert!(listed.contains("S out/left.txt"), "{listed}");
 
     assert_offered(&ctx, &path);
