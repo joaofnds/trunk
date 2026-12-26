@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
-import { columnFloors } from "./column-widths.js";
 import { loadUserWidths, saveUserWidths } from "./saved-column-widths.js";
 
 const notARecord = [
@@ -23,16 +22,14 @@ beforeEach(() => {
 });
 
 describe("user widths", () => {
-	const floors = columnFloors((text) => text.length * 7);
-
 	it("finds none in a repository where nothing is stored", async () => {
-		expect(await loadUserWidths("/repo/a", floors)).toEqual({});
+		expect(await loadUserWidths("/repo/a")).toEqual({});
 	});
 
 	it("returns what the user set in that repository", async () => {
 		await saveUserWidths("/repo/a", { ref: 180, author: 213 });
 
-		expect(await loadUserWidths("/repo/a", floors)).toEqual({
+		expect(await loadUserWidths("/repo/a")).toEqual({
 			ref: 180,
 			author: 213,
 		});
@@ -41,13 +38,13 @@ describe("user widths", () => {
 	it("keeps each repository's widths to that repository", async () => {
 		await saveUserWidths("/repo/a", { ref: 180 });
 
-		expect(await loadUserWidths("/repo/b", floors)).toEqual({});
+		expect(await loadUserWidths("/repo/b")).toEqual({});
 	});
 
 	it("returns a wide stored width as it was stored", async () => {
 		await saveUserWidths("/repo/a", { graph: 900 });
 
-		const widths = await loadUserWidths("/repo/a", floors);
+		const widths = await loadUserWidths("/repo/a");
 		expect(widths.graph).toBe(900);
 	});
 
@@ -59,7 +56,7 @@ describe("user widths", () => {
 		write.release();
 		await Promise.all([first, second]);
 
-		expect(await loadUserWidths("/repo/a", floors)).toEqual({});
+		expect(await loadUserWidths("/repo/a")).toEqual({});
 	});
 
 	it("keeps both of two saves for different repositories made together", async () => {
@@ -70,15 +67,15 @@ describe("user widths", () => {
 		write.release();
 		await Promise.all([first, second]);
 
-		expect(await loadUserWidths("/repo/a", floors)).toEqual({ author: 213 });
-		expect(await loadUserWidths("/repo/b", floors)).toEqual({ ref: 180 });
+		expect(await loadUserWidths("/repo/a")).toEqual({ author: 213 });
+		expect(await loadUserWidths("/repo/b")).toEqual({ ref: 180 });
 	});
 
 	it("reads a save made before it once that save has landed", async () => {
 		const write = preferences.holdNextWrite();
 
 		const saved = saveUserWidths("/repo/a", { author: 213 });
-		const loaded = loadUserWidths("/repo/a", floors);
+		const loaded = loadUserWidths("/repo/a");
 		write.release();
 		await saved;
 
@@ -91,7 +88,7 @@ describe("user widths", () => {
 			async (_name, value) => {
 				preferences.saved.set("column_user_widths:/repo/a", value);
 
-				expect(await loadUserWidths("/repo/a", floors)).toEqual({});
+				expect(await loadUserWidths("/repo/a")).toEqual({});
 			},
 		);
 	});
@@ -105,7 +102,7 @@ describe("user widths", () => {
 					author: value,
 				});
 
-				expect(await loadUserWidths("/repo/a", floors)).toEqual({
+				expect(await loadUserWidths("/repo/a")).toEqual({
 					ref: 200,
 				});
 			},
@@ -119,18 +116,12 @@ describe("user widths", () => {
 			nonsense: 40,
 		});
 
-		expect(await loadUserWidths("/repo/a", floors)).toEqual({ ref: 200 });
+		expect(await loadUserWidths("/repo/a")).toEqual({ ref: 200 });
 	});
 
-	it("rounds a stored width and holds it to the column's floor", async () => {
-		preferences.saved.set("column_user_widths:/repo/a", {
-			ref: 200.6,
-			author: 1,
-		});
+	it("rounds a stored width", async () => {
+		preferences.saved.set("column_user_widths:/repo/a", { ref: 200.6 });
 
-		expect(await loadUserWidths("/repo/a", floors)).toEqual({
-			ref: 201,
-			author: floors.author,
-		});
+		expect(await loadUserWidths("/repo/a")).toEqual({ ref: 201 });
 	});
 });

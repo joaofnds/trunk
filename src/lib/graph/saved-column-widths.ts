@@ -5,21 +5,13 @@ import {
 } from "../settings/preferences.js";
 import { savedRecord } from "../settings/saved-values.js";
 import { WorkQueue } from "../work-queue.js";
-import {
-	type ColumnFloors,
-	type ColumnWidths,
-	isSizedColumn,
-	type WidthsByColumn,
-} from "./column-widths.js";
+import { isSizedColumn, type WidthsByColumn } from "./column-widths.js";
 
 // A graph mounting right after a drag would otherwise miss the width it saved.
 const layouts = new WorkQueue();
 
 /** A column whose saved width is unusable is left out, so it fits its content. */
-export function loadUserWidths(
-	repoPath: string,
-	floors: ColumnFloors,
-): Promise<Partial<ColumnWidths>> {
+export function loadUserWidths(repoPath: string): Promise<WidthsByColumn> {
 	return layouts.run(async () => {
 		const saved = await readPreference(userWidthsKey(repoPath));
 
@@ -27,7 +19,7 @@ export function loadUserWidths(
 		for (const [column, value] of Object.entries(savedRecord(saved))) {
 			if (!isSizedColumn(column) || !isUsableWidth(value)) continue;
 
-			widths[column] = Math.max(floors[column], Math.round(value));
+			widths[column] = Math.round(value);
 		}
 
 		return widths;
@@ -36,7 +28,7 @@ export function loadUserWidths(
 
 export function saveUserWidths(
 	repoPath: string,
-	widths: Partial<ColumnWidths>,
+	widths: WidthsByColumn,
 ): Promise<void> {
 	const snapshot = { ...widths };
 

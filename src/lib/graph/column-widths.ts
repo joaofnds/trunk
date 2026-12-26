@@ -75,7 +75,7 @@ export function headerMinWidths(measure: MeasureText): ColumnWidths {
 	};
 }
 
-export type ColumnFloors = ColumnWidths;
+type ColumnFloors = ColumnWidths;
 
 /**
  * The narrowest each column may be dragged. Sized for the cell's content, never

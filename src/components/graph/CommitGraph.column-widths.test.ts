@@ -104,6 +104,19 @@ describe("a column's width once the graph opens again", () => {
 	});
 });
 
+describe("a stored width narrower than the column's floor", () => {
+	it("opens at the narrowest the user could drag the column to", async () => {
+		const graph = await openColumns();
+		await dragColumn(graph.container, "author", 500);
+		const narrowest = columnWidth(graph.container, "author");
+		stored.set({ author: 1 });
+
+		const again = await reopened(graph);
+
+		expect(columnWidth(again, "author")).toBe(narrowest);
+	});
+});
+
 describe("a column's width in two repositories", () => {
 	it("is the fit in one after a drag in the other", async () => {
 		const graph = await openColumns("/repo/a");

@@ -1,10 +1,9 @@
 import { untrack } from "svelte";
 import type { GraphCommit } from "../command-replies.js";
 import { followDrag } from "../pointer-drag.js";
-import type { LoadedPreference } from "../settings/loaded-preference.svelte.js";
+import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
 import { pageFonts } from "../settings/page-fonts.svelte.js";
 import { measureTextWidth } from "../text-measure.js";
-import { showToast } from "../toast.svelte.js";
 import type { ColumnVisibility } from "./column-visibility.js";
 import {
 	authorContentWidth,
@@ -66,37 +65,47 @@ export class GraphColumns {
 	readonly headerMins = $derived(headerMinWidths(measureTextWidth));
 	readonly floors = $derived(columnFloors(measureTextWidth));
 
-	#widths = $state.raw<ColumnWidths>({ ...DEFAULT_WIDTHS });
 	#content = $state.raw(NOTHING_MEASURED);
-	#userSized = $state.raw<ReadonlySet<SizedColumn>>(new Set());
-	/** The graph mounts with its repository tab, so a drag or a double-click can
-	 *  come before the stored widths are read. The restore leaves these alone. */
-	readonly #sizedSinceMount = new Set<SizedColumn>();
-	/** Whether the stored widths were read. A save replaces every one of them, so
-	 *  it waits for this, and after a failed read it reads again first, or it
-	 *  would erase the widths that read could not bring back. */
-	#restored: Promise<boolean> = Promise.resolve(true);
+	readonly #chosen: LoadedPreference<WidthsByColumn>;
+	readonly #userWidths: WidthsByColumn = $derived.by(() => {
+		const widths: WidthsByColumn = {};
+		for (const column of SIZED_COLUMNS) {
+			const width = this.#chosen.value[column];
+			if (width === undefined) continue;
+
+			widths[column] = Math.max(this.floors[column], width);
+		}
+
+		return widths;
+	});
+	readonly #widths: ColumnWidths = $derived.by(() => ({
+		...DEFAULT_WIDTHS,
+		...this.#fits(),
+		...this.#userWidths,
+	}));
 
 	/** Its own value, so the pills it cuts are laid out again only when it moves. */
 	readonly refWidth = $derived(this.#widths.ref);
 	readonly graphStart = $derived(this.visible.ref ? this.#widths.ref : 0);
 	readonly graphWidth = $derived(this.visible.graph ? this.#widths.graph : 0);
 	readonly tableMinWidth = $derived(tableMinWidth(this.#widths, this.visible));
-	readonly #userWidth = $derived(
-		Array.from(this.#userSized)
-			.filter((column) => this.visible[column])
-			.reduce((total, column) => total + this.#widths[column], 0),
-	);
 
 	constructor(private readonly view: GraphColumnsView) {
-		$effect(() => {
-			this.#restored = this.#restore();
-		});
+		const repository = view.repository();
+		this.#chosen = new LoadedPreference(
+			{
+				unsaved: {},
+				read: () => loadUserWidths(repository),
+				save: (widths) => saveUserWidths(repository, widths),
+			},
+			"the graph's column widths",
+		);
+		void this.#chosen.load();
+
 		$effect(() => {
 			pageFonts();
 			untrack(() => this.remeasure(this.view.commits()));
 		});
-		$effect(() => this.#fit());
 	}
 
 	get visible(): ColumnVisibility {
@@ -144,7 +153,9 @@ export class GraphColumns {
 
 	step(column: SizedColumn, edge: ColumnEdge, delta: number) {
 		const width = this.#widths[column] + COLUMN_EDGES[edge].growth * delta;
-		if (this.#resize(column, width, this.ceiling(column, edge))) this.#store();
+		if (this.#resize(column, width, this.ceiling(column, edge))) {
+			void this.#chosen.keep();
+		}
 	}
 
 	drag(column: SizedColumn, edge: ColumnEdge, press: MouseEvent) {
@@ -158,18 +169,14 @@ export class GraphColumns {
 				if (this.#resize(column, startWidth + growth, ceiling)) moved = true;
 			},
 			() => {
-				if (moved) this.#store();
+				if (moved) void this.#chosen.keep();
 			},
 		);
 	}
 
 	refit(column: SizedColumn) {
-		const remaining = new Set(this.#userSized);
-		remaining.delete(column);
-		this.#userSized = remaining;
-		this.#sizedSinceMount.add(column);
-
-		this.#store();
+		this.#chosen.change(({ [column]: _, ...others }) => others);
+		void this.#chosen.keep();
 	}
 
 	#resize(
@@ -180,22 +187,21 @@ export class GraphColumns {
 		const width = Math.max(this.floors[column], Math.min(ceiling, requested));
 		if (width === this.#widths[column]) return false;
 
-		if (!this.#userSized.has(column)) {
-			this.#userSized = new Set([...this.#userSized, column]);
-		}
-		this.#sizedSinceMount.add(column);
-		this.#widths = { ...this.#widths, [column]: width };
+		this.#chosen.change((widths) => ({ ...widths, [column]: width }));
 
 		return true;
 	}
 
-	/** Every fit is laid out by one effect because they share one budget, which
-	 *  separate writers of the same object cannot do. It writes the widths, so it
-	 *  reads them untracked; the user widths it leaves room for arrive through
-	 *  `#userWidth`, which changes only when those widths do. A user width is held
-	 *  to its floor here too, since a font that widens raises the floor under it. */
-	#fit() {
-		const fits = shareBudget({
+	/** Every fit is laid out together because they share the budget the user's
+	 *  own widths leave. */
+	#fits(): Partial<ColumnWidths> {
+		const shown = SIZED_COLUMNS.filter((column) => this.visible[column]);
+		const taken = shown.reduce(
+			(total, column) => total + (this.#userWidths[column] ?? 0),
+			0,
+		);
+
+		return shareBudget({
 			wanted: {
 				ref: this.#content.ref || DEFAULT_WIDTHS.ref,
 				graph: graphTargetWidth(this.view.laneCount()),
@@ -204,65 +210,11 @@ export class GraphColumns {
 				date: this.#content.date || DEFAULT_WIDTHS.date,
 				sha: this.#content.sha || DEFAULT_WIDTHS.sha,
 			},
-			fitted: SIZED_COLUMNS.filter(
-				(column) => this.visible[column] && !this.#userSized.has(column),
-			),
+			fitted: shown.filter((column) => !(column in this.#userWidths)),
 			rowWidth: this.view.rowWidth(),
-			reserved: this.#userWidth + messageReserve(this.visible),
+			reserved: taken + messageReserve(this.visible),
 			messageFit: messageFit(this.visible),
 			floors: this.floors,
 		});
-
-		const widths = { ...untrack(() => this.#widths), ...fits };
-		for (const column of this.#userSized) {
-			widths[column] = Math.max(this.floors[column], widths[column]);
-		}
-
-		this.#widths = widths;
 	}
-
-	#restore(): Promise<boolean> {
-		const floors = untrack(() => this.floors);
-
-		return loadUserWidths(this.view.repository(), floors).then(
-			(stored) => {
-				const restored = SIZED_COLUMNS.filter(
-					(column) => column in stored && !this.#sizedSinceMount.has(column),
-				);
-				const widths = { ...this.#widths };
-				for (const column of restored) {
-					widths[column] = stored[column] ?? widths[column];
-				}
-
-				this.#widths = widths;
-				this.#userSized = new Set([...this.#userSized, ...restored]);
-				return true;
-			},
-			() => {
-				showToast("Could not load the graph's column widths", "error");
-				return false;
-			},
-		);
-	}
-
-	#store() {
-		this.#restored = this.#restored.then((read) => read || this.#restore());
-		void this.#restored.then((read) => {
-			if (!read) {
-				reportUnsaved();
-				return;
-			}
-
-			const widths: WidthsByColumn = {};
-			for (const column of this.#userSized) {
-				widths[column] = this.#widths[column];
-			}
-
-			void saveUserWidths(this.view.repository(), widths).catch(reportUnsaved);
-		});
-	}
-}
-
-function reportUnsaved() {
-	showToast("Could not save the graph's column widths", "error");
 }
