@@ -11,15 +11,12 @@ use crate::thread_state::ThreadState;
 fn a_human_cannot_claim_a_thread_was_addressed() {
     let (repo, thread) = a_sent_thread(ThreadState::Open);
 
-    let refused = repo
-        .store
-        .write(|tx| {
-            let (state, from) = (ThreadState::Addressed, Channel::Human);
-            threads::set_state(tx, &repo.canonical, &thread, state, from, 1_001)
-        })
-        .unwrap_err();
+    let refused = repo.refusal_of(|tx, repo| {
+        let (state, from) = (ThreadState::Addressed, Channel::Human);
+        threads::set_state(tx, repo, &thread, state, from, 1_001)
+    });
 
-    assert_eq!(refused.code, Code::IllegalTransition);
+    assert_eq!(refused, Code::IllegalTransition);
 }
 
 mod in_the_schema {
@@ -29,10 +26,7 @@ mod in_the_schema {
         let repo = ReviewRepo::empty();
         repo.comment("x");
 
-        repo.store
-            .write(|tx| tx.run(&format!("UPDATE threads SET {column} = ?1"), [value]))
-            .unwrap_err()
-            .code
+        repo.refusal_of(|tx, _| tx.run(&format!("UPDATE threads SET {column} = ?1"), [value]))
     }
 
     #[test]

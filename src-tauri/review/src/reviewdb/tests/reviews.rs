@@ -4,7 +4,6 @@ use crate::snapshot::SnapshotKind;
 use crate::submission::submit;
 use crate::thread_state::ThreadState;
 use crate::{reviewdb, snapshot_pins};
-use trunk_git::error::Code;
 
 use crate::reviewdb::tests::fixtures::comments::{held, submission};
 use crate::reviewdb::tests::fixtures::stored::{only_review, shown_threads};
@@ -379,26 +378,5 @@ fn activating_an_empty_review_hides_the_repos_other_threads() {
         shown_threads(&store, &canonical).is_empty(),
         "creating a review blanks every badge in the repo until the user switches \
          back, because badges count only the active review's threads",
-    );
-}
-
-#[test]
-fn a_review_id_from_another_repo_is_not_found() {
-    let mine = TestContext::new_empty();
-    let theirs = TestContext::new_empty();
-    let my_path = mine.repo_path().canonicalize().unwrap();
-    let their_path = theirs.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(mine.data_dir()).unwrap();
-    submit(&store, &my_path, submission("mine"), 1_000).unwrap();
-    let mine_id = only_review(&store, &my_path).id;
-
-    let err = store
-        .write(|tx| reviewdb::reviews::set_active_checked(tx, &their_path, &mine_id))
-        .unwrap_err();
-
-    assert_eq!(
-        err.code,
-        Code::NotFound,
-        "the repo a review belongs to is part of its address, not just a filter",
     );
 }

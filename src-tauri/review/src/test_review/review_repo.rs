@@ -2,7 +2,11 @@ mod replies;
 mod reviews;
 mod threads;
 
+use std::fmt::Debug;
 use std::path::{Path, PathBuf};
+
+use rusqlite::Transaction;
+use trunk_git::error::{Code, TrunkError};
 
 use crate::reviewdb::{self, Store};
 use crate::test_context::TestContext;
@@ -50,12 +54,27 @@ impl ReviewRepo {
         Self { store, ..self }
     }
 
+    /// Another repository, whose reviews the same store holds.
+    pub(crate) fn beside(&self) -> Self {
+        Self::empty().storing_under(self.ctx.data_dir())
+    }
+
     /// The same repository and store, as a restart finds them.
     pub(crate) fn reopened(self) -> Self {
         let Self { ctx, store, .. } = self;
         drop(store);
 
         Self::over(ctx)
+    }
+
+    pub(crate) fn refusal_of<T: Debug>(
+        &self,
+        change: impl FnOnce(&Transaction, &Path) -> Result<T, TrunkError>,
+    ) -> Code {
+        self.store
+            .write(|tx| change(tx, &self.canonical))
+            .unwrap_err()
+            .code
     }
 
     pub(crate) fn edit(&self, content: &str) {

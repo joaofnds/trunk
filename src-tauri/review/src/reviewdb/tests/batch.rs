@@ -1,12 +1,7 @@
-use std::path::Path;
-
-use trunk_git::error::Code;
-
 use crate::channel::Channel;
 use crate::contents::StoredContents;
 use crate::delivery::Delivery;
 use crate::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
-use crate::reviewdb::reviews;
 use crate::test_review::{Comment, ReviewRepo};
 
 const NO_THREADS: [ThreadId; 0] = [];
@@ -274,20 +269,6 @@ fn a_review_counts_its_held_comments_and_replies() {
     repo.hold("held");
 
     assert_eq!(repo.review(&review).pending_count, 2);
-}
-
-#[test]
-fn sending_a_review_from_another_repo_answers_not_found_and_leaves_its_batch_held() {
-    let (repo, review) = a_review();
-    repo.hold("held");
-
-    let refused = repo
-        .store
-        .write(|tx| reviews::send_batch(tx, Path::new("/elsewhere"), &review, 2_000))
-        .unwrap_err();
-
-    assert_eq!(refused.code, Code::NotFound);
-    assert_eq!(repo.review(&review).pending_count, 1);
 }
 
 fn holds_a_batch(repo: &ReviewRepo, review: &ReviewId) -> bool {

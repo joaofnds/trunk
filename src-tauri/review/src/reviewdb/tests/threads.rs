@@ -130,26 +130,6 @@ fn a_second_submit_lands_in_the_same_review() {
 }
 
 #[test]
-fn one_repos_threads_do_not_leak_into_another() {
-    let ctx = TestContext::new_empty();
-    let other = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let other_canonical = other.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-
-    submit(&store, &canonical, submission("mine"), 1_000).unwrap();
-
-    assert_eq!(
-        store
-            .read(|c| reviewdb::reviews::list(c, &other_canonical))
-            .unwrap()
-            .len(),
-        0,
-        "one database holds every repo, so the repo_path column is the isolation",
-    );
-}
-
-#[test]
 fn a_named_review_lists_its_threads_while_another_is_active() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();

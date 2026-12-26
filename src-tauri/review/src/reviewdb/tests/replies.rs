@@ -1,9 +1,5 @@
-use trunk_git::error::Code;
-
 use crate::channel::Channel;
-use crate::delivery::Delivery;
 use crate::reviewdb::ids::ReplyId;
-use crate::reviewdb::replies;
 use crate::reviewdb::tests::fixtures::sent_thread::a_sent_thread;
 use crate::test_review::ReviewRepo;
 use crate::thread_state::ThreadState;
@@ -64,31 +60,6 @@ fn replies_written_in_one_second_keep_their_order() {
     assert_eq!(repo.replies_shown_to(Channel::Human, &thread), written);
 }
 
-#[test]
-fn a_reply_to_another_repositorys_thread_is_refused() {
-    let repo = ReviewRepo::empty();
-    let elsewhere = ReviewRepo::empty().storing_under(repo.ctx.data_dir());
-    let theirs = elsewhere.comment("root");
-
-    let refused = repo
-        .store
-        .write(|tx| {
-            let (from, delivery) = (Channel::Human, Delivery::Send);
-            replies::add(
-                tx,
-                &repo.canonical,
-                &theirs,
-                "planted",
-                from,
-                delivery,
-                1_001,
-            )
-        })
-        .unwrap_err();
-
-    assert_eq!(refused.code, Code::NotFound);
-}
-
 mod shown_to_the_user {
     use super::*;
     use crate::reviewdb::statements::Statements;
@@ -131,19 +102,6 @@ mod shown_to_the_user {
         let changed = repo.mark_seen(&reply);
 
         assert_eq!(changed, 0);
-    }
-
-    #[test]
-    fn another_repositorys_reply_stays_unseen() {
-        let repo = ReviewRepo::empty();
-        let elsewhere = ReviewRepo::empty().storing_under(repo.ctx.data_dir());
-        let theirs = elsewhere.comment("root");
-        let reply = elsewhere.agent_reply(&theirs);
-
-        let changed = repo.mark_seen(&[reply]);
-
-        assert_eq!(changed, 0);
-        assert!(!elsewhere.replies(&theirs)[0].seen);
     }
 
     #[test]

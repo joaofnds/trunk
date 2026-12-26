@@ -29,6 +29,12 @@ impl ReviewRepo {
             .unwrap()
     }
 
+    pub(crate) fn delete_reply(&self, id: &ReplyId) {
+        self.store
+            .write(|tx| replies::delete(tx, &self.canonical, id))
+            .unwrap();
+    }
+
     /// Returns how many replies that changed.
     pub(crate) fn mark_seen(&self, replies: &[ReplyId]) -> usize {
         self.store

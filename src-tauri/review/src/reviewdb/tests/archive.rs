@@ -69,32 +69,14 @@ fn archiving_another_review_keeps_the_active_one() {
 }
 
 #[test]
-fn archiving_a_review_of_another_repo_is_refused() {
-    let repo = ReviewRepo::empty();
-    let elsewhere = ReviewRepo::empty().storing_under(repo.ctx.data_dir());
-    let theirs = elsewhere.create_review();
-
-    let refused = repo
-        .store
-        .write(|tx| reviews::archive(tx, &repo.canonical, &theirs, 2_000))
-        .unwrap_err();
-
-    assert_eq!(refused.code, Code::NotFound);
-    assert!(!elsewhere.review(&theirs).archived);
-}
-
-#[test]
 fn an_archived_review_cannot_be_made_active() {
     let repo = ReviewRepo::empty();
     let review = repo.create_review();
     repo.archive(&review, 2_000);
 
-    let refused = repo
-        .store
-        .write(|tx| reviews::set_active_checked(tx, &repo.canonical, &review))
-        .unwrap_err();
+    let refused = repo.refusal_of(|tx, repo| reviews::set_active_checked(tx, repo, &review));
 
-    assert_eq!(refused.code, Code::Archived);
+    assert_eq!(refused, Code::Archived);
     assert_eq!(repo.active_review(), None);
 }
 
