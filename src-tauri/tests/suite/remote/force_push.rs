@@ -1,3 +1,5 @@
+mod pushed_branches;
+
 use trunk_git::error::Code;
 use trunk_git::operation::mid_operation::has_unmerged_paths;
 use trunk_git::test_repo::git;
@@ -7,25 +9,7 @@ use crate::common::context::TestContext;
 use crate::remote::fixtures::remote::{
     bare_remote, commit_on_remote, remote_tip, rewrite_tip, track_upstream,
 };
-
-fn on_main_with_a_push_of_every_branch() -> TestContext {
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("release")
-        .checkout("release")
-        .with_file("release.txt", "release work")
-        .with_commit("Release commit")
-        .checkout("main")
-        .with_file("main.txt", "main work")
-        .with_commit("Main commit")
-        .with_remote("origin")
-        .build();
-    track_upstream(&ctx, "origin", "main");
-    ctx.set_config(&[("remote.origin.push", "refs/heads/*:refs/heads/*")]);
-
-    ctx
-}
+use pushed_branches::on_main_with_a_push_of_every_branch;
 
 #[test]
 fn force_push_never_issues_bare_force() {

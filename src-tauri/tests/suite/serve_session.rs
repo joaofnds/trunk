@@ -1,191 +1,18 @@
 #![cfg(unix)]
 
-use std::io::{BufRead, BufReader};
-use std::sync::Mutex;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
-use std::time::{Duration, Instant};
+mod commands;
+mod driven_session;
+
+use std::time::Duration;
 
 use crate::common::serve::answer::{Answer, refused};
-use crate::common::serve::link::{Carried, Link};
-use crate::common::serve::stream::{PipeReader, PipeWriter, pipe, pipe_holding};
-use crate::common::serve::viewer::Viewer;
+use commands::four_commands;
+use driven_session::{beat, serve, serve_unread, serve_what};
 use serde_json::{Value, json};
-use tauri::{AppHandle, Emitter, Runtime, State};
-use trunk_git::test_repo::{DEADLINE, before_the_deadline};
-use trunk_lib::headless::{self, Headless};
-use trunk_lib::serve::{Application, Limits, Pace, Session};
+use tauri::Emitter;
+use trunk_lib::serve::{Application, Limits};
 
 const COMMANDS: &[&[&str]] = &[&["echoes", "held", "panics", "announces"]];
-
-struct Hold(Mutex<Receiver<()>>);
-
-#[tauri::command]
-async fn echoes(text: String) -> String {
-    text
-}
-
-#[tauri::command]
-async fn held(hold: State<'_, Hold>) -> Result<(), ()> {
-    hold.0.lock().unwrap().recv().map_err(|_| ())
-}
-
-#[tauri::command]
-async fn panics() {
-    panic!("a command that panics");
-}
-
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the session reads an event's name and passes on whatever it carries"
-)]
-#[tauri::command]
-async fn announces<R: Runtime>(app: AppHandle<R>) {
-    for name in [
-        "repo-changed",
-        "updates-changed",
-        "reviews-changed",
-        "settings-open",
-        "watch-unavailable",
-    ] {
-        app.emit(name, format!("about {name}")).unwrap();
-    }
-}
-
-struct Beats {
-    due: Receiver<Instant>,
-    asked: Sender<()>,
-}
-
-impl Iterator for Beats {
-    type Item = Instant;
-
-    fn next(&mut self) -> Option<Instant> {
-        self.asked.send(()).ok()?;
-        self.due.recv().ok()
-    }
-}
-
-struct Driven {
-    session: Session,
-    started: Instant,
-    beats: Sender<Instant>,
-    asked: Receiver<()>,
-    held: Sender<()>,
-}
-
-fn four_commands(release: Receiver<()>) -> Application {
-    Application::new(COMMANDS, move || {
-        Headless::boot(
-            headless::builder()
-                .manage(Hold(Mutex::new(release)))
-                .invoke_handler(tauri::generate_handler![echoes, held, panics, announces]),
-        )
-    })
-}
-
-impl Driven {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "a session takes the moment it began, which no test reads again"
-    )]
-    fn start(
-        input: PipeReader,
-        output: impl std::io::Write + Send + 'static,
-        limits: &Limits,
-        application: impl FnOnce(Receiver<()>) -> Application,
-    ) -> Self {
-        let (beats, due) = channel();
-        let (asking, asked) = channel();
-        let (let_go, release) = channel();
-        let started = Instant::now();
-        let application = application(release);
-        let pace = Pace {
-            started,
-            beats: Box::new(Beats { due, asked: asking }),
-        };
-
-        let session = Session::start(input, output, "/home/ada", limits, pace, application)
-            .expect("start the session");
-        let driven = Self {
-            session,
-            started,
-            beats,
-            asked,
-            held: let_go,
-        };
-        driven.until_the_session_has_acted("on its start");
-
-        driven
-    }
-
-    fn beat_due(&self, after: Duration) {
-        self.beats.send(self.started + after).unwrap();
-        self.until_the_session_has_acted("on a beat that fell due");
-    }
-
-    /// The session asks for the next beat once it has acted on the last, and never
-    /// asks again once it has ended for the silence.
-    fn until_the_session_has_acted(&self, on: &str) {
-        match self.asked.recv_timeout(DEADLINE) {
-            Ok(()) | Err(RecvTimeoutError::Disconnected) => {}
-            Err(RecvTimeoutError::Timeout) => panic!("the session did not act {on}"),
-        }
-    }
-
-    fn let_go(&self) {
-        self.held.send(()).unwrap();
-    }
-
-    fn exit_code(self) -> i32 {
-        before_the_deadline("the session ends", move || self.session.wait())
-    }
-}
-
-struct Served {
-    driven: Driven,
-    viewer: Viewer,
-    link: Link,
-}
-
-fn serve(limits: &Limits) -> Served {
-    serve_what(four_commands, limits)
-}
-
-fn serve_what(application: impl FnOnce(Receiver<()>) -> Application, limits: &Limits) -> Served {
-    let (to_server, input) = pipe();
-    let (output, from_server) = pipe_holding(1024);
-    let (output, link): (Carried<PipeWriter>, Link) = Link::onto(output);
-    let driven = Driven::start(input, output, limits, application);
-
-    Served {
-        driven,
-        viewer: Viewer::connect(to_server, from_server),
-        link,
-    }
-}
-
-struct Unread {
-    driven: Driven,
-    output: BufReader<PipeReader>,
-    _input: PipeWriter,
-}
-
-fn serve_unread() -> Unread {
-    let (to_server, input) = pipe();
-    let (output, from_server) = pipe();
-    let reading = std::thread::spawn(move || {
-        let mut output = BufReader::new(from_server);
-        output.read_line(&mut String::new()).unwrap();
-        output
-    });
-    let driven = Driven::start(input, output, &Limits::SHIPPED, four_commands);
-
-    Unread {
-        driven,
-        output: reading.join().unwrap(),
-        _input: to_server,
-    }
-}
 
 #[test]
 fn ends_its_output_and_succeeds_once_its_input_has_closed() {
@@ -322,10 +149,6 @@ fn pushes_an_event_its_application_emits_as_it_starts() {
 }
 
 const BEAT: Duration = Limits::SHIPPED.beat;
-
-fn beat() -> Value {
-    json!({ "beat": 1 })
-}
 
 #[test]
 fn writes_a_beat_each_time_one_falls_due() {

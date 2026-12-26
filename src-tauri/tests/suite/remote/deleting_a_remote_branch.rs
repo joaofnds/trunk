@@ -1,20 +1,12 @@
+mod graph_refs;
+
 use trunk_git::error::Code;
 use trunk_git::test_repo::git;
 
 use crate::common::context::TestContext;
 use crate::remote::fixtures::remote::{bare_remote, branch_on_remote, has_branch};
 use crate::remote::fixtures::repo::repo_on_main;
-
-fn refs_in_graph(remote: &crate::remote_driver::RemoteDriver<'_>) -> Vec<String> {
-    remote
-        .cached_graph()
-        .expect("the operation refreshes the cached graph")
-        .layout()
-        .commits
-        .iter()
-        .flat_map(|commit| commit.refs.iter().map(|label| label.name.clone()))
-        .collect()
-}
+use graph_refs::refs_in_graph;
 
 #[test]
 fn delete_remote_branch_removes_the_branch_from_its_remote_and_the_graph() {

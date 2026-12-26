@@ -40,7 +40,3 @@ pub(crate) fn repo_on_main() -> TestContext {
 pub(crate) fn read(ctx: &TestContext, file: &str) -> String {
     std::fs::read_to_string(ctx.repo_path().join(file)).unwrap()
 }
-
-pub(crate) fn write(ctx: &TestContext, file: &str, content: &str) {
-    std::fs::write(ctx.repo_path().join(file), content).unwrap();
-}

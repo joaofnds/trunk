@@ -1,6 +1,5 @@
 use crate::common::context::TestContext;
 use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, track_upstream};
-use crate::remote::fixtures::repo::write;
 
 pub(crate) fn pushed(autostash: &str) -> TestContext {
     let ctx = TestContext::builder()
@@ -28,7 +27,7 @@ pub(crate) fn upstream_changes_file_txt(ctx: &TestContext) {
 pub(crate) fn diverged_on_file_txt(autostash: &str) -> TestContext {
     let ctx = pushed(autostash);
     upstream_changes_file_txt(&ctx);
-    write(&ctx, "file.txt", "local content");
+    ctx.write("file.txt", "local content");
     ctx.stage_file("file.txt").unwrap();
     ctx.create_commit("Local commit", None).unwrap();
     ctx

@@ -1,3 +1,5 @@
+mod printed_threads;
+
 use trunk_git::commit_id::CommitId;
 use trunk_review::target::Target;
 use trunk_review::test_review::Comment;
@@ -51,18 +53,8 @@ fn answers_a_thread_of_an_unsent_review_as_nobodys() {
 }
 
 mod prints_the_text_of_a_comment {
+    use super::printed_threads::assert_prints_its_text;
     use super::*;
-
-    fn assert_prints_its_text(target: Target) {
-        let repo = Reviewed::new();
-        let thread = repo.comment(Comment::saying("what it says").on(target));
-
-        let printed = repo.printed_by(&["thread", thread.as_str()]);
-
-        let section = section_of(&printed);
-        let parts = ["**Reviewer:**", "what it says"];
-        assert_eq!(parts_missing_from(section, &parts), [""; 0], "{section}");
-    }
 
     #[test]
     fn on_a_commit() {

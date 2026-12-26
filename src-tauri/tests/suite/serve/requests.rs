@@ -1,40 +1,17 @@
+mod diverged;
+mod replies;
+
 use serde_json::{Value, json};
-use trunk_git::test_repo::{RecordingMergeDriver, RemoteCommit};
+use trunk_git::test_repo::RecordingMergeDriver;
 use trunk_lib::commands::registry;
 use trunk_lib::repo_changed::RepoChanged;
 
-use crate::common::context::TestContext;
 use crate::common::serve::answer::{Answer, refused};
 use crate::serve::fixtures::answers::strings;
 use crate::serve::fixtures::held_commit::hold_a_commit;
 use crate::serve::fixtures::server::{harness, repository};
-
-fn diverged_from_origin() -> TestContext {
-    TestContext::builder()
-        .with_file(".gitattributes", "a.txt merge=recorded\n")
-        .with_file("a.txt", "one\ntwo\nthree\n")
-        .with_commit("base")
-        .with_remote("origin")
-        .with_pushed("origin", "main")
-        .with_tracking("origin", "main")
-        .with_remote_commit(RemoteCommit {
-            remote: "origin".into(),
-            branch: "main".into(),
-            path: "a.txt".into(),
-            content: "zero\none\ntwo\nthree\n".into(),
-            message: "upstream adds zero".into(),
-        })
-        .with_file("a.txt", "one\ntwo\nthree\nfour\n")
-        .with_commit("local adds four")
-        .build()
-}
-
-fn ids_answered_ok(messages: &[Value]) -> Vec<u64> {
-    let answered = messages.iter().filter(|m| m.get("ok").is_some());
-    let mut ids: Vec<u64> = answered.filter_map(|m| m["id"].as_u64()).collect();
-    ids.sort_unstable();
-    ids
-}
+use diverged::diverged_from_origin;
+use replies::ids_answered_ok;
 
 #[test]
 fn refuses_an_argument_after_serve_as_a_usage_error() {

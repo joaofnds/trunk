@@ -1,20 +1,11 @@
+mod unpublished;
+
 use trunk_git::error::Code;
 use trunk_git::test_repo::git;
 
 use crate::common::context::TestContext;
 use crate::remote::fixtures::remote::{bare_remote, remote_tip, track_upstream};
-
-fn on_a_branch_the_remote_lacks() -> TestContext {
-    TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("topic")
-        .checkout("topic")
-        .with_file("topic.txt", "topic work")
-        .with_commit("Topic commit")
-        .with_remote("origin")
-        .build()
-}
+use unpublished::on_a_branch_the_remote_lacks;
 
 #[test]
 fn publishing_a_branch_puts_it_on_the_remote_and_tracks_it() {

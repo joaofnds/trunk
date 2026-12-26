@@ -1,6 +1,9 @@
+mod cases;
 mod crowded;
 
 use crowded::{crowded_in, crowded_in_the_workspace};
+
+use cases::finds;
 
 #[test]
 fn an_empty_line_follows_every_early_return() {
@@ -10,17 +13,6 @@ fn an_empty_line_follows_every_early_return() {
         crowded.is_empty(),
         "put an empty line after each of these, which end by leaving: {crowded:#?}"
     );
-}
-
-macro_rules! finds {
-    ($($name:ident: $body:literal gives $lines:expr;)*) => {$(
-        #[test]
-        fn $name() {
-            let source = format!("fn save() {{\n{}\n}}", $body);
-
-            assert_eq!(crowded_in(&source), $lines);
-        }
-    )*};
 }
 
 const NONE: [usize; 0] = [];

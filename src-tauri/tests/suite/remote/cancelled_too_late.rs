@@ -5,7 +5,7 @@ use crate::remote::fixtures::divergence::{
     diverged_on_file_txt, pushed, upstream_changes_file_txt,
 };
 use crate::remote::fixtures::remote::{bare_remote, remote_tip, track_upstream};
-use crate::remote::fixtures::repo::{read, repo_on_main, write};
+use crate::remote::fixtures::repo::{read, repo_on_main};
 use crate::remote::fixtures::script_barrier::ScriptBarrier;
 use crate::remote::fixtures::stops::a_merge_stopped_at;
 
@@ -48,7 +48,7 @@ fn pull_that_finished_succeeds() {
 fn pull_that_finished_reports_the_conflict_its_autostash_made() {
     let ctx = pushed("true");
     upstream_changes_file_txt(&ctx);
-    write(&ctx, "file.txt", "local content");
+    ctx.write("file.txt", "local content");
     let barrier = ScriptBarrier::new();
     barrier.hold_the_fetch(&ctx);
 

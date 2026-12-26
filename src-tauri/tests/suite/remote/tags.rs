@@ -1,18 +1,11 @@
-use std::path::Path;
+mod remote_tags;
 
 use trunk_git::error::Code;
 use trunk_git::test_repo::git;
 
 use crate::remote::fixtures::remote::{bare_remote, branch_on_remote, has_branch};
 use crate::remote::fixtures::repo::{damage_ref, repo_on_main};
-
-fn tag_on(bare: &Path, tag: &str) -> Option<git2::Oid> {
-    git2::Repository::open(bare)
-        .unwrap()
-        .find_reference(&format!("refs/tags/{tag}"))
-        .ok()
-        .and_then(|reference| reference.target())
-}
+use remote_tags::tag_on;
 
 #[test]
 fn push_tag_sends_the_tag_to_the_remote() {

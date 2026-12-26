@@ -1,4 +1,7 @@
-use crate::cli::fixtures::binary::{trunk, trunk_review};
+mod usage;
+
+use crate::cli::fixtures::binary::trunk_review;
+use usage::assert_prints_without_a_window;
 
 #[test]
 fn the_review_subcommand_exits_without_a_window() {
@@ -16,16 +19,6 @@ fn the_review_subcommand_exits_without_a_window() {
         stderr.contains("Usage: trunk review") && stderr.contains("list"),
         "stderr must teach the verbs, got {stderr:?}",
     );
-}
-
-fn assert_prints_without_a_window(word: &str, expected: &str) {
-    let scratch = tempfile::TempDir::new().unwrap();
-
-    let out = trunk(scratch.path(), &[word], scratch.path());
-
-    assert_eq!(out.status.code(), Some(0));
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(stdout.contains(expected), "{stdout}");
 }
 
 mod trunk_help_names_the_review_subcommand {
@@ -90,21 +83,7 @@ fn a_mistyped_verb_suggests_the_closest_real_one() {
 }
 
 mod json_is_a_usage_error_on {
-    use super::trunk_review;
-
-    fn assert_refuses_json(words: &[&str]) {
-        let scratch = tempfile::TempDir::new().unwrap();
-
-        let out = trunk_review(&[words, &["--json"]].concat(), scratch.path());
-
-        assert_eq!(
-            out.status.code(),
-            Some(2),
-            "stdout {:?} stderr {:?}",
-            String::from_utf8_lossy(&out.stdout),
-            String::from_utf8_lossy(&out.stderr),
-        );
-    }
+    use super::usage::assert_refuses_json;
 
     #[test]
     fn list() {

@@ -1,27 +1,8 @@
-use std::path::Path;
+mod bulk_commits;
 
 use crate::common::context::TestContext;
-use crate::remote::fixtures::remote::{
-    bare_remote, commit_files_on_remote, commit_on_remote, track_upstream,
-};
-
-/// A file name long enough that `git pull` writes about 200 bytes to stdout for
-/// the file, in its diffstat line and its `create mode` line together.
-fn bulk_file(i: usize) -> String {
-    format!("bulk-{i:05}-{}.txt", "x".repeat(90))
-}
-
-fn commit_many_on_remote(bare: &Path, branch: &str, count: usize, message: &str) {
-    let files: Vec<_> = (0..count)
-        .map(|i| (bulk_file(i), format!("line {i}\n")))
-        .collect();
-    let files: Vec<_> = files
-        .iter()
-        .map(|(name, text)| (name.as_str(), Some(text.as_str())))
-        .collect();
-
-    commit_files_on_remote(bare, branch, &files, message);
-}
+use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, track_upstream};
+use bulk_commits::{bulk_file, commit_many_on_remote};
 
 #[test]
 fn a_pull_brings_the_remotes_commit_into_the_graph() {

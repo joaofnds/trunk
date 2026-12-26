@@ -1,19 +1,11 @@
+mod closings;
+
 use serde_json::Value;
 
 use crate::machines::fixtures::machine::Delta;
 use crate::machines::fixtures::notices::replaced;
 use crate::machines::fixtures::scripts::{HANGS_UP, MAX_REQUEST_BYTES};
-
-fn heard_after_closing_with(closes: &str) -> Vec<String> {
-    let delta = Delta::reachable();
-    delta.answer("open_repo", "/repository").unwrap();
-    delta.answer(closes, "/repository").unwrap();
-    delta.answer(HANGS_UP, "/other").unwrap_err();
-
-    delta.answer("get_status", "/other").unwrap();
-
-    delta.heard().split_off(5)
-}
+use closings::heard_after_closing_with;
 
 #[test]
 fn a_new_connection_opens_the_repository_the_window_has_open_before_it_answers() {

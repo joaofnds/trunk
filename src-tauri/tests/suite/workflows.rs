@@ -1,52 +1,16 @@
+mod commits;
+mod histories;
+
 use std::path::Path;
 
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
+use commits::commit_file;
+use histories::{feature_diverged_from_main, one_commit, two_branches};
 use trunk_git::operation::conflict_stop::Outcome;
 use trunk_git::operation::in_progress::OperationKind;
 use trunk_git::operation::merge::MergeBeginResult;
-
-fn one_commit() -> TestContext {
-    TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build()
-}
-
-fn two_branches() -> TestContext {
-    TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .build()
-}
-
-fn feature_diverged_from_main() -> TestContext {
-    TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .with_file("file.txt", "main content")
-        .with_commit("Main commit")
-        .checkout("feature")
-        .with_file("file.txt", "feature content")
-        .with_commit("Feature commit")
-        .build()
-}
-
-fn write(ctx: &TestContext, path: &str, content: &str) {
-    std::fs::write(ctx.repo_path().join(path), content).unwrap();
-}
-
-fn commit_file(ctx: &TestContext, path: &str) {
-    write(ctx, path, "work");
-    ctx.stage_file(path).unwrap();
-    ctx.create_commit(&format!("Add {path}"), None).unwrap();
-}
-
-fn head(ctx: &TestContext) -> git2::Oid {
-    ctx.repo().head().unwrap().target().unwrap()
-}
+use trunk_git::test_repo::head_commit;
 
 mod committing {
     use super::*;
@@ -55,7 +19,7 @@ mod committing {
     fn an_edited_file_is_staged_and_committed() {
         let ctx = one_commit();
 
-        write(&ctx, "README.md", "updated content");
+        ctx.write("README.md", "updated content");
         ctx.assert_file_unstaged("README.md");
         ctx.stage_file("README.md").unwrap();
         ctx.assert_file_staged("README.md");
@@ -76,7 +40,7 @@ mod committing {
             )
         };
 
-        write(&ctx, "README.md", "updated content");
+        ctx.write("README.md", "updated content");
         assert_eq!(changed(&ctx), (true, false));
         ctx.stage_file("README.md").unwrap();
         assert_eq!(changed(&ctx), (false, true));
@@ -89,15 +53,15 @@ mod committing {
     fn redo_brings_back_the_undone_commit_and_keeps_what_was_staged_since() {
         let ctx = one_commit();
         commit_file(&ctx, "second.txt");
-        let undone = head(&ctx);
+        let undone = head_commit(&ctx.repo());
 
         let undo = ctx.undo_commit().unwrap();
         ctx.assert_head_message("Initial commit");
-        write(&ctx, "NOTES.md", "later");
+        ctx.write("NOTES.md", "later");
         ctx.stage_file("NOTES.md").unwrap();
         ctx.redo_commit(undo).unwrap();
 
-        assert_eq!(head(&ctx), undone);
+        assert_eq!(head_commit(&ctx.repo()), undone);
         let index = ctx.repo().index().unwrap();
         assert!(index.get_path(Path::new("NOTES.md"), 0).is_some());
     }
@@ -105,7 +69,7 @@ mod committing {
     #[test]
     fn a_stash_comes_back_after_a_visit_to_another_branch() {
         let ctx = two_branches();
-        write(&ctx, "README.md", "modified content");
+        ctx.write("README.md", "modified content");
         ctx.stage_file("README.md").unwrap();
 
         ctx.stash_save("work in progress").unwrap();
@@ -120,15 +84,8 @@ mod committing {
 }
 
 mod branching {
+    use super::histories::main_behind_feature;
     use super::*;
-
-    fn main_behind_feature() -> TestContext {
-        let ctx = one_commit();
-        ctx.create_branch("feature", None).unwrap();
-        commit_file(&ctx, "feature.txt");
-        ctx.checkout_branch("main").unwrap();
-        ctx
-    }
 
     #[test]
     fn a_branch_main_moved_away_from_merges_with_a_commit() {
@@ -184,8 +141,12 @@ mod branching {
             (branches.join(" "), tags.join(" "))
         };
 
-        ctx.create_tag(&head(&ctx).to_string(), "v1.0", "Release v1.0")
-            .unwrap();
+        ctx.create_tag(
+            &head_commit(&ctx.repo()).to_string(),
+            "v1.0",
+            "Release v1.0",
+        )
+        .unwrap();
         assert_eq!(listed(&ctx), ("feature main".to_owned(), "v1.0".to_owned()));
         ctx.delete_branch("feature").unwrap();
         ctx.delete_tag("v1.0").unwrap();
@@ -202,7 +163,7 @@ mod when_a_conflict_stops_the_operation {
         let ctx = conflicted_file_txt();
         assert_eq!(ctx.operation_under_way(), Some(OperationKind::Merge));
 
-        write(&ctx, "file.txt", "resolved content");
+        ctx.write("file.txt", "resolved content");
         ctx.mark_resolved("file.txt").unwrap();
         ctx.merge_continue("Merge commit").unwrap();
 

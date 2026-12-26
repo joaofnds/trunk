@@ -1,6 +1,9 @@
+mod cases;
 mod signatures;
 
 use signatures::{swappable_in, swappable_in_the_workspace};
+
+use cases::finds;
 
 #[test]
 fn no_shipped_function_takes_arguments_a_call_could_swap() {
@@ -11,15 +14,6 @@ fn no_shipped_function_takes_arguments_a_call_could_swap() {
         "these take two arguments of one type side by side, so a call that swaps them \
          compiles. Take a struct that names them, or give each a type of its own: {found:#?}"
     );
-}
-
-macro_rules! finds {
-    ($($name:ident: $source:literal gives $found:expr;)*) => {$(
-        #[test]
-        fn $name() {
-            assert_eq!(swappable_in($source), $found);
-        }
-    )*};
 }
 
 const NONE: [&str; 0] = [];

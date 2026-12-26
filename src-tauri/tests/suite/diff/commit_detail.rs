@@ -1,17 +1,7 @@
+mod stashes;
+
 use crate::common::context::TestContext;
-
-fn stash_a_staged_file(ctx: &TestContext) -> String {
-    std::fs::write(ctx.repo_path().join("file.txt"), "hello").unwrap();
-    {
-        let repo = ctx.repo();
-        let mut index = repo.index().unwrap();
-        index.add_path(std::path::Path::new("file.txt")).unwrap();
-        index.write().unwrap();
-    }
-    ctx.stash_save("my stash").unwrap();
-
-    ctx.top_stash_oid().to_string()
-}
+use stashes::stash_a_staged_file;
 
 #[test]
 fn commit_detail_returns_metadata() {

@@ -1,7 +1,8 @@
+mod unknown_commands;
+
 use trunk_review::test_review::Comment;
 use trunk_review::thread_state::ThreadState;
 
-use crate::cli::fixtures::binary::trunk_review;
 use crate::cli::fixtures::reviewed::Reviewed;
 
 #[test]
@@ -58,15 +59,7 @@ fn what_an_agent_does_to_one_review_leaves_the_document_of_another_as_it_was() {
 }
 
 mod no_command {
-    use super::*;
-
-    fn assert_unknown(verb: &str) {
-        let scratch = tempfile::tempdir().unwrap();
-
-        let answer = trunk_review(&[verb, "SOMEID"], scratch.path());
-
-        assert_eq!(answer.status.code(), Some(2));
-    }
+    use super::unknown_commands::assert_unknown;
 
     #[test]
     fn marks_a_thread_done() {

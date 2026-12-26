@@ -3,7 +3,7 @@ use std::sync::mpsc;
 use trunk_git::error::Code;
 
 use crate::remote::fixtures::divergence::{pushed, upstream_changes_file_txt};
-use crate::remote::fixtures::repo::{read, write};
+use crate::remote::fixtures::repo::read;
 use crate::remote::fixtures::safety_copy::stash_names;
 use crate::remote::fixtures::script_barrier::ScriptBarrier;
 
@@ -31,7 +31,7 @@ fn a_stage_started_while_the_pull_fetches_waits_for_the_pull() {
         "remote.origin.uploadpack",
         &upload_pack.display().to_string(),
     )]);
-    write(&ctx, "a.txt", "a");
+    ctx.write("a.txt", "a");
     let (stage_waits_or_ends, first) = mpsc::channel();
     let waits = stage_waits_or_ends.clone();
     trunk_git::write_gate::on_next_wait(&ctx.repo(), move || {
@@ -64,7 +64,7 @@ fn a_stage_started_while_the_pull_fetches_waits_for_the_pull() {
 fn pull_cancelled_while_it_waits_for_its_turn_runs_no_git() {
     let ctx = pushed("true");
     upstream_changes_file_txt(&ctx);
-    write(&ctx, "notes.txt", "uncommitted notes");
+    ctx.write("notes.txt", "uncommitted notes");
     let (holding_tx, holding) = mpsc::channel();
     let (release, released) = mpsc::channel::<()>();
     let (queued_tx, queued) = mpsc::channel();
@@ -101,7 +101,7 @@ fn pull_cancelled_while_it_waits_for_its_turn_runs_no_git() {
 fn pull_settles_its_safety_copy_before_the_next_writer_runs() {
     let ctx = pushed("true");
     upstream_changes_file_txt(&ctx);
-    write(&ctx, "notes.txt", "uncommitted notes");
+    ctx.write("notes.txt", "uncommitted notes");
     let location = ctx.repo_path().to_path_buf();
     let (stashes_tx, stashes_at_release) = mpsc::channel();
     trunk_git::write_gate::on_next_release(&ctx.repo(), move || {

@@ -1,47 +1,13 @@
+mod staged_changes;
+
 use serde_json::{Value, json};
-use trunk_lib::headless::{Caller, Headless};
 use trunk_lib::repo_changed::{RepoChanged, WhatChanged};
-use trunk_lib::watcher::WatcherState;
 
 use crate::common::application::{announced_changes, invoke};
-use crate::common::context::TestContext;
-use crate::host::fixtures::application::{boot, graph_revision};
+use crate::host::fixtures::application::graph_revision;
 use crate::host::fixtures::repositories::diverged_on_one_line;
+use staged_changes::{break_the_graph_in, commit, open, with_a_staged_file};
 use trunk_git::test_repo::PausedHook;
-
-fn with_a_staged_file() -> TestContext {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("First")
-        .with_remote("origin")
-        .with_branch("topic")
-        .build();
-    std::fs::write(ctx.repo_path().join("b.txt"), "two").unwrap();
-    ctx.stage_file("b.txt").unwrap();
-
-    ctx
-}
-
-fn open(ctx: &TestContext) -> Headless {
-    let host = boot(WatcherState::disabled());
-    invoke(host.caller(), "open_repo", json!({ "path": ctx.path() })).unwrap();
-
-    host
-}
-
-fn commit(caller: &Caller, ctx: &TestContext) -> Result<Value, Value> {
-    invoke(
-        caller,
-        "create_commit",
-        json!({ "path": ctx.path(), "subject": "Second" }),
-    )
-}
-
-fn break_the_graph_in(ctx: &TestContext, hook: &str) {
-    let branch = ctx.repo_path().join(".git/refs/heads/broken");
-    let absent = "1".repeat(40);
-    ctx.install_hook(hook, &format!("echo {absent} > '{}'", branch.display()));
-}
 
 mod when_the_graph_will_not_read_after_the_change {
     use super::*;

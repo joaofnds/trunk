@@ -1,6 +1,7 @@
+mod submodules;
+
 use crate::background_fetch::fixtures::harness::Harness;
 use crate::background_fetch::fixtures::remotes::{RemoteFixture, remote_outcome};
-use crate::background_fetch::fixtures::submodule::Submodule;
 use trunk_git::test_repo::write_program;
 
 #[test]
@@ -43,19 +44,7 @@ fn a_shallow_clone_is_fetched() {
 }
 
 mod with_a_submodule_the_user_fetches_too {
-    use super::*;
-
-    fn fetched() -> Submodule {
-        let submodule = Submodule::fetched_with_its_parent();
-        submodule.repack_whenever_git_may();
-        let mut harness = Harness::setup();
-        harness.open(submodule.parent.clone.path());
-
-        let report = harness.fetch(submodule.parent.clone.path());
-
-        assert_eq!(remote_outcome(&report, "origin")["outcome"], "changed");
-        submodule
-    }
+    use super::submodules::fetched;
 
     #[test]
     fn the_submodule_is_fetched() {

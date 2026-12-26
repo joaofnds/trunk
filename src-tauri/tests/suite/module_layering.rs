@@ -1,20 +1,9 @@
 mod crate_modules;
+mod rings;
 
-use crate_modules::{CrateModules, Source, names_in};
+use crate_modules::{CrateModules, names_in};
 
-macro_rules! modules_form_no_ring {
-    ($($name:ident: $root:literal;)*) => {$(
-        #[test]
-        fn $name() {
-            let rings = CrateModules::of($root).rings();
-
-            assert!(
-                rings.is_empty(),
-                "these imports close a ring, so move what both sides use beneath them: {rings:#?}"
-            );
-        }
-    )*};
-}
+use rings::{code_names_paths, modules_form_no_ring, path, rings_of};
 
 modules_form_no_ring! {
     the_application_has_no_ring: "src/lib.rs";
@@ -22,19 +11,6 @@ modules_form_no_ring! {
     the_review_domain_has_no_ring: "review/src/lib.rs";
     the_terminal_app_has_no_ring: "tui/src/lib.rs";
     the_repository_watch_has_no_ring: "watch/src/lib.rs";
-}
-
-fn path(written: &str) -> Vec<String> {
-    written.split("::").map(str::to_owned).collect()
-}
-
-fn rings_of<const N: usize>(modules: &[&str], imports: [(&str, &str); N]) -> Vec<String> {
-    let source = Source {
-        modules: modules.iter().map(|module| path(module)).collect(),
-        imports: imports.map(|(from, to)| (path(from), path(to))).into(),
-    };
-
-    CrateModules::importing(&source).rings()
 }
 
 #[test]
@@ -77,20 +53,6 @@ fn a_module_that_uses_what_its_group_holds_forms_none() {
     );
 
     assert_eq!(rings, Vec::<String>::new());
-}
-
-macro_rules! code_names_paths {
-    ($($name:ident: $source:literal in $module:literal names $paths:expr;)*) => {$(
-        #[test]
-        fn $name() {
-            let named: Vec<String> = names_in($source.parse().unwrap(), &path($module))
-                .iter()
-                .map(|path| path.join("::"))
-                .collect();
-
-            assert_eq!(named, $paths);
-        }
-    )*};
 }
 
 code_names_paths! {

@@ -1,72 +1,15 @@
+mod diverged_repositories;
+mod pulls;
+
 use trunk_git::error::Code;
 use trunk_lib::remote::PullStrategy;
 
-use crate::common::context::TestContext;
-use crate::remote::fixtures::divergence::{pushed, upstream_changes_file_txt};
-use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, track_upstream};
-use crate::remote::fixtures::repo::{read, write};
+use crate::remote::fixtures::repo::read;
 use crate::remote::fixtures::safety_copy::stash_names;
-
-fn diverged_apart() -> TestContext {
-    let ctx = pushed("false");
-    upstream_changes_file_txt(&ctx);
-    write(&ctx, "notes.txt", "local notes");
-    ctx.stage_file("notes.txt").unwrap();
-    ctx.create_commit("Local commit", None).unwrap();
-    ctx
-}
-
-fn dirty_where_upstream_changed_another_line() -> TestContext {
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "one\ntwo\nthree\n")
-        .with_commit("Initial commit")
-        .with_remote("origin")
-        .build();
-    track_upstream(&ctx, "origin", "main");
-    ctx.remote().push().unwrap();
-    commit_on_remote(
-        &bare_remote(&ctx, "origin"),
-        "main",
-        "file.txt",
-        "ONE\ntwo\nthree\n",
-        "Remote commit",
-    );
-    write(&ctx, "file.txt", "one\ntwo\nTHREE\n");
-    ctx
-}
+use diverged_repositories::{dirty_where_upstream_changed_another_line, diverged_apart};
+use pulls::{file_after_pull, head_parents, refused_pull};
 
 const CARRIED: &str = "ONE\ntwo\nTHREE\n";
-
-fn file_after_pull(
-    config: &[(&str, &str)],
-    strategy: Option<PullStrategy>,
-) -> Result<String, String> {
-    let ctx = dirty_where_upstream_changed_another_line();
-    ctx.set_config(config);
-
-    ctx.remote()
-        .pull(strategy)
-        .map_err(|error| format!("{}: {}", error.code, error.message))?;
-
-    Ok(read(&ctx, "file.txt"))
-}
-
-fn refused_pull(config: &[(&str, &str)], strategy: Option<PullStrategy>) -> (Code, String) {
-    let ctx = dirty_where_upstream_changed_another_line();
-    ctx.set_config(config);
-
-    let refusal = ctx.remote().pull(strategy).unwrap_err();
-
-    (refusal.code, read(&ctx, "file.txt"))
-}
-
-fn head_parents(ctx: &TestContext) -> Vec<String> {
-    let repo = ctx.repo();
-    let head = repo.head().unwrap().peel_to_commit().unwrap();
-    head.parents()
-        .map(|parent| parent.summary().unwrap().unwrap_or("").to_string())
-        .collect()
-}
 
 #[test]
 fn pull_carries_an_uncommitted_change_across_a_merge() {

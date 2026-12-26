@@ -1,3 +1,5 @@
+mod stash_lock;
+
 use std::path::Path;
 
 use trunk_git::copy_after_pull::CopyAfterPull;
@@ -15,20 +17,17 @@ use crate::common::context::TestContext;
 use crate::remote::fixtures::divergence::{
     diverged_on_file_txt, pushed, upstream_changes_file_txt,
 };
-use crate::remote::fixtures::repo::{read, write};
+use crate::remote::fixtures::repo::read;
 use crate::remote::fixtures::safety_copy::{
     blob_at, pull_safety_copy_tree, stash_names, the_kept_copy,
 };
 use crate::remote::fixtures::stops::{a_merge_stopped_at, a_rebase_stopped_at};
-
-fn lock_the_stash_list(ctx: &TestContext) {
-    std::fs::write(ctx.repo_path().join(".git/refs/stash.lock"), "").unwrap();
-}
+use stash_lock::lock_the_stash_list;
 
 #[test]
 fn pull_stopped_on_a_rebase_conflict_keeps_a_pull_safety_copy_of_the_uncommitted_change() {
     let ctx = diverged_on_file_txt("true");
-    write(&ctx, "notes.txt", "uncommitted notes");
+    ctx.write("notes.txt", "uncommitted notes");
 
     let pulled = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
@@ -44,9 +43,9 @@ fn saving_a_pull_safety_copy_leaves_the_index_and_the_working_tree_as_they_were(
         .with_file("file.txt", "base\n")
         .with_commit("Initial commit")
         .build();
-    write(&ctx, "file.txt", "staged\n");
+    ctx.write("file.txt", "staged\n");
     ctx.stage_file("file.txt").unwrap();
-    write(&ctx, "file.txt", "staged\nunstaged\n");
+    ctx.write("file.txt", "staged\nunstaged\n");
     let staged_blob = |repo: &git2::Repository| {
         repo.index()
             .unwrap()
@@ -69,9 +68,9 @@ fn a_pull_safety_copy_holds_the_working_tree_as_it_was() {
         .with_file("file.txt", "base\n")
         .with_commit("Initial commit")
         .build();
-    write(&ctx, "file.txt", "staged\n");
+    ctx.write("file.txt", "staged\n");
     ctx.stage_file("file.txt").unwrap();
-    write(&ctx, "file.txt", "staged\nunstaged\n");
+    ctx.write("file.txt", "staged\nunstaged\n");
 
     PullSafetyCopy::save(&mut ctx.repo()).unwrap();
 
@@ -83,7 +82,7 @@ fn a_pull_safety_copy_holds_the_working_tree_as_it_was() {
 fn pull_that_finishes_clean_leaves_the_stash_list_as_it_was() {
     let ctx = pushed("true");
     upstream_changes_file_txt(&ctx);
-    write(&ctx, "notes.txt", "uncommitted notes");
+    ctx.write("notes.txt", "uncommitted notes");
 
     ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
@@ -95,7 +94,7 @@ fn pull_that_finishes_clean_leaves_the_stash_list_as_it_was() {
 fn pull_that_finishes_without_its_safety_copy_says_why_none_was_saved() {
     let ctx = pushed("true");
     upstream_changes_file_txt(&ctx);
-    write(&ctx, "notes.txt", "uncommitted notes");
+    ctx.write("notes.txt", "uncommitted notes");
     lock_the_stash_list(&ctx);
 
     let pulled = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
@@ -113,7 +112,7 @@ fn pull_that_finishes_without_its_safety_copy_says_why_none_was_saved() {
 #[test]
 fn pull_that_stops_on_a_conflict_without_its_safety_copy_says_so_beside_the_conflict() {
     let ctx = diverged_on_file_txt("true");
-    write(&ctx, "notes.txt", "uncommitted notes");
+    ctx.write("notes.txt", "uncommitted notes");
     lock_the_stash_list(&ctx);
 
     let pulled = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
@@ -140,7 +139,7 @@ fn pull_with_nothing_uncommitted_needs_no_safety_copy() {
 #[test]
 fn pull_that_git_refuses_on_a_dirty_tree_leaves_the_stash_list_and_the_tree_as_they_were() {
     let ctx = diverged_on_file_txt("false");
-    write(&ctx, "notes.txt", "uncommitted notes");
+    ctx.write("notes.txt", "uncommitted notes");
 
     let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
 
@@ -164,7 +163,7 @@ fn pull_on_a_clean_tree_makes_no_stash_entry() {
 fn pull_whose_autostash_reapply_conflicts_keeps_the_copy_beside_gits_own_entry() {
     let ctx = pushed("true");
     upstream_changes_file_txt(&ctx);
-    write(&ctx, "file.txt", "local content");
+    ctx.write("file.txt", "local content");
 
     let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
 
@@ -184,7 +183,7 @@ fn pull_that_git_finishes_with_a_merge_left_in_progress_names_the_copy() {
     ]);
     ctx.stage_file("file.txt").unwrap();
     git(ctx.repo_path(), &["reset", "-q", "--hard", "HEAD~1"]);
-    write(&ctx, "notes.txt", "uncommitted notes");
+    ctx.write("notes.txt", "uncommitted notes");
     git(
         ctx.repo_path(),
         &["commit", "-q", "--allow-empty", "-m", "Local commit"],
@@ -202,7 +201,7 @@ fn pull_over_a_resolved_merge_that_git_refuses_leaves_the_stash_list_as_it_was()
     let ctx = diverged_on_file_txt("false");
     git(ctx.repo_path(), &["branch", "side", "HEAD~1"]);
     git(ctx.repo_path(), &["checkout", "-q", "side"]);
-    write(&ctx, "side.txt", "side");
+    ctx.write("side.txt", "side");
     git(ctx.repo_path(), &["add", "side.txt"]);
     git(ctx.repo_path(), &["commit", "-q", "-m", "Side commit"]);
     git(ctx.repo_path(), &["checkout", "-q", "main"]);
@@ -229,7 +228,7 @@ fn pull_over_a_resolved_merge_that_git_refuses_leaves_the_stash_list_as_it_was()
 fn merge_pull_that_conflicts_with_merge_autostash_keeps_the_copy() {
     let ctx = diverged_on_file_txt("false");
     ctx.set_config(&[("pull.rebase", "false"), ("merge.autostash", "true")]);
-    write(&ctx, "notes.txt", "uncommitted notes");
+    ctx.write("notes.txt", "uncommitted notes");
 
     let pulled = ctx.remote().pull(None).unwrap();
 
@@ -245,10 +244,10 @@ fn merge_pull_that_conflicts_with_merge_autostash_keeps_the_copy() {
 fn pull_that_finishes_clean_drops_its_own_copy_and_not_the_entry_stashed_above_it() {
     let ctx = pushed("true");
     upstream_changes_file_txt(&ctx);
-    write(&ctx, "file.txt", "elsewhere");
+    ctx.write("file.txt", "elsewhere");
     let elsewhere = git(ctx.repo_path(), &["stash", "create", "stashed elsewhere"]);
     git(ctx.repo_path(), &["checkout", "--", "file.txt"]);
-    write(&ctx, "notes.txt", "uncommitted notes");
+    ctx.write("notes.txt", "uncommitted notes");
     let upload_pack = ctx.repo_path().join(".git/stash-then-upload-pack");
     write_program(
         &upload_pack,

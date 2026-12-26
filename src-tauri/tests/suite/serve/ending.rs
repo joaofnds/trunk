@@ -1,31 +1,15 @@
+mod held_commits;
+
 use serde_json::Value;
 use serde_json::json;
 
-use crate::common::context::TestContext;
 use crate::common::serve::answer::Answer;
 use crate::common::serve::hung_login_shell::HungLoginShell;
 use crate::serve::fixtures::answers::neither_events_nor_beats;
-use crate::serve::fixtures::held_commit::HeldCommit;
 use crate::serve::fixtures::held_commit::hold_a_commit;
 use crate::serve::fixtures::server::harness;
 use crate::serve::fixtures::server::repository;
-
-fn head_summary(repository: &TestContext) -> String {
-    let repo = repository.repo();
-    let head = repo.head().unwrap().peel_to_commit().unwrap();
-    head.summary().unwrap().unwrap().to_owned()
-}
-
-fn told_to_terminate(repository: &TestContext) -> HeldCommit {
-    let mut held = hold_a_commit(repository);
-    held.server.terminate();
-    held.viewer.send_until_refused(
-        "ending",
-        "get_user_name",
-        &json!({ "path": repository.path() }),
-    );
-    held
-}
+use held_commits::{head_summary, told_to_terminate};
 
 #[test]
 fn finishes_a_commit_a_hook_holds_when_its_input_closes_then_ends() {

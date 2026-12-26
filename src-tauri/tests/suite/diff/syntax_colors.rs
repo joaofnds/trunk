@@ -1,14 +1,12 @@
+mod colored_lines;
+
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::diff::Origin;
-use trunk_lib::file_diff::DiffLine;
 
 use crate::common::context::TestContext;
 use crate::diff::fixtures::commits::head_oid;
 use crate::diff::fixtures::edits::{assert_spans_cover, lines_of_edit};
-
-fn has_syntax(line: &DiffLine, class: &str) -> bool {
-    line.spans.iter().any(|span| span.syntax_class == class)
-}
+use colored_lines::has_syntax;
 
 #[test]
 fn an_edited_line_carries_syntax_colors_and_word_emphasis() {
@@ -66,9 +64,10 @@ fn an_unknown_extension_keeps_word_emphasis_without_syntax_colors() {
 /// string that opened above it. Highlighting the hunk alone would read that line as
 /// code and everything after it as a string.
 mod when_a_hunk_starts_inside_a_string {
+    use super::colored_lines::{after, assert_colored_by_the_whole_file};
     use super::*;
 
-    const BEFORE: &str = concat!(
+    pub(super) const BEFORE: &str = concat!(
         "fn build_sql() -> String {\n",
         "    let a = 1;\n",
         "    let sql = \"SELECT *\n",
@@ -78,17 +77,6 @@ mod when_a_hunk_starts_inside_a_string {
         "    stmt\n",
         "}\n",
     );
-
-    fn after() -> String {
-        BEFORE.replace("    stmt\n", "    stmt.clone()\n")
-    }
-
-    fn assert_colored_by_the_whole_file(lines: &[DiffLine]) {
-        assert_eq!(lines[0].content, "FROM t WHERE x = 1\";\n");
-        assert!(has_syntax(&lines[0], "syn-string"), "{:?}", lines[0]);
-        assert_eq!(lines[1].content, "    let mut stmt = sql;\n");
-        assert!(has_syntax(&lines[1], "syn-keyword"), "{:?}", lines[1]);
-    }
 
     #[test]
     fn a_commits_diff_is_colored_by_the_whole_file() {

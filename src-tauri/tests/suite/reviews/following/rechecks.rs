@@ -1,5 +1,6 @@
+mod failing_stores;
+
 use trunk_git::test_repo::git;
-use trunk_review::reviewdb;
 use trunk_review::test_review::mark_stale;
 
 use crate::common::context::TestContext;
@@ -50,14 +51,8 @@ fn a_follow_decided_on_a_graph_older_than_the_published_one_moves_nothing() {
 }
 
 mod when_a_follow_fails {
+    use super::failing_stores::behind_the_stores_back;
     use super::*;
-
-    fn behind_the_stores_back(repo: &Stored, sql: &str) {
-        rusqlite::Connection::open(repo.ctx.data_dir().join(reviewdb::DB_FILE))
-            .unwrap()
-            .execute_batch(sql)
-            .unwrap();
-    }
 
     #[test]
     fn the_recheck_still_clears_a_stale_marker() {

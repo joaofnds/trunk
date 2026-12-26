@@ -1,17 +1,12 @@
+mod updates;
+
 use tauri::Manager;
 use trunk_git::error::Code;
-use trunk_lib::activity::ActivityState;
 
 use crate::background_fetch::fixtures::blocked_fetch::BlockedFetch;
 use crate::background_fetch::fixtures::harness::Harness;
 use crate::background_fetch::fixtures::remotes::RemoteFixture;
-
-fn prepare_an_update(harness: &Harness) -> Result<(), Code> {
-    let activity = harness.app().state::<ActivityState>();
-    let token = activity.begin_prepare().map_err(|refused| refused.code)?;
-    activity.cancel_prepare(&token).unwrap();
-    Ok(())
-}
+use updates::prepare_an_update;
 
 mod while_git_waits_on_a_remote {
     use super::*;

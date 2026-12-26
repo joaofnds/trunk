@@ -1,8 +1,10 @@
+mod cases;
 mod declarations;
 
 use std::path::{Path, PathBuf};
 
 use crate::shipped_code::workspace_sources;
+use cases::undeclared_among;
 use declarations::undeclared;
 
 #[test]
@@ -22,20 +24,6 @@ fn a_module_declares_every_source_that_starts_no_program() {
         found.is_empty(),
         "rustc compiles none of these and says nothing, so declare or delete them: {found:#?}"
     );
-}
-
-macro_rules! undeclared_among {
-    ($($name:ident: $sources:expr => $found:expr;)*) => {$(
-        #[test]
-        fn $name() {
-            let sources = $sources.map(|(file, source)| (PathBuf::from(file), source.to_owned()));
-
-            let found = undeclared(&sources);
-
-            let expected: [&str; _] = $found;
-            assert_eq!(found, expected.map(Path::new));
-        }
-    )*};
 }
 
 undeclared_among! {

@@ -1,3 +1,5 @@
+mod histories;
+
 use serde_json::json;
 use trunk_lib::watcher::WatcherState;
 
@@ -5,14 +7,7 @@ use crate::common::application::invoke;
 use crate::common::context::TestContext;
 use crate::host::fixtures::application::{boot, graph_revision};
 use crate::host::fixtures::repositories::diverged_on_one_line;
-
-fn oldest_commit_oid(ctx: &TestContext) -> String {
-    let repo = ctx.repo();
-    let mut walk = repo.revwalk().unwrap();
-    walk.push_head().unwrap();
-
-    walk.last().unwrap().unwrap().to_string()
-}
+use histories::oldest_commit_oid;
 
 #[test]
 fn get_rebase_todo_returns_the_wrapper_shape_over_ipc() {

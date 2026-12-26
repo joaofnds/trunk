@@ -1,18 +1,7 @@
-use crate::common::context::TestContext;
+mod logos;
 
-fn binary_change() -> (TestContext, String) {
-    let ctx = TestContext::builder()
-        .with_binary_file("logo.png", &[0x89, b'P', b'N', b'G', 0x00, 0x01])
-        .with_commit("Add the logo")
-        .with_binary_file(
-            "logo.png",
-            &[0x89, b'P', b'N', b'G', 0x00, 0x02, 0x03, 0x04],
-        )
-        .with_commit("Change the logo")
-        .build();
-    let head = ctx.repo().head().unwrap().target().unwrap().to_string();
-    (ctx, head)
-}
+use crate::common::context::TestContext;
+use logos::binary_change;
 
 #[test]
 fn a_commit_file_of_raw_bytes_is_flagged_binary() {

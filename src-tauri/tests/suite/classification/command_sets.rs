@@ -1,67 +1,17 @@
-use crate::commands::{Declared, command_sites, sources};
+mod dispatched_commands;
+
+use crate::commands::{Declared, command_sites};
 use trunk_lib::commands::registry;
 
-use crate::classification::fixtures::invokes::functions_given_the_invoke;
 use crate::classification::fixtures::named_sets::sets_naming;
 use crate::classification::fixtures::parameters::named_strings;
+use dispatched_commands::{commands_dispatched_by_hand, left_unrouted};
 
 const COMMAND_SETS: [(&str, &[&str]); 3] = [
     ("repository", registry::repository::NAMES),
     ("machine", registry::machine::NAMES),
     ("app", registry::app::NAMES),
 ];
-
-const ROUTED_BY: &str = "path";
-
-const INSIDE_THE_REPOSITORY: [&str; 3] = ["file_path", "file_paths", "old_path"];
-
-/// Parameters that name the repository a command acts on as the window names it. The
-/// routing leaves each as the window wrote it, on purpose: the command writes the name
-/// into what it answers, and the window says it back to its own Trunk, which reads the
-/// machine out of it.
-const AS_THE_WINDOW_NAMES_IT: [&str; 1] = ["asset_repo"];
-
-const PLACE_WORDS: [&str; 2] = ["path", "repo"];
-
-fn left_unrouted(command: &Declared) -> Vec<String> {
-    let names = || {
-        command
-            .parameters
-            .iter()
-            .map(|parameter| parameter.name.as_str())
-    };
-    let routed = names().any(|parameter| parameter == ROUTED_BY);
-    let unread = names().filter(|parameter| {
-        let names_a_place = PLACE_WORDS.iter().any(|word| parameter.contains(word));
-        let read = *parameter == ROUTED_BY
-            || INSIDE_THE_REPOSITORY.contains(parameter)
-            || AS_THE_WINDOW_NAMES_IT.contains(parameter);
-        names_a_place && !read
-    });
-
-    (!routed)
-        .then(|| format!("{} takes no `{ROUTED_BY}`", command.name))
-        .into_iter()
-        .chain(unread.map(|parameter| format!("{} takes `{parameter}`", command.name)))
-        .collect()
-}
-
-const DISPATCHERS: [(&str, &str); 2] = [
-    ("commands/registry.rs", "handle"),
-    ("commands/registry.rs", "served"),
-];
-
-fn commands_dispatched_by_hand() -> Vec<(String, String)> {
-    sources()
-        .into_iter()
-        .flat_map(|(file, source)| {
-            functions_given_the_invoke(&source)
-                .into_iter()
-                .map(move |name| (file.clone(), name))
-        })
-        .filter(|(file, name)| !DISPATCHERS.contains(&(file.as_str(), name.as_str())))
-        .collect()
-}
 
 #[test]
 fn every_command_is_in_exactly_one_set() {

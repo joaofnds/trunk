@@ -1,17 +1,8 @@
-use std::path::Path;
+mod images;
 
 use crate::cli::fixtures::binary::{trunk, trunk_with_env};
 use crate::cli::fixtures::reviewed::Reviewed;
-
-fn appimage(dir: &Path) -> (std::path::PathBuf, std::path::PathBuf) {
-    let image = dir.join("Trunk.AppImage");
-    std::fs::write(&image, b"").unwrap();
-    let mount = Path::new(env!("CARGO_BIN_EXE_trunk"))
-        .parent()
-        .unwrap()
-        .to_path_buf();
-    (image, mount)
-}
+use images::appimage;
 
 #[test]
 fn guide_names_the_appimage_file_the_binary_runs_from() {

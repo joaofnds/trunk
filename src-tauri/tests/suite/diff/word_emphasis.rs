@@ -1,18 +1,9 @@
+mod emphasized;
+
 use trunk_git::diff::Origin;
-use trunk_lib::file_diff::DiffLine;
 
 use crate::diff::fixtures::edits::{assert_spans_cover, lines_of_edit};
-
-fn emphasized(lines: &[DiffLine]) -> Vec<(Origin, &str)> {
-    let mut words = Vec::new();
-    for line in lines {
-        for span in line.spans.iter().filter(|span| span.emphasized) {
-            let word = &line.content[span.start as usize..span.end as usize];
-            words.push((line.origin, word));
-        }
-    }
-    words
-}
+use emphasized::emphasized;
 
 #[test]
 fn a_changed_word_is_emphasized_on_both_sides() {

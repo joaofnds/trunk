@@ -1,84 +1,18 @@
-use std::path::Path;
-use std::sync::mpsc::{self, Receiver};
-use std::time::Duration;
+mod ignored_artifacts;
+mod published_graphs;
+mod watches;
 
-use tauri::{Listener, Manager};
+use std::path::Path;
+
 use trunk_git::status::{Entries, dirty_status_options};
 use trunk_git::test_repo::{DEADLINE, by, commit_index};
-use trunk_lib::activity::ActivityState;
-use trunk_lib::headless::{self, Headless};
 use trunk_lib::repo_changed::RepoChanged;
-use trunk_lib::repo_path::RepoPath;
-use trunk_lib::state::{GraphRebuild, OpenRepo, PublishedGraphs, RefVisibilityState};
-use trunk_lib::watcher::{WatcherState, watch_in_background};
 
-use crate::common::application::ApplicationHarness;
 use crate::common::changed_files::files_in;
 use crate::common::context::TestContext;
-
-/// How long a test waits for a watch to go live. macOS registers the watch through
-/// fseventsd, which takes tens of seconds while it is busy. It bounds a failure, never
-/// a pass.
-const WATCH_START_TIMEOUT: Duration = Duration::from_secs(90);
-
-fn watching() -> Headless {
-    ApplicationHarness::setup()
-        .with_watcher(WatcherState::default())
-        .boot()
-}
-
-fn named(path: &Path) -> RepoPath {
-    path.to_str().unwrap().into()
-}
-
-/// Watch `path` and return once the watch is live, which it reports by publishing the
-/// whole repository as changed. The watch starts past the test's setup writes, so they
-/// never reach a report as changes made after it.
-fn watch_live(events: &Receiver<String>, path: &Path, handle: tauri::AppHandle<headless::Runtime>) {
-    trunk_watch::settled::file_events_settled();
-    let repo = named(path);
-    watch_in_background(repo.clone(), handle).unwrap();
-    let payload = events
-        .recv_timeout(WATCH_START_TIMEOUT)
-        .expect("the watch reports the whole repository once it is live");
-    let emitted: RepoChanged = serde_json::from_str(&payload).unwrap();
-
-    assert_eq!(emitted, RepoChanged::whole_repo(repo));
-}
-
-fn repo_changed_events<R: tauri::Runtime>(handle: &tauri::AppHandle<R>) -> Receiver<String> {
-    let (tx, rx) = mpsc::channel();
-    handle.listen("repo-changed", move |event| {
-        let _ = tx.send(event.payload().to_owned());
-    });
-
-    rx
-}
-
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the wait bounds a failure over several events of a real watcher"
-)]
-fn await_event_naming(events: &Receiver<String>, relative_path: &str) -> RepoChanged {
-    let deadline = std::time::Instant::now() + DEADLINE;
-    let mut seen: Vec<Vec<String>> = Vec::new();
-
-    while let Some(remaining) = deadline.checked_duration_since(std::time::Instant::now()) {
-        let Ok(payload) = events.recv_timeout(remaining) else {
-            break;
-        };
-
-        let emitted: RepoChanged = serde_json::from_str(&payload).unwrap();
-
-        if files_in(&emitted).iter().any(|path| path == relative_path) {
-            return emitted;
-        }
-
-        seen.push(files_in(&emitted).to_vec());
-    }
-
-    panic!("no repo-changed event named {relative_path}; saw {seen:?}");
-}
+use ignored_artifacts::repo_with_an_ignored_artifact;
+use published_graphs::{capture_graph, graph_was_invalidated};
+use watches::{await_event_naming, deliver, named, repo_changed_events, watch_live, watching};
 
 #[test]
 fn watcher_names_the_repository_for_rapid_nested_writes() {
@@ -160,60 +94,6 @@ fn a_write_to_the_index_emits_a_repository_change_naming_it() {
 
     let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
     assert_eq!(files_in(&emitted), [".git/index"]);
-}
-
-fn capture_graph(app: &tauri::App<headless::Runtime>, path: &Path) {
-    let (cache, visibility) = (
-        app.state::<PublishedGraphs>(),
-        app.state::<RefVisibilityState>(),
-    );
-    let repo = OpenRepo::new(path.to_path_buf());
-    tauri::async_runtime::block_on(
-        GraphRebuild::new(
-            ActivityState::default().acquire().unwrap(),
-            &cache,
-            &visibility,
-        )
-        .rebuild(named(path), move || repo.read_graph()),
-    )
-    .unwrap();
-}
-
-fn graph_was_invalidated(app: &tauri::App<headless::Runtime>, path: &Path) -> bool {
-    let (cache, visibility) = (
-        app.state::<PublishedGraphs>(),
-        app.state::<RefVisibilityState>(),
-    );
-    tauri::async_runtime::block_on(
-        GraphRebuild::new(
-            ActivityState::default().acquire().unwrap(),
-            &cache,
-            &visibility,
-        )
-        .reconcile_refs(named(path), OpenRepo::new(path.to_path_buf())),
-    )
-    .unwrap()
-    .is_some()
-}
-
-fn deliver<const N: usize>(app: &tauri::App<headless::Runtime>, root: &Path, files: [&str; N]) {
-    tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
-        &named(root),
-        files.map(|file| root.join(file)),
-        app.handle(),
-    ))
-    .unwrap();
-}
-
-fn repo_with_an_ignored_artifact() -> TestContext {
-    let context = TestContext::builder()
-        .with_file("tracked.txt", "tracked")
-        .with_commit("initial")
-        .build();
-    std::fs::write(context.repo_path().join(".gitignore"), "artifacts/\n").unwrap();
-    std::fs::create_dir(context.repo_path().join("artifacts")).unwrap();
-    std::fs::write(context.repo_path().join("artifacts/probe.txt"), "ignored").unwrap();
-    context
 }
 
 #[test]

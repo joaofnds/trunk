@@ -1,13 +1,8 @@
+mod archives;
+
 use trunk_review::test_review::Comment;
 
-use crate::cli::fixtures::reviewed::Reviewed;
-
-fn archived() -> Reviewed {
-    let repo = Reviewed::new();
-    repo.archive();
-
-    repo
-}
+use archives::archived;
 
 #[test]
 fn list_leaves_out_an_archived_review() {

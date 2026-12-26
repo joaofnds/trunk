@@ -1,52 +1,13 @@
+mod renamed_files;
+
 use std::fmt::Write as _;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::diff::Origin;
-use trunk_git::status::{Change, ChangedFile};
+use trunk_git::status::Change;
 
 use crate::common::context::TestContext;
 use crate::diff::fixtures::commits::{head_and_parent, head_oid};
-
-fn renamed_with_one_edit() -> TestContext {
-    let original = (1..=20).fold(String::new(), |mut out, n| {
-        let _ = writeln!(out, "export const value{n} = {n};");
-        out
-    });
-    let edited = original.replace(
-        "export const value7 = 7;",
-        "export const value7 = 7 + offset;",
-    );
-
-    TestContext::builder()
-        .with_file("util.ts", &original)
-        .with_commit("add util.ts")
-        .with_removed_file("util.ts")
-        .with_file("math-util.ts", &edited)
-        .with_commit("ts: rename a file and edit one line")
-        .build()
-}
-
-fn renamed_without_an_edit() -> TestContext {
-    let content = (1..=20).fold(String::new(), |mut out, n| {
-        let _ = writeln!(out, "export const value{n} = {n};");
-        out
-    });
-
-    TestContext::builder()
-        .with_file("util.ts", &content)
-        .with_commit("add util.ts")
-        .with_removed_file("util.ts")
-        .with_file("renamed.ts", &content)
-        .with_commit("rename with no edit")
-        .build()
-}
-
-fn moved_to(path: &str) -> ChangedFile {
-    ChangedFile {
-        path: path.into(),
-        old_path: Some("util.ts".into()),
-        change: Change::Renamed,
-    }
-}
+use renamed_files::{moved_to, renamed_with_one_edit, renamed_without_an_edit};
 
 #[test]
 fn renamed_file_lists_as_one_entry_naming_both_paths() {

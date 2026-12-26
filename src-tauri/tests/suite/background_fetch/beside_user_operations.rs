@@ -1,9 +1,10 @@
-use serde_json::{Value, json};
+mod user_operations;
+
+use serde_json::Value;
 
 use crate::background_fetch::fixtures::harness::Harness;
 use crate::background_fetch::fixtures::remotes::{RemoteFixture, remote_outcome};
 
-const BACKGROUND_MS: u64 = 10_000;
 const USER_MS: u64 = 20_000;
 
 #[test]
@@ -25,25 +26,8 @@ fn a_background_check_leaves_what_the_user_fetched_last_in_fetch_head() {
 }
 
 mod after_the_user_fetches_from_a_remote_that_had_failed {
+    use super::user_operations::fetched_by_the_user;
     use super::*;
-
-    fn fetched_by_the_user() -> (RemoteFixture, Harness, Value) {
-        let fixture = RemoteFixture::new();
-        let repo = fixture.clone();
-        repo.remote_set_url("origin", &fixture.missing_address())
-            .unwrap();
-        let mut harness = Harness::setup();
-        harness.open(fixture.clone.path());
-        harness.set_time_ms(BACKGROUND_MS);
-        let failed = harness.fetch(fixture.clone.path());
-        assert_eq!(remote_outcome(&failed, "origin")["outcome"], "failed");
-        repo.remote_set_url("origin", fixture.address()).unwrap();
-        harness.set_time_ms(USER_MS);
-        let report = harness
-            .invoke("git_fetch", json!({ "path": fixture.path() }))
-            .unwrap();
-        (fixture, harness, report)
-    }
 
     #[test]
     fn the_failure_is_cleared() {
@@ -112,38 +96,8 @@ mod after_the_user_fetches_from_a_remote_that_had_failed {
 }
 
 mod after_the_user_pulls_while_another_remote_backs_off {
+    use super::user_operations::{Pulled, pulled};
     use super::*;
-
-    struct Pulled {
-        fixture: RemoteFixture,
-        harness: Harness,
-        before: Value,
-        report: Value,
-    }
-
-    fn pulled() -> Pulled {
-        let fixture = RemoteFixture::new();
-        fixture.add_missing_remote("z-failed");
-        let mut harness = Harness::setup();
-        harness.open(fixture.clone.path());
-        harness.set_time_ms(BACKGROUND_MS);
-        let before = harness.fetch(fixture.clone.path());
-        fixture.advance_main();
-        harness.set_time_ms(USER_MS);
-        let mut pulled = harness
-            .invoke(
-                "git_pull",
-                json!({ "path": fixture.path(), "strategy": "ff-only" }),
-            )
-            .unwrap();
-
-        Pulled {
-            fixture,
-            harness,
-            before,
-            report: pulled["fetched"].take(),
-        }
-    }
 
     #[test]
     fn the_pulled_remote_counts_as_checked() {

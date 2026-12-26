@@ -1,14 +1,8 @@
-use serde_json::{Value, json};
-use trunk_lib::watcher::WatcherState;
+mod refusals;
 
-use crate::common::application::invoke;
-use crate::host::fixtures::application::boot;
+use serde_json::json;
 
-fn refusal(command: &str, args: Value) -> Value {
-    let host = boot(WatcherState::disabled());
-
-    invoke(host.caller(), command, args).unwrap_err()["code"].clone()
-}
+use refusals::refusal;
 
 #[test]
 fn a_remote_command_reports_not_open_for_an_unregistered_repo() {

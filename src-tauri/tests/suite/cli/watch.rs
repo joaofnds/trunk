@@ -1,3 +1,5 @@
+mod replies;
+
 use serde_json::json;
 use trunk_git::commit_id::CommitId;
 use trunk_review::reviewdb::ids::ReplyId;
@@ -5,7 +7,6 @@ use trunk_review::reviewdb::{drafts, reviews, threads};
 use trunk_review::test_review::{Comment, lines_of};
 
 use crate::cli::fixtures::reviewed::Reviewed;
-use crate::cli::fixtures::watch_child::WatchChild;
 
 #[test]
 fn prints_the_id_of_the_review_that_changed() {
@@ -39,21 +40,8 @@ fn prints_the_id_once_for_two_changes_made_together() {
 }
 
 mod prints_nothing_when {
+    use super::replies::assert_two_replies_come_next;
     use super::*;
-
-    /// A line that should not have been printed lands before the line of the first reply, or
-    /// with it and so before the line of the second. Each is read before the next is written,
-    /// since the watch compares two writes at once when they come close together.
-    fn assert_two_replies_come_next(repo: &Reviewed, watch: &WatchChild) {
-        let replies = ["a visible reply", "and another"];
-
-        let printed = replies.map(|text| {
-            repo.printed_by(&["reply", repo.note.as_str(), text]);
-            watch.next_event()["text"].clone()
-        });
-
-        assert_eq!(printed, replies);
-    }
 
     #[test]
     fn a_comment_is_held() {

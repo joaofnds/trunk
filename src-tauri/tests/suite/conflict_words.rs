@@ -1,19 +1,8 @@
-use crate::shipped_code::shipped_files;
-use std::path::Path;
+mod searches;
 
-fn searches_for_a_conflict_in_text(source: &str) -> Vec<&str> {
-    source
-        .lines()
-        .filter(|line| {
-            let line = line.to_lowercase();
-            let searches = line.contains("contains(\"") || line.contains("includes(\"");
-            searches
-                && ["conflict", "could not apply", "automatic merge failed"]
-                    .iter()
-                    .any(|words| line.contains(words))
-        })
-        .collect()
-}
+use crate::shipped_code::shipped_files;
+use searches::searches_for_a_conflict_in_text;
+use std::path::Path;
 
 #[test]
 fn a_search_for_a_conflict_in_text_is_found() {

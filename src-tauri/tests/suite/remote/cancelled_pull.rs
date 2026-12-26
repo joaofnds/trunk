@@ -2,7 +2,7 @@ use trunk_git::error::Code;
 use trunk_lib::remote::PullStrategy;
 
 use crate::remote::fixtures::divergence::diverged_on_file_txt;
-use crate::remote::fixtures::repo::{read, write};
+use crate::remote::fixtures::repo::read;
 use crate::remote::fixtures::safety_copy::{
     blob_at, pull_safety_copy_tree, stash_names, the_kept_copy,
 };
@@ -12,7 +12,7 @@ use crate::remote::fixtures::script_barrier::ScriptBarrier;
 #[test]
 fn pull_cancelled_during_its_fetch_leaves_the_stash_list_and_the_tree_as_they_were() {
     let ctx = diverged_on_file_txt("true");
-    write(&ctx, "notes.txt", "uncommitted notes");
+    ctx.write("notes.txt", "uncommitted notes");
     let barrier = ScriptBarrier::new();
     barrier.hold_the_fetch(&ctx);
 
@@ -31,7 +31,7 @@ fn pull_cancelled_during_its_fetch_leaves_the_stash_list_and_the_tree_as_they_we
 #[test]
 fn pull_cancelled_after_git_took_its_autostash_keeps_the_copy() {
     let ctx = diverged_on_file_txt("true");
-    write(&ctx, "notes.txt", "uncommitted notes");
+    ctx.write("notes.txt", "uncommitted notes");
     let barrier = ScriptBarrier::new();
     barrier.write_script(&ctx.repo_path().join(".git/hooks/pre-rebase"), "");
 
@@ -55,7 +55,7 @@ fn pull_cancelled_after_git_took_its_autostash_keeps_the_copy() {
 #[test]
 fn aborting_what_a_cancelled_pull_left_puts_the_uncommitted_change_back() {
     let ctx = diverged_on_file_txt("true");
-    write(&ctx, "notes.txt", "uncommitted notes");
+    ctx.write("notes.txt", "uncommitted notes");
     let barrier = ScriptBarrier::new();
     barrier.write_script(&ctx.repo_path().join(".git/hooks/pre-rebase"), "");
     ctx.remote()

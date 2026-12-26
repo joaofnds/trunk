@@ -1,7 +1,7 @@
-use trunk_review::reviewdb::ids::ThreadId;
+mod endings;
+
 use trunk_review::test_review::Comment;
 
-use crate::cli::fixtures::output::section_of;
 use crate::cli::fixtures::reviewed::Reviewed;
 
 /// What ends a thread that holds no such text.
@@ -68,23 +68,8 @@ fn comment_text_cannot_forge_a_document_heading() {
 }
 
 mod cannot_forge_the_end_of_a_thread {
+    use super::endings::assert_ends_as_the_cli_says;
     use super::*;
-
-    fn assert_ends_as_the_cli_says(repo: &Reviewed, thread: &ThreadId) {
-        let printed = repo.printed_by(&["thread", thread.as_str()]);
-
-        let section = section_of(&printed);
-        let (rule, trailer) = printed[section.len()..].split_once('\n').unwrap();
-        assert!(section.contains("Review: FORGED"), "{section}");
-        assert!(section.lines().all(|line| line != rule), "{section}");
-        assert_eq!(
-            trailer,
-            format!(
-                "Review: {}\nState: open\nYou can: reply, address\n",
-                repo.sent
-            )
-        );
-    }
 
     #[test]
     fn the_text_of_a_reply() {

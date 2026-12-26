@@ -1,66 +1,14 @@
-use git2::{Oid, Repository};
-use serde_json::{Value, json};
-use std::path::PathBuf;
-use trunk_git::test_repo::by;
-use trunk_lib::repo_changed::{RepoChanged, WhatChanged};
-use trunk_lib::repo_path::RepoPath;
+mod shared_refs;
+mod worktrees;
 
-use crate::background_fetch::fixtures::graph::{has_ref, has_stash, head_oid, revision_of};
-use crate::background_fetch::fixtures::harness::Harness;
-use crate::background_fetch::fixtures::remotes::RemoteFixture;
+use serde_json::json;
 
-struct Worktrees {
-    clone: RemoteFixture,
-    linked: PathBuf,
-    _directory: tempfile::TempDir,
-}
-
-impl Worktrees {
-    fn new() -> Self {
-        let clone = RemoteFixture::new();
-        let directory = tempfile::tempdir().unwrap();
-        let linked = directory.path().join("linked");
-        let repo = clone.clone();
-        let topic = repo
-            .reference("refs/heads/topic", clone.existing, false, "fixture")
-            .unwrap();
-        repo.worktree(
-            "linked",
-            &linked,
-            Some(git2::WorktreeAddOptions::new().reference(Some(&topic))),
-        )
-        .unwrap();
-        Self {
-            clone,
-            linked,
-            _directory: directory,
-        }
-    }
-
-    fn opened(&self) -> Harness {
-        let mut harness = Harness::setup();
-        harness.open(self.clone.clone.path());
-        harness.open(&self.linked);
-        harness
-    }
-
-    fn linked(&self) -> Repository {
-        Repository::open(&self.linked).unwrap()
-    }
-}
+use crate::background_fetch::fixtures::graph::{has_ref, has_stash, head_oid};
+use worktrees::Worktrees;
 
 mod when_one_worktree_fetches_an_update_to_a_shared_ref {
+    use super::shared_refs::{laid_out, stash_a_change, told_of};
     use super::*;
-
-    fn told_of(repo: RepoPath, graph: &Value) -> RepoChanged {
-        RepoChanged {
-            repo,
-            change: WhatChanged::Refs {
-                revision: revision_of(graph),
-                worktree_context_changed: false,
-            },
-        }
-    }
 
     #[test]
     fn both_worktrees_are_told_once() {
@@ -153,49 +101,14 @@ mod when_one_worktree_fetches_an_update_to_a_shared_ref {
             laid_out(&mut worktrees.linked())["commits"]
         );
     }
-
-    fn stash_a_change(clone: &RemoteFixture) -> Oid {
-        std::fs::write(clone.clone.path().join("README.md"), "saved change").unwrap();
-        clone
-            .clone()
-            .stash_save(&by("T", 1_700_100_000), "Saved change", None)
-            .unwrap()
-    }
-
-    fn laid_out(repo: &mut Repository) -> Value {
-        let visibility = trunk_git::graph_input::RefVisibility::default();
-        let snapshot = trunk_git::graph::snapshot(repo, &visibility).unwrap();
-        serde_json::to_value(snapshot).unwrap()
-    }
 }
 
 mod when_origin_is_fetched_into_a_ref_private_to_each_worktree {
-    use super::*;
-
-    const PRIVATE_REF: &str = "refs/worktree/from-origin";
-
-    fn worktrees() -> Worktrees {
-        let worktrees = Worktrees::new();
-        worktrees
-            .clone
-            .clone()
-            .config()
-            .unwrap()
-            .set_str(
-                "remote.origin.fetch",
-                &format!("+refs/heads/main:{PRIVATE_REF}"),
-            )
-            .unwrap();
-        worktrees
-    }
-
-    fn private_ref(repo: &Repository) -> Option<Oid> {
-        repo.refname_to_id(PRIVATE_REF).ok()
-    }
+    use super::worktrees::{private_ref, worktrees_with_a_private_ref};
 
     #[test]
     fn a_fetch_leaves_the_other_worktree_alone() {
-        let worktrees = worktrees();
+        let worktrees = worktrees_with_a_private_ref();
         let harness = worktrees.opened();
         let update = worktrees.clone.advance_main();
 
@@ -208,7 +121,7 @@ mod when_origin_is_fetched_into_a_ref_private_to_each_worktree {
 
     #[test]
     fn the_other_worktree_fetches_its_own_copy() {
-        let worktrees = worktrees();
+        let worktrees = worktrees_with_a_private_ref();
         let harness = worktrees.opened();
         let update = worktrees.clone.advance_main();
         harness.fetch(worktrees.clone.clone.path());

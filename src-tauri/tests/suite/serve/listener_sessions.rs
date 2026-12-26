@@ -1,7 +1,8 @@
+mod branches;
+
 use serde_json::Value;
 use serde_json::json;
 
-use crate::common::context::TestContext;
 use crate::common::serve::answer::{Answer, refused};
 use crate::serve::fixtures::answers::neither_events_nor_beats;
 use crate::serve::fixtures::answers::strings;
@@ -9,18 +10,7 @@ use crate::serve::fixtures::held_commit::commit_held_by_a_hook;
 use crate::serve::fixtures::server::OWNER;
 use crate::serve::fixtures::server::harness;
 use crate::serve::fixtures::server::repository;
-
-fn a_repository_with_a_branch() -> TestContext {
-    TestContext::builder()
-        .with_file("a.txt", "a")
-        .with_commit("on main")
-        .with_branch("topic")
-        .checkout("topic")
-        .with_file("b.txt", "b")
-        .with_commit("on topic")
-        .checkout("main")
-        .build()
-}
+use branches::a_repository_with_a_branch;
 
 #[test]
 fn a_listener_told_to_end_says_so_in_its_last_exit() {

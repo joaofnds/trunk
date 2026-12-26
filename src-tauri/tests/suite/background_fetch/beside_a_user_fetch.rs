@@ -1,17 +1,10 @@
-use serde_json::{Value, json};
-use std::thread::{self, JoinHandle};
+mod user_fetches;
+
+use serde_json::json;
 
 use crate::background_fetch::fixtures::blocked_fetch::BlockedFetch;
 use crate::background_fetch::fixtures::remotes::RemoteFixture;
-use crate::common::application::invoke;
-
-fn user_fetch_behind(blocked: &BlockedFetch) -> JoinHandle<Result<Value, Value>> {
-    let caller = blocked.harness.caller();
-    let path = blocked.path().to_owned();
-    let user = thread::spawn(move || invoke(&caller, "git_fetch", json!({ "path": path })));
-    blocked.until_another_waits();
-    user
-}
+use user_fetches::user_fetch_behind;
 
 #[test]
 fn a_user_fetch_started_during_a_background_fetch_runs_once_it_ends() {
