@@ -10,7 +10,7 @@ use super::{
 use crate::repo_changed::REPO_CHANGED;
 use crate::state::REVIEWS_CHANGED;
 
-pub(super) fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send + Sync + 'static {
+fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send + Sync + 'static {
     let window = app.clone();
 
     move |notice| match notice {
@@ -18,6 +18,10 @@ pub(super) fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send 
         Notice::Reviews => REVIEWS_CHANGED.emit(&window, &None),
         Notice::Machine(link) => MACHINE_CONNECTION_CHANGED.emit(&window, &link),
     }
+}
+
+pub(crate) fn reconnect<R: Runtime>(app: &AppHandle<R>, machine: &str) {
+    app.state::<Machines>().reconnect(machine, telling(app));
 }
 
 /// The bytes the asset URL `url` names on another machine, and their type.

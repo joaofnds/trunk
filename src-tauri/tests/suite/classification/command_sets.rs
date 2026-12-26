@@ -91,6 +91,26 @@ fn every_command_is_in_exactly_one_set() {
 }
 
 #[test]
+fn every_command_is_declared_under_commands() {
+    let elsewhere: Vec<String> = command_sites()
+        .into_iter()
+        .map(|site| site.file)
+        .chain(
+            commands_dispatched_by_hand()
+                .into_iter()
+                .map(|(file, _)| file),
+        )
+        .filter(|file| !file.starts_with("commands/"))
+        .collect();
+
+    assert_eq!(
+        elsewhere,
+        Vec::<String>::new(),
+        "what the window can ask is looked for in src/commands, so move the handler there and leave what it calls"
+    );
+}
+
+#[test]
 fn every_command_dispatched_by_hand_is_in_exactly_one_set() {
     let misplaced: Vec<String> = commands_dispatched_by_hand()
         .iter()

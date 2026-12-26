@@ -1,7 +1,6 @@
 use serde::Serialize;
 use serde_json::{Map, Value};
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
 use super::not_answered::{NotAnswered, answer_to};
@@ -29,6 +28,21 @@ pub(crate) struct Repository {
 }
 
 impl Recent {
+    /// It waits for the connection, so it is called off the runtime.
+    #[must_use]
+    pub(crate) fn there<R: Runtime>(app: &AppHandle<R>, machine: &str) -> Self {
+        let asked = asked_and_answered(
+            app,
+            Question {
+                machine,
+                command: LISTS_RECENT,
+                arguments: Map::new(),
+            },
+        );
+
+        Self::answered(machine, asked)
+    }
+
     #[must_use]
     pub(crate) fn answered(machine: &str, asked: Result<Option<Answer>, Refused>) -> Self {
         answer_to(asked, |answer| Self::sharing(machine, &answer)).unwrap_or_else(Self::NotAnswered)
@@ -58,28 +72,6 @@ fn repository(machine: &str, entry: &Value) -> Option<Repository> {
         name: Name { machine, path }.checked()?,
         path: path.into(),
     })
-}
-
-#[tauri::command]
-pub(crate) async fn machine_recent_repositories<R: Runtime>(
-    activity: crate::activity::Activity,
-    app: AppHandle<R>,
-    machine: String,
-) -> Result<Recent, TrunkError> {
-    activity
-        .run_blocking(move || {
-            let asked = asked_and_answered(
-                &app,
-                Question {
-                    machine: &machine,
-                    command: LISTS_RECENT,
-                    arguments: Map::new(),
-                },
-            );
-
-            Ok(Recent::answered(&machine, asked))
-        })
-        .await
 }
 
 #[cfg(test)]

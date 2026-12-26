@@ -8,7 +8,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 use tauri::{
-    App, AppHandle, Manager, Runtime, State,
+    App, AppHandle, Manager, Runtime,
     menu::{CheckMenuItem, CheckMenuItemBuilder, Submenu, SubmenuBuilder},
 };
 use trunk_git::error::TrunkError;
@@ -93,12 +93,10 @@ impl Selection {
 #[derive(Default)]
 pub(crate) struct FileLabels(Mutex<Selection>);
 
-#[tauri::command]
-pub(crate) fn get_file_label_style(
-    _activity: crate::activity::Activity,
-    labels: State<'_, FileLabels>,
-) -> Style {
-    labels.0.lock().unwrap().current
+impl FileLabels {
+    pub(crate) fn style(&self) -> Style {
+        self.0.lock().unwrap().current
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -196,8 +194,7 @@ pub(crate) fn submenu<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
         let labels = app.state::<FileLabels>();
         let Ok(lease) = app.state::<ActivityState>().acquire_menu_save() else {
             // Undo the native item's automatic toggle when a quit or update has frozen changes.
-            let current = labels.0.lock().unwrap().current;
-            choices.mark(current);
+            choices.mark(labels.style());
             return;
         };
 

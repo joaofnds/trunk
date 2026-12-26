@@ -1,8 +1,7 @@
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
 
-use super::Machines;
-use super::window::telling;
+use crate::machines;
 
 #[tauri::command]
 pub(crate) async fn reconnect_machine<R: Runtime>(
@@ -12,7 +11,7 @@ pub(crate) async fn reconnect_machine<R: Runtime>(
 ) -> Result<(), TrunkError> {
     activity
         .run_blocking(move || {
-            app.state::<Machines>().reconnect(&machine, telling(&app));
+            machines::reconnect(&app, &machine);
             Ok(())
         })
         .await

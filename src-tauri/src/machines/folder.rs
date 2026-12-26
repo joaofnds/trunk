@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use tauri::{AppHandle, Runtime};
-use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
 use super::not_answered::{NotAnswered, answer_to};
@@ -53,6 +52,24 @@ struct Subfolder {
 }
 
 impl Folder {
+    /// The subfolders of `folder` on `machine`, each named as the window opens it, or why
+    /// it lists none. It connects as a repository there would, and opens none.
+    ///
+    /// It waits for the connection, so it is called off the runtime.
+    #[must_use]
+    pub(crate) fn there<R: Runtime>(app: &AppHandle<R>, machine: &str, folder: String) -> Self {
+        let asked = asked_and_answered(
+            app,
+            Question {
+                machine,
+                command: LISTS_A_FOLDER,
+                arguments: Map::from_iter([("folder".into(), Value::String(folder))]),
+            },
+        );
+
+        Self::answered(machine, asked)
+    }
+
     #[must_use]
     pub(crate) fn answered(machine: &str, asked: Result<Option<Answer>, Refused>) -> Self {
         answer_to(asked, |answer| Self::listed(machine, answer)).unwrap_or_else(Self::NotAnswered)
@@ -109,34 +126,6 @@ fn entry(folder: &Name<'_>, subfolder: &Value) -> Option<Entry> {
         hidden: subfolder.hidden,
         modified: subfolder.modified,
     })
-}
-
-/// The subfolders of `folder` on `machine`, each named as the window opens it, or why
-/// it lists none. It connects as a repository there would, and opens none.
-///
-/// It runs on the blocking pool, since it waits for the connection.
-#[tauri::command]
-pub(crate) async fn machine_folder<R: Runtime>(
-    activity: crate::activity::Activity,
-    app: AppHandle<R>,
-    machine: String,
-    folder: String,
-) -> Result<Folder, TrunkError> {
-    activity
-        .run_blocking(move || {
-            let arguments = Map::from_iter([("folder".into(), Value::String(folder))]);
-            let asked = asked_and_answered(
-                &app,
-                Question {
-                    machine: &machine,
-                    command: LISTS_A_FOLDER,
-                    arguments,
-                },
-            );
-
-            Ok(Folder::answered(&machine, asked))
-        })
-        .await
 }
 
 #[cfg(test)]

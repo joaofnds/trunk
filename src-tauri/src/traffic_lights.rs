@@ -23,29 +23,22 @@ impl TrafficLights {
     pub const fn disabled() -> Self {
         Self { enabled: false }
     }
+
+    pub(crate) const fn enabled(&self) -> bool {
+        self.enabled
+    }
 }
 
-#[tauri::command]
-pub(crate) fn set_traffic_light_zoom<R: tauri::Runtime>(
-    _activity: crate::activity::Activity,
-    window: tauri::WebviewWindow<R>,
-    zoom: f64,
-    traffic_lights: tauri::State<'_, TrafficLights>,
-) {
-    if !traffic_lights.enabled {
-        return;
+#[cfg(target_os = "macos")]
+pub(crate) fn set_zoom<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>, zoom: f64) {
+    macos::set_zoom(zoom);
+    if let Ok(ns_window) = window.ns_window() {
+        macos::reposition(ns_window);
     }
-
-    #[cfg(target_os = "macos")]
-    {
-        macos::set_zoom(zoom);
-        if let Ok(ns_window) = window.ns_window() {
-            macos::reposition(ns_window);
-        }
-    }
-    #[cfg(not(target_os = "macos"))]
-    let _ = (window, zoom);
 }
+
+#[cfg(not(target_os = "macos"))]
+pub(crate) const fn set_zoom<R: tauri::Runtime>(_window: &tauri::WebviewWindow<R>, _zoom: f64) {}
 
 #[cfg(target_os = "macos")]
 pub(crate) fn reposition_on<R: tauri::Runtime>(
