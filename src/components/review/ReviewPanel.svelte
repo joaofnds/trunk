@@ -46,8 +46,8 @@ import ReviewPlaceholder from "./ReviewPlaceholder.svelte";
 interface Props {
 	repoPath: string;
 	reviewComments: ReviewComments;
-	onJump: (thread: Thread) => void;
-	onJumpToCommit: (commitOid: string) => void;
+	onjump: (thread: Thread) => void;
+	onjumptocommit: (commitOid: string) => void;
 	oncommentonfile: () => void;
 	onopenfile: (filePath: string) => void;
 	headBranch: string | null;
@@ -68,8 +68,8 @@ interface Props {
 let {
 	repoPath,
 	reviewComments,
-	onJump,
-	onJumpToCommit,
+	onjump,
+	onjumptocommit,
 	oncommentonfile,
 	onopenfile,
 	headBranch,
@@ -206,7 +206,7 @@ function reportReadFailure(reason: unknown) {
 function jump(thread: Thread) {
 	cursor.place(thread);
 	focus.leaveForCode();
-	onJump(thread);
+	onjump(thread);
 }
 
 function openFile(group: ReviewGroup, file: ReviewFile) {
@@ -257,7 +257,7 @@ async function copyShown() {
 		{note}
 		{reviewComments}
 		{card}
-		onopencommit={onJumpToCommit}
+		onopencommit={onjumptocommit}
 		onopenfile={openFile}
 	/>
 {/snippet}

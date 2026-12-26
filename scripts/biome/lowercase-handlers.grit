@@ -1,0 +1,6 @@
+language js(typescript)
+
+TsPropertySignatureTypeMember(name = r"^on[A-Z]\w*$") as $handler where {
+	$handler <: within TsInterfaceDeclaration(id = r"^Props$"),
+	register_diagnostic(span = $handler, message = "A component names its handlers the way Svelte names an element's, in lowercase. Write onjump, not onJump.")
+}

@@ -30,7 +30,7 @@ function listOf(count: number) {
 		})),
 		minContentWidth: 0,
 		hasMore: false,
-		onLoadMore: () => Promise.resolve(),
+		onloadmore: () => Promise.resolve(),
 		onrangechange: () => {},
 	};
 }
@@ -130,7 +130,7 @@ describe("VirtualList loading more rows", () => {
 	it("asks once for a page however long it takes", async () => {
 		const pages = new Pages();
 		const { container } = render(VirtualList, {
-			props: { ...listOf(ROWS), hasMore: true, onLoadMore: pages.load },
+			props: { ...listOf(ROWS), hasMore: true, onloadmore: pages.load },
 		});
 
 		await scrollTo(container, END - ROW);
@@ -142,7 +142,7 @@ describe("VirtualList loading more rows", () => {
 	it("asks for nothing while the mounted rows are far from the end", async () => {
 		const pages = new Pages();
 		render(VirtualList, {
-			props: { ...listOf(ROWS), hasMore: true, onLoadMore: pages.load },
+			props: { ...listOf(ROWS), hasMore: true, onloadmore: pages.load },
 		});
 		await tick();
 
@@ -152,7 +152,7 @@ describe("VirtualList loading more rows", () => {
 	it("asks again once a page that still ends in sight has arrived", async () => {
 		const pages = new Pages();
 		const { rerender } = render(VirtualList, {
-			props: { ...listOf(10), hasMore: true, onLoadMore: pages.load },
+			props: { ...listOf(10), hasMore: true, onloadmore: pages.load },
 		});
 		await tick();
 
@@ -165,7 +165,7 @@ describe("VirtualList loading more rows", () => {
 	it("asks for nothing once every row is loaded", async () => {
 		const pages = new Pages();
 		const { container } = render(VirtualList, {
-			props: { ...listOf(ROWS), hasMore: false, onLoadMore: pages.load },
+			props: { ...listOf(ROWS), hasMore: false, onloadmore: pages.load },
 		});
 
 		await scrollTo(container, END);

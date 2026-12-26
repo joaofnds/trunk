@@ -18,7 +18,7 @@ interface Props {
 	>;
 	minContentWidth: number;
 	hasMore: boolean;
-	onLoadMore: () => Promise<void>;
+	onloadmore: () => Promise<void>;
 	/** The mounted rows, `end` exclusive. */
 	onrangechange: (start: number, end: number) => void;
 }
@@ -30,7 +30,7 @@ let {
 	overlay,
 	minContentWidth,
 	hasMore,
-	onLoadMore,
+	onloadmore,
 	onrangechange,
 }: Props = $props();
 
@@ -103,7 +103,7 @@ $effect(() => {
 	if (!nearsEnd || !hasMore || loadingMore) return;
 
 	loadingMore = true;
-	void onLoadMore().finally(() => {
+	void onloadmore().finally(() => {
 		loadingMore = false;
 	});
 });

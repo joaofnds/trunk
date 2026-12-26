@@ -23,7 +23,7 @@ describe("the lines a comment cites", () => {
 	it("open in their diff", async () => {
 		const jumps: string[] = [];
 		host.holds({ threads: [lineThread("c1", "jump me")] });
-		await host.open({ onJump: ({ id }) => jumps.push(id) });
+		await host.open({ onjump: ({ id }) => jumps.push(id) });
 
 		await fireEvent.click(linesButton());
 
@@ -140,7 +140,7 @@ describe("the bar of a commit", () => {
 
 	it("goes to the commit from its summary", async () => {
 		const jumps: string[] = [];
-		await host.open({ onJumpToCommit: (oid) => jumps.push(oid) });
+		await host.open({ onjumptocommit: (oid) => jumps.push(oid) });
 
 		await fireEvent.click(screen.getByLabelText("Jump to commit aaaaaaa"));
 

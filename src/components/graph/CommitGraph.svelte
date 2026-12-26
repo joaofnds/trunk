@@ -405,7 +405,7 @@ $effect(() => {
 				bind:this={listRef}
 				items={pages.rows}
 				bind:rowHeight={scroller.rowHeight}
-				onLoadMore={() => pages.loadNext()}
+				onloadmore={() => pages.loadNext()}
 				onrangechange={(start, end) => stats.render(start, end)}
 				hasMore={pages.hasMore}
 				overlay={graphOverlay}

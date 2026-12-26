@@ -190,7 +190,7 @@ describe("Enter", () => {
 	});
 
 	async function open(): Promise<void> {
-		await host.open({ onJump: ({ id }) => jumps.push(id) });
+		await host.open({ onjump: ({ id }) => jumps.push(id) });
 	}
 
 	it("opens the focused thread's code", async () => {

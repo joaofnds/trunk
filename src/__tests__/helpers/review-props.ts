@@ -18,8 +18,8 @@ export function reviewPanelProps(
 
 	return {
 		repoPath: "/repo",
-		onJump: () => {},
-		onJumpToCommit: () => {},
+		onjump: () => {},
+		onjumptocommit: () => {},
 		oncommentonfile: () => {},
 		onopenfile: () => {},
 		threadFilter: ALL_THREADS,

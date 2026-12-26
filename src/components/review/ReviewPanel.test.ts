@@ -265,7 +265,7 @@ describe("the files of a commit", () => {
 			})
 			.build();
 		host.holds({ threads: [lineThread("later", "later"), topmost] });
-		await host.open({ onJump: ({ id }) => jumps.push(id) });
+		await host.open({ onjump: ({ id }) => jumps.push(id) });
 		const heading = screen.getByRole("button", { name: "Open src/main.ts" });
 
 		await fireEvent.click(heading);

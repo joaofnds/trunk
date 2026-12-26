@@ -1,0 +1,14 @@
+<script lang="ts">
+interface Props {
+	onjump: () => void;
+	onJumpToCommit: (oid: string) => void; // camel case
+	onLoadMore?: () => void; // camel case
+	onto: string;
+}
+
+interface Watcher {
+	readonly onError: () => void;
+}
+
+const { onjump, onJumpToCommit, onLoadMore, onto }: Props = $props();
+</script>

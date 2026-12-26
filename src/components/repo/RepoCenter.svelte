@@ -86,8 +86,8 @@ const wip: WipRowView = {
 							}}
 							editorSessionForThread={review.panelEditor}
 							editorNoteSessionFor={review.noteEditor}
-							onJump={(thread) => reviewJumps.toThread(thread)}
-							onJumpToCommit={workspace.followCommit}
+							onjump={(thread) => reviewJumps.toThread(thread)}
+							onjumptocommit={workspace.followCommit}
 							oncommentonfile={() => void workspace.finder.open("comment")}
 							onopenfile={(path) => void files.current(pathKey(path))}
 							headBranch={workspace.refs.headBranch}
