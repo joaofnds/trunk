@@ -16,25 +16,23 @@ interface Props {
 	onjump: (oid: string) => void;
 }
 
+const BAND = "shrink-0 px-3 py-2 shadow-hairline";
+
 const { commitDetail, history, panels, detailContext, onjump }: Props =
 	$props();
 
 const listed = $derived(history.changedFiles);
+const failure = $derived(listed?.status === "failed" ? listed.message : null);
 const files = $derived(listed?.status === "ready" ? listed.files : []);
 </script>
 
-{#if listed?.status === "failed"}
-	<div class="shrink-0 px-3 py-2 shadow-hairline">
-		<StatusLine tone="fault">
-			Could not list the commit's files: {listed.message}
-			{#snippet action()}
-				<Button size="sm" onclick={() => void history.retryChangedFiles()}
-					>Retry</Button
-				>
-			{/snippet}
-		</StatusLine>
-	</div>
-{/if}
+<div class={[failure !== null && BAND]}>
+	<StatusLine
+		tone={failure === null ? undefined : "fault"}
+		children={failure === null ? undefined : unlisted}
+		action={failure === null ? undefined : retry}
+	/>
+</div>
 {#if commitDetail}
 	<LazyView load={panels.CommitDetail} label="version's commit">
 		{#snippet children(CommitDetail)}
@@ -52,3 +50,13 @@ const files = $derived(listed?.status === "ready" ? listed.files : []);
 		{/snippet}
 	</LazyView>
 {/if}
+
+{#snippet unlisted()}
+	Could not list the commit's files: {failure}
+{/snippet}
+
+{#snippet retry()}
+	<Button size="sm" onclick={() => void history.retryChangedFiles()}
+		>Retry</Button
+	>
+{/snippet}

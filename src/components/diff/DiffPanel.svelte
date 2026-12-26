@@ -478,9 +478,7 @@ function changeFile(action: StagingAction) {
 		{onclose}
 		{backLabel}
 	/>
-	{#if authors.credit}
-		<span class="sr-only" aria-live="polite">{authors.credit.news}</span>
-	{/if}
+	<span class="sr-only" aria-live="polite">{authors.credit?.news}</span>
 	<DiffViewer
 		bind:this={viewer}
 		activeMatch={find?.currentMatch() ?? null}

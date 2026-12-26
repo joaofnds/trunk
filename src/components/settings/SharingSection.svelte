@@ -34,7 +34,7 @@ const off = $derived(current?.kind === "off" && underway === null);
 const says: SharingStanding | null = $derived.by(() => {
 	if (trouble) return failed(trouble);
 
-	if (current === null || off) return null;
+	if (off) return null;
 
 	return standing(current, underway);
 });
@@ -111,18 +111,8 @@ function take(fix: SharingFix) {
 	{WHAT_SHARING_DOES}
 {/snippet}
 
-{#if current === null}
-	{#if says}
-		{@render status()}
-	{:else}
-		<p role="status" class="text-callout text-text-muted"
-			>Reading how sharing stands…</p
-		>
-	{/if}
-{:else if current.kind === "other-system"}
-	<p role="status" class="text-callout text-text-muted"
-		>{standing(current, null).sentence}</p
-	>
+{#if current === null || current.kind === "other-system"}
+	{@render status()}
 {:else}
 	{@const on = switchedOn(current)}
 	<div class="flex flex-col gap-4">

@@ -132,6 +132,32 @@ describe("update panel", () => {
 		).toHaveProperty("value", 50);
 	});
 
+	it("says each step in the status region it already had", async () => {
+		const view = mount();
+		const region = screen.getByRole("status");
+		expect(region).toBeEmptyDOMElement();
+
+		await view.rerender({ status: { ...ready, phase: "checking" } });
+
+		expect(screen.getByRole("status")).toBe(region);
+		expect(region).toHaveTextContent("Checking for updates…");
+	});
+
+	it("leaves the percentage out of what is read aloud, since each one would be", () => {
+		mount({ ...ready, phase: "downloading", downloaded: 50 });
+
+		expect(screen.getByRole("status")).toHaveTextContent(/^Downloading…$/);
+		expect(screen.getByText("50%")).toBeVisible();
+	});
+
+	it("keeps the restart it asks about while a check runs", () => {
+		mount({ ...ready, phase: "checking" }, false, "2.0.0");
+
+		expect(
+			screen.getByRole("heading", { name: "Restart and install 2.0.0?" }),
+		).toBeVisible();
+	});
+
 	it("cancels a download from its progress panel", async () => {
 		const { calls } = mount({ ...ready, phase: "downloading", downloaded: 50 });
 

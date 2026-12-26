@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
 import { onMount, type Snippet } from "svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
+import ListMessage from "../lib/ui/ListMessage.svelte";
 import ListOption from "../lib/ui/ListOption.svelte";
 import TextField from "../lib/ui/TextField.svelte";
 import { distanceInto, rowsWithin } from "../lib/uniform-rows.js";
@@ -252,16 +253,15 @@ function handleScroll(e: Event & { currentTarget: HTMLDivElement }) {
 			style:height={`${(matches.length - shown.end) * rowHeight}px`}
 		></div>
 	</div>
-	{#if matches.length === 0}
-		<div
-			id={statusId}
-			role="status"
-			class="p-3 text-callout leading-normal text-text-muted"
-		>
-			{empty}
-		</div>
-	{/if}
+	<ListMessage
+		id={statusId}
+		children={matches.length === 0 ? nothingFound : undefined}
+	/>
 </Dialog>
+
+{#snippet nothingFound()}
+	{empty}
+{/snippet}
 
 <style>
 .finder-row-probe,

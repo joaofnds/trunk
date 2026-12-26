@@ -14,6 +14,7 @@ import type { RecentRepo } from "../../lib/picker/recent-repos.js";
 import type { LoadedPreference } from "../../lib/settings/loaded-preference.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
+import ListMessage from "../../lib/ui/ListMessage.svelte";
 import TextField from "../../lib/ui/TextField.svelte";
 import PickerKeys from "./PickerKeys.svelte";
 import PickerList, { optionId } from "./PickerList.svelte";
@@ -44,6 +45,12 @@ const picker = new RecentPicker(getMinuteClock(), {
 });
 const shown = $derived(picker.shown);
 const listed = $derived(!picker.loading && picker.items.length > 0);
+const nothingMatches = $derived(
+	!picker.loading &&
+		picker.items.length === 0 &&
+		!picker.failure &&
+		!(shown.kind === "all" && picker.noRecents),
+);
 const highlighted = $derived(picker.choices.at(picker.highlighted));
 const backTo = $derived(
 	shown.kind === "folder"
@@ -118,14 +125,11 @@ function handleKeydown(e: KeyboardEvent) {
 			</div>
 		{/if}
 	</div>
-	<div role="status" class="text-callout text-text-subtle">
-		{#if openingName}
-			<p class="truncate px-3 py-2">Opening {openingName}…</p>
-		{/if}
-		{#if picker.failure}
-			<p class="px-3 py-2">{picker.failure}</p>
-		{/if}
-	</div>
+	<ListMessage
+		children={openingName || picker.failure || nothingMatches
+			? standing
+			: undefined}
+	/>
 
 	{#if !picker.loading}
 		{#if shown.kind === "all" && picker.noRecents}
@@ -134,10 +138,6 @@ function handleKeydown(e: KeyboardEvent) {
 				<Button variant="primary" size="lg" onclick={() => onpick()}>
 					Open Repository
 				</Button>
-			</div>
-		{:else if picker.items.length === 0 && !picker.failure}
-			<div class="px-4 py-6 text-body text-center text-text-muted">
-				No matches
 			</div>
 		{/if}
 		{#if listed}
@@ -148,3 +148,14 @@ function handleKeydown(e: KeyboardEvent) {
 		{/if}
 	{/if}
 </Dialog>
+
+{#snippet standing()}
+	{#if openingName}
+		<p class="truncate">Opening {openingName}…</p>
+	{/if}
+	{#if picker.failure}
+		<p>{picker.failure}</p>
+	{:else if nothingMatches}
+		<p>No matches</p>
+	{/if}
+{/snippet}

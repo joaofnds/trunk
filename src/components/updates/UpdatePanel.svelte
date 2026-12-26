@@ -3,7 +3,7 @@ import type { UpdateStatus } from "../../lib/command-replies.js";
 import Button from "../../lib/ui/Button.svelte";
 import Popover from "../../lib/ui/Popover.svelte";
 import Progress from "../../lib/ui/Progress.svelte";
-import StatusDot from "../../lib/ui/StatusDot.svelte";
+import StatusLine from "../../lib/ui/StatusLine.svelte";
 import { RELEASES, releaseUrl } from "../../lib/updates/updates.js";
 
 interface Props {
@@ -49,6 +49,26 @@ const percent = $derived(
 		? Math.min(100, Math.round((status.downloaded / status.total) * 100))
 		: null,
 );
+const message = $derived(
+	status?.message && status.message !== error ? status.message : null,
+);
+const step = $derived.by(() => {
+	if (recovery) return null;
+
+	if (waiting) return "Trunk will restart when the current work finishes.";
+
+	if (frozen) {
+		return status?.phase === "installing"
+			? "Installing and restarting…"
+			: "Saving drafts and preparing to restart…";
+	}
+
+	if (confirmVersion) return null;
+
+	if (status?.phase === "checking") return "Checking for updates…";
+
+	return downloading ? "Downloading…" : null;
+});
 type Action = "retry" | "confirm" | "download" | "check";
 let pressed = $state<Action | null>(null);
 $effect(() => {
@@ -106,109 +126,31 @@ $effect(() => {
 				>{retry.label}</Button
 			>
 		{/if}
-		{#if status?.message && status.message !== error}
-			<p role="status" class="break-words">{status.message}</p>
-		{/if}
+		<StatusLine
+			tone={step ? "busy" : undefined}
+			children={(step ?? message) ? news : undefined}
+		/>
 		{#if recovery}
 			<p class="text-text-muted"
 				>The version you had before may still open it. Keep your application
 				data if you reinstall.</p
 			>
 		{:else if waiting}
-			<p role="status">Trunk will restart when the current work finishes.</p>
 			<div class="flex justify-end">
 				<Button size="sm" onclick={onwaitcancel}>Cancel restart</Button>
 			</div>
-		{:else if frozen}
-			<p role="status"
-				>{status?.phase === "installing"
-					? "Installing and restarting…"
-					: "Saving drafts and preparing to restart…"}</p
-			>
-		{:else if confirmVersion}
-			<h4 class="font-medium">Restart and install {confirmVersion}?</h4>
-			<p class="text-text-muted"
-				>Trunk will save your supported drafts and restart once the work in
-				progress finishes.</p
-			>
-			<div class="flex flex-wrap justify-end gap-2">
-				<Button size="sm" onclick={onconfirmcancel}>Cancel</Button>
-				<Button
-					size="sm"
-					variant="primary"
-					busy={running === "confirm"}
-					disabled={held("confirm")}
-					onclick={() => press("confirm", confirm)}
-					>Restart and install {confirmVersion}</Button
-				>
-			</div>
-		{:else if !status}
-			<p class="text-text-muted">Update status unavailable</p>
-		{:else if status.phase === "checking"}
-			<p role="status">Checking for updates…</p>
-		{:else if manual}
-			{#if status.phase === "available" && status.version}
-				<p class="text-text-muted">Version {status.version} is available.</p>
-				<Button
-					size="sm"
-					busy={running === "download"}
-					disabled={held("download")}
-					onclick={() => press("download", download)}
-					>Download update</Button
-				>
-			{:else}
-				<p class="text-text-muted"
-					>Installed version {status.current_version}</p
-				>
-			{/if}
-			<p class="text-text-muted"
-				>Install the release from GitHub, or use Homebrew or the package manager
-				that installed this copy.</p
-			>
-			<Button
-				size="sm"
-				busy={running === "check"}
-				disabled={held("check")}
-				onclick={() => press("check", oncheck)}
-				>Check for updates</Button
-			>
 		{:else if downloading}
-			<p role="status" class="flex items-center gap-2">
-				{#if percent === null}
-					<StatusDot tone="busy" />
-				{/if}
-				Downloading{percent === null ? "…" : `: ${percent}%`}
-			</p>
 			{#if percent !== null}
-				<Progress value={percent} label="Update download" />
+				<div class="flex items-center gap-2">
+					<Progress value={percent} label="Update download" />
+					<span class="shrink-0 text-callout tabular-nums text-text-muted"
+						>{percent}%</span
+					>
+				</div>
 			{/if}
 			<Button size="sm" onclick={oncancel}>Cancel download</Button>
-		{:else if status.phase === "ready" && status.version}
-			<p class="text-text-muted">Update ready. Restart Trunk to install it.</p>
-			<Button
-				size="sm"
-				disabled={busy}
-				onclick={() => status?.version && onrestart(status.version)}
-				>Restart Trunk</Button
-			>
-		{:else if status.phase === "available" && status.version}
-			<p class="text-text-muted">An update is available.</p>
-			<Button
-				size="sm"
-				busy={running === "download"}
-				disabled={held("download")}
-				onclick={() => press("download", download)}
-				>Download {status.version}</Button
-			>
-		{:else}
-			<p class="text-text-muted">Installed version {status.current_version}</p>
-			<Button
-				size="sm"
-				busy={running === "check"}
-				disabled={held("check")}
-				onclick={() => press("check", oncheck)}
-				>Check for updates</Button
-			>
+		{:else if step === null}
+			{@render choices()}
 		{/if}
 		{#if !frozen || recovery}
 			<div class="flex items-center justify-between gap-3">
@@ -226,3 +168,80 @@ $effect(() => {
 		{/if}
 	</Popover>
 </section>
+
+{#snippet news()}
+	{step ?? message}
+{/snippet}
+
+{#snippet choices()}
+	{#if confirmVersion}
+		<h4 class="font-medium">Restart and install {confirmVersion}?</h4>
+		<p class="text-text-muted"
+			>Trunk will save your supported drafts and restart once the work in
+			progress finishes.</p
+		>
+		<div class="flex flex-wrap justify-end gap-2">
+			<Button size="sm" onclick={onconfirmcancel}>Cancel</Button>
+			<Button
+				size="sm"
+				variant="primary"
+				busy={running === "confirm"}
+				disabled={held("confirm")}
+				onclick={() => press("confirm", confirm)}
+				>Restart and install {confirmVersion}</Button
+			>
+		</div>
+	{:else if !status}
+		<p class="text-text-muted">Update status unavailable</p>
+	{:else if manual}
+		{#if status.phase === "available" && status.version}
+			<p class="text-text-muted">Version {status.version} is available.</p>
+			<Button
+				size="sm"
+				busy={running === "download"}
+				disabled={held("download")}
+				onclick={() => press("download", download)}
+				>Download update</Button
+			>
+		{:else}
+			<p class="text-text-muted">Installed version {status.current_version}</p>
+		{/if}
+		<p class="text-text-muted"
+			>Install the release from GitHub, or use Homebrew or the package manager
+			that installed this copy.</p
+		>
+		<Button
+			size="sm"
+			busy={running === "check"}
+			disabled={held("check")}
+			onclick={() => press("check", oncheck)}
+			>Check for updates</Button
+		>
+	{:else if status.phase === "ready" && status.version}
+		<p class="text-text-muted">Update ready. Restart Trunk to install it.</p>
+		<Button
+			size="sm"
+			disabled={busy}
+			onclick={() => status?.version && onrestart(status.version)}
+			>Restart Trunk</Button
+		>
+	{:else if status.phase === "available" && status.version}
+		<p class="text-text-muted">An update is available.</p>
+		<Button
+			size="sm"
+			busy={running === "download"}
+			disabled={held("download")}
+			onclick={() => press("download", download)}
+			>Download {status.version}</Button
+		>
+	{:else}
+		<p class="text-text-muted">Installed version {status.current_version}</p>
+		<Button
+			size="sm"
+			busy={running === "check"}
+			disabled={held("check")}
+			onclick={() => press("check", oncheck)}
+			>Check for updates</Button
+		>
+	{/if}
+{/snippet}

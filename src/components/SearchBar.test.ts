@@ -69,6 +69,13 @@ describe(SearchBar, () => {
 			expect(screen.getByText("0 matches")).toBeInTheDocument();
 		});
 
+		it("has the region it is read from before there is one", () => {
+			showSearchBar();
+
+			const region = searchBar().querySelector("[aria-live=polite]");
+			expect(region?.textContent).toBe("");
+		});
+
 		it("waits for the query's answer", () => {
 			showSearchBar({ query: "xyz", searching: true });
 

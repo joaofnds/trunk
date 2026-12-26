@@ -64,9 +64,11 @@ export function failed(trouble: Trouble): SharingStanding {
 }
 
 export function standing(
-	state: SharingState,
+	state: SharingState | null,
 	underway: SharingStep | null,
 ): SharingStanding {
+	if (state === null) return says("busy", "Reading how sharing stands…");
+
 	if (underway === "turn-on") return says("busy", "Turning on…");
 
 	if (underway === "turn-off") return says("busy", "Turning off…");

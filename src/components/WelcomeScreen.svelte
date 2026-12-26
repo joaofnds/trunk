@@ -97,25 +97,16 @@ async function handleRemoveRecent(path: string) {
 				</div>
 			{/if}
 
-			<div class="grid w-full" bind:this={openRow}>
+			<div class="grid w-full gap-4" bind:this={openRow}>
 				<Button variant="primary" size="lg" onclick={() => onopen()}>
 					Open Repository
 				</Button>
+				<StatusLine
+					tone={opening ? "busy" : undefined}
+					children={opening ? underWay : undefined}
+					action={opening?.machine ? cancel : undefined}
+				/>
 			</div>
-			{#if opening?.machine}
-				<div class="w-full">
-					<StatusLine tone="busy">
-						Connecting to {opening.machine}…
-						{#snippet action()}
-							<Button size="sm" onclick={cancelOpening}>Cancel</Button>
-						{/snippet}
-					</StatusLine>
-				</div>
-			{:else if opening}
-				<p role="status" class="text-callout text-text-muted"
-					>Opening repository…</p
-				>
-			{/if}
 		</div>
 
 		{#if recents.length > 0}
@@ -164,3 +155,13 @@ async function handleRemoveRecent(path: string) {
 		{/if}
 	</div>
 </div>
+
+{#snippet underWay()}
+	{opening?.machine
+		? `Connecting to ${opening.machine}…`
+		: "Opening repository…"}
+{/snippet}
+
+{#snippet cancel()}
+	<Button size="sm" onclick={cancelOpening}>Cancel</Button>
+{/snippet}

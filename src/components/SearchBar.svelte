@@ -37,6 +37,14 @@ let {
 	onclose,
 }: Props = $props();
 
+const count = $derived.by(() => {
+	if (query.length === 0 || searching) return "";
+
+	return totalMatches > 0
+		? `${currentIndex + 1} of ${totalMatches}`
+		: "0 matches";
+});
+
 function handleKeydown(e: KeyboardEvent) {
 	if (e.defaultPrevented) return;
 
@@ -104,18 +112,13 @@ function autofocus(node: HTMLElement) {
 	</label>
 
 	<div class="ml-auto flex items-center gap-1">
-		{#if query.length > 0 && !searching}
-			<span
-				aria-live="polite"
-				class="mx-1 shrink-0 text-small tabular-nums text-text-muted whitespace-nowrap"
-			>
-				{#if totalMatches > 0}
-					{`${currentIndex + 1} of ${totalMatches}`}
-				{:else}
-					0 matches
-				{/if}
-			</span>
-		{/if}
+		<span
+			aria-live="polite"
+			class={count
+				? "mx-1 shrink-0 text-small tabular-nums text-text-muted whitespace-nowrap"
+				: "sr-only"}
+			>{count}</span
+		>
 
 		<div class="flex gap-1 me-1">
 			<Button

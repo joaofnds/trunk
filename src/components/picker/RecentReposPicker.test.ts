@@ -121,6 +121,16 @@ describe(RecentReposPicker, () => {
 			expect(optionNames()).toEqual(["api"]);
 		});
 
+		it("say aloud when none match the search", async () => {
+			await ShownPicker.show();
+			const region = screen.getByRole("status");
+
+			await searchFor(RECENT_SEARCH, "zzz");
+
+			expect(screen.getByRole("status")).toBe(region);
+			expect(region).toHaveTextContent("No matches");
+		});
+
 		it("mark the letters the search matches in their name and path", async () => {
 			await ShownPicker.show();
 

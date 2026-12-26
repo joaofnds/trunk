@@ -10,6 +10,7 @@ import { isEmpty, matching } from "../../lib/refs/ref-list.js";
 import type { RepoRefs } from "../../lib/refs/repo-refs.svelte.js";
 import { SidebarRefActions } from "../../lib/refs/sidebar-ref-actions.svelte.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
+import ListMessage from "../../lib/ui/ListMessage.svelte";
 import TextField from "../../lib/ui/TextField.svelte";
 import InputDialog from "../InputDialog.svelte";
 import LocalBranches from "./LocalBranches.svelte";
@@ -68,6 +69,9 @@ const actions = new SidebarRefActions(path, {
 
 const all = $derived(refs.list);
 const shown = $derived(search ? matching(all, search) : all);
+const nothingMatches = $derived(
+	search !== "" && refs.known && !refs.loading && isEmpty(shown),
+);
 
 function goTo(refNameOrOid: string) {
 	onrefnavigate(refNameOrOid);
@@ -147,11 +151,7 @@ function submitForm(
 			{hidden}
 			ongoto={goTo}
 		/>
-		{#if search && refs.known && !refs.loading && isEmpty(shown)}
-			<p class="px-3 py-2 text-callout text-text-muted" role="status">
-				No matching refs or stashes
-			</p>
-		{/if}
+		<ListMessage children={nothingMatches ? noMatches : undefined} />
 	</div>
 
 	{#if actions.form}
@@ -165,3 +165,7 @@ function submitForm(
 		/>
 	{/if}
 </aside>
+
+{#snippet noMatches()}
+	No matching refs or stashes
+{/snippet}
