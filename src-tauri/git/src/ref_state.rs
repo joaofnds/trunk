@@ -1,4 +1,5 @@
 use crate::error::{Code, TrunkError};
+use crate::graph::grafts::Grafts;
 use crate::setting;
 use git2::ErrorCode;
 
@@ -9,14 +10,14 @@ pub struct RefState {
     fetch_refspecs: Vec<ConfigEntry>,
     stashes: Vec<git2::Oid>,
     head: Option<RefIdentity>,
-    shallow: Option<Vec<u8>>,
-    grafts: Option<Vec<u8>>,
+    grafts: Grafts,
 }
 
 impl RefState {
     /// # Errors
     ///
-    /// Returns repository reference, configuration or reflog errors.
+    /// Returns repository reference, configuration or reflog errors, and `graph_metadata`
+    /// when a graft file will not read.
     pub fn read(repo: &git2::Repository) -> Result<Self, TrunkError> {
         let config = repo.config()?.snapshot()?;
         let mut upstreams = entries(&config, "branch.*", &["remote", "merge"])?;
@@ -32,9 +33,8 @@ impl RefState {
             fetch_refspecs,
             stashes: stashes(repo)?,
             head: head(repo)?,
-            // Follow libgit2: shallow belongs to gitdir, grafts to the common info directory.
-            shallow: metadata_identity(&repo.path().join("shallow"))?,
-            grafts: metadata_identity(&repo.commondir().join("info/grafts"))?,
+            grafts: Grafts::read(repo)
+                .map_err(|error| TrunkError::new(Code::GraphMetadata, error.to_string()))?,
         })
     }
 
@@ -134,14 +134,6 @@ fn entries(
     })?;
 
     Ok(found)
-}
-
-fn metadata_identity(path: &std::path::Path) -> Result<Option<Vec<u8>>, TrunkError> {
-    match std::fs::read(path) {
-        Ok(contents) => Ok(Some(contents)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(TrunkError::new(Code::GraphMetadata, error.to_string())),
-    }
 }
 
 #[cfg(test)]

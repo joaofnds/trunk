@@ -3,6 +3,8 @@ use tempfile::TempDir;
 
 use super::RefState;
 use crate::test_repo::{add_to_config, commit_files, fixture, head_commit};
+#[cfg(unix)]
+use crate::test_repo::{give_next_reader, make_unsized};
 
 #[test]
 fn an_upstream_fetch_mapping_change_invalidates_captured_inputs() {
@@ -71,6 +73,23 @@ fn reading_a_repository_without_a_stash_writes_no_stash_log_into_it() {
     RefState::read(&repo).unwrap();
 
     assert!(!repo.path().join("logs/refs/stash").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_graft_file_is_read_no_further_than_the_size_it_reports() {
+    let (_directory, repo) = fixture();
+    let shallow = repo.path().join("shallow");
+    std::fs::write(&shallow, "").unwrap();
+    let empty = RefState::read(&repo).unwrap();
+    std::fs::remove_file(&shallow).unwrap();
+    make_unsized(&shallow);
+
+    let reader = give_next_reader(&shallow, "past the reported size\n");
+    let read = RefState::read(&repo).unwrap();
+    reader.join().unwrap();
+
+    assert_eq!(read, empty);
 }
 
 #[test]

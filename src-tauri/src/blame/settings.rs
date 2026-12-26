@@ -3,6 +3,7 @@ use std::path::Path;
 
 use git2::{ObjectType, Oid, Repository};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::reported_size::read_reported_size;
 
 use super::ROOT_LIST;
 use crate::user_git::{UserConfig, UserGit, refusal};
@@ -55,7 +56,7 @@ impl BlameSettings {
 }
 
 fn content(path: &Path) -> Content {
-    let bytes = std::fs::read(path).map_err(|error| error.kind())?;
+    let bytes = read_reported_size(path).map_err(|error| error.kind())?;
 
     Oid::hash_object(ObjectType::Blob, &bytes).map_err(|_| ErrorKind::Other)
 }

@@ -1,6 +1,8 @@
-use std::io::Read;
+use std::io;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
+
+use crate::reported_size::read_reported_size;
 
 /// What was last read from one repository, for as long as its graft files stay as they
 /// were.
@@ -16,6 +18,8 @@ struct Kept<T> {
 }
 
 pub(crate) struct Recalled<T> {
+    /// `None` when a graft file would not read, which leaves nothing to compare with what
+    /// is kept.
     grafts: Option<Grafts>,
     kept: Option<Arc<Kept<T>>>,
 }
@@ -28,7 +32,7 @@ impl<T> Recalled<T> {
 
 impl<T> GraftMemo<T> {
     pub(crate) fn recall(&self, repo: &git2::Repository) -> Recalled<T> {
-        let grafts = Grafts::read(repo);
+        let grafts = Grafts::read(repo).ok();
         let kept = self
             .0
             .lock()
@@ -45,7 +49,7 @@ impl<T> GraftMemo<T> {
             return;
         };
 
-        if Grafts::read(repo).as_ref() != Some(&grafts) {
+        if Grafts::read(repo).ok().as_ref() != Some(&grafts) {
             return;
         }
 
@@ -75,36 +79,28 @@ impl<T> std::fmt::Debug for GraftMemo<T> {
 /// The graft files a history was read under. libgit2 rewrites a commit's parents from
 /// `info/grafts` and `shallow`, so once either changes, nothing read before it can be
 /// trusted.
-#[derive(PartialEq, Eq)]
-struct Grafts {
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Grafts {
     info_grafts: Option<Vec<u8>>,
     shallow: Option<Vec<u8>>,
 }
 
 impl Grafts {
-    /// The graft files as they are on disk now, from where libgit2 reads them. `None` when
-    /// one exists but will not read, which leaves nothing to compare a memo against.
-    fn read(repo: &git2::Repository) -> Option<Self> {
-        Some(Self {
-            info_grafts: read_graft_file(&repo.commondir().join("info/grafts")).ok()?,
-            shallow: read_graft_file(&repo.path().join("shallow")).ok()?,
+    /// The graft files as they are on disk now, from where libgit2 reads them: `shallow` in
+    /// the git directory and `info/grafts` in the one worktrees share.
+    pub(crate) fn read(repo: &git2::Repository) -> io::Result<Self> {
+        Ok(Self {
+            info_grafts: read_graft_file(&repo.commondir().join("info/grafts"))?,
+            shallow: read_graft_file(&repo.path().join("shallow"))?,
         })
     }
 }
 
-/// A graft file's bytes, or `None` when there is no such file. Reads only the size the file
-/// reports, as libgit2 does, so a `shallow` linked to `/dev/zero` reads as empty rather
-/// than without end.
-fn read_graft_file(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
-    let file = match std::fs::File::open(path) {
-        Ok(file) => file,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error),
-    };
-    let size = file.metadata()?.len();
-
-    let mut bytes = Vec::new();
-    file.take(size).read_to_end(&mut bytes)?;
-
-    Ok(Some(bytes))
+/// A graft file's bytes, or `None` when there is no such file.
+fn read_graft_file(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    match read_reported_size(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
 }

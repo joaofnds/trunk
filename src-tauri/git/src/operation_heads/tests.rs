@@ -1,6 +1,8 @@
 use super::*;
 use crate::error::Code;
 use crate::test_repo::{commit_files, fixture, head_commit, keep_git_files};
+#[cfg(unix)]
+use crate::test_repo::{give_next_reader, make_unsized};
 
 #[test]
 fn an_octopus_merge_names_every_commit_it_merges() {
@@ -16,6 +18,20 @@ fn a_repository_that_is_not_merging_names_none() {
     let (_dir, repo) = fixture();
 
     assert_eq!(merge_heads(&repo).unwrap(), []);
+}
+
+#[cfg(unix)]
+#[test]
+fn the_merge_record_is_read_no_further_than_the_size_it_reports() {
+    let (_dir, repo) = fixture();
+    let record = repo.path().join("MERGE_HEAD");
+    make_unsized(&record);
+
+    let reader = give_next_reader(&record, "past the reported size\n");
+    let heads = merge_heads(&repo);
+    reader.join().unwrap();
+
+    assert_eq!(heads.unwrap(), []);
 }
 
 #[test]

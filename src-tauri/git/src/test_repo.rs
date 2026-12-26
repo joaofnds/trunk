@@ -11,6 +11,8 @@ use tempfile::TempDir;
 
 pub use builder::{RemoteCommit, RepositoryBuilder};
 
+#[cfg(unix)]
+use crate::child;
 use crate::index_entry::index_entry;
 #[cfg(test)]
 use crate::status::{Change, ChangedFile};
@@ -370,6 +372,31 @@ impl Drop for HeldMode<'_> {
     fn drop(&mut self) {
         fs::set_permissions(self.path, fs::Permissions::from_mode(self.restored)).unwrap();
     }
+}
+
+/// Makes `path` a file that reports no size however much it gives, as `/dev/zero` does.
+///
+/// # Panics
+///
+/// When `mkfifo` fails.
+#[cfg(unix)]
+pub fn make_unsized(path: &Path) {
+    let made = child::command("mkfifo").arg(path).status().unwrap();
+
+    assert!(made.success());
+}
+
+/// Gives `text` to the next reader of a file [`make_unsized`] made. Joining the thread waits
+/// for that reader.
+#[cfg(unix)]
+#[must_use]
+pub fn give_next_reader(path: &Path, text: &'static str) -> std::thread::JoinHandle<()> {
+    let path = path.to_owned();
+
+    std::thread::spawn(move || {
+        // A reader that stops at the reported size closes the file before the text comes.
+        let _ = fs::write(path, text);
+    })
 }
 
 #[cfg(all(test, unix))]

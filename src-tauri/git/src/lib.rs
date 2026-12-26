@@ -47,6 +47,7 @@ pub mod ref_state;
 pub mod refs;
 pub mod remote_name;
 pub mod remote_tracking;
+pub mod reported_size;
 pub mod repository;
 pub mod resolve;
 pub mod search;

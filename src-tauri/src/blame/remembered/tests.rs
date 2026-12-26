@@ -5,6 +5,8 @@ use git2::{Oid, Repository};
 use trunk_git::error::TrunkError;
 use trunk_git::history_start::HistoryStart;
 use trunk_git::test_repo::{by, commit_files_as, delete_loose_object, fixture, head_commit};
+#[cfg(unix)]
+use trunk_git::test_repo::{give_next_reader, make_unsized};
 
 use super::RememberedBlames;
 use crate::blame::{Blame, BlameQuery, Detection, IgnoreLists, blame};
@@ -409,6 +411,27 @@ mod when_what_decides_a_blame_changes {
         let answer = blamed_again(&blames, dir.path(), head_commit(&repo)).await;
 
         assert_eq!(answer, credited(&LEONOR));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_mailmap_is_read_no_further_than_the_size_it_reports() {
+        let (dir, repo) = fixture();
+        mia_then_leo(&repo);
+        let head = head_commit(&repo);
+        let target = repo.path().join("unsized");
+        make_unsized(&target);
+        std::os::unix::fs::symlink(&target, dir.path().join(".mailmap")).unwrap();
+        let first = give_next_reader(&target, "past the reported size\n");
+        let blames = having_blamed(dir.path(), head).await;
+        first.join().unwrap();
+        lose_text(&repo, "HEAD~1", "retry.ts");
+
+        let second = give_next_reader(&target, "other text\n");
+        let answer = blamed_again(&blames, dir.path(), head).await;
+        second.join().unwrap();
+
+        assert_eq!(answer, credited(&MIA_LEO_MIA));
     }
 
     #[tokio::test]

@@ -16,6 +16,7 @@ use uses::{BranchUse, LinkedWorktree, User, Worktree, points_back, users};
 
 use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
+use crate::reported_size::read_reported_size;
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -180,6 +181,6 @@ pub(crate) fn ensure_not_held(
 }
 
 fn read_lossy(path: &Path) -> Option<String> {
-    let bytes = std::fs::read(path).ok()?;
+    let bytes = read_reported_size(path).ok()?;
     Some(String::from_utf8_lossy(&bytes).into_owned())
 }
