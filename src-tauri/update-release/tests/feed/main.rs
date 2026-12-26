@@ -1,31 +1,13 @@
+mod packages;
+
+use packages::{mac, package, release};
 use serde_json::json;
-use trunk_update_release::{Error, MAX_PACKAGE_BYTES, Package, Release, Target, stable_version};
+use trunk_update_release::{Error, MAX_PACKAGE_BYTES, Target};
 
-const KEY: &str = include_str!("fixtures/public-key.txt");
+const KEY: &str = include_str!("../fixtures/public-key.txt");
 const OTHER_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE0OUVGNDc0NkZBNkU2RDcKUldUWDVxWnZkUFNlcERHV2cyYno4bjZBclFuQk13Z1FLMWdlVm9zb3JjYkx6Y3VuRCtLSitjWWU=";
-const APPLE_SILICON: &str = include_str!("fixtures/apple-silicon.sig");
-const APPIMAGE: &str = include_str!("fixtures/appimage.sig");
-const BYTES: &[u8] = include_bytes!("fixtures/package.tar.gz");
-
-fn release<'a>(version: &str, public_key: &'a str) -> Release<'a> {
-    Release {
-        version: stable_version(version).unwrap(),
-        public_key,
-        minimum_mac_os: "13.3",
-    }
-}
-
-fn package(target: Target, signature: &str) -> Package {
-    Package {
-        target,
-        bytes: BYTES.to_vec(),
-        signature: signature.to_owned(),
-    }
-}
-
-fn mac() -> Package {
-    package(Target::MacAppleSilicon, APPLE_SILICON)
-}
+const APPLE_SILICON: &str = include_str!("../fixtures/apple-silicon.sig");
+const APPIMAGE: &str = include_str!("../fixtures/appimage.sig");
 
 #[test]
 fn a_feed_names_each_package_with_its_signature() {

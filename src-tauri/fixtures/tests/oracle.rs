@@ -1,54 +1,7 @@
-use std::path::Path;
-
-use trunk_fixtures::fingerprint;
-
 mod common;
 
-use common::{case, loose_objects, oracle, report};
-
-fn assert_matches_oracle(name: &str) -> tempfile::TempDir {
-    trunk_fixtures::isolate();
-    let case = case(name);
-    let out = tempfile::tempdir().unwrap();
-
-    (case.build)(out.path());
-
-    let actual = fingerprint::fingerprint(out.path(), case.repos).unwrap();
-    let expected = oracle(name);
-    assert!(
-        actual == expected,
-        "the built corpus differs from the oracle:\n{}",
-        report(&expected, &actual)
-    );
-    assert_documented(out.path(), case.repos);
-
-    out
-}
-
-const CORPUS_DOCUMENTS: [(&str, &str); 4] = [
-    ("graph-lanes/", ""),
-    ("graph-merges/", ""),
-    ("stash-lanes/", "stash-lanes/README.md"),
-    ("remote-branch/", "remote-branch/WALKTHROUGH.md"),
-];
-
-fn assert_documented(out: &Path, repos: &[&str]) {
-    let mut missing = Vec::new();
-    for repo in repos {
-        let document = match CORPUS_DOCUMENTS
-            .iter()
-            .find(|(corpus, _)| repo.starts_with(corpus))
-        {
-            Some((_, "")) => continue,
-            Some((_, document)) => (*document).to_owned(),
-            None => format!("{repo}/SCENARIO.md"),
-        };
-        if !out.join(&document).is_file() && !missing.contains(&document) {
-            missing.push(document);
-        }
-    }
-    assert!(missing.is_empty(), "documents missing: {missing:?}");
-}
+use common::loose_objects;
+use common::oracles::assert_matches_oracle;
 
 #[test]
 fn stash_lanes_matches_its_oracle() {

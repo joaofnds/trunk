@@ -1,84 +1,15 @@
-use std::fmt::Write as _;
-use std::path::Path;
-
-use trunk_fixtures::fingerprint;
-use trunk_fixtures::repo::{Identity, Repo};
-
-use git_cli::GitCli;
-use verbs::Build;
-
 mod git_cli;
 mod scenarios;
+mod sides;
 mod verbs;
+
+use sides::{assert_same_fingerprint, build_both};
+use trunk_fixtures::repo::{Identity, Repo};
 
 const FIXTURE: Identity = Identity {
     name: "Trunk Fixture",
     email: "fixture@trunk.test",
 };
-
-fn side(root: &Path, name: &str) -> Vec<String> {
-    let remotes = match std::fs::read_dir(root.join(format!("{name}.remotes"))) {
-        Ok(entries) => entries,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return vec![name.to_owned()],
-        Err(e) => panic!("list {name}.remotes: {e}"),
-    };
-    let mut bare: Vec<String> = remotes
-        .map(|entry| {
-            let file = entry.unwrap().file_name();
-            format!("{name}.remotes/{}", file.to_str().unwrap())
-        })
-        .collect();
-    bare.sort();
-    let mut paths = vec![name.to_owned()];
-    paths.extend(bare);
-
-    paths
-}
-
-fn as_strs(paths: &[String]) -> Vec<&str> {
-    paths.iter().map(String::as_str).collect()
-}
-
-fn assert_same_fingerprint(root: &Path, git_side: &str, repo_side: &str) {
-    let git_paths = side(root, git_side);
-    let repo_paths = side(root, repo_side);
-    let expected = fingerprint::fingerprint(root, &as_strs(&git_paths)).unwrap();
-    let actual = fingerprint::fingerprint(root, &as_strs(&repo_paths)).unwrap();
-    let strip = |text: &str| {
-        text.lines()
-            .filter(|line| !line.starts_with("repo "))
-            .map(str::to_owned)
-            .collect::<Vec<_>>()
-    };
-    let (expected, actual) = (strip(&expected), strip(&actual));
-    if expected != actual {
-        let mut report = String::from("git and Repo disagree:\n");
-        for (want, got) in expected.iter().zip(&actual) {
-            if want != got {
-                writeln!(report, "  git:  {want}\n  repo: {got}").unwrap();
-            }
-        }
-        if expected.len() != actual.len() {
-            writeln!(
-                report,
-                "  git printed {} lines, repo {}",
-                expected.len(),
-                actual.len()
-            )
-            .unwrap();
-        }
-        panic!("{report}");
-    }
-}
-
-fn build_both(root: &Path, scenario: fn(&mut dyn Build)) {
-    let mut git = GitCli::init(&root.join("git"), "main", FIXTURE);
-    let mut repo = Repo::init(&root.join("repo"), "main", FIXTURE);
-    repo.config("commit.gpgsign", "false");
-
-    scenario(&mut git);
-    scenario(&mut repo);
-}
 
 #[test]
 fn the_repo_verbs_write_the_bytes_git_writes() {

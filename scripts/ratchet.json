@@ -9,16 +9,5 @@
 		"src/__tests__/helpers/graph-layers.ts": 3
 	},
 	"test-file-helpers": {},
-	"rust-test-file-helpers": {
-		"src-tauri/fixtures/tests/cli.rs": 1,
-		"src-tauri/fixtures/tests/fingerprint.rs": 6,
-		"src-tauri/fixtures/tests/in_one_pack.rs": 1,
-		"src-tauri/fixtures/tests/isolation.rs": 2,
-		"src-tauri/fixtures/tests/oracle.rs": 2,
-		"src-tauri/fixtures/tests/parity/main.rs": 4,
-		"src-tauri/update-release/tests/cli.rs": 2,
-		"src-tauri/update-release/tests/feed.rs": 3,
-		"src-tauri/update-release/tests/target.rs": 1,
-		"src-tauri/update-release/tests/version.rs": 1
-	}
+	"rust-test-file-helpers": {}
 }

@@ -1,23 +1,17 @@
+#[path = "../common/mod.rs"]
+mod common;
+mod histories;
+
 use git2::Repository;
 use trunk_fixtures::repo::{Identity, Repo};
 
-mod common;
-
 use common::loose_objects;
+use histories::two_commits;
 
 const QA: Identity = Identity {
     name: "Trunk QA",
     email: "qa@example.invalid",
 };
-
-fn two_commits(repo: &mut Repo) {
-    repo.write("notes.txt", "v1\n");
-    repo.add(&["notes.txt"]);
-    repo.commit(QA.at(1_750_000_000), "Add notes");
-    repo.write("notes.txt", "v2\n");
-    repo.add(&["notes.txt"]);
-    repo.commit(QA.at(1_750_003_600), "Revise notes");
-}
 
 #[test]
 fn a_build_reaches_the_disk_as_one_pack() {

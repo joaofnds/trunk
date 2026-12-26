@@ -1,20 +1,9 @@
-use std::path::Path;
-
 use trunk_fixtures::cases::CASES;
 use trunk_fixtures::fingerprint;
 
 mod common;
 
-use common::{case, fixtures};
-
-fn build(case: &str, out: &Path) -> std::process::Output {
-    fixtures(&[
-        "build".as_ref(),
-        case.as_ref(),
-        "--out".as_ref(),
-        out.as_os_str(),
-    ])
-}
+use common::{build, case, fixtures};
 
 #[test]
 fn build_writes_the_named_case_under_out_and_lists_each_repository() {

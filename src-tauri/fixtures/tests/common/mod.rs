@@ -3,7 +3,8 @@
     reason = "each file in tests/ is a crate of its own, and uses some of these helpers"
 )]
 
-use std::fmt::Write as _;
+pub(crate) mod oracles;
+
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -25,59 +26,6 @@ pub(crate) fn loose_objects(repo: &Path) -> usize {
         .sum()
 }
 
-pub(crate) fn oracle(name: &str) -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("oracle")
-        .join(format!("{name}.txt"));
-
-    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
-}
-
-pub(crate) fn report(expected: &str, actual: &str) -> String {
-    let blocks = |text: &str| {
-        text.split("\n\n")
-            .map(|block| {
-                let mut lines = block.lines();
-                let name = lines.next().unwrap_or_default().to_owned();
-                (name, lines.map(str::to_owned).collect::<Vec<_>>())
-            })
-            .collect::<Vec<_>>()
-    };
-    let (expected, actual) = (blocks(expected), blocks(actual));
-    let mut out = String::new();
-    for (want, got) in expected.iter().zip(&actual) {
-        if want == got {
-            continue;
-        }
-
-        writeln!(out, "  {}", want.0).unwrap();
-        let longest = want.1.len().max(got.1.len());
-        for i in 0..longest {
-            let (w, g) = (want.1.get(i), got.1.get(i));
-            if w != g {
-                writeln!(
-                    out,
-                    "    expected: {}\n    actual:   {}",
-                    w.map_or("<none>", String::as_str),
-                    g.map_or("<none>", String::as_str)
-                )
-                .unwrap();
-            }
-        }
-    }
-    if expected.len() != actual.len() {
-        writeln!(
-            out,
-            "  expected {} blocks, got {}",
-            expected.len(),
-            actual.len()
-        )
-        .unwrap();
-    }
-
-    out
-}
-
 pub(crate) fn fixtures_command(args: &[&std::ffi::OsStr]) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_fixtures"));
     command.args(args);
@@ -87,4 +35,13 @@ pub(crate) fn fixtures_command(args: &[&std::ffi::OsStr]) -> Command {
 
 pub(crate) fn fixtures(args: &[&std::ffi::OsStr]) -> Output {
     fixtures_command(args).output().unwrap()
+}
+
+pub(crate) fn build(case: &str, out: &Path) -> Output {
+    fixtures(&[
+        "build".as_ref(),
+        case.as_ref(),
+        "--out".as_ref(),
+        out.as_os_str(),
+    ])
 }

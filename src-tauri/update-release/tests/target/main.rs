@@ -1,11 +1,7 @@
-use trunk_update_release::{Target, stable_version};
+mod published_packages;
 
-fn assert_published_as(name: &str, package: &str) {
-    let target: Target = serde_json::from_value(name.into()).unwrap();
-
-    assert_eq!(target.name(), name);
-    assert_eq!(target.package(&stable_version("1.2.3").unwrap()), package);
-}
+use published_packages::assert_published_as;
+use trunk_update_release::Target;
 
 #[test]
 fn the_apple_silicon_app_is_published_as_an_archive() {
