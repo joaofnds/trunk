@@ -81,3 +81,6 @@ fn gitlink_risk(worktree: &Repository, root: &Path) -> Option<RemovalRisk> {
     });
     populated.then_some(RemovalRisk::Submodules)
 }
+
+#[cfg(all(test, unix))]
+mod tests;

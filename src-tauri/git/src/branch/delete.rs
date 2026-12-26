@@ -171,3 +171,6 @@ impl<'a> Doomed<'a> {
         })
     }
 }
+
+#[cfg(all(test, unix))]
+mod tests;

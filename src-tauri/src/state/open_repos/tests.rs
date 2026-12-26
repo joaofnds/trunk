@@ -60,3 +60,16 @@ fn a_branch_that_has_not_moved_keeps_its_counts_between_listings() {
 
     assert_eq!((main.ahead, main.behind), (2, 0));
 }
+
+#[cfg(unix)]
+#[test]
+fn a_repository_opened_through_a_link_is_located_in_the_folder_it_leads_to() {
+    let repository = TestRepository::new_empty();
+    let link = repository.worktrees_dir().join("link");
+    std::os::unix::fs::symlink(repository.repo_path(), &link).unwrap();
+    let open = OpenRepos::from_iter([("key".into(), link)]);
+
+    let locations = open.canonical_locations();
+
+    assert_eq!(locations, [repository.repo_path().canonicalize().unwrap()]);
+}

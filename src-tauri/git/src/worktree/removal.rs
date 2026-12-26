@@ -158,3 +158,6 @@ fn collect_left_behind(dir: &Path, limit: usize, left: &mut Vec<String>) {
         }
     }
 }
+
+#[cfg(all(test, unix))]
+mod tests;

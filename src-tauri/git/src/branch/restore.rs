@@ -80,3 +80,6 @@ fn name_taken(name: &BranchName) -> TrunkError {
         ),
     )
 }
+
+#[cfg(test)]
+mod tests;

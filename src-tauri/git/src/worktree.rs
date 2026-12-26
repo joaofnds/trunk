@@ -184,3 +184,6 @@ fn read_lossy(path: &Path) -> Option<String> {
     let bytes = read_reported_size(path).ok()?;
     Some(String::from_utf8_lossy(&bytes).into_owned())
 }
+
+#[cfg(all(test, unix))]
+mod tests;

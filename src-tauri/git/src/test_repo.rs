@@ -8,11 +8,14 @@ mod failing_hook;
 #[cfg(unix)]
 mod fifo;
 mod git;
+#[cfg(all(test, unix))]
+mod held_branch;
 #[cfg(test)]
 pub(crate) mod histories;
 #[cfg(unix)]
 mod hooks;
-#[cfg(test)]
+#[cfg(all(test, unix))]
+pub(crate) mod interrupted;
 mod linked_worktrees;
 #[cfg(test)]
 mod locks;
@@ -22,11 +25,15 @@ mod program;
 #[cfg(test)]
 mod remotes;
 mod repository;
+#[cfg(test)]
+mod session;
 #[cfg(all(test, unix))]
 mod signing;
 mod staged;
 mod submodules;
 mod waiting;
+#[cfg(test)]
+mod worktree_records;
 
 use std::fs;
 #[cfg(unix)]
@@ -50,10 +57,10 @@ pub use fifo::make_fifo;
 pub use git::git;
 #[cfg(test)]
 pub(crate) use git::git_that_stops;
+#[cfg(all(test, unix))]
+pub(crate) use held_branch::HeldBranch;
 #[cfg(unix)]
 pub use hooks::{LeftRunning, PausedHook, RecordingMergeDriver};
-#[cfg(test)]
-pub(crate) use linked_worktrees::branch_checked_out_in;
 pub use other_writer::{commit_what_is_staged, stage_path, unstage_everything};
 #[cfg(unix)]
 pub use program::write_program;
@@ -61,8 +68,12 @@ pub use program::write_program;
 pub(crate) use remotes::set_a_remote_that_will_not_load;
 pub use repository::TestRepository;
 #[cfg(test)]
+pub(crate) use session::Session;
+#[cfg(test)]
 pub(crate) use staged::ChangedPaths;
 pub use waiting::{DEADLINE, before_the_deadline};
+#[cfg(test)]
+pub(crate) use worktree_records::branch_checked_out_in;
 
 #[cfg(test)]
 use crate::branch_name::BranchName;
