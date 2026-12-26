@@ -1,0 +1,83 @@
+use super::commit;
+use crate::error::Code;
+use crate::git_process::on_path;
+use crate::test_repo::histories::{TwoCommits, two_commits};
+use crate::test_repo::{stage, unstage_everything};
+
+#[test]
+fn detaches_head_at_the_commit() {
+    let TwoCommits {
+        repository, first, ..
+    } = two_commits();
+
+    commit(&repository.repo(), first, on_path).unwrap();
+
+    assert!(repository.repo().head_detached().unwrap());
+    assert_eq!(repository.id_of("HEAD"), first);
+}
+
+#[test]
+fn carries_a_change_the_commit_does_not_touch() {
+    let TwoCommits {
+        repository, first, ..
+    } = two_commits();
+    stage(&repository.repo(), &[("file.txt", "staged edit")]);
+    repository.write("file.txt", "unstaged edit");
+
+    commit(&repository.repo(), first, on_path).unwrap();
+
+    assert_eq!(repository.id_of("HEAD"), first);
+    assert_eq!(repository.staged_content("file.txt"), "staged edit");
+    repository.assert_file_content("file.txt", "unstaged edit");
+}
+
+/// The first commit has no second.txt, so checking it out would delete the user's edit.
+#[test]
+fn refuses_a_change_it_would_overwrite() {
+    let TwoCommits {
+        repository,
+        first,
+        second,
+    } = two_commits();
+    repository.write("second.txt", "edited");
+
+    let err = commit(&repository.repo(), first, on_path).unwrap_err();
+
+    assert_eq!(err.code, Code::DirtyWorkdir);
+    assert_eq!(repository.id_of("HEAD"), second);
+    repository.assert_file_content("second.txt", "edited");
+}
+
+mod when_another_writer_runs_meanwhile {
+    use super::*;
+
+    #[test]
+    fn carries_the_file_it_staged_first() {
+        let TwoCommits {
+            repository, first, ..
+        } = two_commits();
+
+        repository
+            .act_while_another_writer_stages("a.txt", || commit(&repository.repo(), first, on_path))
+            .unwrap();
+
+        assert_eq!(repository.id_of("HEAD"), first);
+        assert_eq!(repository.paths_staged_over_head(), ["a.txt"]);
+    }
+
+    #[test]
+    fn moves_head_before_it_reads_it() {
+        let TwoCommits {
+            repository, first, ..
+        } = two_commits();
+
+        repository
+            .act_then_another_writer_at_release(
+                |repo| unstage_everything(repo),
+                || commit(&repository.repo(), first, on_path),
+            )
+            .unwrap();
+
+        assert_eq!(repository.paths_staged_over_head(), Vec::<String>::new());
+    }
+}

@@ -1,22 +1,6 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use super::commands::{Parameter, as_the_window_writes};
-use super::read_only::read_only;
-use super::replies::replies;
-use super::{
-    Add, GeneratedFile, KIND, TypeUse, Types, by_signature, declared, names_a_window_sends,
-};
-use crate::activity::UpdatePermit;
-use crate::blame::{Detection, IgnoreLists};
-use crate::merge_editor::{ConfirmedFile, MergeBaseSelection, MergeReadPurpose};
-use crate::operation::commit::NewMessage;
-use crate::operation::interactive_rebase::{RebasePreviewTarget, RebaseSource, RebaseTodoAction};
-use crate::operation::reset::ResetMode;
-use crate::preferences::TabSave;
-use crate::remote::PullStrategy;
-use crate::repo_path::RepoPath;
-use crate::state::GraphRevision;
 use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
@@ -24,6 +8,7 @@ use trunk_git::git_path::GitPath;
 use trunk_git::graph_input::RefVisibility;
 use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;
+use trunk_git::operation::reset::ResetMode;
 use trunk_git::ref_name::RefName;
 use trunk_git::remote_name::RemoteName;
 use trunk_git::rev_spec::RevSpec;
@@ -37,6 +22,22 @@ use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 use trunk_review::snapshot::SnapshotKind;
 use trunk_review::thread_state::ThreadState;
 use ts_rs::TS;
+
+use super::commands::{Parameter, as_the_window_writes};
+use super::read_only::read_only;
+use super::replies::replies;
+use super::{
+    Add, GeneratedFile, KIND, TypeUse, Types, by_signature, declared, names_a_window_sends,
+};
+use crate::activity::UpdatePermit;
+use crate::blame::{Detection, IgnoreLists};
+use crate::merge_editor::{ConfirmedFile, MergeBaseSelection, MergeReadPurpose};
+use crate::operation::commit::NewMessage;
+use crate::operation::interactive_rebase::{RebasePreviewTarget, RebaseSource, RebaseTodoAction};
+use crate::preferences::TabSave;
+use crate::remote::PullStrategy;
+use crate::repo_path::RepoPath;
+use crate::state::GraphRevision;
 
 const HEADER: &str = "\
 // Written by `just command-types` from the parameters the Rust commands declare. Change

@@ -1,8 +1,8 @@
 use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
+use trunk_git::operation::reset::{ResetMode, reset};
 use trunk_git::tag;
 use trunk_git::undo::{self, Undo};
-use trunk_lib::operation::reset::{ResetMode, reset};
 use trunk_lib::operation::undo::{redo, undo};
 use trunk_lib::operation::{Conclusion, Sequencer, cherry_pick, revert};
 use trunk_lib::user_git;
@@ -58,7 +58,7 @@ impl TestContext {
     }
 
     pub(crate) fn reset_to_commit(&self, oid: &str, mode: ResetMode) -> Result<(), TrunkError> {
-        reset(&self.repo(), oid.parse()?, mode)
+        reset(&self.repo(), oid.parse()?, mode, user_git::command)
     }
 
     pub(crate) fn undo_commit(&self) -> Result<Undo, TrunkError> {

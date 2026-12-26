@@ -1,9 +1,7 @@
-use std::process::Stdio;
-
 use git2::Repository;
 
 use crate::error::{Code, TrunkError};
-use crate::git_process::{UsersGit, output, refusal};
+use crate::git_process::{UsersGit, output_or, refusal};
 
 /// The configuration the user's git reads, which libgit2 can read differently: it
 /// skips `GIT_CONFIG_GLOBAL` and the `includeIf` conditions it does not know.
@@ -26,8 +24,7 @@ impl UserConfig {
         let mut git = users_git(repo);
         git.args(["config", "--null", "--get-regexp", pattern]);
 
-        let listed = output(&mut git, Stdio::null())
-            .map_err(|error| TrunkError::new(code, error.to_string()))?;
+        let listed = output_or(&mut git, code)?;
         if listed.status.success() {
             return Ok(Self::parse(&listed.stdout));
         }

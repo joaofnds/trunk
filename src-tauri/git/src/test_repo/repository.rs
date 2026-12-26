@@ -5,6 +5,7 @@ use git2::Repository;
 use tempfile::TempDir;
 
 use super::RepositoryBuilder;
+use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::resolve;
 
@@ -56,6 +57,23 @@ impl TestRepository {
     /// When it names none.
     pub fn resolve_ref(&self, name: &str) -> Result<String, TrunkError> {
         resolve::commit_named(&self.repo(), name).map(|oid| oid.to_string())
+    }
+
+    /// # Panics
+    ///
+    /// When `name` names no commit.
+    #[must_use]
+    pub fn id_of(&self, name: &str) -> CommitId {
+        resolve::commit_named(&self.repo(), name).unwrap()
+    }
+
+    /// Writes `path` in the working tree and stages nothing.
+    ///
+    /// # Panics
+    ///
+    /// When the write fails.
+    pub fn write(&self, path: &str, content: impl AsRef<[u8]>) {
+        fs::write(self.repo_path().join(path), content).unwrap();
     }
 
     /// # Panics

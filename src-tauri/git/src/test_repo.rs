@@ -3,6 +3,8 @@ mod builder;
 #[cfg(unix)]
 mod fifo;
 mod git;
+#[cfg(test)]
+pub(crate) mod histories;
 #[cfg(unix)]
 mod hooks;
 mod other_writer;
@@ -31,6 +33,8 @@ pub use other_writer::{commit_what_is_staged, stage_path, unstage_everything};
 #[cfg(unix)]
 pub use program::write_program;
 pub use repository::TestRepository;
+#[cfg(test)]
+pub(crate) use staged::ChangedPaths;
 pub use waiting::{DEADLINE, before_the_deadline};
 
 use crate::index_entry::index_entry;

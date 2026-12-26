@@ -1,6 +1,6 @@
 use trunk_git::error::Code;
+use trunk_git::operation::reset::ResetMode;
 use trunk_git::test_repo::{commit_what_is_staged, stage_path};
-use trunk_lib::operation::reset::ResetMode;
 
 use crate::commit_actions::fixtures::history::build_two_commit_ctx;
 use crate::common::context::TestContext;
@@ -84,18 +84,6 @@ fn revert_abort_leaves_nothing_of_the_revert_staged() {
 
     ctx.act_while_another_writer_stages("a.txt", || ctx.revert_abort().map(drop))
         .expect("revert_abort failed");
-
-    assert_eq!(ctx.paths_staged_over_head(), Vec::<String>::new());
-}
-
-#[test]
-fn reset_to_commit_sets_the_index_after_the_other_writer_staged() {
-    let (ctx, first_oid, _second_oid) = build_two_commit_ctx();
-
-    ctx.act_while_another_writer_stages("a.txt", || {
-        ctx.reset_to_commit(&first_oid, ResetMode::Mixed).map(drop)
-    })
-    .expect("reset_to_commit failed");
 
     assert_eq!(ctx.paths_staged_over_head(), Vec::<String>::new());
 }

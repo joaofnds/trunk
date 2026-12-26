@@ -39,6 +39,7 @@ pub mod message_comments;
 pub mod mid_operation;
 pub mod object_id;
 pub mod oid_map;
+pub mod operation;
 pub mod operation_heads;
 pub mod placement;
 pub mod press;

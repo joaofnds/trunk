@@ -32,3 +32,6 @@ pub fn delete(repo: &git2::Repository, name: &TagName) -> Result<(), TrunkError>
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

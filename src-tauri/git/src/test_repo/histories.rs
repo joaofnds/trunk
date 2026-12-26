@@ -1,0 +1,42 @@
+use super::{TestRepository, stage};
+use crate::commit_id::CommitId;
+
+/// `file.txt` in the first commit and `second.txt` in the second, the one HEAD is on.
+pub(crate) struct TwoCommits {
+    pub(crate) repository: TestRepository,
+    pub(crate) first: CommitId,
+    pub(crate) second: CommitId,
+}
+
+pub(crate) fn two_commits() -> TwoCommits {
+    let repository = TestRepository::builder()
+        .with_file("file.txt", "hello")
+        .with_commit("Initial commit")
+        .with_file("second.txt", "world")
+        .with_commit("Second commit")
+        .build();
+    let [first, second] = ["HEAD~1", "HEAD"].map(|name| repository.id_of(name));
+
+    TwoCommits {
+        repository,
+        first,
+        second,
+    }
+}
+
+/// Two commits over `staged.txt` and `unstaged.txt`, each with an edit, one staged and one
+/// not, and the first commit's id. Only the second commit has `later.txt`.
+pub(crate) fn with_a_staged_and_an_unstaged_edit() -> (TestRepository, CommitId) {
+    let repository = TestRepository::builder()
+        .with_file("staged.txt", "base")
+        .with_file("unstaged.txt", "base")
+        .with_commit("Initial commit")
+        .with_file("later.txt", "later")
+        .with_commit("Second commit")
+        .build();
+    stage(&repository.repo(), &[("staged.txt", "staged edit")]);
+    repository.write("unstaged.txt", "unstaged edit");
+    let first = repository.id_of("HEAD~1");
+
+    (repository, first)
+}

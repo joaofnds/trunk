@@ -5,6 +5,7 @@ use std::process::{Command, ExitStatus, Output, Stdio};
 use git2::Repository;
 
 use crate::child;
+use crate::error::{Code, TrunkError};
 
 /// Makes the git the user's terminal runs, started where it finds the repository.
 ///
@@ -73,6 +74,28 @@ pub fn output(git: &mut Command, input: Stdio) -> io::Result<Output> {
         stdout: read_from_start(&mut stdout)?,
         stderr: read_from_start(&mut stderr)?,
     })
+}
+
+/// Runs `git` with nothing to read and returns what it printed, once it exits.
+///
+/// # Errors
+///
+/// Returns `code` when it will not start.
+pub(crate) fn output_or(git: &mut Command, code: Code) -> Result<Output, TrunkError> {
+    output(git, Stdio::null()).map_err(|error| TrunkError::new(code, error.to_string()))
+}
+
+/// # Errors
+///
+/// Returns `code` when `git` will not start, and carrying git's own message when it
+/// refuses.
+pub(crate) fn run(git: &mut Command, code: Code) -> Result<(), TrunkError> {
+    let output = output_or(git, code)?;
+    if output.status.success() {
+        return Ok(());
+    }
+
+    Err(TrunkError::new(code, refusal(&output)))
 }
 
 /// Why git refused, in its own words where it gave any.

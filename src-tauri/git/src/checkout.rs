@@ -1,11 +1,11 @@
-use std::process::{Command, Output, Stdio};
+use std::process::{Command, Output};
 
 use git2::Repository;
 
 use crate::branch_name::BranchName;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
-use crate::git_process::{self, UsersGit, refusal};
+use crate::git_process::{UsersGit, output_or, refusal};
 use crate::head;
 use crate::write_gate;
 
@@ -90,8 +90,7 @@ pub(crate) fn switch(
         let mut git = users_git(repo);
         git.args(["switch", "--quiet"]);
         to.name_to(&mut git);
-        let output = git_process::output(&mut git, Stdio::null())
-            .map_err(|error| TrunkError::new(Code::CheckoutError, error.to_string()))?;
+        let output = output_or(&mut git, Code::CheckoutError)?;
 
         if output.status.success() {
             Ok(PostCheckout::Passed)
@@ -122,3 +121,6 @@ fn refused(output: &Output) -> TrunkError {
         message,
     )
 }
+
+#[cfg(test)]
+mod tests;

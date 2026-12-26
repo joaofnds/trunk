@@ -4,8 +4,33 @@ use git2::IndexEntry;
 
 use super::repository::TestRepository;
 use crate::index_entry::index_entry;
+#[cfg(test)]
+use crate::status::{self, ChangedFile};
+
+#[cfg(test)]
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct ChangedPaths {
+    pub(crate) staged: Vec<String>,
+    pub(crate) unstaged: Vec<String>,
+}
 
 impl TestRepository {
+    #[cfg(test)]
+    pub(crate) fn changed_paths(&self) -> ChangedPaths {
+        let changed = status::working_tree(&self.repo()).unwrap();
+        let paths = |files: Vec<ChangedFile>| {
+            files
+                .into_iter()
+                .map(|file| file.path.as_text().unwrap().to_owned())
+                .collect()
+        };
+
+        ChangedPaths {
+            staged: paths(changed.staged),
+            unstaged: paths(changed.unstaged),
+        }
+    }
+
     /// Stages `content` under `name` without writing the file. The index accepts every
     /// name git does, and a filesystem can refuse one, as APFS refuses bytes that are not
     /// UTF-8.
