@@ -81,6 +81,12 @@ impl ReviewRepo {
             .unwrap();
     }
 
+    pub(crate) fn edit_comment(&self, thread: &ThreadId, text: &str, now: i64) {
+        self.store
+            .write(|tx| threads::edit(tx, &self.canonical, thread, text, now))
+            .unwrap();
+    }
+
     pub(crate) fn mark_stale(&self, thread: &ThreadId) {
         test_review::mark_stale(&self.store, thread);
     }

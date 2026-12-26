@@ -29,6 +29,13 @@ impl ReviewRepo {
             .unwrap()
     }
 
+    /// Returns how many replies that changed.
+    pub(crate) fn mark_seen(&self, replies: &[ReplyId]) -> usize {
+        self.store
+            .write(|tx| replies::mark_seen(tx, &self.canonical, replies))
+            .unwrap()
+    }
+
     pub(crate) fn replies(&self, thread: &ThreadId) -> Vec<Reply> {
         self.list_replies(Channel::Human, thread)
     }

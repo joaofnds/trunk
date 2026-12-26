@@ -18,9 +18,7 @@ fn texts(repo: &ReviewRepo) -> Vec<String> {
 fn an_edited_comment_keeps_its_state() {
     let (repo, thread) = a_sent_thread(ThreadState::Addressed);
 
-    repo.store
-        .write(|tx| threads::edit(tx, &repo.canonical, &thread, "edited", 1_002))
-        .unwrap();
+    repo.edit_comment(&thread, "edited", 1_002);
 
     assert_eq!(repo.only_thread().state, ThreadState::Addressed);
 }
@@ -31,11 +29,21 @@ fn only_the_named_thread_takes_the_edit() {
     let first = repo.comment("first");
     repo.comment("second");
 
-    repo.store
-        .write(|tx| threads::edit(tx, &repo.canonical, &first, "first (edited)", 3_000))
-        .unwrap();
+    repo.edit_comment(&first, "first (edited)", 3_000);
 
     assert_eq!(texts(&repo), ["first (edited)", "second"]);
+}
+
+#[test]
+fn a_sent_reply_takes_an_edit() {
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
+    let reply = repo.reply(&thread);
+
+    repo.store
+        .write(|tx| replies::edit(tx, &repo.canonical, &reply, "edited reply", 1_002))
+        .unwrap();
+
+    assert_eq!(repo.replies(&thread)[0].text, "edited reply");
 }
 
 #[test]

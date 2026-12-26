@@ -51,6 +51,15 @@ mod of_comments {
     }
 
     #[test]
+    fn a_held_comment_is_marked_pending_for_the_reviewer() {
+        let (repo, _) = a_review();
+
+        repo.hold("held");
+
+        assert!(repo.only_thread().pending);
+    }
+
+    #[test]
     fn a_sent_comment_joins_a_batch_the_review_already_holds() {
         let (repo, review) = a_review();
         repo.hold("held");
@@ -93,6 +102,16 @@ mod of_replies {
         let held = repo.hold_reply(&thread);
 
         assert_eq!(repo.replies_shown_to(Channel::Human, &thread), [held]);
+    }
+
+    #[test]
+    fn a_held_reply_is_marked_pending_for_the_reviewer() {
+        let (repo, _) = a_review();
+        let thread = repo.comment("sent before the batch");
+
+        repo.hold_reply(&thread);
+
+        assert!(repo.replies(&thread)[0].pending);
     }
 
     #[test]
@@ -141,6 +160,27 @@ mod once_it_is_sent {
         repo.send(&review, 2_000);
 
         assert_eq!(repo.replies_shown_to(Channel::Agent, &thread), [held]);
+    }
+
+    #[test]
+    fn a_comment_it_held_is_no_longer_pending() {
+        let (repo, review) = a_review();
+        repo.hold("held");
+
+        repo.send(&review, 2_000);
+
+        assert!(!repo.only_thread().pending);
+    }
+
+    #[test]
+    fn a_reply_it_held_is_no_longer_pending() {
+        let (repo, review) = a_review();
+        let thread = repo.comment("sent before the batch");
+        repo.hold_reply(&thread);
+
+        repo.send(&review, 2_000);
+
+        assert!(!repo.replies(&thread)[0].pending);
     }
 
     /// The agent read its own reply first, so the reviewer's is the newest it has seen.

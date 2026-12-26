@@ -1,335 +1,169 @@
-use crate::channel::Channel;
-use crate::delivery::Delivery;
-use crate::reviewdb;
-use crate::reviewdb::ids::ThreadId;
-use crate::submission::submit;
 use trunk_git::error::Code;
 
-use crate::reviewdb::tests::fixtures::comments::{held, human_reply, reply_from, submission};
-use crate::reviewdb::tests::fixtures::stored::{only_review, seen, shown_threads};
-use crate::test_context::TestContext;
+use crate::channel::Channel;
+use crate::delivery::Delivery;
+use crate::reviewdb::ids::ReplyId;
+use crate::reviewdb::replies;
+use crate::reviewdb::tests::fixtures::sent_thread::a_sent_thread;
+use crate::test_review::ReviewRepo;
+use crate::thread_state::ThreadState;
 
 #[test]
 fn a_reply_survives_a_restart() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let thread_id = {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        let id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
-        store
-            .write(|tx| {
-                reviewdb::replies::add(
-                    tx,
-                    &canonical,
-                    &id,
-                    "a reply",
-                    Channel::Human,
-                    Delivery::Send,
-                    1_001,
-                )
-            })
-            .unwrap();
-        id
-    };
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
+    repo.reply(&thread);
 
-    let reopened = reviewdb::open(ctx.data_dir()).unwrap();
-    let replies = reopened
-        .read(|c| {
-            reviewdb::replies::list_for_threads(c, std::slice::from_ref(&thread_id), Channel::Human)
-        })
-        .unwrap();
-    let replies = replies.get(&thread_id).cloned().unwrap_or_default();
+    let reopened = repo.reopened();
 
-    assert_eq!(replies.len(), 1);
-    assert_eq!(replies[0].text, "a reply");
-    assert_eq!(replies[0].channel, Channel::Human);
-    assert_eq!(replies[0].thread_id, thread_id);
+    let kept = &reopened.replies(&thread)[0];
+    assert_eq!((&*kept.text, kept.channel), ("a reply", Channel::Human));
 }
 
 #[test]
-fn deleting_a_held_thread_cascades_to_replies() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, held("root"), 1_000).unwrap();
-    store
-        .write(|tx| {
-            reviewdb::replies::add(
-                tx,
-                &canonical,
-                &thread_id,
-                "a reply",
-                Channel::Human,
-                Delivery::Hold,
-                1_001,
-            )
-        })
-        .unwrap();
+fn a_thread_sent_in_a_batch_takes_a_reply() {
+    let repo = ReviewRepo::empty();
+    let thread = repo.hold("x");
+    repo.send(&repo.only_review().id, 1_000);
 
-    store
-        .write(|tx| reviewdb::threads::delete(tx, &canonical, &thread_id))
-        .unwrap();
+    let reply = repo.reply(&thread);
 
-    let replies = store
-        .read(|c| {
-            reviewdb::replies::list_for_threads(c, std::slice::from_ref(&thread_id), Channel::Human)
-        })
-        .unwrap();
-    assert!(
-        replies.get(&thread_id).is_none_or(std::vec::Vec::is_empty),
-        "deleting a thread must take its replies with it (ON DELETE CASCADE)",
-    );
+    assert_eq!(repo.replies_shown_to(Channel::Agent, &thread), [reply]);
 }
 
 #[test]
-fn each_thread_gets_only_its_own_replies() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let a = submit(&store, &canonical, submission("thread a"), 1_000).unwrap();
-    let b = submit(&store, &canonical, submission("thread b"), 1_001).unwrap();
-    human_reply(&store, &canonical, &a, "reply on a");
-    human_reply(&store, &canonical, &b, "reply on b");
+fn a_deleted_thread_takes_its_replies_with_it() {
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
+    repo.reply(&thread);
 
-    let by_thread = store
-        .read(|c| reviewdb::replies::list_for_threads(c, &[a.clone(), b.clone()], Channel::Human))
-        .unwrap();
+    repo.delete_thread(&thread);
 
-    let texts = |thread: &ThreadId| -> Vec<&str> {
-        by_thread[thread]
-            .iter()
-            .map(|reply| reply.text.as_str())
-            .collect()
-    };
-    assert_eq!(texts(&a), ["reply on a"]);
-    assert_eq!(texts(&b), ["reply on b"]);
+    assert!(repo.replies(&thread).is_empty());
 }
 
 #[test]
-fn replies_keep_their_insertion_order_within_one_second() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
+fn each_thread_lists_only_its_own_replies() {
+    let repo = ReviewRepo::empty();
+    let (a, b) = (repo.comment("thread a"), repo.comment("thread b"));
+    let (on_a, on_b) = (repo.reply(&a), repo.reply(&b));
 
-    human_reply(&store, &canonical, &thread_id, "first");
-    human_reply(&store, &canonical, &thread_id, "second");
-    human_reply(&store, &canonical, &thread_id, "third");
-
-    let by_thread = store
-        .read(|c| {
-            reviewdb::replies::list_for_threads(c, std::slice::from_ref(&thread_id), Channel::Human)
-        })
-        .unwrap();
-    let texts: Vec<&str> = by_thread[&thread_id]
-        .iter()
-        .map(|r| r.text.as_str())
+    let listed: Vec<Vec<ReplyId>> = repo
+        .threads()
+        .into_iter()
+        .map(|stored| stored.replies.into_iter().map(|reply| reply.id).collect())
         .collect();
-    assert_eq!(texts, vec!["first", "second", "third"]);
+
+    assert_eq!(listed, [[on_a], [on_b]]);
 }
 
 #[test]
-fn an_agent_reply_arrives_unseen() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
+fn replies_written_in_one_second_keep_their_order() {
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
 
-    let reply_id = reply_from(&store, &canonical, &thread_id, Channel::Agent);
+    let written = [(); 3].map(|()| repo.reply(&thread));
 
-    assert!(!seen(&store, &thread_id, &reply_id));
+    assert_eq!(repo.replies_shown_to(Channel::Human, &thread), written);
 }
 
 #[test]
-fn a_human_reply_arrives_seen() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
+fn a_reply_to_another_repositorys_thread_is_refused() {
+    let repo = ReviewRepo::empty();
+    let elsewhere = ReviewRepo::empty().storing_under(repo.ctx.data_dir());
+    let theirs = elsewhere.comment("root");
 
-    let reply_id = reply_from(&store, &canonical, &thread_id, Channel::Human);
-
-    assert!(seen(&store, &thread_id, &reply_id));
-}
-
-#[test]
-fn marking_an_agent_reply_seen_reads_it_back_seen() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
-    let reply_id = reply_from(&store, &canonical, &thread_id, Channel::Agent);
-
-    let changed = store
-        .write(|tx| reviewdb::replies::mark_seen(tx, &canonical, std::slice::from_ref(&reply_id)))
-        .unwrap();
-
-    assert_eq!(changed, 1);
-    assert!(seen(&store, &thread_id, &reply_id));
-}
-
-#[test]
-fn marking_a_seen_reply_again_changes_nothing() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
-    let reply_id = reply_from(&store, &canonical, &thread_id, Channel::Agent);
-    let ids = [reply_id];
-    store
-        .write(|tx| reviewdb::replies::mark_seen(tx, &canonical, &ids))
-        .unwrap();
-
-    let changed = store
-        .write(|tx| reviewdb::replies::mark_seen(tx, &canonical, &ids))
-        .unwrap();
-
-    assert_eq!(changed, 0);
-}
-
-#[test]
-fn marking_seen_leaves_another_repositorys_reply_unseen() {
-    let ctx = TestContext::new_empty();
-    let other = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let other_canonical = other.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let other_thread = submit(&store, &other_canonical, submission("root"), 1_000).unwrap();
-    let other_reply = reply_from(&store, &other_canonical, &other_thread, Channel::Agent);
-
-    let changed = store
+    let refused = repo
+        .store
         .write(|tx| {
-            reviewdb::replies::mark_seen(tx, &canonical, std::slice::from_ref(&other_reply))
-        })
-        .unwrap();
-
-    assert_eq!(changed, 0);
-    assert!(!seen(&store, &other_thread, &other_reply));
-}
-
-#[test]
-fn marking_seen_leaves_a_human_reply_the_store_holds_unseen() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
-    let reply_id = reply_from(&store, &canonical, &thread_id, Channel::Human);
-    rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE))
-        .unwrap()
-        .execute("UPDATE replies SET seen = 0 WHERE id = ?1", [&reply_id])
-        .unwrap();
-
-    let changed = store
-        .write(|tx| reviewdb::replies::mark_seen(tx, &canonical, std::slice::from_ref(&reply_id)))
-        .unwrap();
-
-    assert_eq!(
-        changed, 0,
-        "only the app showing an agent reply marks it seen"
-    );
-    assert!(!seen(&store, &thread_id, &reply_id));
-}
-
-#[test]
-fn marking_no_replies_seen_changes_nothing() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-
-    let changed = store
-        .write(|tx| reviewdb::replies::mark_seen(tx, &canonical, &[]))
-        .unwrap();
-
-    assert_eq!(changed, 0);
-}
-
-#[test]
-fn a_ui_reply_is_attributed_human() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, submission("root"), 1_000).unwrap();
-
-    store
-        .write(|tx| {
-            reviewdb::replies::add(
+            let (from, delivery) = (Channel::Human, Delivery::Send);
+            replies::add(
                 tx,
-                &canonical,
-                &thread_id,
-                "a reply",
-                Channel::Human,
-                Delivery::Send,
-                1_001,
-            )
-        })
-        .unwrap();
-
-    let threads = shown_threads(&store, &canonical);
-    let thread = threads.iter().find(|t| t.thread.id == thread_id).unwrap();
-    assert_eq!(thread.replies.len(), 1);
-    assert_eq!(thread.replies[0].channel, Channel::Human);
-    assert_eq!(thread.replies[0].text, "a reply");
-}
-
-#[test]
-fn a_reply_aimed_at_another_repos_thread_is_refused() {
-    let ctx = TestContext::new_empty();
-    let other = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let other_canonical = other.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let other_thread_id = submit(&store, &other_canonical, submission("root"), 1_000).unwrap();
-
-    let err = store
-        .write(|tx| {
-            reviewdb::replies::add(
-                tx,
-                &canonical,
-                &other_thread_id,
+                &repo.canonical,
+                &theirs,
                 "planted",
-                Channel::Human,
-                Delivery::Send,
+                from,
+                delivery,
                 1_001,
             )
         })
         .unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound);
+    assert_eq!(refused.code, Code::NotFound);
 }
 
-#[test]
-fn a_published_review_still_accepts_a_reply_and_a_text_edit() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, held("x"), 1_000).unwrap();
-    let review_id = only_review(&store, &canonical).id;
-    store
-        .write(|tx| reviewdb::reviews::send_batch(tx, &canonical, &review_id, 1_000))
-        .unwrap();
+mod shown_to_the_user {
+    use super::*;
+    use crate::reviewdb::statements::Statements;
 
-    let reply_id = store
-        .write(|tx| {
-            reviewdb::replies::add(
-                tx,
-                &canonical,
-                &thread_id,
-                "a reply",
-                Channel::Human,
-                Delivery::Send,
-                1_001,
-            )
-        })
-        .unwrap();
-    store
-        .write(|tx| reviewdb::threads::edit(tx, &canonical, &thread_id, "edited root", 1_002))
-        .unwrap();
-    store
-        .write(|tx| reviewdb::replies::edit(tx, &canonical, &reply_id, "edited reply", 1_002))
-        .unwrap();
+    #[test]
+    fn an_agent_reply_arrives_unseen() {
+        let (repo, thread) = a_sent_thread(ThreadState::Open);
 
-    let threads = shown_threads(&store, &canonical);
-    let thread = threads.iter().find(|t| t.thread.id == thread_id).unwrap();
-    assert_eq!(thread.thread.text, "edited root");
-    assert_eq!(thread.replies[0].text, "edited reply");
+        repo.agent_reply(&thread);
+
+        assert!(!repo.replies(&thread)[0].seen);
+    }
+
+    #[test]
+    fn a_human_reply_arrives_seen() {
+        let (repo, thread) = a_sent_thread(ThreadState::Open);
+
+        repo.reply(&thread);
+
+        assert!(repo.replies(&thread)[0].seen);
+    }
+
+    #[test]
+    fn an_agent_reply_reads_seen_once_marked() {
+        let (repo, thread) = a_sent_thread(ThreadState::Open);
+        let reply = repo.agent_reply(&thread);
+
+        let changed = repo.mark_seen(&[reply]);
+
+        assert_eq!(changed, 1);
+        assert!(repo.replies(&thread)[0].seen);
+    }
+
+    #[test]
+    fn marking_a_seen_reply_again_changes_nothing() {
+        let (repo, thread) = a_sent_thread(ThreadState::Open);
+        let reply = [repo.agent_reply(&thread)];
+        repo.mark_seen(&reply);
+
+        let changed = repo.mark_seen(&reply);
+
+        assert_eq!(changed, 0);
+    }
+
+    #[test]
+    fn another_repositorys_reply_stays_unseen() {
+        let repo = ReviewRepo::empty();
+        let elsewhere = ReviewRepo::empty().storing_under(repo.ctx.data_dir());
+        let theirs = elsewhere.comment("root");
+        let reply = elsewhere.agent_reply(&theirs);
+
+        let changed = repo.mark_seen(&[reply]);
+
+        assert_eq!(changed, 0);
+        assert!(!elsewhere.replies(&theirs)[0].seen);
+    }
+
+    #[test]
+    fn a_human_reply_the_store_holds_unseen_stays_unseen() {
+        let (repo, thread) = a_sent_thread(ThreadState::Open);
+        let reply = repo.reply(&thread);
+        repo.store
+            .write(|tx| tx.run("UPDATE replies SET seen = 0", []))
+            .unwrap();
+
+        let changed = repo.mark_seen(&[reply]);
+
+        assert_eq!(changed, 0);
+        assert!(!repo.replies(&thread)[0].seen);
+    }
+
+    #[test]
+    fn marking_no_replies_changes_nothing() {
+        let repo = ReviewRepo::empty();
+
+        assert_eq!(repo.mark_seen(&[]), 0);
+    }
 }

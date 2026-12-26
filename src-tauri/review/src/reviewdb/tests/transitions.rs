@@ -1,98 +1,52 @@
-use crate::channel::Channel;
-use crate::reviewdb;
-use crate::submission::submit;
-use crate::thread_state::ThreadState;
 use trunk_git::error::Code;
 
-use crate::reviewdb::tests::fixtures::comments::{held, submission};
-use crate::reviewdb::tests::fixtures::stored::{only_review, shown_threads};
-use crate::test_context::TestContext;
-
-fn schema_rejects(column: &str, value: &str) {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, submission("x"), 1_000).unwrap();
-
-    let err = store
-        .write(|tx| {
-            tx.execute(
-                &format!("UPDATE threads SET {column} = '{value}' WHERE id = ?1"),
-                [&thread_id],
-            )
-            .map_err(crate::reviewdb::sqlite_error)
-        })
-        .unwrap_err();
-
-    assert_eq!(err.code, Code::Store);
-}
+use crate::channel::Channel;
+use crate::reviewdb::statements::Statements;
+use crate::reviewdb::tests::fixtures::sent_thread::a_sent_thread;
+use crate::reviewdb::threads;
+use crate::test_review::ReviewRepo;
+use crate::thread_state::ThreadState;
 
 #[test]
 fn a_human_cannot_claim_a_thread_was_addressed() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, submission("x"), 1_000).unwrap();
+    let (repo, thread) = a_sent_thread(ThreadState::Open);
 
-    let err = store
+    let refused = repo
+        .store
         .write(|tx| {
-            reviewdb::threads::set_state(
-                tx,
-                &canonical,
-                &thread_id,
-                ThreadState::Addressed,
-                Channel::Human,
-                1_001,
-            )
+            let (state, from) = (ThreadState::Addressed, Channel::Human);
+            threads::set_state(tx, &repo.canonical, &thread, state, from, 1_001)
         })
         .unwrap_err();
 
-    assert_eq!(err.code, Code::IllegalTransition);
+    assert_eq!(refused.code, Code::IllegalTransition);
 }
 
-#[test]
-fn the_schema_rejects_a_state_outside_the_set() {
-    schema_rejects("state", "sideways");
-}
+mod in_the_schema {
+    use super::*;
 
-#[test]
-fn the_schema_rejects_a_channel_outside_the_set() {
-    schema_rejects("channel", "robot");
-}
+    fn refusal_of(column: &str, value: &str) -> Code {
+        let repo = ReviewRepo::empty();
+        repo.comment("x");
 
-#[test]
-fn the_schema_rejects_a_side_outside_the_set() {
-    schema_rejects("side", "Sideways");
-}
+        repo.store
+            .write(|tx| tx.run(&format!("UPDATE threads SET {column} = ?1"), [value]))
+            .unwrap_err()
+            .code
+    }
 
-#[test]
-fn a_held_thread_reads_pending_until_its_batch_is_sent() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread_id = submit(&store, &canonical, held("root"), 1_000).unwrap();
-    let review_id = only_review(&store, &canonical).id;
-    let before = shown_threads(&store, &canonical);
+    #[test]
+    fn a_state_outside_the_set_is_refused() {
+        assert_eq!(refusal_of("state", "sideways"), Code::Store);
+    }
 
-    store
-        .write(|tx| reviewdb::reviews::send_batch(tx, &canonical, &review_id, 1_000))
-        .unwrap();
+    #[test]
+    fn a_channel_outside_the_set_is_refused() {
+        assert_eq!(refusal_of("channel", "robot"), Code::Store);
+    }
 
-    let after = shown_threads(&store, &canonical);
-    assert!(
-        before
-            .iter()
-            .find(|t| t.thread.id == thread_id)
-            .unwrap()
-            .thread
-            .pending
-    );
-    assert!(
-        !after
-            .iter()
-            .find(|t| t.thread.id == thread_id)
-            .unwrap()
-            .thread
-            .pending
-    );
+    #[test]
+    fn a_side_outside_the_set_is_refused() {
+        assert_eq!(refusal_of("side", "Sideways"), Code::Store);
+    }
 }

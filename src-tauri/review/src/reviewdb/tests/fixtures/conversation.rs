@@ -1,11 +1,10 @@
 use crate::channel::Channel;
 use crate::delivery::Delivery;
 use crate::reviewdb::ids::ThreadId;
-use crate::reviewdb::{replies, reviews, threads};
-use crate::thread_state::ThreadState;
-
-use super::stored::only_review;
+use crate::reviewdb::tests::fixtures::sent_thread::a_sent_thread;
+use crate::reviewdb::threads;
 use crate::test_review::ReviewRepo;
+use crate::thread_state::ThreadState;
 
 pub(crate) struct Conversation {
     repo: ReviewRepo,
@@ -14,8 +13,7 @@ pub(crate) struct Conversation {
 
 impl Conversation {
     pub(crate) fn started() -> Self {
-        let repo = ReviewRepo::new();
-        let thread = repo.comment("a comment");
+        let (repo, thread) = a_sent_thread(ThreadState::Open);
 
         Self { repo, thread }
     }
@@ -33,26 +31,19 @@ impl Conversation {
     }
 
     pub(crate) fn reviewer_sends_what_was_held(&self, now: i64) {
-        let review = only_review(&self.repo.store, &self.repo.canonical).id;
-        self.repo
-            .store
-            .write(|tx| reviews::send_batch(tx, &self.repo.canonical, &review, now))
-            .unwrap();
+        self.repo.send(&self.repo.only_review().id, now);
     }
 
     pub(crate) fn reviewer_edits_the_comment(&self, now: i64) {
-        self.repo
-            .store
-            .write(|tx| threads::edit(tx, &self.repo.canonical, &self.thread, "sharper", now))
-            .unwrap();
+        self.repo.edit_comment(&self.thread, "sharper", now);
     }
 
     pub(crate) fn agent_marks_it_addressed(&self, now: i64) {
-        self.set_state(ThreadState::Addressed, Channel::Agent, now);
+        self.repo.mark(&self.thread, ThreadState::Addressed, now);
     }
 
     pub(crate) fn reviewer_reopens_it(&self, now: i64) {
-        self.set_state(ThreadState::Open, Channel::Human, now);
+        self.repo.mark(&self.thread, ThreadState::Open, now);
     }
 
     pub(crate) fn last_action(&self) -> Channel {
@@ -63,18 +54,6 @@ impl Conversation {
     }
 
     fn reply(&self, from: Channel, delivery: Delivery, now: i64) {
-        let canonical = &self.repo.canonical;
-        self.repo
-            .store
-            .write(|tx| replies::add(tx, canonical, &self.thread, "a reply", from, delivery, now))
-            .unwrap();
-    }
-
-    fn set_state(&self, state: ThreadState, from: Channel, now: i64) {
-        let canonical = &self.repo.canonical;
-        self.repo
-            .store
-            .write(|tx| threads::set_state(tx, canonical, &self.thread, state, from, now))
-            .unwrap();
+        self.repo.reply_from(from, delivery, &self.thread, now);
     }
 }

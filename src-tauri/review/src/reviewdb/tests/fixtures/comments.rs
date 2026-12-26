@@ -1,9 +1,6 @@
 use crate::anchor::{Anchor, FileLines, Source};
-use crate::channel::Channel;
-use crate::delivery::Delivery;
 use crate::reviewdb;
 use crate::reviewdb::drafts::Draft;
-use crate::reviewdb::ids::{ReplyId, ThreadId};
 use crate::reviewdb::threads::NewThread;
 use crate::target::{Scope, Target};
 use crate::test_review::{Comment, lines_of};
@@ -44,39 +41,6 @@ pub(crate) fn full_file_comment(
     Comment::saying("full file")
         .on(Target::Diff { anchor, scope })
         .quoting(excerpt)
-}
-
-pub(crate) fn reply_from(
-    store: &reviewdb::Store,
-    repo: &std::path::Path,
-    thread_id: &ThreadId,
-    channel: Channel,
-) -> ReplyId {
-    store
-        .write(|tx| {
-            reviewdb::replies::add(
-                tx,
-                repo,
-                thread_id,
-                "a reply",
-                channel,
-                Delivery::Send,
-                1_001,
-            )
-        })
-        .unwrap()
-}
-
-pub(crate) fn human_reply(
-    store: &reviewdb::Store,
-    repo: &std::path::Path,
-    thread_id: &ThreadId,
-    text: &str,
-) -> ReplyId {
-    let (channel, delivery) = (Channel::Human, Delivery::Send);
-    store
-        .write(|tx| reviewdb::replies::add(tx, repo, thread_id, text, channel, delivery, 1_001))
-        .unwrap()
 }
 
 pub(crate) fn member(oid: CommitId, subject: &str) -> reviewdb::commits::ReviewCommit {
