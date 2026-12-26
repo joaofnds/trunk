@@ -198,6 +198,10 @@ impl Connections {
             .expect("start the thread that opens a repository again");
 
         let _ = waited_for.recv();
+        // Until this is dropped an opening still counts as in time, so one that ends while
+        // the window is being told would never be told of.
+        drop(waited_for);
+
         tell(Notice::server_replaced(name));
     }
 
