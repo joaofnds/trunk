@@ -77,43 +77,26 @@ below line 151 adds at least 151 lines, so about 33 well-separated narrow hunks 
 cap by themselves. Cost grows past that only with a cluster's own span: one wide hunk, hunks
 closer together than the lookback, an added file, or full-file view.
 
-Until 2026-11-16 a side parsed one window, from the first needed line minus 250 to the last
-needed line, so two narrow hunks far apart cost the whole distance between them. A native
-pilot opened a 4,800-line TypeScript file with edits at lines 1 and 4,300 and spent 223 ms in
-the diff command in hunk mode, against 2 to 6 ms for the same shape as plain text. The old
-window parsed about 8,600 lines across the two sides to display 13 of them.
-[The performance record](../interaction-performance.md#opening-a-file-costs-what-its-highlighting-costs)
+Parsing one window from a side's first needed line to its last was rejected. Two narrow hunks
+far apart then cost the whole distance between them: a 4,800-line TypeScript file with edits at
+lines 1 and 4,300 spent 223 ms in the diff command, against 2 to 6 ms for the same shape as
+plain text. [The performance record](../interaction-performance.md#opening-a-file-costs-what-its-highlighting-costs)
 has both ways compared.
 
-Two baselines, because they differ:
+Nothing is kept between two reads of a diff, so a save parses both sides' windows again.
 
-- **Cold open**, nothing parsed yet. For a side the single window highlighted, the windows sit
-  inside it without overlapping, so the side parses no more lines than before and fewer
-  wherever its clusters are apart. A side whose single window ran past the cap used to skip
-  parsing entirely. When its windows now fit under the cap it parses up to 5,000 lines, which
-  is more work, spent on highlighting that was absent before.
-- **Edit-save loop**, the file being edited. Before the bounded window, the committed side hit
-  a content-OID token cache and only the working-tree side parsed, so the cost was one parse
-  from line 1 to the deepest needed line. There is no cache now, so both sides parse their
-  windows. **Better only when both sides' windows together are shorter than the deepest
-  needed line.** Edits at lines 1 and 300 already break that: 152 old plus 161 new lines
-  against 303.
+Three consequences follow:
 
-Three consequences follow, and all three are real:
-
-1. **Saving costs about twice the cache era when both sides need one cluster that runs from
-   near the top to deep in the file**, such as a rewrite spanning the file. The measured case is
-   `edit_save_wide_span` under the single window: 127 ms against 63 ms on a 3,000-line file
-   with hunks at both ends, which that window parsed as one span. Per-cluster windows parse that
-   fixture as two short windows, so the 2x for a true single cluster is inferred from line
-   counts and has not been measured.
+1. **A save costs both sides' windows.** That is a few hundred lines for narrow hunks, and the
+   whole file twice for one cluster that runs from near the top to deep in it, such as a rewrite
+   spanning the file.
 2. **Full-file view parses the whole new side on every save.** `apply_request_options` sets
    `context_lines` to 100,000 when `show_full_file` is set, so every line becomes a Context line
    with a line number, and Context lines take their tokens from the new side. The new side's
    needed set is 1..N and its one window is the whole file. The old side needs only its deleted
    lines, so its windows stay short. A save therefore costs one whole-file parse plus about 150
-   lines per cluster of deletions, close to what the cache era paid and far more than hunk mode.
-   It is a persisted preference, so a user parked in that mode pays it until they leave it.
+   lines per cluster of deletions, far more than hunk mode. The view mode is saved, so a user who
+   stays in full-file view pays it on every save.
 3. **Highlighting depends on the view mode for files over the cap.** A tracked file over 5,000
    lines with narrow hunks is highlighted in hunk mode. In full-file view its new-side and
    Context lines are unhighlighted, because the new side needs every line, while its deleted
@@ -130,34 +113,22 @@ everything after it inside out, where a full-file view is exact today.
 
 ## Measured costs
 
-All numbers from `src-tauri/benches/bench_commands/large_file.rs`, on a
-3,002-line TypeScript file. Benchmarks on this path are load-sensitive, so check `uptime` reads
-below 4 before trusting a run: the before column was measured 2026-08-25 at load 2.14, the
-after column 2026-08-26 at load 2.64. Both ran the same suite, the before column against the
-unchanged pipeline.
+From `src-tauri/benches/bench_commands/large_file.rs`, on a 3,002-line TypeScript file on an M5
+Pro. Benchmarks on this path are load-sensitive, so check that `uptime` reads below 4 before
+trusting a run.
 
-| Case | Before | After | What it is |
-|---|---|---|---|
-| `early_change` | 1.2465 ms | 1.2558 ms | One changed line near the top |
-| `late_change` | 123.58 ms | 11.292 ms | The same one-line change near the bottom |
-| `edit_save_loop` | 63.085 ms | 11.459 ms | A late change rewritten every iteration, as a save does |
-| `edit_save_wide_span` | 63.222 ms | 126.89 ms | The same loop with hunks at both ends of the file |
+| Case | Time | What it is |
+|---|---|---|
+| `early_change` | 1.3 ms | One changed line near the top |
+| `late_change` | 5.4 ms | The same one-line change near the bottom |
+| `edit_save_loop` | 5.5 ms | A late change rewritten every iteration, as a save does |
 
 `late_change` and `edit_save_loop` agree, because a narrow hunk below the lookback costs the same
-wherever it sits. The after column predates per-cluster windows. `edit_save_wide_span` changes the two ends
-of the file, which one window covered top to bottom and two windows now cover separately. Re-run
-on 2026-11-16 with per-cluster windows, it took 11.445 ms, beside 10.811 ms for `edit_save_loop`
-in the same run, so hunks at both ends now cost about what one late hunk does. That run's load
-was not recorded, though the machine had no build or test running when it started.
+wherever it sits. `edit_save_wide_span`, with hunks at both ends of the file, costs about what one
+late hunk does.
 
-On 2026-12-22, going from a 250-line lookback to 150 lines with the opening lines read first
-took `late_change` from 7.9 ms to 5.4 ms and `edit_save_loop` from 7.9 ms to 5.5 ms on an M5
-Pro, both with windows parsed in parallel. `early_change` and a new file, whose windows start at
-line 1, did not move.
-
-Repeat views of one diff got slower too: 816.63 µs from the cache before, about 11.5 ms now.
-Below perception, and the reason the cache was not worth its 197 lines plus the warming
-machinery around it.
+A cache of colored lines was tried and is not worth its code. It answered a repeated view of one
+diff in 0.8 ms, a difference nobody sees, and needed its own warming.
 
 ### Current-source reuse
 
@@ -193,7 +164,7 @@ Measured separately on the same fixture, splitting a cold highlight into its hal
 
 **Parsing is 96% of the cost. Theme matching and token building together are 4.1%.** If you
 are looking for a win, it is in parsing fewer lines, not in making the work downstream of them
-cheaper. See the rejected optimisation below, which learned this the expensive way.
+cheaper.
 
 ## The guards
 
@@ -250,12 +221,3 @@ resuming from the nearest checkpoint. It does not compile here: `ParseState.stac
 so consecutive requests land on different pool threads. Reaching a comparable win that way
 would mean a dedicated long-lived highlighting thread owning the state, with a channel protocol
 and a shutdown path; the bounded window reaches it by deletion instead.
-
-## What this pipeline is not responsible for
-
-The backend's narrow-diff path is bounded. When a large file feels slow to open, measure before
-assuming this is why. Cached fetches of a 3,201-line file were measured at 15-17 ms while the
-app still felt sluggish, and the cause was the frontend rendering every line of the file with no
-virtualisation. That is tracked separately. Per-row CSS `content-visibility: auto` was tried
-against it and made scrolling materially worse, because per-row containment moves style, layout
-and paint onto the scroll thread thousands of times.
