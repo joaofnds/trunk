@@ -77,10 +77,10 @@ A re-run uses the scripts of its own tag, so `update-tap` of v0.86.6 or older st
 so a release whose checks failed stays a draft no user is offered. CI takes less time than
 the builds, so a release whose checks pass is not held up by it.
 
-When CI on that commit failed or was cancelled, as a push to main made right after the
-release cancels it, re-run it with `gh run rerun <ci-run-id> --failed`, wait for it to pass,
-and re-run the release's failed jobs. A commit that only its tag pushed, and no push to
-main ended on, never gets a CI run, and `ci-passed` gives up on it after an hour.
+When CI on that commit failed for a reason outside the commit, re-run it with
+`gh run rerun <ci-run-id> --failed`, wait for it to pass, and re-run the release's failed
+jobs. A commit that only its tag pushed, and no push to main ended on, never gets a CI run,
+and `ci-passed` gives up on it after an hour.
 
 ## The Nix flake
 
