@@ -15,7 +15,7 @@ export const pages = new GraphPages({
 	repository: () => graph.repoPath,
 	changes: untrack(() => graph.changes),
 	hiddenRefsKnown: () => hiddenRefsKnown,
-	inFront: () => graph.tabActive,
+	tabActive: () => graph.tabActive,
 	dirty: () => wipCount > 0,
 });
 

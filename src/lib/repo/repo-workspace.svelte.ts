@@ -321,7 +321,7 @@ export class RepoWorkspace {
 			repository: () => this.view.repoPath,
 			changes: this.changes,
 			hiddenRefsKnown: () => this.hiddenRefs.known,
-			inFront: () => this.view.tabActive && !this.center.coversGraph,
+			tabActive: () => this.view.tabActive,
 			dirty: () => this.workingTree.dirty,
 		});
 	}

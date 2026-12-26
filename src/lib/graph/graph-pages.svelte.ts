@@ -27,7 +27,7 @@ interface GraphPagesView {
 	readonly repository: () => string;
 	readonly changes: RepositoryChanges;
 	readonly hiddenRefsKnown: () => boolean;
-	readonly inFront: () => boolean;
+	readonly tabActive: () => boolean;
 	readonly dirty: () => boolean;
 }
 
@@ -170,7 +170,7 @@ export class GraphPages {
 
 	#followPublished(): void {
 		const published = this.view.changes.graphRevision;
-		if (!this.#ready || !this.#readable || !this.view.inFront()) return;
+		if (!this.#ready || !this.#readable || !this.view.tabActive()) return;
 
 		if (published === undefined) return;
 
