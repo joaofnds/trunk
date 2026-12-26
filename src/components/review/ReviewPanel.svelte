@@ -264,7 +264,7 @@ async function copyShown() {
 	class="flex flex-col flex-1 min-h-0 overflow-hidden bg-surface outline-none"
 	tabindex="-1"
 	bind:this={panel}
-	use:filterShortcut={() => header?.focusFilter()}
+	{@attach filterShortcut(() => header?.focusFilter())}
 	onfocusin={focus.remember}
 	onfocusout={focus.forget}
 >

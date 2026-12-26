@@ -1,6 +1,7 @@
+import type { Attachment } from "svelte/attachments";
 import { focusInEditable, keyInDialog } from "./keyboard.js";
 
-export function filterShortcut(node: HTMLElement, focus: () => void) {
+export function filterShortcut(focus: () => void): Attachment<HTMLElement> {
 	function keydown(event: KeyboardEvent) {
 		if (
 			event.key !== "/" ||
@@ -17,10 +18,10 @@ export function filterShortcut(node: HTMLElement, focus: () => void) {
 		event.preventDefault();
 		focus();
 	}
-	node.addEventListener("keydown", keydown);
-	return {
-		destroy() {
-			node.removeEventListener("keydown", keydown);
-		},
+
+	return (node) => {
+		node.addEventListener("keydown", keydown);
+
+		return () => node.removeEventListener("keydown", keydown);
 	};
 }

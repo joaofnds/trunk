@@ -62,7 +62,7 @@ function showContextMenu(event: MouseEvent, path: FileKey, file: FileStatus) {
 
 <div
 	class={fill ? "flex min-h-0 flex-1 flex-col" : undefined}
-	use:filterShortcut={() => filter.focus()}
+	{@attach filterShortcut(() => filter.focus())}
 >
 	<div
 		class="min-h-bar py-1 px-3 flex items-center gap-1 shadow-hairline shrink-0"

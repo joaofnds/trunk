@@ -31,7 +31,7 @@ function sourceMenu(node: HTMLElement) {
 	class:md-removed={block.tint === "removed"}
 	data-wash={block.wash ? undefined : "none"}
 	data-lit={changes.lit(change) ? "" : undefined}
-	use:externalLinks
+	{@attach externalLinks}
 	{@attach changes.mark(change)}
 	{@attach sourceMenu}
 >

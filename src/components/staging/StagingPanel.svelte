@@ -166,7 +166,7 @@ function setFoldersExpanded(expanded: boolean) {
 
 <div
 	bind:clientWidth={null, (measured) => (width = measured ?? 0)}
-	use:filterShortcut={() => header?.focusFilter()}
+	{@attach filterShortcut(() => header?.focusFilter())}
 	class="w-full min-w-0 flex flex-col h-full overflow-hidden bg-surface"
 >
 	{#if tree.bare}

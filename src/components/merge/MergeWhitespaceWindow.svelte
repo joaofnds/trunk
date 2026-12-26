@@ -1,5 +1,6 @@
 <script module lang="ts">
 import type { Snippet } from "svelte";
+import type { Attachment } from "svelte/attachments";
 
 export const MARKER_CHUNK = 512;
 const FANOUT = 32;
@@ -22,23 +23,23 @@ const {
 // bidi text and soft breaks. One observer serves every merge pane.
 const visible = $state<Record<number, boolean>>({});
 
-function watch(node: HTMLElement, key: number) {
-	observer ??= new IntersectionObserver((entries) => {
-		for (const entry of entries) {
-			subscribers.get(entry.target)?.(entry.isIntersecting);
-		}
-	});
-	subscribers.set(node, (show) => {
-		visible[key] = show;
-	});
-	observer.observe(node);
+function watch(key: number): Attachment<HTMLElement> {
+	return (node) => {
+		observer ??= new IntersectionObserver((entries) => {
+			for (const entry of entries) {
+				subscribers.get(entry.target)?.(entry.isIntersecting);
+			}
+		});
+		subscribers.set(node, (show) => {
+			visible[key] = show;
+		});
+		observer.observe(node);
 
-	return {
-		destroy() {
+		return () => {
 			observer?.unobserve(node);
 			subscribers.delete(node);
 			delete visible[key];
-		},
+		};
 	};
 }
 
@@ -65,7 +66,7 @@ function split(from: number, end: number): Chunk[] {
 {#snippet chunks(from: number, to: number, parent: number)}
 	{#each split(from, to) as { start, end }, i}
 		{@const key = parent * FANOUT + i + 1}
-		<span use:watch={key}
+		<span {@attach watch(key)}
 			>{#if !visible[key]}
 				{text.slice(start, end)}
 			{:else if end - start > MARKER_CHUNK + 1}

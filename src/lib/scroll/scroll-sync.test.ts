@@ -66,14 +66,14 @@ describe(createHorizontalScrollSync, () => {
 		expect(a.scrollLeft).toBe(50);
 	});
 
-	it("stops mirroring a destroyed column and never scrolls it again", () => {
+	it("leaves a column alone once it has gone", () => {
 		const sync = createHorizontalScrollSync();
 		const a = document.createElement("div");
 		const b = document.createElement("div");
 		sync(a);
-		const registration = sync(b);
+		const leave = sync(b);
 
-		registration.destroy();
+		leave();
 		a.scrollLeft = 10;
 		a.dispatchEvent(new Event("scroll"));
 

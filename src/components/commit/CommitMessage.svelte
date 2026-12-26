@@ -62,11 +62,10 @@ function measureBody(node: HTMLElement) {
 		}
 	});
 	observer.observe(node);
-	return {
-		destroy: () => {
-			observer.disconnect();
-			renderedLines = undefined;
-		},
+
+	return () => {
+		observer.disconnect();
+		renderedLines = undefined;
 	};
 }
 const bodyExpandable = $derived(bodyOverflows(body, renderedLines));
@@ -115,7 +114,9 @@ const bodyClamped = $derived(
 			data-clamped={bodyClamped}
 			style:--body-clamp-lines={BODY_CLAMP_LINES}
 		>
-			<div data-prose use:measureBody>{@render passage(body, "body")}</div>
+			<div data-prose {@attach measureBody}
+				>{@render passage(body, "body")}</div
+			>
 		</div>
 		{#if bodyExpandable && match?.part !== "body"}
 			<div class="mt-1">

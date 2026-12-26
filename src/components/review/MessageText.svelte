@@ -22,7 +22,7 @@ const commitLinks = reviewCommitLinks();
 	class:message-text-dimmed={dimmed}
 	data-prose
 	data-message-text={of}
-	use:externalLinks
+	{@attach externalLinks}
 	{@attach linkCommitReferences(commitLinks, { source: markup(rendered) })}
 	>{@html markup(rendered)}</div
 >

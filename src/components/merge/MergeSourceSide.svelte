@@ -187,11 +187,11 @@ function hiddenLabel(count: number): string {
 	<div
 		tabindex="-1"
 		{@attach panes.hold(side)}
+		{@attach panes.pan}
 		bind:clientHeight={null, (height) => panes.resize(height ?? 0)}
 		onscroll={() => panes.follow(side)}
 		class="flex-1 min-w-0 overflow-auto overscroll-x-none font-mono text-callout"
 		data-testid="merge-side-lines"
-		use:panes.pan
 		style:line-height="{MERGE_LINE_HEIGHT}px"
 	>
 		{#key file.open?.path}

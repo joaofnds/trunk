@@ -101,7 +101,7 @@ $effect(() => {
 	const viewport = listRef?.scroller();
 	if (!viewport) return;
 
-	return syncTableScroll(viewport).destroy;
+	return syncTableScroll(viewport);
 });
 
 let mounted = true;

@@ -1,18 +1,14 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { reportErrorToast } from "./error-report.js";
 
-// Svelte action for rendered-markdown containers ({@html} output). A single
-// delegated click listener intercepts clicks landing on an <a>, cancels the
-// in-app navigation, and hands external URLs to the OS browser via the opener.
-// The Rust `on_navigation` guard is the authoritative backstop.
-export function externalLinks(node: HTMLElement) {
-	function handler(event: MouseEvent) {
+/** Hands the links in rendered text to the system's browser, never to the
+ *  window. The app's `on_navigation` refuses one that gets past this. */
+export function externalLinks(node: HTMLElement): () => void {
+	function follow(event: MouseEvent) {
 		if (!(event.target instanceof Element)) return;
 
 		const href = event.target.closest("a")?.getAttribute("href");
-		if (!href) return;
-
-		if (href.startsWith("#")) return;
+		if (!href || href.startsWith("#")) return;
 
 		event.preventDefault();
 		if (/^(https?|mailto|tel):/i.test(href)) {
@@ -21,14 +17,13 @@ export function externalLinks(node: HTMLElement) {
 			);
 		}
 	}
-	// auxclick covers middle-click, which fires no `click` event but would still
-	// trigger a webview navigation to the href.
-	node.addEventListener("click", handler);
-	node.addEventListener("auxclick", handler);
-	return {
-		destroy() {
-			node.removeEventListener("click", handler);
-			node.removeEventListener("auxclick", handler);
-		},
+
+	// A middle click sends no `click` and would still navigate the window.
+	node.addEventListener("click", follow);
+	node.addEventListener("auxclick", follow);
+
+	return () => {
+		node.removeEventListener("click", follow);
+		node.removeEventListener("auxclick", follow);
 	};
 }

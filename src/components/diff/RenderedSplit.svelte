@@ -1,8 +1,8 @@
 <script lang="ts">
+import type { Attachment } from "svelte/attachments";
 import type { SplitRow } from "../../lib/diff/rendered-blocks.js";
 import type { RenderedChanges } from "../../lib/diff/rendered-changes.svelte.js";
 import type { BlockSource } from "../../lib/markdown.js";
-import type { createHorizontalScrollSync } from "../../lib/scroll/scroll-sync.js";
 import RenderedBlock from "./RenderedBlock.svelte";
 
 interface Props {
@@ -10,7 +10,7 @@ interface Props {
 	absentSide: "before" | "after" | null;
 	saysAbsent: boolean;
 	wordWrap: boolean;
-	pansTogether: ReturnType<typeof createHorizontalScrollSync>;
+	pansTogether: Attachment<HTMLElement>;
 	changes: RenderedChanges;
 	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
 }
@@ -51,7 +51,7 @@ const COLUMN =
 				data-testid="rendered-column"
 				class={[COLUMN, "shares-rows"]}
 				style:grid-row="span {rows.length}"
-				use:pansTogether
+				{@attach pansTogether}
 			>
 				<div
 					class="shares-rows min-w-full"

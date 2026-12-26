@@ -4,6 +4,7 @@ import {
 	accentStateClasses,
 	accentStateRules,
 } from "./__tests__/helpers/markup-guards/accent-states.js";
+import { actions } from "./__tests__/helpers/markup-guards/actions.js";
 import { boxlessTooltips } from "./__tests__/helpers/markup-guards/boxless-tooltips.js";
 import { caretColors } from "./__tests__/helpers/markup-guards/caret-colors.js";
 import { classOffences } from "./__tests__/helpers/markup-guards/class-offences.js";
@@ -366,4 +367,8 @@ describe("markup classes", () => {
 			expect(unchangedLets(sourceOf(file))).toEqual([]);
 		},
 	);
+
+	it.each(components)("%s attaches to its elements with {@attach}", (file) => {
+		expect(actions(sourceOf(file))).toEqual([]);
+	});
 });

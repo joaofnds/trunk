@@ -98,7 +98,7 @@ function submitForm({ onsubmit }: FormRequest, values: FormValues) {
 
 <aside
 	data-testid="branch-sidebar"
-	use:filterShortcut={focusSearch}
+	{@attach filterShortcut(focusSearch)}
 	class="w-full min-w-0 bg-surface flex flex-col overflow-hidden"
 >
 	<div class="p-2 shadow-hairline">

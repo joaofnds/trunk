@@ -1,13 +1,13 @@
-// Horizontal scroll-sync for side-by-side columns: every column registered with
-// the returned action mirrors its scrollLeft to all the others, so hidden-
-// scrollbar columns pan as one. Factory (not a module-level set) so each view
-// instance syncs only its own columns.
-export function createHorizontalScrollSync() {
+/** Pans the columns it is attached to as one: each gives its `scrollLeft` to the
+ *  others. */
+export function createHorizontalScrollSync(): (
+	node: HTMLElement,
+) => () => void {
 	const cols: Set<HTMLElement> = new Set();
 	const written = new WeakMap<HTMLElement, number>();
 	let syncing = false;
 
-	return function sync(node: HTMLElement) {
+	return (node) => {
 		cols.add(node);
 
 		function onScroll() {
@@ -34,11 +34,9 @@ export function createHorizontalScrollSync() {
 
 		node.addEventListener("scroll", onScroll);
 
-		return {
-			destroy() {
-				node.removeEventListener("scroll", onScroll);
-				cols.delete(node);
-			},
+		return () => {
+			node.removeEventListener("scroll", onScroll);
+			cols.delete(node);
 		};
 	};
 }

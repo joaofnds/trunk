@@ -141,7 +141,7 @@ function onfocusout(
 			data-prose
 			aria-label="Comment preview"
 			tabindex="-1"
-			use:externalLinks
+			{@attach externalLinks}
 		>
 			{#if draft.text.trim() === ""}
 				<p class="text-text-subtle">Nothing to preview</p>

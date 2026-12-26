@@ -7,7 +7,7 @@ import MessageSquare from "@lucide/svelte/icons/message-square";
 import Network from "@lucide/svelte/icons/network";
 import User from "@lucide/svelte/icons/user";
 import type { Component } from "svelte";
-import type { Action } from "svelte/action";
+import type { Attachment } from "svelte/attachments";
 import {
 	HEADER_ICON_WIDTH,
 	HEADER_LABELS,
@@ -30,7 +30,7 @@ import Splitter from "../../lib/ui/Splitter.svelte";
 
 interface Props {
 	columns: GraphColumns;
-	syncScroll: Action<HTMLElement>;
+	syncScroll: Attachment<HTMLElement>;
 	onrefit: (column: SizedColumn) => void;
 }
 
@@ -139,7 +139,7 @@ function refit(column: SizedColumn) {
 	<div
 		data-testid="column-header"
 		class="flex items-center h-full overflow-hidden"
-		use:syncScroll
+		{@attach syncScroll}
 	>
 		{#each HEADERS as col (col.key)}
 			{#if columns.visible[col.key]}
