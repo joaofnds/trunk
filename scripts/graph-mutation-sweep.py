@@ -18,11 +18,12 @@ named-rule test, or a documented equivalence. See `.claude/rules/commit-graph.md
 import argparse
 import datetime
 import pathlib
-import shutil
 import subprocess
 import sys
 import tempfile
 import time
+
+from mutated_sources import MutatedSources, running, unwind_on_terminate
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 P, L, E = "placement.rs", "placement/lanes.rs", "placement/head_lane.rs"
@@ -246,36 +247,20 @@ def mutated_sources_are_dirty():
     return result.stdout.strip()
 
 
-def restore(pristine):
-    """Put every source back from the copies taken before the first mutation."""
-    for name, path in SOURCES.items():
-        shutil.copy(pristine[name], path)
+def suites_verdict(timeout):
+    """What the graph suites say about the sources as they stand."""
+    with running(TEST_CMD, cwd=ROOT) as suites:
+        try:
+            output, _ = suites.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return "killed (timeout)"
 
+    if "error[" in output or "could not compile" in output:
+        return "UNVIABLE"
+    if suites.returncode == 0:
+        return "SURVIVES"
 
-def cycle(row, name, symbol, old, new, pristine, timeout):
-    """Apply one mutation to pristine source, run the suites, restore, return the verdict."""
-    source = pristine[name].read_text()
-    assert source.count(old) == 1, f"row {row}: anchor no longer unique in the pristine copy"
-    SOURCES[name].write_text(source.replace(old, new, 1))
-
-    started = time.time()
-    try:
-        result = subprocess.run(
-            TEST_CMD, capture_output=True, text=True, cwd=ROOT, timeout=timeout
-        )
-    except subprocess.TimeoutExpired:
-        restore(pristine)
-        return "killed (timeout)", time.time() - started
-
-    restore(pristine)
-    blob = result.stdout + result.stderr
-    if "error[" in blob or "could not compile" in blob:
-        verdict = "UNVIABLE"
-    elif result.returncode == 0:
-        verdict = "SURVIVES"
-    else:
-        verdict = "killed"
-    return verdict, time.time() - started
+    return "killed"
 
 
 def cell(text):
@@ -294,17 +279,15 @@ def sweep(rows, timeout):
     today = datetime.date.today().isoformat()
 
     with tempfile.TemporaryDirectory(prefix="graph-mutation-sweep.") as tmp:
-        pristine = {name: pathlib.Path(tmp) / name for name in SOURCES}
-        for name, path in SOURCES.items():
-            pristine[name].parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(path, pristine[name])
-        restore(pristine)
+        sources = MutatedSources(SOURCES, copies=pathlib.Path(tmp))
 
         table = ["| # | File | Symbol | Mutation | Verdict | Date |",
                  "|---|---|---|---|---|---|"]
         for index, (row, name, symbol, old, new) in enumerate(selected, 1):
-            verdict, elapsed = cycle(row, name, symbol, old, new, pristine, timeout)
-            print(f"{index}/{len(selected)}\trow {row}\t{verdict}\t{elapsed:.0f}s",
+            started = time.time()
+            with sources.mutated(name, old=old, new=new):
+                verdict = suites_verdict(timeout)
+            print(f"{index}/{len(selected)}\trow {row}\t{verdict}\t{time.time() - started:.0f}s",
                   file=sys.stderr, flush=True)
             table.append(
                 f"| {row} | {name} | {symbol} | `{cell(old)}` → `{cell(new)}` "
@@ -349,6 +332,7 @@ def main():
     if args.check:
         return 0
     rows = parse_rows(args.only) if args.only else {m[0] for m in MUTATIONS}
+    unwind_on_terminate()
     return sweep(rows, args.timeout)
 
 
