@@ -6,6 +6,7 @@ import type {
 import type { FileDiff } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
+import { displayPath, type FileKey } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import {
 	DISCARD,
@@ -35,12 +36,12 @@ interface DiffStagingView {
 	context(): HunkContext | undefined;
 	options(): DiffRequestOptions;
 	onaction(
-		filePath: string,
+		path: FileKey,
 		side: StagingSide,
 	): StagingActionCompletion | undefined;
 }
 
-type StagingTarget = { readonly path: string } & (
+type StagingTarget = { readonly path: FileKey } & (
 	| { readonly unit: "file" }
 	| { readonly unit: "hunk" | "lines"; readonly hunkIndex: number }
 );
@@ -130,13 +131,16 @@ export class DiffStaging {
 	#argsFor(
 		target: StagingTarget,
 	): CommandArguments[`${StagingAction}_${StagingTarget["unit"]}`] {
-		const file = { path: this.view.repoPath(), filePath: target.path };
+		const file = {
+			path: this.view.repoPath(),
+			filePath: displayPath(target.path),
+		};
 		if (target.unit === "file") return file;
 
 		const above = this.view.context()?.offset(target.hunkIndex) ?? 0;
 		const hunk = {
 			...file,
-			hunk: this.#shownHunk(target.path, target.hunkIndex),
+			hunk: this.#shownHunk(target),
 			options: this.view.options(),
 		};
 		if (target.unit === "hunk") return hunk;
@@ -147,10 +151,15 @@ export class DiffStaging {
 		};
 	}
 
-	#shownHunk(path: string, hunkIndex: number): ShownHunk {
+	#shownHunk({
+		path,
+		hunkIndex,
+	}: Exclude<StagingTarget, { unit: "file" }>): ShownHunk {
 		const hunk = this.view.file()?.hunks[hunkIndex];
 		if (!hunk?.fingerprint) {
-			throw new Error(`${path} shows no actionable hunk ${hunkIndex}`);
+			throw new Error(
+				`${displayPath(path)} shows no actionable hunk ${hunkIndex}`,
+			);
 		}
 
 		return { old_start: hunk.old_start, fingerprint: hunk.fingerprint };
@@ -178,21 +187,21 @@ export class DiffStaging {
 		}
 
 		return confirmFileDiscard({
-			name: path,
+			name: displayPath(path),
 			untracked: this.view.file()?.untracked ?? false,
 		});
 	}
 }
 
-function refusedAsStale(path: string, onShow: boolean): string {
-	const refused = `${path} changed since its diff was shown, so nothing was done.`;
+function refusedAsStale(path: FileKey, onShow: boolean): string {
+	const refused = `${displayPath(path)} changed since its diff was shown, so nothing was done.`;
 	return onShow ? `${refused} The diff now shows the file as it is.` : refused;
 }
 
 function discarded({ path, unit }: StagingTarget, lines: number): string {
 	switch (unit) {
 		case "file":
-			return `Discarded ${path}`;
+			return `Discarded ${displayPath(path)}`;
 		case "hunk":
 			return "Discarded hunk";
 		case "lines":

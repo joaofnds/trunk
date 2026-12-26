@@ -1,5 +1,4 @@
 <script lang="ts">
-import { pathKey } from "../../lib/files/file-status.js";
 import type { DiffHistory } from "../../lib/history/diff-history.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
@@ -70,8 +69,7 @@ function close() {
 				diff={diffs}
 				review={workspace.diffReview}
 				refreshToken={files.renderedReads}
-				onstagingaction={(path, side) =>
-					staging.beginAction(pathKey(path), side)}
+				onstagingaction={(path, side) => staging.beginAction(path, side)}
 				onclose={close}
 				backLabel={review.open ? "Review" : null}
 				openAt={workspace.places.diffAt}

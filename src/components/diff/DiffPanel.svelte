@@ -29,7 +29,7 @@ import type {
 	LayoutMode,
 	RenderMode,
 } from "../../lib/files/diff-modes.js";
-import type { FileKey } from "../../lib/files/file-status.js";
+import { type FileKey, fileKey } from "../../lib/files/file-status.js";
 import { findScope } from "../../lib/find-scope.js";
 import type { DiffHistory } from "../../lib/history/diff-history.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
@@ -61,7 +61,7 @@ interface Props {
 	backLabel?: string | null;
 	repoPath: string;
 	onstagingaction?: (
-		filePath: string,
+		path: FileKey,
 		side: StagingSide,
 	) => StagingActionCompletion;
 	diffPreferences: DiffPreferences;
@@ -162,15 +162,21 @@ const staging = new DiffStaging({
 	file: () => shown.file,
 	context: () => unfolded.context,
 	options: () => diffPreferences.requestOptions(contentMode),
-	onaction: (filePath, side) => onstagingaction?.(filePath, side),
+	onaction: (path, side) => onstagingaction?.(path, side),
 });
 const hunkCommands: HunkCommands = {
 	get busy() {
 		return staging.busy;
 	},
 	change: (action, part, { hunkIndex }) => {
-		const path = shown.file?.path;
-		if (path) void staging.apply(action, { unit: part, path, hunkIndex });
+		const file = shown.file;
+		if (file) {
+			void staging.apply(action, {
+				unit: part,
+				path: fileKey(file),
+				hunkIndex,
+			});
+		}
 	},
 	comment: (part, place) =>
 		part === "lines" ? commentOnSelection() : void comments.openOnHunk(place),
@@ -376,8 +382,8 @@ function letGo(): boolean {
 }
 
 function changeFile(action: StagingAction) {
-	if (shown.path) {
-		void staging.apply(action, { unit: "file", path: shown.path });
+	if (diff.path !== null) {
+		void staging.apply(action, { unit: "file", path: diff.path });
 	}
 }
 </script>
