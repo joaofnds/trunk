@@ -1,24 +1,8 @@
-use std::path::PathBuf;
-
 use tempfile::TempDir;
 
 use crate::support;
 
-pub(crate) struct BenchRepo {
-    _dir: TempDir,
-    pub(crate) path: PathBuf,
-}
-
-impl BenchRepo {
-    pub(crate) fn holding(dir: TempDir) -> Self {
-        Self {
-            path: dir.path().to_path_buf(),
-            _dir: dir,
-        }
-    }
-}
-
-pub(crate) fn make_linear_repo(n: usize) -> BenchRepo {
+pub(crate) fn make_linear_repo(n: usize) -> TempDir {
     let (dir, repo) = support::init_repo_on_main();
     let sig = git2::Signature::now("Bench", "bench@test.com").unwrap();
 
@@ -52,5 +36,5 @@ pub(crate) fn make_linear_repo(n: usize) -> BenchRepo {
         parent_oid = Some(oid);
     }
 
-    BenchRepo::holding(dir)
+    dir
 }

@@ -6,18 +6,19 @@ use std::time::Duration;
 mod linear_repo;
 mod support;
 
-use linear_repo::{BenchRepo, make_linear_repo};
+use linear_repo::make_linear_repo;
+use tempfile::TempDir;
 
-static REPO_100: OnceLock<BenchRepo> = OnceLock::new();
-static REPO_1K: OnceLock<BenchRepo> = OnceLock::new();
-static REPO_10K: OnceLock<BenchRepo> = OnceLock::new();
+static REPO_100: OnceLock<TempDir> = OnceLock::new();
+static REPO_1K: OnceLock<TempDir> = OnceLock::new();
+static REPO_10K: OnceLock<TempDir> = OnceLock::new();
 
 fn bench_snapshot(c: &mut Criterion) {
     let mut group = c.benchmark_group("snapshot");
     group.warm_up_time(Duration::from_secs(3));
     group.measurement_time(Duration::from_secs(5));
 
-    let configs: &[(&str, usize, &OnceLock<BenchRepo>)] = &[
+    let configs: &[(&str, usize, &OnceLock<TempDir>)] = &[
         ("100", 100, &REPO_100),
         ("1k", 1_000, &REPO_1K),
         ("10k", 10_000, &REPO_10K),
@@ -32,7 +33,7 @@ fn bench_snapshot(c: &mut Criterion) {
 
         group.bench_with_input(
             BenchmarkId::from_parameter(label),
-            &bench_repo.path,
+            bench_repo.path(),
             |b, path| {
                 b.iter(|| {
                     let mut repo = git2::Repository::open(path).unwrap();
@@ -48,8 +49,8 @@ fn bench_snapshot(c: &mut Criterion) {
     group.finish();
 }
 
-static TOGGLE_REPO_1K: OnceLock<BenchRepo> = OnceLock::new();
-static TOGGLE_REPO_10K: OnceLock<BenchRepo> = OnceLock::new();
+static TOGGLE_REPO_1K: OnceLock<TempDir> = OnceLock::new();
+static TOGGLE_REPO_10K: OnceLock<TempDir> = OnceLock::new();
 
 fn bench_toggle_visibility(c: &mut Criterion) {
     use trunk_git::graph_input::RefVisibility;
@@ -58,7 +59,7 @@ fn bench_toggle_visibility(c: &mut Criterion) {
     group.warm_up_time(Duration::from_secs(3));
     group.measurement_time(Duration::from_secs(5));
 
-    let configs: &[(&str, usize, &OnceLock<BenchRepo>)] = &[
+    let configs: &[(&str, usize, &OnceLock<TempDir>)] = &[
         ("1k", 1_000, &TOGGLE_REPO_1K),
         ("10k", 10_000, &TOGGLE_REPO_10K),
     ];
@@ -68,7 +69,7 @@ fn bench_toggle_visibility(c: &mut Criterion) {
         let mut hidden = RefVisibility::default();
         hidden.hidden_refs.insert("refs/heads/side".to_owned());
         let cached = {
-            let mut repo = git2::Repository::open(&bench_repo.path).unwrap();
+            let mut repo = git2::Repository::open(bench_repo.path()).unwrap();
             trunk_git::graph::snapshot(&mut repo, &RefVisibility::default()).unwrap()
         };
 
@@ -78,7 +79,7 @@ fn bench_toggle_visibility(c: &mut Criterion) {
 
         group.bench_with_input(
             BenchmarkId::new("walk", label),
-            &bench_repo.path,
+            bench_repo.path(),
             |b, path| {
                 b.iter(|| {
                     let mut repo = git2::Repository::open(path).unwrap();
@@ -95,9 +96,9 @@ fn bench_toggle_visibility(c: &mut Criterion) {
 
 /// `make_linear_repo` plus `refs/heads/side` on the tip, so there is a ref to hide that is
 /// not HEAD's.
-fn make_linear_repo_with_side_branch(n: usize) -> BenchRepo {
+fn make_linear_repo_with_side_branch(n: usize) -> TempDir {
     let bench_repo = make_linear_repo(n);
-    let repo = git2::Repository::open(&bench_repo.path).unwrap();
+    let repo = git2::Repository::open(bench_repo.path()).unwrap();
     let tip = repo.head().unwrap().target().unwrap();
     repo.reference("refs/heads/side", tip, false, "bench")
         .unwrap();
