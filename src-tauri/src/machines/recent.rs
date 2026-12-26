@@ -4,9 +4,9 @@ use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
-use super::answer::{NOT_UNDERSTOOD, said};
-use super::window::{ENDED_UNANSWERED, asked_and_answered};
-use super::{Answer, Name, Question, Refused, Unreached};
+use super::not_answered::{NotAnswered, answer_to};
+use super::window::asked_and_answered;
+use super::{Answer, Name, Question, Refused};
 
 pub(super) const LISTS_RECENT: &str = "recent_repositories";
 
@@ -17,15 +17,8 @@ pub(crate) enum Recent {
         repositories: Vec<Repository>,
         dropped: usize,
     },
-    NotConnected,
-    Unavailable,
-    Unreached {
-        reason: Unreached,
-        why: String,
-    },
-    Failed {
-        why: String,
-    },
+    #[serde(untagged)]
+    NotAnswered(NotAnswered),
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
@@ -37,39 +30,22 @@ pub(crate) struct Repository {
 
 impl Recent {
     #[must_use]
-    pub(crate) fn answered(machine: &str, answer: Answer) -> Self {
-        let listed = match answer {
-            Ok(Value::Array(listed)) => listed,
-            Ok(_) => {
-                return Self::Failed {
-                    why: NOT_UNDERSTOOD.into(),
-                };
-            }
-            Err(rejected) => {
-                return Self::Failed {
-                    why: said(&rejected),
-                };
-            }
-        };
+    pub(crate) fn answered(machine: &str, asked: Result<Option<Answer>, Refused>) -> Self {
+        answer_to(asked, |answer| Self::sharing(machine, &answer)).unwrap_or_else(Self::NotAnswered)
+    }
+
+    fn sharing(machine: &str, answer: &Value) -> Option<Self> {
+        let listed = answer.as_array()?;
         let mut repositories: Vec<Repository> = listed
             .iter()
             .filter_map(|entry| repository(machine, entry))
             .collect();
         repositories.truncate(MOST);
 
-        Self::Sharing {
+        Some(Self::Sharing {
             dropped: listed.len() - repositories.len(),
             repositories,
-        }
-    }
-
-    #[must_use]
-    pub(crate) fn refused(refused: Refused) -> Self {
-        match refused {
-            Refused::Unavailable => Self::Unavailable,
-            Refused::Lost => Self::NotConnected,
-            Refused::Unreached { reason, why } => Self::Unreached { reason, why },
-        }
+        })
     }
 }
 
@@ -92,7 +68,7 @@ pub(crate) async fn machine_recent_repositories<R: Runtime>(
 ) -> Result<Recent, TrunkError> {
     activity
         .run_blocking(move || {
-            let answered = asked_and_answered(
+            let asked = asked_and_answered(
                 &app,
                 Question {
                     machine: &machine,
@@ -100,13 +76,8 @@ pub(crate) async fn machine_recent_repositories<R: Runtime>(
                     arguments: Map::new(),
                 },
             );
-            Ok(match answered {
-                Err(refused) => Recent::refused(refused),
-                Ok(None) => Recent::Failed {
-                    why: ENDED_UNANSWERED.into(),
-                },
-                Ok(Some(answer)) => Recent::answered(&machine, answer),
-            })
+
+            Ok(Recent::answered(&machine, asked))
         })
         .await
 }

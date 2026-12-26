@@ -2,7 +2,7 @@ use super::*;
 use serde_json::{Value, json};
 
 fn listed(answer: Value) -> Folder {
-    Folder::answered("m5p", Ok(answer))
+    Folder::answered("m5p", Ok(Some(Ok(answer))))
 }
 
 fn folder(path: &str, entries: Value) -> Value {
@@ -153,9 +153,9 @@ fn a_folder_past_its_cap_keeps_the_newest_and_counts_the_rest_as_dropped() {
 fn a_folder_whose_path_would_name_another_machine_is_not_understood() {
     assert_eq!(
         listed(folder("-rex/Users/x", json!([]))),
-        Folder::Failed {
+        Folder::NotAnswered(NotAnswered::Failed {
             why: "it answered with something Trunk does not understand".into()
-        }
+        })
     );
 }
 
@@ -163,56 +163,15 @@ fn a_folder_whose_path_would_name_another_machine_is_not_understood() {
 fn an_answer_that_is_no_folder_is_not_understood() {
     assert_eq!(
         listed(json!(["/Users/ada"])),
-        Folder::Failed {
+        Folder::NotAnswered(NotAnswered::Failed {
             why: "it answered with something Trunk does not understand".into()
-        }
+        })
     );
 }
 
 #[test]
-fn a_rejected_question_says_what_the_machine_said() {
-    let rejected = json!(r#"{"code":"command_failed","message":"/Users/ada/gone does not exist"}"#);
+fn a_question_with_no_answer_tells_the_window_why() {
+    let shown = serde_json::to_string(&Folder::answered("m5p", Err(Refused::Lost))).unwrap();
 
-    assert_eq!(
-        Folder::answered("m5p", Err(rejected)),
-        Folder::Failed {
-            why: "/Users/ada/gone does not exist".into()
-        }
-    );
-}
-
-#[test]
-fn a_question_rejected_in_plain_words_says_those_words() {
-    let rejected = Value::String("/Users/ada/gone does not exist".into());
-
-    assert_eq!(
-        Folder::answered("m5p", Err(rejected)),
-        Folder::Failed {
-            why: "/Users/ada/gone does not exist".into()
-        }
-    );
-}
-
-#[test]
-fn a_machine_that_was_not_asked_says_why() {
-    let unreached = Refused::Unreached {
-        reason: Unreached::NotSharing,
-        why: "Trunk is not sharing there".into(),
-    };
-
-    assert_eq!(
-        (
-            Folder::refused(unreached),
-            Folder::refused(Refused::Lost),
-            Folder::refused(Refused::Unavailable)
-        ),
-        (
-            Folder::Unreached {
-                reason: Unreached::NotSharing,
-                why: "Trunk is not sharing there".into()
-            },
-            Folder::NotConnected,
-            Folder::Unavailable
-        )
-    );
+    assert_eq!(shown, r#"{"kind":"not_connected"}"#);
 }

@@ -4,9 +4,9 @@ use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
-use super::answer::{NOT_UNDERSTOOD, said};
-use super::window::{ENDED_UNANSWERED, asked_and_answered};
-use super::{Answer, Name, Question, Refused, Unreached};
+use super::not_answered::{NotAnswered, answer_to};
+use super::window::asked_and_answered;
+use super::{Answer, Name, Question, Refused};
 
 pub(super) const LISTS_A_FOLDER: &str = "folder_entries";
 
@@ -21,15 +21,8 @@ pub(crate) enum Folder {
         entries: Vec<Entry>,
         dropped: usize,
     },
-    NotConnected,
-    Unavailable,
-    Unreached {
-        reason: Unreached,
-        why: String,
-    },
-    Failed {
-        why: String,
-    },
+    #[serde(untagged)]
+    NotAnswered(NotAnswered),
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
@@ -61,29 +54,17 @@ struct Subfolder {
 
 impl Folder {
     #[must_use]
-    pub(crate) fn answered(machine: &str, answer: Answer) -> Self {
-        let answer = match answer {
-            Ok(answer) => answer,
-            Err(rejected) => {
-                return Self::Failed {
-                    why: said(&rejected),
-                };
-            }
-        };
-        let not_understood = || Self::Failed {
-            why: NOT_UNDERSTOOD.into(),
-        };
-        let Ok(answered) = serde_json::from_value::<Answered>(answer) else {
-            return not_understood();
-        };
+    pub(crate) fn answered(machine: &str, asked: Result<Option<Answer>, Refused>) -> Self {
+        answer_to(asked, |answer| Self::listed(machine, answer)).unwrap_or_else(Self::NotAnswered)
+    }
 
+    fn listed(machine: &str, answer: Value) -> Option<Self> {
+        let answered: Answered = serde_json::from_value(answer).ok()?;
         let folder = Name {
             machine,
             path: &answered.path,
         };
-        let Some(name) = folder.checked() else {
-            return not_understood();
-        };
+        let name = folder.checked()?;
 
         let mut entries: Vec<Entry> = answered
             .entries
@@ -97,22 +78,13 @@ impl Folder {
         });
         entries.truncate(MOST);
 
-        Self::Listed {
+        Some(Self::Listed {
             name,
             dropped: answered.entries.len() - entries.len(),
             path: answered.path,
             repository: answered.repository,
             entries,
-        }
-    }
-
-    #[must_use]
-    pub(crate) fn refused(refused: Refused) -> Self {
-        match refused {
-            Refused::Unavailable => Self::Unavailable,
-            Refused::Lost => Self::NotConnected,
-            Refused::Unreached { reason, why } => Self::Unreached { reason, why },
-        }
+        })
     }
 }
 
@@ -153,7 +125,7 @@ pub(crate) async fn machine_folder<R: Runtime>(
     activity
         .run_blocking(move || {
             let arguments = Map::from_iter([("folder".into(), Value::String(folder))]);
-            let answered = asked_and_answered(
+            let asked = asked_and_answered(
                 &app,
                 Question {
                     machine: &machine,
@@ -161,13 +133,8 @@ pub(crate) async fn machine_folder<R: Runtime>(
                     arguments,
                 },
             );
-            Ok(match answered {
-                Err(refused) => Folder::refused(refused),
-                Ok(None) => Folder::Failed {
-                    why: ENDED_UNANSWERED.into(),
-                },
-                Ok(Some(answer)) => Folder::answered(&machine, answer),
-            })
+
+            Ok(Folder::answered(&machine, asked))
         })
         .await
 }

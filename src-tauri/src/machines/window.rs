@@ -74,5 +74,3 @@ pub(super) fn asked_and_answered<R: Runtime>(
 
     Ok(answer.recv().ok())
 }
-
-pub(super) const ENDED_UNANSWERED: &str = "the connection ended before it answered";

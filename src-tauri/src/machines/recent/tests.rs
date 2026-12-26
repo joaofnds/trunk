@@ -2,7 +2,7 @@ use super::*;
 use serde_json::json;
 
 fn listed(answer: Value) -> Recent {
-    Recent::answered("m5p", Ok(answer))
+    Recent::answered("m5p", Ok(Some(Ok(answer))))
 }
 
 fn repository(path: &str) -> Repository {
@@ -76,47 +76,15 @@ fn a_list_past_its_cap_keeps_the_first_and_counts_the_rest_as_dropped() {
 fn an_answer_that_is_no_list_is_not_understood() {
     assert_eq!(
         listed(json!({ "paths": [] })),
-        Recent::Failed {
+        Recent::NotAnswered(NotAnswered::Failed {
             why: "it answered with something Trunk does not understand".into()
-        }
+        })
     );
 }
 
 #[test]
-fn a_rejected_question_says_what_the_machine_said() {
-    let rejected =
-        json!(r#"{"code":"unknown_command","message":"Unknown command: recent_repositories"}"#);
+fn a_question_with_no_answer_tells_the_window_why() {
+    let shown = serde_json::to_string(&Recent::answered("m5p", Err(Refused::Lost))).unwrap();
 
-    assert_eq!(
-        Recent::answered("m5p", Err(rejected)),
-        Recent::Failed {
-            why: "Unknown command: recent_repositories".into()
-        }
-    );
-}
-
-#[test]
-fn a_rejection_in_words_that_read_as_a_number_says_those_words() {
-    assert_eq!(
-        Recent::answered("m5p", Err(Value::String("404".into()))),
-        Recent::Failed { why: "404".into() }
-    );
-}
-
-#[test]
-fn a_machine_that_was_not_asked_says_why() {
-    let unreached = Refused::Unreached {
-        reason: Unreached::NotSharing,
-        why: "Trunk is not sharing there".into(),
-    };
-
-    assert_eq!(
-        Recent::refused(unreached),
-        Recent::Unreached {
-            reason: Unreached::NotSharing,
-            why: "Trunk is not sharing there".into()
-        }
-    );
-    assert_eq!(Recent::refused(Refused::Lost), Recent::NotConnected);
-    assert_eq!(Recent::refused(Refused::Unavailable), Recent::Unavailable);
+    assert_eq!(shown, r#"{"kind":"not_connected"}"#);
 }
