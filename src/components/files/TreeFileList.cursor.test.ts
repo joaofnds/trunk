@@ -147,13 +147,13 @@ describe(TreeFileList, () => {
 		});
 
 		it("puts the cursor on the directory when every one folds", async () => {
-			const sharedExpansion = new FileTreeExpansion(
+			const expansion = new FileTreeExpansion(
 				() => true,
 				() => "",
 			);
-			showFileList(["docs/b.ts", ...paths], { ...props, sharedExpansion });
+			showFileList(["docs/b.ts", ...paths], { ...props, expansion });
 
-			sharedExpansion.setAll(false);
+			expansion.setAll(false);
 			await tick();
 			fileTree().focus();
 			await tick();

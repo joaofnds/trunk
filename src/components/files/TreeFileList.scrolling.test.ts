@@ -79,11 +79,11 @@ describe(TreeFileList, () => {
 		});
 
 		it("stays put when a sibling folds a directory it does not hold", async () => {
-			const sharedExpansion = new FileTreeExpansion(
+			const expansion = new FileTreeExpansion(
 				() => true,
 				() => "",
 			);
-			const inTree = { treeMode: true, sharedExpansion };
+			const inTree = { treeMode: true, expansion };
 			const staged = showFileList(
 				["docs/readme.md", "notes/guide.md", ...paths],
 				inTree,

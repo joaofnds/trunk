@@ -10,7 +10,7 @@ interface StagingListView {
 	query(): string;
 }
 
-export class StagingList {
+class StagingList {
 	open = $state(true);
 	readonly files: readonly FileStatus[] = $derived.by(() => this.view.files());
 	readonly #filter = $derived.by(() => createPathFilter(this.files));
@@ -18,10 +18,7 @@ export class StagingList {
 		this.#filter(this.view.query()),
 	);
 
-	constructor(
-		readonly section: StagingSection,
-		private readonly view: StagingListView,
-	) {}
+	constructor(private readonly view: StagingListView) {}
 
 	under(directory: FileKey): readonly FilteredFile[] {
 		return filesUnder(this.matches, directory);
@@ -67,7 +64,7 @@ export class StagingLists {
 	}
 
 	#list(section: StagingSection): StagingList {
-		return new StagingList(section, {
+		return new StagingList({
 			files: () => this.tree.files(section),
 			query: () => this.query,
 		});

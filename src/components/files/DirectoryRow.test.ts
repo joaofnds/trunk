@@ -85,7 +85,7 @@ describe(DirectoryRow, () => {
 
 		it.each([
 			["a busy directory", { isLoading: true }],
-			["a list that stages nothing", { staging: undefined }],
+			["a list that stages nothing", { staging: null }],
 		])("is not offered on %s", (_, props) => {
 			showDirectoryRow(props);
 

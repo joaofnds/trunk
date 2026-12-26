@@ -70,20 +70,22 @@ export class StagingMenus {
 	#ofFile(section: StagingSide, file: FileStatus): MenuGroup[] {
 		const actions = this.view.actions;
 		const path = fileKey(file);
+		const row = actions.ofRows[section];
+		const move = { text: `${row.verb} File`, action: () => row.file(path) };
 		if (section === "staged") {
 			return [
 				[
 					...this.#history(section, file),
 					...this.#copies(path, file.old_path ?? null),
 				],
-				[{ text: "Unstage File", action: () => actions.unstageFile(path) }],
+				[move],
 			];
 		}
 
 		return [
 			[...this.#history(section, file), ...this.#copies(path)],
 			[
-				{ text: "Stage File", action: () => actions.stageFile(path) },
+				move,
 				{
 					text: isUntracked(file) ? "Delete File" : "Discard Changes",
 					action: () => actions.discardFile(file),
@@ -98,16 +100,12 @@ export class StagingMenus {
 		const label = (verb: string) =>
 			lists.bulkLabel(verb, files.length, `${verb} All (${files.length})`);
 
-		if (section === "conflicted") {
-			return [{ text: label("Resolve"), action: () => actions.resolve(files) }];
-		}
-
-		if (section === "staged") {
-			return [{ text: label("Unstage"), action: () => actions.unstage(files) }];
-		}
+		const row = actions.ofRows[section];
+		const move = { text: label(row.verb), action: () => row.folder(files) };
+		if (section !== "unstaged") return [move];
 
 		return [
-			{ text: label("Stage"), action: () => actions.stage(files) },
+			move,
 			{
 				text: label("Discard"),
 				action: () => actions.discardFolder(directory, files),

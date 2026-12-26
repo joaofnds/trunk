@@ -290,7 +290,7 @@ describe(FileRow, () => {
 
 		it.each([
 			["a loading file", { isLoading: true }],
-			["a list that stages nothing", { staging: undefined }],
+			["a list that stages nothing", { staging: null }],
 		])("is not offered on %s", (_, props) => {
 			showFileRow(props);
 

@@ -18,8 +18,8 @@ interface Props {
 	selected: boolean;
 	filtering: boolean;
 	ontoggle: () => void;
-	staging: RowStaging | undefined;
-	oncontextmenu: ((e: MouseEvent) => void) | undefined;
+	staging: RowStaging | null;
+	oncontextmenu: ((e: MouseEvent) => void) | null;
 	commentTallies: TallyMap;
 	isLoading: boolean;
 }

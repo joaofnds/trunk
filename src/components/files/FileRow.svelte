@@ -13,7 +13,7 @@ interface Props {
 	file: FilteredFile;
 	role: RowRole;
 	isLoading: boolean;
-	staging: RowStaging | undefined;
+	staging: RowStaging | null;
 	onclick: () => void;
 	onfocus: () => void;
 	oncontextmenu: (e: MouseEvent) => void;

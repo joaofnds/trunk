@@ -123,7 +123,7 @@ describe(TreeFileList, () => {
 		])("%s a directory's action while %s is busy", (_, __, busy, offered) => {
 			showFileList(["src/a.ts", "src/b.ts", "README.md"], {
 				treeMode: true,
-				loadingFiles: new Set([busy]),
+				busy: [busy],
 			});
 
 			expect(

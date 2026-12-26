@@ -127,11 +127,7 @@ function setFoldersExpanded(expanded: boolean) {
 </script>
 
 {#snippet conflictedActions(count: number)}
-	<Button
-		size="sm"
-		variant="success"
-		onclick={() => actions.resolve(conflicted.matches)}
-	>
+	<Button size="sm" variant="success" onclick={() => actions.resolveAll()}>
 		{lists.bulkLabel("Resolve", count, "Mark All Resolved")}
 	</Button>
 {/snippet}
@@ -181,12 +177,11 @@ function setFoldersExpanded(expanded: boolean) {
 	{:else}
 		{@const { operation, rebasing, merging, resolved } = tree}
 		{@const shared = {
-			filtered: lists.query !== "",
-			treeMode: treeViewEnabled,
-			expansion: lists.expansion,
-			busy: actions.busy,
-			selected,
+			lists,
+			actions,
 			menus,
+			treeMode: treeViewEnabled,
+			selected,
 			commentTallies,
 			snapshots,
 			onselect: onfileselect,
@@ -212,39 +207,32 @@ function setFoldersExpanded(expanded: boolean) {
 				<StagingSection
 					bind:this={conflictedSection}
 					{...shared}
-					list={conflicted}
+					section="conflicted"
 					label="Conflicted files"
-					compactNoun={compact ? "conflict" : undefined}
+					compactNoun={compact ? "conflict" : null}
 					grows={conflicted.open && staged.open}
-					rowAction="stage"
-					onfile={(path) => actions.resolveFile(path)}
-					onfolder={(files) => actions.resolve(files)}
-					actions={conflictedActions}
+					bulkActions={conflictedActions}
 				/>
 			{/if}
 			{#if lists.showsUnstaged}
 				<StagingSection
 					bind:this={unstagedSection}
 					{...shared}
-					list={unstaged}
+					section="unstaged"
 					label="Unstaged files"
+					compactNoun={null}
 					grows={unstaged.open && staged.open}
-					rowAction="stage"
-					onfile={(path) => actions.stageFile(path)}
-					onfolder={(files) => actions.stage(files)}
-					actions={unstagedActions}
+					bulkActions={unstagedActions}
 				/>
 			{/if}
 			<StagingSection
 				bind:this={stagedSection}
 				{...shared}
-				list={staged}
+				section="staged"
 				label={merging || rebasing ? "Resolved files" : "Staged files"}
+				compactNoun={null}
 				grows={staged.open && unstaged.open}
-				rowAction="unstage"
-				onfile={(path) => actions.unstageFile(path)}
-				onfolder={(files) => actions.unstage(files)}
-				actions={stagedActions}
+				bulkActions={stagedActions}
 			/>
 			{#if !(unstaged.open && staged.open)}
 				<div class="flex-1"></div>

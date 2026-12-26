@@ -6,8 +6,8 @@ import { FileListCursor } from "../../lib/files/file-list-cursor.svelte.js";
 import { FileListRows } from "../../lib/files/file-list-rows.svelte.js";
 import { FileListWindow } from "../../lib/files/file-list-window.svelte.js";
 import type { FileKey } from "../../lib/files/file-status.js";
-import {
-	type DirectoryExpansion,
+import type {
+	DirectoryExpansion,
 	FileTreeExpansion,
 } from "../../lib/files/file-tree-expansion.svelte.js";
 import type { FlatRow } from "../../lib/files/flatten-tree.js";
@@ -19,25 +19,25 @@ import FileRow from "./FileRow.svelte";
 
 interface ListStaging {
 	readonly action: IndexAction;
+	readonly busy: ReadonlySet<string>;
 	readonly onfile: (path: FileKey) => void;
 	readonly onfolder: (path: FileKey) => void;
+	readonly onfoldermenu: (event: MouseEvent, path: FileKey) => void;
 }
 
 interface Props {
 	label: string;
 	files: readonly FilteredFile[];
 	treeMode: boolean;
-	sharedExpansion?: FileTreeExpansion;
-	filterQuery?: string;
-	staging?: ListStaging;
-	loadingFiles?: ReadonlySet<string>;
+	expansion: FileTreeExpansion;
+	/** Null where the files are a commit's. */
+	staging: ListStaging | null;
 	onfileclick: (path: FileKey) => void;
 	onfilecontextmenu: (
 		event: MouseEvent,
 		path: FileKey,
 		status: FileStatus,
 	) => void;
-	ondirectorycontextmenu?: (event: MouseEvent, dirPath: FileKey) => void;
 	selectedPath: FileKey | null;
 	commentTallies: TallyMap;
 }
@@ -46,34 +46,26 @@ let {
 	label,
 	files,
 	treeMode,
-	sharedExpansion,
-	filterQuery = "",
+	expansion,
 	staging,
-	loadingFiles,
 	onfileclick,
 	onfilecontextmenu,
-	ondirectorycontextmenu,
 	selectedPath,
 	commentTallies,
 }: Props = $props();
 
+const NO_FILES: ReadonlySet<string> = new Set();
 const LIST = "keyed-list repo-rows flex-1 overflow-y-auto min-h-0 outline-none";
 
 let list = $state<HTMLElement>();
 let listFocused = $state(false);
 
-const expansionState = $derived(
-	sharedExpansion ??
-		new FileTreeExpansion(
-			() => treeMode,
-			() => filterQuery,
-		),
-);
+const busy = $derived(staging?.busy ?? NO_FILES);
 const rows = new FileListRows({
 	files: () => files,
 	treeMode: () => treeMode,
-	expansion: () => expansionState,
-	busyFiles: () => loadingFiles,
+	expansion: () => expansion,
+	busyFiles: () => busy,
 });
 const selectedRow = $derived(rows.indexShowing(selectedPath));
 const inSight = new FileListWindow(() => rows.all.length);
@@ -93,7 +85,7 @@ export function directoryExpansion(): DirectoryExpansion {
 
 export function setDirectoriesExpanded(shouldExpand: boolean) {
 	preserveViewportForBulkChange(shouldExpand);
-	expansionState.setAll(shouldExpand);
+	expansion.setAll(shouldExpand);
 }
 
 export function preserveViewportForBulkChange(shouldExpand: boolean) {
@@ -208,9 +200,8 @@ function press(e: KeyboardEvent, row: FlatRow) {
 					action: staging.action,
 					run: () => staging.onfolder(row.node.path),
 				}}
-				oncontextmenu={ondirectorycontextmenu
-					? (event) => ondirectorycontextmenu(event, row.node.path)
-					: undefined}
+				oncontextmenu={staging &&
+					((event) => staging.onfoldermenu(event, row.node.path))}
 				{commentTallies}
 				isLoading={rows.holdsBusyFile(row.node)}
 			/>
@@ -222,7 +213,7 @@ function press(e: KeyboardEvent, row: FlatRow) {
 					action: staging.action,
 					run: () => staging.onfile(row.node.path),
 				}}
-				isLoading={loadingFiles?.has(row.node.path) ?? false}
+				isLoading={busy.has(row.node.path)}
 				onclick={() => {
 					cursor.place(i);
 					onfileclick(row.node.path);

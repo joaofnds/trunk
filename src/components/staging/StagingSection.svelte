@@ -1,12 +1,11 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import type { FileStatus, ReviewSnapshots } from "../../lib/command-replies.js";
+import type { ReviewSnapshots } from "../../lib/command-replies.js";
 import { buildTree } from "../../lib/files/build-tree.js";
 import type { FileKey } from "../../lib/files/file-status.js";
 import {
 	type DirectoryExpansion,
 	describeExpansion,
-	type FileTreeExpansion,
 } from "../../lib/files/file-tree-expansion.svelte.js";
 import { collectDirPaths } from "../../lib/files/flatten-tree.js";
 import { plural } from "../../lib/plural.js";
@@ -15,10 +14,10 @@ import {
 	fileTalliesForOid,
 	type TallyMap,
 } from "../../lib/review/comment-tallies.js";
-import type { StagingList } from "../../lib/staging/staging-lists.svelte.js";
+import type { StagingActions } from "../../lib/staging/staging-actions.svelte.js";
+import type { StagingLists } from "../../lib/staging/staging-lists.svelte.js";
 import type { StagingMenus } from "../../lib/staging/staging-menus.js";
 import type {
-	IndexAction,
 	StagingFile,
 	StagingSection,
 } from "../../lib/staging/working-tree-file.js";
@@ -28,48 +27,43 @@ import Row from "../../lib/ui/Row.svelte";
 import TreeFileList from "../files/TreeFileList.svelte";
 
 interface Props {
-	list: StagingList;
-	label: string;
-	compactNoun?: string | undefined;
-	filtered: boolean;
-	treeMode: boolean;
-	expansion: FileTreeExpansion;
-	grows: boolean;
-	rowAction: IndexAction;
-	busy: ReadonlySet<string>;
-	selected: StagingFile | null;
+	section: StagingSection;
+	lists: StagingLists;
+	actions: StagingActions;
 	menus: StagingMenus;
+	label: string;
+	/** What the header counts where it is too narrow for its label. */
+	compactNoun: string | null;
+	treeMode: boolean;
+	grows: boolean;
+	selected: StagingFile | null;
 	commentTallies: TallyMap;
 	snapshots: ReviewSnapshots;
 	onselect: (path: FileKey, section: StagingSection) => void;
-	onfile: (path: FileKey) => void;
-	onfolder: (files: readonly FileStatus[]) => void;
-	actions: Snippet<[count: number]>;
+	bulkActions: Snippet<[count: number]>;
 }
 
 const {
-	list,
+	section,
+	lists,
+	actions: stagingActions,
+	menus,
 	label,
 	compactNoun,
-	filtered,
 	treeMode,
-	expansion,
 	grows,
-	rowAction,
-	busy,
 	selected,
-	menus,
 	commentTallies,
 	snapshots,
 	onselect,
-	onfile,
-	onfolder,
-	actions: sectionActions,
+	bulkActions,
 }: Props = $props();
 
 let tree = $state<TreeFileList>();
 
-const section = $derived(list.section);
+const list = $derived(lists[section]);
+const ofRows = $derived(stagingActions.ofRows[section]);
+const filtered = $derived(lists.query !== "");
 const shown = $derived(list.matches.length);
 const total = $derived(list.files.length);
 /** The oid the section's diff reads its comments by, so a badge never
@@ -83,7 +77,7 @@ const foldedExpansion = $derived.by((): DirectoryExpansion => {
 	const nodes = buildTree(list.matches);
 	const folders = collectDirPaths(nodes);
 	return describeExpansion(folders, {
-		open: expansion.expandedPaths(nodes, folders),
+		open: lists.expansion.expandedPaths(nodes, folders),
 	});
 });
 
@@ -129,7 +123,7 @@ export function preserveViewportForBulkChange(expanded: boolean) {
 		{/if}
 		{#snippet actions()}
 			{#if shown > 0}
-				{@render sectionActions(shown)}
+				{@render bulkActions(shown)}
 			{/if}
 		{/snippet}
 	</Row>
@@ -140,18 +134,18 @@ export function preserveViewportForBulkChange(expanded: boolean) {
 			{label}
 			files={list.matches}
 			{treeMode}
-			sharedExpansion={expansion}
+			expansion={lists.expansion}
 			staging={{
-				action: rowAction,
-				onfile,
-				onfolder: (folder) => onfolder(list.under(folder)),
+				action: ofRows.action,
+				busy: stagingActions.busy,
+				onfile: (path) => ofRows.file(path),
+				onfolder: (folder) => ofRows.folder(list.under(folder)),
+				onfoldermenu: (event, folder) =>
+					menus.openFolder(section, folder, event),
 			}}
-			loadingFiles={busy}
 			onfileclick={(path) => onselect(path, section)}
 			onfilecontextmenu={(event, _path, file) =>
 				menus.openFile(section, file, event)}
-			ondirectorycontextmenu={(event, directory) =>
-				menus.openFolder(section, directory, event)}
 			selectedPath={selected?.kind === section ? selected.path : null}
 			commentTallies={fileTalliesForOid(commentTallies, oid)}
 		/>

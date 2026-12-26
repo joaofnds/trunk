@@ -22,7 +22,7 @@ import { showToast } from "../toast.svelte.js";
 import { confirmFileDiscard, isUntracked } from "./file-discard.js";
 import type { StagingLists } from "./staging-lists.svelte.js";
 import type { WorkingTree } from "./working-tree.svelte.js";
-import type { StagingSection } from "./working-tree-file.js";
+import type { IndexAction, StagingSection } from "./working-tree-file.js";
 
 interface StagingActionsView {
 	readonly tree: WorkingTree;
@@ -31,11 +31,39 @@ interface StagingActionsView {
 	onadvance(path: FileKey, from: StagingSection): void;
 }
 
+/** What a row of a section does with the files it stands for. */
+interface RowActions {
+	readonly action: IndexAction;
+	readonly verb: "Resolve" | "Stage" | "Unstage";
+	file(path: FileKey): Promise<void>;
+	folder(files: readonly FileStatus[]): Promise<void>;
+}
+
 /** A file is busy from the press until the status is read back, so no other
  *  action on it races this one. */
 export class StagingActions {
 	#busy = $state.raw<ReadonlySet<string>>(new Set());
 	readonly #unconfirmed = machineConnections()?.unconfirmed;
+	readonly ofRows: Readonly<Record<StagingSection, RowActions>> = {
+		conflicted: {
+			action: "stage",
+			verb: "Resolve",
+			file: (path) => this.#resolveFile(path),
+			folder: (files) => this.#resolve(files),
+		},
+		unstaged: {
+			action: "stage",
+			verb: "Stage",
+			file: (path) => this.#stageFile(path),
+			folder: (files) => this.#stage(files),
+		},
+		staged: {
+			action: "unstage",
+			verb: "Unstage",
+			file: (path) => this.#unstageFile(path),
+			folder: (files) => this.#unstage(files),
+		},
+	};
 
 	constructor(
 		private readonly repo: string,
@@ -46,7 +74,7 @@ export class StagingActions {
 		return this.#busy;
 	}
 
-	stageFile(path: FileKey): Promise<void> {
+	#stageFile(path: FileKey): Promise<void> {
 		return this.#change([path], STAGING, "Stage failed", async () => {
 			await safeInvoke("stage_file", {
 				path: this.repo,
@@ -57,7 +85,7 @@ export class StagingActions {
 		});
 	}
 
-	unstageFile(path: FileKey): Promise<void> {
+	#unstageFile(path: FileKey): Promise<void> {
 		return this.#change([path], UNSTAGING, "Unstage failed", async () => {
 			await safeInvoke("unstage_file", {
 				path: this.repo,
@@ -68,7 +96,7 @@ export class StagingActions {
 		});
 	}
 
-	stage(files: readonly FileStatus[]): Promise<void> {
+	#stage(files: readonly FileStatus[]): Promise<void> {
 		const paths = files.map(fileKey);
 		return this.#change(paths, STAGING, "Stage failed", () =>
 			safeInvoke("stage_files", {
@@ -78,7 +106,7 @@ export class StagingActions {
 		);
 	}
 
-	unstage(files: readonly FileStatus[]): Promise<void> {
+	#unstage(files: readonly FileStatus[]): Promise<void> {
 		const paths = files.map(fileKey);
 		return this.#change(paths, UNSTAGING, "Unstage failed", () =>
 			safeInvoke("unstage_files", {
@@ -90,7 +118,7 @@ export class StagingActions {
 
 	stageAll(): Promise<void> {
 		const matches = this.view.lists.unstaged.matches;
-		if (this.view.lists.query) return this.stage(matches);
+		if (this.view.lists.query) return this.#stage(matches);
 
 		return this.#change(matches.map(fileKey), STAGING, "Stage all failed", () =>
 			safeInvoke("stage_all", { path: this.repo }),
@@ -99,7 +127,7 @@ export class StagingActions {
 
 	unstageAll(): Promise<void> {
 		const matches = this.view.lists.staged.matches;
-		if (this.view.lists.query) return this.unstage(matches);
+		if (this.view.lists.query) return this.#unstage(matches);
 
 		return this.#change(
 			matches.map(fileKey),
@@ -107,6 +135,10 @@ export class StagingActions {
 			"Unstage all failed",
 			() => safeInvoke("unstage_all", { path: this.repo }),
 		);
+	}
+
+	resolveAll(): Promise<void> {
+		return this.#resolve(this.view.lists.conflicted.matches);
 	}
 
 	async discardFile(file: FileStatus): Promise<void> {
@@ -185,7 +217,7 @@ export class StagingActions {
 		});
 	}
 
-	resolveFile(path: FileKey): Promise<void> {
+	#resolveFile(path: FileKey): Promise<void> {
 		return this.#change([path], STAGING, "Stage failed", async () => {
 			const { conflicts, tree } = this.view;
 			const resolved = await conflicts.markResolved([path], "Stage failed");
@@ -196,7 +228,7 @@ export class StagingActions {
 		});
 	}
 
-	resolve(files: readonly FileStatus[]): Promise<void> {
+	#resolve(files: readonly FileStatus[]): Promise<void> {
 		const paths = files.map(fileKey);
 		return this.#change(paths, STAGING, "Resolution failed", () =>
 			this.view.conflicts.markResolved(paths, "Resolution failed"),
