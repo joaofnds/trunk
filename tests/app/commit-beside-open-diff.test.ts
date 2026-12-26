@@ -52,6 +52,9 @@ describe("a commit made while a diff stays open over the graph", () => {
 		await waitFor("the commit in the graph the diff covers", () =>
 			app.repo.commitRows().includes("add a line above") ? true : null,
 		);
+		await waitFor("the staged list to empty", () =>
+			app.staging.stagedFiles().length === 0 ? true : null,
+		);
 
 		await app.toolbar.undo();
 		await waitFor("the staged file to return", () =>
