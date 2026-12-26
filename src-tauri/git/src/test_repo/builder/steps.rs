@@ -4,55 +4,21 @@ use super::clock::{Clock, pinned_signature};
 use super::commits::write_branch;
 use super::refs;
 use crate::test_repo::commits::born_head;
-#[cfg(unix)]
-use crate::test_repo::make_executable;
 use crate::test_repo::{commit_beside, commit_tree};
 
 pub(super) enum BuildStep {
-    WriteFile {
-        path: String,
-        content: Vec<u8>,
-    },
-    RemoveFile {
-        path: String,
-    },
-    #[cfg(unix)]
-    MakeExecutable {
-        path: String,
-    },
-    Commit {
-        message: String,
-        secs: Option<i64>,
-    },
-    Branch {
-        name: String,
-    },
-    Checkout {
-        name: String,
-    },
-    Merge {
-        branch: String,
-    },
-    Conflict {
-        branch: String,
-    },
-    Tag {
-        name: String,
-    },
-    Stash {
-        message: Option<String>,
-    },
-    Remote {
-        name: String,
-    },
-    Tracking {
-        remote: String,
-        branch: String,
-    },
-    Pushed {
-        remote: String,
-        branch: String,
-    },
+    WriteFile { path: String, content: Vec<u8> },
+    RemoveFile { path: String },
+    Commit { message: String, secs: Option<i64> },
+    Branch { name: String },
+    Checkout { name: String },
+    Merge { branch: String },
+    Conflict { branch: String },
+    Tag { name: String },
+    Stash { message: Option<String> },
+    Remote { name: String },
+    Tracking { remote: String, branch: String },
+    Pushed { remote: String, branch: String },
     RemoteCommit(RemoteCommit),
 }
 
@@ -66,12 +32,10 @@ pub struct RemoteCommit {
 
 impl BuildStep {
     const fn needs_branch_written(&self) -> bool {
-        match self {
-            Self::WriteFile { .. } | Self::RemoveFile { .. } | Self::Commit { .. } => false,
-            #[cfg(unix)]
-            Self::MakeExecutable { .. } => false,
-            _ => true,
-        }
+        !matches!(
+            self,
+            Self::WriteFile { .. } | Self::RemoveFile { .. } | Self::Commit { .. }
+        )
     }
 }
 
@@ -133,8 +97,6 @@ impl<'a> Build<'a> {
         match step {
             BuildStep::WriteFile { path, content } => self.write_file(path, content),
             BuildStep::RemoveFile { path } => self.remove_file(path),
-            #[cfg(unix)]
-            BuildStep::MakeExecutable { path } => make_executable(&self.root.join(path)),
             BuildStep::Commit { message, secs } => self.commit(message, *secs),
             BuildStep::Branch { name } => refs::branch(&self.repo, name),
             BuildStep::Checkout { name } => refs::checkout(&self.repo, name),

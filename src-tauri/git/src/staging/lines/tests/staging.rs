@@ -1,16 +1,15 @@
 use std::fs;
 use std::os::unix::fs::symlink;
 
+use super::actions::{stage_hunk, stage_hunk_shown_with, stage_these_lines};
 use super::hunks::{
-    line_of, numbered, stage_hunk, stage_hunk_shown_with, stage_shown_lines, two_alike_blocks,
-    unstaged_hunk, unstaged_hunk_shown_with,
+    ignoring_whitespace, numbered, two_alike_blocks, unstaged_hunk, unstaged_hunk_shown_with,
+    with_context,
 };
 use super::on_disk::{
     EXECUTABLE, index_paths, staged_bytes, staged_mode, staged_text, write_executable,
 };
-use crate::diff::{DiffRequestOptions, Origin};
 use crate::error::Code;
-use crate::staging::{LineSelection, stage_lines};
 use crate::status::{Change, working_tree};
 use crate::test_repo::{commit_files, conflict, file, fixture, mark_intent_to_add};
 
@@ -33,16 +32,44 @@ fn staging_one_line_of_a_hunk_stages_that_line_alone() {
     fs::write(dir.path().join("a"), "one\ntwo\nthree\nfour\n").unwrap();
     let only = unstaged_hunk(&repo, "a", 0);
 
-    stage_lines(
-        &repo,
-        b"a",
-        |hunk| hunk.is_shown_as(&only),
-        LineSelection::Lines(&[2]),
-        &DiffRequestOptions::default(),
-    )
-    .unwrap();
+    stage_these_lines(&repo, "a", &only, &["+three\n"]).unwrap();
 
     assert_eq!(staged_text(&repo, "a"), "one\ntwo\nthree\n");
+}
+
+#[test]
+fn staging_the_old_line_of_a_rewrite_alone_stages_its_deletion() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("one\ntwo\nthree\n"))]);
+    fs::write(dir.path().join("a"), "one\nTWO\nthree\n").unwrap();
+    let only = unstaged_hunk(&repo, "a", 0);
+
+    stage_these_lines(&repo, "a", &only, &["-two\n"]).unwrap();
+
+    assert_eq!(staged_text(&repo, "a"), "one\nthree\n");
+}
+
+#[test]
+fn staging_one_line_of_an_untracked_file_stages_that_line_alone() {
+    let (dir, repo) = fixture();
+    fs::write(dir.path().join("new"), "one\ntwo\nthree\n").unwrap();
+    let only = unstaged_hunk(&repo, "new", 0);
+
+    stage_these_lines(&repo, "new", &only, &["+one\n"]).unwrap();
+
+    assert_eq!(staged_text(&repo, "new"), "one\n");
+}
+
+#[test]
+fn staging_one_line_of_a_deleted_file_stages_that_lines_deletion_alone() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("one\ntwo\n"))]);
+    fs::remove_file(dir.path().join("a")).unwrap();
+    let only = unstaged_hunk(&repo, "a", 0);
+
+    stage_these_lines(&repo, "a", &only, &["-one\n"]).unwrap();
+
+    assert_eq!(staged_text(&repo, "a"), "two\n");
 }
 
 #[test]
@@ -51,13 +78,9 @@ fn staging_a_hunk_shown_without_whitespace_changes_stages_its_lines_alone() {
     commit_files(&repo, &[("a", Some(&numbered(&[])))]);
     let edited = numbered(&[21]).replace("line 2\n", "line 2   \n");
     fs::write(dir.path().join("a"), edited).unwrap();
-    let ignoring = DiffRequestOptions {
-        ignore_whitespace: true,
-        ..DiffRequestOptions::default()
-    };
-    let shown = unstaged_hunk_shown_with(&ignoring, &repo, "a", 0);
+    let shown = unstaged_hunk_shown_with(&ignoring_whitespace(), &repo, "a", 0);
 
-    stage_hunk_shown_with(&ignoring, &repo, "a", &shown).unwrap();
+    stage_hunk_shown_with(&ignoring_whitespace(), &repo, "a", &shown).unwrap();
 
     assert_eq!(staged_text(&repo, "a"), numbered(&[21]));
 }
@@ -71,13 +94,9 @@ fn staging_a_hunk_beside_a_line_whose_spacing_changed_keeps_the_staged_spacing()
         "if ready {\n    run()\n    stop()\n}\n",
     )
     .unwrap();
-    let ignoring = DiffRequestOptions {
-        ignore_whitespace: true,
-        ..DiffRequestOptions::default()
-    };
-    let shown = unstaged_hunk_shown_with(&ignoring, &repo, "a", 0);
+    let shown = unstaged_hunk_shown_with(&ignoring_whitespace(), &repo, "a", 0);
 
-    stage_hunk_shown_with(&ignoring, &repo, "a", &shown).unwrap();
+    stage_hunk_shown_with(&ignoring_whitespace(), &repo, "a", &shown).unwrap();
 
     assert_eq!(
         staged_text(&repo, "a"),
@@ -90,13 +109,9 @@ fn staging_a_hunk_shown_with_no_context_stages_it_in_its_place() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\ntwo\n"))]);
     fs::write(dir.path().join("a"), "one\n").unwrap();
-    let no_context = DiffRequestOptions {
-        context_lines: 0,
-        ..DiffRequestOptions::default()
-    };
-    let shown = unstaged_hunk_shown_with(&no_context, &repo, "a", 0);
+    let shown = unstaged_hunk_shown_with(&with_context(0), &repo, "a", 0);
 
-    stage_hunk_shown_with(&no_context, &repo, "a", &shown).unwrap();
+    stage_hunk_shown_with(&with_context(0), &repo, "a", &shown).unwrap();
 
     assert_eq!(staged_text(&repo, "a"), "one\n");
 }
@@ -270,7 +285,7 @@ fn staging_an_added_line_of_a_run_keeps_the_old_line_left_unstaged_above_it() {
     fs::write(dir.path().join("a"), "A\nB\n").unwrap();
     let only = unstaged_hunk(&repo, "a", 0);
 
-    stage_shown_lines(&repo, &only, &[line_of(&only, Origin::Add, "B\n")]);
+    stage_these_lines(&repo, "a", &only, &["+B\n"]).unwrap();
 
     assert_eq!(staged_text(&repo, "a"), "a\nB\n");
 }
@@ -282,7 +297,7 @@ fn staging_a_line_added_after_an_unterminated_last_line_terminates_that_line() {
     fs::write(dir.path().join("a"), "one\ntwo\nthree\n").unwrap();
     let only = unstaged_hunk(&repo, "a", 0);
 
-    stage_shown_lines(&repo, &only, &[line_of(&only, Origin::Add, "three\n")]);
+    stage_these_lines(&repo, "a", &only, &["+three\n"]).unwrap();
 
     assert_eq!(staged_text(&repo, "a"), "one\ntwo\nthree\n");
 }
@@ -294,10 +309,8 @@ fn staging_a_line_added_after_an_unterminated_last_line_and_that_line_terminated
     commit_files(&repo, &[("a", Some("one\ntwo"))]);
     fs::write(dir.path().join("a"), "one\ntwo\nthree\n").unwrap();
     let only = unstaged_hunk(&repo, "a", 0);
-    let terminated = line_of(&only, Origin::Add, "two\n");
-    let added = line_of(&only, Origin::Add, "three\n");
 
-    stage_shown_lines(&repo, &only, &[terminated, added]);
+    stage_these_lines(&repo, "a", &only, &["+two\n", "+three\n"]).unwrap();
 
     assert_eq!(staged_text(&repo, "a"), "one\ntwo\nthree\n");
 }
@@ -309,7 +322,7 @@ fn staging_a_line_added_to_a_lone_unterminated_line_terminates_it() {
     fs::write(dir.path().join("a"), "only\nmore\n").unwrap();
     let only = unstaged_hunk(&repo, "a", 0);
 
-    stage_shown_lines(&repo, &only, &[line_of(&only, Origin::Add, "more\n")]);
+    stage_these_lines(&repo, "a", &only, &["+more\n"]).unwrap();
 
     assert_eq!(staged_text(&repo, "a"), "only\nmore\n");
 }
@@ -320,12 +333,8 @@ fn staging_a_change_above_an_unterminated_last_line_leaves_that_line_unterminate
     commit_files(&repo, &[("a", Some("x\none\ntwo"))]);
     fs::write(dir.path().join("a"), "X\none\ntwo\nthree\n").unwrap();
     let only = unstaged_hunk(&repo, "a", 0);
-    let rewrite = [
-        line_of(&only, Origin::Delete, "x\n"),
-        line_of(&only, Origin::Add, "X\n"),
-    ];
 
-    stage_shown_lines(&repo, &only, &rewrite);
+    stage_these_lines(&repo, "a", &only, &["-x\n", "+X\n"]).unwrap();
 
     assert_eq!(staged_text(&repo, "a"), "X\none\ntwo");
 }

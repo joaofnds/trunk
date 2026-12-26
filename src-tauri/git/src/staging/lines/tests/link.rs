@@ -6,12 +6,11 @@ use std::path::Path;
 use git2::Repository;
 use tempfile::TempDir;
 
-use super::hunks::{discard_hunk, line_of, stage_hunk, unstaged_hunk};
+use super::actions::{discard_hunk, discard_these_lines, stage_hunk, stage_these_lines};
+use super::hunks::unstaged_hunk;
 use super::on_disk::staged_text;
-use crate::diff::{DiffRequestOptions, Origin};
 use crate::error::Code;
-use crate::staging::{LineSelection, discard_lines, stage_lines};
-use crate::test_repo::{code, commit_files, fixture, replace_with_a_link, stage_link};
+use crate::test_repo::{commit_files, fixture, replace_with_a_link, stage_link};
 
 fn pointed_elsewhere() -> (TempDir, Repository) {
     let (dir, repo) = fixture();
@@ -28,13 +27,7 @@ fn refuses_to_stage_one_of_its_lines() {
     let (_dir, repo) = pointed_elsewhere();
     let shown = unstaged_hunk(&repo, "a", 0);
 
-    let refused = code(stage_lines(
-        &repo,
-        b"a",
-        |hunk| hunk.is_shown_as(&shown),
-        LineSelection::Lines(&[line_of(&shown, Origin::Add, "two")]),
-        &DiffRequestOptions::default(),
-    ));
+    let refused = stage_these_lines(&repo, "a", &shown, &["+two"]);
 
     assert_eq!(refused, Err(Code::OnlyWhole));
     assert_eq!(staged_text(&repo, "a"), "one");
@@ -45,13 +38,7 @@ fn refuses_to_discard_one_of_its_lines() {
     let (dir, repo) = pointed_elsewhere();
     let shown = unstaged_hunk(&repo, "a", 0);
 
-    let refused = code(discard_lines(
-        &repo,
-        b"a",
-        |hunk| hunk.is_shown_as(&shown),
-        LineSelection::Lines(&[line_of(&shown, Origin::Delete, "one")]),
-        &DiffRequestOptions::default(),
-    ));
+    let refused = discard_these_lines(&repo, "a", &shown, &["-one"]);
 
     assert_eq!(refused, Err(Code::OnlyWhole));
     assert_eq!(

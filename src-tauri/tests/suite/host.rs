@@ -1,3 +1,4 @@
+mod acting_on_the_shown_change;
 #[cfg(unix)]
 mod changing_a_repository;
 #[cfg(unix)]

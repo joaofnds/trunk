@@ -1,5 +1,7 @@
+use std::sync::Arc;
+
 use super::*;
-use crate::diff::Line;
+use crate::diff::{Line, PatchFile};
 
 fn line(origin: Origin, content: &str) -> Line {
     Line {
@@ -32,6 +34,16 @@ fn rewrite_at(old_start: u32) -> Hunk {
             line(Origin::Add, "new\n"),
         ],
     )
+}
+
+fn rewrite_of(path: &str, mode: u32) -> Hunk {
+    Hunk {
+        new_file: Some(Arc::new(PatchFile {
+            path: path.into(),
+            mode,
+        })),
+        ..rewrite_at(20)
+    }
 }
 
 fn shown(hunk: &Hunk) -> ShownHunk {
@@ -73,4 +85,37 @@ fn a_line_whose_content_changed_does_not_match() {
     rewritten.lines[2].content = b"newer\n".to_vec();
 
     assert!(!shown(&rewritten).matches(&rewrite_at(20)));
+}
+
+#[test]
+fn a_line_whose_bytes_changed_and_still_looks_the_same_does_not_match() {
+    let ending_in = |byte: u8| {
+        let mut rewrite = rewrite_at(20);
+        rewrite.lines[2].content = vec![b'c', b'a', b'f', byte, b'\n'];
+        rewrite
+    };
+
+    assert!(!shown(&ending_in(0xe8)).matches(&ending_in(0xe9)));
+}
+
+#[test]
+fn one_line_split_in_two_does_not_match() {
+    let whole = hunk(20, vec![line(Origin::Add, "a+b")]);
+    let split = hunk(20, vec![line(Origin::Add, "a"), line(Origin::Add, "b")]);
+
+    assert!(!shown(&whole).matches(&split));
+}
+
+#[test]
+fn the_same_lines_of_another_file_do_not_match() {
+    let (old, new) = (rewrite_of("a", 0o100_644), rewrite_of("b", 0o100_644));
+
+    assert!(!shown(&old).matches(&new));
+}
+
+#[test]
+fn the_same_text_turned_into_a_link_does_not_match() {
+    let (file, link) = (rewrite_of("a", 0o100_644), rewrite_of("a", 0o120_000));
+
+    assert!(!shown(&file).matches(&link));
 }

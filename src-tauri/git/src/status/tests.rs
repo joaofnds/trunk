@@ -1,8 +1,9 @@
 use std::fs;
 
 use super::{Change, ChangedFile, WorkingTree, working_tree};
+use crate::error::Code;
 use crate::test_repo::{
-    commit_files, conflict, file, fixture, replace_with_a_link, stage, stage_link, stage_move,
+    code, commit_files, conflict, file, fixture, replace_with_a_link, stage, stage_link, stage_move,
 };
 
 fn renamed(from: &str, to: &str) -> ChangedFile {
@@ -149,6 +150,36 @@ fn a_staged_rename_that_also_edits_the_file_is_staged_as_renamed() {
     let tree = working_tree(&repo).unwrap();
 
     assert_eq!(tree.staged, [renamed("old", "new")]);
+}
+
+#[test]
+fn an_unstaged_edit_of_a_staged_rename_is_listed_under_the_new_path() {
+    let (dir, repo) = fixture();
+    let contents = "the same lines\n".repeat(20);
+    commit_files(&repo, &[("old", Some(&contents))]);
+    stage_move(&repo, "old", "new");
+    fs::write(dir.path().join("new"), "edited\n").unwrap();
+
+    let tree = working_tree(&repo).unwrap();
+
+    assert_eq!(
+        tree,
+        WorkingTree {
+            staged: vec![renamed("old", "new")],
+            unstaged: vec![file("new", Change::Modified)],
+            ..WorkingTree::default()
+        }
+    );
+}
+
+#[test]
+fn a_bare_repository_has_no_working_tree_to_list() {
+    let dir = tempfile::tempdir().unwrap();
+    let bare = git2::Repository::init_bare(dir.path()).unwrap();
+
+    let refused = code(working_tree(&bare));
+
+    assert_eq!(refused, Err(Code::GitBareRepo));
 }
 
 #[test]

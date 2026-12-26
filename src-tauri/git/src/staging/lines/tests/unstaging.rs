@@ -1,8 +1,9 @@
 use std::fs;
 
-use super::hunks::{line_of, numbered, staged_hunk, unstage_hunk};
+use super::actions::{unstage_hunk, unstage_hunk_shown_with, unstage_these_lines};
+use super::hunks::{ignoring_whitespace, numbered, staged_hunk, staged_hunk_shown_with};
 use super::on_disk::{EXECUTABLE, index_paths, staged_mode, staged_text, write_executable};
-use crate::diff::{DiffRequestOptions, Origin};
+use crate::diff::DiffRequestOptions;
 use crate::error::Code;
 use crate::git_process;
 use crate::staging::{LineSelection, stage_paths, unstage_lines, unstage_paths};
@@ -29,16 +30,34 @@ fn unstaging_one_line_of_a_hunk_unstages_that_line_alone() {
     stage_paths(&repo, &["a"], git_process::on_path).unwrap();
     let only = staged_hunk(&repo, "a", 0);
 
-    unstage_lines(
-        &repo,
-        b"a",
-        |hunk| hunk.is_shown_as(&only),
-        LineSelection::Lines(&[3]),
-        &DiffRequestOptions::default(),
-    )
-    .unwrap();
+    unstage_these_lines(&repo, "a", &only, &["+four\n"]).unwrap();
 
     assert_eq!(staged_text(&repo, "a"), "one\ntwo\nthree\n");
+}
+
+#[test]
+fn unstaging_one_line_of_a_staged_new_file_keeps_the_others_staged() {
+    let (_dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("1\n"))]);
+    stage(&repo, &[("new", "one\ntwo\n")]);
+    let only = staged_hunk(&repo, "new", 0);
+
+    unstage_these_lines(&repo, "new", &only, &["+one\n"]).unwrap();
+
+    assert_eq!(staged_text(&repo, "new"), "two\n");
+}
+
+#[test]
+fn unstaging_a_hunk_beside_a_line_whose_spacing_changed_keeps_the_staged_spacing() {
+    let (_dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some(&numbered(&[])))]);
+    let respaced = |text: String| text.replace("line 20\n", "line 20   \n");
+    stage(&repo, &[("a", &respaced(numbered(&[21])))]);
+    let shown = staged_hunk_shown_with(&ignoring_whitespace(), &repo, "a", 0);
+
+    unstage_hunk_shown_with(&ignoring_whitespace(), &repo, "a", &shown).unwrap();
+
+    assert_eq!(staged_text(&repo, "a"), respaced(numbered(&[])));
 }
 
 #[test]
@@ -49,14 +68,7 @@ fn unstaging_a_line_added_after_an_unterminated_last_line_keeps_that_line_termin
     stage_paths(&repo, &["a"], git_process::on_path).unwrap();
     let only = staged_hunk(&repo, "a", 0);
 
-    unstage_lines(
-        &repo,
-        b"a",
-        |hunk| hunk.is_shown_as(&only),
-        LineSelection::Lines(&[line_of(&only, Origin::Add, "three\n")]),
-        &DiffRequestOptions::default(),
-    )
-    .unwrap();
+    unstage_these_lines(&repo, "a", &only, &["+three\n"]).unwrap();
 
     assert_eq!(staged_text(&repo, "a"), "one\ntwo\n");
 }
@@ -68,14 +80,7 @@ fn unstaging_the_deletion_of_an_unterminated_last_line_above_a_kept_line_ends_it
     stage(&repo, &[("a", "one\nTWO\n")]);
     let only = staged_hunk(&repo, "a", 0);
 
-    unstage_lines(
-        &repo,
-        b"a",
-        |hunk| hunk.is_shown_as(&only),
-        LineSelection::Lines(&[line_of(&only, Origin::Delete, "two")]),
-        &DiffRequestOptions::default(),
-    )
-    .unwrap();
+    unstage_these_lines(&repo, "a", &only, &["-two"]).unwrap();
 
     assert_eq!(staged_text(&repo, "a"), "one\ntwo\nTWO\n");
 }
@@ -208,6 +213,23 @@ staged_rename_cases! {
         "util file" -> "math util" beside [], leaves ["util file"],
     unstaging_the_hunk_of_a_rename_to_a_quoted_name_leaves_the_other_files_staged:
         "util" -> "\"x\"" beside ["x"], leaves ["util", "x"],
+}
+
+#[test]
+fn unstaging_one_line_of_a_staged_rename_puts_back_the_file_it_came_from_without_that_line() {
+    let (_dir, repo) = fixture();
+    commit_files(&repo, &[("util", Some(&numbered(&[])))]);
+    stage_move(&repo, "util", "math-util");
+    stage(&repo, &[("math-util", &numbered(&[7]))]);
+    let only = staged_hunk(&repo, "math-util", 0);
+
+    unstage_these_lines(&repo, "math-util", &only, &["+line 7 rewritten\n"]).unwrap();
+
+    assert_eq!(index_paths(&repo), ["util"]);
+    assert_eq!(
+        staged_text(&repo, "util"),
+        numbered(&[]).replace("line 7\n", "")
+    );
 }
 
 #[test]

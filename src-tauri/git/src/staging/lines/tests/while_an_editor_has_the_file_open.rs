@@ -1,10 +1,9 @@
 use std::fs;
 
-use super::hunks::{discard_hunk, unstaged_hunk};
-use crate::diff::DiffRequestOptions;
+use super::actions::{discard_hunk, discard_these_lines};
+use super::hunks::unstaged_hunk;
 use crate::error::Code;
-use crate::staging::{LineSelection, discard_lines};
-use crate::test_repo::{OpenEditor, code, commit_files, fixture};
+use crate::test_repo::{OpenEditor, commit_files, fixture};
 
 #[test]
 fn discarding_a_hunk_keeps_it_and_the_editors_next_save() {
@@ -48,13 +47,7 @@ fn discarding_one_line_keeps_it_and_the_editors_next_save() {
     let shown = unstaged_hunk(&repo, "draft", 0);
     let editor = OpenEditor::on(&file);
 
-    let discarded = code(discard_lines(
-        &repo,
-        b"draft",
-        |hunk| hunk.is_shown_as(&shown),
-        LineSelection::Lines(&[0]),
-        &DiffRequestOptions::default(),
-    ));
+    let discarded = discard_these_lines(&repo, "draft", &shown, &["+new\n"]);
 
     editor.save_again();
     assert_eq!(discarded, Err(Code::LineApplyFailed));

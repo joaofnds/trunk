@@ -80,6 +80,27 @@ mod when_the_last_line_gained_a_newline {
     };
 
     #[test]
+    fn choosing_both_its_spellings_adds_only_the_newline() {
+        let choice = Choice {
+            old: "one\ntwo",
+            new: "one\ntwo\n",
+            chosen: &[(Origin::Delete, "two"), (Origin::Add, "two\n")],
+        };
+
+        assert_eq!(choice.applied(), "one\ntwo\n");
+    }
+
+    #[test]
+    fn choosing_its_new_spelling_alone_adds_only_the_newline() {
+        let choice = Choice {
+            chosen: &[(Origin::Add, "two\n")],
+            ..LINE_ADDED_BELOW
+        };
+
+        assert_eq!(choice.applied(), "one\ntwo\n");
+    }
+
+    #[test]
     fn taking_back_its_old_spelling_alone_changes_nothing() {
         let choice = Choice {
             chosen: &[(Origin::Delete, "two")],
@@ -87,6 +108,44 @@ mod when_the_last_line_gained_a_newline {
         };
 
         assert_eq!(choice.reverted(), "one\ntwo\nthree\n");
+    }
+}
+
+mod when_the_last_line_has_no_newline {
+    use super::*;
+
+    const BOTH_ENDS_REWRITTEN: Choice<'_> = Choice {
+        old: "one\ntwo\nthree",
+        new: "ONE\ntwo\nTHREE",
+        chosen: &[(Origin::Delete, "three"), (Origin::Add, "THREE")],
+    };
+
+    #[test]
+    fn choosing_its_rewrite_leaves_the_first_lines_rewrite_out() {
+        assert_eq!(BOTH_ENDS_REWRITTEN.applied(), "one\ntwo\nTHREE");
+    }
+
+    #[test]
+    fn taking_back_its_rewrite_keeps_the_first_lines_rewrite() {
+        assert_eq!(BOTH_ENDS_REWRITTEN.reverted(), "ONE\ntwo\nthree");
+    }
+
+    #[test]
+    fn choosing_every_line_added_for_it_and_keeping_it_puts_them_all_below_it() {
+        let choice = Choice {
+            old: "if (a) {\n\tb();\n}",
+            new: "if (a) {\n\tb();\n} else {\n\tc();\n}\n",
+            chosen: &[
+                (Origin::Add, "} else {\n"),
+                (Origin::Add, "\tc();\n"),
+                (Origin::Add, "}\n"),
+            ],
+        };
+
+        assert_eq!(
+            choice.applied(),
+            "if (a) {\n\tb();\n}\n} else {\n\tc();\n}\n"
+        );
     }
 }
 

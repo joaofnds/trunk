@@ -50,15 +50,6 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
         self
     }
 
-    #[cfg(unix)]
-    pub fn with_executable_file(&mut self, path: &str, content: &str) -> &mut Self {
-        self.with_file(path, content);
-        self.steps.push(BuildStep::MakeExecutable {
-            path: path.to_string(),
-        });
-        self
-    }
-
     pub fn with_removed_file(&mut self, path: &str) -> &mut Self {
         self.steps.push(BuildStep::RemoveFile {
             path: path.to_string(),

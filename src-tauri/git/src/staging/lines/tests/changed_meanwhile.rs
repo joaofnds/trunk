@@ -4,7 +4,8 @@ use std::fs;
 
 use git2::Repository;
 
-use super::hunks::{stage_hunk_while, staged_hunk, unstage_hunk_while, unstaged_hunk};
+use super::actions::{stage_hunk_while, unstage_hunk_while};
+use super::hunks::{staged_hunk, unstaged_hunk};
 use super::on_disk::{EXECUTABLE, stage_as_executable, staged_mode, staged_text};
 use crate::error::Code;
 use crate::git_process;
@@ -102,4 +103,36 @@ fn keeps_a_deleted_file_staged_again() {
 
     assert_eq!(unstaged, Err(Code::StaleHunk));
     assert_eq!(staged_text(&repo, "a"), "again\n");
+}
+
+#[test]
+fn staging_a_hunk_keeps_the_other_file_staged() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("one\n")), ("b", Some("one\n"))]);
+    fs::write(dir.path().join("a"), "two\n").unwrap();
+    let shown = unstaged_hunk(&repo, "a", 0);
+    let other_git = Repository::open(dir.path()).unwrap();
+
+    stage_hunk_while(|| stage(&other_git, &[("b", "two\n")]), &repo, "a", &shown).unwrap();
+
+    assert_eq!(
+        ["a", "b"].map(|name| staged_text(&repo, name)),
+        ["two\n", "two\n"]
+    );
+}
+
+#[test]
+fn unstaging_a_hunk_keeps_the_other_file_staged() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("one\n")), ("b", Some("one\n"))]);
+    stage(&repo, &[("a", "two\n")]);
+    let shown = staged_hunk(&repo, "a", 0);
+    let other_git = Repository::open(dir.path()).unwrap();
+
+    unstage_hunk_while(|| stage(&other_git, &[("b", "two\n")]), &repo, "a", &shown).unwrap();
+
+    assert_eq!(
+        ["a", "b"].map(|name| staged_text(&repo, name)),
+        ["one\n", "two\n"]
+    );
 }

@@ -7,7 +7,8 @@ use std::path::Path;
 use git2::Repository;
 use tempfile::TempDir;
 
-use super::hunks::{discard_hunk, stage_hunk, staged_hunk, unstage_hunk, unstaged_hunk};
+use super::actions::{discard_hunk, stage_hunk, unstage_hunk};
+use super::hunks::{staged_hunk, unstaged_hunk};
 use super::on_disk::staged_mode;
 use crate::error::Code;
 use crate::test_repo::{commit_files, fixture, replace_with_a_link, stage_link};

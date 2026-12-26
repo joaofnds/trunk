@@ -4,13 +4,14 @@ use std::os::unix::fs::{PermissionsExt as _, symlink};
 
 use git2::Repository;
 
-use super::hunks::{discard_hunk, line_of, numbered, unstaged_hunk};
+use super::actions::{discard_hunk, discard_hunk_shown_with, discard_these_lines};
+use super::hunks::{numbered, unstaged_hunk, unstaged_hunk_shown_with, with_context};
 use super::on_disk::{index_paths, staged_text, write_executable};
-use crate::diff::{DiffRequestOptions, Origin};
+use crate::diff::DiffRequestOptions;
 use crate::error::Code;
 use crate::staging::{LineSelection, discard_lines};
 use crate::status::{WorkingTree, working_tree};
-use crate::test_repo::{code, commit_files, fixture, replace_with_a_directory};
+use crate::test_repo::{code, commit_files, fixture, replace_with_a_directory, stage_path};
 
 #[test]
 fn discarding_an_untracked_file_cannot_delete_a_new_child_with_the_same_contents() {
@@ -41,6 +42,65 @@ fn discarding_a_hunk_takes_its_lines_alone_out_of_the_working_tree() {
         ),
         (numbered(&[29]), numbered(&[]))
     );
+}
+
+#[test]
+fn discarding_one_line_of_a_hunk_takes_that_line_alone_out_of_the_working_tree() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some("one\ntwo\nthree\n"))]);
+    let path = dir.path().join("a");
+    fs::write(&path, "one\nTWO\ntwo and a half\nthree\n").unwrap();
+    let only = unstaged_hunk(&repo, "a", 0);
+
+    discard_these_lines(&repo, "a", &only, &["+two and a half\n"]).unwrap();
+
+    assert_eq!(fs::read_to_string(path).unwrap(), "one\nTWO\nthree\n");
+}
+
+#[test]
+fn discarding_a_hunk_after_a_line_was_inserted_above_it_discards_that_hunk() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some(&numbered(&[])))]);
+    let path = dir.path().join("a");
+    fs::write(&path, numbered(&[10, 25])).unwrap();
+    let second = unstaged_hunk(&repo, "a", 1);
+    let with_a_line_above = |text: String| format!("inserted\n{text}");
+    fs::write(&path, with_a_line_above(numbered(&[10, 25]))).unwrap();
+
+    discard_hunk(&repo, "a", &second).unwrap();
+
+    assert_eq!(
+        fs::read_to_string(path).unwrap(),
+        with_a_line_above(numbered(&[10]))
+    );
+}
+
+#[test]
+fn discarding_a_hunk_shown_with_wide_context_discards_every_change_in_it() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("a", Some(&numbered(&[])))]);
+    let path = dir.path().join("a");
+    fs::write(&path, numbered(&[2, 29])).unwrap();
+    let shown = unstaged_hunk_shown_with(&with_context(20), &repo, "a", 0);
+
+    discard_hunk_shown_with(&with_context(20), &repo, "a", &shown).unwrap();
+
+    assert_eq!(fs::read_to_string(path).unwrap(), numbered(&[]));
+}
+
+#[test]
+fn discarding_a_hunk_brings_back_the_bytes_that_are_not_utf8() {
+    let (dir, repo) = fixture();
+    let path = dir.path().join("a");
+    fs::write(&path, b"one\n\xff\xfe\n").unwrap();
+    stage_path(&repo, "a");
+    commit_files(&repo, &[]);
+    fs::write(&path, "one\n").unwrap();
+    let only = unstaged_hunk(&repo, "a", 0);
+
+    discard_hunk(&repo, "a", &only).unwrap();
+
+    assert_eq!(fs::read(path).unwrap(), b"one\n\xff\xfe\n");
 }
 
 #[test]
@@ -92,14 +152,7 @@ fn bringing_back_an_unterminated_last_line_above_a_kept_line_ends_it() {
     fs::write(&path, "one\nTWO\n").unwrap();
     let shown = unstaged_hunk(&repo, "a", 0);
 
-    discard_lines(
-        &repo,
-        b"a",
-        |hunk| hunk.is_shown_as(&shown),
-        LineSelection::Lines(&[line_of(&shown, Origin::Delete, "two")]),
-        &DiffRequestOptions::default(),
-    )
-    .unwrap();
+    discard_these_lines(&repo, "a", &shown, &["-two"]).unwrap();
 
     assert_eq!(fs::read_to_string(path).unwrap(), "one\ntwo\nTWO\n");
 }
@@ -202,14 +255,7 @@ fn discarding_one_line_keeps_filters_and_leaves_no_draft_in_git() {
     fs::write(&path, "private\r\nkeep\r\n").unwrap();
     let shown = unstaged_hunk(&repo, "draft.txt", 0);
 
-    discard_lines(
-        &repo,
-        b"draft.txt",
-        |hunk| hunk.is_shown_as(&shown),
-        LineSelection::Lines(&[0]),
-        &DiffRequestOptions::default(),
-    )
-    .unwrap();
+    discard_these_lines(&repo, "draft.txt", &shown, &["+private\n"]).unwrap();
 
     assert_eq!(fs::read(path).unwrap(), b"keep\r\n");
     let disk = Repository::open(dir.path()).unwrap();
@@ -230,14 +276,7 @@ fn discarding_part_of_an_untracked_file_keeps_the_other_lines() {
     fs::write(&path, "first\nsecond\n").unwrap();
     let shown = unstaged_hunk(&repo, "notes", 0);
 
-    discard_lines(
-        &repo,
-        b"notes",
-        |hunk| hunk.is_shown_as(&shown),
-        LineSelection::Lines(&[0]),
-        &DiffRequestOptions::default(),
-    )
-    .unwrap();
+    discard_these_lines(&repo, "notes", &shown, &["+first\n"]).unwrap();
 
     assert_eq!(fs::read(path).unwrap(), b"second\n");
 }
