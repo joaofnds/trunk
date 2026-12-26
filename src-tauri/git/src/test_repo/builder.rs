@@ -112,6 +112,13 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
 
     /// A merge of `feature` into `main`, stopped because both changed `path`.
     pub fn with_a_conflict_over(&mut self, path: &str) -> &mut Self {
+        self.with_two_branches_changing(path)
+            .with_conflict("feature")
+    }
+
+    /// `feature` and `main` a commit each from the first one, each changing `path` its own
+    /// way. HEAD is on `main`.
+    pub fn with_two_branches_changing(&mut self, path: &str) -> &mut Self {
         self.with_file(path, "hello")
             .with_commit("Initial commit")
             .with_branch("feature")
@@ -121,7 +128,6 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
             .checkout("main")
             .with_file(path, "main content")
             .with_commit("Main commit")
-            .with_conflict("feature")
     }
 
     pub fn with_tag(&mut self, name: &str) -> &mut Self {

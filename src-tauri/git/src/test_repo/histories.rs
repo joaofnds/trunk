@@ -31,6 +31,35 @@ pub(crate) fn two_commits() -> TwoCommits {
     }
 }
 
+/// `feature` is one commit ahead of `main`, the branch HEAD is on, and adds `feature.txt`.
+pub(crate) fn feature_ahead() -> TestRepository {
+    TestRepository::builder()
+        .with_file("file.txt", "hello")
+        .with_commit("Initial commit")
+        .with_branch("feature")
+        .checkout("feature")
+        .with_file("feature.txt", "feature work")
+        .with_commit("Feature commit")
+        .checkout("main")
+        .build()
+}
+
+/// `feature` adds `feature.txt` to the first commit, and `main`, the branch HEAD is on,
+/// adds `main.txt`.
+pub(crate) fn diverged() -> TestRepository {
+    TestRepository::builder()
+        .with_file("file.txt", "hello")
+        .with_commit("Initial commit")
+        .with_branch("feature")
+        .checkout("feature")
+        .with_file("feature.txt", "feature work")
+        .with_commit("Feature commit")
+        .checkout("main")
+        .with_file("main.txt", "main work")
+        .with_commit("Main commit")
+        .build()
+}
+
 /// Two commits over `staged.txt` and `unstaged.txt`, each with an edit, one staged and one
 /// not, and the first commit's id. Only the second commit has `later.txt`.
 pub(crate) fn with_a_staged_and_an_unstaged_edit() -> (TestRepository, CommitId) {

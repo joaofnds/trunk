@@ -1,15 +1,16 @@
+use git2::Repository;
 use serde::Serialize;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::{Code, TrunkError};
-use trunk_git::operation::in_progress::OperationType;
-use trunk_git::operation::{commit, prepared_message};
-use trunk_git::ref_name::RefName;
-use trunk_git::write_gate;
 use ts_rs::TS;
 
-use crate::user_git::{self, UserGit, refusal};
+use crate::commit_id::CommitId;
+use crate::error::{Code, TrunkError};
+use crate::git_process::{UsersGit, output_or, refusal, run};
+use crate::operation::in_progress::OperationType;
+use crate::operation::{commit, prepared_message};
+use crate::ref_name::RefName;
+use crate::write_gate;
 
-#[derive(Debug, Serialize, TS)]
+#[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum MergeBeginResult {
     FastForwarded,
@@ -20,17 +21,23 @@ pub enum MergeBeginResult {
 /// # Errors
 ///
 /// Returns a `git_*` code when libgit2 cannot read the repository, `merge_error`
-/// carrying git's own message when `git` will not run or the merge fails, and `io_error`
-/// when the merge is staged and its message will not read.
-pub fn start(repo: &git2::Repository, branch: &RefName) -> Result<MergeBeginResult, TrunkError> {
-    write_gate::hold_for_git(repo, |repo| merge(repo, &typed_name(repo, branch)))
+/// carrying git's own message when `users_git` will not run or the merge fails, and
+/// `io_error` when the merge is staged and its message will not read.
+pub fn start(
+    repo: &Repository,
+    branch: &RefName,
+    users_git: UsersGit,
+) -> Result<MergeBeginResult, TrunkError> {
+    write_gate::hold_for_git(repo, |repo| {
+        merge(repo, &typed_name(repo, branch), users_git)
+    })
 }
 
 /// # Errors
 ///
-/// Returns `merge_error` when the merge has already ended, `git` will not run, or the
+/// Returns `merge_error` when the merge has already ended, `users_git` will not run, or the
 /// commit fails.
-pub fn conclude(repo: &git2::Repository, message: &str) -> Result<(), TrunkError> {
+pub fn conclude(repo: &Repository, message: &str, users_git: UsersGit) -> Result<(), TrunkError> {
     write_gate::hold_for_git(repo, |repo| {
         if !is_merging(repo) {
             return Err(TrunkError::new(
@@ -39,32 +46,34 @@ pub fn conclude(repo: &git2::Repository, message: &str) -> Result<(), TrunkError
             ));
         }
 
-        commit::conclude(repo, message, Code::MergeError, user_git::command)
+        commit::conclude(repo, message, Code::MergeError, users_git)
     })
 }
 
 /// # Errors
 ///
-/// Returns `merge_error` carrying git's own message when `git` will not run or the abort
+/// Returns `merge_error` carrying git's own message when `users_git` will not run or the abort
 /// fails.
-pub fn abort(repo: &git2::Repository) -> Result<(), TrunkError> {
+pub fn abort(repo: &Repository, users_git: UsersGit) -> Result<(), TrunkError> {
     write_gate::hold_for_git(repo, |repo| {
-        UserGit::in_repository(repo)
-            .args(["merge", "--abort"])
-            .run(Code::MergeError)
+        run(users_git(repo).args(["merge", "--abort"]), Code::MergeError)
     })
 }
 
 /// # Errors
 ///
-/// Returns `merge_error` when `git` will not run, and `not_fast_forward` carrying git's own
+/// Returns `merge_error` when `users_git` will not run, and `not_fast_forward` carrying git's own
 /// message when the merge is not a fast-forward.
-pub fn fast_forward(repo: &git2::Repository, target: CommitId) -> Result<(), TrunkError> {
+pub fn fast_forward(
+    repo: &Repository,
+    target: CommitId,
+    users_git: UsersGit,
+) -> Result<(), TrunkError> {
     write_gate::hold_for_git(repo, |repo| {
-        let output = UserGit::in_repository(repo)
-            .args(["merge", "--ff-only", "--", &target.to_string()])
-            .output()
-            .map_err(|e| TrunkError::new(Code::MergeError, e.to_string()))?;
+        let output = output_or(
+            users_git(repo).args(["merge", "--ff-only", "--", &target.to_string()]),
+            Code::MergeError,
+        )?;
         if !output.status.success() {
             return Err(TrunkError::new(Code::NotFastForward, refusal(&output)));
         }
@@ -75,13 +84,17 @@ pub fn fast_forward(repo: &git2::Repository, target: CommitId) -> Result<(), Tru
 
 /// Merge `branch` into HEAD, stopping before the merge commit. Whether a branch strictly
 /// ahead gets one is git's to decide, from `merge.ff` and the branch's `mergeOptions`.
-fn merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult, TrunkError> {
+fn merge(
+    repo: &Repository,
+    branch: &str,
+    users_git: UsersGit,
+) -> Result<MergeBeginResult, TrunkError> {
     let already_merging = is_merging(repo);
 
-    let output = UserGit::in_repository(repo)
-        .args(["merge", "--no-commit", "--", branch])
-        .output()
-        .map_err(|e| TrunkError::new(Code::MergeError, e.to_string()))?;
+    let output = output_or(
+        users_git(repo).args(["merge", "--no-commit", "--", branch]),
+        Code::MergeError,
+    )?;
 
     let started = !already_merging && is_merging(repo);
     if !output.status.success() {
@@ -103,7 +116,7 @@ fn merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult, Trun
     })
 }
 
-fn is_merging(repo: &git2::Repository) -> bool {
+fn is_merging(repo: &Repository) -> bool {
     OperationType::of(repo) == OperationType::Merge
 }
 
@@ -115,7 +128,7 @@ fn is_merging(repo: &git2::Repository) -> bool {
 /// because git would merge the tag. So does a short name git reads as something
 /// other than a branch: a whole object id names that commit, and `-` names the
 /// branch checked out before this one.
-fn typed_name(repo: &git2::Repository, RefName(branch): &RefName) -> String {
+fn typed_name(repo: &Repository, RefName(branch): &RefName) -> String {
     let Ok(reference) = repo.find_reference(branch) else {
         return branch.to_owned();
     };

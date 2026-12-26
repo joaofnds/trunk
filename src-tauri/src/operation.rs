@@ -1,6 +1,5 @@
 pub mod cherry_pick;
 pub mod interactive_rebase;
-pub mod merge;
 pub mod rebase;
 pub mod revert;
 mod sequencer;

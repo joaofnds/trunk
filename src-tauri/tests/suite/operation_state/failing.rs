@@ -1,5 +1,4 @@
 use trunk_git::error::Code;
-use trunk_lib::operation::merge::MergeBeginResult;
 
 use crate::common::context::TestContext;
 use crate::operation_state::fixtures::diverged::diverged_on_one_file;
@@ -49,44 +48,6 @@ fn stopped_commit(ctx: &TestContext) -> Option<String> {
     let stopped = repo.revparse_single("REBASE_HEAD").ok()?;
     let commit = stopped.peel_to_commit().ok()?;
     commit.summary().ok().flatten().map(str::to_owned)
-}
-
-#[test]
-fn reports_a_refused_merge_over_an_untracked_file_named_conflict() {
-    let ctx = an_untracked_file_in_the_way();
-
-    let err = ctx.merge_branch_begin("main").unwrap_err();
-
-    assert_eq!(err.code, Code::MergeError);
-    assert!(err.message.contains(BLOCKED), "{}", err.message);
-}
-
-#[test]
-fn reports_a_second_merge_refused_while_one_is_stopped_on_a_conflict() {
-    let ctx = diverged_on_one_file();
-    ctx.merge_branch_begin("main").unwrap();
-
-    let err = ctx.merge_branch_begin("main").unwrap_err();
-
-    assert_eq!(err.code, Code::MergeError);
-}
-
-#[test]
-fn hands_over_a_merge_whose_conflicts_git_resolved_from_memory() {
-    let ctx = diverged_on_one_file();
-    ctx.set_config(&[("rerere.enabled", "true"), ("rerere.autoupdate", "true")]);
-    ctx.merge_branch_begin("main").unwrap();
-    write_file(&ctx, "file.txt", "resolved");
-    ctx.mark_resolved("file.txt").unwrap();
-    ctx.merge_continue("Merge main").unwrap();
-    let repo = ctx.repo();
-    let before_merge = repo.revparse_single("HEAD~1").unwrap();
-    repo.reset(&before_merge, git2::ResetType::Hard, None)
-        .unwrap();
-
-    let result = ctx.merge_branch_begin("main").unwrap();
-
-    assert!(matches!(result, MergeBeginResult::Conflicts));
 }
 
 #[test]

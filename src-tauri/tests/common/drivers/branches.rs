@@ -6,7 +6,6 @@ use trunk_git::head;
 use trunk_git::ref_name::RefName;
 use trunk_git::worktree::{self, BranchHold, WorktreeRemoval};
 use trunk_lib::commands::branches::RefsResponse;
-use trunk_lib::operation::merge;
 use trunk_lib::user_git;
 
 use crate::common::context::TestContext;
@@ -153,10 +152,6 @@ impl TestContext {
 
     pub(crate) fn rename_branch(&self, old: &str, new: &str) -> Result<(), TrunkError> {
         branch::rename(&self.repo(), &old.parse()?, new)
-    }
-
-    pub(crate) fn fast_forward_to(&self, target_oid: &str) -> Result<(), TrunkError> {
-        merge::fast_forward(&self.repo(), target_oid.parse()?)
     }
 
     pub(crate) fn create_branch(

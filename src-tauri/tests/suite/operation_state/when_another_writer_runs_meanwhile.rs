@@ -1,6 +1,5 @@
 use trunk_git::error::Code;
 
-use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
 use crate::operation_state::fixtures::diverged::diverged_on_one_file;
 
@@ -22,28 +21,6 @@ fn resolve(ctx: &TestContext) {
 
 fn has_conflicts(ctx: &TestContext) -> bool {
     ctx.repo().index().unwrap().has_conflicts()
-}
-
-#[test]
-fn merge_continue_commits_the_file_the_other_writer_staged_first() {
-    let ctx = conflicted_file_txt();
-    resolve(&ctx);
-
-    ctx.act_while_another_writer_stages("a.txt", || ctx.merge_continue("Merge feature").map(drop))
-        .expect("merge_continue failed");
-
-    ctx.assert_head_has_file("a.txt");
-    assert_eq!(ctx.paths_staged_over_head(), Vec::<String>::new());
-}
-
-#[test]
-fn merge_abort_leaves_no_conflict_behind() {
-    let ctx = conflicted_file_txt();
-
-    ctx.act_while_another_writer_stages("a.txt", || ctx.merge_abort().map(drop))
-        .expect("merge_abort failed");
-
-    assert!(!has_conflicts(&ctx));
 }
 
 #[test]
@@ -82,24 +59,6 @@ fn rebase_abort_leaves_no_conflict_behind() {
 }
 
 #[test]
-fn merge_branch_begin_fast_forward_leaves_only_the_other_writers_file_staged() {
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("feature.txt", "feature work")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .build();
-
-    ctx.act_while_another_writer_stages("a.txt", || ctx.merge_branch_begin("feature").map(drop))
-        .expect("merge_branch_begin failed");
-
-    assert_eq!(ctx.paths_staged_over_head(), ["a.txt"]);
-}
-
-#[test]
 fn rebase_branch_refuses_once_the_other_writer_staged_a_file() {
     let ctx = diverged_on_one_file();
     ctx.repo()
@@ -115,28 +74,5 @@ fn rebase_branch_refuses_once_the_other_writer_staged_a_file() {
 
     assert_eq!(err.code, Code::RebaseError);
     assert_eq!(ctx.resolve_ref("feature").unwrap(), feature_before);
-    assert_eq!(ctx.paths_staged_over_head(), ["a.txt"]);
-}
-
-#[test]
-fn merge_branch_begin_refuses_a_merge_once_the_other_writer_staged_a_file() {
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("feature.txt", "feature work")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .with_file("main.txt", "main work")
-        .with_commit("Main commit")
-        .build();
-
-    let err = ctx
-        .act_while_another_writer_stages("a.txt", || ctx.merge_branch_begin("feature").map(drop))
-        .expect_err("merge_branch_begin merged over a staged file");
-
-    assert_eq!(err.code, Code::MergeError);
-    assert!(!ctx.repo().path().join("MERGE_HEAD").exists());
     assert_eq!(ctx.paths_staged_over_head(), ["a.txt"]);
 }

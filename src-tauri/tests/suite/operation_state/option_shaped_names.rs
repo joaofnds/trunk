@@ -1,5 +1,3 @@
-use trunk_lib::operation::merge::MergeBeginResult;
-
 use crate::common::context::TestContext;
 use crate::operation_state::fixtures::diverged::diverged_on_one_file;
 
@@ -11,23 +9,6 @@ fn plant_ref(ctx: &TestContext, name: &str, target: &str) {
     let repo = ctx.repo();
     let oid = repo.revparse_single(target).unwrap().id();
     repo.reference(name, oid, true, "plant").unwrap();
-}
-
-#[test]
-fn merge_resolves_an_option_shaped_branch_name_as_a_ref() {
-    let ctx = TestContext::builder()
-        .with_file("file.txt", "hello")
-        .with_commit("Initial commit")
-        .build();
-    plant_ref(&ctx, "refs/heads/--no-ff", "HEAD");
-
-    let result = ctx.merge_branch_begin("--no-ff");
-
-    assert!(
-        matches!(result, Ok(MergeBeginResult::FastForwarded)),
-        "the branch named --no-ff should merge as a ref, not be parsed as an option: {:?}",
-        result.err()
-    );
 }
 
 #[test]
