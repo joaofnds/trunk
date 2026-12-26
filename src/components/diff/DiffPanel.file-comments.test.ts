@@ -10,7 +10,6 @@ import {
 	COMPOSER_ROW,
 } from "../../__tests__/helpers/composer-parts.js";
 import { gutterOf } from "../../__tests__/helpers/diff-lines.js";
-import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import {
 	nonMergeCommit,
 	shiftDiffLines,
@@ -40,11 +39,11 @@ beforeEach(() => {
 describe("DiffPanel comments on a file", () => {
 	it.each(["unstaged", "staged", "commit"] as const)(
 		"offers a comment on a file of %s changes",
-		async (diffKind) => {
+		async (kind) => {
 			await showDiff({
-				diffKind,
+				kind,
 				repoPath: "/test/repo",
-				selectedPath: pathKey("src/main.ts"),
+				path: pathKey("src/main.ts"),
 			});
 
 			expect(
@@ -59,9 +58,9 @@ describe("DiffPanel comments on a file", () => {
 				.onLines({ commit_oid: "abc123", file_path: path, start_line: 2 })
 				.build();
 		await showDiff({
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: pathKey("src/main.ts"),
+			path: pathKey("src/main.ts"),
 			review: {
 				threads: [
 					on("t1", "src/main.ts", "open"),
@@ -87,9 +86,9 @@ describe("DiffPanel comments on a file", () => {
 			})
 			.build();
 		await showDiff({
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: pathKey("src/main.ts"),
+			path: pathKey("src/main.ts"),
 			review: { threads: [open], filter: "none" },
 		});
 
@@ -98,9 +97,9 @@ describe("DiffPanel comments on a file", () => {
 
 	it("comments on every line the file has after the change", async () => {
 		await showDiff({
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: pathKey("src/main.ts"),
+			path: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 
@@ -121,9 +120,9 @@ describe("DiffPanel comments on a file", () => {
 
 	it("opens a comment on the whole file above the file's first line", async () => {
 		await showDiff({
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: pathKey("src/main.ts"),
+			path: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 
@@ -135,10 +134,10 @@ describe("DiffPanel comments on a file", () => {
 
 	it("opens a comment on the whole file above the hunks in hunk mode", async () => {
 		await showDiff({
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: pathKey("src/main.ts"),
-			onloadfullfile: async () => testDiff,
+			path: pathKey("src/main.ts"),
+			fullFile: async () => testDiff,
 		});
 
 		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
@@ -151,10 +150,10 @@ describe("DiffPanel comments on a file", () => {
 		const hunkOnlyDiff = shiftDiffLines(testDiff, 39);
 		await showDiff({
 			file: hunkOnlyDiff,
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: pathKey("src/main.ts"),
-			onloadfullfile: async (filePath) =>
+			path: pathKey("src/main.ts"),
+			fullFile: async (filePath) =>
 				filePath === "src/main.ts" ? testDiff : null,
 		});
 
@@ -174,12 +173,12 @@ describe("DiffPanel comments on a file", () => {
 		const hunkOnlyDiff = shiftDiffLines(testDiff, 39);
 		await showDiff({
 			file: hunkOnlyDiff,
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: pathKey("src/main.ts"),
+			path: pathKey("src/main.ts"),
 			contentMode: "full",
-			load: loadWith({ loading: true }),
-			onloadfullfile: async () => testDiff,
+			loading: true,
+			fullFile: async () => testDiff,
 		});
 
 		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
@@ -193,9 +192,9 @@ describe("DiffPanel comments on a file", () => {
 
 	it("stretches the comment composer across the diff panel", async () => {
 		const { container } = await showDiff({
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: pathKey("src/main.ts"),
+			path: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 
@@ -210,7 +209,7 @@ describe("DiffPanel comments on a file", () => {
 
 	it("keeps the lines of a comment on a hunk when the diff reloads under it", async () => {
 		const { rerender } = await showDiff({
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/test/repo",
 		});
 		await fireEvent.click(screen.getByRole("button", { name: "Comment Hunk" }));
@@ -226,9 +225,9 @@ describe("DiffPanel comments on a file", () => {
 	it("keeps the full-file comment anchor when the diff reloads mid-compose", async () => {
 		const reloadedFile = shiftDiffLines(testDiff, 39);
 		const view = await showDiff({
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: pathKey("src/main.ts"),
+			path: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
@@ -295,7 +294,7 @@ describe("DiffPanel comments on a file", () => {
 			target,
 		);
 		await showCommitDiff({
-			selectedPath: pathKey("src/main.ts"),
+			path: pathKey("src/main.ts"),
 			review: {
 				active: aReview({ id: aReviewId("review-a") }),
 				takesComments: false,

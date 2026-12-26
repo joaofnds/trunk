@@ -2,7 +2,8 @@ import type { DiffRequestOptions } from "../command-arguments.js";
 import type { CommitDetail, FileDiff } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
 import { type ContentMode, modeFor } from "../files/diff-modes.js";
-import { gitPathArgument } from "../files/file-status.js";
+import { type FileKey, gitPathArgument } from "../files/file-status.js";
+import type { FileAtCommit } from "../history/file-history.js";
 import { safeInvoke } from "../invoke.js";
 import {
 	failedWith,
@@ -11,7 +12,7 @@ import {
 	READY,
 	type ReadStatus,
 } from "../read-status.js";
-import type { FileAtCommit } from "./file-history.js";
+import type { PanelDiff } from "./panel-diff.js";
 
 export interface VersionContent {
 	readonly detail: CommitDetail;
@@ -64,7 +65,13 @@ interface ShownVersion {
 	readonly mode: ContentMode;
 }
 
-export class VersionRead {
+export class VersionRead implements PanelDiff {
+	readonly kind = "commit";
+	readonly comparison = null;
+	readonly listed = null;
+	readonly emptyCommit = false;
+	readonly superseded = false;
+	readonly fullFile = null;
 	readonly #versions: FileVersions;
 	#asked = $state.raw<AskedVersion | null>(null);
 	#shown = $state.raw<ShownVersion | null>(null);
@@ -73,12 +80,16 @@ export class VersionRead {
 		this.#versions = props.versions;
 	}
 
-	get content(): VersionContent | null {
-		return this.#shown?.content ?? null;
+	get path(): FileKey | null {
+		return this.#shown?.file.path ?? null;
 	}
 
-	get shown(): FileAtCommit | null {
-		return this.#shown?.file ?? null;
+	get file(): FileDiff | null {
+		return this.#shown?.content.file ?? null;
+	}
+
+	get commitDetail(): CommitDetail | null {
+		return this.#shown?.content.detail ?? null;
 	}
 
 	get mode(): ContentMode | null {

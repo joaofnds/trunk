@@ -1,7 +1,6 @@
 import type { CoalescedTask } from "../coalesced-task.js";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileStatus } from "../command-replies.js";
-import type { ContentMode } from "../files/diff-modes.js";
 import { type FileKey, pathKey } from "../files/file-status.js";
 import type { SelectionState } from "../graph/compare-select.js";
 import type { GraphPages } from "../graph/graph-pages.svelte.js";
@@ -25,7 +24,6 @@ interface OpenFilesView {
 	readonly scheduler: Scheduler;
 	readonly repository: () => string | null;
 	readonly options: () => DiffRequestOptions;
-	readonly contentMode: () => ContentMode;
 	readonly treeView: () => boolean;
 	readonly loadDetailPanel: () => Promise<unknown>;
 	readonly pages: GraphPages;
@@ -61,7 +59,6 @@ export class OpenFiles {
 			comparison: this.comparison,
 			commit: this.commit,
 			workingFiles: this.#working,
-			contentMode: view.contentMode,
 		});
 	}
 

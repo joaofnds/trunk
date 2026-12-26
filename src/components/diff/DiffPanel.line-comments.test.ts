@@ -59,7 +59,7 @@ describe("DiffPanel comments on lines", () => {
 	it("says why a merge commit's hunks take no comment", async () => {
 		await showDiff({
 			commitDetail: mergeCommit,
-			diffKind: "commit",
+			kind: "commit",
 			repoPath: "/repo",
 		});
 
@@ -78,9 +78,9 @@ describe("DiffPanel comments on lines", () => {
 	it("offers a comment on lines of a merge commit's whole file", async () => {
 		await showDiff({
 			commitDetail: mergeCommit,
-			diffKind: "commit",
+			kind: "commit",
 			repoPath: "/repo",
-			selectedPath: pathKey("src/main.ts"),
+			path: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 
@@ -195,9 +195,9 @@ describe("DiffPanel comments on lines", () => {
 
 	it("extends a full-file comment's range on a shift-click, keeping the text", async () => {
 		await showDiff({
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: pathKey("src/main.ts"),
+			path: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 		await fireEvent.click(fullFileGutterOf("const x = 2;"));
@@ -217,9 +217,9 @@ describe("DiffPanel comments on lines", () => {
 
 	it("names a whole-file comment as on the file and offers no extension", async () => {
 		await showDiff({
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/test/repo",
-			selectedPath: pathKey("src/main.ts"),
+			path: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 

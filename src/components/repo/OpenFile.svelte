@@ -2,7 +2,6 @@
 import { pathKey } from "../../lib/files/file-status.js";
 import type { DiffHistory } from "../../lib/history/diff-history.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
-import { panelKind } from "../../lib/repo/open-diffs.svelte.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import LazyView from "../LazyView.svelte";
 import type { DiffContext } from "./pane-context.js";
@@ -68,17 +67,9 @@ function close() {
 				bind:this={workspace.diffView}
 				{...diffContext}
 				keysActive={center.diffHasKeys}
-				file={diffs.file}
-				listed={diffs.listed}
-				commitDetail={diffs.commitDetail}
-				comparison={diffs.comparison}
-				selectedPath={diffs.path}
-				diffKind={panelKind(inFront)}
-				emptyCommit={files.commit.empty}
+				diff={diffs}
 				review={workspace.diffReview}
 				refreshToken={files.renderedReads}
-				load={diffs}
-				onloadfullfile={(path) => diffs.fullFile(pathKey(path))}
 				onstagingaction={(path, side) =>
 					staging.beginAction(pathKey(path), side)}
 				onclose={close}

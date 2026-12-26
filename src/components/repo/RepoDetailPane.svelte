@@ -98,7 +98,7 @@ const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 	{#if showsVersion}
 		<div class="flex flex-col">
 			<VersionCommit
-				commitDetail={workspace.version.content?.detail ?? null}
+				commitDetail={workspace.version.commitDetail}
 				history={workspace.history}
 				{panels}
 				{detailContext}

@@ -1,11 +1,12 @@
 import type { FileDiff } from "../command-replies.js";
+import type { FileKey } from "../files/file-status.js";
 import { HunkContext } from "./hunk-context.svelte.js";
 import type { HunkPlace } from "./line-selection.svelte.js";
 
 interface UnfoldedDiffView {
 	file(): FileDiff | null;
 	unfolds(): boolean;
-	readWhole(): ((path: string) => Promise<FileDiff | null>) | undefined;
+	fullFile(path: FileKey): Promise<FileDiff | null>;
 	onshift(hunk: HunkPlace, by: number): void;
 }
 
@@ -14,11 +15,10 @@ interface UnfoldedDiffView {
 export class UnfoldedDiff {
 	readonly context: HunkContext | undefined = $derived.by(() => {
 		const file = this.view.unfolds() ? this.view.file() : null;
-		const read = this.view.readWhole();
-		if (!file || !read) return undefined;
+		if (!file) return undefined;
 
 		const context: HunkContext = new HunkContext(file, {
-			read,
+			read: (path) => this.view.fullFile(path),
 			onshift: (hunkIndex, { by }) => {
 				if (this.context === context) {
 					this.view.onshift({ hunkIndex }, by);

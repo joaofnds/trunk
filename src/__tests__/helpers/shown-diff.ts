@@ -16,9 +16,7 @@ export function diffProps(
 
 	return {
 		file,
-		commitDetail: null,
-		selectedPath: file && fileKey(file),
-		diffKind: "commit",
+		path: file && fileKey(file),
 		repoPath: "/repo",
 		keysActive: true,
 		onclose: () => {},
@@ -46,7 +44,6 @@ export function showCommitDiff(
 	return showDiff(
 		{
 			commitDetail: nonMergeCommit,
-			diffKind: "commit",
 			repoPath: "/repo",
 			...overrides,
 		},

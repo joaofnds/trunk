@@ -8,7 +8,6 @@ import {
 	fullFileGutterOf,
 	selectLines,
 } from "../../__tests__/helpers/diff-lines.js";
-import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import {
 	mergeCommit,
 	nonMergeCommit,
@@ -230,7 +229,7 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("presses lines no commit holds yet as the working tree holds them", async () => {
-		await renderCommit({ diffKind: "unstaged", commitDetail: null });
+		await renderCommit({ kind: "unstaged", commitDetail: null });
 		await selectLines("const x = 2;", "const y = 3;");
 
 		await fireEvent.click(lineHistory() as HTMLElement);
@@ -239,7 +238,7 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("presses staged lines as the index holds them", async () => {
-		await renderCommit({ diffKind: "staged", commitDetail: null });
+		await renderCommit({ kind: "staged", commitDetail: null });
 		await selectLines("export { x };", "export { x };");
 
 		await fireEvent.click(lineHistory() as HTMLElement);
@@ -248,7 +247,7 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("presses the lines selected in the whole file", async () => {
-		await renderCommit({ selectedPath: "src/main.ts", contentMode: "full" });
+		await renderCommit({ path: "src/main.ts", contentMode: "full" });
 		await fireEvent.click(fullFileGutterOf("const x = 2;"));
 		await fireEvent.click(fullFileGutterOf("const y = 3;"), { shiftKey: true });
 
@@ -259,7 +258,7 @@ describe("DiffPanel line history of selected lines", () => {
 
 	it("offers it alone on lines selected in a whole file that takes no comments", async () => {
 		await renderCommit({
-			selectedPath: "src/main.ts",
+			path: "src/main.ts",
 			contentMode: "full",
 			review: { takesComments: false },
 		});
@@ -274,7 +273,7 @@ describe("DiffPanel line history of selected lines", () => {
 
 	it("opens no comment when C is pressed on whole-file lines that take none", async () => {
 		await renderCommit({
-			selectedPath: "src/main.ts",
+			path: "src/main.ts",
 			contentMode: "full",
 			review: { takesComments: false },
 		});
@@ -288,9 +287,9 @@ describe("DiffPanel line history of selected lines", () => {
 
 	it("offers the comment beside the history of whole-file lines no commit holds yet", async () => {
 		await renderCommit({
-			selectedPath: "src/main.ts",
+			path: "src/main.ts",
 			contentMode: "full",
-			diffKind: "unstaged",
+			kind: "unstaged",
 			commitDetail: null,
 		});
 		await fireEvent.click(fullFileGutterOf("const x = 2;"));
@@ -305,10 +304,10 @@ describe("DiffPanel line history of selected lines", () => {
 
 	it("presses a line of a file shown whole as the working tree holds it", async () => {
 		await renderCommit({
-			diffKind: "current_file",
+			kind: "current_file",
 			commitDetail: null,
 			file: testFileShownWhole,
-			selectedPath: "src/main.ts",
+			path: "src/main.ts",
 		});
 
 		await fireEvent.click(fullFileGutterOf("export { x };"));
@@ -346,7 +345,7 @@ describe("DiffPanel file history from the toolbar", () => {
 
 	function renderCommit(overrides: Record<string, unknown> = {}) {
 		return showCommitDiff({
-			selectedPath: pathKey("src/main.ts"),
+			path: pathKey("src/main.ts"),
 			...overrides,
 		});
 	}
@@ -413,7 +412,7 @@ describe("DiffPanel file history from the toolbar", () => {
 	});
 
 	it.each([
-		["the diff loads", { file: null, load: loadWith({ loading: true }) }],
+		["the diff loads", { file: null, loading: true }],
 		["the commit the diff shows is unknown", { commitDetail: null }],
 	])("keeps its place, greyed, while %s", async (_, unknown) => {
 		await renderCommit({ ...unknown, history: diffHistory() });

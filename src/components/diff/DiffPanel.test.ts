@@ -90,6 +90,14 @@ describe("DiffPanel", () => {
 		expect(screen.getByText("@@ -1,3 +1,4 @@")).toBeInTheDocument();
 	});
 
+	it("asks for a file while none is open", async () => {
+		await showDiff({ file: null, mode: null });
+
+		expect(
+			screen.getByText("Select a file or commit to view its diff"),
+		).toBeVisible();
+	});
+
 	it.each([
 		{ kind: "an added", text: "const x = 2;", mark: ".lucide-plus" },
 		{ kind: "a removed", text: "const x = 1;", mark: ".lucide-minus" },
@@ -128,7 +136,7 @@ describe("DiffPanel", () => {
 		function open(file: FileDiff) {
 			return showDiff({
 				file: file,
-				selectedPath: pathKey(file.path),
+				path: pathKey(file.path),
 			});
 		}
 
@@ -157,9 +165,9 @@ describe("DiffPanel", () => {
 	it("names no change for a file opened whole, which shows no change", async () => {
 		await showDiff({
 			file: { ...testDiff, status: null },
-			diffKind: "current_file",
+			kind: "current_file",
 			repoPath: "/test/repo",
-			selectedPath: pathKey("src/main.ts"),
+			path: pathKey("src/main.ts"),
 		});
 
 		expect(screen.queryByTestId("status-letter")).toBeNull();

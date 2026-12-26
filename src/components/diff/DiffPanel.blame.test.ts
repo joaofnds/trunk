@@ -425,7 +425,7 @@ describe("DiffPanel blame of a commit", () => {
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 		await screen.findAllByRole("button", { name: RUN });
 
-		await rerender({ file: other, selectedPath: pathKey(other.path) });
+		await rerender({ file: other, path: pathKey(other.path) });
 
 		expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
 			"aria-pressed",

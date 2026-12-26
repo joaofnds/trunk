@@ -51,9 +51,9 @@ describe("DiffPanel hunk navigation", () => {
 		const result = render(DiffPanel, {
 			props: diffProps({
 				file: navDiff,
-				diffKind: "unstaged",
+				kind: "unstaged",
 				repoPath: "/repo",
-				selectedPath: pathKey("src/main.ts"),
+				path: pathKey("src/main.ts"),
 				review: { threads },
 				keysActive,
 			}),
@@ -362,10 +362,10 @@ describe("DiffPanel hunk navigation", () => {
 			const result = await showDiff(
 				{
 					file: navDiff,
-					diffKind: "unstaged",
+					kind: "unstaged",
 					contentMode: "full",
 					repoPath: "/repo",
-					selectedPath: pathKey("src/main.ts"),
+					path: pathKey("src/main.ts"),
 					keysActive: true,
 				},
 				clock,
@@ -547,10 +547,10 @@ describe("DiffPanel hunk navigation", () => {
 			host.preferences.set("diff_layout_mode", props.layout);
 			const result = await showDiff({
 				file: props.fileDiff,
-				diffKind: "unstaged",
+				kind: "unstaged",
 				contentMode: props.contentMode,
 				repoPath: "/repo",
-				selectedPath: pathKey("src/main.ts"),
+				path: pathKey("src/main.ts"),
 				review: { threads: [done] },
 			});
 			return result;

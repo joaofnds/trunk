@@ -51,6 +51,7 @@ interface Props {
 	diffKind: PanelDiffKind;
 	emptyCommit: boolean;
 	load: DiffLoad;
+	stale: boolean;
 	hunks: DiffHunks;
 	keysActive: boolean;
 	repoPath: string;
@@ -81,6 +82,7 @@ let {
 	diffKind,
 	emptyCommit,
 	load,
+	stale,
 	hunks,
 	keysActive,
 	repoPath,
@@ -135,7 +137,7 @@ const held = $derived<HeldDiff>({
 	named,
 	ofCommit: commitDetail !== null,
 	selectedPath,
-	stale: load.payloadStale,
+	stale,
 });
 const pane = $derived(
 	paneOf({

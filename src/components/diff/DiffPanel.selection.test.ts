@@ -260,7 +260,7 @@ describe("DiffPanel line selection", () => {
 	});
 
 	it("drops the selection when the diff it was made on reloads with a shorter hunk", async () => {
-		const view = await showDiff({ diffKind: "unstaged", repoPath: "/repo" });
+		const view = await showDiff({ kind: "unstaged", repoPath: "/repo" });
 		await pressLine("const y = 3;");
 		expect(
 			screen.getByRole("button", { name: /^Stage Lines/ }),
@@ -363,7 +363,7 @@ describe("DiffPanel line selection", () => {
 	it("draws no selection action on a merge commit", async () => {
 		await showDiff({
 			commitDetail: mergeCommit,
-			diffKind: "commit",
+			kind: "commit",
 			repoPath: "/repo",
 		});
 
@@ -504,7 +504,7 @@ describe("DiffPanel line selection", () => {
 		};
 		await showDiff({
 			file: replacement,
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/repo",
 			...overrides,
 		});

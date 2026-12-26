@@ -4,11 +4,7 @@ import type {
 	ReviewSnapshots,
 	Thread,
 } from "../command-replies.js";
-import {
-	type DiffLoad,
-	type DiffRead,
-	readInAnotherMode,
-} from "../diff/diff-load.js";
+import type { PanelDiff } from "../diff/panel-diff.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { ContentMode } from "../files/diff-modes.js";
 import type { FileKey } from "../files/file-status.js";
@@ -23,11 +19,6 @@ import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { OpenWorkingFiles } from "./open-working-files.svelte.js";
 
-interface OpenConflict {
-	readonly kind: "conflict";
-	readonly path: FileKey;
-}
-
 export type OpenDiff =
 	| {
 			readonly kind: "comparison";
@@ -40,18 +31,20 @@ export type OpenDiff =
 			readonly side: StagingSide;
 			readonly path: FileKey;
 	  }
-	| OpenConflict
+	| { readonly kind: "conflict"; readonly path: FileKey }
 	| { readonly kind: "current file"; readonly path: FileKey };
 
 interface OpenDiffsView {
 	readonly comparison: Comparison;
 	readonly commit: CommitSelection;
 	readonly workingFiles: OpenWorkingFiles;
-	readonly contentMode: () => ContentMode;
 }
 
-interface OpenFileRead extends DiffRead {
+interface OpenFileRead {
 	readonly file: FileDiff | null;
+	readonly mode: ContentMode | null;
+	readonly loading: boolean;
+	readonly error: string | null;
 	fullFile(path: FileKey): Promise<FileDiff | null>;
 	reread(): Promise<void>;
 	close(): void;
@@ -62,23 +55,13 @@ interface FrontDiff {
 	readonly read: OpenFileRead;
 }
 
-/** A commit that lacks the file kept open shows as a commit's diff of nothing,
- *  so no open diff is a commit's too. */
-export function panelKind(
-	shown: Exclude<OpenDiff, OpenConflict> | null,
-): PanelDiffKind {
-	if (shown?.kind === "working tree") return shown.side;
-
-	return shown?.kind === "current file" ? "current_file" : "commit";
-}
-
 function ofWorkingTree({ path, kind }: StagingFile): OpenDiff {
 	return kind === "conflicted"
 		? { kind: "conflict", path }
 		: { kind: "working tree", side: kind, path };
 }
 
-export class OpenDiffs implements DiffLoad {
+export class OpenDiffs implements PanelDiff {
 	/** A comparison covers the file it was opened over, and a file of the working
 	 *  tree covers the current file under it. */
 	readonly #inFront = $derived.by(() => this.#front());
@@ -89,6 +72,16 @@ export class OpenDiffs implements DiffLoad {
 	readonly #read = $derived(this.#inFront?.read ?? null);
 
 	constructor(private readonly view: OpenDiffsView) {}
+
+	/** A commit that lacks the file kept open shows as a commit's diff of
+	 *  nothing, so no open diff is a commit's too. The merge editor covers the
+	 *  panel over a conflict. */
+	get kind(): PanelDiffKind {
+		const shown = this.shown;
+		if (shown?.kind === "working tree") return shown.side;
+
+		return shown?.kind === "current file" ? "current_file" : "commit";
+	}
 
 	get compared(): boolean {
 		return this.shown?.kind === "comparison";
@@ -114,20 +107,16 @@ export class OpenDiffs implements DiffLoad {
 		return this.shown?.kind === "commit" ? this.view.commit.diff.listed : null;
 	}
 
+	get mode(): ContentMode | null {
+		return this.#read?.mode ?? null;
+	}
+
 	get error() {
 		return this.#read?.error ?? null;
 	}
 
 	get loading() {
 		return this.#read?.loading ?? false;
-	}
-
-	get payloadStale(): boolean {
-		return (
-			this.#read !== null &&
-			this.shown?.kind !== "current file" &&
-			readInAnotherMode(this.#read, this.view.contentMode())
-		);
 	}
 
 	get superseded(): boolean {
@@ -137,6 +126,10 @@ export class OpenDiffs implements DiffLoad {
 			commit.loadingOid !== null &&
 			(this.shown?.kind === "commit" || (this.shown === null && commit.empty))
 		);
+	}
+
+	get emptyCommit(): boolean {
+		return this.view.commit.empty;
 	}
 
 	get commitDetail() {
@@ -167,7 +160,7 @@ export class OpenDiffs implements DiffLoad {
 		if (shown?.kind === "comparison" || shown?.kind === "conflict") return null;
 
 		return diffComposerTarget({
-			kind: panelKind(shown),
+			kind: this.kind,
 			commitOid: this.view.commit.oid,
 			filePath: this.path,
 		});
@@ -189,7 +182,7 @@ export class OpenDiffs implements DiffLoad {
 		return commentsForView(
 			threads,
 			{
-				kind: panelKind(shown),
+				kind: this.kind,
 				commitOid: this.view.commit.details.detail?.oid ?? null,
 				snapshots,
 			},

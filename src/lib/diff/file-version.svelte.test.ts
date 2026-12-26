@@ -81,8 +81,9 @@ describe("VersionRead", () => {
 
 		await read.read(RETRY, FULL);
 
-		expect(read.content?.detail.oid).toBe(RETRY.commit);
-		expect(read.shown).toEqual(RETRY);
+		expect(read.commitDetail?.oid).toBe(RETRY.commit);
+		expect(read.path).toBe(RETRY.path);
+		expect(read.mode).toBe("full");
 		expect(versions.asked).toEqual([{ file: RETRY, options: FULL }]);
 	});
 
@@ -104,7 +105,7 @@ describe("VersionRead", () => {
 		versions.releaseLatestFirst();
 		await Promise.all([first, second]);
 
-		expect(read.shown).toEqual(BACKOFF);
+		expect(read.path).toBe(BACKOFF.path);
 		expect(read.loading).toBe(false);
 	});
 
@@ -120,6 +121,6 @@ describe("VersionRead", () => {
 		await read.retry();
 
 		expect(read.error).toBeNull();
-		expect(read.shown).toEqual(RETRY);
+		expect(read.path).toBe(RETRY.path);
 	});
 });

@@ -4,7 +4,6 @@ import { unchanged } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { pressLine } from "../../__tests__/helpers/diff-lines.js";
-import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import {
 	shiftDiffLines,
 	testDiff,
@@ -17,6 +16,7 @@ import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read
 import { diffProps } from "../../__tests__/helpers/shown-diff.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import type { PanelDiff } from "../../lib/diff/panel-diff.js";
 import { pathKey } from "../../lib/files/file-status.js";
 
 let host: RepositoryReadHost;
@@ -49,7 +49,7 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 	} satisfies FileDiff;
 
 	function open(
-		load: () => Promise<FileDiff>,
+		load: PanelDiff["fullFile"],
 		layout: "inline" | "split" = "inline",
 		source = file,
 	) {
@@ -59,10 +59,10 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 			props: diffProps({
 				diffPreferences,
 				file: source,
-				selectedPath: pathKey(source.path),
-				diffKind: "unstaged",
+				path: pathKey(source.path),
+				kind: "unstaged",
 				repoPath: "/repo",
-				onloadfullfile: load,
+				fullFile: load,
 			}),
 			context: clockContext(),
 		});
@@ -101,6 +101,14 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 			expect(screen.getByText("@@ -3,3 +3,4 @@")).toBeVisible();
 		},
 	);
+
+	it("are not offered where the whole file cannot be read", () => {
+		open(null);
+
+		expect(
+			screen.queryByRole("button", { name: "Show 2 unchanged lines above" }),
+		).toBeNull();
+	});
 
 	it("reads the whole file once, when first asked for them", async () => {
 		const reads: string[] = [];
@@ -256,9 +264,9 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 
 		await rerender({
 			contentMode: "full",
-			load: loadWith({ payloadStale: true }),
+			mode: "hunk",
 		});
-		await rerender({ contentMode: "hunk", load: loadWith({}) });
+		await rerender({ contentMode: "hunk" });
 
 		expect(
 			screen.queryByRole("button", { name: "Stage Lines (1)" }),

@@ -8,7 +8,6 @@ import {
 	clampScrollTop,
 	viewportOf,
 } from "../../__tests__/helpers/diff-lines.js";
-import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import {
 	navDiff,
 	nonMergeCommit,
@@ -69,7 +68,7 @@ describe("DiffPanel source menu of a rendered block", () => {
 		await showCommitDiff({
 			diffPreferences: preferencesWith({ renderMode: "rendered" }),
 			file: { ...testDiff, path: "README.md" },
-			selectedPath: pathKey("README.md"),
+			path: pathKey("README.md"),
 			onlinehistory: (target: PressTarget) => asked.push(target),
 			...overrides,
 		});
@@ -247,9 +246,9 @@ describe("DiffPanel navigation of rendered changes", () => {
 					renderMode: "rendered",
 				}),
 				file: { ...navDiff, path: "README.md" },
-				diffKind: "unstaged",
+				kind: "unstaged",
 				repoPath: "/repo",
-				selectedPath: pathKey("README.md"),
+				path: pathKey("README.md"),
 			}),
 			context: clockContext(),
 		});
@@ -361,16 +360,17 @@ describe("DiffPanel navigation of rendered changes", () => {
 			diffPreferences: preferences,
 			file: { ...navDiff, path: "README.md" },
 			commitDetail: { ...nonMergeCommit, oid: "abc123" },
-			selectedPath: pathKey("README.md"),
+			path: pathKey("README.md"),
 			review: { threads: [thread] },
-			load: loadWith({ loading: true, payloadStale: true }),
+			loading: true,
+			mode: "full",
 		});
 		await screen.findByText("before 3");
 
 		component.jumpToThread(thread, 11, "New");
 		await tick();
 		expect(screen.getByText("Loading diff…")).toBeVisible();
-		await rerender({ load: loadWith({}) });
+		await rerender({ loading: false, mode: "hunk" });
 
 		expect(viewportOf(container)?.scrollTop).toBe(
 			secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader + 2 * 18,
@@ -400,9 +400,9 @@ describe("DiffPanel navigation of rendered changes", () => {
 				diffPreferences: preferencesWith({ renderMode: "rendered" }),
 				file: { ...navDiff, path: "README.md" },
 				commitDetail: { ...nonMergeCommit, oid: "abc123" },
-				diffKind: "commit",
+				kind: "commit",
 				repoPath: "/repo",
-				selectedPath: pathKey("README.md"),
+				path: pathKey("README.md"),
 				onlinehistory: () => {},
 			}),
 			context: clockContext(),
@@ -436,9 +436,9 @@ describe("DiffPanel navigation of rendered changes", () => {
 				diffPreferences: preferencesWith({ renderMode: "rendered" }),
 				file: { ...navDiff, path: "README.md" },
 				commitDetail: { ...nonMergeCommit, oid: "abc123" },
-				diffKind: "commit",
+				kind: "commit",
 				repoPath: "/repo",
-				selectedPath: pathKey("README.md"),
+				path: pathKey("README.md"),
 				onlinehistory: () => {},
 			}),
 			context: clockContext(),
@@ -473,15 +473,15 @@ describe("DiffPanel navigation of rendered changes", () => {
 		});
 		const view = await showDiff({
 			file: { ...navDiff, path: "README.md" },
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/repo",
-			selectedPath: pathKey("README.md"),
+			path: pathKey("README.md"),
 		});
 		expect(await screen.findByText("prior hunk projection")).toBeTruthy();
 
 		await view.rerender({
 			contentMode: "full",
-			load: loadWith({ loading: true }),
+			loading: true,
 		});
 
 		expect(await screen.findByText("full projection")).toBeTruthy();
@@ -508,11 +508,11 @@ describe("DiffPanel navigation of rendered changes", () => {
 		});
 		await showDiff({
 			file: { ...navDiff, path: "README.md" },
-			diffKind: "unstaged",
+			kind: "unstaged",
 			repoPath: "/repo",
-			selectedPath: pathKey("README.md"),
+			path: pathKey("README.md"),
 			contentMode: "full",
-			load: loadWith({ error: "source failed" }),
+			error: "source failed",
 		});
 
 		expect(await screen.findByText("rendered full stays")).toBeTruthy();
@@ -548,9 +548,9 @@ describe("DiffPanel navigation of rendered changes", () => {
 				parent_oids: ["targetParent"],
 			},
 			comparison: comparePair({ baseOid: "compareBase", targetOid: "target" }),
-			diffKind: "commit",
+			kind: "commit",
 			repoPath: "/repo",
-			selectedPath: pathKey("README.md"),
+			path: pathKey("README.md"),
 		});
 		await screen.findByText("alpha");
 

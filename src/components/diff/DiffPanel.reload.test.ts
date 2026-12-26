@@ -1,16 +1,12 @@
-import { render, screen } from "@testing-library/svelte";
+import { screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { FakePerfSink } from "../../__tests__/helpers/fake-perf-sink.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { NoReview } from "../../lib/diff/no-review.js";
-import { pathKey } from "../../lib/files/file-status.js";
+import { showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { disablePerf, enablePerf, flushPerf } from "../../lib/perf.js";
-import DiffPanel from "./DiffPanel.svelte";
 
 describe("DiffPanel", () => {
 	beforeEach(() => stubLayout({ width: 900, height: 400 }));
@@ -26,22 +22,9 @@ describe("DiffPanel", () => {
 				is_binary: true,
 				new_size: 5,
 			};
-			const view = render(DiffPanel, {
-				props: {
-					file,
-					commitDetail: null,
-					selectedPath: pathKey(file.path),
-					diffKind: "commit",
-					review: new NoReview(),
-					repoPath: "/repo",
-					keysActive: true,
-					contentMode: "hunk",
-					load: loadWith({}),
-					diffPreferences: preferencesWith({ layoutMode }),
-					oncontentmodechange: () => {},
-					onclose: () => {},
-				},
-				context: clockContext(),
+			const view = await showDiff({
+				file,
+				diffPreferences: preferencesWith({ layoutMode }),
 			});
 			const sink = new FakePerfSink();
 			enablePerf({ sink, scheduler: new FakeScheduler() });

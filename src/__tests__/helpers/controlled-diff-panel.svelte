@@ -4,22 +4,20 @@ import DiffPanel from "../../components/diff/DiffPanel.svelte";
 import type { Side, Thread } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { DiffReview } from "../../lib/diff/diff-review.js";
+import type { PanelDiff } from "../../lib/diff/panel-diff.js";
 import type { ContentMode } from "../../lib/files/diff-modes.js";
 import { displayPath } from "../../lib/files/file-status.js";
 import { diffComposerTarget } from "../../lib/review/review-composer.svelte.js";
-import { loadWith } from "./diff-load.js";
+import { GivenDiff } from "./given-diff.js";
 import { PanelReview } from "./panel-review.js";
 import { aThreadId } from "./review-ids.js";
 import { ThreadBuilder } from "./thread-builder.js";
 
 type DiffPanelProps = ComponentProps<typeof DiffPanel>;
-type AppOwned =
-	| "contentMode"
-	| "oncontentmodechange"
-	| "diffPreferences"
-	| "load";
-type Props = Omit<DiffPanelProps, AppOwned | "review"> &
-	Partial<Pick<DiffPanelProps, AppOwned>> & {
+type AppOwned = "contentMode" | "oncontentmodechange" | "diffPreferences";
+type Props = Omit<DiffPanelProps, AppOwned | "diff" | "review"> &
+	Partial<Pick<DiffPanelProps, AppOwned>> &
+	Partial<PanelDiff> & {
 		readonly review?: Partial<DiffReview>;
 	};
 
@@ -27,21 +25,24 @@ let {
 	contentMode: suppliedContentMode = "hunk",
 	oncontentmodechange,
 	diffPreferences: suppliedPreferences,
-	load = loadWith({}),
 	review: givenReview = {},
 	...props
 }: Props = $props();
+let diffPreferences = $state.raw<DiffPreferences | null>(null);
+let contentMode = $state<ContentMode>("hunk");
+const diff = new GivenDiff({
+	given: () => props,
+	contentMode: () => contentMode,
+});
 const review = new PanelReview({
 	given: () => givenReview,
 	shownTarget: () =>
 		diffComposerTarget({
-			kind: props.diffKind,
-			commitOid: props.commitDetail?.oid ?? null,
-			filePath: props.selectedPath && displayPath(props.selectedPath),
+			kind: diff.kind,
+			commitOid: diff.commitDetail?.oid ?? null,
+			filePath: diff.path && displayPath(diff.path),
 		}),
 });
-let diffPreferences = $state.raw<DiffPreferences | null>(null);
-let contentMode = $state<ContentMode>("hunk");
 let diffPanel = $state<{
 	jumpToThread(thread: Thread, line: number, side: Side): void;
 }>();
@@ -87,7 +88,7 @@ export function jumpToThread(thread: Thread, line: number, side: Side) {
 		{...props}
 		{contentMode}
 		{diffPreferences}
-		{load}
+		{diff}
 		{review}
 		oncontentmodechange={handleContentModeChange}
 	/>

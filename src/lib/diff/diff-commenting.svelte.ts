@@ -41,7 +41,7 @@ interface DiffCommentingView {
 	filePath(): string | null;
 	file(): FileDiff | null;
 	review(): Pick<DiffReview, "composer" | "composerTarget">;
-	readWhole(path: string): Promise<FileDiff | null>;
+	readWhole(): Promise<FileDiff | null>;
 	onclosed(): void;
 }
 
@@ -171,7 +171,7 @@ export class DiffCommenting {
 		if (path === null) return;
 
 		const isCurrent = this.#watch();
-		const file = await this.view.readWhole(path);
+		const file = await this.view.readWhole();
 		if (!file || path !== this.view.filePath() || !isCurrent()) return;
 
 		const lines = fileSelectableIndices(file);

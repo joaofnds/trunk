@@ -1,43 +1,48 @@
-import type { CommitDetail, FileDiff, FileStatus } from "../command-replies.js";
-import type { PanelDiffKind } from "../files/diff-kind.js";
+import type { ContentMode } from "../files/diff-modes.js";
 import { comparedSides, type DiffSides, sidesOf } from "../files/diff-sides.js";
-import { displayPath, type FileKey } from "../files/file-status.js";
+import { displayPath } from "../files/file-status.js";
 import { type ChangedFile, shownFileOf } from "../files/shown-file.js";
-import type { ComparePair } from "../graph/compare-select.js";
+import type { PanelDiff } from "./panel-diff.js";
 
 interface ShownDiffView {
 	repoPath(): string;
-	kind(): PanelDiffKind;
-	commit(): CommitDetail | null;
-	comparison(): ComparePair | null;
-	file(): FileDiff | null;
-	listed(): FileStatus | null;
-	selectedKey(): FileKey | null;
+	diff(): PanelDiff;
+	contentMode(): ContentMode;
 }
 
 export class ShownDiff {
+	readonly kind = $derived.by(() => this.view.diff().kind);
+
 	readonly sides: DiffSides = $derived.by(() => {
-		const comparison = this.view.comparison();
+		const { comparison, commitDetail } = this.view.diff();
 		return comparison === null
-			? sidesOf({ kind: this.view.kind(), commit: this.view.commit() })
+			? sidesOf({ kind: this.kind, commit: commitDetail })
 			: comparedSides(comparison);
 	});
 
 	readonly path = $derived.by(() => {
-		const key = this.view.selectedKey();
+		const key = this.view.diff().path;
 		return key === null ? null : displayPath(key);
 	});
 
-	readonly file = $derived.by(() => this.view.file());
+	readonly file = $derived.by(() => this.view.diff().file);
+
+	/** The lines held are the wrong shape rather than merely old, so the viewer
+	 *  hides them through the fetch. A file opened whole has one shape. */
+	readonly stale = $derived.by(() => {
+		if (this.file === null || this.kind === "current_file") return false;
+
+		return this.view.diff().mode !== this.view.contentMode();
+	});
 
 	readonly named = $derived.by(
-		(): ChangedFile | null => this.file ?? this.view.listed(),
+		(): ChangedFile | null => this.file ?? this.view.diff().listed,
 	);
 
 	/** A file opened whole shows its content rather than a change, so it has
 	 *  none. */
 	readonly status = $derived.by(() =>
-		this.view.kind() === "current_file" ? null : (this.named?.status ?? null),
+		this.kind === "current_file" ? null : (this.named?.status ?? null),
 	);
 
 	/** Comments and previews store paths as UTF-8 text. */
@@ -49,7 +54,7 @@ export class ShownDiff {
 		this.named
 			? shownFileOf(this.sides, this.named, {
 					ofCommit:
-						this.view.kind() === "commit" && this.view.comparison() === null,
+						this.kind === "commit" && this.view.diff().comparison === null,
 				})
 			: null,
 	);
@@ -57,8 +62,8 @@ export class ShownDiff {
 	readonly subject = $derived.by(() =>
 		JSON.stringify([
 			this.view.repoPath(),
-			this.view.kind(),
-			this.view.selectedKey(),
+			this.kind,
+			this.view.diff().path,
 			this.sides,
 		]),
 	);

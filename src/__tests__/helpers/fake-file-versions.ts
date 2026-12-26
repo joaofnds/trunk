@@ -1,10 +1,10 @@
 import type { DiffRequestOptions } from "../../lib/command-arguments.js";
 import type { FileDiff } from "../../lib/command-replies.js";
-import type { FileAtCommit } from "../../lib/history/file-history.js";
 import type {
 	FileVersions,
 	VersionContent,
-} from "../../lib/history/file-version.svelte.js";
+} from "../../lib/diff/file-version.svelte.js";
+import type { FileAtCommit } from "../../lib/history/file-history.js";
 import { anObjectId } from "./object-ids.js";
 
 interface Asked {

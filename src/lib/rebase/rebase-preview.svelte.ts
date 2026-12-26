@@ -22,6 +22,7 @@ import { commentsForView } from "../review/comment-matching.js";
 import type { ReviewComposerTarget } from "../review/review-composer.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import { TrunkError } from "../trunk-error.js";
+import { FocusedFile } from "./focused-file.js";
 
 export type RebaseBase =
 	| { readonly kind: "branch"; readonly name: string }
@@ -44,6 +45,7 @@ interface RebasePreviewView {
 export class RebasePreview {
 	readonly details = new RevisionDetails();
 	readonly diff: RevisionDiff<string>;
+	readonly focusedFile: FocusedFile;
 	#previewed = $state.raw<PreviewedRebase | null>(null);
 	#detailDismissed = $state(false);
 	#openGeneration = 0;
@@ -58,6 +60,7 @@ export class RebasePreview {
 			read: readCommitFile,
 			onError: (error) => reportErrorToast(error, "Failed to load diff"),
 		});
+		this.focusedFile = new FocusedFile(this);
 	}
 
 	get previewed() {

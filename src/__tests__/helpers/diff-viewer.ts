@@ -42,6 +42,7 @@ function diffViewerProps(
 		openAt: null,
 		emptyCommit: false,
 		load: loadWith({}),
+		stale: false,
 		composer: null,
 		onextendcomment: () => {},
 		linesHistory: () => null,

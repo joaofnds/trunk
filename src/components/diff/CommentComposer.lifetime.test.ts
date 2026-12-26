@@ -245,8 +245,8 @@ describe("composer operation lifetime", () => {
 		const p = {
 			file: file,
 			commitDetail: commit,
-			selectedPath: pathKey("a.ts"),
-			diffKind: "commit" as const,
+			path: pathKey("a.ts"),
+			kind: "commit" as const,
 			repoPath: "/repo",
 			review: { composer: session },
 			contentMode: "full" as const,

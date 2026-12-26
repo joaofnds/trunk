@@ -43,9 +43,9 @@ export function creditedCommitProps(
 	return diffProps({
 		diffPreferences: new DiffPreferences(),
 		commitDetail: nonMergeCommit,
-		diffKind: "commit",
+		kind: "commit",
 		repoPath: "/repo",
-		selectedPath: pathKey("src/main.ts"),
+		path: pathKey("src/main.ts"),
 		history: diffHistory(),
 		...overrides,
 	});
@@ -59,14 +59,14 @@ export function renderCreditedCommit(overrides: Partial<DiffPanelProps> = {}) {
 }
 
 export function creditedChangeProps(
-	diffKind: "staged" | "unstaged",
+	kind: "staged" | "unstaged",
 ): DiffPanelProps {
-	return creditedCommitProps({ commitDetail: null, diffKind });
+	return creditedCommitProps({ commitDetail: null, kind });
 }
 
-export function renderCreditedChanges(diffKind: "staged" | "unstaged") {
+export function renderCreditedChanges(kind: "staged" | "unstaged") {
 	return render(DiffPanel, {
-		props: creditedChangeProps(diffKind),
+		props: creditedChangeProps(kind),
 		context: clockContext(),
 	});
 }

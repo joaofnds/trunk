@@ -66,12 +66,12 @@ describe(DiffPanel, () => {
 		owner = new DiffOwner();
 	});
 
-	const showWork = (diffKind: "unstaged" | "staged", file = oneHunk) =>
+	const showWork = (kind: "unstaged" | "staged", file = oneHunk) =>
 		showDiff({
 			file: file,
-			diffKind,
+			kind,
 			repoPath: "/test/repo",
-			selectedPath: pathKey(PATH),
+			path: pathKey(PATH),
 			onstagingaction: owner.onstagingaction,
 		});
 
@@ -237,7 +237,7 @@ describe(DiffPanel, () => {
 			const view = await showWork("unstaged");
 			await pressLine("new twenty");
 			host.dialog.whileAsking(() => {
-				void view.rerender({ diffKind: "staged", file: readAgain });
+				void view.rerender({ kind: "staged", file: readAgain });
 				flushSync();
 			});
 

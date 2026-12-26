@@ -3,6 +3,7 @@ import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileStatus, Side, Thread } from "../command-replies.js";
 import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
 import type { DiffReview } from "../diff/diff-review.js";
+import { GitFileVersions, VersionRead } from "../diff/file-version.svelte.js";
 import type { ContentMode } from "../files/diff-modes.js";
 import { pathKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
@@ -10,10 +11,6 @@ import { GraphPages } from "../graph/graph-pages.svelte.js";
 import { wipStatsOf } from "../graph/wip-badges.js";
 import { GitFileHistories } from "../history/file-history.js";
 import { FileHistoryVisit } from "../history/file-history-visit.svelte.js";
-import {
-	GitFileVersions,
-	VersionRead,
-} from "../history/file-version.svelte.js";
 import type { PressTarget } from "../history/history-press.svelte.js";
 import type { OpenMessageEditor } from "../message-editor.js";
 import { RebasePreview } from "../rebase/rebase-preview.svelte.js";
@@ -426,7 +423,6 @@ export class RepoWorkspace {
 			scheduler: this.#scheduler,
 			repository: this.#repository,
 			options: this.#diffOptions,
-			contentMode: () => this.view.contentMode,
 			treeView: () => this.treeView,
 			loadDetailPanel,
 			pages: this.graphPages,

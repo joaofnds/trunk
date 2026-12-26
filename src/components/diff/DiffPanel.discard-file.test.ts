@@ -22,15 +22,12 @@ describe(DiffPanel, () => {
 		owner = new DiffOwner();
 	});
 
-	const showWork = (
-		diffKind: "unstaged" | "staged" | "commit",
-		file = testDiff,
-	) =>
+	const showWork = (kind: "unstaged" | "staged" | "commit", file = testDiff) =>
 		showDiff({
 			file: file,
-			diffKind,
+			kind,
 			repoPath: "/test/repo",
-			selectedPath: pathKey(file.path),
+			path: pathKey(file.path),
 			onstagingaction: owner.onstagingaction,
 		});
 

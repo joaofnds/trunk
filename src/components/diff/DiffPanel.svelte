@@ -1,17 +1,10 @@
 <script lang="ts">
 import { flushSync } from "svelte";
-import type {
-	CommitDetail,
-	FileDiff,
-	FileStatus,
-	Side,
-	Thread,
-} from "../../lib/command-replies.js";
+import type { FileDiff, Side, Thread } from "../../lib/command-replies.js";
 import { showBlockSourceMenu } from "../../lib/diff/block-source-menu.js";
 import { DiffAuthors } from "../../lib/diff/diff-authors.svelte.js";
 import { DiffCommenting } from "../../lib/diff/diff-commenting.svelte.js";
 import { onDiffKeys } from "../../lib/diff/diff-keys.js";
-import type { DiffLoad } from "../../lib/diff/diff-load.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
@@ -26,11 +19,11 @@ import {
 import type { HunkCommands } from "../../lib/diff/hunk-commands.js";
 import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
 import { LineSelection } from "../../lib/diff/line-selection.svelte.js";
+import type { PanelDiff } from "../../lib/diff/panel-diff.js";
 import { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
 import { SourceJump } from "../../lib/diff/source-jump.svelte.js";
 import { UnfoldedDiff } from "../../lib/diff/unfolded-diff.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
-import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
 import type {
 	ContentMode,
 	LayoutMode,
@@ -38,7 +31,6 @@ import type {
 } from "../../lib/files/diff-modes.js";
 import type { FileKey } from "../../lib/files/file-status.js";
 import { findScope } from "../../lib/find-scope.js";
-import type { ComparePair } from "../../lib/graph/compare-select.js";
 import type { DiffHistory } from "../../lib/history/diff-history.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
 import type { PressTarget } from "../../lib/history/history-press.svelte.js";
@@ -63,15 +55,10 @@ import DiffToolbar from "./DiffToolbar.svelte";
 import DiffViewer from "./DiffViewer.svelte";
 
 interface Props {
-	file: FileDiff | null;
-	listed?: FileStatus | null;
-	commitDetail: CommitDetail | null;
-	comparison?: ComparePair | null;
-	selectedPath: FileKey | null;
+	diff: PanelDiff;
 	openAt?: ReadingAnchor | null;
 	onclose: () => void;
 	backLabel?: string | null;
-	diffKind: PanelDiffKind;
 	repoPath: string;
 	onstagingaction?: (
 		filePath: string,
@@ -80,11 +67,8 @@ interface Props {
 	diffPreferences: DiffPreferences;
 	contentMode: ContentMode;
 	oncontentmodechange: (mode: ContentMode) => void;
-	load: DiffLoad;
-	onloadfullfile?: (filePath: string) => Promise<FileDiff | null>;
 	review: DiffReview;
 	refreshToken?: number;
-	emptyCommit?: boolean;
 	/** Visited tabs stay mounted, so a hidden panel's window keys would act on
 	 *  a diff the user cannot see. */
 	keysActive: boolean;
@@ -97,26 +81,18 @@ interface Props {
 }
 
 let {
-	file: loadedFile,
-	listed = null,
-	commitDetail,
-	comparison = null,
-	selectedPath: selectedKey,
+	diff,
 	openAt = null,
 	onclose,
 	backLabel = null,
-	diffKind,
 	repoPath,
 	onstagingaction,
 	diffPreferences,
 	contentMode,
 	oncontentmodechange,
-	load,
-	onloadfullfile,
 	review,
 	refreshToken = 0,
 	keysActive,
-	emptyCommit = false,
 	history = null,
 	onlinehistory,
 	headCommit = null,
@@ -127,31 +103,28 @@ const nav = $derived<DiffNav | null>(viewer?.nav() ?? null);
 
 const shown = new ShownDiff({
 	repoPath: () => repoPath,
-	kind: () => diffKind,
-	commit: () => commitDetail,
-	comparison: () => comparison,
-	file: () => loadedFile,
-	listed: () => listed,
-	selectedKey: () => selectedKey,
+	diff: () => diff,
+	contentMode: () => contentMode,
 });
 // A current-file view has no hunks to choose. The stored preference is left alone, so
 // leaving this view restores it.
 const effectiveContentMode = $derived(
-	diffKind === "current_file" ? "full" : contentMode,
+	shown.kind === "current_file" ? "full" : contentMode,
 );
 
 const unfolded = new UnfoldedDiff({
 	file: () => shown.file,
 	unfolds: () =>
+		diff.fullFile !== null &&
 		contentMode === "hunk" &&
 		!shown.byteEscaped &&
 		shown.file?.is_binary === false,
-	readWhole: () => onloadfullfile,
+	fullFile,
 	onshift: (hunk, by) => selection.shift(hunk, by),
 });
 
 const takesComments = $derived(review.takesComments && !shown.byteEscaped);
-const isMerge = $derived((commitDetail?.parent_oids.length ?? 0) > 1);
+const isMerge = $derived((diff.commitDetail?.parent_oids.length ?? 0) > 1);
 const selection: LineSelection = new LineSelection({
 	readLoaded: () => void [shown.file, unfolded.context],
 	file: () => unfolded.file,
@@ -164,8 +137,8 @@ const selection: LineSelection = new LineSelection({
 const comments: DiffCommenting = new DiffCommenting({
 	selection,
 	repoPath: () => repoPath,
-	kind: () => diffKind,
-	commit: () => commitDetail,
+	kind: () => shown.kind,
+	commit: () => diff.commitDetail,
 	filePath: () => shown.path,
 	file: () => unfolded.file,
 	review: () => review,
@@ -175,7 +148,7 @@ const comments: DiffCommenting = new DiffCommenting({
 const actions = new DiffSelectionActions({
 	selection,
 	comments,
-	kind: () => diffKind,
+	kind: () => shown.kind,
 	sides: () => shown.sides,
 	ignoreWhitespace: () => diffPreferences.ignoreWhitespace.value,
 	takesComments: () => takesComments && !isMerge,
@@ -185,7 +158,7 @@ const staging = new DiffStaging({
 	unconfirmed: machineConnections()?.unconfirmed,
 	selection,
 	repoPath: () => repoPath,
-	kind: () => diffKind,
+	kind: () => shown.kind,
 	file: () => shown.file,
 	context: () => unfolded.context,
 	options: () => diffPreferences.requestOptions(contentMode),
@@ -218,13 +191,13 @@ const hunks: DiffHunks = {
 const authors = new DiffAuthors({
 	preferences: () => diffPreferences,
 	repoPath: () => repoPath,
-	kind: () => diffKind,
+	kind: () => shown.kind,
 	subject: () => shown.subject,
 	file: () => shown.file,
 	sides: () => shown.sides,
 	showsChanges: () =>
 		history !== null &&
-		!(commitDetail?.is_stash === true && comparison === null),
+		!(diff.commitDetail?.is_stash === true && diff.comparison === null),
 	headCommit: () => headCommit,
 	refreshToken: () => refreshToken,
 	open: openCredit,
@@ -350,16 +323,20 @@ function commentOnFile() {
 	if (takesComments) void comments.openOnFile();
 }
 
-async function readWhole(filePath: string): Promise<FileDiff | null> {
-	const settled = !load.loading && !load.payloadStale && load.error === null;
+function fullFile(path: FileKey): Promise<FileDiff | null> {
+	return diff.fullFile?.(path) ?? Promise.resolve(null);
+}
+
+async function readWhole(): Promise<FileDiff | null> {
+	const settled = !diff.loading && !shown.stale && diff.error === null;
 	if (contentMode === "full" && settled) {
 		return unfolded.file;
 	}
 
-	if (!onloadfullfile) return null;
+	if (diff.path === null) return null;
 
 	try {
-		return await onloadfullfile(filePath);
+		return await fullFile(diff.path);
 	} catch (error) {
 		reportErrorToast(error, "Failed to load full file");
 		return null;
@@ -429,9 +406,9 @@ function changeFile(action: StagingAction) {
 	class="h-full flex flex-col overflow-hidden bg-surface"
 >
 	<DiffToolbar
-		navigation={diffKind === "current_file" ? null : nav}
+		navigation={shown.kind === "current_file" ? null : nav}
 		{shown}
-		{diffKind}
+		diffKind={shown.kind}
 		preferences={diffPreferences}
 		{contentMode}
 		{renderMode}
@@ -459,15 +436,16 @@ function changeFile(action: StagingAction) {
 		preferences={diffPreferences}
 		{renderMode}
 		file={unfolded.file}
-		{commitDetail}
+		commitDetail={diff.commitDetail}
 		sides={shown.sides}
 		subject={shown.subject}
 		named={shown.named}
 		selectedPath={shown.path}
 		{openAt}
-		{diffKind}
-		{emptyCommit}
-		{load}
+		diffKind={shown.kind}
+		emptyCommit={diff.emptyCommit}
+		load={diff}
+		stale={shown.stale}
 		{hunks}
 		linesHistory={actions.linesHistory}
 		onblockcontextmenu={showBlockMenu}
@@ -486,9 +464,9 @@ function changeFile(action: StagingAction) {
 			subject={shown.subject}
 			enabled={keysActive &&
 				!viewer?.showsDocument() &&
-				!emptyCommit &&
-				load.error === null &&
-				(load.loading ||
+				!diff.emptyCommit &&
+				diff.error === null &&
+				(diff.loading ||
 					(shown.file !== null &&
 						!shown.file.is_binary &&
 						shown.file.hunks.length > 0))}

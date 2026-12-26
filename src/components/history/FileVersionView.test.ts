@@ -16,9 +16,9 @@ import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { pressTo } from "../../__tests__/helpers/press-to.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { atTop } from "../../lib/diff/diff-reading-place.svelte.js";
+import { VersionRead } from "../../lib/diff/file-version.svelte.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
-import { VersionRead } from "../../lib/history/file-version.svelte.js";
 import FileVersionView from "./FileVersionView.svelte";
 
 const COMMIT = "7ab1e00000000000000000000000000000000000";

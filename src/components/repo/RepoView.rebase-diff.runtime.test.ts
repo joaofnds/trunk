@@ -1,6 +1,13 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
+import {
+	added,
+	changedFile,
+	hunkWith,
+	unchanged,
+} from "../../__tests__/helpers/changed-file.js";
+import { makeFile } from "../../__tests__/helpers/factories.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import {
 	NEWEST,
@@ -116,6 +123,58 @@ describe("a file's diff in the rebase preview", () => {
 
 		expect(await screen.findByText("Could not load diff")).toBeVisible();
 		expect(screen.queryByText("second file content")).toBeNull();
+	});
+
+	it("is read again when a failed read is retried", async () => {
+		await new RebasePreview(host).openDiff();
+		host.refuses("diff_commit_file", {
+			code: "git_error",
+			message: "read failed",
+		});
+		await press("Show full file");
+		await screen.findByText("Could not load diff");
+		host.seedResponse("diff_commit_file", loadedFile("second", "read again"));
+
+		await press("Retry");
+
+		expect(await screen.findByText("read again")).toBeVisible();
+	});
+
+	it("renders a document as the commit left it", async () => {
+		host.diffPreferences.renderMode.choose("rendered");
+		const plan = await new RebasePreview(host).open();
+		host.seedCommit(OLDEST.oid);
+		host.seedResponse("diff_commit_file", changedFile([], "second.md"));
+		host.seedResponse("list_commit_files", [makeFile("second.md")]);
+		const rendered = host.holdNextReply("render_markdown_diff");
+		await fireEvent.click(within(plan).getByText(OLDEST.summary));
+
+		await fireEvent.click(await screen.findByText("second.md"));
+
+		expect(await rendered.entered).toMatchObject({
+			afterRev: { type: "commit", oid: OLDEST.oid },
+		});
+		rendered.release({ rows: [], changedLines: [], whitespaceOnly: false });
+	});
+
+	it("shows the lines above a hunk on demand", async () => {
+		const plan = await new RebasePreview(host).open();
+		host.seedCommit(OLDEST.oid);
+		const hunk = hunkWith("@@ -1,0 +2,1 @@", [added("line added", 2)]);
+		const whole = hunkWith("@@ -1,1 +1,2 @@", [
+			unchanged("line above", 1),
+			...hunk.lines,
+		]);
+		host.answers("diff_commit_file", ({ options }) =>
+			changedFile([options.showFullFile ? whole : hunk], "second.txt"),
+		);
+		await fireEvent.click(within(plan).getByText(OLDEST.summary));
+		await fireEvent.click(await screen.findByText("second.txt"));
+		await screen.findByText("line added");
+
+		await press("Show 1 unchanged line above");
+
+		expect(await screen.findByText("line above")).toBeVisible();
 	});
 
 	it("hides the hunks it kept of a file while that whole file is read", async () => {

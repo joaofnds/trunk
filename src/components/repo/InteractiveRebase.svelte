@@ -1,6 +1,4 @@
 <script lang="ts">
-import { loadOf } from "../../lib/diff/diff-load.js";
-import { pathKey } from "../../lib/files/file-status.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import type { Searchable } from "../../lib/repo/find-request.svelte.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
@@ -34,11 +32,6 @@ const {
 const rebase = $derived(workspace.rebase);
 const { details, diff } = $derived(rebase);
 const file = $derived(diff.path);
-const load = loadOf({
-	read: () => diff,
-	contentMode: () => diffContext.contentMode,
-	retry: () => void diff.reread(),
-});
 let plan = $state<Searchable | null>(null);
 let diffPanel = $state<Searchable | null>(null);
 
@@ -89,14 +82,8 @@ export function findTarget(): Searchable | null {
 							bind:this={diffPanel}
 							{...diffContext}
 							{keysActive}
-							file={diff.file}
-							listed={diff.listed}
-							commitDetail={details.detail}
-							selectedPath={file}
-							diffKind="commit"
+							diff={rebase.focusedFile}
 							review={workspace.rebaseReview}
-							{load}
-							onloadfullfile={(path) => diff.fullFile(pathKey(path))}
 							onclose={() => diff.close()}
 						/>
 					{/snippet}

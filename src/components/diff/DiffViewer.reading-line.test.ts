@@ -53,9 +53,9 @@ describe(DiffViewer, () => {
 
 				await reader.given({
 					contentMode: "full",
-					load: loadWith({ payloadStale: true }),
+					stale: true,
 				});
-				await reader.given({ load: loadWith({}), file: wholeFile });
+				await reader.given({ stale: false, file: wholeFile });
 
 				expect(reader.top).toBe(line3003InFile);
 				expect(screen.getAllByText("line 3003")).not.toHaveLength(0);
@@ -102,10 +102,10 @@ describe(DiffViewer, () => {
 
 			await reader.given({
 				subject: "bbbb",
-				load: loadWith({ payloadStale: true }),
+				stale: true,
 			});
 			await reader.given({
-				load: loadWith({}),
+				stale: false,
 				preferences: preferencesWith({ layoutMode: "split" }),
 			});
 

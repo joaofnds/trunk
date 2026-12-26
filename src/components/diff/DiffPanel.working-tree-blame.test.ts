@@ -43,8 +43,8 @@ describe("DiffPanel blame of the working tree", () => {
 
 	it.each(["staged", "unstaged"] as const)(
 		"lets the keys move the credit through the code of the %s diff",
-		(diffKind) => {
-			renderCreditedChanges(diffKind);
+		(kind) => {
+			renderCreditedChanges(kind);
 
 			expect(screen.getByRole("textbox", { name: "Code" })).toBeInTheDocument();
 		},
@@ -107,7 +107,7 @@ describe("DiffPanel blame of the working tree", () => {
 			return creditedCommitProps({
 				file: WHOLE,
 				commitDetail: null,
-				diffKind: "current_file",
+				kind: "current_file",
 			});
 		}
 

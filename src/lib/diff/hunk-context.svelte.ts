@@ -1,11 +1,12 @@
 import type { DiffLine, FileDiff } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
+import { type FileKey, fileKey } from "../files/file-status.js";
 import { gapAbove, gapsOf, prepend } from "./hunk-gaps.js";
 
 const PAGE = 20;
 
 interface HunkContextView {
-	read(path: string): Promise<FileDiff | null>;
+	read(path: FileKey): Promise<FileDiff | null>;
 	onshift(hunkIndex: number, shift: { readonly by: number }): void;
 }
 
@@ -64,7 +65,7 @@ export class HunkContext {
 	async #readGaps(index: number): Promise<DiffLine[][] | null> {
 		this.#reading = index;
 		try {
-			const whole = await this.view.read(this.file.path);
+			const whole = await this.view.read(fileKey(this.file));
 			if (!whole) return null;
 
 			const gaps = gapsOf(this.file, { whole });

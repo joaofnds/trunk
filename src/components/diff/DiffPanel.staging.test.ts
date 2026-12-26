@@ -43,13 +43,13 @@ describe("DiffPanel staging", () => {
 		});
 
 		it.each([
-			{ diffKind: "unstaged", offered: ["Stage Hunk", "Discard Hunk"] },
-			{ diffKind: "staged", offered: ["Unstage Hunk"] },
-			{ diffKind: "commit", offered: [] },
+			{ kind: "unstaged", offered: ["Stage Hunk", "Discard Hunk"] },
+			{ kind: "staged", offered: ["Unstage Hunk"] },
+			{ kind: "commit", offered: [] },
 		] as const)(
-			"offers $offered on a hunk of $diffKind changes",
-			async ({ diffKind, offered }) => {
-				await showDiff({ diffKind, repoPath: "/repo" });
+			"offers $offered on a hunk of $kind changes",
+			async ({ kind, offered }) => {
+				await showDiff({ kind, repoPath: "/repo" });
 
 				expect(hunkActions()).toEqual(offered);
 			},
@@ -58,7 +58,7 @@ describe("DiffPanel staging", () => {
 		it("offers no hunk action on a file shown whole", async () => {
 			await showDiff({
 				contentMode: "full",
-				diffKind: "unstaged",
+				kind: "unstaged",
 				repoPath: "/repo",
 			});
 
@@ -67,7 +67,7 @@ describe("DiffPanel staging", () => {
 
 		it("stages the hunk as the diff shows it while whitespace changes are ignored", async () => {
 			host.preferences.set("diff_ignore_whitespace", true);
-			await showDiff({ diffKind: "unstaged", repoPath: "/repo" });
+			await showDiff({ kind: "unstaged", repoPath: "/repo" });
 
 			await fireEvent.click(screen.getByRole("button", { name: "Stage Hunk" }));
 			await flushPrefs();
@@ -82,12 +82,12 @@ describe("DiffPanel staging", () => {
 
 	describe("when the selection holds context lines", () => {
 		function renderWorkingDiff(
-			diffKind: "unstaged" | "staged",
+			kind: "unstaged" | "staged",
 			takesComments = true,
 		) {
 			return showDiff({
 				review: { takesComments },
-				diffKind,
+				kind,
 				repoPath: "/repo",
 			});
 		}
@@ -190,12 +190,12 @@ describe("DiffPanel staging", () => {
 		});
 
 		it.each([
-			{ diffKind: "unstaged", action: "Stage Hunk", command: "stage_hunk" },
-			{ diffKind: "staged", action: "Unstage Hunk", command: "unstage_hunk" },
+			{ kind: "unstaged", action: "Stage Hunk", command: "stage_hunk" },
+			{ kind: "staged", action: "Unstage Hunk", command: "unstage_hunk" },
 		] as const)(
-			"acts on the whole hunk from $diffKind changes while no changed line is selected",
-			async ({ diffKind, action, command }) => {
-				await renderWorkingDiff(diffKind);
+			"acts on the whole hunk from $kind changes while no changed line is selected",
+			async ({ kind, action, command }) => {
+				await renderWorkingDiff(kind);
 				await selectLines("export { x };", "export { x };");
 
 				await fireEvent.click(screen.getByRole("button", { name: action }));
@@ -206,20 +206,20 @@ describe("DiffPanel staging", () => {
 
 		it.each([
 			{
-				diffKind: "unstaged",
+				kind: "unstaged",
 				action: "Stage Hunk",
 				command: "stage_hunk",
 				write: STAGING,
 			},
 			{
-				diffKind: "staged",
+				kind: "staged",
 				action: "Unstage Hunk",
 				command: "unstage_hunk",
 				write: UNSTAGING,
 			},
 		] as const)(
 			"holds $command as unconfirmed over its repository, with no toast, when its connection ended",
-			async ({ diffKind, action, command, write }) => {
+			async ({ kind, action, command, write }) => {
 				const onDelta = "tailnet://delta/home/me/atlas";
 				const connections = new MachineConnections(
 					new FakeScheduler(),
@@ -230,7 +230,7 @@ describe("DiffPanel staging", () => {
 					message: "The connection to delta ended before it answered.",
 				});
 				render(DiffPanel, {
-					props: diffProps({ diffKind, repoPath: onDelta }),
+					props: diffProps({ kind, repoPath: onDelta }),
 					context: new Map<symbol, unknown>([
 						...clockContext(),
 						[MACHINE_CONNECTIONS, connections],
@@ -260,7 +260,7 @@ describe("DiffPanel staging", () => {
 				message: "The connection to delta ended before it answered.",
 			});
 			render(DiffPanel, {
-				props: diffProps({ diffKind: "unstaged", repoPath: onDelta }),
+				props: diffProps({ kind: "unstaged", repoPath: onDelta }),
 				context: new Map<symbol, unknown>([
 					...clockContext(),
 					[MACHINE_CONNECTIONS, connections],

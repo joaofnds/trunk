@@ -48,7 +48,7 @@ describe(DiffPanel, () => {
 		});
 
 		it("stays out of the same lines of an uncommitted change", async () => {
-			await showDiff({ diffKind: "unstaged" });
+			await showDiff({ kind: "unstaged" });
 
 			await press("Comment Hunk");
 			await repliesShown();
