@@ -1,0 +1,48 @@
+:where(.merge-word) {
+	color: inherit;
+}
+:is(.word-add, .word-delete, .merge-word) {
+	--color-selection: var(--color-selection-word);
+	--color-syn-keyword: var(--color-word-syn-keyword);
+	--color-syn-string: var(--color-word-syn-string);
+	--color-syn-comment: var(--color-word-syn-comment);
+	--color-syn-number: var(--color-word-syn-number);
+	--color-syn-type: var(--color-word-syn-type);
+	--color-syn-function: var(--color-word-syn-function);
+	--color-syn-variable: var(--color-word-syn-variable);
+	--color-syn-punctuation: var(--color-word-syn-punctuation);
+	--color-syn-attribute: var(--color-word-syn-attribute);
+	--color-syn-property: var(--color-word-syn-property);
+	--color-invisible: var(--color-diff-text);
+	--color-trailing-ws-fg: var(--color-diff-text);
+}
+.syn-keyword {
+	color: var(--color-syn-keyword);
+}
+.syn-string {
+	color: var(--color-syn-string);
+}
+.syn-comment {
+	color: var(--color-syn-comment);
+}
+.syn-number {
+	color: var(--color-syn-number);
+}
+.syn-type {
+	color: var(--color-syn-type);
+}
+.syn-function {
+	color: var(--color-syn-function);
+}
+.syn-variable {
+	color: var(--color-syn-variable);
+}
+.syn-punctuation {
+	color: var(--color-syn-punctuation);
+}
+.syn-attribute {
+	color: var(--color-syn-attribute);
+}
+.syn-property {
+	color: var(--color-syn-property);
+}

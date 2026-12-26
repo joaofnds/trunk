@@ -1,0 +1,130 @@
+/* Prose rendered from Markdown, in a comment and in the rendered diff. Global,
+   because Svelte's scoped styles never reach what {@html} puts in the page. */
+.markdown-body {
+	--md-list-gutter: 1.6em;
+	color: var(--color-text);
+	font-family: var(--font-prose);
+	line-height: var(--leading-normal);
+	word-wrap: break-word;
+}
+.markdown-body > *:first-child {
+	margin-top: 0;
+}
+.markdown-body > *:last-child {
+	margin-bottom: 0;
+}
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+	margin: 1.2em 0 0.6em;
+	font-weight: var(--weight-semibold);
+	line-height: var(--leading-tight);
+	color: var(--color-text-strong);
+}
+.markdown-body h1 {
+	font-size: 1.6em;
+}
+.markdown-body h2 {
+	font-size: 1.4em;
+	padding-bottom: 0.3em;
+	border-bottom: 1px solid var(--color-border);
+}
+.markdown-body h3 {
+	font-size: 1.2em;
+}
+.markdown-body h4 {
+	font-size: 1.05em;
+}
+.markdown-body h5 {
+	font-size: 1em;
+}
+.markdown-body h6 {
+	font-size: 0.9em;
+	color: var(--color-text-muted);
+}
+.markdown-body p {
+	margin: 0.6em 0;
+}
+.markdown-body a {
+	color: var(--color-accent);
+	text-decoration: none;
+}
+.markdown-body a:hover,
+.markdown-body a:focus-visible {
+	text-decoration: underline;
+}
+.markdown-body ul,
+.markdown-body ol {
+	margin: 0.6em 0;
+	padding-left: var(--md-list-gutter);
+	list-style: revert;
+}
+.markdown-body li {
+	margin: 0.2em 0;
+}
+.markdown-body li:has(> input[type="checkbox"]) {
+	list-style: none;
+}
+.markdown-body li input[type="checkbox"] {
+	margin-right: 0.4em;
+}
+.markdown-body blockquote {
+	margin: 0.6em 0;
+	padding: 0 0.9em;
+	color: var(--color-text-muted);
+	border-left: 3px solid var(--color-border-strong);
+}
+.markdown-body hr {
+	height: 1px;
+	margin: 1.2em 0;
+	border: 0;
+	background: var(--color-border);
+}
+.markdown-body code {
+	padding: 0.12em 0.35em;
+	border-radius: var(--radius);
+	background: var(--color-muted-bg);
+	font-family: var(--font-mono);
+	font-size: 0.9em;
+}
+.markdown-body pre {
+	margin: 0.7em 0;
+	padding: 0.8em 1em;
+	overflow: auto;
+	border-radius: var(--radius);
+	background: var(--color-muted-bg);
+}
+.markdown-body pre code {
+	padding: 0;
+	border-radius: 0;
+	background: transparent;
+	font-size: 0.85em;
+	line-height: var(--leading-normal);
+	white-space: pre;
+}
+.markdown-body table {
+	display: block;
+	margin: 0.7em 0;
+	overflow: auto;
+	border-collapse: collapse;
+}
+.markdown-body th,
+.markdown-body td {
+	padding: 0.35em 0.7em;
+	border: 1px solid var(--color-border);
+}
+.markdown-body th {
+	background: var(--color-muted-bg);
+	font-weight: var(--weight-semibold);
+}
+.markdown-body img {
+	max-width: 100%;
+	display: revert;
+	vertical-align: revert;
+}
+.markdown-body del {
+	color: var(--color-text-muted);
+}

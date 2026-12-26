@@ -4,17 +4,20 @@ import { SYNTAX } from "./inks.js";
 import { SELECTIONS } from "./selections.js";
 
 const WORD = ":is(.word-add, .word-delete, .merge-word)";
-const app = Stylesheet.read("src/app.css");
+const syntax = Stylesheet.read("src/lib/diff/syntax-colors.css");
 
 const INKS = [
-	...SYNTAX.map((hue) => [hue, app.rule(WORD).valueOf(`--color-syn-${hue}`)]),
+	...SYNTAX.map((hue) => [
+		hue,
+		syntax.rule(WORD).valueOf(`--color-syn-${hue}`),
+	]),
 	["plain text", "--color-diff-text"],
-	["whitespace", app.rule(WORD).valueOf("--color-invisible")],
-	["trailing whitespace", app.rule(WORD).valueOf("--color-trailing-ws-fg")],
+	["whitespace", syntax.rule(WORD).valueOf("--color-invisible")],
+	["trailing whitespace", syntax.rule(WORD).valueOf("--color-trailing-ws-fg")],
 ] as const;
 
 const FILLS = {
-	active: app.rule(WORD).valueOf("--color-selection"),
+	active: syntax.rule(WORD).valueOf("--color-selection"),
 	inactive: SELECTIONS.inactive.fill,
 };
 

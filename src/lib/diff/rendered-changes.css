@@ -1,0 +1,132 @@
+/* What changed in a rendered Markdown diff. Global, because the tinted items,
+   rows and words sit in fragments {@html} puts in the page, where scoped styles
+   do not reach.
+
+   A tint always comes with a rail or a line, so a change is told apart without
+   its color. A table row has its background alone, since WebKit draws no
+   box-shadow on a <tr> reliably. */
+.md-added,
+.md-word-add:has(> img:only-child) {
+	background: var(--color-diff-add-bg);
+	box-shadow: inset 3px 0 0 var(--color-diff-add);
+}
+.md-removed,
+.md-word-delete:has(> img:only-child) {
+	background: var(--color-diff-delete-bg);
+	box-shadow: inset 3px 0 0 var(--color-diff-delete);
+}
+/* A changed block whose own items are tinted paints neither the wash nor the
+   rail, so only what changed stands out. The tinted item carries the rail
+   instead, as a changed line does in the source view. */
+.rendered-block.md-added[data-wash="none"],
+.rendered-block.md-removed[data-wash="none"] {
+	background: var(--color-bg);
+	box-shadow: none;
+}
+/* A tinted item draws its rail on ::before, at the pane's edge, where the source
+   view rails a changed line. A rail on the item's own box would sit at its text,
+   inside the tint. The item itself is never moved on the left, because WebKit
+   places the ::marker from its border box, and the bullet would leave its
+   neighbours' line.
+
+   The class is written twice for its weight. The build merges the two selectors
+   of a tint above into one :is(), which weighs as much as its heaviest part, the
+   one with :has(), and would beat a plain li.md-added. */
+li.md-added.md-added,
+li.md-removed.md-removed {
+	position: relative;
+	box-shadow: none;
+}
+li.md-added::before,
+li.md-removed::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: calc(-1 * var(--md-list-gutter));
+	width: var(--md-list-gutter);
+}
+li.md-added::before {
+	background: var(--color-diff-add-bg);
+}
+li.md-removed::before {
+	background: var(--color-diff-delete-bg);
+}
+/* An item of the outermost list is tinted across the pane, over the padding at
+   both ends, as a whole tinted block is. A nested item starts at its own bullet,
+   which marks it as part of the inner list. The container sets
+   --md-prose-inset to the padding it uses, and properties.css gives it its zero:
+   a default declared here would replace the container's value. */
+.markdown-body > ul > li.md-added,
+.markdown-body > ul > li.md-removed,
+.markdown-body > ol > li.md-added,
+.markdown-body > ol > li.md-removed {
+	margin-right: calc(-1 * var(--md-prose-inset));
+	padding-right: var(--md-prose-inset);
+}
+.markdown-body > ul > li.md-added::before,
+.markdown-body > ul > li.md-removed::before,
+.markdown-body > ol > li.md-added::before,
+.markdown-body > ol > li.md-removed::before {
+	left: calc(-1 * (var(--md-list-gutter) + var(--md-prose-inset)));
+	width: calc(var(--md-list-gutter) + var(--md-prose-inset));
+}
+/* The item's rail. A block that is washed whole has its own, and a second one
+   inside it would draw an edge in the middle of one color. */
+.rendered-block[data-wash="none"] li.md-added::before,
+.rendered-block:not(.md-added):not(.md-removed) li.md-added::before {
+	box-shadow: inset 3px 0 0 var(--color-diff-add);
+}
+.rendered-block[data-wash="none"] li.md-removed::before,
+.rendered-block:not(.md-added):not(.md-removed) li.md-removed::before {
+	box-shadow: inset 3px 0 0 var(--color-diff-delete);
+}
+
+/* Keyed on these classes and never on a bare <del> or <ins>, since the author's
+   own strikethrough is a <del> with no class. The line through or under the words
+   tells the change apart without its color. */
+.md-word-delete {
+	background: var(--color-md-word-delete-bg);
+	text-decoration: line-through;
+	text-decoration-color: var(--color-diff-delete);
+}
+.md-word-add {
+	background: var(--color-md-word-add-bg);
+	text-decoration: underline;
+	text-decoration-color: var(--color-diff-add);
+	text-underline-offset: calc(3 * var(--u) / 4);
+}
+/* A mark around one image takes the wash and the rail of a tinted block, since an
+   inline background is not painted behind an image. The words' own tint is too
+   strong over a whole picture, and a line across it reads as part of it. */
+.md-word-delete:has(> img:only-child),
+.md-word-add:has(> img:only-child) {
+	display: block;
+	width: fit-content;
+	padding-left: var(--space-2);
+	text-decoration: none;
+}
+.markdown-body .md-word-delete,
+.markdown-body .md-word-add,
+.markdown-body .md-word-delete *,
+.markdown-body .md-word-add * {
+	color: var(--color-diff-text);
+}
+/* Said by a screen reader and hidden from sight. Without it the two texts of a
+   changed paragraph read as one sentence. */
+.md-word-delete::before,
+.md-word-add::before {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.md-word-delete::before {
+	content: "removed ";
+}
+.md-word-add::before {
+	content: "added ";
+}

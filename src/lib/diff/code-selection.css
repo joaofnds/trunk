@@ -1,0 +1,46 @@
+[data-code-line] {
+	display: block;
+}
+
+/* WebKit before 26d81a109e paints a line's selection only as tall as the
+   boxes on the line, and text is only as tall as its font, so each row would
+   leave its leading unpainted as a gap above the next. An empty box the
+   line's full height makes the band fill the row.
+   docs/decisions/2026-12-10-text-selection-paint.md */
+[data-code-line]::before {
+	content: "";
+	display: inline-block;
+	height: 1lh;
+	vertical-align: top;
+}
+
+/* A selection stays in the code it starts in, one side of one surface, or in
+   prose. src/lib/diff/code-selection.ts names the side.
+   docs/decisions/2026-12-10-text-selection-paint.md */
+[data-prose],
+[data-selecting-side=""] [data-code-line=""],
+[data-selecting-side="old"] [data-code-line="old"],
+[data-selecting-side="new"] [data-code-line="new"] {
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+:root:has([data-selecting-side]) [data-prose] {
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+/* The selection keeps each token's own color under a translucent fill, as
+   code editors draw it: WebKit darkens an opaque one. A window in the
+   background greys it, as macOS does, from the window focus App.svelte
+   follows: the production CSS build drops WebKit's ::selection:window-inactive.
+   docs/decisions/2026-12-10-text-selection-paint.md */
+@media (forced-colors: none) {
+	::selection {
+		background-color: var(--color-selection);
+	}
+
+	:root[data-window-inactive] ::selection {
+		background-color: var(--color-selection-inactive);
+	}
+}

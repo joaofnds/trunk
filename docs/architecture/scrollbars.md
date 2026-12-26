@@ -8,7 +8,7 @@ re-derive wrongly.
 
 | File | Holds |
 |---|---|
-| `src/app.css` | `::-webkit-scrollbar { display: none }`, applied to everything, and the `.scrollbar-overlay-thumb` class the tracker paints. |
+| `src/lib/scroll/scrollbars.css` | `::-webkit-scrollbar { display: none }`, applied to everything, and the `.scrollbar-overlay-thumb` class the tracker paints. |
 | `src/lib/scroll/scrollbar-activity.ts` | The tracker. One capture-phase `scroll` listener covers every scroller in the app and decides which thumbs a pane shows. A second catches the pans components announce with `announcePan`. |
 | `src/lib/scroll/pane-thumbs.ts` | The thumbs one pane shows and the linger they share. |
 | `src/lib/scroll/scrollbar-thumb.ts` | One thumb: its element, its place and its drag. |
@@ -71,8 +71,8 @@ no thumb on either axis. The repository tab strip does: its edge fades show that
 past it, and a sideways thumb there would sit along its bottom edge, which is inside the
 tabs, and cover their labels after every click or resize that scrolls it.
 
-Each thumb carries `data-axis`, `vertical` or `horizontal`, and `app.css` gives it its 5px
-thickness by that name, so a thumb without it paints nothing.
+Each thumb carries `data-axis`, `vertical` or `horizontal`, and `scrollbars.css` gives it its
+5px thickness by that name, so a thumb without it paints nothing.
 
 ## A pan the engine does not run
 

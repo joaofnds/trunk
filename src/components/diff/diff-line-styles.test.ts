@@ -8,8 +8,8 @@ describe("DiffLineText", () => {
 
 	beforeAll(() => {
 		const palette = readFileSync("src/tokens.css", "utf8");
-		const css = readFileSync("src/app.css", "utf8");
-		styles.textContent = palette + css.replace(/^@import.*$/gm, "");
+		const syntax = readFileSync("src/lib/diff/syntax-colors.css", "utf8");
+		styles.textContent = palette + syntax;
 		document.head.prepend(styles);
 	});
 	afterAll(() => styles.remove());

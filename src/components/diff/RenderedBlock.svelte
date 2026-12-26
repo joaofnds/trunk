@@ -39,9 +39,9 @@ function sourceMenu(node: HTMLElement) {
 </div>
 
 <style>
-/* No background: this rule outranks the added and removed tints in app.css. No
-   overflow either: a clipped axis makes the block a scroll container, whose row
-   can then shrink below its content. */
+/* No background: this rule outranks the added and removed tints in
+   rendered-changes.css. No overflow either: a clipped axis makes the block a
+   scroll container, whose row can then shrink below its content. */
 .rendered-block {
 	--md-prose-inset: var(--space-4);
 	padding: var(--space-2) var(--md-prose-inset);

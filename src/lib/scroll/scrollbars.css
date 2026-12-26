@@ -1,0 +1,24 @@
+/* A rule that sizes or paints ::-webkit-scrollbar takes WebKit and Blink out of
+   overlay mode, and the width it declares is then kept free on every axis for
+   good. Hiding the native scrollbar whole is the one setting that reserves
+   nothing, and native scrolling still works, so scrollbar-thumb.ts paints a
+   thumb of its own in <body>, where it can never change the scroller's layout. */
+::-webkit-scrollbar {
+	display: none;
+}
+
+.scrollbar-overlay-thumb {
+	position: fixed;
+	background: var(--color-scrollbar-thumb);
+	border-radius: var(--radius-pill);
+	pointer-events: auto;
+	z-index: var(--layer-scrollbar);
+}
+
+.scrollbar-overlay-thumb[data-axis="vertical"] {
+	width: calc(5 * var(--u) / 4);
+}
+
+.scrollbar-overlay-thumb[data-axis="horizontal"] {
+	height: calc(5 * var(--u) / 4);
+}

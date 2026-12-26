@@ -74,8 +74,8 @@ The selection is WebKit's own, and nothing paints over it.
   first extends the selection already there and the other two open the context
   menu over it (f614dd6d).
 - Each code cell starts with an empty inline box one line tall and aligned to
-  the line's top (`[data-code-line]::before` in `src/app.css`), so a selection
-  over several rows fills each row and meets the next with no gap. The system
+  the line's top (`[data-code-line]::before` in `src/lib/diff/code-selection.css`),
+  so a selection over several rows fills each row and meets the next with no gap. The system
   WebKit the app runs in paints a line's selection from the top of the line's
   boxes to their bottom, and text is only as tall as its font, 14px of the
   18px row, which left a 4px gap between selected rows. An inline box counts
