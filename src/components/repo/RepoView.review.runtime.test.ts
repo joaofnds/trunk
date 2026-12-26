@@ -12,31 +12,28 @@ import {
 	RepoViewHost,
 } from "../../__tests__/helpers/repo-view-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
-import { aReviewId } from "../../__tests__/helpers/review-ids.js";
+import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import {
 	reviewsRead,
 	type StoredReview,
 	StoredReviews,
 } from "../../__tests__/helpers/stored-reviews.js";
-import {
-	aLineThread,
-	aPinnedThread,
-} from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { toasts } from "../../lib/toast.svelte.js";
 
 const REVIEW: StoredReview = {
 	review: aReview({ thread_count: 3, unresolved_count: 3 }),
 	threads: [
-		aLineThread({ commitOid: "first", filePath: "first.txt", line: 2 }),
-		aLineThread({ commitOid: "second", filePath: "second.txt", line: 1 }),
-		aPinnedThread({
-			id: "pin",
-			filePath: "current.txt",
-			startLine: 3,
-			endLine: 3,
-			resolvedStartLine: 3,
-		}),
+		new ThreadBuilder({ id: aThreadId("first") })
+			.onLines({ commit_oid: "first", file_path: "first.txt", start_line: 2 })
+			.build(),
+		new ThreadBuilder({ id: aThreadId("second"), text: "look here again" })
+			.onLines({ commit_oid: "second", file_path: "second.txt", start_line: 1 })
+			.build(),
+		new ThreadBuilder({ id: aThreadId("pin") })
+			.pinnedTo({ file_path: "current.txt", start_line: 3 })
+			.build(),
 	],
 	commits: [
 		aSessionCommit({ oid: "first" }),
@@ -323,7 +320,7 @@ describe("RepoView review jumps", () => {
 		expect(
 			screen.getByRole("region", { name: "No changes to show" }),
 		).toBeVisible();
-		expect(screen.getByRole("article")).toHaveTextContent("check second.txt");
+		expect(screen.getByRole("article")).toHaveTextContent("look here again");
 	});
 });
 

@@ -2,7 +2,8 @@ import type { Reply, Thread } from "../../lib/command-replies.js";
 import { aMarkup } from "./markup.js";
 import { aReplyId, aThreadId } from "./review-ids.js";
 import { COMMIT_A } from "./review-panel-host.js";
-import { aReply, aThread } from "./thread-fixture.js";
+import { ThreadBuilder } from "./thread-builder.js";
+import { aReply } from "./thread-fixture.js";
 
 export function anUnseenAnswer(id: string, text: string): Reply {
 	return aReply({
@@ -14,28 +15,27 @@ export function anUnseenAnswer(id: string, text: string): Reply {
 	});
 }
 
-export function answered(id: string): Thread {
-	return aThread({
+function question(id: string): ThreadBuilder {
+	return new ThreadBuilder({
 		id: aThreadId(id),
 		text: `question ${id}`,
-		commit_oid: COMMIT_A,
 		replies: [anUnseenAnswer(`${id}-answer`, `answer on ${id}`)],
 	});
 }
 
+export function answered(id: string): Thread {
+	return question(id).with({ commit_oid: COMMIT_A }).build();
+}
+
 export function answeredOnFile(id: string): Thread {
-	return {
-		...answered(id),
-		commit_oid: null,
-		anchor: {
+	return question(id)
+		.onLines({
 			commit_oid: COMMIT_A,
 			file_path: "src/main.ts",
-			source: "Diff",
-			side: "New",
 			start_line: 10,
 			end_line: 12,
-		},
-	};
+		})
+		.build();
 }
 
 export function seen(thread: Thread): Thread {

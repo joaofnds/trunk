@@ -7,7 +7,7 @@ import { aReview } from "./review-fixture.js";
 import { aReviewId, aThreadId } from "./review-ids.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
 import { type StoredReview, StoredReviews } from "./stored-reviews.js";
-import { aThread } from "./thread-fixture.js";
+import { ThreadBuilder } from "./thread-builder.js";
 
 export const ACTIVE = { id: "r1", title: "Active one", note: "active note" };
 export const OTHER = { id: "r2", title: "Other one", note: "other note" };
@@ -21,20 +21,14 @@ export class TwoReviews {
 		}: { otherArchived?: boolean; state?: ThreadState } = {},
 	) {
 		const thread = ({ id, note }: typeof ACTIVE): Thread =>
-			aThread({
+			new ThreadBuilder({
 				id: aThreadId(`t-${id}`),
 				review_id: aReviewId(id),
 				text: note,
 				state,
-				anchor: {
-					commit_oid: "first",
-					file_path: "first.txt",
-					source: "Diff",
-					side: "New",
-					start_line: 1,
-					end_line: 1,
-				},
-			});
+			})
+				.onLines({ commit_oid: "first", file_path: "first.txt", start_line: 1 })
+				.build();
 		host.seedCommit("first");
 		host.seedResponse("diff_commit_file", fileDiff("first"));
 		const reviewed = (

@@ -12,7 +12,7 @@ import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import VirtualizedDiffHost from "../../__tests__/helpers/virtualized-diff-host.svelte";
 import type { FileDiff, Thread } from "../command-replies.js";
 import type { DiffListHandle } from "./diff-list-handle.js";
@@ -34,19 +34,9 @@ const modifiedFile: FileDiff = changedFile([
 	]),
 ]);
 
-function anchoredThread(): Thread {
-	return aThread({
-		id: aThreadId("t1"),
-		anchor: {
-			commit_oid: "abc123",
-			file_path: "src/main.ts",
-			source: "FullFile",
-			side: "New",
-			start_line: 11,
-			end_line: 11,
-		},
-	});
-}
+const onLineEleven = new ThreadBuilder({ id: aThreadId("t1") })
+	.onLines({ source: "FullFile", start_line: 11 })
+	.build();
 
 interface HostProps {
 	readonly layout: "inline" | "split";
@@ -79,7 +69,7 @@ function mount(overrides: Partial<HostProps> = {}) {
 
 describe("VirtualizedDiff", () => {
 	it("publishes code geometry before the live conversation reports a height", () => {
-		const { vd } = mount({ comments: [anchoredThread()] });
+		const { vd } = mount({ comments: [onLineEleven] });
 
 		expect(vd.ready).toBe(true);
 		expect(vd.heights).toContainEqual(expect.stringMatching(/^comment:/));
@@ -117,7 +107,7 @@ describe("VirtualizedDiff", () => {
 	});
 
 	it("reports the marker width in ch from the model's marker columns", () => {
-		const { vd } = mount({ comments: [anchoredThread()] });
+		const { vd } = mount({ comments: [onLineEleven] });
 
 		expect(vd.markerW).toBe("3ch");
 	});

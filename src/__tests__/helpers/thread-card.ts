@@ -5,7 +5,7 @@ import type { Anchor, Thread } from "../../lib/command-replies.js";
 import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import { clockContext } from "./clock-context.js";
 import { aThreadId } from "./review-ids.js";
-import { aThread } from "./thread-fixture.js";
+import { ThreadBuilder } from "./thread-builder.js";
 
 type ThreadCardProps = ComponentProps<typeof ThreadCard>;
 
@@ -18,24 +18,12 @@ export const linesTenAndEleven: Anchor = {
 	end_line: 11,
 };
 
-export function aLineComment(overrides: Partial<Thread> = {}): Thread {
-	return aThread({
-		id: aThreadId("c1"),
-		text: "needs a null check here",
-		anchor: linesTenAndEleven,
-		cached_excerpt: "+const x = 2;\n const y = 3;",
-		commit_oid: "abc123",
-		...overrides,
-	});
-}
-
-export function aDoneComment(overrides: Partial<Thread> = {}): Thread {
-	return aLineComment({
-		state: "done",
-		allowed_transitions: ["open"],
-		...overrides,
-	});
-}
+export const lineComment = new ThreadBuilder({
+	id: aThreadId("c1"),
+	text: "needs a null check here",
+	cached_excerpt: "+const x = 2;\n const y = 3;",
+	commit_oid: "abc123",
+}).onLines(linesTenAndEleven);
 
 export function threadCardProps(
 	thread: Thread,

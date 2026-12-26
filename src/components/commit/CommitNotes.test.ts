@@ -6,8 +6,8 @@ import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { freshCommitEditors } from "../../__tests__/helpers/review-props.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
-import type { ReviewId } from "../../lib/command-replies.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
+import type { ReviewId, Thread } from "../../lib/command-replies.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
 import { toasts } from "../../lib/toast.svelte.js";
@@ -16,7 +16,7 @@ import CommitNotes from "./CommitNotes.svelte";
 const commitOid = "abc123def456";
 
 function renderNotes(
-	notes = [] as ReturnType<typeof aThread>[],
+	notes: readonly Thread[] = [],
 	overrides: Partial<ComponentProps<typeof CommitNotes>> = {},
 ) {
 	return render(CommitNotes, {
@@ -50,16 +50,16 @@ describe("CommitNotes", () => {
 
 	it("renders each note's text and counts them in the heading", () => {
 		renderNotes([
-			aThread({
+			new ThreadBuilder({
 				id: aThreadId("note-1"),
 				text: "first note",
 				commit_oid: commitOid,
-			}),
-			aThread({
+			}).build(),
+			new ThreadBuilder({
 				id: aThreadId("note-2"),
 				text: "second note",
 				commit_oid: commitOid,
-			}),
+			}).build(),
 		]);
 
 		expect(screen.getByText("first note")).toBeInTheDocument();
@@ -71,12 +71,11 @@ describe("CommitNotes", () => {
 		"starts a %s note folded to its header",
 		(state) => {
 			renderNotes([
-				aThread({
+				new ThreadBuilder({
 					id: aThreadId("note-1"),
 					state,
 					commit_oid: commitOid,
-					allowed_transitions: ["open"],
-				}),
+				}).build(),
 			]);
 
 			expect(

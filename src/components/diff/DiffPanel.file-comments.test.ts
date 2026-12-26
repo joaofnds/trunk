@@ -25,7 +25,7 @@ import {
 	showCommitDiff,
 	showDiff,
 } from "../../__tests__/helpers/shown-diff.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { ReviewId } from "../../lib/command-replies.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
@@ -54,18 +54,9 @@ describe("DiffPanel comments on a file", () => {
 
 	it("counts the selected file's threads by state in its header", async () => {
 		const on = (id: string, path: string, state: "open" | "addressed") =>
-			aThread({
-				id: aThreadId(id),
-				state,
-				anchor: {
-					commit_oid: "abc123",
-					file_path: path,
-					source: "Diff",
-					side: "New",
-					start_line: 2,
-					end_line: 2,
-				},
-			});
+			new ThreadBuilder({ id: aThreadId(id), state })
+				.onLines({ commit_oid: "abc123", file_path: path, start_line: 2 })
+				.build();
 		await showDiff({
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
@@ -85,18 +76,13 @@ describe("DiffPanel comments on a file", () => {
 	});
 
 	it("shows no count in the header while every thread is hidden", async () => {
-		const open = aThread({
-			id: aThreadId("t1"),
-			state: "open",
-			anchor: {
+		const open = new ThreadBuilder({ id: aThreadId("t1"), state: "open" })
+			.onLines({
 				commit_oid: "abc123",
 				file_path: "src/main.ts",
-				source: "Diff",
-				side: "New",
 				start_line: 2,
-				end_line: 2,
-			},
-		});
+			})
+			.build();
 		await showDiff({
 			diffKind: "unstaged",
 			repoPath: "/test/repo",

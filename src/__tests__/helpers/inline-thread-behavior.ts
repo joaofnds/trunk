@@ -4,18 +4,10 @@ import type { Thread } from "../../lib/command-replies.js";
 import { aMarkup } from "./markup.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 import { aReplyId, aThreadId } from "./review-ids.js";
-import { aThread } from "./thread-fixture.js";
+import { ThreadBuilder } from "./thread-builder.js";
 
-const commented = aThread({
+const commented = new ThreadBuilder({
 	id: aThreadId("t1"),
-	anchor: {
-		commit_oid: "abc123",
-		file_path: "src/main.ts",
-		source: "FullFile",
-		side: "New",
-		start_line: 11,
-		end_line: 11,
-	},
 	replies: [
 		{
 			id: aReplyId("r1"),
@@ -27,7 +19,14 @@ const commented = aThread({
 			seen: true,
 		},
 	],
-});
+})
+	.onLines({
+		commit_oid: "abc123",
+		file_path: "src/main.ts",
+		source: "FullFile",
+		start_line: 11,
+	})
+	.build();
 
 export function describeInlineThread(renderWith: (thread: Thread) => unknown) {
 	describe("a thread between the lines", () => {

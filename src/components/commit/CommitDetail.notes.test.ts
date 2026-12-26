@@ -12,17 +12,18 @@ import {
 	ShownCommitDetail,
 } from "../../__tests__/helpers/shown-commit-detail.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
-import { aReply, aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
+import { aReply } from "../../__tests__/helpers/thread-fixture.js";
 import { sendWithKeys, writeIn } from "../../__tests__/helpers/write-in.js";
 import type { Thread } from "../../lib/command-replies.js";
 import CommitDetail from "./CommitDetail.svelte";
 
 const { oid } = aCommitDetail();
-const note = aThread({
+const note = new ThreadBuilder({
 	id: aThreadId("note-1"),
 	text: "left on the whole commit",
 	commit_oid: oid,
-});
+}).build();
 const answered = {
 	...note,
 	replies: [aReply({ id: aReplyId("reply-1"), text: "original" })],

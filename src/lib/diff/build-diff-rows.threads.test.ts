@@ -14,7 +14,8 @@ import {
 	threadOn,
 	twoHunks,
 } from "../../__tests__/helpers/diff-row-fixture.js";
-import { aPinnedThread } from "../../__tests__/helpers/thread-fixture.js";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { Thread } from "../command-replies.js";
 import {
 	type BuildOptions,
@@ -207,9 +208,13 @@ describe("a thread pinned to a file's own content", () => {
 	]);
 
 	function pinned(resolvedStartLine: number | null, endLine = 2): BuildOptions {
-		const pin = { id: "p1", filePath: PATH, startLine: 2, endLine };
+		const thread = new ThreadBuilder({ id: aThreadId("p1") })
+			.pinnedTo({ file_path: PATH, start_line: 2, end_line: endLine })
+			.with({ resolved_start_line: resolvedStartLine })
+			.build();
+
 		return rowOptions({
-			comments: [aPinnedThread({ ...pin, resolvedStartLine })],
+			comments: [thread],
 		});
 	}
 

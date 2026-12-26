@@ -21,7 +21,7 @@ import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type CommitGraph from "./CommitGraph.svelte";
 
 const [FIRST, SECOND] = TWO_COMMITS;
@@ -70,7 +70,7 @@ describe("the badges that count a commit's comments", () => {
 	it("are absent when the filter leaves none, though the review holds some", async () => {
 		new StoredReviews(host).seed("/test/repo", {
 			review: aReview(),
-			threads: [aThread({ commit_oid: FIRST.oid })],
+			threads: [new ThreadBuilder({ commit_oid: FIRST.oid }).build()],
 			commits: [],
 		});
 		const reviewComments = openReviewComments("/test/repo");

@@ -3,8 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
-	aDoneComment,
-	aLineComment,
+	lineComment,
 	showThread,
 } from "../../__tests__/helpers/thread-card.js";
 import type { ThreadState } from "../../lib/command-replies.js";
@@ -29,7 +28,7 @@ function offeredActions(): (string | undefined)[] {
 
 describe(ThreadCard, () => {
 	it("names the thread's state in its header", () => {
-		showThread(aDoneComment({ state: "dismissed" }));
+		showThread(lineComment.with({ state: "dismissed" }).build());
 
 		expect(screen.getByRole("banner")).toHaveTextContent("Dismissed");
 	});
@@ -53,17 +52,21 @@ describe(ThreadCard, () => {
 			{ state: "done", allowed: ["open"], labels: ["Reopen"] },
 			{ state: "dismissed", allowed: ["open"], labels: ["Reopen"] },
 		])("are $labels for a $state thread", ({ state, allowed, labels }) => {
-			showThread(aLineComment({ state, allowed_transitions: allowed }));
+			showThread(
+				lineComment.with({ state, allowed_transitions: allowed }).build(),
+			);
 
 			expect(offeredActions()).toEqual(labels);
 		});
 
 		it("follow what the backend allows, not the state", () => {
 			showThread(
-				aLineComment({
-					state: "done",
-					allowed_transitions: ["done", "dismissed"],
-				}),
+				lineComment
+					.with({
+						state: "done",
+						allowed_transitions: ["done", "dismissed"],
+					})
+					.build(),
 			);
 
 			expect(offeredActions()).toEqual(["Dismiss", "Mark done"]);
@@ -72,15 +75,21 @@ describe(ThreadCard, () => {
 
 	describe("changing the state", () => {
 		it.each([
-			{ action: "Mark done", thread: aLineComment(), next: "done" },
-			{ action: "Dismiss", thread: aLineComment(), next: "dismissed" },
-			{ action: "Reopen", thread: aDoneComment(), next: "open" },
+			{ action: "Mark done", thread: lineComment.build(), next: "done" },
+			{ action: "Dismiss", thread: lineComment.build(), next: "dismissed" },
+			{
+				action: "Reopen",
+				thread: lineComment.with({ state: "done" }).build(),
+				next: "open",
+			},
 			{
 				action: "Mark done",
-				thread: aLineComment({
-					state: "addressed",
-					allowed_transitions: ["done", "dismissed", "open"],
-				}),
+				thread: lineComment
+					.with({
+						state: "addressed",
+						allowed_transitions: ["done", "dismissed", "open"],
+					})
+					.build(),
 				next: "done",
 			},
 		])(
@@ -97,7 +106,7 @@ describe(ThreadCard, () => {
 		);
 
 		it("changes it once for a double click", async () => {
-			showThread(aLineComment());
+			showThread(lineComment.build());
 			const markDone = screen.getByRole("button", { name: "Mark done" });
 
 			await fireEvent.click(markDone, { detail: 1 });
@@ -114,28 +123,28 @@ describe(ThreadCard, () => {
 				name: "Mark done",
 				title: "Mark done (D)",
 				key: "D",
-				thread: aLineComment(),
+				thread: lineComment.build(),
 			},
 			{
 				role: "button",
 				name: "Dismiss",
 				title: "Dismiss (X)",
 				key: "X",
-				thread: aLineComment(),
+				thread: lineComment.build(),
 			},
 			{
 				role: "textbox",
 				name: "Reply",
 				title: "Write a reply (R)",
 				key: "R",
-				thread: aLineComment(),
+				thread: lineComment.build(),
 			},
 			{
 				role: "button",
 				name: "Reopen",
 				title: "Reopen (O)",
 				key: "O",
-				thread: aDoneComment(),
+				thread: lineComment.with({ state: "done" }).build(),
 			},
 		])(
 			"are $key for $name on the thread the keys act on",
@@ -149,7 +158,7 @@ describe(ThreadCard, () => {
 		);
 
 		it("wait for the thread to be selected on any other", () => {
-			showThread(aLineComment(), { focused: false });
+			showThread(lineComment.build(), { focused: false });
 
 			const dismiss = screen.getByRole("button", { name: "Dismiss" });
 			expect(dismiss).toHaveAttribute(
@@ -163,7 +172,7 @@ describe(ThreadCard, () => {
 			{ role: "button", name: "Mark done" },
 			{ role: "textbox", name: "Reply" },
 		])("are none for $name inside the diff", ({ role, name }) => {
-			showThread(aLineComment(), { variant: "inline" });
+			showThread(lineComment.build(), { variant: "inline" });
 
 			const control = screen.getByRole(role, { name });
 			expect(control).not.toHaveAttribute("data-tooltip");

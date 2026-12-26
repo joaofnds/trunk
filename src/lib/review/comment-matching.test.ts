@@ -1,58 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
-import {
-	aPinnedThread,
-	aThread,
-} from "../../__tests__/helpers/thread-fixture.js";
-import type {
-	Anchor,
-	ReviewSnapshots,
-	Side,
-	Thread,
-} from "../command-replies.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import {
 	commentsForView,
 	indexFileThreads,
 	resolveViewOid,
 	type ViewDescriptor,
 } from "./comment-matching.js";
-
-const EMPTY_SNAPSHOTS: ReviewSnapshots = {
-	working_tree_snapshot: null,
-	index_snapshot: null,
-};
-
-function anchor(props: {
-	commitOid: string;
-	filePath: string;
-	side: Side;
-	startLine: number;
-	endLine: number;
-}): Anchor {
-	return {
-		commit_oid: props.commitOid,
-		file_path: props.filePath,
-		source: "Diff",
-		side: props.side,
-		start_line: props.startLine,
-		end_line: props.endLine,
-	};
-}
-
-function lineComment(id: string, a: Anchor): Thread {
-	return aThread({ id: aThreadId(id), text: `comment ${id}`, anchor: a });
-}
-
-function commitNote(id: string): Thread {
-	return aThread({ id: aThreadId(id), text: `note ${id}` });
-}
+import { NO_SNAPSHOTS } from "./review-store-read.js";
 
 describe("resolveViewOid", () => {
 	it("resolves a commit view to its commitOid", () => {
 		const view: ViewDescriptor = {
 			kind: "commit",
 			commitOid: "deadbeef",
-			snapshots: EMPTY_SNAPSHOTS,
+			snapshots: NO_SNAPSHOTS,
 		};
 
 		expect(resolveViewOid(view)).toBe("deadbeef");
@@ -92,7 +54,7 @@ describe("resolveViewOid", () => {
 		const view: ViewDescriptor = {
 			kind: "unstaged",
 			commitOid: null,
-			snapshots: EMPTY_SNAPSHOTS,
+			snapshots: NO_SNAPSHOTS,
 		};
 
 		expect(resolveViewOid(view)).toBeNull();
@@ -103,35 +65,21 @@ describe("commentsForView", () => {
 	const FILE = "src/main.ts";
 
 	function commitView(commitOid: string): ViewDescriptor {
-		return { kind: "commit", commitOid, snapshots: EMPTY_SNAPSHOTS };
+		return { kind: "commit", commitOid, snapshots: NO_SNAPSHOTS };
 	}
 
 	it("returns a comment whose anchor OID and file_path match the commit view", () => {
-		const c = lineComment(
-			"c1",
-			anchor({
-				commitOid: "deadbeef",
-				filePath: FILE,
-				side: "New",
-				startLine: 10,
-				endLine: 10,
-			}),
-		);
+		const c = new ThreadBuilder({ id: aThreadId("c1") })
+			.onLines({ commit_oid: "deadbeef", file_path: FILE, start_line: 10 })
+			.build();
 
 		expect(commentsForView([c], commitView("deadbeef"), FILE)).toEqual([c]);
 	});
 
 	it("excludes a comment anchored to a different commit OID", () => {
-		const c = lineComment(
-			"c1",
-			anchor({
-				commitOid: "other-oid",
-				filePath: FILE,
-				side: "New",
-				startLine: 10,
-				endLine: 10,
-			}),
-		);
+		const c = new ThreadBuilder({ id: aThreadId("c1") })
+			.onLines({ commit_oid: "other-oid", file_path: FILE, start_line: 10 })
+			.build();
 
 		expect(commentsForView([c], commitView("deadbeef"), FILE)).toEqual([]);
 	});
@@ -142,16 +90,9 @@ describe("commentsForView", () => {
 			commitOid: null,
 			snapshots: { working_tree_snapshot: "wt-oid", index_snapshot: "idx-oid" },
 		};
-		const c = lineComment(
-			"c1",
-			anchor({
-				commitOid: "wt-oid",
-				filePath: FILE,
-				side: "New",
-				startLine: 3,
-				endLine: 3,
-			}),
-		);
+		const c = new ThreadBuilder({ id: aThreadId("c1") })
+			.onLines({ commit_oid: "wt-oid", file_path: FILE, start_line: 3 })
+			.build();
 
 		expect(commentsForView([c], view, FILE)).toEqual([c]);
 	});
@@ -162,16 +103,9 @@ describe("commentsForView", () => {
 			commitOid: null,
 			snapshots: { working_tree_snapshot: "wt-oid", index_snapshot: "idx-oid" },
 		};
-		const c = lineComment(
-			"c1",
-			anchor({
-				commitOid: "idx-oid",
-				filePath: FILE,
-				side: "New",
-				startLine: 3,
-				endLine: 3,
-			}),
-		);
+		const c = new ThreadBuilder({ id: aThreadId("c1") })
+			.onLines({ commit_oid: "idx-oid", file_path: FILE, start_line: 3 })
+			.build();
 
 		expect(commentsForView([c], view, FILE)).toEqual([]);
 	});
@@ -182,16 +116,9 @@ describe("commentsForView", () => {
 			commitOid: null,
 			snapshots: { working_tree_snapshot: "wt-oid", index_snapshot: "idx-oid" },
 		};
-		const c = lineComment(
-			"c1",
-			anchor({
-				commitOid: "idx-oid",
-				filePath: FILE,
-				side: "New",
-				startLine: 5,
-				endLine: 5,
-			}),
-		);
+		const c = new ThreadBuilder({ id: aThreadId("c1") })
+			.onLines({ commit_oid: "idx-oid", file_path: FILE, start_line: 5 })
+			.build();
 
 		expect(commentsForView([c], view, FILE)).toEqual([c]);
 	});
@@ -200,18 +127,11 @@ describe("commentsForView", () => {
 		const view: ViewDescriptor = {
 			kind: "conflicted",
 			commitOid: "deadbeef",
-			snapshots: EMPTY_SNAPSHOTS,
+			snapshots: NO_SNAPSHOTS,
 		};
-		const c = lineComment(
-			"c1",
-			anchor({
-				commitOid: "deadbeef",
-				filePath: FILE,
-				side: "New",
-				startLine: 5,
-				endLine: 5,
-			}),
-		);
+		const c = new ThreadBuilder({ id: aThreadId("c1") })
+			.onLines({ commit_oid: "deadbeef", file_path: FILE, start_line: 5 })
+			.build();
 
 		expect(commentsForView([c], view, FILE)).toEqual([]);
 	});
@@ -220,75 +140,48 @@ describe("commentsForView", () => {
 		const view: ViewDescriptor = {
 			kind: "unstaged",
 			commitOid: null,
-			snapshots: EMPTY_SNAPSHOTS,
+			snapshots: NO_SNAPSHOTS,
 		};
-		const c = lineComment(
-			"c1",
-			anchor({
-				commitOid: "wt-oid",
-				filePath: FILE,
-				side: "New",
-				startLine: 3,
-				endLine: 3,
-			}),
-		);
+		const c = new ThreadBuilder({ id: aThreadId("c1") })
+			.onLines({ commit_oid: "wt-oid", file_path: FILE, start_line: 3 })
+			.build();
 
 		expect(commentsForView([c], view, FILE)).toEqual([]);
 	});
 
 	it("excludes a comment anchored to a different file path", () => {
-		const c = lineComment(
-			"c1",
-			anchor({
-				commitOid: "deadbeef",
-				filePath: "src/other.ts",
-				side: "New",
-				startLine: 10,
-				endLine: 10,
-			}),
-		);
+		const c = new ThreadBuilder({ id: aThreadId("c1") })
+			.onLines({
+				commit_oid: "deadbeef",
+				file_path: "src/other.ts",
+				start_line: 10,
+			})
+			.build();
 
 		expect(commentsForView([c], commitView("deadbeef"), FILE)).toEqual([]);
 	});
 
 	it("excludes commit-level notes (anchor null)", () => {
-		const note = commitNote("n1");
+		const note = new ThreadBuilder({ id: aThreadId("n1") }).build();
 
 		expect(commentsForView([note], commitView("deadbeef"), FILE)).toEqual([]);
 	});
 
 	it("keeps only the matching comments out of a mixed list", () => {
-		const match = lineComment(
-			"match",
-			anchor({
-				commitOid: "deadbeef",
-				filePath: FILE,
-				side: "New",
-				startLine: 10,
-				endLine: 10,
-			}),
-		);
-		const wrongOid = lineComment(
-			"wrongOid",
-			anchor({
-				commitOid: "other",
-				filePath: FILE,
-				side: "New",
-				startLine: 10,
-				endLine: 10,
-			}),
-		);
-		const wrongFile = lineComment(
-			"wrongFile",
-			anchor({
-				commitOid: "deadbeef",
-				filePath: "src/other.ts",
-				side: "New",
-				startLine: 10,
-				endLine: 10,
-			}),
-		);
-		const note = commitNote("note");
+		const match = new ThreadBuilder({ id: aThreadId("match") })
+			.onLines({ commit_oid: "deadbeef", file_path: FILE, start_line: 10 })
+			.build();
+		const wrongOid = new ThreadBuilder({ id: aThreadId("wrongOid") })
+			.onLines({ commit_oid: "other", file_path: FILE, start_line: 10 })
+			.build();
+		const wrongFile = new ThreadBuilder({ id: aThreadId("wrongFile") })
+			.onLines({
+				commit_oid: "deadbeef",
+				file_path: "src/other.ts",
+				start_line: 10,
+			})
+			.build();
+		const note = new ThreadBuilder({ id: aThreadId("note") }).build();
 
 		expect(
 			commentsForView(
@@ -304,88 +197,60 @@ describe("commentsForView", () => {
 			return {
 				kind: "current_file",
 				commitOid: null,
-				snapshots: EMPTY_SNAPSHOTS,
+				snapshots: NO_SNAPSHOTS,
 			};
 		}
 
 		it("returns a thread pinned to the file being viewed", () => {
-			const c = aPinnedThread({
-				id: "p1",
-				filePath: FILE,
-				startLine: 3,
-				endLine: 3,
-				resolvedStartLine: 3,
-			});
+			const c = new ThreadBuilder({ id: aThreadId("p1") })
+				.pinnedTo({ file_path: FILE, start_line: 3 })
+				.build();
 
 			expect(commentsForView([c], currentFileView(), FILE)).toEqual([c]);
 		});
 
 		it("excludes a thread pinned to another file", () => {
-			const c = aPinnedThread({
-				id: "p1",
-				filePath: "src/other.ts",
-				startLine: 3,
-				endLine: 3,
-				resolvedStartLine: 3,
-			});
+			const c = new ThreadBuilder({ id: aThreadId("p1") })
+				.pinnedTo({ file_path: "src/other.ts", start_line: 3 })
+				.build();
 
 			expect(commentsForView([c], currentFileView(), FILE)).toEqual([]);
 		});
 
 		it("excludes a thread whose pinned block the file no longer holds", () => {
-			const c = aPinnedThread({
-				id: "p1",
-				filePath: FILE,
-				startLine: 3,
-				endLine: 3,
-				resolvedStartLine: null,
-			});
+			const c = new ThreadBuilder({ id: aThreadId("p1") })
+				.pinnedTo({ file_path: FILE, start_line: 3 })
+				.with({ resolved_start_line: null })
+				.build();
 
 			expect(commentsForView([c], currentFileView(), FILE)).toEqual([]);
 		});
 
 		it("excludes an anchored thread on the same file", () => {
-			const c = lineComment(
-				"c1",
-				anchor({
-					commitOid: "deadbeef",
-					filePath: FILE,
-					side: "New",
-					startLine: 10,
-					endLine: 10,
-				}),
-			);
+			const c = new ThreadBuilder({ id: aThreadId("c1") })
+				.onLines({ commit_oid: "deadbeef", file_path: FILE, start_line: 10 })
+				.build();
 
 			expect(commentsForView([c], currentFileView(), FILE)).toEqual([]);
 		});
 	});
 
 	it("keeps a pinned thread out of a commit diff of the same file", () => {
-		const c = aPinnedThread({
-			id: "p1",
-			filePath: FILE,
-			startLine: 3,
-			endLine: 3,
-			resolvedStartLine: 3,
-		});
+		const c = new ThreadBuilder({ id: aThreadId("p1") })
+			.pinnedTo({ file_path: FILE, start_line: 3 })
+			.build();
 
 		expect(commentsForView([c], commitView("deadbeef"), FILE)).toEqual([]);
 	});
 });
 
 describe("indexFileThreads", () => {
-	const location = { commitOid: "oid", filePath: "src/main.ts" };
+	const location = { commit_oid: "oid", file_path: "src/main.ts" };
 
 	it("marks the start of a range and hangs its comment only on the last line", () => {
-		const block = lineComment(
-			"range",
-			anchor({
-				...location,
-				side: "New",
-				startLine: 10,
-				endLine: 13,
-			}),
-		);
+		const block = new ThreadBuilder({ id: aThreadId("range") })
+			.onLines({ ...location, start_line: 10, end_line: 13 })
+			.build();
 
 		const { starts, ends } = indexFileThreads([block], []);
 
@@ -399,9 +264,12 @@ describe("indexFileThreads", () => {
 	});
 
 	it("keeps the two sides separate and shows the new side first on a shared row", () => {
-		const point = { ...location, startLine: 42, endLine: 42 };
-		const old = lineComment("old", anchor({ ...point, side: "Old" }));
-		const added = lineComment("new", anchor({ ...point, side: "New" }));
+		const old = new ThreadBuilder({ id: aThreadId("old") })
+			.onLines({ ...location, start_line: 42, side: "Old" })
+			.build();
+		const added = new ThreadBuilder({ id: aThreadId("new") })
+			.onLines({ ...location, start_line: 42 })
+			.build();
 
 		const { starts, ends } = indexFileThreads([old, added], []);
 
@@ -412,10 +280,9 @@ describe("indexFileThreads", () => {
 	});
 
 	it("finds no thread on a side with no line", () => {
-		const note = lineComment(
-			"new",
-			anchor({ ...location, side: "New", startLine: 42, endLine: 42 }),
-		);
+		const note = new ThreadBuilder({ id: aThreadId("new") })
+			.onLines({ ...location, start_line: 42 })
+			.build();
 
 		const { starts, ends } = indexFileThreads([note], []);
 
@@ -424,13 +291,10 @@ describe("indexFileThreads", () => {
 	});
 
 	it("places a pin once at its resolved range in the current file", () => {
-		const pin = aPinnedThread({
-			id: "pin",
-			filePath: location.filePath,
-			startLine: 10,
-			endLine: 12,
-			resolvedStartLine: 20,
-		});
+		const pin = new ThreadBuilder({ id: aThreadId("pin") })
+			.pinnedTo({ file_path: location.file_path, start_line: 10, end_line: 12 })
+			.with({ resolved_start_line: 20 })
+			.build();
 
 		const { starts, ends } = indexFileThreads([pin], []);
 
@@ -442,13 +306,10 @@ describe("indexFileThreads", () => {
 	});
 
 	it("leaves an unresolved pin out of both the lines and the gaps", () => {
-		const lost = aPinnedThread({
-			id: "lost",
-			filePath: location.filePath,
-			startLine: 10,
-			endLine: 12,
-			resolvedStartLine: null,
-		});
+		const lost = new ThreadBuilder({ id: aThreadId("lost") })
+			.pinnedTo({ file_path: location.file_path, start_line: 10, end_line: 12 })
+			.with({ resolved_start_line: null })
+			.build();
 
 		const { ends, gaps } = indexFileThreads([lost], []);
 

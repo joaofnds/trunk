@@ -34,7 +34,7 @@ import {
 	showCommitDiff,
 	showDiff,
 } from "../../__tests__/helpers/shown-diff.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { MarkdownRow } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import { pathKey } from "../../lib/files/file-status.js";
@@ -351,18 +351,12 @@ describe("DiffPanel navigation of rendered changes", () => {
 			changedLines: changeLines,
 		});
 		const preferences = preferencesWith({ renderMode: "rendered" });
-		const thread = aThread({
+		const thread = new ThreadBuilder({
 			id: aThreadId("later-markdown-thread"),
 			state: "done",
-			anchor: {
-				commit_oid: "abc123",
-				file_path: "README.md",
-				source: "Diff",
-				side: "New",
-				start_line: 11,
-				end_line: 11,
-			},
-		});
+		})
+			.onLines({ commit_oid: "abc123", file_path: "README.md", start_line: 11 })
+			.build();
 		const { component, container, rerender } = await showCommitDiff({
 			diffPreferences: preferences,
 			file: { ...navDiff, path: "README.md" },

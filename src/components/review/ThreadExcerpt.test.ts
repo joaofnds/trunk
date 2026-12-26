@@ -3,7 +3,7 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import {
 	EXCERPT,
 	EXCERPT_CODE,
@@ -21,10 +21,11 @@ const anchor: Anchor = {
 	start_line: 10,
 	end_line: 11,
 };
-const comment: Thread = aThread({
-	anchor,
+const comment: Thread = new ThreadBuilder({
 	cached_excerpt: "+const x = 2;\n const y = 3;",
-});
+})
+	.onLines(anchor)
+	.build();
 
 function renderExcerpt({ thread = comment, dimmed = false } = {}) {
 	return render(ThreadExcerpt, { props: { thread, dimmed, open: false } });

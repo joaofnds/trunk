@@ -11,7 +11,7 @@ import {
 	unchanged,
 } from "./changed-file.js";
 import { aReviewId, aThreadId } from "./review-ids.js";
-import { aThread } from "./thread-fixture.js";
+import { ThreadBuilder } from "./thread-builder.js";
 
 export function binaryFile(): FileDiff {
 	return {
@@ -47,19 +47,20 @@ export function threadOn(
 	start: number,
 	end = start,
 ): Thread {
-	return aThread({
+	return new ThreadBuilder({
 		id: aThreadId(id),
 		review_id: aReviewId("review-1"),
 		text: id,
-		anchor: {
+	})
+		.onLines({
 			commit_oid: "oid",
 			file_path: PATH,
 			source: "FullFile",
 			side,
 			start_line: start,
 			end_line: end,
-		},
-	});
+		})
+		.build();
 }
 
 export function rowOptions(

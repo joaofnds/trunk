@@ -15,7 +15,7 @@ import {
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 
 let host: RepoViewComparisons;
 
@@ -261,7 +261,9 @@ describe("RepoView comparison selection", () => {
 	it("clears the commit comment badge while a comparison is open", async () => {
 		new StoredReviews(host).seed("/repo", {
 			review: aReview({ thread_count: 1 }),
-			threads: [aThread({ text: "a note", commit_oid: "first" })],
+			threads: [
+				new ThreadBuilder({ text: "a note", commit_oid: "first" }).build(),
+			],
 			commits: [],
 		});
 		const view = await host.openRepository();

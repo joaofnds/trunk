@@ -5,8 +5,8 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
-	aLineComment,
 	keptIn,
+	lineComment,
 	showThread,
 } from "../../__tests__/helpers/thread-card.js";
 import {
@@ -18,19 +18,25 @@ import { fieldNamed, writeIn } from "../../__tests__/helpers/write-in.js";
 import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import ThreadCard from "./ThreadCard.svelte";
 
-const answeredByYou = aLineComment({
-	replies: [aReply({ id: aReplyId("r1"), text: "original", channel: "human" })],
-});
-const answeredByTheAgent = aLineComment({
-	replies: [
-		aReply({
-			id: aReplyId("r1"),
-			text: "fixed",
-			text_html: aMarkup("fixed"),
-			channel: "agent",
-		}),
-	],
-});
+const answeredByYou = lineComment
+	.with({
+		replies: [
+			aReply({ id: aReplyId("r1"), text: "original", channel: "human" }),
+		],
+	})
+	.build();
+const answeredByTheAgent = lineComment
+	.with({
+		replies: [
+			aReply({
+				id: aReplyId("r1"),
+				text: "fixed",
+				text_html: aMarkup("fixed"),
+				channel: "agent",
+			}),
+		],
+	})
+	.build();
 
 let host: RepositoryReadHost;
 
@@ -50,18 +56,20 @@ describe(ThreadCard, () => {
 
 	it("tells its state changes and the commits it followed among the replies", () => {
 		const { container } = showThread(
-			aLineComment({
-				history: [
-					aStateChange({ state: "done", channel: "human", created_at: 100 }),
-				],
-				follows: [
-					{
-						from: "d6348df0b8d4f6a9c1e2b3d4f5a6b7c8d9e0f1a2",
-						to: "1c0540b0b8d4f6a9c1e2b3d4f5a6b7c8d9e0f1a2",
-						created_at: 200,
-					},
-				],
-			}),
+			lineComment
+				.with({
+					history: [
+						aStateChange({ state: "done", channel: "human", created_at: 100 }),
+					],
+					follows: [
+						{
+							from: "d6348df0b8d4f6a9c1e2b3d4f5a6b7c8d9e0f1a2",
+							to: "1c0540b0b8d4f6a9c1e2b3d4f5a6b7c8d9e0f1a2",
+							created_at: 200,
+						},
+					],
+				})
+				.build(),
 		);
 
 		expect(shownEntries(container)).toEqual([
@@ -72,21 +80,23 @@ describe(ThreadCard, () => {
 
 	it("marks only the replies the agent cannot read yet as pending", () => {
 		const { container } = showThread(
-			aLineComment({
-				batch_held: true,
-				replies: [
-					aReply({
-						id: aReplyId("r1"),
-						text_html: aMarkup("sent"),
-						pending: false,
-					}),
-					aReply({
-						id: aReplyId("r2"),
-						text_html: aMarkup("held"),
-						pending: true,
-					}),
-				],
-			}),
+			lineComment
+				.with({
+					batch_held: true,
+					replies: [
+						aReply({
+							id: aReplyId("r1"),
+							text_html: aMarkup("sent"),
+							pending: false,
+						}),
+						aReply({
+							id: aReplyId("r2"),
+							text_html: aMarkup("held"),
+							pending: true,
+						}),
+					],
+				})
+				.build(),
 		);
 
 		expect(shownEntries(container)).toEqual([

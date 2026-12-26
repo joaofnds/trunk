@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import {
-	aLineComment,
+	lineComment,
 	linesTenAndEleven,
 	showThread,
 } from "../../__tests__/helpers/thread-card.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import {
 	EXCERPT,
 	THREAD_FILE,
@@ -17,35 +17,35 @@ import {
 import type { Thread } from "../../lib/command-replies.js";
 import ThreadCard from "./ThreadCard.svelte";
 
-const onThePinnedLine = aThread({
+const onThePinnedLine = new ThreadBuilder({
 	id: aThreadId("c2"),
 	cached_excerpt: "const answer = 42;",
-	content_pin: {
+})
+	.pinnedTo({
 		file_path: "src/untouched.ts",
 		block: "const answer = 42;",
-		ordinal: 0,
 		start_line: 1,
-		end_line: 1,
-	},
-});
-const onTheFile = aLineComment({
-	whole_file: true,
-	anchor: {
+	})
+	.build();
+const onTheFile = lineComment
+	.with({ whole_file: true, cached_excerpt: null })
+	.onLines({
 		...linesTenAndEleven,
 		source: "FullFile",
 		start_line: 1,
 		end_line: 609,
-	},
-	cached_excerpt: null,
-});
-const onTheCommit = aLineComment({ anchor: null, cached_excerpt: null });
+	})
+	.build();
+const onTheCommit = lineComment
+	.with({ anchor: null, cached_excerpt: null })
+	.build();
 
 describe(ThreadCard, () => {
 	describe("in the review panel", () => {
 		it.each([
 			{
 				place: "the lines a diff comment is on",
-				thread: aLineComment(),
+				thread: lineComment.build(),
 				named: "src/foo.ts:L10-L11",
 			},
 			{
@@ -74,14 +74,14 @@ describe(ThreadCard, () => {
 		it.each([
 			{
 				place: "the lines",
-				thread: aLineComment(),
+				thread: lineComment.build(),
 				named: "Lines 10–11",
 			},
 			{
 				place: "a single line",
-				thread: aLineComment({
-					anchor: { ...linesTenAndEleven, end_line: 10 },
-				}),
+				thread: lineComment
+					.onLines({ ...linesTenAndEleven, end_line: 10 })
+					.build(),
 				named: "Line 10",
 			},
 			{ place: "the whole file", thread: onTheFile, named: "Whole file" },
@@ -94,7 +94,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("titles its lines with the file and the lines they open", () => {
-			showThread(aLineComment(), {
+			showThread(lineComment.build(), {
 				scoped: true,
 				jumpable: true,
 				onjump: () => {},
@@ -134,7 +134,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("refuses to open code that is gone", () => {
-			showThread(aLineComment(), {
+			showThread(lineComment.build(), {
 				scoped: true,
 				jumpable: true,
 				onjump: () => {},
@@ -150,7 +150,7 @@ describe(ThreadCard, () => {
 
 	describe("inside the diff", () => {
 		it("names its lines and its review, since the diff shows the file", () => {
-			const comment = aLineComment();
+			const comment = lineComment.build();
 
 			showThread(comment, { variant: "inline" });
 
@@ -171,7 +171,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("sets its review quieter than its lines, as plain text", () => {
-			const comment = aLineComment();
+			const comment = lineComment.build();
 
 			showThread(comment, { variant: "inline" });
 
@@ -182,7 +182,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("lets the pointer reach the tooltips on its lines and its review", () => {
-			const comment = aLineComment();
+			const comment = lineComment.build();
 
 			showThread(comment, { variant: "inline" });
 
@@ -195,7 +195,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("leaves out the excerpt, since the code sits right above it", () => {
-			showThread(aLineComment(), { variant: "inline" });
+			showThread(lineComment.build(), { variant: "inline" });
 
 			expect(screen.queryByText("const x = 2;")).not.toBeInTheDocument();
 		});
@@ -203,7 +203,7 @@ describe(ThreadCard, () => {
 
 	describe("when its code moved on", () => {
 		it("says why the code cannot be opened", () => {
-			showThread(aLineComment(), {
+			showThread(lineComment.build(), {
 				orphaned: true,
 				orphanLabel: "commit gone",
 			});
@@ -221,7 +221,9 @@ describe(ThreadCard, () => {
 		});
 
 		it("dims the code it was written on", () => {
-			const { container } = showThread(aLineComment({ stale: true }));
+			const { container } = showThread(
+				lineComment.with({ stale: true }).build(),
+			);
 
 			expect(container.querySelector(EXCERPT)).toHaveClass(
 				"comment-card-diff-dim",
@@ -231,14 +233,14 @@ describe(ThreadCard, () => {
 		it.each(["open", "addressed", "done", "dismissed"] as const)(
 			"marks a stale %s thread",
 			(state) => {
-				showThread(aLineComment({ state, stale: true }));
+				showThread(lineComment.with({ state, stale: true }).build());
 
 				expect(screen.getByText("Stale")).toBeInTheDocument();
 			},
 		);
 
 		it("marks no thread whose code is where it was", () => {
-			showThread(aLineComment({ stale: false }));
+			showThread(lineComment.with({ stale: false }).build());
 
 			expect(screen.queryByText("Stale")).not.toBeInTheDocument();
 		});

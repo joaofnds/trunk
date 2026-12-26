@@ -13,7 +13,7 @@ import { aReview } from "./review-fixture.js";
 import { aReviewId, aThreadId } from "./review-ids.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
 import { type StoredReview, StoredReviews } from "./stored-reviews.js";
-import { aThread } from "./thread-fixture.js";
+import { ThreadBuilder } from "./thread-builder.js";
 
 const PATH = "/repo";
 
@@ -22,20 +22,14 @@ export const review: Review = aReview({
 	thread_count: 1,
 	unresolved_count: 1,
 });
-export const thread: Thread = aThread({
+export const thread: Thread = new ThreadBuilder({
 	id: aThreadId("c1"),
 	review_id: review.id,
 	text: "looks good",
-	anchor: {
-		commit_oid: "abc",
-		file_path: "src/foo.ts",
-		source: "Diff",
-		side: "New",
-		start_line: 10,
-		end_line: 10,
-	},
 	commit_oid: "abc",
-});
+})
+	.onLines({ commit_oid: "abc", file_path: "src/foo.ts", start_line: 10 })
+	.build();
 export const commits: SessionCommit[] = [
 	aSessionCommit({ oid: "abc", short_oid: "abc", summary: "one" }),
 ];
@@ -46,10 +40,10 @@ export const other: Review = {
 	id: aReviewId("REVIEW02"),
 	title: "Second pass",
 };
-export const otherThread = aThread({
+export const otherThread = new ThreadBuilder({
 	id: aThreadId("c2"),
 	review_id: other.id,
-});
+}).build();
 export const otherCommits: SessionCommit[] = [
 	aSessionCommit({ oid: "def", short_oid: "def", summary: "two" }),
 ];

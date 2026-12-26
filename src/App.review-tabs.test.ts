@@ -14,7 +14,8 @@ import {
 import { aReplyId, aThreadId } from "./__tests__/helpers/review-ids.js";
 import { lineThread } from "./__tests__/helpers/review-panel-host.js";
 import { doneReview, openReview } from "./__tests__/helpers/stored-reviews.js";
-import { aReply, aThread } from "./__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "./__tests__/helpers/thread-builder.js";
+import { aReply } from "./__tests__/helpers/thread-fixture.js";
 
 describe("App review across tabs", () => {
 	let app: RestoredApp;
@@ -77,21 +78,21 @@ describe("App archived review after a visit to another tab", () => {
 	beforeEach(async () => {
 		const app = RestoredApp.withTwoTabs();
 		const archived = doneReview([
-			aThread({
+			new ThreadBuilder({
 				id: aThreadId("first"),
 				commit_oid: "commit-1",
 				text: "first note",
-			}),
-			aThread({
+			}).build(),
+			new ThreadBuilder({
 				id: aThreadId("second"),
 				commit_oid: "commit-1",
 				text: "second note",
-			}),
-			aThread({
+			}).build(),
+			new ThreadBuilder({
 				id: aThreadId("third"),
 				commit_oid: "commit-1",
 				text: "third note",
-			}),
+			}).build(),
 		]);
 		app.reviews.seed(REPO_A, openReview(), {
 			...archived,
@@ -176,13 +177,13 @@ describe("App review", () => {
 		app.reviews.seed(
 			REPO_A,
 			openReview([
-				aThread({
+				new ThreadBuilder({
 					text: "existing thread",
 					commit_oid: "commit-1",
 					replies: [
 						aReply({ id: aReplyId("reply-1"), text: "existing reply" }),
 					],
-				}),
+				}).build(),
 			]),
 		);
 		app.start();

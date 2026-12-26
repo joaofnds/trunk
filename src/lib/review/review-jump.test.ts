@@ -1,19 +1,14 @@
 import { describe, expect, it } from "vitest";
-import {
-	aPinnedThread,
-	aThread,
-} from "../../__tests__/helpers/thread-fixture.js";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { reviewJumpFor } from "./review-jump.js";
 
 describe(reviewJumpFor, () => {
 	it("targets the lines where the pinned block now starts", () => {
-		const thread = aPinnedThread({
-			id: "pinned",
-			filePath: "src/untouched.ts",
-			startLine: 4,
-			endLine: 5,
-			resolvedStartLine: 9,
-		});
+		const thread = new ThreadBuilder({ id: aThreadId("pinned") })
+			.pinnedTo({ file_path: "src/untouched.ts", start_line: 4, end_line: 5 })
+			.with({ resolved_start_line: 9 })
+			.build();
 
 		const jump = reviewJumpFor(thread);
 
@@ -26,8 +21,6 @@ describe(reviewJumpFor, () => {
 	});
 
 	it("has no file target for a thread on a whole commit", () => {
-		expect(
-			reviewJumpFor(aThread({ anchor: null, content_pin: null })),
-		).toBeUndefined();
+		expect(reviewJumpFor(new ThreadBuilder().build())).toBeUndefined();
 	});
 });

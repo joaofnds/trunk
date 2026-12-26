@@ -5,8 +5,8 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
-	aLineComment,
 	keptIn,
+	lineComment,
 	showThread,
 } from "../../__tests__/helpers/thread-card.js";
 import {
@@ -39,7 +39,7 @@ function held(text: string) {
 describe(ThreadCard, () => {
 	describe("the reply field", () => {
 		it("rests on one line beside the thread's actions", () => {
-			showThread(aLineComment());
+			showThread(lineComment.build());
 
 			expect(fieldNamed("Reply")).toBeVisible();
 			expect(
@@ -48,7 +48,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("sends what it holds from its button", async () => {
-			showThread(aLineComment());
+			showThread(lineComment.build());
 			await writeIn("Reply", "on it");
 
 			await press("Reply");
@@ -57,7 +57,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("sends what it holds from the keyboard", async () => {
-			showThread(aLineComment());
+			showThread(lineComment.build());
 			await writeIn("Reply", "on it");
 
 			await sendWithKeys("Reply");
@@ -66,7 +66,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("empties once the reply is sent", async () => {
-			showThread(aLineComment());
+			showThread(lineComment.build());
 			await writeIn("Reply", "on it");
 
 			await press("Reply");
@@ -76,7 +76,7 @@ describe(ThreadCard, () => {
 
 		it("keeps a reply the backend refused", async () => {
 			host.refuses("add_reply", { code: "store", message: "locked" });
-			showThread(aLineComment());
+			showThread(lineComment.build());
 			await writeIn("Reply", "keep this reply");
 
 			await press("Reply");
@@ -86,7 +86,7 @@ describe(ThreadCard, () => {
 
 		it("takes another reply after one sent from its preview", async () => {
 			host.seedResponse("render_comment_preview", aMarkup("<p>first</p>"));
-			showThread(aLineComment());
+			showThread(lineComment.build());
 			await writeIn("Reply", "first");
 			await press("Preview");
 			await press("Reply");
@@ -100,7 +100,7 @@ describe(ThreadCard, () => {
 
 	describe("holding a reply for later", () => {
 		it("starts a batch with it", async () => {
-			showThread(aLineComment());
+			showThread(lineComment.build());
 			await writeIn("Reply", "on it");
 
 			await press("Start a batch");
@@ -110,7 +110,7 @@ describe(ThreadCard, () => {
 
 		it("shows the batch busy, not the reply, while it saves", async () => {
 			host.holdNextReply("add_reply");
-			showThread(aLineComment());
+			showThread(lineComment.build());
 			await writeIn("Reply", "on it");
 
 			await press("Start a batch");
@@ -122,7 +122,7 @@ describe(ThreadCard, () => {
 		});
 
 		describe("when its review holds a batch", () => {
-			const batched = aLineComment({ batch_held: true });
+			const batched = lineComment.with({ batch_held: true }).build();
 
 			it("adds the reply to it", async () => {
 				showThread(batched);
@@ -148,13 +148,13 @@ describe(ThreadCard, () => {
 	describe("a draft across the card's lives", () => {
 		it("is there when the card comes back", async () => {
 			const editorSession = new ThreadEditorSession();
-			const first = showThread(aLineComment(), keptIn(editorSession));
+			const first = showThread(lineComment.build(), keptIn(editorSession));
 			await writeIn("Reply", "unfinished reply");
 			await press("Edit comment");
 			await writeIn("Edit comment", "unfinished comment");
 			first.unmount();
 
-			showThread(aLineComment(), keptIn(editorSession));
+			showThread(lineComment.build(), keptIn(editorSession));
 
 			expect(fieldNamed("Reply")).toHaveValue("unfinished reply");
 			expect(fieldNamed("Edit comment")).toHaveValue("unfinished comment");
@@ -162,7 +162,7 @@ describe(ThreadCard, () => {
 
 		it("stays when the reply of a card it replaced is sent", async () => {
 			const sending = host.holdNextReply("add_reply");
-			const { rerender } = showThread(aLineComment(), keptIn());
+			const { rerender } = showThread(lineComment.build(), keptIn());
 			await writeIn("Reply", "reply for the first card");
 			await press("Reply");
 			await rerender(keptIn());
@@ -177,7 +177,10 @@ describe(ThreadCard, () => {
 		it("can be written again once the reply it sent landed off screen", async () => {
 			const sending = host.holdNextReply("add_reply");
 			const firstSession = new ThreadEditorSession();
-			const { rerender } = showThread(aLineComment(), keptIn(firstSession));
+			const { rerender } = showThread(
+				lineComment.build(),
+				keptIn(firstSession),
+			);
 			await writeIn("Reply", "reply for the first card");
 			await press("Reply");
 			await rerender(keptIn());
@@ -198,10 +201,10 @@ describe(ThreadCard, () => {
 			const editors = new ReviewEditorStore();
 			const editorSessionForThread = ({ review_id, id }: Thread) =>
 				editors.thread(review_id, "review-panel", id);
-			const first = showThread(aLineComment(), { editorSessionForThread });
+			const first = showThread(lineComment.build(), { editorSessionForThread });
 			await fireEvent.focusIn(fieldNamed("Reply"));
 			first.unmount();
-			showThread(aLineComment(), { editorSessionForThread });
+			showThread(lineComment.build(), { editorSessionForThread });
 			await writeIn("Reply", "returning reply");
 			await press("Reply");
 

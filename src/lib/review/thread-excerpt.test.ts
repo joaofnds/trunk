@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { Anchor, MergedSpan } from "../command-replies.js";
 import { threadExcerpt } from "./thread-excerpt.js";
 
@@ -10,19 +10,9 @@ function aDiffThread(
 		...anchor
 	}: Partial<Anchor> & { spans?: readonly (readonly MergedSpan[])[] } = {},
 ) {
-	return aThread({
-		anchor: {
-			commit_oid: "abc123",
-			file_path: "src/foo.ts",
-			source: "Diff",
-			side: "New",
-			start_line: 10,
-			end_line: 11,
-			...anchor,
-		},
-		cached_excerpt: excerpt,
-		excerpt_spans: spans,
-	});
+	return new ThreadBuilder({ cached_excerpt: excerpt, excerpt_spans: spans })
+		.onLines({ start_line: 10, end_line: 11, ...anchor })
+		.build();
 }
 
 function numbers(...props: Parameters<typeof aDiffThread>) {
@@ -33,20 +23,15 @@ const GAP = "\u2026 3 lines unchanged \u2026";
 
 describe("threadExcerpt", () => {
 	it("holds no lines for a note on a whole commit", () => {
-		expect(threadExcerpt(aThread({ cached_excerpt: "+a" }))).toEqual([]);
+		expect(
+			threadExcerpt(new ThreadBuilder({ cached_excerpt: "+a" }).build()),
+		).toEqual([]);
 	});
 
 	it("holds a current-file comment's lines as plain code", () => {
-		const thread = aThread({
-			cached_excerpt: "- item",
-			content_pin: {
-				file_path: "list.md",
-				block: "- item",
-				ordinal: 0,
-				start_line: 4,
-				end_line: 4,
-			},
-		});
+		const thread = new ThreadBuilder({ cached_excerpt: "- item" })
+			.pinnedTo({ file_path: "list.md", block: "- item", start_line: 4 })
+			.build();
 
 		expect(threadExcerpt(thread)).toMatchObject([
 			{ kind: "plain", content: "- item", number: 4 },

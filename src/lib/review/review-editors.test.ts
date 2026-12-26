@@ -4,7 +4,8 @@ import {
 	aReviewId,
 	aThreadId,
 } from "../../__tests__/helpers/review-ids.js";
-import { aReply, aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
+import { aReply } from "../../__tests__/helpers/thread-fixture.js";
 import type { FileLines } from "../command-replies.js";
 import type {
 	ReviewComposerSession,
@@ -222,11 +223,11 @@ describe("review editor store", () => {
 			aThreadId("thread-1"),
 		);
 		session.editReply(aReplyId("reply-1"), "unfinished reply edit");
-		const thread = aThread({
+		const thread = new ThreadBuilder({
 			id: aThreadId("thread-1"),
 			review_id: aReviewId("review-a"),
 			replies: [aReply({ id: aReplyId("reply-1") })],
-		});
+		}).build();
 
 		store.reconcile({
 			reviewId: aReviewId("review-a"),

@@ -17,7 +17,7 @@ import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { renamedFrom } from "../../__tests__/helpers/shown-changed-files.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 
 let host: RepoViewHost;
 
@@ -174,17 +174,13 @@ describe("a file's diff in the rebase preview", () => {
 		new StoredReviews(host).seed("/repo", {
 			review: aReview({ thread_count: 1 }),
 			threads: [
-				aThread({
-					text: "why this line",
-					anchor: {
+				new ThreadBuilder({ text: "why this line" })
+					.onLines({
 						commit_oid: OLDEST.oid,
 						file_path: "second.txt",
-						source: "Diff",
-						side: "New",
 						start_line: 1,
-						end_line: 1,
-					},
-				}),
+					})
+					.build(),
 			],
 			commits: [],
 		});

@@ -34,7 +34,7 @@ import {
 	showDiff,
 } from "../../__tests__/helpers/shown-diff.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { FileDiff, Thread } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import { pathKey } from "../../lib/files/file-status.js";
@@ -72,16 +72,18 @@ describe("DiffPanel hunk navigation", () => {
 	} as const;
 
 	it("shows overlapping threads together and folds each independently", async () => {
-		const first = aThread({
+		const first = new ThreadBuilder({
 			id: aThreadId("range-one"),
-			anchor: { ...overlappingAnchor, side: "Old" },
 			text: "First range note",
-		});
-		const second = aThread({
+		})
+			.onLines({ ...overlappingAnchor, side: "Old" })
+			.build();
+		const second = new ThreadBuilder({
 			id: aThreadId("range-two"),
-			anchor: overlappingAnchor,
 			text: "Second range note",
-		});
+		})
+			.onLines(overlappingAnchor)
+			.build();
 		const { ready } = renderNav([first, second]);
 		await ready;
 
@@ -116,16 +118,18 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("jumps to the first line and opens the requested overlapping thread", async () => {
-		const before = aThread({
+		const before = new ThreadBuilder({
 			id: aThreadId("range-one"),
 			state: "done",
-			anchor: { ...overlappingAnchor, side: "Old" },
-		});
-		const after = aThread({
+		})
+			.onLines({ ...overlappingAnchor, side: "Old" })
+			.build();
+		const after = new ThreadBuilder({
 			id: aThreadId("range-two"),
 			state: "done",
-			anchor: overlappingAnchor,
-		});
+		})
+			.onLines(overlappingAnchor)
+			.build();
 		const { container, component, ready } = renderNav([before, after]);
 		await ready;
 
@@ -461,17 +465,13 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	it("scrolls to a thread drawn between the hunks when no hunk covers its line", async () => {
-		const between = aThread({
-			id: aThreadId("t-between"),
-			anchor: {
+		const between = new ThreadBuilder({ id: aThreadId("t-between") })
+			.onLines({
 				commit_oid: "abc123",
 				file_path: "src/main.ts",
-				source: "Diff",
-				side: "New",
 				start_line: 5,
-				end_line: 5,
-			},
-		});
+			})
+			.build();
 		const { container, component, ready } = renderNav([between]);
 		await ready;
 
@@ -484,17 +484,14 @@ describe("DiffPanel hunk navigation", () => {
 
 	it("scrolls the split list to a thread drawn between the hunks", async () => {
 		host.preferences.set("diff_layout_mode", "split");
-		const between = aThread({
-			id: aThreadId("t-between"),
-			anchor: {
+		const between = new ThreadBuilder({ id: aThreadId("t-between") })
+			.onLines({
 				commit_oid: "abc123",
 				file_path: "src/main.ts",
-				source: "Diff",
 				side: "Old",
 				start_line: 5,
-				end_line: 5,
-			},
-		});
+			})
+			.build();
 		const { container, component, ready } = renderNav([between]);
 		await ready;
 
@@ -534,18 +531,13 @@ describe("DiffPanel hunk navigation", () => {
 	});
 
 	describe("when a jump lands on a done thread", () => {
-		const done = aThread({
-			id: aThreadId("t-done"),
-			state: "done",
-			anchor: {
+		const done = new ThreadBuilder({ id: aThreadId("t-done"), state: "done" })
+			.onLines({
 				commit_oid: "abc123",
 				file_path: "src/main.ts",
-				source: "Diff",
-				side: "New",
 				start_line: 11,
-				end_line: 11,
-			},
-		});
+			})
+			.build();
 
 		async function renderJumpTarget(props: {
 			layout: "inline" | "split";

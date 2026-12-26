@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
-import { aThreadId } from "../../__tests__/helpers/review-ids.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
-import type { Anchor, ReviewSnapshots, Thread } from "../command-replies.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
+import type { ReviewSnapshots } from "../command-replies.js";
 import { buildTree } from "../files/build-tree.js";
 import {
 	buildCommentTallies,
@@ -12,83 +11,33 @@ import {
 	tallyInSubtree,
 } from "./comment-tallies.js";
 import { ALL_THREADS, type ReviewTally } from "./review-filter.js";
-
-const EMPTY_SNAPSHOTS: ReviewSnapshots = {
-	working_tree_snapshot: null,
-	index_snapshot: null,
-};
-
-function anchor(commitOid: string, filePath: string): Anchor {
-	return {
-		commit_oid: commitOid,
-		file_path: filePath,
-		source: "Diff",
-		side: "New",
-		start_line: 1,
-		end_line: 1,
-	};
-}
-
-function lineComment(
-	id: string,
-	at: Anchor,
-	state: Thread["state"] = "open",
-): Thread {
-	return aThread({
-		id: aThreadId(id),
-		text: `comment ${id}`,
-		state,
-		anchor: at,
-	});
-}
-
-function commitNote(id: string, commitOid: string): Thread {
-	return aThread({
-		id: aThreadId(id),
-		text: `note ${id}`,
-		commit_oid: commitOid,
-	});
-}
-
-function currentFileComment(
-	id: string,
-	filePath: string,
-	state: Thread["state"] = "open",
-): Thread {
-	return aThread({
-		id: aThreadId(id),
-		text: `pin ${id}`,
-		state,
-		content_pin: {
-			file_path: filePath,
-			block: "code",
-			ordinal: 0,
-			start_line: 1,
-			end_line: 1,
-		},
-	});
-}
+import { NO_SNAPSHOTS } from "./review-store-read.js";
 
 describe("commitOidForComment", () => {
 	it("returns the anchor's commit oid for a line comment", () => {
-		expect(commitOidForComment(lineComment("c1", anchor("abc", "a.ts")))).toBe(
-			"abc",
-		);
+		expect(
+			commitOidForComment(
+				new ThreadBuilder()
+					.onLines({ commit_oid: "abc", file_path: "a.ts" })
+					.build(),
+			),
+		).toBe("abc");
 	});
 
 	it("returns the top-level commit oid for a note", () => {
-		expect(commitOidForComment(commitNote("n1", "def"))).toBe("def");
+		expect(
+			commitOidForComment(new ThreadBuilder({ commit_oid: "def" }).build()),
+		).toBe("def");
 	});
 
 	it("returns null for a note with no commit oid", () => {
-		const note = aThread({ id: aThreadId("n2"), text: "orphan note" });
-		expect(commitOidForComment(note)).toBeNull();
+		expect(commitOidForComment(new ThreadBuilder().build())).toBeNull();
 	});
 });
 
 describe(buildCommentTallies, () => {
 	it("counts nothing without comments", () => {
-		const tallies = buildCommentTallies([], EMPTY_SNAPSHOTS, ALL_THREADS);
+		const tallies = buildCommentTallies([], NO_SNAPSHOTS, ALL_THREADS);
 
 		expect(tallies).toEqual({
 			byCommit: new Map(),
@@ -100,8 +49,13 @@ describe(buildCommentTallies, () => {
 
 	it("counts nothing while every thread is hidden", () => {
 		const tallies = buildCommentTallies(
-			[lineComment("c1", anchor("abc", "a.ts")), commitNote("n1", "abc")],
-			EMPTY_SNAPSHOTS,
+			[
+				new ThreadBuilder()
+					.onLines({ commit_oid: "abc", file_path: "a.ts" })
+					.build(),
+				new ThreadBuilder({ commit_oid: "abc" }).build(),
+			],
+			NO_SNAPSHOTS,
 			"none",
 		);
 
@@ -110,8 +64,12 @@ describe(buildCommentTallies, () => {
 
 	it("counts a line comment under its commit and its file", () => {
 		const { byCommit, byFile } = buildCommentTallies(
-			[lineComment("c1", anchor("abc", "a.ts"))],
-			EMPTY_SNAPSHOTS,
+			[
+				new ThreadBuilder()
+					.onLines({ commit_oid: "abc", file_path: "a.ts" })
+					.build(),
+			],
+			NO_SNAPSHOTS,
 			ALL_THREADS,
 		);
 
@@ -123,8 +81,8 @@ describe(buildCommentTallies, () => {
 
 	it("counts a note under its commit and no file", () => {
 		const { byCommit, byFile } = buildCommentTallies(
-			[commitNote("n1", "abc")],
-			EMPTY_SNAPSHOTS,
+			[new ThreadBuilder({ commit_oid: "abc" }).build()],
+			NO_SNAPSHOTS,
 			ALL_THREADS,
 		);
 
@@ -135,11 +93,15 @@ describe(buildCommentTallies, () => {
 	it("counts a commit's files and its notes together", () => {
 		const { byCommit, byFile } = buildCommentTallies(
 			[
-				lineComment("c1", anchor("abc", "a.ts")),
-				lineComment("c2", anchor("abc", "a.ts")),
-				commitNote("n1", "abc"),
+				new ThreadBuilder()
+					.onLines({ commit_oid: "abc", file_path: "a.ts" })
+					.build(),
+				new ThreadBuilder()
+					.onLines({ commit_oid: "abc", file_path: "a.ts" })
+					.build(),
+				new ThreadBuilder({ commit_oid: "abc" }).build(),
 			],
-			EMPTY_SNAPSHOTS,
+			NO_SNAPSHOTS,
 			ALL_THREADS,
 		);
 
@@ -152,11 +114,17 @@ describe(buildCommentTallies, () => {
 	it("counts each state apart", () => {
 		const { byCommit, byFile } = buildCommentTallies(
 			[
-				lineComment("c1", anchor("abc", "mixed.ts"), "addressed"),
-				lineComment("c2", anchor("abc", "mixed.ts"), "open"),
-				lineComment("c3", anchor("abc", "addressed.ts"), "addressed"),
+				new ThreadBuilder({ state: "addressed" })
+					.onLines({ commit_oid: "abc", file_path: "mixed.ts" })
+					.build(),
+				new ThreadBuilder({ state: "open" })
+					.onLines({ commit_oid: "abc", file_path: "mixed.ts" })
+					.build(),
+				new ThreadBuilder({ state: "addressed" })
+					.onLines({ commit_oid: "abc", file_path: "addressed.ts" })
+					.build(),
 			],
-			EMPTY_SNAPSHOTS,
+			NO_SNAPSHOTS,
 			ALL_THREADS,
 		);
 
@@ -172,10 +140,14 @@ describe(buildCommentTallies, () => {
 	it("leaves resolved threads out while every thread shows", () => {
 		const { byCommit } = buildCommentTallies(
 			[
-				lineComment("c1", anchor("abc", "a.ts")),
-				lineComment("c2", anchor("abc", "a.ts"), "done"),
+				new ThreadBuilder()
+					.onLines({ commit_oid: "abc", file_path: "a.ts" })
+					.build(),
+				new ThreadBuilder({ state: "done" })
+					.onLines({ commit_oid: "abc", file_path: "a.ts" })
+					.build(),
 			],
-			EMPTY_SNAPSHOTS,
+			NO_SNAPSHOTS,
 			ALL_THREADS,
 		);
 
@@ -185,10 +157,14 @@ describe(buildCommentTallies, () => {
 	it("counts the states a filter shows, resolved ones too", () => {
 		const { byCommit, byFile } = buildCommentTallies(
 			[
-				lineComment("c1", anchor("abc", "a.ts")),
-				lineComment("c2", anchor("abc", "a.ts"), "done"),
+				new ThreadBuilder()
+					.onLines({ commit_oid: "abc", file_path: "a.ts" })
+					.build(),
+				new ThreadBuilder({ state: "done" })
+					.onLines({ commit_oid: "abc", file_path: "a.ts" })
+					.build(),
 			],
-			EMPTY_SNAPSHOTS,
+			NO_SNAPSHOTS,
 			{ states: ["done"], stale: true },
 		);
 
@@ -207,9 +183,15 @@ describe(buildCommentTallies, () => {
 		it("counts those of the working tree and the index in one row", () => {
 			const { byCommit, uncommitted } = buildCommentTallies(
 				[
-					lineComment("c1", anchor("wt", "a.ts")),
-					lineComment("c2", anchor("idx", "b.ts"), "addressed"),
-					lineComment("c3", anchor("abc", "c.ts")),
+					new ThreadBuilder()
+						.onLines({ commit_oid: "wt", file_path: "a.ts" })
+						.build(),
+					new ThreadBuilder({ state: "addressed" })
+						.onLines({ commit_oid: "idx", file_path: "b.ts" })
+						.build(),
+					new ThreadBuilder()
+						.onLines({ commit_oid: "abc", file_path: "c.ts" })
+						.build(),
 				],
 				snapshots,
 				ALL_THREADS,
@@ -227,7 +209,11 @@ describe(buildCommentTallies, () => {
 
 		it("counts none there when every comment is on a commit", () => {
 			const { uncommitted } = buildCommentTallies(
-				[lineComment("c1", anchor("abc", "a.ts"))],
+				[
+					new ThreadBuilder()
+						.onLines({ commit_oid: "abc", file_path: "a.ts" })
+						.build(),
+				],
 				snapshots,
 				ALL_THREADS,
 			);
@@ -240,11 +226,17 @@ describe(buildCommentTallies, () => {
 		it("counts it under the file, each state apart", () => {
 			const { byCurrentFile } = buildCommentTallies(
 				[
-					currentFileComment("a", "src/mixed.ts", "open"),
-					currentFileComment("b", "src/mixed.ts", "addressed"),
-					currentFileComment("c", "src/addressed.ts", "addressed"),
+					new ThreadBuilder({ state: "open" })
+						.pinnedTo({ file_path: "src/mixed.ts" })
+						.build(),
+					new ThreadBuilder({ state: "addressed" })
+						.pinnedTo({ file_path: "src/mixed.ts" })
+						.build(),
+					new ThreadBuilder({ state: "addressed" })
+						.pinnedTo({ file_path: "src/addressed.ts" })
+						.build(),
 				],
-				EMPTY_SNAPSHOTS,
+				NO_SNAPSHOTS,
 				ALL_THREADS,
 			);
 
@@ -258,8 +250,12 @@ describe(buildCommentTallies, () => {
 
 		it("leaves out a file whose threads are all resolved", () => {
 			const { byCurrentFile } = buildCommentTallies(
-				[currentFileComment("done", "a.ts", "done")],
-				EMPTY_SNAPSHOTS,
+				[
+					new ThreadBuilder({ state: "done" })
+						.pinnedTo({ file_path: "a.ts" })
+						.build(),
+				],
+				NO_SNAPSHOTS,
 				ALL_THREADS,
 			);
 
@@ -268,8 +264,13 @@ describe(buildCommentTallies, () => {
 
 		it("counts no comment left on a commit", () => {
 			const { byCurrentFile } = buildCommentTallies(
-				[lineComment("x", anchor("abc", "src/a.ts")), commitNote("y", "abc")],
-				EMPTY_SNAPSHOTS,
+				[
+					new ThreadBuilder()
+						.onLines({ commit_oid: "abc", file_path: "src/a.ts" })
+						.build(),
+					new ThreadBuilder({ commit_oid: "abc" }).build(),
+				],
+				NO_SNAPSHOTS,
 				ALL_THREADS,
 			);
 
@@ -281,8 +282,12 @@ describe(buildCommentTallies, () => {
 describe(fileTalliesForOid, () => {
 	it("is empty without a commit", () => {
 		const { byFile } = buildCommentTallies(
-			[lineComment("c1", anchor("abc", "a.ts"))],
-			EMPTY_SNAPSHOTS,
+			[
+				new ThreadBuilder()
+					.onLines({ commit_oid: "abc", file_path: "a.ts" })
+					.build(),
+			],
+			NO_SNAPSHOTS,
 			ALL_THREADS,
 		);
 
@@ -292,11 +297,17 @@ describe(fileTalliesForOid, () => {
 	it("holds the files of one commit by path", () => {
 		const { byFile } = buildCommentTallies(
 			[
-				lineComment("c1", anchor("abc", "a.ts")),
-				lineComment("c2", anchor("abc", "dir/b.ts"), "addressed"),
-				lineComment("c3", anchor("xyz", "a.ts")),
+				new ThreadBuilder()
+					.onLines({ commit_oid: "abc", file_path: "a.ts" })
+					.build(),
+				new ThreadBuilder({ state: "addressed" })
+					.onLines({ commit_oid: "abc", file_path: "dir/b.ts" })
+					.build(),
+				new ThreadBuilder()
+					.onLines({ commit_oid: "xyz", file_path: "a.ts" })
+					.build(),
 			],
-			EMPTY_SNAPSHOTS,
+			NO_SNAPSHOTS,
 			ALL_THREADS,
 		);
 

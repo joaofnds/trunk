@@ -7,8 +7,7 @@ import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
-	aDoneComment,
-	aLineComment,
+	lineComment,
 	showThread,
 	threadCardProps,
 } from "../../__tests__/helpers/thread-card.js";
@@ -40,10 +39,12 @@ describe(ThreadCard, () => {
 	describe("the comment it starts with", () => {
 		it("draws the markup the backend made of it", () => {
 			const { container } = showThread(
-				aLineComment({
-					text: "**bold** body",
-					text_html: aMarkup("<p><strong>bold</strong> body</p>"),
-				}),
+				lineComment
+					.with({
+						text: "**bold** body",
+						text_html: aMarkup("<p><strong>bold</strong> body</p>"),
+					})
+					.build(),
 			);
 
 			expect(commentBody(container)?.innerHTML).toContain(
@@ -52,7 +53,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("lets the reader select its text and its code, but no line number", () => {
-			const { container } = showThread(aLineComment());
+			const { container } = showThread(lineComment.build());
 
 			expect(commentBody(container)).toHaveClass("select-text");
 			expect(
@@ -68,7 +69,9 @@ describe(ThreadCard, () => {
 
 			render(ThreadCard, {
 				props: threadCardProps(
-					aLineComment({ created_at: Date.UTC(2026, 9, 4, 11) / 1000 }),
+					lineComment
+						.with({ created_at: Date.UTC(2026, 9, 4, 11) / 1000 })
+						.build(),
 				),
 				context: clockContext(clock),
 			});
@@ -77,19 +80,21 @@ describe(ThreadCard, () => {
 		});
 
 		it("marks one the agent cannot read yet as pending", () => {
-			showThread(aLineComment({ pending: true, batch_held: true }));
+			showThread(lineComment.with({ pending: true, batch_held: true }).build());
 
 			expect(screen.getByText("Pending")).toBeInTheDocument();
 		});
 
 		it("marks one that was sent as nothing", () => {
-			showThread(aLineComment({ pending: false }));
+			showThread(lineComment.with({ pending: false }).build());
 
 			expect(screen.queryByText("Pending")).not.toBeInTheDocument();
 		});
 
 		it("dims in a dismissed thread", async () => {
-			const { container } = showThread(aDoneComment({ state: "dismissed" }));
+			const { container } = showThread(
+				lineComment.with({ state: "dismissed" }).build(),
+			);
 
 			await press("Expand thread");
 
@@ -97,7 +102,9 @@ describe(ThreadCard, () => {
 		});
 
 		it("stays strong in a done thread", async () => {
-			const { container } = showThread(aDoneComment());
+			const { container } = showThread(
+				lineComment.with({ state: "done" }).build(),
+			);
 
 			await press("Expand thread");
 
@@ -107,7 +114,7 @@ describe(ThreadCard, () => {
 		it.each(["Edit comment", "Delete comment"])(
 			"holds %s on its author's line",
 			(name) => {
-				showThread(aLineComment());
+				showThread(lineComment.build());
 
 				expect(
 					screen.getByRole("button", { name }).closest(THREAD_MESSAGE),
@@ -116,7 +123,7 @@ describe(ThreadCard, () => {
 		);
 
 		it("keeps its delete quiet until it is pointed at", () => {
-			showThread(aLineComment());
+			showThread(lineComment.build());
 
 			const remove = screen.getByRole("button", { name: "Delete comment" });
 			expect(remove).toHaveClass("text-text-subtle", "hover:text-danger");
@@ -126,14 +133,14 @@ describe(ThreadCard, () => {
 
 	describe("who wrote it", () => {
 		it("is you, drawn as yourself, from the window", () => {
-			showThread(aLineComment({ channel: "human" }));
+			showThread(lineComment.with({ channel: "human" }).build());
 
 			expect(screen.getByText("You")).toBeInTheDocument();
 			expect(getByTooltip(document.body, "You")).toBeInTheDocument();
 		});
 
 		it("is the agent, drawn as a prompt, from the command line", () => {
-			showThread(aLineComment({ channel: "agent" }));
+			showThread(lineComment.with({ channel: "agent" }).build());
 
 			expect(screen.getByText("Agent")).toBeInTheDocument();
 			expect(
@@ -143,7 +150,7 @@ describe(ThreadCard, () => {
 
 		it("draws your initials once the repository names you", () => {
 			render(ThreadCard, {
-				props: threadCardProps(aLineComment()),
+				props: threadCardProps(lineComment.build()),
 				context: clockContext().set(REVIEWER, { initials: "JF" }),
 			});
 
@@ -154,7 +161,7 @@ describe(ThreadCard, () => {
 	describe("editing it", () => {
 		it("saves from the keyboard", async () => {
 			const edits: [string, string][] = [];
-			showThread(aLineComment(), {
+			showThread(lineComment.build(), {
 				onedit: async (id, text) => {
 					edits.push([id, text]);
 					return true;
@@ -169,7 +176,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("closes once the save lands", async () => {
-			showThread(aLineComment(), { onedit: async () => true });
+			showThread(lineComment.build(), { onedit: async () => true });
 			await press("Edit comment");
 			await writeIn("Edit comment", "a sharper note");
 
@@ -181,7 +188,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("keeps the text when the save is refused", async () => {
-			showThread(aLineComment(), { onedit: async () => false });
+			showThread(lineComment.build(), { onedit: async () => false });
 			await press("Edit comment");
 			await writeIn("Edit comment", "keep this edit");
 
@@ -192,7 +199,7 @@ describe(ThreadCard, () => {
 
 		it("saves once while the first save is under way", async () => {
 			const edits: string[] = [];
-			showThread(aLineComment(), {
+			showThread(lineComment.build(), {
 				onedit: (_id, text) => {
 					edits.push(text);
 					return new Promise<boolean>(() => {});
@@ -209,7 +216,7 @@ describe(ThreadCard, () => {
 
 		it("leaves the comment as it was on Escape", async () => {
 			const edits: string[] = [];
-			showThread(aLineComment(), {
+			showThread(lineComment.build(), {
 				onedit: async (_id, text) => {
 					edits.push(text);
 					return true;
@@ -235,7 +242,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("asks in the card first", async () => {
-			showThread(aLineComment(), { ondelete });
+			showThread(lineComment.build(), { ondelete });
 
 			await press("Delete comment");
 
@@ -244,7 +251,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("deletes the thread once confirmed", async () => {
-			showThread(aLineComment(), { ondelete });
+			showThread(lineComment.build(), { ondelete });
 			await press("Delete comment");
 
 			await press("Delete");
@@ -253,7 +260,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("keeps the thread once cancelled", async () => {
-			showThread(aLineComment(), { ondelete });
+			showThread(lineComment.build(), { ondelete });
 			await press("Delete comment");
 
 			await press("Cancel");
@@ -263,7 +270,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("deletes at once where nothing is to be confirmed", async () => {
-			showThread(aLineComment(), { confirmDelete: false, ondelete });
+			showThread(lineComment.build(), { confirmDelete: false, ondelete });
 
 			await press("Delete comment");
 

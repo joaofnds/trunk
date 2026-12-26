@@ -4,8 +4,7 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
-	aDoneComment,
-	aLineComment,
+	lineComment,
 	linesTenAndEleven,
 	showThread,
 } from "../../__tests__/helpers/thread-card.js";
@@ -43,7 +42,7 @@ describe(ThreadCard, () => {
 	describe("folding", () => {
 		describe.each(["panel", "inline"] as const)("in the %s", (variant) => {
 			it("folds to its header", async () => {
-				showThread(aLineComment(), { variant });
+				showThread(lineComment.build(), { variant });
 
 				await press("Collapse thread");
 
@@ -53,7 +52,7 @@ describe(ThreadCard, () => {
 			it.each(["done", "dismissed"] as const)(
 				"starts a %s thread folded",
 				(state) => {
-					showThread(aDoneComment({ state }), { variant });
+					showThread(lineComment.with({ state }).build(), { variant });
 
 					expectFolded();
 				},
@@ -61,7 +60,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("folds from a press anywhere on its header", async () => {
-			showThread(aLineComment());
+			showThread(lineComment.build());
 
 			await fireEvent.click(headerBackground());
 
@@ -69,7 +68,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("opens from a press anywhere on its header", async () => {
-			showThread(aDoneComment());
+			showThread(lineComment.with({ state: "done" }).build());
 
 			await fireEvent.click(headerBackground());
 
@@ -80,7 +79,7 @@ describe(ThreadCard, () => {
 
 		it("stays open under a press on its header's actions", async () => {
 			host.accepts("set_thread_state");
-			showThread(aLineComment());
+			showThread(lineComment.build());
 
 			await press("Dismiss");
 
@@ -90,17 +89,17 @@ describe(ThreadCard, () => {
 		});
 
 		it("folds once the thread is settled", async () => {
-			const { rerender } = showThread(aLineComment());
+			const { rerender } = showThread(lineComment.build());
 
-			await rerender({ thread: aDoneComment() });
+			await rerender({ thread: lineComment.with({ state: "done" }).build() });
 
 			expectFolded();
 		});
 
 		it("folds with every card that shares its folds", async () => {
 			const folds = new ThreadFolds();
-			showThread(aLineComment(), { variant: "inline", folds });
-			showThread(aLineComment(), { variant: "inline", folds });
+			showThread(lineComment.build(), { variant: "inline", folds });
+			showThread(lineComment.build(), { variant: "inline", folds });
 			const [first] = screen.getAllByRole("button", {
 				name: "Collapse thread",
 			});
@@ -114,10 +113,10 @@ describe(ThreadCard, () => {
 
 		it("keeps a long excerpt open across a fold", async () => {
 			showThread(
-				aLineComment({
-					anchor: { ...linesTenAndEleven, start_line: 1, end_line: 11 },
-					cached_excerpt: "+line\n".repeat(11).trimEnd(),
-				}),
+				lineComment
+					.with({ cached_excerpt: "+line\n".repeat(11).trimEnd() })
+					.onLines({ ...linesTenAndEleven, start_line: 1, end_line: 11 })
+					.build(),
 			);
 			await press("Show 1 more line");
 
@@ -132,7 +131,11 @@ describe(ThreadCard, () => {
 
 	describe("what its header says", () => {
 		it("peeks at the comment's plain text while folded", () => {
-			showThread(aDoneComment({ text: "needs a `null` check\n\nhere" }));
+			showThread(
+				lineComment
+					.with({ state: "done", text: "needs a `null` check\n\nhere" })
+					.build(),
+			);
 
 			expect(screen.getByRole("banner")).toHaveTextContent(
 				"needs a null check here",
@@ -141,12 +144,15 @@ describe(ThreadCard, () => {
 
 		it("counts the replies while folded", () => {
 			showThread(
-				aDoneComment({
-					replies: [
-						aReply({ id: aReplyId("r1") }),
-						aReply({ id: aReplyId("r2") }),
-					],
-				}),
+				lineComment
+					.with({
+						state: "done",
+						replies: [
+							aReply({ id: aReplyId("r1") }),
+							aReply({ id: aReplyId("r2") }),
+						],
+					})
+					.build(),
 			);
 
 			expect(screen.getByRole("banner")).toHaveTextContent("2 replies");
@@ -162,7 +168,7 @@ describe(ThreadCard, () => {
 		};
 
 		it("sums up the latest state change while open", () => {
-			showThread(aLineComment(claimedTwice));
+			showThread(lineComment.with(claimedTwice).build());
 
 			expect(screen.getByRole("banner")).toHaveTextContent(
 				/Agent marked addressed · /,
@@ -170,7 +176,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("sums up the latest state change in place of the replies while folded", () => {
-			showThread(aDoneComment(claimedTwice));
+			showThread(lineComment.with({ ...claimedTwice, state: "done" }).build());
 
 			const header = screen.getByRole("banner");
 			expect(header).toHaveTextContent(/Agent marked addressed · /);

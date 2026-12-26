@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import {
 	ALL_THREADS,
 	badgeFor,
@@ -24,15 +24,27 @@ function preset(id: (typeof THREAD_PRESETS)[number]["id"]): ReviewFilter {
 }
 
 describe("review filter projection", () => {
-	const open = aThread({ id: aThreadId("open"), state: "open" });
-	const addressed = aThread({ id: aThreadId("addressed"), state: "addressed" });
-	const done = aThread({ id: aThreadId("done"), state: "done" });
-	const dismissed = aThread({ id: aThreadId("dismissed"), state: "dismissed" });
-	const staleDone = aThread({
+	const open = new ThreadBuilder({
+		id: aThreadId("open"),
+		state: "open",
+	}).build();
+	const addressed = new ThreadBuilder({
+		id: aThreadId("addressed"),
+		state: "addressed",
+	}).build();
+	const done = new ThreadBuilder({
+		id: aThreadId("done"),
+		state: "done",
+	}).build();
+	const dismissed = new ThreadBuilder({
+		id: aThreadId("dismissed"),
+		state: "dismissed",
+	}).build();
+	const staleDone = new ThreadBuilder({
 		id: aThreadId("stale"),
 		state: "done",
 		stale: true,
-	});
+	}).build();
 	const threads = [open, addressed, done, dismissed, staleDone];
 
 	it("draws several threads in the tone of the most urgent, whatever their order", () => {
@@ -128,10 +140,10 @@ describe("presetOf", () => {
 
 describe("tallyBadgeThreads", () => {
 	const threads = [
-		aThread({ id: aThreadId("o1"), state: "open" }),
-		aThread({ id: aThreadId("o2"), state: "open" }),
-		aThread({ id: aThreadId("a1"), state: "addressed" }),
-		aThread({ id: aThreadId("d1"), state: "done" }),
+		new ThreadBuilder({ id: aThreadId("o1"), state: "open" }).build(),
+		new ThreadBuilder({ id: aThreadId("o2"), state: "open" }).build(),
+		new ThreadBuilder({ id: aThreadId("a1"), state: "addressed" }).build(),
+		new ThreadBuilder({ id: aThreadId("d1"), state: "done" }).build(),
 	];
 
 	it("counts the unresolved threads by state while every thread shows", () => {

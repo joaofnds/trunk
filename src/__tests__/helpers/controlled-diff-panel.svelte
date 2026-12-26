@@ -8,7 +8,7 @@ import { displayPath } from "../../lib/files/file-status.js";
 import { diffComposerTarget } from "../../lib/review/review-composer.svelte.js";
 import { loadWith } from "./diff-load.js";
 import { aThreadId } from "./review-ids.js";
-import { aThread } from "./thread-fixture.js";
+import { ThreadBuilder } from "./thread-builder.js";
 
 type DiffPanelProps = ComponentProps<typeof DiffPanel>;
 type AppOwned =
@@ -62,7 +62,11 @@ function handleContentModeChange(mode: ContentMode) {
 }
 
 export function scrollToLine(line: number, side: Side) {
-	jumpToThread(aThread({ id: aThreadId("undrawn") }), line, side);
+	jumpToThread(
+		new ThreadBuilder({ id: aThreadId("undrawn") }).build(),
+		line,
+		side,
+	);
 }
 
 export function jumpToThread(thread: Thread, line: number, side: Side) {

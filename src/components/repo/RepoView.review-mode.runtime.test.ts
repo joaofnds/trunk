@@ -8,7 +8,7 @@ import {
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import {
 	ACTIVE,
 	OTHER,
@@ -229,7 +229,11 @@ describe("RepoView commit notes", () => {
 		new StoredReviews(host).seed("/repo", {
 			review: aReview({ thread_count: 1 }),
 			threads: [
-				aThread({ text: "done note", commit_oid: "first", state: "done" }),
+				new ThreadBuilder({
+					text: "done note",
+					commit_oid: "first",
+					state: "done",
+				}).build(),
 			],
 			commits: [],
 		});

@@ -9,12 +9,11 @@ import type {
 } from "../../lib/command-replies.js";
 import type { TrunkError } from "../../lib/invoke.js";
 import { NO_SNAPSHOTS } from "../../lib/review/review-store-read.js";
-import { aMarkup } from "./markup.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 import { aReview } from "./review-fixture.js";
 import { aReviewId, aThreadId } from "./review-ids.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
-import { aThread } from "./thread-fixture.js";
+import { ThreadBuilder } from "./thread-builder.js";
 
 export interface StoredReview {
 	readonly review: Review;
@@ -156,12 +155,10 @@ function storedReview(
 }
 
 function threadOf(state: "open" | "done"): Thread {
-	return aThread({
+	return new ThreadBuilder({
 		id: aThreadId(`thread-${state}`),
 		text: `${state} thread`,
-		text_html: aMarkup(`${state} thread`),
 		commit_oid: "commit-1",
 		state,
-		allowed_transitions: state === "open" ? ["done", "dismissed"] : ["open"],
-	});
+	}).build();
 }

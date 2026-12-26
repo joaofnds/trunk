@@ -21,7 +21,7 @@ import { aReviewId, aThreadId } from "./review-ids.js";
 import { reviewPanelProps } from "./review-props.js";
 import { aSessionCommit } from "./session-commit-fixture.js";
 import { StoredReviews } from "./stored-reviews.js";
-import { aThread } from "./thread-fixture.js";
+import { ThreadBuilder } from "./thread-builder.js";
 
 export const COMMIT_A = "a".repeat(40);
 export const COMMIT_B = "b".repeat(40);
@@ -42,19 +42,18 @@ export function lineThread(
 	text: string,
 	commitOid = COMMIT_A,
 ): Thread {
-	return aThread({
+	return new ThreadBuilder({
 		id: aThreadId(id),
 		text,
-		anchor: {
+		cached_excerpt: "const x = 1;",
+	})
+		.onLines({
 			commit_oid: commitOid,
 			file_path: "src/main.ts",
-			source: "Diff",
-			side: "New",
 			start_line: 10,
 			end_line: 12,
-		},
-		cached_excerpt: "const x = 1;",
-	});
+		})
+		.build();
 }
 
 export function commitThread(
@@ -62,22 +61,25 @@ export function commitThread(
 	text: string,
 	commitOid = COMMIT_A,
 ): Thread {
-	return aThread({ id: aThreadId(id), text, commit_oid: commitOid });
+	return new ThreadBuilder({
+		id: aThreadId(id),
+		text,
+		commit_oid: commitOid,
+	}).build();
 }
 
 export function currentFileThread(id: string, text: string): Thread {
-	return aThread({
+	return new ThreadBuilder({
 		id: aThreadId(id),
 		text,
-		content_pin: {
+		cached_excerpt: "const answer = 42;",
+	})
+		.pinnedTo({
 			file_path: "src/untouched.ts",
 			block: "const answer = 42;",
-			ordinal: 0,
 			start_line: 4,
-			end_line: 4,
-		},
-		cached_excerpt: "const answer = 42;",
-	});
+		})
+		.build();
 }
 
 export function done(thread: Thread): Thread {

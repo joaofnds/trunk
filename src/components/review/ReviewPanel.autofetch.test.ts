@@ -9,10 +9,7 @@ import { reviewPanelProps } from "../../__tests__/helpers/review-props.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
-import {
-	aPinnedThread,
-	aThread,
-} from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import type { CommentResolution, Review } from "../../lib/command-replies.js";
@@ -21,28 +18,19 @@ import { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { realScheduler } from "../../lib/scheduler.js";
 import ReviewPanel from "./ReviewPanel.svelte";
 
-const anchor = aThread({
+const anchor = new ThreadBuilder({
 	id: aThreadId("anchor"),
 	text: "anchored comment",
 	stale: true,
 	commit_oid: "anchor-oid",
-	anchor: {
-		commit_oid: "anchor-oid",
-		file_path: "file.txt",
-		source: "Diff",
-		side: "New",
-		start_line: 1,
-		end_line: 1,
-	},
-});
+})
+	.onLines({ commit_oid: "anchor-oid", file_path: "file.txt", start_line: 1 })
+	.build();
 const pin = {
-	...aPinnedThread({
-		id: "pin",
-		filePath: "local.txt",
-		startLine: 1,
-		endLine: 1,
-		resolvedStartLine: null,
-	}),
+	...new ThreadBuilder({ id: aThreadId("pin") })
+		.pinnedTo({ file_path: "local.txt", start_line: 1 })
+		.with({ resolved_start_line: null })
+		.build(),
 	stale: true,
 };
 const review: Review = {

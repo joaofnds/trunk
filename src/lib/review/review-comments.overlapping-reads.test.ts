@@ -19,12 +19,17 @@ import {
 	reviewsRead,
 	type StoredReview,
 } from "../../__tests__/helpers/stored-reviews.js";
-import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { ReviewComments } from "./review-comments.svelte.js";
 
 const third: StoredReview = {
 	review: { ...other, id: aReviewId("REVIEW03"), title: "Third pass" },
-	threads: [aThread({ id: aThreadId("c3"), review_id: aReviewId("REVIEW03") })],
+	threads: [
+		new ThreadBuilder({
+			id: aThreadId("c3"),
+			review_id: aReviewId("REVIEW03"),
+		}).build(),
+	],
 	commits: otherCommits,
 };
 
@@ -53,7 +58,7 @@ describe(ReviewComments, () => {
 	describe("a burst of picks", () => {
 		const archives = Array.from({ length: 8 }, (_, i) => ({
 			review: { ...other, id: aReviewId(`archive-${i}`) },
-			threads: [aThread({ id: aThreadId(`thread-${i}`) })],
+			threads: [new ThreadBuilder({ id: aThreadId(`thread-${i}`) }).build()],
 			commits: [],
 		}));
 

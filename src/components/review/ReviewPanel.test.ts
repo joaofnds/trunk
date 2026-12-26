@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { makeRef } from "../../__tests__/helpers/factories.js";
+import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	COMMIT_A,
 	COMMIT_B,
@@ -15,7 +16,7 @@ import {
 } from "../../__tests__/helpers/review-panel-host.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
-import { aLineThread } from "../../__tests__/helpers/thread-fixture.js";
+import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { COMMENT_BODY } from "../../__tests__/helpers/thread-parts.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
 
@@ -256,11 +257,13 @@ describe("comments on a file as it is now", () => {
 describe("the files of a commit", () => {
 	it("head their threads with their path, which opens the topmost one", async () => {
 		const jumps: string[] = [];
-		const topmost = aLineThread({
-			commitOid: COMMIT_A,
-			filePath: "src/main.ts",
-			line: 2,
-		});
+		const topmost = new ThreadBuilder({ id: aThreadId("topmost") })
+			.onLines({
+				commit_oid: COMMIT_A,
+				file_path: "src/main.ts",
+				start_line: 2,
+			})
+			.build();
 		host.holds({ threads: [lineThread("later", "later"), topmost] });
 		await host.open({ onJump: ({ id }) => jumps.push(id) });
 		const heading = screen.getByRole("button", { name: "Open src/main.ts" });
