@@ -1,38 +1,14 @@
-use crate::anchor::{Anchor, FileLines, Side, Source};
 use crate::channel::Channel;
 use crate::contents::StoredReviews;
-use crate::delivery::Delivery;
 use crate::reviewdb::ids::ThreadId;
+use crate::reviewdb::tests::fixtures::comments::submission;
 use crate::reviewdb::tests::fixtures::stored::shown_threads;
-use crate::reviewdb::threads::NewThread;
 use crate::reviewdb::{self, Store, history::StateChange};
 use crate::submission::submit;
-use crate::target::{Scope, Target};
 use crate::test_context::TestContext;
 use crate::thread_state::ThreadState;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::Code;
-
-fn submission() -> NewThread {
-    NewThread {
-        text: "a comment".to_string(),
-        target: Target::Diff {
-            anchor: Anchor {
-                commit_oid: CommitId::repeating('a'),
-                lines: FileLines {
-                    file_path: "src/lib/foo.rs".to_string(),
-                    source: Source::Diff,
-                    side: Side::New,
-                    start_line: 12,
-                    end_line: 34,
-                },
-            },
-            scope: Scope::Lines,
-        },
-        cached_excerpt: Some("let x = 1;".to_string()),
-        delivery: Delivery::Send,
-    }
-}
 
 fn history(store: &Store, thread: &ThreadId) -> Vec<StateChange> {
     store
@@ -46,7 +22,7 @@ fn setup() -> (TestContext, Store, std::path::PathBuf, ThreadId) {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let thread = submit(&store, &canonical, submission(), 1_000).unwrap();
+    let thread = submit(&store, &canonical, submission("a comment"), 1_000).unwrap();
     (ctx, store, canonical, thread)
 }
 

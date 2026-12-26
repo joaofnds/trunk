@@ -4,9 +4,9 @@ use crate::target::Target;
 use trunk_git::commit_id::CommitId;
 
 use crate::reviewdb::tests::fixtures::anchored_threads::SWEEP_NOW;
-use crate::reviewdb::tests::fixtures::comments::submission;
 use crate::reviewdb::tests::fixtures::objects;
 use crate::reviewdb::tests::fixtures::review_repo::{NO_PINS, ReviewRepo};
+use crate::test_review::Comment;
 
 #[test]
 fn a_pin_survives_supersession_while_a_thread_anchors_to_it() {
@@ -163,10 +163,9 @@ mod when_the_commit_is_not_a_snapshot {
     #[test]
     fn a_note_on_the_whole_commit_pins_nothing() {
         let repo = ReviewRepo::new();
-        let mut note = submission("a note on the commit itself");
-        note.target = Target::Commit(head(&repo));
+        let note = Comment::saying("a note").on(Target::Commit(head(&repo)));
 
-        submit(&repo.store, &repo.canonical, note, 1_000).unwrap();
+        submit(&repo.store, &repo.canonical, note.into(), 1_000).unwrap();
 
         assert_eq!(repo.pins(), NO_PINS);
     }

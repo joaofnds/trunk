@@ -1,12 +1,12 @@
 use crate::content_pin::{ContentPin, Selection};
 use crate::delivery::Delivery;
 use crate::reviewdb::tests::fixtures::stored::shown_threads;
-use crate::reviewdb::threads::NewThread;
 use crate::submission::{CurrentFileComment, submit, submit_on_current_file};
 use crate::target::{Scope, Target};
 
 use crate::reviewdb::tests::fixtures::review_repo::ReviewRepo;
 use crate::test_context::TestContext;
+use crate::test_review::Comment;
 
 fn only_pin(repo: &ReviewRepo) -> ContentPin {
     let thread = repo.only_thread();
@@ -23,17 +23,12 @@ fn a_current_file_thread_stores_its_pinned_block_and_ordinal() {
         start_line: 7,
         end_line: 7,
     };
-    let thread = NewThread {
-        text: "pin this".into(),
-        target: Target::CurrentFile {
-            pin: pin.clone(),
-            scope: Scope::Lines,
-        },
-        cached_excerpt: Some("fn main() {}".into()),
-        delivery: Delivery::Send,
-    };
+    let comment = Comment::saying("pin this").on(Target::CurrentFile {
+        pin: pin.clone(),
+        scope: Scope::Lines,
+    });
 
-    submit(&repo.store, &repo.canonical, thread, 1_000).unwrap();
+    submit(&repo.store, &repo.canonical, comment.into(), 1_000).unwrap();
 
     let threads = shown_threads(&repo.store, &repo.canonical);
     assert_eq!(threads[0].thread.target.content_pin(), Some(&pin));

@@ -3,8 +3,9 @@ use trunk_review::anchor::Anchor;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::{self, reviews, threads};
+use trunk_review::test_review::{Comment, lines_of};
 
-use crate::cli::fixtures::comments::{add_comment, comment, lines_of};
+use crate::cli::fixtures::comments::add_comment;
 use crate::common::context::TestContext;
 
 pub(crate) fn repo_with_one_file() -> TestContext {
@@ -45,7 +46,7 @@ pub(crate) fn seed_reviews(ctx: &TestContext) -> (ReviewId, ReviewId) {
     };
     let unsent = titled("draft in progress", 100);
     let published = titled("ready for reading", 200);
-    add_comment(ctx, &published, comment("a note"), 300);
+    add_comment(ctx, &published, Comment::saying("a note"), 300);
 
     (unsent, published)
 }

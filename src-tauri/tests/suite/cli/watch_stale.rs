@@ -2,13 +2,14 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::test_repo::{RemoteCommit, git};
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
-use trunk_review::reviewdb::threads::{self, NewThread};
+use trunk_review::reviewdb::threads;
 use trunk_review::reviewdb::{self, stale};
 use trunk_review::snapshot::SnapshotKind;
 use trunk_review::snapshot_pins;
+use trunk_review::test_review::Comment;
 use trunk_review::thread_state::ThreadState;
 
-use crate::cli::fixtures::comments::{add_comment, comment_on, lines_of, on_lines_in};
+use crate::cli::fixtures::comments::add_comment;
 use crate::cli::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 use crate::cli::fixtures::watch_child::WatchChild;
 use crate::common::context::TestContext;
@@ -22,13 +23,9 @@ fn a_published_thread_on_uncommitted_work(ctx: &TestContext) -> (ReviewId, Commi
     add_comment(
         ctx,
         &published,
-        NewThread {
-            cached_excerpt: Some("edited".to_string()),
-            ..comment_on(
-                "this uncommitted line is wrong",
-                on_lines_in(snapshot, lines_of("a.txt", 1..=1)),
-            )
-        },
+        Comment::saying("this uncommitted line is wrong")
+            .on_lines_in(snapshot, "a.txt", 1..=1)
+            .quoting("edited"),
         600,
     );
 
@@ -112,8 +109,8 @@ mod after_the_commented_commit_is_rewritten {
     use super::*;
 
     fn comment_on_the_fourth_line(ctx: &TestContext, review: &ReviewId) -> ThreadId {
-        let fourth_line = on_lines_in(head_of(ctx), lines_of("a.txt", 4..=4));
-        add_comment(ctx, review, comment_on("why four?", fourth_line), 400)
+        let why_four = Comment::saying("why four?").on_lines_in(head_of(ctx), "a.txt", 4..=4);
+        add_comment(ctx, review, why_four, 400)
     }
 
     fn head_of(ctx: &TestContext) -> CommitId {

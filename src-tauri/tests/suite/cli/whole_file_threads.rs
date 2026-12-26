@@ -1,44 +1,30 @@
 use trunk_git::commit_id::CommitId;
-use trunk_review::delivery::Delivery;
+use trunk_review::anchor::{Anchor, FileLines, Source};
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
-use trunk_review::reviewdb::{self, threads};
 use trunk_review::target::{Scope, Target};
+use trunk_review::test_review::{Comment, lines_of};
 
 use crate::cli::fixtures::binary::review_cli;
+use crate::cli::fixtures::comments::add_comment;
 use crate::cli::fixtures::store::seed_reviews;
 use crate::cli::fixtures::threads::seed_whole_file_thread;
 use crate::common::context::TestContext;
 
 fn seed_anchored_whole_file_thread(ctx: &TestContext, review: &ReviewId) -> ThreadId {
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-
-    store
-        .write(|tx| {
-            threads::insert(
-                tx,
-                review,
-                threads::NewThread {
-                    text: "split this file up".to_string(),
-                    target: Target::Diff {
-                        anchor: trunk_review::anchor::Anchor {
-                            commit_oid: CommitId::repeating('a'),
-                            lines: trunk_review::anchor::FileLines {
-                                file_path: "a.txt".to_string(),
-                                source: trunk_review::anchor::Source::FullFile,
-                                side: trunk_review::anchor::Side::New,
-                                start_line: 1,
-                                end_line: 3,
-                            },
-                        },
-                        scope: Scope::WholeFile,
-                    },
-                    cached_excerpt: Some("EXCERPT_TOKEN".to_string()),
-                    delivery: Delivery::Send,
+    let comment = Comment::saying("split this file up")
+        .on(Target::Diff {
+            anchor: Anchor {
+                commit_oid: CommitId::repeating('a'),
+                lines: FileLines {
+                    source: Source::FullFile,
+                    ..lines_of("a.txt", 1..=3)
                 },
-                500,
-            )
+            },
+            scope: Scope::WholeFile,
         })
-        .unwrap()
+        .quoting("EXCERPT_TOKEN");
+
+    add_comment(ctx, review, comment, 500)
 }
 
 #[test]

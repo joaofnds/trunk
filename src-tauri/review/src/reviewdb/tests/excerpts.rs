@@ -1,11 +1,11 @@
 use crate::reviewdb;
 use crate::reviewdb::tests::fixtures::stored::shown_threads;
-use crate::reviewdb::threads::NewThread;
 use crate::submission::submit;
 use crate::target::Scope;
 
-use crate::reviewdb::tests::fixtures::comments::{full_file_submission, submission};
+use crate::reviewdb::tests::fixtures::comments::full_file_submission;
 use crate::test_context::TestContext;
+use crate::test_review::Comment;
 
 /// Captures before 2026-10-06 kept libgit2's newline on every diff line and
 /// joined them with another, so a stored excerpt holds an empty line after each.
@@ -14,11 +14,10 @@ fn a_listed_diff_excerpt_holds_no_empty_line_a_diff_cannot_have() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let doubled = NewThread {
-        cached_excerpt: Some("-let x = 1;\n\n+let x = 2;\n\n \n".to_string()),
-        ..submission("doubled")
-    };
-    submit(&store, &canonical, doubled, 1_000).unwrap();
+    let doubled = Comment::saying("doubled")
+        .on_lines("a.txt", 1..=2)
+        .quoting("-let x = 1;\n\n+let x = 2;\n\n \n");
+    submit(&store, &canonical, doubled.into(), 1_000).unwrap();
 
     let threads = shown_threads(&store, &canonical);
 

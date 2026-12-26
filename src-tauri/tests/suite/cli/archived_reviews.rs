@@ -1,11 +1,12 @@
 use crate::cli::fixtures::binary::review_cli;
-use crate::cli::fixtures::comments::{add_comment, comment};
+use crate::cli::fixtures::comments::add_comment;
 use crate::cli::fixtures::store::{archive, published_thread_id, repo_with_one_file, seed_reviews};
 use crate::common::context::TestContext;
 use trunk_review::reviewdb::ids::ReviewId;
+use trunk_review::test_review::Comment;
 
 fn send_thread(ctx: &TestContext, review: &ReviewId) {
-    add_comment(ctx, review, comment("sent"), 400);
+    add_comment(ctx, review, Comment::saying("sent"), 400);
 }
 
 fn refuses_to_write_to_an_archived_reviews_thread(verb: &[&str]) {

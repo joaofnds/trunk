@@ -2,10 +2,11 @@ use trunk_git::commit_id::CommitId;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::{self, reviews, threads};
+use trunk_review::test_review::Comment;
 use trunk_review::thread_state::ThreadState;
 
 use crate::cli::fixtures::binary::{review_cli, trunk_review};
-use crate::cli::fixtures::comments::{add_comment, comment};
+use crate::cli::fixtures::comments::add_comment;
 use crate::cli::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 use crate::common::context::TestContext;
 
@@ -170,7 +171,7 @@ fn mutating_one_review_leaves_anothers_cli_output_byte_identical() {
         let b = store
             .write(|tx| reviews::create(tx, &canonical, 700))
             .unwrap();
-        add_comment(&ctx, &b, comment("b's thread"), 800);
+        add_comment(&ctx, &b, Comment::saying("b's thread"), 800);
         b
     };
     let before = review_cli(&ctx, &["show", published_a.as_str()]);

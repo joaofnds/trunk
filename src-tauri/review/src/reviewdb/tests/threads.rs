@@ -1,16 +1,16 @@
-use crate::anchor::{Side, Source};
+use crate::anchor::{FileLines, Side, Source};
 use crate::channel::Channel;
 use crate::contents::StoredContents;
-use crate::delivery::Delivery;
 use crate::reviewdb;
 use crate::reviewdb::reviews::ReviewState;
-use crate::reviewdb::threads::NewThread;
 use crate::submission::submit;
-use crate::target::{Scope, Target};
+use crate::target::Scope;
 
-use crate::reviewdb::tests::fixtures::comments::{diff_anchor, full_file_submission, submission};
+use crate::reviewdb::tests::fixtures::comments::{full_file_submission, submission};
 use crate::reviewdb::tests::fixtures::stored::{only_review, shown_threads};
 use crate::test_context::TestContext;
+use crate::test_review::{Comment, diff_lines, lines_of};
+use trunk_git::commit_id::CommitId;
 
 #[test]
 fn submit_with_no_active_review_creates_one() {
@@ -178,35 +178,22 @@ fn a_thread_anchor_round_trips_every_field() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let mut anchor = diff_anchor();
-    anchor.lines.source = Source::FullFile;
-    anchor.lines.side = Side::Old;
+    let commit = CommitId::repeating('a');
+    let lines = FileLines {
+        source: Source::FullFile,
+        side: Side::Old,
+        ..lines_of("a.txt", 12..=34)
+    };
+    let comment = Comment::saying("why?").on(diff_lines(commit, lines.clone()));
 
-    submit(
-        &store,
-        &canonical,
-        NewThread {
-            text: "whole-file note".to_string(),
-            target: Target::Diff {
-                anchor: anchor.clone(),
-                scope: Scope::Lines,
-            },
-            cached_excerpt: Some("x".to_string()),
-            delivery: Delivery::Send,
-        },
-        1_000,
-    )
-    .unwrap();
+    submit(&store, &canonical, comment.into(), 1_000).unwrap();
 
     let id = only_review(&store, &canonical).id;
     let threads = store
         .read(|c| reviewdb::threads::list_for_review(c, &id, Channel::Human))
         .unwrap();
     let stored = threads[0].target.anchor().unwrap();
-    assert_eq!(
-        (stored.commit_oid, &stored.lines),
-        (anchor.commit_oid, &anchor.lines)
-    );
+    assert_eq!((stored.commit_oid, &stored.lines), (commit, &lines));
 }
 
 #[test]

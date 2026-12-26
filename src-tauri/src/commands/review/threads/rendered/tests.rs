@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
-use trunk_review::anchor::{FileLines, Side};
 use trunk_review::target::Scope;
+use trunk_review::test_review::lines_of;
 
 use super::*;
 
@@ -32,13 +32,7 @@ fn stored(target: Target) -> StoredThread {
 fn anchor() -> Anchor {
     Anchor {
         commit_oid: CommitId::repeating('a'),
-        lines: FileLines {
-            file_path: "notes.unknown".to_owned(),
-            source: Source::Diff,
-            side: Side::New,
-            start_line: 3,
-            end_line: 5,
-        },
+        lines: lines_of("notes.unknown", 3..=5),
     }
 }
 

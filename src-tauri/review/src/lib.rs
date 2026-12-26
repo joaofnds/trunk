@@ -21,5 +21,7 @@ pub mod target;
 mod test_context;
 #[cfg(test)]
 mod test_history;
+#[cfg(any(test, feature = "test-util"))]
+pub mod test_review;
 pub mod thread_state;
 mod working_files;

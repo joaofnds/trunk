@@ -1,20 +1,17 @@
 use trunk_review::channel::Channel;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
-use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::reviewdb::{self, reviews};
+use trunk_review::test_review::Comment;
 
 use crate::cli::fixtures::binary::review_cli;
-use crate::cli::fixtures::comments::{add_comment, comment};
+use crate::cli::fixtures::comments::add_comment;
 use crate::cli::fixtures::store::{published_thread_id, seed_reviews};
 use crate::cli::fixtures::watch_child::WatchChild;
 use crate::common::context::TestContext;
 
 fn hold_thread(ctx: &TestContext, review: &ReviewId, text: &str) -> ThreadId {
-    let held = NewThread {
-        delivery: Delivery::Hold,
-        ..comment(text)
-    };
+    let held = Comment::saying(text).held();
     add_comment(ctx, review, held, 600)
 }
 
@@ -116,7 +113,7 @@ fn watch_json_reports_a_review_added_when_its_first_thread_is_sent() {
     let (unsent, _) = seed_reviews(&ctx);
     let watch = WatchChild::spawn_json(&ctx);
 
-    let thread = add_comment(&ctx, &unsent, comment("first word"), 900);
+    let thread = add_comment(&ctx, &unsent, Comment::saying("first word"), 900);
     let added = watch.next_event();
     let content = watch.next_event();
 

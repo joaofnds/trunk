@@ -1,7 +1,7 @@
-use trunk_review::reviewdb::threads::NewThread;
+use trunk_review::test_review::Comment;
 
 use crate::cli::fixtures::binary::{review_cli, trunk_review_in};
-use crate::cli::fixtures::comments::{add_comment, comment, comment_on, lines_of, on_lines};
+use crate::cli::fixtures::comments::add_comment;
 use crate::cli::fixtures::output::parts_missing_from;
 use crate::cli::fixtures::store::{repo_with_one_file, seed_reviews};
 use crate::cli::fixtures::threads::{mark_stale, seed_current_file_thread};
@@ -39,10 +39,9 @@ fn cli_show_prints_threads_states_and_excerpts() {
     add_comment(
         &ctx,
         &published,
-        NewThread {
-            cached_excerpt: Some("EXCERPT_TOKEN line".to_string()),
-            ..comment_on("please rename this", on_lines(lines_of("a.txt", 1..=1)))
-        },
+        Comment::saying("please rename this")
+            .on_lines("a.txt", 1..=1)
+            .quoting("EXCERPT_TOKEN line"),
         500,
     );
 
@@ -106,7 +105,12 @@ fn cli_show_prints_stale_markers() {
 fn a_thread_added_after_publish_shows_in_cli_show() {
     let ctx = repo_with_one_file();
     let (_, published) = seed_reviews(&ctx);
-    add_comment(&ctx, &published, comment("LATE_THREAD_TOKEN"), 9_000);
+    add_comment(
+        &ctx,
+        &published,
+        Comment::saying("LATE_THREAD_TOKEN"),
+        9_000,
+    );
 
     let out = review_cli(&ctx, &["show", published.as_str()]);
 

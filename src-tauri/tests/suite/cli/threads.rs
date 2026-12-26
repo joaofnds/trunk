@@ -1,8 +1,9 @@
 use trunk_git::commit_id::CommitId;
 use trunk_review::target::Target;
+use trunk_review::test_review::Comment;
 
 use crate::cli::fixtures::binary::review_cli;
-use crate::cli::fixtures::comments::{add_comment, comment_on};
+use crate::cli::fixtures::comments::add_comment;
 use crate::cli::fixtures::output::parts_missing_from;
 use crate::cli::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 use crate::cli::fixtures::threads::{mark_stale, seed_anchored_thread, seed_current_file_thread};
@@ -89,10 +90,7 @@ fn cli_threads_names_each_thread_shapes_location() {
     let commit_level = add_comment(
         &ctx,
         &published,
-        comment_on(
-            "this commit needs a why",
-            Target::Commit(CommitId::repeating('c')),
-        ),
+        Comment::saying("this commit needs a why").on(Target::Commit(CommitId::repeating('c'))),
         800,
     );
 

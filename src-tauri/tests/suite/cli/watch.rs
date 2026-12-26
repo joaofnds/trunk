@@ -1,10 +1,10 @@
-use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::ids::ReplyId;
-use trunk_review::reviewdb::threads::{self, NewThread};
+use trunk_review::reviewdb::threads;
 use trunk_review::reviewdb::{self, reviews};
+use trunk_review::test_review::{Comment, lines_of};
 
 use crate::cli::fixtures::binary::review_cli;
-use crate::cli::fixtures::comments::{add_comment, comment, comment_on, lines_of, on_lines};
+use crate::cli::fixtures::comments::add_comment;
 use crate::cli::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 use crate::cli::fixtures::watch_child::WatchChild;
 use crate::common::context::TestContext;
@@ -39,10 +39,7 @@ fn watch_stays_silent_for_unsent_changes_and_drafts() {
         add_comment(
             &ctx,
             &unsent,
-            NewThread {
-                delivery: Delivery::Hold,
-                ..comment("unpublished edit")
-            },
+            Comment::saying("unpublished edit").held(),
             600,
         );
         trunk_review::reviewdb::drafts::autosave(
@@ -187,10 +184,7 @@ mod watch_json_streams_the_full_data_of {
         add_comment(
             &ctx,
             &published,
-            comment_on(
-                "new comment on a line",
-                on_lines(lines_of("src/deep/file.rs", 4..=9)),
-            ),
+            Comment::saying("new comment on a line").on_lines("src/deep/file.rs", 4..=9),
             5_000,
         );
 

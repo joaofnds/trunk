@@ -1,13 +1,12 @@
-use crate::delivery::Delivery;
 use crate::reviewdb;
 use crate::reviewdb::drafts::{self, Draft};
-use crate::reviewdb::threads::NewThread;
 use crate::submission::submit;
 use crate::target::Target;
 use trunk_git::commit_id::CommitId;
 
 use crate::reviewdb::tests::fixtures::comments::{draft, submission};
 use crate::test_context::TestContext;
+use crate::test_review::Comment;
 
 #[test]
 fn a_draft_saves_with_no_review_in_existence() {
@@ -182,19 +181,9 @@ fn a_commit_note_leaves_the_diff_composers_draft_alone() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     drafts::autosave(&store, &canonical, &draft("half-typed line comment"), 1_000).unwrap();
+    let note = Comment::saying("a note").on(Target::Commit(CommitId::repeating('d')));
 
-    submit(
-        &store,
-        &canonical,
-        NewThread {
-            text: "a note about the commit".to_string(),
-            target: Target::Commit(CommitId::repeating('d')),
-            cached_excerpt: None,
-            delivery: Delivery::Send,
-        },
-        1_000,
-    )
-    .unwrap();
+    submit(&store, &canonical, note.into(), 1_000).unwrap();
 
     assert_eq!(
         store

@@ -1,4 +1,3 @@
-use crate::anchor::{Anchor, FileLines, Side, Source};
 use crate::reviewdb::stale;
 use crate::snapshot::SnapshotKind;
 use crate::submission::submit;
@@ -8,7 +7,6 @@ use trunk_git::error::Code;
 use crate::reviewdb::tests::fixtures::anchored_threads::{
     SWEEP_NOW, a_diff_thread_on, a_thread_on_a_workdir_snapshot,
 };
-use crate::reviewdb::tests::fixtures::comments::{on_lines, submission};
 use crate::reviewdb::tests::fixtures::objects;
 use crate::reviewdb::tests::fixtures::stored::only_thread;
 use crate::test_context::TestContext;
@@ -23,18 +21,7 @@ fn a_commit_diff_thread_survives_a_staleness_pass() {
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let repo = ctx.repo();
     let head = repo.head().unwrap().peel_to_commit().unwrap().id().into();
-    let mut request = submission("about the commit");
-    request.target = on_lines(Anchor {
-        commit_oid: head,
-        lines: FileLines {
-            file_path: "a.txt".to_string(),
-            source: Source::Diff,
-            side: Side::New,
-            start_line: 1,
-            end_line: 1,
-        },
-    });
-    submit(&store, &canonical, request, 1_000).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(head), 1_000).unwrap();
     std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
     snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 2_000).unwrap();
 

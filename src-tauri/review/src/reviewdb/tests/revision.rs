@@ -1,10 +1,10 @@
-use crate::anchor::{Anchor, FileLines, Side, Source};
 use crate::reviewdb::{drafts, stale};
 use crate::snapshot::SnapshotKind;
 use crate::submission::submit;
 use crate::{reviewdb, snapshot_pins};
 
-use crate::reviewdb::tests::fixtures::comments::{draft, on_lines, submission};
+use crate::reviewdb::tests::fixtures::anchored_threads::a_diff_thread_on;
+use crate::reviewdb::tests::fixtures::comments::{draft, submission};
 use crate::test_context::TestContext;
 
 #[test]
@@ -55,18 +55,7 @@ fn a_staleness_pass_that_changes_nothing_leaves_the_revision_alone() {
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let snapshot = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
-    let mut request = submission("still true");
-    request.target = on_lines(Anchor {
-        commit_oid: snapshot,
-        lines: FileLines {
-            file_path: "a.txt".to_string(),
-            source: Source::Diff,
-            side: Side::New,
-            start_line: 1,
-            end_line: 1,
-        },
-    });
-    submit(&store, &canonical, request, 1_000).unwrap();
+    submit(&store, &canonical, a_diff_thread_on(snapshot), 1_000).unwrap();
     let before = store.read(reviewdb::revision).unwrap();
 
     stale::recompute(&store, &canonical).unwrap();

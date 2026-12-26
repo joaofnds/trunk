@@ -1,5 +1,3 @@
-use crate::anchor::{Anchor, FileLines, Side, Source};
-use crate::delivery::Delivery;
 use crate::reviewdb::threads::NewThread;
 use crate::snapshot::SnapshotKind;
 use crate::submission::submit;
@@ -7,8 +5,8 @@ use crate::target::{Scope, Target};
 use crate::{reviewdb, snapshot_pins};
 use trunk_git::commit_id::CommitId;
 
-use crate::reviewdb::tests::fixtures::comments::{on_lines, submission};
 use crate::test_context::TestContext;
+use crate::test_review::Comment;
 
 /// A sweep clock past every test's mint time plus the in-flight grace window,
 /// so a test that wants the grace window's protection asks for it explicitly.
@@ -26,12 +24,7 @@ pub(crate) fn a_thread_on_a_workdir_snapshot(
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let snapshot = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
 
-    let mut request = submission(text);
-    request.target = on_lines(Anchor {
-        commit_oid: snapshot,
-        lines: the_one_line_of_a_txt(),
-    });
-    submit(&store, &canonical, request, 1_000).unwrap();
+    submit(&store, &canonical, on_a_txt(text, snapshot), 1_000).unwrap();
 
     (ctx, store, snapshot)
 }
@@ -50,24 +43,13 @@ pub(crate) fn a_thread_on_an_index_snapshot(text: &str) -> (TestContext, reviewd
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
     let snapshot = snapshot_pins::ensure(&store, &canonical, SnapshotKind::Index, 1_000).unwrap();
-    let mut request = submission(text);
-    request.target = on_lines(Anchor {
-        commit_oid: snapshot,
-        lines: the_one_line_of_a_txt(),
-    });
-    submit(&store, &canonical, request, 1_000).unwrap();
+    submit(&store, &canonical, on_a_txt(text, snapshot), 1_000).unwrap();
 
     (ctx, store)
 }
 
-pub(crate) fn a_diff_thread_on(commit_oid: CommitId) -> NewThread {
-    let mut request = submission("about the fetched commit");
-    request.target = on_lines(Anchor {
-        commit_oid,
-        lines: the_one_line_of_a_txt(),
-    });
-
-    request
+pub(crate) fn a_diff_thread_on(commit: CommitId) -> NewThread {
+    on_a_txt("about the commit", commit)
 }
 
 pub(crate) fn a_repo_with_a_pinned_block(
@@ -86,9 +68,8 @@ pub(crate) fn a_repo_with_a_pinned_block(
     submit(
         &store,
         &canonical,
-        NewThread {
-            text: "look at this".into(),
-            target: Target::CurrentFile {
+        Comment::saying("look at this")
+            .on(Target::CurrentFile {
                 pin: crate::content_pin::ContentPin {
                     file_path: path.into(),
                     block: block.into(),
@@ -97,10 +78,9 @@ pub(crate) fn a_repo_with_a_pinned_block(
                     end_line: 1,
                 },
                 scope: Scope::Lines,
-            },
-            cached_excerpt: Some(block.into()),
-            delivery: Delivery::Send,
-        },
+            })
+            .quoting(block)
+            .into(),
         1_000,
     )
     .unwrap();
@@ -108,12 +88,8 @@ pub(crate) fn a_repo_with_a_pinned_block(
     (ctx, store)
 }
 
-fn the_one_line_of_a_txt() -> FileLines {
-    FileLines {
-        file_path: "a.txt".to_string(),
-        source: Source::Diff,
-        side: Side::New,
-        start_line: 1,
-        end_line: 1,
-    }
+fn on_a_txt(text: &str, commit: CommitId) -> NewThread {
+    Comment::saying(text)
+        .on_lines_in(commit, "a.txt", 1..=1)
+        .into()
 }

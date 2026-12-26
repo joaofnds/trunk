@@ -1,17 +1,12 @@
 use crate::common::context::TestContext;
 use trunk_git::commit_id::CommitId;
-use trunk_review::anchor::{Anchor, FileLines, Side, Source};
+use trunk_review::anchor::Anchor;
+use trunk_review::test_review::lines_of;
 
 fn anchor_in(file_path: &str) -> Anchor {
     Anchor {
         commit_oid: CommitId::repeating('0'),
-        lines: FileLines {
-            file_path: file_path.to_string(),
-            source: Source::Diff,
-            side: Side::New,
-            start_line: 1,
-            end_line: 2,
-        },
+        lines: lines_of(file_path, 1..=2),
     }
 }
 

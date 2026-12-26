@@ -1,6 +1,7 @@
 use super::*;
-use crate::anchor::{FileLines, Source};
+use crate::anchor::FileLines;
 use crate::test_history::missing_commit;
+use crate::test_review::{diff_lines, lines_of};
 use git2::{Oid, Repository};
 use tempfile::TempDir;
 use trunk_git::test_repo::{by, commit_beside, commit_files, delete_loose_object, head_commit};
@@ -35,24 +36,12 @@ fn line_comment(
     start_line: u32,
     end_line: u32,
 ) -> (ThreadId, Target) {
-    let anchor = Anchor {
-        commit_oid: commit.into(),
-        lines: FileLines {
-            file_path: file_path.to_string(),
-            source: Source::Diff,
-            side,
-            start_line,
-            end_line,
-        },
+    let lines = FileLines {
+        side,
+        ..lines_of(file_path, start_line..=end_line)
     };
 
-    (
-        ThreadId::from(id),
-        Target::Diff {
-            anchor,
-            scope: Scope::Lines,
-        },
-    )
+    (ThreadId::from(id), diff_lines(commit.into(), lines))
 }
 
 fn commit_comment(id: &str, commit: Oid) -> (ThreadId, Target) {

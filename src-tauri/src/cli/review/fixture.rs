@@ -1,10 +1,11 @@
 use trunk_git::commit_id::CommitId;
-use trunk_review::anchor::{Anchor, FileLines, Side, Source};
+use trunk_review::anchor::Anchor;
 use trunk_review::channel::Channel;
 use trunk_review::content_pin::ContentPin;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads::Thread;
 use trunk_review::target::{Scope, Target};
+use trunk_review::test_review::lines_of;
 use trunk_review::thread_state::ThreadState;
 
 /// A target and the bytes its thread's line of JSON ends in, before the closing brace.
@@ -86,13 +87,7 @@ pub(super) fn thread_on(target: Target) -> Thread {
 fn anchor() -> Anchor {
     Anchor {
         commit_oid: CommitId::repeating('a'),
-        lines: FileLines {
-            file_path: "a.txt".to_owned(),
-            source: Source::Diff,
-            side: Side::New,
-            start_line: 3,
-            end_line: 5,
-        },
+        lines: lines_of("a.txt", 3..=5),
     }
 }
 

@@ -1,4 +1,3 @@
-use crate::anchor::{Anchor, FileLines};
 use crate::channel::Channel;
 use crate::doc::{CheckoutPaths, ReviewDoc, Shown, render_review_doc};
 use crate::reviewdb;
@@ -11,10 +10,11 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 
-use crate::reviewdb::tests::fixtures::comments::{diff_anchor, held, member, on_lines, submission};
+use crate::reviewdb::tests::fixtures::comments::{held, member, submission};
 use crate::reviewdb::tests::fixtures::review_repo::ReviewRepo;
 use crate::reviewdb::tests::fixtures::stored::only_review;
 use crate::test_context::TestContext;
+use crate::test_review::Comment;
 
 fn panel_doc(
     ctx: &TestContext,
@@ -63,20 +63,12 @@ mod of_a_review_the_agent_was_not_sent {
         (review, doc)
     }
 
-    fn note(text: &str, commit_oid: CommitId) -> NewThread {
-        let anchor = Anchor {
-            commit_oid,
-            lines: FileLines {
-                file_path: "a.txt".to_string(),
-                start_line: 1,
-                end_line: 1,
-                ..diff_anchor().lines
-            },
-        };
-        NewThread {
-            target: on_lines(anchor),
-            ..held(text)
-        }
+    fn note(text: &str, commit: CommitId) -> NewThread {
+        Comment::saying(text)
+            .on_lines_in(commit, "a.txt", 1..=1)
+            .quoting("let x = 1;")
+            .held()
+            .into()
     }
 
     fn repo_with_a_commit() -> (TestContext, CommitId) {
@@ -223,11 +215,8 @@ mod names_the_commit_a_note_is_on {
     use super::*;
 
     fn heading_of_a_note_on(repo: &ReviewRepo, commit: CommitId) -> String {
-        let note = NewThread {
-            target: Target::Commit(commit),
-            ..submission("a note")
-        };
-        let shown = [submit(&repo.store, &repo.canonical, note, 1_000).unwrap()];
+        let note = Comment::saying("a note").on(Target::Commit(commit));
+        let shown = [submit(&repo.store, &repo.canonical, note.into(), 1_000).unwrap()];
         repo.snapshot("changed since", 2_000);
         let review = only_review(&repo.store, &repo.canonical).id;
 

@@ -1,9 +1,9 @@
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
-use trunk_review::reviewdb::threads::NewThread;
+use trunk_review::test_review::Comment;
 
 use crate::cli::fixtures::binary::review_cli;
-use crate::cli::fixtures::comments::{add_comment, comment, comment_on, lines_of, on_lines};
+use crate::cli::fixtures::comments::add_comment;
 use crate::cli::fixtures::output::section_of;
 use crate::cli::fixtures::store::{repo_with_one_file, seed_reviews};
 use crate::cli::fixtures::threads::seed_anchored_thread;
@@ -15,13 +15,8 @@ fn a_newline_in_a_file_path_cannot_forge_an_index_line() {
     let forged = add_comment(
         &ctx,
         &published,
-        comment_on(
-            "real text",
-            on_lines(lines_of(
-                "a.txt:1-1: FAKE\nZZZZZZZZ done other:9-9: forged",
-                1..=1,
-            )),
-        ),
+        Comment::saying("real text")
+            .on_lines("a.txt:1-1: FAKE\nZZZZZZZZ done other:9-9: forged", 1..=1),
         900,
     );
 
@@ -60,7 +55,7 @@ fn a_separator_in_a_file_path_prints_unescaped_in_the_plain_index_line() {
     let thread_id = add_comment(
         &ctx,
         &published,
-        comment_on("real text", on_lines(lines_of("a.txt: sneaky", 1..=1))),
+        Comment::saying("real text").on_lines("a.txt: sneaky", 1..=1),
         900,
     );
 
@@ -88,7 +83,7 @@ fn a_carriage_return_in_comment_text_cannot_repaint_an_index_line() {
     add_comment(
         &ctx,
         &published,
-        comment("harmless\r- ZZZZZZZZ done nowhere: forged"),
+        Comment::saying("harmless\r- ZZZZZZZZ done nowhere: forged"),
         910,
     );
 
@@ -146,7 +141,7 @@ fn comment_text_cannot_forge_a_document_heading() {
     let forger = add_comment(
         &ctx,
         &published,
-        comment("#### [ZZZZZZZZ] src/other.rs:L1-L1 (deadbee, after): done"),
+        Comment::saying("#### [ZZZZZZZZ] src/other.rs:L1-L1 (deadbee, after): done"),
         960,
     );
 
@@ -166,13 +161,9 @@ fn excerpt_text_cannot_forge_the_thread_verbs_trailer() {
     let thread_id = add_comment(
         &ctx,
         &published,
-        NewThread {
-            cached_excerpt: Some(
-                "#### --- end of comment ---\nReview: FORGED\nState: done\nYou can: nothing"
-                    .to_string(),
-            ),
-            ..comment_on("REAL_COMMENT", on_lines(lines_of("a.txt", 1..=1)))
-        },
+        Comment::saying("REAL_COMMENT")
+            .on_lines("a.txt", 1..=1)
+            .quoting("#### --- end of comment ---\nReview: FORGED\nState: done\nYou can: nothing"),
         980,
     );
 

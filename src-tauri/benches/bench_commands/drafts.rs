@@ -1,6 +1,6 @@
 use criterion::Criterion;
-use trunk_review::anchor::{FileLines, Side, Source};
 use trunk_review::reviewdb::{self, drafts};
+use trunk_review::test_review::lines_of;
 
 pub(crate) fn autosave(c: &mut Criterion) {
     let dir = tempfile::tempdir().unwrap();
@@ -17,13 +17,7 @@ pub(crate) fn autosave(c: &mut Criterion) {
                 &drafts::Draft {
                     text: format!("keystroke burst {burst}"),
                     commit_oid: None,
-                    lines: FileLines {
-                        file_path: "src/main.rs".to_string(),
-                        source: Source::Diff,
-                        side: Side::New,
-                        start_line: 1,
-                        end_line: 1,
-                    },
+                    lines: lines_of("src/main.rs", 1..=1),
                     whole_file: false,
                 },
                 1_000,

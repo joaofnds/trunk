@@ -1,8 +1,7 @@
-use crate::delivery::Delivery;
 use crate::reviewdb::ids::ReviewId;
 use crate::reviewdb::{self, Store, reviews, threads};
-use crate::target::Target;
 use crate::test_context::TestContext;
+use crate::test_review::Comment;
 use std::path::{Path, PathBuf};
 use trunk_git::error::Code;
 
@@ -49,19 +48,7 @@ fn an_archived_review_is_not_visible_to_the_agent_whatever_it_was_sent() {
     let (_ctx, store, canonical) = setup();
     let id = a_review(&store, &canonical);
     store
-        .write(|tx| {
-            threads::insert(
-                tx,
-                &id,
-                threads::NewThread {
-                    text: "sent".to_string(),
-                    target: Target::None,
-                    cached_excerpt: None,
-                    delivery: Delivery::Send,
-                },
-                1_000,
-            )
-        })
+        .write(|tx| threads::insert(tx, &id, Comment::saying("sent").into(), 1_000))
         .unwrap();
 
     store

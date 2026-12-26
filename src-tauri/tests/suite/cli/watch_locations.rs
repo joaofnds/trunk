@@ -1,7 +1,8 @@
 use trunk_git::commit_id::CommitId;
 use trunk_review::target::Target;
+use trunk_review::test_review::Comment;
 
-use crate::cli::fixtures::comments::{add_comment, comment, comment_on};
+use crate::cli::fixtures::comments::add_comment;
 use crate::cli::fixtures::store::{repo_with_one_file, seed_reviews};
 use crate::cli::fixtures::threads::{seed_current_file_thread, seed_whole_file_thread};
 use crate::cli::fixtures::watch_child::WatchChild;
@@ -70,10 +71,7 @@ fn watch_json_names_only_the_commit_on_a_commit_level_thread() {
     let thread = add_comment(
         &ctx,
         &published,
-        comment_on(
-            "about the whole commit",
-            Target::Commit(CommitId::repeating('c')),
-        ),
+        Comment::saying("about the whole commit").on(Target::Commit(CommitId::repeating('c'))),
         600,
     );
 
@@ -99,7 +97,7 @@ fn watch_json_names_no_location_on_a_target_less_thread() {
     let thread = add_comment(
         &ctx,
         &published,
-        comment("about nothing in particular"),
+        Comment::saying("about nothing in particular"),
         600,
     );
 

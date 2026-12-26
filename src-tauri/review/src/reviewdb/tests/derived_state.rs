@@ -5,13 +5,13 @@ use crate::reviewdb::Store;
 use crate::reviewdb::ids::{ReviewId, ThreadId};
 use crate::reviewdb::reviews::ReviewState;
 use crate::submission::submit;
-use crate::target::Target;
 use crate::thread_state::ThreadState;
 
 use crate::reviewdb::tests::fixtures::comments::held;
 use crate::reviewdb::tests::fixtures::sent_review::sent_review_with;
 use crate::reviewdb::tests::fixtures::stored::only_review;
 use crate::test_context::TestContext;
+use crate::test_review::Comment;
 
 fn mark_stale(store: &Store, thread_id: &ThreadId) {
     store
@@ -23,20 +23,9 @@ fn mark_stale(store: &Store, thread_id: &ThreadId) {
 }
 
 fn add_thread(store: &Store, review_id: &ReviewId, text: &str, delivery: Delivery) -> ThreadId {
+    let comment = Comment::saying(text).sent_as(delivery);
     store
-        .write(|tx| {
-            reviewdb::threads::insert(
-                tx,
-                review_id,
-                reviewdb::threads::NewThread {
-                    text: text.to_string(),
-                    target: Target::None,
-                    cached_excerpt: None,
-                    delivery,
-                },
-                1_003,
-            )
-        })
+        .write(|tx| reviewdb::threads::insert(tx, review_id, comment.into(), 1_003))
         .unwrap()
 }
 

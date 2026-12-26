@@ -1,10 +1,9 @@
 use trunk_git::commit_id::CommitId;
-use trunk_review::delivery::Delivery;
-use trunk_review::reviewdb::threads::NewThread;
 use trunk_review::target::Target;
+use trunk_review::test_review::Comment;
 
 use crate::cli::fixtures::binary::review_cli;
-use crate::cli::fixtures::comments::{add_comment, comment, comment_on};
+use crate::cli::fixtures::comments::add_comment;
 use crate::cli::fixtures::output::{parts_missing_from, section_of};
 use crate::cli::fixtures::store::{repo_with_one_file, seed_reviews};
 use crate::cli::fixtures::threads::seed_anchored_thread;
@@ -73,15 +72,7 @@ fn cli_thread_markdown_matches_the_documents_section() {
 fn cli_thread_answers_a_unsent_thread_exactly_as_missing() {
     let ctx = repo_with_one_file();
     let (unsent, _) = seed_reviews(&ctx);
-    let unsent_thread = add_comment(
-        &ctx,
-        &unsent,
-        NewThread {
-            delivery: Delivery::Hold,
-            ..comment("unpublished")
-        },
-        600,
-    );
+    let unsent_thread = add_comment(&ctx, &unsent, Comment::saying("unpublished").held(), 600);
 
     let of_unsent = review_cli(&ctx, &["thread", unsent_thread.as_str()]);
     let of_missing = review_cli(&ctx, &["thread", "ZZZZZZZZ"]);
@@ -102,14 +93,12 @@ fn cli_thread_answers_a_unsent_thread_exactly_as_missing() {
 }
 
 mod cli_thread_prints_the_comment_of {
-    use trunk_review::reviewdb::threads::NewThread;
-
     use super::*;
 
-    fn prints_its_text(comment: NewThread) {
+    fn prints_its_text(text: &str, target: Target) {
         let ctx = repo_with_one_file();
         let (_, published) = seed_reviews(&ctx);
-        let text = comment.text.clone();
+        let comment = Comment::saying(text).on(target);
         let thread = add_comment(&ctx, &published, comment, 960);
 
         let out = review_cli(&ctx, &["thread", thread.as_str()]);
@@ -117,19 +106,21 @@ mod cli_thread_prints_the_comment_of {
         let stdout = String::from_utf8_lossy(&out.stdout);
         let section = section_of(&stdout);
         assert!(
-            section.contains("**Reviewer:**") && section.contains(&text),
+            section.contains("**Reviewer:**") && section.contains(text),
             "the section must carry its comment, got {section:?}",
         );
     }
 
     #[test]
     fn a_commit_level_thread() {
-        let commit = Target::Commit(CommitId::repeating('b'));
-        prints_its_text(comment_on("COMMIT_LEVEL_BODY", commit));
+        prints_its_text(
+            "COMMIT_LEVEL_BODY",
+            Target::Commit(CommitId::repeating('b')),
+        );
     }
 
     #[test]
     fn a_thread_with_no_target() {
-        prints_its_text(comment("NO_TARGET_BODY"));
+        prints_its_text("NO_TARGET_BODY", Target::None);
     }
 }

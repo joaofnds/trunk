@@ -1,56 +1,18 @@
-use std::ops::RangeInclusive;
-use trunk_git::commit_id::CommitId;
-use trunk_review::anchor::{Anchor, FileLines, Side, Source};
-use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
-use trunk_review::reviewdb::threads::{self, NewThread};
-use trunk_review::target::{Scope, Target};
+use trunk_review::reviewdb::threads;
+use trunk_review::test_review::Comment;
 
 use crate::common::context::TestContext;
 
 pub(crate) fn add_comment(
     ctx: &TestContext,
     review: &ReviewId,
-    comment: NewThread,
+    comment: Comment,
     at: i64,
 ) -> ThreadId {
     reviewdb::open(ctx.data_dir())
         .unwrap()
-        .write(|tx| threads::insert(tx, review, comment, at))
+        .write(|tx| threads::insert(tx, review, comment.into(), at))
         .unwrap()
-}
-
-pub(crate) fn comment(text: &str) -> NewThread {
-    comment_on(text, Target::None)
-}
-
-pub(crate) fn comment_on(text: &str, target: Target) -> NewThread {
-    NewThread {
-        text: text.to_string(),
-        target,
-        cached_excerpt: None,
-        delivery: Delivery::Send,
-    }
-}
-
-pub(crate) fn on_lines(lines: FileLines) -> Target {
-    on_lines_in(CommitId::repeating('a'), lines)
-}
-
-pub(crate) const fn on_lines_in(commit_oid: CommitId, lines: FileLines) -> Target {
-    Target::Diff {
-        anchor: Anchor { commit_oid, lines },
-        scope: Scope::Lines,
-    }
-}
-
-pub(crate) fn lines_of(file: &str, lines: RangeInclusive<u32>) -> FileLines {
-    FileLines {
-        file_path: file.to_string(),
-        source: Source::Diff,
-        side: Side::New,
-        start_line: *lines.start(),
-        end_line: *lines.end(),
-    }
 }

@@ -1,13 +1,12 @@
-use crate::delivery::Delivery;
 use crate::reviewdb;
-use crate::reviewdb::threads::NewThread;
 use crate::submission::submit;
 use crate::target::Target;
 use trunk_git::commit_id::CommitId;
 
-use crate::reviewdb::tests::fixtures::comments::{diff_anchor, member, submission};
+use crate::reviewdb::tests::fixtures::comments::{member, submission};
 use crate::reviewdb::tests::fixtures::stored::only_review;
 use crate::test_context::TestContext;
+use crate::test_review::Comment;
 
 #[test]
 fn seeding_a_range_populates_the_active_reviews_commits() {
@@ -147,19 +146,15 @@ fn a_review_lists_the_commits_its_threads_sit_on_in_the_order_they_arrived() {
     let ctx = TestContext::new_empty();
     let canonical = ctx.repo_path().canonicalize().unwrap();
     let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let note = |oid: CommitId| NewThread {
-        text: "a note about the commit".to_string(),
-        target: Target::Commit(oid),
-        cached_excerpt: None,
-        delivery: Delivery::Send,
-    };
-    let noted = CommitId::repeating('d');
-    submit(&store, &canonical, note(noted), 1_000).unwrap();
-    submit(&store, &canonical, submission("on a line"), 1_001).unwrap();
-    submit(&store, &canonical, note(noted), 1_002).unwrap();
+    let [noted, commented] = ['d', 'a'].map(CommitId::repeating);
+    let note = || Comment::saying("a note about the commit").on(Target::Commit(noted));
+    let on_a_line = Comment::saying("on a line").on_lines_in(commented, "a.txt", 1..=1);
+    submit(&store, &canonical, note().into(), 1_000).unwrap();
+    submit(&store, &canonical, on_a_line.into(), 1_001).unwrap();
+    submit(&store, &canonical, note().into(), 1_002).unwrap();
     let id = only_review(&store, &canonical).id;
 
     let oids = store.read(|c| reviewdb::commits::threaded(c, &id)).unwrap();
 
-    assert_eq!(oids, vec![noted, diff_anchor().commit_oid]);
+    assert_eq!(oids, vec![noted, commented]);
 }

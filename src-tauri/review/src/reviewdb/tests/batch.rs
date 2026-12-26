@@ -3,8 +3,8 @@ use crate::contents::StoredContents;
 use crate::delivery::Delivery;
 use crate::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 use crate::reviewdb::{self, Store, replies, reviews, threads};
-use crate::target::Target;
 use crate::test_context::TestContext;
+use crate::test_review::Comment;
 use std::path::{Path, PathBuf};
 use trunk_git::error::Code;
 
@@ -22,20 +22,9 @@ fn a_review(store: &Store, canonical: &Path) -> ReviewId {
 }
 
 fn comment(store: &Store, review: &ReviewId, delivery: Delivery) -> ThreadId {
+    let comment = Comment::saying("a comment").sent_as(delivery);
     store
-        .write(|tx| {
-            threads::insert(
-                tx,
-                review,
-                threads::NewThread {
-                    text: "a comment".to_string(),
-                    target: Target::None,
-                    cached_excerpt: None,
-                    delivery,
-                },
-                1_000,
-            )
-        })
+        .write(|tx| threads::insert(tx, review, comment.into(), 1_000))
         .unwrap()
 }
 

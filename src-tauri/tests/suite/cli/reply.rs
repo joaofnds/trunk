@@ -1,11 +1,10 @@
 use std::process::{Command, Stdio};
 use trunk_review::channel::Channel;
-use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb;
-use trunk_review::reviewdb::threads::NewThread;
+use trunk_review::test_review::Comment;
 
 use crate::cli::fixtures::binary::{review_cli, wait_or_kill};
-use crate::cli::fixtures::comments::{add_comment, comment};
+use crate::cli::fixtures::comments::add_comment;
 use crate::cli::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 
 #[test]
@@ -134,15 +133,7 @@ fn two_concurrent_cli_replies_both_land() {
 fn cli_reply_to_a_unsent_thread_answers_as_missing() {
     let ctx = repo_with_one_file();
     let (unsent, _) = seed_reviews(&ctx);
-    let unsent_thread = add_comment(
-        &ctx,
-        &unsent,
-        NewThread {
-            delivery: Delivery::Hold,
-            ..comment("unpublished")
-        },
-        600,
-    );
+    let unsent_thread = add_comment(&ctx, &unsent, Comment::saying("unpublished").held(), 600);
 
     let of_unsent = review_cli(&ctx, &["reply", unsent_thread.as_str(), "hello"]);
     let of_missing = review_cli(&ctx, &["reply", "ZZZZZZZZ", "hello"]);

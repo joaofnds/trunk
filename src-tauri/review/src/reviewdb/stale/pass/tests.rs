@@ -1,12 +1,10 @@
 use super::{over_everything, over_the_refs};
-use crate::anchor::{Anchor, FileLines, Side, Source};
-use crate::delivery::Delivery;
 use crate::reviewdb::ids::ThreadId;
 use crate::reviewdb::minted::Provenance;
 use crate::reviewdb::stale::checkout::SnapshotStanding;
 use crate::reviewdb::statements::Statements;
 use crate::reviewdb::{Store, open, reviews, threads};
-use crate::target::{Scope, Target};
+use crate::test_review::Comment;
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -45,24 +43,10 @@ fn thread_anchored_to(store: &Store, commit: char) -> ThreadId {
             threads::insert(
                 tx,
                 &review_id,
-                threads::NewThread {
-                    text: "comment".into(),
-                    target: Target::Diff {
-                        anchor: Anchor {
-                            commit_oid: CommitId::repeating(commit),
-                            lines: FileLines {
-                                file_path: "src/main.rs".into(),
-                                source: Source::Diff,
-                                side: Side::New,
-                                start_line: 1,
-                                end_line: 2,
-                            },
-                        },
-                        scope: Scope::Lines,
-                    },
-                    cached_excerpt: Some("fn main() {}".into()),
-                    delivery: Delivery::Send,
-                },
+                Comment::saying("comment")
+                    .on_lines_in(CommitId::repeating(commit), "src/main.rs", 1..=2)
+                    .quoting("fn main() {}")
+                    .into(),
                 0,
             )
         })

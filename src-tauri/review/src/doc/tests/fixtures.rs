@@ -1,10 +1,11 @@
-use crate::anchor::{Anchor, FileLines, Side, Source};
+use crate::anchor::{Anchor, FileLines, Source};
 use crate::channel::Channel;
 use crate::content_pin::ContentPin;
 use crate::doc::{CommitLabels, DocThread, RenderInput};
 use crate::reviewdb::commits::ReviewCommit;
 use crate::reviewdb::ids::{ReviewId, ThreadId};
 use crate::target::{Scope, Target};
+use crate::test_review::lines_of;
 use crate::thread_state::ThreadState;
 use std::path::PathBuf;
 use trunk_git::commit_id::CommitId;
@@ -104,11 +105,8 @@ pub(crate) fn code_at() -> Anchor {
     Anchor {
         commit_oid: edit(),
         lines: FileLines {
-            file_path: "src/pager.rs".to_string(),
             source: Source::FullFile,
-            side: Side::New,
-            start_line: 3,
-            end_line: 4,
+            ..lines_of("src/pager.rs", 3..=4)
         },
     }
 }

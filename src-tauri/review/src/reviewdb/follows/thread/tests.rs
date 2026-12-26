@@ -1,9 +1,7 @@
-mod fixtures;
-
 use super::{LineRange, Move, apply};
 use crate::reviewdb::statements::Statements;
 use crate::reviewdb::{reviews, threads};
-use fixtures::on_line_four;
+use crate::test_review::Comment;
 use std::path::Path;
 use trunk_git::commit_id::CommitId;
 
@@ -12,10 +10,11 @@ fn a_move_another_follow_already_wrote_is_neither_written_nor_recorded_again() {
     let dir = tempfile::tempdir().unwrap();
     let store = crate::reviewdb::open(dir.path()).unwrap();
     let written_on = CommitId::repeating('a');
+    let comment = Comment::saying("why four?").on_lines_in(written_on, "a.txt", 4..=4);
     let id = store
         .write(|tx| {
             let review = reviews::ensure_active(tx, Path::new("/repo"), 0)?;
-            threads::insert(tx, &review, on_line_four(written_on), 0)
+            threads::insert(tx, &review, comment.into(), 0)
         })
         .unwrap();
     let decided = [Move {

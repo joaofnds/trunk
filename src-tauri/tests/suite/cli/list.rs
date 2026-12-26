@@ -5,6 +5,7 @@ use trunk_review::thread_state::ThreadState;
 
 use crate::cli::fixtures::binary::review_cli;
 use crate::cli::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
+use crate::cli::fixtures::threads::mark_stale;
 use crate::common::context::TestContext;
 
 fn list_line(ctx: &TestContext, review: &ReviewId) -> String {
@@ -71,14 +72,7 @@ fn cli_list_says_stale_once_every_unresolved_thread_points_at_code_that_is_gone(
     let ctx = TestContext::new_empty();
     let (_, published) = seed_reviews(&ctx);
     let note = published_thread_id(&ctx, &published);
-    reviewdb::open(ctx.data_dir())
-        .unwrap()
-        .write(|tx| {
-            tx.execute("UPDATE threads SET stale = 1 WHERE id = ?1", [&note])
-                .unwrap();
-            Ok(())
-        })
-        .unwrap();
+    mark_stale(&ctx, &note);
 
     let line = list_line(&ctx, &published);
 
