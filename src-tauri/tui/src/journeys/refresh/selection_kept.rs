@@ -1,8 +1,9 @@
-use trunk_git::test_repo::fixture;
+mod long_histories;
 
 use crate::app::Entry;
 use crate::journeys::session::Session;
 use crate::journeys::two_files::{lines_with, two_files_changed};
+use long_histories::scrolled_among_forty_commits;
 
 #[test]
 fn the_selected_commit_stays_selected_when_the_wip_row_appears_above_it() {
@@ -37,20 +38,6 @@ fn the_selected_file_stays_selected_across_a_refresh() {
         "{}",
         session.dump()
     );
-}
-
-fn scrolled_among_forty_commits() -> Session {
-    let (dir, repo) = fixture();
-    for number in 0..40 {
-        let contents = format!("{number}\n");
-        let message = format!("commit {number:02}");
-        crate::fixture::commit_files(&repo, &[("a.txt", Some(&contents))], &message);
-    }
-    let mut session = Session::open(dir, 150, 12);
-    session.press(&"j".repeat(20));
-    session.press("k");
-
-    session
 }
 
 #[test]

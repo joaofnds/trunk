@@ -26,6 +26,14 @@ pub(crate) fn staged_bytes(repo: &Repository, path: &str) -> Option<Vec<u8>> {
     Some(repo.find_blob(entry.id).unwrap().content().to_vec())
 }
 
+/// # Panics
+///
+/// When the path is not staged, or what is staged there is not UTF-8.
+#[must_use]
+pub fn staged_text(repo: &Repository, path: &str) -> String {
+    String::from_utf8(staged_bytes(repo, path).unwrap()).unwrap()
+}
+
 impl TestRepository {
     #[cfg(test)]
     pub(crate) fn changed_paths(&self) -> ChangedPaths {

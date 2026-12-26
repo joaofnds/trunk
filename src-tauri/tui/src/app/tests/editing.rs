@@ -1,6 +1,9 @@
+mod notice_cases;
+
 use crate::app::tests::apps::{app, files_app, two_hunks_app};
 use crate::app::{Action, Edit, EditorFailure, Focus, Job, Motion, Notice};
 use crate::fake_editor::exited_with;
+use notice_cases::edit_notice_cases;
 
 #[test]
 fn edit_in_the_files_asks_for_the_selected_file_with_no_line() {
@@ -27,22 +30,6 @@ fn edit_on_the_graph_asks_for_no_file() {
 
     assert_eq!((app.focus(), job), (Focus::Graph, None));
 }
-
-macro_rules! edit_notice_cases {
-        ($($name:ident: $notice:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let read_failed = Notice::ReadFailed("locked".to_owned());
-                let mut app = app();
-                app.note(read_failed.clone());
-                app.note($notice);
-
-                app.apply(Action::Move(Motion::Down), 10);
-
-                assert_eq!(app.notice(), Some(&read_failed));
-            }
-        )*};
-    }
 
 edit_notice_cases! {
     the_next_action_takes_away_the_notice_that_a_path_is_not_a_file:

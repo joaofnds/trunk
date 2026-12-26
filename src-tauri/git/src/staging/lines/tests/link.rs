@@ -7,8 +7,8 @@ use std::path::Path;
 
 use super::actions::{discard_hunk, discard_these_lines, stage_hunk, stage_these_lines};
 use super::hunks::unstaged_hunk;
-use super::on_disk::staged_text;
 use crate::error::Code;
+use crate::test_repo::staged_text;
 use links::pointed_elsewhere;
 
 #[test]

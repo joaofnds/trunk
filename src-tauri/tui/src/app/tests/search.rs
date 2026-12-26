@@ -1,60 +1,13 @@
-use trunk_git::commit_id::CommitId;
-use trunk_git::graph_layout::{GraphCommit, RefLabel, RefType};
+mod search_cases;
+mod searched;
+
+use trunk_git::graph_layout::{RefLabel, RefType};
 use trunk_git::refs::Refs;
 use trunk_git::search::Query;
-use trunk_git::test_rows::blank_row;
 
 use crate::app::{Action, App, Motion, Notice};
-
-fn row(digit: char, summary: &str) -> GraphCommit {
-    GraphCommit {
-        summary: summary.to_owned(),
-        author_name: "Ada Lovelace".to_owned(),
-        ..blank_row(CommitId::repeating(digit))
-    }
-}
-
-fn searched_commits() -> Vec<GraphCommit> {
-    vec![
-        row('e', "feat: draw the graph"),
-        row('d', "fix: the footer"),
-        row('c', "docs: the readme"),
-        row('b', "fix: the scroll"),
-        row('a', "feat: first"),
-    ]
-}
-
-fn search_app() -> App {
-    App::new(
-        "repo".to_owned(),
-        &Refs::default(),
-        searched_commits(),
-        false,
-    )
-}
-
-fn search(app: &mut App, query: &str) {
-    app.apply(Action::Find, 10);
-    for character in query.chars() {
-        app.apply(Action::Type(character), 10);
-    }
-    app.apply(Action::Open, 10);
-}
-
-macro_rules! search_cases {
-        ($($name:ident: [$($before:expr),*], $query:expr, [$($after:expr),*] => $row:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let mut app = search_app();
-                $(app.apply($before, 10);)*
-
-                search(&mut app, $query);
-                $(app.apply($after, 10);)*
-
-                assert_eq!(app.graph.row(), $row);
-            }
-        )*};
-    }
+use search_cases::{outside_the_graph_cases, prompt_cases, search_cases};
+use searched::{search, search_app, searched_commits};
 
 search_cases! {
     a_search_selects_the_first_match_below_the_selection: [], "fix", [] => 1,
@@ -117,19 +70,6 @@ fn esc_closes_the_prompt_and_leaves_n_to_find_the_last_search() {
     assert_eq!((app.prompt(), app.graph.row()), (None, 3));
 }
 
-macro_rules! prompt_cases {
-        ($($name:ident: [$($action:expr),*] => $prompt:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let mut app = search_app();
-
-                $(app.apply($action, 10);)*
-
-                assert_eq!(app.prompt(), $prompt);
-            }
-        )*};
-    }
-
 prompt_cases! {
     erasing_takes_the_last_character_off_the_query:
         [Action::Find, Action::Type('a'), Action::Type('b'), Action::Erase] => Some("a"),
@@ -161,21 +101,6 @@ fn a_search_with_no_match_says_so_until_the_next_key() {
         (Some(Notice::NotFound(Query::new("Nothing").unwrap())), None)
     );
 }
-
-macro_rules! outside_the_graph_cases {
-        ($($name:ident: $action:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let mut app = search_app();
-                search(&mut app, "fix");
-                app.apply(Action::FocusRight, 10);
-
-                app.apply($action, 10);
-
-                assert_eq!(app.graph.row(), 1);
-            }
-        )*};
-    }
 
 outside_the_graph_cases! {
     n_outside_the_graph_keeps_the_selection: Action::NextMatch,

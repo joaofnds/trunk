@@ -1,32 +1,17 @@
+mod glyph_cases;
+mod glyphs;
+
 use super::{
-    Cell, DOWN, DOWN_LEFT, DOWN_RIGHT, Glyphs, LEFT, LEFT_RIGHT, RIGHT, Shape, UP, UP_DOWN,
-    UP_LEFT, UP_RIGHT,
+    DOWN, DOWN_LEFT, DOWN_RIGHT, LEFT, LEFT_RIGHT, RIGHT, Shape, UP, UP_DOWN, UP_LEFT, UP_RIGHT,
 };
 use crate::rails::Marker;
-
-const fn glyph(shape: Shape) -> char {
-    Cell { shape, color: 0 }.glyph(Glyphs::Branch)
-}
+use glyphs::glyph;
 
 /// Kitty's `decorations.c` builds U+F5DA to U+F5ED from a line and rounded corners, in
 /// this order. Its corners are named for where they sit in a box: `TOP_LEFT` is ╭.
 mod combined_lines_draw_as_kittys {
+    use super::glyph_cases::combined_glyph_cases;
     use super::*;
-
-    macro_rules! combined_glyph_cases {
-        ($($name:ident: $pairs:expr => $glyph:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let lines = Shape::Lines {
-                    pairs: $pairs,
-                    ends: 0,
-                    solid: true,
-                };
-
-                assert_eq!(glyph(lines), $glyph);
-            }
-        )*};
-    }
 
     combined_glyph_cases! {
         vline_and_bottom_left: UP_DOWN | UP_RIGHT => '\u{F5DA}',
@@ -53,18 +38,8 @@ mod combined_lines_draw_as_kittys {
 }
 
 mod a_dot_draws_as_kittys_with_lines {
+    use super::glyph_cases::dot_cases;
     use super::*;
-
-    macro_rules! dot_cases {
-        ($($name:ident: $edges:expr => $filled:expr, $hollow:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let dot = |marker| glyph(Shape::Node { marker, edges: $edges });
-
-                assert_eq!((dot(Marker::Commit), dot(Marker::Merge)), ($filled, $hollow));
-            }
-        )*};
-    }
 
     dot_cases! {
         nowhere: 0 => '\u{F5EE}', '\u{F5EF}',

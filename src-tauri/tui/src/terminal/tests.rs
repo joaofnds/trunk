@@ -1,13 +1,8 @@
+mod environment;
+
 use super::{answered_attributes, from_env, from_xtversion};
 use crate::rails::Glyphs;
-
-fn env<'a>(vars: &'a [(&str, &str)]) -> impl Fn(&str) -> Option<String> + 'a {
-    |name| {
-        vars.iter()
-            .find(|(key, _)| *key == name)
-            .map(|(_, value)| (*value).to_owned())
-    }
-}
+use environment::env;
 
 #[test]
 fn kitty_is_known_by_its_term() {

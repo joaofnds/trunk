@@ -1,27 +1,12 @@
+mod remote_lines;
+
 use trunk_git::commit_id::CommitId;
-use trunk_git::refs::{Head, Refs, RemoteTrackingBranch};
+use trunk_git::refs::{Head, Refs};
 use trunk_git::stash::Stash;
 
 use crate::app::tests::apps::{app, commit, files_app, local, remote, selected, sidebar_app, tag};
 use crate::app::{Action, App, Entry, Focus, Motion, Section};
-
-fn remote_lines(branches: Vec<RemoteTrackingBranch>) -> Vec<String> {
-    let refs = Refs {
-        remote: branches,
-        ..Refs::default()
-    };
-    let app = App::new("repo".to_owned(), &refs, Vec::new(), false);
-
-    app.sidebar
-        .entries()
-        .iter()
-        .filter_map(|entry| match entry {
-            Entry::Remote(remote) => Some(format!("{}:", remote.as_deref().unwrap_or("no remote"))),
-            Entry::Ref { label, .. } => Some(label.clone()),
-            _ => None,
-        })
-        .collect()
-}
+use remote_lines::remote_lines;
 
 #[test]
 fn opening_a_tag_selects_its_commit_in_the_graph() {

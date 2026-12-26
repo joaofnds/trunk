@@ -1,36 +1,12 @@
+mod key_cases;
+mod keys;
+
 use crate::app::{Action, Motion};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::{action, prompt_action};
-
-fn key(code: KeyCode) -> KeyEvent {
-    KeyEvent::new(code, KeyModifiers::NONE)
-}
-
-fn plain(character: char) -> KeyEvent {
-    key(KeyCode::Char(character))
-}
-
-fn shifted(character: char) -> KeyEvent {
-    KeyEvent::new(KeyCode::Char(character), KeyModifiers::SHIFT)
-}
-
-fn control(character: char) -> KeyEvent {
-    KeyEvent::new(KeyCode::Char(character), KeyModifiers::CONTROL)
-}
-
-fn alt(character: char) -> KeyEvent {
-    KeyEvent::new(KeyCode::Char(character), KeyModifiers::ALT)
-}
-
-macro_rules! key_cases {
-        ($($name:ident: $key:expr => $action:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                assert_eq!(action($key), $action);
-            }
-        )*};
-    }
+use key_cases::{key_cases, prompt_key_cases};
+use keys::{alt, control, key, plain, shifted};
 
 key_cases! {
     esc_is_back: key(KeyCode::Esc) => Some(Action::Back),
@@ -78,15 +54,6 @@ key_cases! {
     ctrl_with_an_arrow_is_nothing: KeyEvent::new(KeyCode::Down, KeyModifiers::CONTROL) => None,
     ctrl_alt_d_is_nothing: KeyEvent::new(KeyCode::Char('d'), KeyModifiers::CONTROL | KeyModifiers::ALT) => None,
 }
-
-macro_rules! prompt_key_cases {
-        ($($name:ident: $key:expr => $action:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                assert_eq!(prompt_action($key), $action);
-            }
-        )*};
-    }
 
 prompt_key_cases! {
     in_the_prompt_j_types_itself: plain('j') => Some(Action::Type('j')),

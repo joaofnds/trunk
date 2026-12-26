@@ -4,14 +4,14 @@ use std::fs;
 
 use super::actions::{unstage_hunk, unstage_hunk_shown_with, unstage_these_lines};
 use super::hunks::{ignoring_whitespace, staged_hunk, staged_hunk_shown_with};
-use super::on_disk::{EXECUTABLE, index_paths, staged_mode, staged_text, write_executable};
+use super::on_disk::{EXECUTABLE, index_paths, staged_mode, write_executable};
 use crate::diff::DiffRequestOptions;
 use crate::error::Code;
 use crate::shown_hunk::ShownHunk;
 use crate::staging::test_staging::stage_paths;
 use crate::staging::{LineSelection, unstage_lines, unstage_paths};
 use crate::test_lines::numbered;
-use crate::test_repo::{commit_files, fixture, stage, stage_move};
+use crate::test_repo::{commit_files, fixture, stage, stage_move, staged_text};
 use rename_cases::{empty_selection_cases, staged_rename_cases};
 
 #[test]

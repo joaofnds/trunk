@@ -1,41 +1,13 @@
-use trunk_git::diff::Hunk;
+mod diffs;
+mod staging_cases;
 
 use crate::app::tests::apps::{
-    conflicted_files_app, files_app, two_hunks, two_hunks_app, unstaged_diff_app, wip_files_app,
+    conflicted_files_app, files_app, two_hunks_app, unstaged_diff_app, wip_files_app,
 };
-use crate::app::{Action, App, Job, Motion};
-use crate::detail::{Changeset, Group};
+use crate::app::{Action, Job, Motion};
 use crate::staging::{Part, Staging};
-
-fn staged_diff_app() -> App {
-    let mut app = wip_files_app();
-    app.apply(Action::Move(Motion::Down), 10);
-    app.apply(Action::Open, 10);
-    app.show_diff(
-        Changeset::Uncommitted(Group::Staged),
-        "b".into(),
-        Ok(two_hunks()),
-    );
-    app
-}
-
-fn shown_hunk(position: usize) -> Hunk {
-    two_hunks().hunks.swap_remove(position)
-}
-
-macro_rules! staging_cases {
-        ($($name:ident: $app:expr, [$($move:expr),*], $action:expr => $job:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let mut app = $app;
-                $(app.apply($move, 10);)*
-
-                let job = app.apply($action, 10);
-
-                assert_eq!(job, $job);
-            }
-        )*};
-    }
+use diffs::{shown_hunk, staged_diff_app};
+use staging_cases::staging_cases;
 
 staging_cases! {
     s_on_an_unstaged_file_asks_to_stage_it:

@@ -1,6 +1,4 @@
-use std::fs;
 use std::io::{self, ErrorKind, Read, Write};
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{Child, ExitStatus};
 
@@ -13,7 +11,7 @@ use rustix::termios::{
     ControlModes, InputModes, LocalModes, OutputModes, SpecialCodeIndex, tcgetattr,
 };
 use tempfile::TempDir;
-use trunk_git::test_repo::commit_files_as;
+use trunk_git::test_repo::{commit_files_as, write_program};
 
 pub(crate) const ENTERS_ITS_SCREEN: &str = "\x1b[?1049h";
 pub(crate) const LEAVES_ITS_SCREEN: &str = "\x1b[?1049l";
@@ -70,8 +68,7 @@ impl TerminalApp {
         let repo = dir.path().join("repo");
         commit_a_file(&repo);
         let script = dir.path().join("editor");
-        fs::write(&script, editor.script()).unwrap();
-        fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+        write_program(&script, &editor.script());
         let (terminal, pts) = pty_process::blocking::open().unwrap();
         terminal.resize(Size::new(24, 100)).unwrap();
         let before = settings_of(&terminal);

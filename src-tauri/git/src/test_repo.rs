@@ -82,6 +82,7 @@ pub(crate) use remotes::set_a_remote_that_will_not_load;
 pub use repository::TestRepository;
 #[cfg(test)]
 pub(crate) use session::Session;
+pub use staged::staged_text;
 #[cfg(test)]
 pub(crate) use staged::{ChangedPaths, staged_bytes};
 pub use waiting::{DEADLINE, before_the_deadline};

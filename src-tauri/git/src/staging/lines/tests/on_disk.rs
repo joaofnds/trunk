@@ -5,12 +5,6 @@ use std::path::Path;
 
 use git2::Repository;
 
-use crate::test_repo::staged_bytes;
-
-pub(super) fn staged_text(repo: &Repository, path: &str) -> String {
-    String::from_utf8(staged_bytes(repo, path).unwrap()).unwrap()
-}
-
 pub(super) fn staged_mode(repo: &Repository, path: &str) -> String {
     let mut index = repo.index().unwrap();
     index.read(true).unwrap();

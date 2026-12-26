@@ -1,13 +1,10 @@
+mod reports;
+
 use trunk_watch::batch::Batch;
 use trunk_watch::git_dirs::PathKind;
 
 use super::Report;
-
-fn report_of(kinds: &[PathKind]) -> Report {
-    Report::of(&Batch::Paths(
-        kinds.iter().map(|&kind| ("path".into(), kind)).collect(),
-    ))
-}
+use reports::report_of;
 
 #[test]
 fn a_change_to_the_index_alone_is_reported_as_the_index() {
@@ -31,36 +28,13 @@ fn an_unscoped_change_is_reported_as_the_repository() {
 }
 
 mod start {
-    use std::ops::ControlFlow;
-    use std::sync::mpsc;
-
     use git2::Repository;
     use tempfile::TempDir;
+    use trunk_git::test_repo::ignoring_target;
     use trunk_watch::error::WatchError;
 
-    use super::super::{Report, start};
-    use trunk_git::test_repo::ignoring_target;
-
-    /// The first `wanted` reports of a watch of `root`, which it is then told to stop.
-    /// The watch starts past the test's setup writes, so none of them is reported as
-    /// a change made after it.
-    fn reports_from(root: std::path::PathBuf, wanted: usize) -> mpsc::Receiver<Report> {
-        trunk_watch::settled::file_events_settled();
-        let (sender, reports) = mpsc::channel();
-        let mut left = wanted;
-        start(root, move |report| {
-            sender.send(report).unwrap();
-            left -= 1;
-            if left == 0 {
-                ControlFlow::Break(())
-            } else {
-                ControlFlow::Continue(())
-            }
-        })
-        .unwrap();
-
-        reports
-    }
+    use super::super::Report;
+    use super::reports::reports_from;
 
     #[test]
     fn a_watch_reports_the_catch_up_and_then_an_edit() {

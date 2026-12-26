@@ -1,53 +1,14 @@
+mod repositories;
+mod screens;
+
 use std::io;
-use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
-use ratatui::Terminal;
-use ratatui::backend::TestBackend;
-use tempfile::TempDir;
-use trunk_git::test_repo::fixture;
-
-use super::{Cause, Fault, Next, Screen};
-use crate::app::App;
-use crate::fake_editor::FakeEditor;
-use crate::fixture::commit_files;
-use crate::keyboard::Keyboard;
-use crate::loader;
+use super::{Cause, Fault, Next};
+use repositories::opened;
+use screens::{screen, shows};
 
 const COMMITTED: u64 = 90_000;
-
-fn opened() -> (TempDir, App, loader::Repo) {
-    let (dir, repo) = fixture();
-    commit_files(&repo, &[("a.txt", Some("a\n"))], "first");
-    let (app, shown) = loader::open(dir.path()).unwrap();
-
-    (dir, app, shown)
-}
-
-type TestScreen = Screen<TestBackend, Keyboard, FakeEditor>;
-
-fn screen() -> (TestScreen, Keyboard, Receiver<Cause>) {
-    let (wake, causes) = mpsc::channel();
-    let terminal = Terminal::new(TestBackend::new(200, 20)).unwrap();
-    let keyboard = Keyboard::default();
-    let editor = FakeEditor::on(keyboard.clone());
-
-    (
-        Screen::new(terminal, keyboard.clone(), editor, wake),
-        keyboard,
-        causes,
-    )
-}
-
-fn shows(screen: &TestScreen, text: &str) -> bool {
-    let buffer = screen.backend().buffer();
-    (0..buffer.area.height).any(|y| {
-        (0..buffer.area.width)
-            .map(|x| buffer[(x, y)].symbol())
-            .collect::<String>()
-            .contains(text)
-    })
-}
 
 #[test]
 fn a_quit_takes_none_of_the_input_typed_after_it() {

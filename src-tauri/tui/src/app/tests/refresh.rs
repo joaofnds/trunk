@@ -1,27 +1,17 @@
-use trunk_git::commit_id::CommitId;
+mod refreshes;
 
-use crate::app::App;
 use crate::app::tests::apps::{
     app, commit, commit_c, file, main_at_c, two_hunks_app, unread, unstaged_diff_app, wip, wip_app,
 };
 use crate::detail::{Changeset, Group, Selection};
-
-fn commit_c_selected() -> Selection {
-    Selection::Commit(CommitId::repeating('c'))
-}
-
-fn refresh(app: &mut App, worktree_dirty: bool) {
-    let (refs, commits) = main_at_c();
-
-    app.reload(&refs, commits, worktree_dirty);
-}
+use refreshes::{commit_c_selected, refresh_a_clean_worktree, refresh_a_dirty_worktree};
 
 #[test]
 fn leaves_a_commits_detail_standing() {
     let mut app = app();
     app.show_detail(commit_c_selected(), Ok(commit_c(vec![file("one")])));
 
-    refresh(&mut app, false);
+    refresh_a_clean_worktree(&mut app);
 
     assert_eq!(app.detail_wanted(), None);
 }
@@ -30,7 +20,7 @@ fn leaves_a_commits_detail_standing() {
 fn leaves_a_commits_diff_standing() {
     let mut app = two_hunks_app();
 
-    refresh(&mut app, false);
+    refresh_a_clean_worktree(&mut app);
 
     assert_eq!(app.diff_wanted(), None);
 }
@@ -51,7 +41,7 @@ fn wants_a_commits_detail_that_did_not_read() {
     let mut app = app();
     app.show_detail(commit_c_selected(), Err(unread()));
 
-    refresh(&mut app, false);
+    refresh_a_clean_worktree(&mut app);
 
     assert_eq!(app.detail_wanted(), Some(commit_c_selected()));
 }
@@ -61,7 +51,7 @@ fn wants_the_uncommitted_changes() {
     let mut app = wip_app();
     app.show_detail(Selection::Wip, Ok(wip(&["a"], &[])));
 
-    refresh(&mut app, true);
+    refresh_a_dirty_worktree(&mut app);
 
     assert_eq!(app.detail_wanted(), Some(Selection::Wip));
 }
@@ -70,7 +60,7 @@ fn wants_the_uncommitted_changes() {
 fn wants_the_diff_of_an_uncommitted_file() {
     let mut app = unstaged_diff_app();
 
-    refresh(&mut app, true);
+    refresh_a_dirty_worktree(&mut app);
 
     assert_eq!(
         app.diff_wanted(),

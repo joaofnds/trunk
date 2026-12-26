@@ -1,10 +1,12 @@
-mod support;
+mod interruptions;
+mod terminal_app;
 
 use std::os::unix::process::ExitStatusExt;
 use std::process::ExitStatus;
 
+use interruptions::interrupted_editor_cases;
 use rustix::process::Signal;
-use support::{
+use terminal_app::{
     ENTERS_ITS_SCREEN, Editor, LEAVES_ITS_SCREEN, SHOWS_THE_CURSOR, TerminalApp, Waited, includes,
 };
 
@@ -64,22 +66,6 @@ fn a_key_typed_as_the_editor_closes_is_the_next_key_the_app_reads() {
         app.wait_for_the_panes(),
         Waited::Ended(ExitStatus::default())
     );
-}
-
-macro_rules! interrupted_editor_cases {
-    ($($name:ident: $keys:expr,)*) => {$(
-        #[test]
-        fn $name() {
-            let mut app = TerminalApp::setup(Editor::Tidy);
-            app.open_the_file_in_the_editor();
-
-            app.type_into_the_editor($keys);
-            app.wait_for_the_terminal_back();
-            app.quit();
-
-            assert_eq!(app.ended_with(), ExitStatus::default());
-        }
-    )*};
 }
 
 interrupted_editor_cases! {

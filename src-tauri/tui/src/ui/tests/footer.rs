@@ -1,9 +1,12 @@
+mod footer_cases;
+mod footers;
+
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::layout::Position;
 use trunk_git::status::Change;
 
-use crate::app::{Action, App, Motion, Notice};
+use crate::app::{Action, Motion, Notice};
 use crate::clock::Minute;
 use crate::detail::{Changeset, Detail, Group};
 use crate::keymap;
@@ -14,22 +17,8 @@ use crate::ui::tests::apps::{
 };
 use crate::ui::tests::drawing::{NOW, screen, typed};
 use crate::ui::{draw, keys};
-
-fn footer(app: &mut App) -> String {
-    screen(app, 132, 12)[11].clone()
-}
-
-fn wip_diff_app(moves: &[Action], changeset: Changeset) -> App {
-    let mut app = wip_app(uncommitted(Vec::new()));
-    app.apply(Action::FocusRight, 1);
-    for &action in moves {
-        app.apply(action, 1);
-    }
-    app.apply(Action::Open, 1);
-    app.show_diff(changeset, "a.rs".into(), Ok(sample_diff()));
-
-    app
-}
+use footer_cases::{hint_key_cases, wip_diff_footer_cases, wip_files_footer_cases};
+use footers::{footer, wip_diff_app};
 
 #[test]
 fn a_single_commit_is_counted_in_the_singular() {
@@ -170,22 +159,6 @@ fn the_footer_in_the_files_offers_the_diff_and_the_editor() {
     );
 }
 
-macro_rules! wip_files_footer_cases {
-        ($($name:ident: $conflicted:expr, [$($move:expr),*] => $expected:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let changes = uncommitted($conflicted);
-                let mut app = wip_app(changes);
-                app.apply(Action::FocusRight, 1);
-                $(app.apply($move, 1);)*
-
-                let hints = footer(&mut app);
-
-                assert!(hints.starts_with($expected), "{hints:?}");
-            }
-        )*};
-    }
-
 wip_files_footer_cases! {
     the_footer_on_an_unstaged_file_offers_to_stage_it: Vec::new(), []
         => " ? keys   j/k file   enter diff   s stage   e edit   esc back   h/l pane ",
@@ -207,19 +180,6 @@ fn the_footer_in_the_diff_offers_the_files_the_hunks_and_the_editor() {
     );
 }
 
-macro_rules! wip_diff_footer_cases {
-        ($($name:ident: [$($move:expr),*], $changeset:expr => $expected:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let mut app = wip_diff_app(&[$($move),*], $changeset);
-
-                let hints = footer(&mut app);
-
-                assert!(hints.starts_with($expected), "{hints:?}");
-            }
-        )*};
-    }
-
 wip_diff_footer_cases! {
     the_footer_in_an_unstaged_diff_offers_to_stage_the_hunk_under_the_cursor: [], Changeset::Uncommitted(Group::Unstaged)
         => " ? keys   j/k move   J/K file   }/{ hunk   s stage hunk   e edit   esc back ",
@@ -227,24 +187,6 @@ wip_diff_footer_cases! {
         [Action::Move(Motion::Down), Action::Move(Motion::Down)], Changeset::Uncommitted(Group::Staged)
         => " ? keys   j/k move   J/K file   }/{ hunk   u unstage hunk   e edit   esc back ",
 }
-
-macro_rules! hint_key_cases {
-        ($($name:ident: $app:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let app = $app;
-
-                let idle: Vec<String> = hints(&app)
-                    .into_iter()
-                    .flat_map(|(named, _)| named)
-                    .filter(|&&key| keymap::action(key).is_none())
-                    .map(|key| keys::spelt(std::slice::from_ref(key)))
-                    .collect();
-
-                assert_eq!(idle, Vec::<String>::new());
-            }
-        )*};
-    }
 
 hint_key_cases! {
     every_key_the_graph_hints_does_something: app(),

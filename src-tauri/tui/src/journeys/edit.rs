@@ -1,11 +1,10 @@
-use tempfile::TempDir;
-use trunk_git::test_repo::fixture;
+mod bare_clones;
 
 use super::session::Session;
 use super::two_files::{session, two_files_changed};
 use crate::app::EditorFailure;
 use crate::fake_editor::{Opened, exited_with};
-use crate::fixture::commit_files;
+use bare_clones::bare_clone_committing_a_file_named_config;
 
 #[test]
 fn e_on_a_file_opens_it_in_the_editor() {
@@ -39,20 +38,6 @@ fn e_in_the_diff_opens_the_file_at_the_line_under_the_cursor() {
             keys_waiting: 0,
         }]
     );
-}
-
-/// A bare clone of a repository whose one commit adds a file named `config`, the name
-/// of a file every git directory holds.
-fn bare_clone_committing_a_file_named_config() -> TempDir {
-    let (origin, repo) = fixture();
-    commit_files(&repo, &[("config", Some("committed\n"))], "add config");
-    let bare = TempDir::new().unwrap();
-    git2::build::RepoBuilder::new()
-        .bare(true)
-        .clone(origin.path().to_str().unwrap(), bare.path())
-        .unwrap();
-
-    bare
 }
 
 #[test]

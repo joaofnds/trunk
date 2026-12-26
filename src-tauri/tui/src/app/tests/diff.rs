@@ -1,15 +1,13 @@
+mod wanted;
+
 use trunk_git::commit_id::CommitId;
-use trunk_git::git_path::GitPath;
 use trunk_git::status::WorkingTree;
 
 use crate::app::tests::apps::{app, files_app, two_hunks, two_hunks_app};
 use crate::app::{Action, Focus, Motion};
 use crate::detail::{Changeset, Detail, Selection};
 use crate::diff::FileDiff;
-
-fn wanted_diff(digit: char, path: &str) -> (Changeset, GitPath) {
-    (Changeset::Commit(CommitId::repeating(digit)), path.into())
-}
+use wanted::wanted_diff;
 
 #[test]
 fn opening_a_file_shows_its_diff_in_the_graphs_place_and_focuses_it() {

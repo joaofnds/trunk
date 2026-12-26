@@ -1,14 +1,8 @@
-use crate::app::tests::apps::{app, files_app};
-use crate::app::{Action, App, Focus};
+mod focus;
 
-fn focus_after(app: &mut App, action: Action, times: usize) -> Vec<Focus> {
-    (0..times)
-        .map(|_| {
-            app.apply(action, 10);
-            app.focus()
-        })
-        .collect()
-}
+use crate::app::tests::apps::{app, files_app};
+use crate::app::{Action, Focus};
+use focus::focus_after;
 
 #[test]
 fn hiding_the_sidebar_moves_the_focus_to_the_graph_and_takes_it_out_of_the_cycle() {

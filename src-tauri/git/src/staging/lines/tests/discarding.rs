@@ -6,14 +6,16 @@ use git2::Repository;
 
 use super::actions::{discard_hunk, discard_hunk_shown_with, discard_these_lines};
 use super::hunks::{unstaged_hunk, unstaged_hunk_shown_with, with_context};
-use super::on_disk::{index_paths, staged_text, write_executable};
+use super::on_disk::{index_paths, write_executable};
 use crate::diff::DiffRequestOptions;
 use crate::error::Code;
 use crate::shown_hunk::ShownHunk;
 use crate::staging::{LineSelection, discard_lines};
 use crate::status::{WorkingTree, working_tree};
 use crate::test_lines::numbered;
-use crate::test_repo::{code, commit_files, fixture, replace_with_a_directory, stage_path};
+use crate::test_repo::{
+    code, commit_files, fixture, replace_with_a_directory, stage_path, staged_text,
+};
 
 #[test]
 fn discarding_an_untracked_file_cannot_delete_a_new_child_with_the_same_contents() {

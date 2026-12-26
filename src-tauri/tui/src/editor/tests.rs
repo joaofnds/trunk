@@ -1,27 +1,13 @@
+mod commands;
+mod editor_cases;
+
 use std::path::Path;
-use std::process::Command;
 
 use trunk_git::test_repo::fixture;
 
 use super::Settings;
-
-fn arguments_of(command: &Command) -> Vec<String> {
-    command
-        .get_args()
-        .map(|argument| argument.to_string_lossy().into_owned())
-        .collect()
-}
-
-macro_rules! choice_cases {
-        ($($name:ident: $settings:expr => $chosen:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let command = $settings.chosen().command(Path::new("/w/a.txt"), None);
-
-                assert_eq!(arguments_of(&command)[2], $chosen);
-            }
-        )*};
-    }
+use commands::arguments_of;
+use editor_cases::{choice_cases, line_cases};
 
 choice_cases! {
     git_editor_comes_before_every_other_setting: Settings {
@@ -47,19 +33,6 @@ choice_cases! {
     } => "vim",
     vi_opens_when_nothing_names_an_editor: Settings::default() => "vi",
 }
-
-macro_rules! line_cases {
-        ($($name:ident: $editor:expr, $line:expr => $after_name:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let settings = Settings { editor: Some($editor.into()), ..Settings::default() };
-
-                let command = settings.chosen().command(Path::new("/w/a.txt"), $line);
-
-                assert_eq!(arguments_of(&command)[3..], $after_name);
-            }
-        )*};
-    }
 
 line_cases! {
     vim_takes_the_line_as_a_plus_before_the_file: "vim", Some(12) => ["+12", "/w/a.txt"],

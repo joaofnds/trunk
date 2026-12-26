@@ -1,59 +1,18 @@
-use ratatui::Terminal;
-use ratatui::backend::TestBackend;
-use ratatui::style::{Color, Style};
+mod diffs;
+mod styles;
+
 use trunk_git::diff::Origin;
 use trunk_git::status::Change;
 
-use crate::app::{Action, App, Motion};
-use crate::clock::Minute;
+use crate::app::{Action, Motion};
 use crate::detail::{Changes, Detail};
 use crate::diff::FileDiff;
-use crate::fixture::{diff_line, hunk};
-use crate::theme::{self, Mix};
-use crate::ui::draw;
+use crate::fixture::diff_line;
+use crate::theme;
 use crate::ui::tests::apps::{changed, detail_app, detail_commit, diff_app, sample_diff};
-use crate::ui::tests::drawing::{NOW, graph_pane, line_with, screen, style_of};
-
-fn hunk_header_colour() -> Color {
-    let mix = Mix {
-        color: theme::INFO,
-        base: theme::RAISED,
-    };
-
-    mix.at(6)
-}
-
-fn style_at_the_graph_panes_edge(app: &mut App, text: &str) -> Style {
-    let mut terminal = Terminal::new(TestBackend::new(132, 12)).unwrap();
-    terminal
-        .draw(|frame| draw(frame, app, Minute::of(NOW)))
-        .unwrap();
-    let buffer = terminal.backend().buffer();
-
-    let row = (0..12)
-        .find(|&y| {
-            let line: String = (0..132).map(|x| buffer[(x, y)].symbol()).collect();
-            line.contains(text)
-        })
-        .unwrap_or_else(|| panic!("{text:?} is not on the screen"));
-    buffer[(90, row)].style()
-}
-
-fn context_diff(lines: &[&str]) -> FileDiff {
-    FileDiff {
-        binary: false,
-        hunks: vec![hunk(
-            "@@ -1 +1 @@",
-            1,
-            (1..)
-                .zip(lines)
-                .map(|(number, content)| {
-                    diff_line(Origin::Context, content, Some(number), Some(number))
-                })
-                .collect(),
-        )],
-    }
-}
+use crate::ui::tests::drawing::{graph_pane, line_with, screen, style_of};
+use diffs::context_diff;
+use styles::{hunk_header_colour, style_at_the_graph_panes_edge};
 
 #[test]
 fn an_open_diff_takes_the_graphs_place_with_each_line_numbered_on_its_side() {

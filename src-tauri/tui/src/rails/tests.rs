@@ -1,36 +1,9 @@
-use super::{Cell, Glyphs, Link, Marker, Node, rasterize};
+mod nodes;
+mod pictures;
 
-fn commit(column: usize, parents: &[usize]) -> Node {
-    Node {
-        column,
-        color: column,
-        marker: Marker::Commit,
-        links: parents
-            .iter()
-            .map(|&parent_row| Link {
-                parent_row,
-                color: column,
-                dashed: false,
-            })
-            .collect(),
-    }
-}
-
-fn picture(rows: &[Vec<Cell>]) -> Vec<String> {
-    drawn(rows, Glyphs::Box)
-}
-
-fn drawn(rows: &[Vec<Cell>], glyphs: Glyphs) -> Vec<String> {
-    rows.iter()
-        .map(|row| {
-            row.iter()
-                .map(|cell| cell.glyph(glyphs))
-                .collect::<String>()
-                .trim_end()
-                .to_owned()
-        })
-        .collect()
-}
+use super::{Glyphs, Link, Marker, Node, rasterize};
+use nodes::commit;
+use pictures::{drawn, picture};
 
 #[test]
 fn a_parent_link_in_the_same_lane_fills_the_rows_between() {

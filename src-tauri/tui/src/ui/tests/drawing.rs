@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
+use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 
@@ -12,13 +13,18 @@ use crate::ui::draw;
 
 pub(crate) const NOW: Duration = Duration::from_hours(500_000);
 
-pub(crate) fn cells(app: &mut App, width: u16, height: u16) -> Vec<Vec<String>> {
+pub(crate) fn drawn(app: &mut App, width: u16, height: u16) -> Buffer {
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal
         .draw(|frame| draw(frame, app, Minute::of(NOW)))
         .unwrap();
 
-    let buffer = terminal.backend().buffer();
+    terminal.backend().buffer().clone()
+}
+
+pub(crate) fn cells(app: &mut App, width: u16, height: u16) -> Vec<Vec<String>> {
+    let buffer = drawn(app, width, height);
+
     (0..height)
         .map(|y| {
             (0..width)
@@ -49,11 +55,7 @@ pub(crate) fn typed(app: &mut App, keys: &str) {
 }
 
 pub(crate) fn style_of(app: &mut App, text: &str) -> Style {
-    let mut terminal = Terminal::new(TestBackend::new(132, 30)).unwrap();
-    terminal
-        .draw(|frame| draw(frame, app, Minute::of(NOW)))
-        .unwrap();
-    let buffer = terminal.backend().buffer();
+    let buffer = drawn(app, 132, 30);
 
     let cells = buffer.content();
     let width = usize::from(buffer.area.width);

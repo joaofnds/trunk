@@ -6,11 +6,11 @@ use git2::Repository;
 
 use super::actions::{stage_hunk_while, unstage_hunk_while};
 use super::hunks::{staged_hunk, unstaged_hunk};
-use super::on_disk::{EXECUTABLE, stage_as_executable, staged_mode, staged_text};
+use super::on_disk::{EXECUTABLE, stage_as_executable, staged_mode};
 use crate::error::Code;
 use crate::staging::test_staging::stage_paths;
 use crate::status::{Change, working_tree};
-use crate::test_repo::{commit_files, conflict, file, fixture, stage};
+use crate::test_repo::{commit_files, conflict, file, fixture, stage, staged_text};
 
 #[test]
 fn keeps_other_lines_staged_in_the_file() {

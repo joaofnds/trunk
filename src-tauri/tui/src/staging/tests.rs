@@ -1,33 +1,18 @@
+mod hunks;
+
 use std::fs;
-use std::path::Path;
 
 use git2::Repository;
-use trunk_git::diff::Hunk;
 use trunk_git::git_process;
 use trunk_git::staging::stage_paths;
 use trunk_git::status::{Change, WorkingTree, working_tree};
 use trunk_git::test_lines::numbered;
-use trunk_git::test_repo::{conflict, file, fixture, replace_with_a_directory, stage};
+use trunk_git::test_repo::{conflict, file, fixture, replace_with_a_directory, stage, staged_text};
 
 use super::{Part, Refusal, Staging};
 use crate::detail::{Changeset, Group};
-use crate::diff;
 use crate::fixture::commit_files;
-
-fn shown_hunk(repo: &Repository, changeset: &Changeset, path: &str, position: usize) -> Hunk {
-    diff::read(repo, changeset, &path.into())
-        .unwrap()
-        .hunks
-        .swap_remove(position)
-}
-
-fn staged_text(repo: &Repository, path: &str) -> String {
-    let mut index = repo.index().unwrap();
-    index.read(true).unwrap();
-    let entry = index.get_path(Path::new(path), 0).unwrap();
-
-    String::from_utf8(repo.find_blob(entry.id).unwrap().content().to_vec()).unwrap()
-}
+use hunks::shown_hunk;
 
 #[test]
 fn staging_a_file_moves_its_change_to_the_staged_side() {

@@ -1,61 +1,13 @@
-use std::time::Duration;
+mod shared_cases;
 
-use serde::Deserialize;
+use std::time::Duration;
 
 use super::{conventional, date_time, initials, relative};
 use crate::clock::Minute;
 use crate::gui_cases::assert_each;
+use shared_cases::{InitialsCase, PrefixCases, time_cases};
 
 const NOW: Duration = Duration::from_mins(1_000_000);
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct TimeCases {
-    relative: Vec<RelativeCase>,
-    date_time: Vec<DateTimeCase>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct RelativeCase {
-    seconds_ago: i64,
-    label: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct DateTimeCase {
-    timestamp: i64,
-    label: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct InitialsCase {
-    name: String,
-    initials: String,
-}
-
-#[derive(Deserialize)]
-struct PrefixCases {
-    summaries: Vec<SummaryCase>,
-}
-
-#[derive(Debug, Deserialize)]
-struct SummaryCase {
-    summary: String,
-    parsed: Option<ParsedSummary>,
-}
-
-#[derive(Debug, Deserialize)]
-struct ParsedSummary {
-    prefix: String,
-    scope: String,
-    bang: String,
-    rest: String,
-}
-
-fn time_cases() -> TimeCases {
-    serde_json::from_str(include_str!("../../../../src/lib/relative-time-cases.json")).unwrap()
-}
 
 #[test]
 fn an_age_reads_as_in_the_gui() {

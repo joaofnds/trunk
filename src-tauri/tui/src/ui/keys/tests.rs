@@ -1,42 +1,12 @@
+mod key_table;
+
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::layout::Rect;
 
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-
 use super::{KEYS, centred, draw, spelt};
 use crate::keymap;
-
-fn every_key() -> Vec<KeyEvent> {
-    let named = [
-        KeyCode::Esc,
-        KeyCode::Enter,
-        KeyCode::Tab,
-        KeyCode::BackTab,
-        KeyCode::Backspace,
-        KeyCode::Delete,
-        KeyCode::Insert,
-        KeyCode::Up,
-        KeyCode::Down,
-        KeyCode::Left,
-        KeyCode::Right,
-        KeyCode::Home,
-        KeyCode::End,
-        KeyCode::PageUp,
-        KeyCode::PageDown,
-    ];
-    let codes = named
-        .into_iter()
-        .chain((1..=12).map(KeyCode::F))
-        .chain((' '..='~').map(KeyCode::Char));
-
-    codes
-        .flat_map(|code| {
-            [KeyModifiers::NONE, KeyModifiers::CONTROL]
-                .map(|modifiers| KeyEvent::new(code, modifiers))
-        })
-        .collect()
-}
+use key_table::{every_key, find};
 
 #[test]
 fn every_key_the_list_names_does_something() {
@@ -76,13 +46,6 @@ fn a_box_larger_than_the_area_shrinks_to_fill_it() {
     let area = Rect::new(3, 4, 10, 5);
 
     assert_eq!(centred(area, 40, 10), area);
-}
-
-fn find(rows: &[Vec<String>], corner: &str) -> (usize, usize) {
-    rows.iter()
-        .enumerate()
-        .find_map(|(y, row)| row.iter().position(|cell| cell == corner).map(|x| (x, y)))
-        .unwrap()
 }
 
 #[test]

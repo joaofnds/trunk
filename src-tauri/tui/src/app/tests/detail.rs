@@ -1,16 +1,9 @@
 use trunk_git::commit_id::CommitId;
-use trunk_git::git_path::GitPath;
 use trunk_git::refs::Refs;
 
 use crate::app::tests::apps::{app, commit, commit_c, file, files_app, unread, wip, wip_app};
 use crate::app::{Action, App, Motion};
 use crate::detail::{Changeset, Group, Selection};
-
-fn selected_file_of(app: &App) -> Option<(Changeset, GitPath)> {
-    app.detail
-        .selected()
-        .map(|listed| (listed.changeset, listed.file.path.clone()))
-}
 
 #[test]
 fn the_selected_commit_wants_its_detail_until_it_is_shown() {
@@ -72,9 +65,10 @@ fn the_wip_read_again_keeps_the_selected_file_on_its_side() {
 
     app.show_detail(Selection::Wip, Ok(wip(&["b", "a"], &["a"])));
 
+    let selected = app.detail.selected().unwrap();
     assert_eq!(
-        selected_file_of(&app),
-        Some((Changeset::Uncommitted(Group::Staged), "a".into()))
+        (selected.changeset, &selected.file.path),
+        (Changeset::Uncommitted(Group::Staged), &"a".into())
     );
 }
 

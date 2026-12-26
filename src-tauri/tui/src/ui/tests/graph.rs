@@ -1,4 +1,6 @@
-use serde::Deserialize;
+mod date_cells;
+mod ref_labels;
+
 use trunk_git::commit_id::CommitId;
 use trunk_git::graph_layout::{GraphCommit, RefLabel, RefType};
 use trunk_git::refs::{LocalBranch, Refs};
@@ -7,42 +9,9 @@ use crate::app::{Action, App, Motion};
 use crate::gui_cases::assert_each;
 use crate::theme;
 use crate::ui::tests::apps::{app, app_of, commit};
-use crate::ui::tests::drawing::{cells, line_with, screen, style_of};
-
-fn label(short_name: &str, ref_type: RefType) -> RefLabel {
-    RefLabel {
-        name: String::new(),
-        short_name: short_name.to_owned(),
-        ref_type,
-        is_head: false,
-        color_index: 0,
-    }
-}
-
-#[derive(Debug, Deserialize)]
-struct RefOrderCase {
-    refs: Vec<CaseRef>,
-    order: Vec<String>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct CaseRef {
-    name: String,
-    r#type: RefType,
-    is_head: bool,
-}
-
-fn date_cell(summary: &str, width: u16) -> Option<usize> {
-    let mut commit = commit();
-    commit.summary = summary.to_owned();
-    let mut app = app_of(commit);
-
-    let rows = cells(&mut app, width, 10);
-
-    let row = rows.iter().find(|row| row.concat().contains("3mo ago"));
-    row.and_then(|row| row.iter().position(|symbol| symbol == "3"))
-}
+use crate::ui::tests::drawing::{line_with, screen, style_of};
+use date_cells::{alignment_cases, date_cell};
+use ref_labels::{RefOrderCase, label};
 
 #[test]
 fn the_graph_scrolls_to_keep_the_selection_on_screen() {
@@ -258,18 +227,6 @@ fn a_ref_name_of_emoji_presentation_sequences_is_cut_to_its_column() {
 
     assert!(line_with(&screen, "feat: add search").contains('…'));
 }
-
-macro_rules! alignment_cases {
-        ($($name:ident: $summary:expr, $width:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let plain = date_cell("fix: plain words", $width);
-
-                assert!(plain.is_some(), "no date on the plain row");
-                assert_eq!(date_cell($summary, $width), plain);
-            }
-        )*};
-    }
 
 alignment_cases! {
     a_character_that_joins_the_next_into_one_cluster_keeps_the_row_aligned:

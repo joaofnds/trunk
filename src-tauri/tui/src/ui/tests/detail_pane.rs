@@ -1,37 +1,20 @@
-use ratatui::Terminal;
-use ratatui::backend::TestBackend;
-use ratatui::style::Style;
+mod badge_cases;
+mod styles;
+
 use trunk_git::commit::Commit;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::status::Change;
 
-use crate::app::{Action, App, Motion};
-use crate::clock::Minute;
+use crate::app::{Action, Motion};
 use crate::detail::{Changes, Detail};
 use crate::theme;
-use crate::ui::draw;
 use crate::ui::tests::apps::{
     changed, detail_app, detail_changes, detail_commit, detail_pane, diff_app, sample_diff,
 };
-use crate::ui::tests::drawing::{NOW, line_with, style_of};
-
-fn style_in_the_detail_pane(app: &mut App, text: &str) -> Style {
-    let mut terminal = Terminal::new(TestBackend::new(132, 12)).unwrap();
-    terminal
-        .draw(|frame| draw(frame, app, Minute::of(NOW)))
-        .unwrap();
-    let buffer = terminal.backend().buffer();
-
-    let (x, y) = (0..12)
-        .find_map(|y| {
-            let line: String = (92..132).map(|x| buffer[(x, y)].symbol()).collect();
-            line.find(text)
-                .map(|at| (92 + line[..at].chars().count(), y))
-        })
-        .unwrap_or_else(|| panic!("{text:?} is not in the detail pane"));
-    buffer[(u16::try_from(x).unwrap(), y)].style()
-}
+use crate::ui::tests::drawing::{line_with, style_of};
+use badge_cases::badge_cases;
+use styles::style_in_the_detail_pane;
 
 #[test]
 fn a_commit_with_no_changed_files_shows_its_detail_from_the_top() {
@@ -183,23 +166,6 @@ fn line_counts_are_in_the_diff_colours() {
 
     assert_eq!(colours, (Some(theme::SUCCESS), Some(theme::DANGER)));
 }
-
-macro_rules! badge_cases {
-        ($($name:ident: $status:expr => $letter:literal, $colour:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                let changes = Changes {
-                    files: vec![changed("zzz", None, $status)],
-                    ..Changes::default()
-                };
-                let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), changes)));
-
-                let style = style_of(&mut app, concat!(" ", $letter, "  zzz"));
-
-                assert_eq!(style.fg, Some($colour));
-            }
-        )*};
-    }
 
 badge_cases! {
     an_added_file_is_marked_a_as_the_gui_marks_it: Change::New => "A", theme::SUCCESS,
