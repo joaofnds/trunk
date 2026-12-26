@@ -38,6 +38,24 @@ describe("drive.ts", () => {
 		});
 	});
 
+	it("prints what each verb takes when it is given none", async () => {
+		const ended = await drive("/nowhere");
+
+		expect(ended.code).toBe(2);
+		expect(ended.stderr).toContain("\n  launch <binary> <repository>\n");
+		expect(ended.stderr).toContain("\n  quit\n");
+	});
+
+	it("refuses to launch without a repository to open", async () => {
+		const ended = await drive("/nowhere", "launch", "trunk-drive");
+
+		expect(ended).toEqual({
+			code: 2,
+			stderr:
+				"launch takes 2 arguments and got 1; quote a name or text that holds spaces\n",
+		});
+	});
+
 	it("fails with a code of its own when a command has words left over", async () => {
 		const ended = await drive("/nowhere", "alert", "now");
 
