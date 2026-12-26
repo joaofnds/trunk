@@ -1,6 +1,6 @@
 [package]
 name = "trunk"
-version = "0.86.8"
+version = "0.87.0"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2024"
