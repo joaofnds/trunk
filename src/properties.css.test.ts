@@ -6,24 +6,14 @@ import {
 	sources,
 } from "./__tests__/helpers/markup-guards/source-files.js";
 
-const properties = sourceOf("properties.css");
 const bundle = JSON.parse(
 	readFileSync(resolve(process.cwd(), "src-tauri/tauri.conf.json"), "utf8"),
 );
 
-interface Registration {
-	readonly name: string;
-	readonly body: string;
-}
-
-function registrations(css: string): Registration[] {
-	return Array.from(css.matchAll(/@property (--[\w-]+) \{([^}]*)\}/g)).map(
-		([, name, body]) => ({ name, body }),
-	);
-}
-
 describe("properties.css", () => {
-	const registered = registrations(properties);
+	const registered = Array.from(
+		sourceOf("properties.css").matchAll(/@property (--[\w-]+) \{([^}]*)\}/g),
+	).map(([, name, body]) => ({ name, body }));
 	const names = new Set(registered.map(({ name }) => name));
 	const all = sources
 		.filter((file) => file !== "properties.css")

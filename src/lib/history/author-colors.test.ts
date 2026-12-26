@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { DeclaredTokens } from "../../__tests__/helpers/declared-tokens.js";
 import { AUTHOR_COLORS, authorColors } from "./author-colors.js";
 
 function team(count: number): string[] {
@@ -9,9 +8,7 @@ function team(count: number): string[] {
 
 describe("AUTHOR_COLORS", () => {
 	it("counts the author colors tokens.css declares", () => {
-		const tokens = readFileSync(resolve("src/tokens.css"), "utf8");
-
-		const declared = tokens.match(/--author-\d+(?=:)/g) ?? [];
+		const declared = new DeclaredTokens("tokens.css").names("--author-");
 
 		expect(declared).toEqual(
 			Array.from({ length: AUTHOR_COLORS }, (_, color) => `--author-${color}`),
