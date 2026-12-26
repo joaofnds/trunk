@@ -6,6 +6,7 @@ import { aMerge } from "../../__tests__/helpers/operations.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
+import type { Conclusion } from "../../lib/command-replies.js";
 import { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
 import OperationBanner from "./OperationBanner.svelte";
 
@@ -169,8 +170,10 @@ describe.each([
 
 	function needsAMessage() {
 		host.seedResponse("get_merge_message", pick.message);
-		host.answers(pick.continue, ({ message }) =>
-			message == null ? "needs_message" : "committed",
+		host.answers(
+			pick.continue,
+			({ message }): Conclusion =>
+				message == null ? { kind: "needs_message" } : { kind: "committed" },
 		);
 	}
 
@@ -240,7 +243,7 @@ describe.each([
 	});
 
 	it("asks for no message where the resolution leaves nothing to commit", async () => {
-		host.seedResponse(pick.continue, "skipped");
+		host.seedResponse(pick.continue, { kind: "skipped" });
 		const shown = renderBanner({ operation });
 
 		await press("Continue");
@@ -251,14 +254,16 @@ describe.each([
 
 	it("reports no failure when it stops on its next commit's conflicts", async () => {
 		host.seedResponse("get_merge_message", pick.message);
-		host.seedResponse(pick.continue, "needs_message");
-		host.refusesNext(
+		host.answers(
 			pick.continue,
-			{
-				code: "conflict_state",
-				message: "error: could not apply 1a2b3c4... Side change again",
-			},
-			({ message }) => message != null,
+			({ message }): Conclusion =>
+				message == null
+					? { kind: "needs_message" }
+					: {
+							kind: "stopped",
+							operation: pick.kind,
+							commit: "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+						},
 		);
 		const shown = renderBanner({ operation, message: "edited" });
 
@@ -285,7 +290,7 @@ describe.each([
 			expect(pressed).toHaveAttribute("aria-busy", "true");
 			expect(pressed).toBeEnabled();
 			expect(screen.getByRole("button", { name: held })).toBeDisabled();
-			reply.release("committed");
+			reply.release({ kind: "committed" });
 		},
 	);
 });

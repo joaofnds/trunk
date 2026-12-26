@@ -23,9 +23,10 @@ beforeEach(() => {
 
 describe("cherry-picking a commit", () => {
 	it("reports no error when the pick stops on conflicts", async () => {
-		host.refuses("cherry_pick", {
-			code: "conflict_state",
-			message: "hint: after resolving the conflicts, mark them",
+		host.seedResponse("cherry_pick", {
+			kind: "stopped",
+			operation: "cherry_pick",
+			commit: FEATURE_TIP.oid,
 		});
 		openGraph();
 
@@ -67,7 +68,10 @@ describe("cherry-picking a commit", () => {
 describe("reverting a commit", () => {
 	it("asks for the message, starting from the one Git proposes", async () => {
 		const editor = new FakeMessageEditor(null);
-		host.seedResponse("revert_commit_begin", { message: "Revert default" });
+		host.seedResponse("revert_commit_begin", {
+			kind: "ready",
+			message: "Revert default",
+		});
 		openGraph({ onopenmessageeditor: editor.open });
 
 		await host.chooseOnRow(MAIN_ROW, "Revert");
@@ -79,8 +83,11 @@ describe("reverting a commit", () => {
 
 	it("commits the revert with the message the user wrote", async () => {
 		const editor = new FakeMessageEditor("edited revert");
-		host.seedResponse("revert_commit_begin", { message: "Revert default" });
-		host.seedResponse("revert_continue", "committed");
+		host.seedResponse("revert_commit_begin", {
+			kind: "ready",
+			message: "Revert default",
+		});
+		host.seedResponse("revert_continue", { kind: "committed" });
 		openGraph({ onopenmessageeditor: editor.open });
 
 		await host.chooseOnRow(MAIN_ROW, "Revert");
@@ -95,7 +102,10 @@ describe("reverting a commit", () => {
 
 	it("commits nothing when the user cancels the message", async () => {
 		const editor = new FakeMessageEditor(null);
-		host.seedResponse("revert_commit_begin", { message: "Revert default" });
+		host.seedResponse("revert_commit_begin", {
+			kind: "ready",
+			message: "Revert default",
+		});
 		openGraph({ onopenmessageeditor: editor.open });
 
 		await host.chooseOnRow(MAIN_ROW, "Revert");
@@ -123,8 +133,11 @@ describe("reverting a commit", () => {
 
 	it("says the revert ended without a commit when nothing was left to commit", async () => {
 		const editor = new FakeMessageEditor("edited revert");
-		host.seedResponse("revert_commit_begin", { message: "Revert default" });
-		host.seedResponse("revert_continue", "skipped");
+		host.seedResponse("revert_commit_begin", {
+			kind: "ready",
+			message: "Revert default",
+		});
+		host.seedResponse("revert_continue", { kind: "skipped" });
 		openGraph({ onopenmessageeditor: editor.open });
 
 		await host.chooseOnRow(MAIN_ROW, "Revert");
@@ -139,9 +152,10 @@ describe("reverting a commit", () => {
 	});
 
 	it("reports no error when the revert stops on conflicts", async () => {
-		host.refuses("revert_commit_begin", {
-			code: "conflict_state",
-			message: "error: could not revert aaa111a... main tip",
+		host.seedResponse("revert_commit_begin", {
+			kind: "stopped",
+			operation: "revert",
+			commit: MAIN_TIP.oid,
 		});
 		openGraph();
 

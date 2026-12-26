@@ -1,5 +1,6 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::commit_id::CommitId;
+use trunk_git::conflict_stop::Outcome;
 use trunk_git::error::TrunkError;
 use trunk_git::operation::cherry_pick;
 
@@ -13,7 +14,7 @@ pub(crate) async fn cherry_pick<R: Runtime>(
     path: RepoPath,
     oid: CommitId,
     app: AppHandle<R>,
-) -> Result<(), TrunkError> {
+) -> Result<Outcome, TrunkError> {
     on_repository::change(&activity, &app, path, move |repo| {
         cherry_pick::start(repo, oid, user_git::command)
     })

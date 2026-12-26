@@ -1,25 +1,37 @@
 use git2::Repository;
+use serde::Serialize;
+use ts_rs::TS;
 
 use crate::commit_id::CommitId;
+use crate::conflict_stop::ConflictStop;
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or};
 use crate::operation::prepared_message;
 use crate::operation::sequencer::Sequencer;
 use crate::{status, write_gate};
 
+#[derive(Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum RevertBeginResult {
+    /// Staged, under the message git proposes.
+    Ready {
+        message: Option<String>,
+    },
+    Stopped(ConflictStop),
+}
+
 /// # Errors
 ///
 /// Returns `conflict_in_progress` when files are already conflicted, `staged_changes` when
-/// the index differs from HEAD, `conflict_state` when the revert conflicts, `revert_empty`
-/// when HEAD already undoes the commit's changes (the revert is then ended, since there is
-/// nothing left to commit), `revert_error` carrying git's own message when `users_git`
+/// the index differs from HEAD, `revert_empty` when HEAD already undoes the commit's changes
+/// (the revert is then ended, since there is nothing left to commit), `revert_error` carrying git's own message when `users_git`
 /// will not run or the revert fails for any other reason, and `io_error` when the revert is staged
 /// and its message will not read.
 pub fn start(
     repo: &Repository,
     oid: CommitId,
     users_git: UsersGit,
-) -> Result<Option<String>, TrunkError> {
+) -> Result<RevertBeginResult, TrunkError> {
     let sequencer = Sequencer::Revert;
 
     write_gate::hold_for_git(repo, |repo| {
@@ -31,7 +43,9 @@ pub fn start(
             Code::RevertError,
         )?;
         if !output.status.success() {
-            return Err(sequencer.stopped(repo, &output));
+            return sequencer
+                .stopped(repo, &output)
+                .map(RevertBeginResult::Stopped);
         }
 
         if sequencer.has_nothing_to_commit(repo)? {
@@ -43,7 +57,9 @@ pub fn start(
         }
 
         // Read before the next writer can abort this revert or start another.
-        prepared_message::read(repo)
+        Ok(RevertBeginResult::Ready {
+            message: prepared_message::read(repo)?,
+        })
     })
 }
 

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
-use trunk_git::error::Code;
+use trunk_git::conflict_stop::Outcome;
 use trunk_git::operation::in_progress::OperationKind;
 use trunk_git::operation::merge::MergeBeginResult;
 
@@ -252,11 +252,9 @@ mod when_a_conflict_stops_the_operation {
     fn a_cherry_pick_waits_for_the_resolution() {
         let ctx = feature_diverged_from_main();
 
-        let error = ctx
-            .cherry_pick(&ctx.resolve_ref("main").unwrap())
-            .unwrap_err();
+        let picked = ctx.cherry_pick(&ctx.resolve_ref("main").unwrap()).unwrap();
 
-        assert_eq!(error.code, Code::ConflictState);
+        assert!(matches!(picked, Outcome::Stopped(_)));
         assert_eq!(ctx.operation_under_way(), Some(OperationKind::CherryPick));
     }
 }

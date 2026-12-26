@@ -38,9 +38,15 @@ export type CommitId = string;
 
 export type CommittedLines = { readonly commit: CommitId, readonly source_path: string, readonly source_path_bytes?: ReadonlyArray<number>, readonly source_line: number, readonly credit: Credit, readonly before?: FileAtCommit, };
 
-export type Conclusion = "committed" | "skipped" | "needs_message";
+export type Conclusion = { readonly "kind": "committed" } | { readonly "kind": "skipped" } | { readonly "kind": "needs_message" } | { readonly "kind": "stopped" } & ConflictStop;
 
 export type ConfirmedFile = { readonly path: string, readonly revision: string, };
+
+export type ConflictStop = { readonly operation: StoppedOperation, 
+/**
+ * The commit whose changes conflict.
+ */
+readonly commit: CommitId, };
 
 export type ContentPin = { readonly file_path: string, readonly block: string, readonly ordinal: number, readonly start_line: number, readonly end_line: number, };
 
@@ -282,6 +288,8 @@ export type OriginRefusal = "binary" | "submodule" | "symlink" | "pathNotUtf8" |
 
 export type OrphanReason = "CommitGone" | "FileGone" | "LineOutOfRange" | "ContentGone" | "Unreadable";
 
+export type Outcome = { readonly "kind": "landed" } | { readonly "kind": "stopped" } & ConflictStop;
+
 export type PushTarget = { readonly remote: RemoteName | null, readonly branch: BranchName | null, };
 
 export type RebaseOnto = { readonly commit: CommitId, readonly branch: string | null, };
@@ -320,7 +328,7 @@ export type RepositoryReviews = { readonly reviews: ReadonlyArray<Review>, reado
 
 export type RepositoryThere = { readonly name: string, readonly path: string, };
 
-export type RevertBeginResult = { readonly message: string | null, };
+export type RevertBeginResult = { readonly "kind": "ready", readonly message: string | null, } | { readonly "kind": "stopped" } & ConflictStop;
 
 export type Review = { readonly id: ReviewId, readonly title: string, readonly state: ReviewState, readonly visible_to_agent: boolean, readonly archived: boolean, readonly thread_count: number, readonly unresolved_count: number, readonly pending_count: number, readonly created_at: number, };
 
@@ -357,6 +365,8 @@ export type SourceLineRewrite = { readonly "kind": "frontMatter", readonly sourc
 export type StashEntry = { readonly index: number, readonly name: string, readonly short_name: string, readonly oid: CommitId, readonly parent_oid: CommitId | null, };
 
 export type StateChange = { readonly state: ThreadState, readonly channel: Channel, readonly commit: CommitId | null, readonly created_at: number, };
+
+export type StoppedOperation = "merge" | "rebase" | "cherry_pick" | "revert";
 
 export type TabSession = { readonly writer: number, readonly tabs: unknown, readonly tabGroups: unknown, readonly activeTabId: unknown, };
 
@@ -426,7 +436,7 @@ export interface CommandReplies {
 	readonly checkout_branch: void;
 	readonly checkout_commit: void;
 	readonly checkout_remote_branch: BranchName;
-	readonly cherry_pick: void;
+	readonly cherry_pick: Outcome;
 	readonly cherry_pick_abort: void;
 	readonly cherry_pick_continue: Conclusion;
 	readonly close_repo: void;

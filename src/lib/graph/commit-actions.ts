@@ -63,12 +63,12 @@ export function newTagForm(path: string, { oid }: Commit): FormRequest {
 	};
 }
 
+/** A pick that stopped on a conflict needs no word here, nor does a revert below, since
+ *  the banner and the conflicted files carry it from there. */
 export async function cherryPick(path: string, commit: Commit): Promise<void> {
 	try {
 		await safeInvoke("cherry_pick", { path, oid: commit.oid });
 	} catch (e) {
-		if (stoppedOnConflict(e)) return;
-
 		if (e instanceof TrunkError && e.code === "cherry_pick_empty") {
 			showToast(
 				`HEAD already has the changes in ${named(commit)}, so there was nothing to cherry-pick.`,
@@ -92,6 +92,8 @@ export async function revertCommit(
 			path,
 			oid: commit.oid,
 		});
+		if (begun.kind === "stopped") return;
+
 		const message = await openMessageEditor({
 			title: "Revert commit message",
 			message: begun.message ?? "",
@@ -102,15 +104,13 @@ export async function revertCommit(
 			path,
 			message,
 		});
-		if (conclusion === "skipped") {
+		if (conclusion.kind === "skipped") {
 			showToast(
 				"Nothing was left to commit, so the revert ended without a commit.",
 				"success",
 			);
 		}
 	} catch (e) {
-		if (stoppedOnConflict(e)) return;
-
 		if (e instanceof TrunkError && e.code === "revert_empty") {
 			showToast(
 				`HEAD already undoes the changes in ${named(commit)}, so there was nothing to revert.`,
@@ -120,13 +120,6 @@ export async function revertCommit(
 			reportErrorToast(e, "Revert failed.");
 		}
 	}
-}
-
-/** Whether an operation stopped in progress on a conflict, as a conflicted merge
- *  does. The banner and the conflicted files carry it from there, so it is no
- *  error to report. */
-function stoppedOnConflict(e: unknown): boolean {
-	return e instanceof TrunkError && e.code === "conflict_state";
 }
 
 function named({ short_oid, summary }: Commit): string {

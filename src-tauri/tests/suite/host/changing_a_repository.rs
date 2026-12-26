@@ -5,7 +5,7 @@ use trunk_lib::watcher::WatcherState;
 
 use crate::common::application::{announced_changes, invoke};
 use crate::common::context::TestContext;
-use crate::host::fixtures::application::boot;
+use crate::host::fixtures::application::{boot, graph_revision};
 use crate::host::fixtures::repositories::diverged_on_one_line;
 use trunk_git::test_repo::PausedHook;
 
@@ -104,12 +104,17 @@ fn the_window_hears_of_what_a_pick_left_when_it_stopped_on_a_conflict() {
         json!({ "path": ctx.path(), "oid": side }),
     );
 
-    assert_eq!(picked.unwrap_err()["code"], json!("conflict_state"));
+    assert_eq!(
+        picked,
+        Ok(json!({ "kind": "stopped", "operation": "cherry_pick", "commit": side }))
+    );
+    let revision = graph_revision(host.app(), &ctx);
+    assert!(revision.is_some());
     assert_eq!(
         changes.try_recv(),
         Ok(RepoChanged {
             repo: ctx.path().clone(),
-            change: WhatChanged::Command { revision: None }
+            change: WhatChanged::Command { revision }
         })
     );
 }

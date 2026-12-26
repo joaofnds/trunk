@@ -3,6 +3,7 @@ use std::fs;
 use git2::RepositoryState;
 
 use super::*;
+use crate::commit_id::CommitId;
 use crate::git_process::on_path;
 use crate::operation::{cherry_pick, revert};
 use crate::test_repo::histories::{diverged_on_one_file, on_a_branch_with_no_commit, two_commits};
@@ -20,7 +21,7 @@ mod a_cherry_pick {
     /// Picking the change of `file.txt` that `feature` made onto `main`, which made another.
     fn stopped() -> TestRepository {
         let repository = diverged_on_one_file();
-        cherry_pick::start(&repository.repo(), repository.id_of("feature"), on_path).unwrap_err();
+        cherry_pick::start(&repository.repo(), repository.id_of("feature"), on_path).unwrap();
 
         repository
     }
@@ -126,6 +127,13 @@ mod a_cherry_pick {
             repository
         }
 
+        const fn stopped_at(commit: CommitId) -> Conclusion {
+            Conclusion::Stopped(ConflictStop {
+                operation: StoppedOperation::CherryPick,
+                commit,
+            })
+        }
+
         #[test]
         fn commits_the_resolution_and_applies_the_rest() {
             let repository = stopped_before_one_that_writes("other.txt", "other");
@@ -157,13 +165,24 @@ mod a_cherry_pick {
         }
 
         #[test]
+        fn stops_on_the_next_commit_where_the_one_it_skipped_was_needed() {
+            let repository = stopped_before_one_that_writes("file.txt", "feature again");
+            resolve_back_to_head(&repository);
+
+            let conclusion = proceed(&repository, None).unwrap();
+
+            assert_eq!(conclusion, stopped_at(repository.id_of("feature")));
+            assert_eq!(repository.summaries(1), ["Main commit"]);
+        }
+
+        #[test]
         fn stops_on_the_next_commit_that_conflicts() {
             let repository = stopped_before_one_that_writes("file.txt", "feature again");
             resolve(&repository);
 
-            let stopped = proceed(&repository, Some("Resolved")).unwrap_err();
+            let conclusion = proceed(&repository, Some("Resolved")).unwrap();
 
-            assert_eq!(stopped.code, Code::ConflictState);
+            assert_eq!(conclusion, stopped_at(repository.id_of("feature")));
             assert_eq!(repository.summaries(1), ["Resolved"]);
             assert_eq!(
                 repository.id_of("CHERRY_PICK_HEAD"),
@@ -177,7 +196,7 @@ mod a_cherry_pick {
 
         fn stopped() -> TestRepository {
             let (repository, change) = on_a_branch_with_no_commit();
-            cherry_pick::start(&repository.repo(), change, on_path).unwrap_err();
+            cherry_pick::start(&repository.repo(), change, on_path).unwrap();
 
             repository
         }

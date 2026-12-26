@@ -1,9 +1,18 @@
 use git2::RepositoryState;
 
 use super::*;
+use crate::commit_id::CommitId;
+use crate::conflict_stop::StoppedOperation;
 use crate::git_process::on_path;
 use crate::test_repo::histories::{TwoCommits, on_a_branch_with_no_commit, two_commits};
 use crate::test_repo::{TestRepository, stage};
+
+const fn stopped_at(commit: CommitId) -> RevertBeginResult {
+    RevertBeginResult::Stopped(ConflictStop {
+        operation: StoppedOperation::Revert,
+        commit,
+    })
+}
 
 #[test]
 fn stages_what_undoes_the_commit_and_answers_the_message_git_wrote() {
@@ -11,13 +20,14 @@ fn stages_what_undoes_the_commit_and_answers_the_message_git_wrote() {
         repository, second, ..
     } = two_commits();
 
-    let message = start(&repository.repo(), second, on_path).unwrap();
+    let begun = start(&repository.repo(), second, on_path);
 
+    let message = format!("Revert \"Second commit\"\n\nThis reverts commit {second}.\n");
     assert_eq!(
-        message,
-        Some(format!(
-            "Revert \"Second commit\"\n\nThis reverts commit {second}.\n"
-        ))
+        begun,
+        Ok(RevertBeginResult::Ready {
+            message: Some(message)
+        })
     );
     assert_eq!(repository.repo().state(), RepositoryState::Revert);
     assert_eq!(repository.id_of("HEAD"), second);
@@ -36,18 +46,18 @@ fn stops_on_a_conflict() {
         .with_commit("Later change")
         .build();
 
-    let stopped = start(&repository.repo(), repository.id_of("HEAD~1"), on_path).unwrap_err();
+    let reverted = start(&repository.repo(), repository.id_of("HEAD~1"), on_path);
 
-    assert_eq!(stopped.code, Code::ConflictState);
+    assert_eq!(reverted, Ok(stopped_at(repository.id_of("HEAD~1"))));
 }
 
 #[test]
 fn stops_on_a_conflict_where_the_branch_has_no_commit() {
     let (repository, change) = on_a_branch_with_no_commit();
 
-    let stopped = start(&repository.repo(), change, on_path).unwrap_err();
+    let reverted = start(&repository.repo(), change, on_path);
 
-    assert_eq!(stopped.code, Code::ConflictState);
+    assert_eq!(reverted, Ok(stopped_at(change)));
 }
 
 #[test]

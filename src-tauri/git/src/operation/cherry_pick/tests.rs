@@ -1,11 +1,12 @@
 use git2::RepositoryState;
 
 use super::*;
+use crate::conflict_stop::{ConflictStop, StoppedOperation};
 use crate::git_process::on_path;
 use crate::test_repo::histories::{diverged, diverged_on_one_file};
 use crate::test_repo::{TestRepository, stage_path};
 
-fn pick_feature(repository: &TestRepository) -> Result<(), TrunkError> {
+fn pick_feature(repository: &TestRepository) -> Result<Outcome, TrunkError> {
     start(&repository.repo(), repository.id_of("feature"), on_path)
 }
 
@@ -54,9 +55,13 @@ fn stops_on_a_conflict() {
     let repository = diverged_on_one_file();
     let before = repository.id_of("HEAD");
 
-    let stopped = pick_feature(&repository).unwrap_err();
+    let picked = pick_feature(&repository);
 
-    assert_eq!(stopped.code, Code::ConflictState);
+    let stop = ConflictStop {
+        operation: StoppedOperation::CherryPick,
+        commit: repository.id_of("feature"),
+    };
+    assert_eq!(picked, Ok(Outcome::Stopped(stop)));
     assert_eq!(repository.repo().state(), RepositoryState::CherryPick);
     assert_eq!(repository.id_of("HEAD"), before);
 }

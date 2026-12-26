@@ -1,21 +1,24 @@
 use std::process::Output;
 
-use git2::Repository;
+use git2::{Commit, Repository};
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or, refusal, run};
 use crate::operation::commit;
 use crate::operation::in_progress::{OperationKind, applies_several_commits};
-use crate::{status, write_gate};
+use crate::{operation_heads, status, write_gate};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "snake_case")]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Conclusion {
     Committed,
     Skipped,
     NeedsMessage,
+    /// The commit it was at is done with, and the next one of the sequence conflicts.
+    Stopped(ConflictStop),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -39,9 +42,8 @@ impl Sequencer {
 
     /// # Errors
     ///
-    /// Returns `conflict_state` when the rest of a sequence stops on a conflict, and the
-    /// operation's own code when the operation has already ended, or, carrying git's own
-    /// message, when `users_git` will not run or the commit fails.
+    /// Returns the operation's own code when the operation has already ended, or, carrying
+    /// git's own message, when `users_git` will not run or the commit fails.
     pub fn conclude(
         self,
         repo: &Repository,
@@ -51,8 +53,10 @@ impl Sequencer {
         write_gate::hold_for_git(repo, |repo| {
             self.refuse_when_ended(repo)?;
             if self.has_nothing_to_commit(repo)? {
-                self.skip(repo, users_git)?;
-                return Ok(Conclusion::Skipped);
+                return Ok(match self.skip(repo, users_git)? {
+                    Outcome::Landed => Conclusion::Skipped,
+                    Outcome::Stopped(stop) => Conclusion::Stopped(stop),
+                });
             }
 
             let Some(message) = message else {
@@ -63,8 +67,10 @@ impl Sequencer {
             // the sequence waiting in git's todo list where nothing shows it.
             let rest_to_apply = applies_several_commits(repo);
             commit::conclude(repo, message, self.error_code(), users_git)?;
-            if rest_to_apply {
-                self.step(repo, "--continue", users_git)?;
+            if rest_to_apply
+                && let Outcome::Stopped(stop) = self.step(repo, "--continue", users_git)?
+            {
+                return Ok(Conclusion::Stopped(stop));
             }
 
             Ok(Conclusion::Committed)
@@ -116,13 +122,22 @@ impl Sequencer {
         Ok(!status::has_staged_changes(repo, &index)?)
     }
 
-    pub(super) fn skip(self, repo: &Repository, users_git: UsersGit) -> Result<(), TrunkError> {
+    pub(super) fn skip(
+        self,
+        repo: &Repository,
+        users_git: UsersGit,
+    ) -> Result<Outcome, TrunkError> {
         self.step(repo, "--skip", users_git)
     }
 
     /// A sequence started with `--edit` asks for every later commit's message, and
     /// `--no-edit` does not override that, so the editor keeps the message git wrote.
-    fn step(self, repo: &Repository, step: &str, users_git: UsersGit) -> Result<(), TrunkError> {
+    fn step(
+        self,
+        repo: &Repository,
+        step: &str,
+        users_git: UsersGit,
+    ) -> Result<Outcome, TrunkError> {
         let output = output_or(
             users_git(repo)
                 .args([self.operation(), step])
@@ -130,25 +145,44 @@ impl Sequencer {
             self.error_code(),
         )?;
         if output.status.success() {
-            return Ok(());
+            return Ok(Outcome::Landed);
         }
 
-        Err(self.stopped(repo, &output))
+        self.stopped(repo, &output).map(Outcome::Stopped)
     }
 
-    /// The error for an operation git refused, named by what it left behind:
-    /// `conflict_state` when the index holds conflicted paths, and the operation's own code
-    /// with git's own message otherwise. git's text is no guide, since the message for
-    /// a pick HEAD already has says "possibly due to conflict resolution".
-    pub(super) fn stopped(self, repo: &Repository, output: &Output) -> TrunkError {
+    /// The stop git left where it did not succeed, or git's refusal where it left none. The
+    /// index tells the two apart, since git's text says "possibly due to conflict
+    /// resolution" of a pick HEAD already has.
+    pub(super) fn stopped(
+        self,
+        repo: &Repository,
+        output: &Output,
+    ) -> Result<ConflictStop, TrunkError> {
         let conflicted = index_git_left(repo).is_ok_and(|index| index.has_conflicts());
-        let code = if conflicted {
-            Code::ConflictState
-        } else {
-            self.error_code()
-        };
+        if conflicted && let Some(commit) = self.head(repo)? {
+            return Ok(ConflictStop {
+                operation: self.stopped_operation(),
+                commit: commit.id().into(),
+            });
+        }
 
-        TrunkError::new(code, refusal(output))
+        Err(TrunkError::new(self.error_code(), refusal(output)))
+    }
+
+    /// The commit it is at, which git records from the start of the operation to its end.
+    fn head(self, repo: &Repository) -> Result<Option<Commit<'_>>, TrunkError> {
+        match self {
+            Self::CherryPick => operation_heads::cherry_pick_head(repo),
+            Self::Revert => operation_heads::revert_head(repo),
+        }
+    }
+
+    const fn stopped_operation(self) -> StoppedOperation {
+        match self {
+            Self::CherryPick => StoppedOperation::CherryPick,
+            Self::Revert => StoppedOperation::Revert,
+        }
     }
 
     const fn kind(self) -> OperationKind {

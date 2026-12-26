@@ -5,11 +5,13 @@ use trunk_git::branch::DeletedBranch;
 use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::conflict_resolution::{MarkConfirmation, MergeBaseView};
+use trunk_git::conflict_stop::Outcome;
 use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
 use trunk_git::operation::in_progress::Operation;
 use trunk_git::operation::interactive_rebase::{RebaseStartResult, RebaseTodo};
 use trunk_git::operation::merge::MergeBeginResult;
+use trunk_git::operation::revert::RevertBeginResult;
 use trunk_git::operation::sequencer::Conclusion;
 use trunk_git::push_target::PushTarget;
 use trunk_git::remote_name::RemoteName;
@@ -30,7 +32,7 @@ use crate::background_fetch::FetchReport;
 use crate::blame::line_credit::LineCredits;
 use crate::commands::branches::RefsResponse;
 use crate::commands::commit::HeadCommitMessage;
-use crate::commands::commit_actions::{RevertBeginResult, UndoResult};
+use crate::commands::commit_actions::UndoResult;
 use crate::commands::diff::CommitDetail;
 use crate::commands::history::GraphResponse;
 use crate::commands::review::{RepositoryReviews, ReviewContents};
@@ -104,6 +106,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         Option<MergeLineSpans>,
         Option<Operation>,
         Option<String>,
+        Outcome,
         PushTarget,
         RebaseStartResult,
         RebaseTodo,

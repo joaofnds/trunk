@@ -4,7 +4,6 @@ import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import type { OpenMessageEditor } from "../message-editor.js";
 import { showToast } from "../toast.svelte.js";
-import { TrunkError } from "../trunk-error.js";
 
 type OperationStep = "continue" | "skip" | "abort";
 
@@ -145,28 +144,27 @@ export class StoppedOperation {
 	 *  ends with no message, and only one that changed something needs one. */
 	async #conclude(continuation: Continuation): Promise<void> {
 		const { command, noun, done, editorTitle } = continuation;
-		try {
-			let conclusion = await safeInvoke(command, {
-				path: this.repo,
-				message: null,
-			});
-			if (conclusion === "needs_message") {
-				const message = await this.#askMessage(editorTitle);
-				if (message === null) return;
+		let conclusion = await safeInvoke(command, {
+			path: this.repo,
+			message: null,
+		});
+		if (conclusion.kind === "needs_message") {
+			const message = await this.#askMessage(editorTitle);
+			if (message === null) return;
 
-				conclusion = await safeInvoke(command, { path: this.repo, message });
-			}
-			showToast(
-				conclusion === "skipped"
-					? `Nothing was left to commit, so the ${noun} skipped that commit.`
-					: done,
-				"success",
-			);
-		} catch (e) {
-			// The commit landed and git stopped on the next one of the sequence,
-			// which the banner then names, with its conflicted files below.
-			if (!(e instanceof TrunkError) || e.code !== "conflict_state") throw e;
+			conclusion = await safeInvoke(command, { path: this.repo, message });
 		}
+
+		// The banner then names the next commit of the sequence, with its conflicted
+		// files below.
+		if (conclusion.kind === "stopped") return;
+
+		showToast(
+			conclusion.kind === "skipped"
+				? `Nothing was left to commit, so the ${noun} skipped that commit.`
+				: done,
+			"success",
+		);
 	}
 
 	async #askMessage(title: string): Promise<string | null> {

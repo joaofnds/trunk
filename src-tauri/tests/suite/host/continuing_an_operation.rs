@@ -67,7 +67,7 @@ fn continuing_a_resolved_pick_asks_for_its_message_without_rebuilding_the_graph(
         "cherry_pick",
         json!({ "path": ctx.path(), "oid": side }),
     )
-    .unwrap_err();
+    .unwrap();
     std::fs::write(ctx.repo_path().join("f.txt"), "resolved\n").unwrap();
     ctx.mark_resolved("f.txt").unwrap();
     let before = graph_revision(app, &ctx);
@@ -78,7 +78,7 @@ fn continuing_a_resolved_pick_asks_for_its_message_without_rebuilding_the_graph(
         json!({ "path": ctx.path(), "message": null }),
     );
 
-    assert_eq!(conclusion, Ok(json!("needs_message")));
+    assert_eq!(conclusion, Ok(json!({ "kind": "needs_message" })));
     assert_eq!(graph_revision(app, &ctx), before);
 }
 
@@ -108,6 +108,6 @@ fn continuing_a_staged_revert_asks_for_its_message_without_rebuilding_the_graph(
         json!({ "path": ctx.path(), "message": null }),
     );
 
-    assert_eq!(conclusion, Ok(json!("needs_message")));
+    assert_eq!(conclusion, Ok(json!({ "kind": "needs_message" })));
     assert_eq!(graph_revision(app, &ctx), before);
 }

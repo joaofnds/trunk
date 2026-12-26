@@ -1,3 +1,4 @@
+use trunk_git::conflict_stop::Outcome;
 use trunk_git::error::TrunkError;
 use trunk_git::operation::cherry_pick;
 use trunk_git::tag;
@@ -20,7 +21,7 @@ impl TestContext {
         tag::delete(&self.repo(), &tag_name.parse()?)
     }
 
-    pub(crate) fn cherry_pick(&self, oid: &str) -> Result<(), TrunkError> {
+    pub(crate) fn cherry_pick(&self, oid: &str) -> Result<Outcome, TrunkError> {
         cherry_pick::start(&self.repo(), oid.parse()?, user_git::command)
     }
 

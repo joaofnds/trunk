@@ -1,27 +1,44 @@
-//! Where git halts a merge or a rebase on a conflict and leaves the rest to the user.
+//! Where git halts an operation on a conflict and leaves the rest to the user.
 //!
 //! It is read from the files git leaves in the repository. git's own words change with
 //! the user's language and `advice.*` settings, and a refusal can say "conflict" too,
 //! as part of a file's name.
 
+use serde::Serialize;
+use ts_rs::TS;
+
+use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::mid_operation::has_unmerged_paths;
 use crate::rebase_files::RebaseFiles;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// How an operation that git carried out ended. One that git refused is an error.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Outcome {
+    Landed,
+    Stopped(ConflictStop),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+pub struct ConflictStop {
+    pub operation: StoppedOperation,
+    /// The commit whose changes conflict.
+    pub commit: CommitId,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
 pub enum StoppedOperation {
     Merge,
     Rebase,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ConflictStop {
-    pub operation: StoppedOperation,
-    commit: git2::Oid,
+    CherryPick,
+    Revert,
 }
 
 impl ConflictStop {
-    /// The conflict stop `repo` is at, or `None` when nothing waits on a conflict.
+    /// The conflict stop of a merge or a rebase that `repo` is at, or `None` when neither
+    /// waits on a conflict.
     ///
     /// A command git refused leaves an earlier stop where it was, so whoever asks whether
     /// a command reached one reads before and after it and compares the two.
@@ -44,23 +61,23 @@ impl ConflictStop {
 
         Ok(Some(Self {
             operation: StoppedOperation::Merge,
-            commit: repo.refname_to_id("MERGE_HEAD")?,
+            commit: repo.refname_to_id("MERGE_HEAD")?.into(),
         }))
     }
 }
 
-fn stopped_rebase_commit(repo: &git2::Repository) -> Result<Option<git2::Oid>, TrunkError> {
+fn stopped_rebase_commit(repo: &git2::Repository) -> Result<Option<CommitId>, TrunkError> {
     let Some(rebase) = RebaseFiles::of(repo.path()) else {
         return Ok(None);
     };
 
     if let Some(commit) = rebase.stopped_at()? {
-        return Ok(Some(repo.revparse_single(&commit)?.id()));
+        return Ok(Some(repo.revparse_single(&commit)?.id().into()));
     }
 
     if !rebase.applies_patches() || !has_unmerged_paths(repo)? {
         return Ok(None);
     }
 
-    Ok(Some(repo.refname_to_id("REBASE_HEAD")?))
+    Ok(Some(repo.refname_to_id("REBASE_HEAD")?.into()))
 }

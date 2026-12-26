@@ -98,6 +98,7 @@ async fn run_pull<R: Runtime>(
         refused.code = match stop.operation {
             StoppedOperation::Merge => Code::MergeConflict,
             StoppedOperation::Rebase => Code::RebaseConflict,
+            StoppedOperation::CherryPick | StoppedOperation::Revert => refused.code,
         };
     }
     Err(refused)
