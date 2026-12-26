@@ -28,7 +28,7 @@ use trunk_review::snapshot::SnapshotKind;
 use trunk_review::thread_state::ThreadState;
 use ts_rs::TS;
 
-use super::commands::{Parameter, as_the_window_writes};
+use super::commands::Parameter;
 use super::read_only::read_only;
 use super::replies::replies;
 use super::{
@@ -136,6 +136,16 @@ fn sent(command: &str, parameters: &[Parameter], types: &Types) -> Option<String
         .collect();
 
     (!fields.is_empty()).then(|| format!("{{ {} }}", fields.join("; ")))
+}
+
+fn as_the_window_writes(parameter: &str) -> String {
+    let mut words = parameter.split('_');
+    let first = words.next().unwrap_or_default().to_string();
+
+    words.fold(first, |written, word| {
+        let (initial, rest) = word.split_at(word.len().min(1));
+        written + &initial.to_uppercase() + rest
+    })
 }
 
 fn sent_by_a_window(types: &Types) -> BTreeMap<&'static str, String> {

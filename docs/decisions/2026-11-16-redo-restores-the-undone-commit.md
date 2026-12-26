@@ -2,7 +2,7 @@
 
 Status: accepted, 2026-11-16. Closes TRUNK-443. Supersedes in part
 [2026-09-02-redo-checks-position-and-repository.md](2026-09-02-redo-checks-position-and-repository.md):
-its position and repository checks stand, and what redo writes changes.
+its position check stands, and what redo writes changes.
 
 ## What redo used to do
 
@@ -29,10 +29,8 @@ own git expects.
 
 ## The checks
 
-The 2026-09-02 checks still run first in `redo_commit`
-(`src-tauri/src/commands/commit_actions/redo_commit.rs`, with `src-tauri/git/src/undo.rs`): HEAD must be at the oid the undo
-left it on, in the repository the undo ran in, or the redo is refused with
-`redo_stale`.
+The 2026-09-02 position check still runs first in `src-tauri/git/src/undo.rs`: HEAD must
+be at the oid the undo left it on, or the redo is refused with `redo_stale`.
 
 One check is new. The named commit must exist and have exactly one parent, HEAD.
 That is the shape undo leaves, so a genuine entry always passes. It closes most

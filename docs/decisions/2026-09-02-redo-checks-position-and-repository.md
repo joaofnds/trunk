@@ -3,7 +3,10 @@
 Status: accepted, 2026-09-02. Closes TRUNK-122. Superseded in part by
 [2026-11-16-redo-restores-the-undone-commit.md](2026-11-16-redo-restores-the-undone-commit.md):
 redo now restores the undone commit instead of committing its message again,
-and the checks below still run before it.
+and the position check below still runs before it. The backend no longer compares
+the repository: each redo is kept on the stack of the repository its undo ran in, so
+the only path the window can send is that one, and a caller that names both the
+repository and the one it expects can always make them agree.
 
 ## What redo used to do
 

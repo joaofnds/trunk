@@ -398,11 +398,9 @@ machine `tailnet://<machine><absolute path>`. A repository command whose `path` 
 name is not run on the viewing machine: the command registry hands it to the connection
 for that machine, with `path` replaced by the path on that machine, and the reply's `ok`
 or `err` answers the window's call. Every repository command names its repository in
-`path`. `redo_commit` names the repository its undo ran in a second time, in
-`expectedRepoPath`, and that argument is replaced the same way when it carries the same
-name as `path`. `tests/suite/classification/` fails a repository command that takes no
-`path`, or that takes another parameter naming a place which the viewing side would
-send on as the window wrote it. The first such command for a machine dials
+`path` and nowhere else. `tests/suite/classification/` fails a repository command that
+takes no `path`, or that takes another parameter naming a place which the viewing side
+would send on as the window wrote it. The first such command for a machine dials
 
     wss://<machine>.<tailnet suffix>:47801/
 

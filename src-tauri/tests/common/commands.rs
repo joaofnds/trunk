@@ -150,16 +150,6 @@ fn parameters_after(tokens: &[TokenTree]) -> Vec<Parameter> {
         .collect()
 }
 
-pub(crate) fn as_the_window_writes(parameter: &str) -> String {
-    let mut words = parameter.split('_');
-    let first = words.next().unwrap_or_default().to_string();
-
-    words.fold(first, |written, word| {
-        let (initial, rest) = word.split_at(word.len().min(1));
-        written + &initial.to_uppercase() + rest
-    })
-}
-
 pub(crate) struct CommandSite {
     pub file: String,
     pub declared: Result<Declared, String>,

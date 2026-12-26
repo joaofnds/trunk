@@ -152,7 +152,6 @@ describe("the Undo button", () => {
 				kind: "commit",
 				undoneOid: "undone",
 				headOid: "parent",
-				repoPath: "/test/repo",
 			}),
 		);
 	});
@@ -208,11 +207,10 @@ describe("the Redo button", () => {
 
 	it("offers Redo while HEAD is still where the undo left it", async () => {
 		host.seedResponse("head_oid", "abc123");
-		pushRedo({
+		pushRedo("/test/repo", {
 			kind: "commit",
 			undoneOid: "c2",
 			headOid: "abc123",
-			repoPath: "/test/repo",
 		});
 
 		showUndoButtons();
@@ -224,11 +222,10 @@ describe("the Redo button", () => {
 
 	it("withholds Redo once HEAD has moved off the position the entry names", async () => {
 		host.seedResponse("head_oid", "moved-elsewhere");
-		pushRedo({
+		pushRedo("/test/repo", {
 			kind: "commit",
 			undoneOid: "c2",
 			headOid: "abc123",
-			repoPath: "/test/repo",
 		});
 
 		showUndoButtons();
@@ -240,11 +237,10 @@ describe("the Redo button", () => {
 
 	it("withholds Redo in a different repository sitting at the same commit", async () => {
 		host.seedResponse("head_oid", "abc123");
-		pushRedo({
+		pushRedo("/a/clone", {
 			kind: "commit",
 			undoneOid: "c2",
 			headOid: "abc123",
-			repoPath: "/a/clone",
 		});
 
 		showUndoButtons({ repoPath: "/another/clone" });
@@ -260,13 +256,12 @@ describe("the Redo button", () => {
 		expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
 	});
 
-	it("sends the entry's position and repository on redo, so the backend can refuse a stale one", async () => {
+	it("sends the entry's position on redo, so the backend can refuse a stale one", async () => {
 		host.seedResponse("head_oid", "abc123");
-		pushRedo({
+		pushRedo("/test/repo", {
 			kind: "commit",
 			undoneOid: "c2",
 			headOid: "abc123",
-			repoPath: "/test/repo",
 		});
 
 		showUndoButtons();
@@ -283,7 +278,6 @@ describe("the Redo button", () => {
 				path: "/test/repo",
 				undoneOid: "c2",
 				expectedHeadOid: "abc123",
-				expectedRepoPath: "/test/repo",
 			}),
 		);
 	});
@@ -291,11 +285,10 @@ describe("the Redo button", () => {
 	async function redoFailingWith(error: CommandError) {
 		host.refuses("redo_commit", error);
 		host.seedResponse("head_oid", "abc123");
-		pushRedo({
+		pushRedo("/test/repo", {
 			kind: "commit",
 			undoneOid: "c2",
 			headOid: "abc123",
-			repoPath: "/test/repo",
 		});
 		showUndoButtons();
 		const redoBtn = await waitFor(() => {
@@ -323,7 +316,6 @@ describe("the Redo button", () => {
 			kind: "commit",
 			undoneOid: "c2",
 			headOid: "abc123",
-			repoPath: "/test/repo",
 		});
 		expect(screen.getByRole("button", { name: "Redo" })).toBeEnabled();
 	});

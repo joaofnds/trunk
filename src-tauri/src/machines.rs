@@ -38,7 +38,7 @@ pub use question::Question;
 pub use reach::{Settings, Unreached};
 pub(crate) use recent::Recent;
 pub use refused::Refused;
-pub use request::{REPOSITORY_ARGUMENTS, Request};
+pub use request::Request;
 pub(crate) use window::{asset, forward, reconnect};
 
 pub(crate) const MACHINE_CONNECTION_CHANGED: Event<notice::MachineLink> =

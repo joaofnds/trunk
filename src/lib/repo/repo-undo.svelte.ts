@@ -124,9 +124,11 @@ export class RepoUndo {
 
 		await this.#movingHead(path, async () => {
 			try {
-				await take(entry);
+				await take(path, entry);
 			} catch (e) {
-				if (!refusedFor(REDO_NEVER_LANDS[entry.kind], e)) pushRedo(entry);
+				if (!refusedFor(REDO_NEVER_LANDS[entry.kind], e)) {
+					pushRedo(path, entry);
+				}
 				reportErrorToast(e, "Redo failed");
 			}
 		});
@@ -192,11 +194,10 @@ export class RepoUndo {
 			path,
 			expectedHeadOid,
 		});
-		pushRedo({
+		pushRedo(path, {
 			kind: "commit",
 			undoneOid: undone_oid,
 			headOid: head_oid,
-			repoPath: path,
 		});
 		this.#show(path, { canUndoCommit: true, headOid: head_oid });
 		clearErrorToasts();
@@ -224,7 +225,7 @@ async function undoDeletion(
 			deletion: deleted.deletion,
 			seenHeadOid,
 		});
-		pushRedo({ kind: "delete", deleted, headOid: seenHeadOid, repoPath: path });
+		pushRedo(path, { kind: "delete", deleted, headOid: seenHeadOid });
 		showToast(`Restored branch ${named(deleted)}`, "success");
 	} catch (e) {
 		if (!refusedFor(UNDO_NEVER_LANDS, e)) reofferDeletion(path, deleted);
@@ -232,24 +233,23 @@ async function undoDeletion(
 	}
 }
 
-async function take(entry: RedoEntry): Promise<void> {
+async function take(path: string, entry: RedoEntry): Promise<void> {
 	if (entry.kind === "commit") {
 		await safeInvoke("redo_commit", {
-			path: entry.repoPath,
+			path,
 			undoneOid: entry.undoneOid,
 			expectedHeadOid: entry.headOid,
-			expectedRepoPath: entry.repoPath,
 		});
 		clearErrorToasts();
 		return;
 	}
 
 	const deleted = await safeInvoke("redo_branch_delete", {
-		path: entry.repoPath,
+		path,
 		branchName: entry.deleted.name,
 		expectedTip: entry.deleted.tip,
 	});
-	reofferDeletion(entry.repoPath, deleted);
+	reofferDeletion(path, deleted);
 	showToast(deletedReport(deleted), "success");
 }
 

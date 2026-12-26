@@ -165,7 +165,7 @@ export interface CommandArguments {
 	readonly rebase_skip: { readonly path: RepoPath };
 	readonly reconnect_machine: { readonly machine: string };
 	readonly redo_branch_delete: { readonly path: RepoPath; readonly branchName: BranchName; readonly expectedTip: CommitId };
-	readonly redo_commit: { readonly path: RepoPath; readonly undoneOid: CommitId; readonly expectedHeadOid: CommitId; readonly expectedRepoPath: RepoPath };
+	readonly redo_commit: { readonly path: RepoPath; readonly undoneOid: CommitId; readonly expectedHeadOid: CommitId };
 	readonly refresh_commit_graph: { readonly path: RepoPath; readonly loaded: number; readonly shownRevision: GraphRevision };
 	readonly refresh_thread_ref_staleness: { readonly path: RepoPath };
 	readonly refresh_thread_staleness: { readonly path: RepoPath };

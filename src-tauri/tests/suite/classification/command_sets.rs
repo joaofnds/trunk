@@ -1,6 +1,5 @@
-use crate::commands::{Declared, as_the_window_writes, command_sites, sources};
+use crate::commands::{Declared, command_sites, sources};
 use trunk_lib::commands::registry;
-use trunk_lib::machines;
 
 use crate::classification::fixtures::invokes::functions_given_the_invoke;
 use crate::classification::fixtures::named_sets::sets_naming;
@@ -34,8 +33,7 @@ fn left_unrouted(command: &Declared) -> Vec<String> {
     let routed = names().any(|parameter| parameter == ROUTED_BY);
     let unread = names().filter(|parameter| {
         let names_a_place = PLACE_WORDS.iter().any(|word| parameter.contains(word));
-        let read = machines::REPOSITORY_ARGUMENTS
-            .contains(&as_the_window_writes(parameter).as_str())
+        let read = *parameter == ROUTED_BY
             || INSIDE_THE_REPOSITORY.contains(parameter)
             || AS_THE_WINDOW_NAMES_IT.contains(parameter);
         names_a_place && !read
@@ -212,7 +210,7 @@ fn every_repository_command_names_its_repository_where_the_routing_reads_it() {
 
     assert!(
         unrouted.is_empty(),
-        "a repository command is sent to another machine by its `path`. Any other parameter that names a repository belongs in machines::REPOSITORY_ARGUMENTS, one that names a file inside the repository in INSIDE_THE_REPOSITORY, and one the command writes back for the window in AS_THE_WINDOW_NAMES_IT: {unrouted:#?}"
+        "a repository command is sent to another machine by its `path`. Name one there, or teach machines::Request to send the other on. A parameter that names a file inside the repository in INSIDE_THE_REPOSITORY, and one the command writes back for the window in AS_THE_WINDOW_NAMES_IT: {unrouted:#?}"
     );
 }
 
@@ -233,13 +231,7 @@ fn a_repository_command_that_names_a_place_the_routing_does_not_read_is_left_unr
     let command = Declared {
         name: "render".into(),
         is_async: true,
-        parameters: named_strings(&[
-            "path",
-            "expected_repo_path",
-            "old_path",
-            "asset_repo",
-            "other_repo",
-        ]),
+        parameters: named_strings(&["path", "old_path", "asset_repo", "other_repo"]),
         reply: "()".into(),
     };
 

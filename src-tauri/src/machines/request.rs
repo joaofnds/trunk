@@ -5,10 +5,6 @@ use super::Name;
 
 pub(super) const PATH: &str = "path";
 
-/// Every argument of a repository command that names a repository, as the window
-/// writes it. A redo names the one its undo ran in beside the one it acts on.
-pub const REPOSITORY_ARGUMENTS: [&str; 2] = [PATH, "expectedRepoPath"];
-
 pub(super) const OPENS: &str = "open_repo";
 
 pub(super) const HIDES: &str = "set_ref_visibility";
@@ -24,22 +20,17 @@ pub struct Request {
 
 impl Request {
     /// The request `command` makes when its path names a repository on another
-    /// machine, with each argument that names that repository carrying its path
-    /// there. `None` when the path names a repository on this machine.
+    /// machine, carrying its path there. `None` when the path names a repository on this
+    /// machine.
     #[must_use]
     pub fn of(command: &str, payload: &InvokeBody) -> Option<Self> {
         let InvokeBody::Json(Value::Object(arguments)) = payload else {
             return None;
         };
 
-        let named = arguments.get(PATH)?.as_str()?;
-        let name = Name::parse(named)?;
+        let name = Name::parse(arguments.get(PATH)?.as_str()?)?;
         let mut arguments = arguments.clone();
-        for argument in REPOSITORY_ARGUMENTS {
-            if arguments.get(argument).and_then(Value::as_str) == Some(named) {
-                arguments.insert(argument.into(), name.path.into());
-            }
-        }
+        arguments.insert(PATH.into(), name.path.into());
 
         Some(Self {
             machine: name.machine.into(),

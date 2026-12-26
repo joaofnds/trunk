@@ -22,8 +22,8 @@ function deleted(name: string, headOid: string | null = "head"): DeletedBranch {
 	};
 }
 
-function redo(name: string, repoPath = "/repo"): RedoEntry {
-	return { kind: "commit", undoneOid: name, headOid: "head", repoPath };
+function redo(name: string): RedoEntry {
+	return { kind: "commit", undoneOid: name, headOid: "head" };
 }
 
 beforeEach(() => {
@@ -48,7 +48,7 @@ describe("deletions", () => {
 	});
 
 	it("ends what Redo could take again once the user deletes a branch", () => {
-		pushRedo(redo("c2"));
+		pushRedo("/repo", redo("c2"));
 
 		recordDeletion("/repo", deleted("topic"));
 
@@ -56,15 +56,15 @@ describe("deletions", () => {
 	});
 
 	it("leaves another repository's redo alone", () => {
-		pushRedo(redo("c2", "/other"));
+		pushRedo("/other", redo("c2"));
 
 		recordDeletion("/repo", deleted("topic"));
 
-		expect(pendingRedo("/other")).toEqual(redo("c2", "/other"));
+		expect(pendingRedo("/other")).toEqual(redo("c2"));
 	});
 
 	it("keeps the redo when a delete is offered to Undo again", () => {
-		pushRedo(redo("c2"));
+		pushRedo("/repo", redo("c2"));
 
 		reofferDeletion("/repo", deleted("topic"));
 
@@ -131,15 +131,15 @@ describe("deletionToUndo", () => {
 
 describe("redo", () => {
 	it("hands back the latest step first", () => {
-		pushRedo(redo("first"));
-		pushRedo(redo("second"));
+		pushRedo("/repo", redo("first"));
+		pushRedo("/repo", redo("second"));
 
 		expect(takeRedo("/repo")).toEqual(redo("second"));
 		expect(pendingRedo("/repo")).toEqual(redo("first"));
 	});
 
 	it("has nothing for a repository that never undid anything", () => {
-		pushRedo(redo("c2", "/a"));
+		pushRedo("/a", redo("c2"));
 
 		expect(pendingRedo("/b")).toBeNull();
 		expect(takeRedo("/b")).toBeNull();

@@ -190,11 +190,10 @@ describe("the undo and redo keys", () => {
 
 		it("does nothing on Cmd+Shift+Z when the redo belongs elsewhere", async () => {
 			const history = linearHistory("root", "parent");
-			pushRedo({
+			pushRedo("/test/repo", {
 				kind: "commit",
 				undoneOid: "tip",
 				headOid: "other",
-				repoPath: "/test/repo",
 			});
 			const { undo } = showButtons();
 			await waitFor(() => expect(undo).toBeEnabled());

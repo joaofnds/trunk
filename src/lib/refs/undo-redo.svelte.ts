@@ -2,20 +2,17 @@ import { SvelteMap } from "svelte/reactivity";
 import type { DeletedBranch } from "../command-replies.js";
 
 /** Offered only while HEAD is still at `headOid`, since anything made since
- *  would be rewritten. `repoPath` names the repository, because a tab can be
- *  pointed at another one without remounting and two clones share every oid. */
+ *  would be rewritten. */
 export type RedoEntry =
 	| {
 			readonly kind: "commit";
 			readonly undoneOid: string;
 			readonly headOid: string;
-			readonly repoPath: string;
 	  }
 	| {
 			readonly kind: "delete";
 			readonly deleted: DeletedBranch;
 			readonly headOid: string | null;
-			readonly repoPath: string;
 	  };
 
 function historyPerRepository<T>() {
@@ -40,7 +37,8 @@ function historyPerRepository<T>() {
 }
 
 // History belongs to the repository rather than the tab, so every tab on it and
-// every place a branch is deleted from share one.
+// every place a branch is deleted from share one, and a tab pointed at another
+// clone, which shares every oid, finds none of it.
 const deletions = historyPerRepository<DeletedBranch>();
 const redos = historyPerRepository<RedoEntry>();
 
@@ -74,8 +72,8 @@ export function deletionToUndo(
 	return null;
 }
 
-export function pushRedo(entry: RedoEntry): void {
-	redos.push(entry.repoPath, entry);
+export function pushRedo(repoPath: string, entry: RedoEntry): void {
+	redos.push(repoPath, entry);
 }
 
 export function pendingRedo(repoPath: string): RedoEntry | null {
