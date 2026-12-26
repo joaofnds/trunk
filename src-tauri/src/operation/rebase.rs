@@ -1,8 +1,8 @@
 use trunk_git::conflict_stop::ConflictStop;
-use trunk_git::editor::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::mid_operation::has_unmerged_paths;
 use trunk_git::rebase_files::RebaseFiles;
+use trunk_git::rebase_plan::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor};
 use trunk_git::ref_name::RefName;
 use trunk_git::write_gate;
 

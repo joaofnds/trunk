@@ -1,7 +1,6 @@
 mod action;
 mod messages;
 mod range;
-mod sequence_editor;
 mod source;
 mod start;
 mod todo;

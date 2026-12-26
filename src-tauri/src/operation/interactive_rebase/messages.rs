@@ -1,18 +1,6 @@
-use std::path::Path;
-
 use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
 
 use super::action::{RebaseAction, RebaseTodoAction};
-
-pub(super) fn write(folder: &Path, todo_items: &[RebaseTodoAction]) -> Result<(), TrunkError> {
-    std::fs::create_dir(folder)?;
-    for (oid, message) in message_bindings(todo_items) {
-        std::fs::write(folder.join(oid.to_string()), message)?;
-    }
-
-    Ok(())
-}
 
 /// Which commit gets which pre-edited message.
 ///
@@ -25,7 +13,7 @@ pub(super) fn write(folder: &Path, todo_items: &[RebaseTodoAction]) -> Result<()
 /// a run nobody edited binds nothing and keeps git's combined default. A reword
 /// heading a run keeps its own message for its own invocation and does not carry
 /// it into the run, whose default is built on the reworded text anyway.
-fn message_bindings(todo_items: &[RebaseTodoAction]) -> Vec<(CommitId, String)> {
+pub(super) fn message_bindings(todo_items: &[RebaseTodoAction]) -> Vec<(CommitId, String)> {
     let mut bindings: Vec<(CommitId, String)> = Vec::new();
     let mut run_last_oid: Option<CommitId> = None;
     let mut run_message: Option<String> = None;

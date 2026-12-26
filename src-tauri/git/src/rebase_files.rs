@@ -4,11 +4,7 @@ use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::git_file::read_trimmed;
 use crate::message_comments::{without_conflict_list, without_squash_headings};
-
-/// The folder a rebase Trunk starts keeps in git's own, holding the messages written before
-/// it began, each in a file named for its commit. Git removes it with the rest of the
-/// rebase, however that ends.
-pub const PLANNED_MESSAGES: &str = "trunk-messages";
+use crate::rebase_plan::PlannedMessages;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Backend {
@@ -94,8 +90,8 @@ impl RebaseFiles {
     /// Returns `io_error` when a file will not read.
     pub fn message(&self) -> Result<Option<String>, TrunkError> {
         let step = self.last_step()?;
-        if let Some(planned) = step.as_ref().and_then(Step::planned_message)
-            && let Some(message) = self.text(&planned)?
+        if let Some(commit) = step.as_ref().and_then(Step::commit)
+            && let Some(message) = self.planned_messages().read(commit)?
         {
             return Ok(Some(message));
         }
@@ -118,15 +114,11 @@ impl RebaseFiles {
     ///
     /// Returns `io_error` when a file will not be read or written.
     pub fn set_message(&self, message: &str) -> Result<(), TrunkError> {
-        let planned = self.last_step()?.and_then(|step| step.planned_message());
-        let file = match &planned {
-            Some(planned) => {
-                std::fs::create_dir_all(self.directory.join(PLANNED_MESSAGES))?;
-                planned
-            }
-            None => self.message_file(),
-        };
-        std::fs::write(self.directory.join(file), message)?;
+        if let Some(commit) = self.last_step()?.as_ref().and_then(Step::commit) {
+            return self.planned_messages().replace(commit, message);
+        }
+
+        std::fs::write(self.directory.join(self.message_file()), message)?;
 
         Ok(())
     }
@@ -159,6 +151,10 @@ impl RebaseFiles {
         Ok(done.and_then(|done| done.lines().next_back().map(|line| Step(line.to_owned()))))
     }
 
+    fn planned_messages(&self) -> PlannedMessages {
+        PlannedMessages::beside(&self.directory)
+    }
+
     const fn message_file(&self) -> &'static str {
         match self.backend {
             Backend::Merge => "message",
@@ -180,10 +176,8 @@ impl RebaseFiles {
 struct Step(String);
 
 impl Step {
-    fn planned_message(&self) -> Option<String> {
-        let commit: CommitId = self.0.split_whitespace().nth(1)?.parse().ok()?;
-
-        Some(format!("{PLANNED_MESSAGES}/{commit}"))
+    fn commit(&self) -> Option<CommitId> {
+        self.0.split_whitespace().nth(1)?.parse().ok()
     }
 
     fn folds_into_the_one_before(&self) -> bool {

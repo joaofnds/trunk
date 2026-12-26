@@ -1,12 +1,8 @@
 use std::path::Path;
 
-use trunk_git::editor::write_script;
-use trunk_git::error::TrunkError;
-use trunk_git::rebase_files::PLANNED_MESSAGES;
-use trunk_git::shell_word::shell_word;
-
-use super::action::RebaseTodoAction;
-use super::messages;
+use super::write_script;
+use crate::error::TrunkError;
+use crate::shell_word::shell_word;
 
 /// Puts the plan beside it where git expects the todo, and the plan's messages in the folder
 /// git has just made for the rebase.
@@ -31,11 +27,7 @@ awk '
 cp "$PLAN/todo-with-branches" "$1"
 "#;
 
-pub(super) fn write(folder: &Path, todo_items: &[RebaseTodoAction]) -> Result<String, TrunkError> {
-    let todo: String = todo_items.iter().map(RebaseTodoAction::todo_line).collect();
-    std::fs::write(folder.join("todo"), todo)?;
-    messages::write(&folder.join(PLANNED_MESSAGES), todo_items)?;
-
+pub(super) fn write(folder: &Path) -> Result<String, TrunkError> {
     let script = folder.join("editor.sh");
     write_script(&script, SCRIPT)?;
 

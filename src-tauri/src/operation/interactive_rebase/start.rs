@@ -3,15 +3,15 @@ use std::process::Output;
 
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
-use trunk_git::editor::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::rebase_files::RebaseFiles;
+use trunk_git::rebase_plan::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor, RebasePlan};
 use trunk_git::write_gate;
 use ts_rs::TS;
 
 use super::action::RebaseTodoAction;
+use super::messages::message_bindings;
 use super::range::ensure_todo_lists_the_range;
-use super::sequence_editor;
 use super::source::{RebaseSource, ensure_rebase_source};
 use crate::user_git::{UserGit, refusal};
 
@@ -50,7 +50,11 @@ fn run(
     todo_items: &[RebaseTodoAction],
     scratch: &Path,
 ) -> Result<RebaseStartResult, TrunkError> {
-    let sequence_editor = sequence_editor::write(scratch, todo_items)?;
+    let plan = RebasePlan {
+        todo: todo_items.iter().map(RebaseTodoAction::todo_line).collect(),
+        messages: message_bindings(todo_items),
+    };
+    let sequence_editor = plan.write(scratch)?;
     let editor = KeyedRebaseEditor::write()?;
 
     let mut rebase = UserGit::in_repository(repo);

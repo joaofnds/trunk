@@ -1,9 +1,7 @@
-use std::path::Path;
-
 use tempfile::TempPath;
 
+use super::write_script;
 use crate::error::TrunkError;
-use crate::rebase_files::PLANNED_MESSAGES;
 use crate::shell_word::shell_word;
 
 /// The editor `git rebase -i` runs for every reword and every run of squashes.
@@ -14,9 +12,9 @@ use crate::shell_word::shell_word;
 /// guarantees neither: a run of squashes opens the editor once, at its last item, and
 /// a skipped item opens it not at all.
 ///
-/// The only value substituted in is [`PLANNED_MESSAGES`], a constant. No path and
-/// nothing a user typed reaches the script, so there is no shell-quoting hazard
-/// here. A commit with no planned message keeps the one git prepared, without the
+/// The only value substituted in is the name of the folder of planned messages, a
+/// constant. No path and nothing a user typed reaches the script, so there is no
+/// shell-quoting hazard here. A commit with no planned message keeps the one git prepared, without the
 /// comments git put in it.
 const KEYED_REBASE_EDITOR: &str = r#"#!/bin/sh
 REBASE=$(git rev-parse --git-path rebase-merge)
@@ -70,20 +68,6 @@ impl KeyedRebaseEditor {
     pub fn command(&self) -> String {
         shell_word(&self.script)
     }
-}
-
-/// # Errors
-///
-/// Returns `io_error` when the script will not write.
-pub fn write_script(path: &Path, body: &str) -> Result<(), TrunkError> {
-    std::fs::write(path, body.replace("@PLANNED_MESSAGES@", PLANNED_MESSAGES))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))?;
-    }
-
-    Ok(())
 }
 
 #[cfg(test)]
