@@ -6547,6 +6547,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "tempfile",
+ "trunk-fixtures",
  "ts-rs",
  "windows-sys 0.61.2",
 ]

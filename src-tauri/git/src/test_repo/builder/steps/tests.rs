@@ -21,9 +21,9 @@ fn an_edit_in_the_clock_tick_of_the_version_it_replaces_is_a_change() {
     let edited = File::options().write(true).open(&path).unwrap();
     edited.set_modified(committed).unwrap();
 
-    let repo = build.finish();
+    build.finish();
 
-    let unstaged = working_tree(&repo).unwrap().unstaged;
+    let unstaged = working_tree(build.repository()).unwrap().unstaged;
     assert_eq!(unstaged, [file("a.txt", Change::Modified)]);
 }
 

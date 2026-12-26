@@ -1,12 +1,12 @@
 mod clock;
 mod commits;
-mod pack;
 mod refs;
 mod steps;
 
 use std::marker::PhantomData;
 
 use tempfile::TempDir;
+use trunk_fixtures::one_pack::in_one_pack;
 
 pub use steps::RemoteCommit;
 use steps::{Build, BuildStep};
@@ -176,35 +176,22 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
 
     /// # Panics
     ///
-    /// When a step fails, or a packed build holds a conflict.
+    /// When a step fails, or a packed build leaves the index or a ref naming an object no
+    /// commit reaches.
     #[must_use]
     pub fn build(&self) -> T {
-        let holds_conflict = self
-            .steps
-            .iter()
-            .any(|step| matches!(step, BuildStep::Conflict { .. }));
-        assert!(
-            !(self.packed && holds_conflict),
-            "a packed build cannot hold a conflict: its index names blobs no commit reaches"
-        );
-
         let dir = tempfile::tempdir().expect("failed to create tempdir");
         let mut build = Build::start(dir.path());
-        let memory_odb = self.packed.then(|| git2::Odb::new().unwrap());
-        let mempack = memory_odb
-            .as_ref()
-            .map(|odb| pack::keep_new_objects_in_memory(build.repository(), odb));
 
-        for step in &self.steps {
-            build.run(step);
-        }
-        let repo = build.finish();
-
-        match mempack {
-            Some(mempack) => pack::write_as_one_pack(repo, dir.path(), &mempack),
-            None => drop(repo),
+        if self.packed {
+            in_one_pack(&mut build, Build::repository, |build| {
+                build.run_all(&self.steps);
+            });
+        } else {
+            build.run_all(&self.steps);
         }
 
+        drop(build);
         T::from(dir)
     }
 }

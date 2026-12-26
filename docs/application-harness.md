@@ -71,9 +71,8 @@ The GUI composition uses the real GitHub source.
 `seedRepo` builds through `TestContext::builder` with `packed()`: the objects stay in memory
 while the steps run and land in the seeded repository as one pack. The bare remote a `remote`
 step creates is a repository of its own and outside that pack. Only what a commit reaches is
-packed, so a packed build refuses a conflict step, whose merged index names blobs no commit
-holds; a new `SpecStep` that leaves other objects outside every commit, such as an annotated
-tag, needs the same care. Built loose, the 441- and 450-commit histories of
+packed, so a packed build panics when a ref or the index names anything else, such as an
+annotated tag or the content a stopped merge combined from both sides. Built loose, the 441- and 450-commit histories of
 `rebuilt-graph-depth.test.ts` and `graph-paging.test.ts` took 9 to 12 s inside the full suite
 against 3.3 s alone, because their thousands of small file writes slow down while other
 processes write to the disk. On a busy machine that pushed rebuilt-graph-depth's `beforeAll`

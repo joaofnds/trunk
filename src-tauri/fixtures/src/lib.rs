@@ -9,6 +9,7 @@ use git2::ConfigLevel;
 
 pub mod cases;
 pub mod fingerprint;
+pub mod one_pack;
 pub mod repo;
 
 static ISOLATED: Once = Once::new();

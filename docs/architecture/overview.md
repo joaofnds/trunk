@@ -21,7 +21,7 @@ Dependencies go one way, down this table. Only `trunk` depends on Tauri.
 | `src-tauri/watch/` | `trunk-watch`: what changed in a repository on disk, handed on in paced batches |
 | `src-tauri/git/` | `trunk-git`: what Trunk reads from a repository and writes to it, through libgit2 or by running the user's git, the commit graph's layout, and the one way a git process is started |
 | `src-tauri/update-release/` | `trunk-update-release`: the file that tells installed copies about a release, shared by the app that reads it and the script that writes it |
-| `src-tauri/fixtures/` | `trunk-fixtures`: the repositories Trunk is tested against. No other crate depends on it |
+| `src-tauri/fixtures/` | `trunk-fixtures`: the repositories Trunk is tested against. Only the test repositories of `trunk-git` depend on it, for its `one_pack` |
 
 ## The application
 

@@ -187,10 +187,35 @@ fn a_packed_build_with_no_commits_succeeds() {
 }
 
 #[test]
-#[should_panic(expected = "a packed build cannot hold a conflict")]
-fn a_packed_build_refuses_a_conflict() {
+fn a_packed_build_holds_a_conflict_between_committed_versions() {
+    let directory = RepositoryBuilder::new()
+        .packed()
+        .with_a_conflict_over("notes.txt")
+        .build();
+
+    let index = opened(&directory).index().unwrap();
+    let conflicted: Vec<_> = index
+        .conflicts()
+        .unwrap()
+        .map(|conflict| conflict.unwrap().our.unwrap().path)
+        .collect();
+    assert_eq!(conflicted, [b"notes.txt"]);
+}
+
+#[test]
+#[should_panic(expected = "the index names merged.txt, which no commit reaches")]
+fn a_packed_build_refuses_a_merge_that_left_new_content_in_the_index() {
     let _refused: TempDir = RepositoryBuilder::new()
         .packed()
+        .with_file("merged.txt", "top\n\n\n\nbottom\n")
+        .with_commit("Initial commit")
+        .with_branch("feature")
+        .checkout("feature")
+        .with_file("merged.txt", "top\n\n\n\ntheirs\n")
+        .with_commit("Feature work")
+        .checkout("main")
+        .with_file("merged.txt", "ours\n\n\n\nbottom\n")
+        .with_commit("Main work")
         .with_conflict("feature")
         .build();
 }

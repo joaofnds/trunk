@@ -40,7 +40,20 @@ fn a_build_reaches_the_disk_as_one_pack() {
 }
 
 #[test]
-#[should_panic(expected = "no commit reaches")]
+#[should_panic(expected = "refs/tags/v1.0 names")]
+fn a_build_that_leaves_an_annotated_tag_is_refused() {
+    trunk_fixtures::isolate();
+    let dir = tempfile::tempdir().unwrap();
+    let mut repo = Repo::init(dir.path(), "main", QA);
+
+    repo.in_one_pack(|repo| {
+        two_commits(repo);
+        repo.tag_annotated("v1.0", QA.at(1_750_007_200), "First release");
+    });
+}
+
+#[test]
+#[should_panic(expected = "the index names draft.txt, which no commit reaches")]
 fn a_build_that_stages_without_committing_is_refused() {
     trunk_fixtures::isolate();
     let dir = tempfile::tempdir().unwrap();

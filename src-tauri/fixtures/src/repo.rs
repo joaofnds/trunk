@@ -2,9 +2,10 @@ use std::path::{Path, PathBuf};
 
 use git2::{Commit, Oid, Repository, RepositoryInitOptions};
 
+use crate::one_pack::in_one_pack;
+
 mod identity;
 mod merge;
-mod one_pack;
 mod refs;
 mod remotes;
 mod stash;
@@ -36,6 +37,11 @@ impl Repo {
         this.config("user.email", identity.email);
 
         this
+    }
+
+    /// Runs `build` with its objects going to one pack, as `one_pack::in_one_pack` says.
+    pub fn in_one_pack(&mut self, build: impl FnOnce(&mut Self)) {
+        in_one_pack(self, |this| &mut this.repo, build);
     }
 
     #[must_use]

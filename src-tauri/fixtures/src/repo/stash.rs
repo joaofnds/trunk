@@ -1,4 +1,5 @@
 use git2::{Commit, Oid, Tree};
+use std::fs::Metadata;
 use std::path::Path;
 
 use super::{Repo, Signature, index_entry};
@@ -170,8 +171,6 @@ fn described(commit: &Commit<'_>) -> String {
 }
 
 fn untracked_blob(path: &Path) -> (u32, Vec<u8>) {
-    use std::os::unix::fs::PermissionsExt as _;
-
     let metadata = std::fs::symlink_metadata(path).expect("stat the untracked path");
     if metadata.file_type().is_symlink() {
         let target = std::fs::read_link(path).expect("read the symlink target");
@@ -179,11 +178,23 @@ fn untracked_blob(path: &Path) -> (u32, Vec<u8>) {
     }
 
     let bytes = std::fs::read(path).expect("read the untracked file");
-    let mode = if metadata.permissions().mode() & 0o111 != 0 {
+    let mode = if is_executable(&metadata) {
         0o100_755
     } else {
         0o100_644
     };
 
     (mode, bytes)
+}
+
+#[cfg(unix)]
+fn is_executable(metadata: &Metadata) -> bool {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    metadata.permissions().mode() & 0o111 != 0
+}
+
+#[cfg(not(unix))]
+const fn is_executable(_: &Metadata) -> bool {
+    false
 }

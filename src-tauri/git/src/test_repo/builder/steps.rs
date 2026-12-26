@@ -106,11 +106,24 @@ impl<'a> Build<'a> {
         }
     }
 
-    pub(super) const fn repository(&self) -> &git2::Repository {
-        &self.repo
+    pub(super) const fn repository(&mut self) -> &mut git2::Repository {
+        &mut self.repo
     }
 
-    pub(super) fn run(&mut self, step: &BuildStep) {
+    pub(super) fn run_all(&mut self, steps: &[BuildStep]) {
+        for step in steps {
+            self.run(step);
+        }
+
+        self.finish();
+    }
+
+    fn finish(&mut self) {
+        self.write_unwritten_tip();
+        self.write_index();
+    }
+
+    fn run(&mut self, step: &BuildStep) {
         if step.needs_branch_written() {
             self.write_unwritten_tip();
         }
@@ -132,13 +145,6 @@ impl<'a> Build<'a> {
             BuildStep::Pushed { remote, branch } => refs::pushed(&self.repo, remote, branch),
             BuildStep::RemoteCommit(commit) => self.remote_commit(commit),
         }
-    }
-
-    pub(super) fn finish(mut self) -> git2::Repository {
-        self.write_unwritten_tip();
-        self.write_index();
-
-        self.repo
     }
 
     /// This index is written after the edits it must show, so git would miss one that kept the
