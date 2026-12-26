@@ -3,13 +3,19 @@ use trunk_git::error::Code;
 use crate::commit_actions::fixtures::history::build_two_commit_ctx;
 
 #[test]
-fn create_tag_annotated() {
-    let (ctx, _first_oid, second_oid) = build_two_commit_ctx();
+fn a_tag_made_on_an_older_commit_names_that_commit_and_keeps_its_message() {
+    let (ctx, first_oid, _second_oid) = build_two_commit_ctx();
 
-    let result = ctx.create_tag(&second_oid, "v1.0.0", "Release 1.0");
-    assert!(result.is_ok(), "create_tag should succeed");
+    ctx.create_tag(&first_oid, "v1.0.0", "Release 1.0").unwrap();
 
-    ctx.assert_tag_exists("v1.0.0");
+    let repo = ctx.repo();
+    let tag = repo
+        .find_reference("refs/tags/v1.0.0")
+        .unwrap()
+        .peel_to_tag()
+        .unwrap();
+    assert_eq!(tag.target_id().to_string(), first_oid);
+    assert_eq!(tag.message().unwrap(), Some("Release 1.0"));
 }
 
 #[test]
