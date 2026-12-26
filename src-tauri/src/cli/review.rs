@@ -17,6 +17,7 @@ mod threads;
 pub mod watch;
 
 use crate::cli::lookup::discover_repo;
+use crate::data_folder;
 use clap::Subcommand;
 use output::Format;
 use reply::ReplyText;
@@ -122,7 +123,7 @@ pub(crate) fn run(
     // Only the verbs that read or write reviews open the store, because
     // printing the guide must never create or migrate one and needs no
     // repository.
-    let open = || reviewdb::open(&reviewdb::data_dir_for(identifier, environment)?);
+    let open = || reviewdb::open(&data_folder::of_identifier(identifier, environment)?);
 
     match cmd {
         ReviewCmd::Guide => guide::guide(environment, out),

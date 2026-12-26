@@ -2,7 +2,7 @@ use tauri::State;
 use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
 
-use crate::{app_identity, preferences};
+use crate::{data_folder, preferences};
 
 /// The repositories this machine's Trunk lists in its recent picker, as paths here,
 /// less the ones it opened on another machine.
@@ -13,7 +13,7 @@ pub(crate) async fn recent_repositories(
     activity: crate::activity::Activity,
     environment: State<'_, Environment>,
 ) -> Result<Vec<String>, TrunkError> {
-    let data = trunk_review::reviewdb::data_dir_for(app_identity::RELEASED, &environment)?;
+    let data = data_folder::of_released(&environment)?;
 
     activity
         .run_blocking(move || preferences::recent_repositories(&data))

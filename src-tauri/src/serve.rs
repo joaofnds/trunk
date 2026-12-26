@@ -101,14 +101,13 @@ pub(crate) fn run(
 
 #[cfg(unix)]
 fn listen_for_viewers(port: u16, environment: &Environment) -> i32 {
-    let data =
-        match trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED, environment) {
-            Ok(data) => data,
-            Err(error) => {
-                eprintln!("trunk serve: {}", error.message);
-                return 1;
-            }
-        };
+    let data = match crate::data_folder::of_released(environment) {
+        Ok(data) => data,
+        Err(error) => {
+            eprintln!("trunk serve: {}", error.message);
+            return 1;
+        }
+    };
     let last_exit = last_exit::within(&data);
     let variable = |name: &str| environment.text(name);
     let Some(tailscale) =

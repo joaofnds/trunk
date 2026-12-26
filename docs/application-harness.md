@@ -324,7 +324,7 @@ last built by `just dev` or `just dev-app`, which give it the dev identifier and
 directory. `tests/app/unread-reply.test.ts` drives that route through the panel's mark of a
 shown reply. Two links are given up: whether the poll notices the write, and the branch that
 derives the store's directory from the identifier, which `data_dir_matches_the_app_handles` in
-`src-tauri/tests/suite/cli/app_binary.rs` pins against a mock context instead.
+`src-tauri/src/data_folder/tests.rs` pins against a mock context instead.
 
 A headless DOM cannot observe layout and paint, WKWebView-specific rendering, native OS chrome,
 or real pointer gestures. Those still need a human or a render golden.

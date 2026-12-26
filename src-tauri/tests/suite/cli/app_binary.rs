@@ -1,5 +1,4 @@
 use std::path::Path;
-use trunk_git::environment::Environment;
 
 use crate::cli::fixtures::binary::{trunk, trunk_with_env};
 use crate::cli::fixtures::store::{repo_with_one_file, seed_reviews};
@@ -12,28 +11,6 @@ fn appimage(dir: &Path) -> (std::path::PathBuf, std::path::PathBuf) {
         .unwrap()
         .to_path_buf();
     (image, mount)
-}
-
-#[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "Tauri resolves its folder from the process, so the derivation has to read the same"
-)]
-fn data_dir_matches_the_app_handles() {
-    use tauri::Manager;
-    let app = tauri::test::mock_builder()
-        .build(tauri::test::mock_context(tauri::test::noop_assets()))
-        .unwrap();
-    let identifier = app.config().identifier.clone();
-
-    let derived =
-        trunk_review::reviewdb::data_dir_for(&identifier, &Environment::of_this_process());
-
-    assert_eq!(
-        derived.unwrap(),
-        app.path().app_data_dir().unwrap(),
-        "the CLI's derivation must name the exact dir the app resolves",
-    );
 }
 
 #[test]

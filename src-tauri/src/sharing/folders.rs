@@ -5,7 +5,7 @@ use trunk_git::error::{Code, TrunkError};
 
 pub(crate) fn folders(environment: &Environment) -> Result<Folders, TrunkError> {
     let home = environment.path("HOME").ok_or_else(no_home)?;
-    let data = trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED, environment)?;
+    let data = crate::data_folder::of_released(environment)?;
 
     Folders::try_from(Named { home, data })
 }

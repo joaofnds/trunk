@@ -1,6 +1,5 @@
 mod anchor;
 pub mod commits;
-mod data_dir;
 pub mod drafts;
 #[cfg(unix)]
 pub mod events;
@@ -27,7 +26,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use trunk_git::error::{Code, TrunkError};
 
-pub use data_dir::data_dir_for;
 pub use opening::{open, verify_readable};
 use statements::Statements;
 
