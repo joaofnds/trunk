@@ -1,5 +1,6 @@
 use tauri::Runtime;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::refs;
 use trunk_git::remote_name::RemoteName;
 use trunk_git::tag_name::TagName;
 
@@ -69,7 +70,7 @@ fn ensure_configured(repo: &git2::Repository, remote: &RemoteName) -> Result<(),
 
 fn ensure_tagged(repo: &git2::Repository, tag: &TagName) -> Result<(), TrunkError> {
     let refname = tag.ref_name();
-    if repo.find_reference(&refname).is_ok() {
+    if refs::exists(repo, &refname)? {
         return Ok(());
     }
 

@@ -37,6 +37,13 @@ pub(crate) fn checkout_branch(ctx: &TestContext, branch: &str) {
         .unwrap();
 }
 
+/// Leaves the ref `name` with text that is no commit, as a disk that lost its last write does.
+pub(crate) fn damage_ref(ctx: &TestContext, name: &str) {
+    let file = ctx.repo_path().join(".git").join(name);
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    std::fs::write(file, "damaged\n").unwrap();
+}
+
 pub(crate) fn repo_on_main() -> TestContext {
     TestContext::builder()
         .with_file("file.txt", "hello")

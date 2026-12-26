@@ -1,5 +1,6 @@
 use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
+use crate::refs;
 use crate::remote_tracking::spelled_by;
 
 use super::check_out::check_out;
@@ -29,7 +30,7 @@ pub fn check_out_remote(
     let tracking = Tracking::of(repo, remote_ref)?;
     let name = tracking.name;
 
-    if repo.find_reference(&name.ref_name()).is_ok() {
+    if refs::exists(repo, &name.ref_name())? {
         check_out(repo, &name, users_git)?;
     } else {
         let name = BranchName::for_a_new_branch(name.as_str())?;

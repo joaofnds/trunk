@@ -4,6 +4,7 @@ use crate::branch_name::BranchName;
 use crate::checkout::{self, NewBranch, NewHead, PostCheckout};
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
+use crate::refs;
 use crate::setting;
 use crate::users_git::UsersGit;
 
@@ -44,7 +45,7 @@ pub(super) fn create_and_check_out(
     users_git: UsersGit,
 ) -> Result<PostCheckout, TrunkError> {
     let name = new.name;
-    if repo.find_reference(&name.ref_name()).is_ok() {
+    if refs::exists(repo, &name.ref_name())? {
         return Err(TrunkError::new(
             Code::BranchExists,
             format!("A branch named '{name}' already exists"),

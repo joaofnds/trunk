@@ -1,9 +1,8 @@
-use git2::BranchType;
-
 use crate::branch_name::BranchName;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::head;
+use crate::refs;
 
 use super::deletions::Deletions;
 use super::settings_edit::SettingsEdit;
@@ -38,7 +37,7 @@ pub fn restore(
         ));
     }
 
-    if repo.find_branch(name.as_str(), BranchType::Local).is_ok() {
+    if refs::exists(repo, &name.ref_name())? {
         return Err(name_taken(name));
     }
 

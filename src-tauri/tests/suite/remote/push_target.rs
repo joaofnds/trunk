@@ -100,6 +100,28 @@ fn push_target_reports_a_config_git_cannot_read_rather_than_no_remote() {
 }
 
 #[test]
+fn push_target_reports_a_head_that_cannot_be_read_rather_than_no_branch() {
+    let ctx = repo_on_main();
+    let repo = ctx.repo();
+    std::fs::write(repo.path().join("HEAD"), "ref: refs/heads/a..b\n").unwrap();
+
+    let err = PushTarget::read(&repo).unwrap_err();
+
+    assert_ne!(err.code, Code::GitUnbornBranch, "{}", err.message);
+}
+
+#[test]
+fn push_target_names_no_branch_on_one_with_no_commit() {
+    let ctx = repo_on_main();
+    let repo = ctx.repo();
+    repo.set_head("refs/heads/empty").unwrap();
+
+    let target = PushTarget::read(&repo).unwrap();
+
+    assert_eq!(target.branch, None);
+}
+
+#[test]
 fn push_target_has_no_remote_when_none_is_named_origin() {
     let ctx = TestContext::builder()
         .with_file("file.txt", "hello")

@@ -2,6 +2,7 @@ use git2::Repository;
 use tauri::Runtime;
 use trunk_git::branch_name::BranchName;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::refs;
 use trunk_git::remote_name::RemoteName;
 
 use super::command::RemoteCommand;
@@ -76,10 +77,7 @@ impl BranchPush {
     }
 
     fn read(repo: &Repository, branch: &BranchName) -> Result<Self, TrunkError> {
-        if repo
-            .find_branch(branch.as_str(), git2::BranchType::Local)
-            .is_err()
-        {
+        if !refs::exists(repo, &branch.ref_name())? {
             return Err(TrunkError::new(
                 Code::InvalidRef,
                 format!("There is no branch named {branch} to push."),

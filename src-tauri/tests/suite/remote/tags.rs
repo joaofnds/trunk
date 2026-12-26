@@ -2,7 +2,7 @@ use std::path::Path;
 use trunk_git::error::Code;
 
 use crate::remote::fixtures::remote::{bare_remote, branch_on_remote, has_branch};
-use crate::remote::fixtures::repo::{git, repo_on_main};
+use crate::remote::fixtures::repo::{damage_ref, git, repo_on_main};
 
 fn tag_on(bare: &Path, tag: &str) -> Option<git2::Oid> {
     git2::Repository::open(bare)
@@ -92,4 +92,14 @@ fn push_tag_refuses_a_tag_the_repository_does_not_have() {
 
     assert_eq!(err.code, Code::InvalidRef, "{}", err.message);
     assert_eq!(tag_on(&bare, "v1"), None);
+}
+
+#[test]
+fn push_tag_says_why_a_tag_cannot_be_read() {
+    let ctx = repo_on_main();
+    damage_ref(&ctx, "refs/tags/v1");
+
+    let err = ctx.remote().push_tag("origin", "v1").unwrap_err();
+
+    assert_eq!(err.code, Code::GitError, "{}", err.message);
 }

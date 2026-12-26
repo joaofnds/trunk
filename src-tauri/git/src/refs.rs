@@ -1,6 +1,6 @@
 mod ahead_behind;
 
-use git2::{Branch, BranchType, Repository};
+use git2::{Branch, BranchType, ErrorCode, Repository};
 
 pub use ahead_behind::AheadBehindMemo;
 use ahead_behind::{AheadBehind, Tips};
@@ -101,6 +101,19 @@ pub fn list(repo: &mut Repository, ahead_behind: &AheadBehindMemo) -> Result<Ref
         tags,
         stashes,
     })
+}
+
+/// Whether the repository has the ref `name`, given in full.
+///
+/// # Errors
+///
+/// Returns the git error when the ref is there and will not read.
+pub fn exists(repo: &Repository, name: &str) -> Result<bool, TrunkError> {
+    match repo.find_reference(name) {
+        Ok(_) => Ok(true),
+        Err(absent) if absent.code() == ErrorCode::NotFound => Ok(false),
+        Err(error) => Err(error.into()),
+    }
 }
 
 /// The full name of the branch HEAD points at, read from its symbolic target so that

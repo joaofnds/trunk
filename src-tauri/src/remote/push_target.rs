@@ -1,5 +1,6 @@
 use trunk_git::branch_name::BranchName;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::head;
 use trunk_git::remote_name::RemoteName;
 use ts_rs::TS;
 
@@ -23,12 +24,12 @@ impl PushTarget {
     ///
     /// # Errors
     ///
-    /// Returns `git_error` with git's message when git cannot read the configuration, and
-    /// `invalid_ref` when the upstream it sets is no branch name. A
-    /// detached HEAD or a missing remote is not an error: the corresponding field is
-    /// `None`.
+    /// Returns the git error when HEAD will not read, `git_error` with git's message when
+    /// git cannot read the configuration, and `invalid_ref` when the upstream it sets is no
+    /// branch name. A detached HEAD, a branch with no commit or a missing remote is not an
+    /// error: the corresponding field is `None`.
     pub fn read(repo: &git2::Repository) -> Result<Self, TrunkError> {
-        let head = repo.head().ok();
+        let head = head::reference(repo)?;
         let branch = head
             .as_ref()
             .filter(|head| head.is_branch())

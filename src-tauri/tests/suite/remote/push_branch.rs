@@ -2,7 +2,7 @@ use trunk_git::error::Code;
 
 use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, has_branch, remote_tip};
 use crate::remote::fixtures::repo::{
-    checkout_branch, git, local_tip, repo_with_release_branch, set_config, write,
+    checkout_branch, damage_ref, git, local_tip, repo_with_release_branch, set_config, write,
 };
 
 #[test]
@@ -44,6 +44,16 @@ fn push_branch_refuses_a_branch_the_repository_does_not_have() {
     let err = ctx.remote().push_branch("nope").unwrap_err();
 
     assert_eq!(err.code, Code::InvalidRef, "{}", err.message);
+}
+
+#[test]
+fn push_branch_says_why_a_branch_cannot_be_read() {
+    let ctx = repo_with_release_branch();
+    damage_ref(&ctx, "refs/heads/release");
+
+    let err = ctx.remote().push_branch("release").unwrap_err();
+
+    assert_eq!(err.code, Code::GitError, "{}", err.message);
 }
 
 #[test]

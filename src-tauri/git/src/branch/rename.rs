@@ -2,6 +2,7 @@ use git2::BranchType;
 
 use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
+use crate::refs;
 
 use super::settings_edit::SettingsEdit;
 
@@ -32,7 +33,7 @@ fn rename_local(
 ) -> Result<(), TrunkError> {
     let old_ref = branch.get().name()?.to_owned();
     let new_ref = new_name.ref_name();
-    if repo.find_reference(&new_ref).is_ok() {
+    if refs::exists(repo, &new_ref)? {
         return Err(TrunkError::new(
             Code::BranchExists,
             format!("A branch named '{new_name}' already exists"),
