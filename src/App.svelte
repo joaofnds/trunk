@@ -14,7 +14,7 @@ import { installCodeCopy } from "./lib/diff/code-copy.js";
 import { installParagraphSelection } from "./lib/diff/paragraph-selection.js";
 import { installSideLock } from "./lib/diff/selection-side.js";
 import { provideFileLabelStyle } from "./lib/files/file-label-style.svelte.js";
-import { keyInDialog } from "./lib/keyboard.js";
+import { keyInDialog, onMac } from "./lib/keyboard.js";
 import { provideMachineConnections } from "./lib/machines/machine-connections.svelte.js";
 import { provideMinuteClock } from "./lib/minute-clock.svelte.js";
 import { repositoryName } from "./lib/path.js";
@@ -52,6 +52,7 @@ const updates = new AppUpdates({
 });
 provideUpdatePreparation(updates.preparation);
 const windowState = new WindowState();
+const windowButtonsShown = $derived(onMac() && !windowState.fullscreen);
 const zoom = new WindowZoom();
 const viewSettings = new ViewSettings();
 onMount(() => void viewSettings.load());
@@ -124,7 +125,7 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 	<header
 		data-tauri-drag-region
 		class="flex items-center flex-shrink-0 box-content h-topbar border-b border-border bg-surface"
-		style:padding-left="{windowState.fullscreen ? 0 : 78 / zoom.level}px"
+		style:padding-left="{windowButtonsShown ? 78 / zoom.level : 0}px"
 	>
 		<TabBar
 			bind:this={tabBar}
