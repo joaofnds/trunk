@@ -11,7 +11,7 @@ use crate::stash::Stash;
 /// # Errors
 ///
 /// Returns the git error when the repository's refs will not list.
-pub(crate) fn build_ref_map(
+pub(super) fn build_ref_map(
     repo: &git2::Repository,
     head: Option<&Reference<'_>>,
     stashes: &[Stash],

@@ -1,5 +1,6 @@
 mod commit_memo;
 pub(crate) mod grafts;
+mod ref_map;
 mod stashes;
 mod walk_order;
 
@@ -17,7 +18,6 @@ use crate::graph_input::{GraphSnapshot, RefVisibility};
 use crate::head;
 use crate::oid_map::OidMap;
 use crate::placement::PlacementInput;
-use crate::ref_map;
 use crate::status;
 
 /// # Errors
