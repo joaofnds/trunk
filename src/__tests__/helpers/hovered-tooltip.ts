@@ -48,6 +48,12 @@ export class TooltipPage {
 		trigger.dispatchEvent(new MouseEvent("mouseleave", { relatedTarget: to }));
 	}
 
+	/** As a browser does it: the press, then the focus it brings. */
+	pressMouse(trigger: HTMLElement): void {
+		trigger.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+		trigger.focus();
+	}
+
 	press(trigger: Element, key: string): KeyboardEvent {
 		const event = new KeyboardEvent("keydown", { key, cancelable: true });
 		trigger.dispatchEvent(event);

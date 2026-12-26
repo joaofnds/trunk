@@ -95,6 +95,18 @@ describe(trackTooltips, () => {
 		expect(page.text).toBe("Stash");
 	});
 
+	it("shows nothing over a field that takes the focus to be typed in", () => {
+		const field = document.createElement("textarea");
+		field.dataset.tooltip = "Write a reply (R)";
+		document.body.appendChild(field);
+
+		page.focus(field);
+		expect(page.tooltip).toBeNull();
+
+		page.hover(field);
+		expect(page.text).toBe("Write a reply (R)");
+	});
+
 	it("hides when the focus leaves", () => {
 		const button = page.put("Stash");
 		page.focus(button);
@@ -111,6 +123,64 @@ describe(trackTooltips, () => {
 		button.click();
 
 		expect(page.tooltip).toBeNull();
+	});
+
+	it("hides as its element is pressed, and stays hidden through a drag", () => {
+		const push = page.put("Push");
+		page.hover(push);
+
+		page.pressMouse(push);
+		page.rest();
+
+		expect(page.tooltip).toBeNull();
+	});
+
+	it("describes its control to a screen reader while it shows", () => {
+		const push = page.put("Copy SHA");
+		push.textContent = "3f2a91c";
+
+		page.focus(push);
+
+		expect(push).toHaveAccessibleName("3f2a91c");
+		expect(push).toHaveAccessibleDescription("Copy SHA");
+	});
+
+	it("keeps the description its control already has", () => {
+		const push = page.put("Push");
+		const reason = document.createElement("p");
+		reason.id = "reason";
+		reason.textContent = "No remote";
+		document.body.appendChild(reason);
+		push.setAttribute("aria-describedby", "reason");
+		page.focus(push);
+		expect(push).toHaveAccessibleDescription("No remote Push");
+
+		push.blur();
+
+		expect(push).toHaveAccessibleDescription("No remote");
+	});
+
+	it("leaves a control it only names again without a description", () => {
+		const push = page.put("Push");
+		push.setAttribute("aria-label", "Push");
+
+		page.focus(push);
+
+		expect(page.text).toBe("Push");
+		expect(push).not.toHaveAttribute("aria-describedby");
+	});
+
+	it("reads a reason its control already gives only once", () => {
+		const push = page.put("No remote");
+		const reason = document.createElement("p");
+		reason.id = "reason";
+		reason.textContent = "No remote";
+		document.body.appendChild(reason);
+		push.setAttribute("aria-describedby", "reason");
+
+		page.focus(push);
+
+		expect(push).toHaveAccessibleDescription("No remote");
 	});
 
 	it("shows again when the pointer comes back after a click", () => {

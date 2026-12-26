@@ -2,6 +2,8 @@ import type { Scheduler } from "./scheduler.js";
 import { tooltipPlace } from "./tooltip-place.js";
 
 export class TooltipPopup {
+	static #drawn = 0;
+
 	readonly #element = document.createElement("div");
 	#scrolls = false;
 
@@ -11,6 +13,8 @@ export class TooltipPopup {
 		onpointerleave: (event: MouseEvent) => void,
 	) {
 		this.#element.className = "tooltip-pop";
+		this.#element.id = `tooltip-${TooltipPopup.#drawn++}`;
+		this.#element.setAttribute("role", "tooltip");
 		this.#element.addEventListener("mouseleave", onpointerleave);
 		document.body.appendChild(this.#element);
 		scheduler.requestFrame(() =>
@@ -32,6 +36,7 @@ export class TooltipPopup {
 			"tooltip-pop-multiline",
 			text.includes("\n"),
 		);
+		this.#describe(text);
 		this.place();
 	}
 
@@ -62,5 +67,27 @@ export class TooltipPopup {
 
 	remove(): void {
 		this.#element.remove();
+		describeBy(this.trigger, this.#otherDescriptions());
 	}
+
+	/** A trigger whose label or description already is the text needs no second
+	 *  reading of it. */
+	#describe(text: string): void {
+		const others = this.#otherDescriptions();
+		const said = [
+			this.trigger.getAttribute("aria-label"),
+			...others.map((id) => document.getElementById(id)?.textContent),
+		].includes(text);
+		describeBy(this.trigger, said ? others : [...others, this.#element.id]);
+	}
+
+	#otherDescriptions(): string[] {
+		const ids = this.trigger.getAttribute("aria-describedby")?.split(/\s+/);
+		return ids?.filter((id) => id !== this.#element.id) ?? [];
+	}
+}
+
+function describeBy(trigger: HTMLElement, ids: readonly string[]): void {
+	if (ids.length > 0) trigger.setAttribute("aria-describedby", ids.join(" "));
+	else trigger.removeAttribute("aria-describedby");
 }

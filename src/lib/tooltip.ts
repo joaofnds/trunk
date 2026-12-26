@@ -11,6 +11,7 @@ export class Tooltip {
 		if (!this.trigger.isConnected) this.end();
 	});
 	#popup: TooltipPopup | null = null;
+	#pressed = false;
 	readonly #pending: number;
 
 	constructor(
@@ -22,6 +23,7 @@ export class Tooltip {
 		const end = () => this.end();
 		trigger.addEventListener("mouseleave", (e) => this.#leave(e), { signal });
 		trigger.addEventListener("blur", end, { signal });
+		trigger.addEventListener("mousedown", () => this.#press(), { signal });
 		trigger.addEventListener("click", end, { signal });
 		trigger.addEventListener("keydown", (e) => this.#readReport(e), { signal });
 
@@ -65,10 +67,17 @@ export class Tooltip {
 		this.#refresh();
 	}
 
+	/** Attended to the end of the press, so that the focus a press brings and a
+	 *  drag that starts with it show nothing. */
+	#press(): void {
+		this.#pressed = true;
+		this.#refresh();
+	}
+
 	#refresh(): void {
 		const text = this.trigger.dataset.tooltip ?? "";
 		const fits = this.#shows === "when-cut" && textOverrun(this.trigger) <= 0;
-		if (!text.trim() || fits) {
+		if (this.#pressed || !text.trim() || fits) {
 			this.#removePopup();
 			return;
 		}

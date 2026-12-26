@@ -2,7 +2,8 @@ import type { Scheduler } from "./scheduler.js";
 import { Tooltip } from "./tooltip.js";
 
 /** Shows the text any element carries in `data-tooltip` beside it while it is
- *  pointed at or focused, one added later included, since the delay of the
+ *  pointed at or focused, one added later included, save that a field typed
+ *  into takes the focus with no tooltip over its text, since the delay of the
  *  browser's own `title` cannot be shortened. An element's `aria-label` stays
  *  its accessible name. `data-tooltip-shows` changes when it shows: `at-once`
  *  as the pointer enters, for a mark that names nothing until it is pointed at,
@@ -14,6 +15,9 @@ export function trackTooltips(scheduler: Scheduler): () => void {
 
 const carriesText = (target: EventTarget | null): target is HTMLElement =>
 	target instanceof HTMLElement && target.dataset.tooltip !== undefined;
+
+const isField = (target: HTMLElement): boolean =>
+	target.matches("input, textarea");
 
 function textAround(target: EventTarget | null): HTMLElement | null {
 	if (!(target instanceof Element)) return null;
@@ -32,7 +36,7 @@ class Tooltips {
 		document.addEventListener(
 			"focus",
 			({ target }) => {
-				if (carriesText(target)) this.#attend(target);
+				if (carriesText(target) && !isField(target)) this.#attend(target);
 			},
 			captured,
 		);
