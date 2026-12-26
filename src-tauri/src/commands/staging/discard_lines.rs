@@ -5,8 +5,8 @@ use trunk_git::staging::{self, LineActionOutcome, LineSelection};
 
 use super::on_repository;
 use crate::repo_path::RepoPath;
-use crate::shown_hunk::ShownHunk;
 use crate::state::RepoState;
+use trunk_git::shown_hunk::ShownHunk;
 
 #[tauri::command]
 pub(crate) async fn discard_lines(

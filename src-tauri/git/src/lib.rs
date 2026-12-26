@@ -59,6 +59,7 @@ pub mod search;
 pub mod setting;
 pub mod shell_word;
 pub mod shown_file;
+pub mod shown_hunk;
 pub mod sparse_checkout;
 pub mod staging;
 pub mod stash;

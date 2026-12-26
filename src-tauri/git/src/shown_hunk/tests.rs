@@ -1,5 +1,5 @@
 use super::*;
-use trunk_git::diff::Line;
+use crate::diff::Line;
 
 fn line(origin: Origin, content: &str) -> Line {
     Line {

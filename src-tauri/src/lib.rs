@@ -52,7 +52,6 @@ pub mod repo_path;
 pub mod serve;
 mod sharing;
 mod shell_env;
-pub mod shown_hunk;
 mod shown_lines;
 mod shown_side;
 pub mod state;

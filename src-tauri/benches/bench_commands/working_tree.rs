@@ -1,9 +1,9 @@
 use criterion::{BatchSize, Criterion};
 use trunk_git::diff::DiffRequestOptions;
+use trunk_git::shown_hunk::ShownHunk;
 use trunk_git::staging::{LineSelection, stage_lines};
 use trunk_lib::commands::staging::WorkingTreeStatus;
 use trunk_lib::file_diff::unstaged_file;
-use trunk_lib::shown_hunk::ShownHunk;
 
 use crate::repos::BenchRepo;
 

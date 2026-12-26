@@ -1,7 +1,8 @@
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use trunk_git::diff::{Hunk, Origin};
 use ts_rs::TS;
+
+use crate::diff::{Hunk, Origin};
 
 /// The hunk at the time of the click. An editor can write during discard
 /// confirmation, and distinct byte sequences can have identical display text.
@@ -22,7 +23,8 @@ impl ShownHunk {
 
 /// Cover the raw lines in patch order before decoding them for display. Frame
 /// each line separately so no two ways of splitting the same bytes compare equal.
-pub(crate) fn hunk_fingerprint(hunk: &Hunk) -> String {
+#[must_use]
+pub fn hunk_fingerprint(hunk: &Hunk) -> String {
     let mut hash = Sha256::new();
     // Git paths are nonempty and cannot contain NUL. The mode distinguishes
     // regular files from links with identical text.

@@ -1,10 +1,10 @@
 use crate::common::context::TestContext;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::error::TrunkError;
+use trunk_git::shown_hunk::ShownHunk;
 use trunk_git::staging::{self, LineActionOutcome, LineSelection};
 use trunk_lib::commands::staging::WorkingTreeStatus;
 use trunk_lib::file_diff::FileDiff;
-use trunk_lib::shown_hunk::ShownHunk;
 use trunk_lib::user_git;
 
 impl TestContext {

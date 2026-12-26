@@ -8,8 +8,8 @@ use trunk_git::status::Change;
 use super::highlighting::enrich_file_diff;
 use super::side_content::{SideContent, highlighting_sources};
 use super::{DiffHunk, DiffLine, FileDiff};
-use crate::shown_hunk::hunk_fingerprint;
 use crate::word_spans::LinePairing;
+use trunk_git::shown_hunk::hunk_fingerprint;
 
 fn file_diff_of(delta: &git2::DiffDelta<'_>, repo: &git2::Repository) -> FileDiff {
     let (old, new) = (delta.old_file(), delta.new_file());
