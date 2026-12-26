@@ -527,6 +527,13 @@ the graph revision it held, since the new server's lower numbers would otherwise
 it and the graph would stay as the old server last drew it, and reads again what it
 shows, keeping its selection.
 
+A repository that has not opened ten seconds after the new connection asked for it, as one
+on a disk that went away never does, is told of then all the same, and the connection goes
+on to the next, so it holds up no command for another repository. The server rejects a
+command for it while it is not open, and the viewing side emits that `repo-changed` again
+if it opens after all. Ten seconds is `TIME_FOR_AN_OPENING` in
+`src-tauri/src/machines/deadline.rs`.
+
 The window loads an image through the `trunk-asset://` protocol, outside the commands. A
 URL whose `repo` is an `tailnet://` name is not read on the viewing machine. The viewing side
 sends the asset request on that machine's connection, with `repo` replaced by the path
@@ -707,11 +714,11 @@ without an id, leaving the viewer unable to tell which request failed.
 
 The viewing side does not yet do the rest of this page. The ten seconds of a try end
 with the first message, so a server that writes it and then goes on beating without
-answering keeps the try waiting for the answers to the commands that open its
-repositories again, and a command sent on a connection that still beats waits for its
-answer without limit. It also bounds neither the length of a line it reads nor the
-number of bytes in a raw reply it was waiting for, which need one limit between them, as
-a file read on the viewing machine has none either.
+answering keeps the try waiting ten seconds more for each repository it opens again, and
+a command sent on a connection that still beats waits for its answer without limit. It
+also bounds neither the length of a line it reads nor the number of bytes in a raw reply
+it was waiting for, which need one limit between them, as a file read on the viewing
+machine has none either.
 
 ## Trying it
 

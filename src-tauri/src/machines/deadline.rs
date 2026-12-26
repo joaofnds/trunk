@@ -16,6 +16,12 @@ const TIME_FOR_A_TRY: Duration = Duration::from_secs(10);
 /// leaves every command for the machine waiting with nothing on screen to say why.
 const GRACE_FOR_A_TRY: Duration = Duration::from_secs(2);
 
+/// How long a new connection waits for a repository to open again.
+///
+/// A repository on a disk that went away never opens, and every command for its
+/// machine waits meanwhile. One that takes longer is told of again once it has opened.
+const TIME_FOR_AN_OPENING: Duration = Duration::from_secs(10);
+
 /// How many beats in a row a link may carry nothing before it is cut. A server
 /// beats whether or not it has anything else to say, so a link that carries
 /// nothing for this long reaches no server, as one to a machine whose lid was
@@ -79,6 +85,7 @@ impl Quiet {
 pub struct Deadline {
     began: Box<dyn Fn(Timed) + Send + Sync>,
     listened: Box<dyn Fn(Listened) + Send + Sync>,
+    opening: Box<dyn Fn(GiveUp) + Send + Sync>,
 }
 
 impl Deadline {
@@ -89,6 +96,7 @@ impl Deadline {
             time: TIME_FOR_A_TRY,
         })
         .and_silence_told_by(listen_by_the_clock)
+        .and_openings_told_by(|give_up| give_up_after(TIME_FOR_AN_OPENING, give_up))
     }
 
     #[expect(clippy::disallowed_methods, reason = "this is the real wait")]
@@ -110,11 +118,13 @@ impl Deadline {
     /// `began` is handed what each try is told through as the try begins. It calls
     /// the one when the try's grace has run out, and the other when the try has
     /// had its time.
-    /// No link is cut for its silence until `and_silence_told_by` says how.
+    /// No link is cut for its silence until `and_silence_told_by` says how, and no
+    /// opening is given up until `and_openings_told_by` does.
     pub fn told_by(began: impl Fn(Timed) + Send + Sync + 'static) -> Self {
         Self {
             began: Box::new(began),
             listened: Box::new(drop),
+            opening: Box::new(drop),
         }
     }
 
@@ -126,6 +136,14 @@ impl Deadline {
         }
     }
 
+    #[must_use]
+    pub fn and_openings_told_by(self, opening: impl Fn(GiveUp) + Send + Sync + 'static) -> Self {
+        Self {
+            opening: Box::new(opening),
+            ..self
+        }
+    }
+
     pub(super) fn begins(&self, timed: Timed) {
         (self.began)(timed);
     }
@@ -133,6 +151,21 @@ impl Deadline {
     pub(super) fn listens(&self, listened: Listened) {
         (self.listened)(listened);
     }
+
+    pub(super) fn opens(&self, give_up: GiveUp) {
+        (self.opening)(give_up);
+    }
+}
+
+#[expect(clippy::disallowed_methods, reason = "this is the real wait")]
+fn give_up_after(time: Duration, give_up: GiveUp) {
+    std::thread::Builder::new()
+        .name("machine-opening-deadline".into())
+        .spawn(move || {
+            std::thread::sleep(time);
+            give_up();
+        })
+        .expect("start the thread that times an opening");
 }
 
 fn listen_by_the_clock(listened: Listened) {

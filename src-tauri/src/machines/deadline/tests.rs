@@ -18,6 +18,18 @@ fn a_try_is_told_its_grace_ran_out_and_then_given_up_as_the_clock_says() {
     assert_eq!(passed.recv().unwrap(), "given up");
 }
 
+#[test]
+fn an_opening_is_given_up_as_the_clock_says() {
+    let (given_up, passed) = mpsc::channel();
+
+    give_up_after(
+        Duration::from_millis(1),
+        Box::new(move || given_up.send(()).unwrap()),
+    );
+
+    assert_eq!(passed.recv(), Ok(()));
+}
+
 fn after(heard: &[bool]) -> Vec<bool> {
     let mut quiet = Quiet::default();
 

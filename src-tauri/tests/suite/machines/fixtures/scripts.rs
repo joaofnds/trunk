@@ -20,6 +20,7 @@ pub(crate) struct Signs {
     pub held: Hold,
     pub kept_back: PathBuf,
     pub late: PathBuf,
+    pub stuck: PathBuf,
     pub keeping: Hold,
 }
 
@@ -43,6 +44,7 @@ echo connected >>"$heard"
 [ -e '{late}' ] && printf '%70000s' ' ' >'{keeping}'
 printf '{{"trunk":"{TRUNK}","beatMs":3600000,"maxRequestBytes":{MAX_REQUEST_BYTES}}}\n'
 [ -e '{brief}' ] && exit 0
+owed=
 while read -r line; do
 	printf '%s\n' "$line" >>"$heard"
 	case "$line" in
@@ -54,7 +56,7 @@ while read -r line; do
 		esac
 	fi
 	id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
-	case "$line" in
+{leaves_stuck}	case "$line" in
 	*'"asset"'*) printf '{{"id":%s,"bytes":3,"mime":"text/html"}}\nPNG' "$id" ;;
 	*'"{READS_A_MESSAGE}"'*) printf '{{"id":%s,"ok":"%s"}}\n' "$id" '{A_MESSAGE_NAMING_AN_ASSET}' ;;
 	*) printf '{{"id":%s,"ok":null}}\n' "$id" ;;
@@ -68,8 +70,29 @@ done
         held = signs.held.pipe.display(),
         kept_back = signs.kept_back.display(),
         late = signs.late.display(),
+        leaves_stuck = leaves_an_opening_stuck(&signs.stuck),
         keeping = signs.keeping.pipe.display(),
         running = running.display()
+    )
+}
+
+/// Answers no opening of the repository `stuck` names, until `stuck` is gone and the next
+/// command comes.
+fn leaves_an_opening_stuck(stuck: &Path) -> String {
+    format!(
+        r#"	if [ -s '{stuck}' ]; then
+		case "$line" in
+		*"\"path\":\"$(cat '{stuck}')\""*'"open_repo"'*)
+			owed=$id
+			continue
+			;;
+		esac
+	elif [ -n "$owed" ]; then
+		printf '{{"id":%s,"ok":null}}\n' "$owed"
+		owed=
+	fi
+"#,
+        stuck = stuck.display()
     )
 }
 

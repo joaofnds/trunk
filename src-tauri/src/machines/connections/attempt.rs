@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::Ordering;
-use std::sync::{Arc, PoisonError};
+use std::sync::{Arc, PoisonError, mpsc};
 
 use super::Connections;
 use crate::machines::connection::{Connection, Reported};
@@ -97,7 +97,7 @@ impl Connections {
         settings: &Settings,
         tell: &Tell,
     ) -> (Locked<'a>, Result<Arc<Connection>, Failure>) {
-        let made = self.connect(settings, &trying, tell).map(Arc::new);
+        let made = self.connect(settings, &trying, tell);
 
         let mut reached = self.reached.lock().unwrap();
         if let Ok(connection) = &made {
@@ -122,7 +122,7 @@ impl Connections {
         settings: &Settings,
         trying: &Try,
         tell: &Tell,
-    ) -> Result<Connection, Failure> {
+    ) -> Result<Arc<Connection>, Failure> {
         let machine = trying.machine.as_str();
         let named = machine.to_owned();
         let open = trying.open.clone();
@@ -141,22 +141,22 @@ impl Connections {
         let number = trying.number;
         let out_of_grace = move || connections.out_of_grace(&waited_for, number, &told);
 
-        let connection = Connection::start(
+        let connection = Arc::new(Connection::start(
             settings,
             machine,
             &self.deadline,
             Box::new(out_of_grace),
             reported,
             ended,
-        )?;
+        )?);
         let (opened, was_not_connected) = self.open_where_a_server_answered(machine);
         let replaces_a_server = !opened.is_empty();
         for (path, hidden) in opened {
-            reopen(&connection, &path, hidden);
-            tell(Notice::server_replaced(&Name {
+            let name = Name {
                 machine,
                 path: &path,
-            }));
+            };
+            self.opens_again(&connection, &name, hidden, tell);
         }
         if replaces_a_server {
             tell(Notice::Reviews);
@@ -166,6 +166,39 @@ impl Connections {
         }
 
         Ok(connection)
+    }
+
+    /// Open the repository `name` on `connection`, waiting no longer than the deadline
+    /// says, and tell `tell` its server was replaced. A repository that opens after that
+    /// is told of again, since its tab has meanwhile found it not open.
+    fn opens_again(
+        &self,
+        connection: &Arc<Connection>,
+        name: &Name<'_>,
+        hidden: Hidden,
+        tell: &Tell,
+    ) {
+        let (opened, waited_for) = mpsc::channel();
+        let given_up = opened.clone();
+        self.deadline.opens(Box::new(move || {
+            let _ = given_up.send(());
+        }));
+
+        let path = name.path.to_owned();
+        let late = Notice::server_replaced(name);
+        let (connection, told) = (Arc::clone(connection), tell.clone());
+        std::thread::Builder::new()
+            .name("machine-reopening".into())
+            .spawn(move || {
+                reopen(&connection, &path, hidden);
+                if opened.send(()).is_err() && !connection.has_ended() {
+                    told(late);
+                }
+            })
+            .expect("start the thread that opens a repository again");
+
+        let _ = waited_for.recv();
+        tell(Notice::server_replaced(name));
     }
 
     /// The repositories the window has open on `machine`, whose new server has just

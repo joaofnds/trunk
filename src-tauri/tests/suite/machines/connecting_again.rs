@@ -3,7 +3,8 @@ use serde_json::{Value, json};
 use crate::machines::fixtures::answers::machine_not_connected;
 use crate::machines::fixtures::connections::{
     connected_again_up_to_its_first_message, connected_again_up_to_its_second_repository,
-    not_connected_with_a_repository_open, silent_while_connected_again, tried_while_silent,
+    connected_again_while_a_repository_never_opens, not_connected_with_a_repository_open,
+    silent_while_connected_again, tried_while_silent,
 };
 use crate::machines::fixtures::machine::{DEADLINE, Delta};
 use crate::machines::fixtures::notices::{connected, not_connected, replaced};
@@ -34,6 +35,35 @@ fn a_repository_closed_while_a_new_connection_opens_the_repositories_is_closed_o
     assert_eq!(
         delta.heard().split_off(5),
         ["connected", "open_repo /a", "open_repo /b", "close_repo /b"]
+    );
+}
+
+#[test]
+fn a_repository_that_never_opens_again_holds_up_no_command_for_another() {
+    let delta = connected_again_while_a_repository_never_opens();
+
+    let answer = delta.sent("get_status", json!({ "path": "tailnet://delta/b" }));
+    delta.time_for_an_opening_passes();
+
+    assert_eq!(answer.recv_timeout(DEADLINE).unwrap(), Ok(Value::Null));
+    let mut heard = delta.heard().split_off(4);
+    heard.retain(|command| command.ends_with(" /b"));
+    assert_eq!(heard, ["open_repo /b", "get_status /b"]);
+}
+
+#[test]
+fn a_repository_that_opens_after_its_time_has_passed_is_told_of_again() {
+    let delta = connected_again_while_a_repository_never_opens();
+    delta.time_for_an_opening_passes();
+    let ([replaced_a, _], [replaced_b, reviews]) = (replaced("/a"), replaced("/b"));
+    delta.told_once(3);
+
+    delta.finishes_the_opening_at_its_next_command();
+    delta.answer("get_status", "/b").unwrap();
+
+    assert_eq!(
+        delta.told_once(4),
+        [replaced_a.clone(), replaced_b, reviews, replaced_a]
     );
 }
 

@@ -40,6 +40,16 @@ pub(crate) fn connected_again_up_to_its_second_repository() -> (Delta, KeptBack)
     (delta, kept)
 }
 
+pub(crate) fn connected_again_while_a_repository_never_opens() -> Delta {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/a").unwrap();
+    delta.answer("open_repo", "/b").unwrap();
+    delta.never_finishes_the_opening_of("/a");
+    delta.answer(HANGS_UP, "/b").unwrap_err();
+
+    delta
+}
+
 pub(crate) fn silent_while_connected_again() -> Delta {
     let delta = Delta::reachable();
     delta.answer("open_repo", "/repository").unwrap();

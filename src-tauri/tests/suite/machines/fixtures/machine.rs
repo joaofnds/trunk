@@ -57,6 +57,7 @@ impl Delta {
             held: Hold::at(directory.path().join("held")),
             kept_back: directory.path().join("kept-back"),
             late: directory.path().join("late"),
+            stuck: directory.path().join("stuck"),
             keeping: Hold::at(directory.path().join("keeping")),
         };
         let running = Hold::at(directory.path().join("running"));
@@ -259,6 +260,14 @@ impl Delta {
         std::fs::write(&self.signs.kept_back, path).unwrap();
     }
 
+    pub(crate) fn never_finishes_the_opening_of(&self, path: &str) {
+        std::fs::write(&self.signs.stuck, path).unwrap();
+    }
+
+    pub(crate) fn finishes_the_opening_at_its_next_command(&self) {
+        std::fs::remove_file(&self.signs.stuck).unwrap();
+    }
+
     pub(crate) fn keeps_back_its_first_message(&self) {
         std::fs::write(&self.signs.late, "").unwrap();
     }
@@ -301,6 +310,10 @@ impl Delta {
 
     pub(crate) fn silence_passes(&self) {
         self.deadlines.silence_passes();
+    }
+
+    pub(crate) fn time_for_an_opening_passes(&self) {
+        self.deadlines.opening_passes();
     }
 
     pub(crate) fn time_for_a_try_passes(&self) {
