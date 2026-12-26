@@ -4,11 +4,6 @@ import type { ReviewId, Thread } from "../../lib/command-replies.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
 
-export const commentingDiff = {
-	takesComments: true,
-	reviewFilter: ALL_THREADS,
-};
-
 export function noReviewCounts() {
 	return {
 		commentTallies: new Map(),

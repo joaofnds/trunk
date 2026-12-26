@@ -153,7 +153,7 @@ describe("DiffPanel comments on lines", () => {
 			target: { value: "unsaved note" },
 		});
 
-		await view.rerender({ reviewFilter: "none" });
+		await view.rerender({ review: { filter: "none" } });
 
 		expect(screen.getByRole("textbox")).toHaveValue("unsaved note");
 	});
@@ -370,7 +370,7 @@ describe("DiffPanel comments on lines", () => {
 	});
 
 	it("submits a comment while review threads are hidden", async () => {
-		await showCommitDiff({ reviewFilter: "none" });
+		await showCommitDiff({ review: { filter: "none" } });
 		await openComposerOnAddLine();
 
 		await submitComposer("note while hidden");

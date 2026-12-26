@@ -7,7 +7,7 @@ import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { FakePerfSink } from "../../__tests__/helpers/fake-perf-sink.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { commentingDiff } from "../../__tests__/helpers/review-props.js";
+import { NoReview } from "../../lib/diff/no-review.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { disablePerf, enablePerf, flushPerf } from "../../lib/perf.js";
 import DiffPanel from "./DiffPanel.svelte";
@@ -28,11 +28,11 @@ describe("DiffPanel", () => {
 			};
 			const view = render(DiffPanel, {
 				props: {
-					...commentingDiff,
 					file,
 					commitDetail: null,
 					selectedPath: pathKey(file.path),
 					diffKind: "commit",
+					review: new NoReview(),
 					repoPath: "/repo",
 					keysActive: true,
 					contentMode: "hunk",

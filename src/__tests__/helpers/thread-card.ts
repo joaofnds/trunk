@@ -36,13 +36,9 @@ export function threadCardProps(
 		ondelete: () => {},
 		confirmDelete: true,
 		variant: "panel",
-		editorSessionForThread: undefined,
+		editor: new ThreadEditorSession(),
 		...overrides,
 	};
-}
-
-export function keptIn(session = new ThreadEditorSession()) {
-	return { editorSessionForThread: () => session };
 }
 
 export function showThread(

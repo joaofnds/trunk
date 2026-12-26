@@ -62,11 +62,13 @@ describe("DiffPanel comments on a file", () => {
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
 			selectedPath: pathKey("src/main.ts"),
-			viewComments: [
-				on("t1", "src/main.ts", "open"),
-				on("t2", "src/main.ts", "addressed"),
-				on("t3", "src/other.ts", "open"),
-			],
+			review: {
+				threads: [
+					on("t1", "src/main.ts", "open"),
+					on("t2", "src/main.ts", "addressed"),
+					on("t3", "src/other.ts", "open"),
+				],
+			},
 		});
 
 		expect(
@@ -88,8 +90,7 @@ describe("DiffPanel comments on a file", () => {
 			diffKind: "unstaged",
 			repoPath: "/test/repo",
 			selectedPath: pathKey("src/main.ts"),
-			viewComments: [open],
-			reviewFilter: "none",
+			review: { threads: [open], filter: "none" },
 		});
 
 		expect(screen.queryByRole("img", { name: /review comment/ })).toBeNull();
@@ -246,8 +247,10 @@ describe("DiffPanel comments on a file", () => {
 	it("keeps a comment begun in one review out of another", async () => {
 		const editors = new ReviewEditorStore();
 		const during = (id: ReviewId) => ({
-			activeReview: aReview({ id }),
-			composerSession: editors.composer(null, id),
+			review: {
+				active: aReview({ id }),
+				composer: editors.composer(null, id),
+			},
 		});
 		const view = await showCommitDiff(during(aReviewId("review-a")));
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
@@ -275,8 +278,8 @@ describe("DiffPanel comments on a file", () => {
 			commitOid: nonMergeCommit.oid,
 			filePath: "src/main.ts",
 		};
-		const composerSession = editorStore.composer(target, aReviewId("review-a"));
-		composerSession.openFullFile(
+		const composer = editorStore.composer(target, aReviewId("review-a"));
+		composer.openFullFile(
 			"src/main.ts",
 			{
 				lines: {
@@ -293,11 +296,13 @@ describe("DiffPanel comments on a file", () => {
 		);
 		await showCommitDiff({
 			selectedPath: pathKey("src/main.ts"),
-			activeReview: aReview({ id: aReviewId("review-a") }),
-			takesComments: false,
+			review: {
+				active: aReview({ id: aReviewId("review-a") }),
+				takesComments: false,
+				composer,
+				composerTarget: target,
+			},
 			contentMode: "full",
-			composerSession,
-			composerTarget: target,
 		});
 
 		await fireEvent.input(screen.getByRole("textbox"), {
@@ -312,10 +317,12 @@ describe("DiffPanel comments on a file", () => {
 
 	it("hides a retained composer after the diff target changes", async () => {
 		const editorStore = new ReviewEditorStore();
-		const composerSession = editorStore.composer(null, null);
+		const composer = editorStore.composer(null, null);
 		const view = await showCommitDiff({
-			activeReview: aReview({ id: aReviewId("review-a") }),
-			composerSession,
+			review: {
+				active: aReview({ id: aReviewId("review-a") }),
+				composer,
+			},
 		});
 		await fireEvent.click(screen.getByRole("button", { name: "Comment Hunk" }));
 		await flushPrefs();
@@ -329,7 +336,7 @@ describe("DiffPanel comments on a file", () => {
 		await flushPrefs();
 
 		expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-		expect(composerSession.draft.text).toBe("comment for the first commit");
+		expect(composer.draft.text).toBe("comment for the first commit");
 	});
 
 	it("does not close a replacement target when an older submit resolves", async () => {
@@ -345,9 +352,11 @@ describe("DiffPanel comments on a file", () => {
 		const sessionB = editorStore.composer(targetB, null);
 		const submit = host.holdNextReply("add_thread");
 		const view = await showCommitDiff({
-			activeReview: aReview({ id: aReviewId("review-a") }),
-			composerSession: sessionA,
-			composerTarget: targetA,
+			review: {
+				active: aReview({ id: aReviewId("review-a") }),
+				composer: sessionA,
+				composerTarget: targetA,
+			},
 		});
 
 		await fireEvent.click(screen.getByRole("button", { name: "Comment Hunk" }));
@@ -375,8 +384,7 @@ describe("DiffPanel comments on a file", () => {
 		sessionB.draft.text = "draft for target B";
 		await view.rerender({
 			commitDetail: { ...nonMergeCommit, oid: "other-commit" },
-			composerSession: sessionB,
-			composerTarget: targetB,
+			review: { composer: sessionB, composerTarget: targetB },
 		});
 		await flushPrefs();
 

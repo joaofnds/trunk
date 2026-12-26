@@ -31,7 +31,7 @@ const {
 	onready,
 }: Props = $props();
 
-const { rebase, review } = $derived(workspace);
+const rebase = $derived(workspace.rebase);
 const { details, diff } = $derived(rebase);
 const file = $derived(diff.path);
 const load = loadOf({
@@ -94,13 +94,7 @@ export function findTarget(): Searchable | null {
 							commitDetail={details.detail}
 							selectedPath={file}
 							diffKind="commit"
-							composerSession={review.composerFor(rebase.composerTarget)}
-							composerTarget={rebase.composerTarget}
-							takesComments={workspace.takesComments({
-								compare: false,
-								reviewMode: false,
-							})}
-							viewComments={workspace.rebaseComments}
+							review={workspace.rebaseReview}
 							{load}
 							onloadfullfile={(path) => diff.fullFile(pathKey(path))}
 							onclose={() => diff.close()}

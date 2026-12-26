@@ -162,6 +162,18 @@ describe("RepoView in review mode", () => {
 			expect(await reviews.cardInTheDiff()).toHaveTextContent(ACTIVE.note);
 		});
 
+		it("takes a comment while threads are hidden", async () => {
+			const reviews = new TwoReviews(host);
+			const view = await host.openRepository({ reviewActive: true });
+			view.windowReview.hideThreads(true);
+
+			await reviews.openThread();
+
+			expect(
+				await screen.findByRole("button", { name: "Comment File" }),
+			).toBeVisible();
+		});
+
 		it("unfolds the done thread the jump was for", async () => {
 			const reviews = new TwoReviews(host, { state: "done" });
 			const view = await host.openRepository({ reviewActive: true });

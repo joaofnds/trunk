@@ -4,7 +4,6 @@ import type {
 	CommitDetail,
 	FileDiff,
 	FileStatus,
-	Review,
 	Side,
 	Thread,
 } from "../../lib/command-replies.js";
@@ -16,6 +15,7 @@ import type { DiffLoad } from "../../lib/diff/diff-load.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
+import type { DiffReview } from "../../lib/diff/diff-review.js";
 import { DiffSelectionActions } from "../../lib/diff/diff-selection-actions.svelte.js";
 import { DiffStaging } from "../../lib/diff/diff-staging.svelte.js";
 import type { DiffThreads } from "../../lib/diff/diff-threads.js";
@@ -49,15 +49,7 @@ import type {
 	ComposerPlacement,
 	DiffComposer,
 } from "../../lib/review/composer-place.js";
-import type {
-	ReviewComposerSession,
-	ReviewComposerTarget,
-} from "../../lib/review/review-composer.svelte.js";
-import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
-import {
-	type ReviewFilter,
-	tallyBadgeThreads,
-} from "../../lib/review/review-filter.js";
+import { tallyBadgeThreads } from "../../lib/review/review-filter.js";
 import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import { threadsOnFile } from "../../lib/review/thread-location.js";
 import type {
@@ -90,13 +82,7 @@ interface Props {
 	oncontentmodechange: (mode: ContentMode) => void;
 	load: DiffLoad;
 	onloadfullfile?: (filePath: string) => Promise<FileDiff | null>;
-	takesComments: boolean;
-	reviewFilter: ReviewFilter;
-	activeReview?: Pick<Review, "id" | "title" | "pending_count"> | null;
-	viewComments?: readonly Thread[];
-	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
-	composerSession?: ReviewComposerSession;
-	composerTarget?: ReviewComposerTarget | null;
+	review: DiffReview;
 	refreshToken?: number;
 	emptyCommit?: boolean;
 	/** Visited tabs stay mounted, so a hidden panel's window keys would act on
@@ -127,13 +113,7 @@ let {
 	oncontentmodechange,
 	load,
 	onloadfullfile,
-	takesComments: reviewAllowsComments,
-	reviewFilter,
-	activeReview = null,
-	viewComments = [],
-	editorSessionForThread,
-	composerSession,
-	composerTarget = null,
+	review,
 	refreshToken = 0,
 	keysActive,
 	emptyCommit = false,
@@ -170,7 +150,7 @@ const unfolded = new UnfoldedDiff({
 	onshift: (hunk, by) => selection.shift(hunk, by),
 });
 
-const takesComments = $derived(reviewAllowsComments && !shown.byteEscaped);
+const takesComments = $derived(review.takesComments && !shown.byteEscaped);
 const isMerge = $derived((commitDetail?.parent_oids.length ?? 0) > 1);
 const selection: LineSelection = new LineSelection({
 	readLoaded: () => void [shown.file, unfolded.context],
@@ -188,8 +168,7 @@ const comments: DiffCommenting = new DiffCommenting({
 	commit: () => commitDetail,
 	filePath: () => shown.path,
 	file: () => unfolded.file,
-	session: () => composerSession,
-	target: () => composerTarget,
+	review: () => review,
 	readWhole,
 	onclosed: clearSelection,
 });
@@ -254,13 +233,13 @@ const authors = new DiffAuthors({
 const threads: DiffThreads = {
 	folds: new ThreadFolds(),
 	get all() {
-		return viewComments;
+		return review.threads;
 	},
 	get filter() {
-		return reviewFilter;
+		return review.filter;
 	},
 	get editorFor() {
-		return editorSessionForThread;
+		return review.editorFor;
 	},
 };
 const jump = new SourceJump({
@@ -284,7 +263,10 @@ const diffComposer = $derived<DiffComposer | null>(
 const selectedFileTally = $derived(
 	shown.path === null
 		? null
-		: tallyBadgeThreads(threadsOnFile(viewComments, shown.path), reviewFilter),
+		: tallyBadgeThreads(
+				threadsOnFile(review.threads, shown.path),
+				review.filter,
+			),
 );
 const fileHistory = $derived.by((): FileHistoryToggle | null => {
 	if (history === null) return null;
@@ -434,7 +416,7 @@ function changeFile(action: StagingAction) {
 				composerSession={comments.session}
 				extendable={comments.stretches}
 				{repoPath}
-				{activeReview}
+				activeReview={review.active}
 				canSubmit={takesComments}
 				onclose={comments.close}
 			/>
@@ -456,7 +438,7 @@ function changeFile(action: StagingAction) {
 		oncontentmodechange={changeContentMode}
 		onlayoutmodechange={changeLayoutMode}
 		onrendermodechange={changeRenderMode}
-		takesComments={reviewAllowsComments}
+		takesComments={review.takesComments}
 		commentTally={selectedFileTally}
 		blame={authors.blame}
 		onblameretry={() => authors.retryBlame()}

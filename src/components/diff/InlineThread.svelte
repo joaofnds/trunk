@@ -37,5 +37,5 @@ let {
 	{repoPath}
 	onedit={(id, text) => editThread(repoPath, id, text)}
 	ondelete={(id) => deleteThread(repoPath, id)}
-	editorSessionForThread={threads.editorFor}
+	editor={threads.editorFor(thread)}
 />

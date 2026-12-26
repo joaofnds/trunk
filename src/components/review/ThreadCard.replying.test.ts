@@ -5,7 +5,6 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
-	keptIn,
 	lineComment,
 	showThread,
 } from "../../__tests__/helpers/thread-card.js";
@@ -14,11 +13,7 @@ import {
 	sendWithKeys,
 	writeIn,
 } from "../../__tests__/helpers/write-in.js";
-import type { Thread } from "../../lib/command-replies.js";
-import {
-	ReviewEditorStore,
-	ThreadEditorSession,
-} from "../../lib/review/review-editors.svelte.js";
+import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import ThreadCard from "./ThreadCard.svelte";
 
 let host: RepositoryReadHost;
@@ -147,14 +142,14 @@ describe(ThreadCard, () => {
 
 	describe("a draft across the card's lives", () => {
 		it("is there when the card comes back", async () => {
-			const editorSession = new ThreadEditorSession();
-			const first = showThread(lineComment.build(), keptIn(editorSession));
+			const editor = new ThreadEditorSession();
+			const first = showThread(lineComment.build(), { editor });
 			await writeIn("Reply", "unfinished reply");
 			await press("Edit comment");
 			await writeIn("Edit comment", "unfinished comment");
 			first.unmount();
 
-			showThread(lineComment.build(), keptIn(editorSession));
+			showThread(lineComment.build(), { editor });
 
 			expect(fieldNamed("Reply")).toHaveValue("unfinished reply");
 			expect(fieldNamed("Edit comment")).toHaveValue("unfinished comment");
@@ -162,10 +157,10 @@ describe(ThreadCard, () => {
 
 		it("stays when the reply of a card it replaced is sent", async () => {
 			const sending = host.holdNextReply("add_reply");
-			const { rerender } = showThread(lineComment.build(), keptIn());
+			const { rerender } = showThread(lineComment.build());
 			await writeIn("Reply", "reply for the first card");
 			await press("Reply");
-			await rerender(keptIn());
+			await rerender({ editor: new ThreadEditorSession() });
 			await writeIn("Reply", "reply for the next card");
 
 			sending.release();
@@ -176,18 +171,15 @@ describe(ThreadCard, () => {
 
 		it("can be written again once the reply it sent landed off screen", async () => {
 			const sending = host.holdNextReply("add_reply");
-			const firstSession = new ThreadEditorSession();
-			const { rerender } = showThread(
-				lineComment.build(),
-				keptIn(firstSession),
-			);
+			const first = new ThreadEditorSession();
+			const { rerender } = showThread(lineComment.build(), { editor: first });
 			await writeIn("Reply", "reply for the first card");
 			await press("Reply");
-			await rerender(keptIn());
+			await rerender({ editor: new ThreadEditorSession() });
 			sending.release();
 			await repliesShown();
 
-			await rerender(keptIn(firstSession));
+			await rerender({ editor: first });
 			await writeIn("Reply", "reply after the first");
 			await press("Reply");
 
@@ -198,13 +190,11 @@ describe(ThreadCard, () => {
 		});
 
 		it("sends one reply after another on a card come back", async () => {
-			const editors = new ReviewEditorStore();
-			const editorSessionForThread = ({ review_id, id }: Thread) =>
-				editors.thread(review_id, "review-panel", id);
-			const first = showThread(lineComment.build(), { editorSessionForThread });
+			const editor = new ThreadEditorSession();
+			const first = showThread(lineComment.build(), { editor });
 			await fireEvent.focusIn(fieldNamed("Reply"));
 			first.unmount();
-			showThread(lineComment.build(), { editorSessionForThread });
+			showThread(lineComment.build(), { editor });
 			await writeIn("Reply", "returning reply");
 			await press("Reply");
 

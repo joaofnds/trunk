@@ -13,7 +13,6 @@ import { DraftHost } from "../../__tests__/helpers/draft-host.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
-import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import {
 	COMMITTED,
 	draftOn,
@@ -244,13 +243,12 @@ describe("composer operation lifetime", () => {
 		};
 		const session = new ReviewComposerSession();
 		const p = {
-			...commentingDiff,
 			file: file,
 			commitDetail: commit,
 			selectedPath: pathKey("a.ts"),
 			diffKind: "commit" as const,
 			repoPath: "/repo",
-			composerSession: session,
+			review: { composer: session },
 			contentMode: "full" as const,
 			keysActive: true,
 			onclose: () => {},

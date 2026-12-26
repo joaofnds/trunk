@@ -3,10 +3,12 @@ import type { ComponentProps } from "svelte";
 import DiffPanel from "../../components/diff/DiffPanel.svelte";
 import type { Side, Thread } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import type { DiffReview } from "../../lib/diff/diff-review.js";
 import type { ContentMode } from "../../lib/files/diff-modes.js";
 import { displayPath } from "../../lib/files/file-status.js";
 import { diffComposerTarget } from "../../lib/review/review-composer.svelte.js";
 import { loadWith } from "./diff-load.js";
+import { PanelReview } from "./panel-review.js";
 import { aThreadId } from "./review-ids.js";
 import { ThreadBuilder } from "./thread-builder.js";
 
@@ -16,25 +18,28 @@ type AppOwned =
 	| "oncontentmodechange"
 	| "diffPreferences"
 	| "load";
-type Props = Omit<DiffPanelProps, AppOwned> &
-	Partial<Pick<DiffPanelProps, AppOwned>>;
+type Props = Omit<DiffPanelProps, AppOwned | "review"> &
+	Partial<Pick<DiffPanelProps, AppOwned>> & {
+		readonly review?: Partial<DiffReview>;
+	};
 
 let {
 	contentMode: suppliedContentMode = "hunk",
 	oncontentmodechange,
 	diffPreferences: suppliedPreferences,
 	load = loadWith({}),
-	composerTarget: suppliedTarget,
+	review: givenReview = {},
 	...props
 }: Props = $props();
-const composerTarget = $derived(
-	suppliedTarget ??
+const review = new PanelReview({
+	given: () => givenReview,
+	shownTarget: () =>
 		diffComposerTarget({
 			kind: props.diffKind,
 			commitOid: props.commitDetail?.oid ?? null,
 			filePath: props.selectedPath && displayPath(props.selectedPath),
 		}),
-);
+});
 let diffPreferences = $state.raw<DiffPreferences | null>(null);
 let contentMode = $state<ContentMode>("hunk");
 let diffPanel = $state<{
@@ -83,7 +88,7 @@ export function jumpToThread(thread: Thread, line: number, side: Side) {
 		{contentMode}
 		{diffPreferences}
 		{load}
-		{composerTarget}
+		{review}
 		oncontentmodechange={handleContentModeChange}
 	/>
 {/if}

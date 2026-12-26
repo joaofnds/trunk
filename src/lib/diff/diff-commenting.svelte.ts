@@ -19,12 +19,13 @@ import {
 import {
 	type ReviewComposerCapture,
 	type ReviewComposerMode,
-	ReviewComposerSession,
+	type ReviewComposerSession,
 	type ReviewComposerTarget,
 	reviewComposerTargetsEqual,
 } from "../review/review-composer.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import { takesNewComment } from "./diff-line.js";
+import type { DiffReview } from "./diff-review.js";
 import {
 	type HunkLinePlace,
 	type HunkPlace,
@@ -39,8 +40,7 @@ interface DiffCommentingView {
 	commit(): CommitDetail | null;
 	filePath(): string | null;
 	file(): FileDiff | null;
-	session(): ReviewComposerSession | undefined;
-	target(): ReviewComposerTarget | null;
+	review(): Pick<DiffReview, "composer" | "composerTarget">;
 	readWhole(path: string): Promise<FileDiff | null>;
 	onclosed(): void;
 }
@@ -48,18 +48,17 @@ interface DiffCommentingView {
 /** The lines are taken once as the comment opens, so a diff that reloads
  *  under it moves nothing. */
 export class DiffCommenting {
-	readonly #ownSession = new ReviewComposerSession();
 	#disposed = false;
 
 	readonly session: ReviewComposerSession = $derived.by(
-		() => this.view.session() ?? this.#ownSession,
+		() => this.view.review().composer,
 	);
 
 	readonly mode: ReviewComposerMode | null = $derived.by(() => {
 		const { mode, target } = this.session;
 		const elsewhere =
 			target !== null &&
-			!reviewComposerTargetsEqual(target, this.view.target());
+			!reviewComposerTargetsEqual(target, this.view.review().composerTarget);
 
 		return elsewhere ? null : mode;
 	});
@@ -274,7 +273,7 @@ export class DiffCommenting {
 		) => void,
 	): Promise<void> {
 		const session = this.session;
-		const target = this.view.target();
+		const target = this.view.review().composerTarget;
 		if (target === null) return;
 
 		const isCurrent = this.#watch();
@@ -284,11 +283,11 @@ export class DiffCommenting {
 
 	#watch(): () => boolean {
 		const session = this.session;
-		const target = this.view.target();
+		const target = this.view.review().composerTarget;
 
 		return () =>
 			session === this.session &&
-			reviewComposerTargetsEqual(target, this.view.target());
+			reviewComposerTargetsEqual(target, this.view.review().composerTarget);
 	}
 }
 

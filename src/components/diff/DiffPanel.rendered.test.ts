@@ -362,7 +362,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 			file: { ...navDiff, path: "README.md" },
 			commitDetail: { ...nonMergeCommit, oid: "abc123" },
 			selectedPath: pathKey("README.md"),
-			viewComments: [thread],
+			review: { threads: [thread] },
 			load: loadWith({ loading: true, payloadStale: true }),
 		});
 		await screen.findByText("before 3");

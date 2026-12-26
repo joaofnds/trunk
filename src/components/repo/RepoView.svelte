@@ -58,8 +58,7 @@ const sidePanes = untrack(
 );
 
 // Getters, so a view reads each of these alone. Gathered into one derived object,
-// they would all count as changed when a comment arrives, and the diff would drop
-// the lines selected in it.
+// they would all count as changed when any of them is.
 const diffContext: DiffContext = {
 	get repoPath() {
 		return repoPath;
@@ -73,13 +72,6 @@ const diffContext: DiffContext = {
 	get oncontentmodechange() {
 		return props.oncontentmodechange;
 	},
-	get reviewFilter() {
-		return workspace.reviewFilter;
-	},
-	get activeReview() {
-		return review.comments.activeReview;
-	},
-	editorSessionForThread: review.diffEditor,
 };
 const detailContext: CommitDetailContext = {
 	get repoPath() {

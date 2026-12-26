@@ -86,7 +86,7 @@ describe("DiffPanel staging", () => {
 			takesComments = true,
 		) {
 			return showDiff({
-				takesComments,
+				review: { takesComments },
 				diffKind,
 				repoPath: "/repo",
 			});

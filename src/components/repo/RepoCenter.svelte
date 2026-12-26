@@ -141,7 +141,6 @@ const { commit, diffs, navigation } = $derived(files);
 						{contentMode}
 						{oncontentmodechange}
 						resumeAt={workspace.places.versionAt}
-						reviewFilter={diffContext.reviewFilter}
 						keysActive={tabActive}
 					/>
 				{/snippet}

@@ -6,7 +6,6 @@ import { fileKey } from "../../lib/files/file-status.js";
 import { clockContext } from "./clock-context.js";
 import DiffPanel from "./controlled-diff-panel.svelte";
 import { nonMergeCommit, testDiff } from "./diff-panel-files.js";
-import { commentingDiff } from "./review-props.js";
 
 type DiffPanelProps = ComponentProps<typeof DiffPanel>;
 
@@ -16,7 +15,6 @@ export function diffProps(
 	const file = overrides.file === undefined ? testDiff : overrides.file;
 
 	return {
-		...commentingDiff,
 		file,
 		commitDetail: null,
 		selectedPath: file && fileKey(file),

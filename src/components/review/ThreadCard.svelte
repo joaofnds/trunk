@@ -19,7 +19,7 @@ import {
 	deleteReply,
 	editReply,
 } from "../../lib/review/review-comment-actions.js";
-import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
+import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import { isSettled } from "../../lib/review/review-filter.js";
 import type { KeysActOn } from "../../lib/review/review-shortcuts.js";
 import { reviewVisibility } from "../../lib/review/review-visibility.svelte.js";
@@ -58,7 +58,7 @@ interface Props {
 	focused?: boolean;
 	cursorShown?: boolean;
 	onfocusrequest?: () => void;
-	editorSessionForThread: ((thread: Thread) => ThreadEditorSession) | undefined;
+	editor: ThreadEditorSession;
 	unread?: boolean;
 	folds?: ThreadFolds;
 	searchQuery?: string;
@@ -82,7 +82,7 @@ let {
 	focused = false,
 	cursorShown = false,
 	onfocusrequest,
-	editorSessionForThread,
+	editor,
 	unread = false,
 	folds = new ThreadFolds(),
 	searchQuery = "",
@@ -92,10 +92,6 @@ let {
 const panelVisibility = reviewVisibility();
 const visibility = $derived(variant === "panel" ? panelVisibility : undefined);
 
-const fallbackEditorSession = new ThreadEditorSession();
-const editor = $derived(
-	editorSessionForThread?.(thread) ?? fallbackEditorSession,
-);
 let collapsed = $derived(searchQuery ? false : folds.isCollapsed(thread));
 
 const location = $derived(threadLocation(thread));

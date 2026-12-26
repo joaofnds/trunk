@@ -74,14 +74,8 @@ function close() {
 				comparison={diffs.comparison}
 				selectedPath={diffs.path}
 				diffKind={panelKind(inFront)}
-				composerSession={review.composerFor(diffs.composerTarget)}
-				composerTarget={diffs.composerTarget}
 				emptyCommit={files.commit.empty}
-				takesComments={workspace.takesComments({
-					compare: diffs.compared,
-					reviewMode: review.open,
-				})}
-				viewComments={workspace.diffComments}
+				review={workspace.diffReview}
 				refreshToken={files.renderedReads}
 				load={diffs}
 				onloadfullfile={(path) => diffs.fullFile(pathKey(path))}

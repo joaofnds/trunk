@@ -132,7 +132,7 @@ async function saveNote(delivery: Delivery) {
 						confirmDelete={false}
 						onedit={(id, text) => editThread(repoPath, id, text)}
 						ondelete={(id) => deleteThread(repoPath, id)}
-						{editorSessionForThread}
+						editor={editorSessionForThread(comment)}
 					/>
 				</li>
 			{/each}

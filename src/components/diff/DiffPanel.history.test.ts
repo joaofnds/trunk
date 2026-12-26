@@ -147,7 +147,7 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("offers it alone where the diff takes no comments", async () => {
-		await renderCommit({ takesComments: false });
+		await renderCommit({ review: { takesComments: false } });
 
 		await selectLines("const x = 2;", "const y = 3;");
 
@@ -159,7 +159,7 @@ describe("DiffPanel line history of selected lines", () => {
 
 	describe("of unchanged lines", () => {
 		it("presses them while the diff takes no comments", async () => {
-			await renderCommit({ takesComments: false });
+			await renderCommit({ review: { takesComments: false } });
 			await selectLines("export { x };", "export { x };");
 
 			await fireEvent.click(lineHistory() as HTMLElement);
@@ -206,7 +206,10 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("draws no action on lines that take neither a comment nor a history", async () => {
-		await renderCommit({ takesComments: false, onlinehistory: undefined });
+		await renderCommit({
+			review: { takesComments: false },
+			onlinehistory: undefined,
+		});
 
 		await selectLines("const x = 2;", "const y = 3;");
 
@@ -217,7 +220,7 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("opens no comment when C is pressed on lines that take none", async () => {
-		await renderCommit({ takesComments: false });
+		await renderCommit({ review: { takesComments: false } });
 		await selectLines("const x = 2;", "const y = 3;");
 
 		await fireEvent.keyDown(window, { key: "c" });
@@ -258,7 +261,7 @@ describe("DiffPanel line history of selected lines", () => {
 		await renderCommit({
 			selectedPath: "src/main.ts",
 			contentMode: "full",
-			takesComments: false,
+			review: { takesComments: false },
 		});
 
 		await fireEvent.click(fullFileGutterOf("const x = 2;"));
@@ -273,7 +276,7 @@ describe("DiffPanel line history of selected lines", () => {
 		await renderCommit({
 			selectedPath: "src/main.ts",
 			contentMode: "full",
-			takesComments: false,
+			review: { takesComments: false },
 		});
 		await fireEvent.click(fullFileGutterOf("const x = 2;"));
 

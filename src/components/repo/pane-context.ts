@@ -16,10 +16,5 @@ export type CommitDetailContext = Pick<
 
 export type DiffContext = Pick<
 	ComponentProps<typeof DiffPanel>,
-	| "activeReview"
-	| "contentMode"
-	| "diffPreferences"
-	| "editorSessionForThread"
-	| "oncontentmodechange"
-	| "reviewFilter"
-> & { readonly repoPath: string };
+	"contentMode" | "diffPreferences" | "oncontentmodechange" | "repoPath"
+>;

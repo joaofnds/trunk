@@ -5,12 +5,12 @@ import {
 	atTop,
 	type ReadingAnchor,
 } from "../../lib/diff/diff-reading-place.svelte.js";
+import { NoReview } from "../../lib/diff/no-review.js";
 import type { ContentMode } from "../../lib/files/diff-modes.js";
 import { displayPath } from "../../lib/files/file-status.js";
 import type { DiffHistory } from "../../lib/history/diff-history.js";
 import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import type { VersionRead } from "../../lib/history/file-version.svelte.js";
-import type { ReviewFilter } from "../../lib/review/review-filter.js";
 import DiffPanel from "../diff/DiffPanel.svelte";
 
 interface Props {
@@ -21,7 +21,6 @@ interface Props {
 	contentMode: ContentMode;
 	oncontentmodechange: (mode: ContentMode) => void;
 	resumeAt: ReadingAnchor | null;
-	reviewFilter: ReviewFilter;
 	keysActive: boolean;
 }
 
@@ -33,10 +32,10 @@ let {
 	contentMode,
 	oncontentmodechange,
 	resumeAt,
-	reviewFilter,
 	keysActive,
 }: Props = $props();
 
+const noReview = new NoReview();
 let panel = $state<DiffPanel | null>(null);
 const load = loadOf({
 	read: () => read,
@@ -90,8 +89,7 @@ export function readingPlace(): ReadingAnchor | null {
 	{openAt}
 	diffKind="commit"
 	{repoPath}
-	takesComments={false}
-	{reviewFilter}
+	review={noReview}
 	{contentMode}
 	{oncontentmodechange}
 	{load}

@@ -2,6 +2,7 @@ import { onDestroy, tick, untrack } from "svelte";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileStatus, Side, Thread } from "../command-replies.js";
 import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
+import type { DiffReview } from "../diff/diff-review.js";
 import type { ContentMode } from "../files/diff-modes.js";
 import { pathKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
@@ -20,7 +21,6 @@ import { HiddenRefs } from "../refs/hidden-refs.svelte.js";
 import { RepoRefs } from "../refs/repo-refs.svelte.js";
 import { RepoReview } from "../review/repo-review.svelte.js";
 import type { ReviewFilter } from "../review/review-filter.js";
-import { diffTakesComments } from "../review/takes-comments.js";
 import type { WindowReview } from "../review/window-review.svelte.js";
 import { sameData } from "../same-data.js";
 import { getScheduler } from "../scheduler.js";
@@ -43,6 +43,7 @@ import { linkRepoCommits } from "./repo-commit-links.svelte.js";
 import { RepoDrafts } from "./repo-drafts.svelte.js";
 import { RepoKeys } from "./repo-keys.js";
 import { ReviewJumps } from "./review-jump.svelte.js";
+import { type CommentedDiff, ReviewedDiff } from "./reviewed-diff.svelte.js";
 import type { WindowPanes } from "./side-panes.svelte.js";
 import { WayBack } from "./way-back.js";
 
@@ -97,18 +98,6 @@ export class RepoWorkspace {
 		return threadsHidden ? "none" : threadFilter;
 	});
 
-	readonly diffComments = $derived.by(() =>
-		this.files.diffs.commentsIn(
-			this.review.diffThreads,
-			this.review.comments.snapshots,
-		),
-	);
-	readonly rebaseComments = $derived.by(() =>
-		this.rebase.commentsIn(
-			this.review.comments.threads,
-			this.review.comments.snapshots,
-		),
-	);
 	readonly commentsInFront: readonly Thread[] = $derived.by(() =>
 		this.#commentsInFront(),
 	);
@@ -127,7 +116,9 @@ export class RepoWorkspace {
 	readonly places: Places;
 	readonly wayBack: WayBack;
 	readonly files: OpenFiles;
+	readonly diffReview: DiffReview;
 	readonly rebase: RebasePreview;
+	readonly rebaseReview: DiffReview;
 	readonly center: CenterView;
 	readonly reviewJumps: ReviewJumps;
 	readonly keys: RepoKeys;
@@ -149,7 +140,13 @@ export class RepoWorkspace {
 			versions: new GitFileVersions(view.repoPath),
 		});
 		this.files = this.#openFiles(loadDetailPanel);
+		this.diffReview = this.#reviewOf(this.files.diffs, {
+			inReviewMode: () => this.review.open,
+		});
 		this.rebase = this.#rebasePreview();
+		this.rebaseReview = this.#reviewOf(this.rebase, {
+			inReviewMode: () => false,
+		});
 		this.center = this.#centerView();
 		this.places = this.#readerPlaces();
 		this.wayBack = this.#trackWayBack();
@@ -178,13 +175,6 @@ export class RepoWorkspace {
 
 	readonly #diffOptions = (): DiffRequestOptions =>
 		this.view.diffPreferences.requestOptions(this.view.contentMode);
-
-	takesComments(diff: { compare: boolean; reviewMode: boolean }): boolean {
-		return diffTakesComments({
-			...diff,
-			threadsHidden: this.view.windowReview.threadsHidden,
-		});
-	}
 
 	openFind(): void {
 		this.#find.open();
@@ -267,12 +257,12 @@ export class RepoWorkspace {
 
 		if (this.center.showsRebase) {
 			const { diff, shownDetail } = this.rebase;
-			if (diff.path) return this.rebaseComments;
+			if (diff.path) return this.rebaseReview.threads;
 
 			return shownDetail ? this.review.notesOn(shownDetail.oid) : [];
 		}
 
-		if (this.files.diffs.path !== null) return this.diffComments;
+		if (this.files.diffs.path !== null) return this.diffReview.threads;
 
 		const { oid, details } = this.files.commit;
 		return oid && details.detail ? this.review.notesOn(details.detail.oid) : [];
@@ -292,6 +282,18 @@ export class RepoWorkspace {
 			showsPanel: () => this.center.showsReview,
 			onopening: () => this.wayBack.leave({ intoReview: true }),
 			onclosed: () => this.wayBack.reviewClosed(),
+		});
+	}
+
+	#reviewOf(
+		diff: CommentedDiff,
+		{ inReviewMode }: { readonly inReviewMode: () => boolean },
+	): DiffReview {
+		return new ReviewedDiff({
+			review: this.review,
+			diff,
+			filter: () => this.reviewFilter,
+			inReviewMode,
 		});
 	}
 

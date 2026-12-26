@@ -253,7 +253,7 @@ async function copyShown() {
 		jumpable={resolutions.isJumpable(thread)}
 		orphaned={resolutions.isOrphan(thread)}
 		orphanLabel={resolutions.orphanLabel(thread)}
-		{editorSessionForThread}
+		editor={editorSessionForThread(thread)}
 		unread={unread.marks(thread)}
 	/>
 {/snippet}

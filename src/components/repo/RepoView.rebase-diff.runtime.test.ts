@@ -189,4 +189,18 @@ describe("a file's diff in the rebase preview", () => {
 
 		expect(await screen.findByText("why this line")).toBeVisible();
 	});
+
+	it("takes no comment while threads are hidden, even in review mode", async () => {
+		const preview = new RebasePreview(host);
+		const view = await preview.openGraph();
+		await preview.request();
+		await preview.shown();
+		await fireEvent.click(await screen.findByText("first.txt"));
+		await screen.findByRole("button", { name: "Comment File" });
+
+		view.windowReview.hideThreads(true);
+		await view.reviewing(true);
+
+		expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
+	});
 });

@@ -2,6 +2,7 @@
 import { untrack } from "svelte";
 import ThreadCard from "../../components/review/ThreadCard.svelte";
 import type { Thread } from "../../lib/command-replies.js";
+import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import {
 	provideReviewVisibility,
 	type ReviewVisibility,
@@ -26,5 +27,5 @@ provideReviewVisibility(untrack(() => visibility));
 	onedit={async () => true}
 	ondelete={() => {}}
 	confirmDelete={true}
-	editorSessionForThread={undefined}
+	editor={new ThreadEditorSession()}
 />

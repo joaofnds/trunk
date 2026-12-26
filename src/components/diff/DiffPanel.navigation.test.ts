@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 
 describe("DiffPanel hunk navigation", () => {
-	function renderNav(viewComments: readonly Thread[] = [], keysActive = true) {
+	function renderNav(threads: readonly Thread[] = [], keysActive = true) {
 		const clock = new FakeScheduler();
 		const result = render(DiffPanel, {
 			props: diffProps({
@@ -54,7 +54,7 @@ describe("DiffPanel hunk navigation", () => {
 				diffKind: "unstaged",
 				repoPath: "/repo",
 				selectedPath: pathKey("src/main.ts"),
-				viewComments,
+				review: { threads },
 				keysActive,
 			}),
 			context: clockContext(clock),
@@ -551,7 +551,7 @@ describe("DiffPanel hunk navigation", () => {
 				contentMode: props.contentMode,
 				repoPath: "/repo",
 				selectedPath: pathKey("src/main.ts"),
-				viewComments: [done],
+				review: { threads: [done] },
 			});
 			return result;
 		}

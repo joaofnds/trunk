@@ -73,12 +73,6 @@ export class RepoReview implements TabReview {
 		return this.#entered;
 	}
 
-	/** The pick of a shown review outlives review mode, so outside it a diff
-	 *  shows the active review's. */
-	get diffThreads(): readonly Thread[] {
-		return this.open ? this.comments.diffThreads : this.comments.threads;
-	}
-
 	show(open: boolean): void {
 		this.view.window.show(open, this);
 	}
