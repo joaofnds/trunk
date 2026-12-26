@@ -291,3 +291,25 @@ fn concluding_a_merge_ended_elsewhere_commits_none_of_what_is_staged() {
     );
     assert_eq!(repo.head().unwrap().target(), before);
 }
+
+#[test]
+fn fast_forwarding_moves_head_to_the_commit() {
+    let (_dir, repo) = ff_repo();
+    let ahead = repo.refname_to_id("refs/heads/feature").unwrap();
+
+    fast_forward(&repo, ahead.into()).unwrap();
+
+    assert_eq!(repo.head().unwrap().target(), Some(ahead));
+}
+
+#[test]
+fn fast_forwarding_to_a_commit_that_needs_a_merge_is_refused_and_moves_nothing() {
+    let (_dir, repo) = clean_divergent_repo();
+    let before = repo.head().unwrap().target();
+    let diverged = repo.refname_to_id("refs/heads/feature").unwrap();
+
+    let refused = fast_forward(&repo, diverged.into()).unwrap_err();
+
+    assert_eq!(refused.code, Code::NotFastForward);
+    assert_eq!(repo.head().unwrap().target(), before);
+}
