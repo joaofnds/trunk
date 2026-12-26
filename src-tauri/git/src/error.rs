@@ -7,6 +7,8 @@ use ts_rs::TS;
 
 pub use code::Code;
 
+use crate::copy_after_pull::CopyAfterPull;
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
 #[ts(rename = "CommandError")]
 pub struct TrunkError {
@@ -14,10 +16,7 @@ pub struct TrunkError {
     pub message: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub pull_safety_copy: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub pull_safety_copy_refused: Option<String>,
+    pub pull_safety_copy: Option<CopyAfterPull>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub working_revision: Option<String>,
@@ -29,24 +28,7 @@ impl TrunkError {
             code,
             message: message.into(),
             pull_safety_copy: None,
-            pull_safety_copy_refused: None,
             working_revision: None,
-        }
-    }
-
-    #[must_use]
-    pub fn with_pull_safety_copy(self, copy: impl Into<String>) -> Self {
-        Self {
-            pull_safety_copy: Some(copy.into()),
-            ..self
-        }
-    }
-
-    #[must_use]
-    pub fn with_pull_safety_copy_refused(self, why: impl Into<String>) -> Self {
-        Self {
-            pull_safety_copy_refused: Some(why.into()),
-            ..self
         }
     }
 }

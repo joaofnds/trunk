@@ -43,9 +43,9 @@ impl PullStrategy {
 /// conflict, `autostash_conflict` when the pull finished but restoring the autostash
 /// conflicted, `cancelled` when a cancel or a close stopped git partway, `auth_failure` when
 /// the remote refuses the credentials, and `remote_error` carrying git's own message
-/// otherwise. Each carries `pull_safety_copy` when the pull
-/// kept one, or `pull_safety_copy_refused` when it could not save one. A pull git finished
-/// returns `pull_kept_copy` or `pull_without_copy` then, so the user always hears of it.
+/// otherwise. Each carries what became of the safety copy when the pull kept one or could
+/// not save one. A pull git finished returns `pull_kept_copy` or `pull_without_copy` then,
+/// so the user always hears of it.
 pub async fn run<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     strategy: Option<PullStrategy>,
@@ -66,7 +66,7 @@ pub async fn run<R: Runtime>(
     };
     let guard = Guard::save(command).await;
     let ran = run_pull(command, &args, &slot).await;
-    let left = guard.settle(command).await;
+    let copy = guard.settle(command).await;
     let finished = match ran {
         Ok(()) => finish_pull(command, turn, slot.session).await,
         Err(refused) => {
@@ -75,7 +75,7 @@ pub async fn run<R: Runtime>(
         }
     };
 
-    left.named_on(finished)
+    safety_copy::named_on(finished, copy)
 }
 
 async fn run_pull<R: Runtime>(

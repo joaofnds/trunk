@@ -1,3 +1,4 @@
+import type { CopyAfterPull } from "../command-replies.js";
 import type { TrunkError } from "../trunk-error.js";
 
 export type RemoteOpKind = "push" | "pull" | "fetch";
@@ -12,24 +13,21 @@ export function remoteErrorMessage(
 	kind: RemoteOpKind,
 ): string {
 	const message = describeFailure(error, kind);
-	const copy = describeSafetyCopy(error);
+	const copy = error.pullSafetyCopy;
 	if (copy === null) return message;
 
 	const ended = message.trimEnd();
 	const sentence = /[.!?]$/.test(ended) ? ended : `${ended}.`;
-	return `${sentence} ${copy}`;
+	return `${sentence} ${describeSafetyCopy(copy)}`;
 }
 
-function describeSafetyCopy(error: TrunkError): string | null {
-	if (error.pullSafetyCopy !== null) {
-		return `Trunk also kept a copy of your changes from before the pull in the stash, named “${error.pullSafetyCopy}”.`;
+function describeSafetyCopy(copy: CopyAfterPull): string {
+	switch (copy.kind) {
+		case "kept":
+			return `Trunk also kept a copy of your changes from before the pull in the stash, named “${copy.name}”.`;
+		case "not_saved":
+			return `Trunk could not save a copy of your changes before the pull: ${withoutLooseEnd(copy.why)}`;
 	}
-
-	if (error.pullSafetyCopyRefused !== null) {
-		return `Trunk could not save a copy of your changes before the pull: ${withoutLooseEnd(error.pullSafetyCopyRefused)}`;
-	}
-
-	return null;
 }
 
 /** libgit2 ends some messages with a colon and no cause after it. */

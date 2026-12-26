@@ -103,7 +103,7 @@ describe("remoteErrorMessage", () => {
 		const stopped = new TrunkError({
 			code: "rebase_conflict",
 			message: "raw git stderr",
-			pull_safety_copy: "Trunk: changes before pull",
+			pull_safety_copy: { kind: "kept", name: "Trunk: changes before pull" },
 		});
 
 		expect(remoteErrorMessage(stopped, "pull")).toMatch(
@@ -115,8 +115,10 @@ describe("remoteErrorMessage", () => {
 		const finished = new TrunkError({
 			code: "pull_without_copy",
 			message: "The pull finished.",
-			pull_safety_copy_refused:
-				"failed to lock file 'refs/stash.lock' for writing: ",
+			pull_safety_copy: {
+				kind: "not_saved",
+				why: "failed to lock file 'refs/stash.lock' for writing: ",
+			},
 		});
 
 		expect(remoteErrorMessage(finished, "pull")).toBe(
@@ -128,7 +130,7 @@ describe("remoteErrorMessage", () => {
 		const finished = new TrunkError({
 			code: "pull_kept_copy",
 			message: "The pull finished.\n",
-			pull_safety_copy: "Trunk: changes before pull",
+			pull_safety_copy: { kind: "kept", name: "Trunk: changes before pull" },
 		});
 
 		expect(remoteErrorMessage(finished, "pull")).toBe(

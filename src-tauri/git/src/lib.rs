@@ -11,6 +11,7 @@ pub mod commit_id;
 pub mod conflict_resolution;
 pub mod conflict_stop;
 pub mod conflicted_file;
+pub mod copy_after_pull;
 pub mod diff;
 pub mod diff_stat;
 pub mod environment;

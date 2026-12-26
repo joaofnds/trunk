@@ -3,7 +3,9 @@ use trunk_lib::remote::PullStrategy;
 
 use crate::remote::fixtures::divergence::diverged_on_file_txt;
 use crate::remote::fixtures::repo::{read, write};
-use crate::remote::fixtures::safety_copy::{COPY, blob_at, pull_safety_copy_tree, stash_names};
+use crate::remote::fixtures::safety_copy::{
+    blob_at, pull_safety_copy_tree, stash_names, the_kept_copy,
+};
 use crate::remote::fixtures::script_barrier::ScriptBarrier;
 
 #[cfg(unix)]
@@ -39,7 +41,7 @@ fn pull_cancelled_after_git_took_its_autostash_keeps_the_copy() {
         .unwrap_err();
 
     assert_eq!(err.code, Code::Cancelled);
-    assert_eq!(err.pull_safety_copy.as_deref(), COPY);
+    assert_eq!(err.pull_safety_copy, Some(the_kept_copy()));
     let rebase_dir: Vec<_> = std::fs::read_dir(ctx.repo_path().join(".git/rebase-merge"))
         .unwrap()
         .map(|entry| entry.unwrap().file_name())

@@ -28,7 +28,7 @@ export type Change = "New" | "Modified" | "Deleted" | "Renamed" | "Typechange" |
 
 export type Channel = "human" | "agent";
 
-export type CommandError = { readonly code: ErrorCode, readonly message: string, readonly pull_safety_copy?: string, readonly pull_safety_copy_refused?: string, readonly working_revision?: string, };
+export type CommandError = { readonly code: ErrorCode, readonly message: string, readonly pull_safety_copy?: CopyAfterPull, readonly working_revision?: string, };
 
 export type CommentResolution = { readonly id: ThreadId, readonly resolvable: boolean, readonly reason: OrphanReason | null, };
 
@@ -49,6 +49,8 @@ export type ConflictStop = { readonly operation: StoppedOperation,
 readonly commit: CommitId, };
 
 export type ContentPin = { readonly file_path: string, readonly block: string, readonly ordinal: number, readonly start_line: number, readonly end_line: number, };
+
+export type CopyAfterPull = { readonly "kind": "kept", readonly name: string, } | { readonly "kind": "not_saved", readonly why: string, };
 
 export type Credit = "changed" | "passed_over_ignored" | "unblamable";
 

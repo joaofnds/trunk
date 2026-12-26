@@ -1,10 +1,15 @@
 use std::path::Path;
 
+use trunk_git::copy_after_pull::CopyAfterPull;
 use trunk_git::tree_entry;
 
 use crate::common::context::TestContext;
 
-pub(crate) const COPY: Option<&str> = Some("Trunk: changes before pull");
+pub(crate) fn the_kept_copy() -> CopyAfterPull {
+    CopyAfterPull::Kept {
+        name: "Trunk: changes before pull".to_owned(),
+    }
+}
 
 pub(crate) fn pull_safety_copy_tree(ctx: &TestContext) -> Option<git2::Oid> {
     let entry = ctx

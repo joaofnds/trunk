@@ -37,12 +37,19 @@ fn leaves_the_pull_safety_copy_out_of_the_json_when_there_is_none() {
 
 #[test]
 fn names_the_pull_safety_copy_in_the_json_the_frontend_reads() {
-    let error = TrunkError::new(Code::RebaseConflict, "stopped")
-        .with_pull_safety_copy("Trunk: changes before pull");
+    let error = TrunkError {
+        pull_safety_copy: Some(CopyAfterPull::Kept {
+            name: "Trunk: changes before pull".to_owned(),
+        }),
+        ..TrunkError::new(Code::Cancelled, "stopped")
+    };
 
     let json = serde_json::to_value(&error).unwrap();
 
-    assert_eq!(json["pull_safety_copy"], "Trunk: changes before pull");
+    assert_eq!(
+        json["pull_safety_copy"],
+        serde_json::json!({"kind": "kept", "name": "Trunk: changes before pull"})
+    );
 }
 
 #[test]

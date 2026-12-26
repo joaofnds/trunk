@@ -1,4 +1,5 @@
 use tauri::Runtime;
+use trunk_git::copy_after_pull::CopyAfterPull;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::pull_safety::{MESSAGE, PullSafetyCopy};
 
@@ -8,12 +9,6 @@ pub(super) enum Guard {
     NothingToSave,
     Saved(PullSafetyCopy),
     Refused(TrunkError),
-}
-
-pub(super) enum Left {
-    Nothing,
-    Copy,
-    NoCopy(TrunkError),
 }
 
 impl Guard {
@@ -29,10 +24,13 @@ impl Guard {
         }
     }
 
-    pub(super) async fn settle<R: Runtime>(self, command: &RemoteCommand<'_, R>) -> Left {
+    pub(super) async fn settle<R: Runtime>(
+        self,
+        command: &RemoteCommand<'_, R>,
+    ) -> Option<CopyAfterPull> {
         let copy = match self {
-            Self::NothingToSave => return Left::Nothing,
-            Self::Refused(error) => return Left::NoCopy(error),
+            Self::NothingToSave => return None,
+            Self::Refused(error) => return Some(CopyAfterPull::NotSaved { why: error.message }),
             Self::Saved(copy) => copy,
         };
 
@@ -41,27 +39,32 @@ impl Guard {
             .await
             .unwrap_or(true);
 
-        if kept { Left::Copy } else { Left::Nothing }
+        kept.then(|| CopyAfterPull::Kept {
+            name: MESSAGE.to_owned(),
+        })
     }
 }
 
-impl Left {
-    /// `pulled` with what the guard left named on it. A pull that finished turns into an
-    /// error, the only answer whose words reach the user.
-    pub(super) fn named_on(self, pulled: Result<(), TrunkError>) -> Result<(), TrunkError> {
-        match self {
-            Self::Nothing => pulled,
-            Self::Copy => {
-                Err(stopped_or(pulled, Code::PullKeptCopy).with_pull_safety_copy(MESSAGE))
-            }
-            Self::NoCopy(refused) => Err(stopped_or(pulled, Code::PullWithoutCopy)
-                .with_pull_safety_copy_refused(refused.message)),
-        }
-    }
-}
+/// `pulled` with the copy it left named on it. A pull that finished turns into an error,
+/// the only answer whose words reach the user.
+pub(super) fn named_on(
+    pulled: Result<(), TrunkError>,
+    copy: Option<CopyAfterPull>,
+) -> Result<(), TrunkError> {
+    let Some(copy) = copy else {
+        return pulled;
+    };
 
-fn stopped_or(pulled: Result<(), TrunkError>, finished_code: Code) -> TrunkError {
-    pulled
+    let finished_code = match copy {
+        CopyAfterPull::Kept { .. } => Code::PullKeptCopy,
+        CopyAfterPull::NotSaved { .. } => Code::PullWithoutCopy,
+    };
+    let ended = pulled
         .err()
-        .unwrap_or_else(|| TrunkError::new(finished_code, "The pull finished."))
+        .unwrap_or_else(|| TrunkError::new(finished_code, "The pull finished."));
+
+    Err(TrunkError {
+        pull_safety_copy: Some(copy),
+        ..ended
+    })
 }
