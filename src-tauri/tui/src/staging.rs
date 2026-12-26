@@ -5,6 +5,7 @@ use trunk_git::diff::Hunk;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::git_path::GitPath;
 use trunk_git::git_process;
+use trunk_git::shown_hunk::ShownHunk;
 use trunk_git::staging::{LineSelection, stage_lines, stage_paths, unstage_lines, unstage_paths};
 
 use crate::diff::view_options;
@@ -90,10 +91,11 @@ impl From<TrunkError> for Refusal {
 }
 
 fn stage_hunk(repo: &Repository, path: &GitPath, shown: &Hunk) -> Result<(), Refusal> {
+    let shown = ShownHunk::of(shown);
     stage_lines(
         repo,
         path.as_bytes(),
-        |hunk| hunk.is_shown_as(shown),
+        |hunk| shown.matches(hunk),
         LineSelection::WholeHunk,
         &view_options(),
     )?;
@@ -102,10 +104,11 @@ fn stage_hunk(repo: &Repository, path: &GitPath, shown: &Hunk) -> Result<(), Ref
 }
 
 fn unstage_hunk(repo: &Repository, path: &GitPath, shown: &Hunk) -> Result<(), Refusal> {
+    let shown = ShownHunk::of(shown);
     unstage_lines(
         repo,
         path.as_bytes(),
-        |hunk| hunk.is_shown_as(shown),
+        |hunk| shown.matches(hunk),
         LineSelection::WholeHunk,
         &view_options(),
     )?;

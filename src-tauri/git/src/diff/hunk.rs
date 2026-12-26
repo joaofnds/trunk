@@ -119,26 +119,6 @@ pub struct Hunk {
 }
 
 impl Hunk {
-    /// Whether this is the hunk a view showed as `shown`: the same lines, starting on the
-    /// same line of the old side.
-    ///
-    /// The old side is the one an edit elsewhere usually leaves in place, since the
-    /// working tree changes under an unstaged diff and the index under a staged one. An
-    /// edit to the old side above the hunk moves its start, and the hunk then reads as
-    /// another rather than a guess.
-    #[must_use]
-    pub fn is_shown_as(&self, shown: &Self) -> bool {
-        self.old_start == shown.old_start
-            && self.old_file == shown.old_file
-            && self.new_file == shown.new_file
-            && self.lines.len() == shown.lines.len()
-            && self
-                .lines
-                .iter()
-                .zip(&shown.lines)
-                .all(|(line, shown)| line.origin == shown.origin && line.content == shown.content)
-    }
-
     #[must_use]
     pub(crate) fn changed_lines(&self) -> Vec<u32> {
         (0..)

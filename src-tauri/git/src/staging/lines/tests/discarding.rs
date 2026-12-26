@@ -9,6 +9,7 @@ use super::hunks::{numbered, unstaged_hunk, unstaged_hunk_shown_with, with_conte
 use super::on_disk::{index_paths, staged_text, write_executable};
 use crate::diff::DiffRequestOptions;
 use crate::error::Code;
+use crate::shown_hunk::ShownHunk;
 use crate::staging::{LineSelection, discard_lines};
 use crate::status::{WorkingTree, working_tree};
 use crate::test_repo::{code, commit_files, fixture, replace_with_a_directory, stage_path};
@@ -200,7 +201,7 @@ fn discarding_one_line_keeps_a_replacement_with_the_same_contents() {
         b"notes",
         |hunk| {
             fs::rename(&replacement, &path).unwrap();
-            hunk.is_shown_as(&shown)
+            ShownHunk::of(&shown).matches(hunk)
         },
         LineSelection::Lines(&[1]),
         &DiffRequestOptions::default(),
@@ -308,7 +309,7 @@ fn discarding_an_untracked_file_keeps_a_replacement_saved_after_the_hunk_matched
         &repo,
         b"notes",
         |hunk| {
-            let matches = hunk.is_shown_as(&shown);
+            let matches = ShownHunk::of(&shown).matches(hunk);
             fs::rename(&replacement, &path).unwrap();
             matches
         },
@@ -336,7 +337,7 @@ fn a_replacement_with_identical_text_is_still_a_different_file() {
         b"notes",
         |hunk| {
             fs::rename(&replacement, &path).unwrap();
-            hunk.is_shown_as(&shown)
+            ShownHunk::of(&shown).matches(hunk)
         },
         LineSelection::WholeHunk,
         &DiffRequestOptions::default(),
@@ -361,7 +362,7 @@ fn retrying_an_interrupted_discard_points_to_the_recovered_file_and_keeps_both()
     let error = discard_lines(
         &repo,
         b"notes",
-        |hunk| hunk.is_shown_as(&shown),
+        |hunk| ShownHunk::of(&shown).matches(hunk),
         LineSelection::WholeHunk,
         &DiffRequestOptions::default(),
     )
@@ -386,7 +387,7 @@ fn discarding_an_untracked_file_does_not_follow_a_renamed_parent() {
         &repo,
         b"drafts/notes",
         |hunk| {
-            let matches = hunk.is_shown_as(&shown);
+            let matches = ShownHunk::of(&shown).matches(hunk);
             fs::rename(&parent, &moved).unwrap();
             matches
         },

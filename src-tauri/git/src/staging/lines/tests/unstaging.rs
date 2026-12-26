@@ -6,6 +6,7 @@ use super::on_disk::{EXECUTABLE, index_paths, staged_mode, staged_text, write_ex
 use crate::diff::DiffRequestOptions;
 use crate::error::Code;
 use crate::git_process;
+use crate::shown_hunk::ShownHunk;
 use crate::staging::{LineSelection, stage_paths, unstage_lines, unstage_paths};
 use crate::test_repo::{commit_files, fixture, stage, stage_move};
 
@@ -165,7 +166,7 @@ macro_rules! empty_selection_cases {
                 unstage_lines(
                     &repo,
                     b"math-util",
-                    |hunk| hunk.is_shown_as(&shown),
+                    |hunk| ShownHunk::of(&shown).matches(hunk),
                     LineSelection::Lines(&$indices),
                     &DiffRequestOptions::default(),
                 )

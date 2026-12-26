@@ -5,6 +5,7 @@ use git2::Repository;
 
 use crate::diff::{DiffRequestOptions, Hunk, Line, Origin};
 use crate::error::Code;
+use crate::shown_hunk::ShownHunk;
 use crate::staging::{LineActionOutcome, LineSelection, discard_lines, stage_lines, unstage_lines};
 
 type Outcome = Result<LineActionOutcome, Code>;
@@ -22,7 +23,7 @@ pub(super) fn stage_hunk_shown_with(
     stage_lines(
         repo,
         path.as_bytes(),
-        |hunk| hunk.is_shown_as(shown),
+        |hunk| ShownHunk::of(shown).matches(hunk),
         LineSelection::WholeHunk,
         options,
     )
@@ -41,7 +42,7 @@ pub(super) fn stage_hunk_while(
         path.as_bytes(),
         |hunk| {
             meanwhile();
-            hunk.is_shown_as(shown)
+            ShownHunk::of(shown).matches(hunk)
         },
         LineSelection::WholeHunk,
         &DiffRequestOptions::default(),
@@ -58,7 +59,7 @@ pub(super) fn stage_these_lines(
     stage_lines(
         repo,
         path.as_bytes(),
-        |hunk| hunk.is_shown_as(shown),
+        |hunk| ShownHunk::of(shown).matches(hunk),
         LineSelection::Lines(&positions_of(lines, shown)),
         &DiffRequestOptions::default(),
     )
@@ -78,7 +79,7 @@ pub(super) fn unstage_hunk_shown_with(
     unstage_lines(
         repo,
         path.as_bytes(),
-        |hunk| hunk.is_shown_as(shown),
+        |hunk| ShownHunk::of(shown).matches(hunk),
         LineSelection::WholeHunk,
         options,
     )
@@ -96,7 +97,7 @@ pub(super) fn unstage_hunk_while(
         path.as_bytes(),
         |hunk| {
             meanwhile();
-            hunk.is_shown_as(shown)
+            ShownHunk::of(shown).matches(hunk)
         },
         LineSelection::WholeHunk,
         &DiffRequestOptions::default(),
@@ -113,7 +114,7 @@ pub(super) fn unstage_these_lines(
     unstage_lines(
         repo,
         path.as_bytes(),
-        |hunk| hunk.is_shown_as(shown),
+        |hunk| ShownHunk::of(shown).matches(hunk),
         LineSelection::Lines(&positions_of(lines, shown)),
         &DiffRequestOptions::default(),
     )
@@ -133,7 +134,7 @@ pub(super) fn discard_hunk_shown_with(
     discard_lines(
         repo,
         path.as_bytes(),
-        |hunk| hunk.is_shown_as(shown),
+        |hunk| ShownHunk::of(shown).matches(hunk),
         LineSelection::WholeHunk,
         options,
     )
@@ -149,7 +150,7 @@ pub(super) fn discard_these_lines(
     discard_lines(
         repo,
         path.as_bytes(),
-        |hunk| hunk.is_shown_as(shown),
+        |hunk| ShownHunk::of(shown).matches(hunk),
         LineSelection::Lines(&positions_of(lines, shown)),
         &DiffRequestOptions::default(),
     )

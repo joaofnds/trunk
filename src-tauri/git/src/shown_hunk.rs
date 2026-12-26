@@ -13,18 +13,27 @@ pub struct ShownHunk {
 }
 
 impl ShownHunk {
-    /// An edit elsewhere can move the new side of the hunk. The old side
-    /// distinguishes otherwise identical edits at different positions.
+    #[must_use]
+    pub fn of(hunk: &Hunk) -> Self {
+        Self {
+            old_start: hunk.old_start,
+            fingerprint: fingerprint_of(hunk),
+        }
+    }
+
+    /// An edit elsewhere usually moves only the new side of the hunk, since the
+    /// working tree changes under an unstaged diff and the index under a staged
+    /// one. The old side distinguishes otherwise identical edits at different
+    /// positions, so an edit to it above the hunk makes the hunk another one.
     #[must_use]
     pub fn matches(&self, hunk: &Hunk) -> bool {
-        self.old_start == hunk.old_start && self.fingerprint == hunk_fingerprint(hunk)
+        self.old_start == hunk.old_start && self.fingerprint == fingerprint_of(hunk)
     }
 }
 
 /// Cover the raw lines in patch order before decoding them for display. Frame
 /// each line separately so no two ways of splitting the same bytes compare equal.
-#[must_use]
-pub fn hunk_fingerprint(hunk: &Hunk) -> String {
+fn fingerprint_of(hunk: &Hunk) -> String {
     let mut hash = Sha256::new();
     // Git paths are nonempty and cannot contain NUL. The mode distinguishes
     // regular files from links with identical text.

@@ -9,7 +9,7 @@ use super::highlighting::enrich_file_diff;
 use super::side_content::{DiffSource, SideContent, highlighting_sources};
 use super::{DiffHunk, DiffLine, FileDiff};
 use crate::word_spans::LinePairing;
-use trunk_git::shown_hunk::hunk_fingerprint;
+use trunk_git::shown_hunk::ShownHunk;
 
 fn file_diff_of(delta: &git2::DiffDelta<'_>, repo: &git2::Repository) -> FileDiff {
     let (old, new) = (delta.old_file(), delta.new_file());
@@ -131,7 +131,7 @@ fn entry_before_highlighting(
 
 fn diff_hunk_of(hunk: Hunk, source: DiffSource) -> DiffHunk {
     let fingerprint = match source {
-        DiffSource::Unstaged | DiffSource::Staged => Some(hunk_fingerprint(&hunk)),
+        DiffSource::Unstaged | DiffSource::Staged => Some(ShownHunk::of(&hunk).fingerprint),
         DiffSource::Commit => None,
     };
 
