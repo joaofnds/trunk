@@ -54,6 +54,12 @@ const RULES: readonly Rule[] = [
 		count: joinedAbsencesIn,
 	},
 	{
+		name: "class-lookups",
+		why: "Code that finds an element by a class breaks when that class is renamed or becomes a utility, though nothing it asks about changed. Look by role and name, by a data attribute the markup carries for it, or ask the component that owns the element. The selectors shared by the suites are in src/__tests__/helpers/diff-parts.ts and its neighbors.",
+		covers: (path) => /^(?:src|tests)\/.*\.(?:ts|svelte)$/.test(path),
+		count: classLookupsIn,
+	},
+	{
 		name: "test-file-helpers",
 		why: "A helper or a Fake declared in a test file hides its tests and is copied by the next file that needs it. Give it a file of its own in src/__tests__/helpers, tests/app/harness or tests/visual.",
 		covers: (path) => /^(?:src|tests)\/.*\.test\.ts$/.test(path),
@@ -71,6 +77,11 @@ const GUESSED_WAIT =
 	/\bawait\s+Promise\.resolve\(\)|\bnew Promise(?:<\w+>)?\(\s*\((\w+)\)\s*=>\s*setTimeout\(\1(?:,\s*[\d_]+)?\)/g;
 const JOINED_ABSENCE =
 	/\.not\s*\.toHaveClass\(\s*(?:"[^"]*\s[^"]*"|[^),]+,\s*[^)\s])/g;
+/** A class named by a selector, handed to a lookup or held in a constant. The
+ *  ones the backend writes into highlighted code and rendered Markdown, and the
+ *  one that marks such a document, are a contract, so they do not count. */
+const CLASS_LOOKUP =
+	/(?:\b(?:querySelector(?:All)?|closest|matches|locator|textsOf)(?:<[\w<>[\]]+>)?\(\s*(?:[\w.]+(?:\(\))?,\s*)?|^const [A-Z_]+ =\s*)(["'`])(?:(?!\1).)*?(?<![\w)\]}./])\.(?!md-|syn-|markdown-body)[a-z]/gm;
 const HELPER =
 	/^\s*(?:async )?function\*? \w+|^\s*(?:abstract )?class \w+|^const \w+(?:: [^=\n]+)? = (?:async )?(?:<[^>\n]+>)?(?:\([^)]*\)(?:: [^=\n]+)?|\w+) =>/gm;
 
@@ -102,6 +113,10 @@ export function guessedWaitsIn(source: string): number {
 
 export function joinedAbsencesIn(source: string): number {
 	return source.match(JOINED_ABSENCE)?.length ?? 0;
+}
+
+export function classLookupsIn(source: string): number {
+	return source.match(CLASS_LOOKUP)?.length ?? 0;
 }
 
 export function helpersIn(source: string): number {

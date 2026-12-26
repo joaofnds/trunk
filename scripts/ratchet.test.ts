@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	breaches,
 	citationsIn,
+	classLookupsIn,
 	emDashesIn,
 	guessedWaitsIn,
 	helpersIn,
@@ -45,6 +46,44 @@ describe("mockFunctionsIn", () => {
 
 	it("leaves out a spy on what the browser answers", () => {
 		expect(mockFunctionsIn('vi.spyOn(navigator, "platform", "get")')).toBe(0);
+	});
+});
+
+describe("classLookupsIn", () => {
+	it("counts each lookup by a class, wherever the selector names it", () => {
+		const source = `
+			row.closest(".diff-line");
+			document.querySelectorAll<HTMLElement>("li .badge, svg");
+			container.querySelector(
+				".binary-row",
+			);
+			page.locator('[data-pane="full"] .viewport');
+			textsOf(row, ".gutter-num");
+		`;
+
+		expect(classLookupsIn(source)).toBe(5);
+	});
+
+	it("counts a constant that holds a class to look for", () => {
+		expect(classLookupsIn('const BADGE = ".toolbar-badge";')).toBe(1);
+	});
+
+	it("leaves out a role, an attribute and a tag", () => {
+		const source = `
+			row.closest("[data-diff-line]");
+			bar.querySelector('button[aria-label="Close tab"]');
+			link.closest("a");
+		`;
+
+		expect(classLookupsIn(source)).toBe(0);
+	});
+
+	it("leaves out the classes the backend writes", () => {
+		expect(classLookupsIn('cell.querySelector(".syn-keyword");')).toBe(0);
+	});
+
+	it("leaves out a file name", () => {
+		expect(classLookupsIn('const NOTES = "docs/notes.md";')).toBe(0);
 	});
 });
 
