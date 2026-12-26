@@ -9,7 +9,7 @@ use crate::common::program::write_program;
 use crate::remote::fixtures::divergence::{
     diverged_on_file_txt, pushed, upstream_changes_file_txt,
 };
-use crate::remote::fixtures::repo::{git, read, set_config, write};
+use crate::remote::fixtures::repo::{git, read, write};
 use crate::remote::fixtures::safety_copy::{COPY, blob_at, pull_safety_copy_tree, stash_names};
 use crate::remote::fixtures::script_barrier::shell_quote;
 
@@ -161,13 +161,10 @@ fn pull_whose_autostash_reapply_conflicts_keeps_the_copy_beside_gits_own_entry()
 #[test]
 fn pull_that_git_finishes_with_a_merge_left_in_progress_names_the_copy() {
     let ctx = diverged_on_file_txt("false");
-    set_config(
-        &ctx,
-        &[
-            ("pull.rebase", "false"),
-            ("branch.main.mergeOptions", "--no-commit"),
-        ],
-    );
+    ctx.set_config(&[
+        ("pull.rebase", "false"),
+        ("branch.main.mergeOptions", "--no-commit"),
+    ]);
     ctx.stage_file("file.txt").unwrap();
     git(&ctx, &["reset", "-q", "--hard", "HEAD~1"]);
     write(&ctx, "notes.txt", "uncommitted notes");
@@ -211,10 +208,7 @@ fn pull_over_a_resolved_merge_that_git_refuses_leaves_the_stash_list_as_it_was()
 #[test]
 fn merge_pull_that_conflicts_with_merge_autostash_keeps_the_copy() {
     let ctx = diverged_on_file_txt("false");
-    set_config(
-        &ctx,
-        &[("pull.rebase", "false"), ("merge.autostash", "true")],
-    );
+    ctx.set_config(&[("pull.rebase", "false"), ("merge.autostash", "true")]);
     write(&ctx, "notes.txt", "uncommitted notes");
 
     let err = ctx.remote().pull(None).unwrap_err();
@@ -243,13 +237,10 @@ fn pull_that_finishes_clean_drops_its_own_copy_and_not_the_entry_stashed_above_i
             shell_quote(ctx.repo_path())
         ),
     );
-    set_config(
-        &ctx,
-        &[(
-            "remote.origin.uploadpack",
-            &upload_pack.display().to_string(),
-        )],
-    );
+    ctx.set_config(&[(
+        "remote.origin.uploadpack",
+        &upload_pack.display().to_string(),
+    )]);
 
     ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 

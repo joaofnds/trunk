@@ -2,7 +2,7 @@ use std::sync::mpsc;
 use trunk_git::error::Code;
 
 use crate::remote::fixtures::divergence::{pushed, upstream_changes_file_txt};
-use crate::remote::fixtures::repo::{read, set_config, write};
+use crate::remote::fixtures::repo::{read, write};
 use crate::remote::fixtures::safety_copy::stash_names;
 use crate::remote::fixtures::script_barrier::ScriptBarrier;
 
@@ -26,13 +26,10 @@ fn a_stage_started_while_the_pull_fetches_waits_for_the_pull() {
     let barrier = ScriptBarrier::new();
     let upload_pack = barrier.dir.path().join("upload-pack");
     barrier.write_script(&upload_pack, "exec git-upload-pack \"$@\"\n");
-    set_config(
-        &ctx,
-        &[(
-            "remote.origin.uploadpack",
-            &upload_pack.display().to_string(),
-        )],
-    );
+    ctx.set_config(&[(
+        "remote.origin.uploadpack",
+        &upload_pack.display().to_string(),
+    )]);
     write(&ctx, "a.txt", "a");
     let (stage_waits_or_ends, first) = mpsc::channel();
     let waits = stage_waits_or_ends.clone();

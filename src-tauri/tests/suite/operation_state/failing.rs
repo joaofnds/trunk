@@ -6,11 +6,6 @@ use crate::operation_state::fixtures::diverged::diverged_on_one_file;
 
 const BLOCKED: &str = "src/conflict.rs";
 
-fn set_config(ctx: &TestContext, name: &str, value: &str) {
-    let mut config = ctx.repo().config().unwrap();
-    config.set_str(name, value).unwrap();
-}
-
 fn write_file(ctx: &TestContext, file: &str, content: &str) {
     let path = ctx.repo_path().join(file);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -79,8 +74,7 @@ fn reports_a_second_merge_refused_while_one_is_stopped_on_a_conflict() {
 #[test]
 fn hands_over_a_merge_whose_conflicts_git_resolved_from_memory() {
     let ctx = diverged_on_one_file();
-    set_config(&ctx, "rerere.enabled", "true");
-    set_config(&ctx, "rerere.autoupdate", "true");
+    ctx.set_config(&[("rerere.enabled", "true"), ("rerere.autoupdate", "true")]);
     ctx.merge_branch_begin("main").unwrap();
     write_file(&ctx, "file.txt", "resolved");
     ctx.mark_resolved("file.txt").unwrap();
@@ -108,7 +102,7 @@ fn reports_a_refused_rebase_over_an_untracked_file_named_conflict() {
 #[test]
 fn stops_a_rebase_on_a_conflict_when_git_gives_no_conflict_advice() {
     let ctx = diverged_on_one_file();
-    set_config(&ctx, "advice.mergeConflict", "false");
+    ctx.set_config(&[("advice.mergeConflict", "false")]);
 
     ctx.rebase_branch("main").unwrap();
 
@@ -118,7 +112,7 @@ fn stops_a_rebase_on_a_conflict_when_git_gives_no_conflict_advice() {
 #[test]
 fn stops_a_rebase_on_a_conflict_under_the_apply_backend() {
     let ctx = diverged_on_one_file();
-    set_config(&ctx, "rebase.backend", "apply");
+    ctx.set_config(&[("rebase.backend", "apply")]);
 
     ctx.rebase_branch("main").unwrap();
 

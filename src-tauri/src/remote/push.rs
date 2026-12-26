@@ -2,11 +2,12 @@ use git2::Repository;
 use tauri::Runtime;
 use trunk_git::branch_name::BranchName;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::push_target::{self, PushTarget};
 use trunk_git::refs;
 use trunk_git::remote_name::RemoteName;
 
 use super::command::RemoteCommand;
-use super::push_target::{PushTarget, push_config};
+use crate::user_git;
 
 /// # Errors
 ///
@@ -84,7 +85,7 @@ impl BranchPush {
             ));
         }
 
-        let config = push_config(repo)?;
+        let config = push_target::read_config(repo, user_git::command)?;
         let tracked = config.is_set(&format!("branch.{branch}.merge"));
         let target = PushTarget::of(&config, Some(branch.clone()))?;
         let Some(remote) = target.remote else {

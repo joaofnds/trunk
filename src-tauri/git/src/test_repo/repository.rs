@@ -1,3 +1,4 @@
+use std::fs;
 use std::path::Path;
 
 use git2::Repository;
@@ -44,6 +45,31 @@ impl TestRepository {
     #[must_use]
     pub fn repo(&self) -> Repository {
         Repository::open(self.dir.path()).unwrap()
+    }
+
+    /// # Panics
+    ///
+    /// When a setting cannot be written.
+    pub fn set_config(&self, settings: &[(&str, &str)]) {
+        let mut config = self.repo().config().unwrap();
+        for (name, value) in settings {
+            config.set_str(name, value).unwrap();
+        }
+    }
+
+    /// Moves `files` to another folder and makes that folder the working tree, so the one
+    /// that holds `.git` is no longer it.
+    ///
+    /// # Panics
+    ///
+    /// When a file will not move or the setting cannot be written.
+    pub fn move_working_tree_out(&self, files: &[&str]) {
+        let elsewhere = self.worktrees_dir().canonicalize().unwrap();
+        for file in files {
+            fs::rename(self.repo_path().join(file), elsewhere.join(file)).unwrap();
+        }
+
+        self.set_config(&[("core.worktree", elsewhere.to_str().unwrap())]);
     }
 }
 

@@ -5,6 +5,7 @@ use tauri::{Manager, Runtime};
 use trunk_git::conflict_stop::{ConflictStop, StoppedOperation};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::remote_name::RemoteName;
+use trunk_git::user_config::UserConfig;
 use trunk_git::write_gate::{self, Turn};
 use ts_rs::TS;
 
@@ -14,7 +15,7 @@ use safety_copy::Guard;
 use crate::background_fetch::BackgroundFetch;
 use crate::remote_ops;
 use crate::state::{PublishedGraphs, RepoSession};
-use crate::user_git::UserConfig;
+use crate::user_git;
 use crate::watcher::WatcherState;
 
 #[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
@@ -174,6 +175,7 @@ impl PullConfig {
             repo,
             r"^(pull\.ff|rebase\.autostash|merge\.autostash)$",
             Code::RemoteError,
+            user_git::command,
         )?;
 
         Ok(Self {

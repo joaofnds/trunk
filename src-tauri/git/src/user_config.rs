@@ -1,27 +1,40 @@
-use git2::Repository;
-use trunk_git::error::{Code, TrunkError};
+use std::process::Stdio;
 
-use super::{UserGit, refusal};
+use git2::Repository;
+
+use crate::error::{Code, TrunkError};
+use crate::git_process::{UsersGit, output, refusal};
 
 /// The configuration the user's git reads, which libgit2 can read differently: it
 /// skips `GIT_CONFIG_GLOBAL` and the `includeIf` conditions it does not know.
-#[derive(PartialEq, Eq)]
-pub(crate) struct UserConfig(Vec<(String, Option<String>)>);
+#[derive(Debug, PartialEq, Eq)]
+pub struct UserConfig(Vec<(String, Option<String>)>);
 
 impl UserConfig {
     /// Reads the entries whose names match `pattern`, an extended regular expression.
-    pub(crate) fn read(repo: &Repository, pattern: &str, code: Code) -> Result<Self, TrunkError> {
-        let output = UserGit::in_repository(repo)
-            .args(["config", "--null", "--get-regexp", pattern])
-            .output()
-            .map_err(|e| TrunkError::new(code, e.to_string()))?;
-        if output.status.success() {
-            return Ok(Self::parse(&output.stdout));
+    ///
+    /// # Errors
+    ///
+    /// Returns `code` carrying git's own message when `users_git` will not run or cannot
+    /// read the configuration.
+    pub fn read(
+        repo: &Repository,
+        pattern: &str,
+        code: Code,
+        users_git: UsersGit,
+    ) -> Result<Self, TrunkError> {
+        let mut git = users_git(repo);
+        git.args(["config", "--null", "--get-regexp", pattern]);
+
+        let listed = output(&mut git, Stdio::null())
+            .map_err(|error| TrunkError::new(code, error.to_string()))?;
+        if listed.status.success() {
+            return Ok(Self::parse(&listed.stdout));
         }
 
-        match output.status.code() {
+        match listed.status.code() {
             Some(1) => Ok(Self(Vec::new())),
-            _ => Err(TrunkError::new(code, refusal(&output))),
+            _ => Err(TrunkError::new(code, refusal(&listed))),
         }
     }
 
@@ -38,14 +51,14 @@ impl UserConfig {
     }
 
     #[must_use]
-    pub(crate) fn is_set(&self, name: &str) -> bool {
+    pub fn is_set(&self, name: &str) -> bool {
         self.0.iter().any(|(entry, _)| entry == name)
     }
 
     /// The value git uses for `name`, the last one set. A name set with no value, which git
     /// reads as true, has none here and answers `is_set`.
     #[must_use]
-    pub(crate) fn get(&self, name: &str) -> Option<&str> {
+    pub fn get(&self, name: &str) -> Option<&str> {
         self.0
             .iter()
             .rev()

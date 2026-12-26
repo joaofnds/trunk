@@ -6,7 +6,7 @@ use crate::common::context::TestContext;
 use crate::remote::fixtures::remote::{
     bare_remote, commit_on_remote, remote_tip, rewrite_tip, track_upstream,
 };
-use crate::remote::fixtures::repo::{checkout_branch, set_config};
+use crate::remote::fixtures::repo::checkout_branch;
 
 fn on_main_with_a_push_of_every_branch() -> TestContext {
     let ctx = TestContext::builder()
@@ -22,7 +22,7 @@ fn on_main_with_a_push_of_every_branch() -> TestContext {
         .with_remote("origin")
         .build();
     track_upstream(&ctx, "origin", "main");
-    set_config(&ctx, &[("remote.origin.push", "refs/heads/*:refs/heads/*")]);
+    ctx.set_config(&[("remote.origin.push", "refs/heads/*:refs/heads/*")]);
 
     ctx
 }
@@ -41,14 +41,11 @@ fn force_push_to_a_differently_named_upstream_is_refused_as_from_the_terminal() 
         .with_commit("Main commit")
         .with_remote("origin")
         .build();
-    set_config(
-        &ctx,
-        &[
-            ("push.default", "upstream"),
-            ("branch.main.remote", "origin"),
-            ("branch.main.merge", "refs/heads/trunk"),
-        ],
-    );
+    ctx.set_config(&[
+        ("push.default", "upstream"),
+        ("branch.main.remote", "origin"),
+        ("branch.main.merge", "refs/heads/trunk"),
+    ]);
     let remote = ctx.remote();
     remote.push().unwrap();
     let bare = bare_remote(&ctx, "origin");

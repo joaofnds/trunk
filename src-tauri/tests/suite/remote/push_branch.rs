@@ -2,7 +2,7 @@ use trunk_git::error::Code;
 
 use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, has_branch, remote_tip};
 use crate::remote::fixtures::repo::{
-    checkout_branch, damage_ref, git, local_tip, repo_with_release_branch, set_config, write,
+    checkout_branch, damage_ref, git, local_tip, repo_with_release_branch, write,
 };
 
 #[test]
@@ -113,14 +113,11 @@ fn push_branch_pushes_a_branch_that_shares_its_name_with_a_tag() {
 #[test]
 fn push_branch_sends_the_branch_to_its_differently_named_upstream_under_push_default_upstream() {
     let ctx = repo_with_release_branch();
-    set_config(
-        &ctx,
-        &[
-            ("push.default", "upstream"),
-            ("branch.release.remote", "origin"),
-            ("branch.release.merge", "refs/heads/stable"),
-        ],
-    );
+    ctx.set_config(&[
+        ("push.default", "upstream"),
+        ("branch.release.remote", "origin"),
+        ("branch.release.merge", "refs/heads/stable"),
+    ]);
 
     ctx.remote().push_branch("release").unwrap();
 

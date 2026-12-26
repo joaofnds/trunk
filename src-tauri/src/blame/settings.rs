@@ -4,9 +4,10 @@ use std::path::Path;
 use git2::{ObjectType, Oid, Repository};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::reported_size::read_reported_size;
+use trunk_git::user_config::UserConfig;
 
 use super::ROOT_LIST;
-use crate::user_git::{UserConfig, UserGit, refusal};
+use crate::user_git::{self, UserGit, refusal};
 
 /// Everything outside the commits themselves that decides whom git credits: the
 /// configuration, the ignore lists, the mailmaps and where the history is cut short.
@@ -28,7 +29,7 @@ const NAMING_FILES: [&str; 2] = ["blame.ignorerevsfile", "mailmap.file"];
 impl BlameSettings {
     pub(super) fn read(dir: &Path) -> Result<Self, TrunkError> {
         let repo = Repository::open(dir)?;
-        let config = UserConfig::read(&repo, READ_BY_BLAME, Code::BlameError)?;
+        let config = UserConfig::read(&repo, READ_BY_BLAME, Code::BlameError, user_git::command)?;
         let root = repo.workdir().unwrap_or_else(|| repo.path());
 
         let mut files = vec![

@@ -29,3 +29,6 @@ impl fmt::Display for RemoteName {
         self.0.fmt(formatter)
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -4,7 +4,7 @@ use trunk_lib::remote::PullStrategy;
 use crate::common::context::TestContext;
 use crate::remote::fixtures::divergence::{pushed, upstream_changes_file_txt};
 use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, track_upstream};
-use crate::remote::fixtures::repo::{move_working_tree_out, read, set_config, write};
+use crate::remote::fixtures::repo::{read, write};
 use crate::remote::fixtures::safety_copy::stash_names;
 
 fn diverged_apart() -> TestContext {
@@ -42,7 +42,7 @@ fn file_after_pull(
     strategy: Option<PullStrategy>,
 ) -> Result<String, String> {
     let ctx = dirty_where_upstream_changed_another_line();
-    set_config(&ctx, config);
+    ctx.set_config(config);
 
     ctx.remote()
         .pull(strategy)
@@ -53,7 +53,7 @@ fn file_after_pull(
 
 fn refused_pull(config: &[(&str, &str)], strategy: Option<PullStrategy>) -> (Code, String) {
     let ctx = dirty_where_upstream_changed_another_line();
-    set_config(&ctx, config);
+    ctx.set_config(config);
 
     let refusal = ctx.remote().pull(strategy).unwrap_err();
 
@@ -172,7 +172,7 @@ fn pull_merges_a_branch_that_diverged_from_its_upstream() {
 #[test]
 fn pull_rebases_when_the_repository_asks_pulls_to_rebase() {
     let ctx = diverged_apart();
-    set_config(&ctx, &[("pull.rebase", "true")]);
+    ctx.set_config(&[("pull.rebase", "true")]);
 
     ctx.remote().pull(None).unwrap();
 
@@ -182,7 +182,7 @@ fn pull_rebases_when_the_repository_asks_pulls_to_rebase() {
 #[test]
 fn pull_refuses_to_merge_when_the_repository_allows_only_fast_forwards() {
     let ctx = diverged_apart();
-    set_config(&ctx, &[("pull.ff", "only")]);
+    ctx.set_config(&[("pull.ff", "only")]);
 
     ctx.remote().pull(None).unwrap_err();
 
@@ -192,8 +192,8 @@ fn pull_refuses_to_merge_when_the_repository_allows_only_fast_forwards() {
 #[test]
 fn pull_refuses_to_merge_past_fast_forwards_only_where_the_working_tree_is_elsewhere() {
     let ctx = diverged_apart();
-    set_config(&ctx, &[("pull.ff", "only")]);
-    move_working_tree_out(&ctx, &["file.txt", "notes.txt"]);
+    ctx.set_config(&[("pull.ff", "only")]);
+    ctx.move_working_tree_out(&["file.txt", "notes.txt"]);
 
     ctx.remote().pull(None).unwrap_err();
 

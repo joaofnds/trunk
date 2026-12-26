@@ -1,12 +1,11 @@
 use trunk_lib::repo_changed::RepoChanged;
 
 use crate::remote::fixtures::divergence::diverged_on_file_txt;
-use crate::remote::fixtures::repo::set_config;
 
 #[test]
 fn a_pull_that_stops_on_a_conflict_tells_the_windows_what_it_left() {
     let ctx = diverged_on_file_txt("false");
-    set_config(&ctx, &[("pull.rebase", "false")]);
+    ctx.set_config(&[("pull.rebase", "false")]);
     let remote = ctx.remote();
     let changes = remote.announced_changes();
 

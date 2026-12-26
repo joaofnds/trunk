@@ -5,12 +5,10 @@ use std::process::{Command, Output, Stdio};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::git_process;
 
-mod config;
 mod read_command;
 mod reserved_git;
 mod running;
 
-pub(crate) use config::UserConfig;
 pub(crate) use read_command::ReadCommand;
 pub(crate) use reserved_git::ReservedGit;
 pub(crate) use running::RunningGit;

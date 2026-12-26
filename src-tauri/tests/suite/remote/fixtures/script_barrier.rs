@@ -6,8 +6,6 @@ use crate::common::context::TestContext;
 use crate::common::fifo::make_fifo;
 #[cfg(unix)]
 use crate::common::program::write_program;
-#[cfg(unix)]
-use crate::remote::fixtures::repo::set_config;
 
 /// A barrier a git hook or helper script waits on. The script writes `started`, which
 /// lets the test go on, and then blocks on `release`, so only a cancel ends it. Dropping
@@ -43,13 +41,10 @@ impl ScriptBarrier {
         let upload_pack = self.dir.path().join("upload-pack");
         self.write_script(&upload_pack, "exec git-upload-pack \"$@\"\n");
 
-        set_config(
-            ctx,
-            &[(
-                "remote.origin.uploadpack",
-                &upload_pack.display().to_string(),
-            )],
-        );
+        ctx.set_config(&[(
+            "remote.origin.uploadpack",
+            &upload_pack.display().to_string(),
+        )]);
     }
 
     pub(crate) fn release(&self) {

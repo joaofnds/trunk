@@ -1,12 +1,14 @@
-use trunk_git::branch_name::BranchName;
-use trunk_git::error::{Code, TrunkError};
-use trunk_git::head;
-use trunk_git::remote_name::RemoteName;
+use serde::Serialize;
 use ts_rs::TS;
 
-use crate::user_git::UserConfig;
+use crate::branch_name::BranchName;
+use crate::error::{Code, TrunkError};
+use crate::git_process::UsersGit;
+use crate::head;
+use crate::remote_name::RemoteName;
+use crate::user_config::UserConfig;
 
-#[derive(Debug, serde::Serialize, TS)]
+#[derive(Debug, PartialEq, Eq, Serialize, TS)]
 pub struct PushTarget {
     pub remote: Option<RemoteName>,
     pub branch: Option<BranchName>,
@@ -28,7 +30,7 @@ impl PushTarget {
     /// git cannot read the configuration, and `invalid_ref` when the upstream it sets is no
     /// branch name. A detached HEAD, a branch with no commit or a missing remote is not an
     /// error: the corresponding field is `None`.
-    pub fn read(repo: &git2::Repository) -> Result<Self, TrunkError> {
+    pub fn read(repo: &git2::Repository, users_git: UsersGit) -> Result<Self, TrunkError> {
         let head = head::reference(repo)?;
         let branch = head
             .as_ref()
@@ -37,10 +39,15 @@ impl PushTarget {
             .map(str::parse)
             .transpose()?;
 
-        Self::of(&push_config(repo)?, branch)
+        Self::of(&read_config(repo, users_git)?, branch)
     }
 
-    pub(super) fn of(config: &UserConfig, branch: Option<BranchName>) -> Result<Self, TrunkError> {
+    /// The remote and branch `config` sends `branch` to.
+    ///
+    /// # Errors
+    ///
+    /// Returns `invalid_ref` when the upstream it sets is no branch name.
+    pub fn of(config: &UserConfig, branch: Option<BranchName>) -> Result<Self, TrunkError> {
         let value = |name: &str| config.get(name).map(str::to_owned);
         let branch_key = |suffix: &str| {
             branch
@@ -76,10 +83,19 @@ impl PushTarget {
     }
 }
 
-pub(super) fn push_config(repo: &git2::Repository) -> Result<UserConfig, TrunkError> {
+/// The settings that decide where a push goes.
+///
+/// # Errors
+///
+/// Returns `git_error` with git's message when git cannot read the configuration.
+pub fn read_config(repo: &git2::Repository, users_git: UsersGit) -> Result<UserConfig, TrunkError> {
     UserConfig::read(
         repo,
         r"^(branch\..*\.(pushremote|remote|merge)|remote\.pushdefault|push\.default|remote\.origin\.url)$",
         Code::GitError,
+        users_git,
     )
 }
+
+#[cfg(test)]
+mod tests;

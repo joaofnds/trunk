@@ -26,10 +26,6 @@ fn head_author_name(ctx: &TestContext) -> String {
     commit.author().name().unwrap().to_owned()
 }
 
-fn set_config(ctx: &TestContext, key: &str, value: &str) {
-    ctx.repo().config().unwrap().set_str(key, value).unwrap();
-}
-
 /// Configures the repository to sign with a fresh SSH key and to trust that
 /// key when verifying. The returned directory holds the key and must outlive
 /// the commits it signs.
@@ -47,14 +43,15 @@ fn sign_with_a_fresh_ssh_key(ctx: &TestContext) -> tempfile::TempDir {
     let allowed_signers = keys.path().join("allowed_signers");
     std::fs::write(&allowed_signers, format!("test@example.com {public_key}")).unwrap();
 
-    set_config(ctx, "commit.gpgsign", "true");
-    set_config(ctx, "gpg.format", "ssh");
-    set_config(ctx, "user.signingkey", key.to_str().unwrap());
-    set_config(
-        ctx,
-        "gpg.ssh.allowedSignersFile",
-        allowed_signers.to_str().unwrap(),
-    );
+    ctx.set_config(&[
+        ("commit.gpgsign", "true"),
+        ("gpg.format", "ssh"),
+        ("user.signingkey", key.to_str().unwrap()),
+        (
+            "gpg.ssh.allowedSignersFile",
+            allowed_signers.to_str().unwrap(),
+        ),
+    ]);
     keys
 }
 
@@ -372,7 +369,7 @@ fn amend_commit_keeps_the_original_author() {
         .with_commit("Initial commit")
         .build();
     let original_author = head_author_name(&ctx);
-    set_config(&ctx, "user.name", "Someone Else");
+    ctx.set_config(&[("user.name", "Someone Else")]);
 
     ctx.amend_commit("Amended subject", None).unwrap();
 

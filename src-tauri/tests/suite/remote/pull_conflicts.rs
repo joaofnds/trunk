@@ -5,7 +5,6 @@ use trunk_lib::remote::PullStrategy;
 use crate::common::context::TestContext;
 use crate::remote::fixtures::divergence::diverged_on_file_txt;
 use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, track_upstream};
-use crate::remote::fixtures::repo::set_config;
 
 #[test]
 fn pull_reports_autostash_conflict() {
@@ -87,7 +86,7 @@ fn pull_over_a_preexisting_stash_pop_conflict_is_not_blamed_as_an_autostash_conf
 #[test]
 fn merge_pull_that_conflicts_names_the_conflict() {
     let ctx = diverged_on_file_txt("false");
-    set_config(&ctx, &[("pull.rebase", "false")]);
+    ctx.set_config(&[("pull.rebase", "false")]);
 
     let err = ctx.remote().pull(None).unwrap_err();
 
@@ -103,7 +102,7 @@ fn merge_pull_that_conflicts_names_the_conflict() {
 #[test]
 fn a_rebasing_pull_that_conflicts_is_named_when_git_gives_no_conflict_advice() {
     let ctx = diverged_on_file_txt("false");
-    set_config(&ctx, &[("advice.mergeConflict", "false")]);
+    ctx.set_config(&[("advice.mergeConflict", "false")]);
 
     let err = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap_err();
 
@@ -113,7 +112,7 @@ fn a_rebasing_pull_that_conflicts_is_named_when_git_gives_no_conflict_advice() {
 #[test]
 fn a_pull_refused_while_a_merge_is_stopped_on_a_conflict_is_no_new_conflict() {
     let ctx = diverged_on_file_txt("false");
-    set_config(&ctx, &[("pull.rebase", "false")]);
+    ctx.set_config(&[("pull.rebase", "false")]);
     ctx.remote().pull(None).unwrap_err();
 
     let err = ctx.remote().pull(None).unwrap_err();

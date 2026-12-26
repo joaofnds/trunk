@@ -1,13 +1,5 @@
 use crate::common::context::TestContext;
 
-pub(crate) fn set_config(ctx: &TestContext, pairs: &[(&str, &str)]) {
-    let repo = ctx.repo();
-    let mut cfg = repo.config().unwrap();
-    for (key, value) in pairs {
-        cfg.set_str(key, value).unwrap();
-    }
-}
-
 pub(crate) fn repo_with_release_branch() -> TestContext {
     TestContext::builder()
         .with_file("file.txt", "hello")
@@ -68,12 +60,4 @@ pub(crate) fn git(ctx: &TestContext, args: &[&str]) -> String {
         .unwrap();
     assert!(output.status.success(), "git {args:?} failed in setup");
     String::from_utf8(output.stdout).unwrap().trim().to_owned()
-}
-
-pub(crate) fn move_working_tree_out(ctx: &TestContext, files: &[&str]) {
-    let elsewhere = ctx.worktrees_dir().canonicalize().unwrap();
-    for file in files {
-        std::fs::rename(ctx.repo_path().join(file), elsewhere.join(file)).unwrap();
-    }
-    set_config(ctx, &[("core.worktree", elsewhere.to_str().unwrap())]);
 }

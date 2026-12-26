@@ -1,10 +1,11 @@
 use tauri::Runtime;
 use trunk_git::branch_name::BranchName;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::push_target::PushTarget;
 use trunk_git::remote_name::RemoteName;
 
 use super::command::RemoteCommand;
-use super::push_target::PushTarget;
+use crate::user_git;
 
 /// The remote and branch the user confirmed in the force-push dialog or the publish banner.
 ///
@@ -44,7 +45,7 @@ pub async fn force<R: Runtime>(
                 ));
             }
 
-            PushTarget::read(repo)
+            PushTarget::read(repo, user_git::command)
         })
         .await?;
     let PushTarget {
@@ -81,7 +82,9 @@ pub async fn publish<R: Runtime>(
     let PushTarget {
         remote: Some(remote),
         branch: Some(branch),
-    } = command.in_repository(|repo| PushTarget::read(repo)).await?
+    } = command
+        .in_repository(|repo| PushTarget::read(repo, user_git::command))
+        .await?
     else {
         return Err(TrunkError::new(
             Code::NoPushTarget,

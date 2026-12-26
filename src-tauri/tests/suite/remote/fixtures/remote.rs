@@ -1,19 +1,16 @@
 use std::path::Path;
 
 use crate::common::context::TestContext;
-use crate::remote::fixtures::repo::{git, set_config};
+use crate::remote::fixtures::repo::git;
 
 pub(crate) fn track_upstream(ctx: &TestContext, remote: &str, branch: &str) {
-    set_config(
-        ctx,
-        &[
-            (&format!("branch.{branch}.remote"), remote),
-            (
-                &format!("branch.{branch}.merge"),
-                &format!("refs/heads/{branch}"),
-            ),
-        ],
-    );
+    ctx.set_config(&[
+        (&format!("branch.{branch}.remote"), remote),
+        (
+            &format!("branch.{branch}.merge"),
+            &format!("refs/heads/{branch}"),
+        ),
+    ]);
 }
 
 pub(crate) fn bare_remote(ctx: &TestContext, remote: &str) -> std::path::PathBuf {

@@ -12,7 +12,6 @@ mod pull_conflicts;
 mod pull_safety_copy;
 mod pull_strategies;
 mod push_branch;
-mod push_target;
 mod tags;
 mod telling_of_a_failure;
 mod when_another_writer_runs_meanwhile;

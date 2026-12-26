@@ -1,6 +1,6 @@
 use crate::common::context::TestContext;
 use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, track_upstream};
-use crate::remote::fixtures::repo::{set_config, write};
+use crate::remote::fixtures::repo::write;
 
 pub(crate) fn pushed(autostash: &str) -> TestContext {
     let ctx = TestContext::builder()
@@ -10,7 +10,7 @@ pub(crate) fn pushed(autostash: &str) -> TestContext {
         .with_remote("origin")
         .build();
     track_upstream(&ctx, "origin", "main");
-    set_config(&ctx, &[("rebase.autostash", autostash)]);
+    ctx.set_config(&[("rebase.autostash", autostash)]);
     ctx.remote().push().unwrap();
     ctx
 }
