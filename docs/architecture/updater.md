@@ -137,7 +137,8 @@ launch has settled it. A malformed or oversized record is kept and stops updatin
 When an installer fails on macOS or Linux it puts the old copy back, so the panel says why,
 work goes on and the download stays ready to try again. When macOS could not put the old
 copy back either, the message says where it is. On Windows the installer runs after Trunk
-has quit, so the next launch is the first to know how it went.
+has quit, so the next launch is the first to know how it went. Only an installer that
+succeeds opens Trunk again.
 
 A launch that finds a recorded version first checks that the preferences parse and that
 the review database opens, before normal startup could quarantine either. Read-only

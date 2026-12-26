@@ -1,1 +1,7 @@
-["darwin-aarch64", "darwin-x86_64", "linux-x86_64-appimage"]
+[
+	"darwin-aarch64",
+	"darwin-x86_64",
+	"linux-x86_64-appimage",
+	"windows-x86_64-nsis",
+	"windows-x86_64-msi"
+]
