@@ -48,7 +48,9 @@ describe("a history that cannot be read", () => {
 			throw UNAVAILABLE;
 		});
 		openGraph();
-		await screen.findByText("page unavailable");
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"page unavailable",
+		);
 		host.seedCommits([commitAt(0)]);
 
 		await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -199,10 +201,8 @@ describe("looking for a commit that never arrives", () => {
 		await jumpTo(graph.component, MISSING);
 		await repliesShown();
 
-		expect(screen.getByText("page unavailable")).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Retry" })).toHaveClass(
-			"border-border",
-		);
+		expect(screen.getByRole("status")).toHaveTextContent("page unavailable");
+		expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
 	});
 });
 

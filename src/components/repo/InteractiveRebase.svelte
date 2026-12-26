@@ -5,6 +5,7 @@ import { inertWhile } from "../../lib/inert-while.js";
 import type { Searchable } from "../../lib/repo/find-request.svelte.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
+import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import Splitter from "../../lib/ui/Splitter.svelte";
 import LazyView from "../LazyView.svelte";
 import type { CommitDetailContext, DiffContext } from "./pane-context.js";
@@ -148,11 +149,7 @@ export function findTarget(): Searchable | null {
 				{/snippet}
 			</LazyView>
 		{:else}
-			<div
-				class="flex items-center justify-center h-full text-text-muted text-body"
-			>
-				Select a commit to view details
-			</div>
+			<PaneMessage>Select a commit to view details</PaneMessage>
 		{/if}
 	</div>
 </section>

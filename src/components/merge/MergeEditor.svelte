@@ -16,6 +16,7 @@ import { getScheduler } from "../../lib/scheduler.js";
 import Button from "../../lib/ui/Button.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
+import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import DiffTextControls from "../diff/DiffTextControls.svelte";
 import FilePathLabel from "../files/FilePathLabel.svelte";
@@ -178,11 +179,7 @@ function openPathMenu(event: MouseEvent) {
 	inert={file.loading && file.shown !== null}
 >
 	{#if !file.shown}
-		<div
-			class="flex-1 flex items-center justify-center text-text-muted text-body"
-		>
-			Loading merge editor...
-		</div>
+		<PaneMessage tone="busy">Loading merge editor…</PaneMessage>
 	{:else if file.shown.kind === "recover"}
 		{@const draft = file.shown}
 		<MergeKeptDraft
@@ -193,17 +190,16 @@ function openPathMenu(event: MouseEvent) {
 			ondiscard={() => file.discardDraft(draft)}
 		/>
 	{:else if file.shown.kind === "error"}
-		<div
-			class="flex-1 flex flex-col items-center justify-center gap-2 text-text-muted text-body"
-		>
-			<span class="text-diff-delete">{file.shown.message}</span>
-			<Button size="sm" aria-label="Close merge editor" onclick={onclose}
-				>Close</Button
-			>
-			{#if file.shown.retryable}
-				<Button size="sm" onclick={() => file.retry()}>Retry</Button>
-			{/if}
-		</div>
+		{@const { message, retryable } = file.shown}
+		<PaneMessage tone="fault">
+			{message}
+			{#snippet actions()}
+				<Button aria-label="Close merge editor" onclick={onclose}>Close</Button>
+				{#if retryable}
+					<Button onclick={() => file.retry()}>Retry</Button>
+				{/if}
+			{/snippet}
+		</PaneMessage>
 	{:else}
 		{@const { path, sides } = file.shown}
 		{@const showInvisibles = diffPreferences.showInvisibles.value}

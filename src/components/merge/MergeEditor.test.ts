@@ -28,7 +28,7 @@ describe(MergeEditor, () => {
 
 		await host.open();
 
-		expect(screen.getByText("Loading merge editor...")).toBeVisible();
+		expect(screen.getByText("Loading merge editor…")).toBeVisible();
 	});
 
 	it("closes from its close button", async () => {

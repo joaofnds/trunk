@@ -24,7 +24,7 @@ describe("App diff settings", () => {
 			await repliesShown();
 
 			expect(screen.getByRole("tab", { name: "A" })).toBeInTheDocument();
-			expect(screen.getByLabelText("Loading repository")).toBeVisible();
+			expect(screen.getByText("Loading repository…")).toBeVisible();
 			expect(
 				screen.queryByRole("button", { name: "Open Repository" }),
 			).toBeNull();

@@ -2,7 +2,7 @@
 import { machineConnections } from "../../lib/machines/machine-connections.svelte.js";
 import type { CommitPager } from "../../lib/repo/commit-pager.js";
 import { shortOid } from "../../lib/short-oid.js";
-import StatusDot from "../../lib/ui/StatusDot.svelte";
+import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import CommitDetailToolbar from "./CommitDetailToolbar.svelte";
 
 interface Props {
@@ -36,17 +36,11 @@ const stands = $derived(
 		{onnavigate}
 		{pagerKeys}
 	/>
-	<div
-		role="status"
-		class="flex-1 min-h-0 flex items-center justify-center gap-2 text-text-subtle text-body"
-	>
+	<PaneMessage tone={stands?.tone ?? "busy"}>
 		{#if awaiting === null}
 			Loading commit {short}…
 		{:else}
-			{#if stands}
-				<StatusDot tone={stands.tone} />
-			{/if}
-			<span>Commit {short} opens once {awaiting} answers.</span>
+			Commit {short} opens once {awaiting} answers.
 		{/if}
-	</div>
+	</PaneMessage>
 </div>

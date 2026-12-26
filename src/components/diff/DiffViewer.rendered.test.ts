@@ -1,3 +1,4 @@
+import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
 	added,
@@ -45,6 +46,22 @@ describe(DiffViewer, () => {
 			});
 
 			expect(host.count("render_markdown_diff")).toBe(0);
+		});
+
+		it("says why a file cannot be rendered", async () => {
+			host.refuses("render_markdown_diff", {
+				code: "git_error",
+				message: "object not found",
+			});
+
+			await showDiffViewer({
+				renderMode: "rendered",
+				file: changedFile([], "docs/new.md"),
+			});
+
+			expect(await screen.findByRole("alert")).toHaveTextContent(
+				/Could not render this diff\s*object not found/,
+			);
 		});
 	});
 

@@ -1,6 +1,7 @@
 <script lang="ts" generics="View extends Component<never>">
 import { type Component, type Snippet, tick, untrack } from "svelte";
 import Button from "../lib/ui/Button.svelte";
+import PaneMessage from "../lib/ui/PaneMessage.svelte";
 
 let {
 	load,
@@ -35,25 +36,20 @@ $effect(() => {
 });
 </script>
 
+{#snippet cancel()}
+	<Button onclick={oncancel}>Cancel</Button>
+{/snippet}
+
 {#await pending}
-	<div
-		role="status"
-		class="h-full flex flex-col items-center justify-center gap-2 text-text-subtle text-body"
-	>
+	<PaneMessage tone="busy" actions={oncancel && cancel}>
 		Opening {label}…
-		{#if oncancel}
-			<Button onclick={oncancel}>Cancel</Button>
-		{/if}
-	</div>
+	</PaneMessage>
 {:then view}
 	{@render children(view.default)}
 {:catch}
-	<div
-		role="alert"
-		class="h-full flex flex-col items-center justify-center gap-2 text-text-muted text-body"
-	>
+	<PaneMessage tone="fault">
 		Could not load {label}.
-		<div class="flex gap-2">
+		{#snippet actions()}
 			<Button
 				onclick={() => {
 					pending = load();
@@ -61,8 +57,8 @@ $effect(() => {
 				>Retry</Button
 			>
 			{#if oncancel}
-				<Button onclick={oncancel}>Cancel</Button>
+				{@render cancel()}
 			{/if}
-		</div>
-	</div>
+		{/snippet}
+	</PaneMessage>
 {/await}

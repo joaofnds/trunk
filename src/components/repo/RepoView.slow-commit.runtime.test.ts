@@ -1,6 +1,9 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { recordStatuses } from "../../__tests__/helpers/recorded-statuses.js";
+import {
+	recordStatuses,
+	statusesShown,
+} from "../../__tests__/helpers/recorded-statuses.js";
 import { listed } from "../../__tests__/helpers/repo-view-host.js";
 import {
 	closeDetails,
@@ -21,10 +24,6 @@ beforeEach(() => {
 	host = RepoViewSelection.untilTestEnds();
 });
 
-function statusShown(): string | undefined {
-	return screen.queryByRole("status")?.textContent?.trim();
-}
-
 describe("RepoView a pressed commit that loads for longer than a moment", () => {
 	it("is named as loading in place of the details on show", async () => {
 		await host.openOn("first");
@@ -32,7 +31,7 @@ describe("RepoView a pressed commit that loads for longer than a moment", () => 
 
 		await host.passes(COMMIT_READ_MOMENT_MS);
 
-		expect(statusShown()).toBe("Loading commit second…");
+		expect(statusesShown()).toEqual(["Loading commit second…"]);
 		expect(host.selection.details).toBeNull();
 	});
 
@@ -43,7 +42,7 @@ describe("RepoView a pressed commit that loads for longer than a moment", () => 
 
 		await host.passes(COMMIT_READ_MOMENT_MS);
 
-		expect(statusShown()).toBe("Loading commit second…");
+		expect(statusesShown()).toEqual(["Loading commit second…"]);
 		expect(said).toEqual(["Loading commit second…"]);
 	});
 
@@ -56,7 +55,7 @@ describe("RepoView a pressed commit that loads for longer than a moment", () => 
 		await second.arrives();
 
 		expect(host.selection.details).toBe("second");
-		expect(statusShown()).toBeUndefined();
+		expect(statusesShown()).toEqual([]);
 		expect(said).toEqual([]);
 	});
 
@@ -67,7 +66,7 @@ describe("RepoView a pressed commit that loads for longer than a moment", () => 
 
 		await host.pressPending("third");
 
-		expect(statusShown()).toBe("Loading commit third…");
+		expect(statusesShown()).toEqual(["Loading commit third…"]);
 	});
 
 	it("is where the next step starts", async () => {
@@ -87,7 +86,7 @@ describe("RepoView a pressed commit that loads for longer than a moment", () => 
 
 		await closeDetails();
 
-		expect(statusShown()).toBeUndefined();
+		expect(statusesShown()).toEqual([]);
 		expect(host.selection).toEqual({ row: null, details: null });
 	});
 
@@ -150,7 +149,7 @@ describe("RepoView a pressed commit that loads for longer than a moment", () => 
 			await second.fails(refusal);
 
 			expect(host.selection).toEqual({ row: "first", details: "first" });
-			expect(statusShown()).toBeUndefined();
+			expect(statusesShown()).toEqual([]);
 		});
 
 		it("gives the next press its own moment", async () => {
@@ -162,7 +161,7 @@ describe("RepoView a pressed commit that loads for longer than a moment", () => 
 
 			await host.passes(COMMIT_READ_MOMENT_MS - 1);
 
-			expect(statusShown()).toBeUndefined();
+			expect(statusesShown()).toEqual([]);
 		});
 	});
 });
@@ -174,7 +173,7 @@ describe("RepoView a pressed commit that loads within a moment", () => {
 
 		await host.passes(COMMIT_READ_MOMENT_MS - 1);
 
-		expect(statusShown()).toBeUndefined();
+		expect(statusesShown()).toEqual([]);
 		expect(host.selection.details).toBe("first");
 	});
 
@@ -197,6 +196,6 @@ describe("RepoView a pressed commit that loads within a moment", () => {
 
 		await host.passes(COMMIT_READ_MOMENT_MS - 1);
 
-		expect(statusShown()).toBeUndefined();
+		expect(statusesShown()).toEqual([]);
 	});
 });

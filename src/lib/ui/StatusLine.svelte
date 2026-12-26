@@ -18,11 +18,11 @@ const FRAME = "flex flex-col gap-1 text-callout text-text-muted";
 const SILENT = "sr-only";
 const LINE = "flex items-start gap-3";
 const BODY = "flex min-w-0 flex-1 items-start gap-2";
-const MARK = "line flex w-control-xs shrink-0 items-center justify-center";
+const MARK = "flex h-lh w-control-xs shrink-0 items-center justify-center";
 const INDENT = "w-control-xs shrink-0";
 const SENTENCE = "min-w-0 flex-1 text-text wrap-anywhere";
 const MORE = "flex min-w-0 flex-1 flex-col gap-1";
-const ACTION = "line flex shrink-0 items-center";
+const ACTION = "flex h-lh shrink-0 items-center";
 </script>
 
 <div class={[FRAME, !children && SILENT]}>
@@ -48,9 +48,3 @@ const ACTION = "line flex shrink-0 items-center";
 		</div>
 	{/if}
 </div>
-
-<style>
-.line {
-	height: var(--text-callout--line-height);
-}
-</style>

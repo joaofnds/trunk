@@ -42,7 +42,7 @@ describe(MergeEditor, () => {
 
 				await host.open();
 
-				expect(screen.getByText(message)).toBeVisible();
+				expect(screen.getByRole("alert")).toHaveTextContent(message);
 				expect(
 					screen.getByRole("button", { name: "Close merge editor" }),
 				).toBeEnabled();
@@ -89,7 +89,7 @@ describe(MergeEditor, () => {
 		});
 
 		it("keeps the file on screen as it was", () => {
-			expect(screen.queryByText("Loading merge editor...")).toBeNull();
+			expect(screen.queryByText("Loading merge editor…")).toBeNull();
 			expect(screen.getByLabelText("Path actions for old.ts")).toBeVisible();
 			expect(screen.getAllByText("first file")).toHaveLength(2);
 			expect(output()).toHaveValue("draft for old.ts");
@@ -147,7 +147,7 @@ describe(MergeEditor, () => {
 		const next = host.holdNextReply("get_merge_sides");
 		await host.showFile("new.ts");
 		expect(refusal).toBeVisible();
-		expect(screen.queryByText("Loading merge editor...")).toBeNull();
+		expect(screen.queryByText("Loading merge editor…")).toBeNull();
 
 		next.release(sidesOf(mergedRegion("second file")));
 		await repliesShown();

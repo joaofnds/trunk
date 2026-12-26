@@ -29,6 +29,7 @@ import { showClosedGroupMenu, showTabMenu } from "./lib/tabs/tab-menus.js";
 import { WindowTabs } from "./lib/tabs/window-tabs.svelte.js";
 import { showToast } from "./lib/toast.svelte.js";
 import Button from "./lib/ui/Button.svelte";
+import PaneMessage from "./lib/ui/PaneMessage.svelte";
 import { AppUpdates } from "./lib/updates/app-updates.svelte.js";
 import { provideUpdatePreparation } from "./lib/updates/updates-context.js";
 import { ViewSettings } from "./lib/view-settings.svelte.js";
@@ -146,12 +147,14 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 
 	<div class="flex-1 overflow-hidden relative">
 		{#if tabs.restoreError !== null}
-			<div
-				class="h-full flex flex-col items-center justify-center gap-3 p-4 text-body"
-			>
-				<p role="alert">Could not restore tabs. {tabs.restoreError}</p>
-				<Button onclick={() => void tabs.restore()}>Retry opening tabs</Button>
-			</div>
+			<PaneMessage tone="fault" cause={tabs.restoreError}>
+				Could not restore tabs
+				{#snippet actions()}
+					<Button onclick={() => void tabs.restore()}
+						>Retry opening tabs</Button
+					>
+				{/snippet}
+			</PaneMessage>
 		{/if}
 		{#each tabViews as tab (tab.id)}
 			<div
@@ -182,13 +185,7 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 							/>
 						{/key}
 					{:else}
-						<div
-							role="status"
-							aria-label="Loading repository"
-							class="flex-1 flex items-center justify-center text-text-subtle text-body"
-						>
-							Loading repository…
-						</div>
+						<PaneMessage tone="busy">Loading repository…</PaneMessage>
 					{/if}
 				{:else}
 					<WelcomeScreen

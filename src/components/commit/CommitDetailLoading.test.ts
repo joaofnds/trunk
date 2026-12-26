@@ -47,33 +47,33 @@ describe("CommitDetailLoading", () => {
 			flushSync();
 		}
 
-		function mark(): Element | null {
-			return screen.getByRole("status").querySelector('[aria-hidden="true"]');
-		}
-
 		it("marks the sentence as the band marks a machine Trunk tries again by itself", () => {
 			awaitingDelta(false);
 
 			expect(screen.getByRole("status")).toHaveTextContent(
 				"Commit abc123d opens once delta answers.",
 			);
-			expect(mark()).toHaveClass("bg-warning");
+			expect(
+				screen.getByRole("status").querySelector('[aria-hidden="true"]'),
+			).toHaveClass("bg-warning");
 		});
 
 		it("marks the sentence as the band marks a machine that needs a change first", () => {
 			awaitingDelta(true);
 
-			expect(mark()).toHaveClass("bg-danger");
+			expect(
+				screen.getByRole("alert").querySelector('[aria-hidden="true"]'),
+			).toHaveClass("bg-danger");
 		});
 	});
 
-	it("draws no mark while it is loading", () => {
+	it("turns the app's spinner while it is loading", () => {
 		render(CommitDetailLoading, {
 			props: pending,
 		});
 
 		expect(
 			screen.getByRole("status").querySelector('[aria-hidden="true"]'),
-		).toBeNull();
+		).toHaveClass("text-accent");
 	});
 });

@@ -20,7 +20,7 @@ describe("App diff content mode", () => {
 			await read.entered;
 			await repliesShown();
 
-			expect(screen.getByLabelText("Loading repository")).toBeVisible();
+			expect(screen.getByText("Loading repository…")).toBeVisible();
 			expect(
 				screen.queryByRole("button", { name: "Open Repository" }),
 			).toBeNull();

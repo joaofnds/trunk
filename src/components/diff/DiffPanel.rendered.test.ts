@@ -526,7 +526,9 @@ describe("DiffPanel navigation of rendered changes", () => {
 		expect(await screen.findByText("rendered full stays")).toBeTruthy();
 		expect(screen.queryByText("stale hunk projection")).toBeFalsy();
 		await fireEvent.click(screen.getByRole("button", { name: "Show source" }));
-		expect(await screen.findByText("Could not load diff")).toBeTruthy();
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			/Could not load diff\s*source failed/,
+		);
 		expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
 	});
 

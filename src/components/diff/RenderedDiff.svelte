@@ -17,6 +17,7 @@ import type { DiffComposer } from "../../lib/review/composer-place.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../../lib/scroll/scroll-sync.js";
+import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import RenderedBlock from "./RenderedBlock.svelte";
 import RenderedSeparator from "./RenderedSeparator.svelte";
 import RenderedSplit from "./RenderedSplit.svelte";
@@ -128,74 +129,76 @@ export function step(direction: 1 | -1) {
 {/snippet}
 
 <div class="flex h-full flex-col">
-	<div
-		class="rendered-diff @container min-h-0 flex-1 overflow-auto bg-bg"
-		class:wrap={wordWrap}
-		style:--diff-flash-duration={FLASH_DURATION}
-		bind:this={changes.viewport}
-		onscroll={() => changes.onscroll()}
-	>
-		<div
-			class="rendered-content min-w-full"
-			data-prose-selection={layoutMode === "inline" ? "" : undefined}
-			class:split={layoutMode === "split"}
-			class:w-full={wordWrap || layoutMode === "split"}
-			class:w-max={!wordWrap && layoutMode !== "split"}
+	{#if load.state.kind === "error"}
+		<PaneMessage tone="fault" cause={load.state.message}
+			>Could not render this diff</PaneMessage
 		>
-			{#if unchangedNote}
-				<div class="rendered-nochange">{unchangedNote}</div>
-			{/if}
-			{#if load.state.kind === "error"}
-				<div class="p-4 text-body leading-normal text-danger italic"
-					>{load.state.message}</div
-				>
-			{:else if diff && layoutMode === "split"}
-				{@const absent = absentSide(diff.rows)}
-				{#each splitSegments(rows, contentMode, commentRow) as segment, index}
-					{#if segment.kind === "hidden"}
-						<RenderedSeparator lines={segment.lines} />
-					{:else if segment.kind === "comment"}
-						{@render comment()}
-					{:else}
-						<RenderedSplit
-							rows={segment.rows}
-							absentSide={absent}
-							saysAbsent={index === 0}
-							{wordWrap}
-							{pansTogether}
-							{changes}
-							{onblockcontextmenu}
-						/>
-					{/if}
-				{/each}
-			{:else}
-				{#each rows as drawn}
-					{#if drawn.kind === "hidden"}
-						<RenderedSeparator lines={drawn.lines} />
-					{:else}
-						{@const { blocks, note } = inlineRow(drawn.row, contentMode)}
-						{#each blocks as block, copy}
-							<RenderedBlock
-								{block}
-								change={copy === 0 ? drawn.change : null}
-								{changes}
-								oncontextmenu={onblockcontextmenu}
-							/>
-						{/each}
-						{#if note}
-							<div
-								class="rendered-fold px-4 pb-2 text-small leading-normal tracking-wide text-text-muted italic"
-								>{note}</div
-							>
-						{/if}
-						{#if drawn.row === commentRow}
+	{:else}
+		<div
+			class="rendered-diff @container min-h-0 flex-1 overflow-auto bg-bg"
+			class:wrap={wordWrap}
+			style:--diff-flash-duration={FLASH_DURATION}
+			bind:this={changes.viewport}
+			onscroll={() => changes.onscroll()}
+		>
+			<div
+				class="rendered-content min-w-full"
+				data-prose-selection={layoutMode === "inline" ? "" : undefined}
+				class:split={layoutMode === "split"}
+				class:w-full={wordWrap || layoutMode === "split"}
+				class:w-max={!wordWrap && layoutMode !== "split"}
+			>
+				{#if unchangedNote}
+					<div class="rendered-nochange">{unchangedNote}</div>
+				{/if}
+				{#if diff && layoutMode === "split"}
+					{@const absent = absentSide(diff.rows)}
+					{#each splitSegments(rows, contentMode, commentRow) as segment, index}
+						{#if segment.kind === "hidden"}
+							<RenderedSeparator lines={segment.lines} />
+						{:else if segment.kind === "comment"}
 							{@render comment()}
+						{:else}
+							<RenderedSplit
+								rows={segment.rows}
+								absentSide={absent}
+								saysAbsent={index === 0}
+								{wordWrap}
+								{pansTogether}
+								{changes}
+								{onblockcontextmenu}
+							/>
 						{/if}
-					{/if}
-				{/each}
-			{/if}
+					{/each}
+				{:else}
+					{#each rows as drawn}
+						{#if drawn.kind === "hidden"}
+							<RenderedSeparator lines={drawn.lines} />
+						{:else}
+							{@const { blocks, note } = inlineRow(drawn.row, contentMode)}
+							{#each blocks as block, copy}
+								<RenderedBlock
+									{block}
+									change={copy === 0 ? drawn.change : null}
+									{changes}
+									oncontextmenu={onblockcontextmenu}
+								/>
+							{/each}
+							{#if note}
+								<div
+									class="rendered-fold px-4 pb-2 text-small leading-normal tracking-wide text-text-muted italic"
+									>{note}</div
+								>
+							{/if}
+							{#if drawn.row === commentRow}
+								{@render comment()}
+							{/if}
+						{/if}
+					{/each}
+				{/if}
+			</div>
 		</div>
-	</div>
+	{/if}
 	{#if composer && !commentShown}
 		{@render composer.footer(composer.card)}
 	{/if}

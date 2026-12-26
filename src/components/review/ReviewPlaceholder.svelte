@@ -6,6 +6,7 @@ import { startNewReview } from "../../lib/review/review-actions.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { singleClick } from "../../lib/single-click.js";
 import Button from "../../lib/ui/Button.svelte";
+import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import ReviewEmpty from "./ReviewEmpty.svelte";
 import WaysToComment from "./WaysToComment.svelte";
 
@@ -31,19 +32,20 @@ const fillsHow = $derived.by(() => {
 {/snippet}
 
 {#if reviewComments.shownReadState === "pending"}
-	<p role="status" class="m-0 px-4 py-6 text-text-muted">
+	<PaneMessage tone="busy">
 		{review ? "Reading this review…" : "Reading this repository's reviews…"}
-	</p>
+	</PaneMessage>
 {:else if reviewComments.shownReadState === "failed"}
-	<div
-		role="alert"
-		class="flex flex-col items-start gap-2 px-4 py-6 text-text-muted"
-	>
+	<PaneMessage tone="fault">
 		{review
 			? "This review's threads could not be read."
 			: "This repository's review store could not be read."}
-		<Button size="base" onclick={() => reviewComments.refresh()}>Retry</Button>
-	</div>
+		{#snippet actions()}
+			<Button size="base" onclick={() => reviewComments.refresh()}
+				>Retry</Button
+			>
+		{/snippet}
+	</PaneMessage>
 {:else if reviewComments.reviews.length === 0}
 	<ReviewEmpty title="No reviews in this repository">
 		{#snippet icon()}

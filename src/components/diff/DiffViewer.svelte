@@ -26,6 +26,7 @@ import {
 	diffHoldsComposer,
 } from "../../lib/review/composer-place.js";
 import Button from "../../lib/ui/Button.svelte";
+import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import FullFileView from "./FullFileView.svelte";
 import HunkView from "./HunkView.svelte";
 import ImageDiff from "./ImageDiff.svelte";
@@ -182,14 +183,6 @@ const inlineComposer = $derived(
 );
 </script>
 
-{#snippet note(text: string)}
-	<div
-		class="h-full flex items-center justify-center text-text-muted text-body"
-	>
-		{text}
-	</div>
-{/snippet}
-
 {#snippet composerFooter(card: DiffComposer["card"])}
 	<div class="composer-footer">{@render card("footer")}</div>
 {/snippet}
@@ -203,9 +196,9 @@ const inlineComposer = $derived(
 	>
 		{@render children()}
 		{#if pane === "placeholder"}
-			{@render note("Select a file or commit to view its diff")}
+			<PaneMessage>Select a file or commit to view its diff</PaneMessage>
 		{:else if pane === "empty-commit"}
-			{@render note("This commit has no changes")}
+			<PaneMessage>This commit has no changes</PaneMessage>
 		{:else if pane === "rendered" && named}
 			<RenderedDiff
 				bind:this={renderedView}
@@ -232,17 +225,16 @@ const inlineComposer = $derived(
 				version={refreshToken}
 			/>
 		{:else if pane === "error"}
-			<div
-				class="h-full flex flex-col items-center justify-center gap-2 text-text-muted text-body"
-			>
-				<span>Could not load diff</span>
-				<span>{load.error}</span>
-				<Button data-testid="diff-retry" onclick={() => load.retry()}>
-					Retry
-				</Button>
-			</div>
+			<PaneMessage tone="fault" cause={load.error}>
+				Could not load diff
+				{#snippet actions()}
+					<Button data-testid="diff-retry" onclick={() => load.retry()}
+						>Retry</Button
+					>
+				{/snippet}
+			</PaneMessage>
 		{:else if pane === "loading"}
-			{@render note("Loading diff…")}
+			<PaneMessage tone="busy">Loading diff…</PaneMessage>
 		{:else if pane === "no-changes"}
 			<NoChanges
 				{file}

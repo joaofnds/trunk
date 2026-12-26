@@ -34,6 +34,8 @@ import { createHorizontalScrollSync } from "../../lib/scroll/scroll-sync.js";
 import type { LoadedPreference } from "../../lib/settings/loaded-preference.svelte.js";
 import { measureTextWidth } from "../../lib/text-measure.js";
 import Button from "../../lib/ui/Button.svelte";
+import PaneMessage from "../../lib/ui/PaneMessage.svelte";
+import StatusLine from "../../lib/ui/StatusLine.svelte";
 import InputDialog from "../InputDialog.svelte";
 import SearchBar from "../SearchBar.svelte";
 import VirtualList from "../VirtualList.svelte";
@@ -389,6 +391,13 @@ $effect(() => {
 		}}
 	/>
 
+	{#snippet failure()}
+		{pages.error}
+	{/snippet}
+	{#snippet retry()}
+		<Button onclick={() => void pages.loadNext()}>Retry</Button>
+	{/snippet}
+
 	<div class="flex-1 overflow-hidden relative" onwheel={(e) => pans.pan(e)}>
 		{#if searchOpen}
 			<SearchBar
@@ -407,12 +416,7 @@ $effect(() => {
 		{#if pages.commits.length === 0 && (pages.loading || pages.awaitingFirst)}
 			<GraphSkeleton rows={SKELETON_COUNT} inset />
 		{:else if pages.commits.length === 0 && pages.error}
-			<div
-				class="border border-danger-border bg-danger-bg text-danger m-4 flex items-center justify-between gap-3 rounded px-4 py-3 text-body"
-			>
-				<span class="min-w-0">{pages.error}</span>
-				<Button onclick={() => void pages.loadNext()}>Retry</Button>
-			</div>
+			<PaneMessage tone="fault" children={failure} actions={retry} />
 		{:else}
 			{#snippet graphOverlay(height: number, firstRow: number, lastRow: number)}
 				<GraphOverlay
@@ -472,12 +476,13 @@ $effect(() => {
 				<GraphSkeleton rows={PAGE_SKELETON_COUNT} />
 			{/if}
 
-			{#if pages.error && pages.commits.length > 0}
-				<div class="flex items-center gap-3 px-4 py-2">
-					<span class="text-danger text-body">{pages.error}</span>
-					<Button onclick={() => void pages.loadNext()}>Retry</Button>
-				</div>
-			{/if}
+			<div class={pages.error && "px-4 py-2"}>
+				<StatusLine
+					tone={pages.error ? "fault" : undefined}
+					children={pages.error ? failure : undefined}
+					action={pages.error ? retry : undefined}
+				/>
+			</div>
 		{/if}
 	</div>
 </div>
