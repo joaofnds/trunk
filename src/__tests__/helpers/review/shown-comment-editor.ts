@@ -3,7 +3,7 @@ import type { EscapeKey } from "../../../components/review/CommentEditor.svelte"
 import CommentEditor from "../../../components/review/CommentEditor.svelte";
 import type { Delivery } from "../../../lib/command-arguments.js";
 import type { BatchChoice } from "../../../lib/review/batch.js";
-import type { CommentDraft } from "../../../lib/review/review-composer.svelte.js";
+import type { CommentDraft } from "../../../lib/review/comment-draft.js";
 import { WrittenComment } from "./written-comment.svelte.js";
 
 export function showCommentEditor({

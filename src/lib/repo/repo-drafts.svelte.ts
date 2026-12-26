@@ -1,6 +1,6 @@
 import type { MergePicksStore } from "../merge/merge-picks.js";
+import type { ReviewComposerTarget } from "../review/composer-target.js";
 import type { RepoReview } from "../review/repo-review.svelte.js";
-import type { ReviewComposerTarget } from "../review/review-composer.svelte.js";
 import { ReviewDraftRecovery } from "../review/review-draft-recovery.svelte.js";
 import { CommitFormSession } from "../staging/commit-form-session.svelte.js";
 import { SavedCommitDraft } from "../staging/saved-commit-draft.svelte.js";

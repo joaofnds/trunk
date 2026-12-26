@@ -1,4 +1,4 @@
-import type { CommentDraft } from "../../../lib/review/review-composer.svelte.js";
+import type { CommentDraft } from "../../../lib/review/comment-draft.js";
 
 /** A comment draft in the state a test puts it in, and each text the user
  *  wrote into it. */

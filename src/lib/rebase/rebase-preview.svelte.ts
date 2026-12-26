@@ -19,7 +19,7 @@ import { RevisionDiff } from "../diff/revision-diff.svelte.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { commentsForView } from "../review/comment-matching.js";
-import type { ReviewComposerTarget } from "../review/review-composer.svelte.js";
+import type { ReviewComposerTarget } from "../review/composer-target.js";
 import { showToast } from "../toast.svelte.js";
 import { TrunkError } from "../trunk-error.js";
 import { FocusedFile } from "./focused-file.js";

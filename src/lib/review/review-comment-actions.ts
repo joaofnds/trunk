@@ -9,7 +9,7 @@ import type {
 import { ask } from "../dialog.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
-import type { ReviewComposerTarget } from "./review-composer.svelte.js";
+import type { ReviewComposerTarget } from "./composer-target.js";
 
 // The backend answers each of these writes with `reviews-changed`, so no caller
 // refetches the threads. Adding a thread creates the active review when the repository

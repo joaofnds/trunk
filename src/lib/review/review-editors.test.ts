@@ -8,10 +8,8 @@ import {
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { aReply } from "../../__tests__/helpers/thread-fixture.js";
 import type { FileLines } from "../command-replies.js";
-import type {
-	ReviewComposerSession,
-	ReviewComposerTarget,
-} from "./review-composer.svelte.js";
+import type { ReviewComposerTarget } from "./composer-target.js";
+import type { ReviewComposerSession } from "./review-composer.svelte.js";
 import { ReviewEditorStore } from "./review-editors.svelte.js";
 import { restoreReviewUpdateComposer } from "./review-update-snapshot.js";
 import { readReviewUpdateSnapshot } from "./saved-review-composer.js";

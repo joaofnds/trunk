@@ -4,9 +4,9 @@ import type { Scheduler } from "../scheduler.js";
 import { notesOnCommit } from "./comment-matching.js";
 import { buildCommentTallies } from "./comment-tallies.js";
 import type { CommitReview } from "./commit-review.js";
+import type { ReviewComposerTarget } from "./composer-target.js";
 import type { DraftText } from "./draft-text.svelte.js";
 import { ReviewComments } from "./review-comments.svelte.js";
-import type { ReviewComposerTarget } from "./review-composer.svelte.js";
 import {
 	type ReviewEditorHost,
 	ReviewEditorStore,

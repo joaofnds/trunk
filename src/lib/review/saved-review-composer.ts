@@ -1,9 +1,19 @@
 import type { FileLines } from "../command-replies.js";
 import { isSavedRecord, savedOption } from "../settings/saved-values.js";
 import type {
+	ReviewComposerCapture,
+	ReviewComposerMode,
 	ReviewComposerTarget,
-	ReviewUpdateComposer,
-} from "./review-composer.svelte.js";
+} from "./composer-target.js";
+
+export interface ReviewUpdateComposer {
+	readonly target: ReviewComposerTarget;
+	readonly captured: ReviewComposerCapture;
+	readonly mode: ReviewComposerMode;
+	/** Text until it matches a review, since the one it names may be gone. */
+	readonly reviewId: string | null;
+	readonly text: string;
+}
 
 const INVALID =
 	"The saved comment snapshot is invalid; it has been retained for recovery.";

@@ -9,12 +9,12 @@ import type { Delivery } from "../../lib/command-arguments.js";
 import { externalLinks } from "../../lib/external-links.js";
 import { markup } from "../../lib/markup.js";
 import { type BatchChoice, submittedAs } from "../../lib/review/batch.js";
+import type { CommentDraft } from "../../lib/review/comment-draft.js";
 import {
 	onCommentKeys,
 	onCommentPaste,
 } from "../../lib/review/comment-editor-keys.js";
 import { CommentPreview } from "../../lib/review/comment-preview.svelte.js";
-import type { CommentDraft } from "../../lib/review/review-composer.svelte.js";
 import TextArea from "../../lib/ui/TextArea.svelte";
 import CommentEditorActions, {
 	type CommentEditorVariant,

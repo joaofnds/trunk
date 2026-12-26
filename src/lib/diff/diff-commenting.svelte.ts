@@ -4,6 +4,12 @@ import type { PanelDiffKind } from "../files/diff-kind.js";
 import { itemAt } from "../item-at.js";
 import type { ComposerPlace } from "../review/composer-place.js";
 import {
+	type ReviewComposerCapture,
+	type ReviewComposerMode,
+	type ReviewComposerTarget,
+	reviewComposerTargetsEqual,
+} from "../review/composer-target.js";
+import {
 	captureDiffLines,
 	hunkSelectableIndices,
 	resolveSide,
@@ -16,13 +22,7 @@ import {
 	askToDiscardComment,
 	deleteDraft,
 } from "../review/review-comment-actions.js";
-import {
-	type ReviewComposerCapture,
-	type ReviewComposerMode,
-	type ReviewComposerSession,
-	type ReviewComposerTarget,
-	reviewComposerTargetsEqual,
-} from "../review/review-composer.svelte.js";
+import type { ReviewComposerSession } from "../review/review-composer.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import { takesNewComment } from "./diff-line.js";
 import type { DiffReview } from "./diff-review.js";

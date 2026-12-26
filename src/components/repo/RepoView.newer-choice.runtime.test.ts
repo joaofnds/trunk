@@ -5,7 +5,7 @@ import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewSelection } from "../../__tests__/helpers/repo/repo-view-selection.js";
 import { commitRow, fileDiff } from "../../__tests__/helpers/repo-view-host.js";
 import type { FileLines } from "../../lib/command-replies.js";
-import type { ReviewUpdateComposer } from "../../lib/review/review-composer.svelte.js";
+import type { ReviewUpdateComposer } from "../../lib/review/saved-review-composer.js";
 
 let host: RepoViewSelection;
 

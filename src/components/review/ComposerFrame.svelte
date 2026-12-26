@@ -4,7 +4,7 @@ import { copyText } from "../../lib/clipboard.js";
 import type { Delivery } from "../../lib/command-arguments.js";
 import type { Review } from "../../lib/command-replies.js";
 import { holdsBatch, newCommentBatch } from "../../lib/review/batch.js";
-import type { CommentDraft } from "../../lib/review/review-composer.svelte.js";
+import type { CommentDraft } from "../../lib/review/comment-draft.js";
 import { reviewTitle } from "../../lib/review/review-title.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import CommentEditor, { type EscapeKey } from "./CommentEditor.svelte";

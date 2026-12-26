@@ -1,8 +1,6 @@
 import type { Review, Thread } from "../command-replies.js";
-import type {
-	ReviewComposerSession,
-	ReviewComposerTarget,
-} from "../review/review-composer.svelte.js";
+import type { ReviewComposerTarget } from "../review/composer-target.js";
+import type { ReviewComposerSession } from "../review/review-composer.svelte.js";
 import type { ThreadEditorSession } from "../review/review-editors.svelte.js";
 import type { ReviewFilter } from "../review/review-filter.js";
 

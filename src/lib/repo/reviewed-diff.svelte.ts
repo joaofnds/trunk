@@ -1,10 +1,8 @@
 import type { ReviewSnapshots, Thread } from "../command-replies.js";
 import type { DiffReview } from "../diff/diff-review.js";
+import type { ReviewComposerTarget } from "../review/composer-target.js";
 import type { RepoReview } from "../review/repo-review.svelte.js";
-import type {
-	ReviewComposerSession,
-	ReviewComposerTarget,
-} from "../review/review-composer.svelte.js";
+import type { ReviewComposerSession } from "../review/review-composer.svelte.js";
 import type { ReviewFilter } from "../review/review-filter.js";
 
 export interface CommentedDiff {

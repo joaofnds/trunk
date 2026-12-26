@@ -5,12 +5,10 @@ import type {
 	Thread,
 	ThreadId,
 } from "../command-replies.js";
+import type { ReviewComposerTarget } from "./composer-target.js";
 import { DraftText } from "./draft-text.svelte.js";
-import {
-	ReviewComposerSession,
-	type ReviewComposerTarget,
-	type ReviewUpdateComposer,
-} from "./review-composer.svelte.js";
+import { ReviewComposerSession } from "./review-composer.svelte.js";
+import type { ReviewUpdateComposer } from "./saved-review-composer.js";
 
 export class ThreadEditorSession {
 	readonly rootEdit = new DraftText();

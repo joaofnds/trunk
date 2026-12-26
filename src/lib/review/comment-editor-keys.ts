@@ -1,4 +1,5 @@
 import { shortcutModifier } from "../keyboard.js";
+import type { CommentDraft } from "./comment-draft.js";
 import {
 	continueList,
 	type FieldState,
@@ -8,7 +9,6 @@ import {
 	type TextEdit,
 	wrapSelection,
 } from "./markdown-editing.js";
-import type { CommentDraft } from "./review-composer.svelte.js";
 import { applyEdit, fieldState } from "./text-area-edit.js";
 
 type FieldEvent<E extends Event> = E & {

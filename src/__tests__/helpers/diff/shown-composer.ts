@@ -3,10 +3,8 @@ import type { ComponentProps } from "svelte";
 import { FakeScheduler } from "../../../../tests/app/fakes/scheduler.js";
 import CommentComposer from "../../../components/diff/CommentComposer.svelte";
 import type { Draft, FileLines } from "../../../lib/command-replies.js";
-import {
-	type ReviewComposerCapture,
-	ReviewComposerSession,
-} from "../../../lib/review/review-composer.svelte.js";
+import type { ReviewComposerCapture } from "../../../lib/review/composer-target.js";
+import { ReviewComposerSession } from "../../../lib/review/review-composer.svelte.js";
 import { PATH } from "../changed-file.js";
 import { clockContext } from "../clock-context.js";
 import { press } from "../press-button.js";

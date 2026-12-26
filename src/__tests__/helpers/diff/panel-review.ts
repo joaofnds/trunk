@@ -1,8 +1,6 @@
 import type { DiffReview } from "../../../lib/diff/diff-review.js";
-import {
-	ReviewComposerSession,
-	type ReviewComposerTarget,
-} from "../../../lib/review/review-composer.svelte.js";
+import type { ReviewComposerTarget } from "../../../lib/review/composer-target.js";
+import { ReviewComposerSession } from "../../../lib/review/review-composer.svelte.js";
 import { ReviewEditorStore } from "../../../lib/review/review-editors.svelte.js";
 import { ALL_THREADS } from "../../../lib/review/review-filter.js";
 

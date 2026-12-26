@@ -4,11 +4,9 @@ import {
 	readPreference,
 	savePreferenceForUpdate,
 } from "../settings/preferences.js";
-import {
-	draftOn,
-	type ReviewUpdateComposer,
-} from "./review-composer.svelte.js";
+import { draftOn } from "./composer-draft.js";
 import type { ReviewEditorStore } from "./review-editors.svelte.js";
+import type { ReviewUpdateComposer } from "./saved-review-composer.js";
 import { readReviewUpdateSnapshot } from "./saved-review-composer.js";
 
 const snapshotKey = (repoPath: string) => `update_review_composer:${repoPath}`;

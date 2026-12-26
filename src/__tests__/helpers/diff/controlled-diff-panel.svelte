@@ -7,7 +7,7 @@ import type { DiffReview } from "../../../lib/diff/diff-review.js";
 import type { PanelDiff } from "../../../lib/diff/panel-diff.js";
 import type { ContentMode } from "../../../lib/files/diff-modes.js";
 import { displayPath } from "../../../lib/files/file-status.js";
-import { diffComposerTarget } from "../../../lib/review/review-composer.svelte.js";
+import { diffComposerTarget } from "../../../lib/review/composer-target.js";
 import { aThreadId } from "../review-ids.js";
 import { ThreadBuilder } from "../thread-builder.js";
 import { FakeWorkingTree } from "./fake-working-tree.svelte.js";

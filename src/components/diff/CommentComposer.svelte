@@ -5,7 +5,17 @@ import type { Delivery } from "../../lib/command-arguments.js";
 import type { Review } from "../../lib/command-replies.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import { createOwnedTimer } from "../../lib/owned-timer.js";
+import type { CommentDraft } from "../../lib/review/comment-draft.js";
+import {
+	draftOn,
+	isDraftOn,
+	mayLandIn,
+} from "../../lib/review/composer-draft.js";
 import type { ComposerPlacement } from "../../lib/review/composer-place.js";
+import type {
+	ReviewComposerCapture,
+	ReviewComposerTarget,
+} from "../../lib/review/composer-target.js";
 import {
 	addCurrentFileThread,
 	addThread,
@@ -14,15 +24,7 @@ import {
 	getDraft,
 	saveDraft,
 } from "../../lib/review/review-comment-actions.js";
-import {
-	type CommentDraft,
-	draftOn,
-	isDraftOn,
-	mayLandIn,
-	type ReviewComposerCapture,
-	type ReviewComposerSession,
-	type ReviewComposerTarget,
-} from "../../lib/review/review-composer.svelte.js";
+import type { ReviewComposerSession } from "../../lib/review/review-composer.svelte.js";
 import Keycap from "../../lib/ui/Keycap.svelte";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import ComposerFrame from "../review/ComposerFrame.svelte";

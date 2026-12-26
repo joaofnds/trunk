@@ -1,129 +1,13 @@
-import type { Delivery } from "../command-arguments.js";
-import type { Draft, ReviewId } from "../command-replies.js";
-import type { PanelDiffKind } from "../files/diff-kind.js";
-import type { CapturedLines } from "./diff-anchor.js";
+import type { ReviewId } from "../command-replies.js";
+import type { CommentAction } from "./comment-draft.js";
+import {
+	type ReviewComposerCapture,
+	type ReviewComposerMode,
+	type ReviewComposerTarget,
+	reviewComposerTargetsEqual,
+} from "./composer-target.js";
 import { DraftText } from "./draft-text.svelte.js";
-
-export type CommentAction = Delivery | "cancel";
-
-/** What a comment editor writes into. */
-export interface CommentDraft {
-	readonly text: string;
-	readonly busy: CommentAction | null;
-	readonly savable: boolean;
-	readonly write: (text: string) => void;
-}
-
-export type ReviewComposerMode = "diff" | "full-file";
-
-interface NormalCommitComposerTarget {
-	readonly context: "normal";
-	readonly kind: "commit";
-	readonly commitOid: string;
-	readonly filePath: string | null;
-}
-
-interface NormalWorkingComposerTarget {
-	readonly context: "normal";
-	readonly kind: Exclude<PanelDiffKind, "commit">;
-	readonly commitOid: null;
-	readonly filePath: string | null;
-}
-
-interface RebaseCommitComposerTarget {
-	readonly context: "rebase";
-	readonly kind: "commit";
-	readonly commitOid: string;
-	readonly filePath: string | null;
-}
-
-export type ReviewComposerTarget =
-	| NormalCommitComposerTarget
-	| NormalWorkingComposerTarget
-	| RebaseCommitComposerTarget;
-
-/** Null for a commit that has not loaded. */
-export function diffComposerTarget({
-	kind,
-	commitOid,
-	filePath,
-}: {
-	readonly kind: PanelDiffKind;
-	readonly commitOid: string | null;
-	readonly filePath: string | null;
-}): ReviewComposerTarget | null {
-	if (kind !== "commit") {
-		return { context: "normal", kind, commitOid: null, filePath };
-	}
-
-	if (commitOid === null) return null;
-
-	return { context: "normal", kind, commitOid, filePath };
-}
-
-export function reviewComposerTargetsEqual(
-	left: ReviewComposerTarget | null,
-	right: ReviewComposerTarget | null,
-): boolean {
-	return (
-		left?.context === right?.context &&
-		left?.kind === right?.kind &&
-		left?.commitOid === right?.commitOid &&
-		left?.filePath === right?.filePath
-	);
-}
-
-export interface ReviewComposerCapture extends CapturedLines {
-	readonly wholeFile: boolean;
-}
-
-export function isDraftOn(
-	draft: Draft,
-	target: ReviewComposerTarget,
-	captured: ReviewComposerCapture,
-): boolean {
-	return (
-		draft.commit_oid === target.commitOid && isDraftOnLines(draft, captured)
-	);
-}
-
-export function isDraftOnLines(
-	{ lines, whole_file }: Draft,
-	captured: ReviewComposerCapture,
-): boolean {
-	return (
-		whole_file === captured.wholeFile &&
-		lines.file_path === captured.lines.file_path &&
-		lines.source === captured.lines.source &&
-		lines.side === captured.lines.side &&
-		lines.start_line === captured.lines.start_line &&
-		lines.end_line === captured.lines.end_line
-	);
-}
-
-export function draftOn(
-	target: ReviewComposerTarget,
-	{ lines, wholeFile }: ReviewComposerCapture,
-	text: string,
-): Draft {
-	return { text, commit_oid: target.commitOid, lines, whole_file: wholeFile };
-}
-
-export interface ReviewUpdateComposer {
-	readonly target: ReviewComposerTarget;
-	readonly captured: ReviewComposerCapture;
-	readonly mode: ReviewComposerMode;
-	/** Text until it matches a review, since the one it names may be gone. */
-	readonly reviewId: string | null;
-	readonly text: string;
-}
-
-export function mayLandIn(
-	begunIn: string | null,
-	active: ReviewId | null,
-): boolean {
-	return begunIn === null || begunIn === active;
-}
+import type { ReviewUpdateComposer } from "./saved-review-composer.js";
 
 interface OpenComment {
 	readonly mode: ReviewComposerMode;

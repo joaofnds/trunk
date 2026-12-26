@@ -10,7 +10,7 @@ import { type BatchChoice, submittedAs } from "../../lib/review/batch.js";
 import type {
 	CommentAction,
 	CommentDraft,
-} from "../../lib/review/review-composer.svelte.js";
+} from "../../lib/review/comment-draft.js";
 import Button from "../../lib/ui/Button.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
 

@@ -13,7 +13,7 @@ import { commentsForView } from "../review/comment-matching.js";
 import {
 	diffComposerTarget,
 	type ReviewComposerTarget,
-} from "../review/review-composer.svelte.js";
+} from "../review/composer-target.js";
 import type { StagingFile, StagingSide } from "../staging/working-tree-file.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { Comparison } from "./comparison.svelte.js";
