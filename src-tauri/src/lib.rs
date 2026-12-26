@@ -44,6 +44,8 @@ mod parallel;
 mod perf_samples;
 mod preferences;
 mod press_turn;
+#[cfg(unix)]
+mod program;
 pub mod remote;
 pub mod remote_ops;
 pub mod repo_path;

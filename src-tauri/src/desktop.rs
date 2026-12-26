@@ -1,3 +1,6 @@
+#[cfg(target_os = "macos")]
+mod start;
+
 use tauri::Manager;
 use trunk_git::environment::Environment;
 
@@ -14,6 +17,9 @@ use crate::watcher::WatcherState;
 use crate::{activity, app_identity, machines};
 
 pub(crate) fn run(environment: Environment) {
+    #[cfg(target_os = "macos")]
+    start::from_inside_the_app();
+
     let context = crate::context();
     if let Err(refusal) = app_identity::refuse_unknown(&context.config().identifier) {
         eprintln!("{refusal}");

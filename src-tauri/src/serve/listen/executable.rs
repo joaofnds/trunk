@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use crate::program;
+
 pub(crate) struct Executable {
     path: PathBuf,
     identity: Option<Identity>,
@@ -28,11 +30,7 @@ impl Executable {
     }
 
     pub(crate) fn replace_this_process(&self) -> std::io::Error {
-        use std::os::unix::process::CommandExt;
-
-        std::process::Command::new(&self.path)
-            .args(std::env::args_os().skip(1))
-            .exec()
+        program::replace_this_process(&self.path)
     }
 }
 
