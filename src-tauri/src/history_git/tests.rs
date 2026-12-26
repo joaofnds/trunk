@@ -6,19 +6,19 @@ fn a_remote_marked_as_a_promisor_with_no_value_makes_a_partial_clone() {
     let (dir, repo) = fixture();
     add_to_config(&repo, "[remote \"origin\"]\n\tpromisor\n");
 
-    let boundary = tauri::async_runtime::block_on(Boundary::reading(
+    let history_git = tauri::async_runtime::block_on(HistoryGit::reading(
         dir.path(),
         &HistoryStart::new(git2::Oid::ZERO_SHA1, "a.txt"),
     ))
     .unwrap();
 
-    assert!(boundary.partial_clone);
+    assert!(history_git.partial_clone);
 }
 
 #[cfg(unix)]
 #[test]
 fn a_git_without_the_flag_that_stops_fetching_is_named() {
-    let boundary = Boundary {
+    let history_git = HistoryGit {
         dir: PathBuf::from("/nonexistent"),
         partial_clone: true,
         start: HistoryStart::new(git2::Oid::ZERO_SHA1, "retry.ts"),
@@ -30,7 +30,7 @@ fn a_git_without_the_flag_that_stops_fetching_is_named() {
     };
 
     assert_eq!(
-        tauri::async_runtime::block_on(boundary.refusal_of(&output, Code::BlameError)).code,
+        tauri::async_runtime::block_on(history_git.refusal_of(&output, Code::BlameError)).code,
         Code::NeedsNewerGit
     );
 }
@@ -38,7 +38,7 @@ fn a_git_without_the_flag_that_stops_fetching_is_named() {
 #[cfg(unix)]
 #[test]
 fn any_other_refusal_keeps_the_callers_code() {
-    let boundary = Boundary {
+    let history_git = HistoryGit {
         dir: PathBuf::from("/nonexistent"),
         partial_clone: true,
         start: HistoryStart::new(git2::Oid::ZERO_SHA1, "retry.ts"),
@@ -50,7 +50,7 @@ fn any_other_refusal_keeps_the_callers_code() {
     };
 
     let error =
-        tauri::async_runtime::block_on(boundary.refusal_of(&output, Code::FileHistoryError));
+        tauri::async_runtime::block_on(history_git.refusal_of(&output, Code::FileHistoryError));
 
     assert_eq!(error.code, Code::FileHistoryError);
     assert!(error.message.contains("bad revision"), "{}", error.message);

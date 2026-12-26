@@ -1,7 +1,5 @@
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::Output;
-use std::time::Duration;
 
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
@@ -12,14 +10,14 @@ use crate::shell_env;
 use crate::user_git::{UserGit, refusal};
 
 #[derive(Clone)]
-pub(crate) struct Boundary {
+pub(crate) struct HistoryGit {
     dir: PathBuf,
     /// A partial clone, where git would fetch a missing object and must not.
     partial_clone: bool,
     start: HistoryStart,
 }
 
-impl Boundary {
+impl HistoryGit {
     pub(crate) async fn reading(dir: &Path, start: &HistoryStart) -> Result<Self, TrunkError> {
         let (dir, start) = (dir.to_path_buf(), start.clone());
 
@@ -41,7 +39,7 @@ impl Boundary {
     /// the line origin numbers and the history Trunk's graph draws, applies no
     /// replace refs.
     #[must_use]
-    pub(crate) fn git(&self) -> UserGit {
+    pub(crate) fn command(&self) -> UserGit {
         let mut git = UserGit::in_dir(&self.dir);
         git.args(["--literal-pathspecs", "--no-replace-objects"]);
         if self.partial_clone {
@@ -58,9 +56,9 @@ impl Boundary {
     /// file is missing and says the path is not in the commit, so that file is
     /// looked up too.
     pub(crate) async fn refusal_of(&self, output: &Output, code: Code) -> TrunkError {
-        let (boundary, reason) = (self.clone(), refusal(output));
+        let (history_git, reason) = (self.clone(), refusal(output));
 
-        off_the_runtime(move || Ok(boundary.meaning_of(reason, code)))
+        off_the_runtime(move || Ok(history_git.meaning_of(reason, code)))
             .await
             .unwrap_or_else(|error| error)
     }
@@ -127,38 +125,6 @@ fn is_partial_clone(dir: &Path) -> Result<bool, TrunkError> {
     }
 
     Ok(partial_clone)
-}
-
-#[derive(Clone, Copy)]
-pub(crate) struct ReadCommand {
-    pub name: &'static str,
-    pub failed: Code,
-    pub timed_out: Code,
-}
-
-const DEADLINE: Duration = Duration::from_secs(10);
-
-impl ReadCommand {
-    /// Runs `git` to its end, whether or not it succeeds.
-    pub(crate) async fn run(self, git: UserGit) -> Result<Output, TrunkError> {
-        let failed = |error: std::io::Error| TrunkError::new(self.failed, error.to_string());
-
-        git.spawn()
-            .map_err(failed)?
-            .wait_bounded(DEADLINE)
-            .await
-            .map_err(|error| match error.kind() {
-                ErrorKind::TimedOut => TrunkError::new(
-                    self.timed_out,
-                    format!(
-                        "{} ran past {} seconds and was stopped.",
-                        self.name,
-                        DEADLINE.as_secs()
-                    ),
-                ),
-                _ => failed(error),
-            })
-    }
 }
 
 #[cfg(test)]

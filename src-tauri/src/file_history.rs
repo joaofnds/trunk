@@ -13,8 +13,8 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::git_path::display_git_path;
 use trunk_git::history_start::HistoryStart;
 
-use crate::boundary::{Boundary, ReadCommand};
-use crate::user_git::UserGit;
+use crate::history_git::HistoryGit;
+use crate::user_git::{ReadCommand, UserGit};
 use log_records::parse_log;
 use page::Page;
 
@@ -53,8 +53,8 @@ struct NewestChanges<'a> {
 impl NewestChanges<'_> {
     async fn read(&self, dir: &Path) -> Result<Vec<FileChange>, TrunkError> {
         let path = trunk_git::git_path::git_path(&self.start.path)?;
-        let boundary = Boundary::reading(dir, self.start).await?;
-        let mut git = boundary.git();
+        let history_git = HistoryGit::reading(dir, self.start).await?;
+        let mut git = history_git.command();
         // A signature printed into the log, or a first commit shown without its change,
         // would break the records Trunk reads.
         git.args(["-c", "log.showSignature=false"])
@@ -74,14 +74,16 @@ impl NewestChanges<'_> {
             .arg("--")
             .arg(path);
 
-        parse_log(&run_log(git, &boundary).await?)
+        parse_log(&run_log(git, &history_git).await?)
     }
 }
 
-pub(crate) async fn run_log(git: UserGit, boundary: &Boundary) -> Result<Vec<u8>, TrunkError> {
+pub(crate) async fn run_log(git: UserGit, history_git: &HistoryGit) -> Result<Vec<u8>, TrunkError> {
     let output = LOG.run(git).await?;
     if !output.status.success() {
-        return Err(boundary.refusal_of(&output, Code::FileHistoryError).await);
+        return Err(history_git
+            .refusal_of(&output, Code::FileHistoryError)
+            .await);
     }
 
     Ok(output.stdout)

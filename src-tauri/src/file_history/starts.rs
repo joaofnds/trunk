@@ -10,7 +10,7 @@ use trunk_git::shown_file::starts::{at_head, commits_below, file_history_starts}
 use trunk_git::shown_file::{ShownFile, version_of};
 
 use super::{NewestChanges, run_log};
-use crate::boundary::Boundary;
+use crate::history_git::HistoryGit;
 use crate::shown_lines::refuse_git_dir;
 
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
@@ -128,14 +128,14 @@ async fn touched(
 ) -> Result<Vec<HistoryStart>, TrunkError> {
     let mut kept = Vec::new();
     for start in candidates {
-        let boundary = Boundary::reading(dir, &start).await?;
-        let mut git = boundary.git();
+        let history_git = HistoryGit::reading(dir, &start).await?;
+        let mut git = history_git.command();
         git.args(["-c", "log.showSignature=false"])
             .args(["log", "-1", "--format=%H"])
             .arg(start.commit.to_string())
             .arg("--")
             .arg(git_path(&start.path)?);
-        if !run_log(git, &boundary).await?.trim_ascii().is_empty() {
+        if !run_log(git, &history_git).await?.trim_ascii().is_empty() {
             kept.push(start);
         }
     }

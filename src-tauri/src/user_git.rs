@@ -7,11 +7,13 @@ use trunk_git::users_git;
 
 mod config;
 mod git_error;
+mod read_command;
 mod reserved_git;
 mod running;
 
 pub(crate) use config::UserConfig;
 pub use git_error::classify_git_error;
+pub(crate) use read_command::ReadCommand;
 pub(crate) use reserved_git::ReservedGit;
 pub(crate) use running::RunningGit;
 pub use trunk_git::users_git::refusal;

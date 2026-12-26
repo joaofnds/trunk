@@ -67,7 +67,7 @@ pairing in `git log --follow` compares stored blobs whatever textconv says, so
 file history leaves that flag off. In a partial clone a run passes
 `--no-lazy-fetch` and answers `not_downloaded` rather than fetch from the remote
 behind the user's back. A git too old for that flag answers `needs_newer_git`.
-`src-tauri/src/boundary.rs` holds these rules for all three runs.
+`src-tauri/src/history_git.rs` holds these rules for all three runs.
 
 ## What is remembered
 

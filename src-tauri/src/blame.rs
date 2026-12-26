@@ -11,9 +11,9 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
 
-use crate::boundary::{Boundary, ReadCommand};
+use crate::history_git::HistoryGit;
 use crate::off_the_runtime::off_the_runtime;
-use crate::user_git::refusal;
+use crate::user_git::{ReadCommand, refusal};
 
 pub(crate) mod line_credit;
 mod porcelain;
@@ -61,9 +61,9 @@ fn root_list(dir: &Path) -> Result<Option<PathBuf>, TrunkError> {
 
 pub(crate) async fn blame(dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
     let path = trunk_git::git_path::git_path(&query.start.path)?;
-    let boundary = Boundary::reading(dir, &query.start).await?;
+    let history_git = HistoryGit::reading(dir, &query.start).await?;
 
-    let output = run(dir, &boundary, query, path, query.ignore_lists).await?;
+    let output = run(dir, &history_git, query, path, query.ignore_lists).await?;
     if output.status.success() {
         let dir = dir.to_path_buf();
         return off_the_runtime(move || {
@@ -77,14 +77,14 @@ pub(crate) async fn blame(dir: &Path, query: &BlameQuery) -> Result<Blame, Trunk
 
     let reason = refusal(&output);
     let lists_refused = query.ignore_lists == IgnoreLists::Applied
-        && run(dir, &boundary, query, path, IgnoreLists::LeftOut)
+        && run(dir, &history_git, query, path, IgnoreLists::LeftOut)
             .await
             .is_ok_and(|output| output.status.success());
     if lists_refused {
         return Err(TrunkError::new(Code::BlameIgnoreList, reason));
     }
 
-    Err(boundary.refusal_of(&output, Code::BlameError).await)
+    Err(history_git.refusal_of(&output, Code::BlameError).await)
 }
 
 /// The commits a shallow clone holds without their parents, which git does not mark
@@ -103,12 +103,12 @@ fn shallow_edges(dir: &Path) -> Result<Vec<CommitId>, TrunkError> {
 
 async fn run(
     dir: &Path,
-    boundary: &Boundary,
+    history_git: &HistoryGit,
     query: &BlameQuery,
     path: &Path,
     ignore_lists: IgnoreLists,
 ) -> Result<std::process::Output, TrunkError> {
-    let mut git = boundary.git();
+    let mut git = history_git.command();
     // Without the markers a run cannot say an ignored commit moved its credit, and
     // without `--root` the first commit reads as the edge of history.
     git.args(["-c", "blame.markIgnoredLines=true"])

@@ -9,11 +9,11 @@ use trunk_git::error::TrunkError;
 use trunk_git::history_start::HistoryStart;
 use trunk_git::line_span::LineSpan;
 
-use crate::boundary::Boundary;
 use crate::file_history::page::Page;
 use crate::file_history::{
     CameFrom, Change, CommitFields, FORMAT, FileChange, read_fields, run_log,
 };
+use crate::history_git::HistoryGit;
 use patch::Patch;
 
 pub(crate) struct LineHistoryQuery {
@@ -29,8 +29,8 @@ pub(crate) async fn line_history(
     query: &LineHistoryQuery,
 ) -> Result<LineHistory, TrunkError> {
     let path = trunk_git::git_path::git_path(&query.start.path)?;
-    let boundary = Boundary::reading(dir, &query.start).await?;
-    let mut git = boundary.git();
+    let history_git = HistoryGit::reading(dir, &query.start).await?;
+    let mut git = history_git.command();
     // The user's config can print a signature into the log, drop the a/ and b/ from
     // paths, or strip the space that opens a blank line, and each breaks the records
     // Trunk reads. It can also turn off the rename detection the history follows.
@@ -46,7 +46,7 @@ pub(crate) async fn line_history(
     git.arg(range);
     git.arg(query.start.commit.to_string());
 
-    let output = run_log(git, &boundary).await?;
+    let output = run_log(git, &history_git).await?;
 
     let log = LineLog {
         path: &query.start.path,
