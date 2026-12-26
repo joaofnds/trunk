@@ -79,8 +79,8 @@ impl From<&BlameRun> for CommittedLines {
     fn from(run: &BlameRun) -> Self {
         Self {
             commit: run.commit,
-            source_path: run.source_path.clone(),
-            source_path_bytes: run.source_path_bytes.clone(),
+            source_path: run.source_path.text.clone(),
+            source_path_bytes: run.source_path.bytes.clone(),
             source_line: run.source_line,
             credit: run.credit,
             before: run.before.clone(),

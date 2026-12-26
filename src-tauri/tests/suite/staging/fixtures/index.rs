@@ -5,7 +5,7 @@ pub(crate) fn staged_rows(ctx: &TestContext) -> Vec<String> {
         .unwrap()
         .staged
         .into_iter()
-        .map(|file| file.path)
+        .map(|file| file.path.text)
         .collect()
 }
 

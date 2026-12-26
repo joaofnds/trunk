@@ -212,7 +212,7 @@ impl<'a> DiscardBatch<'a> {
 pub(super) fn submodules_stay(paths: &[impl AsRef<Path>]) -> TrunkError {
     let names: Vec<_> = paths
         .iter()
-        .map(|path| display_git_path(path.as_ref().as_os_str().as_encoded_bytes()).0)
+        .map(|path| display_git_path(path.as_ref().as_os_str().as_encoded_bytes()).text)
         .collect();
 
     TrunkError::new(

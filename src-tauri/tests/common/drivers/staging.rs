@@ -34,7 +34,7 @@ impl TestContext {
 
     pub(crate) fn discard_all(&self) -> Result<(), TrunkError> {
         let shown = self.get_status()?.unstaged;
-        let paths: Vec<&str> = shown.iter().map(|file| file.path.as_str()).collect();
+        let paths: Vec<&str> = shown.iter().map(|file| file.path.text.as_str()).collect();
         self.discard_all_of(&paths)
     }
 

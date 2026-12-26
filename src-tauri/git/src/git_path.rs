@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 use ts_rs::TS;
 
 use crate::error::{Code, TrunkError};
@@ -116,19 +116,55 @@ pub(crate) fn selected_paths(paths: &[impl AsRef<[u8]>]) -> Result<HashSet<&Path
     paths.iter().map(|p| git_path(p.as_ref())).collect()
 }
 
-#[must_use]
-pub fn display_git_path(bytes: &[u8]) -> (String, Option<Vec<u8>>) {
-    std::str::from_utf8(bytes).map_or_else(
-        |_| (bytes.escape_ascii().to_string(), Some(bytes.to_vec())),
-        |text| (text.to_owned(), None),
-    )
+/// A path as the window shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct ShownPath {
+    #[serde(rename = "path")]
+    pub text: String,
+    /// Set only when the shown path escapes some of its bytes.
+    #[serde(rename = "path_bytes", skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub bytes: Option<Vec<u8>>,
+}
+
+impl From<&str> for ShownPath {
+    fn from(path: &str) -> Self {
+        Self {
+            text: path.to_owned(),
+            bytes: None,
+        }
+    }
 }
 
 #[must_use]
-pub fn display_old_git_path(bytes: Option<&[u8]>) -> (Option<String>, Option<Vec<u8>>) {
+pub fn display_git_path(bytes: &[u8]) -> ShownPath {
+    std::str::from_utf8(bytes).map_or_else(
+        |_| ShownPath {
+            text: bytes.escape_ascii().to_string(),
+            bytes: Some(bytes.to_vec()),
+        },
+        ShownPath::from,
+    )
+}
+
+/// The path a file moved from, as the window shows it, and nothing where it did not move.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct ShownOldPath {
+    #[serde(rename = "old_path")]
+    pub text: Option<String>,
+    #[serde(rename = "old_path_bytes", skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub bytes: Option<Vec<u8>>,
+}
+
+#[must_use]
+pub fn display_old_git_path(bytes: Option<&[u8]>) -> ShownOldPath {
     bytes
         .map(display_git_path)
-        .map_or((None, None), |(label, raw)| (Some(label), raw))
+        .map_or_else(ShownOldPath::default, |path| ShownOldPath {
+            text: Some(path.text),
+            bytes: path.bytes,
+        })
 }
 
 #[cfg(test)]

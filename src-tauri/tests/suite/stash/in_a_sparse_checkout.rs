@@ -36,6 +36,6 @@ fn stash_apply_over_a_staged_file_does_not_show_the_left_out_file_as_deleted() {
     ctx.stash_apply(ctx.top_stash_oid()).unwrap();
 
     let unstaged = ctx.get_status().unwrap().unstaged;
-    let paths: Vec<_> = unstaged.into_iter().map(|file| file.path).collect();
+    let paths: Vec<_> = unstaged.into_iter().map(|file| file.path.text).collect();
     assert_eq!(paths, ["file.txt"]);
 }

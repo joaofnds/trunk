@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::git_path::display_git_path;
+use trunk_git::git_path::{ShownPath, display_git_path};
 
 use super::runs::{Blame, BlameCommit, BlameRun, Credit, FileAtCommit};
 use trunk_git::quoted_path::unquote;
@@ -48,7 +48,6 @@ pub(super) fn parse(output: &[u8]) -> Result<Blame, TrunkError> {
             count,
             commit: header.commit,
             source_path: file.path.clone(),
-            source_path_bytes: file.path_bytes.clone(),
             source_line: header.source_line,
             credit: fields.credit(),
             before: file.before.clone(),
@@ -92,8 +91,7 @@ impl Header {
 }
 
 struct File {
-    path: String,
-    path_bytes: Option<Vec<u8>>,
+    path: ShownPath,
     before: Option<FileAtCommit>,
 }
 
@@ -162,18 +160,14 @@ impl<'a> Fields<'a> {
             return Ok(None);
         };
 
-        let (path, path_bytes) = display_git_path(&unquote(name).map_err(malformed)?);
+        let path = display_git_path(&unquote(name).map_err(malformed)?);
         let before = self
             .0
             .get(&b"previous"[..])
             .map(|field| previous(field))
             .transpose()?;
 
-        Ok(Some(File {
-            path,
-            path_bytes,
-            before,
-        }))
+        Ok(Some(File { path, before }))
     }
 
     fn credit(&self) -> Credit {
@@ -194,13 +188,9 @@ fn previous(field: &[u8]) -> Result<FileAtCommit, TrunkError> {
         .ok()
         .and_then(|id| id.parse().ok())
         .ok_or_else(|| malformed("a previous line names no commit"))?;
-    let (path, path_bytes) = display_git_path(&unquote(path).map_err(malformed)?);
+    let path = display_git_path(&unquote(path).map_err(malformed)?);
 
-    Ok(FileAtCommit {
-        commit,
-        path,
-        path_bytes,
-    })
+    Ok(FileAtCommit { commit, path })
 }
 
 fn split_at_space(line: &[u8]) -> (&[u8], Option<&[u8]>) {

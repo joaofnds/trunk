@@ -3,6 +3,7 @@ use crate::file_diff::side_content::SideContent;
 use crate::file_diff::{DiffHunk, DiffLine, FileDiff};
 use crate::word_spans::LinePairing;
 use trunk_git::diff::Origin;
+use trunk_git::git_path::ShownOldPath;
 use trunk_git::status::Change;
 
 pub(super) fn deleted(lineno: u32, content: &str) -> DiffLine {
@@ -38,10 +39,8 @@ pub(super) fn highlighted<const HUNKS: usize>(
     side: SideContent,
 ) -> Vec<DiffLine> {
     let mut file = FileDiff {
-        path: path.to_owned(),
-        path_bytes: None,
-        old_path: None,
-        old_path_bytes: None,
+        path: path.into(),
+        old_path: ShownOldPath::default(),
         status: Some(Change::Modified),
         untracked: false,
         is_binary: false,

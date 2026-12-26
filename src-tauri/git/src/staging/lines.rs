@@ -204,7 +204,7 @@ fn only_whole(file_path: &[u8], why: &str) -> TrunkError {
         Code::OnlyWhole,
         format!(
             "{} {why}, so its change cannot be taken in parts.",
-            display_git_path(file_path).0
+            display_git_path(file_path).text
         ),
     )
 }
@@ -223,7 +223,7 @@ pub(super) fn stale_hunk(file_path: &[u8]) -> TrunkError {
         Code::StaleHunk,
         format!(
             "{} changed since its diff was shown",
-            display_git_path(file_path).0
+            display_git_path(file_path).text
         ),
     )
 }

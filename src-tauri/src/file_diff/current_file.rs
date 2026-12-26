@@ -1,5 +1,6 @@
 mod cache;
 
+use trunk_git::git_path::ShownOldPath;
 use trunk_git::object_id::ObjectId;
 
 use super::highlighting::{MAX_SYNTAX_PARSE_LINES, enrich_file_diff};
@@ -24,10 +25,8 @@ fn working_tree_id(repo: &git2::Repository, file_path: &str, bytes: &[u8]) -> Op
 
 fn binary_current_file_diff(file_path: &str, size: u64) -> FileDiff {
     FileDiff {
-        path: file_path.to_string(),
-        path_bytes: None,
-        old_path: None,
-        old_path_bytes: None,
+        path: file_path.into(),
+        old_path: ShownOldPath::default(),
         status: None,
         untracked: false,
         is_binary: true,
@@ -49,10 +48,8 @@ pub(super) fn build_current_file_diff(
     let can_highlight = hunk.new_lines <= MAX_SYNTAX_PARSE_LINES
         && syntax::FileName::of(file_path).has_highlighter();
     let mut file = FileDiff {
-        path: file_path.to_string(),
-        path_bytes: None,
-        old_path: None,
-        old_path_bytes: None,
+        path: file_path.into(),
+        old_path: ShownOldPath::default(),
         status: None,
         untracked: false,
         is_binary: false,

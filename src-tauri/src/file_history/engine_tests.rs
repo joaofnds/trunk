@@ -202,7 +202,11 @@ async fn a_rename_is_its_own_event_and_the_history_goes_on_under_the_old_name() 
             ("Mia", "Retry", &Change::Added),
         ]
     );
-    let paths: Vec<&str> = history.changes.iter().map(|c| c.path.as_str()).collect();
+    let paths: Vec<&str> = history
+        .changes
+        .iter()
+        .map(|c| c.path.text.as_str())
+        .collect();
     assert_eq!(paths, ["backoff.ts", "retry.ts"]);
 }
 

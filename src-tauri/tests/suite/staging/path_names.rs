@@ -180,19 +180,19 @@ fn a_byte_named_index_entry_and_its_utf8_lookalike_keep_separate_status_and_acti
         status
             .staged
             .iter()
-            .any(|f| f.path == label && f.path_bytes.as_deref() == Some(raw))
+            .any(|f| f.path.text == label && f.path.bytes.as_deref() == Some(raw))
     );
     assert!(
         status
             .staged
             .iter()
-            .any(|f| f.path == label && f.path_bytes.is_none())
+            .any(|f| f.path.text == label && f.path.bytes.is_none())
     );
     assert!(
         status
             .unstaged
             .iter()
-            .any(|f| f.path == label && f.path_bytes.as_deref() == Some(raw))
+            .any(|f| f.path.text == label && f.path.bytes.as_deref() == Some(raw))
     );
     #[cfg(target_os = "macos")]
     {
@@ -232,19 +232,19 @@ fn status_and_file_actions_distinguish_git_bytes_from_their_display_spelling() {
     let escaped = status
         .unstaged
         .iter()
-        .find(|f| f.path_bytes.as_deref() == Some(raw))
+        .find(|f| f.path.bytes.as_deref() == Some(raw))
         .unwrap();
-    assert_eq!(escaped.path, r"name-\xff");
+    assert_eq!(escaped.path.text, r"name-\xff");
     assert!(
         status
             .unstaged
             .iter()
-            .any(|f| f.path == escaped.path && f.path_bytes.is_none())
+            .any(|f| f.path.text == escaped.path.text && f.path.bytes.is_none())
     );
     staging::stage_paths(&ctx.repo(), &[raw], git_process::on_path).unwrap();
     let status = ctx.get_status().unwrap();
     assert_eq!(status.staged.len(), 1);
-    assert_eq!(status.staged[0].path_bytes.as_deref(), Some(raw));
+    assert_eq!(status.staged[0].path.bytes.as_deref(), Some(raw));
     assert_eq!(status.unstaged.len(), 1);
     std::fs::write(file(raw), "changed").unwrap();
     staging::discard_paths(&ctx.repo(), &[raw]).unwrap();

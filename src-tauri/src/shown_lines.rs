@@ -61,7 +61,7 @@ impl ShownLines {
                 Code::VersionChanged,
                 format!(
                     "{} changed since the view drew it.",
-                    display_git_path(self.path.as_bytes()).0
+                    display_git_path(self.path.as_bytes()).text
                 ),
             ));
         }
@@ -80,7 +80,7 @@ pub(crate) fn refuse_git_dir(path: &GitPath) -> Result<(), TrunkError> {
             Code::InvalidPath,
             format!(
                 "{} is inside Git's own directory.",
-                display_git_path(path.as_bytes()).0
+                display_git_path(path.as_bytes()).text
             ),
         ));
     }

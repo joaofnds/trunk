@@ -78,8 +78,8 @@ impl Entry {
             + self.bytes.capacity()
             + size_of::<FileDiff>()
             + 2 * size_of::<usize>()
-            + file.path.capacity()
-            + file.old_path.as_ref().map_or(0, String::capacity)
+            + file.path.text.capacity()
+            + file.old_path.text.as_ref().map_or(0, String::capacity)
             + file.hunks.capacity() * size_of::<DiffHunk>()
             + file.hunks.iter().map(hunk_bytes).sum::<usize>()
     }

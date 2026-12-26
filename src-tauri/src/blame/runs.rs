@@ -3,6 +3,7 @@ use std::ops::RangeInclusive;
 
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
+use trunk_git::git_path::ShownPath;
 use ts_rs::TS;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -27,8 +28,7 @@ pub(crate) struct BlameRun {
     pub line: u32,
     pub count: u32,
     pub commit: CommitId,
-    pub source_path: String,
-    pub source_path_bytes: Option<Vec<u8>>,
+    pub source_path: ShownPath,
     pub source_line: u32,
     pub credit: Credit,
     /// The file as it stood in the parent the run's commit changed it from, or none
@@ -57,10 +57,8 @@ impl BlameRun {
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct FileAtCommit {
     pub commit: CommitId,
-    pub path: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub path_bytes: Option<Vec<u8>>,
+    #[serde(flatten)]
+    pub path: ShownPath,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq, TS)]

@@ -68,7 +68,7 @@ pub fn file_version(
 
     let blob = repo.find_blob(id.oid())?;
     // Only the lines are taken, and `file` keeps the ids its diff read.
-    file.hunks = build_current_file_diff(&file.path, blob.content().to_vec(), None).hunks;
+    file.hunks = build_current_file_diff(&file.path.text, blob.content().to_vec(), None).hunks;
 
     Ok(Some(file))
 }

@@ -34,7 +34,7 @@ pub(super) fn refuse_lines(repo: &Repository, file_path: &[u8]) -> Result<(), Tr
             Code::ConvertedByGit,
             format!(
                 "Git converts {} on its way into a commit, so its lines cannot be staged or discarded on their own.",
-                display_git_path(file_path).0
+                display_git_path(file_path).text
             ),
         ));
     }

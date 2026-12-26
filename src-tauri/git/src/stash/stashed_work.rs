@@ -72,7 +72,7 @@ impl<'r> StashedWork<'r> {
             }
 
             if tree_entry::is_taken(head, path)? {
-                blocked.push(display_git_path(&entry.path).0);
+                blocked.push(display_git_path(&entry.path).text);
             } else {
                 restored.files.add(entry)?;
                 restored.untracked.push(path.to_owned());

@@ -166,7 +166,7 @@ async fn a_line_moved_from_another_file_names_that_file_where_copies_are_detecte
     let blame = blame_detecting(dir.path(), "retry.ts", 2..=4, detection).await;
 
     assert_eq!(authors(&blame), [(2, 3, "Mia")]);
-    assert_eq!(blame.runs[0].source_path, "backoff.ts");
+    assert_eq!(blame.runs[0].source_path.text, "backoff.ts");
 }
 
 #[tokio::test]
@@ -253,7 +253,7 @@ async fn a_line_older_than_a_rename_names_the_path_it_stood_at() {
     let blame = blame_at_head(dir.path(), "backoff.ts", 1..=1).await;
 
     assert_eq!(authors(&blame), [(1, 1, "Mia")]);
-    assert_eq!(blame.runs[0].source_path, "retry.ts");
+    assert_eq!(blame.runs[0].source_path.text, "retry.ts");
 }
 
 #[tokio::test]
@@ -279,8 +279,7 @@ async fn a_line_names_the_file_as_it_stood_before_the_commit_that_changed_it() {
         blame.runs[0].before,
         Some(FileAtCommit {
             commit: first.into(),
-            path: "retry.ts".to_owned(),
-            path_bytes: None,
+            path: "retry.ts".into(),
         })
     );
 }
@@ -306,7 +305,7 @@ async fn a_line_changed_in_a_rename_names_the_old_path_before_it() {
 
     let blame = blame_at_head(dir.path(), "backoff.ts", 6..=6).await;
 
-    assert_eq!(blame.runs[0].before.as_ref().unwrap().path, "retry.ts");
+    assert_eq!(blame.runs[0].before.as_ref().unwrap().path.text, "retry.ts");
 }
 
 #[tokio::test]

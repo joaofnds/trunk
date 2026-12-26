@@ -53,7 +53,7 @@ fn stage_file_moves_to_staged() {
         "expected staged to be non-empty after staging"
     );
     assert!(
-        status.staged.iter().any(|f| f.path == "README.md"),
+        status.staged.iter().any(|f| f.path.text == "README.md"),
         "expected README.md in staged list"
     );
 }
@@ -72,11 +72,14 @@ fn stage_file_handles_deleted_file() {
 
     let status = ctx.get_status().expect("get_status failed");
     assert!(
-        status.staged.iter().any(|f| f.path == "to_delete.txt"),
+        status.staged.iter().any(|f| f.path.text == "to_delete.txt"),
         "expected to_delete.txt in staged list (deletion staged)"
     );
     assert!(
-        !status.unstaged.iter().any(|f| f.path == "to_delete.txt"),
+        !status
+            .unstaged
+            .iter()
+            .any(|f| f.path.text == "to_delete.txt"),
         "expected to_delete.txt NOT in unstaged list after staging deletion"
     );
 }
@@ -118,7 +121,7 @@ fn stage_all_keeps_a_file_a_sparse_checkout_leaves_out() {
     ctx.stage_all().unwrap();
 
     let staged = ctx.get_status().unwrap().staged;
-    let paths: Vec<_> = staged.into_iter().map(|file| file.path).collect();
+    let paths: Vec<_> = staged.into_iter().map(|file| file.path.text).collect();
     assert_eq!(paths, ["kept.txt"]);
 }
 
@@ -130,7 +133,11 @@ fn stage_all_leaves_a_conflicted_file_unresolved() {
     ctx.stage_all().unwrap();
 
     let status = ctx.get_status().unwrap();
-    let conflicted: Vec<_> = status.conflicted.iter().map(|f| f.path.as_str()).collect();
+    let conflicted: Vec<_> = status
+        .conflicted
+        .iter()
+        .map(|f| f.path.text.as_str())
+        .collect();
     assert_eq!(conflicted, ["file.txt"]);
     assert_eq!(staged_rows(&ctx), ["notes.txt"]);
 }
@@ -172,11 +179,17 @@ fn stage_files_handles_mix_of_new_and_modified() {
     let status = ctx.get_status().expect("get_status failed");
     assert_eq!(status.staged.len(), 2, "expected 2 staged files");
     assert!(
-        status.staged.iter().any(|f| f.path == "dir/existing.txt"),
+        status
+            .staged
+            .iter()
+            .any(|f| f.path.text == "dir/existing.txt"),
         "expected dir/existing.txt in staged"
     );
     assert!(
-        status.staged.iter().any(|f| f.path == "dir/new_file.txt"),
+        status
+            .staged
+            .iter()
+            .any(|f| f.path.text == "dir/new_file.txt"),
         "expected dir/new_file.txt in staged"
     );
 }
@@ -201,7 +214,7 @@ fn stage_files_handles_deleted_file() {
         status
             .staged
             .iter()
-            .any(|f| f.path == "dir/to_delete.txt" && matches!(f.status, Change::Deleted)),
+            .any(|f| f.path.text == "dir/to_delete.txt" && matches!(f.status, Change::Deleted)),
         "expected dir/to_delete.txt staged as deleted"
     );
 }

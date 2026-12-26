@@ -7,10 +7,14 @@ impl TestContext {
         let status = trunk_lib::commands::staging::WorkingTreeStatus::read(&self.repo())
             .expect("reading the status failed");
         assert!(
-            status.staged.iter().any(|f| f.path == file),
+            status.staged.iter().any(|f| f.path.text == file),
             "expected '{}' to be staged, but staged files are: {:?}",
             file,
-            status.staged.iter().map(|f| &f.path).collect::<Vec<_>>()
+            status
+                .staged
+                .iter()
+                .map(|f| &f.path.text)
+                .collect::<Vec<_>>()
         );
     }
 
@@ -18,10 +22,14 @@ impl TestContext {
         let status = trunk_lib::commands::staging::WorkingTreeStatus::read(&self.repo())
             .expect("reading the status failed");
         assert!(
-            status.unstaged.iter().any(|f| f.path == file),
+            status.unstaged.iter().any(|f| f.path.text == file),
             "expected '{}' to be unstaged, but unstaged files are: {:?}",
             file,
-            status.unstaged.iter().map(|f| &f.path).collect::<Vec<_>>()
+            status
+                .unstaged
+                .iter()
+                .map(|f| &f.path.text)
+                .collect::<Vec<_>>()
         );
     }
 
@@ -31,12 +39,20 @@ impl TestContext {
         assert!(
             status.staged.is_empty(),
             "expected no staged files, got: {:?}",
-            status.staged.iter().map(|f| &f.path).collect::<Vec<_>>()
+            status
+                .staged
+                .iter()
+                .map(|f| &f.path.text)
+                .collect::<Vec<_>>()
         );
         assert!(
             status.unstaged.is_empty(),
             "expected no unstaged files, got: {:?}",
-            status.unstaged.iter().map(|f| &f.path).collect::<Vec<_>>()
+            status
+                .unstaged
+                .iter()
+                .map(|f| &f.path.text)
+                .collect::<Vec<_>>()
         );
         assert!(
             status.conflicted.is_empty(),
@@ -44,7 +60,7 @@ impl TestContext {
             status
                 .conflicted
                 .iter()
-                .map(|f| &f.path)
+                .map(|f| &f.path.text)
                 .collect::<Vec<_>>()
         );
     }

@@ -83,19 +83,19 @@ export type FetchOutcome = "changed" | "unchanged" | "skipped_fresh" | "skipped_
 
 export type FetchReport = { readonly outcome: FetchOutcome, readonly remotes: ReadonlyArray<RemoteFetchOutcome>, readonly graph_error: ErrorCode | null, readonly graph_rebuilds: number, };
 
-export type FileAtCommit = { readonly commit: CommitId, readonly path: string, readonly path_bytes?: ReadonlyArray<number>, };
-
-export type FileChange = { readonly commit: CommitId, readonly parents: ReadonlyArray<CommitId>, readonly summary: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, 
+export type FileAtCommit = { readonly commit: CommitId, readonly path: string, 
 /**
- * The file's path after the change, or the path a deletion removed.
+ * Set only when the shown path escapes some of its bytes.
  */
-readonly path: string, readonly path_bytes?: ReadonlyArray<number>, } & ({ readonly "kind": "added" } | { readonly "kind": "edited" } | { readonly "kind": "mode_changed" } | { readonly "kind": "deleted" } | { readonly "kind": "renamed" } & CameFrom | { readonly "kind": "copied" } & CameFrom | { readonly "kind": "type_changed" });
+readonly path_bytes?: ReadonlyArray<number>, };
 
-export type FileDiff = { readonly path: string, readonly old_path: string | null, 
+export type FileChange = { readonly commit: CommitId, readonly parents: ReadonlyArray<CommitId>, readonly summary: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, readonly path: string, 
 /**
- * Set only when a displayed name needs byte escapes.
+ * Set only when the shown path escapes some of its bytes.
  */
-readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, 
+readonly path_bytes?: ReadonlyArray<number>, } & ({ readonly "kind": "added" } | { readonly "kind": "edited" } | { readonly "kind": "mode_changed" } | { readonly "kind": "deleted" } | { readonly "kind": "renamed" } & CameFrom | { readonly "kind": "copied" } & CameFrom | { readonly "kind": "type_changed" });
+
+export type FileDiff = { 
 /**
  * `None` for a file shown whole, which shows no change.
  */
@@ -107,7 +107,11 @@ readonly old_size: number | null, readonly new_size: number | null,
 /**
  * `None` where the size is, and on a working-tree side git has not hashed.
  */
-readonly old_id: ObjectId | null, readonly new_id: ObjectId | null, readonly hunks: ReadonlyArray<DiffHunk>, };
+readonly old_id: ObjectId | null, readonly new_id: ObjectId | null, readonly hunks: ReadonlyArray<DiffHunk>, readonly path: string, 
+/**
+ * Set only when the shown path escapes some of its bytes.
+ */
+readonly path_bytes?: ReadonlyArray<number>, readonly old_path: string | null, readonly old_path_bytes?: ReadonlyArray<number>, };
 
 export type FileHistory = { readonly changes: ReadonlyArray<FileChange>, readonly more: boolean, };
 
@@ -115,14 +119,22 @@ export type FileLabelStyle = "filename-first" | "full-path";
 
 export type FileLines = { readonly file_path: string, readonly source: Source, readonly side: Side, readonly start_line: number, readonly end_line: number, };
 
-export type FileStart = { readonly commit: CommitId, readonly path: string, readonly path_bytes?: ReadonlyArray<number>, 
+export type FileStart = { readonly commit: CommitId, 
 /**
  * The newest change below a commit that left the file alone, and none where the
  * side shows no commit's file.
  */
-readonly change: CommitId | null, };
+readonly change: CommitId | null, readonly path: string, 
+/**
+ * Set only when the shown path escapes some of its bytes.
+ */
+readonly path_bytes?: ReadonlyArray<number>, };
 
-export type FileStatus = { readonly path: string, readonly old_path: string | null, readonly path_bytes?: ReadonlyArray<number>, readonly old_path_bytes?: ReadonlyArray<number>, readonly status: Change, };
+export type FileStatus = { readonly status: Change, readonly path: string, 
+/**
+ * Set only when the shown path escapes some of its bytes.
+ */
+readonly path_bytes?: ReadonlyArray<number>, readonly old_path: string | null, readonly old_path_bytes?: ReadonlyArray<number>, };
 
 export type FolderThere = { readonly "kind": "listed", readonly name: string, readonly path: string, readonly repository: boolean, readonly entries: ReadonlyArray<EntryThere>, readonly dropped: number, } | NotAnswered;
 
@@ -183,11 +195,11 @@ export type LineChange = {
  * None for a merge that changed the lines while joining its parents, and for a
  * binary version, since git prints no lines for either.
  */
-readonly lines: FollowedLines | null, readonly commit: CommitId, readonly parents: ReadonlyArray<CommitId>, readonly summary: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, 
+readonly lines: FollowedLines | null, readonly commit: CommitId, readonly parents: ReadonlyArray<CommitId>, readonly summary: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, readonly path: string, 
 /**
- * The file's path after the change, or the path a deletion removed.
+ * Set only when the shown path escapes some of its bytes.
  */
-readonly path: string, readonly path_bytes?: ReadonlyArray<number>, } & ({ readonly "kind": "added" } | { readonly "kind": "edited" } | { readonly "kind": "mode_changed" } | { readonly "kind": "deleted" } | { readonly "kind": "renamed" } & CameFrom | { readonly "kind": "copied" } & CameFrom | { readonly "kind": "type_changed" });
+readonly path_bytes?: ReadonlyArray<number>, } & ({ readonly "kind": "added" } | { readonly "kind": "edited" } | { readonly "kind": "mode_changed" } | { readonly "kind": "deleted" } | { readonly "kind": "renamed" } & CameFrom | { readonly "kind": "copied" } & CameFrom | { readonly "kind": "type_changed" });
 
 export type LineCredits = { readonly "status": "credited", readonly runs: ReadonlyArray<CreditRun>, readonly commits: { readonly [key in CommitId]: BlameCommit }, } | { readonly "status": "refused", readonly reason: OriginRefusal, };
 

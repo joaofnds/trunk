@@ -130,7 +130,6 @@ impl FileChange {
         change: Change,
     ) -> Result<Self, TrunkError> {
         let text = |field: &[u8]| String::from_utf8_lossy(field).into_owned();
-        let (path, path_bytes) = display_git_path(path);
 
         Ok(Self {
             commit: commit_id(commit)?,
@@ -146,8 +145,7 @@ impl FileChange {
             committer_name: text(committer_name),
             committer_email: text(committer_email),
             committer_timestamp: timestamp(committer_time)?,
-            path,
-            path_bytes,
+            path: display_git_path(path),
             change,
         })
     }

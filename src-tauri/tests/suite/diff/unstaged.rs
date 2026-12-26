@@ -55,7 +55,7 @@ fn a_file_replaced_by_a_folder_shows_its_own_removal() {
     let file = ctx.diff_unstaged("config").unwrap();
 
     assert_eq!(
-        (file.path.as_str(), file.status),
+        (file.path.text.as_str(), file.status),
         ("config", Some(Change::Deleted))
     );
 }
@@ -75,7 +75,7 @@ fn untracked_file_shows_content_in_unstaged_diff() {
 
     let file = ctx.diff_unstaged("new_file.txt").unwrap();
 
-    assert_eq!(file.path, "new_file.txt");
+    assert_eq!(file.path.text, "new_file.txt");
     assert_eq!(file.hunks[0].lines.len(), 3);
 }
 
@@ -113,6 +113,6 @@ fn untracked_file_in_subdirectory_shows_in_unstaged_diff() {
 
     let file = ctx.diff_unstaged("docs/notes.md").unwrap();
 
-    assert_eq!(file.path, "docs/notes.md");
+    assert_eq!(file.path.text, "docs/notes.md");
     assert_eq!(file.hunks[0].lines.len(), 2);
 }

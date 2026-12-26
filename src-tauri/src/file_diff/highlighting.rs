@@ -28,7 +28,7 @@ pub fn enrich_file_diff(file: &mut FileDiff, side: &SideContent) {
     let old = side.old.as_deref().map(String::from_utf8_lossy);
     let new = side.new.as_deref().map(String::from_utf8_lossy);
     let sources = Sources { old, new };
-    let lines = sources.highlight(&file.hunks, FileName::of(&file.path));
+    let lines = sources.highlight(&file.hunks, FileName::of(&file.path.text));
 
     for hunk in &mut file.hunks {
         let word_diff = budget.spend(|deadline| compute_word_spans_for_hunk(&hunk.lines, deadline));

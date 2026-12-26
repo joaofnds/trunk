@@ -85,8 +85,8 @@ fn the_staging_list_names_a_staged_rename_with_an_edit_renamed() {
         .iter()
         .map(|file| {
             (
-                file.path.as_str(),
-                file.old_path.as_deref(),
+                file.path.text.as_str(),
+                file.old_path.text.as_deref(),
                 matches!(file.status, Change::Renamed),
             )
         })

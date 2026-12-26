@@ -102,7 +102,7 @@ fn renamed_file_diff_shows_only_the_changed_line() {
         .expect("diff_commit_file failed");
 
     assert_eq!(file.status, Some(Change::Renamed));
-    assert_eq!(file.old_path.as_deref(), Some("util.ts"));
+    assert_eq!(file.old_path.text.as_deref(), Some("util.ts"));
 
     let changed: Vec<&str> = file
         .hunks
@@ -164,7 +164,7 @@ fn a_version_of_a_file_renamed_without_an_edit_shows_the_whole_file() {
         .expect("file_version failed");
 
     assert_eq!(version.status, Some(Change::Renamed));
-    assert_eq!(version.old_path.as_deref(), Some("util.ts"));
+    assert_eq!(version.old_path.text.as_deref(), Some("util.ts"));
     let lines: Vec<_> = version.hunks.iter().flat_map(|h| &h.lines).collect();
     assert_eq!(lines.len(), 20, "every line of the file the commit left");
     assert!(
@@ -270,7 +270,7 @@ fn comparing_a_renamed_file_diffs_only_the_changed_line() {
         .expect("diff_compare_file failed");
 
     assert_eq!(file.status, Some(Change::Renamed));
-    assert_eq!(file.old_path.as_deref(), Some("util.ts"));
+    assert_eq!(file.old_path.text.as_deref(), Some("util.ts"));
 
     let changed = file
         .hunks

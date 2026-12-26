@@ -9,6 +9,7 @@ mod working_tree;
 
 use serde::{Deserialize, Serialize};
 use trunk_git::diff::Origin;
+use trunk_git::git_path::{ShownOldPath, ShownPath};
 use trunk_git::object_id::ObjectId;
 use trunk_git::status::Change;
 use ts_rs::TS;
@@ -50,15 +51,10 @@ pub struct DiffHunk {
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub struct FileDiff {
-    pub path: String,
-    pub old_path: Option<String>,
-    /// Set only when a displayed name needs byte escapes.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub path_bytes: Option<Vec<u8>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub old_path_bytes: Option<Vec<u8>>,
+    #[serde(flatten)]
+    pub path: ShownPath,
+    #[serde(flatten)]
+    pub old_path: ShownOldPath,
     /// `None` for a file shown whole, which shows no change.
     pub status: Option<Change>,
     pub untracked: bool,

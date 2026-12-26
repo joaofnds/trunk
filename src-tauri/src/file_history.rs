@@ -10,7 +10,7 @@ use ts_rs::TS;
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::git_path::display_git_path;
+use trunk_git::git_path::{ShownPath, display_git_path};
 use trunk_git::history_start::HistoryStart;
 
 use crate::history_git::HistoryGit;
@@ -113,10 +113,8 @@ pub(crate) struct FileChange {
     pub committer_email: String,
     pub committer_timestamp: i64,
     /// The file's path after the change, or the path a deletion removed.
-    pub path: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub path_bytes: Option<Vec<u8>>,
+    #[serde(flatten)]
+    pub path: ShownPath,
     #[serde(flatten)]
     pub change: Change,
 }
@@ -145,11 +143,11 @@ pub(crate) struct CameFrom {
 impl CameFrom {
     #[must_use]
     pub(crate) fn path(old: &[u8], edited: bool) -> Self {
-        let (old_path, old_path_bytes) = display_git_path(old);
+        let old = display_git_path(old);
 
         Self {
-            old_path,
-            old_path_bytes,
+            old_path: old.text,
+            old_path_bytes: old.bytes,
             edited,
         }
     }

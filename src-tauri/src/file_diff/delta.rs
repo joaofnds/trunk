@@ -14,15 +14,10 @@ use crate::word_spans::LinePairing;
 fn file_diff_of(delta: &git2::DiffDelta<'_>, repo: &git2::Repository) -> FileDiff {
     let (old, new) = (delta.old_file(), delta.new_file());
     let (before, after) = (old.path_bytes(), new.path_bytes());
-    let (path, path_bytes) = display_git_path(after.or(before).unwrap_or_default());
-    let (old_path, old_path_bytes) =
-        display_old_git_path(before.filter(|before| Some(*before) != after));
 
     FileDiff {
-        path,
-        path_bytes,
-        old_path,
-        old_path_bytes,
+        path: display_git_path(after.or(before).unwrap_or_default()),
+        old_path: display_old_git_path(before.filter(|before| Some(*before) != after)),
         status: Change::of(delta.status()),
         untracked: delta.status() == git2::Delta::Untracked,
         is_binary: old.is_binary() || new.is_binary(),
@@ -132,7 +127,7 @@ fn entry_before_highlighting(
     };
 
     let hunks = trunk_git::diff::hunks_of(&patch)?;
-    let sides = highlighting_sources(repo, &file.path, &hunks, &delta, source);
+    let sides = highlighting_sources(repo, &file.path.text, &hunks, &delta, source);
     file.hunks = hunks
         .into_iter()
         .map(|hunk| diff_hunk_of(hunk, source))

@@ -133,7 +133,7 @@ fn paths(history: &LineHistory) -> Vec<&str> {
     history
         .changes
         .iter()
-        .map(|change| change.file.path.as_str())
+        .map(|change| change.file.path.text.as_str())
         .collect()
 }
 

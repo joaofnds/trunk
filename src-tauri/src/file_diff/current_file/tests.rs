@@ -56,7 +56,7 @@ fn different_paths_with_identical_bytes_build_separate_current_sources() {
     let text = cache.current_file_diff(&repo, "notes.nolang").unwrap();
     let rust_again = cache.current_file_diff(&repo, "main.rs").unwrap();
 
-    assert_eq!(text.path, "notes.nolang");
+    assert_eq!(text.path.text, "notes.nolang");
     assert_eq!(
         text.hunks[0].lines[0].spans,
         [] as [crate::syntax::MergedSpan; 0]
@@ -291,7 +291,7 @@ fn reads_a_nested_tracked_file_at_its_full_path() {
         .current_file_diff(&repo, "nested/notes.txt")
         .unwrap();
 
-    assert_eq!(fd.path, "nested/notes.txt");
+    assert_eq!(fd.path.text, "nested/notes.txt");
     assert_eq!(contents(&fd), vec!["one\n", "two\n"]);
 }
 

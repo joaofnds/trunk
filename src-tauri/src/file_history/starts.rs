@@ -4,7 +4,7 @@ use ts_rs::TS;
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::git_path::{GitPath, display_git_path};
+use trunk_git::git_path::{GitPath, ShownPath, display_git_path};
 use trunk_git::history_start::HistoryStart;
 use trunk_git::shown_file::starts::{at_head, commits_below, file_history_starts};
 use trunk_git::shown_file::{ShownFile, version_of};
@@ -16,10 +16,8 @@ use crate::shown_lines::refuse_git_dir;
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct FileStart {
     pub commit: CommitId,
-    pub path: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub path_bytes: Option<Vec<u8>>,
+    #[serde(flatten)]
+    pub path: ShownPath,
     /// The newest change below a commit that left the file alone, and none where the
     /// side shows no commit's file.
     pub change: Option<CommitId>,
@@ -144,12 +142,9 @@ async fn touched(
 }
 
 fn file_start(start: HistoryStart, change: Option<CommitId>) -> FileStart {
-    let (path, path_bytes) = display_git_path(start.path.as_bytes());
-
     FileStart {
         commit: start.commit,
-        path,
-        path_bytes,
+        path: display_git_path(start.path.as_bytes()),
         change,
     }
 }

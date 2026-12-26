@@ -37,8 +37,7 @@ fn a_change_carries_the_commit_and_its_author_and_committer_as_git_printed_them(
             committer_name: "Ci".to_owned(),
             committer_email: "ci@example.invalid".to_owned(),
             committer_timestamp: 300,
-            path: "retry.ts".to_owned(),
-            path_bytes: None,
+            path: "retry.ts".into(),
             change: Change::Edited,
         }]
     );
@@ -53,7 +52,7 @@ fn a_copy_names_the_file_it_began_as() {
 
     let changes = parse_log(&output).unwrap();
 
-    assert_eq!(changes[0].path, "backoff.ts");
+    assert_eq!(changes[0].path.text, "backoff.ts");
     assert_eq!(
         changes[0].change,
         Change::Copied(CameFrom {
@@ -82,8 +81,8 @@ fn a_path_that_is_not_utf8_keeps_its_bytes() {
 
     let changes = parse_log(&output).unwrap();
 
-    assert_eq!(changes[0].path, "caf\\xe9.ts");
-    assert_eq!(changes[0].path_bytes, Some(b"caf\xe9.ts".to_vec()));
+    assert_eq!(changes[0].path.text, "caf\\xe9.ts");
+    assert_eq!(changes[0].path.bytes, Some(b"caf\xe9.ts".to_vec()));
 }
 
 #[test]

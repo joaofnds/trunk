@@ -30,7 +30,11 @@ fn a_merge_that_changed_the_lines_while_joining_keeps_the_path_read_before_it() 
 
     let merge = &changes[1];
     assert_eq!(
-        (merge.file.path.as_str(), &merge.file.change, &merge.lines),
+        (
+            merge.file.path.text.as_str(),
+            &merge.file.change,
+            &merge.lines
+        ),
         ("old.ts", &Change::Edited, &None)
     );
 }

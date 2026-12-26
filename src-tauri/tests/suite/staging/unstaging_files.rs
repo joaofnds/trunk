@@ -22,7 +22,7 @@ fn unstage_file_moves_back_to_unstaged() {
     ctx.unstage_file("README.md").expect("unstage_file failed");
 
     let status = ctx.get_status().expect("get_status failed");
-    let readme_in_staged = status.staged.iter().any(|f| f.path == "README.md");
+    let readme_in_staged = status.staged.iter().any(|f| f.path.text == "README.md");
     assert!(
         !readme_in_staged,
         "expected README.md NOT in staged list after unstaging"
@@ -113,11 +113,11 @@ fn unstage_files_on_unborn_head() {
 
     let status = ctx.get_status().expect("get_status failed");
     assert!(
-        !status.staged.iter().any(|f| f.path == "a.txt"),
+        !status.staged.iter().any(|f| f.path.text == "a.txt"),
         "expected a.txt not in staged"
     );
     assert!(
-        !status.staged.iter().any(|f| f.path == "b.txt"),
+        !status.staged.iter().any(|f| f.path.text == "b.txt"),
         "expected b.txt not in staged"
     );
 }

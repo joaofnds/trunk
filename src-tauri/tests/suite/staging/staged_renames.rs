@@ -11,7 +11,7 @@ fn unstaging_a_hunk_of_a_staged_rename_reverts_the_rename_without_losing_the_fil
     let ctx = staged_rename_with_one_edit();
 
     let view = ctx.diff_staged("math-util.ts").expect("diff_staged failed");
-    assert_eq!(view.old_path.as_deref(), Some("util.ts"));
+    assert_eq!(view.old_path.text.as_deref(), Some("util.ts"));
     assert_eq!(view.hunks.len(), 1, "one edited line, so one hunk");
 
     ctx.unstage_hunk("math-util.ts", 0)
@@ -93,9 +93,9 @@ fn staged_file_list_pairs_a_staged_rename() {
     let status = ctx.get_status().expect("get_status failed");
 
     assert_eq!(status.staged.len(), 1, "the rename is one entry, not two");
-    assert_eq!(status.staged[0].path, "math-util.ts");
+    assert_eq!(status.staged[0].path.text, "math-util.ts");
     assert_eq!(
-        status.staged[0].old_path.as_deref(),
+        status.staged[0].old_path.text.as_deref(),
         Some("util.ts"),
         "the entry names the path it was renamed from"
     );
@@ -118,7 +118,7 @@ fn staged_rename_with_a_further_unstaged_edit_shows_the_current_path() {
 
     assert_eq!(status.unstaged.len(), 1);
     assert_eq!(
-        status.unstaged[0].path, "math-util.ts",
+        status.unstaged[0].path.text, "math-util.ts",
         "unstaged row should show the current path, not the pre-rename one"
     );
 }

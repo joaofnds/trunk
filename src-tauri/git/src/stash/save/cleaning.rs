@@ -51,7 +51,7 @@ impl<'a> Cleaning<'a> {
             match file.with_only_the_unstaged_edit(work, *edit)? {
                 Some(entry) => plan.restore(path, &entry)?,
                 None => {
-                    inseparable.insert(display_git_path(path.as_os_str().as_encoded_bytes()).0);
+                    inseparable.insert(display_git_path(path.as_os_str().as_encoded_bytes()).text);
                 }
             }
         }
@@ -68,7 +68,7 @@ impl<'a> Cleaning<'a> {
                     Code::Unsupported,
                     format!(
                         "Trunk cannot stash the submodule {}. Unstage it, then stash.",
-                        display_git_path(&head.path).0
+                        display_git_path(&head.path).text
                     ),
                 ));
             }

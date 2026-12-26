@@ -77,7 +77,7 @@ pub(super) fn add_path(index: &mut Index, path: &Path) -> Result<(), TrunkError>
                 Code::StageFailed,
                 format!(
                     "{} is a Git repository with no commits yet, so there is nothing in it to stage. Commit in it first, or add it to .gitignore.",
-                    display_git_path(path.as_os_str().as_encoded_bytes()).0
+                    display_git_path(path.as_os_str().as_encoded_bytes()).text
                 ),
             );
         }
@@ -95,7 +95,7 @@ pub(super) fn ensure_no_conflicts(index: &Index, paths: &HashSet<&Path>) -> Resu
                 Code::FileConflicted,
                 format!(
                     "{} now has a conflict. Resolve it from Conflicted files.",
-                    display_git_path(path.as_os_str().as_encoded_bytes()).0
+                    display_git_path(path.as_os_str().as_encoded_bytes()).text
                 ),
             ));
         }

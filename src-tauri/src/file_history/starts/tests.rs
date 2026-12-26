@@ -8,8 +8,7 @@ use trunk_git::test_repo::{
 fn file_start(commit: Oid, path: &str) -> FileStart {
     FileStart {
         commit: commit.into(),
-        path: path.to_owned(),
-        path_bytes: None,
+        path: path.into(),
         change: None,
     }
 }
@@ -129,8 +128,10 @@ async fn reads_a_staged_rename_from_a_path_that_is_not_utf8() {
         history_starts(dir.path(), ShownFile::Index, b"cafe.txt").await,
         [FileStart {
             commit: commit.into(),
-            path: "caf\\xe9.txt".to_owned(),
-            path_bytes: Some(b"caf\xe9.txt".to_vec()),
+            path: ShownPath {
+                text: "caf\\xe9.txt".to_owned(),
+                bytes: Some(b"caf\xe9.txt".to_vec()),
+            },
             change: None,
         }]
     );

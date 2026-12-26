@@ -38,8 +38,7 @@ fn run(line: u32, count: u32, oid: &str, source_line: u32) -> BlameRun {
         line,
         count,
         commit: oid.parse().unwrap(),
-        source_path: "retry.ts".to_owned(),
-        source_path_bytes: None,
+        source_path: "retry.ts".into(),
         source_line,
         credit: Credit::Changed,
         before: None,
@@ -103,8 +102,7 @@ fn a_run_names_the_file_as_it_stood_before_its_commit_changed_it() {
         blame.runs[0].before,
         Some(FileAtCommit {
             commit: MIA.parse().unwrap(),
-            path: "src/retry.ts".to_owned(),
-            path_bytes: None,
+            path: "src/retry.ts".into(),
         })
     );
 }
@@ -131,7 +129,7 @@ fn the_file_before_reads_back_as_the_name_git_holds() {
     let blame = parse(output.as_bytes()).unwrap();
 
     let before = blame.runs[0].before.as_ref().unwrap();
-    assert_eq!(before.path, "café \"x\".ts");
+    assert_eq!(before.path.text, "café \"x\".ts");
 }
 
 #[test]
@@ -143,8 +141,8 @@ fn a_quoted_path_reads_back_as_the_name_git_holds() {
 
     let blame = parse(output.as_bytes()).unwrap();
 
-    assert_eq!(blame.runs[0].source_path, "src/we ird\"\tcafé.ts");
-    assert_eq!(blame.runs[0].source_path_bytes, None);
+    assert_eq!(blame.runs[0].source_path.text, "src/we ird\"\tcafé.ts");
+    assert_eq!(blame.runs[0].source_path.bytes, None);
 }
 
 #[test]
@@ -156,9 +154,9 @@ fn a_path_that_is_not_utf8_keeps_its_bytes() {
 
     let blame = parse(output.as_bytes()).unwrap();
 
-    assert_eq!(blame.runs[0].source_path, "caf\\xe9.ts");
+    assert_eq!(blame.runs[0].source_path.text, "caf\\xe9.ts");
     assert_eq!(
-        blame.runs[0].source_path_bytes,
+        blame.runs[0].source_path.bytes,
         Some(b"caf\xe9.ts".to_vec())
     );
 }
