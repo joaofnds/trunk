@@ -2,7 +2,7 @@ use crate::anchor::Anchor;
 use crate::content_pin::{ContentPin, Selection};
 use trunk_git::commit_id::CommitId;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target {
     Diff {
         anchor: Anchor,

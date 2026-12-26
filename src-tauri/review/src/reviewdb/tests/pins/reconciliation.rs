@@ -3,9 +3,9 @@ use trunk_git::test_repo::git;
 
 use crate::repository_manifest::repository_manifest;
 use crate::reviewdb::tests::fixtures::anchored_threads::SWEEP_NOW;
-use crate::reviewdb::tests::fixtures::review_repo::ReviewRepo;
 use crate::reviewdb::{pins, stale};
 use crate::test_context::TestContext;
+use crate::test_review::ReviewRepo;
 
 mod when_a_pin_has_no_record {
     use super::*;

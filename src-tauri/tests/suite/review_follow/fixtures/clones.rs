@@ -1,61 +1,13 @@
 use trunk_git::commit_id::CommitId;
-use trunk_git::test_repo::{RemoteCommit, git};
+use trunk_git::test_repo::git;
 use trunk_review::reviewdb::Store;
 
 use crate::common::context::TestContext;
 use crate::review_follow::fixtures::comments::comment_on;
 
-pub(crate) const BASE: &str = "one\ntwo\nthree\n";
-
-pub(crate) const UPSTREAM: &str = "zero\none\ntwo\nthree\n";
-
-pub(crate) const LOCAL: &str = "one\ntwo\nthree\nfour\n";
-
 pub(crate) fn behind_upstream() -> TestContext {
     TestContext::builder()
-        .with_file("a.txt", BASE)
-        .with_commit("base")
-        .with_remote("origin")
-        .with_pushed("origin", "main")
-        .with_tracking("origin", "main")
-        .with_remote_commit(RemoteCommit {
-            remote: "origin".into(),
-            branch: "main".into(),
-            path: "a.txt".into(),
-            content: UPSTREAM.into(),
-            message: "upstream adds zero".into(),
-        })
-        .with_file("a.txt", LOCAL)
-        .with_commit("local adds four")
-        .build()
-}
-
-pub(crate) fn commit_at(ctx: &TestContext, rev: &str) -> CommitId {
-    git(ctx.repo_path(), &["rev-parse", rev]).parse().unwrap()
-}
-
-pub(crate) fn amend_line_four(ctx: &TestContext, text: &str) {
-    std::fs::write(
-        ctx.repo_path().join("a.txt"),
-        format!("one\ntwo\nthree\n{text}\n"),
-    )
-    .unwrap();
-    git(
-        ctx.repo_path(),
-        &["commit", "--quiet", "--amend", "--no-edit", "--all"],
-    );
-}
-
-pub(crate) const SAME_SECOND: i64 = 1_800_000_000;
-
-pub(crate) fn same_second_pair() -> TestContext {
-    TestContext::builder()
-        .with_file("a.txt", BASE)
-        .with_commit("base")
-        .with_file("b.txt", "sibling\n")
-        .with_commit_at("sibling adds b", SAME_SECOND)
-        .with_file("a.txt", LOCAL)
-        .with_commit_at("local adds four", SAME_SECOND)
+        .with_a_commit_behind_upstream("a.txt")
         .build()
 }
 
@@ -63,8 +15,8 @@ pub(crate) fn same_second_pair() -> TestContext {
 /// the commit that left the graph. The comment gives the next publication's
 /// follow a thread to move, so the follow a test waits out has real work.
 pub(crate) fn commented_then_pulled_with_rebase(ctx: &TestContext, store: &Store) -> CommitId {
-    let written_on = commit_at(ctx, "HEAD");
-    comment_on(store, ctx, written_on, 4);
+    let written_on = ctx.id_of("HEAD");
+    comment_on(store, ctx, written_on);
     git(ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
 
     written_on

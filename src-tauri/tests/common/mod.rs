@@ -8,7 +8,6 @@ pub(crate) mod drivers;
 pub(crate) mod process;
 pub(crate) mod rendered_threads;
 pub(crate) mod review_comments;
-pub(crate) mod review_writer;
 #[cfg(unix)]
 pub(crate) mod serve;
 pub(crate) mod snapshots;

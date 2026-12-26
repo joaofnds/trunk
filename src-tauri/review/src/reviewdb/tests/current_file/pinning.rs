@@ -4,9 +4,9 @@ use crate::reviewdb::tests::fixtures::stored::shown_threads;
 use crate::submission::{CurrentFileComment, submit, submit_on_current_file};
 use crate::target::{Scope, Target};
 
-use crate::reviewdb::tests::fixtures::review_repo::ReviewRepo;
 use crate::test_context::TestContext;
 use crate::test_review::Comment;
+use crate::test_review::ReviewRepo;
 
 fn only_pin(repo: &ReviewRepo) -> ContentPin {
     let thread = repo.only_thread();

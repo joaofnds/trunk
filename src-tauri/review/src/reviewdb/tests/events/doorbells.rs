@@ -3,10 +3,10 @@ use std::os::unix::net::UnixStream;
 use crate::reviewdb::events::{self, StoreEvent};
 
 use crate::reviewdb::tests::fixtures::full_queue::FullQueue;
-use crate::reviewdb::tests::fixtures::review_repo::ReviewRepo;
 use crate::reviewdb::tests::fixtures::store_feed::{
     StoreFeed, bound_socket, only_socket, ring_dir,
 };
+use crate::test_review::ReviewRepo;
 
 /// A pid above any system's ceiling, so no process can hold it.
 const NOBODYS_PID: u32 = 999_999;

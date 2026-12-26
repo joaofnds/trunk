@@ -1,7 +1,7 @@
 use std::fs::Permissions;
 use std::os::unix::fs::PermissionsExt as _;
 
-use crate::reviewdb::tests::fixtures::review_repo::ReviewRepo;
+use crate::test_review::ReviewRepo;
 
 fn repo_with_a_comment_on_bravo() -> ReviewRepo {
     let repo = ReviewRepo::holding("alpha\nbravo\ncharlie\n");

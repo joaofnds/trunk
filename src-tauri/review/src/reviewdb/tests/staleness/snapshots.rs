@@ -4,8 +4,8 @@ use crate::repository_manifest::repository_manifest;
 use crate::reviewdb::tests::fixtures::anchored_threads::{
     a_thread_on_a_workdir_snapshot, a_thread_on_an_index_snapshot,
 };
-use crate::reviewdb::tests::fixtures::review_writer::writing_elsewhere;
 use crate::reviewdb::tests::fixtures::stored::only_thread;
+use crate::test_review::writing_elsewhere;
 
 #[test]
 fn a_thread_on_a_superseded_snapshot_goes_stale_when_the_file_changes() {

@@ -1,62 +1,19 @@
-use crate::common::rendered_threads::rendered_threads;
 use trunk_git::commit_id::CommitId;
 use trunk_lib::commands::review::RenderedThread;
-use trunk_review::anchor::{Anchor, FileLines, Side, Source};
-use trunk_review::delivery::Delivery;
-use trunk_review::reviewdb;
 use trunk_review::reviewdb::Store;
-use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
-use trunk_review::reviewdb::threads::NewThread;
+use trunk_review::reviewdb::ids::ThreadId;
 use trunk_review::submission::submit;
-use trunk_review::target::{Scope, Target};
+use trunk_review::test_review::Comment;
 
 use crate::common::context::TestContext;
+use crate::common::rendered_threads::rendered_threads;
 
-pub(crate) fn comment_on(
-    store: &Store,
-    ctx: &TestContext,
-    commit_oid: CommitId,
-    line: u32,
-) -> ThreadId {
-    comment_with(
-        store,
-        ctx,
-        commit_oid,
-        Side::New,
-        (line, line),
-        Scope::Lines,
-    )
-}
-
-pub(crate) fn comment_with(
-    store: &Store,
-    ctx: &TestContext,
-    commit_oid: CommitId,
-    side: Side,
-    (start_line, end_line): (u32, u32),
-    scope: Scope,
-) -> ThreadId {
+/// On the line `local adds four` added.
+pub(crate) fn comment_on(store: &Store, ctx: &TestContext, commit: CommitId) -> ThreadId {
     let canonical = ctx.repo_path().canonicalize().unwrap();
-    let request = NewThread {
-        text: "why four?".to_string(),
-        target: Target::Diff {
-            anchor: Anchor {
-                commit_oid,
-                lines: FileLines {
-                    file_path: "a.txt".to_string(),
-                    source: Source::Diff,
-                    side,
-                    start_line,
-                    end_line,
-                },
-            },
-            scope,
-        },
-        cached_excerpt: Some("four".to_string()),
-        delivery: Delivery::Send,
-    };
+    let comment = Comment::saying("why four?").on_lines_in(commit, "a.txt", 4..=4);
 
-    submit(store, &canonical, request, 1_000).unwrap()
+    submit(store, &canonical, comment.into(), 1_000).unwrap()
 }
 
 pub(crate) fn thread(store: &Store, ctx: &TestContext, id: &ThreadId) -> RenderedThread {
@@ -66,14 +23,5 @@ pub(crate) fn thread(store: &Store, ctx: &TestContext, id: &ThreadId) -> Rendere
         .unwrap()
         .into_iter()
         .find(|thread| thread.id == *id)
-        .unwrap()
-}
-
-pub(crate) fn review_of(store: &Store, ctx: &TestContext) -> ReviewId {
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-
-    store
-        .read(|conn| reviewdb::reviews::active(conn, &canonical))
-        .unwrap()
         .unwrap()
 }

@@ -4,8 +4,8 @@ use crate::{deletion, reviewdb, snapshot_pins};
 
 use crate::reviewdb::tests::fixtures::anchored_threads::SWEEP_NOW;
 use crate::reviewdb::tests::fixtures::comments::submission;
-use crate::reviewdb::tests::fixtures::review_repo::ReviewRepo;
 use crate::reviewdb::tests::fixtures::stored::only_review;
+use crate::test_review::ReviewRepo;
 
 #[test]
 fn the_sweep_reclaims_superseded_pins_nothing_anchors_to() {

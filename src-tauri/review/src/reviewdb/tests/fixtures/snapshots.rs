@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
@@ -6,50 +6,16 @@ use trunk_git::test_repo::git;
 
 use crate::content_pin::Selection;
 use crate::delivery::Delivery;
-use crate::reviewdb::ids::ThreadId;
-use crate::reviewdb::tests::fixtures::anchored_threads::a_diff_thread_on;
-use crate::reviewdb::tests::fixtures::comments::{draft, submission};
+use crate::reviewdb::tests::fixtures::comments::draft;
 use crate::reviewdb::tests::fixtures::earlier_schema::upgraded_from_v8;
-use crate::reviewdb::tests::fixtures::stored::{only_review, only_thread};
-use crate::reviewdb::threads::Thread;
 use crate::snapshot::{SnapshotKind, pinned_snapshot_oids};
-use crate::submission::{CurrentFileComment, submit, submit_on_current_file};
-use crate::test_context::TestContext;
+use crate::submission::{CurrentFileComment, submit_on_current_file};
+use crate::test_review::ReviewRepo;
 use crate::{reviewdb, snapshot_pins};
 
 pub(crate) const NO_PINS: [CommitId; 0] = [];
 
-pub(crate) struct ReviewRepo {
-    pub ctx: TestContext,
-    pub store: reviewdb::Store,
-    pub canonical: PathBuf,
-}
-
 impl ReviewRepo {
-    pub(crate) fn new() -> Self {
-        Self::holding("one")
-    }
-
-    pub(crate) fn holding(content: &str) -> Self {
-        Self::over(
-            TestContext::builder()
-                .with_file("a.txt", content)
-                .with_commit("c1")
-                .build(),
-        )
-    }
-
-    pub(crate) fn over(ctx: TestContext) -> Self {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        let canonical = ctx.repo_path().canonicalize().unwrap();
-
-        Self {
-            ctx,
-            store,
-            canonical,
-        }
-    }
-
     pub(crate) fn storing_under(self, data_dir: &Path) -> Self {
         let store = reviewdb::open(data_dir).unwrap();
 
@@ -60,17 +26,9 @@ impl ReviewRepo {
         self.store.read(reviewdb::revision).unwrap()
     }
 
-    pub(crate) fn comment(&self, text: &str) -> ThreadId {
-        submit(&self.store, &self.canonical, submission(text), 1_000).unwrap()
-    }
-
     pub(crate) fn autosave_a_draft(&self) {
         let unfinished = draft("typing…");
         reviewdb::drafts::autosave(&self.store, &self.canonical, &unfinished, 1_000).unwrap();
-    }
-
-    pub(crate) fn edit(&self, content: &str) {
-        std::fs::write(self.ctx.repo_path().join("a.txt"), content).unwrap();
     }
 
     pub(crate) fn stage(&self) {
@@ -122,10 +80,6 @@ impl ReviewRepo {
         })
     }
 
-    pub(crate) fn comment_on(&self, oid: CommitId, now: i64) -> ThreadId {
-        submit(&self.store, &self.canonical, a_diff_thread_on(oid), now).unwrap()
-    }
-
     pub(crate) fn comment_on_current_lines(&self, start: u32, end: u32) {
         let comment = CurrentFileComment {
             file_path: "a.txt".to_owned(),
@@ -135,10 +89,6 @@ impl ReviewRepo {
         };
 
         submit_on_current_file(&self.store, &self.canonical, comment, 1_000).unwrap();
-    }
-
-    pub(crate) fn only_thread(&self) -> Thread {
-        only_thread(&self.store, &self.canonical)
     }
 
     pub(crate) fn recompute_stale(&self) -> usize {
@@ -151,14 +101,8 @@ impl ReviewRepo {
         Self { store, ..self }
     }
 
-    pub(crate) fn delete_thread(&self, id: &ThreadId) {
-        self.store
-            .write(|tx| reviewdb::threads::delete(tx, &self.canonical, id))
-            .unwrap();
-    }
-
     pub(crate) fn delete_review(&self) {
-        let id = only_review(&self.store, &self.canonical).id;
+        let id = self.only_review().id;
         self.store
             .write(|tx| reviewdb::reviews::delete(tx, &self.canonical, &id))
             .unwrap();

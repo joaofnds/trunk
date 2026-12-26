@@ -132,3 +132,6 @@ fn left_the_graph<S: BuildHasher>(
         .filter(|oid| !captured.contains_key(oid))
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

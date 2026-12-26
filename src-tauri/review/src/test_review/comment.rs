@@ -26,6 +26,13 @@ impl Comment {
         Self(NewThread { target, ..self.0 })
     }
 
+    /// On code no repository holds, where nothing about it matters.
+    #[must_use]
+    pub fn on_some_code(self) -> Self {
+        self.on_lines("src/lib/foo.rs", 12..=34)
+            .quoting("let x = 1;")
+    }
+
     /// On lines of a commit no repository holds, where which commit does not matter.
     #[must_use]
     pub fn on_lines(self, file: &str, lines: RangeInclusive<u32>) -> Self {

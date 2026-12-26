@@ -2,8 +2,8 @@ use crate::snapshot::{self, SnapshotKind};
 use crate::{reviewdb, snapshot_pins};
 use trunk_git::commit_id::CommitId;
 
-use crate::reviewdb::tests::fixtures::review_repo::ReviewRepo;
 use crate::test_context::TestContext;
+use crate::test_review::ReviewRepo;
 
 #[test]
 fn ensure_snapshot_reuses_the_repos_prior_oid() {

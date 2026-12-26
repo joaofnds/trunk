@@ -130,6 +130,25 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
             .with_commit("Main commit")
     }
 
+    /// `main` a commit ahead of `origin/main` and one behind it. Upstream put a line above the
+    /// three `path` had, and the local commit, the one HEAD is on, put a fourth below them.
+    pub fn with_a_commit_behind_upstream(&mut self, path: &str) -> &mut Self {
+        self.with_file(path, "one\ntwo\nthree\n")
+            .with_commit("base")
+            .with_remote("origin")
+            .with_pushed("origin", "main")
+            .with_tracking("origin", "main")
+            .with_remote_commit(RemoteCommit {
+                remote: "origin".into(),
+                branch: "main".into(),
+                path: path.into(),
+                content: "zero\none\ntwo\nthree\n".into(),
+                message: "upstream adds zero".into(),
+            })
+            .with_file(path, "one\ntwo\nthree\nfour\n")
+            .with_commit("local adds four")
+    }
+
     pub fn with_tag(&mut self, name: &str) -> &mut Self {
         self.steps.push(BuildStep::Tag {
             name: name.to_string(),

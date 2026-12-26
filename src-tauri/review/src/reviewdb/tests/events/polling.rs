@@ -1,5 +1,5 @@
 use crate::reviewdb::tests::fixtures::polled_store::PolledStore;
-use crate::reviewdb::tests::fixtures::review_repo::ReviewRepo;
+use crate::test_review::ReviewRepo;
 
 const NEVER_OPENED: &str = "on-a-machine-trunk-never-ran-on";
 

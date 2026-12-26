@@ -3,7 +3,7 @@ use crate::submission::submit;
 use trunk_git::commit_id::CommitId;
 
 use crate::reviewdb::tests::fixtures::anchored_threads::{SWEEP_NOW, a_diff_thread_on};
-use crate::reviewdb::tests::fixtures::review_repo::ReviewRepo;
+use crate::test_review::ReviewRepo;
 
 fn shared() -> CommitId {
     CommitId::repeating('1')

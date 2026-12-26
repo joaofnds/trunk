@@ -1,7 +1,7 @@
 use crate::reviewdb::events::{self, StoreEvent};
 
-use crate::reviewdb::tests::fixtures::review_repo::ReviewRepo;
 use crate::reviewdb::tests::fixtures::store_feed::StoreFeed;
+use crate::test_review::ReviewRepo;
 
 const NOTHING: [StoreEvent; 0] = [];
 

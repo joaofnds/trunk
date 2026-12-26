@@ -19,17 +19,11 @@ pub(crate) fn draft(text: &str) -> Draft {
 }
 
 pub(crate) fn submission(text: &str) -> NewThread {
-    on_some_lines(text).into()
+    Comment::saying(text).on_some_code().into()
 }
 
 pub(crate) fn held(text: &str) -> NewThread {
-    on_some_lines(text).held().into()
-}
-
-fn on_some_lines(text: &str) -> Comment {
-    Comment::saying(text)
-        .on_lines("src/lib/foo.rs", 12..=34)
-        .quoting("let x = 1;")
+    Comment::saying(text).on_some_code().held().into()
 }
 
 pub(crate) fn full_file_submission(

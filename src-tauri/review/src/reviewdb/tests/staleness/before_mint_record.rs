@@ -5,8 +5,9 @@ use trunk_git::commit_id::CommitId;
 use crate::reviewdb::tests::fixtures::anchored_threads::SWEEP_NOW;
 use crate::reviewdb::tests::fixtures::comments::draft;
 use crate::reviewdb::tests::fixtures::objects;
-use crate::reviewdb::tests::fixtures::review_repo::{NO_PINS, ReviewRepo};
+use crate::reviewdb::tests::fixtures::snapshots::NO_PINS;
 use crate::test_context::TestContext;
+use crate::test_review::ReviewRepo;
 
 fn unrecorded_snapshot(repo: &ReviewRepo) -> CommitId {
     repo.edit("edited");

@@ -4,8 +4,8 @@ use crate::reviewdb::ids::ThreadId;
 use crate::reviewdb::{replies, reviews, threads};
 use crate::thread_state::ThreadState;
 
-use super::review_repo::ReviewRepo;
 use super::stored::only_review;
+use crate::test_review::ReviewRepo;
 
 pub(crate) struct Conversation {
     repo: ReviewRepo,

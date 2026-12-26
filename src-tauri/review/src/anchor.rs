@@ -14,7 +14,7 @@ pub enum Side {
     New,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub struct Anchor {
     pub commit_oid: CommitId,
     #[serde(flatten)]
