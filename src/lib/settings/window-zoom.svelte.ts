@@ -1,6 +1,6 @@
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { onMount } from "svelte";
 import { safeInvoke } from "../invoke.js";
+import { setPageZoom } from "../page-zoom.js";
 import { showToast } from "../toast.svelte.js";
 import { LoadedPreference } from "./loaded-preference.svelte.js";
 import { preference } from "./preferences.js";
@@ -23,9 +23,9 @@ export class WindowZoom {
 		// macOS draws the traffic lights at a fixed size, so the backend centers
 		// them again in a top bar the zoom made taller.
 		$effect(() => {
-			void getCurrentWebview()
-				.setZoom(this.level)
-				.catch(() => showToast("Could not change the zoom", "error"));
+			void setPageZoom(this.level).catch(() =>
+				showToast("Could not change the zoom", "error"),
+			);
 			void safeInvoke("set_traffic_light_zoom", { zoom: this.level }).catch(
 				(error) =>
 					console.error(

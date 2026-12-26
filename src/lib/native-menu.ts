@@ -7,6 +7,7 @@ import type {
 } from "@tauri-apps/api/menu";
 import { flattened } from "./display-text.js";
 import { reportErrorToast } from "./error-report.js";
+import { pageZoom } from "./page-zoom.js";
 
 /** One entry that does something. With `checked` it draws the mark's column. */
 export interface MenuAction {
@@ -50,10 +51,17 @@ export async function popupMenu(
 	const menus = await import("@tauri-apps/api/menu");
 	const menu = await menus.Menu.new({ items: nativeEntries(groups) });
 	try {
-		await menu.popup(anchor && new LogicalPosition(anchor.left, anchor.bottom));
+		await menu.popup(anchor && under(anchor));
 	} finally {
 		await menu.close();
 	}
+}
+
+/** The page measures in CSS pixels and the window in units the zoom leaves alone. */
+function under(anchor: DOMRect): LogicalPosition {
+	const zoom = pageZoom();
+
+	return new LogicalPosition(anchor.left * zoom, anchor.bottom * zoom);
 }
 
 function nativeEntries(groups: readonly MenuGroup[]): NativeEntry[] {

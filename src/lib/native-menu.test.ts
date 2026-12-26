@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { repliesShown } from "../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../__tests__/helpers/shown-toasts.js";
 import { type MenuEntry, popupMenu } from "./native-menu.js";
+import { setPageZoom } from "./page-zoom.js";
 
 const HOSTILE = "Push \u202eniam\u202c to origin\u2028Delete main";
 const SHOWN = "Push \ufffdniam\ufffd to origin\ufffdDelete main";
@@ -30,6 +31,19 @@ describe("popupMenu", () => {
 			["Stage"],
 			["Copy path", "Discard"],
 		]);
+	});
+
+	describe("in a window zoomed to one and a half", () => {
+		beforeEach(() => setPageZoom(1.5));
+		afterEach(() => setPageZoom(1));
+
+		it("opens under the control that asked for it", async () => {
+			const control = new DOMRect(20, 10, 80, 30);
+
+			await popupMenu([[{ text: "Stage", action: NOTHING }]], control);
+
+			expect(host.contextMenu.openedAt).toEqual({ Logical: { x: 30, y: 60 } });
+		});
 	});
 
 	it("frees the menu once it closes", async () => {
