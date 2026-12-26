@@ -201,7 +201,7 @@ fn emit_anchored(out: &mut String, review: &RenderInput) {
             groups
                 .entry((&anchor.lines.file_path, anchor.commit_oid))
                 .or_default()
-                .push((anchor.lines.start_line, thread));
+                .push((anchor.lines.span.start(), thread));
         }
     }
     if groups.is_empty() {

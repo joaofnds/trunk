@@ -1,5 +1,6 @@
 use super::super::ids::ThreadId;
 use crate::anchor::Side;
+use crate::comment_lines::CommentLines;
 use crate::reviewdb::anchor;
 use crate::reviewdb::repo_key;
 use crate::reviewdb::stale::SnapshotStanding;
@@ -11,19 +12,12 @@ use std::path::Path;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
-/// The first and last line of a range, both in it, numbered from one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct LineRange {
-    pub(crate) start: u32,
-    pub(crate) end: u32,
-}
-
 #[derive(Clone)]
 pub(crate) struct Lines {
     pub(crate) file_path: String,
     pub(crate) side: Side,
     pub(crate) scope: Scope,
-    pub(crate) range: LineRange,
+    pub(crate) span: CommentLines,
 }
 
 impl Lines {
@@ -36,16 +30,13 @@ impl Lines {
             file_path: anchor.lines.file_path,
             side: anchor.lines.side,
             scope,
-            range: LineRange {
-                start: anchor.lines.start_line,
-                end: anchor.lines.end_line,
-            },
+            span: anchor.lines.span,
         })
     }
 }
 
 pub(crate) struct Landed {
-    pub(crate) range: LineRange,
+    pub(crate) span: CommentLines,
     pub(crate) changed: bool,
 }
 
@@ -60,7 +51,7 @@ pub(crate) struct AnchoredThread {
 pub(crate) struct Original {
     pub(crate) oid: CommitId,
     /// None on a thread about its commit as a whole.
-    pub(crate) range: Option<LineRange>,
+    pub(crate) span: Option<CommentLines>,
 }
 
 impl Original {
@@ -75,7 +66,9 @@ impl Original {
 
         Ok(Some(Self {
             oid,
-            range: start.zip(end).map(|(start, end)| LineRange { start, end }),
+            span: start
+                .zip(end)
+                .map(|(start, end)| CommentLines::stored(start..=end)),
         }))
     }
 }
@@ -85,9 +78,9 @@ impl AnchoredThread {
         Move {
             id: self.id,
             from_oid: self.commit_oid,
-            from: self.lines.map(|lines| lines.range),
+            from: self.lines.map(|lines| lines.span),
             to_oid,
-            to: landed.as_ref().map(|landed| landed.range),
+            to: landed.as_ref().map(|landed| landed.span),
             code_changed: landed.is_some_and(|landed| landed.changed),
         }
     }
@@ -98,9 +91,9 @@ impl AnchoredThread {
 pub(crate) struct Move {
     id: ThreadId,
     from_oid: CommitId,
-    from: Option<LineRange>,
+    from: Option<CommentLines>,
     to_oid: CommitId,
-    to: Option<LineRange>,
+    to: Option<CommentLines>,
     code_changed: bool,
 }
 
@@ -158,12 +151,12 @@ impl Move {
             rusqlite::params![
                 self.id,
                 StoredCommit(self.to_oid),
-                self.to.map(|range| range.start),
-                self.to.map(|range| range.end),
+                self.to.map(CommentLines::start),
+                self.to.map(CommentLines::end),
                 self.code_changed,
                 StoredCommit(self.from_oid),
-                self.from.map(|range| range.start),
-                self.from.map(|range| range.end),
+                self.from.map(CommentLines::start),
+                self.from.map(CommentLines::end),
                 stale,
             ],
         )?;
@@ -180,10 +173,10 @@ impl Move {
                 self.id,
                 StoredCommit(self.from_oid),
                 StoredCommit(self.to_oid),
-                self.from.map(|range| range.start),
-                self.from.map(|range| range.end),
-                self.to.map(|range| range.start),
-                self.to.map(|range| range.end),
+                self.from.map(CommentLines::start),
+                self.from.map(CommentLines::end),
+                self.to.map(CommentLines::start),
+                self.to.map(CommentLines::end),
                 self.code_changed,
                 now,
             ],

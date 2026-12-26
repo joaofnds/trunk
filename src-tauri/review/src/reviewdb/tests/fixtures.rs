@@ -14,4 +14,5 @@ mod resolved;
 pub(super) mod sent_thread;
 pub(super) mod snapshots;
 pub(super) mod store_feed;
+pub(super) mod stored_lines;
 pub(super) mod v1_store;

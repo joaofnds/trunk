@@ -5,6 +5,7 @@ use std::io::Write;
 use std::path::Path;
 use trunk_git::error::TrunkError;
 use trunk_review::channel::Channel;
+use trunk_review::comment_lines::CommentLines;
 use trunk_review::doc;
 use trunk_review::reviewdb::threads::{self, Thread};
 use trunk_review::reviewdb::{Store, visible};
@@ -54,24 +55,19 @@ fn index(threads: &[Thread]) -> String {
 
 fn thread_location(thread: &Thread) -> String {
     match &thread.target {
-        Target::Diff { anchor, scope } => code_location(
-            &anchor.lines.file_path,
-            anchor.lines.start_line,
-            anchor.lines.end_line,
-            *scope,
-        ),
-        Target::CurrentFile { pin, scope } => {
-            code_location(&pin.file_path, pin.start_line, pin.end_line, *scope)
+        Target::Diff { anchor, scope } => {
+            code_location(&anchor.lines.file_path, anchor.lines.span, *scope)
         }
+        Target::CurrentFile { pin, scope } => code_location(&pin.file_path, pin.span, *scope),
         Target::Commit(oid) => oid.short(),
         Target::None => "no target".to_string(),
     }
 }
 
-fn code_location(file: &str, start_line: u32, end_line: u32, scope: Scope) -> String {
+fn code_location(file: &str, span: CommentLines, scope: Scope) -> String {
     match scope {
         Scope::WholeFile => format!("{file} (whole file)"),
-        Scope::Lines => format!("{file}:{start_line}-{end_line}"),
+        Scope::Lines => format!("{file}:{}-{}", span.start(), span.end()),
     }
 }
 

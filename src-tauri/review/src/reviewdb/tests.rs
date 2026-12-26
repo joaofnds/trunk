@@ -14,6 +14,7 @@ mod excerpts;
 mod fixtures;
 mod history;
 mod last_action;
+mod lines_that_are_no_run;
 mod migrations;
 mod pins;
 mod replies;

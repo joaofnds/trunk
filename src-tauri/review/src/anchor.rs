@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 use trunk_git::commit_id::CommitId;
 use ts_rs::TS;
 
+use crate::comment_lines::CommentLines;
+
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub enum Source {
     Diff,
@@ -26,6 +28,6 @@ pub struct FileLines {
     pub file_path: String,
     pub source: Source,
     pub side: Side,
-    pub start_line: u32,
-    pub end_line: u32,
+    #[serde(flatten)]
+    pub span: CommentLines,
 }

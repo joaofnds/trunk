@@ -5,7 +5,7 @@ use crate::doc::{CommitLabels, DocThread, RenderInput};
 use crate::reviewdb::commits::ReviewCommit;
 use crate::reviewdb::ids::{ReviewId, ThreadId};
 use crate::target::{Scope, Target};
-use crate::test_review::lines_of;
+use crate::test_review::{lines_of, run_of};
 use crate::thread_state::ThreadState;
 use std::path::PathBuf;
 use trunk_git::commit_id::CommitId;
@@ -91,8 +91,7 @@ pub(crate) fn on_current_file(id: &str) -> DocThread {
                 file_path: "src/pager.rs".to_string(),
                 block: "let last = rows.len();\nlast - page".to_string(),
                 ordinal: 0,
-                start_line: 3,
-                end_line: 4,
+                span: run_of(3..=4).into(),
             },
             scope: Scope::Lines,
         },

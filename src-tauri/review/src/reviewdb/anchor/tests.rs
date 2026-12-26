@@ -2,6 +2,7 @@ use trunk_git::error::{Code, TrunkError};
 
 use super::*;
 use crate::reviewdb::statements::Statements;
+use crate::test_review::run_of;
 
 fn an_anchor() -> Anchor {
     Anchor {
@@ -10,8 +11,7 @@ fn an_anchor() -> Anchor {
             file_path: "src/a.rs".to_string(),
             source: Source::FullFile,
             side: Side::Old,
-            start_line: 3,
-            end_line: 9,
+            span: run_of(3..=9).into(),
         },
     }
 }
@@ -73,7 +73,10 @@ fn read_lines_from(start_line: i64) -> Result<Target, TrunkError> {
 fn a_line_number_that_fits_reads_back_unchanged() {
     let target = read_lines_from(3).expect("a line number in range reads back");
 
-    assert_eq!(target.anchor().expect("a diff anchor").lines.start_line, 3);
+    assert_eq!(
+        target.anchor().expect("a diff anchor").lines.span,
+        run_of(3..=9).into()
+    );
 }
 
 #[test]

@@ -1,10 +1,11 @@
 use crate::anchor::Side;
-use crate::reviewdb::follows::{Landed, LineRange, Lines};
+use crate::reviewdb::follows::{Landed, Lines};
 use crate::target::Scope;
 use git2::{Commit, Repository, Tree};
 use std::path::Path;
 use trunk_git::changed_run::ChangedRun;
 use trunk_git::error::TrunkError;
+use trunk_git::line_span::LineSpan;
 use trunk_git::tree_entry;
 
 #[derive(Clone, Copy)]
@@ -24,7 +25,7 @@ pub(super) fn carry(
 
     let Some(after_blob) = blob_at(repo, after.as_ref(), path)? else {
         return Ok(Landed {
-            range: lines.range,
+            span: lines.span,
             changed: true,
         });
     };
@@ -33,16 +34,24 @@ pub(super) fn carry(
         let before_blob = blob_at(repo, before.as_ref(), path)?.map(|blob| blob.id());
 
         return Ok(Landed {
-            range: lines.range,
+            span: lines.span,
             changed: before_blob != Some(after_blob.id()),
         });
     }
 
+    let Some(range) = lines.span.run() else {
+        return Ok(Landed {
+            span: lines.span,
+            changed: false,
+        });
+    };
+
     let runs = changed_runs(repo, before.as_ref(), after.as_ref(), &lines.file_path)?;
+    let landed = map_range(&runs, range, line_count(after_blob.content()))?;
 
     Ok(Landed {
-        range: map_range(&runs, lines.range, line_count(after_blob.content())),
-        changed: runs.iter().any(|run| overlaps(run, lines.range)),
+        span: landed.into(),
+        changed: runs.iter().any(|run| overlaps(run, range)),
     })
 }
 
@@ -105,15 +114,15 @@ fn changed_runs(
 
 /// Whether a run touches the range. An insertion between two of its lines
 /// does; one at either boundary does not.
-const fn overlaps(run: &ChangedRun, range: LineRange) -> bool {
-    run.old_lines.start <= range.end && run.old_lines.end > range.start
+const fn overlaps(run: &ChangedRun, range: LineSpan) -> bool {
+    run.old_lines.start <= range.last() && run.old_lines.end > range.first()
 }
 
-fn map_range(runs: &[ChangedRun], range: LineRange, length: u32) -> LineRange {
-    let start = map_line(runs, range.start, End::Start).clamp(1, length.max(1));
-    let end = map_line(runs, range.end, End::End).clamp(start, length.max(start));
+fn map_range(runs: &[ChangedRun], range: LineSpan, length: u32) -> Result<LineSpan, TrunkError> {
+    let start = map_line(runs, range.first(), End::Start).clamp(1, length.max(1));
+    let end = map_line(runs, range.last(), End::End).clamp(start, length.max(start));
 
-    LineRange { start, end }
+    LineSpan::try_from(start..=end)
 }
 
 #[derive(Clone, Copy)]

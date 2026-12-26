@@ -1,4 +1,5 @@
 use super::{ContentPin, TextFile};
+use crate::test_review::run_of;
 use trunk_git::error::Code;
 
 fn file(lines: &[&str]) -> String {
@@ -10,8 +11,7 @@ fn pinned(block: &str, ordinal: u32) -> ContentPin {
         file_path: "a.txt".to_owned(),
         block: block.to_owned(),
         ordinal,
-        start_line: 1,
-        end_line: 1,
+        span: run_of(1..=1).into(),
     }
 }
 
@@ -88,28 +88,16 @@ fn a_lone_cr_file_matches_its_own_pinned_block() {
     assert_eq!(pinned("two", 0).line_in(text), Some(2));
 }
 
-fn refusal_of_lines(start: u32, end: u32) -> Code {
-    let three_lines = TextFile {
-        path: "a.txt",
-        text: "one\ntwo\nthree\n",
-    };
-
-    three_lines.pin_lines(start, end).unwrap_err().code
-}
-
-#[test]
-fn a_range_starting_at_line_zero_is_refused() {
-    assert_eq!(refusal_of_lines(0, 1), Code::InvalidRange);
-}
-
-#[test]
-fn a_range_ending_before_it_starts_is_refused() {
-    assert_eq!(refusal_of_lines(3, 1), Code::InvalidRange);
-}
-
 #[test]
 fn a_range_past_the_last_line_is_refused() {
-    assert_eq!(refusal_of_lines(3, 4), Code::InvalidRange);
+    let err = (TextFile {
+        path: "a.txt",
+        text: "one\ntwo\nthree\n",
+    })
+    .pin_lines(run_of(3..=4))
+    .expect_err("a line the file lacks");
+
+    assert_eq!(err.code, Code::InvalidRange);
 }
 
 #[test]
@@ -118,7 +106,7 @@ fn pinning_a_blank_line_is_refused() {
         path: "a.txt",
         text: "one\n\nthree\n",
     })
-    .pin_lines(2, 2)
+    .pin_lines(run_of(2..=2))
     .expect_err("a blank pin");
 
     assert_eq!(err.code, Code::InvalidRange);
@@ -132,7 +120,7 @@ fn pinning_two_blank_lines_is_refused() {
         path: "a.txt",
         text: "one\n\n\nfour\n",
     })
-    .pin_lines(2, 3)
+    .pin_lines(run_of(2..=3))
     .expect_err("a blank pin");
 
     assert_eq!(err.code, Code::InvalidRange);
@@ -144,7 +132,7 @@ fn pinning_a_block_that_is_blank_only_at_its_edges_is_allowed() {
         path: "a.txt",
         text: "one\n\ntwo\n",
     })
-    .pin_lines(1, 3)
+    .pin_lines(run_of(1..=3))
     .expect("real content is pinnable");
 
     assert_eq!(pin.block, "one\n\ntwo");

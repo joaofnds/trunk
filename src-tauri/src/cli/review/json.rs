@@ -103,8 +103,8 @@ impl PinJson {
     fn of_whole_file(pin: &ContentPin) -> Self {
         Self {
             file_path: pin.file_path.clone(),
-            start_line: pin.start_line,
-            end_line: pin.end_line,
+            start_line: pin.span.start(),
+            end_line: pin.span.end(),
             block: None,
             ordinal: None,
         }

@@ -1,5 +1,6 @@
 pub mod anchor;
 pub mod channel;
+pub mod comment_lines;
 pub mod commit_set;
 pub mod content_pin;
 pub mod contents;

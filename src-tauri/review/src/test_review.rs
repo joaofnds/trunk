@@ -7,7 +7,7 @@ mod other_writer;
 mod review_repo;
 mod stale_marker;
 
-pub use comment::{Comment, diff_lines, lines_of};
+pub use comment::{Comment, diff_lines, lines_of, run_of};
 #[cfg(test)]
 pub(crate) use other_writer::writing_elsewhere;
 #[cfg(test)]

@@ -1,6 +1,7 @@
 use super::drafts::Draft;
 use super::stored_commit::StoredCommit;
 use crate::anchor::{Anchor, FileLines, Side, Source};
+use crate::comment_lines::CommentLines;
 use crate::content_pin::ContentPin;
 use crate::target::{Scope, Target};
 use rusqlite::Row;
@@ -64,8 +65,8 @@ impl<'a> Columns<'a> {
             file_path: Some(&lines.file_path),
             source: Some(&lines.source),
             side: Some(&lines.side),
-            start_line: Some(lines.start_line),
-            end_line: Some(lines.end_line),
+            start_line: Some(lines.span.start()),
+            end_line: Some(lines.span.end()),
             ..Self::empty(Kind::Diff)
         }
     }
@@ -73,8 +74,8 @@ impl<'a> Columns<'a> {
     fn of_pin(pin: &'a ContentPin) -> Self {
         Self {
             file_path: Some(&pin.file_path),
-            start_line: Some(pin.start_line),
-            end_line: Some(pin.end_line),
+            start_line: Some(pin.span.start()),
+            end_line: Some(pin.span.end()),
             ..Self::empty(Kind::CurrentFile)
         }
     }
@@ -123,8 +124,7 @@ pub(super) fn read_lines(row: &Row<'_>) -> rusqlite::Result<FileLines> {
         file_path: row.get("file_path")?,
         source: row.get("source")?,
         side: row.get("side")?,
-        start_line: row.get("start_line")?,
-        end_line: row.get("end_line")?,
+        span: read_span(row)?,
     })
 }
 
@@ -133,9 +133,15 @@ fn read_pin(row: &Row<'_>) -> rusqlite::Result<ContentPin> {
         file_path: row.get("file_path")?,
         block: row.get("pin_block")?,
         ordinal: row.get("pin_ordinal")?,
-        start_line: row.get("start_line")?,
-        end_line: row.get("end_line")?,
+        span: read_span(row)?,
     })
+}
+
+fn read_span(row: &Row<'_>) -> rusqlite::Result<CommentLines> {
+    let first = row.get("start_line")?;
+    let last = row.get("end_line")?;
+
+    Ok(CommentLines::stored(first..=last))
 }
 
 fn read_scope(row: &Row<'_>) -> rusqlite::Result<Scope> {

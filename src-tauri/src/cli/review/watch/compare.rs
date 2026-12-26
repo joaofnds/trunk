@@ -127,8 +127,8 @@ fn thread_changed(changes: &mut Vec<WatchChange>, before: &ThreadSnap, after: &T
             thread: thread(),
             from,
             to,
-            start_line: is.target.anchor().map(|anchor| anchor.lines.start_line),
-            end_line: is.target.anchor().map(|anchor| anchor.lines.end_line),
+            start_line: is.target.anchor().map(|anchor| anchor.lines.span.start()),
+            end_line: is.target.anchor().map(|anchor| anchor.lines.span.end()),
         });
     }
 

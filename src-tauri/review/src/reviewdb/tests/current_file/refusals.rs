@@ -6,9 +6,11 @@ use crate::reviewdb::tests::fixtures::links::{
     link_the_folder_into_git, repo_tracking_a_file_in_a_folder,
 };
 use crate::test_context::TestContext;
-use crate::test_review::ReviewRepo;
+use crate::test_review::{ReviewRepo, run_of};
 
-const FIRST_LINE: Selection = Selection::Lines { start: 1, end: 1 };
+fn first_line() -> Selection {
+    Selection::Lines(run_of(1..=1))
+}
 
 #[test]
 fn an_untracked_file_is_not_found() {
@@ -16,7 +18,7 @@ fn an_untracked_file_is_not_found() {
     repo.ctx.write("secret.env", "TOKEN=abc123");
 
     let refused = repo
-        .comment_on_current_file("secret.env", FIRST_LINE)
+        .comment_on_current_file("secret.env", first_line())
         .unwrap_err();
 
     assert_eq!(refused.code, Code::NotFound);
@@ -27,7 +29,7 @@ fn a_path_inside_the_git_directory_is_not_found() {
     let repo = ReviewRepo::new();
 
     let refused = repo
-        .comment_on_current_file(".git/config", FIRST_LINE)
+        .comment_on_current_file(".git/config", first_line())
         .unwrap_err();
 
     assert_eq!(refused.code, Code::NotFound);
@@ -41,7 +43,7 @@ fn a_tracked_symlink_is_not_found() {
     stage_link(&repo.ctx.repo(), "a.txt", "secret.env");
 
     let refused = repo
-        .comment_on_current_file("a.txt", FIRST_LINE)
+        .comment_on_current_file("a.txt", first_line())
         .unwrap_err();
 
     assert_eq!(refused.code, Code::NotFound);
@@ -54,7 +56,7 @@ fn a_tracked_file_replaced_by_a_symlink_is_not_found_and_says_nothing_of_its_tar
     replace_with_a_link(&repo.ctx.repo(), "a.txt", "secret.env");
 
     let refused = repo
-        .comment_on_current_file("a.txt", FIRST_LINE)
+        .comment_on_current_file("a.txt", first_line())
         .unwrap_err();
 
     assert_eq!(refused.code, Code::NotFound);
@@ -68,7 +70,7 @@ fn a_tracked_file_below_a_symlinked_parent_is_not_found_and_says_nothing_of_its_
     link_the_folder_into_git(&repo, "DUMMY_SECRET");
 
     let refused = repo
-        .comment_on_current_file("alias/private", FIRST_LINE)
+        .comment_on_current_file("alias/private", first_line())
         .unwrap_err();
 
     assert_eq!(refused.code, Code::NotFound);
@@ -82,7 +84,7 @@ fn an_index_that_will_not_read_is_reported_and_leaves_no_thread() {
     repo.ctx.write(".git/index", "not a git index");
 
     let refused = repo
-        .comment_on_current_file("a.txt", FIRST_LINE)
+        .comment_on_current_file("a.txt", first_line())
         .unwrap_err();
 
     assert_eq!(refused.code, Code::GitError);
@@ -104,7 +106,7 @@ fn a_file_the_current_file_view_calls_binary_is_not_found() {
     );
 
     let refused = repo
-        .comment_on_current_file("b.bin", Selection::Lines { start: 2, end: 2 })
+        .comment_on_current_file("b.bin", Selection::Lines(run_of(2..=2)))
         .unwrap_err();
 
     assert_eq!(refused.code, Code::NotFound);

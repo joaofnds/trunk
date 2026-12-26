@@ -1,7 +1,7 @@
 use crate::content_pin::{ContentPin, Selection};
 use crate::target::{Scope, Target};
 use crate::test_context::TestContext;
-use crate::test_review::{Comment, ReviewRepo};
+use crate::test_review::{Comment, ReviewRepo, run_of};
 
 #[test]
 fn a_current_file_thread_stores_its_pinned_block_and_ordinal() {
@@ -10,8 +10,7 @@ fn a_current_file_thread_stores_its_pinned_block_and_ordinal() {
         file_path: "src/main.rs".into(),
         block: "fn main() {}".into(),
         ordinal: 1,
-        start_line: 7,
-        end_line: 7,
+        span: run_of(7..=7).into(),
     };
     let comment = Comment::saying("pin this").on(Target::CurrentFile {
         pin: pin.clone(),
@@ -27,7 +26,7 @@ fn a_current_file_thread_stores_its_pinned_block_and_ordinal() {
 fn a_pin_on_a_line_range_captures_that_range_from_the_file() {
     let repo = ReviewRepo::holding("one\ntwo\nthree\nfour\n");
 
-    repo.comment_on_current_lines(2, 3);
+    repo.comment_on_current_lines(2..=3);
 
     assert_eq!(
         repo.only_pin(),
@@ -35,8 +34,7 @@ fn a_pin_on_a_line_range_captures_that_range_from_the_file() {
             file_path: "a.txt".into(),
             block: "two\nthree".into(),
             ordinal: 0,
-            start_line: 2,
-            end_line: 3,
+            span: run_of(2..=3).into(),
         }
     );
 }
@@ -45,7 +43,7 @@ fn a_pin_on_a_line_range_captures_that_range_from_the_file() {
 fn a_thread_stores_the_line_the_user_selected() {
     let repo = ReviewRepo::holding("one\ntwo\nthree\nfour\n");
 
-    repo.comment_on_current_lines(2, 3);
+    repo.comment_on_current_lines(2..=3);
 
     assert_eq!(repo.only_thread().resolved_start_line, Some(2));
 }
@@ -54,7 +52,7 @@ fn a_thread_stores_the_line_the_user_selected() {
 fn a_thread_on_a_later_twin_stores_that_twins_line_and_ordinal() {
     let repo = ReviewRepo::holding("dup\nother\ndup\n");
 
-    repo.comment_on_current_lines(3, 3);
+    repo.comment_on_current_lines(3..=3);
 
     assert_eq!(repo.only_thread().resolved_start_line, Some(3));
     assert_eq!(repo.only_pin().ordinal, 1);
@@ -69,7 +67,7 @@ fn a_pin_on_a_nested_file_keeps_its_full_path() {
             .build(),
     );
 
-    repo.comment_on_current_file("nested/a.txt", Selection::Lines { start: 2, end: 2 })
+    repo.comment_on_current_file("nested/a.txt", Selection::Lines(run_of(2..=2)))
         .unwrap();
 
     let pin = repo.only_pin();
@@ -79,7 +77,7 @@ fn a_pin_on_a_nested_file_keeps_its_full_path() {
 #[test]
 fn a_current_file_thread_survives_a_restart_on_the_same_lines() {
     let repo = ReviewRepo::holding("one\ntwo\nthree\n");
-    repo.comment_on_current_lines(2, 2);
+    repo.comment_on_current_lines(2..=2);
     let written = repo.only_pin();
 
     let reopened = repo.reopened();

@@ -1,5 +1,6 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
+use trunk_git::line_span::LineSpan;
 use trunk_review::content_pin::Selection;
 use trunk_review::delivery::Delivery;
 use trunk_review::reviewdb::now_secs;
@@ -23,10 +24,7 @@ pub(crate) async fn add_current_file_thread<R: Runtime>(
     let selection = if whole_file {
         Selection::WholeFile
     } else {
-        Selection::Lines {
-            start: start_line,
-            end: end_line,
-        }
+        Selection::Lines(LineSpan::try_from(start_line..=end_line)?)
     };
     let comment = CurrentFileComment {
         file_path,

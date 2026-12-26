@@ -4,7 +4,7 @@ use crate::content_pin::ContentPin;
 use crate::snapshot::SnapshotKind;
 use crate::target::{Scope, Target};
 use crate::test_context::TestContext;
-use crate::test_review::{Comment, ReviewRepo};
+use crate::test_review::{Comment, ReviewRepo, run_of};
 
 /// A sweep clock past every test's mint time plus the in-flight grace window,
 /// so a test that wants the grace window's protection asks for it explicitly.
@@ -44,8 +44,7 @@ pub(crate) fn a_repo_with_a_pinned_block(
         file_path: path.into(),
         block: block.into(),
         ordinal,
-        start_line: 1,
-        end_line: 1,
+        span: run_of(1..=1).into(),
     };
     let comment = Comment::saying("look at this")
         .on(Target::CurrentFile {

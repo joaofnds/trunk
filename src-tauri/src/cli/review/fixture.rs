@@ -5,7 +5,7 @@ use trunk_review::content_pin::ContentPin;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads::Thread;
 use trunk_review::target::{Scope, Target};
-use trunk_review::test_review::lines_of;
+use trunk_review::test_review::{lines_of, run_of};
 use trunk_review::thread_state::ThreadState;
 
 /// A target and the bytes its thread's line of JSON ends in, before the closing brace.
@@ -96,7 +96,6 @@ fn pin() -> ContentPin {
         file_path: "a.txt".to_owned(),
         block: "two".to_owned(),
         ordinal: 1,
-        start_line: 2,
-        end_line: 2,
+        span: run_of(2..=2).into(),
     }
 }

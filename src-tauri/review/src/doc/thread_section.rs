@@ -4,6 +4,7 @@ use super::markdown::{Fence, confined, emit_fence, fence_language, sanitize_head
 use super::{CommitLabels, DocThread};
 use crate::anchor::{Anchor, Side, Source};
 use crate::channel::Channel;
+use crate::comment_lines::CommentLines;
 use crate::content_pin::ContentPin;
 use crate::target::{Scope, Target};
 
@@ -62,10 +63,10 @@ pub const fn stale_marker(stale: bool) -> &'static str {
     if stale { " (stale)" } else { "" }
 }
 
-fn heading_scope(scope: Scope, start: u32, end: u32) -> (String, &'static str) {
+fn heading_scope(scope: Scope, span: CommentLines) -> (String, &'static str) {
     match scope {
         Scope::WholeFile => (String::new(), "whole file, "),
-        Scope::Lines => (format!(":L{start}-L{end}"), ""),
+        Scope::Lines => (format!(":L{}-L{}", span.start(), span.end()), ""),
     }
 }
 
@@ -130,7 +131,7 @@ fn emit_heading(out: &mut String, level: &str, thread: &DocThread, subject: &str
 
 fn emit_diff_heading(out: &mut String, thread: &DocThread, anchor: &Anchor, scope: Scope) {
     let file_path = sanitize_heading_text(&anchor.lines.file_path);
-    let (range, scope) = heading_scope(scope, anchor.lines.start_line, anchor.lines.end_line);
+    let (range, scope) = heading_scope(scope, anchor.lines.span);
     let short = anchor.commit_oid.short();
     let side = side_label(&anchor.lines.side);
     emit_heading(
@@ -149,7 +150,7 @@ fn emit_diff_heading(out: &mut String, thread: &DocThread, anchor: &Anchor, scop
 
 fn emit_current_file_heading(out: &mut String, thread: &DocThread, pin: &ContentPin, scope: Scope) {
     let file_path = sanitize_heading_text(&pin.file_path);
-    let (range, scope) = heading_scope(scope, pin.start_line, pin.end_line);
+    let (range, scope) = heading_scope(scope, pin.span);
     emit_heading(
         out,
         "####",

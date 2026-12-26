@@ -4,6 +4,7 @@ use super::render;
 use crate::anchor::{Anchor, FileLines};
 use crate::doc::DocThread;
 use crate::target::{Scope, Target};
+use crate::test_review::run_of;
 use crate::thread_state::ThreadState;
 use fixtures::{base, code_at, edit, on_code, on_commit, on_current_file, on_nothing, review};
 use std::path::PathBuf;
@@ -23,8 +24,7 @@ fn on_line(id: &str, file: &str, commit_oid: CommitId, line: u32) -> DocThread {
                 commit_oid,
                 lines: FileLines {
                     file_path: file.to_string(),
-                    start_line: line,
-                    end_line: line,
+                    span: run_of(line..=line).into(),
                     ..code_at().lines
                 },
             },

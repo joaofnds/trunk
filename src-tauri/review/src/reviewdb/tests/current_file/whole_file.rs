@@ -1,6 +1,6 @@
 use crate::content_pin::Selection;
 use crate::reviewdb::threads::Thread;
-use crate::test_review::ReviewRepo;
+use crate::test_review::{ReviewRepo, run_of};
 
 fn a_comment_on_all_of(contents: &str) -> ReviewRepo {
     let repo = ReviewRepo::holding(contents);
@@ -67,5 +67,5 @@ fn a_thread_covers_the_file_as_it_reads_at_submit() {
 
     let pin = repo.only_pin();
 
-    assert_eq!((pin.start_line, pin.end_line), (1, 3));
+    assert_eq!(pin.span, run_of(1..=3).into());
 }

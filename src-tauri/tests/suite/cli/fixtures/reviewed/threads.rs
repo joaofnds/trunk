@@ -4,7 +4,7 @@ use trunk_review::content_pin::ContentPin;
 use trunk_review::reviewdb::ids::{ReviewId, ThreadId};
 use trunk_review::reviewdb::threads;
 use trunk_review::target::{Scope, Target};
-use trunk_review::test_review::{self, Comment, lines_of};
+use trunk_review::test_review::{self, Comment, lines_of, run_of};
 
 use crate::cli::fixtures::reviewed::Reviewed;
 
@@ -39,8 +39,7 @@ impl Reviewed {
                 file_path: "a.txt".to_string(),
                 block: "one".to_string(),
                 ordinal: 0,
-                start_line: 1,
-                end_line: 1,
+                span: run_of(1..=1).into(),
             },
         )
     }
@@ -53,8 +52,7 @@ impl Reviewed {
                 file_path: "a.txt".to_string(),
                 block: "one\ntwo\nthree".to_string(),
                 ordinal: 0,
-                start_line: 1,
-                end_line: 3,
+                span: run_of(1..=3).into(),
             },
         )
     }

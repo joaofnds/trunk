@@ -1,8 +1,10 @@
 use std::ops::RangeInclusive;
 
 use trunk_git::commit_id::CommitId;
+use trunk_git::line_span::LineSpan;
 
 use crate::anchor::{Anchor, FileLines, Side, Source};
+use crate::comment_lines::CommentLines;
 use crate::delivery::Delivery;
 use crate::reviewdb::threads::NewThread;
 use crate::target::{Scope, Target};
@@ -83,7 +85,14 @@ pub fn lines_of(file: &str, lines: RangeInclusive<u32>) -> FileLines {
         file_path: file.to_owned(),
         source: Source::Diff,
         side: Side::New,
-        start_line: *lines.start(),
-        end_line: *lines.end(),
+        span: CommentLines::stored(lines),
     }
+}
+
+/// # Panics
+///
+/// When no comment is taken on those lines.
+#[must_use]
+pub fn run_of(lines: RangeInclusive<u32>) -> LineSpan {
+    LineSpan::try_from(lines).expect("the test names lines a comment is taken on")
 }

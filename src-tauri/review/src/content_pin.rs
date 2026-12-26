@@ -1,9 +1,12 @@
 use serde::{Deserialize, Serialize};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::line_span::LineSpan;
 use trunk_git::working_tree_file::{
     WorkingTreeFile, read_tracked_working_tree_file, read_working_tree_file_without_links,
 };
 use ts_rs::TS;
+
+use crate::comment_lines::CommentLines;
 
 /// No commit oid: a comment on a current file writes nothing into the repository, so it
 /// must find its lines by searching the file.
@@ -15,14 +18,14 @@ pub struct ContentPin {
     pub file_path: String,
     pub block: String,
     pub ordinal: u32,
-    pub start_line: u32,
-    pub end_line: u32,
+    #[serde(flatten)]
+    pub span: CommentLines,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Selection {
     WholeFile,
-    Lines { start: u32, end: u32 },
+    Lines(LineSpan),
 }
 
 pub(crate) fn of_tracked_file(
@@ -42,8 +45,8 @@ pub(crate) fn of_tracked_file(
     };
 
     match selection {
-        Selection::WholeFile => Ok(file.pin()),
-        Selection::Lines { start, end } => file.pin_lines(start, end),
+        Selection::WholeFile => file.pin(),
+        Selection::Lines(run) => file.pin_lines(run),
     }
 }
 
@@ -67,45 +70,43 @@ struct TextFile<'a> {
 impl TextFile<'_> {
     /// The block is the file byte for byte, so the comment goes stale on any edit, a final
     /// newline or a line ending included.
-    fn pin(&self) -> ContentPin {
+    fn pin(&self) -> Result<ContentPin, TrunkError> {
         let lines = normalize_endings(self.text).lines().count();
+        let last = u32::try_from(lines).unwrap_or(u32::MAX).max(1);
 
-        ContentPin {
+        Ok(ContentPin {
             file_path: self.path.to_owned(),
             block: self.text.to_owned(),
             ordinal: 0,
-            start_line: 1,
-            end_line: u32::try_from(lines).unwrap_or(u32::MAX).max(1),
-        }
+            span: LineSpan::try_from(1..=last)?.into(),
+        })
     }
 
-    fn pin_lines(&self, start_line: u32, end_line: u32) -> Result<ContentPin, TrunkError> {
+    fn pin_lines(&self, run: LineSpan) -> Result<ContentPin, TrunkError> {
         let normalized = normalize_endings(self.text);
         let lines: Vec<&str> = normalized.lines().collect();
-        let (first, last) = (start_line as usize, end_line as usize);
-        if first == 0 || first > last || last > lines.len() {
+        let (first, last) = (run.first(), run.last());
+        let start = first as usize - 1;
+        let Some(selected) = lines.get(start..last as usize) else {
             return Err(TrunkError::new(
                 Code::InvalidRange,
-                format!("{} has no lines {start_line}..{end_line}", self.path),
+                format!("{} has no lines {first}..{last}", self.path),
             ));
-        }
+        };
 
-        let block = lines[first - 1..last].join("\n");
+        let block = selected.join("\n");
         // A selection of nothing but blank lines has no content to find, so the thread
         // would read stale from the moment it was written, and no edit could ever clear it.
         if block.trim().is_empty() {
             return Err(TrunkError::new(
                 Code::InvalidRange,
-                format!(
-                    "{} lines {start_line}..{end_line} hold nothing to pin",
-                    self.path
-                ),
+                format!("{} lines {first}..{last} hold nothing to pin", self.path),
             ));
         }
 
         let ordinal = occurrences(&lines, &block)
             .iter()
-            .position(|&start| start == first - 1)
+            .position(|&found| found == start)
             .and_then(|i| u32::try_from(i).ok())
             .unwrap_or(0);
 
@@ -113,8 +114,7 @@ impl TextFile<'_> {
             file_path: self.path.to_owned(),
             block,
             ordinal,
-            start_line,
-            end_line,
+            span: run.into(),
         })
     }
 }

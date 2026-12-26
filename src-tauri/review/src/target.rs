@@ -39,7 +39,7 @@ impl From<Selection> for Scope {
     fn from(selection: Selection) -> Self {
         match selection {
             Selection::WholeFile => Self::WholeFile,
-            Selection::Lines { .. } => Self::Lines,
+            Selection::Lines(_) => Self::Lines,
         }
     }
 }

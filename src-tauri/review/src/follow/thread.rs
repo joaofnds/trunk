@@ -1,5 +1,6 @@
 use super::lines::{self, Replaced};
-use crate::reviewdb::follows::{AnchoredThread, Landed, LineRange, Lines, Move};
+use crate::comment_lines::CommentLines;
+use crate::reviewdb::follows::{AnchoredThread, Landed, Lines, Move};
 use git2::{Commit, Repository};
 use trunk_git::commit;
 use trunk_git::error::TrunkError;
@@ -14,9 +15,9 @@ pub(super) fn carry(
         return Ok(thread.moved_to(to_oid, None));
     };
 
-    let basis = Basis::of(repo, commits.original, &thread, lines.range)?;
+    let basis = Basis::of(repo, commits.original, &thread, lines.span)?;
     let written = Lines {
-        range: basis.range,
+        span: basis.span,
         ..lines.clone()
     };
     let carried = lines::carry(
@@ -37,7 +38,7 @@ pub(super) fn carry(
 
 struct Basis<'r> {
     commit: Commit<'r>,
-    range: LineRange,
+    span: CommentLines,
     changed_before: bool,
 }
 
@@ -48,12 +49,12 @@ impl<'r> Basis<'r> {
         repo: &'r Repository,
         left: &Commit<'r>,
         thread: &AnchoredThread,
-        range: LineRange,
+        span: CommentLines,
     ) -> Result<Self, TrunkError> {
         let Some(written_on) = &thread.written_on else {
             return Ok(Self {
                 commit: left.clone(),
-                range,
+                span,
                 changed_before: false,
             });
         };
@@ -63,12 +64,12 @@ impl<'r> Basis<'r> {
         Ok(original.map_or_else(
             || Self {
                 commit: left.clone(),
-                range,
+                span,
                 changed_before: thread.code_changed,
             },
             |commit| Self {
                 commit,
-                range: written_on.range.unwrap_or(range),
+                span: written_on.span.unwrap_or(span),
                 changed_before: false,
             },
         ))

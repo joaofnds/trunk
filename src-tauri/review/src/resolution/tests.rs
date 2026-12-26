@@ -1,7 +1,8 @@
 mod file_history;
 
+use std::ops::RangeInclusive;
+
 use super::*;
-use crate::anchor::FileLines;
 use crate::test_history::missing_commit;
 use crate::test_review::{diff_lines, lines_of};
 use file_history::{FILE, FileHistory, on_the_old_side_in};
@@ -67,12 +68,8 @@ mod on_lines {
     #[test]
     fn a_comment_ending_before_it_starts_is_out_of_range() {
         let history = FileHistory::new();
-        let backwards = FileLines {
-            end_line: 2,
-            ..lines_of(FILE, 3..=3)
-        };
 
-        let reason = history.why_orphaned(diff_lines(history.adding, backwards));
+        let reason = history.why_orphaned(history.on_lines(RangeInclusive::new(3, 2)));
 
         assert_eq!(reason, Some(OrphanReason::LineOutOfRange));
     }

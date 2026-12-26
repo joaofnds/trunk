@@ -2,9 +2,8 @@ use std::ops::Range;
 
 use trunk_git::changed_run::ChangedRun;
 
-use super::{End, LineRange, map_line, overlaps};
-
-const TWO_AND_THREE: LineRange = LineRange { start: 2, end: 3 };
+use super::{End, map_line, overlaps};
+use crate::test_review::run_of;
 
 const fn run(old_lines: Range<u32>, new_lines: Range<u32>) -> ChangedRun {
     ChangedRun {
@@ -44,16 +43,16 @@ fn the_end_of_a_range_inside_a_replacement_takes_the_replacements_last_line() {
 
 #[test]
 fn an_insertion_between_two_lines_of_the_range_changes_its_code() {
-    assert!(overlaps(&run(3..3, 3..4), TWO_AND_THREE));
+    assert!(overlaps(&run(3..3, 3..4), run_of(2..=3)));
 }
 
 #[test]
 fn an_insertion_at_either_boundary_leaves_its_code_unchanged() {
-    assert!(!overlaps(&run(2..2, 2..3), TWO_AND_THREE));
-    assert!(!overlaps(&run(4..4, 4..5), TWO_AND_THREE));
+    assert!(!overlaps(&run(2..2, 2..3), run_of(2..=3)));
+    assert!(!overlaps(&run(4..4, 4..5), run_of(2..=3)));
 }
 
 #[test]
 fn a_run_touching_one_line_of_the_range_changes_its_code() {
-    assert!(overlaps(&run(3..4, 3..4), TWO_AND_THREE));
+    assert!(overlaps(&run(3..4, 3..4), run_of(2..=3)));
 }

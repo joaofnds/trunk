@@ -128,19 +128,12 @@ fn classify_anchor(
 
     // 1-based inclusive bounds matching the diff and full-file capture. `str::lines()`
     // does NOT count a trailing newline as a final empty line, so a comment on the
-    // exact last line (end_line == line_count) is in-range.
+    // exact last line is in-range.
     let line_count =
         u32::try_from(String::from_utf8_lossy(blob.content()).lines().count()).unwrap_or(u32::MAX);
-    // Nothing checks an anchor's lines when a caller hands it in or the review store
-    // reads it back, so a capture bug can name a range that runs backwards. Every
-    // comment passes through here, so this refuses one.
-    if anchor.lines.start_line >= 1
-        && anchor.lines.end_line >= anchor.lines.start_line
-        && anchor.lines.end_line <= line_count
-    {
-        Ok(())
-    } else {
-        Err(OrphanReason::LineOutOfRange)
+    match anchor.lines.span.run() {
+        Some(run) if run.last() <= line_count => Ok(()),
+        _ => Err(OrphanReason::LineOutOfRange),
     }
 }
 

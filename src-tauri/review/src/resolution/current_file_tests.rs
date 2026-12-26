@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_review::run_of;
 use std::os::unix::fs::PermissionsExt as _;
 use tempfile::TempDir;
 
@@ -16,8 +17,7 @@ fn a_thread_on(file_path: &str, block: &str, scope: Scope) -> (ThreadId, Target)
         file_path: file_path.to_string(),
         block: block.to_string(),
         ordinal: 0,
-        start_line: 1,
-        end_line: 1,
+        span: run_of(1..=1).into(),
     };
 
     (ThreadId::from("t1"), Target::CurrentFile { pin, scope })

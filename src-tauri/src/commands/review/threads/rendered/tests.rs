@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use trunk_review::target::Scope;
-use trunk_review::test_review::lines_of;
+use trunk_review::test_review::{lines_of, run_of};
 
 use super::*;
 
@@ -41,8 +41,7 @@ fn pin() -> ContentPin {
         file_path: "notes.unknown".to_owned(),
         block: "plain".to_owned(),
         ordinal: 1,
-        start_line: 4,
-        end_line: 4,
+        span: run_of(4..=4).into(),
     }
 }
 

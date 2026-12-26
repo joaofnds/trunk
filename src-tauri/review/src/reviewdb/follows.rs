@@ -1,7 +1,7 @@
 mod thread;
 mod timeline;
 
-pub(crate) use thread::{AnchoredThread, Landed, LineRange, Lines, Move};
+pub(crate) use thread::{AnchoredThread, Landed, Lines, Move};
 pub use timeline::{Followed, list_for_threads};
 
 use super::commits::Rewrite;

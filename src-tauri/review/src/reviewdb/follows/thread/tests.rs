@@ -1,6 +1,6 @@
-use super::{LineRange, Move, apply};
+use super::{Move, apply};
 use crate::reviewdb::statements::Statements;
-use crate::test_review::{Comment, ReviewRepo};
+use crate::test_review::{Comment, ReviewRepo, run_of};
 use trunk_git::commit_id::CommitId;
 
 #[test]
@@ -9,7 +9,7 @@ fn a_move_another_follow_already_wrote_is_neither_written_nor_recorded_again() {
     let written_on = CommitId::repeating('a');
     let comment = Comment::saying("why four?").on_lines_in(written_on, "a.txt", 4..=4);
     let id = repo.submit(comment, 0);
-    let lines = Some(LineRange { start: 4, end: 4 });
+    let lines = Some(run_of(4..=4).into());
     let decided = [Move {
         id: id.clone(),
         from_oid: written_on,

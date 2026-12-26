@@ -95,7 +95,7 @@ pub fn insert(
             cols.end_line,
             pin.map(|pin| &pin.block),
             pin.map(|pin| pin.ordinal),
-            pin.map(|pin| pin.start_line),
+            pin.map(|pin| pin.span.start()),
             now,
             pending,
             whole_file,

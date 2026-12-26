@@ -1,7 +1,10 @@
+use std::ops::RangeInclusive;
+
 use crate::follow::tests::fixtures::following::line;
 use crate::follow::tests::fixtures::rewriting::{
     behind_upstream, on_a_sibling_from_the_same_second,
 };
+use crate::resolution::OrphanReason;
 use crate::reviewdb::follows::Followed;
 use crate::target::Target;
 use crate::test_review::writing_elsewhere;
@@ -119,4 +122,17 @@ fn a_thread_that_already_moved_down_a_line_keeps_its_line_through_the_next_follo
     let followed = repo.thread(&id).thread;
     assert_eq!(followed.target, line(amended, 3));
     assert!(!followed.stale);
+}
+
+#[test]
+fn a_thread_stored_on_lines_that_are_no_run_follows_and_stays_orphaned() {
+    let repo = behind_upstream();
+    let id = repo.comment_on_line(repo.ctx.id_of("HEAD"), 4);
+    repo.store_comments_on(RangeInclusive::new(3, 2));
+    let replayed = repo.pull_with_rebase();
+
+    repo.follow();
+
+    assert_eq!(repo.thread(&id).thread.target.commit(), Some(replayed));
+    assert_eq!(repo.resolved_commits(), [Err(OrphanReason::LineOutOfRange)]);
 }
