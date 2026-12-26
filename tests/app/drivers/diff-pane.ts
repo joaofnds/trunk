@@ -9,9 +9,11 @@ import {
 	RENDERED_DIFF,
 } from "../../../src/__tests__/helpers/diff-parts.js";
 import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
+import { itemAt } from "../../../src/lib/item-at.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import { openContextMenu } from "./dom.js";
+import { verticalScrollersAround } from "./vertical-scrollers.js";
 
 const SHOW_RENDERED = 'button[aria-label="Show rendered markdown"]';
 const SHOW_SOURCE = 'button[aria-label="Show source"]';
@@ -37,6 +39,15 @@ export class DiffPaneDriver {
 				?.closest("[data-code-line]")
 				?.textContent?.trimEnd() ?? null
 		);
+	}
+
+	scrollToTop(): void {
+		const line = document.querySelector("[data-code-line]");
+		if (!line) throw new Error("the diff shows no line");
+
+		const viewport = itemAt(verticalScrollersAround(line), 0);
+		viewport.scrollTop = 0;
+		viewport.dispatchEvent(new Event("scroll"));
 	}
 
 	wrapsLine(text: string): boolean {
@@ -196,20 +207,7 @@ export class DiffPaneDriver {
 		const start = document.querySelector(selector);
 		if (!start) throw new Error(`no element matches ${selector}`);
 
-		const scrolls = (value: string) => value === "auto" || value === "scroll";
-		const found: string[] = [];
-		for (let el = start.parentElement; el; el = el.parentElement) {
-			const style = getComputedStyle(el);
-			const vertical = style.overflowY;
-			const shorthand = style.overflow;
-			if (
-				scrolls(vertical) ||
-				((vertical === "" || vertical === "visible") && scrolls(shorthand))
-			) {
-				found.push(describe(el));
-			}
-		}
-		return found;
+		return verticalScrollersAround(start).map(describe);
 	}
 
 	async toggleIgnoreWhitespace(): Promise<void> {

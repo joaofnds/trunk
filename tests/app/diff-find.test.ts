@@ -144,4 +144,38 @@ describe("find in a diff", () => {
 		);
 		expect(app.search.matchCount()).toBe("1 of 2");
 	});
+
+	it("goes back to a match that is alone once the reader scrolls away", async () => {
+		const lines = Array.from({ length: 400 }, (_, line) => `line ${line}`);
+		const app = await setup({
+			viewportHeight: 240,
+			repo: {
+				steps: [
+					{
+						step: "file",
+						path: "notes.txt",
+						content: [...lines, "a needle\n"].join("\n"),
+					},
+					{ step: "commit", message: "Add notes" },
+				],
+			},
+		});
+		await app.repo.open();
+		await app.repo.selectCommit("Add notes");
+		await app.commitDetail.openFile("notes.txt");
+		await app.events.searchToggle();
+		await app.search.query("needle");
+		await waitFor("the marked line", () => app.diffPane.markedLine());
+		app.diffPane.scrollToTop();
+		await waitFor(
+			"the marked line to leave the window",
+			() => app.diffPane.markedLine() === null || null,
+		);
+
+		await app.search.step();
+
+		await expect(
+			waitFor("the marked line again", () => app.diffPane.markedLine()),
+		).resolves.toBe("a needle");
+	});
 });
