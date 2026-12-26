@@ -43,7 +43,7 @@ it("keeps an unsaved line draft when switching between Source and Rendered", asy
 	await tick();
 
 	expect(app.diffPane.rendersMarkdown()).toBe(false);
-	expect(app.composer.inSourceRow()).toBe(true);
+	await app.composer.settleInSourceRow();
 	expect(app.composer.draft()).toEqual(draft);
 	expect(app.count("save_draft")).toBe(0);
 });
@@ -61,8 +61,7 @@ it("keeps an unsaved whole-file draft when switching from Rendered to Source and
 	});
 
 	await app.diffPane.showSource();
-	await tick();
-	expect(app.composer.inSourceRow()).toBe(true);
+	await app.composer.settleInSourceRow();
 	expect(app.composer.draft()).toEqual(draft);
 	await app.diffPane.showRendered();
 	await tick();

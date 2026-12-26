@@ -114,8 +114,10 @@ export class CommentComposerDriver {
 		);
 	}
 
-	inSourceRow(): boolean {
-		return document.querySelector(".composer-row .comment-composer") !== null;
+	async settleInSourceRow(): Promise<void> {
+		await waitFor("the composer in its row of the source", () =>
+			document.querySelector(".composer-row .comment-composer"),
+		);
 	}
 
 	landing(): string | null {
