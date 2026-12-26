@@ -1,9 +1,8 @@
 <script lang="ts">
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import MessageSquarePlus from "@lucide/svelte/icons/message-square-plus";
-import { copyText } from "../../lib/clipboard.js";
 import type { Delivery } from "../../lib/command-arguments.js";
-import type { ReviewId, Thread } from "../../lib/command-replies.js";
+import type { Review, ReviewId, Thread } from "../../lib/command-replies.js";
 import type { DraftText } from "../../lib/draft-text.svelte.js";
 import {
 	addCommitThread,
@@ -25,8 +24,7 @@ interface Props {
 	repoPath: string;
 	commitOid: string;
 	reviewFilter: ReviewFilter;
-	activeReviewId: ReviewId | null;
-	batchHeld: boolean;
+	activeReview: Review | null;
 	editorSessionForThread: (thread: Thread) => ThreadEditorSession;
 	editorDraftFor: (
 		reviewId: ReviewId | null,
@@ -39,8 +37,7 @@ let {
 	repoPath,
 	commitOid,
 	reviewFilter,
-	activeReviewId,
-	batchHeld,
+	activeReview,
 	editorSessionForThread,
 	editorDraftFor,
 }: Props = $props();
@@ -48,7 +45,7 @@ let {
 const visibleNotes = $derived(filterThreads(notes, reviewFilter));
 
 const draft = $derived(
-	editorDraftFor(activeReviewId, {
+	editorDraftFor(activeReview?.id ?? null, {
 		surface: "commit-note",
 		target: commitOid,
 	}),
@@ -97,13 +94,10 @@ async function saveNote(delivery: Delivery) {
 			style:display={reviewFilter === "none" ? "none" : "flex"}
 		>
 			<ComposerFrame
-				activeReview={null}
-				{activeReviewId}
-				oncopyreviewid={copyText}
+				{activeReview}
 				placeholder="Leave a note on this commit…"
 				bind:text={draft.text}
 				busy={draft.saving}
-				{batchHeld}
 				submitLabel="Add note"
 				submitDisabled={!draft.savable}
 				onsubmit={(delivery) => void saveNote(delivery)}

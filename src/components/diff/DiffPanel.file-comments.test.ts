@@ -19,6 +19,7 @@ import {
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
 import { DIFF_LINE } from "../../__tests__/helpers/diff-parts.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	flushPrefs,
@@ -244,9 +245,9 @@ describe("DiffPanel comments on a file", () => {
 
 	it("keeps a comment begun in one review out of another", async () => {
 		const editors = new ReviewEditorStore();
-		const during = (activeReviewId: ReviewId) => ({
-			activeReviewId,
-			composerSession: editors.composer(null, activeReviewId),
+		const during = (id: ReviewId) => ({
+			activeReview: aReview({ id }),
+			composerSession: editors.composer(null, id),
 		});
 		const view = await showCommitDiff(during(aReviewId("review-a")));
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
@@ -292,7 +293,7 @@ describe("DiffPanel comments on a file", () => {
 		);
 		await showCommitDiff({
 			selectedPath: pathKey("src/main.ts"),
-			activeReviewId: aReviewId("review-a"),
+			activeReview: aReview({ id: aReviewId("review-a") }),
 			takesComments: false,
 			contentMode: "full",
 			composerSession,
@@ -313,7 +314,7 @@ describe("DiffPanel comments on a file", () => {
 		const editorStore = new ReviewEditorStore();
 		const composerSession = editorStore.composer(null, null);
 		const view = await showCommitDiff({
-			activeReviewId: aReviewId("review-a"),
+			activeReview: aReview({ id: aReviewId("review-a") }),
 			composerSession,
 		});
 		await fireEvent.click(screen.getByRole("button", { name: "Comment Hunk" }));
@@ -344,7 +345,7 @@ describe("DiffPanel comments on a file", () => {
 		const sessionB = editorStore.composer(targetB, null);
 		const submit = host.holdNextReply("add_thread");
 		const view = await showCommitDiff({
-			activeReviewId: aReviewId("review-a"),
+			activeReview: aReview({ id: aReviewId("review-a") }),
 			composerSession: sessionA,
 			composerTarget: targetA,
 		});

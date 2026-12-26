@@ -17,7 +17,6 @@ import { findScope } from "../../lib/find-scope.js";
 import { itemAt } from "../../lib/item-at.js";
 import { shortcutLabel } from "../../lib/keyboard.js";
 import type { CommitPager } from "../../lib/repo/commit-pager.js";
-import { holdsBatch } from "../../lib/review/batch.js";
 import { notesOnCommit } from "../../lib/review/comment-matching.js";
 import {
 	fileTalliesForOid,
@@ -58,7 +57,6 @@ interface Props {
 	reviewComments: Pick<ReviewComments, "threads" | "activeReview">;
 	reviewFilter: ReviewFilter;
 	commentTallies: TallyMap;
-	activeReviewId: ReviewId | null;
 	editorSessionForThread: (thread: Thread) => ThreadEditorSession;
 	editorDraftFor: (
 		reviewId: ReviewId | null,
@@ -87,7 +85,6 @@ let {
 	reviewComments,
 	reviewFilter,
 	commentTallies,
-	activeReviewId,
 	editorSessionForThread,
 	editorDraftFor,
 }: Props = $props();
@@ -207,8 +204,7 @@ const laterParents = $derived(
 			{repoPath}
 			commitOid={commitDetail.oid}
 			{reviewFilter}
-			{activeReviewId}
-			batchHeld={holdsBatch(reviewComments.activeReview)}
+			activeReview={reviewComments.activeReview}
 			{editorSessionForThread}
 			{editorDraftFor}
 		/>

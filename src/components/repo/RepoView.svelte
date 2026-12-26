@@ -76,9 +76,6 @@ const diffContext: DiffContext = {
 	get reviewFilter() {
 		return workspace.reviewFilter;
 	},
-	get activeReviewId() {
-		return review.comments.activeReviewId;
-	},
 	get activeReview() {
 		return review.comments.activeReview;
 	},
@@ -94,9 +91,6 @@ const detailContext: CommitDetailContext = {
 	},
 	get commentTallies() {
 		return review.tallies.byFile;
-	},
-	get activeReviewId() {
-		return review.comments.activeReviewId;
 	},
 	editorSessionForThread: review.commitNoteEditor,
 	editorDraftFor: review.draftEditor,

@@ -68,24 +68,10 @@ describe(CommentComposer, () => {
 		});
 
 		it("is named by its id and title", async () => {
-			await ShownComposer.show({
-				activeReview,
-				activeReviewId: aReviewId("R3M9K7PW"),
-			});
+			await ShownComposer.show({ activeReview });
 
 			expect(screen.getByText(/Lands in/)).toHaveTextContent(
 				"Lands in R3M9K7PW Lane colors",
-			);
-		});
-
-		it("is named by its id alone when the review list lacks it", async () => {
-			await ShownComposer.show({
-				activeReview: null,
-				activeReviewId: aReviewId("R3M9K7PW"),
-			});
-
-			expect(screen.getByText(/Lands in/)).toHaveTextContent(
-				"Lands in R3M9K7PW",
 			);
 		});
 
@@ -97,14 +83,8 @@ describe(CommentComposer, () => {
 			);
 		});
 
-		it.each([
-			{ state: "with the review's title", review: activeReview },
-			{ state: "with only the id", review: null },
-		])("copies its id from the badge $state", async ({ review }) => {
-			await ShownComposer.show({
-				activeReview: review,
-				activeReviewId: aReviewId("R3M9K7PW"),
-			});
+		it("copies its id from the badge", async () => {
+			await ShownComposer.show({ activeReview });
 
 			await press("R3M9K7PW");
 

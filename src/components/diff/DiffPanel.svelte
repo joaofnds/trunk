@@ -5,7 +5,6 @@ import type {
 	FileDiff,
 	FileStatus,
 	Review,
-	ReviewId,
 	Side,
 	Thread,
 } from "../../lib/command-replies.js";
@@ -93,7 +92,6 @@ interface Props {
 	onloadfullfile?: (filePath: string) => Promise<FileDiff | null>;
 	takesComments: boolean;
 	reviewFilter: ReviewFilter;
-	activeReviewId?: ReviewId | null;
 	activeReview?: Pick<Review, "id" | "title" | "pending_count"> | null;
 	viewComments?: readonly Thread[];
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
@@ -131,7 +129,6 @@ let {
 	onloadfullfile,
 	takesComments: reviewAllowsComments,
 	reviewFilter,
-	activeReviewId = null,
 	activeReview = null,
 	viewComments = [],
 	editorSessionForThread,
@@ -437,7 +434,6 @@ function changeFile(action: StagingAction) {
 				composerSession={comments.session}
 				extendable={comments.stretches}
 				{repoPath}
-				{activeReviewId}
 				{activeReview}
 				canSubmit={takesComments}
 				onclose={comments.close}

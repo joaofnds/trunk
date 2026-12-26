@@ -210,7 +210,7 @@ const menus = new GraphMenus(scheduler, {
 	headBranch: () => headBranch,
 	selected: () => selectedCommitOid,
 	inReview: (oid) => reviewOids.has(oid),
-	activeReview: () => reviewComments.activeReviewId,
+	activeReviewId: () => reviewComments.activeReviewId,
 	compare(commits) {
 		scroller.claim();
 		oncomparecommits(commits);

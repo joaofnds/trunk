@@ -1,7 +1,9 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { copyText } from "../../lib/clipboard.js";
 import type { Delivery } from "../../lib/command-arguments.js";
-import type { Review, ReviewId } from "../../lib/command-replies.js";
+import type { Review } from "../../lib/command-replies.js";
+import { holdsBatch } from "../../lib/review/batch.js";
 import type { CommentAction } from "../../lib/review/review-composer.svelte.js";
 import { reviewTitle } from "../../lib/review/review-title.js";
 import Badge from "../../lib/ui/Badge.svelte";
@@ -10,14 +12,10 @@ import CommentEditor from "./CommentEditor.svelte";
 
 interface Props {
 	heading: Snippet;
-	activeReview: Pick<Review, "id" | "title"> | null;
-	activeReviewId: ReviewId | null;
-	oncopyreviewid: (id: ReviewId) => void;
-	newReviewName?: string;
+	activeReview: Pick<Review, "id" | "title" | "pending_count"> | null;
 	placeholder: string;
 	text: string;
 	busy: CommentAction | null;
-	batchHeld: boolean;
 	submitLabel: string;
 	submitDisabled: boolean;
 	onsubmit: (delivery: Delivery) => void;
@@ -31,13 +29,9 @@ interface Props {
 let {
 	heading,
 	activeReview,
-	activeReviewId,
-	oncopyreviewid,
-	newReviewName = "a new review",
 	placeholder,
 	text = $bindable(),
 	busy,
-	batchHeld,
 	submitLabel,
 	submitDisabled,
 	onsubmit,
@@ -49,7 +43,6 @@ let {
 }: Props = $props();
 
 const headingId = $props.id();
-const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 </script>
 
 <fieldset
@@ -70,23 +63,17 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 			class="ml-auto flex min-w-0 items-center gap-2 text-small whitespace-nowrap text-text-subtle"
 		>
 			Lands in
-			{#if landingReviewId}
+			{#if activeReview}
 				<Badge
 					tooltip="Copy review ID"
 					tabindex={0}
-					onclick={() => oncopyreviewid(landingReviewId)}
-					>{landingReviewId}</Badge
-				>
-				{#if activeReview}
-					<span class="overflow-hidden text-ellipsis text-text font-medium"
-						>{reviewTitle(activeReview)}</span
-					>
-				{/if}
-			{:else}
-				<span class="overflow-hidden text-ellipsis text-text font-medium"
-					>{newReviewName}</span
+					onclick={() => void copyText(activeReview.id)}
+					>{activeReview.id}</Badge
 				>
 			{/if}
+			<span class="overflow-hidden text-ellipsis text-text font-medium"
+				>{activeReview ? reviewTitle(activeReview) : "a new review"}</span
+			>
 		</p>
 	</header>
 	<CommentEditor
@@ -94,7 +81,7 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 		label="Comment"
 		{placeholder}
 		{busy}
-		{batchHeld}
+		batchHeld={holdsBatch(activeReview)}
 		{submitLabel}
 		{submitDisabled}
 		{onsubmit}

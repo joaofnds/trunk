@@ -4,6 +4,7 @@ import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { freshCommitEditors } from "../../__tests__/helpers/review-props.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
@@ -24,8 +25,7 @@ function renderNotes(
 			notes,
 			repoPath: "/repo",
 			commitOid,
-			activeReviewId: null,
-			batchHeld: false,
+			activeReview: null,
 			...freshCommitEditors(),
 			...overrides,
 		},
@@ -151,7 +151,7 @@ describe("CommitNotes", () => {
 	});
 
 	it("adds a composed note to the batch the review holds", async () => {
-		renderNotes([], { batchHeld: true });
+		renderNotes([], { activeReview: aReview({ pending_count: 1 }) });
 		await fireEvent.click(screen.getByText("Add note"));
 		await fireEvent.input(
 			screen.getByPlaceholderText("Leave a note on this commit…"),
@@ -187,11 +187,18 @@ describe("CommitNotes", () => {
 	});
 
 	it("names the review the note lands in", async () => {
-		renderNotes([], { activeReviewId: aReviewId("REVIEW01") });
+		renderNotes([], {
+			activeReview: aReview({
+				id: aReviewId("REVIEW01"),
+				title: "Lane colors",
+			}),
+		});
 
 		await fireEvent.click(screen.getByText("Add note"));
 
-		expect(screen.getByText(/Lands in/)).toHaveTextContent("REVIEW01");
+		expect(screen.getByText(/Lands in/)).toHaveTextContent(
+			"Lands in REVIEW01 Lane colors",
+		);
 	});
 
 	it("closes the composer once the note is saved", async () => {
@@ -267,7 +274,7 @@ describe("CommitNotes", () => {
 		const firstSave = host.holdNextReply("add_commit_thread");
 		const { editorDraftFor } = freshCommitEditors();
 		const view = renderNotes([], {
-			activeReviewId: aReviewId("review-a"),
+			activeReview: aReview({ id: aReviewId("review-a") }),
 			editorDraftFor,
 		});
 
@@ -282,7 +289,7 @@ describe("CommitNotes", () => {
 			notes: [],
 			repoPath: "/repo",
 			commitOid: "different-commit",
-			activeReviewId: aReviewId("review-a"),
+			activeReview: aReview({ id: aReviewId("review-a") }),
 			editorDraftFor,
 		});
 		await fireEvent.click(screen.getByText("Add note"));
@@ -375,7 +382,7 @@ describe("CommitNotes", () => {
 	it("restores and saves an externally owned note after Hide all", async () => {
 		const { editorDraftFor } = freshCommitEditors();
 		const view = renderNotes([], {
-			activeReviewId: aReviewId("review-a"),
+			activeReview: aReview({ id: aReviewId("review-a") }),
 			editorDraftFor,
 			reviewFilter: ALL_THREADS,
 		});
@@ -389,7 +396,7 @@ describe("CommitNotes", () => {
 			notes: [],
 			repoPath: "/repo",
 			commitOid,
-			activeReviewId: aReviewId("review-a"),
+			activeReview: aReview({ id: aReviewId("review-a") }),
 			editorDraftFor,
 			reviewFilter: "none",
 		});
@@ -398,7 +405,7 @@ describe("CommitNotes", () => {
 		).not.toBeVisible();
 		view.unmount();
 		renderNotes([], {
-			activeReviewId: aReviewId("review-a"),
+			activeReview: aReview({ id: aReviewId("review-a") }),
 			editorDraftFor,
 			reviewFilter: ALL_THREADS,
 		});

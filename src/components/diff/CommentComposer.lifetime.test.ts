@@ -11,6 +11,7 @@ import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
 import { DraftHost } from "../../__tests__/helpers/draft-host.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import {
@@ -42,7 +43,6 @@ describe("composer operation lifetime", () => {
 			extendable: false,
 			placement: "row",
 			canSubmit: true,
-			activeReviewId: null,
 			activeReview: null,
 			onclose: () => session.close(),
 		};
@@ -176,7 +176,7 @@ describe("composer operation lifetime", () => {
 	it("keeps its text when another review becomes active before the draft is saved", async () => {
 		const p = {
 			...props(),
-			activeReviewId: aReviewId("review-a"),
+			activeReview: aReview({ id: aReviewId("review-a") }),
 		};
 		const view = mount(p);
 		await repliesShown();
@@ -189,7 +189,7 @@ describe("composer operation lifetime", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
 		await view.rerender({
 			...p,
-			activeReviewId: aReviewId("review-b"),
+			activeReview: aReview({ id: aReviewId("review-b") }),
 		});
 
 		release();
@@ -210,7 +210,10 @@ describe("composer operation lifetime", () => {
 		scheduler.flush();
 		await waitFor(() => expect(host.entered.has("save_draft")).toBe(true));
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
-		await view.rerender({ ...p, activeReviewId: aReviewId("review-a") });
+		await view.rerender({
+			...p,
+			activeReview: aReview({ id: aReviewId("review-a") }),
+		});
 
 		release();
 		await waitFor(() => expect(p.composerSession.submitting).toBe(false));
@@ -248,11 +251,6 @@ describe("composer operation lifetime", () => {
 			diffKind: "commit" as const,
 			repoPath: "/repo",
 			composerSession: session,
-			extendable: false,
-			placement: "row",
-			canSubmit: true,
-			activeReviewId: null,
-			activeReview: null,
 			contentMode: "full" as const,
 			keysActive: true,
 			onclose: () => {},

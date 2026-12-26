@@ -1,12 +1,10 @@
 <script lang="ts">
 import MessageSquare from "@lucide/svelte/icons/message-square";
 import { untrack } from "svelte";
-import { copyText } from "../../lib/clipboard.js";
 import type { Delivery } from "../../lib/command-arguments.js";
-import type { Review, ReviewId } from "../../lib/command-replies.js";
+import type { Review } from "../../lib/command-replies.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import { createOwnedTimer } from "../../lib/owned-timer.js";
-import { holdsBatch } from "../../lib/review/batch.js";
 import type { ComposerPlacement } from "../../lib/review/composer-place.js";
 import {
 	addCurrentFileThread,
@@ -35,7 +33,6 @@ interface Props {
 	extendable: boolean;
 	placement: ComposerPlacement;
 	canSubmit: boolean;
-	activeReviewId: ReviewId | null;
 	composerSession: ReviewComposerSession;
 	activeReview: Pick<Review, "id" | "title" | "pending_count"> | null;
 }
@@ -46,7 +43,6 @@ let {
 	repoPath,
 	onclose,
 	canSubmit,
-	activeReviewId,
 	composerSession,
 	activeReview,
 	extendable,
@@ -56,6 +52,7 @@ let {
 const draft = $derived(composerSession.draft);
 const submitting = $derived(composerSession.submitting);
 const wholeFile = $derived(captured.wholeFile);
+const activeReviewId = $derived(activeReview?.id ?? null);
 
 $effect(() => {
 	const session = composerSession;
@@ -174,15 +171,11 @@ registerUpdateBlocker(() =>
 
 <ComposerFrame
 	{activeReview}
-	{activeReviewId}
-	oncopyreviewid={copyText}
 	placeholder="Leave a comment… Markdown supported"
-	newReviewName="a new review"
 	editorVariant={placement === "row" ? "fill" : "footer"}
 	extendHint={placement === "row" && extendable}
 	bind:text={draft.text}
 	busy={composerSession.busy}
-	batchHeld={holdsBatch(activeReview)}
 	submitLabel="Add comment"
 	{submitDisabled}
 	onsubmit={(delivery) => void submit(delivery)}

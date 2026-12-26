@@ -4,7 +4,6 @@ import type DiffPanel from "../diff/DiffPanel.svelte";
 
 export type CommitDetailContext = Pick<
 	ComponentProps<typeof CommitDetail>,
-	| "activeReviewId"
 	| "commentTallies"
 	| "editorDraftFor"
 	| "editorSessionForThread"
@@ -18,7 +17,6 @@ export type CommitDetailContext = Pick<
 export type DiffContext = Pick<
 	ComponentProps<typeof DiffPanel>,
 	| "activeReview"
-	| "activeReviewId"
 	| "contentMode"
 	| "diffPreferences"
 	| "editorSessionForThread"

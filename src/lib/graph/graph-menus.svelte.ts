@@ -21,7 +21,7 @@ interface GraphMenusView {
 	readonly headBranch: () => string | null;
 	readonly selected: () => string | null;
 	readonly inReview: (oid: string) => boolean;
-	readonly activeReview: () => string | null;
+	readonly activeReviewId: () => string | null;
 	readonly compare: (commits: ComparedCommits) => void;
 	readonly messageEditor: () => OpenMessageEditor;
 	readonly rebaseEditor: () => (target: RebasePreviewTarget) => void;
@@ -33,7 +33,7 @@ export class GraphMenus {
 	#form = $state.raw<FormRequest | null>(null);
 	// The base is a commit of one review's set and means nothing in another's.
 	#rangeBase = $derived.by<string | null>(() => {
-		void this.view.activeReview();
+		void this.view.activeReviewId();
 
 		return null;
 	});

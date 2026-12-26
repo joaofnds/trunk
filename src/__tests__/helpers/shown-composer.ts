@@ -94,7 +94,6 @@ export class ShownComposer {
 			extendable: false,
 			placement: "row",
 			canSubmit: true,
-			activeReviewId: null,
 			activeReview: null,
 			...overrides,
 		};

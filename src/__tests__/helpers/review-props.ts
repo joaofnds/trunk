@@ -21,7 +21,6 @@ export function commitOutsideReview() {
 		...freshCommitEditors(),
 		reviewFilter: ALL_THREADS,
 		reviewComments: { threads: [], activeReview: null },
-		activeReviewId: null,
 	};
 }
 
