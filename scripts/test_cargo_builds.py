@@ -4,7 +4,7 @@ import shlex
 import tomllib
 import unittest
 
-from tracked_sources import ROOT, tracked_sources
+from repository_sources import ROOT, repository_sources
 
 DEBUG_INFO = ('on macOS rustc keeps a build\'s object files for their debug info, under new names at every build, '
               'and deletes none, so the target grows without bound')
@@ -120,7 +120,7 @@ class CargoBuilds(unittest.TestCase):
                                     'test.build-override': 'line-tables-only'})
 
     def test_every_build_into_the_gates_target_selects_the_workspace(self):
-        scripts = [(name, content.decode()) for name, content in tracked_sources(besides=__file__)
+        scripts = [(name, content.decode()) for name, content in repository_sources(besides=__file__)
                    if name == 'justfile' or (name.startswith('scripts/') and name.endswith(READABLE))]
 
         builds = [(name, ' '.join(words)) for name, text in scripts for words in commands(name, text)
@@ -129,7 +129,7 @@ class CargoBuilds(unittest.TestCase):
         self.assertEqual(builds, [], SPLIT_FEATURES)
 
     def test_no_script_the_guard_cannot_read_builds(self):
-        unread = [name for name, content in tracked_sources(besides=__file__)
+        unread = [name for name, content in repository_sources(besides=__file__)
                   if name.startswith('scripts/') and not name.endswith(READABLE)
                   and re.search(rb'\bcargo\W+(?:build|test|nextest|clippy|check)\b', content)]
 

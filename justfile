@@ -166,7 +166,7 @@ check: fmt toolchain-parity mise-parity dev-conf-parity crate-parity contrast ma
 
 # No tool in the repo leaves state on the machine that outlives it, such as a virtual display WindowServer keeps until it restarts, and the build cache sweep keeps only what a build still reads (milliseconds)
 machine-hygiene:
-    cd scripts && python3 -m unittest test_machine_hygiene test_program_starts test_cargo_builds test_target_sweep
+    cd scripts && python3 -m unittest test_repository_sources test_machine_hygiene test_program_starts test_cargo_builds test_target_sweep
 
 # Every crate denies the same lints and keeps the shared clippy bans, and the library stays rlib only (milliseconds)
 crate-parity:

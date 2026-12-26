@@ -1,7 +1,7 @@
 import re
 import unittest
 
-from tracked_sources import tracked_sources
+from repository_sources import repository_sources
 
 START = b'Command::new'
 START_HELPERS = 'src-tauri/git/src/child.rs'
@@ -53,10 +53,10 @@ def unhelped_starts(sources, exempt):
 
 class ProgramStarts(unittest.TestCase):
     def test_every_program_the_application_starts_is_set_apart_from_it(self):
-        self.assertEqual(unhelped_starts(tracked_sources(besides=__file__), NOT_A_CHILD), [], UNSET_APART)
+        self.assertEqual(unhelped_starts(repository_sources(besides=__file__), NOT_A_CHILD), [], UNSET_APART)
 
     def test_every_start_that_is_not_a_child_is_still_there(self):
-        sources = dict(tracked_sources(besides=__file__))
+        sources = dict(repository_sources(besides=__file__))
         for text, name in NOT_A_CHILD:
             with self.subTest(f'{text} in {name}'):
                 self.assertIn(text.encode(), shipped(sources.get(name, b'')),

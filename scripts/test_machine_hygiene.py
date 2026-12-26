@@ -1,6 +1,6 @@
 import unittest
 
-from tracked_sources import tracked_sources
+from repository_sources import repository_sources
 
 DISPLAY_CONFIGURATION = 'macOS keeps the arrangement and modes a tool gives a display after the tool exits'
 COLORSYNC = 'ColorSync keeps every device registered with it, and the profiles it was given, across reboots'
@@ -56,13 +56,13 @@ def lasting_users(call, sources, directed):
 
 class MachineHygiene(unittest.TestCase):
     def test_no_tool_leaves_machine_state_that_outlives_it(self):
-        sources = list(tracked_sources(besides=__file__))
+        sources = list(repository_sources(besides=__file__))
         for call, consequence in LASTING_STATE.items():
             with self.subTest(call):
                 self.assertEqual(lasting_users(call, sources, DIRECTED), [], consequence)
 
     def test_every_directed_use_is_still_there(self):
-        sources = dict(tracked_sources(besides=__file__))
+        sources = dict(repository_sources(besides=__file__))
         for call, name in DIRECTED:
             with self.subTest(f'{call} in {name}'):
                 shipped = sources.get(name, b'').partition(TESTS)[0]
