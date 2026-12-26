@@ -24,7 +24,7 @@ pub(super) fn target(environment: &Environment) -> Option<Target> {
 
     let target = Build::of_this_program()?.target()?;
     let replaceable = match target {
-        Target::MacAppleSilicon | Target::MacIntel => mac_bundle_executable(&executable),
+        Target::MacAppleSilicon | Target::MacIntel => mac_bundle(&executable).is_some(),
         Target::WindowsSetup | Target::WindowsMsi => windows_local_executable(&executable),
         Target::LinuxAppImage => {
             let image = environment.path("APPIMAGE")?.canonicalize().ok()?;
@@ -84,26 +84,18 @@ fn blocked_path(path: &Path) -> bool {
     })
 }
 
-fn mac_bundle_executable(path: &Path) -> bool {
-    let Some(macos) = path.parent() else {
-        return false;
-    };
+pub(super) fn mac_bundle(executable: &Path) -> Option<&Path> {
+    let macos = executable.parent()?;
+    let contents = macos.parent()?;
+    let bundle = contents.parent()?;
 
-    let Some(contents) = macos.parent() else {
-        return false;
-    };
+    let replaceable = executable.is_absolute()
+        && macos.file_name()? == "MacOS"
+        && contents.file_name()? == "Contents"
+        && bundle.extension()? == "app"
+        && !blocked_path(executable);
 
-    let Some(bundle) = contents.parent() else {
-        return false;
-    };
-
-    path.is_absolute()
-        && macos.file_name().is_some_and(|name| name == "MacOS")
-        && contents.file_name().is_some_and(|name| name == "Contents")
-        && bundle
-            .extension()
-            .is_some_and(|extension| extension == "app")
-        && !blocked_path(path)
+    replaceable.then_some(bundle)
 }
 
 #[cfg(windows)]

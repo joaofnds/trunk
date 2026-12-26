@@ -74,11 +74,12 @@ it by hand, because a release that someone tampered with looks the same to them.
 
 ## Before adding a target
 
-Update a real copy of that target from one version to the next, and check that it restarts as
-the new version in the same place, with its tabs and its commit draft, and that it says
-"Trunk was updated to" the new version. On macOS, do it once more with the old version
-started through a link to the program inside the app, which is what Homebrew's `trunk`
-command is. Then give it a package that is signed and broken, and check that the old version
-keeps working and says why. On Windows Trunk has quit by then and nothing opens it again, so
-open the old version yourself, and check that it has its tabs and its commit draft and says
-that the new version is not installed.
+Update a real copy of that target from one version to the next, and check that it restarts
+as the new version in the same place, with its tabs and its commit draft, and that it says
+"Trunk was updated to" the new version. On macOS, keep Trunk in the Dock first and check
+that it still has one icon there. Then do it once more with the old version started through
+a link to the program inside the app, which is what Homebrew's `trunk` command is. Then give
+it a package that is signed and broken, and check that the old version keeps working and
+says why. On Windows Trunk has quit by then and nothing opens it again, so open the old
+version yourself, and check that it has its tabs and its commit draft and says that the new
+version is not installed.

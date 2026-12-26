@@ -65,6 +65,16 @@ pub(crate) fn install<R: Runtime>(
 ) -> Result<(), TrunkError> {
     install_with(app, version, permit, |update, bytes| update.install(bytes))?;
 
+    // Tauri's own restart opens the new copy while this one still quits.
+    #[cfg(target_os = "macos")]
+    match super::relaunch::once_this_copy_quits() {
+        Ok(()) => {
+            app.exit(0);
+            return Ok(());
+        }
+        Err(error) => eprintln!("Trunk could not wait to open its new version: {error}"),
+    }
+
     app.restart();
 }
 
@@ -82,6 +92,8 @@ fn install_with<R: Runtime>(
         reopen(app, permit, &error)?;
         return Err(error);
     }
+
+    app.state::<ActivityState>().finish_install(permit)?;
 
     Ok(())
 }

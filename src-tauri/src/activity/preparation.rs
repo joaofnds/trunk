@@ -126,12 +126,20 @@ impl ActivityState {
     }
 
     pub(crate) fn recover_install(&self, permit: &UpdatePermit) -> Result<(), ActivityError> {
+        self.leave_install(permit, Phase::Open)
+    }
+
+    pub(crate) fn finish_install(&self, permit: &UpdatePermit) -> Result<(), ActivityError> {
+        self.leave_install(permit, Phase::Exiting)
+    }
+
+    fn leave_install(&self, permit: &UpdatePermit, next: Phase) -> Result<(), ActivityError> {
         let mut admission = self.lock();
         if admission.phase != Phase::Installing(permit.clone()) {
             return Err(ActivityError::invalid());
         }
 
-        admission.phase = Phase::Open;
+        admission.phase = next;
         drop(admission);
 
         Ok(())

@@ -118,11 +118,17 @@ read/modify/write. A supported review composer saves its recovery context.
 Native Quit and closing the main window participate in the gate. An accepted
 exit prevents a later preparation. A preparation still waiting on earlier work
 ends and lets the exit through. Once that earlier work has settled, preparation
-and installation prevent a normal exit. The updater's explicit restart is
-allowed. Before replacement, a checked window-state save runs on the main
+and installation prevent a normal exit until the new copy is in place. Before
+replacement, a checked window-state save runs on the main
 thread, and the version being installed is recorded outside the application bundle.
 Aborting reopens admission, invalidates repository caches, and refreshes
 repositories and reviews after frontend input resumes.
+
+On macOS a small shell opens the new copy once the old one has ended and Launch Services
+no longer lists it (`src-tauri/src/updates/relaunch.rs`). Tauri's own restart opens it while
+the old one is still quitting, and the Dock then shows Trunk twice
+([tauri#16449](https://github.com/tauri-apps/tauri/issues/16449)). A copy that stays listed
+after it ended is waited for no longer than about ten seconds.
 
 The external review CLI remains a separate process. It can update the shared
 review database while GUI admission is closed. SQLite and the existing schema

@@ -2,49 +2,63 @@ use super::*;
 
 #[test]
 fn a_direct_mac_bundle_has_the_required_executable_layout() {
-    assert!(mac_bundle_executable(Path::new(
-        "/Applications/Trunk.app/Contents/MacOS/trunk"
-    )));
+    assert_eq!(
+        mac_bundle(Path::new("/Applications/Trunk.app/Contents/MacOS/trunk")),
+        Some(Path::new("/Applications/Trunk.app"))
+    );
 }
 
 #[test]
 fn an_unbundled_executable_is_ineligible() {
-    assert!(!mac_bundle_executable(Path::new("/usr/local/bin/trunk")));
+    assert_eq!(mac_bundle(Path::new("/usr/local/bin/trunk")), None);
 }
 
 #[test]
 fn a_mounted_installer_is_ineligible() {
-    assert!(!mac_bundle_executable(Path::new(
-        "/Volumes/Trunk/Trunk.app/Contents/MacOS/trunk"
-    )));
+    assert_eq!(
+        mac_bundle(Path::new("/Volumes/Trunk/Trunk.app/Contents/MacOS/trunk")),
+        None
+    );
 }
 
 #[test]
 fn a_translocated_bundle_is_ineligible() {
-    assert!(!mac_bundle_executable(Path::new(
-        "/private/var/folders/x/AppTranslocation/id/Trunk.app/Contents/MacOS/trunk"
-    )));
+    assert_eq!(
+        mac_bundle(Path::new(
+            "/private/var/folders/x/AppTranslocation/id/Trunk.app/Contents/MacOS/trunk"
+        )),
+        None
+    );
 }
 
 #[test]
 fn a_copy_inside_homebrews_own_folder_is_ineligible() {
-    assert!(!mac_bundle_executable(Path::new(
-        "/opt/homebrew/Caskroom/trunk/1.0/Trunk.app/Contents/MacOS/trunk"
-    )));
+    assert_eq!(
+        mac_bundle(Path::new(
+            "/opt/homebrew/Caskroom/trunk/1.0/Trunk.app/Contents/MacOS/trunk"
+        )),
+        None
+    );
 }
 
 #[test]
 fn a_nix_darwin_copy_is_ineligible() {
-    assert!(!mac_bundle_executable(Path::new(
-        "/Applications/Nix Apps/Trunk.app/Contents/MacOS/trunk"
-    )));
+    assert_eq!(
+        mac_bundle(Path::new(
+            "/Applications/Nix Apps/Trunk.app/Contents/MacOS/trunk"
+        )),
+        None
+    );
 }
 
 #[test]
 fn a_home_manager_copy_is_ineligible() {
-    assert!(!mac_bundle_executable(Path::new(
-        "/Users/someone/Applications/Home Manager Apps/Trunk.app/Contents/MacOS/trunk"
-    )));
+    assert_eq!(
+        mac_bundle(Path::new(
+            "/Users/someone/Applications/Home Manager Apps/Trunk.app/Contents/MacOS/trunk"
+        )),
+        None
+    );
 }
 
 #[test]

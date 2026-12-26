@@ -351,6 +351,28 @@ mod installing {
     }
 
     #[test]
+    fn lets_trunk_quit_once_it_is_done() {
+        let state = ActivityState::default();
+        let permit = super::installing(&state);
+
+        state.finish_install(&permit).unwrap();
+
+        assert!(state.begin_exit());
+        assert!(state.acquire().is_err());
+    }
+
+    #[test]
+    fn is_not_finished_by_a_stale_permit() {
+        let state = ActivityState::default();
+        let _permit = super::installing(&state);
+
+        assert_eq!(
+            state.finish_install(&UpdatePermit::from("stale")),
+            Err(ActivityError::invalid())
+        );
+    }
+
+    #[test]
     fn is_not_recovered_by_a_stale_permit() {
         let state = ActivityState::default();
         let _permit = super::installing(&state);

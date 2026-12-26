@@ -10,6 +10,8 @@ mod mac_os;
 mod network;
 mod readiness;
 mod record;
+#[cfg(target_os = "macos")]
+mod relaunch;
 mod releases;
 mod resume;
 mod startup;

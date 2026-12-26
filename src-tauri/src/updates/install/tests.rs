@@ -94,6 +94,17 @@ fn the_version_is_on_record_while_its_installer_runs() {
     assert_eq!(recorded.as_deref(), Some("2.0.0"));
 }
 
+#[test]
+fn an_installed_update_lets_trunk_quit() {
+    let fixture = PersistenceFixture::with_download();
+    let app = fixture.app.handle();
+    let permit = prepare(app, "2.0.0").unwrap();
+
+    install_with(app, "2.0.0", &permit, |_, _| Ok(())).unwrap();
+
+    assert!(allow_exit(app));
+}
+
 mod when_the_installer_fails {
     use std::path::PathBuf;
 
