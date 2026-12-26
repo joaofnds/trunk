@@ -54,6 +54,12 @@ class CrateParity(unittest.TestCase):
                          'any other crate type makes the dev, test and bundle builds overwrite one copy of the '
                          'library and recompile it at every switch (docs/build-environment.md)')
 
+    def test_the_linux_packages_name_a_maintainer_and_what_trunk_is(self):
+        package = APP['package']
+
+        self.assertNotIn('you', package['authors'], 'the Debian and RPM packages print it as their maintainer')
+        self.assertNotEqual(package['description'], 'A Tauri App', 'package managers show it to users')
+
     def test_a_ban_left_out_or_reworded_is_missing(self):
         shared = {'git2::a': 'why', 'git2::b': 'why', 'std::c': 'why'}
 

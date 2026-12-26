@@ -1,17 +1,14 @@
 [package]
 name = "trunk"
 version = "0.87.1"
-description = "A Tauri App"
-authors = ["you"]
+description = "Desktop Git GUI"
+authors = ["joaofnds"]
 edition = "2024"
 license = "Apache-2.0"
 
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
-
 [lib]
-# The `_lib` suffix may seem redundant but it is necessary
-# to make the lib name unique and wouldn't conflict with the bin name.
-# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+# On Windows a library that shares the binary's name overwrites its debug symbols
+# (https://github.com/rust-lang/cargo/issues/8519).
 name = "trunk_lib"
 # rlib only: staticlib or cdylib make cargo drop the hash from the lib's file names,
 # so the dev, test and bundle builds overwrite one copy of the crate and recompile it
