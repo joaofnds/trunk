@@ -202,7 +202,7 @@ impl Coordinator {
 
     fn emit<R: Runtime>(&self, app: &AppHandle<R>) -> UpdateStatus {
         let snapshot = self.status.clone();
-        let _ = UPDATES_CHANGED.emit(app, &snapshot);
+        UPDATES_CHANGED.emit(app, &snapshot);
 
         snapshot
     }

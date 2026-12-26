@@ -43,7 +43,7 @@ pub(crate) async fn open_repo<R: Runtime>(
 
     if let Err(error) = watching {
         eprintln!("{path} is not watched: {error}");
-        let _ = watcher::WATCH_UNAVAILABLE.emit(&app, &watcher::WatchUnavailable { repo: path });
+        watcher::WATCH_UNAVAILABLE.emit(&app, &watcher::WatchUnavailable { repo: path });
     }
 
     Ok(())

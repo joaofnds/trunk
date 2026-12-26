@@ -70,12 +70,7 @@ impl<R: Runtime> RepoReviews<R> {
 
     pub(super) fn announce(&self) {
         let repo = self.repo.to_string_lossy().into_owned();
-        if let Err(error) = REVIEWS_CHANGED.emit(&self.app, &Some(repo)) {
-            eprintln!(
-                "reviews-changed emit failed for {}: {error}",
-                self.repo.display()
-            );
-        }
+        REVIEWS_CHANGED.emit(&self.app, &Some(repo));
     }
 }
 

@@ -91,7 +91,7 @@ where
         Err(error) => {
             drop(watches);
             eprintln!("{repo} is not watched: {error}");
-            let _ = WATCH_UNAVAILABLE.emit(app, &WatchUnavailable { repo: repo.clone() });
+            WATCH_UNAVAILABLE.emit(app, &WatchUnavailable { repo: repo.clone() });
             None
         }
     }

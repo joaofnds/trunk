@@ -112,15 +112,10 @@ fn as_git_names(file: &Path) -> Option<String> {
     Some(parts?.join("/"))
 }
 
-/// # Errors
-/// Returns the emit failure. The cache is already marked unchecked by then.
-pub fn publish_worktree_change<R: Runtime>(
-    app: &AppHandle<R>,
-    change: &RepoChanged,
-) -> tauri::Result<()> {
+pub fn publish_worktree_change<R: Runtime>(app: &AppHandle<R>, change: &RepoChanged) {
     app.state::<crate::state::CommitCache>()
         .invalidate(&change.repo);
-    REPO_CHANGED.emit(app, change)
+    REPO_CHANGED.emit(app, change);
 }
 
 #[cfg(test)]

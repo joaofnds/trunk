@@ -13,12 +13,10 @@ use crate::watcher::REPO_CHANGED;
 pub(super) fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send + Sync + 'static {
     let window = app.clone();
 
-    move |notice| {
-        let _ = match notice {
-            Notice::Repository(change) => REPO_CHANGED.emit(&window, &change),
-            Notice::Reviews => REVIEWS_CHANGED.emit(&window, &None),
-            Notice::Machine(link) => MACHINE_CONNECTION_CHANGED.emit(&window, &link),
-        };
+    move |notice| match notice {
+        Notice::Repository(change) => REPO_CHANGED.emit(&window, &change),
+        Notice::Reviews => REVIEWS_CHANGED.emit(&window, &None),
+        Notice::Machine(link) => MACHINE_CONNECTION_CHANGED.emit(&window, &link),
     }
 }
 

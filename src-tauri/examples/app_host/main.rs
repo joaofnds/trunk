@@ -105,8 +105,7 @@ impl Host {
                 Ok(Value::Null)
             }
             Verb::WorktreeChange { repo, paths } => {
-                publish_worktree_change(app.handle(), &changed(&repo, &paths))
-                    .map_err(|e| format!("emit repo-changed: {e}"))?;
+                publish_worktree_change(app.handle(), &changed(&repo, &paths));
                 Ok(Value::Null)
             }
             Verb::WatcherCount => Ok(json!(watched(&self.application))),

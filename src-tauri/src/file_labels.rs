@@ -125,9 +125,7 @@ impl<R: Runtime> Choices<R> {
 
     fn publish(&self, app: &AppHandle<R>, style: Style) {
         self.mark(style);
-        if let Err(error) = FILE_LABEL_STYLE_CHANGED.emit(app, &style) {
-            eprintln!("could not publish file label style: {error}");
-        }
+        FILE_LABEL_STYLE_CHANGED.emit(app, &style);
     }
 
     fn restore(self: &Arc<Self>, app: &AppHandle<R>, saved: Style, cause: Restore) {
@@ -146,10 +144,8 @@ impl<R: Runtime> Choices<R> {
                 .restore_if_current(revision, saved);
             if applied {
                 choices.publish(&notifier, saved);
-                if matches!(cause, Restore::FailedSave(_))
-                    && let Err(error) = FILE_LABEL_STYLE_SAVE_FAILED.emit(&notifier, &())
-                {
-                    eprintln!("could not publish file label save failure: {error}");
+                if matches!(cause, Restore::FailedSave(_)) {
+                    FILE_LABEL_STYLE_SAVE_FAILED.emit(&notifier, &());
                 }
             }
         }) {

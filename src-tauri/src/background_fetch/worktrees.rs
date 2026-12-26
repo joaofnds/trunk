@@ -75,7 +75,7 @@ impl OpenWorktrees {
                 Ok(Some(graph)) => {
                     report.count_rebuild();
                     let change = RepoChanged::reconciled(path, &graph);
-                    let _ = REPO_CHANGED.emit(context.app, &change);
+                    REPO_CHANGED.emit(context.app, &change);
                 }
                 Ok(None) => {}
                 Err(error) if error.code == Code::NotOpen => {}
@@ -90,7 +90,7 @@ impl OpenWorktrees {
 
 fn announce_unreconciled<R: Runtime>(context: &FetchContext<'_, R>, path: &RepoPath, id: u64) {
     if context.session(path, id).is_open() {
-        let _ = REPO_CHANGED.emit(context.app, &RepoChanged::whole_repo(path.clone()));
+        REPO_CHANGED.emit(context.app, &RepoChanged::whole_repo(path.clone()));
     }
 }
 

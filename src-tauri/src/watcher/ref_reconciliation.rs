@@ -101,6 +101,6 @@ impl<R: Runtime> RefReconciliation<R> {
             Err(_) => RepoChanged::whole_repo(self.repo.clone()),
         };
 
-        let _ = REPO_CHANGED.emit(&self.app, &change);
+        REPO_CHANGED.emit(&self.app, &change);
     }
 }

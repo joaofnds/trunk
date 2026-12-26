@@ -40,5 +40,5 @@ pub(crate) fn announce<R: Runtime>(app: &AppHandle<R>, path: &RepoPath, session:
         return;
     }
 
-    let _ = REPO_CHANGED.emit(app, &RepoChanged::completed(path.clone(), &cache));
+    REPO_CHANGED.emit(app, &RepoChanged::completed(path.clone(), &cache));
 }

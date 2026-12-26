@@ -77,7 +77,7 @@ fn view<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
 }
 
 fn chosen<R: Runtime>(app: &AppHandle<R>, event: &MenuEvent) {
-    let sent = match event.id().as_ref() {
+    match event.id().as_ref() {
         "updates-open" => UPDATES_OPEN.emit(app, &()),
         "settings-open" => SETTINGS_OPEN.emit(app, &()),
         item => {
@@ -89,12 +89,8 @@ fn chosen<R: Runtime>(app: &AppHandle<R>, event: &MenuEvent) {
                 "find" => SEARCH_TOGGLE.emit(app, &()),
                 "review-toggle" => REVIEW_TOGGLE.emit(app, &()),
                 "file-history-find" => FILE_HISTORY_FIND.emit(app, &()),
-                _ => Ok(()),
+                _ => {}
             }
         }
-    };
-
-    if let Err(error) = sent {
-        eprintln!("the menu could not reach the window: {error}");
     }
 }

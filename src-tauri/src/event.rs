@@ -20,11 +20,9 @@ impl<Payload: Serialize> Event<Payload> {
         clippy::disallowed_methods,
         reason = "every other emit goes through this one, which knows what the event carries"
     )]
-    pub(crate) fn emit<R: Runtime>(
-        &self,
-        app: &AppHandle<R>,
-        payload: &Payload,
-    ) -> tauri::Result<()> {
-        app.emit(self.name, payload)
+    pub(crate) fn emit<R: Runtime>(&self, app: &AppHandle<R>, payload: &Payload) {
+        if let Err(error) = app.emit(self.name, payload) {
+            eprintln!("{} did not reach the window: {error}", self.name);
+        }
     }
 }
