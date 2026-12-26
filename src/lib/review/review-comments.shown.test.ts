@@ -72,8 +72,7 @@ describe(ReviewComments, () => {
 
 			await comments.select(other.id);
 
-			expect(comments.revision).toBeGreaterThan(before);
-			expect(comments.revisionScope).toBe("full");
+			expect(comments.lastFullRevision).toBeGreaterThan(before);
 		});
 
 		it("falls back to the active review when a failed read hid that the picked one is gone", async () => {

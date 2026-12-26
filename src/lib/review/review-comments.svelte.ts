@@ -29,8 +29,6 @@ import { ThreadStaleness } from "./thread-staleness.js";
 
 type ReviewReadState = "ready" | "pending" | "failed";
 
-type RefreshScope = "full" | "refs";
-
 interface ShownRead {
 	readonly readState: ReviewReadState;
 	readonly threads: readonly Thread[];
@@ -62,7 +60,7 @@ export class ReviewComments {
 	#store = $state.raw(UNREAD_STORE);
 	#selectedReviewId = $state<ReviewId | null>(null);
 	#revision = $state(0);
-	#revisionScope = $state<RefreshScope>("full");
+	#lastFullRevision = $state(0);
 
 	readonly threads: readonly Thread[] = $derived(
 		this.#store.active?.threads ?? [],
@@ -96,7 +94,6 @@ export class ReviewComments {
 	#choice = 0;
 	#picking: { reviewId: ReviewId; done: Promise<void> } | null = null;
 	#fullRefreshPending = true;
-	#runningScope: RefreshScope | null = null;
 
 	constructor(
 		private readonly repoPath: string,
@@ -104,10 +101,9 @@ export class ReviewComments {
 	) {
 		this.#selected = new SelectedReview(repoPath);
 		this.#refresh = new CoalescedTask(scheduler, () => this.#readStore());
-		this.#staleness = new ThreadStaleness(repoPath, scheduler, () => {
-			this.#fullRefreshPending ||= this.#runningScope === "full";
-			this.#refresh.invalidate();
-		});
+		this.#staleness = new ThreadStaleness(repoPath, scheduler, () =>
+			this.#refresh.invalidate(),
+		);
 		this.#reviewChanges = this.#followReviews();
 		this.#stopRepoChanges = this.#followRepository();
 
@@ -140,8 +136,10 @@ export class ReviewComments {
 		return this.#revision;
 	}
 
-	get revisionScope(): RefreshScope {
-		return this.#revisionScope;
+	/** Every later revision came from moved refs alone, which leave each file a
+	 *  thread points into as it was. */
+	get lastFullRevision(): number {
+		return this.#lastFullRevision;
 	}
 
 	/** Nothing here toasts it, because every open tab keeps one of these and
@@ -255,9 +253,8 @@ export class ReviewComments {
 	}
 
 	async #readStore(): Promise<void> {
-		const scope = this.#fullRefreshPending ? "full" : "refs";
+		const full = this.#fullRefreshPending;
 		this.#fullRefreshPending = false;
-		this.#runningScope = scope;
 		const start = {
 			choice: this.#choice,
 			request: this.#selected.latestRequest,
@@ -278,9 +275,8 @@ export class ReviewComments {
 		await this.#settleSelection(read, start, previousActiveId);
 		if (this.#closed) return;
 
-		this.#revisionScope = scope;
 		this.#revision += 1;
-		this.#runningScope = null;
+		if (full) this.#lastFullRevision = this.#revision;
 	}
 
 	/** Asked again on every refresh until it answers, because without it this

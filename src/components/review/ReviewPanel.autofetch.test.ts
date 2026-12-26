@@ -135,6 +135,24 @@ describe("refs-only review refresh", () => {
 		expect(screen.getByText("Code gone")).toBeVisible();
 		expect(host.count("resolve_threads")).toBe(fullReads);
 	});
+
+	it("looks up the anchors alone after several refs-only refreshes under a diff", async () => {
+		const { props, view } = await mountPanel(host, clock, manager);
+		const fullReads = host.count("resolve_threads");
+		const { revision } = manager;
+		await view.rerender({ shown: false, keysActive: false });
+		await deliverRefs(host, clock);
+		await waitFor(() => expect(manager.revision).toBe(revision + 1));
+		await deliverRefs(host, clock);
+		clock.advanceBy(REPO_CHANGE_DELAY_MS);
+		await waitFor(() => expect(manager.revision).toBe(revision + 2));
+
+		await view.rerender(props);
+
+		await waitFor(() => expect(screen.queryByText("Commit gone")).toBeNull());
+		expect(host.count("resolve_threads")).toBe(fullReads);
+	});
+
 	it("resolves changed thread anchors only when their repository tab returns", async () => {
 		const { props, view } = await mountPanel(host, clock, manager);
 		const resolutions = host.count("resolve_threads");
@@ -190,7 +208,6 @@ describe("refs-only review refresh", () => {
 
 		expect(screen.getByText("Code gone")).toBeInTheDocument();
 		expect(manager.threads.find(({ id }) => id === "pin")?.stale).toBe(true);
-		expect(manager.revisionScope).toBe("refs");
 		expect(host.count("resolve_threads")).toBe(fullResolutions);
 		expect(host.count("resolve_thread_refs")).toBe(1);
 		expect(host.count("refresh_thread_staleness")).toBe(stalenessPasses);
@@ -215,13 +232,14 @@ describe("refs-only review refresh", () => {
 
 	it("does not replace a pending full resolution with a refs-only answer", async () => {
 		await mountPanel(host, clock, manager);
+		const { revision } = manager;
 		const full = host.holdNextReply("resolve_threads");
 		await host.emit("reviews-changed", "/repo");
 		clock.advanceBy(200);
 		await full.entered;
 
 		await deliverRefs(host, clock);
-		await waitFor(() => expect(manager.revisionScope).toBe("refs"));
+		await waitFor(() => expect(manager.revision).toBe(revision + 2));
 		expect(host.count("resolve_thread_refs")).toBe(0);
 		full.release([
 			{ id: aThreadId("anchor"), orphan_reason: "CommitGone" },

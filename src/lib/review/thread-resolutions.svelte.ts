@@ -64,17 +64,16 @@ export class ThreadResolutions {
 	}
 
 	#follow(): void {
-		const { revision, revisionScope } = this.view.comments();
-		const reviewId = this.view.comments().shownReviewId;
+		const comments = this.view.comments();
+		const { revision, shownReviewId: reviewId } = comments;
 		const before = this.#asked?.reviewId === reviewId ? this.#asked : null;
 		if (before?.revision === revision) {
 			if (this.#refsOwed) void this.#readRefs(reviewId);
 			return;
 		}
 
-		// A gap can hold a full refresh even when the last one only moved refs.
 		const onlyRefsMoved =
-			before?.revision === revision - 1 && revisionScope === "refs";
+			before !== null && before.revision >= comments.lastFullRevision;
 		this.#asked = { reviewId, revision };
 		if (onlyRefsMoved) {
 			void this.#readRefs(reviewId);

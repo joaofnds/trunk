@@ -30,6 +30,7 @@ export async function deliverRefs(
 	host: RepositoryReadHost,
 	clock: FakeScheduler,
 ): Promise<void> {
+	const checks = host.count("refresh_thread_ref_staleness");
 	await host.emitRepoChanged("/repo", {
 		kind: "refs",
 		revision: 2,
@@ -37,6 +38,6 @@ export async function deliverRefs(
 	});
 	clock.advanceBy(200);
 	await waitFor(() =>
-		expect(host.count("refresh_thread_ref_staleness")).toBe(1),
+		expect(host.count("refresh_thread_ref_staleness")).toBe(checks + 1),
 	);
 }
