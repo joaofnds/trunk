@@ -41,7 +41,10 @@ const others = $derived(
 	</div>
 {/each}
 {#if others.length > 0}
-	<div class="thread-row" class:after-range={item.attachedRanges !== undefined}>
+	<div
+		class="flex flex-col gap-2"
+		class:after-range={item.attachedRanges !== undefined}
+	>
 		{#each others as thread (thread.id)}
 			<InlineThread virtualized {thread} {split} {repoPath} {threads} />
 		{/each}
@@ -67,11 +70,6 @@ const others = $derived(
 .range-card[data-range-rail] :global([data-range-card]) {
 	border-inline-start-width: 0;
 	border-end-start-radius: 0;
-}
-.thread-row {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-2);
 }
 .after-range {
 	padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);

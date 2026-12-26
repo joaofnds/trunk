@@ -102,7 +102,7 @@ function pointAtRow(index: number, half: string) {
 {/snippet}
 
 <div
-	class="list-area"
+	class="list-area absolute inset-0"
 	style:--diff-flash-duration={FLASH_DURATION}
 	style:--blame-inset-old={blameInset}
 	style:--blame-inset-new={blameInset}
@@ -160,11 +160,6 @@ function pointAtRow(index: number, half: string) {
 </div>
 
 <style>
-.list-area {
-	position: absolute;
-	inset: 0;
-}
-
 .pan-pinned {
 	position: sticky;
 	left: 0;

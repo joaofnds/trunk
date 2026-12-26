@@ -130,7 +130,7 @@ const match = $derived(
 		>
 	{/if}
 	{#if half}
-		<div class="split-window overflow-clip">
+		<div class="split-window flex-1 min-w-0 overflow-clip">
 			<div
 				class="split-pan min-w-full"
 				class:pan-left={half === "old"}
@@ -222,10 +222,6 @@ const match = $derived(
 	border-right: 1px solid var(--color-border);
 }
 
-.split-window {
-	flex: 1;
-	min-width: 0;
-}
 /* The pan, clamped to this side's own end so a short side stops where its text
      does instead of panning into blank. It rides the content INSIDE the clipping
      window, never the window: transforming the clipper moves its clip box too,

@@ -208,7 +208,7 @@ async function saveReplyEdit() {
 	<ul
 		id={timelineId}
 		bind:this={list}
-		class="thread-replies"
+		class="thread-replies list-none m-0 p-0 flex flex-col"
 		class:thread-replies-dismissed={dismissed}
 	>
 		{#each visibleEntries as entry (entry.key)}
@@ -307,13 +307,6 @@ async function saveReplyEdit() {
 }
 .thread-replies-faces > :global(*) {
 	box-shadow: 0 0 0 2px var(--color-surface);
-}
-.thread-replies {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	display: flex;
-	flex-direction: column;
 }
 .thread-reply {
 	box-shadow: inset 0 1px 0 var(--color-border);

@@ -328,7 +328,7 @@ async function copyShown() {
 		<p
 			role="note"
 			aria-label="Keyboard shortcuts"
-			class="keys flex items-center gap-1 h-bar px-4 m-0 shrink-0 overflow-hidden whitespace-nowrap text-small text-text-subtle"
+			class="border-t border-border flex items-center gap-1 h-bar px-4 m-0 shrink-0 overflow-hidden whitespace-nowrap text-small text-text-subtle"
 		>
 			{#each REVIEW_KEY_LEGEND as { keys, meaning } (meaning)}
 				{#each keys as key (key)}
@@ -341,9 +341,6 @@ async function copyShown() {
 </section>
 
 <style>
-.keys {
-	border-top: 1px solid var(--color-border);
-}
 .review-body {
 	scroll-padding-top: calc(3 * var(--bar-h));
 }

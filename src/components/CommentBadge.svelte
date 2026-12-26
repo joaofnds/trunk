@@ -26,7 +26,11 @@ const label = $derived.by(() => {
 </script>
 
 {#if count > 0}
-	<span class="comment-badge" role="img" aria-label={label}>
+	<span
+		class="comment-badge shrink-0 inline-flex items-center gap-1"
+		role="img"
+		aria-label={label}
+	>
 		{#each pills as pill, index (pill.tone)}
 			<span
 				class="comment-badge-pill"
@@ -41,12 +45,6 @@ const label = $derived.by(() => {
 {/if}
 
 <style>
-.comment-badge {
-	flex-shrink: 0;
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-1);
-}
 .comment-badge-pill {
 	height: calc(4 * var(--u));
 	padding: 0 var(--space-1);

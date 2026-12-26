@@ -64,13 +64,15 @@ const named = $derived(
 					<span class="blame-name">{change.name}</span>
 				{/if}
 				{#if names === "full" || (names === "dated" && !passedOver)}
-					<span class="blame-age"
+					<span class="blame-age flex-none ml-auto text-text-muted"
 						>{compactLabel(change.time, { nowMinute: clock.minute })}</span
 					>
 				{/if}
 			{/if}
 			{#if passedOver && names !== "disc"}
-				<span class="blame-mark"><EyeOff size={12} aria-hidden="true" /></span>
+				<span class="blame-mark flex flex-none ml-auto text-text-muted"
+					><EyeOff size={12} aria-hidden="true" /></span
+				>
 			{/if}
 		</span>
 	{/if}
@@ -191,17 +193,6 @@ const named = $derived(
 	color: var(--color-text);
 }
 .blame-note {
-	color: var(--color-text-muted);
-}
-.blame-age {
-	flex: none;
-	margin-left: auto;
-	color: var(--color-text-muted);
-}
-.blame-mark {
-	display: flex;
-	flex: none;
-	margin-left: auto;
 	color: var(--color-text-muted);
 }
 .blame-age + .blame-mark {

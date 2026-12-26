@@ -94,10 +94,14 @@ let bodyClamped = $derived(
 	onpointerdown={focusProse}
 	bind:this={region}
 	{@attach findScope(onfind, onclosefind)}
-	class="commit-message"
+	class="p-3 border-b border-border"
 	data-prose-selection
 >
-	<div class="select-text summary" class:has-body={body} data-prose-block>
+	<div
+		class="select-text summary font-prose text-body font-semibold text-text leading-normal"
+		class:has-body={body}
+		data-prose-block
+	>
 		{@render passage(summary, "summary")}
 	</div>
 	{#if body}
@@ -135,17 +139,6 @@ let bodyClamped = $derived(
 </section>
 
 <style>
-.commit-message {
-	padding: var(--space-3);
-	border-bottom: 1px solid var(--color-border);
-}
-.summary {
-	font-family: var(--font-prose);
-	font-size: var(--text-body);
-	font-weight: var(--weight-semibold);
-	color: var(--color-text);
-	line-height: var(--leading-normal);
-}
 .summary.has-body {
 	margin-bottom: var(--space-2);
 }

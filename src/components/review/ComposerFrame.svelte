@@ -69,10 +69,14 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 					>{landingReviewId}</Badge
 				>
 				{#if activeReview}
-					<span class="composer-landing-name">{reviewTitle(activeReview)}</span>
+					<span class="overflow-hidden text-ellipsis text-text font-medium"
+						>{reviewTitle(activeReview)}</span
+					>
 				{/if}
 			{:else}
-				<span class="composer-landing-name">{newReviewName}</span>
+				<span class="overflow-hidden text-ellipsis text-text font-medium"
+					>{newReviewName}</span
+				>
 			{/if}
 		</p>
 	</header>
@@ -151,12 +155,5 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 	white-space: nowrap;
 	color: var(--color-text-subtle);
 	font-size: var(--text-small);
-}
-
-.composer-landing-name {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	color: var(--color-text);
-	font-weight: var(--weight-medium);
 }
 </style>

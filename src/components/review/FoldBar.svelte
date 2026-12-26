@@ -43,7 +43,12 @@ const label = $derived(`${collapsed ? "Expand" : "Collapse"} ${noun}`);
 		aria-hidden="true"
 		onclick={ontoggle}
 	/>
-	<div class="fold-bar-content flex items-center gap-2 {INSETS[inset]}">
+	<div
+		class={[
+			"fold-bar-content pointer-events-none flex items-center gap-2",
+			INSETS[inset],
+		]}
+	>
 		{@render lead?.()}
 		<span class="pointer-events-auto flex">
 			<Button
@@ -70,9 +75,6 @@ const label = $derived(`${collapsed ? "Expand" : "Collapse"} ${noun}`);
 .fold-bar > :global(*) {
 	grid-area: 1 / 1;
 	min-width: 0;
-}
-.fold-bar-content {
-	pointer-events: none;
 }
 .range-bar {
 	position: relative;

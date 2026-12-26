@@ -75,7 +75,7 @@ function handlePaneKeydown(e: KeyboardEvent) {
 	{@render children?.()}
 
 	{#if pager}
-		<span class="pager">
+		<span class="inline-flex items-center shrink-0">
 			<Button
 				icon
 				size="sm"
@@ -112,11 +112,6 @@ function handlePaneKeydown(e: KeyboardEvent) {
 </div>
 
 <style>
-.pager {
-	display: inline-flex;
-	align-items: center;
-	flex-shrink: 0;
-}
 .pager-pos {
 	font-size: var(--text-caption);
 	color: var(--color-text-subtle);

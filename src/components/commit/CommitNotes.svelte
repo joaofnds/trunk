@@ -71,7 +71,7 @@ async function saveNote(delivery: Delivery) {
 </script>
 
 <div
-	class="commit-notes"
+	class="commit-notes flex flex-col"
 	style:display={reviewFilter === "none" ? "none" : "flex"}
 	aria-hidden={reviewFilter === "none"}
 >
@@ -91,7 +91,7 @@ async function saveNote(delivery: Delivery) {
 
 	{#if draft.editing}
 		<div
-			class="add-note-composer"
+			class="add-note-composer flex flex-col pb-2 px-3"
 			style:display={reviewFilter === "none" ? "none" : "flex"}
 		>
 			<ComposerFrame
@@ -121,7 +121,7 @@ async function saveNote(delivery: Delivery) {
 	{/if}
 
 	{#if notes.length > 0}
-		<ul class="commit-notes-list">
+		<ul class="flex flex-col gap-1 list-none m-0 pb-2 px-3">
 			{#each notes as comment (comment.id)}
 				<li
 					style:display={reviewFilter !== "none" &&
@@ -145,10 +145,6 @@ async function saveNote(delivery: Delivery) {
 </div>
 
 <style>
-.commit-notes {
-	display: flex;
-	flex-direction: column;
-}
 .commit-notes-head {
 	display: flex;
 	align-items: center;
@@ -164,18 +160,5 @@ async function saveNote(delivery: Delivery) {
 	font-weight: var(--weight-semibold);
 	color: var(--color-text);
 	flex: 1;
-}
-.add-note-composer {
-	display: flex;
-	flex-direction: column;
-	padding: 0 var(--space-3) var(--space-2);
-}
-.commit-notes-list {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-1);
-	list-style: none;
-	margin: 0;
-	padding: 0 var(--space-3) var(--space-2);
 }
 </style>

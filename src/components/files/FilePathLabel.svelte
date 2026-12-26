@@ -40,6 +40,9 @@ let namePositions = $derived(
 let directoryPositions = $derived(
 	previous && !moved ? sharedPositions(0) : match?.path,
 );
+
+const CONTEXT =
+	"flex flex-1 items-baseline gap-1 min-w-0 overflow-hidden text-text-muted";
 </script>
 
 {#snippet label(text: string, positions?: readonly number[], offset = 0)}
@@ -89,13 +92,16 @@ let directoryPositions = $derived(
 	</span>
 {/snippet}
 
-<span class="file-label text-small" data-tooltip={title}>
-	<span class="names text-callout">
+<span
+	class="flex flex-1 items-baseline gap-2 min-w-0 overflow-hidden text-small"
+	data-tooltip={title}
+>
+	<span class="flex items-baseline gap-1 min-w-0 overflow-hidden text-callout">
 		{#if from && from !== to}
 			<span class="leaf former"
 				>{@render label(from, match?.oldPath, fromOffset)}</span
 			>
-			<span class="arrow">→</span>
+			<span class="flex-none text-text-muted">→</span>
 		{/if}
 		{#if fullPath}
 			<span class="leaf"
@@ -108,48 +114,24 @@ let directoryPositions = $derived(
 		{/if}
 	</span>
 	{#if previous && moved}
-		<span class="context">
+		<span class={CONTEXT}>
 			{#if tree}
-				<span class="arrow">from</span>
+				<span class="flex-none text-text-muted">from</span>
 			{/if}
 			{@render directory(previous.directory, match?.oldPath)}
 			{#if !tree}
-				<span class="arrow">→</span>
+				<span class="flex-none text-text-muted">→</span>
 				{@render directory(current.directory, match?.path)}
 			{/if}
 		</span>
 	{:else if !tree && !fullPath && current.directory}
-		<span class="context"
+		<span class={CONTEXT}
 			>{@render directory(current.directory, directoryPositions)}</span
 		>
 	{/if}
 </span>
 
 <style>
-.file-label,
-.names,
-.context {
-	display: flex;
-	align-items: baseline;
-	min-width: 0;
-	overflow: hidden;
-}
-
-.names,
-.context {
-	gap: var(--space-1);
-}
-
-.file-label {
-	flex: 1;
-	gap: var(--space-2);
-}
-
-.context {
-	flex: 1 1 0;
-	color: var(--color-text-muted);
-}
-
 .leaf,
 .directory {
 	min-width: 0;
@@ -168,10 +150,5 @@ let directoryPositions = $derived(
 	max-width: max-content;
 	color: var(--color-text-muted);
 	direction: ltr;
-}
-
-.arrow {
-	flex: none;
-	color: var(--color-text-muted);
 }
 </style>

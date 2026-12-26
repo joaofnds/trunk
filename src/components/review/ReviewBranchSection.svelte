@@ -48,7 +48,9 @@ const summary = $derived.by(() => {
 	style:--lane={lane}
 	style:display={shown.length === 0 ? "none" : "block"}
 >
-	<header class="head flex items-center gap-2 h-bar px-4 bg-surface-raised">
+	<header
+		class="sticky top-0 z-4 shadow-hairline flex items-center gap-2 h-bar px-4 bg-surface-raised"
+	>
 		{#if section.branch === null}
 			<span class="font-medium text-callout text-text-subtle"
 				>Not on any branch</span
@@ -72,12 +74,6 @@ const summary = $derived.by(() => {
 </section>
 
 <style>
-.head {
-	position: sticky;
-	top: 0;
-	z-index: 4;
-	box-shadow: var(--shadow-hairline);
-}
 .ref {
 	max-width: 60%;
 }

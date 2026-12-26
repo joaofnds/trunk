@@ -57,7 +57,7 @@ function jumpSide({ before }: SplitRow) {
 					{#each rows as row}
 						{@const block = row[side]}
 						<div
-							class="split-cell"
+							class="split-cell grid"
 							class:rendered-phantom={!block}
 							data-side={side === "before" ? "left" : "right"}
 						>
@@ -98,9 +98,6 @@ function jumpSide({ before }: SplitRow) {
 }
 .split-column:first-child {
 	border-right: 1px solid var(--color-border);
-}
-.split-cell {
-	display: grid;
 }
 .split-cell.rendered-phantom {
 	background: var(--color-diff-phantom-bg);

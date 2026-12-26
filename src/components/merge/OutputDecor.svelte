@@ -16,11 +16,11 @@ const numbered = $derived(lines.painted !== null);
 </script>
 
 <div aria-hidden="true" class="output-decor pointer-events-none select-none">
-	<div class="rows" style:transform="translateY({-scrollTop}px)">
+	<div class="relative" style:transform="translateY({-scrollTop}px)">
 		{#each lines.heights as height, i}
 			{@const source = lines.sources?.[i] ?? null}
 			<div
-				class="output-line"
+				class="output-line flex"
 				class:from-current={source === "ours"}
 				class:from-incoming={source === "theirs"}
 				data-source={source}
@@ -53,12 +53,6 @@ const numbered = $derived(lines.painted !== null);
 .output-decor {
 	overflow: hidden;
 	padding-block-start: var(--space-1);
-}
-.rows {
-	position: relative;
-}
-.output-line {
-	display: flex;
 }
 .gutter {
 	width: var(--output-gutter);

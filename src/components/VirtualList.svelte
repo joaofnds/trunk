@@ -146,14 +146,14 @@ export function reveal(index: number): void {
 }
 </script>
 
-<div class="virtual-list-container">
+<div class="virtual-list-container relative w-full h-full overflow-hidden">
 	<div
 		class="virtual-list-viewport"
 		{@attach holdViewport}
 		onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)}
 	>
 		<div
-			class="virtual-list-content"
+			class="virtual-list-content relative w-full min-h-full overflow-x-clip"
 			style:height="{contentHeight}px"
 			style:min-width="{minContentWidth}px"
 		>
@@ -169,7 +169,7 @@ export function reveal(index: number): void {
 				>
 					{@render overlay(contentHeight, start, end)}
 					<div
-						class="virtual-list-items"
+						class="virtual-list-items absolute w-full left-0"
 						style:top="{Math.round(start * rowHeight)}px"
 						{@attach measureRows}
 					>
@@ -186,13 +186,6 @@ export function reveal(index: number): void {
 </div>
 
 <style>
-.virtual-list-container {
-	position: relative;
-	width: 100%;
-	height: 100%;
-	overflow: hidden;
-}
-
 .virtual-list-viewport {
 	position: absolute;
 	top: 0;
@@ -202,18 +195,5 @@ export function reveal(index: number): void {
 	overflow-x: auto;
 	overflow-y: scroll;
 	overflow-anchor: none;
-}
-
-.virtual-list-content {
-	position: relative;
-	width: 100%;
-	min-height: 100%;
-	overflow-x: clip;
-}
-
-.virtual-list-items {
-	position: absolute;
-	width: 100%;
-	left: 0;
 }
 </style>

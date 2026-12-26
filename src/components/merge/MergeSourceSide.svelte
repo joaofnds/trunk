@@ -121,7 +121,7 @@ function hiddenLabel(count: number): string {
 
 {#snippet gap(row: MergeSideRow & { type: "gap" })}
 	{@const label = hiddenLabel(row.hiddenBySide[side])}
-	<div class="gap-row" style:height="{row.height}px">
+	<div class="gap-row sticky left-0 z-1" style:height="{row.height}px">
 		<Row
 			variant="divider"
 			tone="muted"
@@ -153,7 +153,7 @@ function hiddenLabel(count: number): string {
 		data-conflict={row.regionIdx}
 		style:height="{row.height}px"
 	>
-		<div class="source-gutter">
+		<div class="source-gutter sticky left-0 z-1">
 			<GutterGrip
 				aria-pressed={taken}
 				aria-label={`${line.lineNum} ${line.text}`}
@@ -194,7 +194,7 @@ function hiddenLabel(count: number): string {
 		class="flex shrink-0 bg-transparent"
 		style:height="{row.height}px"
 	>
-		<span class="source-gutter flex bg-bg">
+		<span class="source-gutter sticky left-0 z-1 flex bg-bg">
 			<span class="line-no shrink-0 text-right pr-2 text-text-muted select-none"
 				>{line.lineNum}</span
 			>
@@ -283,12 +283,6 @@ function hiddenLabel(count: number): string {
 </section>
 
 <style>
-.gap-row,
-.source-gutter {
-	position: sticky;
-	left: 0;
-	z-index: 1;
-}
 .gap-row {
 	width: 100cqi;
 }

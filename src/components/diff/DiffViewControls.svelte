@@ -180,7 +180,7 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 			<Ellipsis size={14} aria-hidden="true" />
 		</Button>
 		<span
-			class="font-probe"
+			class="absolute invisible pointer-events-none"
 			bind:this={fontProbe}
 			style:font-family={DIFF_ROW_FONT.fontFamily}
 			style:font-size={DIFF_ROW_FONT.fontSize}
@@ -195,12 +195,6 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 	align-items: center;
 	gap: var(--space-1);
 	min-inline-size: 0;
-}
-
-.font-probe {
-	position: absolute;
-	visibility: hidden;
-	pointer-events: none;
 }
 
 @container diff-toolbar (min-width: 272px) and (max-width: 440px) {

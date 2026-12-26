@@ -32,22 +32,12 @@ const path = $derived(splitPath(location.path));
 </span>
 
 {#snippet reference()}
-	<span class="fileref-dir">{path.directory}</span
-	><span class="fileref-name">{path.name}</span
-	><span class="fileref-range">{lineSuffix(location)}</span>
+	<span class="fileref-dir text-text-muted">{path.directory}</span
+	><span class="fileref-name text-text-strong font-medium">{path.name}</span
+	><span class="fileref-range text-accent">{lineSuffix(location)}</span>
 {/snippet}
 
 <style>
-.fileref-dir {
-	color: var(--color-text-muted);
-}
-.fileref-name {
-	color: var(--color-text-strong);
-	font-weight: var(--weight-medium);
-}
-.fileref-range {
-	color: var(--color-accent);
-}
 /* A solid dim color, since opacity on the text would blend it toward the card
    and drop it below AAA. */
 .comment-card-fileref-dim .fileref-dir,

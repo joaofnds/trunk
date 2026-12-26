@@ -80,7 +80,7 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 
 {#snippet blameBetween(index: number)}
 	{@const cells = layout.blameAt(index)}
-	<div class="blame-between">
+	<div class="flex flex-none">
 		{#if props.authors.blame}
 			{#each cells as cell, column (column)}
 				<BlameCell
@@ -186,10 +186,5 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 	right: auto;
 	left: 0;
 	padding-inline: var(--space-4);
-}
-
-.blame-between {
-	display: flex;
-	flex: none;
 }
 </style>

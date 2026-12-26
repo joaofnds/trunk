@@ -42,7 +42,7 @@ function textOf({ name, machine, parent }: TabLabel): string {
 {/snippet}
 
 <span
-	class="samples grid invisible text-callout font-medium whitespace-nowrap"
+	class="samples w-max h-0 grid invisible text-callout font-medium whitespace-nowrap"
 	bind:this={prefixes}
 >
 	{#each labels as [id, label] (id)}
@@ -50,7 +50,7 @@ function textOf({ name, machine, parent }: TabLabel): string {
 	{/each}
 </span>
 <span
-	class="samples grid invisible text-callout font-medium whitespace-nowrap"
+	class="samples w-max h-0 grid invisible text-callout font-medium whitespace-nowrap"
 	bind:this={whole}
 >
 	{#each labels as [id, label] (id)}
@@ -59,11 +59,6 @@ function textOf({ name, machine, parent }: TabLabel): string {
 </span>
 
 <style>
-.samples {
-	width: max-content;
-	height: 0;
-}
-
 .samples > span::before {
 	content: attr(data-sample);
 }

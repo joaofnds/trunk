@@ -114,7 +114,9 @@ const label = $derived.by(() => {
 	aria-label={label}
 	style:display={threads.hides(group.threads) ? "none" : "block"}
 >
-	<div class="review-group-head flex h-bar bg-surface text-callout text-text">
+	<div
+		class="review-group-head sticky top-bar z-3 shadow-hairline flex h-bar bg-surface text-callout text-text"
+	>
 		<FoldBar
 			noun={FOLD_NOUNS[group.kind]}
 			inset="group"
@@ -185,12 +187,6 @@ const label = $derived.by(() => {
 </li>
 
 <style>
-.review-group-head {
-	position: sticky;
-	top: var(--bar-h);
-	z-index: 3;
-	box-shadow: var(--shadow-hairline);
-}
 .node {
 	flex-shrink: 0;
 	width: calc(5 * var(--u) / 2);

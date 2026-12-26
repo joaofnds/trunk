@@ -16,13 +16,7 @@ const parsed = $derived(parseSummary(summary));
 {#if parsed.prefix}
 	<span style:color={prefixToneVar(parsed.prefix)}
 		>{parsed.prefix}{parsed.scope}{parsed.bang}</span
-	><span class="prefix-colon">{": "}</span>{parsed.rest}
+	><span class="text-text-muted">{": "}</span>{parsed.rest}
 {:else}
 	{summary}
 {/if}
-
-<style>
-.prefix-colon {
-	color: var(--color-text-muted);
-}
-</style>

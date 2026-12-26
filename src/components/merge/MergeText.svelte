@@ -30,7 +30,7 @@ function endsLine(end: number): boolean {
 		{#if segment.isInvisible}
 			{#each segment.text as whitespace, i}
 				<span
-					class="invisible-char"
+					class="invisible-char relative"
 					class:trailing-ws={segment.isTrailing}
 					data-glyph={segment.glyph[i]}
 					>{whitespace}</span
@@ -70,9 +70,6 @@ function endsLine(end: number): boolean {
 {/if}
 
 <style>
-.invisible-char {
-	position: relative;
-}
 /* The glyph floats over a real space or tab so both layers of the native
    editor advance and wrap at the same position. */
 .invisible-char::before {

@@ -42,7 +42,7 @@ async function toggle(control: HTMLElement) {
 
 {#if lines.length > 0}
 	<div
-		class="comment-card-diff"
+		class="comment-card-diff font-mono text-small leading-code bg-bg shadow-hairline"
 		data-code-selection
 		{@attach codeText(code)}
 		class:comment-card-diff-dim={dimmed}
@@ -50,10 +50,14 @@ async function toggle(control: HTMLElement) {
 		<div class="py-1">
 			{#each shown as line, i (i)}
 				<div class="diff-line diff-line-{line.kind}">
-					<span class="diff-number select-none">{line.number ?? ""}</span>
-					<span class="diff-gutter select-none">{line.gutter}</span>
+					<span class="diff-number pr-2 text-right text-text-subtle select-none"
+						>{line.number ?? ""}</span
+					>
+					<span class="diff-gutter text-text-subtle select-none"
+						>{line.gutter}</span
+					>
 					<span class="diff-content select-text" data-code-line data-row={i}
-						><span class="diff-code"
+						><span class="diff-code min-w-0 overflow-hidden text-ellipsis"
 							>{#if line.spans.length > 0}
 								{#each line.spans as span, j (j)}
 									<span class={span.syntax_class}
@@ -83,13 +87,6 @@ async function toggle(control: HTMLElement) {
 {/if}
 
 <style>
-.comment-card-diff {
-	font-family: var(--font-mono);
-	font-size: var(--text-small);
-	line-height: var(--leading-code);
-	background: var(--color-bg);
-	box-shadow: var(--shadow-hairline);
-}
 .diff-line {
 	display: grid;
 	grid-template-columns: calc(10 * var(--u)) calc(3 * var(--u)) minmax(0, 1fr);
@@ -99,14 +96,6 @@ async function toggle(control: HTMLElement) {
 }
 .diff-line-del {
 	background: var(--color-diff-delete-bg);
-}
-.diff-number {
-	padding-right: var(--space-2);
-	text-align: right;
-	color: var(--color-text-subtle);
-}
-.diff-gutter {
-	color: var(--color-text-subtle);
 }
 .diff-line-add .diff-gutter {
 	color: var(--color-diff-add);
@@ -120,11 +109,6 @@ async function toggle(control: HTMLElement) {
 	white-space: pre;
 	overflow: hidden;
 	color: var(--color-diff-text);
-}
-.diff-code {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
 }
 /* The line's break, drawn as a tab wider than the card. A selection that runs
    on past a line paints it to the excerpt's right edge, a blank line all the

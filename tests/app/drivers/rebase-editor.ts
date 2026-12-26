@@ -11,7 +11,7 @@ const START = "Start Rebase";
 const CANCEL = 'button[aria-label="Cancel rebase preview"]';
 const PREVIEW = 'section[aria-label="Interactive rebase"]';
 const FILE_ROW = `${PREVIEW} [data-testid="staging-file"]`;
-const DETAIL_SUMMARY = `${PREVIEW} .commit-message .summary`;
+const DETAIL_SUMMARY = `${PREVIEW} [aria-label="Commit message"] .summary`;
 const DIFF_PATH = `${PREVIEW} [data-testid="diff-path"]`;
 const CLOSE_DIFF = `${PREVIEW} [aria-label="Close diff"]`;
 

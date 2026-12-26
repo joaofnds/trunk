@@ -74,7 +74,7 @@ function deletePrompt(review: Review): string {
 		]}
 		class:review-item-renaming={renaming.holds(review)}
 	>
-		<span class="review-item-radio">
+		<span class="review-item-radio flex pt-2 pl-2">
 			{#if review.archived}
 				<span
 					class="inline-flex text-text-subtle"
@@ -256,10 +256,6 @@ function deletePrompt(review: Review): string {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
 	align-items: start;
-}
-.review-item-radio {
-	display: flex;
-	padding: var(--space-2) 0 0 var(--space-2);
 }
 .review-item-renaming {
 	align-items: center;

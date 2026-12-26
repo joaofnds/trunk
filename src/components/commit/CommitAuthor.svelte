@@ -31,18 +31,18 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 </script>
 
 <div class="commit-author">
-	<div class="identity">
+	<div class="flex items-center gap-3">
 		<Avatar name={authorName} size={22} />
-		<div class="names">
-			<span class="name">{authorName}</span>
+		<div class="names flex-1 flex flex-col min-w-0">
+			<span class="text-text-strong font-semibold">{authorName}</span>
 			<span class="email">{authorEmail}</span>
 			<span class="date" {...exactDate(authorTimestamp)}>{authorDate}</span>
 		</div>
 	</div>
 	{#if parentOids.length > 0 || childOids.length > 0}
-		<div class="topo">
+		<div class="mt-2 flex flex-col gap-1">
 			{#if childOids.length > 0}
-				<div class="topo-row">
+				<div class="flex items-center gap-2 flex-wrap">
 					<span class="topo-lbl"
 						>{childOids.length > 1 ? "Children" : "Child"}</span
 					>
@@ -59,7 +59,7 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 				</div>
 			{/if}
 			{#if parentOids.length > 0}
-				<div class="topo-row">
+				<div class="flex items-center gap-2 flex-wrap">
 					<span class="topo-lbl"
 						>{parentOids.length > 1 ? "Parents" : "Parent"}</span
 					>
@@ -87,25 +87,10 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 	font-size: var(--text-small);
 	color: var(--color-text-muted);
 }
-.identity {
-	display: flex;
-	align-items: center;
-	gap: var(--space-3);
-}
-.names {
-	flex: 1;
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-}
 .names > span {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-.name {
-	color: var(--color-text-strong);
-	font-weight: var(--weight-semibold);
 }
 .email,
 .date {
@@ -113,18 +98,6 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 	font-size: var(--text-small);
 }
 
-.topo {
-	margin-top: var(--space-2);
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-1);
-}
-.topo-row {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-	flex-wrap: wrap;
-}
 .topo-lbl {
 	font-size: var(--text-small);
 	color: var(--color-text-subtle);

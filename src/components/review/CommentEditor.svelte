@@ -143,7 +143,11 @@ function onfocusout(
 			{/if}
 		</section>
 	{/if}
-	<div class="comment-editor-grow" data-value={text} hidden={preview.open}>
+	<div
+		class="comment-editor-grow grid text-text-strong font-prose text-body leading-prose"
+		data-value={text}
+		hidden={preview.open}
+	>
 		<TextArea
 			variant="bare"
 			bind:ref={field}
@@ -200,14 +204,6 @@ function onfocusout(
 
 .comment-editor-footer {
 	container-type: inline-size;
-}
-
-.comment-editor-grow {
-	display: grid;
-	color: var(--color-text-strong);
-	font-family: var(--font-prose);
-	font-size: var(--text-body);
-	line-height: var(--leading-prose);
 }
 
 .comment-editor-grow[hidden] {

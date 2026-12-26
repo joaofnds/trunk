@@ -474,7 +474,7 @@ $effect(() => {
 
 			{#if pages.error && pages.commits.length > 0}
 				<div class="flex items-center gap-3 px-4 py-2">
-					<span class="error-text text-body">{pages.error}</span>
+					<span class="text-danger text-body">{pages.error}</span>
 					<Button onclick={() => void pages.loadNext()}>Retry</Button>
 				</div>
 			{/if}
@@ -525,9 +525,6 @@ $effect(() => {
 .error-banner {
 	background: var(--color-danger-bg);
 	border: 1px solid var(--color-danger-border);
-	color: var(--color-danger);
-}
-.error-text {
 	color: var(--color-danger);
 }
 </style>

@@ -151,7 +151,7 @@ async function requestDeleteReply(replyId: ReplyId) {
 	{@attach collapsed ? undefined : visibility?.cards.watch(thread.id)}
 >
 	<header
-		class="comment-card-header"
+		class="comment-card-header flex min-h-control min-w-0 bg-comment-card-header-bg"
 		data-thread-heading={rangeLabel === undefined ? undefined : ""}
 	>
 		<FoldBar
@@ -274,12 +274,6 @@ async function requestDeleteReply(replyId: ReplyId) {
 }
 .comment-card-inline {
 	width: 100%;
-}
-.comment-card-header {
-	display: flex;
-	min-height: var(--control-h);
-	min-width: 0;
-	background: var(--color-comment-card-header-bg);
 }
 .comment-card-attached {
 	border-inline-start-width: 2px;

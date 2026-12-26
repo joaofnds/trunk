@@ -23,18 +23,6 @@ const shown = $derived(recovery.shown);
 </script>
 
 <style>
-.recovery-surface {
-	flex-shrink: 0;
-	min-height: var(--banded-lg-h);
-	padding: var(--space-1) var(--space-3);
-	box-shadow: var(--shadow-hairline);
-	background: var(--color-banner-warning-bg);
-}
-.recovery-body {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-}
 .recovery-text {
 	font-size: var(--text-callout);
 	color: var(--color-text);
@@ -44,8 +32,11 @@ const shown = $derived(recovery.shown);
 </style>
 
 {#if shown}
-	<div class="recovery-surface" role="alert">
-		<div class="recovery-body">
+	<div
+		class="recovery-surface shrink-0 min-h-banded-lg py-1 px-3 shadow-hairline bg-banner-warning-bg"
+		role="alert"
+	>
+		<div class="flex items-center gap-2">
 			{#if shown.kind === "message"}
 				<span
 					class="recovery-text max-h-dropdown-max overflow-y-auto whitespace-pre-line wrap-anywhere"

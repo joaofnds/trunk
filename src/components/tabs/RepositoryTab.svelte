@@ -119,7 +119,7 @@ function showMenu(event: MouseEvent) {
 				{/if}</span
 			>{#if label.machine || parent}
 				<span
-					class="qualifiers inline-flex items-center gap-1 self-center text-small font-regular text-text-muted"
+					class="qualifiers min-w-0 overflow-clip inline-flex items-center gap-1 self-center text-small font-regular text-text-muted"
 					>{#if label.machine}
 						{" "}<span
 							class="inline-flex min-w-0 items-center gap-1 overflow-clip text-text-muted"
@@ -137,7 +137,7 @@ function showMenu(event: MouseEvent) {
 			{/if}
 		</span>
 		{#snippet trailing()}
-			<span class="tab-slot">
+			<span class="tab-slot grid place-items-center w-control-xs h-control-xs">
 				{#if dirty}
 					<span class="dirty-dot"></span>
 				{/if}
@@ -246,11 +246,6 @@ function showMenu(event: MouseEvent) {
 	flex: none;
 }
 
-.qualifiers {
-	min-width: 0;
-	overflow: clip;
-}
-
 .tab-label > :not(.short) + .qualifiers {
 	flex: none;
 	max-width: calc(100% - var(--tab-name-width) - var(--space-1));
@@ -272,13 +267,6 @@ function showMenu(event: MouseEvent) {
 .tab-item.grouped .qualifiers,
 .tab-slot {
 	opacity: clamp(0, calc((var(--tab-fold-width-progress) - 0.6) * 2.5), 1);
-}
-
-.tab-slot {
-	display: grid;
-	place-items: center;
-	width: var(--control-xs-h);
-	height: var(--control-xs-h);
 }
 
 .tab-slot > * {

@@ -60,20 +60,6 @@ async function handleBranchCreate(values: Readonly<Record<string, string>>) {
 </script>
 
 <style>
-.toolbar {
-	flex-shrink: 0;
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-	padding: 0 var(--space-3) 0 var(--space-2);
-}
-
-.toolbar-group {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-}
-
 .toolbar-divider {
 	width: 1px;
 	height: calc(9 * var(--u) / 2);
@@ -82,14 +68,17 @@ async function handleBranchCreate(values: Readonly<Record<string, string>>) {
 }
 </style>
 
-<div data-tauri-drag-region class="toolbar">
-	<div class="toolbar-group">
+<div
+	data-tauri-drag-region
+	class="toolbar shrink-0 flex items-center gap-2 pl-2 pr-3"
+>
+	<div class="flex items-center gap-2">
 		<UndoRedoButtons {repoPath} shownHeadOid={tab.shownHead} />
 	</div>
 
 	<div class="toolbar-divider"></div>
 
-	<div class="toolbar-group">
+	<div class="flex items-center gap-2">
 		<PullDropdown
 			{repoPath}
 			disabled={remoteState.running !== null}
@@ -110,7 +99,7 @@ async function handleBranchCreate(values: Readonly<Record<string, string>>) {
 
 	<div class="toolbar-divider"></div>
 
-	<div class="toolbar-group">
+	<div class="flex items-center gap-2">
 		<Button icon onclick={handleBranch} aria-label="Branch" tooltip="Branch">
 			<GitBranch size={14} />
 		</Button>
@@ -136,7 +125,7 @@ async function handleBranchCreate(values: Readonly<Record<string, string>>) {
 
 	<div class="toolbar-divider"></div>
 
-	<div class="toolbar-group">
+	<div class="flex items-center gap-2">
 		<ReviewButtons {review} comments={tab.commentCounts} />
 	</div>
 </div>

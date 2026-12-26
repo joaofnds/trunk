@@ -28,7 +28,7 @@ let { channel, createdAt, pending, actions, children }: Props = $props();
 				<StatePill state="pending" />
 			{/if}
 			<span class="flex-1"></span>
-			<span class="thread-message-actions flex items-center gap-2">
+			<span class="thread-message-actions -mr-2 flex items-center gap-2">
 				{@render actions()}
 			</span>
 		</div>
@@ -39,9 +39,6 @@ let { channel, createdAt, pending, actions, children }: Props = $props();
 <style>
 .thread-message {
 	grid-template-columns: calc(5 * var(--u)) minmax(0, 1fr);
-}
-.thread-message-actions {
-	margin-right: calc(-1 * var(--space-2));
 }
 .thread-message-agent {
 	background: color-mix(in oklch, var(--color-accent-alt) 6%, transparent);
