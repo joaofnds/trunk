@@ -1,0 +1,111 @@
+use std::process::Command;
+
+use git2::Repository;
+
+use crate::conflict_stop::ConflictStop;
+use crate::error::{Code, TrunkError};
+use crate::git_process::{UsersGit, output_or, refusal, run};
+use crate::mid_operation::has_unmerged_paths;
+use crate::rebase_files::RebaseFiles;
+use crate::rebase_plan::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor};
+use crate::ref_name::RefName;
+use crate::write_gate;
+
+/// # Errors
+///
+/// Returns `rebase_error` carrying git's own message when `users_git` will not run or the rebase
+/// fails.
+pub fn start(
+    repo: &Repository,
+    onto_branch: &RefName,
+    users_git: UsersGit,
+) -> Result<(), TrunkError> {
+    write_gate::hold_for_git(repo, |repo| {
+        run_to_a_stop(repo, users_git(repo).args(["rebase", "--", &onto_branch.0]))
+    })
+}
+
+/// # Errors
+///
+/// Returns `unresolved_conflicts` when a file is still conflicted, and `rebase_error`
+/// carrying git's own message when `users_git` will not run or the step fails.
+pub fn resume(
+    repo: &Repository,
+    message: Option<&str>,
+    users_git: UsersGit,
+) -> Result<(), TrunkError> {
+    write_gate::hold_for_git(repo, |repo| {
+        if has_unmerged_paths(repo)? {
+            return Err(TrunkError::new(
+                Code::UnresolvedConflicts,
+                "Resolve all conflicts before continuing",
+            ));
+        }
+
+        // Set even when it is the one on show, since git drops lines it takes for comments
+        // from a message that nobody planned.
+        if let Some(rebase) = RebaseFiles::of(repo.path())
+            && let Some(shown) = rebase.message()?
+        {
+            rebase.set_message(message.unwrap_or(&shown))?;
+        }
+
+        resume_with(repo, "--continue", users_git)
+    })
+}
+
+/// # Errors
+///
+/// Returns `rebase_error` carrying git's own message when `users_git` will not run or the skip
+/// fails.
+pub fn skip(repo: &Repository, users_git: UsersGit) -> Result<(), TrunkError> {
+    write_gate::hold_for_git(repo, |repo| resume_with(repo, "--skip", users_git))
+}
+
+/// # Errors
+///
+/// Returns `rebase_error` carrying git's own message when `users_git` will not run or the abort
+/// fails.
+pub fn abort(repo: &Repository, users_git: UsersGit) -> Result<(), TrunkError> {
+    write_gate::hold_for_git(repo, |repo| {
+        run(
+            users_git(repo).args(["rebase", "--abort"]),
+            Code::RebaseError,
+        )
+    })
+}
+
+/// Resumes the todo list with `git rebase <step>`.
+///
+/// It can open an editor for a reword or squash, and this subprocess has no TTY, so an
+/// inherited interactive editor would block it forever.
+fn resume_with(repo: &Repository, step: &str, users_git: UsersGit) -> Result<(), TrunkError> {
+    let editor = KeyedRebaseEditor::write()?;
+
+    run_to_a_stop(
+        repo,
+        users_git(repo)
+            .args(KEYED_REBASE_SETTINGS)
+            .args(["rebase", step])
+            .env("GIT_EDITOR", editor.command()),
+    )
+}
+
+fn run_to_a_stop(repo: &Repository, rebase: &mut Command) -> Result<(), TrunkError> {
+    let before = ConflictStop::read(repo)?;
+
+    let output = output_or(rebase, Code::RebaseError)?;
+    if output.status.success() {
+        return Ok(());
+    }
+
+    let after = ConflictStop::read(repo)?;
+    if after.is_some() && after != before {
+        return Ok(());
+    }
+
+    Err(TrunkError::new(Code::RebaseError, refusal(&output)))
+}
+
+#[cfg(all(test, unix))]
+mod tests;

@@ -182,6 +182,81 @@ mod an_operation_on_one_commit {
     }
 }
 
+#[cfg(unix)]
+mod a_rebase {
+    use super::*;
+    use crate::git_process::on_path;
+    use crate::operation::rebase;
+    use crate::ref_name::RefName;
+    use crate::test_repo::git;
+    use crate::test_repo::histories::on_feature_diverged_on_one_file;
+
+    fn stop_on_main(repository: &TestRepository) {
+        let main = RefName("main".to_owned());
+
+        rebase::start(&repository.repo(), &main, on_path).unwrap();
+    }
+
+    fn of_feature(target_branch: Option<&str>, onto_oid: CommitId) -> OperationInfo {
+        OperationInfo {
+            op_type: OperationType::Rebase,
+            source_branch: Some("feature".to_owned()),
+            target_branch: target_branch.map(str::to_owned),
+            onto_oid: Some(onto_oid),
+            progress: Some("1/1".to_owned()),
+            rebase_message: Some("Feature commit".to_owned()),
+            commit: None,
+        }
+    }
+
+    #[test]
+    fn names_its_branch_the_one_it_goes_onto_and_the_commit_it_is_at() {
+        let repository = on_feature_diverged_on_one_file();
+        stop_on_main(&repository);
+
+        let info = OperationInfo::read(&repository.repo()).unwrap();
+
+        assert_eq!(info, of_feature(Some("main"), repository.id_of("main")));
+    }
+
+    #[test]
+    fn is_told_the_same_where_the_configuration_has_git_apply_patches() {
+        let repository = on_feature_diverged_on_one_file();
+        repository.set_config(&[("rebase.backend", "apply")]);
+        stop_on_main(&repository);
+
+        let info = OperationInfo::read(&repository.repo()).unwrap();
+
+        assert_eq!(info, of_feature(Some("main"), repository.id_of("main")));
+    }
+
+    #[test]
+    fn names_only_the_commit_it_goes_onto_where_no_branch_is_there_any_more() {
+        let repository = on_feature_diverged_on_one_file();
+        let onto = repository.id_of("main");
+        stop_on_main(&repository);
+        git(
+            repository.repo_path(),
+            &["branch", "--force", "main", "main~1"],
+        );
+
+        let info = OperationInfo::read(&repository.repo()).unwrap();
+
+        assert_eq!(info, of_feature(None, onto));
+    }
+
+    #[test]
+    fn names_only_the_commit_it_goes_onto_where_several_branches_are_there() {
+        let repository = on_feature_diverged_on_one_file();
+        git(repository.repo_path(), &["branch", "hotfix", "main"]);
+        stop_on_main(&repository);
+
+        let info = OperationInfo::read(&repository.repo()).unwrap();
+
+        assert_eq!(info, of_feature(None, repository.id_of("main")));
+    }
+}
+
 #[test]
 fn a_rebase_is_not_reported_without_its_branch_when_that_will_not_read() {
     let (_dir, repo) = fixture();

@@ -1,9 +1,10 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
+use trunk_git::operation::rebase;
 
 use super::on_repository;
-use crate::operation::rebase;
 use crate::repo_path::RepoPath;
+use crate::user_git;
 
 #[tauri::command]
 pub(crate) async fn rebase_skip<R: Runtime>(
@@ -11,5 +12,8 @@ pub(crate) async fn rebase_skip<R: Runtime>(
     path: RepoPath,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    on_repository::change(&activity, &app, path, move |repo| rebase::skip(repo)).await
+    on_repository::change(&activity, &app, path, move |repo| {
+        rebase::skip(repo, user_git::command)
+    })
+    .await
 }

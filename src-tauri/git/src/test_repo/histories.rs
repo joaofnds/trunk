@@ -69,6 +69,14 @@ pub(crate) fn diverged_on_one_file() -> TestRepository {
         .build()
 }
 
+/// The same as [`diverged_on_one_file`], with HEAD on `feature`.
+pub(crate) fn on_feature_diverged_on_one_file() -> TestRepository {
+    TestRepository::builder()
+        .with_two_branches_changing("file.txt")
+        .checkout("feature")
+        .build()
+}
+
 /// HEAD on a branch with no commit, as `git switch --orphan` makes one, and the commit left
 /// behind, which changed `file.txt`.
 #[cfg(unix)]

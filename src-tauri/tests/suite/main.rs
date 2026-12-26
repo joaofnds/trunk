@@ -14,6 +14,7 @@ mod commit;
 mod commit_actions;
 #[path = "../common/mod.rs"]
 mod common;
+mod conflict_words;
 mod crate_layering;
 mod diff;
 mod doctest_guard;
@@ -24,7 +25,6 @@ mod interactive_rebase;
 mod machines;
 mod merge_editor;
 mod module_layering;
-mod operation_state;
 mod remote;
 mod remote_driver;
 mod repo;
