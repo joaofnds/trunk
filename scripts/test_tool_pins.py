@@ -1,3 +1,4 @@
+import platform
 import re
 import subprocess
 import tomllib
@@ -25,6 +26,11 @@ class ToolPins(unittest.TestCase):
         self.assertEqual(running.strip(), f'v{PINS["node"]}',
                          'the tests run on whatever node is first on PATH, so another one runs them on a different V8 '
                          'here than in CI; run the recipe through mise')
+
+    def test_the_python_on_path_is_the_pinned_one(self):
+        self.assertEqual(platform.python_version(), PINS['python'],
+                         'the guards and the mutation sweep are Python, and an older one lacks what they import; run '
+                         'the recipe through mise')
 
 
 if __name__ == '__main__':
