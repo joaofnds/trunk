@@ -14,7 +14,10 @@ let message: MessageEditor | undefined = $state();
 export function openMessage(): Promise<string | null> {
 	if (!message) throw new Error("message editor is not mounted");
 
-	return message.open("unfinished message");
+	return message.open({
+		title: "Commit message",
+		message: "unfinished message",
+	});
 }
 </script>
 
@@ -27,5 +30,5 @@ export function openMessage(): Promise<string | null> {
 		oncancel={() => {}}
 	/>
 {:else}
-	<MessageEditor bind:this={message} title="Commit message" />
+	<MessageEditor bind:this={message} />
 {/if}

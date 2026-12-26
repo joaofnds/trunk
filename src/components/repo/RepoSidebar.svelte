@@ -1,6 +1,5 @@
 <script lang="ts">
 import { inertWhile } from "../../lib/inert-while.js";
-import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
@@ -16,17 +15,9 @@ interface Props {
 	remoteState: RemoteState;
 	pane: DrawnPane;
 	panels: typeof repoPanels;
-	onopenmessageeditor: OpenMessageEditor;
 }
 
-const {
-	workspace,
-	repoPath,
-	remoteState,
-	pane,
-	panels,
-	onopenmessageeditor,
-}: Props = $props();
+const { workspace, repoPath, remoteState, pane, panels }: Props = $props();
 
 const { review, history } = $derived(workspace);
 </script>
@@ -47,7 +38,7 @@ const { review, history } = $derived(workspace);
 		onrefnavigate={(name) => workspace.navigation.goToRef(name)}
 		workingTreeDirty={workspace.workingTree.dirty}
 		onopenrebaseeditor={(target) => workspace.rebase.open(target)}
-		{onopenmessageeditor}
+		onopenmessageeditor={workspace.editMessage}
 	/>
 </div>
 {#if review.open && !pane.collapsed}

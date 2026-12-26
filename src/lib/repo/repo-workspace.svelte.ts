@@ -14,6 +14,7 @@ import {
 	VersionRead,
 } from "../history/file-version.svelte.js";
 import type { PressTarget } from "../history/history-press.svelte.js";
+import type { OpenMessageEditor } from "../message-editor.js";
 import { RebasePreview } from "../rebase/rebase-preview.svelte.js";
 import { HiddenRefs } from "../refs/hidden-refs.svelte.js";
 import { RepoRefs } from "../refs/repo-refs.svelte.js";
@@ -78,6 +79,10 @@ interface StagingView {
 	focusDraftSummary(): Promise<void>;
 }
 
+interface MessageEditorView {
+	readonly open: OpenMessageEditor;
+}
+
 interface RebaseView {
 	findTarget(): Searchable | null;
 }
@@ -88,6 +93,7 @@ export class RepoWorkspace {
 	versionView = $state<(Searchable & ReadableView) | null>(null);
 	stagingPanel = $state<StagingView | null>(null);
 	rebaseView = $state<RebaseView | null>(null);
+	messageEditor = $state<MessageEditorView | null>(null);
 
 	reviewList = $state<HTMLElement | null>(null);
 
@@ -273,6 +279,9 @@ export class RepoWorkspace {
 		await tick();
 		await this.stagingPanel?.focusDraftSummary();
 	};
+
+	readonly editMessage: OpenMessageEditor = async (toEdit) =>
+		this.messageEditor?.open(toEdit) ?? null;
 
 	readonly #repository = (): string | null =>
 		this.#gone ? null : this.view.repoPath;

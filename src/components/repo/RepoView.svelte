@@ -6,7 +6,6 @@ import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import { onMenuCommand } from "../../lib/menu-command.js";
 import { mergeDraftBlocker } from "../../lib/merge/merge-picks.js";
-import type { MessageToEdit } from "../../lib/message-editor.js";
 import {
 	RepoWorkspace,
 	type RepoWorkspaceView,
@@ -44,8 +43,6 @@ const workspace = untrack(() => new RepoWorkspace(props, loadDetailPanel));
 const { center, keys, review } = workspace;
 
 let root: HTMLDivElement;
-let messageEditor: MessageEditor;
-let messageTitle = $state("");
 
 const sidePanes = untrack(
 	() =>
@@ -160,14 +157,6 @@ async function loadDetailPanel() {
 	const panel = await panels.CommitDetail();
 	DetailPanel = panel.default;
 }
-
-function writeMessage({
-	title,
-	message,
-}: MessageToEdit): Promise<string | null> {
-	messageTitle = title;
-	return messageEditor.open(message);
-}
 </script>
 
 <svelte:window onkeydown={keys.press} onmouseup={keys.releaseMouse} />
@@ -200,7 +189,6 @@ function writeMessage({
 				remoteState={tab.remoteState}
 				pane={sidePanes.sidebar}
 				{panels}
-				onopenmessageeditor={writeMessage}
 			/>
 			<RepoCenter
 				{workspace}
@@ -212,7 +200,6 @@ function writeMessage({
 				{tabActive}
 				windowFocused={props.windowFocused}
 				windowReview={props.windowReview}
-				onopenmessageeditor={writeMessage}
 				{onready}
 			/>
 			<RepoDetailPane
@@ -224,7 +211,6 @@ function writeMessage({
 				{panels}
 				{DetailPanel}
 				{detailContext}
-				onopenmessageeditor={writeMessage}
 			/>
 		</div>
 		{#if center.showsRebase}
@@ -253,4 +239,4 @@ function writeMessage({
 	/>
 {/if}
 
-<MessageEditor bind:this={messageEditor} title={messageTitle} />
+<MessageEditor bind:this={workspace.messageEditor} />

@@ -3,7 +3,6 @@ import { pathKey } from "../../lib/files/file-status.js";
 import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
-import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { WindowReview } from "../../lib/review/window-review.svelte.js";
@@ -24,7 +23,6 @@ interface Props {
 	tabActive: boolean;
 	windowFocused: boolean;
 	windowReview: WindowReview;
-	onopenmessageeditor: OpenMessageEditor;
 	onready: () => void;
 }
 
@@ -38,7 +36,6 @@ const {
 	tabActive,
 	windowFocused,
 	windowReview,
-	onopenmessageeditor,
 	onready,
 }: Props = $props();
 
@@ -127,7 +124,7 @@ const { center, changes, navigation, review, reviewJumps } =
 				selectedCommitOid={workspace.commit.oid}
 				navigationCommitOid={workspace.commit.requestedOid}
 				onopenrebaseeditor={(target) => workspace.rebase.open(target)}
-				{onopenmessageeditor}
+				onopenmessageeditor={workspace.editMessage}
 				tabActive={tabActive && !center.coversGraph}
 				{columnVisibility}
 				commentTallies={review.tallies.byCommit}

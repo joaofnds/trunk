@@ -1,7 +1,6 @@
 <script lang="ts">
 import { inertWhile } from "../../lib/inert-while.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
-import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import type { DrawnPane } from "../../lib/repo/side-panes.svelte.js";
 import Splitter from "../../lib/ui/Splitter.svelte";
@@ -21,7 +20,6 @@ interface Props {
 	panels: typeof repoPanels;
 	DetailPanel: CommitDetailPanel | null;
 	detailContext: CommitDetailContext;
-	onopenmessageeditor: OpenMessageEditor;
 }
 
 const {
@@ -33,7 +31,6 @@ const {
 	panels,
 	DetailPanel,
 	detailContext,
-	onopenmessageeditor,
 }: Props = $props();
 
 const { center, review, staging } = $derived(workspace);
@@ -89,7 +86,7 @@ const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 					selected={workspace.stagingFile}
 					treeViewEnabled={workspace.treeView}
 					ontreeviewtoggle={workspace.toggleTreeView}
-					{onopenmessageeditor}
+					onopenmessageeditor={workspace.editMessage}
 					snapshots={review.comments.snapshots}
 					commentTallies={review.tallies.byFile}
 					onfilehistory={workspace.openFileHistory}

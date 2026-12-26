@@ -1,24 +1,21 @@
 <script lang="ts">
+import type { MessageToEdit } from "../../lib/message-editor.js";
 import Button from "../../lib/ui/Button.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
 import TextArea from "../../lib/ui/TextArea.svelte";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 
-interface Props {
-	title: string;
-}
-
-let { title }: Props = $props();
-
 let isOpen = $state(false);
+let title = $state("");
 let text = $state("");
 let resolveFn: ((value: string | null) => void) | null = null;
 
-export function open(defaultValue: string): Promise<string | null> {
+export function open(toEdit: MessageToEdit): Promise<string | null> {
 	// Resolve any in-flight promise before reassigning the slot, or a
 	// second open() leaks the first resolver and the caller awaits forever.
 	resolveFn?.(null);
-	text = defaultValue;
+	title = toEdit.title;
+	text = toEdit.message;
 	isOpen = true;
 	return new Promise((resolve) => {
 		resolveFn = resolve;

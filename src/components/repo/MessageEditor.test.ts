@@ -1,196 +1,107 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { fireEvent, screen } from "@testing-library/svelte";
+import { beforeEach, describe, expect, it } from "vitest";
+import { ShownMessageEditor } from "../../__tests__/helpers/shown-message-editor.js";
 import MessageEditor from "./MessageEditor.svelte";
 
-interface Ref {
-	open(defaultValue: string): Promise<string | null>;
-}
+describe(MessageEditor, () => {
+	let editor: ShownMessageEditor;
 
-function mount(title = "Merge commit message") {
-	const result = render(MessageEditor, { props: { title } });
-	const ref: Ref = result.component;
-	return { ref, ...result };
-}
-
-describe("MessageEditor", () => {
-	it("does not render modal markup before open is called", () => {
-		mount();
-
-		expect(screen.queryByRole("textbox")).toBeNull();
+	beforeEach(() => {
+		editor = new ShownMessageEditor();
 	});
 
-	it("renders title prop in modal heading", async () => {
-		const { ref } = mount("Revert commit message");
+	it("shows nothing until a message is opened in it", () => {
+		expect(editor.dialog).toBeNull();
+	});
 
-		void ref.open("anything");
+	it("opens as a modal named for the message it edits", async () => {
+		await editor.open("x", "Revert commit message");
 
 		expect(
-			await screen.findByText("Revert commit message"),
-		).toBeInTheDocument();
-	});
-
-	it("pre-fills textarea with the default passed to open", async () => {
-		const { ref } = mount();
-		const defaultText = "Merge branch 'foo'\n\n# comments preserved verbatim";
-
-		void ref.open(defaultText);
-
-		const textarea = (await screen.findByRole(
-			"textbox",
-		)) as HTMLTextAreaElement;
-		expect(textarea.value).toBe(defaultText);
-	});
-
-	it("opens on the message, ready to type", async () => {
-		const { ref } = mount();
-
-		void ref.open("x");
-
-		expect(await screen.findByRole("textbox")).toHaveFocus();
-	});
-
-	it("resolves with edited text when Save is clicked", async () => {
-		const { ref } = mount();
-
-		const promise = ref.open("");
-		const textarea = (await screen.findByRole(
-			"textbox",
-		)) as HTMLTextAreaElement;
-		await fireEvent.input(textarea, { target: { value: "hello world" } });
-		await fireEvent.click(screen.getByText("Save"));
-
-		expect(await promise).toBe("hello world");
-	});
-
-	it("resolves null on Escape", async () => {
-		const { ref } = mount();
-
-		const promise = ref.open("x");
-		const textarea = await screen.findByRole("textbox");
-		await fireEvent.keyDown(textarea, { key: "Escape" });
-
-		expect(await promise).toBeNull();
-	});
-
-	it("resolves null when Cancel button is clicked", async () => {
-		const { ref } = mount();
-
-		const promise = ref.open("x");
-		await screen.findByRole("textbox");
-		await fireEvent.click(screen.getByText("Cancel"));
-
-		expect(await promise).toBeNull();
-	});
-
-	it("resolves null when the dialog is cancelled", async () => {
-		const { ref } = mount();
-
-		const promise = ref.open("x");
-		await screen.findByRole("textbox");
-		await fireEvent(screen.getByRole("dialog"), new Event("cancel"));
-
-		expect(await promise).toBeNull();
-	});
-
-	it("opens as a modal named by its title", async () => {
-		const { ref } = mount("Revert commit message");
-
-		void ref.open("x");
-
-		expect(
-			await screen.findByRole("dialog", { name: "Revert commit message" }),
+			screen.getByRole("dialog", { name: "Revert commit message" }),
 		).toHaveAttribute("open");
+		expect(screen.getByText("Revert commit message")).toBeVisible();
 	});
 
-	it("resolves null when text is empty and Save is clicked", async () => {
-		const { ref } = mount();
+	it("starts on the message as git wrote it, ready to type", async () => {
+		const written = "Merge branch 'foo'\n\n# comments preserved verbatim";
 
-		const promise = ref.open("");
-		await screen.findByRole("textbox");
-		await fireEvent.click(screen.getByText("Save"));
+		await editor.open(written);
 
-		expect(await promise).toBeNull();
-	});
-
-	it("resolves null when text is whitespace-only and Save is clicked", async () => {
-		const { ref } = mount();
-
-		const promise = ref.open("   \n\n  ");
-		await screen.findByRole("textbox");
-		await fireEvent.click(screen.getByText("Save"));
-
-		expect(await promise).toBeNull();
-	});
-
-	it("resolves with edited text on Cmd+Enter", async () => {
-		const { ref } = mount();
-
-		const promise = ref.open("");
-		const textarea = (await screen.findByRole(
-			"textbox",
-		)) as HTMLTextAreaElement;
-		await fireEvent.input(textarea, { target: { value: "ship it" } });
-		await fireEvent.keyDown(textarea, { key: "Enter", metaKey: true });
-
-		expect(await promise).toBe("ship it");
-	});
-
-	it("resolves with edited text on Ctrl+Enter", async () => {
-		const { ref } = mount();
-
-		const promise = ref.open("");
-		const textarea = (await screen.findByRole(
-			"textbox",
-		)) as HTMLTextAreaElement;
-		await fireEvent.input(textarea, { target: { value: "ship it" } });
-		await fireEvent.keyDown(textarea, { key: "Enter", ctrlKey: true });
-
-		expect(await promise).toBe("ship it");
-	});
-
-	it("preserves trailing whitespace and newlines in the resolved value", async () => {
-		const { ref } = mount();
-
-		const promise = ref.open("");
-		const textarea = (await screen.findByRole(
-			"textbox",
-		)) as HTMLTextAreaElement;
-		await fireEvent.input(textarea, { target: { value: "msg\n\n" } });
-		await fireEvent.click(screen.getByText("Save"));
-
-		expect(await promise).toBe("msg\n\n");
-	});
-
-	it("resolves the previous promise with null when open is called twice", async () => {
-		const { ref } = mount();
-
-		const first = ref.open("a");
-		const second = ref.open("b");
-
-		expect(await first).toBeNull();
-
-		await screen.findByRole("textbox");
-		await fireEvent.click(screen.getByText("Cancel"));
-		expect(await second).toBeNull();
-	});
-
-	it("hides modal markup after promise resolves", async () => {
-		const { ref } = mount();
-
-		const promise = ref.open("x");
-		await screen.findByRole("textbox");
-		await fireEvent.click(screen.getByText("Save"));
-		await promise;
-
-		expect(screen.queryByRole("textbox")).toBeNull();
+		expect(editor.field).toHaveValue(written);
+		expect(editor.field).toHaveFocus();
 	});
 
 	it("draws Save as the primary action beside a plain Cancel", async () => {
-		const { ref } = mount();
+		await editor.open("");
 
-		void ref.open("");
-
-		expect(await screen.findByText("Save")).toHaveClass("bg-accent");
+		expect(screen.getByText("Save")).toHaveClass("bg-accent");
 		expect(screen.getByText("Cancel")).toHaveClass("border-border");
+	});
+
+	it("answers the edited message and closes on Save", async () => {
+		const { answer } = await editor.open("");
+		await editor.write("msg\n\n");
+
+		await editor.save();
+
+		expect(await answer).toBe("msg\n\n");
+		expect(editor.dialog).toBeNull();
+	});
+
+	it.each([
+		["Cmd+Enter", { key: "Enter", metaKey: true }],
+		["Ctrl+Enter", { key: "Enter", ctrlKey: true }],
+	])("answers the edited message on %s", async (_chord, key) => {
+		const { answer } = await editor.open("");
+		await editor.write("ship it");
+
+		await editor.pressKey(key);
+
+		expect(await answer).toBe("ship it");
+	});
+
+	it.each([
+		["empty", ""],
+		["blank", "   \n\n  "],
+	])("answers nothing when an %s message is saved", async (_what, message) => {
+		const { answer } = await editor.open(message);
+
+		await editor.save();
+
+		expect(await answer).toBeNull();
+	});
+
+	it("answers nothing on Escape", async () => {
+		const { answer } = await editor.open("x");
+
+		await editor.pressKey({ key: "Escape" });
+
+		expect(await answer).toBeNull();
+	});
+
+	it("answers nothing on Cancel", async () => {
+		const { answer } = await editor.open("x");
+
+		await editor.cancel();
+
+		expect(await answer).toBeNull();
+	});
+
+	it("answers nothing when the dialog itself is cancelled", async () => {
+		const { answer } = await editor.open("x");
+
+		await fireEvent(screen.getByRole("dialog"), new Event("cancel"));
+
+		expect(await answer).toBeNull();
+	});
+
+	it("answers nothing for a message another one takes the place of", async () => {
+		const first = await editor.open("a");
+
+		await editor.open("b");
+
+		expect(await first.answer).toBeNull();
+		expect(editor.field).toHaveValue("b");
 	});
 });

@@ -94,7 +94,6 @@
 		"src/components/rebase/RebaseEditor.columns.test.ts": 7,
 		"src/components/rebase/RebaseEditor.message.test.ts": 3,
 		"src/components/rebase/RebaseEditor.test.ts": 3,
-		"src/components/repo/MessageEditor.test.ts": 1,
 		"src/components/repo/PushRecoveryPrompt.test.ts": 6,
 		"src/components/repo/RepoView.autofetch.test.ts": 3,
 		"src/components/repo/RepoView.commit-diff.runtime.test.ts": 1,
