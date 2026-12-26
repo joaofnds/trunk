@@ -14,8 +14,9 @@ import { installCodeCopy } from "./lib/diff/code-copy.js";
 import { installCodeSelection } from "./lib/diff/code-selection.js";
 import { installParagraphSelection } from "./lib/diff/paragraph-selection.js";
 import { provideFileLabelStyle } from "./lib/files/file-label-style.svelte.js";
-import { keyInDialog, onMac } from "./lib/keyboard.js";
+import { onMac } from "./lib/keyboard.js";
 import { provideMachineConnections } from "./lib/machines/machine-connections.svelte.js";
+import { onMenuCommand } from "./lib/menu-command.js";
 import { provideMinuteClock } from "./lib/minute-clock.svelte.js";
 import { repositoryName } from "./lib/path.js";
 import { PaneLayout } from "./lib/repo/pane-layout.svelte.js";
@@ -91,6 +92,10 @@ let settingsOpen = $state(false);
 // the strip reorders would drop its scroll offsets and its focus.
 const tabViews = $derived(tabs.all.toSorted(byId));
 
+function openSettings(): void {
+	settingsOpen = true;
+}
+
 function byId(a: TabInfo, b: TabInfo): number {
 	if (a.id === b.id) return 0;
 
@@ -103,16 +108,12 @@ onWindowShortcuts({
 	zoom,
 	panes,
 	frozen,
-	openSettings: () => {
-		settingsOpen = true;
-	},
+	openSettings,
 });
-onAppEvent("settings-open", () => {
-	if (!keyInDialog()) settingsOpen = true;
-});
-onAppEvent("review-toggle", () => {
-	if (!updates.frozen) review.press();
-});
+onMenuCommand({ event: "settings-open", name: "Settings" }, openSettings);
+onMenuCommand({ event: "review-toggle", name: "Toggle Review Panel" }, () =>
+	review.press(),
+);
 onAppEvent("watch-unavailable", ({ repo }) => {
 	const name = repositoryName(repo);
 	showToast(

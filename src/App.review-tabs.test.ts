@@ -171,6 +171,22 @@ describe("App review", () => {
 		).toBeVisible();
 	});
 
+	it("stays as it was when its menu item is chosen under a dialog", async () => {
+		const app = RestoredApp.withOneTab();
+		app.reviews.seed(REPO_A, openReview());
+		app.start();
+		await app.enterReviewOfCommits();
+		await fireEvent.keyDown(window, { key: ",", metaKey: true });
+		await screen.findByRole("dialog", { name: "Settings" });
+
+		await app.host.emit("review-toggle", null);
+		await repliesShown();
+
+		expect(
+			screen.getByRole("region", { name: "Review threads" }),
+		).toBeVisible();
+	});
+
 	it("drops unsaved note and reply text when its repository tab closes", async () => {
 		const app = RestoredApp.withOneTab();
 		app.savePreferences({ recent_repos: [{ name: "A", path: REPO_A }] });

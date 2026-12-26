@@ -251,6 +251,25 @@ describe("App update restart", () => {
 			expect(insideInert(app.panel())).toBe(false);
 		});
 
+		it.each([
+			{
+				way: "its shortcut",
+				ask: () => fireEvent.keyDown(window, { key: ",", metaKey: true }),
+			},
+			{ way: "the menu", ask: () => app.host.emit("settings-open", null) },
+		])("opens no Settings over the panel from $way", async ({ ask }) => {
+			const drain = app.host.holdNextReply("updates_drained");
+			await app.launch();
+			await app.confirmRestart();
+			await app.untilRestartBegins();
+			await drain.entered;
+
+			await ask();
+			await repliesShown();
+
+			expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull();
+		});
+
 		it("calls the restart off when it is cancelled", async () => {
 			await app.launch();
 

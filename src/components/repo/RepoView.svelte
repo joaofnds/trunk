@@ -3,9 +3,9 @@ import { untrack } from "svelte";
 import type { ContentMode } from "../../lib/files/diff-modes.js";
 import { openFocusedFind } from "../../lib/find-scope.js";
 import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
+import { onMenuCommand } from "../../lib/menu-command.js";
 import { mergeDraftBlocker } from "../../lib/merge/merge-picks.js";
 import { inertWhile } from "../../lib/repo/inert-while.js";
-import { onMenuCommand } from "../../lib/repo/menu-command.js";
 import {
 	RepoWorkspace,
 	type RepoWorkspaceView,
