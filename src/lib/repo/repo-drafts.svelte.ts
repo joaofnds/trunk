@@ -4,7 +4,7 @@ import type { ReviewComposerTarget } from "../review/review-composer.svelte.js";
 import { ReviewDraftRecovery } from "../review/review-draft-recovery.svelte.js";
 import { CommitFormSession } from "../staging/commit-form-session.svelte.js";
 import { SavedCommitDraft } from "../staging/saved-commit-draft.svelte.js";
-import { keepDraftsThroughUpdate } from "../updates/drafts-for-update.js";
+import { keepDraftsThroughUpdate } from "./drafts-for-update.js";
 
 interface RepoDraftsView {
 	readonly repoPath: string;

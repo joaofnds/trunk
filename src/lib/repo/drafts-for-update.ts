@@ -11,7 +11,7 @@ import {
 import { flushCommitDraftForUpdate } from "../staging/commit-drafts.js";
 import type { CommitFormSession } from "../staging/commit-form-session.svelte.js";
 import type { SavedCommitDraft } from "../staging/saved-commit-draft.svelte.js";
-import { registerUpdateParticipant } from "./updates-context.js";
+import { registerUpdateParticipant } from "../updates/updates-context.js";
 
 interface UnfinishedWork {
 	readonly repository: () => string;
