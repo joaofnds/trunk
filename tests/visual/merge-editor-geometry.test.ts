@@ -5,6 +5,7 @@ import { byTooltip } from "./by-tooltip.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { extentOf } from "./measure-element.js";
 import type { Scene } from "./scene.js";
+import { SMALLEST_WINDOW } from "./smallest-window.js";
 
 describe("merge editor at the minimum window size", () => {
 	const suite = new SuiteHarness(process.stderr);
@@ -18,10 +19,11 @@ describe("merge editor at the minimum window size", () => {
 	test("fits the file controls above aligned sources and leaves Output visible", async (context) => {
 		const geometry = await harness.open(
 			context,
-			mergeEditor("nested-conflict", "src/services/auth/permissions.ts", {
-				width: 720,
-				height: 480,
-			}),
+			mergeEditor(
+				"nested-conflict",
+				"src/services/auth/permissions.ts",
+				SMALLEST_WINDOW,
+			),
 			(editor) => editor.evaluate(measureLayout),
 		);
 
@@ -45,10 +47,11 @@ describe("merge editor at the minimum window size", () => {
 	test("starts a conflict's lines where the virtual list places them, under its header", async (context) => {
 		const headerHeight = await harness.open(
 			context,
-			mergeEditor("nested-conflict", "src/services/auth/permissions.ts", {
-				width: 720,
-				height: 480,
-			}),
+			mergeEditor(
+				"nested-conflict",
+				"src/services/auth/permissions.ts",
+				SMALLEST_WINDOW,
+			),
 			async (editor) => {
 				const pane = editor.getByLabel("Current (Ours)", { exact: true });
 				const header = await extentOf(

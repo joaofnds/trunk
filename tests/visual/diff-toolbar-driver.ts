@@ -4,8 +4,8 @@ import { fileOf } from "../app/histories/file-of.js";
 import { byTooltip } from "./by-tooltip.js";
 import { wholenessOf } from "./measure-element.js";
 import type { Scene } from "./scene.js";
+import { SMALLEST_WINDOW } from "./smallest-window.js";
 
-const NARROWEST_WINDOW = 720;
 const FILE = "docs/getting-started.md";
 const COMMIT = "Reword two steps";
 
@@ -26,7 +26,7 @@ type OpenedFrom = "unstaged files" | "staged files" | "a commit";
 export function narrowDiffToolbar(from: OpenedFrom): Scene<DiffToolbarDriver> {
 	return async (app, signal) => {
 		const { page } = app;
-		await app.resize(NARROWEST_WINDOW, 800);
+		await app.resize(SMALLEST_WINDOW.width, SMALLEST_WINDOW.height);
 		await app.openRepository(REWORDED, signal);
 		await OPENERS[from](page, signal);
 

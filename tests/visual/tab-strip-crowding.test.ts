@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { extentOf } from "./measure-element.js";
+import { SMALLEST_WINDOW } from "./smallest-window.js";
 import { tabStrip } from "./tab-strip-driver.js";
 
-const NARROWEST_WINDOW = 720;
 const WINDOW_BUTTONS = 78;
 
 const suite = new SuiteHarness(process.stderr);
@@ -13,7 +13,7 @@ beforeAll(async () => {
 });
 afterAll(() => suite.teardown());
 
-test.for([NARROWEST_WINDOW, 1204])(
+test.for([SMALLEST_WINDOW.width, 1204])(
 	"keeps every title bar button whole beside a crowded strip in a %s px window",
 	(width, context) =>
 		harness.open(
