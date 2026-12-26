@@ -1,256 +1,181 @@
+mod file_history;
+
 use super::*;
 use crate::anchor::FileLines;
 use crate::test_history::missing_commit;
 use crate::test_review::{diff_lines, lines_of};
-use git2::{Oid, Repository};
-use tempfile::TempDir;
-use trunk_git::test_repo::{by, commit_beside, commit_files, delete_loose_object, head_commit};
+use file_history::{FILE, FileHistory, on_the_old_side_in};
 
-struct FileRepo {
-    _dir: TempDir,
-    repo: Repository,
-    root: Oid,
-    with_file: Oid,
+#[test]
+fn every_comment_is_answered_under_its_own_id() {
+    let history = FileHistory::new();
+    let [standing, orphaned] = ["standing", "orphaned"].map(ThreadId::from);
+    let comments = [
+        (standing.clone(), history.on_lines(1..=3)),
+        (orphaned.clone(), Target::Commit(missing_commit().into())),
+    ];
+
+    let answers = resolve_all(comments, &history.repo());
+
+    assert_eq!(
+        answers,
+        [
+            CommentResolution {
+                id: standing,
+                resolvable: true,
+                reason: None,
+            },
+            CommentResolution {
+                id: orphaned,
+                resolvable: false,
+                reason: Some(OrphanReason::CommitGone),
+            },
+        ]
+    );
 }
 
-fn make_file_repo() -> FileRepo {
-    let dir = TempDir::new().unwrap();
-    let repo = Repository::init(dir.path()).unwrap();
-    let files = [("foo.rs", Some("line one\nline two\nline three\n"))];
-    let mia = by("Mia", 100);
-    let root = commit_beside(&repo, &[], &[], &mia, "A (root, no files)");
-    let with_file = commit_beside(&repo, &[root], &files, &mia, "B (adds foo.rs)");
-    FileRepo {
-        _dir: dir,
-        repo,
-        root,
-        with_file,
+mod on_lines {
+    use super::*;
+
+    #[test]
+    fn a_comment_ending_on_the_last_line_stands() {
+        let history = FileHistory::new();
+
+        let reason = history.why_orphaned(history.on_lines(3..=3));
+
+        assert_eq!(reason, None);
+    }
+
+    #[test]
+    fn a_comment_ending_past_the_last_line_is_out_of_range() {
+        let history = FileHistory::new();
+
+        let reason = history.why_orphaned(history.on_lines(3..=4));
+
+        assert_eq!(reason, Some(OrphanReason::LineOutOfRange));
+    }
+
+    #[test]
+    fn a_comment_starting_before_the_first_line_is_out_of_range() {
+        let history = FileHistory::new();
+
+        let reason = history.why_orphaned(history.on_lines(0..=1));
+
+        assert_eq!(reason, Some(OrphanReason::LineOutOfRange));
+    }
+
+    #[test]
+    fn a_comment_ending_before_it_starts_is_out_of_range() {
+        let history = FileHistory::new();
+        let backwards = FileLines {
+            end_line: 2,
+            ..lines_of(FILE, 3..=3)
+        };
+
+        let reason = history.why_orphaned(diff_lines(history.adding, backwards));
+
+        assert_eq!(reason, Some(OrphanReason::LineOutOfRange));
+    }
+
+    #[test]
+    fn a_comment_in_a_commit_the_repository_lacks_lost_its_commit() {
+        let history = FileHistory::new();
+
+        let reason =
+            history.why_orphaned(diff_lines(missing_commit().into(), lines_of(FILE, 1..=1)));
+
+        assert_eq!(reason, Some(OrphanReason::CommitGone));
+    }
+
+    #[test]
+    fn a_comment_in_a_file_the_commit_lacks_lost_its_file() {
+        let history = FileHistory::new();
+
+        let reason =
+            history.why_orphaned(diff_lines(history.adding, lines_of("src/bar.rs", 1..=1)));
+
+        assert_eq!(reason, Some(OrphanReason::FileGone));
+    }
+
+    #[test]
+    fn a_comment_in_what_the_commit_holds_as_a_folder_lost_its_file() {
+        let history = FileHistory::new();
+
+        let reason = history.why_orphaned(diff_lines(history.adding, lines_of("src", 1..=1)));
+
+        assert_eq!(reason, Some(OrphanReason::FileGone));
+    }
+
+    #[test]
+    fn a_comment_in_a_file_whose_text_is_missing_is_unreadable() {
+        let history = FileHistory::new();
+        history.lose(FILE);
+
+        let reason = history.why_orphaned(history.on_lines(1..=1));
+
+        assert_eq!(reason, Some(OrphanReason::Unreadable));
+    }
+
+    #[test]
+    fn a_comment_in_a_folder_whose_listing_is_missing_is_unreadable() {
+        let history = FileHistory::new();
+        history.lose("src");
+
+        let reason = history.why_orphaned(history.on_lines(1..=1));
+
+        assert_eq!(reason, Some(OrphanReason::Unreadable));
     }
 }
 
-fn line_comment(
-    id: &str,
-    commit: Oid,
-    file_path: &str,
-    side: Side,
-    start_line: u32,
-    end_line: u32,
-) -> (ThreadId, Target) {
-    let lines = FileLines {
-        side,
-        ..lines_of(file_path, start_line..=end_line)
-    };
+mod on_the_old_side {
+    use super::*;
 
-    (ThreadId::from(id), diff_lines(commit.into(), lines))
-}
+    #[test]
+    fn a_comment_in_a_file_the_commit_deletes_stands() {
+        let history = FileHistory::new();
 
-fn commit_comment(id: &str, commit: Oid) -> (ThreadId, Target) {
-    (ThreadId::from(id), Target::Commit(commit.into()))
-}
+        let reason = history.why_orphaned(on_the_old_side_in(history.deleting));
 
-fn find(resolutions: &[CommentResolution], id: &str) -> CommentResolution {
-    resolutions
-        .iter()
-        .find(|r| r.id.as_str() == id)
-        .cloned()
-        .unwrap_or_else(|| panic!("no resolution for id {id}"))
-}
+        assert_eq!(reason, None);
+    }
 
-#[test]
-fn resolve_all_returns_one_resolution_per_comment() {
-    let t = make_file_repo();
-    let b = t.with_file;
-    let comments = vec![
-        line_comment("ok", b, "foo.rs", Side::New, 1, 3),
-        line_comment("commit-gone", missing_commit(), "foo.rs", Side::New, 1, 1),
-        line_comment("file-gone", b, "missing.rs", Side::New, 1, 1),
-        line_comment("line-oob", b, "foo.rs", Side::New, 1, 99),
-        commit_comment("commit-level", b),
-    ];
+    #[test]
+    fn a_comment_in_a_file_the_commit_adds_lost_its_file() {
+        let history = FileHistory::new();
 
-    let given = comments.len();
+        let reason = history.why_orphaned(on_the_old_side_in(history.adding));
 
-    let out = resolve_all(comments, &t.repo);
+        assert_eq!(reason, Some(OrphanReason::FileGone));
+    }
 
-    assert_eq!(
-        out.len(),
-        given,
-        "resolve_all returns exactly one resolution per input comment"
-    );
+    #[test]
+    fn a_comment_in_the_first_commit_lost_its_file() {
+        let history = FileHistory::new();
+
+        let reason = history.why_orphaned(on_the_old_side_in(history.root));
+
+        assert_eq!(reason, Some(OrphanReason::FileGone));
+    }
 }
 
 #[test]
 fn a_comment_on_a_whole_file_stands_once_the_file_is_shorter_than_it_was() {
-    let t = make_file_repo();
-    let (id, spanned) = line_comment("whole", t.with_file, "foo.rs", Side::New, 1, 99);
+    let history = FileHistory::new();
     let whole = Target::Diff {
-        anchor: spanned.anchor().unwrap().clone(),
+        anchor: history.on_lines(1..=99).anchor().unwrap().clone(),
         scope: Scope::WholeFile,
     };
 
-    let out = resolve_all([(id, whole)], &t.repo);
+    let reason = history.why_orphaned(whole);
 
-    assert_eq!(find(&out, "whole").reason, None);
+    assert_eq!(reason, None);
 }
 
 #[test]
-fn resolve_all_classifies_resolvable_line_anchor() {
-    let t = make_file_repo();
-    let b = t.with_file;
-    let comments = vec![line_comment("ok", b, "foo.rs", Side::New, 1, 3)];
+fn a_comment_on_a_whole_commit_stands_while_the_repository_has_it() {
+    let history = FileHistory::new();
 
-    let out = resolve_all(comments, &t.repo);
+    let reason = history.why_orphaned(Target::Commit(history.root));
 
-    assert_eq!(
-        find(&out, "ok"),
-        CommentResolution {
-            id: ThreadId::from("ok"),
-            resolvable: true,
-            reason: None,
-        }
-    );
-}
-
-#[test]
-fn resolve_all_classifies_unknown_commit_as_commit_gone() {
-    let t = make_file_repo();
-    let gone = missing_commit();
-    let comments = vec![line_comment("g", gone, "foo.rs", Side::New, 1, 1)];
-
-    let out = resolve_all(comments, &t.repo);
-
-    assert_eq!(find(&out, "g").reason, Some(OrphanReason::CommitGone));
-    assert!(!find(&out, "g").resolvable);
-}
-
-#[test]
-fn resolve_all_classifies_missing_file_as_file_gone() {
-    let t = make_file_repo();
-    let b = t.with_file;
-    let comments = vec![line_comment("f", b, "missing.rs", Side::New, 1, 1)];
-
-    let out = resolve_all(comments, &t.repo);
-
-    assert_eq!(find(&out, "f").reason, Some(OrphanReason::FileGone));
-}
-
-#[test]
-fn resolve_all_classifies_old_side_on_root_commit_as_file_gone() {
-    let t = make_file_repo();
-    let root = t.root;
-    let comments = vec![line_comment("r", root, "foo.rs", Side::Old, 1, 1)];
-
-    let out = resolve_all(comments, &t.repo);
-
-    assert_eq!(find(&out, "r").reason, Some(OrphanReason::FileGone));
-}
-
-#[test]
-fn resolve_all_reads_old_side_from_parent_tree() {
-    let t = make_file_repo();
-    let b = t.with_file;
-    let comments = vec![line_comment("old", b, "foo.rs", Side::Old, 1, 1)];
-
-    let out = resolve_all(comments, &t.repo);
-
-    assert_eq!(
-        find(&out, "old").reason,
-        Some(OrphanReason::FileGone),
-        "Old side reads the parent tree (root A has no foo.rs)"
-    );
-}
-
-#[test]
-fn resolve_all_tells_code_that_will_not_read_from_a_file_that_is_gone() {
-    let t = make_file_repo();
-    let blob = t
-        .repo
-        .find_commit(t.with_file)
-        .unwrap()
-        .tree()
-        .unwrap()
-        .get_name("foo.rs")
-        .unwrap()
-        .id();
-    delete_loose_object(&t.repo, blob);
-    let repo = Repository::open(t.repo.path()).unwrap();
-    let comments = vec![line_comment("u", t.with_file, "foo.rs", Side::New, 1, 1)];
-
-    let out = resolve_all(comments, &repo);
-
-    assert_eq!(find(&out, "u").reason, Some(OrphanReason::Unreadable));
-}
-
-#[test]
-fn resolve_all_tells_a_folder_that_will_not_read_from_a_file_that_is_gone() {
-    let dir = TempDir::new().unwrap();
-    let repo = Repository::init(dir.path()).unwrap();
-    std::fs::create_dir(dir.path().join("docs")).unwrap();
-    commit_files(&repo, &[("docs/guide.md", Some("one\n"))]);
-    let tree = repo.head().unwrap().peel_to_tree().unwrap();
-    delete_loose_object(&repo, tree.get_name("docs").unwrap().id());
-    let reopened = Repository::open(dir.path()).unwrap();
-    let head = head_commit(&reopened);
-    let comments = vec![line_comment("u", head, "docs/guide.md", Side::New, 1, 1)];
-
-    let out = resolve_all(comments, &reopened);
-
-    assert_eq!(find(&out, "u").reason, Some(OrphanReason::Unreadable));
-}
-
-#[test]
-fn resolve_all_treats_last_line_as_in_range() {
-    let t = make_file_repo();
-    let b = t.with_file;
-    let comments = vec![
-        line_comment("last", b, "foo.rs", Side::New, 3, 3),
-        line_comment("past", b, "foo.rs", Side::New, 4, 4),
-    ];
-
-    let out = resolve_all(comments, &t.repo);
-
-    assert!(
-        find(&out, "last").resolvable,
-        "end_line == line count is in range"
-    );
-    assert_eq!(
-        find(&out, "past").reason,
-        Some(OrphanReason::LineOutOfRange),
-        "end_line == line count + 1 is out of range"
-    );
-}
-
-#[test]
-fn resolve_all_rejects_inverted_line_range() {
-    let t = make_file_repo();
-    let b = t.with_file;
-    let comments = vec![line_comment("inverted", b, "foo.rs", Side::New, 3, 2)];
-
-    let out = resolve_all(comments, &t.repo);
-
-    assert_eq!(
-        find(&out, "inverted").reason,
-        Some(OrphanReason::LineOutOfRange)
-    );
-    assert!(!find(&out, "inverted").resolvable);
-}
-
-#[test]
-fn resolve_all_classifies_commit_level_comment_by_commit_existence() {
-    let t = make_file_repo();
-    let b = t.with_file;
-    let gone = missing_commit();
-    let comments = vec![commit_comment("present", b), commit_comment("absent", gone)];
-
-    let out = resolve_all(comments, &t.repo);
-
-    assert!(
-        find(&out, "present").resolvable,
-        "a commit-level comment on an existing commit resolves"
-    );
-    assert_eq!(
-        find(&out, "absent").reason,
-        Some(OrphanReason::CommitGone),
-        "a commit-level comment on a missing commit is CommitGone"
-    );
+    assert_eq!(reason, None);
 }
