@@ -1,8 +1,8 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { DiffOwner } from "../../__tests__/helpers/diff-owner.js";
 import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+import { FakeWorkingTree } from "../../__tests__/helpers/fake-working-tree.svelte.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { showDiff } from "../../__tests__/helpers/shown-diff.js";
@@ -13,12 +13,12 @@ const PATH = "src/main.ts";
 
 describe(DiffPanel, () => {
 	let host: RepositoryReadHost;
-	let owner: DiffOwner;
+	let tree: FakeWorkingTree;
 
 	beforeEach(() => {
 		host = diffPanelHost();
 		host.accepts("discard_file");
-		owner = new DiffOwner();
+		tree = new FakeWorkingTree();
 	});
 
 	const showWork = (kind: "unstaged" | "staged" | "commit", file = testDiff) =>
@@ -26,7 +26,7 @@ describe(DiffPanel, () => {
 			file: file,
 			kind,
 			repoPath: "/test/repo",
-			onstagingaction: owner.onstagingaction,
+			workingTree: tree,
 		});
 
 	describe("Discard File", () => {
@@ -60,7 +60,7 @@ describe(DiffPanel, () => {
 			expect(host.sent("discard_file")).toEqual([
 				{ path: "/test/repo", filePath: PATH },
 			]);
-			expect(owner.landed).toEqual([
+			expect(tree.landed).toEqual([
 				{ path: PATH, side: "unstaged", emptiedBy: "discard" },
 			]);
 		});
@@ -72,7 +72,7 @@ describe(DiffPanel, () => {
 
 			expect(host.dialog.questions).toHaveLength(1);
 			expect(host.sent("discard_file")).toEqual([]);
-			expect(owner.landed).toEqual([]);
+			expect(tree.landed).toEqual([]);
 		});
 
 		it("warns that the changes to a tracked file go", async () => {
@@ -113,7 +113,7 @@ describe(DiffPanel, () => {
 			await press("Discard File");
 
 			expect(errorsShown()).toEqual(["discard exploded"]);
-			expect(owner.landed).toEqual([]);
+			expect(tree.landed).toEqual([]);
 		});
 	});
 });

@@ -3,9 +3,9 @@ import { flushSync } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { added, removed } from "../../__tests__/helpers/changed-file.js";
 import { pressLine } from "../../__tests__/helpers/diff-lines.js";
-import { DiffOwner } from "../../__tests__/helpers/diff-owner.js";
 import { testDiff } from "../../__tests__/helpers/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff-panel-host.js";
+import { FakeWorkingTree } from "../../__tests__/helpers/fake-working-tree.svelte.js";
 import { hunkOf } from "../../__tests__/helpers/hunk-of.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -16,8 +16,9 @@ import type { FileDiff } from "../../lib/command-replies.js";
 import DiffPanel from "./DiffPanel.svelte";
 
 const PATH = "src/main.ts";
-const STALE =
-	"src/main.ts changed since its diff was shown, so nothing was done. The diff now shows the file as it is.";
+const NOTHING_DONE =
+	"src/main.ts changed since its diff was shown, so nothing was done.";
+const STALE = `${NOTHING_DONE} The diff now shows the file as it is.`;
 
 const fileWith = (...hunks: FileDiff["hunks"]): FileDiff => ({
 	...testDiff,
@@ -30,6 +31,14 @@ const rewrite = {
 	lines: [removed("old twenty", 20), added("new twenty", 20)],
 };
 const oneHunk = fileWith(rewrite);
+const anotherFile = {
+	...fileWith({
+		...hunkOf("@@ -30,0 +30,1 @@"),
+		fingerprint: "another",
+		lines: [added("new thirty", 30)],
+	}),
+	path: "src/other.ts",
+};
 const twoHunks = fileWith(
 	{
 		...hunkOf("@@ -1,1 +1,1 @@"),
@@ -57,12 +66,12 @@ const lineActions = [
 
 describe(DiffPanel, () => {
 	let host: RepositoryReadHost;
-	let owner: DiffOwner;
+	let tree: FakeWorkingTree;
 
 	beforeEach(() => {
 		host = diffPanelHost();
 		host.dialog.confirms();
-		owner = new DiffOwner();
+		tree = new FakeWorkingTree();
 	});
 
 	const showWork = (kind: "unstaged" | "staged", file = oneHunk) =>
@@ -70,7 +79,7 @@ describe(DiffPanel, () => {
 			file: file,
 			kind,
 			repoPath: "/test/repo",
-			onstagingaction: owner.onstagingaction,
+			workingTree: tree,
 		});
 
 	const pressOnHunk = async (name: string, at: number) => {
@@ -94,7 +103,7 @@ describe(DiffPanel, () => {
 		});
 
 		it("takes no second press until the diff is read again", async () => {
-			owner.holdReading();
+			tree.holdReading();
 			await showWork(side, twoHunks);
 			await pressOnHunk(name, 0);
 
@@ -104,7 +113,7 @@ describe(DiffPanel, () => {
 		});
 
 		it("takes another press once the diff is read again", async () => {
-			const answer = owner.holdReading();
+			const answer = tree.holdReading();
 			await showWork(side, twoHunks);
 			await pressOnHunk(name, 0);
 			await answer();
@@ -120,9 +129,7 @@ describe(DiffPanel, () => {
 
 			await press(name);
 
-			expect(owner.landed).toEqual([
-				{ path: PATH, side, emptiedBy: undefined },
-			]);
+			expect(tree.landed).toEqual([{ path: PATH, side, emptiedBy: undefined }]);
 		});
 
 		it("moves on from a file it leaves no change in", async () => {
@@ -131,7 +138,7 @@ describe(DiffPanel, () => {
 
 			await press(name);
 
-			expect(owner.landed).toEqual([{ path: PATH, side, emptiedBy: action }]);
+			expect(tree.landed).toEqual([{ path: PATH, side, emptiedBy: action }]);
 		});
 
 		it("has the diff read again and says nothing was done on a file that changed since", async () => {
@@ -140,7 +147,7 @@ describe(DiffPanel, () => {
 
 			await press(name);
 
-			expect(owner.landed).toHaveLength(1);
+			expect(tree.landed).toHaveLength(1);
 			expect(errorsShown()).toEqual([STALE]);
 		});
 	});
@@ -153,9 +160,7 @@ describe(DiffPanel, () => {
 
 			await press(name);
 
-			expect(owner.landed).toEqual([
-				{ path: PATH, side, emptiedBy: undefined },
-			]);
+			expect(tree.landed).toEqual([{ path: PATH, side, emptiedBy: undefined }]);
 		});
 
 		it("moves on from a file it leaves no change in", async () => {
@@ -165,7 +170,7 @@ describe(DiffPanel, () => {
 
 			await press(name);
 
-			expect(owner.landed).toEqual([{ path: PATH, side, emptiedBy: action }]);
+			expect(tree.landed).toEqual([{ path: PATH, side, emptiedBy: action }]);
 		});
 
 		it("lets go of the lines it acted on", async () => {
@@ -198,9 +203,45 @@ describe(DiffPanel, () => {
 
 			await press(name);
 
-			expect(owner.landed).toHaveLength(1);
+			expect(tree.landed).toHaveLength(1);
 			expect(errorsShown()).toEqual([STALE]);
 			expect(screen.queryByRole("button", { name })).toBeNull();
+		});
+
+		it("does not claim to show a file that changed since once another is open", async () => {
+			const refused = host.holdNextReply(command);
+			await showWork(side);
+			await pressLine("new twenty");
+			await press(name);
+			tree.showAnotherFile();
+
+			refused.reject({ code: "stale_hunk", message: "stale" });
+			await repliesShown();
+
+			expect(errorsShown()).toEqual([NOTHING_DONE]);
+		});
+
+		it("lets go of the lines once it is done", async () => {
+			await showWork(side);
+			await pressLine("new twenty");
+
+			await press(name);
+
+			expect(screen.queryByRole("button", { name })).toBeNull();
+		});
+
+		it("keeps the lines selected in another file while it ran", async () => {
+			const reply = host.holdNextReply(command);
+			const view = await showWork(side);
+			await pressLine("new twenty");
+			await press(name);
+			await view.rerender({ file: anotherFile });
+			await pressLine("new thirty");
+
+			reply.release({ file_still_changed: true });
+			await repliesShown();
+
+			expect(screen.getByRole("button", { name })).toBeInTheDocument();
 		});
 	});
 
@@ -244,7 +285,7 @@ describe(DiffPanel, () => {
 			expect(host.sent("discard_lines")).toEqual([
 				expect.objectContaining({ hunk: shownHunk, lineIndices: [1] }),
 			]);
-			expect(owner.landed).toEqual([
+			expect(tree.landed).toEqual([
 				{ path: PATH, side: "unstaged", emptiedBy: undefined },
 			]);
 		});

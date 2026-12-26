@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { comparePair } from "../../__tests__/helpers/compare-pair.js";
 import DiffPanel from "../../__tests__/helpers/controlled-diff-panel.svelte";
+import { diffHistory } from "../../__tests__/helpers/diff-history.js";
 import {
 	clampScrollTop,
 	viewportOf,
@@ -36,7 +37,7 @@ import {
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { MarkdownRow } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
-import type { PressTarget } from "../../lib/history/history-press.svelte.js";
+import type { ShownLines } from "../../lib/files/shown-file.js";
 
 let host: RepositoryReadHost;
 
@@ -45,7 +46,7 @@ beforeEach(() => {
 });
 
 describe("DiffPanel source menu of a rendered block", () => {
-	let asked: PressTarget[] = [];
+	let asked: ShownLines[] = [];
 
 	beforeEach(() => {
 		asked = [];
@@ -67,7 +68,7 @@ describe("DiffPanel source menu of a rendered block", () => {
 		await showCommitDiff({
 			diffPreferences: preferencesWith({ renderMode: "rendered" }),
 			file: { ...testDiff, path: "README.md" },
-			onlinehistory: (target: PressTarget) => asked.push(target),
+			history: diffHistory({ showLines: (shown) => asked.push(shown) }),
 			...overrides,
 		});
 	}
@@ -398,7 +399,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 				commitDetail: { ...nonMergeCommit, oid: "abc123" },
 				kind: "commit",
 				repoPath: "/repo",
-				onlinehistory: () => {},
+				history: diffHistory({ showLines: () => {} }),
 			}),
 			context: clockContext(),
 		});
@@ -433,7 +434,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 				commitDetail: { ...nonMergeCommit, oid: "abc123" },
 				kind: "commit",
 				repoPath: "/repo",
-				onlinehistory: () => {},
+				history: diffHistory({ showLines: () => {} }),
 			}),
 			context: clockContext(),
 		});

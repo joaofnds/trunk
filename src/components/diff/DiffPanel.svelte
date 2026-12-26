@@ -16,6 +16,7 @@ import {
 	showDiffViewMenu,
 	type ViewToggle,
 } from "../../lib/diff/diff-view-menu.js";
+import type { DiffWorkingTree } from "../../lib/diff/diff-working-tree.js";
 import type { HunkCommands } from "../../lib/diff/hunk-commands.js";
 import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
 import { LineSelection } from "../../lib/diff/line-selection.svelte.js";
@@ -33,7 +34,6 @@ import { type FileKey, fileKey } from "../../lib/files/file-status.js";
 import { findScope } from "../../lib/find-scope.js";
 import type { DiffHistory } from "../../lib/history/diff-history.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
-import type { PressTarget } from "../../lib/history/history-press.svelte.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
 import { machineConnections } from "../../lib/machines/machine-connections.svelte.js";
 import { type BlockSource, isMarkdownPath } from "../../lib/markdown.js";
@@ -44,11 +44,7 @@ import type {
 import { tallyBadgeThreads } from "../../lib/review/review-filter.js";
 import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import { threadsOnFile } from "../../lib/review/thread-location.js";
-import type {
-	StagingAction,
-	StagingActionCompletion,
-	StagingSide,
-} from "../../lib/staging/working-tree-file.js";
+import type { StagingAction } from "../../lib/staging/working-tree-file.js";
 import CommentComposer from "./CommentComposer.svelte";
 import DiffFind from "./DiffFind.svelte";
 import DiffToolbar from "./DiffToolbar.svelte";
@@ -60,24 +56,17 @@ interface Props {
 	onclose: () => void;
 	backLabel?: string | null;
 	repoPath: string;
-	onstagingaction?: (
-		path: FileKey,
-		side: StagingSide,
-	) => StagingActionCompletion;
+	/** Null where the diff only ever shows commits. */
+	workingTree: DiffWorkingTree | null;
 	diffPreferences: DiffPreferences;
 	contentMode: ContentMode;
 	oncontentmodechange: (mode: ContentMode) => void;
 	review: DiffReview;
-	refreshToken?: number;
 	/** Visited tabs stay mounted, so a hidden panel's window keys would act on
 	 *  a diff the user cannot see. */
 	keysActive: boolean;
 	/** Null where the diff leads to no history, which then credits no line. */
-	history?: DiffHistory | null;
-	onlinehistory?: (target: PressTarget) => void;
-	/** A commit moves what the index held into HEAD while the diff stays the
-	 *  same, so the credit reads again when this moves. */
-	headCommit?: string | null;
+	history: DiffHistory | null;
 }
 
 let {
@@ -86,16 +75,13 @@ let {
 	onclose,
 	backLabel = null,
 	repoPath,
-	onstagingaction,
+	workingTree,
 	diffPreferences,
 	contentMode,
 	oncontentmodechange,
 	review,
-	refreshToken = 0,
 	keysActive,
-	history = null,
-	onlinehistory,
-	headCommit = null,
+	history,
 }: Props = $props();
 let find = $state<DiffFind | null>(null);
 let viewer = $state<DiffViewer | null>(null);
@@ -152,7 +138,7 @@ const actions = new DiffSelectionActions({
 	sides: () => shown.sides,
 	ignoreWhitespace: () => diffPreferences.ignoreWhitespace.value,
 	takesComments: () => takesComments && !isMerge,
-	onlinehistory: () => onlinehistory,
+	history: () => history,
 });
 const staging = new DiffStaging({
 	unconfirmed: machineConnections()?.unconfirmed,
@@ -162,7 +148,7 @@ const staging = new DiffStaging({
 	file: () => shown.file,
 	context: () => unfolded.context,
 	options: () => diffPreferences.requestOptions(contentMode),
-	onaction: (path, side) => onstagingaction?.(path, side),
+	workingTree: () => workingTree,
 });
 const hunkCommands: HunkCommands = {
 	get busy() {
@@ -204,8 +190,7 @@ const authors = new DiffAuthors({
 	showsChanges: () =>
 		history !== null &&
 		!(diff.commitDetail?.is_stash === true && diff.comparison === null),
-	headCommit: () => headCommit,
-	refreshToken: () => refreshToken,
+	workingTree: () => workingTree,
 	open: openCredit,
 	openBefore,
 });
@@ -451,7 +436,7 @@ function changeFile(action: StagingAction) {
 		{repoPath}
 		{takesComments}
 		{threads}
-		{refreshToken}
+		refreshToken={workingTree?.changes ?? 0}
 		oncommentfullfile={(lines) => comments.openInWholeFile(lines)}
 		onextendcomment={(lines) => comments.stretchInWholeFile(lines)}
 		composer={diffComposer}

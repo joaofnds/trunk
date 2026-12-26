@@ -17,9 +17,7 @@ import {
 	CREDIT,
 	creditedChangeProps,
 	creditedCommitProps,
-	HEAD,
-	mountAtHead,
-	NEXT_HEAD,
+	mountOverTree,
 	RUN,
 	renderCreditedCommit,
 	SHOWN_LINES,
@@ -37,6 +35,7 @@ import {
 	openMore,
 } from "../../__tests__/helpers/diff-panel-host.js";
 import { SPLIT_ROW } from "../../__tests__/helpers/diff-parts.js";
+import { HEAD } from "../../__tests__/helpers/fake-working-tree.svelte.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { drawTextAt } from "../../__tests__/helpers/text-layout.js";
@@ -555,12 +554,12 @@ describe("DiffPanel blame of a commit", () => {
 	});
 
 	it("leaves the credit of a commit as read when HEAD moves", async () => {
-		const props = mountAtHead(creditedCommitProps());
+		const tree = mountOverTree(creditedCommitProps());
 		await fireEvent.click(await screen.findByText("const x = 2;"));
 		await screen.findByRole("button", { name: CREDIT });
 		const before = host.count("line_credits");
 
-		props.headCommit = NEXT_HEAD;
+		tree.commit();
 		await tick();
 
 		expect(host.count("line_credits")).toBe(before);

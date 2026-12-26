@@ -1,6 +1,7 @@
 import type { CoalescedTask } from "../coalesced-task.js";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileStatus } from "../command-replies.js";
+import type { DiffWorkingTree } from "../diff/diff-working-tree.js";
 import { type FileKey, pathKey } from "../files/file-status.js";
 import type { SelectionState } from "../graph/compare-select.js";
 import type { GraphPages } from "../graph/graph-pages.svelte.js";
@@ -47,6 +48,8 @@ export class OpenFiles {
 	readonly navigation: CommitNavigation;
 	readonly staging: StagingSelection;
 	readonly diffs: OpenDiffs;
+	/** What the open diffs follow of it, apart from the lines they show. */
+	readonly workingTree: DiffWorkingTree;
 	readonly #working: OpenWorkingFiles;
 
 	constructor(private readonly view: OpenFilesView) {
@@ -60,10 +63,7 @@ export class OpenFiles {
 			commit: this.commit,
 			workingFiles: this.#working,
 		});
-	}
-
-	get renderedReads(): number {
-		return this.#working.renderedReads;
+		this.workingTree = this.#diffWorkingTree();
 	}
 
 	readsAfter(paths: readonly string[]): CoalescedTask[] {
@@ -170,6 +170,20 @@ export class OpenFiles {
 		this.#working.staging.close();
 		this.commit.closeFile();
 		this.comparison.diff.close();
+	}
+
+	#diffWorkingTree(): DiffWorkingTree {
+		const { navigation, staging } = this;
+		const working = this.#working;
+		return {
+			get changes() {
+				return working.renderedReads;
+			},
+			get headCommit() {
+				return navigation.headOid;
+			},
+			beginAction: (path, side) => staging.beginAction(path, side),
+		};
 	}
 
 	#commitSelection(): CommitSelection {

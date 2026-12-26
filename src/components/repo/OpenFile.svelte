@@ -21,6 +21,7 @@ const { diffs, staging } = $derived(files);
 const inFront = $derived(diffs.shown);
 
 const diffHistory = $derived<DiffHistory>({
+	showLines: (shown) => workspace.openHistory({ kind: "lines", shown }),
 	showLastChange: (author, shown) => void history.showLastChange(author, shown),
 	showBeforeChange: (author, shown) =>
 		void history.showBeforeChange(author, shown),
@@ -68,14 +69,11 @@ function close() {
 				keysActive={center.diffHasKeys}
 				diff={diffs}
 				review={workspace.diffReview}
-				refreshToken={files.renderedReads}
-				onstagingaction={(path, side) => staging.beginAction(path, side)}
+				workingTree={files.workingTree}
 				onclose={close}
 				backLabel={review.open ? "Review" : null}
 				openAt={workspace.places.diffAt}
 				history={diffHistory}
-				onlinehistory={workspace.openHistory}
-				headCommit={files.navigation.headOid}
 			/>
 		{/snippet}
 	</LazyView>

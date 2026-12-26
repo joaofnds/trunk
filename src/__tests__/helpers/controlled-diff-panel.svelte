@@ -8,13 +8,19 @@ import type { PanelDiff } from "../../lib/diff/panel-diff.js";
 import type { ContentMode } from "../../lib/files/diff-modes.js";
 import { displayPath } from "../../lib/files/file-status.js";
 import { diffComposerTarget } from "../../lib/review/review-composer.svelte.js";
+import { FakeWorkingTree } from "./fake-working-tree.svelte.js";
 import { GivenDiff } from "./given-diff.js";
 import { PanelReview } from "./panel-review.js";
 import { aThreadId } from "./review-ids.js";
 import { ThreadBuilder } from "./thread-builder.js";
 
 type DiffPanelProps = ComponentProps<typeof DiffPanel>;
-type AppOwned = "contentMode" | "oncontentmodechange" | "diffPreferences";
+type AppOwned =
+	| "contentMode"
+	| "oncontentmodechange"
+	| "diffPreferences"
+	| "history"
+	| "workingTree";
 type Props = Omit<DiffPanelProps, AppOwned | "diff" | "review"> &
 	Partial<Pick<DiffPanelProps, AppOwned>> &
 	Partial<PanelDiff> & {
@@ -26,6 +32,8 @@ let {
 	oncontentmodechange,
 	diffPreferences: suppliedPreferences,
 	review: givenReview = {},
+	history = null,
+	workingTree = new FakeWorkingTree(),
 	...props
 }: Props = $props();
 let diffPreferences = $state.raw<DiffPreferences | null>(null);
@@ -90,6 +98,8 @@ export function jumpToThread(thread: Thread, line: number, side: Side) {
 		{diffPreferences}
 		{diff}
 		{review}
+		{history}
+		{workingTree}
 		oncontentmodechange={handleContentModeChange}
 	/>
 {/if}

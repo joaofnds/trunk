@@ -2,7 +2,7 @@ import type { DiffLine, FileDiff } from "../command-replies.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { DiffSides } from "../files/diff-sides.js";
 import { selectedLines } from "../files/shown-file.js";
-import type { PressTarget } from "../history/history-press.svelte.js";
+import type { DiffHistory } from "../history/diff-history.js";
 import { itemAt } from "../item-at.js";
 import { resolveSide, sourceLineRange } from "../review/diff-anchor.js";
 import type { DiffCommenting } from "./diff-commenting.svelte.js";
@@ -17,7 +17,7 @@ interface SelectionActionsView {
 	sides(): DiffSides;
 	ignoreWhitespace(): boolean;
 	takesComments(): boolean;
-	onlinehistory(): ((target: PressTarget) => void) | undefined;
+	history(): DiffHistory | null;
 }
 
 export class DiffSelectionActions {
@@ -54,7 +54,7 @@ export class DiffSelectionActions {
 		return (
 			isChange(line) ||
 			(this.view.takesComments() && takesNewComment(this.view.kind(), line)) ||
-			(line.origin === "Context" && this.view.onlinehistory() !== undefined)
+			(line.origin === "Context" && this.#showLines !== null)
 		);
 	}
 
@@ -62,8 +62,8 @@ export class DiffSelectionActions {
 		file: FileDiff,
 		lines: readonly DiffLine[],
 	): (() => void) | null => {
-		const list = this.view.onlinehistory();
-		if (list === undefined) return null;
+		const showLines = this.#showLines;
+		if (showLines === null) return null;
 
 		const shown = selectedLines(
 			this.view.sides(),
@@ -71,8 +71,12 @@ export class DiffSelectionActions {
 			lines,
 			this.view.ignoreWhitespace(),
 		);
-		return shown === null ? null : () => list({ kind: "lines", shown });
+		return shown === null ? null : () => showLines(shown);
 	};
+
+	get #showLines(): DiffHistory["showLines"] {
+		return this.view.history()?.showLines ?? null;
+	}
 
 	#commentCount(file: FileDiff, lines: readonly DiffLine[]): number | null {
 		if (!this.view.takesComments()) return null;

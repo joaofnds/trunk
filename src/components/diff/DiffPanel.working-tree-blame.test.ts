@@ -15,9 +15,7 @@ import {
 	CREDIT,
 	creditedChangeProps,
 	creditedCommitProps,
-	mountAtHead,
-	mountReactive,
-	NEXT_HEAD,
+	mountOverTree,
 	RUN,
 	renderCreditedChanges,
 	SHOWN_LINES,
@@ -112,7 +110,7 @@ describe("DiffPanel blame of the working tree", () => {
 		}
 
 		function mountWhole() {
-			return mountReactive({ ...wholeProps(), refreshToken: 0 });
+			return mountOverTree(wholeProps());
 		}
 
 		it("credits a line to the commit that wrote it", async () => {
@@ -147,7 +145,7 @@ describe("DiffPanel blame of the working tree", () => {
 
 		it("reads the reader's line afresh once what the working tree changes moves", async () => {
 			answerWhole(null);
-			const props = mountWhole();
+			const tree = mountWhole();
 			await flushPrefs();
 			await fireEvent.click(
 				await screen.findByText("import { foo } from 'bar';"),
@@ -155,21 +153,21 @@ describe("DiffPanel blame of the working tree", () => {
 			await screen.findByRole("button", { name: CREDIT });
 			answerWhole(ADDS_TOP);
 
-			props.refreshToken = 1;
+			tree.change();
 
 			expect(await screen.findByText("Unstaged")).toBeInTheDocument();
 		});
 
 		it("reads the lines of the blame column again once what the working tree changes moves", async () => {
 			answerWhole(null);
-			const props = mountWhole();
+			const tree = mountWhole();
 			await fireEvent.click(await screen.findByRole("button", { name: BLAME }));
 			await waitFor(() =>
 				expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(3),
 			);
 			answerWhole(ADDS_TOP);
 
-			props.refreshToken = 1;
+			tree.change();
 
 			await waitFor(() =>
 				expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(2),
@@ -178,13 +176,13 @@ describe("DiffPanel blame of the working tree", () => {
 
 		it("leaves the credit as read when a refresh finds the same change", async () => {
 			answerWhole(null);
-			const props = mountWhole();
+			const tree = mountWhole();
 			await flushPrefs();
 			await fireEvent.click(await screen.findByText("const x = 2;"));
 			await screen.findByRole("button", { name: CREDIT });
 			const before = host.count("line_credits");
 
-			props.refreshToken = 1;
+			tree.change();
 			await waitFor(() => expect(host.count("diff_unstaged")).toBe(2));
 			await flushPrefs();
 
@@ -209,9 +207,9 @@ describe("DiffPanel blame of the working tree", () => {
 		it("keeps a newer read of the change over an older one that lands late", async () => {
 			const older = host.holdNextReply("diff_unstaged");
 			host.answers("line_credits", (args) => creditsReply(args, "Ana Lima"));
-			const props = mountWhole();
+			const tree = mountWhole();
 			await flushPrefs();
-			props.refreshToken = 1;
+			tree.change();
 			await fireEvent.click(
 				await screen.findByText("import { foo } from 'bar';"),
 			);
@@ -240,9 +238,9 @@ describe("DiffPanel blame of the working tree", () => {
 
 		it("says nothing of an older read that fails after a newer one", async () => {
 			const older = host.holdNextReply("diff_unstaged");
-			const props = mountWhole();
+			const tree = mountWhole();
 			await flushPrefs();
-			props.refreshToken = 1;
+			tree.change();
 			await flushPrefs();
 
 			older.reject({ code: "git_error", message: "index locked" });
@@ -280,12 +278,12 @@ describe("DiffPanel blame of the working tree", () => {
 		});
 
 		it("reads the reader's line afresh once HEAD moves", async () => {
-			const props = mountAtHead(creditedChangeProps("staged"));
+			const tree = mountOverTree(creditedChangeProps("staged"));
 			await fireEvent.click(await screen.findByText("const x = 2;"));
 			await screen.findByRole("button", { name: CREDIT });
 			answerBlame(host, "Bo Chen");
 
-			props.headCommit = NEXT_HEAD;
+			tree.commit();
 
 			expect(
 				await screen.findByRole("button", {
@@ -335,14 +333,14 @@ describe("DiffPanel blame of the working tree", () => {
 
 		it("reads the reader's line afresh once a commit moves HEAD", async () => {
 			answerUncommitted(host);
-			const props = mountAtHead(creditedChangeProps("unstaged"));
+			const tree = mountOverTree(creditedChangeProps("unstaged"));
 			await fireEvent.click(
 				await screen.findByText("import { foo } from 'bar';"),
 			);
 			await screen.findByText("Staged");
 			answerBlame(host, "Ana Lima");
 
-			props.headCommit = NEXT_HEAD;
+			tree.commit();
 
 			expect(
 				await screen.findByRole("button", { name: CREDIT }),
@@ -350,12 +348,12 @@ describe("DiffPanel blame of the working tree", () => {
 		});
 
 		it("reads the lines of the blame column again once a commit moves HEAD", async () => {
-			const props = mountAtHead(creditedChangeProps("unstaged"));
+			const tree = mountOverTree(creditedChangeProps("unstaged"));
 			await fireEvent.click(await screen.findByRole("button", { name: BLAME }));
 			await screen.findAllByRole("button", { name: RUN });
 			answerBlame(host, "Bo Chen");
 
-			props.headCommit = NEXT_HEAD;
+			tree.commit();
 
 			expect(
 				await screen.findAllByRole("button", {

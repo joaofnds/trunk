@@ -37,6 +37,7 @@ let {
 const noReview = new NoReview();
 let panel = $state<DiffPanel | null>(null);
 const history: DiffHistory = {
+	showLines: null,
 	showLastChange: (author, shown) => void visit.showLastChange(author, shown),
 	showBeforeChange: (author, shown) =>
 		void visit.showBeforeChange(author, shown),
@@ -81,6 +82,7 @@ export function readingPlace(): ReadingAnchor | null {
 	{openAt}
 	{repoPath}
 	review={noReview}
+	workingTree={null}
 	{contentMode}
 	{oncontentmodechange}
 	backLabel="Back to diff"

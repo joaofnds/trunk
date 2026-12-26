@@ -8,7 +8,7 @@ import DiffPanel from "./controlled-diff-panel.svelte";
 import { creditsReply } from "./credits-reply.js";
 import { diffHistory } from "./diff-history.js";
 import { nonMergeCommit } from "./diff-panel-files.js";
-import { reactiveProps } from "./reactive-props.svelte.js";
+import { FakeWorkingTree } from "./fake-working-tree.svelte.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 import { diffProps } from "./shown-diff.js";
 
@@ -18,8 +18,6 @@ export const CREDIT = /^Show where this line last changed\. Ana Lima/;
 export const RUN = /^Show where these lines last changed\. Ana Lima/;
 export const SHOWN_LINES = 5;
 export const BLAME = "Show who last changed each line";
-export const HEAD = "1111111111111111111111111111111111111111";
-export const NEXT_HEAD = "2222222222222222222222222222222222222222";
 
 export function answerBlame(host: RepositoryReadHost, author: string) {
 	host.answers("line_credits", (args) => creditsReply(args, author));
@@ -69,18 +67,14 @@ export function renderCreditedChanges(kind: "staged" | "unstaged") {
 	});
 }
 
-export function mountAtHead(props: DiffPanelProps) {
-	return mountReactive({ ...props, headCommit: HEAD });
-}
-
-/** Mounts the panel over props a test sets one at a time. A rerender signals
+/** Mounts the panel over a working tree the test moves. A rerender would signal
  *  every prop, which reloads the diff as well. */
-export function mountReactive(props: DiffPanelProps) {
-	const shown = reactiveProps(props);
+export function mountOverTree(props: DiffPanelProps): FakeWorkingTree {
+	const workingTree = new FakeWorkingTree();
 	const target = document.body.appendChild(document.createElement("div"));
 	const app = mount(DiffPanel, {
 		target,
-		props: shown,
+		props: { ...props, workingTree },
 		context: clockContext(),
 	});
 	onTestFinished(() => {
@@ -88,5 +82,5 @@ export function mountReactive(props: DiffPanelProps) {
 		target.remove();
 	});
 
-	return shown;
+	return workingTree;
 }

@@ -7,6 +7,7 @@ import {
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import { diffHistory } from "../../__tests__/helpers/diff-history.js";
 import {
 	gutterOf,
 	pressLine,
@@ -521,7 +522,9 @@ describe("DiffPanel line selection", () => {
 	});
 
 	it("draws no line number control on the marker for a missing final newline", async () => {
-		await renderAcrossMissingNewline({ onlinehistory: () => {} });
+		await renderAcrossMissingNewline({
+			history: diffHistory({ showLines: () => {} }),
+		});
 
 		const marker = screen
 			.getByText("\\ No newline at end of file", { exact: false })

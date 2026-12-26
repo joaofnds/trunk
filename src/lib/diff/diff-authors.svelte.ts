@@ -10,6 +10,7 @@ import { RememberedLineAuthors } from "../history/remembered-line-authors.js";
 import { UnstagedChange } from "../staging/unstaged-change.svelte.js";
 import type { ShownAuthors } from "./diff-layout.svelte.js";
 import type { DiffPreferences } from "./diff-preferences.svelte.js";
+import type { DiffWorkingTree } from "./diff-working-tree.js";
 
 const VERSIONS_KEPT = 20;
 
@@ -21,8 +22,7 @@ interface DiffAuthorsView {
 	file(): FileDiff | null;
 	sides(): DiffSides;
 	showsChanges(): boolean;
-	headCommit(): string | null;
-	refreshToken(): number;
+	workingTree(): DiffWorkingTree | null;
 	open(author: LineAuthor): void;
 	openBefore(author: LineAuthor): void;
 }
@@ -34,11 +34,12 @@ export class DiffAuthors implements ShownAuthors {
 	readonly #repo = $derived.by(() => this.view.repoPath());
 	readonly #showsChanges = $derived.by(() => this.view.showsChanges());
 	readonly #subject = $derived.by(() => this.view.subject());
-	readonly #refreshes = $derived.by(() => this.view.refreshToken());
-	/** A commit moves what the index held into HEAD while the diff stays the
-	 *  same. A commit's own diff reads no local version. */
+	readonly #treeChanges = $derived.by(() => this.view.workingTree()?.changes);
+	/** A commit's own diff reads no local version. */
 	readonly #localHead = $derived.by(() =>
-		this.view.kind() === "commit" ? null : this.view.headCommit(),
+		this.view.kind() === "commit"
+			? undefined
+			: this.view.workingTree()?.headCommit,
 	);
 	readonly #wholeFile = $derived.by(() =>
 		this.view.kind() === "current_file" ? this.view.file() : null,
@@ -105,7 +106,7 @@ export class DiffAuthors implements ShownAuthors {
 		this.#unstaged = new UnstagedChange({
 			repoPath: () => this.#repo,
 			path: () => this.#wholeFile?.path ?? null,
-			readWrites: () => void this.#refreshes,
+			readWrites: () => void this.#treeChanges,
 		});
 		this.#rereadOnNewAuthors();
 		this.#showBlameColumn();

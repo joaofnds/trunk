@@ -20,10 +20,10 @@ import { confirmFileDiscard } from "../staging/file-discard.js";
 import type {
 	StagingAction,
 	StagingActionCompletion,
-	StagingSide,
 } from "../staging/working-tree-file.js";
 import { showToast } from "../toast.svelte.js";
 import { TrunkError } from "../trunk-error.js";
+import type { DiffWorkingTree } from "./diff-working-tree.js";
 import type { HunkContext } from "./hunk-context.svelte.js";
 import type { LineSelection } from "./line-selection.svelte.js";
 
@@ -35,10 +35,7 @@ interface DiffStagingView {
 	file(): FileDiff | null;
 	context(): HunkContext | undefined;
 	options(): DiffRequestOptions;
-	onaction(
-		path: FileKey,
-		side: StagingSide,
-	): StagingActionCompletion | undefined;
+	workingTree(): DiffWorkingTree | null;
 }
 
 type StagingTarget = { readonly path: FileKey } & (
@@ -60,12 +57,15 @@ export class DiffStaging {
 	}
 
 	async apply(action: StagingAction, target: StagingTarget): Promise<void> {
+		const tree = this.view.workingTree();
 		const kind = this.view.kind();
-		if (this.#busy || (kind !== "unstaged" && kind !== "staged")) return;
+		if (this.#busy || tree === null) return;
+
+		if (kind !== "unstaged" && kind !== "staged") return;
 
 		this.#busy = true;
 		try {
-			await this.#send(action, target, kind);
+			await this.#send(action, target, tree.beginAction(target.path, kind));
 		} finally {
 			this.#busy = false;
 		}
@@ -74,15 +74,13 @@ export class DiffStaging {
 	async #send(
 		action: StagingAction,
 		target: StagingTarget,
-		side: StagingSide,
+		completion: StagingActionCompletion,
 	): Promise<void> {
 		const selection = this.view.selection;
 		const { path, unit } = target;
-		const completion = this.view.onaction(path, side);
-		const isCurrent = () => completion?.isCurrent() ?? true;
 		const selected = selection.lines;
 		const dropLines = () => {
-			if (isCurrent() && selection.lines === selected) selection.clear();
+			if (selection.lines === selected) selection.clear();
 		};
 
 		try {
@@ -98,18 +96,18 @@ export class DiffStaging {
 
 			// A hunk can leave a whitespace or mode change that the diff hides.
 			const emptied = unit === "file" || outcome?.file_still_changed === false;
-			await completion?.complete(emptied ? action : undefined);
+			await completion.complete(emptied ? action : undefined);
 		} catch (error) {
 			const code = error instanceof TrunkError ? error.code : null;
 			if (code === "stale_hunk") {
 				dropLines();
-				showToast(refusedAsStale(path, isCurrent()), "error");
+				showToast(refusedAsStale(path, completion.isCurrent()), "error");
 			} else {
 				this.#reportFailure(action, unit, error);
 			}
 
 			if (code === "stale_hunk" || code === "file_conflicted") {
-				await completion?.complete();
+				await completion.complete();
 			}
 		}
 	}

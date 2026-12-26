@@ -20,8 +20,7 @@ import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read
 import { showCommitDiff } from "../../__tests__/helpers/shown-diff.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { pathKey } from "../../lib/files/file-status.js";
-import type { ShownFile } from "../../lib/files/shown-file.js";
-import type { PressTarget } from "../../lib/history/history-press.svelte.js";
+import type { ShownFile, ShownLines } from "../../lib/files/shown-file.js";
 
 let host: RepositoryReadHost;
 
@@ -47,7 +46,7 @@ const testFileShownWhole: FileDiff = {
 describe("DiffPanel line history of selected lines", () => {
 	const COMMIT = { type: "commit", oid: nonMergeCommit.oid } as const;
 
-	let asked: PressTarget[] = [];
+	let asked: ShownLines[] = [];
 
 	beforeEach(() => {
 		asked = [];
@@ -55,7 +54,7 @@ describe("DiffPanel line history of selected lines", () => {
 
 	async function renderCommit(overrides: Record<string, unknown> = {}) {
 		const shown = await showCommitDiff({
-			onlinehistory: (target: PressTarget) => asked.push(target),
+			history: diffHistory({ showLines: (shown) => asked.push(shown) }),
 			...overrides,
 		});
 		return shown;
@@ -69,16 +68,13 @@ describe("DiffPanel line history of selected lines", () => {
 		side: ShownFile["side"],
 		first: number,
 		last: number,
-	): PressTarget {
+	): ShownLines {
 		return {
-			kind: "lines",
-			shown: {
-				side,
-				path: pathKey("src/main.ts"),
-				lines: { first, last },
-				shownId: null,
-				ignoreWhitespace: false,
-			},
+			side,
+			path: pathKey("src/main.ts"),
+			lines: { first, last },
+			shownId: null,
+			ignoreWhitespace: false,
 		};
 	}
 
@@ -99,14 +95,11 @@ describe("DiffPanel line history of selected lines", () => {
 
 		expect(asked).toEqual([
 			{
-				kind: "lines",
-				shown: {
-					side: COMMIT,
-					path: "src/main.ts",
-					lines: { first: 2, last: 3 },
-					shownId: "b10b",
-					ignoreWhitespace: false,
-				},
+				side: COMMIT,
+				path: "src/main.ts",
+				lines: { first: 2, last: 3 },
+				shownId: "b10b",
+				ignoreWhitespace: false,
 			},
 		]);
 	});
@@ -121,14 +114,11 @@ describe("DiffPanel line history of selected lines", () => {
 
 		expect(asked).toEqual([
 			{
-				kind: "lines",
-				shown: {
-					side: COMMIT,
-					path: "src/main.ts",
-					lines: { first: 2, last: 3 },
-					shownId: null,
-					ignoreWhitespace: true,
-				},
+				side: COMMIT,
+				path: "src/main.ts",
+				lines: { first: 2, last: 3 },
+				shownId: null,
+				ignoreWhitespace: true,
 			},
 		]);
 	});
@@ -197,7 +187,7 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	it("offers none where nothing lists the history", async () => {
-		await renderCommit({ onlinehistory: undefined });
+		await renderCommit({ history: diffHistory() });
 
 		await selectLines("const x = 2;", "const y = 3;");
 
@@ -207,7 +197,7 @@ describe("DiffPanel line history of selected lines", () => {
 	it("draws no action on lines that take neither a comment nor a history", async () => {
 		await renderCommit({
 			review: { takesComments: false },
-			onlinehistory: undefined,
+			history: null,
 		});
 
 		await selectLines("const x = 2;", "const y = 3;");
@@ -225,7 +215,8 @@ describe("DiffPanel line history of selected lines", () => {
 		await fireEvent.keyDown(window, { key: "c" });
 		await tick();
 
-		expect(screen.queryByRole("textbox")).toBeNull();
+		const code = screen.getByRole("textbox", { name: "Code" });
+		expect(screen.getAllByRole("textbox")).toEqual([code]);
 	});
 
 	it("presses lines no commit holds yet as the working tree holds them", async () => {
@@ -282,7 +273,8 @@ describe("DiffPanel line history of selected lines", () => {
 		await fireEvent.keyDown(window, { key: "c" });
 		await tick();
 
-		expect(screen.queryByRole("textbox")).toBeNull();
+		const code = screen.getByRole("textbox", { name: "Code" });
+		expect(screen.getAllByRole("textbox")).toEqual([code]);
 	});
 
 	it("offers the comment beside the history of whole-file lines no commit holds yet", async () => {
