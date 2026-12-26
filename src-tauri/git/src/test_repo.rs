@@ -1,4 +1,6 @@
+mod assertions;
 mod builder;
+mod repository;
 
 use std::fs;
 #[cfg(unix)]
@@ -10,6 +12,7 @@ use git2::{IndexEntry, IndexEntryExtendedFlag, Oid, Repository, Signature, Time}
 use tempfile::TempDir;
 
 pub use builder::{RemoteCommit, RepositoryBuilder};
+pub use repository::TestRepository;
 
 #[cfg(unix)]
 use crate::child;
