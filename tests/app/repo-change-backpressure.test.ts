@@ -158,7 +158,7 @@ describe("repository changes during a sustained event stream", () => {
 		release();
 		await app.settled();
 
-		expect(document.querySelector(".dirty-dot")).not.toBeNull();
+		expect(document.querySelector('[data-testid="dirty-dot"]')).not.toBeNull();
 	});
 
 	it("reads the status again after a staging that an older read overlapped", async () => {

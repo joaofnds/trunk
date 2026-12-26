@@ -11,7 +11,7 @@ interface Props {
 const { stopped, resolved }: Props = $props();
 </script>
 
-<Splitter variant="bar" fixed />
+<Splitter variant="bar" fixed data-testid="form-edge" />
 <div class="flex flex-wrap shrink-0 gap-2 p-2" data-testid="merge-footer">
 	<div class="grid grow-3">
 		<Button

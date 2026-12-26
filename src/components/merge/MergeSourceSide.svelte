@@ -149,8 +149,8 @@ function hiddenLabel(count: number): string {
 	{@const taken = resolution.taken.has(line)}
 	<div
 		class="merge-line shrink-0 flex min-w-0"
-		class:taken
 		data-conflict={row.regionIdx}
+		data-taken={taken || undefined}
 		style:height="{row.height}px"
 	>
 		<div class="source-gutter sticky left-0 z-1">
@@ -240,6 +240,7 @@ function hiddenLabel(count: number): string {
 		bind:clientHeight={null, (height) => panes.resize(height ?? 0)}
 		onscroll={() => panes.follow(side)}
 		class="flex-1 min-w-0 overflow-auto overscroll-x-none font-mono text-callout"
+		data-testid="merge-side-lines"
 		use:panes.pan
 		style:line-height="{MERGE_LINE_HEIGHT}px"
 	>
@@ -295,7 +296,7 @@ function hiddenLabel(count: number): string {
 	);
 	box-shadow: inset 4px 0 var(--merge-rail-faint);
 }
-.merge-line.taken .source-gutter {
+.merge-line[data-taken] .source-gutter {
 	background-image: linear-gradient(var(--merge-line-bg), var(--merge-line-bg));
 	box-shadow: inset 4px 0 var(--merge-source);
 }
@@ -355,7 +356,7 @@ function hiddenLabel(count: number): string {
 .merge-line {
 	background: var(--merge-line-faint);
 }
-.merge-line.taken {
+.merge-line[data-taken] {
 	background: var(--merge-line-bg);
 }
 </style>

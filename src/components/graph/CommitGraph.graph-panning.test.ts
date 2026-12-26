@@ -8,6 +8,7 @@ import {
 } from "../../__tests__/helpers/graph-columns.js";
 import { graphOf, TWO_COMMITS } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
+import { GRAPH_LANES } from "../../__tests__/helpers/graph-layers.js";
 import {
 	dragThumbPastItsEnd,
 	listViewport,
@@ -54,7 +55,7 @@ async function openLanes(
 
 function lanesOffset(container: HTMLElement): number {
 	const transform =
-		container.querySelector(".overlay-paths")?.getAttribute("transform") ?? "";
+		container.querySelector(GRAPH_LANES)?.getAttribute("transform") ?? "";
 	const offset = /translate\((-?[\d.]+),/.exec(transform)?.[1];
 	if (offset === undefined) {
 		throw new Error(`no lanes offset in "${transform}"`);

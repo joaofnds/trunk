@@ -132,7 +132,7 @@ export class StartupHarness {
 	}
 
 	dirty(name: string): boolean {
-		return itemOf(name).querySelector(".dirty-dot") !== null;
+		return within(itemOf(name)).queryByTestId("dirty-dot") !== null;
 	}
 
 	async selectedHistoryRow(): Promise<HTMLElement> {

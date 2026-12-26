@@ -170,7 +170,9 @@ describe("Next pressed while the rebuilt graph is searched", () => {
 		await search.next();
 
 		expect(screen.queryByText(/of 2/)).toBeNull();
-		expect(search.container.querySelector(".bg-search-current")).toBeNull();
+		expect(
+			search.container.querySelector('[data-search-standing="current"]'),
+		).toBeNull();
 		expect(search.selections).toEqual(["latest"]);
 	});
 

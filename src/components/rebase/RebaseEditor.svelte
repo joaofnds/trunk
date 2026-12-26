@@ -172,6 +172,7 @@ function reorderable(node: HTMLElement) {
 <div
 	class="rebase-editor keyed-list flex h-full flex-col bg-bg outline-none"
 	tabindex="-1"
+	data-testid="rebase-editor"
 	aria-owns={message.open ? messageId : undefined}
 	bind:this={editor}
 	{@attach findScope(openFind, () => find?.closeFind() ?? false)}

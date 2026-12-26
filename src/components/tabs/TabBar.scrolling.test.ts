@@ -155,7 +155,7 @@ describe(TabBar, () => {
 
 		it("follows the tab as it widens", async () => {
 			const width = reportWidthOf(
-				(element) => element.matches(".tab-item.active"),
+				(element) => element.matches('[data-tab-id="other"]'),
 				80,
 			);
 			const strip = await ShownTabStrip.show({ tabs, activeTabId: "other" });

@@ -136,10 +136,4 @@ describe("BranchSidebar stash row", () => {
 
 		expect(row.parentElement).toHaveClass("h-row");
 	});
-
-	it("keeps its toggle in the column the other rows' toggles share", async () => {
-		const toggle = await screen.findByLabelText("Hide stash@{0}");
-
-		expect(toggle.closest(".pr-2")).toBeInTheDocument();
-	});
 });

@@ -9,6 +9,10 @@ import {
 	TWO_COMMITS,
 } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
+import {
+	GRAPH_DOTS,
+	GRAPH_LANES,
+} from "../../__tests__/helpers/graph-layers.js";
 import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
@@ -72,13 +76,13 @@ describe("the badges that count a commit's comments", () => {
 		const reviewComments = openReviewComments("/test/repo");
 		await repliesShown();
 
-		const { container } = openGraph({
+		openGraph({
 			reviewComments,
 			commentTallies: { byCommit: new Map(), uncommitted: {} },
 		});
 		await screen.findByText("first commit");
 
-		expect(container.querySelectorAll(".comment-badge")).toHaveLength(0);
+		expect(screen.queryByTestId("comment-badge")).toBeNull();
 	});
 
 	it("carry each row's own count and tone, the uncommitted changes' too", async () => {
@@ -192,7 +196,7 @@ describe("the lanes", () => {
 		const { container } = openGraph();
 
 		await waitFor(() =>
-			expect(container.querySelectorAll(".overlay-dots circle")).toHaveLength(
+			expect(container.querySelectorAll(`${GRAPH_DOTS} circle`)).toHaveLength(
 				2,
 			),
 		);
@@ -206,7 +210,7 @@ describe("the lanes", () => {
 		await repliesShown();
 
 		expect(
-			container.querySelectorAll(".overlay-dots, .overlay-paths"),
+			container.querySelectorAll(`${GRAPH_DOTS}, ${GRAPH_LANES}`),
 		).toHaveLength(0);
 	});
 });

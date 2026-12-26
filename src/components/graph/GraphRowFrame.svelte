@@ -52,6 +52,7 @@ const unfilled = $derived(!selected && !isMatch);
 
 <div
 	data-testid="commit-row"
+	data-search-standing={standing}
 	role="option"
 	aria-selected={selected}
 	tabindex="-1"

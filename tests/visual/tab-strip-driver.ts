@@ -51,9 +51,9 @@ export class TabStripDriver {
 		this.header = page.getByRole("banner");
 		this.strip = page.getByRole("tablist", { name: "Repository tabs" });
 		this.selectedTab = this.strip.getByRole("tab", { selected: true });
-		this.groupHead = this.strip.locator(".strip-slot.head");
+		this.groupHead = this.strip.locator('[data-kind="chip"]');
 		this.newTab = page.getByRole("button", { name: "New tab", exact: true });
-		this.railPreview = page.locator(".group-rail-preview");
+		this.railPreview = page.getByTestId("group-rail-preview");
 		this.groupName = page.getByRole("textbox", { name: "Group name" });
 		this.groupEditor = page.getByRole("dialog", { name: "Edit group" });
 		this.moveRight = page.getByRole("button", { name: "Move Right" });
@@ -107,13 +107,13 @@ export class TabStripDriver {
 
 	async places(): Promise<Place[]> {
 		const places = await this.strip
-			.locator(".strip-slot")
+			.locator("[data-slot-key]")
 			.evaluateAll((slots) =>
 				slots.map((slot) => {
 					const { left, right, bottom } = slot.getBoundingClientRect();
 					return {
 						id: slot.getAttribute("data-id") ?? "",
-						inGroup: slot.matches('.grouped[data-kind="tab"]'),
+						inGroup: slot.matches('[data-group][data-kind="tab"]'),
 						left,
 						right,
 						bottom,
@@ -207,7 +207,7 @@ export class TabStripDriver {
 
 	visibleCloses(): Promise<number> {
 		return this.strip
-			.locator(".tab-close")
+			.locator("[data-tab-close]")
 			.evaluateAll(
 				(buttons) =>
 					buttons.filter((button) =>
@@ -217,7 +217,7 @@ export class TabStripDriver {
 	}
 
 	private closeButton(tab: string): Locator {
-		return this.slot(tab).locator(".tab-close button");
+		return this.slot(tab).locator("[data-tab-close] button");
 	}
 
 	async leaveAndHoldHalfway(): Promise<HeldMotion> {
@@ -333,7 +333,7 @@ export class TabStripDriver {
 
 	async tabWidths(): Promise<number[]> {
 		return this.strip
-			.locator(".tab-item")
+			.locator("[data-tab-id]")
 			.evaluateAll((tabs) =>
 				tabs.map((tab) => Math.round(tab.getBoundingClientRect().width)),
 			);

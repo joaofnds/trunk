@@ -222,6 +222,20 @@ class InlineReviewDriver {
 		return { staticScope, returnControl };
 	}
 
+	/** The edits and deletes the thread shows while the pointer is elsewhere. */
+	async restingEdits(): Promise<string[]> {
+		await this.page.getByTestId("diff-path").hover({ signal: this.signal });
+		await painted(this.page);
+
+		return this.viewport
+			.getByRole("button", { name: /^(Edit|Delete) (comment|reply)$/ })
+			.evaluateAll((buttons) =>
+				buttons
+					.filter((button) => button.checkVisibility({ opacityProperty: true }))
+					.map((button) => button.getAttribute("aria-label") ?? ""),
+			);
+	}
+
 	private get showEarlier(): Locator {
 		return this.viewport.getByRole("button", {
 			name: /^Show \d+ (?:more|earlier) replies$/,

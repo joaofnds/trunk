@@ -62,7 +62,7 @@ test("lifts a tab by its edge and leaves the group rail on the strip", (context)
 		async (strip) => {
 			const held = strip.slot("member");
 			const neighbor = strip.slot("neighbor");
-			const selected = strip.slot(RESTORED_TAB_ID).locator(".tab-item");
+			const selected = strip.slot(RESTORED_TAB_ID).locator("[data-tab-id]");
 			const { fill } = await paintOf(selected);
 			const { x } = await centerOf(held);
 			const { top } = await extentOf(held);
@@ -75,7 +75,7 @@ test("lifts a tab by its edge and leaves the group rail on the strip", (context)
 				});
 				await expect.poll(() => leftOf(neighbor)).toBeLessThan(next.left - 1);
 
-				const lifted = await paintOf(held.locator(".tab-item"));
+				const lifted = await paintOf(held.locator("[data-tab-id]"));
 				expect(await railImageOf(strip.slot("work"))).not.toBe("none");
 				expect(await railImageOf(held)).toBe("none");
 				expect(lifted.fill).toBe(fill);

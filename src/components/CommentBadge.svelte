@@ -27,13 +27,15 @@ const label = $derived.by(() => {
 
 {#if count > 0}
 	<span
-		class="comment-badge shrink-0 inline-flex items-center gap-1"
+		data-testid="comment-badge"
+		class="shrink-0 inline-flex items-center gap-1"
 		role="img"
 		aria-label={label}
 	>
 		{#each pills as pill, index (pill.tone)}
 			<span
 				class="comment-badge-pill"
+				data-testid="comment-badge-pill"
 				style:--thread-tone={threadToneColor(pill.tone)}
 				>{#if index === 0}
 					<MessageSquare size={12} aria-hidden="true" />

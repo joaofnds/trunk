@@ -131,12 +131,18 @@ export class DiffTextDriver {
 				.getByRole("button", { name: "Toggle word wrap", exact: true })
 				.click({ signal: this.signal });
 		}
-		await this.viewport
-			.locator(
-				"[data-code-line]:is(.whitespace-pre-wrap, .whitespace-break-spaces), .whitespace-pre-wrap [data-code-line]",
-			)
-			.first()
-			.waitFor({ signal: this.signal });
+		await this.viewport.evaluate(
+			async (viewport) => {
+				const line = viewport.querySelector("[data-code-line]");
+				if (!line) throw new Error("the diff shows no line of code");
+
+				while (getComputedStyle(line).textWrapMode !== "wrap") {
+					await new Promise(requestAnimationFrame);
+				}
+			},
+			undefined,
+			{ signal: this.signal },
+		);
 	}
 
 	marksOnTheirOwnLine(): Promise<{

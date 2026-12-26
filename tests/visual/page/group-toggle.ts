@@ -52,7 +52,7 @@ class GroupToggle {
 	static beside(neighbor: Element, movingTabs: number): GroupToggle {
 		const strip = neighbor.closest('[role="tablist"]');
 		const chip = strip?.querySelector("button[aria-expanded]");
-		const head = chip?.closest(".strip-slot");
+		const head = chip?.closest("[data-slot-key]");
 		if (!strip || !chip || !head) {
 			throw new Error("The group and the tab beside it must be visible.");
 		}
@@ -152,7 +152,7 @@ class GroupToggle {
 
 	private labels() {
 		return Array.from(
-			this.strip.querySelectorAll(".grouped .tab-label > .tab-text"),
+			this.strip.querySelectorAll('[data-group] [data-testid="tab-name"]'),
 			(text) => readLabel(text, this.strip),
 		);
 	}
@@ -166,7 +166,7 @@ class GroupToggle {
 	}
 
 	private railReachesFirstTab(): boolean {
-		const first = this.strip.querySelector('[data-kind="tab"].grouped');
+		const first = this.strip.querySelector('[data-kind="tab"][data-group]');
 		if (first === null) return false;
 
 		const gap =
@@ -278,7 +278,7 @@ function readLabel(text: Element, strip: Element) {
 
 function readFolder(text: Element) {
 	const folder = text.parentElement?.querySelector(
-		".tab-parent > :first-child",
+		'[data-testid="tab-ancestor"]',
 	);
 	if (!folder) return undefined;
 

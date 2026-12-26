@@ -23,13 +23,15 @@ const shown = $derived(recovery.shown);
 </script>
 {#if shown}
 	<div
-		class="recovery-surface shrink-0 min-h-banded-lg py-1 px-3 shadow-hairline bg-banner-warning-bg"
+		data-testid="push-recovery"
+		class="shrink-0 min-h-banded-lg py-1 px-3 shadow-hairline bg-banner-warning-bg"
 		role="alert"
 	>
 		<div class="flex items-center gap-2">
 			{#if shown.kind === "message"}
 				<span
-					class="recovery-text min-w-0 flex-1 text-callout leading-normal text-text max-h-dropdown-max overflow-y-auto whitespace-pre-line wrap-anywhere"
+					data-testid="push-recovery-text"
+					class="min-w-0 flex-1 text-callout leading-normal text-text max-h-dropdown-max overflow-y-auto whitespace-pre-line wrap-anywhere"
 					>{shown.text}</span
 				>
 				<div class="flex shrink-0 gap-1">
@@ -37,7 +39,8 @@ const shown = $derived(recovery.shown);
 				</div>
 			{:else if shown.kind === "diverged"}
 				<span
-					class="recovery-text min-w-0 flex-1 text-callout leading-normal text-text"
+					data-testid="push-recovery-text"
+					class="min-w-0 flex-1 text-callout leading-normal text-text"
 				>
 					Push to <strong>{shown.remote}</strong> rejected because
 					<strong>{shown.branch}</strong>
@@ -67,7 +70,8 @@ const shown = $derived(recovery.shown);
 				</div>
 			{:else if shown.kind === "publish"}
 				<span
-					class="recovery-text min-w-0 flex-1 text-callout leading-normal text-text"
+					data-testid="push-recovery-text"
+					class="min-w-0 flex-1 text-callout leading-normal text-text"
 				>
 					<strong>{shown.branch}</strong> does not track a branch on
 					<strong>{shown.remote}</strong> yet.
@@ -89,7 +93,8 @@ const shown = $derived(recovery.shown);
 				</div>
 			{:else}
 				<span
-					class="recovery-text min-w-0 flex-1 text-callout leading-normal text-text"
+					data-testid="push-recovery-text"
+					class="min-w-0 flex-1 text-callout leading-normal text-text"
 				>
 					Force push to <strong>{shown.remote}</strong> refused because
 					<strong>{shown.branch}</strong>

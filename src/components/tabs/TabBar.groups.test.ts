@@ -5,7 +5,11 @@ import {
 	aTab,
 	ShownTabStrip,
 } from "../../__tests__/helpers/shown-tab-strip.js";
-import { chipOf, tabNamed } from "../../__tests__/helpers/tab-strip-parts.js";
+import {
+	chipOf,
+	laneOf,
+	tabNamed,
+} from "../../__tests__/helpers/tab-strip-parts.js";
 import { writeIn } from "../../__tests__/helpers/write-in.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import TabBar from "./TabBar.svelte";
@@ -27,12 +31,6 @@ function labelsIn({ list }: ShownTabStrip): string[] {
 	return Array.from(items).map(
 		(item) => item.getAttribute("aria-label") ?? item.textContent?.trim() ?? "",
 	);
-}
-
-function laneOf(element: HTMLElement): string | undefined {
-	return element
-		.closest<HTMLElement>(".strip-slot")
-		?.style.getPropertyValue("--lane");
 }
 
 function showGroup(group: TabGroup, editing: string | null = null) {

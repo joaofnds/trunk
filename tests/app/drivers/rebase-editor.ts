@@ -2,16 +2,16 @@ import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import { enabledButton, fileRowAt, textOf } from "./dom.js";
 
-const EDITOR = ".rebase-editor";
+const EDITOR = '[data-testid="rebase-editor"]';
 const ROW = "[data-rebase-row]";
 const ACTION = 'button[aria-label^="Action for "]';
-const MESSAGE = ".rebase-cell-message";
-const TOOLBAR = ".rebase-toolbar-meta";
+const MESSAGE = '[data-testid="rebase-message"]';
+const TOOLBAR = '[data-testid="rebase-summary"]';
 const START = "Start Rebase";
 const CANCEL = 'button[aria-label="Cancel rebase preview"]';
 const PREVIEW = 'section[aria-label="Interactive rebase"]';
 const FILE_ROW = `${PREVIEW} [data-testid="staging-file"]`;
-const DETAIL_SUMMARY = `${PREVIEW} [aria-label="Commit message"] .summary`;
+const DETAIL_SUMMARY = `${PREVIEW} [data-testid="commit-summary"]`;
 const DIFF_PATH = `${PREVIEW} [data-testid="diff-path"]`;
 const CLOSE_DIFF = `${PREVIEW} [aria-label="Close diff"]`;
 

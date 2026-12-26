@@ -1,5 +1,6 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { insideInert } from "../../../src/__tests__/helpers/inert.js";
 import {
 	LIST_CONTENT,
 	LIST_VIEWPORT,
@@ -12,7 +13,6 @@ import {
 	firstMatching,
 	found,
 	openContextMenu,
-	outsideInert,
 } from "./dom.js";
 
 const RECENT_ENTRY = "li button[data-tooltip]";
@@ -128,7 +128,7 @@ export class RepoDriver {
 		const row = document.querySelector<HTMLElement>(
 			`${COMMIT_ROW}[aria-selected="true"]`,
 		);
-		if (row === null || !outsideInert(row)) return null;
+		if (row === null || insideInert(row)) return null;
 
 		return row.querySelector(COMMIT_SUMMARY)?.textContent?.trim() ?? null;
 	}

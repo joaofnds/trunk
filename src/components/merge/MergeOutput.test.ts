@@ -131,9 +131,11 @@ describe(MergeOutput, () => {
 				sources: [null, "ours", "theirs"],
 			});
 
-			expect(
-				output.lines.map((line) => line.className.match(/from-\w+/)?.[0]),
-			).toEqual([undefined, "from-current", "from-incoming"]);
+			expect(output.lines.map((line) => line.dataset.source)).toEqual([
+				undefined,
+				"ours",
+				"theirs",
+			]);
 		});
 
 		it("draws a seam at the top of the line where a conflict with nothing taken sits", async () => {

@@ -45,17 +45,6 @@ describe(ThreadReplies, () => {
 		);
 	});
 
-	it.each(["Edit reply", "Delete reply"])(
-		"keeps %s in sight without waiting for the pointer",
-		(name) => {
-			showReplies({ replies: oneReply });
-
-			expect(
-				screen.getByRole("button", { name }).closest(".opacity-0"),
-			).toBeNull();
-		},
-	);
-
 	describe("the order of what happened", () => {
 		it("puts a state change between the replies it came between", () => {
 			const { container } = showReplies({

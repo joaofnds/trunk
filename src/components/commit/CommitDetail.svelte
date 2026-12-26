@@ -178,6 +178,7 @@ const laterParents = $derived(
 		bind:this={scroller}
 		onscroll={scroll.onscroll}
 		class="flex-1 overflow-y-auto min-h-0"
+		data-testid="commit-detail-content"
 	>
 		<CommitMessage
 			bind:this={message}

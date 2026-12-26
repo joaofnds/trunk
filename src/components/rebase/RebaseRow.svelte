@@ -94,7 +94,8 @@ function press(event: KeyboardEvent) {
 		/>
 	</div>
 	<div
-		class="rebase-cell-message truncate"
+		class="truncate"
+		data-testid="rebase-message"
 		style:padding="0 {COLUMN_PADDING_X}px"
 	>
 		{#if match?.field === "message"}

@@ -167,11 +167,11 @@ describe("RebaseEditor", () => {
 		it("sit in the keyed list that lifts the focused one", () => {
 			new OpenRebaseEditor(host);
 
-			expect(
-				screen
-					.getByRole("listbox", { name: "Commits to rebase" })
-					.closest(".keyed-list"),
-			).not.toBeNull();
+			const editor = screen.getByTestId("rebase-editor");
+			expect(editor).toHaveClass("keyed-list");
+			expect(editor).toContainElement(
+				screen.getByRole("listbox", { name: "Commits to rebase" }),
+			);
 		});
 
 		it("are the options of a named listbox, each a tab stop", () => {

@@ -44,7 +44,7 @@ const TAB: Section = {
 
 const RAIL = bar.rule(".group-rail").valueOf("--color-group-rail");
 const DRAGGED = bar
-	.rule(".strip-slot.drag-source.grouped")
+	.rule(".strip-slot[data-carried][data-group]")
 	.valueOf("background-color");
 const TAB_HOVER = repositoryTab.rule(".tab-item:hover").valueOf("background");
 const CHIP_HOVERS = {

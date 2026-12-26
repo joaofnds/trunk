@@ -100,6 +100,7 @@ let bodyClamped = $derived(
 	<div
 		class="select-text summary font-prose text-body font-semibold text-text leading-normal"
 		class:has-body={body}
+		data-testid="commit-summary"
 		data-prose-block
 	>
 		{@render passage(summary, "summary")}

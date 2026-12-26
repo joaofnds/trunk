@@ -1,3 +1,4 @@
+import { insideInert } from "../../../src/__tests__/helpers/inert.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import {
@@ -6,7 +7,6 @@ import {
 	fileRowAt,
 	type MenuKey,
 	openContextMenu,
-	outsideInert,
 	pressMenuKey,
 	textOf,
 } from "./dom.js";
@@ -79,7 +79,9 @@ export class CommitDetailDriver {
 	summary(): string | null {
 		return (
 			document
-				.querySelector('[data-testid="commit-detail"] .summary')
+				.querySelector(
+					'[data-testid="commit-detail"] [data-testid="commit-summary"]',
+				)
 				?.textContent?.trim() ?? null
 		);
 	}
@@ -92,7 +94,7 @@ export class CommitDetailDriver {
 					document.querySelectorAll<HTMLElement>(
 						'[data-testid="commit-detail"] [data-tooltip^="Go to parent"]',
 					),
-				).find(outsideInert) ?? null,
+				).find((link) => !insideInert(link)) ?? null,
 		);
 		link.click();
 	}

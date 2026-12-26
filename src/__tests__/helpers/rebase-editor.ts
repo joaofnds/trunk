@@ -14,6 +14,7 @@ import type { RebaseBase } from "../../lib/rebase/rebase-preview.svelte.js";
 import { clockContext } from "./clock-context.js";
 import { repliesShown } from "./replies-shown.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
+import { textOf } from "./tab-strip-parts.js";
 
 export const LOGIN = {
 	oid: "aaa111aaa111aaa1aaa111aaa111aaa1aaa111aa",
@@ -104,7 +105,7 @@ export class OpenRebaseEditor {
 
 		return this.rows.map((row, index) => [
 			actions[index],
-			String(row.querySelector(".rebase-cell-message")?.textContent).trim(),
+			textOf(within(row).getByTestId("rebase-message")),
 		]);
 	}
 

@@ -61,11 +61,10 @@ describe("RebaseEditor message editor", () => {
 		const dialog = await editor.editMessage(0);
 
 		expect(dialog.id).not.toBe("");
-		expect(
-			editor.container
-				.querySelector(".rebase-editor")
-				?.getAttribute("aria-owns"),
-		).toBe(dialog.id);
+		expect(screen.getByTestId("rebase-editor")).toHaveAttribute(
+			"aria-owns",
+			dialog.id,
+		);
 	});
 
 	it("sets the message in the text font", async () => {

@@ -42,6 +42,7 @@ const badges = $derived(
 			}}
 			><span class="flex items-center gap-2 min-w-0 overflow-hidden"
 				><span
+					data-testid="uncommitted-summary-text"
 					class="overflow-hidden text-ellipsis"
 					class:italic={!summary}
 					class:text-text-muted={!summary}

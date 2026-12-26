@@ -63,9 +63,7 @@ describe(MergeEditor, () => {
 
 		await click(line("theirs two"));
 
-		const marks = Array.from(
-			container.querySelectorAll<HTMLElement>(".output-line"),
-		);
+		const marks = within(container).getAllByTestId("output-line");
 		expect(marks.map((mark) => mark.dataset.source)).toEqual([
 			undefined,
 			"theirs",

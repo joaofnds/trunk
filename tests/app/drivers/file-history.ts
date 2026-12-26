@@ -5,9 +5,10 @@ import {
 	LINE_CODE,
 	ROW_CREDIT,
 } from "../../../src/__tests__/helpers/diff-parts.js";
+import { insideInert } from "../../../src/__tests__/helpers/inert.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
-import { openContextMenu, outsideInert, typeInto } from "./dom.js";
+import { openContextMenu, typeInto } from "./dom.js";
 
 const PANEL =
 	'section:is([aria-label="File history"], [aria-label="Line history"])';
@@ -24,7 +25,7 @@ const BEFORE_CHANGE = 'button[aria-label="Show the file before this change"]';
 const FIND_TRACKED_FILE =
 	'[aria-label="Find a tracked file to see its history"]';
 const COMMIT_PANE = '[data-testid="commit-detail"]';
-const COMMIT_PANE_SUMMARY = `${COMMIT_PANE} .summary`;
+const COMMIT_PANE_SUMMARY = `${COMMIT_PANE} [data-testid="commit-summary"]`;
 const COMMIT_PANE_FILE = `${COMMIT_PANE} [data-testid="staging-file"]`;
 const LAST_CHANGE = 'button[aria-label^="Show where this line last changed"]';
 const TRACKED_FILE = '[aria-label="Tracked files"] [role="option"]';
@@ -347,7 +348,7 @@ export class FileHistoryDriver {
 
 function shown<E extends Element = Element>(selector: string): E[] {
 	return Array.from(document.querySelectorAll<E>(selector)).filter(
-		outsideInert,
+		(element) => !insideInert(element),
 	);
 }
 

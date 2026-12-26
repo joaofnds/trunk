@@ -83,10 +83,10 @@ describe(StagingPanel, () => {
 		async ({ operation }) => {
 			host.stops({ op_type: operation });
 
-			const { container } = await host.open();
+			await host.open();
 
 			expect(screen.queryByRole("slider")).toBeNull();
-			expect(container.querySelectorAll(".splitter-bar")).toHaveLength(1);
+			expect(screen.getByTestId("form-edge")).toBeInTheDocument();
 		},
 	);
 });

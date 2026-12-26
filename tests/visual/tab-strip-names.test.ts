@@ -33,16 +33,16 @@ test.for(["WWWWW", "🍀🍀🍀🍀🍀"])(
 				blanks: Array.from({ length: 12 }, (_, i) => String(i)),
 			}),
 			async (strip) => {
-				const label = strip.slot(copies[0]).locator(".tab-label");
-				const name = label.locator("> .tab-text");
-				const folder = label.locator("> .tab-text + *");
+				const label = strip.slot(copies[0]).getByTestId("tab-label");
+				const name = label.getByTestId("tab-name");
+				const folder = label.getByTestId("tab-qualifiers");
 
 				const shortest = await widthOfText(name, `${prefix}…`);
 				expect(await widthOf(name)).toBeGreaterThanOrEqual(shortest);
 				expect(await styleOf(name, "text-overflow")).toBe("ellipsis");
-				expect(await styleOf(name.locator(".suffix"), "display")).toBe(
-					"inline",
-				);
+				expect(
+					await styleOf(name.getByTestId("tab-name-ending"), "display"),
+				).toBe("inline");
 				expect(await widthOf(folder)).toBeGreaterThanOrEqual(24);
 			},
 		);
@@ -81,7 +81,7 @@ test("uses spare space beside a short folder to show the full repository name", 
 		context,
 		tabStrip({ copies: ["apps/notifications-ui", "ops/notifications-ui"] }),
 		async (strip) => {
-			const name = strip.strip.locator(".qualified .tab-text").first();
+			const name = strip.slot("apps/notifications-ui").getByTestId("tab-name");
 
 			expect(await isCutShort(name)).toBe(false);
 		},
@@ -92,7 +92,7 @@ test("keeps the end of a long name visible when using a middle ellipsis", (conte
 		context,
 		tabStrip({ copies: ["WWWWWarehouse-WWWWWWW"] }),
 		async (strip) => {
-			const ending = strip.strip.locator(".suffix").first();
+			const ending = strip.strip.getByTestId("tab-name-ending");
 
 			expect(await overrunOf(ending)).toBeLessThanOrEqual(1);
 		},

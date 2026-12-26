@@ -1,20 +1,9 @@
+import {
+	COMMENT_BADGE,
+	COMMENT_PILL,
+} from "../../../src/__tests__/helpers/comment-pills.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
-
-/** Whether an element sits outside every inert region. jsdom keeps `inert`
- *  set from script as a property and never reflects it to the attribute, so an
- *  `[inert]` selector reads straight through a region the app made inert. */
-export function outsideInert(element: Element): boolean {
-	for (let node: Element | null = element; node; node = node.parentElement) {
-		if (
-			node instanceof HTMLElement &&
-			(node.inert || node.hasAttribute("inert"))
-		) {
-			return false;
-		}
-	}
-	return true;
-}
 
 export interface CommentBadge {
 	readonly count: number;
@@ -33,8 +22,8 @@ export function toneOf(pill: HTMLElement): string | null {
 export function commentBadgeIn(owner: HTMLElement | null): CommentBadge | null {
 	const pills = Array.from(
 		owner
-			?.querySelector(".comment-badge")
-			?.querySelectorAll<HTMLElement>(".comment-badge-pill") ?? [],
+			?.querySelector(COMMENT_BADGE)
+			?.querySelectorAll<HTMLElement>(COMMENT_PILL) ?? [],
 	);
 	if (pills.length === 0) return null;
 

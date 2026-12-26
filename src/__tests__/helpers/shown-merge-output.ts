@@ -57,9 +57,7 @@ export class ShownMergeOutput {
 	}
 
 	get lines(): HTMLElement[] {
-		return Array.from(
-			this.#view.container.querySelectorAll<HTMLElement>(".output-line"),
-		);
+		return screen.queryAllByTestId("output-line");
 	}
 
 	get seams(): { region: number; top: string }[] {

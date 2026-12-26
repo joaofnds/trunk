@@ -27,7 +27,8 @@ const { branch, base, changed, held, onfind, onreset }: Props = $props();
 			>Interactive Rebase</span
 		>
 		<span
-			class="rebase-toolbar-meta flex min-w-0 items-center gap-1 whitespace-nowrap text-callout text-text-muted"
+			data-testid="rebase-summary"
+			class="flex min-w-0 items-center gap-1 whitespace-nowrap text-callout text-text-muted"
 			>Rebasing
 			<BranchChip name={branch} />
 			onto

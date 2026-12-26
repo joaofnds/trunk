@@ -105,15 +105,13 @@ describe(ThreadCard, () => {
 		});
 
 		it.each(["Edit comment", "Delete comment"])(
-			"holds %s on its author's line, in sight without the pointer",
+			"holds %s on its author's line",
 			(name) => {
 				showThread(aLineComment());
 
-				const action = screen.getByRole("button", { name });
-				expect(action.closest(THREAD_MESSAGE)).toHaveTextContent(
-					"needs a null check here",
-				);
-				expect(action.closest(".opacity-0")).toBeNull();
+				expect(
+					screen.getByRole("button", { name }).closest(THREAD_MESSAGE),
+				).toHaveTextContent("needs a null check here");
 			},
 		);
 

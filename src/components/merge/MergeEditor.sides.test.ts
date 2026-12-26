@@ -200,7 +200,7 @@ describe(MergeEditor, () => {
 
 			const glyph = screen
 				.getByRole("button", { name: "7 new value" })
-				.closest(".merge-line")
+				.closest("[data-conflict]")
 				?.querySelector("[data-glyph='→']");
 
 			expect(glyph?.textContent).toBe("\t");

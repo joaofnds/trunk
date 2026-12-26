@@ -5,8 +5,8 @@ import { enabledControl, textOf } from "./dom.js";
 const PUSH = '[aria-label="Push"]';
 const PULL_OPTIONS = '[aria-label="Pull options"]';
 const PULL_REBASE = "Pull (rebase)";
-const RECOVERY_SURFACE = ".recovery-surface";
-const RECOVERY_TEXT = ".recovery-text";
+const RECOVERY = '[data-testid="push-recovery"]';
+const RECOVERY_TEXT = '[data-testid="push-recovery-text"]';
 const FORCE_PUSH = "Force Push";
 
 export interface Recovery {
@@ -51,9 +51,7 @@ export class RemoteDriver {
 			"the prompt's enabled Pull",
 			() =>
 				Array.from(
-					document.querySelectorAll<HTMLButtonElement>(
-						`${RECOVERY_SURFACE} button`,
-					),
+					document.querySelectorAll<HTMLButtonElement>(`${RECOVERY} button`),
 				).find((action) => textOf(action) === "Pull" && !action.disabled) ??
 				null,
 		);
@@ -68,7 +66,7 @@ export class RemoteDriver {
 	 * reader keyed on the surface itself would settle on that instead.
 	 */
 	recovery(): Recovery | null {
-		const surface = document.querySelector(RECOVERY_SURFACE);
+		const surface = document.querySelector(RECOVERY);
 		if (!surface) return null;
 
 		const actions = Array.from(surface.querySelectorAll("button")).map(
@@ -80,7 +78,7 @@ export class RemoteDriver {
 	}
 
 	message(): string | null {
-		const surface = document.querySelector(RECOVERY_SURFACE);
+		const surface = document.querySelector(RECOVERY);
 		if (!surface) return null;
 
 		return textOf(surface.querySelector(RECOVERY_TEXT));

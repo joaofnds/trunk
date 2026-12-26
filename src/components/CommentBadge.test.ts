@@ -54,14 +54,11 @@ describe("CommentBadge", () => {
 	});
 
 	it("draws the message glyph once, on the first pill", () => {
-		const { container } = render(CommentBadge, {
-			props: { tally: { open: 2, addressed: 1 } },
-		});
+		render(CommentBadge, { props: { tally: { open: 2, addressed: 1 } } });
 
-		const glyphs = Array.from(
-			container.querySelectorAll(".comment-badge-pill"),
-			(pill) => pill.querySelector("svg") !== null,
-		);
+		const glyphs = screen
+			.getAllByTestId("comment-badge-pill")
+			.map((pill) => pill.querySelector("svg") !== null);
 
 		expect(glyphs).toEqual([true, false]);
 	});

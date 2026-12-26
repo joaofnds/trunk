@@ -3,6 +3,8 @@ import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
 import { trackTooltips } from "../../lib/tooltips.js";
 
+const TOOLTIP = '[role="tooltip"]';
+
 export class TooltipPage {
 	readonly #clock = new FakeScheduler();
 	readonly stop = trackTooltips(this.#clock);
@@ -65,12 +67,12 @@ export class TooltipPage {
 	}
 
 	get tooltip(): HTMLElement | null {
-		return document.querySelector<HTMLElement>(".tooltip-pop");
+		return document.querySelector<HTMLElement>(TOOLTIP);
 	}
 
 	get texts(): (string | null)[] {
 		return Array.from(
-			document.querySelectorAll(".tooltip-pop"),
+			document.querySelectorAll(TOOLTIP),
 			(tooltip) => tooltip.textContent,
 		);
 	}

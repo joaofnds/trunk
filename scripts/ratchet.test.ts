@@ -78,8 +78,17 @@ describe("classLookupsIn", () => {
 		expect(classLookupsIn(source)).toBe(0);
 	});
 
-	it("leaves out the classes the backend writes", () => {
-		expect(classLookupsIn('cell.querySelector(".syn-keyword");')).toBe(0);
+	it.each([
+		{ writer: "the backend", source: 'cell.querySelector(".syn-keyword");' },
+		{ writer: "lucide", source: 'pill.querySelector(".lucide-laptop");' },
+	])("leaves out the classes $writer writes", ({ source }) => {
+		expect(classLookupsIn(source)).toBe(0);
+	});
+
+	it("leaves out a method called inside a template", () => {
+		const source = `const LINE = \`\${"long ".repeat(30)}tail\`;`;
+
+		expect(classLookupsIn(source)).toBe(0);
 	});
 
 	it("leaves out a file name", () => {

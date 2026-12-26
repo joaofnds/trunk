@@ -208,6 +208,21 @@ describe.concurrent("inline review history", () => {
 		);
 	});
 
+	test("shows how to edit a comment and a reply without the pointer", async (context) => {
+		await harness.open(
+			context,
+			inlineReview(EDITED, FILE, ["Reply 1"]),
+			async (review) => {
+				expect(await review.restingEdits()).toEqual([
+					"Edit comment",
+					"Delete comment",
+					"Edit reply",
+					"Delete reply",
+				]);
+			},
+		);
+	});
+
 	describe("when the expanded history fits within the viewport", () => {
 		const REPLIES = [prose(4), ...RECENT];
 

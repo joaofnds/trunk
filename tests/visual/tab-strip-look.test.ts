@@ -72,7 +72,7 @@ test("draws a flat selected tab inside and outside a group", (context) =>
 		context,
 		tabStrip({ groups: [workGroup({ color: 1 })] }),
 		async (strip) => {
-			const tab = strip.slot(RESTORED_TAB_ID).locator(".tab-item");
+			const tab = strip.slot(RESTORED_TAB_ID).locator("[data-tab-id]");
 			const look = async () => ({
 				fill: await styleOf(tab, "background-color"),
 				castsShadow: castsShadow(await styleOf(tab, "box-shadow")),

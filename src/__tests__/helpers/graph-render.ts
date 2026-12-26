@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { expect } from "vitest";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { GraphResponse } from "../../lib/command-replies.js";
+import { GRAPH_DOTS, GRAPH_LANES, GRAPH_PILLS } from "./graph-layers.js";
 import { LIST_VIEWPORT } from "./list-parts.js";
 import { openGraph } from "./open-graph.js";
 import { repliesShown } from "./replies-shown.js";
@@ -112,7 +113,7 @@ async function settledOverlay(
 }
 
 function overlaySvg(container: HTMLElement): SVGSVGElement | null {
-	const layer = container.querySelector(".overlay-dots, .overlay-pills");
+	const layer = container.querySelector(`${GRAPH_DOTS}, ${GRAPH_PILLS}`);
 	return layer?.closest("svg") ?? null;
 }
 
@@ -384,7 +385,7 @@ function rowCentre(dot: Element): number {
 }
 
 export function dots(svg: SVGSVGElement): Element[] {
-	return Array.from(svg.querySelector(".overlay-dots")?.children ?? []);
+	return Array.from(svg.querySelector(GRAPH_DOTS)?.children ?? []);
 }
 
 export function shapeOf(dot: Element) {
@@ -398,20 +399,20 @@ export function shapeOf(dot: Element) {
 
 export function pillTexts(svg: SVGSVGElement): string[] {
 	return Array.from(
-		svg.querySelectorAll(".overlay-pills foreignObject > span"),
+		svg.querySelectorAll(`${GRAPH_PILLS} foreignObject > span`),
 	).map((label) => label.textContent?.trim() ?? "");
 }
 
 export function laneOffset(svg: SVGSVGElement): number {
 	const transform =
-		svg.querySelector(".overlay-dots")?.getAttribute("transform") ?? "";
+		svg.querySelector(GRAPH_DOTS)?.getAttribute("transform") ?? "";
 
 	return Number(/translate\((-?[\d.]+),/.exec(transform)?.[1]);
 }
 
 export function dashedPaths(svg: SVGSVGElement): Element[] {
 	return Array.from(
-		svg.querySelectorAll('.overlay-paths path[stroke-dasharray="3 3"]'),
+		svg.querySelectorAll(`${GRAPH_LANES} path[stroke-dasharray="3 3"]`),
 	);
 }
 

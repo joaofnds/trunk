@@ -1,6 +1,7 @@
+import { insideInert } from "../../../src/__tests__/helpers/inert.js";
 import { waitFor } from "../harness/wait.js";
 import type { AppClock } from "./app-clock.js";
-import { outsideInert, textOf } from "./dom.js";
+import { textOf } from "./dom.js";
 
 const BAND = 'section[aria-label^="Connection to "]';
 
@@ -74,7 +75,7 @@ export class ConnectionBandDriver {
 function shownBand(): HTMLElement | null {
 	return (
 		Array.from(document.querySelectorAll<HTMLElement>(BAND)).find(
-			outsideInert,
+			(element) => !insideInert(element),
 		) ?? null
 	);
 }

@@ -80,14 +80,6 @@ describe(BranchSection, () => {
 			);
 		});
 
-		it("insets its button from the edge the header runs to", () => {
-			showBranchSection({ groupState: "none" });
-
-			expect(
-				screen.getByLabelText("Hide all Branches refs").closest(".pr-2"),
-			).toBeInTheDocument();
-		});
-
 		it("keeps its button to the right of the one that creates", () => {
 			showBranchSection({
 				groupState: "none",

@@ -14,6 +14,7 @@ import {
 	sizedTotal,
 } from "../../__tests__/helpers/graph-columns.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
+import { GRAPH_PILLS } from "../../__tests__/helpers/graph-layers.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -60,7 +61,7 @@ describe("when the fonts change", () => {
 				floor: resizeHandle(container, column).getAttribute("aria-valuemin"),
 				header: headerCell(container, column).textContent?.trim(),
 			})),
-			pills: container.querySelector(".overlay-pills")?.textContent,
+			pills: container.querySelector(GRAPH_PILLS)?.textContent,
 		};
 	}
 

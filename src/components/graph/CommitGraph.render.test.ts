@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { GRAPH_PILLS } from "../../__tests__/helpers/graph-layers.js";
 import {
 	dashedPaths,
 	dots,
@@ -169,7 +170,7 @@ describe("CommitGraph", () => {
 			const { svg } = await mountGraph(loadExport("lane-10-two-remotes"));
 
 			const [badge] = Array.from(
-				svg.querySelectorAll(".overlay-pills rect"),
+				svg.querySelectorAll(`${GRAPH_PILLS} rect`),
 			).filter((rect) => Number(rect.getAttribute("height")) === BADGE_HEIGHT);
 			const right =
 				Number(badge.getAttribute("x")) + Number(badge.getAttribute("width"));
@@ -180,7 +181,7 @@ describe("CommitGraph", () => {
 		it("cuts what a pill draws at the Branch/Tag column's padding", async () => {
 			const { svg } = await mountGraph(loadExport("lane-10-two-remotes"));
 
-			const label = svg.querySelector(".overlay-pills foreignObject");
+			const label = svg.querySelector(`${GRAPH_PILLS} foreignObject`);
 			const clip = label?.closest("[clip-path]")?.getAttribute("clip-path");
 			const id = /url\(#(.+)\)/.exec(clip ?? "")?.[1];
 			const bound = svg.querySelector(`clipPath[id="${id}"] rect`);

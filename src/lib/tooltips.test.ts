@@ -196,7 +196,7 @@ describe(trackTooltips, () => {
 		page.hover(button);
 		page.focus(button);
 
-		expect(document.querySelectorAll(".tooltip-pop")).toHaveLength(1);
+		expect(page.texts).toEqual(["Stash"]);
 	});
 
 	it("hides when its element leaves the page", async () => {

@@ -23,9 +23,8 @@ const numbered = $derived(lines.painted !== null);
 		{#each lines.heights as height, i}
 			{@const source = lines.sources?.[i] ?? null}
 			<div
-				class="output-line flex"
-				class:from-current={source === "ours"}
-				class:from-incoming={source === "theirs"}
+				class="flex"
+				data-testid="output-line"
 				data-source={source}
 				style:height="{height}px"
 			>
@@ -69,16 +68,15 @@ const numbered = $derived(lines.painted !== null);
 	display: inline;
 	vertical-align: middle;
 }
-.from-current {
+[data-source="ours"] {
 	--output-source: var(--color-merge-current);
 	background: var(--color-merge-current-line);
 }
-.from-incoming {
+[data-source="theirs"] {
 	--output-source: var(--color-merge-incoming);
 	background: var(--color-merge-incoming-line);
 }
-.from-current .gutter,
-.from-incoming .gutter {
+[data-source] .gutter {
 	box-shadow: inset 4px 0 var(--output-source);
 }
 .seam.past-gutter {

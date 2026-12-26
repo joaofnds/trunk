@@ -262,12 +262,8 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 				onoutroend={finishResize}
 				class="strip-slot"
 				class:held={width !== undefined}
-				class:grouped={group !== undefined}
 				class:group-rail={group !== undefined &&
 					!(drag.drop?.rail && drag.drop.group?.id === group.id)}
-				class:head={kind === "chip"}
-				class:closed={kind === "closed"}
-				class:drag-source={drag.carries(slot)}
 				class:dragged-tab={dragged}
 				style:margin-inline-start={gap === undefined ? undefined : `${gap}px`}
 				style:width={width === undefined ? undefined : `${width}px`}
@@ -279,6 +275,8 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 				data-slot-key={key}
 				data-kind={kind}
 				data-id={slot.id}
+				data-group={group?.id}
+				data-carried={drag.carries(slot) || undefined}
 			>
 				{#if slot.kind === "closed"}
 					<ClosedGroupChip
@@ -329,6 +327,7 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 		{#if drag.drop?.group && drag.drop.rail}
 			<span
 				class="group-rail group-rail-preview"
+				data-testid="group-rail-preview"
 				aria-hidden="true"
 				style:--lane={laneColor(drag.drop.group.color)}
 				style:left="{drag.drop.rail.left}px"
@@ -444,7 +443,7 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 	flex-shrink: 0;
 }
 
-.strip-slot:not(.closed) {
+.strip-slot:not([data-kind="closed"]) {
 	touch-action: pan-y;
 }
 
@@ -468,28 +467,28 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 	pointer-events: none;
 }
 
-.strip-slot.grouped:not(.head) {
+.strip-slot[data-group]:not([data-kind="chip"]) {
 	padding-inline: 0;
 }
 
-.strip-slot.head {
+.strip-slot[data-kind="chip"] {
 	padding-inline-start: var(--space-1);
 	border-start-start-radius: var(--radius);
 	border-end-start-radius: var(--radius);
 }
 
-.strip-slot.closed {
+.strip-slot[data-kind="closed"] {
 	padding-inline-start: var(--space-1);
 }
 
 /* Every group starts with a chip. A departing member still takes up space
    until it leaves layout, even when the selection stays behind. */
-.strip-slot.grouped:not(:has(+ [data-kind="tab"].grouped)) {
+.strip-slot[data-group]:not(:has(+ [data-kind="tab"][data-group])) {
 	margin-inline-end: var(--space-1);
 	border-start-end-radius: var(--radius);
 	border-end-end-radius: var(--radius);
 
-	&.head {
+	&[data-kind="chip"] {
 		background-image: none;
 	}
 }
@@ -499,21 +498,21 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 	cursor: grabbing;
 }
 
-.tab-bar.dragging .strip-slot:not(.drag-source) {
+.tab-bar.dragging .strip-slot:not([data-carried]) {
 	transition: transform var(--duration-fast) var(--ease-standard);
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.tab-bar.dragging .strip-slot:not(.drag-source) {
+	.tab-bar.dragging .strip-slot:not([data-carried]) {
 		transition: none;
 	}
 }
 
-.strip-slot.drag-source {
+.strip-slot[data-carried] {
 	z-index: 1;
 }
 
-.strip-slot.drag-source.grouped {
+.strip-slot[data-carried][data-group] {
 	background-color: color-mix(
 		in oklch,
 		var(--lane) 7%,
@@ -521,7 +520,7 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 	);
 }
 
-.strip-slot.drag-source.grouped.dragged-tab {
+.strip-slot[data-carried][data-group].dragged-tab {
 	background: none;
 }
 </style>

@@ -261,7 +261,7 @@ function setFoldersExpanded(expanded: boolean) {
 		{:else if merging}
 			<MergeFooter {stopped} {resolved} />
 		{:else}
-			<Splitter variant="bar" fixed />
+			<Splitter variant="bar" fixed data-testid="form-edge" />
 			<CommitForm
 				{repoPath}
 				stagedCount={staged.files.length}

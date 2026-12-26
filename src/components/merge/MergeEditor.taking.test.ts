@@ -58,10 +58,8 @@ describe(MergeEditor, () => {
 		it("draws a line at full strength only once it is taken", async () => {
 			await click(line("theirs two"));
 
-			expect(line("theirs two").closest(".merge-line")).toHaveClass("taken");
-			expect(line("theirs one").closest(".merge-line")).not.toHaveClass(
-				"taken",
-			);
+			expect(line("theirs two").closest("[data-taken]")).not.toBeNull();
+			expect(line("theirs one").closest("[data-taken]")).toBeNull();
 		});
 
 		it("takes the run of lines between a click and a shift click", async () => {

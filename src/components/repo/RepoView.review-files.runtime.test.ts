@@ -3,6 +3,7 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeFile, makeMergeSides } from "../../__tests__/helpers/factories.js";
+import { insideInert } from "../../__tests__/helpers/inert.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	diffScroller,
@@ -198,12 +199,12 @@ describe("RepoView review panel", () => {
 		await fireEvent.scroll(scroller);
 
 		await view.pressReview();
-		expect(scroller.closest(".invisible")).not.toBeNull();
+		expect(insideInert(scroller)).toBe(true);
 		await view.reviewing(false);
 
 		expect(diffScroller()).toBe(scroller);
 		expect(scroller.scrollTop).toBe(120);
-		expect(scroller.closest(".invisible")).toBeNull();
+		expect(insideInert(scroller)).toBe(false);
 	});
 
 	it("keeps the diff through an Escape on the panel", async () => {
@@ -259,6 +260,6 @@ describe("RepoView review panel", () => {
 		await view.pressReview();
 
 		expect(editor.isConnected).toBe(true);
-		expect(editor.closest(".invisible")).not.toBeNull();
+		expect(insideInert(editor)).toBe(true);
 	});
 });

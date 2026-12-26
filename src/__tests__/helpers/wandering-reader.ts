@@ -1,8 +1,8 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { outsideInert } from "../../../tests/app/drivers/dom.js";
 import { TYPING_PAUSE_MS } from "../../lib/graph/graph-search.svelte.js";
 import { findByTooltip } from "./by-tooltip.js";
 import { followScrolls } from "./graph-window.js";
+import { insideInert } from "./inert.js";
 import { LIST_VIEWPORT } from "./list-parts.js";
 import { repliesShown } from "./replies-shown.js";
 import {
@@ -66,12 +66,7 @@ export class WanderingReader {
 	}
 
 	get details(): HTMLElement {
-		const scroller = screen
-			.getByTestId("commit-detail")
-			.querySelector<HTMLElement>(".overflow-y-auto");
-		if (!scroller) throw new Error("the details have nothing to scroll");
-
-		return scroller;
+		return screen.getByTestId("commit-detail-content");
 	}
 
 	async select(oid: string): Promise<void> {
@@ -123,7 +118,7 @@ export class WanderingReader {
 	reads(oid: string): boolean {
 		const code = screen.queryByText(`${oid} file content`);
 
-		return code !== null && outsideInert(code);
+		return code !== null && !insideInert(code);
 	}
 
 	private async open(): Promise<void> {

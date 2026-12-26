@@ -104,14 +104,18 @@ function showMenu(event: MouseEvent) {
 		oncontextmenu={showMenu}
 		{onauxclick}
 	>
-		<span class="tab-label @container flex flex-1 min-w-0 items-baseline gap-1">
+		<span
+			data-testid="tab-label"
+			class="tab-label @container flex flex-1 min-w-0 items-baseline gap-1"
+		>
 			<span
+				data-testid="tab-name"
 				class="tab-text cut"
 				class:short={label.letters.length <= SHORTEST_CUT}
 				>{#if long}
 					<span class="prefix"
 						>{label.letters.slice(0, -KEPT_ENDING).join("")}</span
-					><span class="suffix"
+					><span data-testid="tab-name-ending" class="suffix"
 						>{label.letters.slice(-KEPT_ENDING).join("")}</span
 					>
 				{:else}
@@ -119,6 +123,7 @@ function showMenu(event: MouseEvent) {
 				{/if}</span
 			>{#if label.machine || parent}
 				<span
+					data-testid="tab-qualifiers"
 					class="qualifiers min-w-0 overflow-clip inline-flex items-center gap-1 self-center text-small font-regular text-text-muted"
 					>{#if label.machine}
 						{" "}<span
@@ -129,7 +134,8 @@ function showMenu(event: MouseEvent) {
 					{/if}
 					{#if parent}
 						<span class="tab-parent min-w-0 inline-flex">
-							<span><bdi>{parent.ancestor}</bdi></span
+							<span data-testid="tab-ancestor"
+								><bdi>{parent.ancestor}</bdi></span
 							><span class="tab-text cut">{parent.tail}</span>
 						</span>
 					{/if}
@@ -139,7 +145,7 @@ function showMenu(event: MouseEvent) {
 		{#snippet trailing()}
 			<span class="tab-slot grid place-items-center w-control-xs h-control-xs">
 				{#if dirty}
-					<span class="dirty-dot"></span>
+					<span data-testid="dirty-dot" class="dirty-dot"></span>
 				{/if}
 				{#if !cut}
 					<span class="tab-close inline-flex opacity-0" data-tab-close>

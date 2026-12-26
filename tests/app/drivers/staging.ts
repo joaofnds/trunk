@@ -6,6 +6,7 @@ import {
 	HUNK_HEADER,
 	LINE_CODE,
 } from "../../../src/__tests__/helpers/diff-parts.js";
+import { insideInert } from "../../../src/__tests__/helpers/inert.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import {
@@ -15,7 +16,6 @@ import {
 	fileRowAt,
 	firstMatching,
 	openContextMenu,
-	outsideInert,
 	pressButton,
 	pressIconButton,
 	textOf,
@@ -242,7 +242,7 @@ export class StagingDriver {
 
 	stagingActions(): string[] {
 		return Array.from(document.querySelectorAll(STAGING_ACTION))
-			.filter(outsideInert)
+			.filter((action) => !insideInert(action))
 			.map((action) => action.getAttribute("aria-label") ?? "")
 			.filter((label) => /^(Discard|Stage|Unstage) /.test(label));
 	}

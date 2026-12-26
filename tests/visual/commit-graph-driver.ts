@@ -77,7 +77,7 @@ class CommitGraphDriver {
 		);
 
 		await page.mouse.move(x, y);
-		const label = await page.locator(".tooltip-pop-shown").textContent(options);
+		const label = await page.getByRole("tooltip").textContent(options);
 		await page.mouse.click(x, y);
 		await row.and(page.locator('[aria-selected="true"]')).waitFor(options);
 		return { cornersHit, label };

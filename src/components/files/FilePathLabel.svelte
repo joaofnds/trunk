@@ -108,7 +108,7 @@ const CONTEXT =
 				>{@render fullPathLabel(to, namePositions, toOffset)}</span
 			>
 		{:else}
-			<span class="leaf" class:font-semibold={!match}
+			<span class="leaf" class:font-semibold={!match} data-testid="path-leaf"
 				>{@render label(to, namePositions, toOffset)}</span
 			>
 		{/if}

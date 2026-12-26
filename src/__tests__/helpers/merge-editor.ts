@@ -35,10 +35,7 @@ export function pane(side: Side): HTMLElement {
 }
 
 export function scrollerOf(side: Side): HTMLElement {
-	const scroller = pane(side).querySelector<HTMLElement>(".overflow-auto");
-	if (!scroller) throw new Error(`expected ${TITLES[side]} to scroll`);
-
-	return scroller;
+	return within(pane(side)).getByTestId("merge-side-lines");
 }
 
 export function lineText(side: Side, line: string): Node {

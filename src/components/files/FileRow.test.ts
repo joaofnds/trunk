@@ -244,11 +244,7 @@ describe(FileRow, () => {
 
 			showFileRow({ file });
 
-			expect(
-				getByTooltip(document.body, "a.ts").querySelector(
-					".leaf.font-semibold",
-				),
-			).toBeNull();
+			expect(screen.getByTestId("path-leaf")).not.toHaveClass("font-semibold");
 		});
 
 		it.each([

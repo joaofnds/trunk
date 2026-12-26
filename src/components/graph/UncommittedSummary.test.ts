@@ -60,7 +60,9 @@ describe(UncommittedSummary, () => {
 		it("draws it upright", () => {
 			show({ summary: "feat(ui): label the draft" });
 
-			expect(label().querySelector(".italic")).toBeNull();
+			expect(screen.getByTestId("uncommitted-summary-text")).not.toHaveClass(
+				"italic",
+			);
 		});
 
 		it("is named by the text it shows", () => {

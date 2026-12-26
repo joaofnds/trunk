@@ -210,7 +210,7 @@ test("drops the group without restoring a tab closed during the drag", (context)
 
 			await strip.whilePressed({ x, y }, async () => {
 				await strip.movePointer({ x: x + 8, y });
-				await strip.strip.locator(".drag-source").waitFor();
+				await strip.strip.locator("[data-carried]").first().waitFor();
 				await strip.press("Meta+w");
 				await strip.slot(RESTORED_TAB_ID).waitFor({ state: "detached" });
 				const { right } = await extentOf(strip.strip);

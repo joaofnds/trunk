@@ -1,5 +1,6 @@
 import type { Page } from "playwright";
 import { DIFF_CONTENT } from "../../src/__tests__/helpers/diff-parts.js";
+import { GRAPH_PILLS } from "../../src/__tests__/helpers/graph-layers.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { chooseFromMore } from "./more-menu.js";
 import type { Scene } from "./scene.js";
@@ -39,7 +40,7 @@ class FontSettingsDriver {
 	}
 
 	labelRoom(): Promise<{ label: string; spare: number }[]> {
-		return this.page.locator(".overlay-pills").evaluate(
+		return this.page.locator(GRAPH_PILLS).evaluate(
 			(pills) =>
 				Array.from(
 					pills.querySelectorAll<HTMLElement>("foreignObject > span"),

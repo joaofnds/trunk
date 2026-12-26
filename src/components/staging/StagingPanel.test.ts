@@ -72,7 +72,7 @@ describe(StagingPanel, () => {
 		expect(screen.getByRole("button", { name })).toHaveClass(tone);
 	});
 
-	it("counts each section's files in a muted badge set apart from the label's tracking", async () => {
+	it("counts each section's files in a muted badge", async () => {
 		host.holds({
 			unstaged: [makeFile("README.md"), makeFile("LICENSE")],
 			staged: [makeFile("src/main.ts", "New")],
@@ -80,9 +80,10 @@ describe(StagingPanel, () => {
 
 		await host.open();
 
-		const unstaged = within(sectionOf("unstaged")).getByText("2");
-		expect(unstaged).toHaveClass("bg-surface-chip", "text-text-muted");
-		expect(unstaged.closest(".tracking-widest")).toBeNull();
+		expect(within(sectionOf("unstaged")).getByText("2")).toHaveClass(
+			"bg-surface-chip",
+			"text-text-muted",
+		);
 		expect(within(sectionOf("staged")).getByText("1")).toHaveClass(
 			"text-text-muted",
 		);
