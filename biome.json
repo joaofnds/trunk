@@ -80,6 +80,7 @@
 					"level": "error",
 					"options": {
 						"paths": {
+							"@tauri-apps/api/core": "Call a command through safeInvoke in src/lib/invoke, which takes its types from Rust and turns every rejection into one kind of error.",
 							"@tauri-apps/api/event": {
 								"allowImportNames": ["emit"],
 								"message": "Hear app events through src/lib/app-event, which removes a listener whose component closes while it is still being registered."
@@ -112,6 +113,7 @@
 							"level": "error",
 							"options": {
 								"paths": {
+									"@tauri-apps/api/core": "Call a command through safeInvoke in src/lib/invoke, which takes its types from Rust and turns every rejection into one kind of error.",
 									"@tauri-apps/api/event": {
 										"allowImportNames": ["emit"],
 										"message": "Hear app events through src/lib/app-event, which removes a listener whose component closes while it is still being registered."
@@ -128,6 +130,8 @@
 			"includes": [
 				"src/lib/app-event.ts",
 				"src/lib/clipboard.ts",
+				"src/lib/invoke.ts",
+				"src/lib/perf-session.ts",
 				"**/*.test.ts",
 				"src/__tests__/**",
 				"tests/**"
