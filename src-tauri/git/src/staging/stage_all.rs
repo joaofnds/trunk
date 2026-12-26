@@ -7,9 +7,9 @@ use super::paths::add_path;
 use super::user_converted;
 use crate::error::TrunkError;
 use crate::git_path::index_name;
+use crate::git_process::UsersGit;
 use crate::index_change::change_index;
 use crate::sparse_checkout;
-use crate::users_git::UsersGit;
 
 const ADD: i32 = 0;
 const SKIP: i32 = 1;

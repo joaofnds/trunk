@@ -3,7 +3,7 @@ use std::io;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::users_git;
+use trunk_git::git_process;
 
 mod config;
 mod git_error;
@@ -16,7 +16,7 @@ pub use git_error::classify_git_error;
 pub(crate) use read_command::ReadCommand;
 pub(crate) use reserved_git::ReservedGit;
 pub(crate) use running::RunningGit;
-pub use trunk_git::users_git::refusal;
+pub use trunk_git::git_process::refusal;
 
 #[must_use]
 pub fn command(repo: &git2::Repository) -> Command {
@@ -39,17 +39,14 @@ impl UserGit {
     #[must_use]
     pub(crate) fn in_repository(repo: &git2::Repository) -> Self {
         let mut git = Self::on_login_path();
-        users_git::start_in(&mut git.0, repo);
+        git_process::start_in(&mut git.0, repo);
 
         git
     }
 
     fn on_login_path() -> Self {
-        let mut git = trunk_git::child::command("git");
-        // Git takes the messages Trunk hands it to be in this encoding, and they are UTF-8.
-        git.args(["-c", "i18n.commitEncoding=UTF-8"])
-            .env("PATH", crate::shell_env::system_path())
-            .env("LANGUAGE", "en");
+        let mut git = git_process::command();
+        git.env("PATH", crate::shell_env::system_path());
 
         Self(git)
     }
@@ -85,7 +82,7 @@ impl UserGit {
     }
 
     pub(crate) fn output(&mut self) -> io::Result<Output> {
-        users_git::output(&mut self.0, Stdio::null())
+        git_process::output(&mut self.0, Stdio::null())
     }
 
     /// Starts git in a process group of its own, for a command the user can cancel

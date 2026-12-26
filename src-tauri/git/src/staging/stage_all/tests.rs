@@ -4,13 +4,13 @@ use std::path::Path;
 use git2::Repository;
 
 use crate::error::{Code, TrunkError};
+use crate::git_process;
 use crate::staging::stage_paths;
 use crate::status::{Change, working_tree};
 use crate::test_repo::{commit_files, file, fixture};
-use crate::users_git;
 
 fn stage_all(repo: &Repository) -> Result<(), TrunkError> {
-    super::stage_all(repo, users_git::on_path)
+    super::stage_all(repo, git_process::on_path)
 }
 
 mod when_an_untracked_repository_is_nested_in_the_working_tree {
@@ -70,7 +70,7 @@ mod when_an_untracked_repository_is_nested_in_the_working_tree {
         let (dir, repo) = fixture();
         let commit = nested_repository(dir.path());
 
-        stage_paths(&repo, &["nested/"], users_git::on_path).unwrap();
+        stage_paths(&repo, &["nested/"], git_process::on_path).unwrap();
 
         assert_eq!(
             staged_commit(&repo),

@@ -4,15 +4,15 @@ use std::os::unix::fs::symlink;
 use git2::Repository;
 
 use crate::error::{Code, TrunkError};
+use crate::git_process;
 use crate::staging::unstage_paths;
 use crate::status::{Change, WorkingTree, working_tree};
 use crate::test_repo::{
     HeldMode, commit_files, conflict, file, fixture, replace_with_a_directory, stage, stage_move,
 };
-use crate::users_git;
 
 fn stage_paths(repo: &Repository, paths: &[&str]) -> Result<(), TrunkError> {
-    super::stage_paths(repo, paths, users_git::on_path)
+    super::stage_paths(repo, paths, git_process::on_path)
 }
 
 fn code(result: Result<(), TrunkError>) -> Result<(), Code> {

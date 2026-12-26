@@ -14,8 +14,19 @@ pub(crate) type UsersGit = fn(&Repository) -> Command;
 
 #[must_use]
 pub fn on_path(repo: &Repository) -> Command {
-    let mut git = child::command("git");
+    let mut git = command();
     start_in(&mut git, repo);
+
+    git
+}
+
+/// Git speaking English, since a refusal is told apart by its words, and taking the
+/// messages it is handed as the UTF-8 they are.
+#[must_use]
+pub fn command() -> Command {
+    let mut git = child::command("git");
+    git.args(["-c", "i18n.commitEncoding=UTF-8"])
+        .env("LANGUAGE", "en");
 
     git
 }

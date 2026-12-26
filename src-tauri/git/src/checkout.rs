@@ -5,8 +5,8 @@ use git2::Repository;
 use crate::branch_name::BranchName;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
+use crate::git_process::{self, UsersGit, refusal};
 use crate::head;
-use crate::users_git::{self, UsersGit, refusal};
 use crate::write_gate;
 
 /// # Errors
@@ -90,7 +90,7 @@ pub(crate) fn switch(
         let mut git = users_git(repo);
         git.args(["switch", "--quiet"]);
         to.name_to(&mut git);
-        let output = users_git::output(&mut git, Stdio::null())
+        let output = git_process::output(&mut git, Stdio::null())
             .map_err(|error| TrunkError::new(Code::CheckoutError, error.to_string()))?;
 
         if output.status.success() {

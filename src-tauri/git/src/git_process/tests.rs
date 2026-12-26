@@ -31,6 +31,26 @@ fn a_silent_kill_says_a_signal_stopped_git() {
 }
 
 #[test]
+fn git_is_asked_to_speak_english_and_to_take_messages_as_utf_8() {
+    let (_dir, repo) = crate::test_repo::fixture();
+    repo.config()
+        .unwrap()
+        .set_str("i18n.commitEncoding", "ISO-8859-1")
+        .unwrap();
+
+    let told = on_path(&repo)
+        .args([
+            "-c",
+            "alias.told=!echo $LANGUAGE; git config i18n.commitEncoding",
+            "told",
+        ])
+        .output()
+        .unwrap();
+
+    assert_eq!(String::from_utf8_lossy(&told.stdout), "en\nUTF-8\n");
+}
+
+#[test]
 fn stderr_wins_over_stdout_and_is_trimmed() {
     let output = Output {
         status: ExitStatus::from_raw(1 << 8),

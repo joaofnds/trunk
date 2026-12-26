@@ -12,7 +12,7 @@ use git2::{Index, IndexEntry, Repository};
 
 use crate::error::{Code, TrunkError};
 use crate::git_path::{display_git_path, git_path};
-use crate::users_git::{self, UsersGit};
+use crate::git_process::{self, UsersGit};
 use crate::working_text;
 
 pub(super) fn is_at(repo: &Repository, path: &Path) -> Result<bool, TrunkError> {
@@ -139,11 +139,11 @@ fn update(
     #[cfg(unix)]
     crate::child::lead_own_session(&mut git);
 
-    let output = users_git::output(&mut git, Stdio::from(list)).map_err(stage_failed)?;
+    let output = git_process::output(&mut git, Stdio::from(list)).map_err(stage_failed)?;
     if output.status.success() {
         Ok(())
     } else {
-        Err(stage_failed(users_git::refusal(&output)))
+        Err(stage_failed(git_process::refusal(&output)))
     }
 }
 

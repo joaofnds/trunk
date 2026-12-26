@@ -3,10 +3,10 @@ use std::path::Path;
 
 use git2::Repository;
 use trunk_git::diff::Hunk;
+use trunk_git::git_process;
 use trunk_git::staging::stage_paths;
 use trunk_git::status::Change;
 use trunk_git::test_repo::{conflict, fixture, replace_with_a_directory, stage};
-use trunk_git::users_git;
 
 use super::{Part, Refusal, Staging};
 use crate::detail::{ChangedFile, Changeset, Uncommitted, uncommitted};
@@ -135,7 +135,7 @@ fn unstaging_a_hunk_unstages_its_lines_alone() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some(&numbered(&[])))], "first");
     fs::write(dir.path().join("a"), numbered(&[2, 29])).unwrap();
-    stage_paths(&repo, &["a"], users_git::on_path).unwrap();
+    stage_paths(&repo, &["a"], git_process::on_path).unwrap();
     let first = shown_hunk(&repo, &Changeset::Staged, "a", 0);
 
     Staging::Unstage(Part::Hunk("a".into(), first))

@@ -3,7 +3,7 @@ use git2::Repository;
 use crate::branch_name::BranchName;
 use crate::checkout::{self, NewHead};
 use crate::error::{Code, TrunkError};
-use crate::users_git::UsersGit;
+use crate::git_process::UsersGit;
 
 /// # Errors
 ///

@@ -7,7 +7,7 @@ use super::check_out::check_out;
 use super::create::create_and_check_out;
 use super::settings_edit::SettingsEdit;
 use crate::checkout::NewBranch;
-use crate::users_git::UsersGit;
+use crate::git_process::UsersGit;
 
 /// # Errors
 ///

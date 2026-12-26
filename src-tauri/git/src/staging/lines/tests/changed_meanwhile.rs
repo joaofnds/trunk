@@ -7,10 +7,10 @@ use git2::Repository;
 use super::hunks::{stage_hunk_while, staged_hunk, unstage_hunk_while, unstaged_hunk};
 use super::on_disk::{EXECUTABLE, stage_as_executable, staged_mode, staged_text};
 use crate::error::Code;
+use crate::git_process;
 use crate::staging::stage_paths;
 use crate::status::{Change, working_tree};
 use crate::test_repo::{commit_files, conflict, file, fixture, stage};
-use crate::users_git;
 
 #[test]
 fn keeps_other_lines_staged_in_the_file() {
@@ -89,7 +89,7 @@ fn keeps_a_deleted_file_staged_again() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\n"))]);
     fs::remove_file(dir.path().join("a")).unwrap();
-    stage_paths(&repo, &["a"], users_git::on_path).unwrap();
+    stage_paths(&repo, &["a"], git_process::on_path).unwrap();
     let shown = staged_hunk(&repo, "a", 0);
     let other_git = Repository::open(dir.path()).unwrap();
 

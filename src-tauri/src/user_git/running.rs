@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use tokio::time::timeout;
 use trunk_git::child::ProcessGroup;
-use trunk_git::users_git::read_from_start;
+use trunk_git::git_process::read_from_start;
 
 use crate::off_the_runtime::off_the_runtime;
 

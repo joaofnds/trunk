@@ -1,7 +1,7 @@
 #[cfg(unix)]
 use trunk_git::error::Code;
+use trunk_git::git_process;
 use trunk_git::staging;
-use trunk_git::users_git;
 
 use crate::common::context::TestContext;
 use crate::staging::fixtures::files::committed;
@@ -210,7 +210,7 @@ fn a_byte_named_index_entry_and_its_utf8_lookalike_keep_separate_status_and_acti
     assert_eq!(ctx.get_status().unwrap().staged.len(), 1);
 
     ctx.stage_only_in_the_index(raw, b"raw");
-    staging::stage_paths(&ctx.repo(), &[raw], users_git::on_path).unwrap();
+    staging::stage_paths(&ctx.repo(), &[raw], git_process::on_path).unwrap();
     assert_eq!(ctx.staged_content(label), "keep staged");
     assert_eq!(ctx.get_status().unwrap().staged.len(), 1);
 }
@@ -241,7 +241,7 @@ fn status_and_file_actions_distinguish_git_bytes_from_their_display_spelling() {
             .iter()
             .any(|f| f.path == escaped.path && f.path_bytes.is_none())
     );
-    staging::stage_paths(&ctx.repo(), &[raw], users_git::on_path).unwrap();
+    staging::stage_paths(&ctx.repo(), &[raw], git_process::on_path).unwrap();
     let status = ctx.get_status().unwrap();
     assert_eq!(status.staged.len(), 1);
     assert_eq!(status.staged[0].path_bytes.as_deref(), Some(raw));

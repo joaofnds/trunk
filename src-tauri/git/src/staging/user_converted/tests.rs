@@ -7,10 +7,10 @@ use tempfile::TempDir;
 
 use crate::diff::{DiffRequestOptions, Hunk};
 use crate::error::{Code, TrunkError};
+use crate::git_process;
 use crate::staging::{LineSelection, discard_lines, stage_all, stage_lines, stage_paths};
 use crate::status::{Change, working_tree};
 use crate::test_repo::{commit_files, conflict, file, fixture, stage};
-use crate::users_git;
 
 const HIDES: &str = "sed s/secret/hidden/";
 
@@ -41,7 +41,7 @@ mod staging_chosen_files {
     use super::*;
 
     fn stage_chosen(repo: &Repository, paths: &[&str]) -> Result<(), TrunkError> {
-        stage_paths(repo, paths, users_git::on_path)
+        stage_paths(repo, paths, git_process::on_path)
     }
 
     #[test]
@@ -200,7 +200,7 @@ mod staging_every_change {
         fs::remove_file(dir.path().join("gone")).unwrap();
         fs::write(dir.path().join("a.key"), "a secret\n").unwrap();
 
-        stage_all(&repo, users_git::on_path).unwrap();
+        stage_all(&repo, git_process::on_path).unwrap();
 
         assert_eq!(staged_text(&repo, "a.key").unwrap(), "a hidden\n");
         assert_eq!(staged_text(&repo, "gone"), None);
@@ -216,7 +216,7 @@ mod staging_every_change {
         symlink("shared", dir.path().join("conf")).unwrap();
         fs::write(dir.path().join("a.key"), "a secret\n").unwrap();
 
-        stage_all(&repo, users_git::on_path).unwrap();
+        stage_all(&repo, git_process::on_path).unwrap();
 
         assert_eq!(staged_text(&repo, "a.key").unwrap(), "a hidden\n");
         assert_eq!(staged_text(&repo, "conf").unwrap(), "shared");
@@ -229,7 +229,7 @@ mod staging_every_change {
         conflict(&repo, "b.key", ["base\n", "ours\n", "theirs\n"]);
         fs::write(dir.path().join("a.key"), "a secret\n").unwrap();
 
-        stage_all(&repo, users_git::on_path).unwrap();
+        stage_all(&repo, git_process::on_path).unwrap();
 
         assert_eq!(staged_text(&repo, "a.key").unwrap(), "a hidden\n");
         assert_eq!(working_tree(&repo).unwrap().conflicted.len(), 1);
@@ -241,7 +241,7 @@ mod staging_every_change {
         fs::write(dir.path().join("a"), "1\n").unwrap();
         fs::write(dir.path().join("b.key"), "a secret\n").unwrap();
 
-        let refused = stage_all(&repo, users_git::on_path);
+        let refused = stage_all(&repo, git_process::on_path);
 
         assert_eq!(code(refused), Err(Code::StageFailed));
         assert_eq!(working_tree(&repo).unwrap().staged, []);
@@ -265,7 +265,7 @@ mod when_another_git_stages_while_the_filter_runs {
             if staged_text(&other, "other").is_none() {
                 stage(&other, &[("other", "1\n")]);
             }
-            users_git::on_path(repo)
+            git_process::on_path(repo)
         })
         .unwrap();
 
@@ -282,7 +282,7 @@ mod when_another_git_stages_while_the_filter_runs {
             let other = another_git(repo);
             let before = staged_text(&other, "other").unwrap_or_default();
             stage(&other, &[("other", &format!("{before}again\n"))]);
-            users_git::on_path(repo)
+            git_process::on_path(repo)
         });
 
         assert_eq!(code(refused), Err(Code::GitLocked));

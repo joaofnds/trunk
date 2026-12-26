@@ -4,9 +4,9 @@ use crate::branch_name::BranchName;
 use crate::checkout::{self, NewBranch, NewHead, PostCheckout};
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
+use crate::git_process::UsersGit;
 use crate::refs;
 use crate::setting;
-use crate::users_git::UsersGit;
 
 /// # Errors
 ///

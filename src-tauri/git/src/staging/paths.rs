@@ -6,8 +6,8 @@ use git2::{Index, IndexEntry, Repository};
 use super::user_converted;
 use crate::error::{Code, TrunkError};
 use crate::git_path::{display_git_path, git_path, index_name, selected_paths};
+use crate::git_process::UsersGit;
 use crate::index_change::change_index;
-use crate::users_git::UsersGit;
 
 /// # Errors
 ///
