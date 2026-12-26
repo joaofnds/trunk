@@ -269,7 +269,9 @@ $effect(() => {
 
 let readyReported = false;
 $effect(() => {
-	if (readyReported || pages.loading || pages.awaitingFirst) return;
+	if (readyReported || !columns.settled) return;
+
+	if (pages.loading || pages.awaitingFirst) return;
 
 	readyReported = true;
 	untrack(() => {
@@ -407,7 +409,8 @@ $effect(() => {
 			/>
 		{/if}
 
-		{#if pages.commits.length === 0 && (pages.loading || pages.awaitingFirst)}
+		{#if !columns.settled ||
+			(pages.commits.length === 0 && (pages.loading || pages.awaitingFirst))}
 			<GraphSkeleton rows={SKELETON_COUNT} inset />
 		{:else if pages.commits.length === 0 && pages.error}
 			<PaneMessage tone="fault" children={failure} actions={retry} />

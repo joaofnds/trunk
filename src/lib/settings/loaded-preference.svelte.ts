@@ -13,6 +13,7 @@ export class LoadedPreference<T> {
 	/** What the user changed before the saved value was read, or null since. */
 	#unreadEdits: Edit<T>[] | null = [];
 	#reading: Promise<boolean> | null = null;
+	#settled = $state(false);
 
 	constructor(
 		private readonly preference: Preference<T>,
@@ -24,6 +25,11 @@ export class LoadedPreference<T> {
 
 	get value(): T {
 		return this.#value;
+	}
+
+	/** Whether the first read has ended, with the saved value or without it. */
+	get settled(): boolean {
+		return this.#settled;
 	}
 
 	/** Reads the saved value unless it was read already, and answers whether it
@@ -74,6 +80,13 @@ export class LoadedPreference<T> {
 	}
 
 	async #take(): Promise<boolean> {
+		const read = await this.#readSaved();
+		this.#settled = true;
+
+		return read;
+	}
+
+	async #readSaved(): Promise<boolean> {
 		let saved: T;
 		try {
 			saved = await this.preference.read();

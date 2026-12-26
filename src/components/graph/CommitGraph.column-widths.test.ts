@@ -1,3 +1,4 @@
+import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
 import {
@@ -131,6 +132,28 @@ describe("a column's width in two repositories", () => {
 
 		const again = await reopened(b, "/repo/b");
 		expect(columnWidth(again, "ref")).toBe(dragged);
+	});
+});
+
+describe("commits that arrive before the stored widths are read", () => {
+	it("wait for them, so they are never drawn at another width", async () => {
+		const finishRead = stored.holdReads();
+		await openReadGraph();
+		const early = screen.queryAllByTestId("commit-row");
+
+		finishRead();
+		await repliesShown();
+
+		expect(early).toEqual([]);
+		expect(screen.getAllByTestId("commit-row")).toHaveLength(2);
+	});
+
+	it("show once that read has failed", async () => {
+		stored.refuseReads();
+
+		await openReadGraph();
+
+		expect(screen.getAllByTestId("commit-row")).toHaveLength(2);
 	});
 });
 
