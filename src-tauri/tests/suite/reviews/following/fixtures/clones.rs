@@ -3,7 +3,7 @@ use trunk_git::test_repo::git;
 use trunk_review::reviewdb::Store;
 
 use crate::common::context::TestContext;
-use crate::review_follow::fixtures::comments::comment_on;
+use crate::reviews::following::fixtures::comments::comment_on;
 
 pub(crate) fn behind_upstream() -> TestContext {
     TestContext::builder()

@@ -1,8 +1,8 @@
 use trunk_git::test_repo::{DEADLINE, git};
 use trunk_review::reviewdb;
 
-use crate::review_follow::fixtures::clones::behind_upstream;
-use crate::review_follow::fixtures::comments::{comment_on, thread};
+use crate::reviews::following::fixtures::clones::behind_upstream;
+use crate::reviews::following::fixtures::comments::{comment_on, thread};
 
 #[test]
 fn opening_the_repository_after_a_pull_with_rebase_in_a_terminal_moves_its_threads() {

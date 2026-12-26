@@ -2,8 +2,10 @@ use trunk_git::test_repo::git;
 use trunk_review::reviewdb;
 
 use crate::common::context::TestContext;
-use crate::review_follow::fixtures::clones::{behind_upstream, commented_then_pulled_with_rebase};
-use crate::review_follow::fixtures::comments::{comment_on, thread};
+use crate::reviews::following::fixtures::clones::{
+    behind_upstream, commented_then_pulled_with_rebase,
+};
+use crate::reviews::following::fixtures::comments::{comment_on, thread};
 
 fn behind_the_stores_back(ctx: &TestContext, sql: &str) {
     rusqlite::Connection::open(ctx.data_dir().join(reviewdb::DB_FILE))

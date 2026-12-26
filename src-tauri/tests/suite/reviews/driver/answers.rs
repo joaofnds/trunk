@@ -37,3 +37,19 @@ pub(crate) struct Thread {
 pub(crate) struct Reply {
     pub seen: bool,
 }
+
+impl ReviewContents {
+    pub(crate) fn comments(&self) -> Vec<&str> {
+        self.threads
+            .iter()
+            .map(|thread| thread.text.as_str())
+            .collect()
+    }
+
+    pub(crate) fn commit_subjects(&self) -> Vec<&str> {
+        self.commits
+            .iter()
+            .map(|commit| commit.summary.as_str())
+            .collect()
+    }
+}
