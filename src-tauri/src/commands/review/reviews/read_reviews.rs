@@ -1,9 +1,9 @@
 use serde::Serialize;
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::TrunkError;
-use trunk_review::contents::StoredContents;
-use trunk_review::reviewdb::reviews::{self, Review};
-use trunk_review::reviewdb::snapshots::{self, RepoSnapshots};
+use trunk_review::contents::StoredReviews;
+use trunk_review::reviewdb::reviews::Review;
+use trunk_review::reviewdb::snapshots::RepoSnapshots;
 use ts_rs::TS;
 
 use crate::commands::review::contents::ReviewContents;
@@ -34,25 +34,16 @@ pub(crate) async fn read_reviews<R: Runtime>(
     repo_reviews
         .run(move |store, repo| {
             sweep_once(store, repo, &swept_repos);
-            let (reviews, active, snapshots) = store.read(|conn| {
-                let active = reviews::active(conn, repo)?
-                    .map(|id| StoredContents::read(conn, repo, id))
-                    .transpose()?;
-
-                Ok((
-                    reviews::list(conn, repo)?,
-                    active,
-                    snapshots::get(conn, repo)?,
-                ))
-            })?;
+            let stored = StoredReviews::read(store, repo)?;
             let git = git2::Repository::open(repo)?;
 
             Ok(RepositoryReviews {
-                reviews,
-                active: active
-                    .map(|stored| ReviewContents::of(stored, &graph, &git))
+                reviews: stored.reviews,
+                active: stored
+                    .active
+                    .map(|contents| ReviewContents::of(contents, &graph, &git))
                     .transpose()?,
-                snapshots,
+                snapshots: stored.snapshots,
             })
         })
         .await

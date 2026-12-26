@@ -21,7 +21,7 @@ pub fn active(conn: &Connection, repo_path: &Path) -> Result<Option<ReviewId>, T
 ///
 /// Returns `not_found` when `requested` names a review outside `repo_path`, and
 /// the `SQLite` error when a query fails.
-pub fn requested_or_active(
+pub(crate) fn requested_or_active(
     conn: &Connection,
     repo_path: &Path,
     requested: Option<&ReviewId>,

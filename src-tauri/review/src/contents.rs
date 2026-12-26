@@ -5,12 +5,39 @@ use trunk_git::error::TrunkError;
 
 use crate::channel::Channel;
 use crate::commit_set::CommitSet;
+use crate::reviewdb::Store;
 use crate::reviewdb::follows::{self, Followed};
 use crate::reviewdb::history::{self, StateChange};
 use crate::reviewdb::ids::{ReviewId, ThreadId};
 use crate::reviewdb::replies::Reply;
-use crate::reviewdb::reviews;
+use crate::reviewdb::reviews::{self, Review};
+use crate::reviewdb::snapshots::{self, RepoSnapshots};
 use crate::reviewdb::threads::{self, Thread};
+
+pub struct StoredReviews {
+    pub reviews: Vec<Review>,
+    pub active: Option<StoredContents>,
+    pub snapshots: RepoSnapshots,
+}
+
+impl StoredReviews {
+    /// # Errors
+    ///
+    /// Returns the store's error when a read fails.
+    pub fn read(store: &Store, repo_path: &Path) -> Result<Self, TrunkError> {
+        store.read(|conn| {
+            let active = reviews::active(conn, repo_path)?
+                .map(|id| StoredContents::read(conn, repo_path, id))
+                .transpose()?;
+
+            Ok(Self {
+                reviews: reviews::list(conn, repo_path)?,
+                active,
+                snapshots: snapshots::get(conn, repo_path)?,
+            })
+        })
+    }
+}
 
 pub struct StoredContents {
     pub review_id: ReviewId,
@@ -29,12 +56,21 @@ pub struct StoredThread {
 impl StoredContents {
     /// # Errors
     ///
-    /// Returns the store's error when a read fails.
-    pub fn read(
-        conn: &Connection,
+    /// Returns `not_found` when `review_id` names no review of `repo_path`, and the store's
+    /// error when a read fails.
+    pub fn of_review(
+        store: &Store,
         repo_path: &Path,
         review_id: ReviewId,
     ) -> Result<Self, TrunkError> {
+        store.read(|conn| {
+            reviews::belongs_to(conn, repo_path, &review_id)?;
+
+            Self::read(conn, repo_path, review_id)
+        })
+    }
+
+    fn read(conn: &Connection, repo_path: &Path, review_id: ReviewId) -> Result<Self, TrunkError> {
         Ok(Self {
             threads: threads_of(conn, &review_id)?,
             batch_held: reviews::holds_batch(conn, &review_id)?,

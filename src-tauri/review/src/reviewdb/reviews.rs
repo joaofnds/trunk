@@ -3,7 +3,7 @@ mod archive;
 mod batch;
 mod title;
 
-pub use active::requested_or_active;
+pub(crate) use active::requested_or_active;
 pub use active::{active, create_active, ensure_active, set_active, set_active_checked};
 pub use archive::{archive, unarchive};
 pub(crate) use batch::holds_batch;
