@@ -35,7 +35,7 @@ const { review, history } = $derived(workspace);
 		refs={workspace.refs}
 		hidden={workspace.hiddenRefs}
 		{remoteState}
-		onrefnavigate={(name) => workspace.navigation.goToRef(name)}
+		onrefnavigate={(name) => workspace.files.navigation.goToRef(name)}
 		workingTreeDirty={workspace.workingTree.dirty}
 		onopenrebaseeditor={(target) => workspace.rebase.open(target)}
 		onopenmessageeditor={workspace.editMessage}
@@ -62,7 +62,7 @@ const { review, history } = $derived(workspace);
 	>
 		<FileHistoryPanel
 			visit={history}
-			uncommittedLabel={workspace.diffs.uncommittedLabel}
+			uncommittedLabel={workspace.files.diffs.uncommittedLabel}
 			onshowcommit={workspace.showInGraph}
 		/>
 	</div>

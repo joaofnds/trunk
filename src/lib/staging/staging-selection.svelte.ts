@@ -45,6 +45,10 @@ export class StagingSelection {
 
 	constructor(private readonly view: StagingSelectionView) {}
 
+	get selected(): StagingFile | null {
+		return this.view.diff.selected;
+	}
+
 	keepListed() {
 		const diff = this.view.diff;
 		const open = diff.selected;

@@ -41,8 +41,8 @@ const {
 
 const { repoPath, diffPreferences, contentMode, oncontentmodechange } =
 	$derived(diffContext);
-const { center, changes, navigation, review, reviewJumps } =
-	$derived(workspace);
+const { center, changes, files, review, reviewJumps } = $derived(workspace);
+const { commit, diffs, navigation } = $derived(files);
 </script>
 
 <!-- What a view covers stays mounted under it, hidden and inert, so closing the
@@ -74,7 +74,7 @@ const { center, changes, navigation, review, reviewJumps } =
 							onJump={(thread) => reviewJumps.toThread(thread)}
 							onJumpToCommit={workspace.followCommit}
 							oncommentonfile={() => void workspace.finder.open("comment")}
-							onopenfile={(path) => void workspace.files.current(pathKey(path))}
+							onopenfile={(path) => void files.current(pathKey(path))}
 							headBranch={workspace.refs.headBranch}
 							{tabActive}
 							shown={center.showsReview}
@@ -86,7 +86,7 @@ const { center, changes, navigation, review, reviewJumps } =
 				</LazyView>
 			</div>
 		{/if}
-		{#if workspace.diffs.open}
+		{#if diffs.open}
 			<div
 				class:invisible={center.showsReview}
 				{@attach inertWhile(center.showsReview)}
@@ -116,8 +116,8 @@ const { center, changes, navigation, review, reviewJumps } =
 				onFocusDraftSummary={workspace.focusDraftSummary}
 				draftSummaryFocused={workspace.drafts.form.draftSummaryFocused}
 				{changes}
-				selectedCommitOid={workspace.commit.oid}
-				navigationCommitOid={workspace.commit.requestedOid}
+				selectedCommitOid={commit.oid}
+				navigationCommitOid={commit.requestedOid}
 				onopenrebaseeditor={(target) => workspace.rebase.open(target)}
 				onopenmessageeditor={workspace.editMessage}
 				tabActive={tabActive && !center.coversGraph}

@@ -25,24 +25,15 @@ import type { WindowReview } from "../review/window-review.svelte.js";
 import { sameData } from "../same-data.js";
 import { getScheduler } from "../scheduler.js";
 import type { LoadedPreference } from "../settings/loaded-preference.svelte.js";
-import { StagingSelection } from "../staging/staging-selection.svelte.js";
 import { WorkingTree } from "../staging/working-tree.svelte.js";
-import type {
-	StagingFile,
-	StagingSection,
-} from "../staging/working-tree-file.js";
+import type { StagingSection } from "../staging/working-tree-file.js";
 import type { TabState } from "../tabs/tab-states.svelte.js";
 import { AnnouncedChanges } from "./announced-changes.svelte.js";
 import { CenterView, type FindRoute } from "./center-view.svelte.js";
-import { CommitNavigation } from "./commit-navigation.svelte.js";
-import { CommitSelection } from "./commit-selection.svelte.js";
-import { Comparison } from "./comparison.svelte.js";
 import type { FinderPurpose } from "./file-finder.js";
 import { FileFinderRequest } from "./file-finder-request.svelte.js";
-import { FileOpening } from "./file-opening.js";
 import { FindRequest, type Searchable } from "./find-request.svelte.js";
-import { OpenDiffs } from "./open-diffs.svelte.js";
-import { OpenWorkingFiles } from "./open-working-files.svelte.js";
+import { OpenFiles } from "./open-files.svelte.js";
 import {
 	type PlacedGraph,
 	Places,
@@ -107,7 +98,7 @@ export class RepoWorkspace {
 	});
 
 	readonly diffComments = $derived.by(() =>
-		this.diffs.commentsIn(
+		this.files.diffs.commentsIn(
 			this.review.diffThreads,
 			this.review.comments.snapshots,
 		),
@@ -135,18 +126,12 @@ export class RepoWorkspace {
 	readonly version: VersionRead;
 	readonly places: Places;
 	readonly wayBack: WayBack;
-	readonly commit: CommitSelection;
-	readonly comparison: Comparison;
-	readonly navigation: CommitNavigation;
-	readonly staging: StagingSelection;
-	readonly files: FileOpening;
+	readonly files: OpenFiles;
 	readonly rebase: RebasePreview;
-	readonly diffs: OpenDiffs;
 	readonly center: CenterView;
 	readonly reviewJumps: ReviewJumps;
 	readonly keys: RepoKeys;
 	readonly #find: FindRequest<FindRoute>;
-	readonly #workingFiles: OpenWorkingFiles;
 
 	constructor(
 		private readonly view: RepoWorkspaceView,
@@ -158,19 +143,13 @@ export class RepoWorkspace {
 		this.refs = new RepoRefs(view.repoPath, this.#scheduler, this.changes);
 		this.hiddenRefs = this.#hideRefs();
 		this.graphPages = this.#readGraph();
-		this.#workingFiles = this.#openWorkingFiles();
 		this.finder = this.#fileFinder();
 		this.history = this.#fileHistory();
 		this.version = new VersionRead({
 			versions: new GitFileVersions(view.repoPath),
 		});
-		this.commit = this.#commitSelection(loadDetailPanel);
-		this.comparison = new Comparison(this.#repository, this.#diffOptions);
-		this.navigation = this.#commitNavigation();
-		this.staging = this.#stagingSelection();
-		this.files = this.#fileOpening();
+		this.files = this.#openFiles(loadDetailPanel);
 		this.rebase = this.#rebasePreview();
-		this.diffs = this.#openDiffs();
 		this.center = this.#centerView();
 		this.places = this.#readerPlaces();
 		this.wayBack = this.#trackWayBack();
@@ -187,14 +166,6 @@ export class RepoWorkspace {
 		this.#showVersionCommits();
 		this.#followDiffOptions();
 		onDestroy(() => this.#dispose());
-	}
-
-	get stagingFile(): StagingFile | null {
-		return this.#workingFiles.staging.selected;
-	}
-
-	get renderedReads(): number {
-		return this.#workingFiles.renderedReads;
 	}
 
 	get treeView(): boolean {
@@ -221,7 +192,7 @@ export class RepoWorkspace {
 
 	openFoundFile(found: string, purpose: FinderPurpose): void {
 		const path = pathKey(found);
-		if (this.diffs.open && !this.center.showsReview) this.wayBack.leave();
+		if (this.files.diffs.open && !this.center.showsReview) this.wayBack.leave();
 		if (purpose === "history") {
 			this.history.close();
 			this.openFileHistory({ side: { type: "workingTree" }, path });
@@ -247,30 +218,28 @@ export class RepoWorkspace {
 
 	readonly showInGraph = (oid: string): void => {
 		this.wayBack.leave();
-		this.navigation.cancelPress();
+		this.files.navigation.cancelPress();
 		this.files.closeAll();
 		this.history.close();
 		if (this.review.open) void this.reviewJumps.toCommit(oid);
-		else void this.navigation.goTo(oid);
+		else void this.files.navigation.goTo(oid);
 	};
 
 	readonly followCommit = (oid: string): void => {
 		if (this.review.open || this.history.version !== null) {
 			this.showInGraph(oid);
 		} else {
-			void this.navigation.jumpTo(oid);
+			void this.files.navigation.jumpTo(oid);
 		}
 	};
 
 	readonly closeDiff = (): void => {
-		this.navigation.cancelPress();
-		this.diffs.close();
+		this.files.close();
 		this.history.close();
 	};
 
 	readonly showUncommitted = (): void => {
-		if (this.comparison.requested !== null) this.comparison.close();
-		this.navigation.clear();
+		this.files.clear();
 		this.#openDetailPane();
 	};
 
@@ -294,7 +263,7 @@ export class RepoWorkspace {
 	};
 
 	#commentsInFront(): readonly Thread[] {
-		if (this.comparison.requested) return [];
+		if (this.files.comparison.requested) return [];
 
 		if (this.center.showsRebase) {
 			const { diff, shownDetail } = this.rebase;
@@ -303,9 +272,9 @@ export class RepoWorkspace {
 			return shownDetail ? this.review.notesOn(shownDetail.oid) : [];
 		}
 
-		if (this.diffs.path !== null) return this.diffComments;
+		if (this.files.diffs.path !== null) return this.diffComments;
 
-		const { oid, details } = this.commit;
+		const { oid, details } = this.files.commit;
 		return oid && details.detail ? this.review.notesOn(details.detail.oid) : [];
 	}
 
@@ -332,7 +301,7 @@ export class RepoWorkspace {
 			changes: this.changes,
 			onstatus: () => {
 				this.view.tab.dirty = this.workingTree.dirty;
-				this.staging.keepListed();
+				this.files.staging.keepListed();
 			},
 		});
 	}
@@ -358,39 +327,10 @@ export class RepoWorkspace {
 		});
 	}
 
-	#openWorkingFiles(): OpenWorkingFiles {
-		return new OpenWorkingFiles({
-			scheduler: this.#scheduler,
-			repository: this.#repository,
-			options: this.#diffOptions,
-		});
-	}
-
 	#fileHistory(): FileHistoryVisit {
 		return new FileHistoryVisit({
 			histories: new GitFileHistories(this.view.repoPath),
-			diff: () => this.diffs.name,
-		});
-	}
-
-	#fileOpening(): FileOpening {
-		return new FileOpening({
-			navigation: this.navigation,
-			commit: this.commit,
-			comparison: this.comparison,
-			staging: this.staging,
-			workingFiles: this.#workingFiles,
-			session: this.review.session,
-			onopencurrent: () => this.finder.close(),
-		});
-	}
-
-	#openDiffs(): OpenDiffs {
-		return new OpenDiffs({
-			comparison: this.comparison,
-			commit: this.commit,
-			workingFiles: this.#workingFiles,
-			contentMode: () => this.view.contentMode,
+			diff: () => this.files.diffs.name,
 		});
 	}
 
@@ -399,7 +339,7 @@ export class RepoWorkspace {
 			tabActive: () => this.view.tabActive,
 			review: this.review,
 			rebase: this.rebase,
-			diffs: this.diffs,
+			diffs: this.files.diffs,
 			versionOpen: () => this.history.version !== null,
 		});
 	}
@@ -409,7 +349,7 @@ export class RepoWorkspace {
 			here: this.places.here,
 			goTo: this.places.goTo,
 			uncover: this.places.uncover,
-			watch: () => this.navigation.intent(),
+			watch: () => this.files.navigation.intent(),
 		});
 	}
 
@@ -417,12 +357,9 @@ export class RepoWorkspace {
 		return new RepoKeys({
 			tabActive: () => this.view.tabActive,
 			center: this.center,
-			commit: this.commit,
-			comparison: this.comparison,
-			diffs: this.diffs,
+			files: this.files,
 			history: this.history,
 			wayBack: this.wayBack,
-			navigation: this.navigation,
 			rebase: this.rebase,
 			closeDiff: this.closeDiff,
 		});
@@ -436,7 +373,9 @@ export class RepoWorkspace {
 			mergePicks: () => this.view.tab.mergePicks,
 			open: this.files.commented,
 			composerTarget: () =>
-				this.diffs.open && !this.diffs.error ? this.diffs.composerTarget : null,
+				this.files.diffs.open && !this.files.diffs.error
+					? this.files.diffs.composerTarget
+					: null,
 			onrecovered: (error) => this.view.tab.recovered(error),
 		});
 	}
@@ -458,7 +397,7 @@ export class RepoWorkspace {
 			active: () => this.view.tabActive,
 			onlocalwork: () => this.history.localWorkChanged(),
 			onserverreplaced: () => this.graphPages.forgetRevision(),
-			readsAfter: (paths) => this.#workingFiles.readsAfter(paths),
+			readsAfter: (paths) => this.files.readsAfter(paths),
 		});
 	}
 
@@ -480,60 +419,28 @@ export class RepoWorkspace {
 		});
 	}
 
-	#commitSelection(loadDetailPanel: () => Promise<unknown>): CommitSelection {
-		return new CommitSelection({
+	#openFiles(loadDetailPanel: () => Promise<unknown>): OpenFiles {
+		return new OpenFiles({
 			scheduler: this.#scheduler,
 			repository: this.#repository,
 			options: this.#diffOptions,
+			contentMode: () => this.view.contentMode,
 			treeView: () => this.treeView,
 			loadDetailPanel,
-			onland: () => this.#workingFiles.staging.close(),
-			onopenfile: (path) => {
-				this.#workingFiles.current.close();
-				if (this.commit.diff.path !== path) this.review.session.showDiff();
-			},
-		});
-	}
-
-	#commitNavigation(): CommitNavigation {
-		return new CommitNavigation({
-			commit: this.commit,
-			comparison: this.comparison,
 			pages: this.graphPages,
-			repository: this.#repository,
-			graph: () => this.graph,
-			onselect: () => {
-				if (this.review.open) this.review.session.showDiff();
-				else this.#openDetailPane();
-			},
-			oncompare: () => this.#openDetailPane(),
-			onjump: () => this.wayBack.leave(),
-		});
-	}
-
-	#stagingSelection(): StagingSelection {
-		return new StagingSelection({
-			tree: this.workingTree,
-			diff: this.#workingFiles.staging,
+			workingTree: this.workingTree,
 			mergePicks: this.view.tab.mergePicks,
-			repository: this.#repository,
-			treeView: () => this.treeView,
+			review: this.review,
+			graph: () => this.graph,
 			filtered: (section) => this.stagingPanel?.filteredFiles(section) ?? null,
-			onopen: () => {
-				this.navigation.cancelPress();
-				this.review.session.showDiff();
-			},
-			onaction: () => this.history.localWorkChanged(),
-			onreload: () => this.#workingFiles.readRenderedAgain(),
-			inFront: () => {
-				const unmoved = this.navigation.intent();
-
-				return () =>
-					unmoved() &&
-					this.view.tabActive &&
-					!this.center.showsRebase &&
-					!this.center.showsReview;
-			},
+			showsFiles: () =>
+				this.view.tabActive &&
+				!this.center.showsRebase &&
+				!this.center.showsReview,
+			openDetailPane: () => this.#openDetailPane(),
+			onopencurrent: () => this.finder.close(),
+			onjump: () => this.wayBack.leave(),
+			onlocalwork: () => this.history.localWorkChanged(),
 		});
 	}
 
@@ -542,21 +449,15 @@ export class RepoWorkspace {
 			repository: this.#repository,
 			options: this.#diffOptions,
 			onopen: () => this.history.close(),
-			onrewritten: () => {
-				this.#workingFiles.staging.close();
-				this.navigation.clear();
-			},
+			onrewritten: () => this.files.closeRewritten(),
 		});
 	}
 
 	#jumpsFromReview(): ReviewJumps {
 		const review = this.review;
 		return new ReviewJumps(this.#scheduler, {
-			navigation: this.navigation,
-			commit: this.commit,
+			files: this.files,
 			session: review.session,
-			openCurrentFile: this.files.current,
-			openPath: () => (this.diffs.open ? this.diffs.path : null),
 			diff: () => this.diffView,
 			reviewShown: (thread) =>
 				review.open && review.comments.shownReviewId === thread.review_id,
@@ -566,12 +467,8 @@ export class RepoWorkspace {
 
 	#readerPlaces(): Places {
 		return new Places({
-			navigation: this.navigation,
-			commit: this.commit,
-			comparison: this.comparison,
-			diffs: this.diffs,
-			history: this.history,
 			files: this.files,
+			history: this.history,
 			review: this.review,
 			showsReview: () => this.center.showsReview,
 			graph: () => this.graph,
@@ -604,7 +501,7 @@ export class RepoWorkspace {
 			if (sameData(options, read)) return;
 
 			read = options;
-			this.diffs.rereadAll();
+			this.files.diffs.rereadAll();
 			void this.rebase.diff.reread();
 		});
 	}
@@ -612,6 +509,6 @@ export class RepoWorkspace {
 	#dispose(): void {
 		this.#gone = true;
 		this.changes.dispose();
-		this.#workingFiles.dispose();
+		this.files.dispose();
 	}
 }

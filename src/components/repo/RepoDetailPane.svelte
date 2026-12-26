@@ -33,7 +33,8 @@ const {
 	detailContext,
 }: Props = $props();
 
-const { center, review, staging } = $derived(workspace);
+const { center, files, review } = $derived(workspace);
+const staging = $derived(files.staging);
 const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 </script>
 
@@ -60,9 +61,9 @@ const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 		{@attach inertWhile(showsVersion)}
 	>
 		<CommitPane
-			commit={workspace.commit}
-			comparison={workspace.comparison}
-			navigation={workspace.navigation}
+			commit={files.commit}
+			comparison={files.comparison}
+			navigation={files.navigation}
 			{panels}
 			{DetailPanel}
 			{detailContext}
@@ -83,7 +84,7 @@ const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 					commitFormSession={workspace.drafts.form}
 					onfileselect={(path, kind) => staging.open(path, kind)}
 					onfileadvance={(path, kind) => staging.advanceFrom(path, kind)}
-					selected={workspace.stagingFile}
+					selected={staging.selected}
 					treeViewEnabled={workspace.treeView}
 					ontreeviewtoggle={workspace.toggleTreeView}
 					onopenmessageeditor={workspace.editMessage}

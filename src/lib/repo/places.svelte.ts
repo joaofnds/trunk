@@ -6,11 +6,8 @@ import type {
 	KeptHistory,
 } from "../history/file-history-visit.svelte.js";
 import type { RepoReview } from "../review/repo-review.svelte.js";
-import type { CommitNavigation } from "./commit-navigation.svelte.js";
-import type { CommitSelection } from "./commit-selection.svelte.js";
-import type { Comparison } from "./comparison.svelte.js";
-import type { FileOpening } from "./file-opening.js";
-import type { OpenDiff, OpenDiffs } from "./open-diffs.svelte.js";
+import type { OpenDiff } from "./open-diffs.svelte.js";
+import type { OpenFiles } from "./open-files.svelte.js";
 
 type Cover = "version" | "diff" | "comparison";
 
@@ -36,12 +33,8 @@ export interface ReadableView {
 }
 
 interface PlacesView {
-	readonly navigation: CommitNavigation;
-	readonly commit: CommitSelection;
-	readonly comparison: Comparison;
-	readonly diffs: OpenDiffs;
+	readonly files: OpenFiles;
 	readonly history: FileHistoryVisit;
-	readonly files: FileOpening;
 	readonly review: RepoReview;
 	readonly showsReview: () => boolean;
 	readonly graph: () => PlacedGraph | null;
@@ -58,7 +51,9 @@ export class Places {
 		$effect(() => {
 			if (this.#returned === null || this.#returning) return;
 
-			if (view.diffs.name !== this.#returned.diffName) this.#returned = null;
+			if (view.files.diffs.name !== this.#returned.diffName) {
+				this.#returned = null;
+			}
 		});
 	}
 
@@ -72,13 +67,14 @@ export class Places {
 
 	get diffAt(): ReadingAnchor | null {
 		const returned = this.#returned;
-		return returned !== null && returned.diffName === this.view.diffs.name
+		return returned !== null && returned.diffName === this.view.files.diffs.name
 			? returned.diffAt
 			: null;
 	}
 
 	readonly here = (): Place => {
-		const { commit, comparison, diffs, history, review } = this.view;
+		const { files, history, review } = this.view;
+		const { commit, comparison, diffs } = files;
 		const shownReview = this.view.showsReview() ? "panel" : "code";
 
 		return {
@@ -98,12 +94,12 @@ export class Places {
 	};
 
 	readonly uncover = (): void => {
-		const { history, navigation, review } = this.view;
+		const { files, history, review } = this.view;
 		const cover = this.#cover();
 		if (cover === "version") {
 			void history.backToDiff();
 		} else if (cover === "comparison") {
-			navigation.closeComparison();
+			files.navigation.closeComparison();
 		} else if (review.open) {
 			history.close();
 			review.session.showPanel();
@@ -113,9 +109,9 @@ export class Places {
 	};
 
 	readonly goTo = async (place: Place): Promise<boolean> => {
-		const { navigation, review } = this.view;
+		const { files, review } = this.view;
 		// A commit still being read would open its diff over what is shown here.
-		navigation.cancelPress();
+		files.navigation.cancelPress();
 		review.show(place.review !== null);
 		if (place.review === "panel") {
 			this.view.history.close();
@@ -133,26 +129,26 @@ export class Places {
 	};
 
 	async #reopen(place: Place): Promise<boolean> {
-		const { commit, diffs, files, history } = this.view;
+		const { files, history } = this.view;
 		history.close();
 		const reopened = files.again(place.diff, place.selection);
 		if (place.graph) this.view.graph()?.showPlace(place.graph);
 		await reopened;
 
 		const reached =
-			diffs.name === place.diffName &&
-			commit.requestedOid === place.selection.selectedOid;
+			files.diffs.name === place.diffName &&
+			files.commit.requestedOid === place.selection.selectedOid;
 		if (reached && place.history) await history.resume(place.history);
 
 		return reached;
 	}
 
 	#cover(): Cover | null {
-		const { comparison, diffs, history } = this.view;
+		const { files, history } = this.view;
 		if (history.version !== null) return "version";
 
-		if (diffs.open) return "diff";
+		if (files.diffs.open) return "diff";
 
-		return comparison.requested === null ? null : "comparison";
+		return files.comparison.requested === null ? null : "comparison";
 	}
 }

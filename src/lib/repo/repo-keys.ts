@@ -3,10 +3,7 @@ import { focusInEditable, keyChord, keyInDialog, onMac } from "../keyboard.js";
 import type { RebasePreview } from "../rebase/rebase-preview.svelte.js";
 import { isUpdateFrozen } from "../update-freeze.js";
 import type { CenterView } from "./center-view.svelte.js";
-import type { CommitNavigation } from "./commit-navigation.svelte.js";
-import type { CommitSelection } from "./commit-selection.svelte.js";
-import type { Comparison } from "./comparison.svelte.js";
-import type { OpenDiffs } from "./open-diffs.svelte.js";
+import type { OpenFiles } from "./open-files.svelte.js";
 import type { WayBack } from "./way-back.js";
 
 const MOUSE_BACK = 3;
@@ -17,11 +14,8 @@ interface RepoKeysView {
 	 *  too. */
 	readonly tabActive: () => boolean;
 	readonly center: CenterView;
-	readonly commit: CommitSelection;
-	readonly comparison: Comparison;
-	readonly diffs: OpenDiffs;
+	readonly files: OpenFiles;
 	readonly history: FileHistoryVisit;
-	readonly navigation: CommitNavigation;
 	readonly rebase: RebasePreview;
 	readonly wayBack: WayBack;
 	readonly closeDiff: () => void;
@@ -60,8 +54,7 @@ export class RepoKeys {
 	};
 
 	#closedByEscape(): (() => void) | null {
-		const { center, commit, comparison, diffs, history, navigation } =
-			this.view;
+		const { center, files, history } = this.view;
 		if (history.shown || center.showsVersion) return () => history.close();
 
 		// The diff or merge editor under the review panel is the one ending the
@@ -72,13 +65,13 @@ export class RepoKeys {
 		// closes the diff open over it.
 		if (center.showsRebase) return this.#rebaseDiffClosed();
 
-		if (diffs.open) return this.view.closeDiff;
+		if (files.diffs.open) return this.view.closeDiff;
 
-		if (comparison.requested !== null) {
-			return () => navigation.closeComparison();
+		if (files.comparison.requested !== null) {
+			return () => files.navigation.closeComparison();
 		}
 
-		return commit.requestedOid === null ? null : () => navigation.clear();
+		return files.commit.requestedOid === null ? null : () => files.clear();
 	}
 
 	#chordKey(chord: string): (() => void) | null {

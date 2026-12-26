@@ -18,7 +18,8 @@ interface Props {
 
 const { workspace, mergePicks, diffContext, panels, onready }: Props = $props();
 
-const { center, diffs, history, review, staging } = $derived(workspace);
+const { center, files, history, review } = $derived(workspace);
+const { diffs, staging } = $derived(files);
 const inFront = $derived(diffs.shown);
 
 const diffHistory = $derived<DiffHistory>({
@@ -75,13 +76,13 @@ function close() {
 				diffKind={panelKind(inFront)}
 				composerSession={review.composerFor(diffs.composerTarget)}
 				composerTarget={diffs.composerTarget}
-				emptyCommit={workspace.commit.empty}
+				emptyCommit={files.commit.empty}
 				takesComments={workspace.takesComments({
 					compare: diffs.compared,
 					reviewMode: review.open,
 				})}
 				viewComments={workspace.diffComments}
-				refreshToken={workspace.renderedReads}
+				refreshToken={files.renderedReads}
 				load={diffs}
 				onloadfullfile={(path) => diffs.fullFile(pathKey(path))}
 				onstagingaction={(path, side) =>
@@ -91,7 +92,7 @@ function close() {
 				openAt={workspace.places.diffAt}
 				history={diffHistory}
 				onlinehistory={workspace.openHistory}
-				headCommit={workspace.navigation.headOid}
+				headCommit={files.navigation.headOid}
 			/>
 		{/snippet}
 	</LazyView>

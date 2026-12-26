@@ -128,7 +128,7 @@ $effect(() => {
 });
 
 $effect(() => {
-	tab.shownHead = workspace.navigation.headOid;
+	tab.shownHead = workspace.files.navigation.headOid;
 });
 
 $effect(() => {

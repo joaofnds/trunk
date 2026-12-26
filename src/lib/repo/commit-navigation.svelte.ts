@@ -18,7 +18,7 @@ import type {
 } from "./commit-selection.svelte.js";
 import type { Comparison } from "./comparison.svelte.js";
 
-interface CommitGraphView {
+export interface CommitGraphView {
 	scrollToOid(oid: string, isStillRequested: () => boolean): Promise<void>;
 }
 
