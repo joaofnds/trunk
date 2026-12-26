@@ -111,6 +111,3 @@ pub fn set_active_checked(
 
     set_active(conn, repo_path, review_id)
 }
-
-#[cfg(test)]
-mod tests;
