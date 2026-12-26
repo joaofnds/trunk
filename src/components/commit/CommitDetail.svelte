@@ -41,7 +41,7 @@ interface Props {
 	commitDetail: CommitDetail;
 	stat?: DiffStat | null;
 	files: readonly FileStatus[];
-	selectedFile: string | null;
+	selectedFile: FileKey | null;
 	onfileselect: (path: FileKey) => void;
 	onclose: () => void;
 	repoPath: string;

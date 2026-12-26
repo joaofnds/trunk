@@ -10,6 +10,7 @@ import {
 	pressKey,
 	showFileList,
 } from "../../__tests__/helpers/shown-file-list.js";
+import { FileTreeExpansion } from "../../lib/files/file-tree-expansion.svelte.js";
 import TreeFileList from "./TreeFileList.svelte";
 
 const ABC = ["a.ts", "b.ts", "c.ts"];
@@ -117,6 +118,47 @@ describe(TreeFileList, () => {
 			await list.given({ selectedPath: "c.ts" });
 
 			expect(cursorRow()).toHaveTextContent("c.ts");
+		});
+	});
+
+	describe("when a directory folds over the open file", () => {
+		const props = { treeMode: true, selectedPath: "src/lib/a.ts" };
+		const paths = [props.selectedPath, "src/main.ts", "tests/b.ts"];
+
+		it("marks the directory that hides it", async () => {
+			showFileList(paths, props);
+
+			await fireEvent.click(directoryNamed("src"));
+			directoryNamed("src").blur();
+			await tick();
+
+			expect(cursorRow()).toBe(directoryNamed("src"));
+		});
+
+		it("marks the file again once the directory unfolds", async () => {
+			showFileList(paths, props);
+			await fireEvent.click(directoryNamed("src"));
+
+			await fireEvent.click(directoryNamed("src"));
+			directoryNamed("src").blur();
+			await tick();
+
+			expect(cursorRow()).toHaveAttribute("data-path", props.selectedPath);
+		});
+
+		it("puts the cursor on the directory when every one folds", async () => {
+			const sharedExpansion = new FileTreeExpansion(
+				() => true,
+				() => "",
+			);
+			showFileList(["docs/b.ts", ...paths], { ...props, sharedExpansion });
+
+			sharedExpansion.setAll(false);
+			await tick();
+			fileTree().focus();
+			await tick();
+
+			expect(cursorRow()).toBe(directoryNamed("src"));
 		});
 	});
 

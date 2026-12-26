@@ -38,7 +38,7 @@ interface Props {
 		status: FileStatus,
 	) => void;
 	ondirectorycontextmenu?: (event: MouseEvent, dirPath: FileKey) => void;
-	selectedPath: string | null;
+	selectedPath: FileKey | null;
 	commentTallies: TallyMap;
 }
 
@@ -75,9 +75,11 @@ const rows = new FileListRows({
 	expansion: () => expansionState,
 	busyFiles: () => loadingFiles,
 });
+const selectedRow = $derived(rows.indexShowing(selectedPath));
 const inSight = new FileListWindow(() => rows.all.length);
 const cursor = new FileListCursor({
 	rows: () => rows.all,
+	indexShowing: (path) => rows.indexShowing(path),
 	treeMode: () => treeMode,
 	selectedPath: () => selectedPath,
 	reveal: (row) => inSight.reveal(row),
@@ -99,12 +101,11 @@ export function preserveViewportForBulkChange(shouldExpand: boolean) {
 }
 
 // The cursor is drawn only while the list holds the focus, where the arrow
-// keys move it. Otherwise the open file is drawn as selected, and no row is
-// while no file is open, so a list the user never touched shows no selection.
-function isMarked(index: number, row: FlatRow): boolean {
-	if (listFocused) return index === cursor.index;
-
-	return row.type === "file" && row.node.path === selectedPath;
+// keys move it. Otherwise the row that shows the open file is drawn as
+// selected, and no row is while no file is open, so a list the user never
+// touched shows no selection.
+function isMarked(index: number): boolean {
+	return index === (listFocused ? cursor.index : selectedRow);
 }
 
 function trackFocusLeaving(e: FocusEvent) {
@@ -198,7 +199,7 @@ function press(e: KeyboardEvent, row: FlatRow) {
 				depth={row.depth}
 				filtering={files[0]?.match !== undefined}
 				expanded={row.expanded}
-				selected={isMarked(i, row)}
+				selected={isMarked(i)}
 				ontoggle={() => {
 					cursor.place(i);
 					toggle(row.node);
@@ -230,7 +231,7 @@ function press(e: KeyboardEvent, row: FlatRow) {
 				oncontextmenu={(event) =>
 					onfilecontextmenu(event, row.node.path, row.node.file)}
 				depth={treeMode ? row.depth : 0}
-				selected={isMarked(i, row)}
+				selected={isMarked(i)}
 				commentTally={commentTallies.get(row.node.path) ?? null}
 			/>
 		{/if}

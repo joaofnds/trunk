@@ -1,10 +1,12 @@
 import { untrack } from "svelte";
+import type { FileKey } from "./file-status.js";
 import type { FlatRow } from "./flatten-tree.js";
 
 interface FileListCursorView {
 	rows(): readonly FlatRow[];
+	indexShowing(path: FileKey | null): number;
 	treeMode(): boolean;
-	selectedPath(): string | null;
+	selectedPath(): FileKey | null;
 	reveal(row: number): void;
 }
 
@@ -85,9 +87,7 @@ export class FileListCursor {
 		$effect(() => {
 			const path = this.view.selectedPath();
 			const treeMode = this.view.treeMode();
-			const index = this.view
-				.rows()
-				.findIndex((row) => row.type === "file" && row.node.path === path);
+			const index = this.view.indexShowing(path);
 			const inPlace = path === this.#leftInPlace;
 			this.#leftInPlace = null;
 

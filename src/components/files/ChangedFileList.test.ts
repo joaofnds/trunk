@@ -10,6 +10,7 @@ import {
 	ShownChangedFiles,
 } from "../../__tests__/helpers/shown-changed-files.js";
 import { directoryNamed } from "../../__tests__/helpers/shown-file-list.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import ChangedFileList from "./ChangedFileList.svelte";
 
 const main = makeFile("src/main.ts");
@@ -39,7 +40,7 @@ describe(ChangedFileList, () => {
 
 		it("finds a renamed file by the path it had, and opens nothing", async () => {
 			const list = new ShownChangedFiles([main, foo], {
-				selectedFile: "src/main.ts",
+				selectedFile: pathKey("src/main.ts"),
 			});
 
 			await list.filterBy("old/foo");

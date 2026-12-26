@@ -26,7 +26,7 @@ interface Props {
 	files: readonly FileStatus[];
 	/** Whole-compare totals; null while they load (the bar shows counts only). */
 	stat: DiffStat | null;
-	selectedFile: string | null;
+	selectedFile: FileKey | null;
 	onfileselect: (path: FileKey) => void;
 	onswap: () => void;
 	onclose: () => void;

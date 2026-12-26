@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { renamedFrom } from "../../__tests__/helpers/shown-changed-files.js";
 import { ShownCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import CommitDetail from "./CommitDetail.svelte";
 
 function countsShown() {
@@ -15,7 +16,7 @@ function countsShown() {
 
 describe(CommitDetail, () => {
 	it("marks the open file in the file list", async () => {
-		await ShownCommitDetail.show({ selectedFile: "src/lib/utils.ts" });
+		await ShownCommitDetail.show({ selectedFile: pathKey("src/lib/utils.ts") });
 
 		expect(screen.getByRole("option", { selected: true })).toHaveAttribute(
 			"data-path",

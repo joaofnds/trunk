@@ -1,5 +1,10 @@
-import { buildTree, type DirectoryNode, type TreeNode } from "./build-tree.js";
-import { fileKey } from "./file-status.js";
+import {
+	buildTree,
+	collectFilePaths,
+	type DirectoryNode,
+	type TreeNode,
+} from "./build-tree.js";
+import { type FileKey, fileKey } from "./file-status.js";
 import {
 	type DirectoryExpansion,
 	describeExpansion,
@@ -52,6 +57,18 @@ export class FileListRows {
 		if (this.expansion === "empty") return false;
 
 		return expanded ? this.expansion !== "expanded" : this.#open.size > 0;
+	}
+
+	/** Where the list shows a file: its own row, or the folded directory that
+	 *  hides it. -1 when the list does not hold it. */
+	indexShowing(file: FileKey | null): number {
+		if (file === null) return -1;
+
+		return this.all.findIndex((row) => {
+			if (row.type === "file") return row.node.path === file;
+
+			return !row.expanded && collectFilePaths([row.node]).includes(file);
+		});
 	}
 
 	toggle(directory: DirectoryNode): void {

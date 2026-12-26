@@ -1,13 +1,27 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import TreeFileList from "../../components/files/TreeFileList.svelte";
+import { pathKey } from "../../lib/files/file-status.js";
 import { makeFile } from "./factories.js";
 
 type FileListProps = ComponentProps<typeof TreeFileList>;
 
+interface GivenProps extends Partial<Omit<FileListProps, "selectedPath">> {
+	readonly selectedPath?: string | null;
+}
+
+function fileListProps({ selectedPath, ...given }: GivenProps) {
+	if (selectedPath === undefined) return given;
+
+	return {
+		...given,
+		selectedPath: selectedPath === null ? null : pathKey(selectedPath),
+	};
+}
+
 export function showFileList(
 	paths: readonly string[],
-	props: Partial<FileListProps> = {},
+	props: GivenProps = {},
 	target?: HTMLElement,
 ) {
 	const asked: string[] = [];
@@ -26,14 +40,14 @@ export function showFileList(
 			onfilecontextmenu: (_, path) => asked.push(`menu ${path}`),
 			selectedPath: null,
 			commentTallies: new Map(),
-			...props,
+			...fileListProps(props),
 		},
 	});
 
 	return {
 		asked: asked as readonly string[],
 		container: view.container,
-		given: (next: Partial<FileListProps>) => view.rerender(next),
+		given: (next: GivenProps) => view.rerender(fileListProps(next)),
 	};
 }
 

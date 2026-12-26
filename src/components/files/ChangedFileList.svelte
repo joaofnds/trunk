@@ -26,7 +26,7 @@ let {
 }: {
 	files: readonly FileStatus[];
 	stat: DiffStat | null;
-	selectedFile: string | null;
+	selectedFile: FileKey | null;
 	onfileselect: (path: FileKey) => void;
 	treeViewEnabled: boolean;
 	ontreeviewtoggle: () => void;
