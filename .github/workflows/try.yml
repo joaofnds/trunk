@@ -11,7 +11,7 @@ on:
       runner:
         description: The machine to run it on
         type: choice
-        options: [windows-latest, ubuntu-22.04]
+        options: [windows-latest, ubuntu-22.04, macos-latest]
         required: true
       script:
         description: The bash script to run
