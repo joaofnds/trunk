@@ -39,10 +39,7 @@ fn diff_unstaged_respects_context_lines() {
     let result_5 = ctx.diff_unstaged_with_options("big.txt", &opts_5).unwrap();
     let lines_5: usize = result_5.hunks.iter().map(|h| h.lines.len()).sum();
 
-    assert!(
-        lines_5 > lines_1,
-        "context_lines=5 should produce more lines than context_lines=1: got {lines_5} vs {lines_1}"
-    );
+    assert_eq!((lines_1, lines_5), (4, 12));
 }
 
 #[test]
@@ -172,10 +169,7 @@ fn diff_unstaged_show_full_file_returns_all_lines() {
     let result = ctx.diff_unstaged_with_options("full.txt", &opts).unwrap();
     let total_lines: usize = result.hunks.iter().map(|h| h.lines.len()).sum();
 
-    assert!(
-        total_lines >= 50,
-        "show_full_file should return all lines, got {total_lines}"
-    );
+    assert_eq!(total_lines, 51);
 }
 
 #[test]
@@ -223,8 +217,5 @@ fn diff_commit_respects_context_lines() {
         .unwrap();
     let lines_5: usize = result_5.hunks.iter().map(|h| h.lines.len()).sum();
 
-    assert!(
-        lines_5 > lines_1,
-        "context_lines=5 should produce more lines than context_lines=1 for commit diff: got {lines_5} vs {lines_1}"
-    );
+    assert_eq!((lines_1, lines_5), (4, 12));
 }

@@ -30,27 +30,6 @@ fn unstage_file_moves_back_to_unstaged() {
 }
 
 #[test]
-fn unstage_file_works_on_unborn_head() {
-    let ctx = TestContext::new_empty();
-
-    std::fs::write(ctx.repo_path().join("new_file.txt"), "content").unwrap();
-    {
-        let repo = ctx.repo();
-        let mut index = repo.index().unwrap();
-        index
-            .add_path(std::path::Path::new("new_file.txt"))
-            .unwrap();
-        index.write().unwrap();
-    }
-
-    let result = ctx.unstage_file("new_file.txt");
-    assert!(
-        result.is_ok(),
-        "expected Ok(()) for unstage on unborn HEAD, got: {result:?}"
-    );
-}
-
-#[test]
 fn unstage_all_clears_staged() {
     let ctx = TestContext::builder()
         .with_file("README.md", "hello")

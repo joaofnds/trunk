@@ -1,14 +1,15 @@
 use trunk_git::error::Code;
 use trunk_git::status::Change;
+use trunk_lib::file_diff::DiffOrigin;
 
 use crate::common::context::TestContext;
 
 #[test]
-fn diff_commit_succeeds_for_head() {
+fn a_commits_diff_shows_the_line_it_replaced_and_the_line_it_wrote() {
     let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
+        .with_file("README.md", "hello\n")
         .with_commit("Initial commit")
-        .with_file("README.md", "modified")
+        .with_file("README.md", "modified\n")
         .with_commit("Second commit")
         .build();
 
@@ -16,8 +17,18 @@ fn diff_commit_succeeds_for_head() {
     let head_oid = repo.head().unwrap().target().unwrap().to_string();
     drop(repo);
 
-    let result = ctx.diff_commit_file(&head_oid, "README.md");
-    assert!(result.is_ok(), "expected Ok, got: {result:?}");
+    let diff = ctx.diff_commit_file(&head_oid, "README.md").unwrap();
+
+    let lines: Vec<(DiffOrigin, &str)> = diff
+        .hunks
+        .iter()
+        .flat_map(|hunk| &hunk.lines)
+        .map(|line| (line.origin, line.content.trim_end()))
+        .collect();
+    assert_eq!(
+        lines,
+        [(DiffOrigin::Delete, "hello"), (DiffOrigin::Add, "modified")]
+    );
 }
 
 #[test]

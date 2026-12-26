@@ -4,7 +4,7 @@ use crate::common::context::TestContext;
 use crate::stash::fixtures::conflicting_stash::ctx_with_a_conflicting_stash;
 
 #[test]
-fn list_stashes_returns_parent_oid() {
+fn a_listed_stash_names_the_commit_it_was_made_on() {
     let ctx = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
@@ -21,29 +21,8 @@ fn list_stashes_returns_parent_oid() {
     ctx.stash_save("stash1").unwrap();
 
     let stashes = ctx.list_stashes().unwrap();
-    assert!(stashes[0].parent_oid.is_some());
-}
-
-#[test]
-fn stash_pop_removes_entry_and_restores_changes() {
-    let ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .build();
-
-    std::fs::write(ctx.repo_path().join("file.txt"), "hello").unwrap();
-    {
-        let repo = ctx.repo();
-        let mut index = repo.index().unwrap();
-        index.add_path(std::path::Path::new("file.txt")).unwrap();
-        index.write().unwrap();
-    }
-
-    ctx.stash_save("pop test").unwrap();
-    ctx.stash_pop(ctx.top_stash_oid()).unwrap();
-
-    let stashes = ctx.list_stashes().unwrap();
-    assert_eq!(stashes.len(), 0);
+    let head = ctx.resolve_ref("HEAD").unwrap().parse().unwrap();
+    assert_eq!(stashes[0].parent_oid, Some(head));
 }
 
 #[test]

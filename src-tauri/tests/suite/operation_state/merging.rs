@@ -65,7 +65,7 @@ fn merge_abort_clears_merge_state() {
 }
 
 #[test]
-fn rebase_branch_with_no_conflicts_completes() {
+fn a_rebase_that_meets_no_conflict_puts_the_branch_on_top_of_the_other() {
     let ctx = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
@@ -79,9 +79,10 @@ fn rebase_branch_with_no_conflicts_completes() {
         .checkout("feature")
         .build();
 
-    let result = ctx.rebase_branch("main");
-    assert!(result.is_ok(), "rebase_branch should succeed: {result:?}");
+    ctx.rebase_branch("main").unwrap();
 
-    let info = ctx.get_operation_state();
-    assert_eq!(info.op_type, OperationType::None);
+    assert_eq!(ctx.get_operation_state().op_type, OperationType::None);
+    ctx.assert_head_at("feature");
+    ctx.assert_head_message("Feature commit");
+    assert_eq!(ctx.resolve_ref("HEAD~1"), ctx.resolve_ref("main"));
 }

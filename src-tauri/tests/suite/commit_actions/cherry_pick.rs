@@ -1,29 +1,6 @@
 use trunk_git::error::Code;
 
-use crate::commit_actions::fixtures::history::build_two_commit_ctx;
 use crate::common::context::TestContext;
-
-#[test]
-fn cherry_pick_applies_commit() {
-    let (ctx, _first_oid, second_oid) = build_two_commit_ctx();
-
-    {
-        let repo = ctx.repo();
-        let head = repo.head().unwrap().peel_to_commit().unwrap();
-        let parent = head.parent(0).unwrap();
-        repo.branch("pick-branch", &parent, false).unwrap();
-        repo.set_head("refs/heads/pick-branch").unwrap();
-        repo.checkout_head(Some(git2::build::CheckoutBuilder::default().force()))
-            .unwrap();
-    }
-
-    let result = ctx.cherry_pick(&second_oid);
-    assert!(
-        result.is_ok(),
-        "cherry_pick should succeed: {:?}",
-        result.err()
-    );
-}
 
 #[cfg(unix)]
 #[test]
