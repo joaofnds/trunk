@@ -377,3 +377,92 @@ mod aborting_one {
         assert!(!repository.repo().index().unwrap().has_conflicts());
     }
 }
+
+/// Git took the uncommitted change away, and was killed before it wrote the rebase down.
+fn killed_before_it_began() -> TestRepository {
+    let repository = TestRepository::builder()
+        .with_file("notes.txt", "notes")
+        .with_commit("Initial commit")
+        .with_branch("feature")
+        .with_file("main.txt", "main work")
+        .with_commit("Main commit")
+        .checkout("feature")
+        .with_file("feature.txt", "feature work")
+        .with_commit("Feature commit")
+        .build();
+    repository.set_config(&[("rebase.autoStash", "true")]);
+    repository.install_hook("pre-rebase", "kill -KILL $PPID");
+    repository.write("notes.txt", "uncommitted notes");
+    onto_main(&repository).unwrap_err();
+
+    repository
+}
+
+mod one_killed_before_it_began {
+    use super::*;
+    use crate::stash;
+    use crate::test_repo::keep_git_files;
+
+    #[test]
+    fn is_aborted_with_the_uncommitted_change_back_in_place() {
+        let repository = killed_before_it_began();
+
+        abort(&repository.repo(), on_path).unwrap();
+
+        assert!(!is_rebasing(&repository));
+        repository.assert_file_content("notes.txt", "uncommitted notes");
+        assert_eq!(stash::list(&mut repository.repo()).unwrap(), []);
+    }
+
+    #[test]
+    fn is_aborted_with_the_change_in_the_stash_list_when_a_newer_edit_is_in_its_place() {
+        let repository = killed_before_it_began();
+        repository.write("notes.txt", "newer notes");
+
+        let refused = abort(&repository.repo(), on_path).unwrap_err();
+
+        assert_eq!(refused.code, Code::RebaseError);
+        assert!(refused.message.contains("stash list"), "{refused:?}");
+        assert!(!is_rebasing(&repository));
+        repository.assert_file_content("notes.txt", "newer notes");
+        let kept = stash::list(&mut repository.repo()).unwrap();
+        repository.assert_stash_content(kept[0].oid, "notes.txt", "uncommitted notes");
+    }
+
+    #[test]
+    fn is_aborted_when_it_took_no_change_away() {
+        let repository = on_feature_diverged_on_one_file();
+        keep_git_files(
+            &repository.repo(),
+            &[("rebase-merge/head-name", "refs/heads/feature\n")],
+        );
+
+        abort(&repository.repo(), on_path).unwrap();
+
+        assert!(!is_rebasing(&repository));
+    }
+
+    /// Git's own skip empties the working tree before it finds that there is no commit to
+    /// skip.
+    #[test]
+    fn keeps_a_newer_edit_when_asked_to_skip() {
+        let repository = killed_before_it_began();
+        repository.write("feature.txt", "newer work");
+
+        let refused = skip(&repository.repo(), on_path).unwrap_err();
+
+        repository.assert_file_content("feature.txt", "newer work");
+        assert_eq!(refused.code, Code::RebaseError);
+        assert!(refused.message.contains("Abort"), "{refused:?}");
+    }
+
+    #[test]
+    fn has_nothing_to_continue() {
+        let repository = killed_before_it_began();
+
+        let refused = resume(&repository.repo(), None, on_path).unwrap_err();
+
+        assert_eq!(refused.code, Code::RebaseError);
+        assert!(refused.message.contains("Abort"), "{refused:?}");
+    }
+}

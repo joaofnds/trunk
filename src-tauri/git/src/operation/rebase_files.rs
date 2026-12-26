@@ -153,6 +153,30 @@ impl RebaseFiles {
         self.backend == Backend::Merge && !self.directory.join("done").exists()
     }
 
+    /// Whether git was killed before it wrote down where an abort goes back to, which leaves
+    /// a rebase that git's own abort, continue and skip all refuse to read.
+    #[must_use]
+    pub(crate) fn never_began(&self) -> bool {
+        self.backend == Backend::Merge && !self.directory.join("orig-head").exists()
+    }
+
+    /// The commit that holds the uncommitted changes git set aside.
+    ///
+    /// # Errors
+    ///
+    /// Returns `io_error` when the file will not read, and `invalid_oid` when it names no
+    /// commit.
+    pub(crate) fn autostash(&self) -> Result<Option<CommitId>, TrunkError> {
+        self.text("autostash")?.map(|held| held.parse()).transpose()
+    }
+
+    /// # Errors
+    ///
+    /// Returns `io_error` when the file will not go.
+    pub(crate) fn forget_autostash(&self) -> Result<(), TrunkError> {
+        Ok(std::fs::remove_file(self.directory.join("autostash"))?)
+    }
+
     /// The step it stopped at. Git copies each one into `done` as it takes it.
     fn last_step(&self) -> Result<Option<Step>, TrunkError> {
         let done = self.text("done")?;

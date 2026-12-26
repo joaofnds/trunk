@@ -236,6 +236,10 @@ the window then says where it is. Otherwise it is dropped. When the copy cannot 
 runs as git alone would run it, and the window says why. An edit made while the pull fetches is
 not in the copy.
 
+A pull stopped after git set the uncommitted changes aside and before its rebase began leaves a
+rebase that git's own abort, continue and skip cannot read. `src-tauri/git/src/operation/rebase.rs`
+ends that one itself on Abort and puts the changes back.
+
 ### The automatic fetch
 
 `src/lib/remote/autofetch.ts` decides when a repository is due and

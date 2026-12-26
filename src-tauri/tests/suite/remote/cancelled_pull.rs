@@ -50,3 +50,20 @@ fn pull_cancelled_after_git_took_its_autostash_keeps_the_copy() {
     let copy = pull_safety_copy_tree(&ctx).expect("the cancelled pull keeps the copy");
     assert_eq!(blob_at(&ctx, copy, "notes.txt"), "uncommitted notes");
 }
+
+#[cfg(unix)]
+#[test]
+fn aborting_what_a_cancelled_pull_left_puts_the_uncommitted_change_back() {
+    let ctx = diverged_on_file_txt("true");
+    write(&ctx, "notes.txt", "uncommitted notes");
+    let barrier = ScriptBarrier::new();
+    barrier.write_script(&ctx.repo_path().join(".git/hooks/pre-rebase"), "");
+    ctx.remote()
+        .pull_cancelled_once(Some(PullStrategy::Rebase), barrier.wait_started())
+        .unwrap_err();
+
+    ctx.rebase_abort().unwrap();
+
+    assert_eq!(ctx.operation_under_way(), None);
+    assert_eq!(read(&ctx, "notes.txt"), "uncommitted notes");
+}

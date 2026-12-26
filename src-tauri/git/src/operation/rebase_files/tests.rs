@@ -151,6 +151,15 @@ mod the_apply_backend {
         assert_eq!(rebase.message().unwrap().as_deref(), Some("add the parser"));
     }
 
+    /// `git am` leaves the same directory and never writes down where to go back to there.
+    #[test]
+    fn is_never_taken_for_a_rebase_that_never_began() {
+        let (_dir, repo) = fixture();
+        keep_git_files(&repo, &[("rebase-apply/next", "1\n")]);
+
+        assert!(!RebaseFiles::of(repo.path()).unwrap().never_began());
+    }
+
     #[test]
     fn has_no_todo_to_refuse() {
         let (_dir, repo) = fixture();

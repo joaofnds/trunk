@@ -35,6 +35,7 @@ pub fn resume(
     users_git: UsersGit,
 ) -> Result<Outcome, TrunkError> {
     write_gate::hold_for_git(repo, |repo| {
+        refuse_one_that_never_began(repo)?;
         if has_unmerged_paths(repo)? {
             return Err(TrunkError::new(
                 Code::UnresolvedConflicts,
@@ -59,7 +60,11 @@ pub fn resume(
 /// Returns `rebase_error` carrying git's own message when `users_git` will not run or the skip
 /// fails.
 pub fn skip(repo: &Repository, users_git: UsersGit) -> Result<Outcome, TrunkError> {
-    write_gate::hold_for_git(repo, |repo| resume_with(repo, "--skip", users_git))
+    write_gate::hold_for_git(repo, |repo| {
+        refuse_one_that_never_began(repo)?;
+
+        resume_with(repo, "--skip", users_git)
+    })
 }
 
 /// # Errors
@@ -68,11 +73,73 @@ pub fn skip(repo: &Repository, users_git: UsersGit) -> Result<Outcome, TrunkErro
 /// fails.
 pub fn abort(repo: &Repository, users_git: UsersGit) -> Result<(), TrunkError> {
     write_gate::hold_for_git(repo, |repo| {
+        if let Some(rebase) = one_that_never_began(repo) {
+            return end_one_that_never_began(repo, &rebase, users_git);
+        }
+
         run(
             users_git(repo).args(["rebase", "--abort"]),
             Code::RebaseError,
         )
     })
+}
+
+fn one_that_never_began(repo: &Repository) -> Option<RebaseFiles> {
+    RebaseFiles::of(repo.path()).filter(RebaseFiles::never_began)
+}
+
+/// Git's own skip empties the working tree before it finds that there is nothing to skip.
+fn refuse_one_that_never_began(repo: &Repository) -> Result<(), TrunkError> {
+    if one_that_never_began(repo).is_none() {
+        return Ok(());
+    }
+
+    Err(TrunkError::new(
+        Code::RebaseError,
+        "This rebase was cut off before it began. Abort it to end it and to get your \
+         uncommitted changes back.",
+    ))
+}
+
+/// Ends it as git does when a hook refuses a rebase, which is to put back the uncommitted
+/// changes it had set aside. HEAD has not moved.
+fn end_one_that_never_began(
+    repo: &Repository,
+    rebase: &RebaseFiles,
+    users_git: UsersGit,
+) -> Result<(), TrunkError> {
+    let Some(held) = rebase.autostash()? else {
+        return quit(repo, users_git);
+    };
+
+    let put_back = run(
+        users_git(repo).args(["stash", "apply", &held.to_string()]),
+        Code::RebaseError,
+    );
+    if put_back.is_ok() {
+        rebase.forget_autostash()?;
+    }
+
+    // Git puts a change it still holds in the stash list.
+    quit(repo, users_git)?;
+
+    put_back.map_err(|refused| {
+        TrunkError::new(
+            Code::RebaseError,
+            format!(
+                "The rebase has ended, but your uncommitted changes could not be put back \
+                 cleanly. They are in the stash list as \"autostash\".\n\n{}",
+                refused.message
+            ),
+        )
+    })
+}
+
+fn quit(repo: &Repository, users_git: UsersGit) -> Result<(), TrunkError> {
+    run(
+        users_git(repo).args(["rebase", "--quit"]),
+        Code::RebaseError,
+    )
 }
 
 /// Resumes the todo list with `git rebase <step>`.
