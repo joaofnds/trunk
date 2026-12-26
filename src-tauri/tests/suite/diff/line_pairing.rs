@@ -24,7 +24,7 @@ fn ambiguous_slider_lands_on_the_boundary_git_cli_picks() {
         .hunks
         .iter()
         .flat_map(|h| h.lines.iter())
-        .filter(|l| matches!(l.origin, trunk_lib::file_diff::DiffOrigin::Add))
+        .filter(|l| matches!(l.origin, trunk_git::diff::Origin::Add))
         .map(|l| l.content.trim_end_matches('\n'))
         .collect();
 
@@ -50,7 +50,7 @@ fn reflowed_paragraph_lines_carry_their_partner() {
     let pairings: Vec<_> = file.hunks[0]
         .lines
         .iter()
-        .filter(|l| !matches!(l.origin, trunk_lib::file_diff::DiffOrigin::Context))
+        .filter(|l| !matches!(l.origin, trunk_git::diff::Origin::Context))
         .map(|l| l.pairing)
         .collect();
 

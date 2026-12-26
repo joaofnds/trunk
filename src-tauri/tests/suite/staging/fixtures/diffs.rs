@@ -1,5 +1,6 @@
 use trunk_git::diff::DiffRequestOptions;
-use trunk_lib::file_diff::{DiffLine, DiffOrigin, FileDiff};
+use trunk_git::diff::Origin;
+use trunk_lib::file_diff::{DiffLine, FileDiff};
 
 pub(crate) fn ignore_whitespace() -> DiffRequestOptions {
     DiffRequestOptions {
@@ -13,7 +14,7 @@ pub(crate) fn changed_lines(diff: &FileDiff, hunk: usize) -> Vec<u32> {
         .lines
         .iter()
         .enumerate()
-        .filter(|(_, l)| matches!(l.origin, DiffOrigin::Add | DiffOrigin::Delete))
+        .filter(|(_, l)| matches!(l.origin, Origin::Add | Origin::Delete))
         .map(|(i, _)| u32::try_from(i).unwrap())
         .collect()
 }
@@ -31,10 +32,10 @@ pub(crate) fn lines_reading(diff: &FileDiff, wanted: &[&str]) -> Vec<u32> {
 
 fn as_in_a_patch(line: &DiffLine) -> String {
     let sign = match line.origin {
-        DiffOrigin::Add => '+',
-        DiffOrigin::Delete => '-',
-        DiffOrigin::Context => ' ',
-        DiffOrigin::NoNewline => '\\',
+        Origin::Add => '+',
+        Origin::Delete => '-',
+        Origin::Context => ' ',
+        Origin::NoNewline => '\\',
     };
 
     format!("{sign}{}", line.content.trim_end_matches('\n'))

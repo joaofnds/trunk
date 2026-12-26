@@ -1,7 +1,7 @@
 use trunk_git::diff::DiffRequestOptions;
+use trunk_git::diff::Origin;
 use trunk_git::status::Change;
 use trunk_lib::diff_stat::DiffStat;
-use trunk_lib::file_diff::DiffOrigin;
 
 use crate::common::context::TestContext;
 use crate::diff::fixtures::commits::{head_and_parent, head_oid};
@@ -39,10 +39,7 @@ fn compare_file_diff_direction_is_base_to_target() {
         .iter()
         .map(|line| (line.origin, line.content.as_str()))
         .collect();
-    assert_eq!(
-        lines,
-        [(DiffOrigin::Delete, "two\n"), (DiffOrigin::Add, "one\n")]
-    );
+    assert_eq!(lines, [(Origin::Delete, "two\n"), (Origin::Add, "one\n")]);
 }
 
 #[test]

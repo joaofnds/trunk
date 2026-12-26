@@ -1,7 +1,7 @@
 use std::fmt::Write as _;
 use trunk_git::diff::DiffRequestOptions;
+use trunk_git::diff::Origin;
 use trunk_git::status::{Change, ChangedFile};
-use trunk_lib::file_diff::DiffOrigin;
 
 use crate::common::context::TestContext;
 use crate::diff::fixtures::commits::{head_and_parent, head_oid};
@@ -108,7 +108,7 @@ fn renamed_file_diff_shows_only_the_changed_line() {
         .hunks
         .iter()
         .flat_map(|h| &h.lines)
-        .filter(|l| matches!(l.origin, DiffOrigin::Add | DiffOrigin::Delete))
+        .filter(|l| matches!(l.origin, Origin::Add | Origin::Delete))
         .map(|l| l.content.trim())
         .collect();
 
@@ -168,7 +168,7 @@ fn a_version_of_a_file_renamed_without_an_edit_shows_the_whole_file() {
     let lines: Vec<_> = version.hunks.iter().flat_map(|h| &h.lines).collect();
     assert_eq!(lines.len(), 20, "every line of the file the commit left");
     assert!(
-        lines.iter().all(|line| line.origin == DiffOrigin::Context),
+        lines.iter().all(|line| line.origin == Origin::Context),
         "the commit changed none of them"
     );
     assert_eq!(lines[19].content, "export const value20 = 20;\n");
@@ -276,7 +276,7 @@ fn comparing_a_renamed_file_diffs_only_the_changed_line() {
         .hunks
         .iter()
         .flat_map(|h| &h.lines)
-        .filter(|l| matches!(l.origin, DiffOrigin::Add | DiffOrigin::Delete))
+        .filter(|l| matches!(l.origin, Origin::Add | Origin::Delete))
         .count();
     assert_eq!(changed, 2, "one line replaced, so one delete and one add");
 }

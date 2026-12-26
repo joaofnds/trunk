@@ -3,7 +3,7 @@ use crate::word_spans::{FakeClock, WORD_DIFF_BUDGET, WordDiffBudget, WordSpan};
 
 fn del(content: &str) -> DiffLine {
     DiffLine {
-        origin: DiffOrigin::Delete,
+        origin: Origin::Delete,
         content: content.to_string(),
         old_lineno: Some(1),
         new_lineno: None,
@@ -14,7 +14,7 @@ fn del(content: &str) -> DiffLine {
 
 fn add(content: &str) -> DiffLine {
     DiffLine {
-        origin: DiffOrigin::Add,
+        origin: Origin::Add,
         content: content.to_string(),
         old_lineno: None,
         new_lineno: Some(1),
@@ -27,7 +27,7 @@ fn add(content: &str) -> DiffLine {
 /// line of the hunk between the delete and the add it annotates.
 fn eofnl() -> DiffLine {
     DiffLine {
-        origin: DiffOrigin::NoNewline,
+        origin: Origin::NoNewline,
         content: "\n\\ No newline at end of file\n".to_string(),
         old_lineno: None,
         new_lineno: None,

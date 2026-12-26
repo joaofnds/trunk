@@ -22,30 +22,9 @@ pub(crate) use current_file::CurrentSourceCache;
 pub use highlighting::enrich_file_diff;
 pub use working_tree::{staged_file, unstaged_diff_for_highlighting, unstaged_file};
 
-#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
-pub enum DiffOrigin {
-    Context,
-    Add,
-    Delete,
-    /// git's "\ No newline at end of file" marker annotates the line above it rather
-    /// than being a line of either side, so it carries no line numbers.
-    NoNewline,
-}
-
-impl From<Origin> for DiffOrigin {
-    fn from(origin: Origin) -> Self {
-        match origin {
-            Origin::Add => Self::Add,
-            Origin::Delete => Self::Delete,
-            Origin::NoNewline => Self::NoNewline,
-            Origin::Context => Self::Context,
-        }
-    }
-}
-
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub struct DiffLine {
-    pub origin: DiffOrigin,
+    pub origin: Origin,
     pub content: String,
     pub old_lineno: Option<u32>,
     pub new_lineno: Option<u32>,

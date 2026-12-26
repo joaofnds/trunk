@@ -1,8 +1,9 @@
-use trunk_lib::file_diff::{DiffLine, DiffOrigin};
+use trunk_git::diff::Origin;
+use trunk_lib::file_diff::DiffLine;
 
 use crate::diff::fixtures::edits::{assert_spans_cover, lines_of_edit};
 
-fn emphasized(lines: &[DiffLine]) -> Vec<(DiffOrigin, &str)> {
+fn emphasized(lines: &[DiffLine]) -> Vec<(Origin, &str)> {
     let mut words = Vec::new();
     for line in lines {
         for span in line.spans.iter().filter(|span| span.emphasized) {
@@ -19,7 +20,7 @@ fn a_changed_word_is_emphasized_on_both_sides() {
 
     assert_eq!(
         emphasized(&lines),
-        [(DiffOrigin::Delete, "world"), (DiffOrigin::Add, "mars")]
+        [(Origin::Delete, "world"), (Origin::Add, "mars")]
     );
 }
 
@@ -33,7 +34,7 @@ fn a_changed_word_leaves_the_lines_around_it_plain() {
 
     assert_eq!(
         emphasized(&lines),
-        [(DiffOrigin::Delete, "world"), (DiffOrigin::Add, "mars")]
+        [(Origin::Delete, "world"), (Origin::Add, "mars")]
     );
 }
 

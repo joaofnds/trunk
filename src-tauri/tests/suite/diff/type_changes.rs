@@ -1,8 +1,9 @@
 use git2::ObjectType;
+use trunk_git::diff::Origin;
 use trunk_git::object_id::ObjectId;
 use trunk_git::status::{Change, ChangedFile};
 use trunk_git::test_repo::{commit_files, head_commit, replace_with_a_link, stage_link};
-use trunk_lib::file_diff::{DiffOrigin, FileDiff};
+use trunk_lib::file_diff::FileDiff;
 
 use crate::common::context::TestContext;
 
@@ -21,11 +22,11 @@ fn commit_as_a_link(ctx: &TestContext) -> String {
     head_commit(&repo).to_string()
 }
 
-fn changed_lines(file: &FileDiff) -> Vec<(DiffOrigin, &str)> {
+fn changed_lines(file: &FileDiff) -> Vec<(Origin, &str)> {
     file.hunks
         .iter()
         .flat_map(|hunk| &hunk.lines)
-        .filter(|line| line.origin != DiffOrigin::NoNewline)
+        .filter(|line| line.origin != Origin::NoNewline)
         .map(|line| (line.origin, line.content.trim_end()))
         .collect()
 }
@@ -65,7 +66,7 @@ fn a_file_committed_as_a_link_shows_the_file_removed_then_the_link_added() {
     assert_eq!(file.status, Some(Change::Typechange));
     assert_eq!(
         changed_lines(&file),
-        [(DiffOrigin::Delete, "one"), (DiffOrigin::Add, "elsewhere")]
+        [(Origin::Delete, "one"), (Origin::Add, "elsewhere")]
     );
 }
 
@@ -97,6 +98,6 @@ fn a_file_replaced_by_a_link_shows_both_among_the_unstaged_changes() {
 
     assert_eq!(
         changed_lines(&file),
-        [(DiffOrigin::Delete, "one"), (DiffOrigin::Add, "elsewhere")]
+        [(Origin::Delete, "one"), (Origin::Add, "elsewhere")]
     );
 }

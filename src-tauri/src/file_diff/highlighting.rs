@@ -4,10 +4,11 @@ use std::collections::{BTreeSet, HashMap};
 use self::opening::Source;
 use super::side_content::SideContent;
 use super::word_diff::compute_word_spans_for_hunk;
-use super::{DiffHunk, DiffLine, DiffOrigin, FileDiff};
+use super::{DiffHunk, DiffLine, FileDiff};
 use crate::syntax::{FileName, SyntaxToken};
 use crate::word_spans::WordDiffBudget;
 use crate::{parallel, syntax};
+use trunk_git::diff::Origin;
 
 mod opening;
 
@@ -69,10 +70,10 @@ impl Sources<'_> {
     /// unavailable. One line that disagrees with its side's content gets no tokens.
     fn line_shown_by(&self, line: &DiffLine) -> Option<SourceLine> {
         match line.origin {
-            DiffOrigin::Add => line.new_lineno.map(SourceLine::New),
-            DiffOrigin::Context if self.new.is_some() => line.new_lineno.map(SourceLine::New),
-            DiffOrigin::Delete | DiffOrigin::Context => line.old_lineno.map(SourceLine::Old),
-            DiffOrigin::NoNewline => None,
+            Origin::Add => line.new_lineno.map(SourceLine::New),
+            Origin::Context if self.new.is_some() => line.new_lineno.map(SourceLine::New),
+            Origin::Delete | Origin::Context => line.old_lineno.map(SourceLine::Old),
+            Origin::NoNewline => None,
         }
     }
 

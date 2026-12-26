@@ -1,8 +1,9 @@
 use super::*;
-use crate::file_diff::{DiffOrigin, unstaged_file};
+use crate::file_diff::unstaged_file;
 use std::fs;
 use tempfile::TempDir;
 use trunk_git::diff::DiffRequestOptions;
+use trunk_git::diff::Origin;
 
 fn workdir_hunks(before: &str, after: &str) -> Vec<DiffHunk> {
     let dir = TempDir::new().unwrap();
@@ -22,7 +23,7 @@ fn workdir_hunks(before: &str, after: &str) -> Vec<DiffHunk> {
         .hunks
 }
 
-fn origins(hunks: &[DiffHunk]) -> Vec<&DiffOrigin> {
+fn origins(hunks: &[DiffHunk]) -> Vec<&Origin> {
     hunks
         .iter()
         .flat_map(|h| h.lines.iter())
@@ -37,10 +38,10 @@ fn the_no_newline_marker_reads_as_its_own_origin_not_as_context() {
     assert_eq!(
         origins(&hunks),
         vec![
-            &DiffOrigin::Context,
-            &DiffOrigin::Delete,
-            &DiffOrigin::NoNewline,
-            &DiffOrigin::Add,
+            &Origin::Context,
+            &Origin::Delete,
+            &Origin::NoNewline,
+            &Origin::Add,
         ],
         "the marker git prints between the two halves is not a line of either side"
     );
@@ -115,7 +116,7 @@ fn a_marker_after_a_context_line_reads_as_a_marker_too() {
 
     assert_eq!(
         origins(&hunks).last(),
-        Some(&&DiffOrigin::NoNewline),
+        Some(&&Origin::NoNewline),
         "a file that lacks its final newline on both sides still ends with the marker"
     );
 }

@@ -1,6 +1,6 @@
+use trunk_git::diff::Origin;
 use trunk_git::error::Code;
 use trunk_git::status::Change;
-use trunk_lib::file_diff::DiffOrigin;
 
 use crate::common::context::TestContext;
 
@@ -19,7 +19,7 @@ fn a_commits_diff_shows_the_line_it_replaced_and_the_line_it_wrote() {
 
     let diff = ctx.diff_commit_file(&head_oid, "README.md").unwrap();
 
-    let lines: Vec<(DiffOrigin, &str)> = diff
+    let lines: Vec<(Origin, &str)> = diff
         .hunks
         .iter()
         .flat_map(|hunk| &hunk.lines)
@@ -27,7 +27,7 @@ fn a_commits_diff_shows_the_line_it_replaced_and_the_line_it_wrote() {
         .collect();
     assert_eq!(
         lines,
-        [(DiffOrigin::Delete, "hello"), (DiffOrigin::Add, "modified")]
+        [(Origin::Delete, "hello"), (Origin::Add, "modified")]
     );
 }
 

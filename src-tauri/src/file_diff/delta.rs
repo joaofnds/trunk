@@ -167,7 +167,7 @@ pub(super) fn diff_line_of(line: Line) -> DiffLine {
     };
 
     DiffLine {
-        origin: line.origin.into(),
+        origin: line.origin,
         content,
         old_lineno: line.old_lineno,
         new_lineno: line.new_lineno,

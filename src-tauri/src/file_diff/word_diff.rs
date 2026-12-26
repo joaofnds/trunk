@@ -1,7 +1,8 @@
 use std::ops::Range;
 
-use super::{DiffLine, DiffOrigin};
+use super::DiffLine;
 use crate::word_spans::{self, HunkWordDiff, LinePairing, Replacement, WordDiffDeadline};
+use trunk_git::diff::Origin;
 
 /// The diff that marks the words also decides the pairing. Positional pairing
 /// emphasized nearly everything on reflowed prose and seated unrelated lines side by
@@ -15,14 +16,14 @@ pub(crate) fn compute_word_spans_for_hunk(
     let mut at = 0;
 
     while at < lines.len() {
-        let deleted = run_of(DiffOrigin::Delete, lines, at);
+        let deleted = run_of(Origin::Delete, lines, at);
         // The marker annotates the delete above it, so it sits between the two
         // runs of a replacement. Ending the run at it would strand both sides.
         let marker = lines
             .get(deleted.end)
-            .filter(|line| !deleted.is_empty() && line.origin == DiffOrigin::NoNewline);
+            .filter(|line| !deleted.is_empty() && line.origin == Origin::NoNewline);
         let added = run_of(
-            DiffOrigin::Add,
+            Origin::Add,
             lines,
             deleted.end + usize::from(marker.is_some()),
         );
@@ -39,7 +40,7 @@ pub(crate) fn compute_word_spans_for_hunk(
     result
 }
 
-fn run_of(origin: DiffOrigin, lines: &[DiffLine], start: usize) -> Range<usize> {
+fn run_of(origin: Origin, lines: &[DiffLine], start: usize) -> Range<usize> {
     let length = lines[start..]
         .iter()
         .take_while(|line| line.origin == origin)

@@ -1,6 +1,6 @@
+use trunk_git::diff::Origin;
 #[cfg(unix)]
 use trunk_git::error::Code;
-use trunk_lib::file_diff::DiffOrigin;
 
 use crate::staging::fixtures::files::{joined, two_rewrites};
 use crate::staging::fixtures::index::{staged_paths, staged_rows};
@@ -54,7 +54,7 @@ fn unstaging_selected_lines_of_a_staged_rename_leaves_one_file_staged() {
     let added = view.hunks[0]
         .lines
         .iter()
-        .position(|line| matches!(line.origin, DiffOrigin::Add))
+        .position(|line| matches!(line.origin, Origin::Add))
         .expect("the hunk holds the added line");
 
     ctx.unstage_lines(

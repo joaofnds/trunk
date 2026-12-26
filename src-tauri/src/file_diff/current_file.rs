@@ -4,9 +4,10 @@ use trunk_git::object_id::ObjectId;
 
 use super::highlighting::{MAX_SYNTAX_PARSE_LINES, enrich_file_diff};
 use super::side_content::SideContent;
-use super::{DiffHunk, DiffLine, DiffOrigin, FileDiff};
+use super::{DiffHunk, DiffLine, FileDiff};
 use crate::syntax;
 use crate::word_spans::LinePairing;
+use trunk_git::diff::Origin;
 
 pub(crate) use cache::CurrentSourceCache;
 
@@ -80,7 +81,7 @@ fn whole_file_hunk(text: &str) -> DiffHunk {
     let lines: Vec<DiffLine> = (1..)
         .zip(text.split_inclusive('\n'))
         .map(|(number, content)| DiffLine {
-            origin: DiffOrigin::Context,
+            origin: Origin::Context,
             content: content.to_string(),
             old_lineno: Some(number),
             new_lineno: Some(number),

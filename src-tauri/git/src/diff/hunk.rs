@@ -1,5 +1,8 @@
 use std::sync::Arc;
 
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 use crate::error::TrunkError;
 
 /// # Errors
@@ -33,11 +36,14 @@ pub fn hunks_of(patch: &git2::Patch<'_>) -> Result<Vec<Hunk>, TrunkError> {
     Ok(hunks)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
+#[ts(rename = "DiffOrigin")]
 pub enum Origin {
     Context,
     Add,
     Delete,
+    /// git's "\ No newline at end of file" marker annotates the line above it rather
+    /// than being a line of either side, so it carries no line numbers.
     NoNewline,
 }
 

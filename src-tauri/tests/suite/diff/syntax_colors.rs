@@ -1,5 +1,6 @@
 use trunk_git::diff::DiffRequestOptions;
-use trunk_lib::file_diff::{DiffLine, DiffOrigin};
+use trunk_git::diff::Origin;
+use trunk_lib::file_diff::DiffLine;
 
 use crate::common::context::TestContext;
 use crate::diff::fixtures::commits::head_oid;
@@ -123,7 +124,7 @@ fn an_untracked_file_is_highlighted_from_disk() {
 
     let lines = &diff.hunks[0].lines;
     assert_eq!(lines.len(), 1);
-    assert_eq!(lines[0].origin, DiffOrigin::Add);
+    assert_eq!(lines[0].origin, Origin::Add);
     assert!(has_syntax(&lines[0], "syn-keyword"), "{:?}", lines[0]);
 }
 

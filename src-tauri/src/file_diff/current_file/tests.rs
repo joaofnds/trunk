@@ -274,7 +274,7 @@ fn renders_every_line_of_an_unchanged_file_as_context() {
         fd.hunks[0]
             .lines
             .iter()
-            .all(|l| l.origin == DiffOrigin::Context),
+            .all(|l| l.origin == Origin::Context),
         "a file with no pending change has no added or deleted lines"
     );
 }

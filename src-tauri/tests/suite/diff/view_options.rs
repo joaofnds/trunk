@@ -73,7 +73,7 @@ fn diff_unstaged_ignores_whitespace_when_enabled() {
         .filter(|l| {
             matches!(
                 l.origin,
-                trunk_lib::file_diff::DiffOrigin::Add | trunk_lib::file_diff::DiffOrigin::Delete
+                trunk_git::diff::Origin::Add | trunk_git::diff::Origin::Delete
             )
         })
         .count();
@@ -110,7 +110,7 @@ fn diff_unstaged_ignores_indentation_whitespace() {
         .filter(|l| {
             matches!(
                 l.origin,
-                trunk_lib::file_diff::DiffOrigin::Add | trunk_lib::file_diff::DiffOrigin::Delete
+                trunk_git::diff::Origin::Add | trunk_git::diff::Origin::Delete
             )
         })
         .count();
@@ -130,7 +130,7 @@ fn diff_unstaged_ignores_indentation_whitespace() {
         .filter(|l| {
             matches!(
                 l.origin,
-                trunk_lib::file_diff::DiffOrigin::Add | trunk_lib::file_diff::DiffOrigin::Delete
+                trunk_git::diff::Origin::Add | trunk_git::diff::Origin::Delete
             )
         })
         .count();
