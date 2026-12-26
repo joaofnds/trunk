@@ -7,6 +7,7 @@ mod continuing_an_operation;
 mod fixtures;
 mod graph_reads;
 mod handlers;
+mod images;
 mod installations;
 mod repositories_not_open;
 mod update_preparation;

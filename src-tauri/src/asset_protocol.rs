@@ -17,10 +17,13 @@ pub fn serve_trunk_asset<R: Runtime>(
     app: &AppHandle<R>,
     uri: &str,
 ) -> Response<Cow<'static, [u8]>> {
-    let found = machines::asset(app, uri).map_or_else(|| asset::read(app, uri).ok(), Result::ok);
+    let read = machines::asset(app, uri).map_or_else(
+        || asset::read(app, uri).map_err(|error| error.message),
+        |there| there.map_err(|rejected| machines::said(&rejected)),
+    );
 
-    match found {
-        Some((bytes, mime)) => Response::builder()
+    match read {
+        Ok((bytes, mime)) => Response::builder()
             .status(StatusCode::OK)
             .header(CONTENT_TYPE, mime)
             // Custom-protocol responses don't inherit the app CSP: pin the declared
@@ -30,9 +33,14 @@ pub fn serve_trunk_asset<R: Runtime>(
             .header(CONTENT_SECURITY_POLICY, "script-src 'none'; sandbox")
             .body(Cow::Owned(bytes))
             .expect("building a byte-body response cannot fail"),
-        None => Response::builder()
-            .status(StatusCode::NOT_FOUND)
-            .body(Cow::Borrowed(&b""[..]))
-            .expect("building an empty response cannot fail"),
+        Err(why) => {
+            eprintln!("{uri} was not served: {why}");
+
+            Response::builder()
+                .status(StatusCode::NOT_FOUND)
+                .header(CONTENT_TYPE, "text/plain")
+                .body(Cow::Owned(why.into_bytes()))
+                .expect("building a byte-body response cannot fail")
+        }
     }
 }

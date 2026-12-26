@@ -7,7 +7,7 @@ const UNSAID: &str = "it failed without saying why";
 /// What a machine said when it rejected a question: the message of the error a
 /// command rejects with, which another machine's Trunk writes as JSON in a string, or
 /// the words of one that rejects with words alone.
-pub(super) fn said(rejected: &Value) -> String {
+pub(crate) fn said(rejected: &Value) -> String {
     match rejected {
         Value::Object(error) => message_of(error),
         Value::String(written) => match serde_json::from_str::<Value>(written) {
