@@ -93,7 +93,7 @@ const match = $derived(
 		data-row={row}
 		>{@render diffLineText(
 			line,
-			layout.given.preferences.showInvisibles,
+			layout.given.preferences.showInvisibles.value,
 			match,
 		)}</span
 	>

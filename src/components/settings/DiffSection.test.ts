@@ -13,8 +13,8 @@ describe("DiffSection", () => {
 	});
 
 	it("shows whether a chosen line names who last changed it", () => {
-		const preferences = DiffPreferences.defaults();
-		preferences.changeLineCredit(false);
+		const preferences = new DiffPreferences();
+		preferences.lineCredit.choose(false);
 
 		render(DiffSection, { props: { preferences } });
 
@@ -22,12 +22,12 @@ describe("DiffSection", () => {
 	});
 
 	it("turns the line credit off for every diff, and keeps it for the next launch", async () => {
-		const preferences = DiffPreferences.defaults();
+		const preferences = new DiffPreferences();
 		render(DiffSection, { props: { preferences } });
 
 		await fireEvent.click(screen.getByRole("switch", { name: LINE_CREDIT }));
 
-		expect(preferences.lineCredit).toBe(false);
+		expect(preferences.lineCredit.value).toBe(false);
 		await waitFor(() =>
 			expect(host.preferences.get("diff_line_credit")).toBe(false),
 		);

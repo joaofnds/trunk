@@ -68,9 +68,9 @@ const base: MergeBase = new MergeBase(file);
 const rows = new MergeRows({
 	sides: () => file.open?.sides,
 	conflicts: () => resolution.conflicts,
-	contextLines: () => diffPreferences.contextLines,
-	wordWrap: () => diffPreferences.wordWrap,
-	showInvisibles: () => diffPreferences.showInvisibles,
+	contextLines: () => diffPreferences.contextLines.value,
+	wordWrap: () => diffPreferences.wordWrap.value,
+	showInvisibles: () => diffPreferences.showInvisibles.value,
 });
 const panes: MergePanes = new MergePanes(getScheduler(), {
 	rows,
@@ -142,12 +142,12 @@ function openPathMenu(event: MouseEvent) {
 			{/if}
 		</Button>
 		<DiffTextControls
-			showInvisibles={diffPreferences.showInvisibles}
-			wordWrap={diffPreferences.wordWrap}
+			showInvisibles={diffPreferences.showInvisibles.value}
+			wordWrap={diffPreferences.wordWrap.value}
 			fixedPitch={rows.fixedPitch}
 			onshowinvisibleschange={(show) =>
-				diffPreferences.changeShowInvisibles(show)}
-			onwordwrapchange={(wrap) => diffPreferences.changeWordWrap(wrap)}
+				diffPreferences.showInvisibles.choose(show)}
+			onwordwrapchange={(wrap) => diffPreferences.wordWrap.choose(wrap)}
 		/>
 	</section>
 {/snippet}
@@ -206,7 +206,7 @@ function openPathMenu(event: MouseEvent) {
 		</div>
 	{:else}
 		{@const { path, sides } = file.shown}
-		{@const showInvisibles = diffPreferences.showInvisibles}
+		{@const showInvisibles = diffPreferences.showInvisibles.value}
 		{@render controls(path)}
 		<div class="merge-sources flex flex-1 min-h-0">
 			<MergeSourceSide
@@ -246,7 +246,7 @@ function openPathMenu(event: MouseEvent) {
 	<MergeBaseDialog
 		base={base.shown}
 		{filePath}
-		wordWrap={diffPreferences.wordWrap}
+		wordWrap={diffPreferences.wordWrap.value}
 		onclose={() => base.close()}
 	/>
 {/if}

@@ -57,7 +57,7 @@ function viewOf(visit: FileHistoryVisit, versions: FakeFileVersions) {
 			visit,
 			read: new VersionRead({ versions }),
 			repoPath: "/repo",
-			diffPreferences: DiffPreferences.defaults(),
+			diffPreferences: new DiffPreferences(),
 			contentMode: "full",
 			oncontentmodechange: () => {},
 			resumeAt: null,
@@ -115,7 +115,7 @@ describe("FileVersionView", () => {
 				visit,
 				read: new VersionRead({ versions }),
 				repoPath: "/repo",
-				diffPreferences: DiffPreferences.defaults(),
+				diffPreferences: new DiffPreferences(),
 				contentMode: "full",
 				oncontentmodechange: () => {},
 				resumeAt: null,
@@ -170,14 +170,14 @@ describe("FileVersionView", () => {
 			file: { ...table.file, path: RETRY.path },
 		});
 		const read = new VersionRead({ versions });
-		await read.read(RETRY, DiffPreferences.defaults().requestOptions("full"));
+		await read.read(RETRY, new DiffPreferences().requestOptions("full"));
 
 		render(FileVersionView, {
 			props: {
 				visit,
 				read,
 				repoPath: "/repo",
-				diffPreferences: DiffPreferences.defaults(),
+				diffPreferences: new DiffPreferences(),
 				contentMode: "full",
 				oncontentmodechange: () => {},
 				resumeAt: {

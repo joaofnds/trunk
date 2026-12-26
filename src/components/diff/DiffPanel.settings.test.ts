@@ -69,7 +69,7 @@ describe("DiffPanel settings shared between open diffs", () => {
 	])(
 		"shows %s turned on in one open diff in every other diff open at once",
 		async (toggle) => {
-			const diffPreferences = DiffPreferences.defaults();
+			const diffPreferences = new DiffPreferences();
 			const changed = renderSharing(diffPreferences);
 			const other = renderSharing(diffPreferences);
 
@@ -82,7 +82,7 @@ describe("DiffPanel settings shared between open diffs", () => {
 	);
 
 	it("shows the layout chosen in one open diff in every other diff open at once", async () => {
-		const diffPreferences = DiffPreferences.defaults();
+		const diffPreferences = new DiffPreferences();
 		const changed = renderSharing(diffPreferences);
 		const other = renderSharing(diffPreferences);
 
@@ -99,7 +99,7 @@ describe("DiffPanel settings shared between open diffs", () => {
 			whitespaceOnly: false,
 			changedLines: [],
 		});
-		const diffPreferences = DiffPreferences.defaults();
+		const diffPreferences = new DiffPreferences();
 		const changed = renderSharing(diffPreferences, "README.md");
 		const other = renderSharing(diffPreferences, "README.md");
 

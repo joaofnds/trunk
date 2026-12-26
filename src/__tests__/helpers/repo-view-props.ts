@@ -25,7 +25,7 @@ export function repoViewProps(
 		windowFocused: false,
 		windowReview: new WindowReview(),
 		contentMode: "hunk",
-		diffPreferences: DiffPreferences.defaults(),
+		diffPreferences: new DiffPreferences(),
 		treeView,
 		columnVisibility,
 		onready: ignore,

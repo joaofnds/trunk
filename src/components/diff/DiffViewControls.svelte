@@ -121,15 +121,15 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 			icon
 			size="sm"
 			variant="ghost"
-			title={preferences.layoutMode === "inline"
+			title={preferences.layoutMode.value === "inline"
 				? "Side-by-side view"
 				: "Inline view"}
 			onclick={() =>
 				onlayoutmodechange(
-					preferences.layoutMode === "inline" ? "split" : "inline",
+					preferences.layoutMode.value === "inline" ? "split" : "inline",
 				)}
 		>
-			{#if preferences.layoutMode === "inline"}
+			{#if preferences.layoutMode.value === "inline"}
 				<Columns2 size={14} />
 			{:else}
 				<Rows2 size={14} />

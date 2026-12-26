@@ -74,7 +74,7 @@ function modelOf(
 			comments: threads.all,
 			reviewFilter: threads.filter,
 			tabSize: TAB_SIZE,
-			invisibles: preferences.showInvisibles,
+			invisibles: preferences.showInvisibles.value,
 			composer: composer?.place ?? null,
 		});
 	});
@@ -89,7 +89,7 @@ function viewDeps(layout: DiffLayout, content: () => ContentMode) {
 
 	return {
 		model: () => layout.model,
-		wordWrap: () => given.preferences.wordWrap,
+		wordWrap: () => given.preferences.wordWrap.value,
 		composer: () => given.composer?.place ?? null,
 		list: () => layout.list,
 		startAt: () => given.startAt,

@@ -23,8 +23,8 @@ const LINE_CREDIT = "Show who changed the line you're on";
 		{#snippet control()}
 			<Switch
 				label={LINE_CREDIT}
-				checked={preferences.lineCredit}
-				onchange={(on) => preferences.changeLineCredit(on)}
+				checked={preferences.lineCredit.value}
+				onchange={(on) => preferences.lineCredit.choose(on)}
 			/>
 		{/snippet}
 	</SettingRow>

@@ -87,7 +87,7 @@ describe(MergeEditor, () => {
 		let preferences: DiffPreferences;
 
 		beforeEach(async () => {
-			preferences = DiffPreferences.defaults();
+			preferences = new DiffPreferences();
 			await host.open({ diffPreferences: preferences });
 			await typeOutput("[] local draft");
 			await press("Toggle word wrap");
@@ -101,8 +101,8 @@ describe(MergeEditor, () => {
 		});
 
 		it("changes the setting every diff shares", () => {
-			expect(preferences.wordWrap).toBe(true);
-			expect(preferences.showInvisibles).toBe(true);
+			expect(preferences.wordWrap.value).toBe(true);
+			expect(preferences.showInvisibles.value).toBe(true);
 		});
 	});
 

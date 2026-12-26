@@ -151,7 +151,7 @@ const pane = $derived(
 		failed: load.error !== null,
 		emptyCommit,
 		contentMode,
-		layoutMode: preferences.layoutMode,
+		layoutMode: preferences.layoutMode.value,
 		renderMode,
 	}),
 );
@@ -209,15 +209,15 @@ const inlineComposer = $derived(
 		{:else if pane === "rendered" && named}
 			<RenderedDiff
 				bind:this={renderedView}
-				layoutMode={preferences.layoutMode}
+				layoutMode={preferences.layoutMode.value}
 				selectedPath={named.path}
 				oldPath={named.old_path}
 				{sides}
 				{repoPath}
 				{contentMode}
-				contextLines={preferences.contextLines}
-				ignoreWhitespace={preferences.ignoreWhitespace}
-				wordWrap={preferences.wordWrap}
+				contextLines={preferences.contextLines.value}
+				ignoreWhitespace={preferences.ignoreWhitespace.value}
+				wordWrap={preferences.wordWrap.value}
 				{startAt}
 				{refreshToken}
 				composer={composer ? { ...composer, footer: composerFooter } : null}
@@ -246,8 +246,8 @@ const inlineComposer = $derived(
 		{:else if pane === "no-changes"}
 			<NoChanges
 				{file}
-				ignoreWhitespace={preferences.ignoreWhitespace}
-				onshowwhitespace={() => preferences.changeIgnoreWhitespace(false)}
+				ignoreWhitespace={preferences.ignoreWhitespace.value}
+				onshowwhitespace={() => preferences.ignoreWhitespace.choose(false)}
 				path={selectedPath}
 				{threads}
 				{repoPath}

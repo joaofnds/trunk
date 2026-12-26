@@ -4,13 +4,13 @@ import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { loadWith } from "../../__tests__/helpers/diff-load.js";
+import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { FakePerfSink } from "../../__tests__/helpers/fake-perf-sink.js";
 import {
 	restoreLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
-import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { disablePerf, enablePerf, flushPerf } from "../../lib/perf.js";
 import DiffPanel from "./DiffPanel.svelte";
@@ -41,16 +41,7 @@ describe("DiffPanel", () => {
 					keysActive: true,
 					contentMode: "hunk",
 					load: loadWith({}),
-					diffPreferences: new DiffPreferences({
-						layoutMode,
-						renderMode: "source",
-						contextLines: 3,
-						ignoreWhitespace: false,
-						showInvisibles: false,
-						wordWrap: false,
-						lineCredit: true,
-						blameDetections: {},
-					}),
+					diffPreferences: preferencesWith({ layoutMode }),
 					oncontentmodechange: () => {},
 					onclose: () => {},
 				},

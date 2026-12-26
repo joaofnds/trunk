@@ -180,7 +180,7 @@ const selection: LineSelection = new LineSelection({
 	readLoaded: () => void [shown.file, unfolded.context],
 	file: () => unfolded.file,
 	selects: (line) => actions.selects(line),
-	split: () => diffPreferences.layoutMode === "split",
+	split: () => diffPreferences.layoutMode.value === "split",
 	stretchComment: (place) => comments.stretchTo(place),
 	commenting: () => comments.mode === "diff",
 	leaveComment: () => comments.leave(),
@@ -202,7 +202,7 @@ const actions = new DiffSelectionActions({
 	comments,
 	kind: () => diffKind,
 	sides: () => shown.sides,
-	ignoreWhitespace: () => diffPreferences.ignoreWhitespace,
+	ignoreWhitespace: () => diffPreferences.ignoreWhitespace.value,
 	takesComments: () => takesComments && !isMerge,
 	onlinehistory: () => onlinehistory,
 });
@@ -270,12 +270,14 @@ const jump = new SourceJump({
 	file: () => unfolded.file,
 	nav: () => nav,
 	rendered: () =>
-		diffPreferences.renderMode === "rendered" &&
+		diffPreferences.renderMode.value === "rendered" &&
 		shown.path !== null &&
 		isMarkdownPath(shown.path),
 });
 const renderMode = $derived(
-	jump.showsSource || shown.byteEscaped ? "source" : diffPreferences.renderMode,
+	jump.showsSource || shown.byteEscaped
+		? "source"
+		: diffPreferences.renderMode.value,
 );
 
 const diffComposer = $derived<DiffComposer | null>(
@@ -397,13 +399,13 @@ function changeContentMode(mode: ContentMode) {
 
 function changeLayoutMode(mode: LayoutMode) {
 	clearSelection();
-	diffPreferences.changeLayoutMode(mode);
+	diffPreferences.layoutMode.choose(mode);
 }
 
 function changeRenderMode(mode: RenderMode) {
 	jump.end();
-	if (mode !== diffPreferences.renderMode) {
-		diffPreferences.changeRenderMode(mode);
+	if (mode !== diffPreferences.renderMode.value) {
+		diffPreferences.renderMode.choose(mode);
 	}
 }
 

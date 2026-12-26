@@ -185,7 +185,7 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 					{shown}
 					{diffKind}
 					takesComments={commentsOnFile}
-					ignoreWhitespace={preferences.ignoreWhitespace}
+					ignoreWhitespace={preferences.ignoreWhitespace.value}
 					{staging}
 					{onstaging}
 					oncomment={oncommentfile}

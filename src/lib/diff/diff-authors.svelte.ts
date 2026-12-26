@@ -64,9 +64,9 @@ export class DiffAuthors implements ShownAuthors {
 
 		return new LineCredit({
 			authors: this.#authors,
-			enabled: () => this.view.preferences().lineCredit,
+			enabled: () => this.view.preferences().lineCredit.value,
 			sides: () => this.view.sides(),
-			ignoreWhitespace: () => this.view.preferences().ignoreWhitespace,
+			ignoreWhitespace: () => this.view.preferences().ignoreWhitespace.value,
 			capacity: VERSIONS_KEPT,
 			leaveListsOut: () => this.#leaveListsOut(),
 		});
@@ -78,7 +78,7 @@ export class DiffAuthors implements ShownAuthors {
 		return new BlameColumn({
 			authors: this.#authors,
 			sides: () => this.view.sides(),
-			ignoreWhitespace: () => this.view.preferences().ignoreWhitespace,
+			ignoreWhitespace: () => this.view.preferences().ignoreWhitespace.value,
 		});
 	});
 
@@ -199,7 +199,7 @@ export class DiffAuthors implements ShownAuthors {
 	#readWhatDecides(): void {
 		void this.#detection;
 		void this.#ignoreLists;
-		void this.view.preferences().ignoreWhitespace;
+		void this.view.preferences().ignoreWhitespace.value;
 		void this.#localHead;
 		void this.#unstaged.last;
 	}

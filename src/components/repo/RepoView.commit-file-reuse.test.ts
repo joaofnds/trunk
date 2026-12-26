@@ -74,10 +74,10 @@ afterEach(() => {
 	restoreDomPolyfills();
 });
 
-let diffPreferences = DiffPreferences.defaults();
+let diffPreferences = new DiffPreferences();
 
 async function mountCommit() {
-	diffPreferences = DiffPreferences.defaults();
+	diffPreferences = new DiffPreferences();
 	const view = render(RepoView, {
 		props: repoViewProps({
 			diffPreferences,
@@ -222,7 +222,7 @@ describe("RepoView commit file reuse", () => {
 		await openFile("f.ts", "FIRST FULL");
 		const pending = host.holdNextReply("diff_commit_file");
 
-		diffPreferences.changeIgnoreWhitespace(true);
+		diffPreferences.ignoreWhitespace.choose(true);
 		await pending.entered;
 
 		expect(screen.getByText("FIRST FULL")).toBeTruthy();
@@ -234,7 +234,7 @@ describe("RepoView commit file reuse", () => {
 		await openFile("f.ts", "FIRST ORIGINAL");
 		await openFile("g.ts", "SECOND ORIGINAL");
 		host.seedResponse("diff_commit_file", file("g.ts", "SECOND FILTERED"));
-		diffPreferences.changeIgnoreWhitespace(true);
+		diffPreferences.ignoreWhitespace.choose(true);
 		await screen.findByText("SECOND FILTERED");
 
 		await openFile("f.ts", "FIRST FILTERED");

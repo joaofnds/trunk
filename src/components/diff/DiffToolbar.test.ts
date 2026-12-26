@@ -313,7 +313,7 @@ describe("DiffToolbar toggles", () => {
 		const whitespace = await moreToggle("Ignore whitespace changes");
 		whitespace.change(true);
 
-		expect(preferences.ignoreWhitespace).toBe(true);
+		expect(preferences.ignoreWhitespace.value).toBe(true);
 	});
 
 	it("offers no More menu where the diff shows no lines", () => {

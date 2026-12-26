@@ -3,50 +3,24 @@ import type {
 	DiffRequestOptions,
 	IgnoreLists,
 } from "../command-arguments.js";
-import type {
-	ContentMode,
-	LayoutMode,
-	RenderMode,
-} from "../files/diff-modes.js";
+import type { ContentMode, RenderMode } from "../files/diff-modes.js";
 import { PLAIN_DETECTION } from "../history/blame-options.js";
 import {
 	readBlameDetections,
 	saveBlameDetection,
 } from "../history/saved-blame-detections.js";
+import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
 import { preference } from "../settings/preferences.js";
 import { savedBoolean, savedOption } from "../settings/saved-values.js";
 import { showToast } from "../toast.svelte.js";
 import { layoutModePreference } from "./diff-mode-preferences.js";
 
-export interface DiffSettings {
-	readonly layoutMode: LayoutMode;
-	readonly renderMode: RenderMode;
-	readonly contextLines: number;
-	readonly ignoreWhitespace: boolean;
-	readonly showInvisibles: boolean;
-	readonly wordWrap: boolean;
-	readonly lineCredit: boolean;
-	readonly blameDetections: Readonly<Record<string, Detection>>;
-}
-
-const DEFAULT_SETTINGS: DiffSettings = {
-	layoutMode: "inline",
-	renderMode: "source",
-	contextLines: 3,
-	ignoreWhitespace: false,
-	showInvisibles: false,
-	wordWrap: false,
-	lineCredit: true,
-	blameDetections: {},
-};
-
+const NAME = "diff settings";
 const LINES_IN_A_FILE = 0xffff_ffff;
 
 const renderModePreference = preference(
 	"render_mode",
-	(saved) =>
-		savedOption<RenderMode>(saved, ["source", "rendered"]) ??
-		DEFAULT_SETTINGS.renderMode,
+	(saved) => savedOption<RenderMode>(saved, ["source", "rendered"]) ?? "source",
 );
 const contextLinesPreference = preference("diff_context_lines", (saved) =>
 	typeof saved === "number" &&
@@ -54,108 +28,54 @@ const contextLinesPreference = preference("diff_context_lines", (saved) =>
 	saved >= 0 &&
 	saved <= LINES_IN_A_FILE
 		? saved
-		: DEFAULT_SETTINGS.contextLines,
+		: 3,
 );
 const ignoreWhitespacePreference = preference(
 	"diff_ignore_whitespace",
-	(saved) => savedBoolean(saved, DEFAULT_SETTINGS.ignoreWhitespace),
+	(saved) => savedBoolean(saved, false),
 );
 const showInvisiblesPreference = preference("diff_show_invisibles", (saved) =>
-	savedBoolean(saved, DEFAULT_SETTINGS.showInvisibles),
+	savedBoolean(saved, false),
 );
 const wordWrapPreference = preference("diff_word_wrap", (saved) =>
-	savedBoolean(saved, DEFAULT_SETTINGS.wordWrap),
+	savedBoolean(saved, false),
 );
 const lineCreditPreference = preference("diff_line_credit", (saved) =>
-	savedBoolean(saved, DEFAULT_SETTINGS.lineCredit),
+	savedBoolean(saved, true),
 );
+
 export class DiffPreferences {
-	readonly contextLines: number;
-	#layoutMode = $state(DEFAULT_SETTINGS.layoutMode);
-	#renderMode = $state(DEFAULT_SETTINGS.renderMode);
-	#ignoreWhitespace = $state(DEFAULT_SETTINGS.ignoreWhitespace);
-	#showInvisibles = $state(DEFAULT_SETTINGS.showInvisibles);
-	#wordWrap = $state(DEFAULT_SETTINGS.wordWrap);
-	#lineCredit = $state(DEFAULT_SETTINGS.lineCredit);
-	#blameDetections = $state.raw(DEFAULT_SETTINGS.blameDetections);
+	readonly layoutMode = new LoadedPreference(layoutModePreference, NAME);
+	readonly renderMode = new LoadedPreference(renderModePreference, NAME);
+	readonly contextLines = new LoadedPreference(contextLinesPreference, NAME);
+	readonly ignoreWhitespace = new LoadedPreference(
+		ignoreWhitespacePreference,
+		NAME,
+	);
+	readonly showInvisibles = new LoadedPreference(
+		showInvisiblesPreference,
+		NAME,
+	);
+	readonly wordWrap = new LoadedPreference(wordWrapPreference, NAME);
+	readonly lineCredit = new LoadedPreference(lineCreditPreference, NAME);
+	#blameDetections = $state.raw<Readonly<Record<string, Detection>>>({});
 	#listsLeftOut = $state.raw<ReadonlySet<string>>(new Set());
 	#blameColumn = $state(false);
 
-	constructor(settings: DiffSettings) {
-		this.#layoutMode = settings.layoutMode;
-		this.#renderMode = settings.renderMode;
-		this.contextLines = settings.contextLines;
-		this.#ignoreWhitespace = settings.ignoreWhitespace;
-		this.#showInvisibles = settings.showInvisibles;
-		this.#wordWrap = settings.wordWrap;
-		this.#lineCredit = settings.lineCredit;
-		this.#blameDetections = settings.blameDetections;
-	}
-
-	static defaults(): DiffPreferences {
-		return new DiffPreferences(DEFAULT_SETTINGS);
-	}
-
 	static async load(): Promise<DiffPreferences> {
-		try {
-			const [
-				layoutMode,
-				renderMode,
-				contextLines,
-				ignoreWhitespace,
-				showInvisibles,
-				wordWrap,
-				lineCredit,
-				blameDetections,
-			] = await Promise.all([
-				layoutModePreference.read(),
-				renderModePreference.read(),
-				contextLinesPreference.read(),
-				ignoreWhitespacePreference.read(),
-				showInvisiblesPreference.read(),
-				wordWrapPreference.read(),
-				lineCreditPreference.read(),
-				readBlameDetections(),
-			]);
+		const preferences = new DiffPreferences();
+		await Promise.all([
+			preferences.layoutMode.load(),
+			preferences.renderMode.load(),
+			preferences.contextLines.load(),
+			preferences.ignoreWhitespace.load(),
+			preferences.showInvisibles.load(),
+			preferences.wordWrap.load(),
+			preferences.lineCredit.load(),
+			preferences.#loadBlameDetections(),
+		]);
 
-			return new DiffPreferences({
-				layoutMode,
-				renderMode,
-				contextLines,
-				ignoreWhitespace,
-				showInvisibles,
-				wordWrap,
-				lineCredit,
-				blameDetections,
-			});
-		} catch {
-			showToast("Could not load diff settings", "error");
-			return DiffPreferences.defaults();
-		}
-	}
-
-	get layoutMode(): LayoutMode {
-		return this.#layoutMode;
-	}
-
-	get renderMode(): RenderMode {
-		return this.#renderMode;
-	}
-
-	get ignoreWhitespace(): boolean {
-		return this.#ignoreWhitespace;
-	}
-
-	get showInvisibles(): boolean {
-		return this.#showInvisibles;
-	}
-
-	get wordWrap(): boolean {
-		return this.#wordWrap;
-	}
-
-	get lineCredit(): boolean {
-		return this.#lineCredit;
+		return preferences;
 	}
 
 	/** Whether diffs show who last changed each line. It starts off at every
@@ -177,40 +97,10 @@ export class DiffPreferences {
 
 	requestOptions(contentMode: ContentMode): DiffRequestOptions {
 		return {
-			contextLines: this.contextLines,
-			ignoreWhitespace: this.#ignoreWhitespace,
+			contextLines: this.contextLines.value,
+			ignoreWhitespace: this.ignoreWhitespace.value,
 			showFullFile: contentMode === "full",
 		};
-	}
-
-	changeLayoutMode(mode: LayoutMode): void {
-		this.#layoutMode = mode;
-		save(layoutModePreference.save(mode));
-	}
-
-	changeRenderMode(mode: RenderMode): void {
-		this.#renderMode = mode;
-		save(renderModePreference.save(mode));
-	}
-
-	changeIgnoreWhitespace(ignore: boolean): void {
-		this.#ignoreWhitespace = ignore;
-		save(ignoreWhitespacePreference.save(ignore));
-	}
-
-	changeShowInvisibles(show: boolean): void {
-		this.#showInvisibles = show;
-		save(showInvisiblesPreference.save(show));
-	}
-
-	changeWordWrap(wrap: boolean): void {
-		this.#wordWrap = wrap;
-		save(wordWrapPreference.save(wrap));
-	}
-
-	changeLineCredit(shown: boolean): void {
-		this.#lineCredit = shown;
-		save(lineCreditPreference.save(shown));
 	}
 
 	changeBlameColumn(shown: boolean): void {
@@ -222,14 +112,20 @@ export class DiffPreferences {
 			...this.#blameDetections,
 			[repoPath]: detection,
 		};
-		save(saveBlameDetection(repoPath, detection));
+		saveBlameDetection(repoPath, detection).catch(() =>
+			showToast(`Could not save ${NAME}`, "error"),
+		);
 	}
 
 	leaveIgnoreListsOut(repoPath: string): void {
 		this.#listsLeftOut = new Set([...this.#listsLeftOut, repoPath]);
 	}
-}
 
-function save(write: Promise<void>): void {
-	write.catch(() => showToast("Could not save diff settings", "error"));
+	async #loadBlameDetections(): Promise<void> {
+		try {
+			this.#blameDetections = await readBlameDetections();
+		} catch {
+			showToast(`Could not load ${NAME}`, "error");
+		}
+	}
 }

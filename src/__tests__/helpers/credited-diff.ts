@@ -41,7 +41,7 @@ export function creditedCommitProps(
 	overrides: Partial<DiffPanelProps> = {},
 ): DiffPanelProps {
 	return diffProps({
-		diffPreferences: DiffPreferences.defaults(),
+		diffPreferences: new DiffPreferences(),
 		commitDetail: nonMergeCommit,
 		diffKind: "commit",
 		repoPath: "/repo",

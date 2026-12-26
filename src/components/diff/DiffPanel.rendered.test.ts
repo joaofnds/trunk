@@ -386,7 +386,7 @@ describe("DiffPanel navigation of rendered changes", () => {
 		expect(
 			screen.getByRole("button", { name: "Collapse thread" }),
 		).toBeVisible();
-		expect(preferences.renderMode).toBe("rendered");
+		expect(preferences.renderMode.value).toBe("rendered");
 	});
 
 	it("shows a rendered block in the source at the first of its lines the hunks show", async () => {

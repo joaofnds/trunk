@@ -70,7 +70,7 @@ describe(viewToggles, () => {
 			.find((toggle) => toggle.text === text)
 			?.change(true);
 
-		expect(settings[setting]).toBe(true);
+		expect(settings[setting].value).toBe(true);
 	});
 });
 
@@ -85,7 +85,7 @@ describe(showDiffViewMenu, () => {
 
 		host.contextMenu.choose("Wrap lines");
 
-		expect(settings.wordWrap).toBe(false);
+		expect(settings.wordWrap.value).toBe(false);
 	});
 
 	it("offers no blame options where the diff cannot blame", async () => {

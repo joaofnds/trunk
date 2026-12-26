@@ -39,7 +39,7 @@ import { RepositoryReadHost } from "./repository-read-host.js";
 import { aTabState } from "./tab-state.js";
 
 export class RepoViewHost extends RepositoryReadHost {
-	readonly diffPreferences = DiffPreferences.defaults();
+	readonly diffPreferences = new DiffPreferences();
 	override install(): void {
 		super.install();
 		installDomPolyfills({ viewportHeight: 200 });

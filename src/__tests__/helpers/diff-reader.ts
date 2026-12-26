@@ -1,6 +1,5 @@
 import { fireEvent } from "@testing-library/svelte";
-import type { DiffSettings } from "../../lib/diff/diff-preferences.svelte.js";
-import { preferencesWith } from "./diff-preferences.js";
+import { type DiffSettings, preferencesWith } from "./diff-preferences.js";
 import type { DiffViewerProps } from "./diff-viewer.js";
 import { showDiffViewer } from "./diff-viewer.js";
 import { repliesShown } from "./replies-shown.js";

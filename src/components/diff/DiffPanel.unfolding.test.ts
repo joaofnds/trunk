@@ -52,8 +52,8 @@ describe("DiffPanel lines unfolded above a hunk", () => {
 		layout: "inline" | "split" = "inline",
 		source = file,
 	) {
-		const diffPreferences = DiffPreferences.defaults();
-		diffPreferences.changeLayoutMode(layout);
+		const diffPreferences = new DiffPreferences();
+		diffPreferences.layoutMode.choose(layout);
 		return render(DiffPanel, {
 			props: diffProps({
 				diffPreferences,

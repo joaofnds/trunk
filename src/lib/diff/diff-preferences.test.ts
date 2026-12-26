@@ -1,5 +1,6 @@
 import { setImmediate } from "node:timers/promises";
 import { beforeEach, describe, expect, it } from "vitest";
+import { settingsOf } from "../../__tests__/helpers/diff-preferences.js";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
 import type { Detection } from "../command-arguments.js";
 import { PLAIN_DETECTION } from "../history/blame-options.js";
@@ -14,7 +15,9 @@ beforeEach(() => {
 
 describe("DiffPreferences", () => {
 	it("starts from its defaults", async () => {
-		expect(await DiffPreferences.load()).toMatchObject({
+		const loaded = await DiffPreferences.load();
+
+		expect(settingsOf(loaded)).toEqual({
 			layoutMode: "inline",
 			renderMode: "source",
 			contextLines: 3,
@@ -27,21 +30,37 @@ describe("DiffPreferences", () => {
 
 	it("comes back as the user left it", async () => {
 		const before = await DiffPreferences.load();
-		before.changeLayoutMode("split");
-		before.changeRenderMode("rendered");
-		before.changeIgnoreWhitespace(true);
-		before.changeShowInvisibles(true);
-		before.changeWordWrap(true);
-		before.changeLineCredit(false);
+		before.layoutMode.choose("split");
+		before.renderMode.choose("rendered");
+		before.ignoreWhitespace.choose(true);
+		before.showInvisibles.choose(true);
+		before.wordWrap.choose(true);
+		before.lineCredit.choose(false);
 		await setImmediate();
 
-		expect(await DiffPreferences.load()).toMatchObject({
+		const relaunched = await DiffPreferences.load();
+
+		expect(settingsOf(relaunched)).toEqual({
 			layoutMode: "split",
 			renderMode: "rendered",
+			contextLines: 3,
 			ignoreWhitespace: true,
 			showInvisibles: true,
 			wordWrap: true,
 			lineCredit: false,
+		});
+	});
+
+	it("keeps every setting but the one it could not read", async () => {
+		preferences.saved.set("diff_word_wrap", true);
+		preferences.saved.set("diff_context_lines", 8);
+		preferences.failNextRead();
+
+		const loaded = await DiffPreferences.load();
+
+		expect(settingsOf(loaded)).toMatchObject({
+			wordWrap: true,
+			contextLines: 8,
 		});
 	});
 
@@ -52,19 +71,19 @@ describe("DiffPreferences", () => {
 
 			const loaded = await DiffPreferences.load();
 
-			expect(loaded.contextLines).toBe(3);
+			expect(loaded.contextLines.value).toBe(3);
 		},
 	);
 
 	describe("what blame looks past", () => {
 		it("is nothing in a repository the reader set none in", () => {
-			expect(DiffPreferences.defaults().blameDetection("/a")).toEqual(
+			expect(new DiffPreferences().blameDetection("/a")).toEqual(
 				PLAIN_DETECTION,
 			);
 		});
 
 		it("changes in the one repository it is set in", () => {
-			const settings = DiffPreferences.defaults();
+			const settings = new DiffPreferences();
 
 			settings.changeBlameDetection("/a", WITH_MOVES);
 
@@ -75,7 +94,7 @@ describe("DiffPreferences", () => {
 		});
 
 		it("holds at the next launch", async () => {
-			DiffPreferences.defaults().changeBlameDetection("/a", WITH_MOVES);
+			new DiffPreferences().changeBlameDetection("/a", WITH_MOVES);
 			await setImmediate();
 
 			const relaunched = await DiffPreferences.load();
@@ -84,7 +103,7 @@ describe("DiffPreferences", () => {
 		});
 
 		it("holds in every other repository when set after the settings could not be read", async () => {
-			DiffPreferences.defaults().changeBlameDetection("/b", WITH_MOVES);
+			new DiffPreferences().changeBlameDetection("/b", WITH_MOVES);
 			await setImmediate();
 			preferences.failNextRead();
 			const unread = await DiffPreferences.load();
@@ -102,11 +121,11 @@ describe("DiffPreferences", () => {
 
 	describe("ignore lists", () => {
 		it("apply until the reader leaves them out", () => {
-			expect(DiffPreferences.defaults().ignoreLists("/a")).toBe("applied");
+			expect(new DiffPreferences().ignoreLists("/a")).toBe("applied");
 		});
 
 		it("are left out of the one repository the reader leaves them out of", () => {
-			const settings = DiffPreferences.defaults();
+			const settings = new DiffPreferences();
 
 			settings.leaveIgnoreListsOut("/a");
 
@@ -117,7 +136,7 @@ describe("DiffPreferences", () => {
 		});
 
 		it("apply again at the next launch", async () => {
-			DiffPreferences.defaults().leaveIgnoreListsOut("/a");
+			new DiffPreferences().leaveIgnoreListsOut("/a");
 
 			const relaunched = await DiffPreferences.load();
 

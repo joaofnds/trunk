@@ -89,7 +89,7 @@ describe(DiffViewer, () => {
 
 				await press("Show whitespace changes");
 
-				expect(preferences.ignoreWhitespace).toBe(false);
+				expect(preferences.ignoreWhitespace.value).toBe(false);
 			});
 		});
 	});

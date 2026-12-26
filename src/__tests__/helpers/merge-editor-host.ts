@@ -49,7 +49,7 @@ export class MergeEditorHost extends RepositoryReadHost {
 			props: {
 				repoPath: "/repo",
 				filePath: "src/main.ts",
-				diffPreferences: DiffPreferences.defaults(),
+				diffPreferences: new DiffPreferences(),
 				keysActive: true,
 				unlistedDraft: false,
 				picks: this.picks,

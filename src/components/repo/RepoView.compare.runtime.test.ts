@@ -319,7 +319,7 @@ describe("RepoView comparisons", () => {
 			await host.openComparisonFile("one", "one original");
 			const pending = host.holdNextReply("diff_compare_file");
 
-			host.diffPreferences.changeIgnoreWhitespace(true);
+			host.diffPreferences.ignoreWhitespace.choose(true);
 			await pending.entered;
 
 			expect(screen.getByText("one original")).toBeVisible();

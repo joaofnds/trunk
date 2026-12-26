@@ -158,8 +158,8 @@ describe("DiffPanel blame of a commit", () => {
 	});
 
 	it("asks for the line with the diff's whitespace setting", async () => {
-		const preferences = DiffPreferences.defaults();
-		preferences.changeIgnoreWhitespace(true);
+		const preferences = new DiffPreferences();
+		preferences.ignoreWhitespace.choose(true);
 		renderCreditedCommit({ diffPreferences: preferences });
 
 		await fireEvent.click(screen.getByText("const x = 2;"));
@@ -263,8 +263,8 @@ describe("DiffPanel blame of a commit", () => {
 	});
 
 	it("shows the blame column with the line credit off", async () => {
-		const diffPreferences = DiffPreferences.defaults();
-		diffPreferences.changeLineCredit(false);
+		const diffPreferences = new DiffPreferences();
+		diffPreferences.lineCredit.choose(false);
 		renderCreditedCommit({ diffPreferences });
 
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
@@ -275,12 +275,12 @@ describe("DiffPanel blame of a commit", () => {
 	});
 
 	it("keeps the blame column open when the line credit is turned off", async () => {
-		const diffPreferences = DiffPreferences.defaults();
+		const diffPreferences = new DiffPreferences();
 		renderCreditedCommit({ diffPreferences });
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 		await screen.findAllByRole("button", { name: RUN });
 
-		diffPreferences.changeLineCredit(false);
+		diffPreferences.lineCredit.choose(false);
 		await tick();
 
 		expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(
@@ -441,7 +441,7 @@ describe("DiffPanel blame of a commit", () => {
 	});
 
 	it("opens and closes the blame column with another diff's", async () => {
-		const preferences = DiffPreferences.defaults();
+		const preferences = new DiffPreferences();
 		renderCreditedCommit({ diffPreferences: preferences });
 
 		preferences.changeBlameColumn(true);
@@ -455,7 +455,7 @@ describe("DiffPanel blame of a commit", () => {
 	});
 
 	it("reads the blame of a file once as it opens under a column left on", async () => {
-		const preferences = DiffPreferences.defaults();
+		const preferences = new DiffPreferences();
 		preferences.changeBlameColumn(true);
 
 		renderCreditedCommit({ diffPreferences: preferences });
@@ -472,8 +472,8 @@ describe("DiffPanel blame of a commit", () => {
 			host.answers("line_credits", (args) =>
 				creditsReply(args, authorAt(args.side)),
 			);
-			const diffPreferences = DiffPreferences.defaults();
-			diffPreferences.changeLayoutMode("split");
+			const diffPreferences = new DiffPreferences();
+			diffPreferences.layoutMode.choose("split");
 			renderCreditedCommit({ diffPreferences });
 			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 			await screen.findAllByRole("button", { name: ANY_RUN });
@@ -607,11 +607,11 @@ describe("DiffPanel blame of a commit", () => {
 	});
 
 	it("reads no line once the line credit is turned off", async () => {
-		const diffPreferences = DiffPreferences.defaults();
+		const diffPreferences = new DiffPreferences();
 		renderCreditedCommit({ diffPreferences });
 		const before = host.count("line_credits");
 
-		diffPreferences.changeLineCredit(false);
+		diffPreferences.lineCredit.choose(false);
 		await tick();
 		await fireEvent.click(screen.getByText("const x = 2;"));
 		await tick();

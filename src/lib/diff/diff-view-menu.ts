@@ -12,12 +12,7 @@ export interface ViewToggle {
 
 type ToggledSettings = Pick<
 	DiffPreferences,
-	| "wordWrap"
-	| "showInvisibles"
-	| "ignoreWhitespace"
-	| "changeWordWrap"
-	| "changeShowInvisibles"
-	| "changeIgnoreWhitespace"
+	"wordWrap" | "showInvisibles" | "ignoreWhitespace"
 >;
 
 interface ViewAbilities {
@@ -33,21 +28,21 @@ export function viewToggles(
 	return [
 		{
 			text: "Wrap lines",
-			checked: settings.wordWrap && wraps,
+			checked: settings.wordWrap.value && wraps,
 			enabled: wraps,
-			change: (on) => settings.changeWordWrap(on),
+			change: (on) => settings.wordWrap.choose(on),
 		},
 		{
 			text: "Show invisible characters",
-			checked: settings.showInvisibles,
+			checked: settings.showInvisibles.value,
 			enabled: drawsInvisibles,
-			change: (on) => settings.changeShowInvisibles(on),
+			change: (on) => settings.showInvisibles.choose(on),
 		},
 		{
 			text: "Ignore whitespace changes",
-			checked: settings.ignoreWhitespace,
+			checked: settings.ignoreWhitespace.value,
 			enabled: true,
-			change: (on) => settings.changeIgnoreWhitespace(on),
+			change: (on) => settings.ignoreWhitespace.choose(on),
 		},
 	];
 }

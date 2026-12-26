@@ -50,7 +50,7 @@ describe("a file's diff in the rebase preview", () => {
 		await new RebasePreview(host).openDiff();
 		const earlier = host.holdNextReply("diff_commit_file");
 		const newest = host.holdNextReply("diff_commit_file");
-		host.diffPreferences.changeIgnoreWhitespace(true);
+		host.diffPreferences.ignoreWhitespace.choose(true);
 		await earlier.entered;
 		await press("Show full file");
 		await newest.entered;
@@ -68,7 +68,7 @@ describe("a file's diff in the rebase preview", () => {
 		await new RebasePreview(host).openDiff();
 		const earlier = host.holdNextReply("diff_commit_file");
 		const newest = host.holdNextReply("diff_commit_file");
-		host.diffPreferences.changeIgnoreWhitespace(true);
+		host.diffPreferences.ignoreWhitespace.choose(true);
 		await earlier.entered;
 		await press("Show full file");
 		await newest.entered;
@@ -94,7 +94,7 @@ describe("a file's diff in the rebase preview", () => {
 		await screen.findByText("second file content");
 		const reads = host.count("diff_commit_file");
 
-		host.diffPreferences.changeIgnoreWhitespace(true);
+		host.diffPreferences.ignoreWhitespace.choose(true);
 
 		await waitFor(() =>
 			expect(
@@ -150,7 +150,7 @@ describe("a file's diff in the rebase preview", () => {
 		await new RebasePreview(host).openDiff();
 		const reload = host.holdNextReply("diff_commit_file");
 
-		host.diffPreferences.changeIgnoreWhitespace(true);
+		host.diffPreferences.ignoreWhitespace.choose(true);
 		await reload.entered;
 		await repliesShown();
 
