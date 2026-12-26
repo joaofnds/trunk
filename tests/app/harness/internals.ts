@@ -6,7 +6,13 @@ import type { InvokeRecord, SentCommand } from "./sent-command.js";
 
 declare global {
 	interface Window {
-		__TAURI_INTERNALS__?: Record<string, unknown>;
+		__TAURI_INTERNALS__?: {
+			readonly invoke: (
+				command: SentCommand,
+				args?: Readonly<Record<string, unknown>>,
+			) => Promise<unknown>;
+			readonly [rest: string]: unknown;
+		};
 	}
 }
 
@@ -172,8 +178,8 @@ export class TauriInternals {
 
 	private listen(args: Record<string, unknown>): Promise<number> {
 		const listener = {
-			event: args.event as string,
-			callbackId: args.handler as number,
+			event: String(args.event),
+			callbackId: Number(args.handler),
 		};
 		const registration = this.host.invoke<number>(LISTEN, args, (id) =>
 			this.listeners.set(id, listener),
@@ -282,14 +288,22 @@ export class TauriInternals {
 }
 
 function graphContent(value: unknown): string {
-	if (typeof value !== "object" || value === null) return "";
+	if (!isGraph(value)) return "";
 
-	const { commits, revision, checked } = value as Partial<GraphResponse>;
-	if (!Array.isArray(commits) || typeof revision !== "number") return "";
-
+	const { commits, revision, checked } = value;
 	const subjects = commits.map((commit) => commit.summary);
 
 	return ` ${JSON.stringify({ revision, checked, subjects })}`;
+}
+
+function isGraph(value: unknown): value is GraphResponse {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		"commits" in value &&
+		Array.isArray(value.commits) &&
+		"revision" in value
+	);
 }
 
 function refusal(error: unknown): string {

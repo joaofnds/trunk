@@ -2,9 +2,8 @@ import type { EventHandler } from "../harness/host-client.js";
 import type { HostChannel } from "../harness/internals.js";
 
 interface Unanswered {
-	readonly onReply: ((value: unknown) => void) | undefined;
-	readonly resolve: (value: unknown) => void;
-	readonly reject: (error: unknown) => void;
+	readonly answer: (value: unknown) => void;
+	readonly refuse: (error: unknown) => void;
 }
 
 /**
@@ -24,9 +23,12 @@ export class FakeHostChannel implements HostChannel {
 	): Promise<T> {
 		return new Promise<T>((resolve, reject) => {
 			this.unanswered.push({
-				onReply: onReply as ((value: unknown) => void) | undefined,
-				resolve: resolve as (value: unknown) => void,
-				reject,
+				answer: (value) => {
+					const answer = value as T;
+					onReply?.(answer);
+					resolve(answer);
+				},
+				refuse: reject,
 			});
 		});
 	}
@@ -39,15 +41,14 @@ export class FakeHostChannel implements HostChannel {
 		const request = this.unanswered.shift();
 		if (!request) throw new Error("no command is waiting for a reply");
 
-		request.onReply?.(value);
-		request.resolve(value);
+		request.answer(value);
 	}
 
 	fail(error: unknown): void {
 		const request = this.unanswered.shift();
 		if (!request) throw new Error("no command is waiting for a reply");
 
-		request.reject(error);
+		request.refuse(error);
 	}
 
 	push(event: string, payload: unknown): void {

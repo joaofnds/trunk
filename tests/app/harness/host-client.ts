@@ -80,11 +80,40 @@ interface HostOptions {
 	readonly accounts?: readonly string[] | undefined;
 }
 
+/** What the host answers each of its own verbs with. */
+interface Answers {
+	readonly seedRepo: string;
+	readonly emit: null;
+	readonly worktreeChange: null;
+	readonly watcherCount: number;
+	readonly asset: AssetResponse;
+	readonly prepareUpdate: string;
+	readonly connectGracePasses: number;
+	readonly connectDeadlinePasses: number;
+	readonly linkSilenceRunsOut: number;
+}
+
+type HostReply = { readonly id: number } & (
+	| { readonly ok: unknown }
+	/** The command refused, with what it gave as the reason. */
+	| { readonly err: unknown }
+	/** The host could not do what it was asked. */
+	| { readonly hostError: string }
+);
+
+type HostMessage =
+	| { readonly ready: true }
+	| {
+			readonly push: "event";
+			readonly event: string;
+			/** Written as JSON inside the message's own. */
+			readonly payload: string;
+	  }
+	| HostReply;
+
 interface Pending {
-	readonly resolve: (value: unknown) => void;
-	readonly reject: (reason: unknown) => void;
-	/** Runs on the reply line itself, ahead of any line read behind it. */
-	readonly onReply: ((value: unknown) => void) | undefined;
+	readonly answer: (value: unknown) => void;
+	readonly refuse: (reason: unknown) => void;
 	readonly label: string;
 	readonly startedAt: number;
 	readonly stallTimer: NodeJS.Timeout;
@@ -201,8 +230,8 @@ export class HostClient {
 		this.handlers.push(handler);
 	}
 
-	async seedRepo(spec: RepoSpec): Promise<string> {
-		return (await this.request({ verb: "seedRepo", spec })) as string;
+	seedRepo(spec: RepoSpec): Promise<string> {
+		return this.ask("seedRepo", { spec });
 	}
 
 	async invoke<T>(
@@ -216,10 +245,8 @@ export class HostClient {
 		this.entered.add(entry);
 		try {
 			if (isStarved(cmd)) await starve();
-			return (await this.request(
-				{ verb: "invoke", cmd, args },
-				onReply as ((value: unknown) => void) | undefined,
-			)) as T;
+
+			return await this.request({ verb: "invoke", cmd, args }, onReply);
 		} finally {
 			this.entered.delete(entry);
 		}
@@ -229,7 +256,7 @@ export class HostClient {
 		event: Name,
 		payload: HeardEvents[Name],
 	): Promise<void> {
-		await this.request({ verb: "emit", event, payload });
+		await this.ask("emit", { event, payload });
 	}
 
 	cli(
@@ -244,38 +271,38 @@ export class HostClient {
 	}
 
 	async worktreeChange(repo: string, paths: readonly string[]): Promise<void> {
-		await this.request({ verb: "worktreeChange", repo, paths });
+		await this.ask("worktreeChange", { repo, paths });
 	}
 
-	async watcherCount(): Promise<number> {
-		return (await this.request({ verb: "watcherCount" })) as number;
+	watcherCount(): Promise<number> {
+		return this.ask("watcherCount");
 	}
 
-	async asset(url: string): Promise<AssetResponse> {
-		return (await this.request({ verb: "asset", url })) as AssetResponse;
+	asset(url: string): Promise<AssetResponse> {
+		return this.ask("asset", { url });
 	}
 
-	async prepareUpdate(): Promise<string> {
-		return (await this.request({ verb: "prepareUpdate" })) as string;
+	prepareUpdate(): Promise<string> {
+		return this.ask("prepareUpdate");
 	}
 
 	/** Has every try at connecting the host is making now go on for longer than
 	 *  goes unsaid. Returns how many tries were told so, the ones over by now
 	 *  included, so none means no try was being made. */
-	async connectGracePasses(): Promise<number> {
-		return (await this.request({ verb: "connectGracePasses" })) as number;
+	connectGracePasses(): Promise<number> {
+		return this.ask("connectGracePasses");
 	}
 
 	/** Has the time a try at connecting may take run out for every try the host
 	 *  is making now, each of which goes on for longer than goes unsaid first.
 	 *  Returns how many tries began since this was last asked, the ones over by
 	 *  now included, so none means no try was being made. */
-	async connectDeadlinePasses(): Promise<number> {
-		return (await this.request({ verb: "connectDeadlinePasses" })) as number;
+	connectDeadlinePasses(): Promise<number> {
+		return this.ask("connectDeadlinePasses");
 	}
 
-	async linkSilenceRunsOut(): Promise<number> {
-		return (await this.request({ verb: "linkSilenceRunsOut" })) as number;
+	linkSilenceRunsOut(): Promise<number> {
+		return this.ask("linkSilenceRunsOut");
 	}
 
 	async inputEnds(): Promise<void> {
@@ -335,6 +362,13 @@ export class HostClient {
 		}
 	}
 
+	private ask<Verb extends keyof Answers>(
+		verb: Verb,
+		fields: Readonly<Record<string, unknown>> = {},
+	): Promise<Answers[Verb]> {
+		return this.request({ verb, ...fields });
+	}
+
 	/**
 	 * Unmounting the application destroys effects, and their `plugin:event|unlisten`
 	 * calls land in microtasks after `teardown` has moved on. A closing client has
@@ -342,11 +376,13 @@ export class HostClient {
 	 * down a pipe nobody is reading: a window that has closed answers nothing, and
 	 * an answer of `null` would reach code that reads it as the command's result.
 	 * A host that ended when nobody asked refuses each call with how it ended.
+	 *
+	 * `onReply` runs on the reply line itself, ahead of any line read behind it.
 	 */
-	private request(
+	private request<Answer>(
 		body: Record<string, unknown>,
-		onReply?: (value: unknown) => void,
-	): Promise<unknown> {
+		onReply?: (value: Answer) => void,
+	): Promise<Answer> {
 		if (this.closing) return new Promise(() => {});
 
 		if (this.exited) return Promise.reject(new Error(this.exited));
@@ -357,9 +393,13 @@ export class HostClient {
 		return new Promise((resolve, reject) => {
 			const stallTimer = this.sampler.watch(`request #${id} ${label}`);
 			this.pending.set(id, {
-				resolve,
-				reject,
-				onReply,
+				answer: (value) => {
+					// The host's side names the type, and nothing here checks it.
+					const answer = value as Answer;
+					onReply?.(answer);
+					resolve(answer);
+				},
+				refuse: reject,
 				label,
 				startedAt,
 				stallTimer,
@@ -394,7 +434,7 @@ export class HostClient {
 				const failure = new Error(this.exited);
 				for (const [, waiter] of this.pending) {
 					clearTimeout(waiter.stallTimer);
-					if (!this.closing) waiter.reject(failure);
+					if (!this.closing) waiter.refuse(failure);
 				}
 				this.pending.clear();
 				reject(failure);
@@ -405,36 +445,33 @@ export class HostClient {
 	}
 
 	/** Returns true for the `ready` line, which is what `spawn` waits on. */
-	private dispatch(message: Record<string, unknown>): boolean {
-		if (message.ready === true) return true;
+	private dispatch(message: HostMessage): boolean {
+		if ("ready" in message) return true;
 
-		if (message.push === "event") {
-			const payload = JSON.parse(message.payload as string) as unknown;
-			for (const handler of this.handlers) {
-				handler(message.event as string, payload);
-			}
-			return false;
-		}
+		if ("push" in message) this.hear(message.event, message.payload);
+		else this.settle(message);
+		return false;
+	}
 
-		const waiter = this.pending.get(message.id as number);
-		if (!waiter) return false;
+	private hear(event: string, written: string): void {
+		const payload: unknown = JSON.parse(written);
+		for (const handler of this.handlers) handler(event, payload);
+	}
 
-		this.pending.delete(message.id as number);
+	private settle(reply: HostReply): void {
+		const waiter = this.pending.get(reply.id);
+		if (!waiter) return;
+
+		this.pending.delete(reply.id);
 		clearTimeout(waiter.stallTimer);
 		this.sampler.answered(
-			`request #${message.id} ${waiter.label}`,
+			`request #${reply.id} ${waiter.label}`,
 			waiter.startedAt,
 		);
 
-		if ("hostError" in message) {
-			waiter.reject(new Error(message.hostError as string));
-		} else if ("err" in message) {
-			waiter.reject(message.err);
-		} else {
-			waiter.onReply?.(message.ok);
-			waiter.resolve(message.ok);
-		}
-		return false;
+		if ("hostError" in reply) waiter.refuse(new Error(reply.hostError));
+		else if ("err" in reply) waiter.refuse(reply.err);
+		else waiter.answer(reply.ok);
 	}
 
 	private async exitedWithin(ms: number): Promise<void> {

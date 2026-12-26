@@ -182,10 +182,16 @@ export class RepoDriver {
 	workingTreeFileIfPresent(relativePath: string): string | null {
 		try {
 			return this.workingTreeFile(relativePath);
-		} catch (e) {
-			if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
+		} catch (error) {
+			if (
+				error instanceof Error &&
+				"code" in error &&
+				error.code === "ENOENT"
+			) {
+				return null;
+			}
 
-			throw e;
+			throw error;
 		}
 	}
 

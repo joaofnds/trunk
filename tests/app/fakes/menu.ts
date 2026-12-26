@@ -43,6 +43,14 @@ interface WireEntry {
 	readonly items?: readonly WireEntry[];
 }
 
+interface NewMenu {
+	readonly options?: { readonly items?: readonly WireEntry[] };
+}
+
+interface Popup {
+	readonly at?: unknown;
+}
+
 /**
  * The native context menu, which never enters the DOM. Everything the menu API
  * reports is plugin state rather than JavaScript state, and `isEnabled()` is an
@@ -151,22 +159,21 @@ export class FakeMenu implements TauriFake {
 	}
 
 	answer(command: string, args: Record<string, unknown>): unknown {
-		if (command === "new") return this.create(onTheWire(args));
+		if (command === "new") return this.create(onTheWire<NewMenu>(args));
 
 		if (command === "popup") {
 			this.popups++;
 			this.showing = this.resources.get(Number(args.rid)) ?? NO_MENU;
-			this.place = onTheWire(args).at ?? null;
+			this.place = onTheWire<Popup>(args).at ?? null;
 			return null;
 		}
 
 		throw new UnknownFakeCommand(this.plugin, command);
 	}
 
-	private create(wire: Record<string, unknown>): [number, string] {
-		const options = (wire.options ?? {}) as { items?: readonly WireEntry[] };
+	private create({ options }: NewMenu): [number, string] {
 		const rid = this.nextRid++;
-		const entries = options.items ?? [];
+		const entries = options?.items ?? [];
 		this.resources.set(rid, {
 			items: menuItems(entries, `menu-${rid}`),
 			groups: menuGroups(entries),
@@ -216,8 +223,8 @@ function menuItems(entries: readonly WireEntry[], menu: string): MenuItem[] {
  * what turns it into the `__CHANNEL__:<id>` reference the plugin is written
  * against.
  */
-function onTheWire(args: Record<string, unknown>): Record<string, unknown> {
-	return JSON.parse(JSON.stringify(args)) as Record<string, unknown>;
+function onTheWire<Wire>(args: Record<string, unknown>): Wire {
+	return JSON.parse(JSON.stringify(args));
 }
 
 function channelId(handler: unknown): number | null {

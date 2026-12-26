@@ -25,7 +25,7 @@ export class FakeWebview implements TauriFake {
 			case "set_webview_zoom":
 				if (this.refusal !== null) throw new Error(this.refusal);
 
-				this.lastZoom = args.value as number;
+				this.lastZoom = Number(args.value);
 				return null;
 			default:
 				throw new UnknownFakeCommand(this.plugin, command);
