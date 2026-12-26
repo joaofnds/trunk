@@ -29,6 +29,10 @@ export function inlineReview(
 		const viewport = page.locator(`[data-pane="split"] ${DIFF_VIEWPORT}`);
 		await commentOnHunk(viewport, "Root comment", signal);
 		await sendReplies(app, path, replies);
+		const latest = replies.at(-1);
+		if (latest) {
+			await viewport.getByText(latest, { exact: true }).waitFor({ signal });
+		}
 
 		return new InlineReviewDriver(page, page.locator(DIFF_VIEWPORT), signal);
 	};
