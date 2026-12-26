@@ -20,6 +20,9 @@ const recovery = new PushRecovery(getScheduler(), {
 	changes: untrack(() => changes),
 });
 const shown = $derived(recovery.shown);
+
+const WORDS =
+	"min-w-0 flex-1 text-callout leading-normal text-text wrap-anywhere";
 </script>
 {#if shown}
 	<div
@@ -31,17 +34,17 @@ const shown = $derived(recovery.shown);
 			{#if shown.kind === "message"}
 				<span
 					data-testid="push-recovery-text"
-					class="min-w-0 flex-1 text-callout leading-normal text-text max-h-dropdown-max overflow-y-auto whitespace-pre-line wrap-anywhere"
+					class={[
+						WORDS,
+						"max-h-dropdown-max overflow-y-auto whitespace-pre-line",
+					]}
 					>{shown.text}</span
 				>
 				<div class="flex shrink-0 gap-1">
 					<Button size="sm" onclick={() => recovery.dismiss()}>Dismiss</Button>
 				</div>
 			{:else if shown.kind === "diverged"}
-				<span
-					data-testid="push-recovery-text"
-					class="min-w-0 flex-1 text-callout leading-normal text-text"
-				>
+				<span data-testid="push-recovery-text" class={WORDS}>
 					Push to <strong>{shown.remote}</strong> rejected because
 					<strong>{shown.branch}</strong>
 					has diverged from the remote.
@@ -69,10 +72,7 @@ const shown = $derived(recovery.shown);
 					>
 				</div>
 			{:else if shown.kind === "publish"}
-				<span
-					data-testid="push-recovery-text"
-					class="min-w-0 flex-1 text-callout leading-normal text-text"
-				>
+				<span data-testid="push-recovery-text" class={WORDS}>
 					<strong>{shown.branch}</strong> does not track a branch on
 					<strong>{shown.remote}</strong> yet.
 				</span>
@@ -92,10 +92,7 @@ const shown = $derived(recovery.shown);
 					>
 				</div>
 			{:else}
-				<span
-					data-testid="push-recovery-text"
-					class="min-w-0 flex-1 text-callout leading-normal text-text"
-				>
+				<span data-testid="push-recovery-text" class={WORDS}>
 					Force push to <strong>{shown.remote}</strong> refused because
 					<strong>{shown.branch}</strong>
 					has remote commits you haven&rsquo;t integrated. Pull to include them,
