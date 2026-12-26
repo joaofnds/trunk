@@ -49,8 +49,8 @@ const review: Review = {
 	created_at: 0,
 };
 const missing: CommentResolution[] = [
-	{ id: aThreadId("anchor"), resolvable: false, reason: "CommitGone" },
-	{ id: aThreadId("pin"), resolvable: false, reason: "ContentGone" },
+	{ id: aThreadId("anchor"), orphan_reason: "CommitGone" },
+	{ id: aThreadId("pin"), orphan_reason: "ContentGone" },
 ];
 const goneCommit = aSessionCommit({
 	oid: "anchor-oid",
@@ -74,7 +74,7 @@ beforeEach(() => {
 	});
 	host.seedResponse("resolve_threads", missing);
 	host.seedResponse("resolve_thread_refs", [
-		{ id: aThreadId("anchor"), resolvable: true, reason: null },
+		{ id: aThreadId("anchor"), orphan_reason: null },
 	]);
 });
 
@@ -248,8 +248,8 @@ describe("refs-only review refresh", () => {
 		await waitFor(() => expect(manager.revisionScope).toBe("refs"));
 		expect(host.count("resolve_thread_refs")).toBe(0);
 		full.release([
-			{ id: aThreadId("anchor"), resolvable: false, reason: "CommitGone" },
-			{ id: aThreadId("pin"), resolvable: true, reason: null },
+			{ id: aThreadId("anchor"), orphan_reason: "CommitGone" },
+			{ id: aThreadId("pin"), orphan_reason: null },
 		]);
 		await waitFor(() => expect(host.count("resolve_thread_refs")).toBe(1));
 		await waitFor(() => expect(screen.queryByText("Code gone")).toBeNull());

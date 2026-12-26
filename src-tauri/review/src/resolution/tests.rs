@@ -23,13 +23,11 @@ fn every_comment_is_answered_under_its_own_id() {
         [
             CommentResolution {
                 id: standing,
-                resolvable: true,
-                reason: None,
+                orphan_reason: None,
             },
             CommentResolution {
                 id: orphaned,
-                resolvable: false,
-                reason: Some(OrphanReason::CommitGone),
+                orphan_reason: Some(OrphanReason::CommitGone),
             },
         ]
     );

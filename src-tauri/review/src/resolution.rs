@@ -24,8 +24,7 @@ pub enum OrphanReason {
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct CommentResolution {
     pub id: ThreadId,
-    pub resolvable: bool,
-    pub reason: Option<OrphanReason>,
+    pub orphan_reason: Option<OrphanReason>,
 }
 
 /// # Errors
@@ -85,14 +84,9 @@ fn resolve_all(
 ) -> Vec<CommentResolution> {
     threads
         .into_iter()
-        .map(|(id, target)| {
-            let reason = classify(&target, repo).err();
-
-            CommentResolution {
-                id,
-                resolvable: reason.is_none(),
-                reason,
-            }
+        .map(|(id, target)| CommentResolution {
+            id,
+            orphan_reason: classify(&target, repo).err(),
         })
         .collect()
 }

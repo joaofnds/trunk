@@ -52,7 +52,7 @@ export class ThreadResolutions {
 
 	/** Why a thread's code cannot be opened, or null while it can. */
 	orphanReason(thread: Thread): string | null {
-		const reason = this.#byId.get(thread.id)?.reason ?? null;
+		const reason = this.#byId.get(thread.id)?.orphan_reason ?? null;
 
 		return reason === null ? null : REASONS[reason];
 	}

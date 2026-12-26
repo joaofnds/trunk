@@ -100,7 +100,7 @@ interface PanelReviews {
 			}
 		>
 	>;
-	readonly lost?: Readonly<Record<string, CommentResolution["reason"]>>;
+	readonly lost?: Readonly<Record<string, CommentResolution["orphan_reason"]>>;
 }
 
 type Props = Partial<ComponentProps<typeof ReviewPanel>>;
@@ -207,7 +207,7 @@ export class ReviewPanelHost extends RepositoryReadHost {
 
 export function resolutionOf(
 	id: string,
-	reason: CommentResolution["reason"],
+	orphanReason: CommentResolution["orphan_reason"],
 ): CommentResolution {
-	return { id: aThreadId(id), resolvable: reason === null, reason };
+	return { id: aThreadId(id), orphan_reason: orphanReason };
 }

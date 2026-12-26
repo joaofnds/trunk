@@ -55,7 +55,7 @@ impl FileHistory {
         let comment = (ThreadId::from("t1"), target);
         let [resolution] = resolve_all([comment], &self.repo()).try_into().unwrap();
 
-        resolution.reason
+        resolution.orphan_reason
     }
 
     /// Prunes the file or the folder at `path`, which its commit still names.

@@ -30,7 +30,7 @@ export type Channel = "human" | "agent";
 
 export type CommandError = { readonly code: ErrorCode, readonly message: string, readonly pull_safety_copy?: CopyAfterPull, readonly working_revision?: string, };
 
-export type CommentResolution = { readonly id: ThreadId, readonly resolvable: boolean, readonly reason: OrphanReason | null, };
+export type CommentResolution = { readonly id: ThreadId, readonly orphan_reason: OrphanReason | null, };
 
 export type CommitDetail = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly body: string | null, readonly message: string, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly committer_name: string, readonly committer_email: string, readonly committer_timestamp: number, readonly parent_oids: ReadonlyArray<CommitId>, readonly is_stash: boolean, };
 

@@ -37,10 +37,7 @@ fn a_pinned_block_still_in_the_file_resolves() {
 
     let resolved = resolve_all([a_thread_pinned_to("a.txt", "two")], &repo);
 
-    assert!(
-        resolved[0].resolvable,
-        "a current-file thread whose block is still there is not an orphan",
-    );
+    assert_eq!(resolved[0].orphan_reason, None);
 }
 
 #[test]
@@ -49,7 +46,7 @@ fn a_pinned_block_in_a_nested_file_resolves() {
 
     let resolved = resolve_all([a_thread_pinned_to("nested/a.txt", "two")], &repo);
 
-    assert!(resolved[0].resolvable);
+    assert_eq!(resolved[0].orphan_reason, None);
 }
 
 #[test]
@@ -58,7 +55,7 @@ fn a_pinned_block_gone_from_the_file_reports_content_gone() {
 
     let resolved = resolve_all([a_thread_pinned_to("a.txt", "two")], &repo);
 
-    assert_eq!(resolved[0].reason, Some(OrphanReason::ContentGone));
+    assert_eq!(resolved[0].orphan_reason, Some(OrphanReason::ContentGone));
 }
 
 #[test]
@@ -70,7 +67,7 @@ fn a_whole_file_pin_on_an_edited_file_resolves() {
         &repo,
     );
 
-    assert!(resolved[0].resolvable);
+    assert_eq!(resolved[0].orphan_reason, None);
 }
 
 #[test]
@@ -79,7 +76,7 @@ fn a_whole_file_pin_naming_a_file_that_is_gone_reports_file_gone() {
 
     let resolved = resolve_all([a_thread_about_the_whole_of("absent.txt", "one\n")], &repo);
 
-    assert_eq!(resolved[0].reason, Some(OrphanReason::FileGone));
+    assert_eq!(resolved[0].orphan_reason, Some(OrphanReason::FileGone));
 }
 
 #[test]
@@ -88,7 +85,7 @@ fn a_pin_naming_a_file_that_is_gone_reports_file_gone() {
 
     let resolved = resolve_all([a_thread_pinned_to("absent.txt", "two")], &repo);
 
-    assert_eq!(resolved[0].reason, Some(OrphanReason::FileGone));
+    assert_eq!(resolved[0].orphan_reason, Some(OrphanReason::FileGone));
 }
 
 /// The current-file view shows a file with a NUL in its first 8000 bytes as
@@ -99,7 +96,7 @@ fn a_pin_in_a_file_that_turned_binary_reports_file_gone() {
 
     let resolved = resolve_all([a_thread_pinned_to("a.txt", "two")], &repo);
 
-    assert_eq!(resolved[0].reason, Some(OrphanReason::FileGone));
+    assert_eq!(resolved[0].orphan_reason, Some(OrphanReason::FileGone));
 }
 
 #[test]
@@ -113,7 +110,7 @@ fn a_pin_in_a_file_that_will_not_read_reports_unreadable() {
 
     let resolved = resolve_all([a_thread_pinned_to("a.txt", "two")], &repo);
 
-    assert_eq!(resolved[0].reason, Some(OrphanReason::Unreadable));
+    assert_eq!(resolved[0].orphan_reason, Some(OrphanReason::Unreadable));
 }
 
 #[test]
@@ -122,7 +119,7 @@ fn a_pin_naming_what_is_now_a_folder_reports_file_gone() {
 
     let resolved = resolve_all([a_thread_pinned_to("a", "two")], &repo);
 
-    assert_eq!(resolved[0].reason, Some(OrphanReason::FileGone));
+    assert_eq!(resolved[0].orphan_reason, Some(OrphanReason::FileGone));
 }
 
 #[test]
@@ -132,7 +129,7 @@ fn a_pin_naming_a_worktree_symlink_reports_file_gone() {
 
     let resolved = resolve_all([a_thread_pinned_to("link.txt", "PINNED_BLOCK")], &repo);
 
-    assert_eq!(resolved[0].reason, Some(OrphanReason::FileGone));
+    assert_eq!(resolved[0].orphan_reason, Some(OrphanReason::FileGone));
 }
 
 #[test]
@@ -145,5 +142,5 @@ fn a_pin_below_a_symlinked_parent_reports_file_gone() {
 
     let resolved = resolve_all([a_thread_pinned_to("alias/private", "PINNED_BLOCK")], &repo);
 
-    assert_eq!(resolved[0].reason, Some(OrphanReason::FileGone));
+    assert_eq!(resolved[0].orphan_reason, Some(OrphanReason::FileGone));
 }

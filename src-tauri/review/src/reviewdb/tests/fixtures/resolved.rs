@@ -7,10 +7,7 @@ impl ReviewRepo {
         resolution::of_commit_threads(&self.store, &self.canonical, None)
             .unwrap()
             .into_iter()
-            .map(|comment| {
-                assert_eq!(comment.resolvable, comment.reason.is_none());
-                comment.reason.map_or(Ok(()), Err)
-            })
+            .map(|comment| comment.orphan_reason.map_or(Ok(()), Err))
             .collect()
     }
 }
