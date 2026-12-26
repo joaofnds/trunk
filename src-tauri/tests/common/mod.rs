@@ -5,13 +5,7 @@ pub(crate) mod context;
 pub(crate) mod deadlines;
 pub(crate) mod drivers;
 #[cfg(unix)]
-pub(crate) mod fifo;
-#[cfg(unix)]
-pub(crate) mod hooks;
-#[cfg(unix)]
 pub(crate) mod process;
-#[cfg(unix)]
-pub(crate) mod program;
 pub(crate) mod rendered_threads;
 pub(crate) mod review_comments;
 pub(crate) mod review_writer;
@@ -19,4 +13,3 @@ pub(crate) mod review_writer;
 pub(crate) mod serve;
 pub(crate) mod snapshots;
 pub(crate) mod submodules;
-pub(crate) mod waiting;

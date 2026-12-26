@@ -1,7 +1,7 @@
 use std::io::Write;
 use std::sync::{Arc, Condvar, Mutex};
 
-use crate::common::waiting::DEADLINE;
+use trunk_git::test_repo::DEADLINE;
 
 pub(crate) struct Link(Arc<Carrying>);
 

@@ -1,17 +1,13 @@
-use serde_json::Value;
-use serde_json::json;
-use trunk_git::test_repo::RemoteCommit;
+use serde_json::{Value, json};
+use trunk_git::test_repo::{RecordingMergeDriver, RemoteCommit};
 use trunk_lib::commands::registry;
 use trunk_lib::repo_changed::RepoChanged;
 
 use crate::common::context::TestContext;
-use crate::common::hooks::RecordingMergeDriver;
 use crate::common::serve::answer::Answer;
-use crate::serve::fixtures::answers::refused;
-use crate::serve::fixtures::answers::strings;
+use crate::serve::fixtures::answers::{refused, strings};
 use crate::serve::fixtures::held_commit::hold_a_commit;
-use crate::serve::fixtures::server::harness;
-use crate::serve::fixtures::server::repository;
+use crate::serve::fixtures::server::{harness, repository};
 
 fn diverged_from_origin() -> TestContext {
     TestContext::builder()

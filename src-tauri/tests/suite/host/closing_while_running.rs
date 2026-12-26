@@ -41,7 +41,7 @@ fn closed_while_running(
     hook: &str,
     close: &str,
 ) -> Result<Value, Value> {
-    let hook = crate::common::hooks::PausedHook::install(ctx, hook);
+    let hook = trunk_git::test_repo::PausedHook::install(ctx, hook);
     let host = boot(WatcherState::disabled());
     let caller = host.caller();
     invoke(caller, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");

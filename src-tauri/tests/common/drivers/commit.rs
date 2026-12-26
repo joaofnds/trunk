@@ -1,9 +1,9 @@
-use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
 use trunk_git::repository::user_name;
-use trunk_git::test_repo::by;
 use trunk_lib::commands::commit::HeadCommitMessage;
 use trunk_lib::operation::commit::{self, AmendMessage, NewMessage};
+
+use crate::common::context::TestContext;
 
 impl TestContext {
     pub(crate) fn create_commit(
@@ -51,21 +51,4 @@ fn message(subject: &str, body: Option<&str>) -> NewMessage {
         subject: subject.to_owned(),
         body: body.map(str::to_owned),
     }
-}
-
-pub(crate) fn commit_what_is_staged(repo: &git2::Repository) {
-    let tree = repo
-        .find_tree(repo.index().unwrap().write_tree().unwrap())
-        .unwrap();
-    let parent = repo.head().unwrap().peel_to_commit().unwrap();
-    let writer = by("Leo", 100);
-    repo.commit(
-        Some("HEAD"),
-        &writer,
-        &writer,
-        "Committed meanwhile",
-        &tree,
-        &[&parent],
-    )
-    .unwrap();
 }

@@ -5,9 +5,9 @@ use trunk_lib::watcher::WatcherState;
 
 use crate::common::application::{announced_changes, invoke};
 use crate::common::context::TestContext;
-use crate::common::hooks::PausedHook;
 use crate::host::fixtures::application::boot;
 use crate::host::fixtures::repositories::diverged_on_one_line;
+use trunk_git::test_repo::PausedHook;
 
 fn with_a_staged_file() -> TestContext {
     let ctx = TestContext::builder()

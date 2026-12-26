@@ -1,4 +1,5 @@
 use std::sync::mpsc;
+
 use trunk_git::error::Code;
 
 use crate::remote::fixtures::divergence::{pushed, upstream_changes_file_txt};
@@ -8,10 +9,10 @@ use crate::remote::fixtures::script_barrier::ScriptBarrier;
 
 #[test]
 fn pull_waiting_for_the_other_writer_leaves_only_its_file_staged() {
-    let mut ctx = pushed("true");
+    let ctx = pushed("true");
     upstream_changes_file_txt(&ctx);
 
-    ctx.act_while_another_writer_stages("a.txt", |ctx| ctx.remote().pull(None))
+    ctx.act_while_another_writer_stages("a.txt", || ctx.remote().pull(None))
         .expect("pull failed");
 
     assert_eq!(read(&ctx, "file.txt"), "remote content");

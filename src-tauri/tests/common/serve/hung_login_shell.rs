@@ -3,10 +3,9 @@ use std::fs::File;
 use std::io::Read;
 use std::path::PathBuf;
 
-use crate::common::fifo::make_fifo;
+use trunk_git::test_repo::{before_the_deadline, make_fifo, write_program};
+
 use crate::common::process::{end, signal_group};
-use crate::common::program::write_program;
-use crate::common::waiting::before_the_deadline;
 
 pub(crate) struct HungLoginShell {
     files: tempfile::TempDir,

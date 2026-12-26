@@ -1,7 +1,7 @@
 use serde_json::json;
+use trunk_git::test_repo::PausedHook;
 
 use crate::common::context::TestContext;
-use crate::common::hooks::PausedHook;
 use crate::common::serve::server::Server;
 use crate::common::serve::viewer::Viewer;
 use crate::serve::fixtures::server::harness;

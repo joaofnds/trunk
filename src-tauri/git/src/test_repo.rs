@@ -1,7 +1,16 @@
 mod assertions;
 mod builder;
+#[cfg(unix)]
+mod fifo;
 mod git;
+#[cfg(unix)]
+mod hooks;
+mod other_writer;
+#[cfg(unix)]
+mod program;
 mod repository;
+mod staged;
+mod waiting;
 
 use std::fs;
 #[cfg(unix)]
@@ -13,11 +22,17 @@ use git2::{IndexEntry, IndexEntryExtendedFlag, Oid, Repository, Signature, Time}
 use tempfile::TempDir;
 
 pub use builder::{RemoteCommit, RepositoryBuilder};
-pub use git::git;
-pub use repository::TestRepository;
-
 #[cfg(unix)]
-use crate::child;
+pub use fifo::make_fifo;
+pub use git::git;
+#[cfg(unix)]
+pub use hooks::{LeftRunning, PausedHook, RecordingMergeDriver};
+pub use other_writer::{commit_what_is_staged, stage_path, unstage_everything};
+#[cfg(unix)]
+pub use program::write_program;
+pub use repository::TestRepository;
+pub use waiting::{DEADLINE, before_the_deadline};
+
 use crate::index_entry::index_entry;
 #[cfg(test)]
 use crate::status::{Change, ChangedFile};
@@ -383,12 +398,10 @@ impl Drop for HeldMode<'_> {
 ///
 /// # Panics
 ///
-/// When `mkfifo` fails.
+/// When the system will not make it.
 #[cfg(unix)]
 pub fn make_unsized(path: &Path) {
-    let made = child::command("mkfifo").arg(path).status().unwrap();
-
-    assert!(made.success());
+    make_fifo(path);
 }
 
 /// Gives `text` to the next reader of a file [`make_unsized`] made. Joining the thread waits

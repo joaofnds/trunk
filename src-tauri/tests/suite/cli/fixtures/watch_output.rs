@@ -1,7 +1,7 @@
 use std::io::{BufRead, BufReader, Read};
 use std::sync::mpsc::{Receiver, channel};
 
-use crate::common::waiting::DEADLINE;
+use trunk_git::test_repo::DEADLINE;
 
 pub(crate) struct WatchOutput(Receiver<String>);
 

@@ -1,4 +1,6 @@
 use std::path::Path;
+
+use trunk_git::test_repo::DEADLINE;
 use trunk_lib::cli::review::output::Format;
 use trunk_lib::cli::review::watch;
 use trunk_review::reviewdb;
@@ -7,7 +9,6 @@ use crate::cli::fixtures::binary::review_cli;
 use crate::cli::fixtures::store::{published_thread_id, repo_with_one_file, seed_reviews};
 use crate::cli::fixtures::watch_output::WatchOutput;
 use crate::common::context::TestContext;
-use crate::common::waiting::DEADLINE;
 
 /// Watches on a thread that nothing ends but the test's process, since a watch waits
 /// for the next change for as long as it can be written to.

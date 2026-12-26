@@ -1,16 +1,16 @@
-use serde_json::{Value, json};
 use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
+
+use serde_json::{Value, json};
 use tauri::ipc::InvokeBody;
 use tempfile::TempDir;
+use trunk_git::test_repo::{DEADLINE, write_program};
 use trunk_lib::machines::{
     Answer, AssetRequest, Machines, Notice, Question, Refused, Request, Settings,
 };
 
 use crate::common::deadlines::Deadlines;
-use crate::common::program::write_program;
-use crate::common::waiting::DEADLINE;
 use crate::machines::fixtures::notices::Told;
 use crate::machines::fixtures::pipes::{Hold, KeptBack, read_to_its_end};
 use crate::machines::fixtures::scripts::{BEAT_FIRST_SCRIPT, Signs, server_script, unasked_script};

@@ -1,7 +1,7 @@
 use crate::background_fetch::fixtures::harness::Harness;
 use crate::background_fetch::fixtures::remotes::{RemoteFixture, remote_outcome};
 use crate::background_fetch::fixtures::submodule::Submodule;
-use crate::common::program::write_program;
+use trunk_git::test_repo::write_program;
 
 #[test]
 fn a_remote_only_the_users_ssh_command_reaches_is_fetched() {

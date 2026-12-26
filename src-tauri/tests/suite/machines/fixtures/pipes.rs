@@ -5,8 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::mpsc;
 
-use crate::common::fifo::make_fifo;
-use crate::common::waiting::DEADLINE;
+use trunk_git::test_repo::{DEADLINE, make_fifo};
 
 /// A pipe a script holds open, or waits at by writing more to it than it takes. Its
 /// reading end is held for as long as the test runs, so a script never waits to open

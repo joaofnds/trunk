@@ -2,9 +2,10 @@ use std::path::Path;
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::mpsc::channel;
 
+use trunk_git::test_repo::DEADLINE;
+
 use crate::common::context::TestContext;
 use crate::common::process::end;
-use crate::common::waiting::DEADLINE;
 
 /// What the child wrote once it exits. One that hangs is killed, since a review verb
 /// that opened the window instead of answering would never exit.

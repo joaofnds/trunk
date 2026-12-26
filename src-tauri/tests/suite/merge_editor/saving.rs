@@ -278,9 +278,9 @@ fn save_merge_result_refuses_once_the_conflict_is_gone() {
 
 #[test]
 fn save_merge_result_keeps_the_resolution_while_another_writer_stages_meanwhile() {
-    let mut ctx = conflicted_file();
+    let ctx = conflicted_file();
 
-    ctx.act_while_another_writer_stages("a.txt", |ctx| {
+    ctx.act_while_another_writer_stages("a.txt", || {
         ctx.save_merge_result("file.txt", "resolved content")
     })
     .expect("save_merge_result failed");

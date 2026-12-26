@@ -1,17 +1,19 @@
-use crate::common::application::ApplicationHarness;
-use crate::common::context::TestContext;
-use crate::common::waiting::DEADLINE;
 use std::path::Path;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
+
 use tauri::{Listener, Manager};
 use trunk_git::status::{Entries, dirty_status_options};
+use trunk_git::test_repo::DEADLINE;
 use trunk_lib::activity::ActivityState;
 use trunk_lib::headless::{self, Headless};
 use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::{GraphRebuild, OpenRepo, PublishedGraphs, RefVisibilityState};
 use trunk_lib::watcher::{WatcherState, watch_in_background};
+
+use crate::common::application::ApplicationHarness;
+use crate::common::context::TestContext;
 
 /// How long a test waits for a watch to go live. macOS registers the watch through
 /// fseventsd, which takes tens of seconds while it is busy. It bounds a failure, never

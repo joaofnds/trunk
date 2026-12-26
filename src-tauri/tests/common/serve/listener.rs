@@ -3,12 +3,13 @@ use std::os::unix::process::CommandExt;
 use std::process::{Child, ExitStatus, Stdio};
 use std::sync::mpsc::channel;
 
+use trunk_git::test_repo::DEADLINE;
+
 use super::harness::ServeHarness;
 use super::listening::Listening;
 use super::server::Server;
 use super::tailscale_stand_in::TailscaleStandIn;
 use super::web_socket::SECRET;
-use crate::common::waiting::DEADLINE;
 
 pub(crate) const THE_OWNERS_ACCOUNT: &str = "ada";
 

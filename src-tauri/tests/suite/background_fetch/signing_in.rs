@@ -1,7 +1,8 @@
+use trunk_git::test_repo::write_program;
+
 use crate::background_fetch::fixtures::harness::Harness;
 use crate::background_fetch::fixtures::private_remote::PrivateRemote;
 use crate::background_fetch::fixtures::remotes::{RemoteFixture, remote_outcome};
-use crate::common::program::write_program;
 
 #[test]
 fn the_users_credential_helper_signs_in_to_a_private_remote() {

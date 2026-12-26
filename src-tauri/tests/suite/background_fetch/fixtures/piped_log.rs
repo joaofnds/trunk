@@ -1,8 +1,7 @@
 use std::path::PathBuf;
 
 use git2::Repository;
-
-use crate::common::fifo::make_fifo;
+use trunk_git::test_repo::make_fifo;
 
 /// A pipe in place of a remote branch's log, which a fetch writes while it holds the
 /// branch's lock. The fetch waits there until the log is opened to be read.

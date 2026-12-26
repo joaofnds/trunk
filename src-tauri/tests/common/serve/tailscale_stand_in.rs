@@ -1,8 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::common::fifo::make_fifo;
-use crate::common::program::write_program;
-use crate::common::waiting::before_the_deadline;
+use trunk_git::test_repo::{before_the_deadline, make_fifo, write_program};
 
 pub(super) const DELTA_STATUS: &str = r#"{
   "BackendState": "Running",

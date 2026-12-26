@@ -1,11 +1,12 @@
 use std::path::Path;
 
 #[cfg(unix)]
+use trunk_git::test_repo::make_fifo;
+#[cfg(unix)]
+use trunk_git::test_repo::write_program;
+
+#[cfg(unix)]
 use crate::common::context::TestContext;
-#[cfg(unix)]
-use crate::common::fifo::make_fifo;
-#[cfg(unix)]
-use crate::common::program::write_program;
 
 /// A barrier a git hook or helper script waits on. The script writes `started`, which
 /// lets the test go on, and then blocks on `release`, so only a cancel ends it. Dropping

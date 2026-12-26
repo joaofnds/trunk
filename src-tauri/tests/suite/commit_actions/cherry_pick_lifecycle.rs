@@ -333,11 +333,11 @@ mod when_another_writer_runs_meanwhile {
 
     #[test]
     fn cherry_pick_continue_commits_the_file_the_other_writer_staged_first() {
-        let (mut ctx, side_oid) = conflicting_cherry_pick_ctx();
+        let (ctx, side_oid) = conflicting_cherry_pick_ctx();
         ctx.cherry_pick(&side_oid).unwrap_err();
         resolve_conflict(&ctx);
 
-        ctx.act_while_another_writer_stages("a.txt", |ctx| {
+        ctx.act_while_another_writer_stages("a.txt", || {
             ctx.cherry_pick_continue("Pick the side change").map(drop)
         })
         .expect("cherry_pick_continue failed");
@@ -348,10 +348,10 @@ mod when_another_writer_runs_meanwhile {
 
     #[test]
     fn cherry_pick_abort_leaves_no_conflict_behind() {
-        let (mut ctx, side_oid) = conflicting_cherry_pick_ctx();
+        let (ctx, side_oid) = conflicting_cherry_pick_ctx();
         ctx.cherry_pick(&side_oid).unwrap_err();
 
-        ctx.act_while_another_writer_stages("a.txt", |ctx| ctx.cherry_pick_abort().map(drop))
+        ctx.act_while_another_writer_stages("a.txt", || ctx.cherry_pick_abort().map(drop))
             .expect("cherry_pick_abort failed");
 
         assert!(!ctx.repo().index().unwrap().has_conflicts());

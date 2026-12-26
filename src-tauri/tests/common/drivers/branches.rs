@@ -1,23 +1,19 @@
-use crate::common::context::TestContext;
 use trunk_git::branch::{self, DeletedBranch};
 use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::head;
 use trunk_git::ref_name::RefName;
-use trunk_git::resolve;
 use trunk_git::worktree::{self, BranchHold, WorktreeRemoval};
 use trunk_lib::commands::branches::RefsResponse;
 use trunk_lib::operation::merge;
 use trunk_lib::user_git;
 
+use crate::common::context::TestContext;
+
 impl TestContext {
     pub(crate) fn list_refs(&self) -> Result<RefsResponse, TrunkError> {
         self.state_map.list_refs(&self.path).map(RefsResponse::from)
-    }
-
-    pub(crate) fn resolve_ref(&self, ref_name: &str) -> Result<String, TrunkError> {
-        resolve::commit_named(&self.repo(), ref_name).map(|oid| oid.to_string())
     }
 
     pub(crate) fn checkout_branch(&self, name: &str) -> Result<(), TrunkError> {

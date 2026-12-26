@@ -3,11 +3,11 @@ use std::path::Path;
 use trunk_git::error::Code;
 use trunk_git::pull_safety::PullSafetyCopy;
 use trunk_git::test_repo::git;
+#[cfg(unix)]
+use trunk_git::test_repo::write_program;
 use trunk_lib::remote::PullStrategy;
 
 use crate::common::context::TestContext;
-#[cfg(unix)]
-use crate::common::program::write_program;
 use crate::remote::fixtures::divergence::{
     diverged_on_file_txt, pushed, upstream_changes_file_txt,
 };

@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
+use trunk_git::test_repo::DEADLINE;
 
-use crate::common::waiting::DEADLINE;
 use crate::machines::fixtures::answers::{machine_not_connected, machine_unreachable};
 use crate::machines::fixtures::connections::{did_not_answer_in_time, tried_while_silent};
 use crate::machines::fixtures::machine::Delta;

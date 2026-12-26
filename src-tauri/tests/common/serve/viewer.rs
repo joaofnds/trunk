@@ -2,9 +2,9 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 
 use serde_json::{Value, json};
+use trunk_git::test_repo::{DEADLINE, before_the_deadline};
 
 use super::answer::{Answer, Message};
-use crate::common::waiting::{DEADLINE, before_the_deadline};
 
 pub(crate) struct Viewer {
     input: Option<Box<dyn Write + Send>>,

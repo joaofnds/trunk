@@ -110,6 +110,20 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
         self
     }
 
+    /// A merge of `feature` into `main`, stopped because both changed `path`.
+    pub fn with_a_conflict_over(&mut self, path: &str) -> &mut Self {
+        self.with_file(path, "hello")
+            .with_commit("Initial commit")
+            .with_branch("feature")
+            .checkout("feature")
+            .with_file(path, "feature content")
+            .with_commit("Feature commit")
+            .checkout("main")
+            .with_file(path, "main content")
+            .with_commit("Main commit")
+            .with_conflict("feature")
+    }
+
     pub fn with_tag(&mut self, name: &str) -> &mut Self {
         self.steps.push(BuildStep::Tag {
             name: name.to_string(),

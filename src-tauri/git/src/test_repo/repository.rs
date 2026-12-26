@@ -5,6 +5,8 @@ use git2::Repository;
 use tempfile::TempDir;
 
 use super::RepositoryBuilder;
+use crate::error::TrunkError;
+use crate::resolve;
 
 pub struct TestRepository {
     /// Held so the folders outlive the test that names them.
@@ -45,6 +47,15 @@ impl TestRepository {
     #[must_use]
     pub fn repo(&self) -> Repository {
         Repository::open(self.dir.path()).unwrap()
+    }
+
+    /// The id of the commit `name` names.
+    ///
+    /// # Errors
+    ///
+    /// When it names none.
+    pub fn resolve_ref(&self, name: &str) -> Result<String, TrunkError> {
+        resolve::commit_named(&self.repo(), name).map(|oid| oid.to_string())
     }
 
     /// # Panics

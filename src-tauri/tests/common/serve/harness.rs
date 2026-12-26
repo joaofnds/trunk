@@ -4,11 +4,12 @@ use std::process::{Command, Output, Stdio};
 use std::sync::Arc;
 use std::sync::mpsc::channel;
 
+use trunk_git::test_repo::DEADLINE;
+
 use super::listener::as_dscl_prints;
 use super::server::{Directories, Server};
 use super::viewer::Viewer;
 use crate::common::process::end;
-use crate::common::waiting::DEADLINE;
 
 pub(crate) struct ServeHarness {
     trunk: PathBuf,

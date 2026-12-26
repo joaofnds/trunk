@@ -1,13 +1,12 @@
-use serde_json::Value;
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender};
 use std::thread::{self, JoinHandle};
-use trunk_lib::repo_changed::RepoChanged;
 
-use crate::common::fifo::make_fifo;
-use crate::common::program::write_program;
+use serde_json::Value;
+use trunk_git::test_repo::{make_fifo, write_program};
+use trunk_lib::repo_changed::RepoChanged;
 
 /// The program git starts to reach a remote, which answers nothing until it is released.
 pub(crate) struct BlockedRemote {

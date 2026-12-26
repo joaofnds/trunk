@@ -1,7 +1,6 @@
-use trunk_git::test_repo::git;
+use trunk_git::test_repo::{DEADLINE, git};
 use trunk_review::reviewdb;
 
-use crate::common::waiting::DEADLINE;
 use crate::review_follow::fixtures::clones::{behind_upstream, commit_at};
 use crate::review_follow::fixtures::comments::{comment_on, thread};
 use crate::review_follow::fixtures::rechecks::follow;

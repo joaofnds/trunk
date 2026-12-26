@@ -477,10 +477,10 @@ fn get_head_commit_message_returns_the_message_as_it_was_written() {
 
 mod when_another_writer_runs_meanwhile {
     use super::*;
-    use crate::common::drivers::commit::commit_what_is_staged;
-    use crate::common::drivers::staging::stage_path;
-    use crate::common::hooks::PausedHook;
     use trunk_git::error::{Code, TrunkError};
+    use trunk_git::test_repo::PausedHook;
+    use trunk_git::test_repo::commit_what_is_staged;
+    use trunk_git::test_repo::stage_path;
 
     fn commit_while_another_writer_stages_during_the_hook(
         ctx: &TestContext,
@@ -527,12 +527,12 @@ mod when_another_writer_runs_meanwhile {
 
     #[test]
     fn amend_commit_includes_the_file_the_other_writer_staged_first() {
-        let mut ctx = TestContext::builder()
+        let ctx = TestContext::builder()
             .with_file("README.md", "hello")
             .with_commit("Initial commit")
             .build();
 
-        ctx.act_while_another_writer_stages("a.txt", |ctx| ctx.amend_commit("Amended", None))
+        ctx.act_while_another_writer_stages("a.txt", || ctx.amend_commit("Amended", None))
             .expect("amend_commit failed");
 
         ctx.assert_head_has_file("a.txt");
@@ -541,7 +541,7 @@ mod when_another_writer_runs_meanwhile {
 
     #[test]
     fn amend_commit_refuses_once_the_other_writer_committed() {
-        let mut ctx = TestContext::builder()
+        let ctx = TestContext::builder()
             .with_file("README.md", "hello")
             .with_commit("Initial commit")
             .build();
@@ -551,7 +551,7 @@ mod when_another_writer_runs_meanwhile {
             .act_while_another_writer(
                 |_| (),
                 |repo, ()| commit_what_is_staged(repo),
-                |ctx| ctx.amend_commit("Amended", None),
+                || ctx.amend_commit("Amended", None),
             )
             .expect_err("amend_commit replaced the commit made while it waited");
 

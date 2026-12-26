@@ -1,14 +1,25 @@
-use super::context::TestContext;
+use std::fs;
+use std::fs::OpenOptions;
+use std::io::Write as _;
+use std::path::PathBuf;
+use std::thread;
+
+use tempfile::TempDir;
+
 use super::fifo::make_fifo;
 use super::program::write_program;
+use super::repository::TestRepository;
 use super::waiting::before_the_deadline;
 
-pub(crate) struct LeftRunning {
-    gate: tempfile::TempDir,
+pub struct LeftRunning {
+    gate: TempDir,
 }
 
 impl LeftRunning {
-    pub(crate) fn release(self) {
+    /// # Panics
+    ///
+    /// When the hook cannot be let go.
+    pub fn release(self) {
         self.gate.close().unwrap();
     }
 }
@@ -16,18 +27,22 @@ impl LeftRunning {
 /// A hook that says it has started, then waits to be let go. Only its first run
 /// pauses, since git runs some hooks, such as `reference-transaction`, several times
 /// in one command.
-pub(crate) struct PausedHook {
-    fifos: tempfile::TempDir,
+pub struct PausedHook {
+    fifos: TempDir,
 }
 
 impl PausedHook {
-    pub(crate) fn install(ctx: &TestContext, name: &str) -> Self {
+    /// # Panics
+    ///
+    /// When the hook cannot be written.
+    #[must_use]
+    pub fn install(repository: &TestRepository, name: &str) -> Self {
         let fifos = tempfile::tempdir().unwrap();
         for fifo in ["started", "go"] {
             make_fifo(&fifos.path().join(fifo));
         }
         let hook = Self { fifos };
-        ctx.install_hook(
+        repository.install_hook(
             name,
             &format!(
                 "mkdir '{}' 2>/dev/null || exit 0\necho started > '{}'\nread line < '{}'",
@@ -40,16 +55,22 @@ impl PausedHook {
         hook
     }
 
-    fn fifo(&self, name: &str) -> std::path::PathBuf {
+    fn fifo(&self, name: &str) -> PathBuf {
         self.fifos.path().join(name)
     }
 
-    pub(crate) fn wait_until_started(&self) {
-        std::fs::read_to_string(self.fifo("started")).unwrap();
+    /// # Panics
+    ///
+    /// When the hook cannot be heard.
+    pub fn wait_until_started(&self) {
+        fs::read_to_string(self.fifo("started")).unwrap();
     }
 
-    pub(crate) fn let_go(&self) {
-        std::fs::write(self.fifo("go"), "go\n").unwrap();
+    /// # Panics
+    ///
+    /// When the hook cannot be told.
+    pub fn let_go(&self) {
+        fs::write(self.fifo("go"), "go\n").unwrap();
     }
 
     /// Lets the hook go from a thread of its own, so a hook that something
@@ -57,23 +78,27 @@ impl PausedHook {
     /// opens the fifo without creating it: once the test has removed the fifos, a
     /// write that creates would leave a file named `go` behind, and with it the
     /// directory the removal could no longer empty.
-    pub(crate) fn let_go_if_still_running(&self) {
+    pub fn let_go_if_still_running(&self) {
         let go = self.fifo("go");
-        std::thread::spawn(move || {
-            std::fs::OpenOptions::new()
+        thread::spawn(move || {
+            OpenOptions::new()
                 .write(true)
                 .open(go)
-                .and_then(|mut fifo| std::io::Write::write_all(&mut fifo, b"go\n"))
+                .and_then(|mut fifo| fifo.write_all(b"go\n"))
         });
     }
 }
 
-pub(crate) struct RecordingMergeDriver {
-    files: tempfile::TempDir,
+pub struct RecordingMergeDriver {
+    files: TempDir,
 }
 
 impl RecordingMergeDriver {
-    pub(crate) fn install(ctx: &TestContext, name: &str) -> Self {
+    /// # Panics
+    ///
+    /// When the driver or the setting that names it cannot be written.
+    #[must_use]
+    pub fn install(repository: &TestRepository, name: &str) -> Self {
         let files = tempfile::tempdir().unwrap();
         make_fifo(&files.path().join("started"));
         let driver = Self { files };
@@ -83,41 +108,52 @@ impl RecordingMergeDriver {
             driver.file("record").display()
         );
         write_program(&driver.file("driver"), &script);
-        let mut config = ctx.repo().config().unwrap();
-        config
-            .set_str(
-                &format!("merge.{name}.driver"),
-                &driver.file("driver").display().to_string(),
-            )
-            .unwrap();
+        repository.set_config(&[(
+            &format!("merge.{name}.driver"),
+            &driver.file("driver").display().to_string(),
+        )]);
 
         driver
     }
 
-    fn file(&self, name: &str) -> std::path::PathBuf {
+    fn file(&self, name: &str) -> PathBuf {
         self.files.path().join(name)
     }
 
-    pub(crate) fn wait_until_started(&self) {
+    /// # Panics
+    ///
+    /// When it has not started within a minute.
+    pub fn wait_until_started(&self) {
         let started = self.file("started");
         before_the_deadline("the merge driver starts", move || {
-            std::fs::read_to_string(started)
+            fs::read_to_string(started)
         })
         .unwrap();
     }
 
-    pub(crate) fn record(&self) -> String {
-        std::fs::read_to_string(self.file("record")).unwrap()
+    /// # Panics
+    ///
+    /// When it wrote no record.
+    #[must_use]
+    pub fn record(&self) -> String {
+        fs::read_to_string(self.file("record")).unwrap()
     }
 }
 
-impl TestContext {
-    pub(crate) fn install_hook(&self, name: &str, script: &str) {
+impl TestRepository {
+    /// # Panics
+    ///
+    /// When the hook cannot be written.
+    pub fn install_hook(&self, name: &str, script: &str) {
         let hook = self.repo_path().join(".git").join("hooks").join(name);
         write_program(&hook, &format!("#!/bin/sh\n{script}\n"));
     }
 
-    pub(crate) fn install_hook_leaving_a_process_running(&self, name: &str) -> LeftRunning {
+    /// # Panics
+    ///
+    /// When the hook cannot be written.
+    #[must_use]
+    pub fn install_hook_leaving_a_process_running(&self, name: &str) -> LeftRunning {
         let gate = tempfile::tempdir().unwrap();
         let quoted = gate.path().display().to_string().replace('\'', r"'\''");
         self.install_hook(

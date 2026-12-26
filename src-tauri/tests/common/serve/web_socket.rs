@@ -1,9 +1,10 @@
 use std::io::Write;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
+use trunk_git::test_repo::DEADLINE;
+
 use super::stream::{PipeReader, PipeWriter, pipe_holding};
 use super::viewer::Viewer;
-use crate::common::waiting::DEADLINE;
 
 pub(crate) const SECRET: &str = "0123456789abcdef0123456789abcdef";
 

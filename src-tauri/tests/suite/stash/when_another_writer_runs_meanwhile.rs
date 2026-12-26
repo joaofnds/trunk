@@ -1,8 +1,7 @@
 use trunk_git::commit_id::CommitId;
-use trunk_git::test_repo::by;
+use trunk_git::test_repo::{by, unstage_everything};
 
 use crate::common::context::TestContext;
-use crate::common::drivers::staging::unstage_everything;
 
 fn committed() -> TestContext {
     TestContext::builder()
@@ -39,11 +38,11 @@ fn stash_messages(ctx: &TestContext) -> Vec<String> {
 
 #[test]
 fn stash_save_takes_the_other_writers_file_into_the_stash() {
-    let mut ctx = committed();
+    let ctx = committed();
     std::fs::write(ctx.repo_path().join("stashed.txt"), "stashed").unwrap();
     ctx.stage_file("stashed.txt").unwrap();
 
-    ctx.act_while_another_writer_stages("a.txt", |ctx| ctx.stash_save("wip").map(drop))
+    ctx.act_while_another_writer_stages("a.txt", || ctx.stash_save("wip").map(drop))
         .expect("stash_save failed");
 
     assert_eq!(ctx.paths_staged_over_head(), Vec::<String>::new());
@@ -52,10 +51,10 @@ fn stash_save_takes_the_other_writers_file_into_the_stash() {
 
 #[test]
 fn stash_apply_keeps_the_other_writers_file() {
-    let mut ctx = committed();
+    let ctx = committed();
     let oid = stash_staged(&ctx, "stashed.txt", "wip");
 
-    ctx.act_while_another_writer_stages("a.txt", |ctx| ctx.stash_apply(oid).map(drop))
+    ctx.act_while_another_writer_stages("a.txt", || ctx.stash_apply(oid).map(drop))
         .expect("stash_apply failed");
 
     assert_eq!(ctx.paths_staged_over_head(), ["a.txt", "stashed.txt"]);
@@ -63,13 +62,13 @@ fn stash_apply_keeps_the_other_writers_file() {
 
 #[test]
 fn stash_pop_pops_the_picked_stash_when_another_is_saved_while_it_waits() {
-    let mut ctx = committed();
+    let ctx = committed();
     let picked = stash_staged(&ctx, "picked.txt", "picked");
 
     ctx.act_while_another_writer(
         |_| (),
         |repo, ()| stash_with_git2(repo, "saved.txt"),
-        |ctx| ctx.stash_pop(picked).map(drop),
+        || ctx.stash_pop(picked).map(drop),
     )
     .expect("stash_pop failed");
 
@@ -83,12 +82,12 @@ fn stash_pop_pops_the_picked_stash_when_another_is_saved_while_it_waits() {
 
 #[test]
 fn stash_pop_drops_the_picked_stash_when_another_is_saved_right_after_it_applies() {
-    let mut ctx = committed();
+    let ctx = committed();
     let picked = stash_staged(&ctx, "picked.txt", "picked");
 
     ctx.act_then_another_writer_at_release(
         |repo| stash_with_git2(repo, "saved.txt"),
-        |ctx| ctx.stash_pop(picked).map(drop),
+        || ctx.stash_pop(picked).map(drop),
     )
     .expect("stash_pop failed");
 
@@ -97,12 +96,12 @@ fn stash_pop_drops_the_picked_stash_when_another_is_saved_right_after_it_applies
 
 #[test]
 fn stash_apply_leaves_the_index_it_wrote_to_the_next_writer() {
-    let mut ctx = committed();
+    let ctx = committed();
     let oid = stash_staged(&ctx, "stashed.txt", "wip");
 
     ctx.act_then_another_writer_at_release(
         |repo| unstage_everything(repo),
-        |ctx| ctx.stash_apply(oid).map(drop),
+        || ctx.stash_apply(oid).map(drop),
     )
     .expect("stash_apply failed");
 
