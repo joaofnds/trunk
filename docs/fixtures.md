@@ -11,7 +11,8 @@ just fixtures nested       # one case; a name matches on any part
 
 Repositories land in `repos/` at the repository root, which is **gitignored**.
 `just check` needs no built `repos/`: the graph suites read committed captures, and the
-crate's own tests build what they need into temp directories.
+crate's own tests and the app's check that a changed row of a rendered document reads as
+changed build what they need into temp directories.
 
 ## The rule
 

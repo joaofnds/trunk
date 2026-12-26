@@ -3,6 +3,8 @@ use super::legibility::{Violation, illegible_rows};
 use crate::markdown::diff_markdown_blocks;
 use git2::{Commit, Repository, Tree};
 use std::path::Path;
+use tempfile::TempDir;
+use trunk_fixtures::cases::diff_scenarios;
 use trunk_git::rev_spec::RevSpec;
 use trunk_git::tree_entry;
 
@@ -17,13 +19,13 @@ struct Scenario {
     after: String,
 }
 
-/// Skips when the corpus is absent, since a fresh clone has not built it.
 #[test]
 fn every_fixture_scenario_renders_legibly() {
-    let Some(scenarios) = markdown_scenarios() else {
-        eprintln!("SKIP: build the corpus with `just fixtures 02-diff-scenarios`");
-        return;
-    };
+    trunk_fixtures::isolate();
+    let corpus = TempDir::new().unwrap();
+    (diff_scenarios::CASE.build)(corpus.path());
+
+    let scenarios = markdown_scenarios(corpus.path());
 
     let violations: Vec<(&str, Violation)> = scenarios
         .iter()
@@ -48,16 +50,12 @@ fn violations_of(scenario: &Scenario) -> Vec<Violation> {
         .collect()
 }
 
-fn markdown_scenarios() -> Option<Vec<Scenario>> {
-    let corpus = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()?
-        .join("repos/diff-scenarios");
-    let repo = Repository::open(corpus).ok()?;
+fn markdown_scenarios(corpus: &Path) -> Vec<Scenario> {
+    let repo = Repository::open(corpus.join("diff-scenarios")).unwrap();
     let mut walk = repo.revwalk().unwrap();
     walk.push_head().unwrap();
 
-    let scenarios = walk
-        .map(|oid| repo.find_commit(oid.unwrap()).unwrap())
+    walk.map(|oid| repo.find_commit(oid.unwrap()).unwrap())
         .filter(|commit| {
             commit
                 .summary()
@@ -65,9 +63,7 @@ fn markdown_scenarios() -> Option<Vec<Scenario>> {
                 .is_some_and(|s| s.starts_with("md: "))
         })
         .flat_map(|commit| scenarios_of(&repo, &commit))
-        .collect();
-
-    Some(scenarios)
+        .collect()
 }
 
 fn scenarios_of(repo: &Repository, commit: &Commit<'_>) -> Vec<Scenario> {

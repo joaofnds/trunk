@@ -6514,6 +6514,7 @@ dependencies = [
  "tokio-rustls",
  "tokio-tungstenite",
  "trunk",
+ "trunk-fixtures",
  "trunk-git",
  "trunk-review",
  "trunk-update-release",

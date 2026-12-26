@@ -159,6 +159,7 @@ tokio = { version = "1", features = ["test-util", "rt", "macros"] }
 trunk-git = { path = "git", features = ["test-util"] }
 trunk-review = { path = "review", features = ["test-util"] }
 trunk-watch = { path = "watch", features = ["test-util"] }
+trunk-fixtures = { path = "fixtures" }
 rusqlite = { workspace = true }
 criterion = { version = "0.8", features = ["html_reports"] }
 
