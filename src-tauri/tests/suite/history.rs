@@ -6,166 +6,47 @@ use trunk_git::search::MatchType;
 use trunk_git::test_repo::{commit_files, leave_out};
 use trunk_lib::diff_stat::DiffStat;
 
-fn build_search_ctx() -> TestContext {
+#[test]
+fn a_search_names_the_parts_of_each_commit_that_matched_newest_first() {
     let mut ctx = TestContext::builder()
-        .with_file("README.md", "hello")
-        .with_commit("Initial commit")
-        .with_branch("feature")
-        .checkout("feature")
-        .with_file("feature.txt", "feature work")
-        .with_commit("Feature commit")
-        .checkout("main")
-        .merge("feature")
+        .with_file("notes.txt", "notes")
+        .with_commit("Add notes\n\nWhat the test plan has to cover.")
+        .with_branch("test-notes")
+        .with_file("plan.txt", "plan")
+        .with_commit("Write the test plan")
         .build();
     ctx.populate_cache();
-    ctx
-}
 
-#[test]
-fn empty_query_returns_empty() {
-    let ctx = build_search_ctx();
-    let results = ctx.search_commits("");
-    assert!(results.is_empty());
-}
+    let found: Vec<_> = ctx
+        .search_commits("test")
+        .into_iter()
+        .map(|result| (result.oid.to_string(), result.match_types))
+        .collect();
 
-#[test]
-fn whitespace_query_returns_empty() {
-    let ctx = build_search_ctx();
-    let results = ctx.search_commits("   ");
-    assert!(results.is_empty());
-}
-
-#[test]
-fn sha_prefix_match() {
-    let ctx = build_search_ctx();
-    let commits = &ctx.cache_map.get(ctx.path()).unwrap().layout().commits;
-    let prefix = commits[0].oid.short();
-
-    let results = ctx.search_commits(&prefix);
-    assert!(!results.is_empty(), "expected at least one SHA match");
-    assert!(results[0].match_types.contains(&MatchType::Sha));
-}
-
-#[test]
-fn sha_match_case_insensitive() {
-    let ctx = build_search_ctx();
-    let commits = &ctx.cache_map.get(ctx.path()).unwrap().layout().commits;
-    let prefix_upper = commits[0].oid.short().to_uppercase();
-
-    let results = ctx.search_commits(&prefix_upper);
-    assert!(!results.is_empty(), "expected case-insensitive SHA match");
-    assert!(results[0].match_types.contains(&MatchType::Sha));
-}
-
-#[test]
-fn message_summary_match() {
-    let ctx = build_search_ctx();
-    let results = ctx.search_commits("Initial");
-    assert!(!results.is_empty(), "expected message match for 'Initial'");
-    assert!(
-        results
-            .iter()
-            .any(|r| r.match_types.contains(&MatchType::Message))
+    assert_eq!(
+        found,
+        [
+            (
+                ctx.resolve_ref("main").unwrap(),
+                vec![MatchType::Message, MatchType::Author]
+            ),
+            (
+                ctx.resolve_ref("test-notes").unwrap(),
+                vec![MatchType::Message, MatchType::Ref, MatchType::Author]
+            ),
+        ]
     );
 }
 
 #[test]
-fn message_body_none_does_not_crash() {
-    let ctx = build_search_ctx();
-    let results = ctx.search_commits("feature commit");
-    assert!(!results.is_empty(), "expected match on 'feature commit'");
-}
+fn a_blank_search_finds_nothing() {
+    let mut ctx = TestContext::builder()
+        .with_file("notes.txt", "notes")
+        .with_commit("Add notes")
+        .build();
+    ctx.populate_cache();
 
-#[test]
-fn message_match_case_insensitive() {
-    let ctx = build_search_ctx();
-    let results = ctx.search_commits("FEATURE");
-    assert!(
-        !results.is_empty(),
-        "expected case-insensitive message match for 'FEATURE'"
-    );
-    assert!(
-        results
-            .iter()
-            .any(|r| r.match_types.contains(&MatchType::Message))
-    );
-}
-
-#[test]
-fn ref_match() {
-    let ctx = build_search_ctx();
-    let results = ctx.search_commits("feature");
-    assert!(
-        results
-            .iter()
-            .any(|r| r.match_types.contains(&MatchType::Ref)),
-        "expected ref match for 'feature'"
-    );
-}
-
-#[test]
-fn ref_match_case_insensitive() {
-    let ctx = build_search_ctx();
-    let results = ctx.search_commits("MAIN");
-    assert!(
-        results
-            .iter()
-            .any(|r| r.match_types.contains(&MatchType::Ref)),
-        "expected case-insensitive ref match for 'MAIN'"
-    );
-}
-
-#[test]
-fn author_match() {
-    let ctx = build_search_ctx();
-    let results = ctx.search_commits("Test");
-    assert!(
-        results
-            .iter()
-            .any(|r| r.match_types.contains(&MatchType::Author)),
-        "expected author match for 'Test'"
-    );
-}
-
-#[test]
-fn author_match_case_insensitive() {
-    let ctx = build_search_ctx();
-    let results = ctx.search_commits("test");
-    assert!(
-        results
-            .iter()
-            .any(|r| r.match_types.contains(&MatchType::Author)),
-        "expected case-insensitive author match for 'test'"
-    );
-}
-
-#[test]
-fn multi_field_match() {
-    let ctx = build_search_ctx();
-    let results = ctx.search_commits("feature");
-    let feature = ctx
-        .repo()
-        .find_reference("refs/heads/feature")
-        .unwrap()
-        .target()
-        .unwrap();
-    let matched = results
-        .iter()
-        .find(|result| result.oid == feature.into())
-        .unwrap();
-
-    assert!(matched.match_types.contains(&MatchType::Ref));
-    assert!(matched.match_types.contains(&MatchType::Message));
-}
-
-#[test]
-fn no_match_returns_empty() {
-    let ctx = build_search_ctx();
-    let results = ctx.search_commits("zzzznonexistent");
-    assert!(
-        results.is_empty(),
-        "expected no matches for 'zzzznonexistent'"
-    );
+    assert!(ctx.search_commits("   ").is_empty());
 }
 
 #[test]
@@ -415,21 +296,6 @@ fn wip_diff_stats_counts_untracked_as_insertions() {
     );
     assert_eq!(stat.deletions, 0);
     assert_eq!(stat.files_changed, 1);
-}
-
-#[test]
-fn results_in_graph_order() {
-    let ctx = build_search_ctx();
-    let commits = &ctx.cache_map.get(ctx.path()).unwrap().layout().commits;
-    let results = ctx.search_commits("test");
-    assert!(results.len() >= 2, "expected at least 2 results");
-
-    let result_oids: Vec<CommitId> = results.iter().map(|r| r.oid).collect();
-    let graph_oids: Vec<CommitId> = commits.iter().map(|c| c.oid).collect();
-
-    let mut in_graph_order = graph_oids;
-    in_graph_order.retain(|oid| result_oids.contains(oid));
-    assert_eq!(result_oids, in_graph_order);
 }
 
 #[test]

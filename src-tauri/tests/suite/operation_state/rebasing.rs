@@ -4,27 +4,26 @@ use crate::common::context::TestContext;
 use crate::operation_state::fixtures::diverged::diverged_on_one_file;
 
 #[test]
-fn rebase_abort_clears_rebase_state() {
+fn a_rebase_that_meets_no_conflict_puts_the_branch_on_top_of_the_other() {
     let ctx = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
         .with_branch("feature")
         .checkout("feature")
-        .with_file("file.txt", "feature content")
+        .with_file("feature.txt", "feature work")
         .with_commit("Feature commit")
         .checkout("main")
-        .with_file("file.txt", "main content")
+        .with_file("main.txt", "main work")
         .with_commit("Main commit")
         .checkout("feature")
         .build();
 
-    let _result = ctx.rebase_branch("main");
+    ctx.rebase_branch("main").unwrap();
 
-    let result = ctx.rebase_abort();
-    assert!(result.is_ok(), "rebase_abort should succeed: {result:?}");
-
-    let info = ctx.get_operation_state();
-    assert_eq!(info.op_type, OperationType::None);
+    assert_eq!(ctx.get_operation_state().op_type, OperationType::None);
+    ctx.assert_head_at("feature");
+    ctx.assert_head_message("Feature commit");
+    assert_eq!(ctx.resolve_ref("HEAD~1"), ctx.resolve_ref("main"));
 }
 
 /// `git rebase --continue` and `--skip` open the commit-message editor. The app

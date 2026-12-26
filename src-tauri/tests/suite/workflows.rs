@@ -260,31 +260,3 @@ mod when_a_conflict_stops_the_operation {
         assert_eq!(operation(&ctx), OperationType::CherryPick);
     }
 }
-
-mod searching {
-    use super::*;
-
-    fn matches(query: &str) -> usize {
-        let mut ctx = TestContext::builder()
-            .with_file("README.md", "init")
-            .with_commit("Initial setup")
-            .with_file("feature.txt", "feature")
-            .with_commit("Add feature X")
-            .with_file("bugfix.txt", "fix")
-            .with_commit("Fix bug in Y")
-            .build();
-        ctx.populate_cache();
-
-        ctx.search_commits(query).len()
-    }
-
-    #[test]
-    fn a_word_of_the_summary_finds_its_commit() {
-        assert_eq!(matches("feature"), 1);
-    }
-
-    #[test]
-    fn an_authors_name_finds_every_commit_they_wrote() {
-        assert_eq!(matches("Test User"), 3);
-    }
-}

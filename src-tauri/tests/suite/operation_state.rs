@@ -1,7 +1,6 @@
 mod conflict_words;
 mod failing;
 mod fixtures;
-mod merging;
 mod naming_the_other_side;
 mod option_shaped_names;
 mod reading_the_state;

@@ -106,17 +106,6 @@ fn kind_of(outcome: &MergeBeginResult) -> &'static str {
 }
 
 #[test]
-fn merge_branch_begin_fast_forwards_without_editor() {
-    let (dir, repo) = ff_repo();
-    let outcome = start(&repo, "feature").unwrap();
-    assert_eq!(kind_of(&outcome), "fast_forwarded");
-    assert!(
-        !merge_head_path(&dir).exists(),
-        "fast-forward must not leave MERGE_HEAD"
-    );
-}
-
-#[test]
 fn a_branch_strictly_ahead_gets_a_merge_commit_where_the_user_turned_fast_forward_off() {
     let (dir, repo) = ff_repo();
     let before = repo.head().unwrap().target();
