@@ -47,7 +47,7 @@ describe("SidePanes", () => {
 	it("gives the sidebar the detail pane's room in review mode", async () => {
 		const { sidePanes } = await sidePanesIn({
 			view: "review",
-			rowWidth: 1000,
+			rowWidth: 1004,
 			sidebarWidth: 220,
 			detailPaneWidth: 300,
 		});
@@ -58,7 +58,7 @@ describe("SidePanes", () => {
 	it("gives the detail pane the sidebar's room beside the rebase editor", async () => {
 		const { sidePanes } = await sidePanesIn({
 			view: "rebase",
-			rowWidth: 900,
+			rowWidth: 904,
 			sidebarWidth: 300,
 			detailPaneWidth: 600,
 		});
@@ -69,7 +69,7 @@ describe("SidePanes", () => {
 	it("keeps the main view's panes as drawn under the rebase editor", async () => {
 		const { sidePanes } = await sidePanesIn({
 			view: "rebase",
-			rowWidth: 1000,
+			rowWidth: 1008,
 			sidebarWidth: 300,
 			detailPaneWidth: 600,
 		});
@@ -82,7 +82,7 @@ describe("SidePanes", () => {
 	it("keeps the sidebar's width through a step of the detail pane beside the rebase editor", async () => {
 		const { set, sidePanes } = await sidePanesIn({
 			view: "rebase",
-			rowWidth: 900,
+			rowWidth: 904,
 			sidebarWidth: 300,
 			detailPaneWidth: 600,
 		});
@@ -95,7 +95,7 @@ describe("SidePanes", () => {
 	it("keeps the detail pane's width through a step of the sidebar in review mode", async () => {
 		const { set, sidePanes } = await sidePanesIn({
 			view: "review",
-			rowWidth: 700,
+			rowWidth: 704,
 			sidebarWidth: 400,
 			detailPaneWidth: 300,
 		});

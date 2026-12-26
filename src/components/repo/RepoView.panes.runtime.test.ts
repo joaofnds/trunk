@@ -310,8 +310,8 @@ describe("RepoView side panes", () => {
 
 	describe("in a narrower window", () => {
 		it.each<{ pane: Pane; to: number; stopped: string }>([
-			{ pane: "sidebar", to: 1500, stopped: "sidebar width 580" },
-			{ pane: "detail pane", to: 0, stopped: "detail pane width 680" },
+			{ pane: "sidebar", to: 1500, stopped: "sidebar width 572" },
+			{ pane: "detail pane", to: 0, stopped: "detail pane width 672" },
 		])(
 			"stop the $pane where the center would go under its floor",
 			async ({ pane, to, stopped }) => {
@@ -328,7 +328,7 @@ describe("RepoView side panes", () => {
 			const asSet = { sidebar: { width: 280 }, detailPane: { width: 300 } };
 
 			it("narrow so the center keeps its floor", async () => {
-				windowAt(830);
+				windowAt(838);
 
 				const panes = await RepoPanes.open(asSet);
 
@@ -336,7 +336,7 @@ describe("RepoView side panes", () => {
 			});
 
 			it("return to the widths the user set once the window widens", async () => {
-				const window = windowAt(830);
+				const window = windowAt(838);
 				const panes = await RepoPanes.open(asSet);
 
 				window.resize(1280);
@@ -346,7 +346,7 @@ describe("RepoView side panes", () => {
 			});
 
 			it("keep the widths the user set through a press that moves no divider", async () => {
-				const window = windowAt(830);
+				const window = windowAt(838);
 				const panes = await RepoPanes.open(asSet);
 
 				await panes.drag("sidebar", 1000);
@@ -386,7 +386,7 @@ describe("RepoView side panes", () => {
 			});
 
 			it("keep the detail pane where it is drawn while the sidebar is dragged", async () => {
-				windowAt(830);
+				windowAt(838);
 				const panes = await RepoPanes.open(asSet);
 
 				await panes.drag("sidebar", 1000, 980);

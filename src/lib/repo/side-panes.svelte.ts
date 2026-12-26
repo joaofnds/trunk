@@ -9,6 +9,9 @@ const HISTORY_LIST_FLOOR = 280;
 const DETAIL_PANE = { floor: 200, ceiling: 700 };
 // Room for the diff toolbar's compact controls beside a file name.
 const CENTER_FLOOR = 400;
+// The strip a `pane` splitter draws beside each side pane, which stays when the
+// pane is closed.
+const DIVIDER = 4;
 
 export type SidePaneView = "main" | "review" | "rebase";
 
@@ -113,8 +116,11 @@ export class SidePanes {
 	#fit(shows: { sidebar: boolean; detailPane: boolean }): PaneFit {
 		const { sidebar, detailPane } = this.view.panes;
 		const sidebarOpen = this.view.listsHistory() || !sidebar.collapsed;
+		const dividers =
+			(shows.sidebar ? DIVIDER : 0) + (shows.detailPane ? DIVIDER : 0);
+
 		return fitPanes({
-			width: this.#rowWidth,
+			width: this.#rowWidth - dividers,
 			centerFloor: CENTER_FLOOR,
 			left: {
 				width: sidebar.width,
