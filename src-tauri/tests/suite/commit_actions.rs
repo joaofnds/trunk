@@ -3,6 +3,7 @@ mod checkout_commit_when_another_writer_runs_meanwhile;
 mod cherry_pick;
 mod cherry_pick_lifecycle;
 mod fixtures;
+mod reset;
 mod revert;
 mod tags;
 mod undo;
