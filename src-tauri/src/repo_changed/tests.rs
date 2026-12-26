@@ -1,4 +1,5 @@
 mod changes;
+pub(crate) mod reports;
 mod sessions;
 
 use super::*;
@@ -84,7 +85,7 @@ fn an_empty_batch_leaves_the_change_unscoped() {
 }
 
 mod when_the_refs_were_read_again {
-    use super::super::test_reports::reported_changes;
+    use super::reports::reported_changes;
     use super::sessions::{unreadable, with_an_open_repository};
     use super::*;
 

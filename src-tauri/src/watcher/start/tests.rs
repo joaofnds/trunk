@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::*;
-use crate::repo_changed::test_reports::reported_changes;
+use crate::repo_changed::tests::reports::reported_changes;
 use crate::repo_path::fixture::REPO;
 use registrations::{failing, held, registering};
 use watched_app::{app_with, recorded, refused, repository, start, unwatched_reports, watched};

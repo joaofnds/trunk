@@ -7,7 +7,7 @@ use tempfile::TempDir;
 use super::registrations::{Registration, registering};
 use crate::application::{Backend, fixture};
 use crate::repo_changed::RepoChanged;
-use crate::repo_changed::test_reports::reported_changes;
+use crate::repo_changed::tests::reports::reported_changes;
 use crate::repo_path::RepoPath;
 use crate::watcher::start::{
     WATCH_UNAVAILABLE, WatchUnavailable, watch_in_background_with_registration,

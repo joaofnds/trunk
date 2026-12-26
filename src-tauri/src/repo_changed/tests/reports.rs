@@ -3,7 +3,7 @@ use std::sync::mpsc::{self, Receiver};
 use tauri::Listener as _;
 use tauri::test::MockRuntime;
 
-use super::{REPO_CHANGED, RepoChanged};
+use crate::repo_changed::{REPO_CHANGED, RepoChanged};
 
 /// Every change `app` tells its windows of from now on.
 pub(crate) fn reported_changes(app: &tauri::App<MockRuntime>) -> Receiver<RepoChanged> {
