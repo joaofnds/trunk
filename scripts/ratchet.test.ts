@@ -395,7 +395,7 @@ describe(joinedAbsencesIn, () => {
 			joinedAbsencesIn(`
 				expect(row).not.toHaveClass("h-row");
 				expect(row).not.toHaveClass(
-					"thread-replies-dismissed",
+					"message-text-dimmed",
 				);
 				expect(row).toHaveClass("h-row", "mx-2");
 			`),

@@ -1,3 +1,5 @@
+mod selections;
+
 use trunk_git::error::Code;
 use trunk_git::test_repo::{replace_with_a_link, stage_link};
 
@@ -7,10 +9,7 @@ use crate::reviewdb::tests::fixtures::links::{
 };
 use crate::test_context::TestContext;
 use crate::test_review::{ReviewRepo, run_of};
-
-fn first_line() -> Selection {
-    Selection::Lines(run_of(1..=1))
-}
+use selections::first_line;
 
 #[test]
 fn an_untracked_file_is_not_found() {

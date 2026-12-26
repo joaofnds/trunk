@@ -1,19 +1,15 @@
+mod edits;
+
 use crate::repository_manifest::repository_manifest;
 use crate::reviewdb::stale;
 use crate::reviewdb::tests::fixtures::anchored_threads::{
     a_thread_on_a_workdir_snapshot, a_thread_on_an_index_snapshot,
 };
-use crate::test_review::{ReviewRepo, writing_elsewhere};
+use crate::test_review::writing_elsewhere;
 
 mod when_the_file_was_edited {
+    use super::edits::edited_since_the_comment;
     use super::*;
-
-    fn edited_since_the_comment() -> ReviewRepo {
-        let (repo, _) = a_thread_on_a_workdir_snapshot();
-        repo.edit("edited again");
-
-        repo
-    }
 
     #[test]
     fn the_thread_goes_stale() {

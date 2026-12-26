@@ -1,32 +1,9 @@
-use super::emit_header;
+mod headers;
+
 use crate::doc::tests::fixtures::{bare_review, on_nothing, review};
-use crate::doc::{DocThread, RenderInput};
 use crate::thread_state::ThreadState;
+use headers::{assert_leaves_out, assert_says, header, in_state};
 use std::path::PathBuf;
-
-fn header(review: &RenderInput) -> String {
-    let mut out = String::new();
-    emit_header(&mut out, review);
-
-    out
-}
-
-fn in_state(state: ThreadState) -> DocThread {
-    DocThread {
-        state,
-        ..on_nothing("a")
-    }
-}
-
-#[track_caller]
-fn assert_says(header: &str, part: &str) {
-    assert!(header.contains(part), "expected {part:?} in:\n{header}");
-}
-
-#[track_caller]
-fn assert_leaves_out(header: &str, part: &str) {
-    assert!(!header.contains(part), "unexpected {part:?} in:\n{header}");
-}
 
 mod the_count_of_comments {
     use super::*;

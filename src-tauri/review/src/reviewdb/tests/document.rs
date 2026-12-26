@@ -1,22 +1,14 @@
-use trunk_git::commit_id::CommitId;
+mod held_reviews;
+mod note_headings;
+
 use trunk_git::error::Code;
 use trunk_git::test_repo::head_commit;
 
-use crate::reviewdb::ids::ReviewId;
-use crate::target::Target;
-use crate::test_review::{Comment, ReviewRepo, member};
+use crate::test_review::ReviewRepo;
 
 mod of_a_review_the_agent_was_not_sent {
+    use super::held_reviews::a_held_review;
     use super::*;
-
-    fn a_held_review(repo: &ReviewRepo) -> ReviewId {
-        repo.hold("first note");
-        repo.hold("second note");
-        let review = repo.only_review().id;
-        repo.add_members(&review, &[member(CommitId::repeating('a'), "a subject")]);
-
-        review
-    }
 
     #[test]
     fn prints_the_id_the_notes_and_the_commits() {
@@ -137,21 +129,8 @@ mod is_refused {
 }
 
 mod names_the_commit_a_note_is_on {
+    use super::note_headings::heading_of_a_note_on;
     use super::*;
-
-    fn heading_of_a_note_on(repo: &ReviewRepo, commit: CommitId) -> String {
-        let note = Comment::saying("a note").on(Target::Commit(commit));
-        let thread = repo.submit(note, 1_000);
-        repo.snapshot("changed since", 2_000);
-
-        let document = repo.document(&repo.only_review().id);
-
-        document
-            .lines()
-            .find(|line| line.starts_with("### ["))
-            .unwrap()
-            .replace(thread.as_str(), "id")
-    }
 
     #[test]
     fn by_its_hash_alone_when_nobody_added_it_to_the_review() {

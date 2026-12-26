@@ -1,23 +1,12 @@
+mod captured_trees;
+mod repositories;
+
 use super::*;
+use captured_trees::{blob_at, tree_contains};
+use repositories::repo_with_initial_commit;
 use std::fs;
 use tempfile::TempDir;
-use trunk_git::test_repo::{commit_files, fixture};
 use trunk_git::tree_entry;
-
-fn repo_with_initial_commit() -> (TempDir, git2::Repository) {
-    let (dir, repo) = fixture();
-    commit_files(&repo, &[("committed.txt", Some("original\n"))]);
-
-    (dir, repo)
-}
-
-fn tree_contains(repo: &git2::Repository, oid: git2::Oid, path: &str) -> bool {
-    let commit = repo.find_commit(oid).unwrap();
-    let tree = commit.tree().unwrap();
-    tree_entry::at(&tree, std::path::Path::new(path))
-        .unwrap()
-        .is_some()
-}
 
 #[test]
 fn untracked_file_is_included_in_snapshot() {
@@ -223,14 +212,6 @@ fn unborn_head_snapshots_without_parent() {
         tree_contains(&repo, oid, "first.txt"),
         "the snapshot tree must reflect the workdir even with no commits yet"
     );
-}
-
-fn blob_at(repo: &git2::Repository, commit_oid: git2::Oid, path: &str) -> Vec<u8> {
-    let tree = repo.find_commit(commit_oid).unwrap().tree().unwrap();
-    let entry = tree_entry::at(&tree, std::path::Path::new(path))
-        .unwrap()
-        .unwrap();
-    repo.find_blob(entry.id()).unwrap().content().to_vec()
 }
 
 #[test]

@@ -1,14 +1,7 @@
-use super::*;
-use trunk_git::error::TrunkError;
+mod named_candidates;
 
-fn resolve(candidates: &[&str], raw: &str) -> Result<String, TrunkError> {
-    Candidates {
-        noun: "review",
-        all: candidates.iter().map(|id| (*id).to_owned()).collect(),
-        id_of: |id: &String| id.as_str(),
-    }
-    .named(raw)
-}
+use super::*;
+use named_candidates::resolve;
 
 #[test]
 fn an_id_resolves_from_an_unambiguous_prefix() {

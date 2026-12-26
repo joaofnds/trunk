@@ -1,20 +1,19 @@
+mod standings;
+mod stores;
+
 use super::{over_everything, over_the_refs};
-use crate::reviewdb::ids::ThreadId;
 use crate::reviewdb::minted::Provenance;
 use crate::reviewdb::stale::checkout::SnapshotStanding;
-use crate::reviewdb::statements::Statements;
-use crate::reviewdb::{Store, open, reviews, threads};
-use crate::test_review::Comment;
+use crate::reviewdb::{open, reviews};
+use standings::{no_file, standing_where};
 use std::cell::Cell;
-use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::thread;
+use stores::{repo_path, staleness_of, store, thread_anchored_to};
 use tempfile::TempDir;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
-
-const REPO: &str = "/repo";
 
 const OLD_SNAPSHOT: char = '1';
 const NEW_SNAPSHOT: char = '2';
@@ -25,74 +24,6 @@ const GONE: char = '4';
 const COMMIT: char = 'c';
 const FIRST: char = '5';
 const SECOND: char = '6';
-
-fn store() -> (TempDir, Store) {
-    let dir = TempDir::new().unwrap();
-    let store = open(dir.path()).unwrap();
-    (dir, store)
-}
-
-fn repo_path() -> PathBuf {
-    PathBuf::from(REPO)
-}
-
-fn thread_anchored_to(store: &Store, commit: char) -> ThreadId {
-    store
-        .write(|tx| {
-            let review_id = reviews::ensure_active(tx, &repo_path(), 0)?;
-            threads::insert(
-                tx,
-                &review_id,
-                Comment::saying("comment")
-                    .on_lines_in(CommitId::repeating(commit), "src/main.rs", 1..=2)
-                    .quoting("fn main() {}")
-                    .into(),
-                0,
-            )
-        })
-        .unwrap()
-}
-
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "stands in for a read that can fail"
-)]
-fn no_file(_: &str) -> Result<Option<String>, TrunkError> {
-    Ok(None)
-}
-
-fn staleness_of(store: &Store, id: &ThreadId) -> bool {
-    store
-        .read(|conn| {
-            conn.one("SELECT stale FROM threads WHERE id = ?1", [id], |row| {
-                row.get(0)
-            })
-        })
-        .unwrap()
-}
-
-/// The repository's verdict, as a table pairing each oid with where it stands.
-/// Production works this out from the repository.
-///
-/// Each oid carries its own standing rather than sitting in a positional
-/// list, because two adjacent lists of oids are transposable: swapping the
-/// superseded and collected ones left every test here green, since both
-/// standings mean stale.
-fn standing_where(
-    table: &[(char, SnapshotStanding)],
-) -> impl Fn(CommitId, Provenance) -> Result<SnapshotStanding, TrunkError> {
-    let table: HashMap<CommitId, SnapshotStanding> = table
-        .iter()
-        .map(|&(commit, standing)| (CommitId::repeating(commit), standing))
-        .collect();
-
-    move |oid: CommitId, _: Provenance| {
-        Ok(table
-            .get(&oid)
-            .copied()
-            .unwrap_or(SnapshotStanding::NotASnapshot))
-    }
-}
 
 #[test]
 fn a_superseded_snapshot_thread_is_stale() {

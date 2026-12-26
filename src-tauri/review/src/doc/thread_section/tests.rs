@@ -1,43 +1,21 @@
+mod sections;
+mod threads;
+
 use super::render_thread_section;
 use crate::anchor::{Anchor, FileLines, Side, Source};
 use crate::channel::Channel;
 use crate::doc::DocThread;
-use crate::doc::input::DocReply;
 use crate::doc::tests::fixtures::{
     code_at, labels, on_code, on_commit, on_current_file, on_nothing,
 };
 use crate::target::{Scope, Target};
 use crate::thread_state::ThreadState;
-
-fn section(thread: &DocThread) -> String {
-    render_thread_section(&labels(), thread)
-}
-
-fn heading(thread: &DocThread) -> String {
-    let section = section(thread);
-
-    section.lines().next().unwrap_or_default().to_string()
-}
-
-fn reply(channel: Channel, text: &str) -> DocReply {
-    DocReply {
-        text: text.to_string(),
-        channel,
-    }
-}
+use sections::{heading, section};
+use threads::reply;
 
 mod on_code {
+    use super::threads::on_code_at;
     use super::*;
-
-    fn at(anchor: Anchor) -> DocThread {
-        DocThread {
-            target: Target::Diff {
-                anchor,
-                scope: Scope::Lines,
-            },
-            ..on_code("a")
-        }
-    }
 
     #[test]
     fn shows_the_code_and_then_the_comment() {
@@ -62,7 +40,7 @@ Please look again.
     fn of_a_diff_is_fenced_as_a_diff() {
         let thread = DocThread {
             excerpt: Some("-old\n+new\n".to_string()),
-            ..at(Anchor {
+            ..on_code_at(Anchor {
                 lines: FileLines {
                     source: Source::Diff,
                     ..code_at().lines
@@ -81,7 +59,7 @@ Please look again.
 
     #[test]
     fn of_the_before_side_says_the_code_may_be_gone() {
-        let thread = at(Anchor {
+        let thread = on_code_at(Anchor {
             lines: FileLines {
                 side: Side::Old,
                 ..code_at().lines

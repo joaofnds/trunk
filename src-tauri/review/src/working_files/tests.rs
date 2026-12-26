@@ -1,35 +1,16 @@
-use crate::repository_manifest::repository_manifest;
+mod trees;
+
 use crate::snapshot::index_holds;
 use crate::test_context::TestContext;
 use crate::working_files;
 use std::path::Path;
+use trees::{captured_tree, write_tree};
 use trunk_git::test_repo::leave_out;
 
 const REGULAR_FILE: i32 = 0o100_644;
 #[cfg(unix)]
 const SYMLINK: i32 = 0o120_000;
 const TREE: i32 = 0o040_000;
-
-fn write_tree(repo: &git2::Repository, entries: &[(&str, git2::Oid, i32)]) -> git2::Oid {
-    let mut tree = repo.treebuilder(None).unwrap();
-    for (name, oid, mode) in entries {
-        tree.insert(name, *oid, *mode).unwrap();
-    }
-
-    tree.write().unwrap()
-}
-
-fn captured_tree(ctx: &TestContext) -> git2::Oid {
-    let repo = ctx.repo();
-    let written = working_files::write_tree(&repo).unwrap();
-    let before = repository_manifest(ctx.repo_path());
-
-    let in_memory = working_files::in_memory(ctx.repo_path()).unwrap();
-
-    assert_eq!(repository_manifest(ctx.repo_path()), before);
-    assert!(index_holds(&repo, &in_memory, &repo.find_tree(written).unwrap()).unwrap());
-    written
-}
 
 #[test]
 fn in_memory_capture_matches_file_changes_deletions_and_nested_untracked_paths() {

@@ -1,14 +1,13 @@
+mod listings;
+
 use crate::channel::Channel;
-use crate::reviewdb::ids::{ReviewId, ThreadId};
+use crate::reviewdb::ids::ThreadId;
 use crate::reviewdb::reviews;
 use crate::test_review::ReviewRepo;
 use crate::thread_state::ThreadState;
+use listings::listed;
 
 const NO_THREADS: [ThreadId; 0] = [];
-
-fn listed(repo: &ReviewRepo) -> Vec<ReviewId> {
-    repo.reviews().into_iter().map(|review| review.id).collect()
-}
 
 #[test]
 fn a_new_review_is_titled_with_the_day_it_was_opened() {

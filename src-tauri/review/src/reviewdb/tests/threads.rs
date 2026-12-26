@@ -1,3 +1,5 @@
+mod stored_targets;
+
 use trunk_git::commit_id::CommitId;
 
 use crate::anchor::{Anchor, FileLines, Side, Source};
@@ -45,14 +47,8 @@ fn a_comment_carries_the_time_it_was_written() {
 }
 
 mod reads_back_on {
+    use super::stored_targets::stored;
     use super::*;
-
-    fn stored(target: Target) -> Target {
-        let repo = ReviewRepo::empty();
-        repo.submit(Comment::saying("why?").on(target), 1_000);
-
-        repo.only_thread().target
-    }
 
     #[test]
     fn the_lines_it_was_left_on() {

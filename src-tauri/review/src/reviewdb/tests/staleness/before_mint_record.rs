@@ -1,29 +1,12 @@
-use crate::reviewdb::drafts::{self, Draft};
-use crate::snapshot::{self, SnapshotKind};
-use trunk_git::commit_id::CommitId;
+mod unrecorded;
 
 use crate::reviewdb::tests::fixtures::anchored_threads::SWEEP_NOW;
-use crate::reviewdb::tests::fixtures::comments::draft;
 use crate::reviewdb::tests::fixtures::objects;
 use crate::reviewdb::tests::fixtures::snapshots::NO_PINS;
+use crate::snapshot::SnapshotKind;
 use crate::test_context::TestContext;
 use crate::test_review::ReviewRepo;
-
-fn unrecorded_snapshot(repo: &ReviewRepo) -> CommitId {
-    repo.edit("edited");
-
-    snapshot::current(&repo.ctx.repo(), SnapshotKind::Workdir, None)
-        .unwrap()
-        .into()
-}
-
-fn save_a_draft_on(repo: &ReviewRepo, oid: CommitId) {
-    let drafted = Draft {
-        commit_oid: Some(oid),
-        ..draft("half typed")
-    };
-    drafts::autosave(&repo.store, &repo.canonical, &drafted, 1_000).unwrap();
-}
+use unrecorded::{save_a_draft_on, unrecorded_snapshot};
 
 #[test]
 fn a_thread_on_a_snapshot_goes_stale() {

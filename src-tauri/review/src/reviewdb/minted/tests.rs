@@ -1,27 +1,11 @@
-use super::{Provenance, Snapshots, provenance_of, record};
+mod mints;
+
+use super::{Provenance, Snapshots, record};
 use crate::reviewdb::statements::Statements;
 use crate::reviewdb::{open, repo_key};
+use mints::{oid, provenance};
 use std::path::Path;
 use tempfile::TempDir;
-use trunk_git::commit_id::CommitId;
-
-fn oid() -> CommitId {
-    CommitId::repeating('1')
-}
-
-fn provenance(seed: impl FnOnce(&rusqlite::Transaction<'_>)) -> Provenance {
-    let dir = TempDir::new().unwrap();
-    let store = open(dir.path()).unwrap();
-    store
-        .write(|tx| {
-            seed(tx);
-            Ok(())
-        })
-        .unwrap();
-    store
-        .read(|conn| provenance_of(conn, Path::new("/repo"), oid()))
-        .unwrap()
-}
 
 #[test]
 fn names_a_minted_oid_minted() {

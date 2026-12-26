@@ -1,23 +1,7 @@
-use crate::content_pin::Selection;
-use crate::reviewdb::threads::Thread;
-use crate::test_review::{ReviewRepo, run_of};
+mod whole_file_comments;
 
-fn a_comment_on_all_of(contents: &str) -> ReviewRepo {
-    let repo = ReviewRepo::holding(contents);
-    repo.comment_on_current_file("a.txt", Selection::WholeFile)
-        .unwrap();
-
-    repo
-}
-
-fn thread_after_edit(before: &str, after: &str) -> Thread {
-    let repo = a_comment_on_all_of(before);
-    repo.edit(after);
-
-    repo.recompute_stale();
-
-    repo.only_thread()
-}
+use crate::test_review::run_of;
+use whole_file_comments::{a_comment_on_all_of, thread_after_edit};
 
 #[test]
 fn a_thread_goes_stale_when_a_line_is_appended() {

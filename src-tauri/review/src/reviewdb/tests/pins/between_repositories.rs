@@ -1,24 +1,9 @@
-use crate::reviewdb::pins;
-use trunk_git::commit_id::CommitId;
+mod shared_pins;
 
+use crate::reviewdb::pins;
 use crate::reviewdb::tests::fixtures::anchored_threads::SWEEP_NOW;
 use crate::test_review::ReviewRepo;
-
-fn shared() -> CommitId {
-    CommitId::repeating('1')
-}
-
-fn two_repos_holding_one_oid() -> (ReviewRepo, ReviewRepo) {
-    let (mine, other) = (ReviewRepo::new(), ReviewRepo::new());
-    mine.store
-        .write(|tx| {
-            pins::mark_minted(tx, &mine.canonical, shared(), 1_000)?;
-            pins::mark_minted(tx, &other.canonical, shared(), 1_000)
-        })
-        .unwrap();
-
-    (mine, other)
-}
+use shared_pins::{shared, two_repos_holding_one_oid};
 
 #[test]
 fn one_repos_pin_records_do_not_leak_into_another() {

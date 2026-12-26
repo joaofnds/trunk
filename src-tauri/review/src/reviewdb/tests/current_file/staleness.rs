@@ -1,12 +1,10 @@
+mod pinned_comments;
+
 use trunk_git::test_repo::replace_with_a_link;
 
 use crate::reviewdb::tests::fixtures::anchored_threads::a_repo_with_a_pinned_block;
 use crate::reviewdb::tests::fixtures::links::link_the_folder_into_git;
-use crate::test_review::ReviewRepo;
-
-fn a_comment_on_two() -> ReviewRepo {
-    a_repo_with_a_pinned_block("a.txt", "one\ntwo\nthree\n", "two", 0)
-}
+use pinned_comments::a_comment_on_two;
 
 #[test]
 fn a_thread_whose_block_left_the_file_is_stale() {

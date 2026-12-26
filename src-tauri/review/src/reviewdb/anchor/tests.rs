@@ -1,20 +1,10 @@
-use trunk_git::error::{Code, TrunkError};
+mod anchor_rows;
+
+use trunk_git::error::Code;
 
 use super::*;
-use crate::reviewdb::statements::Statements;
 use crate::test_review::run_of;
-
-fn an_anchor() -> Anchor {
-    Anchor {
-        commit_oid: CommitId::repeating('a'),
-        lines: FileLines {
-            file_path: "src/a.rs".to_string(),
-            source: Source::FullFile,
-            side: Side::Old,
-            span: run_of(3..=9).into(),
-        },
-    }
-}
+use anchor_rows::{an_anchor, read_lines_from, read_row};
 
 #[test]
 fn a_diff_anchor_maps_every_field_onto_a_column() {
@@ -52,21 +42,6 @@ fn a_commit_note_keeps_its_oid_and_no_line_range() {
 #[test]
 fn a_thread_about_nothing_maps_to_the_none_kind() {
     assert_eq!(Columns::of(&Target::None).kind, Kind::None);
-}
-
-fn read_row(select: &str) -> Result<Target, TrunkError> {
-    let conn = rusqlite::Connection::open_in_memory().unwrap();
-
-    conn.one(select, [], from_row)
-}
-
-fn read_lines_from(start_line: i64) -> Result<Target, TrunkError> {
-    read_row(&format!(
-        "SELECT 'diff' AS anchor_kind, '{}' AS commit_oid, 'src/a.rs' AS file_path,
-                'FullFile' AS source, 'Old' AS side, {start_line} AS start_line, 9 AS end_line,
-                0 AS whole_file",
-        CommitId::repeating('a')
-    ))
 }
 
 #[test]

@@ -1,3 +1,5 @@
+mod texts;
+
 use trunk_git::error::Code;
 
 use crate::reviewdb::ids::ThreadId;
@@ -6,13 +8,7 @@ use crate::reviewdb::tests::fixtures::sent_thread::a_sent_thread;
 use crate::reviewdb::{replies, threads};
 use crate::test_review::ReviewRepo;
 use crate::thread_state::ThreadState;
-
-fn texts(repo: &ReviewRepo) -> Vec<String> {
-    repo.threads()
-        .into_iter()
-        .map(|stored| stored.thread.text)
-        .collect()
-}
+use texts::texts;
 
 #[test]
 fn an_edited_comment_keeps_its_state() {

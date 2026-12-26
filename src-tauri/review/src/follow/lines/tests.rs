@@ -1,16 +1,8 @@
-use std::ops::Range;
-
-use trunk_git::changed_run::ChangedRun;
+mod runs;
 
 use super::{End, map_line, overlaps};
 use crate::test_review::run_of;
-
-const fn run(old_lines: Range<u32>, new_lines: Range<u32>) -> ChangedRun {
-    ChangedRun {
-        old_lines,
-        new_lines,
-    }
-}
+use runs::run;
 
 #[test]
 fn a_line_below_an_insertion_shifts_down_by_the_inserted_lines() {

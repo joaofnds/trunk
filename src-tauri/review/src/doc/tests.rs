@@ -1,38 +1,14 @@
 pub(super) mod fixtures;
+mod headings;
+mod threads_on_lines;
 
 use super::render;
-use crate::anchor::{Anchor, FileLines};
 use crate::doc::DocThread;
-use crate::target::{Scope, Target};
-use crate::test_review::run_of;
 use crate::thread_state::ThreadState;
-use fixtures::{base, code_at, edit, on_code, on_commit, on_current_file, on_nothing, review};
+use fixtures::{base, edit, on_code, on_commit, on_current_file, on_nothing, review};
+use headings::headings;
 use std::path::PathBuf;
-use trunk_git::commit_id::CommitId;
-
-fn headings(document: &str) -> Vec<&str> {
-    document
-        .lines()
-        .filter(|line| line.starts_with('#'))
-        .collect()
-}
-
-fn on_line(id: &str, file: &str, commit_oid: CommitId, line: u32) -> DocThread {
-    DocThread {
-        target: Target::Diff {
-            anchor: Anchor {
-                commit_oid,
-                lines: FileLines {
-                    file_path: file.to_string(),
-                    span: run_of(line..=line).into(),
-                    ..code_at().lines
-                },
-            },
-            scope: Scope::Lines,
-        },
-        ..on_code(id)
-    }
-}
+use threads_on_lines::on_line;
 
 #[test]
 fn a_review_reads_as_the_example_does() {
@@ -98,17 +74,8 @@ mod sections {
 }
 
 mod comments_on_code {
+    use super::headings::assert_headings_under_anchored;
     use super::*;
-
-    #[track_caller]
-    fn assert_headings_under_anchored(threads: Vec<DocThread>, expected: &[&str]) {
-        let document = render(&review(threads));
-
-        let (_, anchored) = document
-            .split_once("## Anchored Comments")
-            .expect("the document has comments on code");
-        assert_eq!(headings(anchored), expected);
-    }
 
     #[test]
     fn are_grouped_by_file_and_commit() {

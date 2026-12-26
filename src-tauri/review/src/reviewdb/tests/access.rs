@@ -1,23 +1,18 @@
+mod session_files;
+mod upgrades;
+
 use std::fs;
 
 use trunk_git::error::Code;
 
 use crate::reviewdb;
-use crate::test_review::ReviewRepo;
 
 /// `opening/tests.rs` covers opening one.
 mod when_a_newer_trunk_upgraded_an_open_store {
+    use super::upgrades::upgraded_elsewhere;
     use super::*;
     use crate::reviewdb::poll::{ManualTicker, spawn_ticked};
     use crate::reviewdb::reviews;
-    use crate::reviewdb::tests::fixtures::newer_store::upgrade_past_this_release;
-
-    fn upgraded_elsewhere() -> ReviewRepo {
-        let repo = ReviewRepo::empty();
-        upgrade_past_this_release(&repo.ctx);
-
-        repo
-    }
 
     #[test]
     fn it_refuses_a_read() {
@@ -57,19 +52,11 @@ mod when_a_newer_trunk_upgraded_an_open_store {
 
 /// Before the store there was a JSON file for each repository, which nothing imports.
 mod beside_a_session_file_from_before_the_store {
+    use super::session_files::repo_with_a_session;
     use super::*;
 
-    const SESSION: &str = r#"{"schema_version":2,"commits":[],"comments":[{"id":"old","text":"from v2","anchor":null,"cached_excerpt":null,"commit_oid":null}],"draft_comment":null}"#;
-    const FILE: &str = "sessions/deadbeefdeadbeef.json";
-
-    fn repo_with_a_session() -> ReviewRepo {
-        let repo = ReviewRepo::new();
-        let file = repo.ctx.data_dir().join(FILE);
-        fs::create_dir_all(file.parent().unwrap()).unwrap();
-        fs::write(file, SESSION).unwrap();
-
-        repo.reopened()
-    }
+    pub(super) const SESSION: &str = r#"{"schema_version":2,"commits":[],"comments":[{"id":"old","text":"from v2","anchor":null,"cached_excerpt":null,"commit_oid":null}],"draft_comment":null}"#;
+    pub(super) const FILE: &str = "sessions/deadbeefdeadbeef.json";
 
     #[test]
     fn the_store_starts_empty() {

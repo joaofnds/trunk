@@ -1,33 +1,12 @@
-use git2::Oid;
-use trunk_git::commit_id::CommitId;
-use trunk_git::graph_layout::{GraphCommit, GraphResult, RefLabel, RefType};
-use trunk_git::test_rows::blank_row;
+mod graphs;
+mod listings;
 
-use super::{CommitSet, SessionCommit};
+use trunk_git::graph_layout::{GraphCommit, RefLabel, RefType};
+
+use super::CommitSet;
 use crate::test_history::{TestHistory, missing_commit};
-
-fn ids(oids: &[Oid]) -> Vec<CommitId> {
-    oids.iter().copied().map(CommitId::from).collect()
-}
-
-fn drawn(oid: Oid) -> GraphCommit {
-    blank_row(oid.into())
-}
-
-fn graph(commits: Vec<GraphCommit>) -> GraphResult {
-    GraphResult {
-        commits,
-        max_columns: 1,
-    }
-}
-
-fn listed(set: &CommitSet, history: &TestHistory, graph: &GraphResult) -> Vec<SessionCommit> {
-    set.in_graph_order(graph, &history.repo).unwrap()
-}
-
-fn oids(listed: &[SessionCommit]) -> Vec<CommitId> {
-    listed.iter().map(|commit| commit.oid).collect()
-}
+use graphs::{drawn, graph};
+use listings::{ids, listed, oids};
 
 #[test]
 fn lists_commits_in_the_order_the_graph_draws_them() {

@@ -1,19 +1,13 @@
+mod batches;
+
 use crate::channel::Channel;
-use crate::contents::StoredContents;
 use crate::delivery::Delivery;
-use crate::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
-use crate::test_review::{Comment, ReviewRepo};
+use crate::reviewdb::ids::{ReplyId, ThreadId};
+use crate::test_review::Comment;
+use batches::{a_review, holds_a_batch};
 
 const NO_THREADS: [ThreadId; 0] = [];
 const NO_REPLIES: [ReplyId; 0] = [];
-
-fn a_review() -> (ReviewRepo, ReviewId) {
-    let repo = ReviewRepo::empty();
-    let review = repo.create_review();
-    repo.switch_to(&review);
-
-    (repo, review)
-}
 
 mod of_comments {
     use super::*;
@@ -271,12 +265,6 @@ fn a_review_counts_its_held_comments_and_replies() {
     assert_eq!(repo.review(&review).pending_count, 2);
 }
 
-fn holds_a_batch(repo: &ReviewRepo, review: &ReviewId) -> bool {
-    StoredContents::of_review(&repo.store, &repo.canonical, review.clone())
-        .unwrap()
-        .batch_held
-}
-
 #[test]
 fn a_review_with_a_held_thread_holds_a_batch() {
     let (repo, review) = a_review();
@@ -299,17 +287,8 @@ fn a_held_reply_alone_holds_the_batch() {
 
 /// Up to schema 11 a whole review was published or not, and a comment was never held.
 mod from_a_store_that_published_whole_reviews {
+    use super::batches::upgraded;
     use super::*;
-
-    fn upgraded(published: bool) -> (ReviewRepo, ReviewId) {
-        let (repo, review) = a_review();
-        let thread = repo.comment("a comment");
-        repo.reply(&thread);
-
-        let upgraded =
-            repo.upgraded_from_rows(11, &format!("UPDATE reviews SET published = {published};"));
-        (upgraded, review)
-    }
 
     #[test]
     fn everything_in_an_unpublished_review_is_held() {

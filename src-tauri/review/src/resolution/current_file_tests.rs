@@ -1,35 +1,10 @@
+mod repositories;
+mod threads;
+
 use super::*;
-use crate::test_review::run_of;
+use repositories::a_repo_holding;
 use std::os::unix::fs::PermissionsExt as _;
-use tempfile::TempDir;
-
-fn a_repo_holding(path: &str, contents: &str) -> (TempDir, git2::Repository) {
-    let dir = TempDir::new().unwrap();
-    let repo = git2::Repository::init(dir.path()).unwrap();
-    let file = dir.path().join(path);
-    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-    std::fs::write(file, contents).unwrap();
-    (dir, repo)
-}
-
-fn a_thread_on(file_path: &str, block: &str, scope: Scope) -> (ThreadId, Target) {
-    let pin = ContentPin {
-        file_path: file_path.to_string(),
-        block: block.to_string(),
-        ordinal: 0,
-        span: run_of(1..=1).into(),
-    };
-
-    (ThreadId::from("t1"), Target::CurrentFile { pin, scope })
-}
-
-fn a_thread_pinned_to(file_path: &str, block: &str) -> (ThreadId, Target) {
-    a_thread_on(file_path, block, Scope::Lines)
-}
-
-fn a_thread_about_the_whole_of(file_path: &str, contents: &str) -> (ThreadId, Target) {
-    a_thread_on(file_path, contents, Scope::WholeFile)
-}
+use threads::{a_thread_about_the_whole_of, a_thread_pinned_to};
 
 #[test]
 fn a_pinned_block_still_in_the_file_resolves() {

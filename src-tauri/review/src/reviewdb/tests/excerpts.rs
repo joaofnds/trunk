@@ -1,13 +1,9 @@
+mod stored_excerpts;
+
 use crate::reviewdb::tests::fixtures::comments::full_file_comment;
 use crate::target::Scope;
-use crate::test_review::{Comment, ReviewRepo};
-
-fn excerpt_of(comment: Comment) -> Option<String> {
-    let repo = ReviewRepo::empty();
-    repo.submit(comment, 1_000);
-
-    repo.only_thread().cached_excerpt
-}
+use crate::test_review::Comment;
+use stored_excerpts::excerpt_of;
 
 /// Captures before 2026-10-06 kept libgit2's newline on every diff line and
 /// joined them with another, so a stored excerpt holds an empty line after each.
@@ -32,16 +28,7 @@ fn a_whole_file_thread_keeps_none_of_the_file_as_its_excerpt() {
 }
 
 mod of_the_full_file {
-    use super::*;
-
-    fn excerpt_of_lines(stored: &str, start_line: u32, end_line: u32) -> Option<String> {
-        excerpt_of(full_file_comment(
-            stored,
-            start_line,
-            end_line,
-            Scope::Lines,
-        ))
-    }
+    use super::stored_excerpts::excerpt_of_lines;
 
     #[test]
     fn a_doubled_capture_loses_every_second_newline() {

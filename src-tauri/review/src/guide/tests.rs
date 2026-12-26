@@ -1,10 +1,9 @@
+mod rendered_guide;
+
 use super::*;
+use rendered_guide::guide;
 
 const BIN: &str = "/Applications/Trunk.app/Contents/MacOS/trunk";
-
-fn guide() -> String {
-    render(Path::new(BIN))
-}
 
 #[test]
 fn spells_every_command_through_the_binary_that_printed_it() {

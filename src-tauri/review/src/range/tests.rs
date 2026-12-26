@@ -1,21 +1,11 @@
+mod ranges;
+
 use std::collections::BTreeSet;
 
-use git2::Oid;
 use trunk_git::error::Code;
 
-use super::CommitRange;
 use crate::test_history::{TestHistory, missing_commit};
-
-fn commits(history: &TestHistory, base: Oid, tip: Oid) -> Vec<Oid> {
-    CommitRange { base, tip }.commits(&history.repo).unwrap()
-}
-
-fn refusal(history: &TestHistory, base: Oid, tip: Oid) -> Code {
-    CommitRange { base, tip }
-        .commits(&history.repo)
-        .unwrap_err()
-        .code
-}
+use ranges::{commits, refusal};
 
 #[test]
 fn lists_both_ends_and_what_is_between_them_newest_first() {

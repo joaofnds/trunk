@@ -1,19 +1,9 @@
-use super::{ContentPin, TextFile};
+mod pinned_blocks;
+
+use super::TextFile;
 use crate::test_review::run_of;
+use pinned_blocks::{file, pinned};
 use trunk_git::error::Code;
-
-fn file(lines: &[&str]) -> String {
-    lines.join("\n")
-}
-
-fn pinned(block: &str, ordinal: u32) -> ContentPin {
-    ContentPin {
-        file_path: "a.txt".to_owned(),
-        block: block.to_owned(),
-        ordinal,
-        span: run_of(1..=1).into(),
-    }
-}
 
 #[test]
 fn a_block_still_in_the_file_resolves_to_its_line() {

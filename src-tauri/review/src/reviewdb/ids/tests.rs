@@ -1,25 +1,8 @@
-use super::super::Store;
+mod stores;
+
 use super::*;
 use std::collections::HashSet;
-use tempfile::TempDir;
-
-fn store_with_reviews(ids: &[&str]) -> (TempDir, Store) {
-    let dir = TempDir::new().unwrap();
-    let store = super::super::open(dir.path()).unwrap();
-    store
-        .write(|tx| {
-            for id in ids {
-                tx.run(
-                    "INSERT INTO reviews (id, repo_path, title, created_at, updated_at)
-                         VALUES (?1, '/repo', 't', 0, 0)",
-                    [id],
-                )?;
-            }
-            Ok(())
-        })
-        .unwrap();
-    (dir, store)
-}
+use stores::store_with_reviews;
 
 #[test]
 fn normalizes_crockford_confusables() {

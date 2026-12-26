@@ -1,8 +1,7 @@
-use super::*;
+mod offers;
 
-fn offered(from: ThreadState, by: Channel) -> Vec<ThreadState> {
-    from.allowed_transitions(by)
-}
+use super::*;
+use offers::offered;
 
 mod the_user {
     use super::ThreadState::{Addressed, Dismissed, Done, Open};

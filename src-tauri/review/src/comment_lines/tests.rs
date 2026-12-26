@@ -1,14 +1,7 @@
-use serde::Deserialize as _;
-use serde::de::value::{Error, MapDeserializer};
+mod sent_lines;
 
-use crate::comment_lines::CommentLines;
 use crate::test_review::run_of;
-
-fn sent(lines: [u32; 2]) -> Result<CommentLines, Error> {
-    let named = ["start_line", "end_line"].into_iter().zip(lines);
-
-    CommentLines::deserialize(MapDeserializer::new(named))
-}
+use sent_lines::sent;
 
 #[test]
 fn a_comment_is_taken_on_a_run_of_lines() {
