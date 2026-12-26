@@ -11,9 +11,10 @@ import type { Action } from "svelte/action";
 import {
 	HEADER_ICON_WIDTH,
 	HEADER_LABELS,
+} from "../../lib/graph/column-content.js";
+import {
 	MESSAGE_FLOOR,
 	type SizedColumn,
-	showsHeaderLabel,
 } from "../../lib/graph/column-widths.js";
 import {
 	COLUMN_EDGES,
@@ -144,9 +145,7 @@ function refit(column: SizedColumn) {
 			{#if columns.visible[col.key]}
 				{#if col.sized}
 					{@const width = columns.widths[col.key]}
-					{@const named = showsHeaderLabel(width, {
-						labelMin: columns.headerMins[col.key],
-					})}
+					{@const named = width >= columns.headerMins[col.key]}
 					<div
 						class="relative flex h-full flex-shrink-0 items-center whitespace-nowrap"
 						data-column={col.key}

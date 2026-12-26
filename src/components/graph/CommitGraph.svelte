@@ -1,9 +1,9 @@
 <script lang="ts">
 import { onDestroy, tick, untrack } from "svelte";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
+import { authorShowsName } from "../../lib/graph/column-content.js";
 import { ColumnPans } from "../../lib/graph/column-pans.svelte.js";
 import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
-import { authorShowsName } from "../../lib/graph/column-widths.js";
 import type { RowClick } from "../../lib/graph/compare-select.js";
 import { GraphColumns } from "../../lib/graph/graph-columns.svelte.js";
 import { TABLE_INSET_X } from "../../lib/graph/graph-constants.js";

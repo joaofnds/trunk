@@ -17,6 +17,8 @@ import {
 } from "../../__tests__/helpers/graph-columns.js";
 import { LIST_CONTENT } from "../../__tests__/helpers/list-parts.js";
 import { openReadGraph } from "../../__tests__/helpers/open-graph.js";
+import { stubTextWidth } from "../../__tests__/helpers/text-canvas.js";
+import { headerMinWidths } from "../../lib/graph/column-content.js";
 import { MESSAGE_FLOOR } from "../../lib/graph/column-widths.js";
 import {
 	COLUMN_PADDING_X,
@@ -152,7 +154,19 @@ describe("a column's header", () => {
 	it("shows its word when the column fits it", async () => {
 		const { container } = await openReadGraph();
 
-		expect(headerCell(container, "author")).toHaveTextContent("Author");
+		const word = within(headerCell(container, "author")).getByText("Author");
+		expect(word).not.toHaveClass("sr-only");
+	});
+
+	it("keeps its word at exactly the width the word needs", async () => {
+		const { container } = await openReadGraph();
+		const spare =
+			columnWidth(container, "author") - headerMinWidths(stubTextWidth).author;
+
+		await dragColumn(container, "author", spare);
+
+		const word = within(headerCell(container, "author")).getByText("Author");
+		expect(word).not.toHaveClass("sr-only");
 	});
 
 	it("swaps the word for an icon once the column is narrower than it", async () => {

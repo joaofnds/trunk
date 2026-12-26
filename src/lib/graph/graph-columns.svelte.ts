@@ -4,22 +4,23 @@ import { followDrag } from "../pointer-drag.js";
 import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
 import { pageFonts } from "../settings/page-fonts.svelte.js";
 import { measureTextWidth } from "../text-measure.js";
-import type { ColumnVisibility } from "./column-visibility.js";
+import { messageFit, shareBudget } from "./column-budget.js";
 import {
 	authorContentWidth,
-	type ColumnWidths,
 	columnFloors,
-	DEFAULT_WIDTHS,
 	dateContentWidth,
 	graphTargetWidth,
 	headerMinWidths,
-	messageFit,
-	messageReserve,
 	refContentWidth,
+	shaContentWidth,
+} from "./column-content.js";
+import type { ColumnVisibility } from "./column-visibility.js";
+import {
+	type ColumnWidths,
+	DEFAULT_WIDTHS,
+	messageReserve,
 	SIZED_COLUMNS,
 	type SizedColumn,
-	shaContentWidth,
-	shareBudget,
 	tableMinWidth,
 	type WidthsByColumn,
 } from "./column-widths.js";

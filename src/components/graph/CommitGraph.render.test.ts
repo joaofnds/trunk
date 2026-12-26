@@ -19,11 +19,9 @@ import {
 } from "../../__tests__/helpers/graph-render.js";
 import { stubTextWidth } from "../../__tests__/helpers/text-canvas.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
-import {
-	DEFAULT_WIDTHS,
-	FIT_CAPS,
-	refContentWidth,
-} from "../../lib/graph/column-widths.js";
+import { FIT_CAPS } from "../../lib/graph/column-budget.js";
+import { refContentWidth } from "../../lib/graph/column-content.js";
+import { DEFAULT_WIDTHS } from "../../lib/graph/column-widths.js";
 import {
 	BADGE_HEIGHT,
 	COLUMN_PADDING_X,
