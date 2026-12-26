@@ -1,5 +1,4 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { tick } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { relaunch, restore, savedTabs } from "./drivers/saved-tabs.js";
 import { closeTab, pickTab, selectedTab, strip } from "./drivers/tab-strip.js";
@@ -31,23 +30,6 @@ describe("tab restoration", () => {
 			chosen: name,
 			restored: name,
 		});
-	});
-
-	it("waits for a dispatched tab save when remounting", async () => {
-		const app = await restore(["First", "Second"]);
-		const opensBefore = app.count("prefs_open_tabs");
-		const save = app.holdNextCommand("prefs_set_tabs");
-		await pickTab("Second");
-		await save.entered();
-
-		await remount();
-		await tick();
-		const opensWhileSaving = app.count("prefs_open_tabs");
-		save.release();
-		await app.settled();
-
-		expect(opensWhileSaving).toBe(opensBefore);
-		expect(selectedTab()).toBe("Second");
 	});
 
 	describe("when the window is replaced before its restore reaches native", () => {

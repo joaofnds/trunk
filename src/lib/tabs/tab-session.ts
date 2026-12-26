@@ -30,12 +30,7 @@ export interface TabSession {
 	saveForUpdate(snapshot: TabSnapshot, permit: UpdatePermit): Promise<void>;
 }
 
-const pendingTabSaves = new Set<Promise<void>>();
-
 export async function openTabSession(): Promise<TabSession> {
-	// A remount can start while the previous App still has a save crossing IPC.
-	if (pendingTabSaves.size > 0) await Promise.allSettled(pendingTabSaves);
-
 	const { writer, tabs, tabGroups, activeTabId } =
 		await safeInvoke("prefs_open_tabs");
 	const besideGroups = readBesideGroups(tabGroups);
@@ -60,18 +55,8 @@ export async function openTabSession(): Promise<TabSession> {
 		closed: readSavedClosedGroups(tabGroups, groups),
 		machines: readSavedMachines(tabGroups),
 		activeTabId: typeof activeTabId === "string" ? activeTabId : null,
-		save: (snapshot) =>
-			crossing(safeInvoke("prefs_set_tabs", nextSave(snapshot))),
+		save: (snapshot) => safeInvoke("prefs_set_tabs", nextSave(snapshot)),
 		saveForUpdate: (snapshot, permit) =>
-			crossing(invokeForUpdate(permit, "prefs_set_tabs", nextSave(snapshot))),
+			invokeForUpdate(permit, "prefs_set_tabs", nextSave(snapshot)),
 	};
-}
-
-async function crossing(save: Promise<void>): Promise<void> {
-	pendingTabSaves.add(save);
-	try {
-		await save;
-	} finally {
-		pendingTabSaves.delete(save);
-	}
 }
