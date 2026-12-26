@@ -16,7 +16,7 @@ use crate::serve::PUSHED_EVENTS;
 use crate::serve::gate::{Gate, NotAdmitted, Place};
 use crate::serve::lines::{Line, Lines};
 use crate::serve::output::Output;
-use crate::serve::wire::{self, Refusal, Request};
+use crate::serve::wire::{self, Request, RequestRefusal};
 
 pub(super) struct Reader<R> {
     pub(super) lines: Lines<R>,
@@ -55,7 +55,7 @@ impl<R: Read> Reader<R> {
     fn take(&self, line: Line, application: &Built) -> ControlFlow<()> {
         let Line::Whole(line) = line else {
             let limit = self.max_request_bytes;
-            self.refuse(None, &Refusal::Oversized { limit });
+            self.refuse(None, &RequestRefusal::Oversized { limit });
             return ControlFlow::Continue(());
         };
 
@@ -64,7 +64,7 @@ impl<R: Read> Reader<R> {
             Ok(Request::Command { id, name, .. })
                 if !self.commands.iter().any(|set| set.contains(&name.as_str())) =>
             {
-                self.refuse(Some(id), &Refusal::UnknownCommand(&name));
+                self.refuse(Some(id), &RequestRefusal::UnknownCommand(&name));
             }
             Ok(Request::Command {
                 id,
@@ -86,7 +86,9 @@ impl<R: Read> Reader<R> {
                     });
                 });
             }
-            Err(malformed) => self.refuse(malformed.id, &Refusal::Malformed(malformed.reason)),
+            Err(malformed) => {
+                self.refuse(malformed.id, &RequestRefusal::Malformed(malformed.reason));
+            }
         }
         ControlFlow::Continue(())
     }
@@ -105,7 +107,7 @@ impl<R: Read> Reader<R> {
             Ok(headless) => headless,
             Err(error) => {
                 eprintln!("trunk serve: the application could not be built: {error}");
-                pending.refuse(&Refusal::Unavailable);
+                pending.refuse(&RequestRefusal::Unavailable);
                 self.failed.store(true, Ordering::SeqCst);
                 return ControlFlow::Break(());
             }
@@ -124,17 +126,17 @@ impl<R: Read> Reader<R> {
             }),
             Err(NotAdmitted::Full) => {
                 let bound = self.gate.bound();
-                self.refuse(Some(id), &Refusal::Busy { bound });
+                self.refuse(Some(id), &RequestRefusal::Busy { bound });
                 None
             }
             Err(NotAdmitted::Closed) => {
-                self.refuse(Some(id), &Refusal::Ending);
+                self.refuse(Some(id), &RequestRefusal::Ending);
                 None
             }
         }
     }
 
-    fn refuse(&self, id: Option<u64>, refusal: &Refusal) {
+    fn refuse(&self, id: Option<u64>, refusal: &RequestRefusal) {
         self.output.refusal(wire::refused(id, refusal));
     }
 }
@@ -201,7 +203,7 @@ impl Pending {
         }
     }
 
-    fn refuse(mut self, refusal: &Refusal) {
+    fn refuse(mut self, refusal: &RequestRefusal) {
         self.settle(wire::refused(Some(self.id), refusal), Vec::new());
     }
 
@@ -215,7 +217,10 @@ impl Pending {
 impl Drop for Pending {
     fn drop(&mut self) {
         if self.place.is_some() {
-            self.settle(wire::refused(Some(self.id), &Refusal::Panicked), Vec::new());
+            self.settle(
+                wire::refused(Some(self.id), &RequestRefusal::Panicked),
+                Vec::new(),
+            );
         }
     }
 }

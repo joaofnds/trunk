@@ -10,7 +10,7 @@
 mod admission;
 mod carry;
 mod executable;
-mod refusal;
+mod refused_connection;
 mod sessions;
 
 use std::path::Path;

@@ -194,7 +194,7 @@ misanswers! {
     markup_that_holds_null_rejects_its_request => Value::Null;
 }
 
-fn rejected_with(refusal: &wire::Refusal<'_>) -> Value {
+fn rejected_with(refusal: &wire::RequestRefusal<'_>) -> Value {
     let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
 
     deliver(
@@ -219,19 +219,19 @@ macro_rules! refusals {
 }
 
 refusals! {
-    a_command_the_server_does_not_know_says_so: wire::Refusal::UnknownCommand("prefs_get")
+    a_command_the_server_does_not_know_says_so: wire::RequestRefusal::UnknownCommand("prefs_get")
         => Code::MachineRefused, "The other machine does not know this command, so it did not run.";
-    a_busy_server_asks_for_another_try: wire::Refusal::Busy { bound: 64 }
+    a_busy_server_asks_for_another_try: wire::RequestRefusal::Busy { bound: 64 }
         => Code::MachineRefused, "The other machine is busy with other commands, so this one did not run. Try again in a moment.";
-    a_server_that_is_ending_says_so: wire::Refusal::Ending
+    a_server_that_is_ending_says_so: wire::RequestRefusal::Ending
         => Code::MachineRefused, "Trunk is shutting down on the other machine, so the command did not run.";
-    a_command_the_server_could_not_read_says_so: wire::Refusal::Malformed("no id".into())
+    a_command_the_server_could_not_read_says_so: wire::RequestRefusal::Malformed("no id".into())
         => Code::MachineRefused, "The other machine could not read the command, so it did not run.";
-    a_command_over_the_servers_limit_says_so: wire::Refusal::Oversized { limit: 8 }
+    a_command_over_the_servers_limit_says_so: wire::RequestRefusal::Oversized { limit: 8 }
         => Code::MachineRefused, "The command is larger than the other machine accepts, so it did not run.";
-    a_server_that_could_not_start_says_so: wire::Refusal::Unavailable
+    a_server_that_could_not_start_says_so: wire::RequestRefusal::Unavailable
         => Code::MachineRefused, "Trunk could not start on the other machine, so the command did not run.";
-    a_command_that_panicked_may_have_run: wire::Refusal::Panicked
+    a_command_that_panicked_may_have_run: wire::RequestRefusal::Panicked
         => Code::MachineStoppedPartway, "The command stopped partway on the other machine and may have changed something. Check before you run it again.";
 }
 
@@ -242,7 +242,7 @@ fn a_line_that_answers_no_request_is_read_past() {
         "watch-unavailable",
         &RepoChanged::whole_repo("/Users/ada/trunk".into()),
     );
-    let oversized = wire::refused(None, &wire::Refusal::Oversized { limit: 8 });
+    let oversized = wire::refused(None, &wire::RequestRefusal::Oversized { limit: 8 });
     let output = format!(
         "{}\n{unavailable}\n{oversized}\n{{\"id\":2,\"ok\":7}}\n",
         wire::BEAT

@@ -13,7 +13,7 @@ const SOURCE: &str = "x-forwarded-for";
 pub(crate) const LONGEST_HEAD: usize = 16 * 1024;
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) enum Refused {
+pub(super) enum ConnectionRefusal {
     NotThroughServe,
     NotAnUpgrade,
     NotTheOwner,
@@ -31,7 +31,7 @@ pub(super) enum Refused {
     Ending,
 }
 
-impl std::fmt::Display for Refused {
+impl std::fmt::Display for ConnectionRefusal {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let why = match self {
             Self::NotThroughServe => "it did not come through Tailscale Serve",
@@ -51,7 +51,7 @@ impl std::fmt::Display for Refused {
     }
 }
 
-impl Refused {
+impl ConnectionRefusal {
     #[must_use]
     pub(super) const fn response(&self) -> &'static str {
         match self {
@@ -91,30 +91,30 @@ impl Upgrade {
     /// `secret`. What can be refused without knowing how this machine stands is
     /// refused here, so that nothing else is asked, and a request without the
     /// secret is refused before anything else of it is read.
-    pub(super) fn read(head: &[u8], secret: Option<&Secret>) -> Result<Self, Refused> {
+    pub(super) fn read(head: &[u8], secret: Option<&Secret>) -> Result<Self, ConnectionRefusal> {
         let mut headers = [httparse::EMPTY_HEADER; 64];
         let mut request = httparse::Request::new(&mut headers);
         let Ok(httparse::Status::Complete(_)) = request.parse(head) else {
-            return Err(Refused::NotAnUpgrade);
+            return Err(ConnectionRefusal::NotAnUpgrade);
         };
 
         let through_serve = secret
             .zip(request.path)
             .is_some_and(|(secret, path)| secret.admits(path));
         if !through_serve {
-            return Err(Refused::NotThroughServe);
+            return Err(ConnectionRefusal::NotThroughServe);
         }
 
-        let key = upgrade_key(&request).ok_or(Refused::NotAnUpgrade)?;
+        let key = upgrade_key(&request).ok_or(ConnectionRefusal::NotAnUpgrade)?;
         if has(&request, "origin") {
-            return Err(Refused::FromAWebPage);
+            return Err(ConnectionRefusal::FromAWebPage);
         }
 
-        let host = header(&request, "host").ok_or(Refused::NotTheOwner)?;
-        let login = header(&request, LOGIN).ok_or(Refused::NotTheOwner)?;
+        let host = header(&request, "host").ok_or(ConnectionRefusal::NotTheOwner)?;
+        let login = header(&request, LOGIN).ok_or(ConnectionRefusal::NotTheOwner)?;
         let source = header(&request, SOURCE)
             .and_then(|source| source.parse().ok())
-            .ok_or(Refused::FromThisMachine)?;
+            .ok_or(ConnectionRefusal::FromThisMachine)?;
 
         Ok(Self {
             key: key.to_owned(),
@@ -131,20 +131,20 @@ impl Upgrade {
     /// as `own` says, and comes from its owner on another machine. A machine with no
     /// login, a tagged one, has no owner to let in, and one whose own addresses are
     /// unknown cannot tell another machine from itself.
-    pub(super) fn answer(&self, own: &Status) -> Result<String, Refused> {
+    pub(super) fn answer(&self, own: &Status) -> Result<String, ConnectionRefusal> {
         if own.addresses.is_empty() {
-            return Err(Refused::NoStatus);
+            return Err(ConnectionRefusal::NoStatus);
         }
 
         let source = self.source.to_canonical();
         if own.addresses.iter().any(|own| own.to_canonical() == source) {
-            return Err(Refused::FromThisMachine);
+            return Err(ConnectionRefusal::FromThisMachine);
         }
 
         let is_from_the_owner = self.host.eq_ignore_ascii_case(&own.name)
             && own.login.as_deref() == Some(self.login.as_str());
         if !is_from_the_owner {
-            return Err(Refused::NotTheOwner);
+            return Err(ConnectionRefusal::NotTheOwner);
         }
 
         Ok(format!(

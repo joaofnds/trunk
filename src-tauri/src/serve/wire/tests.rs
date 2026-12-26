@@ -139,7 +139,7 @@ fn a_raw_reply_names_its_length_and_its_type() {
 
 #[test]
 fn a_refusal_names_the_request_and_says_why_in_a_code() {
-    let reply = refused(Some(7), &Refusal::UnknownCommand("prefs_get"));
+    let reply = refused(Some(7), &RequestRefusal::UnknownCommand("prefs_get"));
 
     assert_eq!(
         parsed(&reply),
@@ -155,7 +155,7 @@ fn a_refusal_names_the_request_and_says_why_in_a_code() {
 
 #[test]
 fn a_refusal_of_an_unreadable_line_names_no_request() {
-    let reply = refused(None, &Refusal::Oversized { limit: 1024 });
+    let reply = refused(None, &RequestRefusal::Oversized { limit: 1024 });
 
     assert_eq!(
         parsed(&reply),
@@ -187,7 +187,10 @@ fn no_message_holds_a_raw_newline() {
         hello("/Users/a\nda", &Limits::SHIPPED),
         err(1, &json!("two\nlines")),
         raw(1, 2, "text/plain"),
-        refused(Some(1), &Refusal::Malformed("expected\nvalue".into())),
+        refused(
+            Some(1),
+            &RequestRefusal::Malformed("expected\nvalue".into()),
+        ),
     ];
 
     let broken: Vec<&String> = messages

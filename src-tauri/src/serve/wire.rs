@@ -102,7 +102,7 @@ fn id_of(line: &[u8]) -> Option<u64> {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Refusal<'a> {
+pub(crate) enum RequestRefusal<'a> {
     UnknownCommand(&'a str),
     Busy { bound: usize },
     Ending,
@@ -112,7 +112,7 @@ pub(crate) enum Refusal<'a> {
     Unavailable,
 }
 
-impl Refusal<'_> {
+impl RequestRefusal<'_> {
     const fn code(&self) -> RefusalCode {
         match self {
             Self::UnknownCommand(_) => RefusalCode::UnknownCommand,
@@ -151,7 +151,7 @@ pub(crate) enum RefusalCode {
 }
 
 #[derive(Serialize)]
-struct Refused {
+struct RefusalLine {
     #[serde(skip_serializing_if = "Option::is_none")]
     id: Option<u64>,
     refused: Reason,
@@ -163,8 +163,8 @@ struct Reason {
     message: String,
 }
 
-pub(crate) fn refused(id: Option<u64>, refusal: &Refusal) -> String {
-    encoded(&Refused {
+pub(crate) fn refused(id: Option<u64>, refusal: &RequestRefusal) -> String {
+    encoded(&RefusalLine {
         id,
         refused: Reason {
             code: refusal.code(),

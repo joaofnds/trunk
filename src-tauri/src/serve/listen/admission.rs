@@ -9,12 +9,12 @@ use tokio_tungstenite::tungstenite::protocol::Role;
 
 use super::carry::carry;
 use super::executable::Executable;
-use super::refusal::Refusal;
+use super::refused_connection::RefusedConnection;
 use super::sessions::{Room, Sessions};
 use super::{Ended, say};
 use crate::serve::accounts::{Directory, OthersSignIn};
 use crate::serve::deadlines::{Deadline, Deadlines};
-use crate::serve::door::{self, Refused};
+use crate::serve::door::{self, ConnectionRefusal};
 use crate::serve::refusals::Refusals;
 use crate::serve::secret::Secret;
 use crate::serve::wire;
@@ -127,7 +127,7 @@ impl Admissions {
 
         let (accepted, room) = match self.answer(&head).await {
             Ok(accepted) => accepted,
-            Err(refusal) => return self.refuse(connection, refusal).await,
+            Err(refused) => return self.refuse(connection, refused).await,
         };
         if connection.write_all(accepted.as_bytes()).await.is_err() {
             return;
@@ -147,18 +147,18 @@ impl Admissions {
         }
     }
 
-    async fn refuse(&self, mut connection: TcpStream, refusal: Refusal) {
+    async fn refuse(&self, mut connection: TcpStream, refused: RefusedConnection) {
         self.by
             .refusals
-            .record(format!("refused a connection, as {refusal}"))
+            .record(format!("refused a connection, as {refused}"))
             .await;
         let _ = connection
-            .write_all(refusal.refused.response().as_bytes())
+            .write_all(refused.refusal.response().as_bytes())
             .await;
 
         // The listener ends once told, so it is told only after the refusal
         // is written, or the viewer sees the connection close unanswered.
-        if let Some(ended) = refusal.ending() {
+        if let Some(ended) = refused.ending() {
             let _ = self.ends.send(ended);
         }
     }
@@ -168,27 +168,27 @@ impl Admissions {
     /// machine stands only for an upgrade that passed every check of the request, and
     /// only an upgrade from the owner has the accounts counted or ends the listener for
     /// an update, so no other connection makes the listener start a process or stop.
-    async fn answer(&self, head: &[u8]) -> Result<(String, Room), Refusal> {
+    async fn answer(&self, head: &[u8]) -> Result<(String, Room), RefusedConnection> {
         let admission = &self.by;
         let upgrade = door::Upgrade::read(head, admission.secret.as_ref())?;
         let asked = admission
             .tailscale
             .status_before(admission.deadlines.passed(Deadline::Tailscale));
-        let own = asked.await.map_err(|error| Refusal {
-            refused: Refused::NoStatus,
+        let own = asked.await.map_err(|error| RefusedConnection {
+            refusal: ConnectionRefusal::NoStatus,
             cause: Some(error.to_string()),
         })?;
         let accepted = upgrade.answer(&own)?;
         if self.executable.is_replaced() {
-            return Err(Refused::Updated.into());
+            return Err(ConnectionRefusal::Updated.into());
         }
 
         match admission.others().await {
             Ok(None) => {}
-            Ok(Some(others)) => return Err(Refused::OthersSignIn(others).into()),
+            Ok(Some(others)) => return Err(ConnectionRefusal::OthersSignIn(others).into()),
             Err(error) => {
-                return Err(Refusal {
-                    refused: Refused::NoAccounts,
+                return Err(RefusedConnection {
+                    refusal: ConnectionRefusal::NoAccounts,
                     cause: Some(error.to_string()),
                 });
             }

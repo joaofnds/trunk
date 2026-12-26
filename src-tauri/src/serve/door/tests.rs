@@ -10,7 +10,7 @@ fn secret() -> Secret {
     Secret::read(&path).unwrap()
 }
 
-fn answer(head: &[u8], own: &Status) -> Result<String, Refused> {
+fn answer(head: &[u8], own: &Status) -> Result<String, ConnectionRefusal> {
     Upgrade::read(head, Some(&secret()))?.answer(own)
 }
 
@@ -53,14 +53,20 @@ const OWNER: &str = "Tailscale-User-Login: ada@example.com\r\n";
 fn an_upgrade_that_does_not_start_with_the_secret_did_not_come_through_serve() {
     let head = upgrade_to("/", FROM_GAMMA, OWNER);
 
-    assert_eq!(answer(&head, &delta()), Err(Refused::NotThroughServe));
+    assert_eq!(
+        answer(&head, &delta()),
+        Err(ConnectionRefusal::NotThroughServe)
+    );
 }
 
 #[test]
 fn a_listener_with_no_secret_lets_nothing_in() {
     let head = upgrade(OWNER);
 
-    assert_eq!(Upgrade::read(&head, None), Err(Refused::NotThroughServe));
+    assert_eq!(
+        Upgrade::read(&head, None),
+        Err(ConnectionRefusal::NotThroughServe)
+    );
 }
 
 #[test]
@@ -69,7 +75,7 @@ fn a_request_without_the_secret_is_refused_before_anything_else_is_read() {
 
     assert_eq!(
         answer(head.as_bytes(), &delta()),
-        Err(Refused::NotThroughServe)
+        Err(ConnectionRefusal::NotThroughServe)
     );
 }
 
@@ -77,28 +83,37 @@ fn a_request_without_the_secret_is_refused_before_anything_else_is_read() {
 fn an_upgrade_from_this_machines_own_address_is_refused() {
     let head = upgrade_from("X-Forwarded-For: 100.111.161.6\r\n", OWNER);
 
-    assert_eq!(answer(&head, &delta()), Err(Refused::FromThisMachine));
+    assert_eq!(
+        answer(&head, &delta()),
+        Err(ConnectionRefusal::FromThisMachine)
+    );
 }
 
 #[test]
 fn an_upgrade_from_this_machines_own_ipv6_address_written_another_way_is_refused() {
     let head = upgrade_from("X-Forwarded-For: fd7a:115c:a1e0:0::f135:a107\r\n", OWNER);
 
-    assert_eq!(answer(&head, &delta()), Err(Refused::FromThisMachine));
+    assert_eq!(
+        answer(&head, &delta()),
+        Err(ConnectionRefusal::FromThisMachine)
+    );
 }
 
 #[test]
 fn an_upgrade_from_this_machines_own_ipv4_address_mapped_into_ipv6_is_refused() {
     let head = upgrade_from("X-Forwarded-For: ::ffff:100.111.161.6\r\n", OWNER);
 
-    assert_eq!(answer(&head, &delta()), Err(Refused::FromThisMachine));
+    assert_eq!(
+        answer(&head, &delta()),
+        Err(ConnectionRefusal::FromThisMachine)
+    );
 }
 
 #[test]
 fn an_upgrade_that_names_no_source_is_refused() {
     assert_eq!(
         answer(&upgrade_from("", OWNER), &delta()),
-        Err(Refused::FromThisMachine)
+        Err(ConnectionRefusal::FromThisMachine)
     );
 }
 
@@ -109,14 +124,20 @@ fn an_upgrade_that_names_two_sources_is_refused() {
         OWNER,
     );
 
-    assert_eq!(answer(&head, &delta()), Err(Refused::FromThisMachine));
+    assert_eq!(
+        answer(&head, &delta()),
+        Err(ConnectionRefusal::FromThisMachine)
+    );
 }
 
 #[test]
 fn an_upgrade_whose_source_is_no_address_is_refused() {
     let head = upgrade_from("X-Forwarded-For: 100.101.102.103, 10.0.0.1\r\n", OWNER);
 
-    assert_eq!(answer(&head, &delta()), Err(Refused::FromThisMachine));
+    assert_eq!(
+        answer(&head, &delta()),
+        Err(ConnectionRefusal::FromThisMachine)
+    );
 }
 
 #[test]
@@ -128,7 +149,7 @@ fn a_machine_whose_tailscale_names_none_of_its_addresses_lets_nobody_in() {
 
     assert_eq!(
         answer(&upgrade(OWNER), &unaddressed),
-        Err(Refused::NoStatus)
+        Err(ConnectionRefusal::NoStatus)
     );
 }
 
@@ -146,12 +167,15 @@ fn an_upgrade_from_the_owners_login_is_let_in() {
 fn an_upgrade_from_another_login_is_refused() {
     let head = upgrade("Tailscale-User-Login: eve@example.com\r\n");
 
-    assert_eq!(answer(&head, &delta()), Err(Refused::NotTheOwner));
+    assert_eq!(answer(&head, &delta()), Err(ConnectionRefusal::NotTheOwner));
 }
 
 #[test]
 fn an_upgrade_with_no_login_as_from_a_tagged_device_is_refused() {
-    assert_eq!(answer(&upgrade(""), &delta()), Err(Refused::NotTheOwner));
+    assert_eq!(
+        answer(&upgrade(""), &delta()),
+        Err(ConnectionRefusal::NotTheOwner)
+    );
 }
 
 #[test]
@@ -160,7 +184,7 @@ fn an_upgrade_with_two_logins_is_refused() {
         "Tailscale-User-Login: eve@example.com\r\nTailscale-User-Login: ada@example.com\r\n",
     );
 
-    assert_eq!(answer(&head, &delta()), Err(Refused::NotTheOwner));
+    assert_eq!(answer(&head, &delta()), Err(ConnectionRefusal::NotTheOwner));
 }
 
 #[test]
@@ -169,7 +193,10 @@ fn an_upgrade_naming_another_machine_is_refused() {
         .unwrap()
         .replace("delta.tail1234.ts.net", "evil.example");
 
-    assert_eq!(answer(head.as_bytes(), &delta()), Err(Refused::NotTheOwner));
+    assert_eq!(
+        answer(head.as_bytes(), &delta()),
+        Err(ConnectionRefusal::NotTheOwner)
+    );
 }
 
 #[test]
@@ -180,14 +207,17 @@ fn a_tagged_machine_lets_nobody_in() {
     };
     let head = upgrade("Tailscale-User-Login: ada@example.com\r\n");
 
-    assert_eq!(answer(&head, &tagged), Err(Refused::NotTheOwner));
+    assert_eq!(answer(&head, &tagged), Err(ConnectionRefusal::NotTheOwner));
 }
 
 #[test]
 fn an_upgrade_a_web_page_opened_from_the_owners_device_is_refused() {
     let head = upgrade("Tailscale-User-Login: ada@example.com\r\nOrigin: https://evil.example\r\n");
 
-    assert_eq!(answer(&head, &delta()), Err(Refused::FromAWebPage));
+    assert_eq!(
+        answer(&head, &delta()),
+        Err(ConnectionRefusal::FromAWebPage)
+    );
 }
 
 #[test]
@@ -198,7 +228,7 @@ fn a_plain_request_from_the_owner_is_no_upgrade() {
 
     assert_eq!(
         answer(head.as_bytes(), &delta()),
-        Err(Refused::NotAnUpgrade)
+        Err(ConnectionRefusal::NotAnUpgrade)
     );
 }
 
@@ -210,7 +240,7 @@ fn a_preflight_is_no_upgrade() {
 
     assert_eq!(
         answer(head.as_bytes(), &delta()),
-        Err(Refused::NotAnUpgrade)
+        Err(ConnectionRefusal::NotAnUpgrade)
     );
 }
 

@@ -6,7 +6,7 @@ use tokio::process::Child;
 use tokio::sync::{Notify, watch};
 
 use super::say;
-use crate::serve::door::Refused;
+use crate::serve::door::ConnectionRefusal;
 
 #[derive(Clone)]
 pub(crate) struct Sessions {
@@ -41,14 +41,14 @@ impl Default for Sessions {
 }
 
 impl Sessions {
-    pub(super) fn room(&self, at_once: usize) -> Result<Room, Refused> {
+    pub(super) fn room(&self, at_once: usize) -> Result<Room, ConnectionRefusal> {
         let mut running = self.running.lock().unwrap();
         if running.ending {
-            return Err(Refused::Ending);
+            return Err(ConnectionRefusal::Ending);
         }
 
         if running.ids.len() + running.rooms >= at_once {
-            return Err(Refused::Full);
+            return Err(ConnectionRefusal::Full);
         }
 
         running.rooms += 1;
