@@ -2,7 +2,7 @@ use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
 use trunk_git::operation::sequencer::{Conclusion, Sequencer};
 
-use super::continue_operation::continue_operation;
+use crate::commands::operation::continue_operation::continue_operation;
 use crate::repo_path::RepoPath;
 
 #[tauri::command]

@@ -8,7 +8,7 @@ use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 use crate::user_git;
 
-pub(super) async fn continue_operation<R: Runtime>(
+pub(in crate::commands) async fn continue_operation<R: Runtime>(
     sequencer: Sequencer,
     activity: &Activity,
     app: &AppHandle<R>,
