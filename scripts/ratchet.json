@@ -167,7 +167,6 @@
 		"src/components/toolbar/UndoRedoButtons.branch-delete.test.ts": 3,
 		"src/components/toolbar/UndoRedoButtons.keys.test.ts": 3,
 		"src/components/toolbar/UndoRedoButtons.test.ts": 2,
-		"src/components/updates/UpdateControl.test.ts": 2,
 		"src/components/updates/UpdatePanel.test.ts": 3,
 		"src/drive-menu.test.ts": 1,
 		"src/html-tags.test.ts": 6,

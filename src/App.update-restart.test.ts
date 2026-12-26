@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CLEAN } from "./__tests__/helpers/clean-status.js";
+import { insideInert } from "./__tests__/helpers/inert.js";
 import { press } from "./__tests__/helpers/press-button.js";
 import {
 	DISK_FULL,
@@ -246,6 +247,7 @@ describe("App update restart", () => {
 			await drain.entered;
 
 			expect(app.frozen()).toBe(true);
+			expect(insideInert(app.panel())).toBe(false);
 		});
 
 		it("calls the restart off when it is cancelled", async () => {

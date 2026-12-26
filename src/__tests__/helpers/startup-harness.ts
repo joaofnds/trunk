@@ -18,13 +18,13 @@ import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import { clockContext } from "./clock-context.js";
 import { makeCommit } from "./factories.js";
 import { graphOf } from "./graph-commits.js";
+import { insideInert } from "./inert.js";
 import { detailFor } from "./repo-view-host.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 
 export class StartupHarness {
 	readonly host = new RepositoryReadHost();
 	readonly clock = new FakeScheduler();
-	private view?: ReturnType<typeof render>;
 
 	static withThreeTabs(): StartupHarness {
 		return new StartupHarness(
@@ -50,7 +50,7 @@ export class StartupHarness {
 	}
 
 	start(): void {
-		this.view = render(App, { context: clockContext(this.clock) });
+		render(App, { context: clockContext(this.clock) });
 	}
 
 	async launch(): Promise<void> {
@@ -153,15 +153,17 @@ export class StartupHarness {
 		await this.settle();
 	}
 
-	/** Whether the restart froze input. jsdom keeps `inert` as a property with
-	 *  no attribute, so no selector can see it. */
+	/** Whether the restart froze input in the tab strip and the view under it. */
 	frozen(): boolean {
-		const root = this.view?.container.firstElementChild;
-		if (!(root instanceof HTMLElement)) {
-			throw new Error("the app is not mounted");
+		const strip = insideInert(
+			screen.getByRole("tablist", { name: "Repository tabs" }),
+		);
+		const view = insideInert(screen.getByRole("main"));
+		if (strip !== view) {
+			throw new Error("the restart froze only a part of the window");
 		}
 
-		return root.inert;
+		return strip;
 	}
 
 	/** A restart looks for pending work again on each zero-delay tick, so tick

@@ -3,9 +3,11 @@ import Download from "@lucide/svelte/icons/download";
 import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import RefreshCw from "@lucide/svelte/icons/refresh-cw";
 import RotateCw from "@lucide/svelte/icons/rotate-cw";
-import { type Snippet, tick } from "svelte";
+import type { Snippet } from "svelte";
 import type { UpdateStatus } from "../../lib/command-replies.js";
 import Button from "../../lib/ui/Button.svelte";
+import { dismissible } from "../../lib/ui/dismissible.js";
+import { hangsFrom } from "../../lib/ui/hangs-from.js";
 import Progress from "../../lib/ui/Progress.svelte";
 
 interface Props {
@@ -32,12 +34,11 @@ let {
 	ondownload,
 	onrestart,
 }: Props = $props();
+let control: HTMLDivElement;
 let trigger: HTMLDivElement;
-let popup: HTMLDivElement | undefined;
-let pointerShown = $state(false);
-let focusShown = $state(false);
-const visible = $derived(open || pointerShown || focusShown);
-let suppressFocusOpen = false;
+let hovered = $state(false);
+let focused = $state(false);
+const visible = $derived(open || hovered || focused);
 const checking = $derived(status?.phase === "checking");
 const downloading = $derived(status?.phase === "downloading");
 const ready = $derived(status?.phase === "ready");
@@ -63,157 +64,78 @@ const label = $derived.by(() => {
 	return "Check for updates";
 });
 function activate() {
-	pointerShown = false;
-	focusShown = false;
+	hovered = false;
+	focused = false;
 	if (busy && !downloading) open = true;
 	else if (available && status?.version) ondownload(status.version);
 	else if (ready && status?.version) onrestart(status.version);
 	else if (status && ["idle", "manual"].includes(status.phase)) oncheck();
 	else open = true;
 }
+
 function close() {
 	if (frozen) return;
 
-	if (popup?.contains(document.activeElement)) focusTrigger();
-	pointerShown = false;
-	focusShown = false;
+	if (inside(document.activeElement)) trigger.querySelector("button")?.focus();
+	hovered = false;
+	focused = false;
 	open = false;
 	onclose();
 }
+
 function inside(node: EventTarget | null): boolean {
-	return (
-		node instanceof Node &&
-		(trigger.contains(node) || Boolean(popup?.contains(node)))
-	);
-}
-function pointerLeft(event: MouseEvent) {
-	if (!inside(event.relatedTarget)) pointerShown = false;
-}
-function focusLeft(event: FocusEvent) {
-	if (!inside(event.relatedTarget)) focusShown = false;
-}
-function pointerMoved(event: PointerEvent) {
-	if (!inside(event.target)) pointerShown = false;
-}
-function pressed(event: PointerEvent) {
-	if (!inside(event.target)) close();
-}
-function focusMoved(event: FocusEvent) {
-	if (!inside(event.target)) focusShown = false;
-	else if (!suppressFocusOpen) focusShown = true;
-}
-
-function place(node: HTMLDivElement) {
-	popup = node;
-	document.body.appendChild(node);
-
-	const rect = trigger.getBoundingClientRect();
-
-	node.style.left = `${Math.max(0, Math.min(rect.left, window.innerWidth - node.offsetWidth))}px`;
-	if (rect.top > window.innerHeight / 2) {
-		node.style.bottom = `${window.innerHeight - rect.top}px`;
-		node.style.maxHeight = `${rect.top}px`;
-	} else {
-		node.style.top = `${rect.bottom}px`;
-		node.style.maxHeight = `${window.innerHeight - rect.bottom}px`;
-	}
-
-	return {
-		destroy() {
-			node.remove();
-			popup = undefined;
-		},
-	};
-}
-function focusTrigger() {
-	suppressFocusOpen = true;
-	trigger.querySelector("button")?.focus();
-	suppressFocusOpen = false;
-}
-async function key(event: KeyboardEvent) {
-	if (!visible || frozen) return;
-
-	const target = event.target;
-	const fromTrigger = target instanceof Node && trigger.contains(target);
-	const fromPopup = target instanceof Node && popup?.contains(target);
-
-	if (event.key === "Escape") {
-		event.preventDefault();
-		event.stopImmediatePropagation();
-		close();
-	} else if (event.key === "Tab" && !event.shiftKey && fromTrigger) {
-		event.preventDefault();
-		await tick();
-		popup
-			?.querySelector<HTMLElement>("button:not(:disabled), a[href]")
-			?.focus();
-	} else if (
-		event.key === "Tab" &&
-		event.shiftKey &&
-		fromPopup &&
-		target === popup?.querySelector("button:not(:disabled), a[href]")
-	) {
-		event.preventDefault();
-		focusTrigger();
-	} else if (
-		event.key === "Tab" &&
-		!event.shiftKey &&
-		fromPopup &&
-		target ===
-			Array.from(
-				popup?.querySelectorAll("button:not(:disabled), a[href]") ?? [],
-			).at(-1)
-	) {
-		// Resume the app's tab order after the portaled panel.
-		focusTrigger();
-		close();
-	}
+	return node instanceof Node && control.contains(node);
 }
 </script>
 
 <svelte:window
-	onkeydowncapture={key}
-	onpointermove={pointerMoved}
-	onpointerdown={pressed}
-	onfocusin={focusMoved}
-	onresize={close}
+	onpointermove={({ target }) => {
+		if (!inside(target)) hovered = false;
+	}}
+	onfocusin={({ target }) => (focused = inside(target))}
 />
-<div bind:this={trigger} class="flex items-center">
-	<Button
-		icon
-		aria-label={label}
-		aria-expanded={visible}
-		disabled={frozen}
-		onclick={activate}
-		onmouseenter={() => (pointerShown = true)}
-		onfocus={() => {
-			if (!suppressFocusOpen) focusShown = true;
-		}}
-		onblur={focusLeft}
-		onmouseleave={pointerLeft}
-	>
-		<span
-			class="flex items-center"
-			class:text-accent={available || ready || downloading}
+<div bind:this={control} {@attach visible && dismissible(close)}>
+	<div class="flex items-center" bind:this={trigger}>
+		<Button
+			icon
+			aria-label={label}
+			aria-expanded={visible}
+			disabled={frozen}
+			onclick={activate}
+			onmouseenter={() => (hovered = true)}
+			onmouseleave={({ relatedTarget }) => {
+				if (!inside(relatedTarget)) hovered = false;
+			}}
+			onblur={({ relatedTarget }) => {
+				if (!inside(relatedTarget)) focused = false;
+			}}
 		>
-			{#if downloading && percent !== null}
-				<Progress shape="ring" value={percent} label="Update download" />
-			{:else if downloading}
-				<LoaderCircle size={14} class="animate-spin" />
-			{:else if available}
-				<Download size={14} />
-			{:else if ready}
-				<RotateCw size={14} />
-			{:else if checking}
-				<LoaderCircle size={14} class="animate-spin" />
-			{:else}
-				<RefreshCw size={14} />
-			{/if}
-		</span>
-	</Button>
-</div>
-{#if visible}
-	<div use:place class="fixed z-popover w-dialog-min max-w-full overflow-auto">
-		{@render children(close)}
+			<span
+				class="flex items-center"
+				class:text-accent={available || ready || downloading}
+			>
+				{#if downloading && percent !== null}
+					<Progress shape="ring" value={percent} label="Update download" />
+				{:else if downloading}
+					<LoaderCircle size={14} class="animate-spin" />
+				{:else if available}
+					<Download size={14} />
+				{:else if ready}
+					<RotateCw size={14} />
+				{:else if checking}
+					<LoaderCircle size={14} class="animate-spin" />
+				{:else}
+					<RefreshCw size={14} />
+				{/if}
+			</span>
+		</Button>
 	</div>
-{/if}
+	{#if visible}
+		<div
+			class="fixed z-popover flex w-dialog-min max-w-full flex-col"
+			{@attach hangsFrom(() => trigger)}
+		>
+			{@render children(close)}
+		</div>
+	{/if}
+</div>

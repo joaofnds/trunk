@@ -4,6 +4,7 @@ import type { LaneColor } from "../../lib/lane-color.js";
 import type { StripElements } from "../../lib/tabs/strip-elements.js";
 import type { TabStep } from "../../lib/tabs/tab-moves.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
+import { hangsFrom } from "../../lib/ui/hangs-from.js";
 import TabGroupEditor from "./TabGroupEditor.svelte";
 
 interface Props {
@@ -39,33 +40,24 @@ function holdsFocus(): boolean {
 	return popover.contains(document.activeElement);
 }
 
-function underChip(node: HTMLElement) {
+function chip(): HTMLElement | null {
 	void layout;
-	const position = () => {
-		const chip = elements.chip(group.id)?.getBoundingClientRect();
-		if (chip === undefined) return;
 
-		const widest = window.innerWidth - node.offsetWidth;
-		node.style.left = `${Math.max(0, Math.min(chip.left, widest))}px`;
-		node.style.top = `${chip.bottom}px`;
-	};
-
-	position();
-	const watching = new AbortController();
-	const until = { signal: watching.signal };
-	elements.bar.addEventListener("scroll", position, until);
-	window.addEventListener("resize", position, until);
-	return () => watching.abort();
+	return elements.chip(group.id);
 }
 
 function close() {
 	const returning = holdsFocus();
-	const chip = elements.chip(group.id);
+	const opener = chip();
 	onclose();
 	if (!returning) return;
 
-	if (chip && elements.isInView(chip)) chip.focus({ preventScroll: true });
-	else elements.focusSelectedTab({ preventScroll: true });
+	if (opener && elements.isInView(opener)) {
+		opener.focus({ preventScroll: true });
+		return;
+	}
+
+	elements.focusSelectedTab({ preventScroll: true });
 }
 
 /** Takes away the chip the focus would go back to, so it goes to the selected
@@ -90,7 +82,11 @@ async function closeGroup() {
 }
 </script>
 
-<div class="fixed z-popover pt-1" bind:this={popover} {@attach underChip}>
+<div
+	class="fixed z-popover flex flex-col pt-1"
+	bind:this={popover}
+	{@attach hangsFrom(chip)}
+>
 	<TabGroupEditor
 		{group}
 		{onrename}

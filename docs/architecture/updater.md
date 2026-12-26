@@ -40,7 +40,8 @@ the default browser. On one that can, the icon downloads the signed package, ope
 progress and cancellation controls, or requests a restart. Hovering or focusing the icon
 opens a compact anchored panel with the current state and its actions, even when release
 notes are absent. Update details opens the matching GitHub release in the default
-browser; release notes are not rendered inside Trunk. Tab enters the panel and Escape
+browser; release notes are not rendered inside Trunk. The panel follows its button in
+the page, so Tab goes from the button into it and on to what comes after, and Escape
 closes it. A completed download changes the button to its restart state without opening
 a panel or showing a notification.
 
@@ -105,10 +106,11 @@ any native dialog still waiting on the user's answer, while Trunk stays usable.
 A running push stays cancellable, a confirmed action reaches the backend before
 the freeze, and the panel offers to cancel the restart. Native dialogs go
 through `src/lib/dialog.ts`, and a lint rule refuses a direct plugin import.
-Once nothing is pending the frontend freezes input, opens the panel,
-and captures each participant's draft generation. The backend then issues a
-preparation token and waits for the work it admitted earlier, which lasts as
-long as that hidden work runs. The panel offers to cancel through that wait too.
+Once nothing is pending the frontend freezes input everywhere but in the update
+control, opens the panel, and captures each participant's draft generation. The
+backend then issues a preparation token and waits for the work it admitted
+earlier, which lasts as long as that hidden work runs. The panel offers to cancel
+through that wait too.
 Cancelling aborts the token and reopens Trunk with no draft flushed.
 Only preferences and review-draft persistence commands may carry that token
 through the closed gate. Flushes must finish and generations must still match

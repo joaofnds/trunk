@@ -1,5 +1,4 @@
 <script lang="ts" module>
-import { inputMethodTakes } from "../../lib/keyboard.js";
 import { type LaneColor, laneColor } from "../../lib/lane-color.js";
 
 const SWATCHES: readonly { color: LaneColor; name: string }[] = [
@@ -18,6 +17,7 @@ const SWATCHES: readonly { color: LaneColor; name: string }[] = [
 import type { TabStep } from "../../lib/tabs/tab-moves.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import Button from "../../lib/ui/Button.svelte";
+import { dismissible } from "../../lib/ui/dismissible.js";
 import Popover from "../../lib/ui/Popover.svelte";
 import Radio from "../../lib/ui/Radio.svelte";
 import TextField from "../../lib/ui/TextField.svelte";
@@ -44,27 +44,12 @@ let {
 	onclose,
 }: Props = $props();
 
-let editor: HTMLElement | undefined = $state();
 let nameField: HTMLInputElement | null = $state(null);
 
 $effect(() => {
 	nameField?.focus();
 	nameField?.select();
 });
-
-function closeOnOutsidePress(event: PointerEvent) {
-	if (event.target instanceof Node && editor?.contains(event.target)) return;
-
-	onclose();
-}
-
-function closeOnEscape(event: KeyboardEvent) {
-	if (event.key !== "Escape" || inputMethodTakes(event)) return;
-
-	event.preventDefault();
-	event.stopPropagation();
-	onclose();
-}
 
 function closeOnEnter(event: KeyboardEvent) {
 	if (event.key !== "Enter") return;
@@ -74,54 +59,52 @@ function closeOnEnter(event: KeyboardEvent) {
 }
 </script>
 
-<svelte:window
-	onpointerdowncapture={closeOnOutsidePress}
-	onkeydowncapture={closeOnEscape}
-/>
-
-<div class="contents" bind:this={editor}>
-	<Popover variant="panel" role="dialog" aria-label="Edit group">
-		<TextField
+<Popover
+	variant="panel"
+	role="dialog"
+	aria-label="Edit group"
+	{@attach dismissible(onclose)}
+>
+	<TextField
+		size="sm"
+		aria-label="Group name"
+		placeholder="Name this group"
+		value={group.name}
+		bind:ref={nameField}
+		oninput={(event) => onrename(event.currentTarget.value)}
+		onkeydown={closeOnEnter}
+	/>
+	<fieldset class="flex gap-2 m-0 p-0 border-0" aria-label="Color">
+		{#each SWATCHES as swatch (swatch.color)}
+			<span class="flex" style:--lane={laneColor(swatch.color)}>
+				<Radio
+					variant="swatch"
+					checked={group.color === swatch.color}
+					aria-label={swatch.name}
+					onclick={() => onrecolor(swatch.color)}
+				/>
+			</span>
+		{/each}
+	</fieldset>
+	<!-- Kept focusable at the strip's end, so a key can step the group back. -->
+	<div class="flex gap-2">
+		<Button
 			size="sm"
-			aria-label="Group name"
-			placeholder="Name this group"
-			value={group.name}
-			bind:ref={nameField}
-			oninput={(event) => onrename(event.currentTarget.value)}
-			onkeydown={closeOnEnter}
-		/>
-		<fieldset class="flex gap-2 m-0 p-0 border-0" aria-label="Color">
-			{#each SWATCHES as swatch (swatch.color)}
-				<span class="flex" style:--lane={laneColor(swatch.color)}>
-					<Radio
-						variant="swatch"
-						checked={group.color === swatch.color}
-						aria-label={swatch.name}
-						onclick={() => onrecolor(swatch.color)}
-					/>
-				</span>
-			{/each}
-		</fieldset>
-		<!-- Kept focusable at the strip's end, so a key can step the group back. -->
-		<div class="flex gap-2">
-			<Button
-				size="sm"
-				tabindex={0}
-				aria-disabled={!canMove(-1)}
-				onclick={() => onmove(-1)}
-				>Move Left</Button
-			>
-			<Button
-				size="sm"
-				tabindex={0}
-				aria-disabled={!canMove(1)}
-				onclick={() => onmove(1)}
-				>Move Right</Button
-			>
-		</div>
-		<div class="flex gap-2">
-			<Button size="sm" onclick={onungroup}>Ungroup</Button>
-			<Button size="sm" onclick={onclosegroup}>Close Group</Button>
-		</div>
-	</Popover>
-</div>
+			tabindex={0}
+			aria-disabled={!canMove(-1)}
+			onclick={() => onmove(-1)}
+			>Move Left</Button
+		>
+		<Button
+			size="sm"
+			tabindex={0}
+			aria-disabled={!canMove(1)}
+			onclick={() => onmove(1)}
+			>Move Right</Button
+		>
+	</div>
+	<div class="flex gap-2">
+		<Button size="sm" onclick={onungroup}>Ungroup</Button>
+		<Button size="sm" onclick={onclosegroup}>Close Group</Button>
+	</div>
+</Popover>

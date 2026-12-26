@@ -146,9 +146,7 @@ describe("App updates", () => {
 
 		it("keeps one update button when another repository shows", async () => {
 			await app.launch();
-			await fireEvent.focus(
-				screen.getByRole("button", { name: "Download update 2.0.0" }),
-			);
+			screen.getByRole("button", { name: "Download update 2.0.0" }).focus();
 
 			await app.activate("other");
 			await app.settle();

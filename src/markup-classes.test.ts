@@ -51,6 +51,7 @@ import {
 	type Read,
 	readSource,
 } from "./__tests__/helpers/markup-guards/webkit-layers.js";
+import { windowPresses } from "./__tests__/helpers/markup-guards/window-presses.js";
 import {
 	spinningKeyframes,
 	underWayLabels,
@@ -941,6 +942,31 @@ describe("markup classes", () => {
 		"%s keeps a status region mounted from before it has something to say, or a screen reader never reads it (docs/design-system.md, Guards)",
 		(file) => {
 			expect(lateStatusRegions(sourceOf(file))).toEqual([]);
+		},
+	);
+
+	it.each([
+		"<svelte:window onpointerdown={outside} />",
+		"<svelte:window onpointerdowncapture={outside} />",
+		"<svelte:document onmousedown={outside} />",
+		"<svelte:body onclick={outside} />",
+	])("finds %s, a surface closing itself on a press outside it", (markup) => {
+		expect(windowPresses(markup)).toEqual([
+			`${markup.slice(0, markup.indexOf(" "))}> at line 1`,
+		]);
+	});
+
+	it.each([
+		"<svelte:window onkeydown={press} onpointermove={drag} />",
+		"<button onclick={open}>Open</button>",
+	])("leaves %s, which hears no press outside it", (markup) => {
+		expect(windowPresses(markup)).toEqual([]);
+	});
+
+	it.each(components)(
+		"%s closes what it opens through dismissible and hears no press on the whole page (docs/design-system.md, Guards)",
+		(file) => {
+			expect(windowPresses(sourceOf(file))).toEqual([]);
 		},
 	);
 

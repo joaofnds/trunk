@@ -101,12 +101,37 @@ describe("the question before sending", () => {
 			way: "Escape",
 			dismiss: () => fireEvent.keyDown(question, { key: "Escape" }),
 		},
-	])("closes without sending on $way", async ({ dismiss }) => {
-		await dismiss();
-		await repliesShown();
+	])(
+		"closes without sending on $way, and gives the focus back to the button",
+		async ({ dismiss }) => {
+			within(question).getByRole("button", { name: "Cancel" }).focus();
+
+			await dismiss();
+			await repliesShown();
+
+			expect(screen.queryByRole("dialog")).toBeNull();
+			expect(sendOffer()).toHaveFocus();
+			expect(host.commands).not.toContain("send_review");
+		},
+	);
+
+	it("closes on a press elsewhere, and leaves the focus where it is", async () => {
+		const elsewhere = screen.getByRole("button", { name: "Archive" });
+		elsewhere.focus();
+
+		await fireEvent.pointerDown(elsewhere);
 
 		expect(screen.queryByRole("dialog")).toBeNull();
-		expect(host.commands).not.toContain("send_review");
+		expect(elsewhere).toHaveFocus();
+	});
+
+	it("closes on a second press of the button that asked", async () => {
+		const send = screen.getByRole("button", { name: "Send 1" });
+
+		await fireEvent.pointerDown(send);
+		await fireEvent.click(send);
+
+		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
 	it("says why the review could not be sent, and keeps its comments", async () => {

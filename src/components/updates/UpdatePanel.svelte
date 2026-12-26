@@ -109,7 +109,7 @@ $effect(() => {
 	aria-label="Trunk updates"
 	tabindex="-1"
 	data-update-panel
-	class="text-body"
+	class="flex min-h-0 flex-col text-body"
 >
 	<Popover variant="panel">
 		<h3 class="text-callout font-semibold"

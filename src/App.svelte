@@ -122,102 +122,112 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 });
 </script>
 
-<div class="flex flex-col h-screen bg-bg" inert={updates.frozen}>
+<!-- A restart freezes the two inert boxes and not the root, since the update
+     panel between them is where the user calls the restart off. -->
+<div class="flex flex-col h-screen bg-bg">
 	<header
 		data-tauri-drag-region
 		class="flex items-center flex-shrink-0 box-content h-topbar border-b border-border bg-surface"
 		style:padding-left="{windowButtonsShown ? 78 / zoom.level : 0}px"
 	>
-		<TabBar
-			bind:this={tabBar}
-			{tabs}
-			oncontextmenu={(id, event) => showTabMenu(tabs, id, event)}
-			onclosedmenu={(id, event) => showClosedGroupMenu(tabs, id, event)}
-		/>
-		<div data-tauri-drag-region class="flex-1 min-w-6 h-full"></div>
-		{#if tabs.active?.repoPath && tabs.repositories.isReady(tabs.active)}
-			<Toolbar
-				repoPath={tabs.active.repoPath}
-				tab={tabs.states.of(tabs.activeId)}
-				{review}
+		<div
+			data-tauri-drag-region
+			class="flex h-full min-w-0 flex-1 items-center"
+			inert={updates.frozen}
+		>
+			<TabBar
+				bind:this={tabBar}
+				{tabs}
+				oncontextmenu={(id, event) => showTabMenu(tabs, id, event)}
+				onclosedmenu={(id, event) => showClosedGroupMenu(tabs, id, event)}
 			/>
-		{/if}
+			<div data-tauri-drag-region class="flex-1 min-w-6 h-full"></div>
+			{#if tabs.active?.repoPath && tabs.repositories.isReady(tabs.active)}
+				<Toolbar
+					repoPath={tabs.active.repoPath}
+					tab={tabs.states.of(tabs.activeId)}
+					{review}
+				/>
+			{/if}
+		</div>
 		<TitleBarUpdates {updates} />
 	</header>
 
-	<div class="flex-1 overflow-hidden relative">
-		{#if tabs.restoreError !== null}
-			<PaneMessage tone="fault" cause={tabs.restoreError}>
-				Could not restore tabs
-				{#snippet actions()}
-					<Button onclick={() => void tabs.restore()}
-						>Retry opening tabs</Button
-					>
-				{/snippet}
-			</PaneMessage>
-		{/if}
-		{#each tabViews as tab (tab.id)}
-			<div
-				class="absolute inset-0 flex flex-col"
-				class:invisible={tab.id !== tabs.activeId}
-				class:pointer-events-none={tab.id !== tabs.activeId}
-			>
-				{#if tab.repoPath}
-					{#if viewSettings.diff && tabs.isDrawn(tab)}
-						{#key tab.repoPath}
-							<RepoView
-								panels={repoPanels}
-								repoPath={tab.repoPath}
-								tab={tabs.states.of(tab.id)}
-								{panes}
-								tabActive={tab.id === tabs.activeId}
-								windowFocused={windowState.focused}
-								windowReview={review}
-								contentMode={viewSettings.contentMode.value}
-								oncontentmodechange={(mode) =>
-									viewSettings.contentMode.choose(mode)}
-								diffPreferences={viewSettings.diff}
-								treeView={viewSettings.treeView}
-								columnVisibility={viewSettings.columnVisibility}
-								onready={() => {
-									if (tab.repoPath) tabs.repositories.viewReady(tab);
-								}}
-							/>
-						{/key}
+	<div class="flex min-h-0 flex-1 flex-col" inert={updates.frozen}>
+		<div class="flex-1 overflow-hidden relative">
+			{#if tabs.restoreError !== null}
+				<PaneMessage tone="fault" cause={tabs.restoreError}>
+					Could not restore tabs
+					{#snippet actions()}
+						<Button onclick={() => void tabs.restore()}
+							>Retry opening tabs</Button
+						>
+					{/snippet}
+				</PaneMessage>
+			{/if}
+			{#each tabViews as tab (tab.id)}
+				<div
+					class="absolute inset-0 flex flex-col"
+					class:invisible={tab.id !== tabs.activeId}
+					class:pointer-events-none={tab.id !== tabs.activeId}
+				>
+					{#if tab.repoPath}
+						{#if viewSettings.diff && tabs.isDrawn(tab)}
+							{#key tab.repoPath}
+								<RepoView
+									panels={repoPanels}
+									repoPath={tab.repoPath}
+									tab={tabs.states.of(tab.id)}
+									{panes}
+									tabActive={tab.id === tabs.activeId}
+									windowFocused={windowState.focused}
+									windowReview={review}
+									contentMode={viewSettings.contentMode.value}
+									oncontentmodechange={(mode) =>
+										viewSettings.contentMode.choose(mode)}
+									diffPreferences={viewSettings.diff}
+									treeView={viewSettings.treeView}
+									columnVisibility={viewSettings.columnVisibility}
+									onready={() => {
+										if (tab.repoPath) tabs.repositories.viewReady(tab);
+									}}
+								/>
+							{/key}
+						{:else}
+							<PaneMessage tone="busy">Loading repository…</PaneMessage>
+						{/if}
 					{:else}
-						<PaneMessage tone="busy">Loading repository…</PaneMessage>
+						<WelcomeScreen
+							opening={opens.openingIn(tab.id)}
+							error={tabs.states.of(tab.id).openError}
+							onopen={(choice) => opens.open(tab.id, choice)}
+						/>
 					{/if}
-				{:else}
-					<WelcomeScreen
-						opening={opens.openingIn(tab.id)}
-						error={tabs.states.of(tab.id).openError}
-						onopen={(choice) => opens.open(tab.id, choice)}
-					/>
-				{/if}
-			</div>
-		{/each}
-	</div>
+				</div>
+			{/each}
+		</div>
 
-	{#key opens.picker}
-		{#if opens.picker}
-			{@const picker = opens.picker}
-			<RecentReposPicker
-				openingName={opens.nameOpening(picker.tabId)}
-				hiddenFolders={viewSettings.hiddenFolders}
-				onpick={(choice) => opens.open(picker.tabId, choice, picker)}
-				onclose={() => opens.closePicker(picker)}
+		{#key opens.picker}
+			{#if opens.picker}
+				{@const picker = opens.picker}
+				<RecentReposPicker
+					openingName={opens.nameOpening(picker.tabId)}
+					hiddenFolders={viewSettings.hiddenFolders}
+					onpick={(choice) => opens.open(picker.tabId, choice, picker)}
+					onclose={() => opens.closePicker(picker)}
+				/>
+			{/if}
+		{/key}
+
+		{#if settingsOpen}
+			<SettingsDialog
+				focused={windowState.focused}
+				diffPreferences={viewSettings.diff}
+				machineGrouping={viewSettings.machineGrouping}
+				onclose={() => (settingsOpen = false)}
 			/>
 		{/if}
-	{/key}
 
-	{#if settingsOpen}
-		<SettingsDialog
-			focused={windowState.focused}
-			diffPreferences={viewSettings.diff}
-			machineGrouping={viewSettings.machineGrouping}
-			onclose={() => (settingsOpen = false)}
-		/>
-	{/if}
-
-	<Toast />
+		<Toast />
+	</div>
 </div>
