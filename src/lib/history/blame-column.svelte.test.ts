@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { blameColumnOver } from "../../__tests__/helpers/blame-column-over.js";
 import {
 	added,
 	changedFile,
@@ -12,7 +13,6 @@ import {
 } from "../../__tests__/helpers/fake-line-authors.js";
 import {
 	askedSpan,
-	blameColumnOver,
 	wholeFileLine,
 } from "../../__tests__/helpers/history/shown-blame-column.js";
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
@@ -69,13 +69,8 @@ describe(BlameColumn, () => {
 	beforeEach(() => {
 		authors = new FakeLineAuthors();
 		sides = COMMIT_DIFF;
-		authors.seedAt(COMMIT_DIFF.before, 10, BO);
-		authors.seedAt(COMMIT_DIFF.before, 11, CY);
-		authors.seedAt(COMMIT_DIFF.before, 12, BO);
-		authors.seedAt(COMMIT_DIFF.after, 10, BO);
-		authors.seedAt(COMMIT_DIFF.after, 11, ANA);
-		authors.seedAt(COMMIT_DIFF.after, 12, ANA);
-		authors.seedAt(COMMIT_DIFF.after, 13, BO);
+		authors.seedLines(COMMIT_DIFF.before, 10, [BO, CY, BO]);
+		authors.seedLines(COMMIT_DIFF.after, 10, [BO, ANA, ANA, BO]);
 	});
 
 	it("names the author on the first row of a run and continues it on the rest", async () => {
@@ -112,7 +107,7 @@ describe(BlameColumn, () => {
 
 	it("starts a run where the rows move to the other side of the change", async () => {
 		const column = blameColumnOver(authors, sides);
-		authors.seedAt(COMMIT_DIFF.before, 11, BO);
+		authors.seedLines(COMMIT_DIFF.before, 11, [BO]);
 
 		await column.open(FILE);
 
@@ -452,13 +447,8 @@ describe(BlameColumn, () => {
 	describe("in the staged diff", () => {
 		beforeEach(() => {
 			sides = { before: HEAD, after: INDEX };
-			authors.seedAt(HEAD, 10, BO);
-			authors.seedAt(HEAD, 11, CY);
-			authors.seedAt(HEAD, 12, BO);
-			authors.seedAt(INDEX, 10, BO);
-			authors.seedAt(INDEX, 11, STAGED);
-			authors.seedAt(INDEX, 12, STAGED);
-			authors.seedAt(INDEX, 13, BO);
+			authors.seedLines(HEAD, 10, [BO, CY, BO]);
+			authors.seedLines(INDEX, 10, [BO, STAGED, STAGED, BO]);
 		});
 
 		it("names the staged lines no commit holds as one uncommitted run", async () => {
@@ -481,13 +471,8 @@ describe(BlameColumn, () => {
 	describe("in the unstaged diff", () => {
 		beforeEach(() => {
 			sides = { before: INDEX, after: WORKING_TREE };
-			authors.seedAt(INDEX, 10, STAGED);
-			authors.seedAt(INDEX, 11, CY);
-			authors.seedAt(INDEX, 12, BO);
-			authors.seedAt(WORKING_TREE, 10, STAGED);
-			authors.seedAt(WORKING_TREE, 11, UNSTAGED);
-			authors.seedAt(WORKING_TREE, 12, UNSTAGED);
-			authors.seedAt(WORKING_TREE, 13, BO);
+			authors.seedLines(INDEX, 10, [STAGED, CY, BO]);
+			authors.seedLines(WORKING_TREE, 10, [STAGED, UNSTAGED, UNSTAGED, BO]);
 		});
 
 		it("names the lines the unstaged change wrote as one run", async () => {
@@ -548,9 +533,7 @@ describe(BlameColumn, () => {
 				before: WORKING_TREE,
 				after: WORKING_TREE,
 			};
-			authors.seedAt(WORKING_TREE, 1, UNSTAGED);
-			authors.seedAt(WORKING_TREE, 2, BO);
-			authors.seedAt(WORKING_TREE, 3, STAGED);
+			authors.seedLines(WORKING_TREE, 1, [UNSTAGED, BO, STAGED]);
 		});
 
 		it("names each line's change as the working tree holds it", async () => {

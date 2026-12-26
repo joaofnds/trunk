@@ -23,8 +23,15 @@ export class FakeLineAuthors implements LineAuthors {
 		this.#authors.set(line, change);
 	}
 
-	seedAt(side: RevSpec, line: number, change: LastChange): void {
-		this.#authorsAt.set(keyAt(side, line), change);
+	/** Credits the lines of one side from `first` on, one change to a line. */
+	seedLines(
+		side: RevSpec,
+		first: number,
+		changes: readonly LastChange[],
+	): void {
+		for (const [offset, change] of changes.entries()) {
+			this.#authorsAt.set(keyAt(side, first + offset), change);
+		}
 	}
 
 	refuse(side: RevSpec, reason: OriginRefusal): void {

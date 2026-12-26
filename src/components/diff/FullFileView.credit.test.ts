@@ -1,199 +1,117 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import {
 	CreditedCode,
 	clickCode,
 } from "../../__tests__/helpers/diff/credited-code.js";
-import {
-	fullFileProps,
-	modifiedFile,
-} from "../../__tests__/helpers/diff/full-file-props.js";
 import { describeLineCredit } from "../../__tests__/helpers/diff/line-credit-behavior.js";
-import { noAuthors } from "../../__tests__/helpers/diff/plain-layout.js";
+import { showBlame } from "../../__tests__/helpers/diff/shown-blame.js";
+import { showFullFile } from "../../__tests__/helpers/diff/shown-full-file.js";
 import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../../__tests__/helpers/fake-line-authors.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import type { DiffSides } from "../../lib/files/diff-sides.js";
-import { BlameColumn } from "../../lib/history/blame-column.svelte.js";
-import type { LineAuthor } from "../../lib/history/line-author.js";
 import FullFileView from "./FullFileView.svelte";
+
+const COMMIT: DiffSides = {
+	before: { type: "commit", oid: "decade0000000000000000000000000000000000" },
+	after: { type: "commit", oid: "c0ffee0000000000000000000000000000000000" },
+};
+const UNSTAGED: DiffSides = {
+	before: { type: "index" },
+	after: { type: "workingTree" },
+};
+const ANA = {
+	...aLineAuthor("Ana Lima"),
+	commit: "a1a1000000000000000000000000000000000000",
+};
+const BO = {
+	...aLineAuthor("Bo Chen"),
+	commit: "b0b0000000000000000000000000000000000000",
+};
+const UNCOMMITTED = { commit: null, change: "unstaged" } as const;
+const RUN = /^Show where these lines last changed\./;
 
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
 
-describe("FullFileView blame column", () => {
-	const BEFORE = "decade0000000000000000000000000000000000";
-	const AFTER = "c0ffee0000000000000000000000000000000000";
-	const SIDES: DiffSides = {
-		before: { type: "commit", oid: BEFORE },
-		after: { type: "commit", oid: AFTER },
-	};
-	const ANA = {
-		...aLineAuthor("Ana Lima"),
-		commit: "a1a1000000000000000000000000000000000000",
-	};
-	const BO = {
-		...aLineAuthor("Bo Chen"),
-		commit: "b0b0000000000000000000000000000000000000",
-	};
-	const RUN = /^Show where these lines last changed\./;
-	let blame: BlameColumn;
+describe(FullFileView, () => {
+	describe("the blame column", () => {
+		let authors: FakeLineAuthors;
 
-	beforeEach(async () => {
-		const authors = new FakeLineAuthors();
-		authors.seedAt(SIDES.before, 10, BO);
-		authors.seedAt(SIDES.before, 11, ANA);
-		authors.seedAt(SIDES.after, 10, BO);
-		authors.seedAt(SIDES.after, 11, ANA);
-		authors.seedAt(SIDES.after, 12, ANA);
-		authors.seedAt(SIDES.after, 13, ANA);
-		blame = new BlameColumn({
-			authors,
-			sides: () => SIDES,
-			ignoreWhitespace: () => false,
-		});
-		await blame.open(modifiedFile);
-	});
-
-	it("names who last changed a run once, at its first line", () => {
-		render(FullFileView, {
-			props: fullFileProps({ authors: { ...noAuthors, blame } }),
-			context: clockContext(),
+		beforeEach(() => {
+			authors = new FakeLineAuthors();
+			authors.seedLines(COMMIT.before, 10, [BO, ANA]);
+			authors.seedLines(COMMIT.after, 10, [BO, ANA, ANA, ANA]);
+			authors.seedLines(UNSTAGED.before, 10, [BO, ANA]);
+			authors.seedLines(UNSTAGED.after, 10, [
+				BO,
+				UNCOMMITTED,
+				UNCOMMITTED,
+				UNCOMMITTED,
+			]);
 		});
 
-		expect(screen.getAllByText("Bo Chen")).toHaveLength(1);
-		expect(screen.getAllByText("Ana Lima")).toHaveLength(3);
-	});
+		it("names who last changed a run once, at its first line", async () => {
+			await showBlame(authors, COMMIT);
 
-	it("shows the change a run names", async () => {
-		const opened: LineAuthor[] = [];
-		render(FullFileView, {
-			props: fullFileProps({
-				authors: {
-					...noAuthors,
-					blame,
-					open: (author) => opened.push(author),
-				},
-			}),
-			context: clockContext(),
+			expect(screen.getAllByText("Bo Chen")).toHaveLength(1);
+			expect(screen.getAllByText("Ana Lima")).toHaveLength(3);
 		});
 
-		const [first] = screen.getAllByRole("button", { name: RUN });
-		await fireEvent.click(first);
+		it("shows the change a run names", async () => {
+			const { opened } = await showBlame(authors, COMMIT);
+			const [first] = screen.getAllByRole("button", { name: RUN });
 
-		expect(opened).toEqual([BO]);
-	});
+			await fireEvent.click(first);
 
-	describe("in the unstaged diff", () => {
-		const UNSTAGED_CHANGE = { commit: null, change: "unstaged" } as const;
-		const UNSTAGED: DiffSides = {
-			before: { type: "index" },
-			after: { type: "workingTree" },
-		};
-		let unstaged: BlameColumn;
-
-		beforeEach(async () => {
-			const authors = new FakeLineAuthors();
-			authors.seedAt(UNSTAGED.before, 10, BO);
-			authors.seedAt(UNSTAGED.before, 11, ANA);
-			authors.seedAt(UNSTAGED.after, 10, BO);
-			for (const line of [11, 12, 13]) {
-				authors.seedAt(UNSTAGED.after, line, UNSTAGED_CHANGE);
-			}
-			unstaged = new BlameColumn({
-				authors,
-				sides: () => UNSTAGED,
-				ignoreWhitespace: () => false,
-			});
-			await unstaged.open(modifiedFile);
+			expect(opened).toEqual([BO]);
 		});
 
-		it("names a run the unstaged change wrote by that change alone", () => {
-			render(FullFileView, {
-				props: fullFileProps({ authors: { ...noAuthors, blame: unstaged } }),
-				context: clockContext(),
-			});
+		it("marks each line whose credit passed over an ignored commit", async () => {
+			const passedOver = { ...ANA, credit: "passed_over_ignored" } as const;
+			authors.seedLines(COMMIT.before, 11, [passedOver]);
+			authors.seedLines(COMMIT.after, 11, [passedOver, passedOver, passedOver]);
+
+			await showBlame(authors, COMMIT);
+
+			expect(document.querySelectorAll(".lucide-eye-off")).toHaveLength(4);
+		});
+
+		it("goes once it closes", async () => {
+			const { blame } = await showBlame(authors, COMMIT);
+
+			blame.close();
+			await tick();
+
+			expect(screen.queryAllByRole("button", { name: RUN })).toEqual([]);
+		});
+
+		it("names a run the unstaged change wrote by that change alone", async () => {
+			await showBlame(authors, UNSTAGED);
 
 			const [run] = screen.getAllByText("Unstaged");
 			expect(run.parentElement).toHaveTextContent(/^Unstaged$/);
 		});
 
-		it("says why beside the runs of a side no line of which can be credited", async () => {
-			const authors = new FakeLineAuthors();
-			authors.seedAt(UNSTAGED.before, 10, BO);
-			authors.seedAt(UNSTAGED.before, 11, ANA);
-			authors.refuse(UNSTAGED.after, "filterDriver");
-			const filtered = new BlameColumn({
-				authors,
-				sides: () => UNSTAGED,
-				ignoreWhitespace: () => false,
-			});
-			await filtered.open(modifiedFile);
-			render(FullFileView, {
-				props: fullFileProps({ authors: { ...noAuthors, blame: filtered } }),
-				context: clockContext(),
-			});
-
-			expect(screen.getAllByText("Filtered file")).toHaveLength(2);
-		});
-
-		it("offers nothing to open on a run no commit holds yet", () => {
-			render(FullFileView, {
-				props: fullFileProps({ authors: { ...noAuthors, blame: unstaged } }),
-				context: clockContext(),
-			});
+		it("offers nothing to open on a run no commit holds yet", async () => {
+			await showBlame(authors, UNSTAGED);
 
 			expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(2);
 		});
+
+		it("says why beside the runs of a side no line of which can be credited", async () => {
+			authors.refuse(UNSTAGED.after, "filterDriver");
+
+			await showBlame(authors, UNSTAGED);
+
+			expect(screen.getAllByText("Filtered file")).toHaveLength(2);
+		});
 	});
 
-	it("marks each line whose credit passed over an ignored commit", async () => {
-		const passedOver: LineAuthor = { ...ANA, credit: "passed_over_ignored" };
-		const authors = new FakeLineAuthors();
-		authors.seedAt(SIDES.before, 10, BO);
-		authors.seedAt(SIDES.before, 11, passedOver);
-		authors.seedAt(SIDES.after, 10, BO);
-		authors.seedAt(SIDES.after, 11, passedOver);
-		authors.seedAt(SIDES.after, 12, passedOver);
-		authors.seedAt(SIDES.after, 13, passedOver);
-		const skipping = new BlameColumn({
-			authors,
-			sides: () => SIDES,
-			ignoreWhitespace: () => false,
-		});
-		await skipping.open(modifiedFile);
-
-		render(FullFileView, {
-			props: fullFileProps({ authors: { ...noAuthors, blame: skipping } }),
-			context: clockContext(),
-		});
-
-		expect(document.querySelectorAll(".lucide-eye-off")).toHaveLength(4);
-	});
-
-	it("draws no column once it closes", async () => {
-		render(FullFileView, {
-			props: fullFileProps({ authors: { ...noAuthors, blame } }),
-			context: clockContext(),
-		});
-
-		blame.close();
-		await tick();
-
-		expect(screen.queryAllByRole("button", { name: RUN })).toEqual([]);
-	});
-});
-
-describe(FullFileView, () => {
-	describeLineCredit((props) =>
-		render(FullFileView, {
-			props: fullFileProps(props),
-			context: clockContext(),
-		}),
-	);
+	describeLineCredit(showFullFile);
 
 	it("marks a credit that passed over an ignored commit", async () => {
 		const code = CreditedCode.turnedOn();
@@ -201,10 +119,7 @@ describe(FullFileView, () => {
 			...aLineAuthor("Ana Lima"),
 			credit: "passed_over_ignored",
 		});
-		render(FullFileView, {
-			props: fullFileProps({ authors: code.shown }),
-			context: clockContext(),
-		});
+		showFullFile({ authors: code.shown });
 
 		await clickCode(screen.getByText("added one"));
 

@@ -36,7 +36,7 @@ describe(LineCredit, () => {
 		});
 
 		it("answers a removed line at once too", async () => {
-			reader.authors.seedAt(before, 7, aLineAuthor("Bo Chen"));
+			reader.authors.seedLines(before, 7, [aLineAuthor("Bo Chen")]);
 			await reader.credit.readAhead(file);
 
 			void reader.credit.point(file, old, "old");
