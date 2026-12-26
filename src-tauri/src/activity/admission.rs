@@ -1,9 +1,11 @@
 use super::UpdatePermit;
 
-const FLUSHES: [&str; 6] = [
+pub(crate) const SAVES_TABS: &str = "prefs_set_tabs";
+
+pub(crate) const FLUSHES: [&str; 6] = [
     "prefs_get",
     "prefs_set",
-    "prefs_set_tabs",
+    SAVES_TABS,
     "save_draft",
     "get_draft",
     "delete_draft",
@@ -32,7 +34,7 @@ pub(super) enum Request<'a> {
 impl Request<'_> {
     pub(super) fn save(&self) -> Option<Save> {
         match self {
-            Self::Command { name, .. } if *name == "prefs_set_tabs" => Some(Save::Tabs),
+            Self::Command { name, .. } if *name == SAVES_TABS => Some(Save::Tabs),
             Self::MenuSave => Some(Save::Menu),
             Self::OwnWork | Self::Command { .. } => None,
         }

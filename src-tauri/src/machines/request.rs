@@ -13,7 +13,7 @@ pub(super) const OPENS: &str = "open_repo";
 
 pub(super) const HIDES: &str = "set_ref_visibility";
 
-const CLOSES: [&str; 2] = ["close_repo", "force_close_repo"];
+pub(super) const CLOSES: [&str; 2] = ["close_repo", "force_close_repo"];
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Request {

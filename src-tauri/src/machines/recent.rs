@@ -8,6 +8,8 @@ use super::answer::{NOT_UNDERSTOOD, said};
 use super::window::{ENDED_UNANSWERED, asked_and_answered};
 use super::{Answer, Name, Question, Refused, Unreached};
 
+pub(super) const LISTS_RECENT: &str = "recent_repositories";
+
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum Recent {
@@ -94,7 +96,7 @@ pub(crate) async fn machine_recent_repositories<R: Runtime>(
                 &app,
                 Question {
                     machine: &machine,
-                    command: "recent_repositories",
+                    command: LISTS_RECENT,
                     arguments: Map::new(),
                 },
             );

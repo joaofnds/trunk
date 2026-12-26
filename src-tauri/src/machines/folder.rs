@@ -8,6 +8,8 @@ use super::answer::{NOT_UNDERSTOOD, said};
 use super::window::{ENDED_UNANSWERED, asked_and_answered};
 use super::{Answer, Name, Question, Refused, Unreached};
 
+pub(super) const LISTS_A_FOLDER: &str = "folder_entries";
+
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "FolderThere")]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -155,7 +157,7 @@ pub(crate) async fn machine_folder<R: Runtime>(
                 &app,
                 Question {
                     machine: &machine,
-                    command: "folder_entries",
+                    command: LISTS_A_FOLDER,
                     arguments,
                 },
             );

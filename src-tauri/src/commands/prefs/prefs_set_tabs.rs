@@ -3,7 +3,7 @@ use tauri::ipc::{Invoke, InvokeBody, InvokeError, InvokeMessage};
 use tauri::{Manager, Runtime};
 use trunk_git::error::{Code, TrunkError};
 
-use crate::activity::Activity;
+use crate::activity::{Activity, SAVES_TABS};
 use crate::data_folder;
 use crate::preferences::{Preferences, TabSave};
 
@@ -33,7 +33,7 @@ pub(crate) fn prefs_set_tabs<R: Runtime>(invoke: Invoke<R>) -> bool {
 }
 
 fn accept<R: Runtime>(message: &InvokeMessage<R>) -> Result<(Activity, TabSave), InvokeError> {
-    let activity = Activity::for_invoke(message, "prefs_set_tabs")?;
+    let activity = Activity::for_invoke(message, SAVES_TABS)?;
     let InvokeBody::Json(payload) = message.payload() else {
         return Err(TrunkError::new(Code::InvalidArgs, "Expected a JSON tab snapshot").into());
     };

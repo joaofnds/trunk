@@ -293,4 +293,6 @@ pub(crate) fn handle<R: Runtime>(invoke: Invoke<R>) -> bool {
 }
 
 #[cfg(test)]
+mod tests;
+#[cfg(test)]
 mod typescript;

@@ -45,6 +45,18 @@ pub(crate) use window::{asset, forward};
 pub(crate) const MACHINE_CONNECTION_CHANGED: Event<notice::Link> =
     Event::named("machine-connection-changed");
 
+/// Every command this Trunk names to send another machine, or to read what the window sends
+/// one.
+#[cfg(test)]
+pub(crate) const NAMED: [&str; 6] = [
+    request::OPENS,
+    request::HIDES,
+    request::CLOSES[0],
+    request::CLOSES[1],
+    folder::LISTS_A_FOLDER,
+    recent::LISTS_RECENT,
+];
+
 pub type Answer = Result<Value, Value>;
 
 pub struct Machines {

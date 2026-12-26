@@ -7,6 +7,9 @@ mod preparation;
 #[cfg(test)]
 mod test_requests;
 
+#[cfg(test)]
+pub(crate) use admission::FLUSHES;
+pub(crate) use admission::SAVES_TABS;
 pub(crate) use error::ActivityError;
 pub use lease::Activity;
 pub(crate) use preparation::UpdatePermit;
