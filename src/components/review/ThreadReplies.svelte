@@ -1,21 +1,17 @@
 <script lang="ts">
 import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
-import { type Snippet, tick } from "svelte";
-import type {
-	Reply,
-	ReplyId,
-	StateChange,
-	ThreadFollow,
-} from "../../lib/command-replies.js";
+import { tick } from "svelte";
+import type { ReplyId, Thread } from "../../lib/command-replies.js";
 import { externalLinks } from "../../lib/external-links.js";
 import { markup } from "../../lib/markup.js";
+import { editReply } from "../../lib/review/review-comment-actions.js";
 import {
 	linkCommitReferences,
 	reviewCommitLinks,
 } from "../../lib/review/review-commit-links.svelte.js";
 import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
-import type { ReviewVisibility } from "../../lib/review/review-visibility.svelte.js";
+import { reviewVisibility } from "../../lib/review/review-visibility.svelte.js";
 import { threadTimeline } from "../../lib/review/thread-timeline.js";
 import { isUnseenAgentReply } from "../../lib/review/unread.js";
 import Row from "../../lib/ui/Row.svelte";
@@ -27,40 +23,27 @@ import ThreadFollowEvent from "./ThreadFollowEvent.svelte";
 import ThreadMessage from "./ThreadMessage.svelte";
 
 interface Props {
-	replies: readonly Reply[];
+	thread: Thread;
+	repoPath: string;
+	editor: ThreadEditorSession;
 	searchQuery: string;
-	history: readonly StateChange[];
-	follows: readonly ThreadFollow[];
-	onreplyedit: (id: ReplyId, text: string) => Promise<boolean>;
-	onreplydelete: (id: ReplyId) => void;
-	dismissed: boolean;
-	editorSession: ThreadEditorSession;
 	virtualized: boolean;
-	composer: Snippet;
-	visibility: ReviewVisibility | undefined;
+	ondelete: (id: ReplyId) => void;
 }
 
-let {
-	replies,
-	searchQuery,
-	history,
-	follows,
-	onreplyedit,
-	onreplydelete,
-	dismissed,
-	editorSession,
-	virtualized,
-	composer,
-	visibility,
-}: Props = $props();
+let { thread, repoPath, editor, searchQuery, virtualized, ondelete }: Props =
+	$props();
 
+const visibility = reviewVisibility();
 const commitLinks = reviewCommitLinks();
-const replyEditDraft = $derived(editorSession.replyEdit);
-const editingReplyId = $derived(editorSession.editingReplyId);
+const replyEditDraft = $derived(editor.replyEdit);
+const editingReplyId = $derived(editor.editingReplyId);
 const replyEditSaving = $derived(replyEditDraft.saving !== null);
 const timelineId = $props.id();
 
-const timeline = $derived(threadTimeline(replies, history, follows));
+const timeline = $derived(
+	threadTimeline(thread.replies, thread.history, thread.follows),
+);
 const earlierEntries = $derived.by(() => {
 	if (timeline.length <= 4) return [];
 
@@ -87,12 +70,12 @@ let expanded = $derived(
 			),
 	) ||
 		editingEarlierReply ||
-		editorSession.repliesExpanded,
+		editor.repliesExpanded,
 );
 
 function setExpanded(value: boolean) {
 	if (searchQuery) expanded = value;
-	else editorSession.repliesExpanded = value;
+	else editor.repliesExpanded = value;
 }
 const visibleEntries = $derived(
 	expanded ? timeline : timeline.slice(earlierCount),
@@ -164,7 +147,7 @@ async function backToRecent() {
 }
 
 async function openReplyEdit(replyId: ReplyId, text: string) {
-	editorSession.editReply(replyId, text);
+	editor.editReply(replyId, text);
 	if (virtualized) {
 		await tick();
 		replyEditor?.focus();
@@ -179,7 +162,9 @@ async function saveReplyEdit() {
 	const replyId = editingReplyId;
 	if (replyId === null) return;
 
-	await replyEditDraft.save("send", (text) => onreplyedit(replyId, text));
+	await replyEditDraft.save("send", (text) =>
+		editReply(repoPath, replyId, text),
+	);
 }
 </script>
 
@@ -207,7 +192,7 @@ async function saveReplyEdit() {
 		id={timelineId}
 		bind:this={list}
 		class="flex flex-col"
-		class:thread-replies-dismissed={dismissed}
+		class:thread-replies-dismissed={thread.state === "dismissed"}
 	>
 		{#each visibleEntries as entry (entry.key)}
 			<li
@@ -245,7 +230,7 @@ async function saveReplyEdit() {
 								tone="destructive"
 								aria-label="Delete reply"
 								disabled={replyEditSaving}
-								onclick={() => onreplydelete(reply.id)}
+								onclick={() => ondelete(reply.id)}
 							>
 								<Trash2 size={12} aria-hidden="true" />
 							</RowAction>
@@ -287,14 +272,13 @@ async function saveReplyEdit() {
 	<div class="thread-replies-more bg-surface shadow-hairline-top">
 		<Row variant="flush" tone="muted" onclick={backToRecent}>
 			<span class="text-small font-medium">
-				{replies.length > 0
+				{thread.replies.length > 0
 					? "Back to recent replies"
 					: "Back to recent activity"}
 			</span>
 		</Row>
 	</div>
 {/if}
-{@render composer()}
 
 <style>
 .thread-replies-faces > :global(* + *) {

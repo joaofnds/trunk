@@ -2,10 +2,11 @@
 import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { tick } from "svelte";
-import type { Thread, ThreadId } from "../../lib/command-replies.js";
+import type { Thread } from "../../lib/command-replies.js";
 import type { DraftText } from "../../lib/draft-text.svelte.js";
 import { externalLinks } from "../../lib/external-links.js";
 import { markup } from "../../lib/markup.js";
+import { editThread } from "../../lib/review/review-comment-actions.js";
 import {
 	linkCommitReferences,
 	reviewCommitLinks,
@@ -16,13 +17,13 @@ import ThreadMessage from "./ThreadMessage.svelte";
 
 interface Props {
 	thread: Thread;
+	repoPath: string;
 	draft: DraftText;
 	virtualized: boolean;
-	onedit: (id: ThreadId, text: string) => Promise<boolean>;
 	ondelete: () => void;
 }
 
-let { thread, draft, virtualized, onedit, ondelete }: Props = $props();
+let { thread, repoPath, draft, virtualized, ondelete }: Props = $props();
 
 const commitLinks = reviewCommitLinks();
 let editor: ReturnType<typeof CommentEditor> | undefined = $state();
@@ -41,7 +42,7 @@ function cancelEdit() {
 
 async function saveEdit() {
 	const id = thread.id;
-	await draft.save("send", (text) => onedit(id, text));
+	await draft.save("send", (text) => editThread(repoPath, id, text));
 }
 </script>
 

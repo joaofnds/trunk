@@ -6,8 +6,6 @@ import { ask } from "../../lib/dialog.js";
 import {
 	deleteReply,
 	deleteThread,
-	editReply,
-	editThread,
 } from "../../lib/review/review-comment-actions.js";
 import type { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import { isSettled } from "../../lib/review/review-filter.js";
@@ -124,34 +122,27 @@ async function requestDeleteReply(replyId: ReplyId) {
 		{@render excerpt?.()}
 		<ThreadRoot
 			{thread}
+			{repoPath}
 			draft={editor.rootEdit}
 			{virtualized}
-			onedit={(id, text) => editThread(repoPath, id, text)}
 			ondelete={requestDelete}
 		/>
 		<ThreadReplies
+			{thread}
+			{repoPath}
+			{editor}
 			{searchQuery}
-			replies={thread.replies}
-			history={thread.history}
-			follows={thread.follows}
-			editorSession={editor}
-			onreplyedit={(id, text) => editReply(repoPath, id, text)}
-			onreplydelete={requestDeleteReply}
-			dismissed={thread.state === "dismissed"}
 			{virtualized}
-			{visibility}
-		>
-			{#snippet composer()}
-				<ThreadReplyComposer
-					bind:this={replyComposer}
-					{thread}
-					{repoPath}
-					draft={editor.reply}
-					{virtualized}
-					{keysActOn}
-				/>
-			{/snippet}
-		</ThreadReplies>
+			ondelete={requestDeleteReply}
+		/>
+		<ThreadReplyComposer
+			bind:this={replyComposer}
+			{thread}
+			{repoPath}
+			draft={editor.reply}
+			{virtualized}
+			{keysActOn}
+		/>
 	{/if}
 
 	{#if confirmingDelete}

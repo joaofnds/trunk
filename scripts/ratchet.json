@@ -141,7 +141,6 @@
 		"src/components/review/ThreadCard.replying.test.ts": 2,
 		"src/components/review/ThreadCard.states.test.ts": 1,
 		"src/components/review/ThreadExcerpt.test.ts": 3,
-		"src/components/review/ThreadReplies.test.ts": 1,
 		"src/components/settings/FontsSection.test.ts": 4,
 		"src/components/settings/SharingSection.test.ts": 4,
 		"src/components/sidebar/BranchRow.test.ts": 2,

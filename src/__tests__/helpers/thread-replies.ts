@@ -1,33 +1,27 @@
 import { render } from "@testing-library/svelte";
-import type { ComponentProps } from "svelte";
 import ThreadReplies from "../../components/review/ThreadReplies.svelte";
-import type { Reply } from "../../lib/command-replies.js";
+import type { Reply, Thread } from "../../lib/command-replies.js";
 import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import { clockContext } from "./clock-context.js";
 import { aMarkup } from "./markup.js";
-import { nothingDrawn } from "./nothing-drawn.js";
 import { aReplyId } from "./review-ids.js";
 import { textOf } from "./shown-text.js";
+import { ThreadBuilder } from "./thread-builder.js";
 import { aReply } from "./thread-fixture.js";
 import { THREAD_ENTRY } from "./thread-parts.js";
 
-type ThreadRepliesProps = ComponentProps<typeof ThreadReplies>;
-
-export function showReplies(overrides: Partial<ThreadRepliesProps> = {}) {
+export function showReplies(
+	thread: Partial<Thread>,
+	editor = new ThreadEditorSession(),
+) {
 	return render(ThreadReplies, {
 		props: {
-			replies: [],
-			history: [],
-			follows: [],
-			onreplyedit: async () => true,
-			onreplydelete: () => {},
-			dismissed: false,
+			thread: new ThreadBuilder(thread).build(),
+			repoPath: "/repo",
+			editor,
 			searchQuery: "",
-			editorSession: new ThreadEditorSession(),
 			virtualized: false,
-			visibility: undefined,
-			composer: nothingDrawn,
-			...overrides,
+			ondelete: () => {},
 		},
 		context: clockContext(),
 	});
@@ -43,6 +37,10 @@ export function repliesInOrder(count: number): Reply[] {
 			created_at: index + 1,
 		});
 	});
+}
+
+export function threadWithReplies(count: number): Thread {
+	return new ThreadBuilder({ replies: repliesInOrder(count) }).build();
 }
 
 export function shownEntries(container: Element): string[] {

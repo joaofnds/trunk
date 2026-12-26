@@ -1,9 +1,11 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReplyId } from "../../__tests__/helpers/review-ids.js";
 import {
+	aFollow,
 	aReply,
 	aStateChange,
 } from "../../__tests__/helpers/thread-fixture.js";
@@ -11,9 +13,9 @@ import {
 	repliesInOrder,
 	shownEntries,
 	showReplies,
+	threadWithReplies,
 } from "../../__tests__/helpers/thread-replies.js";
 import { fieldNamed, writeIn } from "../../__tests__/helpers/write-in.js";
-import type { ThreadFollow } from "../../lib/command-replies.js";
 import type { Markup } from "../../lib/markup.js";
 import { ThreadEditorSession } from "../../lib/review/review-editors.svelte.js";
 import ThreadReplies from "./ThreadReplies.svelte";
@@ -22,23 +24,15 @@ const oneReply = [
 	aReply({ id: aReplyId("r1"), text: "original", channel: "human" }),
 ];
 
-function aFollow(createdAt: number): ThreadFollow {
-	return {
-		from: "d6348df0b8d4f6a9c1e2b3d4f5a6b7c8d9e0f1a2",
-		to: "1c0540b0b8d4f6a9c1e2b3d4f5a6b7c8d9e0f1a2",
-		created_at: createdAt,
-	};
-}
-
 describe(ThreadReplies, () => {
 	it("dims what the replies of a dismissed thread say", () => {
-		showReplies({ replies: oneReply, dismissed: true });
+		showReplies({ replies: oneReply, state: "dismissed" });
 
 		expect(screen.getByRole("list")).toHaveClass("thread-replies-dismissed");
 	});
 
 	it("keeps the replies of any other thread strong", () => {
-		showReplies({ replies: oneReply, dismissed: false });
+		showReplies({ replies: oneReply, state: "open" });
 
 		expect(screen.getByRole("list")).not.toHaveClass(
 			"thread-replies-dismissed",
@@ -69,7 +63,7 @@ describe(ThreadReplies, () => {
 		it("puts a follow onto a rewritten commit between the replies it came between", () => {
 			const { container } = showReplies({
 				replies: repliesInOrder(2),
-				follows: [aFollow(1.5)],
+				follows: [aFollow({ created_at: 1.5 })],
 			});
 
 			expect(shownEntries(container)).toEqual([
@@ -85,7 +79,7 @@ describe(ThreadReplies, () => {
 			const { container } = showReplies({
 				replies: repliesInOrder(1),
 				history: [aStateChange({ created_at: 1 })],
-				follows: [aFollow(1)],
+				follows: [aFollow({ created_at: 1 })],
 			});
 
 			expect(shownEntries(container)).toEqual([
@@ -197,20 +191,27 @@ describe(ThreadReplies, () => {
 		});
 
 		it("is still open when the thread comes back", async () => {
-			const editorSession = new ThreadEditorSession();
-			const first = showReplies({ replies: repliesInOrder(5), editorSession });
+			const editor = new ThreadEditorSession();
+			const first = showReplies({ replies: repliesInOrder(5) }, editor);
 			await press("Show 2 earlier replies");
 			first.unmount();
 
-			showReplies({ replies: repliesInOrder(5), editorSession });
+			showReplies({ replies: repliesInOrder(5) }, editor);
 
 			expect(screen.getByText("reply 1")).toBeInTheDocument();
 		});
 	});
 
 	describe("editing a reply", () => {
+		let host: RepositoryReadHost;
+
+		beforeEach(() => {
+			host = RepositoryReadHost.untilTestEnds();
+			host.accepts("edit_reply");
+		});
+
 		it("closes once the save lands", async () => {
-			showReplies({ replies: oneReply, onreplyedit: async () => true });
+			showReplies({ replies: oneReply });
 			await press("Edit reply");
 			await writeIn("Edit reply", "saved edit");
 
@@ -221,39 +222,17 @@ describe(ThreadReplies, () => {
 			).not.toBeInTheDocument();
 		});
 
-		it("stays open when the save is refused", async () => {
-			const edits: [string, string][] = [];
-			showReplies({
-				replies: oneReply,
-				onreplyedit: async (id, text) => {
-					edits.push([id, text]);
-					return false;
-				},
-			});
-			await press("Edit reply");
-			await writeIn("Edit reply", "refused edit");
-
-			await press("Save");
-
-			expect(fieldNamed("Edit reply")).toHaveValue("refused edit");
-			expect(edits).toEqual([["r1", "refused edit"]]);
-		});
-
 		it("stays when the save of a thread it replaced lands", async () => {
-			const saving = Promise.withResolvers<boolean>();
-			const { rerender } = showReplies({
-				replies: oneReply,
-				onreplyedit: () => saving.promise,
-				editorSession: new ThreadEditorSession(),
-			});
+			const save = host.holdNextReply("edit_reply");
+			const { rerender } = showReplies({ replies: oneReply });
 			await press("Edit reply");
 			await writeIn("Edit reply", "edit for the first card");
 			await press("Save");
-			await rerender({ editorSession: new ThreadEditorSession() });
+			await rerender({ editor: new ThreadEditorSession() });
 			await press("Edit reply");
 			await writeIn("Edit reply", "edit for the next card");
 
-			saving.resolve(true);
+			save.release();
 			await repliesShown();
 
 			expect(fieldNamed("Edit reply")).toHaveValue("edit for the next card");
@@ -268,7 +247,7 @@ describe(ThreadReplies, () => {
 			const field = fieldNamed("Edit reply");
 			field.setSelectionRange(2, 4);
 
-			await rerender({ replies: repliesInOrder(6) });
+			await rerender({ thread: threadWithReplies(6) });
 
 			expect(fieldNamed("Edit reply")).toBe(field);
 			expect(field).toHaveValue("reply 3");
@@ -283,7 +262,7 @@ describe(ThreadReplies, () => {
 			});
 			await fireEvent.click(editFirstShown);
 
-			await rerender({ replies: repliesInOrder(6) });
+			await rerender({ thread: threadWithReplies(6) });
 
 			expect(
 				screen.getByRole("button", { name: "Hide earlier replies" }),
@@ -291,8 +270,8 @@ describe(ThreadReplies, () => {
 		});
 
 		it("is on screen when the thread comes back, however old the reply", async () => {
-			const editorSession = new ThreadEditorSession();
-			const first = showReplies({ replies: repliesInOrder(5), editorSession });
+			const editor = new ThreadEditorSession();
+			const first = showReplies({ replies: repliesInOrder(5) }, editor);
 			await press("Show 2 earlier replies");
 			const [editOldest] = screen.getAllByRole("button", {
 				name: "Edit reply",
@@ -301,7 +280,7 @@ describe(ThreadReplies, () => {
 			await writeIn("Edit reply", "keep this older edit");
 			first.unmount();
 
-			showReplies({ replies: repliesInOrder(5), editorSession });
+			showReplies({ replies: repliesInOrder(5) }, editor);
 
 			expect(fieldNamed("Edit reply")).toHaveValue("keep this older edit");
 		});

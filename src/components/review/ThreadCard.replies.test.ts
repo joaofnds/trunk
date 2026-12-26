@@ -10,6 +10,7 @@ import {
 	showThread,
 } from "../../__tests__/helpers/thread-card.js";
 import {
+	aFollow,
 	aReply,
 	aStateChange,
 } from "../../__tests__/helpers/thread-fixture.js";
@@ -61,13 +62,7 @@ describe(ThreadCard, () => {
 					history: [
 						aStateChange({ state: "done", channel: "human", created_at: 100 }),
 					],
-					follows: [
-						{
-							from: "d6348df0b8d4f6a9c1e2b3d4f5a6b7c8d9e0f1a2",
-							to: "1c0540b0b8d4f6a9c1e2b3d4f5a6b7c8d9e0f1a2",
-							created_at: 200,
-						},
-					],
+					follows: [aFollow({ created_at: 200 })],
 				})
 				.build(),
 		);
