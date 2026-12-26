@@ -1,6 +1,6 @@
 use super::*;
 use crate::updates::fixture::{PersistenceFixture, offering_app, prepared_app};
-use crate::updates::{abort, cancel, download, initialize, prepare, status};
+use crate::updates::{abort, cancel, download, initialize, prepare, ready, status};
 use serde_json::json;
 
 fn offline() -> TrunkError {
@@ -185,6 +185,25 @@ fn release_checks_cannot_replace_recovery_state() {
 
     assert!(result.is_err());
     assert_eq!(status(fixture.app.handle()).phase, Phase::Recovery);
+}
+
+#[test]
+fn a_check_that_ends_once_saved_data_failed_to_open_leaves_recovery_in_place() {
+    let fixture = PersistenceFixture::after_installing("0.1.0");
+    let app = fixture.app.handle();
+    initialize(app);
+
+    let checked =
+        tauri::async_runtime::block_on(check_release_with_fetch(app.clone(), |_| async {
+            std::fs::write(fixture.path("trunk-prefs.json"), "{broken").unwrap();
+            assert!(ready(app).is_err());
+
+            Ok(br#"{"tag_name":"v999.0.0","draft":false,"prerelease":false}"#.to_vec())
+        }))
+        .unwrap();
+
+    assert_eq!(checked.phase, Phase::Recovery);
+    assert!(checked.message.unwrap().contains("Quit Trunk"));
 }
 
 mod when_the_feed_cannot_serve_a_copy_that_installs_updates {

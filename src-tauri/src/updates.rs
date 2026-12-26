@@ -176,8 +176,13 @@ impl Coordinator {
         cancellation
     }
 
+    /// Ends the step under way. Nothing but quitting ends a recovery.
     fn settle(&mut self, message: Option<String>) {
         self.cancellation = None;
+        if self.status.phase == Phase::Recovery {
+            return;
+        }
+
         self.status.eligible = self.target.is_some() && self.release.is_none();
         self.status.phase = self.resting_phase();
         self.status.message = message;
