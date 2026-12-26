@@ -1,5 +1,4 @@
 pub mod cherry_pick;
-pub mod commit;
 pub mod in_progress;
 pub mod interactive_rebase;
 pub mod merge;

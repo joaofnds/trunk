@@ -11,6 +11,8 @@ mod other_writer;
 #[cfg(unix)]
 mod program;
 mod repository;
+#[cfg(all(test, unix))]
+mod signing;
 mod staged;
 mod waiting;
 

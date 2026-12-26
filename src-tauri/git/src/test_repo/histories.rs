@@ -1,6 +1,13 @@
 use super::{TestRepository, stage};
 use crate::commit_id::CommitId;
 
+pub(crate) fn one_commit() -> TestRepository {
+    TestRepository::builder()
+        .with_file("file.txt", "hello")
+        .with_commit("Initial commit")
+        .build()
+}
+
 /// `file.txt` in the first commit and `second.txt` in the second, the one HEAD is on.
 pub(crate) struct TwoCommits {
     pub(crate) repository: TestRepository,

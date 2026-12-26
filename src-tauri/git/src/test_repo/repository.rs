@@ -5,6 +5,8 @@ use git2::Repository;
 use tempfile::TempDir;
 
 use super::RepositoryBuilder;
+#[cfg(test)]
+use crate::commit::Commit;
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::resolve;
@@ -65,6 +67,13 @@ impl TestRepository {
     #[must_use]
     pub fn id_of(&self, name: &str) -> CommitId {
         resolve::commit_named(&self.repo(), name).unwrap()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn commit_at(&self, name: &str) -> Commit {
+        let repo = self.repo();
+
+        Commit::of(&repo.find_commit(self.id_of(name).oid()).unwrap())
     }
 
     /// Writes `path` in the working tree and stages nothing.

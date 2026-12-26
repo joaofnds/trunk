@@ -1,12 +1,13 @@
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::operation::commit;
 use trunk_git::ref_name::RefName;
 use trunk_git::write_gate;
 use ts_rs::TS;
 
-use super::{commit, prepared_message};
-use crate::user_git::{UserGit, refusal};
+use super::prepared_message;
+use crate::user_git::{self, UserGit, refusal};
 
 #[derive(Debug, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -38,7 +39,7 @@ pub fn conclude(repo: &git2::Repository, message: &str) -> Result<(), TrunkError
             ));
         }
 
-        commit::conclude(repo, message, Code::MergeError)
+        commit::conclude(repo, message, Code::MergeError, user_git::command)
     })
 }
 

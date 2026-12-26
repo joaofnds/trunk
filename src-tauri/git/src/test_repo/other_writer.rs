@@ -4,6 +4,8 @@ use std::{fs, thread};
 
 use git2::Repository;
 
+#[cfg(all(test, unix))]
+use super::PausedHook;
 use super::by;
 use super::repository::TestRepository;
 use crate::error::TrunkError;
@@ -72,6 +74,40 @@ impl TestRepository {
             .expect("the other writer failed");
 
             other.join().expect("act panicked")
+        })
+    }
+
+    /// Runs `act`, and has another writer stage `file_path` while `act`'s hook `name` runs,
+    /// or as soon after as that writer gets the repository.
+    #[cfg(all(test, unix))]
+    pub(crate) fn act_while_another_writer_stages_during_the_hook<T: Send>(
+        &self,
+        name: &str,
+        file_path: &str,
+        act: impl FnOnce() -> Result<T, TrunkError> + Send,
+    ) -> Result<T, TrunkError> {
+        self.write(file_path, file_path);
+        let mut repo = self.repo();
+        let hook = PausedHook::install(self, name);
+        let (queued, waits_or_ends) = channel();
+        let ended = queued.clone();
+
+        thread::scope(|scope| {
+            let acted = scope.spawn(act);
+            hook.wait_until_started();
+            write_gate::on_next_wait(&repo, move || queued.send(()).unwrap());
+            scope.spawn(move || {
+                write_gate::hold(&mut repo, |repo| {
+                    stage_path(repo, file_path);
+                    Ok(())
+                })
+                .unwrap();
+                let _ = ended.send(());
+            });
+            waits_or_ends.recv().unwrap();
+            hook.let_go();
+
+            acted.join().expect("act panicked")
         })
     }
 

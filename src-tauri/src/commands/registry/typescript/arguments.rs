@@ -8,6 +8,7 @@ use trunk_git::git_path::GitPath;
 use trunk_git::graph_input::RefVisibility;
 use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;
+use trunk_git::operation::commit::NewMessage;
 use trunk_git::operation::reset::ResetMode;
 use trunk_git::ref_name::RefName;
 use trunk_git::remote_name::RemoteName;
@@ -32,7 +33,6 @@ use super::{
 use crate::activity::UpdatePermit;
 use crate::blame::{Detection, IgnoreLists};
 use crate::merge_editor::{ConfirmedFile, MergeBaseSelection, MergeReadPurpose};
-use crate::operation::commit::NewMessage;
 use crate::operation::interactive_rebase::{RebasePreviewTarget, RebaseSource, RebaseTodoAction};
 use crate::preferences::TabSave;
 use crate::remote::PullStrategy;

@@ -3,12 +3,11 @@ use std::process::Output;
 use git2::{Repository, RepositoryState};
 use serde::Serialize;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::status;
-use trunk_git::write_gate;
+use trunk_git::operation::commit;
+use trunk_git::{status, write_gate};
 use ts_rs::TS;
 
-use super::commit;
-use crate::user_git::{UserGit, refusal};
+use crate::user_git::{self, UserGit, refusal};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -57,7 +56,7 @@ impl Sequencer {
             // Committing ends only the commit git stopped on, and leaves the rest of
             // the sequence waiting in git's todo list where nothing shows it.
             let rest_to_apply = repo.state() == self.sequence_state();
-            commit::conclude(repo, message, self.error_code())?;
+            commit::conclude(repo, message, self.error_code(), user_git::command)?;
             if rest_to_apply {
                 self.step(repo, "--continue")?;
             }

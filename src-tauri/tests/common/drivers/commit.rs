@@ -1,7 +1,7 @@
 use trunk_git::error::TrunkError;
-use trunk_git::repository::user_name;
+use trunk_git::operation::commit::{self, AmendMessage, NewMessage};
 use trunk_lib::commands::commit::HeadCommitMessage;
-use trunk_lib::operation::commit::{self, AmendMessage, NewMessage};
+use trunk_lib::user_git;
 
 use crate::common::context::TestContext;
 
@@ -11,38 +11,20 @@ impl TestContext {
         subject: &str,
         body: Option<&str>,
     ) -> Result<(), TrunkError> {
-        commit::create(&self.repo(), &message(subject, body))
+        commit::create(&self.repo(), &message(subject, body), user_git::command)
     }
 
     pub(crate) fn amend_commit(&self, subject: &str, body: Option<&str>) -> Result<(), TrunkError> {
-        let head = self.resolve_ref("HEAD").expect("HEAD did not resolve");
-        self.amend_commit_on(&head, subject, body)
-    }
-
-    pub(crate) fn amend_commit_on(
-        &self,
-        expected_head: &str,
-        subject: &str,
-        body: Option<&str>,
-    ) -> Result<(), TrunkError> {
         commit::amend(
             &self.repo(),
-            expected_head.parse()?,
+            self.id_of("HEAD"),
             &AmendMessage::Replace(message(subject, body)),
+            user_git::command,
         )
-    }
-
-    pub(crate) fn amend_commit_keeping_message(&self) -> Result<(), TrunkError> {
-        let head = self.resolve_ref("HEAD").expect("HEAD did not resolve");
-        commit::amend(&self.repo(), head.parse()?, &AmendMessage::Keep)
     }
 
     pub(crate) fn get_head_commit_message(&self) -> Result<HeadCommitMessage, TrunkError> {
         HeadCommitMessage::read(&self.repo())
-    }
-
-    pub(crate) fn get_user_name(&self) -> Result<Option<String>, TrunkError> {
-        user_name(&self.repo())
     }
 }
 
