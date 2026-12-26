@@ -4,6 +4,9 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import Dialog from "./Dialog.svelte";
 
 const body = createRawSnippet(() => ({ render: () => "<p>Body</p>" }));
+const actions = createRawSnippet(() => ({
+	render: () => "<button>Create</button>",
+}));
 
 describe("Dialog", () => {
 	it("is open as a modal named by its title from the moment it mounts", () => {
@@ -76,6 +79,19 @@ describe("Dialog", () => {
 			"keyed-list",
 		);
 	});
+
+	it.each(["modal", "anchored"] as const)(
+		"lays the buttons that answer it at the trailing edge when it is %s",
+		(variant) => {
+			render(Dialog, {
+				props: { title: "Create Branch", variant, children: body, actions },
+			});
+
+			expect(
+				screen.getByRole("button", { name: "Create" }).parentElement,
+			).toHaveClass("flex", "justify-end", "gap-2");
+		},
+	);
 
 	it("reports the element's cancel to its caller", async () => {
 		const cancels: Event[] = [];

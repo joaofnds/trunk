@@ -61,10 +61,11 @@ function dismiss({ target }: PointerEvent) {
 					>The agent will be able to read and reply to
 					{plural(count, "held comment")}{when}. Nothing is deleted.</p
 				>
-				<div class="flex justify-end gap-2">
+
+				{#snippet actions()}
 					<Button size="base" variant="ghost" onclick={cancel}>Cancel</Button>
 					<Button size="base" variant="primary" onclick={send}>Send</Button>
-				</div>
+				{/snippet}
 			</Dialog>
 		</div>
 	{/if}

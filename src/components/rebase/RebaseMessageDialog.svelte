@@ -41,7 +41,8 @@ function selectAll(field: HTMLInputElement) {
 		rows={4}
 		bind:value={message.body}
 	/>
-	<div class="flex justify-end gap-2">
+
+	{#snippet actions()}
 		<Button
 			size="sm"
 			variant="success"
@@ -50,5 +51,5 @@ function selectAll(field: HTMLInputElement) {
 			>Update Message</Button
 		>
 		<Button size="sm" onclick={() => message.close()}>Cancel</Button>
-	</div>
+	{/snippet}
 </Dialog>

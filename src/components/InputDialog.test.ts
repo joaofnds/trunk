@@ -5,7 +5,7 @@ import { press } from "../__tests__/helpers/press-button.js";
 import { showInputDialog } from "../__tests__/helpers/shown-input-dialog.js";
 import InputDialog from "./InputDialog.svelte";
 
-const nameField = () => screen.getByRole("textbox", { name: /^Branch name/ });
+const nameField = () => screen.getByRole("textbox", { name: "Branch name" });
 
 const writeName = (value: string) =>
 	fireEvent.input(nameField(), { target: { value } });
@@ -28,6 +28,7 @@ describe(InputDialog, () => {
 	it("marks a required field", () => {
 		showInputDialog();
 
+		expect(nameField()).toBeRequired();
 		expect(screen.getByText("*")).toBeInTheDocument();
 	});
 
@@ -88,15 +89,6 @@ describe(InputDialog, () => {
 			expect(answers).toEqual([{ submitted: { name: "my-branch" } }]);
 		});
 
-		it("answers from the field on Enter", async () => {
-			const answers = showInputDialog();
-			await writeName("my-branch");
-
-			await fireEvent.keyDown(nameField(), { key: "Enter" });
-
-			expect(answers).toEqual([{ submitted: { name: "my-branch" } }]);
-		});
-
 		it("drops the whitespace around a single line", async () => {
 			const answers = showInputDialog();
 			await writeName("  my-branch \n");
@@ -133,14 +125,6 @@ describe(InputDialog, () => {
 			const answers = showInputDialog();
 
 			await fireEvent(screen.getByRole("dialog"), new Event("cancel"));
-
-			expect(answers).toEqual(["cancelled"]);
-		});
-
-		it("answers from a field on Escape", async () => {
-			const answers = showInputDialog();
-
-			await fireEvent.keyDown(nameField(), { key: "Escape" });
 
 			expect(answers).toEqual(["cancelled"]);
 		});

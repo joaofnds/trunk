@@ -40,13 +40,10 @@ function handleCancel() {
 }
 
 function handleKeydown(e: KeyboardEvent) {
-	if (e.key === "Escape") {
-		e.preventDefault();
-		handleCancel();
-	} else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-		e.preventDefault();
-		handleSubmit();
-	}
+	if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
+
+	e.preventDefault();
+	handleSubmit();
 }
 
 registerUpdateBlocker(() =>
@@ -70,9 +67,9 @@ registerUpdateBlocker(() =>
 			onkeydown={handleKeydown}
 		/>
 
-		<div class="flex justify-end gap-2 mt-4">
+		{#snippet actions()}
 			<Button onclick={handleCancel}>Cancel</Button>
 			<Button variant="primary" onclick={handleSubmit}>Save</Button>
-		</div>
+		{/snippet}
 	</Dialog>
 {/if}

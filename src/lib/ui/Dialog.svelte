@@ -18,6 +18,8 @@ interface Common
 interface Modal extends Common {
 	readonly variant?: "modal";
 	readonly size?: DialogSize;
+	/** The buttons that answer it, laid in a row at its trailing edge. */
+	readonly actions?: Snippet;
 	readonly onclose?: never;
 	readonly sidebar?: never;
 }
@@ -25,6 +27,8 @@ interface Modal extends Common {
 interface Anchored extends Omit<Common, "oncancel"> {
 	readonly variant: "anchored";
 	readonly size?: never;
+	/** The buttons that answer it, laid in a row at its trailing edge. */
+	readonly actions?: Snippet;
 	readonly onclose?: never;
 	readonly sidebar?: never;
 }
@@ -32,6 +36,7 @@ interface Anchored extends Omit<Common, "oncancel"> {
 interface Palette extends Common {
 	readonly variant: "palette";
 	readonly size?: never;
+	readonly actions?: never;
 	readonly onclose?: never;
 	readonly sidebar?: never;
 }
@@ -39,6 +44,7 @@ interface Palette extends Common {
 interface Window extends Omit<Common, "oncancel"> {
 	readonly variant: "window";
 	readonly size?: never;
+	readonly actions?: never;
 	onclose(): void;
 	readonly sidebar?: Snippet;
 }
@@ -51,6 +57,7 @@ let {
 	variant = "modal",
 	onclose,
 	sidebar,
+	actions,
 	children,
 	...rest
 }: Props = $props();
@@ -124,6 +131,11 @@ const SIZES: Record<DialogSize, string> = {
 	md: "min-w-dialog-lg-min max-w-dialog-lg-max",
 };
 
+const ACTIONS: Record<"modal" | "anchored", string> = {
+	modal: "flex justify-end gap-2 mt-4",
+	anchored: "flex justify-end gap-2",
+};
+
 const TITLES: Record<"modal" | "anchored", string> = {
 	modal: "text-body font-semibold mb-3",
 	anchored: "text-callout leading-normal font-semibold text-text-muted",
@@ -190,6 +202,9 @@ $effect(() => {
 			<h3 id={titleId} class={TITLES[variant]}>{title}</h3>
 		{/if}
 		{@render children()}
+		{#if actions && variant !== "palette"}
+			<div class={ACTIONS[variant]}>{@render actions()}</div>
+		{/if}
 	{/if}
 </dialog>
 

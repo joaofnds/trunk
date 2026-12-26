@@ -72,14 +72,6 @@ describe(MessageEditor, () => {
 		expect(await answer).toBeNull();
 	});
 
-	it("answers nothing on Escape", async () => {
-		const { answer } = await editor.open("x");
-
-		await editor.pressKey({ key: "Escape" });
-
-		expect(await answer).toBeNull();
-	});
-
 	it("answers nothing on Cancel", async () => {
 		const { answer } = await editor.open("x");
 

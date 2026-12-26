@@ -16,6 +16,8 @@ interface Props {
 
 let { title, fields, onsubmit, oncancel, confirmLabel }: Props = $props();
 
+const formId = $props.id();
+
 const edits = $state<Partial<Record<string, string>>>({});
 
 function written(field: FormField): string {
@@ -35,20 +37,9 @@ function submittedValues(): Record<string, string> {
 	);
 }
 
-function handleSubmit() {
-	if (!canSubmit) return;
-
+function submitted(event: SubmitEvent) {
+	event.preventDefault();
 	onsubmit(submittedValues());
-}
-
-function handleKeydown(e: KeyboardEvent) {
-	if (e.key === "Escape") {
-		e.preventDefault();
-		oncancel();
-	} else if (e.key === "Enter" && !(e.target instanceof HTMLTextAreaElement)) {
-		e.preventDefault();
-		handleSubmit();
-	}
 }
 
 registerUpdateBlocker(
@@ -57,46 +48,48 @@ registerUpdateBlocker(
 </script>
 
 <Dialog {title} {oncancel}>
-	{#each fields as field}
-		<div class="mb-3">
-			<label
-				for="input-dialog-{field.key}"
-				class="block text-callout mb-1 text-text-muted"
-			>
-				{field.label}
-				{#if field.required}
-					<span class="text-accent"> *</span>
+	<form id={formId} onsubmit={submitted}>
+		{#each fields as field}
+			<div class="mb-3">
+				<label
+					for="input-dialog-{field.key}"
+					class="block text-callout mb-1 text-text-muted"
+				>
+					{field.label}
+					{#if field.required}
+						<span class="text-accent" aria-hidden="true"> *</span>
+					{/if}
+				</label>
+				{#if field.multiline}
+					<TextArea
+						id="input-dialog-{field.key}"
+						rows={3}
+						required={field.required}
+						placeholder={field.placeholder ?? ""}
+						bind:value={
+							() => written(field),
+							(value) => (edits[field.key] = value)
+						}
+					/>
+				{:else}
+					<TextField
+						id="input-dialog-{field.key}"
+						required={field.required}
+						placeholder={field.placeholder ?? ""}
+						bind:value={
+							() => written(field),
+							(value) => (edits[field.key] = value)
+						}
+					/>
 				{/if}
-			</label>
-			{#if field.multiline}
-				<TextArea
-					id="input-dialog-{field.key}"
-					rows={3}
-					placeholder={field.placeholder ?? ""}
-					bind:value={
-						() => written(field),
-						(value) => (edits[field.key] = value)
-					}
-					onkeydown={handleKeydown}
-				/>
-			{:else}
-				<TextField
-					id="input-dialog-{field.key}"
-					placeholder={field.placeholder ?? ""}
-					bind:value={
-						() => written(field),
-						(value) => (edits[field.key] = value)
-					}
-					onkeydown={handleKeydown}
-				/>
-			{/if}
-		</div>
-	{/each}
+			</div>
+		{/each}
+	</form>
 
-	<div class="flex justify-end gap-2 mt-4">
+	{#snippet actions()}
 		<Button onclick={oncancel}>Cancel</Button>
-		<Button variant="primary" disabled={!canSubmit} onclick={handleSubmit}>
+		<Button variant="primary" type="submit" form={formId} disabled={!canSubmit}>
 			{confirmLabel}
 		</Button>
-	</div>
+	{/snippet}
 </Dialog>
