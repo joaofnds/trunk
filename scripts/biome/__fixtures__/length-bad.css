@@ -11,6 +11,16 @@
 .bad { margin: calc(2 * 4px); }
 .bad { left: calc(var(--u) + 3px); }
 .bad { top: calc(-1 * var(--space-2) - 1px); }
+.bad { padding-inline: 8px; }
+.bad { padding-block-start: 3px; }
+.bad { margin-inline-end: 4px; }
+.bad { margin-block: 0 6px; }
+.bad { inset-inline-start: 2px; }
+.bad { inset-block: 6px; }
+.bad { scroll-padding: 28px; }
+.bad { scroll-padding-inline: 16px; }
+.bad { scroll-margin-top: 40px; }
+.bad { scroll-margin-block-end: 1rem; }
 .bad { width: 6px; }
 .bad { height: 16px; }
 .bad { min-width: 6rem; }
@@ -38,6 +48,8 @@
 .bad { outline: 2px solid blue; }
 .bad { border-radius: 4px; }
 .bad { border-radius: var(--space-1); }
+.bad { border-top-left-radius: 4px; }
+.bad { border-start-end-radius: 4px; }
 .bad { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
 .bad { box-shadow: 0 0 0 1px #ccc; }
 .bad { box-shadow: inset 0 -1px 0 var(--color-border); }

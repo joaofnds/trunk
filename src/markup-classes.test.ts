@@ -22,6 +22,7 @@ import {
 } from "./__tests__/helpers/markup-guards/one-edge-bars.js";
 import { raisedShadows } from "./__tests__/helpers/markup-guards/raised-shadows.js";
 import { rawControls } from "./__tests__/helpers/markup-guards/raw-controls.js";
+import { rawProperties } from "./__tests__/helpers/markup-guards/raw-properties.js";
 import { resetRepeats } from "./__tests__/helpers/markup-guards/reset-repeats.js";
 import {
 	restyledPrimitives,
@@ -153,6 +154,16 @@ describe("markup classes", () => {
 		"%s rules a bar's rule with a hairline and never with a border (docs/design-system.md, Tokens)",
 		(file) => {
 			expect(borderedBarRules(stylesOf(file))).toEqual([]);
+		},
+	);
+
+	it.each([
+		...components,
+		...stylesheets.filter((file) => file !== "tokens.css"),
+	])(
+		"%s names a length of its own from the tokens, or no guard sees the literal behind the name (docs/design-system.md, Tokens)",
+		(file) => {
+			expect(rawProperties(stylesOf(file))).toEqual([]);
 		},
 	);
 

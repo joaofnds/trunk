@@ -7,6 +7,11 @@
 .good { inset: 0; }
 .good { top: 50%; }
 .good { left: calc(var(--depth) * var(--space-4)); }
+.good { padding-inline: calc(var(--space-1) / 2 * var(--tab-fold-width-progress)); }
+.good { margin-inline-start: auto; }
+.good { inset-block: calc((var(--control-base-h) - var(--control-sm-h)) / 2); }
+.good { scroll-padding-top: calc(var(--bar-h) + var(--row-h)); }
+.good { scroll-margin-block-start: var(--bar-h); }
 .good { width: calc(3 * var(--u) / 2); }
 .good { height: calc(4 * var(--u)); }
 .good { width: 1px; }
@@ -40,6 +45,7 @@
 .good { border-radius: var(--radius-pill); }
 .good { border-radius: 0 var(--radius) var(--radius) 0; }
 .good { border-radius: 50%; }
+.good { border-end-start-radius: var(--radius); }
 .good { border-radius: 0; }
 .good { box-shadow: inset 0 0 0 1px var(--line); }
 .good { box-shadow: var(--shadow-1); }

@@ -307,17 +307,19 @@ pointing at this document.
 | | `line-height`, `letter-spacing` | `var(--...)`, `inherit`, `0`. |
 | | `font-weight`, `font-family` | `var(--...)`, `inherit`. |
 | | `font` | `inherit` only. The shorthand hides the scale. |
-| `tokens-length.grit` | `padding*`, `margin*`, `gap`, `row-gap`, `column-gap`, `inset`, `top`, `right`, `bottom`, `left`, `text-underline-offset` | Up to four of: `var(--...)`, a `calc()` built only from `var(--...)`, unitless numbers and operators, `0`, `auto`, a percentage, an `em`. |
+| `tokens-length.grit` | `padding*`, `margin*`, `scroll-padding*`, `scroll-margin*`, `gap`, `row-gap`, `column-gap`, `inset*`, `top`, `right`, `bottom`, `left`, `text-underline-offset` | Up to four of: `var(--...)`, a `calc()` built only from `var(--...)`, unitless numbers and operators, `0`, `auto`, a percentage, an `em`. |
 | | `width`, `height`, `inline-size`, `block-size`, the `min-` and `max-` form of each, `flex-basis` | One of: `0`, `auto`, `none`, a `*-content` keyword, `1px`, a percentage, an `em`, `ch`, `lh`, `vh`, `vw` or `cqi` length, `var(--...)`, or a `calc()` built only from `var(--...)`, unitless numbers, percentages and operators, which may end in the `+ 1px` or `- 1px` a rule adds. A size off the 4px grid keeps its pixel as a fraction of the unit, `calc(3 * var(--u) / 2)` for a 6px dot, rather than moving. |
 | | `border`, its four sides, `border-block`, `border-inline` and their `-start` and `-end`, `outline` | `none`, `0`, or `<N>px solid|dashed <token color>`. |
-| | `border-radius` | `var(--radius)`, `var(--radius-pill)`, `50%`, `0`, up to four of them. |
+| | `border-radius` and the radius of each corner | `var(--radius)`, `var(--radius-pill)`, `50%`, `0`, up to four of them. |
 | | `box-shadow` | `none`, or layers that are each a `var(--...)` or offsets with a token color. The 1px rule along an edge is one of the two hairline tokens. |
 | `tokens-motion.grit` | `transition`, `animation`, and the `-duration` of each | Anything that writes no time of its own: `none`, or a duration read as `var(--...)`. |
 | `tokens-layer.grit` | `z-index` | `var(--...)`, `auto`, or one digit, which orders the parts of one pane. |
 
 A `var()` with a fallback, `var(--x, 12px)`, is not on any list: the fallback is a
 value nothing on the scale vouches for. A `--custom-property:` declaration is never
-matched, so `src/tokens.css` passes every plugin.
+matched, so `src/tokens.css` passes every plugin, and `src/markup-classes.test.ts`
+fails one anywhere else that writes a `px`, `rem` or `pt`, which a rule reading it
+through `var()` would hide.
 
 `scripts/biome/tokens.test.ts` runs each plugin over a good and a bad fixture in
 `scripts/biome/__fixtures__/` and over a Svelte component, and fails if a plugin
@@ -338,12 +340,7 @@ computed at runtime goes through a `style:` directive, which the rule leaves alo
 and `src/markup-classes.test.ts` keeps honest by failing a directive that sets a
 literal. `tokens-length.grit` is on, so a length a `<style>` rule states as a
 literal fails there, inside a `calc()` or a fallback included, apart from the
-pixel counts the table above names, and
-`src/spacing-scale.test.ts` holds a gap, padding or margin to the spacing tokens
-by name, which the plugin's `var(--...)` does not. The same file holds a
-`scroll-padding` or `scroll-margin` to tokens alone, since it offsets a scroll by
-the chrome pinned over it, which the bar heights own and the spacing scale does
-not, and the plugin lets a literal there through.
+pixel counts the table above names.
 
 `src/properties.css.test.ts` fails a `var(--name)` in a component, a stylesheet or a
 module that no stylesheet declares, and an `@property` registration in

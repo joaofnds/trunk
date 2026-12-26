@@ -3,9 +3,21 @@ language css;
 or {
 	or {
 		`padding: $v`, `padding-top: $v`, `padding-right: $v`, `padding-bottom: $v`, `padding-left: $v`,
+		`padding-inline: $v`, `padding-inline-start: $v`, `padding-inline-end: $v`,
+		`padding-block: $v`, `padding-block-start: $v`, `padding-block-end: $v`,
 		`margin: $v`, `margin-top: $v`, `margin-right: $v`, `margin-bottom: $v`, `margin-left: $v`,
+		`margin-inline: $v`, `margin-inline-start: $v`, `margin-inline-end: $v`,
+		`margin-block: $v`, `margin-block-start: $v`, `margin-block-end: $v`,
+		`scroll-padding: $v`, `scroll-padding-top: $v`, `scroll-padding-right: $v`, `scroll-padding-bottom: $v`, `scroll-padding-left: $v`,
+		`scroll-padding-inline: $v`, `scroll-padding-inline-start: $v`, `scroll-padding-inline-end: $v`,
+		`scroll-padding-block: $v`, `scroll-padding-block-start: $v`, `scroll-padding-block-end: $v`,
+		`scroll-margin: $v`, `scroll-margin-top: $v`, `scroll-margin-right: $v`, `scroll-margin-bottom: $v`, `scroll-margin-left: $v`,
+		`scroll-margin-inline: $v`, `scroll-margin-inline-start: $v`, `scroll-margin-inline-end: $v`,
+		`scroll-margin-block: $v`, `scroll-margin-block-start: $v`, `scroll-margin-block-end: $v`,
 		`gap: $v`, `row-gap: $v`, `column-gap: $v`,
 		`inset: $v`, `top: $v`, `right: $v`, `bottom: $v`, `left: $v`,
+		`inset-inline: $v`, `inset-inline-start: $v`, `inset-inline-end: $v`,
+		`inset-block: $v`, `inset-block-start: $v`, `inset-block-end: $v`,
 		`text-underline-offset: $v`
 	} as $d where {
 		not $v <: r"^\s*(?:0|auto|-?\d+%|[\d.]+em|var\(--[\w-]+\)|calc\((?:\s|\d+|\*|\+|-|/|\(|\)|var\(--[\w-]+\))+\))(?:\s+(?:0|auto|-?\d+%|[\d.]+em|var\(--[\w-]+\)|calc\((?:\s|\d+|\*|\+|-|/|\(|\)|var\(--[\w-]+\))+\))){0,3}\s*$",
@@ -30,7 +42,11 @@ or {
 		not $v <: r"^\s*(?:none|0|\d+px (?:solid|dashed) (?:var\(--[\w-]+\)|transparent|currentColor|color-mix\(in oklch,\s*(?:var\(--[\w-]+\)|transparent)\s+\d+%,\s*(?:var\(--[\w-]+\)|transparent)\s*\)))\s*$",
 		register_diagnostic(span = $d, message = "A border or outline is `<width>px solid|dashed <token>`, none or 0. See docs/design-system.md.")
 	},
-	`border-radius: $v` as $d where {
+	or {
+		`border-radius: $v`,
+		`border-top-left-radius: $v`, `border-top-right-radius: $v`, `border-bottom-right-radius: $v`, `border-bottom-left-radius: $v`,
+		`border-start-start-radius: $v`, `border-start-end-radius: $v`, `border-end-start-radius: $v`, `border-end-end-radius: $v`
+	} as $d where {
 		not $v <: r"^\s*(?:0|50%|var\(--radius(?:-pill)?\))(?:\s+(?:0|var\(--radius(?:-pill)?\))){0,3}\s*$",
 		register_diagnostic(span = $d, message = "A corner is var(--radius), var(--radius-pill), 50% or 0. See docs/design-system.md.")
 	},

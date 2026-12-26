@@ -262,7 +262,6 @@
 		"src/lib/updates/updates-pending-calls.test.ts": 2,
 		"src/lib/virtual-window.test.ts": 1,
 		"src/properties.css.test.ts": 1,
-		"src/spacing-scale.test.ts": 3,
 		"src/theme.css.test.ts": 4,
 		"src/tokens.css.test.ts": 4,
 		"tests/app/comment-file-hunk-mode.test.ts": 1,
