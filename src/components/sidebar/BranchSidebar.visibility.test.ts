@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
 	makeBranch,
 	makeCommit,
+	makeRemoteBranch,
 	makeStash,
 } from "../../__tests__/helpers/factories.js";
 import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
@@ -12,6 +13,8 @@ import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { Sidebar } from "../../__tests__/helpers/sidebar/sidebar.js";
 import type { GraphResponse } from "../../lib/command-replies.js";
+import { EVERYTHING_VISIBLE } from "../../lib/refs/ref-visibility.js";
+import BranchSidebar from "./BranchSidebar.svelte";
 
 const HIDDEN_TOPIC = {
 	"/test/repo": { hiddenRefs: ["refs/heads/topic"], hiddenStashes: [] },
@@ -33,10 +36,10 @@ beforeEach(() => {
 	host.seedResponse("set_ref_visibility", laidOut);
 });
 
-describe("BranchSidebar ref visibility", () => {
+describe(BranchSidebar, () => {
 	it("lays the graph out without a ref once it is hidden", async () => {
 		const graphs: GraphResponse[] = [];
-		const sidebar = new Sidebar(host, {
+		const sidebar = Sidebar.show(host, {
 			refs,
 			props: { onlaidout: (graph) => graphs.push(graph) },
 		});
@@ -53,7 +56,7 @@ describe("BranchSidebar ref visibility", () => {
 	});
 
 	it("hides a stash by its commit, since its name changes", async () => {
-		const sidebar = new Sidebar(host, { refs });
+		const sidebar = Sidebar.show(host, { refs });
 		await sidebar.pressSection("Stashes (1)");
 
 		await sidebar.press("Hide stash@{0}");
@@ -68,7 +71,7 @@ describe("BranchSidebar ref visibility", () => {
 	});
 
 	it("asks for as many rows as the graph already holds", async () => {
-		const sidebar = new Sidebar(host, {
+		const sidebar = Sidebar.show(host, {
 			refs,
 			props: { loadedRows: 400 },
 		});
@@ -83,7 +86,7 @@ describe("BranchSidebar ref visibility", () => {
 	});
 
 	it("saves what is hidden for the repository", async () => {
-		const sidebar = new Sidebar(host, { refs });
+		const sidebar = Sidebar.show(host, { refs });
 
 		await sidebar.press("Hide topic");
 
@@ -95,14 +98,28 @@ describe("BranchSidebar ref visibility", () => {
 	it("keeps a hidden ref listed", async () => {
 		host.preferences.set("ref_visibility", HIDDEN_TOPIC);
 
-		new Sidebar(host, { refs });
+		Sidebar.show(host, { refs });
 
 		expect(await screen.findByLabelText("Show topic")).toBeInTheDocument();
 		expect(screen.getByText("topic")).toBeInTheDocument();
 	});
 
+	it("draws a branch hidden before as shown once it is checked out", async () => {
+		host.preferences.set("ref_visibility", HIDDEN_TOPIC);
+
+		Sidebar.show(host, {
+			refs: { local: [makeBranch("topic", { is_head: true })] },
+		});
+		await repliesShown();
+
+		expect(screen.getByTestId("branch-row")).toHaveAttribute(
+			"data-hidden",
+			"false",
+		);
+	});
+
 	it("offers no toggle on the checked-out branch", async () => {
-		new Sidebar(host, { refs });
+		Sidebar.show(host, { refs });
 
 		await screen.findByLabelText("Hide topic");
 		expect(screen.queryByLabelText("Hide main")).not.toBeInTheDocument();
@@ -111,7 +128,7 @@ describe("BranchSidebar ref visibility", () => {
 	it("keeps the graph without the ref when the hidden set cannot be saved", async () => {
 		host.refuses("prefs_set", DISK_FULL);
 		const graphs: GraphResponse[] = [];
-		const sidebar = new Sidebar(host, {
+		const sidebar = Sidebar.show(host, {
 			refs,
 			props: { onlaidout: (graph) => graphs.push(graph) },
 		});
@@ -129,7 +146,7 @@ describe("BranchSidebar ref visibility", () => {
 
 	describe("for a whole section", () => {
 		it("hides every ref but the checked-out branch", async () => {
-			const sidebar = new Sidebar(host, { refs });
+			const sidebar = Sidebar.show(host, { refs });
 			await screen.findByLabelText("Hide topic");
 
 			await sidebar.press("Hide all Local refs");
@@ -145,7 +162,7 @@ describe("BranchSidebar ref visibility", () => {
 		});
 
 		it("leaves each row to be shown again on its own", async () => {
-			const sidebar = new Sidebar(host, { refs });
+			const sidebar = Sidebar.show(host, { refs });
 			await screen.findByLabelText("Hide topic");
 			await sidebar.press("Hide all Local refs");
 
@@ -156,7 +173,7 @@ describe("BranchSidebar ref visibility", () => {
 
 		it("shows every ref under it", async () => {
 			host.preferences.set("ref_visibility", HIDDEN_TOPIC);
-			const sidebar = new Sidebar(host, { refs });
+			const sidebar = Sidebar.show(host, { refs });
 
 			await sidebar.press("Show all Local refs");
 
@@ -171,11 +188,51 @@ describe("BranchSidebar ref visibility", () => {
 		});
 	});
 
+	describe("while the filter holds a text", () => {
+		it("hides only the branches of a remote that match", async () => {
+			const sidebar = Sidebar.show(host, {
+				refs: {
+					remote: [
+						makeRemoteBranch("origin", "main"),
+						makeRemoteBranch("origin", "topic"),
+					],
+				},
+			});
+			await sidebar.pressSection("Remote (2)");
+			await sidebar.search("topic");
+
+			await sidebar.press("Hide matching origin branches");
+
+			await waitFor(() =>
+				expect(host.preferences.get("ref_visibility")).toEqual({
+					"/test/repo": {
+						...EVERYTHING_VISIBLE,
+						hiddenRefs: ["refs/remotes/origin/topic"],
+					},
+				}),
+			);
+		});
+
+		it.each(["absent", "main"])(
+			"offers no toggle for a section with no match to hide (%s)",
+			async (text) => {
+				const sidebar = Sidebar.show(host, { refs: { local: refs.local } });
+				await screen.findByLabelText("Hide topic");
+
+				await sidebar.search(text);
+
+				expect(
+					screen.queryByTestId("branch-section-visibility-btn"),
+				).toBeNull();
+			},
+		);
+	});
+
 	describe("on opening a repository", () => {
 		it("lays the graph out without what was hidden before", async () => {
 			host.preferences.set("ref_visibility", HIDDEN_TOPIC);
 
-			new Sidebar(host, { refs });
+			Sidebar.show(host, { refs });
 
 			await waitFor(() =>
 				expect(host.sent("set_ref_visibility")).toEqual([
@@ -190,7 +247,7 @@ describe("BranchSidebar ref visibility", () => {
 		it("leaves the graph alone when nothing is hidden", async () => {
 			let settled = 0;
 
-			new Sidebar(host, {
+			Sidebar.show(host, {
 				refs,
 				props: { onhiddenknown: () => settled++ },
 			});
@@ -204,7 +261,7 @@ describe("BranchSidebar ref visibility", () => {
 			let settled = 0;
 			const changes = new FakeRepositoryChanges();
 			changes.listening = false;
-			new Sidebar(host, {
+			Sidebar.show(host, {
 				refs,
 				props: { onhiddenknown: () => settled++ },
 				changes,
@@ -227,7 +284,7 @@ describe("BranchSidebar ref visibility", () => {
 			});
 			let settled = 0;
 
-			new Sidebar(host, {
+			Sidebar.show(host, {
 				refs,
 				props: { onhiddenknown: () => settled++ },
 			});
@@ -258,7 +315,7 @@ describe("BranchSidebar ref visibility", () => {
 				DISK_FULL,
 				({ key }) => key === "ref_visibility",
 			);
-			const sidebar = new Sidebar(host, { refs });
+			const sidebar = Sidebar.show(host, { refs });
 			await waitFor(() => expect(toastsShown()).toHaveLength(1));
 
 			await sidebar.press("Hide topic");
@@ -273,7 +330,7 @@ describe("BranchSidebar ref visibility", () => {
 
 		it("keeps it hidden with the next ref, once the graph can be laid out", async () => {
 			host.refusesNext("set_ref_visibility", DISK_FULL);
-			const sidebar = new Sidebar(host, { refs });
+			const sidebar = Sidebar.show(host, { refs });
 			await waitFor(() => expect(toastsShown()).toHaveLength(1));
 
 			await sidebar.press("Hide topic");
@@ -289,7 +346,7 @@ describe("BranchSidebar ref visibility", () => {
 
 				return null;
 			});
-			const sidebar = new Sidebar(host, { refs });
+			const sidebar = Sidebar.show(host, { refs });
 			await waitFor(() => expect(toastsShown()).toHaveLength(1));
 
 			await sidebar.press("Hide topic");

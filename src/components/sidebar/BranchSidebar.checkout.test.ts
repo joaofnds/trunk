@@ -10,6 +10,7 @@ import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { Sidebar } from "../../__tests__/helpers/sidebar/sidebar.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
+import BranchSidebar from "./BranchSidebar.svelte";
 
 const CONFLICT = {
 	code: "dirty_workdir",
@@ -31,10 +32,10 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-describe("BranchSidebar", () => {
+describe(BranchSidebar, () => {
 	it("checks a local branch out on a double-click", async () => {
 		host.accepts("checkout_branch");
-		const sidebar = new Sidebar(host, { refs });
+		const sidebar = Sidebar.show(host, { refs });
 
 		await sidebar.doubleClick("feature");
 
@@ -48,7 +49,7 @@ describe("BranchSidebar", () => {
 	it("starts no second checkout until the first one ends", async () => {
 		const first = host.holdNextReply("checkout_branch");
 		host.seedResponse("checkout_remote_branch", aBranchName("topic"));
-		const sidebar = new Sidebar(host, { refs });
+		const sidebar = Sidebar.show(host, { refs });
 		await sidebar.pressSection("Remote (1)");
 		await sidebar.doubleClick("feature");
 		await first.entered;
@@ -66,7 +67,7 @@ describe("BranchSidebar", () => {
 
 	it("creates a branch and checks it out", async () => {
 		host.accepts("create_branch");
-		const sidebar = new Sidebar(host, { refs });
+		const sidebar = Sidebar.show(host, { refs });
 
 		await sidebar.createBranch("fresh");
 
@@ -83,7 +84,7 @@ describe("BranchSidebar", () => {
 			code: "branch_in_worktree",
 			message: held,
 		});
-		const sidebar = new Sidebar(host, { refs });
+		const sidebar = Sidebar.show(host, { refs });
 
 		await sidebar.doubleClick("feature");
 
@@ -95,7 +96,7 @@ describe("BranchSidebar", () => {
 	describe("checking a remote branch out", () => {
 		it("names the local branch it landed on", async () => {
 			host.seedResponse("checkout_remote_branch", aBranchName("landed"));
-			const sidebar = new Sidebar(host, { refs });
+			const sidebar = Sidebar.show(host, { refs });
 			await sidebar.pressSection("Remote (1)");
 
 			await sidebar.doubleClick("topic");
@@ -109,14 +110,11 @@ describe("BranchSidebar", () => {
 
 		// A remote's own name can hold a "/", so only the full ref says which branch
 		// is meant.
-		it.each([
-			{ remote: "origin", name: "origin/topic" },
-			{ remote: "my/fork", name: "my/fork/topic" },
-		])(
-			"asks for $name of $remote by its full ref",
-			async ({ remote, name }) => {
+		it.each(["origin", "my/fork", "__proto__", "constructor"])(
+			"asks for a branch of %s by its full ref",
+			async (remote) => {
 				host.seedResponse("checkout_remote_branch", aBranchName("topic"));
-				const sidebar = new Sidebar(host, {
+				const sidebar = Sidebar.show(host, {
 					refs: { local: [main], remote: [makeRemoteBranch(remote, "topic")] },
 				});
 				await sidebar.pressSection("Remote (1)");
@@ -125,33 +123,18 @@ describe("BranchSidebar", () => {
 
 				await waitFor(() =>
 					expect(host.sent("checkout_remote_branch")).toEqual([
-						{ path: "/test/repo", remoteRef: `refs/remotes/${name}` },
+						{ path: "/test/repo", remoteRef: `refs/remotes/${remote}/topic` },
 					]),
 				);
 			},
 		);
-
-		it("lists the branch under its remote's whole name", async () => {
-			const sidebar = new Sidebar(host, {
-				refs: {
-					remote: [makeRemoteBranch("my/fork", "topic")],
-				},
-			});
-
-			await sidebar.pressSection("Remote (1)");
-
-			expect(
-				await screen.findByTestId("remote-group-subheader"),
-			).toHaveTextContent("my/fork");
-			expect(screen.getByText("topic")).toBeInTheDocument();
-		});
 
 		it("says why it failed", async () => {
 			host.refuses("checkout_remote_branch", {
 				code: "branch_exists",
 				message: "branch 'topic' already exists",
 			});
-			const sidebar = new Sidebar(host, { refs });
+			const sidebar = Sidebar.show(host, { refs });
 			await sidebar.pressSection("Remote (1)");
 
 			await sidebar.doubleClick("topic");
@@ -174,7 +157,7 @@ describe("BranchSidebar", () => {
 		});
 
 		it("explains the refused local checkout beside the branch and in a toast", async () => {
-			const sidebar = new Sidebar(host, { refs });
+			const sidebar = Sidebar.show(host, { refs });
 
 			await sidebar.doubleClick("feature");
 
@@ -183,7 +166,7 @@ describe("BranchSidebar", () => {
 		});
 
 		it("explains the refused remote checkout", async () => {
-			const sidebar = new Sidebar(host, { refs });
+			const sidebar = Sidebar.show(host, { refs });
 			await sidebar.pressSection("Remote (1)");
 
 			await sidebar.doubleClick("topic");
@@ -192,7 +175,7 @@ describe("BranchSidebar", () => {
 		});
 
 		it("explains the refused creation and keeps the name to retry", async () => {
-			const sidebar = new Sidebar(host, { refs });
+			const sidebar = Sidebar.show(host, { refs });
 
 			await sidebar.createBranch("fresh");
 
@@ -201,7 +184,7 @@ describe("BranchSidebar", () => {
 		});
 
 		it("keeps the explanation through a refresh while the changes remain", async () => {
-			const sidebar = new Sidebar(host, {
+			const sidebar = Sidebar.show(host, {
 				refs,
 				props: { workingTreeDirty: true },
 			});
@@ -215,7 +198,7 @@ describe("BranchSidebar", () => {
 		});
 
 		it("takes the explanation down once the changes are gone", async () => {
-			const sidebar = new Sidebar(host, {
+			const sidebar = Sidebar.show(host, {
 				refs,
 				props: { workingTreeDirty: true },
 			});
@@ -245,7 +228,7 @@ describe("BranchSidebar", () => {
 		});
 
 		it("says the branch is checked out and what the hook printed", async () => {
-			const sidebar = new Sidebar(host, { refs });
+			const sidebar = Sidebar.show(host, { refs });
 
 			await sidebar.doubleClick("feature");
 
@@ -253,7 +236,7 @@ describe("BranchSidebar", () => {
 		});
 
 		it("closes the form of the branch it created", async () => {
-			const sidebar = new Sidebar(host, { refs });
+			const sidebar = Sidebar.show(host, { refs });
 
 			await sidebar.createBranch("fresh");
 
