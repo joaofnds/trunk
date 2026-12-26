@@ -1,11 +1,12 @@
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::TrunkError;
+use trunk_git::operation::sequencer::{Conclusion, Sequencer};
 
 use super::on_repository;
 use crate::activity::Activity;
-use crate::operation::{Conclusion, Sequencer};
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
+use crate::user_git;
 
 pub(super) async fn continue_operation<R: Runtime>(
     sequencer: Sequencer,
@@ -26,7 +27,7 @@ pub(super) async fn continue_operation<R: Runtime>(
     }
 
     on_repository::change(activity, app, path, move |repo| {
-        sequencer.conclude(repo, message.as_deref())
+        sequencer.conclude(repo, message.as_deref(), user_git::command)
     })
     .await
 }

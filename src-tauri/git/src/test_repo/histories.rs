@@ -1,3 +1,5 @@
+#[cfg(unix)]
+use super::git;
 use super::{TestRepository, stage};
 use crate::commit_id::CommitId;
 
@@ -58,6 +60,29 @@ pub(crate) fn diverged() -> TestRepository {
         .with_file("main.txt", "main work")
         .with_commit("Main commit")
         .build()
+}
+
+/// `feature` and `main`, the branch HEAD is on, each changed `file.txt` its own way.
+pub(crate) fn diverged_on_one_file() -> TestRepository {
+    TestRepository::builder()
+        .with_two_branches_changing("file.txt")
+        .build()
+}
+
+/// HEAD on a branch with no commit, as `git switch --orphan` makes one, and the commit left
+/// behind, which changed `file.txt`.
+#[cfg(unix)]
+pub(crate) fn on_a_branch_with_no_commit() -> (TestRepository, CommitId) {
+    let repository = TestRepository::builder()
+        .with_file("file.txt", "hello")
+        .with_commit("Initial commit")
+        .with_file("file.txt", "changed")
+        .with_commit("Change")
+        .build();
+    let change = repository.id_of("HEAD");
+    git(repository.repo_path(), &["switch", "--orphan", "empty"]);
+
+    (repository, change)
 }
 
 /// Two commits over `staged.txt` and `unstaged.txt`, each with an edit, one staged and one

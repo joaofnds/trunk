@@ -3,17 +3,11 @@ use serde_json::json;
 use super::*;
 use crate::git_process::on_path;
 use crate::operation_heads::merge_heads;
-use crate::test_repo::histories::{diverged, feature_ahead, one_commit};
+use crate::test_repo::histories::{diverged, diverged_on_one_file, feature_ahead, one_commit};
 use crate::test_repo::{TestRepository, git, stage};
 
 fn begin(repository: &TestRepository, branch: &str) -> Result<MergeBeginResult, TrunkError> {
     start(&repository.repo(), &RefName(branch.to_owned()), on_path)
-}
-
-fn diverged_on_one_file() -> TestRepository {
-    TestRepository::builder()
-        .with_two_branches_changing("file.txt")
-        .build()
 }
 
 fn stopped_on_a_conflict() -> TestRepository {

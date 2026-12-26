@@ -1,36 +1,41 @@
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::{Code, TrunkError};
-use trunk_git::operation::prepared_message;
-use trunk_git::{status, write_gate};
+use git2::Repository;
 
-use super::Sequencer;
-use crate::user_git::UserGit;
+use crate::commit_id::CommitId;
+use crate::error::{Code, TrunkError};
+use crate::git_process::{UsersGit, output_or};
+use crate::operation::prepared_message;
+use crate::operation::sequencer::Sequencer;
+use crate::{status, write_gate};
 
 /// # Errors
 ///
 /// Returns `conflict_in_progress` when files are already conflicted, `staged_changes` when
 /// the index differs from HEAD, `conflict_state` when the revert conflicts, `revert_empty`
 /// when HEAD already undoes the commit's changes (the revert is then ended, since there is
-/// nothing left to commit), `revert_error` carrying git's own message when `git` will not
-/// run or the revert fails for any other reason, and `io_error` when the revert is staged
+/// nothing left to commit), `revert_error` carrying git's own message when `users_git`
+/// will not run or the revert fails for any other reason, and `io_error` when the revert is staged
 /// and its message will not read.
-pub fn start(repo: &git2::Repository, oid: CommitId) -> Result<Option<String>, TrunkError> {
+pub fn start(
+    repo: &Repository,
+    oid: CommitId,
+    users_git: UsersGit,
+) -> Result<Option<String>, TrunkError> {
     let sequencer = Sequencer::Revert;
 
     write_gate::hold_for_git(repo, |repo| {
         sequencer.refuse_conflicts(repo)?;
         refuse_staged_changes(repo)?;
 
-        let output = UserGit::in_repository(repo)
-            .args(["revert", "--no-commit", "--", &oid.to_string()])
-            .output()
-            .map_err(|e| TrunkError::new(Code::RevertError, e.to_string()))?;
+        let output = output_or(
+            users_git(repo).args(["revert", "--no-commit", "--", &oid.to_string()]),
+            Code::RevertError,
+        )?;
         if !output.status.success() {
             return Err(sequencer.stopped(repo, &output));
         }
 
         if sequencer.has_nothing_to_commit(repo)? {
-            sequencer.skip(repo)?;
+            sequencer.skip(repo, users_git)?;
             return Err(TrunkError::new(
                 Code::RevertEmpty,
                 "HEAD already undoes this commit's changes, so there was nothing to revert.",
@@ -45,7 +50,7 @@ pub fn start(repo: &git2::Repository, oid: CommitId) -> Result<Option<String>, T
 /// git's own revert refuses while anything is staged, because its commit would take
 /// the staged changes too, and Abort would then throw them away. `--no-commit`
 /// skips that check, so it is made here.
-fn refuse_staged_changes(repo: &git2::Repository) -> Result<(), TrunkError> {
+fn refuse_staged_changes(repo: &Repository) -> Result<(), TrunkError> {
     if !status::has_staged_changes(repo, &repo.index()?)? {
         return Ok(());
     }
@@ -56,5 +61,5 @@ fn refuse_staged_changes(repo: &git2::Repository) -> Result<(), TrunkError> {
     ))
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests;

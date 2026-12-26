@@ -6,7 +6,7 @@ use tempfile::TempDir;
 
 use super::RepositoryBuilder;
 #[cfg(test)]
-use crate::commit::Commit;
+use crate::commit::{Commit, summary};
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::resolve;
@@ -74,6 +74,19 @@ impl TestRepository {
         let repo = self.repo();
 
         Commit::of(&repo.find_commit(self.id_of(name).oid()).unwrap())
+    }
+
+    /// The summaries of the `newest` commits HEAD reaches, the newest first.
+    #[cfg(test)]
+    pub(crate) fn summaries(&self, newest: usize) -> Vec<String> {
+        let repo = self.repo();
+        let mut reached = repo.revwalk().unwrap();
+        reached.push_head().unwrap();
+
+        reached
+            .take(newest)
+            .map(|oid| summary(&repo.find_commit(oid.unwrap()).unwrap()))
+            .collect()
     }
 
     /// Writes `path` in the working tree and stages nothing.

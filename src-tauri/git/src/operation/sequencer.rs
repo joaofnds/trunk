@@ -2,13 +2,13 @@ use std::process::Output;
 
 use git2::Repository;
 use serde::Serialize;
-use trunk_git::error::{Code, TrunkError};
-use trunk_git::operation::commit;
-use trunk_git::operation::in_progress::{OperationType, applies_several_commits};
-use trunk_git::{status, write_gate};
 use ts_rs::TS;
 
-use crate::user_git::{self, UserGit, refusal};
+use crate::error::{Code, TrunkError};
+use crate::git_process::{UsersGit, output_or, refusal, run};
+use crate::operation::commit;
+use crate::operation::in_progress::{OperationType, applies_several_commits};
+use crate::{status, write_gate};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -25,7 +25,11 @@ pub enum Sequencer {
 }
 
 impl Sequencer {
-    pub(crate) fn needs_message(self, repo: &Repository) -> Result<bool, TrunkError> {
+    /// # Errors
+    ///
+    /// Returns the operation's own code when the operation has already ended, and the git
+    /// error when the index or HEAD will not read.
+    pub fn needs_message(self, repo: &Repository) -> Result<bool, TrunkError> {
         write_gate::hold_for_git(repo, |repo| {
             self.refuse_when_ended(repo)?;
 
@@ -37,16 +41,17 @@ impl Sequencer {
     ///
     /// Returns `conflict_state` when the rest of a sequence stops on a conflict, and the
     /// operation's own code when the operation has already ended, or, carrying git's own
-    /// message, when `git` will not run or the commit fails.
+    /// message, when `users_git` will not run or the commit fails.
     pub fn conclude(
         self,
         repo: &Repository,
         message: Option<&str>,
+        users_git: UsersGit,
     ) -> Result<Conclusion, TrunkError> {
         write_gate::hold_for_git(repo, |repo| {
             self.refuse_when_ended(repo)?;
             if self.has_nothing_to_commit(repo)? {
-                self.skip(repo)?;
+                self.skip(repo, users_git)?;
                 return Ok(Conclusion::Skipped);
             }
 
@@ -57,9 +62,9 @@ impl Sequencer {
             // Committing ends only the commit git stopped on, and leaves the rest of
             // the sequence waiting in git's todo list where nothing shows it.
             let rest_to_apply = applies_several_commits(repo);
-            commit::conclude(repo, message, self.error_code(), user_git::command)?;
+            commit::conclude(repo, message, self.error_code(), users_git)?;
             if rest_to_apply {
-                self.step(repo, "--continue")?;
+                self.step(repo, "--continue", users_git)?;
             }
 
             Ok(Conclusion::Committed)
@@ -68,13 +73,14 @@ impl Sequencer {
 
     /// # Errors
     ///
-    /// Returns the operation's own code carrying git's own message when `git` will not run
-    /// or the abort fails.
-    pub fn abort(self, repo: &Repository) -> Result<(), TrunkError> {
+    /// Returns the operation's own code carrying git's own message when `users_git` will not
+    /// run or the abort fails.
+    pub fn abort(self, repo: &Repository, users_git: UsersGit) -> Result<(), TrunkError> {
         write_gate::hold_for_git(repo, |repo| {
-            UserGit::in_repository(repo)
-                .args([self.operation(), "--abort"])
-                .run(self.error_code())
+            run(
+                users_git(repo).args([self.operation(), "--abort"]),
+                self.error_code(),
+            )
         })
     }
 
@@ -110,18 +116,19 @@ impl Sequencer {
         Ok(!status::has_staged_changes(repo, &index)?)
     }
 
-    pub(super) fn skip(self, repo: &Repository) -> Result<(), TrunkError> {
-        self.step(repo, "--skip")
+    pub(super) fn skip(self, repo: &Repository, users_git: UsersGit) -> Result<(), TrunkError> {
+        self.step(repo, "--skip", users_git)
     }
 
     /// A sequence started with `--edit` asks for every later commit's message, and
     /// `--no-edit` does not override that, so the editor keeps the message git wrote.
-    fn step(self, repo: &Repository, step: &str) -> Result<(), TrunkError> {
-        let output = UserGit::in_repository(repo)
-            .args([self.operation(), step])
-            .env("GIT_EDITOR", "true")
-            .output()
-            .map_err(|e| TrunkError::new(self.error_code(), e.to_string()))?;
+    fn step(self, repo: &Repository, step: &str, users_git: UsersGit) -> Result<(), TrunkError> {
+        let output = output_or(
+            users_git(repo)
+                .args([self.operation(), step])
+                .env("GIT_EDITOR", "true"),
+            self.error_code(),
+        )?;
         if output.status.success() {
             return Ok(());
         }
@@ -190,3 +197,6 @@ fn index_git_left(repo: &Repository) -> Result<git2::Index, TrunkError> {
 
     Ok(index)
 }
+
+#[cfg(all(test, unix))]
+mod tests;

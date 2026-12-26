@@ -29,6 +29,8 @@ pub use builder::{RemoteCommit, RepositoryBuilder};
 #[cfg(unix)]
 pub use fifo::make_fifo;
 pub use git::git;
+#[cfg(test)]
+pub(crate) use git::git_that_stops;
 #[cfg(unix)]
 pub use hooks::{LeftRunning, PausedHook, RecordingMergeDriver};
 pub use other_writer::{commit_what_is_staged, stage_path, unstage_everything};
