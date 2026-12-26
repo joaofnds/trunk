@@ -1,14 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { ONE_COMMIT } from "./drivers/one-commit.js";
 import { git } from "./harness/git.js";
-import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-
-const ONE_COMMIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "a.txt", content: "a\n" },
-		{ step: "commit", message: "First" },
-	],
-};
 
 function branches(repoPath: string): string[] {
 	return git(repoPath, ["branch", "--format=%(refname:short)"])

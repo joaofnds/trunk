@@ -2,16 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { commitElsewhere, MADE_ELSEWHERE } from "./drivers/commit-elsewhere.js";
 import { pressButton } from "./drivers/dom.js";
 import type { AppDriver } from "./drivers/index.js";
+import { ONE_COMMIT } from "./drivers/one-commit.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
-
-const ONE_COMMIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "a.txt", content: "a" },
-		{ step: "commit", message: "First" },
-	],
-};
 
 const NESTED_FILE: RepoSpec = {
 	steps: [

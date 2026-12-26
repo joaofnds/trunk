@@ -1,14 +1,7 @@
 import type { Locator } from "playwright";
-import type { RepoSpec } from "../app/harness/host-client.js";
+import { ONE_COMMIT } from "../app/drivers/one-commit.js";
 import type { AppPage } from "./app-page.js";
 import type { Scene } from "./scene.js";
-
-const ONE_COMMIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "base.txt", content: "base" },
-		{ step: "commit", message: "base" },
-	],
-};
 
 export const branchDialog: Scene<BranchDialog> = async (app, signal) => {
 	await app.openRepository(ONE_COMMIT, signal);

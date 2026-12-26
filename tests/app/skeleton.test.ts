@@ -6,6 +6,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { afterEach, describe, expect, it } from "vitest";
 import { REPO_CHANGE_DELAY_MS } from "../../src/lib/coalesced-task.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../src/lib/refs/checkout.js";
+import { ONE_COMMIT } from "./drivers/one-commit.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -36,13 +37,6 @@ const DIVERGED_FILE: RepoSpec = {
 		{ step: "file", path: "a.txt", content: "two" },
 		{ step: "commit", message: "Second" },
 		{ step: "checkout", name: "main" },
-	],
-};
-
-const ONE_COMMIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "a.txt", content: "one" },
-		{ step: "commit", message: "First" },
 	],
 };
 

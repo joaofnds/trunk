@@ -1,13 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { RepoSpec } from "./harness/host-client.js";
+import { ONE_COMMIT } from "./drivers/one-commit.js";
 import { setup, teardown } from "./harness/index.js";
-
-const ONE_COMMIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "a.txt", content: "a\n" },
-		{ step: "commit", message: "First" },
-	],
-};
 
 describe("a status refresh still under way when its machine is lost", () => {
 	afterEach(teardown);

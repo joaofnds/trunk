@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pressIconButton } from "./drivers/dom.js";
+import { ONE_COMMIT } from "./drivers/one-commit.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -28,13 +29,6 @@ const MENU_API =
 	/\bfrom\s+["']@tauri-apps\/api\/menu["']|import\(["']@tauri-apps\/api\/menu["']\)/;
 
 const SHOWN_AS_TREE = "tree_view_enabled";
-
-const ONE_COMMIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "a.txt", content: "one" },
-		{ step: "commit", message: "First" },
-	],
-};
 
 const ANOTHER_COMMIT: RepoSpec = {
 	steps: [

@@ -1,18 +1,11 @@
 import type { JSHandle, Locator, Page } from "playwright";
 import type { TabGroup } from "../../src/lib/tabs/tab-strip.js";
-import type { RepoSpec } from "../app/harness/host-client.js";
+import { ONE_COMMIT } from "../app/drivers/one-commit.js";
 import type { RestoredWindow } from "./app-page.js";
 import { type Clip, captureColorLine } from "./color-line.js";
 import { leftOf, type Point } from "./measure-element.js";
 import "./page/bindings.js";
 import type { Scene } from "./scene.js";
-
-const ONE_COMMIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "readme.md", content: "readme" },
-		{ step: "commit", message: "Add readme" },
-	],
-};
 
 interface TabStripView extends Omit<RestoredWindow, "prefs"> {
 	readonly groups?: readonly TabGroup[];

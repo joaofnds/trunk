@@ -1,16 +1,9 @@
 import type { MachineMemory } from "../../../src/lib/tabs/machine-groups.js";
 import type { TabInfo } from "../../../src/lib/tabs/tab-info.js";
 import type { ClosedGroup, TabGroup } from "../../../src/lib/tabs/tab-strip.js";
-import type { RepoSpec } from "../harness/host-client.js";
 import { remount, setup } from "../harness/index.js";
 import type { AppDriver } from "./index.js";
-
-const ONE_COMMIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "README.md", content: "hello\n" },
-		{ step: "commit", message: "Add readme" },
-	],
-};
+import { ONE_COMMIT } from "./one-commit.js";
 
 export async function restore(
 	names: readonly string[],

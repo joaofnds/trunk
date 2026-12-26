@@ -1,15 +1,8 @@
 import type { Locator } from "playwright";
-import type { RepoSpec } from "../app/harness/host-client.js";
+import { ONE_COMMIT } from "../app/drivers/one-commit.js";
 import type { AppPage } from "./app-page.js";
 import type { Scene } from "./scene.js";
 import { painted } from "./settle.js";
-
-const ONE_COMMIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "readme.md", content: "readme" },
-		{ step: "commit", message: "Add readme" },
-	],
-};
 
 /** The app after it found version 2.0.0, with its update button in the title
  *  bar and the panel closed. */

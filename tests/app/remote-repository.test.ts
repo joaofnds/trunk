@@ -1,15 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { AppDriver } from "./drivers/index.js";
-import type { RepoSpec } from "./harness/host-client.js";
+import { ONE_COMMIT } from "./drivers/one-commit.js";
 import { setup, teardown } from "./harness/index.js";
 import { isRunning } from "./harness/processes.js";
-
-const ONE_COMMIT: RepoSpec = {
-	steps: [
-		{ step: "file", path: "a.txt", content: "a" },
-		{ step: "commit", message: "First" },
-	],
-};
 
 function showsItsCommits(app: AppDriver): Promise<true> {
 	return app.elapseUntil("the commits of the repository on delta", () =>
