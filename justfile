@@ -288,12 +288,11 @@ measure: target-sweep
     #!/usr/bin/env bash
     set -euo pipefail
     cargo build {{workspace}} --example app_host
-    # The bridge seeds a repository before it writes the token, which takes ten
-    # seconds or so, while vite is ready in under one. The page imports the
-    # token with ?raw at module load and vite caches that, so a browser opening
-    # early binds a missing or stale token and every request 403s until the
-    # module cache is cleared. Wait for the token this run wrote before saying
-    # the page is ready.
+    # The bridge seeds a repository before it writes the token, so vite can be
+    # ready first. The page imports the token with ?raw at module load and vite
+    # caches that, so a browser opening early binds a missing or stale token and
+    # every request 403s until the module cache is cleared. Wait for the token
+    # this run wrote before saying the page is ready.
     rm -f scripts/measure/.bridge-token.txt
     trap 'kill $(jobs -p) 2> /dev/null || true' EXIT
     TRUNK_APP_HOST="{{target}}/debug/examples/app_host" bun scripts/measure/bridge.ts &
