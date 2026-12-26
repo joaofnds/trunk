@@ -51,12 +51,10 @@ export function makeEdge(
 }
 
 export function makeLineRow(
-	path: string,
 	line: DiffLine,
 ): Extract<DiffRow, { kind: "line" }> {
 	return {
 		kind: "line",
-		path,
 		hunkIndex: 0,
 		lineIndex: 0,
 		flatIndex: 0,

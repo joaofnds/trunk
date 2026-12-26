@@ -66,13 +66,9 @@ export class SelectableDiff {
 	 *  moves the line under the pointer instead. */
 	async cross(
 		lineIndex: number,
-		{
-			hunk,
-			path = this.#file.path,
-			buttons = 1,
-		}: { hunk?: number; path?: string; buttons?: number } = {},
+		{ hunk, buttons = 1 }: { hunk?: number; buttons?: number } = {},
 	): Promise<void> {
-		const place = { ...this.#place(lineIndex, hunk), path };
+		const place = this.#place(lineIndex, hunk);
 		await fireEvent.mouseOver(this.#rowAt(place), { buttons });
 	}
 
@@ -105,13 +101,12 @@ export class SelectableDiff {
 	}
 
 	#place(lineIndex: number, hunkIndex = 0): HunkLinePlace {
-		const { path, hunks } = this.#file;
-		return { path, hunkIndex, lineIndex, lines: hunks[hunkIndex].lines };
+		const { hunks } = this.#file;
+		return { hunkIndex, lineIndex, lines: hunks[hunkIndex].lines };
 	}
 
-	#rowAt({ path, hunkIndex, lineIndex }: HunkLinePlace): HTMLElement {
+	#rowAt({ hunkIndex, lineIndex }: HunkLinePlace): HTMLElement {
 		const row = document.createElement("div");
-		row.dataset.linePath = path;
 		row.dataset.hunkIndex = String(hunkIndex);
 		row.dataset.lineIndex = String(lineIndex);
 		document.body.append(row);

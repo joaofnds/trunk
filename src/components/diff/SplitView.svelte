@@ -34,9 +34,9 @@ const layout = new SplitDiff(
 
 export const nav: DiffNav = layout.view;
 
-function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
+function actionSide({ hunkIndex, row }: PairRow): Side | null {
 	const place = props.hunks.selectionActions;
-	if (place?.path !== path || place.hunkIndex !== hunkIndex) return null;
+	if (place?.hunkIndex !== hunkIndex) return null;
 
 	const cell = [row.left, row.right].find(
 		(half) => half?.lineIndex === place.lineIndex,
@@ -58,7 +58,7 @@ function actionSide({ path, hunkIndex, row }: PairRow): Side | null {
 			{layout}
 			row={index}
 			half={side}
-			place={{ path: item.path, hunkIndex: item.hunkIndex, lineIndex }}
+			place={{ hunkIndex: item.hunkIndex, lineIndex }}
 			{line}
 			marker={side === "old" ? item.markerLeft : item.markerRight}
 			numbers={side === "old"

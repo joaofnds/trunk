@@ -34,7 +34,6 @@ export class DiffSelectionActions {
 		if (commentCount === null && history === null) return null;
 
 		return {
-			path: shown.path,
 			hunkIndex: shown.hunkIndex,
 			lineIndex: Math.max(...places),
 			commentCount,

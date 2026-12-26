@@ -88,7 +88,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 			await fireEvent.mouseDown(gutterOf("far down"));
 
 			expect(selection.pressed).toEqual([
-				{ path: "src/main.ts", hunkIndex: 0, lineIndex: 2500, lines },
+				{ hunkIndex: 0, lineIndex: 2500, lines },
 			]);
 		});
 	});
@@ -101,7 +101,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 			await press("Comment on 2 lines");
 
 			expect(commands.asked).toMatchObject([
-				{ command: "comment", part: "lines", place: { path: "src/main.ts" } },
+				{ command: "comment", part: "lines", place: { hunkIndex: 0 } },
 			]);
 		});
 

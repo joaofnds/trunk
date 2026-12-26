@@ -3,7 +3,6 @@ import type { DiffLine, FileDiff, Side } from "../command-replies.js";
 import { isChange, splitSide } from "./diff-line.js";
 
 export interface HunkPlace {
-	readonly path: string;
 	readonly hunkIndex: number;
 }
 
@@ -40,6 +39,7 @@ interface Selected {
 }
 
 interface Drag {
+	readonly path: string | undefined;
 	readonly start: HunkLinePlace;
 	readonly paint: "add" | "delete";
 	readonly base: ReadonlySet<number>;
@@ -120,8 +120,7 @@ export class LineSelection {
 	}
 
 	isIn(place: HunkPlace): boolean {
-		const hunk = this.hunk;
-		return hunk?.path === place.path && hunk.hunkIndex === place.hunkIndex;
+		return this.hunk?.hunkIndex === place.hunkIndex;
 	}
 
 	has(place: HunkPlace, lineIndex: number): boolean {
@@ -163,7 +162,7 @@ export class LineSelection {
 		if (event.shiftKey && this.view.stretchComment(place)) return;
 
 		if (this.view.commenting()) {
-			const left = await this.view.leaveComment();
+			const left = await this.#leaveComment();
 			if (!left) return;
 		}
 
@@ -195,7 +194,7 @@ export class LineSelection {
 		if (event.shiftKey && this.view.stretchComment(place)) return;
 
 		if (this.view.commenting()) {
-			const left = await this.view.leaveComment();
+			const left = await this.#leaveComment();
 			if (!left) return;
 		}
 
@@ -208,6 +207,7 @@ export class LineSelection {
 
 		const line = place.lines[place.lineIndex];
 		this.#drag = {
+			path: this.view.file()?.path,
 			start: place,
 			paint: same && lines.has(place.lineIndex) ? "delete" : "add",
 			base: same ? lines : NO_LINES,
@@ -240,9 +240,9 @@ export class LineSelection {
 		const row = event.target.closest("[data-line-index]");
 		if (!(row instanceof HTMLElement)) return;
 
-		const { linePath, hunkIndex, lineIndex } = row.dataset;
+		const { hunkIndex, lineIndex } = row.dataset;
 		if (
-			linePath !== drag.start.path ||
+			this.view.file()?.path !== drag.path ||
 			Number(hunkIndex) !== drag.start.hunkIndex ||
 			Number(lineIndex) === this.anchor
 		) {
@@ -251,6 +251,15 @@ export class LineSelection {
 
 		this.#paintTo(drag, Number(lineIndex));
 	};
+
+	/** Says whether the press may go on. It may not once another file is on show,
+	 *  whose lines the pressed one's place would name. */
+	async #leaveComment(): Promise<boolean> {
+		const path = this.view.file()?.path;
+		const left = await this.view.leaveComment();
+
+		return left && this.view.file()?.path === path;
+	}
 
 	#paintTo(drag: Drag, lineIndex: number): void {
 		const { start, base, paint } = drag;
@@ -276,10 +285,10 @@ export class LineSelection {
 	}
 
 	#select(
-		{ path, hunkIndex, lineIndex }: HunkLinePlace,
+		{ hunkIndex, lineIndex }: HunkLinePlace,
 		lines: ReadonlySet<number>,
 	): void {
-		this.#selected = { hunk: { path, hunkIndex }, lines, anchor: lineIndex };
+		this.#selected = { hunk: { hunkIndex }, lines, anchor: lineIndex };
 	}
 
 	#through(anchor: number, { lineIndex, lines }: HunkLinePlace): Set<number> {

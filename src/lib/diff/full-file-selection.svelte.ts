@@ -5,13 +5,12 @@ interface FullFileSelectionView {
 	/** The file on show. The selection drops when it is loaded again, since the
 	 *  same places can then hold other lines. */
 	file(): FileDiff;
-	onextend(path: string, lines: ReadonlySet<number>): void;
+	onextend(lines: ReadonlySet<number>): void;
 }
 
 /** A run of a file's lines, by their places in the file's lines flattened out
  *  of its hunks. */
 interface Run {
-	readonly path: string;
 	readonly anchor: number;
 	readonly focus: number;
 }
@@ -57,8 +56,8 @@ export class FullFileSelection {
 		});
 	}
 
-	get path(): string | null {
-		return this.#run?.path ?? null;
+	get empty(): boolean {
+		return this.#run === null;
 	}
 
 	get held(): boolean {
@@ -69,27 +68,23 @@ export class FullFileSelection {
 		return Array.from(this.lines).map((index) => this.#fileLines[index]);
 	}
 
-	has(path: string, index: number): boolean {
-		return this.path === path && this.lines.has(index);
-	}
-
-	select(path: string, index: number, event: MouseEvent): void {
-		if (event.shiftKey && this.#run?.path === path) {
+	select(index: number, event: MouseEvent): void {
+		if (event.shiftKey && this.#run !== null) {
 			this.#run = { ...this.#run, focus: index };
-			this.view.onextend(path, this.lines);
+			this.view.onextend(this.lines);
 			return;
 		}
 
-		this.#run = { path, anchor: index, focus: index };
+		this.#run = { anchor: index, focus: index };
 	}
 
-	press(path: string, index: number, event: MouseEvent): void {
+	press(index: number, event: MouseEvent): void {
 		// A drag crosses numbers and code that would select as text.
 		event.preventDefault();
 		document.getSelection()?.removeAllRanges();
 		this.#held = true;
 
-		this.select(path, index, event);
+		this.select(index, event);
 		document.addEventListener("mouseover", this.#follow);
 	}
 
@@ -112,8 +107,7 @@ export class FullFileSelection {
 		if (!(row instanceof HTMLElement) || this.#run === null) return;
 
 		const index = Number(row.dataset.flatIndex);
-		const inNewFile = this.#fileLines[index]?.new_lineno != null;
-		if (row.dataset.linePath !== this.path || !inNewFile) return;
+		if (this.#fileLines[index]?.new_lineno == null) return;
 
 		this.#run = { ...this.#run, focus: index };
 	};

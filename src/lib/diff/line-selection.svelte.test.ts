@@ -3,7 +3,6 @@ import {
 	added,
 	changedFile,
 	hunkWith,
-	PATH,
 	removed,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
@@ -48,7 +47,7 @@ describe("LineSelection", () => {
 			await diff.click(ADDED);
 
 			expect(diff.lines).toEqual([ADDED]);
-			expect(diff.selection.hunk).toEqual({ path: PATH, hunkIndex: 0 });
+			expect(diff.selection.hunk).toEqual({ hunkIndex: 0 });
 		});
 
 		it("adds its line to the ones selected in the hunk", async () => {
@@ -73,7 +72,7 @@ describe("LineSelection", () => {
 			await diff.click(1, { hunk: 1 });
 
 			expect(diff.lines).toEqual([1]);
-			expect(diff.selection.hunk).toEqual({ path: PATH, hunkIndex: 1 });
+			expect(diff.selection.hunk).toEqual({ hunkIndex: 1 });
 		});
 
 		it("leaves a line that takes no selection alone", async () => {
@@ -167,10 +166,11 @@ describe("LineSelection", () => {
 
 		it("stays in the file it started in", async () => {
 			await diff.press(REMOVED);
+			diff.reload({ ...FILE, path: "src/other.ts" });
 
-			await diff.cross(ALSO_ADDED, { path: "src/other.ts" });
+			await diff.cross(ALSO_ADDED);
 
-			expect(diff.lines).toEqual([REMOVED]);
+			expect(diff.lines).toEqual([]);
 		});
 
 		it("outlives a move that reports no button", async () => {
@@ -287,6 +287,21 @@ describe("LineSelection", () => {
 			expect(diff.lines).toEqual([REMOVED]);
 		});
 
+		it.each(["press", "toggle"] as const)(
+			"selects nothing by a %s in a file that replaced its own before the comment closed",
+			async (gesture) => {
+				const closing = Promise.withResolvers<boolean>();
+				diff.leavesComment = () => closing.promise;
+				const done = diff[gesture](ADDED);
+				diff.reload({ ...FILE, path: "src/other.ts" });
+
+				closing.resolve(true);
+				await done;
+
+				expect(diff.lines).toEqual([]);
+			},
+		);
+
 		it("drags nothing when the press ends before the comment closes", async () => {
 			const closing = Promise.withResolvers<boolean>();
 			diff.leavesComment = () => closing.promise;
@@ -305,21 +320,21 @@ describe("LineSelection", () => {
 		beforeEach(() => diff.drag(REMOVED, ADDED));
 
 		it("follows the lines it selected", () => {
-			diff.selection.shift({ path: PATH, hunkIndex: 0 }, 10);
+			diff.selection.shift({ hunkIndex: 0 }, 10);
 
 			expect(diff.lines).toEqual([REMOVED + 10, ADDED + 10]);
 			expect(diff.selection.anchor).toBe(REMOVED + 10);
 		});
 
 		it("drops the lines that go out of view again", () => {
-			diff.selection.shift({ path: PATH, hunkIndex: 0 }, -ADDED);
+			diff.selection.shift({ hunkIndex: 0 }, -ADDED);
 
 			expect(diff.lines).toEqual([0]);
 			expect(diff.selection.anchor).toBeNull();
 		});
 
 		it("stays put when they are above another hunk", () => {
-			diff.selection.shift({ path: PATH, hunkIndex: 1 }, 10);
+			diff.selection.shift({ hunkIndex: 1 }, 10);
 
 			expect(diff.lines).toEqual([REMOVED, ADDED]);
 		});

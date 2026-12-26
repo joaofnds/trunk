@@ -11,8 +11,6 @@ interface Props {
 }
 
 let { item, view, lit }: Props = $props();
-
-const context = $derived(view.hunks.context);
 </script>
 
 <fieldset
@@ -23,7 +21,7 @@ const context = $derived(view.hunks.context);
 	<HunkHeading
 		header={item.header}
 		index={item.hunkIndex}
-		context={context?.file.path === item.path ? context : undefined}
+		context={view.hunks.context}
 	/>
 	<HunkActions
 		place={item}

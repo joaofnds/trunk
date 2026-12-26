@@ -5,12 +5,9 @@ import type { DiffRow } from "./diff-rows.js";
 
 export function inlineShownLines(
 	rows: readonly DiffRow[],
-	path: string,
 ): (ShownLine | null)[] {
 	return rows.map((row) =>
-		row.kind === "line" && row.path === path
-			? { line: row.line, side: inlineSide(row.line) }
-			: null,
+		row.kind === "line" ? { line: row.line, side: inlineSide(row.line) } : null,
 	);
 }
 
@@ -20,12 +17,9 @@ interface SplitShownLines {
 	readonly new: readonly (ShownLine | null)[];
 }
 
-export function splitShownLines(
-	rows: readonly DiffRow[],
-	path: string,
-): SplitShownLines {
+export function splitShownLines(rows: readonly DiffRow[]): SplitShownLines {
 	const pairs = rows.map((row) =>
-		row.kind === "pair" && row.path === path ? shownPair(row.row) : NO_PAIR,
+		row.kind === "pair" ? shownPair(row.row) : NO_PAIR,
 	);
 
 	return {

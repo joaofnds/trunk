@@ -132,10 +132,7 @@ export class DiffStaging {
 		const file = { path: this.view.repoPath(), filePath: target.path };
 		if (target.unit === "file") return file;
 
-		const context = this.view.context();
-		const above =
-			context?.file.path === target.path ? context.offset(target.hunkIndex) : 0;
-
+		const above = this.view.context()?.offset(target.hunkIndex) ?? 0;
 		const hunk = {
 			...file,
 			hunk: this.#shownHunk(target.path, target.hunkIndex),

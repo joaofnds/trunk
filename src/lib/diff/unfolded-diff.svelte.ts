@@ -21,7 +21,7 @@ export class UnfoldedDiff {
 			read,
 			onshift: (hunkIndex, { by }) => {
 				if (this.context === context) {
-					this.view.onshift({ path: file.path, hunkIndex }, by);
+					this.view.onshift({ hunkIndex }, by);
 				}
 			},
 		});

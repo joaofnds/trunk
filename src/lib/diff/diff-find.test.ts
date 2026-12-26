@@ -10,7 +10,6 @@ function inline(
 ): Extract<DiffRow, { kind: "line" }> {
 	return {
 		kind: "line",
-		path: "file.ts",
 		hunkIndex: 0,
 		lineIndex: 0,
 		flatIndex: 0,
@@ -54,7 +53,6 @@ describe(findDiffMatches, () => {
 		];
 		const rows: DiffRow[] = pairLines(lines).map((row) => ({
 			kind: "pair",
-			path: "file.ts",
 			hunkIndex: 0,
 			row,
 			leftColumns: 0,
@@ -81,8 +79,8 @@ describe(findDiffMatches, () => {
 
 	it("skips headers, binary descriptions, and Git's missing-newline annotation", () => {
 		const rows: DiffRow[] = [
-			{ kind: "hunk-header", path: "file.ts", hunkIndex: 0, header: "needle" },
-			{ kind: "binary", path: "file.ts", text: "needle" },
+			{ kind: "hunk-header", hunkIndex: 0, header: "needle" },
+			{ kind: "binary", text: "needle" },
 			inline("needle", "NoNewline"),
 			inline("needle", "Delete"),
 		];

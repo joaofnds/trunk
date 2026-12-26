@@ -3,7 +3,6 @@ import {
 	added,
 	changedFile,
 	hunkWith,
-	PATH,
 	removed,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
@@ -54,25 +53,21 @@ describe.each([
 		expect(model.rows).toEqual([
 			{
 				kind: "binary",
-				path: "assets/logo.png",
 				text: "Binary file, 6 bytes → 8 bytes",
 			},
 		]);
 	});
 
-	it("lists every hunk once in document order", () => {
-		const { hunkNav } = build(twoHunks, HUNKS);
+	it("points each hunk at its header", () => {
+		const { hunkStarts } = build(twoHunks, HUNKS);
 
-		expect(hunkNav).toEqual([
-			{ path: PATH, hunkIndex: 0, rowIndex: 0 },
-			{ path: PATH, hunkIndex: 1, rowIndex: 3 },
-		]);
+		expect(hunkStarts).toEqual([0, 3]);
 	});
 
 	it("points each hunk at its first line when the file is shown whole", () => {
-		const { hunkNav } = build(twoHunks, FULL);
+		const { hunkStarts } = build(twoHunks, FULL);
 
-		expect(hunkNav.map(({ rowIndex }) => rowIndex)).toEqual([0, 2]);
+		expect(hunkStarts).toEqual([0, 2]);
 	});
 
 	it("sizes the gutter to the largest line number's digits plus one", () => {

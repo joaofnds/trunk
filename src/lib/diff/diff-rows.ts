@@ -4,16 +4,14 @@ import type { LineNumbers } from "../files/shown-file.js";
 import type { LineMarker } from "./line-marker.js";
 
 export type DiffRow =
-	| { readonly kind: "binary"; readonly path: string; readonly text: string }
+	| { readonly kind: "binary"; readonly text: string }
 	| {
 			readonly kind: "hunk-header";
-			readonly path: string;
 			readonly hunkIndex: number;
 			readonly header: string;
 	  }
 	| {
 			readonly kind: "line";
-			readonly path: string;
 			readonly hunkIndex: number;
 			readonly lineIndex: number;
 			readonly flatIndex: number;
@@ -23,7 +21,6 @@ export type DiffRow =
 	  }
 	| {
 			readonly kind: "pair";
-			readonly path: string;
 			readonly hunkIndex: number;
 			readonly row: PairedRow;
 			readonly leftColumns: number;
@@ -34,14 +31,12 @@ export type DiffRow =
 	| CommentRow
 	| {
 			readonly kind: "composer";
-			readonly path: string;
 			readonly hunkIndex: number;
 	  };
 
 export interface CommentRow {
 	readonly kind: "comment";
 	readonly key: string;
-	readonly path: string;
 	readonly hunkIndex: number;
 	readonly lineIndex: number;
 	readonly flatIndex: number;
@@ -63,19 +58,13 @@ export interface RangeEdge {
 	readonly start: boolean;
 }
 
-/** `[` and `]` step through every hunk of every rendered file in order, so a
- *  hunk-indexed array would collide across files. */
-export interface HunkNavEntry {
-	readonly path: string;
-	readonly hunkIndex: number;
-	readonly rowIndex: number;
-}
-
 export interface DiffRowModel {
+	readonly path: string;
 	readonly rows: readonly DiffRow[];
 	readonly rangeEdges: ReadonlyMap<number, RangeEdge>;
 	readonly rangeAttachments: ReadonlyMap<string, AttachedRange>;
-	readonly hunkNav: readonly HunkNavEntry[];
+	/** The first row of each hunk, by the hunk's place in the file. */
+	readonly hunkStarts: readonly number[];
 	readonly gutterChars: number;
 	/** Reserved on every line whether or not a thread shows, so showing or
 	 *  hiding threads never moves the code. */

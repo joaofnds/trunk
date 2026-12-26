@@ -220,8 +220,10 @@ const hunkCommands: HunkCommands = {
 	get busy() {
 		return staging.busy;
 	},
-	change: (action, part, { path, hunkIndex }) =>
-		void staging.apply(action, { unit: part, path, hunkIndex }),
+	change: (action, part, { hunkIndex }) => {
+		const path = shown.file?.path;
+		if (path) void staging.apply(action, { unit: part, path, hunkIndex });
+	},
 	comment: (part, place) =>
 		part === "lines" ? commentOnSelection() : void comments.openOnHunk(place),
 };
@@ -504,8 +506,8 @@ function changeFile(action: StagingAction) {
 		{takesComments}
 		{threads}
 		{refreshToken}
-		oncommentfullfile={(path, lines) => comments.openInWholeFile(path, lines)}
-		onextendcomment={(path, lines) => comments.stretchInWholeFile(path, lines)}
+		oncommentfullfile={(lines) => comments.openInWholeFile(lines)}
+		onextendcomment={(lines) => comments.stretchInWholeFile(lines)}
 		composer={diffComposer}
 	>
 		<DiffFind

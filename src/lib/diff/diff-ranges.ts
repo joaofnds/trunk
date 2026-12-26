@@ -71,10 +71,7 @@ function drawnRange(
 	const { side, start, end } = place;
 	let expected = end;
 	for (let index = commentRow - 1; index >= 0; index--) {
-		const row = rows[index];
-		if (row.path !== rows[commentRow].path) return null;
-
-		const numbers = lineNumbersOf(row);
+		const numbers = lineNumbersOf(rows[index]);
 		const line = side === "Old" ? numbers?.oldLine : numbers?.newLine;
 		if (line == null) continue;
 

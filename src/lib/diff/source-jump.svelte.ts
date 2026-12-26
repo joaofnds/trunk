@@ -61,15 +61,12 @@ export class SourceJump {
 		if (threadId && nav.scrollToRangeThread(threadId)) return;
 
 		const hunk = this.#hunkAt(line, side);
-		if (hunk && nav.ordinalOf(hunk.path, hunk.hunkIndex) >= 0) {
+		if (hunk) {
 			nav.scrollToLine(hunk);
 			return;
 		}
 
-		const path = this.view.file()?.path;
-		const drawn =
-			path !== undefined && nav.scrollToThread({ path, side, startLine: line });
-		if (!drawn) nav.scrollToHunk(0);
+		if (!nav.scrollToThread({ side, startLine: line })) nav.scrollToHunk(0);
 	}
 
 	#hunkAt(line: number, side: Side) {
@@ -87,7 +84,7 @@ export class SourceJump {
 				({ old_lineno, new_lineno }) =>
 					(side === "Old" ? old_lineno : new_lineno) === line,
 			);
-			return { path: file.path, hunkIndex, lineIndex };
+			return { hunkIndex, lineIndex };
 		}
 
 		return null;

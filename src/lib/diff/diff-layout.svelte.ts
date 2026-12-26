@@ -135,9 +135,7 @@ export class InlineDiff implements DiffLayout {
 	);
 	readonly #blamed = $derived.by((): readonly BlameCell[] => {
 		const blame = this.given.authors.blame;
-		return blame?.file
-			? blame.cells(inlineShownLines(this.model.rows, blame.file.path))
-			: [];
+		return blame?.file ? blame.cells(inlineShownLines(this.model.rows)) : [];
 	});
 
 	constructor(
@@ -200,7 +198,7 @@ export class SplitDiff implements DiffLayout {
 		const blame = this.given.authors.blame;
 		if (!blame?.file) return null;
 
-		const lines = splitShownLines(this.model.rows, blame.file.path);
+		const lines = splitShownLines(this.model.rows);
 		return {
 			unchanged: blame.cells(lines.unchanged),
 			old: blame.cells(lines.old),

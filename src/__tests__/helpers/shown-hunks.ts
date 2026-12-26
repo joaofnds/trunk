@@ -12,7 +12,6 @@ import {
 	added,
 	changedFile,
 	hunkWith,
-	PATH,
 	removed,
 	unchanged,
 } from "./changed-file.js";
@@ -90,7 +89,6 @@ export function selecting(
 	return hunksWith({
 		selection: new FakeSelectedLines({ lines }),
 		selectionActions: {
-			path: PATH,
 			hunkIndex: 0,
 			lineIndex: Math.max(...lines),
 			commentCount: lines.length,

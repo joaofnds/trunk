@@ -13,7 +13,7 @@ export class FakeSelectedLines implements SelectedLines {
 	readonly #selects: (line: DiffLine) => boolean;
 
 	constructor({
-		hunk = { path: "src/main.ts", hunkIndex: 0 },
+		hunk = { hunkIndex: 0 },
 		lines = [],
 		changes = lines,
 		selects = () => true,
@@ -29,8 +29,8 @@ export class FakeSelectedLines implements SelectedLines {
 		this.#selects = selects;
 	}
 
-	isIn({ path, hunkIndex }: HunkPlace): boolean {
-		return path === this.#hunk.path && hunkIndex === this.#hunk.hunkIndex;
+	isIn({ hunkIndex }: HunkPlace): boolean {
+		return hunkIndex === this.#hunk.hunkIndex;
 	}
 
 	has(place: HunkPlace, lineIndex: number): boolean {

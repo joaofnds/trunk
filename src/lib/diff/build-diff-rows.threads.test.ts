@@ -396,9 +396,9 @@ describe("a thread on a line no hunk shows", () => {
 		});
 
 		it("leaves each hunk's navigation on its header", () => {
-			const { rows, hunkNav } = drawn([threadOn("t1", "New", 9)]);
+			const { rows, hunkStarts } = drawn([threadOn("t1", "New", 9)]);
 
-			expect(hunkNav.map(({ rowIndex }) => rows[rowIndex].kind)).toEqual([
+			expect(hunkStarts.map((start) => rows[start].kind)).toEqual([
 				"hunk-header",
 				"hunk-header",
 			]);

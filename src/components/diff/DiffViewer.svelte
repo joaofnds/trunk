@@ -57,14 +57,8 @@ interface Props {
 	takesComments: boolean;
 	threads: DiffThreads;
 	composer: DiffComposer | null;
-	oncommentfullfile: (
-		filePath: string,
-		selectedIndices: ReadonlySet<number>,
-	) => void;
-	onextendcomment: (
-		filePath: string,
-		selectedIndices: ReadonlySet<number>,
-	) => void;
+	oncommentfullfile: (selectedIndices: ReadonlySet<number>) => void;
+	onextendcomment: (selectedIndices: ReadonlySet<number>) => void;
 	linesHistory: LinesHistory;
 	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
 	authors: ShownAuthors;

@@ -20,7 +20,7 @@ import {
 import { filterThreads, type ReviewFilter } from "../review/review-filter.js";
 import { threadsOnFile } from "../review/thread-location.js";
 import { binarySummary } from "./binary-file.js";
-import type { DiffRow, DiffRowModel, HunkNavEntry } from "./diff-rows.js";
+import type { DiffRow, DiffRowModel } from "./diff-rows.js";
 import { MARKER_CHARS, markerFor } from "./line-marker.js";
 
 export interface BuildOptions {
@@ -65,20 +65,22 @@ interface HunkSpot {
 
 class RowsBeingBuilt {
 	readonly #rows: DiffRow[] = [];
-	readonly #hunkNav: HunkNavEntry[] = [];
+	readonly #hunkStarts: number[] = [];
 	readonly #widest: number[];
 
 	constructor(
+		private readonly file: FileDiff,
 		private readonly options: BuildOptions,
 		private readonly layout: CodeLayout,
 	) {
 		this.#widest = new Array<number>(layout.columnCount).fill(0);
 	}
 
-	addFile(file: FileDiff, comments: readonly Thread[]): void {
+	addFile(comments: readonly Thread[]): void {
+		const file = this.file;
 		const { path, hunks } = file;
 		if (file.is_binary) {
-			this.#rows.push({ kind: "binary", path, text: binarySummary(file) });
+			this.#rows.push({ kind: "binary", text: binarySummary(file) });
 			return;
 		}
 
@@ -86,14 +88,15 @@ class RowsBeingBuilt {
 		this.#rows.push(
 			...rowsAboveFile(file, threads.wholeFile, this.options.composer),
 		);
-		this.#addHunks(file, threads);
+		this.#addHunks(threads);
 		this.#rows.push(...gapRows(path, hunks.length, threads.gaps));
 	}
 
 	model(gutterChars: number): DiffRowModel {
 		return {
+			path: this.file.path,
 			rows: this.#rows,
-			hunkNav: this.#hunkNav,
+			hunkStarts: this.#hunkStarts,
 			gutterChars,
 			markerChars: MARKER_CHARS,
 			columns: this.#widest,
@@ -102,15 +105,15 @@ class RowsBeingBuilt {
 		};
 	}
 
-	#addHunks({ path, hunks }: FileDiff, threads: FileThreads): void {
+	#addHunks(threads: FileThreads): void {
+		const { path, hunks } = this.file;
 		let linesBefore = 0;
 		for (const [hunkIndex, hunk] of hunks.entries()) {
 			this.#rows.push(...gapRows(path, hunkIndex, threads.gaps));
-			this.#hunkNav.push({ path, hunkIndex, rowIndex: this.#rows.length });
+			this.#hunkStarts.push(this.#rows.length);
 			if (this.options.content === "hunk") {
 				this.#rows.push({
 					kind: "hunk-header",
-					path,
 					hunkIndex,
 					header: hunk.header,
 				});
@@ -147,9 +150,8 @@ function buildRows(
 	options: BuildOptions,
 	layout: CodeLayout,
 ): DiffRowModel {
-	const built = new RowsBeingBuilt(options, layout);
+	const built = new RowsBeingBuilt(file, options, layout);
 	built.addFile(
-		file,
 		filterThreads(
 			threadsOnFile(options.comments, file.path),
 			options.reviewFilter,
@@ -160,13 +162,12 @@ function buildRows(
 }
 
 function* linesOf(hunk: DiffHunk, at: HunkSpot): Generator<DiffRow> {
-	const { path, hunkIndex, linesBefore, threads } = at;
+	const { hunkIndex, linesBefore, threads } = at;
 
 	for (const [lineIndex, line] of hunk.lines.entries()) {
 		const numbers = { oldLine: line.old_lineno, newLine: line.new_lineno };
 		yield {
 			kind: "line",
-			path,
 			hunkIndex,
 			lineIndex,
 			flatIndex: linesBefore + lineIndex,
@@ -179,7 +180,7 @@ function* linesOf(hunk: DiffHunk, at: HunkSpot): Generator<DiffRow> {
 }
 
 function* pairsOf(hunk: DiffHunk, at: HunkSpot): Generator<DiffRow> {
-	const { path, hunkIndex, threads } = at;
+	const { hunkIndex, threads } = at;
 
 	for (const row of pairLines(hunk.lines)) {
 		const { left, right } = row;
@@ -192,7 +193,6 @@ function* pairsOf(hunk: DiffHunk, at: HunkSpot): Generator<DiffRow> {
 		const newLine = right?.line.new_lineno ?? null;
 		yield {
 			kind: "pair",
-			path,
 			hunkIndex,
 			row,
 			leftColumns: left ? columnsOf(left.line, at.options) : 0,
@@ -214,7 +214,6 @@ function* rowsUnder(
 		yield {
 			kind: "comment",
 			key: commentKey("line", path, hunkIndex, lineIndex),
-			path,
 			hunkIndex,
 			lineIndex,
 			flatIndex: linesBefore + lineIndex,
@@ -223,7 +222,7 @@ function* rowsUnder(
 	}
 
 	if (options.composer && composerSitsUnder(options.composer, path, numbers)) {
-		yield { kind: "composer", path, hunkIndex };
+		yield { kind: "composer", hunkIndex };
 	}
 }
 
@@ -235,16 +234,10 @@ function rowsAboveFile(
 	const rows: DiffRow[] = [];
 	if (threads.length > 0) {
 		const key = commentKey("file", file.path);
-		rows.push({
-			kind: "comment",
-			key,
-			path: file.path,
-			...FIRST_LINE,
-			threads,
-		});
+		rows.push({ kind: "comment", key, ...FIRST_LINE, threads });
 	}
 	if (composer && composerOpensAbove(composer, file)) {
-		rows.push({ kind: "composer", path: file.path, hunkIndex: 0 });
+		rows.push({ kind: "composer", hunkIndex: 0 });
 	}
 
 	return rows;
@@ -259,7 +252,7 @@ function gapRows(
 	if (!threads) return [];
 
 	const key = commentKey("gap", path, hunkIndex);
-	return [{ kind: "comment", key, path, ...FIRST_LINE, threads }];
+	return [{ kind: "comment", key, ...FIRST_LINE, threads }];
 }
 
 const FIRST_LINE = { hunkIndex: 0, lineIndex: 0, flatIndex: 0 } as const;

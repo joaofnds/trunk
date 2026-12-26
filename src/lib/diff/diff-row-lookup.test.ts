@@ -24,7 +24,6 @@ describe("rowIndexForLine", () => {
 		);
 
 		const index = rowIndexForLine(model, {
-			path: PATH,
 			hunkIndex: 0,
 			lineIndex: 1,
 		});
@@ -41,7 +40,6 @@ describe("rowIndexForLine", () => {
 			const model = buildSplitRows(pairable, HUNKS);
 
 			const index = rowIndexForLine(model, {
-				path: PATH,
 				hunkIndex: 0,
 				lineIndex,
 			});
@@ -55,9 +53,7 @@ describe("rowIndexForLine", () => {
 	it("finds no row for a line its hunk does not have", () => {
 		const model = buildInlineRows(twoHunks, HUNKS);
 
-		expect(
-			rowIndexForLine(model, { path: PATH, hunkIndex: 0, lineIndex: 2 }),
-		).toBe(-1);
+		expect(rowIndexForLine(model, { hunkIndex: 0, lineIndex: 2 })).toBe(-1);
 	});
 });
 
@@ -160,18 +156,14 @@ describe("rowIndexForThread", () => {
 	);
 
 	it("finds the comment of a thread that starts there, on a line no hunk shows", () => {
-		const start = { path: PATH, side: "New" as const, startLine: 5 };
+		const start = { side: "New" as const, startLine: 5 };
 
 		expect(rowIndexForThread(inTheGap, start)).toBe(3);
 	});
 
 	it.each([
-		{
-			differs: "file",
-			start: { path: "src/other.ts", side: "New", startLine: 5 },
-		},
-		{ differs: "side", start: { path: PATH, side: "Old", startLine: 5 } },
-		{ differs: "line", start: { path: PATH, side: "New", startLine: 6 } },
+		{ differs: "side", start: { side: "Old", startLine: 5 } },
+		{ differs: "line", start: { side: "New", startLine: 6 } },
 	] as const)(
 		"finds no row when the thread starts on another $differs",
 		({ start }) => {

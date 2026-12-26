@@ -31,11 +31,10 @@ export interface HunkLayoutProps extends DiffLayoutProps {
 
 export function hunkLinePlace(
 	file: FileDiff,
-	{ path, hunkIndex }: HunkPlace,
+	{ hunkIndex }: HunkPlace,
 	lineIndex: number,
 ): HunkLinePlace {
 	return {
-		path,
 		hunkIndex,
 		lineIndex,
 		lines: file.hunks[hunkIndex]?.lines ?? [],

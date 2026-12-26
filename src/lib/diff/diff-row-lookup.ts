@@ -16,7 +16,7 @@ export function readingLineAt(
 	for (let at = Math.max(0, index); at < model.rows.length; at++) {
 		const row = model.rows[at];
 		const numbers = lineNumbersOf(row);
-		if (numbers) return { path: row.path, ...numbers };
+		if (numbers) return { path: model.path, ...numbers };
 	}
 
 	return null;
@@ -26,14 +26,14 @@ export function rowIndexForReadingLine(
 	model: DiffRowModel,
 	reading: ReadingLine,
 ): number {
+	if (reading.path !== model.path) return -1;
+
 	const side = reading.newLine === null ? "oldLine" : "newLine";
 	const line = reading[side];
 	if (line === null) return -1;
 
 	let last = -1;
 	for (const [index, row] of model.rows.entries()) {
-		if (row.path !== reading.path) continue;
-
 		const number = lineNumbersOf(row)?.[side] ?? null;
 		if (number === null) continue;
 
@@ -46,25 +46,22 @@ export function rowIndexForReadingLine(
 }
 
 export interface HunkLine {
-	readonly path: string;
 	readonly hunkIndex: number;
 	readonly lineIndex: number;
 }
 
 export function rowIndexForLine(
-	{ hunkNav, rows }: DiffRowModel,
-	{ path, hunkIndex, lineIndex }: HunkLine,
+	{ hunkStarts, rows }: DiffRowModel,
+	{ hunkIndex, lineIndex }: HunkLine,
 ): number {
-	const nav = hunkNav.find(
-		(entry) => entry.path === path && entry.hunkIndex === hunkIndex,
-	);
-	if (!nav) return -1;
+	const start = hunkStarts.at(hunkIndex);
+	if (start === undefined) return -1;
 
-	for (let index = nav.rowIndex; index < rows.length; index++) {
+	for (let index = start; index < rows.length; index++) {
 		const row = rows[index];
 		if (row.kind === "binary") break;
 
-		if (row.path !== path || row.hunkIndex !== hunkIndex) break;
+		if (row.hunkIndex !== hunkIndex) break;
 
 		if (drawsLine(row, lineIndex)) return index;
 	}
@@ -73,7 +70,6 @@ export function rowIndexForLine(
 }
 
 export interface ThreadStart {
-	readonly path: string;
 	readonly side: Side;
 	readonly startLine: number;
 }
@@ -82,12 +78,11 @@ export interface ThreadStart {
  *  row is the only place it is on screen. */
 export function rowIndexForThread(
 	{ rows }: DiffRowModel,
-	{ path, side, startLine }: ThreadStart,
+	{ side, startLine }: ThreadStart,
 ): number {
 	return rows.findIndex(
 		(row) =>
 			row.kind === "comment" &&
-			row.path === path &&
 			row.threads.some((thread) => rangeOn(thread, side)?.start === startLine),
 	);
 }

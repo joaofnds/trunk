@@ -64,10 +64,10 @@ export class DiffStepper {
 		});
 	}
 
-	flashHeader(ordinal: number): void {
-		const nav = this.view.model().hunkNav[ordinal];
-		if (nav && this.view.content() === "hunk") {
-			this.#flash.show(nav.rowIndex, nav.rowIndex + 1);
+	flashHeader(hunkIndex: number): void {
+		const start = this.view.model().hunkStarts.at(hunkIndex);
+		if (start !== undefined && this.view.content() === "hunk") {
+			this.#flash.show(start, start + 1);
 		}
 	}
 

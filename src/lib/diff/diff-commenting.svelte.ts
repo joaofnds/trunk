@@ -75,7 +75,7 @@ export class DiffCommenting {
 		const about = this.mode === "diff" ? this.captured?.lines : undefined;
 		if (!about || !shown || anchor === null || lines.size === 0) return false;
 
-		if (shown.path !== about.file_path) return false;
+		if (shown.file.path !== about.file_path) return false;
 
 		const selected = captureDiffLines(shown.file, shown.hunkIndex, lines).lines;
 		return (
@@ -156,14 +156,11 @@ export class DiffCommenting {
 		if (hunk) await this.openOnLines(place, hunkSelectableIndices(hunk));
 	}
 
-	async openInWholeFile(
-		path: string,
-		lines: ReadonlySet<number>,
-	): Promise<void> {
+	async openInWholeFile(lines: ReadonlySet<number>): Promise<void> {
 		const file = this.view.file();
 		if (!file || lines.size === 0) return;
 
-		await this.#openFullFile(path, {
+		await this.#openFullFile(file.path, {
 			...captureFullFileLines(file, lines),
 			wholeFile: false,
 		});
@@ -217,12 +214,12 @@ export class DiffCommenting {
 		return true;
 	}
 
-	stretchInWholeFile(path: string, lines: ReadonlySet<number>): void {
+	stretchInWholeFile(lines: ReadonlySet<number>): void {
 		const file = this.view.file();
 		if (
 			!file ||
 			this.mode !== "full-file" ||
-			this.session.filePath !== path ||
+			this.session.filePath !== file.path ||
 			this.session.submitting
 		) {
 			return;

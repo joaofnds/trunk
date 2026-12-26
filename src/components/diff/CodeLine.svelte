@@ -116,7 +116,6 @@ const match = $derived(
 	]}
 	{@attach credited && showsCredit && layout.creditedRow.mark}
 	data-side={half}
-	data-line-path={place.path}
 	data-hunk-index={place.hunkIndex}
 	data-line-index={place.lineIndex}
 	data-flat-index={place.flatIndex}

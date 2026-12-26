@@ -26,8 +26,7 @@ export const nav: DiffNav = layout.view;
 
 function actionsOn(item: Extract<DiffRow, { kind: "line" }>) {
 	const place = props.hunks.selectionActions;
-	return place?.path === item.path &&
-		place.hunkIndex === item.hunkIndex &&
+	return place?.hunkIndex === item.hunkIndex &&
 		place.lineIndex === item.lineIndex
 		? place
 		: null;

@@ -9,7 +9,7 @@ import type { DiffRow, DiffRowModel } from "./diff-rows.js";
  * between hunks there would have nowhere to go.
  */
 export function stepRows(model: DiffRowModel, content: ContentMode): number[] {
-	if (content === "hunk") return model.hunkNav.map((entry) => entry.rowIndex);
+	if (content === "hunk") return Array.from(model.hunkStarts);
 
 	const starts: number[] = [];
 	let priorChange = false;

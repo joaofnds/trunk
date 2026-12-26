@@ -40,12 +40,12 @@ function selectedLines(): (string | undefined)[] {
 }
 
 function lineRecorder() {
-	const recorded: { path: string; lines: readonly number[] }[] = [];
+	const recorded: (readonly number[])[] = [];
 
 	return {
 		recorded,
-		record: (path: string, lines: ReadonlySet<number>) => {
-			recorded.push({ path, lines: Array.from(lines).sort((a, b) => a - b) });
+		record: (lines: ReadonlySet<number>) => {
+			recorded.push(Array.from(lines).sort((a, b) => a - b));
 		},
 	};
 }
@@ -103,7 +103,7 @@ describe("FullFileView line selection", () => {
 		await fireEvent.mouseUp(window);
 		await fireEvent.keyDown(window, { key: "c" });
 
-		expect(recorded).toEqual([{ path: "src/main.ts", lines: [1, 2, 3, 4] }]);
+		expect(recorded).toEqual([[1, 2, 3, 4]]);
 	});
 
 	// WebKit reports no held button on the hovers a scroll causes mid-drag.
@@ -291,7 +291,7 @@ describe("FullFileView comment on the selection", () => {
 			screen.getByRole("button", { name: "Comment on 3 lines" }),
 		);
 
-		expect(recorded).toEqual([{ path: "src/main.ts", lines: [1, 2, 3, 4] }]);
+		expect(recorded).toEqual([[1, 2, 3, 4]]);
 	});
 
 	it("follows a selection extended while it is being written", async () => {
@@ -304,7 +304,7 @@ describe("FullFileView comment on the selection", () => {
 		await fireEvent.click(numberOf("added one"));
 		await fireEvent.click(numberOf("added three"), { shiftKey: true });
 
-		expect(recorded).toEqual([{ path: "src/main.ts", lines: [1, 2, 3, 4] }]);
+		expect(recorded).toEqual([[1, 2, 3, 4]]);
 	});
 
 	describe("from the C key", () => {
@@ -318,7 +318,7 @@ describe("FullFileView comment on the selection", () => {
 
 			await fireEvent.keyDown(window, { key: "c" });
 
-			expect(recorded).toEqual([{ path: "src/main.ts", lines: [1] }]);
+			expect(recorded).toEqual([[1]]);
 		});
 
 		it("opens on nothing while the view is hidden", async () => {

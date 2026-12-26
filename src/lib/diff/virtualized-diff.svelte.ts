@@ -109,30 +109,23 @@ export class VirtualizedDiff implements DiffNav {
 		return this.deps.list()?.readingThread() ?? null;
 	}
 
-	ordinalOf(path: string, hunkIndex: number): number {
-		return this.#model.hunkNav.findIndex(
-			(entry) => entry.path === path && entry.hunkIndex === hunkIndex,
-		);
-	}
+	scrollToHunk(hunkIndex: number): void {
+		const start = this.#model.hunkStarts.at(hunkIndex);
+		if (start === undefined) return;
 
-	scrollToHunk(ordinal: number): void {
-		const nav = this.#model.hunkNav[ordinal];
-		if (!nav) return;
-
-		this.deps.list()?.scrollToIndex(nav.rowIndex);
-		this.#stepper.flashHeader(ordinal);
+		this.deps.list()?.scrollToIndex(start);
+		this.#stepper.flashHeader(hunkIndex);
 	}
 
 	scrollToLine(line: HunkLine): void {
-		const ordinal = this.ordinalOf(line.path, line.hunkIndex);
 		const rowIndex = rowIndexForLine(this.#model, line);
 		if (rowIndex < 0) {
-			this.scrollToHunk(ordinal);
+			this.scrollToHunk(line.hunkIndex);
 			return;
 		}
 
 		this.deps.list()?.scrollToIndex(rowIndex);
-		this.#stepper.flashHeader(ordinal);
+		this.#stepper.flashHeader(line.hunkIndex);
 	}
 
 	scrollToThread(start: ThreadStart): boolean {

@@ -20,14 +20,8 @@ interface Props extends DiffLayoutProps {
 	keysActive: boolean;
 	/** Comments on the selected lines, by their places in the file's lines
 	 *  flattened out of its hunks. */
-	oncommentfullfile: (
-		filePath: string,
-		selectedIndices: ReadonlySet<number>,
-	) => void;
-	onextendcomment: (
-		filePath: string,
-		selectedIndices: ReadonlySet<number>,
-	) => void;
+	oncommentfullfile: (selectedIndices: ReadonlySet<number>) => void;
+	onextendcomment: (selectedIndices: ReadonlySet<number>) => void;
 	linesHistory: LinesHistory;
 }
 
@@ -46,7 +40,7 @@ export const nav: DiffNav = layout.view;
 
 const selection = new FullFileSelection({
 	file: () => props.file,
-	onextend: (path, lines) => props.onextendcomment(path, lines),
+	onextend: (lines) => props.onextendcomment(lines),
 });
 
 // An allowlist, not a denylist: a diff kind the store cannot anchor a thread
@@ -59,9 +53,7 @@ const kindTakesComments = $derived(
 const commentable = $derived(props.takesComments && kindTakesComments);
 
 const history = $derived(
-	selection.path === null
-		? null
-		: props.linesHistory(props.file, selection.content),
+	selection.empty ? null : props.linesHistory(props.file, selection.content),
 );
 
 const actionIndex = $derived(
@@ -73,9 +65,7 @@ const actionIndex = $derived(
 );
 
 function comment() {
-	if (selection.path !== null) {
-		props.oncommentfullfile(selection.path, selection.lines);
-	}
+	if (!selection.empty) props.oncommentfullfile(selection.lines);
 }
 
 function commentFromKeys(e: KeyboardEvent) {
@@ -90,17 +80,17 @@ function commentFromKeys(e: KeyboardEvent) {
 	comment();
 }
 
-function gripOf({ line, path, flatIndex }: LineRow): LineGrip | null {
+function gripOf({ line, flatIndex }: LineRow): LineGrip | null {
 	if (line.new_lineno === null) return null;
 
 	return {
-		onmousedown: (e) => selection.press(path, flatIndex, e),
-		onclick: (e) => selection.select(path, flatIndex, e),
+		onmousedown: (e) => selection.press(flatIndex, e),
+		onclick: (e) => selection.select(flatIndex, e),
 	};
 }
 
 export function hasSelection(): boolean {
-	return selection.path !== null;
+	return !selection.empty;
 }
 
 export function clearSelection() {
@@ -126,10 +116,8 @@ export function clearSelection() {
 			{item}
 			{index}
 			grip={gripOf(item)}
-			mark={lineMark(item.flatIndex, (line) => selection.has(item.path, line))}
-			actions={selection.path === item.path && actionIndex === item.flatIndex
-				? actions
-				: undefined}
+			mark={lineMark(item.flatIndex, (line) => selection.lines.has(line))}
+			actions={actionIndex === item.flatIndex ? actions : undefined}
 			lit={layout.view.flashLit(index)}
 		/>
 	{/if}
