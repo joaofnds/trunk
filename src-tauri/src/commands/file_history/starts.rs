@@ -1,12 +1,12 @@
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::RevSpec;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 
 use crate::commands::on_repository::blocking;
 use crate::commands::shown_side::shown_of;
 use crate::file_history::starts::{FileStart, below, file_starts};
 use crate::git_path::GitPath;
-use crate::press_turn::in_turn;
+use crate::press_turn::{Press, in_turn};
 use crate::repo_path::RepoPath;
 use crate::shown_side::Side;
 use crate::state::RepoState;
@@ -31,5 +31,13 @@ pub(crate) async fn file_history_starts<R: Runtime>(
         };
         file_starts(&dir, below).await
     };
-    in_turn(&dir, "Finding where this file's history starts", starts).await
+    in_turn(
+        &dir,
+        Press {
+            doing: "Finding where this file's history starts",
+            timed_out: Code::FileHistoryTimeout,
+        },
+        starts,
+    )
+    .await
 }

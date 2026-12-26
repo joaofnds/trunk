@@ -9,22 +9,27 @@ use trunk_git::error::{Code, TrunkError};
 /// can ask for any span of any file.
 const PRESS_DEADLINE: Duration = Duration::from_secs(30);
 
-/// Runs `press` on the repository at `dir` once no other press runs there, within
+pub(crate) struct Press {
+    /// Names the press in the message of a timeout.
+    pub doing: &'static str,
+    pub timed_out: Code,
+}
+
+/// Runs `running` on the repository at `dir` once no other press runs there, within
 /// [`PRESS_DEADLINE`], so a served window cannot start git runs without bound.
-/// `doing` names the press in the timeout's message.
 pub(crate) async fn in_turn<T>(
     dir: &Path,
-    doing: &str,
-    press: impl Future<Output = Result<T, TrunkError>>,
+    Press { doing, timed_out }: Press,
+    running: impl Future<Output = Result<T, TrunkError>>,
 ) -> Result<T, TrunkError> {
     let turn = turn_on(dir);
     let _turn = turn.lock().await;
 
-    tokio::time::timeout(PRESS_DEADLINE, press)
+    tokio::time::timeout(PRESS_DEADLINE, running)
         .await
         .unwrap_or_else(|_| {
             Err(TrunkError::new(
-                Code::BlameTimeout,
+                timed_out,
                 format!(
                     "{doing} ran past {} seconds and was stopped.",
                     PRESS_DEADLINE.as_secs()

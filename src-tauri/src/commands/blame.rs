@@ -1,6 +1,6 @@
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::RevSpec;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::line_origin::{OriginOptions, Refusal};
 use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;
@@ -10,7 +10,7 @@ use super::shown_side::shown_of;
 use crate::blame::line_credit::{CreditQuery, LineCredits, credit};
 use crate::blame::{Detection, IgnoreLists, RememberedBlames};
 use crate::git_path::GitPath;
-use crate::press_turn::in_turn;
+use crate::press_turn::{Press, in_turn};
 use crate::repo_path::RepoPath;
 use crate::shown_lines::ShownLines;
 use crate::shown_side::Side;
@@ -63,5 +63,13 @@ pub(crate) async fn line_credits<R: Runtime>(
             Err(reason) => Ok(LineCredits::Refused { reason }),
         }
     };
-    in_turn(&dir, "Reading who wrote these lines", press).await
+    in_turn(
+        &dir,
+        Press {
+            doing: "Reading who wrote these lines",
+            timed_out: Code::BlameTimeout,
+        },
+        press,
+    )
+    .await
 }
