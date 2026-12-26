@@ -2,6 +2,7 @@
 import { pathKey } from "../../lib/files/file-status.js";
 import type { DiffHistory } from "../../lib/history/diff-history.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
+import { panelKind } from "../../lib/repo/open-diffs.svelte.js";
 import type { RepoWorkspace } from "../../lib/repo/repo-workspace.svelte.js";
 import LazyView from "../LazyView.svelte";
 import type { DiffContext } from "./pane-context.js";
@@ -18,9 +19,7 @@ interface Props {
 const { workspace, mergePicks, diffContext, panels, onready }: Props = $props();
 
 const { center, diffs, history, review, staging } = $derived(workspace);
-const conflicted = $derived(
-	workspace.stagingFile?.kind === "conflicted" ? workspace.stagingFile : null,
-);
+const inFront = $derived(diffs.shown);
 
 const diffHistory = $derived<DiffHistory>({
 	showLastChange: (author, shown) => void history.showLastChange(author, shown),
@@ -36,8 +35,7 @@ function close() {
 }
 </script>
 
-{#if conflicted}
-	{@const path = conflicted.path}
+{#if inFront?.kind === "conflict"}
 	<LazyView
 		active={!center.showsReview}
 		{onready}
@@ -49,8 +47,8 @@ function close() {
 				diffPreferences={diffContext.diffPreferences}
 				keysActive={center.diffHasKeys}
 				repoPath={diffContext.repoPath}
-				filePath={path}
-				unlistedDraft={staging.unlistedDrafts.includes(path)}
+				filePath={inFront.path}
+				unlistedDraft={staging.unlistedDrafts.includes(inFront.path)}
 				onclose={close}
 				onresolved={() => staging.advanceFromResolved()}
 				picks={mergePicks}
@@ -74,7 +72,7 @@ function close() {
 				commitDetail={diffs.commitDetail}
 				comparison={diffs.comparison}
 				selectedPath={diffs.path}
-				diffKind={diffs.kind}
+				diffKind={panelKind(inFront)}
 				composerSession={review.composerFor(diffs.composerTarget)}
 				composerTarget={diffs.composerTarget}
 				emptyCommit={workspace.commit.empty}

@@ -4,7 +4,11 @@ import type {
 	ReviewSnapshots,
 	Thread,
 } from "../command-replies.js";
-import { type DiffLoad, readInAnotherMode } from "../diff/diff-load.js";
+import {
+	type DiffLoad,
+	type DiffRead,
+	readInAnotherMode,
+} from "../diff/diff-load.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { ContentMode } from "../files/diff-modes.js";
 import type { FileKey } from "../files/file-status.js";
@@ -14,10 +18,15 @@ import {
 	diffComposerTarget,
 	type ReviewComposerTarget,
 } from "../review/review-composer.svelte.js";
-import type { StagingFile } from "../staging/working-tree-file.js";
+import type { StagingFile, StagingSide } from "../staging/working-tree-file.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { OpenWorkingFiles } from "./open-working-files.svelte.js";
+
+interface OpenConflict {
+	readonly kind: "conflict";
+	readonly path: FileKey;
+}
 
 export type OpenDiff =
 	| {
@@ -26,7 +35,12 @@ export type OpenDiff =
 			readonly path: FileKey;
 	  }
 	| { readonly kind: "commit"; readonly commit: string; readonly path: FileKey }
-	| { readonly kind: "working tree"; readonly selection: StagingFile }
+	| {
+			readonly kind: "working tree";
+			readonly side: StagingSide;
+			readonly path: FileKey;
+	  }
+	| OpenConflict
 	| { readonly kind: "current file"; readonly path: FileKey };
 
 interface OpenDiffsView {
@@ -36,72 +50,83 @@ interface OpenDiffsView {
 	readonly contentMode: () => ContentMode;
 }
 
+interface OpenFileRead extends DiffRead {
+	readonly file: FileDiff | null;
+	fullFile(path: FileKey): Promise<FileDiff | null>;
+	reread(): Promise<void>;
+	close(): void;
+}
+
+interface FrontDiff {
+	readonly shown: OpenDiff;
+	readonly read: OpenFileRead;
+}
+
+/** A commit that lacks the file kept open shows as a commit's diff of nothing,
+ *  so no open diff is a commit's too. */
+export function panelKind(
+	shown: Exclude<OpenDiff, OpenConflict> | null,
+): PanelDiffKind {
+	if (shown?.kind === "working tree") return shown.side;
+
+	return shown?.kind === "current file" ? "current_file" : "commit";
+}
+
+function ofWorkingTree({ path, kind }: StagingFile): OpenDiff {
+	return kind === "conflicted"
+		? { kind: "conflict", path }
+		: { kind: "working tree", side: kind, path };
+}
+
 export class OpenDiffs implements DiffLoad {
-	readonly #revision = $derived.by(() => {
-		const { comparison, commit } = this.view;
-		if (comparison.diff.path !== null) return comparison.diff;
-
-		return commit.diff.path === null ? null : commit.diff;
-	});
-	readonly #live = $derived.by(() => {
-		const { staging, current } = this.view.workingFiles;
-
-		return staging.selected === null ? current : staging;
-	});
-	readonly #source = $derived(this.#revision ?? this.#live);
-	readonly shown = $derived.by(() => this.#shown());
+	/** A comparison covers the file it was opened over, and a file of the working
+	 *  tree covers the current file under it. */
+	readonly #inFront = $derived.by(() => this.#front());
+	readonly shown = $derived(this.#inFront?.shown ?? null);
 	readonly name = $derived(
 		this.shown === null ? null : JSON.stringify(this.shown),
 	);
+	readonly #read = $derived(this.#inFront?.read ?? null);
 
 	constructor(private readonly view: OpenDiffsView) {}
 
 	get compared(): boolean {
-		return this.view.comparison.diff.path !== null;
+		return this.shown?.kind === "comparison";
 	}
 
 	/** A comment on the old side of a rename matches by the new-side path too,
 	 *  or shows in the review panel alone. */
 	get path(): FileKey | null {
-		return this.#revision?.path ?? this.#live.selected?.path ?? null;
+		return this.shown?.path ?? null;
 	}
 
 	get open(): boolean {
-		return this.path !== null || this.view.commit.fileInView !== null;
+		return this.shown !== null || this.view.commit.fileInView !== null;
 	}
 
 	get file(): FileDiff | null {
-		return this.#source.file;
+		return this.#read?.file ?? null;
 	}
 
 	get listed(): FileStatus | null {
-		return this.#revision?.listed ?? null;
-	}
+		if (this.compared) return this.view.comparison.diff.listed;
 
-	get kind(): PanelDiffKind {
-		const { staging, current } = this.view.workingFiles;
-		if (this.#revision !== null || staging.selected?.kind === "conflicted") {
-			return "commit";
-		}
-
-		if (staging.selected !== null) return staging.selected.kind;
-
-		return current.selected === null ? "commit" : "current_file";
+		return this.shown?.kind === "commit" ? this.view.commit.diff.listed : null;
 	}
 
 	get error() {
-		return this.#source.error;
+		return this.#read?.error ?? null;
 	}
 
 	get loading() {
-		return this.#source.loading;
+		return this.#read?.loading ?? false;
 	}
 
 	get payloadStale(): boolean {
 		return (
-			(this.#revision !== null ||
-				this.view.workingFiles.staging.selected !== null) &&
-			readInAnotherMode(this.#source, this.view.contentMode())
+			this.#read !== null &&
+			this.shown?.kind !== "current file" &&
+			readInAnotherMode(this.#read, this.view.contentMode())
 		);
 	}
 
@@ -110,8 +135,7 @@ export class OpenDiffs implements DiffLoad {
 
 		return (
 			commit.loadingOid !== null &&
-			!this.compared &&
-			(commit.diff.path !== null || commit.empty)
+			(this.shown?.kind === "commit" || (this.shown === null && commit.empty))
 		);
 	}
 
@@ -126,22 +150,24 @@ export class OpenDiffs implements DiffLoad {
 	}
 
 	get uncommittedLabel(): string | null {
-		if (this.shown?.kind === "working tree") return "Uncommitted changes";
-
-		if (this.shown?.kind === "current file") return "Current file";
-
-		if (this.shown?.kind === "commit" && this.commitDetail?.is_stash) {
-			return "Stashed changes";
+		const kind = this.shown?.kind;
+		if (kind === "working tree" || kind === "conflict") {
+			return "Uncommitted changes";
 		}
 
-		return null;
+		if (kind === "current file") return "Current file";
+
+		return kind === "commit" && this.commitDetail?.is_stash
+			? "Stashed changes"
+			: null;
 	}
 
 	get composerTarget(): ReviewComposerTarget | null {
-		if (this.compared) return null;
+		const shown = this.shown;
+		if (shown?.kind === "comparison" || shown?.kind === "conflict") return null;
 
 		return diffComposerTarget({
-			kind: this.kind,
+			kind: panelKind(shown),
 			commitOid: this.view.commit.oid,
 			filePath: this.path,
 		});
@@ -151,35 +177,40 @@ export class OpenDiffs implements DiffLoad {
 		threads: readonly Thread[],
 		snapshots: ReviewSnapshots,
 	): readonly Thread[] {
-		if (this.path === null || this.compared) return [];
+		const shown = this.shown;
+		if (
+			shown === null ||
+			shown.kind === "comparison" ||
+			shown.kind === "conflict"
+		) {
+			return [];
+		}
 
 		return commentsForView(
 			threads,
 			{
-				kind: this.kind,
+				kind: panelKind(shown),
 				commitOid: this.view.commit.details.detail?.oid ?? null,
 				snapshots,
 			},
-			this.path,
+			shown.path,
 		);
 	}
 
-	fullFile(path: FileKey): Promise<FileDiff | null> {
-		return this.#source.fullFile(path);
+	async fullFile(path: FileKey): Promise<FileDiff | null> {
+		return this.#read === null ? null : this.#read.fullFile(path);
 	}
 
 	close() {
-		const { comparison, commit } = this.view;
-		const { staging, current } = this.view.workingFiles;
-		if (this.#revision === comparison.diff) comparison.diff.close();
-		else if (this.#revision !== null) commit.closeFile();
-		else if (staging.selected !== null) staging.close();
-		else if (current.selected === null) commit.closeFile();
-		else current.close();
+		if (this.shown === null || this.shown.kind === "commit") {
+			this.view.commit.closeFile();
+		} else {
+			this.#read?.close();
+		}
 	}
 
 	async retry() {
-		await this.#source.reread();
+		await this.#read?.reread();
 	}
 
 	/** Closing a comparison reveals the file underneath without another
@@ -191,30 +222,36 @@ export class OpenDiffs implements DiffLoad {
 		void workingFiles.staging.reread();
 	}
 
-	#shown(): OpenDiff | null {
-		const { comparison, commit } = this.view;
-		const { staging, current } = this.view.workingFiles;
+	#front(): FrontDiff | null {
+		const { comparison, commit, workingFiles } = this.view;
+		const { staging, current } = workingFiles;
 		if (comparison.diff.path !== null && comparison.requested !== null) {
+			const selection = {
+				selectedOid: commit.requestedOid,
+				compare: comparison.requested,
+			};
 			return {
-				kind: "comparison",
-				selection: {
-					selectedOid: commit.requestedOid,
-					compare: comparison.requested,
-				},
-				path: comparison.diff.path,
+				shown: { kind: "comparison", selection, path: comparison.diff.path },
+				read: comparison.diff,
 			};
 		}
 
 		if (commit.diff.path !== null && commit.oid !== null) {
-			return { kind: "commit", commit: commit.oid, path: commit.diff.path };
+			return {
+				shown: { kind: "commit", commit: commit.oid, path: commit.diff.path },
+				read: commit.diff,
+			};
 		}
 
 		if (staging.selected !== null) {
-			return { kind: "working tree", selection: staging.selected };
+			return { shown: ofWorkingTree(staging.selected), read: staging };
 		}
 
 		if (current.selected !== null) {
-			return { kind: "current file", path: current.selected.path };
+			return {
+				shown: { kind: "current file", path: current.selected.path },
+				read: current,
+			};
 		}
 
 		return null;

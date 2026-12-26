@@ -49,7 +49,12 @@ export class FileOpening {
 				return;
 			case "working tree":
 				if (await this.#showAlone(selection)) {
-					await staging.open(diff.selection.path, diff.selection.kind);
+					await staging.open(diff.path, diff.side);
+				}
+				return;
+			case "conflict":
+				if (await this.#showAlone(selection)) {
+					await staging.open(diff.path, "conflicted");
 				}
 				return;
 			case "current file":

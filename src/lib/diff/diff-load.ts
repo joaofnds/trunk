@@ -13,7 +13,7 @@ export interface DiffLoad {
 	retry(): void;
 }
 
-interface DiffRead {
+export interface DiffRead {
 	readonly loading: boolean;
 	readonly error: string | null;
 	readonly mode: ContentMode | null;
