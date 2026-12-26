@@ -209,7 +209,6 @@ describe("BranchSidebar ref visibility", () => {
 				props: { onhiddenknown: () => settled++ },
 				changes,
 			});
-			await screen.findByLabelText("Show all Local refs");
 			await repliesShown();
 			const beforeListening = host.count("set_ref_visibility");
 
@@ -239,4 +238,65 @@ describe("BranchSidebar ref visibility", () => {
 			]);
 		});
 	});
+
+	describe("when what was hidden before could not be restored", () => {
+		const HIDDEN_OTHER = {
+			"/test/repo": { hiddenRefs: ["refs/heads/other"], hiddenStashes: [] },
+		};
+		const HIDDEN_BOTH = {
+			"/test/repo": {
+				hiddenRefs: ["refs/heads/other", "refs/heads/topic"],
+				hiddenStashes: [],
+			},
+		};
+
+		beforeEach(() => host.preferences.set("ref_visibility", HIDDEN_OTHER));
+
+		it("keeps it hidden with the next ref, once the saved set can be read", async () => {
+			host.refusesNext("prefs_get", DISK_FULL, isHiddenSet);
+			const sidebar = new Sidebar(host, { refs });
+			await waitFor(() => expect(toastsShown()).toHaveLength(1));
+
+			await sidebar.press("Hide topic");
+
+			await waitFor(() =>
+				expect(host.preferences.get("ref_visibility")).toEqual(HIDDEN_BOTH),
+			);
+			expect(host.sent("set_ref_visibility").at(-1)).toEqual(
+				expect.objectContaining({ visibility: HIDDEN_BOTH["/test/repo"] }),
+			);
+		});
+
+		it("keeps it hidden with the next ref, once the graph can be laid out", async () => {
+			host.refusesNext("set_ref_visibility", DISK_FULL);
+			const sidebar = new Sidebar(host, { refs });
+			await waitFor(() => expect(toastsShown()).toHaveLength(1));
+
+			await sidebar.press("Hide topic");
+
+			await waitFor(() =>
+				expect(host.preferences.get("ref_visibility")).toEqual(HIDDEN_BOTH),
+			);
+		});
+
+		it("hides nothing more while the saved set cannot be read", async () => {
+			host.answers("prefs_get", ({ key }) => {
+				if (key === "ref_visibility") throw DISK_FULL;
+
+				return null;
+			});
+			const sidebar = new Sidebar(host, { refs });
+			await waitFor(() => expect(toastsShown()).toHaveLength(1));
+
+			await sidebar.press("Hide topic");
+
+			expect(await screen.findByLabelText("Hide topic")).toBeInTheDocument();
+			expect(host.count("set_ref_visibility")).toBe(0);
+			expect(host.preferences.get("ref_visibility")).toEqual(HIDDEN_OTHER);
+		});
+	});
 });
+
+function isHiddenSet({ key }: { readonly key: string }): boolean {
+	return key === "ref_visibility";
+}

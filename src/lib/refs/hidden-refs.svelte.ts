@@ -3,7 +3,7 @@ import type { RefVisibility } from "../command-arguments.js";
 import type { GraphResponse, StashEntry } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke, trackPending } from "../invoke.js";
-import { showToast } from "../toast.svelte.js";
+import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
 import {
 	EVERYTHING_VISIBLE,
 	type GroupState,
@@ -27,11 +27,12 @@ type Edit = (current: RefVisibility) => RefVisibility;
 export class HiddenRefs {
 	readonly #path: string;
 	readonly #view: HiddenRefsView;
-	#chosen = $state.raw<RefVisibility>(EVERYTHING_VISIBLE);
-	readonly #refs = $derived(new Set(this.#chosen.hiddenRefs));
-	readonly #stashes = $derived(new Set(this.#chosen.hiddenStashes));
+	readonly #saved: LoadedPreference<RefVisibility>;
+	readonly #refs = $derived.by(() => new Set(this.#saved.value.hiddenRefs));
+	readonly #stashes = $derived.by(
+		() => new Set(this.#saved.value.hiddenStashes),
+	);
 	#laidOut = EVERYTHING_VISIBLE;
-	#early: Edit[] | null = [];
 	#known = $state(false);
 	#closed = false;
 
@@ -50,7 +51,18 @@ export class HiddenRefs {
 				resolve();
 			});
 		});
-		void enqueueVisibility(path, () => this.#restore(listeningOrClosed));
+		this.#saved = new LoadedPreference(
+			{
+				unsaved: EVERYTHING_VISIBLE,
+				read: () => this.#restore(listeningOrClosed),
+				save: (visibility) => setRefVisibility(path, visibility),
+			},
+			"which refs are hidden",
+		);
+		void enqueueVisibility(path, async () => {
+			await this.#saved.load();
+			this.#known = true;
+		});
 	}
 
 	/** Whether the stored set is laid out, or could not be. The graph's first page
@@ -99,64 +111,40 @@ export class HiddenRefs {
 	}
 
 	#change(edit: Edit): void {
-		this.#chosen = edit(this.#chosen);
-		this.#early?.push(edit);
+		this.#saved.change(edit);
 
 		// Closing the tab waits for these before it replaces the backend session.
 		void trackPending(enqueueVisibility(this.#path, () => this.#apply()));
 	}
 
-	async #restore(listeningOrClosed: Promise<void>): Promise<void> {
-		try {
-			const stored = await this.#readStored();
-			if (sameVisibility(stored, this.#laidOut)) return;
-
-			await listeningOrClosed;
-			if (!this.#closed) await this.#layOutStored(stored);
-		} catch {
-			if (!this.#closed) {
-				showToast("Could not load which refs are hidden", "error");
-			}
-		} finally {
-			this.#early = null;
-			this.#known = true;
-		}
-	}
-
-	async #readStored(): Promise<RefVisibility> {
+	/** A stored set that could not be laid out counts as unread, so the next
+	 *  change lays it out before it is saved over. */
+	async #restore(listeningOrClosed: Promise<void>): Promise<RefVisibility> {
 		const stored = await getRefVisibility(this.#path);
-		this.#chosen = (this.#early ?? []).reduce(
-			(current, edit) => edit(current),
-			stored,
-		);
-		this.#early = null;
+		if (sameVisibility(stored, this.#laidOut)) return stored;
 
+		await listeningOrClosed;
+		if (this.#closed) return stored;
+
+		await this.#layOut(stored).catch((e) => {
+			if (!this.#closed) throw e;
+		});
 		return stored;
 	}
 
-	async #layOutStored(stored: RefVisibility): Promise<void> {
-		try {
-			await this.#layOut(stored);
-		} catch (e) {
-			this.#takeBack(stored);
-			throw e;
-		}
-	}
-
 	async #apply(): Promise<void> {
-		const next = this.#chosen;
-		if (!sameVisibility(next, this.#laidOut)) {
-			try {
-				await this.#layOut(next);
-			} catch (e) {
-				if (this.#takeBack(next) && !this.#closed) {
-					reportErrorToast(e, "Could not change which refs are hidden");
-				}
-				return;
-			}
+		const restored = await this.#saved.load();
+		if (!restored) {
+			this.#saved.takeBack(this.#laidOut);
+			return;
 		}
 
-		void trackPending(this.#save(next));
+		const next = this.#saved.value;
+		if (!sameVisibility(next, this.#laidOut)) {
+			await this.#layOut(next).catch((e) => this.#takeBack(next, e));
+		}
+
+		void trackPending(this.#saved.keep());
 	}
 
 	async #layOut(next: RefVisibility): Promise<void> {
@@ -169,18 +157,12 @@ export class HiddenRefs {
 		if (!this.#closed) this.#view.onlaidout(graph);
 	}
 
-	#takeBack(refused: RefVisibility): boolean {
-		if (this.#chosen !== refused) return false;
+	#takeBack(refused: RefVisibility, reason: unknown): void {
+		if (this.#saved.value !== refused) return;
 
-		this.#chosen = this.#laidOut;
-		return true;
-	}
-
-	async #save(visibility: RefVisibility): Promise<void> {
-		try {
-			await setRefVisibility(this.#path, visibility);
-		} catch {
-			showToast("Could not save which refs are hidden", "error");
+		this.#saved.takeBack(this.#laidOut);
+		if (!this.#closed) {
+			reportErrorToast(reason, "Could not change which refs are hidden");
 		}
 	}
 }

@@ -654,7 +654,7 @@ describe("BranchSidebar ref visibility", () => {
 			props: { ...sidebarOf("/repo"), changes },
 			context: clockContext(),
 		});
-		await screen.findByLabelText("Show topic");
+		await repliesShown();
 		const ready = Promise.withResolvers<void>();
 
 		prior.unmount();
@@ -669,6 +669,22 @@ describe("BranchSidebar ref visibility", () => {
 
 		expect(screen.getByLabelText("Show topic")).toBeInTheDocument();
 		expect(host.count("set_ref_visibility")).toBe(1);
+	});
+
+	it("says nothing when the tab closes while its hidden refs are laid out", async () => {
+		host.preferences.set("ref_visibility", { "/repo": hiddenTopic });
+		const laying = host.holdNextReply("set_ref_visibility");
+		const closing = render(SidebarOnRefs, {
+			props: sidebarOf("/repo"),
+			context: clockContext(),
+		});
+		await laying.entered;
+
+		closing.unmount();
+		laying.reject({ code: "not_open", message: "Repository not open" });
+		await repliesShown();
+
+		expect(errorsShown()).toEqual([]);
 	});
 
 	it("restores the eye after a rejected hide so the click can be retried", async () => {

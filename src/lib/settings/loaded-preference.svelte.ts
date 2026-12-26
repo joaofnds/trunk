@@ -12,7 +12,7 @@ export class LoadedPreference<T> {
 	#value: T;
 	/** What the user changed before the saved value was read, or null since. */
 	#unreadEdits: Edit<T>[] | null = [];
-	#reading: Promise<boolean> = Promise.resolve(false);
+	#reading: Promise<boolean> | null = null;
 
 	constructor(
 		private readonly preference: Preference<T>,
@@ -26,14 +26,26 @@ export class LoadedPreference<T> {
 		return this.#value;
 	}
 
-	async load(): Promise<void> {
-		await this.#read();
+	/** Reads the saved value unless it was read already, and answers whether it
+	 *  has been. */
+	load(): Promise<boolean> {
+		this.#reading = this.#reading
+			? this.#reading.then((read) => read || this.#take())
+			: this.#take();
+
+		return this.#reading;
 	}
 
 	/** Shows the user's change, which `keep` saves. */
 	change(edit: Edit<T>): void {
 		this.#value = edit(this.#value);
 		this.#unreadEdits?.push(edit);
+	}
+
+	/** Shows `previous` again in place of changes that were refused. */
+	takeBack(previous: T): void {
+		this.#value = previous;
+		if (this.#unreadEdits) this.#unreadEdits = [];
 	}
 
 	/** Shows `next` and saves it. */
@@ -52,21 +64,13 @@ export class LoadedPreference<T> {
 	}
 
 	async #save(): Promise<void> {
-		let read = await this.#reading;
-		if (!read) read = await this.#read();
+		const read = await this.load();
 		if (!read) {
 			this.#reportUnsaved();
 			return;
 		}
 
 		await this.preference.save(this.#value).catch(() => this.#reportUnsaved());
-	}
-
-	/** Answers whether the saved value was read. */
-	#read(): Promise<boolean> {
-		this.#reading = this.#take();
-
-		return this.#reading;
 	}
 
 	async #take(): Promise<boolean> {
