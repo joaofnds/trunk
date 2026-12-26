@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import {
 	NEWEST,
 	OLDEST,
@@ -23,9 +24,6 @@ let host: RepoViewHost;
 beforeEach(() => {
 	host = RepoViewHost.untilTestEnds();
 });
-
-const press = (name: string) =>
-	fireEvent.click(screen.getByRole("button", { name }));
 
 describe("a file's diff in the rebase preview", () => {
 	it("is headed by what the commit did to the file before it is read", async () => {

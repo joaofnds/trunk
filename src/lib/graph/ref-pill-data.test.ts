@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
+import { cx, cy, makeNode } from "../../__tests__/helpers/overlay-fixture.js";
+import { sevenPerCharacter } from "../../__tests__/helpers/text-canvas.js";
 import { ROW_HEIGHT } from "../chrome-heights.js";
 import type { GraphCommit, RefLabel } from "../command-replies.js";
-import type { OverlayNode } from "./active-lanes.js";
 import {
 	COLUMN_PADDING_X,
 	DOT_RADIUS,
@@ -15,25 +16,8 @@ import REF_ORDER_CASES from "./ref-order-cases.json";
 import { buildRefPills, type PillColumn, sortRefs } from "./ref-pill-data.js";
 import { withWipRow } from "./wip-row.js";
 
-const mockMeasure = (text: string): number => text.length * 7;
-
 function columnOf(width: number): PillColumn {
-	return { width, measure: mockMeasure, rowHeight: ROW_HEIGHT };
-}
-
-const cx = (col: number) => col * LANE_WIDTH + LANE_WIDTH / 2;
-const cy = (row: number) => row * ROW_HEIGHT + ROW_HEIGHT / 2;
-
-function makeNode(
-	overrides: Partial<OverlayNode> & { x: number; y: number },
-): OverlayNode {
-	return {
-		x: overrides.x,
-		y: overrides.y,
-		colorIndex: overrides.colorIndex ?? 0,
-		mark: overrides.mark ?? "commit",
-		isBranchTip: overrides.isBranchTip ?? false,
-	};
+	return { width, measure: sevenPerCharacter, rowHeight: ROW_HEIGHT };
 }
 
 const aCommit = (overrides: Partial<GraphCommit> = {}) =>

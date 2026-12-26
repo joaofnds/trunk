@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { OperationInfo } from "../../lib/command-replies.js";
@@ -192,9 +193,6 @@ describe.each([
 	function continued() {
 		return host.sent(pick.continue).map(({ message }) => message);
 	}
-
-	const press = (name: string) =>
-		fireEvent.click(screen.getByRole("button", { name }));
 
 	it("offers Continue and Abort", () => {
 		renderBanner({ operation });

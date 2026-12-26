@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
+import {
+	cx,
+	cy,
+	makeConn,
+	makeGraphData,
+	makeNode,
+} from "../../__tests__/helpers/overlay-fixture.js";
+import { dashSpans, pathYs } from "../../__tests__/helpers/svg-path.js";
 import { ROW_HEIGHT } from "../chrome-heights.js";
-import type {
-	OverlayConnection,
-	OverlayGraphData,
-	OverlayNode,
-} from "./active-lanes.js";
 import { DOT_RADIUS, LANE_WIDTH } from "./graph-constants.js";
 import {
 	buildOverlayPaths,
@@ -18,109 +21,6 @@ const R = LANE / 2;
 const DOT_R = DOT_RADIUS;
 const DASH_GAP = 3;
 const KAPPA = (4 * (Math.SQRT2 - 1)) / 3;
-function cx(col: number): number {
-	return col * LANE + LANE / 2;
-}
-function cy(row: number): number {
-	return row * ROW + ROW / 2;
-}
-
-function pathYs(d: string): number[] {
-	const tokens = d.split(" ");
-	const ys: number[] = [];
-	let i = 0;
-	while (i < tokens.length) {
-		const command = tokens[i++];
-		if (command === "M") {
-			i++;
-			ys.push(Number(tokens[i++]));
-		} else if (command === "V") {
-			ys.push(Number(tokens[i++]));
-		} else if (command === "C") {
-			for (let point = 0; point < 3; point++) {
-				i++;
-				ys.push(Number(tokens[i++]));
-			}
-		} else if (command === "H") {
-			i++;
-		} else {
-			throw new Error(`unexpected path command: ${command}`);
-		}
-	}
-	return ys;
-}
-
-function dashSpans(
-	d: string,
-	centreX: number,
-	centreY: number,
-	radius: number,
-): [number, number][] {
-	const along = (x: number, y: number) => {
-		const angle = Math.atan2(y - centreY, x - centreX);
-		const turn = angle < -1e-9 ? angle + 2 * Math.PI : Math.max(angle, 0);
-		return Math.round(turn * radius * 100) / 100;
-	};
-
-	return d
-		.split("M ")
-		.filter((subpath) => subpath !== "")
-		.map((subpath) => {
-			const [x0, y0, command, rx, ry, , largeArc, sweep, x1, y1] = subpath
-				.trim()
-				.split(" ");
-			if (command !== "A" || Number(rx) !== radius || Number(ry) !== radius) {
-				throw new Error(`not an arc of the ring: M ${subpath}`);
-			}
-
-			if (largeArc !== "0") throw new Error(`not the short arc: M ${subpath}`);
-
-			if (sweep !== "1") throw new Error(`not clockwise: M ${subpath}`);
-
-			return [along(Number(x0), Number(y0)), along(Number(x1), Number(y1))] as [
-				number,
-				number,
-			];
-		})
-		.sort(([a], [b]) => a - b);
-}
-
-function makeConn(
-	overrides: Partial<OverlayConnection> & {
-		childX: number;
-		childY: number;
-		parentX: number;
-		parentY: number;
-	},
-): OverlayConnection {
-	return {
-		childX: overrides.childX,
-		childY: overrides.childY,
-		parentX: overrides.parentX,
-		parentY: overrides.parentY,
-		colorIndex: overrides.colorIndex ?? 0,
-		dashed: overrides.dashed ?? false,
-	};
-}
-
-function makeNode(
-	overrides: Partial<OverlayNode> & { x: number; y: number },
-): OverlayNode {
-	return {
-		x: overrides.x,
-		y: overrides.y,
-		colorIndex: overrides.colorIndex ?? 0,
-		mark: overrides.mark ?? "commit",
-		isBranchTip: overrides.isBranchTip ?? false,
-	};
-}
-
-function makeGraphData(
-	connections: readonly OverlayConnection[],
-	nodes: readonly OverlayNode[] = [],
-): OverlayGraphData {
-	return { nodes, connections };
-}
 
 describe("buildOverlayPaths", () => {
 	describe("empty input", () => {

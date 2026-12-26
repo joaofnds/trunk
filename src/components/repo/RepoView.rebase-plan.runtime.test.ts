@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { holdLazyModule } from "../../__tests__/helpers/hold-lazy-module.js";
 import { insideInert } from "../../__tests__/helpers/inert.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import {
 	NEWEST,
 	OLDEST,
@@ -21,9 +22,6 @@ let host: RepoViewHost;
 beforeEach(() => {
 	host = RepoViewHost.untilTestEnds();
 });
-
-const press = (name: string) =>
-	fireEvent.click(screen.getByRole("button", { name }));
 
 describe("the plan of an interactive rebase", () => {
 	describe("opened over a selected commit", () => {

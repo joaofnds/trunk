@@ -15,9 +15,7 @@ import {
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { listViewport } from "../../__tests__/helpers/graph-panning.js";
 import { LIST_CONTENT } from "../../__tests__/helpers/list-parts.js";
-import { openGraph } from "../../__tests__/helpers/open-graph.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
+import { openReadGraph } from "../../__tests__/helpers/open-graph.js";
 import { MESSAGE_FLOOR } from "../../lib/graph/column-widths.js";
 import {
 	COLUMN_PADDING_X,
@@ -31,17 +29,6 @@ beforeEach(() => {
 	GraphHost.untilTestEnds();
 });
 
-async function openColumns(
-	...hidden: readonly (keyof ColumnVisibility)[]
-): Promise<HTMLElement> {
-	const { container } = openGraph({
-		columnVisibility: columnsHiding(...hidden),
-	});
-	await repliesShown();
-
-	return container;
-}
-
 describe("a column's handle", () => {
 	it.each([
 		{ column: "ref", side: "-right-1" },
@@ -51,24 +38,28 @@ describe("a column's handle", () => {
 		{ column: "date", side: "-left-1" },
 		{ column: "sha", side: "-left-1" },
 	])("sits on $column's own edge at $side", async ({ column, side }) => {
-		const graph = await openColumns();
+		const { container } = await openReadGraph();
 
-		expect(resizeHandle(graph, column)).toHaveClass(side);
+		expect(resizeHandle(container, column)).toHaveClass(side);
 	});
 
 	it("stays on the column a hidden SHA leaves last", async () => {
-		const graph = await openColumns("sha");
+		const { container } = await openReadGraph({
+			columnVisibility: columnsHiding("sha"),
+		});
 
-		expect(resizeHandle(graph, "date")).toHaveClass("-left-1");
+		expect(resizeHandle(container, "date")).toHaveClass("-left-1");
 	});
 
 	it("resizes its column with both neighbours hidden", async () => {
-		const graph = await openColumns("diff", "sha");
-		const before = columnWidth(graph, "author");
+		const { container } = await openReadGraph({
+			columnVisibility: columnsHiding("diff", "sha"),
+		});
+		const before = columnWidth(container, "author");
 
-		await dragColumn(graph, "author", -40);
+		await dragColumn(container, "author", -40);
 
-		expect(columnWidth(graph, "author")).toBe(before + 40);
+		expect(columnWidth(container, "author")).toBe(before + 40);
 	});
 
 	it.each([
@@ -81,12 +72,12 @@ describe("a column's handle", () => {
 	])(
 		"widens $column by a drag away from its middle",
 		async ({ column, awayFromMiddle }) => {
-			const graph = await openColumns();
-			const before = columnWidth(graph, column);
+			const { container } = await openReadGraph();
+			const before = columnWidth(container, column);
 
-			await dragColumn(graph, column, awayFromMiddle);
+			await dragColumn(container, column, awayFromMiddle);
 
-			expect(columnWidth(graph, column)).toBe(before + 60);
+			expect(columnWidth(container, column)).toBe(before + 60);
 		},
 	);
 
@@ -97,21 +88,21 @@ describe("a column's handle", () => {
 	])(
 		"widens $column as far as the pointer goes",
 		async ({ column, awayFromMiddle }) => {
-			const graph = await openColumns();
-			const before = columnWidth(graph, column);
+			const { container } = await openReadGraph();
+			const before = columnWidth(container, column);
 
-			await dragColumn(graph, column, awayFromMiddle);
+			await dragColumn(container, column, awayFromMiddle);
 
-			expect(columnWidth(graph, column)).toBe(before + 500);
+			expect(columnWidth(container, column)).toBe(before + 500);
 		},
 	);
 
 	it("shrinks the graph column to a single lane", async () => {
-		const graph = await openColumns();
+		const { container } = await openReadGraph();
 
-		await dragColumn(graph, "graph", -500);
+		await dragColumn(container, "graph", -500);
 
-		expect(columnWidth(graph, "graph")).toBe(GRAPH_FLOOR);
+		expect(columnWidth(container, "graph")).toBe(GRAPH_FLOOR);
 	});
 
 	it.each([
@@ -122,31 +113,31 @@ describe("a column's handle", () => {
 	])(
 		"moves the edge of $column a step the way $key points",
 		async ({ column, widen, key, step }) => {
-			const graph = await openColumns();
-			await dragColumn(graph, column, widen);
-			const before = columnWidth(graph, column);
+			const { container } = await openReadGraph();
+			await dragColumn(container, column, widen);
+			const before = columnWidth(container, column);
 
-			await pressOnColumn(graph, column, key);
+			await pressOnColumn(container, column, key);
 
-			expect(columnWidth(graph, column)).toBe(before + step);
+			expect(columnWidth(container, column)).toBe(before + step);
 		},
 	);
 
 	it("stops a key at the floor a drag stops the column at", async () => {
-		const graph = await openColumns();
-		await dragColumn(graph, "graph", -500);
+		const { container } = await openReadGraph();
+		await dragColumn(container, "graph", -500);
 
-		await pressOnColumn(graph, "graph", "ArrowLeft");
+		await pressOnColumn(container, "graph", "ArrowLeft");
 
-		expect(columnWidth(graph, "graph")).toBe(GRAPH_FLOOR);
+		expect(columnWidth(container, "graph")).toBe(GRAPH_FLOOR);
 	});
 
 	it("names the column it resizes and states its width and floor", async () => {
-		const graph = await openColumns();
-		await dragColumn(graph, "graph", -500);
-		await dragColumn(graph, "graph", 40);
+		const { container } = await openReadGraph();
+		await dragColumn(container, "graph", -500);
+		await dragColumn(container, "graph", 40);
 
-		const handle = within(headerCell(graph, "graph")).getByRole("slider", {
+		const handle = within(headerCell(container, "graph")).getByRole("slider", {
 			name: "Resize Graph column",
 		});
 
@@ -158,27 +149,27 @@ describe("a column's handle", () => {
 
 describe("a column's header", () => {
 	it("shows its word when the column fits it", async () => {
-		const graph = await openColumns();
+		const { container } = await openReadGraph();
 
-		expect(headerCell(graph, "author")).toHaveTextContent("Author");
+		expect(headerCell(container, "author")).toHaveTextContent("Author");
 	});
 
 	it("swaps the word for an icon once the column is narrower than it", async () => {
-		const graph = await openColumns();
+		const { container } = await openReadGraph();
 
-		await dragColumn(graph, "author", 500);
+		await dragColumn(container, "author", 500);
 
-		const author = headerCell(graph, "author");
+		const author = headerCell(container, "author");
 		expect(within(author).getByText("Author")).toHaveClass("sr-only");
 		expect(author.querySelector("svg")).not.toBeNull();
 	});
 
 	it("names the column for assistive tech when only the icon shows", async () => {
-		const graph = await openColumns();
+		const { container } = await openReadGraph();
 
-		await dragColumn(graph, "author", 500);
+		await dragColumn(container, "author", 500);
 
-		expect(headerCell(graph, "author")).toHaveAttribute(
+		expect(headerCell(container, "author")).toHaveAttribute(
 			"data-tooltip",
 			"Author",
 		);
@@ -196,25 +187,25 @@ describe("the header and the rows beneath it", () => {
 	}
 
 	it("hold Message at its floor", async () => {
-		const graph = await openColumns();
+		const { container } = await openReadGraph();
 
 		expect({
-			header: headerCell(graph, "message").style.minWidth,
-			row: rowCell(graph, "message").style.minWidth,
+			header: headerCell(container, "message").style.minWidth,
+			row: rowCell(container, "message").style.minWidth,
 		}).toEqual({ header: `${MESSAGE_FLOOR}px`, row: `${MESSAGE_FLOOR}px` });
 	});
 
 	it.each(SIZED_COLUMNS)(
 		"size the %s column from one declaration on the list root",
 		async (column) => {
-			const graph = await openColumns();
-			const root = graph.querySelector("[role=listbox]") as HTMLElement;
+			const { container } = await openReadGraph();
+			const root = container.querySelector("[role=listbox]") as HTMLElement;
 
 			root.style.setProperty(`--column-${column}-width`, "177px");
 
 			expect({
-				header: columnWidth(graph, column),
-				row: renderedWidth(rowCell(graph, column)),
+				header: columnWidth(container, column),
+				row: renderedWidth(rowCell(container, column)),
 			}).toEqual({ header: 177, row: 177 });
 		},
 	);
@@ -222,11 +213,11 @@ describe("the header and the rows beneath it", () => {
 	it.each(["message", ...SIZED_COLUMNS])(
 		"inset the %s column by the same space, so its label stands over its content",
 		async (column) => {
-			const graph = await openColumns();
+			const { container } = await openReadGraph();
 
 			expect({
-				header: headerCell(graph, column).style.padding,
-				row: rowCell(graph, column).style.padding,
+				header: headerCell(container, column).style.padding,
+				row: rowCell(container, column).style.padding,
 			}).toEqual({
 				header: `0px ${COLUMN_PADDING_X}px`,
 				row: `0px ${COLUMN_PADDING_X}px`,
@@ -235,22 +226,22 @@ describe("the header and the rows beneath it", () => {
 	);
 
 	it("are laid out at least as wide as the sized columns and Message's floor", async () => {
-		const graph = await openColumns();
+		const { container } = await openReadGraph();
 
-		const content = graph.querySelector(LIST_CONTENT) as HTMLElement;
+		const content = container.querySelector(LIST_CONTENT) as HTMLElement;
 
 		expect(Number.parseFloat(content.style.minWidth)).toBeCloseTo(
-			sizedTotal(graph) + MESSAGE_FLOOR + 2 * TABLE_INSET_X,
+			sizedTotal(container) + MESSAGE_FLOOR + 2 * TABLE_INSET_X,
 			5,
 		);
 	});
 
 	it("scroll sideways together", async () => {
-		const graph = await openColumns();
+		const { container } = await openReadGraph();
 
-		listViewport(graph).scrollLeft = 120;
-		await fireEvent.scroll(listViewport(graph));
+		listViewport(container).scrollLeft = 120;
+		await fireEvent.scroll(listViewport(container));
 
-		expect(columnHeader(graph).scrollLeft).toBe(120);
+		expect(columnHeader(container).scrollLeft).toBe(120);
 	});
 });

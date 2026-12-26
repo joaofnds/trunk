@@ -7,7 +7,7 @@ import {
 	pressOnColumn,
 } from "../../__tests__/helpers/graph-columns.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
-import { openGraph } from "../../__tests__/helpers/open-graph.js";
+import { openReadGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { StoredColumnWidths } from "../../__tests__/helpers/stored-column-widths.js";
@@ -20,26 +20,19 @@ beforeEach(() => {
 	stored = new StoredColumnWidths(host);
 });
 
-async function openColumns(repoPath = "/test/repo") {
-	const { container, unmount } = openGraph({ repoPath });
-	await repliesShown();
-
-	return { container, unmount };
-}
-
 async function reopened(
 	graph: { unmount: () => void },
-	repoPath?: string,
+	repoPath = "/test/repo",
 ): Promise<HTMLElement> {
 	graph.unmount();
 
-	const again = await openColumns(repoPath);
+	const again = await openReadGraph({ repoPath });
 	return again.container;
 }
 
 describe("a column's width once the graph opens again", () => {
 	it("is the one the user dragged it to", async () => {
-		const graph = await openColumns();
+		const graph = await openReadGraph();
 		await dragColumn(graph.container, "author", -60);
 		const dragged = columnWidth(graph.container, "author");
 
@@ -49,7 +42,7 @@ describe("a column's width once the graph opens again", () => {
 	});
 
 	it("is its fit once the user double-clicked it", async () => {
-		const graph = await openColumns();
+		const graph = await openReadGraph();
 		const fit = columnWidth(graph.container, "author");
 		await dragColumn(graph.container, "author", -60);
 		await doubleClickColumn(graph.container, "author");
@@ -60,11 +53,11 @@ describe("a column's width once the graph opens again", () => {
 	});
 
 	it("is its fit once the user double-clicked a width from an earlier launch", async () => {
-		const fresh = await openColumns();
+		const fresh = await openReadGraph();
 		const fit = columnWidth(fresh.container, "ref");
 		fresh.unmount();
 		stored.set({ ref: 200 });
-		const graph = await openColumns();
+		const graph = await openReadGraph();
 		await doubleClickColumn(graph.container, "ref");
 
 		const again = await reopened(graph);
@@ -73,7 +66,7 @@ describe("a column's width once the graph opens again", () => {
 	});
 
 	it("outlives a double click on another column", async () => {
-		const graph = await openColumns();
+		const graph = await openReadGraph();
 		await dragColumn(graph.container, "ref", 60);
 		const dragged = columnWidth(graph.container, "ref");
 		await dragColumn(graph.container, "author", -60);
@@ -85,7 +78,7 @@ describe("a column's width once the graph opens again", () => {
 	});
 
 	it("fits the new commits when its divider was only clicked", async () => {
-		const graph = await openColumns();
+		const graph = await openReadGraph();
 		await dragColumn(graph.container, "author", 0);
 		host.seedCommits([
 			makeCommit({
@@ -97,7 +90,7 @@ describe("a column's width once the graph opens again", () => {
 		const clicked = await reopened(graph);
 
 		host.preferences.clear();
-		const fresh = await openColumns();
+		const fresh = await openReadGraph();
 		expect(columnWidth(clicked, "author")).toBe(
 			columnWidth(fresh.container, "author"),
 		);
@@ -106,7 +99,7 @@ describe("a column's width once the graph opens again", () => {
 
 describe("a stored width narrower than the column's floor", () => {
 	it("opens at the narrowest the user could drag the column to", async () => {
-		const graph = await openColumns();
+		const graph = await openReadGraph();
 		await dragColumn(graph.container, "author", 500);
 		const narrowest = columnWidth(graph.container, "author");
 		stored.set({ author: 1 });
@@ -119,7 +112,7 @@ describe("a stored width narrower than the column's floor", () => {
 
 describe("a column's width in two repositories", () => {
 	it("is the fit in one after a drag in the other", async () => {
-		const graph = await openColumns("/repo/a");
+		const graph = await openReadGraph({ repoPath: "/repo/a" });
 		const fit = columnWidth(graph.container, "ref");
 		await dragColumn(graph.container, "ref", 60);
 
@@ -129,8 +122,8 @@ describe("a column's width in two repositories", () => {
 	});
 
 	it("is kept in one after a drag in the other, both open", async () => {
-		const a = await openColumns("/repo/a");
-		const b = await openColumns("/repo/b");
+		const a = await openReadGraph({ repoPath: "/repo/a" });
+		const b = await openReadGraph({ repoPath: "/repo/b" });
 		await dragColumn(b.container, "ref", 40);
 		const dragged = columnWidth(b.container, "ref");
 
@@ -145,7 +138,7 @@ describe("a width changed before the stored ones are read", () => {
 	it("keeps the stored width of another column after a drag", async () => {
 		stored.set({ ref: 180 });
 		const finishRead = stored.holdReads();
-		const graph = await openColumns();
+		const graph = await openReadGraph();
 		await dragColumn(graph.container, "author", -60);
 		const dragged = columnWidth(graph.container, "author");
 		finishRead();
@@ -160,7 +153,7 @@ describe("a width changed before the stored ones are read", () => {
 	it("keeps the stored width of another column after a double click", async () => {
 		stored.set({ ref: 200 });
 		const finishRead = stored.holdReads();
-		const graph = await openColumns();
+		const graph = await openReadGraph();
 		await doubleClickColumn(graph.container, "author");
 		finishRead();
 		await repliesShown();
@@ -173,7 +166,7 @@ describe("a width changed before the stored ones are read", () => {
 	it("wins over the width stored for the same column", async () => {
 		stored.set({ author: 150 });
 		const finishRead = stored.holdReads();
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 		await dragColumn(container, "author", -60);
 		const dragged = columnWidth(container, "author");
 
@@ -186,7 +179,7 @@ describe("a width changed before the stored ones are read", () => {
 
 describe("a width a key set", () => {
 	it("is stored, as a dragged one is", async () => {
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 		const before = columnWidth(container, "author");
 
 		await pressOnColumn(container, "author", "ArrowLeft");
@@ -196,7 +189,7 @@ describe("a width a key set", () => {
 
 	it("stays on screen when it could not be saved, and the failure is reported", async () => {
 		stored.refuseSaves();
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 		const before = columnWidth(container, "author");
 
 		await pressOnColumn(container, "author", "ArrowLeft");
@@ -210,7 +203,7 @@ describe("stored widths that could not be read", () => {
 	it("are reported", async () => {
 		stored.refuseNextRead();
 
-		await openColumns();
+		await openReadGraph();
 
 		expect(errorsShown()).toEqual(["Could not load the graph's column widths"]);
 	});
@@ -218,7 +211,7 @@ describe("stored widths that could not be read", () => {
 	it("are read again for a key and kept beside the key's width", async () => {
 		stored.set({ ref: 200 });
 		stored.refuseNextRead();
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 
 		await pressOnColumn(container, "author", "ArrowLeft");
 
@@ -231,7 +224,7 @@ describe("stored widths that could not be read", () => {
 	it("are left alone, and the save reported, while they still cannot be read", async () => {
 		stored.set({ ref: 200 });
 		stored.refuseReads();
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 
 		await pressOnColumn(container, "author", "ArrowLeft");
 

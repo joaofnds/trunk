@@ -4,6 +4,7 @@ import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { CommitHistory } from "../../__tests__/helpers/commit-history.js";
 import { insideInert } from "../../__tests__/helpers/inert.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	clickCommit,
@@ -22,9 +23,6 @@ let host: RepoViewHost;
 beforeEach(() => {
 	host = RepoViewHost.untilTestEnds();
 });
-
-const press = (name: string) =>
-	fireEvent.click(screen.getByRole("button", { name }));
 
 describe("a commit file's diff", () => {
 	it("stays open when the file's row is clicked again", async () => {

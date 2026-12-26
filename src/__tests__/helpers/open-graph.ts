@@ -6,6 +6,7 @@ import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
 import GraphOnPages from "./graph-on-pages.svelte";
 import { graphProps } from "./graph-props.js";
 import { reactiveProps } from "./reactive-props.svelte.js";
+import { repliesShown } from "./replies-shown.js";
 
 interface OpenGraphOptions {
 	readonly scheduler?: Scheduler;
@@ -27,4 +28,13 @@ export function openGraph(
 	});
 
 	return { ...rendered, props, changes, pages: rendered.component.pages };
+}
+
+export async function openReadGraph(
+	given?: Parameters<typeof openGraph>[0],
+): Promise<ReturnType<typeof openGraph>> {
+	const graph = openGraph(given);
+	await repliesShown();
+
+	return graph;
 }

@@ -15,9 +15,8 @@ import {
 } from "../../__tests__/helpers/graph-columns.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
 import { GRAPH_PILLS } from "../../__tests__/helpers/graph-layers.js";
-import { openGraph } from "../../__tests__/helpers/open-graph.js";
+import { openReadGraph } from "../../__tests__/helpers/open-graph.js";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { INSTALLED_FAMILY } from "../../__tests__/helpers/text-canvas.js";
 import { MESSAGE_FLOOR } from "../../lib/graph/column-widths.js";
 import { TABLE_INSET_X } from "../../lib/graph/graph-constants.js";
@@ -28,16 +27,9 @@ beforeEach(() => {
 	host = GraphHost.untilTestEnds();
 });
 
-async function openColumns(props: Parameters<typeof openGraph>[0] = {}) {
-	const { container, unmount } = openGraph(props);
-	await repliesShown();
-
-	return { container, unmount };
-}
-
 describe("a column's fit", () => {
 	it("comes back when the user double-clicks a column they sized", async () => {
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 		const fit = columnWidth(container, "author");
 		await dragColumn(container, "author", -60);
 
@@ -67,11 +59,11 @@ describe("when the fonts change", () => {
 
 	it("lays an open graph out as one opened in the new fonts", async () => {
 		await drawPageIn(INSTALLED);
-		const fresh = await openColumns();
+		const fresh = await openReadGraph();
 		const expected = layoutOf(fresh.container);
 		fresh.unmount();
 		await drawPageIn({});
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 		expect(layoutOf(container)).not.toEqual(expected);
 
 		await drawPageIn(INSTALLED);
@@ -80,7 +72,7 @@ describe("when the fonts change", () => {
 	});
 
 	it("widens a column the user sized once it is under its new floor", async () => {
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 		await dragColumn(container, "sha", 500);
 		const handle = resizeHandle(container, "sha");
 		const before = handle.getAttribute("aria-valuemin");
@@ -94,7 +86,7 @@ describe("when the fonts change", () => {
 	});
 
 	it("keeps the width of a column the user sized above its new floor", async () => {
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 		await dragColumn(container, "sha", -300);
 		const dragged = columnWidth(container, "sha");
 
@@ -112,14 +104,14 @@ describe("inside a list of known width", () => {
 	it("fits the sized columns into what Message's floor leaves of the row", async () => {
 		observeListAt(528);
 
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 
 		expect(sizedTotal(container)).toBe(roomIn(528));
 	});
 
 	it("narrows the fits to make room for a dragged column", async () => {
 		observeListAt(648);
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 
 		await dragColumn(container, "ref", 60);
 
@@ -128,7 +120,7 @@ describe("inside a list of known width", () => {
 
 	it("stops a right-hand column's drag where Message reaches its floor", async () => {
 		observeListAt(1608);
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 
 		await dragColumn(container, "diff", -3000);
 
@@ -137,7 +129,7 @@ describe("inside a list of known width", () => {
 
 	it("stops a key where Message reaches its floor", async () => {
 		observeListAt(1608);
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 		await dragColumn(container, "diff", -3000);
 
 		await pressOnColumn(container, "diff", "ArrowLeft");
@@ -148,7 +140,7 @@ describe("inside a list of known width", () => {
 	it("tells assistive tech the widest Message's floor leaves a right-hand column", async () => {
 		observeListAt(1608);
 
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 
 		const others = sizedTotal(container) - columnWidth(container, "diff");
 		expect(resizeHandle(container, "diff")).toHaveAttribute(
@@ -159,12 +151,12 @@ describe("inside a list of known width", () => {
 
 	it("leaves a hidden column out of the budget", async () => {
 		observeListAt(1608);
-		const wide = await openColumns();
+		const wide = await openReadGraph();
 		const fit = columnWidth(wide.container, "sha");
 		wide.unmount();
 		observeListAt(608);
 
-		const { container } = await openColumns({
+		const { container } = await openReadGraph({
 			columnVisibility: columnsHiding("ref"),
 		});
 
@@ -173,11 +165,11 @@ describe("inside a list of known width", () => {
 
 	it("gives the columns back their fits when the list widens", async () => {
 		observeListAt(1608);
-		const wide = await openColumns();
+		const wide = await openReadGraph();
 		const fits = sizedTotal(wide.container);
 		wide.unmount();
 		const list = observeListAt(448);
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 
 		await list.resize(1608);
 
@@ -193,7 +185,7 @@ describe("when Author is too narrow for a few letters of a name", () => {
 	});
 
 	it("shows the avatar alone", async () => {
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 
 		await dragColumn(container, "author", 3000);
 
@@ -201,7 +193,7 @@ describe("when Author is too narrow for a few letters of a name", () => {
 	});
 
 	it("shows the name again once a few letters fit", async () => {
-		const { container } = await openColumns();
+		const { container } = await openReadGraph();
 		await dragColumn(container, "author", 3000);
 
 		await dragColumn(container, "author", -100);

@@ -11,6 +11,11 @@ export function stubTextWidth(text: string): number {
 	);
 }
 
+/** A width a test can work out by counting characters. */
+export function sevenPerCharacter(text: string): number {
+	return text.length * 7;
+}
+
 /** Measures an installed family only on a canvas in the document, as WebKit
  *  does. Anywhere else the family is unknown and its fallback answers. */
 class StubTextContext {
