@@ -1,9 +1,20 @@
+<script lang="ts" module>
+export function optionId(list: string, item: number): string {
+	return `${list}-option-${item}`;
+}
+</script>
+
 <script lang="ts">
 import type { RecentPicker } from "../../lib/picker/recent-picker.svelte.js";
 import { isChoice } from "../../lib/picker/recent-picker-items.js";
 import PickerOption from "./PickerOption.svelte";
 
-let { picker }: { picker: RecentPicker } = $props();
+interface Props {
+	id: string;
+	picker: RecentPicker;
+}
+
+let { id, picker }: Props = $props();
 
 let listbox: HTMLDivElement;
 
@@ -16,6 +27,7 @@ export function revealHighlighted() {
 
 <div
 	bind:this={listbox}
+	{id}
 	role="listbox"
 	aria-label={picker.labels.list}
 	class="flex flex-col py-1 max-h-dropdown-max overflow-y-auto"
@@ -23,6 +35,7 @@ export function revealHighlighted() {
 	{#each picker.items as item, i (i)}
 		{#if isChoice(item)}
 			<PickerOption
+				id={optionId(id, i)}
 				choice={item}
 				machines={picker.machines}
 				selected={item === picker.choices[picker.highlighted]}

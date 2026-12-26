@@ -77,6 +77,20 @@ describe(RecentReposPicker, () => {
 	describe("the recent repositories", () => {
 		beforeEach(() => host.preferences.set("recent_repos", twoRecent));
 
+		it("are named to assistive tech as the arrow keys reach them", async () => {
+			await ShownPicker.show();
+			const field = searchNamed(RECENT_SEARCH);
+
+			await fireEvent.keyDown(field, { key: "ArrowDown" });
+
+			const reached = screen.getByRole("option", { selected: true });
+			expect(field).toHaveAttribute("aria-activedescendant", reached.id);
+			expect(field).toHaveAttribute(
+				"aria-controls",
+				screen.getByRole("listbox").id,
+			);
+		});
+
 		it("are options, in the order they were opened", async () => {
 			await ShownPicker.show();
 

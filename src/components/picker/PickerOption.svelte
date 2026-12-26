@@ -14,6 +14,7 @@ import StatusDot from "../../lib/ui/StatusDot.svelte";
 import PathMatchText from "../files/PathMatchText.svelte";
 
 interface Props {
+	id: string;
 	choice: PickerChoice;
 	machines: MachineAnswers;
 	selected: boolean;
@@ -21,7 +22,7 @@ interface Props {
 	onchoose: () => void;
 }
 
-let { choice, machines, selected, onhighlight, onchoose }: Props = $props();
+let { id, choice, machines, selected, onhighlight, onchoose }: Props = $props();
 
 const clock = getMinuteClock();
 
@@ -100,6 +101,7 @@ function nameStart({
 {/snippet}
 
 <ListOption
+	{id}
 	layout={choice.kind === "repository" ? "stack" : "row"}
 	{selected}
 	onmousemove={onhighlight}

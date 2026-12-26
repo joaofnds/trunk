@@ -16,7 +16,7 @@ import Button from "../../lib/ui/Button.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
 import TextField from "../../lib/ui/TextField.svelte";
 import PickerKeys from "./PickerKeys.svelte";
-import PickerList from "./PickerList.svelte";
+import PickerList, { optionId } from "./PickerList.svelte";
 
 interface Props {
 	openingName: string | undefined;
@@ -29,6 +29,7 @@ let { openingName, hiddenFolders, onpick, onclose }: Props = $props();
 
 let field = $state<HTMLInputElement | null>(null);
 let list = $state<PickerList>();
+const listId = $props.id();
 
 const showHidden = $derived(hiddenFolders.value);
 const picker = new RecentPicker(getMinuteClock(), {
@@ -42,6 +43,8 @@ const picker = new RecentPicker(getMinuteClock(), {
 	close: () => onclose(),
 });
 const shown = $derived(picker.shown);
+const listed = $derived(!picker.loading && picker.items.length > 0);
+const highlighted = $derived(picker.choices.at(picker.highlighted));
 const backTo = $derived(
 	shown.kind === "folder"
 		? { name: shown.machine, tooltip: `Back to ${shown.machine}` }
@@ -79,10 +82,18 @@ function handleKeydown(e: KeyboardEvent) {
 			>
 		{/if}
 		<div class="min-w-0 flex-1">
+			<!-- biome-ignore lint/a11y/useAriaActivedescendantWithTabindex: TextField renders a native input, which is tabbable already. -->
 			<TextField
 				variant="palette"
 				bind:ref={field}
 				bind:value={picker.query}
+				role="combobox"
+				aria-expanded={listed}
+				aria-controls={listed ? listId : undefined}
+				aria-autocomplete="list"
+				aria-activedescendant={listed && highlighted
+					? optionId(listId, picker.items.indexOf(highlighted))
+					: undefined}
 				onkeydown={handleKeydown}
 				aria-label={picker.labels.search}
 				placeholder={picker.labels.placeholder}
@@ -129,8 +140,8 @@ function handleKeydown(e: KeyboardEvent) {
 				No matches
 			</div>
 		{/if}
-		{#if picker.items.length > 0}
-			<PickerList bind:this={list} {picker} />
+		{#if listed}
+			<PickerList bind:this={list} id={listId} {picker} />
 		{/if}
 		{#if shown.kind === "folder"}
 			<PickerKeys keys={picker.keys} />

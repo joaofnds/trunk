@@ -33,7 +33,7 @@ async function showPicker() {
 }
 
 async function dismissPicker() {
-	const search = screen.getByRole("textbox", {
+	const search = screen.getByRole("combobox", {
 		name: "Search recent repositories",
 	});
 	await fireEvent.keyDown(search, { key: "Escape" });

@@ -5,6 +5,9 @@ import { ViewSettings } from "../../lib/view-settings.svelte.js";
 import { clockContext } from "./clock-context.js";
 import { repliesShown } from "./replies-shown.js";
 
+// jsdom scrolls nothing, and has no such method.
+Element.prototype.scrollIntoView ??= () => {};
+
 type PickerProps = ComponentProps<typeof RecentReposPicker>;
 
 export const RECENT_SEARCH = "Search recent repositories";
@@ -65,7 +68,7 @@ export async function pick(name: string | RegExp): Promise<void> {
 }
 
 export function searchNamed(name: string): HTMLInputElement {
-	return screen.getByRole("textbox", { name });
+	return screen.getByRole("combobox", { name });
 }
 
 export async function searchFor(name: string, text: string): Promise<void> {
