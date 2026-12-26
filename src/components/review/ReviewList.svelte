@@ -118,7 +118,7 @@ function deletePrompt(review: Review): string {
 				aria-current={isShown ? "true" : undefined}
 			>
 				<span
-					class="min-w-0 font-medium text-text-strong line-clamp-2 whitespace-normal text-pretty"
+					class="min-w-0 font-medium text-text-strong line-clamp-2 whitespace-normal wrap-anywhere text-pretty"
 					><ReviewTitle title={reviewTitle(review)} /></span
 				>
 				{#snippet detail()}
@@ -164,7 +164,7 @@ function deletePrompt(review: Review): string {
 				aria-label="Delete {reviewTitle(review)}?"
 				class="col-span-full mx-2 mb-2 flex flex-col gap-2 rounded border border-danger-border bg-danger-bg p-2 text-small leading-normal text-text"
 			>
-				<p>
+				<p class="wrap-anywhere">
 					Delete
 					<b class="font-semibold text-text-strong">{reviewTitle(review)}</b
 					><span>{deletePrompt(review)}</span>

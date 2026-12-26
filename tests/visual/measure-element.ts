@@ -101,3 +101,26 @@ export function overrunOf(item: Locator): Promise<number> {
 		);
 	});
 }
+
+/** Each item by name, with whether all of it can be seen and pressed. */
+export function wholenessOf(items: Locator) {
+	return items.evaluateAll((elements) =>
+		elements.map((element) => {
+			const { left, right, top, bottom } = element.getBoundingClientRect();
+			const across = (left + right) / 2;
+			const down = (top + bottom) / 2;
+			const edges = [
+				[left + 2, down],
+				[right - 2, down],
+				[across, top + 2],
+				[across, bottom - 2],
+			];
+			return {
+				name: element.ariaLabel ?? element.textContent?.trim(),
+				whole: edges.every(([x, y]) =>
+					element.contains(document.elementFromPoint(x, y)),
+				),
+			};
+		}),
+	);
+}

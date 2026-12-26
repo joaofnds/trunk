@@ -2,6 +2,7 @@ import type { Locator, Page } from "playwright";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { fileOf } from "../app/histories/file-of.js";
 import { byTooltip } from "./by-tooltip.js";
+import { wholenessOf } from "./measure-element.js";
 import type { Scene } from "./scene.js";
 
 const NARROWEST_WINDOW = 720;
@@ -64,25 +65,8 @@ class DiffToolbarDriver {
 		this.fileName = toolbar.getByTestId("path-leaf");
 	}
 
-	/** Every button by name, with whether all of it can be seen and pressed. */
 	buttons() {
-		return this.toolbar.getByRole("button").evaluateAll((buttons) =>
-			buttons.map((button) => {
-				const { left, right, top, bottom } = button.getBoundingClientRect();
-				const corners = [
-					[left + 2, top + 2],
-					[right - 2, top + 2],
-					[left + 2, bottom - 2],
-					[right - 2, bottom - 2],
-				];
-				return {
-					name: button.ariaLabel,
-					whole: corners.every(([x, y]) =>
-						button.contains(document.elementFromPoint(x, y)),
-					),
-				};
-			}),
-		);
+		return wholenessOf(this.toolbar.getByRole("button"));
 	}
 }
 
