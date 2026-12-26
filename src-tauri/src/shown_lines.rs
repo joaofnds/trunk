@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::git_path::{GitPath, display_git_path};
 use trunk_git::line_origin::{LineOrigin, OriginOptions, Refusal, Version, line_origins};
 use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;
@@ -9,7 +10,7 @@ use trunk_git::shown_file::{ShownFile, version_of};
 #[derive(Debug, Clone)]
 pub(crate) struct ShownLines {
     pub shown: ShownFile,
-    pub path: String,
+    pub path: GitPath,
     pub lines: LineSpan,
     /// The id of the version the view drew, when the view knows it. A different
     /// version on disk now would name lines the view does not show.
@@ -39,7 +40,7 @@ impl ShownLines {
     }
 
     pub(crate) fn version(&self, dir: &Path) -> Result<Result<Version, Refusal>, TrunkError> {
-        refuse_git_dir(self.path.as_bytes())?;
+        refuse_git_dir(&self.path)?;
         let repo = git2::Repository::open(dir)?;
         let version = match version_of(&repo, self.shown, &self.path)? {
             Ok(version) => version,
@@ -58,7 +59,10 @@ impl ShownLines {
         if redrawn || self.lines.last() > version.line_count() {
             return Err(TrunkError::new(
                 Code::VersionChanged,
-                format!("{} changed since the view drew it.", self.path),
+                format!(
+                    "{} changed since the view drew it.",
+                    display_git_path(self.path.as_bytes()).0
+                ),
             ));
         }
 
@@ -66,8 +70,9 @@ impl ShownLines {
     }
 }
 
-pub(crate) fn refuse_git_dir(path: &[u8]) -> Result<(), TrunkError> {
+pub(crate) fn refuse_git_dir(path: &GitPath) -> Result<(), TrunkError> {
     if path
+        .as_bytes()
         .split(|byte| matches!(byte, b'/' | b'\\'))
         .any(|part| part.eq_ignore_ascii_case(b".git"))
     {
@@ -75,7 +80,7 @@ pub(crate) fn refuse_git_dir(path: &[u8]) -> Result<(), TrunkError> {
             Code::InvalidPath,
             format!(
                 "{} is inside Git's own directory.",
-                trunk_git::git_path::display_git_path(path).0
+                display_git_path(path.as_bytes()).0
             ),
         ));
     }

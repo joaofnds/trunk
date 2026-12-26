@@ -12,7 +12,7 @@ fn record(commit: &str, patch: &str) -> String {
 
 fn changes_in(records: &str) -> Result<Vec<LineChange>, TrunkError> {
     let log = LineLog {
-        path: b"retry.ts",
+        path: &"retry.ts".into(),
         records: records.as_bytes(),
     };
 

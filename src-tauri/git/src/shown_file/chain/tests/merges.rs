@@ -107,7 +107,9 @@ fn reads_each_merge_head_once() {
     )
     .unwrap();
 
-    let version = version_of(&repo, ShownFile::Index, "f").unwrap().unwrap();
+    let version = version_of(&repo, ShownFile::Index, &"f".into())
+        .unwrap()
+        .unwrap();
 
     let Version::Uncommitted(staged) = version else {
         panic!("the index is an uncommitted version");

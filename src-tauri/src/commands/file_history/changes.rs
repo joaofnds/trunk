@@ -21,7 +21,7 @@ pub(crate) async fn file_history(
 ) -> Result<FileHistory, TrunkError> {
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
     let query = FileHistoryQuery {
-        start: HistoryStart::new(commit, file_path.as_ref()),
+        start: HistoryStart::new(commit, file_path),
         page: Page { skip, limit: PAGE },
     };
 

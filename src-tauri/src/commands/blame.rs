@@ -1,7 +1,7 @@
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::git_path::GitPath;
-use trunk_git::line_origin::{OriginOptions, Refusal};
+use trunk_git::line_origin::OriginOptions;
 use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;
 use trunk_git::rev_spec::RevSpec;
@@ -31,12 +31,6 @@ pub(crate) async fn line_credits<R: Runtime>(
     remembered: State<'_, RememberedBlames>,
     app: AppHandle<R>,
 ) -> Result<LineCredits, TrunkError> {
-    let Some(file_path) = file_path.as_text().map(str::to_owned) else {
-        return Ok(LineCredits::Refused {
-            reason: Refusal::PathNotUtf8,
-        });
-    };
-
     let side = Side::try_from(side)?;
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
 

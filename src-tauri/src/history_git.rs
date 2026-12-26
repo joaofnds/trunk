@@ -103,7 +103,7 @@ impl HistoryGit {
         let lookup = || -> Result<bool, TrunkError> {
             let repo = git2::Repository::open(&self.dir)?;
             let tree = repo.find_commit(self.start.commit.oid())?.tree()?;
-            let path = trunk_git::git_path::git_path(&self.start.path)?;
+            let path = self.start.path.as_path()?;
             let Some(entry) = trunk_git::tree_entry::at(&tree, path)? else {
                 return Ok(false);
             };

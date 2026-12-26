@@ -12,7 +12,7 @@ use trunk_git::test_repo::{
 fn query(shown: ShownFile, path: &str, lines: RangeInclusive<u32>) -> ShownLines {
     ShownLines {
         shown,
-        path: path.to_owned(),
+        path: path.into(),
         lines: lines.try_into().unwrap(),
         shown_id: None,
         origin: OriginOptions {

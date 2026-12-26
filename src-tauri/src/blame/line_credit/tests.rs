@@ -9,7 +9,7 @@ fn query(shown: ShownFile, path: &str, lines: RangeInclusive<u32>) -> CreditQuer
     CreditQuery {
         shown: ShownLines {
             shown,
-            path: path.to_owned(),
+            path: path.into(),
             lines: lines.try_into().unwrap(),
             shown_id: None,
             origin: OriginOptions {

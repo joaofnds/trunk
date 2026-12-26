@@ -8,6 +8,7 @@ pub(crate) mod under_index;
 use git2::{Oid, Repository};
 
 use crate::error::TrunkError;
+use crate::git_path::GitPath;
 use crate::line_origin::{MAX_LINES, MAX_TEXT_BYTES, Refusal, Version, line_count};
 use binary::is_binary_in_the_views;
 use chain::{Chains, Stop};
@@ -22,14 +23,20 @@ pub enum ShownFile {
     Snapshot(Oid),
 }
 
+/// Refuses a path that is not UTF-8, whose lines Trunk does not follow.
+///
 /// # Errors
 ///
 /// When the side has no file at `path`, or libgit2 or the file system fails.
 pub fn version_of(
     repo: &Repository,
     shown: ShownFile,
-    path: &str,
+    path: &GitPath,
 ) -> Result<Result<Version, Refusal>, TrunkError> {
+    let Some(path) = path.as_text() else {
+        return Ok(Err(Refusal::PathNotUtf8));
+    };
+
     version_within(
         repo,
         shown,

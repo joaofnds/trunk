@@ -6,6 +6,7 @@ use ts_rs::TS;
 
 use serde::Serialize;
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 use trunk_git::history_start::HistoryStart;
 use trunk_git::line_span::LineSpan;
 
@@ -28,7 +29,7 @@ pub(crate) async fn line_history(
     dir: &Path,
     query: &LineHistoryQuery,
 ) -> Result<LineHistory, TrunkError> {
-    let path = trunk_git::git_path::git_path(&query.start.path)?;
+    let path = query.start.path.as_path()?;
     let history_git = HistoryGit::reading(dir, &query.start).await?;
     let mut git = history_git.command();
     // The user's config can print a signature into the log, drop the a/ and b/ from
@@ -83,7 +84,7 @@ pub(crate) struct FollowedLines {
 }
 
 struct LineLog<'a> {
-    path: &'a [u8],
+    path: &'a GitPath,
     records: &'a [u8],
 }
 
@@ -93,7 +94,7 @@ impl LineLog<'_> {
     /// under.
     fn changes(&self) -> Result<Vec<LineChange>, TrunkError> {
         let mut changes = Vec::new();
-        let mut carried = self.path.to_vec();
+        let mut carried = self.path.as_bytes().to_vec();
         let mut rest = self.records;
 
         while !rest.is_empty() {

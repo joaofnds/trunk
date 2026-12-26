@@ -4,7 +4,7 @@ use ts_rs::TS;
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::git_path::{display_git_path, git_path};
+use trunk_git::git_path::{GitPath, display_git_path};
 use trunk_git::history_start::HistoryStart;
 use trunk_git::shown_file::starts::{at_head, commits_below, file_history_starts};
 use trunk_git::shown_file::{ShownFile, version_of};
@@ -45,14 +45,14 @@ enum Starts {
 
 /// A path that is not UTF-8 has no line origin, so its candidates are the commits it
 /// sits on.
-pub(crate) fn below(dir: &Path, shown: ShownFile, path: &[u8]) -> Result<Below, TrunkError> {
+pub(crate) fn below(dir: &Path, shown: ShownFile, path: &GitPath) -> Result<Below, TrunkError> {
     refuse_git_dir(path)?;
     let repo = git2::Repository::open(dir)?;
 
-    let found = match std::str::from_utf8(path).map(|path| version_of(&repo, shown, path)) {
-        Ok(Ok(Ok(version))) => file_history_starts(&version)?,
-        Ok(Err(error)) if error.code != Code::NotFound => return Err(error),
-        _ => Vec::new(),
+    let found = match version_of(&repo, shown, path) {
+        Ok(Ok(version)) => file_history_starts(&version)?,
+        Err(error) if error.code != Code::NotFound => return Err(error),
+        Ok(Err(_)) | Err(_) => Vec::new(),
     };
     let starts = if found.is_empty() {
         Starts::Candidates(commits_below(&repo, shown, path)?)
@@ -134,7 +134,7 @@ async fn touched(
             .args(["log", "-1", "--format=%H"])
             .arg(start.commit.to_string())
             .arg("--")
-            .arg(git_path(&start.path)?);
+            .arg(start.path.as_path()?);
         if !run_log(git, &history_git).await?.trim_ascii().is_empty() {
             kept.push(start);
         }
@@ -144,7 +144,7 @@ async fn touched(
 }
 
 fn file_start(start: HistoryStart, change: Option<CommitId>) -> FileStart {
-    let (path, path_bytes) = display_git_path(&start.path);
+    let (path, path_bytes) = display_git_path(start.path.as_bytes());
 
     FileStart {
         commit: start.commit,

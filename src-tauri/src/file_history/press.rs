@@ -41,7 +41,7 @@ impl From<PressStart> for ShownStart {
     fn from(start: PressStart) -> Self {
         Self {
             commit: start.start.commit,
-            path: display_git_path(&start.start.path).0,
+            path: display_git_path(start.start.path.as_bytes()).0,
             lines: start.lines,
         }
     }

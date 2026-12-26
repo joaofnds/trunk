@@ -60,7 +60,7 @@ fn root_list(dir: &Path) -> Result<Option<PathBuf>, TrunkError> {
 }
 
 pub(crate) async fn blame(dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
-    let path = trunk_git::git_path::git_path(&query.start.path)?;
+    let path = query.start.path.as_path()?;
     let history_git = HistoryGit::reading(dir, &query.start).await?;
 
     let output = run(dir, &history_git, query, path, query.ignore_lists).await?;

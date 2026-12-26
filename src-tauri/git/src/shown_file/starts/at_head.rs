@@ -3,7 +3,7 @@ use git2::{Delta, Oid, Repository};
 use crate::diff::DiffRequestOptions;
 use crate::diff::renames::{Sides, paired_diff};
 use crate::error::TrunkError;
-use crate::git_path::git_path;
+use crate::git_path::GitPath;
 use crate::head;
 use crate::history_start::HistoryStart;
 use crate::tree_entry;
@@ -17,22 +17,22 @@ use crate::tree_entry;
 pub fn at_head(
     repo: &Repository,
     commit: Oid,
-    path: &[u8],
+    path: &GitPath,
 ) -> Result<Option<HistoryStart>, TrunkError> {
     let Some(head) = head::commit(repo)?.filter(|head| head.id() != commit) else {
         return Ok(None);
     };
 
     let tree = head.tree()?;
-    let path = if tree_entry::at(&tree, git_path(path)?)?.is_some() {
-        path.to_vec()
+    let path = if tree_entry::at(&tree, path.as_path()?)?.is_some() {
+        path.clone()
     } else {
         let then = repo.find_commit(commit)?.tree()?;
         let sides = Sides::Trees {
             old: Some(&then),
             new: Some(&tree),
         };
-        renamed(repo, sides, path)?.unwrap_or_else(|| path.to_vec())
+        renamed(repo, sides, path)?.unwrap_or_else(|| path.clone())
     };
 
     Ok(Some(HistoryStart::new(head.id(), path)))
@@ -41,13 +41,13 @@ pub fn at_head(
 fn renamed(
     repo: &Repository,
     sides: Sides<'_>,
-    path: &[u8],
-) -> Result<Option<Vec<u8>>, TrunkError> {
+    path: &GitPath,
+) -> Result<Option<GitPath>, TrunkError> {
     let diff = paired_diff(repo, sides, &DiffRequestOptions::default())?;
 
     Ok(diff
         .deltas()
         .filter(|delta| delta.status() == Delta::Renamed)
-        .find(|delta| delta.old_file().path_bytes() == Some(path))
-        .and_then(|delta| delta.new_file().path_bytes().map(<[u8]>::to_vec)))
+        .find(|delta| delta.old_file().path_bytes() == Some(path.as_bytes()))
+        .and_then(|delta| delta.new_file().path_bytes().map(GitPath::from)))
 }

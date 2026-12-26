@@ -22,7 +22,7 @@ fn start_listing(commit: Oid, path: &str, change: Oid) -> FileStart {
 }
 
 async fn history_starts(dir: &Path, shown: ShownFile, path: &[u8]) -> Vec<FileStart> {
-    let below = below(dir, shown, path).unwrap();
+    let below = below(dir, shown, &path.into()).unwrap();
     file_starts(dir, below).await.unwrap()
 }
 
@@ -246,7 +246,7 @@ async fn refuses_a_path_inside_gits_own_directory() {
     committed(&repo, "a\n");
 
     assert_eq!(
-        below(dir.path(), ShownFile::Head, b".git/config")
+        below(dir.path(), ShownFile::Head, &".git/config".into())
             .unwrap_err()
             .code,
         Code::InvalidPath

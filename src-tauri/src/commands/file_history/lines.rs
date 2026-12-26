@@ -23,7 +23,7 @@ pub(crate) async fn line_history(
 ) -> Result<LineHistory, TrunkError> {
     let dir = state.snapshot().path_for(&path)?.to_path_buf();
     let query = LineHistoryQuery {
-        start: HistoryStart::new(commit, file_path.as_ref()),
+        start: HistoryStart::new(commit, file_path),
         lines,
         page: Page { skip, limit: PAGE },
     };

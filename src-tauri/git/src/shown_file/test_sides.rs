@@ -20,12 +20,12 @@ pub(crate) const STAGED: LineOrigin = LineOrigin::Written(UncommittedChange::Sta
 pub(crate) const UNTRACKED: LineOrigin = LineOrigin::Written(UncommittedChange::Untracked);
 
 pub(crate) fn origins(repo: &Repository, shown: ShownFile, path: &str) -> Vec<LineOrigin> {
-    let version = version_of(repo, shown, path).unwrap().unwrap();
+    let version = version_of(repo, shown, &path.into()).unwrap().unwrap();
     line_origins(&version, EXACT).unwrap().iter().collect()
 }
 
 pub(crate) fn refusal(repo: &Repository, shown: ShownFile, path: &str) -> Refusal {
-    version_of(repo, shown, path).unwrap().unwrap_err()
+    version_of(repo, shown, &path.into()).unwrap().unwrap_err()
 }
 
 pub(crate) fn held(commit: Oid, path: &str, line: u32) -> LineOrigin {

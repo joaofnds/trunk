@@ -81,12 +81,16 @@ fn edited_bytes_replace_the_cached_current_source() {
 }
 
 fn working_tree_version_id(repo: &git2::Repository, path: &str) -> ObjectId {
-    trunk_git::shown_file::version_of(repo, trunk_git::shown_file::ShownFile::WorkingTree, path)
-        .unwrap()
-        .unwrap()
-        .id()
-        .unwrap()
-        .into()
+    trunk_git::shown_file::version_of(
+        repo,
+        trunk_git::shown_file::ShownFile::WorkingTree,
+        &path.into(),
+    )
+    .unwrap()
+    .unwrap()
+    .id()
+    .unwrap()
+    .into()
 }
 
 #[test]

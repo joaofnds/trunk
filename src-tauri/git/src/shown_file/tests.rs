@@ -1,6 +1,6 @@
 mod drawn_lines;
 
-use super::{Limits, version_within};
+use super::{Limits, version_of, version_within};
 use crate::line_origin::{MAX_LINES, MAX_TEXT_BYTES, Refusal};
 use crate::shown_file::ShownFile;
 use crate::shown_file::test_sides::write;
@@ -84,4 +84,13 @@ fn refuses_a_working_tree_file_over_the_size_cap() {
     let refused = version_within(&repo, ShownFile::WorkingTree, "f", bytes(4)).unwrap();
 
     assert_eq!(refused, Err(Refusal::TooLarge));
+}
+
+#[test]
+fn refuses_a_path_that_is_not_utf8() {
+    let (_dir, repo) = fixture();
+
+    let refused = version_of(&repo, ShownFile::Head, &b"caf\xe9.txt"[..].into()).unwrap();
+
+    assert_eq!(refused, Err(Refusal::PathNotUtf8));
 }

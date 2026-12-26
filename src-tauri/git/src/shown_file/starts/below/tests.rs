@@ -7,7 +7,7 @@ use crate::shown_file::test_sides::{commit_beside_head, merge, signature, write}
 use crate::test_repo::{commit_files, fixture, head_commit, stage_move};
 
 fn below(repo: &Repository, shown: ShownFile, path: &str) -> Vec<HistoryStart> {
-    commits_below(repo, shown, path.as_bytes()).unwrap()
+    commits_below(repo, shown, &path.into()).unwrap()
 }
 
 fn at(commit: Oid, path: &[u8]) -> HistoryStart {

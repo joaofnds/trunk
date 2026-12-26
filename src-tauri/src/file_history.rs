@@ -52,7 +52,7 @@ struct NewestChanges<'a> {
 
 impl NewestChanges<'_> {
     async fn read(&self, dir: &Path) -> Result<Vec<FileChange>, TrunkError> {
-        let path = trunk_git::git_path::git_path(&self.start.path)?;
+        let path = self.start.path.as_path()?;
         let history_git = HistoryGit::reading(dir, self.start).await?;
         let mut git = history_git.command();
         // A signature printed into the log, or a first commit shown without its change,

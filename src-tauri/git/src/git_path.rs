@@ -17,6 +17,13 @@ impl GitPath {
         &self.0
     }
 
+    /// # Errors
+    ///
+    /// Returns `invalid_path` where [`git_path`] does.
+    pub fn as_path(&self) -> Result<&Path, TrunkError> {
+        git_path(&self.0)
+    }
+
     #[must_use]
     pub fn as_text(&self) -> Option<&str> {
         std::str::from_utf8(&self.0).ok()

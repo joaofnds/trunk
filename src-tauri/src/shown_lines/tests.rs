@@ -13,7 +13,7 @@ fn two_lines() -> TempDir {
 fn lines(lines: RangeInclusive<u32>) -> ShownLines {
     ShownLines {
         shown: ShownFile::WorkingTree,
-        path: "a.txt".to_owned(),
+        path: "a.txt".into(),
         lines: lines.try_into().unwrap(),
         shown_id: None,
         origin: OriginOptions {
@@ -35,7 +35,7 @@ fn refusal(shown: &ShownLines, dir: &TempDir) -> Code {
 #[test]
 fn a_path_inside_gits_own_directory_is_refused() {
     let shown = ShownLines {
-        path: ".git/config".to_owned(),
+        path: ".git/config".into(),
         ..lines(1..=1)
     };
 

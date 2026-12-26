@@ -95,7 +95,7 @@ fn writes_exactly_the_lines_each_view_draws_as_added() {
                     ignore_whitespace,
                     show_full_file: false,
                 };
-                let shown = version_of(&repo, ShownFile::WorkingTree, "f")
+                let shown = version_of(&repo, ShownFile::WorkingTree, &"f".into())
                     .unwrap()
                     .unwrap();
                 let found = line_origins(&shown, options).unwrap();
@@ -106,7 +106,9 @@ fn writes_exactly_the_lines_each_view_draws_as_added() {
                     "unstaged, case {case}, {view:?}: {head:?} / {staged:?} / {working:?}"
                 );
 
-                let shown = version_of(&repo, ShownFile::Index, "f").unwrap().unwrap();
+                let shown = version_of(&repo, ShownFile::Index, &"f".into())
+                    .unwrap()
+                    .unwrap();
                 let found = line_origins(&shown, options).unwrap();
                 let drawn = added_lines(&staged_diff(&repo, &view).unwrap(), "f");
                 assert_eq!(

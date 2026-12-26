@@ -27,7 +27,7 @@ pub(crate) async fn file_history_starts<R: Runtime>(
         let shown = shown_of(&activity, &path, &dir, side, &app).await?;
         let below = {
             let dir = dir.clone();
-            blocking(&activity, move || below(&dir, shown, file_path.as_ref())).await?
+            blocking(&activity, move || below(&dir, shown, &file_path)).await?
         };
         file_starts(&dir, below).await
     };
