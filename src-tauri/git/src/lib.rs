@@ -1,3 +1,4 @@
+pub mod app_image;
 pub mod blob_reader;
 pub mod branch;
 pub mod branch_name;

@@ -1,6 +1,7 @@
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 
 use tauri::utils::config::BundleType;
+use trunk_git::app_image;
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 use trunk_update_release::Target;
@@ -27,13 +28,20 @@ pub(super) fn target(environment: &Environment) -> Option<Target> {
         Target::MacAppleSilicon | Target::MacIntel => mac_bundle(&executable).is_some(),
         Target::WindowsSetup | Target::WindowsMsi => windows_local_executable(&executable),
         Target::LinuxAppImage => {
-            let image = environment.path("APPIMAGE")?.canonicalize().ok()?;
+            let image = app_image(environment, &executable)?;
 
-            image.is_file() && !blocked_path(&image)
+            !blocked_path(&image)
         }
     };
 
     replaceable.then_some(target)
+}
+
+/// The updater replaces the file `APPIMAGE` names, whichever program it belongs to.
+fn app_image(environment: &Environment, executable: &Path) -> Option<PathBuf> {
+    app_image::file_of(executable, environment)?
+        .canonicalize()
+        .ok()
 }
 
 struct Build {

@@ -66,6 +66,21 @@ fn a_managed_linux_executable_is_ineligible() {
     assert!(blocked_path(Path::new("/nix/store/package/bin/trunk")));
 }
 
+#[test]
+fn an_app_image_of_another_program_is_never_the_one_to_replace() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let terminal = dir.path().join("Terminal.AppImage");
+    std::fs::write(&terminal, "").unwrap();
+    let environment = Environment::from_iter([
+        ("APPIMAGE", terminal.as_os_str()),
+        ("APPDIR", "/tmp/.mount_TerminalABC".as_ref()),
+    ]);
+
+    let replaced = app_image(&environment, Path::new("/opt/trunk/usr/bin/trunk"));
+
+    assert_eq!(replaced, None);
+}
+
 mod the_target_of {
     use super::*;
 
