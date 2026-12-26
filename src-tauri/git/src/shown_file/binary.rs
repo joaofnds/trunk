@@ -2,9 +2,9 @@ use std::path::Path;
 
 use git2::{AttrCheckFlags, AttrValue, Repository};
 
-use crate::blob_reader::is_binary;
 use crate::error::TrunkError;
 use crate::line_origin::Version;
+use crate::working_tree_file::is_binary;
 
 /// Binary by the rule the diff views follow, decided once for every version in the
 /// chain: a set `diff` attribute forces text, an unset one (`-diff`, `binary`) forces

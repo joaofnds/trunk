@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 
 use git2::FileMode;
-use trunk_git::blob_reader::{self, ResolutionFile};
 use trunk_git::conflicted_file;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::index_change::change_index;
+use trunk_git::working_tree_file::{self, ResolutionFile};
 use trunk_git::{file_mode, staging};
 use ts_rs::TS;
 
@@ -176,7 +176,7 @@ impl Resolution {
 
     fn holds_conflict(&self, marker_size: usize) -> bool {
         self.is_regular_file()
-            && !blob_reader::is_binary(&self.bytes)
+            && !working_tree_file::is_binary(&self.bytes)
             && conflicted_file::holds_conflict(&String::from_utf8_lossy(&self.bytes), marker_size)
     }
 }

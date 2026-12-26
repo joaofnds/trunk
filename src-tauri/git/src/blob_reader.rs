@@ -1,22 +1,8 @@
-mod resolution_file;
-mod without_links;
-mod working_tree_edit;
-mod working_tree_file;
-
 use crate::error::{Code, TrunkError};
 use crate::head;
 use crate::rev_spec::RevSpec;
 use crate::tree_entry;
 use std::path::Path;
-
-pub use resolution_file::ResolutionFile;
-pub(crate) use without_links::{BoundedRead, read_working_tree_bytes_without_links};
-pub use without_links::{
-    read_tracked_working_tree_file, read_working_tree_file_without_links, working_tree_diff_source,
-};
-pub use working_tree_edit::WorkingTreeEdit;
-pub use working_tree_file::WorkingTreeFile;
-pub use working_tree_file::{is_binary, merge_text};
 
 /// Read a file's raw bytes at `rev`.
 ///
@@ -114,6 +100,3 @@ pub mod test_repo;
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(all(test, unix))]
-mod no_link_tests;

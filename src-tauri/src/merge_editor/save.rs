@@ -1,8 +1,8 @@
 use std::path::Path;
 
-use trunk_git::blob_reader::WorkingTreeEdit;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::index_change::change_index;
+use trunk_git::working_tree_file::WorkingTreeEdit;
 use trunk_git::{file_mode, staging};
 
 use super::conflict::{MergeAttributes, check_text_sides, merge_revision};

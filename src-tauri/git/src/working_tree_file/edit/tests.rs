@@ -1,4 +1,5 @@
-use crate::blob_reader::{WorkingTreeEdit, test_repo};
+use super::WorkingTreeEdit;
+use crate::blob_reader::test_repo;
 use crate::error::Code;
 
 #[test]

@@ -1,8 +1,8 @@
-use trunk_git::blob_reader::WorkingTreeFile;
 use trunk_git::conflicted_file::{self, ShownConflict};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::file_mode;
 use trunk_git::object_id::ObjectId;
+use trunk_git::working_tree_file::WorkingTreeFile;
 use ts_rs::TS;
 
 use super::conflict::{conflict_entry, conflict_marker_size, read_working_file};

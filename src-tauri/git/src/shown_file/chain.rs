@@ -4,7 +4,6 @@ use git2::{Delta, ObjectType, Oid, Repository};
 
 use super::ShownFile;
 use super::under_index::{commits_under_index, index_over};
-use crate::blob_reader::{BoundedRead, read_working_tree_bytes_without_links};
 use crate::diff::{DiffRequestOptions, commit_diff};
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
@@ -13,6 +12,7 @@ use crate::history_start::HistoryStart;
 use crate::line_origin::{Refusal, StartVersion, UncommittedChange, UncommittedVersion, Version};
 use crate::tree_entry;
 use crate::working_text::cleaned;
+use crate::working_tree_file::{BoundedRead, read_working_tree_bytes_without_links};
 
 pub(super) enum Stop {
     Refused(Refusal),

@@ -2,8 +2,8 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 use tempfile::TempDir;
-use trunk_git::blob_reader::read_tracked_working_tree_file;
 use trunk_git::error::Code;
+use trunk_git::working_tree_file::read_tracked_working_tree_file;
 
 fn repo_with_tracked_file(path: &str) -> (TempDir, git2::Repository) {
     let directory = TempDir::new().unwrap();

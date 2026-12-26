@@ -74,5 +74,6 @@ pub mod tree_entry;
 pub mod undo;
 pub mod working_text;
 pub mod working_tree_diff;
+pub mod working_tree_file;
 pub mod worktree;
 pub mod write_gate;

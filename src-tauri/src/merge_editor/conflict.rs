@@ -1,9 +1,9 @@
 use std::path::Path;
 
-use trunk_git::blob_reader::{self, WorkingTreeFile};
 use trunk_git::conflicted_file;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::file_mode;
+use trunk_git::working_tree_file::{self, WorkingTreeFile};
 
 /// The file's conflict entry, or `not_conflicted` when the index holds none for
 /// it. Both the read and the write path ask this first: the editor outlives the
@@ -77,7 +77,7 @@ pub(super) fn sides_with_text<'a>(
 }
 
 pub(super) fn text_side<'a>(blob: &'a git2::Blob<'_>, path: &str) -> Result<&'a str, TrunkError> {
-    blob_reader::merge_text(blob.content()).ok_or_else(|| binary_conflict(path))
+    working_tree_file::merge_text(blob.content()).ok_or_else(|| binary_conflict(path))
 }
 
 /// # Errors
@@ -120,7 +120,7 @@ pub(super) fn read_working_file(
     repo: &git2::Repository,
     file_path: &str,
 ) -> Result<WorkingTreeFile, TrunkError> {
-    blob_reader::read_working_tree_file_without_links(repo, file_path).map_err(|error| {
+    working_tree_file::read_working_tree_file_without_links(repo, file_path).map_err(|error| {
         if error.code == Code::NotFound {
             TrunkError::new(
                 Code::MissingFile,

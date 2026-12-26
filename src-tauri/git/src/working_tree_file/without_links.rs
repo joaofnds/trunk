@@ -1,4 +1,4 @@
-use super::working_tree_file::WorkingTreeFile;
+use super::WorkingTreeFile;
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
 #[cfg(unix)]
@@ -11,9 +11,9 @@ use std::path::Path;
 
 /// Read a regular working-tree file without following links below the workdir.
 ///
-/// Unlike `read_working_tree_file`, this operation is for current-file pins,
-/// where following an in-repository link could expose ignored or Git-internal
-/// content. It opens each component relative to a directory handle and reads
+/// Unlike [`read_file_at`](crate::blob_reader::read_file_at), this operation is for
+/// current-file pins, where following an in-repository link could expose ignored or
+/// Git-internal content. It opens each component relative to a directory handle and reads
 /// from the final admitted handle, so a rename cannot swap the checked object.
 ///
 /// # Errors
@@ -241,3 +241,6 @@ fn not_found(file_path: &str) -> TrunkError {
 pub(super) fn io_error(file_path: &str, error: io::Error) -> TrunkError {
     TrunkError::new(Code::IoError, format!("{file_path}: {error}"))
 }
+
+#[cfg(all(test, unix))]
+mod tests;

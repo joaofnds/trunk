@@ -1,5 +1,5 @@
-use trunk_git::blob_reader;
 use trunk_git::diff::Hunk;
+use trunk_git::working_tree_file;
 
 use super::delta::DiffSource;
 use crate::syntax;
@@ -73,7 +73,7 @@ fn unstaged_source(
         return Some(bytes);
     }
 
-    blob_reader::working_tree_diff_source(repo, file.path()?.to_str()?, file.id())
+    working_tree_file::working_tree_diff_source(repo, file.path()?.to_str()?, file.id())
 }
 
 fn blob_content(repo: &git2::Repository, oid: git2::Oid) -> Option<Vec<u8>> {

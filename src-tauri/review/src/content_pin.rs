@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
-use trunk_git::blob_reader::{
+use trunk_git::error::{Code, TrunkError};
+use trunk_git::working_tree_file::{
     WorkingTreeFile, read_tracked_working_tree_file, read_working_tree_file_without_links,
 };
-use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 /// No commit oid: a comment on a current file writes nothing into the repository, so it
