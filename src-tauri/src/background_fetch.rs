@@ -14,7 +14,7 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::fetch::FetchPreflight;
 use trunk_git::remote_name::RemoteName;
 
-use clock::Clock;
+use clock::{Clock, Moment};
 use freshness::{Check, Freshness, FreshnessKey};
 use remote_checks::{Halt, RemoteChecks};
 pub use report::FetchReport;
@@ -25,7 +25,7 @@ use crate::remote_ops::{RemoteReservation, RemoteTarget};
 use crate::repo_path::RepoPath;
 use crate::state::{PublishedGraphs, RefVisibilityState, RepoSession, RepoState, RunningOp};
 
-const DEFAULT_FETCH_INTERVAL_MS: u64 = 60_000;
+const DEFAULT_FETCH_INTERVAL: Duration = Duration::from_secs(60);
 const DEADLINE: Duration = Duration::from_secs(60);
 
 pub struct BackgroundFetch {
@@ -56,7 +56,7 @@ impl BackgroundFetch {
     /// Panics when the clock lock is poisoned.
     #[cfg(any(test, feature = "test-util"))]
     pub fn set_time_ms(&self, now: u64) {
-        self.clock.fix(now);
+        self.clock.fix(Moment::from_ms(now));
     }
 
     pub(crate) fn forget(&self, path: &RepoPath) {
@@ -83,7 +83,7 @@ impl BackgroundFetch {
             .unwrap()
             .iter()
             .filter(|(key, _)| key.repo_session() == session)
-            .map(|(key, value)| value.response(&key.remote, value.outcome))
+            .map(|(key, value)| value.response(&key.remote, value.outcome()))
             .collect::<Vec<_>>();
         remotes.sort_by(|left, right| left.remote.cmp(&right.remote));
         FetchReport::of(remotes)
@@ -110,10 +110,9 @@ impl BackgroundFetch {
         remote: &RemoteName,
         check: Check,
     ) -> Result<RemoteOutcome, Halt> {
-        let outcome = check.outcome;
         self.with_freshness(cache, session, remote, |freshness, now| {
             freshness.record(now, check);
-            freshness.response(remote, outcome)
+            freshness.response(remote, freshness.outcome())
         })
         .ok_or(Halt::SessionClosed)
     }
@@ -125,7 +124,7 @@ impl BackgroundFetch {
         cache: &PublishedGraphs,
         session: RepoSession<'_>,
         remote: &RemoteName,
-        act: impl FnOnce(&mut Freshness, u64) -> T,
+        act: impl FnOnce(&mut Freshness, Moment) -> T,
     ) -> Option<T> {
         let mut records = self.freshness.lock().unwrap();
         if !cache.is_open(session) {
@@ -197,7 +196,7 @@ pub(crate) async fn fetch<R: Runtime>(
         session,
         reservation: &reservation,
         location,
-        interval: interval_ms.max(1),
+        interval: Duration::from_millis(interval_ms.max(1)),
         outcomes: Vec::new(),
     };
     let halted = checks.run(&preflight.remotes).await;

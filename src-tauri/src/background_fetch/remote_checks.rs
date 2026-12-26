@@ -1,12 +1,13 @@
 use std::path::PathBuf;
+use std::time::Duration;
 
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::fetch::RemoteToCheck;
 use trunk_git::remote_name::RemoteName;
 
 use super::BackgroundFetch;
-use super::freshness::Check;
-use super::report::{Outcome, RemoteOutcome};
+use super::freshness::{Check, Fetched};
+use super::report::RemoteOutcome;
 use crate::activity::Activity;
 use crate::ref_state::RefState;
 use crate::remote_ops::RemoteReservation;
@@ -48,7 +49,7 @@ pub(super) struct RemoteChecks<'a> {
     pub(super) session: RepoSession<'a>,
     pub(super) reservation: &'a RemoteReservation<'a>,
     pub(super) location: PathBuf,
-    pub(super) interval: u64,
+    pub(super) interval: Duration,
     pub(super) outcomes: Vec<RemoteOutcome>,
 }
 
@@ -72,18 +73,19 @@ impl RemoteChecks<'_> {
             Ok(before) => before,
             Err(error) => {
                 let code = error.code;
-                self.record(name, Outcome::Failed, Some(error))?;
+                self.record(name, Err(error))?;
                 return Err(Halt::RefsUnreadable { code });
             }
         };
-        let fetched = self.fetch(remote).await;
+        let answered = self.fetch(remote).await;
         let changed = self.refs().await.is_ok_and(|after| after != before);
+        let found = if changed {
+            Fetched::Changed
+        } else {
+            Fetched::Unchanged
+        };
 
-        match fetched {
-            Ok(()) if changed => self.record(name, Outcome::Changed, None)?,
-            Ok(()) => self.record(name, Outcome::Unchanged, None)?,
-            Err(error) => self.record(name, failure_outcome(&error), Some(error))?,
-        }
+        self.record(name, answered.map(|()| found))?;
         if self.reservation.cancelled() {
             return Err(Halt::Cancelled);
         }
@@ -122,13 +124,11 @@ impl RemoteChecks<'_> {
     fn record(
         &mut self,
         remote: &RemoteName,
-        outcome: Outcome,
-        failure: Option<TrunkError>,
+        result: Result<Fetched, TrunkError>,
     ) -> Result<(), Halt> {
         let check = Check {
             interval: self.interval,
-            outcome,
-            failure,
+            result,
         };
         let recorded = self
             .service
@@ -136,13 +136,5 @@ impl RemoteChecks<'_> {
         self.outcomes.push(recorded);
 
         Ok(())
-    }
-}
-
-const fn failure_outcome(error: &TrunkError) -> Outcome {
-    match error.code {
-        Code::Cancelled => Outcome::Cancelled,
-        Code::TimedOut => Outcome::TimedOut,
-        _ => Outcome::Failed,
     }
 }

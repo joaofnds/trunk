@@ -1,32 +1,41 @@
 use std::hash::BuildHasher;
+use std::time::Duration;
 
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
 use trunk_git::remote_name::RemoteName;
 
-use super::DEFAULT_FETCH_INTERVAL_MS;
+use super::DEFAULT_FETCH_INTERVAL;
+use super::clock::{Moment, whole_ms};
 use super::report::{Outcome, RemoteOutcome};
 use crate::repo_path::RepoPath;
 use crate::state::{RepoSession, SessionId};
 
-pub(super) const MAX_BACKOFF_MS: u64 = 15 * 60_000;
+const MAX_BACKOFF: Duration = Duration::from_mins(15);
 
+/// What the checks of one remote found, and when the next may start.
 #[derive(Default)]
 pub(super) struct Freshness {
-    pub(super) outcome: Outcome,
-    pub(super) interval: u64,
-    pub(super) manual_fresh_until: u64,
-    pub(super) attempt: Option<u64>,
-    pub(super) success: Option<u64>,
-    pub(super) failures: u32,
-    pub(super) retry: u64,
-    pub(super) failure: Option<TrunkError>,
-    pub(super) jitter: std::collections::hash_map::RandomState,
+    last: Option<Attempt>,
+    success: Option<Moment>,
+    failures: u32,
+    retry: Option<Moment>,
+    fresh_until: Option<Moment>,
+    jitter: std::collections::hash_map::RandomState,
+}
+
+struct Attempt {
+    at: Moment,
+    check: Check,
 }
 
 pub(super) struct Check {
-    pub(super) interval: u64,
-    pub(super) outcome: Outcome,
-    pub(super) failure: Option<TrunkError>,
+    pub(super) interval: Duration,
+    pub(super) result: Result<Fetched, TrunkError>,
+}
+
+pub(super) enum Fetched {
+    Changed,
+    Unchanged,
 }
 
 #[derive(Clone, Hash, PartialEq, Eq)]
@@ -46,77 +55,96 @@ impl FreshnessKey {
 }
 
 impl Freshness {
-    pub(super) fn record(
-        &mut self,
-        now: u64,
-        Check {
-            interval,
-            outcome,
-            failure,
-        }: Check,
-    ) {
-        self.outcome = outcome;
-        self.interval = interval;
-        self.manual_fresh_until = 0;
-        self.attempt = Some(now);
-        self.failure = failure;
-        if matches!(outcome, Outcome::Changed | Outcome::Unchanged) {
-            self.success = Some(now);
-            self.failures = 0;
-            self.retry = 0;
-        } else if outcome != Outcome::Cancelled {
-            self.failures = self.failures.saturating_add(1);
-            let factor = 1_u64 << self.failures.min(20);
-            let ceiling = interval
-                .saturating_mul(factor)
-                .min(MAX_BACKOFF_MS.max(interval));
-            self.retry = now.saturating_add(self.retry_delay(ceiling));
+    pub(super) fn record(&mut self, now: Moment, check: Check) {
+        match &check.result {
+            Ok(_) => {
+                self.success = Some(now);
+                self.failures = 0;
+                self.retry = None;
+            }
+            Err(error) if error.code == Code::Cancelled => {}
+            Err(_) => {
+                self.failures = self.failures.saturating_add(1);
+                self.retry = Some(now.after(self.retry_delay(now, check.interval)));
+            }
         }
+
+        self.fresh_until = None;
+        self.last = Some(Attempt { at: now, check });
     }
 
-    pub(super) fn checked_by_user(&mut self, now: u64) {
-        let interval = if self.interval == 0 {
-            DEFAULT_FETCH_INTERVAL_MS
-        } else {
-            self.interval
-        };
+    pub(super) fn checked_by_user(&mut self, now: Moment) {
+        let interval = self
+            .last
+            .as_ref()
+            .map_or(DEFAULT_FETCH_INTERVAL, |last| last.check.interval);
 
         self.record(
             now,
             Check {
                 interval,
-                outcome: Outcome::Unchanged,
-                failure: None,
+                result: Ok(Fetched::Unchanged),
             },
         );
-        self.manual_fresh_until = now.saturating_add(interval);
+        self.fresh_until = Some(now.after(interval));
     }
 
-    fn retry_delay(&self, ceiling: u64) -> u64 {
-        let floor = ceiling.saturating_sub(ceiling / 5).max(self.interval);
-        let spread = ceiling - floor;
-        floor + self.jitter.hash_one((self.attempt, self.failures)) % (spread + 1)
-    }
-
-    pub(super) fn response(&self, remote: &RemoteName, outcome: Outcome) -> RemoteOutcome {
-        RemoteOutcome {
-            remote: remote.clone(),
-            outcome,
-            last_attempt_ms: self.attempt,
-            last_success_ms: self.success,
-            retry_at_ms: (self.retry > 0).then_some(self.retry),
-            error_code: self.failure.as_ref().map(|failure| failure.code),
-            error_message: self.failure.as_ref().map(|failure| failure.message.clone()),
-        }
-    }
-
-    pub(super) const fn deferred(&self, now: u64) -> Option<Outcome> {
-        if self.manual_fresh_until > now {
+    pub(super) fn deferred(&self, now: Moment) -> Option<Outcome> {
+        if self.fresh_until.is_some_and(|until| until > now) {
             Some(Outcome::SkippedFresh)
-        } else if self.retry > now {
+        } else if self.retry.is_some_and(|retry| retry > now) {
             Some(Outcome::SkippedBackoff)
         } else {
             None
+        }
+    }
+
+    /// `Unchanged` for a remote whose first check is still running.
+    pub(super) fn outcome(&self) -> Outcome {
+        self.last
+            .as_ref()
+            .map_or(Outcome::Unchanged, |last| last.check.outcome())
+    }
+
+    pub(super) fn response(&self, remote: &RemoteName, outcome: Outcome) -> RemoteOutcome {
+        let failure = self
+            .last
+            .as_ref()
+            .and_then(|last| last.check.result.as_ref().err());
+
+        RemoteOutcome {
+            remote: remote.clone(),
+            outcome,
+            last_attempt_ms: self.last.as_ref().map(|last| last.at.as_ms()),
+            last_success_ms: self.success.map(Moment::as_ms),
+            retry_at_ms: self.retry.map(Moment::as_ms),
+            error_code: failure.map(|failure| failure.code),
+            error_message: failure.map(|failure| failure.message.clone()),
+        }
+    }
+
+    fn retry_delay(&self, now: Moment, interval: Duration) -> Duration {
+        let ceiling = interval
+            .saturating_mul(1 << self.failures.min(20))
+            .min(MAX_BACKOFF.max(interval));
+        let floor = ceiling.saturating_sub(ceiling / 5).max(interval);
+        let spread = whole_ms(ceiling.saturating_sub(floor));
+        let jitter = self.jitter.hash_one((now, self.failures)) % (spread + 1);
+
+        floor + Duration::from_millis(jitter)
+    }
+}
+
+impl Check {
+    const fn outcome(&self) -> Outcome {
+        match &self.result {
+            Ok(Fetched::Changed) => Outcome::Changed,
+            Ok(Fetched::Unchanged) => Outcome::Unchanged,
+            Err(error) => match error.code {
+                Code::Cancelled => Outcome::Cancelled,
+                Code::TimedOut => Outcome::TimedOut,
+                _ => Outcome::Failed,
+            },
         }
     }
 }

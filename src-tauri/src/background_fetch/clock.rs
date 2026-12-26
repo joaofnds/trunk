@@ -1,10 +1,29 @@
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+/// Milliseconds since the Unix epoch.
+#[derive(Clone, Copy, Debug, Hash, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct Moment(u64);
+
+impl Moment {
+    #[cfg(any(test, feature = "test-util"))]
+    pub(super) const fn from_ms(ms: u64) -> Self {
+        Self(ms)
+    }
+
+    pub(super) const fn as_ms(self) -> u64 {
+        self.0
+    }
+
+    pub(super) fn after(self, wait: Duration) -> Self {
+        Self(self.0.saturating_add(whole_ms(wait)))
+    }
+}
 
 pub(super) struct Clock {
     started: Instant,
-    epoch: u64,
+    epoch: Moment,
     #[cfg(any(test, feature = "test-util"))]
-    fixed: std::sync::Mutex<Option<u64>>,
+    fixed: std::sync::Mutex<Option<Moment>>,
 }
 
 impl Default for Clock {
@@ -12,7 +31,7 @@ impl Default for Clock {
     fn default() -> Self {
         Self {
             started: Instant::now(),
-            epoch: now_ms(),
+            epoch: wall_time(),
             #[cfg(any(test, feature = "test-util"))]
             fixed: std::sync::Mutex::default(),
         }
@@ -21,12 +40,12 @@ impl Default for Clock {
 
 impl Clock {
     #[cfg(any(test, feature = "test-util"))]
-    pub(super) fn fix(&self, now: u64) {
+    pub(super) fn fix(&self, now: Moment) {
         *self.fixed.lock().unwrap() = Some(now);
     }
 
     #[expect(clippy::disallowed_methods, reason = "this is the real clock")]
-    pub(super) fn now(&self) -> u64 {
+    pub(super) fn now(&self) -> Moment {
         #[cfg(any(test, feature = "test-util"))]
         {
             let fixed = *self.fixed.lock().unwrap();
@@ -34,18 +53,19 @@ impl Clock {
                 return now;
             }
         }
-        self.epoch
-            .saturating_add(u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX))
+        self.epoch.after(self.started.elapsed())
     }
 }
 
 #[expect(clippy::disallowed_methods, reason = "this is the real wall clock")]
-fn now_ms() -> u64 {
-    u64::try_from(
+fn wall_time() -> Moment {
+    Moment(whole_ms(
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis(),
-    )
-    .unwrap_or(u64::MAX)
+            .unwrap_or_default(),
+    ))
+}
+
+pub(super) fn whole_ms(length: Duration) -> u64 {
+    u64::try_from(length.as_millis()).unwrap_or(u64::MAX)
 }
