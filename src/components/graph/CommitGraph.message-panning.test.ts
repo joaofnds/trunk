@@ -2,6 +2,7 @@ import { screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { FakeWipRow } from "../../__tests__/helpers/fake-wip-row.svelte.js";
 import {
 	columnsHiding,
 	observeListAt,
@@ -161,7 +162,7 @@ describe("a sideways wheel over Message", () => {
 		const { container } = openGraph({
 			columnVisibility,
 			wipCount: 1,
-			wipMessage: LONG,
+			wip: new FakeWipRow({ summary: LONG }),
 		});
 		await repliesShown();
 		layOutSummaries(container);

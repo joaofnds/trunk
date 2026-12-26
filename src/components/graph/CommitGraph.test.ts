@@ -3,6 +3,8 @@ import type { ComponentProps } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { commentPills } from "../../__tests__/helpers/comment-pills.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
+import { FakeGraphSelection } from "../../__tests__/helpers/fake-graph-selection.svelte.js";
+import { FakeWipRow } from "../../__tests__/helpers/fake-wip-row.svelte.js";
 import { columnsHiding } from "../../__tests__/helpers/graph-columns.js";
 import {
 	MAIN_TIP,
@@ -13,7 +15,6 @@ import {
 	GRAPH_DOTS,
 	GRAPH_LANES,
 } from "../../__tests__/helpers/graph-layers.js";
-import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { openReviewComments } from "../../__tests__/helpers/open-review-comments.js";
@@ -43,23 +44,25 @@ describe("the row of the uncommitted changes", () => {
 	};
 
 	it("shows the summary as it is typed, and lists the same rows", async () => {
-		const { props, pages } = openGraph({ wipCount: 1, wipMessage: "fix" });
+		const wip = new FakeWipRow({ summary: "fix" });
+		const { pages } = openGraph({ wipCount: 1, wip });
 		await screen.findByText("first commit");
 		const { rows } = pages;
 
-		props.wipMessage = "typed since";
+		wip.summary = "typed since";
 
 		expect(await screen.findByText("typed since")).toBeInTheDocument();
 		expect(pages.rows).toBe(rows);
 	});
 
 	it("counts another changed file, and lists the same rows", async () => {
-		const { props, pages } = openGraph({ wipCount: 1, wipStats: ONE_FILE });
+		const wip = new FakeWipRow({ stats: ONE_FILE });
+		const { props, pages } = openGraph({ wipCount: 1, wip });
 		await screen.findByText("first commit");
 		const { rows } = pages;
 
 		props.wipCount = 2;
-		props.wipStats = { ...ONE_FILE, modified: 2 };
+		wip.stats = { ...ONE_FILE, modified: 2 };
 
 		expect(await screen.findByText("M 2")).toBeInTheDocument();
 		expect(pages.rows).toBe(rows);
@@ -160,12 +163,12 @@ describe("the list of commits", () => {
 
 describe("ArrowDown", () => {
 	async function pressOnList(init: KeyboardEventInit, wipCount = 0) {
-		const selected: string[] = [];
-		openGraph({ wipCount, oncommitnavigate: (oid) => selected.push(oid) });
+		const selection = new FakeGraphSelection();
+		openGraph({ wipCount, selection });
 		await screen.findByText("first commit");
 		await fireEvent.keyDown(screen.getByRole("listbox"), init);
 
-		return selected;
+		return selection.asked;
 	}
 
 	it("selects the first commit", async () => {
@@ -232,14 +235,16 @@ describe("the row of uncommitted changes", () => {
 	});
 
 	it("shows as unselected while a commit is", async () => {
-		const row = await uncommittedRow(showingCommit(FIRST.oid));
+		const row = await uncommittedRow({
+			selection: FakeGraphSelection.of(FIRST.oid),
+		});
 
 		expect(row).toHaveAttribute("aria-selected", "false");
 	});
 
 	it("shows as unselected while two commits are compared", async () => {
 		const row = await uncommittedRow({
-			compareOids: new Set([FIRST.oid, SECOND.oid]),
+			selection: FakeGraphSelection.comparing(FIRST.oid, SECOND.oid),
 		});
 
 		expect(row).toHaveAttribute("aria-selected", "false");
@@ -265,7 +270,9 @@ describe("a commit's row", () => {
 	});
 
 	it("shows as selected while its commit is", async () => {
-		const row = await rowOnMain(showingCommit(FIRST.oid));
+		const row = await rowOnMain({
+			selection: FakeGraphSelection.of(FIRST.oid),
+		});
 
 		expect(row).toHaveAttribute("aria-selected", "true");
 	});

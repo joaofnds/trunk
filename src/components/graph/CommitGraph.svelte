@@ -4,10 +4,7 @@ import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import { ColumnPans } from "../../lib/graph/column-pans.svelte.js";
 import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
 import { authorShowsName } from "../../lib/graph/column-widths.js";
-import type {
-	ComparedCommits,
-	RowClick,
-} from "../../lib/graph/compare-select.js";
+import type { RowClick } from "../../lib/graph/compare-select.js";
 import { GraphColumns } from "../../lib/graph/graph-columns.svelte.js";
 import { TABLE_INSET_X } from "../../lib/graph/graph-constants.js";
 import { GraphDiffStats } from "../../lib/graph/graph-diff-stats.svelte.js";
@@ -20,12 +17,13 @@ import {
 	GraphScroller,
 } from "../../lib/graph/graph-scroller.svelte.js";
 import { GraphSearch } from "../../lib/graph/graph-search.svelte.js";
-import type { WipStats } from "../../lib/graph/wip-badges.js";
+import type { GraphSelection } from "../../lib/graph/graph-selection.js";
 import {
 	type GraphRow,
 	indexOfCommit,
 	WipRow,
 } from "../../lib/graph/wip-row.js";
+import type { WipRowView } from "../../lib/graph/wip-row-view.js";
 import { itemAt, lastItem } from "../../lib/item-at.js";
 import { focusInEditable, keyChord } from "../../lib/keyboard.js";
 import type { OpenMessageEditor } from "../../lib/message-editor.js";
@@ -56,22 +54,10 @@ interface Props {
 	pages: GraphPages;
 	remoteState: RemoteState;
 	headBranch: string | null;
-	oncommitselect: (oid: string, click: RowClick) => void;
-	oncomparecommits: (commits: ComparedCommits) => void;
-	oncommitnavigate: (oid: string) => void;
+	selection: GraphSelection;
 	onsearchleave: () => void;
-	snapshotNavigationIntent: () => () => boolean;
-	wipMessage: string;
-	wipStats: WipStats;
-	onWipClick: () => void;
-	onFocusDraftSummary: () => void;
-	draftSummaryFocused: boolean;
+	wip: WipRowView;
 	changes: RepositoryChanges;
-	selectedCommitOid: string | null;
-	/** The commit the user chose last, which runs ahead of `selectedCommitOid`
-	 *  while its details are read. */
-	navigationCommitOid: string | null;
-	compareOids: ReadonlySet<string>;
 	onopenrebaseeditor: (target: RebasePreviewTarget) => void;
 	onopenmessageeditor: OpenMessageEditor;
 	tabActive: boolean;
@@ -86,20 +72,10 @@ let {
 	remoteState,
 	headBranch,
 	onready,
-	oncommitselect,
-	oncomparecommits,
-	oncommitnavigate,
+	selection,
 	onsearchleave,
-	snapshotNavigationIntent,
-	wipMessage,
-	wipStats,
-	onWipClick,
-	onFocusDraftSummary,
-	draftSummaryFocused,
+	wip,
 	changes,
-	selectedCommitOid,
-	navigationCommitOid,
-	compareOids,
 	onopenrebaseeditor,
 	onopenmessageeditor,
 	tabActive,
@@ -109,7 +85,7 @@ let {
 }: Props = $props();
 const scheduler = getScheduler();
 const uncommittedChangesShown = $derived(
-	!navigationCommitOid && compareOids.size === 0,
+	selection.requestedOid === null && selection.compared.size === 0,
 );
 
 const SKELETON_COUNT = 10;
@@ -161,7 +137,7 @@ const pans = new ColumnPans({
 	messageWidth: () => header?.messageWidth() ?? 0,
 	trackRows() {
 		void pages.rows;
-		void wipMessage;
+		void wip.summary;
 		void columns.widths;
 		void rowWidth;
 	},
@@ -185,15 +161,15 @@ const search = new GraphSearch(scheduler, {
 	tabActive: () => tabActive,
 	watchNavigation() {
 		const isUnmoved = scroller.watch();
-		const isParentCurrent = snapshotNavigationIntent();
+		const isParentCurrent = selection.intent();
 
 		return () => isUnmoved() && isParentCurrent();
 	},
 	select(oid, isWanted) {
 		if (!searchLed) onsearchleave();
 		searchLed = true;
-		oncommitnavigate(oid);
-		const isParentCurrent = snapshotNavigationIntent();
+		selection.select(oid);
+		const isParentCurrent = selection.intent();
 
 		void scroller.toCommit(oid, () => isWanted() && isParentCurrent());
 	},
@@ -208,12 +184,12 @@ const menus = new GraphMenus(scheduler, {
 	remoteState: () => remoteState,
 	commits: () => pages.commits,
 	headBranch: () => headBranch,
-	selected: () => selectedCommitOid,
+	selected: () => selection.shownOid,
 	inReview: (oid) => reviewOids.has(oid),
 	activeReviewId: () => reviewComments.activeReviewId,
 	compare(commits) {
 		scroller.claim();
-		oncomparecommits(commits);
+		selection.compareCommits(commits);
 	},
 	messageEditor: () => onopenmessageeditor,
 	rebaseEditor: () => onopenrebaseeditor,
@@ -302,12 +278,12 @@ function handleSearchClose() {
 
 function handleRowSelect(oid: string, click: RowClick) {
 	scroller.claim();
-	oncommitselect(oid, click);
+	selection.click(oid, click);
 }
 
 function handleUncommittedSelect() {
 	scroller.claim();
-	onWipClick();
+	wip.show();
 }
 
 function handleKeydown(e: KeyboardEvent) {
@@ -322,9 +298,9 @@ function handleKeydown(e: KeyboardEvent) {
 	if (rows.length === 0) return;
 
 	const currentIdx =
-		!navigationCommitOid && pages.wipLeads
+		selection.requestedOid === null && pages.wipLeads
 			? 0
-			: indexOfCommit(rows, (commit) => commit.oid === navigationCommitOid);
+			: indexOfCommit(rows, ({ oid }) => oid === selection.requestedOid);
 
 	const nextIdx = graphKeyTarget(chord, {
 		current: currentIdx,
@@ -335,8 +311,8 @@ function handleKeydown(e: KeyboardEvent) {
 
 	const row = itemAt(rows, nextIdx);
 	const isLatest = scroller.claim();
-	if (row instanceof WipRow) onWipClick();
-	else oncommitnavigate(row.oid);
+	if (row instanceof WipRow) wip.show();
+	else selection.select(row.oid);
 
 	void scroller.reveal(nextIdx, isLatest);
 }
@@ -444,10 +420,7 @@ $effect(() => {
 							columnVisibility={columns.visible}
 							diffStat={stats.worktree}
 							commentTally={commentTallies.uncommitted}
-							{wipMessage}
-							{wipStats}
-							{draftSummaryFocused}
-							onfocusdraftsummary={onFocusDraftSummary}
+							{wip}
 							onselect={handleUncommittedSelect}
 							onenter={() => (hoveredRow = index)}
 							onleave={() => (hoveredRow = null)}
@@ -462,8 +435,8 @@ $effect(() => {
 							onleave={() => (hoveredRow = null)}
 							onfocus={keepFocusOnList}
 							columnVisibility={columns.visible}
-							selected={row.oid === navigationCommitOid ||
-								compareOids.has(row.oid)}
+							selected={row.oid === selection.requestedOid ||
+								selection.compared.has(row.oid)}
 							standing={search.standingOf(row.oid)}
 							inSession={reviewOids.has(row.oid)}
 							isPendingBase={menus.rangeBase === row.oid}

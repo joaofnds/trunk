@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { DiffStat } from "../../lib/command-replies.js";
 import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
-import type { WipStats } from "../../lib/graph/wip-badges.js";
+import type { WipRowView } from "../../lib/graph/wip-row-view.js";
 import type { ReviewTally } from "../../lib/review/review-filter.js";
 import CommentBadge from "../CommentBadge.svelte";
 import GraphRowFrame from "./GraphRowFrame.svelte";
@@ -13,10 +13,7 @@ interface Props {
 	columnVisibility: ColumnVisibility;
 	diffStat: DiffStat | undefined;
 	commentTally: ReviewTally;
-	wipMessage: string;
-	wipStats: WipStats;
-	draftSummaryFocused: boolean;
-	onfocusdraftsummary: () => void;
+	wip: WipRowView;
 	onselect: () => void;
 	onenter: () => void;
 	onleave: () => void;
@@ -29,10 +26,7 @@ let {
 	columnVisibility,
 	diffStat,
 	commentTally,
-	wipMessage,
-	wipStats,
-	draftSummaryFocused,
-	onfocusdraftsummary,
+	wip,
 	onselect,
 	onenter,
 	onleave,
@@ -51,13 +45,7 @@ let {
 	{onfocus}
 >
 	{#snippet message()}
-		<UncommittedSummary
-			summary={wipMessage}
-			stats={wipStats}
-			draftFocused={draftSummaryFocused}
-			onedit={onfocusdraftsummary}
-			{onfocus}
-		/>
+		<UncommittedSummary {wip} {onfocus} />
 		<CommentBadge tally={commentTally} />
 	{/snippet}
 </GraphRowFrame>

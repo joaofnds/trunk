@@ -1,9 +1,9 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { FakeGraphSelection } from "../../__tests__/helpers/fake-graph-selection.svelte.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { historyOf, oidAt } from "../../__tests__/helpers/graph-pages.js";
 import { listViewport } from "../../__tests__/helpers/graph-panning.js";
-import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import {
 	layOutWindow,
 	WINDOW_HEIGHT,
@@ -21,7 +21,9 @@ beforeEach(() => {
 
 describe("ArrowDown", () => {
 	it("brings the next commit back into view after the list was scrolled away", async () => {
-		const { container } = openGraph(showingCommit(oidAt(0)));
+		const { container } = openGraph({
+			selection: FakeGraphSelection.of(oidAt(0)),
+		});
 		await screen.findByText("commit 0");
 		await fireEvent.scroll(listViewport(container), {
 			target: { scrollTop: 70 * ROW_HEIGHT },
@@ -46,16 +48,13 @@ describe("the keys that move by more than a commit", () => {
 	])(
 		"move the selection from row $from to row $to on $key",
 		async ({ key, from, to }) => {
-			const visited: string[] = [];
-			openGraph({
-				...showingCommit(oidAt(from)),
-				oncommitnavigate: (oid) => visited.push(oid),
-			});
+			const selection = FakeGraphSelection.of(oidAt(from));
+			openGraph({ selection });
 			await screen.findByText("commit 0");
 
 			await fireEvent.keyDown(screen.getByRole("listbox"), { key });
 
-			expect(visited).toEqual([oidAt(to)]);
+			expect(selection.asked).toEqual([oidAt(to)]);
 		},
 	);
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { pathKey } from "../../lib/files/file-status.js";
 import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
+import type { WipRowView } from "../../lib/graph/wip-row-view.js";
 import { inertWhile } from "../../lib/inert-while.js";
 import type { MergePicksStore } from "../../lib/merge/merge-picks.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
@@ -42,7 +43,21 @@ const {
 const { repoPath, diffPreferences, contentMode, oncontentmodechange } =
 	$derived(diffContext);
 const { center, changes, files, review, reviewJumps } = $derived(workspace);
-const { commit, diffs, navigation } = $derived(files);
+const { diffs, navigation } = $derived(files);
+
+const wip: WipRowView = {
+	get summary() {
+		return workspace.drafts.form.draft.subject.trim();
+	},
+	get summaryFocused() {
+		return workspace.drafts.form.draftSummaryFocused;
+	},
+	get stats() {
+		return workspace.wipStats;
+	},
+	show: () => workspace.showUncommitted(),
+	editSummary: () => void workspace.focusDraftSummary(),
+};
 </script>
 
 <!-- What a view covers stays mounted under it, hidden and inert, so closing the
@@ -105,26 +120,16 @@ const { commit, diffs, navigation } = $derived(files);
 				{repoPath}
 				pages={workspace.graphPages}
 				headBranch={workspace.refs.headBranch}
-				oncommitselect={(oid, click) => navigation.click(oid, click)}
-				oncomparecommits={(commits) => navigation.compareCommits(commits)}
-				oncommitnavigate={(oid) => navigation.select(oid)}
+				selection={navigation}
 				onsearchleave={() => workspace.wayBack.leave()}
-				snapshotNavigationIntent={() => navigation.intent()}
-				wipMessage={workspace.drafts.form.draft.subject.trim()}
-				wipStats={workspace.wipStats}
-				onWipClick={workspace.showUncommitted}
-				onFocusDraftSummary={workspace.focusDraftSummary}
-				draftSummaryFocused={workspace.drafts.form.draftSummaryFocused}
+				{wip}
 				{changes}
-				selectedCommitOid={commit.oid}
-				navigationCommitOid={commit.requestedOid}
 				onopenrebaseeditor={(target) => workspace.rebase.open(target)}
 				onopenmessageeditor={workspace.editMessage}
 				tabActive={tabActive && !center.coversGraph}
 				{columnVisibility}
 				commentTallies={review.tallies}
 				reviewComments={review.comments}
-				compareOids={navigation.compared}
 			/>
 		</div>
 	</div>

@@ -1,19 +1,15 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import type { ComponentProps } from "svelte";
 import { describe, expect, it } from "vitest";
+import { FakeWipRow } from "../../__tests__/helpers/fake-wip-row.svelte.js";
 import { NOTHING_CHANGED } from "../../__tests__/helpers/wip-stats.js";
 import UncommittedSummary from "./UncommittedSummary.svelte";
 
 describe(UncommittedSummary, () => {
-	function show(props: Partial<ComponentProps<typeof UncommittedSummary>>) {
-		render(UncommittedSummary, {
-			summary: "",
-			draftFocused: false,
-			stats: NOTHING_CHANGED,
-			onedit: () => {},
-			onfocus: () => {},
-			...props,
-		});
+	function show(...shown: ConstructorParameters<typeof FakeWipRow>) {
+		const wip = new FakeWipRow(...shown);
+		render(UncommittedSummary, { wip, onfocus: () => {} });
+
+		return wip.asked;
 	}
 
 	function label(): HTMLElement {
@@ -21,12 +17,11 @@ describe(UncommittedSummary, () => {
 	}
 
 	it("asks for the draft's summary when it is clicked", async () => {
-		const asked: string[] = [];
-		show({ onedit: () => asked.push("edit") });
+		const asked = show();
 
 		await fireEvent.click(label());
 
-		expect(asked).toEqual(["edit"]);
+		expect(asked).toEqual(["edit the draft"]);
 	});
 
 	it("draws no box behind its message", () => {
@@ -74,7 +69,7 @@ describe(UncommittedSummary, () => {
 
 	describe("its pencil", () => {
 		it("shows only under the pointer while the draft's field is elsewhere", () => {
-			show({ draftFocused: false });
+			show({ summaryFocused: false });
 
 			expect(screen.getByTestId("wip-edit-mark")).toHaveClass(
 				"invisible",
@@ -83,7 +78,7 @@ describe(UncommittedSummary, () => {
 		});
 
 		it("shows in the accent while the draft's field has the focus", () => {
-			show({ draftFocused: true });
+			show({ summaryFocused: true });
 
 			const pencil = screen.getByTestId("wip-edit-mark");
 			expect(pencil).toHaveClass("text-accent");

@@ -2,6 +2,7 @@ import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
+import { FakeGraphSelection } from "../../__tests__/helpers/fake-graph-selection.svelte.js";
 import { columnWidth } from "../../__tests__/helpers/graph-columns.js";
 import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { GraphHost } from "../../__tests__/helpers/graph-host.js";
@@ -11,7 +12,6 @@ import {
 	oidAt,
 	pageFrom,
 } from "../../__tests__/helpers/graph-pages.js";
-import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 
@@ -144,11 +144,11 @@ describe("a newer graph in the cache", () => {
 	const SELECTED = oidAt(0);
 
 	let scheduler: FakeScheduler;
-	let selections: string[];
+	let selection: FakeGraphSelection;
 
 	beforeEach(() => {
 		scheduler = new FakeScheduler();
-		selections = [];
+		selection = FakeGraphSelection.of(SELECTED);
 		const cached = [
 			commitAt(0, {
 				in_head_chain: true,
@@ -162,13 +162,7 @@ describe("a newer graph in the cache", () => {
 	});
 
 	async function openTwoPages() {
-		const graph = openGraph(
-			{
-				...showingCommit(SELECTED),
-				oncommitnavigate: (oid) => selections.push(oid),
-			},
-			{ scheduler },
-		);
+		const graph = openGraph({ selection }, { scheduler });
 		await screen.findByText("commit 0");
 		await jumpTo(graph.component, oidAt(PAGE));
 		await repliesShown();
@@ -231,7 +225,7 @@ describe("a newer graph in the cache", () => {
 			.closest("[data-testid=commit-row]");
 		expect(graph.pages.commits.length).toBe(2 * PAGE);
 		expect(row).toHaveAttribute("aria-selected", "true");
-		expect(selections).toEqual([]);
+		expect(selection.asked).toEqual([]);
 		expect(host.sent("refresh_commit_graph")).toEqual([]);
 	});
 });

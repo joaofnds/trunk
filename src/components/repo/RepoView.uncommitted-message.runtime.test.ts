@@ -37,6 +37,14 @@ describe("RepoView the message of the uncommitted changes", () => {
 		expect(await rowMessage()).toHaveTextContent("feat: live label");
 	});
 
+	it("reads as no message while the draft holds only spaces", async () => {
+		await host.openRepository();
+
+		await writeSummary("   ");
+
+		expect(await rowMessage()).toHaveTextContent("// WIP");
+	});
+
 	it("leads from a selected commit to the draft's summary", async () => {
 		await host.openRepository();
 		await writeSummary("fix: draft");

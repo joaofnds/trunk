@@ -1,27 +1,25 @@
 <script lang="ts">
 import Pencil from "@lucide/svelte/icons/pencil";
 import { STATUS_BADGES } from "../../lib/files/status-badges.js";
-import { WIP_BADGE_ORDER, type WipStats } from "../../lib/graph/wip-badges.js";
+import { WIP_BADGE_ORDER } from "../../lib/graph/wip-badges.js";
+import type { WipRowView } from "../../lib/graph/wip-row-view.js";
 import HitArea from "../../lib/ui/HitArea.svelte";
 import ConventionalSummary from "./ConventionalSummary.svelte";
 
 interface Props {
-	summary: string;
-	stats: WipStats;
-	draftFocused: boolean;
-	onedit: () => void;
+	wip: WipRowView;
 	onfocus: () => void;
 }
 
-let { summary, stats, draftFocused, onedit, onfocus }: Props = $props();
+let { wip, onfocus }: Props = $props();
 
 const PLACEHOLDER = "// WIP";
 // The name starts with the text the label shows, so a user who reads it out to
 // voice control reaches the label.
-const label = $derived(`${summary || PLACEHOLDER}, edit commit summary`);
+const label = $derived(`${wip.summary || PLACEHOLDER}, edit commit summary`);
 const badges = $derived(
 	WIP_BADGE_ORDER.flatMap(({ key, status }) => {
-		const count = stats[key];
+		const count = wip.stats[key];
 		return count > 0 ? [{ ...STATUS_BADGES[status], count }] : [];
 	}),
 );
@@ -38,16 +36,16 @@ const badges = $derived(
 			onfocus={() => onfocus()}
 			onclick={(e) => {
 				e.stopPropagation();
-				onedit();
+				wip.editSummary();
 			}}
 			><span class="flex items-center gap-2 min-w-0 overflow-hidden"
 				><span
 					data-testid="uncommitted-summary-text"
 					class="overflow-hidden text-ellipsis"
-					class:italic={!summary}
-					class:text-text-muted={!summary}
-					>{#if summary}
-						<ConventionalSummary {summary} />
+					class:italic={!wip.summary}
+					class:text-text-muted={!wip.summary}
+					>{#if wip.summary}
+						<ConventionalSummary summary={wip.summary} />
 					{:else}
 						{PLACEHOLDER}
 					{/if}</span
@@ -55,7 +53,7 @@ const badges = $derived(
 					data-testid="wip-edit-mark"
 					class={[
 						"flex-shrink-0",
-						draftFocused
+						wip.summaryFocused
 							? "text-accent"
 							: "invisible group-hover:visible text-text-subtle",
 					]}

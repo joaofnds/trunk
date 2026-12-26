@@ -1,6 +1,5 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { layOutWindow } from "../../__tests__/helpers/graph-window.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -83,7 +82,8 @@ describe("a search that found some commits", () => {
 
 	it("steps back the row of uncommitted changes too", async () => {
 		const search = await SearchedGraph.open(host);
-		await search.rerender({ wipCount: 1, ...showingCommit("earlier") });
+		search.selection.show("earlier");
+		await search.rerender({ wipCount: 1 });
 		host.seedResponse("search_commits", matches("latest"));
 
 		await search.searchFor("latest");

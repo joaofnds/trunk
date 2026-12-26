@@ -3,12 +3,12 @@ import { type ComponentProps, tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
+import { FakeGraphSelection } from "../../__tests__/helpers/fake-graph-selection.svelte.js";
 import { FakeRepositoryChanges } from "../../__tests__/helpers/fake-repository-changes.svelte.js";
 import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { jumpTo } from "../../__tests__/helpers/graph-jump.js";
 import type GraphOnPages from "../../__tests__/helpers/graph-on-pages.svelte";
 import { historyOf } from "../../__tests__/helpers/graph-pages.js";
-import { showingCommit } from "../../__tests__/helpers/graph-props.js";
 import { LIST_VIEWPORT } from "../../__tests__/helpers/list-parts.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -214,7 +214,9 @@ describe("CommitGraph automatic ref updates", () => {
 			expect(screen.getAllByTestId("diff-stat-bar").length).toBeGreaterThan(0),
 		);
 		const secondStats = host.holdNextReply("get_commit_stats");
-		await view.rerender(showingCommit("oid-250"));
+		await view.rerender({
+			selection: FakeGraphSelection.of("oid-250"),
+		});
 		await jumpTo(view.component, "oid-250");
 		await fireEvent.scroll(graphViewport(view.container), {
 			target: { scrollTop: 250 * ROW_HEIGHT },

@@ -1,9 +1,10 @@
 import type { ComponentProps } from "svelte";
+import { FakeGraphSelection } from "./fake-graph-selection.svelte.js";
 import { FakeRepositoryChanges } from "./fake-repository-changes.svelte.js";
+import { FakeWipRow } from "./fake-wip-row.svelte.js";
 import { columnsHiding } from "./graph-columns.js";
 import type GraphOnPages from "./graph-on-pages.svelte";
 import { idleRemote } from "./remote-state.js";
-import { NOTHING_CHANGED } from "./wip-stats.js";
 
 export function graphProps(
 	repoPath: string,
@@ -16,29 +17,15 @@ export function graphProps(
 		columnVisibility: columnsHiding(),
 		commentTallies: { byCommit: new Map(), uncommitted: {} },
 		onready: () => {},
-		oncommitselect: () => {},
-		oncomparecommits: () => {},
-		oncommitnavigate: () => {},
+		selection: new FakeGraphSelection(),
 		onsearchleave: () => {},
-		snapshotNavigationIntent: () => () => true,
 		onrows: () => {},
 		wipCount: 0,
-		wipMessage: "",
-		wipStats: NOTHING_CHANGED,
-		onWipClick: () => {},
-		onFocusDraftSummary: () => {},
-		draftSummaryFocused: false,
+		wip: new FakeWipRow(),
 		changes: new FakeRepositoryChanges(),
-		selectedCommitOid: null,
-		navigationCommitOid: null,
-		compareOids: new Set(),
 		onopenrebaseeditor: () => {},
 		onopenmessageeditor: async () => null,
 		reviewComments: { oids: new Set(), activeReviewId: null },
 		hiddenRefsKnown: true,
 	};
-}
-
-export function showingCommit(oid: string) {
-	return { selectedCommitOid: oid, navigationCommitOid: oid };
 }

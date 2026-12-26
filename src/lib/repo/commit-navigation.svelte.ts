@@ -10,6 +10,7 @@ import {
 	shiftClick,
 } from "../graph/compare-select.js";
 import type { GraphPages } from "../graph/graph-pages.svelte.js";
+import type { GraphSelection } from "../graph/graph-selection.js";
 import { safeInvoke } from "../invoke.js";
 import { type CommitPager, pagerAt } from "./commit-pager.js";
 import type {
@@ -35,7 +36,7 @@ interface CommitNavigationView {
 
 const FULL_OID = /^[0-9a-f]{40}$/i;
 
-export class CommitNavigation {
+export class CommitNavigation implements GraphSelection {
 	#intent = 0;
 	readonly pager = $derived.by(() => this.#pagerAt(this.view.commit.oid));
 	readonly requestedPager = $derived.by(() => {
@@ -53,6 +54,14 @@ export class CommitNavigation {
 	);
 
 	constructor(private readonly view: CommitNavigationView) {}
+
+	get shownOid(): string | null {
+		return this.view.commit.oid;
+	}
+
+	get requestedOid(): string | null {
+		return this.view.commit.requestedOid;
+	}
 
 	intent(): () => boolean {
 		const intent = this.#intent;

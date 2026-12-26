@@ -129,6 +129,12 @@ describe("a match on a page still being read when the user moves on", () => {
 			selected: "earlier",
 			scrolledTo: [],
 		},
+		{
+			move: "a commit chosen outside the graph",
+			go: async () => search.selection.show("latest"),
+			selected: "unread",
+			scrolledTo: [],
+		},
 	])("is not scrolled to after $move", async ({ go, selected, scrolledTo }) => {
 		const tops = scrollTops();
 		await go();

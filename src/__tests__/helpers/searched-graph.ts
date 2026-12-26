@@ -3,6 +3,7 @@ import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import type { GraphCommit, SearchResult } from "../../lib/command-replies.js";
 import { TYPING_PAUSE_MS } from "../../lib/graph/graph-search.svelte.js";
 import { makeCommit } from "./factories.js";
+import { FakeGraphSelection } from "./fake-graph-selection.svelte.js";
 import { graphOf } from "./graph-commits.js";
 import { openGraph } from "./open-graph.js";
 import { repliesShown } from "./replies-shown.js";
@@ -22,13 +23,10 @@ export function matches(...oids: readonly string[]): readonly SearchResult[] {
 
 export class SearchedGraph {
 	private readonly clock = new FakeScheduler();
-	readonly selections: string[] = [];
+	readonly selection = new FakeGraphSelection();
 
 	private readonly graph = openGraph(
-		{
-			oncommitnavigate: (oid) => this.selections.push(oid),
-			oncommitselect: (oid) => this.selections.push(oid),
-		},
+		{ selection: this.selection },
 		{ scheduler: this.clock },
 	);
 
@@ -43,6 +41,10 @@ export class SearchedGraph {
 		await screen.findByPlaceholderText("Search commits…");
 
 		return searched;
+	}
+
+	get selections(): readonly string[] {
+		return this.selection.asked;
 	}
 
 	get component() {
