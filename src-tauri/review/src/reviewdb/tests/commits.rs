@@ -1,160 +1,108 @@
-use crate::reviewdb;
-use crate::submission::submit;
-use crate::target::Target;
 use trunk_git::commit_id::CommitId;
 
-use crate::reviewdb::tests::fixtures::comments::{member, submission};
-use crate::reviewdb::tests::fixtures::stored::only_review;
-use crate::test_context::TestContext;
-use crate::test_review::Comment;
+use crate::reviewdb::commits;
+use crate::target::Target;
+use crate::test_review::{Comment, ReviewRepo, member};
 
 #[test]
-fn seeding_a_range_populates_the_active_reviews_commits() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("x"), 1_000).unwrap();
-    let id = only_review(&store, &canonical).id;
+fn commits_are_listed_in_the_order_they_were_added() {
+    let repo = ReviewRepo::empty();
+    let added = [
+        member(CommitId::repeating('b'), "subject b"),
+        member(CommitId::repeating('a'), "subject a"),
+    ];
 
-    store
-        .write(|tx| {
-            reviewdb::commits::seed(
-                tx,
-                &id,
-                &[
-                    member(CommitId::repeating('a'), "subject a"),
-                    member(CommitId::repeating('b'), "subject b"),
-                ],
-            )
-        })
-        .unwrap();
+    let review = repo.review_of(&added);
 
-    assert_eq!(
-        store.read(|c| reviewdb::commits::list(c, &id)).unwrap(),
-        vec![
-            member(CommitId::repeating('a'), "subject a"),
-            member(CommitId::repeating('b'), "subject b")
-        ],
-        "the commit set is per review and keeps its seeded order",
-    );
+    assert_eq!(repo.members(&review), added);
 }
 
 #[test]
-fn adding_and_removing_a_commit_is_idempotent() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let id = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
-        .unwrap();
+fn commits_added_later_follow_the_ones_already_there() {
+    let repo = ReviewRepo::empty();
+    let picked = member(CommitId::repeating('b'), "picked by hand");
+    let review = repo.review_of(std::slice::from_ref(&picked));
+    let range = [member(CommitId::repeating('a'), "in the range"), picked];
 
-    store
-        .write(|tx| {
-            reviewdb::commits::seed(tx, &id, &[member(CommitId::repeating('a'), "subject a")])
-        })
-        .unwrap();
-    store
-        .write(|tx| {
-            reviewdb::commits::seed(tx, &id, &[member(CommitId::repeating('a'), "subject a")])
-        })
-        .unwrap();
-    assert_eq!(
-        store
-            .read(|c| reviewdb::commits::list(c, &id))
-            .unwrap()
-            .len(),
-        1
-    );
+    repo.add_members(&review, &range);
 
-    store
-        .write(|tx| reviewdb::commits::remove(tx, &id, CommitId::repeating('a')))
-        .unwrap();
-    store
-        .write(|tx| reviewdb::commits::remove(tx, &id, CommitId::repeating('a')))
-        .unwrap();
-    assert_eq!(
-        store
-            .read(|c| reviewdb::commits::list(c, &id))
-            .unwrap()
-            .len(),
-        0
-    );
+    let [in_the_range, picked] = range;
+    assert_eq!(repo.members(&review), [picked, in_the_range]);
 }
 
 #[test]
-fn each_review_carries_its_own_commit_set() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let first = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
-        .unwrap();
-    let second = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
-        .unwrap();
+fn a_commit_added_again_keeps_the_subject_it_was_added_under() {
+    let repo = ReviewRepo::empty();
+    let commit = CommitId::repeating('a');
+    let review = repo.review_of(&[member(commit, "first")]);
 
-    store
-        .write(|tx| reviewdb::commits::seed(tx, &first, &[member(CommitId::repeating('a'), "s")]))
-        .unwrap();
+    repo.add_members(&review, &[member(commit, "second")]);
 
-    assert_eq!(
-        store
-            .read(|c| reviewdb::commits::list(c, &second))
-            .unwrap()
-            .len(),
-        0
-    );
+    assert_eq!(repo.members(&review), [member(commit, "first")]);
 }
 
 #[test]
-fn a_range_seed_keeps_hand_picked_commits() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    let id = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, 1_000))
-        .unwrap();
-    store
-        .write(|tx| reviewdb::commits::seed(tx, &id, &[member(CommitId::repeating('a'), "s")]))
-        .unwrap();
+fn a_removed_commit_leaves_the_others() {
+    let repo = ReviewRepo::empty();
+    let removed = CommitId::repeating('a');
+    let kept = member(CommitId::repeating('b'), "kept");
+    let review = repo.review_of(&[member(removed, "removed"), kept.clone()]);
 
-    store
-        .write(|tx| {
-            reviewdb::commits::seed(
-                tx,
-                &id,
-                &[
-                    member(CommitId::repeating('a'), "s"),
-                    member(CommitId::repeating('b'), "s"),
-                ],
-            )
-        })
-        .unwrap();
+    repo.remove_member(&review, removed);
 
-    assert_eq!(
-        store.read(|c| reviewdb::commits::list(c, &id)).unwrap(),
-        vec![
-            member(CommitId::repeating('a'), "s"),
-            member(CommitId::repeating('b'), "s")
-        ],
-        "a seed unions in: hand-picked commits survive and overlaps dedup",
-    );
+    assert_eq!(repo.members(&review), [kept]);
 }
 
 #[test]
-fn a_review_lists_the_commits_its_threads_sit_on_in_the_order_they_arrived() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
+fn removing_a_commit_the_review_does_not_hold_changes_nothing() {
+    let repo = ReviewRepo::empty();
+    let kept = member(CommitId::repeating('b'), "kept");
+    let review = repo.review_of(std::slice::from_ref(&kept));
+
+    repo.remove_member(&review, CommitId::repeating('a'));
+
+    assert_eq!(repo.members(&review), [kept]);
+}
+
+mod of_two_reviews {
+    use super::*;
+
+    #[test]
+    fn each_holds_only_what_was_added_to_it() {
+        let repo = ReviewRepo::empty();
+        let [ours, theirs] = ['a', 'b'].map(|oid| [member(CommitId::repeating(oid), "s")]);
+
+        let reviews = [&ours, &theirs].map(|members| repo.review_of(members));
+
+        assert_eq!(reviews.map(|review| repo.members(&review)), [ours, theirs]);
+    }
+
+    #[test]
+    fn a_commit_removed_from_one_stays_in_the_other() {
+        let repo = ReviewRepo::empty();
+        let shared = [member(CommitId::repeating('a'), "s")];
+        let (review, other) = (repo.review_of(&shared), repo.review_of(&shared));
+
+        repo.remove_member(&review, shared[0].oid);
+
+        assert_eq!(repo.members(&other), shared);
+    }
+}
+
+#[test]
+fn commits_with_comments_are_listed_in_the_order_the_comments_arrived() {
+    let repo = ReviewRepo::empty();
     let [noted, commented] = ['d', 'a'].map(CommitId::repeating);
     let note = || Comment::saying("a note about the commit").on(Target::Commit(noted));
-    let on_a_line = Comment::saying("on a line").on_lines_in(commented, "a.txt", 1..=1);
-    submit(&store, &canonical, note().into(), 1_000).unwrap();
-    submit(&store, &canonical, on_a_line.into(), 1_001).unwrap();
-    submit(&store, &canonical, note().into(), 1_002).unwrap();
-    let id = only_review(&store, &canonical).id;
+    repo.submit(note(), 1_000);
+    repo.comment_on(commented, 1_001);
+    repo.submit(note(), 1_002);
+    let review = repo.only_review().id;
 
-    let oids = store.read(|c| reviewdb::commits::threaded(c, &id)).unwrap();
+    let listed = repo
+        .store
+        .read(|conn| commits::threaded(conn, &review))
+        .unwrap();
 
-    assert_eq!(oids, vec![noted, commented]);
+    assert_eq!(listed, [noted, commented]);
 }

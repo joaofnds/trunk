@@ -5,9 +5,7 @@ use trunk_git::graph;
 
 use crate::anchor::{Anchor, FileLines, Side};
 use crate::follow::follow_while;
-use crate::reviewdb;
-use crate::reviewdb::commits::ReviewCommit;
-use crate::reviewdb::ids::{ReviewId, ThreadId};
+use crate::reviewdb::ids::ThreadId;
 use crate::target::{Scope, Target};
 use crate::test_review::{Comment, ReviewRepo, diff_lines, lines_of};
 
@@ -35,13 +33,6 @@ pub(crate) fn whole_file(commit_oid: CommitId, lines: RangeInclusive<u32>) -> Ta
     }
 }
 
-pub(crate) fn member(oid: CommitId, subject: &str) -> ReviewCommit {
-    ReviewCommit {
-        oid,
-        subject: subject.to_owned(),
-    }
-}
-
 impl ReviewRepo {
     pub(crate) fn comment_on_line(&self, commit: CommitId, number: u32) -> ThreadId {
         self.comment_on_code(line(commit, number))
@@ -64,35 +55,5 @@ impl ReviewRepo {
             || true,
         )
         .unwrap()
-    }
-
-    pub(crate) fn recheck(&self) {
-        reviewdb::stale::recompute(&self.store, &self.canonical).unwrap();
-    }
-
-    pub(crate) fn recheck_refs(&self) {
-        reviewdb::stale::recompute_refs(&self.store, &self.canonical).unwrap();
-    }
-
-    pub(crate) fn review_of(&self, members: &[ReviewCommit]) -> ReviewId {
-        let review = self
-            .store
-            .write(|tx| reviewdb::reviews::create(tx, &self.canonical, 1_000))
-            .unwrap();
-        self.add_members(&review, members);
-
-        review
-    }
-
-    pub(crate) fn add_members(&self, review: &ReviewId, members: &[ReviewCommit]) {
-        self.store
-            .write(|tx| reviewdb::commits::seed(tx, review, members))
-            .unwrap();
-    }
-
-    pub(crate) fn members(&self, review: &ReviewId) -> Vec<ReviewCommit> {
-        self.store
-            .read(|conn| reviewdb::commits::list(conn, review))
-            .unwrap()
     }
 }

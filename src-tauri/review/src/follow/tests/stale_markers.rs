@@ -11,7 +11,7 @@ fn a_thread_whose_own_line_changed_follows_and_stays_stale_through_the_full_rech
     let amended = repo.amend_to_hold("one\ntwo\nthree\nFOUR\n");
 
     repo.follow();
-    repo.recheck();
+    repo.recompute_stale();
 
     let followed = repo.thread(&id).thread;
     assert_eq!(followed.target, line(amended, 4));
@@ -25,7 +25,7 @@ fn a_thread_whose_own_line_changed_stays_stale_through_the_ref_recheck() {
     repo.amend_to_hold("one\ntwo\nthree\nFOUR\n");
 
     repo.follow();
-    repo.recheck_refs();
+    repo.recompute_refs();
 
     assert!(repo.thread(&id).thread.stale);
 }
@@ -40,8 +40,8 @@ fn following_back_onto_the_original_commit_clears_the_stale_marker() {
     repo.go_back_to(written_on);
 
     repo.follow();
-    repo.recheck();
-    repo.recheck_refs();
+    repo.recompute_stale();
+    repo.recompute_refs();
 
     let followed = repo.thread(&id).thread;
     assert_eq!(followed.target, line(written_on, 4));
@@ -55,8 +55,8 @@ fn a_thread_whose_lines_are_untouched_follows_unmarked_when_other_files_of_its_c
     let amended = repo.amend_adding("b.txt");
 
     repo.follow();
-    repo.recheck();
-    repo.recheck_refs();
+    repo.recompute_stale();
+    repo.recompute_refs();
 
     let followed = repo.thread(&id).thread;
     assert_eq!(followed.target, line(amended, 4));

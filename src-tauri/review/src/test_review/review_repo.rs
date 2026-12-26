@@ -1,6 +1,10 @@
+mod commit_set;
+mod drafts;
 mod replies;
 mod reviews;
 mod threads;
+
+pub(crate) use commit_set::member;
 
 use std::fmt::Debug;
 use std::path::{Path, PathBuf};

@@ -9,6 +9,13 @@ impl ReviewRepo {
             .unwrap()
     }
 
+    /// Creates a review and makes it the active one.
+    pub(crate) fn start_review(&self) -> ReviewId {
+        self.store
+            .write(|tx| reviews::create_active(tx, &self.canonical, 1_000))
+            .unwrap()
+    }
+
     pub(crate) fn switch_to(&self, review: &ReviewId) {
         self.store
             .write(|tx| reviews::set_active(tx, &self.canonical, review))
@@ -43,6 +50,12 @@ impl ReviewRepo {
             .expect("the store holds the review")
     }
 
+    pub(crate) fn rename(&self, review: &ReviewId, title: &str) {
+        self.store
+            .write(|tx| reviews::rename(tx, &self.canonical, review, title, 1_001))
+            .unwrap();
+    }
+
     pub(crate) fn send(&self, review: &ReviewId, now: i64) {
         self.store
             .write(|tx| reviews::send_batch(tx, &self.canonical, review, now))
@@ -52,6 +65,12 @@ impl ReviewRepo {
     pub(crate) fn archive(&self, review: &ReviewId, now: i64) {
         self.store
             .write(|tx| reviews::archive(tx, &self.canonical, review, now))
+            .unwrap();
+    }
+
+    pub(crate) fn delete_review(&self, review: &ReviewId) {
+        self.store
+            .write(|tx| reviews::delete(tx, &self.canonical, review))
             .unwrap();
     }
 }

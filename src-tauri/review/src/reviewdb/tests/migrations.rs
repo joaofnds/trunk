@@ -2,10 +2,10 @@ use trunk_git::commit_id::CommitId;
 
 use crate::reviewdb::drafts::{self, Draft};
 use crate::reviewdb::ids::{ReviewId, ThreadId};
-use crate::reviewdb::tests::fixtures::comments::{draft, full_file_comment, member};
-use crate::reviewdb::{commits, schema};
+use crate::reviewdb::schema;
+use crate::reviewdb::tests::fixtures::comments::{draft, full_file_comment};
 use crate::target::Scope;
-use crate::test_review::ReviewRepo;
+use crate::test_review::{ReviewRepo, member};
 
 mod from_v1 {
     use super::*;
@@ -31,12 +31,10 @@ mod from_v1 {
     fn a_commit_survives_without_a_subject() {
         let repo = repo_upgraded_from_v1();
 
-        let kept = repo
-            .store
-            .read(|conn| commits::list(conn, &ReviewId::from("REVIEW01")))
-            .unwrap();
-
-        assert_eq!(kept, [member(CommitId::repeating('d'), "")]);
+        assert_eq!(
+            repo.members(&ReviewId::from("REVIEW01")),
+            [member(CommitId::repeating('d'), "")]
+        );
     }
 
     #[test]
@@ -88,7 +86,7 @@ fn many_anchors_on_one_snapshot_survive_the_upgrade() {
         commit_oid: Some(shared),
         ..draft("half typed")
     };
-    drafts::autosave(&repo.store, &repo.canonical, &on_the_snapshot, 1_003).unwrap();
+    repo.autosave(&on_the_snapshot);
     let elsewhere = repo.canonical.join("elsewhere");
     drafts::autosave(&repo.store, &elsewhere, &draft("on no commit"), 1_004).unwrap();
     let upgraded = repo.upgraded_from(8);

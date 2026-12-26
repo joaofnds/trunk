@@ -1,11 +1,9 @@
-use std::path::Path;
-
 use crate::channel::Channel;
-use crate::follow::tests::fixtures::following::member;
 use crate::follow::tests::fixtures::rewriting::{
     behind_upstream, on_a_sibling_from_the_same_second,
 };
 use crate::reviewdb;
+use crate::test_review::member;
 use crate::thread_state::ThreadState;
 
 #[test]
@@ -41,11 +39,7 @@ fn another_clones_set_stays_as_it_was() {
     let repo = on_a_sibling_from_the_same_second();
     let local = member(repo.ctx.id_of("HEAD"), "local adds four");
     let ours = repo.review_of(std::slice::from_ref(&local));
-    let theirs = repo
-        .store
-        .write(|tx| reviewdb::reviews::create(tx, Path::new("/another/clone"), 1_000))
-        .unwrap();
-    repo.add_members(&theirs, std::slice::from_ref(&local));
+    let theirs = repo.beside().review_of(std::slice::from_ref(&local));
     let reworded = repo.reword_as("local writes four");
 
     repo.follow();

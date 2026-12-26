@@ -10,11 +10,10 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 
-use crate::reviewdb::tests::fixtures::comments::{held, member, submission};
+use crate::reviewdb::tests::fixtures::comments::{held, submission};
 use crate::reviewdb::tests::fixtures::stored::only_review;
 use crate::test_context::TestContext;
-use crate::test_review::Comment;
-use crate::test_review::ReviewRepo;
+use crate::test_review::{Comment, ReviewRepo, member};
 
 fn panel_doc(
     ctx: &TestContext,

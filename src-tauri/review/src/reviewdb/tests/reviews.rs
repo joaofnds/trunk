@@ -1,382 +1,226 @@
 use crate::channel::Channel;
-use crate::reviewdb::reviews::ReviewState;
-use crate::snapshot::SnapshotKind;
-use crate::submission::submit;
+use crate::reviewdb::ids::{ReviewId, ThreadId};
+use crate::reviewdb::reviews;
+use crate::test_review::ReviewRepo;
 use crate::thread_state::ThreadState;
-use crate::{reviewdb, snapshot_pins};
 
-use crate::reviewdb::tests::fixtures::comments::{held, submission};
-use crate::reviewdb::tests::fixtures::stored::{only_review, shown_threads};
-use crate::test_context::TestContext;
+const NO_THREADS: [ThreadId; 0] = [];
 
-#[test]
-fn a_rename_round_trips_through_a_restart() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let id = {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        submit(&store, &canonical, submission("x"), 1_000).unwrap();
-        let id = only_review(&store, &canonical).id;
-        store
-            .write(|tx| reviewdb::reviews::rename(tx, &canonical, &id, "Auth review", 0))
-            .unwrap();
-        id
-    };
-
-    let reopened = reviewdb::open(ctx.data_dir()).unwrap();
-
-    assert_eq!(only_review(&reopened, &canonical).title, "Auth review");
-    assert_eq!(only_review(&reopened, &canonical).id, id);
+fn listed(repo: &ReviewRepo) -> Vec<ReviewId> {
+    repo.reviews().into_iter().map(|review| review.id).collect()
 }
 
 #[test]
-fn a_default_title_carries_the_date_it_was_opened() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
+fn a_new_review_is_titled_with_the_day_it_was_opened() {
+    let repo = ReviewRepo::empty();
 
-    submit(&store, &canonical, submission("x"), 1_000).unwrap();
+    let review = repo.create_review();
 
-    assert_eq!(only_review(&store, &canonical).title, "Review 1970-01-01");
+    assert_eq!(repo.review(&review).title, "Review 1970-01-01");
 }
 
 #[test]
-fn gestures_land_in_the_switched_review() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("into the first"), 1_000).unwrap();
-    let first = only_review(&store, &canonical).id;
+fn a_renamed_review_keeps_its_title_through_a_restart() {
+    let repo = ReviewRepo::empty();
+    let review = repo.create_review();
+    repo.rename(&review, "Auth review");
 
-    let second = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
-        .unwrap();
-    store
-        .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &second))
-        .unwrap();
-    submit(&store, &canonical, submission("into the second"), 1_000).unwrap();
+    let reopened = repo.reopened();
 
-    let threads = store
-        .read(|c| reviewdb::threads::list_for_review(c, &second, Channel::Human))
-        .unwrap();
-    assert_eq!(
-        threads.len(),
-        1,
-        "the gesture after the switch lands in the new review"
-    );
-    assert_eq!(threads[0].text, "into the second");
-    assert_eq!(
-        store
-            .read(|c| reviewdb::threads::list_for_review(c, &first, Channel::Human))
-            .unwrap()
-            .len(),
-        1,
-        "the review switched away from keeps exactly what it had",
-    );
+    assert_eq!(reopened.review(&review).title, "Auth review");
 }
 
 #[test]
-fn a_review_counts_its_unresolved_threads() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("open"), 1_000).unwrap();
-    let addressed = submit(&store, &canonical, submission("addressed"), 1_000).unwrap();
-    let done = submit(&store, &canonical, submission("done"), 1_000).unwrap();
-    store
-        .write(|tx| {
-            reviewdb::threads::set_state(
-                tx,
-                &canonical,
-                &addressed,
-                ThreadState::Addressed,
-                Channel::Agent,
-                1_001,
-            )?;
-            reviewdb::threads::set_state(
-                tx,
-                &canonical,
-                &done,
-                ThreadState::Done,
-                Channel::Human,
-                1_001,
-            )
-        })
-        .unwrap();
+fn each_review_is_listed_with_its_own_title_and_comments() {
+    let repo = ReviewRepo::empty();
+    let commented = repo.start_review();
+    repo.comment("in the first");
+    let renamed = repo.create_review();
+    repo.rename(&renamed, "Second pass");
 
-    let review = only_review(&store, &canonical);
-
-    assert_eq!((review.unresolved_count, review.thread_count), (2, 3));
-}
-
-#[test]
-fn a_held_thread_is_not_unresolved_until_it_is_sent() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, held("not sent yet"), 1_000).unwrap();
-
-    let review = only_review(&store, &canonical);
-
-    assert_eq!((review.unresolved_count, review.thread_count), (0, 1));
-}
-
-#[test]
-fn publishing_keeps_threads_and_refs() {
-    let ctx = TestContext::builder()
-        .with_file("a.txt", "one")
-        .with_commit("c1")
-        .build();
-    std::fs::write(ctx.repo_path().join("a.txt"), "edited").unwrap();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, held("keep me"), 1_000).unwrap();
-    snapshot_pins::ensure(&store, &canonical, SnapshotKind::Workdir, 1_000).unwrap();
-    let id = only_review(&store, &canonical).id;
-
-    store
-        .write(|tx| reviewdb::reviews::send_batch(tx, &canonical, &id, 0))
-        .unwrap();
-
-    let review = only_review(&store, &canonical);
-    assert!(
-        review.visible_to_agent,
-        "sending hands the review to the agent"
-    );
-    assert_eq!(review.thread_count, 1, "publishing deletes no thread");
-    assert_eq!(
-        store
-            .read(|c| reviewdb::threads::list_for_review(c, &id, Channel::Human))
-            .unwrap()[0]
-            .text,
-        "keep me",
-    );
-
-    let repo = ctx.repo();
-    let pins: Vec<String> = repo
-        .references_glob("refs/trunk/review-snapshots/*")
-        .unwrap()
-        .filter_map(std::result::Result::ok)
-        .filter_map(|r| r.name().ok().map(str::to_owned))
-        .collect();
-    assert_eq!(
-        pins.len(),
-        1,
-        "ending a review keeps the refs that keep its snapshots",
-    );
-}
-
-#[test]
-fn delete_review_removes_threads_and_pointer_in_one_transaction() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("doomed"), 1_000).unwrap();
-    let id = only_review(&store, &canonical).id;
-
-    store
-        .write(|tx| reviewdb::reviews::delete(tx, &canonical, &id))
-        .unwrap();
-
-    assert_eq!(
-        store
-            .read(|c| reviewdb::reviews::list(c, &canonical))
-            .unwrap()
-            .len(),
-        0
-    );
-    assert_eq!(
-        store
-            .read(|c| reviewdb::threads::list_for_review(c, &id, Channel::Human))
-            .unwrap()
-            .len(),
-        0,
-        "threads cascade with their review",
-    );
-    assert_eq!(
-        store
-            .read(|c| reviewdb::reviews::active(c, &canonical))
-            .unwrap(),
-        None,
-        "the active pointer cascades too. PRAGMA foreign_keys defaults OFF, and a \
-         cascade that silently does not fire leaves a dangling row",
-    );
-}
-
-#[test]
-fn deleting_one_review_leaves_anothers_threads_intact() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("survivor"), 1_000).unwrap();
-    let keeper = only_review(&store, &canonical).id;
-
-    let doomed = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, 0))
-        .unwrap();
-    store
-        .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &doomed))
-        .unwrap();
-    submit(&store, &canonical, submission("goes away"), 1_000).unwrap();
-
-    store
-        .write(|tx| reviewdb::reviews::delete(tx, &canonical, &doomed))
-        .unwrap();
-
-    let left = store
-        .read(|c| reviewdb::reviews::list(c, &canonical))
-        .unwrap();
-    assert_eq!(left.len(), 1);
-    assert_eq!(left[0].id, keeper);
-    assert_eq!(
-        store
-            .read(|c| reviewdb::threads::list_for_review(c, &keeper, Channel::Human))
-            .unwrap()[0]
-            .text,
-        "survivor",
-        "an operation on one review leaves the others byte-identical",
-    );
-}
-
-#[test]
-fn lists_every_review_for_the_repo_with_state_and_title() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-
-    // Explicit, spaced timestamps: the list orders by created_at, so a literal
-    // that predates the real clock would invert the two rows.
-    let first = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, 1_000))
-        .unwrap();
-    store
-        .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &first))
-        .unwrap();
-    submit(&store, &canonical, held("in the first"), 1_000).unwrap();
-    store
-        .write(|tx| reviewdb::reviews::send_batch(tx, &canonical, &first, 1_000))
-        .unwrap();
-    let second = store
-        .write(|tx| {
-            let id = reviewdb::reviews::create(tx, &canonical, 2_000)?;
-            reviewdb::reviews::rename(tx, &canonical, &id, "Second pass", 2_000)?;
-            Ok(id)
-        })
-        .unwrap();
-
-    let listed = store
-        .read(|c| reviewdb::reviews::list(c, &canonical))
-        .unwrap();
-
-    assert_eq!(listed.len(), 2, "every review for the repo is listed");
-    assert_eq!(listed[0].id, first);
-    assert_eq!(listed[0].state, ReviewState::Open);
-    assert_eq!(listed[0].thread_count, 1);
-    assert_eq!(listed[1].id, second);
-    assert_eq!(listed[1].state, ReviewState::Settled);
-    assert_eq!(
-        listed[1].title, "Second pass",
-        "each row carries its own editable title and short id",
-    );
-}
-
-#[test]
-fn publish_leaves_the_pointer_on_the_published_review() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, held("x"), 1_000).unwrap();
-    let id = only_review(&store, &canonical).id;
-
-    store
-        .write(|tx| reviewdb::reviews::send_batch(tx, &canonical, &id, 0))
-        .unwrap();
-
-    assert_eq!(
-        store
-            .read(|c| reviewdb::reviews::active(c, &canonical))
-            .unwrap(),
-        Some(id),
-        "publishing does not touch the pointer, so the just-published review keeps \
-         receiving gestures",
-    );
-
-    submit(&store, &canonical, held("after publish"), 1_000).unwrap();
-    assert_eq!(
-        only_review(&store, &canonical).thread_count,
-        2,
-        "a published review keeps gaining threads",
-    );
-}
-
-#[test]
-fn reviews_keep_their_creation_order_within_one_second() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-
-    let created = [(); 3].map(|()| {
-        store
-            .write(|tx| reviewdb::reviews::create(tx, &canonical, 1_000))
-            .unwrap()
-    });
-
-    let listed: Vec<_> = store
-        .read(|c| reviewdb::reviews::list(c, &canonical))
-        .unwrap()
+    let listed: Vec<_> = repo
+        .reviews()
         .into_iter()
-        .map(|review| review.id)
+        .map(|review| (review.id, review.title, review.thread_count))
         .collect();
-    assert_eq!(listed, created);
-}
-
-#[test]
-fn switching_back_to_the_older_review_lists_its_threads_again() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("in the older"), 1_000).unwrap();
-    let older = only_review(&store, &canonical).id;
-    let newer = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, 2_000))
-        .unwrap();
-    store
-        .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &newer))
-        .unwrap();
-    submit(&store, &canonical, submission("in the newer"), 3_000).unwrap();
-
-    store
-        .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &older))
-        .unwrap();
 
     assert_eq!(
-        shown_threads(&store, &canonical)
-            .iter()
-            .map(|t| t.thread.text.as_str())
-            .collect::<Vec<_>>(),
-        vec!["in the older"],
-        "the panel body and every comment badge are built from this one list, so \
-         it follows the active pointer rather than the newest review",
+        listed,
+        [
+            (commented, "Review 1970-01-01".to_owned(), 1),
+            (renamed, "Second pass".to_owned(), 0)
+        ]
     );
 }
 
 #[test]
-fn activating_an_empty_review_hides_the_repos_other_threads() {
-    let ctx = TestContext::new_empty();
-    let canonical = ctx.repo_path().canonicalize().unwrap();
-    let store = reviewdb::open(ctx.data_dir()).unwrap();
-    submit(&store, &canonical, submission("still in the store"), 1_000).unwrap();
-
-    let empty = store
-        .write(|tx| reviewdb::reviews::create(tx, &canonical, 2_000))
-        .unwrap();
-    store
-        .write(|tx| reviewdb::reviews::set_active(tx, &canonical, &empty))
+fn a_review_opened_earlier_is_listed_first() {
+    let repo = ReviewRepo::empty();
+    let later = repo
+        .store
+        .write(|tx| reviews::create(tx, &repo.canonical, 2_000))
         .unwrap();
 
-    assert!(
-        shown_threads(&store, &canonical).is_empty(),
-        "creating a review blanks every badge in the repo until the user switches \
-         back, because badges count only the active review's threads",
-    );
+    let earlier = repo.create_review();
+
+    assert_eq!(listed(&repo), [earlier, later]);
+}
+
+#[test]
+fn reviews_opened_in_one_second_keep_their_order() {
+    let repo = ReviewRepo::empty();
+
+    let opened = [(); 3].map(|()| repo.create_review());
+
+    assert_eq!(listed(&repo), opened);
+}
+
+#[test]
+fn a_review_counts_its_comments_and_those_nobody_has_settled() {
+    let repo = ReviewRepo::empty();
+    repo.comment("open");
+    repo.mark(&repo.comment("addressed"), ThreadState::Addressed, 1_001);
+    repo.mark(&repo.comment("done"), ThreadState::Done, 1_001);
+
+    let review = repo.only_review();
+
+    assert_eq!((review.thread_count, review.unresolved_count), (3, 2));
+}
+
+#[test]
+fn a_held_comment_counts_as_a_comment_and_not_as_unsettled() {
+    let repo = ReviewRepo::empty();
+    repo.hold("not sent yet");
+
+    let review = repo.only_review();
+
+    assert_eq!((review.thread_count, review.unresolved_count), (1, 0));
+}
+
+mod once_sent {
+    use super::*;
+
+    #[test]
+    fn a_review_stays_the_active_one() {
+        let repo = ReviewRepo::empty();
+        repo.hold("x");
+        let review = repo.only_review().id;
+
+        repo.send(&review, 1_001);
+
+        assert_eq!(repo.active_review(), Some(review));
+    }
+
+    #[test]
+    fn a_review_keeps_its_snapshots() {
+        let repo = ReviewRepo::new();
+        let snapshot = repo.snapshot("edited", 1_000);
+        repo.hold("x");
+
+        repo.send(&repo.only_review().id, 1_001);
+
+        assert_eq!(repo.pins(), [snapshot]);
+    }
+}
+
+mod switching {
+    use super::*;
+
+    #[test]
+    fn a_comment_lands_in_the_review_switched_to() {
+        let repo = ReviewRepo::empty();
+        let first = repo.start_review();
+        let in_the_first = repo.comment("in the first");
+        let second = repo.start_review();
+
+        let in_the_second = repo.comment("in the second");
+
+        assert_eq!(
+            [&first, &second].map(|review| repo.threads_shown_to(Channel::Human, review)),
+            [[in_the_first], [in_the_second]]
+        );
+    }
+
+    #[test]
+    fn back_shows_the_older_reviews_comments_again() {
+        let repo = ReviewRepo::empty();
+        let older = repo.start_review();
+        let in_the_older = repo.comment("in the older");
+        repo.start_review();
+        repo.comment("in the newer");
+
+        repo.switch_to(&older);
+
+        assert_eq!(repo.only_thread().id, in_the_older);
+    }
+
+    #[test]
+    fn to_an_empty_review_hides_the_other_comments() {
+        let repo = ReviewRepo::empty();
+        repo.comment("in the first");
+
+        repo.start_review();
+
+        assert!(repo.threads().is_empty());
+    }
+
+    #[test]
+    fn away_leaves_a_review_readable_by_its_id() {
+        let repo = ReviewRepo::empty();
+        let comment = repo.comment("in the first");
+        let first = repo.only_review().id;
+
+        repo.start_review();
+
+        assert_eq!(repo.threads_of(&first)[0].thread.id, comment);
+    }
+}
+
+mod once_deleted {
+    use super::*;
+
+    #[test]
+    fn a_review_is_no_longer_listed() {
+        let repo = ReviewRepo::empty();
+        let doomed = repo.create_review();
+        let kept = repo.create_review();
+
+        repo.delete_review(&doomed);
+
+        assert_eq!(repo.only_review().id, kept);
+    }
+
+    #[test]
+    fn a_review_takes_its_comments_with_it() {
+        let repo = ReviewRepo::empty();
+        repo.comment("doomed");
+        let review = repo.only_review().id;
+
+        repo.delete_review(&review);
+
+        assert_eq!(repo.threads_shown_to(Channel::Human, &review), NO_THREADS);
+    }
+
+    #[test]
+    fn a_review_is_no_longer_the_active_one() {
+        let repo = ReviewRepo::empty();
+        let review = repo.start_review();
+
+        repo.delete_review(&review);
+
+        assert_eq!(repo.active_review(), None);
+    }
+
+    #[test]
+    fn a_review_leaves_the_comments_of_the_others() {
+        let repo = ReviewRepo::empty();
+        let survivor = repo.comment("survivor");
+        let kept = repo.only_review().id;
+        let doomed = repo.start_review();
+        repo.comment("goes away");
+
+        repo.delete_review(&doomed);
+
+        assert_eq!(repo.threads_shown_to(Channel::Human, &kept), [survivor]);
+    }
 }

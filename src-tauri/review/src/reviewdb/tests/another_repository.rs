@@ -175,9 +175,7 @@ mod a_review {
         let theirs = ours.beside();
         let review = theirs.create_review();
 
-        ours.store
-            .write(|tx| reviews::delete(tx, &ours.canonical, &review))
-            .unwrap();
+        ours.delete_review(&review);
 
         assert_eq!(theirs.only_review().id, review);
     }

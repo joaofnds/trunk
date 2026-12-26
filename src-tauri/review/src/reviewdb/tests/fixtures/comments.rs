@@ -1,5 +1,4 @@
 use crate::anchor::{Anchor, FileLines, Source};
-use crate::reviewdb;
 use crate::reviewdb::drafts::Draft;
 use crate::reviewdb::threads::NewThread;
 use crate::target::{Scope, Target};
@@ -41,11 +40,4 @@ pub(crate) fn full_file_comment(
     Comment::saying("full file")
         .on(Target::Diff { anchor, scope })
         .quoting(excerpt)
-}
-
-pub(crate) fn member(oid: CommitId, subject: &str) -> reviewdb::commits::ReviewCommit {
-    reviewdb::commits::ReviewCommit {
-        oid,
-        subject: subject.to_string(),
-    }
 }

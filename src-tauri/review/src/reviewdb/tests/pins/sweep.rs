@@ -66,7 +66,7 @@ fn review_deletion_touches_no_refs() {
     let snapshot = repo.snapshot("edited", 1_000);
     repo.comment("x");
 
-    repo.delete_review();
+    repo.delete_review(&repo.only_review().id);
 
     assert!(repo.is_pinned(snapshot));
 }
@@ -101,7 +101,7 @@ fn the_sweep_reclaims_a_pin_whose_review_was_deleted() {
     let anchored = repo.snapshot("edit 1", 1_000);
     repo.comment_on(anchored, 1_000);
     repo.snapshot("edit 2", 1_001);
-    repo.delete_review();
+    repo.delete_review(&repo.only_review().id);
 
     repo.sweep(1_002);
 

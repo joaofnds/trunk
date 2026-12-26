@@ -17,8 +17,7 @@ impl ReviewRepo {
     }
 
     pub(crate) fn autosave_a_draft(&self) {
-        let unfinished = draft("typing…");
-        reviewdb::drafts::autosave(&self.store, &self.canonical, &unfinished, 1_000).unwrap();
+        self.autosave(&draft("typing…"));
     }
 
     pub(crate) fn stage(&self) {
@@ -76,13 +75,6 @@ impl ReviewRepo {
 
     pub(crate) fn recompute_refs(&self) -> usize {
         reviewdb::stale::recompute_refs(&self.store, &self.canonical).unwrap()
-    }
-
-    pub(crate) fn delete_review(&self) {
-        let id = self.only_review().id;
-        self.store
-            .write(|tx| reviewdb::reviews::delete(tx, &self.canonical, &id))
-            .unwrap();
     }
 
     pub(crate) fn snapshot_with_a_deleted_thread(&self, content: &str, now: i64) -> CommitId {
