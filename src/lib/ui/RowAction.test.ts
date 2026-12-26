@@ -54,6 +54,35 @@ describe("RowAction", () => {
 		);
 	});
 
+	it("says it cannot be pressed while disabled, and greys", () => {
+		render(RowAction, {
+			props: { disabled: true, "aria-label": "Hide topic", children: glyph },
+		});
+
+		const action = screen.getByRole("button");
+		expect(action).toBeDisabled();
+		expect(action).toHaveClass("text-text-disabled");
+	});
+
+	it("can hold the focus while disabled, and ignores a press", async () => {
+		const clicks: MouseEvent[] = [];
+		render(RowAction, {
+			props: {
+				disabled: true,
+				"aria-label": "Hide topic",
+				onclick: (event) => clicks.push(event),
+				children: glyph,
+			},
+		});
+		const action = screen.getByRole("button");
+
+		action.focus();
+		await fireEvent.click(action);
+
+		expect(action).toHaveFocus();
+		expect(clicks).toEqual([]);
+	});
+
 	it("reports a click to its caller", async () => {
 		const clicks: MouseEvent[] = [];
 		render(RowAction, {

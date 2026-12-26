@@ -14,6 +14,7 @@ export type ButtonSize = "xs" | "sm" | "base" | "md" | "lg";
 <script lang="ts">
 import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import type { HTMLButtonAttributes } from "svelte/elements";
+import { refusePress } from "./refuse-press.js";
 
 type Props = Omit<
 	HTMLButtonAttributes,
@@ -124,18 +125,6 @@ const cursor = $derived.by(() => {
 
 	return off ? "cursor-default" : "cursor-pointer";
 });
-
-/* The platform takes the focus and the pointer from an element with its own
-   `disabled`, so the attribute is never set, and a press, a form's submit
-   included, is refused here. */
-function press(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
-	if (busy || off) {
-		event.preventDefault();
-		return;
-	}
-
-	onclick?.(event);
-}
 </script>
 
 <button
@@ -160,7 +149,7 @@ function press(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
 	aria-disabled={busy || off || undefined}
 	{...rest}
 	aria-describedby={explained ? reasonId : rest["aria-describedby"]}
-	onclick={press}
+	onclick={busy || off ? refusePress : onclick}
 >
 	{#if busy}
 		<LoaderCircle size={14} class="shrink-0 animate-spin" />

@@ -4,9 +4,13 @@ type LinkButtonTone = "inherit" | "muted" | "accent" | "danger";
 
 <script lang="ts">
 import type { HTMLButtonAttributes } from "svelte/elements";
+import { refusePress } from "./refuse-press.js";
 
 interface Props
-	extends Omit<HTMLButtonAttributes, "class" | "style" | "title"> {
+	extends Omit<
+		HTMLButtonAttributes,
+		"class" | "style" | "title" | "aria-disabled"
+	> {
 	tone?: LinkButtonTone;
 	mono?: boolean;
 	truncate?: boolean;
@@ -18,15 +22,20 @@ let {
 	mono = false,
 	truncate = false,
 	tooltip,
+	disabled = false,
 	type = "button",
+	onclick,
 	children,
 	...rest
 }: Props = $props();
 
 const BASE =
-	"cursor-pointer text-left hover:underline focus-visible:underline " +
-	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent " +
-	"disabled:pointer-events-none disabled:text-text-disabled";
+	"text-left focus-visible:outline-2 focus-visible:outline-offset-1 " +
+	"focus-visible:outline-accent";
+
+const LIVE = "cursor-pointer hover:underline focus-visible:underline";
+
+const GREYED = "cursor-default text-text-disabled";
 
 const TONES: Record<LinkButtonTone, string> = {
 	inherit: "text-inherit hover:text-text-strong focus-visible:text-text-strong",
@@ -45,12 +54,14 @@ const SHAPES = { truncate: "block w-full truncate" };
 	{type}
 	class={[
 		BASE,
-		TONES[tone],
+		disabled ? GREYED : [LIVE, TONES[tone]],
 		mono ? FACES.mono : null,
 		truncate ? SHAPES.truncate : null,
 	]}
 	data-tooltip={tooltip}
+	aria-disabled={disabled || undefined}
 	{...rest}
+	onclick={disabled ? refusePress : onclick}
 >
 	{@render children?.()}
 </button>

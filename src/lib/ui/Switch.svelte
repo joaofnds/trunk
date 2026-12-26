@@ -59,7 +59,7 @@ const track = $derived(trackOf(stance, checked));
 function ask(event: Event & { currentTarget: HTMLInputElement }) {
 	const on = event.currentTarget.checked;
 	event.currentTarget.checked = checked;
-	onchange?.(on);
+	if (stance === "free") onchange?.(on);
 }
 </script>
 
@@ -71,8 +71,8 @@ function ask(event: Event & { currentTarget: HTMLInputElement }) {
 		aria-label={label}
 		aria-busy={busy}
 		aria-checked={checked}
+		aria-disabled={stance !== "free" || undefined}
 		{checked}
-		disabled={disabled || busy}
 		onchange={ask}
 	>
 	<span class={[TRACK, TRACKS[track]]}>

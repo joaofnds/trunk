@@ -56,11 +56,33 @@ describe("Switch", () => {
 		expect(control).toBeDisabled();
 	});
 
-	it("holds while its change is under way, and says so", () => {
+	it("says it is busy and cannot be pressed while its change is under way", () => {
 		const { control } = aSwitch({ checked: true, busy: true });
 
-		expect(control).toBeDisabled();
 		expect(control).toHaveAttribute("aria-busy", "true");
+		expect(control).toHaveAttribute("aria-disabled", "true");
+	});
+
+	describe.each([
+		["disabled", { disabled: true }],
+		["busy", { busy: true }],
+	])("while %s", (_, held) => {
+		it("can hold the focus, so its own press does not lose it", () => {
+			const { control } = aSwitch({ checked: true, ...held });
+
+			control.focus();
+
+			expect(control).toHaveFocus();
+		});
+
+		it("ignores a press", async () => {
+			const { asked, control } = aSwitch({ checked: true, ...held });
+
+			await fireEvent.click(control);
+
+			expect(asked).toEqual([]);
+			expect(control).toBeChecked();
+		});
 	});
 
 	describe("paint", () => {

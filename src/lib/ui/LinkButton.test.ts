@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, it } from "vitest";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import LinkButton from "./LinkButton.svelte";
 
 const label = createRawSnippet(() => ({
@@ -46,16 +47,53 @@ describe("LinkButton", () => {
 		},
 	);
 
-	it.each(["inherit", "muted", "accent", "danger"] as const)(
-		"greys the %s tone while disabled, with no fade",
-		(tone) => {
-			render(LinkButton, { props: { tone, disabled: true, children: label } });
-
+	describe("when disabled", () => {
+		it("can hold the focus, and says it cannot be pressed", () => {
+			render(LinkButton, { props: { disabled: true, children: label } });
 			const link = screen.getByRole("button");
-			expect(link).toHaveClass("disabled:text-text-disabled");
-			expect(link.className).not.toMatch(/opacity/);
-		},
-	);
+
+			link.focus();
+
+			expect(link).toHaveFocus();
+			expect(link).toBeDisabled();
+		});
+
+		it("still says what it is under the pointer", () => {
+			render(LinkButton, {
+				props: { disabled: true, tooltip: "src/a.ts", children: label },
+			});
+
+			expect(tooltipOver(screen.getByRole("button"))).toBe("src/a.ts");
+		});
+
+		it("ignores a press", async () => {
+			const clicks: MouseEvent[] = [];
+			render(LinkButton, {
+				props: {
+					disabled: true,
+					onclick: (event) => clicks.push(event),
+					children: label,
+				},
+			});
+
+			await fireEvent.click(screen.getByRole("button"));
+
+			expect(clicks).toEqual([]);
+		});
+
+		it.each(["inherit", "muted", "accent", "danger"] as const)(
+			"greys the %s tone, with no fade and no underline",
+			(tone) => {
+				render(LinkButton, {
+					props: { tone, disabled: true, children: label },
+				});
+
+				const link = screen.getByRole("button");
+				expect(link).toHaveClass("text-text-disabled");
+				expect(link.className).not.toMatch(/opacity|underline/);
+			},
+		);
+	});
 
 	it("cuts a long label with an ellipsis when told to", () => {
 		render(LinkButton, { props: { truncate: true, children: label } });

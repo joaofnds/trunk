@@ -12,9 +12,13 @@ type RowActionSize = "target" | "compact";
 
 <script lang="ts">
 import type { HTMLButtonAttributes } from "svelte/elements";
+import { refusePress } from "./refuse-press.js";
 
 interface Props
-	extends Omit<HTMLButtonAttributes, "class" | "style" | "title"> {
+	extends Omit<
+		HTMLButtonAttributes,
+		"class" | "style" | "title" | "aria-disabled"
+	> {
 	tone?: RowActionTone;
 	size?: RowActionSize;
 	tooltip?: string;
@@ -24,13 +28,15 @@ let {
 	tone = "subtle",
 	size = "target",
 	tooltip,
+	disabled = false,
 	type = "button",
+	onclick,
 	children,
 	...rest
 }: Props = $props();
 
 const BASE =
-	"inline-flex shrink-0 items-center justify-center cursor-pointer bg-transparent " +
+	"inline-flex shrink-0 items-center justify-center bg-transparent " +
 	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 
 const TONES: Record<RowActionTone, string> = {
@@ -42,6 +48,8 @@ const TONES: Record<RowActionTone, string> = {
 	danger: "text-danger",
 	destructive: "text-text-subtle hover:text-danger focus-visible:text-danger",
 };
+
+const GREYED = "cursor-default text-text-disabled";
 
 const SIZES: Record<RowActionSize, string> = {
 	target: "min-w-target min-h-target",
@@ -56,9 +64,15 @@ const SIZES: Record<RowActionSize, string> = {
 -->
 <button
 	{type}
-	class={[BASE, TONES[tone], SIZES[size]]}
+	class={[
+		BASE,
+		disabled ? GREYED : ["cursor-pointer", TONES[tone]],
+		SIZES[size],
+	]}
 	data-tooltip={tooltip}
+	aria-disabled={disabled || undefined}
 	{...rest}
+	onclick={disabled ? refusePress : onclick}
 >
 	{@render children?.()}
 </button>
