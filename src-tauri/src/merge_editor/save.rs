@@ -31,7 +31,7 @@ pub fn save(repo: &git2::Repository, file_path: &str, draft: Draft<'_>) -> Resul
     let approved = draft.text.as_bytes();
 
     let written = trunk_git::write_gate::hold(repo, |repo| {
-        let (working, conflict, revision) = snapshot(repo, file_path)?;
+        let (working, conflict, revision) = open_text(repo, file_path)?;
         if revision != draft.revision {
             return Err(WorkingTreeEdit::changed());
         }
@@ -59,7 +59,7 @@ impl WrittenFile<'_> {
         let converted = staging::converted(repo, &repo.index()?, &[self.path], user_git::command)?;
 
         change_index(repo, |index| {
-            let (working, conflict, revision) = snapshot(repo, self.path)?;
+            let (working, conflict, revision) = open_text(repo, self.path)?;
             if revision != self.revision {
                 return Err(WorkingTreeEdit::changed());
             }
@@ -80,7 +80,7 @@ impl WrittenFile<'_> {
 
         let current = git2::Repository::open(workdir)
             .map_err(TrunkError::from)
-            .and_then(|repo| snapshot(&repo, self.path).map(|(_, _, revision)| revision));
+            .and_then(|repo| open_text(&repo, self.path).map(|(_, _, revision)| revision));
         match current {
             Ok(revision) if revision == self.revision => {
                 error.working_revision = Some(revision);
@@ -105,7 +105,7 @@ fn revision_of(
     )?)
 }
 
-fn snapshot<'a>(
+fn open_text<'a>(
     repo: &git2::Repository,
     path: &'a str,
 ) -> Result<(WorkingTreeEdit<'a>, git2::IndexConflict, String), TrunkError> {
