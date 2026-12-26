@@ -34,7 +34,7 @@ export type SelectedLines = Pick<
 >;
 
 interface Selected {
-	readonly hunk: HunkPlace | null;
+	readonly hunk: HunkPlace;
 	readonly lines: ReadonlySet<number>;
 	readonly anchor: number | null;
 }
@@ -48,7 +48,7 @@ interface Drag {
 	readonly side: Side | null;
 }
 
-const NOTHING: Selected = { hunk: null, lines: new Set(), anchor: null };
+const NO_LINES: ReadonlySet<number> = new Set();
 
 export function linesBetween(
 	from: number,
@@ -68,9 +68,9 @@ export class LineSelection {
 	// Derived, since an effect clearing it would run only after everything
 	// derived from it had read the old places against the new lines, past the
 	// end of a hunk that shrank.
-	#selected = $derived.by((): Selected => {
+	#selected = $derived.by((): Selected | null => {
 		this.view.readLoaded();
-		return NOTHING;
+		return null;
 	});
 	#held = $state(false);
 	#drag: Drag | null = null;
@@ -94,15 +94,15 @@ export class LineSelection {
 	}
 
 	get lines(): ReadonlySet<number> {
-		return this.#selected.lines;
+		return this.#selected?.lines ?? NO_LINES;
 	}
 
 	get hunk(): HunkPlace | null {
-		return this.#selected.hunk;
+		return this.#selected?.hunk ?? null;
 	}
 
 	get anchor(): number | null {
-		return this.#selected.anchor;
+		return this.#selected?.anchor ?? null;
 	}
 
 	get held(): boolean {
@@ -133,11 +133,11 @@ export class LineSelection {
 	}
 
 	replace(lines: ReadonlySet<number>): void {
-		this.#selected = { ...this.#selected, lines };
+		if (this.#selected) this.#selected = { ...this.#selected, lines };
 	}
 
 	shift(place: HunkPlace, by: number): void {
-		if (!this.isIn(place)) return;
+		if (this.#selected === null || !this.isIn(place)) return;
 
 		this.release();
 		const { hunk, lines, anchor } = this.#selected;
@@ -154,7 +154,7 @@ export class LineSelection {
 
 	clear(): void {
 		this.release();
-		this.#selected = NOTHING;
+		this.#selected = null;
 	}
 
 	async toggle(place: HunkLinePlace, event: MouseEvent): Promise<void> {
@@ -167,7 +167,7 @@ export class LineSelection {
 			if (!left) return;
 		}
 
-		const { anchor, lines } = this.#selected;
+		const { anchor, lines } = this;
 		if (!this.isIn(place)) {
 			this.#select(place, new Set([place.lineIndex]));
 			return;
@@ -199,7 +199,7 @@ export class LineSelection {
 			if (!left) return;
 		}
 
-		const { anchor, lines } = this.#selected;
+		const { anchor, lines } = this;
 		const same = this.isIn(place);
 		if (event.shiftKey && same && anchor !== null) {
 			this.replace(this.#through(anchor, place));
@@ -210,7 +210,7 @@ export class LineSelection {
 		this.#drag = {
 			start: place,
 			paint: same && lines.has(place.lineIndex) ? "delete" : "add",
-			base: same ? lines : NOTHING.lines,
+			base: same ? lines : NO_LINES,
 			side: this.view.split() ? splitSide(line) : null,
 		};
 		// Leaving the comment can outlast the press. A release it swallowed leaves
@@ -226,7 +226,7 @@ export class LineSelection {
 
 		const anchor = this.#drag.start.lineIndex;
 		this.#drag = null;
-		this.#selected = { ...this.#selected, anchor };
+		if (this.#selected) this.#selected = { ...this.#selected, anchor };
 	};
 
 	// WebKit's hover events from scrolling report no button mid-drag, so one
