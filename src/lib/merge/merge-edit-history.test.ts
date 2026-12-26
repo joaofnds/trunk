@@ -1,33 +1,13 @@
 import { describe, expect, it } from "vitest";
+import {
+	afterTwoEdits,
+	original,
+} from "../../__tests__/helpers/merge/edited-twice.js";
 import { editedOutput, MergeEditHistory } from "./merge-edit-history.js";
 
 describe(MergeEditHistory, () => {
 	describe("when the file mixes its line endings", () => {
-		const original = "a\r\nb\nc\r\nd";
 		const edited = "a\r\nb!c\r\nd";
-
-		function afterTwoEdits(): MergeEditHistory {
-			const history = new MergeEditHistory();
-			const joined = history.read(
-				{
-					previous: original,
-					value: "a\nbc\nd",
-					ending: "\r\n",
-					range: { start: 3, end: 3 },
-				},
-				"deleteContentForward",
-			);
-			history.read(
-				{
-					previous: joined,
-					value: "a\nb!c\nd",
-					ending: "\r\n",
-					range: { start: 3, end: 4 },
-				},
-				"insertText",
-			);
-			return history;
-		}
 
 		it("brings back the endings an undo of several edits passes over", () => {
 			const history = afterTwoEdits();

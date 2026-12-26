@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DeclaredTokens } from "../../__tests__/helpers/declared-tokens.js";
+import { authorNames } from "../../__tests__/helpers/history/author-names.js";
 import { AUTHOR_COLORS, authorColors } from "./author-colors.js";
-
-function team(count: number): string[] {
-	return Array.from({ length: count }, (_, index) => `Author ${index}`);
-}
 
 describe("the author colors", () => {
 	it("counts the author colors tokens.css declares", () => {
@@ -24,7 +21,7 @@ describe(authorColors, () => {
 	});
 
 	it("gives as many authors as there are colors a color each", () => {
-		const names = team(AUTHOR_COLORS);
+		const names = authorNames(AUTHOR_COLORS);
 
 		const colors = authorColors(names);
 
@@ -32,7 +29,7 @@ describe(authorColors, () => {
 	});
 
 	it("gives every author of a larger file a color", () => {
-		const names = team(AUTHOR_COLORS * 3);
+		const names = authorNames(AUTHOR_COLORS * 3);
 
 		const colors = authorColors(names);
 
@@ -40,7 +37,9 @@ describe(authorColors, () => {
 	});
 
 	it("spreads the authors of a larger file evenly over the colors", () => {
-		const colors = Array.from(authorColors(team(AUTHOR_COLORS * 2)).values());
+		const colors = Array.from(
+			authorColors(authorNames(AUTHOR_COLORS * 2)).values(),
+		);
 
 		const wearers = Map.groupBy(colors, (color) => color);
 
@@ -50,7 +49,7 @@ describe(authorColors, () => {
 	});
 
 	it("gives the same colors whatever order the authors come in", () => {
-		const names = team(AUTHOR_COLORS + 3);
+		const names = authorNames(AUTHOR_COLORS + 3);
 
 		expect(authorColors(names.toReversed())).toEqual(authorColors(names));
 	});

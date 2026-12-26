@@ -1,52 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import {
-	added,
-	changedFile,
-	hunkWith,
-} from "../../__tests__/helpers/changed-file.js";
+	holding,
+	paneRequest,
+	source,
+} from "../../__tests__/helpers/diff/pane-request.js";
 import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
-import type { FileDiff } from "../command-replies.js";
-import {
-	type HeldDiff,
-	holdsContent,
-	type PaneRequest,
-	paneOf,
-} from "./diff-pane.js";
+import { holdsContent, paneOf } from "./diff-pane.js";
 
-const source = changedFile([hunkWith("@@ -1,0 +1 @@", [added("one", 1)])]);
 const readme = { ...source, path: "README.md" };
 const renamed = changedFile([]);
 const image = binaryFile();
-
-function holding(
-	file: FileDiff | null,
-	overrides: Partial<HeldDiff> = {},
-): HeldDiff {
-	return {
-		file,
-		named: file,
-		ofCommit: true,
-		selectedPath: file?.path ?? null,
-		stale: false,
-		...overrides,
-	};
-}
-
-function request(overrides: Partial<PaneRequest> = {}): PaneRequest {
-	return {
-		held: holding(source),
-		kind: "commit",
-		superseded: false,
-		loading: false,
-		failed: false,
-		emptyCommit: false,
-		contentMode: "hunk",
-		layoutMode: "inline",
-		renderMode: "source",
-		...overrides,
-	};
-}
 
 const nothing = holding(null, { ofCommit: false });
 const unlisted = holding(null, { selectedPath: "dropped.ts" });
@@ -129,7 +94,7 @@ describe(paneOf, () => {
 			asks: { held: holding(null) },
 		},
 	] as const)("is $pane when $when", ({ pane, asks }) => {
-		expect(paneOf(request(asks))).toBe(pane);
+		expect(paneOf(paneRequest(asks))).toBe(pane);
 	});
 
 	describe("while a diff loads", () => {
@@ -140,7 +105,7 @@ describe(paneOf, () => {
 			{ pane: "loading", held: unlisted, what: "a path without its file" },
 			{ pane: "loading", held: nothing, what: "nothing" },
 		])("is $pane when it holds $what", ({ pane, held }) => {
-			expect(paneOf(request({ held, loading: true }))).toBe(pane);
+			expect(paneOf(paneRequest({ held, loading: true }))).toBe(pane);
 		});
 	});
 
@@ -148,20 +113,20 @@ describe(paneOf, () => {
 		const held = holding(null, { named: makeFile("README.md") });
 
 		expect(
-			paneOf(request({ held, loading: true, renderMode: "rendered" })),
+			paneOf(paneRequest({ held, loading: true, renderMode: "rendered" })),
 		).toBe("rendered");
 	});
 
 	it("is loading when what is held has the shape of another content mode", () => {
 		const held = holding(source, { stale: true });
 
-		expect(paneOf(request({ held }))).toBe("loading");
+		expect(paneOf(paneRequest({ held }))).toBe("loading");
 	});
 
 	it("is loading in place of anything when the window is at another commit", () => {
 		const asks = { superseded: true, emptyCommit: true, failed: true };
 
-		expect(paneOf(request(asks))).toBe("loading");
+		expect(paneOf(paneRequest(asks))).toBe("loading");
 	});
 });
 

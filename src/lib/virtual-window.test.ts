@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { uniformOffsets } from "../__tests__/helpers/uniform-offsets.js";
 import { buildOffsets, mountedRuns, windowFor } from "./virtual-window.js";
-
-const uniform = (count: number, height: number) =>
-	buildOffsets(new Array(count).fill(height));
 
 describe(buildOffsets, () => {
 	it("starts at zero so the first row's top is the content top", () => {
@@ -26,7 +24,7 @@ describe(buildOffsets, () => {
 
 describe(windowFor, () => {
 	it("covers the viewport from the top of an unscrolled list", () => {
-		const view = windowFor(uniform(1000, 20), {
+		const view = windowFor(uniformOffsets(1000, 20), {
 			scrollTop: 0,
 			viewportHeight: 100,
 			overscanPx: 0,
@@ -50,7 +48,7 @@ describe(windowFor, () => {
 
 	it("reports the total height of every row, not only the rendered ones", () => {
 		expect(
-			windowFor(uniform(1000, 20), {
+			windowFor(uniformOffsets(1000, 20), {
 				scrollTop: 0,
 				viewportHeight: 100,
 				overscanPx: 0,
@@ -60,7 +58,7 @@ describe(windowFor, () => {
 
 	it("positions the rendered block at the top of its first row", () => {
 		expect(
-			windowFor(uniform(1000, 20), {
+			windowFor(uniformOffsets(1000, 20), {
 				scrollTop: 500,
 				viewportHeight: 100,
 				overscanPx: 0,
@@ -70,7 +68,7 @@ describe(windowFor, () => {
 
 	it("starts at the row the scroll position lands inside, not the one after", () => {
 		expect(
-			windowFor(uniform(1000, 20), {
+			windowFor(uniformOffsets(1000, 20), {
 				scrollTop: 510,
 				viewportHeight: 100,
 				overscanPx: 0,
@@ -79,7 +77,7 @@ describe(windowFor, () => {
 	});
 
 	it("extends the block by a pixel runway on both sides", () => {
-		const view = windowFor(uniform(1000, 20), {
+		const view = windowFor(uniformOffsets(1000, 20), {
 			scrollTop: 500,
 			viewportHeight: 100,
 			overscanPx: 60,
@@ -106,7 +104,7 @@ describe(windowFor, () => {
 
 	it("never starts before the first row", () => {
 		expect(
-			windowFor(uniform(1000, 20), {
+			windowFor(uniformOffsets(1000, 20), {
 				scrollTop: 0,
 				viewportHeight: 100,
 				overscanPx: 200,
@@ -116,7 +114,7 @@ describe(windowFor, () => {
 
 	it("never ends past the last row", () => {
 		expect(
-			windowFor(uniform(10, 20), {
+			windowFor(uniformOffsets(10, 20), {
 				scrollTop: 0,
 				viewportHeight: 1000,
 				overscanPx: 200,
@@ -179,7 +177,7 @@ describe(windowFor, () => {
 	describe("at the boundaries", () => {
 		it("clamps a negative scroll position to the first row", () => {
 			expect(
-				windowFor(uniform(100, 20), {
+				windowFor(uniformOffsets(100, 20), {
 					scrollTop: -50,
 					viewportHeight: 100,
 					overscanPx: 0,
@@ -188,7 +186,7 @@ describe(windowFor, () => {
 		});
 
 		it("stays on the last row when scrolled past the end", () => {
-			const view = windowFor(uniform(100, 20), {
+			const view = windowFor(uniformOffsets(100, 20), {
 				scrollTop: 99_999,
 				viewportHeight: 100,
 				overscanPx: 0,
@@ -200,7 +198,7 @@ describe(windowFor, () => {
 
 		it("renders the first row when the viewport has no height yet", () => {
 			expect(
-				windowFor(uniform(100, 20), {
+				windowFor(uniformOffsets(100, 20), {
 					scrollTop: 0,
 					viewportHeight: 0,
 					overscanPx: 0,

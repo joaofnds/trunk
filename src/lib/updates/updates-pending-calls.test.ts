@@ -1,28 +1,13 @@
-import { setImmediate } from "node:timers";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { anUpdatePermit } from "../../__tests__/helpers/update-permit.js";
+import { lookAgain } from "../../__tests__/helpers/updates/clock-turns.js";
 import { ask } from "../dialog.js";
 import { invokeForUpdate, invokesSettled, safeInvoke } from "../invoke.js";
 import { realScheduler } from "../scheduler.js";
 import { setUpdateFrozen } from "../update-freeze.js";
 import { UpdatePreparation } from "./updates-lifecycle.js";
-
-function barrier() {
-	let release = () => {};
-	const promise = new Promise<void>((resolve) => {
-		release = resolve;
-	});
-	return { promise, release };
-}
-
-async function look(clock: FakeScheduler, times: number): Promise<void> {
-	for (let turn = 0; turn < times; turn += 1) {
-		clock.advanceBy(0);
-		await new Promise<void>((resolve) => setImmediate(resolve));
-	}
-}
 
 afterEach(() => {
 	setUpdateFrozen(false);
@@ -31,7 +16,7 @@ afterEach(() => {
 
 describe("a restart to update", () => {
 	it("waits for a pending Git operation, which stays cancellable, before installing", async () => {
-		const operation = barrier();
+		const operation = Promise.withResolvers<void>();
 		mockIPC((command) =>
 			command === "git_push" ? operation.promise : undefined,
 		);
@@ -53,14 +38,14 @@ describe("a restart to update", () => {
 		await safeInvoke("cancel_remote_op", { path: "/repo" });
 
 		expect(installed).toBe(false);
-		operation.release();
+		operation.resolve();
 		await pending;
 		await restart;
 		expect(installed).toBe(true);
 	});
 
 	it("waits for the answer to a confirm dialog and the call it leads to", async () => {
-		const answer = barrier();
+		const answer = Promise.withResolvers<void>();
 		const calls: string[] = [];
 		mockIPC((command) => {
 			calls.push(command);
@@ -87,10 +72,10 @@ describe("a restart to update", () => {
 		}).then(() => safeInvoke("discard_all", { path: "/repo", filePaths: [] }));
 
 		const restart = preparation.install("2.0.0");
-		await look(clock, 2);
-		answer.release();
+		await lookAgain(clock, 2);
+		answer.resolve();
 		await discarded;
-		await look(clock, 4);
+		await lookAgain(clock, 4);
 		await restart;
 
 		expect(calls).toEqual(["plugin:dialog|message", "discard_all", "install"]);

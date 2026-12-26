@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { presetFilter } from "../../__tests__/helpers/review/thread-filter.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import {
@@ -9,19 +10,10 @@ import {
 	isSettled,
 	mostUrgentTone,
 	presetOf,
-	type ReviewFilter,
-	THREAD_PRESETS,
 	tallyBadgeThreads,
 	toggleStale,
 	toggleState,
 } from "./review-filter.js";
-
-function preset(id: (typeof THREAD_PRESETS)[number]["id"]): ReviewFilter {
-	const found = THREAD_PRESETS.find((candidate) => candidate.id === id);
-	if (!found) throw new Error(`no preset ${id}`);
-
-	return found.filter;
-}
 
 describe("review filter projection", () => {
 	const open = new ThreadBuilder({
@@ -61,7 +53,9 @@ describe("review filter projection", () => {
 		["needs", ["open", "addressed"]],
 		["settled", ["done", "dismissed", "stale"]],
 	] as const)("shows the %s preset's threads", (id, ids) => {
-		expect(filterThreads(threads, preset(id)).map((t) => t.id)).toEqual(ids);
+		expect(filterThreads(threads, presetFilter(id)).map((t) => t.id)).toEqual(
+			ids,
+		);
 	});
 
 	it("shows the threads in any of a filter's states", () => {
@@ -92,9 +86,11 @@ describe("review filter projection", () => {
 	});
 
 	it("pills each shown thread in its own state's tone under a narrower filter", () => {
-		expect(badgeToneForThread(staleDone, preset("settled"))).toBe("done");
-		expect(badgeToneForThread(dismissed, preset("settled"))).toBe("dismissed");
-		expect(badgeToneForThread(open, preset("settled"))).toBeNull();
+		expect(badgeToneForThread(staleDone, presetFilter("settled"))).toBe("done");
+		expect(badgeToneForThread(dismissed, presetFilter("settled"))).toBe(
+			"dismissed",
+		);
+		expect(badgeToneForThread(open, presetFilter("settled"))).toBeNull();
 	});
 });
 
@@ -115,7 +111,7 @@ describe(presetOf, () => {
 	it.each(["all", "needs", "settled"] as const)(
 		"names the %s preset from its filter",
 		(id) => {
-			expect(presetOf(preset(id))).toBe(id);
+			expect(presetOf(presetFilter(id))).toBe(id);
 		},
 	);
 
@@ -154,7 +150,9 @@ describe(tallyBadgeThreads, () => {
 	});
 
 	it("counts only the shown states under a narrower filter", () => {
-		expect(tallyBadgeThreads(threads, preset("settled"))).toEqual({ done: 1 });
+		expect(tallyBadgeThreads(threads, presetFilter("settled"))).toEqual({
+			done: 1,
+		});
 	});
 
 	it("counts nothing while review threads are hidden", () => {

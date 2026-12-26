@@ -90,3 +90,17 @@ export function withClosedChips(
 		strip,
 	);
 }
+
+export function shutGroup(after: string | null, id = "shut") {
+	return { id, name: id, color: 5 as const, after, tabs: [{ id: "x" }] };
+}
+
+export function slotsFor(strip: TabStrip<Tab>, moving: StripItem) {
+	const items = stripItems(strip).filter(
+		(item) => item.kind !== moving.kind || item.id !== moving.id,
+	);
+	return [null, ...items].map((previous, index) => ({
+		previous,
+		next: items[index] ?? null,
+	}));
+}

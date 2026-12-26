@@ -24,3 +24,11 @@ export function showBranchRow(
 		},
 	});
 }
+
+export function showHideableBranch(props: Partial<RowProps>) {
+	return showBranchRow({
+		name: "topic",
+		ontogglevisibility: () => {},
+		...props,
+	});
+}

@@ -4,9 +4,9 @@ import {
 	removed,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import { aPairedRow } from "../../__tests__/helpers/diff/a-paired-row.js";
 import { makeLineRow } from "../../__tests__/helpers/factories.js";
 import type { DiffLine } from "../command-replies.js";
-import type { DiffRow } from "./diff-rows.js";
 import { inlineShownLines, splitShownLines } from "./shown-lines.js";
 
 const UNCHANGED: DiffLine = unchanged("const attempts = 3;", 10);
@@ -45,21 +45,8 @@ describe(inlineShownLines, () => {
 });
 
 describe(splitShownLines, () => {
-	const pair = (left: DiffLine | null, right: DiffLine | null): DiffRow => ({
-		kind: "pair",
-		hunkIndex: 0,
-		row: {
-			left: left && { line: left, lineIndex: 0 },
-			right: right && { line: right, lineIndex: 0 },
-		},
-		leftColumns: 0,
-		rightColumns: 0,
-		markerLeft: null,
-		markerRight: null,
-	});
-
 	it("reads an unchanged line once, after the change", () => {
-		const shown = splitShownLines([pair(UNCHANGED, UNCHANGED)]);
+		const shown = splitShownLines([aPairedRow(UNCHANGED, UNCHANGED)]);
 
 		expect(shown).toEqual({
 			unchanged: [{ line: UNCHANGED, side: "new" }],
@@ -69,7 +56,7 @@ describe(splitShownLines, () => {
 	});
 
 	it("reads each half of a changed line on its own side", () => {
-		const shown = splitShownLines([pair(REMOVED, ADDED)]);
+		const shown = splitShownLines([aPairedRow(REMOVED, ADDED)]);
 
 		expect(shown).toEqual({
 			unchanged: [null],
@@ -79,7 +66,7 @@ describe(splitShownLines, () => {
 	});
 
 	it("reads only the half a line fills where the other holds none", () => {
-		const shown = splitShownLines([pair(null, ADDED)]);
+		const shown = splitShownLines([aPairedRow(null, ADDED)]);
 
 		expect(shown).toEqual({
 			unchanged: [null],

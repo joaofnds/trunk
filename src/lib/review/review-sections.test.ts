@@ -1,22 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { branchLabel } from "../../__tests__/helpers/review/branch-label.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
-import type { RefLabel } from "../command-replies.js";
 import { reviewSections } from "./review-sections.js";
 
-function branch(name: string, colorIndex: number, isHead = false): RefLabel {
-	return {
-		name: `refs/heads/${name}`,
-		short_name: name,
-		ref_type: "LocalBranch",
-		is_head: isHead,
-		color_index: colorIndex,
-	};
-}
-
-const main = branch("main", 0, true);
-const feature = branch("feature", 3);
+const main = branchLabel("main", 0, true);
+const feature = branchLabel("feature", 3);
 
 describe(reviewSections, () => {
 	it("gathers commits into one section per branch, in graph order", () => {

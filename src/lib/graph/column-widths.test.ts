@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
-import { ROW_HEIGHT } from "../chrome-heights.js";
-import type { GraphCommit } from "../command-replies.js";
+import {
+	measureByFont,
+	measureGlyphs,
+	pillLabels,
+} from "../../__tests__/helpers/graph/pill-labels.js";
 import { relativeLabel } from "../relative-time.js";
-import type { TextFont } from "../text-measure.js";
-import type { OverlayNode } from "./active-lanes.js";
 import {
 	AUTHOR_AVATAR_WIDTH,
 	authorContentWidth,
@@ -23,49 +24,9 @@ import {
 	showsHeaderLabel,
 	tableMinWidth,
 } from "./column-widths.js";
-import {
-	COLUMN_PADDING_X,
-	LANE_WIDTH,
-	PILL_FONT_BOLD,
-} from "./graph-constants.js";
-import { buildRefPills } from "./ref-pill-data.js";
-
-// A proportional font, faked: digits and round glyphs are wider than the rest,
-// so two strings of equal length can still measure differently, as they do on
-// screen, and as the date rule depends on. No canvas, no jsdom.
-const WIDE_GLYPH = /[0-9mwMW]/;
-function measure(text: string): number {
-	return Array.from(text).reduce(
-		(w, ch) => w + (WIDE_GLYPH.test(ch) ? 10 : 6),
-		0,
-	);
-}
+import { COLUMN_PADDING_X, LANE_WIDTH } from "./graph-constants.js";
 
 const PADDING = 2 * COLUMN_PADDING_X;
-
-// HEAD's pill renders bold, so a metric that ignores the font cannot tell
-// whether a width was measured in the font the pill is drawn in.
-function measureByFont(text: string, font: TextFont): number {
-	return measure(text) + (font === PILL_FONT_BOLD ? text.length : 0);
-}
-
-function pillLabels(commits: readonly GraphCommit[], width: number): string[] {
-	const nodes = commits.map(
-		(_, y): OverlayNode => ({
-			x: 0,
-			y,
-			colorIndex: 0,
-			mark: "commit",
-			isBranchTip: false,
-		}),
-	);
-
-	return buildRefPills(nodes, commits, {
-		width,
-		measure: measureByFont,
-		rowHeight: ROW_HEIGHT,
-	}).map((pill) => pill.truncatedLabel);
-}
 
 describe(authorContentWidth, () => {
 	it("fits the longest author name, with room for the avatar", () => {
@@ -74,8 +35,8 @@ describe(authorContentWidth, () => {
 			makeCommit({ oid: "b".repeat(40), author_name: "Grace Hopper" }),
 		];
 
-		expect(authorContentWidth(commits, measure)).toBe(
-			measure("Grace Hopper") + PADDING + AUTHOR_AVATAR_WIDTH,
+		expect(authorContentWidth(commits, measureGlyphs)).toBe(
+			measureGlyphs("Grace Hopper") + PADDING + AUTHOR_AVATAR_WIDTH,
 		);
 	});
 
@@ -89,8 +50,8 @@ describe(authorContentWidth, () => {
 			makeCommit({ oid: "b".repeat(40), author_name: "Ada" }),
 		];
 
-		expect(authorContentWidth(commits, measure)).toBe(
-			measure("Ada") + PADDING + AUTHOR_AVATAR_WIDTH,
+		expect(authorContentWidth(commits, measureGlyphs)).toBe(
+			measureGlyphs("Ada") + PADDING + AUTHOR_AVATAR_WIDTH,
 		);
 	});
 
@@ -107,14 +68,16 @@ describe(authorContentWidth, () => {
 
 	describe("when the page holds nothing measurable", () => {
 		it("asks for no width", () => {
-			expect(authorContentWidth([], measure)).toBe(0);
+			expect(authorContentWidth([], measureGlyphs)).toBe(0);
 		});
 	});
 });
 
 describe(dateContentWidth, () => {
 	it("fits the widest label the relative clock can produce", () => {
-		expect(dateContentWidth(measure)).toBe(measure("12mo ago") + PADDING);
+		expect(dateContentWidth(measureGlyphs)).toBe(
+			measureGlyphs("12mo ago") + PADDING,
+		);
 	});
 
 	it("rounds a fractional measurement up so the label is not cut", () => {
@@ -124,8 +87,8 @@ describe(dateContentWidth, () => {
 	});
 
 	it("is wider than the label showing at this moment", () => {
-		expect(dateContentWidth(measure)).toBeGreaterThan(
-			measure("just now") + PADDING,
+		expect(dateContentWidth(measureGlyphs)).toBeGreaterThan(
+			measureGlyphs("just now") + PADDING,
 		);
 	});
 
@@ -141,15 +104,17 @@ describe(dateContentWidth, () => {
 			relativeLabel((nowMinute - minutesAgo) * 60, { nowMinute }),
 		);
 
-		const widest = Math.max(...vocabulary.map((label) => measure(label)));
+		const widest = Math.max(...vocabulary.map((label) => measureGlyphs(label)));
 
-		expect(dateContentWidth(measure)).toBe(widest + PADDING);
+		expect(dateContentWidth(measureGlyphs)).toBe(widest + PADDING);
 	});
 });
 
 describe(shaContentWidth, () => {
 	it("fits a seven-character abbreviated sha", () => {
-		expect(shaContentWidth(measure)).toBe(measure("0000000") + PADDING);
+		expect(shaContentWidth(measureGlyphs)).toBe(
+			measureGlyphs("0000000") + PADDING,
+		);
 	});
 
 	it("rounds a fractional measurement up so the last glyph is not clipped", () => {
@@ -177,11 +142,13 @@ describe(graphTargetWidth, () => {
 
 describe(headerMinWidths, () => {
 	it("fits each header label plus its padding and breathing room", () => {
-		expect(headerMinWidths(measure).author).toBe(measure("Author") + PADDING);
+		expect(headerMinWidths(measureGlyphs).author).toBe(
+			measureGlyphs("Author") + PADDING,
+		);
 	});
 
 	it("covers every resizable column", () => {
-		expect(Object.keys(headerMinWidths(measure)).sort()).toEqual([
+		expect(Object.keys(headerMinWidths(measureGlyphs)).sort()).toEqual([
 			"author",
 			"date",
 			"diff",
@@ -194,15 +161,17 @@ describe(headerMinWidths, () => {
 
 describe(columnFloors, () => {
 	it("lets the graph shrink to a single lane of commits", () => {
-		expect(columnFloors(measure).graph).toBe(LANE_WIDTH + PADDING);
+		expect(columnFloors(measureGlyphs).graph).toBe(LANE_WIDTH + PADDING);
 	});
 
 	it("lets Author shrink to its avatar alone", () => {
-		expect(columnFloors(measure).author).toBe(AUTHOR_AVATAR_WIDTH + PADDING);
+		expect(columnFloors(measureGlyphs).author).toBe(
+			AUTHOR_AVATAR_WIDTH + PADDING,
+		);
 	});
 
 	it("covers every resizable column", () => {
-		expect(Object.keys(columnFloors(measure)).sort()).toEqual([
+		expect(Object.keys(columnFloors(measureGlyphs)).sort()).toEqual([
 			"author",
 			"date",
 			"diff",
@@ -234,18 +203,22 @@ describe(columnFloors, () => {
 	});
 
 	it("keeps every character of a seven-character sha", () => {
-		expect(columnFloors(measure).sha).toBe(shaContentWidth(measure));
+		expect(columnFloors(measureGlyphs).sha).toBe(
+			shaContentWidth(measureGlyphs),
+		);
 	});
 
 	it("keeps the widest date label whole", () => {
-		expect(columnFloors(measure).date).toBe(dateContentWidth(measure));
+		expect(columnFloors(measureGlyphs).date).toBe(
+			dateContentWidth(measureGlyphs),
+		);
 	});
 
 	it.each(["sha", "date"] as const)(
 		"leaves the %s header its word at the floor",
 		(column) => {
-			expect(columnFloors(measure)[column]).toBeGreaterThanOrEqual(
-				headerMinWidths(measure)[column],
+			expect(columnFloors(measureGlyphs)[column]).toBeGreaterThanOrEqual(
+				headerMinWidths(measureGlyphs)[column],
 			);
 		},
 	);
@@ -253,23 +226,23 @@ describe(columnFloors, () => {
 	it.each(["ref", "graph", "diff", "author"] as const)(
 		"lets %s narrow past its header word",
 		(column) => {
-			expect(columnFloors(measure)[column]).toBeLessThan(
-				headerMinWidths(measure)[column],
+			expect(columnFloors(measureGlyphs)[column]).toBeLessThan(
+				headerMinWidths(measureGlyphs)[column],
 			);
 		},
 	);
 });
 
 describe(authorShowsName, () => {
-	const floor = columnFloors(measure).author;
-	const shortest = measure("Abc…");
+	const floor = columnFloors(measureGlyphs).author;
+	const shortest = measureGlyphs("Abc…");
 
 	it("shows the name beside the avatar when a few letters of it fit", () => {
-		expect(authorShowsName(floor + shortest, measure)).toBe(true);
+		expect(authorShowsName(floor + shortest, measureGlyphs)).toBe(true);
 	});
 
 	it("leaves the avatar alone when fewer letters would fit", () => {
-		expect(authorShowsName(floor + shortest - 1, measure)).toBe(false);
+		expect(authorShowsName(floor + shortest - 1, measureGlyphs)).toBe(false);
 	});
 });
 
@@ -359,7 +332,7 @@ describe(refContentWidth, () => {
 });
 
 describe(shareBudget, () => {
-	const floors = columnFloors(measure);
+	const floors = columnFloors(measureGlyphs);
 	const everyColumn = [
 		"ref",
 		"graph",

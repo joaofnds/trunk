@@ -1,108 +1,83 @@
 import { afterEach, describe, expect, it } from "vitest";
+import {
+	keyedCode,
+	linesOn,
+	pressKeyOn,
+} from "../../__tests__/helpers/diff/keyed-code.js";
 import { codeKeys, lineRowFrom } from "./code-keys.js";
 
 afterEach(() => {
 	document.body.replaceChildren();
 });
 
-function surface(withSides = false): {
-	pressed: readonly string[];
-	code: HTMLElement;
-} {
-	document.body.innerHTML = `<div id="code"><button id="grip">12</button></div>`;
-	const code = document.querySelector<HTMLElement>("#code");
-	if (!code) throw new Error("Missing code fixture");
-
-	const pressed: string[] = [];
-	codeKeys({
-		step: (by) => pressed.push(`step ${by}`),
-		open: () => pressed.push("open"),
-		...(withSides && {
-			toSide: (side: "old" | "new") => pressed.push(`side ${side}`),
-		}),
-	})(code);
-	return { pressed, code };
-}
-
-function press(target: Element, key: string, init: KeyboardEventInit = {}) {
-	const event = new KeyboardEvent("keydown", {
-		key,
-		bubbles: true,
-		cancelable: true,
-		...init,
-	});
-	target.dispatchEvent(event);
-	return event;
-}
-
 describe(codeKeys, () => {
 	it("steps down and up through the lines", () => {
-		const { pressed, code } = surface();
+		const { pressed, code } = keyedCode();
 
-		press(code, "ArrowDown");
-		press(code, "ArrowUp");
+		pressKeyOn(code, "ArrowDown");
+		pressKeyOn(code, "ArrowUp");
 
 		expect(pressed).toEqual(["step 1", "step -1"]);
 	});
 
 	it("opens the line on Enter", () => {
-		const { pressed, code } = surface();
+		const { pressed, code } = keyedCode();
 
-		press(code, "Enter");
+		pressKeyOn(code, "Enter");
 
 		expect(pressed).toEqual(["open"]);
 	});
 
 	it("keeps the page from scrolling on a key it takes", () => {
-		const { code } = surface();
+		const { code } = keyedCode();
 
-		const event = press(code, "ArrowDown");
+		const event = pressKeyOn(code, "ArrowDown");
 
 		expect(event.defaultPrevented).toBe(true);
 	});
 
 	it("moves between the halves of a split row", () => {
-		const { pressed, code } = surface(true);
+		const { pressed, code } = keyedCode(true);
 
-		press(code, "ArrowLeft");
-		press(code, "ArrowRight");
+		pressKeyOn(code, "ArrowLeft");
+		pressKeyOn(code, "ArrowRight");
 
 		expect(pressed).toEqual(["side old", "side new"]);
 	});
 
 	it("leaves Left and Right to scrolling where the code has one side", () => {
-		const { pressed, code } = surface();
+		const { pressed, code } = keyedCode();
 
-		const event = press(code, "ArrowRight");
+		const event = pressKeyOn(code, "ArrowRight");
 
 		expect(pressed).toEqual([]);
 		expect(event.defaultPrevented).toBe(false);
 	});
 
 	it("leaves a control inside the code its own keys", () => {
-		const { pressed } = surface();
+		const { pressed } = keyedCode();
 		const grip = document.querySelector("#grip");
 		if (!grip) throw new Error("Missing grip");
 
-		press(grip, "Enter");
-		press(grip, "ArrowDown");
+		pressKeyOn(grip, "Enter");
+		pressKeyOn(grip, "ArrowDown");
 
 		expect(pressed).toEqual([]);
 	});
 
 	it("leaves a key held with a modifier to its shortcut", () => {
-		const { pressed, code } = surface();
+		const { pressed, code } = keyedCode();
 
-		press(code, "ArrowDown", { shiftKey: true });
-		press(code, "ArrowUp", { metaKey: true });
+		pressKeyOn(code, "ArrowDown", { shiftKey: true });
+		pressKeyOn(code, "ArrowUp", { metaKey: true });
 
 		expect(pressed).toEqual([]);
 	});
 
 	it("marks the code as moved by the keys until the pointer presses it", () => {
-		const { code } = surface();
+		const { code } = keyedCode();
 
-		press(code, "ArrowDown");
+		pressKeyOn(code, "ArrowDown");
 		const keyed = code.hasAttribute("data-keyed");
 		code.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
 
@@ -111,7 +86,7 @@ describe(codeKeys, () => {
 	});
 
 	it("makes the code a stop in the Tab order that reads as read-only text", () => {
-		const { code } = surface();
+		const { code } = keyedCode();
 
 		expect(code.tabIndex).toBe(0);
 		expect(code.getAttribute("role")).toBe("textbox");
@@ -146,15 +121,14 @@ describe(codeKeys, () => {
 		})(code);
 
 		detach?.();
-		press(code, "ArrowDown");
+		pressKeyOn(code, "ArrowDown");
 
 		expect(pressed).toEqual([]);
 	});
 });
 
 describe(lineRowFrom, () => {
-	const LINES = new Set([1, 2, 4]);
-	const holdsLine = (row: number) => LINES.has(row);
+	const holdsLine = linesOn(1, 2, 4);
 
 	it("finds the first row holding a line going down", () => {
 		expect(lineRowFrom(3, 1, 6, holdsLine)).toBe(4);

@@ -1,10 +1,10 @@
-import { fireEvent, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import { LinearHistory } from "../../__tests__/helpers/toolbar/linear-history.js";
 import {
-	showUndoButtons,
+	showButtonsOver,
 	undoButtonsHost,
 } from "../../__tests__/helpers/toolbar/undo-buttons.js";
 import { pushRedo } from "../../lib/refs/undo-redo.svelte.js";
@@ -17,22 +17,6 @@ beforeEach(() => {
 });
 
 describe("the undo and redo keys", () => {
-	let shown: LinearHistory;
-
-	function linearHistory(...commits: readonly string[]) {
-		shown = new LinearHistory(host, commits);
-		return shown;
-	}
-
-	function showButtons() {
-		const view = showUndoButtons({ shownHeadOid: shown.tip });
-		shown.repaint = (tip) => void view.rerender({ shownHeadOid: tip });
-		return {
-			undo: screen.getByRole("button", { name: "Undo" }),
-			redo: screen.getByRole("button", { name: "Redo" }),
-		};
-	}
-
 	function press(
 		target: Element,
 		chord: { key: string; shiftKey?: boolean; repeat?: boolean },
@@ -45,8 +29,8 @@ describe("the undo and redo keys", () => {
 	const cmdShiftZ = { key: "Z", shiftKey: true };
 
 	it("undoes the last commit on Cmd+Z", async () => {
-		const history = linearHistory("root", "parent", "tip");
-		const { undo } = showButtons();
+		const history = new LinearHistory(host, ["root", "parent", "tip"]);
+		const { undo } = showButtonsOver(history);
 		await waitFor(() => expect(undo).toBeEnabled());
 
 		const notCancelled = await press(document.body, cmdZ);
@@ -56,8 +40,8 @@ describe("the undo and redo keys", () => {
 	});
 
 	it("redoes the undone commit on Cmd+Shift+Z", async () => {
-		const history = linearHistory("root", "parent", "tip");
-		const { undo, redo } = showButtons();
+		const history = new LinearHistory(host, ["root", "parent", "tip"]);
+		const { undo, redo } = showButtonsOver(history);
 		await waitFor(() => expect(undo).toBeEnabled());
 		await press(document.body, cmdZ);
 		await waitFor(() => expect(redo).toBeEnabled());
@@ -68,8 +52,8 @@ describe("the undo and redo keys", () => {
 	});
 
 	it("undoes on Ctrl+Z outside macOS", async () => {
-		const history = linearHistory("root", "parent", "tip");
-		const { undo } = showButtons();
+		const history = new LinearHistory(host, ["root", "parent", "tip"]);
+		const { undo } = showButtonsOver(history);
 		await waitFor(() => expect(undo).toBeEnabled());
 
 		await press(document.body, cmdZ, "ctrlKey");
@@ -78,8 +62,8 @@ describe("the undo and redo keys", () => {
 	});
 
 	it("stops offering Undo once it reaches the root commit", async () => {
-		linearHistory("root", "tip");
-		const { undo } = showButtons();
+		const history = new LinearHistory(host, ["root", "tip"]);
+		const { undo } = showButtonsOver(history);
 		await waitFor(() => expect(undo).toBeEnabled());
 
 		await press(document.body, cmdZ);
@@ -88,8 +72,8 @@ describe("the undo and redo keys", () => {
 	});
 
 	it("redoes a second undone commit right after the first redo lands", async () => {
-		const history = linearHistory("root", "one", "two", "three");
-		const { undo, redo } = showButtons();
+		const history = new LinearHistory(host, ["root", "one", "two", "three"]);
+		const { undo, redo } = showButtonsOver(history);
 		await waitFor(() => expect(undo).toBeEnabled());
 		await press(document.body, cmdZ);
 		await waitFor(() => expect(history.tip).toBe("two"));
@@ -112,8 +96,8 @@ describe("the undo and redo keys", () => {
 		});
 
 		it("undoes the last commit on Cmd+Z", async () => {
-			const history = linearHistory("root", "parent", "tip");
-			const { undo } = showButtons();
+			const history = new LinearHistory(host, ["root", "parent", "tip"]);
+			const { undo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
 
 			await press(document.body, cmdZ);
@@ -122,8 +106,8 @@ describe("the undo and redo keys", () => {
 		});
 
 		it("leaves Ctrl+Z alone", async () => {
-			const history = linearHistory("root", "parent", "tip");
-			const { undo } = showButtons();
+			const history = new LinearHistory(host, ["root", "parent", "tip"]);
+			const { undo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
 
 			const notCancelled = await press(document.body, cmdZ, "ctrlKey");
@@ -135,8 +119,8 @@ describe("the undo and redo keys", () => {
 
 	describe("when the keys belong to something else", () => {
 		it("leaves Cmd+Z to the text field that has focus", async () => {
-			const history = linearHistory("root", "parent", "tip");
-			const { undo } = showButtons();
+			const history = new LinearHistory(host, ["root", "parent", "tip"]);
+			const { undo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
 			const field = document.body.appendChild(document.createElement("input"));
 			onTestFinished(() => field.remove());
@@ -149,8 +133,8 @@ describe("the undo and redo keys", () => {
 		});
 
 		it("leaves Cmd+Z alone while a dialog is open", async () => {
-			const history = linearHistory("root", "parent", "tip");
-			const { undo } = showButtons();
+			const history = new LinearHistory(host, ["root", "parent", "tip"]);
+			const { undo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
 			const dialog = document.body.appendChild(
 				document.createElement("dialog"),
@@ -165,8 +149,8 @@ describe("the undo and redo keys", () => {
 		});
 
 		it("leaves Cmd+Z alone while an update freezes the app", async () => {
-			const history = linearHistory("root", "parent", "tip");
-			const { undo } = showButtons();
+			const history = new LinearHistory(host, ["root", "parent", "tip"]);
+			const { undo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
 			setUpdateFrozen(true);
 			onTestFinished(() => setUpdateFrozen(false));
@@ -180,8 +164,8 @@ describe("the undo and redo keys", () => {
 
 	describe("when the history cannot take the step", () => {
 		it("does nothing on Cmd+Z at the root commit", async () => {
-			const history = linearHistory("root");
-			showButtons();
+			const history = new LinearHistory(host, ["root"]);
+			showButtonsOver(history);
 
 			await press(document.body, cmdZ);
 
@@ -189,13 +173,13 @@ describe("the undo and redo keys", () => {
 		});
 
 		it("does nothing on Cmd+Shift+Z when the redo belongs elsewhere", async () => {
-			const history = linearHistory("root", "parent");
+			const history = new LinearHistory(host, ["root", "parent"]);
 			pushRedo("/test/repo", {
 				kind: "commit",
 				undoneOid: "tip",
 				headOid: "other",
 			});
-			const { undo } = showButtons();
+			const { undo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
 
 			await press(document.body, cmdShiftZ);
@@ -204,8 +188,8 @@ describe("the undo and redo keys", () => {
 		});
 
 		it("takes one step for a held Cmd+Z", async () => {
-			const history = linearHistory("root", "one", "two");
-			const { undo } = showButtons();
+			const history = new LinearHistory(host, ["root", "one", "two"]);
+			const { undo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
 			await press(document.body, cmdZ);
 			await waitFor(() => expect(history.tip).toBe("one"));
@@ -221,8 +205,8 @@ describe("the undo and redo keys", () => {
 		});
 
 		it("ignores Cmd+Shift+Z while an undo is still running", async () => {
-			const history = linearHistory("root", "one", "two");
-			const { undo, redo } = showButtons();
+			const history = new LinearHistory(host, ["root", "one", "two"]);
+			const { undo, redo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
 			await press(document.body, cmdZ);
 			await waitFor(() => expect(redo).toBeEnabled());
@@ -238,8 +222,8 @@ describe("the undo and redo keys", () => {
 		});
 
 		it("ignores Cmd+Z while a redo is still running", async () => {
-			const history = linearHistory("root", "one", "two");
-			const { undo, redo } = showButtons();
+			const history = new LinearHistory(host, ["root", "one", "two"]);
+			const { undo, redo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
 			await press(document.body, cmdZ);
 			await waitFor(() => expect(redo).toBeEnabled());

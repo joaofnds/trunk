@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { FakePerfSink } from "../__tests__/helpers/fake-perf-sink.js";
+import { refuseWith } from "../__tests__/helpers/refused-command.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
-import { type CommandName, safeInvoke } from "./invoke.js";
+import { safeInvoke } from "./invoke.js";
 import { disablePerf, enablePerf, flushPerf } from "./perf.js";
 import { TrunkError } from "./trunk-error.js";
 
@@ -11,15 +12,9 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-function refuse(command: CommandName, sent: unknown) {
-	host.answers(command, () => {
-		throw sent;
-	});
-}
-
 describe(safeInvoke, () => {
 	it("preserves a structured native admission error", async () => {
-		refuse("stage_all", {
+		refuseWith(host, "stage_all", {
 			code: "update_busy",
 			message: "Trunk is busy or preparing an update",
 		});
@@ -37,7 +32,11 @@ describe(safeInvoke, () => {
 	});
 
 	it("parses JSON error string into TrunkError", async () => {
-		refuse("list_refs", '{"code":"git_conflict","message":"merge conflict"}');
+		refuseWith(
+			host,
+			"list_refs",
+			'{"code":"git_conflict","message":"merge conflict"}',
+		);
 		await expect(safeInvoke("list_refs", { path: "/repo" })).rejects.toEqual(
 			new TrunkError({
 				code: "git_conflict",
@@ -47,7 +46,7 @@ describe(safeInvoke, () => {
 	});
 
 	it("wraps non-JSON string error with unknown_error code", async () => {
-		refuse("list_refs", "raw error text");
+		refuseWith(host, "list_refs", "raw error text");
 		await expect(safeInvoke("list_refs", { path: "/repo" })).rejects.toEqual(
 			new TrunkError({
 				code: "unknown_error",
@@ -57,7 +56,7 @@ describe(safeInvoke, () => {
 	});
 
 	it("wraps non-string error with unknown_error code and generic message", async () => {
-		refuse("list_refs", { weird: true });
+		refuseWith(host, "list_refs", { weird: true });
 		await expect(safeInvoke("list_refs", { path: "/repo" })).rejects.toEqual(
 			new TrunkError({
 				code: "unknown_error",
@@ -67,7 +66,7 @@ describe(safeInvoke, () => {
 	});
 
 	it("wraps a JSON error missing its code with unknown_error", async () => {
-		refuse("list_refs", '{"message":"no code here"}');
+		refuseWith(host, "list_refs", '{"message":"no code here"}');
 		await expect(safeInvoke("list_refs", { path: "/repo" })).rejects.toEqual(
 			new TrunkError({
 				code: "unknown_error",
@@ -77,7 +76,7 @@ describe(safeInvoke, () => {
 	});
 
 	it("wraps a JSON error whose code is not a string with unknown_error", async () => {
-		refuse("list_refs", '{"code":404,"message":"nope"}');
+		refuseWith(host, "list_refs", '{"code":404,"message":"nope"}');
 		await expect(safeInvoke("list_refs", { path: "/repo" })).rejects.toEqual(
 			new TrunkError({
 				code: "unknown_error",
@@ -87,7 +86,7 @@ describe(safeInvoke, () => {
 	});
 
 	it("wraps a JSON null error with unknown_error", async () => {
-		refuse("list_refs", "null");
+		refuseWith(host, "list_refs", "null");
 		await expect(safeInvoke("list_refs", { path: "/repo" })).rejects.toEqual(
 			new TrunkError({
 				code: "unknown_error",
@@ -118,7 +117,7 @@ describe("safeInvoke instrumentation", () => {
 	it("times a command that failed, so a slow error is not invisible", async () => {
 		const sink = new FakePerfSink();
 		enablePerf({ sink, scheduler: new FakeScheduler() });
-		refuse("list_refs", "boom");
+		refuseWith(host, "list_refs", "boom");
 
 		await expect(
 			safeInvoke("list_refs", { path: "/repo" }),

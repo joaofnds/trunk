@@ -1,6 +1,6 @@
-import { setImmediate } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { relaunchFonts } from "../../__tests__/helpers/settings/relaunched-fonts.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { CommandError } from "../command-replies.js";
 import { chooseFont, loadFonts } from "./font-settings.js";
@@ -33,7 +33,7 @@ describe("font settings", () => {
 		chooseFont("text", "Charter");
 		chooseFont("monospace", "Hack");
 
-		await relaunch();
+		await relaunchFonts();
 
 		expect(pageFonts()).toEqual({
 			interface: "Inter",
@@ -47,7 +47,7 @@ describe("font settings", () => {
 		chooseFont("monospace", "Hack");
 		chooseFont("interface", undefined);
 
-		await relaunch();
+		await relaunchFonts();
 
 		expect(pageFonts()).toEqual({ monospace: "Hack" });
 	});
@@ -101,9 +101,3 @@ describe("font settings", () => {
 		expect(pageFonts()).toEqual({ interface: "Inter" });
 	});
 });
-
-async function relaunch(): Promise<void> {
-	await setImmediate();
-	setPageFonts({});
-	await loadFonts();
-}

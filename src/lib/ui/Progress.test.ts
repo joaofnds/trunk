@@ -1,10 +1,7 @@
-import { render, screen } from "@testing-library/svelte";
+import { render } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { arc, meter } from "../../__tests__/helpers/ui/progress-parts.js";
 import Progress from "./Progress.svelte";
-
-function meter(): HTMLElement {
-	return screen.getByRole("progressbar", { name: "Update download" });
-}
 
 describe(Progress, () => {
 	it("draws a bar unless asked for a ring", () => {
@@ -38,10 +35,6 @@ describe(Progress, () => {
 			expect(meter()).toHaveAttribute("aria-valuemin", "0");
 			expect(meter()).toHaveAttribute("aria-valuemax", "100");
 		});
-
-		function arc(): SVGCircleElement {
-			return meter().querySelectorAll("circle")[1] as SVGCircleElement;
-		}
 
 		it("sweeps its arc as far as the work has come", () => {
 			render(Progress, {

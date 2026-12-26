@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import {
-	type CodeSelectionFixture,
-	selectCode,
-} from "../../__tests__/helpers/diff/selected-code.js";
+import { copyCode } from "../../__tests__/helpers/diff/selected-code.js";
 import { copiedCode } from "./code-copy.js";
 
 afterEach(() => {
@@ -10,15 +7,11 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-function copy(fixture: CodeSelectionFixture) {
-	return copiedCode(selectCode(fixture).selection);
-}
-
 describe(copiedCode, () => {
 	it.each([false, true])(
 		"copies only the split column the selection started in (backward: %s)",
 		(backward) => {
-			const text = copy({
+			const text = copyCode({
 				markup: `<div><span data-code-line="old" data-row="0">oldFirst</span><span data-code-line="new" data-row="0" data-start>  newFirst</span></div>
 				<div><span data-code-line="old" data-row="1">oldMiddle</span><span data-code-line="new" data-row="1"></span></div>
 				<div><span data-code-line="old" data-row="2">oldLast</span><span data-code-line="new" data-row="2" data-end>newLast</span></div>`,
@@ -37,7 +30,7 @@ describe(copiedCode, () => {
 	);
 
 	it("copies whitespace a line shows as a glyph as the whitespace itself", () => {
-		const text = copy({
+		const text = copyCode({
 			markup: `<span data-code-line data-row="0" data-start>→··x·=·1;</span>
 			<span data-code-line data-row="1" data-end>y</span>`,
 			rows: [{ "": "\t  x = 1;" }, { "": "y" }],
@@ -49,7 +42,7 @@ describe(copiedCode, () => {
 	});
 
 	it("copies a line's break when the selection runs on to the next line", () => {
-		const text = copy({
+		const text = copyCode({
 			markup: `<span data-code-line data-row="0" data-start>first</span>
 			<span data-code-line data-row="1" data-end>second</span>`,
 			rows: [{ "": "first" }, { "": "second" }],
@@ -61,7 +54,7 @@ describe(copiedCode, () => {
 	});
 
 	it("copies the rows the list has not mounted between the two ends", () => {
-		const text = copy({
+		const text = copyCode({
 			markup: `<span data-code-line data-row="0" data-start>alpha</span>
 			<div class="spacer"></div>
 			<span data-code-line data-row="3" data-end>delta</span>`,
@@ -74,7 +67,7 @@ describe(copiedCode, () => {
 	});
 
 	it("copies through the last line's break when the drag ends past every line", () => {
-		const text = copy({
+		const text = copyCode({
 			markup: `<div><span data-code-line="old" data-row="0" data-start>first</span></div>
 			<div><span data-code-line="old" data-row="1">second</span></div>
 			<div><span data-end> </span><span data-code-line="new" data-row="2">other</span></div>`,
@@ -87,7 +80,7 @@ describe(copiedCode, () => {
 	});
 
 	it("stops a split selection that ends in the other column where its own column's row starts", () => {
-		const text = copy({
+		const text = copyCode({
 			markup: `<div><span data-code-line="old" data-row="0">oldFirst</span><span data-code-line="new" data-row="0" data-start>  newFirst</span></div>
 			<div><span data-code-line="old" data-row="1">oldMiddle</span><span data-code-line="new" data-row="1"></span></div>
 			<div><span data-code-line="old" data-row="2" data-end>oldLast</span><span data-code-line="new" data-row="2">newLast</span></div>`,
@@ -118,7 +111,7 @@ describe(copiedCode, () => {
 				end: 2,
 			},
 		])("leaves $name to native copy", ({ markup, start, end }) => {
-			const text = copy({ markup, rows: [{ "": "source" }], start, end });
+			const text = copyCode({ markup, rows: [{ "": "source" }], start, end });
 
 			expect(text).toBeUndefined();
 		});

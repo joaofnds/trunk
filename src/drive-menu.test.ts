@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../tests/app/fakes/scheduler.js";
+import { recordedItem } from "./__tests__/helpers/app/recorded-item.js";
 import {
 	itemAt,
 	type RecordedItem,
@@ -7,17 +8,17 @@ import {
 	shownAs,
 } from "./drive-menu.js";
 
-function item(label: string, props: Partial<RecordedItem> = {}): RecordedItem {
-	return { label, enabled: true, submenu: null, action: null, ...props };
-}
-
 const branchMenu: RecordedItem[] = [
-	item("Checkout", { enabled: false }),
-	item("Reset", {
-		submenu: [item("Soft"), item("Mixed"), item("Hard", { enabled: false })],
+	recordedItem("Checkout", { enabled: false }),
+	recordedItem("Reset", {
+		submenu: [
+			recordedItem("Soft"),
+			recordedItem("Mixed"),
+			recordedItem("Hard", { enabled: false }),
+		],
 	}),
-	item("Delete main"),
-	item("Move", { enabled: false, submenu: [item("Up")] }),
+	recordedItem("Delete main"),
+	recordedItem("Move", { enabled: false, submenu: [recordedItem("Up")] }),
 ];
 
 describe(itemAt, () => {

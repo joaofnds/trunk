@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FakeFileHistories } from "../../__tests__/helpers/history/fake-file-histories.js";
+import {
+	leaveHistory,
+	pressFile,
+} from "../../__tests__/helpers/history/left-history.js";
 import { pressTo } from "../../__tests__/helpers/history/press-to.js";
 import {
 	BACKOFF,
@@ -18,11 +22,7 @@ import {
 } from "../../__tests__/helpers/history/retry-histories.js";
 import { pathKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
-import {
-	FileHistoryVisit,
-	type KeptHistory,
-} from "./file-history-visit.svelte.js";
-import type { PressTarget } from "./history-press.svelte.js";
+import { FileHistoryVisit } from "./file-history-visit.svelte.js";
 
 describe("leaving a file's history", () => {
 	let histories: FakeFileHistories;
@@ -74,10 +74,6 @@ describe("leaving a file's history", () => {
 			...SHOWN_AT_TIP,
 			side: { type: "commit", oid: MIDDLE.commit },
 		};
-		const pressFile = (shown: ShownFile): PressTarget => ({
-			kind: "file",
-			shown,
-		});
 
 		beforeEach(() => {
 			histories.seedStarts(LOCAL, [{ ...RETRY, change: null }]);
@@ -173,20 +169,11 @@ describe("leaving a file's history", () => {
 	});
 
 	describe("resume", () => {
-		function leave(visit: FileHistoryVisit): KeptHistory {
-			const { kept } = visit;
-			if (kept === null) throw new Error("no history is open to leave");
-
-			visit.close();
-
-			return kept;
-		}
-
 		it("brings back the history and the version", async () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
 			void visit.show(MIDDLE);
-			const kept = leave(visit);
+			const kept = leaveHistory(visit);
 
 			await visit.resume(kept);
 
@@ -198,7 +185,7 @@ describe("leaving a file's history", () => {
 		it("marks the change the diff makes again", async () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press({ kind: "file", shown: SHOWN_AT_TIP });
-			const kept = leave(visit);
+			const kept = leaveHistory(visit);
 
 			await visit.resume(kept);
 
@@ -210,7 +197,7 @@ describe("leaving a file's history", () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			await visit.press(pressTo(histories, RETRY));
 			await visit.loadOlder();
-			const kept = leave(visit);
+			const kept = leaveHistory(visit);
 			histories.reset();
 
 			await visit.resume(kept);
@@ -222,7 +209,7 @@ describe("leaving a file's history", () => {
 		it("reads again a history the reader left before it was read", async () => {
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			void visit.press(pressTo(histories, RETRY));
-			const kept = leave(visit);
+			const kept = leaveHistory(visit);
 
 			await visit.resume(kept);
 
@@ -234,7 +221,7 @@ describe("leaving a file's history", () => {
 			histories.hold();
 			const visit = visitFrom(histories, COMMIT_DIFF);
 			const pressing = visit.press({ kind: "file", shown: SHOWN_AT_TIP });
-			const kept = leave(visit);
+			const kept = leaveHistory(visit);
 			histories.release();
 			await pressing;
 

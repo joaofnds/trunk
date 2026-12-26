@@ -1,6 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, it } from "vitest";
+import {
+	chevronOf,
+	finePrint,
+	finePrintSummary,
+	turnOf,
+} from "../../__tests__/helpers/ui/fine-print.js";
 import NestedDisclosure from "../../__tests__/helpers/ui/nested-disclosure-harness.svelte";
 import Disclosure from "./Disclosure.svelte";
 
@@ -8,27 +14,11 @@ const more = createRawSnippet(() => ({
 	render: () => "<p>The fine print</p>",
 }));
 
-function disclosure(): HTMLElement {
-	return screen.getByText("The fine print").closest("details") as HTMLElement;
-}
-
-function summary(): HTMLElement {
-	return disclosure().querySelector("summary") as HTMLElement;
-}
-
-function chevronOf(label: string): HTMLElement {
-	return screen.getByText(label).previousElementSibling as HTMLElement;
-}
-
-function turn(chevron: HTMLElement): string {
-	return getComputedStyle(chevron).transform;
-}
-
 describe(Disclosure, () => {
 	it("keeps what it holds folded under its label", () => {
 		render(Disclosure, { props: { label: "About sharing", children: more } });
 
-		expect(disclosure()).not.toHaveAttribute("open");
+		expect(finePrint()).not.toHaveAttribute("open");
 	});
 
 	it("unfolds what it holds when its label is pressed", async () => {
@@ -36,16 +26,19 @@ describe(Disclosure, () => {
 
 		await fireEvent.click(screen.getByText("About sharing"));
 
-		expect(disclosure()).toHaveAttribute("open");
+		expect(finePrint()).toHaveAttribute("open");
 	});
 
 	it("leads its label with the app's chevron in place of the platform's triangle", () => {
 		render(Disclosure, { props: { label: "About sharing", children: more } });
 
-		const glyph = summary().firstElementChild?.querySelector("svg");
+		const glyph = finePrintSummary().firstElementChild?.querySelector("svg");
 
-		expect(summary()).toHaveClass("list-none");
-		expect(summary().firstElementChild).toHaveAttribute("aria-hidden", "true");
+		expect(finePrintSummary()).toHaveClass("list-none");
+		expect(finePrintSummary().firstElementChild).toHaveAttribute(
+			"aria-hidden",
+			"true",
+		);
 		expect(glyph).toHaveClass("lucide-chevron-right");
 		expect(glyph).toHaveAttribute("width", "12");
 	});
@@ -55,13 +48,13 @@ describe(Disclosure, () => {
 
 		await fireEvent.click(screen.getByText("About sharing"));
 
-		expect(turn(chevronOf("About sharing"))).toBe("rotate(90deg)");
+		expect(turnOf(chevronOf("About sharing"))).toBe("rotate(90deg)");
 	});
 
 	it("points its chevron along the label while it is folded", () => {
 		render(Disclosure, { props: { label: "About sharing", children: more } });
 
-		expect(turn(chevronOf("About sharing"))).not.toBe("rotate(90deg)");
+		expect(turnOf(chevronOf("About sharing"))).not.toBe("rotate(90deg)");
 	});
 
 	it("leaves the chevron of a fold it holds pointing along, while that fold stays folded", async () => {
@@ -69,7 +62,7 @@ describe(Disclosure, () => {
 
 		await fireEvent.click(screen.getByText("Outer"));
 
-		expect(turn(chevronOf("Inner"))).not.toBe("rotate(90deg)");
+		expect(turnOf(chevronOf("Inner"))).not.toBe("rotate(90deg)");
 	});
 
 	it("turns its chevron over the fast duration, at once where reduced motion is preferred", () => {

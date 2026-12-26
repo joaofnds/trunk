@@ -7,14 +7,12 @@ import {
 	RestoredApp,
 	reviewCount,
 } from "./__tests__/helpers/app/restored-app.js";
+import { buttonNamed } from "./__tests__/helpers/button-named.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { openReview } from "./__tests__/helpers/stored-reviews.js";
 
-const showThreads = () =>
-	screen.getByRole("button", { name: "Show review threads" });
-
-const hideThreads = () =>
-	screen.getByRole("button", { name: "Hide review threads" });
+const SHOW_THREADS = "Show review threads";
+const HIDE_THREADS = "Hide review threads";
 
 let app: RestoredApp;
 
@@ -42,7 +40,7 @@ describe("App review preference", () => {
 			app.start();
 			await repliesShown();
 
-			expect(hideThreads()).toBeVisible();
+			expect(buttonNamed(HIDE_THREADS)).toBeVisible();
 			expect(app.host.sent("prefs_set")).toEqual([]);
 			expect(app.host.sent("prefs_get")).not.toContainEqual({
 				key: "show_inline_comments",
@@ -56,7 +54,7 @@ describe("App review preference", () => {
 		app.start();
 		await repliesShown();
 
-		expect(hideThreads()).toBeVisible();
+		expect(buttonNamed(HIDE_THREADS)).toBeVisible();
 		expect(
 			screen.getByText("Could not load hidden review threads"),
 		).toBeVisible();
@@ -67,12 +65,12 @@ describe("App review preference", () => {
 		app.start();
 		await read.entered;
 		await app.hideReviewThreads();
-		await fireEvent.click(showThreads());
+		await fireEvent.click(buttonNamed(SHOW_THREADS));
 
 		read.release("none");
 		await repliesShown();
 
-		expect(hideThreads()).toBeVisible();
+		expect(buttonNamed(HIDE_THREADS)).toBeVisible();
 	});
 });
 
@@ -83,7 +81,7 @@ describe("App hidden review threads", () => {
 
 		await app.relaunch();
 
-		expect(showThreads()).toBeVisible();
+		expect(buttonNamed(SHOW_THREADS)).toBeVisible();
 	});
 
 	it("are hidden and reported when the choice cannot be saved", async () => {
@@ -92,7 +90,7 @@ describe("App hidden review threads", () => {
 
 		await app.hideReviewThreads();
 
-		expect(showThreads()).toBeVisible();
+		expect(buttonNamed(SHOW_THREADS)).toBeVisible();
 		expect(
 			screen.getByText("Could not save hidden review threads"),
 		).toBeVisible();
@@ -126,7 +124,7 @@ describe("App hidden review threads", () => {
 			"aria-pressed",
 			"true",
 		);
-		expect(showThreads()).toBeVisible();
+		expect(buttonNamed(SHOW_THREADS)).toBeVisible();
 	});
 
 	it("leave Comment on a file in the review panel", async () => {

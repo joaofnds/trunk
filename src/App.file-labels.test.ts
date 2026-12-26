@@ -1,6 +1,9 @@
 import { screen, waitFor } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
+import {
+	appWithChangedFile,
+	pathReading,
+} from "./__tests__/helpers/app/labelled-file.js";
 import { makeFile } from "./__tests__/helpers/factories.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 
@@ -10,22 +13,11 @@ const tabs = [
 	{ id: "two", repoPath: "/two", repoName: "two" },
 ];
 
-const fullPath = (_: string, el: Element | null) =>
-	el?.tagName === "BDI" && el.textContent === file.path;
-
-let app: StartupHarness;
-function setup() {
-	app = new StartupHarness(tabs, "one");
-	app.host.seedResponse("get_status", {
-		staged: [],
-		unstaged: [file],
-		conflicted: [],
-	});
-}
+const fullPath = pathReading(file.path);
 
 describe("App file labels", () => {
 	it("restores the user's full paths and changes every visited tab from the menu", async () => {
-		setup();
+		const app = appWithChangedFile(tabs, file);
 		app.host.preferences.set("file_label_style", "full-path");
 		app.start();
 		await screen.findByText(fullPath);
@@ -39,7 +31,7 @@ describe("App file labels", () => {
 	});
 
 	it("keeps a newer menu choice when an older stored value arrives", async () => {
-		setup();
+		const app = appWithChangedFile(tabs, file);
 		const saved = app.host.holdNextReply("get_file_label_style");
 		app.start();
 		await saved.entered;

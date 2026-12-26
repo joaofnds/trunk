@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { keepRunning } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { statesHearing } from "../../__tests__/helpers/tabs/heard-tab-states.js";
 import { pushOutlivingItsTab } from "../../__tests__/helpers/tabs/outliving-push.js";
 import { toasts } from "../toast.svelte.js";
 import type { TabInfo } from "./tab-info.js";
@@ -11,17 +12,6 @@ const TRUNK: TabInfo = {
 	repoPath: "/repos/trunk",
 	repoName: "trunk",
 };
-
-function statesHearing() {
-	const fetched: string[] = [];
-	const unrecovered: string[] = [];
-	const states = new TabStates({
-		onfetched: (tabId) => fetched.push(tabId),
-		onunrecovered: (error) => unrecovered.push(error),
-	});
-
-	return { states, fetched, unrecovered };
-}
 
 describe(TabStates, () => {
 	it("says which tab finished a fetch", async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { unsettledClose } from "../../__tests__/helpers/review/unsettled-close.js";
 import {
 	aReplyId,
 	aReviewId,
@@ -14,8 +15,6 @@ import type {
 import { ReviewEditorStore } from "./review-editors.svelte.js";
 import { restoreReviewUpdateComposer } from "./review-update-snapshot.js";
 import { readReviewUpdateSnapshot } from "./saved-review-composer.js";
-
-const unsettled = () => new Promise<boolean>(() => {});
 
 describe("review editor store", () => {
 	const diffTarget = {
@@ -138,7 +137,7 @@ describe("review editor store", () => {
 		const note = store.note(aReviewId("review-a"), "review-note");
 		note.open("commit-1");
 		note.draft.write("a note");
-		void note.draft.save("hold", unsettled);
+		void note.draft.save("hold", unsettledClose);
 
 		const remounted = store.note(aReviewId("review-a"), "review-note");
 
@@ -178,7 +177,7 @@ describe("review editor store", () => {
 			aThreadId("thread-1"),
 		);
 		session.editReply(aReplyId("reply-1"), "first edit");
-		void session.replyEdit.save("send", unsettled);
+		void session.replyEdit.save("send", unsettledClose);
 
 		session.editReply(aReplyId("reply-2"), "second edit");
 
@@ -404,7 +403,7 @@ describe("review editor store", () => {
 		const store = new ReviewEditorStore();
 		const first = store.composer(diffTarget, null);
 		first.draft.write("a comment");
-		void first.draft.save("hold", unsettled);
+		void first.draft.save("hold", unsettledClose);
 
 		store.composer({ ...diffTarget, commitOid: "commit-2" }, null);
 
@@ -501,7 +500,7 @@ describe("review update capture", () => {
 				aThreadId("thread-1"),
 			)[editor];
 			draft.open("a thought");
-			void draft.save("send", unsettled);
+			void draft.save("send", unsettledClose);
 
 			expect(editors.captureUpdate().blocker).toContain(
 				"Wait for the review save",
@@ -516,7 +515,7 @@ describe("review update capture", () => {
 			target: "commit-1",
 		});
 		draft.open("a note");
-		void draft.save("hold", unsettled);
+		void draft.save("hold", unsettledClose);
 
 		expect(editors.captureUpdate().blocker).toContain(
 			"Wait for the review save",

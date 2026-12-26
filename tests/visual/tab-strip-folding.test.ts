@@ -4,6 +4,11 @@ import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { extentOf, leftOf, rightOf } from "./measure-element.js";
 import type { TabStripDriver } from "./tab-strip-driver.js";
 import { tabStrip } from "./tab-strip-driver.js";
+import {
+	toggleCrowded,
+	toggleInWindow,
+	toggleWithMotion,
+} from "./tab-strip-toggles.js";
 import { workGroup } from "./work-group.js";
 
 const suite = new SuiteHarness(process.stderr);
@@ -68,20 +73,13 @@ describe.for([
 	};
 	const openLabel = { visible: true, opacity: 1, textOverflow: "ellipsis" };
 
-	const toggle = async (
-		strip: TabStripDriver,
-		motion: "reduce" | "no-preference",
-	) => {
-		await strip.tab("after").click();
-		await prepare(strip);
-		await strip.useMotion(motion);
-
-		return strip.measureToggle(strip.slot("after"), members.length);
-	};
-
 	test("slides the next tab without resizing it or the chip", (context) =>
 		harness.open(context, tabStrip(view), async (strip) => {
-			const toggled = await toggle(strip, "no-preference");
+			const toggled = await toggleWithMotion(strip, {
+				prepare,
+				members,
+				motion: "no-preference",
+			});
 
 			const { resting, settled, samples } = toggled;
 			const open = Math.max(resting.position, settled.position);
@@ -107,7 +105,11 @@ describe.for([
 
 	test("keeps the rail joined and ends within 200 milliseconds", (context) =>
 		harness.open(context, tabStrip(view), async (strip) => {
-			const toggled = await toggle(strip, "no-preference");
+			const toggled = await toggleWithMotion(strip, {
+				prepare,
+				members,
+				motion: "no-preference",
+			});
 
 			expect(toggled.animated).toBe(true);
 			expect(toggled.railConnected).toBe(true);
@@ -116,7 +118,11 @@ describe.for([
 
 	test("reveals repository names through a soft edge", (context) =>
 		harness.open(context, tabStrip(view), async (strip) => {
-			const { samples, openLabels } = await toggle(strip, "no-preference");
+			const { samples, openLabels } = await toggleWithMotion(strip, {
+				prepare,
+				members,
+				motion: "no-preference",
+			});
 
 			const drawn = samples.flatMap(({ labels }) => labels);
 			const shifts = samples.flatMap(({ labels }) =>
@@ -133,7 +139,11 @@ describe.for([
 
 	test("moves the next tab at once with reduced motion", (context) =>
 		harness.open(context, tabStrip(view), async (strip) => {
-			const toggled = await toggle(strip, "reduce");
+			const toggled = await toggleWithMotion(strip, {
+				prepare,
+				members,
+				motion: "reduce",
+			});
 
 			const { resting, settled, openLabels } = toggled;
 			const drawn = toggled.samples.flatMap(({ labels }) => labels);
@@ -172,18 +182,14 @@ describe.for(DIRECTIONS)(
 			blanks: ["third", "fourth", "after"],
 		};
 
-		const toggleAt = async (strip: TabStripDriver, width: number) => {
-			await strip.resizeWindow(width);
-			await strip.useMotion("no-preference");
-
-			return strip.measureToggle(strip.slot("after"), members.length);
-		};
-
 		test.for([1400, 900])(
 			"fits the distinguishing folders in a %s px window",
 			(width, context) =>
 				harness.open(context, tabStrip(view), async (strip) => {
-					const { openLabels } = await toggleAt(strip, width);
+					const { openLabels } = await toggleInWindow(strip, {
+						members,
+						width,
+					});
 
 					expect(openLabels).toHaveLength(members.length);
 					expect(openLabels.flatMap(({ folder }) => folder ?? [])).toEqual([
@@ -201,7 +207,10 @@ describe.for(DIRECTIONS)(
 			"moves the next tab one way and keeps the chip beside its preceding tab in a %s px window",
 			(width, context) =>
 				harness.open(context, tabStrip(view), async (strip) => {
-					const { resting, settled, samples } = await toggleAt(strip, width);
+					const { resting, settled, samples } = await toggleInWindow(strip, {
+						members,
+						width,
+					});
 
 					const traveled = [...samples, settled].map(
 						({ position }) => (position - resting.position) * direction,
@@ -226,7 +235,10 @@ describe.for(DIRECTIONS)(
 
 		test("holds the chip still in a window with room to spare", (context) =>
 			harness.open(context, tabStrip(view), async (strip) => {
-				const { resting, settled } = await toggleAt(strip, 1400);
+				const { resting, settled } = await toggleInWindow(strip, {
+					members,
+					width: 1400,
+				});
 
 				expect(settled.anchor).toBeCloseTo(resting.anchor, 0);
 			}));
@@ -240,16 +252,9 @@ describe.for(DIRECTIONS)("$action a group in a crowded strip", ({ folded }) => {
 		blanks: ["before", ...members, "after", "last"],
 	};
 
-	const toggle = async (strip: TabStripDriver) => {
-		await strip.useMotion("no-preference");
-		await strip.resizeStrip(680);
-
-		return strip.measureToggle(strip.slot("after"), members.length);
-	};
-
 	test("resizes the neighboring tabs along the way", (context) =>
 		harness.open(context, tabStrip(view), async (strip) => {
-			const { resting, settled, samples } = await toggle(strip);
+			const { resting, settled, samples } = await toggleCrowded(strip, members);
 
 			const ends = [resting.neighborWidth, settled.neighborWidth];
 			const [small, large] = [Math.min(...ends), Math.max(...ends)];
@@ -262,7 +267,7 @@ describe.for(DIRECTIONS)("$action a group in a crowded strip", ({ folded }) => {
 
 	test("holds the next tab still under a press and when the pointer leaves", (context) =>
 		harness.open(context, tabStrip(view), async (strip) => {
-			const { midway, pressed, settled } = await toggle(strip);
+			const { midway, pressed, settled } = await toggleCrowded(strip, members);
 			await strip.leave();
 
 			const released = await extentOf(strip.slot("after"));

@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	decideSteps,
+	stepMessages,
+} from "../../__tests__/helpers/rebase/planned-steps.js";
 import type { RebaseAction } from "../command-arguments.js";
 import { RebasePlan } from "./rebase-plan.svelte.js";
 
@@ -24,12 +28,6 @@ describe(RebasePlan, () => {
 	});
 
 	afterEach(() => dispose());
-
-	function decide(...actions: readonly RebaseAction[]) {
-		for (const [index, action] of actions.entries()) {
-			plan.act(plan.items[index].oid, action);
-		}
-	}
 
 	it("hands git the commits oldest first", () => {
 		plan.move(0, 2);
@@ -57,16 +55,16 @@ describe(RebasePlan, () => {
 			problem: { index: 2, message: "Cannot drop all commits" },
 		},
 	])("finds $problem in $actions", ({ actions, problem }) => {
-		decide(...actions);
+		decideSteps(plan, ...actions);
 
 		expect(plan.problem).toEqual(problem);
 	});
 
 	describe("counts as changed", () => {
 		it("while a commit's action differs from git's", () => {
-			decide("drop");
+			decideSteps(plan, "drop");
 			const dropped = plan.changed;
-			decide("pick");
+			decideSteps(plan, "pick");
 
 			expect(dropped).toBe(true);
 			expect(plan.changed).toBe(false);
@@ -92,12 +90,10 @@ describe(RebasePlan, () => {
 	});
 
 	describe("the messages it hands git", () => {
-		const messages = () => plan.steps.map(({ newMessage }) => newMessage);
-
 		it("are git's own until one is written", () => {
-			decide("squash", "reword", "pick");
+			decideSteps(plan, "squash", "reword", "pick");
 
-			expect(messages()).toEqual([null, null, null]);
+			expect(stepMessages(plan)).toEqual([null, null, null]);
 		});
 
 		it("make a pick whose message was written a reword", () => {
@@ -112,9 +108,9 @@ describe(RebasePlan, () => {
 
 		it("leave out one written for a commit that is a pick again", () => {
 			plan.write({ oid: "newest", message: "Rewritten" });
-			decide("pick");
+			decideSteps(plan, "pick");
 
-			expect(messages()).toEqual([null, null, null]);
+			expect(stepMessages(plan)).toEqual([null, null, null]);
 			expect(plan.messageAt(0).shown).toBe("the newest");
 		});
 
@@ -128,9 +124,9 @@ describe(RebasePlan, () => {
 			});
 
 			it("are given whole, though none was written", () => {
-				decide("squash", "reword", "pick");
+				decideSteps(plan, "squash", "reword", "pick");
 
-				expect(messages()).toEqual([
+				expect(stepMessages(plan)).toEqual([
 					null,
 					"#12 middle",
 					"#12 middle\n\n#12 newest",
@@ -138,16 +134,16 @@ describe(RebasePlan, () => {
 			});
 
 			it("stay git's own where git asks for none", () => {
-				decide("pick", "drop", "pick");
+				decideSteps(plan, "pick", "drop", "pick");
 
-				expect(messages()).toEqual([null, null, null]);
+				expect(stepMessages(plan)).toEqual([null, null, null]);
 			});
 		});
 	});
 
 	describe("the message of a squash", () => {
 		it("joins those of every commit it folds together", () => {
-			decide("squash", "squash", "pick");
+			decideSteps(plan, "squash", "squash", "pick");
 
 			expect(plan.messageAt(0).text).toBe(
 				"the oldest\n\nthe middle\n\nthe newest",
@@ -160,7 +156,7 @@ describe(RebasePlan, () => {
 				summary: `${commit.oid} - one`,
 				message: `${commit.oid}\n- one\n`,
 			}));
-			decide("squash", "squash", "pick");
+			decideSteps(plan, "squash", "squash", "pick");
 
 			expect(plan.messageAt(0).text).toBe(
 				"oldest\n- one\n\nmiddle\n- one\n\nnewest\n- one",
@@ -168,32 +164,32 @@ describe(RebasePlan, () => {
 		});
 
 		it("leaves out a commit dropped between them", () => {
-			decide("squash", "drop", "pick");
+			decideSteps(plan, "squash", "drop", "pick");
 
 			expect(plan.messageAt(0).text).toBe("the oldest\n\nthe newest");
 		});
 
 		it("takes the one written for the commit it folds into", () => {
 			plan.write({ oid: "oldest", message: "Rewritten" });
-			decide("pick", "squash");
+			decideSteps(plan, "pick", "squash");
 
 			expect(plan.messageAt(1).text).toBe("Rewritten\n\nthe middle");
 		});
 
 		it("keeps the one written for the squash before it", () => {
-			decide("squash", "squash", "pick");
+			decideSteps(plan, "squash", "squash", "pick");
 			plan.write({ oid: "middle", message: "The first two" });
 
 			expect(plan.steps[2].newMessage).toBe("The first two\n\nthe newest");
 		});
 
 		it("waits while it folds other commits, and is back with the same ones", () => {
-			decide("squash");
+			decideSteps(plan, "squash");
 			plan.write({ oid: "newest", message: "The last two" });
 
-			decide("squash", "drop");
+			decideSteps(plan, "squash", "drop");
 			const without = plan.messageAt(0);
-			decide("squash", "pick");
+			decideSteps(plan, "squash", "pick");
 
 			expect(without).toMatchObject({
 				shown: "the newest",
@@ -211,7 +207,7 @@ describe(RebasePlan, () => {
 	])(
 		"takes a message for the first of $actions: $takes",
 		({ actions, takes }) => {
-			decide(...actions);
+			decideSteps(plan, ...actions);
 
 			expect(plan.takesMessage(0)).toBe(takes);
 		},
@@ -220,7 +216,7 @@ describe(RebasePlan, () => {
 	it("keeps its order while only the actions change", () => {
 		const { order } = plan;
 
-		decide("drop", "squash");
+		decideSteps(plan, "drop", "squash");
 
 		expect(plan.order).toBe(order);
 	});

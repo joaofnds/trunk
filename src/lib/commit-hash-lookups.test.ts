@@ -1,19 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { RecordedLookups } from "../__tests__/helpers/recorded-lookups.js";
 import { CommitHashLookups } from "./commit-hash-lookups.js";
 
 describe(CommitHashLookups, () => {
-	class RecordedLookups {
-		readonly asked: (readonly string[])[] = [];
-		failing = false;
-
-		readonly lookup = async (hashes: readonly string[]) => {
-			this.asked.push(hashes);
-			if (this.failing) throw new Error("repository busy");
-
-			return Object.fromEntries(hashes.map((hash) => [hash, `${hash}-full`]));
-		};
-	}
-
 	it("asks once for the hashes of comments that appear together", async () => {
 		const lookups = new RecordedLookups();
 		const commits = new CommitHashLookups(lookups.lookup);

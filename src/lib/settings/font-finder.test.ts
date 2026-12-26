@@ -1,15 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { FontFamily } from "../command-replies.js";
+import {
+	fontLabels,
+	INSTALLED,
+} from "../../__tests__/helpers/settings/found-fonts.js";
 import { createFontFinder } from "./font-finder.js";
-
-const INSTALLED: readonly FontFamily[] = [
-	{ name: "Berkeley Mono", monospace: true },
-	{ name: "Charter", monospace: false },
-	{ name: "Inter", monospace: false },
-	{ name: "Menlo", monospace: true },
-	{ name: "PT Mono", monospace: true },
-	{ name: "PT Serif", monospace: false },
-];
 
 describe(createFontFinder, () => {
 	it("lists the default and then every family, before anything is typed", () => {
@@ -27,7 +21,7 @@ describe(createFontFinder, () => {
 	});
 
 	it("leads with the font in use, and lists it once", () => {
-		expect(labels("interface", "Inter", "")).toEqual([
+		expect(fontLabels("interface", "Inter", "")).toEqual([
 			"Inter",
 			"Default",
 			"Berkeley Mono",
@@ -39,15 +33,17 @@ describe(createFontFinder, () => {
 	});
 
 	it("keeps the font in use on the list when it is not installed", () => {
-		expect(labels("interface", "Gone Sans", "gone")).toEqual(["Gone Sans"]);
+		expect(fontLabels("interface", "Gone Sans", "gone")).toEqual(["Gone Sans"]);
 	});
 
 	it("calls the text font's default what it is, the interface's font", () => {
-		expect(labels("text", undefined, "same")).toEqual(["Same as interface"]);
+		expect(fontLabels("text", undefined, "same")).toEqual([
+			"Same as interface",
+		]);
 	});
 
 	it("lists the monospace families first for the monospace font", () => {
-		expect(labels("monospace", undefined, "")).toEqual([
+		expect(fontLabels("monospace", undefined, "")).toEqual([
 			"Default",
 			"Berkeley Mono",
 			"Menlo",
@@ -66,7 +62,7 @@ describe(createFontFinder, () => {
 	])(
 		"finds the families with every word of “$query” in their name",
 		({ query, found }) => {
-			expect(labels("interface", undefined, query)).toEqual(found);
+			expect(fontLabels("interface", undefined, query)).toEqual(found);
 		},
 	);
 
@@ -83,7 +79,7 @@ describe(createFontFinder, () => {
 	});
 
 	it("finds a monospace family before another it matches as closely", () => {
-		expect(labels("monospace", undefined, "pt")).toEqual([
+		expect(fontLabels("monospace", undefined, "pt")).toEqual([
 			"PT Mono",
 			"PT Serif",
 		]);
@@ -108,15 +104,3 @@ describe(createFontFinder, () => {
 		});
 	});
 });
-
-function labels(
-	role: Parameters<typeof createFontFinder>[0],
-	current: string | undefined,
-	query: string,
-): string[] {
-	return createFontFinder(
-		role,
-		current,
-		INSTALLED,
-	)(query).map(({ label }) => label);
-}

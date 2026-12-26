@@ -1,87 +1,31 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+	AUTHORED,
+	anAuthor,
+	CHANGED_LINE,
+	commitDetails,
+	creditsOfOneLine,
+	creditsOfSpan,
+	EDITED_LINE,
+	onlyChange,
+	PARENT,
+	PLAIN,
+	SPAN,
+} from "../../__tests__/helpers/history/a-line-author.js";
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import type { Detection, IgnoreLists } from "../command-arguments.js";
-import type {
-	CommandError,
-	CreditRun,
-	LineCredits,
-} from "../command-replies.js";
+import type { IgnoreLists } from "../command-arguments.js";
+import type { CommandError, LineCredits } from "../command-replies.js";
 import { pathKey } from "../files/file-status.js";
-import type { ShownLines } from "../files/shown-file.js";
 import { TrunkError } from "../trunk-error.js";
 import {
-	type BlameOptions,
-	type Credits,
 	creditDetail,
 	creditLabel,
 	GitLineAuthors,
 	IgnoreListRefused,
-	type LastChange,
-	type LineAuthor,
 	refusalDetail,
 	refusalLabel,
 } from "./line-author.js";
-
-const SHOWN = "c0ffee0000000000000000000000000000000000";
-const AUTHORED = "5eed000000000000000000000000000000000000";
-const PARENT = "decade0000000000000000000000000000000000";
-const AT_SHOWN = { type: "commit", oid: SHOWN } as const;
-const PLAIN: Detection = {
-	ignoreWhitespace: false,
-	moves: false,
-	copies: false,
-};
-const GIT_OPTIONS: BlameOptions = { ignoreLists: "applied", detection: PLAIN };
-const SPAN: ShownLines = {
-	side: AT_SHOWN,
-	path: pathKey("src/backoff.ts"),
-	lines: { first: 12, last: 12 },
-	shownId: null,
-	ignoreWhitespace: false,
-};
-
-const CHANGED_LINE = {
-	line: 12,
-	count: 1,
-	kind: "committed",
-	commit: AUTHORED,
-	source_path: "src/retry.ts",
-	source_line: 9,
-	credit: "changed",
-} as const satisfies CreditRun;
-const EDITED_LINE = {
-	...CHANGED_LINE,
-	before: { commit: PARENT, path: "src/retry.ts" },
-} satisfies CreditRun;
-
-function creditsOfOneLine(run: CreditRun = EDITED_LINE): LineCredits {
-	return {
-		status: "credited",
-		runs: [run],
-		commits: {
-			[AUTHORED]: {
-				summary: "Back off before retrying",
-				author_name: "Ana Lima",
-				author_email: "ana@example.com",
-				author_timestamp: 1_765_000_000,
-				committer_name: "Bo Chen",
-				committer_email: "bo@example.com",
-				committer_timestamp: 1_765_100_000,
-				boundary: false,
-			},
-		},
-	};
-}
-
-function onlyChange(credits: Credits): LastChange {
-	if (credits.status !== "credited") throw new Error("refused");
-
-	const [change] = credits.changes;
-	if (change === undefined) throw new Error("no line credited");
-
-	return change;
-}
 
 describe(GitLineAuthors, () => {
 	let host: RepositoryReadHost;
@@ -89,14 +33,10 @@ describe(GitLineAuthors, () => {
 		host = RepositoryReadHost.untilTestEnds();
 	});
 
-	function creditsOf(span: ShownLines = SPAN): Promise<Credits> {
-		return new GitLineAuthors("/repo", () => GIT_OPTIONS).creditsOf(span);
-	}
-
 	it("names who last changed the line, when, in which commit and where the text stood", async () => {
 		host.seedResponse("line_credits", creditsOfOneLine());
 
-		const change = onlyChange(await creditsOf());
+		const change = onlyChange(await creditsOfSpan());
 
 		expect(change).toEqual({
 			commit: AUTHORED,
@@ -114,7 +54,7 @@ describe(GitLineAuthors, () => {
 	it("asks for the span's lines as the side of the view shows them, with the version it drew and its whitespace setting", async () => {
 		host.seedResponse("line_credits", creditsOfOneLine());
 
-		await creditsOf({
+		await creditsOfSpan({
 			side: { type: "workingTree" },
 			path: pathKey("src/backoff.ts"),
 			lines: { first: 3, last: 5 },
@@ -156,7 +96,7 @@ describe(GitLineAuthors, () => {
 		host.seedResponse("line_credits", creditsOfOneLine());
 		const bytes = [99, 97, 102, 233, 46, 116, 115];
 
-		await creditsOf({ ...SPAN, path: pathKey("caf\\xe9.ts", bytes) });
+		await creditsOfSpan({ ...SPAN, path: pathKey("caf\\xe9.ts", bytes) });
 
 		expect(host.sent("line_credits")).toMatchObject([
 			{ filePath: bytes, lines: { first: 12, last: 12 } },
@@ -188,7 +128,7 @@ describe(GitLineAuthors, () => {
 			message: reason,
 		});
 
-		const read = creditsOf();
+		const read = creditsOfSpan();
 
 		await expect(read).rejects.toBeInstanceOf(IgnoreListRefused);
 		await expect(read).rejects.toThrow(reason);
@@ -201,7 +141,7 @@ describe(GitLineAuthors, () => {
 		};
 		host.refuses("line_credits", refusal);
 
-		await expect(creditsOf()).rejects.toEqual(new TrunkError(refusal));
+		await expect(creditsOfSpan()).rejects.toEqual(new TrunkError(refusal));
 	});
 
 	it("says why no line of the file can be credited where none can", async () => {
@@ -210,7 +150,7 @@ describe(GitLineAuthors, () => {
 			reason: "filterDriver",
 		});
 
-		expect(await creditsOf()).toEqual({
+		expect(await creditsOfSpan()).toEqual({
 			status: "refused",
 			reason: "filterDriver",
 		});
@@ -222,7 +162,7 @@ describe(GitLineAuthors, () => {
 			creditsOfOneLine({ ...EDITED_LINE, credit: "passed_over_ignored" }),
 		);
 
-		const change = onlyChange(await creditsOf());
+		const change = onlyChange(await creditsOfSpan());
 
 		expect(change).toMatchObject({ credit: "passed_over_ignored" });
 	});
@@ -234,7 +174,7 @@ describe(GitLineAuthors, () => {
 			creditsOfOneLine({ ...EDITED_LINE, source_path_bytes: bytes }),
 		);
 
-		const change = onlyChange(await creditsOf());
+		const change = onlyChange(await creditsOfSpan());
 
 		expect(change).toMatchObject({
 			sourcePath: pathKey("src/retry.ts", bytes),
@@ -251,7 +191,7 @@ describe(GitLineAuthors, () => {
 			}),
 		);
 
-		const change = onlyChange(await creditsOf());
+		const change = onlyChange(await creditsOfSpan());
 
 		expect(change).toMatchObject({
 			before: { commit: PARENT, path: pathKey("caf\\xe9.ts", bytes) },
@@ -261,7 +201,7 @@ describe(GitLineAuthors, () => {
 	it("names no file before a line whose commit added the file", async () => {
 		host.seedResponse("line_credits", creditsOfOneLine(CHANGED_LINE));
 
-		const change = onlyChange(await creditsOf());
+		const change = onlyChange(await creditsOfSpan());
 
 		expect(change).toMatchObject({ before: null });
 	});
@@ -269,16 +209,6 @@ describe(GitLineAuthors, () => {
 	describe("over several lines", () => {
 		const EARLIER = "ea41e40000000000000000000000000000000000";
 		const THREE_LINES = { ...SPAN, lines: { first: 3, last: 6 } };
-		const details = (summary: string, name: string) => ({
-			summary,
-			author_name: name,
-			author_email: "dev@example.com",
-			author_timestamp: 1_765_000_000,
-			committer_name: name,
-			committer_email: "dev@example.com",
-			committer_timestamp: 1_765_000_000,
-			boundary: false,
-		});
 		const CREDITS_OF_SPAN: LineCredits = {
 			status: "credited",
 			runs: [
@@ -303,15 +233,15 @@ describe(GitLineAuthors, () => {
 				},
 			],
 			commits: {
-				[AUTHORED]: details("Back off before retrying", "Ana Lima"),
-				[EARLIER]: details("Add the backoff", "Bo Chen"),
+				[AUTHORED]: commitDetails("Back off before retrying", "Ana Lima"),
+				[EARLIER]: commitDetails("Add the backoff", "Bo Chen"),
 			},
 		};
 
 		it("names who last changed each line, or the change that wrote it, in line order", async () => {
 			host.seedResponse("line_credits", CREDITS_OF_SPAN);
 
-			const credits = await creditsOf(THREE_LINES);
+			const credits = await creditsOfSpan(THREE_LINES);
 
 			expect(credits).toMatchObject({
 				status: "credited",
@@ -408,18 +338,3 @@ describe(creditDetail, () => {
 		);
 	});
 });
-
-function anAuthor(overrides: Partial<LineAuthor> = {}): LineAuthor {
-	return {
-		commit: AUTHORED,
-		summary: "Back off before retrying",
-		name: "Ana Lima",
-		time: 1_765_000_000,
-		sourcePath: pathKey("src/retry.ts"),
-		sourceLine: 9,
-		credit: "changed",
-		boundary: false,
-		before: null,
-		...overrides,
-	};
-}

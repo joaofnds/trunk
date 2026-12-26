@@ -1,19 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { changedFile, hunkWith } from "../../__tests__/helpers/changed-file.js";
+import { loadedFor } from "../../__tests__/helpers/diff/loaded-for.js";
 import { pathKey } from "../files/file-status.js";
 import {
-	type LoadedDiff,
 	loadedDiffFor,
 	noLoadedDiffs,
 	withLoadedDiff,
 } from "./loaded-diffs.js";
-
-function loadedFor(path: string, showFullFile = false): LoadedDiff {
-	return {
-		diff: changedFile([hunkWith("@@ -1 +1 @@", [])], path),
-		options: { contextLines: 3, ignoreWhitespace: false, showFullFile },
-	};
-}
 
 describe(loadedDiffFor, () => {
 	it("finds the diff loaded at the same source and path", () => {

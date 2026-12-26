@@ -5,6 +5,10 @@ import {
 	aTagName,
 } from "../../__tests__/helpers/git-names.js";
 import {
+	deleteRemoteTag,
+	pushTag,
+} from "../../__tests__/helpers/refs/tag-actions.js";
+import {
 	aFailureOf,
 	failRemote,
 	idleRemote,
@@ -338,15 +342,6 @@ describe(renameBranch, () => {
 });
 
 describe(runTagAction, () => {
-	function pushTag(remoteState = idleRemote()) {
-		return runTagAction(
-			"/repo",
-			aTagName("v1.0"),
-			{ kind: "push", remote: aRemoteName("origin") },
-			remoteState,
-		);
-	}
-
 	it("pushes the tag to the remote it names", async () => {
 		await pushTag();
 
@@ -407,15 +402,6 @@ describe(runTagAction, () => {
 			},
 		]);
 	});
-
-	function deleteRemoteTag() {
-		return runTagAction(
-			"/repo",
-			aTagName("v1.0"),
-			{ kind: "delete_remote", remote: aRemoteName("origin") },
-			idleRemote(),
-		);
-	}
 
 	it("asks before deleting the tag from a remote", async () => {
 		await deleteRemoteTag();

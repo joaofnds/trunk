@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { loseDelta } from "../../__tests__/helpers/lost-mac.js";
 import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
@@ -32,12 +33,7 @@ describe(CommitDetailLoading, () => {
 				new FakeScheduler(),
 				async () => {},
 			);
-			connections.heard({
-				machine: "delta",
-				connected: false,
-				reason: "it could not be reached",
-				needs_a_change: needsAChange,
-			});
+			loseDelta(connections, { needsAChange });
 			render(CommitDetailLoading, {
 				props: { ...pending, awaiting: "delta" },
 				context: new Map<symbol, unknown>([[MACHINE_CONNECTIONS, connections]]),

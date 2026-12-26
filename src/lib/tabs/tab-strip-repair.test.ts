@@ -5,6 +5,7 @@ import {
 	grouped,
 	membersOf,
 	order,
+	shutGroup,
 	stripOf,
 	tab,
 } from "../../__tests__/helpers/tabs/tab-strips.js";
@@ -52,14 +53,10 @@ describe(repair, () => {
 	});
 
 	describe("with closed groups", () => {
-		function shut(after: string | null, id = "shut") {
-			return { id, name: id, color: 5 as const, after, tabs: [{ id: "x" }] };
-		}
-
 		it("moves a closed chip saved inside a run to the run's end", () => {
 			const strip = {
 				...grouped(["a", "b", "c"], { work: ["a", "b"] }),
-				closed: [shut("a")],
+				closed: [shutGroup("a")],
 			};
 
 			expect(stripItems(repair(strip))).toEqual([
@@ -72,7 +69,7 @@ describe(repair, () => {
 		});
 
 		it("puts a closed chip whose item is gone at the strip's end", () => {
-			const strip = { ...stripOf("a", "b"), closed: [shut("gone")] };
+			const strip = { ...stripOf("a", "b"), closed: [shutGroup("gone")] };
 
 			expect(stripItems(repair(strip))).toEqual([
 				tab("a"),
@@ -84,7 +81,7 @@ describe(repair, () => {
 		it("shows closed chips saved after one item one after another", () => {
 			const strip = {
 				...stripOf("a", "b"),
-				closed: [shut("a", "one"), shut("a", "two")],
+				closed: [shutGroup("a", "one"), shutGroup("a", "two")],
 			};
 
 			expect(stripItems(repair(strip))).toEqual([
@@ -98,14 +95,14 @@ describe(repair, () => {
 		it("drops a closed group that holds no tabs", () => {
 			const strip = {
 				...stripOf("a"),
-				closed: [{ ...shut("a"), tabs: [] }],
+				closed: [{ ...shutGroup("a"), tabs: [] }],
 			};
 
 			expect(repair(strip).closed).toEqual([]);
 		});
 
 		it("leaves sound closed groups as they are", () => {
-			const strip = { ...stripOf("a", "b"), closed: [shut("a")] };
+			const strip = { ...stripOf("a", "b"), closed: [shutGroup("a")] };
 
 			expect(repair(strip)).toEqual(strip);
 		});

@@ -1,47 +1,6 @@
-import { tick } from "svelte";
 import { describe, expect, it } from "vitest";
-import { FakePanes } from "../../__tests__/helpers/fake-panes.svelte.js";
-import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
-import { SidePanes, type SidePaneView } from "./side-panes.svelte.js";
-
-interface Panes {
-	readonly view: SidePaneView;
-	readonly rowWidth: number;
-	readonly sidebarWidth: number;
-	readonly detailPaneWidth: number;
-	readonly sidebarCollapsed?: boolean;
-}
-
-async function sidePanesIn(panes: Panes) {
-	const row = document.createElement("main");
-	reportWidthOf((target) => target === row, panes.rowWidth);
-	const set = new FakePanes({
-		sidebar: {
-			width: panes.sidebarWidth,
-			collapsed: panes.sidebarCollapsed ?? false,
-		},
-		detailPane: { width: panes.detailPaneWidth },
-	});
-	const shown = $state({ view: panes.view, history: false });
-	const sidePanes = new SidePanes({
-		view: () => shown.view,
-		listsHistory: () => shown.history,
-		panes: set,
-	});
-
-	sidePanes.observeRow(row);
-	await tick();
-	return {
-		set,
-		sidePanes,
-		show: (view: SidePaneView) => {
-			shown.view = view;
-		},
-		listHistory: (lists: boolean) => {
-			shown.history = lists;
-		},
-	};
-}
+import { sidePanesIn } from "../../__tests__/helpers/repo/side-panes-in.svelte.js";
+import { SidePanes } from "./side-panes.svelte.js";
 
 describe(SidePanes, () => {
 	it("gives the sidebar the detail pane's room in review mode", async () => {

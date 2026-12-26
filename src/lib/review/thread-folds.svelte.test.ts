@@ -1,17 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { movedTo } from "../../__tests__/helpers/review/moved-thread.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
-import { aStateChange } from "../../__tests__/helpers/thread-fixture.js";
-import type { Thread, ThreadState } from "../command-replies.js";
+import type { Thread } from "../command-replies.js";
 import { ThreadFolds } from "./thread-folds.svelte.js";
-
-function moved(thread: Thread, state: ThreadState): Thread {
-	return {
-		...thread,
-		state,
-		history: [...thread.history, aStateChange({ state, channel: "human" })],
-	};
-}
 
 describe(ThreadFolds, () => {
 	it.each(["open", "addressed"] as const)("opens a %s thread", (state) => {
@@ -97,7 +89,7 @@ describe(ThreadFolds, () => {
 		const done = new ThreadBuilder({ state: "done" }).build();
 		folds.open(done);
 
-		const doneAgain = moved(moved(done, "open"), "done");
+		const doneAgain = movedTo(movedTo(done, "open"), "done");
 
 		expect(folds.isCollapsed(doneAgain)).toBe(true);
 	});
@@ -107,7 +99,7 @@ describe(ThreadFolds, () => {
 		const done = new ThreadBuilder({ state: "done" }).build();
 		folds.toggle(done);
 
-		const doneAgain = moved(moved(done, "open"), "done");
+		const doneAgain = movedTo(movedTo(done, "open"), "done");
 
 		expect(folds.isCollapsed(doneAgain)).toBe(true);
 	});
@@ -118,7 +110,7 @@ describe(ThreadFolds, () => {
 		folds.toggle(done);
 		folds.toggle(done);
 
-		expect(folds.isCollapsed(moved(done, "open"))).toBe(false);
+		expect(folds.isCollapsed(movedTo(done, "open"))).toBe(false);
 	});
 
 	it("keeps a toggle through an edit that moves no state", () => {

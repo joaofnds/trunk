@@ -1,25 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { aParticipant } from "../../__tests__/helpers/updates/a-participant.js";
 import { FakeUpdateHost } from "../../__tests__/helpers/updates/fake-update-host.js";
-import {
-	type UpdateParticipant,
-	UpdatePreparation,
-} from "./updates-lifecycle.js";
-
-function participant(
-	flush: (token: string) => Promise<void>,
-	generation = () => "1",
-): UpdateParticipant {
-	return {
-		capture: () => ({ generation: generation(), blocker: null, flush }),
-	};
-}
+import { UpdatePreparation } from "./updates-lifecycle.js";
 
 describe("update preparation", () => {
 	it("flushes the captured drafts with the permit before installing the accepted version", async () => {
 		const host = new FakeUpdateHost();
 		const preparation = new UpdatePreparation(host);
 		preparation.register(
-			participant(async (token) => {
+			aParticipant(async (token) => {
 				host.calls.push(`flush:${token}`);
 			}),
 		);
@@ -76,7 +65,7 @@ describe("update preparation", () => {
 		};
 		const preparation = new UpdatePreparation(host);
 		preparation.register(
-			participant(async (token) => {
+			aParticipant(async (token) => {
 				host.calls.push(`flush:${token}`);
 			}),
 		);
@@ -106,7 +95,7 @@ describe("update preparation", () => {
 		};
 		const preparation = new UpdatePreparation(host);
 		preparation.register(
-			participant(async (token) => {
+			aParticipant(async (token) => {
 				host.calls.push(`flush:${token}`);
 			}),
 		);
@@ -187,12 +176,12 @@ describe("update preparation", () => {
 		const held = Promise.withResolvers<void>();
 		const entered = Promise.withResolvers<void>();
 		preparation.register(
-			participant(async () => {
+			aParticipant(async () => {
 				throw new Error("disk full");
 			}),
 		);
 		preparation.register(
-			participant(async () => {
+			aParticipant(async () => {
 				entered.resolve();
 				await held.promise;
 				host.calls.push("second-saved");
@@ -221,7 +210,7 @@ describe("update preparation", () => {
 		const preparation = new UpdatePreparation(host);
 		let generation = "1";
 		preparation.register(
-			participant(
+			aParticipant(
 				async () => {
 					generation = "2";
 				},
@@ -365,12 +354,12 @@ describe("synchronous flush failures", () => {
 		const host = new FakeUpdateHost();
 		const preparation = new UpdatePreparation(host);
 		preparation.register(
-			participant(() => {
+			aParticipant(() => {
 				throw new Error("save refused");
 			}),
 		);
 		preparation.register(
-			participant(async () => {
+			aParticipant(async () => {
 				host.calls.push("second-saved");
 			}),
 		);

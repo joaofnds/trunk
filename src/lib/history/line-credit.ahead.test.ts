@@ -1,25 +1,20 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-	added,
-	changedFile,
-	hunkWith,
-	removed,
-} from "../../__tests__/helpers/changed-file.js";
+import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import {
 	COMMIT_SIDES,
 	CreditedReader,
 } from "../../__tests__/helpers/credited-reader.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
+import {
+	changedAt,
+	filesRead,
+	line,
+	next,
+	old,
+} from "../../__tests__/helpers/history/credits-read-ahead.js";
 import { LineCredit } from "./line-credit.svelte.js";
 
-const old = removed("retry(1000)", 7);
-const line = added("retry(2500)", 12);
-const next = added("retry(5000)", 13);
 const { before, after } = COMMIT_SIDES;
-
-function changedAt(path: string) {
-	return changedFile([hunkWith("@@ -7 +12,2 @@", [old, line, next])], path);
-}
 
 describe(LineCredit, () => {
 	describe("in a file read ahead of the reader", () => {
@@ -29,10 +24,6 @@ describe(LineCredit, () => {
 		beforeEach(() => {
 			reader = new CreditedReader();
 		});
-
-		function filesRead() {
-			return reader.authors.asked.map(({ path, side }) => ({ path, side }));
-		}
 
 		it("answers the first line the pointer moves to at once", async () => {
 			await reader.credit.readAhead(file);
@@ -80,7 +71,7 @@ describe(LineCredit, () => {
 			reader.authors.release();
 			await ahead;
 
-			expect(filesRead()).toEqual([
+			expect(filesRead(reader)).toEqual([
 				{ path: "a.ts", side: after },
 				{ path: "b.ts", side: after },
 				{ path: "a.ts", side: before },
@@ -95,7 +86,7 @@ describe(LineCredit, () => {
 			reader.authors.release();
 			await Promise.all([first, second]);
 
-			expect(filesRead()).toEqual([
+			expect(filesRead(reader)).toEqual([
 				{ path: "a.ts", side: after },
 				{ path: "b.ts", side: after },
 				{ path: "b.ts", side: before },
@@ -118,7 +109,9 @@ describe(LineCredit, () => {
 
 			await reader.credit.point(file, next, "new");
 
-			expect(filesRead().filter(({ side }) => side === after)).toHaveLength(2);
+			expect(
+				filesRead(reader).filter(({ side }) => side === after),
+			).toHaveLength(2);
 		});
 
 		it("reads nothing with the credit turned off", async () => {
@@ -137,7 +130,7 @@ describe(LineCredit, () => {
 			reader.authors.release();
 			await ahead;
 
-			expect(filesRead()).toEqual([{ path: "src/main.ts", side: after }]);
+			expect(filesRead(reader)).toEqual([{ path: "src/main.ts", side: after }]);
 		});
 	});
 });

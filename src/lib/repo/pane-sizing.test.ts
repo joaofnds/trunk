@@ -1,55 +1,11 @@
 import { describe, expect, it } from "vitest";
+import {
+	dragTo,
+	grabAt,
+	letGo,
+	sidebarAt,
+} from "../../__tests__/helpers/repo/sized-sidebar.js";
 import { PaneSizing } from "./pane-sizing.js";
-
-interface Layout {
-	readonly collapsed?: boolean;
-	readonly room?: number;
-	readonly drawnUpTo?: number;
-}
-
-function sidebarAt(width: number, layout: Layout = {}) {
-	const pane = { width, collapsed: layout.collapsed ?? false };
-	const stored: number[] = [];
-	const collapses: boolean[] = [];
-	const drawn = () =>
-		Math.min(pane.width, layout.drawnUpTo ?? Number.POSITIVE_INFINITY);
-	const sizing: PaneSizing = new PaneSizing({
-		pane: {
-			get width() {
-				return pane.width;
-			},
-			get collapsed() {
-				return pane.collapsed;
-			},
-			resize: (next) => {
-				pane.width = next;
-			},
-			keepWidth: () => stored.push(pane.width),
-			collapse: (next) => {
-				collapses.push(next);
-				pane.collapsed = next;
-			},
-		},
-		splitterEdge: "right",
-		floor: () => 80,
-		max: () => Math.min(600, layout.room ?? Number.POSITIVE_INFINITY),
-		drawn,
-		beforeresize: () => sizing.adopt(drawn()),
-	});
-	return { pane, stored, collapses, sizing };
-}
-
-function grab(clientX: number) {
-	return new MouseEvent("mousedown", { clientX, cancelable: true });
-}
-
-function moveTo(clientX: number) {
-	window.dispatchEvent(new MouseEvent("mousemove", { clientX }));
-}
-
-function release() {
-	window.dispatchEvent(new MouseEvent("mouseup"));
-}
 
 describe(PaneSizing, () => {
 	it("collapses on a step below its floor", () => {
@@ -72,8 +28,8 @@ describe(PaneSizing, () => {
 	it("collapses on a drag below its floor", () => {
 		const { pane, sizing } = sidebarAt(200);
 
-		sizing.startResize(grab(1000));
-		moveTo(879);
+		sizing.startResize(grabAt(1000));
+		dragTo(879);
 
 		expect(pane.collapsed).toBe(true);
 	});
@@ -90,9 +46,9 @@ describe(PaneSizing, () => {
 		const { pane, sizing } = sidebarAt(200);
 
 		sizing.step(-8);
-		sizing.startResize(grab(1000));
-		moveTo(898);
-		release();
+		sizing.startResize(grabAt(1000));
+		dragTo(898);
+		letGo();
 		sizing.step(-8);
 		sizing.step(-8);
 
@@ -112,10 +68,10 @@ describe(PaneSizing, () => {
 	it("stops following the pointer once the drag is released", () => {
 		const { pane, stored, sizing } = sidebarAt(200);
 
-		sizing.startResize(grab(1000));
-		moveTo(1040);
-		release();
-		moveTo(1100);
+		sizing.startResize(grabAt(1000));
+		dragTo(1040);
+		letGo();
+		dragTo(1100);
 
 		expect(pane).toEqual({ width: 240, collapsed: false });
 		expect(stored).toEqual([240]);
@@ -124,8 +80,8 @@ describe(PaneSizing, () => {
 	it("stops a drag at the most the room beside it allows", () => {
 		const { pane, sizing } = sidebarAt(200, { room: 260 });
 
-		sizing.startResize(grab(1000));
-		moveTo(1200);
+		sizing.startResize(grabAt(1000));
+		dragTo(1200);
 
 		expect(pane.width).toBe(260);
 	});
@@ -133,8 +89,8 @@ describe(PaneSizing, () => {
 	it("keeps its floor when the room beside it allows less", () => {
 		const { pane, sizing } = sidebarAt(200, { room: 50 });
 
-		sizing.startResize(grab(1000));
-		moveTo(1010);
+		sizing.startResize(grabAt(1000));
+		dragTo(1010);
 
 		expect(pane).toEqual({ width: 80, collapsed: false });
 	});
@@ -142,8 +98,8 @@ describe(PaneSizing, () => {
 	it("starts a drag from the width the layout draws it at", () => {
 		const { pane, sizing } = sidebarAt(200, { drawnUpTo: 150 });
 
-		sizing.startResize(grab(1000));
-		moveTo(1010);
+		sizing.startResize(grabAt(1000));
+		dragTo(1010);
 
 		expect(pane.width).toBe(160);
 	});
@@ -159,8 +115,8 @@ describe(PaneSizing, () => {
 	it("keeps the width the user gave it through a press that moves nothing", () => {
 		const { pane, stored, sizing } = sidebarAt(200, { drawnUpTo: 150 });
 
-		sizing.startResize(grab(1000));
-		release();
+		sizing.startResize(grabAt(1000));
+		letGo();
 
 		expect(pane.width).toBe(200);
 		expect(stored).toEqual([]);
@@ -169,9 +125,9 @@ describe(PaneSizing, () => {
 	it("reopens a pane a drag collapsed at the width the layout drew it at", () => {
 		const { pane, stored, sizing } = sidebarAt(200, { drawnUpTo: 150 });
 
-		sizing.startResize(grab(1000));
-		moveTo(800);
-		release();
+		sizing.startResize(grabAt(1000));
+		dragTo(800);
+		letGo();
 
 		expect(pane).toEqual({ width: 150, collapsed: true });
 		expect(stored).toEqual([150]);
@@ -197,9 +153,9 @@ describe(PaneSizing, () => {
 	it("stores nothing for a drag that closes it at the width it began at", () => {
 		const { pane, stored, sizing } = sidebarAt(200);
 
-		sizing.startResize(grab(1000));
-		moveTo(879);
-		release();
+		sizing.startResize(grabAt(1000));
+		dragTo(879);
+		letGo();
 
 		expect(pane).toEqual({ width: 200, collapsed: true });
 		expect(stored).toEqual([]);
@@ -208,12 +164,12 @@ describe(PaneSizing, () => {
 	it("reports the pane collapsed or opened only when it changes", () => {
 		const { collapses, sizing } = sidebarAt(200);
 
-		sizing.startResize(grab(1000));
-		moveTo(1010);
-		moveTo(1020);
-		moveTo(879);
-		moveTo(890);
-		release();
+		sizing.startResize(grabAt(1000));
+		dragTo(1010);
+		dragTo(1020);
+		dragTo(879);
+		dragTo(890);
+		letGo();
 
 		expect(collapses).toEqual([true, false]);
 	});
@@ -229,10 +185,10 @@ describe(PaneSizing, () => {
 	it("stores nothing for a drag that ends where it began", () => {
 		const { stored, sizing } = sidebarAt(200);
 
-		sizing.startResize(grab(1000));
-		moveTo(1040);
-		moveTo(1000);
-		release();
+		sizing.startResize(grabAt(1000));
+		dragTo(1040);
+		dragTo(1000);
+		letGo();
 
 		expect(stored).toEqual([]);
 	});
@@ -240,10 +196,10 @@ describe(PaneSizing, () => {
 	it("stores nothing for a drag that narrows it and then closes it", () => {
 		const { pane, stored, sizing } = sidebarAt(200);
 
-		sizing.startResize(grab(1000));
-		moveTo(950);
-		moveTo(800);
-		release();
+		sizing.startResize(grabAt(1000));
+		dragTo(950);
+		dragTo(800);
+		letGo();
 
 		expect(pane).toEqual({ width: 200, collapsed: true });
 		expect(stored).toEqual([]);
@@ -261,10 +217,10 @@ describe(PaneSizing, () => {
 		it("stores once the width a drag leaves it at", () => {
 			const { stored, sizing } = sidebarAt(200, { drawnUpTo: 150 });
 
-			sizing.startResize(grab(1000));
-			moveTo(1010);
-			moveTo(1020);
-			release();
+			sizing.startResize(grabAt(1000));
+			dragTo(1010);
+			dragTo(1020);
+			letGo();
 
 			expect(stored).toEqual([170]);
 		});

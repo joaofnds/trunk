@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	selectedText,
+	tripleClick,
+} from "../../__tests__/helpers/diff/triple-click.js";
 import { installParagraphSelection } from "./paragraph-selection.js";
 
 let uninstall: () => void;
@@ -20,27 +24,11 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-function tripleClick(id: string, init: MouseEventInit = {}) {
-	const press = new MouseEvent("mousedown", {
-		bubbles: true,
-		cancelable: true,
-		button: 0,
-		detail: 3,
-		...init,
-	});
-	document.getElementById(id)?.dispatchEvent(press);
-	return press;
-}
-
-function selected() {
-	return document.getSelection()?.toString();
-}
-
 describe(installParagraphSelection, () => {
 	it("selects the block a triple click lands in, climbing out of inline text", () => {
 		const press = tripleClick("word");
 
-		expect(selected()).toBe("first second");
+		expect(selectedText()).toBe("first second");
 		expect(press.defaultPrevented).toBe(true);
 	});
 
@@ -55,7 +43,7 @@ describe(installParagraphSelection, () => {
 		const press = tripleClick("paragraph", init);
 
 		expect(press.defaultPrevented).toBe(false);
-		expect(selected()).toBe("");
+		expect(selectedText()).toBe("");
 	});
 
 	it.each([
@@ -65,7 +53,7 @@ describe(installParagraphSelection, () => {
 		const press = tripleClick(id);
 
 		expect(press.defaultPrevented).toBe(false);
-		expect(selected()).toBe("");
+		expect(selectedText()).toBe("");
 	});
 
 	it("stops handling presses once uninstalled", () => {

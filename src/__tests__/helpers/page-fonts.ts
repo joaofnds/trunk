@@ -30,3 +30,15 @@ export async function drawPageIn(fonts: PageFonts): Promise<void> {
 export function isChosen(font: keyof PageFonts): boolean {
 	return untrack(pageFonts)[font] !== undefined;
 }
+
+export function pageFamilies() {
+	const page = getComputedStyle(document.documentElement);
+	const listed = (name: string) =>
+		page.getPropertyValue(name).replaceAll(/\s+/g, " ");
+
+	return {
+		interface: listed("--font-sans"),
+		text: listed("--font-prose"),
+		monospace: listed("--font-mono"),
+	};
+}

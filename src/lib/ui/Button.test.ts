@@ -1,10 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { createRawSnippet } from "svelte";
+
 import { describe, expect, it } from "vitest";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
+import {
+	heldButton,
+	label,
+	REASON,
+} from "../../__tests__/helpers/ui/held-button.js";
 import Button from "./Button.svelte";
-
-const label = createRawSnippet(() => ({ render: () => "<span>Save</span>" }));
 
 describe(Button, () => {
 	it("is a button that submits nothing unless told to", () => {
@@ -183,14 +186,8 @@ describe(Button, () => {
 	});
 
 	describe("with a reason it cannot be pressed", () => {
-		const REASON = "No threads shown to copy";
-		const held = (props = {}) =>
-			render(Button, {
-				props: { disabledReason: REASON, children: label, ...props },
-			});
-
 		it("is disabled, and gives the reason in place of its tooltip", () => {
-			held({ tooltip: "Copy the threads" });
+			heldButton({ tooltip: "Copy the threads" });
 
 			const button = screen.getByRole("button", { name: "Save" });
 			expect(button).toBeDisabled();
@@ -200,7 +197,7 @@ describe(Button, () => {
 
 		it("ignores a press", async () => {
 			const clicks: MouseEvent[] = [];
-			held({ onclick: (event: MouseEvent) => clicks.push(event) });
+			heldButton({ onclick: (event: MouseEvent) => clicks.push(event) });
 
 			await fireEvent.click(screen.getByRole("button"));
 
@@ -208,7 +205,7 @@ describe(Button, () => {
 		});
 
 		it("draws as a disabled one does", () => {
-			held({ variant: "primary" });
+			heldButton({ variant: "primary" });
 
 			expect(screen.getByRole("button")).toHaveClass(
 				"bg-muted-bg",

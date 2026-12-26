@@ -1,14 +1,16 @@
 import { setImmediate as nextTurn } from "node:timers/promises";
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
+import {
+	addName,
+	freezeUntilTestEnds,
+} from "../../__tests__/helpers/settings/frozen-saves.js";
 import { anUpdatePermit } from "../../__tests__/helpers/update-permit.js";
-import { setUpdateFrozen } from "../update-freeze.js";
 import {
 	flushPreferencesForUpdate,
 	savePreference,
 	updatePreference,
 } from "./preferences.js";
-import { savedStrings } from "./saved-values.js";
 
 let preferences: FakePreferences;
 beforeEach(() => {
@@ -16,25 +18,20 @@ beforeEach(() => {
 });
 
 describe(updatePreference, () => {
-	const add = (name: string) => (saved: unknown) => [
-		...savedStrings(saved),
-		name,
-	];
-
 	it("keeps both of two changes made together", async () => {
 		await Promise.all([
-			updatePreference("names", add("one")),
-			updatePreference("names", add("two")),
+			updatePreference("names", addName("one")),
+			updatePreference("names", addName("two")),
 		]);
 
 		expect(preferences.saved.get("names")).toEqual(["one", "two"]);
 	});
 
 	it("saves nothing when the saved value cannot be read", async () => {
-		await updatePreference("names", add("one"));
+		await updatePreference("names", addName("one"));
 		preferences.failNextRead();
 
-		const refused = updatePreference("names", add("two"));
+		const refused = updatePreference("names", addName("two"));
 
 		await expect(refused).rejects.toMatchObject({ message: "unreadable" });
 		expect(preferences.saved.get("names")).toEqual(["one"]);
@@ -92,17 +89,12 @@ describe(savePreference, () => {
 });
 
 describe(flushPreferencesForUpdate, () => {
-	function freeze() {
-		setUpdateFrozen(true);
-		onTestFinished(() => setUpdateFrozen(false));
-	}
-
 	it("saves the value whose turn to be written came after the update began", async () => {
 		const older = preferences.holdNextWrite();
 		const earlier = savePreference("zoom_level", 1);
 		await older.entered;
 		const later = Promise.allSettled([savePreference("zoom_level", 2)]);
-		freeze();
+		freezeUntilTestEnds();
 		older.release();
 
 		await flushPreferencesForUpdate(anUpdatePermit("permit"));
@@ -117,7 +109,7 @@ describe(flushPreferencesForUpdate, () => {
 			updatePreference("recent_repos", () => ["/atlas"]),
 		]);
 		await nextTurn();
-		freeze();
+		freezeUntilTestEnds();
 		releaseReads();
 
 		await flushPreferencesForUpdate(anUpdatePermit("permit"));

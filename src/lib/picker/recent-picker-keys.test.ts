@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { keyContext } from "../../__tests__/helpers/picker/key-context.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import type { EntryThere } from "../command-replies.js";
 import type { FieldPath } from "./recent-picker-folder.js";
@@ -7,74 +8,58 @@ import {
 	clampHighlightedIdx,
 	folderKeys,
 	nextHighlightedIdx,
-	type PickerKeyContext,
 	pickerKeyAction,
 } from "./recent-picker-keys.js";
 
-function keyed(
-	key: string,
-	queryEmpty: boolean,
-	held: Partial<PickerKeyContext> = {},
-): PickerKeyContext {
-	return {
-		key,
-		queryEmpty,
-		command: false,
-		shift: false,
-		completes: false,
-		...held,
-	};
-}
-
 describe(pickerKeyAction, () => {
 	it("maps ArrowDown to highlight-down and prevents default", () => {
-		expect(pickerKeyAction(keyed("ArrowDown", false))).toEqual({
+		expect(pickerKeyAction(keyContext("ArrowDown", false))).toEqual({
 			action: { kind: "highlight-down" },
 			preventDefault: true,
 		});
 	});
 
 	it("maps ArrowUp to highlight-up and prevents default", () => {
-		expect(pickerKeyAction(keyed("ArrowUp", false))).toEqual({
+		expect(pickerKeyAction(keyContext("ArrowUp", false))).toEqual({
 			action: { kind: "highlight-up" },
 			preventDefault: true,
 		});
 	});
 
 	it("maps Enter to pick and prevents default", () => {
-		expect(pickerKeyAction(keyed("Enter", false))).toEqual({
+		expect(pickerKeyAction(keyContext("Enter", false))).toEqual({
 			action: { kind: "pick" },
 			preventDefault: true,
 		});
 	});
 
 	it("maps Escape to close and prevents default", () => {
-		expect(pickerKeyAction(keyed("Escape", false))).toEqual({
+		expect(pickerKeyAction(keyContext("Escape", false))).toEqual({
 			action: { kind: "close" },
 			preventDefault: true,
 		});
 	});
 
 	it("maps Backspace on an empty query to back without preventing default", () => {
-		expect(pickerKeyAction(keyed("Backspace", true))).toEqual({
+		expect(pickerKeyAction(keyContext("Backspace", true))).toEqual({
 			action: { kind: "back" },
 			preventDefault: false,
 		});
 	});
 
 	it("ignores Backspace when the query is not empty (browser deletes the char)", () => {
-		expect(pickerKeyAction(keyed("Backspace", false))).toEqual({
+		expect(pickerKeyAction(keyContext("Backspace", false))).toEqual({
 			action: { kind: "ignore" },
 			preventDefault: false,
 		});
 	});
 
 	it("ignores any other key", () => {
-		expect(pickerKeyAction(keyed("a", false))).toEqual({
+		expect(pickerKeyAction(keyContext("a", false))).toEqual({
 			action: { kind: "ignore" },
 			preventDefault: false,
 		});
-		expect(pickerKeyAction(keyed("Tab", true))).toEqual({
+		expect(pickerKeyAction(keyContext("Tab", true))).toEqual({
 			action: { kind: "ignore" },
 			preventDefault: false,
 		});
@@ -83,7 +68,9 @@ describe(pickerKeyAction, () => {
 
 describe("pickerKeyAction for the keys that browse a Mac's folders", () => {
 	it("completes the highlighted subfolder on Tab, keeping the focus in the field", () => {
-		expect(pickerKeyAction(keyed("Tab", false, { completes: true }))).toEqual({
+		expect(
+			pickerKeyAction(keyContext("Tab", false, { completes: true })),
+		).toEqual({
 			action: { kind: "complete" },
 			preventDefault: true,
 		});
@@ -93,14 +80,14 @@ describe("pickerKeyAction for the keys that browse a Mac's folders", () => {
 		["with nothing to complete", { completes: false }],
 		["with Shift", { completes: true, shift: true }],
 	])("leaves Tab to move the focus %s", (_, held) => {
-		expect(pickerKeyAction(keyed("Tab", false, held))).toEqual({
+		expect(pickerKeyAction(keyContext("Tab", false, held))).toEqual({
 			action: { kind: "ignore" },
 			preventDefault: false,
 		});
 	});
 
 	it("leaves ArrowRight to the caret", () => {
-		expect(pickerKeyAction(keyed("ArrowRight", true))).toEqual({
+		expect(pickerKeyAction(keyContext("ArrowRight", true))).toEqual({
 			action: { kind: "ignore" },
 			preventDefault: false,
 		});
@@ -111,7 +98,7 @@ describe("pickerKeyAction for the keys that browse a Mac's folders", () => {
 		["what Shift makes of the period", ">"],
 	])("toggles the hidden folders on Command-Shift and %s", (_, key) => {
 		expect(
-			pickerKeyAction(keyed(key, false, { command: true, shift: true })),
+			pickerKeyAction(keyContext(key, false, { command: true, shift: true })),
 		).toEqual({ action: { kind: "toggle-hidden" }, preventDefault: true });
 	});
 
@@ -119,7 +106,7 @@ describe("pickerKeyAction for the keys that browse a Mac's folders", () => {
 		["Command alone", { command: true, shift: false }],
 		["Shift alone", { command: false, shift: true }],
 	])("types the period with %s", (_, modifiers) => {
-		expect(pickerKeyAction(keyed(".", false, modifiers))).toEqual({
+		expect(pickerKeyAction(keyContext(".", false, modifiers))).toEqual({
 			action: { kind: "ignore" },
 			preventDefault: false,
 		});

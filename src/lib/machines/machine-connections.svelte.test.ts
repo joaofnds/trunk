@@ -1,53 +1,24 @@
-import { setImmediate } from "node:timers/promises";
 import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
-import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+
+import {
+	COULD_NOT_BE_REACHED,
+	loseDelta,
+} from "../../__tests__/helpers/lost-mac.js";
+import { connectionsTrying } from "../../__tests__/helpers/machines/connections-trying.js";
 import { MachineConnections } from "./machine-connections.svelte.js";
-
-const COULD_NOT_BE_REACHED = "it could not be reached";
-
-function fixture(tries: "fail" | "cannot be made" | "never end" = "fail") {
-	const clock = new FakeScheduler();
-	const triedAt: number[] = [];
-	const connections = new MachineConnections(clock, async (machine) => {
-		triedAt.push(clock.time);
-		if (tries === "cannot be made") throw new Error("preparing an update");
-
-		if (tries === "never end") await new Promise(() => {});
-		connections.heard({
-			machine,
-			connected: false,
-			reason: COULD_NOT_BE_REACHED,
-			needs_a_change: false,
-		});
-	});
-	async function advance(ms: number) {
-		clock.advanceBy(ms);
-		await setImmediate();
-	}
-	function loseDelta() {
-		connections.heard({
-			machine: "delta",
-			connected: false,
-			reason: COULD_NOT_BE_REACHED,
-			needs_a_change: false,
-		});
-	}
-
-	return { clock, connections, triedAt, advance, loseDelta };
-}
 
 describe(MachineConnections, () => {
 	it("says nothing of a machine it heard nothing about", () => {
-		const { connections } = fixture();
+		const { connections } = connectionsTrying();
 
 		expect(connections.notConnected("delta")).toBeNull();
 	});
 
 	it("says a machine is not connected, with why the try failed", () => {
-		const { connections, loseDelta } = fixture();
+		const { connections } = connectionsTrying();
 
-		loseDelta();
+		loseDelta(connections);
 
 		expect(connections.notConnected("delta")).toEqual({
 			reason: COULD_NOT_BE_REACHED,
@@ -57,7 +28,7 @@ describe(MachineConnections, () => {
 	});
 
 	it("says a machine needs a change when its try failed for one no later try mends", () => {
-		const { connections } = fixture();
+		const { connections } = connectionsTrying();
 
 		connections.heard({
 			machine: "delta",
@@ -70,8 +41,8 @@ describe(MachineConnections, () => {
 	});
 
 	it("says a try is under way while one asked for is being made", () => {
-		const { connections, loseDelta } = fixture("never end");
-		loseDelta();
+		const { connections } = connectionsTrying("never end");
+		loseDelta(connections);
 
 		connections.retry("delta");
 
@@ -79,8 +50,8 @@ describe(MachineConnections, () => {
 	});
 
 	it("says nothing of a try it makes by itself, which the band would flicker with", async () => {
-		const { connections, advance, loseDelta } = fixture("never end");
-		loseDelta();
+		const { connections, advance } = connectionsTrying("never end");
+		loseDelta(connections);
 
 		await advance(1000);
 
@@ -88,8 +59,8 @@ describe(MachineConnections, () => {
 	});
 
 	it("says a try is under way when asked for one while it makes one by itself", async () => {
-		const { connections, advance, loseDelta } = fixture("never end");
-		loseDelta();
+		const { connections, advance } = connectionsTrying("never end");
+		loseDelta(connections);
 		await advance(1000);
 
 		connections.retry("delta");
@@ -98,8 +69,8 @@ describe(MachineConnections, () => {
 	});
 
 	it("says no try is under way once the one asked for has failed", async () => {
-		const { connections, advance, loseDelta } = fixture();
-		loseDelta();
+		const { connections, advance } = connectionsTrying();
+		loseDelta(connections);
 
 		connections.retry("delta");
 		await advance(0);
@@ -108,8 +79,8 @@ describe(MachineConnections, () => {
 	});
 
 	it("tells what reads it when a try starts", () => {
-		const { connections, loseDelta } = fixture("never end");
-		loseDelta();
+		const { connections } = connectionsTrying("never end");
+		loseDelta(connections);
 		let trying: boolean | undefined;
 		const stop = $effect.root(() => {
 			$effect(() => {
@@ -126,8 +97,8 @@ describe(MachineConnections, () => {
 	});
 
 	it("tries again after a second, then waits twice as long each time, up to five seconds", async () => {
-		const { triedAt, advance, loseDelta } = fixture();
-		loseDelta();
+		const { connections, triedAt, advance } = connectionsTrying();
+		loseDelta(connections);
 
 		for (const wait of [1, 2, 4, 5, 5]) await advance(wait * 1000);
 
@@ -135,8 +106,8 @@ describe(MachineConnections, () => {
 	});
 
 	it("makes no try before its wait is over", async () => {
-		const { triedAt, advance, loseDelta } = fixture();
-		loseDelta();
+		const { connections, triedAt, advance } = connectionsTrying();
+		loseDelta(connections);
 
 		await advance(999);
 
@@ -144,8 +115,8 @@ describe(MachineConnections, () => {
 	});
 
 	it("tries at once when asked to, in place of the try it was waiting to make", async () => {
-		const { connections, triedAt, advance, loseDelta } = fixture();
-		loseDelta();
+		const { connections, triedAt, advance } = connectionsTrying();
+		loseDelta(connections);
 		await advance(400);
 
 		connections.retry("delta");
@@ -155,8 +126,8 @@ describe(MachineConnections, () => {
 	});
 
 	it("tries when asked to again once the try it asked for has ended", async () => {
-		const { connections, triedAt, advance, loseDelta } = fixture();
-		loseDelta();
+		const { connections, triedAt, advance } = connectionsTrying();
+		loseDelta(connections);
 		connections.retry("delta");
 		await advance(0);
 
@@ -166,8 +137,8 @@ describe(MachineConnections, () => {
 	});
 
 	it("makes one try however often it is asked to while that try is being made", () => {
-		const { connections, triedAt, loseDelta } = fixture("never end");
-		loseDelta();
+		const { connections, triedAt } = connectionsTrying("never end");
+		loseDelta(connections);
 
 		connections.retry("delta");
 		connections.retry("delta");
@@ -176,8 +147,9 @@ describe(MachineConnections, () => {
 	});
 
 	it("tries again after a try that could not be made", async () => {
-		const { triedAt, advance, loseDelta } = fixture("cannot be made");
-		loseDelta();
+		const { connections, triedAt, advance } =
+			connectionsTrying("cannot be made");
+		loseDelta(connections);
 
 		await advance(1000);
 		await advance(2000);
@@ -187,8 +159,8 @@ describe(MachineConnections, () => {
 
 	describe("when the machine is connected again", () => {
 		it("says nothing of it and makes no further try", async () => {
-			const { connections, triedAt, advance, loseDelta } = fixture();
-			loseDelta();
+			const { connections, triedAt, advance } = connectionsTrying();
+			loseDelta(connections);
 
 			connections.heard({
 				machine: "delta",
@@ -203,8 +175,8 @@ describe(MachineConnections, () => {
 		});
 
 		it("makes no try when asked to", () => {
-			const { connections, triedAt, loseDelta } = fixture();
-			loseDelta();
+			const { connections, triedAt } = connectionsTrying();
+			loseDelta(connections);
 			connections.heard({
 				machine: "delta",
 				connected: true,
@@ -218,8 +190,8 @@ describe(MachineConnections, () => {
 		});
 
 		it("keeps waiting longer when it is lost again before thirty seconds", async () => {
-			const { connections, clock, triedAt, advance, loseDelta } = fixture();
-			loseDelta();
+			const { connections, clock, triedAt, advance } = connectionsTrying();
+			loseDelta(connections);
 			await advance(1000);
 			await advance(2000);
 			connections.heard({
@@ -231,15 +203,15 @@ describe(MachineConnections, () => {
 			await advance(29_999);
 			const lostAgainAt = clock.time;
 
-			loseDelta();
+			loseDelta(connections);
 			await advance(5000);
 
 			expect(triedAt.at(-1)).toBe(lostAgainAt + 5000);
 		});
 
 		it("keeps waiting longer for as long as it then stays lost", async () => {
-			const { connections, clock, triedAt, advance, loseDelta } = fixture();
-			loseDelta();
+			const { connections, clock, triedAt, advance } = connectionsTrying();
+			loseDelta(connections);
 			await advance(1000);
 			connections.heard({
 				machine: "delta",
@@ -248,7 +220,7 @@ describe(MachineConnections, () => {
 				needs_a_change: false,
 			});
 			const lostAgainAt = clock.time;
-			loseDelta();
+			loseDelta(connections);
 
 			for (const wait of [4, 5, 5]) await advance(wait * 1000);
 
@@ -258,8 +230,8 @@ describe(MachineConnections, () => {
 		});
 
 		it("waits a second again when it is lost after staying connected thirty seconds", async () => {
-			const { connections, clock, triedAt, advance, loseDelta } = fixture();
-			loseDelta();
+			const { connections, clock, triedAt, advance } = connectionsTrying();
+			loseDelta(connections);
 			await advance(1000);
 			await advance(2000);
 			connections.heard({
@@ -271,7 +243,7 @@ describe(MachineConnections, () => {
 			await advance(30_000);
 			const lostAgainAt = clock.time;
 
-			loseDelta();
+			loseDelta(connections);
 			await advance(1000);
 
 			expect(triedAt.at(-1)).toBe(lostAgainAt + 1000);
@@ -279,8 +251,8 @@ describe(MachineConnections, () => {
 	});
 
 	it("makes no try once it is disposed", async () => {
-		const { connections, triedAt, advance, loseDelta } = fixture();
-		loseDelta();
+		const { connections, triedAt, advance } = connectionsTrying();
+		loseDelta(connections);
 
 		connections.dispose();
 		await advance(60_000);

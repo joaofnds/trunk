@@ -6,6 +6,10 @@ import { aMerge } from "../../__tests__/helpers/operations.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
+import {
+	askForAMessage,
+	messagesContinuedWith,
+} from "../../__tests__/helpers/staging/stopped-pick.js";
 import type { Conclusion } from "../../lib/command-replies.js";
 import { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
 import OperationBanner from "./OperationBanner.svelte";
@@ -168,19 +172,6 @@ describe.each([
 ] as const)("OperationBanner while a $kind is stopped", (pick) => {
 	const operation = { kind: pick.kind, commit: null };
 
-	function needsAMessage() {
-		host.seedResponse("get_merge_message", pick.message);
-		host.answers(
-			pick.continue,
-			({ message }): Conclusion =>
-				message == null ? { kind: "needs_message" } : { kind: "committed" },
-		);
-	}
-
-	function continued() {
-		return host.sent(pick.continue).map(({ message }) => message);
-	}
-
 	it("offers Continue and Abort", () => {
 		renderBanner({ operation });
 
@@ -218,7 +209,7 @@ describe.each([
 	});
 
 	it("commits with the message the user edits git's into", async () => {
-		needsAMessage();
+		askForAMessage(host, pick);
 		const shown = renderBanner({ operation, message: "edited" });
 
 		await press("Continue");
@@ -227,18 +218,18 @@ describe.each([
 		expect(shown.editors).toEqual([
 			{ title: pick.editor, message: pick.message },
 		]);
-		expect(continued().at(-1)).toBe("edited");
+		expect(messagesContinuedWith(host, pick).at(-1)).toBe("edited");
 	});
 
 	it("commits nothing when the user cancels the message", async () => {
-		needsAMessage();
+		askForAMessage(host, pick);
 		const shown = renderBanner({ operation, message: null });
 
 		await press("Continue");
 
 		await waitFor(() => expect(shown.settled).toBe(1));
 		expect(shown.editors).toHaveLength(1);
-		expect(continued()).toHaveLength(1);
+		expect(messagesContinuedWith(host, pick)).toHaveLength(1);
 		expect(messagesShown()).toEqual([]);
 	});
 

@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
+import {
+	entryAt,
+	filteredField,
+} from "../../__tests__/helpers/picker/folder-entry.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
-import type { EntryThere, FolderThere } from "../command-replies.js";
+import type { FolderThere } from "../command-replies.js";
 import { folderName } from "../path.js";
 import {
 	completion,
-	type FieldPath,
 	fieldItems,
 	fieldPath,
 	fieldValueFor,
@@ -18,23 +21,12 @@ describe("a Mac's folders", () => {
 		path: "/Users/ada/code",
 		repository: false,
 		entries: [
-			entry("/Users/ada/code/.cache", { hidden: true }),
-			entry("/Users/ada/code/trunk", { repository: true }),
-			entry("/Users/ada/code/notes"),
+			entryAt("/Users/ada/code/.cache", { hidden: true }),
+			entryAt("/Users/ada/code/trunk", { repository: true }),
+			entryAt("/Users/ada/code/notes"),
 		],
 		dropped: 0,
 	};
-
-	function entry(path: string, is: Partial<EntryThere> = {}): EntryThere {
-		return {
-			name: `tailnet://m5p${path}`,
-			path,
-			repository: false,
-			hidden: false,
-			modified: 0,
-			...is,
-		};
-	}
 
 	it.each([
 		["/Users/ada", "~"],
@@ -47,10 +39,6 @@ describe("a Mac's folders", () => {
 
 	describe("as the path in the field lists them", () => {
 		const inCode = { folder: "~/code", filter: "" };
-
-		function filtered(filter: string): FieldPath {
-			return { folder: "~/code", filter };
-		}
 
 		it("lists the subfolders in the order the Mac answered, below the way up, leaving out hidden ones", () => {
 			expect(fieldItems(inCode, code, false)).toEqual([
@@ -69,19 +57,19 @@ describe("a Mac's folders", () => {
 		});
 
 		it("lists the hidden subfolders once the filter starts with a dot", () => {
-			expect(fieldItems(filtered(".c"), code, false)).toEqual([
+			expect(fieldItems(filteredField(".c"), code, false)).toEqual([
 				{ kind: "entry", entry: code.entries[0], marks: [0, 1] },
 			]);
 		});
 
 		it("matches the letters of the filter in order, marks them, and leaves the way up out", () => {
-			expect(fieldItems(filtered("tk"), code, false)).toEqual([
+			expect(fieldItems(filteredField("tk"), code, false)).toEqual([
 				{ kind: "entry", entry: code.entries[1], marks: [0, 4] },
 			]);
 		});
 
 		it("leaves the hidden folders out of a filter that starts with a letter", () => {
-			expect(fieldItems(filtered("e"), code, false)).toEqual([
+			expect(fieldItems(filteredField("e"), code, false)).toEqual([
 				{ kind: "entry", entry: code.entries[2], marks: [3] },
 			]);
 		});
@@ -90,15 +78,15 @@ describe("a Mac's folders", () => {
 			const folder: FolderThere = {
 				...code,
 				entries: [
-					entry("/Users/ada/code/x-trunk", { modified: 4 }),
-					entry("/Users/ada/code/trunk-old", { modified: 1 }),
-					entry("/Users/ada/code/trunk-flash", { modified: 3 }),
-					entry("/Users/ada/code/trunk", { modified: 2 }),
+					entryAt("/Users/ada/code/x-trunk", { modified: 4 }),
+					entryAt("/Users/ada/code/trunk-old", { modified: 1 }),
+					entryAt("/Users/ada/code/trunk-flash", { modified: 3 }),
+					entryAt("/Users/ada/code/trunk", { modified: 2 }),
 				],
 			};
 
 			expect(
-				fieldItems(filtered("trunk"), folder, false).map((item) =>
+				fieldItems(filteredField("trunk"), folder, false).map((item) =>
 					item.kind === "entry" ? folderName(item.entry.path) : item.kind,
 				),
 			).toEqual(["trunk", "trunk-flash", "trunk-old", "x-trunk"]);
@@ -145,7 +133,7 @@ describe("a Mac's folders", () => {
 		});
 
 		it("says no subfolder matches the filter", () => {
-			expect(fieldItems(filtered("zz"), code, false)).toEqual([
+			expect(fieldItems(filteredField("zz"), code, false)).toEqual([
 				{ kind: "notice", text: 'No folder matching "zz" in ~/code' },
 			]);
 		});
@@ -153,11 +141,14 @@ describe("a Mac's folders", () => {
 		it.each([
 			[
 				"1 hidden folder. Type . or press ⌘⇧. to show it",
-				[entry("/x/.a", { hidden: true })],
+				[entryAt("/x/.a", { hidden: true })],
 			],
 			[
 				"2 hidden folders. Type . or press ⌘⇧. to show them",
-				[entry("/x/.a", { hidden: true }), entry("/x/.b", { hidden: true })],
+				[
+					entryAt("/x/.a", { hidden: true }),
+					entryAt("/x/.b", { hidden: true }),
+				],
 			],
 			["No folders here", []],
 		])("says %j where an empty filter lists no subfolder", (text, entries) => {
@@ -202,16 +193,6 @@ describe("the path in a folder field", () => {
 describe("what the folder field holds next", () => {
 	const home = "/Users/ada";
 
-	function entry(path: string, repository = false): EntryThere {
-		return {
-			name: `tailnet://m5p${path}`,
-			path,
-			repository,
-			hidden: false,
-			modified: 0,
-		};
-	}
-
 	it.each([
 		["/Users/ada/.t3", "~/.t3/"],
 		["/Users/ada", "~/"],
@@ -223,21 +204,25 @@ describe("what the folder field holds next", () => {
 
 	it("completes a subfolder to its path, to list it", () => {
 		expect(
-			completion("~/.t3/wo", entry("/Users/ada/.t3/worktrees"), { home }),
+			completion("~/.t3/wo", entryAt("/Users/ada/.t3/worktrees"), { home }),
 		).toBe("~/.t3/worktrees/");
 	});
 
 	it("completes a repository to its name, for Enter to open it", () => {
 		expect(
-			completion("/Users/ada/code/tr", entry("/Users/ada/code/trunk", true), {
-				home,
-			}),
+			completion(
+				"/Users/ada/code/tr",
+				entryAt("/Users/ada/code/trunk", { repository: true }),
+				{
+					home,
+				},
+			),
 		).toBe("/Users/ada/code/trunk");
 	});
 
 	it.each([
-		["~", entry("/Users/ada/dotfiles", true), "~/dotfiles"],
-		["/", entry("/opt", true), "/opt"],
+		["~", entryAt("/Users/ada/dotfiles", { repository: true }), "~/dotfiles"],
+		["/", entryAt("/opt", { repository: true }), "/opt"],
 	])(
 		"completes a repository in %j, keeping the folder the field names",
 		(value, repository, completed) => {

@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findAllByTooltip } from "../../__tests__/helpers/by-tooltip.js";
+import { loseDelta } from "../../__tests__/helpers/lost-mac.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { jumpToReviewLine } from "../../__tests__/helpers/repo/jump-to-review-line.js";
 import {
@@ -99,12 +100,16 @@ describe("RepoView review jumps", () => {
 		const detail = host.holdNextReply("get_commit_detail");
 		await jumpToReviewLine(1);
 		await detail.entered;
-		const machine = { machine: "delta", reason: null, needs_a_change: false };
-		view.connections.heard({ ...machine, connected: false });
+		loseDelta(view.connections, { reason: null });
 		detail.reject({ code: "connection_ended", message: "connection ended" });
 		await repliesShown();
 
-		view.connections.heard({ ...machine, connected: true });
+		view.connections.heard({
+			machine: "delta",
+			connected: true,
+			reason: null,
+			needs_a_change: false,
+		});
 
 		expect(await screen.findByText("second file content")).toBeVisible();
 	});

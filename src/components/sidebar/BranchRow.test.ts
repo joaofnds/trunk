@@ -1,9 +1,10 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { showBranchRow } from "../../__tests__/helpers/sidebar/shown-branch-row.js";
+import {
+	showBranchRow,
+	showHideableBranch,
+} from "../../__tests__/helpers/sidebar/shown-branch-row.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
-
-const toggle = () => {};
 
 describe("BranchRow", () => {
 	it("renders branch name", () => {
@@ -71,12 +72,12 @@ describe("BranchRow visibility toggle", () => {
 	});
 
 	it("offers to show a hidden row", () => {
-		showBranchRow({ name: "topic", hidden: true, ontogglevisibility: toggle });
+		showHideableBranch({ hidden: true });
 		expect(screen.getByLabelText("Show topic")).toBeInTheDocument();
 	});
 
 	it("keeps a hidden row listed and marks it hidden", () => {
-		showBranchRow({ name: "topic", hidden: true, ontogglevisibility: toggle });
+		showHideableBranch({ hidden: true });
 		expect(screen.getByText("topic")).toBeInTheDocument();
 		expect(screen.getByTestId("branch-row")).toHaveAttribute(
 			"data-hidden",
@@ -86,10 +87,8 @@ describe("BranchRow visibility toggle", () => {
 
 	it("does not navigate when the toggle is clicked", async () => {
 		let clicks = 0;
-		showBranchRow({
-			name: "topic",
+		showHideableBranch({
 			hidden: false,
-			ontogglevisibility: toggle,
 			onclick: () => {
 				clicks += 1;
 			},
@@ -102,9 +101,7 @@ describe("BranchRow visibility toggle", () => {
 
 	it("opens the row's menu from a right-click on the toggle", async () => {
 		const menus: MouseEvent[] = [];
-		showBranchRow({
-			name: "topic",
-			ontogglevisibility: toggle,
+		showHideableBranch({
 			oncontextmenu: (event) => menus.push(event),
 		});
 
@@ -122,7 +119,7 @@ describe("BranchRow visibility toggle", () => {
 // lays it out. The rendered box was measured in Chrome at 24x24 (was 20x12).
 describe("BranchRow visibility toggle target size", () => {
 	it("declares a 24x24 minimum on the toggle", () => {
-		showBranchRow({ name: "topic", hidden: false, ontogglevisibility: toggle });
+		showHideableBranch({ hidden: false });
 
 		expect(screen.getByLabelText("Hide topic")).toHaveClass(
 			"min-w-target",
@@ -138,7 +135,7 @@ describe("BranchRow visibility toggle target size", () => {
 // two the row asks for.
 describe("BranchRow trailing action layout", () => {
 	it("takes no width while the row is idle", () => {
-		showBranchRow({ name: "topic", hidden: false, ontogglevisibility: toggle });
+		showHideableBranch({ hidden: false });
 
 		expect(screen.getByLabelText("Hide topic").parentElement).toHaveClass(
 			"hidden",
@@ -148,7 +145,7 @@ describe("BranchRow trailing action layout", () => {
 	});
 
 	it("stays in the row while the ref is hidden", () => {
-		showBranchRow({ name: "topic", hidden: true, ontogglevisibility: toggle });
+		showHideableBranch({ hidden: true });
 
 		expect(screen.getByLabelText("Show topic").parentElement).not.toHaveClass(
 			"hidden",
@@ -187,7 +184,7 @@ describe("BranchRow trailing controls", () => {
 	}
 
 	it("renders the visibility toggle as its one trailing control", () => {
-		showBranchRow({ name: "topic", hidden: true, ontogglevisibility: toggle });
+		showHideableBranch({ hidden: true });
 
 		expect(buttonNames()).toEqual(["topic", "Show topic"]);
 	});

@@ -3,6 +3,7 @@ import Sortable from "sortablejs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { preferReducedMotion } from "../../__tests__/helpers/motion-preference.js";
+import { startHeldRebase } from "../../__tests__/helpers/rebase/held-rebase.js";
 import {
 	LOGIN,
 	NULL_CHECK,
@@ -378,22 +379,8 @@ describe("RebaseEditor", () => {
 	});
 
 	describe("while git runs the plan", () => {
-		let answer: () => void;
-
-		async function startHeld(): Promise<OpenRebaseEditor> {
-			const editor = new OpenRebaseEditor(host, {
-				onstart: () =>
-					new Promise<void>((resolve) => {
-						answer = resolve;
-					}),
-			});
-			await editor.start();
-
-			return editor;
-		}
-
 		it("ignores an action key on a row", async () => {
-			const editor = await startHeld();
+			const { editor } = await startHeldRebase(host);
 
 			await fireEvent.keyDown(editor.row(0), { key: "d" });
 
@@ -401,7 +388,7 @@ describe("RebaseEditor", () => {
 		});
 
 		it("offers neither the rows' actions nor Reset", async () => {
-			const editor = await startHeld();
+			const { editor } = await startHeldRebase(host);
 
 			expect(editor.actionButton(0)).toBeDisabled();
 			expect(editor.actionButton(1)).toBeDisabled();
@@ -410,7 +397,7 @@ describe("RebaseEditor", () => {
 		});
 
 		it("shows Start Rebase as busy under its own label", async () => {
-			await startHeld();
+			await startHeldRebase(host);
 
 			const start = screen.getByRole("button", { name: "Start Rebase" });
 			expect(start).toHaveAttribute("aria-busy", "true");
@@ -418,7 +405,7 @@ describe("RebaseEditor", () => {
 		});
 
 		it("opens no message editor on a row's Enter", async () => {
-			const editor = await startHeld();
+			const { editor } = await startHeldRebase(host);
 
 			await fireEvent.keyDown(editor.row(0), { key: "Enter" });
 			await repliesShown();
@@ -427,7 +414,7 @@ describe("RebaseEditor", () => {
 		});
 
 		it("takes edits again once git answers", async () => {
-			const editor = await startHeld();
+			const { editor, answer } = await startHeldRebase(host);
 
 			answer();
 			await repliesShown();

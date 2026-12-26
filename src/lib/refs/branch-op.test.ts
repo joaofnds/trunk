@@ -1,23 +1,17 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
 import { LANDED } from "../../__tests__/helpers/outcomes.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { mergeBranch, rebaseBranch } from "./branch-op.js";
 
 let host: RepositoryReadHost;
-let messagesOffered: number;
 
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 	host.accepts("merge_continue");
 	host.seedResponse("rebase_branch", LANDED);
-	messagesOffered = 0;
 });
-
-const editorAnswering = (message: string | null) => () => {
-	messagesOffered += 1;
-	return Promise.resolve(message);
-};
 
 describe(mergeBranch, () => {
 	it("merges the branch into the repository's own", async () => {
@@ -26,7 +20,7 @@ describe(mergeBranch, () => {
 		await mergeBranch({
 			repoPath: "/repo",
 			branch: "topic",
-			openMessageEditor: editorAnswering("unused"),
+			openMessageEditor: new FakeMessageEditor("unused").open,
 		});
 
 		expect(host.sent("merge_branch_begin")).toEqual([
@@ -37,13 +31,14 @@ describe(mergeBranch, () => {
 	it("opens no editor when the merge needs no commit message", async () => {
 		host.seedResponse("merge_branch_begin", { kind: "fast_forwarded" });
 
+		const editor = new FakeMessageEditor("unused");
 		await mergeBranch({
 			repoPath: "/repo",
 			branch: "topic",
-			openMessageEditor: editorAnswering("unused"),
+			openMessageEditor: editor.open,
 		});
 
-		expect(messagesOffered).toBe(0);
+		expect(editor.opened).toEqual([]);
 	});
 
 	it("reports the failure when the merge is refused", async () => {
@@ -52,14 +47,15 @@ describe(mergeBranch, () => {
 			message: "would overwrite",
 		});
 
+		const editor = new FakeMessageEditor("unused");
 		await mergeBranch({
 			repoPath: "/repo",
 			branch: "topic",
-			openMessageEditor: editorAnswering("unused"),
+			openMessageEditor: editor.open,
 		});
 
 		expect(errorsShown()).toEqual(["would overwrite"]);
-		expect(messagesOffered).toBe(0);
+		expect(editor.opened).toEqual([]);
 	});
 
 	describe("when the merge is ready for its message", () => {
@@ -74,7 +70,7 @@ describe(mergeBranch, () => {
 			await mergeBranch({
 				repoPath: "/repo",
 				branch: "topic",
-				openMessageEditor: editorAnswering("edited message"),
+				openMessageEditor: new FakeMessageEditor("edited message").open,
 			});
 
 			expect(host.sent("merge_continue")).toEqual([
@@ -83,13 +79,14 @@ describe(mergeBranch, () => {
 		});
 
 		it("leaves it in progress when the editor is cancelled", async () => {
+			const editor = new FakeMessageEditor(null);
 			await mergeBranch({
 				repoPath: "/repo",
 				branch: "topic",
-				openMessageEditor: editorAnswering(null),
+				openMessageEditor: editor.open,
 			});
 
-			expect(messagesOffered).toBe(1);
+			expect(editor.opened).toHaveLength(1);
 			expect(host.sent("merge_continue")).toEqual([]);
 		});
 	});

@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import {
+	commitView,
+	currentFileView,
+} from "../../__tests__/helpers/review/view-descriptors.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import {
@@ -63,10 +67,6 @@ describe(resolveViewOid, () => {
 
 describe(commentsForView, () => {
 	const FILE = "src/main.ts";
-
-	function commitView(commitOid: string): ViewDescriptor {
-		return { kind: "commit", commitOid, snapshots: NO_SNAPSHOTS };
-	}
 
 	it("returns a comment whose anchor OID and file_path match the commit view", () => {
 		const c = new ThreadBuilder({ id: aThreadId("c1") })
@@ -193,14 +193,6 @@ describe(commentsForView, () => {
 	});
 
 	describe("when the view is the file's own content", () => {
-		function currentFileView(): ViewDescriptor {
-			return {
-				kind: "current_file",
-				commitOid: null,
-				snapshots: NO_SNAPSHOTS,
-			};
-		}
-
 		it("returns a thread pinned to the file being viewed", () => {
 			const c = new ThreadBuilder({ id: aThreadId("p1") })
 				.pinnedTo({ file_path: FILE, start_line: 3 })

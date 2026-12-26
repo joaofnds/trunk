@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
+import { loseDelta } from "../../__tests__/helpers/lost-mac.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	MACHINE_CONNECTIONS,
@@ -27,30 +28,23 @@ function band(repoPath = ON_DELTA) {
 		props: { repoPath },
 		context: new Map<symbol, unknown>([[MACHINE_CONNECTIONS, connections]]),
 	});
-	function loseDelta(reason: string | null, needsAChange = false) {
-		connections.heard({
-			machine: "delta",
-			connected: false,
-			reason,
-			needs_a_change: needsAChange,
-		});
-		flushSync();
-	}
+	return { scheduler, tries, connections };
+}
 
-	function commitEnded(onRepository = repoPath) {
-		reportWriteFailure(connections.unconfirmed, {
-			repoPath: onRepository,
-			write: COMMIT,
-			rejection: new TrunkError({
-				code: "connection_ended",
-				message: "The connection to delta ended before it answered.",
-			}),
-			fallback: "Commit failed",
-		});
-		flushSync();
-	}
-
-	return { scheduler, tries, loseDelta, commitEnded };
+function endCommit(
+	connections: MachineConnections,
+	onRepository = ON_DELTA,
+): void {
+	reportWriteFailure(connections.unconfirmed, {
+		repoPath: onRepository,
+		write: COMMIT,
+		rejection: new TrunkError({
+			code: "connection_ended",
+			message: "The connection to delta ended before it answered.",
+		}),
+		fallback: "Commit failed",
+	});
+	flushSync();
 }
 
 function controlAfterTheBand(name: string): HTMLButtonElement {
@@ -92,9 +86,9 @@ describe(MachineBand, () => {
 
 	describe("while delta may answer a later try", () => {
 		it("says it is not connected, why, and that Trunk tries again by itself", () => {
-			const { loseDelta } = band();
+			const { connections } = band();
 
-			loseDelta("it could not be reached");
+			loseDelta(connections);
 
 			expect(screen.getByRole("status")).toHaveTextContent(
 				"Not connected to delta.",
@@ -106,9 +100,9 @@ describe(MachineBand, () => {
 		});
 
 		it("says Trunk tries again by itself when it heard no reason", () => {
-			const { loseDelta } = band();
+			const { connections } = band();
 
-			loseDelta(null);
+			loseDelta(connections, { reason: null });
 
 			expect(region()?.querySelector("p")).toHaveTextContent(
 				/^Trunk tries again by itself\.$/,
@@ -116,8 +110,8 @@ describe(MachineBand, () => {
 		});
 
 		it("tries delta at once when Retry is pressed", async () => {
-			const { tries, loseDelta } = band();
-			loseDelta("it could not be reached");
+			const { tries, connections } = band();
+			loseDelta(connections);
 
 			await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
@@ -126,9 +120,12 @@ describe(MachineBand, () => {
 	});
 
 	it("says delta needs a change first when no later try alone mends it", () => {
-		const { loseDelta } = band();
+		const { connections } = band();
 
-		loseDelta("Trunk's background service there stopped", true);
+		loseDelta(connections, {
+			reason: "Trunk's background service there stopped",
+			needsAChange: true,
+		});
 
 		expect(region()).toHaveTextContent(
 			"Trunk's background service there stopped. Trunk keeps trying, but this needs a change on delta or in Tailscale first.",
@@ -139,8 +136,8 @@ describe(MachineBand, () => {
 
 	describe("while a try asked for is under way", () => {
 		it("says it is connecting, over why the last try failed", async () => {
-			const { loseDelta } = band();
-			loseDelta("it could not be reached");
+			const { connections } = band();
+			loseDelta(connections);
 
 			await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
@@ -155,8 +152,8 @@ describe(MachineBand, () => {
 		});
 
 		it("holds Retry busy where it was, so the keys stay on it", async () => {
-			const { loseDelta } = band();
-			loseDelta("it could not be reached");
+			const { connections } = band();
+			loseDelta(connections);
 			const retry = screen.getByRole("button", { name: "Retry" });
 			retry.focus();
 
@@ -168,8 +165,8 @@ describe(MachineBand, () => {
 	});
 
 	it("says nothing of a try Trunk makes by itself", async () => {
-		const { scheduler, tries, loseDelta } = band();
-		loseDelta("it could not be reached");
+		const { scheduler, tries, connections } = band();
+		loseDelta(connections);
 
 		scheduler.advanceBy(1000);
 		await repliesShown();
@@ -185,10 +182,10 @@ describe(MachineBand, () => {
 
 	describe("when a commit's connection ended before it was answered", () => {
 		it("says the commit may have been made and Trunk will not send it again, while delta is not connected", () => {
-			const { loseDelta, commitEnded } = band();
-			loseDelta("it could not be reached");
+			const { connections } = band();
+			loseDelta(connections);
 
-			commitEnded();
+			endCommit(connections);
 
 			expect(screen.getByRole("status")).toHaveTextContent(
 				"The connection to delta ended before your commit was confirmed.",
@@ -202,19 +199,22 @@ describe(MachineBand, () => {
 		});
 
 		it("marks the note red, and says why, while delta needs a change first", () => {
-			const { loseDelta, commitEnded } = band();
-			loseDelta("Trunk's background service there stopped", true);
+			const { connections } = band();
+			loseDelta(connections, {
+				reason: "Trunk's background service there stopped",
+				needsAChange: true,
+			});
 
-			commitEnded();
+			endCommit(connections);
 
 			expect(dot()).toHaveClass("bg-danger");
 			expect(lines()[0]).toBe("Trunk's background service there stopped.");
 		});
 
 		it("says delta is connecting, under the note, while a try asked for runs", async () => {
-			const { loseDelta, commitEnded } = band();
-			loseDelta("it could not be reached");
-			commitEnded();
+			const { connections } = band();
+			loseDelta(connections);
+			endCommit(connections);
 
 			await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
@@ -226,9 +226,9 @@ describe(MachineBand, () => {
 		});
 
 		it("says the history now shows whether it was made, and offers Dismiss, once delta is connected", () => {
-			const { commitEnded } = band();
+			const { connections } = band();
 
-			commitEnded();
+			endCommit(connections);
 
 			expect(screen.getByRole("status")).toHaveTextContent(
 				"The connection to delta ended before your commit was confirmed.",
@@ -241,9 +241,9 @@ describe(MachineBand, () => {
 		});
 
 		it("hands the keys to the control after the band when Dismiss had them", async () => {
-			const { commitEnded } = band();
+			const { connections } = band();
 			const history = controlAfterTheBand("History");
-			commitEnded();
+			endCommit(connections);
 			const dismiss = screen.getByRole("button", { name: "Dismiss" });
 			dismiss.focus();
 
@@ -253,10 +253,10 @@ describe(MachineBand, () => {
 		});
 
 		it("leaves the keys where they were when Dismiss did not have them", async () => {
-			const { commitEnded } = band();
+			const { connections } = band();
 			controlAfterTheBand("History");
 			const elsewhere = controlAfterTheBand("Elsewhere");
-			commitEnded();
+			endCommit(connections);
 			elsewhere.focus();
 
 			await fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
@@ -265,8 +265,8 @@ describe(MachineBand, () => {
 		});
 
 		it("says nothing once dismissed", async () => {
-			const { commitEnded } = band();
-			commitEnded();
+			const { connections } = band();
+			endCommit(connections);
 
 			await fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
 
@@ -275,9 +275,9 @@ describe(MachineBand, () => {
 		});
 
 		it("says nothing of a commit to another repository on delta", () => {
-			const { commitEnded } = band();
+			const { connections } = band();
 
-			commitEnded("tailnet://delta/home/me/beacon");
+			endCommit(connections, "tailnet://delta/home/me/beacon");
 
 			expect(screen.getByRole("status")).toHaveTextContent("");
 		});

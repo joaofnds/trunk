@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { unreached } from "../../__tests__/helpers/machines/unreached-mac.js";
 import type { FolderThere, Mac, Recent } from "../command-replies.js";
 import { TrunkError } from "../trunk-error.js";
 import {
@@ -18,10 +19,6 @@ const uscca: Mac = {
 };
 
 const sharing: Recent = { kind: "sharing", repositories: [], dropped: 0 };
-
-function unreached(reason: string, why = "why"): Recent {
-	return { kind: "unreached", reason, why } as Recent;
-}
 
 describe("how a Mac stands", () => {
 	it("is offline, with when the tailnet last saw it, and is not asked", () => {

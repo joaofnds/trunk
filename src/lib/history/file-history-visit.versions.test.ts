@@ -15,6 +15,7 @@ import {
 	RETRY,
 	RETRY_LINES,
 	RETRY_TEST,
+	readingTheTest,
 	retryHistories,
 	SHOWN_AT_TIP,
 	TEST_ADDED,
@@ -23,7 +24,6 @@ import {
 	visitFrom,
 } from "../../__tests__/helpers/history/retry-histories.js";
 import { pathKey } from "../files/file-status.js";
-import type { FileHistoryVisit } from "./file-history-visit.svelte.js";
 
 describe("the versions of a file's history", () => {
 	let histories: FakeFileHistories;
@@ -346,16 +346,8 @@ describe("the versions of a file's history", () => {
 	});
 
 	describe("follow", () => {
-		async function readingTheTest(): Promise<FileHistoryVisit> {
-			const visit = visitFrom(histories, COMMIT_DIFF);
-			await visit.press(pressTo(histories, RETRY));
-			await visit.show(NEWEST);
-			await visit.showFile(pathKey("src/retry.test.ts"));
-			return visit;
-		}
-
 		it("lists the history of the file shown", async () => {
-			const visit = await readingTheTest();
+			const visit = await readingTheTest(histories);
 
 			await visit.follow();
 
@@ -364,7 +356,7 @@ describe("the versions of a file's history", () => {
 		});
 
 		it("keeps the version shown, chosen in the history it lists", async () => {
-			const visit = await readingTheTest();
+			const visit = await readingTheTest(histories);
 
 			await visit.follow();
 
@@ -404,7 +396,7 @@ describe("the versions of a file's history", () => {
 		});
 
 		it("lets the reader step through the followed history", async () => {
-			const visit = await readingTheTest();
+			const visit = await readingTheTest(histories);
 			await visit.follow();
 
 			await visit.older();

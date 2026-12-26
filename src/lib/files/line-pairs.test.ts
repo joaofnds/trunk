@@ -5,15 +5,9 @@ import {
 	removed,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import { seats } from "../../__tests__/helpers/files/line-seats.js";
 import type { DiffLine } from "../command-replies.js";
 import { pairLines } from "./line-pairs.js";
-
-function seats(lines: readonly DiffLine[]): [string | null, string | null][] {
-	return pairLines(lines).map(({ left, right }) => [
-		left?.line.content ?? null,
-		right?.line.content ?? null,
-	]);
-}
 
 describe(pairLines, () => {
 	it("seats a context line on both sides", () => {

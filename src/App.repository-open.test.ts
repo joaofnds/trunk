@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { launchWithRecents } from "./__tests__/helpers/app/launched-with-recents.js";
 import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { itemOf } from "./__tests__/helpers/tab-strip-parts.js";
@@ -18,12 +19,6 @@ const openError: CommandError = {
 };
 
 let app: StartupHarness;
-
-async function start(tabs = [activeTab], recents = [slow, fast]) {
-	app = new StartupHarness(tabs, activeTab.id);
-	app.host.preferences.set("recent_repos", recents);
-	await app.launch();
-}
 
 function picker() {
 	return screen.queryByRole("dialog", { name: "Open a recent repository" });
@@ -69,7 +64,7 @@ describe("repository opening at the initiating gesture", () => {
 	});
 
 	it("keeps its current tab and Recent order when a selected restoring repository fails", async () => {
-		await start([activeTab, otherTab]);
+		app = await launchWithRecents([activeTab, otherTab], [slow, fast]);
 		app.host.preferences.set("recent_repos", [fast, other]);
 		const restored = app.host.holdNextReply("open_repo");
 		await app.prepareNextRepository();
@@ -112,7 +107,7 @@ describe("repository opening at the initiating gesture", () => {
 	});
 
 	it("accepts a newer Welcome choice while the first repository is opening", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
 		const welcome = await screen.findByRole("list");
 		const first = app.host.holdNextReply("open_repo");
@@ -131,7 +126,7 @@ describe("repository opening at the initiating gesture", () => {
 	});
 
 	it("skips a Welcome folder confirmation superseded by a more recent choice", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
 		const welcome = await screen.findByRole("list");
 		app.host.dialog.chooses("/slow/src");
@@ -154,7 +149,7 @@ describe("repository opening at the initiating gesture", () => {
 	});
 
 	it("keeps the newer picker folder when the older lookup finishes first", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		app.host.preferences.set("recent_repos", []);
 		const openPicker = await showPicker();
 		const openFolder = await within(openPicker).findByRole("button", {
@@ -182,7 +177,7 @@ describe("repository opening at the initiating gesture", () => {
 	});
 
 	it("skips the enclosing-repository confirmation when the picker was dismissed", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		app.host.preferences.set("recent_repos", []);
 		const openPicker = await showPicker();
 		app.host.dialog.chooses("/slow/src");
@@ -205,7 +200,7 @@ describe("repository opening at the initiating gesture", () => {
 	});
 
 	it("reports the current folder lookup failure in the picker and leaves it open", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		app.host.preferences.set("recent_repos", []);
 		const openPicker = await showPicker();
 		app.host.dialog.chooses("/slow/src");
@@ -230,7 +225,7 @@ describe("repository opening at the initiating gesture", () => {
 	});
 
 	it("closes a repository on another machine that opens after its open was cancelled", async () => {
-		await start([activeTab], [remote]);
+		app = await launchWithRecents([activeTab], [remote]);
 		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
 		const welcome = await screen.findByRole("list");
 		const opening = app.host.holdNextReply("open_repo");
@@ -248,7 +243,7 @@ describe("repository opening at the initiating gesture", () => {
 	});
 
 	it("reports a current Welcome open failure and leaves its tab selected", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
 		const welcome = await screen.findByRole("list");
 		const opening = app.host.holdNextReply("open_repo");
@@ -267,7 +262,7 @@ describe("repository opening at the initiating gesture", () => {
 
 describe("opening a recent repository", () => {
 	it("keeps the latest choice when the earlier repository opens last", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		const opening = app.host.holdNextReply("open_repo");
 
 		await app.pickRecent(slow.name);
@@ -290,7 +285,7 @@ describe("opening a recent repository", () => {
 	});
 
 	it("keeps the picker on its original repository when Ctrl+Tab is pressed", async () => {
-		await start([activeTab, otherTab]);
+		app = await launchWithRecents([activeTab, otherTab], [slow, fast]);
 		await app.prepareNextRepository();
 		const openPicker = await showPicker();
 
@@ -301,7 +296,7 @@ describe("opening a recent repository", () => {
 	});
 
 	it("keeps a native Settings shortcut from covering the picker", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		const openPicker = await showPicker();
 		await app.host.emit("settings-open", null);
 		await repliesShown();
@@ -309,7 +304,7 @@ describe("opening a recent repository", () => {
 	});
 
 	it("dismisses Settings on Cmd+W without closing the repository behind it", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		await fireEvent.keyDown(window, { key: ",", metaKey: true });
 		const settings = screen.getByRole("dialog", { name: "Settings" });
 
@@ -324,7 +319,7 @@ describe("opening a recent repository", () => {
 	});
 
 	it("reveals the current repository again when it is chosen in the picker", async () => {
-		await start(
+		app = await launchWithRecents(
 			[activeTab],
 			[{ name: activeTab.repoName, path: activeTab.repoPath }],
 		);
@@ -341,7 +336,7 @@ describe("opening a recent repository", () => {
 	});
 
 	it("closes an unused repository when its initiating tab closes during the open", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		const opening = app.host.holdNextReply("open_repo");
 
 		await app.pickRecent(slow.name);
@@ -358,7 +353,7 @@ describe("opening a recent repository", () => {
 	});
 
 	it("shares an overlapping open with another tab when the first tab closes", async () => {
-		await start([activeTab, otherTab]);
+		app = await launchWithRecents([activeTab, otherTab], [slow, fast]);
 		await app.prepareNextRepository();
 		const opening = app.host.holdNextReply("open_repo");
 
@@ -381,7 +376,7 @@ describe("opening a recent repository", () => {
 	});
 
 	it("keeps the old repository when Escape cancels an open", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		const opening = app.host.holdNextReply("open_repo");
 
 		await app.pickRecent(slow.name);
@@ -397,7 +392,7 @@ describe("opening a recent repository", () => {
 	});
 
 	it("remembers repositories in choice order when they open in different tabs", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
 		const welcome = await screen.findByRole("list");
 		const opening = app.host.holdNextReply("open_repo");
@@ -417,7 +412,7 @@ describe("opening a recent repository", () => {
 	});
 
 	it("reports a recent-list write failure while keeping the repository open", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		const write = app.host.holdNextReply(
 			"prefs_set",
 			({ key }) => key === "recent_repos",
@@ -441,7 +436,7 @@ describe("opening a recent repository", () => {
 	});
 
 	it("keeps a reopened picker visible and silent when the superseded open fails", async () => {
-		await start();
+		app = await launchWithRecents([activeTab], [slow, fast]);
 		const opening = app.host.holdNextReply("open_repo");
 
 		await app.pickRecent(slow.name);
@@ -458,7 +453,7 @@ describe("opening a recent repository", () => {
 	});
 
 	it("switches to the tab already showing a repository picked on the welcome screen", async () => {
-		await start(
+		app = await launchWithRecents(
 			[activeTab],
 			[{ path: activeTab.repoPath, name: activeTab.repoName }],
 		);

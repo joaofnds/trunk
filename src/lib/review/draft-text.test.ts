@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { openDraft } from "../../__tests__/helpers/review/opened-draft.js";
 import { DraftText } from "./draft-text.svelte.js";
-
-function openDraft(text: string): DraftText {
-	const draft = new DraftText();
-	draft.open(text);
-	return draft;
-}
 
 describe(DraftText, () => {
 	describe("save", () => {

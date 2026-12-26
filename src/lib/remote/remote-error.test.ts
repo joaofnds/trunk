@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { ErrorCode } from "../command-replies.js";
+import { aRemoteError } from "../../__tests__/helpers/remote/a-remote-error.js";
 import { TrunkError } from "../trunk-error.js";
 import { remoteErrorMessage } from "./remote-error.js";
-
-function err(code: ErrorCode, message = "raw git stderr"): TrunkError {
-	return new TrunkError({ code, message });
-}
 
 describe(remoteErrorMessage, () => {
 	it.each([
@@ -27,7 +23,7 @@ describe(remoteErrorMessage, () => {
 			"Push rejected because the remote has commits you don’t have locally",
 		],
 	] as const)("describes %s", (code, expected) => {
-		expect(remoteErrorMessage(err(code), "push")).toBe(expected);
+		expect(remoteErrorMessage(aRemoteError(code), "push")).toBe(expected);
 	});
 
 	// git 2.56's output for a push a pre-receive hook declined, as it reaches a
@@ -35,7 +31,7 @@ describe(remoteErrorMessage, () => {
 	// clear a terminal line, and a bare "remote: " where the hook printed an
 	// empty line.
 	it("follows a declined push with the reason the server gave", () => {
-		const declined = err(
+		const declined = aRemoteError(
 			"push_declined",
 			"remote: error: pushing to a protected branch is not allowed        \nremote: \nTo ../remote.git\n ! [remote rejected] main -> main (pre-receive hook declined)\nerror: failed to push some refs to '../remote.git'",
 		);
@@ -46,7 +42,7 @@ describe(remoteErrorMessage, () => {
 	});
 
 	it("shows the last of the server's lines that overwrite each other", () => {
-		const declined = err(
+		const declined = aRemoteError(
 			"push_declined",
 			"remote: checking 1 of 2        \rremote: checking 2 of 2        \nremote: error: refused        \nTo ../remote.git\n ! [remote rejected] main -> main (pre-receive hook declined)",
 		);
@@ -58,7 +54,10 @@ describe(remoteErrorMessage, () => {
 
 	it("passes an unrecognised failure through unchanged", () => {
 		expect(
-			remoteErrorMessage(err("remote_error", "ssh: no route"), "fetch"),
+			remoteErrorMessage(
+				aRemoteError("remote_error", "ssh: no route"),
+				"fetch",
+			),
 		).toBe("ssh: no route");
 	});
 
@@ -67,7 +66,7 @@ describe(remoteErrorMessage, () => {
 		["non_fast_forward", "pull"],
 		["push_lease_refused", "fetch"],
 	] as const)("does not blame a push for %s reported by %s", (code, kind) => {
-		expect(remoteErrorMessage(err(code), kind)).not.toContain("Push");
+		expect(remoteErrorMessage(aRemoteError(code), kind)).not.toContain("Push");
 	});
 
 	it("names the pull safety copy a cancelled pull kept", () => {

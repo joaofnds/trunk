@@ -7,38 +7,22 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import {
+	edgeRows,
+	FOUR_ADDED,
+	rangesOver,
+} from "../../__tests__/helpers/diff/commented-ranges.js";
+import {
 	rowOptions,
 	rowsOf,
 	shapesOf,
 	threadOn,
 } from "../../__tests__/helpers/diff-row-fixture.js";
-import type { Thread } from "../command-replies.js";
 import { buildInlineRows, buildSplitRows } from "./build-diff-rows.js";
 import { attachRanges, rangeEdgeAt } from "./diff-ranges.js";
-import type { DiffRowModel } from "./diff-rows.js";
-
-const fourAdded = changedFile([
-	hunkWith("@@ -0,0 +1,4 @@", [
-		added("one", 1),
-		added("two", 2),
-		added("three", 3),
-		added("four", 4),
-	]),
-]);
-
-function inlineRanges(comments: readonly Thread[]): DiffRowModel {
-	return attachRanges(buildInlineRows(fourAdded, rowOptions({ comments })));
-}
-
-function edgeRows(model: DiffRowModel, activeThread: string | null): number[] {
-	return Array.from(model.rows.keys()).filter((index) =>
-		rangeEdgeAt(model, index, activeThread),
-	);
-}
 
 describe(attachRanges, () => {
 	it("draws an edge from a thread's first line down to its comment", () => {
-		const model = inlineRanges([threadOn("range", "New", 2, 3)]);
+		const model = rangesOver([threadOn("range", "New", 2, 3)]);
 
 		expect(edgeRows(model, null)).toEqual([1, 2]);
 		expect(rangeEdgeAt(model, 1, null)).toEqual({
@@ -56,7 +40,7 @@ describe(attachRanges, () => {
 	it("hands the comment the range it ends", () => {
 		const range = threadOn("range", "New", 2, 3);
 
-		const [comment] = rowsOf(inlineRanges([range]), "comment");
+		const [comment] = rowsOf(rangesOver([range]), "comment");
 
 		expect(comment.attachedRanges).toEqual(
 			new Map([
@@ -95,13 +79,13 @@ describe(attachRanges, () => {
 	});
 
 	it("draws the edge in place of the marker on the range's first line", () => {
-		const model = inlineRanges([threadOn("range", "New", 1, 2)]);
+		const model = rangesOver([threadOn("range", "New", 1, 2)]);
 
 		expect(rowsOf(model, "line")[0].marker).toBeNull();
 	});
 
 	it("keeps the marker for a one-line thread that starts on the same line", () => {
-		const model = inlineRanges([
+		const model = rangesOver([
 			threadOn("range", "New", 1, 2),
 			{ ...threadOn("single", "New", 1), state: "done" },
 		]);
@@ -163,7 +147,7 @@ describe(attachRanges, () => {
 		},
 		{ name: "a thread on one line", thread: threadOn("t1", "New", 2) },
 	])("draws no edge for $name", ({ thread }) => {
-		const model = inlineRanges([thread]);
+		const model = rangesOver([thread]);
 
 		expect(model.rangeAttachments.size).toBe(0);
 		expect(edgeRows(model, null)).toEqual([]);
@@ -199,7 +183,7 @@ describe.each([
 		threadOn("first", "New", 1, 3),
 		threadOn("second", "New", 2, 4),
 	];
-	const model = attachRanges(build(fourAdded, rowOptions({ comments })));
+	const model = attachRanges(build(FOUR_ADDED, rowOptions({ comments })));
 
 	it("keep their comments at their last lines", () => {
 		expect(shapesOf(model)).toEqual([

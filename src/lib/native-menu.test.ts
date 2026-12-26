@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { repliesShown } from "../__tests__/helpers/replies-shown.js";
+import {
+	chooseFromMenu,
+	doNothing,
+} from "../__tests__/helpers/chosen-from-menu.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../__tests__/helpers/shown-toasts.js";
 import { type MenuEntry, popupMenu } from "./native-menu.js";
@@ -7,7 +10,6 @@ import { setPageZoom } from "./page-zoom.js";
 
 const HOSTILE = "Push \u202eniam\u202c to origin\u2028Delete main";
 const SHOWN = "Push \ufffdniam\ufffd to origin\ufffdDelete main";
-const NOTHING = () => {};
 const CLICK = new MouseEvent("contextmenu", { clientX: 40, clientY: 60 });
 
 describe(popupMenu, () => {
@@ -20,11 +22,11 @@ describe(popupMenu, () => {
 		await popupMenu(
 			[
 				[],
-				[{ text: "Stage", action: NOTHING }],
+				[{ text: "Stage", action: doNothing }],
 				[],
 				[
-					{ text: "Copy path", action: NOTHING },
-					{ text: "Discard", action: NOTHING },
+					{ text: "Copy path", action: doNothing },
+					{ text: "Discard", action: doNothing },
 				],
 				[],
 			],
@@ -38,7 +40,7 @@ describe(popupMenu, () => {
 	});
 
 	describe("in a window zoomed to one and a half", () => {
-		const groups = [[{ text: "Stage", action: NOTHING }]];
+		const groups = [[{ text: "Stage", action: doNothing }]];
 		beforeEach(() => setPageZoom(1.5));
 		afterEach(() => setPageZoom(1));
 
@@ -56,14 +58,14 @@ describe(popupMenu, () => {
 	});
 
 	it("frees the menu once it closes", async () => {
-		await popupMenu([[{ text: "Stage", action: NOTHING }]], CLICK);
+		await popupMenu([[{ text: "Stage", action: doNothing }]], CLICK);
 
 		expect(host.contextMenu.allFreed).toBe(true);
 	});
 
 	it.each<[string, MenuEntry]>([
-		["an entry", { text: HOSTILE, action: NOTHING }],
-		["a marked entry", { text: HOSTILE, checked: true, action: NOTHING }],
+		["an entry", { text: HOSTILE, action: doNothing }],
+		["a marked entry", { text: HOSTILE, checked: true, action: doNothing }],
 		["a fold", { text: HOSTILE, groups: [] }],
 	])(
 		"replaces the characters that would change the layout of %s",
@@ -76,7 +78,14 @@ describe(popupMenu, () => {
 
 	it("replaces the characters that would change the layout of an entry in a fold", async () => {
 		await popupMenu(
-			[[{ text: "Reset...", groups: [[{ text: HOSTILE, action: NOTHING }]] }]],
+			[
+				[
+					{
+						text: "Reset...",
+						groups: [[{ text: HOSTILE, action: doNothing }]],
+					},
+				],
+			],
 			CLICK,
 		);
 
@@ -86,14 +95,14 @@ describe(popupMenu, () => {
 	it("keeps a long label whole, since cutting it could drop the remote it names", async () => {
 		const label = `Delete ${"t".repeat(80)} from upstream`;
 
-		await popupMenu([[{ text: label, action: NOTHING }]], CLICK);
+		await popupMenu([[{ text: label, action: doNothing }]], CLICK);
 
 		expect(host.contextMenu.groups()).toEqual([[label]]);
 	});
 
 	it("shows an entry that is off as off", async () => {
 		await popupMenu(
-			[[{ text: "Pull", enabled: false, action: NOTHING }]],
+			[[{ text: "Pull", enabled: false, action: doNothing }]],
 			CLICK,
 		);
 
@@ -127,14 +136,8 @@ describe(popupMenu, () => {
 	});
 
 	describe("when an entry's action fails", () => {
-		async function chosen(text: string, action: () => unknown) {
-			await popupMenu([[{ text, action }]], CLICK);
-			host.contextMenu.choose(text);
-			await repliesShown();
-		}
-
 		it("shows the error of an action that rejects", async () => {
-			await chosen("Checkout Commit...", () =>
+			await chooseFromMenu(CLICK, host, "Checkout Commit...", () =>
 				Promise.reject(new Error("No dialog could open")),
 			);
 
@@ -142,7 +145,7 @@ describe(popupMenu, () => {
 		});
 
 		it("shows the error of an action that throws", async () => {
-			await chosen("Author", () => {
+			await chooseFromMenu(CLICK, host, "Author", () => {
 				throw new Error("Nothing to show");
 			});
 
@@ -150,7 +153,9 @@ describe(popupMenu, () => {
 		});
 
 		it("names the entry when the failure says nothing", async () => {
-			await chosen("Checkout Commit...", () => Promise.reject(undefined));
+			await chooseFromMenu(CLICK, host, "Checkout Commit...", () =>
+				Promise.reject(undefined),
+			);
 
 			expect(messagesShown().at(-1)).toBe("Checkout Commit failed");
 		});

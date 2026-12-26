@@ -1,6 +1,11 @@
 import { render } from "@testing-library/svelte";
 import ThreadExcerpt from "../../../components/review/ThreadExcerpt.svelte";
-import type { Anchor, Thread } from "../../../lib/command-replies.js";
+import type {
+	Anchor,
+	MergedSpan,
+	Thread,
+} from "../../../lib/command-replies.js";
+import { threadExcerpt } from "../../../lib/review/thread-excerpt.js";
 import { ThreadBuilder } from "../thread-builder.js";
 
 export const anchor: Anchor = {
@@ -34,4 +39,20 @@ export function showLongExcerpt(excerpt: readonly string[]) {
 			cached_excerpt: excerpt.map((line) => `+${line}`).join("\n"),
 		},
 	});
+}
+
+export function threadWithExcerpt(
+	excerpt: string,
+	{
+		spans = [],
+		...anchor
+	}: Partial<Anchor> & { spans?: readonly (readonly MergedSpan[])[] } = {},
+) {
+	return new ThreadBuilder({ cached_excerpt: excerpt, excerpt_spans: spans })
+		.onLines({ start_line: 10, end_line: 11, ...anchor })
+		.build();
+}
+
+export function excerptNumbers(...props: Parameters<typeof threadWithExcerpt>) {
+	return threadExcerpt(threadWithExcerpt(...props)).map((line) => line.number);
 }

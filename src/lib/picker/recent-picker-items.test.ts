@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { shownRepository } from "../../__tests__/helpers/picker/shown-repository.js";
 import type { Mac, Macs, Recent } from "../command-replies.js";
 import {
 	machineItems,
 	recentItems,
-	type ShownRepository,
 	viewLabels,
 } from "./recent-picker-items.js";
 
@@ -11,11 +11,7 @@ const m5p: Mac = { name: "m5p", online: true, last_seen: null };
 const uscca: Mac = { name: "uscca", online: false, last_seen: null };
 const macs: Macs = { kind: "listed", macs: [m5p, uscca], https: true };
 
-const trunk = shown("trunk", "~/trunk");
-
-function shown(name: string, path: string): ShownRepository {
-	return { repo: { name, path: path.replace("~", "/Users/me") }, name, path };
-}
+const trunk = shownRepository("trunk", "~/trunk");
 
 describe("this Mac's recent repositories", () => {
 	it("stand alone where there are no Macs", () => {
@@ -54,7 +50,7 @@ describe("this Mac's recent repositories", () => {
 	});
 
 	it("match fuzzily on the path shown, which marks the letters", () => {
-		const lms = shown("api", "~/code/livefire/lms/api");
+		const lms = shownRepository("api", "~/code/livefire/lms/api");
 
 		expect(recentItems("lf api", [trunk, lms], null)).toEqual([
 			{ kind: "repository", ...lms, marks: [7, 11, 20, 21, 22] },

@@ -1,22 +1,10 @@
-import { render } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-	added,
-	changedFile,
-	hunkWith,
-	removed,
-	unchanged,
-} from "../../__tests__/helpers/changed-file.js";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import VirtualizedDiffHost from "../../__tests__/helpers/diff/virtualized-diff-host.svelte";
+import { mountVirtualizedDiff } from "../../__tests__/helpers/diff/mounted-virtualized-diff.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
-import type { FileDiff, Thread } from "../command-replies.js";
-import type { DiffListHandle } from "./diff-list-handle.js";
-import type { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 
 // jsdom reports a zero box for every element, so nothing measures. Every case
 // here gives the pane a real box; the shared 900px width makes the metrics
@@ -24,52 +12,13 @@ import type { VirtualizedDiff } from "./virtualized-diff.svelte.js";
 // character, the same numbers the view suites lean on.
 beforeEach(() => stubLayout({ width: 900, height: 400 }));
 
-const modifiedFile: FileDiff = changedFile([
-	hunkWith("@@ -10,4 +10,4 @@", [
-		unchanged("context before", 10),
-		added("added one", 11),
-		removed("removed", 11),
-		unchanged("after", 12),
-		unchanged("last", 13),
-	]),
-]);
-
 const onLineEleven = new ThreadBuilder({ id: aThreadId("t1") })
 	.onLines({ source: "FullFile", start_line: 11 })
 	.build();
 
-interface HostProps {
-	readonly layout: "inline" | "split";
-	readonly file: FileDiff;
-	readonly wordWrap: boolean;
-	readonly comments?: readonly Thread[];
-	readonly list?: DiffListHandle | null;
-	readonly numberColumns?: 1 | 2;
-	readonly blameColumn?: boolean;
-	readonly onready: (vd: VirtualizedDiff) => void;
-}
-
-function mount(overrides: Partial<HostProps> = {}) {
-	let vd!: VirtualizedDiff;
-	const props: HostProps = {
-		layout: "inline",
-		file: modifiedFile,
-		wordWrap: false,
-		onready: (created) => {
-			vd = created;
-		},
-		...overrides,
-	};
-	const rendered = render(VirtualizedDiffHost, {
-		props,
-		context: clockContext(),
-	});
-	return { ...rendered, props, vd };
-}
-
 describe("VirtualizedDiff", () => {
 	it("publishes code geometry before the live conversation reports a height", () => {
-		const { vd } = mount({ comments: [onLineEleven] });
+		const { vd } = mountVirtualizedDiff({ comments: [onLineEleven] });
 
 		expect(vd.ready).toBe(true);
 		expect(vd.heights).toContainEqual(expect.stringMatching(/^comment:/));
@@ -86,86 +35,100 @@ describe("VirtualizedDiff", () => {
 				el.textContent?.startsWith("W") ? { width: 990 } : undefined,
 		});
 
-		const { vd } = mount({ wordWrap: true });
+		const { vd } = mountVirtualizedDiff({ wordWrap: true });
 
 		expect(vd.pane.metrics?.monospace).toBe(false);
 		expect(vd.wrapActive).toBe(false);
 	});
 
 	it("gives the two layouts different column budgets for the same pane", () => {
-		const { vd: inline } = mount({ layout: "inline" });
-		const { vd: split } = mount({ layout: "split" });
+		const { vd: inline } = mountVirtualizedDiff({ layout: "inline" });
+		const { vd: split } = mountVirtualizedDiff({ layout: "split" });
 
 		expect(inline.availableColumns).toBe(87);
 		expect(split.availableColumns).toBe(40);
 	});
 
 	it("wraps a file shown whole into the pane less its one number column", () => {
-		const { vd } = mount({ layout: "inline", numberColumns: 1 });
+		const { vd } = mountVirtualizedDiff({ layout: "inline", numberColumns: 1 });
 
 		expect(vd.availableColumns).toBe(91);
 	});
 
 	it("reports the marker width in ch from the model's marker columns", () => {
-		const { vd } = mount({ comments: [onLineEleven] });
+		const { vd } = mountVirtualizedDiff({ comments: [onLineEleven] });
 
 		expect(vd.markerW).toBe("3ch");
 	});
 
 	it("reports the gutter width in ch from the model's gutter columns", () => {
-		const { vd } = mount();
+		const { vd } = mountVirtualizedDiff();
 
 		expect(vd.gutterW).toBe("3ch");
 	});
 
 	describe("while the blame column shows", () => {
 		it("wraps the code into the pane less the column", () => {
-			const { vd } = mount({ layout: "inline", blameColumn: true });
+			const { vd } = mountVirtualizedDiff({
+				layout: "inline",
+				blameColumn: true,
+			});
 
 			// The 87 columns the pane holds without it, less the column's 24.
 			expect(vd.availableColumns).toBe(63);
 		});
 
 		it("widens every inline row by the column", () => {
-			const { vd } = mount({ blameColumn: true });
+			const { vd } = mountVirtualizedDiff({ blameColumn: true });
 
 			// The 242px the rows take without it, and 24 columns at 9px.
 			expect(vd.contentWidth).toBe(`${242 + 24 * 9}px`);
 		});
 
 		it("takes the split column evenly from the two halves", () => {
-			const { vd } = mount({ layout: "split", blameColumn: true });
+			const { vd } = mountVirtualizedDiff({
+				layout: "split",
+				blameColumn: true,
+			});
 
 			expect(vd.availableColumns).toBe(37);
 		});
 
 		it("pans each split half as far as the column narrows it", () => {
-			const { vd } = mount({ layout: "split", blameColumn: true });
+			const { vd } = mountVirtualizedDiff({
+				layout: "split",
+				blameColumn: true,
+			});
 
 			expect(vd.contentWidth).toBe(`calc(${208 + 32}px + 50cqi)`);
 		});
 
 		it("reports the split column's width in pixels", () => {
-			const { vd } = mount({ layout: "split", blameColumn: true });
+			const { vd } = mountVirtualizedDiff({
+				layout: "split",
+				blameColumn: true,
+			});
 
 			expect(vd.blameW).toBe("64px");
 		});
 
 		it("reports the column's width in pixels", () => {
-			const { vd } = mount({ blameColumn: true });
+			const { vd } = mountVirtualizedDiff({ blameColumn: true });
 
 			expect(vd.blameW).toBe(`${24 * 9}px`);
 		});
 	});
 
 	it("builds every height from character arithmetic", () => {
-		const { vd } = mount();
+		const { vd } = mountVirtualizedDiff();
 
 		expect(vd.heights).toEqual([18, 18, 18, 18, 18]);
 	});
 
 	it("measures what building the heights was about", async () => {
-		const measurements = await measurementsOf(() => mount().vd.heights);
+		const measurements = await measurementsOf(
+			() => mountVirtualizedDiff().vd.heights,
+		);
 
 		expect(measurements.get("diff.rowHeights")).toEqual({
 			rows: 5,
@@ -174,11 +137,11 @@ describe("VirtualizedDiff", () => {
 	});
 
 	it("expresses the content width in pixels, never ch", () => {
-		const { vd: inline } = mount();
+		const { vd: inline } = mountVirtualizedDiff();
 		expect(inline.contentWidth).toBe("242px");
 		expect(inline.contentWidth).not.toContain("ch");
 
-		const { vd: split } = mount({ layout: "split" });
+		const { vd: split } = mountVirtualizedDiff({ layout: "split" });
 		expect(split.contentWidth).toMatch(/^calc\(\d+px \+ 50cqi\)$/);
 	});
 
@@ -191,7 +154,7 @@ describe("VirtualizedDiff", () => {
 					? { width: 1800 }
 					: undefined,
 		});
-		const { vd } = mount();
+		const { vd } = mountVirtualizedDiff();
 
 		await drawPageIn({ monospace: "Wide" });
 

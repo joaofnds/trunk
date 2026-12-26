@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { setLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
+import { targetIds } from "../__tests__/helpers/menu-targets.js";
 import { openFocusedMenu } from "./focused-menu.js";
 
 describe(openFocusedMenu, () => {
 	let asked: MouseEvent[];
-	const askedOf = () => asked.map(({ target }) => (target as Element).id);
 
 	beforeEach(() => {
 		asked = [];
@@ -27,7 +27,7 @@ describe(openFocusedMenu, () => {
 
 		openFocusedMenu();
 
-		expect(askedOf()).toEqual(["row"]);
+		expect(targetIds(asked)).toEqual(["row"]);
 		expect(asked[0]).toMatchObject({ clientX: 12, clientY: 124 });
 	});
 
@@ -39,7 +39,7 @@ describe(openFocusedMenu, () => {
 
 			openFocusedMenu();
 
-			expect(askedOf()).toEqual(["two"]);
+			expect(targetIds(asked)).toEqual(["two"]);
 		},
 	);
 
@@ -50,7 +50,7 @@ describe(openFocusedMenu, () => {
 
 		openFocusedMenu();
 
-		expect(askedOf()).toEqual(["list"]);
+		expect(targetIds(asked)).toEqual(["list"]);
 	});
 
 	it("asks nothing inside a page with no focus", () => {

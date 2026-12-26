@@ -1,23 +1,17 @@
-import { render } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import StatusDot, { type StatusDotTone } from "./StatusDot.svelte";
-
-function dot(tone: StatusDotTone): Element {
-	const { container } = render(StatusDot, { props: { tone } });
-
-	return container.firstElementChild as Element;
-}
+import { showDot } from "../../__tests__/helpers/ui/shown-status-dot.js";
+import StatusDot from "./StatusDot.svelte";
 
 describe(StatusDot, () => {
 	it.each(["on", "off", "attention", "fault", "busy"] as const)(
 		"is decoration in the %s tone, which the words beside it carry for assistive tech",
 		(tone) => {
-			expect(dot(tone)).toHaveAttribute("aria-hidden", "true");
+			expect(showDot(tone)).toHaveAttribute("aria-hidden", "true");
 		},
 	);
 
 	it("turns the app's spinner while a step is under way, still where reduced motion is preferred", () => {
-		const busy = dot("busy");
+		const busy = showDot("busy");
 
 		const glyph = busy.querySelector("svg");
 

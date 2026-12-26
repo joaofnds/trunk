@@ -1,20 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { blank, letter } from "../../__tests__/helpers/diff/invisible-parts.js";
 import { splitInvisibles, trailingWhitespaceStart } from "./invisibles.js";
 
 describe(splitInvisibles, () => {
-	const letter = (text: string) => ({
-		text,
-		glyph: "",
-		isInvisible: false,
-		isTrailing: false,
-	});
-	const blank = (text: string, glyph: string, isTrailing = false) => ({
-		text,
-		glyph,
-		isInvisible: true,
-		isTrailing,
-	});
-
 	it.each([
 		{
 			name: "a space as a middle dot",

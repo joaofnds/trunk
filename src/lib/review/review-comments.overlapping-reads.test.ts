@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+	pendingRead,
+	readyRead,
+} from "../../__tests__/helpers/review/read-states.js";
+import {
 	LOCKED,
 	ofReview,
 	other,
@@ -32,20 +36,6 @@ const third: StoredReview = {
 	],
 	commits: otherCommits,
 };
-
-const pending = (reviewId: string) => ({
-	reviewId,
-	readState: "pending",
-	threads: [],
-	diffThreads: [],
-});
-
-const ready = (reviewId: string, threadId: string) => ({
-	reviewId,
-	readState: "ready",
-	threads: [threadId],
-	diffThreads: [threadId],
-});
 
 let repo: ReviewedRepo;
 
@@ -151,7 +141,7 @@ describe(ReviewComments, () => {
 			every.release(reviewsRead([stored, otherStored]));
 			await Promise.all([refreshed, picked]);
 
-			expect(meanwhile).toEqual(ready(other.id, "c2"));
+			expect(meanwhile).toEqual(readyRead(other.id, "c2"));
 		});
 
 		it("stays shown when the refresh fails before it is read", async () => {
@@ -164,7 +154,7 @@ describe(ReviewComments, () => {
 			await Promise.all([pick.picked, pick.refreshed]);
 
 			expect(comments.shownReview).toEqual(other);
-			expect(shownContents(comments)).toEqual(ready(other.id, "c2"));
+			expect(shownContents(comments)).toEqual(readyRead(other.id, "c2"));
 		});
 
 		it("stays shown when the refresh fails after it is read", async () => {
@@ -177,7 +167,7 @@ describe(ReviewComments, () => {
 			await pick.refreshed;
 
 			expect(comments.shownReview).toEqual(other);
-			expect(shownContents(comments)).toEqual(ready(other.id, "c2"));
+			expect(shownContents(comments)).toEqual(readyRead(other.id, "c2"));
 		});
 
 		it("stays shown when the refresh fails and the active review stayed", async () => {
@@ -247,7 +237,7 @@ describe(ReviewComments, () => {
 			every.release(reviewsRead([stored, otherStored], other.id));
 			await Promise.all([refreshed, picked]);
 
-			expect(shownContents(comments)).toEqual(ready(review.id, "c1"));
+			expect(shownContents(comments)).toEqual(readyRead(review.id, "c1"));
 		});
 
 		describe("of a review the refresh finds active", () => {
@@ -316,9 +306,9 @@ describe(ReviewComments, () => {
 			made.newer.release(reviewsRead([stored, otherStored]));
 			await made.picked;
 
-			expect(atOnce).toEqual(pending(other.id));
-			expect(afterTheOlder).toEqual(pending(other.id));
-			expect(shownContents(comments)).toEqual(ready(other.id, "c2"));
+			expect(atOnce).toEqual(pendingRead(other.id));
+			expect(afterTheOlder).toEqual(pendingRead(other.id));
+			expect(shownContents(comments)).toEqual(readyRead(other.id, "c2"));
 		});
 
 		it("stays pending when the refresh's list fails", async () => {
@@ -332,8 +322,8 @@ describe(ReviewComments, () => {
 			made.newer.release(reviewsRead([stored, otherStored]));
 			await made.picked;
 
-			expect(afterTheOlder).toEqual(pending(other.id));
-			expect(shownContents(comments)).toEqual(ready(other.id, "c2"));
+			expect(afterTheOlder).toEqual(pendingRead(other.id));
+			expect(shownContents(comments)).toEqual(readyRead(other.id, "c2"));
 		});
 
 		it.each([
@@ -351,8 +341,10 @@ describe(ReviewComments, () => {
 				made.newer.release(reviewsRead([stored, otherStored, third]));
 				await made.picked;
 
-				expect(afterTheOlder).toEqual(pending(third.review.id));
-				expect(shownContents(comments)).toEqual(ready(third.review.id, "c3"));
+				expect(afterTheOlder).toEqual(pendingRead(third.review.id));
+				expect(shownContents(comments)).toEqual(
+					readyRead(third.review.id, "c3"),
+				);
 			},
 		);
 	});

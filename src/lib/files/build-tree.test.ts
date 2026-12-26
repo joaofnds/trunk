@@ -1,17 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
-import type { DirectoryNode, FileNode, TreeNode } from "./build-tree.js";
+import {
+	matchedFile,
+	namesOf,
+	typesOf,
+} from "../../__tests__/helpers/files/tree-nodes.js";
+import type { DirectoryNode, FileNode } from "./build-tree.js";
 import { buildTree, collectFilePaths, countFiles } from "./build-tree.js";
 import { gitPathArgument } from "./file-status.js";
-import { createPathFilter, type FilteredFile } from "./path-filter.js";
-
-function getNames(nodes: readonly TreeNode[]): string[] {
-	return nodes.map((n) => n.name);
-}
-
-function getTypes(nodes: readonly TreeNode[]): string[] {
-	return nodes.map((n) => n.type);
-}
+import { createPathFilter } from "./path-filter.js";
 
 describe(buildTree, () => {
 	describe("empty input", () => {
@@ -84,7 +81,7 @@ describe(buildTree, () => {
 			expect(result[0].name).toBe("src/lib");
 			const dir = result[0] as DirectoryNode;
 			expect(dir.children).toHaveLength(2);
-			expect(getNames(dir.children)).toEqual(["a.ts", "b.ts"]);
+			expect(namesOf(dir.children)).toEqual(["a.ts", "b.ts"]);
 		});
 
 		it("stops compression at directory with mixed children", () => {
@@ -96,7 +93,7 @@ describe(buildTree, () => {
 			expect(result[0].name).toBe("src/lib");
 			const dir = result[0] as DirectoryNode;
 			expect(dir.children).toHaveLength(2);
-			expect(getTypes(dir.children)).toEqual(["directory", "file"]);
+			expect(typesOf(dir.children)).toEqual(["directory", "file"]);
 			expect(dir.children[0].name).toBe("utils");
 			expect(dir.children[1].name).toBe("index.ts");
 		});
@@ -117,12 +114,12 @@ describe(buildTree, () => {
 				makeFile("apple.ts"),
 				makeFile("cherry.ts"),
 			]);
-			expect(getNames(result)).toEqual(["apple.ts", "Banana.ts", "cherry.ts"]);
+			expect(namesOf(result)).toEqual(["apple.ts", "Banana.ts", "cherry.ts"]);
 		});
 
 		it("sorts directories alphabetically case-insensitive", () => {
 			const result = buildTree([makeFile("Zoo/a.ts"), makeFile("alpha/b.ts")]);
-			expect(getNames(result)).toEqual(["alpha", "Zoo"]);
+			expect(namesOf(result)).toEqual(["alpha", "Zoo"]);
 		});
 
 		it("sorts recursively at all levels", () => {
@@ -132,7 +129,7 @@ describe(buildTree, () => {
 				makeFile("src/apple.ts"),
 			]);
 			const src = result[0] as DirectoryNode;
-			expect(getTypes(src.children)).toEqual(["directory", "file", "file"]);
+			expect(typesOf(src.children)).toEqual(["directory", "file", "file"]);
 			expect(src.children[1].name).toBe("apple.ts");
 			expect(src.children[2].name).toBe("zebra.ts");
 		});
@@ -176,7 +173,7 @@ describe(buildTree, () => {
 			expect(result[0].name).toBe("src");
 			const dir = result[0] as DirectoryNode;
 			expect(dir.children).toHaveLength(3);
-			expect(getNames(dir.children)).toEqual(["a.ts", "b.ts", "c.ts"]);
+			expect(namesOf(dir.children)).toEqual(["a.ts", "b.ts", "c.ts"]);
 		});
 	});
 
@@ -187,7 +184,7 @@ describe(buildTree, () => {
 				makeFile("src/lib/utils.ts"),
 				makeFile("package.json"),
 			]);
-			expect(getTypes(result)).toEqual(["directory", "file", "file"]);
+			expect(typesOf(result)).toEqual(["directory", "file", "file"]);
 			expect(result[0].name).toBe("src/lib");
 			expect(result[1].name).toBe("package.json");
 			expect(result[2].name).toBe("README.md");
@@ -203,7 +200,7 @@ describe(buildTree, () => {
 			expect(result).toHaveLength(1);
 			const dir = result[0] as DirectoryNode;
 			expect(dir.children).toHaveLength(2);
-			const names = getNames(dir.children);
+			const names = namesOf(dir.children);
 			expect(names).toContain("日本語.md");
 			expect(names).toContain("résumé.txt");
 		});
@@ -211,8 +208,8 @@ describe(buildTree, () => {
 		it("handles single-segment paths (root files only)", () => {
 			const result = buildTree([makeFile("b.ts"), makeFile("a.ts")]);
 			expect(result).toHaveLength(2);
-			expect(getTypes(result)).toEqual(["file", "file"]);
-			expect(getNames(result)).toEqual(["a.ts", "b.ts"]);
+			expect(typesOf(result)).toEqual(["file", "file"]);
+			expect(namesOf(result)).toEqual(["a.ts", "b.ts"]);
 		});
 
 		it("preserves different file statuses", () => {
@@ -230,20 +227,16 @@ describe(buildTree, () => {
 });
 
 describe("tree of ranked file matches", () => {
-	function hit(path: string, positions: readonly number[]): FilteredFile {
-		return { ...makeFile(path), match: { path: positions, oldPath: [] } };
-	}
-
 	it("groups siblings by their best descendant and combines hits on a compressed path", () => {
 		const files = [
-			hit("scripts/drive/native.ts", [0, 7, 8, 14]),
-			hit("README.md", [0]),
-			hit("app/source.ts", [0]),
-			hit("scripts/drive/test.ts", [5, 9]),
+			matchedFile("scripts/drive/native.ts", [0, 7, 8, 14]),
+			matchedFile("README.md", [0]),
+			matchedFile("app/source.ts", [0]),
+			matchedFile("scripts/drive/test.ts", [5, 9]),
 		];
 		const tree = buildTree(files);
 
-		expect(getNames(tree)).toEqual(["scripts/drive", "README.md", "app"]);
+		expect(namesOf(tree)).toEqual(["scripts/drive", "README.md", "app"]);
 		expect(tree[0]).toMatchObject({ positions: [0, 5, 7, 8, 9] });
 		expect(collectFilePaths(tree)).toEqual([
 			files[0].path,
@@ -255,7 +248,7 @@ describe("tree of ranked file matches", () => {
 
 	it("projects a former name's matches onto a shared directory label", () => {
 		const renamed = {
-			...hit("docs/new.md", []),
+			...matchedFile("docs/new.md", []),
 			old_path: "docs/old.md",
 			match: { path: [], oldPath: [1, 6] },
 		};
@@ -266,7 +259,7 @@ describe("tree of ranked file matches", () => {
 	});
 
 	it("shows a matching separator at the boundary between tree rows", () => {
-		expect(buildTree([hit("src/lib/a.ts", [7])])[0]).toMatchObject({
+		expect(buildTree([matchedFile("src/lib/a.ts", [7])])[0]).toMatchObject({
 			name: "src/lib/",
 			path: "src/lib",
 			positions: [7],

@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { aRemoteName } from "../../__tests__/helpers/git-names.js";
+import { menuTexts } from "../../__tests__/helpers/refs/menu-texts.js";
 import { tagMenuEntriesOf } from "./tag-menu.js";
-
-function texts(groups: readonly (readonly { text: string }[])[]): string[][] {
-	return groups.map((group) => group.map((entry) => entry.text));
-}
 
 describe(tagMenuEntriesOf, () => {
 	it("offers a push to each remote, then a delete here and on each remote", () => {
@@ -14,7 +11,7 @@ describe(tagMenuEntriesOf, () => {
 			false,
 		);
 
-		expect(texts(groups)).toEqual([
+		expect(menuTexts(groups)).toEqual([
 			["Push v1.0 to origin", "Push v1.0 to fork"],
 			[
 				"Delete v1.0 locally",
@@ -30,7 +27,7 @@ describe(tagMenuEntriesOf, () => {
 	});
 
 	it("offers only the delete in a repository with no remote", () => {
-		expect(texts(tagMenuEntriesOf("v1.0", [], false))).toEqual([
+		expect(menuTexts(tagMenuEntriesOf("v1.0", [], false))).toEqual([
 			["Delete v1.0"],
 		]);
 	});

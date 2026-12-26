@@ -5,25 +5,9 @@ import {
 	anAddition,
 	aParagraph,
 	aRemoval,
-	drawnText,
+	drawnHunks,
 } from "../../__tests__/helpers/diff/markdown-rows.js";
-import type { MarkdownRow } from "../command-replies.js";
 import { absentSide, renderedRows } from "./rendered-rows.js";
-
-function hunks(
-	rows: readonly MarkdownRow[],
-	{
-		changedLines,
-		contextLines,
-	}: { changedLines: readonly number[]; contextLines: number },
-) {
-	const drawn = renderedRows(
-		{ rows, changedLines, whitespaceOnly: false },
-		{ contentMode: "hunk", contextLines },
-	);
-
-	return drawnText(drawn);
-}
 
 describe(renderedRows, () => {
 	const page = [
@@ -33,39 +17,29 @@ describe(renderedRows, () => {
 	];
 
 	it("folds the lines further from a change than its context", () => {
-		expect(hunks(page, { changedLines: [1, 8], contextLines: 2 })).toEqual([
-			"top",
-			"line 2",
-			"line 3",
-			"2 hidden",
-			"line 6",
-			"line 7",
-			"bottom",
-		]);
+		expect(drawnHunks(page, { changedLines: [1, 8], contextLines: 2 })).toEqual(
+			["top", "line 2", "line 3", "2 hidden", "line 6", "line 7", "bottom"],
+		);
 	});
 
 	it("keeps only the changes when no context is asked for", () => {
-		expect(hunks(page, { changedLines: [1, 8], contextLines: 0 })).toEqual([
-			"top",
-			"6 hidden",
-			"bottom",
-		]);
+		expect(drawnHunks(page, { changedLines: [1, 8], contextLines: 0 })).toEqual(
+			["top", "6 hidden", "bottom"],
+		);
 	});
 
 	it("counts the blank lines between hidden blocks as hidden", () => {
 		const rows = [aChange("top", 1), aParagraph("far", 10), aChange("end", 20)];
 
-		expect(hunks(rows, { changedLines: [1, 20], contextLines: 3 })).toEqual([
-			"top",
-			"18 hidden",
-			"end",
-		]);
+		expect(
+			drawnHunks(rows, { changedLines: [1, 20], contextLines: 3 }),
+		).toEqual(["top", "18 hidden", "end"]);
 	});
 
 	it("measures from the line that changed, not from the end of its long block", () => {
 		const rows = [aChange("long", 1, 200), aParagraph("near the end", 201)];
 
-		expect(hunks(rows, { changedLines: [1], contextLines: 3 })).toEqual([
+		expect(drawnHunks(rows, { changedLines: [1], contextLines: 3 })).toEqual([
 			"long",
 		]);
 	});
@@ -77,7 +51,7 @@ describe(renderedRows, () => {
 			aParagraph("tail", 21),
 		];
 
-		expect(hunks(rows, { changedLines: [11], contextLines: 1 })).toEqual([
+		expect(drawnHunks(rows, { changedLines: [11], contextLines: 1 })).toEqual([
 			"changed",
 		]);
 	});
@@ -89,7 +63,7 @@ describe(renderedRows, () => {
 			aChange("changed", 20),
 		];
 
-		expect(hunks(rows, { changedLines: [20], contextLines: 3 })).toEqual([
+		expect(drawnHunks(rows, { changedLines: [20], contextLines: 3 })).toEqual([
 			"Section",
 			"18 hidden",
 			"changed",
@@ -105,12 +79,9 @@ describe(renderedRows, () => {
 			aChange("changed", 22),
 		];
 
-		expect(hunks(rows, { changedLines: [1, 22], contextLines: 3 })).toEqual([
-			"top",
-			"18 hidden",
-			"Changed section",
-			"changed",
-		]);
+		expect(
+			drawnHunks(rows, { changedLines: [1, 22], contextLines: 3 }),
+		).toEqual(["top", "18 hidden", "Changed section", "changed"]);
 	});
 
 	it("gives a deleted block context on both sides of the place it left", () => {
@@ -122,7 +93,7 @@ describe(renderedRows, () => {
 			aParagraph("far below", 15),
 		];
 
-		expect(hunks(rows, { changedLines: [], contextLines: 1 })).toEqual([
+		expect(drawnHunks(rows, { changedLines: [], contextLines: 1 })).toEqual([
 			"above",
 			"deleted",
 			"below",
@@ -132,7 +103,7 @@ describe(renderedRows, () => {
 	it("draws an unchanged document whole", () => {
 		const rows = [aParagraph("one", 1), aParagraph("two", 30)];
 
-		expect(hunks(rows, { changedLines: [], contextLines: 1 })).toEqual([
+		expect(drawnHunks(rows, { changedLines: [], contextLines: 1 })).toEqual([
 			"one",
 			"two",
 		]);

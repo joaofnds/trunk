@@ -1,29 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { makeRef } from "../../__tests__/helpers/factories.js";
-import { makeNode } from "../../__tests__/helpers/graph/overlay-fixture.js";
+import {
+	makeNode,
+	makePath,
+	makePill,
+} from "../../__tests__/helpers/graph/overlay-fixture.js";
 import { ROW_HEIGHT } from "../chrome-heights.js";
 import type { OverlayConnection } from "./active-lanes.js";
-import { buildOverlayPaths, type OverlayPath } from "./overlay-paths.js";
+import { buildOverlayPaths } from "./overlay-paths.js";
 import {
 	getVisibleOverlayElements,
 	type OverlayElements,
 } from "./overlay-visible.js";
-import type { OverlayRefPill } from "./ref-pill-data.js";
-
-function makePath(overrides: {
-	minRow: number;
-	maxRow: number;
-	colorIndex?: number;
-	dashed?: boolean;
-}): OverlayPath {
-	return {
-		d: "M 0 0 V 100",
-		colorIndex: overrides.colorIndex ?? 0,
-		dashed: overrides.dashed ?? false,
-		minRow: overrides.minRow,
-		maxRow: overrides.maxRow,
-	};
-}
 
 const NOTHING: OverlayElements = { paths: [], dots: [], pills: [] };
 
@@ -197,27 +184,6 @@ describe(getVisibleOverlayElements, () => {
 	});
 
 	describe("pill visibility", () => {
-		function makePill(rowIndex: number): OverlayRefPill {
-			const ref = makeRef({ short_name: "main" });
-
-			return {
-				x: 4,
-				y: rowIndex * 36 + 18,
-				width: 60,
-				textWidth: 52,
-				primary: ref,
-				truncatedLabel: "main",
-				isRemoteOnly: false,
-				overflowCount: 0,
-				allRefs: [ref],
-				dotCx: 8,
-				dotCy: rowIndex * 36 + 18,
-				commitColorIndex: 0,
-				rowIndex,
-				isHollow: false,
-			};
-		}
-
 		it("pills filtered correctly by rowIndex range", () => {
 			const pills = [makePill(2), makePill(5), makePill(8), makePill(12)];
 			const result = getVisibleOverlayElements(

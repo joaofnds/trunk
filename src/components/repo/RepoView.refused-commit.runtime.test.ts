@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { loseDelta } from "../../__tests__/helpers/lost-mac.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewSelection } from "../../__tests__/helpers/repo/repo-view-selection.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -92,12 +93,7 @@ describe("RepoView a pressed commit that cannot be read", () => {
 				repoPath: "tailnet://delta/repo",
 			});
 			const second = await host.pressPending("second");
-			connections.heard({
-				machine: "delta",
-				connected: false,
-				reason: null,
-				needs_a_change: false,
-			});
+			loseDelta(connections, { reason: null });
 
 			await second.fails(ended);
 

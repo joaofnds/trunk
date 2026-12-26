@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FakeFileHistories } from "../../__tests__/helpers/history/fake-file-histories.js";
 import {
+	pressedTo,
+	UNSTAGED,
+} from "../../__tests__/helpers/history/press-to.js";
+import {
 	COMMIT_DIFF,
 	creditTo,
 	EARLIER,
@@ -17,12 +21,7 @@ import {
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { pathKey } from "../files/file-status.js";
 import type { ShownLines } from "../files/shown-file.js";
-import type {
-	HistoryScope,
-	Pressed,
-	PressStart,
-	PressStep,
-} from "./file-history.js";
+import type { HistoryScope } from "./file-history.js";
 import type { PressTarget } from "./history-press.svelte.js";
 
 describe("a press for a file's history", () => {
@@ -40,7 +39,6 @@ describe("a press for a file's history", () => {
 		ignoreWhitespace: false,
 	};
 	const LINES: PressTarget = { kind: "lines", shown: SHOWN };
-	const UNSTAGED: PressStep = { change: "unstaged" };
 	const AT_TIP: HistoryScope = {
 		...RETRY,
 		lines: { first: 12, last: 13 },
@@ -50,17 +48,6 @@ describe("a press for a file's history", () => {
 		path: pathKey("src/retry.ts"),
 		lines: { first: 4, last: 6 },
 	};
-
-	function startOf({ commit, path, lines }: HistoryScope): PressStart {
-		return { commit, path, lines: lines ?? null };
-	}
-
-	function pressedTo(
-		starts: readonly HistoryScope[],
-		steps: readonly PressStep[] = [UNSTAGED],
-	): Pressed {
-		return { status: "pressed", steps, starts: starts.map(startOf) };
-	}
 
 	it("lists the history of the lines below the changes they passed", async () => {
 		histories.seedPress(SHOWN, pressedTo([AT_TIP]));

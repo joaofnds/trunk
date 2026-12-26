@@ -3,9 +3,13 @@ import {
 	added,
 	changedFile,
 	hunkWith,
-	PATH,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
+import {
+	hunkOptions,
+	OPEN_ONLY,
+	pinnedOptions,
+} from "../../__tests__/helpers/diff/thread-row-options.js";
 import {
 	pairable,
 	rowOptions,
@@ -14,16 +18,8 @@ import {
 	threadOn,
 	twoHunks,
 } from "../../__tests__/helpers/diff-row-fixture.js";
-import { aThreadId } from "../../__tests__/helpers/review-ids.js";
-import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { Thread } from "../command-replies.js";
-import {
-	type BuildOptions,
-	buildInlineRows,
-	buildSplitRows,
-} from "./build-diff-rows.js";
-
-const OPEN_ONLY = { states: ["open" as const], stale: true };
+import { buildInlineRows, buildSplitRows } from "./build-diff-rows.js";
 
 const LAYOUTS = [
 	{ name: "inline", build: buildInlineRows, code: "line" },
@@ -31,42 +27,47 @@ const LAYOUTS = [
 ];
 
 describe.each(LAYOUTS)("a thread drawn $name", ({ build, code }) => {
-	const shapes = (options: Partial<BuildOptions>) =>
-		shapesOf(build(twoHunks, rowOptions(options)));
-
 	it("hangs under the last line it is about", () => {
-		expect(shapes({ comments: [threadOn("t1", "New", 1, 2)] })).toEqual([
-			code,
-			code,
-			["t1"],
-			code,
-		]);
+		expect(
+			shapesOf(
+				build(
+					twoHunks,
+					rowOptions({ comments: [threadOn("t1", "New", 1, 2)] }),
+				),
+			),
+		).toEqual([code, code, ["t1"], code]);
 	});
 
 	it("shares one row with the others that end on its line", () => {
 		const comments = [threadOn("t1", "New", 2), threadOn("t2", "New", 2)];
 
-		expect(shapes({ comments })).toEqual([code, code, ["t1", "t2"], code]);
+		expect(shapesOf(build(twoHunks, rowOptions({ comments })))).toEqual([
+			code,
+			code,
+			["t1", "t2"],
+			code,
+		]);
 	});
 
 	it("is left out when the review filter does not match it", () => {
 		const done: Thread = { ...threadOn("t1", "New", 2), state: "done" };
 
-		expect(shapes({ reviewFilter: OPEN_ONLY, comments: [done] })).toEqual([
-			code,
-			code,
-			code,
-		]);
+		expect(
+			shapesOf(
+				build(
+					twoHunks,
+					rowOptions({ reviewFilter: OPEN_ONLY, comments: [done] }),
+				),
+			),
+		).toEqual([code, code, code]);
 	});
 
 	it("is left out while every thread is hidden", () => {
 		const comments = [threadOn("t1", "New", 2)];
 
-		expect(shapes({ reviewFilter: "none", comments })).toEqual([
-			code,
-			code,
-			code,
-		]);
+		expect(
+			shapesOf(build(twoHunks, rowOptions({ reviewFilter: "none", comments }))),
+		).toEqual([code, code, code]);
 	});
 
 	it("keeps the marker column's width while every thread is hidden", () => {
@@ -207,21 +208,10 @@ describe("a thread pinned to a file's own content", () => {
 		]),
 	]);
 
-	function pinned(resolvedStartLine: number | null, endLine = 2): BuildOptions {
-		const thread = new ThreadBuilder({ id: aThreadId("p1") })
-			.pinnedTo({ file_path: PATH, start_line: 2, end_line: endLine })
-			.with({ resolved_start_line: resolvedStartLine })
-			.build();
-
-		return rowOptions({
-			comments: [thread],
-		});
-	}
-
 	it.each(LAYOUTS)(
 		"is drawn once, under the line its block was found on, $name",
 		({ build, code }) => {
-			expect(shapesOf(build(wholeFile, pinned(2)))).toEqual([
+			expect(shapesOf(build(wholeFile, pinnedOptions(2)))).toEqual([
 				code,
 				code,
 				["p1"],
@@ -232,25 +222,25 @@ describe("a thread pinned to a file's own content", () => {
 	);
 
 	it("hangs under its block's last line", () => {
-		const model = buildInlineRows(wholeFile, pinned(2, 3));
+		const model = buildInlineRows(wholeFile, pinnedOptions(2, 3));
 
 		expect(shapesOf(model)).toEqual(["line", "line", "line", ["p1"], "line"]);
 	});
 
 	it("follows its block down the file", () => {
-		const model = buildInlineRows(wholeFile, pinned(4));
+		const model = buildInlineRows(wholeFile, pinnedOptions(4));
 
 		expect(shapesOf(model)).toEqual(["line", "line", "line", "line", ["p1"]]);
 	});
 
 	it("is not drawn once the file has lost its block", () => {
-		const model = buildInlineRows(wholeFile, pinned(null));
+		const model = buildInlineRows(wholeFile, pinnedOptions(null));
 
 		expect(shapesOf(model)).toEqual(["line", "line", "line", "line"]);
 	});
 
 	it("marks the first line of its block", () => {
-		const model = buildInlineRows(wholeFile, pinned(2, 3));
+		const model = buildInlineRows(wholeFile, pinnedOptions(2, 3));
 
 		expect(rowsOf(model, "line").map(({ marker }) => marker)).toMatchObject([
 			null,
@@ -261,7 +251,7 @@ describe("a thread pinned to a file's own content", () => {
 	});
 
 	it("marks only the new side of its block's first line", () => {
-		const model = buildSplitRows(wholeFile, pinned(2, 3));
+		const model = buildSplitRows(wholeFile, pinnedOptions(2, 3));
 
 		expect(rowsOf(model, "pair")[1]).toMatchObject({
 			markerLeft: null,
@@ -340,13 +330,10 @@ describe("a thread on a line no hunk shows", () => {
 	]);
 
 	describe.each(LAYOUTS)("drawn $name", ({ build, code }) => {
-		const drawn = (
-			comments: readonly Thread[],
-			reviewFilter: BuildOptions["reviewFilter"] = OPEN_ONLY,
-		) => build(apart, rowOptions({ content: "hunk", comments, reviewFilter }));
-
 		it("sits between the two hunks its line falls between", () => {
-			expect(shapesOf(drawn([threadOn("t1", "New", 9)]))).toEqual([
+			expect(
+				shapesOf(build(apart, hunkOptions([threadOn("t1", "New", 9)]))),
+			).toEqual([
 				"hunk-header",
 				code,
 				code,
@@ -359,13 +346,17 @@ describe("a thread on a line no hunk shows", () => {
 		});
 
 		it("sits above the first hunk when its line comes before it", () => {
-			const shapes = shapesOf(drawn([threadOn("t1", "New", 2)]));
+			const shapes = shapesOf(
+				build(apart, hunkOptions([threadOn("t1", "New", 2)])),
+			);
 
 			expect(shapes.slice(0, 2)).toEqual([["t1"], "hunk-header"]);
 		});
 
 		it("sits after the last hunk when its line comes after it", () => {
-			const shapes = shapesOf(drawn([threadOn("t1", "New", 20)]));
+			const shapes = shapesOf(
+				build(apart, hunkOptions([threadOn("t1", "New", 20)])),
+			);
 
 			expect(shapes.slice(-2)).toEqual([code, ["t1"]]);
 		});
@@ -374,7 +365,10 @@ describe("a thread on a line no hunk shows", () => {
 			const betweenHunksOnTheNewSideOnly = 10;
 
 			const shapes = shapesOf(
-				drawn([threadOn("t1", "Old", betweenHunksOnTheNewSideOnly)]),
+				build(
+					apart,
+					hunkOptions([threadOn("t1", "Old", betweenHunksOnTheNewSideOnly)]),
+				),
 			);
 
 			expect(shapes.slice(-2)).toEqual([code, ["t1"]]);
@@ -382,26 +376,37 @@ describe("a thread on a line no hunk shows", () => {
 
 		it("shares its gap with the others there, in line order", () => {
 			const shapes = shapesOf(
-				drawn([threadOn("t11", "New", 11), threadOn("t9", "New", 9)]),
+				build(
+					apart,
+					hunkOptions([threadOn("t11", "New", 11), threadOn("t9", "New", 9)]),
+				),
 			);
 
 			expect(shapes.slice(5, 7)).toEqual([["t9", "t11"], "hunk-header"]);
 		});
 
 		it("is placed by its last line when its first is shown", () => {
-			const shapes = shapesOf(drawn([threadOn("t1", "New", 7, 9)]));
+			const shapes = shapesOf(
+				build(apart, hunkOptions([threadOn("t1", "New", 7, 9)])),
+			);
 
 			expect(shapes.slice(4, 7)).toEqual([code, ["t1"], "hunk-header"]);
 		});
 
 		it("is left out when the review filter does not match it", () => {
-			const model = drawn([{ ...threadOn("t1", "New", 9), state: "done" }]);
+			const model = build(
+				apart,
+				hunkOptions([{ ...threadOn("t1", "New", 9), state: "done" }]),
+			);
 
 			expect(rowsOf(model, "comment")).toEqual([]);
 		});
 
 		it("leaves each hunk's navigation on its header", () => {
-			const { rows, hunkStarts } = drawn([threadOn("t1", "New", 9)]);
+			const { rows, hunkStarts } = build(
+				apart,
+				hunkOptions([threadOn("t1", "New", 9)]),
+			);
 
 			expect(hunkStarts.map((start) => rows[start].kind)).toEqual([
 				"hunk-header",
@@ -410,10 +415,10 @@ describe("a thread on a line no hunk shows", () => {
 		});
 
 		it("is drawn once, under its line, where a hunk does show it", () => {
-			const model = drawn([
-				threadOn("new", "New", 6),
-				threadOn("old", "Old", 9),
-			]);
+			const model = build(
+				apart,
+				hunkOptions([threadOn("new", "New", 6), threadOn("old", "Old", 9)]),
+			);
 
 			expect(shapesOf(model)).toEqual([
 				"hunk-header",

@@ -1,30 +1,18 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { aBranchName } from "../../__tests__/helpers/git-names.js";
-import { emptyUndoHistory } from "../../__tests__/helpers/undo-history.js";
-import type { DeletedBranch } from "../command-replies.js";
+import {
+	aDeletedBranch,
+	aRedoEntry,
+	emptyUndoHistory,
+} from "../../__tests__/helpers/undo-history.js";
 import {
 	deletionToUndo,
 	pendingRedo,
 	pushRedo,
-	type RedoEntry,
 	recordDeletion,
 	reofferDeletion,
 	takeDeletion,
 	takeRedo,
 } from "./undo-redo.svelte.js";
-
-function deleted(name: string, headOid: string | null = "head"): DeletedBranch {
-	return {
-		deletion: 1,
-		name: aBranchName(name),
-		tip: `tip-of-${name}`,
-		head_oid: headOid,
-	};
-}
-
-function redo(name: string): RedoEntry {
-	return { kind: "commit", undoneOid: name, headOid: "head" };
-}
 
 beforeEach(() => {
 	for (const repoPath of ["/repo", "/a", "/b", "/other"]) {
@@ -34,58 +22,58 @@ beforeEach(() => {
 
 describe("deletions", () => {
 	it("hands back the latest deletion first", () => {
-		recordDeletion("/repo", deleted("first"));
-		recordDeletion("/repo", deleted("second"));
+		recordDeletion("/repo", aDeletedBranch("first"));
+		recordDeletion("/repo", aDeletedBranch("second"));
 
-		expect(takeDeletion("/repo")).toEqual(deleted("second"));
-		expect(takeDeletion("/repo")).toEqual(deleted("first"));
+		expect(takeDeletion("/repo")).toEqual(aDeletedBranch("second"));
+		expect(takeDeletion("/repo")).toEqual(aDeletedBranch("first"));
 	});
 
 	it("keeps each repository's deletions to itself", () => {
-		recordDeletion("/a", deleted("topic"));
+		recordDeletion("/a", aDeletedBranch("topic"));
 
 		expect(takeDeletion("/b")).toBeNull();
 	});
 
 	it("ends what Redo could take again once the user deletes a branch", () => {
-		pushRedo("/repo", redo("c2"));
+		pushRedo("/repo", aRedoEntry("c2"));
 
-		recordDeletion("/repo", deleted("topic"));
+		recordDeletion("/repo", aDeletedBranch("topic"));
 
 		expect(pendingRedo("/repo")).toBeNull();
 	});
 
 	it("leaves another repository's redo alone", () => {
-		pushRedo("/other", redo("c2"));
+		pushRedo("/other", aRedoEntry("c2"));
 
-		recordDeletion("/repo", deleted("topic"));
+		recordDeletion("/repo", aDeletedBranch("topic"));
 
-		expect(pendingRedo("/other")).toEqual(redo("c2"));
+		expect(pendingRedo("/other")).toEqual(aRedoEntry("c2"));
 	});
 
 	it("keeps the redo when a delete is offered to Undo again", () => {
-		pushRedo("/repo", redo("c2"));
+		pushRedo("/repo", aRedoEntry("c2"));
 
-		reofferDeletion("/repo", deleted("topic"));
+		reofferDeletion("/repo", aDeletedBranch("topic"));
 
-		expect(pendingRedo("/repo")).toEqual(redo("c2"));
+		expect(pendingRedo("/repo")).toEqual(aRedoEntry("c2"));
 	});
 });
 
 describe(deletionToUndo, () => {
 	it("puts back the latest delete while HEAD has not moved since it", () => {
-		recordDeletion("/repo", deleted("topic", "head"));
+		recordDeletion("/repo", aDeletedBranch("topic", "head"));
 
 		const chosen = deletionToUndo("/repo", {
 			headOid: "head",
 			canUndoCommit: true,
 		});
 
-		expect(chosen).toEqual(deleted("topic", "head"));
+		expect(chosen).toEqual(aDeletedBranch("topic", "head"));
 	});
 
 	it("leaves the delete for later once a commit Undo can take back has moved HEAD", () => {
-		recordDeletion("/repo", deleted("topic", "before-the-commit"));
+		recordDeletion("/repo", aDeletedBranch("topic", "before-the-commit"));
 
 		const chosen = deletionToUndo("/repo", {
 			headOid: "the-commit",
@@ -96,29 +84,29 @@ describe(deletionToUndo, () => {
 	});
 
 	it("puts back the delete once what moved HEAD since cannot be undone", () => {
-		recordDeletion("/repo", deleted("topic", "before-the-pull"));
+		recordDeletion("/repo", aDeletedBranch("topic", "before-the-pull"));
 
 		const chosen = deletionToUndo("/repo", {
 			headOid: "after-the-pull",
 			canUndoCommit: false,
 		});
 
-		expect(chosen).toEqual(deleted("topic", "before-the-pull"));
+		expect(chosen).toEqual(aDeletedBranch("topic", "before-the-pull"));
 	});
 
 	it("puts back a delete made while HEAD had no commit while it still has none", () => {
-		recordDeletion("/repo", deleted("topic", null));
+		recordDeletion("/repo", aDeletedBranch("topic", null));
 
 		const chosen = deletionToUndo("/repo", {
 			headOid: null,
 			canUndoCommit: false,
 		});
 
-		expect(chosen).toEqual(deleted("topic", null));
+		expect(chosen).toEqual(aDeletedBranch("topic", null));
 	});
 
 	it("has nothing to put back in a repository with no delete", () => {
-		recordDeletion("/a", deleted("topic"));
+		recordDeletion("/a", aDeletedBranch("topic"));
 
 		const chosen = deletionToUndo("/b", {
 			headOid: "head",
@@ -131,15 +119,15 @@ describe(deletionToUndo, () => {
 
 describe("redo", () => {
 	it("hands back the latest step first", () => {
-		pushRedo("/repo", redo("first"));
-		pushRedo("/repo", redo("second"));
+		pushRedo("/repo", aRedoEntry("first"));
+		pushRedo("/repo", aRedoEntry("second"));
 
-		expect(takeRedo("/repo")).toEqual(redo("second"));
-		expect(pendingRedo("/repo")).toEqual(redo("first"));
+		expect(takeRedo("/repo")).toEqual(aRedoEntry("second"));
+		expect(pendingRedo("/repo")).toEqual(aRedoEntry("first"));
 	});
 
 	it("has nothing for a repository that never undid anything", () => {
-		pushRedo("/a", redo("c2"));
+		pushRedo("/a", aRedoEntry("c2"));
 
 		expect(pendingRedo("/b")).toBeNull();
 		expect(takeRedo("/b")).toBeNull();

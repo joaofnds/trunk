@@ -1,21 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { fitPanes, type PaneWidths } from "./pane-fit.js";
-
-function sidebarOf(width: number, open = true): PaneWidths {
-	return { width, floor: 80, ceiling: 600, open };
-}
-
-function detailPaneOf(width: number, open = true): PaneWidths {
-	return { width, floor: 200, ceiling: 700, open };
-}
+import {
+	detailPaneWidths,
+	sidebarWidths,
+} from "../../__tests__/helpers/repo/pane-widths.js";
+import { fitPanes } from "./pane-fit.js";
 
 describe(fitPanes, () => {
 	it("draws each pane at its width while both fit beside the center's floor", () => {
 		const fit = fitPanes({
 			width: 1280,
 			centerFloor: 400,
-			left: sidebarOf(220),
-			right: detailPaneOf(280),
+			left: sidebarWidths(220),
+			right: detailPaneWidths(280),
 		});
 
 		expect([fit.left.drawn, fit.right.drawn]).toEqual([220, 280]);
@@ -25,8 +21,8 @@ describe(fitPanes, () => {
 		const fit = fitPanes({
 			width: 830,
 			centerFloor: 400,
-			left: sidebarOf(280),
-			right: detailPaneOf(300),
+			left: sidebarWidths(280),
+			right: detailPaneWidths(300),
 		});
 
 		expect([fit.left.drawn, fit.right.drawn]).toEqual([180, 250]);
@@ -36,8 +32,8 @@ describe(fitPanes, () => {
 		const fit = fitPanes({
 			width: 600,
 			centerFloor: 400,
-			left: sidebarOf(220),
-			right: detailPaneOf(280),
+			left: sidebarWidths(220),
+			right: detailPaneWidths(280),
 		});
 
 		expect([fit.left.drawn, fit.right.drawn]).toEqual([80, 200]);
@@ -47,8 +43,8 @@ describe(fitPanes, () => {
 		const fit = fitPanes({
 			width: 1280,
 			centerFloor: 400,
-			left: sidebarOf(60),
-			right: detailPaneOf(280),
+			left: sidebarWidths(60),
+			right: detailPaneWidths(280),
 		});
 
 		expect(fit.left.drawn).toBe(80);
@@ -58,8 +54,8 @@ describe(fitPanes, () => {
 		const fit = fitPanes({
 			width: 900,
 			centerFloor: 400,
-			left: sidebarOf(220, false),
-			right: detailPaneOf(600),
+			left: sidebarWidths(220, false),
+			right: detailPaneWidths(600),
 		});
 
 		expect([fit.left.drawn, fit.right.drawn]).toEqual([0, 500]);
@@ -69,8 +65,8 @@ describe(fitPanes, () => {
 		const fit = fitPanes({
 			width: 1000,
 			centerFloor: 400,
-			left: sidebarOf(220),
-			right: detailPaneOf(280),
+			left: sidebarWidths(220),
+			right: detailPaneWidths(280),
 		});
 
 		expect([fit.left.max, fit.right.max]).toEqual([320, 380]);
@@ -80,8 +76,8 @@ describe(fitPanes, () => {
 		const fit = fitPanes({
 			width: 2400,
 			centerFloor: 400,
-			left: sidebarOf(220),
-			right: detailPaneOf(280),
+			left: sidebarWidths(220),
+			right: detailPaneWidths(280),
 		});
 
 		expect([fit.left.max, fit.right.max]).toEqual([600, 700]);
@@ -91,8 +87,8 @@ describe(fitPanes, () => {
 		const fit = fitPanes({
 			width: 500,
 			centerFloor: 400,
-			left: sidebarOf(220),
-			right: detailPaneOf(280),
+			left: sidebarWidths(220),
+			right: detailPaneWidths(280),
 		});
 
 		expect([fit.left.max, fit.right.max]).toEqual([80, 200]);

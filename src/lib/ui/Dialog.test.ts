@@ -1,9 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
+import {
+	body,
+	pressAt,
+	showWindow,
+} from "../../__tests__/helpers/ui/shown-window.js";
 import Dialog from "./Dialog.svelte";
 
-const body = createRawSnippet(() => ({ render: () => "<p>Body</p>" }));
 const actions = createRawSnippet(() => ({
 	render: () => "<button>Create</button>",
 }));
@@ -202,27 +206,8 @@ describe(Dialog, () => {
 	});
 
 	describe("as a window", () => {
-		const sidebar = createRawSnippet(() => ({
-			render: () => "<nav>Sections</nav>",
-		}));
-
-		function aWindow() {
-			const closes: string[] = [];
-			render(Dialog, {
-				props: {
-					title: "Settings",
-					variant: "window",
-					onclose: () => closes.push("closed"),
-					sidebar,
-					children: body,
-				},
-			});
-
-			return closes;
-		}
-
 		it("takes the window's frame, fixed and centred over the app", () => {
-			aWindow();
+			showWindow();
 
 			expect(screen.getByRole("dialog", { name: "Settings" })).toHaveClass(
 				"window",
@@ -233,7 +218,7 @@ describe(Dialog, () => {
 		});
 
 		it("asks to close from the button in its title bar", async () => {
-			const closes = aWindow();
+			const closes = showWindow();
 
 			await fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
@@ -241,7 +226,7 @@ describe(Dialog, () => {
 		});
 
 		it("asks to close on Escape, and stays open until its caller takes it down", async () => {
-			const closes = aWindow();
+			const closes = showWindow();
 			const cancel = new Event("cancel", { cancelable: true });
 
 			await fireEvent(screen.getByRole("dialog"), cancel);
@@ -251,7 +236,7 @@ describe(Dialog, () => {
 		});
 
 		it("reads its sidebar before its body", () => {
-			aWindow();
+			showWindow();
 
 			expect(screen.getByRole("dialog")).toHaveTextContent(
 				/Settings\s*Sections\s*Body/,
@@ -259,13 +244,13 @@ describe(Dialog, () => {
 		});
 
 		it("takes the focus itself on opening, so no control in it shows a ring", () => {
-			aWindow();
+			showWindow();
 
 			expect(document.activeElement).toBe(screen.getByRole("dialog"));
 		});
 
 		it("lets its body scroll on its own", () => {
-			aWindow();
+			showWindow();
 
 			expect(screen.getByText("Body").parentElement).toHaveClass(
 				"overflow-y-auto",
@@ -288,11 +273,3 @@ describe(Dialog, () => {
 
 /** A point clear of the box, which jsdom lays out empty at the origin. */
 const OUTSIDE = { clientX: 500, clientY: 500 };
-
-async function pressAt(
-	target: Element,
-	point: { clientX: number; clientY: number },
-) {
-	await fireEvent.pointerDown(target, point);
-	await fireEvent.pointerUp(target, point);
-}

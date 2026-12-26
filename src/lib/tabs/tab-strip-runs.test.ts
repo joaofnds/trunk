@@ -7,7 +7,7 @@ import {
 	chip,
 	folded,
 	grouped,
-	type Tab,
+	slotsFor,
 	tab,
 	withClosedChips,
 } from "../../__tests__/helpers/tabs/tab-strips.js";
@@ -15,12 +15,7 @@ import { closeGroup, forgetGroup } from "./closed-groups.js";
 import { dropGroup, dropTab } from "./tab-drops.js";
 import { addToGroup, addToNewGroup, removeTab } from "./tab-groups.js";
 import { moveGroup, moveTab } from "./tab-moves.js";
-import {
-	groupOf,
-	type StripItem,
-	stripItems,
-	type TabStrip,
-} from "./tab-strip.js";
+import { groupOf, stripItems } from "./tab-strip.js";
 
 describe("a group's run", () => {
 	const ids = ["a", "b", "c", "d", "e", "f", "g"];
@@ -31,16 +26,6 @@ describe("a group's run", () => {
 		lone: grouped(ids, { work: ["b"], play: ["f", "g"] }),
 		closed: withClosedChips(ids, runs),
 	};
-
-	function slots(strip: TabStrip<Tab>, moving: StripItem) {
-		const items = stripItems(strip).filter(
-			(item) => item.kind !== moving.kind || item.id !== moving.id,
-		);
-		return [null, ...items].map((previous, index) => ({
-			previous,
-			next: items[index] ?? null,
-		}));
-	}
 
 	const operations = Object.entries(strips).flatMap(([state, strip]) => [
 		...ids.flatMap((id) => [
@@ -55,7 +40,7 @@ describe("a group's run", () => {
 				name: `${state}: add ${id} to ${group.id}`,
 				run: () => addToGroup(strip, { tabId: id, groupId: group.id }),
 			})),
-			...slots(strip, tab(id)).flatMap(({ previous, next }) =>
+			...slotsFor(strip, tab(id)).flatMap(({ previous, next }) =>
 				(["join-group", "outside"] as const).map((trailing) => ({
 					name: `${state}: drop ${id} after ${previous?.id ?? "the start"}, ${trailing}`,
 					run: () => dropTab(strip, id, { previous, next, trailing }),
@@ -63,7 +48,7 @@ describe("a group's run", () => {
 			),
 		]),
 		...strip.groups.flatMap((group) => [
-			...slots(strip, chip(group.id)).map(({ previous, next }) => ({
+			...slotsFor(strip, chip(group.id)).map(({ previous, next }) => ({
 				name: `${state}: drop ${group.id} after ${previous?.id ?? "the start"}`,
 				run: () => dropGroup(strip, group.id, { previous, next }),
 			})),

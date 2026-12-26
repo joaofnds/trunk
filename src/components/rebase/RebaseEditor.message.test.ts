@@ -248,13 +248,13 @@ describe("RebaseEditor message editor", () => {
 
 	describe("once updated", () => {
 		let editor: OpenRebaseEditor;
-		let started: readonly RebaseTodoAction[];
+		let started: RebaseTodoAction[];
 
 		beforeEach(() => {
 			started = [];
 			editor = new OpenRebaseEditor(host, {
 				onstart: async (steps) => {
-					started = steps;
+					started.push(...steps);
 				},
 			});
 		});

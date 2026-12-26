@@ -1,111 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { FakePan } from "../../__tests__/helpers/scroll/fake-pan.js";
+import {
+	makePane,
+	makeScroller,
+	makeTwoWayPane,
+	putInHiddenTab,
+	scrollSidewaysTo,
+} from "../../__tests__/helpers/scroll/scroll-panes.js";
+import {
+	movePointerTo,
+	pointerEnter,
+	pointerLeave,
+	pressThumb,
+	releasePointer,
+	sidewaysThumbFor,
+	thumbFor,
+} from "../../__tests__/helpers/scroll/scrollbar-thumbs.js";
 import { announcePan } from "./scroll-pan.js";
 import { trackScrollActivity } from "./scrollbar-activity.js";
 import { THUMB_CLASS } from "./scrollbar-thumb.js";
 
 const WITHIN_LINGER_MS = 800;
 const PAST_LINGER_MS = 2000;
-
-function makeScroller({
-	scrollHeight = 1000,
-	clientHeight = 200,
-	right = 210,
-} = {}) {
-	const el = document.createElement("div");
-	el.style.overflowY = "auto";
-	Object.defineProperty(el, "scrollHeight", { value: scrollHeight });
-	Object.defineProperty(el, "clientHeight", { value: clientHeight });
-	Object.defineProperty(el, "scrollTop", { value: 0, writable: true });
-	el.getBoundingClientRect = () =>
-		({ top: 10, right, height: clientHeight }) as DOMRect;
-	document.body.append(el);
-	return el;
-}
-
-function thumbFor(el: HTMLElement): HTMLDivElement | null {
-	const rect = el.getBoundingClientRect();
-	const expectedRight = `${window.innerWidth - rect.right + 3}px`;
-	return (
-		Array.from(
-			document.body.querySelectorAll<HTMLDivElement>(`.${THUMB_CLASS}`),
-		).find((thumb) => thumb.style.right === expectedRight) ?? null
-	);
-}
-
-function makePane({
-	scrollWidth = 1000,
-	clientWidth = 200,
-	scrollHeight = 0,
-	clientHeight = 0,
-	bottom = 300,
-	overflowX = "auto",
-} = {}) {
-	const el = document.createElement("div");
-	el.style.overflowX = overflowX;
-	Object.defineProperty(el, "scrollWidth", { value: scrollWidth });
-	Object.defineProperty(el, "clientWidth", { value: clientWidth });
-	Object.defineProperty(el, "scrollHeight", { value: scrollHeight });
-	Object.defineProperty(el, "clientHeight", { value: clientHeight });
-	el.getBoundingClientRect = () =>
-		({
-			top: bottom - clientHeight,
-			right: 10 + clientWidth,
-			bottom,
-			left: 10,
-			width: clientWidth,
-			height: clientHeight,
-		}) as DOMRect;
-	document.body.append(el);
-	return el;
-}
-
-function scrollSidewaysTo(el: HTMLElement, scrollLeft: number) {
-	el.scrollLeft = scrollLeft;
-	el.dispatchEvent(new Event("scroll"));
-}
-
-function sidewaysThumbFor(el: HTMLElement): HTMLDivElement | null {
-	const rect = el.getBoundingClientRect();
-	const expectedBottom = `${window.innerHeight - rect.bottom + 3}px`;
-	return (
-		Array.from(
-			document.body.querySelectorAll<HTMLDivElement>(`.${THUMB_CLASS}`),
-		).find((thumb) => thumb.style.bottom === expectedBottom) ?? null
-	);
-}
-
-function putInHiddenTab(el: HTMLElement) {
-	const tab = document.createElement("div");
-	tab.style.visibility = "hidden";
-	document.body.append(tab);
-	tab.append(el);
-}
-
-function press(thumb: HTMLElement | null, clientY: number) {
-	thumb?.dispatchEvent(
-		new MouseEvent("pointerdown", { bubbles: true, clientY }),
-	);
-}
-
-function movePointerTo(clientY: number) {
-	window.dispatchEvent(
-		new MouseEvent("pointermove", { bubbles: true, clientY }),
-	);
-}
-
-function release() {
-	window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
-}
-
-function pointerEnter(el: HTMLElement) {
-	el.dispatchEvent(new MouseEvent("pointerenter"));
-}
-
-function pointerLeave(el: HTMLElement) {
-	el.dispatchEvent(new MouseEvent("pointerleave"));
-}
 
 let clock: FakeScheduler;
 let stop: () => void;
@@ -215,7 +132,7 @@ describe(trackScrollActivity, () => {
 		const el = makeScroller();
 		el.dispatchEvent(new Event("scroll"));
 
-		press(thumbFor(el), 100);
+		pressThumb(thumbFor(el), 100);
 		movePointerTo(180);
 
 		expect(el.scrollTop).toBe(400);
@@ -225,9 +142,9 @@ describe(trackScrollActivity, () => {
 		const el = makeScroller();
 		el.dispatchEvent(new Event("scroll"));
 
-		press(thumbFor(el), 100);
+		pressThumb(thumbFor(el), 100);
 		movePointerTo(180);
-		release();
+		releasePointer();
 		movePointerTo(500);
 
 		expect(el.scrollTop).toBe(400);
@@ -237,7 +154,7 @@ describe(trackScrollActivity, () => {
 		const el = makeScroller();
 		el.dispatchEvent(new Event("scroll"));
 
-		press(thumbFor(el), 100);
+		pressThumb(thumbFor(el), 100);
 		clock.advanceBy(PAST_LINGER_MS);
 
 		expect(thumbFor(el)).not.toBeNull();
@@ -247,8 +164,8 @@ describe(trackScrollActivity, () => {
 		const el = makeScroller();
 		el.dispatchEvent(new Event("scroll"));
 
-		press(thumbFor(el), 100);
-		release();
+		pressThumb(thumbFor(el), 100);
+		releasePointer();
 		clock.advanceBy(PAST_LINGER_MS);
 
 		expect(thumbFor(el)).toBeNull();
@@ -366,10 +283,6 @@ describe(trackScrollActivity, () => {
 		});
 
 		describe("on a pane that also scrolls up and down", () => {
-			function makeTwoWayPane() {
-				return makePane({ scrollHeight: 1000, clientHeight: 200 });
-			}
-
 			it("shows a thumb of its own for each axis", () => {
 				const el = makeTwoWayPane();
 

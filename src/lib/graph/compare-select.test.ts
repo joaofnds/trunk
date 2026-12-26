@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { firstParentIn } from "../../__tests__/helpers/graph/first-parents.js";
 import {
 	cmdClick,
 	plainClick,
@@ -10,14 +11,13 @@ import {
 const none: SelectionState = { selectedOid: null, compare: null };
 
 const order = ["C2", "B2", "A3", "A2", "A1"];
-const parents: Record<string, string | null> = {
+const firstParentOf = firstParentIn({
 	C2: "B2",
 	B2: "A2",
 	A3: "A2",
 	A2: "A1",
 	A1: null,
-};
-const firstParentOf = (oid: string) => parents[oid] ?? null;
+});
 
 describe(cmdClick, () => {
 	it("selects the commit when nothing is selected", () => {

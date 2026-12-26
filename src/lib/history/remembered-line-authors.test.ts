@@ -3,33 +3,17 @@ import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../../__tests__/helpers/fake-line-authors.js";
-import { pathKey } from "../files/file-status.js";
-import type { ShownLines } from "../files/shown-file.js";
+import {
+	LINES,
+	linesIn,
+	pathsAsked,
+	rememberedAuthors,
+} from "../../__tests__/helpers/history/remembered-authors.js";
 import type { Credits } from "./line-author.js";
 import { RememberedLineAuthors } from "./remembered-line-authors.js";
 
-const LINES: ShownLines = {
-	side: { type: "commit", oid: "c0ffee0000000000000000000000000000000000" },
-	path: pathKey("src/backoff.ts"),
-	lines: { first: 12, last: 12 },
-	shownId: null,
-	ignoreWhitespace: false,
-};
-
-function linesOf(path: string): ShownLines {
-	return { ...LINES, path: pathKey(path) };
-}
-
 describe(RememberedLineAuthors, () => {
 	let git: FakeLineAuthors;
-
-	function remembered(capacity = 10): RememberedLineAuthors {
-		return new RememberedLineAuthors(git, capacity);
-	}
-
-	function pathsAsked(): string[] {
-		return git.asked.map((span) => span.path);
-	}
 
 	beforeEach(() => {
 		git = new FakeLineAuthors();
@@ -37,7 +21,7 @@ describe(RememberedLineAuthors, () => {
 	});
 
 	it("answers the same lines from the first read of them", async () => {
-		const authors = remembered();
+		const authors = rememberedAuthors(git);
 		await authors.creditsOf(LINES);
 
 		const again = await authors.creditsOf({ ...LINES });
@@ -50,7 +34,7 @@ describe(RememberedLineAuthors, () => {
 	});
 
 	it("reads lines once that are asked for again while they are read", async () => {
-		const authors = remembered();
+		const authors = rememberedAuthors(git);
 		git.hold();
 		const first = authors.creditsOf(LINES);
 		const second = authors.creditsOf(LINES);
@@ -62,7 +46,7 @@ describe(RememberedLineAuthors, () => {
 	});
 
 	it("reads other lines of the file on their own", async () => {
-		const authors = remembered();
+		const authors = rememberedAuthors(git);
 		await authors.creditsOf(LINES);
 
 		await authors.creditsOf({ ...LINES, lines: { first: 13, last: 13 } });
@@ -71,7 +55,7 @@ describe(RememberedLineAuthors, () => {
 	});
 
 	it("reads again once told to forget", async () => {
-		const authors = remembered();
+		const authors = rememberedAuthors(git);
 		await authors.creditsOf(LINES);
 
 		authors.forget();
@@ -81,7 +65,7 @@ describe(RememberedLineAuthors, () => {
 	});
 
 	it("reads again after a read that failed", async () => {
-		const authors = remembered();
+		const authors = rememberedAuthors(git);
 		git.failOn(12, "git is busy");
 		await expect(authors.creditsOf(LINES)).rejects.toThrow("git is busy");
 
@@ -116,14 +100,14 @@ describe(RememberedLineAuthors, () => {
 	});
 
 	it("forgets the read asked for longest ago past its capacity", async () => {
-		const authors = remembered(2);
+		const authors = rememberedAuthors(git, 2);
 		for (const path of ["a.ts", "b.ts", "a.ts", "c.ts"]) {
-			await authors.creditsOf(linesOf(path));
+			await authors.creditsOf(linesIn(path));
 		}
 
-		await authors.creditsOf(linesOf("a.ts"));
-		await authors.creditsOf(linesOf("b.ts"));
+		await authors.creditsOf(linesIn("a.ts"));
+		await authors.creditsOf(linesIn("b.ts"));
 
-		expect(pathsAsked()).toEqual(["a.ts", "b.ts", "c.ts", "b.ts"]);
+		expect(pathsAsked(git)).toEqual(["a.ts", "b.ts", "c.ts", "b.ts"]);
 	});
 });

@@ -1,18 +1,7 @@
-import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
+import { clearMocks } from "@tauri-apps/api/mocks";
 import { afterEach, describe, expect, it } from "vitest";
+import { answerDialogs } from "../__tests__/helpers/answered-dialog.js";
 import { ask } from "./dialog.js";
-
-function answering(pressed: (buttons: unknown) => string): unknown[] {
-	const asked: unknown[] = [];
-	mockIPC((command, args) => {
-		if (command !== "plugin:dialog|message") return null;
-
-		const { message, buttons } = args as { message: string; buttons: unknown };
-		asked.push({ message, buttons });
-		return pressed(buttons);
-	});
-	return asked;
-}
 
 afterEach(() => {
 	clearMocks();
@@ -20,7 +9,7 @@ afterEach(() => {
 
 describe(ask, () => {
 	it("offers the action it names beside Cancel", async () => {
-		const asked = answering(() => "Discard");
+		const asked = answerDialogs(() => "Discard");
 
 		const confirmed = await ask("Discard this hunk?", {
 			title: "Discard Hunk",
@@ -38,7 +27,7 @@ describe(ask, () => {
 	});
 
 	it("declines when the user presses Cancel", async () => {
-		answering(() => "Cancel");
+		answerDialogs(() => "Cancel");
 
 		const confirmed = await ask("Discard this hunk?", {
 			title: "Discard Hunk",
@@ -55,7 +44,7 @@ describe(ask, () => {
 		["a line feed", "\n"],
 		["a bidi override", "\u202e"],
 	])("shows %s in a name as a replacement character", async (_, mark) => {
-		const asked = answering(() => "Delete");
+		const asked = answerDialogs(() => "Delete");
 
 		await ask(`Delete a${mark}b?`, {
 			title: "Delete File",
@@ -67,7 +56,7 @@ describe(ask, () => {
 	});
 
 	it("breaks the question only between the lines it was given", async () => {
-		const asked = answering(() => "Mark Resolved");
+		const asked = answerDialogs(() => "Mark Resolved");
 
 		await ask(["Mark these resolved?", "", "a\nb", "c\u2028d"], {
 			title: "Conflict Markers Remain",

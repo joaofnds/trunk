@@ -1,5 +1,6 @@
 import type { MarkdownRow } from "../../../lib/command-replies.js";
 import type { RenderedRow } from "../../../lib/diff/rendered-rows.js";
+import { renderedRows } from "../../../lib/diff/rendered-rows.js";
 import { aMarkup } from "../markup.js";
 
 type UnchangedRow = Extract<MarkdownRow, { readonly kind: "unchanged" }>;
@@ -68,8 +69,23 @@ export function rowText(row: MarkdownRow): string {
 	return row.kind === "changed" ? row.afterHtml.markup : row.html.markup;
 }
 
-export function drawnText(rows: readonly RenderedRow[]): string[] {
+function drawnText(rows: readonly RenderedRow[]): string[] {
 	return rows.map((drawn) =>
 		drawn.kind === "hidden" ? `${drawn.lines} hidden` : rowText(drawn.row),
 	);
+}
+
+export function drawnHunks(
+	rows: readonly MarkdownRow[],
+	{
+		changedLines,
+		contextLines,
+	}: { changedLines: readonly number[]; contextLines: number },
+) {
+	const drawn = renderedRows(
+		{ rows, changedLines, whitespaceOnly: false },
+		{ contentMode: "hunk", contextLines },
+	);
+
+	return drawnText(drawn);
 }

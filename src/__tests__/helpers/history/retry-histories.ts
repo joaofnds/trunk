@@ -5,6 +5,7 @@ import { FileHistoryVisit } from "../../../lib/history/file-history-visit.svelte
 import type { LineAuthor } from "../../../lib/history/line-author.js";
 import { makeFile } from "../factories.js";
 import { aFileChange, FakeFileHistories } from "./fake-file-histories.js";
+import { pressTo } from "./press-to.js";
 
 export const TIP = "c0ffee0000000000000000000000000000000000";
 export const RETRY = { commit: TIP, path: pathKey("src/retry.ts") };
@@ -92,4 +93,14 @@ export function visitFrom(
 	diff: string | null,
 ): FileHistoryVisit {
 	return new FileHistoryVisit({ histories, diff: () => diff });
+}
+
+export async function readingTheTest(
+	histories: FakeFileHistories,
+): Promise<FileHistoryVisit> {
+	const visit = visitFrom(histories, COMMIT_DIFF);
+	await visit.press(pressTo(histories, RETRY));
+	await visit.show(NEWEST);
+	await visit.showFile(pathKey("src/retry.test.ts"));
+	return visit;
 }

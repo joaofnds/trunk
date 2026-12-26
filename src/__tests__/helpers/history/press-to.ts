@@ -1,5 +1,10 @@
 import type { ShownFile } from "../../../lib/files/shown-file.js";
-import type { HistoryScope } from "../../../lib/history/file-history.js";
+import type {
+	HistoryScope,
+	Pressed,
+	PressStart,
+	PressStep,
+} from "../../../lib/history/file-history.js";
 import type { PressTarget } from "../../../lib/history/history-press.svelte.js";
 import type { FakeFileHistories } from "./fake-file-histories.js";
 
@@ -21,4 +26,17 @@ export function pressTo(
 		starts: [{ commit, path, lines }],
 	});
 	return { kind: "lines", shown };
+}
+
+export const UNSTAGED: PressStep = { change: "unstaged" };
+
+function pressStartAt({ commit, path, lines }: HistoryScope): PressStart {
+	return { commit, path, lines: lines ?? null };
+}
+
+export function pressedTo(
+	starts: readonly HistoryScope[],
+	steps: readonly PressStep[] = [UNSTAGED],
+): Pressed {
+	return { status: "pressed", steps, starts: starts.map(pressStartAt) };
 }

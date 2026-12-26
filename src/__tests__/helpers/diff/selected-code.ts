@@ -1,3 +1,4 @@
+import { copiedCode } from "../../../lib/diff/code-copy.js";
 import { codeText } from "../../../lib/diff/code-surface.js";
 import { pressText } from "../press-text.js";
 
@@ -13,7 +14,7 @@ interface MarkedSelection {
 	readonly backward?: boolean;
 }
 
-export type CodeSelectionFixture = CodeSurfaceFixture & MarkedSelection;
+type CodeSelectionFixture = CodeSurfaceFixture & MarkedSelection;
 
 function mountCode({ markup, rows }: CodeSurfaceFixture): HTMLElement {
 	document.body.innerHTML = `<div data-code-selection>${markup}</div>`;
@@ -42,10 +43,14 @@ function selectMarked({
 	return selection;
 }
 
-export function selectCode(fixture: CodeSelectionFixture): {
+function selectCode(fixture: CodeSelectionFixture): {
 	surface: HTMLElement;
 	selection: Selection;
 } {
 	const surface = mountCode(fixture);
 	return { surface, selection: selectMarked(fixture) };
+}
+
+export function copyCode(fixture: CodeSelectionFixture) {
+	return copiedCode(selectCode(fixture).selection);
 }

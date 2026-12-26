@@ -1,39 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, onTestFinished } from "vitest";
-import Splitter, { type SplitterVariant } from "./Splitter.svelte";
-
-function renderSplitter(variant: SplitterVariant) {
-	const steps: number[] = [];
-	render(Splitter, {
-		props: {
-			variant,
-			value: 220,
-			min: 0,
-			max: 600,
-			"aria-label": "Resize sidebar",
-			onstep: (delta) => steps.push(delta),
-		},
-	});
-
-	return { steps, splitter: screen.getByRole("slider") };
-}
-
-function renderPaneThatCloses() {
-	const toggles = { count: 0 };
-	render(Splitter, {
-		props: {
-			variant: "pane",
-			value: 220,
-			min: 0,
-			max: 600,
-			"aria-label": "Resize sidebar",
-			onstep: () => {},
-			ontoggle: () => toggles.count++,
-		},
-	});
-
-	return { toggles, splitter: screen.getByRole("slider") };
-}
+import {
+	showPaneThatCloses,
+	showSplitter,
+} from "../../__tests__/helpers/ui/shown-splitter.js";
+import Splitter from "./Splitter.svelte";
 
 describe(Splitter, () => {
 	it.each([
@@ -48,7 +19,7 @@ describe(Splitter, () => {
 	] as const)(
 		"reports a step of $step pixels on $key for a $variant",
 		async ({ variant, key, step }) => {
-			const { steps, splitter } = renderSplitter(variant);
+			const { steps, splitter } = showSplitter(variant);
 
 			await fireEvent.keyDown(splitter, { key });
 
@@ -68,7 +39,7 @@ describe(Splitter, () => {
 	] as const)(
 		"leaves $key on a $variant to whatever is listening above it",
 		async ({ variant, key }) => {
-			const { steps, splitter } = renderSplitter(variant);
+			const { steps, splitter } = showSplitter(variant);
 
 			const unhandled = await fireEvent.keyDown(splitter, { key });
 
@@ -78,7 +49,7 @@ describe(Splitter, () => {
 	);
 
 	it("reports Enter to a caller that closes and reopens its pane", async () => {
-		const { toggles, splitter } = renderPaneThatCloses();
+		const { toggles, splitter } = showPaneThatCloses();
 
 		await fireEvent.keyDown(splitter, { key: "Enter" });
 
@@ -86,7 +57,7 @@ describe(Splitter, () => {
 	});
 
 	it("keeps an Enter it answered from the page and from a listener above it", async () => {
-		const { splitter } = renderPaneThatCloses();
+		const { splitter } = showPaneThatCloses();
 		const bubbled: string[] = [];
 		const record = (event: KeyboardEvent) => bubbled.push(event.key);
 		document.body.addEventListener("keydown", record);
@@ -99,7 +70,7 @@ describe(Splitter, () => {
 	});
 
 	it("toggles its pane once for an Enter held down", async () => {
-		const { toggles, splitter } = renderPaneThatCloses();
+		const { toggles, splitter } = showPaneThatCloses();
 
 		await fireEvent.keyDown(splitter, { key: "Enter" });
 		await fireEvent.keyDown(splitter, { key: "Enter", repeat: true });
@@ -109,7 +80,7 @@ describe(Splitter, () => {
 	});
 
 	it("leaves Cmd+Enter on a pane that closes to whatever is listening above it", async () => {
-		const { toggles, splitter } = renderPaneThatCloses();
+		const { toggles, splitter } = showPaneThatCloses();
 
 		const unhandled = await fireEvent.keyDown(splitter, {
 			key: "Enter",
@@ -121,7 +92,7 @@ describe(Splitter, () => {
 	});
 
 	it("keeps a key it answered from scrolling the page or reaching a list above it", async () => {
-		const { splitter } = renderSplitter("pane");
+		const { splitter } = showSplitter("pane");
 		const bubbled: string[] = [];
 		const record = (event: KeyboardEvent) => bubbled.push(event.key);
 		document.body.addEventListener("keydown", record);
@@ -134,14 +105,14 @@ describe(Splitter, () => {
 	});
 
 	it("is a named slider in the Tab order", () => {
-		const { splitter } = renderSplitter("pane");
+		const { splitter } = showSplitter("pane");
 
 		expect(splitter).toHaveAccessibleName("Resize sidebar");
 		expect(splitter).toHaveAttribute("tabindex", "0");
 	});
 
 	it("tells assistive tech its size and the limits it moves between", () => {
-		const { splitter } = renderSplitter("pane");
+		const { splitter } = showSplitter("pane");
 
 		expect(splitter).toHaveAttribute("aria-valuenow", "220");
 		expect(splitter).toHaveAttribute("aria-valuemin", "0");
@@ -188,14 +159,14 @@ describe(Splitter, () => {
 	] as const)(
 		"moves along the $orientation axis as a $variant",
 		({ variant, orientation }) => {
-			const { splitter } = renderSplitter(variant);
+			const { splitter } = showSplitter(variant);
 
 			expect(splitter).toHaveAttribute("aria-orientation", orientation);
 		},
 	);
 
 	it("shows the column-resize cursor between two panes and keeps its width", () => {
-		const { splitter } = renderSplitter("pane");
+		const { splitter } = showSplitter("pane");
 
 		expect(splitter).toHaveClass("shrink-0", "cursor-col-resize");
 	});
@@ -203,14 +174,14 @@ describe(Splitter, () => {
 	it.each(["column", "column-leading"] as const)(
 		"lies above the cell beside its %s, which it overlaps",
 		(variant) => {
-			const { splitter } = renderSplitter(variant);
+			const { splitter } = showSplitter(variant);
 
 			expect(splitter).toHaveClass("z-1", "cursor-col-resize");
 		},
 	);
 
 	it("shows the row-resize cursor across a panel and keeps its height", () => {
-		const { splitter } = renderSplitter("bar");
+		const { splitter } = showSplitter("bar");
 
 		expect(splitter).toHaveClass("shrink-0", "cursor-row-resize");
 	});
@@ -218,7 +189,7 @@ describe(Splitter, () => {
 	it.each(["pane", "column", "bar"] as const)(
 		"draws the focus ring inside a %s, for the keyboard only",
 		(variant) => {
-			const { splitter } = renderSplitter(variant);
+			const { splitter } = showSplitter(variant);
 
 			expect(splitter).toHaveClass(
 				"focus-visible:outline-2",
