@@ -1,14 +1,13 @@
 use std::path::Path;
 
-use git2::{Commit, IndexEntry, Repository, RepositoryState};
+use git2::{Commit, IndexEntry, Repository};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::head;
-use trunk_git::operation_heads::{merge_heads, recorded};
+use trunk_git::operation::in_progress::{OperationType, extract_merge_source};
+use trunk_git::operation::prepared_message;
+use trunk_git::operation_heads::{cherry_pick_head, merge_heads, rebase_head};
 use trunk_git::tree_entry;
-
-use crate::operation::in_progress::extract_merge_source;
-use crate::operation::prepared_message;
 
 pub(super) fn current_label(
     repo: &Repository,
@@ -34,16 +33,12 @@ pub(super) fn incoming_label(
     repo: &Repository,
     side: &IndexEntry,
 ) -> Result<Option<String>, TrunkError> {
-    let state = repo.state();
-    let incoming = match state {
-        RepositoryState::Merge => only_merged_commit(repo)?,
-        RepositoryState::CherryPick | RepositoryState::CherryPickSequence => {
-            recorded(repo, "CHERRY_PICK_HEAD")?
-        }
-        RepositoryState::Rebase
-        | RepositoryState::RebaseInteractive
-        | RepositoryState::RebaseMerge => recorded(repo, "REBASE_HEAD")?,
-        _ => None,
+    let operation = OperationType::of(repo);
+    let incoming = match operation {
+        OperationType::Merge => only_merged_commit(repo)?,
+        OperationType::CherryPick => cherry_pick_head(repo)?,
+        OperationType::Rebase => rebase_head(repo)?,
+        OperationType::Revert | OperationType::None => None,
     };
     let Some(commit) = incoming else {
         return Ok(None);
@@ -55,10 +50,10 @@ pub(super) fn incoming_label(
 
     let id = CommitId::from(commit.id()).short();
 
-    Ok(Some(match state {
-        RepositoryState::Merge => merged_name(repo, &commit)?.unwrap_or(id),
-        RepositoryState::CherryPick | RepositoryState::CherryPickSequence => id,
-        _ => format!("Replaying {id}"),
+    Ok(Some(match operation {
+        OperationType::Merge => merged_name(repo, &commit)?.unwrap_or(id),
+        OperationType::Rebase => format!("Replaying {id}"),
+        OperationType::CherryPick | OperationType::Revert | OperationType::None => id,
     }))
 }
 

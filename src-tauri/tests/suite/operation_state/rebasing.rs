@@ -1,4 +1,4 @@
-use trunk_lib::operation::in_progress::OperationType;
+use trunk_git::operation::in_progress::OperationType;
 
 use crate::common::context::TestContext;
 use crate::operation_state::fixtures::diverged::diverged_on_one_file;

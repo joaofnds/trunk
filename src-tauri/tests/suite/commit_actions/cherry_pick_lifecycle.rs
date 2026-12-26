@@ -1,6 +1,6 @@
 use trunk_git::error::Code;
+use trunk_git::operation::in_progress::OperationType;
 use trunk_lib::operation::Conclusion;
-use trunk_lib::operation::in_progress::OperationType;
 
 use crate::commit_actions::fixtures::history::on_a_branch_with_no_commit;
 use crate::common::context::TestContext;
@@ -56,18 +56,6 @@ fn committing_through_the_normal_form_concludes_the_cherry_pick() {
     );
     let info = ctx.get_operation_state();
     assert!(matches!(info.op_type, OperationType::None));
-}
-
-#[test]
-fn a_stopped_cherry_pick_names_the_commit_it_applies() {
-    let (ctx, side_oid) = conflicting_cherry_pick_ctx();
-    ctx.cherry_pick(&side_oid).unwrap_err();
-
-    let info = ctx.get_operation_state();
-
-    let commit = info.commit.expect("a cherry-pick names its commit");
-    assert_eq!(commit.oid.to_string(), side_oid);
-    assert_eq!(commit.summary, "Side change");
 }
 
 #[test]

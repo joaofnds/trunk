@@ -1,9 +1,10 @@
 use std::process::Output;
 
-use git2::{Repository, RepositoryState};
+use git2::Repository;
 use serde::Serialize;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::operation::commit;
+use trunk_git::operation::in_progress::{OperationType, applies_several_commits};
 use trunk_git::{status, write_gate};
 use ts_rs::TS;
 
@@ -55,7 +56,7 @@ impl Sequencer {
 
             // Committing ends only the commit git stopped on, and leaves the rest of
             // the sequence waiting in git's todo list where nothing shows it.
-            let rest_to_apply = repo.state() == self.sequence_state();
+            let rest_to_apply = applies_several_commits(repo);
             commit::conclude(repo, message, self.error_code(), user_git::command)?;
             if rest_to_apply {
                 self.step(repo, "--continue")?;
@@ -93,7 +94,7 @@ impl Sequencer {
     }
 
     fn is_in_progress(self, repo: &Repository) -> bool {
-        [self.state(), self.sequence_state()].contains(&repo.state())
+        OperationType::of(repo) == self.operation_type()
     }
 
     pub(super) fn has_nothing_to_commit(self, repo: &Repository) -> Result<bool, TrunkError> {
@@ -143,17 +144,10 @@ impl Sequencer {
         TrunkError::new(code, refusal(output))
     }
 
-    const fn state(self) -> RepositoryState {
+    const fn operation_type(self) -> OperationType {
         match self {
-            Self::CherryPick => RepositoryState::CherryPick,
-            Self::Revert => RepositoryState::Revert,
-        }
-    }
-
-    const fn sequence_state(self) -> RepositoryState {
-        match self {
-            Self::CherryPick => RepositoryState::CherryPickSequence,
-            Self::Revert => RepositoryState::RevertSequence,
+            Self::CherryPick => OperationType::CherryPick,
+            Self::Revert => OperationType::Revert,
         }
     }
 

@@ -1,6 +1,23 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
+use trunk_git::branch::DeletedBranch;
+use trunk_git::branch_name::BranchName;
+use trunk_git::commit_id::CommitId;
+use trunk_git::diff_stat::DiffStat;
+use trunk_git::error::TrunkError;
+use trunk_git::operation::in_progress::OperationInfo;
+use trunk_git::push_target::PushTarget;
+use trunk_git::remote_name::RemoteName;
+use trunk_git::search::SearchResult;
+use trunk_git::staging::LineActionOutcome;
+use trunk_git::tracked_files::TrackedFile;
+use trunk_git::worktree::BranchHold;
+use trunk_review::resolution::CommentResolution;
+use trunk_review::reviewdb::drafts::Draft;
+use trunk_review::reviewdb::ids::ReviewId;
+use trunk_review::thread_state::ThreadState;
+
 use super::{
     Add, GeneratedFile, KIND, TypeUse, Types, by_signature, declared, names_a_window_sends,
 };
@@ -9,8 +26,7 @@ use crate::background_fetch::FetchReport;
 use crate::blame::line_credit::LineCredits;
 use crate::commands::branches::RefsResponse;
 use crate::commands::commit::HeadCommitMessage;
-use crate::commands::commit_actions::RevertBeginResult;
-use crate::commands::commit_actions::UndoResult;
+use crate::commands::commit_actions::{RevertBeginResult, UndoResult};
 use crate::commands::diff::CommitDetail;
 use crate::commands::history::GraphResponse;
 use crate::commands::review::{RepositoryReviews, ReviewContents};
@@ -29,27 +45,11 @@ use crate::markdown::MarkdownDiff;
 use crate::markup::Markup;
 use crate::merge_editor::{MarkConfirmation, MergeBaseView, MergeLineSpans, MergeSides};
 use crate::operation::Conclusion;
-use crate::operation::in_progress::OperationInfo;
 use crate::operation::interactive_rebase::{RebaseStartResult, RebaseTodo};
 use crate::operation::merge::MergeBeginResult;
 use crate::preferences::TabSession;
 use crate::sharing::{State, TurnedOff};
 use crate::updates::UpdateStatus;
-use trunk_git::branch::DeletedBranch;
-use trunk_git::branch_name::BranchName;
-use trunk_git::commit_id::CommitId;
-use trunk_git::diff_stat::DiffStat;
-use trunk_git::error::TrunkError;
-use trunk_git::push_target::PushTarget;
-use trunk_git::remote_name::RemoteName;
-use trunk_git::search::SearchResult;
-use trunk_git::staging::LineActionOutcome;
-use trunk_git::tracked_files::TrackedFile;
-use trunk_git::worktree::BranchHold;
-use trunk_review::resolution::CommentResolution;
-use trunk_review::reviewdb::drafts::Draft;
-use trunk_review::reviewdb::ids::ReviewId;
-use trunk_review::thread_state::ThreadState;
 
 const HEADER: &str = "\
 // Written by `just command-types` from the Rust types the commands answer with. Change

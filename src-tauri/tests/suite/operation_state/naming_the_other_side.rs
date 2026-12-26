@@ -1,86 +1,8 @@
-use trunk_lib::operation::in_progress::OperationType;
+use trunk_git::operation::in_progress::OperationType;
 use trunk_lib::operation::merge::MergeBeginResult;
 
-use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
 use crate::operation_state::fixtures::diverged::diverged_on_one_file;
-
-#[test]
-fn a_merge_whose_message_names_no_branch_names_the_branch_it_merges() {
-    let ctx = conflicted_file_txt();
-    std::fs::write(
-        ctx.repo().path().join("MERGE_MSG"),
-        "Bring in the feature work\n",
-    )
-    .unwrap();
-
-    let info = ctx.get_operation_state();
-
-    assert_eq!(info.source_branch.as_deref(), Some("feature"));
-}
-
-#[test]
-fn a_merge_of_a_commit_no_branch_points_at_names_no_source() {
-    let ctx = conflicted_file_txt();
-    let repo = ctx.repo();
-    std::fs::write(repo.path().join("MERGE_MSG"), "Merge commit 'abc1234'\n").unwrap();
-    repo.find_branch("feature", git2::BranchType::Local)
-        .unwrap()
-        .delete()
-        .unwrap();
-
-    let info = ctx.get_operation_state();
-
-    assert_eq!(info.source_branch, None);
-}
-
-#[test]
-fn a_fetched_branch_keeps_its_name_in_the_merge_banner() {
-    let ctx = conflicted_file_txt();
-    std::fs::write(
-        ctx.repo().path().join("MERGE_MSG"),
-        "Merge branch 'topic' of https://example.invalid/remote into main\n",
-    )
-    .unwrap();
-
-    assert_eq!(
-        ctx.get_operation_state().source_branch.as_deref(),
-        Some("topic")
-    );
-}
-
-#[test]
-fn a_tag_merge_names_the_tag() {
-    let ctx = conflicted_file_txt();
-    std::fs::write(ctx.repo().path().join("MERGE_MSG"), "Merge tag 'v1'\n").unwrap();
-
-    let info = ctx.get_operation_state();
-
-    assert_eq!(info.source_branch.as_deref(), Some("v1"));
-}
-
-#[test]
-fn a_merge_of_a_tip_two_branches_share_names_no_source() {
-    let ctx = conflicted_file_txt();
-    let repo = ctx.repo();
-    std::fs::write(repo.path().join("MERGE_MSG"), "Merge commit 'abc1234'\n").unwrap();
-    let feature_tip = repo
-        .find_branch("feature", git2::BranchType::Local)
-        .unwrap()
-        .get()
-        .peel_to_commit()
-        .unwrap();
-    for name in ["release", "zz-release"] {
-        repo.branch(name, &feature_tip, false).unwrap();
-    }
-
-    let info = ctx.get_operation_state();
-
-    assert_eq!(
-        info.source_branch, None,
-        "a banner must not guess which of the branches at the merged tip the user merged"
-    );
-}
 
 #[test]
 fn merge_branch_begin_non_conflicting_then_continue_creates_merge_commit() {

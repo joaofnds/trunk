@@ -1,4 +1,4 @@
-use git2::Repository;
+use git2::{Commit, Repository};
 
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
@@ -27,10 +27,25 @@ pub fn merge_heads(repo: &Repository) -> Result<Vec<CommitId>, TrunkError> {
 /// # Errors
 ///
 /// Returns the git error when the ref or its commit will not read.
-pub fn recorded<'r>(
-    repo: &'r Repository,
-    name: &str,
-) -> Result<Option<git2::Commit<'r>>, TrunkError> {
+pub fn cherry_pick_head(repo: &Repository) -> Result<Option<Commit<'_>>, TrunkError> {
+    recorded(repo, "CHERRY_PICK_HEAD")
+}
+
+/// # Errors
+///
+/// Returns the git error when the ref or its commit will not read.
+pub fn revert_head(repo: &Repository) -> Result<Option<Commit<'_>>, TrunkError> {
+    recorded(repo, "REVERT_HEAD")
+}
+
+/// # Errors
+///
+/// Returns the git error when the ref or its commit will not read.
+pub fn rebase_head(repo: &Repository) -> Result<Option<Commit<'_>>, TrunkError> {
+    recorded(repo, "REBASE_HEAD")
+}
+
+fn recorded<'r>(repo: &'r Repository, name: &str) -> Result<Option<Commit<'r>>, TrunkError> {
     match repo.refname_to_id(name) {
         Ok(oid) => Ok(Some(repo.find_commit(oid)?)),
         Err(absent) if absent.code() == git2::ErrorCode::NotFound => Ok(None),

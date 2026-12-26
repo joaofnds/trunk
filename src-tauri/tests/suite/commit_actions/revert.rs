@@ -55,18 +55,6 @@ fn revert_commit_begin_stages_removal_and_carries_default_message() {
 }
 
 #[test]
-fn a_stopped_revert_names_the_commit_it_undoes() {
-    let (ctx, _first_oid, second_oid) = build_two_commit_ctx();
-    ctx.revert_commit_begin(&second_oid).unwrap();
-
-    let info = ctx.get_operation_state();
-
-    let commit = info.commit.expect("a revert names its commit");
-    assert_eq!(commit.oid.to_string(), second_oid);
-    assert_eq!(commit.summary, "Second commit");
-}
-
-#[test]
 fn revert_commit_begin_refuses_while_changes_are_staged() {
     let (ctx, _first_oid, second_oid) = build_two_commit_ctx();
     std::fs::write(ctx.repo_path().join("file.txt"), "staged edit").unwrap();

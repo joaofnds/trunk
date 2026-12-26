@@ -1,8 +1,8 @@
 use tauri::State;
 use trunk_git::error::TrunkError;
+use trunk_git::operation::in_progress::OperationInfo;
 
 use super::on_repository;
-use crate::operation::in_progress::OperationInfo;
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 

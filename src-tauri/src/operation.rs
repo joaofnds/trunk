@@ -1,8 +1,6 @@
 pub mod cherry_pick;
-pub mod in_progress;
 pub mod interactive_rebase;
 pub mod merge;
-pub(crate) mod prepared_message;
 pub mod rebase;
 pub mod revert;
 mod sequencer;

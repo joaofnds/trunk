@@ -1,9 +1,9 @@
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::status;
-use trunk_git::write_gate;
+use trunk_git::operation::prepared_message;
+use trunk_git::{status, write_gate};
 
-use super::{Sequencer, prepared_message};
+use super::Sequencer;
 use crate::user_git::UserGit;
 
 /// # Errors

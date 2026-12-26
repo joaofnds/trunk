@@ -49,7 +49,7 @@ fn the_commit_a_head_records_comes_back() {
     let picked = head_commit(&repo);
     keep_git_files(&repo, &[("CHERRY_PICK_HEAD", &format!("{picked}\n"))]);
 
-    let commit = recorded(&repo, "CHERRY_PICK_HEAD").unwrap();
+    let commit = cherry_pick_head(&repo).unwrap();
 
     assert_eq!(commit.map(|commit| commit.id()), Some(picked));
 }
@@ -58,7 +58,7 @@ fn the_commit_a_head_records_comes_back() {
 fn a_head_git_did_not_write_records_none() {
     let (_dir, repo) = fixture();
 
-    assert!(recorded(&repo, "CHERRY_PICK_HEAD").unwrap().is_none());
+    assert!(cherry_pick_head(&repo).unwrap().is_none());
 }
 
 #[test]
@@ -66,5 +66,5 @@ fn a_head_that_will_not_read_is_never_taken_for_none() {
     let (_dir, repo) = fixture();
     keep_git_files(&repo, &[("CHERRY_PICK_HEAD", "not an id\n")]);
 
-    assert!(recorded(&repo, "CHERRY_PICK_HEAD").is_err());
+    assert!(cherry_pick_head(&repo).is_err());
 }

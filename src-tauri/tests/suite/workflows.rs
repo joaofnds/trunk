@@ -3,7 +3,7 @@ use std::path::Path;
 use crate::common::conflicts::conflicted_file_txt;
 use crate::common::context::TestContext;
 use trunk_git::error::Code;
-use trunk_lib::operation::in_progress::OperationType;
+use trunk_git::operation::in_progress::OperationType;
 use trunk_lib::operation::merge::MergeBeginResult;
 
 fn one_commit() -> TestContext {

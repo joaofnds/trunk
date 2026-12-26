@@ -1,12 +1,12 @@
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::operation::commit;
+use trunk_git::operation::in_progress::OperationType;
+use trunk_git::operation::{commit, prepared_message};
 use trunk_git::ref_name::RefName;
 use trunk_git::write_gate;
 use ts_rs::TS;
 
-use super::prepared_message;
 use crate::user_git::{self, UserGit, refusal};
 
 #[derive(Debug, Serialize, TS)]
@@ -104,7 +104,7 @@ fn merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginResult, Trun
 }
 
 fn is_merging(repo: &git2::Repository) -> bool {
-    repo.state() == git2::RepositoryState::Merge
+    OperationType::of(repo) == OperationType::Merge
 }
 
 /// The name a user would type for the reference `branch` names: its short form,

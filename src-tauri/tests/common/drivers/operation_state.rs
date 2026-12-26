@@ -1,7 +1,7 @@
 use crate::common::context::TestContext;
 use trunk_git::error::TrunkError;
+use trunk_git::operation::in_progress::OperationInfo;
 use trunk_git::ref_name::RefName;
-use trunk_lib::operation::in_progress::OperationInfo;
 use trunk_lib::operation::merge::{self, MergeBeginResult};
 use trunk_lib::operation::rebase;
 
