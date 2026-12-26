@@ -5,15 +5,9 @@ import Share2 from "@lucide/svelte/icons/share-2";
 import Type from "@lucide/svelte/icons/type";
 import { onMount } from "svelte";
 import { copyText } from "../../lib/clipboard.js";
-import type { SharingState } from "../../lib/command-replies.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
-import { errorMessage } from "../../lib/error-report.js";
 import { keyChord } from "../../lib/keyboard.js";
-import {
-	type SharingStep,
-	sharing,
-	type Trouble,
-} from "../../lib/machines/sharing.js";
+import { SharingSteps } from "../../lib/machines/sharing-steps.svelte.js";
 import type { LoadedPreference } from "../../lib/settings/loaded-preference.svelte.js";
 import Dialog from "../../lib/ui/Dialog.svelte";
 import SectionList from "../../lib/ui/SectionList.svelte";
@@ -60,100 +54,19 @@ const SECTIONS = [
 
 let shown: (typeof SECTIONS)[number] = $state(SECTIONS[0]);
 
-let sharingState: SharingState | null = $state(null);
-let underway: SharingStep | null = $state(null);
-let trouble: Trouble | null = $state.raw(null);
-/** How many steps have started, so a read the window's return began yields to
- *  a step started after it. */
-let started = 0;
+const sharing = new SharingSteps();
 let away = false;
-
-interface StepOutcome {
-	readonly state: SharingState;
-	readonly left: readonly string[];
-}
-
-async function standingAfter(
-	read: Promise<SharingState>,
-): Promise<StepOutcome> {
-	return { state: await read, left: [] };
-}
-
-async function openLoginItems(): Promise<StepOutcome> {
-	await sharing.openLoginItems();
-
-	return standingAfter(sharing.state());
-}
-
-function work(step: SharingStep): Promise<StepOutcome> {
-	switch (step) {
-		case "read":
-			return standingAfter(sharing.state());
-		case "turn-on":
-			return standingAfter(sharing.turnOn());
-		case "turn-off":
-			return sharing.turnOff();
-		case "open-login-items":
-			return openLoginItems();
-		default:
-			return unknown(step);
-	}
-}
-
-function unknown(step: never): never {
-	throw new Error(`No work for the step ${String(step)}`);
-}
-
-const NO_CAUSE = "No reason was given.";
-
-async function take(step: SharingStep) {
-	started += 1;
-	underway = step;
-	trouble = null;
-	try {
-		const done = await work(step);
-		sharingState = done.state;
-		trouble = done.left.length > 0 ? { step, causes: done.left } : null;
-	} catch (error) {
-		trouble = { step, causes: [errorMessage(error, NO_CAUSE)] };
-		if (step !== "read") {
-			sharingState = await sharing.state().catch(() => sharingState);
-		}
-	} finally {
-		underway = null;
-	}
-}
-
-/** Read how sharing stands again, unless a step runs or starts meanwhile, whose
- *  own answer is the newer. A read that succeeds says how sharing stands now, so
- *  it replaces any failure shown; one that fails says the read failed. */
-async function reread() {
-	if (underway !== null) return;
-
-	const before = started;
-	try {
-		const latest = await sharing.state();
-		if (before !== started) return;
-
-		sharingState = latest;
-		trouble = null;
-	} catch (error) {
-		if (before === started) {
-			trouble = { step: "read", causes: [errorMessage(error, NO_CAUSE)] };
-		}
-	}
-}
 
 $effect(() => {
 	if (!focused) {
 		away = true;
 	} else if (away) {
 		away = false;
-		void reread();
+		void sharing.reread();
 	}
 });
 
-onMount(() => void take("read"));
+onMount(() => void sharing.take("read"));
 </script>
 
 <Dialog
@@ -185,16 +98,16 @@ onMount(() => void take("read"));
 			>
 				{shown.name}
 			</h3>
-			{#if shown.id !== "sharing" || sharingState?.kind !== "other-system"}
+			{#if shown.id !== "sharing" || sharing.current?.kind !== "other-system"}
 				<p class="text-callout text-text-muted">{shown.line}</p>
 			{/if}
 		</div>
 		{#if shown.id === "sharing"}
 			<SharingSection
-				current={sharingState}
-				{underway}
-				{trouble}
-				onstep={(step) => void take(step)}
+				current={sharing.current}
+				underway={sharing.underway}
+				trouble={sharing.trouble}
+				onstep={(step) => void sharing.take(step)}
 				oncopy={(command) => void copyText(command)}
 			/>
 		{:else if shown.id === "tabs"}
