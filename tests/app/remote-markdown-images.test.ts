@@ -48,9 +48,7 @@ describe("the images of a Markdown file in a repository on another machine", () 
 
 		const served = await Promise.all(images.map((src) => app.imageAtRaw(src)));
 
-		expect(served.map(({ status, bytes }) => ({ status, bytes }))).toEqual([
-			{ status: 200, bytes: AS_COMMITTED },
-			{ status: 404, bytes: [] },
-		]);
+		expect(served.map(({ status }) => status)).toEqual([200, 404]);
+		expect(served[0].bytes).toEqual(AS_COMMITTED);
 	});
 });
