@@ -4,7 +4,7 @@ import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { CROSSES_TEN, EDITED, FILE, NUMBERED } from "./sample-diffs.js";
 
 describe("diff text layout", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {

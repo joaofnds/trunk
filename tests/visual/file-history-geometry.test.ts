@@ -43,7 +43,7 @@ const MOVED: RepoSpec = {
 };
 
 describe("file history listed in the sidebar's place", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {

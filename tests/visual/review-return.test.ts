@@ -13,7 +13,7 @@ const EDITED: RepoSpec = {
 };
 
 describe("returning to the review", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {

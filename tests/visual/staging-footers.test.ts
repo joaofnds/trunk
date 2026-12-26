@@ -9,7 +9,7 @@ import { stagingPanel } from "./staging-panel-driver.js";
 const DETAIL_PANE_FLOOR = 200;
 
 describe.concurrent("staging panel footers at the detail pane's floor", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {

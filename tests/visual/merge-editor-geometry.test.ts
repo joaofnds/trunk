@@ -4,7 +4,7 @@ import { SuiteHarness, type VisualHarness } from "./harness.js";
 import type { Scene } from "./scene.js";
 
 describe("merge editor at the minimum window size", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {

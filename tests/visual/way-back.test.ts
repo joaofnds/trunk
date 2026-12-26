@@ -39,7 +39,7 @@ const DOCUMENTED: RepoSpec = {
 };
 
 describe("going back to a place that was scrolled", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {

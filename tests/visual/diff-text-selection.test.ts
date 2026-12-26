@@ -12,7 +12,7 @@ import {
 } from "./sample-diffs.js";
 
 describe("diff text selection", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {

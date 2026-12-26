@@ -24,6 +24,16 @@ export class AbandonedTest implements CaptureTest {
 	}
 }
 
+export function showHeading(text: string) {
+	return async ({ page }: AppPage): Promise<void> => {
+		await page.evaluate((heading) => {
+			const shown = document.createElement("h1");
+			shown.textContent = heading;
+			document.body.replaceChildren(shown);
+		}, text);
+	};
+}
+
 export async function askForNever({ page }: AppPage): Promise<void> {
 	await page.route("**/never-answered", () => {});
 	const asked = page.waitForRequest("**/never-answered");

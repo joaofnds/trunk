@@ -48,7 +48,7 @@ const SHORT_RANGE: RepoSpec = {
 };
 
 describe.concurrent("inline review history", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {

@@ -30,7 +30,7 @@ const FITTED: RepoSpec = {
 };
 
 describe("the text font", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {
@@ -83,7 +83,7 @@ describe("the text font", () => {
 });
 
 describe("a font chosen in Settings", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {

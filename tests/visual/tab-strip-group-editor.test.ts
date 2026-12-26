@@ -4,7 +4,7 @@ import { extentOf } from "./measure-element.js";
 import { tabStrip } from "./tab-strip-driver.js";
 import { workGroup } from "./work-group.js";
 
-const suite = new SuiteHarness();
+const suite = new SuiteHarness(process.stderr);
 let harness: VisualHarness;
 beforeAll(async () => {
 	harness = await suite.start({ cases: [], pages: 1 });

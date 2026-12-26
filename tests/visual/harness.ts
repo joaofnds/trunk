@@ -34,23 +34,33 @@ interface HarnessShape {
 	readonly pages: number;
 }
 
+interface OpenPages {
+	readonly browser: Browser;
+	readonly pages: PagePool;
+}
+
+export interface ErrorOutput {
+	write(text: string): void;
+}
+
 export class VisualHarness {
 	private readonly reports: Promise<void>[] = [];
 
 	private constructor(
 		private readonly repos: string,
-		private readonly browser: Browser,
-		private readonly pages: PagePool,
+		private readonly browsing: OpenPages,
 		private readonly opened: Opened,
+		private readonly output: ErrorOutput,
 	) {}
 
 	static async setup(
 		shape: HarnessShape,
 		stopped: AbortSignal,
+		output: ErrorOutput,
 	): Promise<VisualHarness> {
 		const opened = new Opened();
 		try {
-			return await VisualHarness.start(opened, shape, stopped);
+			return await VisualHarness.start(opened, shape, stopped, output);
 		} catch (error) {
 			return closeAfterFailure(opened, error);
 		}
@@ -60,6 +70,7 @@ export class VisualHarness {
 		opened: Opened,
 		shape: HarnessShape,
 		stopped: AbortSignal,
+		output: ErrorOutput,
 	): Promise<VisualHarness> {
 		const repos = mkdtempSync(join(tmpdir(), "trunk-visual-"));
 		opened.add(() => rmSync(repos, { recursive: true, force: true }));
@@ -73,8 +84,7 @@ export class VisualHarness {
 
 		if (browsing.status === "rejected") throw browsing.reason;
 
-		const { browser, pages } = browsing.value;
-		return new VisualHarness(repos, browser, pages, opened);
+		return new VisualHarness(repos, browsing.value, opened, output);
 	}
 
 	private static async openPages(
@@ -82,7 +92,7 @@ export class VisualHarness {
 		count: number,
 		repos: string,
 		stopped: AbortSignal,
-	): Promise<{ browser: Browser; pages: PagePool }> {
+	): Promise<OpenPages> {
 		const { browser, origin } = await openBrowser(opened);
 		stopped.throwIfAborted();
 
@@ -101,7 +111,7 @@ export class VisualHarness {
 	 *  ones, which cost less (docs/visual-regression.md). A capture that fails here
 	 *  is taken again by its repository's own test, which reports the failure. */
 	async warmUp(): Promise<void> {
-		const pages = await this.pages.idlePages();
+		const pages = await this.browsing.pages.idlePages();
 		await Promise.allSettled(
 			pages.map(async (page) => {
 				const graph = await commitGraph(WARM_UP_REPOSITORY)(
@@ -130,15 +140,15 @@ export class VisualHarness {
 		scene: Scene<S>,
 		act: (driver: S) => Promise<T>,
 	): Promise<T> {
-		const page = await this.pages.borrow();
+		const page = await this.browsing.pages.borrow();
 		if (test.signal.aborted) {
-			this.pages.giveBack(page);
+			this.browsing.pages.giveBack(page);
 			throw test.signal.reason;
 		}
 
 		const abandon = () => {
-			this.reports.push(sayWhatItShowed(page).then(() => page.close()));
-			this.pages.replaceBorrowed();
+			this.reports.push(this.sayWhatItShowed(page).then(() => page.close()));
+			this.browsing.pages.replaceBorrowed();
 			void test.annotate(
 				`what the page was owed when the test was abandoned:\n${page.describeOwed()}`,
 				"error",
@@ -150,36 +160,36 @@ export class VisualHarness {
 			await page.resetWindow();
 			return await act(await scene(page, test.signal));
 		} catch (error) {
-			if (test.signal.aborted) sayWhereItStopped(error);
+			if (test.signal.aborted) this.sayWhereItStopped(error);
 			throw error;
 		} finally {
 			test.signal.removeEventListener("abort", abandon);
-			if (!test.signal.aborted) this.pages.giveBack(page);
+			if (!test.signal.aborted) this.browsing.pages.giveBack(page);
 		}
 	}
 
 	mismatch(name: string, capture: Buffer): Promise<string | null> {
 		return mismatch(name, capture, (baseline, actual) =>
-			pixelDifference(this.browser, baseline, actual),
+			pixelDifference(this.browsing.browser, baseline, actual),
 		);
 	}
 
 	/** Closing a page first would lose what an abandoned test's page shows. */
 	async teardown(): Promise<void> {
 		await Promise.all(this.reports);
-		await this.pages.settled();
+		await this.browsing.pages.settled();
 		await this.opened.close();
 	}
-}
 
-function sayWhereItStopped(error: unknown): void {
-	const step = error instanceof Error ? error.stack : String(error);
-	process.stderr.write(`the test was abandoned at:\n${step}\n`);
-}
+	private sayWhereItStopped(error: unknown): void {
+		const step = error instanceof Error ? error.stack : String(error);
+		this.output.write(`the test was abandoned at:\n${step}\n`);
+	}
 
-async function sayWhatItShowed(page: AppPage): Promise<void> {
-	const shown = await page.describeShown();
-	process.stderr.write(`the abandoned test's page showed:\n${shown}\n`);
+	private async sayWhatItShowed(page: AppPage): Promise<void> {
+		const shown = await page.describeShown();
+		this.output.write(`the abandoned test's page showed:\n${shown}\n`);
+	}
 }
 
 /**
@@ -193,8 +203,14 @@ export class SuiteHarness {
 	private started: Promise<VisualHarness | undefined> =
 		Promise.resolve(undefined);
 
+	constructor(private readonly output: ErrorOutput) {}
+
 	start(shape: HarnessShape = GRAPH_SHAPE): Promise<VisualHarness> {
-		const starting = VisualHarness.setup(shape, this.stopping.signal);
+		const starting = VisualHarness.setup(
+			shape,
+			this.stopping.signal,
+			this.output,
+		);
 		this.started = starting.catch((error: unknown) => this.failedStart(error));
 
 		return starting;

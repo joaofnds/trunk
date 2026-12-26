@@ -62,7 +62,7 @@ const OVERFLOWING_GRAPH_COLUMN = 56;
 const PANNED_PARTWAY = 20;
 
 describe.concurrent("commit graph", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {

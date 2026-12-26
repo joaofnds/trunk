@@ -58,7 +58,7 @@ const ADDED: RepoSpec = {
 };
 
 describe("the author's name of the line pointed at", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {
@@ -166,7 +166,7 @@ describe("the author's name of the line pointed at", () => {
 });
 
 describe("the line the pointer leaves the code from", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {

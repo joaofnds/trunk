@@ -32,7 +32,7 @@ const COMMIT_REPO: RepoSpec = {
 	],
 };
 
-const suite = new SuiteHarness();
+const suite = new SuiteHarness(process.stderr);
 let harness: VisualHarness;
 beforeAll(async () => {
 	harness = await suite.start({ cases: [], pages: CAPTURES_AT_ONCE });

@@ -5,7 +5,7 @@ import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { BEFORE, CROSSES_TEN, FILE, NUMBERED } from "./sample-diffs.js";
 
 describe("diff line breaks", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {
@@ -112,7 +112,7 @@ describe("diff line breaks", () => {
 });
 
 describe("review excerpt line breaks", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {
@@ -180,7 +180,7 @@ const ACTION = 'export type Action = "read" | "write" | "delete" | "admin";';
 const PERMISSION = "export interface Permission {";
 
 describe("merge editor line breaks", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {

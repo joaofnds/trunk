@@ -73,7 +73,7 @@ const GROWN_LIST: RepoSpec = {
 };
 
 describe("comments on rendered Markdown", () => {
-	const suite = new SuiteHarness();
+	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {
