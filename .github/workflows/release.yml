@@ -8,7 +8,7 @@ on:
     - cron: '17 4 * * *'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -20,6 +20,9 @@ jobs:
   draft:
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
     outputs:
       release-id: ${{ steps.draft.outputs.release-id }}
     steps:
@@ -37,6 +40,8 @@ jobs:
   build:
     needs: [draft]
     if: github.ref_type == 'tag'
+    permissions:
+      contents: write
     strategy: &targets
       fail-fast: false
       matrix:
@@ -55,9 +60,12 @@ jobs:
             rust_target: ''
 
     runs-on: ${{ matrix.platform }}
+    timeout-minutes: 60
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - &linux-dependencies
         name: Install system dependencies (Linux)
@@ -194,10 +202,9 @@ jobs:
   # because rust-cache keys on the toolchains and environment they leave.
   warm-cache:
     if: github.event_name == 'schedule'
-    permissions:
-      contents: read
     strategy: *targets
     runs-on: ${{ matrix.platform }}
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -231,6 +238,7 @@ jobs:
   updater-feed:
     needs: [build]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       actions: read
       contents: write
@@ -284,6 +292,7 @@ jobs:
   publish:
     needs: [build, updater-feed, ci-passed]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -295,6 +304,7 @@ jobs:
   update-tap:
     needs: [publish]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: ${{ !contains(github.ref_name, '-') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -338,6 +348,7 @@ jobs:
   update-flake:
     needs: [publish]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: ${{ !contains(github.ref_name, '-') }}
     permissions:
       contents: write

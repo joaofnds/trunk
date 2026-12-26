@@ -18,6 +18,7 @@ jobs:
   biome:
     name: Biome
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/tools
@@ -27,6 +28,7 @@ jobs:
   cargo-fmt:
     name: Rust Format
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/tools
@@ -36,6 +38,7 @@ jobs:
   svelte-check:
     name: Svelte Check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/tools
@@ -45,31 +48,18 @@ jobs:
   guards:
     name: Guards
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/tools
       - run: just guards
-
-  check-parity:
-    name: CI Mirrors just check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Every recipe in `just check` has a CI job
-        run: |
-          ran=$(sed -nE 's/^ *(- )?run: just ([a-z-]+)$/\2/p' .github/workflows/ci.yml | sed 's/-cov$//' | sort -u)
-          recipes=$(sed -n 's/^check: *//p' justfile | tr ' ' '\n' | sort)
-          missing=$(comm -13 <(echo "$ran") <(echo "$recipes"))
-          if [ -z "$recipes" ] || [ -n "$missing" ]; then
-            echo "::error::just check runs these and no job here does:" $missing
-            exit 1
-          fi
 
   # ── Heavy checks ──
 
   clippy-linux:
     name: Linux Clippy
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/tools
@@ -84,6 +74,7 @@ jobs:
   clippy-windows:
     name: Windows Clippy
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/tools
@@ -94,7 +85,6 @@ jobs:
   cargo-test:
     name: Rust Tests
     runs-on: ubuntu-latest
-    # The suite takes ~2min; the default is 6h.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -200,3 +190,16 @@ jobs:
         with:
           name: visual-differences
           path: tests/visual/differences/
+
+  # The one check a branch rule has to name, so what a merge waits for is listed here.
+  passed:
+    name: CI Passed
+    if: always()
+    needs: [biome, cargo-fmt, svelte-check, guards, clippy-linux, clippy-windows, cargo-test, macos, windows-current-file-links, app-test, vitest, visual]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job succeeded
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: jq --exit-status 'map_values(.result) | ., all(. == "success")' <<< "$JOBS"

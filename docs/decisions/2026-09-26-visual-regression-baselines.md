@@ -120,8 +120,8 @@ skips anti-aliased pixels, and a thin rail is mostly anti-aliased pixels.
 
 Paths considered when the runner differed, and what ruled each out:
 
-- Drop the CI job and run only here. Every recipe in `just check` has a CI job and the
-  `check-parity` job fails when one is missing, so this means an exception to that guard.
+- Drop the CI job and run only here. Every recipe in `just check` has a CI job and
+  `just guards` fails when one is missing, so this means an exception to that guard.
 - A Playwright Linux container on both sides (doc-149 measured it at most 1 level between
   arm64 and amd64). This machine runs Docker only on request, so the suite would leave the
   local gate.

@@ -23,8 +23,8 @@ standing preference about the tool, not a judgment about this defect, and it set
 the option on its own.
 
 **A new CI job would be redundant.** `.github/workflows/ci.yml` triggers on
-`push: branches: [main]` as well as on pull requests, and its `check-parity` job
-fails when the recipes in `just check` and the workflow's jobs drift apart. Every
+`push: branches: [main]` as well as on pull requests, and `just guards` fails when
+the recipes in `just check` and the workflow's jobs drift apart. Every
 check that would catch a bad commit already runs, on the event that matters. There
 is no gap for a second job to fill.
 
