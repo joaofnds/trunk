@@ -345,7 +345,6 @@ describe("DiffPanel file history from the toolbar", () => {
 
 	function renderCommit(overrides: Record<string, unknown> = {}) {
 		return showCommitDiff({
-			path: pathKey("src/main.ts"),
 			...overrides,
 		});
 	}

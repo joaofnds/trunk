@@ -408,7 +408,6 @@ function changeFile(action: StagingAction) {
 	<DiffToolbar
 		navigation={shown.kind === "current_file" ? null : nav}
 		{shown}
-		diffKind={shown.kind}
 		preferences={diffPreferences}
 		{contentMode}
 		{renderMode}
@@ -435,17 +434,10 @@ function changeFile(action: StagingAction) {
 		contentMode={effectiveContentMode}
 		preferences={diffPreferences}
 		{renderMode}
+		{diff}
 		file={unfolded.file}
-		commitDetail={diff.commitDetail}
-		sides={shown.sides}
-		subject={shown.subject}
-		named={shown.named}
-		selectedPath={shown.path}
+		{shown}
 		{openAt}
-		diffKind={shown.kind}
-		emptyCommit={diff.emptyCommit}
-		load={diff}
-		stale={shown.stale}
 		{hunks}
 		linesHistory={actions.linesHistory}
 		onblockcontextmenu={showBlockMenu}

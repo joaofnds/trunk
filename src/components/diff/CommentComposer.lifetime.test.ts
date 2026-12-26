@@ -19,7 +19,6 @@ import {
 	linesTaken,
 } from "../../__tests__/helpers/shown-composer.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
-import { pathKey } from "../../lib/files/file-status.js";
 import { ReviewComposerSession } from "../../lib/review/review-composer.svelte.js";
 import CommentComposer from "./CommentComposer.svelte";
 
@@ -245,7 +244,6 @@ describe("composer operation lifetime", () => {
 		const p = {
 			file: file,
 			commitDetail: commit,
-			path: pathKey("a.ts"),
 			kind: "commit" as const,
 			repoPath: "/repo",
 			review: { composer: session },

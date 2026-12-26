@@ -5,7 +5,6 @@ import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ViewToggle } from "../../lib/diff/diff-view-menu.js";
 import type { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
-import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
 import type {
 	ContentMode,
 	LayoutMode,
@@ -26,8 +25,10 @@ import DiffViewControls from "./DiffViewControls.svelte";
 
 interface Props {
 	navigation: Pick<DiffNav, "position" | "step"> | null;
-	shown: Pick<ShownDiff, "path" | "file" | "named" | "status" | "byteEscaped">;
-	diffKind: PanelDiffKind;
+	shown: Pick<
+		ShownDiff,
+		"kind" | "path" | "file" | "named" | "status" | "byteEscaped"
+	>;
 	preferences: DiffPreferences;
 	contentMode: ContentMode;
 	renderMode: RenderMode;
@@ -50,7 +51,6 @@ interface Props {
 let {
 	navigation,
 	shown,
-	diffKind,
 	preferences,
 	contentMode,
 	renderMode,
@@ -74,10 +74,10 @@ const markdown = $derived(shown.path !== null && isMarkdownPath(shown.path));
 const showsLines = $derived(!shown.file?.is_binary);
 
 const commentsOnFile = $derived(
-	takesComments && shown.path !== null && diffKind !== "current_file",
+	takesComments && shown.path !== null && shown.kind !== "current_file",
 );
 const hasFileActions = $derived(
-	commentsOnFile || diffKind === "unstaged" || diffKind === "staged",
+	commentsOnFile || shown.kind === "unstaged" || shown.kind === "staged",
 );
 
 const position = $derived(navigation?.position() ?? null);
@@ -155,7 +155,6 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 			<div class="view-controls">
 				<DiffViewControls
 					{shown}
-					{diffKind}
 					{markdown}
 					{showsLines}
 					{contentMode}
@@ -175,7 +174,6 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 			<div class="file-actions">
 				<DiffFileActions
 					{shown}
-					{diffKind}
 					takesComments={commentsOnFile}
 					ignoreWhitespace={preferences.ignoreWhitespace.value}
 					{staging}

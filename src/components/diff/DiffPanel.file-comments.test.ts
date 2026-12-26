@@ -27,7 +27,6 @@ import {
 } from "../../__tests__/helpers/shown-diff.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { ReviewId } from "../../lib/command-replies.js";
-import { pathKey } from "../../lib/files/file-status.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 
 let host: RepositoryReadHost;
@@ -43,7 +42,6 @@ describe("DiffPanel comments on a file", () => {
 			await showDiff({
 				kind,
 				repoPath: "/test/repo",
-				path: pathKey("src/main.ts"),
 			});
 
 			expect(
@@ -60,7 +58,6 @@ describe("DiffPanel comments on a file", () => {
 		await showDiff({
 			kind: "unstaged",
 			repoPath: "/test/repo",
-			path: pathKey("src/main.ts"),
 			review: {
 				threads: [
 					on("t1", "src/main.ts", "open"),
@@ -88,7 +85,6 @@ describe("DiffPanel comments on a file", () => {
 		await showDiff({
 			kind: "unstaged",
 			repoPath: "/test/repo",
-			path: pathKey("src/main.ts"),
 			review: { threads: [open], filter: "none" },
 		});
 
@@ -99,7 +95,6 @@ describe("DiffPanel comments on a file", () => {
 		await showDiff({
 			kind: "unstaged",
 			repoPath: "/test/repo",
-			path: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 
@@ -122,7 +117,6 @@ describe("DiffPanel comments on a file", () => {
 		await showDiff({
 			kind: "unstaged",
 			repoPath: "/test/repo",
-			path: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 
@@ -136,7 +130,6 @@ describe("DiffPanel comments on a file", () => {
 		await showDiff({
 			kind: "unstaged",
 			repoPath: "/test/repo",
-			path: pathKey("src/main.ts"),
 			fullFile: async () => testDiff,
 		});
 
@@ -152,7 +145,6 @@ describe("DiffPanel comments on a file", () => {
 			file: hunkOnlyDiff,
 			kind: "unstaged",
 			repoPath: "/test/repo",
-			path: pathKey("src/main.ts"),
 			fullFile: async (filePath) =>
 				filePath === "src/main.ts" ? testDiff : null,
 		});
@@ -175,7 +167,6 @@ describe("DiffPanel comments on a file", () => {
 			file: hunkOnlyDiff,
 			kind: "unstaged",
 			repoPath: "/test/repo",
-			path: pathKey("src/main.ts"),
 			contentMode: "full",
 			loading: true,
 			fullFile: async () => testDiff,
@@ -194,7 +185,6 @@ describe("DiffPanel comments on a file", () => {
 		const { container } = await showDiff({
 			kind: "unstaged",
 			repoPath: "/test/repo",
-			path: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 
@@ -227,7 +217,6 @@ describe("DiffPanel comments on a file", () => {
 		const view = await showDiff({
 			kind: "unstaged",
 			repoPath: "/test/repo",
-			path: pathKey("src/main.ts"),
 			contentMode: "full",
 		});
 		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
@@ -294,7 +283,6 @@ describe("DiffPanel comments on a file", () => {
 			target,
 		);
 		await showCommitDiff({
-			path: pathKey("src/main.ts"),
 			review: {
 				active: aReview({ id: aReviewId("review-a") }),
 				takesComments: false,

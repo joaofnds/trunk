@@ -13,7 +13,6 @@ import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read
 import { showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { FileDiff } from "../../lib/command-replies.js";
-import { pathKey } from "../../lib/files/file-status.js";
 import DiffPanel from "./DiffPanel.svelte";
 
 const PATH = "src/main.ts";
@@ -71,7 +70,6 @@ describe(DiffPanel, () => {
 			file: file,
 			kind,
 			repoPath: "/test/repo",
-			path: pathKey(PATH),
 			onstagingaction: owner.onstagingaction,
 		});
 

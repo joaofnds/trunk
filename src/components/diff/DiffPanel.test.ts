@@ -22,7 +22,6 @@ import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read
 import { flushPrefs, showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import type { FileDiff } from "../../lib/command-replies.js";
-import { pathKey } from "../../lib/files/file-status.js";
 
 let host: RepositoryReadHost;
 
@@ -136,7 +135,6 @@ describe("DiffPanel", () => {
 		function open(file: FileDiff) {
 			return showDiff({
 				file: file,
-				path: pathKey(file.path),
 			});
 		}
 
@@ -167,7 +165,6 @@ describe("DiffPanel", () => {
 			file: { ...testDiff, status: null },
 			kind: "current_file",
 			repoPath: "/test/repo",
-			path: pathKey("src/main.ts"),
 		});
 
 		expect(screen.queryByTestId("status-letter")).toBeNull();

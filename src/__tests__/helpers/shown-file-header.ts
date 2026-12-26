@@ -12,6 +12,7 @@ export function shownFile(
 	const file = { ...changedFile([], path), ...overrides };
 
 	return {
+		kind: "commit",
 		path,
 		file,
 		named: file,
@@ -21,6 +22,7 @@ export function shownFile(
 }
 
 export const NOTHING_SHOWN: ShownFileHeader = {
+	kind: "commit",
 	path: null,
 	file: null,
 	named: null,

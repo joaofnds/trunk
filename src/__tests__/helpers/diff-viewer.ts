@@ -1,10 +1,8 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
-import DiffViewer from "../../components/diff/DiffViewer.svelte";
-import { sidesOf } from "../../lib/files/diff-sides.js";
 import { clockContext } from "./clock-context.js";
+import DiffViewer from "./controlled-diff-viewer.svelte";
 import { hunksWith } from "./diff-hunks.js";
-import { loadWith } from "./diff-load.js";
 import { preferencesWith } from "./diff-preferences.js";
 import { threadsWith } from "./diff-threads.js";
 import { stubLayout } from "./layout-stub.js";
@@ -17,8 +15,6 @@ export type DiffViewerProps = ComponentProps<typeof DiffViewer>;
 function diffViewerProps(
 	overrides: Partial<DiffViewerProps> = {},
 ): DiffViewerProps {
-	const file = overrides.file ?? null;
-
 	return {
 		takesComments: true,
 		threads: threadsWith({}),
@@ -26,23 +22,14 @@ function diffViewerProps(
 		preferences: preferencesWith({}),
 		renderMode: "source",
 		activeMatch: null,
-		file,
-		named: file,
-		commitDetail: null,
-		selectedPath: file?.path ?? "README.md",
-		diffKind: "unstaged",
+		kind: "unstaged",
 		hunks: hunksWith({}),
 		keysActive: true,
 		authors: noAuthors,
-		sides: sidesOf({ kind: "unstaged", commit: null }),
-		subject: "",
 		repoPath: "/repo",
 		oncommentfullfile: () => {},
 		children: nothingDrawn,
 		openAt: null,
-		emptyCommit: false,
-		load: loadWith({}),
-		stale: false,
 		composer: null,
 		onextendcomment: () => {},
 		linesHistory: () => null,

@@ -37,7 +37,6 @@ import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { FileDiff, Thread } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
-import { pathKey } from "../../lib/files/file-status.js";
 
 let host: RepositoryReadHost;
 
@@ -53,7 +52,6 @@ describe("DiffPanel hunk navigation", () => {
 				file: navDiff,
 				kind: "unstaged",
 				repoPath: "/repo",
-				path: pathKey("src/main.ts"),
 				review: { threads },
 				keysActive,
 			}),
@@ -365,7 +363,6 @@ describe("DiffPanel hunk navigation", () => {
 					kind: "unstaged",
 					contentMode: "full",
 					repoPath: "/repo",
-					path: pathKey("src/main.ts"),
 					keysActive: true,
 				},
 				clock,
@@ -550,7 +547,6 @@ describe("DiffPanel hunk navigation", () => {
 				kind: "unstaged",
 				contentMode: props.contentMode,
 				repoPath: "/repo",
-				path: pathKey("src/main.ts"),
 				review: { threads: [done] },
 			});
 			return result;

@@ -10,7 +10,6 @@ import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { type ViewToggle, viewToggles } from "../../lib/diff/diff-view-menu.js";
 import type { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
-import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
 import type {
 	ContentMode,
 	LayoutMode,
@@ -23,8 +22,7 @@ import Button from "../../lib/ui/Button.svelte";
 import BlameToggle from "./BlameToggle.svelte";
 
 interface Props {
-	shown: Pick<ShownDiff, "byteEscaped">;
-	diffKind: PanelDiffKind;
+	shown: Pick<ShownDiff, "kind" | "byteEscaped">;
 	markdown: boolean;
 	showsLines: boolean;
 	contentMode: ContentMode;
@@ -41,7 +39,6 @@ interface Props {
 
 let {
 	shown,
-	diffKind,
 	markdown,
 	showsLines,
 	contentMode,
@@ -112,7 +109,7 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 	{/if}
 
 	{#if showsLines}
-		{#if diffKind !== "current_file"}
+		{#if shown.kind !== "current_file"}
 			<Button
 				icon
 				size="sm"

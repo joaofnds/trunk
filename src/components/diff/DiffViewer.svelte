@@ -1,9 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
+import type { FileDiff } from "../../lib/command-replies.js";
 import type { DiffMatch } from "../../lib/diff/diff-find.js";
 import type { ShownAuthors } from "../../lib/diff/diff-layout.svelte.js";
-import type { DiffLoad } from "../../lib/diff/diff-load.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import {
 	type HeldDiff,
@@ -15,11 +14,10 @@ import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js"
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
 import type { DiffThreads } from "../../lib/diff/diff-threads.js";
 import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
+import type { PanelDiff } from "../../lib/diff/panel-diff.js";
 import { ReadingHandoff } from "../../lib/diff/reading-handoff.svelte.js";
-import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
+import type { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
 import type { ContentMode, RenderMode } from "../../lib/files/diff-modes.js";
-import type { DiffSides } from "../../lib/files/diff-sides.js";
-import type { ChangedFile } from "../../lib/files/shown-file.js";
 import type { BlockSource } from "../../lib/markdown.js";
 import {
 	type DiffComposer,
@@ -41,17 +39,22 @@ interface Props {
 	contentMode: ContentMode;
 	preferences: DiffPreferences;
 	renderMode: RenderMode;
+	diff: Pick<
+		PanelDiff,
+		| "commitDetail"
+		| "emptyCommit"
+		| "error"
+		| "loading"
+		| "retry"
+		| "superseded"
+	>;
+	/** Holds more of the file than `diff` once a hunk is unfolded. */
 	file: FileDiff | null;
-	named: ChangedFile | null;
-	commitDetail: CommitDetail | null;
-	sides: DiffSides;
-	subject: string;
-	selectedPath: string | null;
+	shown: Pick<
+		ShownDiff,
+		"kind" | "named" | "path" | "sides" | "stale" | "subject"
+	>;
 	openAt: ReadingAnchor | null;
-	diffKind: PanelDiffKind;
-	emptyCommit: boolean;
-	load: DiffLoad;
-	stale: boolean;
 	hunks: DiffHunks;
 	keysActive: boolean;
 	repoPath: string;
@@ -72,17 +75,10 @@ let {
 	contentMode,
 	preferences,
 	renderMode,
+	diff,
 	file,
-	named,
-	commitDetail,
-	sides,
-	subject,
-	selectedPath,
+	shown,
 	openAt,
-	diffKind,
-	emptyCommit,
-	load,
-	stale,
 	hunks,
 	keysActive,
 	repoPath,
@@ -134,19 +130,19 @@ export function clearSelection() {
 
 const held = $derived<HeldDiff>({
 	file,
-	named,
-	ofCommit: commitDetail !== null,
-	selectedPath,
-	stale,
+	named: shown.named,
+	ofCommit: diff.commitDetail !== null,
+	selectedPath: shown.path,
+	stale: shown.stale,
 });
 const pane = $derived(
 	paneOf({
 		held,
-		kind: diffKind,
-		superseded: load.superseded,
-		loading: load.loading,
-		failed: load.error !== null,
-		emptyCommit,
+		kind: shown.kind,
+		superseded: diff.superseded,
+		loading: diff.loading,
+		failed: diff.error !== null,
+		emptyCommit: diff.emptyCommit,
 		contentMode,
 		layoutMode: preferences.layoutMode.value,
 		renderMode,
@@ -162,7 +158,7 @@ const drawn = $derived.by(() => {
 });
 
 const reading = new ReadingHandoff({
-	subject: () => subject,
+	subject: () => shown.subject,
 	sourceView: () => (isSourcePane(pane) ? `${pane}:${contentMode}` : null),
 	openAt: () => openAt,
 	nav,
@@ -197,13 +193,13 @@ const inlineComposer = $derived(
 			<PaneMessage>Select a file or commit to view its diff</PaneMessage>
 		{:else if pane === "empty-commit"}
 			<PaneMessage>This commit has no changes</PaneMessage>
-		{:else if pane === "rendered" && named}
+		{:else if pane === "rendered" && shown.named}
 			<RenderedDiff
 				bind:this={renderedView}
 				layoutMode={preferences.layoutMode.value}
-				selectedPath={named.path}
-				oldPath={named.old_path}
-				{sides}
+				selectedPath={shown.named.path}
+				oldPath={shown.named.old_path}
+				sides={shown.sides}
 				{repoPath}
 				{contentMode}
 				contextLines={preferences.contextLines.value}
@@ -218,15 +214,15 @@ const inlineComposer = $derived(
 			<ImageDiff
 				{repoPath}
 				{file}
-				before={diffKind === "current_file" ? null : sides.before}
-				after={sides.after}
+				before={shown.kind === "current_file" ? null : shown.sides.before}
+				after={shown.sides.after}
 				version={refreshToken}
 			/>
 		{:else if pane === "error"}
-			<PaneMessage tone="fault" cause={load.error}>
+			<PaneMessage tone="fault" cause={diff.error}>
 				Could not load diff
 				{#snippet actions()}
-					<Button data-testid="diff-retry" onclick={() => load.retry()}
+					<Button data-testid="diff-retry" onclick={() => diff.retry()}
 						>Retry</Button
 					>
 				{/snippet}
@@ -238,7 +234,7 @@ const inlineComposer = $derived(
 				{file}
 				ignoreWhitespace={preferences.ignoreWhitespace.value}
 				onshowwhitespace={() => preferences.ignoreWhitespace.choose(false)}
-				path={selectedPath}
+				path={shown.path}
 				{threads}
 				{repoPath}
 			/>
@@ -248,7 +244,7 @@ const inlineComposer = $derived(
 				bind:this={hunkView}
 				{startAt}
 				file={drawn}
-				{diffKind}
+				diffKind={shown.kind}
 				{preferences}
 				{hunks}
 				{authors}
@@ -267,7 +263,7 @@ const inlineComposer = $derived(
 				file={drawn}
 				{preferences}
 				{repoPath}
-				{diffKind}
+				diffKind={shown.kind}
 				{oncommentfullfile}
 				{linesHistory}
 				{onextendcomment}
@@ -282,7 +278,7 @@ const inlineComposer = $derived(
 				{startAt}
 				{contentMode}
 				file={drawn}
-				{diffKind}
+				diffKind={shown.kind}
 				{preferences}
 				{hunks}
 				{authors}

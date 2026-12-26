@@ -7,7 +7,9 @@ import {
 } from "../../__tests__/helpers/changed-file.js";
 import { RENDERED_DIFF } from "../../__tests__/helpers/diff-parts.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
+import { listedFile } from "../../__tests__/helpers/listed-file.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import DiffViewer from "./DiffViewer.svelte";
 
 describe(DiffViewer, () => {
@@ -39,11 +41,24 @@ describe(DiffViewer, () => {
 			]);
 		});
 
+		it("reads a file as soon as it is listed, before its lines arrive", async () => {
+			await showDiffViewer({
+				renderMode: "rendered",
+				file: null,
+				listed: listedFile("docs/new.md"),
+				loading: true,
+			});
+
+			expect(host.sent("render_markdown_diff")).toEqual([
+				expect.objectContaining({ filePath: "docs/new.md" }),
+			]);
+		});
+
 		it("waits for the selected file", async () => {
 			await showDiffViewer({
 				renderMode: "rendered",
 				file: null,
-				selectedPath: "docs/new.md",
+				path: pathKey("docs/new.md"),
 			});
 
 			expect(host.count("render_markdown_diff")).toBe(0);

@@ -12,7 +12,6 @@ import {
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { diffProps, showDiff } from "../../__tests__/helpers/shown-diff.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
-import { pathKey } from "../../lib/files/file-status.js";
 
 let host: RepositoryReadHost;
 
@@ -55,7 +54,6 @@ describe("DiffPanel settings shared between open diffs", () => {
 		return render(DiffPanel, {
 			props: diffProps({
 				file: { ...testDiff, path },
-				path: pathKey(path),
 				diffPreferences,
 			}),
 			context: clockContext(),

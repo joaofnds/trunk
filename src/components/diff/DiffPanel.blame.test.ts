@@ -47,7 +47,6 @@ import type {
 	FileDiff,
 } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
-import { pathKey } from "../../lib/files/file-status.js";
 import type { FileAtCommit } from "../../lib/history/file-history.js";
 
 let host: RepositoryReadHost;
@@ -425,7 +424,7 @@ describe("DiffPanel blame of a commit", () => {
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 		await screen.findAllByRole("button", { name: RUN });
 
-		await rerender({ file: other, path: pathKey(other.path) });
+		await rerender({ file: other });
 
 		expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
 			"aria-pressed",

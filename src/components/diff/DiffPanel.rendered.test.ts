@@ -36,7 +36,6 @@ import {
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { MarkdownRow } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
-import { pathKey } from "../../lib/files/file-status.js";
 import type { PressTarget } from "../../lib/history/history-press.svelte.js";
 
 let host: RepositoryReadHost;
@@ -68,7 +67,6 @@ describe("DiffPanel source menu of a rendered block", () => {
 		await showCommitDiff({
 			diffPreferences: preferencesWith({ renderMode: "rendered" }),
 			file: { ...testDiff, path: "README.md" },
-			path: pathKey("README.md"),
 			onlinehistory: (target: PressTarget) => asked.push(target),
 			...overrides,
 		});
@@ -248,7 +246,6 @@ describe("DiffPanel navigation of rendered changes", () => {
 				file: { ...navDiff, path: "README.md" },
 				kind: "unstaged",
 				repoPath: "/repo",
-				path: pathKey("README.md"),
 			}),
 			context: clockContext(),
 		});
@@ -360,7 +357,6 @@ describe("DiffPanel navigation of rendered changes", () => {
 			diffPreferences: preferences,
 			file: { ...navDiff, path: "README.md" },
 			commitDetail: { ...nonMergeCommit, oid: "abc123" },
-			path: pathKey("README.md"),
 			review: { threads: [thread] },
 			loading: true,
 			mode: "full",
@@ -402,7 +398,6 @@ describe("DiffPanel navigation of rendered changes", () => {
 				commitDetail: { ...nonMergeCommit, oid: "abc123" },
 				kind: "commit",
 				repoPath: "/repo",
-				path: pathKey("README.md"),
 				onlinehistory: () => {},
 			}),
 			context: clockContext(),
@@ -438,7 +433,6 @@ describe("DiffPanel navigation of rendered changes", () => {
 				commitDetail: { ...nonMergeCommit, oid: "abc123" },
 				kind: "commit",
 				repoPath: "/repo",
-				path: pathKey("README.md"),
 				onlinehistory: () => {},
 			}),
 			context: clockContext(),
@@ -475,7 +469,6 @@ describe("DiffPanel navigation of rendered changes", () => {
 			file: { ...navDiff, path: "README.md" },
 			kind: "unstaged",
 			repoPath: "/repo",
-			path: pathKey("README.md"),
 		});
 		expect(await screen.findByText("prior hunk projection")).toBeTruthy();
 
@@ -510,7 +503,6 @@ describe("DiffPanel navigation of rendered changes", () => {
 			file: { ...navDiff, path: "README.md" },
 			kind: "unstaged",
 			repoPath: "/repo",
-			path: pathKey("README.md"),
 			contentMode: "full",
 			error: "source failed",
 		});
@@ -550,7 +542,6 @@ describe("DiffPanel navigation of rendered changes", () => {
 			comparison: comparePair({ baseOid: "compareBase", targetOid: "target" }),
 			kind: "commit",
 			repoPath: "/repo",
-			path: pathKey("README.md"),
 		});
 		await screen.findByText("alpha");
 

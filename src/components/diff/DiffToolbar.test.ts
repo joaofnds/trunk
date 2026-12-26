@@ -21,7 +21,6 @@ const MAIN = shownFile("src/main.rs");
 
 const baseProps = {
 	shown: MAIN,
-	diffKind: "commit" as const,
 	preferences: preferencesWith({}),
 	contentMode: "hunk" as const,
 	renderMode: "source" as const,
@@ -86,6 +85,14 @@ describe("DiffToolbar review actions", () => {
 
 	it("offers no Comment File where the diff shows no one file", () => {
 		render(DiffToolbar, { props: { ...baseProps, shown: NOTHING_SHOWN } });
+
+		expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
+	});
+
+	it("offers no Comment File on a current file", () => {
+		render(DiffToolbar, {
+			props: { ...baseProps, shown: { ...MAIN, kind: "current_file" } },
+		});
 
 		expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
 	});
@@ -170,7 +177,7 @@ describe("DiffToolbar Source|Rendered toggle", () => {
 describe("DiffToolbar content-mode toggle", () => {
 	it("offers the toggle for a commit diff", () => {
 		render(DiffToolbar, {
-			props: { ...baseProps, diffKind: "commit" },
+			props: baseProps,
 		});
 		expect(
 			screen.getByRole("button", { name: "Show full file" }),
@@ -181,7 +188,7 @@ describe("DiffToolbar content-mode toggle", () => {
 		render(DiffToolbar, {
 			props: {
 				...baseProps,
-				diffKind: "current_file",
+				shown: { ...MAIN, kind: "current_file" },
 			},
 		});
 		expect(screen.queryByRole("button", { name: "Show full file" })).toBeNull();
@@ -334,7 +341,7 @@ describe("DiffToolbar toggles", () => {
 		render(DiffToolbar, {
 			props: {
 				...baseProps,
-				diffKind: "unstaged",
+				shown: { ...MAIN, kind: "unstaged" },
 				preferences: preferencesWith({ ignoreWhitespace: true }),
 				onstaging: (action) => asked.push(action),
 			},
@@ -358,12 +365,14 @@ describe("DiffToolbar toggles", () => {
 		["staged", "Unstage File"],
 	] as const)(
 		"offers %s staging of a file it shows no lines for, whatever the whitespace setting",
-		(diffKind, name) => {
+		(kind, name) => {
 			render(DiffToolbar, {
 				props: {
 					...baseProps,
-					shown: shownFile("assets/logo.png", { is_binary: true }),
-					diffKind,
+					shown: {
+						...shownFile("assets/logo.png", { is_binary: true }),
+						kind,
+					},
 					preferences: preferencesWith({ ignoreWhitespace: true }),
 				},
 			});
@@ -398,7 +407,7 @@ describe("DiffToolbar file staging", () => {
 		const tooltips = TooltipPage.untilTestEnds();
 		const props = {
 			...baseProps,
-			diffKind: "unstaged" as const,
+			shown: { ...MAIN, kind: "unstaged" as const },
 			staging: true,
 		};
 		const { rerender } = render(DiffToolbar, { props });
@@ -411,7 +420,10 @@ describe("DiffToolbar file staging", () => {
 
 	it("still names the staging action under the pointer while one runs", async () => {
 		const tooltips = TooltipPage.untilTestEnds();
-		const props = { ...baseProps, diffKind: "unstaged" as const };
+		const props = {
+			...baseProps,
+			shown: { ...MAIN, kind: "unstaged" as const },
+		};
 		const { rerender } = render(DiffToolbar, { props });
 		tooltips.hover(screen.getByRole("button", { name: "Stage File" }));
 
@@ -421,16 +433,16 @@ describe("DiffToolbar file staging", () => {
 	});
 
 	it.each([
-		{ diffKind: "unstaged", name: "Stage File", action: "stage" },
-		{ diffKind: "staged", name: "Unstage File", action: "unstage" },
+		{ kind: "unstaged", name: "Stage File", action: "stage" },
+		{ kind: "staged", name: "Unstage File", action: "unstage" },
 	] as const)(
 		"acts once on a double click of $name",
-		async ({ diffKind, name, action }) => {
+		async ({ kind, name, action }) => {
 			const asked: StagingAction[] = [];
 			render(DiffToolbar, {
 				props: {
 					...baseProps,
-					diffKind,
+					shown: { ...MAIN, kind },
 					onstaging: (staged) => asked.push(staged),
 				},
 			});
@@ -461,24 +473,21 @@ describe("DiffToolbar in a narrow pane", () => {
 	}
 
 	const FILE_ACTIONS = [
-		{ name: "Comment File", diffKind: "commit" },
-		{ name: "Discard File", diffKind: "unstaged" },
-		{ name: "Stage File", diffKind: "unstaged" },
-		{ name: "Unstage File", diffKind: "staged" },
+		{ name: "Comment File", kind: "commit" },
+		{ name: "Discard File", kind: "unstaged" },
+		{ name: "Stage File", kind: "unstaged" },
+		{ name: "Unstage File", kind: "staged" },
 	] as const;
 
-	it.each(FILE_ACTIONS)(
-		"shows $name as a labelled icon",
-		({ name, diffKind }) => {
-			render(DiffToolbar, {
-				props: { ...baseProps, diffKind },
-			});
+	it.each(FILE_ACTIONS)("shows $name as a labelled icon", ({ name, kind }) => {
+		render(DiffToolbar, {
+			props: { ...baseProps, shown: { ...MAIN, kind } },
+		});
 
-			const action = screen.getByRole("button", { name });
-			expect(action).not.toHaveTextContent(name);
-			expect(action.querySelector("svg")).not.toBeNull();
-		},
-	);
+		const action = screen.getByRole("button", { name });
+		expect(action).not.toHaveTextContent(name);
+		expect(action.querySelector("svg")).not.toBeNull();
+	});
 
 	it("shows no tooltip on the way back where it spells out its label", async () => {
 		await renderAt(1000, { backLabel: "Review" });

@@ -1,14 +1,12 @@
 <script lang="ts">
 import type { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
-import type { PanelDiffKind } from "../../lib/files/diff-kind.js";
 import { singleClick } from "../../lib/single-click.js";
 import type { StagingAction } from "../../lib/staging/working-tree-file.js";
 import DiffActionButton from "./DiffActionButton.svelte";
 import DiffActionGroup from "./DiffActionGroup.svelte";
 
 interface Props {
-	shown: Pick<ShownDiff, "file" | "byteEscaped">;
-	diffKind: PanelDiffKind;
+	shown: Pick<ShownDiff, "kind" | "file" | "byteEscaped">;
 	takesComments: boolean;
 	ignoreWhitespace: boolean;
 	staging: boolean;
@@ -18,7 +16,6 @@ interface Props {
 
 let {
 	shown,
-	diffKind,
 	takesComments,
 	ignoreWhitespace,
 	staging,
@@ -44,7 +41,7 @@ const stagingBlocked = $derived(
 			onclick={oncomment}
 		/>
 	{/if}
-	{#if diffKind === "unstaged"}
+	{#if shown.kind === "unstaged"}
 		<DiffActionButton
 			action="discard"
 			label="Discard File"
@@ -58,7 +55,7 @@ const stagingBlocked = $derived(
 			disabledReason={stagingBlocked}
 			onclick={(event) => singleClick(event, () => onstaging("stage"))}
 		/>
-	{:else if diffKind === "staged"}
+	{:else if shown.kind === "staged"}
 		<DiffActionButton
 			action="unstage"
 			label="Unstage File"

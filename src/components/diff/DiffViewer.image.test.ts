@@ -1,10 +1,10 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
 import { BINARY_ROW } from "../../__tests__/helpers/diff-parts.js";
 import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import type { FileDiff } from "../../lib/command-replies.js";
-import { sidesOf } from "../../lib/files/diff-sides.js";
 import DiffViewer from "./DiffViewer.svelte";
 
 const logo: FileDiff = { ...binaryFile(), old_size: 1200, new_size: 3400 };
@@ -20,11 +20,8 @@ describe(DiffViewer, () => {
 	describe("on a binary image", () => {
 		it("shows a commit's image at its parent and at the commit", async () => {
 			await showDiffViewer({
-				diffKind: "commit",
-				sides: {
-					before: { type: "commit", oid: "aaa" },
-					after: { type: "commit", oid: "bbb" },
-				},
+				kind: "commit",
+				commitDetail: { ...nonMergeCommit, oid: "bbb", parent_oids: ["aaa"] },
 				file: logo,
 			});
 
@@ -37,14 +34,13 @@ describe(DiffViewer, () => {
 		});
 
 		it.each([
-			{ diffKind: "staged", before: "head", after: "index" },
-			{ diffKind: "unstaged", before: "index", after: "working-tree" },
+			{ kind: "staged", before: "head", after: "index" },
+			{ kind: "unstaged", before: "index", after: "working-tree" },
 		] as const)(
-			"shows a $diffKind image on the two sides it compares",
-			async ({ diffKind, before, after }) => {
+			"shows a $kind image on the two sides it compares",
+			async ({ kind, before, after }) => {
 				await showDiffViewer({
-					diffKind,
-					sides: sidesOf({ kind: diffKind, commit: null }),
+					kind,
 					file: logo,
 					refreshToken: 2,
 				});
@@ -58,7 +54,7 @@ describe(DiffViewer, () => {
 
 		it("shows an opened image once, as it is on disk, with its size", async () => {
 			await showDiffViewer({
-				diffKind: "current_file",
+				kind: "current_file",
 				file: { ...logo, status: null, old_size: null },
 			});
 

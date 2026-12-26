@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
-import { loadWith } from "../../__tests__/helpers/diff-load.js";
+import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { DiffReader } from "../../__tests__/helpers/diff-reader.js";
 import { fortyHunks, numberedHunk } from "../../__tests__/helpers/long-diff.js";
@@ -51,11 +51,8 @@ describe(DiffViewer, () => {
 				});
 				await reader.scrollTo(line3003InHunks);
 
-				await reader.given({
-					contentMode: "full",
-					stale: true,
-				});
-				await reader.given({ stale: false, file: wholeFile });
+				await reader.given({ contentMode: "full", mode: "hunk" });
+				await reader.given({ mode: "full", file: wholeFile });
 
 				expect(reader.top).toBe(line3003InFile);
 				expect(screen.getAllByText("line 3003")).not.toHaveLength(0);
@@ -84,8 +81,8 @@ describe(DiffViewer, () => {
 		const { viewport } = reader;
 		await reader.scrollTo(2_400);
 
-		await reader.given({ load: loadWith({ loading: true }) });
-		await reader.given({ load: loadWith({}), file: { ...hunks } });
+		await reader.given({ loading: true });
+		await reader.given({ loading: false, file: { ...hunks } });
 
 		expect(reader.viewport).toBe(viewport);
 		expect(reader.top).toBe(2_400);
@@ -94,18 +91,18 @@ describe(DiffViewer, () => {
 	describe("when another diff opens", () => {
 		it("opens the same file in another commit at its top", async () => {
 			const reader = await DiffReader.open({
-				diffKind: "commit",
-				subject: "aaaa",
+				kind: "commit",
+				commitDetail: { ...nonMergeCommit, oid: "aaaa" },
 				file: hunks,
 			});
 			await reader.scrollTo(line3003InHunks);
 
 			await reader.given({
-				subject: "bbbb",
-				stale: true,
+				commitDetail: { ...nonMergeCommit, oid: "bbbb" },
+				mode: "full",
 			});
 			await reader.given({
-				stale: false,
+				mode: "hunk",
 				preferences: preferencesWith({ layoutMode: "split" }),
 			});
 
@@ -115,13 +112,13 @@ describe(DiffViewer, () => {
 
 		it("opens at the line it is asked to open at", async () => {
 			const reader = await DiffReader.open({
-				diffKind: "commit",
-				subject: "aaaa",
+				kind: "commit",
+				commitDetail: { ...nonMergeCommit, oid: "aaaa" },
 				file: hunks,
 			});
 
 			await reader.given({
-				subject: "bbbb",
+				commitDetail: { ...nonMergeCommit, oid: "bbbb" },
 				openAt: {
 					...atTop(),
 					line: { path: hunks.path, oldLine: null, newLine: 3003 },
@@ -133,23 +130,15 @@ describe(DiffViewer, () => {
 		});
 
 		it("opens each file at its top, one already read included", async () => {
-			const alpha = {
-				subject: "alpha.txt",
-				selectedPath: "alpha.txt",
-				file: { ...hunks, path: "alpha.txt" },
-			};
-			const beta = {
-				subject: "beta.txt",
-				selectedPath: "beta.txt",
-				file: { ...hunks, path: "beta.txt" },
-			};
-			const reader = await DiffReader.open({ diffKind: "commit", ...beta });
+			const alpha = { ...hunks, path: "alpha.txt" };
+			const beta = { ...hunks, path: "beta.txt" };
+			const reader = await DiffReader.open({ kind: "commit", file: beta });
 			await reader.scrollTo(4_800);
 
-			await reader.given(alpha);
+			await reader.given({ file: alpha });
 			const alphaTop = reader.top;
 			await reader.scrollTo(2_400);
-			await reader.given(beta);
+			await reader.given({ file: beta });
 
 			expect([alphaTop, reader.top]).toEqual([0, 0]);
 		});

@@ -1,7 +1,6 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { changedFile, PATH } from "../../__tests__/helpers/changed-file.js";
-import { loadWith } from "../../__tests__/helpers/diff-load.js";
 import { nonMergeCommit } from "../../__tests__/helpers/diff-panel-files.js";
 import { preferencesWith } from "../../__tests__/helpers/diff-preferences.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
@@ -10,6 +9,7 @@ import { showDiffViewer } from "../../__tests__/helpers/diff-viewer.js";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { FileDiff } from "../../lib/command-replies.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import DiffViewer from "./DiffViewer.svelte";
 
 const unchangedReadme = changedFile([], "README.md");
@@ -47,7 +47,7 @@ describe(DiffViewer, () => {
 
 		it("says nothing about changes while the file loads", async () => {
 			await showDiffViewer({
-				load: loadWith({ loading: true }),
+				loading: true,
 				file: unchangedReadme,
 			});
 
@@ -96,9 +96,9 @@ describe(DiffViewer, () => {
 
 	describe("on a file the selected commit does not change", () => {
 		const outsideTheCommit = {
-			diffKind: "commit",
+			kind: "commit",
 			commitDetail: nonMergeCommit,
-			selectedPath: PATH,
+			path: pathKey(PATH),
 		} as const;
 
 		it("says the file has no diff over its threads", async () => {
@@ -130,7 +130,7 @@ describe(DiffViewer, () => {
 		it("says nothing about changes while the commit's files load", async () => {
 			await showDiffViewer({
 				...outsideTheCommit,
-				load: loadWith({ loading: true }),
+				loading: true,
 			});
 
 			expect(screen.queryByText("No changes to show")).toBeNull();

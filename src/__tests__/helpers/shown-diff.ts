@@ -2,7 +2,6 @@ import { setImmediate as settled } from "node:timers/promises";
 import { render } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { fileKey } from "../../lib/files/file-status.js";
 import { clockContext } from "./clock-context.js";
 import DiffPanel from "./controlled-diff-panel.svelte";
 import { nonMergeCommit, testDiff } from "./diff-panel-files.js";
@@ -16,7 +15,6 @@ export function diffProps(
 
 	return {
 		file,
-		path: file && fileKey(file),
 		repoPath: "/repo",
 		keysActive: true,
 		onclose: () => {},
