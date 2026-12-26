@@ -1,4 +1,4 @@
-use crate::sharing::state::Kind;
+use crate::sharing::kind::Kind;
 
 pub(in crate::sharing) fn unavailable<const N: usize>(reasons: [&str; N]) -> Kind {
     Kind::Unavailable {

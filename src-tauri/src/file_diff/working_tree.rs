@@ -2,7 +2,8 @@ use trunk_git::diff::{DiffRequestOptions, staged_diff, unstaged_view_diff};
 use trunk_git::error::TrunkError;
 
 use super::FileDiff;
-use super::delta::{DiffSource, diff_before_highlighting, diff_one_file};
+use super::delta::{diff_before_highlighting, diff_one_file};
+use super::side_content::DiffSource;
 use super::side_content::SideContent;
 
 /// # Errors

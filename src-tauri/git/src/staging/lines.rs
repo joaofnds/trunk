@@ -1,12 +1,11 @@
 mod index_edit;
 mod outcome;
-mod selected;
 
 pub use outcome::LineActionOutcome;
-pub(super) use selected::SelectedLines;
 
 use git2::{Diff, DiffFile, Patch, Repository};
 
+use super::selected_lines::{LineSelection, SelectedLines, stale_hunk};
 use super::{discard, user_converted};
 use crate::diff::{
     DiffRequestOptions, Hunk, file_indices, hunks_of, staged_diff, unstaged_view_diff,
@@ -16,13 +15,6 @@ use crate::file_mode;
 use crate::git_path::{display_git_path, git_path};
 use crate::write_gate;
 use index_edit::IndexEdit;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LineSelection<'a> {
-    WholeHunk,
-    /// Zero-based indices in the hunk, counting context and no-newline markers.
-    Lines(&'a [u32]),
-}
 
 /// # Errors
 ///
@@ -216,16 +208,6 @@ fn text_of(repo: &Repository, side: &DiffFile<'_>) -> Result<Vec<u8>, TrunkError
     }
 
     Ok(repo.find_blob(side.id())?.content().to_vec())
-}
-
-pub(super) fn stale_hunk(file_path: &[u8]) -> TrunkError {
-    TrunkError::new(
-        Code::StaleHunk,
-        format!(
-            "{} changed since its diff was shown",
-            display_git_path(file_path).text
-        ),
-    )
 }
 
 #[cfg(test)]

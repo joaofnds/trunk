@@ -14,7 +14,7 @@ use super::reverted_file::RevertedFile;
 use super::same_file::{open_regular, stable_during_diff};
 use crate::error::TrunkError;
 use crate::file_mode;
-use crate::staging::lines::stale_hunk;
+use crate::staging::selected_lines::stale_hunk;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ExecutableBit {

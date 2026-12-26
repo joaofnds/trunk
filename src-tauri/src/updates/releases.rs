@@ -6,7 +6,7 @@ use serde::Deserialize;
 use trunk_git::error::TrunkError;
 use trunk_update_release::stable_version;
 
-use super::{feed::untrusted, network};
+use super::network::{self, untrusted};
 
 type ReleaseFuture = Pin<Box<dyn Future<Output = Result<Vec<u8>, TrunkError>> + Send>>;
 

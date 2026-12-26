@@ -6,7 +6,7 @@ use crate::serve::last_exit;
 use crate::sharing::fixture::{
     Fake, Mac, PROGRAM, activity, blocked_by, home, hurried, on, patient, secret, sharable,
 };
-use crate::sharing::state::Kind;
+use crate::sharing::kind::Kind;
 use crate::sharing::system::Listener;
 
 #[tokio::test]

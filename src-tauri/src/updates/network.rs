@@ -9,8 +9,6 @@ use reqwest::{Client, Response, Url};
 use tokio::sync::Notify;
 use trunk_git::error::{Code, TrunkError};
 
-use super::feed::untrusted;
-
 #[derive(Clone, Default)]
 pub(super) struct Cancellation(Arc<CancellationState>);
 
@@ -308,6 +306,10 @@ fn interrupted(what: &str, error: &reqwest::Error) -> TrunkError {
     }
 
     undelivered(format!("{what}: {why}"))
+}
+
+pub(super) fn untrusted(message: &str) -> TrunkError {
+    TrunkError::new(Code::UpdateUntrusted, message)
 }
 
 fn undelivered(message: impl Into<String>) -> TrunkError {

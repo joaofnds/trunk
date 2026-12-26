@@ -2,7 +2,7 @@ use super::{DiscardBatch, EmptyParent};
 use crate::diff::hunks_of;
 use crate::error::Code;
 use crate::staging::LineSelection;
-use crate::staging::lines::SelectedLines;
+use crate::staging::selected_lines::SelectedLines;
 use crate::test_repo::{commit_files, fixture};
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};

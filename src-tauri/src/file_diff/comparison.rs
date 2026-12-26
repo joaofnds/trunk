@@ -5,7 +5,8 @@ use trunk_git::error::TrunkError;
 use trunk_git::status::{ChangedFile, changed_files};
 
 use super::FileDiff;
-use super::delta::{DiffSource, diff_one_file};
+use super::delta::diff_one_file;
+use super::side_content::DiffSource;
 use trunk_git::diff_stat::DiffStat;
 
 #[derive(Debug, Clone, Copy)]

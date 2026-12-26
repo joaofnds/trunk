@@ -1,6 +1,7 @@
 pub(crate) mod agent;
 mod folders;
 mod host;
+mod kind;
 mod login_items;
 mod look;
 mod mac;

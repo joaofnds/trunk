@@ -2,7 +2,8 @@ use trunk_git::error::{Code, TrunkError};
 
 use super::agent::TARGET;
 use super::host::{Host, Places};
-use super::state::{Kind, ONLY_ON_MACOS, State, read};
+use super::kind::{Kind, ONLY_ON_MACOS};
+use super::state::{State, read};
 use super::stopping::{stop_job, unmap};
 use super::system::{Listener, System};
 use super::waits::{Clock, Wait, until};

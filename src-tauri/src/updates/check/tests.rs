@@ -228,7 +228,7 @@ mod when_the_feed_cannot_serve_a_copy_that_installs_updates {
     fn it_hears_of_the_release_and_installs_it_by_hand() {
         let app = copy_without_an_offer();
 
-        let status = check_after(&app, feed::untrusted("no feed for this target")).unwrap();
+        let status = check_after(&app, network::untrusted("no feed for this target")).unwrap();
 
         assert_eq!(status.phase, Phase::Available);
         assert_eq!(status.version.as_deref(), Some("999.0.0"));

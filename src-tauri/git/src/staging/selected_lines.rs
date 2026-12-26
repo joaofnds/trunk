@@ -1,23 +1,31 @@
 use std::collections::HashSet;
 use std::ops::Range;
 
-use super::LineSelection;
 use crate::changed_run::ReportedLines;
 use crate::diff::{Hunk, Origin};
+use crate::error::{Code, TrunkError};
+use crate::git_path::display_git_path;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LineSelection<'a> {
+    WholeHunk,
+    /// Zero-based indices in the hunk, counting context and no-newline markers.
+    Lines(&'a [u32]),
+}
 
 /// The changed lines the user chose from one hunk.
 ///
 /// They are laid over the text of a side of the file, and the lines left alone come from
 /// that text. The hunk cannot supply them, since with whitespace ignored it spells a
 /// line both sides hold the way the new side does.
-pub(in crate::staging) struct SelectedLines {
+pub(super) struct SelectedLines {
     hunk: Hunk,
     chosen: HashSet<u32>,
 }
 
 impl SelectedLines {
     /// `None` when the selection holds no changed line.
-    pub(in crate::staging) fn of(hunk: Hunk, selection: LineSelection<'_>) -> Option<Self> {
+    pub(super) fn of(hunk: Hunk, selection: LineSelection<'_>) -> Option<Self> {
         let changed: HashSet<_> = hunk.changed_lines().into_iter().collect();
         let chosen = match selection {
             LineSelection::WholeHunk => changed,
@@ -32,7 +40,7 @@ impl SelectedLines {
     }
 
     #[must_use]
-    pub(in crate::staging) fn are_the_whole_hunk(&self) -> bool {
+    pub(super) fn are_the_whole_hunk(&self) -> bool {
         self.chosen.len() == self.hunk.changed_lines().len()
     }
 
@@ -53,7 +61,7 @@ impl SelectedLines {
 
     /// The new side's text with the chosen lines back as the old side has them.
     #[must_use]
-    pub(in crate::staging) fn reverted_in(&self, new: &[u8]) -> Vec<u8> {
+    pub(super) fn reverted_in(&self, new: &[u8]) -> Vec<u8> {
         let held = ReportedLines {
             start: self.hunk.new_start,
             count: self.hunk.new_lines,
@@ -152,6 +160,16 @@ fn last_newline(text: &[u8]) -> Option<&'static [u8]> {
     } else {
         b"\n"
     })
+}
+
+pub(super) fn stale_hunk(file_path: &[u8]) -> TrunkError {
+    TrunkError::new(
+        Code::StaleHunk,
+        format!(
+            "{} changed since its diff was shown",
+            display_git_path(file_path).text
+        ),
+    )
 }
 
 #[cfg(test)]

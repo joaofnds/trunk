@@ -1,4 +1,3 @@
-use super::drafts::Draft;
 use super::stored_commit::StoredCommit;
 use crate::anchor::{Anchor, FileLines, Side, Source};
 use crate::comment_lines::CommentLines;
@@ -42,17 +41,6 @@ impl<'a> Columns<'a> {
         }
     }
 
-    /// No commit is written as an empty id, because an older Trunk open on the same store
-    /// refuses to read a null one.
-    pub(super) fn of_draft(draft: &'a Draft) -> Self {
-        let commit_oid = draft.commit_oid.map(|oid| oid.to_string());
-
-        Self {
-            commit_oid: Some(commit_oid.unwrap_or_default()),
-            ..Self::of_lines(&draft.lines)
-        }
-    }
-
     fn of_anchor(anchor: &'a Anchor) -> Self {
         Self {
             commit_oid: Some(anchor.commit_oid.to_string()),
@@ -60,7 +48,7 @@ impl<'a> Columns<'a> {
         }
     }
 
-    fn of_lines(lines: &'a FileLines) -> Self {
+    pub(super) fn of_lines(lines: &'a FileLines) -> Self {
         Self {
             file_path: Some(&lines.file_path),
             source: Some(&lines.source),

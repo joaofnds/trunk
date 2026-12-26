@@ -17,7 +17,7 @@ use super::same_file::{raw_blob, stable_during_diff};
 use crate::error::TrunkError;
 use crate::file_mode;
 use crate::git_path::git_path;
-use crate::staging::lines::stale_hunk;
+use crate::staging::selected_lines::stale_hunk;
 
 pub(in crate::staging) struct Entry<'a> {
     pub(super) parent: Dir,

@@ -6,7 +6,7 @@ use trunk_git::object_id::ObjectId;
 use trunk_git::status::Change;
 
 use super::highlighting::enrich_file_diff;
-use super::side_content::{SideContent, highlighting_sources};
+use super::side_content::{DiffSource, SideContent, highlighting_sources};
 use super::{DiffHunk, DiffLine, FileDiff};
 use crate::word_spans::LinePairing;
 use trunk_git::shown_hunk::hunk_fingerprint;
@@ -46,13 +46,6 @@ fn side_size(file: &git2::DiffFile<'_>, repo: &git2::Repository) -> Option<u64> 
 
 fn side_id(file: &git2::DiffFile<'_>) -> Option<ObjectId> {
     (file.exists() && !file.id().is_zero()).then(|| file.id().into())
-}
-
-#[derive(Clone, Copy)]
-pub(super) enum DiffSource {
-    Unstaged,
-    Staged,
-    Commit,
 }
 
 /// libgit2's `pathspec` drops a rename's old path before `paired_diff` sees it, so this

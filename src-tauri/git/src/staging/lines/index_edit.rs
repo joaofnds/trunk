@@ -3,12 +3,12 @@ use std::path::Path;
 
 use git2::{DiffFile, Index, IndexEntry, Oid, Repository};
 
-use super::stale_hunk;
 use crate::error::TrunkError;
 use crate::git_path::git_path;
 use crate::index_change::change_index_in_turn;
 use crate::index_entry::index_entry;
 use crate::staging::paths::{add_beside, ensure_no_conflicts};
+use crate::staging::selected_lines::stale_hunk;
 
 /// The staged side of a change, moved towards the other side.
 pub(super) struct IndexEdit<'p> {

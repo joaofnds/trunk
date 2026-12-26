@@ -7,7 +7,7 @@ use crate::error::Code;
 use crate::error::TrunkError;
 use crate::index_entry::index_entry;
 use crate::repository::writing_in_memory;
-use crate::staging::lines::{SelectedLines, stale_hunk};
+use crate::staging::selected_lines::{SelectedLines, stale_hunk};
 
 /// A file with the chosen lines taken back, as git would store it.
 ///

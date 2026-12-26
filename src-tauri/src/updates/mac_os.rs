@@ -2,7 +2,7 @@ use objc2_foundation::NSProcessInfo;
 use tauri_plugin_updater::Update;
 use trunk_git::error::{Code, TrunkError};
 
-use super::feed::untrusted;
+use super::network::untrusted;
 
 pub(super) type Version = [u64; 3];
 

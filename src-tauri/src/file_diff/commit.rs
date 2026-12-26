@@ -5,7 +5,8 @@ use trunk_git::status::{ChangedFile, changed_files};
 
 use super::FileDiff;
 use super::current_file::build_current_file_diff;
-use super::delta::{DiffSource, diff_one_file};
+use super::delta::diff_one_file;
+use super::side_content::DiffSource;
 
 /// # Errors
 ///

@@ -1,8 +1,14 @@
 use trunk_git::diff::Hunk;
 use trunk_git::working_tree_file;
 
-use super::delta::DiffSource;
 use crate::syntax;
+
+#[derive(Clone, Copy)]
+pub(super) enum DiffSource {
+    Unstaged,
+    Staged,
+    Commit,
+}
 
 pub(super) fn highlighting_sources(
     repo: &git2::Repository,

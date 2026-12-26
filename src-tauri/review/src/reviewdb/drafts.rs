@@ -43,7 +43,7 @@ pub fn autosave(
 }
 
 fn save(conn: &Connection, repo_path: &Path, draft: &Draft, now: i64) -> Result<(), TrunkError> {
-    let cols = Columns::of_draft(draft);
+    let cols = columns_of(draft);
 
     conn.run(
         &format!(
@@ -78,6 +78,17 @@ fn save(conn: &Connection, repo_path: &Path, draft: &Draft, now: i64) -> Result<
     )?;
 
     Ok(())
+}
+
+/// No commit is written as an empty id, because an older Trunk open on the same store
+/// refuses to read a null one.
+fn columns_of(draft: &Draft) -> Columns<'_> {
+    let commit_oid = draft.commit_oid.map(|oid| oid.to_string());
+
+    Columns {
+        commit_oid: Some(commit_oid.unwrap_or_default()),
+        ..Columns::of_lines(&draft.lines)
+    }
 }
 
 /// # Errors

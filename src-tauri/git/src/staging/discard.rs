@@ -22,7 +22,7 @@ use std::path::Path;
 use cap_std::fs::Dir;
 use git2::{Patch, Repository};
 
-use super::lines::{SelectedLines, stale_hunk};
+use super::selected_lines::{SelectedLines, stale_hunk};
 use crate::error::{Code, TrunkError};
 use destination::Destination;
 use reverted_file::RevertedFile;

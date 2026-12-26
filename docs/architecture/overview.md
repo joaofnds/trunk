@@ -27,7 +27,8 @@ Dependencies go one way, down this table. Only `trunk` depends on Tauri.
 
 These are the folders of `src-tauri/src/`. A module that is one file beside its tests is not
 listed. Modules import each other one way, and `src-tauri/tests/suite/module_layering.rs` fails
-when an import closes a ring, in this crate or in another.
+when an import closes a ring, among a crate's modules or among those of one folder, in this
+crate or in another.
 
 | Folder | What it owns |
 |--------|--------------|

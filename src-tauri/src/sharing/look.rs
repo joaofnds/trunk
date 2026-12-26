@@ -5,7 +5,7 @@ use trunk_git::error::{Code, TrunkError};
 
 use super::agent::{self, TARGET};
 use super::host::Places;
-use super::state::Kind;
+use super::kind::Kind;
 use super::system::{Listener, System};
 use crate::off_the_runtime::off_the_runtime;
 use crate::serve::SERVE_PORT;

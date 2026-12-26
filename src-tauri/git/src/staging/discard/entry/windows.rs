@@ -16,7 +16,7 @@ use crate::error::TrunkError;
 use crate::staging::discard::directories::open_parent;
 use crate::staging::discard::failed;
 use crate::staging::discard::same_file::{hash_file, raw_blob, same_file};
-use crate::staging::lines::stale_hunk;
+use crate::staging::selected_lines::stale_hunk;
 
 impl Entry<'_> {
     pub(super) fn remove(self, repo: &Repository, blob: [u8; 32]) -> Result<(), TrunkError> {

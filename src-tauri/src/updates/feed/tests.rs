@@ -1,5 +1,6 @@
 use super::*;
 use crate::updates::fixture::{PACKAGE, released_feed, updating_app};
+use trunk_git::error::Code;
 
 fn offer(target: Target, feed: &Value) -> Result<Option<Update>, TrunkError> {
     let app = updating_app();
