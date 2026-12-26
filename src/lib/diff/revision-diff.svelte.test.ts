@@ -12,6 +12,7 @@ const head = {
 	repository: () => "/repo",
 	source: () => "head",
 	files: () => [],
+	options: () => hunk,
 };
 const slot = { source: "head", path: pathKey("app.ts") };
 
@@ -24,7 +25,7 @@ describe(RevisionDiff, () => {
 			read: () => new Promise(() => {}),
 		});
 
-		void diff.reload(slot.path, hunk);
+		void diff.reload(slot.path);
 
 		expect({ file: diff.file, listed: diff.listed }).toEqual({
 			file: null,
@@ -50,10 +51,11 @@ describe(RevisionDiff, () => {
 		const diff = new RevisionDiff({
 			...head,
 			files: () => [listedFile(slot.path)],
+			options: () => full,
 			read: async () => null,
 		});
 
-		await diff.reload(slot.path, full);
+		await diff.reload(slot.path);
 
 		expect({ file: diff.file, mode: diff.mode }).toEqual({
 			file: null,
@@ -75,7 +77,7 @@ describe(RevisionDiff, () => {
 		});
 		diff.show(slot, { diff: file, options: hunk });
 
-		const comment = await diff.fullFile(slot.path, hunk);
+		const comment = await diff.fullFile(slot.path);
 
 		expect(comment).toEqual(content);
 		expect(diff.file).toEqual(file);
@@ -87,11 +89,17 @@ describe(RevisionDiff, () => {
 		const first = Promise.withResolvers<FileDiff | null>();
 		const current = { ...changedFile([], "app.ts"), new_size: 42 };
 		let reply = first.promise;
-		const diff = new RevisionDiff({ ...head, read: () => reply });
-		const older = diff.reload(pathKey("app.ts"), hunk);
+		let options = hunk;
+		const diff = new RevisionDiff({
+			...head,
+			options: () => options,
+			read: () => reply,
+		});
+		const older = diff.reload(pathKey("app.ts"));
 
 		reply = Promise.resolve(current);
-		await diff.reload(pathKey("app.ts"), full);
+		options = full;
+		await diff.reload(pathKey("app.ts"));
 		first.resolve(changedFile([], "app.ts"));
 		await older;
 
@@ -109,10 +117,10 @@ describe(RevisionDiff, () => {
 			read: () => reply,
 			onError: (error) => errors.push(error),
 		});
-		const stale = diff.reload(pathKey("app.ts"), hunk);
+		const stale = diff.reload(pathKey("app.ts"));
 		diff.close();
 		reply = latest.promise;
-		const reopened = diff.reload(pathKey("app.ts"), hunk);
+		const reopened = diff.reload(pathKey("app.ts"));
 
 		first.reject(new Error("first read failed"));
 		await stale;
@@ -132,7 +140,7 @@ describe(RevisionDiff, () => {
 			source: () => oid,
 			read: () => reply.promise,
 		});
-		const first = diff.reload(pathKey("app.ts"), hunk);
+		const first = diff.reload(pathKey("app.ts"));
 
 		oid = "second";
 		reply.reject(new Error("first failed"));
@@ -145,7 +153,7 @@ describe(RevisionDiff, () => {
 		const fullFile = Promise.withResolvers<FileDiff | null>();
 		const diff = new RevisionDiff({ ...head, read: () => fullFile.promise });
 		diff.show(slot, { diff: changedFile([], slot.path), options: hunk });
-		const comment = diff.fullFile(slot.path, hunk);
+		const comment = diff.fullFile(slot.path);
 
 		diff.close();
 		fullFile.resolve(changedFile([], slot.path));
@@ -158,9 +166,9 @@ describe(RevisionDiff, () => {
 		const file = changedFile([], slot.path);
 		const diff = new RevisionDiff({ ...head, read: () => pending.promise });
 		diff.show(slot, { diff: file, options: hunk });
-		const other = diff.reload(pathKey("readme.md"), hunk);
+		const other = diff.reload(pathKey("readme.md"));
 
-		diff.reuse(slot.path, hunk);
+		diff.reuse(slot.path);
 		pending.reject(new Error("readme failed"));
 		await other;
 

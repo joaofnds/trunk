@@ -53,6 +53,7 @@ export class RebasePreview {
 			repository: view.repository,
 			source: () => this.details.detail?.oid ?? null,
 			files: () => this.details.files,
+			options: view.options,
 			read: readCommitFile,
 			onError: (error) => reportErrorToast(error, "Failed to load diff"),
 		});
@@ -155,7 +156,7 @@ export class RebasePreview {
 
 			this.details.show(commit);
 			this.#detailDismissed = false;
-			void this.diff.reconcile(this.view.options());
+			void this.diff.reconcile();
 		} catch (error) {
 			if (!isCurrent()) return;
 

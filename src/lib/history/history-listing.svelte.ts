@@ -1,6 +1,6 @@
 import type { LineSpan } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
-import type { ReadStatus } from "../read-status.js";
+import { failedWith, LOADING, READY, type ReadStatus } from "../read-status.js";
 import type {
 	FileChange,
 	FileHistories,
@@ -14,7 +14,6 @@ export interface ListedHistory {
 	readonly status: ReadStatus;
 }
 
-const LOADING: ReadStatus = { status: "loading" };
 const NO_CHANGES: readonly FileChange[] = [];
 
 /** The backend lists a commit's file from HEAD only when it is within this
@@ -118,13 +117,13 @@ export class HistoryListing {
 				scope,
 				changes: [...changes, ...page.changes],
 				more: page.more,
-				status: { status: "ready" },
+				status: READY,
 			};
 		} catch (e) {
 			if (this.#listed !== reading) return;
 
 			const message = errorMessage(e, "Could not read the file's history");
-			this.#listed = { ...listed, status: { status: "failed", message } };
+			this.#listed = { ...listed, status: failedWith(message) };
 		}
 	}
 }

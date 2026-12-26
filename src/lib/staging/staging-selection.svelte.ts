@@ -21,7 +21,7 @@ interface OpenStagingFile {
 	readonly selected: StagingFile | null;
 	select(file: StagingFile): void;
 	open(file: StagingFile): Promise<void>;
-	reload(): Promise<void>;
+	reread(): Promise<void>;
 	close(): void;
 }
 
@@ -65,7 +65,7 @@ export class StagingSelection {
 		}
 
 		diff.select(moved);
-		void diff.reload();
+		void diff.reread();
 	}
 
 	async open(path: FileKey, kind: StagingSection) {
@@ -152,7 +152,7 @@ export class StagingSelection {
 			diff.selected.kind !== "conflicted"
 		) {
 			this.view.onreload();
-			reload = diff.reload();
+			reload = diff.reread();
 		}
 
 		await Promise.all([reload, tree.refresh()]);

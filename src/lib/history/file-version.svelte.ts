@@ -4,7 +4,13 @@ import { errorMessage } from "../error-report.js";
 import { type ContentMode, modeFor } from "../files/diff-modes.js";
 import { gitPathArgument } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
-import { failureOf, type ReadStatus } from "../read-status.js";
+import {
+	failedWith,
+	failureOf,
+	LOADING,
+	READY,
+	type ReadStatus,
+} from "../read-status.js";
 import type { FileAtCommit } from "./file-history.js";
 
 export interface VersionContent {
@@ -88,7 +94,7 @@ export class VersionRead {
 	}
 
 	async read(file: FileAtCommit, options: DiffRequestOptions): Promise<void> {
-		const asked: AskedVersion = { file, options, read: { status: "loading" } };
+		const asked: AskedVersion = { file, options, read: LOADING };
 		this.#asked = asked;
 
 		try {
@@ -96,7 +102,7 @@ export class VersionRead {
 			if (this.#asked !== asked) return;
 
 			this.#shown = { file, content, mode: modeFor(options) };
-			this.#asked = { ...asked, read: { status: "ready" } };
+			this.#asked = { ...asked, read: READY };
 		} catch (e) {
 			if (this.#asked !== asked) return;
 
@@ -104,7 +110,7 @@ export class VersionRead {
 				e,
 				"Could not read this version of the file",
 			);
-			this.#asked = { ...asked, read: { status: "failed", message } };
+			this.#asked = { ...asked, read: failedWith(message) };
 		}
 	}
 

@@ -165,7 +165,7 @@ export class RepoWorkspace {
 			versions: new GitFileVersions(view.repoPath),
 		});
 		this.commit = this.#commitSelection(loadDetailPanel);
-		this.comparison = new Comparison(this.#repository, this.diffOptions);
+		this.comparison = new Comparison(this.#repository, this.#diffOptions);
 		this.navigation = this.#commitNavigation();
 		this.staging = this.#stagingSelection();
 		this.files = this.#fileOpening();
@@ -205,7 +205,7 @@ export class RepoWorkspace {
 		this.view.treeView.choose(!this.treeView);
 	};
 
-	readonly diffOptions = (): DiffRequestOptions =>
+	readonly #diffOptions = (): DiffRequestOptions =>
 		this.view.diffPreferences.requestOptions(this.view.contentMode);
 
 	takesComments(diff: { compare: boolean; reviewMode: boolean }): boolean {
@@ -366,7 +366,7 @@ export class RepoWorkspace {
 		return new OpenWorkingFiles({
 			scheduler: this.#scheduler,
 			repository: this.#repository,
-			options: this.diffOptions,
+			options: this.#diffOptions,
 		});
 	}
 
@@ -395,7 +395,6 @@ export class RepoWorkspace {
 			commit: this.commit,
 			workingFiles: this.#workingFiles,
 			contentMode: () => this.view.contentMode,
-			options: this.diffOptions,
 		});
 	}
 
@@ -489,7 +488,7 @@ export class RepoWorkspace {
 		return new CommitSelection({
 			scheduler: this.#scheduler,
 			repository: this.#repository,
-			options: this.diffOptions,
+			options: this.#diffOptions,
 			treeView: () => this.treeView,
 			loadDetailPanel,
 			onland: () => this.#workingFiles.staging.close(),
@@ -506,7 +505,6 @@ export class RepoWorkspace {
 			comparison: this.comparison,
 			pages: this.graphPages,
 			repository: this.#repository,
-			options: this.diffOptions,
 			graph: () => this.graph,
 			onselect: () => {
 				if (this.review.open) this.review.session.showDiff();
@@ -546,7 +544,7 @@ export class RepoWorkspace {
 	#rebasePreview(): RebasePreview {
 		return new RebasePreview({
 			repository: this.#repository,
-			options: this.diffOptions,
+			options: this.#diffOptions,
 			onopen: () => this.history.close(),
 			onrewritten: () => {
 				this.#workingFiles.staging.close();
@@ -606,14 +604,14 @@ export class RepoWorkspace {
 	}
 
 	#followDiffOptions(): void {
-		let read = untrack(this.diffOptions);
+		let read = untrack(this.#diffOptions);
 		$effect(() => {
-			const options = this.diffOptions();
+			const options = this.#diffOptions();
 			if (sameData(options, read)) return;
 
 			read = options;
-			this.diffs.reloadAll(options);
-			void this.rebase.diff.reread(options);
+			this.diffs.rereadAll();
+			void this.rebase.diff.reread();
 		});
 	}
 

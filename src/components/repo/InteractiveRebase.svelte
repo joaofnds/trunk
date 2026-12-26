@@ -31,13 +31,13 @@ const {
 	onready,
 }: Props = $props();
 
-const { diffOptions, rebase, review } = $derived(workspace);
+const { rebase, review } = $derived(workspace);
 const { details, diff } = $derived(rebase);
 const file = $derived(diff.path);
 const load = loadOf({
 	read: () => diff,
 	contentMode: () => diffContext.contentMode,
-	retry: () => void diff.reread(diffOptions()),
+	retry: () => void diff.reread(),
 });
 let plan = $state<Searchable | null>(null);
 let diffPanel = $state<Searchable | null>(null);
@@ -105,8 +105,7 @@ export function findTarget(): Searchable | null {
 							})}
 							viewComments={workspace.rebaseComments}
 							{load}
-							onloadfullfile={(path) =>
-								diff.fullFile(pathKey(path), diffOptions())}
+							onloadfullfile={(path) => diff.fullFile(pathKey(path))}
 							onclose={() => diff.close()}
 						/>
 					{/snippet}
@@ -143,7 +142,7 @@ export function findTarget(): Searchable | null {
 						stat={details.stat}
 						files={details.files}
 						selectedFile={file}
-						onfileselect={(path) => void diff.open(path, diffOptions())}
+						onfileselect={(path) => void diff.open(path)}
 						onclose={() => rebase.dismissDetail()}
 					/>
 				{/snippet}

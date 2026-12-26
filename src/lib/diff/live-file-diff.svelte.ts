@@ -9,10 +9,21 @@ import { sameData } from "../same-data.js";
 import type { Scheduler } from "../scheduler.js";
 import { fileFromCurrentRead } from "./revision-diff.svelte.js";
 
-type ReadCause = "opened" | "reloaded" | "repository changed";
+type ReadCause = "opened" | "reread" | "repository changed";
 
 interface LiveFile {
 	readonly path: FileKey;
+}
+
+interface ReadLines {
+	readonly file: FileDiff | null;
+	readonly mode: ContentMode;
+}
+
+interface OpenLiveFile<File extends LiveFile> {
+	readonly selected: File;
+	readonly lines: ReadLines | null;
+	readonly error: string | null;
 }
 
 interface LiveFileRead<File extends LiveFile> {
@@ -39,49 +50,27 @@ interface LiveFileView<File extends LiveFile> {
 /** Every read goes through one coalesced owner, so a burst of changes puts
  *  no two reads of the same file in flight. */
 export class LiveFileDiff<File extends LiveFile> {
-	#selected = $state.raw<File | null>(null);
-	#file = $state.raw<FileDiff | null>(null);
-	#loading = $state(false);
-	#error = $state<string | null>(null);
-	#mode = $state<ContentMode | null>(null);
+	#open = $state.raw<OpenLiveFile<File> | null>(null);
+	#pending = $state.raw<LiveFileRead<File> | null>(null);
 	// Each selection and each read the user asked for advances it, so a read in flight
 	// when they leave the file is dropped, even once they return to it.
 	#generation = 0;
-	#pending: LiveFileRead<File> | null = null;
 	readonly #reading: CoalescedTask;
+	readonly selected = $derived(this.#open?.selected ?? null);
+	readonly file = $derived(this.#open?.lines?.file ?? null);
+	readonly mode = $derived(this.#open?.lines?.mode ?? null);
+	readonly error = $derived(this.#open?.error ?? null);
+	readonly loading = $derived(this.#pending !== null);
 
 	constructor(private readonly view: LiveFileView<File>) {
 		this.#reading = new CoalescedTask(view.scheduler, () => this.#read());
 	}
 
-	get selected() {
-		return this.#selected;
-	}
-
-	get file() {
-		return this.#file;
-	}
-
-	get loading() {
-		return this.#loading;
-	}
-
-	get error() {
-		return this.#error;
-	}
-
-	get mode() {
-		return this.#mode;
-	}
-
 	select(file: File | null) {
 		this.#generation += 1;
 		this.#pending = null;
-		this.#selected = file;
-		this.#file = null;
-		this.#loading = false;
-		this.#error = null;
-		this.#mode = null;
+		this.#open =
+			file === null ? null : { selected: file, lines: null, error: null };
 	}
 
 	close() {
@@ -91,30 +80,29 @@ export class LiveFileDiff<File extends LiveFile> {
 	async open(file: File) {
 		this.select(file);
 
-		await this.#readNow("opened", this.view.options());
+		await this.#readNow("opened");
 	}
 
-	async reload(options = this.view.options()) {
-		await this.#readNow("reloaded", options);
+	async reread() {
+		await this.#readNow("reread");
 	}
 
 	readAfterChange(): CoalescedTask | null {
-		return this.#prepare("repository changed", this.view.options())
-			? this.#reading
-			: null;
+		return this.#prepare("repository changed") ? this.#reading : null;
 	}
 
-	async fullFile(options: DiffRequestOptions): Promise<FileDiff | null> {
-		const file = this.#selected;
+	async fullFile(path: FileKey): Promise<FileDiff | null> {
+		const file = this.selected;
 		const repository = this.view.repository();
-		if (file === null || !this.view.reads(file) || repository === null) {
+		if (file?.path !== path || !this.view.reads(file) || repository === null) {
 			return null;
 		}
 
 		const generation = this.#generation;
+		const options = { ...this.view.options(), showFullFile: true };
 
 		return fileFromCurrentRead(
-			this.view.read(repository, file, { ...options, showFullFile: true }),
+			this.view.read(repository, file, options),
 			() =>
 				generation === this.#generation &&
 				repository === this.view.repository(),
@@ -126,20 +114,24 @@ export class LiveFileDiff<File extends LiveFile> {
 		this.#reading.dispose();
 	}
 
-	async #readNow(cause: ReadCause, options: DiffRequestOptions) {
-		if (this.#prepare(cause, options)) await this.#reading.run();
+	async #readNow(cause: ReadCause) {
+		if (this.#prepare(cause)) await this.#reading.run();
 	}
 
-	#prepare(cause: ReadCause, options: DiffRequestOptions): boolean {
-		const file = this.#selected;
-		if (file === null || !this.view.reads(file)) return false;
+	#prepare(cause: ReadCause): boolean {
+		const open = this.#open;
+		if (open === null || !this.view.reads(open.selected)) return false;
 
 		if (cause !== "repository changed") {
 			this.#generation += 1;
-			this.#error = null;
+			this.#open = { ...open, error: null };
 		}
-		this.#pending = { file, options, cause, generation: this.#generation };
-		this.#loading = true;
+		this.#pending = {
+			file: open.selected,
+			options: this.view.options(),
+			cause,
+			generation: this.#generation,
+		};
 
 		return true;
 	}
@@ -155,21 +147,27 @@ export class LiveFileDiff<File extends LiveFile> {
 
 		try {
 			const file = await this.view.read(repository, read.file, read.options);
-			if (isCurrent()) this.#show(file, read.options);
+			if (isCurrent()) this.#show(file, read);
 		} catch (error) {
 			if (isCurrent()) this.#fail(error, read);
 		} finally {
-			if (isCurrent()) this.#loading = false;
+			if (this.#pending === read) this.#pending = null;
 		}
 	}
 
-	#show(file: FileDiff | null, options: DiffRequestOptions) {
+	#show(
+		read: FileDiff | null,
+		{ file: selected, options }: LiveFileRead<File>,
+	) {
 		// A fresh object, even of identical data, resets the pane's selection and
 		// folds. Every index write reads the open file again, so only a real change
 		// may replace it.
-		if (!sameData(this.#file, file)) this.#file = file;
-		this.#mode = modeFor(options);
-		this.#error = null;
+		const file = sameData(this.file, read) ? this.file : read;
+		this.#open = {
+			selected,
+			lines: { file, mode: modeFor(options) },
+			error: null,
+		};
 	}
 
 	#fail(error: unknown, { cause, file }: LiveFileRead<File>) {
@@ -178,7 +176,11 @@ export class LiveFileDiff<File extends LiveFile> {
 		if (cause === "opened") {
 			reportErrorToast(error, this.view.couldNotOpen(file));
 		}
-		if (!this.view.keepsLinesOnFailure) this.#file = null;
-		this.#error = errorMessage(error, "Failed to load diff");
+		const kept = this.view.keepsLinesOnFailure ? this.#open?.lines : null;
+		this.#open = {
+			selected: file,
+			lines: kept ?? null,
+			error: errorMessage(error, "Failed to load diff"),
+		};
 	}
 }

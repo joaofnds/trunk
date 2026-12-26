@@ -53,8 +53,7 @@ until slow whole-file opens come up in ordinary work.
 
 `RevisionDiff.reuse` in `src/lib/diff/revision-diff.svelte.ts` keeps the diffs already read for
 the commit on show, so going back to a file took 5.5 ms against 27 ms for a new one. The view
-takes its mode, hunks or whole file, from the diff it holds (`loadedModeFor` in
-`src/lib/diff/loaded-diffs.ts`). When the mode came from the last read instead, a file's hunks
+takes its mode, hunks or whole file, from the diff it holds (`RevisionDiff.mode`). When the mode came from the last read instead, a file's hunks
 showed under the whole-file controls.
 
 ## Everyday actions are quick enough to leave alone

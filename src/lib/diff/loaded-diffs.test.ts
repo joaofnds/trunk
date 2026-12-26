@@ -4,7 +4,6 @@ import { pathKey } from "../files/file-status.js";
 import {
 	type LoadedDiff,
 	loadedDiffFor,
-	loadedModeFor,
 	noLoadedDiffs,
 	withLoadedDiff,
 } from "./loaded-diffs.js";
@@ -77,28 +76,5 @@ describe("withLoadedDiff", () => {
 		expect(
 			loadedDiffFor(loaded, { source: "c1", path: pathKey("a.ts") }),
 		).toBeUndefined();
-	});
-});
-
-describe("loadedModeFor", () => {
-	it("names the mode the loaded diff was read in", () => {
-		const loaded = withLoadedDiff(
-			noLoadedDiffs<string>(),
-			{ source: "c1", path: pathKey("a.ts") },
-			loadedFor("a.ts", true),
-		);
-
-		expect(loadedModeFor(loaded, { source: "c1", path: pathKey("a.ts") })).toBe(
-			"full",
-		);
-	});
-
-	it("is null while nothing is loaded at the slot", () => {
-		expect(
-			loadedModeFor(noLoadedDiffs<string>(), {
-				source: "c1",
-				path: pathKey("a.ts"),
-			}),
-		).toBeNull();
 	});
 });

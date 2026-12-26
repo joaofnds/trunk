@@ -81,6 +81,7 @@ export class Comparison {
 			repository,
 			source: () => this.details.pair,
 			files: () => this.details.files,
+			options,
 			read: readFile,
 		});
 	}
@@ -112,7 +113,7 @@ export class Comparison {
 
 		this.#pending = null;
 		this.details.show(loaded);
-		await this.diff.reconcile(this.options());
+		await this.diff.reconcile();
 	}
 
 	async swap(selectedOid: string | null) {
@@ -154,7 +155,7 @@ export class Comparison {
 			? path
 			: reversedPath(loaded.files, this.diff.path);
 		if (selected === null) this.diff.close();
-		else await this.diff.reload(selected, this.options());
+		else await this.diff.reload(selected);
 	}
 
 	#begin(request: ComparisonRequest): ComparisonRead | null {

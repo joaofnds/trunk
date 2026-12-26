@@ -1,6 +1,5 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
-import { type ContentMode, modeFor } from "../files/diff-modes.js";
 import type { FileKey } from "../files/file-status.js";
 
 export interface LoadedDiff {
@@ -40,13 +39,4 @@ export function loadedDiffFor<Source>(
 	return loaded.source === slot.source
 		? loaded.byPath.get(slot.path)
 		: undefined;
-}
-
-export function loadedModeFor<Source>(
-	loaded: LoadedDiffs<Source>,
-	slot: DiffSlot<Source>,
-): ContentMode | null {
-	const diff = loadedDiffFor(loaded, slot);
-
-	return diff ? modeFor(diff.options) : null;
 }

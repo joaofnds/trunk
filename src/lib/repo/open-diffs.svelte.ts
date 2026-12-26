@@ -1,4 +1,3 @@
-import type { DiffRequestOptions } from "../command-arguments.js";
 import type {
 	FileDiff,
 	FileStatus,
@@ -35,7 +34,6 @@ interface OpenDiffsView {
 	readonly commit: CommitSelection;
 	readonly workingFiles: OpenWorkingFiles;
 	readonly contentMode: () => ContentMode;
-	readonly options: () => DiffRequestOptions;
 }
 
 export class OpenDiffs implements DiffLoad {
@@ -166,17 +164,8 @@ export class OpenDiffs implements DiffLoad {
 		);
 	}
 
-	async fullFile(path: FileKey): Promise<FileDiff | null> {
-		const options = this.view.options();
-		if (this.#revision?.path === path) {
-			return this.#revision.fullFile(path, options);
-		}
-
-		if (this.view.workingFiles.staging.selected?.path === path) {
-			return this.view.workingFiles.staging.fullFile(options);
-		}
-
-		return null;
+	fullFile(path: FileKey): Promise<FileDiff | null> {
+		return this.#source.fullFile(path);
 	}
 
 	close() {
@@ -190,18 +179,16 @@ export class OpenDiffs implements DiffLoad {
 	}
 
 	async retry() {
-		const revision = this.#revision;
-		if (revision === null) await this.#live.reload();
-		else await revision.reread(this.view.options());
+		await this.#source.reread();
 	}
 
 	/** Closing a comparison reveals the file underneath without another
-	 *  selection, so that file needs `options` too. */
-	reloadAll(options: DiffRequestOptions) {
+	 *  selection, so that file is read again too. */
+	rereadAll() {
 		const { comparison, commit, workingFiles } = this.view;
-		void comparison.diff.reread(options);
-		void commit.diff.reread(options);
-		void workingFiles.staging.reload(options);
+		void comparison.diff.reread();
+		void commit.diff.reread();
+		void workingFiles.staging.reread();
 	}
 
 	#shown(): OpenDiff | null {

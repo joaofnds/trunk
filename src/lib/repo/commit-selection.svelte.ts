@@ -69,6 +69,7 @@ export class CommitSelection {
 			repository: view.repository,
 			source: () => this.#oid,
 			files: () => this.details.files,
+			options: view.options,
 			read: readCommitFile,
 		});
 		const connections = machineConnections();
@@ -156,8 +157,7 @@ export class CommitSelection {
 		this.#fileInView = path;
 		if (this.diff.path === path) return;
 
-		const options = this.view.options();
-		if (!this.diff.reuse(path, options)) await this.#readFile(path, options);
+		if (!this.diff.reuse(path)) await this.#readFile(path);
 	}
 
 	closeFile() {
@@ -166,17 +166,17 @@ export class CommitSelection {
 		this.#empty = false;
 	}
 
-	async #readFile(path: FileKey, options: DiffRequestOptions) {
+	async #readFile(path: FileKey) {
 		await span("diff.openCommitFile", async (observation) => {
 			observation.attr("path", path);
-			const loaded = await this.diff.reload(path, options);
+			const loaded = await this.diff.reload(path);
 			if (!loaded) return;
 
 			let lines = 0;
 			for (const hunk of loaded.diff?.hunks ?? []) lines += hunk.lines.length;
 
 			observation.attr("lines", lines);
-			observation.attr("fullFile", String(options.showFullFile));
+			observation.attr("fullFile", String(loaded.options.showFullFile));
 		});
 	}
 

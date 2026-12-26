@@ -1,4 +1,3 @@
-import type { DiffRequestOptions } from "../command-arguments.js";
 import { reportErrorToast } from "../error-report.js";
 import { atEitherPath, type FileKey, fileKey } from "../files/file-status.js";
 import {
@@ -28,7 +27,6 @@ interface CommitNavigationView {
 	readonly comparison: Comparison;
 	readonly pages: GraphPages;
 	readonly repository: () => string | null;
-	readonly options: () => DiffRequestOptions;
 	readonly graph: () => CommitGraphView | null;
 	readonly onselect: () => void;
 	readonly oncompare: () => void;
@@ -195,7 +193,7 @@ export class CommitNavigation {
 	openComparedFile(path: FileKey) {
 		this.#intent += 1;
 
-		return this.view.comparison.diff.open(path, this.view.options());
+		return this.view.comparison.diff.open(path);
 	}
 
 	async showComparedFile(selection: SelectionState, path: FileKey) {
