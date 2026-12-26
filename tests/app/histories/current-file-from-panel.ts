@@ -1,20 +1,18 @@
-import type { setup } from "../harness/index.js";
+import type { AppDriver } from "../drivers/index.js";
 import { waitFor } from "../harness/wait.js";
 
-type RunningApp = Awaited<ReturnType<typeof setup>>;
-
-export async function openCurrentFile(app: RunningApp): Promise<void> {
+export async function openCurrentFile(app: AppDriver): Promise<void> {
 	await app.repo.open();
 	await app.review.openPanel();
 	await openCurrentFileFromPanel(app);
 }
 
-export async function openCurrentFileFromPanel(app: RunningApp): Promise<void> {
+export async function openCurrentFileFromPanel(app: AppDriver): Promise<void> {
 	await openFileFromPanel(app, "untouched");
 }
 
 export async function openFileFromPanel(
-	app: RunningApp,
+	app: AppDriver,
 	query: string,
 ): Promise<void> {
 	await app.fileFinder.open();

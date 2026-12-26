@@ -1,8 +1,8 @@
-import type { setup } from "../harness/index.js";
+import type { AppDriver } from "../drivers/index.js";
 import { waitFor } from "../harness/wait.js";
 
 export async function deleteTheOpenFile(
-	app: Awaited<ReturnType<typeof setup>>,
+	app: AppDriver,
 	query: string,
 	path: string,
 ): Promise<void> {

@@ -8,6 +8,7 @@ import {
 	clickCommit,
 	detailFor,
 	listed,
+	type RepositoryOptions,
 	RepoViewHost,
 } from "../repo-view-host.js";
 
@@ -36,19 +37,14 @@ class PendingCommit {
 export class RepoViewSelection extends RepoViewHost {
 	private scheduler = new FakeScheduler();
 
-	override async openRepository(
-		options?: Parameters<RepoViewHost["openRepository"]>[0],
-	) {
+	override async openRepository(options?: RepositoryOptions) {
 		const view = await super.openRepository(options);
 		this.scheduler = view.scheduler;
 
 		return view;
 	}
 
-	async openOn(
-		oid: string,
-		options?: Parameters<RepoViewHost["openRepository"]>[0],
-	) {
+	async openOn(oid: string, options?: RepositoryOptions) {
 		const view = await this.openRepository(options);
 		await this.show(oid);
 

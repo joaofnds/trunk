@@ -2,7 +2,10 @@ import { screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { RepoViewHost } from "../../__tests__/helpers/repo-view-host.js";
+import {
+	type OpenedRepository,
+	RepoViewHost,
+} from "../../__tests__/helpers/repo-view-host.js";
 import {
 	doneReview,
 	openReview,
@@ -68,7 +71,7 @@ describe("RepoView commit notes", () => {
 	describe("being written", () => {
 		const begunIn = openReview([]);
 		const another = doneReview([]);
-		let view: Awaited<ReturnType<typeof host.openRepository>>;
+		let view: OpenedRepository;
 
 		beforeEach(async () => {
 			reviews.seed("/repo", begunIn, another);

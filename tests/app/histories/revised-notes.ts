@@ -1,3 +1,4 @@
+import type { AppDriver } from "../drivers/index.js";
 import type { RepoSpec } from "../harness/host-client.js";
 import { setup } from "../harness/index.js";
 import { waitFor } from "../harness/wait.js";
@@ -21,9 +22,10 @@ export const REVISED_NOTES: RepoSpec = {
 	],
 };
 
-type App = Awaited<ReturnType<typeof setup>>;
-
-export async function openStashed(repo: RepoSpec, path: string): Promise<App> {
+export async function openStashed(
+	repo: RepoSpec,
+	path: string,
+): Promise<AppDriver> {
 	const app = await setup({ repo });
 	await app.repo.open();
 	await app.staging.open();
@@ -39,7 +41,7 @@ export async function openStashed(repo: RepoSpec, path: string): Promise<App> {
 	return app;
 }
 
-export async function notesShownAgainFromAReview(): Promise<App> {
+export async function notesShownAgainFromAReview(): Promise<AppDriver> {
 	const app = await setup({ repo: REVISED_NOTES });
 	await app.repo.open();
 	await app.staging.open();

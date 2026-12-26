@@ -1,6 +1,6 @@
 import { expect } from "vitest";
+import type { AppDriver } from "../drivers/index.js";
 import type { RepoSpec } from "../harness/host-client.js";
-import type { setup } from "../harness/index.js";
 import { waitFor } from "../harness/wait.js";
 import { fileOf } from "./file-of.js";
 
@@ -25,9 +25,7 @@ export const TWO_COMMITS: RepoSpec = {
 	],
 };
 
-export async function createReviewThread(
-	app: Awaited<ReturnType<typeof setup>>,
-): Promise<string> {
+export async function createReviewThread(app: AppDriver): Promise<string> {
 	await app.repo.open();
 	await app.repo.selectCommit("Change main");
 	// Read while the graph is still on screen: opening the review panel takes

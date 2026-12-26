@@ -29,6 +29,20 @@ import { RepositoryReadHost } from "./repository-read-host.js";
 import { aTabState } from "./tab-state.js";
 import { stubVirtualListLayout } from "./virtual-list-layout.js";
 
+export interface RepositoryOptions {
+	readonly panels?: typeof repoPanels;
+	readonly detailPaneCollapsed?: boolean;
+	readonly reviewActive?: boolean;
+	readonly contentMode?: ContentMode;
+	readonly repoPath?: string;
+	readonly commits?: readonly GraphCommit[];
+	readonly graphChecked?: boolean;
+}
+
+export type OpenedRepository = Awaited<
+	ReturnType<RepoViewHost["openRepository"]>
+>;
+
 export class RepoViewHost extends RepositoryReadHost {
 	readonly diffPreferences = new DiffPreferences();
 
@@ -37,17 +51,7 @@ export class RepoViewHost extends RepositoryReadHost {
 		stubVirtualListLayout({ viewportHeight: 200 });
 	}
 
-	async openRepository(
-		options: {
-			panels?: typeof repoPanels;
-			detailPaneCollapsed?: boolean;
-			reviewActive?: boolean;
-			contentMode?: ContentMode;
-			repoPath?: string;
-			commits?: readonly GraphCommit[];
-			graphChecked?: boolean;
-		} = {},
-	) {
+	async openRepository(options: RepositoryOptions = {}) {
 		const panes = new FakePanes({
 			detailPane: { collapsed: options.detailPaneCollapsed ?? false },
 		});

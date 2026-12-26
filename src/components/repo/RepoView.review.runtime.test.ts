@@ -10,6 +10,7 @@ import {
 	detailFor,
 	fileDiff,
 	listed,
+	type OpenedRepository,
 	RepoViewHost,
 } from "../../__tests__/helpers/repo-view-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
@@ -115,16 +116,8 @@ describe("RepoView review jumps", () => {
 	});
 
 	it.each([
-		[
-			"returning to the panel",
-			(view: Awaited<ReturnType<typeof host.openRepository>>) =>
-				view.pressReview(),
-		],
-		[
-			"leaving review",
-			(view: Awaited<ReturnType<typeof host.openRepository>>) =>
-				view.reviewing(false),
-		],
+		["returning to the panel", (view: OpenedRepository) => view.pressReview()],
+		["leaving review", (view: OpenedRepository) => view.reviewing(false)],
 	] as const)(
 		"keeps the previous file if a thread's commit answers after %s",
 		async (_action, dismiss) => {

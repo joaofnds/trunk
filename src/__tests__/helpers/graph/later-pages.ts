@@ -1,14 +1,12 @@
 import { screen } from "@testing-library/svelte";
 import type { GraphResponse } from "../../../lib/command-replies.js";
 import { graphOf, PAGE } from "../graph-commits.js";
-import { openGraph } from "../open-graph.js";
+import { type OpenGraph, openGraph } from "../open-graph.js";
 import { repliesShown } from "../replies-shown.js";
 import { recordScrolls } from "../scroll-recorder.js";
 import type { GraphHost } from "./graph-host.js";
 import { jumpTo } from "./graph-jump.js";
 import { oidAt, pageFrom } from "./graph-pages.js";
-
-export type OpenGraph = ReturnType<typeof openGraph>;
 
 export const OLD = { tag: "old" };
 

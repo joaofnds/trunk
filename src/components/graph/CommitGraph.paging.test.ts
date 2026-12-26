@@ -12,13 +12,15 @@ import {
 	isLoaded,
 	jumpToRow,
 	OLD,
-	type OpenGraph,
 	openLoaded,
 	openWithPageTwoPending,
 	RUNAWAY,
 } from "../../__tests__/helpers/graph/later-pages.js";
 import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
-import { openGraph } from "../../__tests__/helpers/open-graph.js";
+import {
+	type OpenGraph,
+	openGraph,
+} from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { CommandError, GraphCommit } from "../../lib/command-replies.js";
 

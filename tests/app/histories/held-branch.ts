@@ -1,6 +1,6 @@
+import type { AppDriver } from "../drivers/index.js";
 import { git } from "../harness/git.js";
 import type { RepoSpec } from "../harness/host-client.js";
-import type { setup } from "../harness/index.js";
 import { waitFor } from "../harness/wait.js";
 
 export const TWO_COMMITS: RepoSpec = {
@@ -53,9 +53,7 @@ export function askedPath(question: string | undefined): string {
  * once it is answered the first answer has been acted on, and a branch it deleted
  * would no longer be there to ask about.
  */
-export async function askedAgain(
-	app: Awaited<ReturnType<typeof setup>>,
-): Promise<void> {
+export async function askedAgain(app: AppDriver): Promise<void> {
 	await app.branches.contextMenu("wt-branch");
 	app.contextMenu.choose("Delete");
 	await waitFor("the delete question again", () =>

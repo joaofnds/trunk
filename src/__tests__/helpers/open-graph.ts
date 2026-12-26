@@ -13,8 +13,10 @@ interface OpenGraphOptions {
 	readonly changes?: FakeRepositoryChanges;
 }
 
+type GivenGraph = Partial<Omit<ComponentProps<typeof GraphOnPages>, "changes">>;
+
 export function openGraph(
-	given: Partial<Omit<ComponentProps<typeof GraphOnPages>, "changes">> = {},
+	given: GivenGraph = {},
 	{ scheduler, changes = new FakeRepositoryChanges() }: OpenGraphOptions = {},
 ) {
 	const props = reactiveProps<ComponentProps<typeof GraphOnPages>>({
@@ -30,9 +32,9 @@ export function openGraph(
 	return { ...rendered, props, changes, pages: rendered.component.pages };
 }
 
-export async function openReadGraph(
-	given?: Parameters<typeof openGraph>[0],
-): Promise<ReturnType<typeof openGraph>> {
+export type OpenGraph = ReturnType<typeof openGraph>;
+
+export async function openReadGraph(given?: GivenGraph): Promise<OpenGraph> {
 	const graph = openGraph(given);
 	await repliesShown();
 

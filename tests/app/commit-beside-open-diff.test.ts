@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { AppDriver } from "./drivers/index.js";
 import { git } from "./harness/git.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
@@ -15,7 +16,7 @@ const TO_STAGE: RepoSpec = {
 };
 
 describe("a commit made while a diff stays open over the graph", () => {
-	let app: Awaited<ReturnType<typeof setup>>;
+	let app: AppDriver;
 
 	beforeEach(async () => {
 		app = await setup({ repo: TO_STAGE });

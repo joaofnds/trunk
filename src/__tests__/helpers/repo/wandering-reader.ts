@@ -11,6 +11,7 @@ import {
 	detailFor,
 	fileDiff,
 	listed,
+	type OpenedRepository,
 } from "../repo-view-host.js";
 import { matches } from "../searched-graph.js";
 import { RepoViewSelection } from "./repo-view-selection.js";
@@ -24,9 +25,7 @@ const PARENT = new Map([
 ]);
 
 export class WanderingReader {
-	private view:
-		| Awaited<ReturnType<RepoViewSelection["openRepository"]>>
-		| undefined;
+	private view: OpenedRepository | undefined;
 
 	private constructor(readonly host: RepoViewSelection) {}
 

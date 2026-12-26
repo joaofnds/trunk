@@ -1,9 +1,7 @@
-import type { setup } from "../harness/index.js";
+import type { AppDriver } from "../drivers/index.js";
 import { waitFor } from "../harness/wait.js";
 
-export async function commentOnTheEdit(
-	app: Awaited<ReturnType<typeof setup>>,
-): Promise<void> {
+export async function commentOnTheEdit(app: AppDriver): Promise<void> {
 	await waitFor("the edit's diff", () => {
 		const lines = app.staging.addedLines();
 		return lines.length > 0 ? lines : null;
