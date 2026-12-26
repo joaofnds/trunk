@@ -8,8 +8,8 @@ import {
 	EDGE_STROKE,
 	MERGE_STROKE,
 } from "../../lib/graph/graph-constants.js";
-import { laneColor } from "../../lib/graph/lanes.js";
 import { wipMarkerPath } from "../../lib/graph/overlay-paths.js";
+import { laneColor } from "../../lib/lane-color.js";
 
 interface Props {
 	node: OverlayNode;

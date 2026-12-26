@@ -3,8 +3,8 @@ import {
 	PILL_HEIGHT,
 	PILL_PADDING_X,
 } from "../../lib/graph/graph-constants.js";
-import { laneColor } from "../../lib/graph/lanes.js";
 import type { OverlayRefPill } from "../../lib/graph/ref-pill-data.js";
+import { laneColor } from "../../lib/lane-color.js";
 import { REF_ICONS } from "../../lib/refs/ref-icons.js";
 import type { RefPointer } from "../../lib/refs/ref-menu.js";
 import { checksOut, refOfLabel } from "../../lib/refs/shown-ref.js";

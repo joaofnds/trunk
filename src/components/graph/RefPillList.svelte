@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { RefLabel } from "../../lib/command-replies.js";
-import { laneColor } from "../../lib/graph/lanes.js";
+import { laneColor } from "../../lib/lane-color.js";
 import { REF_ICONS } from "../../lib/refs/ref-icons.js";
 import type { RefPointer } from "../../lib/refs/ref-menu.js";
 import { checksOut, refOfLabel } from "../../lib/refs/shown-ref.js";

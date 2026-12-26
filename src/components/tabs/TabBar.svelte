@@ -2,6 +2,7 @@
 import Plus from "@lucide/svelte/icons/plus";
 import type { TransitionConfig } from "svelte/transition";
 import { keyChord } from "../../lib/keyboard.js";
+import { laneColor } from "../../lib/lane-color.js";
 import { motionDuration } from "../../lib/motion-duration.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import type { MachineGroup } from "../../lib/tabs/machine-groups.js";
@@ -188,7 +189,7 @@ function finishResize({ currentTarget }: Event) {
 
 function laneOf(slot: Slot): string | undefined {
 	const group = slot.kind === "closed" ? slot.closed : slot.group;
-	return group && `var(--lane-${group.color})`;
+	return group && laneColor(group.color);
 }
 
 function pressTab(event: MouseEvent, tabId: string) {
@@ -364,7 +365,7 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 			<span
 				class="group-rail group-rail-preview"
 				aria-hidden="true"
-				style:--lane={`var(--lane-${drag.drop.group.color})`}
+				style:--lane={laneColor(drag.drop.group.color)}
 				style:left="{drag.drop.rail.left}px"
 				style:width="{drag.drop.rail.width}px"
 			></span>

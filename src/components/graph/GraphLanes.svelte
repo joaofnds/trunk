@@ -14,11 +14,11 @@ import {
 	DOT_RADIUS,
 	EDGE_STROKE,
 } from "../../lib/graph/graph-constants.js";
-import { LANE_COUNT, laneColor } from "../../lib/graph/lanes.js";
 import type {
 	OverlayPath,
 	PathContext,
 } from "../../lib/graph/overlay-paths.js";
+import { LANE_COLORS, laneColor, laneIndex } from "../../lib/lane-color.js";
 import GraphDot from "./GraphDot.svelte";
 
 interface Props {
@@ -37,7 +37,7 @@ const { paths, dots, geometry, band, x, height, definitions }: Props = $props();
 const fade = $derived(railFade(band));
 const railColor = (colorIndex: number) =>
 	fadesRails(band)
-		? `url(#rail-fade-${colorIndex % LANE_COUNT}-${definitions})`
+		? `url(#rail-fade-${laneIndex(colorIndex)}-${definitions})`
 		: laneColor(colorIndex);
 </script>
 
@@ -54,7 +54,7 @@ const railColor = (colorIndex: number) =>
        rasterized at the full scroll height, which is the whole history rather
        than the rows on screen. -->
 	{#if fadesRails(band)}
-		{#each { length: LANE_COUNT } as _, lane}
+		{#each LANE_COLORS as lane (lane)}
 			<!-- Authored in the rails group's own space: userSpaceOnUse resolves
            against the element that references the gradient, and that group
            carries the column offset and the pan. -->

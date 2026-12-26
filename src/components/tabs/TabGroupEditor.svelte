@@ -1,6 +1,6 @@
 <script lang="ts" module>
 import { inputMethodTakes } from "../../lib/keyboard.js";
-import type { LaneColor } from "../../lib/lane-color.js";
+import { type LaneColor, laneColor } from "../../lib/lane-color.js";
 
 const SWATCHES: readonly { color: LaneColor; name: string }[] = [
 	{ color: 0, name: "Blue" },
@@ -92,7 +92,7 @@ function closeOnEnter(event: KeyboardEvent) {
 		/>
 		<fieldset class="flex gap-2 m-0 p-0 border-0" aria-label="Color">
 			{#each SWATCHES as swatch (swatch.color)}
-				<span class="flex" style:--lane="var(--lane-{swatch.color})">
+				<span class="flex" style:--lane={laneColor(swatch.color)}>
 					<Radio
 						variant="swatch"
 						checked={group.color === swatch.color}
