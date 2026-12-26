@@ -59,7 +59,6 @@ fn every_ordinary_ipc_command_requires_an_activity_lease() {
 const STARTS_WORK_WITHOUT_A_LEASE: [&str; 17] = [
     "activity/lease.rs",
     "application.rs",
-    "boundary.rs",
     "commands/updates/updates_abort.rs",
     "commands/updates/updates_cancel.rs",
     "commands/updates/updates_drained.rs",
@@ -72,6 +71,7 @@ const STARTS_WORK_WITHOUT_A_LEASE: [&str; 17] = [
     "drive/requests.rs",
     "file_labels.rs",
     "machines/window.rs",
+    "off_the_runtime.rs",
     "serve/deadlines/told.rs",
     "serve/session/reader.rs",
 ];

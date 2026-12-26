@@ -30,7 +30,7 @@ fn a_git_without_the_flag_that_stops_fetching_is_named() {
     };
 
     assert_eq!(
-        boundary.refusal_of(&output, Code::BlameError).code,
+        tauri::async_runtime::block_on(boundary.refusal_of(&output, Code::BlameError)).code,
         Code::NeedsNewerGit
     );
 }
@@ -49,7 +49,8 @@ fn any_other_refusal_keeps_the_callers_code() {
         stderr: b"fatal: bad revision\n".to_vec(),
     };
 
-    let error = boundary.refusal_of(&output, Code::FileHistoryError);
+    let error =
+        tauri::async_runtime::block_on(boundary.refusal_of(&output, Code::FileHistoryError));
 
     assert_eq!(error.code, Code::FileHistoryError);
     assert!(error.message.contains("bad revision"), "{}", error.message);

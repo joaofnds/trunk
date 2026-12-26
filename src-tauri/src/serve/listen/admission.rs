@@ -150,7 +150,8 @@ impl Admissions {
     async fn refuse(&self, mut connection: TcpStream, refusal: Refusal) {
         self.by
             .refusals
-            .record(&format!("refused a connection, as {refusal}"));
+            .record(format!("refused a connection, as {refusal}"))
+            .await;
         let _ = connection
             .write_all(refusal.refused.response().as_bytes())
             .await;

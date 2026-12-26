@@ -10,7 +10,7 @@ use trunk_git::tree_entry;
 
 use super::settings::BlameSettings;
 use super::{Blame, BlameQuery, Detection, IgnoreLists, blame};
-use crate::boundary::off_the_runtime;
+use crate::off_the_runtime::off_the_runtime;
 
 /// Blames git already answered.
 ///

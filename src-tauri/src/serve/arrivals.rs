@@ -42,7 +42,8 @@ where
     async fn wait_out(&mut self, error: &io::Error) {
         if !self.failing {
             self.refusals
-                .record(&format!("could not take a connection: {error}"));
+                .record(format!("could not take a connection: {error}"))
+                .await;
         }
         self.failing = true;
 

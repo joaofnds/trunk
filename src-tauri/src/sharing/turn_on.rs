@@ -8,7 +8,7 @@ use super::remove_if_there::remove_if_there;
 use super::state::{Kind, State, read};
 use super::system::{Listener, System};
 use super::waits::{Wait, Waits};
-use crate::serve::last_exit;
+use crate::activity::Activity;
 use crate::serve::secret::Secret;
 
 /// Turn sharing on: whatever runs of it stopped first, so the files a listener
@@ -16,6 +16,7 @@ use crate::serve::secret::Secret;
 /// points at nothing, admitting only requests whose path starts with `secret`, and
 /// then the mapping behind it.
 pub(crate) async fn turn_on<Paused, Expired>(
+    activity: &Activity,
     system: &impl System,
     host: &Host,
     secret: &Secret,
@@ -28,7 +29,10 @@ where
     let places = allowed(host, &read(system, host).await)?;
 
     stop_what_runs(system, waits).await?;
-    write_files(places, secret)?;
+    let (written, kept) = (places.clone(), secret.clone());
+    activity
+        .run_blocking(move || write_files(&written, &kept))
+        .await?;
     start_listener(system, places, waits).await?;
     map_port(system, secret.target(TARGET)).await?;
 
@@ -131,8 +135,10 @@ where
         return Ok(());
     }
 
-    let why =
-        last_exit::read(&places.last_exit).unwrap_or_else(|| "it did not start in time".to_owned());
+    let why = places
+        .last_reason()
+        .await
+        .unwrap_or_else(|| "it did not start in time".to_owned());
     Err(TrunkError::new(
         Code::ListenerNotAnswering,
         format!("The listener is not answering: {why}"),

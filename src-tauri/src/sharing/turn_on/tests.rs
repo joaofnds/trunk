@@ -3,8 +3,10 @@ use std::sync::Mutex;
 use std::time::SystemTime;
 
 use super::*;
+use crate::serve::last_exit;
 use crate::sharing::fixture::{
-    Fake, Mac, PROGRAM, at_once, home, hurried, hurried_to_listen, on, patient, secret, sharable,
+    Fake, Mac, PROGRAM, activity, at_once, home, hurried, hurried_to_listen, on, patient, secret,
+    sharable,
 };
 
 #[tokio::test]
@@ -12,7 +14,7 @@ async fn turning_on_starts_the_listener_before_serve_maps_the_port_to_it() {
     let home = home();
     let fake = Fake::of(sharable());
 
-    let state = turn_on(&fake, &home.host(), &secret(), &patient())
+    let state = turn_on(&activity(), &fake, &home.host(), &secret(), &patient())
         .await
         .unwrap();
 
@@ -28,7 +30,7 @@ async fn turning_on_maps_the_port_to_the_listener_behind_a_secret_it_writes_firs
     let fake = Fake::of(sharable());
     let secret = secret();
 
-    turn_on(&fake, &home.host(), &secret, &patient())
+    turn_on(&activity(), &fake, &home.host(), &secret, &patient())
         .await
         .unwrap();
 
@@ -45,7 +47,7 @@ async fn turning_on_again_unmaps_the_earlier_secret_before_the_listener_reloads(
     });
     let secret = secret();
 
-    turn_on(&fake, &home.host(), &secret, &patient())
+    turn_on(&activity(), &fake, &home.host(), &secret, &patient())
         .await
         .unwrap();
 
@@ -57,9 +59,15 @@ async fn turning_on_again_unmaps_the_earlier_secret_before_the_listener_reloads(
 async fn turning_on_hands_the_listener_the_folder_its_secret_is_written_to() {
     let home = home();
 
-    turn_on(&Fake::of(sharable()), &home.host(), &secret(), &patient())
-        .await
-        .unwrap();
+    turn_on(
+        &activity(),
+        &Fake::of(sharable()),
+        &home.host(),
+        &secret(),
+        &patient(),
+    )
+    .await
+    .unwrap();
 
     let agent: plist::Value = plist::from_file(&home.places.plist).unwrap();
     let handed = agent
@@ -80,7 +88,7 @@ async fn turning_on_that_cannot_stop_the_earlier_listener_keeps_its_secret() {
         ..on()
     });
 
-    let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
+    let refused = turn_on(&activity(), &fake, &home.host(), &secret(), &patient()).await;
 
     assert_eq!(refused.unwrap_err().message, "unmap failed");
     assert_eq!(Secret::read(&home.places.secret), Some(earlier));
@@ -98,7 +106,14 @@ async fn turning_on_does_not_report_the_stopped_listeners_last_exit_as_the_new_o
     })
     .writing_its_last_exit_to(&home.places.last_exit);
 
-    let refused = turn_on(&fake, &home.host(), &secret(), &hurried_to_listen()).await;
+    let refused = turn_on(
+        &activity(),
+        &fake,
+        &home.host(),
+        &secret(),
+        &hurried_to_listen(),
+    )
+    .await;
 
     assert_eq!(
         refused.unwrap_err().message,
@@ -124,7 +139,7 @@ async fn the_wait_for_the_listener_to_answer_starts_once_launchd_has_its_job() {
         },
     };
 
-    turn_on(&fake, &home.host(), &secret(), &waits)
+    turn_on(&activity(), &fake, &home.host(), &secret(), &waits)
         .await
         .unwrap();
 
@@ -142,7 +157,7 @@ async fn turning_on_maps_the_port_only_once_the_listener_answers() {
         ..sharable()
     });
 
-    turn_on(&fake, &home.host(), &secret(), &patient())
+    turn_on(&activity(), &fake, &home.host(), &secret(), &patient())
         .await
         .unwrap();
 
@@ -162,7 +177,7 @@ async fn turning_on_again_reloads_the_job_so_launchd_reads_the_new_plist() {
         ..sharable()
     });
 
-    turn_on(&fake, &home.host(), &secret(), &patient())
+    turn_on(&activity(), &fake, &home.host(), &secret(), &patient())
         .await
         .unwrap();
 
@@ -178,7 +193,7 @@ async fn turning_on_a_mac_more_than_one_person_signs_in_to_is_refused_before_any
         ..sharable()
     });
 
-    let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
+    let refused = turn_on(&activity(), &fake, &home.host(), &secret(), &patient()).await;
 
     assert!(
         refused
@@ -193,6 +208,7 @@ async fn turning_on_a_mac_more_than_one_person_signs_in_to_is_refused_before_any
 #[tokio::test]
 async fn a_system_other_than_macos_refuses_turn_on() {
     let refused = turn_on(
+        &activity(),
         &Fake::of(sharable()),
         &Host::OtherSystem,
         &secret(),
@@ -216,7 +232,7 @@ async fn a_listener_that_does_not_start_in_time_is_reported_with_its_last_exit()
     })
     .writing_its_last_exit_to(&home.places.last_exit);
 
-    let refused = turn_on(&fake, &home.host(), &secret(), &hurried()).await;
+    let refused = turn_on(&activity(), &fake, &home.host(), &secret(), &hurried()).await;
 
     assert_eq!(
         refused.unwrap_err().message,
@@ -233,7 +249,7 @@ async fn a_mapping_tailscale_did_not_make_is_reported() {
         ..sharable()
     });
 
-    let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
+    let refused = turn_on(&activity(), &fake, &home.host(), &secret(), &patient()).await;
 
     assert!(refused.unwrap_err().message.contains("HTTPS"));
 }
@@ -246,7 +262,7 @@ async fn a_mapping_tailscale_refused_is_reported_with_what_it_said() {
         ..sharable()
     });
 
-    let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
+    let refused = turn_on(&activity(), &fake, &home.host(), &secret(), &patient()).await;
 
     assert_eq!(refused.unwrap_err().message, "map failed");
 }
@@ -265,7 +281,7 @@ async fn turning_on_does_not_report_a_last_exit_from_an_earlier_run() {
         ..sharable()
     });
 
-    let refused = turn_on(&fake, &home.host(), &secret(), &hurried()).await;
+    let refused = turn_on(&activity(), &fake, &home.host(), &secret(), &hurried()).await;
 
     assert_eq!(
         refused.unwrap_err().message,

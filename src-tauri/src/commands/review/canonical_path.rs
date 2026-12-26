@@ -9,11 +9,14 @@ use crate::state::RepoState;
 /// itself, compares the two.
 #[tauri::command]
 pub(crate) async fn canonical_repo_path(
-    _activity: crate::activity::Activity,
+    activity: crate::activity::Activity,
     path: RepoPath,
     state: State<'_, RepoState>,
 ) -> Result<String, TrunkError> {
-    let canonical = canonical_of(&path, &state.snapshot())?;
+    let open_repos = state.snapshot();
+    let canonical = activity
+        .run_blocking(move || canonical_of(&path, &open_repos))
+        .await?;
 
     Ok(canonical.to_string_lossy().into_owned())
 }

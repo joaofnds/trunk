@@ -7,9 +7,11 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
 use trunk_git::setting;
 
+use crate::off_the_runtime::off_the_runtime;
 use crate::shell_env;
 use crate::user_git::{UserGit, refusal};
 
+#[derive(Clone)]
 pub(crate) struct Boundary {
     dir: PathBuf,
     /// A partial clone, where git would fetch a missing object and must not.
@@ -55,9 +57,15 @@ impl Boundary {
     /// it is read from the ids git names. Blame names no id when the start's own
     /// file is missing and says the path is not in the commit, so that file is
     /// looked up too.
-    #[must_use]
-    pub(crate) fn refusal_of(&self, output: &Output, code: Code) -> TrunkError {
-        let reason = refusal(output);
+    pub(crate) async fn refusal_of(&self, output: &Output, code: Code) -> TrunkError {
+        let (boundary, reason) = (self.clone(), refusal(output));
+
+        off_the_runtime(move || Ok(boundary.meaning_of(reason, code)))
+            .await
+            .unwrap_or_else(|error| error)
+    }
+
+    fn meaning_of(&self, reason: String, code: Code) -> TrunkError {
         if self.partial_clone && reason.contains("no-lazy-fetch") {
             return TrunkError::new(
                 Code::NeedsNewerGit,
@@ -119,15 +127,6 @@ fn is_partial_clone(dir: &Path) -> Result<bool, TrunkError> {
     }
 
     Ok(partial_clone)
-}
-
-/// Runs `work`, which opens a repository or reads a file, where it holds up no other task.
-pub(crate) async fn off_the_runtime<T: Send + 'static>(
-    work: impl FnOnce() -> Result<T, TrunkError> + Send + 'static,
-) -> Result<T, TrunkError> {
-    tauri::async_runtime::spawn_blocking(work)
-        .await
-        .map_err(|error| TrunkError::new(Code::SpawnError, error.to_string()))?
 }
 
 #[derive(Clone, Copy)]

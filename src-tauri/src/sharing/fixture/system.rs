@@ -1,9 +1,9 @@
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::SystemTime;
 
-use tokio::sync::Barrier;
 use trunk_git::error::{Code, TrunkError};
 
 use super::Mac;
@@ -24,11 +24,8 @@ pub(in crate::sharing) struct Fake {
     underway: Mutex<Underway>,
     calls: Mutex<Vec<&'static str>>,
     last_exit: Option<PathBuf>,
-    asked_together: Option<Barrier>,
+    unanswered: Option<AtomicUsize>,
 }
-
-/// The pieces of sharing that a look asks for without first hearing of another.
-const PIECES: usize = 5;
 
 impl Fake {
     pub(in crate::sharing) fn of(mac: Mac) -> Self {
@@ -37,7 +34,7 @@ impl Fake {
             underway: Mutex::new(Underway::default()),
             calls: Mutex::new(Vec::new()),
             last_exit: None,
-            asked_together: None,
+            unanswered: None,
         }
     }
 
@@ -46,14 +43,22 @@ impl Fake {
         self
     }
 
-    pub(in crate::sharing) fn answering_once_every_piece_is_asked_for(mut self) -> Self {
-        self.asked_together = Some(Barrier::new(PIECES));
+    pub(in crate::sharing) fn answering_nothing(mut self) -> Self {
+        self.unanswered = Some(AtomicUsize::new(0));
         self
     }
 
+    /// How many questions wait for an answer this fake never gives.
+    pub(in crate::sharing) fn unanswered(&self) -> usize {
+        self.unanswered
+            .as_ref()
+            .map_or(0, |unanswered| unanswered.load(Ordering::Relaxed))
+    }
+
     async fn once_asked<T>(&self, answer: T) -> T {
-        if let Some(asked_together) = &self.asked_together {
-            asked_together.wait().await;
+        if let Some(unanswered) = &self.unanswered {
+            unanswered.fetch_add(1, Ordering::Relaxed);
+            std::future::pending::<()>().await;
         }
 
         answer

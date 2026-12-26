@@ -6,6 +6,7 @@ use std::time::Duration;
 use tokio::time::timeout;
 use trunk_git::users_git::read_from_start;
 
+use crate::off_the_runtime::off_the_runtime;
 use crate::remote_ops::RemoteProcess;
 
 const TIME_TO_STOP: Duration = Duration::from_secs(5);
@@ -52,10 +53,16 @@ impl RunningGit {
             }
         };
 
+        let (mut stdout, mut stderr) = (self.stdout, self.stderr);
+        let printed = off_the_runtime(move || {
+            Ok((read_from_start(&mut stdout), read_from_start(&mut stderr)))
+        });
+        let (stdout, stderr) = printed.await.map_err(io::Error::other)?;
+
         Ok(Output {
             status,
-            stdout: read_from_start(&mut self.stdout)?,
-            stderr: read_from_start(&mut self.stderr)?,
+            stdout: stdout?,
+            stderr: stderr?,
         })
     }
 }

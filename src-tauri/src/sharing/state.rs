@@ -4,7 +4,7 @@ use ts_rs::TS;
 use super::host::{Host, Places};
 use super::look::look;
 use super::system::System;
-use crate::serve::{SERVE_PORT, TIME_FOR_SESSIONS, last_exit};
+use crate::serve::{SERVE_PORT, TIME_FOR_SESSIONS};
 
 pub(crate) async fn read(system: &impl System, host: &Host) -> State {
     match host {
@@ -28,9 +28,12 @@ async fn read_mac(system: &impl System, places: &Places) -> State {
     let seen = look(system, places).await;
 
     let kind = seen.kind();
-    let stopped = (kind == Kind::OnNotAnswering).then(|| {
-        last_exit::read(&places.last_exit).unwrap_or_else(|| "the listener stopped".to_owned())
-    });
+    let stopped = if kind == Kind::OnNotAnswering {
+        let reason = places.last_reason().await;
+        Some(reason.unwrap_or_else(|| "the listener stopped".to_owned()))
+    } else {
+        None
+    };
 
     State {
         kind,

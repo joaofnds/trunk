@@ -4,6 +4,8 @@ use trunk_git::error::{Code, TrunkError};
 
 use super::agent::{self, Job, Trunk};
 use super::folders::Folders;
+use crate::off_the_runtime::off_the_runtime;
+use crate::serve::last_exit;
 
 #[derive(Debug, Clone)]
 pub(crate) enum Host {
@@ -44,6 +46,15 @@ pub(crate) fn host(
 }
 
 impl Places {
+    /// Why the listener last ended, or why that cannot be told.
+    pub(super) async fn last_reason(&self) -> Option<String> {
+        let last_exit = self.last_exit.clone();
+
+        off_the_runtime(move || Ok(last_exit::read(&last_exit)))
+            .await
+            .unwrap_or_else(|error| Some(error.message))
+    }
+
     pub(super) fn job(&self) -> Job<'_> {
         Job {
             program: &self.program,
@@ -57,7 +68,7 @@ pub(crate) fn places(identifier: &str, program: PathBuf, folders: &Folders) -> P
     Places {
         plist: agent::plist_path(&folders.home),
         data: folders.data.clone(),
-        last_exit: crate::serve::last_exit::within(&folders.data),
+        last_exit: last_exit::within(&folders.data),
         refusals: crate::serve::refusals::within(&folders.data),
         secret: crate::serve::secret::within(&folders.data),
         cannot_share: Trunk {

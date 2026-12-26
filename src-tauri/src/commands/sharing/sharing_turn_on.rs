@@ -7,7 +7,7 @@ use crate::sharing::{State, one_at_a_time, turn_on};
 
 #[tauri::command]
 pub(crate) async fn sharing_turn_on<R: Runtime>(
-    _activity: crate::activity::Activity,
+    activity: crate::activity::Activity,
     app: AppHandle<R>,
 ) -> Result<State, TrunkError> {
     let host = host(&app)?;
@@ -19,7 +19,7 @@ pub(crate) async fn sharing_turn_on<R: Runtime>(
     })?;
     let mac = mac(&app);
     let waits = waits();
-    let step = Box::pin(turn_on(&mac, &host, &secret, &waits));
+    let step = Box::pin(turn_on(&activity, &mac, &host, &secret, &waits));
 
     one_at_a_time(step).await
 }

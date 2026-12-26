@@ -11,7 +11,8 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
 
-use crate::boundary::{Boundary, ReadCommand, off_the_runtime};
+use crate::boundary::{Boundary, ReadCommand};
+use crate::off_the_runtime::off_the_runtime;
 use crate::user_git::refusal;
 
 pub(crate) mod line_credit;
@@ -83,7 +84,7 @@ pub(crate) async fn blame(dir: &Path, query: &BlameQuery) -> Result<Blame, Trunk
         return Err(TrunkError::new(Code::BlameIgnoreList, reason));
     }
 
-    Err(boundary.refusal_of(&output, Code::BlameError))
+    Err(boundary.refusal_of(&output, Code::BlameError).await)
 }
 
 /// The commits a shallow clone holds without their parents, which git does not mark

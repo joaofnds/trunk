@@ -7,17 +7,20 @@ use super::agent::{self, TARGET};
 use super::host::Places;
 use super::state::Kind;
 use super::system::{Listener, System};
+use crate::off_the_runtime::off_the_runtime;
 use crate::serve::accounts::{OthersSignIn, SignIns};
 use crate::serve::secret::Secret;
 use crate::tailscale::Status;
 
 pub(super) async fn look(system: &impl System, places: &Places) -> Seen {
-    let ((tailscale, mapping), sign_ins, loaded, disabled, listener) = tokio::join!(
+    let ((tailscale, mapping), sign_ins, loaded, disabled, listener, plist, admitted) = tokio::join!(
         tailnet(system),
         system.sign_ins(),
         system.loaded(),
         system.disabled(),
         listener(system),
+        launch_agent(&places.plist),
+        admitted_target(&places.secret),
     );
 
     let mut reasons = kept_by_tailscale(&tailscale);
@@ -27,11 +30,11 @@ pub(super) async fn look(system: &impl System, places: &Places) -> Seen {
     let loaded = told(loaded, &mut reasons);
     let disabled = told(disabled, &mut reasons);
     let listener = told(listener, &mut reasons);
-    let plist = told(launch_agent(&places.plist), &mut reasons);
+    let plist = told(plist, &mut reasons);
+    let admitted = told(admitted, &mut reasons);
 
     let named = plist.as_deref().and_then(agent::program_of);
     let trunks_listener = loaded && is_trunks(&listener, places, named.as_deref());
-    let admitted = Secret::read(&places.secret).map(|secret| secret.target(TARGET));
 
     Seen {
         squatter: if trunks_listener {
@@ -112,8 +115,16 @@ async fn tailnet(
     (tailscale, mapping)
 }
 
-fn launch_agent(plist: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
-    match std::fs::read(plist) {
+async fn admitted_target(secret: &Path) -> Result<Option<String>, TrunkError> {
+    let secret = secret.to_owned();
+
+    off_the_runtime(move || Ok(Secret::read(&secret).map(|secret| secret.target(TARGET)))).await
+}
+
+async fn launch_agent(plist: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
+    let plist = plist.to_owned();
+
+    off_the_runtime(move || match std::fs::read(&plist) {
         Ok(written) => Ok(Some(written)),
         Err(absent) if absent.kind() == ErrorKind::NotFound => Ok(None),
         Err(error) => Err(TrunkError::new(
@@ -123,7 +134,8 @@ fn launch_agent(plist: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
                 plist.display()
             ),
         )),
-    }
+    })
+    .await
 }
 
 fn told<T: Default>(answer: Result<T, TrunkError>, reasons: &mut Vec<String>) -> T {

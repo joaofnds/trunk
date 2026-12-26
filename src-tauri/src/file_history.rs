@@ -81,7 +81,7 @@ impl NewestChanges<'_> {
 pub(crate) async fn run_log(git: UserGit, boundary: &Boundary) -> Result<Vec<u8>, TrunkError> {
     let output = LOG.run(git).await?;
     if !output.status.success() {
-        return Err(boundary.refusal_of(&output, Code::FileHistoryError));
+        return Err(boundary.refusal_of(&output, Code::FileHistoryError).await);
     }
 
     Ok(output.stdout)

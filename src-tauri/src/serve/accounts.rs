@@ -21,6 +21,7 @@ mod login_window;
 mod printed_records;
 mod sign_ins;
 
+use crate::off_the_runtime::off_the_runtime;
 use counting::{counted, with_the_guest};
 pub(crate) use sign_ins::{Account, OthersSignIn, SignIns};
 
@@ -53,7 +54,10 @@ impl Directory {
                     printed = async { tokio::try_join!(dscl::accounts(), dscl::search_paths()) } => printed?,
                 };
                 let listed = counted(&records)?;
-                let accounts = if login_window::offers_guest()? {
+                let guest = off_the_runtime(|| Ok(login_window::offers_guest()))
+                    .await
+                    .map_err(io::Error::other)??;
+                let accounts = if guest {
                     with_the_guest(listed)
                 } else {
                     listed

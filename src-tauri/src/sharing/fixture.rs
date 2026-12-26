@@ -8,6 +8,7 @@ use trunk_git::error::TrunkError;
 
 use super::agent::TARGET;
 use super::system::Listener;
+use crate::activity::{Activity, ActivityState};
 use crate::tailscale::Status;
 
 pub(super) use home::{home, secret};
@@ -16,6 +17,10 @@ pub(super) use timing::{at_once, hurried, hurried_to_listen, patient};
 
 pub(super) const PROGRAM: &str = "/Applications/Trunk.app/Contents/MacOS/trunk";
 pub(super) const HOST_NAME: &str = "ada-studio";
+
+pub(super) fn activity() -> Activity {
+    ActivityState::default().acquire().unwrap()
+}
 
 #[derive(Clone)]
 pub(super) struct Mac {

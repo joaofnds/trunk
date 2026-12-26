@@ -6,6 +6,7 @@ use std::time::SystemTime;
 use trunk_git::error::{Code, TrunkError};
 
 use super::*;
+use crate::serve::last_exit;
 use crate::sharing::agent::TARGET;
 use crate::sharing::fixture::{
     Fake, HOST_NAME, Mac, PROGRAM, connected, home, mapped, on, sharable,
@@ -37,19 +38,20 @@ async fn a_mac_that_became_unavailable_while_sharing_still_offers_turn_off() {
     assert!(!state.can_turn_on && state.can_turn_off);
 }
 
+/// The pieces of sharing that a look asks for without first hearing of another.
+const PIECES: usize = 5;
+
 #[test]
 fn every_piece_of_sharing_is_asked_for_at_the_same_time() {
     let home = home();
     let host = home.host();
-    let fake = Fake::of(sharable()).answering_once_every_piece_is_asked_for();
-    let mut reading = std::pin::pin!(read(&fake, &host));
+    let fake = Fake::of(sharable()).answering_nothing();
+    let reading = std::pin::pin!(read(&fake, &host));
 
-    let mut context = Context::from_waker(Waker::noop());
-    let asked = reading.as_mut().poll(&mut context);
-    let answered = reading.as_mut().poll(&mut context);
+    let asked = reading.poll(&mut Context::from_waker(Waker::noop()));
 
     assert!(asked.is_pending());
-    assert!(answered.is_ready());
+    assert_eq!(fake.unanswered(), PIECES);
 }
 
 #[tokio::test]

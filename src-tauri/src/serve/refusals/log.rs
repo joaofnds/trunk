@@ -1,7 +1,9 @@
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::off_the_runtime::off_the_runtime;
 
 const KEPT: usize = 100;
 
@@ -26,7 +28,19 @@ impl Refusals {
         }
     }
 
-    pub(crate) fn record(&self, reason: &str) {
+    pub(crate) async fn record(self: &Arc<Self>, reason: String) {
+        let log = Arc::clone(self);
+        let kept = off_the_runtime(move || {
+            log.keep(&reason);
+            Ok(())
+        });
+
+        if let Err(error) = kept.await {
+            eprintln!("trunk serve: why it refused could not be written down: {error}");
+        }
+    }
+
+    fn keep(&self, reason: &str) {
         eprintln!("trunk serve: {reason}");
         let _writing = self
             .writing

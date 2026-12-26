@@ -3,7 +3,9 @@ use std::time::SystemTime;
 
 use super::*;
 use crate::serve::last_exit;
-use crate::sharing::fixture::{Fake, Mac, PROGRAM, home, hurried, on, patient, secret, sharable};
+use crate::sharing::fixture::{
+    Fake, Mac, PROGRAM, activity, home, hurried, on, patient, secret, sharable,
+};
 use crate::sharing::state::Kind;
 use crate::sharing::system::Listener;
 
@@ -18,7 +20,7 @@ async fn turning_off_a_listener_running_the_program_the_plist_names_keeps_its_fi
         ..on()
     });
 
-    let turned = turn_off(&fake, &home.host(), &hurried()).await;
+    let turned = turn_off(&activity(), &fake, &home.host(), &hurried()).await;
 
     assert_eq!(turned.left, ["the listener, which did not stop in time"]);
     assert!(home.places.plist.exists());
@@ -34,7 +36,7 @@ async fn turning_off_leaves_a_mapping_of_the_port_it_did_not_add() {
         ..sharable()
     });
 
-    turn_off(&fake, &home.host(), &patient()).await;
+    turn_off(&activity(), &fake, &home.host(), &patient()).await;
 
     assert_eq!(fake.mac().mapping.as_deref(), Some(elsewhere));
     assert_eq!(fake.calls(), Vec::<&str>::new());
@@ -53,7 +55,7 @@ async fn turning_off_removes_the_mapping_before_stopping_the_listener_and_then_i
     secret().write(&home.places.secret).unwrap();
     let fake = Fake::of(on());
 
-    let turned = turn_off(&fake, &home.host(), &patient()).await;
+    let turned = turn_off(&activity(), &fake, &home.host(), &patient()).await;
 
     assert_eq!(fake.calls(), ["unmap", "bootout"]);
     assert_eq!(turned.state.kind, Kind::Off);
@@ -72,7 +74,7 @@ async fn a_listener_that_does_not_stop_leaves_its_plist_and_says_so() {
         ..on()
     });
 
-    let turned = turn_off(&fake, &home.host(), &hurried()).await;
+    let turned = turn_off(&activity(), &fake, &home.host(), &hurried()).await;
 
     assert_eq!(turned.left, ["the listener, which did not stop in time"]);
     assert!(home.places.plist.exists());
@@ -90,7 +92,7 @@ async fn turning_off_removes_the_listeners_files_only_once_its_process_has_ended
     })
     .writing_its_last_exit_to(&home.places.last_exit);
 
-    let turned = turn_off(&fake, &home.host(), &patient()).await;
+    let turned = turn_off(&activity(), &fake, &home.host(), &patient()).await;
 
     assert_eq!(turned.state.kind, Kind::Off);
     assert!(turned.left.is_empty(), "{:?}", turned.left);
@@ -108,7 +110,7 @@ async fn turning_off_with_no_job_loaded_removes_the_files_and_leaves_a_listener_
         ..sharable()
     });
 
-    let turned = turn_off(&fake, &home.host(), &hurried()).await;
+    let turned = turn_off(&activity(), &fake, &home.host(), &hurried()).await;
 
     assert!(turned.left.is_empty(), "{:?}", turned.left);
     assert!(!home.places.plist.exists());
@@ -123,7 +125,7 @@ async fn turning_off_that_cannot_tell_whether_the_job_runs_says_so_once_and_keep
         ..on()
     });
 
-    let turned = turn_off(&fake, &home.host(), &hurried()).await;
+    let turned = turn_off(&activity(), &fake, &home.host(), &hurried()).await;
 
     assert_eq!(turned.left, ["the listener's job: loaded failed"]);
     assert!(home.places.plist.exists());
@@ -138,7 +140,7 @@ async fn turning_off_goes_on_when_the_mapping_cannot_be_removed() {
         ..on()
     });
 
-    let turned = turn_off(&fake, &home.host(), &patient()).await;
+    let turned = turn_off(&activity(), &fake, &home.host(), &patient()).await;
 
     assert_eq!(fake.calls(), ["unmap", "bootout"]);
     assert_eq!(turned.left, ["the Serve mapping: unmap failed"]);

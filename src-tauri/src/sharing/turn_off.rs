@@ -10,6 +10,7 @@ use super::remove_if_there::remove_if_there;
 use super::state::{State, read};
 use super::system::System;
 use super::waits::{Wait, Waits};
+use crate::activity::Activity;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "SharingTurnedOff")]
@@ -25,6 +26,7 @@ pub(crate) struct TurnedOff {
 /// process writes as it ends is removed with them. Each piece is removed when it is
 /// there, whatever happened to the others.
 pub(crate) async fn turn_off<Paused, Expired>(
+    activity: &Activity,
     system: &impl System,
     host: &Host,
     waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
@@ -34,7 +36,7 @@ where
     Expired: Future<Output = ()> + Send,
 {
     let left = match host {
-        Host::Mac(places) => remove_pieces(system, places, waits).await,
+        Host::Mac(places) => remove_pieces(activity, system, places, waits).await,
         Host::OtherSystem => Vec::new(),
     };
 
@@ -45,6 +47,7 @@ where
 }
 
 async fn remove_pieces<Paused, Expired>(
+    activity: &Activity,
     system: &impl System,
     places: &Places,
     waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
@@ -60,7 +63,13 @@ where
     }
 
     match stop_job(system, waits).await {
-        Ok(()) => left.extend(remove_files(places)),
+        Ok(()) => {
+            let places = places.clone();
+            let kept = activity
+                .run_blocking(move || Ok(remove_files(&places)))
+                .await;
+            left.extend(kept.unwrap_or_else(|error| vec![error.message]));
+        }
         Err(error) => left.push(error.message),
     }
 
