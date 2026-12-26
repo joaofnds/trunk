@@ -10,12 +10,16 @@ import {
 	aTab,
 	ShownTabStrip,
 } from "../../__tests__/helpers/tabs/shown-tab-strip.js";
+import {
+	other,
+	showGroups,
+	showThree,
+	tabStopsIn,
+	third,
+	trunk,
+} from "../../__tests__/helpers/tabs/strip-keys.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import TabBar from "./TabBar.svelte";
-
-const trunk = aTab("trunk");
-const other = aTab("other");
-const third = aTab("third");
 
 describe(TabBar, () => {
 	describe("on a focused tab", () => {
@@ -53,40 +57,10 @@ describe(TabBar, () => {
 	});
 
 	describe("the strip's one Tab stop", () => {
-		const work: TabGroup = {
-			id: "work",
-			name: "Work",
-			color: 1,
-			folded: false,
-			members: ["other"],
-		};
-
-		function showGroups() {
-			return ShownTabStrip.show({
-				tabs: [trunk, other],
-				groups: [work],
-				closed: [
-					{
-						id: "old",
-						name: "Old",
-						color: 2,
-						after: "other",
-						tabs: [aTab("kept")],
-					},
-				],
-			});
-		}
-
-		function stopsIn({ list }: ShownTabStrip): HTMLElement[] {
-			return Array.from(list.querySelectorAll("button")).filter(
-				({ tabIndex }) => tabIndex === 0,
-			);
-		}
-
 		it("is the selected tab, with New tab a stop of its own", async () => {
 			const strip = await showGroups();
 
-			expect(stopsIn(strip)).toEqual([tabNamed("trunk")]);
+			expect(tabStopsIn(strip)).toEqual([tabNamed("trunk")]);
 			expect(screen.getByRole("button", { name: "New tab" }).tabIndex).toBe(0);
 		});
 
@@ -94,12 +68,12 @@ describe(TabBar, () => {
 			const strip = await showGroups();
 			tabNamed("trunk").focus();
 			await fireEvent.keyDown(tabNamed("trunk"), { key: "ArrowRight" });
-			const afterArrow = stopsIn(strip);
+			const afterArrow = tabStopsIn(strip);
 
 			await fireEvent.keyDown(chipOf("Work"), { key: "End" });
 
 			expect(afterArrow).toEqual([chipOf("Work")]);
-			expect(stopsIn(strip)).toEqual([chipOf("Old")]);
+			expect(tabStopsIn(strip)).toEqual([chipOf("Old")]);
 			expect(chipOf("Old")).toHaveFocus();
 		});
 
@@ -110,7 +84,7 @@ describe(TabBar, () => {
 			screen.getByRole("button", { name: "New tab" }).focus();
 			await tick();
 
-			expect(stopsIn(strip)).toEqual([tabNamed("trunk")]);
+			expect(tabStopsIn(strip)).toEqual([tabNamed("trunk")]);
 		});
 
 		it("goes back to the selected tab, focus and all, when its group disappears", async () => {
@@ -119,7 +93,7 @@ describe(TabBar, () => {
 
 			await strip.given({ groups: [], closed: [], tabs: [trunk] });
 
-			expect(stopsIn(strip)).toEqual([tabNamed("trunk")]);
+			expect(tabStopsIn(strip)).toEqual([tabNamed("trunk")]);
 			expect(tabNamed("trunk")).toHaveFocus();
 		});
 	});
@@ -157,10 +131,6 @@ describe(TabBar, () => {
 	});
 
 	describe("moving a tab", () => {
-		function showThree() {
-			return ShownTabStrip.show({ tabs: [trunk, other, third] });
-		}
-
 		it.each([
 			{ modifier: "Cmd", keys: { metaKey: true } },
 			{ modifier: "Ctrl", keys: { ctrlKey: true } },

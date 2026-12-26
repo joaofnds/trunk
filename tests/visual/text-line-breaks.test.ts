@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { diffText, mergeText, reviewExcerpt } from "./diff-text-views.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
-import { BEFORE, CROSSES_TEN, FILE, NUMBERED } from "./sample-diffs.js";
+import { CROSSES_TEN, FILE, NUMBERED } from "./sample-diffs.js";
+import { addedLines, coveredLines, greeting } from "./wrapped-function.js";
 
 describe("diff line breaks", () => {
 	const suite = new SuiteHarness(process.stderr);
@@ -13,16 +14,10 @@ describe("diff line breaks", () => {
 	});
 	afterAll(() => suite.teardown());
 
-	const covered = (lines: string[]) =>
-		lines.map((line, index) => ({
-			line,
-			reachesEdge: index < lines.length - 1,
-		}));
-
 	test.for([
 		{
 			view: "inline",
-			lines: covered([
+			lines: coveredLines([
 				"    let app: App;",
 				"",
 				"    let other: App;",
@@ -33,7 +28,7 @@ describe("diff line breaks", () => {
 		},
 		{
 			view: "split",
-			lines: covered([
+			lines: coveredLines([
 				"    let app: App;",
 				"",
 				"    beforeEach(() => {",
@@ -43,7 +38,7 @@ describe("diff line breaks", () => {
 		},
 		{
 			view: "file",
-			lines: covered([
+			lines: coveredLines([
 				"    let app: App;",
 				"    let other: App;",
 				"    beforeEach(() => {",
@@ -89,7 +84,7 @@ describe("diff line breaks", () => {
 				},
 			);
 
-			expect(reach).toEqual(covered(["const a = 1;", "const b = 2;"]));
+			expect(reach).toEqual(coveredLines(["const a = 1;", "const b = 2;"]));
 		},
 	);
 
@@ -121,31 +116,12 @@ describe("review excerpt line breaks", () => {
 	afterAll(() => suite.teardown());
 
 	const LONG = `    const note = "${"long ".repeat(40)}";`;
-	const greet = (body: string) => [
-		"function greet() {",
-		'    const name = "app";',
-		body,
-		"",
-		"    return name;",
-		"}",
-	];
-	const added = (lines: string[]): RepoSpec => ({
-		steps: [
-			{ step: "file", path: FILE, content: BEFORE },
-			{ step: "commit", message: "base" },
-			{
-				step: "file",
-				path: FILE,
-				content: `${BEFORE}\n${lines.join("\n")}\n`,
-			},
-		],
-	});
 
 	test("carries a selection to the excerpt's right edge on every line whose break it covers, and copies the lines", async (context) => {
-		const lines = greet('    const greeting = "hello";');
+		const lines = greeting('    const greeting = "hello";');
 		const { reach, copied } = await harness.open(
 			context,
-			reviewExcerpt(added(lines), FILE),
+			reviewExcerpt(addedLines(lines), FILE),
 			async (excerpt) => {
 				await excerpt.selection.dragFromEndTo("}", "function greet() {");
 				return {
@@ -167,7 +143,7 @@ describe("review excerpt line breaks", () => {
 	test("cuts only a line too long for the card, with an ellipsis", async (context) => {
 		const cut = await harness.open(
 			context,
-			reviewExcerpt(added(greet(LONG)), FILE),
+			reviewExcerpt(addedLines(greeting(LONG)), FILE),
 			(excerpt) => excerpt.layout.linesCut(),
 		);
 

@@ -6,10 +6,11 @@ import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
+	redoFailingWith,
+	showUndoable,
 	showUndoButtons,
 	undoButtonsHost,
 } from "../../__tests__/helpers/toolbar/undo-buttons.js";
-import type { CommandError } from "../../lib/command-replies.js";
 import { pendingRedo, pushRedo } from "../../lib/refs/undo-redo.svelte.js";
 import UndoRedoButtons from "./UndoRedoButtons.svelte";
 
@@ -20,19 +21,8 @@ beforeEach(() => {
 });
 
 describe("the Undo button", () => {
-	const UNDONE = { head_oid: "parent", undone_oid: "head-commit" };
-
-	function renderUndoable() {
-		host.seedResponse("check_undo_available", true);
-		host.seedResponse("head_oid", "head-commit");
-		host.seedResponse("undo_commit", UNDONE);
-		const view = showUndoButtons({ shownHeadOid: "head-commit" });
-
-		return { view, undo: screen.getByRole("button", { name: "Undo" }) };
-	}
-
 	it("aims Undo at the commit the graph shows, not where HEAD has moved since", async () => {
-		const { undo } = renderUndoable();
+		const { undo } = showUndoable(host);
 		await waitFor(() => expect(undo).toBeEnabled());
 		host.seedResponse("head_oid", "pulled");
 
@@ -47,7 +37,7 @@ describe("the Undo button", () => {
 	});
 
 	it("aims Undo at a commit as soon as the graph shows it", async () => {
-		const { undo, view } = renderUndoable();
+		const { undo, view } = showUndoable(host);
 		await waitFor(() => expect(undo).toBeEnabled());
 		await view.rerender({ shownHeadOid: "revert" });
 
@@ -66,7 +56,7 @@ describe("the Undo button", () => {
 			code: "undo_error",
 			message: "refused",
 		});
-		const { undo } = renderUndoable();
+		const { undo } = showUndoable(host);
 		await waitFor(() => expect(undo).toBeEnabled());
 		await fireEvent.click(undo);
 		await waitFor(() =>
@@ -86,7 +76,7 @@ describe("the Undo button", () => {
 	});
 
 	it("offers no Undo before the graph shows a HEAD", async () => {
-		const { undo, view } = renderUndoable();
+		const { undo, view } = showUndoable(host);
 		await waitFor(() => expect(undo).toBeEnabled());
 
 		await view.rerender({ shownHeadOid: null });
@@ -96,7 +86,7 @@ describe("the Undo button", () => {
 
 	it("undoes one commit when Undo is pressed twice", async () => {
 		host.holdNextReply("undo_commit");
-		const { undo } = renderUndoable();
+		const { undo } = showUndoable(host);
 		await waitFor(() => expect(undo).toBeEnabled());
 
 		await fireEvent.click(undo);
@@ -108,7 +98,7 @@ describe("the Undo button", () => {
 
 	it("undoes again once the first undo settles", async () => {
 		host.refusesNext("undo_commit", { code: "git_error", message: "not yet" });
-		const { undo } = renderUndoable();
+		const { undo } = showUndoable(host);
 		await waitFor(() => expect(undo).toBeEnabled());
 		await fireEvent.click(undo);
 		await waitFor(() =>
@@ -125,7 +115,7 @@ describe("the Undo button", () => {
 
 	it("keeps Undo live in another repository while one undoes", async () => {
 		host.holdNextReply("undo_commit");
-		const { undo, view } = renderUndoable();
+		const { undo, view } = showUndoable(host);
 		await waitFor(() => expect(undo).toBeEnabled());
 		await fireEvent.click(undo);
 
@@ -136,7 +126,7 @@ describe("the Undo button", () => {
 
 	it("records an undo under the repository it ran in", async () => {
 		const running = host.holdNextReply("undo_commit");
-		const { undo, view } = renderUndoable();
+		const { undo, view } = showUndoable(host);
 		await waitFor(() => expect(undo).toBeEnabled());
 		await fireEvent.click(undo);
 		await view.rerender({ repoPath: "/other/repo" });
@@ -160,7 +150,7 @@ describe("the Undo button", () => {
 			code: "git_error",
 			message: "HEAD has no parent",
 		});
-		const { undo } = renderUndoable();
+		const { undo } = showUndoable(host);
 		await waitFor(() => expect(undo).toBeEnabled());
 
 		await fireEvent.click(undo);
@@ -281,31 +271,8 @@ describe("the Redo button", () => {
 		);
 	});
 
-	async function redoFailingWith(error: CommandError) {
-		host.refuses("redo_commit", error);
-		host.seedResponse("head_oid", "abc123");
-		pushRedo("/test/repo", {
-			kind: "commit",
-			undoneOid: "c2",
-			headOid: "abc123",
-		});
-		showUndoButtons();
-		const redoBtn = await waitFor(() => {
-			const btn = screen.getByRole("button", { name: "Redo" });
-			expect(btn).toBeEnabled();
-			return btn;
-		});
-		await fireEvent.click(redoBtn);
-		await waitFor(() =>
-			expect(toastsShown()).toContainEqual({
-				message: error.message,
-				kind: "error",
-			}),
-		);
-	}
-
 	it("shows git's whole output and keeps the redo when git fails it", async () => {
-		await redoFailingWith({
+		await redoFailingWith(host, {
 			code: "redo_error",
 			message:
 				"fatal: Unable to create '/test/repo/.git/index.lock': File exists.",
@@ -320,7 +287,7 @@ describe("the Redo button", () => {
 	});
 
 	it("clears the failure once a retried redo succeeds", async () => {
-		await redoFailingWith({
+		await redoFailingWith(host, {
 			code: "redo_error",
 			message: "index.lock exists",
 		});
@@ -337,7 +304,7 @@ describe("the Redo button", () => {
 	});
 
 	it("withdraws a redo whose commit the repository no longer has", async () => {
-		await redoFailingWith({
+		await redoFailingWith(host, {
 			code: "redo_missing",
 			message: "The commit this redo restores is no longer in the repository",
 		});

@@ -1,17 +1,20 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import type { ComponentProps } from "svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
+
 import { beforeEach, describe, expect, it } from "vitest";
-import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
+
 import { aMerge } from "../../__tests__/helpers/operations.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
+	bannerText,
+	showOperationBanner,
+} from "../../__tests__/helpers/staging/shown-operation-banner.js";
+import {
 	askForAMessage,
 	messagesContinuedWith,
 } from "../../__tests__/helpers/staging/stopped-pick.js";
 import type { Conclusion } from "../../lib/command-replies.js";
-import { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
 import OperationBanner from "./OperationBanner.svelte";
 
 let host: RepositoryReadHost;
@@ -19,38 +22,16 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-function renderBanner({
-	operation,
-	resolved = true,
-	message = null,
-}: {
-	operation: ComponentProps<typeof OperationBanner>["operation"];
-	resolved?: boolean;
-	message?: string | null;
-}) {
-	const editor = new FakeMessageEditor(message);
-	const shown = { settled: 0, editors: editor.opened };
-	const stopped = new StoppedOperation("/repo", {
-		openMessageEditor: editor.open,
-		onsettled: () => {
-			shown.settled += 1;
-		},
-	});
-	render(OperationBanner, { props: { operation, stopped, resolved } });
-
-	return shown;
-}
-
 describe(OperationBanner, () => {
 	it("shows 'Merging' for merge operations", () => {
-		renderBanner({
+		showOperationBanner({
 			operation: aMerge(),
 		});
 		expect(screen.getByText("Merging")).toBeInTheDocument();
 	});
 
 	it("shows source and target branch names", () => {
-		renderBanner({
+		showOperationBanner({
 			operation: aMerge({ source: "feature", target: "main" }),
 		});
 		expect(screen.getByText("feature")).toBeInTheDocument();
@@ -60,7 +41,7 @@ describe(OperationBanner, () => {
 	it.each(["feature", "main"])(
 		"copies %s when its branch chip is pressed",
 		async (name) => {
-			renderBanner({
+			showOperationBanner({
 				operation: aMerge(),
 			});
 
@@ -71,15 +52,8 @@ describe(OperationBanner, () => {
 	);
 
 	describe("when git names no branch for a side", () => {
-		function bannerText() {
-			return screen
-				.getByText("Merging")
-				.parentElement?.textContent?.replace(/\s+/g, " ")
-				.trim();
-		}
-
 		it("names only the branch merged into", () => {
-			renderBanner({
+			showOperationBanner({
 				operation: aMerge({ source: null }),
 			});
 
@@ -88,7 +62,7 @@ describe(OperationBanner, () => {
 		});
 
 		it("names only the branch being merged", () => {
-			renderBanner({
+			showOperationBanner({
 				operation: aMerge({ target: null }),
 			});
 
@@ -97,7 +71,7 @@ describe(OperationBanner, () => {
 	});
 
 	it("shows 'into' for merge instead of 'onto'", () => {
-		renderBanner({
+		showOperationBanner({
 			operation: aMerge(),
 		});
 		expect(screen.getByText("into")).toBeInTheDocument();
@@ -105,7 +79,7 @@ describe(OperationBanner, () => {
 	});
 
 	it("does not show Continue/Skip/Abort for merge", () => {
-		renderBanner({
+		showOperationBanner({
 			operation: aMerge(),
 		});
 		expect(screen.queryByText("Continue")).toBeNull();
@@ -114,7 +88,7 @@ describe(OperationBanner, () => {
 	});
 
 	it("shows cherry-pick label", () => {
-		renderBanner({
+		showOperationBanner({
 			operation: { kind: "cherry_pick", commit: null },
 		});
 		expect(screen.getByText("Cherry-picking")).toBeInTheDocument();
@@ -124,7 +98,7 @@ describe(OperationBanner, () => {
 		["cherry_pick", "Cherry-picking"],
 		["revert", "Reverting"],
 	] as const)("names the commit a %s applies", (kind, label) => {
-		renderBanner({
+		showOperationBanner({
 			operation: {
 				kind,
 				commit: {
@@ -139,7 +113,7 @@ describe(OperationBanner, () => {
 	});
 
 	it("shows revert label", () => {
-		renderBanner({
+		showOperationBanner({
 			operation: { kind: "revert", commit: null },
 		});
 
@@ -173,14 +147,14 @@ describe.each([
 	const operation = { kind: pick.kind, commit: null };
 
 	it("offers Continue and Abort", () => {
-		renderBanner({ operation });
+		showOperationBanner({ operation });
 
 		expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
 		expect(screen.getByRole("button", { name: "Abort" })).toBeEnabled();
 	});
 
 	it("holds Continue while a conflicted file remains", () => {
-		renderBanner({ operation, resolved: false });
+		showOperationBanner({ operation, resolved: false });
 
 		expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
 		expect(screen.getByRole("button", { name: "Abort" })).toBeEnabled();
@@ -189,7 +163,7 @@ describe.each([
 	it("aborts once the user agrees", async () => {
 		host.accepts(pick.abort);
 		host.dialog.confirms();
-		const shown = renderBanner({ operation });
+		const shown = showOperationBanner({ operation });
 
 		await press("Abort");
 
@@ -199,7 +173,7 @@ describe.each([
 	});
 
 	it("goes on when the user declines to abort", async () => {
-		const shown = renderBanner({ operation });
+		const shown = showOperationBanner({ operation });
 
 		await press("Abort");
 
@@ -210,7 +184,7 @@ describe.each([
 
 	it("commits with the message the user edits git's into", async () => {
 		askForAMessage(host, pick);
-		const shown = renderBanner({ operation, message: "edited" });
+		const shown = showOperationBanner({ operation, message: "edited" });
 
 		await press("Continue");
 
@@ -223,7 +197,7 @@ describe.each([
 
 	it("commits nothing when the user cancels the message", async () => {
 		askForAMessage(host, pick);
-		const shown = renderBanner({ operation, message: null });
+		const shown = showOperationBanner({ operation, message: null });
 
 		await press("Continue");
 
@@ -235,7 +209,7 @@ describe.each([
 
 	it("asks for no message where the resolution leaves nothing to commit", async () => {
 		host.seedResponse(pick.continue, { kind: "skipped" });
-		const shown = renderBanner({ operation });
+		const shown = showOperationBanner({ operation });
 
 		await press("Continue");
 
@@ -256,7 +230,7 @@ describe.each([
 							commit: "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
 						},
 		);
-		const shown = renderBanner({ operation, message: "edited" });
+		const shown = showOperationBanner({ operation, message: "edited" });
 
 		await press("Continue");
 
@@ -272,7 +246,7 @@ describe.each([
 		async ({ running, held, step }) => {
 			host.dialog.confirms();
 			const reply = host.holdNextReply(pick[step]);
-			renderBanner({ operation });
+			showOperationBanner({ operation });
 
 			await press(running);
 			await reply.entered;

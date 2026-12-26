@@ -148,3 +148,10 @@ export class StagingHost extends RepositoryReadHost {
 		await repliesShown();
 	}
 }
+
+export function resolvedCall(...paths: readonly string[]) {
+	return [
+		"mark_conflicts_resolved",
+		{ path: "/repo", files: resolutionsOf(...paths) },
+	];
+}

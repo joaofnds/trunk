@@ -1,11 +1,11 @@
 import { screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { fetchManually } from "./__tests__/helpers/app/manual-fetch.js";
 import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { aFetchReport } from "./__tests__/helpers/fetch-report.js";
 import { graphOf } from "./__tests__/helpers/graph-commits.js";
-import { openPullOptions } from "./__tests__/helpers/pull-options.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import type { FetchReport } from "./lib/command-replies.js";
 
@@ -25,11 +25,6 @@ beforeEach(() => {
 	app.host.preferences.set("fetch_interval_ms", 60_000);
 	app.host.seedResponse("git_fetch_background", fetched);
 });
-
-async function fetchManually(): Promise<void> {
-	await openPullOptions();
-	await app.host.choose("Fetch");
-}
 
 describe("App automatic fetch coordination", () => {
 	it("keeps a newer blur event when the initial focus answer arrives late", async () => {
@@ -214,7 +209,7 @@ describe("App automatic fetch coordination", () => {
 	it("blocks automatic work during manual fetch and resets its deadline after success", async () => {
 		await app.launch();
 		const manual = app.host.holdNextReply("git_fetch");
-		await fetchManually();
+		await fetchManually(app);
 		await manual.entered;
 		await tick();
 
@@ -232,7 +227,7 @@ describe("App automatic fetch coordination", () => {
 	it("does not reset an overdue automatic deadline after manual authentication fails", async () => {
 		await app.launch();
 		const manual = app.host.holdNextReply("git_fetch");
-		await fetchManually();
+		await fetchManually(app);
 		await manual.entered;
 		await tick();
 		app.clock.advanceBy(120_000);

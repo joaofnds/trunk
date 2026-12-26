@@ -1,11 +1,4 @@
-import { spawnSync } from "node:child_process";
-import {
-	chmodSync,
-	mkdtempSync,
-	readdirSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -24,6 +17,7 @@ import {
 	waitForNever,
 } from "./abandoned-test.js";
 import { SuiteHarness } from "./harness.js";
+import { fixtureRepositoriesIn, processesNaming } from "./harness-leftovers.js";
 import { RecordedOutput } from "./recorded-output.js";
 
 const STALLED_BUILD = "#!/usr/bin/env node\nsetInterval(() => {}, 60_000);\n";
@@ -179,22 +173,3 @@ describe(SuiteHarness, () => {
 		});
 	});
 });
-
-function fixtureRepositoriesIn(directory: string): string[] {
-	return readdirSync(directory).filter((entry) =>
-		entry.startsWith("trunk-visual-"),
-	);
-}
-
-function processesNaming(directory: string): string[] {
-	// Without LC_ALL, pgrep fails where any program's arguments are not UTF-8.
-	const found = spawnSync("pgrep", ["-f", directory], {
-		encoding: "utf8",
-		env: { ...process.env, LC_ALL: "C" },
-	});
-	if (found.status === 1) return [];
-
-	if (found.status !== 0) throw new Error(`pgrep failed: ${found.stderr}`);
-
-	return found.stdout.split("\n").filter(Boolean);
-}

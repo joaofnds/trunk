@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
+
 import { makeStash } from "../../__tests__/helpers/factories.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { LANDED } from "../../__tests__/helpers/outcomes.js";
@@ -13,9 +13,11 @@ import {
 } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import { aTabState } from "../../__tests__/helpers/tab-state.js";
+import {
+	createBranchFromToolbar,
+	showToolbar,
+} from "../../__tests__/helpers/toolbar/shown-toolbar.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
-import { WindowReview } from "../../lib/review/window-review.svelte.js";
 import { saveStash } from "../../lib/staging/stash-actions.js";
 import Toolbar from "./Toolbar.svelte";
 
@@ -26,17 +28,6 @@ beforeEach(() => {
 	host.accepts("create_branch", "git_push", "stash_save");
 	host.seedResponse("stash_pop", LANDED);
 });
-
-function showToolbar(remoteState = idleRemote()) {
-	render(Toolbar, {
-		props: {
-			repoPath: "/test/repo",
-			tab: aTabState(remoteState),
-			review: new WindowReview(),
-		},
-		context: clockContext(),
-	});
-}
 
 describe(Toolbar, () => {
 	it("renders Pull button", () => {
@@ -298,19 +289,8 @@ describe("Toolbar stash", () => {
 });
 
 describe("Toolbar branch creation", () => {
-	async function createBranch(name: string) {
-		showToolbar();
-		await fireEvent.click(screen.getByRole("button", { name: "Branch" }));
-		await fireEvent.input(screen.getByLabelText(/Branch name/), {
-			target: { value: name },
-		});
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Create branch" }),
-		);
-	}
-
 	it("toasts the checkout of the new branch", async () => {
-		await createBranch("feature");
+		await createBranchFromToolbar("feature");
 
 		await waitFor(() =>
 			expect(toastsShown()).toContainEqual({
@@ -326,7 +306,7 @@ describe("Toolbar branch creation", () => {
 			message: "conflict",
 		});
 
-		await createBranch("feature");
+		await createBranchFromToolbar("feature");
 
 		await waitFor(() =>
 			expect(toastsShown()).toContainEqual({
@@ -341,7 +321,7 @@ describe("Toolbar branch creation", () => {
 			"A branch named 'feat' already exists, so 'feat/x' cannot be created";
 		host.refuses("create_branch", { code: "branch_exists", message });
 
-		await createBranch("feat/x");
+		await createBranchFromToolbar("feat/x");
 
 		await waitFor(() =>
 			expect(toastsShown()).toContainEqual({ message: message, kind: "error" }),

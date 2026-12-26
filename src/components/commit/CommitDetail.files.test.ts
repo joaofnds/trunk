@@ -1,18 +1,11 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { countsShown } from "../../__tests__/helpers/commit/file-counts.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import { renamedFrom } from "../../__tests__/helpers/shown-changed-files.js";
 import { ShownCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import CommitDetail from "./CommitDetail.svelte";
-
-function countsShown() {
-	return {
-		files: screen.getByText(/files? changed$/).textContent,
-		added: screen.queryByText(/^\+\d/)?.textContent,
-		removed: screen.queryByText(/^−\d/)?.textContent,
-	};
-}
 
 describe(CommitDetail, () => {
 	it("marks the open file in the file list", async () => {

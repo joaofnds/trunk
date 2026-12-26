@@ -12,6 +12,7 @@ import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { Sidebar } from "../../__tests__/helpers/sidebar/sidebar.js";
+import { takeTheStash } from "../../__tests__/helpers/sidebar/taken-stash.js";
 
 const branches = {
 	local: [makeBranch("main", { is_head: true }), makeBranch("feature")],
@@ -193,17 +194,6 @@ describe("BranchSidebar stash menu", () => {
 		await screen.findByText("stash@{0}");
 	});
 
-	/** The backend announces what a command changed before it answers. */
-	async function takeTheStash(): Promise<void> {
-		host.seedResponse("list_refs", {
-			local: [],
-			remote: [],
-			tags: [],
-			stashes: [],
-		});
-		await sidebar.changes.complete("refs");
-	}
-
 	it("opens from the row's toggle too", async () => {
 		await fireEvent.contextMenu(await screen.findByLabelText("Hide stash@{0}"));
 
@@ -218,7 +208,7 @@ describe("BranchSidebar stash menu", () => {
 
 	it("takes a popped stash off the list", async () => {
 		host.answers("stash_pop", async () => {
-			await takeTheStash();
+			await takeTheStash(host, sidebar);
 			return LANDED;
 		});
 
@@ -234,7 +224,7 @@ describe("BranchSidebar stash menu", () => {
 
 	it("takes a dropped stash off the list once the user agrees", async () => {
 		host.dialog.confirms();
-		host.answers("stash_drop", takeTheStash);
+		host.answers("stash_drop", () => takeTheStash(host, sidebar));
 
 		await sidebar.choose("Drop", "stash@{0}");
 

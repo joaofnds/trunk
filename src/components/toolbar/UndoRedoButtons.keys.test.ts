@@ -1,9 +1,10 @@
-import { fireEvent, waitFor } from "@testing-library/svelte";
+import { waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import { LinearHistory } from "../../__tests__/helpers/toolbar/linear-history.js";
 import {
+	pressUndoKey,
 	showButtonsOver,
 	undoButtonsHost,
 } from "../../__tests__/helpers/toolbar/undo-buttons.js";
@@ -17,14 +18,6 @@ beforeEach(() => {
 });
 
 describe("the undo and redo keys", () => {
-	function press(
-		target: Element,
-		chord: { key: string; shiftKey?: boolean; repeat?: boolean },
-		modifier: "metaKey" | "ctrlKey" = "metaKey",
-	) {
-		return fireEvent.keyDown(target, { ...chord, [modifier]: true });
-	}
-
 	const cmdZ = { key: "z" };
 	const cmdShiftZ = { key: "Z", shiftKey: true };
 
@@ -33,7 +26,7 @@ describe("the undo and redo keys", () => {
 		const { undo } = showButtonsOver(history);
 		await waitFor(() => expect(undo).toBeEnabled());
 
-		const notCancelled = await press(document.body, cmdZ);
+		const notCancelled = await pressUndoKey(document.body, cmdZ);
 
 		expect(notCancelled).toBe(false);
 		await waitFor(() => expect(history.tip).toBe("parent"));
@@ -43,10 +36,10 @@ describe("the undo and redo keys", () => {
 		const history = new LinearHistory(host, ["root", "parent", "tip"]);
 		const { undo, redo } = showButtonsOver(history);
 		await waitFor(() => expect(undo).toBeEnabled());
-		await press(document.body, cmdZ);
+		await pressUndoKey(document.body, cmdZ);
 		await waitFor(() => expect(redo).toBeEnabled());
 
-		await press(document.body, cmdShiftZ);
+		await pressUndoKey(document.body, cmdShiftZ);
 
 		await waitFor(() => expect(history.tip).toBe("tip"));
 	});
@@ -56,7 +49,7 @@ describe("the undo and redo keys", () => {
 		const { undo } = showButtonsOver(history);
 		await waitFor(() => expect(undo).toBeEnabled());
 
-		await press(document.body, cmdZ, "ctrlKey");
+		await pressUndoKey(document.body, cmdZ, "ctrlKey");
 
 		await waitFor(() => expect(history.tip).toBe("parent"));
 	});
@@ -66,7 +59,7 @@ describe("the undo and redo keys", () => {
 		const { undo } = showButtonsOver(history);
 		await waitFor(() => expect(undo).toBeEnabled());
 
-		await press(document.body, cmdZ);
+		await pressUndoKey(document.body, cmdZ);
 
 		await waitFor(() => expect(undo).toBeDisabled());
 	});
@@ -75,16 +68,16 @@ describe("the undo and redo keys", () => {
 		const history = new LinearHistory(host, ["root", "one", "two", "three"]);
 		const { undo, redo } = showButtonsOver(history);
 		await waitFor(() => expect(undo).toBeEnabled());
-		await press(document.body, cmdZ);
+		await pressUndoKey(document.body, cmdZ);
 		await waitFor(() => expect(history.tip).toBe("two"));
-		await press(document.body, cmdZ);
+		await pressUndoKey(document.body, cmdZ);
 		await waitFor(() => expect(history.tip).toBe("one"));
 		await waitFor(() => expect(redo).toBeEnabled());
-		await press(document.body, cmdShiftZ);
+		await pressUndoKey(document.body, cmdShiftZ);
 		await waitFor(() => expect(history.tip).toBe("two"));
 
 		await waitFor(() => expect(redo).toBeEnabled());
-		await press(document.body, cmdShiftZ);
+		await pressUndoKey(document.body, cmdShiftZ);
 
 		await waitFor(() => expect(history.tip).toBe("three"));
 		expect(history.refused).toEqual([]);
@@ -100,7 +93,7 @@ describe("the undo and redo keys", () => {
 			const { undo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
 
-			await press(document.body, cmdZ);
+			await pressUndoKey(document.body, cmdZ);
 
 			await waitFor(() => expect(history.tip).toBe("parent"));
 		});
@@ -110,7 +103,7 @@ describe("the undo and redo keys", () => {
 			const { undo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
 
-			const notCancelled = await press(document.body, cmdZ, "ctrlKey");
+			const notCancelled = await pressUndoKey(document.body, cmdZ, "ctrlKey");
 
 			expect(notCancelled).toBe(true);
 			expect(history.tip).toBe("tip");
@@ -126,7 +119,7 @@ describe("the undo and redo keys", () => {
 			onTestFinished(() => field.remove());
 			field.focus();
 
-			const notCancelled = await press(field, cmdZ);
+			const notCancelled = await pressUndoKey(field, cmdZ);
 
 			expect(notCancelled).toBe(true);
 			expect(history.tip).toBe("tip");
@@ -142,7 +135,7 @@ describe("the undo and redo keys", () => {
 			onTestFinished(() => dialog.remove());
 			dialog.setAttribute("open", "");
 
-			const notCancelled = await press(document.body, cmdZ);
+			const notCancelled = await pressUndoKey(document.body, cmdZ);
 
 			expect(notCancelled).toBe(true);
 			expect(history.tip).toBe("tip");
@@ -155,7 +148,7 @@ describe("the undo and redo keys", () => {
 			setUpdateFrozen(true);
 			onTestFinished(() => setUpdateFrozen(false));
 
-			const notCancelled = await press(document.body, cmdZ);
+			const notCancelled = await pressUndoKey(document.body, cmdZ);
 
 			expect(notCancelled).toBe(true);
 			expect(history.tip).toBe("tip");
@@ -167,7 +160,7 @@ describe("the undo and redo keys", () => {
 			const history = new LinearHistory(host, ["root"]);
 			showButtonsOver(history);
 
-			await press(document.body, cmdZ);
+			await pressUndoKey(document.body, cmdZ);
 
 			expect(history.refused).toEqual([]);
 		});
@@ -182,7 +175,7 @@ describe("the undo and redo keys", () => {
 			const { undo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
 
-			await press(document.body, cmdShiftZ);
+			await pressUndoKey(document.body, cmdShiftZ);
 
 			expect(history.refused).toEqual([]);
 		});
@@ -191,11 +184,11 @@ describe("the undo and redo keys", () => {
 			const history = new LinearHistory(host, ["root", "one", "two"]);
 			const { undo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
-			await press(document.body, cmdZ);
+			await pressUndoKey(document.body, cmdZ);
 			await waitFor(() => expect(history.tip).toBe("one"));
 			await waitFor(() => expect(undo).toBeEnabled());
 
-			const notCancelled = await press(document.body, {
+			const notCancelled = await pressUndoKey(document.body, {
 				...cmdZ,
 				repeat: true,
 			});
@@ -208,12 +201,12 @@ describe("the undo and redo keys", () => {
 			const history = new LinearHistory(host, ["root", "one", "two"]);
 			const { undo, redo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
-			await press(document.body, cmdZ);
+			await pressUndoKey(document.body, cmdZ);
 			await waitFor(() => expect(redo).toBeEnabled());
 			const release = history.hold();
-			await press(document.body, cmdZ);
+			await pressUndoKey(document.body, cmdZ);
 
-			await press(document.body, cmdShiftZ);
+			await pressUndoKey(document.body, cmdShiftZ);
 			release();
 
 			await waitFor(() => expect(history.tip).toBe("root"));
@@ -225,12 +218,12 @@ describe("the undo and redo keys", () => {
 			const history = new LinearHistory(host, ["root", "one", "two"]);
 			const { undo, redo } = showButtonsOver(history);
 			await waitFor(() => expect(undo).toBeEnabled());
-			await press(document.body, cmdZ);
+			await pressUndoKey(document.body, cmdZ);
 			await waitFor(() => expect(redo).toBeEnabled());
 			const release = history.hold();
-			await press(document.body, cmdShiftZ);
+			await pressUndoKey(document.body, cmdShiftZ);
 
-			await press(document.body, cmdZ);
+			await pressUndoKey(document.body, cmdZ);
 			release();
 
 			await waitFor(() => expect(history.tip).toBe("two"));

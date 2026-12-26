@@ -9,21 +9,19 @@ import {
 	formShown,
 	openTab,
 	SUMMARY,
-	showCommitForm,
 	write,
 } from "../../__tests__/helpers/staging/commit-form.js";
-import type { CommandError } from "../../lib/command-replies.js";
 import {
-	MACHINE_CONNECTIONS,
-	MachineConnections,
-} from "../../lib/machines/machine-connections.svelte.js";
+	ON_DELTA,
+	showOnDelta,
+} from "../../__tests__/helpers/staging/form-on-delta.js";
+import type { CommandError } from "../../lib/command-replies.js";
+import { MachineConnections } from "../../lib/machines/machine-connections.svelte.js";
 import { AMEND, COMMIT } from "../../lib/machines/unconfirmed-writes.svelte.js";
-import { CommitFormSession } from "../../lib/staging/commit-form-session.svelte.js";
 import CommitForm from "./CommitForm.svelte";
 
 describe(CommitForm, () => {
 	describe("when the connection to the repository's machine ends", () => {
-		const ON_DELTA = "tailnet://delta/home/me/atlas";
 		const ended: CommandError = {
 			code: "connection_ended",
 			message: "The connection to delta ended before it answered.",
@@ -41,15 +39,8 @@ describe(CommitForm, () => {
 			);
 		});
 
-		function showOnDelta(session = new CommitFormSession()) {
-			return showCommitForm(
-				{ repoPath: ON_DELTA, session },
-				new Map([[MACHINE_CONNECTIONS, connections]]),
-			);
-		}
-
 		it("holds the commit as unconfirmed over its repository", async () => {
-			await showOnDelta(drafted("wip draft"));
+			await showOnDelta(connections, drafted("wip draft"));
 
 			await press("Commit");
 
@@ -58,7 +49,7 @@ describe(CommitForm, () => {
 		});
 
 		it("keeps the message of the unconfirmed commit", async () => {
-			await showOnDelta(drafted("wip draft"));
+			await showOnDelta(connections, drafted("wip draft"));
 
 			await press("Commit");
 
@@ -70,7 +61,7 @@ describe(CommitForm, () => {
 		});
 
 		it("holds an amend as unconfirmed under its own name", async () => {
-			await showOnDelta();
+			await showOnDelta(connections);
 			await openTab("Amend");
 
 			await press("Amend");
@@ -81,7 +72,7 @@ describe(CommitForm, () => {
 
 		it("reports an amend whose commit could not be read first, since it sent nothing", async () => {
 			host.refuses("get_head_commit_message", ended);
-			await showOnDelta();
+			await showOnDelta(connections);
 			await openTab("Amend");
 			await write(SUMMARY, "Reworded");
 

@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import { textOf } from "../../__tests__/helpers/shown-text.js";
 import { tabNamed } from "../../__tests__/helpers/tab-strip-parts.js";
 import {
+	ATLAS,
+	glyphShown,
+} from "../../__tests__/helpers/tabs/machine-glyphs.js";
+import {
 	aTab,
 	ShownTabStrip,
 } from "../../__tests__/helpers/tabs/shown-tab-strip.js";
@@ -11,15 +15,6 @@ import TabBar from "./TabBar.svelte";
 const atlas = aTab("atlas on delta", {
 	repoPath: "tailnet://delta/home/me/atlas",
 });
-const ATLAS = /^atlas on delta/;
-
-function glyphShown() {
-	const glyph = within(tabNamed(ATLAS)).getByText("delta").querySelector("svg");
-	return {
-		icon: glyph?.getAttribute("class") ?? "",
-		tone: glyph?.closest("span")?.className ?? "",
-	};
-}
 
 describe(TabBar, () => {
 	describe("with a repository on another machine", () => {

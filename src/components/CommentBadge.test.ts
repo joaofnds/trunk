@@ -1,14 +1,8 @@
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { commentPills } from "../__tests__/helpers/comment-pills.js";
+import { pillsOf } from "../__tests__/helpers/comment-pills.js";
 import { tooltipOver } from "../__tests__/helpers/hovered-tooltip.js";
-import type { ReviewTally } from "../lib/review/review-filter.js";
 import CommentBadge from "./CommentBadge.svelte";
-
-function pillsOf(tally: ReviewTally): string[] {
-	const { container } = render(CommentBadge, { props: { tally } });
-	return commentPills(container);
-}
 
 describe(CommentBadge, () => {
 	it("is an image named by its count and their state for assistive tech", () => {

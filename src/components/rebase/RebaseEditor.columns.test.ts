@@ -5,9 +5,16 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import {
-	LOGIN,
-	OpenRebaseEditor,
-} from "../../__tests__/helpers/rebase/rebase-editor.js";
+	cannotRead,
+	columnEdge,
+	columnSaves,
+	DISK_FULL,
+	dragColumnEdge,
+	nowInSeconds,
+	openAgedDays,
+	openPlan,
+	pressColumnEdge,
+} from "../../__tests__/helpers/rebase/plan-columns.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -16,7 +23,6 @@ import { exactLabel } from "../../lib/relative-time.js";
 
 const WIDTHS = "rebase_column_widths";
 const VISIBILITY = "rebase_column_visibility";
-const DISK_FULL = { code: "io_error", message: "disk full" } as const;
 const NOT_LOADED = {
 	message: "Could not load the rebase editor's columns",
 	kind: "error",
@@ -32,39 +38,9 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-async function open(): Promise<OpenRebaseEditor> {
-	const editor = new OpenRebaseEditor(host);
-	await repliesShown();
-
-	return editor;
-}
-
-function edge(column: string): HTMLElement {
-	return screen.getByRole("slider", { name: `Resize ${column} column` });
-}
-
-async function press(column: string, key: string, times = 1): Promise<void> {
-	for (let count = 0; count < times; count++) {
-		await fireEvent.keyDown(edge(column), { key });
-	}
-}
-
-async function drag(column: string, from: number, to: number): Promise<void> {
-	await fireEvent.mouseDown(edge(column), { clientX: from });
-	await fireEvent.mouseMove(window, { clientX: to });
-	await fireEvent.mouseUp(window);
-}
-
-function saved(key: string): readonly unknown[] {
-	return host
-		.sent("prefs_set")
-		.filter((sent) => sent.key === key)
-		.map(({ value }) => value);
-}
-
 describe("RebaseEditor columns", () => {
 	it("head the plan with what each one holds", async () => {
-		await open();
+		await openPlan(host);
 
 		expect(screen.getByText("Action")).toBeInTheDocument();
 		expect(screen.getByText("Message")).toBeInTheDocument();
@@ -78,35 +54,35 @@ describe("RebaseEditor columns", () => {
 			{ key: "ArrowLeft", width: "128" },
 			{ key: "ArrowRight", width: "112" },
 		])("move their edge a step the way $key points", async ({ key, width }) => {
-			await open();
+			await openPlan(host);
 
-			await press("Author", key);
+			await pressColumnEdge("Author", key);
 
-			expect(edge("Author")).toHaveAttribute("aria-valuenow", width);
+			expect(columnEdge("Author")).toHaveAttribute("aria-valuenow", width);
 		});
 
 		it("stop at the widest a drag makes them", async () => {
-			await open();
+			await openPlan(host);
 
-			await press("SHA", "ArrowLeft", 6);
+			await pressColumnEdge("SHA", "ArrowLeft", 6);
 
-			expect(edge("SHA")).toHaveAttribute("aria-valuenow", "120");
-			expect(edge("SHA")).toHaveAttribute("aria-valuemax", "120");
+			expect(columnEdge("SHA")).toHaveAttribute("aria-valuenow", "120");
+			expect(columnEdge("SHA")).toHaveAttribute("aria-valuemax", "120");
 		});
 
 		it("stop at the narrowest a drag makes them", async () => {
-			await open();
+			await openPlan(host);
 
-			await press("Date", "ArrowRight", 13);
+			await pressColumnEdge("Date", "ArrowRight", 13);
 
-			expect(edge("Date")).toHaveAttribute("aria-valuenow", "40");
-			expect(edge("Date")).toHaveAttribute("aria-valuemin", "40");
+			expect(columnEdge("Date")).toHaveAttribute("aria-valuenow", "40");
+			expect(columnEdge("Date")).toHaveAttribute("aria-valuemin", "40");
 		});
 
 		it("keep the width for next time", async () => {
-			await open();
+			await openPlan(host);
 
-			await press("Author", "ArrowRight");
+			await pressColumnEdge("Author", "ArrowRight");
 
 			expect(host.preferences.get(WIDTHS)).toEqual({
 				sha: 80,
@@ -116,78 +92,80 @@ describe("RebaseEditor columns", () => {
 		});
 
 		it("save nothing for a key that finds them at their limit", async () => {
-			await open();
-			await press("SHA", "ArrowLeft", 5);
+			await openPlan(host);
+			await pressColumnEdge("SHA", "ArrowLeft", 5);
 			await setImmediate();
-			const before = saved(WIDTHS).length;
+			const before = columnSaves(host, WIDTHS).length;
 
-			await press("SHA", "ArrowLeft");
+			await pressColumnEdge("SHA", "ArrowLeft");
 			await setImmediate();
 
-			expect(saved(WIDTHS)).toHaveLength(before);
+			expect(columnSaves(host, WIDTHS)).toHaveLength(before);
 		});
 
 		it("keep the width when it cannot be saved, and say so", async () => {
 			host.refuses("prefs_set", DISK_FULL);
-			await open();
+			await openPlan(host);
 
-			await press("Author", "ArrowRight");
+			await pressColumnEdge("Author", "ArrowRight");
 
 			await waitFor(() => expect(toastsShown()).toEqual([NOT_SAVED]));
-			expect(edge("Author")).toHaveAttribute("aria-valuenow", "112");
+			expect(columnEdge("Author")).toHaveAttribute("aria-valuenow", "112");
 		});
 	});
 
 	it("widen their narrowest width with the interface font", async () => {
-		await open();
+		await openPlan(host);
 
 		await drawPageIn({ interface: INSTALLED_FAMILY });
 
 		// "Date" is 24px, and twice that in the installed font, beside 16px of
 		// padding.
-		expect(edge("Date")).toHaveAttribute("aria-valuemin", "64");
+		expect(columnEdge("Date")).toHaveAttribute("aria-valuemin", "64");
 	});
 
 	describe("resized with a drag", () => {
 		it("follow the pointer", async () => {
-			await open();
+			await openPlan(host);
 
-			await drag("Author", 500, 480);
+			await dragColumnEdge("Author", 500, 480);
 
-			expect(edge("Author")).toHaveAttribute("aria-valuenow", "140");
+			expect(columnEdge("Author")).toHaveAttribute("aria-valuenow", "140");
 		});
 
 		it.each([
 			{ limit: "widest", to: 0, width: "400" },
 			{ limit: "narrowest", to: 1000, width: "52" },
 		])("stop at the $limit", async ({ to, width }) => {
-			await open();
+			await openPlan(host);
 
-			await drag("Author", 500, to);
+			await dragColumnEdge("Author", 500, to);
 
-			expect(edge("Author")).toHaveAttribute("aria-valuenow", width);
+			expect(columnEdge("Author")).toHaveAttribute("aria-valuenow", width);
 		});
 
 		it("save the width only once it is released", async () => {
-			await open();
+			await openPlan(host);
 
-			await fireEvent.mouseDown(edge("Author"), { clientX: 500 });
+			await fireEvent.mouseDown(columnEdge("Author"), { clientX: 500 });
 			await fireEvent.mouseMove(window, { clientX: 480 });
-			const whileHeld = saved(WIDTHS);
+			const whileHeld = columnSaves(host, WIDTHS);
 			await fireEvent.mouseUp(window);
 
 			expect(whileHeld).toEqual([]);
-			expect(saved(WIDTHS)).toEqual([{ sha: 80, author: 140, date: 100 }]);
+			expect(columnSaves(host, WIDTHS)).toEqual([
+				{ sha: 80, author: 140, date: 100 },
+			]);
 		});
 
 		it("keep the width when it cannot be saved, and say so", async () => {
 			host.refuses("prefs_set", DISK_FULL);
-			await open();
+			await openPlan(host);
 
-			await drag("Author", 500, 480);
+			await dragColumnEdge("Author", 500, 480);
 
 			await waitFor(() => expect(toastsShown()).toEqual([NOT_SAVED]));
-			expect(edge("Author")).toHaveAttribute("aria-valuenow", "140");
+			expect(columnEdge("Author")).toHaveAttribute("aria-valuenow", "140");
 		});
 	});
 
@@ -205,7 +183,7 @@ describe("RebaseEditor columns", () => {
 				[hidden]: false,
 			});
 
-			await open();
+			await openPlan(host);
 
 			expect(
 				screen.getAllByRole("slider").map((h) => h.getAttribute("aria-label")),
@@ -215,7 +193,7 @@ describe("RebaseEditor columns", () => {
 
 	it("stay hidden once hidden, even when that cannot be saved", async () => {
 		host.refuses("prefs_set", DISK_FULL);
-		const editor = await open();
+		const editor = await openPlan(host);
 
 		await editor.chooseColumn("SHA");
 
@@ -231,17 +209,19 @@ describe("RebaseEditor columns", () => {
 				"prefs_get",
 				({ key }) => key === WIDTHS,
 			);
-			await open();
+			await openPlan(host);
 
-			await press("Author", "ArrowRight");
+			await pressColumnEdge("Author", "ArrowRight");
 			reading.release({ sha: 100, author: 200, date: 150 });
 
 			await waitFor(() =>
-				expect(saved(WIDTHS)).toEqual([{ sha: 100, author: 112, date: 150 }]),
+				expect(columnSaves(host, WIDTHS)).toEqual([
+					{ sha: 100, author: 112, date: 150 },
+				]),
 			);
-			expect(edge("SHA")).toHaveAttribute("aria-valuenow", "100");
-			expect(edge("Author")).toHaveAttribute("aria-valuenow", "112");
-			expect(edge("Date")).toHaveAttribute("aria-valuenow", "150");
+			expect(columnEdge("SHA")).toHaveAttribute("aria-valuenow", "100");
+			expect(columnEdge("Author")).toHaveAttribute("aria-valuenow", "112");
+			expect(columnEdge("Date")).toHaveAttribute("aria-valuenow", "150");
 		});
 
 		it("keep a column hidden and take the others as saved", async () => {
@@ -249,13 +229,13 @@ describe("RebaseEditor columns", () => {
 				"prefs_get",
 				({ key }) => key === VISIBILITY,
 			);
-			const editor = await open();
+			const editor = await openPlan(host);
 
 			await editor.chooseColumn("SHA");
 			reading.release({ sha: true, author: true, date: false });
 
 			await waitFor(() =>
-				expect(saved(VISIBILITY)).toEqual([
+				expect(columnSaves(host, VISIBILITY)).toEqual([
 					{ sha: false, author: true, date: false },
 				]),
 			);
@@ -266,48 +246,40 @@ describe("RebaseEditor columns", () => {
 	});
 
 	describe("when the saved ones cannot be read", () => {
-		function cannotRead(unreadable: string): void {
-			host.answers("prefs_get", ({ key }) => {
-				if (key === unreadable) throw DISK_FULL;
-
-				return null;
-			});
-		}
-
 		it.each([WIDTHS, VISIBILITY])(
 			"open on the defaults and say %s could not be loaded",
 			async (unreadable) => {
-				cannotRead(unreadable);
+				cannotRead(host, unreadable);
 
-				await open();
+				await openPlan(host);
 
 				expect(toastsShown()).toEqual([NOT_LOADED]);
-				expect(edge("Author")).toHaveAttribute("aria-valuenow", "120");
+				expect(columnEdge("Author")).toHaveAttribute("aria-valuenow", "120");
 			},
 		);
 
 		it("save no width, and say so", async () => {
-			cannotRead(WIDTHS);
-			await open();
+			cannotRead(host, WIDTHS);
+			await openPlan(host);
 
-			await press("Author", "ArrowRight");
+			await pressColumnEdge("Author", "ArrowRight");
 
 			await waitFor(() =>
 				expect(toastsShown()).toEqual([NOT_LOADED, NOT_SAVED]),
 			);
-			expect(saved(WIDTHS)).toEqual([]);
+			expect(columnSaves(host, WIDTHS)).toEqual([]);
 		});
 
 		it("save no visibility, and say so", async () => {
-			cannotRead(VISIBILITY);
-			const editor = await open();
+			cannotRead(host, VISIBILITY);
+			const editor = await openPlan(host);
 
 			await editor.chooseColumn("SHA");
 
 			await waitFor(() =>
 				expect(toastsShown()).toEqual([NOT_LOADED, NOT_SAVED]),
 			);
-			expect(saved(VISIBILITY)).toEqual([]);
+			expect(columnSaves(host, VISIBILITY)).toEqual([]);
 		});
 
 		it("read them again for a key and save them with its width", async () => {
@@ -317,19 +289,21 @@ describe("RebaseEditor columns", () => {
 				({ key }) => key === WIDTHS,
 			);
 			reading.reject(DISK_FULL);
-			await open();
+			await openPlan(host);
 
-			await press("Author", "ArrowRight");
+			await pressColumnEdge("Author", "ArrowRight");
 
 			await waitFor(() =>
-				expect(saved(WIDTHS)).toEqual([{ sha: 100, author: 112, date: 150 }]),
+				expect(columnSaves(host, WIDTHS)).toEqual([
+					{ sha: 100, author: 112, date: 150 },
+				]),
 			);
 		});
 	});
 
 	describe("right-clicked", () => {
 		it("open the editor's menu in the native one's place", async () => {
-			await open();
+			await openPlan(host);
 
 			const unhandled = await fireEvent.contextMenu(screen.getByText("Author"));
 
@@ -338,8 +312,8 @@ describe("RebaseEditor columns", () => {
 		});
 
 		it("open one menu when another tab's editor is mounted too", async () => {
-			await open();
-			const second = await open();
+			await openPlan(host);
+			const second = await openPlan(host);
 
 			await fireEvent.contextMenu(within(second.container).getByText("Author"));
 
@@ -352,7 +326,7 @@ describe("RebaseEditor columns", () => {
 	it.each(["Interactive Rebase", "fix: null check"])(
 		"leave a right click on %s to the native menu",
 		async (text) => {
-			await open();
+			await openPlan(host);
 
 			const unhandled = await fireEvent.contextMenu(screen.getByText(text));
 
@@ -362,29 +336,17 @@ describe("RebaseEditor columns", () => {
 });
 
 describe("RebaseEditor date column", () => {
-	const now = new Date("2026-07-28T10:29:00Z");
-	const nowInSeconds = now.getTime() / 1000;
-
-	function openAgedDays(days: number): OpenRebaseEditor {
-		return new OpenRebaseEditor(host, {
-			startedAt: now.getTime(),
-			commits: [
-				{ ...LOGIN, author_timestamp: nowInSeconds - days * 24 * 60 * 60 },
-			],
-		});
-	}
-
 	it.each([
 		{ days: 0, shown: "just now" },
 		{ days: 400, shown: "1y ago" },
 	])("says a commit $days days old was made $shown", ({ days, shown }) => {
-		openAgedDays(days);
+		openAgedDays(host, days);
 
 		expect(screen.getByText(shown)).toBeInTheDocument();
 	});
 
 	it("keeps up with the clock while the editor stays open", async () => {
-		const editor = openAgedDays(0);
+		const editor = openAgedDays(host, 0);
 		const date = screen.getByText("just now");
 
 		editor.clock.advanceBy(2 * 60 * 60 * 1000 + 1_000);
@@ -394,7 +356,7 @@ describe("RebaseEditor date column", () => {
 	});
 
 	it("names the exact date and shows it on hover", async () => {
-		openAgedDays(0);
+		openAgedDays(host, 0);
 		const date = screen.getByText("just now");
 
 		const tooltip = tooltipOver(date);

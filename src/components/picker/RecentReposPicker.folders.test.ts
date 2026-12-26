@@ -6,10 +6,13 @@ import {
 	home,
 } from "../../__tests__/helpers/picker/browsed-mac.js";
 import {
+	folderToggle,
 	keyIn,
 	markedIn,
+	optionNamed,
 	pick,
 	searchNamed,
+	TOGGLE,
 } from "../../__tests__/helpers/picker/shown-repository-picker.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -19,9 +22,6 @@ import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { FolderThere } from "../../lib/command-replies.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
-
-const optionNamed = (name: string | RegExp) =>
-	screen.getByRole("option", { name });
 
 const wt = { name: "wt on m5p", path: "tailnet://m5p/Users/ada/.t3/wt" };
 
@@ -174,9 +174,6 @@ describe(RecentReposPicker, () => {
 		});
 
 		describe("the hidden folders", () => {
-			const TOGGLE = "Show hidden folders";
-			const toggle = () => screen.getByRole("button", { name: TOGGLE });
-
 			it("are left out", async () => {
 				await mac.browse();
 
@@ -196,7 +193,7 @@ describe(RecentReposPicker, () => {
 
 				await press(TOGGLE);
 
-				expect(toggle()).toHaveAttribute("aria-pressed", "true");
+				expect(folderToggle()).toHaveAttribute("aria-pressed", "true");
 				expect(optionNamed(/\.t3/)).toBeInTheDocument();
 			});
 
@@ -248,7 +245,7 @@ describe(RecentReposPicker, () => {
 
 					await mac.browse();
 
-					expect(toggle()).toHaveAttribute("aria-keyshortcuts", shortcut);
+					expect(folderToggle()).toHaveAttribute("aria-keyshortcuts", shortcut);
 				},
 			);
 

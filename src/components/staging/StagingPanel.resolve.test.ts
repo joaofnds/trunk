@@ -6,7 +6,7 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
-	resolutionsOf,
+	resolvedCall,
 	StagingHost,
 } from "../../__tests__/helpers/staging/staging-host.js";
 import {
@@ -24,13 +24,6 @@ const LOCKED: CommandError = {
 	message: "the index is locked",
 };
 const CONFLICTS = ["src/a.ts", "src/b.ts", "docs/c.md"].map(aConflict);
-
-function resolved(...paths: readonly string[]) {
-	return [
-		"mark_conflicts_resolved",
-		{ path: "/repo", files: resolutionsOf(...paths) },
-	];
-}
 
 let host: StagingHost;
 
@@ -51,7 +44,7 @@ describe(StagingPanel, () => {
 			await press("Mark All Resolved");
 
 			expect(host.writes).toEqual([
-				resolved("src/a.ts", "src/b.ts", "docs/c.md"),
+				resolvedCall("src/a.ts", "src/b.ts", "docs/c.md"),
 			]);
 		});
 
@@ -101,7 +94,7 @@ describe(StagingPanel, () => {
 			it("resolves only the conflicts that match", async () => {
 				await press("Resolve 1 match");
 
-				expect(host.writes).toEqual([resolved("docs/c.md")]);
+				expect(host.writes).toEqual([resolvedCall("docs/c.md")]);
 			});
 		});
 
@@ -128,13 +121,13 @@ describe(StagingPanel, () => {
 		it("resolves the folder's conflicts from its menu in one index update", async () => {
 			await host.chooseOn(folderRow("src (2)"), "Resolve All (2)");
 
-			expect(host.writes).toEqual([resolved("src/a.ts", "src/b.ts")]);
+			expect(host.writes).toEqual([resolvedCall("src/a.ts", "src/b.ts")]);
 		});
 
 		it("resolves the folder's conflicts from its stage action in one index update", async () => {
 			await pressOn(folderRow("src (2)"), "Stage directory");
 
-			expect(host.writes).toEqual([resolved("src/a.ts", "src/b.ts")]);
+			expect(host.writes).toEqual([resolvedCall("src/a.ts", "src/b.ts")]);
 		});
 
 		// The folder holds a file the merge staged beside its two conflicts, and
@@ -156,7 +149,7 @@ describe(StagingPanel, () => {
 			await host.choose("Resolve All (2)");
 
 			expect(folderRow("src (3)")).toBeVisible();
-			expect(host.writes).toEqual([resolved("src/a.ts", "src/b.ts")]);
+			expect(host.writes).toEqual([resolvedCall("src/a.ts", "src/b.ts")]);
 		});
 
 		it("holds the folder's files busy until it finishes", async () => {

@@ -3,6 +3,7 @@ import type { RepoSpec } from "../app/harness/host-client.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import type { MarkdownCommentDriver } from "./markdown-comment-driver.js";
 import { markdownDiff } from "./markdown-comment-driver.js";
+import { checklist, frontMatterGuide, guide } from "./sample-documents.js";
 
 const FILE = "README.md";
 const PARAGRAPHS = Array.from(
@@ -27,8 +28,6 @@ const REPO: RepoSpec = {
 
 const DEPLOYMENT = "Verify the published artifacts.";
 const HUNK_DRAFT = "Can we link to the release workflow?";
-const guide = (first: string, second: string) =>
-	`# Guide\n\n## Deployment\n\n${first}\n\n${second}\n\n## Resources\n\nSee the runbook.\n`;
 const EDITED_GUIDE: RepoSpec = {
 	steps: [
 		{
@@ -47,9 +46,6 @@ const EDITED_GUIDE: RepoSpec = {
 		},
 	],
 };
-
-const frontMatterGuide = (paragraph: string) =>
-	`---\ntitle: Guide\n---\n## Deployment\n${paragraph}\n\n## Resources\n\nSee the runbook.\n`;
 const EDITED_FRONT_MATTER_GUIDE: RepoSpec = {
 	steps: [
 		{ step: "file", path: FILE, content: frontMatterGuide("Old paragraph.") },
@@ -57,9 +53,6 @@ const EDITED_FRONT_MATTER_GUIDE: RepoSpec = {
 		{ step: "file", path: FILE, content: frontMatterGuide(DEPLOYMENT) },
 	],
 };
-
-const checklist = (items: string) =>
-	`# Checklist\n\n${items}\n\nSee the runbook.\n`;
 const GROWN_LIST: RepoSpec = {
 	steps: [
 		{ step: "file", path: FILE, content: checklist("- Build") },

@@ -9,6 +9,10 @@ import {
 	SUMMARY,
 	showCommitForm,
 } from "../../__tests__/helpers/staging/commit-form.js";
+import {
+	showWarning,
+	warning,
+} from "../../__tests__/helpers/staging/stash-warning.js";
 import CommitForm from "./CommitForm.svelte";
 
 describe(CommitForm, () => {
@@ -54,16 +58,6 @@ describe(CommitForm, () => {
 		});
 
 		describe("after the warning", () => {
-			const warning = "Nothing to stash. Stage changes first.";
-
-			async function showWarning() {
-				const form = await showCommitForm({ stagedCount: 0 });
-				await openTab("Stash");
-				await press("Stash");
-				expect(screen.getByText(warning)).toBeInTheDocument();
-				return form;
-			}
-
 			it("drops it once a file is staged", async () => {
 				const { rerender } = await showWarning();
 

@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
 	click,
+	conflictChoices,
 	heading,
 	line,
 	output,
@@ -26,10 +27,6 @@ beforeEach(() => {
 	host.holds(THREE_LINES);
 });
 
-function choices(): HTMLElement | null {
-	return screen.queryByRole("group", { name: "Resolve conflict 1" });
-}
-
 describe(MergeEditor, () => {
 	describe("the choices in the Output", () => {
 		it.each([
@@ -46,7 +43,7 @@ describe(MergeEditor, () => {
 			await click(within(group).getByRole("button", { name: choice }));
 
 			expect(output()).toHaveValue(resolved);
-			expect(choices()).toBeNull();
+			expect(conflictChoices()).toBeNull();
 		});
 
 		it("go once the Output is typed", async () => {
@@ -54,7 +51,7 @@ describe(MergeEditor, () => {
 
 			await typeOutput("typed");
 
-			expect(choices()).toBeNull();
+			expect(conflictChoices()).toBeNull();
 		});
 	});
 

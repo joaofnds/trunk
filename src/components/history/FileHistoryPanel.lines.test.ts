@@ -1,10 +1,14 @@
-import { screen, within } from "@testing-library/svelte";
+import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
 	aFileChange,
 	FakeFileHistories,
 } from "../../__tests__/helpers/history/fake-file-histories.js";
-import { showHistory } from "../../__tests__/helpers/history/history-panel.js";
+import {
+	lineVersions,
+	openLineHistory,
+	showHistory,
+} from "../../__tests__/helpers/history/history-panel.js";
 import { pressTo } from "../../__tests__/helpers/history/press-to.js";
 import {
 	RETRY,
@@ -12,7 +16,6 @@ import {
 	visitFrom,
 } from "../../__tests__/helpers/history/retry-histories.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
-import type { LineSpan } from "../../lib/command-replies.js";
 
 describe("FileHistoryPanel on a run of the file's lines", () => {
 	const histories = new FakeFileHistories();
@@ -23,40 +26,9 @@ describe("FileHistoryPanel on a run of the file's lines", () => {
 	});
 
 	const RETRY_LINES = { ...RETRY, lines: { first: 12, last: 14 } };
-	const WROTE = aFileChange(TIP, {
-		summary: "Retry with jitter",
-		lines: { number: 13, text: "return retry(jitter(delay));", written: 1 },
-	});
-	const REMOVED = aFileChange("5eed000000000000000000000000000000000000", {
-		summary: "Drop the second log line",
-		lines: {
-			number: 12,
-			text: "const delay = backoff(attempt);",
-			written: 0,
-		},
-	});
-
-	async function openedOn(
-		lines: LineSpan,
-		changes = [WROTE, REMOVED],
-	): Promise<void> {
-		const scope = { ...RETRY, lines };
-		histories.seed(scope, changes);
-		const visit = visitFrom(histories, "diff");
-		await visit.press(pressTo(histories, scope));
-		showHistory(visit);
-	}
-
-	function versions(): HTMLElement[] {
-		return within(
-			screen.getByRole("listbox", {
-				name: "Versions of lines 12–14 of src/retry.ts",
-			}),
-		).getAllByRole("option");
-	}
 
 	it("names itself for the lines it follows", async () => {
-		await openedOn(RETRY_LINES.lines);
+		await openLineHistory(histories, RETRY_LINES.lines);
 
 		const pane = screen.getByRole("region", { name: "Line history" });
 
@@ -64,7 +36,7 @@ describe("FileHistoryPanel on a run of the file's lines", () => {
 	});
 
 	it("names a single line on its own", async () => {
-		await openedOn({ first: 12, last: 12 });
+		await openLineHistory(histories, { first: 12, last: 12 });
 
 		const pane = screen.getByRole("region", { name: "Line history" });
 
@@ -72,9 +44,9 @@ describe("FileHistoryPanel on a run of the file's lines", () => {
 	});
 
 	it("shows the line that stands for what a change wrote", async () => {
-		await openedOn(RETRY_LINES.lines);
+		await openLineHistory(histories, RETRY_LINES.lines);
 
-		const newest = versions()[0];
+		const newest = lineVersions()[0];
 
 		expect(newest).toHaveTextContent("return retry(jitter(delay));");
 	});
@@ -84,18 +56,18 @@ describe("FileHistoryPanel on a run of the file's lines", () => {
 			summary: "Retry with jitter",
 			lines: { number: 13, text: "return retry(jitter(delay));", written: 2 },
 		});
-		await openedOn(RETRY_LINES.lines, [WROTE_TWO]);
+		await openLineHistory(histories, RETRY_LINES.lines, [WROTE_TWO]);
 
-		const newest = versions()[0];
+		const newest = lineVersions()[0];
 
 		expect(newest).toHaveTextContent("Line 13");
 		expect(newest).toHaveTextContent("and 1 more line");
 	});
 
 	it("says a change that wrote none of the lines removed some", async () => {
-		await openedOn(RETRY_LINES.lines);
+		await openLineHistory(histories, RETRY_LINES.lines);
 
-		const removal = versions()[1];
+		const removal = lineVersions()[1];
 
 		expect(removal).toHaveTextContent("Removed lines");
 		expect(removal).not.toHaveTextContent("backoff(attempt)");
@@ -106,9 +78,9 @@ describe("FileHistoryPanel on a run of the file's lines", () => {
 			summary: "Merge the retry work",
 			lines: null,
 		});
-		await openedOn(RETRY_LINES.lines, [merge]);
+		await openLineHistory(histories, RETRY_LINES.lines, [merge]);
 
-		const joined = versions()[0];
+		const joined = lineVersions()[0];
 
 		expect(joined).not.toHaveTextContent("Removed lines");
 	});
@@ -127,7 +99,7 @@ describe("FileHistoryPanel on a run of the file's lines", () => {
 	});
 
 	it("says when no commit changed the lines", async () => {
-		await openedOn(RETRY_LINES.lines, []);
+		await openLineHistory(histories, RETRY_LINES.lines, []);
 
 		expect(screen.getByRole("status")).toHaveTextContent(
 			"No commit changed these lines.",
@@ -135,13 +107,13 @@ describe("FileHistoryPanel on a run of the file's lines", () => {
 	});
 
 	it("marks where the lines' history begins once every change is read", async () => {
-		await openedOn(RETRY_LINES.lines);
+		await openLineHistory(histories, RETRY_LINES.lines);
 
 		expect(screen.getByText("Beginning of line history")).toBeInTheDocument();
 	});
 
 	it("closes as the line history", async () => {
-		await openedOn(RETRY_LINES.lines);
+		await openLineHistory(histories, RETRY_LINES.lines);
 
 		expect(
 			screen.getByRole("button", { name: "Close line history" }),

@@ -77,3 +77,15 @@ export function selectionIn(field: HTMLTextAreaElement) {
 	const { selectionStart, selectionEnd, selectionDirection } = field;
 	return [selectionStart, selectionEnd, selectionDirection];
 }
+
+export function baseReader() {
+	return within(screen.getByRole("dialog", { name: "Merge base · full file" }));
+}
+
+export function conflictChoices(): HTMLElement | null {
+	return screen.queryByRole("group", { name: "Resolve conflict 1" });
+}
+
+export function pathActions(): HTMLElement {
+	return screen.getByRole("button", { name: "Path actions for src/theme.ts" });
+}

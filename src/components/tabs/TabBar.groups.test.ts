@@ -7,14 +7,13 @@ import {
 	tabNamed,
 } from "../../__tests__/helpers/tab-strip-parts.js";
 import {
-	aTab,
-	ShownTabStrip,
-} from "../../__tests__/helpers/tabs/shown-tab-strip.js";
+	groupEditor,
+	itemLabelsIn,
+	showGroup,
+} from "../../__tests__/helpers/tabs/shown-groups.js";
 import { writeIn } from "../../__tests__/helpers/write-in.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import TabBar from "./TabBar.svelte";
-
-const tabs = ["trunk", "atlas", "web", "dotfiles"].map((name) => aTab(name));
 
 const work: TabGroup = {
 	id: "work",
@@ -24,25 +23,12 @@ const work: TabGroup = {
 	members: ["atlas", "web"],
 };
 
-function labelsIn({ list }: ShownTabStrip): string[] {
-	const items = list.querySelectorAll<HTMLElement>(
-		'[role="tab"], button[aria-expanded]',
-	);
-	return Array.from(items).map(
-		(item) => item.getAttribute("aria-label") ?? item.textContent?.trim() ?? "",
-	);
-}
-
-function showGroup(group: TabGroup, editing: string | null = null) {
-	return ShownTabStrip.show({ tabs, groups: [group], editing });
-}
-
 describe(TabBar, () => {
 	describe("with a tab group", () => {
 		it("heads the group's tabs with its chip", async () => {
 			const strip = await showGroup(work);
 
-			expect(labelsIn(strip)).toEqual([
+			expect(itemLabelsIn(strip)).toEqual([
 				"trunk",
 				"work, 2 tabs",
 				"atlas",
@@ -79,28 +65,24 @@ describe(TabBar, () => {
 		});
 
 		describe("its editor", () => {
-			function editor(): HTMLElement | null {
-				return screen.queryByRole("dialog", { name: "Edit group" });
-			}
-
 			it("opens on a right-click of the chip", async () => {
 				await showGroup(work);
 
 				await fireEvent.contextMenu(chipOf("work"));
 
-				expect(editor()).not.toBeNull();
+				expect(groupEditor()).not.toBeNull();
 			});
 
 			it("opens for the group the strip is told to edit", async () => {
 				await showGroup(work, "work");
 
-				expect(editor()).not.toBeNull();
+				expect(groupEditor()).not.toBeNull();
 			});
 
 			it("stays shut until asked", async () => {
 				await showGroup(work);
 
-				expect(editor()).toBeNull();
+				expect(groupEditor()).toBeNull();
 			});
 
 			it("renames the group", async () => {
@@ -135,7 +117,7 @@ describe(TabBar, () => {
 
 					expect(strip.arrangedOrders).toEqual([to]);
 					expect(strip.arranged[0].groups).toEqual([work]);
-					expect(editor()).not.toBeNull();
+					expect(groupEditor()).not.toBeNull();
 				},
 			);
 
@@ -163,7 +145,7 @@ describe(TabBar, () => {
 
 				await press("Ungroup");
 
-				expect(editor()).toBeNull();
+				expect(groupEditor()).toBeNull();
 			});
 
 			it("hands the focus to the selected tab on Ungroup", async () => {
@@ -179,7 +161,7 @@ describe(TabBar, () => {
 
 				await fireEvent.keyDown(window, { key: "Escape" });
 
-				expect(editor()).toBeNull();
+				expect(groupEditor()).toBeNull();
 			});
 		});
 
@@ -218,7 +200,11 @@ describe(TabBar, () => {
 			it("shows its chip in place of its tabs", async () => {
 				const strip = await showGroup(folded);
 
-				expect(labelsIn(strip)).toEqual(["trunk", "work, 2 tabs", "dotfiles"]);
+				expect(itemLabelsIn(strip)).toEqual([
+					"trunk",
+					"work, 2 tabs",
+					"dotfiles",
+				]);
 			});
 
 			it("keeps the count in the tooltip and accessible name only", async () => {

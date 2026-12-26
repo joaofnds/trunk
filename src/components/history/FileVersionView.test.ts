@@ -1,18 +1,20 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { added, hunkWith } from "../../__tests__/helpers/changed-file.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import { makeFile } from "../../__tests__/helpers/factories.js";
-import {
-	aVersionContent,
-	FakeFileVersions,
-} from "../../__tests__/helpers/fake-file-versions.js";
+import { FakeFileVersions } from "../../__tests__/helpers/fake-file-versions.js";
 import { aLineAuthor } from "../../__tests__/helpers/fake-line-authors.js";
+import { FakeFileHistories } from "../../__tests__/helpers/history/fake-file-histories.js";
 import {
-	aFileChange,
-	FakeFileHistories,
-} from "../../__tests__/helpers/history/fake-file-histories.js";
-import { pressTo } from "../../__tests__/helpers/history/press-to.js";
+	RETRY,
+	RETRY_TEST,
+} from "../../__tests__/helpers/history/retry-histories.js";
+import {
+	aTableOf,
+	COMMIT,
+	readingTheImplementation,
+	showVersion,
+	TABLE,
+} from "../../__tests__/helpers/history/shown-version.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { atTop } from "../../lib/diff/diff-reading-place.svelte.js";
@@ -20,62 +22,6 @@ import { VersionRead } from "../../lib/diff/file-version.svelte.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import FileVersionView from "./FileVersionView.svelte";
-
-const COMMIT = "7ab1e00000000000000000000000000000000000";
-const TABLE = { commit: COMMIT, path: pathKey("src/table.ts") };
-
-const TIP = "c0ffee0000000000000000000000000000000000";
-const RETRY = { commit: TIP, path: pathKey("src/retry.ts") };
-const RETRY_TEST = { commit: TIP, path: pathKey("src/retry.test.ts") };
-
-async function readingTheImplementation() {
-	const histories = new FakeFileHistories();
-	histories.seed(RETRY, [aFileChange(TIP)]);
-	histories.seed(RETRY_TEST, [
-		aFileChange(TIP, { path: pathKey(RETRY_TEST.path) }),
-	]);
-	histories.seedStarts(
-		{ side: { type: "commit", oid: TIP }, path: pathKey(RETRY_TEST.path) },
-		[{ ...RETRY_TEST, change: TIP }],
-	);
-	histories.seedFiles(TIP, [makeFile(RETRY.path), makeFile(RETRY_TEST.path)]);
-	const versions = new FakeFileVersions();
-	versions.seed(RETRY);
-	versions.seed(RETRY_TEST);
-	const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
-	await visit.press(pressTo(histories, RETRY));
-	await visit.show(aFileChange(TIP));
-	return { visit, versions };
-}
-
-function viewOf(visit: FileHistoryVisit, versions: FakeFileVersions) {
-	render(FileVersionView, {
-		props: {
-			visit,
-			read: new VersionRead({ versions }),
-			repoPath: "/repo",
-			diffPreferences: new DiffPreferences(),
-			contentMode: "full",
-			oncontentmodechange: () => {},
-			resumeAt: null,
-			keysActive: true,
-		},
-		context: clockContext(),
-	});
-}
-
-function aTableOf(rows: number) {
-	const { detail, file } = aVersionContent(TABLE);
-	const lines = Array.from({ length: rows }, (_, i) =>
-		added(`row ${i + 1}`, i + 1),
-	);
-	const hunk = hunkWith(`@@ -0,0 +1,${rows} @@`, lines);
-
-	return {
-		detail,
-		file: { ...file, status: "New" as const, hunks: [hunk] },
-	};
-}
 
 describe(FileVersionView, () => {
 	beforeEach(() => {
@@ -120,7 +66,7 @@ describe(FileVersionView, () => {
 	it("shows the history open while the version shows the history's file", async () => {
 		const { visit, versions } = await readingTheImplementation();
 
-		viewOf(visit, versions);
+		showVersion(visit, versions);
 
 		expect(
 			await screen.findByRole("button", { name: "File history" }),
@@ -129,7 +75,7 @@ describe(FileVersionView, () => {
 
 	it("closes the history from the toolbar", async () => {
 		const { visit, versions } = await readingTheImplementation();
-		viewOf(visit, versions);
+		showVersion(visit, versions);
 
 		await fireEvent.click(
 			await screen.findByRole("button", { name: "File history" }),
@@ -141,7 +87,7 @@ describe(FileVersionView, () => {
 	it("lists the history of another file of the version's commit from the toolbar", async () => {
 		const { visit, versions } = await readingTheImplementation();
 		await visit.showFile(RETRY_TEST.path);
-		viewOf(visit, versions);
+		showVersion(visit, versions);
 
 		await fireEvent.click(
 			await screen.findByRole("button", { name: "File history" }),

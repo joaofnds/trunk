@@ -1,7 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { findButton } from "../../__tests__/helpers/button-named.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import {
+	fontsListed,
+	openPalette,
+	typeFont,
+} from "../../__tests__/helpers/settings/font-palette.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
 	pageFonts,
@@ -12,29 +18,6 @@ import FontsSection from "./FontsSection.svelte";
 const ROW_HEIGHT = 30;
 
 let host: RepositoryReadHost;
-
-function control(name: string): Promise<HTMLElement> {
-	return screen.findByRole("button", { name });
-}
-
-async function openFrom(name: string): Promise<HTMLElement> {
-	await fireEvent.click(await control(name));
-
-	return screen.findByRole("dialog");
-}
-
-function listed(palette: HTMLElement): string[] {
-	return within(palette)
-		.getAllByRole("option")
-		.map((option) => option.getAttribute("aria-label") ?? "");
-}
-
-async function type(palette: HTMLElement, name: string): Promise<HTMLElement> {
-	const field = within(palette).getByRole("combobox");
-	await fireEvent.input(field, { target: { value: name } });
-
-	return field;
-}
 
 describe(FontsSection, () => {
 	beforeEach(() => {
@@ -62,34 +45,34 @@ describe(FontsSection, () => {
 
 		render(FontsSection);
 
-		expect(await control("Interface font: Inter")).toBeVisible();
-		expect(await control("Text font: Same as interface")).toBeVisible();
-		expect(await control("Monospace font: Default")).toBeVisible();
+		expect(await findButton("Interface font: Inter")).toBeVisible();
+		expect(await findButton("Text font: Same as interface")).toBeVisible();
+		expect(await findButton("Monospace font: Default")).toBeVisible();
 	});
 
 	it("draws in the font chosen from the list", async () => {
 		render(FontsSection);
-		const palette = await openFrom("Text font: Same as interface");
+		const palette = await openPalette("Text font: Same as interface");
 
 		await fireEvent.click(
 			within(palette).getByRole("option", { name: "Charter" }),
 		);
 
 		expect(pageFonts()).toEqual({ text: "Charter" });
-		expect(await control("Text font: Charter")).toBeVisible();
+		expect(await findButton("Text font: Charter")).toBeVisible();
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
 	it("goes back to the default from the same list", async () => {
 		setPageFonts({ interface: "Inter", monospace: "Menlo" });
 		render(FontsSection);
-		const palette = await openFrom("Monospace font: Menlo");
+		const palette = await openPalette("Monospace font: Menlo");
 
 		await fireEvent.click(
 			within(palette).getByRole("option", { name: "Default" }),
 		);
 
-		expect(await control("Monospace font: Default")).toBeVisible();
+		expect(await findButton("Monospace font: Default")).toBeVisible();
 		expect(pageFonts()).toEqual({ interface: "Inter" });
 	});
 
@@ -97,9 +80,9 @@ describe(FontsSection, () => {
 		setPageFonts({ interface: "Inter" });
 		render(FontsSection);
 
-		const palette = await openFrom("Interface font: Inter");
+		const palette = await openPalette("Interface font: Inter");
 
-		expect(listed(palette)).toEqual([
+		expect(fontsListed(palette)).toEqual([
 			"Inter, in use",
 			"Default",
 			"Charter",
@@ -110,9 +93,11 @@ describe(FontsSection, () => {
 	it("keeps the font in use when the list is cancelled", async () => {
 		setPageFonts({ interface: "Inter" });
 		render(FontsSection);
-		const palette = await openFrom("Interface font: Inter");
+		const palette = await openPalette("Interface font: Inter");
 
-		await fireEvent.keyDown(await type(palette, "Charter"), { key: "Escape" });
+		await fireEvent.keyDown(await typeFont(palette, "Charter"), {
+			key: "Escape",
+		});
 
 		expect(screen.queryByRole("dialog")).toBeNull();
 		expect(pageFonts()).toEqual({ interface: "Inter" });
@@ -121,9 +106,11 @@ describe(FontsSection, () => {
 	it("takes a font by the name typed where the installed ones cannot be listed", async () => {
 		host.seedResponse("list_fonts", []);
 		render(FontsSection);
-		const palette = await openFrom("Monospace font: Default");
+		const palette = await openPalette("Monospace font: Default");
 
-		await fireEvent.keyDown(await type(palette, "Fira Code"), { key: "Enter" });
+		await fireEvent.keyDown(await typeFont(palette, "Fira Code"), {
+			key: "Enter",
+		});
 
 		expect(pageFonts()).toEqual({ monospace: "Fira Code" });
 	});
@@ -133,9 +120,9 @@ describe(FontsSection, () => {
 		render(FontsSection);
 		await list.entered;
 		list.reject({ code: "io_error", message: "the font server is gone" });
-		const palette = await openFrom("Interface font: Default");
+		const palette = await openPalette("Interface font: Default");
 
-		await fireEvent.keyDown(await type(palette, "Inter"), { key: "Enter" });
+		await fireEvent.keyDown(await typeFont(palette, "Inter"), { key: "Enter" });
 
 		expect(messagesShown()).toEqual(["Could not list the installed fonts"]);
 		expect(pageFonts()).toEqual({ interface: "Inter" });

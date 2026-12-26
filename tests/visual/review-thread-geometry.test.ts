@@ -3,9 +3,9 @@ import type { RepoSpec } from "../app/harness/host-client.js";
 import { CAPTURES_AT_ONCE } from "./captures.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { inlineReview, withRange } from "./inline-review-driver.js";
+import { ILLUSTRATION, illustrated, prose } from "./thread-prose.js";
 
 const FILE = "src/review.txt";
-const ILLUSTRATION = "https://trunk-review.test.invalid/history.svg";
 const RECENT = ["Reply 2", "Reply 3", "Reply 4", "Reply 5"];
 const lines = Array.from({ length: 12 }, (_, index) => `Line ${index + 1}`);
 const EDITED: RepoSpec = {
@@ -370,21 +370,3 @@ describe.concurrent("inline review history", () => {
 		});
 	});
 });
-
-function prose(count: number): string {
-	return paragraphs(count).join("\n\n");
-}
-
-function illustrated(count: number): string {
-	return paragraphs(count)
-		.toSpliced(1, 0, `![Illustration](${ILLUSTRATION})`)
-		.join("\n\n");
-}
-
-function paragraphs(count: number): string[] {
-	const later = Array.from(
-		{ length: count - 1 },
-		(_, index) => `Paragraph ${index + 2}.`,
-	);
-	return ["Reply 1", ...later];
-}

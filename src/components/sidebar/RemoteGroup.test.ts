@@ -1,26 +1,13 @@
-import { render, screen } from "@testing-library/svelte";
-import { createRawSnippet } from "svelte";
+import { screen } from "@testing-library/svelte";
+
 import { describe, expect, it } from "vitest";
+import { showRemoteGroup } from "../../__tests__/helpers/sidebar/shown-remote-group.js";
 import type { GroupState } from "../../lib/refs/ref-visibility.js";
 import RemoteGroup from "./RemoteGroup.svelte";
 
-function renderGroup(groupState: GroupState, filtered = false) {
-	render(RemoteGroup, {
-		props: {
-			name: "origin",
-			filtered,
-			groupState,
-			ontogglevisibility: () => {},
-			children: createRawSnippet(() => ({
-				render: () => "<p>its branches</p>",
-			})),
-		},
-	});
-}
-
 describe(RemoteGroup, () => {
 	it("heads its branches with the remote's name", () => {
-		renderGroup("none");
+		showRemoteGroup("none");
 
 		expect(screen.getByTestId("remote-group-subheader")).toHaveTextContent(
 			"origin",
@@ -33,13 +20,13 @@ describe(RemoteGroup, () => {
 		["some", "Hide all origin branches"],
 		["all", "Show all origin branches"],
 	])("offers, with %s of it hidden, to %s", (groupState, label) => {
-		renderGroup(groupState);
+		showRemoteGroup(groupState);
 
 		expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
 	});
 
 	it("offers to hide only the matching branches under a search", () => {
-		renderGroup("none", true);
+		showRemoteGroup("none", true);
 
 		expect(
 			screen.getByRole("button", { name: "Hide matching origin branches" }),
@@ -50,7 +37,7 @@ describe(RemoteGroup, () => {
 	// button's hit area grows to meet it. jsdom lays nothing out, so this pins the declared
 	// minimum rather than a measured box; see BranchRow.test.ts for the note in full.
 	it("declares a 24x24 minimum on the toggle, in a header that fits it", () => {
-		renderGroup("some");
+		showRemoteGroup("some");
 
 		expect(screen.getByRole("button")).toHaveClass(
 			"min-w-target",

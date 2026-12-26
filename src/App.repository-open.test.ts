@@ -1,6 +1,11 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { launchWithRecents } from "./__tests__/helpers/app/launched-with-recents.js";
+import {
+	dismissRecentPicker,
+	openRecentPicker,
+	recentPicker,
+} from "./__tests__/helpers/app/repository-picker.js";
 import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { itemOf } from "./__tests__/helpers/tab-strip-parts.js";
@@ -19,22 +24,6 @@ const openError: CommandError = {
 };
 
 let app: StartupHarness;
-
-function picker() {
-	return screen.queryByRole("dialog", { name: "Open a recent repository" });
-}
-
-async function showPicker() {
-	await fireEvent.keyDown(window, { key: "r", ctrlKey: true });
-	return screen.findByRole("dialog", { name: "Open a recent repository" });
-}
-
-async function dismissPicker() {
-	const search = screen.getByRole("combobox", {
-		name: "Search recent repositories",
-	});
-	await fireEvent.keyDown(search, { key: "Escape" });
-}
 
 describe("repository opening at the initiating gesture", () => {
 	it("keeps a replacement in the same tab when its restored repository fails first", async () => {
@@ -151,7 +140,7 @@ describe("repository opening at the initiating gesture", () => {
 	it("keeps the newer picker folder when the older lookup finishes first", async () => {
 		app = await launchWithRecents([activeTab], [slow, fast]);
 		app.host.preferences.set("recent_repos", []);
-		const openPicker = await showPicker();
+		const openPicker = await openRecentPicker();
 		const openFolder = await within(openPicker).findByRole("button", {
 			name: "Open Repository",
 		});
@@ -179,7 +168,7 @@ describe("repository opening at the initiating gesture", () => {
 	it("skips the enclosing-repository confirmation when the picker was dismissed", async () => {
 		app = await launchWithRecents([activeTab], [slow, fast]);
 		app.host.preferences.set("recent_repos", []);
-		const openPicker = await showPicker();
+		const openPicker = await openRecentPicker();
 		app.host.dialog.chooses("/slow/src");
 		const lookup = app.host.holdNextReply("enclosing_repository");
 
@@ -189,7 +178,7 @@ describe("repository opening at the initiating gesture", () => {
 			}),
 		);
 		await lookup.entered;
-		await dismissPicker();
+		await dismissRecentPicker();
 		lookup.release(slow.path);
 		await repliesShown();
 
@@ -202,7 +191,7 @@ describe("repository opening at the initiating gesture", () => {
 	it("reports the current folder lookup failure in the picker and leaves it open", async () => {
 		app = await launchWithRecents([activeTab], [slow, fast]);
 		app.host.preferences.set("recent_repos", []);
-		const openPicker = await showPicker();
+		const openPicker = await openRecentPicker();
 		app.host.dialog.chooses("/slow/src");
 		const lookup = app.host.holdNextReply("enclosing_repository");
 
@@ -215,7 +204,7 @@ describe("repository opening at the initiating gesture", () => {
 		lookup.reject({ code: "spawn_error", message: "the lookup stopped" });
 		await repliesShown();
 
-		expect(picker()).toBeInTheDocument();
+		expect(recentPicker()).toBeInTheDocument();
 		expect(toasts.items).toContainEqual(
 			expect.objectContaining({
 				message: "Could not open src: the lookup stopped",
@@ -287,17 +276,17 @@ describe("opening a recent repository", () => {
 	it("keeps the picker on its original repository when Ctrl+Tab is pressed", async () => {
 		app = await launchWithRecents([activeTab, otherTab], [slow, fast]);
 		await app.prepareNextRepository();
-		const openPicker = await showPicker();
+		const openPicker = await openRecentPicker();
 
 		await fireEvent.keyDown(openPicker, { key: "Tab", ctrlKey: true });
 
-		expect(picker()).toBe(openPicker);
+		expect(recentPicker()).toBe(openPicker);
 		expect(app.host.preferences.get("active_tab_id")).toBe(activeTab.id);
 	});
 
 	it("keeps a native Settings shortcut from covering the picker", async () => {
 		app = await launchWithRecents([activeTab], [slow, fast]);
-		const openPicker = await showPicker();
+		const openPicker = await openRecentPicker();
 		await app.host.emit("settings-open", null);
 		await repliesShown();
 		expect(screen.getAllByRole("dialog")).toEqual([openPicker]);
@@ -381,7 +370,7 @@ describe("opening a recent repository", () => {
 
 		await app.pickRecent(slow.name);
 		expect(await opening.entered).toEqual({ path: slow.path });
-		await dismissPicker();
+		await dismissRecentPicker();
 		opening.release();
 		await repliesShown();
 
@@ -444,11 +433,11 @@ describe("opening a recent repository", () => {
 		await app.pickRecent(fast.name);
 		await screen.findByRole("tab", { name: fast.name, selected: true });
 		await repliesShown();
-		await showPicker();
+		await openRecentPicker();
 		opening.reject({ code: "not_a_git_repo", message: "the drive is gone" });
 		await repliesShown();
 
-		expect(picker()).toBeInTheDocument();
+		expect(recentPicker()).toBeInTheDocument();
 		expect(toasts.items).toEqual([]);
 	});
 

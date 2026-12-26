@@ -1,68 +1,35 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
-import { describe, expect, it, onTestFinished } from "vitest";
-import { TabGroupEdits } from "../../__tests__/helpers/tabs/tab-group-edits.js";
-import type { TabGroup } from "../../lib/tabs/tab-strip.js";
+import { fireEvent, screen } from "@testing-library/svelte";
+import { describe, expect, it } from "vitest";
+import {
+	groupNameField,
+	showGroupEditor,
+} from "../../__tests__/helpers/tabs/shown-group-editor.js";
 import TabGroupEditor from "./TabGroupEditor.svelte";
-
-const work: TabGroup = {
-	id: "work",
-	name: "work",
-	color: 3,
-	folded: false,
-	members: ["atlas"],
-};
-
-function renderEditor(group: TabGroup = work) {
-	const edits = new TabGroupEdits();
-	const outside = document.createElement("button");
-	document.body.append(outside);
-	onTestFinished(() => outside.remove());
-	render(TabGroupEditor, {
-		props: {
-			group,
-			onrename: (name) => edits.names.push(name),
-			onrecolor: (color) => edits.colors.push(color),
-			canMove: (step) => step === 1,
-			onmove: (step) => edits.moves.push(step),
-			onungroup: () => {
-				edits.ungrouped += 1;
-			},
-			onclosegroup: () => {
-				edits.groupsClosed += 1;
-			},
-			onclose: () => {
-				edits.closed += 1;
-			},
-		},
-	});
-	return { edits, outside };
-}
-
-function nameField(): HTMLInputElement {
-	return screen.getByRole<HTMLInputElement>("textbox", { name: "Group name" });
-}
 
 describe(TabGroupEditor, () => {
 	it("shows the group's name, ready to type over", () => {
-		renderEditor();
+		showGroupEditor();
 
 		expect({
-			value: nameField().value,
-			selected: [nameField().selectionStart, nameField().selectionEnd],
+			value: groupNameField().value,
+			selected: [
+				groupNameField().selectionStart,
+				groupNameField().selectionEnd,
+			],
 			focused: document.activeElement,
-		}).toEqual({ value: "work", selected: [0, 4], focused: nameField() });
+		}).toEqual({ value: "work", selected: [0, 4], focused: groupNameField() });
 	});
 
 	it("renames the group as the name is typed", async () => {
-		const { edits } = renderEditor();
+		const { edits } = showGroupEditor();
 
-		await fireEvent.input(nameField(), { target: { value: "web" } });
+		await fireEvent.input(groupNameField(), { target: { value: "web" } });
 
 		expect(edits.names).toEqual(["web"]);
 	});
 
 	it("offers the eight lane colors by name", () => {
-		renderEditor();
+		showGroupEditor();
 
 		const colors = screen.getByRole("group", { name: "Color" });
 		const names = Array.from(colors.querySelectorAll("button")).map((swatch) =>
@@ -82,7 +49,7 @@ describe(TabGroupEditor, () => {
 	});
 
 	it("marks the group's own color as chosen", () => {
-		renderEditor();
+		showGroupEditor();
 
 		expect(screen.getByRole("button", { name: "Purple" })).toHaveAttribute(
 			"aria-pressed",
@@ -91,7 +58,7 @@ describe(TabGroupEditor, () => {
 	});
 
 	it("recolors the group from a swatch", async () => {
-		const { edits } = renderEditor();
+		const { edits } = showGroupEditor();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Green" }));
 
@@ -99,7 +66,7 @@ describe(TabGroupEditor, () => {
 	});
 
 	it("fills each swatch with its lane color", () => {
-		renderEditor();
+		showGroupEditor();
 
 		const lane = screen
 			.getByRole("button", { name: "Cyan" })
@@ -109,7 +76,7 @@ describe(TabGroupEditor, () => {
 	});
 
 	it("moves the group the way it can go", async () => {
-		const { edits } = renderEditor();
+		const { edits } = showGroupEditor();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Move Left" }));
 		await fireEvent.click(screen.getByRole("button", { name: "Move Right" }));
@@ -118,7 +85,7 @@ describe(TabGroupEditor, () => {
 	});
 
 	it("ungroups the tabs on Ungroup", async () => {
-		const { edits } = renderEditor();
+		const { edits } = showGroupEditor();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Ungroup" }));
 
@@ -126,7 +93,7 @@ describe(TabGroupEditor, () => {
 	});
 
 	it("closes the group on Close Group", async () => {
-		const { edits } = renderEditor();
+		const { edits } = showGroupEditor();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Close Group" }));
 
@@ -134,23 +101,23 @@ describe(TabGroupEditor, () => {
 	});
 
 	it("closes on Enter in the name field", async () => {
-		const { edits } = renderEditor();
+		const { edits } = showGroupEditor();
 
-		await fireEvent.keyDown(nameField(), { key: "Enter" });
+		await fireEvent.keyDown(groupNameField(), { key: "Enter" });
 
 		expect(edits.closed).toBe(1);
 	});
 
 	it("closes on Escape", async () => {
-		const { edits } = renderEditor();
+		const { edits } = showGroupEditor();
 
-		await fireEvent.keyDown(nameField(), { key: "Escape" });
+		await fireEvent.keyDown(groupNameField(), { key: "Escape" });
 
 		expect(edits.closed).toBe(1);
 	});
 
 	it("closes on a press outside it", async () => {
-		const { edits, outside } = renderEditor();
+		const { edits, outside } = showGroupEditor();
 
 		await fireEvent.pointerDown(outside);
 
@@ -158,7 +125,7 @@ describe(TabGroupEditor, () => {
 	});
 
 	it("stays open on a press inside it", async () => {
-		const { edits } = renderEditor();
+		const { edits } = showGroupEditor();
 
 		await fireEvent.pointerDown(screen.getByRole("button", { name: "Blue" }));
 
@@ -169,9 +136,9 @@ describe(TabGroupEditor, () => {
 		it.each(["Enter", "Escape"])(
 			"leaves %s to the input method",
 			async (key) => {
-				const { edits } = renderEditor();
+				const { edits } = showGroupEditor();
 
-				await fireEvent.keyDown(nameField(), { key, isComposing: true });
+				await fireEvent.keyDown(groupNameField(), { key, isComposing: true });
 
 				expect(edits.closed).toBe(0);
 			},

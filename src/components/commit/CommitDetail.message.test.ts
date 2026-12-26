@@ -1,35 +1,22 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import {
+	bodyLines,
+	bodyShown,
+	currentMatch,
+	FIND,
+	findNull,
+	longBody,
+	showBody,
+} from "../../__tests__/helpers/commit/shown-body.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
-import {
-	aCommitDetail,
-	ShownCommitDetail,
-} from "../../__tests__/helpers/shown-commit-detail.js";
+import { aCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
 import { fieldNamed, writeIn } from "../../__tests__/helpers/write-in.js";
 import { BODY_CLAMP_LINES } from "../../lib/commit/commit-body-clamp.js";
 import CommitDetail from "./CommitDetail.svelte";
-
-function linesOf(count: number): string {
-	return Array.from({ length: count }, (_, i) => `body line ${i}`).join("\n");
-}
-
-const longBody = linesOf(BODY_CLAMP_LINES + 1);
-
-function showBody(body: string | null) {
-	return ShownCommitDetail.show({ commitDetail: aCommitDetail({ body }) });
-}
-
-function bodyShown() {
-	const body = screen.queryByTestId("commit-body");
-	const button = screen.queryByRole("button", { name: /^Show (more|less)$/ });
-	return {
-		clamped: body?.dataset.clamped,
-		offers: button?.textContent?.trim(),
-	};
-}
 
 describe(CommitDetail, () => {
 	describe("the commit's message", () => {
@@ -51,7 +38,7 @@ describe(CommitDetail, () => {
 
 	describe("a long body", () => {
 		it("shows whole up to the limit", async () => {
-			await showBody(linesOf(BODY_CLAMP_LINES));
+			await showBody(bodyLines(BODY_CLAMP_LINES));
 
 			expect(bodyShown()).toEqual({ clamped: "false" });
 		});
@@ -111,26 +98,13 @@ describe(CommitDetail, () => {
 	});
 
 	describe("finding text in the message", () => {
-		const FIND = "Find in commit message…";
-		const bodyMatchPastTheLimit = `${longBody}\nNULL check`;
-
-		function match(): Element | null {
-			return document.querySelector("mark");
-		}
-
-		async function findNull(): Promise<readonly Element[]> {
-			const revealed = recordReveals();
-			await showBody(bodyMatchPastTheLimit);
-			await press("Find in commit message");
-			await writeIn(FIND, "null");
-			return revealed;
-		}
-
 		it("counts the matches across the summary and the cut body", async () => {
 			await findNull();
 
 			expect(screen.getByText("1 of 2")).toBeVisible();
-			expect(match()?.parentElement).toHaveTextContent("fix: null check");
+			expect(currentMatch()?.parentElement).toHaveTextContent(
+				"fix: null check",
+			);
 		});
 
 		it("opens the body around the match past its cut and brings it into view", async () => {
@@ -139,8 +113,8 @@ describe(CommitDetail, () => {
 			await fireEvent.keyDown(fieldNamed(FIND), { key: "Enter" });
 
 			expect(screen.getByText("2 of 2")).toBeVisible();
-			expect(match()).toHaveTextContent("NULL");
-			expect(revealed.at(-1)).toBe(match());
+			expect(currentMatch()).toHaveTextContent("NULL");
+			expect(revealed.at(-1)).toBe(currentMatch());
 			expect(bodyShown()).toEqual({ clamped: "false" });
 		});
 
@@ -153,7 +127,7 @@ describe(CommitDetail, () => {
 
 			await fireEvent.keyDown(fieldNamed(FIND), { key: "Enter" });
 
-			expect(revealed.slice(shown)).toEqual([match()]);
+			expect(revealed.slice(shown)).toEqual([currentMatch()]);
 		});
 
 		it("cuts the body again and returns the focus to the message on Escape", async () => {
@@ -162,7 +136,7 @@ describe(CommitDetail, () => {
 
 			await fireEvent.keyDown(fieldNamed(FIND), { key: "Escape" });
 
-			expect(match()).toBeNull();
+			expect(currentMatch()).toBeNull();
 			expect(bodyShown()).toEqual({ clamped: "true", offers: "Show more" });
 			expect(
 				screen.getByRole("region", { name: "Commit message" }),

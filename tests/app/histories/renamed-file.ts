@@ -15,7 +15,7 @@ export const LAST = "export const value20 = 20 * scale;";
 
 export const NEWEST = [...MOVED.slice(0, -1), LAST];
 
-export const MOVED_AND_EDITED: RepoSpec = {
+export const RENAMED_WITH_ONE_EDIT: RepoSpec = {
 	steps: [
 		{ step: "file", path: "src/util.ts", content: `${ADDED.join("\n")}\n` },
 		{ step: "commit", message: "add util" },
@@ -26,6 +26,12 @@ export const MOVED_AND_EDITED: RepoSpec = {
 			content: `${MOVED.join("\n")}\n`,
 		},
 		{ step: "commit", message: "rename a file and edit one line" },
+	],
+};
+
+export const MOVED_AND_EDITED: RepoSpec = {
+	steps: [
+		...RENAMED_WITH_ONE_EDIT.steps,
 		{
 			step: "file",
 			path: "src/math-util.ts",

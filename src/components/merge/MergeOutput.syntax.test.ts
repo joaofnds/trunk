@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { TRAILING_SPACE } from "../../__tests__/helpers/diff-parts.js";
 import { revealFirstStretch } from "../../__tests__/helpers/merge/revealed-text.js";
 import {
+	answerHighlights,
+	edited,
+	editedBeforeTheAnswer,
 	ShownMergeOutput,
 	syntaxSpan,
 } from "../../__tests__/helpers/merge/shown-merge-output.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import type { MergedSpan } from "../../lib/command-replies.js";
 import MergeOutput from "./MergeOutput.svelte";
 
 describe(MergeOutput, () => {
@@ -17,11 +18,8 @@ describe(MergeOutput, () => {
 		host = RepositoryReadHost.untilTestEnds();
 	});
 
-	const highlighted = (lines: Record<number, readonly MergedSpan[]>) =>
-		host.seedResponse("highlight_merge_output", lines);
-
 	it("colors the text read with plain newlines", async () => {
-		highlighted({
+		answerHighlights(host, {
 			1: [syntaxSpan("keyword", 0, 3)],
 			3: [syntaxSpan("number", 0, 3)],
 		});
@@ -39,7 +37,7 @@ describe(MergeOutput, () => {
 	});
 
 	it("keeps the lines around an edit colored, on the same painted text", async () => {
-		highlighted({
+		answerHighlights(host, {
 			1: [syntaxSpan("keyword", 0, 3)],
 			3: [syntaxSpan("number", 0, 3)],
 		});
@@ -58,31 +56,15 @@ describe(MergeOutput, () => {
 	});
 
 	describe("when the text is edited before its colors arrive", () => {
-		const edited = "<tag> & 🧭";
-
-		async function editedBeforeTheAnswer() {
-			const first = host.holdNextReply("highlight_merge_output");
-			highlighted({ 1: [syntaxSpan("string", 0, edited.length)] });
-			const output = await ShownMergeOutput.show({
-				filePath: "theme.ts",
-				text: "old",
-			});
-			await output.given({ text: edited });
-			first.release({ 1: [syntaxSpan("keyword", 0, 3)] });
-			await repliesShown();
-
-			return output;
-		}
-
 		it("drops the colors of the text it no longer holds", async () => {
-			const output = await editedBeforeTheAnswer();
+			const output = await editedBeforeTheAnswer(host);
 
 			expect(output.inSyntax("keyword")).toEqual([]);
 			expect(output.paintedText).toBe(edited);
 		});
 
 		it("colors the edited text after a pause, as text and never as markup", async () => {
-			const output = await editedBeforeTheAnswer();
+			const output = await editedBeforeTheAnswer(host);
 
 			await output.pause();
 
@@ -117,7 +99,7 @@ describe(MergeOutput, () => {
 	it("colors the text in view beside its whitespace marks", async () => {
 		const line = "a \t".repeat(50);
 		const text = new Array<string>(600).fill(line).join("\n");
-		highlighted({
+		answerHighlights(host, {
 			1: [syntaxSpan("comment", 0, 3), syntaxSpan("string", 3, line.length)],
 		});
 		const output = await ShownMergeOutput.show({

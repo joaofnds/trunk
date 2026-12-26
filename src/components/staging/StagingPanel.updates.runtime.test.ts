@@ -1,42 +1,16 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
+
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import { aRebase } from "../../__tests__/helpers/operations.js";
+
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import UpdateStagingHarness from "../../__tests__/helpers/staging/update-staging-harness.svelte";
-import { anUpdatePermit } from "../../__tests__/helpers/update-permit.js";
+import { openPausedRebase } from "../../__tests__/helpers/staging/paused-rebase.js";
 import { setUpdateFrozen } from "../../lib/update-freeze.js";
-import { UpdatePreparation } from "../../lib/updates/updates-lifecycle.js";
 
 let host: RepositoryReadHost;
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 afterEach(() => setUpdateFrozen(false));
-
-async function openPausedRebase(message: string) {
-	host.seedResponse("get_operation_state", aRebase({ message }));
-	const installed: string[] = [];
-	const preparation = new UpdatePreparation({
-		prepare: async () => anUpdatePermit("permit"),
-		drained: async () => {},
-		install: async (version) => {
-			installed.push(version);
-		},
-		abort: async () => {},
-		freeze: setUpdateFrozen,
-		settle: tick,
-		waiting: () => {},
-	});
-	render(UpdateStagingHarness, {
-		props: { preparation },
-		context: clockContext(),
-	});
-	await screen.findByTestId("rebase-footer");
-	await tick();
-	return { preparation, installed };
-}
 
 describe("StagingPanel update preparation", () => {
 	it.each([
@@ -50,7 +24,7 @@ describe("StagingPanel update preparation", () => {
 	])(
 		"accepts an unchanged paused rebase message with $name",
 		async ({ message }) => {
-			const view = await openPausedRebase(message);
+			const view = await openPausedRebase(host, message);
 
 			await view.preparation.install("2.0.0");
 
@@ -63,7 +37,7 @@ describe("StagingPanel update preparation", () => {
 		{ field: "Summary", value: "subject " },
 		{ field: "Description", value: "body\n" },
 	])("blocks the authored $field edit '$value'", async ({ field, value }) => {
-		const view = await openPausedRebase("subject\n\nbody");
+		const view = await openPausedRebase(host, "subject\n\nbody");
 
 		await fireEvent.input(screen.getByRole("textbox", { name: field }), {
 			target: { value },

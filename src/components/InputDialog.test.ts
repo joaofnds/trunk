@@ -2,13 +2,12 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { describe, expect, it } from "vitest";
 import { press } from "../__tests__/helpers/press-button.js";
-import { showInputDialog } from "../__tests__/helpers/shown-input-dialog.js";
+import {
+	branchNameField,
+	showInputDialog,
+	writeBranchName,
+} from "../__tests__/helpers/shown-input-dialog.js";
 import InputDialog from "./InputDialog.svelte";
-
-const nameField = () => screen.getByRole("textbox", { name: "Branch name" });
-
-const writeName = (value: string) =>
-	fireEvent.input(nameField(), { target: { value } });
 
 describe(InputDialog, () => {
 	it("opens as a modal named by its title", () => {
@@ -22,13 +21,13 @@ describe(InputDialog, () => {
 	it("names each field by its label", () => {
 		showInputDialog();
 
-		expect(nameField()).toHaveAttribute("placeholder", "feature/...");
+		expect(branchNameField()).toHaveAttribute("placeholder", "feature/...");
 	});
 
 	it("marks a required field", () => {
 		showInputDialog();
 
-		expect(nameField()).toBeRequired();
+		expect(branchNameField()).toBeRequired();
 		expect(screen.getByText("*")).toBeInTheDocument();
 	});
 
@@ -55,7 +54,7 @@ describe(InputDialog, () => {
 	it("draws the confirm as the primary action beside a plain cancel", async () => {
 		showInputDialog();
 
-		await writeName("my-branch");
+		await writeBranchName("my-branch");
 
 		expect(screen.getByText("OK")).toHaveClass("bg-accent");
 		expect(screen.getByText("Cancel")).toHaveClass("border-border");
@@ -77,14 +76,14 @@ describe(InputDialog, () => {
 		it("is offered once the required field is filled", async () => {
 			showInputDialog();
 
-			await writeName("my-branch");
+			await writeBranchName("my-branch");
 
 			expect(screen.getByText("OK")).toBeEnabled();
 		});
 
 		it("answers with what each field holds", async () => {
 			const answers = showInputDialog();
-			await writeName("my-branch");
+			await writeBranchName("my-branch");
 
 			await press("OK");
 
@@ -93,7 +92,7 @@ describe(InputDialog, () => {
 
 		it("drops the whitespace around a single line", async () => {
 			const answers = showInputDialog();
-			await writeName("  my-branch \n");
+			await writeBranchName("  my-branch \n");
 
 			await press("OK");
 

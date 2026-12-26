@@ -6,15 +6,11 @@ import {
 	openTab,
 	SUMMARY,
 	showCommitForm,
+	subjectCounter,
 	submitButton,
 	write,
 } from "../../__tests__/helpers/staging/commit-form.js";
 import CommitForm from "./CommitForm.svelte";
-
-function counter() {
-	const shown = screen.queryByTestId("subject-counter");
-	return shown && { text: shown.textContent, over: shown.dataset.over };
-}
 
 describe(CommitForm, () => {
 	beforeEach(() => {
@@ -65,7 +61,7 @@ describe(CommitForm, () => {
 
 			await write(SUMMARY, "a".repeat(length));
 
-			expect(counter()).toEqual(shown);
+			expect(subjectCounter()).toEqual(shown);
 		});
 
 		it("counts the amend's summary while amending", async () => {
@@ -74,7 +70,7 @@ describe(CommitForm, () => {
 
 			await write(SUMMARY, "a".repeat(73));
 
-			expect(counter()).toEqual({ text: "73/72", over: "true" });
+			expect(subjectCounter()).toEqual({ text: "73/72", over: "true" });
 		});
 	});
 });

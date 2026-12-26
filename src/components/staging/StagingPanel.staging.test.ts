@@ -5,6 +5,7 @@ import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { openTab } from "../../__tests__/helpers/staging/commit-form.js";
+import { stageDuringARead } from "../../__tests__/helpers/staging/reads-in-flight.js";
 import { StagingHost } from "../../__tests__/helpers/staging/staging-host.js";
 import {
 	actionOn,
@@ -172,18 +173,8 @@ describe(StagingPanel, () => {
 		const before = { unstaged: [makeFile("README.md")] };
 		const after = { staged: [makeFile("README.md")] };
 
-		async function stageDuringARead() {
-			await host.open();
-			const read = host.holdNextReply("get_status");
-			const next = host.holdNextReply("get_status");
-			await host.reportChange();
-			await pressOn(fileRow("README.md"), "Stage file");
-
-			return { read, next };
-		}
-
 		it("keeps the file staged when that read answers from before the stage", async () => {
-			const { read } = await stageDuringARead();
+			const { read } = await stageDuringARead(host);
 
 			read.release({ staged: [], conflicted: [], ...before });
 			await repliesShown();
@@ -192,7 +183,7 @@ describe(StagingPanel, () => {
 		});
 
 		it("holds the file busy until a read from after the stage answers", async () => {
-			const { read, next } = await stageDuringARead();
+			const { read, next } = await stageDuringARead(host);
 			read.release({ staged: [], conflicted: [], ...before });
 			await repliesShown();
 			const whileReading = actionOn(fileRow("README.md"), "Unstage file");

@@ -1,4 +1,4 @@
-import { render } from "@testing-library/svelte";
+import { render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import BranchRow from "../../../components/sidebar/BranchRow.svelte";
 
@@ -31,4 +31,10 @@ export function showHideableBranch(props: Partial<RowProps>) {
 		ontogglevisibility: () => {},
 		...props,
 	});
+}
+
+export function buttonNames(): (string | null)[] {
+	return screen
+		.getAllByRole("button")
+		.map((button) => button.getAttribute("aria-label"));
 }

@@ -3,6 +3,10 @@ import Sortable from "sortablejs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { preferReducedMotion } from "../../__tests__/helpers/motion-preference.js";
+import {
+	findInPlan,
+	planList,
+} from "../../__tests__/helpers/rebase/find-in-plan.js";
 import { startHeldRebase } from "../../__tests__/helpers/rebase/held-rebase.js";
 import {
 	LOGIN,
@@ -426,20 +430,6 @@ describe("RebaseEditor", () => {
 });
 
 describe("RebaseEditor find", () => {
-	function plan(): HTMLElement {
-		return screen.getByRole("listbox", { name: "Commits to rebase" });
-	}
-
-	async function find(query: string): Promise<HTMLElement> {
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Find in rebase plan" }),
-		);
-		const field = screen.getByRole("textbox", { name: "Find in rebase plan…" });
-		await fireEvent.input(field, { target: { value: query } });
-
-		return field;
-	}
-
 	it.each([
 		["i", "İ"],
 		["\u0307s", "İS"],
@@ -451,7 +441,7 @@ describe("RebaseEditor find", () => {
 				commits: [{ ...LOGIN, summary: "İSTANBUL" }],
 			});
 
-			await find(query);
+			await findInPlan(query);
 
 			expect(screen.getByRole("mark").textContent).toBe(marked);
 		},
@@ -461,7 +451,7 @@ describe("RebaseEditor find", () => {
 		new OpenRebaseEditor(host, {
 			commits: [{ ...LOGIN, summary: "add the login" }],
 		});
-		const field = await find("login");
+		const field = await findInPlan("login");
 		const shown = scrolled.length;
 
 		await fireEvent.keyDown(field, { key: "Enter" });
@@ -472,18 +462,18 @@ describe("RebaseEditor find", () => {
 	it("counts the matching subjects from the newest", async () => {
 		new OpenRebaseEditor(host);
 
-		await find(":");
+		await findInPlan(":");
 
 		expect(screen.getByText("1 of 3")).toBeVisible();
 	});
 
 	it("goes round to the last match and scrolls to it", async () => {
 		const editor = new OpenRebaseEditor(host);
-		const field = await find(":");
+		const field = await findInPlan(":");
 
 		await fireEvent.keyDown(field, { key: "Enter", shiftKey: true });
 
-		const mark = within(plan()).getByRole("mark");
+		const mark = within(planList()).getByRole("mark");
 		expect(screen.getByText("3 of 3")).toBeVisible();
 		expect(editor.row(2)).toContainElement(mark);
 		expect(scrolled.at(-1)).toBe(mark);
@@ -492,9 +482,9 @@ describe("RebaseEditor find", () => {
 	it("finds a commit by its full SHA in either case", async () => {
 		const editor = new OpenRebaseEditor(host);
 
-		await find(NULL_CHECK.oid.toUpperCase());
+		await findInPlan(NULL_CHECK.oid.toUpperCase());
 
-		const mark = within(plan()).getByRole("mark");
+		const mark = within(planList()).getByRole("mark");
 		expect(screen.getByText("1 of 1")).toBeVisible();
 		expect(mark).toHaveTextContent(NULL_CHECK.oid);
 		expect(editor.row(1)).toContainElement(mark);
@@ -502,7 +492,7 @@ describe("RebaseEditor find", () => {
 
 	it("keeps its keys from the plan", async () => {
 		const editor = new OpenRebaseEditor(host);
-		await find(":");
+		await findInPlan(":");
 		const next = screen.getByRole("button", { name: "Next match" });
 
 		await fireEvent.keyDown(next, { key: "d" });
@@ -517,7 +507,7 @@ describe("RebaseEditor find", () => {
 
 	it("leaves the cursor on the match once it closes", async () => {
 		const editor = new OpenRebaseEditor(host);
-		const field = await find("null check");
+		const field = await findInPlan("null check");
 
 		await fireEvent.keyDown(field, { key: "Escape" });
 

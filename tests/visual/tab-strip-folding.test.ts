@@ -4,6 +4,7 @@ import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { extentOf, leftOf, rightOf } from "./measure-element.js";
 import type { TabStripDriver } from "./tab-strip-driver.js";
 import { tabStrip } from "./tab-strip-driver.js";
+import { furthest, labelLook } from "./tab-strip-looks.js";
 import {
 	toggleCrowded,
 	toggleInWindow,
@@ -131,7 +132,7 @@ describe.for([
 			expect(drawn.some((label) => label.partial && label.softEdge)).toBe(true);
 			expect(drawn.every((label) => label.opacity === 1)).toBe(true);
 			expect(furthest(shifts)).toBeLessThan(0.5);
-			expect(openLabels.map(lookOf), JSON.stringify(openLabels)).toEqual([
+			expect(openLabels.map(labelLook), JSON.stringify(openLabels)).toEqual([
 				openLabel,
 				openLabel,
 			]);
@@ -155,20 +156,11 @@ describe.for([
 			expect(drawn.some((label) => label.partial && label.softEdge)).toBe(
 				false,
 			);
-			expect(openLabels.map(lookOf), JSON.stringify(openLabels)).toEqual([
+			expect(openLabels.map(labelLook), JSON.stringify(openLabels)).toEqual([
 				openLabel,
 				openLabel,
 			]);
 		}));
-
-	function lookOf(label: {
-		width: number;
-		opacity: number;
-		textOverflow: string;
-	}) {
-		const { width, opacity, textOverflow } = label;
-		return { visible: width > 0, opacity, textOverflow };
-	}
 });
 
 describe.for(DIRECTIONS)(
@@ -369,7 +361,3 @@ test("fits the expanded group on keyboard activation without a pointer exit", (c
 		},
 	);
 });
-
-function furthest(offsets: readonly number[]): number {
-	return Math.max(...offsets.map(Math.abs));
-}

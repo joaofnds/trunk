@@ -12,6 +12,7 @@ import {
 	headCommit,
 	openTab,
 	pressEnterIn,
+	pullLands,
 	SUMMARY,
 	showCommitForm,
 	submitButton,
@@ -31,13 +32,6 @@ describe(CommitForm, () => {
 			headCommit({ message: "Prev subject\n" }),
 		);
 	});
-
-	function pullLands(subject = "Pulled subject", oid = "head-2") {
-		host.seedResponse(
-			"get_head_commit_message",
-			headCommit({ oid, message: `${subject}\n` }),
-		);
-	}
 
 	describe("amending", () => {
 		it("keeps HEAD's own message when it was not edited", async () => {
@@ -145,7 +139,7 @@ describe(CommitForm, () => {
 		it("aims at the commit whose message was shown", async () => {
 			await showCommitForm();
 			await openTab("Amend");
-			pullLands();
+			pullLands(host);
 
 			await press("Amend");
 
@@ -158,7 +152,7 @@ describe(CommitForm, () => {
 			await showCommitForm();
 			await openTab("Amend");
 			await openTab("Commit");
-			pullLands();
+			pullLands(host);
 			await openTab("Amend");
 			const { summary } = formShown();
 
@@ -175,7 +169,7 @@ describe(CommitForm, () => {
 			await openTab("Amend");
 			await write(SUMMARY, "fixed subject");
 			await openTab("Commit");
-			pullLands();
+			pullLands(host);
 			await openTab("Amend");
 
 			await press("Amend");
@@ -196,7 +190,7 @@ describe(CommitForm, () => {
 			const first = await showCommitForm({ session });
 			await openTab("Amend");
 			first.unmount();
-			pullLands();
+			pullLands(host);
 			await showCommitForm({ session });
 			const { summary } = formShown();
 
@@ -214,7 +208,7 @@ describe(CommitForm, () => {
 			await openTab("Amend");
 			await write(SUMMARY, "fixed subject");
 			first.unmount();
-			pullLands();
+			pullLands(host);
 			await showCommitForm({ session });
 
 			await press("Amend");
@@ -274,7 +268,7 @@ describe(CommitForm, () => {
 		});
 
 		it("shows the new commit's message in an unedited amend", async () => {
-			pullLands();
+			pullLands(host);
 
 			await press("Amend");
 
@@ -290,7 +284,7 @@ describe(CommitForm, () => {
 
 		it("names the commit an edited amend would now replace", async () => {
 			await write(SUMMARY, "fixed subject");
-			pullLands();
+			pullLands(host);
 
 			await press("Amend");
 
@@ -306,9 +300,9 @@ describe(CommitForm, () => {
 
 		it("aims the next edited amend at the commit the error named", async () => {
 			await write(SUMMARY, "fixed subject");
-			pullLands();
+			pullLands(host);
 			await press("Amend");
-			pullLands("Pulled again", "head-3");
+			pullLands(host, "Pulled again", "head-3");
 
 			await press("Amend");
 
@@ -320,7 +314,7 @@ describe(CommitForm, () => {
 		});
 
 		it("leaves the new commit alone while Cmd+Enter stays held", async () => {
-			pullLands();
+			pullLands(host);
 			await pressEnterIn(SUMMARY, { metaKey: true });
 
 			await pressEnterIn(SUMMARY, { metaKey: true, repeat: true });
@@ -329,7 +323,7 @@ describe(CommitForm, () => {
 		});
 
 		it("leaves the new commit alone on the second click of a double click", async () => {
-			pullLands();
+			pullLands(host);
 			await press("Amend");
 
 			await fireEvent.click(submitButton(), { detail: 2 });

@@ -1,27 +1,26 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import {
+	directoryAction,
 	directoryOf,
+	directoryRow,
 	showDirectoryRow,
 } from "../../__tests__/helpers/files/shown-directory-row.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { treeIndent } from "../../lib/chrome-heights.js";
 import DirectoryRow from "./DirectoryRow.svelte";
 
-const row = () => screen.getByRole("treeitem");
-const action = () => screen.getByRole("button", { name: "Stage directory" });
-
 describe(DirectoryRow, () => {
 	it("names the directory and counts its files", () => {
 		showDirectoryRow({ node: directoryOf(3) });
 
-		expect(row()).toHaveTextContent(/^src\s*\(3\)$/);
+		expect(directoryRow()).toHaveTextContent(/^src\s*\(3\)$/);
 	});
 
 	it("indents one gutter step per level", () => {
 		showDirectoryRow({ depth: 3 });
 
-		expect(row().firstElementChild).toHaveStyle({
+		expect(directoryRow().firstElementChild).toHaveStyle({
 			paddingLeft: treeIndent(3),
 		});
 	});
@@ -44,13 +43,13 @@ describe(DirectoryRow, () => {
 	it("stays out of the Tab order", () => {
 		showDirectoryRow();
 
-		expect(row()).toHaveAttribute("tabindex", "-1");
+		expect(directoryRow()).toHaveAttribute("tabindex", "-1");
 	});
 
 	it("folds on a click", async () => {
 		const asked = showDirectoryRow();
 
-		await fireEvent.click(row());
+		await fireEvent.click(directoryRow());
 
 		expect(asked).toEqual(["fold"]);
 	});
@@ -67,8 +66,8 @@ describe(DirectoryRow, () => {
 		it("runs once on a double click", async () => {
 			const asked = showDirectoryRow();
 
-			await fireEvent.click(action(), { detail: 1 });
-			await fireEvent.click(action(), { detail: 2 });
+			await fireEvent.click(directoryAction(), { detail: 1 });
+			await fireEvent.click(directoryAction(), { detail: 2 });
 
 			expect(asked).toEqual(["act"]);
 		});
@@ -76,8 +75,8 @@ describe(DirectoryRow, () => {
 		it("opens the row's menu too", async () => {
 			const asked = showDirectoryRow();
 
-			const onRow = await fireEvent.contextMenu(row());
-			const onAction = await fireEvent.contextMenu(action());
+			const onRow = await fireEvent.contextMenu(directoryRow());
+			const onAction = await fireEvent.contextMenu(directoryAction());
 
 			expect(asked).toEqual(["menu", "menu"]);
 			expect([onRow, onAction]).toEqual([false, false]);

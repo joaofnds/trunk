@@ -1,22 +1,21 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { commentPills } from "../../__tests__/helpers/comment-pills.js";
+import {
+	reviewHolding,
+	showNotes,
+} from "../../__tests__/helpers/commit/noted-commit-detail.js";
 import { CommitReviewBuilder } from "../../__tests__/helpers/commit-review-builder.js";
-import { openReviewComments } from "../../__tests__/helpers/open-review-comments.js";
 import { press } from "../../__tests__/helpers/press-button.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReplyId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	aCommitDetail,
 	ShownCommitDetail,
 } from "../../__tests__/helpers/shown-commit-detail.js";
-import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { aReply } from "../../__tests__/helpers/thread-fixture.js";
 import { sendWithKeys, writeIn } from "../../__tests__/helpers/write-in.js";
-import type { Thread } from "../../lib/command-replies.js";
 import CommitDetail from "./CommitDetail.svelte";
 
 const { oid } = aCommitDetail();
@@ -36,18 +35,6 @@ beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
 });
 
-async function reviewHolding(...threads: readonly Thread[]) {
-	new StoredReviews(host).seed("/repo", {
-		review: aReview(),
-		threads,
-		commits: [],
-	});
-	const comments = openReviewComments();
-	await repliesShown();
-
-	return new CommitReviewBuilder({ comments }).build();
-}
-
 describe(CommitDetail, () => {
 	describe("notes on the whole commit", () => {
 		beforeEach(() => {
@@ -60,14 +47,8 @@ describe(CommitDetail, () => {
 			);
 		});
 
-		async function showNotes(...threads: readonly Thread[]) {
-			await ShownCommitDetail.show({
-				review: await reviewHolding(...threads),
-			});
-		}
-
 		it("adds a note under the commit's whole id", async () => {
-			await showNotes();
+			await showNotes(host);
 			await press("Add note");
 			await fireEvent.input(
 				screen.getByPlaceholderText("Leave a note on this commit…"),
@@ -87,7 +68,7 @@ describe(CommitDetail, () => {
 		});
 
 		it("sends a reply to a note", async () => {
-			await showNotes(note);
+			await showNotes(host, note);
 			await writeIn("Reply", "reply text");
 
 			await sendWithKeys("Reply");
@@ -103,7 +84,7 @@ describe(CommitDetail, () => {
 		});
 
 		it("marks a note done", async () => {
-			await showNotes(note);
+			await showNotes(host, note);
 
 			await press("Mark done");
 
@@ -113,7 +94,7 @@ describe(CommitDetail, () => {
 		});
 
 		it("edits a reply", async () => {
-			await showNotes(answered);
+			await showNotes(host, answered);
 			await press("Edit reply");
 			await writeIn("Edit reply", "corrected");
 
@@ -125,7 +106,7 @@ describe(CommitDetail, () => {
 		});
 
 		it("deletes a reply without asking first", async () => {
-			await showNotes(answered);
+			await showNotes(host, answered);
 
 			await press("Delete reply");
 
@@ -138,7 +119,7 @@ describe(CommitDetail, () => {
 
 	it("keeps a note folded for the return to its commit", async () => {
 		const shown = await ShownCommitDetail.show({
-			review: await reviewHolding(note),
+			review: await reviewHolding(host, note),
 		});
 		await press("Collapse thread");
 		await shown.given({ commitDetail: aCommitDetail({ oid: "def456" }) });
@@ -160,7 +141,7 @@ describe(CommitDetail, () => {
 				text: "completed note",
 				state: "done",
 			} as const;
-			const review = await reviewHolding(note, finished);
+			const review = await reviewHolding(host, note, finished);
 
 			await ShownCommitDetail.show({ review: { ...review, filter } });
 

@@ -1,27 +1,24 @@
-import { within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { textOf } from "../../__tests__/helpers/shown-text.js";
 import { chipOf } from "../../__tests__/helpers/tab-strip-parts.js";
+import {
+	chipGlyph,
+	tabOnMachine,
+	tabWithId,
+	toneOf,
+} from "../../__tests__/helpers/tabs/machine-glyphs.js";
 import {
 	aTab,
 	ShownTabStrip,
 } from "../../__tests__/helpers/tabs/shown-tab-strip.js";
 import type { MachineGroup } from "../../lib/tabs/machine-groups.js";
-import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import TabBar from "./TabBar.svelte";
 
-function remote(folder: string, machine: string): TabInfo {
-	return aTab(`${folder}-${machine}`, {
-		repoPath: `tailnet://${machine}/home/me/${folder}`,
-		repoName: `${folder} on ${machine}`,
-	});
-}
-
 const trunk = aTab("trunk");
-const atlas = remote("atlas", "delta");
-const notes = remote("notes", "delta");
-const web = remote("web", "echo");
+const atlas = tabOnMachine("atlas", "delta");
+const notes = tabOnMachine("notes", "delta");
+const web = tabOnMachine("web", "echo");
 
 const deltaTabs: TabGroup = {
 	id: "delta-tabs",
@@ -47,21 +44,6 @@ const onDelta = {
 };
 const onTwoMachines = { tabs: [trunk, atlas, web], groups: [work] };
 
-function chipGlyph(name: string): SVGElement | null {
-	return chipOf(name).querySelector("svg");
-}
-
-function toneOf(glyph: SVGElement | null): Element | null | undefined {
-	return glyph?.closest("span");
-}
-
-function tabShowing(id: string): HTMLElement {
-	const item = document.querySelector<HTMLElement>(`[data-tab-id="${id}"]`);
-	if (item === null) throw new Error(`no tab ${id}`);
-
-	return within(item).getByRole("tab");
-}
-
 describe(TabBar, () => {
 	describe("with a machine's group", () => {
 		it("leads the chip with the Monitor glyph in its muted color while the machine is connected", async () => {
@@ -78,15 +60,15 @@ describe(TabBar, () => {
 			await ShownTabStrip.show(onDelta);
 
 			expect({
-				text: textOf(tabShowing(atlas.id)),
-				glyph: tabShowing(atlas.id).querySelector("svg.lucide-monitor"),
+				text: textOf(tabWithId(atlas.id)),
+				glyph: tabWithId(atlas.id).querySelector("svg.lucide-monitor"),
 			}).toEqual({ text: "atlas", glyph: null });
 		});
 
 		it("keeps each tab's name and tooltip on its machine", async () => {
 			await ShownTabStrip.show(onDelta);
 
-			const tab = tabShowing(atlas.id);
+			const tab = tabWithId(atlas.id);
 			expect(tab).toHaveAccessibleName("atlas on delta");
 			expect(tab).toHaveAttribute(
 				"data-tooltip",
@@ -103,7 +85,7 @@ describe(TabBar, () => {
 				machines: [delta],
 			});
 
-			expect(textOf(tabShowing(web.id))).toBe("web echo");
+			expect(textOf(tabWithId(web.id))).toBe("web echo");
 		});
 
 		it("colors the chip's glyph, and says so, while the machine is not connected", async () => {

@@ -1,9 +1,9 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { startApp } from "./__tests__/helpers/app/release-checks.js";
 import { UpdatingApp } from "./__tests__/helpers/app/updating-app.js";
 import { NO_UPDATES } from "./__tests__/helpers/no-updates.js";
 import { press } from "./__tests__/helpers/press-button.js";
-import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import type { CommandError, UpdateStatus } from "./lib/command-replies.js";
 
 const RELEASE_PAGE = "https://github.com/joaofnds/trunk/releases/tag/v2.0.0";
@@ -23,15 +23,10 @@ beforeEach(() => {
 	app.host.seedResponse("updates_check", available);
 });
 
-async function start(): Promise<void> {
-	app.start();
-	await repliesShown();
-}
-
 describe("App GitHub release checks", () => {
 	describe("from the native menu", () => {
 		it("offers the release it found", async () => {
-			await start();
+			await startApp(app);
 
 			await app.checkFromMenu();
 
@@ -46,7 +41,7 @@ describe("App GitHub release checks", () => {
 		});
 
 		it("says why a check failed and offers another", async () => {
-			await start();
+			await startApp(app);
 			app.host.refusesNext("updates_check", UNREACHABLE);
 
 			await app.checkFromMenu();
@@ -61,7 +56,7 @@ describe("App GitHub release checks", () => {
 
 	describe("by itself", () => {
 		it("offers the release in the title bar and opens no panel", async () => {
-			await start();
+			await startApp(app);
 
 			await app.untilFirstCheck();
 
@@ -72,7 +67,7 @@ describe("App GitHub release checks", () => {
 		});
 
 		it("says nothing of a check that failed", async () => {
-			await start();
+			await startApp(app);
 			app.host.refusesNext("updates_check", UNREACHABLE);
 
 			await app.untilFirstCheck();
@@ -86,7 +81,7 @@ describe("App GitHub release checks", () => {
 	describe("in a copy that does not install its own updates", () => {
 		it("opens the release page from the title bar", async () => {
 			app.reports(available);
-			await start();
+			await startApp(app);
 
 			await press("Download update 2.0.0");
 
@@ -96,7 +91,7 @@ describe("App GitHub release checks", () => {
 
 		it("opens the release page from the panel", async () => {
 			app.reports(available);
-			await start();
+			await startApp(app);
 			await fireEvent.mouseEnter(
 				screen.getByRole("button", { name: "Download update 2.0.0" }),
 			);

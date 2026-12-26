@@ -5,6 +5,7 @@ import {
 	REPO_A,
 	RestoredApp,
 } from "./__tests__/helpers/app/restored-app.js";
+import { reviewsList } from "./__tests__/helpers/app/reviews-list.js";
 import { paneDivider, paneWidth } from "./__tests__/helpers/pane-divider.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import { openReview } from "./__tests__/helpers/stored-reviews.js";
@@ -173,9 +174,6 @@ describe("App side panes", () => {
 });
 
 describe("App side panes in review", () => {
-	const reviewsList = () =>
-		screen.queryByRole("navigation", { name: "Reviews" });
-
 	beforeEach(() => {
 		app.reviews.seed(REPO_A, openReview());
 	});

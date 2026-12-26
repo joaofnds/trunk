@@ -81,3 +81,10 @@ export async function keyIn(
 	await fireEvent.keyDown(searchNamed(name), { key, ...modifiers });
 	await repliesShown();
 }
+
+export const optionNamed = (name: string | RegExp) =>
+	screen.getByRole("option", { name });
+
+export const TOGGLE = "Show hidden folders";
+
+export const folderToggle = () => screen.getByRole("button", { name: TOGGLE });

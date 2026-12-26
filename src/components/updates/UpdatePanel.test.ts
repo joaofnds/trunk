@@ -1,52 +1,17 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import type { UpdateStatus } from "../../lib/command-replies.js";
-import UpdatePanel from "./UpdatePanel.svelte";
-
-const ready: UpdateStatus = {
-	phase: "ready",
-	current_version: "1.0.0",
-	version: "2.0.0",
-	notes: "<script>untrusted release notes</script>",
-	message: null,
-	downloaded: 100,
-	total: 100,
-	eligible: true,
-};
-
-function mount(
-	status = ready,
-	frozen = false,
-	confirmVersion: string | null = null,
-	waiting = false,
-) {
-	const calls: string[] = [];
-	const view = render(UpdatePanel, {
-		props: {
-			status,
-			frozen,
-			waiting,
-			busy: false,
-			error: null,
-			retry: undefined,
-			confirmVersion,
-			onconfirm: (version: string) => calls.push(`confirm:${version}`),
-			onconfirmcancel: () => calls.push("confirm-cancel"),
-			onwaitcancel: () => calls.push("wait-cancel"),
-			onclose: () => calls.push("close"),
-			oncheck: () => calls.push("check"),
-			ondownload: (version: string) => calls.push(`download:${version}`),
-			onrestart: (version: string) => calls.push(`restart:${version}`),
-			oncancel: () => calls.push("cancel"),
-		},
-	});
-	return { calls, ...view };
-}
+import { buttonNamed } from "../../__tests__/helpers/button-named.js";
+import {
+	manual,
+	ready,
+	showPanelStartingWork,
+	showUpdatePanel,
+} from "../../__tests__/helpers/updates/shown-update-panel.js";
 
 describe("update panel", () => {
 	it("announces an error once when the status carries the same message", async () => {
 		const message = "Update service returned an unsuccessful response";
-		const view = mount({ ...ready, phase: "manual", message });
+		const view = showUpdatePanel({ ...ready, phase: "manual", message });
 
 		await view.rerender({ error: message });
 
@@ -55,7 +20,7 @@ describe("update panel", () => {
 	});
 
 	it("requires an explicit restart for the displayed prepared version", async () => {
-		const { calls } = mount();
+		const { calls } = showUpdatePanel();
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Restart Trunk" }),
@@ -65,7 +30,7 @@ describe("update panel", () => {
 	});
 
 	it("shows update guidance in a nonmodal region", () => {
-		mount();
+		showUpdatePanel();
 
 		expect(screen.getByRole("region", { name: "Trunk updates" })).toBeVisible();
 		expect(screen.getByRole("heading", { name: "Trunk 2.0.0" })).toBeVisible();
@@ -73,14 +38,14 @@ describe("update panel", () => {
 	});
 
 	it("shows the installed version when no update is pending", () => {
-		mount({ ...ready, phase: "idle", version: null });
+		showUpdatePanel({ ...ready, phase: "idle", version: null });
 
 		expect(screen.getByText("Installed version 1.0.0")).toBeVisible();
 	});
 
 	it("keeps long release notes out of the panel", () => {
 		const notes = "<script>untrusted release notes</script>".repeat(1_000);
-		const { container } = mount({ ...ready, notes });
+		const { container } = showUpdatePanel({ ...ready, notes });
 
 		expect(container).not.toHaveTextContent("untrusted release notes");
 		expect(container.querySelector("script")).toBeNull();
@@ -95,7 +60,7 @@ describe("update panel", () => {
 		],
 		[null, "https://github.com/joaofnds/trunk/releases/latest"],
 	])("links update details to the release for %s", (version, href) => {
-		mount({ ...ready, version });
+		showUpdatePanel({ ...ready, version });
 
 		expect(
 			screen.getByRole("link", { name: "Update details" }),
@@ -103,7 +68,7 @@ describe("update panel", () => {
 	});
 
 	it("confirms the displayed version explicitly within the panel", async () => {
-		const { calls } = mount(ready, false, "2.0.0");
+		const { calls } = showUpdatePanel(ready, { confirmVersion: "2.0.0" });
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Restart and install 2.0.0" }),
@@ -117,7 +82,7 @@ describe("update panel", () => {
 	});
 
 	it("cancels restart confirmation without requesting installation", async () => {
-		const { calls } = mount(ready, false, "2.0.0");
+		const { calls } = showUpdatePanel(ready, { confirmVersion: "2.0.0" });
 
 		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
@@ -125,7 +90,7 @@ describe("update panel", () => {
 	});
 
 	it("shows how much of the download has arrived", () => {
-		mount({ ...ready, phase: "downloading", downloaded: 50 });
+		showUpdatePanel({ ...ready, phase: "downloading", downloaded: 50 });
 
 		expect(
 			screen.getByRole("progressbar", { name: "Update download" }),
@@ -133,7 +98,7 @@ describe("update panel", () => {
 	});
 
 	it("says each step in the status region it already had", async () => {
-		const view = mount();
+		const view = showUpdatePanel();
 		const region = screen.getByRole("status");
 		expect(region).toBeEmptyDOMElement();
 
@@ -144,14 +109,17 @@ describe("update panel", () => {
 	});
 
 	it("leaves the percentage out of what is read aloud, since each one would be", () => {
-		mount({ ...ready, phase: "downloading", downloaded: 50 });
+		showUpdatePanel({ ...ready, phase: "downloading", downloaded: 50 });
 
 		expect(screen.getByRole("status")).toHaveTextContent(/^Downloading…$/);
 		expect(screen.getByText("50%")).toBeVisible();
 	});
 
 	it("keeps the restart it asks about while a check runs", () => {
-		mount({ ...ready, phase: "checking" }, false, "2.0.0");
+		showUpdatePanel(
+			{ ...ready, phase: "checking" },
+			{ confirmVersion: "2.0.0" },
+		);
 
 		expect(
 			screen.getByRole("heading", { name: "Restart and install 2.0.0?" }),
@@ -159,7 +127,11 @@ describe("update panel", () => {
 	});
 
 	it("cancels a download from its progress panel", async () => {
-		const { calls } = mount({ ...ready, phase: "downloading", downloaded: 50 });
+		const { calls } = showUpdatePanel({
+			...ready,
+			phase: "downloading",
+			downloaded: 50,
+		});
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Cancel download" }),
@@ -169,14 +141,19 @@ describe("update panel", () => {
 	});
 
 	it("draws no bar while the download's size is unknown", () => {
-		mount({ ...ready, phase: "downloading", downloaded: 50, total: null });
+		showUpdatePanel({
+			...ready,
+			phase: "downloading",
+			downloaded: 50,
+			total: null,
+		});
 
 		expect(screen.getByRole("status")).toHaveTextContent("Downloading…");
 		expect(screen.queryByRole("progressbar")).toBeNull();
 	});
 
 	it("sends a copy that cannot install updates to the release page", () => {
-		mount({
+		showUpdatePanel({
 			...ready,
 			phase: "manual",
 			version: null,
@@ -193,64 +170,51 @@ describe("update panel", () => {
 	});
 
 	describe("while an update action runs", () => {
-		const manual: UpdateStatus = {
-			...ready,
-			phase: "available",
-			eligible: false,
-		};
-
-		function mountStartingWork() {
-			const view = mount(manual);
-			view.rerender({ oncheck: () => view.rerender({ busy: true }) });
-			return view;
-		}
-
-		function action(name: string): HTMLElement {
-			return screen.getByRole("button", { name });
-		}
-
 		it("shows the pressed action as busy under its own label and holds the others", async () => {
-			mountStartingWork();
+			showPanelStartingWork();
 
-			await fireEvent.click(action("Check for updates"));
+			await fireEvent.click(buttonNamed("Check for updates"));
 
-			expect(action("Check for updates")).toHaveAttribute("aria-busy", "true");
-			expect(action("Check for updates")).toBeEnabled();
-			expect(action("Download update")).toBeDisabled();
+			expect(buttonNamed("Check for updates")).toHaveAttribute(
+				"aria-busy",
+				"true",
+			);
+			expect(buttonNamed("Check for updates")).toBeEnabled();
+			expect(buttonNamed("Download update")).toBeDisabled();
 		});
 
 		it("holds every action while work it did not start runs", () => {
-			const view = mount(manual);
+			const view = showUpdatePanel(manual);
 
 			view.rerender({ busy: true });
 
-			expect(action("Check for updates")).toBeDisabled();
-			expect(action("Check for updates")).not.toHaveAttribute("aria-busy");
-			expect(action("Download update")).toBeDisabled();
+			expect(buttonNamed("Check for updates")).toBeDisabled();
+			expect(buttonNamed("Check for updates")).not.toHaveAttribute("aria-busy");
+			expect(buttonNamed("Download update")).toBeDisabled();
 		});
 
 		it("lets go of a pressed action whose work never started", async () => {
-			const view = mount(manual);
-			await fireEvent.click(action("Check for updates"));
+			const view = showUpdatePanel(manual);
+			await fireEvent.click(buttonNamed("Check for updates"));
 
 			view.rerender({ busy: true });
 
-			expect(action("Check for updates")).not.toHaveAttribute("aria-busy");
+			expect(buttonNamed("Check for updates")).not.toHaveAttribute("aria-busy");
 		});
 
 		it("lets go of the pressed action once its work ends", async () => {
-			const view = mountStartingWork();
-			await fireEvent.click(action("Check for updates"));
+			const view = showPanelStartingWork();
+			await fireEvent.click(buttonNamed("Check for updates"));
 			view.rerender({ busy: false });
 
 			view.rerender({ busy: true });
 
-			expect(action("Check for updates")).not.toHaveAttribute("aria-busy");
+			expect(buttonNamed("Check for updates")).not.toHaveAttribute("aria-busy");
 		});
 	});
 
 	it("offers no close or restart action during preparation", () => {
-		const { calls } = mount(ready, true);
+		const { calls } = showUpdatePanel(ready, { frozen: true });
 
 		expect(screen.getByRole("status")).toHaveTextContent(
 			"Saving drafts and preparing to restart…",
@@ -259,11 +223,12 @@ describe("update panel", () => {
 		expect(screen.queryByRole("button", { name: /Restart/ })).toBeNull();
 		expect(calls).toEqual([]);
 	});
+
 	it.each([
 		{ stage: "while Trunk stays usable", frozen: false },
 		{ stage: "while the backend finishes earlier work", frozen: true },
 	])("offers to cancel a waiting restart $stage", async ({ frozen }) => {
-		const { calls } = mount(ready, frozen, null, true);
+		const { calls } = showUpdatePanel(ready, { frozen, waiting: true });
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Cancel restart" }),
@@ -275,7 +240,7 @@ describe("update panel", () => {
 		expect(calls).toEqual(["wait-cancel"]);
 	});
 	it("keeps keyboard focus inside the panel while the app is frozen", async () => {
-		const view = mount();
+		const view = showUpdatePanel();
 		screen.getByRole("button", { name: "Restart Trunk" }).focus();
 
 		await view.rerender({ frozen: true });
@@ -283,7 +248,7 @@ describe("update panel", () => {
 		expect(screen.getByRole("region", { name: "Trunk updates" })).toHaveFocus();
 	});
 	it("offers an earlier version while saved data cannot be opened", () => {
-		mount({ ...ready, phase: "recovery" }, true);
+		showUpdatePanel({ ...ready, phase: "recovery" }, { frozen: true });
 
 		expect(
 			screen.getByRole("link", { name: "Download a release" }),

@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import {
+	buttonNames,
 	showBranchRow,
 	showHideableBranch,
 } from "../../__tests__/helpers/sidebar/shown-branch-row.js";
@@ -177,12 +178,6 @@ describe("BranchRow tone", () => {
 });
 
 describe("BranchRow trailing controls", () => {
-	function buttonNames(): (string | null)[] {
-		return screen
-			.getAllByRole("button")
-			.map((button) => button.getAttribute("aria-label"));
-	}
-
 	it("renders the visibility toggle as its one trailing control", () => {
 		showHideableBranch({ hidden: true });
 

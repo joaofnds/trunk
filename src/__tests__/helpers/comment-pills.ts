@@ -1,3 +1,7 @@
+import { render } from "@testing-library/svelte";
+import CommentBadge from "../../components/CommentBadge.svelte";
+import type { ReviewTally } from "../../lib/review/review-filter.js";
+
 export const COMMENT_BADGE = '[data-testid="comment-badge"]';
 export const COMMENT_PILL = '[data-testid="comment-badge-pill"]';
 
@@ -13,4 +17,9 @@ export function commentPills(within: ParentNode): string[] {
 			return `${pill.textContent?.trim()} ${TONE.exec(tone)?.[1]}`;
 		},
 	);
+}
+
+export function pillsOf(tally: ReviewTally): string[] {
+	const { container } = render(CommentBadge, { props: { tally } });
+	return commentPills(container);
 }

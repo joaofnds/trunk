@@ -1,10 +1,14 @@
-import { fireEvent, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import {
+	planSummaryField,
+	startedNewest,
+	updateMessage,
+} from "../../__tests__/helpers/rebase/plan-message.js";
 import {
 	OpenRebaseEditor,
 	README,
 } from "../../__tests__/helpers/rebase/rebase-editor.js";
-import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import type { RebaseTodoAction } from "../../lib/command-arguments.js";
@@ -21,16 +25,6 @@ beforeEach(() => {
 	stubVirtualListLayout();
 	host = RepositoryReadHost.untilTestEnds();
 });
-
-function summaryField(): HTMLElement {
-	return within(screen.getByRole("dialog")).getByRole("textbox", {
-		name: "Summary",
-	});
-}
-
-async function update(): Promise<void> {
-	await fireEvent.click(screen.getByRole("button", { name: "Update Message" }));
-}
 
 describe("RebaseEditor message editor", () => {
 	it("opens when Reword is chosen for a commit", async () => {
@@ -72,7 +66,7 @@ describe("RebaseEditor message editor", () => {
 
 		await editor.editMessage(0);
 
-		expect(summaryField()).toHaveClass("font-prose");
+		expect(planSummaryField()).toHaveClass("font-prose");
 	});
 
 	describe("as it opens", () => {
@@ -82,8 +76,8 @@ describe("RebaseEditor message editor", () => {
 
 			editor.clock.drawFrame();
 
-			expect(summaryField()).toHaveFocus();
-			expect(summaryField()).toHaveSelection("docs: readme");
+			expect(planSummaryField()).toHaveFocus();
+			expect(planSummaryField()).toHaveSelection("docs: readme");
 		});
 	});
 
@@ -159,7 +153,7 @@ describe("RebaseEditor message editor", () => {
 		const editor = new OpenRebaseEditor(host);
 		await editor.editMessage(0);
 
-		await fireEvent.keyDown(summaryField(), {
+		await fireEvent.keyDown(planSummaryField(), {
 			key: "Escape",
 			isComposing: true,
 		});
@@ -212,7 +206,7 @@ describe("RebaseEditor message editor", () => {
 		const editor = new OpenRebaseEditor(host);
 		await editor.editMessage(0);
 
-		await fireEvent.input(summaryField(), { target: { value: "  " } });
+		await fireEvent.input(planSummaryField(), { target: { value: "  " } });
 
 		expect(
 			screen.getByRole("button", { name: "Update Message" }),
@@ -226,7 +220,7 @@ describe("RebaseEditor message editor", () => {
 
 			await editor.chooseAction(0, "Squash");
 
-			expect(summaryField()).toHaveValue("feat: add login");
+			expect(planSummaryField()).toHaveValue("feat: add login");
 			expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue(
 				"Wrapped\nbody\n\nfix: null check\n\nWrapped\nbody\n\ndocs: readme\n\nWrapped\nbody",
 			);
@@ -235,10 +229,10 @@ describe("RebaseEditor message editor", () => {
 		it("gives way to the commit's own subject once it is a pick again", async () => {
 			const editor = new OpenRebaseEditor(host);
 			await editor.chooseAction(0, "Squash");
-			await fireEvent.input(summaryField(), {
+			await fireEvent.input(planSummaryField(), {
 				target: { value: "Both at once" },
 			});
-			await update();
+			await updateMessage();
 
 			await editor.chooseAction(0, "Pick");
 
@@ -259,18 +253,11 @@ describe("RebaseEditor message editor", () => {
 			});
 		});
 
-		async function startedNewest(): Promise<RebaseTodoAction | undefined> {
-			await editor.start();
-			await repliesShown();
-
-			return started.find(({ oid }) => oid === README.oid);
-		}
-
 		it("leaves a pick a pick when nothing changed", async () => {
 			await editor.editMessage(0);
-			await update();
+			await updateMessage();
 
-			expect(await startedNewest()).toMatchObject({
+			expect(await startedNewest(editor, started)).toMatchObject({
 				action: "pick",
 				newMessage: null,
 			});
@@ -284,9 +271,9 @@ describe("RebaseEditor message editor", () => {
 			async ({ chosen, action }) => {
 				await editor.chooseAction(0, chosen);
 				await editor.editMessage(0);
-				await update();
+				await updateMessage();
 
-				expect(await startedNewest()).toMatchObject({
+				expect(await startedNewest(editor, started)).toMatchObject({
 					action,
 					newMessage: null,
 				});
@@ -295,12 +282,12 @@ describe("RebaseEditor message editor", () => {
 
 		it("leaves a pick a pick when only trailing whitespace changed", async () => {
 			await editor.editMessage(0);
-			await fireEvent.input(summaryField(), {
+			await fireEvent.input(planSummaryField(), {
 				target: { value: `${README.summary}  ` },
 			});
-			await update();
+			await updateMessage();
 
-			expect(await startedNewest()).toMatchObject({
+			expect(await startedNewest(editor, started)).toMatchObject({
 				action: "pick",
 				newMessage: null,
 			});
@@ -308,12 +295,12 @@ describe("RebaseEditor message editor", () => {
 
 		it("rewords a pick whose summary changed", async () => {
 			await editor.editMessage(0);
-			await fireEvent.input(summaryField(), {
+			await fireEvent.input(planSummaryField(), {
 				target: { value: "docs: the readme" },
 			});
-			await update();
+			await updateMessage();
 
-			expect(await startedNewest()).toMatchObject({
+			expect(await startedNewest(editor, started)).toMatchObject({
 				action: "reword",
 				newMessage: "docs: the readme\n\nWrapped\nbody",
 			});

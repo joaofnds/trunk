@@ -1,18 +1,19 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
+
 import { makeFile } from "../../__tests__/helpers/factories.js";
 import {
+	fileAction,
+	fileOption,
 	labelText,
+	markedUnder,
+	marksUnder,
 	renamed,
 	showFileRow,
 } from "../../__tests__/helpers/files/shown-file-row.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { treeIndent } from "../../lib/chrome-heights.js";
 import FileRow from "./FileRow.svelte";
-
-const option = () => screen.getByRole("option");
-const action = () => screen.getByRole("button", { name: "Stage file" });
 
 describe(FileRow, () => {
 	it.each(["option", "treeitem"] as const)(
@@ -27,7 +28,7 @@ describe(FileRow, () => {
 	it("carries its path for the list to find it by", () => {
 		showFileRow({ file: makeFile("src/a.ts") });
 
-		expect(option()).toHaveAttribute("data-path", "src/a.ts");
+		expect(fileOption()).toHaveAttribute("data-path", "src/a.ts");
 	});
 
 	it("marks the row the list's cursor is on", () => {
@@ -39,19 +40,19 @@ describe(FileRow, () => {
 	it("stays out of the Tab order", () => {
 		showFileRow();
 
-		expect(option()).toHaveAttribute("tabindex", "-1");
+		expect(fileOption()).toHaveAttribute("tabindex", "-1");
 	});
 
 	it("dims a file that is loading", () => {
 		showFileRow({ isLoading: true });
 
-		expect(option().parentElement).toHaveClass("text-text-muted");
+		expect(fileOption().parentElement).toHaveClass("text-text-muted");
 	});
 
 	it("marks the file with its status letter, in the row's dim text while it loads", () => {
 		showFileRow({ isLoading: true });
 
-		const letter = within(option()).getByTestId("status-letter");
+		const letter = within(fileOption()).getByTestId("status-letter");
 		expect(letter).toHaveTextContent("M");
 		expect(letter).toHaveClass("text-text-muted");
 		expect(letter.style.color).toBe("");
@@ -60,7 +61,7 @@ describe(FileRow, () => {
 	it("states no level in a flat list", () => {
 		showFileRow();
 
-		expect(option()).not.toHaveAttribute("aria-level");
+		expect(fileOption()).not.toHaveAttribute("aria-level");
 	});
 
 	describe("in a tree", () => {
@@ -136,7 +137,7 @@ describe(FileRow, () => {
 		it("shows no arrow for a file that was not renamed", () => {
 			showFileRow({ file: { ...makeFile("src/added.ts"), old_path: null } });
 
-			expect(option()).not.toHaveTextContent("→");
+			expect(fileOption()).not.toHaveTextContent("→");
 		});
 
 		it.each([
@@ -168,12 +169,6 @@ describe(FileRow, () => {
 		const NATIVE = "scripts/drive/native.ts";
 		const NATIVE_MATCH = [8, 9, 10, 14, 15, 17];
 
-		const marks = (title: string) =>
-			Array.from(getByTooltip(document.body, title).querySelectorAll("mark"));
-
-		const markedIn = (title: string) =>
-			marks(title).map((mark) => mark.textContent);
-
 		it.each([
 			["option", "filename-first", ["na", "i", "dri"]],
 			["treeitem", "filename-first", ["na", "i"]],
@@ -186,7 +181,7 @@ describe(FileRow, () => {
 
 			showFileRow({ role, file }, labels);
 
-			expect(markedIn(NATIVE)).toEqual(marked);
+			expect(markedUnder(NATIVE)).toEqual(marked);
 		});
 
 		it.each([
@@ -207,7 +202,7 @@ describe(FileRow, () => {
 			(role, file, oldPath, marked) => {
 				showFileRow({ role, file: { ...file, match: { path: [], oldPath } } });
 
-				expect(markedIn(`${file.old_path} → ${file.path}`)).toEqual(marked);
+				expect(markedUnder(`${file.old_path} → ${file.path}`)).toEqual(marked);
 			},
 		);
 
@@ -219,7 +214,7 @@ describe(FileRow, () => {
 
 			showFileRow({ file });
 
-			const [mark] = marks("a.ts");
+			const [mark] = marksUnder("a.ts");
 			expect(mark).toHaveClass(
 				"font-semibold",
 				"text-accent-strong",
@@ -236,7 +231,7 @@ describe(FileRow, () => {
 
 			showFileRow({ file }, "full-path");
 
-			expect(option()).toHaveAccessibleName(/scripts\/drive\/native\.ts/);
+			expect(fileOption()).toHaveAccessibleName(/scripts\/drive\/native\.ts/);
 		});
 
 		it("leave the name around them at its own weight", () => {
@@ -255,8 +250,8 @@ describe(FileRow, () => {
 				file: { ...makeFile(path), match: { path: matched, oldPath: [] } },
 			});
 
-			expect(markedIn(path)).toEqual(marked);
-			expect(marks(path)[1]).toHaveClass("bg-current/45");
+			expect(markedUnder(path)).toEqual(marked);
+			expect(marksUnder(path)[1]).toHaveClass("bg-current/45");
 		});
 	});
 
@@ -272,8 +267,8 @@ describe(FileRow, () => {
 		it("runs once on a double click", async () => {
 			const asked = showFileRow();
 
-			await fireEvent.click(action(), { detail: 1 });
-			await fireEvent.click(action(), { detail: 2 });
+			await fireEvent.click(fileAction(), { detail: 1 });
+			await fireEvent.click(fileAction(), { detail: 2 });
 
 			expect(asked).toEqual(["act"]);
 		});
@@ -281,8 +276,8 @@ describe(FileRow, () => {
 		it("opens the row's menu too", async () => {
 			const asked = showFileRow();
 
-			const onRow = await fireEvent.contextMenu(option());
-			const onAction = await fireEvent.contextMenu(action());
+			const onRow = await fireEvent.contextMenu(fileOption());
+			const onAction = await fireEvent.contextMenu(fileAction());
 
 			expect(asked).toEqual(["menu", "menu"]);
 			expect([onRow, onAction]).toEqual([false, false]);

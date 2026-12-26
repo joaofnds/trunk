@@ -10,8 +10,9 @@ import {
 	railImageOf,
 	rightOf,
 } from "./measure-element.js";
-import type { Place } from "./tab-strip-driver.js";
+
 import { tabStrip } from "./tab-strip-driver.js";
+import { overlaps } from "./tab-strip-looks.js";
 import { workGroup } from "./work-group.js";
 
 const suite = new SuiteHarness(process.stderr);
@@ -303,9 +304,3 @@ test("keeps space between group rails while the groups trade places", (context) 
 			});
 		},
 	));
-
-function overlaps(places: readonly Place[]): string[] {
-	return places
-		.filter(({ left }, index) => index > 0 && left < places[index - 1].right)
-		.map(({ id }) => id);
-}

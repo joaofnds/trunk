@@ -1,7 +1,8 @@
-import { fireEvent, screen, within } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeMergeSides } from "../../__tests__/helpers/factories.js";
 import {
+	baseReader,
 	click,
 	heading,
 	output,
@@ -24,10 +25,6 @@ beforeEach(() => {
 	host.seedResponse("get_merge_base", { scope: "file", text: "old line" });
 });
 
-function reader() {
-	return within(screen.getByRole("dialog", { name: "Merge base · full file" }));
-}
-
 describe(MergeEditor, () => {
 	it("reads the merge base only once it is asked for", async () => {
 		await host.open();
@@ -36,7 +33,7 @@ describe(MergeEditor, () => {
 		await press(SHOW_BASE);
 
 		expect(before).toBe(0);
-		expect(reader().getByRole("textbox")).toHaveValue("old line");
+		expect(baseReader().getByRole("textbox")).toHaveValue("old line");
 	});
 
 	it("wraps the merge base as the diff settings say", async () => {
@@ -59,7 +56,7 @@ describe(MergeEditor, () => {
 		await typeOutput("my draft");
 		await press(SHOW_BASE);
 
-		await click(reader().getByRole("button", { name: "Close" }));
+		await click(baseReader().getByRole("button", { name: "Close" }));
 
 		expect(output()).toHaveValue("my draft");
 		expect(host.saved).toEqual([]);
@@ -70,7 +67,7 @@ describe(MergeEditor, () => {
 		await click(heading("current"));
 		await press(SHOW_BASE);
 
-		await fireEvent.keyDown(reader().getByRole("textbox"), {
+		await fireEvent.keyDown(baseReader().getByRole("textbox"), {
 			key: "Enter",
 			metaKey: true,
 		});

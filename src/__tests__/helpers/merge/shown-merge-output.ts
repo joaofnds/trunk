@@ -2,8 +2,10 @@ import { render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { FakeScheduler } from "../../../../tests/app/fakes/scheduler.js";
 import MergeOutput from "../../../components/merge/MergeOutput.svelte";
+import type { MergedSpan } from "../../../lib/command-replies.js";
 import { clockContext } from "../clock-context.js";
 import { repliesShown } from "../replies-shown.js";
+import type { RepositoryReadHost } from "../repository-read-host.js";
 
 type OutputProps = Partial<ComponentProps<typeof MergeOutput>>;
 
@@ -100,4 +102,25 @@ export function insetOf(element: Element): string[] {
 	return Array.from(element.classList)
 		.filter((name) => /^p[xytrbl]?-/.test(name))
 		.sort();
+}
+
+export const answerHighlights = (
+	host: RepositoryReadHost,
+	lines: Record<number, readonly MergedSpan[]>,
+) => host.seedResponse("highlight_merge_output", lines);
+
+export const edited = "<tag> & 🧭";
+
+export async function editedBeforeTheAnswer(host: RepositoryReadHost) {
+	const first = host.holdNextReply("highlight_merge_output");
+	answerHighlights(host, { 1: [syntaxSpan("string", 0, edited.length)] });
+	const output = await ShownMergeOutput.show({
+		filePath: "theme.ts",
+		text: "old",
+	});
+	await output.given({ text: edited });
+	first.release({ 1: [syntaxSpan("keyword", 0, 3)] });
+	await repliesShown();
+
+	return output;
 }

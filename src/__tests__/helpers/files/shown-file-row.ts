@@ -1,4 +1,4 @@
-import { render } from "@testing-library/svelte";
+import { render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import FileRow from "../../../components/files/FileRow.svelte";
 import type { FileLabelStyle } from "../../../lib/command-replies.js";
@@ -43,3 +43,14 @@ export function labelText(title: string): string {
 			.replace(/\s+/g, " ") ?? ""
 	);
 }
+
+export const fileOption = () => screen.getByRole("option");
+
+export const fileAction = () =>
+	screen.getByRole("button", { name: "Stage file" });
+
+export const marksUnder = (title: string) =>
+	Array.from(getByTooltip(document.body, title).querySelectorAll("mark"));
+
+export const markedUnder = (title: string) =>
+	marksUnder(title).map((mark) => mark.textContent);

@@ -3,6 +3,7 @@ import { RESTORED_TAB_ID } from "./app-page.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { extentOf, isCutShort, styleOf } from "./measure-element.js";
 import { tabStrip } from "./tab-strip-driver.js";
+import { castsShadow } from "./tab-strip-looks.js";
 import { workGroup } from "./work-group.js";
 
 const suite = new SuiteHarness(process.stderr);
@@ -129,10 +130,3 @@ test("paints two pixels of clear space above the selected tab's group rail", (co
 		expect(railTop).not.toBe(backdrop);
 		expect(railBottom).not.toBe(backdrop);
 	}));
-
-function castsShadow(boxShadow: string): boolean {
-	return boxShadow
-		.replace(/\([^)]*\)/g, "")
-		.split(",")
-		.some((layer) => layer !== "none" && !layer.includes("inset"));
-}

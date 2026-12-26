@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import { RENAMED_WITH_ONE_EDIT } from "./histories/renamed-file.js";
 
 const REFLOWED_PARAGRAPH: RepoSpec = {
 	steps: [
@@ -24,30 +25,6 @@ const REFLOWED_PARAGRAPH: RepoSpec = {
 		},
 	],
 };
-
-const RENAMED_WITH_ONE_EDIT: RepoSpec = (() => {
-	const original = Array.from(
-		{ length: 20 },
-		(_, at) => `export const value${at + 1} = ${at + 1};`,
-	).join("\n");
-
-	return {
-		steps: [
-			{ step: "file", path: "src/util.ts", content: `${original}\n` },
-			{ step: "commit", message: "add util" },
-			{ step: "removeFile", path: "src/util.ts" },
-			{
-				step: "file",
-				path: "src/math-util.ts",
-				content: `${original.replace(
-					"export const value7 = 7;",
-					"export const value7 = 7 + offset;",
-				)}\n`,
-			},
-			{ step: "commit", message: "rename a file and edit one line" },
-		],
-	};
-})();
 
 /** A rename left uncommitted: `git add -A` is what pairs a rename in
  *  the first place, so this is the smallest fixture that reaches the staged

@@ -2,7 +2,11 @@ import { screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeMergeSides } from "../../__tests__/helpers/factories.js";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { click, pane } from "../../__tests__/helpers/merge/merge-editor.js";
+import {
+	click,
+	pane,
+	pathActions,
+} from "../../__tests__/helpers/merge/merge-editor.js";
 import { MergeEditorHost } from "../../__tests__/helpers/merge/merge-editor-host.js";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { press } from "../../__tests__/helpers/press-button.js";
@@ -13,10 +17,6 @@ let host: MergeEditorHost;
 beforeEach(() => {
 	host = MergeEditorHost.untilTestEnds();
 });
-
-function pathButton(): HTMLElement {
-	return screen.getByRole("button", { name: "Path actions for src/theme.ts" });
-}
 
 describe(MergeEditor, () => {
 	it("says it is loading until the file's sides arrive", async () => {
@@ -143,13 +143,13 @@ describe(MergeEditor, () => {
 			["Copy Relative Path", "src/theme.ts"],
 			["Copy Absolute Path", "/repo/src/theme.ts"],
 		])("copies the conflicted file's path with %s", async (entry, copied) => {
-			await host.chooseOn(pathButton(), entry);
+			await host.chooseOn(pathActions(), entry);
 
 			expect(host.clipboard.text).toBe(copied);
 		});
 
 		it("offers the paths and nothing else", async () => {
-			await host.openMenuOn(pathButton());
+			await host.openMenuOn(pathActions());
 
 			expect(host.contextMenu.groups()).toEqual([
 				["Copy Relative Path", "Copy Absolute Path"],
@@ -158,9 +158,9 @@ describe(MergeEditor, () => {
 
 		it("opens under the name from the keyboard", async () => {
 			stubLayout();
-			setLayout(pathButton(), { left: 120, top: 60, width: 80, height: 20 });
+			setLayout(pathActions(), { left: 120, top: 60, width: 80, height: 20 });
 
-			await click(pathButton(), { detail: 0 });
+			await click(pathActions(), { detail: 0 });
 
 			expect(host.contextMenu.openedAt).toEqual({
 				Logical: { x: 120, y: 80 },

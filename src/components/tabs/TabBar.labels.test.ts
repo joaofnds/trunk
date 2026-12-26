@@ -1,16 +1,12 @@
 import { screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { tabNamed, tabTexts } from "../../__tests__/helpers/tab-strip-parts.js";
+import { checkoutsOf } from "../../__tests__/helpers/tabs/checkouts.js";
 import {
 	aTab,
 	ShownTabStrip,
 } from "../../__tests__/helpers/tabs/shown-tab-strip.js";
-import type { TabInfo } from "../../lib/tabs/tab-info.js";
 import TabBar from "./TabBar.svelte";
-
-function checkoutsOf(name: string, paths: readonly string[]): TabInfo[] {
-	return paths.map((repoPath) => aTab(repoPath, { repoName: name, repoPath }));
-}
 
 describe(TabBar, () => {
 	describe("with checkouts of one name", () => {

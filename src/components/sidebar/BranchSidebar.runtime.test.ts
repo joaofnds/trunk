@@ -21,6 +21,14 @@ import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import SidebarOnRefs from "../../__tests__/helpers/sidebar/sidebar-on-refs.svelte";
 import { sidebarOf } from "../../__tests__/helpers/sidebar/sidebar-props.js";
+import {
+	FIELD,
+	graphAtRevision,
+	nameTheStash,
+	openMenu,
+	refsOn,
+	remoteTopic,
+} from "../../__tests__/helpers/sidebar/sidebar-refs.js";
 import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import type { GraphResponse, RefsResponse } from "../../lib/command-replies.js";
@@ -37,22 +45,9 @@ beforeEach(() => {
 	stubVirtualListLayout();
 });
 
-function refs(name: string): RefsResponse {
-	return {
-		local: [makeBranch(name, { is_head: true })],
-		remote: [],
-		tags: [],
-		stashes: [],
-	};
-}
-
-function graphAtRevision(revision: number): GraphResponse {
-	return graphOf([], { revision });
-}
-
 describe("BranchSidebar branch creation", () => {
 	beforeEach(() => {
-		host.seedResponse("list_refs", refs("main"));
+		host.seedResponse("list_refs", refsOn("main"));
 		render(SidebarOnRefs, {
 			props: sidebarOf("/repo"),
 			context: clockContext(),
@@ -141,11 +136,10 @@ describe("BranchSidebar branch creation", () => {
 });
 
 describe("BranchSidebar stash creation", () => {
-	const FIELD = "Stash name";
 	let save: ReturnType<RepositoryReadHost["holdNextReply"]>;
 
 	beforeEach(() => {
-		host.seedResponse("list_refs", refs("main"));
+		host.seedResponse("list_refs", refsOn("main"));
 		save = host.holdNextReply("stash_save");
 		render(SidebarOnRefs, {
 			props: sidebarOf("/repo"),
@@ -157,15 +151,6 @@ describe("BranchSidebar stash creation", () => {
 		save.release(null);
 		await waitFor(() => expect(isStashing("/repo")).toBe(false));
 	});
-
-	async function nameTheStash(name: string): Promise<HTMLElement> {
-		await fireEvent.click(
-			await screen.findByRole("button", { name: "Create new stash" }),
-		);
-		const field = screen.getByRole("textbox", { name: FIELD });
-		await fireEvent.input(field, { target: { value: name } });
-		return field;
-	}
 
 	it("opens on the stash's name", async () => {
 		await fireEvent.click(
@@ -221,7 +206,7 @@ describe("BranchSidebar remote grouping", () => {
 		"groups and checks out a branch under the remote %s",
 		async (remote) => {
 			host.seedResponse("list_refs", {
-				...refs("main"),
+				...refsOn("main"),
 				remote: [makeRemoteBranch(remote, "team/topic")],
 			});
 			host.seedResponse("checkout_remote_branch", aBranchName("team/topic"));
@@ -249,7 +234,7 @@ describe("BranchSidebar remote grouping", () => {
 
 	it("focuses the filter with slash and reveals the matching remote until cleared", async () => {
 		host.seedResponse("list_refs", {
-			...refs("main"),
+			...refsOn("main"),
 			remote: [makeRemoteBranch("origin", "topic")],
 		});
 		render(SidebarOnRefs, {
@@ -272,7 +257,7 @@ describe("BranchSidebar remote grouping", () => {
 
 	it("offers to hide only matching branches within a filtered remote", async () => {
 		host.seedResponse("list_refs", {
-			...refs("main"),
+			...refsOn("main"),
 			remote: [
 				makeRemoteBranch("origin", "main"),
 				makeRemoteBranch("origin", "topic"),
@@ -305,7 +290,7 @@ describe("BranchSidebar remote grouping", () => {
 
 	it("lists the remotes in the order their branches come, numeric names included", async () => {
 		host.seedResponse("list_refs", {
-			...refs("main"),
+			...refsOn("main"),
 			remote: [
 				makeRemoteBranch("10", "topic"),
 				makeRemoteBranch("origin", "main"),
@@ -384,7 +369,7 @@ describe("BranchSidebar actions on colliding remote labels", () => {
 		navigated.length = 0;
 		previews.length = 0;
 		host.seedResponse("list_refs", {
-			...refs("main"),
+			...refsOn("main"),
 			remote: [
 				makeRemoteBranch(null, "standalone"),
 				makeRemoteBranch("unknown", "standalone"),
@@ -492,8 +477,8 @@ describe("BranchSidebar actions on colliding remote labels", () => {
 describe("BranchSidebar ref menus", () => {
 	beforeEach(() => {
 		host.seedResponse("list_refs", {
-			...refs("main"),
-			local: [...refs("main").local, makeBranch("topic")],
+			...refsOn("main"),
+			local: [...refsOn("main").local, makeBranch("topic")],
 			remote: [makeRemoteBranch("origin", "topic")],
 		});
 		host.seedResponse("list_remotes", [aRemoteName("origin")]);
@@ -504,23 +489,8 @@ describe("BranchSidebar ref menus", () => {
 		});
 	});
 
-	async function openMenu(row: HTMLElement) {
-		await fireEvent.contextMenu(row);
-		await waitFor(() =>
-			expect(host.contextMenu.items().length).toBeGreaterThan(0),
-		);
-	}
-
-	async function remoteTopic() {
-		await fireEvent.click(await screen.findByText("Remote (1)"));
-		return within(screen.getByTestId("branch-section-remote")).getByRole(
-			"button",
-			{ name: "topic" },
-		);
-	}
-
 	it("offers a branch what its pill in the graph offers", async () => {
-		await openMenu(await screen.findByRole("button", { name: "topic" }));
+		await openMenu(host, await screen.findByRole("button", { name: "topic" }));
 
 		expect(host.contextMenu.items().map(({ label }) => label)).toEqual([
 			"Checkout topic",
@@ -534,7 +504,7 @@ describe("BranchSidebar ref menus", () => {
 	});
 
 	it("offers a remote branch what its pill in the graph offers", async () => {
-		await openMenu(await remoteTopic());
+		await openMenu(host, await remoteTopic());
 
 		expect(host.contextMenu.items().map(({ label }) => label)).toEqual([
 			"Checkout origin/topic",
@@ -546,7 +516,7 @@ describe("BranchSidebar ref menus", () => {
 	});
 
 	it("checks a remote branch out from its menu", async () => {
-		await openMenu(await remoteTopic());
+		await openMenu(host, await remoteTopic());
 
 		host.contextMenu.choose("Checkout origin/topic");
 
@@ -566,8 +536,8 @@ describe("BranchSidebar ref visibility", () => {
 	};
 	beforeEach(() => {
 		host.seedResponse("list_refs", {
-			...refs("main"),
-			local: [...refs("main").local, makeBranch("topic")],
+			...refsOn("main"),
+			local: [...refsOn("main").local, makeBranch("topic")],
 		});
 	});
 
@@ -782,7 +752,7 @@ describe("BranchSidebar ref visibility", () => {
 describe("BranchSidebar when its refs cannot be read", () => {
 	it("keeps the refs it read last", async () => {
 		const changes = new FakeRepositoryChanges();
-		host.seedResponse("list_refs", refs("main"));
+		host.seedResponse("list_refs", refsOn("main"));
 		render(SidebarOnRefs, {
 			props: { ...sidebarOf("/repo"), changes },
 			context: clockContext(clock),
@@ -836,7 +806,7 @@ describe("BranchSidebar when its refs were never read", () => {
 describe("BranchSidebar completed commands", () => {
 	it("updates refs after a busy read without advancing the refresh timer", async () => {
 		const changes = new FakeRepositoryChanges();
-		host.seedResponse("list_refs", refs("initial"));
+		host.seedResponse("list_refs", refsOn("initial"));
 		render(SidebarOnRefs, {
 			props: { ...sidebarOf("/repo"), changes },
 			context: clockContext(clock),
@@ -849,9 +819,9 @@ describe("BranchSidebar completed commands", () => {
 		await first.entered;
 		await changes.complete("refs");
 		expect(host.count("list_refs")).toBe(2);
-		first.release(refs("older"));
+		first.release(refsOn("older"));
 		await second.entered;
-		second.release(refs("latest"));
+		second.release(refsOn("latest"));
 
 		await screen.findByText("latest");
 		expect(screen.queryByText("older")).toBeNull();

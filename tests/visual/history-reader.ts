@@ -4,11 +4,13 @@ import {
 	RENDERED_DIFF,
 } from "../../src/__tests__/helpers/diff-parts.js";
 import { LIST_VIEWPORT } from "../../src/__tests__/helpers/list-parts.js";
+import type { RepoSpec } from "../app/harness/host-client.js";
 import type { AppPage } from "./app-page.js";
 import { byTooltip } from "./by-tooltip.js";
+import type { Scene } from "./scene.js";
 import { painted } from "./settle.js";
 
-export class HistoryReader {
+class HistoryReader {
 	readonly graph: Locator;
 	readonly code: Locator;
 	readonly document: Locator;
@@ -114,4 +116,22 @@ export class HistoryReader {
 		await this.app.idle(this.signal);
 		await painted(this.app.page);
 	}
+}
+
+const LINES = 400;
+
+export const commitLines = (commit: number): string =>
+	Array.from(
+		{ length: LINES },
+		(_, line) => `line ${line + 1} of commit ${commit}\n`,
+	).join("");
+
+export function historyOf(repo: RepoSpec): Scene<HistoryReader> {
+	return async (app, signal) => {
+		await app.resize(1200, 800);
+		await app.openRepository(repo, signal);
+		await app.idle(signal);
+
+		return new HistoryReader(app, signal);
+	};
 }

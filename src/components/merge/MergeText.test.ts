@@ -1,25 +1,13 @@
-import { render } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { TRAILING_SPACE } from "../../__tests__/helpers/diff-parts.js";
 import { revealFirstStretch } from "../../__tests__/helpers/merge/revealed-text.js";
+import {
+	showLongToken,
+	text,
+} from "../../__tests__/helpers/merge/shown-merge-text.js";
 import MergeText from "./MergeText.svelte";
 
 describe(MergeText, () => {
-	const text = " \t".repeat(10_000);
-
-	function showLongToken() {
-		const { container } = render(MergeText, {
-			text,
-			showInvisibles: true,
-			trailingStart: text.length,
-		});
-
-		return {
-			container,
-			marks: () => container.querySelectorAll("[data-glyph]").length,
-		};
-	}
-
 	it("marks the whitespace of a long token only where it is in view", async () => {
 		const { container, marks } = showLongToken();
 

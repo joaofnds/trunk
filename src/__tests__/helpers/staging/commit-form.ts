@@ -104,3 +104,19 @@ function description(): { description?: string } {
 export function submitButton(): HTMLElement {
 	return screen.getByTestId("commit-form-submit");
 }
+
+export function pullLands(
+	host: RepositoryReadHost,
+	subject = "Pulled subject",
+	oid = "head-2",
+) {
+	host.seedResponse(
+		"get_head_commit_message",
+		headCommit({ oid, message: `${subject}\n` }),
+	);
+}
+
+export function subjectCounter() {
+	const shown = screen.queryByTestId("subject-counter");
+	return shown && { text: shown.textContent, over: shown.dataset.over };
+}

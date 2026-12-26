@@ -2,10 +2,14 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { FakeIntersectionObserver } from "../../__tests__/helpers/fake-intersection-observer.js";
+
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { closeOf, itemOf } from "../../__tests__/helpers/tab-strip-parts.js";
+import {
+	isTheStrip,
+	scrolledTo,
+} from "../../__tests__/helpers/tabs/scrolled-strip.js";
 import {
 	aTab,
 	ShownTabStrip,
@@ -15,17 +19,6 @@ import { THUMB_CLASS } from "../../lib/scroll/scrollbar-thumb.js";
 import TabBar from "./TabBar.svelte";
 
 const tabs = [aTab("trunk"), aTab("other")];
-
-function isTheStrip(element: Element): boolean {
-	return element.getAttribute("role") === "tablist";
-}
-
-async function scrolledTo(shown: Record<string, number>): Promise<void> {
-	for (const [name, ratio] of Object.entries(shown)) {
-		FakeIntersectionObserver.reveal(itemOf(name), ratio);
-	}
-	await tick();
-}
 
 describe(TabBar, () => {
 	describe("scrolling the strip", () => {

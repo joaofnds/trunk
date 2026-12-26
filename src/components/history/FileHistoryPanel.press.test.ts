@@ -1,7 +1,11 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeFileHistories } from "../../__tests__/helpers/history/fake-file-histories.js";
-import { showHistory } from "../../__tests__/helpers/history/history-panel.js";
+import {
+	pressHistory,
+	showHistory,
+} from "../../__tests__/helpers/history/history-panel.js";
+import { pressedTo } from "../../__tests__/helpers/history/press-to.js";
 import {
 	NEWEST,
 	RETRY,
@@ -9,13 +13,6 @@ import {
 } from "../../__tests__/helpers/history/retry-histories.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import type { ShownLines } from "../../lib/files/shown-file.js";
-import type {
-	HistoryScope,
-	Pressed,
-	PressStart,
-	PressStep,
-} from "../../lib/history/file-history.js";
-import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import type { PressTarget } from "../../lib/history/history-press.svelte.js";
 
 describe("FileHistoryPanel on a press", () => {
@@ -33,7 +30,6 @@ describe("FileHistoryPanel on a press", () => {
 		ignoreWhitespace: false,
 	};
 	const LINES: PressTarget = { kind: "lines", shown: SHOWN };
-	const UNSTAGED: PressStep = { change: "unstaged" };
 	const AT_TIP = { ...RETRY, lines: { first: 12, last: 13 } };
 	const MERGED = "5eed000000000000000000000000000000000000";
 	const AT_MERGED = {
@@ -42,35 +38,11 @@ describe("FileHistoryPanel on a press", () => {
 		lines: { first: 4, last: 6 },
 	};
 
-	function pressedTo(
-		starts: readonly HistoryScope[],
-		steps: readonly PressStep[] = [UNSTAGED],
-	): Pressed {
-		return {
-			status: "pressed",
-			steps,
-			starts: starts.map(
-				({ commit, path, lines }): PressStart => ({
-					commit,
-					path,
-					lines: lines ?? null,
-				}),
-			),
-		};
-	}
-
-	async function pressed(target: PressTarget): Promise<FileHistoryVisit> {
-		const visit = visitFrom(histories, "diff");
-		showHistory(visit);
-		await visit.press(target);
-		return visit;
-	}
-
 	it("titles the versions as committed changes where the lines passed an uncommitted one", async () => {
 		histories.seedPress(SHOWN, pressedTo([AT_TIP]));
 		histories.seed(AT_TIP, [NEWEST]);
 
-		await pressed(LINES);
+		await pressHistory(histories, LINES);
 
 		const pane = screen.getByRole("region", { name: "Line history" });
 		expect(pane).toHaveTextContent("Committed changes");
@@ -81,7 +53,7 @@ describe("FileHistoryPanel on a press", () => {
 		histories.seedPress(SHOWN, pressedTo([AT_TIP], []));
 		histories.seed(AT_TIP, [NEWEST]);
 
-		await pressed(LINES);
+		await pressHistory(histories, LINES);
 
 		expect(
 			screen.getByRole("listbox", {
@@ -97,7 +69,7 @@ describe("FileHistoryPanel on a press", () => {
 		histories.seedPress(SHOWN, pressedTo([AT_TIP, AT_MERGED], []));
 		histories.seed(AT_TIP, [NEWEST]);
 
-		await pressed(LINES);
+		await pressHistory(histories, LINES);
 
 		expect(screen.getByRole("status")).toHaveTextContent(
 			"Multiple parents contributed. Open one side to trace it.",
@@ -112,7 +84,7 @@ describe("FileHistoryPanel on a press", () => {
 		]);
 		histories.seed(RETRY, [NEWEST]);
 
-		await pressed({ kind: "file", shown: SHOWN });
+		await pressHistory(histories, { kind: "file", shown: SHOWN });
 
 		expect(screen.getByRole("status")).toHaveTextContent(
 			"Multiple parents contributed. Open one side to trace it.",
@@ -123,7 +95,7 @@ describe("FileHistoryPanel on a press", () => {
 	it("names the lines its history follows at the commit the press reached", async () => {
 		histories.seedPress(SHOWN, pressedTo([AT_TIP]));
 
-		await pressed(LINES);
+		await pressHistory(histories, LINES);
 
 		const pane = screen.getByRole("region", { name: "Line history" });
 		expect(pane).toHaveTextContent("Lines 12–13");
@@ -133,7 +105,7 @@ describe("FileHistoryPanel on a press", () => {
 	it("names the file where the press reached no commit", async () => {
 		histories.seedPress(SHOWN, pressedTo([]));
 
-		await pressed(LINES);
+		await pressHistory(histories, LINES);
 
 		const pane = screen.getByRole("region", { name: "Line history" });
 		expect(pane).toHaveTextContent("retry.ts");
@@ -143,7 +115,7 @@ describe("FileHistoryPanel on a press", () => {
 	it("lists no versions where the press reached no commit", async () => {
 		histories.seedPress(SHOWN, pressedTo([]));
 
-		await pressed(LINES);
+		await pressHistory(histories, LINES);
 
 		expect(screen.getByRole("status")).toHaveTextContent(
 			"No commit holds these lines yet.",
@@ -154,7 +126,7 @@ describe("FileHistoryPanel on a press", () => {
 	it("names no part of the file on a pressed file's history", async () => {
 		histories.seedStarts(SHOWN, [{ ...RETRY, change: null }]);
 
-		await pressed({ kind: "file", shown: SHOWN });
+		await pressHistory(histories, { kind: "file", shown: SHOWN });
 
 		const pane = screen.getByRole("region", { name: "File history" });
 		expect(within(pane).getAllByText("retry.ts").length).toBeGreaterThan(0);
@@ -162,7 +134,7 @@ describe("FileHistoryPanel on a press", () => {
 	});
 
 	it("says the file was never committed where nothing below its side was", async () => {
-		await pressed({ kind: "file", shown: SHOWN });
+		await pressHistory(histories, { kind: "file", shown: SHOWN });
 
 		expect(
 			screen.getByRole("region", { name: "File history" }),
@@ -175,7 +147,7 @@ describe("FileHistoryPanel on a press", () => {
 	it("says why git refused to follow the file's lines", async () => {
 		histories.seedPress(SHOWN, { status: "refused", reason: "binary" });
 
-		await pressed(LINES);
+		await pressHistory(histories, LINES);
 
 		expect(screen.getByRole("status")).toHaveTextContent(
 			"This file is binary, so it has no lines to credit.",
@@ -188,7 +160,7 @@ describe("FileHistoryPanel on a press", () => {
 	it("says why the press failed", async () => {
 		histories.failPress(SHOWN, "Following these lines ran past 30 seconds");
 
-		await pressed(LINES);
+		await pressHistory(histories, LINES);
 
 		expect(screen.getByRole("status")).toHaveTextContent(
 			"Following these lines ran past 30 seconds",
@@ -197,7 +169,7 @@ describe("FileHistoryPanel on a press", () => {
 
 	it("presses again on request after a press that failed", async () => {
 		histories.failPress(SHOWN, "Following these lines ran past 30 seconds");
-		await pressed(LINES);
+		await pressHistory(histories, LINES);
 		histories.seedPress(SHOWN, pressedTo([]));
 
 		await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -224,7 +196,7 @@ describe("FileHistoryPanel on a press", () => {
 	it("hands the keys to the versions once the press lists them", async () => {
 		histories.seedPress(SHOWN, pressedTo([AT_TIP]));
 
-		await pressed(LINES);
+		await pressHistory(histories, LINES);
 
 		expect(screen.getByRole("listbox")).toHaveFocus();
 	});

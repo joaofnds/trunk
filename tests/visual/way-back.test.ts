@@ -1,23 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
-import { HistoryReader } from "./history-reader.js";
-import type { Scene } from "./scene.js";
+import { commitLines, historyOf } from "./history-reader.js";
 
 const FILE = "long.txt";
 const DOCUMENT = "guide.md";
-const LINES = 400;
 const COMMITS = 80;
-
-const linesOf = (commit: number): string =>
-	Array.from(
-		{ length: LINES },
-		(_, line) => `line ${line + 1} of commit ${commit}\n`,
-	).join("");
 
 const LONG: RepoSpec = {
 	steps: Array.from({ length: COMMITS }, (_, commit) => [
-		{ step: "file" as const, path: FILE, content: linesOf(commit) },
+		{ step: "file" as const, path: FILE, content: commitLines(commit) },
 		{ step: "commit" as const, message: `commit ${commit}` },
 		...(commit === 0 ? [{ step: "branch" as const, name: "old" }] : []),
 	]).flat(),
@@ -90,13 +82,3 @@ describe("going back to a place that was scrolled", () => {
 		});
 	});
 });
-
-function historyOf(repo: RepoSpec): Scene<HistoryReader> {
-	return async (app, signal) => {
-		await app.resize(1200, 800);
-		await app.openRepository(repo, signal);
-		await app.idle(signal);
-
-		return new HistoryReader(app, signal);
-	};
-}

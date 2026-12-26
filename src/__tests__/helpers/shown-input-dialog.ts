@@ -1,4 +1,4 @@
-import { render } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import InputDialog from "../../components/InputDialog.svelte";
 
@@ -30,3 +30,9 @@ export function showInputDialog(
 
 	return answers;
 }
+
+export const branchNameField = () =>
+	screen.getByRole("textbox", { name: "Branch name" });
+
+export const writeBranchName = (value: string) =>
+	fireEvent.input(branchNameField(), { target: { value } });

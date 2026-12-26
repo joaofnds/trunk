@@ -1,20 +1,11 @@
 import { render, screen } from "@testing-library/svelte";
-import { flushSync } from "svelte";
-import { describe, expect, it } from "vitest";
-import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { loseDelta } from "../../__tests__/helpers/lost-mac.js";
-import {
-	MACHINE_CONNECTIONS,
-	MachineConnections,
-} from "../../lib/machines/machine-connections.svelte.js";
-import CommitDetailLoading from "./CommitDetailLoading.svelte";
 
-const pending = {
-	oid: "abc123def4567890",
-	onclose: () => {},
-	steps: { shown: null, from: null, keys: true, goTo: () => {} },
-	awaiting: null,
-};
+import { describe, expect, it } from "vitest";
+import {
+	awaitingDelta,
+	pending,
+} from "../../__tests__/helpers/commit/awaited-commit.js";
+import CommitDetailLoading from "./CommitDetailLoading.svelte";
 
 describe(CommitDetailLoading, () => {
 	it("names the commit it is loading by its short id", () => {
@@ -28,19 +19,6 @@ describe(CommitDetailLoading, () => {
 	});
 
 	describe("while its machine cannot be reached", () => {
-		function awaitingDelta(needsAChange: boolean) {
-			const connections = new MachineConnections(
-				new FakeScheduler(),
-				async () => {},
-			);
-			loseDelta(connections, { needsAChange });
-			render(CommitDetailLoading, {
-				props: { ...pending, awaiting: "delta" },
-				context: new Map<symbol, unknown>([[MACHINE_CONNECTIONS, connections]]),
-			});
-			flushSync();
-		}
-
 		it("marks the sentence as the band marks a machine Trunk tries again by itself", () => {
 			awaitingDelta(false);
 

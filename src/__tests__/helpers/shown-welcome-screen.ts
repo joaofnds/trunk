@@ -2,6 +2,7 @@ import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import WelcomeScreen from "../../components/WelcomeScreen.svelte";
 import { repliesShown } from "./replies-shown.js";
+import type { RepositoryReadHost } from "./repository-read-host.js";
 
 type WelcomeProps = ComponentProps<typeof WelcomeScreen>;
 
@@ -22,3 +23,8 @@ export async function showWelcomeScreen(
 
 	return asked;
 }
+
+export const rememberRecents = (
+	host: RepositoryReadHost,
+	...repositories: readonly { name: string; path: string }[]
+) => host.preferences.set("recent_repos", repositories);

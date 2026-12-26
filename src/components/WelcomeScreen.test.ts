@@ -4,7 +4,10 @@ import { getByTooltip } from "../__tests__/helpers/by-tooltip.js";
 import { press } from "../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../__tests__/helpers/shown-toasts.js";
-import { showWelcomeScreen } from "../__tests__/helpers/shown-welcome-screen.js";
+import {
+	rememberRecents,
+	showWelcomeScreen,
+} from "../__tests__/helpers/shown-welcome-screen.js";
 import WelcomeScreen from "./WelcomeScreen.svelte";
 
 const trunk = { name: "trunk", path: "/Users/test/code/trunk" };
@@ -16,9 +19,6 @@ describe(WelcomeScreen, () => {
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();
 	});
-
-	const recent = (...repositories: readonly { name: string; path: string }[]) =>
-		host.preferences.set("recent_repos", repositories);
 
 	it("draws Open Repository as the large primary action", async () => {
 		await showWelcomeScreen();
@@ -39,7 +39,7 @@ describe(WelcomeScreen, () => {
 
 	describe("the recent repositories", () => {
 		it("are listed under a Recent heading", async () => {
-			recent(trunk, other);
+			rememberRecents(host, trunk, other);
 
 			await showWelcomeScreen();
 
@@ -49,7 +49,7 @@ describe(WelcomeScreen, () => {
 		});
 
 		it("are named first, and keep their full path", async () => {
-			recent(trunk);
+			rememberRecents(host, trunk);
 
 			await showWelcomeScreen();
 
@@ -59,7 +59,7 @@ describe(WelcomeScreen, () => {
 
 		it("name the folder and network parent of a Windows checkout", async () => {
 			const path = "\\\\build\\repos\\trunk\\";
-			recent({ name: "old", path });
+			rememberRecents(host, { name: "old", path });
 
 			await showWelcomeScreen();
 
@@ -71,7 +71,10 @@ describe(WelcomeScreen, () => {
 		});
 
 		it("name the folder one on another machine sits in there", async () => {
-			recent({ name: "atlas", path: "tailnet://delta/Users/ada/code/atlas" });
+			rememberRecents(host, {
+				name: "atlas",
+				path: "tailnet://delta/Users/ada/code/atlas",
+			});
 
 			await showWelcomeScreen();
 
@@ -80,7 +83,7 @@ describe(WelcomeScreen, () => {
 		});
 
 		it("open on a click", async () => {
-			recent(trunk);
+			rememberRecents(host, trunk);
 			const asked = await showWelcomeScreen();
 
 			await press(/^trunk/);
@@ -89,7 +92,7 @@ describe(WelcomeScreen, () => {
 		});
 
 		it("are removed without being opened", async () => {
-			recent(trunk);
+			rememberRecents(host, trunk);
 			const asked = await showWelcomeScreen();
 
 			await press("Remove from recent");
@@ -111,7 +114,7 @@ describe(WelcomeScreen, () => {
 		});
 
 		it("stay listed, with the reason, when one cannot be removed", async () => {
-			recent(trunk);
+			rememberRecents(host, trunk);
 			await showWelcomeScreen();
 			host.refuses("prefs_set", { code: "io_error", message: "disk full" });
 
@@ -122,7 +125,7 @@ describe(WelcomeScreen, () => {
 		});
 
 		it("show their remove control, a small ghost icon, under the pointer", async () => {
-			recent(trunk);
+			rememberRecents(host, trunk);
 
 			await showWelcomeScreen();
 
