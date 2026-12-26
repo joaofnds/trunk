@@ -118,10 +118,10 @@ async fn a_partial_clone_says_it_lacks_what_a_rename_needs_and_fetches_nothing()
         &by("Leo", 200),
         "Rename",
     );
-    let clone = crate::history_git::testing::blobless_clone(source.path());
+    let clone = crate::history::git::testing::blobless_clone(source.path());
     // The checkout fetched the file as it stands, so only the renamed-from text
     // is missing, which git names while comparing the two.
-    let older = crate::history_git::testing::missing_blob(clone.path(), "HEAD~1:retry.ts");
+    let older = crate::history::git::testing::missing_blob(clone.path(), "HEAD~1:retry.ts");
     let repo = Repository::open(clone.path()).unwrap();
 
     let error = history_result(clone.path(), "wait.ts").await.unwrap_err();

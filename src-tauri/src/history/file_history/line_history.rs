@@ -10,11 +10,11 @@ use trunk_git::git_path::GitPath;
 use trunk_git::history_start::HistoryStart;
 use trunk_git::line_span::LineSpan;
 
-use crate::file_history::page::Page;
-use crate::file_history::{
+use crate::history::file_history::page::Page;
+use crate::history::file_history::{
     CameFrom, Change, CommitFields, FORMAT, FileChange, read_fields, run_log,
 };
-use crate::history_git::HistoryGit;
+use crate::history::git::HistoryGit;
 use patch::Patch;
 
 pub(crate) struct LineHistoryQuery {

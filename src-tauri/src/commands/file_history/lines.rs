@@ -6,8 +6,8 @@ use trunk_git::history_start::HistoryStart;
 use trunk_git::line_span::LineSpan;
 
 use super::PAGE;
-use crate::file_history::line_history::{LineHistory, LineHistoryQuery};
-use crate::file_history::page::Page;
+use crate::history::file_history::line_history::{LineHistory, LineHistoryQuery};
+use crate::history::file_history::page::Page;
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
@@ -28,5 +28,5 @@ pub(crate) async fn line_history(
         page: Page { skip, limit: PAGE },
     };
 
-    crate::file_history::line_history::line_history(&dir, &query).await
+    crate::history::file_history::line_history::line_history(&dir, &query).await
 }

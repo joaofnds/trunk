@@ -5,10 +5,10 @@ use trunk_git::rev_spec::RevSpec;
 
 use crate::commands::on_repository::blocking;
 use crate::commands::shown_side::shown_of;
-use crate::file_history::starts::{FileStart, below, file_starts};
-use crate::press_turn::{Press, in_turn};
+use crate::history::file_history::starts::{FileStart, below, file_starts};
+use crate::history::press_turn::{Press, in_turn};
+use crate::history::shown_side::Side;
 use crate::repo_path::RepoPath;
-use crate::shown_side::Side;
 use crate::state::RepoState;
 
 #[tauri::command]

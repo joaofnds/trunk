@@ -35,7 +35,7 @@ use super::{
     Add, GeneratedFile, KIND, TypeUse, Types, by_signature, declared, names_a_window_sends,
 };
 use crate::activity::UpdatePermit;
-use crate::blame::{Detection, IgnoreLists};
+use crate::history::blame::{Detection, IgnoreLists};
 use crate::preferences::TabSave;
 use crate::remote::PullStrategy;
 use crate::repo_path::RepoPath;

@@ -1,5 +1,5 @@
 use super::FollowedLines;
-use crate::file_history::malformed;
+use crate::history::file_history::malformed;
 use trunk_git::error::TrunkError;
 use trunk_git::quoted_path::unquote;
 

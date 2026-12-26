@@ -67,7 +67,7 @@ pairing in `git log --follow` compares stored blobs whatever textconv says, so
 file history leaves that flag off. In a partial clone a run passes
 `--no-lazy-fetch` and answers `not_downloaded` rather than fetch from the remote
 behind the user's back. A git too old for that flag answers `needs_newer_git`.
-`src-tauri/src/history_git.rs` holds these rules for all three runs.
+`src-tauri/src/history/git.rs` holds these rules for all three runs.
 
 ## What is remembered
 
@@ -79,7 +79,7 @@ git only for the lines no earlier blame covered.
 What can change the answer is part of the key: the options, the git configuration blame
 reads, the ignore lists, the mailmaps, and where a shallow or grafted history ends.
 Reading those takes one `git config` run, and that run is what a remembered blame still
-costs. `src-tauri/src/blame/settings.rs` names each one, and an option added to the blame
+costs. `src-tauri/src/history/blame/settings.rs` names each one, and an option added to the blame
 command that reads something new has to be added there.
 
 Git's changed-path index (`git commit-graph write --changed-paths`) also makes blame

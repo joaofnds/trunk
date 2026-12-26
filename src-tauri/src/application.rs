@@ -23,7 +23,7 @@ use crate::traffic_lights::{self, TrafficLights};
 use crate::updates::{self, ReleaseSource};
 use crate::watcher::WatcherState;
 use crate::{
-    activity, asset_protocol, blame, commands, file_labels, machines, navigation, preferences,
+    activity, asset_protocol, commands, file_labels, history, machines, navigation, preferences,
 };
 
 /// `tauri_plugin_single_instance` stays out because it binds a per-identifier socket that
@@ -87,7 +87,7 @@ impl Backend {
             .manage(file_labels::FileLabels::default())
             .manage(MarkdownDiffCache::default())
             .manage(CurrentSourceCache::default())
-            .manage(blame::RememberedBlames::default())
+            .manage(history::blame::RememberedBlames::default())
             .manage(activity::ActivityState::default())
             .manage(updates::UpdateState::default())
             .manage(self.releases)

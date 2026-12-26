@@ -9,7 +9,7 @@ use trunk_git::line_origin::{Refusal, UncommittedChange};
 use trunk_git::line_span::LineSpan;
 use trunk_git::press::{Press, PressStart, press};
 
-use crate::shown_lines::ShownLines;
+use crate::history::shown_lines::ShownLines;
 
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "status", rename_all = "snake_case")]

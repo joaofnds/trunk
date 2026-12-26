@@ -13,7 +13,7 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::git_path::{ShownPath, display_git_path};
 use trunk_git::history_start::HistoryStart;
 
-use crate::history_git::HistoryGit;
+use crate::history::git::HistoryGit;
 use crate::user_git::{ReadCommand, UserGit};
 use log_records::parse_log;
 use page::Page;

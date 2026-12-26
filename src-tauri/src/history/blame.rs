@@ -11,7 +11,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
 
-use crate::history_git::HistoryGit;
+use crate::history::git::HistoryGit;
 use crate::off_the_runtime::off_the_runtime;
 use crate::user_git::{ReadCommand, refusal};
 

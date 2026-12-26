@@ -6,8 +6,8 @@ use trunk_git::shown_file::ShownFile;
 
 use super::on_repository::blocking;
 use crate::activity::Activity;
+use crate::history::shown_side::{Side, shown_commit};
 use crate::repo_path::RepoPath;
-use crate::shown_side::{Side, shown_commit};
 
 pub(super) async fn shown_of<R: Runtime>(
     activity: &Activity,

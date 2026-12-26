@@ -37,7 +37,7 @@ crate or in another.
 | `remote/` | What talks to a remote by running the user's git: fetching, pulling, pushing, and the branches and tags there |
 | `merge_editor/` | The colors and the changed words of a conflicted file's two sides. `trunk-git` reads the sides and saves a resolution |
 | `file_diff/`, `word_spans/`, `syntax/`, `markdown/` | A file's change as the window draws it: hunks and lines, the words that changed in them, their colors, and a rendered document |
-| `blame/`, `file_history/`, `history_git/` | Who wrote a line and which commits changed a file or a range of lines, read by running git |
+| `history/` | Who wrote a line and which commits changed a file or a range of lines, read by running git |
 | `user_git/` | Every git the application starts, on the PATH of the user's login shell |
 | `state/` | The open repositories, the graph published for each, which refs are hidden, and the review store |
 | `remote_ops/`, `background_fetch/` | Which remote operation holds a repository, and the automatic fetch |

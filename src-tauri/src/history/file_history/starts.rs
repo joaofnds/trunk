@@ -10,8 +10,8 @@ use trunk_git::shown_file::starts::{at_head, commits_below, file_history_starts}
 use trunk_git::shown_file::{ShownFile, version_of};
 
 use super::{NewestChanges, run_log};
-use crate::history_git::HistoryGit;
-use crate::shown_lines::refuse_git_dir;
+use crate::history::git::HistoryGit;
+use crate::history::shown_lines::refuse_git_dir;
 
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct FileStart {

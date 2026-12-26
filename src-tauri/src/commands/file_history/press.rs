@@ -8,11 +8,11 @@ use trunk_git::rev_spec::RevSpec;
 
 use crate::commands::on_repository::blocking;
 use crate::commands::shown_side::shown_of;
-use crate::file_history::press::{HistoryPress, press_of};
-use crate::press_turn::{Press, in_turn};
+use crate::history::file_history::press::{HistoryPress, press_of};
+use crate::history::press_turn::{Press, in_turn};
+use crate::history::shown_lines::ShownLines;
+use crate::history::shown_side::Side;
 use crate::repo_path::RepoPath;
-use crate::shown_lines::ShownLines;
-use crate::shown_side::Side;
 use crate::state::RepoState;
 
 #[tauri::command]

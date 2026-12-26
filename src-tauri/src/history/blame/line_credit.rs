@@ -8,11 +8,11 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
 use trunk_git::line_origin::{LineOrigin, Refusal, UncommittedChange};
 
-use crate::blame::{
+use crate::history::blame::{
     BlameCommit, BlameQuery, BlameRun, Credit, Detection, FileAtCommit, IgnoreLists,
     RememberedBlames, ranges,
 };
-use crate::shown_lines::ShownLines;
+use crate::history::shown_lines::ShownLines;
 
 #[derive(Debug, Clone)]
 pub(crate) struct CreditQuery {

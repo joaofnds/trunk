@@ -5,8 +5,8 @@ use trunk_git::git_path::GitPath;
 use trunk_git::history_start::HistoryStart;
 
 use super::PAGE;
-use crate::file_history::page::Page;
-use crate::file_history::{FileHistory, FileHistoryQuery};
+use crate::history::file_history::page::Page;
+use crate::history::file_history::{FileHistory, FileHistoryQuery};
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 
@@ -25,5 +25,5 @@ pub(crate) async fn file_history(
         page: Page { skip, limit: PAGE },
     };
 
-    crate::file_history::file_history(&dir, &query).await
+    crate::history::file_history::file_history(&dir, &query).await
 }

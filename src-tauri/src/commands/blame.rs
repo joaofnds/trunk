@@ -8,12 +8,12 @@ use trunk_git::rev_spec::RevSpec;
 
 use super::on_repository::blocking;
 use super::shown_side::shown_of;
-use crate::blame::line_credit::{CreditQuery, LineCredits, credit};
-use crate::blame::{Detection, IgnoreLists, RememberedBlames};
-use crate::press_turn::{Press, in_turn};
+use crate::history::blame::line_credit::{CreditQuery, LineCredits, credit};
+use crate::history::blame::{Detection, IgnoreLists, RememberedBlames};
+use crate::history::press_turn::{Press, in_turn};
+use crate::history::shown_lines::ShownLines;
+use crate::history::shown_side::Side;
 use crate::repo_path::RepoPath;
-use crate::shown_lines::ShownLines;
-use crate::shown_side::Side;
 use crate::state::RepoState;
 
 #[tauri::command]

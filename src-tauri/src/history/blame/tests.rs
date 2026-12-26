@@ -557,9 +557,9 @@ async fn a_partial_clone_blames_without_fetching_what_it_lacks() {
         &by("Leo", 200),
         "Wait",
     );
-    let clone = crate::history_git::testing::blobless_clone(source.path());
+    let clone = crate::history::git::testing::blobless_clone(source.path());
     // The checkout fetched HEAD's file, so only the older text is missing.
-    let blob = crate::history_git::testing::missing_blob(clone.path(), "HEAD~1:retry.ts");
+    let blob = crate::history::git::testing::missing_blob(clone.path(), "HEAD~1:retry.ts");
     let query = BlameQuery {
         start: HistoryStart::new(
             head_commit(&Repository::open(clone.path()).unwrap()),
@@ -592,8 +592,8 @@ async fn a_partial_clone_names_an_older_file_it_has_not_downloaded() {
         &by("Leo", 200),
         "Wait",
     );
-    let clone = crate::history_git::testing::blobless_clone(source.path());
-    let blob = crate::history_git::testing::missing_blob(clone.path(), "HEAD~1:retry.ts");
+    let clone = crate::history::git::testing::blobless_clone(source.path());
+    let blob = crate::history::git::testing::missing_blob(clone.path(), "HEAD~1:retry.ts");
     let repo = Repository::open(clone.path()).unwrap();
     let older = repo
         .revparse_single("HEAD~1")

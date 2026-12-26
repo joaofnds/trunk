@@ -11,7 +11,7 @@ use trunk_git::test_repo::{
 use trunk_git::test_repo::{give_next_reader, make_unsized};
 
 use super::RememberedBlames;
-use crate::blame::{Blame, BlameQuery, Detection, IgnoreLists, blame};
+use crate::history::blame::{Blame, BlameQuery, Detection, IgnoreLists, blame};
 
 const PLAIN: Detection = Detection {
     ignore_whitespace: false,
