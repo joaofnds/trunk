@@ -22,7 +22,8 @@ interface SavedCommitDraftView {
 /**
  * Puts the commit message saved for the repository back into the form, once,
  * then saves each edit to it. A form mounted before `loaded` turns true would
- * lose what the user typed into it to the restored message.
+ * lose what the user typed into it to the restored message. A message that could
+ * not be read is reported, and no edit is saved over it.
  *
  * Construct during component initialisation: an edit not saved yet is saved when
  * the component is destroyed.
@@ -59,11 +60,12 @@ export class SavedCommitDraft {
 		try {
 			const saved = await getCommitDraft(repository());
 			if (saved) form.draft = saved;
-			this.#loaded = true;
 		} catch (failure) {
 			const message = "Could not restore the saved commit draft";
 			this.#error = errorMessage(failure, message);
 			reportErrorToast(failure, message);
+		} finally {
+			this.#loaded = true;
 		}
 	}
 
@@ -71,7 +73,7 @@ export class SavedCommitDraft {
 		let restoring = true;
 		$effect(() => {
 			const draft = this.view.form.draft;
-			if (!this.#loaded) return;
+			if (!this.#loaded || this.#error !== null) return;
 
 			if (restoring) {
 				restoring = false;

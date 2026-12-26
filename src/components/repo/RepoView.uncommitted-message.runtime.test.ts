@@ -114,4 +114,35 @@ describe("RepoView the message of the uncommitted changes", () => {
 			expect(await getCommitDraft("/repo")).toBeNull();
 		});
 	});
+
+	describe("whose saved draft cannot be read", () => {
+		const saved = { subject: "feat: written yesterday", body: "" };
+
+		beforeEach(() => {
+			host.preferences.set("commit_drafts", { "/repo": saved });
+			host.refusesNext(
+				"prefs_get",
+				{ code: "io_error", message: "disk full" },
+				({ key }) => key === "commit_drafts",
+			);
+		});
+
+		it("can still be written", async () => {
+			await host.openRepository();
+
+			await writeSummary("feat: written today");
+
+			expect(await rowMessage()).toHaveTextContent("feat: written today");
+		});
+
+		it("leaves the saved draft as it was", async () => {
+			const view = await host.openRepository();
+			await writeSummary("feat: written today");
+
+			view.unmount();
+			await repliesShown();
+
+			expect(await getCommitDraft("/repo")).toEqual(saved);
+		});
+	});
 });
