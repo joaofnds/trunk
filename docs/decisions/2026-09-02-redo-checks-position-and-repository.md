@@ -53,7 +53,7 @@ other than the button — a second UI surface, a devtools `invoke` — from
 asking the backend to redo with values the button would have refused.
 
 The `redo_commit` command (`src-tauri/src/commands/commit_actions/redo_commit.rs`, with
-`src-tauri/src/operation/undo.rs`) repeats both checks itself, against the repository it is about to write to, immediately
+`src-tauri/git/src/undo.rs`) repeats both checks itself, against the repository it is about to write to, immediately
 before committing. A call whose position or repository doesn't match is
 refused with `redo_stale` and writes nothing. This is the command's own
 authority over what it will do, not a mirror of the UI's — the frontend check

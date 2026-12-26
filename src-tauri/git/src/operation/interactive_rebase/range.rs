@@ -1,11 +1,10 @@
 use std::collections::HashSet;
 
-use trunk_git::commit::summary;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::{Code, TrunkError};
-
 use super::action::RebaseTodoAction;
 use super::source::stale_todo;
+use crate::commit::summary;
+use crate::commit_id::CommitId;
+use crate::error::{Code, TrunkError};
 
 /// The rebase range, newest first: every commit reachable from `source` and not from
 /// `base`, or every commit reachable from `source` when `base` is `None`.

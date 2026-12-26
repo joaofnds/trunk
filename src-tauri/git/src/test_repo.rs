@@ -10,6 +10,8 @@ mod hooks;
 mod other_writer;
 #[cfg(unix)]
 mod program;
+#[cfg(test)]
+mod remotes;
 mod repository;
 #[cfg(all(test, unix))]
 mod signing;
@@ -36,6 +38,8 @@ pub use hooks::{LeftRunning, PausedHook, RecordingMergeDriver};
 pub use other_writer::{commit_what_is_staged, stage_path, unstage_everything};
 #[cfg(unix)]
 pub use program::write_program;
+#[cfg(test)]
+pub(crate) use remotes::set_a_remote_that_will_not_load;
 pub use repository::TestRepository;
 #[cfg(test)]
 pub(crate) use staged::ChangedPaths;

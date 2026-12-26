@@ -1,17 +1,17 @@
 use std::cell::OnceCell;
 
 use serde::{Deserialize, Serialize};
-use trunk_git::commit::{Signature, message, summary};
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::{Code, TrunkError};
-use trunk_git::ref_name::RefName;
-use trunk_git::remote_tracking::{Remotes, is_remote_head_alias};
 use ts_rs::TS;
 
 use super::range::replayable_range;
 use super::source::{RebaseSource, read_rebase_source};
+use crate::commit::{Signature, message, summary};
+use crate::commit_id::CommitId;
+use crate::error::{Code, TrunkError};
+use crate::ref_name::RefName;
+use crate::remote_tracking::{Remotes, is_remote_head_alias};
 
-#[derive(Debug, Serialize, Clone, TS)]
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct RebaseTodoItem {
     pub oid: CommitId,
     pub short_oid: String,

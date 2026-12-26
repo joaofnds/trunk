@@ -33,7 +33,7 @@ fi
 /// It otherwise drops every line that begins with its comment character once the editor
 /// closes, a subject such as `#123 fix the crash` included. It is also told to add neither
 /// its help nor a diff, which only git would know to take out again.
-pub const KEYED_REBASE_SETTINGS: [&str; 6] = [
+pub(crate) const KEYED_REBASE_SETTINGS: [&str; 6] = [
     "-c",
     "commit.cleanup=verbatim",
     "-c",
@@ -44,7 +44,7 @@ pub const KEYED_REBASE_SETTINGS: [&str; 6] = [
 
 /// The keyed editor's script, deleted when this drops. The messages it reads stay with the
 /// rebase, because a conflicted one outlives the call that started it.
-pub struct KeyedRebaseEditor {
+pub(crate) struct KeyedRebaseEditor {
     script: TempPath,
 }
 
@@ -52,7 +52,7 @@ impl KeyedRebaseEditor {
     /// # Errors
     ///
     /// Returns `io_error` when the script will not write.
-    pub fn write() -> Result<Self, TrunkError> {
+    pub(crate) fn write() -> Result<Self, TrunkError> {
         // Closed here, because the system refuses to run a file still open for writing.
         let script = tempfile::Builder::new()
             .prefix("trunk-rebase-editor-")
@@ -65,7 +65,7 @@ impl KeyedRebaseEditor {
     }
 
     #[must_use]
-    pub fn command(&self) -> String {
+    pub(crate) fn command(&self) -> String {
         shell_word(&self.script)
     }
 }

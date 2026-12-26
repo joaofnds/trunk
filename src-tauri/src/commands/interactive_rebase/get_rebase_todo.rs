@@ -1,8 +1,8 @@
 use tauri::State;
 use trunk_git::error::TrunkError;
+use trunk_git::operation::interactive_rebase::{RebasePreviewTarget, RebaseTodo};
 
 use super::on_repository;
-use crate::operation::interactive_rebase::{RebasePreviewTarget, RebaseTodo};
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 

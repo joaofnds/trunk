@@ -1,12 +1,13 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
-
-use super::on_repository;
-use crate::operation::interactive_rebase::{
+use trunk_git::operation::interactive_rebase::{
     RebaseSource, RebaseStartResult, RebaseTodoAction, start,
 };
+
+use super::on_repository;
 use crate::repo_path::RepoPath;
+use crate::user_git;
 
 #[tauri::command]
 pub(crate) async fn start_interactive_rebase<R: Runtime>(
@@ -18,7 +19,7 @@ pub(crate) async fn start_interactive_rebase<R: Runtime>(
     app: AppHandle<R>,
 ) -> Result<RebaseStartResult, TrunkError> {
     on_repository::change(&activity, &app, path, move |repo| {
-        start(repo, &source, base_oid, &todo_items)
+        start(repo, &source, base_oid, &todo_items, user_git::command)
     })
     .await
 }

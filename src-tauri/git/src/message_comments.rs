@@ -6,7 +6,7 @@ const CUT_LINE: &str = " ------------------------ >8 ------------------------\n"
 ///
 /// Any line above is the author's own, a subject such as `#123 fix the crash` included.
 #[must_use]
-pub fn without_conflict_list(message: &str) -> &str {
+pub(crate) fn without_conflict_list(message: &str) -> &str {
     let Some(list) = conflict_list(message) else {
         return message;
     };

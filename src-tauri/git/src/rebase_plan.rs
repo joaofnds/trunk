@@ -6,13 +6,13 @@ mod sequence_editor;
 
 use std::path::{Path, PathBuf};
 
-pub use message_editor::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor};
+pub(crate) use message_editor::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor};
 
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::git_file::read_trimmed;
 
-pub struct RebasePlan {
+pub(crate) struct RebasePlan {
     pub todo: String,
     pub messages: Vec<(CommitId, String)>,
 }
@@ -24,7 +24,7 @@ impl RebasePlan {
     /// # Errors
     ///
     /// Returns `io_error` when a file will not write.
-    pub fn write(&self, folder: &Path) -> Result<String, TrunkError> {
+    pub(crate) fn write(&self, folder: &Path) -> Result<String, TrunkError> {
         std::fs::write(folder.join("todo"), &self.todo)?;
         PlannedMessages::beside(folder).create(&self.messages)?;
 

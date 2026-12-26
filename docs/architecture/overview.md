@@ -19,7 +19,7 @@ Dependencies go one way, down this table. Only `trunk` depends on Tauri.
 | `src-tauri/tui/` | `trunk-tui`: the terminal app, over `trunk-git` and `trunk-watch` |
 | `src-tauri/review/` | `trunk-review`: the store of reviews, the document a review is sent as, and where a comment sits in the repository now |
 | `src-tauri/watch/` | `trunk-watch`: what changed in a repository on disk, handed on in paced batches |
-| `src-tauri/git/` | `trunk-git`: what Trunk reads from a repository and writes to it through libgit2, the commit graph's layout, and the one way a git process is started |
+| `src-tauri/git/` | `trunk-git`: what Trunk reads from a repository and writes to it, through libgit2 or by running the user's git, the commit graph's layout, and the one way a git process is started |
 | `src-tauri/update-release/` | `trunk-update-release`: the file that tells installed copies about a release, shared by the app that reads it and the script that writes it |
 | `src-tauri/fixtures/` | `trunk-fixtures`: the repositories Trunk is tested against. No other crate depends on it |
 
@@ -33,7 +33,7 @@ when an import closes a ring, in this crate or in another.
 |--------|--------------|
 | `desktop/`, `application/` | Building the Tauri application: its plugins, the state every command shares and its start. `desktop` runs it in a window. `headless.rs` runs the same application without one, for the tests and for `trunk serve` |
 | `commands/` | What the window can ask for, one file for each command, in a folder named for its noun. A command reads its arguments, calls the module that does the work and answers. Only `application` uses it |
-| `operation/`, `remote/` | What changes a repository's history by running the user's git, on this machine and against a remote |
+| `remote/` | What talks to a remote by running the user's git: fetching, pulling, pushing, and the branches and tags there |
 | `merge_editor/` | The two sides of a conflicted file, their base, and saving and staging a resolution |
 | `file_diff/`, `word_spans/`, `syntax/`, `markdown/` | A file's change as the window draws it: hunks and lines, the words that changed in them, their colors, and a rendered document |
 | `blame/`, `file_history/`, `history_git/` | Who wrote a line and which commits changed a file or a range of lines, read by running git |
@@ -104,7 +104,8 @@ or a working-tree encoding, which libgit2 cannot convert. Everything else goes t
 AGENTS.md says when a new git process is allowed. In the application each one starts through
 `UserGit` in `src-tauri/src/user_git.rs`, whose `output` and `spawn` return when git exits and
 not when its output closes, because a process that a hook leaves in the background holds that
-output open. `user_git::refusal` reports a failure with git's stderr, else its stdout, else its
+output open. What `trunk-git` runs takes that git as a `UsersGit`, so the crate never asks where
+the PATH came from. `git_process::refusal` reports a failure with git's stderr, else its stdout, else its
 exit status, since a hook can refuse without printing anything.
 
 **An app opened from the Dock has a short PATH**, so `src-tauri/src/shell_env.rs` asks the user's

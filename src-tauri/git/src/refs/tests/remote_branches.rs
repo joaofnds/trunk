@@ -4,6 +4,7 @@ use tempfile::TempDir;
 use super::{commit_file, fixture};
 use crate::refs::{AheadBehindMemo, RemoteTrackingBranch, list};
 use crate::remote_name::RemoteName;
+use crate::test_repo::set_a_remote_that_will_not_load;
 
 fn repo_with_remote_fetching(
     remote: &str,
@@ -86,6 +87,25 @@ mod listing {
         assert_eq!(
             names_and_remotes(&mut repo),
             [listed("my/fork/topic", Some("my/fork"))]
+        );
+    }
+
+    #[test]
+    fn hides_the_head_alias_of_a_remote_that_will_not_load() {
+        let (_dir, mut repo) = fixture();
+        let tip = commit_file(&repo, "a", "1");
+        set_a_remote_that_will_not_load(&repo, "my/fork");
+        repo.reference("refs/remotes/my/fork/topic", tip, false, "fetch")
+            .unwrap();
+        point(
+            &repo,
+            "refs/remotes/my/fork/HEAD",
+            "refs/remotes/my/fork/topic",
+        );
+
+        assert_eq!(
+            names_and_remotes(&mut repo),
+            [listed("my/fork/topic", None)]
         );
     }
 

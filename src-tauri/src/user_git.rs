@@ -2,7 +2,6 @@ use std::ffi::OsStr;
 use std::io;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
-use trunk_git::error::{Code, TrunkError};
 use trunk_git::git_process;
 
 mod read_command;
@@ -64,17 +63,6 @@ impl UserGit {
     pub(crate) fn env(&mut self, key: impl AsRef<OsStr>, value: impl AsRef<OsStr>) -> &mut Self {
         self.0.env(key, value);
         self
-    }
-
-    pub(crate) fn run(&mut self, code: Code) -> Result<(), TrunkError> {
-        let output = self
-            .output()
-            .map_err(|e| TrunkError::new(code, e.to_string()))?;
-        if output.status.success() {
-            Ok(())
-        } else {
-            Err(TrunkError::new(code, refusal(&output)))
-        }
     }
 
     pub(crate) fn output(&mut self) -> io::Result<Output> {

@@ -1,6 +1,5 @@
-use trunk_git::commit_id::CommitId;
-
 use super::action::{RebaseAction, RebaseTodoAction};
+use crate::commit_id::CommitId;
 
 /// Which commit gets which pre-edited message.
 ///

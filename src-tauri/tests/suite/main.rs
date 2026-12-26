@@ -20,7 +20,6 @@ mod doctest_guard;
 mod early_returns;
 mod history;
 mod host;
-mod interactive_rebase;
 mod machines;
 mod merge_editor;
 mod module_layering;

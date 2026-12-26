@@ -3,7 +3,6 @@ pub(crate) mod commit;
 pub(crate) mod commit_actions;
 pub(crate) mod diff;
 pub(crate) mod history;
-pub(crate) mod interactive_rebase;
 pub(crate) mod merge_editor;
 pub(crate) mod operation_state;
 pub(crate) mod repo;

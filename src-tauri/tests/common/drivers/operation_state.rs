@@ -20,10 +20,6 @@ impl TestContext {
         merge::abort(&self.repo(), user_git::command)
     }
 
-    pub(crate) fn rebase_continue(&self, message: Option<&str>) -> Result<(), TrunkError> {
-        rebase::resume(&self.repo(), message, user_git::command)
-    }
-
     pub(crate) fn rebase_skip(&self) -> Result<(), TrunkError> {
         rebase::skip(&self.repo(), user_git::command)
     }

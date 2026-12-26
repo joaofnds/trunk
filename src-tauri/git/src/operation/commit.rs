@@ -79,7 +79,7 @@ pub fn amend(
 ///
 /// Returns `code` carrying git's own output when `users_git` will not run or refuses the
 /// commit, a hook's refusal included.
-pub fn conclude(
+pub(crate) fn conclude(
     repo: &Repository,
     message: &str,
     code: Code,

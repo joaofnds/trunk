@@ -38,7 +38,6 @@ mod menu;
 pub mod merge_editor;
 mod navigation;
 mod off_the_runtime;
-pub mod operation;
 mod parallel;
 mod perf_samples;
 mod preferences;

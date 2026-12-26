@@ -7,7 +7,7 @@ use crate::reported_size::read_reported_size;
 /// # Errors
 ///
 /// Returns `io_error` when the file is there and will not read.
-pub fn read(path: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
+pub(crate) fn read(path: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
     match read_reported_size(path) {
         Ok(contents) => Ok(Some(contents)),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),

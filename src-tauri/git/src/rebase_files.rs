@@ -14,14 +14,14 @@ enum Backend {
 
 /// The files of one rebase. An apply-backend directory is also what `git am` leaves.
 #[derive(Debug)]
-pub struct RebaseFiles {
+pub(crate) struct RebaseFiles {
     directory: PathBuf,
     backend: Backend,
 }
 
 impl RebaseFiles {
     #[must_use]
-    pub fn of(git_dir: &Path) -> Option<Self> {
+    pub(crate) fn of(git_dir: &Path) -> Option<Self> {
         [
             (Backend::Merge, "rebase-merge"),
             (Backend::Apply, "rebase-apply"),
@@ -39,7 +39,7 @@ impl RebaseFiles {
     /// # Errors
     ///
     /// Returns `io_error` when the file will not read.
-    pub fn head_name(&self) -> Result<Option<Vec<u8>>, TrunkError> {
+    pub(crate) fn head_name(&self) -> Result<Option<Vec<u8>>, TrunkError> {
         self.recorded("head-name")
     }
 
@@ -62,14 +62,14 @@ impl RebaseFiles {
     ///
     /// Returns `io_error` when the file will not read, and `invalid_oid` when it names no
     /// commit.
-    pub fn onto(&self) -> Result<Option<CommitId>, TrunkError> {
+    pub(crate) fn onto(&self) -> Result<Option<CommitId>, TrunkError> {
         self.text("onto")?.map(|onto| onto.parse()).transpose()
     }
 
     /// # Errors
     ///
     /// Returns `io_error` when a file will not read.
-    pub fn progress(&self) -> Result<Option<String>, TrunkError> {
+    pub(crate) fn progress(&self) -> Result<Option<String>, TrunkError> {
         let (step, last) = match self.backend {
             Backend::Merge => ("msgnum", "end"),
             Backend::Apply => ("next", "last"),
@@ -88,7 +88,7 @@ impl RebaseFiles {
     /// # Errors
     ///
     /// Returns `io_error` when a file will not read.
-    pub fn message(&self) -> Result<Option<String>, TrunkError> {
+    pub(crate) fn message(&self) -> Result<Option<String>, TrunkError> {
         let step = self.last_step()?;
         if let Some(commit) = step.as_ref().and_then(Step::commit)
             && let Some(message) = self.planned_messages().read(commit)?
@@ -113,7 +113,7 @@ impl RebaseFiles {
     /// # Errors
     ///
     /// Returns `io_error` when a file will not be read or written.
-    pub fn set_message(&self, message: &str) -> Result<(), TrunkError> {
+    pub(crate) fn set_message(&self, message: &str) -> Result<(), TrunkError> {
         if let Some(commit) = self.last_step()?.as_ref().and_then(Step::commit) {
             return self.planned_messages().replace(commit, message);
         }
@@ -130,7 +130,7 @@ impl RebaseFiles {
     /// # Errors
     ///
     /// Returns `io_error` when the file will not read.
-    pub fn stopped_at(&self) -> Result<Option<String>, TrunkError> {
+    pub(crate) fn stopped_at(&self) -> Result<Option<String>, TrunkError> {
         self.text("stopped-sha")
     }
 
@@ -140,7 +140,7 @@ impl RebaseFiles {
     }
 
     #[must_use]
-    pub fn refused_its_todo(&self) -> bool {
+    pub(crate) fn refused_its_todo(&self) -> bool {
         self.backend == Backend::Merge && !self.directory.join("done").exists()
     }
 

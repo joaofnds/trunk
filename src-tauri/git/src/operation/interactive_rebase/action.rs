@@ -1,6 +1,7 @@
 use serde::Deserialize;
-use trunk_git::commit_id::CommitId;
 use ts_rs::TS;
+
+use crate::commit_id::CommitId;
 
 #[derive(Debug, Deserialize, Clone, TS)]
 #[serde(rename_all = "camelCase")]
@@ -37,3 +38,6 @@ impl RebaseAction {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
