@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Instance } from "./client.js";
 import { findInNarrowCommitPane } from "./native/commit-message-find.js";
+import { cutAFolderAtItsStart } from "./native/cut-folder.js";
 import { deleteBranches } from "./native/delete-branch.js";
 import { findInDiffKeepsItsViewport } from "./native/diff-find.js";
 import { findFromTheMenuBar } from "./native/history-find.js";
@@ -55,6 +56,7 @@ await driveScenario(
 			openALink,
 			selectCode,
 			floatNothingOverASelection,
+			cutAFolderAtItsStart,
 			editTheSummary,
 			resizeAndLeave,
 			findFromTheMenuBar,

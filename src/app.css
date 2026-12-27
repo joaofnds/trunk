@@ -94,6 +94,25 @@ body {
 	}
 }
 
+/* Text that keeps its end in view and loses its start behind an ellipsis. The
+   invisible marks around it, U+2068 and U+2069, keep it in its own reading
+   direction. An element around the whole text would do the same, but WebKit then
+   draws the ellipsis over the letters. */
+.cut-front {
+	min-width: 0;
+	overflow: clip;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	text-align: left;
+	direction: rtl;
+}
+.cut-front::before {
+	content: "\2068";
+}
+.cut-front::after {
+	content: "\2069";
+}
+
 /* Views that cover each other share one cell, each as large as it, so a covered
    one keeps its size and its scroll position. What is placed absolutely in one
    measures from the cell, `sr-only` text included. */

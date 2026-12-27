@@ -10,6 +10,10 @@ import { caretColors } from "./__tests__/helpers/markup-guards/caret-colors.js";
 import { classOffences } from "./__tests__/helpers/markup-guards/class-offences.js";
 import { disabledFades } from "./__tests__/helpers/markup-guards/disabled-fades.js";
 import { disabledText } from "./__tests__/helpers/markup-guards/disabled-text.js";
+import {
+	isolatedFrontCuts,
+	strayFrontCuts,
+} from "./__tests__/helpers/markup-guards/front-cuts.js";
 import { handDrawnBanners } from "./__tests__/helpers/markup-guards/hand-drawn-banners.js";
 import { handPlacedCancels } from "./__tests__/helpers/markup-guards/hand-placed-cancels.js";
 import { handSetType } from "./__tests__/helpers/markup-guards/hand-set-type.js";
@@ -407,6 +411,20 @@ describe("markup classes", () => {
 		"%s positions each scroller it makes, so what is placed in it cannot stretch the view around it (docs/design-system.md, Guards)",
 		(file) => {
 			expect(looseScrollers(stylesOf(file))).toEqual([]);
+		},
+	);
+
+	it.each([...components, ...stylesheets])(
+		"%s cuts text at its start with cut-front alone, or WebKit draws the ellipsis over the letters (docs/design-system.md, Guards)",
+		(file) => {
+			expect(strayFrontCuts(stylesOf(file))).toEqual([]);
+		},
+	);
+
+	it.each(components)(
+		"%s leaves the text of a cut-front in no element that isolates it, or WebKit draws the ellipsis over the letters (docs/design-system.md, Guards)",
+		(file) => {
+			expect(isolatedFrontCuts(sourceOf(file))).toEqual([]);
 		},
 	);
 

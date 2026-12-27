@@ -171,6 +171,10 @@ the graph under an open file, the `stacked` class of `src/app.css`. It lays its
 children in one grid cell, so none of them needs an absolute place. Hide the
 covered ones with `invisible` and `inertWhile`, which keeps their scroll position.
 
+Give text whose end matters more than its start, a folder's path among them, the
+`cut-front` class of `src/app.css`. Where the text does not fit, it keeps the end
+in view and draws the ellipsis in place of the start.
+
 ### Runtime-set properties
 
 A component that computes a length for a stylesheet to read, a diff view's row
@@ -514,6 +518,12 @@ press or a focus in the scroller slides the box and its headers out of view.
 `src/app.css` positions every scroller an `overflow-*` utility makes. The same test
 fails a rule in a stylesheet that sets `overflow` to `auto` or `scroll` where that
 stylesheet gives the class no `position`.
+
+The same test fails text cut at its start any other way than with `cut-front`: a
+`direction: rtl` in another rule, a `dir="rtl"` in markup, or a `<bdi>` inside a
+`cut-front`. Around an element that isolates the whole text, the WebKit that macOS
+ships draws the ellipsis over the letters, and the one Playwright builds does not,
+so `just drive-native` holds the drawing to account rather than `just visual`.
 
 The same test fails a class that fades a disabled control, a
 `disabled:opacity-*` among them, because a control the state does not offer

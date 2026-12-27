@@ -145,8 +145,10 @@ function showMenu(event: MouseEvent) {
 					{/if}
 					{#if parent}
 						<span class="tab-parent min-w-0 inline-flex">
-							<span data-testid="tab-ancestor"
-								><bdi>{parent.ancestor}</bdi></span
+							<span
+								data-testid="tab-ancestor"
+								class="cut-front flex-none max-w-full"
+								>{parent.ancestor}</span
 							><span class="min-w-0 overflow-clip text-ellipsis"
 								>{parent.tail}</span
 							>
@@ -257,15 +259,6 @@ function showMenu(event: MouseEvent) {
 .tab-label > :not(.short) + .qualifiers {
 	flex: none;
 	max-width: calc(100% - var(--tab-name-width) - var(--space-1));
-}
-
-/* Ellipsize from the start without reordering the directory name inside. */
-.tab-parent > :first-child {
-	flex: none;
-	max-width: 100%;
-	overflow: clip;
-	text-overflow: ellipsis;
-	direction: rtl;
 }
 
 .tab-parent > :last-child {

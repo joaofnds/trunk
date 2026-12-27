@@ -18,5 +18,6 @@ export function appWithChangedFile(
 
 export function pathReading(path: string) {
 	return (_: string, element: Element | null): boolean =>
-		element?.tagName === "BDI" && element.textContent === path;
+		element?.getAttribute("data-testid") === "path-full" &&
+		element.textContent === path;
 }

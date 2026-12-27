@@ -45,16 +45,6 @@ const CONTEXT =
 	"flex flex-1 items-baseline gap-1 min-w-0 overflow-hidden text-text-muted";
 </script>
 
-{#snippet label(text: string, positions?: readonly number[], offset = 0)}
-	<bdi
-		>{#if positions?.length}
-			<PathMatchText {text} {positions} {offset} />
-		{:else}
-			{text}
-		{/if}</bdi
-	>
-{/snippet}
-
 {#snippet piece(text: string, positions?: readonly number[], offset = 0)}
 	{#if positions?.length}
 		<PathMatchText {text} {positions} {offset} />
@@ -70,24 +60,22 @@ const CONTEXT =
 )}
 	{@const parts = splitFilePath(text)}
 	{@const folders = parts.directory ? `${parts.directory}/` : ""}
-	<bdi
-		>{#if folders}
-			<span class="text-text-muted"
-				>{@render piece(folders, positions, offset)}</span
-			>
-		{/if}<span class:font-semibold={!match}
-			>{@render piece(parts.name, positions, offset + folders.length)}</span
-		></bdi
+	{#if folders}
+		<span class="text-text-muted"
+			>{@render piece(folders, positions, offset)}</span
+		>
+	{/if}<span class:font-semibold={!match}
+		>{@render piece(parts.name, positions, offset + folders.length)}</span
 	>
 {/snippet}
 
 {#snippet directory(value: string, positions?: readonly number[])}
-	<span class="directory">
+	<span class="cut-front" data-testid="path-directory">
 		{#if value}
 			{@const suffix = moved || positions?.includes(value.length) ? "/" : ""}
-			{@render label(value + suffix, positions)}
+			{@render piece(value + suffix, positions)}
 		{:else}
-			<bdi>./</bdi>
+			./
 		{/if}
 	</span>
 {/snippet}
@@ -98,18 +86,21 @@ const CONTEXT =
 >
 	<span class="flex items-baseline gap-1 min-w-0 overflow-hidden text-callout">
 		{#if from && from !== to}
-			<span class="leaf former"
-				>{@render label(from, match?.oldPath, fromOffset)}</span
+			<span class="former truncate text-text-muted"
+				><bdi>{@render piece(from, match?.oldPath, fromOffset)}</bdi></span
 			>
 			<span class="flex-none text-text-muted">→</span>
 		{/if}
 		{#if fullPath}
-			<span class="leaf"
+			<span class="cut-front" data-testid="path-full"
 				>{@render fullPathLabel(to, namePositions, toOffset)}</span
 			>
 		{:else}
-			<span class="leaf" class:font-semibold={!match} data-testid="path-leaf"
-				>{@render label(to, namePositions, toOffset)}</span
+			<span
+				class="cut-front"
+				class:font-semibold={!match}
+				data-testid="path-leaf"
+				>{@render piece(to, namePositions, toOffset)}</span
 			>
 		{/if}
 	</span>
@@ -132,23 +123,9 @@ const CONTEXT =
 </span>
 
 <style>
-.leaf,
-.directory {
-	min-width: 0;
-	overflow: hidden;
-	white-space: nowrap;
-	text-overflow: ellipsis;
-	/* Clip the far end of a directory prefix (or an overlong basename) first.
-	   The isolated text keeps its own reading direction, including in RTL names. */
-	direction: rtl;
-	text-align: left;
-}
-
 .former {
 	flex: 1 1 0;
 	min-width: 2ch;
 	max-width: max-content;
-	color: var(--color-text-muted);
-	direction: ltr;
 }
 </style>

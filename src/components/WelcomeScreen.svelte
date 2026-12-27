@@ -128,10 +128,8 @@ async function handleRemoveRecent(path: string) {
 										><bdi>{name}</bdi></span
 									>
 									{#if parent}
-										<span
-											dir="rtl"
-											class="min-w-0 flex-1 truncate text-left text-callout text-text-muted"
-											><bdi>{parent}</bdi></span
+										<span class="cut-front flex-1 text-callout text-text-muted"
+											>{parent}</span
 										>
 									{/if}
 								</span>
