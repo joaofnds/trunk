@@ -29,6 +29,15 @@ describe(Chip, () => {
 		);
 	});
 
+	it("fades its colors over the fast duration, and not under reduced motion", () => {
+		render(Chip, { props: { children: label } });
+
+		expect(screen.getByRole("button")).toHaveClass(
+			"transition-colors",
+			"motion-reduce:transition-none",
+		);
+	});
+
 	it("deepens its muted tint under the pointer under the neutral tone", () => {
 		render(Chip, { props: { tone: "neutral", children: label } });
 

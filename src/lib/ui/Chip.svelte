@@ -49,6 +49,7 @@ const FRAME =
 
 const BUTTON =
 	"chip-button px-2 cursor-pointer " +
+	"transition-colors active:transition-none motion-reduce:transition-none " +
 	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 
 const LABEL = "px-2";
