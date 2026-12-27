@@ -4,6 +4,7 @@ import {
 	type FileChange,
 } from "../../lib/history/file-history.js";
 import { plural } from "../../lib/plural.js";
+import ConventionalSummary from "../ConventionalSummary.svelte";
 
 interface Props {
 	change: FileChange;
@@ -12,7 +13,7 @@ interface Props {
 const { change }: Props = $props();
 
 const WHAT = "flex min-w-0 flex-col";
-const LEAD = "lead flex min-w-0 items-baseline gap-x-2";
+const LEAD = "flex min-w-0 flex-wrap items-baseline gap-x-2";
 const SUBJECT = "min-w-0 truncate text-callout text-text";
 const EVENT = "min-w-0 truncate text-small text-text-muted";
 const CODE_LEAD = "flex min-w-0 items-baseline gap-2";
@@ -54,7 +55,7 @@ const lines = $derived(change.lines);
 	{:else}
 		<span class={LEAD}
 			><span data-testid="file-change-summary" class={SUBJECT}
-				>{change.summary}</span
+				><ConventionalSummary summary={change.summary} /></span
 			>
 			{#if event !== null}
 				<span data-testid="file-change-event" class={EVENT}>{event}</span>
@@ -62,14 +63,3 @@ const lines = $derived(change.lines);
 		>
 	{/if}
 </span>
-
-<style>
-@container file-history (max-width: 480px) {
-	.lead {
-		flex-wrap: wrap;
-	}
-	.lead > :first-child {
-		flex: 1 1 60%;
-	}
-}
-</style>

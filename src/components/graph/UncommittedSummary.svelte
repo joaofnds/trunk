@@ -4,7 +4,7 @@ import { STATUS_BADGES } from "../../lib/files/status-badges.js";
 import { WIP_BADGE_ORDER } from "../../lib/graph/wip-badges.js";
 import type { WipRowView } from "../../lib/graph/wip-row-view.js";
 import HitArea from "../../lib/ui/HitArea.svelte";
-import ConventionalSummary from "./ConventionalSummary.svelte";
+import ConventionalSummary from "../ConventionalSummary.svelte";
 
 interface Props {
 	wip: WipRowView;

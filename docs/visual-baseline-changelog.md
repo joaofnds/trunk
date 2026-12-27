@@ -669,3 +669,11 @@ each filled and tinted button gained a hover and a pressed color, so the token l
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+The row section gains an entry whose action stands on the line of its detail, as a file's history draws its rows
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

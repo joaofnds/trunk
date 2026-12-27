@@ -15,7 +15,7 @@ import {
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import Avatar from "../Avatar.svelte";
 import CommentBadge from "../CommentBadge.svelte";
-import ConventionalSummary from "./ConventionalSummary.svelte";
+import ConventionalSummary from "../ConventionalSummary.svelte";
 import GraphRowFrame from "./GraphRowFrame.svelte";
 
 interface Props {

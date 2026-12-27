@@ -287,6 +287,31 @@ describe(Row, () => {
 					screen.getByText("r7k2"),
 				);
 			});
+
+			it("gives the label the whole width while the actions stand on the detail's line", () => {
+				render(Row, {
+					props: {
+						variant: "entry",
+						"aria-label": "trunk",
+						children: name,
+						detail,
+						actions: eye,
+						actionsLine: "detail",
+						reveal: "always",
+					},
+				});
+
+				expect(screen.getByText("topic").parentElement).toHaveClass(
+					"col-span-2",
+				);
+				expect(screen.getByText("r7k2").parentElement).not.toHaveClass(
+					"col-span-2",
+				);
+				expect(
+					screen.getByRole("button", { name: "Hide topic" }).parentElement
+						?.parentElement,
+				).toHaveClass("row-start-2");
+			});
 		});
 	});
 

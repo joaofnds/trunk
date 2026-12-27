@@ -23,10 +23,10 @@ const { change, selected, onfocus, onshow, onshowcommit }: Props = $props();
 
 const clock = getMinuteClock();
 
-const ENTRY = "entry grid min-w-0 flex-1 items-center gap-x-4 gap-y-1";
-const WHO = "flex min-w-0 items-center gap-2";
+const WHO = "flex min-w-0 flex-1 items-center gap-2";
 const AUTHOR = "truncate text-callout text-text-muted";
-const WHEN = "whitespace-nowrap text-small tabular-nums text-text-muted";
+const WHEN =
+	"ml-auto whitespace-nowrap pl-2 text-small tabular-nums text-text-muted";
 const SHA = "text-small";
 
 const short = $derived(shortOid(change.commit));
@@ -51,6 +51,7 @@ async function showMenu(event: MouseEvent) {
 <Row
 	variant="entry"
 	role="option"
+	actionsLine="detail"
 	reveal="always"
 	{selected}
 	tooltip={hover}
@@ -58,20 +59,20 @@ async function showMenu(event: MouseEvent) {
 	onclick={onshow}
 	ondblclick={onshowcommit}
 	oncontextmenu={(event: MouseEvent) => void showMenu(event)}
-	><span class={ENTRY}
-		><HistoryChange {change} /><span class="sr-only">{", "}</span
-		><span class={WHO}
+	><HistoryChange {change} /><span class="sr-only">{", "}</span>
+	{#snippet detail()}
+		<span class={WHO}
 			><Avatar name={change.authorName} size={16} />
 			<span data-testid="file-change-author" class={AUTHOR}
 				>{change.authorName}</span
+			><span class="sr-only">{", "}</span>
+			<time
+				class={WHEN}
+				datetime={new Date(change.authorTime * 1000).toISOString()}
+				>{relativeLabel(change.authorTime, { nowMinute: clock.minute })}</time
 			></span
-		><span class="sr-only">{", "}</span>
-		<time
-			class={WHEN}
-			datetime={new Date(change.authorTime * 1000).toISOString()}
-			>{relativeLabel(change.authorTime, { nowMinute: clock.minute })}</time
-		></span
-	>
+		>
+	{/snippet}
 	{#snippet actions()}
 		<span class={SHA}
 			><LinkButton
@@ -86,18 +87,3 @@ async function showMenu(event: MouseEvent) {
 		>
 	{/snippet}
 </Row>
-
-<style>
-.entry {
-	grid-template-columns: minmax(0, 1fr) minmax(0, 16ch) 11ch;
-}
-
-@container file-history (max-width: 480px) {
-	.entry {
-		grid-template-columns: minmax(0, 1fr) auto;
-	}
-	.entry > :global(:first-child) {
-		grid-column: 1 / -1;
-	}
-}
-</style>

@@ -13,6 +13,7 @@ export type RowVariant =
 export type RowRole = "option" | "treeitem";
 export type RowTone = "plain" | "muted" | "current";
 export type RowReveal = "hover" | "pointer" | "fade" | "always";
+type RowActionsLine = "label" | "detail";
 </script>
 
 <script lang="ts">
@@ -32,6 +33,7 @@ interface Props
 	actions?: Snippet | undefined;
 	wrapActions?: boolean;
 	detail?: Snippet;
+	actionsLine?: RowActionsLine;
 	reveal?: RowReveal;
 	hover?: boolean;
 	tooltip?: string;
@@ -46,6 +48,7 @@ const {
 	actions,
 	wrapActions = false,
 	detail,
+	actionsLine = "label",
 	reveal = "hover",
 	hover = true,
 	tooltip,
@@ -115,8 +118,17 @@ const STACKED = "row-span-2 grid-rows-subgrid";
 
 const STACKED_LEAD = "pl-3 pt-2";
 
-const DETAIL =
-	"row-start-2 col-span-2 flex items-center min-w-0 pl-3 pr-2 pt-1 pb-2";
+const DETAIL = "row-start-2 flex items-center min-w-0 pl-3 pr-2 pt-1 pb-2";
+
+const LABEL_SPANS: Record<RowActionsLine, string> = {
+	label: "",
+	detail: "col-span-2 pr-3",
+};
+
+const DETAIL_SPANS: Record<RowActionsLine, string> = {
+	label: "col-span-2",
+	detail: "",
+};
 
 const POINTERS: Record<RowVariant, string> = {
 	inset: "rounded cursor-pointer overflow-hidden",
@@ -146,7 +158,12 @@ const LEADS: Record<RowVariant, string> = {
 	parent: "gap-1",
 };
 
-const ACTIONS = "col-start-2 row-start-1 flex items-center pointer-events-none";
+const ACTIONS = "col-start-2 flex items-center pointer-events-none";
+
+const ACTION_LINES: Record<RowActionsLine, string> = {
+	label: "row-start-1",
+	detail: "row-start-2 pt-1 pb-2 pr-3",
+};
 
 const TRAILS: Record<RowVariant, string> = {
 	inset: "min-w-2",
@@ -186,12 +203,16 @@ const REVEALS: Record<RowReveal, string> = {
 
 {#snippet label()}
 	<span
-		class={[CONTENT, detail ? STACKED_LEAD : LEADS[variant]]}
+		class={[
+			CONTENT,
+			detail ? STACKED_LEAD : LEADS[variant],
+			LABEL_SPANS[actionsLine],
+		]}
 		style:padding-left={indent}
 		>{@render children?.()}</span
 	>
 	{#if detail}
-		<span class={DETAIL}>{@render detail()}</span>
+		<span class={[DETAIL, DETAIL_SPANS[actionsLine]]}>{@render detail()}</span>
 	{/if}
 {/snippet}
 
@@ -249,7 +270,13 @@ const REVEALS: Record<RowReveal, string> = {
 			{@render label()}
 		</button>
 	{/if}
-	<div class={[ACTIONS, TRAILS[variant]]}>
+	<div
+		class={[
+			ACTIONS,
+			ACTION_LINES[actionsLine],
+			actionsLine === "label" && TRAILS[variant],
+		]}
+	>
 		{#if actions}
 			<div class={[TARGETS, GAPS[variant], REVEALS[reveal]]}
 				>{@render actions()}</div
