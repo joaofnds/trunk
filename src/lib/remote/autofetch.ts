@@ -113,10 +113,6 @@ export class AutofetchScheduler {
 	}
 
 	private async run(): Promise<void> {
-		if (this.disposed || this.running || !this.focused || this.manualBusy) {
-			return;
-		}
-
 		const now = this.scheduler.currentTimeMs();
 		const overdue = Array.from(this.dueAt)
 			.filter(([, due]) => due <= now)
