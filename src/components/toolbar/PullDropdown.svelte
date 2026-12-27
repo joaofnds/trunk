@@ -74,7 +74,7 @@ function openOptions(event: MouseEvent & { currentTarget: HTMLElement }) {
 		aria-describedby={remoteState.autofetch ? statusId : undefined}
 		tooltip={pullTooltip}
 	>
-		<ArrowDown size={14} />
+		<ArrowDown />
 	</Button>
 	<Button
 		icon
@@ -87,7 +87,7 @@ function openOptions(event: MouseEvent & { currentTarget: HTMLElement }) {
 		aria-haspopup="menu"
 		tooltip="Pull options"
 	>
-		<ChevronDown size={12} />
+		<ChevronDown />
 	</Button>
 </ButtonGroup>
 {#if remoteState.autofetch}

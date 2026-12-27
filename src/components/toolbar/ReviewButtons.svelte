@@ -36,7 +36,7 @@ function pressReview(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		tooltip={threadsLabel}
 		onclick={() => review.hideThreads(!review.threadsHidden)}
 	>
-		<MessageSquare size={14} />
+		<MessageSquare />
 		{#if comments.view > 0}
 			<CountBadge
 				count={comments.view}
@@ -53,7 +53,7 @@ function pressReview(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
 	tooltip="Review"
 	onclick={pressReview}
 >
-	<ClipboardCheck size={14} />
+	<ClipboardCheck />
 	{#if comments.total > 0}
 		<CountBadge
 			count={comments.total}

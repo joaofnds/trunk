@@ -48,9 +48,5 @@ const held = $derived(disabled || disabledReason !== undefined);
 	{disabledReason}
 	{onclick}
 >
-	<Icon
-		size={14}
-		class={held ? undefined : colors[action]}
-		aria-hidden="true"
-	/>
+	<Icon class={held ? undefined : colors[action]} aria-hidden="true" />
 </Button>

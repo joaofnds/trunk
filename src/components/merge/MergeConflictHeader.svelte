@@ -79,19 +79,17 @@ function toggle() {
 			>Conflict {row.conflictNum}</span
 		>
 		{#if all}
-			<StatusPill tone="done"
-				><StateGlyph state="done" size={12} />Taken</StatusPill
-			>
+			<StatusPill tone="done"><StateGlyph state="done" />Taken</StatusPill>
 		{:else if some}
 			<StatusPill tone="lane"
-				><StateGlyph state="addressed" size={12} />{progress.taken} of
+				><StateGlyph state="addressed" />{progress.taken} of
 				{progress.total}
 				lines</StatusPill
 			>
 		{:else if resolution.isUnresolved(region)}
-			<StatusPill><StateGlyph state="open" size={12} />Unresolved</StatusPill>
+			<StatusPill><StateGlyph state="open" />Unresolved</StatusPill>
 		{:else}
-			<StatusPill><StateGlyph state="open" size={12} />Not taken</StatusPill>
+			<StatusPill><StateGlyph state="open" />Not taken</StatusPill>
 		{/if}
 	</Row>
 </div>

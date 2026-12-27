@@ -177,7 +177,7 @@ $effect(() => {
 				icon
 				aria-label="Close"
 				onclick={onclose}
-				><X size={14} /></Button
+				><X /></Button
 			>
 		</div>
 		<div class="flex min-h-0 flex-1">

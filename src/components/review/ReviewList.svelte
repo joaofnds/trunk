@@ -143,7 +143,7 @@ function deletePrompt(review: Review): string {
 						aria-label="Rename review {review.id}"
 						tooltip="Rename"
 					>
-						<Pencil size={12} />
+						<Pencil />
 					</RowAction>
 					<RowAction
 						size="compact"
@@ -154,7 +154,7 @@ function deletePrompt(review: Review): string {
 						aria-label="Delete review {review.id}"
 						tooltip="Delete review"
 					>
-						<Trash2 size={12} />
+						<Trash2 />
 					</RowAction>
 				{/snippet}
 			</Row>
@@ -209,7 +209,7 @@ function deletePrompt(review: Review): string {
 			aria-label="New review"
 			tooltip="New review (becomes active)"
 		>
-			<Plus size={12} />
+			<Plus />
 			<span>New</span>
 		</Button>
 	</div>

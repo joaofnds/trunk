@@ -58,7 +58,7 @@ const allHidden = $derived(groupState === "all");
 			}}
 			aria-label={create.label}
 		>
-			<Plus size={12} />
+			<Plus />
 		</RowAction>
 	{/if}
 	{#if ontogglevisibility && count > 0}

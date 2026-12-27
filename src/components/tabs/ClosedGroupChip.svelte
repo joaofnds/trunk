@@ -30,7 +30,7 @@ const name = $derived(groupName(group));
 		event.preventDefault();
 		onmenu(event);
 	}}
-	><FolderOpen size={12} aria-hidden="true" />
+	><FolderOpen aria-hidden="true" />
 	{#if name}
 		<GroupName {name} />
 	{/if}<span class="font-regular">{group.tabs.length}</span></Chip

@@ -44,7 +44,7 @@ async function saveEdit() {
 	{#snippet actions()}
 		{#if !draft.editing}
 			<RowAction size="compact" aria-label="Edit comment" onclick={openEdit}>
-				<Pencil size={12} aria-hidden="true" />
+				<Pencil aria-hidden="true" />
 			</RowAction>
 			<RowAction
 				size="compact"
@@ -52,7 +52,7 @@ async function saveEdit() {
 				aria-label="Delete comment"
 				onclick={ondelete}
 			>
-				<Trash2 size={12} aria-hidden="true" />
+				<Trash2 aria-hidden="true" />
 			</RowAction>
 		{/if}
 	{/snippet}

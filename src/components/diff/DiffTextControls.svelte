@@ -28,7 +28,7 @@ const {
 	aria-pressed={showInvisibles}
 	tooltip="Show invisible characters"
 	onclick={() => onshowinvisibleschange(!showInvisibles)}
-	><Pilcrow size={14} /></Button
+	><Pilcrow /></Button
 >
 <Button
 	icon
@@ -41,5 +41,5 @@ const {
 		? undefined
 		: "Word wrap needs a fixed-pitch diff font"}
 	onclick={() => onwordwrapchange(!wordWrap)}
-	><TextWrap size={14} /></Button
+	><TextWrap /></Button
 >

@@ -11,7 +11,9 @@ type RowActionSize = "target" | "compact";
 </script>
 
 <script lang="ts">
+import { setLucideProps } from "@lucide/svelte/context";
 import type { HTMLButtonAttributes } from "svelte/elements";
+import { CONTROL_GLYPH } from "./glyph-sizes.js";
 import { refusePress } from "./refuse-press.js";
 
 interface Props
@@ -34,6 +36,8 @@ const {
 	children,
 	...rest
 }: Props = $props();
+
+setLucideProps({ size: CONTROL_GLYPH });
 
 const BASE =
 	"inline-flex shrink-0 items-center justify-center bg-transparent " +

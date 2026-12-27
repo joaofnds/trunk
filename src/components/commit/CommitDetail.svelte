@@ -132,7 +132,7 @@ const laterParents = $derived(
 			tooltip="Find in commit message ({shortcutLabel("F")})"
 			{@attach findScope(openMessageFind)}
 			onclick={openMessageFind}
-			><Search size={14} /></Button
+			><Search /></Button
 		>
 	</CommitDetailToolbar>
 

@@ -18,7 +18,9 @@ import {
 import {
 	handDrawnFolds,
 	offScaleGlyphs,
+	sizedInsideTheirOwner,
 	typedSymbols,
+	unsizedGlyphs,
 } from "./__tests__/helpers/markup-guards/icons.js";
 import { lateStatusRegions } from "./__tests__/helpers/markup-guards/late-status-regions.js";
 import { nativeTitles } from "./__tests__/helpers/markup-guards/native-titles.js";
@@ -257,6 +259,16 @@ describe("markup classes", () => {
 			);
 
 			expect(offences).toEqual([]);
+		},
+	);
+
+	it.each(components)(
+		"%s leaves a glyph's size to the control, chip or pill that holds it, and names one everywhere else (docs/design-system.md, Principles)",
+		(file) => {
+			const source = sourceOf(file);
+
+			expect(sizedInsideTheirOwner(source)).toEqual([]);
+			expect(unsizedGlyphs(source)).toEqual([]);
 		},
 	);
 

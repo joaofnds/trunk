@@ -93,7 +93,7 @@ async function handleBranchCreate(values: FormValues) {
 			aria-label="Push"
 			tooltip={pushing ? "Pushing…" : "Push"}
 		>
-			<ArrowUp size={14} />
+			<ArrowUp />
 		</Button>
 	</div>
 
@@ -101,7 +101,7 @@ async function handleBranchCreate(values: FormValues) {
 
 	<div class="flex items-center gap-2">
 		<Button icon onclick={handleBranch} aria-label="Branch" tooltip="Branch">
-			<GitBranch size={14} />
+			<GitBranch />
 		</Button>
 		<Button
 			icon
@@ -110,7 +110,7 @@ async function handleBranchCreate(values: FormValues) {
 			aria-label="Stash"
 			tooltip={stashing ? "Stashing…" : "Stash"}
 		>
-			<Archive size={14} />
+			<Archive />
 		</Button>
 		<Button
 			icon
@@ -119,7 +119,7 @@ async function handleBranchCreate(values: FormValues) {
 			aria-label="Pop"
 			tooltip={popping ? "Popping…" : "Pop"}
 		>
-			<ArchiveRestore size={14} />
+			<ArchiveRestore />
 		</Button>
 	</div>
 

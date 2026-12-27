@@ -37,7 +37,7 @@ const STATES = ["open", "addressed", "done", "dismissed", "stale"] as const;
 							style:color={threadToneColor(state)}
 							aria-hidden="true"
 						>
-							<StateGlyph {state} size={12} />
+							<StateGlyph {state} />
 						</span>
 						{count}
 					</span>

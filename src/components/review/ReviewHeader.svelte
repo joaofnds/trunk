@@ -71,7 +71,7 @@ const copies = $derived(
 		onclick={oncommentonfile}
 		tooltip="Comment on any tracked file, including one no change touches"
 	>
-		<File size={12} />
+		<File />
 		<span>Comment on a file…</span>
 	</Button>
 	<Button
@@ -80,7 +80,7 @@ const copies = $derived(
 		tooltip={copies}
 		disabledReason={copied === 0 ? "No threads shown to copy" : undefined}
 	>
-		<Copy size={12} />
+		<Copy />
 		<span>Copy {copyCount}</span>
 	</Button>
 	{#if review && !review.archived}
@@ -89,7 +89,7 @@ const copies = $derived(
 			onclick={() => archiveReview(repoPath, review.id)}
 			tooltip="Put this review away from the list and the agent"
 		>
-			<Archive size={12} />
+			<Archive />
 			<span>Archive</span>
 		</Button>
 	{/if}

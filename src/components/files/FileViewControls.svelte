@@ -40,9 +40,9 @@ const bulkLabel = $derived(
 			onkeydown={onbulkkeydown}
 		>
 			{#if shouldExpand}
-				<ChevronsUpDown size={14} />
+				<ChevronsUpDown />
 			{:else}
-				<ChevronsDownUp size={14} />
+				<ChevronsDownUp />
 			{/if}
 		</Button>
 	{/if}
@@ -58,9 +58,9 @@ const bulkLabel = $derived(
 		onclick={onviewtoggle}
 	>
 		{#if treeMode}
-			<FolderTree size={14} />
+			<FolderTree />
 		{:else}
-			<List size={14} />
+			<List />
 		{/if}
 	</Button>
 </div>

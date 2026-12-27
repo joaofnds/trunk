@@ -53,11 +53,7 @@ const {
 					<span
 						class="inline-flex items-center gap-2 font-medium text-text-strong"
 					>
-						<MessageSquareText
-							size={14}
-							class="text-accent"
-							aria-hidden="true"
-						/>
+						<MessageSquareText class="text-accent" aria-hidden="true" />
 						Comment on {plural(commentCount, "line")}
 					</span>
 				</Button>

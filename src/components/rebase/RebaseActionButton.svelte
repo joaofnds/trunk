@@ -67,7 +67,7 @@ function openMenu(event: MouseEvent & { currentTarget: HTMLElement }) {
 	data-rebase-action
 	{disabled}
 	onclick={openMenu}
-	>{LABELS[commit.action]}<ChevronDown size={12} /></Button
+	>{LABELS[commit.action]}<ChevronDown /></Button
 >
 
 <style>

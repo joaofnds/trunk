@@ -48,7 +48,7 @@ function send() {
 			asking = !asking;
 		}}
 	>
-		<Send size={12} />
+		<Send />
 		<span>{`${filtered ? "Send all" : "Send"} ${count}`}</span>
 	</Button>
 	{#if asking}

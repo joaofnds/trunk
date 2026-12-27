@@ -77,7 +77,7 @@ export function handleKeydown(event: KeyboardEvent) {
 			onclick={close}
 			onkeydown={handleKeydown}
 		>
-			<X size={14} />
+			<X />
 		</Button>
 	{:else}
 		<Button
@@ -88,7 +88,7 @@ export function handleKeydown(event: KeyboardEvent) {
 			tooltip={`${label} (/)`}
 			onclick={focus}
 		>
-			<FilterIcon size={14} />
+			<FilterIcon />
 		</Button>
 	{/if}
 </div>

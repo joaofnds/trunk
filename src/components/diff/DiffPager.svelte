@@ -30,7 +30,7 @@ const stop = $derived(contentMode === "hunk" ? "hunk" : "change");
 		disabled={position.previous < 0}
 		onclick={() => onstep(-1)}
 	>
-		<ChevronUp size={14} aria-hidden="true" />
+		<ChevronUp aria-hidden="true" />
 	</Button>
 	<span
 		role="status"
@@ -48,7 +48,7 @@ const stop = $derived(contentMode === "hunk" ? "hunk" : "change");
 		disabled={position.next < 0}
 		onclick={() => onstep(1)}
 	>
-		<ChevronDown size={14} aria-hidden="true" />
+		<ChevronDown aria-hidden="true" />
 	</Button>
 </fieldset>
 

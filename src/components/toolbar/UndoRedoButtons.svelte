@@ -27,7 +27,7 @@ onUndoKeys(steps);
 	aria-label="Undo"
 	tooltip={steps.undoLabel}
 >
-	<Undo2 size={14} />
+	<Undo2 />
 </Button>
 <Button
 	icon
@@ -36,5 +36,5 @@ onUndoKeys(steps);
 	aria-label="Redo"
 	tooltip={steps.redoLabel}
 >
-	<Redo2 size={14} />
+	<Redo2 />
 </Button>

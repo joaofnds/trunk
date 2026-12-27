@@ -97,10 +97,8 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 					tooltip={compactBack ? backLabel : undefined}
 					onclick={onclose}
 				>
-					{#if compactBack}
-						<ChevronLeft size={14} aria-hidden="true" />
-					{:else}
-						<ChevronLeft size={12} aria-hidden="true" />
+					<ChevronLeft aria-hidden="true" />
+					{#if !compactBack}
 						{backLabel}
 					{/if}
 				</Button>
@@ -169,7 +167,7 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 				tooltip="Close diff"
 				onclick={onclose}
 			>
-				<X size={14} />
+				<X />
 			</Button>
 		</div>
 	</div>

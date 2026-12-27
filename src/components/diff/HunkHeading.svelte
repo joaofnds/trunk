@@ -37,11 +37,11 @@ const scope = $derived(header.slice(range.length).trim());
 	>
 		{#if gap.more}
 			{#if !gap.busy}
-				<ArrowUpFromLine size={14} aria-hidden="true" />
+				<ArrowUpFromLine aria-hidden="true" />
 			{/if}
 			{gap.more}
 		{:else}
-			<FoldVertical size={14} aria-hidden="true" />
+			<FoldVertical aria-hidden="true" />
 		{/if}
 	</Button>
 	{#if gap.more && gap.shown}
@@ -54,7 +54,7 @@ const scope = $derived(header.slice(range.length).trim());
 			tooltip={collapse}
 			onclick={() => context?.collapse(index)}
 		>
-			<FoldVertical size={14} aria-hidden="true" />
+			<FoldVertical aria-hidden="true" />
 		</Button>
 	{/if}
 {/if}

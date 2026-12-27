@@ -85,7 +85,7 @@ function handleKeydown(e: KeyboardEvent) {
 				aria-label="Back to {backTo.name}"
 				tooltip={backTo.tooltip}
 				onclick={() => picker.back()}
-				><ArrowLeft size={14} /></Button
+				><ArrowLeft /></Button
 			>
 		{/if}
 		<div class="min-w-0 flex-1">
@@ -117,9 +117,9 @@ function handleKeydown(e: KeyboardEvent) {
 					tooltip="Show hidden folders {shortcutLabel("⇧", ".")}"
 					onclick={toggleHidden}
 					>{#if showHidden}
-						<Eye size={14} />
+						<Eye />
 					{:else}
-						<EyeOff size={14} />
+						<EyeOff />
 					{/if}</Button
 				>
 			</div>

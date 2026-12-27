@@ -69,7 +69,6 @@ const installed = listFonts().catch((): readonly FontFamily[] => {
 					onclick={() => (choosing = font)}
 					><span class="family truncate">{label}</span>
 					<ChevronsUpDown
-						size={14}
 						class="shrink-0 text-text-muted"
 						aria-hidden="true"
 					/></Button

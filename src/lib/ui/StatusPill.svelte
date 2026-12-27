@@ -3,7 +3,9 @@ type StatusTone = "done" | "lane" | "neutral";
 </script>
 
 <script lang="ts">
+import { setLucideProps } from "@lucide/svelte/context";
 import type { Snippet } from "svelte";
+import { TEXT_GLYPH } from "./glyph-sizes.js";
 
 interface Props {
 	tone?: StatusTone;
@@ -11,6 +13,8 @@ interface Props {
 }
 
 const { tone = "neutral", children }: Props = $props();
+
+setLucideProps({ size: TEXT_GLYPH });
 
 const FRAME =
 	"inline-flex items-center gap-1 shrink-0 h-control-sm pl-1 pr-2 rounded-full border font-sans text-small whitespace-nowrap";

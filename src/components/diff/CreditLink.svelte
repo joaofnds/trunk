@@ -58,7 +58,7 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 					aria-label="Show the file before this change"
 					onclick={() => onbefore(change)}
 					tooltip="Before this change"
-					><StepBack size={12} aria-hidden="true" /></RowAction
+					><StepBack aria-hidden="true" /></RowAction
 				>
 			{/if}
 		</span>

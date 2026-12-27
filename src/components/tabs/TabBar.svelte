@@ -346,7 +346,7 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 		tooltip="New tab"
 		onclick={() => tabs.add()}
 	>
-		<Plus size={14} />
+		<Plus />
 	</Button>
 	{#if edited}
 		{@const id = edited.id}

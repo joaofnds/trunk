@@ -12,8 +12,10 @@ export type ButtonSize = "xs" | "sm" | "base" | "md" | "lg";
 </script>
 
 <script lang="ts">
+import { setLucideProps } from "@lucide/svelte/context";
 import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import type { HTMLButtonAttributes } from "svelte/elements";
+import { CONTROL_GLYPH } from "./glyph-sizes.js";
 import { refusePress } from "./refuse-press.js";
 
 type Props = Omit<
@@ -50,6 +52,8 @@ const {
 	children,
 	...rest
 }: Props = $props();
+
+setLucideProps({ size: CONTROL_GLYPH });
 
 const BASE =
 	"relative inline-flex shrink-0 select-none items-center justify-center " +
@@ -152,7 +156,7 @@ const cursor = $derived.by(() => {
 	onclick={busy || off ? refusePress : onclick}
 >
 	{#if busy}
-		<LoaderCircle size={14} class="shrink-0 animate-spin" />
+		<LoaderCircle size={CONTROL_GLYPH} class="shrink-0 animate-spin" />
 	{/if}
 	{#if !(busy && icon)}
 		{@render children?.()}

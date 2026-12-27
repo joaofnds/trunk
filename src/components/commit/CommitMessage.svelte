@@ -121,9 +121,9 @@ const bodyClamped = $derived(
 					}}
 				>
 					{#if bodyClamped}
-						<ChevronDown size={12} />
+						<ChevronDown />
 					{:else}
-						<ChevronUp size={12} />
+						<ChevronUp />
 					{/if}
 					<span>{bodyClamped ? "Show more" : "Show less"}</span>
 				</Button>

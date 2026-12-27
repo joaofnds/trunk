@@ -108,7 +108,7 @@ function autofocus(node: HTMLElement) {
 				disabled={finder.total === 0}
 				onclick={() => finder.step(-1)}
 			>
-				<ChevronUp size={14} />
+				<ChevronUp />
 			</Button>
 
 			<Button
@@ -121,7 +121,7 @@ function autofocus(node: HTMLElement) {
 				disabled={finder.total === 0}
 				onclick={() => finder.step(1)}
 			>
-				<ChevronDown size={14} />
+				<ChevronDown />
 			</Button>
 		</div>
 
@@ -134,7 +134,7 @@ function autofocus(node: HTMLElement) {
 			tooltip="Close search (Esc)"
 			onclick={onclose}
 		>
-			<X size={14} />
+			<X />
 		</Button>
 	</div>
 {/snippet}

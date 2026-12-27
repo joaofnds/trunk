@@ -136,7 +136,7 @@ const label = $derived.by(() => {
 						onclick={() => note.open(oid)}
 						disabled={note.session.draft.busy !== null}
 					>
-						<MessageSquareText size={12} />
+						<MessageSquareText />
 						<span>Add note</span>
 					</Button>
 				</span>

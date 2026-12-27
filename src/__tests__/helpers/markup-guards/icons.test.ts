@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { handDrawnFolds, offScaleGlyphs, typedSymbols } from "./icons.js";
+import {
+	handDrawnFolds,
+	offScaleGlyphs,
+	sizedInsideTheirOwner,
+	typedSymbols,
+	unsizedGlyphs,
+} from "./icons.js";
 
 describe(typedSymbols, () => {
 	it.each([
@@ -51,6 +57,52 @@ describe(offScaleGlyphs, () => {
 		"<Avatar name={author} size={22} />",
 	])("leaves %s, which keeps to the icon scale", (source) => {
 		expect(offScaleGlyphs(source)).toEqual([]);
+	});
+});
+
+describe(sizedInsideTheirOwner, () => {
+	it.each([
+		[
+			'<Button icon aria-label="Close"><X size={14} /></Button>',
+			["<X size> inside <Button> at line 1"],
+		],
+		[
+			"<Chip>\n\t{#if ahead}<ArrowUp size={12} />{/if}\n</Chip>",
+			["<ArrowUp size> inside <Chip> at line 2"],
+		],
+		[
+			"<RowAction><look.Icon size={GLYPH} /></RowAction>",
+			["<look.Icon size> inside <RowAction> at line 1"],
+		],
+	])("finds the glyph sized again in %s", (source, offences) => {
+		expect(sizedInsideTheirOwner(source)).toEqual(offences);
+	});
+
+	it.each([
+		'<Button icon aria-label="Close"><X /></Button>',
+		"<span><X size={12} /></span>",
+		'<Button size="sm">Save</Button>',
+		"<Chip><Avatar name={author} size={16} /></Chip>",
+	])("leaves %s, which leaves the size to its owner", (source) => {
+		expect(sizedInsideTheirOwner(source)).toEqual([]);
+	});
+});
+
+describe(unsizedGlyphs, () => {
+	const ICON = '<script>\nimport X from "@lucide/svelte/icons/x";\n</script>\n';
+
+	it("finds a glyph no control sizes, which lucide draws at 24", () => {
+		expect(unsizedGlyphs(`${ICON}<span><X /></span>`)).toEqual([
+			"<X> at line 4",
+		]);
+	});
+
+	it.each([
+		`${ICON}<span><X size={12} /></span>`,
+		`${ICON}<Button icon aria-label="Close"><X /></Button>`,
+		'<script>\nimport X from "./X.svelte";\n</script>\n<X />',
+	])("leaves %s", (source) => {
+		expect(unsizedGlyphs(source)).toEqual([]);
 	});
 });
 

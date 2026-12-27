@@ -58,7 +58,7 @@ async function saveNote(delivery: Delivery) {
 		</span>
 		{#if !draft.editing && filter !== "none"}
 			<Button size="sm" variant="ghost" onclick={openAddNote}>
-				<MessageSquarePlus size={14} />
+				<MessageSquarePlus />
 				<span>Add note</span>
 			</Button>
 		{/if}

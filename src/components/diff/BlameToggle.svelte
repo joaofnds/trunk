@@ -26,7 +26,7 @@ const open = $derived(column.file !== null);
 	tooltip="Show who last changed each line"
 	onclick={() => onchange(!open)}
 >
-	<UsersRound size={14} aria-hidden="true" />
+	<UsersRound aria-hidden="true" />
 </Button>
 {#if column.status.kind === "failed"}
 	{@const failure = column.status}

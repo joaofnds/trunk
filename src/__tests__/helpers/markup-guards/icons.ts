@@ -63,6 +63,78 @@ function offScaleMarks(
 	return size === null || ICON_SIZES.has(size) ? [] : [`size={${size}}`];
 }
 
+/** The primitives that size the glyph they hold, with a context lucide reads. */
+const GLYPH_OWNERS = new Set([
+	"Button",
+	"RowAction",
+	"GutterGrip",
+	"Chip",
+	"StatusPill",
+]);
+
+interface OwnedGlyph {
+	readonly element: AST.ElementLike;
+	readonly owner: string;
+}
+
+function ownedComponents(source: string): OwnedGlyph[] {
+	const ast = parse(source, { modern: true });
+
+	return componentsIn(ast)
+		.filter(({ name }) => GLYPH_OWNERS.has(name))
+		.flatMap((owner) =>
+			descendants(owner.fragment, "Component")
+				.filter(isElement)
+				.map((element) => ({ element, owner: owner.name })),
+		);
+}
+
+export function sizedInsideTheirOwner(source: string): string[] {
+	return ownedComponents(source)
+		.filter(({ element }) => !NOT_GLYPHS.has(element.name))
+		.filter(({ element }) => hasSizeInPixels(element))
+		.map(
+			({ element, owner }) =>
+				`<${element.name} size> inside <${owner}> at line ${lineOf(source, element)}`,
+		);
+}
+
+/** `size="sm"` names a step of a control, never a glyph's pixels. */
+function hasSizeInPixels(element: AST.ElementLike): boolean {
+	return element.attributes.some(
+		(attribute) =>
+			attribute.type === "Attribute" &&
+			attribute.name === "size" &&
+			attribute.value !== true &&
+			!isText(attribute.value),
+	);
+}
+
+function isText(value: Exclude<AST.Attribute["value"], true>): boolean {
+	return Array.isArray(value) && value.every(({ type }) => type === "Text");
+}
+
+export function unsizedGlyphs(source: string): string[] {
+	const ast = parse(source, { modern: true });
+	const glyphs = new Set(
+		defaultImportsIn(ast)
+			.filter(([, from]) => from.startsWith("@lucide/svelte/icons/"))
+			.map(([name]) => name),
+	);
+	const owned = new Set(
+		ownedComponents(source).map(({ element }) => element.start),
+	);
+
+	return componentsIn(ast)
+		.filter(({ name }) => glyphs.has(name))
+		.filter(({ start }) => !owned.has(start))
+		.filter((element) => !hasSizeInPixels(element))
+		.map((element) => `<${element.name}> at line ${lineOf(source, element)}`);
+}
+
+const componentsIn = (ast: AST.Root) =>
+	descendants(ast.fragment, "Component").filter(isElement);
+
 const FOLD_GLYPHS = new Set([
 	"@lucide/svelte/icons/chevron-down",
 	"@lucide/svelte/icons/chevron-right",

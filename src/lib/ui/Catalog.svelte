@@ -222,10 +222,8 @@ const SECTIONS = [
 							><span data-catalog-text>{variant} {size}</span></Button
 						>
 					{/each}
-					<Button {variant} icon aria-label="Done"><Check size={14} /></Button>
-					<Button {variant} icon size="xs" aria-label="Close"
-						><X size={12} /></Button
-					>
+					<Button {variant} icon aria-label="Done"><Check /></Button>
+					<Button {variant} icon size="xs" aria-label="Close"><X /></Button>
 					<Button {variant} disabled
 						><span data-catalog-text>disabled</span></Button
 					>
@@ -233,9 +231,7 @@ const SECTIONS = [
 						><span data-catalog-text>pressed</span></Button
 					>
 					<Button {variant} busy><span data-catalog-text>busy</span></Button>
-					<Button {variant} icon busy aria-label="Pushing"
-						><Check size={14} /></Button
-					>
+					<Button {variant} icon busy aria-label="Pushing"><Check /></Button>
 				</li>
 			{/each}
 		</ul>
@@ -249,7 +245,7 @@ const SECTIONS = [
 			<ButtonGroup>
 				<Button joined><span data-catalog-text>Pull</span></Button>
 				<Button joined icon size="sm" variant="ghost" aria-label="Pull options"
-					><ChevronDown size={12} /></Button
+					><ChevronDown /></Button
 				>
 			</ButtonGroup>
 			<ButtonGroup>
@@ -257,7 +253,7 @@ const SECTIONS = [
 					><span data-catalog-text>All threads</span></Button
 				>
 				<Button joined icon aria-pressed="true" aria-label="Hide review threads"
-					><Check size={14} /></Button
+					><Check /></Button
 				>
 			</ButtonGroup>
 		</div>
@@ -313,11 +309,9 @@ const SECTIONS = [
 		<ul class="flex flex-col gap-2">
 			{#each TONES as tone (tone)}
 				<li class="flex items-center gap-4">
-					<RowAction {tone} aria-label="Hide {tone}"
-						><Eye size={12} /></RowAction
-					>
+					<RowAction {tone} aria-label="Hide {tone}"><Eye /></RowAction>
 					<RowAction {tone} size="compact" aria-label="Stage {tone}"
-						><Plus size={12} /></RowAction
+						><Plus /></RowAction
 					>
 					<span data-catalog-text class="text-caption text-text-muted"
 						>{tone}</span
@@ -332,7 +326,7 @@ const SECTIONS = [
 			>Row</h2
 		>
 		{#snippet eye()}
-			<RowAction aria-label="Hide"><Eye size={12} /></RowAction>
+			<RowAction aria-label="Hide"><Eye /></RowAction>
 		{/snippet}
 		<div class="grid grid-cols-3 gap-4">
 			<div class="flex flex-col gap-1 bg-surface py-1">
@@ -435,16 +429,16 @@ const SECTIONS = [
 			>Chip</h2
 		>
 		<div class="flex items-center gap-2">
-			<Chip><ArrowUp size={12} /><span data-catalog-text>c7d8e9f</span></Chip>
+			<Chip><ArrowUp /><span data-catalog-text>c7d8e9f</span></Chip>
 			{#each PARENTS as parent, i (parent)}
 				<Chip tone={i === 0 ? "accent" : "neutral"}
-					><ArrowDown size={12} /><span data-catalog-text>{parent}</span></Chip
+					><ArrowDown /><span data-catalog-text>{parent}</span></Chip
 				>
 			{/each}
 			<Chip variant="label"><span data-catalog-text>main</span></Chip>
 			<span class="catalog-lane flex"
 				><Chip tone="lane"
-					><GitBranch size={12} /><span data-catalog-text>feature</span></Chip
+					><GitBranch /><span data-catalog-text>feature</span></Chip
 				></span
 			>
 			<span class="catalog-lane flex"
@@ -466,14 +460,12 @@ const SECTIONS = [
 		</div>
 		<div class="flex w-dialog-min items-center gap-1">
 			<Chip truncate
-				><GitBranch size={12} />
+				><GitBranch />
 				<span data-catalog-text
 					>feature/a-branch-name-far-too-long-for-its-row</span
 				></Chip
 			>
-			<Chip truncate
-				><GitBranch size={12} /><span data-catalog-text>main</span></Chip
-			>
+			<Chip truncate><GitBranch /><span data-catalog-text>main</span></Chip>
 			<span class="catalog-lane flex min-w-0"
 				><Chip variant="label" tone="lane" truncate
 					><span data-catalog-text
@@ -490,16 +482,16 @@ const SECTIONS = [
 		>
 		<div class="flex items-center gap-2">
 			<StatusPill tone="done"
-				><Check size={12} /><span data-catalog-text>Taken</span></StatusPill
+				><Check /><span data-catalog-text>Taken</span></StatusPill
 			>
 			<span class="catalog-lane flex"
 				><StatusPill tone="lane"
-					><Minus size={12} />
+					><Minus />
 					<span data-catalog-text>1 of 2 lines</span></StatusPill
 				></span
 			>
 			<StatusPill
-				><Circle size={12} />
+				><Circle />
 				<span data-catalog-text>Unresolved</span></StatusPill
 			>
 		</div>
@@ -572,7 +564,7 @@ const SECTIONS = [
 						<span data-catalog-text>{repo}</span>
 						{#snippet trailing()}
 							<Button icon size="xs" variant="ghost" aria-label="Close {repo}"
-								><X size={12} /></Button
+								><X /></Button
 							>
 						{/snippet}
 					</Tab>

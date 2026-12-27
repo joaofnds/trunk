@@ -50,12 +50,10 @@ function press(event: MouseEvent) {
 			<MergeLineNumber number={line.lineNum} />
 			<span class="w-5 shrink-0 flex justify-center">
 				{#if taken}
-					<span class="at-rest"><Check size={14} class="text-success" /></span>
-					<span class="in-hand"><CircleX size={14} class="text-danger" /></span>
+					<span class="at-rest"><Check class="text-success" /></span>
+					<span class="in-hand"><CircleX class="text-danger" /></span>
 				{:else}
-					<span class="in-hand"
-						><Plus size={14} class="text-text-muted" /></span
-					>
+					<span class="in-hand"><Plus class="text-text-muted" /></span>
 				{/if}
 			</span>
 		</GutterGrip>

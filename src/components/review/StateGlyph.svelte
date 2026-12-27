@@ -3,26 +3,26 @@ import Clock from "@lucide/svelte/icons/clock";
 import History from "@lucide/svelte/icons/history";
 import Unlink from "@lucide/svelte/icons/unlink";
 import type { ThreadState } from "../../lib/command-replies.js";
+import { TEXT_GLYPH } from "../../lib/ui/glyph-sizes.js";
 
 interface Props {
 	state: ThreadState | "stale" | "orphaned" | "pending";
-	size: number;
 }
 
-const { state, size }: Props = $props();
+const { state }: Props = $props();
 </script>
 
 {#if state === "stale"}
-	<History {size} aria-hidden="true" class="shrink-0" />
+	<History size={TEXT_GLYPH} aria-hidden="true" class="shrink-0" />
 {:else if state === "orphaned"}
-	<Unlink {size} aria-hidden="true" class="shrink-0" />
+	<Unlink size={TEXT_GLYPH} aria-hidden="true" class="shrink-0" />
 {:else if state === "pending"}
-	<Clock {size} aria-hidden="true" class="shrink-0" />
+	<Clock size={TEXT_GLYPH} aria-hidden="true" class="shrink-0" />
 {:else}
 	<svg
 		class="shrink-0"
-		width={size}
-		height={size}
+		width={TEXT_GLYPH}
+		height={TEXT_GLYPH}
 		viewBox="0 0 12 12"
 		aria-hidden="true"
 		data-state={state}

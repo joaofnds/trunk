@@ -51,7 +51,7 @@ const closing = $derived(`Close ${names.title.toLowerCase()}`);
 			aria-label={closing}
 			tooltip={closing}
 			onclick={onclose}
-			><X size={14} aria-hidden="true" /></Button
+			><X aria-hidden="true" /></Button
 		>
 	</span>
 </div>

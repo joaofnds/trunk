@@ -94,7 +94,7 @@ const clock = getMinuteClock();
 			tooltip="Swap comparison direction"
 			disabled={base === null}
 			onclick={onswap}
-			><ArrowUpDown size={14} /></Button
+			><ArrowUpDown /></Button
 		>
 		<Button
 			icon
@@ -102,7 +102,7 @@ const clock = getMinuteClock();
 			variant="ghost"
 			aria-label="Close comparison"
 			onclick={onclose}
-			><X size={14} /></Button
+			><X /></Button
 		>
 	</div>
 

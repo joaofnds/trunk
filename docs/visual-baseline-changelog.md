@@ -571,3 +571,11 @@ Changed baselines:
     tests/visual/baselines/stash-lanes__08-multi-stash-dirty.png
     tests/visual/baselines/stash-lanes__17-no-stash-dirty.png
     tests/visual/baselines/stash-lanes__18-many-files.png
+
+## 2026-12-27
+
+An icon in a button or a row action is drawn at 14 pixels, set by the control
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

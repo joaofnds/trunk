@@ -106,7 +106,7 @@ function hiddenLabel(count: number): string {
 			<span class="take-all-text"
 				>Take All<span class="take-side-name">{` ${name.short}`}</span></span
 			>
-			<span class="take-all-icon hidden"><CheckCheck size={14} /></span>
+			<span class="take-all-icon hidden"><CheckCheck /></span>
 		</Button>
 	</div>
 {/snippet}

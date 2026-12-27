@@ -50,7 +50,7 @@ const { branch, base, changed, held, onfind, onreset }: Props = $props();
 			tooltip="Find in rebase plan ({shortcutLabel("F")})"
 			disabled={held}
 			onclick={onfind}
-			><Search size={14} /></Button
+			><Search /></Button
 		>
 		<Button size="sm" disabled={!changed || held} onclick={onreset}
 			>Reset</Button

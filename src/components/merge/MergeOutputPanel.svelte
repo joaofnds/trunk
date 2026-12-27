@@ -47,9 +47,7 @@ const offered = $derived.by(() => {
 			aria-label="Resolve conflict {number}"
 			class="flex items-center gap-2 p-1"
 		>
-			<StatusPill
-				><StateGlyph state="open" size={12} />Conflict {number}</StatusPill
-			>
+			<StatusPill><StateGlyph state="open" />Conflict {number}</StatusPill>
 			<ButtonGroup size="sm">
 				<Button
 					joined
@@ -95,7 +93,7 @@ const offered = $derived.by(() => {
 	{:else if conflicts.length > 0}
 		<span
 			class="flex items-center gap-1 text-caption text-success whitespace-nowrap"
-			><StateGlyph state="done" size={12} />All resolved</span
+			><StateGlyph state="done" />All resolved</span
 		>
 	{/if}
 {/snippet}
@@ -117,7 +115,7 @@ const offered = $derived.by(() => {
 				onclick={() => resolution.reset()}
 				aria-label="Reset merge selections"
 				tooltip="Clear every conflict's selection"
-				><RotateCcw size={14} /></Button
+				><RotateCcw /></Button
 			>
 			{#if conflicts.length > 0}
 				<Button
@@ -129,7 +127,7 @@ const offered = $derived.by(() => {
 					aria-label="Previous conflict"
 					aria-keyshortcuts="["
 					tooltip="Previous conflict ([)"
-					><ChevronUp size={16} /></Button
+					><ChevronUp /></Button
 				>
 				<span class="text-small text-text-muted whitespace-nowrap"
 					>{panes.conflict + 1}/{conflicts.length}</span
@@ -143,7 +141,7 @@ const offered = $derived.by(() => {
 					aria-label="Next conflict"
 					aria-keyshortcuts="]"
 					tooltip="Next conflict (])"
-					><ChevronDown size={16} /></Button
+					><ChevronDown /></Button
 				>
 			{/if}
 		</div>
@@ -166,7 +164,7 @@ const offered = $derived.by(() => {
 				variant="ghost"
 				onclick={onclose}
 				aria-label="Close merge editor"
-				><X size={16} /></Button
+				><X /></Button
 			>
 		</div>
 	</div>

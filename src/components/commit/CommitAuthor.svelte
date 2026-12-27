@@ -51,9 +51,9 @@ function tooltip(relation: "child" | "parent", oid: string): string {
 		oncontextmenu={(e) => showCopyShaMenu(e, oid)}
 	>
 		{#if relation === "child"}
-			<ArrowUp size={12} />
+			<ArrowUp />
 		{:else}
-			<ArrowDown size={12} />
+			<ArrowDown />
 		{/if}
 		{shortOid(oid)}
 	</Chip>

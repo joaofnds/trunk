@@ -141,7 +141,7 @@ function setFoldersExpanded(expanded: boolean) {
 		aria-label={lists.bulkLabel("Discard", count, "Discard all changes")}
 		tooltip={lists.bulkLabel("Discard", count, "Discard All")}
 	>
-		<Trash2 size={14} aria-hidden="true" />
+		<Trash2 aria-hidden="true" />
 	</Button>
 	<Button
 		size="sm"

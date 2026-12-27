@@ -12,5 +12,5 @@ const { oid }: Props = $props();
 </script>
 
 <Chip tooltip="Copy SHA" onclick={() => copySha(oid)}
-	><GitCommitHorizontal size={12} />{shortOid(oid)}</Chip
+	><GitCommitHorizontal />{shortOid(oid)}</Chip
 >

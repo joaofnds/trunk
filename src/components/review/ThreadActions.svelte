@@ -73,7 +73,7 @@ const offered = $derived(
 				singleClick(event, () => setThreadState(repoPath, thread.id, next))}
 		>
 			{#if next === "done"}
-				<Check size={12} aria-hidden="true" />
+				<Check aria-hidden="true" />
 			{/if}
 			{label}
 		</Button>

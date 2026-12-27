@@ -3,8 +3,10 @@ export type ChipTone = "accent" | "neutral" | "lane" | "lane-hollow";
 </script>
 
 <script lang="ts">
+import { setLucideProps } from "@lucide/svelte/context";
 import type { Snippet } from "svelte";
 import type { HTMLButtonAttributes } from "svelte/elements";
+import { TEXT_GLYPH } from "./glyph-sizes.js";
 
 interface ButtonChip
 	extends Omit<HTMLButtonAttributes, "class" | "style" | "title"> {
@@ -32,6 +34,8 @@ const {
 	children,
 	...rest
 }: ButtonChip | LabelChip = $props();
+
+setLucideProps({ size: TEXT_GLYPH });
 
 const FRAME =
 	"inline-flex items-center gap-1 h-control-sm rounded-full border text-small";

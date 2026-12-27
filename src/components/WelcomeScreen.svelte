@@ -144,7 +144,7 @@ async function handleRemoveRecent(path: string) {
 										tooltip="Remove from recent"
 										onclick={() => handleRemoveRecent(repo.path)}
 									>
-										<X size={12} />
+										<X />
 									</Button>
 								{/snippet}
 							</Row>

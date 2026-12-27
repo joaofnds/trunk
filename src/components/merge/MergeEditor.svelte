@@ -139,9 +139,9 @@ function openPathMenu(event: MouseEvent) {
 			onclick={() => rows.toggleWholeFile()}
 		>
 			{#if rows.wholeFile}
-				<FoldVertical size={14} />
+				<FoldVertical />
 			{:else}
-				<UnfoldVertical size={14} />
+				<UnfoldVertical />
 			{/if}
 		</Button>
 		<DiffTextControls

@@ -176,7 +176,7 @@ function showMenu(event: MouseEvent) {
 								onclose(event);
 							}}
 						>
-							<X size={12} />
+							<X />
 						</Button>
 					</span>
 				{/if}

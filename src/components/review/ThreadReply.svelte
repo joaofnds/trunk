@@ -54,7 +54,7 @@ async function saveEdit() {
 				disabled={saving}
 				onclick={openEdit}
 			>
-				<Pencil size={12} aria-hidden="true" />
+				<Pencil aria-hidden="true" />
 			</RowAction>
 		{/if}
 		<RowAction
@@ -64,7 +64,7 @@ async function saveEdit() {
 			disabled={saving}
 			onclick={ondelete}
 		>
-			<Trash2 size={12} aria-hidden="true" />
+			<Trash2 aria-hidden="true" />
 		</RowAction>
 	{/snippet}
 	{#if editing}

@@ -72,7 +72,7 @@ function handlePaneKeydown(e: KeyboardEvent) {
 				tooltip="Newer commit"
 				disabled={newerOid === null}
 				onclick={() => goTo(newerOid)}
-				><ChevronUp size={14} /></Button
+				><ChevronUp /></Button
 			>
 			<span class="text-caption text-text-subtle tabular-nums"
 				>{`${place.index} / ${place.total}${place.hasMore ? "+" : ""}`}</span
@@ -85,7 +85,7 @@ function handlePaneKeydown(e: KeyboardEvent) {
 				tooltip="Older commit"
 				disabled={olderOid === null}
 				onclick={() => goTo(olderOid)}
-				><ChevronDown size={14} /></Button
+				><ChevronDown /></Button
 			>
 		</span>
 	{/if}
@@ -95,6 +95,6 @@ function handlePaneKeydown(e: KeyboardEvent) {
 		variant="ghost"
 		aria-label="Close commit detail"
 		onclick={onclose}
-		><X size={14} /></Button
+		><X /></Button
 	>
 </div>

@@ -117,15 +117,15 @@ function inside(node: EventTarget | null): boolean {
 				{#if downloading && percent !== null}
 					<Progress shape="ring" value={percent} label="Update download" />
 				{:else if downloading}
-					<LoaderCircle size={14} class="animate-spin" />
+					<LoaderCircle class="animate-spin" />
 				{:else if available}
-					<Download size={14} />
+					<Download />
 				{:else if ready}
-					<RotateCw size={14} />
+					<RotateCw />
 				{:else if checking}
-					<LoaderCircle size={14} class="animate-spin" />
+					<LoaderCircle class="animate-spin" />
 				{:else}
-					<RefreshCw size={14} />
+					<RefreshCw />
 				{/if}
 			</span>
 		</Button>

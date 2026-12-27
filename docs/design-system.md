@@ -97,7 +97,9 @@ so a change here is a change there.
   lucide's strokes. Size a glyph 12 inside text, a chip, a tag or a pill, 14 on a
   control or a row, and 16 standing alone, and keep lucide's stroke, so every
   glyph on a screen shares one weight. A fold's chevron stays 12 on a row. The
-  same test fails another numeric size and any `strokeWidth`.
+  same test fails another numeric size and any `strokeWidth`. Name no size on a
+  glyph inside a `Button`, a `RowAction`, a `GutterGrip`, a `Chip` or a
+  `StatusPill`, since each draws the glyph it holds at the size for its kind.
 - Give a status mark one shape and size in every resting tone and change only its
   hue, with words beside it that name the state, as `StatusDot`'s dots do. Work
   under way is the one mark that changes shape and moves, the spinning
@@ -465,6 +467,12 @@ inside small or callout text, a chip and a pill, 14 on a control or a row and
 icon at one stroke. A glyph that holds another role is listed in the test with
 its reason: the graph's ref pill lays out its width from `ICON_WIDTH`. `Avatar`
 takes a numeric size and draws no glyph.
+
+The same test fails a glyph that names a size inside a primitive that sizes the
+glyph it holds, and one that names none anywhere else, which lucide would draw at
+24. `src/lib/ui/glyph-sizes.ts` holds the two sizes the primitives set, and a new
+primitive that holds a glyph sets one of them and joins `GLYPH_OWNERS` in
+`src/__tests__/helpers/markup-guards/icons.ts`.
 
 The same test fails a state drawn as a bar along one edge of a box: an inset
 shadow offset on one axis in a state color, the accent and its kin, the status

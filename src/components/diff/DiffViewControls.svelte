@@ -95,9 +95,9 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 				modes.chooseRender(modes.render === "source" ? "rendered" : "source")}
 		>
 			{#if modes.render === "source"}
-				<Eye size={14} />
+				<Eye />
 			{:else}
-				<Code2 size={14} />
+				<Code2 />
 			{/if}
 		</Button>
 	{/if}
@@ -114,9 +114,9 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 					modes.chooseContent(modes.content === "hunk" ? "full" : "hunk")}
 			>
 				{#if modes.content === "hunk"}
-					<UnfoldVertical size={14} />
+					<UnfoldVertical />
 				{:else}
-					<FoldVertical size={14} />
+					<FoldVertical />
 				{/if}
 			</Button>
 		{/if}
@@ -131,9 +131,9 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 				modes.chooseLayout(modes.layout === "inline" ? "split" : "inline")}
 		>
 			{#if modes.layout === "inline"}
-				<Columns2 size={14} />
+				<Columns2 />
 			{:else}
-				<Rows2 size={14} />
+				<Rows2 />
 			{/if}
 		</Button>
 
@@ -156,7 +156,7 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 			disabled={fileHistory.pending}
 			onclick={() => fileHistory.press()}
 		>
-			<History size={14} aria-hidden="true" />
+			<History aria-hidden="true" />
 		</Button>
 	{/if}
 	{#if showsLines}
@@ -169,7 +169,7 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 			tooltip="More view options"
 			onclick={showMore}
 		>
-			<Ellipsis size={14} aria-hidden="true" />
+			<Ellipsis aria-hidden="true" />
 		</Button>
 		<span
 			class="absolute invisible pointer-events-none font-mono text-callout"

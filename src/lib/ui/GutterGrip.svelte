@@ -1,5 +1,7 @@
 <script lang="ts">
+import { setLucideProps } from "@lucide/svelte/context";
 import type { HTMLButtonAttributes } from "svelte/elements";
+import { CONTROL_GLYPH } from "./glyph-sizes.js";
 
 interface Props
 	extends Omit<HTMLButtonAttributes, "class" | "style" | "title"> {
@@ -13,6 +15,8 @@ const {
 	children,
 	...rest
 }: Props = $props();
+
+setLucideProps({ size: CONTROL_GLYPH });
 
 const BASE = "inline-flex shrink-0 rounded cursor-pointer select-none";
 

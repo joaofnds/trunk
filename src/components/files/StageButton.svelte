@@ -35,5 +35,5 @@ const look = $derived(LOOKS[staging.action]);
 	{oncontextmenu}
 	aria-label="{look.verb} {what}"
 >
-	<look.Icon size={12} />
+	<look.Icon />
 </RowAction>
