@@ -22,6 +22,14 @@ export class TooltipPage {
 		return document.body.appendChild(trigger);
 	}
 
+	/** Opens a dialog over the page and hands back the field in it. */
+	openDialog(): HTMLInputElement {
+		const dialog = document.createElement("dialog");
+		dialog.open = true;
+		document.body.appendChild(dialog);
+		return dialog.appendChild(document.createElement("input"));
+	}
+
 	hold(trigger: Element, overflow: "auto" | "visible"): HTMLElement {
 		const pane = document.createElement("div");
 		pane.style.overflow = overflow;

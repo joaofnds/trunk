@@ -26,6 +26,7 @@ export class Tooltip {
 		trigger.addEventListener("mousedown", () => this.#press(), { signal });
 		trigger.addEventListener("click", end, { signal });
 		trigger.addEventListener("keydown", (e) => this.#readReport(e), { signal });
+		document.addEventListener("focusin", (e) => this.#yield(e), { signal });
 
 		this.#pending = scheduler.setTimeout(
 			() => this.#show(),
@@ -105,6 +106,12 @@ export class Tooltip {
 		} else {
 			this.#popup?.place();
 		}
+	}
+
+	/** A dialog a key opens covers the element while the pointer still rests on it. */
+	#yield({ target }: FocusEvent): void {
+		const dialog = target instanceof Element && target.closest("dialog");
+		if (dialog && !dialog.contains(this.trigger)) this.end();
 	}
 
 	#leave(event: MouseEvent): void {

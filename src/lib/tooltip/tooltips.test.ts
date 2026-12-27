@@ -113,6 +113,34 @@ describe(trackTooltips, () => {
 		expect(page.tooltip).toBeNull();
 	});
 
+	it("hides when a dialog opened over its element takes the focus", () => {
+		page.hover(page.put("Stash"));
+
+		page.openDialog().focus();
+
+		expect(page.tooltip).toBeNull();
+	});
+
+	it("shows nothing when a dialog takes the focus before the pointer has rested", () => {
+		page.enter(page.put("Stash"));
+
+		page.openDialog().focus();
+		page.rest();
+
+		expect(page.tooltip).toBeNull();
+	});
+
+	it("stays over an element of the dialog that holds the focus", () => {
+		const field = page.openDialog();
+		const button = page.put("Close");
+		field.before(button);
+		page.hover(button);
+
+		field.focus();
+
+		expect(page.text).toBe("Close");
+	});
+
 	it("hides when its element is clicked", () => {
 		const button = page.put("Stash");
 		page.hover(button);
