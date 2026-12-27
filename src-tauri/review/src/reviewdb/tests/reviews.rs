@@ -9,11 +9,17 @@ use listings::listed;
 
 const NO_THREADS: [ThreadId; 0] = [];
 
+/// The day is the same at this time in every zone from UTC-11 to UTC+12.
+const DAY_ONE: i64 = 11 * 3_600;
+
 #[test]
 fn a_new_review_is_titled_with_the_day_it_was_opened() {
     let repo = ReviewRepo::empty();
 
-    let review = repo.create_review();
+    let review = repo
+        .store
+        .write(|tx| reviews::create(tx, &repo.canonical, DAY_ONE))
+        .unwrap();
 
     assert_eq!(repo.review(&review).title, "Review 1970-01-01");
 }
@@ -33,9 +39,10 @@ fn a_renamed_review_keeps_its_title_through_a_restart() {
 fn each_review_is_listed_with_its_own_title_and_comments() {
     let repo = ReviewRepo::empty();
     let commented = repo.start_review();
+    repo.rename(&commented, "First pass");
     repo.comment("in the first");
-    let renamed = repo.create_review();
-    repo.rename(&renamed, "Second pass");
+    let empty = repo.create_review();
+    repo.rename(&empty, "Second pass");
 
     let listed: Vec<_> = repo
         .reviews()
@@ -46,8 +53,8 @@ fn each_review_is_listed_with_its_own_title_and_comments() {
     assert_eq!(
         listed,
         [
-            (commented, "Review 1970-01-01".to_owned(), 1),
-            (renamed, "Second pass".to_owned(), 0)
+            (commented, "First pass".to_owned(), 1),
+            (empty, "Second pass".to_owned(), 0)
         ]
     );
 }

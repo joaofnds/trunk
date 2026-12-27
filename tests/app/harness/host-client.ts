@@ -78,6 +78,9 @@ interface HostOptions {
 	 *  it may share. One account unless a test says otherwise, never the accounts
 	 *  of the machine the tests run on. */
 	readonly accounts?: readonly string[] | undefined;
+	/** The zone this machine's clock shows, by its IANA name, where a test says
+	 *  one. */
+	readonly timeZone?: string | undefined;
 }
 
 interface Answers {
@@ -182,6 +185,7 @@ export class HostClient {
 				...hostEnvironment(home),
 				...tailnet?.viewerEnvironment(),
 				...accountsEnvironment(home, options.accounts),
+				...(options.timeZone && { TZ: options.timeZone }),
 			},
 			stdio: ["pipe", "pipe", "pipe"],
 		});

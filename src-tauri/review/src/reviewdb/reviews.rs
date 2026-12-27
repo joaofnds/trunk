@@ -1,14 +1,12 @@
 mod active;
 mod archive;
 mod batch;
-mod title;
 
 pub(crate) use active::requested_or_active;
 pub use active::{active, create_active, ensure_active, set_active, set_active_checked};
 pub use archive::{archive, unarchive};
 pub(crate) use batch::holds_batch;
 pub use batch::send_batch;
-use title::default_title;
 
 use super::ids::ReviewId;
 use super::repo_key;
@@ -89,8 +87,8 @@ pub fn create(conn: &Connection, repo_path: &Path, now: i64) -> Result<ReviewId,
 
     conn.run(
         "INSERT INTO reviews (id, repo_path, title, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?4)",
-        rusqlite::params![&id, repo_key(repo_path), default_title(now), now],
+         VALUES (?1, ?2, strftime('Review %Y-%m-%d', ?3, 'unixepoch', 'localtime'), ?3, ?3)",
+        rusqlite::params![&id, repo_key(repo_path), now],
     )?;
 
     Ok(id)
