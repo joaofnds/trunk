@@ -174,6 +174,10 @@ const VERBS: ReadonlyMap<string, Verb> = new Map<string, Verb>(
 			takes: "<png file>",
 			run: request(1, () => ({ op: "snapshot", path: resolve(word(0)) })),
 		},
+		capture: {
+			takes: "<png file>",
+			run: request(1, () => ({ op: "capture", path: resolve(word(0)) })),
+		},
 		alert: { takes: "", run: request(0, () => ({ op: "alert" })) },
 		drawing: { takes: "", run: request(0, () => ({ op: "drawing" })) },
 		press: {

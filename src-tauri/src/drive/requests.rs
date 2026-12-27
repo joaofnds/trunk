@@ -26,6 +26,9 @@ enum Request {
     Snapshot {
         path: PathBuf,
     },
+    Capture {
+        path: PathBuf,
+    },
     Alert,
     Press {
         button: String,
@@ -127,6 +130,7 @@ fn handle<R: Runtime>(app: &AppHandle<R>, page: &Page, request: Request) -> Resu
         Request::Ping | Request::Quit { .. } => Ok(Value::Null),
         Request::Eval { js } => evaluate(app, page, &js),
         Request::Snapshot { path } => native::snapshot(loaded_webview(page)?, &path),
+        Request::Capture { path } => native::capture(loaded_webview(page)?, &path),
         Request::Alert => native::alert(),
         Request::Press { button } => native::press(button),
         Request::MenuBar { path } => native::choose_menu_bar(path),

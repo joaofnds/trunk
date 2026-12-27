@@ -2,9 +2,12 @@ use std::path::Path;
 use std::sync::{Mutex, mpsc};
 
 use block2::RcBlock;
+use objc2::rc::Retained;
 use objc2::runtime::NSObjectProtocol;
-use objc2::{msg_send, sel};
+use objc2::{AnyThread, msg_send, sel};
 use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSImage, NSWindowOcclusionState};
+use objc2_core_foundation::{CGPoint, CGRect, CGSize};
+use objc2_core_graphics::{CGImage, CGRectNull, CGWindowImageOption, CGWindowListOption};
 use objc2_foundation::{NSDictionary, NSError};
 use objc2_web_kit::WKWebView;
 use serde_json::{Value, json};
@@ -62,7 +65,7 @@ pub(crate) fn snapshot(webview: WebViewAddress, path: &Path) -> Result<Value> {
 
             // SAFETY: WebKit passes either a live image or a live error.
             let result = match unsafe { (image.as_ref(), error.as_ref()) } {
-                (Some(image), _) => png(image),
+                (Some(image), _) => bitmap(image).and_then(|bitmap| png(&bitmap)),
                 (None, Some(error)) => Err(error.localizedDescription().to_string().into()),
                 (None, None) => Err("WebKit returned no snapshot".into()),
             };
@@ -80,16 +83,64 @@ pub(crate) fn snapshot(webview: WebViewAddress, path: &Path) -> Result<Value> {
     Ok(json!({ "path": path, "width": width, "height": height }))
 }
 
-fn png(image: &NSImage) -> Result<(Vec<u8>, isize, isize)> {
+/// The page as the window shows it now, pixels the page has not redrawn since they
+/// went stale and the selection included. A snapshot draws the page anew and leaves
+/// the selection out.
+#[expect(
+    deprecated,
+    reason = "its successor, ScreenCaptureKit, needs the Screen Recording grant even for a window of one's own"
+)]
+pub(crate) fn capture(webview: WebViewAddress, path: &Path) -> Result<Value> {
+    let (bytes, width, height) = on_main(move |main| {
+        let view = webview.webview(main);
+        let window = view.window().ok_or("the page has no window")?;
+        let number = u32::try_from(window.windowNumber())?;
+        // SAFETY: a null rectangle asks for the window's own bounds.
+        let image = unsafe {
+            objc2_core_graphics::CGWindowListCreateImage(
+                CGRectNull,
+                CGWindowListOption::OptionIncludingWindow,
+                number,
+                CGWindowImageOption::BoundsIgnoreFraming | CGWindowImageOption::BestResolution,
+            )
+        }
+        .ok_or("the window server gave no image of the window")?;
+
+        let frame = window.frame();
+        let page = view.convertRect_toView(view.bounds(), None);
+        let scale = window.backingScaleFactor();
+        let shown = CGRect::new(
+            CGPoint::new(
+                page.origin.x * scale,
+                (frame.size.height - page.origin.y - page.size.height) * scale,
+            ),
+            CGSize::new(page.size.width * scale, page.size.height * scale),
+        );
+        let image = CGImage::with_image_in_rect(Some(&image), shown)
+            .ok_or("the page is outside its window")?;
+        png(&NSBitmapImageRep::initWithCGImage(
+            NSBitmapImageRep::alloc(),
+            &image,
+        ))
+    })??;
+
+    std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(json!({ "path": path, "width": width, "height": height }))
+}
+
+fn bitmap(image: &NSImage) -> Result<Retained<NSBitmapImageRep>> {
     let tiff = image
         .TIFFRepresentation()
         .ok_or("the snapshot has no bitmap")?;
-    let bitmap = NSBitmapImageRep::imageRepWithData(&tiff).ok_or("the snapshot has no bitmap")?;
+    NSBitmapImageRep::imageRepWithData(&tiff).ok_or_else(|| "the snapshot has no bitmap".into())
+}
+
+fn png(bitmap: &NSBitmapImageRep) -> Result<(Vec<u8>, isize, isize)> {
     // SAFETY: an empty property dictionary is a valid PNG encoding request.
     let data = unsafe {
         bitmap.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())
     }
-    .ok_or("the snapshot did not encode as PNG")?;
+    .ok_or("the image did not encode as PNG")?;
 
     Ok((data.to_vec(), bitmap.pixelsWide(), bitmap.pixelsHigh()))
 }

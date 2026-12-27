@@ -339,6 +339,10 @@ focus away and back, and `relaunch` quits the app and starts it again on what it
 saved. `rows` prints the commit rows the graph shows, and `list <role>` reads the
 names of the controls shown, disabled ones included. `snapshot <png>` writes the
 page as the webview draws it, without the title bar or a sheet in front of it.
+It draws the page anew and leaves out the text selection. `capture <png>` writes
+what the window shows instead, the selection and any pixels WebKit left stale
+included. The window follows the page by some frames, so capture until two in a
+row are the same.
 `drawing` says whether the page keeps drawing while other windows cover it and
 whether they cover it now. A page that has stopped drawing leaves every
 transition at its first frame, so its snapshots fall behind the page.

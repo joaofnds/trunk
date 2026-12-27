@@ -26,6 +26,7 @@ export type DriveRequest =
 	| { readonly op: "ping" }
 	| { readonly op: "eval"; readonly js: string }
 	| { readonly op: "snapshot"; readonly path: string }
+	| { readonly op: "capture"; readonly path: string }
 	| { readonly op: "alert" }
 	| { readonly op: "press"; readonly button: string }
 	| { readonly op: "menu-bar"; readonly path: readonly string[] }
@@ -145,6 +146,27 @@ export class Instance {
 	): Promise<void> {
 		const from = await this.point("pointToDrag", target);
 		await this.mouse(dragging(from, { x: from.x + dx, y: from.y + dy }, held));
+	}
+
+	/** Holds the button down from the first point through each of the others,
+	 *  and lets it go once `onpoint` has seen the last. */
+	async dragThrough(
+		[from, ...points]: readonly [Point, ...Point[]],
+		onpoint: (point: Point) => Promise<void>,
+	): Promise<void> {
+		const button = "left";
+		await this.mouse([
+			{ act: "move", ...from },
+			{ act: "down", button, clicks: 1, ...from },
+		]);
+		for (const point of points) {
+			await this.mouse([{ act: "drag", button, ...point }]);
+			await onpoint(point);
+		}
+
+		await this.mouse([
+			{ act: "up", button, clicks: 1, ...(points.at(-1) ?? from) },
+		]);
 	}
 
 	async select(span: TextSpan, scope: Scope = {}): Promise<void> {
