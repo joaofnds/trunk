@@ -83,7 +83,7 @@ const installed = listFonts().catch((): readonly FontFamily[] => {
 	{@const current = pageFonts()[role]}
 	{#await installed then families}
 		<FindPalette
-			title="{name} font"
+			title="{name} Font"
 			label="Find a font"
 			placeholder={families.length > 0
 				? "Find a font…"

@@ -56,7 +56,7 @@ export class TabStripDriver {
 		this.newTab = page.getByRole("button", { name: "New tab", exact: true });
 		this.railPreview = page.getByTestId("group-rail-preview");
 		this.groupName = page.getByRole("textbox", { name: "Group name" });
-		this.groupEditor = page.getByRole("dialog", { name: "Edit group" });
+		this.groupEditor = page.getByRole("dialog", { name: "Edit Group" });
 		this.moveRight = page.getByRole("button", { name: "Move Right" });
 	}
 

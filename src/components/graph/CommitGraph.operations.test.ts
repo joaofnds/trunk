@@ -80,7 +80,7 @@ describe(CommitGraph, () => {
 			await host.chooseOnRow(MAIN_ROW, "Revert");
 
 			expect(editor.opened).toEqual([
-				{ message: "Revert default", title: "Revert commit message" },
+				{ message: "Revert default", title: "Revert Commit Message" },
 			]);
 		});
 
@@ -180,7 +180,7 @@ describe(CommitGraph, () => {
 			await host.chooseOnRow(FEATURE_ROW, "Merge feature into main");
 
 			expect(editor.opened).toEqual([
-				{ message: "Merge default", title: "Merge commit message" },
+				{ message: "Merge default", title: "Merge Commit Message" },
 			]);
 		});
 

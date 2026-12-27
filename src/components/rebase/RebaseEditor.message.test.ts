@@ -35,7 +35,7 @@ describe(RebaseEditor, () => {
 			await editor.chooseAction(0, "Reword");
 
 			expect(
-				await screen.findByRole("dialog", { name: "Reword commit message" }),
+				await screen.findByRole("dialog", { name: "Reword Commit Message" }),
 			).toBeVisible();
 		});
 
@@ -45,7 +45,7 @@ describe(RebaseEditor, () => {
 			await editor.editMessage(0);
 
 			const dialog = screen.getByRole("dialog", {
-				name: "Reword commit message",
+				name: "Reword Commit Message",
 			});
 			expect(dialog.tagName).toBe("DIALOG");
 			expect(dialog).toHaveAttribute("open");

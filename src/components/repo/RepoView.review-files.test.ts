@@ -67,7 +67,7 @@ describe(RepoView, () => {
 			await host.emit("file-history-find", null);
 
 			expect(
-				await screen.findByRole("dialog", { name: "File history" }),
+				await screen.findByRole("dialog", { name: "File History" }),
 			).toBeVisible();
 		});
 
@@ -79,7 +79,7 @@ describe(RepoView, () => {
 			await host.emit("file-history-find", null);
 			await tick();
 
-			expect(screen.queryByRole("dialog", { name: "File history" })).toBeNull();
+			expect(screen.queryByRole("dialog", { name: "File History" })).toBeNull();
 		});
 
 		it("answers the file history command with nothing while an update holds the window", async () => {
@@ -90,7 +90,7 @@ describe(RepoView, () => {
 			await host.emit("file-history-find", null);
 			await repliesShown();
 
-			expect(screen.queryByRole("dialog", { name: "File history" })).toBeNull();
+			expect(screen.queryByRole("dialog", { name: "File History" })).toBeNull();
 			expect(toasts.items).toEqual([]);
 		});
 
@@ -104,7 +104,7 @@ describe(RepoView, () => {
 			await host.emit("file-history-find", null);
 			await tick();
 
-			expect(screen.queryByRole("dialog", { name: "File history" })).toBeNull();
+			expect(screen.queryByRole("dialog", { name: "File History" })).toBeNull();
 		});
 
 		it("closes the file on Escape with no overlay up", async () => {

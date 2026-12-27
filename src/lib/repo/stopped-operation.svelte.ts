@@ -55,21 +55,26 @@ interface Continuation {
 	readonly command: "cherry_pick_continue" | "revert_continue";
 	readonly noun: string;
 	readonly done: string;
-	readonly editorTitle: string;
+	readonly title: string;
 }
+
+const MERGE_CONTINUATION = {
+	title: "Merge Commit Message",
+	done: "Merge completed",
+};
 
 const CONTINUATIONS: Record<"cherry_pick" | "revert", Continuation> = {
 	cherry_pick: {
 		command: "cherry_pick_continue",
 		noun: "cherry-pick",
 		done: "Cherry-pick completed",
-		editorTitle: "Cherry-pick commit message",
+		title: "Cherry-pick Commit Message",
 	},
 	revert: {
 		command: "revert_continue",
 		noun: "revert",
 		done: "Revert completed",
-		editorTitle: "Revert commit message",
+		title: "Revert Commit Message",
 	},
 };
 
@@ -104,11 +109,11 @@ export class StoppedOperation {
 
 	continueMerge(): Promise<void> {
 		return this.#run("continue", "Could not commit the merge", async () => {
-			const message = await this.#askMessage("Merge commit message");
+			const message = await this.#askMessage(MERGE_CONTINUATION.title);
 			if (message === null) return;
 
 			await safeInvoke("merge_continue", { path: this.repo, message });
-			showToast("Merge completed", "success");
+			showToast(MERGE_CONTINUATION.done, "success");
 		});
 	}
 
@@ -153,13 +158,13 @@ export class StoppedOperation {
 	/** Asks git to end it first, since a resolution that left nothing to commit
 	 *  ends with no message, and only one that changed something needs one. */
 	async #conclude(continuation: Continuation): Promise<void> {
-		const { command, noun, done, editorTitle } = continuation;
+		const { command, noun, done, title } = continuation;
 		let conclusion = await safeInvoke(command, {
 			path: this.repo,
 			message: null,
 		});
 		if (conclusion.kind === "needs_message") {
-			const message = await this.#askMessage(editorTitle);
+			const message = await this.#askMessage(title);
 			if (message === null) return;
 
 			conclusion = await safeInvoke(command, { path: this.repo, message });

@@ -600,7 +600,7 @@ const SECTIONS = [
 			>Dialog</h2
 		>
 		<div data-catalog-labels class="w-dialog-max">
-			<Dialog variant="anchored" title="Reword commit message">
+			<Dialog variant="anchored" title="Reword Commit Message">
 				<span data-catalog-text class="text-body">feat: add login</span>
 				<span data-catalog-text class="text-body text-text-muted"
 					>Checks the token before the session opens.</span

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { repositoryFiles } from "../scripts/repository-files.js";
 import {
-	sentenceCasedActions,
+	sentenceCasedLabels,
 	titleCasedTooltips,
 } from "./__tests__/helpers/markup-guards/action-wording.js";
 import {
@@ -22,11 +22,11 @@ const written = sources.filter((file) => !file.endsWith(".css"));
 
 describe("wording", () => {
 	it.each(written)(
-		"%s sets every button and menu entry in title case (docs/design-system.md, Wording)",
+		"%s sets every button, menu entry and dialog title in title case (docs/design-system.md, Wording)",
 		(file) => {
 			const source = sourceOf(file);
 
-			expect(sentenceCasedActions(file, { source })).toEqual([]);
+			expect(sentenceCasedLabels(file, { source })).toEqual([]);
 		},
 	);
 

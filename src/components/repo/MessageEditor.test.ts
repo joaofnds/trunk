@@ -15,12 +15,12 @@ describe(MessageEditor, () => {
 	});
 
 	it("opens as a modal named for the message it edits", async () => {
-		await editor.open("x", "Revert commit message");
+		await editor.open("x", "Revert Commit Message");
 
 		expect(
-			screen.getByRole("dialog", { name: "Revert commit message" }),
+			screen.getByRole("dialog", { name: "Revert Commit Message" }),
 		).toHaveAttribute("open");
-		expect(screen.getByText("Revert commit message")).toBeVisible();
+		expect(screen.getByText("Revert Commit Message")).toBeVisible();
 	});
 
 	it("starts on the message as git wrote it, ready to type", async () => {

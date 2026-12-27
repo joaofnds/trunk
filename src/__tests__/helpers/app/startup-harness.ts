@@ -101,7 +101,7 @@ export class StartupHarness {
 	async pickRecent(name: string): Promise<void> {
 		await fireEvent.keyDown(window, { key: "r", ctrlKey: true });
 		const picker = await screen.findByRole("dialog", {
-			name: "Open a recent repository",
+			name: "Open a Recent Repository",
 		});
 		await fireEvent.click(await within(picker).findByText(name));
 	}

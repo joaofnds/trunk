@@ -237,8 +237,8 @@ function reorderable(node: HTMLElement) {
 							<RebaseMessageDialog
 								id={messageId}
 								title={commit.action === "squash"
-									? "Edit squash message"
-									: "Reword commit message"}
+									? "Edit Squash Message"
+									: "Reword Commit Message"}
 								{message}
 							/>
 						</div>

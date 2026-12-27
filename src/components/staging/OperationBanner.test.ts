@@ -138,7 +138,7 @@ describe(OperationBanner, () => {
 			abort: "cherry_pick_abort",
 			continue: "cherry_pick_continue",
 			message: "Side change\n",
-			editor: "Cherry-pick commit message",
+			editor: "Cherry-pick Commit Message",
 			completed: "Cherry-pick completed",
 			aborted: "Cherry-pick aborted",
 			skipped:
@@ -149,7 +149,7 @@ describe(OperationBanner, () => {
 			abort: "revert_abort",
 			continue: "revert_continue",
 			message: 'Revert "x"\n\nThis reverts commit abc.',
-			editor: "Revert commit message",
+			editor: "Revert Commit Message",
 			completed: "Revert completed",
 			aborted: "Revert aborted",
 			skipped: "Nothing was left to commit, so the revert skipped that commit.",

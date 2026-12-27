@@ -18,5 +18,5 @@ export function showGroup(group: TabGroup, editing: string | null = null) {
 }
 
 export function groupEditor(): HTMLElement | null {
-	return screen.queryByRole("dialog", { name: "Edit group" });
+	return screen.queryByRole("dialog", { name: "Edit Group" });
 }

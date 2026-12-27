@@ -184,7 +184,7 @@ describe(BranchSidebar, () => {
 					]),
 				);
 				expect(editor.opened).toEqual([
-					{ title: "Merge commit message", message: "Merge default" },
+					{ title: "Merge Commit Message", message: "Merge default" },
 				]);
 				expect(host.sent("merge_branch_begin")).toEqual([
 					{ path: "/test/repo", branch: "refs/heads/feature" },
@@ -208,7 +208,7 @@ describe(BranchSidebar, () => {
 
 				await waitFor(() =>
 					expect(editor.opened).toEqual([
-						{ title: "Merge commit message", message: "Merge default" },
+						{ title: "Merge Commit Message", message: "Merge default" },
 					]),
 				);
 				await repliesShown();

@@ -35,7 +35,7 @@ describe(FileFinder, () => {
 		showFileFinder();
 
 		expect(
-			screen.getByRole("dialog", { name: "Comment on a file" }),
+			screen.getByRole("dialog", { name: "Comment on a File" }),
 		).toHaveAttribute("open");
 	});
 
@@ -43,7 +43,7 @@ describe(FileFinder, () => {
 		showFileFinder({ purpose: "history" });
 
 		expect(
-			screen.getByRole("dialog", { name: "File history" }),
+			screen.getByRole("dialog", { name: "File History" }),
 		).toContainElement(
 			screen.getByRole("combobox", {
 				name: "Find a tracked file to see its history",

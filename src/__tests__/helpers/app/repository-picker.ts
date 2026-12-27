@@ -1,12 +1,12 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 
 export function recentPicker() {
-	return screen.queryByRole("dialog", { name: "Open a recent repository" });
+	return screen.queryByRole("dialog", { name: "Open a Recent Repository" });
 }
 
 export async function openRecentPicker() {
 	await fireEvent.keyDown(window, { key: "r", ctrlKey: true });
-	return screen.findByRole("dialog", { name: "Open a recent repository" });
+	return screen.findByRole("dialog", { name: "Open a Recent Repository" });
 }
 
 export async function dismissRecentPicker() {

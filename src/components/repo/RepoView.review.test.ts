@@ -423,7 +423,7 @@ describe(RepoView, () => {
 			await repliesShown();
 
 			expect(
-				screen.queryByRole("dialog", { name: "Comment on a file" }),
+				screen.queryByRole("dialog", { name: "Comment on a File" }),
 			).toBeNull();
 			expect(toasts.items).toEqual([]);
 		});

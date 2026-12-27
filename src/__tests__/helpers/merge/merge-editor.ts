@@ -79,7 +79,7 @@ export function selectionIn(field: HTMLTextAreaElement) {
 }
 
 export function baseReader() {
-	return within(screen.getByRole("dialog", { name: "Merge base · full file" }));
+	return within(screen.getByRole("dialog", { name: "Merge Base · Full File" }));
 }
 
 export function conflictChoices(): HTMLElement | null {

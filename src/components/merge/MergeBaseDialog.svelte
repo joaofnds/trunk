@@ -31,8 +31,8 @@ const rows = $derived(
 <Dialog
 	size="md"
 	title={content?.scope === "file"
-		? "Merge base · full file"
-		: `Merge base · conflict ${base.conflict}`}
+		? "Merge Base · Full File"
+		: `Merge Base · Conflict ${base.conflict}`}
 	oncancel={onclose}
 >
 	<div class="flex flex-col min-w-0 gap-2">

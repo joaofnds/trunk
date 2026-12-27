@@ -19,7 +19,7 @@ export async function mergeBranch({
 
 		if (result.kind === "ready") {
 			const msg = await openMessageEditor({
-				title: "Merge commit message",
+				title: "Merge Commit Message",
 				message: result.message,
 			});
 			// Returning without continuing leaves the merge in progress on purpose, since

@@ -35,7 +35,7 @@ describe(StagingPanel, () => {
 			await press("Commit Merge");
 
 			expect(editor.opened).toEqual([
-				{ message: "Merge branch 'feature'", title: "Merge commit message" },
+				{ message: "Merge branch 'feature'", title: "Merge Commit Message" },
 			]);
 		});
 

@@ -77,7 +77,7 @@ function handleKeydown(e: KeyboardEvent) {
 }
 </script>
 
-<Dialog variant="palette" title="Open a recent repository" oncancel={onclose}>
+<Dialog variant="palette" title="Open a Recent Repository" oncancel={onclose}>
 	<div class="flex items-center gap-1 pl-2">
 		{#if shown.kind !== "all"}
 			<Button

@@ -25,12 +25,12 @@ const WORDS: Record<
 	{ title: string; label: string; placeholder: string }
 > = {
 	comment: {
-		title: "Comment on a file",
+		title: "Comment on a File",
 		label: "Find a tracked file to comment on",
 		placeholder: "Comment on a file…",
 	},
 	history: {
-		title: "File history",
+		title: "File History",
 		label: "Find a tracked file to see its history",
 		placeholder: "Find a file's history…",
 	},

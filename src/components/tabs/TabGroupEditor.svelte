@@ -67,7 +67,7 @@ function closeOnEnter(event: KeyboardEvent) {
 <Popover
 	variant="panel"
 	role="dialog"
-	aria-label="Edit group"
+	aria-label="Edit Group"
 	{@attach dismissible(onclose)}
 >
 	<TextField

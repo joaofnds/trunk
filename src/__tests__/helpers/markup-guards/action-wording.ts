@@ -1,7 +1,12 @@
 import type { AST } from "svelte/compiler";
 import { OPAQUE } from "./class-strings.js";
-import { descendants, isNode, type Node } from "./markup-tree.js";
-import { WordedSource, type Wording, wordingOf } from "./wordings.js";
+import { descendants, elementsIn, isNode, type Node } from "./markup-tree.js";
+import {
+	WordedSource,
+	type Wording,
+	wordingOf,
+	wordingsIn,
+} from "./wordings.js";
 
 /** The words title case leaves small between the first and the last. */
 const SMALL = new Set(
@@ -18,11 +23,15 @@ const HANDED_OVER = new Set([
 	"submitLabel",
 ]);
 
-/** What stands beside a menu entry's `text` and beside a button's `label`. */
+/** What stands beside a menu entry's `text`, a button's `label` and a dialog's
+ *  `title`. */
 const ACTED_ON = new Map([
 	["text", ["action", "checked", "groups"]],
 	["label", ["onclick", "run", "runs", "variant"]],
+	["title", ["confirmLabel", "done", "message", "okLabel", "placeholder"]],
 ]);
+
+const OPENS_A_DIALOG = /(?:Dialog|Palette)$/;
 
 const TOOLTIPS = new Set(["tooltip", "data-tooltip"]);
 
@@ -32,9 +41,9 @@ const NAMES = new Set(["Current", "Git", "Incoming", "Output", "Trunk"]);
 
 const COMPARISONS = new Set(["===", "!==", "<", ">", "<=", ">="]);
 
-/** Every button and menu entry whose words are not in title case. A word the
- *  code works out, such as the name of a branch, is taken as it comes. */
-export function sentenceCasedActions(
+/** Every button, menu entry and dialog title whose words are not in title case.
+ *  A word the code works out, such as the name of a branch, is taken as it comes. */
+export function sentenceCasedLabels(
 	path: string,
 	{ source }: { readonly source: string },
 ): string[] {
@@ -42,6 +51,7 @@ export function sentenceCasedActions(
 	const reading = new Reading(file.ast);
 	const said = [
 		...drawnByButtons(file.ast),
+		...titlesOfDialogs(file.ast),
 		...handedOver(file.ast),
 		...actedOn(file.ast),
 	].flatMap((words) => reading.wordsIn(words));
@@ -88,6 +98,20 @@ function drawnByButtons(ast: AST.Root): unknown[] {
 		.map(({ fragment }) => fragment);
 }
 
+function titlesOfDialogs(ast: AST.Root): unknown[] {
+	return elementsIn(ast.fragment).flatMap(({ name, attributes }) => {
+		const given = new Map(
+			attributes
+				.filter((attribute) => attribute.type === "Attribute")
+				.map((attribute) => [attribute.name, attribute.value]),
+		);
+		if (OPENS_A_DIALOG.test(name)) return [given.get("title")];
+
+		const [role] = wordingsIn(given.get("role"));
+		return role?.text === "dialog" ? [given.get("aria-label")] : [];
+	});
+}
+
 function handedOver(ast: AST.Root): unknown[] {
 	const attributes = descendants(ast.fragment, "Attribute").filter(({ name }) =>
 		HANDED_OVER.has(String(name)),
@@ -100,16 +124,17 @@ function handedOver(ast: AST.Root): unknown[] {
 }
 
 function actedOn(ast: AST.Root): unknown[] {
-	return descendants(ast, "ObjectExpression").flatMap((object) => {
-		const properties = propertiesOf(object);
-		const keys = properties.map(keyOf);
+	return descendants(ast, "ObjectExpression")
+		.flatMap((object) => labelsAmong(propertiesOf(object)))
+		.map(({ value }) => value);
+}
 
-		return properties
-			.filter((property) =>
-				ACTED_ON.get(keyOf(property))?.some((key) => keys.includes(key)),
-			)
-			.map(({ value }) => value);
-	});
+function labelsAmong(properties: readonly Node[]): Node[] {
+	const keys = properties.map(keyOf);
+
+	return properties.filter((property) =>
+		ACTED_ON.get(keyOf(property))?.some((key) => keys.includes(key)),
+	);
 }
 
 /** The words a tree says, followed into the constants and snippets of its own
@@ -189,7 +214,7 @@ function propertiesOf({ properties }: Node): Node[] {
 
 function saidBy(object: Node): unknown[] {
 	const properties = propertiesOf(object);
-	const labels = properties.filter((property) => ACTED_ON.has(keyOf(property)));
+	const labels = labelsAmong(properties);
 
 	return (labels.length > 0 ? labels : properties).map(({ value }) => value);
 }

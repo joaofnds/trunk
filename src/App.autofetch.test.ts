@@ -79,7 +79,7 @@ describe(App, () => {
 			await app.pickRecent("repo");
 			await waitFor(() =>
 				expect(
-					screen.queryByRole("dialog", { name: "Open a recent repository" }),
+					screen.queryByRole("dialog", { name: "Open a Recent Repository" }),
 				).toBeNull(),
 			);
 

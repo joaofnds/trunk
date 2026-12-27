@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { sentenceCasedActions, titleCasedTooltips } from "./action-wording.js";
+import { sentenceCasedLabels, titleCasedTooltips } from "./action-wording.js";
 
-describe(sentenceCasedActions, () => {
+describe(sentenceCasedLabels, () => {
 	it.each([
 		["<Button>Add note</Button>", ['"Add note" at line 1']],
 		[
@@ -24,7 +24,7 @@ describe(sentenceCasedActions, () => {
 		],
 		["<Button>{#if open}Show less{/if}</Button>", ['"Show less" at line 1']],
 	])("finds the button in %s", (source, offences) => {
-		expect(sentenceCasedActions("A.svelte", { source })).toEqual(offences);
+		expect(sentenceCasedLabels("A.svelte", { source })).toEqual(offences);
 	});
 
 	it.each([
@@ -38,7 +38,7 @@ describe(sentenceCasedActions, () => {
 		],
 		['<ComposerFrame submitLabel="Add note" />', ['"Add note" at line 1']],
 	])("finds the words %s hands to a button", (source, offences) => {
-		expect(sentenceCasedActions("A.svelte", { source })).toEqual(offences);
+		expect(sentenceCasedLabels("A.svelte", { source })).toEqual(offences);
 	});
 
 	it.each([
@@ -70,9 +70,45 @@ describe(sentenceCasedActions, () => {
 	])(
 		"finds the menu entry or button a script makes in %s",
 		(source, offences) => {
-			expect(sentenceCasedActions("a.ts", { source })).toEqual(offences);
+			expect(sentenceCasedLabels("a.ts", { source })).toEqual(offences);
 		},
 	);
+
+	it.each([
+		['<Dialog title="Merge base" />', ['"Merge base" at line 1']],
+		['<FindPalette title="{name} font" />', ['"font" at line 1']],
+		[
+			'<RebaseMessageDialog title={squash ? "Edit it all" : "Reword"} />',
+			['"Edit it all" at line 1'],
+		],
+		[
+			'<Popover role="dialog" aria-label="Edit group" />',
+			['"Edit group" at line 1'],
+		],
+	])("finds the title of the dialog in %s", (source, offences) => {
+		expect(sentenceCasedLabels("A.svelte", { source })).toEqual(offences);
+	});
+
+	it.each([
+		[
+			'ask("Sure?", { title: "Delete reply", okLabel: "Delete" });',
+			['"Delete reply" at line 1'],
+		],
+		[
+			'open({ title: "Merge message", message });',
+			['"Merge message" at line 1'],
+		],
+		[
+			'const words = { title: "File history", placeholder: "Find a file" };',
+			['"File history" at line 1'],
+		],
+		[
+			'const end = { title: "Merge message", done: "Merge completed" };',
+			['"Merge message" at line 1'],
+		],
+	])("finds the title of a dialog a script opens in %s", (source, offences) => {
+		expect(sentenceCasedLabels("a.ts", { source })).toEqual(offences);
+	});
 
 	it.each([
 		"<Button>Add Note</Button>",
@@ -83,8 +119,11 @@ describe(sentenceCasedActions, () => {
 		'<Button>{mode === "lower" ? "Raise" : "Lower"}</Button>',
 		"<LinkButton>Show more</LinkButton>",
 		'<TextField label="Branch name" />',
+		'<Dialog title="Send {review.id}?" />',
+		'<EmptyState title="No changes to show" />',
+		'<script>const words = { title: "File History", label: "Find a file", placeholder: "Find…" };</script>\n<FindPalette title={words.title} label={words.label} />',
 	])("leaves %s", (source) => {
-		expect(sentenceCasedActions("A.svelte", { source })).toEqual([]);
+		expect(sentenceCasedLabels("A.svelte", { source })).toEqual([]);
 	});
 
 	it.each([
@@ -93,8 +132,9 @@ describe(sentenceCasedActions, () => {
 		'const e = { text: "Pull (Rebase)", action: pull };',
 		'const note = { text: "This folder is empty", kind: "notice" };',
 		'const field = { key: "name", label: "Branch name" };',
+		'const pane = { title: "File history", nothing: "No commit." };',
 	])("leaves %s", (source) => {
-		expect(sentenceCasedActions("a.ts", { source })).toEqual([]);
+		expect(sentenceCasedLabels("a.ts", { source })).toEqual([]);
 	});
 });
 

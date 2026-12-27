@@ -8,7 +8,7 @@ export class ShownMessageEditor {
 
 	async open(
 		message: string,
-		title = "Merge commit message",
+		title = "Merge Commit Message",
 	): Promise<{ readonly answer: Promise<string | null> }> {
 		const answer = this.#view.component.open({ title, message });
 		await tick();

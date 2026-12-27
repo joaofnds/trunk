@@ -27,7 +27,7 @@ describe(RecentReposPicker, () => {
 		await ShownPicker.show();
 
 		expect(
-			screen.getByRole("dialog", { name: "Open a recent repository" }),
+			screen.getByRole("dialog", { name: "Open a Recent Repository" }),
 		).toHaveAttribute("open");
 	});
 

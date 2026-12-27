@@ -271,10 +271,10 @@ is given `tabindex={-1}`, and the entry's menu offers what it does.
 
 The app says one thing one way, so each kind of text has one form.
 
-- A `Button` with words and a menu entry are in title case. Only an article, a
-  conjunction or a short preposition stays small between the first word and the
-  last, as in "Compare with Selected Commit". The name of a branch, a remote or
-  a file inside a label keeps its own case.
+- A `Button` with words, a menu entry and a dialog's title are in title case. Only
+  an article, a conjunction or a short preposition stays small between the first
+  word and the last, as in "Compare with Selected Commit". The name of a branch, a
+  remote or a file inside a label keeps its own case.
 - A label that asks for more before it acts ends in "…", the one character.
 - A link, a tooltip, a field's label, a switch and a heading in a pane are
   sentences, so only their first word and names take a capital.
@@ -285,10 +285,11 @@ The app says one thing one way, so each kind of text has one form.
 - A control that does the failed work again says "Retry" and nothing more,
   because the text beside it names what failed.
 
-`src/wording.test.ts` holds every button, menu entry, tooltip and failure to these,
-and what the backend says to "Could not". A button that draws words another file
-passes in takes them through a prop named `submitLabel`, `confirmLabel`,
-`backLabel` or `okLabel`, which is how the guard finds them.
+`src/wording.test.ts` holds every button, menu entry, dialog title, tooltip and
+failure to these, and what the backend says to "Could not". A button that draws
+words another file passes in takes them through a prop named `submitLabel`,
+`confirmLabel`, `backLabel` or `okLabel`, and a component that takes a dialog's
+title ends in `Dialog` or `Palette`, which is how the guard finds them.
 
 ### Asking first
 

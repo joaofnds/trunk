@@ -94,7 +94,7 @@ export async function revertCommit(
 		if (begun.kind === "stopped") return;
 
 		const message = await openMessageEditor({
-			title: "Revert commit message",
+			title: "Revert Commit Message",
 			message: begun.message ?? "",
 		});
 		if (message == null) return;

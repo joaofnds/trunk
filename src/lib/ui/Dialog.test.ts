@@ -54,7 +54,7 @@ describe(Dialog, () => {
 
 	it("bounds a medium dialog between the wide pair", () => {
 		render(Dialog, {
-			props: { title: "Merge commit message", size: "md", children: body },
+			props: { title: "Merge Commit Message", size: "md", children: body },
 		});
 
 		expect(screen.getByRole("dialog")).toHaveClass(
