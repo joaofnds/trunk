@@ -32,7 +32,7 @@ import { UnreadReplies } from "../../lib/review/unread-replies.svelte.js";
 import { RememberedScroll } from "../../lib/scroll/remembered-scroll.svelte.js";
 import { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
 import { showToast } from "../../lib/toast.svelte.js";
-import Keycap from "../../lib/ui/Keycap.svelte";
+import Keycaps from "../../lib/ui/Keycaps.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import PanelThread from "./PanelThread.svelte";
 import ReviewBranchSection from "./ReviewBranchSection.svelte";
@@ -318,9 +318,7 @@ async function copyShown() {
 			class="shadow-hairline-top flex items-center gap-1 h-bar px-4 shrink-0 overflow-hidden whitespace-nowrap text-small text-text-subtle"
 		>
 			{#each REVIEW_KEY_LEGEND as { keys, meaning } (meaning)}
-				{#each keys as key (key)}
-					<Keycap>{key}</Keycap>
-				{/each}
+				<Keycaps {keys} />
 				<span class="mr-2">{meaning}</span>
 			{/each}
 		</p>

@@ -1,6 +1,6 @@
 <script lang="ts">
 import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
-import Keycap from "../../lib/ui/Keycap.svelte";
+import Keycaps from "../../lib/ui/Keycaps.svelte";
 
 interface Props {
 	ready: boolean;
@@ -12,12 +12,12 @@ interface Props {
 const { ready, running, oncancel, onstart }: Props = $props();
 
 const SHORTCUTS = [
-	["P", "Pick"],
-	["S", "Squash"],
-	["R", "Reword"],
-	["D", "Drop"],
-	["Shift+↑", "Move Up"],
-	["Shift+↓", "Move Down"],
+	[["P"], "Pick"],
+	[["S"], "Squash"],
+	[["R"], "Reword"],
+	[["D"], "Drop"],
+	[["⇧", "↑"], "Move Up"],
+	[["⇧", "↓"], "Move Down"],
 ] as const;
 </script>
 
@@ -28,9 +28,9 @@ const SHORTCUTS = [
 		class="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-text-muted"
 		aria-label="Keyboard shortcuts"
 	>
-		{#each SHORTCUTS as [key, action] (key)}
+		{#each SHORTCUTS as [keys, action] (action)}
 			<li class="inline-flex items-center gap-1 whitespace-nowrap">
-				<Keycap>{key}</Keycap>{action}
+				<Keycaps {keys} />{action}
 			</li>
 		{/each}
 	</ul>

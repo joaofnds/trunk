@@ -17,6 +17,7 @@ import {
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
+import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { RebaseBase } from "../../lib/rebase/rebase-preview.svelte.js";
 import RebaseEditor from "./RebaseEditor.svelte";
@@ -43,6 +44,17 @@ describe(RebaseEditor, () => {
 		expect(screen.getByText("ccc333c")).toBeInTheDocument();
 		expect(screen.getByText("bbb222b")).toBeInTheDocument();
 		expect(screen.getByText("aaa111a")).toBeInTheDocument();
+	});
+
+	it("names the keys that edit the plan, one cap to a key", () => {
+		runOnPlatform("MacIntel");
+
+		new OpenRebaseEditor(host);
+
+		const legend = screen.getByRole("list", { name: "Keyboard shortcuts" });
+		const moveUp = within(legend).getByText(/Move Up/);
+		expect(within(moveUp).getByText("⇧")).toBeVisible();
+		expect(within(moveUp).getByText("↑")).toBeVisible();
 	});
 
 	it.each([

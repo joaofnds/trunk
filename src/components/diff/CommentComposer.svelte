@@ -25,7 +25,7 @@ import {
 	saveDraft,
 } from "../../lib/review/review-comment-actions.js";
 import type { ReviewComposerSession } from "../../lib/review/review-composer.svelte.js";
-import Keycap from "../../lib/ui/Keycap.svelte";
+import Keycaps from "../../lib/ui/Keycaps.svelte";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import ComposerFrame from "../review/ComposerFrame.svelte";
 
@@ -190,7 +190,7 @@ registerUpdateBlocker(() =>
 </script>
 
 {#snippet extendHint()}
-	<Keycap>⇧</Keycap>
+	<Keycaps keys={["⇧"]} />
 	click a line number to extend ·{" "}
 {/snippet}
 

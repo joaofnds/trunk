@@ -12,7 +12,7 @@ import type {
 	CommentDraft,
 } from "../../lib/review/comment-draft.js";
 import Button from "../../lib/ui/Button.svelte";
-import Keycap from "../../lib/ui/Keycap.svelte";
+import Keycaps from "../../lib/ui/Keycaps.svelte";
 
 interface Props {
 	draft: CommentDraft;
@@ -64,9 +64,7 @@ function unavailable(action: CommentAction): boolean {
 		class:in-footer={inFooter}
 		>{#if hint}
 			{@render hint()}
-		{/if}{#each shortcutKeys("↵") as key (key)}
-			<Keycap>{key}</Keycap>
-		{/each}
+		{/if}<Keycaps keys={shortcutKeys("↵")} />
 		to {submitText.toLowerCase()}</span
 	>
 	<span class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">

@@ -1,5 +1,5 @@
 <script lang="ts">
-import Keycap from "../../lib/ui/Keycap.svelte";
+import Keycaps from "../../lib/ui/Keycaps.svelte";
 
 const {
 	keys,
@@ -15,9 +15,7 @@ const {
 >
 	{#each keys as [pressed, meaning] (pressed.join(""))}
 		<span class="inline-flex items-center gap-1 whitespace-nowrap">
-			{#each pressed as key (key)}
-				<Keycap>{key}</Keycap>
-			{/each}
+			<Keycaps keys={pressed} />
 			{meaning}
 		</span>
 	{/each}

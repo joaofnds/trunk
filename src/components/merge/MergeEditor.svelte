@@ -14,7 +14,7 @@ import { MergeResolution } from "../../lib/merge/merge-resolution.svelte.js";
 import { MergeRows } from "../../lib/merge/merge-rows.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import Button from "../../lib/ui/Button.svelte";
-import Keycap from "../../lib/ui/Keycap.svelte";
+import Keycaps from "../../lib/ui/Keycaps.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
@@ -161,14 +161,13 @@ function openPathMenu(event: MouseEvent) {
 	>
 		{#if resolution.conflicts.length > 0}
 			<span class="flex items-center gap-1"
-				><Keycap>[</Keycap><Keycap>]</Keycap
-				><span>previous / next conflict</span></span
+				><Keycaps keys={["[", "]"]} />
+				<span>previous / next conflict</span></span
 			>
 		{/if}
 		<span class="flex items-center gap-1"
-			>{#each shortcutKeys("↵") as key (key)}
-				<Keycap>{key}</Keycap>
-			{/each}<span>save and mark resolved</span></span
+			><Keycaps keys={shortcutKeys("↵")} />
+			<span>save and mark resolved</span></span
 		>
 	</footer>
 {/snippet}

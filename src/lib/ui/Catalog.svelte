@@ -84,7 +84,7 @@ import Disclosure from "./Disclosure.svelte";
 import FoldChevron from "./FoldChevron.svelte";
 import GutterGrip from "./GutterGrip.svelte";
 import HitArea from "./HitArea.svelte";
-import Keycap from "./Keycap.svelte";
+import Keycaps from "./Keycaps.svelte";
 import LinkButton from "./LinkButton.svelte";
 import ListOption from "./ListOption.svelte";
 import PaletteField from "./PaletteField.svelte";
@@ -542,12 +542,11 @@ const SECTIONS = [
 
 	<section class="flex flex-col gap-3">
 		<h2 data-catalog-text class="text-title font-semibold text-text-strong"
-			>Keycap</h2
+			>Keycaps</h2
 		>
-		<div class="flex items-center gap-1">
-			<Keycap><span data-catalog-text>J</span></Keycap>
-			<Keycap><span data-catalog-text>⌘</span></Keycap>
-			<Keycap><span data-catalog-text>↵</span></Keycap>
+		<div data-catalog-labels class="flex items-center gap-1">
+			<Keycaps keys={["J"]} />
+			<Keycaps keys={["⌘", "↵"]} />
 		</div>
 	</section>
 
