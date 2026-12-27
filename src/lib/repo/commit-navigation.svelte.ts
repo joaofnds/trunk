@@ -31,6 +31,7 @@ interface CommitNavigationView {
 	readonly graph: () => CommitGraphView | null;
 	readonly onselect: () => void;
 	readonly oncompare: () => void;
+	readonly onopencompared: () => void;
 	readonly onjump: () => void;
 }
 
@@ -201,6 +202,7 @@ export class CommitNavigation implements GraphSelection {
 
 	openComparedFile(path: FileKey) {
 		this.#intent += 1;
+		this.view.onopencompared();
 
 		return this.view.comparison.diff.open(path);
 	}

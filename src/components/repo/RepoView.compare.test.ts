@@ -260,7 +260,7 @@ describe(RepoView, () => {
 				rendered.release({ rows: [], changedLines: [], whitespaceOnly: false });
 			});
 
-			describe("when a comparison covers the current file after leaving review", () => {
+			describe("when a comparison's file opens over the current file after leaving review", () => {
 				beforeEach(async () => {
 					const markdown = { ...fileDiff("comparison"), path: "guide.md" };
 					host.seedResponse("list_tracked_files", [
@@ -284,8 +284,7 @@ describe(RepoView, () => {
 				it("closes the visible comparison file on the first Escape", async () => {
 					await fireEvent.keyDown(window, { key: "Escape" });
 
-					expect(screen.queryByText("comparison file content")).toBeNull();
-					expect(screen.getByText("current file content")).toBeVisible();
+					expect(screen.queryByTestId("diff-toolbar")).toBeNull();
 				});
 
 				it("renders the comparison revisions", async () => {

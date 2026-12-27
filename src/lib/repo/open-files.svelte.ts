@@ -133,7 +133,7 @@ export class OpenFiles {
 
 	closeAll(): void {
 		this.#closeDiffsOverCurrent();
-		this.#working.current.close();
+		this.#leaveCurrent();
 	}
 
 	/** A rewrite replaces the commits and the index the open files were read
@@ -168,6 +168,12 @@ export class OpenFiles {
 		this.comparison.diff.close();
 	}
 
+	/** A file shown as it is now belongs to no selection, so left open under
+	 *  another file it would come back once that one is closed. */
+	#leaveCurrent(): void {
+		this.#working.current.close();
+	}
+
 	#diffWorkingTree(): DiffWorkingTree {
 		const { navigation, staging } = this;
 		const working = this.#working;
@@ -191,7 +197,7 @@ export class OpenFiles {
 			loadDetailPanel: this.view.loadDetailPanel,
 			onland: () => this.#working.staging.close(),
 			onopenfile: (path) => {
-				this.#working.current.close();
+				this.#leaveCurrent();
 				if (this.commit.diff.path !== path) this.view.review.session.showDiff();
 			},
 		});
@@ -210,6 +216,7 @@ export class OpenFiles {
 				else openDetailPane();
 			},
 			oncompare: openDetailPane,
+			onopencompared: () => this.#leaveCurrent(),
 			onjump: this.view.onjump,
 		});
 	}
@@ -223,6 +230,7 @@ export class OpenFiles {
 			treeView: this.view.treeView,
 			filtered: this.view.filtered,
 			onopen: () => {
+				this.#leaveCurrent();
 				this.navigation.cancelPress();
 				this.view.review.session.showDiff();
 			},

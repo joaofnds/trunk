@@ -62,8 +62,7 @@ function ofWorkingTree({ path, kind }: StagingFile): OpenDiff {
 }
 
 export class OpenDiffs implements PanelDiff {
-	/** A comparison covers the file it was opened over, and a file of the working
-	 *  tree covers the current file under it. */
+	/** A comparison covers the file of the commit it was opened from. */
 	readonly #inFront = $derived.by(() => this.#front());
 	readonly shown = $derived(this.#inFront?.shown ?? null);
 	readonly name = $derived(
