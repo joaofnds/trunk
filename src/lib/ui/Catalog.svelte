@@ -97,6 +97,7 @@ import Splitter from "./Splitter.svelte";
 import StatusDot from "./StatusDot.svelte";
 import StatusLine from "./StatusLine.svelte";
 import StatusPill from "./StatusPill.svelte";
+import Swatches from "./Swatches.svelte";
 import Switch from "./Switch.svelte";
 import Tab from "./Tab.svelte";
 import TabStrip from "./TabStrip.svelte";
@@ -104,6 +105,10 @@ import TextArea from "./TextArea.svelte";
 import TextField from "./TextField.svelte";
 import ToastCard from "./ToastCard.svelte";
 
+const SWATCHES = [
+	{ value: "purple", name: "Purple", color: "var(--lane-3)" },
+	{ value: "green", name: "Green", color: "var(--lane-4)" },
+];
 const SECTIONS = [
 	{ id: "sharing", name: "Sharing", icon: GitBranch },
 	{ id: "mac", name: "This Mac", icon: Laptop },
@@ -355,21 +360,17 @@ const SECTIONS = [
 				{/each}
 				<div role="listbox" aria-label="Branches" class="flex flex-col">
 					{#each BRANCHES as branch, i (branch)}
-						<Row variant="item" role="option" selected={i === 1} tabindex={-1}
+						<Row variant="item" role="option" selected={i === 1}
 							><span data-catalog-text>{branch}</span></Row
 						>
 					{/each}
 				</div>
 				<div role="tree" aria-label="Files" class="flex flex-col">
-					<Row variant="parent" role="treeitem" tabindex={-1}
+					<Row variant="parent" role="treeitem"
 						><span data-catalog-text>src</span></Row
 					>
 					{#each FILES as file (file)}
-						<Row
-							variant="item"
-							role="treeitem"
-							indent={treeIndent(1)}
-							tabindex={-1}
+						<Row variant="item" role="treeitem" indent={treeIndent(1)}
 							><span data-catalog-text>{file}</span></Row
 						>
 					{/each}
@@ -507,12 +508,12 @@ const SECTIONS = [
 			<Radio checked aria-label="Active review" />
 			<Radio checked={false} aria-label="Make active" />
 			<Radio variant="mark" checked />
-			<span class="flex" style:--lane="var(--lane-3)">
-				<Radio variant="swatch" checked aria-label="Purple" />
-			</span>
-			<span class="flex" style:--lane="var(--lane-4)">
-				<Radio variant="swatch" checked={false} aria-label="Green" />
-			</span>
+			<Swatches
+				label="Color"
+				choices={SWATCHES}
+				value="purple"
+				onselect={() => {}}
+			/>
 		</div>
 	</section>
 

@@ -32,6 +32,15 @@ describe(Row, () => {
 		);
 	});
 
+	it.each(["option", "treeitem"] as const)(
+		"leaves the tab order to its list as a %s",
+		(role) => {
+			render(Row, { props: { role, children: name } });
+
+			expect(screen.getByRole(role)).toHaveAttribute("tabindex", "-1");
+		},
+	);
+
 	it("claims no selection outside a list or a tree", () => {
 		render(Row, { props: { "aria-label": "topic", children: name } });
 

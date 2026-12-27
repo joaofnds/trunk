@@ -34,6 +34,7 @@ const {
 	layout = "row",
 	highlight = "selection",
 	type = "button",
+	tabindex,
 	children,
 	...rest
 }: Props = $props();
@@ -52,12 +53,15 @@ const HIGHLIGHTS: Record<ListOptionHighlight, string> = {
 	hover: "aria-selected:bg-hover",
 };
 
+const STOPS = { option: -1, menuitem: 0 };
+
 const MENU_ITEM = "hover:bg-hover hover:text-text-strong";
 </script>
 
 {#if role === "option"}
 	<button
 		{type}
+		tabindex={tabindex ?? STOPS[role]}
 		role="option"
 		aria-selected={selected}
 		class={[BASE, LAYOUTS[layout], HIGHLIGHTS[highlight]]}
@@ -68,6 +72,7 @@ const MENU_ITEM = "hover:bg-hover hover:text-text-strong";
 {:else}
 	<button
 		{type}
+		tabindex={tabindex ?? STOPS[role]}
 		role="menuitem"
 		class={[BASE, LAYOUTS[layout], MENU_ITEM]}
 		{...rest}

@@ -63,8 +63,8 @@ export class CatalogHarness {
 		return catalog.evaluate(textOutside, MASKED_TEXT);
 	}
 
-	/** Option-Tab walks the stops, since WebKit's plain Tab skips buttons unless
-	 *  the system's keyboard navigation is on. */
+	/** Plain Tab, which WebKit walks past a button that names no `tabindex`
+	 *  unless the system's keyboard navigation is on. */
 	async misdrawnFocus(test: CaptureTest): Promise<string[]> {
 		const catalog = await this.loaded(test.signal);
 		const rings = await catalog.evaluate((catalog) =>
@@ -87,10 +87,26 @@ export class CatalogHarness {
 		];
 	}
 
+	/** The color the keyboard stands on after `key`, and whether it is ringed. */
+	async swatchAfter(
+		key: "ArrowLeft" | "ArrowRight",
+		test: CaptureTest,
+	): Promise<{ name: string | null; ringed: boolean }> {
+		const catalog = await this.loaded(test.signal);
+		await catalog.getByRole("radio", { checked: true }).focus();
+
+		await this.page.keyboard.press(key);
+
+		return this.page.locator(":focus").evaluate((swatch) => ({
+			name: swatch.getAttribute("aria-label"),
+			ringed: swatch.matches(":focus-visible"),
+		}));
+	}
+
 	private async tabsBackRound(walk: JSHandle<FocusWalk>): Promise<boolean> {
 		for (let stop = 0; stop < MAX_TAB_STOPS; stop += TAB_STOPS_PER_CHECK) {
 			for (let press = 0; press < TAB_STOPS_PER_CHECK; press++) {
-				await this.page.keyboard.press("Alt+Tab");
+				await this.page.keyboard.press("Tab");
 			}
 			if (await walk.evaluate((walk) => walk.cameBackRound)) return true;
 		}

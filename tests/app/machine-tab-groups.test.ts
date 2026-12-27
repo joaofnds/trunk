@@ -75,7 +75,7 @@ describe("a machine's tab group", () => {
 			machines: remembered,
 		});
 		await fireEvent.contextMenu(chipOf("delta"));
-		await fireEvent.click(screen.getByRole("button", { name: "Green" }));
+		await fireEvent.click(screen.getByRole("radio", { name: "Green" }));
 		await closeGroup(app, "delta");
 		await openContextMenu(
 			closedChipOf("delta"),

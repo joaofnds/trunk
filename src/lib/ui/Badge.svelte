@@ -16,6 +16,7 @@ interface LabelBadge {
 	readonly tone?: Tone;
 	readonly tooltip?: string;
 	readonly type?: never;
+	readonly tabindex?: never;
 	readonly children: Snippet;
 }
 
@@ -23,6 +24,7 @@ const {
 	variant = "button",
 	tone = "plain",
 	type = "button",
+	tabindex = 0,
 	tooltip,
 	children,
 	...rest
@@ -48,6 +50,7 @@ const BUTTON =
 {:else}
 	<button
 		{type}
+		{tabindex}
 		data-tooltip={tooltip}
 		class={[FRAME, TONES[tone], BUTTON]}
 		{...rest}

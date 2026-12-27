@@ -62,10 +62,10 @@ describe(Tab, () => {
 		);
 	});
 
-	it("leaves a strip tab's place in the Tab order to its caller", () => {
+	it("is a Tab stop in a strip", () => {
 		render(Tab, { props: STRIP });
 
-		expect(screen.getByRole("tab")).not.toHaveAttribute("tabindex");
+		expect(screen.getByRole("tab")).toHaveAttribute("tabindex", "0");
 	});
 
 	describe("framed", () => {

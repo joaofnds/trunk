@@ -16,14 +16,14 @@ test("walks from the update button through its panel and back with the keys", (c
 		await update.button.focus();
 
 		const forward = [
-			await update.focusAfter("Alt+Tab"),
-			await update.focusAfter("Alt+Tab"),
-			await update.focusAfter("Alt+Tab"),
+			await update.focusAfter("Tab"),
+			await update.focusAfter("Tab"),
+			await update.focusAfter("Tab"),
 		];
 		const back = [
-			await update.focusAfter("Alt+Shift+Tab"),
-			await update.focusAfter("Alt+Shift+Tab"),
-			await update.focusAfter("Alt+Shift+Tab"),
+			await update.focusAfter("Shift+Tab"),
+			await update.focusAfter("Shift+Tab"),
+			await update.focusAfter("Shift+Tab"),
 		];
 
 		expect({ forward, back }).toEqual({
@@ -38,7 +38,7 @@ test("closes the update panel once the keys walk past its last control", (contex
 		await update.button.focus();
 		await update.panel.getByRole("button", { name: "Close" }).focus();
 
-		await update.focusAfter("Alt+Tab");
+		await update.focusAfter("Tab");
 
 		expect(await update.panel.isVisible()).toBe(false);
 	}));

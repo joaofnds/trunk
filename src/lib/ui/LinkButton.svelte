@@ -24,6 +24,7 @@ const {
 	tooltip,
 	disabled = false,
 	type = "button",
+	tabindex = 0,
 	onclick,
 	children,
 	...rest
@@ -52,6 +53,7 @@ const SHAPES = { truncate: "block w-full truncate" };
 
 <button
 	{type}
+	{tabindex}
 	class={[
 		BASE,
 		disabled ? GREYED : [LIVE, TONES[tone]],

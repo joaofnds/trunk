@@ -7,7 +7,7 @@ interface ButtonRadio
 		"class" | "style" | "aria-pressed" | "title"
 	> {
 	readonly tooltip?: string;
-	readonly variant?: "button" | "swatch";
+	readonly variant?: "button";
 	readonly checked: boolean;
 }
 
@@ -16,6 +16,7 @@ interface MarkRadio {
 	readonly tooltip?: never;
 	readonly checked: boolean;
 	readonly type?: never;
+	readonly tabindex?: never;
 }
 
 const {
@@ -23,13 +24,12 @@ const {
 	checked,
 	tooltip,
 	type = "button",
+	tabindex = 0,
 	...rest
 }: ButtonRadio | MarkRadio = $props();
 
 const FRAME =
 	"radio inline-flex shrink-0 items-center justify-center rounded-full";
-
-const SWATCH = "radio-swatch";
 
 const BUTTON =
 	"cursor-pointer " +
@@ -51,7 +51,8 @@ const BUTTON =
 {:else}
 	<button
 		{type}
-		class={[FRAME, variant === "swatch" ? SWATCH : null, BUTTON]}
+		{tabindex}
+		class={[FRAME, BUTTON]}
 		aria-pressed={checked}
 		data-checked={checked ? "" : undefined}
 		data-tooltip={tooltip}
@@ -72,23 +73,7 @@ const BUTTON =
 button.radio:not([data-checked]):hover {
 	border-color: var(--color-text);
 }
-.radio-swatch {
-	width: calc(5 * var(--u));
-	height: calc(5 * var(--u));
-	border: 0;
-	background: var(--lane);
-}
-.radio-swatch[data-checked] {
-	box-shadow:
-		0 0 0 2px var(--color-surface-raised),
-		0 0 0 3px var(--color-text-strong);
-}
-.radio-swatch:not([data-checked]):hover {
-	box-shadow:
-		0 0 0 2px var(--color-surface-raised),
-		0 0 0 3px var(--color-text-subtle);
-}
-.radio:not(.radio-swatch)[data-checked]::after {
+.radio[data-checked]::after {
 	content: "";
 	width: calc(3 * var(--u) / 2);
 	height: calc(3 * var(--u) / 2);

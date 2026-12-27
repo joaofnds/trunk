@@ -27,7 +27,7 @@ const {
 	selected,
 	tooltip,
 	type = "button",
-	tabindex,
+	tabindex = 0,
 	children,
 	trailing,
 	...rest
@@ -48,11 +48,6 @@ const VARIANTS: Record<TabVariant, string> = {
 
 const TRAILING =
 	"trailing col-start-1 row-start-1 justify-self-end self-center flex mr-1";
-
-const TAB_ORDER: Record<TabVariant, number | undefined> = {
-	strip: undefined,
-	framed: 0,
-};
 </script>
 
 <button
@@ -60,7 +55,7 @@ const TAB_ORDER: Record<TabVariant, number | undefined> = {
 	role="tab"
 	aria-selected={selected}
 	class={VARIANTS[variant]}
-	tabindex={tabindex ?? TAB_ORDER[variant]}
+	{tabindex}
 	data-tooltip={tooltip}
 	{...rest}
 >

@@ -49,7 +49,7 @@ describe("the tab strip after a relaunch", () => {
 		await fireEvent.input(screen.getByRole("textbox", { name: "Group name" }), {
 			target: { value: "web" },
 		});
-		await fireEvent.click(screen.getByRole("button", { name: "Green" }));
+		await fireEvent.click(screen.getByRole("radio", { name: "Green" }));
 
 		await relaunch(app);
 

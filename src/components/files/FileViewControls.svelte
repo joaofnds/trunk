@@ -32,7 +32,6 @@ const bulkLabel = $derived(
 			icon
 			size="sm"
 			variant="ghost"
-			tabindex={0}
 			aria-label={bulkLabel}
 			tooltip={bulkLabel}
 			disabled={expansion === "empty"}
@@ -50,7 +49,6 @@ const bulkLabel = $derived(
 		icon
 		size="sm"
 		variant="ghost"
-		tabindex={0}
 		role="switch"
 		aria-checked={treeMode}
 		aria-label="Tree view"

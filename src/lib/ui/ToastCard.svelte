@@ -12,6 +12,7 @@ interface Props extends Omit<HTMLButtonAttributes, "class" | "style"> {
 const {
 	tone = "neutral",
 	type = "button",
+	tabindex = 0,
 	children,
 	...rest
 }: Props = $props();
@@ -26,6 +27,6 @@ const TONES: Record<ToastTone, string> = {
 };
 </script>
 
-<button {type} class={[BASE, TONES[tone]]} {...rest}>
+<button {type} {tabindex} class={[BASE, TONES[tone]]} {...rest}>
 	{@render children?.()}
 </button>

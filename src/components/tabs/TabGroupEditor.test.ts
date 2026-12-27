@@ -31,8 +31,8 @@ describe(TabGroupEditor, () => {
 	it("offers the eight lane colors by name", () => {
 		showGroupEditor();
 
-		const colors = screen.getByRole("group", { name: "Color" });
-		const names = Array.from(colors.querySelectorAll("button")).map((swatch) =>
+		const colors = screen.getByRole("radiogroup", { name: "Color" });
+		const names = Array.from(colors.querySelectorAll("input")).map((swatch) =>
 			swatch.getAttribute("aria-label"),
 		);
 
@@ -51,16 +51,13 @@ describe(TabGroupEditor, () => {
 	it("marks the group's own color as chosen", () => {
 		showGroupEditor();
 
-		expect(screen.getByRole("button", { name: "Purple" })).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
+		expect(screen.getByRole("radio", { name: "Purple" })).toBeChecked();
 	});
 
 	it("recolors the group from a swatch", async () => {
 		const { edits } = showGroupEditor();
 
-		await fireEvent.click(screen.getByRole("button", { name: "Green" }));
+		await fireEvent.click(screen.getByRole("radio", { name: "Green" }));
 
 		expect(edits.colors).toEqual([4]);
 	});
@@ -69,8 +66,8 @@ describe(TabGroupEditor, () => {
 		showGroupEditor();
 
 		const lane = screen
-			.getByRole("button", { name: "Cyan" })
-			.parentElement?.style.getPropertyValue("--lane");
+			.getByRole("radio", { name: "Cyan" })
+			.style.getPropertyValue("--lane");
 
 		expect(lane).toBe("var(--lane-5)");
 	});
@@ -127,7 +124,7 @@ describe(TabGroupEditor, () => {
 	it("stays open on a press inside it", async () => {
 		const { edits } = showGroupEditor();
 
-		await fireEvent.pointerDown(screen.getByRole("button", { name: "Blue" }));
+		await fireEvent.pointerDown(screen.getByRole("radio", { name: "Blue" }));
 
 		expect(edits.closed).toBe(0);
 	});

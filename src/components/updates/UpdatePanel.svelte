@@ -156,6 +156,7 @@ $effect(() => {
 		{#if !frozen || recovery}
 			<div class="flex items-center justify-between gap-3">
 				<a
+					tabindex="0"
 					class="text-accent underline"
 					href={recovery ? RELEASES : releaseUrl(status?.version ?? null)}
 					>{(manual && !status?.version) || recovery

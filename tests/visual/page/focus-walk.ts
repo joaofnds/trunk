@@ -43,6 +43,7 @@ export class FocusWalk {
 				(element) =>
 					element.tabIndex >= 0 &&
 					!element.matches(":disabled") &&
+					!isBesideTheChosen(element) &&
 					element.closest("[inert]") === null &&
 					element.checkVisibility() &&
 					!this.reached.has(element),
@@ -126,6 +127,18 @@ export class FocusWalk {
 		probe.remove();
 		return color;
 	}
+}
+
+/** Tab stops at a set of radios once, at the chosen one. */
+function isBesideTheChosen(element: Element): boolean {
+	return (
+		element instanceof HTMLInputElement &&
+		element.type === "radio" &&
+		!element.checked &&
+		document.querySelector(
+			`input[type=radio][name="${CSS.escape(element.name)}"]:checked`,
+		) !== null
+	);
 }
 
 function markOf(style: CSSStyleDeclaration): string {

@@ -67,6 +67,7 @@ function ask(event: Event & { currentTarget: HTMLInputElement }) {
 	<input
 		type="checkbox"
 		role="switch"
+		tabindex={0}
 		class="peer sr-only outline-hidden"
 		aria-label={label}
 		aria-busy={busy}

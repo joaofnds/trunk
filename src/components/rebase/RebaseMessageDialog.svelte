@@ -25,10 +25,9 @@ function selectAll(field: HTMLInputElement) {
 }
 </script>
 
-<Dialog variant="anchored" {id} tabindex={-1} {title}>
+<Dialog variant="anchored" {id} {title}>
 	<TextField
 		prose
-		tabindex={0}
 		aria-label="Summary"
 		placeholder="Summary (required)"
 		bind:value={message.summary}
@@ -37,7 +36,6 @@ function selectAll(field: HTMLInputElement) {
 	<TextArea
 		aria-label="Description"
 		placeholder="Description (optional)"
-		tabindex={0}
 		rows={4}
 		bind:value={message.body}
 	/>

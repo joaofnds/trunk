@@ -131,10 +131,7 @@ const copies = $derived(
 		<div class="title flex items-center gap-2 min-w-0">
 			{#if review}
 				<ReviewName {repoPath} {review} />
-				<Badge
-					tooltip="Copy review ID"
-					tabindex={0}
-					onclick={() => copyText(review.id)}
+				<Badge tooltip="Copy review ID" onclick={() => copyText(review.id)}
 					>{review.id}</Badge
 				>
 				<StatePill review={review.state} />

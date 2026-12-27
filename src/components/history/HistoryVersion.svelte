@@ -51,7 +51,6 @@ async function showMenu(event: MouseEvent) {
 <Row
 	variant="entry"
 	role="option"
-	tabindex={-1}
 	reveal="always"
 	{selected}
 	tooltip={hover}

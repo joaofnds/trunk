@@ -142,6 +142,7 @@ const mark = $derived.by(() => {
 				mono
 				truncate
 				tone="muted"
+				tabindex={-1}
 				tooltip="Copy SHA"
 				onclick={(e) => {
 					e.stopPropagation();

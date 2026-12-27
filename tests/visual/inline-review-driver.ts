@@ -91,6 +91,10 @@ export async function sendReplies(
 	}
 }
 
+/** Each card stops Tab at every control it draws, and each line between two
+ *  cards at its line numbers. */
+const MAX_STOPS_BETWEEN_CARDS = 40;
+
 class InlineReviewDriver {
 	constructor(
 		private readonly page: Page,
@@ -146,7 +150,7 @@ class InlineReviewDriver {
 		const hovered = this.rangeCard(from);
 		await hovered.focus(options);
 		const card = this.rangeCard(to);
-		for (let step = 0; step < 12; step++) {
+		for (let step = 0; step < MAX_STOPS_BETWEEN_CARDS; step++) {
 			await this.page.keyboard.press("Tab");
 			const focused = await card.evaluate(
 				(element) =>

@@ -22,6 +22,7 @@ interface LabelChip {
 	readonly tone?: ChipTone;
 	readonly truncate?: boolean;
 	readonly type?: never;
+	readonly tabindex?: never;
 	readonly children: Snippet;
 }
 
@@ -31,6 +32,7 @@ const {
 	truncate = false,
 	tooltip,
 	type = "button",
+	tabindex = 0,
 	children,
 	...rest
 }: ButtonChip | LabelChip = $props();
@@ -78,6 +80,7 @@ const HOVERS: Record<ChipTone, string> = {
 {:else}
 	<button
 		{type}
+		{tabindex}
 		class={[
 			FRAME,
 			BUTTON,

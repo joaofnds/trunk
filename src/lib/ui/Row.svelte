@@ -50,10 +50,13 @@ const {
 	hover = true,
 	tooltip,
 	type = "button",
-	tabindex = 0,
+	tabindex,
 	children,
 	...rest
 }: Props = $props();
+
+/** A list is one Tab stop and holds the focus for its entries. */
+const stop = $derived(tabindex ?? (role ? -1 : 0));
 
 const CONTAINER = "row group shrink-0";
 
@@ -215,7 +218,7 @@ const REVEALS: Record<RowReveal, string> = {
 		<button
 			{type}
 			role="option"
-			{tabindex}
+			tabindex={stop}
 			aria-selected={selected}
 			class={[PRIMARY, detail && STACKED, POINTERS[variant]]}
 			data-tooltip={tooltip}
@@ -227,7 +230,7 @@ const REVEALS: Record<RowReveal, string> = {
 		<button
 			{type}
 			role="treeitem"
-			{tabindex}
+			tabindex={stop}
 			aria-selected={selected}
 			class={[PRIMARY, detail && STACKED, POINTERS[variant]]}
 			data-tooltip={tooltip}
@@ -238,7 +241,7 @@ const REVEALS: Record<RowReveal, string> = {
 	{:else}
 		<button
 			{type}
-			{tabindex}
+			tabindex={stop}
 			class={[PRIMARY, detail && STACKED, POINTERS[variant]]}
 			data-tooltip={tooltip}
 			{...rest}

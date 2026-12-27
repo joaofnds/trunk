@@ -1,16 +1,21 @@
 <script lang="ts" module>
 import { type LaneColor, laneColor } from "../../lib/lane-color.js";
 
-const SWATCHES: readonly { color: LaneColor; name: string }[] = [
-	{ color: 0, name: "Blue" },
-	{ color: 1, name: "Orange" },
-	{ color: 2, name: "Pink" },
-	{ color: 3, name: "Purple" },
-	{ color: 4, name: "Green" },
-	{ color: 5, name: "Cyan" },
-	{ color: 6, name: "Teal" },
-	{ color: 7, name: "Grey" },
+const COLORS: readonly { value: LaneColor; name: string }[] = [
+	{ value: 0, name: "Blue" },
+	{ value: 1, name: "Orange" },
+	{ value: 2, name: "Pink" },
+	{ value: 3, name: "Purple" },
+	{ value: 4, name: "Green" },
+	{ value: 5, name: "Cyan" },
+	{ value: 6, name: "Teal" },
+	{ value: 7, name: "Grey" },
 ];
+
+const SWATCHES = COLORS.map((swatch) => ({
+	...swatch,
+	color: laneColor(swatch.value),
+}));
 </script>
 
 <script lang="ts">
@@ -19,7 +24,7 @@ import type { TabGroup } from "../../lib/tabs/tab-strip.js";
 import Button from "../../lib/ui/Button.svelte";
 import { dismissible } from "../../lib/ui/dismissible.js";
 import Popover from "../../lib/ui/Popover.svelte";
-import Radio from "../../lib/ui/Radio.svelte";
+import Swatches from "../../lib/ui/Swatches.svelte";
 import TextField from "../../lib/ui/TextField.svelte";
 
 interface Props {
@@ -74,31 +79,17 @@ function closeOnEnter(event: KeyboardEvent) {
 		oninput={(event) => onrename(event.currentTarget.value)}
 		onkeydown={closeOnEnter}
 	/>
-	<fieldset class="flex gap-2" aria-label="Color">
-		{#each SWATCHES as swatch (swatch.color)}
-			<span class="flex" style:--lane={laneColor(swatch.color)}>
-				<Radio
-					variant="swatch"
-					checked={group.color === swatch.color}
-					aria-label={swatch.name}
-					onclick={() => onrecolor(swatch.color)}
-				/>
-			</span>
-		{/each}
-	</fieldset>
+	<Swatches
+		label="Color"
+		choices={SWATCHES}
+		value={group.color}
+		onselect={onrecolor}
+	/>
 	<div class="flex gap-2">
-		<Button
-			size="sm"
-			tabindex={0}
-			disabled={!canMove(-1)}
-			onclick={() => onmove(-1)}
+		<Button size="sm" disabled={!canMove(-1)} onclick={() => onmove(-1)}
 			>Move Left</Button
 		>
-		<Button
-			size="sm"
-			tabindex={0}
-			disabled={!canMove(1)}
-			onclick={() => onmove(1)}
+		<Button size="sm" disabled={!canMove(1)} onclick={() => onmove(1)}
 			>Move Right</Button
 		>
 	</div>

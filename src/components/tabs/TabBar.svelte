@@ -342,7 +342,6 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 		icon
 		variant="ghost"
 		aria-label="New tab"
-		tabindex={0}
 		tooltip="New tab"
 		onclick={() => tabs.add()}
 	>

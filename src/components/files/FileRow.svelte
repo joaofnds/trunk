@@ -55,7 +55,6 @@ function openMenu(e: MouseEvent) {
 	{selected}
 	tone={isLoading ? "muted" : "plain"}
 	indent={treeIndent(depth)}
-	tabindex={-1}
 	aria-level={role === "treeitem" ? depth + 1 : undefined}
 	aria-description={role === "treeitem" ? file.path : undefined}
 	onclick={() => onclick()}

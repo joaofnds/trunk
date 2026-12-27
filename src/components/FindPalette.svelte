@@ -239,7 +239,6 @@ function handleScroll(e: Event & { currentTarget: HTMLDivElement }) {
 			{@const index = shown.start + offset}
 			<ListOption
 				id={optionId(index)}
-				tabindex={-1}
 				selected={index === selectedIndex}
 				aria-label={rowLabel(entry)}
 				aria-posinset={index + 1}

@@ -68,7 +68,6 @@ function openMenu(e: MouseEvent) {
 	{selected}
 	tone={isLoading ? "muted" : "plain"}
 	indent={treeIndent(depth)}
-	tabindex={-1}
 	aria-expanded={expanded}
 	aria-level={depth + 1}
 	onclick={toggle}

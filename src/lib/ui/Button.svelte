@@ -48,6 +48,7 @@ const {
 	disabled = false,
 	busy = false,
 	type = "button",
+	tabindex = 0,
 	onclick,
 	children,
 	...rest
@@ -133,6 +134,7 @@ const cursor = $derived.by(() => {
 
 <button
 	{type}
+	{tabindex}
 	class={[
 		BASE,
 		compactHeader

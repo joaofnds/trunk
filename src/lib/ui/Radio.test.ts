@@ -43,30 +43,6 @@ describe(Radio, () => {
 		);
 	});
 
-	describe("as a swatch", () => {
-		it("is a button that reports whether its color is the chosen one", () => {
-			render(Radio, {
-				props: { variant: "swatch", checked: true, "aria-label": "Blue" },
-			});
-
-			expect(screen.getByRole("button", { name: "Blue" })).toHaveAttribute(
-				"aria-pressed",
-				"true",
-			);
-		});
-
-		it("draws a focus ring", () => {
-			render(Radio, {
-				props: { variant: "swatch", checked: false, "aria-label": "Blue" },
-			});
-
-			expect(screen.getByRole("button")).toHaveClass(
-				"focus-visible:outline-2",
-				"focus-visible:outline-accent",
-			);
-		});
-	});
-
 	describe("as a mark", () => {
 		it("draws the chosen dot without being a control", () => {
 			const { container } = render(Radio, {

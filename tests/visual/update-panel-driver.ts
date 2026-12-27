@@ -33,9 +33,7 @@ class UpdatePanel {
 		this.panel = app.page.getByRole("region", { name: "Trunk updates" });
 	}
 
-	/** WebKit's plain Tab passes over buttons and links, and Option-Tab stops at
-	 *  both. */
-	async focusAfter(key: "Alt+Tab" | "Alt+Shift+Tab"): Promise<string> {
+	async focusAfter(key: "Tab" | "Shift+Tab"): Promise<string> {
 		await this.app.page.keyboard.press(key);
 		return this.app.page.evaluate(() => {
 			const focused = document.activeElement;

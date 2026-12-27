@@ -62,7 +62,6 @@ const landing = $derived(
 			{#if activeReview}
 				<Badge
 					tooltip="Copy review ID"
-					tabindex={0}
 					onclick={() => void copyText(activeReview.id)}
 					>{activeReview.id}</Badge
 				>

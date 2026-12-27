@@ -32,6 +32,7 @@ const {
 	tooltip,
 	disabled = false,
 	type = "button",
+	tabindex = 0,
 	onclick,
 	children,
 	...rest
@@ -68,6 +69,7 @@ const SIZES: Record<RowActionSize, string> = {
 -->
 <button
 	{type}
+	{tabindex}
 	class={[
 		BASE,
 		disabled ? GREYED : ["cursor-pointer", TONES[tone]],

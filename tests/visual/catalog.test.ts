@@ -30,4 +30,10 @@ describe("design catalog", () => {
 
 		expect(misdrawn).toEqual([]);
 	});
+
+	test("goes round a set of colors with the arrow keys, keeping its ring", async (context) => {
+		const swatch = await harness.swatchAfter("ArrowLeft", context);
+
+		expect(swatch).toEqual({ name: "Green", ringed: true });
+	});
 });

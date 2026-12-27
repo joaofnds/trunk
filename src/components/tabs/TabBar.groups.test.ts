@@ -98,7 +98,7 @@ describe(TabBar, () => {
 			it("recolors the group", async () => {
 				const strip = await showGroup(work, "work");
 
-				await press("Green");
+				await fireEvent.click(screen.getByRole("radio", { name: "Green" }));
 
 				expect(strip.arranged.map(({ groups }) => groups)).toEqual([
 					[{ ...work, color: 4 }],

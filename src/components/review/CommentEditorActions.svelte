@@ -44,7 +44,6 @@ const inFooter = $derived(variant === "footer");
 const shared = $derived({
 	size: "sm",
 	wrap: inFooter,
-	tabindex: inFooter ? 0 : undefined,
 } as const);
 
 function unavailable(action: CommentAction): boolean {

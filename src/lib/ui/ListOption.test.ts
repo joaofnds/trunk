@@ -17,6 +17,15 @@ describe(ListOption, () => {
 		},
 	);
 
+	it.each([
+		{ role: "option", stop: "-1", place: "leaves the Tab order to its list" },
+		{ role: "menuitem", stop: "0", place: "is a Tab stop" },
+	] as const)("$place as a $role", ({ role, stop }) => {
+		render(ListOption, { props: { role, children: label } });
+
+		expect(screen.getByRole(role)).toHaveAttribute("tabindex", stop);
+	});
+
 	it.each([true, false])(
 		"tells assistive tech whether it is selected: %s",
 		(selected) => {
