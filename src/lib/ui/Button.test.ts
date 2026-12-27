@@ -25,11 +25,27 @@ describe(Button, () => {
 		expect(screen.getByRole("button")).toHaveAttribute("type", "submit");
 	});
 
-	it("fills under the pointer as a ghost, which has no fill at rest", () => {
-		render(Button, { props: { variant: "ghost", children: label } });
+	it.each([
+		["primary", "hover:bg-accent-strong", "active:bg-accent-pressed"],
+		["secondary", "hover:bg-hover", "active:bg-selected-segment"],
+		["ghost", "hover:bg-hover", "active:bg-selected-segment"],
+		["accent", "hover:bg-accent-bg-hover", "active:bg-accent-bg-pressed"],
+		["danger", "hover:bg-danger-bg-hover", "active:bg-danger-bg-pressed"],
+		["success", "hover:bg-success-bg-hover", "active:bg-success-bg-pressed"],
+		["warning", "hover:bg-warning-bg-hover", "active:bg-warning-bg-pressed"],
+		[
+			"incoming",
+			"hover:bg-merge-incoming-bg-hover",
+			"active:bg-merge-incoming-bg-pressed",
+		],
+	] as const)(
+		"steps the %s variant's fill under the pointer and again while it is pressed",
+		(variant, hovered, pressed) => {
+			render(Button, { props: { variant, children: label } });
 
-		expect(screen.getByRole("button")).toHaveClass("hover:bg-hover");
-	});
+			expect(screen.getByRole("button")).toHaveClass(hovered, pressed);
+		},
+	);
 
 	it("fades its colors over the fast duration, and not under reduced motion", () => {
 		render(Button, { props: { children: label } });
@@ -217,6 +233,14 @@ describe(Button, () => {
 			expect(button).toHaveAttribute("aria-busy", "true");
 			expect(button).toHaveAttribute("aria-disabled", "true");
 			expect(button).toHaveFocus();
+		});
+
+		it("holds its fill still under the pointer", () => {
+			render(Button, { props: { busy: true, children: label } });
+
+			expect(screen.getByRole("button").className).not.toMatch(
+				/(hover|active):bg-/,
+			);
 		});
 
 		it("ignores a press", async () => {

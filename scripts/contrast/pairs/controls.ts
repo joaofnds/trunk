@@ -5,9 +5,39 @@ import { GROUP, PAGE, RAISED, SURFACE } from "./surfaces.js";
 const strip = Stylesheet.read("src/lib/ui/TabStrip.svelte");
 const MODE = strip.rule('[role="tablist"]').valueOf("--color-selected-segment");
 
+const TINTED = {
+	accent: { ink: "--color-accent", fill: "--color-accent-bg" },
+	danger: { ink: "--color-danger", fill: "--color-danger-bg" },
+	success: { ink: "--color-success", fill: "--color-success-bg" },
+	warning: { ink: "--color-warning", fill: "--color-warning-bg" },
+	incoming: {
+		ink: "--color-merge-incoming",
+		fill: "--color-merge-incoming-bg",
+	},
+};
+
 const BUTTONS: Section = {
 	title: "Buttons",
 	checks: [
+		...Object.entries(TINTED).flatMap(([variant, { ink, fill }]) =>
+			[SURFACE, RAISED].flatMap((surface) => [
+				aaa(`${variant} label on ${surface}`, { ink, on: [surface, fill] }),
+				aa(`${variant} label under the pointer on ${surface}`, {
+					ink,
+					on: [surface, `${fill}-hover`],
+				}),
+				aa(`${variant} label while pressed on ${surface}`, {
+					ink,
+					on: [surface, `${fill}-pressed`],
+				}),
+			]),
+		),
+		...["", "-strong", "-pressed"].map((state) =>
+			aaa(`primary label on --color-accent${state}`, {
+				ink: "--color-on-accent",
+				on: [`--color-accent${state}`],
+			}),
+		),
 		aaa("danger label", {
 			ink: "--color-danger",
 			on: [SURFACE, "--color-danger-bg"],

@@ -72,6 +72,7 @@
 	--accent: oklch(0.76 0.15 245);
 	--accent-hi: oklch(0.84 0.15 245);
 	--accent-lo: oklch(0.5 0.11 245);
+	--accent-down: oklch(0.69 0.14 245);
 	--accent-fg: oklch(0.14 0.03 245);
 
 	--ok: oklch(0.74 0.12 150);
@@ -187,8 +188,15 @@
 
 	--color-accent: var(--accent);
 	--color-accent-strong: var(--accent-hi);
+	--color-accent-pressed: var(--accent-down);
 	--color-accent-alt: var(--lane-3);
 	--color-accent-bg: color-mix(in oklch, var(--accent) 9%, transparent);
+	--color-accent-bg-hover: color-mix(in oklch, var(--accent) 15%, transparent);
+	--color-accent-bg-pressed: color-mix(
+		in oklch,
+		var(--accent) 22%,
+		transparent
+	);
 	--color-accent-border: color-mix(in oklch, var(--accent) 30%, transparent);
 	--color-on-accent: var(--accent-fg);
 	/* An accent fill a light mark sits on, a switch's track while it is on, since
@@ -249,6 +257,16 @@
 	--color-merge-incoming-bg: color-mix(
 		in oklch,
 		var(--color-merge-incoming) 9%,
+		transparent
+	);
+	--color-merge-incoming-bg-hover: color-mix(
+		in oklch,
+		var(--color-merge-incoming) 15%,
+		transparent
+	);
+	--color-merge-incoming-bg-pressed: color-mix(
+		in oklch,
+		var(--color-merge-incoming) 22%,
 		transparent
 	);
 	--color-merge-incoming-border: color-mix(
@@ -325,11 +343,15 @@
 	   own tints) clears AAA. These fills only ever sit behind light or same-hue
 	   text, so a darker wash strictly helps contrast. */
 	--color-success-bg: color-mix(in oklch, var(--ok) 9%, transparent);
+	--color-success-bg-hover: color-mix(in oklch, var(--ok) 15%, transparent);
+	--color-success-bg-pressed: color-mix(in oklch, var(--ok) 22%, transparent);
 	--color-success-border: color-mix(in oklch, var(--ok) 30%, transparent);
 	--color-danger: var(--err);
 	/* Faint fill behind red danger-button/alert text; kept low so the red-on-red
 	   pair (err text over its own tint) clears AAA on panels. */
 	--color-danger-bg: color-mix(in oklch, var(--err) 9%, transparent);
+	--color-danger-bg-hover: color-mix(in oklch, var(--err) 15%, transparent);
+	--color-danger-bg-pressed: color-mix(in oklch, var(--err) 22%, transparent);
 	--color-danger-border: color-mix(in oklch, var(--err) 30%, transparent);
 	--color-danger-bg-subtle: color-mix(in oklch, var(--err) 8%, transparent);
 	/* Toasts float over arbitrary content, so the danger tint is composited onto the
@@ -342,6 +364,8 @@
 	);
 	--color-warning: var(--warn);
 	--color-warning-bg: color-mix(in oklch, var(--warn) 15%, transparent);
+	--color-warning-bg-hover: color-mix(in oklch, var(--warn) 22%, transparent);
+	--color-warning-bg-pressed: color-mix(in oklch, var(--warn) 29%, transparent);
 	--color-warning-border: color-mix(in oklch, var(--warn) 30%, transparent);
 	--color-info: var(--info);
 	--color-muted-bg: color-mix(in oklch, var(--fg-3) 10%, transparent);

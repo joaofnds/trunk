@@ -205,7 +205,10 @@ describe("markup classes", () => {
 	);
 
 	const ACCENT_AT_REST: Record<string, readonly string[]> = {
-		"lib/ui/Button.svelte": ["<button> hover:bg-accent-strong"],
+		"lib/ui/Button.svelte": [
+			"<button> hover:bg-accent-strong",
+			"<button> hover:bg-accent-bg-hover",
+		],
 		"lib/ui/Chip.svelte": ["<button> hover:bg-chip-accent-bg-hover"],
 	};
 

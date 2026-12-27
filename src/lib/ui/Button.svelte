@@ -58,7 +58,7 @@ setLucideProps({ size: CONTROL_GLYPH });
 
 const BASE =
 	"relative inline-flex shrink-0 select-none items-center justify-center " +
-	"transition-colors motion-reduce:transition-none " +
+	"transition-colors active:transition-none motion-reduce:transition-none " +
 	"focus-visible:outline-2 focus-visible:outline-accent";
 
 const FRAMES = {
@@ -74,16 +74,27 @@ const PRESSED = {
 };
 
 const VARIANTS: Record<ButtonVariant, string> = {
-	primary: "border-accent bg-accent text-on-accent hover:bg-accent-strong",
-	secondary: "border-border bg-transparent text-text hover:bg-hover",
-	ghost:
-		"border-transparent bg-transparent text-text-muted hover:bg-hover hover:text-text active:bg-selected-segment",
+	primary: "border-transparent bg-accent text-on-accent",
+	secondary: "border-border bg-transparent text-text",
+	ghost: "border-transparent bg-transparent text-text-muted",
 	accent: "border-accent-border bg-accent-bg text-accent",
 	danger: "border-danger-border bg-danger-bg text-danger",
 	success: "border-success-border bg-success-bg text-success",
 	warning: "border-warning-border bg-warning-bg text-warning",
 	incoming:
 		"border-merge-incoming-border bg-merge-incoming-bg text-merge-incoming",
+};
+
+const REACTIONS: Record<ButtonVariant, string> = {
+	primary: "hover:bg-accent-strong active:bg-accent-pressed",
+	secondary: "hover:bg-hover active:bg-selected-segment",
+	ghost: "hover:bg-hover hover:text-text active:bg-selected-segment",
+	accent: "hover:bg-accent-bg-hover active:bg-accent-bg-pressed",
+	danger: "hover:bg-danger-bg-hover active:bg-danger-bg-pressed",
+	success: "hover:bg-success-bg-hover active:bg-success-bg-pressed",
+	warning: "hover:bg-warning-bg-hover active:bg-warning-bg-pressed",
+	incoming:
+		"hover:bg-merge-incoming-bg-hover active:bg-merge-incoming-bg-pressed",
 };
 
 const GREYED = {
@@ -121,7 +132,13 @@ const explained = $derived(disabledReason !== undefined);
 const off = $derived(disabled || explained);
 const frame = $derived(joined ? "joined" : "standalone");
 const paint = $derived.by(() => {
-	if (!off) return [VARIANTS[variant], PRESSED[frame]];
+	if (!off) {
+		return [
+			VARIANTS[variant],
+			busy ? null : REACTIONS[variant],
+			PRESSED[frame],
+		];
+	}
 
 	return GREYED[variant === "ghost" ? "ghost" : "framed"];
 });

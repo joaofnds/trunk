@@ -661,3 +661,11 @@ StatusDot takes the spinner's 12px in every tone
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+each filled and tinted button gained a hover and a pressed color, so the token list has eleven more swatches and a row more
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png
