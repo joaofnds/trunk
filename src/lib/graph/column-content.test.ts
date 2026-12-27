@@ -263,7 +263,7 @@ describe(refContentWidth, () => {
 		expect(pillLabels(page, width - 1)).not.toContain("backup-pre-rebase");
 	});
 
-	it("fits HEAD's pill in the bold font it is drawn in", () => {
+	it("fits HEAD's pill in the heavier font it is drawn in", () => {
 		const onlyHead = [
 			makeCommit({
 				oid: "a".repeat(40),

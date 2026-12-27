@@ -90,14 +90,7 @@ describe("markup classes", () => {
 		},
 	);
 
-	// The graph's render goldens hold these directives, so they leave with the
-	// goldens' next accepted change.
-	const DRAWN_IN_THE_GOLDENS = [
-		"components/graph/RefPill.svelte",
-		"components/graph/RefPillFullName.svelte",
-	];
-
-	it.each(components.filter((file) => !DRAWN_IN_THE_GOLDENS.includes(file)))(
+	it.each(components)(
 		"%s takes a text size and weight from a utility or a token, never from a style directive (docs/design-system.md, Guards)",
 		(file) => {
 			expect(handSetType(sourceOf(file))).toEqual([]);

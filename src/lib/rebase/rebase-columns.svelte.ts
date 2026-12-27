@@ -47,7 +47,11 @@ const COLUMNS: readonly { readonly column: Column; readonly label: string }[] =
 		{ column: "date", label: "Date" },
 	];
 const WIDEST: Widths = { sha: 120, author: 400, date: 400 };
-const HEADER_FONT: TextFont = { family: "sans", weight: 400, sizePx: 11 };
+const HEADER_FONT: TextFont = {
+	family: "sans",
+	weight: "regular",
+	step: "small",
+};
 
 /** Construct during component initialisation. */
 export class RebaseColumns {

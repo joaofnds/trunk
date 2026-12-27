@@ -11,8 +11,12 @@ import {
 	truncateMiddle,
 } from "./text-measure.js";
 
-const FONT: TextFont = { family: "sans", weight: 400, sizePx: 12 };
-const CODE_FONT: TextFont = { family: "mono", weight: 400, sizePx: 12 };
+const FONT: TextFont = { family: "sans", weight: "regular", step: "callout" };
+const CODE_FONT: TextFont = {
+	family: "mono",
+	weight: "regular",
+	step: "callout",
+};
 
 describe(measureTextWidth, () => {
 	it("measures the text", () => {

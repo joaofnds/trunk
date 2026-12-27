@@ -17,15 +17,13 @@ export const COLUMN_PADDING_X = 2 * UNIT;
 
 export const PILL_HEIGHT = 5 * UNIT;
 export const PILL_PADDING_X = 6;
-export const PILL_FONT_SIZE = 11;
 export const PILL_FONT: TextFont = {
 	family: "sans",
-	weight: 500,
-	sizePx: PILL_FONT_SIZE,
+	weight: "medium",
+	step: "small",
 };
-export const PILL_FONT_BOLD: TextFont = { ...PILL_FONT, weight: 700 };
+export const HEAD_PILL_FONT: TextFont = { ...PILL_FONT, weight: "semibold" };
 export const PILL_GAP = 4;
 export const BADGE_HEIGHT = 4 * UNIT;
-export const BADGE_FONT_SIZE = 10;
 export const ICON_WIDTH = 10;
 export const ICON_GAP = 2;

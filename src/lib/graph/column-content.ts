@@ -4,19 +4,31 @@ import type { MeasureText, TextFont } from "../text-measure.js";
 import type { ColumnWidths, SizedColumn } from "./column-widths.js";
 import {
 	COLUMN_PADDING_X,
+	HEAD_PILL_FONT,
 	LANE_WIDTH,
-	PILL_FONT_BOLD,
 } from "./graph-constants.js";
 import { refRowChrome, rowPill } from "./ref-pill-data.js";
 
-const HEADER_FONT: TextFont = { family: "sans", weight: 600, sizePx: 12 };
+const HEADER_FONT: TextFont = {
+	family: "sans",
+	weight: "semibold",
+	step: "callout",
+};
 const AUTHOR_CONTENT_FONT: TextFont = {
 	family: "sans",
-	weight: 400,
-	sizePx: 12,
+	weight: "regular",
+	step: "callout",
 };
-const DATE_CONTENT_FONT: TextFont = { family: "sans", weight: 400, sizePx: 11 };
-const SHA_CONTENT_FONT: TextFont = { family: "mono", weight: 400, sizePx: 11 };
+const DATE_CONTENT_FONT: TextFont = {
+	family: "sans",
+	weight: "regular",
+	step: "small",
+};
+const SHA_CONTENT_FONT: TextFont = {
+	family: "mono",
+	weight: "regular",
+	step: "small",
+};
 
 /** The initials avatar's diameter and the gap before the name. */
 export const AUTHOR_AVATAR_WIDTH = 18 + 8;
@@ -53,7 +65,7 @@ export function headerMinWidths(measure: MeasureText): ColumnWidths {
  *  nothing. */
 export function columnFloors(measure: MeasureText): ColumnWidths {
 	return {
-		ref: refRowChrome(0) + Math.ceil(measure("main", PILL_FONT_BOLD)),
+		ref: refRowChrome(0) + Math.ceil(measure("main", HEAD_PILL_FONT)),
 		graph: LANE_WIDTH + CELL_PAD,
 		diff: HEADER_ICON_WIDTH + CELL_PAD,
 		author: AUTHOR_AVATAR_WIDTH + CELL_PAD,

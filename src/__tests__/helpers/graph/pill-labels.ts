@@ -1,7 +1,7 @@
 import { ROW_HEIGHT } from "../../../lib/chrome-heights.js";
 import type { GraphCommit } from "../../../lib/command-replies.js";
 import type { OverlayNode } from "../../../lib/graph/active-lanes.js";
-import { PILL_FONT_BOLD } from "../../../lib/graph/graph-constants.js";
+import { HEAD_PILL_FONT } from "../../../lib/graph/graph-constants.js";
 import { buildRefPills } from "../../../lib/graph/ref-pill-data.js";
 import type { TextFont } from "../../../lib/text-measure.js";
 
@@ -17,10 +17,10 @@ export function measureGlyphs(text: string): number {
 	);
 }
 
-// HEAD's pill renders bold, so a metric that ignores the font cannot tell
+// HEAD's pill renders heavier, so a metric that ignores the font cannot tell
 // whether a width was measured in the font the pill is drawn in.
 export function measureByFont(text: string, font: TextFont): number {
-	return measureGlyphs(text) + (font === PILL_FONT_BOLD ? text.length : 0);
+	return measureGlyphs(text) + (font === HEAD_PILL_FONT ? text.length : 0);
 }
 
 export function pillLabels(

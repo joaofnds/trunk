@@ -53,8 +53,10 @@ const RefIcon = $derived(REF_ICONS[ref.refType]);
 			: undefined}
 	>
 		<span
-			class="flex items-center gap-1 text-small font-medium whitespace-nowrap"
-			style:font-weight={ref.isHead ? 700 : 500}
+			class={[
+				"flex items-center gap-1 text-small whitespace-nowrap",
+				ref.isHead ? "font-semibold" : "font-medium",
+			]}
 			style:color
 			style:padding="0 {PILL_PADDING_X}px"
 		>

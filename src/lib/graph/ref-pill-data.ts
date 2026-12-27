@@ -5,16 +5,16 @@ import {
 	type TextFont,
 	truncateMiddle,
 } from "../text-measure.js";
+import { TEXT_STEPS } from "../type-scale.js";
 import type { OverlayNode } from "./active-lanes.js";
 import {
-	BADGE_FONT_SIZE,
 	COLUMN_PADDING_X,
 	DOT_RADIUS,
+	HEAD_PILL_FONT,
 	ICON_GAP,
 	ICON_WIDTH,
 	LANE_WIDTH,
 	PILL_FONT,
-	PILL_FONT_BOLD,
 	PILL_GAP,
 	PILL_PADDING_X,
 } from "./graph-constants.js";
@@ -47,7 +47,7 @@ function isRemoteOnlyRef(ref: RefLabel, allRefs: readonly RefLabel[]): boolean {
 export function overflowBadgeWidth(count: number): number {
 	if (count <= 0) return 0;
 
-	return `+${count}`.length * BADGE_FONT_SIZE * 0.7 + PILL_PADDING_X * 2;
+	return `+${count}`.length * TEXT_STEPS.caption * 0.7 + PILL_PADDING_X * 2;
 }
 
 export function rowPill(refs: readonly RefLabel[]): {
@@ -61,7 +61,7 @@ export function rowPill(refs: readonly RefLabel[]): {
 	return {
 		sorted,
 		primary,
-		font: primary.is_head ? PILL_FONT_BOLD : PILL_FONT,
+		font: primary.is_head ? HEAD_PILL_FONT : PILL_FONT,
 	};
 }
 

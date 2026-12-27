@@ -12,6 +12,7 @@ import {
 } from "./lib/chrome-heights.js";
 import { FIXED_ROW_HEIGHTS } from "./lib/diff/diff-row-heights.js";
 import { FAST_MS } from "./lib/motion-duration.js";
+import { TEXT_STEPS, TEXT_WEIGHTS } from "./lib/type-scale.js";
 
 const tokens = new DeclaredTokens("tokens.css");
 
@@ -95,6 +96,20 @@ describe("tokens.css type scale", () => {
 			["--weight-semibold", "600"],
 		]);
 	});
+
+	it.each(Object.entries(TEXT_STEPS))(
+		"declares the %s step at the size text is measured at",
+		(step, px) => {
+			expect(tokens.valueOf(`--text-${step}`)).toBe(`${px}px`);
+		},
+	);
+
+	it.each(Object.entries(TEXT_WEIGHTS))(
+		"declares the %s weight at the one text is measured at",
+		(name, weight) => {
+			expect(tokens.valueOf(`--weight-${name}`)).toBe(`${weight}`);
+		},
+	);
 
 	it("declares the unitless line heights for pills, headings and prose, and the ones a fixed-step paragraph and a code excerpt take on the grid", () => {
 		expect(tokens.entries("--leading-")).toEqual([

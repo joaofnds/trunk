@@ -619,3 +619,13 @@ The catalog gains the hunk header's color, which the terminal app now shares, an
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+The checked-out branch's label is drawn at weight 600, so its column is narrower where that label is the widest, and the lanes beside it start at another fraction of a pixel.
+
+Changed baselines:
+
+    tests/visual/baselines/graph-merges__02-criss-cross.png
+    tests/visual/baselines/stash-lanes__09-topic-above-parent.png
+    tests/visual/baselines/stash-lanes__10-topic-below-parent.png

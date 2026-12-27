@@ -1,9 +1,15 @@
 import { pageFonts } from "./settings/page-fonts.svelte.js";
+import {
+	TEXT_STEPS,
+	TEXT_WEIGHTS,
+	type TextStep,
+	type TextWeight,
+} from "./type-scale.js";
 
 export interface TextFont {
 	readonly family: "sans" | "mono";
-	readonly weight: 400 | 500 | 600 | 700;
-	readonly sizePx: number;
+	readonly weight: TextWeight;
+	readonly step: TextStep;
 }
 
 export type MeasureText = (text: string, font: TextFont) => number;
@@ -47,7 +53,9 @@ function widthsIn(font: TextFont): FontWidths {
 	const family = getComputedStyle(document.documentElement).getPropertyValue(
 		`--font-${font.family}`,
 	);
-	const started = new FontWidths(`${font.weight} ${font.sizePx}px ${family}`);
+	const weight = TEXT_WEIGHTS[font.weight];
+	const px = TEXT_STEPS[font.step];
+	const started = new FontWidths(`${weight} ${px}px ${family}`);
 	widthsByFont.set(font, started);
 
 	return started;

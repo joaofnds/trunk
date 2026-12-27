@@ -2,12 +2,10 @@
 
 <script lang="ts">
 import {
-	BADGE_FONT_SIZE,
 	BADGE_HEIGHT,
 	DOT_RADIUS,
 	ICON_GAP,
 	ICON_WIDTH,
-	PILL_FONT_SIZE,
 	PILL_GAP,
 	PILL_HEIGHT,
 	PILL_PADDING_X,
@@ -113,11 +111,12 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 		height={PILL_HEIGHT}
 	>
 		<span
-			class="block font-sans whitespace-nowrap overflow-hidden"
+			class={[
+				"block font-sans text-small whitespace-nowrap overflow-hidden",
+				ref.isHead ? "font-semibold" : "font-medium",
+			]}
 			style:line-height="{PILL_HEIGHT}px"
 			style:color={textColor}
-			style:font-size="{PILL_FONT_SIZE}px"
-			style:font-weight={ref.isHead ? 700 : 500}
 			>{pill.truncatedLabel}</span
 		>
 	</foreignObject>
@@ -142,9 +141,8 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 			height={BADGE_HEIGHT}
 		>
 			<span
-				class="block text-center whitespace-nowrap font-sans font-medium"
+				class="block text-center whitespace-nowrap font-sans text-caption font-medium"
 				style:color={textColor}
-				style:font-size="{BADGE_FONT_SIZE}px"
 				style:line-height="{BADGE_HEIGHT}px"
 				>+{pill.overflowCount}</span
 			>
