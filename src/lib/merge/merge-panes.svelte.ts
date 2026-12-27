@@ -38,6 +38,7 @@ export class MergePanes {
 	#conflict = $state(0);
 	#reading: MergeSide = "ours";
 	#settling = false;
+	#opening = false;
 	#frame = 0;
 
 	readonly pan = createHorizontalScrollSync();
@@ -205,6 +206,7 @@ export class MergePanes {
 		if (position) this.view.rows.restore(position);
 		this.#conflict = position?.conflict ?? 0;
 		this.#top = position?.sourceTop ?? 0;
+		this.#opening = true;
 
 		const opened = this.view.sides();
 		tick().then(() => {
@@ -213,6 +215,7 @@ export class MergePanes {
 	}
 
 	#restore(position: MergePosition | undefined): void {
+		this.#opening = false;
 		for (const side of [this.#elements.ours, this.#elements.theirs]) {
 			if (side) side.scrollLeft = position?.sourceLeft ?? 0;
 		}
@@ -299,7 +302,9 @@ export class MergePanes {
 			const before = shown;
 			const after = read();
 			shown = after;
-			if (!before?.model.rows.length || before.sides !== after.sides) return;
+			if (this.#opening || !before?.model.rows.length) return;
+
+			if (before.sides !== after.sides) return;
 
 			untrack(() => {
 				const ours = this.#elements.ours;

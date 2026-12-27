@@ -4,6 +4,7 @@ import {
 	conflictRegion,
 	mergedRegion,
 } from "../../__tests__/helpers/factories.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	output,
 	scrollerOf,
@@ -14,6 +15,8 @@ import { MergeEditorHost } from "../../__tests__/helpers/merge/merge-editor-host
 import { sidesOf } from "../../__tests__/helpers/merge/merge-sides.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { MERGE_LINE_HEIGHT } from "../../lib/merge/merge-line-height.js";
+import { CONFLICT_HEADER_HEIGHT } from "../../lib/merge/merge-side-rows.js";
 import { TakenLines } from "../../lib/merge/taken-lines.js";
 import MergeEditor from "./MergeEditor.svelte";
 
@@ -39,6 +42,16 @@ beforeEach(() => {
 
 describe(MergeEditor, () => {
 	describe("when the file holds several conflicts", () => {
+		it("opens with the first conflict in the middle of the sides", async () => {
+			const height = 300;
+			stubLayout({ width: 400, height });
+
+			await host.open();
+
+			const header = 100 * MERGE_LINE_HEIGHT + CONFLICT_HEADER_HEIGHT / 2;
+			expect(scrollerOf("current").scrollTop).toBe(header - height / 2);
+		});
+
 		it("offers the choices for the conflict stepped to", async () => {
 			await host.open();
 
