@@ -14,6 +14,10 @@ describe(oddWordings, () => {
 			'const hint = "Click to try again.";',
 			['"Click to try again." at line 1'],
 		],
+		[
+			'ask("Drop it? This can’t be undone.");',
+			['"Drop it? This can’t be undone." at line 1'],
+		],
 		['const e = { text: "Reset..." };', ['"Reset..." at line 1']],
 		[
 			`const e = { text: \`Rebase \${shown}...\` };`,

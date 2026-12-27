@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Thread } from "../../../lib/command-replies.js";
 import { aMarkup } from "../markup.js";
@@ -54,11 +54,15 @@ export function describeInlineThread(renderWith: (thread: Thread) => unknown) {
 			]);
 		});
 
-		it("deletes a reply without asking first", async () => {
+		it("asks before it deletes a reply", async () => {
+			host.dialog.confirms();
+
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Delete reply" }),
 			);
 
+			await waitFor(() => expect(host.commands).toContain("delete_reply"));
+			expect(host.dialog.questions).toHaveLength(1);
 			expect(host.sent("delete_reply")).toEqual([{ path: "/repo", id: "r1" }]);
 		});
 

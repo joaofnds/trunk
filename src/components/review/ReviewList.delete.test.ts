@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import {
 	answerDeletion,
 	askToDelete,
@@ -22,7 +23,7 @@ describe(ReviewList, () => {
 			await askToDelete(SEEN);
 
 			expect(deleteQuestion()).toHaveTextContent(
-				"Delete Auth review and its 2 threads? The agent loses access to it. This can’t be undone.",
+				"Delete Auth review and its 2 threads? The agent loses access to it. This cannot be undone.",
 			);
 		});
 
@@ -30,7 +31,7 @@ describe(ReviewList, () => {
 			await askToDelete({ ...SEEN, visible_to_agent: false, thread_count: 1 });
 
 			expect(deleteQuestion()).toHaveTextContent(
-				"Delete Auth review and its 1 thread? This can’t be undone.",
+				"Delete Auth review and its 1 thread? This cannot be undone.",
 			);
 		});
 
@@ -38,8 +39,16 @@ describe(ReviewList, () => {
 			await askToDelete({ ...SEEN, visible_to_agent: false, thread_count: 0 });
 
 			expect(deleteQuestion()).toHaveTextContent(
-				"Delete Auth review? This can’t be undone.",
+				"Delete Auth review? This cannot be undone.",
 			);
+		});
+
+		it("comes into view, since it opens below the review's row", async () => {
+			const revealed = recordReveals();
+
+			await askToDelete(SEEN);
+
+			expect(revealed).toEqual([deleteQuestion()]);
 		});
 
 		it("says nothing of the agent for an archived review it no longer sees", async () => {
@@ -50,7 +59,7 @@ describe(ReviewList, () => {
 			await press(`Delete review ${archived.id}`);
 
 			expect(deleteQuestion()).toHaveTextContent(
-				"Delete Auth review and its 2 threads? This can’t be undone.",
+				"Delete Auth review and its 2 threads? This cannot be undone.",
 			);
 		});
 	});

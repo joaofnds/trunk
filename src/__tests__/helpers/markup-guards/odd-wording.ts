@@ -5,12 +5,14 @@ const ODD = [
 	/\b(?:failed to|unable to|couldn['’]t)\b/i,
 	/^\s*(?:click to )?try again\W*$/i,
 	/\S\.\.\.(?!\S)/,
+	/\bcan['’]t be undone\b/,
 ];
 
 const RUST_STRING = /"(?:[^"\\]|\\[\s\S])*"/g;
 
 /** Every string that opens a failure with other words than "Could not", names a
- *  retry anything else, or spells an ellipsis with three dots. */
+ *  retry anything else, spells an ellipsis with three dots, or warns that an action
+ *  is final in other words than "cannot be undone". */
 export function oddWordings(
 	path: string,
 	{ source }: { readonly source: string },

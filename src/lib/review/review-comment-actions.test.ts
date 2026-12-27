@@ -133,9 +133,12 @@ describe(editReply, () => {
 });
 
 describe(deleteReply, () => {
-	it("sends the repo path and reply id to delete_reply", async () => {
+	it("deletes the reply once the user agrees", async () => {
+		host.dialog.confirms();
+
 		await deleteReply("/repo", aReplyId("reply-1"));
 
+		expect(host.dialog.questions).toHaveLength(1);
 		expect(host.sent("delete_reply")).toEqual([
 			{
 				path: "/repo",
@@ -144,7 +147,16 @@ describe(deleteReply, () => {
 		]);
 	});
 
+	it("keeps the reply when the user does not agree", async () => {
+		host.dialog.dismisses();
+
+		await deleteReply("/repo", aReplyId("reply-1"));
+
+		expect(host.commands).not.toContain("delete_reply");
+	});
+
 	it("raises a toast and resolves when the backend refuses the delete", async () => {
+		host.dialog.confirms();
 		host.refuses("delete_reply", {
 			code: "store",
 			message: "database is locked",

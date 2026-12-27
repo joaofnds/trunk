@@ -50,7 +50,6 @@ const rangeLabel = $derived(attachment ? diffLabel(thread, { split }) : null);
 	{folds}
 	searchQuery=""
 	{virtualized}
-	confirmDelete={false}
 	keysActOn="none"
 	ranged={rangeLabel !== null}
 	class={["w-full", attachment ? ATTACHED_FRAME[attachment] : "rounded border"]}

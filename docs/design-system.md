@@ -287,6 +287,19 @@ and what the backend says to "Could not". A button that draws words another file
 passes in takes them through a prop named `submitLabel`, `confirmLabel`,
 `backLabel` or `okLabel`, which is how the guard finds them.
 
+### Asking first
+
+An action that cannot be undone asks first, wherever its control stands, and its
+question ends "This cannot be undone."
+
+- A question about something in a menu, a tree or a whole view is a system dialog,
+  opened with `ask`. The function that sends the command asks as well, as
+  `deleteReply` does, so no control can leave the question out.
+- A delete of a whole card or list entry asks inside it, on `--color-danger-bg` with
+  a `CancelConfirm` whose tone is `danger`. It scrolls the question into view with
+  `revealOnOpen`, since it can open below the edge. The component that draws the
+  question is the one that sends the command, as `ThreadDeleteBar` is.
+
 ### Tooltips
 
 Text that explains a control, or spells out a name cut short, shows in the app's

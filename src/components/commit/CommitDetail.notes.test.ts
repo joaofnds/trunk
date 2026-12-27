@@ -105,7 +105,8 @@ describe(CommitDetail, () => {
 			]);
 		});
 
-		it("deletes a reply without asking first", async () => {
+		it("deletes a reply once the user agrees", async () => {
+			host.dialog.confirms();
 			await showNotes(host, answered);
 
 			await press("Delete reply");
@@ -113,7 +114,7 @@ describe(CommitDetail, () => {
 			expect(host.sent("delete_reply")).toEqual([
 				{ path: "/repo", id: "reply-1" },
 			]);
-			expect(host.dialog.questions).toEqual([]);
+			expect(host.dialog.questions).toHaveLength(1);
 		});
 	});
 

@@ -151,6 +151,13 @@ export async function deleteReply(
 	repoPath: string,
 	replyId: ReplyId,
 ): Promise<void> {
+	const agreed = await ask("Delete this reply? This cannot be undone.", {
+		title: "Delete Reply",
+		kind: "warning",
+		okLabel: "Delete",
+	});
+	if (!agreed) return;
+
 	await reportRefusal(
 		() => safeInvoke("delete_reply", { path: repoPath, id: replyId }),
 		"Could not delete the reply",

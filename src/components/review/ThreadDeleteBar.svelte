@@ -1,15 +1,20 @@
 <script lang="ts">
+import type { ThreadId } from "../../lib/command-replies.js";
+import { revealOnOpen } from "../../lib/review/reveal-on-open.js";
+import { deleteThread } from "../../lib/review/review-comment-actions.js";
 import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
 
 interface Props {
-	onconfirm: () => void;
+	repoPath: string;
+	threadId: ThreadId;
 	oncancel: () => void;
 }
 
-const { onconfirm, oncancel }: Props = $props();
+const { repoPath, threadId, oncancel }: Props = $props();
 </script>
 
 <div
+	{@attach revealOnOpen}
 	class="flex items-center gap-2 bg-danger-bg shadow-hairline-top py-1 pr-1 pl-3 text-callout text-text"
 >
 	<span>Delete this thread and its replies? This cannot be undone.</span>
@@ -17,6 +22,10 @@ const { onconfirm, oncancel }: Props = $props();
 	<CancelConfirm
 		size="sm"
 		cancel={{ onclick: oncancel }}
-		confirm={{ label: "Delete", tone: "danger", onclick: onconfirm }}
+		confirm={{
+			label: "Delete",
+			tone: "danger",
+			onclick: () => void deleteThread(repoPath, threadId),
+		}}
 	/>
 </div>

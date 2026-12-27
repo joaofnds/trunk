@@ -6,6 +6,7 @@ import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import {
 	commentBody,
 	lineComment,
@@ -255,12 +256,23 @@ describe(ThreadCard, () => {
 			expect(host.commands).not.toContain("delete_thread");
 		});
 
-		it("deletes at once in the diff", async () => {
+		it("asks in the diff too", async () => {
 			showInlineThread(lineComment.build());
 
 			await press("Delete comment");
 
-			expect(host.sent("delete_thread")).toEqual([{ path: "/repo", id: "c1" }]);
+			expect(screen.getByText(DELETE_WARNING)).toBeInTheDocument();
+			expect(host.commands).not.toContain("delete_thread");
+		});
+
+		it("brings the question into view, since a long thread ends below it", async () => {
+			const revealed = recordReveals();
+			showThread(lineComment.build());
+
+			await press("Delete comment");
+
+			expect(revealed).toHaveLength(1);
+			expect(revealed[0]).toContainElement(screen.getByText(DELETE_WARNING));
 		});
 	});
 });

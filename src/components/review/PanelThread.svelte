@@ -53,7 +53,6 @@ export function focusReply() {
 	{folds}
 	{searchQuery}
 	virtualized={false}
-	confirmDelete
 	keysActOn={focused ? "this" : "another"}
 	ranged={false}
 	class="rounded border"

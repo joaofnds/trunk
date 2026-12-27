@@ -5,6 +5,7 @@ import Plus from "@lucide/svelte/icons/plus";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import type { Review, ReviewId } from "../../lib/command-replies.js";
 import { plural } from "../../lib/plural.js";
+import { revealOnOpen } from "../../lib/review/reveal-on-open.js";
 import {
 	activateReview,
 	deleteReview,
@@ -61,7 +62,7 @@ function deletePrompt(review: Review): string {
 			? ""
 			: ` and its ${plural(review.thread_count, "thread")}`;
 	const agent = review.visible_to_agent ? " The agent loses access to it." : "";
-	return `${threads}?${agent} This can’t be undone.`;
+	return `${threads}?${agent} This cannot be undone.`;
 }
 </script>
 
@@ -162,6 +163,7 @@ function deletePrompt(review: Review): string {
 		{/if}
 		{#if deleteConfirmingId === review.id}
 			<fieldset
+				{@attach revealOnOpen}
 				aria-label="Delete {reviewTitle(review)}?"
 				class="col-span-full mx-2 mb-2 flex flex-col gap-2 rounded border border-danger-border bg-danger-bg p-2 text-small leading-normal text-text"
 			>
