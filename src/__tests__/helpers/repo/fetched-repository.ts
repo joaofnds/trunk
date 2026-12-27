@@ -35,7 +35,7 @@ export async function mountRepo(clock: FakeScheduler, tabActive: boolean) {
 }
 
 export function headStatus(): HTMLElement {
-	const status = screen.getByText("0 files changed").parentElement;
+	const status = screen.getByText("No changes").parentElement;
 	if (!status) throw new Error("missing worktree branch status");
 
 	return status;

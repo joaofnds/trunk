@@ -39,6 +39,24 @@ describe(StagingPanel, () => {
 		).toBeVisible();
 	});
 
+	it("says a clean working tree has no changes, in place of counting none", async () => {
+		host.holds({});
+
+		await host.open({ currentBranch: "main" });
+
+		expect(screen.getByText("No changes")).toBeVisible();
+	});
+
+	it("counts nothing until the status is here", async () => {
+		const status = host.holdNextReply("get_status");
+
+		await host.open({ currentBranch: "main" });
+		await status.entered;
+
+		expect(screen.queryByText(/chang/)).toBeNull();
+		expect(screen.getByRole("button", { name: "main" })).toBeVisible();
+	});
+
 	it("names each section's list after the section", async () => {
 		await host.open();
 

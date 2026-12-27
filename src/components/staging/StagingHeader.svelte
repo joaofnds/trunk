@@ -10,6 +10,7 @@ import NoBranchChip from "./NoBranchChip.svelte";
 interface Props {
 	repoPath: string;
 	lists: StagingLists;
+	known: boolean;
 	branch: string | null;
 	branchless: boolean;
 	compact: boolean;
@@ -22,6 +23,7 @@ interface Props {
 const {
 	repoPath,
 	lists,
+	known,
 	branch,
 	branchless,
 	compact,
@@ -33,6 +35,12 @@ const {
 
 let filter = $state<ListFilter>();
 let filtering = $state(false);
+
+const counted = $derived.by(() => {
+	if (lists.total === 0) return "No changes";
+
+	return `${compact ? lists.total : plural(lists.total, "file")} changed`;
+});
 
 export function focusFilter() {
 	filter?.focus();
@@ -52,14 +60,13 @@ export function focusFilter() {
 				compact ? "gap-1" : "gap-2 justify-center",
 			]}
 		>
-			<span class="shrink-0 text-callout text-text">
-				{compact ? lists.total : plural(lists.total, "file")}
-				changed
-			</span>
-			{#if branch || branchless}
-				<span class={compact ? "sr-only" : "text-small text-text-muted"}
-					>on</span
-				>
+			{#if known}
+				<span class="shrink-0 text-callout text-text">{counted}</span>
+				{#if branch || branchless}
+					<span class={compact ? "sr-only" : "text-small text-text-muted"}
+						>on</span
+					>
+				{/if}
 			{/if}
 			{#if branch}
 				<BranchChip name={branch} />

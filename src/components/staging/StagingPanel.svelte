@@ -213,6 +213,7 @@ function setFoldersExpanded(expanded: boolean) {
 			bind:this={header}
 			{repoPath}
 			{lists}
+			known={tree.known}
 			branch={currentBranch}
 			branchless={detached && tree.known && operation === null}
 			{compact}
