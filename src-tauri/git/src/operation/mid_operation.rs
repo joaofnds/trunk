@@ -1,13 +1,14 @@
 use crate::error::TrunkError;
+use crate::operation::in_progress::OperationKind;
 
-/// `repo.state()` alone is insufficient: a conflicted stash or autostash restore leaves
-/// unmerged paths while it reads `Clean`.
+/// The operation alone is insufficient: a conflicted stash or autostash restore leaves
+/// unmerged paths with none under way.
 ///
 /// # Errors
 ///
 /// Returns the git error when the status walk fails.
 pub fn is_mid_operation(repo: &git2::Repository) -> Result<bool, TrunkError> {
-    Ok(repo.state() != git2::RepositoryState::Clean || has_unmerged_paths(repo)?)
+    Ok(OperationKind::under_way(repo).is_some() || has_unmerged_paths(repo)?)
 }
 
 /// A pull whose autostash restore conflicts exits 0, leaves no rebase directory, and

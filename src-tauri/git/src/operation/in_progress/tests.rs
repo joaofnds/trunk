@@ -17,22 +17,30 @@ fn a_repository_at_rest_has_nothing_under_way() {
     assert_eq!(operation, None);
 }
 
-mod an_operation_trunk_does_not_show {
-    use super::git_files::assert_left_out;
+mod an_operation_started_in_a_terminal {
+    use super::git_files::assert_reads_as;
+    use super::*;
 
     #[test]
     fn is_a_bisect() {
-        assert_left_out("BISECT_LOG");
+        assert_reads_as("BISECT_LOG", &Operation::Bisect);
     }
 
     #[test]
     fn is_a_mailbox_of_patches_being_applied() {
-        assert_left_out("rebase-apply/applying");
+        assert_reads_as("rebase-apply/applying", &Operation::ApplyMailbox);
     }
 
     #[test]
-    fn is_a_patch_git_does_not_say_who_applies() {
-        assert_left_out("rebase-apply/next");
+    fn is_a_rebase_as_git_status_says_where_git_left_no_word_on_who_applies_the_patch() {
+        let unnamed = Operation::Rebase {
+            branch: None,
+            onto: None,
+            progress: None,
+            message: None,
+        };
+
+        assert_reads_as("rebase-apply/patch", &unnamed);
     }
 }
 

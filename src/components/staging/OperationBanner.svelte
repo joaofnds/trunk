@@ -2,7 +2,11 @@
 import GitBranch from "@lucide/svelte/icons/git-branch";
 import GitMerge from "@lucide/svelte/icons/git-merge";
 import type { Operation } from "../../lib/command-replies.js";
-import type { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
+import type {
+	OperationInATerminal,
+	StoppedOperation,
+} from "../../lib/repo/stopped-operation.svelte.js";
+import Banner from "../../lib/ui/Banner.svelte";
 import Button from "../../lib/ui/Button.svelte";
 import BranchChip from "../BranchChip.svelte";
 import CommitChip from "../CommitChip.svelte";
@@ -15,28 +19,27 @@ interface Props {
 
 const { operation, stopped, resolved }: Props = $props();
 
+const IN_A_TERMINAL: Record<OperationInATerminal, string> = {
+	bisect: "Bisecting in your terminal",
+	apply_mailbox: "Applying patches in your terminal",
+};
+
 const merging = $derived(operation.kind === "merge");
-const picking = $derived(operation.kind === "merge" ? null : operation.kind);
+const picking = $derived(
+	operation.kind === "cherry_pick" || operation.kind === "revert"
+		? operation.kind
+		: null,
+);
 </script>
 
-<div
-	class="shrink-0 min-h-banded-lg py-1 px-3 flex items-center gap-2 shadow-hairline"
-	style:background={merging
-		? "var(--color-banner-warning-bg)"
-		: "var(--color-banner-info-bg)"}
->
-	<span
-		class="inline-flex items-center shrink-0"
-		style:color={merging
-			? "var(--color-banner-warning-border)"
-			: "var(--color-banner-info-border)"}
-	>
+<Banner tone={merging ? "warning" : "info"}>
+	{#snippet icon()}
 		{#if merging}
-			<GitMerge size={14} />
+			<GitMerge />
 		{:else}
-			<GitBranch size={14} />
+			<GitBranch />
 		{/if}
-	</span>
+	{/snippet}
 	<div
 		class="text-callout text-text flex-1 overflow-hidden flex items-center gap-1 whitespace-nowrap"
 	>
@@ -49,7 +52,7 @@ const picking = $derived(operation.kind === "merge" ? null : operation.kind);
 				<span class="shrink-0">into</span>
 				<BranchChip name={operation.target} />
 			{/if}
-		{:else}
+		{:else if operation.kind === "cherry_pick" || operation.kind === "revert"}
 			<span class="shrink-0"
 				>{operation.kind === "cherry_pick"
 					? "Cherry-picking"
@@ -59,6 +62,8 @@ const picking = $derived(operation.kind === "merge" ? null : operation.kind);
 				<CommitChip oid={operation.commit.oid} />
 				<span class="truncate min-w-0">{operation.commit.summary}</span>
 			{/if}
+		{:else}
+			<span class="truncate min-w-0">{IN_A_TERMINAL[operation.kind]}</span>
 		{/if}
 	</div>
 	{#if picking !== null}
@@ -81,4 +86,4 @@ const picking = $derived(operation.kind === "merge" ? null : operation.kind);
 			>
 		</div>
 	{/if}
-</div>
+</Banner>

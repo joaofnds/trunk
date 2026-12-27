@@ -10,6 +10,7 @@ import { caretColors } from "./__tests__/helpers/markup-guards/caret-colors.js";
 import { classOffences } from "./__tests__/helpers/markup-guards/class-offences.js";
 import { disabledFades } from "./__tests__/helpers/markup-guards/disabled-fades.js";
 import { disabledText } from "./__tests__/helpers/markup-guards/disabled-text.js";
+import { handDrawnBanners } from "./__tests__/helpers/markup-guards/hand-drawn-banners.js";
 import { handPlacedCancels } from "./__tests__/helpers/markup-guards/hand-placed-cancels.js";
 import { handSetType } from "./__tests__/helpers/markup-guards/hand-set-type.js";
 import {
@@ -278,6 +279,13 @@ describe("markup classes", () => {
 		"%s offers the rest of what it cuts through ShowMore (docs/design-system.md, Primitives)",
 		(file) => {
 			expect(handDrawnShowMore(sourceOf(file))).toEqual([]);
+		},
+	);
+
+	it.each(components.filter((file) => file !== "lib/ui/Banner.svelte"))(
+		"%s tints a strip through Banner rather than painting one itself (docs/design-system.md, Primitives)",
+		(file) => {
+			expect(handDrawnBanners(sourceOf(file))).toEqual([]);
 		},
 	);
 

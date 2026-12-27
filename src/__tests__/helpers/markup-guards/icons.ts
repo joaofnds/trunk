@@ -65,6 +65,7 @@ function offScaleMarks(
 
 /** The primitives that size the glyph they hold, with a context lucide reads. */
 const GLYPH_OWNERS = new Set([
+	"Banner",
 	"Button",
 	"RowAction",
 	"GutterGrip",

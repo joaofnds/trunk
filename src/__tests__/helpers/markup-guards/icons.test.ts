@@ -74,6 +74,10 @@ describe(sizedInsideTheirOwner, () => {
 			"<RowAction><look.Icon size={GLYPH} /></RowAction>",
 			["<look.Icon size> inside <RowAction> at line 1"],
 		],
+		[
+			"<Banner>{#snippet icon()}<X size={12} />{/snippet}Merging</Banner>",
+			["<X size> inside <Banner> at line 1"],
+		],
 	])("finds the glyph sized again in %s", (source, offences) => {
 		expect(sizedInsideTheirOwner(source)).toEqual(offences);
 	});

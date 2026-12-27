@@ -9,6 +9,7 @@ describe("a glyph that names no size", () => {
 		["GutterGrip", "14"],
 		["Chip", "12"],
 		["StatusPill", "12"],
+		["Banner", "14"],
 	])("is drawn by %s at %s pixels", (holder, size) => {
 		render(GlyphHolders);
 

@@ -127,9 +127,27 @@ fn force_push_refuses_mid_merge() {
 
     assert_eq!(err.code, Code::OpInProgressLocal);
     assert_eq!(
+        err.message,
+        "Finish or abort the merge in progress before force pushing."
+    );
+    assert_eq!(
         remote_tip(&bare, "main"),
         before,
         "a refused force push must not reach the remote at all"
+    );
+}
+
+#[test]
+fn force_push_names_the_bisect_it_refuses_over() {
+    let ctx = on_main_with_a_push_of_every_branch();
+    git(ctx.repo_path(), &["bisect", "start"]);
+
+    let err = ctx.remote().push_force("origin", "main").unwrap_err();
+
+    assert_eq!(err.code, Code::OpInProgressLocal);
+    assert_eq!(
+        err.message,
+        "Finish or abort the bisect in progress before force pushing."
     );
 }
 
@@ -198,6 +216,10 @@ fn force_push_refuses_a_worktree_with_unresolved_conflicts() {
     let err = remote.push_force("origin", "main").unwrap_err();
 
     assert_eq!(err.code, Code::OpInProgressLocal);
+    assert_eq!(
+        err.message,
+        "Resolve the conflicted files before force pushing."
+    );
     assert_eq!(
         remote_tip(&bare, "main"),
         before,

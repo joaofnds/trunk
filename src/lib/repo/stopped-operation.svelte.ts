@@ -7,6 +7,9 @@ import { showToast } from "../toast.svelte.js";
 
 type OperationStep = "continue" | "skip" | "abort";
 
+export type OperationInATerminal = "bisect" | "apply_mailbox";
+type AbortableOperation = Exclude<Operation["kind"], OperationInATerminal>;
+
 interface Abort {
 	readonly command:
 		| "merge_abort"
@@ -18,7 +21,7 @@ interface Abort {
 	readonly done: string;
 }
 
-const ABORTS: Record<Operation["kind"], Abort> = {
+const ABORTS: Record<AbortableOperation, Abort> = {
 	merge: {
 		command: "merge_abort",
 		question:
@@ -132,7 +135,7 @@ export class StoppedOperation {
 		});
 	}
 
-	async abort(kind: Operation["kind"]): Promise<void> {
+	async abort(kind: AbortableOperation): Promise<void> {
 		const { command, question, title, done } = ABORTS[kind];
 		const agreed = await ask(question, {
 			title,

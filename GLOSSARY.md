@@ -609,6 +609,21 @@ hook's output is what the user reads to learn why.
 with GPG, SSH or X.509 as `gpg.format` names and with the key `user.signingkey` names. A
 host that requires signed commits rejects a push that carries an unsigned one.
 
+## Operations in progress
+
+**Operation in progress**: what git has begun in a worktree and leaves for the user to
+finish or abort: a merge, a rebase, a cherry-pick, a revert, a bisect or `git am`. Trunk
+starts and ends the first four. It shows a bisect and `git am`, which only a terminal
+starts and ends. Trunk refuses a force push during any of them.
+
+**Bisect**: a search of the history for the commit that brought a change in. Git checks out
+a commit between one the user calls good and one they call bad, asks which it is, and
+halves what is left. `git bisect reset` ends it and checks out what was there before.
+
+**Applying patches** (`git am`): making a commit of each patch in a mailbox, the form
+patches sent by email come in. A patch that does not apply stops it until the user
+continues, skips that patch or aborts.
+
 ## Merge conflicts
 
 **Conflict markers**: the lines git writes into a conflicted file around each conflict.

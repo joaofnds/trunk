@@ -17,24 +17,40 @@ pub enum OperationKind {
     Rebase,
     CherryPick,
     Revert,
+    Bisect,
+    ApplyMailbox,
 }
 
 impl OperationKind {
     #[must_use]
     pub fn under_way(repo: &Repository) -> Option<Self> {
         match repo.state() {
+            RepositoryState::Clean => None,
             RepositoryState::Merge => Some(Self::Merge),
+            // `git status` calls it a rebase too where git left no word on who applies
+            // the patch.
             RepositoryState::Rebase
             | RepositoryState::RebaseInteractive
-            | RepositoryState::RebaseMerge => Some(Self::Rebase),
+            | RepositoryState::RebaseMerge
+            | RepositoryState::ApplyMailboxOrRebase => Some(Self::Rebase),
             RepositoryState::CherryPick | RepositoryState::CherryPickSequence => {
                 Some(Self::CherryPick)
             }
             RepositoryState::Revert | RepositoryState::RevertSequence => Some(Self::Revert),
-            RepositoryState::Clean
-            | RepositoryState::Bisect
-            | RepositoryState::ApplyMailbox
-            | RepositoryState::ApplyMailboxOrRebase => None,
+            RepositoryState::Bisect => Some(Self::Bisect),
+            RepositoryState::ApplyMailbox => Some(Self::ApplyMailbox),
+        }
+    }
+
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Merge => "merge",
+            Self::Rebase => "rebase",
+            Self::CherryPick => "cherry-pick",
+            Self::Revert => "revert",
+            Self::Bisect => "bisect",
+            Self::ApplyMailbox => "git am",
         }
     }
 }
@@ -66,6 +82,8 @@ pub enum Operation {
     Revert {
         commit: Option<OperationCommit>,
     },
+    Bisect,
+    ApplyMailbox,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize, Clone, TS)]
@@ -100,6 +118,8 @@ impl Operation {
             OperationKind::Revert => Ok(Some(Self::Revert {
                 commit: heads::revert_head(repo)?.map(named),
             })),
+            OperationKind::Bisect => Ok(Some(Self::Bisect)),
+            OperationKind::ApplyMailbox => Ok(Some(Self::ApplyMailbox)),
         }
     }
 }

@@ -4,6 +4,7 @@ import { PushRecovery } from "../../lib/remote/push-recovery.svelte.js";
 import type { RemoteState } from "../../lib/remote/remote-state.svelte.js";
 import type { RepositoryChanges } from "../../lib/repository-changes.js";
 import { getScheduler } from "../../lib/scheduler.js";
+import Banner from "../../lib/ui/Banner.svelte";
 import Button from "../../lib/ui/Button.svelte";
 import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
 
@@ -36,62 +37,56 @@ const WORDS =
 	"min-w-0 flex-1 text-callout leading-normal text-text wrap-anywhere";
 </script>
 {#if shown}
-	<div
-		data-testid="push-recovery"
-		class="shrink-0 min-h-banded-lg py-1 px-3 shadow-hairline bg-banner-warning-bg"
-		role="alert"
-	>
-		<div class="flex items-center gap-2">
-			{#if shown.kind === "message"}
-				<span
-					data-testid="push-recovery-text"
-					class={[
-						WORDS,
-						"max-h-dropdown-max overflow-y-auto whitespace-pre-line",
-					]}
-					>{shown.text}</span
-				>
-				<div class="flex shrink-0 gap-1">
-					<Button size="sm" onclick={() => recovery.dismiss()}>Dismiss</Button>
-				</div>
-			{:else if shown.kind === "diverged"}
-				<span data-testid="push-recovery-text" class={WORDS}>
-					Push to <strong>{shown.remote}</strong> rejected because
-					<strong>{shown.branch}</strong>
-					has diverged from the remote.
-				</span>
-				<CancelConfirm size="sm" {cancel} confirm={pull}>
-					<Button
-						size="sm"
-						variant="danger"
-						onclick={() => recovery.forcePush(shown)}
-						disabled={running}
-						>Force Push</Button
-					>
-				</CancelConfirm>
-			{:else if shown.kind === "publish"}
-				<span data-testid="push-recovery-text" class={WORDS}>
-					<strong>{shown.branch}</strong> does not track a branch on
-					<strong>{shown.remote}</strong> yet.
-				</span>
-				<CancelConfirm
+	<Banner tone="warning" role="alert" data-testid="push-recovery">
+		{#if shown.kind === "message"}
+			<span
+				data-testid="push-recovery-text"
+				class={[
+					WORDS,
+					"max-h-dropdown-max overflow-y-auto whitespace-pre-line",
+				]}
+				>{shown.text}</span
+			>
+			<div class="flex shrink-0 gap-1">
+				<Button size="sm" onclick={() => recovery.dismiss()}>Dismiss</Button>
+			</div>
+		{:else if shown.kind === "diverged"}
+			<span data-testid="push-recovery-text" class={WORDS}>
+				Push to <strong>{shown.remote}</strong> rejected because
+				<strong>{shown.branch}</strong>
+				has diverged from the remote.
+			</span>
+			<CancelConfirm size="sm" {cancel} confirm={pull}>
+				<Button
 					size="sm"
-					{cancel}
-					confirm={{
-						label: "Push and Track",
-						onclick: () => recovery.publish(shown),
-						disabled: running,
-					}}
-				/>
-			{:else}
-				<span data-testid="push-recovery-text" class={WORDS}>
-					Force push to <strong>{shown.remote}</strong> refused because
-					<strong>{shown.branch}</strong>
-					has remote commits you haven&rsquo;t integrated. Pull to include them,
-					then push.
-				</span>
-				<CancelConfirm size="sm" {cancel} confirm={pull} />
-			{/if}
-		</div>
-	</div>
+					variant="danger"
+					onclick={() => recovery.forcePush(shown)}
+					disabled={running}
+					>Force Push</Button
+				>
+			</CancelConfirm>
+		{:else if shown.kind === "publish"}
+			<span data-testid="push-recovery-text" class={WORDS}>
+				<strong>{shown.branch}</strong> does not track a branch on
+				<strong>{shown.remote}</strong> yet.
+			</span>
+			<CancelConfirm
+				size="sm"
+				{cancel}
+				confirm={{
+					label: "Push and Track",
+					onclick: () => recovery.publish(shown),
+					disabled: running,
+				}}
+			/>
+		{:else}
+			<span data-testid="push-recovery-text" class={WORDS}>
+				Force push to <strong>{shown.remote}</strong> refused because
+				<strong>{shown.branch}</strong>
+				has remote commits you haven&rsquo;t integrated. Pull to include them,
+				then push.
+			</span>
+			<CancelConfirm size="sm" {cancel} confirm={pull} />
+		{/if}
+	</Banner>
 {/if}

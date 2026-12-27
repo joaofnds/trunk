@@ -84,13 +84,16 @@ describe(PushRecoveryPrompt, () => {
 			expect(screen.getByText("Cancel")).toHaveClass("border-border");
 		});
 
-		it("offers no force push while an operation is in progress", async () => {
-			host.seedResponse("get_operation_state", aRebase());
+		it.each([aRebase(), { kind: "bisect" }] as const)(
+			"offers no force push while a $kind is in progress",
+			async (operation) => {
+				host.seedResponse("get_operation_state", operation);
 
-			await prompt.showAfter(DIVERGED);
+				await prompt.showAfter(DIVERGED);
 
-			expect(prompt.offers).toEqual(["Dismiss"]);
-		});
+				expect(prompt.offers).toEqual(["Dismiss"]);
+			},
+		);
 
 		it("offers no force push while it cannot tell whether one is", async () => {
 			host.refuses(

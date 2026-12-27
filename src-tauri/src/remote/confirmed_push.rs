@@ -1,6 +1,9 @@
+use git2::Repository;
 use tauri::Runtime;
 use trunk_git::branch_name::BranchName;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::operation::in_progress::OperationKind;
+use trunk_git::operation::mid_operation::has_unmerged_paths;
 use trunk_git::push_target::PushTarget;
 use trunk_git::remote_name::RemoteName;
 
@@ -22,7 +25,7 @@ pub const FORCE_PUSH_ARGS: [&str; 3] = ["push", "--force-with-lease", "--force-i
 
 /// # Errors
 ///
-/// Returns `op_in_progress_local` in the middle of a merge, rebase or cherry-pick,
+/// Returns `op_in_progress_local` in the middle of an operation or over conflicted files,
 /// `no_push_target` when HEAD names no branch or no remote, `push_target_changed` when HEAD
 /// left the confirmed branch, `push_lease_refused` when the remote moved since the last
 /// fetch, `push_declined` when the remote rejects it, `auth_failure` when the remote
@@ -35,12 +38,7 @@ pub async fn force<R: Runtime>(
         .in_repository(|repo| {
             // Guarding here rather than in the caller: a frontend gate can be stale or
             // skipped, and this rewrites remote history.
-            if trunk_git::operation::mid_operation::is_mid_operation(repo)? {
-                return Err(TrunkError::new(
-                    Code::OpInProgressLocal,
-                    "Finish or abort the merge, rebase or cherry-pick in progress, and resolve any conflicted files, before force pushing.",
-                ));
-            }
+            refuse_mid_operation(repo)?;
 
             PushTarget::read(repo, user_git::command)
         })
@@ -101,6 +99,19 @@ pub async fn publish<R: Runtime>(
             &refspec,
         ])
         .await
+}
+
+fn refuse_mid_operation(repo: &Repository) -> Result<(), TrunkError> {
+    let first = match OperationKind::under_way(repo) {
+        Some(operation) => format!("Finish or abort the {} in progress", operation.name()),
+        None if has_unmerged_paths(repo)? => "Resolve the conflicted files".to_owned(),
+        None => return Ok(()),
+    };
+
+    Err(TrunkError::new(
+        Code::OpInProgressLocal,
+        format!("{first} before force pushing."),
+    ))
 }
 
 /// The banner snapshots the push that failed and the repository can move under it. Without

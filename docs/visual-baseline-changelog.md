@@ -603,3 +603,11 @@ The catalog's sample buttons read Disabled, Pressed, Busy and All Threads, in th
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+The catalog gains the banner the operation under way and a failed push share
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

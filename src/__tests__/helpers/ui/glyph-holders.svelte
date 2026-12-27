@@ -1,5 +1,6 @@
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
+import Banner from "../../../lib/ui/Banner.svelte";
 import Button from "../../../lib/ui/Button.svelte";
 import Chip from "../../../lib/ui/Chip.svelte";
 import GutterGrip from "../../../lib/ui/GutterGrip.svelte";
@@ -22,3 +23,11 @@ import StatusPill from "../../../lib/ui/StatusPill.svelte";
 <div data-testid="StatusPill"
 	><StatusPill><X /></StatusPill></div
 >
+<div data-testid="Banner">
+	<Banner tone="info">
+		{#snippet icon()}
+			<X />
+		{/snippet}
+		Merging
+	</Banner>
+</div>

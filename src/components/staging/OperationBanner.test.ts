@@ -111,6 +111,19 @@ describe(OperationBanner, () => {
 		expect(banner).toHaveTextContent(`${label} abc1234 Fix the parser`);
 	});
 
+	it.each([
+		["bisect", "Bisecting in your terminal"],
+		["apply_mailbox", "Applying patches in your terminal"],
+	] as const)(
+		"says a %s is under way and leaves ending it to the terminal",
+		(kind, said) => {
+			showOperationBanner({ operation: { kind } });
+
+			expect(screen.getByText(said)).toBeInTheDocument();
+			expect(screen.queryByRole("button")).toBeNull();
+		},
+	);
+
 	it("shows revert label", () => {
 		showOperationBanner({
 			operation: { kind: "revert", commit: null },

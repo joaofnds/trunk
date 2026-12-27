@@ -41,7 +41,7 @@ pub(super) fn incoming_label(
         OperationKind::Merge => only_merged_commit(repo)?,
         OperationKind::CherryPick => cherry_pick_head(repo)?,
         OperationKind::Rebase => rebase_head(repo)?,
-        OperationKind::Revert => None,
+        OperationKind::Revert | OperationKind::Bisect | OperationKind::ApplyMailbox => None,
     };
     let Some(commit) = incoming else {
         return Ok(None);
@@ -56,7 +56,10 @@ pub(super) fn incoming_label(
     Ok(Some(match operation {
         OperationKind::Merge => merged_name(repo, &commit)?.unwrap_or(id),
         OperationKind::Rebase => format!("Replaying {id}"),
-        OperationKind::CherryPick | OperationKind::Revert => id,
+        OperationKind::CherryPick
+        | OperationKind::Revert
+        | OperationKind::Bisect
+        | OperationKind::ApplyMailbox => id,
     }))
 }
 

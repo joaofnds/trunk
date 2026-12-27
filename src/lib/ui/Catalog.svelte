@@ -66,6 +66,7 @@ import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import Circle from "@lucide/svelte/icons/circle";
 import Eye from "@lucide/svelte/icons/eye";
 import GitBranch from "@lucide/svelte/icons/git-branch";
+import GitMerge from "@lucide/svelte/icons/git-merge";
 import Laptop from "@lucide/svelte/icons/laptop";
 import Minus from "@lucide/svelte/icons/minus";
 import Plus from "@lucide/svelte/icons/plus";
@@ -73,6 +74,7 @@ import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
 import { treeIndent } from "../chrome-heights.js";
 import Badge from "./Badge.svelte";
+import Banner from "./Banner.svelte";
 import Button from "./Button.svelte";
 import ButtonGroup from "./ButtonGroup.svelte";
 import CancelConfirm from "./CancelConfirm.svelte";
@@ -984,6 +986,30 @@ const SECTIONS = [
 					confirm={{ label: "Start Rebase", tone: "success" }}
 				/>
 			</div>
+		</div>
+	</section>
+
+	<section class="flex flex-col gap-3">
+		<h2 data-catalog-text class="text-title font-semibold text-text-strong"
+			>Banner</h2
+		>
+		<div class="flex flex-col gap-2">
+			<Banner tone="warning">
+				{#snippet icon()}
+					<GitMerge />
+				{/snippet}
+				<span data-catalog-text class="text-callout text-text"
+					>Merging feature into main</span
+				>
+			</Banner>
+			<Banner tone="info">
+				{#snippet icon()}
+					<GitBranch />
+				{/snippet}
+				<span data-catalog-text class="text-callout text-text"
+					>Bisecting in your terminal</span
+				>
+			</Banner>
 		</div>
 	</section>
 </div>
