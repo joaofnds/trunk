@@ -30,12 +30,4 @@ describe(SettingsGroup, () => {
 			"text-text-strong",
 		);
 	});
-
-	it("raises its rows above the surface around it", () => {
-		render(SettingsGroup, { props: { children: rows } });
-
-		expect(screen.getByText("First").parentElement?.parentElement).toHaveClass(
-			"bg-surface-group",
-		);
-	});
 });

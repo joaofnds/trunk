@@ -40,13 +40,10 @@ describe(ToastCard, () => {
 		);
 	});
 
-	it("paints as news on the raised surface unless a tone is named", () => {
+	it("reads as news unless a tone is named", () => {
 		render(ToastCard, { props: { children: message } });
 
-		expect(screen.getByRole("button")).toHaveClass(
-			"bg-surface-raised",
-			"text-text",
-		);
+		expect(screen.getByRole("button")).toHaveClass("text-text");
 	});
 
 	it("shows a pointer and the shared focus ring", () => {

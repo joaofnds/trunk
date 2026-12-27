@@ -1,8 +1,8 @@
 # Visual regression baselines: what is captured, how, and at what tolerance
 
-Status: accepted 2026-09-26 (TRUNK-100), captures widened 2026-09-27 (TRUNK-289). Two
-choices in it were made by the build without João's direction and stay unsettled until he
-rules: the 24-level tolerance, and running the suite inside `just check`.
+Status: accepted 2026-09-26 (TRUNK-100), captures widened 2026-09-27 (TRUNK-289), fills and
+straight lines compared exactly from 2026-12-26. João accepted that comparison and the
+suite's place inside `just check` on 2026-12-27.
 
 ## Context
 
@@ -88,10 +88,12 @@ Capturing the pills is proposed in TRUNK-290.
   image, not as a timeout. Events the host sends are not counted as in flight, so an event that
   lands after two identical captures would be missed. None was seen.
 
-## Tolerance: 24 levels a channel
+## Tolerance: 24 levels a channel on a soft edge, none in a fill
 
-A capture passes when its bytes equal the baseline, or when decoding both finds no pixel with
-a channel (red, green, blue or alpha) more than 24 levels of 255 away from the baseline's.
+A capture passes when its bytes equal the baseline, or when decoding both finds no pixel that
+differs. A pixel in a straight run of five or more equal ones, the same run in both images, is
+a fill or a straight line, and it differs at one level of 255 in any channel (red, green, blue
+or alpha). Any other pixel differs when a channel is more than 24 levels away.
 
 With the tolerance at zero, two runs on this Mac matched every baseline, so this machine alone
 has no variance to absorb. GitHub's `macos-latest` runner (macOS 26, arm64) does. Its first
@@ -109,11 +111,21 @@ cut below the header. Those were the 28 captures of 2026-09-26. The 23 added on 
 not run on the runner when they were accepted, so a red first run of theirs is the Re-check
 below.
 
-What the tolerance admits is a change of 24 levels or fewer in every channel of a pixel: an
-antialiasing shift, or a colour nudged that little. The two nearest lane colours, `--lane-0`
-and `--lane-5`, are 27 levels apart in their closest channel, so a rail recoloured from one to
-the other still fails, by a margin of 3. With the rail group's clip rectangle set zero wide,
-all 28 captures fail (measured 2026-09-26).
+Until 2026-12-26 every pixel had the 24 levels. The dark theme's surfaces are fewer than that
+apart, so the catalog's baseline did not see a danger, success or accent button lose its fill,
+nor a dialog or a menu its raised surface: with each class taken off the drawn catalog in turn,
+those moved no pixel past the tolerance. Eleven baselines had drifted from what the app drew by
+then, each through a change made on purpose, and no run had said so.
+
+The runner draws those pixels exactly. Its catalog capture of CI run 37644837941, compared with
+the baseline accepted here for the same source, differs in 92 pixels of 4.4 million, each by at
+most 12 levels, and none of them has an equal neighbor above, below or beside it in both
+images, so a run of five leaves room.
+
+What the tolerance still admits is a change of 24 levels or fewer along a soft edge. The two
+nearest lane colours, `--lane-0` and `--lane-5`, are 27 levels apart in their closest channel,
+so a diagonal recoloured from one to the other still fails, by a margin of 3. With the rail
+group's clip rectangle set zero wide, all 28 captures fail (measured 2026-09-26).
 
 Playwright's own comparator was not used: by default it allows a colour threshold of 0.2 and
 skips anti-aliased pixels, and a thin rail is mostly anti-aliased pixels.
@@ -144,12 +156,12 @@ nothing listening on a port and no token to write.
 
 ## Where it runs
 
-In `just check` and in CI as `Visual Baselines`. The whole recipe takes about 7 s with builds
-warm and needs no Docker, which is inside the 10 seconds João's direction allows. The same
-direction also says local verification should not have to depend on the suite, and `just
-check` does depend on it: it fails on a machine without Playwright's WebKit installed. That is
-why the placement is unsettled. Timings and every speed alternative measured are in
-`docs/visual-regression.md`.
+In `just check` and in CI as `Visual Baselines`. The whole recipe takes about 25 s with builds
+warm and needs no Docker. João's direction of 2026-09-22 allowed 10 seconds and asked that
+local verification not depend on the suite, and `just check` does depend on it: it fails on a
+machine without Playwright's WebKit installed. João kept it there on 2026-12-27 all the same,
+because no other check sees what is drawn. Timings and every speed alternative measured are
+in `docs/visual-regression.md`.
 
 ## Re-check
 
@@ -157,4 +169,5 @@ Re-run `just visual` twice with no change after a macOS update, a Playwright bum
 to the fonts installed. Two green runs mean the tolerance still covers this machine. A red
 `Visual Baselines` job after a runner image update is the same question for the runner: its
 `visual-differences` artifact holds the captures, and their largest channel difference
-decides whether 24 still covers it.
+decides whether 24 still covers it. One that differs inside a fill means the two machines no
+longer agree on a flat color, which the rule for fills rests on.

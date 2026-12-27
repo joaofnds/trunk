@@ -203,13 +203,13 @@ describe(Row, () => {
 	});
 
 	describe("when it heads a panel's section", () => {
-		it("takes the bar height and paints the hairline, with no hover color", () => {
+		it("takes the bar height, with no hover color", () => {
 			const { container } = render(Row, {
 				props: { variant: "band", "aria-label": "Staged", children: name },
 			});
 
 			const row = container.firstElementChild;
-			expect(row).toHaveClass("h-bar", "shadow-hairline");
+			expect(row).toHaveClass("h-bar");
 			expect(row).not.toHaveClass("hover:bg-hover");
 		});
 	});
@@ -282,7 +282,7 @@ describe(Row, () => {
 	});
 
 	describe("when it names the rows under it in a scrolling list", () => {
-		it("is a surface bar with a hairline, with no hover color", () => {
+		it("paints no hover color", () => {
 			const { container } = render(Row, {
 				props: {
 					variant: "title",
@@ -292,13 +292,12 @@ describe(Row, () => {
 			});
 
 			const row = container.firstElementChild;
-			expect(row).toHaveClass("bg-surface", "shadow-hairline");
 			expect(row).not.toHaveClass("hover:bg-hover");
 		});
 	});
 
 	describe("when it parts two runs of rows", () => {
-		it("is a muted surface bar ruled above and below, with no hover color", () => {
+		it("mutes its text and paints no hover color", () => {
 			const { container } = render(Row, {
 				props: {
 					variant: "divider",
@@ -309,7 +308,7 @@ describe(Row, () => {
 			});
 
 			const row = container.firstElementChild;
-			expect(row).toHaveClass("bg-surface", "row-ruled", "text-text-muted");
+			expect(row).toHaveClass("text-text-muted");
 			expect(row).not.toHaveClass("hover:bg-hover");
 		});
 	});

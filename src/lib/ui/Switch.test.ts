@@ -71,17 +71,6 @@ describe(Switch, () => {
 	});
 
 	describe("paint", () => {
-		it("rims its grey track while off", () => {
-			const { control } = showSwitch({ checked: false });
-
-			expect(switchPaint(control).track).toHaveClass(
-				"bg-border-strong",
-				"ring-1",
-				"ring-inset",
-				"ring-border-control",
-			);
-		});
-
 		it("greys out where the setting cannot change, rather than fading", () => {
 			const { control } = showSwitch({ checked: true, disabled: true });
 

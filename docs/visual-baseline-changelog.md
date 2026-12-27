@@ -553,3 +553,21 @@ Restore the v0.80.1 syntax palette and raise only lightness on changed words so 
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+The comparison now holds fills and straight lines exactly, so pictures that had drifted within 24 levels are brought to what the app already draws: a selected graph row in the accent tint, a disabled button and a field nobody can type in on the muted fill, and a filled chip one step brighter.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png
+    tests/visual/baselines/kitchen-sink.png
+    tests/visual/baselines/staging-footer__merge__detail-200px.png
+    tests/visual/baselines/staging-footer__rebase__detail-200px.png
+    tests/visual/baselines/stash-lanes__02-dirty-tracked.png
+    tests/visual/baselines/stash-lanes__03-dirty-untracked.png
+    tests/visual/baselines/stash-lanes__04-dirty-staged.png
+    tests/visual/baselines/stash-lanes__05-dirty-conflicted.png
+    tests/visual/baselines/stash-lanes__08-multi-stash-dirty.png
+    tests/visual/baselines/stash-lanes__17-no-stash-dirty.png
+    tests/visual/baselines/stash-lanes__18-many-files.png

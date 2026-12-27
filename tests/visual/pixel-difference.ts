@@ -1,10 +1,17 @@
 import type { Browser } from "playwright";
 import type { Difference } from "./baseline.js";
 
-/** How many levels of 255 a pixel's channel may move before the pixel differs.
- *  GitHub's macOS runner draws a diagonal rail up to 12 levels away from this
- *  Mac, and an erased rail moves at least 96 pixels per capture by more than 64. */
+/** How many levels of 255 a channel of an antialiased pixel may move before the
+ *  pixel differs. GitHub's macOS runner draws a diagonal and a curve up to 12
+ *  levels away from this Mac, and an erased rail moves at least 96 pixels per
+ *  capture by more than 64. */
 const CHANNEL_TOLERANCE = 24;
+
+/** A pixel in a straight run of this many equal ones is a fill or a straight
+ *  line, which the runner draws exactly as this Mac does, so it differs at one
+ *  level. Without this a surface could lose its fill unseen, since the dark
+ *  theme's surfaces are fewer than 24 levels apart. */
+const FLAT_RUN = 5;
 
 export async function pixelDifference(
 	browser: Browser,
@@ -17,6 +24,7 @@ export async function pixelDifference(
 			baseline.toString("base64"),
 			capture.toString("base64"),
 			CHANNEL_TOLERANCE,
+			FLAT_RUN,
 		] as const);
 		return { pixels, image: Buffer.from(image, "base64") };
 	} finally {
@@ -24,11 +32,15 @@ export async function pixelDifference(
 	}
 }
 
-async function comparePixels([baseline, capture, tolerance]: readonly [
+async function comparePixels([baseline, capture, tolerance, flatRun]: readonly [
 	string,
 	string,
 	number,
-]): Promise<{ pixels: number; image: string }> {
+	number,
+]): Promise<{
+	pixels: number;
+	image: string;
+}> {
 	const decode = async (png: string) => {
 		const image = new Image();
 		image.src = `data:image/png;base64,${png}`;
@@ -51,17 +63,45 @@ async function comparePixels([baseline, capture, tolerance]: readonly [
 	};
 	const before = pixelsOf(expected);
 	const after = pixelsOf(actual);
+	const moved = (at: number) =>
+		Math.max(
+			Math.abs(before[at] - after[at]),
+			Math.abs(before[at + 1] - after[at + 1]),
+			Math.abs(before[at + 2] - after[at + 2]),
+			Math.abs(before[at + 3] - after[at + 3]),
+		);
+	const holds = (image: Uint8ClampedArray, at: number, other: number) =>
+		image[at] === image[other] &&
+		image[at + 1] === image[other + 1] &&
+		image[at + 2] === image[other + 2] &&
+		image[at + 3] === image[other + 3];
+	const holdsInBoth = (at: number, other: number) =>
+		holds(before, at, other) && holds(after, at, other);
+	const reach = (at: number, step: number, room: number) => {
+		const limit = Math.min(room, flatRun);
+		let length = 0;
+		while (length < limit && holdsInBoth(at, at + (length + 1) * step)) {
+			length++;
+		}
+
+		return length;
+	};
+	const flat = (at: number) => {
+		const x = (at / 4) % width;
+		const y = Math.floor(at / 4 / width);
+		const row = width * 4;
+		const across = reach(at, -4, x) + 1 + reach(at, 4, width - 1 - x);
+		const down = reach(at, -row, y) + 1 + reach(at, row, height - 1 - y);
+		return Math.max(across, down) >= flatRun;
+	};
 
 	const canvas = new OffscreenCanvas(width, height);
 	const context = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
 	const out = context.createImageData(width, height);
 	let pixels = 0;
 	for (let i = 0; i < before.length; i += 4) {
-		const differs =
-			Math.abs(before[i] - after[i]) > tolerance ||
-			Math.abs(before[i + 1] - after[i + 1]) > tolerance ||
-			Math.abs(before[i + 2] - after[i + 2]) > tolerance ||
-			Math.abs(before[i + 3] - after[i + 3]) > tolerance;
+		const levels = moved(i);
+		const differs = levels > tolerance || (levels > 0 && flat(i));
 		if (differs) pixels++;
 		const grey = (before[i] + before[i + 1] + before[i + 2]) / 12 + 191;
 		out.data[i] = differs ? 255 : grey;

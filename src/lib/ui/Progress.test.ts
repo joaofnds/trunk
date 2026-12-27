@@ -17,12 +17,6 @@ describe(Progress, () => {
 			expect(meter()).toHaveProperty("value", 40);
 			expect(meter()).toHaveProperty("max", 100);
 		});
-
-		it("runs along a muted track", () => {
-			render(Progress, { props: { value: 40, label: "Update download" } });
-
-			expect(meter()).toHaveClass("bg-muted-bg");
-		});
 	});
 
 	describe("ring", () => {

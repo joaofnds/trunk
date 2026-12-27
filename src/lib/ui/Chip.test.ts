@@ -29,11 +29,10 @@ describe(Chip, () => {
 		);
 	});
 
-	it("sits in the muted tint under the neutral tone", () => {
+	it("deepens its muted tint under the pointer under the neutral tone", () => {
 		render(Chip, { props: { tone: "neutral", children: label } });
 
 		expect(screen.getByRole("button")).toHaveClass(
-			"bg-muted-bg",
 			"text-text",
 			"hover:bg-muted-bg-hover",
 		);

@@ -24,8 +24,8 @@ goldens compare SVG markup, in which an erased rail and a drawn one are identica
 one of them stayed green over a graph that was empty on screen (reverted in `409d34b3`).
 A green render golden is not evidence the graph draws.
 
-Why it is built this way, what gets a baseline, and why a pixel may drift 24 levels before
-it differs are in
+Why it is built this way, what gets a baseline, and how far a pixel may drift before it
+differs are in
 [decisions/2026-09-26-visual-regression-baselines.md](decisions/2026-09-26-visual-regression-baselines.md).
 
 ## Running it
@@ -120,10 +120,11 @@ and warms its pages up as the graph file does.
 
 ## A capture differs
 
-A difference is a suspected break until someone has looked at it. A pixel differs when any
-of its four channels (red, green, blue, alpha) is more than 24 levels of 255 from the
-baseline's. The failing test names the repository and the number of differing pixels, and
-writes two files to `tests/visual/differences/` (gitignored):
+A difference is a suspected break until someone has looked at it. A pixel inside a fill or
+along a straight line differs when any of its four channels (red, green, blue, alpha) is one
+level of 255 from the baseline's, and any other pixel, such as the soft edge of a curve, when
+one is more than 24 levels away. The failing test names the repository and the number of
+differing pixels, and writes two files to `tests/visual/differences/` (gitignored):
 
 - `<name>.capture.png`, what the app drew this run;
 - `<name>.difference.png`, the baseline dimmed to grey with every differing pixel in red.

@@ -158,9 +158,9 @@ is shown, and lifting it would bring back rows the user had hidden one by one
 **Visual baseline**: a committed screenshot of part of the real app as WebKit draws it
 (`tests/visual/baselines/`): the graph column over one fixture repository, the design
 catalog, or a staging panel footer. Unlike a render golden it records
-paint, so it sees a rail that is in the markup but not on screen. A pixel with a channel more
-than 24 levels of 255 from the baseline, twice the largest difference measured between
-machines, is a break until the user accepts it with a reason (`docs/visual-regression.md`).
+paint, so it sees a rail that is in the markup but not on screen. A pixel that differs from the
+baseline, by more than two machines draw the same thing apart, is a break until the user
+accepts it with a reason (`docs/visual-regression.md`).
 
 ## Diff surfaces
 

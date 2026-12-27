@@ -25,18 +25,10 @@ describe(Button, () => {
 		expect(screen.getByRole("button")).toHaveAttribute("type", "submit");
 	});
 
-	it.each([
-		["primary", "bg-accent"],
-		["ghost", "hover:bg-hover"],
-		["accent", "bg-accent-bg"],
-		["danger", "bg-danger-bg"],
-		["success", "bg-success-bg"],
-		["warning", "bg-warning-bg"],
-		["incoming", "bg-merge-incoming-bg"],
-	] as const)("paints the %s variant from its token", (variant, paint) => {
-		render(Button, { props: { variant, children: label } });
+	it("fills under the pointer as a ghost, which has no fill at rest", () => {
+		render(Button, { props: { variant: "ghost", children: label } });
 
-		expect(screen.getByRole("button")).toHaveClass(paint);
+		expect(screen.getByRole("button")).toHaveClass("hover:bg-hover");
 	});
 
 	it("fades its colors over the fast duration, and not under reduced motion", () => {

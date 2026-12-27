@@ -18,14 +18,10 @@ describe(Badge, () => {
 		);
 	});
 
-	it("is a filled box with medium text", () => {
+	it("sets its text at the medium weight", () => {
 		render(Badge, { props: { children: sha } });
 
-		expect(screen.getByRole("button")).toHaveClass(
-			"bg-surface-chip",
-			"font-medium",
-			"text-text",
-		);
+		expect(screen.getByRole("button")).toHaveClass("font-medium", "text-text");
 	});
 
 	it("brightens its text under the pointer", () => {
