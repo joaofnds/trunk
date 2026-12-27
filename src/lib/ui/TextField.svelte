@@ -4,7 +4,7 @@ export type NamedField =
 	| { readonly "aria-label": string }
 	| { readonly id: string };
 
-type TextFieldVariant = "field" | "title" | "palette" | "bare";
+type TextFieldVariant = "field" | "title" | "bare";
 type TextFieldSize = "sm" | "md" | "lg";
 type TextFieldType = "text" | "search" | "email" | "url" | "tel" | "password";
 
@@ -46,7 +46,7 @@ type Title = Shared & {
 };
 
 type Unframed = Shared & {
-	readonly variant: "palette" | "bare";
+	readonly variant: "bare";
 	readonly size?: never;
 	readonly leading?: never;
 	readonly trailing?: never;
@@ -83,15 +83,12 @@ const HEIGHTS: Record<TextFieldSize, string> = {
 const VARIANTS: Record<TextFieldVariant, string> = {
 	field: `${FIELD} px-2`,
 	title: `w-full min-w-0 px-1 text-title font-semibold text-text-strong ${FIELD_FRAME} ${FIELD_FOCUS}`,
-	palette:
-		"shrink-0 w-full px-3 py-2 bg-surface-raised border-b border-border text-body text-text focus:outline-hidden",
 	bare: "w-full min-w-0 bg-transparent focus:outline-hidden",
 };
 
 const SIZED: Record<TextFieldVariant, boolean> = {
 	field: true,
 	title: true,
-	palette: false,
 	bare: false,
 };
 

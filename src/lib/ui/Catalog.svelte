@@ -1,6 +1,7 @@
 <script lang="ts" module>
 import tokens from "../../tokens.css?raw";
 import { itemAt } from "../item-at.js";
+import { ListSearch } from "../list-search.svelte.js";
 import type { ButtonSize, ButtonVariant } from "./Button.svelte";
 import type { RowReveal, RowTone, RowVariant } from "./Row.svelte";
 import type { RowActionTone } from "./RowAction.svelte";
@@ -84,6 +85,7 @@ import HitArea from "./HitArea.svelte";
 import Keycap from "./Keycap.svelte";
 import LinkButton from "./LinkButton.svelte";
 import ListOption from "./ListOption.svelte";
+import PaletteField from "./PaletteField.svelte";
 import Popover from "./Popover.svelte";
 import Progress from "./Progress.svelte";
 import Radio from "./Radio.svelte";
@@ -105,6 +107,7 @@ import TextArea from "./TextArea.svelte";
 import TextField from "./TextField.svelte";
 import ToastCard from "./ToastCard.svelte";
 
+const paletteSearch = new ListSearch(() => {});
 const SWATCHES = [
 	{ value: "purple", name: "Purple", color: "var(--lane-3)" },
 	{ value: "green", name: "Green", color: "var(--lane-4)" },
@@ -773,10 +776,15 @@ const SECTIONS = [
 			</div>
 			<div class="flex flex-col gap-1">
 				<span data-catalog-text class="text-small text-text-muted"
-					>palette</span
+					>PaletteField</span
 				>
 				<div class="bg-surface-raised" inert>
-					<TextField aria-label="Palette field" variant="palette" />
+					<PaletteField
+						aria-label="Palette field"
+						search={paletteSearch}
+						list={{ id: "catalog-palette", open: false, active: undefined }}
+						onkeydown={() => {}}
+					/>
 				</div>
 			</div>
 			<div class="flex flex-col gap-1">

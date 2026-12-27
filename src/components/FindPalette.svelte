@@ -1,9 +1,10 @@
 <script lang="ts" generics="T">
 import { onMount, type Snippet } from "svelte";
+import { ListSearch } from "../lib/list-search.svelte.js";
 import Dialog from "../lib/ui/Dialog.svelte";
 import ListMessage from "../lib/ui/ListMessage.svelte";
 import ListOption from "../lib/ui/ListOption.svelte";
-import TextField from "../lib/ui/TextField.svelte";
+import PaletteField from "../lib/ui/PaletteField.svelte";
 import { distanceInto, rowsWithin } from "../lib/uniform-rows.js";
 
 interface Props {
@@ -36,8 +37,10 @@ const {
 
 const listId = $props.id();
 const statusId = `${listId}-status`;
-let query = $state("");
-let selectedIndex = $state(0);
+const search = new ListSearch(() => {
+	if (listEl) listEl.scrollTop = 0;
+	scrollTop = 0;
+});
 let rowHeight = $state(0);
 let viewportHeight = $state(0);
 let scrollTop = $state(0);
@@ -69,7 +72,7 @@ onMount(() => {
 	};
 });
 
-const matches = $derived(find(query));
+const matches = $derived(find(search.text));
 const viewportTop = $derived(
 	Math.max(0, Math.min(scrollTop, matches.length * rowHeight - viewportHeight)),
 );
@@ -86,20 +89,13 @@ const shown = $derived(
 );
 const visible = $derived(matches.slice(shown.start, shown.end));
 const activeOption = $derived(
-	selectedIndex >= shown.start && selectedIndex < shown.end
-		? optionId(selectedIndex)
+	search.marked >= shown.start && search.marked < shown.end
+		? optionId(search.marked)
 		: undefined,
 );
 
 function optionId(index: number): string {
 	return `${listId}-option-${index}`;
-}
-
-function handleInput(e: Event & { readonly currentTarget: HTMLInputElement }) {
-	query = e.currentTarget.value;
-	selectedIndex = 0;
-	if (listEl) listEl.scrollTop = 0;
-	scrollTop = 0;
 }
 
 function cancel(e: Event) {
@@ -124,10 +120,10 @@ function keepSelectionVisible() {
 	const lastWhole = Math.min(lastVisible, Math.floor(bottom) - 1);
 	const hasWholeRow = firstWhole <= lastWhole;
 
-	if (selectedIndex < firstVisible) {
-		selectedIndex = hasWholeRow ? firstWhole : firstVisible;
-	} else if (selectedIndex > lastVisible) {
-		selectedIndex = hasWholeRow ? lastWhole : lastVisible;
+	if (search.marked < firstVisible) {
+		search.marked = hasWholeRow ? firstWhole : firstVisible;
+	} else if (search.marked > lastVisible) {
+		search.marked = hasWholeRow ? lastWhole : lastVisible;
 	}
 }
 
@@ -149,7 +145,7 @@ function handleKeydown(e: KeyboardEvent) {
 
 	if (e.key === "Enter") {
 		e.preventDefault();
-		const chosen = matches[selectedIndex];
+		const chosen = matches[search.marked];
 		if (chosen) choose(chosen);
 		return;
 	}
@@ -160,9 +156,9 @@ function handleKeydown(e: KeyboardEvent) {
 	if (step === 0) return;
 
 	e.preventDefault();
-	selectedIndex = Math.max(
+	search.marked = Math.max(
 		0,
-		Math.min(selectedIndex + step, matches.length - 1),
+		Math.min(search.marked + step, matches.length - 1),
 	);
 	revealSelection();
 }
@@ -186,7 +182,7 @@ function stepOf(key: string): number {
 function revealSelection() {
 	if (!listEl) return;
 
-	const top = selectedIndex * rowHeight;
+	const top = search.marked * rowHeight;
 	const openTop = listEl.scrollTop;
 	listEl.scrollTop += distanceInto({
 		open: { top: openTop, bottom: openTop + viewportHeight },
@@ -201,20 +197,13 @@ function handleScroll(e: Event & { currentTarget: HTMLDivElement }) {
 </script>
 
 <Dialog variant="palette" {title} oncancel={cancel}>
-	<!-- biome-ignore lint/a11y/useAriaActivedescendantWithTabindex: TextField renders a native input, which is tabbable already. -->
-	<TextField
-		variant="palette"
+	<PaletteField
+		{search}
+		list={{ id: listId, open: matches.length > 0, active: activeOption }}
 		bind:ref={inputEl}
-		role="combobox"
-		aria-expanded={matches.length > 0}
-		aria-controls={listId}
-		aria-autocomplete="list"
-		aria-activedescendant={activeOption}
 		aria-describedby={matches.length === 0 ? statusId : undefined}
 		aria-label={label}
 		{placeholder}
-		value={query}
-		oninput={handleInput}
 		onkeydown={handleKeydown}
 	/>
 
@@ -239,7 +228,7 @@ function handleScroll(e: Event & { currentTarget: HTMLDivElement }) {
 			{@const index = shown.start + offset}
 			<ListOption
 				id={optionId(index)}
-				selected={index === selectedIndex}
+				selected={index === search.marked}
 				aria-label={rowLabel(entry)}
 				aria-posinset={index + 1}
 				aria-setsize={matches.length}

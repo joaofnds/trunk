@@ -21,7 +21,11 @@ let listbox: HTMLDivElement;
 export function revealHighlighted() {
 	listbox
 		.querySelectorAll('[role="option"]')
-		[picker.highlighted]?.scrollIntoView({ block: "nearest" });
+		[picker.search.marked]?.scrollIntoView({ block: "nearest" });
+}
+
+export function showFromTop() {
+	listbox.scrollTop = 0;
 }
 </script>
 
@@ -38,7 +42,7 @@ export function revealHighlighted() {
 				id={optionId(id, i)}
 				choice={item}
 				machines={picker.machines}
-				selected={item === picker.choices[picker.highlighted]}
+				selected={item === picker.choices[picker.search.marked]}
 				onhighlight={() => picker.highlight(item)}
 				onchoose={() => picker.choose(item)}
 			/>

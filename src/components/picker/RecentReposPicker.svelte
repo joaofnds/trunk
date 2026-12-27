@@ -15,7 +15,7 @@ import type { LoadedPreference } from "../../lib/settings/loaded-preference.svel
 import Button from "../../lib/ui/Button.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
 import ListMessage from "../../lib/ui/ListMessage.svelte";
-import TextField from "../../lib/ui/TextField.svelte";
+import PaletteField from "../../lib/ui/PaletteField.svelte";
 import PickerKeys from "./PickerKeys.svelte";
 import PickerList, { optionId } from "./PickerList.svelte";
 
@@ -39,6 +39,7 @@ const picker = new RecentPicker(getMinuteClock(), {
 	},
 	focusField: () => field?.focus(),
 	revealHighlighted: () => list?.revealHighlighted(),
+	showFromTop: () => list?.showFromTop(),
 	toggleHidden,
 	pick: (repo) => onpick(repo),
 	close: () => onclose(),
@@ -51,7 +52,7 @@ const nothingMatches = $derived(
 		!picker.failure &&
 		!(shown.kind === "all" && picker.noRecents),
 );
-const highlighted = $derived(picker.choices.at(picker.highlighted));
+const highlighted = $derived(picker.choices.at(picker.search.marked));
 const backTo = $derived(
 	shown.kind === "folder"
 		? { name: shown.machine, tooltip: `Back to ${shown.machine}` }
@@ -65,7 +66,7 @@ function toggleHidden() {
 function handleKeydown(e: KeyboardEvent) {
 	const { action, preventDefault } = pickerKeyAction({
 		key: e.key,
-		queryEmpty: picker.query.length === 0,
+		queryEmpty: picker.search.text.length === 0,
 		command: shortcutModifier(e),
 		shift: e.shiftKey,
 		completes: picker.completes,
@@ -89,18 +90,17 @@ function handleKeydown(e: KeyboardEvent) {
 			>
 		{/if}
 		<div class="min-w-0 flex-1">
-			<!-- biome-ignore lint/a11y/useAriaActivedescendantWithTabindex: TextField renders a native input, which is tabbable already. -->
-			<TextField
-				variant="palette"
+			<PaletteField
+				search={picker.search}
+				list={{
+					id: listId,
+					open: listed,
+					active:
+						listed && highlighted
+							? optionId(listId, picker.items.indexOf(highlighted))
+							: undefined,
+				}}
 				bind:ref={field}
-				bind:value={picker.query}
-				role="combobox"
-				aria-expanded={listed}
-				aria-controls={listed ? listId : undefined}
-				aria-autocomplete="list"
-				aria-activedescendant={listed && highlighted
-					? optionId(listId, picker.items.indexOf(highlighted))
-					: undefined}
 				onkeydown={handleKeydown}
 				aria-label={picker.labels.search}
 				placeholder={picker.labels.placeholder}

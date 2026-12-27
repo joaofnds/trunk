@@ -198,19 +198,6 @@ describe(TextField, () => {
 		});
 	});
 
-	describe("in a palette", () => {
-		it("sits on the raised surface and draws no ring", () => {
-			render(TextField, {
-				props: { "aria-label": "Search", variant: "palette" },
-			});
-
-			expect(screen.getByRole("textbox")).toHaveClass(
-				"bg-surface-raised",
-				"focus:outline-hidden",
-			);
-		});
-	});
-
 	describe("bare", () => {
 		it("draws no fill or ring of its own", () => {
 			render(TextField, { props: { "aria-label": "Find", variant: "bare" } });

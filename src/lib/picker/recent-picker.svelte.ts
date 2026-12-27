@@ -1,6 +1,7 @@
 import { onMount, tick, untrack } from "svelte";
 import type { FolderThere } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
+import { ListSearch } from "../list-search.svelte.js";
 import { folderFailure } from "../machines/mac-standing.js";
 import { MachineAnswers } from "../machines/machine-answers.svelte.js";
 import type { MinuteClock } from "../minute-clock.svelte.js";
@@ -35,6 +36,7 @@ interface RecentPickerView {
 	readonly showHidden: boolean;
 	focusField(): void;
 	revealHighlighted(): void;
+	showFromTop(): void;
 	toggleHidden(): void;
 	pick(repo: RecentRepo): void;
 	close(): void;
@@ -42,22 +44,21 @@ interface RecentPickerView {
 
 /** Construct during component initialisation. */
 export class RecentPicker {
-	query = $state("");
-	highlighted = $state(0);
+	readonly search = new ListSearch(() => this.view.showFromTop());
 	readonly machines: MachineAnswers;
 	#view = $state.raw<PickerView>({ kind: "all" });
 	#recents = $state.raw<readonly ShownRepository[] | null>(null);
 	#folder = $state.raw<FolderThere | undefined>();
 	#asking = 0;
 	readonly #typedPath = $derived(
-		this.#view.kind === "folder" ? fieldPath(this.query) : null,
+		this.#view.kind === "folder" ? fieldPath(this.search.text) : null,
 	);
 	readonly #typedFolder = $derived(this.#typedPath?.folder ?? null);
 	readonly items = $derived.by(() => this.#itemsShown());
 	readonly choices = $derived(this.items.filter(isChoice));
 	readonly labels = $derived(viewLabels(this.#view, this.#shownFolder()));
 	readonly keys = $derived(
-		folderKeys(this.choices[this.highlighted], this.#typedPath),
+		folderKeys(this.choices[this.search.marked], this.#typedPath),
 	);
 
 	constructor(
@@ -68,7 +69,7 @@ export class RecentPicker {
 		$effect(() => this.#followField());
 		$effect(() => this.#startPastTheWayUp());
 		$effect(() => {
-			this.highlighted = clampHighlightedIdx(this.highlighted, {
+			this.search.marked = clampHighlightedIdx(this.search.marked, {
 				length: this.choices.length,
 			});
 		});
@@ -95,7 +96,7 @@ export class RecentPicker {
 	}
 
 	get completes(): boolean {
-		return completesTo(this.choices[this.highlighted]);
+		return completesTo(this.choices[this.search.marked]);
 	}
 
 	back(): void {
@@ -113,7 +114,7 @@ export class RecentPicker {
 	}
 
 	highlight(item: PickerChoice): void {
-		this.highlighted = this.choices.indexOf(item);
+		this.search.marked = this.choices.indexOf(item);
 	}
 
 	choose(item: PickerChoice): void {
@@ -151,7 +152,7 @@ export class RecentPicker {
 				this.#moveHighlight("up");
 				return;
 			case "pick": {
-				const target = this.choices[this.highlighted];
+				const target = this.choices[this.search.marked];
 				if (target) this.choose(target);
 				return;
 			}
@@ -188,10 +189,14 @@ export class RecentPicker {
 		const view = this.#view;
 		switch (view.kind) {
 			case "all":
-				return recentItems(this.query, this.#recents ?? [], this.machines.macs);
+				return recentItems(
+					this.search.text,
+					this.#recents ?? [],
+					this.machines.macs,
+				);
 			case "machine":
 				return machineItems(
-					{ query: this.query, machine: view.machine },
+					{ query: this.search.text, machine: view.machine },
 					this.machines.recentOf(view.machine),
 				);
 			case "folder":
@@ -213,8 +218,7 @@ export class RecentPicker {
 	#go(to: PickerView, value = ""): void {
 		this.#forgetFolder();
 		this.#view = to;
-		this.query = value;
-		this.highlighted = 0;
+		this.search.text = value;
 
 		void tick().then(() => this.view.focusField());
 	}
@@ -251,15 +255,15 @@ export class RecentPicker {
 		if (this.#view.kind !== "folder") return;
 
 		const home = this.machines.homeOf(this.#view.machine);
-		this.query = fieldValueFor({ path, home });
+		this.search.text = fieldValueFor({ path, home });
 	}
 
 	#complete(): void {
-		const target = this.choices[this.highlighted];
+		const target = this.choices[this.search.marked];
 		if (this.#view.kind !== "folder" || !completesTo(target)) return;
 
 		const home = this.machines.homeOf(this.#view.machine);
-		this.query = completion(this.query, target.entry, { home });
+		this.search.text = completion(this.search.text, target.entry, { home });
 	}
 
 	#pickThere(name: string): void {
@@ -267,8 +271,8 @@ export class RecentPicker {
 	}
 
 	#moveHighlight(direction: "up" | "down"): void {
-		this.highlighted = nextHighlightedIdx(direction, {
-			current: this.highlighted,
+		this.search.marked = nextHighlightedIdx(direction, {
+			current: this.search.marked,
 			length: this.choices.length,
 		});
 		this.view.revealHighlighted();
@@ -277,7 +281,7 @@ export class RecentPicker {
 	#startPastTheWayUp(): void {
 		if (this.#view.kind !== "folder") return;
 
-		this.highlighted = Math.max(
+		this.search.marked = Math.max(
 			0,
 			this.choices.findIndex(({ kind }) => kind !== "up"),
 		);

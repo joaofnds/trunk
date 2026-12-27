@@ -111,6 +111,27 @@ describe(RecentReposPicker, () => {
 			expect(picker.picked).toEqual([twoRecent[1]]);
 		});
 
+		it("start again at the best match as the search changes", async () => {
+			const picker = await ShownPicker.show();
+			await keyIn(RECENT_SEARCH, "ArrowDown");
+
+			await searchFor(RECENT_SEARCH, "t");
+			await keyIn(RECENT_SEARCH, "Enter");
+
+			expect(optionNames()).toEqual(["trunk", "dotfiles"]);
+			expect(picker.picked).toEqual([twoRecent[0]]);
+		});
+
+		it("are shown from the top as the search changes", async () => {
+			await ShownPicker.show();
+			const list = screen.getByRole("listbox");
+			list.scrollTop = 40;
+
+			await searchFor(RECENT_SEARCH, "t");
+
+			expect(list.scrollTop).toBe(0);
+		});
+
 		it("are found by the letters of their folders and name, as fzf does", async () => {
 			const lms = { name: "api", path: "/Users/test/code/livefire/lms/api" };
 			host.preferences.set("recent_repos", [...twoRecent, lms]);
