@@ -9,15 +9,12 @@ const ATTEMPTS: usize = 512;
 
 impl StoreEvents {
     #[must_use]
-    pub fn try_recv(&self) -> Option<StoreEvent> {
+    pub(crate) fn try_recv(&self) -> Option<StoreEvent> {
         self.receiver.try_recv().ok()
     }
 
-    /// # Panics
-    ///
-    /// Panics when the revision lock is poisoned.
     #[must_use]
-    pub fn baseline(&self) -> Option<i64> {
+    pub(crate) fn baseline(&self) -> Option<i64> {
         *self.last_revision.lock().unwrap()
     }
 
@@ -26,7 +23,7 @@ impl StoreEvents {
     /// The connection carries a mark because a plain ring would make the listener check
     /// the revision, and a test would then see an event even with ringing disabled.
     #[must_use]
-    pub fn sync(&self) -> bool {
+    pub(crate) fn sync(&self) -> bool {
         // Every sync acknowledges, so an ack from an earlier one may be waiting.
         while self.synced.try_recv().is_ok() {}
 

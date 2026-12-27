@@ -6,13 +6,13 @@ use super::Ticker;
 
 /// The loop waits here between cycles, where dropping its handle cannot reach it.
 /// Dropping the driver ends it instead.
-pub struct ManualTicker {
+pub(crate) struct ManualTicker {
     ticks: Receiver<()>,
     done: SyncSender<()>,
     baseline_thread: Arc<OnceLock<ThreadId>>,
 }
 
-pub struct PollDriver {
+pub(crate) struct PollDriver {
     ticks: SyncSender<()>,
     done: Receiver<()>,
     baseline_thread: Arc<OnceLock<ThreadId>>,
@@ -20,7 +20,7 @@ pub struct PollDriver {
 
 impl ManualTicker {
     #[must_use]
-    pub fn new() -> (Self, PollDriver) {
+    pub(crate) fn new() -> (Self, PollDriver) {
         let (tick, ticks) = sync_channel(0);
         let (cycle_done, done) = sync_channel(0);
         let baseline_thread = Arc::new(OnceLock::new());
@@ -57,12 +57,12 @@ impl Ticker for ManualTicker {
 impl PollDriver {
     /// `false` means the loop ended instead of finishing the cycle.
     #[must_use]
-    pub fn run_cycle(&self) -> bool {
+    pub(crate) fn run_cycle(&self) -> bool {
         self.ticks.send(()).is_ok() && self.done.recv().is_ok()
     }
 
     #[must_use]
-    pub fn baseline_thread(&self) -> Option<ThreadId> {
+    pub(crate) fn baseline_thread(&self) -> Option<ThreadId> {
         self.baseline_thread.get().copied()
     }
 }

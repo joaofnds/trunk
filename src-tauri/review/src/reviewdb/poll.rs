@@ -15,10 +15,10 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 use trunk_git::error::TrunkError;
 
-#[cfg(any(test, feature = "test-util"))]
+#[cfg(test)]
 mod manual_ticker;
-#[cfg(any(test, feature = "test-util"))]
-pub use manual_ticker::{ManualTicker, PollDriver};
+#[cfg(test)]
+pub(crate) use manual_ticker::{ManualTicker, PollDriver};
 
 const INTERVAL: Duration = Duration::from_millis(300);
 
@@ -37,8 +37,8 @@ pub fn spawn(data_dir: &Path, on_change: impl Fn() + Send + 'static) -> PollHand
     }
 }
 
-#[cfg(any(test, feature = "test-util"))]
-pub fn spawn_ticked(
+#[cfg(test)]
+pub(crate) fn spawn_ticked(
     data_dir: &Path,
     ticker: ManualTicker,
     on_change: impl Fn() + Send + 'static,
@@ -60,9 +60,9 @@ pub struct PollHandle {
 
 impl PollHandle {
     /// Waits for the loop to end.
-    #[cfg(any(test, feature = "test-util"))]
+    #[cfg(test)]
     #[must_use]
-    pub fn ran_and_stopped(mut self) -> bool {
+    pub(crate) fn ran_and_stopped(mut self) -> bool {
         self.thread
             .take()
             .is_some_and(|thread| thread.join().is_ok())

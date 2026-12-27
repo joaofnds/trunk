@@ -8,7 +8,7 @@
 
 mod caller;
 mod doorbell;
-#[cfg(any(test, feature = "test-util"))]
+#[cfg(test)]
 mod sync;
 
 pub use doorbell::ring;
@@ -38,9 +38,9 @@ pub struct StoreEvents {
     stop: Arc<AtomicBool>,
     socket_path: PathBuf,
     thread: Option<std::thread::JoinHandle<()>>,
-    #[cfg(any(test, feature = "test-util"))]
+    #[cfg(test)]
     synced: mpsc::Receiver<()>,
-    #[cfg(any(test, feature = "test-util"))]
+    #[cfg(test)]
     last_revision: Arc<Mutex<Option<i64>>>,
 }
 
@@ -89,10 +89,10 @@ pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
         .map_err(|e| TrunkError::new(Code::Watch, e.to_string()))?;
 
     let last_revision = Arc::new(Mutex::new(super::revision(&conn).ok()));
-    #[cfg(any(test, feature = "test-util"))]
+    #[cfg(test)]
     let baseline = Arc::clone(&last_revision);
     let (sender, receiver) = mpsc::channel();
-    #[cfg(any(test, feature = "test-util"))]
+    #[cfg(test)]
     let (synced_tx, synced) = mpsc::channel();
     let stop = Arc::new(AtomicBool::new(false));
 
@@ -102,7 +102,7 @@ pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
         stop: Arc::clone(&stop),
         last_revision,
         events: sender,
-        #[cfg(any(test, feature = "test-util"))]
+        #[cfg(test)]
         synced: synced_tx,
     };
     let thread = std::thread::spawn(move || listening.run());
@@ -112,9 +112,9 @@ pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
         stop,
         socket_path,
         thread: Some(thread),
-        #[cfg(any(test, feature = "test-util"))]
+        #[cfg(test)]
         synced,
-        #[cfg(any(test, feature = "test-util"))]
+        #[cfg(test)]
         last_revision: baseline,
     })
 }
@@ -125,7 +125,7 @@ struct Listening {
     stop: Arc<AtomicBool>,
     last_revision: Arc<Mutex<Option<i64>>>,
     events: mpsc::Sender<StoreEvent>,
-    #[cfg(any(test, feature = "test-util"))]
+    #[cfg(test)]
     synced: mpsc::Sender<()>,
 }
 
@@ -138,7 +138,7 @@ impl Listening {
 
             match caller::identify(&mut stream) {
                 Caller::Barrier => {
-                    #[cfg(any(test, feature = "test-util"))]
+                    #[cfg(test)]
                     let _ = self.synced.send(());
                 }
                 Caller::Doorbell => {

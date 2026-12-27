@@ -1,20 +1,25 @@
 # Decision: how a test waits on async production code
 
-Status: **decided** — expose the affordance the test needs on the production
-type, gated behind a non-default `test-util` cargo feature.
-Date: 2026-08-31
+Status: **decided**. Expose the affordance the test needs on the production
+type, behind `#[cfg(test)]` where only its own crate's unit tests call it, and
+behind a non-default `test-util` cargo feature where anything else does.
+Date: 2026-08-31, revised 2026-12-27
 
 ## TL;DR
 
 An async subsystem needs a way for tests to ask "are you done yet?" without a
-wall-clock deadline. Put that affordance on the production type and gate it
-behind the `test-util` cargo feature, so it compiles for the test suites and is
-absent from the shipped library.
+wall-clock deadline. Put that affordance on the production type and gate it by
+who calls it, so it compiles for the tests and is absent from the shipped
+library:
 
-Do not use `#[cfg(test)]`: the suites in `src-tauri/tests/` are separate crates
-that compile this one as an ordinary dependency, so `cfg(test)` is false while
-they build. Do not redesign the production mechanism to make it observable when
-a gate would do.
+- `#[cfg(test)]` where only the unit tests of the crate that owns it do. No other
+  build can then turn it on, and the compiler refuses a caller outside the crate.
+- The `test-util` cargo feature where another crate's tests, a suite in
+  `src-tauri/tests/`, an example or a bench does. Each compiles this crate as an
+  ordinary dependency, so `cfg(test)` is false while they build.
+
+Do not redesign the production mechanism to make it observable when a gate would
+do.
 
 ## The problem this solves
 
@@ -23,12 +28,12 @@ Two rounds of this in `reviewdb` (TRUNK-57 for the poll, TRUNK-59 for the event
 feed) each ended the same way: the fix is a way for the test to observe what
 the subsystem *did*, rather than to guess how long it takes.
 
-That observation point has to live somewhere. The options, and why the third
-wins:
+That observation point has to live somewhere. The options, and why the feature
+serves every caller outside the crate:
 
 | Option | Cost |
 |---|---|
-| `#[cfg(test)]` on the method | Does not work. Integration suites are separate crates; the cfg is false when they compile the library. |
+| `#[cfg(test)]` on the method | None for the crate's own unit tests. It does not work for anything else: integration suites are separate crates, and the cfg is false when they compile the library. |
 | Redesign so the state is observable through the normal API | Real work, and it warps the production design around a test's needs. For TRUNK-59 this meant a second unix socket and redoing the barrier's ordering proof. |
 | **Non-default cargo feature** | A `#[cfg(feature = "test-util")]` per item, plus a dev-dependency that turns it on for tests. Nothing ships. |
 
@@ -57,7 +62,7 @@ not.
 ## How it is wired here
 
 The crate that owns the affordance declares the feature. `trunk-review` has it
-for the `StoreEvents` and poll affordances, `trunk-git` for its test repositories
+for the reviews other crates' tests build, `trunk-git` for its test repositories
 and the graph's text dump, `trunk-watch` for the barrier a test starts a watch
 behind, and the app for its own, a trust root the environment names among them.
 Each manifest has:
@@ -81,8 +86,8 @@ trunk-watch = { path = "watch", features = ["test-util"] }
 A dev-dependency is the documented cargo mechanism for enabling a feature for
 test targets only. With it in place, `just check` needs no extra flags, because
 `cargo test` picks the feature up through the dev-dependency graph. An
-affordance the owning crate's own unit tests also call, as `test_repo` is,
-needs `#[cfg(any(test, feature = "test-util"))]`, because `cargo test -p
+affordance that both the owning crate's unit tests and another crate call, as
+`test_repo` is, needs `#[cfg(any(test, feature = "test-util"))]`, because `cargo test -p
 trunk-git` resolves that crate alone and leaves the feature off.
 
 Gate the fields and channels too, not only the methods, or the default build
@@ -107,7 +112,7 @@ The check that means something:
 
 ```
 cargo build --release --lib -p trunk-git -p trunk-review
-nm target/release/libtrunk_review.rlib | grep -oE "11StoreEvents[0-9]+(sync|baseline|try_recv)|12ManualTicker"
+nm target/release/libtrunk_review.rlib | grep -oE "11test_review"
 nm target/release/libtrunk_git.rlib | grep -oE "9test_repo|11layout_dump"
 ```
 
@@ -137,5 +142,5 @@ artifact.
 ## What this does not license
 
 A gate is not a reason to add an affordance the tests do not need. Three
-methods went behind this feature; a fourth (`recv_timeout`) had no callers left
+methods got one; a fourth (`recv_timeout`) had no callers left
 once the tests stopped waiting on deadlines, and was deleted rather than gated.

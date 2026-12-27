@@ -10,12 +10,7 @@ publish = false
 bench = false
 
 [features]
-# Test-only affordances compiled out of the shipped binary. `StoreEvents::sync`
-# and its companions let a test wait on what the event feed did instead of on a
-# clock; nothing in the app calls them. Off by default, and enabled for the app's
-# test and bench targets through its dev-dependency on this crate, following
-# tokio's `test-util` convention. `cfg(test)` cannot serve this, because the
-# suites that use it are other crates' tests
+# The reviews other crates' tests build, compiled out of the shipped library
 # (docs/decisions/2026-08-31-test-only-api-on-production-types.md).
 test-util = []
 
