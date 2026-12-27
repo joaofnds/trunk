@@ -37,10 +37,10 @@ describe(CommitForm, () => {
 		expect(tabs).toEqual(["Commit", "Amend", "Stash"]);
 	});
 
-	it("draws the submit as the large primary action across the form", async () => {
+	it("draws the submit large, across the form", async () => {
 		await showCommitForm();
 
-		expect(submitButton()).toHaveClass("bg-accent", "h-control-lg");
+		expect(submitButton()).toHaveClass("h-control-lg");
 		expect(submitButton().parentElement).toHaveClass("grid");
 	});
 

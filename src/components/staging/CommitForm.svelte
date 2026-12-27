@@ -67,6 +67,8 @@ let stagedError = $derived.by(() => {
 
 const error = $derived(subjectError || stagedError);
 
+const ready = $derived(!missingSubject() && !missingChanges());
+
 async function handleModeSwitch(newMode: CommitFormMode) {
 	if (newMode === session.mode) return;
 
@@ -236,7 +238,7 @@ function submitOnClick(e: MouseEvent) {
 		<div class="grid">
 			<Button
 				size="lg"
-				variant="primary"
+				variant={ready ? "primary" : "secondary"}
 				data-testid="commit-form-submit"
 				onclick={submitOnClick}
 				busy={session.committing ||

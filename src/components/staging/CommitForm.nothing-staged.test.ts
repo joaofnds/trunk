@@ -8,6 +8,7 @@ import {
 	openTab,
 	SUMMARY,
 	showCommitForm,
+	submitButton,
 } from "../../__tests__/helpers/staging/commit-form.js";
 import {
 	showWarning,
@@ -26,6 +27,39 @@ describe(CommitForm, () => {
 		const summary = screen.getByRole("textbox", { name: SUMMARY });
 		expect(summary).toBeInvalid();
 		expect(summary).toHaveAccessibleDescription("Summary is required");
+	});
+
+	describe("draws its button", () => {
+		beforeEach(() => {
+			commitFormHost();
+		});
+
+		it("as the one action to take once a commit can be made", async () => {
+			await showCommitForm({ stagedCount: 1, session: drafted("a subject") });
+
+			expect(submitButton()).toHaveClass("bg-accent");
+		});
+
+		it.each([
+			{ missing: "a summary", stagedCount: 1, subject: "  " },
+			{ missing: "a staged file", stagedCount: 0, subject: "a subject" },
+		])(
+			"quietly while the commit lacks $missing",
+			async ({ stagedCount, subject }) => {
+				await showCommitForm({ stagedCount, session: drafted(subject) });
+
+				expect(submitButton()).not.toHaveClass("bg-accent");
+				expect(submitButton()).toBeEnabled();
+			},
+		);
+
+		it("as the one action to take for a stash that has no name", async () => {
+			await showCommitForm({ stagedCount: 1 });
+
+			await openTab("Stash");
+
+			expect(submitButton()).toHaveClass("bg-accent");
+		});
 	});
 
 	describe("with nothing staged", () => {
