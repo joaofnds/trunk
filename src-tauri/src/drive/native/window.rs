@@ -47,7 +47,7 @@ extern "C-unwind" fn active_window(app: &NSApplication, _selector: Sel) -> *mut 
 /// The page's window, refused while a dialog holds it, since no click or key a
 /// user makes reaches the page then.
 pub(super) fn open_window(view: &WKWebView) -> Result<Retained<NSWindow>> {
-    let window = view.window().ok_or("the page has no window")?;
+    let window = window_of(view)?;
     if window.attachedSheet().is_some() {
         return Err(
             "a dialog holds the window; read it with alert and answer it with press".into(),
@@ -57,16 +57,17 @@ pub(super) fn open_window(view: &WKWebView) -> Result<Retained<NSWindow>> {
     Ok(window)
 }
 
+pub(super) fn window_of(view: &WKWebView) -> Result<Retained<NSWindow>> {
+    view.window().ok_or_else(|| "the page has no window".into())
+}
+
 pub(crate) fn is_active() -> bool {
     ACTIVE.load(Ordering::SeqCst)
 }
 
 pub(crate) fn set_active(webview: WebViewAddress, active: bool) -> Result<Value> {
     on_main(move |main| {
-        let window = webview
-            .webview(main)
-            .window()
-            .ok_or("the page has no window")?;
+        let window = window_of(webview.webview(main))?;
         ACTIVE.store(active, Ordering::SeqCst);
 
         // SAFETY: both names are AppKit's own constants, posted for the window
@@ -83,13 +84,18 @@ pub(crate) fn set_active(webview: WebViewAddress, active: bool) -> Result<Value>
     })?
 }
 
+pub(crate) fn hears_user_pointer(webview: WebViewAddress) -> Result<Value> {
+    on_main(move |main| {
+        let window = window_of(webview.webview(main))?;
+
+        Ok(Value::Bool(!window.ignoresMouseEvents()))
+    })?
+}
+
 /// Refuses less than a user can drag the window to.
 pub(crate) fn resize(webview: WebViewAddress, width: f64, height: f64) -> Result<Value> {
     on_main(move |main| {
-        let window = webview
-            .webview(main)
-            .window()
-            .ok_or("the page has no window")?;
+        let window = window_of(webview.webview(main))?;
         let least = window.contentMinSize();
         if width < least.width || height < least.height {
             return Err(format!(

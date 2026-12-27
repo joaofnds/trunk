@@ -22,7 +22,7 @@ pub(crate) fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("trunk-drive")
         .setup(|app, _api| start(app).map_err(|error| error as Box<dyn std::error::Error>))
         .on_webview_ready(|webview| record_webview(&webview))
-        .on_window_ready(|window| order_back(&window))
+        .on_window_ready(|window| keep_clear_of_the_user(&window))
         .build()
 }
 
@@ -65,18 +65,19 @@ fn record_webview<R: Runtime>(webview: &Webview<R>) {
     }
 }
 
-fn order_back<R: Runtime>(window: &Window<R>) {
+fn keep_clear_of_the_user<R: Runtime>(window: &Window<R>) {
     let target = window.clone();
-    let ordered = window.run_on_main_thread(move || match target.ns_window() {
+    let kept = window.run_on_main_thread(move || match target.ns_window() {
         Ok(ptr) => {
             // SAFETY: tauri hands out the window's live NSWindow, and this
             // closure runs on the main thread AppKit requires.
             let ns_window: &objc2_app_kit::NSWindow = unsafe { &*ptr.cast() };
             ns_window.orderBack(None);
+            ns_window.setIgnoresMouseEvents(true);
         }
-        Err(e) => eprintln!("drive: the window could not be ordered back: {e}"),
+        Err(e) => eprintln!("drive: the window could not be kept clear of the user: {e}"),
     });
-    if let Err(e) = ordered {
-        eprintln!("drive: the window could not be ordered back: {e}");
+    if let Err(e) = kept {
+        eprintln!("drive: the window could not be kept clear of the user: {e}");
     }
 }

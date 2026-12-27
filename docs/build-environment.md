@@ -260,7 +260,8 @@ machine:
   To the page it is the active window all the same, so carets, hover states and
   focus behave as they do for a user in front of it.
 - Its pointer, its held mouse buttons and its clipboard are its own. The user's
-  pointer never moves, and nothing they copied is read or replaced.
+  pointer never moves for it, passes over its window unheard and clicks what is
+  behind it, and nothing they copied is read or replaced.
 - A link it opens is kept for `links` to print and never reaches the user's
   browser.
 - Single-instance is off, because every drive instance shares one identifier

@@ -43,6 +43,7 @@ export type DriveRequest =
 	| { readonly op: "resize"; readonly width: number; readonly height: number }
 	| { readonly op: "active"; readonly active: boolean }
 	| { readonly op: "drawing" }
+	| { readonly op: "hears-user-pointer" }
 	| { readonly op: "feature"; readonly name: string }
 	| { readonly op: "quit"; readonly discard?: boolean };
 
@@ -205,6 +206,10 @@ export class Instance {
 
 	drawing(): Promise<Drawing> {
 		return this.ask({ op: "drawing" });
+	}
+
+	hearsUserPointer(): Promise<boolean> {
+		return this.ask({ op: "hears-user-pointer" });
 	}
 
 	/** Whether the page's WebKit has the feature on, or null where it lists none

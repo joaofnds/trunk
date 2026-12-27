@@ -27,7 +27,7 @@ pub(super) use page::{capture, drawing, feature, snapshot};
 pub(super) use wheel::Turn;
 pub(crate) use wheel::turn_wheel;
 pub(crate) use window::is_active;
-pub(super) use window::{resize, set_active};
+pub(super) use window::{hears_user_pointer, resize, set_active};
 
 /// Replaces methods `AppKit` calls, so it runs before the app starts.
 pub(crate) fn stand_apart() {

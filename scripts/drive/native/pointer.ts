@@ -9,6 +9,15 @@ const LINKED = "pointer.md";
 const LINK = "https://example.com/pointer";
 const DIFF = `document.querySelector('[data-testid="diff-viewport"]')`;
 
+export async function ignoreTheUsersPointer(app: Instance): Promise<void> {
+	const heard = await app.hearsUserPointer();
+	check(!heard, {
+		ok: "the user's own pointer passes the window by",
+		failure:
+			"the user's own pointer reaches the page, so a gesture breaks when they move it",
+	});
+}
+
 export async function aimAtTheDiff(
 	app: Instance,
 	{ other }: Repositories,

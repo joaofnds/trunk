@@ -13,6 +13,7 @@ use objc2_web_kit::WKWebView;
 use serde_json::{Value, json};
 
 use super::main_thread::{MAIN_DEADLINE, WebViewAddress, on_main};
+use super::window::window_of;
 use crate::drive::Result;
 use crate::webkit_feature::WebKitFeature;
 
@@ -34,7 +35,7 @@ pub(crate) fn keep_drawing_when_covered(webview: &WKWebView) -> Result<()> {
 pub(crate) fn drawing(webview: WebViewAddress) -> Result<Value> {
     on_main(move |main| {
         let webview = webview.webview(main);
-        let window = webview.window().ok_or("the page has no window")?;
+        let window = window_of(webview)?;
 
         Ok(json!({
             "whileCovered": !detects_occlusion(webview)?,
@@ -104,7 +105,7 @@ pub(crate) fn snapshot(webview: WebViewAddress, path: &Path) -> Result<Value> {
 pub(crate) fn capture(webview: WebViewAddress, path: &Path) -> Result<Value> {
     let (bytes, width, height) = on_main(move |main| {
         let view = webview.webview(main);
-        let window = view.window().ok_or("the page has no window")?;
+        let window = window_of(view)?;
         let number = u32::try_from(window.windowNumber())?;
         // SAFETY: a null rectangle asks for the window's own bounds.
         let image = unsafe {

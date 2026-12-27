@@ -10,7 +10,11 @@ import { deleteBranches } from "./native/delete-branch.js";
 import { findInDiffKeepsItsViewport } from "./native/diff-find.js";
 import { findFromTheMenuBar } from "./native/history-find.js";
 import { openAnotherRepository } from "./native/open-repository.js";
-import { aimAtTheDiff, openALink } from "./native/pointer.js";
+import {
+	aimAtTheDiff,
+	ignoreTheUsersPointer,
+	openALink,
+} from "./native/pointer.js";
 import { seedRepositories } from "./native/repositories.js";
 import { readTheResetSubmenu } from "./native/reset-submenu.js";
 import { selectCode } from "./native/text-selection.js";
@@ -46,6 +50,7 @@ await driveScenario(
 		// field it focuses takes the picker's Meta+R. Each step reports its own
 		// failure and the next still runs.
 		for (const step of [
+			ignoreTheUsersPointer,
 			deleteBranches,
 			undoAndRedoFromTheKeyboard,
 			readTheResetSubmenu,
