@@ -117,6 +117,8 @@
 	--ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 	--animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 	--animate-spin: spin 1s linear infinite;
+	--animate-appear: appear var(--duration-fast) var(--ease-standard);
+	--animate-arrive: arrive var(--duration-fast) var(--ease-standard);
 
 	--radius: calc(1 * var(--u));
 	--radius-pill: 999px;

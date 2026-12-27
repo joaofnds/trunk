@@ -18,8 +18,9 @@ const { variant = "menu", children, ...rest }: Props = $props();
 
 const SURFACE = "rounded border border-border bg-surface-raised text-text";
 const VARIANTS: Record<PopoverVariant, string> = {
-	menu: "py-1 shadow-lg",
-	panel: "flex min-h-0 flex-col gap-3 overflow-y-auto p-4 shadow-lg",
+	menu: "animate-appear py-1 shadow-lg",
+	panel:
+		"animate-appear flex min-h-0 flex-col gap-3 overflow-y-auto p-4 shadow-lg",
 	bar: "popover-bar flex items-center shadow-md",
 };
 </script>

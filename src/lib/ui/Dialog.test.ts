@@ -43,6 +43,32 @@ describe(Dialog, () => {
 		);
 	});
 
+	it.each([
+		{ variant: "modal" },
+		{ variant: "window", onclose: () => undefined },
+	] as const)(
+		"eases in over a backdrop that fades in with it, as a $variant",
+		(kind) => {
+			render(Dialog, {
+				props: { title: "Create Branch", children: body, ...kind },
+			});
+
+			expect(screen.getByRole("dialog")).toHaveClass(
+				"animate-arrive",
+				"backdrop:animate-appear",
+			);
+		},
+	);
+
+	it.each(["palette", "anchored"] as const)(
+		"is there at once as a variant the keyboard goes straight on typing into, the %s",
+		(variant) => {
+			render(Dialog, { props: { title: "Files", variant, children: body } });
+
+			expect(screen.getByRole("dialog").className).not.toMatch(/animate-/);
+		},
+	);
+
 	it("bounds a small dialog between the narrow pair unless a size is named", () => {
 		render(Dialog, { props: { title: "Create Branch", children: body } });
 

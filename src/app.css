@@ -135,9 +135,23 @@ body {
 		transform: rotate(360deg);
 	}
 }
+@keyframes appear {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes arrive {
+	from {
+		opacity: 0;
+		transform: scale(0.97);
+	}
+}
 @media (prefers-reduced-motion: reduce) {
 	.animate-pulse,
-	.animate-spin {
+	.animate-spin,
+	.animate-appear,
+	.animate-arrive,
+	.backdrop\:animate-appear::backdrop {
 		animation: none;
 	}
 }

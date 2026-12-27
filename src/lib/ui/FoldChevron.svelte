@@ -1,5 +1,4 @@
 <script lang="ts">
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
 
 interface Props {
@@ -7,10 +6,12 @@ interface Props {
 }
 
 const { open }: Props = $props();
+
+const TURN = "transition-transform motion-reduce:transition-none";
 </script>
 
-{#if open}
-	<ChevronDown size={12} aria-hidden="true" />
-{:else}
-	<ChevronRight size={12} aria-hidden="true" />
-{/if}
+<ChevronRight
+	size={12}
+	aria-hidden="true"
+	class={[TURN, open && "rotate-90"]}
+/>

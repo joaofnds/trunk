@@ -80,6 +80,8 @@
 	--default-transition-timing-function: var(--ease-standard);
 	--animate-pulse: var(--animate-pulse);
 	--animate-spin: var(--animate-spin);
+	--animate-appear: var(--animate-appear);
+	--animate-arrive: var(--animate-arrive);
 
 	--color-scrollbar-thumb: var(--color-scrollbar-thumb);
 	--color-bg: var(--color-bg);

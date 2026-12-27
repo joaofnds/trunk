@@ -4,11 +4,18 @@ import FoldChevron from "./FoldChevron.svelte";
 
 describe(FoldChevron, () => {
 	it("points right while its fold is closed", () => {
-		expect(showChevron(false)).toHaveClass("lucide-chevron-right");
+		expect(showChevron(false)).not.toHaveClass("rotate-90");
 	});
 
 	it("points down while its fold is open", () => {
-		expect(showChevron(true)).toHaveClass("lucide-chevron-down");
+		expect(showChevron(true)).toHaveClass("lucide-chevron-right", "rotate-90");
+	});
+
+	it("turns as its fold opens and closes, and not under reduced motion", () => {
+		expect(showChevron(true)).toHaveClass(
+			"transition-transform",
+			"motion-reduce:transition-none",
+		);
 	});
 
 	it.each([false, true])(

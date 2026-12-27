@@ -312,7 +312,7 @@ describe("markup classes", () => {
 		},
 	);
 
-	it.each(components.filter((file) => file !== "lib/ui/FoldChevron.svelte"))(
+	it.each(components)(
 		"%s leads a fold with FoldChevron rather than swapping chevrons itself (docs/design-system.md, Principles)",
 		(file) => {
 			expect(handDrawnFolds(sourceOf(file))).toEqual([]);

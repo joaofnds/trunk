@@ -26,6 +26,17 @@ describe(Popover, () => {
 		},
 	);
 
+	it.each([undefined, "menu", "panel"] as const)(
+		"fades in as it opens, as variant %s",
+		(variant) => {
+			expect(showMenuPopover(variant)).toHaveClass("animate-appear");
+		},
+	);
+
+	it("is there at once as a bar, whose field takes the keys as it opens", () => {
+		expect(showMenuPopover("bar")).not.toHaveClass("animate-appear");
+	});
+
 	it("casts the medium shadow as a bar, since it floats on the content it acts on", () => {
 		const bar = showMenuPopover("bar");
 

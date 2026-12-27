@@ -107,6 +107,8 @@ const titleId = $props.id();
 const FRAME =
 	"rounded border border-border text-text shadow-lg focus:outline-hidden";
 
+const ENTRY = "animate-arrive backdrop:animate-appear";
+
 const VARIANTS: Record<DialogVariant, string> = {
 	modal:
 		"fixed inset-0 m-auto h-fit w-fit p-4 bg-surface-raised backdrop:bg-backdrop",
@@ -159,7 +161,12 @@ $effect(() => {
 -->
 <dialog
 	bind:this={el}
-	class={[FRAME, VARIANTS[variant], variant === "modal" && SIZES[size]]}
+	class={[
+		FRAME,
+		VARIANTS[variant],
+		variant === "modal" && SIZES[size],
+		(variant === "modal" || variant === "window") && ENTRY,
+	]}
 	aria-labelledby={variant === "palette" ? undefined : titleId}
 	aria-label={variant === "palette" ? title : undefined}
 	oncancel={variant === "window" ? cancelled : undefined}
