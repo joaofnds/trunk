@@ -15,8 +15,10 @@ use crate::stash::{self, Stash};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum Head {
     Branch(BranchName),
+    Detached(CommitId),
+    /// Some other ref, such as one that `git symbolic-ref` names.
     #[default]
-    Detached,
+    OutsideBranches,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -86,14 +88,14 @@ pub struct Refs {
 /// Returns the git error when HEAD will not read, or the branches, tags or stashes
 /// will not enumerate.
 pub fn list(repo: &mut Repository, ahead_behind: &AheadBehindMemo) -> Result<Refs, TrunkError> {
-    let checked_out = checked_out(repo)?;
-    let local = local_branches(repo, checked_out.as_deref(), ahead_behind)?;
+    let CheckedOut { head, ref_name } = checked_out(repo)?;
+    let local = local_branches(repo, ref_name.as_deref(), ahead_behind)?;
     let remote = remote_tracking_branches(repo)?;
     let tags = tags(repo)?;
     let stashes = stash::list(repo)?;
 
     Ok(Refs {
-        head: head(checked_out.as_deref()),
+        head,
         local,
         remote,
         tags,
@@ -112,20 +114,26 @@ pub fn exists(repo: &Repository, name: &str) -> Result<bool, TrunkError> {
     }
 }
 
-/// Read from HEAD's symbolic target, so that a branch with no commit yet, as in a new
-/// repository, still counts as checked out.
-fn checked_out(repo: &Repository) -> Result<Option<Vec<u8>>, TrunkError> {
-    let reference = repo.find_reference("HEAD")?;
-
-    Ok(reference.symbolic_target_bytes().map(<[u8]>::to_vec))
+struct CheckedOut {
+    head: Head,
+    ref_name: Option<Vec<u8>>,
 }
 
-fn head(checked_out: Option<&[u8]>) -> Head {
-    checked_out
-        .and_then(|target| target.strip_prefix(b"refs/heads/"))
-        .map_or(Head::Detached, |name| {
-            Head::Branch(BranchName::listed(name))
-        })
+/// Read from HEAD's symbolic target, so that a branch with no commit yet, as in a new
+/// repository, still counts as checked out.
+fn checked_out(repo: &Repository) -> Result<CheckedOut, TrunkError> {
+    let reference = repo.find_reference("HEAD")?;
+    let ref_name = reference.symbolic_target_bytes().map(<[u8]>::to_vec);
+    let branch = ref_name
+        .as_deref()
+        .and_then(|name| name.strip_prefix(b"refs/heads/"));
+    let head = match (branch, reference.target()) {
+        (Some(name), _) => Head::Branch(BranchName::listed(name)),
+        (None, Some(commit)) => Head::Detached(commit.into()),
+        (None, None) => Head::OutsideBranches,
+    };
+
+    Ok(CheckedOut { head, ref_name })
 }
 
 fn local_branches(

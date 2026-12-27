@@ -1,9 +1,10 @@
 use serde::Serialize;
 use tauri::State;
 use trunk_git::branch_name::BranchName;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_layout::{RefLabel, RefType};
-use trunk_git::refs::{LocalBranch, Refs, RemoteTrackingBranch, Tag};
+use trunk_git::refs::{Head, LocalBranch, Refs, RemoteTrackingBranch, Tag};
 use ts_rs::TS;
 
 use super::on_repository;
@@ -30,6 +31,7 @@ pub struct RemoteBranchInfo {
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct RefsResponse {
+    pub detached_head: Option<CommitId>,
     pub local: Vec<BranchInfo>,
     pub remote: Vec<RemoteBranchInfo>,
     pub tags: Vec<RefLabel>,
@@ -39,6 +41,10 @@ pub struct RefsResponse {
 impl From<Refs> for RefsResponse {
     fn from(refs: Refs) -> Self {
         Self {
+            detached_head: match refs.head {
+                Head::Detached(commit) => Some(commit),
+                Head::Branch(_) | Head::OutsideBranches => None,
+            },
             local: refs.local.into_iter().map(local_branch_info).collect(),
             remote: refs.remote.iter().map(remote_branch_info).collect(),
             tags: refs.tags.into_iter().map(tag_label).collect(),

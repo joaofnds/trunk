@@ -15,6 +15,7 @@ export function stagingPanelProps(
 		commentTallies: new Map(),
 		changes: new FakeRepositoryChanges(),
 		currentBranch: null,
+		detached: false,
 		mergePicks: new MergePicksStore(),
 		commitFormSession: new CommitFormSession(),
 		snapshots: NO_SNAPSHOTS,

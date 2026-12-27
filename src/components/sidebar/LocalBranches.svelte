@@ -1,13 +1,18 @@
 <script lang="ts">
+import { copySha } from "../../lib/clipboard.js";
+import { popupMenu } from "../../lib/native-menu.js";
 import type { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
 import type { LocalBranch } from "../../lib/refs/ref-list.js";
 import type { SidebarRefActions } from "../../lib/refs/sidebar-ref-actions.svelte.js";
+import { shortOid } from "../../lib/short-oid.js";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
+import BranchRow from "./BranchRow.svelte";
 import BranchSection from "./BranchSection.svelte";
 import CreateForm from "./CreateForm.svelte";
 import RefRow from "./RefRow.svelte";
 
 interface Props {
+	detachedHead: string | null;
 	branches: readonly LocalBranch[];
 	total: number;
 	search: string;
@@ -16,7 +21,15 @@ interface Props {
 	actions: SidebarRefActions;
 }
 
-const { branches, total, search, loading, hidden, actions }: Props = $props();
+const {
+	detachedHead,
+	branches,
+	total,
+	search,
+	loading,
+	hidden,
+	actions,
+}: Props = $props();
 
 let expanded = $state(true);
 let naming = $state(false);
@@ -41,12 +54,22 @@ async function create(name: string) {
 	if (created) stopNaming();
 }
 
+function openHeadMenu(oid: string, opener: MouseEvent) {
+	void popupMenu(
+		[
+			[{ text: "Create Branch…", action: startNaming }],
+			[{ text: "Copy SHA", action: () => copySha(oid) }],
+		],
+		opener,
+	);
+}
+
 registerUpdateBlocker(() =>
 	naming ? "Create or cancel the new branch before restarting." : null,
 );
 </script>
 
-{#if loading || total > 0}
+{#if loading || total > 0 || detachedHead}
 	<BranchSection
 		label="Local"
 		count={branches.length}
@@ -70,6 +93,22 @@ registerUpdateBlocker(() =>
 				busy={creating}
 				oncreate={create}
 				oncancel={stopNaming}
+			/>
+		{/if}
+		{#if detachedHead}
+			<BranchRow
+				name="Detached at {shortOid(detachedHead)}"
+				kind="branch"
+				isHead
+				isLoading={false}
+				refused={false}
+				ahead={0}
+				behind={0}
+				onclick={() => actions.goTo(detachedHead)}
+				ondblclick={undefined}
+				oncontextmenu={(event) => openHeadMenu(detachedHead, event)}
+				hidden={false}
+				ontogglevisibility={undefined}
 			/>
 		{/if}
 		{#each branches as branch (branch.refName)}

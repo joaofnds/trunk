@@ -10,6 +10,7 @@ import { repoViewProps } from "../repo-view-props.js";
 
 export function refsWith(head: string, names: readonly string[]): RefsResponse {
 	return {
+		detached_head: null,
 		local: names.map((name) => makeBranch(name, { is_head: name === head })),
 		remote: [],
 		tags: [],

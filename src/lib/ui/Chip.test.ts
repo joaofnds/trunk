@@ -38,6 +38,15 @@ describe(Chip, () => {
 		);
 	});
 
+	it("deepens its warning tint under the pointer under the warning tone", () => {
+		render(Chip, { props: { tone: "warning", children: label } });
+
+		expect(screen.getByRole("button")).toHaveClass(
+			"text-warning",
+			"hover:bg-warning-bg-hover",
+		);
+	});
+
 	it("deepens its lane tint under the pointer under the lane tone", () => {
 		render(Chip, { props: { tone: "lane", children: refName } });
 

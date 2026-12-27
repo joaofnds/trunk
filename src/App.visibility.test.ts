@@ -12,6 +12,7 @@ const first = { id: "first", repoPath: "/first", repoName: "first" };
 const second = { id: "second", repoPath: "/second", repoName: "second" };
 const hiddenTopic = { hiddenRefs: ["refs/heads/topic"], hiddenStashes: [] };
 const topicRefs: RefsResponse = {
+	detached_head: null,
 	local: [makeBranch("topic")],
 	remote: [],
 	tags: [],

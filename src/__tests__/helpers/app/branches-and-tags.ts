@@ -39,6 +39,7 @@ export function seedBranchesAndTags(host: RepositoryReadHost): void {
 		]),
 	);
 	host.seedResponse("list_refs", {
+		detached_head: null,
 		local: [makeBranch("main", { is_head: true }), makeBranch("feature")],
 		remote: [makeRemoteBranch("origin", "fix")],
 		tags: [V1],

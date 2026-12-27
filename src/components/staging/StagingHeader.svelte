@@ -5,10 +5,13 @@ import type { StagingLists } from "../../lib/staging/staging-lists.svelte.js";
 import BranchChip from "../BranchChip.svelte";
 import FileViewControls from "../files/FileViewControls.svelte";
 import ListFilter from "../ListFilter.svelte";
+import NoBranchChip from "./NoBranchChip.svelte";
 
 interface Props {
+	repoPath: string;
 	lists: StagingLists;
 	branch: string | null;
+	branchless: boolean;
 	compact: boolean;
 	treeMode: boolean;
 	expansion: DirectoryExpansion;
@@ -17,8 +20,10 @@ interface Props {
 }
 
 const {
+	repoPath,
 	lists,
 	branch,
+	branchless,
 	compact,
 	treeMode,
 	expansion,
@@ -51,11 +56,15 @@ export function focusFilter() {
 				{compact ? lists.total : plural(lists.total, "file")}
 				changed
 			</span>
-			{#if branch}
+			{#if branch || branchless}
 				<span class={compact ? "sr-only" : "text-small text-text-muted"}
 					>on</span
 				>
+			{/if}
+			{#if branch}
 				<BranchChip name={branch} />
+			{:else if branchless}
+				<NoBranchChip {repoPath} />
 			{/if}
 		</span>
 	{/if}

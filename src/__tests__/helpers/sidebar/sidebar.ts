@@ -135,7 +135,14 @@ export class Sidebar {
 }
 
 export function refsOf(refs: Partial<RefsResponse>): RefsResponse {
-	return { local: [], remote: [], tags: [], stashes: [], ...refs };
+	return {
+		detached_head: null,
+		local: [],
+		remote: [],
+		tags: [],
+		stashes: [],
+		...refs,
+	};
 }
 
 function idleProps(): Omit<SidebarProps, "changes"> {

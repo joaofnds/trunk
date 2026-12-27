@@ -66,6 +66,7 @@ import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import Circle from "@lucide/svelte/icons/circle";
 import Eye from "@lucide/svelte/icons/eye";
 import GitBranch from "@lucide/svelte/icons/git-branch";
+import GitBranchPlus from "@lucide/svelte/icons/git-branch-plus";
 import GitMerge from "@lucide/svelte/icons/git-merge";
 import Laptop from "@lucide/svelte/icons/laptop";
 import Minus from "@lucide/svelte/icons/minus";
@@ -451,6 +452,9 @@ const SECTIONS = [
 				>
 			{/each}
 			<Chip variant="label"><span data-catalog-text>main</span></Chip>
+			<Chip tone="warning"
+				><GitBranchPlus /><span data-catalog-text>no branch</span></Chip
+			>
 			<span class="catalog-lane flex"
 				><Chip tone="lane"
 					><GitBranch /><span data-catalog-text>feature</span></Chip

@@ -37,6 +37,7 @@ interface Props {
 	workingTree: WorkingTree;
 	mergePicks: MergePicksStore;
 	currentBranch: string | null;
+	detached: boolean;
 	commitFormSession: CommitFormSession;
 	selected: StagingFile | null;
 	treeViewEnabled: boolean;
@@ -54,6 +55,7 @@ const {
 	workingTree,
 	mergePicks,
 	currentBranch,
+	detached,
 	commitFormSession,
 	selected,
 	treeViewEnabled,
@@ -188,8 +190,10 @@ function setFoldersExpanded(expanded: boolean) {
 		}}
 		<StagingHeader
 			bind:this={header}
+			{repoPath}
 			{lists}
 			branch={currentBranch}
+			branchless={detached && tree.known && operation === null}
 			{compact}
 			treeMode={treeViewEnabled}
 			{expansion}

@@ -120,6 +120,7 @@ export class RepoViewHost extends RepositoryReadHost {
 
 	seedBranch(): void {
 		this.seedResponse("list_refs", {
+			detached_head: null,
 			local: [makeBranch("topic")],
 			remote: [],
 			tags: [],

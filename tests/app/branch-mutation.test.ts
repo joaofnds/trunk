@@ -90,6 +90,24 @@ describe("branch mutation", () => {
 		);
 	});
 
+	it("names the commit HEAD is detached at until a branch is created there", async () => {
+		const app = await setup({ repo: TWO_COMMITS });
+		git(app.repo.path, ["switch", "--quiet", "--detach"]);
+		const head = git(app.repo.path, ["rev-parse", "--short=7", "HEAD"]).trim();
+		await app.repo.open();
+		await waitFor("the detached row", () =>
+			app.branches.lists(`Detached at ${head}`),
+		);
+
+		await app.staging.createBranchWhereNoneIs("rescue");
+
+		await waitFor(
+			"the checkout of rescue",
+			() => app.branches.headBranch() === "rescue",
+		);
+		expect(app.branches.lists("Detached at")).toBe(false);
+	});
+
 	it("puts a deleted branch back with its upstream on Undo, and Redo deletes it again", async () => {
 		const app = await setup({
 			repo: {

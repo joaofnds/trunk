@@ -49,7 +49,20 @@ fn a_head_on_a_bare_commit_is_detached() {
 
     let refs = list(&mut repo, &AheadBehindMemo::default()).unwrap();
 
-    assert_eq!(refs.head, Head::Detached);
+    assert_eq!(refs.head, Head::Detached(tip.into()));
+}
+
+#[test]
+fn a_head_that_names_a_ref_other_than_a_branch_is_outside_the_branches() {
+    let (_dir, mut repo) = fixture_on_main();
+    let tip = commit_file(&repo, "a", "1");
+    repo.reference("refs/review/one", tip, false, "").unwrap();
+    repo.reference_symbolic("HEAD", "refs/review/one", true, "")
+        .unwrap();
+
+    let refs = list(&mut repo, &AheadBehindMemo::default()).unwrap();
+
+    assert_eq!(refs.head, Head::OutsideBranches);
 }
 
 #[test]

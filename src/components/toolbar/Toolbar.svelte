@@ -3,8 +3,6 @@ import Archive from "@lucide/svelte/icons/archive";
 import ArchiveRestore from "@lucide/svelte/icons/archive-restore";
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import GitBranch from "@lucide/svelte/icons/git-branch";
-import { type FormValues, typedInto } from "../../lib/form-request.js";
-import { createBranch } from "../../lib/refs/checkout.js";
 import type { WindowReview } from "../../lib/review/window-review.svelte.js";
 import {
 	isPopping,
@@ -14,7 +12,7 @@ import {
 } from "../../lib/staging/stash-actions.js";
 import type { TabState } from "../../lib/tabs/tab-states.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
-import InputDialog from "../InputDialog.svelte";
+import CreateBranchDialog from "../CreateBranchDialog.svelte";
 import PullDropdown from "./PullDropdown.svelte";
 import ReviewButtons from "./ReviewButtons.svelte";
 import UndoRedoButtons from "./UndoRedoButtons.svelte";
@@ -51,14 +49,6 @@ function handlePop() {
 
 function handleBranch() {
 	branchDialogOpen = true;
-}
-
-async function handleBranchCreate(values: FormValues) {
-	branchDialogOpen = false;
-	await createBranch(repoPath, {
-		name: typedInto(values, "name"),
-		fromOid: null,
-	});
 }
 </script>
 
@@ -131,18 +121,5 @@ async function handleBranchCreate(values: FormValues) {
 </div>
 
 {#if branchDialogOpen}
-	<InputDialog
-		title="Create Branch"
-		confirmLabel="Create Branch"
-		fields={[
-			{
-				key: "name",
-				label: "Branch name",
-				placeholder: "feature/my-branch",
-				required: true,
-			},
-		]}
-		onsubmit={handleBranchCreate}
-		oncancel={() => (branchDialogOpen = false)}
-	/>
+	<CreateBranchDialog {repoPath} onclose={() => (branchDialogOpen = false)} />
 {/if}

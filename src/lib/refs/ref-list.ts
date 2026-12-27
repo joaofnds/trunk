@@ -23,6 +23,7 @@ export interface RemoteBranch extends RemoteBranchRef {
 }
 
 export interface RefList {
+	readonly detachedHead: string | null;
 	readonly local: readonly LocalBranch[];
 	readonly remote: readonly RemoteBranch[];
 	readonly tags: readonly TagRef[];
@@ -30,6 +31,7 @@ export interface RefList {
 }
 
 export const NO_REFS: RefList = {
+	detachedHead: null,
 	local: [],
 	remote: [],
 	tags: [],
@@ -38,6 +40,7 @@ export const NO_REFS: RefList = {
 
 export function refListOf(refs: RefsResponse): RefList {
 	return {
+		detachedHead: refs.detached_head,
 		local: refs.local.map(localBranch),
 		remote: refs.remote.map(remoteBranch),
 		tags: refs.tags.map(tag),
@@ -50,6 +53,7 @@ export function matching(refs: RefList, search: string): RefList {
 	const holds = (name: string) => name.toLowerCase().includes(query);
 
 	return {
+		detachedHead: null,
 		local: refs.local.filter(({ shown }) => holds(shown)),
 		remote: refs.remote.filter(({ shown }) => holds(shown)),
 		tags: refs.tags.filter(({ shown }) => holds(shown)),

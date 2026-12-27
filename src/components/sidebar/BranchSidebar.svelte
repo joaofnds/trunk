@@ -119,6 +119,7 @@ function submitForm({ onsubmit }: FormRequest, values: FormValues) {
 
 	<div class="flex-1 overflow-y-auto">
 		<LocalBranches
+			detachedHead={shown.detachedHead}
 			branches={shown.local}
 			total={all.local.length}
 			{search}

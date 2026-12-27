@@ -51,9 +51,21 @@ const UNSTAGE_LINES = "Unstage lines";
 const MARK_ALL_RESOLVED = "Mark All Resolved";
 const CONTINUE_REBASE = "Continue Rebase";
 const ABORT_REBASE = "Abort";
+const NO_BRANCH = "no branch";
+const BRANCH_NAME = "#input-dialog-name";
 
 export class StagingDriver {
 	constructor(private readonly menu: FakeMenu) {}
+
+	async createBranchWhereNoneIs(name: string): Promise<void> {
+		await pressButton(NO_BRANCH);
+
+		const input = await waitFor("the branch name field", () =>
+			document.querySelector<HTMLInputElement>(BRANCH_NAME),
+		);
+		typeInto(input, name);
+		input.form?.requestSubmit();
+	}
 
 	async open(): Promise<void> {
 		const row = await waitFor("the working-tree row", workingTreeRow);

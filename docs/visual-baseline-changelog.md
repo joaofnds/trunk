@@ -677,3 +677,11 @@ The row section gains an entry whose action stands on the line of its detail, as
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+The Chip section gains the warning tone, which stands where a branch's name would be while HEAD is on no branch.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

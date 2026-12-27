@@ -304,7 +304,7 @@ export type RefLabel = { readonly name: string, readonly short_name: string, rea
 
 export type RefType = "LocalBranch" | "RemoteBranch" | "Tag" | "Stash";
 
-export type RefsResponse = { readonly local: ReadonlyArray<BranchInfo>, readonly remote: ReadonlyArray<RemoteBranchInfo>, readonly tags: ReadonlyArray<RefLabel>, readonly stashes: ReadonlyArray<StashEntry>, };
+export type RefsResponse = { readonly detached_head: CommitId | null, readonly local: ReadonlyArray<BranchInfo>, readonly remote: ReadonlyArray<RemoteBranchInfo>, readonly tags: ReadonlyArray<RefLabel>, readonly stashes: ReadonlyArray<StashEntry>, };
 
 export type RemoteBranchInfo = { readonly name: string, readonly remote: string | null, readonly name_in_remote: string, };
 

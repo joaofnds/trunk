@@ -309,7 +309,7 @@ impl App {
 fn head_name(refs: &Refs) -> String {
     match &refs.head {
         Head::Branch(name) => name.to_string(),
-        Head::Detached => "detached HEAD".to_owned(),
+        Head::Detached(_) | Head::OutsideBranches => "detached HEAD".to_owned(),
     }
 }
 

@@ -81,6 +81,7 @@ const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 					{repoPath}
 					workingTree={workspace.workingTree}
 					currentBranch={workspace.refs.headBranch}
+					detached={workspace.refs.list.detachedHead !== null}
 					commitFormSession={workspace.drafts.form}
 					onfileselect={(path, kind) => staging.open(path, kind)}
 					onfileadvance={(path, kind) => staging.advanceFrom(path, kind)}

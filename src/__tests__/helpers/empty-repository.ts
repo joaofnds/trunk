@@ -29,7 +29,13 @@ export const EMPTY_REPOSITORY: {
 	get_commit_graph: graphOf([]),
 	get_commit_stats: {},
 	get_wip_diff_stats: { files_changed: 0, insertions: 0, deletions: 0 },
-	list_refs: { local: [], remote: [], tags: [], stashes: [] },
+	list_refs: {
+		detached_head: null,
+		local: [],
+		remote: [],
+		tags: [],
+		stashes: [],
+	},
 	list_stashes: [],
 	read_reviews: {
 		reviews: [],

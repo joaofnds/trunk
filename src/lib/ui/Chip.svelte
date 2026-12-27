@@ -1,5 +1,10 @@
 <script lang="ts" module>
-export type ChipTone = "accent" | "neutral" | "lane" | "lane-hollow";
+export type ChipTone =
+	| "accent"
+	| "neutral"
+	| "warning"
+	| "lane"
+	| "lane-hollow";
 </script>
 
 <script lang="ts">
@@ -53,6 +58,7 @@ const SHRINK = "chip-truncate min-w-0 flex-1 max-w-max";
 const TONES: Record<ChipTone, string> = {
 	accent: "border-chip-accent-border bg-chip-accent-bg text-accent-strong",
 	neutral: "border-border bg-muted-bg text-text",
+	warning: "border-warning-border bg-warning-bg text-warning",
 	lane: "chip-lane chip-lane-tint",
 	"lane-hollow": "chip-lane",
 };
@@ -60,6 +66,7 @@ const TONES: Record<ChipTone, string> = {
 const FACES: Record<ChipTone, string> = {
 	accent: "font-mono",
 	neutral: "font-mono",
+	warning: "font-sans",
 	lane: "font-sans font-semibold",
 	"lane-hollow": "font-sans font-semibold",
 };
@@ -67,6 +74,7 @@ const FACES: Record<ChipTone, string> = {
 const HOVERS: Record<ChipTone, string> = {
 	accent: "hover:bg-chip-accent-bg-hover",
 	neutral: "hover:bg-muted-bg-hover",
+	warning: "hover:bg-warning-bg-hover",
 	lane: "chip-lane-hover",
 	"lane-hollow": "chip-hollow-hover",
 };
