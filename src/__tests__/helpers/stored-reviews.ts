@@ -2,23 +2,23 @@ import type {
 	CommandError,
 	RepositoryReviews,
 	Review,
+	ReviewCommit,
 	ReviewContents,
 	ReviewId,
 	ReviewSnapshots,
-	SessionCommit,
 	Thread,
 } from "../../lib/command-replies.js";
 import { NO_SNAPSHOTS } from "../../lib/review/review-store-read.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
+import { aReviewCommit } from "./review-commit-fixture.js";
 import { aReview } from "./review-fixture.js";
 import { aReviewId, aThreadId } from "./review-ids.js";
-import { aSessionCommit } from "./session-commit-fixture.js";
 import { ThreadBuilder } from "./thread-builder.js";
 
 export interface StoredReview {
 	readonly review: Review;
 	readonly threads: readonly Thread[];
-	readonly commits: readonly SessionCommit[];
+	readonly commits: readonly ReviewCommit[];
 }
 
 interface HeldReviews {
@@ -145,7 +145,7 @@ function storedReview(
 		}),
 		threads,
 		commits: [
-			aSessionCommit({
+			aReviewCommit({
 				oid: "commit-1",
 				short_oid: "commit-1",
 				summary: "First commit",

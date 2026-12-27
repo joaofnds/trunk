@@ -326,7 +326,9 @@ export type RevertBeginResult = { readonly "kind": "ready", readonly message: st
 
 export type Review = { readonly id: ReviewId, readonly title: string, readonly state: ReviewState, readonly visible_to_agent: boolean, readonly archived: boolean, readonly thread_count: number, readonly unresolved_count: number, readonly pending_count: number, readonly created_at: number, };
 
-export type ReviewContents = { readonly review_id: ReviewId, readonly threads: ReadonlyArray<Thread>, readonly commits: ReadonlyArray<SessionCommit>, };
+export type ReviewCommit = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly is_snapshot: boolean, readonly lane_ref: RefLabel | null, readonly color_index: number | null, readonly author_timestamp: number | null, readonly exists: boolean, readonly picked: boolean, };
+
+export type ReviewContents = { readonly review_id: ReviewId, readonly threads: ReadonlyArray<Thread>, readonly commits: ReadonlyArray<ReviewCommit>, };
 
 export type ReviewId = string & { readonly [kind]: "ReviewId" };
 
@@ -335,8 +337,6 @@ export type ReviewSnapshots = { readonly working_tree_snapshot: CommitId | null,
 export type ReviewState = "open" | "stale" | "settled";
 
 export type SearchResult = { readonly oid: CommitId, readonly match_types: ReadonlyArray<MatchType>, };
-
-export type SessionCommit = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly is_snapshot: boolean, readonly lane_ref: RefLabel | null, readonly color_index: number | null, readonly author_timestamp: number | null, readonly exists: boolean, readonly picked: boolean, };
 
 export type SharingKind = { readonly "kind": "other-system" } | { readonly "kind": "unavailable", readonly reasons: ReadonlyArray<string>, } | { readonly "kind": "blocked-by-mapping", readonly port: number, readonly mapping: string, } | { readonly "kind": "blocked-by-squatter", readonly squatter: string, } | { readonly "kind": "turned-off-in-login-items" } | { readonly "kind": "off" } | { readonly "kind": "on" } | { readonly "kind": "on-not-answering", readonly stopped: string, } | { readonly "kind": "partly-on" };
 

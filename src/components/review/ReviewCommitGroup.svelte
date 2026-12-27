@@ -2,7 +2,7 @@
 import MessageSquareText from "@lucide/svelte/icons/message-square-text";
 import type { Snippet } from "svelte";
 import { copySha } from "../../lib/clipboard.js";
-import type { SessionCommit, Thread } from "../../lib/command-replies.js";
+import type { ReviewCommit, Thread } from "../../lib/command-replies.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { plural } from "../../lib/plural.js";
 import { relativeLabel } from "../../lib/relative-time.js";
@@ -66,7 +66,7 @@ const label = $derived.by(() => {
 	>
 {/snippet}
 
-{#snippet commitName(commit: SessionCommit)}
+{#snippet commitName(commit: ReviewCommit)}
 	<span class="pointer-events-auto flex">
 		<Badge tooltip="Copy SHA" onclick={() => copySha(commit.oid)}
 			>{commit.short_oid}</Badge

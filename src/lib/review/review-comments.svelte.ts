@@ -6,10 +6,10 @@ import { CoalescedTask } from "../coalesced-task.js";
 import type {
 	RepositoryReviews,
 	Review,
+	ReviewCommit,
 	ReviewContents,
 	ReviewId,
 	ReviewSnapshots,
-	SessionCommit,
 	Thread,
 } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
@@ -32,7 +32,7 @@ type ReviewReadState = "ready" | "pending" | "failed";
 interface ShownRead {
 	readonly readState: ReviewReadState;
 	readonly threads: readonly Thread[];
-	readonly commits: readonly SessionCommit[];
+	readonly commits: readonly ReviewCommit[];
 }
 
 interface SelectionAtStart {
@@ -70,7 +70,7 @@ export class ReviewComments {
 	readonly activeReviewId = $derived(this.#store.active?.review_id ?? null);
 	readonly activeReview = $derived(this.#find(this.activeReviewId));
 	readonly snapshots = $derived(this.#store.snapshots);
-	readonly commits: readonly SessionCommit[] = $derived(
+	readonly commits: readonly ReviewCommit[] = $derived(
 		this.#store.active?.commits ?? [],
 	);
 	readonly oids: ReadonlySet<string> = $derived(
@@ -117,7 +117,7 @@ export class ReviewComments {
 		return this.#shown.threads;
 	}
 
-	get shownCommits(): readonly SessionCommit[] {
+	get shownCommits(): readonly ReviewCommit[] {
 		return this.#shown.commits;
 	}
 

@@ -1,6 +1,6 @@
 import type {
+	ReviewCommit,
 	ReviewId,
-	SessionCommit,
 	Thread,
 	ThreadId,
 	ThreadState,
@@ -26,7 +26,7 @@ import { threadLocation } from "./thread-location.js";
 interface ShownThreadsView {
 	reviewId(): ReviewId | null;
 	threads(): readonly Thread[];
-	commits(): readonly SessionCommit[];
+	commits(): readonly ReviewCommit[];
 	headBranch(): string | null;
 	filter(): ThreadFilter;
 	onfilter(filter: ThreadFilter): void;

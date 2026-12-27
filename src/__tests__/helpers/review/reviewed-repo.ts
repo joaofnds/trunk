@@ -2,16 +2,16 @@ import { setImmediate } from "node:timers/promises";
 import { FakeScheduler } from "../../../../tests/app/fakes/scheduler.js";
 import type {
 	Review,
-	SessionCommit,
+	ReviewCommit,
 	Thread,
 } from "../../../lib/command-replies.js";
 import type { ReviewComments } from "../../../lib/review/review-comments.svelte.js";
 import type { HeldReply } from "../next-replies.js";
 import { openReviewComments } from "../open-review-comments.js";
 import { RepositoryReadHost } from "../repository-read-host.js";
+import { aReviewCommit } from "../review-commit-fixture.js";
 import { aReview } from "../review-fixture.js";
 import { aReviewId, aThreadId } from "../review-ids.js";
-import { aSessionCommit } from "../session-commit-fixture.js";
 import { type StoredReview, StoredReviews } from "../stored-reviews.js";
 import { ThreadBuilder } from "../thread-builder.js";
 
@@ -30,8 +30,8 @@ export const thread: Thread = new ThreadBuilder({
 })
 	.onLines({ commit_oid: "abc", file_path: "src/foo.ts", start_line: 10 })
 	.build();
-export const commits: SessionCommit[] = [
-	aSessionCommit({ oid: "abc", short_oid: "abc", summary: "one" }),
+export const commits: ReviewCommit[] = [
+	aReviewCommit({ oid: "abc", short_oid: "abc", summary: "one" }),
 ];
 export const stored: StoredReview = { review, threads: [thread], commits };
 
@@ -44,8 +44,8 @@ export const otherThread = new ThreadBuilder({
 	id: aThreadId("c2"),
 	review_id: other.id,
 }).build();
-export const otherCommits: SessionCommit[] = [
-	aSessionCommit({ oid: "def", short_oid: "def", summary: "two" }),
+export const otherCommits: ReviewCommit[] = [
+	aReviewCommit({ oid: "def", short_oid: "def", summary: "two" }),
 ];
 export const otherStored: StoredReview = {
 	review: other,

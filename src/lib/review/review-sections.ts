@@ -1,5 +1,5 @@
 import { appendToList } from "../append-to-list.js";
-import type { SessionCommit, Thread } from "../command-replies.js";
+import type { ReviewCommit, Thread } from "../command-replies.js";
 import { shortOid } from "../short-oid.js";
 import { commitOidForComment } from "./comment-tallies.js";
 import { threadLocation } from "./thread-location.js";
@@ -15,7 +15,7 @@ export interface ReviewGroup {
 	readonly key: string;
 	readonly kind: ReviewGroupKind;
 	/** Null only for `current`. */
-	readonly commit: SessionCommit | null;
+	readonly commit: ReviewCommit | null;
 	readonly notes: readonly Thread[];
 	readonly files: readonly ReviewFile[];
 	readonly threads: readonly Thread[];
@@ -33,7 +33,7 @@ export interface ReviewSection {
 
 interface SectionedReview {
 	readonly threads: readonly Thread[];
-	readonly commits: readonly SessionCommit[];
+	readonly commits: readonly ReviewCommit[];
 	readonly headBranch: string | null;
 }
 
@@ -73,10 +73,7 @@ function gathered(threads: readonly Thread[]) {
 	return { onFiles, byCommit };
 }
 
-function take(
-	byCommit: Map<string, readonly Thread[]>,
-	{ oid }: SessionCommit,
-) {
+function take(byCommit: Map<string, readonly Thread[]>, { oid }: ReviewCommit) {
 	const threads = byCommit.get(oid) ?? [];
 	byCommit.delete(oid);
 
@@ -88,7 +85,7 @@ class SectionsBeingBuilt {
 
 	constructor(private readonly review: SectionedReview) {}
 
-	addCommit(commit: SessionCommit, threads: readonly Thread[]): void {
+	addCommit(commit: ReviewCommit, threads: readonly Thread[]): void {
 		const kind = commit.exists ? "commit" : "gone";
 		const branch = commit.lane_ref?.name ?? null;
 		appendToList(this.#groups, branch, group(kind, commit, threads));
@@ -136,7 +133,7 @@ class SectionsBeingBuilt {
 	}
 }
 
-function outsideTheReview(oid: string): SessionCommit {
+function outsideTheReview(oid: string): ReviewCommit {
 	return {
 		oid,
 		short_oid: shortOid(oid),
@@ -152,7 +149,7 @@ function outsideTheReview(oid: string): SessionCommit {
 
 function group(
 	kind: ReviewGroupKind,
-	commit: SessionCommit | null,
+	commit: ReviewCommit | null,
 	threads: readonly Thread[],
 ): ReviewGroup {
 	const notes = threads.filter((t) => t.anchor === null && !t.content_pin);

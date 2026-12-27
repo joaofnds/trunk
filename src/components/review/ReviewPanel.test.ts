@@ -8,6 +8,7 @@ import {
 	commitsShown,
 	namesOf,
 } from "../../__tests__/helpers/review/commits-shown.js";
+import { aReviewCommit } from "../../__tests__/helpers/review-commit-fixture.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import {
 	COMMIT_A,
@@ -19,7 +20,6 @@ import {
 	ONE_ON_MAIN,
 	ReviewPanelHost,
 } from "../../__tests__/helpers/review-panel-host.js";
-import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { COMMENT_BODY } from "../../__tests__/helpers/thread-parts.js";
@@ -80,8 +80,8 @@ describe(ReviewPanel, () => {
 		it("leave out a snapshot of uncommitted work without a comment", async () => {
 			host.holds({
 				commits: [
-					aSessionCommit({ oid: COMMIT_A, is_snapshot: true }),
-					aSessionCommit({ oid: COMMIT_B }),
+					aReviewCommit({ oid: COMMIT_A, is_snapshot: true }),
+					aReviewCommit({ oid: COMMIT_B }),
 				],
 			});
 
@@ -131,7 +131,7 @@ describe(ReviewPanel, () => {
 			const twoDaysAgo = clock.wallTimeMs() / 1000 - 2 * 86_400;
 			host.holds({
 				commits: [
-					aSessionCommit({ oid: COMMIT_A, author_timestamp: twoDaysAgo }),
+					aReviewCommit({ oid: COMMIT_A, author_timestamp: twoDaysAgo }),
 				],
 			});
 
@@ -145,7 +145,7 @@ describe(ReviewPanel, () => {
 		it("say when the repository lost one, and keep its files shut", async () => {
 			host.holds({
 				commits: [
-					aSessionCommit({
+					aReviewCommit({
 						oid: COMMIT_A,
 						summary: "gone work",
 						exists: false,
@@ -171,11 +171,11 @@ describe(ReviewPanel, () => {
 		it("each hold their own commits", async () => {
 			host.holds({
 				commits: [
-					aSessionCommit({
+					aReviewCommit({
 						oid: COMMIT_A,
 						lane_ref: makeRef({ short_name: "feature" }),
 					}),
-					aSessionCommit({ oid: COMMIT_B, lane_ref: MAIN }),
+					aReviewCommit({ oid: COMMIT_B, lane_ref: MAIN }),
 				],
 			});
 
@@ -209,7 +209,7 @@ describe(ReviewPanel, () => {
 		});
 
 		it("leave a commit the graph does not draw under Not on any branch", async () => {
-			host.holds({ commits: [aSessionCommit({ oid: COMMIT_A })] });
+			host.holds({ commits: [aReviewCommit({ oid: COMMIT_A })] });
 
 			await host.open();
 

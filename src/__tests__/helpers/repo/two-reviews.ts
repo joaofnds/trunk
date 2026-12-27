@@ -7,9 +7,9 @@ import type {
 	ThreadState,
 } from "../../../lib/command-replies.js";
 import { fileDiff, type RepoViewHost } from "../repo-view-host.js";
+import { aReviewCommit } from "../review-commit-fixture.js";
 import { aReview } from "../review-fixture.js";
 import { aReviewId, aThreadId } from "../review-ids.js";
-import { aSessionCommit } from "../session-commit-fixture.js";
 import { type StoredReview, StoredReviews } from "../stored-reviews.js";
 import { ThreadBuilder } from "../thread-builder.js";
 
@@ -47,7 +47,7 @@ export class TwoReviews {
 				...review,
 			}),
 			threads: [thread(which)],
-			commits: [aSessionCommit({ oid: "first" })],
+			commits: [aReviewCommit({ oid: "first" })],
 		});
 		new StoredReviews(host).seed(
 			"/repo",

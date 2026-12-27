@@ -11,8 +11,8 @@ import {
 	loadedFile,
 	selectChangedLine,
 } from "../../__tests__/helpers/repo-view-host.js";
+import { aReviewCommit } from "../../__tests__/helpers/review-commit-fixture.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
-import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import RepoView from "./RepoView.svelte";
@@ -201,7 +201,7 @@ describe(RepoView, () => {
 				review: aReview(),
 				threads: [],
 				commits: [
-					aSessionCommit({
+					aReviewCommit({
 						oid: "second",
 						short_oid: "second",
 						summary: "second change",

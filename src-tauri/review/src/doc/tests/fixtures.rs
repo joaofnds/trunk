@@ -2,7 +2,7 @@ use crate::anchor::{Anchor, FileLines, Source};
 use crate::channel::Channel;
 use crate::content_pin::ContentPin;
 use crate::doc::{CommitLabels, DocThread, RenderInput};
-use crate::reviewdb::commits::ReviewCommit;
+use crate::reviewdb::commits::Member;
 use crate::reviewdb::ids::{ReviewId, ThreadId};
 use crate::target::{Scope, Target};
 use crate::test_review::{lines_of, run_of};
@@ -39,7 +39,7 @@ pub(crate) fn bare_review(threads: Vec<DocThread>) -> RenderInput {
 }
 
 pub(crate) fn labels() -> CommitLabels {
-    let commit = |oid: CommitId, subject: &str| ReviewCommit {
+    let commit = |oid: CommitId, subject: &str| Member {
         oid,
         subject: subject.to_string(),
     };

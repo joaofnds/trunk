@@ -13,9 +13,9 @@ import {
 	type OpenedRepository,
 	RepoViewHost,
 } from "../../__tests__/helpers/repo-view-host.js";
+import { aReviewCommit } from "../../__tests__/helpers/review-commit-fixture.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
-import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import {
 	reviewsRead,
 	type StoredReview,
@@ -38,10 +38,7 @@ const REVIEW: StoredReview = {
 			.pinnedTo({ file_path: "current.txt", start_line: 3 })
 			.build(),
 	],
-	commits: [
-		aSessionCommit({ oid: "first" }),
-		aSessionCommit({ oid: "second" }),
-	],
+	commits: [aReviewCommit({ oid: "first" }), aReviewCommit({ oid: "second" })],
 };
 const ANOTHER: StoredReview = {
 	review: aReview({ id: aReviewId("another"), title: "Another review" }),

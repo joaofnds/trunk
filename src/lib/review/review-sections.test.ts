@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { branchLabel } from "../../__tests__/helpers/review/branch-label.js";
+import { aReviewCommit } from "../../__tests__/helpers/review-commit-fixture.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
-import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { reviewSections } from "./review-sections.js";
 
@@ -11,9 +11,9 @@ const feature = branchLabel("feature", 3);
 describe(reviewSections, () => {
 	it("gathers commits into one section per branch, in graph order", () => {
 		const commits = [
-			aSessionCommit({ oid: "f1", lane_ref: feature }),
-			aSessionCommit({ oid: "m1", lane_ref: main }),
-			aSessionCommit({ oid: "f2", lane_ref: feature }),
+			aReviewCommit({ oid: "f1", lane_ref: feature }),
+			aReviewCommit({ oid: "m1", lane_ref: main }),
+			aReviewCommit({ oid: "f2", lane_ref: feature }),
 		];
 
 		const sections = reviewSections({
@@ -32,8 +32,8 @@ describe(reviewSections, () => {
 
 	it("colours a section by its branch's lane and marks the checked-out one", () => {
 		const commits = [
-			aSessionCommit({ oid: "f1", lane_ref: feature }),
-			aSessionCommit({ oid: "m1", lane_ref: main }),
+			aReviewCommit({ oid: "f1", lane_ref: feature }),
+			aReviewCommit({ oid: "m1", lane_ref: main }),
 		];
 
 		const sections = reviewSections({
@@ -50,8 +50,8 @@ describe(reviewSections, () => {
 
 	it("puts commits the graph does not draw last, on no branch", () => {
 		const commits = [
-			aSessionCommit({ oid: "x1" }),
-			aSessionCommit({ oid: "m1", lane_ref: main }),
+			aReviewCommit({ oid: "x1" }),
+			aReviewCommit({ oid: "m1", lane_ref: main }),
 		];
 
 		const sections = reviewSections({
@@ -65,8 +65,8 @@ describe(reviewSections, () => {
 
 	it("puts uncommitted work and current-file threads under the checked-out branch", () => {
 		const commits = [
-			aSessionCommit({ oid: "m1", lane_ref: main }),
-			aSessionCommit({ oid: "wt", is_snapshot: true }),
+			aReviewCommit({ oid: "m1", lane_ref: main }),
+			aReviewCommit({ oid: "wt", is_snapshot: true }),
 		];
 		const threads = [
 			new ThreadBuilder({ id: aThreadId("t1") })
@@ -104,8 +104,8 @@ describe(reviewSections, () => {
 
 	it("drops an uncommitted snapshot nobody commented on but keeps a picked commit", () => {
 		const commits = [
-			aSessionCommit({ oid: "m1", lane_ref: main }),
-			aSessionCommit({ oid: "wt", is_snapshot: true }),
+			aReviewCommit({ oid: "m1", lane_ref: main }),
+			aReviewCommit({ oid: "wt", is_snapshot: true }),
 		];
 
 		const sections = reviewSections({
@@ -120,7 +120,7 @@ describe(reviewSections, () => {
 	});
 
 	it("orders a commit's threads as whole-commit notes, then one block per file by line", () => {
-		const commits = [aSessionCommit({ oid: "m1", lane_ref: main })];
+		const commits = [aReviewCommit({ oid: "m1", lane_ref: main })];
 		const threads = [
 			new ThreadBuilder({ id: aThreadId("late") })
 				.onLines({ commit_oid: "m1", file_path: "a.ts", start_line: 30 })
@@ -170,7 +170,7 @@ describe(reviewSections, () => {
 	});
 
 	it("names a commit the repository has lost as gone", () => {
-		const commits = [aSessionCommit({ oid: "x1", exists: false })];
+		const commits = [aReviewCommit({ oid: "x1", exists: false })];
 
 		const sections = reviewSections({
 			threads: [],

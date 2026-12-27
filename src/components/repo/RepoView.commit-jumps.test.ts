@@ -16,10 +16,10 @@ import {
 	clickCommit,
 	detailFor,
 } from "../../__tests__/helpers/repo-view-host.js";
+import { aReviewCommit } from "../../__tests__/helpers/review-commit-fixture.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { recordScrolls } from "../../__tests__/helpers/scroll-recorder.js";
 import { matches } from "../../__tests__/helpers/searched-graph.js";
-import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import RepoView from "./RepoView.svelte";
@@ -102,7 +102,7 @@ describe(RepoView, () => {
 				review: aReview(),
 				threads: [],
 				commits: [
-					aSessionCommit({
+					aReviewCommit({
 						oid: "first",
 						short_oid: "first",
 						summary: "first change",

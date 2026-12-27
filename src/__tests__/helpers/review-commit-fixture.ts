@@ -1,8 +1,8 @@
-import type { SessionCommit } from "../../lib/command-replies.js";
+import type { ReviewCommit } from "../../lib/command-replies.js";
 
-export function aSessionCommit(
-	overrides: Partial<SessionCommit> & Pick<SessionCommit, "oid">,
-): SessionCommit {
+export function aReviewCommit(
+	overrides: Partial<ReviewCommit> & Pick<ReviewCommit, "oid">,
+): ReviewCommit {
 	return {
 		short_oid: overrides.oid.slice(0, 7),
 		summary: "",

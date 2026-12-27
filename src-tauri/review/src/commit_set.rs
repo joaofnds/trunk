@@ -25,7 +25,7 @@ pub struct CommitSet {
 }
 
 #[derive(Debug, Serialize, Clone, TS)]
-pub struct SessionCommit {
+pub struct ReviewCommit {
     pub oid: CommitId,
     pub short_oid: String,
     pub summary: String,
@@ -75,7 +75,7 @@ impl CommitSet {
         &self,
         graph: &GraphResult,
         repo: &Repository,
-    ) -> Result<Vec<SessionCommit>, TrunkError> {
+    ) -> Result<Vec<ReviewCommit>, TrunkError> {
         let mut unlisted: HashSet<CommitId> = self.oids().collect();
         let mut listed = Vec::with_capacity(unlisted.len());
 
@@ -93,8 +93,8 @@ impl CommitSet {
         Ok(listed)
     }
 
-    fn drawn(&self, commit: &GraphCommit) -> SessionCommit {
-        SessionCommit {
+    fn drawn(&self, commit: &GraphCommit) -> ReviewCommit {
+        ReviewCommit {
             oid: commit.oid,
             short_oid: commit.short_oid.clone(),
             summary: commit.summary.clone(),
@@ -107,12 +107,12 @@ impl CommitSet {
         }
     }
 
-    fn undrawn(&self, oid: CommitId, repo: &Repository) -> Result<SessionCommit, TrunkError> {
+    fn undrawn(&self, oid: CommitId, repo: &Repository) -> Result<ReviewCommit, TrunkError> {
         let Some(commit) = commit::find(repo, oid.oid())? else {
             return Ok(self.gone(oid));
         };
 
-        Ok(SessionCommit {
+        Ok(ReviewCommit {
             summary: commit::summary(&commit),
             author_timestamp: Some(commit.author().when().seconds()),
             exists: true,
@@ -120,8 +120,8 @@ impl CommitSet {
         })
     }
 
-    fn gone(&self, oid: CommitId) -> SessionCommit {
-        SessionCommit {
+    fn gone(&self, oid: CommitId) -> ReviewCommit {
+        ReviewCommit {
             oid,
             short_oid: oid.short(),
             summary: "(unavailable)".to_owned(),

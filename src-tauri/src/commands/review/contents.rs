@@ -2,7 +2,7 @@ use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
-use trunk_review::commit_set::SessionCommit;
+use trunk_review::commit_set::ReviewCommit;
 use trunk_review::contents::StoredContents;
 use trunk_review::reviewdb::ids::ReviewId;
 use ts_rs::TS;
@@ -13,7 +13,7 @@ use super::threads::RenderedThread;
 pub(crate) struct ReviewContents {
     pub review_id: ReviewId,
     pub threads: Vec<RenderedThread>,
-    pub commits: Vec<SessionCommit>,
+    pub commits: Vec<ReviewCommit>,
 }
 
 impl ReviewContents {

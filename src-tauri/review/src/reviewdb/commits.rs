@@ -14,7 +14,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ReviewCommit {
+pub struct Member {
     pub oid: CommitId,
     pub subject: String,
 }
@@ -27,11 +27,7 @@ pub struct ReviewCommit {
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn seed(
-    conn: &Connection,
-    review_id: &ReviewId,
-    members: &[ReviewCommit],
-) -> Result<(), TrunkError> {
+pub fn seed(conn: &Connection, review_id: &ReviewId, members: &[Member]) -> Result<(), TrunkError> {
     let mut next = next_position(conn, review_id)?;
 
     for member in members {
@@ -63,12 +59,12 @@ pub fn remove(conn: &Connection, review_id: &ReviewId, oid: CommitId) -> Result<
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn list(conn: &Connection, review_id: &ReviewId) -> Result<Vec<ReviewCommit>, TrunkError> {
+pub fn list(conn: &Connection, review_id: &ReviewId) -> Result<Vec<Member>, TrunkError> {
     conn.all(
         "SELECT oid, subject FROM review_commits WHERE review_id = ?1 ORDER BY position",
         [review_id],
         |row| {
-            Ok(ReviewCommit {
+            Ok(Member {
                 oid: row.get(0).map(StoredCommit::id)?,
                 subject: row.get(1)?,
             })

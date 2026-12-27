@@ -5,6 +5,7 @@ import {
 	failToRead,
 	readAgain,
 } from "../../__tests__/helpers/review/failing-reads.js";
+import { aReviewCommit } from "../../__tests__/helpers/review-commit-fixture.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import {
@@ -13,7 +14,6 @@ import {
 	lineThread,
 	ReviewPanelHost,
 } from "../../__tests__/helpers/review-panel-host.js";
-import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import {
 	errorsShown,
 	toastsShown,
@@ -77,7 +77,7 @@ describe(ReviewPanel, () => {
 		const first = await host.open();
 		first.unmount();
 		host.holds({
-			commits: [aSessionCommit({ oid: COMMIT_B, summary: "amended commit" })],
+			commits: [aReviewCommit({ oid: COMMIT_B, summary: "amended commit" })],
 		});
 
 		await host.open();

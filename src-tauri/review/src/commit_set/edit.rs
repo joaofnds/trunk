@@ -6,7 +6,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 use crate::range::CommitRange;
-use crate::reviewdb::commits::ReviewCommit;
+use crate::reviewdb::commits::Member;
 use crate::reviewdb::{Store, commits, reviews};
 
 /// # Errors
@@ -20,7 +20,7 @@ pub fn add(store: &Store, repo_path: &Path, oid: CommitId, now: i64) -> Result<(
         .map(commit::summary)
         .unwrap_or_default();
 
-    seed_active(store, repo_path, &[ReviewCommit { oid, subject }], now)
+    seed_active(store, repo_path, &[Member { oid, subject }], now)
 }
 
 /// # Errors
@@ -39,7 +39,7 @@ pub fn add_range(
         .commits(&repo)?
         .into_iter()
         .map(|oid| {
-            Ok(ReviewCommit {
+            Ok(Member {
                 oid: oid.into(),
                 subject: commit::summary(&repo.find_commit(oid)?),
             })
@@ -67,7 +67,7 @@ pub fn remove(store: &Store, repo_path: &Path, oid: CommitId) -> Result<(), Trun
 fn seed_active(
     store: &Store,
     repo_path: &Path,
-    members: &[ReviewCommit],
+    members: &[Member],
     now: i64,
 ) -> Result<(), TrunkError> {
     store.write(|conn| {

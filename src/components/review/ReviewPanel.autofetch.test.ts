@@ -8,8 +8,8 @@ import {
 	deliverRefs,
 	mountPanel,
 } from "../../__tests__/helpers/review/refreshed-panel.js";
+import { aReviewCommit } from "../../__tests__/helpers/review-commit-fixture.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
-import { aSessionCommit } from "../../__tests__/helpers/session-commit-fixture.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import { StoredReviews } from "../../__tests__/helpers/stored-reviews.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
@@ -55,7 +55,7 @@ const missing: CommentResolution[] = [
 	{ id: aThreadId("anchor"), orphan_reason: "CommitGone" },
 	{ id: aThreadId("pin"), orphan_reason: "ContentGone" },
 ];
-const goneCommit = aSessionCommit({
+const goneCommit = aReviewCommit({
 	oid: "anchor-oid",
 	summary: "anchor commit",
 	exists: false,

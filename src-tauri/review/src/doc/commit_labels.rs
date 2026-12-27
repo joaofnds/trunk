@@ -1,6 +1,6 @@
 use super::markdown::sanitize_heading_text;
 use crate::commit_set::CommitSet;
-use crate::reviewdb::commits::{self, ReviewCommit};
+use crate::reviewdb::commits::{self, Member};
 use crate::reviewdb::ids::ReviewId;
 use rusqlite::Connection;
 use std::path::Path;
@@ -8,7 +8,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 pub(crate) struct CommitLabels {
-    pub commits: Vec<ReviewCommit>,
+    pub commits: Vec<Member>,
     pub snapshots: Vec<CommitId>,
 }
 

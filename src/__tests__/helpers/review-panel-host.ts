@@ -4,8 +4,8 @@ import ReviewPanel from "../../components/review/ReviewPanel.svelte";
 import type {
 	CommentResolution,
 	Review,
+	ReviewCommit,
 	ReviewId,
-	SessionCommit,
 	Thread,
 } from "../../lib/command-replies.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
@@ -16,23 +16,23 @@ import { aMarkup } from "./markup.js";
 import { openReviewComments } from "./open-review-comments.js";
 import { repliesShown } from "./replies-shown.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
+import { aReviewCommit } from "./review-commit-fixture.js";
 import { aReview, FIXTURE_REVIEW_ID } from "./review-fixture.js";
 import { aReviewId, aThreadId } from "./review-ids.js";
 import { reviewPanelProps } from "./review-props.js";
-import { aSessionCommit } from "./session-commit-fixture.js";
 import { StoredReviews } from "./stored-reviews.js";
 import { ThreadBuilder } from "./thread-builder.js";
 
 export const COMMIT_A = "a".repeat(40);
 export const COMMIT_B = "b".repeat(40);
 
-export const TWO_COMMITS: SessionCommit[] = [
-	aSessionCommit({ oid: COMMIT_A, summary: "first commit" }),
-	aSessionCommit({ oid: COMMIT_B, summary: "second commit" }),
+export const TWO_COMMITS: ReviewCommit[] = [
+	aReviewCommit({ oid: COMMIT_A, summary: "first commit" }),
+	aReviewCommit({ oid: COMMIT_B, summary: "second commit" }),
 ];
 
 export const MAIN = makeRef({ short_name: "main", is_head: true });
-export const ONE_ON_MAIN = [aSessionCommit({ oid: COMMIT_A, lane_ref: MAIN })];
+export const ONE_ON_MAIN = [aReviewCommit({ oid: COMMIT_A, lane_ref: MAIN })];
 
 export const NEEDS_ME = THREAD_PRESETS[1].filter;
 export const SETTLED = THREAD_PRESETS[2].filter;
@@ -87,7 +87,7 @@ export function done(thread: Thread): Thread {
 }
 
 interface PanelReviews {
-	readonly commits?: readonly SessionCommit[];
+	readonly commits?: readonly ReviewCommit[];
 	readonly threads?: readonly Thread[];
 	readonly reviews?: readonly Review[];
 	readonly activeReviewId?: ReviewId | null;
@@ -96,7 +96,7 @@ interface PanelReviews {
 			string,
 			{
 				readonly threads: readonly Thread[];
-				readonly commits: readonly SessionCommit[];
+				readonly commits: readonly ReviewCommit[];
 			}
 		>
 	>;
