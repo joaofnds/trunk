@@ -13,6 +13,18 @@ pub(crate) fn uncommitted_edit(file: &str, before: &str, after: &str) -> TestCon
     ctx
 }
 
+/// Git stores the file with LF and checks it out with CRLF, and `after` is written so.
+pub(crate) fn uncommitted_crlf_edit(file: &str, before: &str, after: &str) -> TestContext {
+    let ctx = TestContext::builder()
+        .with_file(".gitattributes", "* text eol=crlf\n")
+        .with_file(file, before)
+        .with_commit("Initial commit")
+        .build();
+    ctx.write(file, after.replace('\n', "\r\n"));
+
+    ctx
+}
+
 pub(crate) fn committed_edit(file: &str, before: &str, after: &str) -> TestContext {
     TestContext::builder()
         .with_file(file, before)

@@ -2,7 +2,7 @@ mod lists;
 
 use trunk_git::test_repo::stage_move;
 
-use crate::diff::fixtures::edits::uncommitted_edit;
+use crate::diff::fixtures::edits::{uncommitted_crlf_edit, uncommitted_edit};
 use lists::{hidden_when_staged, hidden_when_unstaged};
 
 const LINES: &str = "1\n2\n3\n4\n5\n6\n7\n8\n9\n";
@@ -28,6 +28,13 @@ fn a_staged_file_says_how_many_changes_its_diff_hides() {
 #[test]
 fn a_file_changed_by_whitespace_alone_says_so() {
     let ctx = uncommitted_edit("a.txt", LINES, SPACED);
+
+    assert_eq!(hidden_when_unstaged(&ctx), [("a.txt".to_owned(), Some(1))]);
+}
+
+#[test]
+fn a_file_git_checks_out_with_crlf_says_so() {
+    let ctx = uncommitted_crlf_edit("a.txt", LINES, SPACED);
 
     assert_eq!(hidden_when_unstaged(&ctx), [("a.txt".to_owned(), Some(1))]);
 }

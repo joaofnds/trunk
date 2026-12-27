@@ -1,6 +1,7 @@
 use super::WorkingTreeFile;
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
+use crate::filter_list::{ALLOW_UNSAFE, FilterList};
 #[cfg(unix)]
 use cap_fs_ext::OpenOptionsSyncExt;
 use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
@@ -71,9 +72,13 @@ pub fn working_tree_diff_source(
     expected: git2::Oid,
 ) -> Option<Vec<u8>> {
     let path = ValidatedRelativePath::parse(file_path).ok()?;
-    let bytes = read_validated_working_tree_file(repo, &path).ok()?;
+    let raw = read_validated_working_tree_file(repo, &path).ok()?;
+    let text = FilterList::load(repo, file_path, ALLOW_UNSAFE)
+        .ok()?
+        .apply(&raw)
+        .ok()?;
 
-    (git2::Oid::hash_object(git2::ObjectType::Blob, &bytes).ok()? == expected).then_some(bytes)
+    (git2::Oid::hash_object(git2::ObjectType::Blob, &text).ok()? == expected).then_some(text)
 }
 
 /// # Errors
