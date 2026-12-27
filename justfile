@@ -138,13 +138,17 @@ release version:
             exit 1
         fi
     fi
+    just release-checks
     # scripts/release.ts's requireIncrement also rejects a non-x.y.z shape,
     # but that check only runs after this line, so quote() here is what keeps
     # a shell metacharacter in {{ version }} from being interpreted below.
     bun run scripts/release-apply.ts {{ quote(version) }}
-    git add package.json src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json
-    git commit -m {{ quote("chore(release): bump version to " + version) }}
+    # Named, because another session can stage a file while the checks above run.
+    git commit -m {{ quote("chore(release): bump version to " + version) }} -- package.json src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json
     git tag {{ quote("v" + version) }}
+
+# What a release needs that `just check` leaves out: the advisory scan, which needs the network, and the drive checks, which launch the app (needs macOS)
+release-checks: audit drive-smoke drive-native
 
 # ── Checks ───────────────────────────────────────────
 

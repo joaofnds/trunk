@@ -12,13 +12,18 @@ by hand can differ from the tag, and then those addresses lead nowhere.
    cut from exactly what it claims to ship.
 2. Refuses if `<version>` is not above both the version in `src-tauri/tauri.conf.json` and
    every release tag. The three numbers are compared one by one, so `0.10.0` is above `0.9.0`.
-3. Writes `<version>` into four files in lockstep: `package.json`,
+3. Runs `just release-checks`: the advisory scan, and the two drive checks, which start the
+   app and use its real menus, dialogs and windows
+   ([build environment](build-environment.md)). They run here because `just check` and CI
+   leave out what needs a Mac's screen, and before the bump so a failure costs no version.
+   They take about two minutes, and need macOS and `cargo install cargo-audit`.
+4. Writes `<version>` into four files in lockstep: `package.json`,
    `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` (the workspace member's own pinned
    entry — cargo silently rewrites this back to the on-disk `Cargo.toml` version on the
    next `cargo check`/`build` if it's left behind, so it has to move in the same commit),
    and `src-tauri/tauri.conf.json`.
-4. Commits exactly those files as `chore(release): bump version to <version>`.
-5. Tags the commit `v<version>`, matching the existing tag convention the release
+5. Commits exactly those files as `chore(release): bump version to <version>`.
+6. Tags the commit `v<version>`, matching the existing tag convention the release
    workflow's `on: push: tags: ['v*']` trigger expects.
 
 The version bump and the tag push are separate steps on purpose: the recipe never

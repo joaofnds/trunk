@@ -380,7 +380,8 @@ Message dialogs are the real ones, shown as a sheet on the drive window.
 `just drive-native` runs the mouse, typing, menu, dialog, picker, window and
 restart paths. Both also check from
 a log of application activations that no instance became active. They launch
-apps, so `just check` does not run them. Run them after a change to the route.
+apps, so `just check` does not run them. `just release` does, before it bumps the version.
+Run them after a change to the route too.
 
 ## `just dev` has no window the system can find
 
