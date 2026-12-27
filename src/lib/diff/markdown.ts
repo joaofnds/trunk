@@ -1,7 +1,7 @@
-import type { RevSpec } from "./command-arguments.js";
-import type { MarkdownDiff } from "./command-replies.js";
-import type { LineSide } from "./files/shown-file.js";
-import { safeInvoke } from "./invoke.js";
+import type { RevSpec } from "../command-arguments.js";
+import type { MarkdownDiff } from "../command-replies.js";
+import type { LineSide } from "../files/shown-file.js";
+import { safeInvoke } from "../invoke.js";
 
 // Extension-only markdown detection, case-insensitive. `.mdx` is left out
 // because it is JSX in Markdown, which comrak won't render as plain GFM.

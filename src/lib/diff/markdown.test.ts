@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { isMarkdownPath, renderMarkdownDiff } from "./markdown.js";
 
 let host: RepositoryReadHost;

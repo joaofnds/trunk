@@ -2,9 +2,9 @@ import { onDestroy, untrack } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
 import type { RevSpec } from "../command-arguments.js";
 import type { MarkdownDiff } from "../command-replies.js";
-import { type MarkdownDiffRequest, renderMarkdownDiff } from "../markdown.js";
 import type { Scheduler } from "../scheduler.js";
 import { TrunkError } from "../trunk-error.js";
+import { type MarkdownDiffRequest, renderMarkdownDiff } from "./markdown.js";
 
 type RenderedDiffState =
 	| { readonly kind: "loading" }

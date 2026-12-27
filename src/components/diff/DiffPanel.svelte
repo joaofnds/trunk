@@ -18,6 +18,7 @@ import type { FullFileCommands } from "../../lib/diff/full-file-commands.js";
 import type { HunkCommands } from "../../lib/diff/hunk-commands.js";
 import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
 import { LineSelection } from "../../lib/diff/line-selection.svelte.js";
+import { type BlockSource, isMarkdownPath } from "../../lib/diff/markdown.js";
 import type { PanelDiff } from "../../lib/diff/panel-diff.js";
 import { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
 import { SourceJump } from "../../lib/diff/source-jump.svelte.js";
@@ -31,7 +32,6 @@ import type { DiffHistory } from "../../lib/history/diff-history.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
 import type { LineAuthor } from "../../lib/history/line-author.js";
 import { machineConnections } from "../../lib/machines/machine-connections.svelte.js";
-import { type BlockSource, isMarkdownPath } from "../../lib/markdown.js";
 import type {
 	ComposerPlacement,
 	DiffComposer,

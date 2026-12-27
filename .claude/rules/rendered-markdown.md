@@ -3,9 +3,10 @@ paths:
   - "src-tauri/src/markdown.rs"
   - "src-tauri/src/markdown/**"
   - "src-tauri/git/src/blob_reader.rs"
-  - "src/lib/markdown.ts"
-  - "src/lib/markdown.test.ts"
+  - "src/lib/diff/markdown.ts"
+  - "src/lib/diff/markdown.test.ts"
   - "src/lib/diff/rendered-*.ts"
+  - "src/lib/diff/rendered-changes.css"
   - "src/components/diff/Rendered*.svelte"
   - "src/components/diff/RenderedDiff.*.test.ts"
   - "tests/app/markdown-*.test.ts"
@@ -124,17 +125,13 @@ shrink: fix the defect, drop the entry, same change.
 
 The `02-diff-scenarios` case of the fixture corpus
 (`src-tauri/fixtures/src/cases/diff_scenarios.rs`) builds a repository whose commits are
-scenarios, each stating its expected rendered behaviour in its body. Build it with
-`just fixtures 02-diff-scenarios`; `repos/` at the repository root is generated and
-gitignored.
+scenarios, each stating its expected rendered behaviour in its body. The gate builds
+it into a temporary folder on every run. Build it with `just fixtures 02-diff-scenarios`
+to look at it, in `repos/` at the repository root, which is generated and gitignored.
 
 Match scenarios by commit **subject**, never by OID. The corpus is generated
 and re-pinning its dates moves every hash while leaving content byte-identical,
 so an ID-keyed test goes red on an unrelated generator edit.
-
-The gate skips with a message when the corpus is absent, because a fresh clone
-has not built it. A skip is a gate that has stopped gating — if it skips in CI,
-that is a defect in the CI setup, not an acceptable state.
 
 ## Testing
 

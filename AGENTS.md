@@ -11,14 +11,14 @@ instead of the pinned one.
 
 ```bash
 just              # List all recipes
-just dev          # Vite dev + Tauri watch (no .app bundle, so your screen tools cannot see it)
-just dev-app      # Debug .app you can drive and screenshot (docs/build-environment.md)
+just dev          # Vite dev + Tauri watch
+just drive-build  # The app an agent drives and screenshots from a shell (docs/build-environment.md)
 just tui          # Run the terminal app (src-tauri/tui) on a repository, the current directory when none is named
 just build        # Production build
-just quick        # Static only: fmt, biome, svelte-check (~5s)
+just quick        # Static only: the guards, fmt, biome, svelte-check
 just fix          # Write Biome's fixes, in place of `biome check --write`, which breaks Svelte markup
-just front        # biome, svelte-check, vitest (~25s)
-just rust         # The Rust side of just check (~30s; longer after an edit)
+just front        # biome, svelte-check, vitest
+just rust         # The Rust side of just check
 just check        # Run every check a commit needs, which leaves the file-watch tests to just file-events and CI
 just audit        # Dependency advisories (cargo-audit + bun audit)
 just mutants      # Which mutations the Rust tests miss (slow, opt-in)
@@ -31,15 +31,15 @@ a static sweep, `front` or `rust` for one side of the app. Run the full `just
 check` before every commit and push.
 
 `audit` and `mutants` are not part of `check`: advisories need the network and
-mutation runs take minutes. CI mirrors each `check` recipe as its own job, and
-the `check-parity` job fails if that list and the workflow drift apart.
+mutation runs take minutes. CI runs every recipe of `check`, and `just guards`
+fails when one is missing.
 
 ## Stack
 
 - **Frontend:** Svelte 5 (runes: `$state`, `$derived`), Vite 8, TypeScript strict, Tailwind CSS 4
 - **Backend:** Tauri 2, git2 0.21 (libgit2), notify 8 (fs watcher), tokio 1
-- **Frontend→Backend:** `invoke("command_name", args)` calls Rust `#[tauri::command]` fns
-- **Paths:** frontend modules in `src/lib/`, commands in `src-tauri/src/commands/`
+- **Frontend→Backend:** `safeInvoke("command_name", args)` in `src/lib/invoke.ts` calls Rust `#[tauri::command]` fns, with types written by `just command-types`
+- **Paths:** components in `src/components/`, frontend modules in `src/lib/`, commands in `src-tauri/src/commands/`
 
 ## Rules
 
@@ -53,9 +53,9 @@ the `check-parity` job fails if that list and the workflow drift apart.
 - `docs/design-system.md` owns the UI rules, the tokens by role, the primitives and the guards that enforce them. Read it before writing markup, a `<style>` rule or a control, because a guard rejects an edit only after it is written. Before building or reworking a UI behavior or component, also run the `modern-web-guidance` skill, and build what it finds from those primitives
 - Do Git work through the git2 crate. Run the git binary only where the user's own git has to behave exactly as it does in their terminal: the remote operations the user starts and the automatic fetch, commit and amend, switching branches, merge, rebase, cherry-pick, revert and reset, with their continue, skip and abort steps. Between them, those run the repository's hooks, sign commits, use the user's credential helpers and SSH setup, and leave the ORIG_HEAD, reflog entries and in-progress state that the user's own git commands expect. Start a new git subprocess only for a reason of the same kind
 - Trunk-based: commit directly to `main`. Never auto-create a feature branch when asked to commit (overrides the harness default). Only branch when explicitly asked (e.g. a PR branch). Keep working artifacts (`.boris/`) out of code commits — `.gitignore` already excludes them.
-- Commit subjects are Conventional Commits: a lowercase type, an optional scope, then a lowercase imperative subject — `fix(ui): let the scrollbar thumb be grabbed and dragged`. The body says why. This overrides the global lowercase-bare-subject style. Commits between 2026-08-30 and 2026-08-31 omit the type prefix; that was a regression, not the convention, so do not read the recent log as evidence of the format (João, 2026-08-31)
+- Commit subjects are Conventional Commits: a lowercase type, an optional scope, then a lowercase imperative subject — `fix(ui): let the scrollbar thumb be grabbed and dragged`. The body says why. This overrides the global lowercase-bare-subject style (João, 2026-08-31)
 - A test never waits on a duration to decide pass or fail. Give it something to observe: a tick source it drives, or a barrier it blocks on. When that means an affordance only tests call, put it on the production type behind the `test-util` cargo feature and verify the gate against the release rlib's symbols, never a dev target — examples and benches receive the feature and will happily call a gated method. `docs/decisions/2026-08-31-test-only-api-on-production-types.md` has the reasoning, the prior art, and the exact `nm` check.
-- The commit-graph pipeline carries binding rules in `.claude/rules/commit-graph.md`. It auto-loads **only** on a Read-tool read of a file in its `paths:` list — no other route is known to trigger it, and Bash `grep`/`sed`/`cat` is confirmed not to (CLI 2.1.220, 2026-08-03; re-verify after a CLI bump). If you are working the graph pipeline and have not Read-opened one of those files, open the rule file yourself. Its `paths:` list is the loader trigger, not a description of the pipeline — it is deliberately a wider set than the File Map in `docs/architecture/commit-graph.md` (ruling 2026-08-12). Adding **or removing** a pipeline stage or a graph test suite means editing both, except that a file under a folder `paths:` lists with `**` needs no entry of its own there; anything else that should load the rule means editing `paths:` only. The rule file's §Binding rules states the split in full.
+- The commit-graph pipeline carries binding rules in `.claude/rules/commit-graph.md`. Open that file with the Read tool before you work on the pipeline, because it loads by itself only when the Read tool opens a file its `paths:` list names, never through `grep`, `sed` or `cat` (CLI 2.1.220, 2026-08-03; re-verify after a CLI bump). Its Binding rules section says what to edit when you add or remove a stage or a graph test suite.
 
 ## Planning artifacts
 
@@ -70,10 +70,6 @@ Working artifacts live in `.boris/`, which is gitignored. They are per-task and 
 
 Durable material is committed under `docs/` instead — see `docs/README.md` for the index.
 The project glossary is `GLOSSARY.md` at the root, committed: read it when you start
-and add a term when you learn one. It used to be `.boris/CONTEXT.md`, where every edit
-was lost to the gitignore.
+and add a term when you learn one.
 When a `.boris/` artifact turns out to be a lasting reference (an architecture note, a
 decision record, a known issue), move it into `docs/` and add it to that index.
-
-This project used GSD (`/gsd:*`) through v0.14. Its `.planning/` tree was retired on
-2026-08-02; everything not carried into `docs/` is readable at `git show 5fd4683:.planning/…`.

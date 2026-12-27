@@ -22,13 +22,14 @@ paths:
   - "scripts/graph-tests.sh"
   - "src-tauri/git/src/test_repo/builder.rs"
   - "src-tauri/git/src/test_repo/builder/**"
-  - "src/__tests__/helpers/graph-render.ts"
+  - "src/__tests__/helpers/graph/graph-render.ts"
   - "src/__tests__/helpers/virtual-list-layout.ts"
   - "src/__tests__/helpers/virtual-list-layout.test.ts"
   - "src/__tests__/helpers/layout-stub.ts"
   - "src/__tests__/helpers/layout-stub.test.ts"
   - "src-tauri/git/examples/graph_capture.rs"
   - "scripts/graph-mutation-sweep.py"
+  - "scripts/mutated_sources.py"
   - "scripts/graph-fixture-render.ts"
   - "scripts/graph-connector-render.ts"
   - "tests/visual/graph.test.ts"
@@ -223,7 +224,7 @@ then mirror the same edit into the changelog.
   next time a capture turns the suite red, and record the ruling here. The same discipline is
   restated in `scripts/graph-accept.sh`, both `ACCEPT_HINT` strings
   (`src-tauri/git/src/graph_input/tests/golden_corpus/goldens.rs`,
-  `src/__tests__/helpers/graph-render.ts`), `DRIFT_HINT` in
+  `src/__tests__/helpers/graph/graph-render.ts`), `DRIFT_HINT` in
   `src-tauri/git/src/graph/tests/fidelity.rs`, and
   `docs/architecture/commit-graph.md` §"Golden corpus"; `scripts/graph-capture.sh`'s header
   states the upstream half only. A red visual baseline in `tests/visual/baselines/` is a

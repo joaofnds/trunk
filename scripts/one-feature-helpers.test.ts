@@ -4,8 +4,6 @@ import { importsIn } from "./folder-rings.js";
 import { helpersOfOneFeature } from "./one-feature-helpers.js";
 import { repositoryFiles } from "./repository-files.js";
 
-const NAMED_BY_AN_AGENT_RULE = "graph-render.ts belongs to graph";
-
 describe("the test helpers several features share", () => {
 	it("are the ones at the root of their folder", () => {
 		const imports = repositoryFiles()
@@ -14,7 +12,7 @@ describe("the test helpers several features share", () => {
 				importsIn(path, { source: readFileSync(path, "utf8") }),
 			);
 
-		expect(helpersOfOneFeature(imports)).toEqual([NAMED_BY_AN_AGENT_RULE]);
+		expect(helpersOfOneFeature(imports)).toEqual([]);
 	});
 });
 

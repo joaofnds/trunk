@@ -6,8 +6,8 @@ import type {
 	RenderMode,
 } from "../files/diff-modes.js";
 import type { ChangedFile } from "../files/shown-file.js";
-import { isMarkdownPath } from "../markdown.js";
 import { isImagePath } from "./binary-file.js";
+import { isMarkdownPath } from "./markdown.js";
 
 export type SourcePane = "hunk" | "full" | "split";
 

@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import type { MarkdownDiff } from "../../../lib/command-replies.js";
-import type { BlockSource } from "../../../lib/markdown.js";
+import type { BlockSource } from "../../../lib/diff/markdown.js";
 import type { RepositoryReadHost } from "../repository-read-host.js";
 import { showRendered } from "./rendered-diff.js";
 

@@ -7,17 +7,17 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { expect } from "vitest";
-import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
-import type { GraphResponse } from "../../lib/command-replies.js";
-import { GRAPH_DOTS, GRAPH_LANES, GRAPH_PILLS } from "./graph-layers.js";
-import { LIST_VIEWPORT } from "./list-parts.js";
-import { openGraph } from "./open-graph.js";
-import { repliesShown } from "./replies-shown.js";
-import { RepositoryReadHost } from "./repository-read-host.js";
+import { ROW_HEIGHT } from "../../../lib/chrome-heights.js";
+import type { GraphResponse } from "../../../lib/command-replies.js";
+import { GRAPH_DOTS, GRAPH_LANES, GRAPH_PILLS } from "../graph-layers.js";
+import { LIST_VIEWPORT } from "../list-parts.js";
+import { openGraph } from "../open-graph.js";
+import { repliesShown } from "../replies-shown.js";
+import { RepositoryReadHost } from "../repository-read-host.js";
 import {
 	stubVirtualListLayout,
 	UNSCROLLED_VIEWPORT_HEIGHT,
-} from "./virtual-list-layout.js";
+} from "../virtual-list-layout.js";
 
 export interface LayoutExport {
 	readonly wipCount: number;

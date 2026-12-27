@@ -1,7 +1,7 @@
 import { untrack } from "svelte";
 import type { FileDiff, Side, ThreadId } from "../command-replies.js";
-import type { BlockSource } from "../markdown.js";
 import type { DiffNav } from "./diff-nav.js";
+import type { BlockSource } from "./markdown.js";
 
 interface SourceLine {
 	readonly line: number;

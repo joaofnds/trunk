@@ -36,6 +36,7 @@
 		"vmThreads"
 	],
 	"GitHub": [
+		"databaseId",
 		"sha_pinning_required"
 	],
 	"an agent's memory": [

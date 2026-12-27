@@ -1,4 +1,4 @@
-import { type LayoutExport, loadExport, mountGraph } from "../graph-render.js";
+import { type LayoutExport, loadExport, mountGraph } from "./graph-render.js";
 
 export function withFirstRefNamed(
 	fixture: LayoutExport,

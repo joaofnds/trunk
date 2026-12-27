@@ -14,12 +14,11 @@ disable-model-invocation: true
 Bring the whole project to current versions in one sweep. Policy decisions
 (already made — do not re-ask):
 
-- **Attempt everything, including majors.** vite 7, git2 0.20, TS bumps, Rust
-  edition 2024 — apply them and fix the fallout. Any single bump that cannot be
-  made green gets **reverted and reported**, never left red.
+- **Attempt everything, including majors**, and fix the fallout. Any single bump
+  that cannot be made green gets **reverted and reported**, never left red.
 - **One commit per ecosystem**, so a bad wave reverts cleanly.
-- **Never touch `src-tauri/tauri.conf.json`'s `version`** — it is frozen and
-  decoupled from release tags on purpose.
+- **Never touch `src-tauri/tauri.conf.json`'s `version`**, because `just release`
+  writes it at every release.
 
 ## Argument
 
@@ -43,7 +42,9 @@ uses — CI installs exactly these pins via mise-action.
 1. For each tool in `mise.toml`: `mise latest <tool>`.
 2. Edit the pins, run `mise install`, then confirm the new versions are live
    (`mise exec -- rustc --version`, `mise exec -- bun --version`, …).
-3. Commit now: `chore(deps): update mise toolchain` (only `mise.toml`).
+3. Commit now: `chore(deps): update mise toolchain`. A Rust bump goes into
+   `mise.toml`, `rust-toolchain.toml` and `.github/workflows/release.yml` in that
+   one commit, because `just guards` fails while they disagree.
    If a tool bump breaks `mise install`, revert that pin and note it.
 
 ## Phase 2 — Parallel ecosystem agents (edit-only, NO commits)
@@ -61,7 +62,7 @@ Every agent gets these standing orders in its prompt:
 
 ### Agent: actions
 
-Scope: `.github/workflows/*.yml`.
+Scope: `.github/workflows/*.yml` and the composite actions in `.github/actions/`.
 
 - Enumerate every `uses:` line; dedupe by action.
 - The repo **enforces SHA pinning** (`sha_pinning_required`). Every reference
@@ -76,11 +77,6 @@ Scope: `.github/workflows/*.yml`.
 - Special cases:
   - `dtolnay/rust-toolchain@<sha> # stable` — pin to the latest commit on
     `master`, keep the `# stable` comment.
-  - `taiki-e/install-action` — comment names the tool (`# cargo-llvm-cov`),
-    not a version; update the SHA to the latest release, keep the comment.
-- Flag (do not change): `release.yml` builds with `dtolnay/rust-toolchain` +
-  `setup-bun` with no `bun-version` input (installs latest bun) instead of
-  mise — release toolchain can drift from the mise pins CI uses.
 
 ### Agent: crates
 
@@ -98,8 +94,6 @@ code fallout).
   - Never touch `tauri.conf.json`'s `version`.
   - If a Tauri **major** is applied, check its changelog for a raised macOS
     minimum and add it to `flagged:` — user-facing, never auto-bump.
-- Attempt `edition = "2024"`: bump the field, run `cargo fix --edition`, then
-  `cargo fmt`. Revert if it cannot be made green.
 - Verify with **unfiltered** runs — a filtered `cargo test --lib <module>`
   passes green while the independent `src-tauri/tests/` binary fails to
   compile: `cargo clippy --all-targets -- -D warnings`, `cargo test`, and
@@ -114,9 +108,6 @@ Scope: root `package.json`, `bun.lock`, and code fallout under `src/`.
   then `bun install`.
 - Verify: `bun run check` (svelte-check), `bunx vitest run`,
   `bunx biome check .`.
-- Flag (do not delete): the stale root `package-lock.json` — bun owns
-  `bun.lock`; the npm lockfile looks dead and is a deletion candidate for the
-  user to confirm.
 
 ### Agent: nix
 
@@ -149,7 +140,7 @@ locks, so an old one leaves out their security fixes.
    frontend *and* backend (it names git2, notify, tokio, Vite, TypeScript…).
    Stage each edit with the commit of the ecosystem that changed it.
 5. Commit per ecosystem, sequentially, staging only that ecosystem's paths:
-   - `chore(deps): update github actions` — `.github/workflows/`
+   - `chore(deps): update github actions` — `.github/`
    - `chore(deps): update rust crates` — `src-tauri/`. `tauri.conf.json`
      must not appear in the diff; if it does, an agent violated its
      constraint — revert that file before committing.
@@ -164,6 +155,4 @@ locks, so an old one leaves out their security fixes.
 ## Phase 4 — Report
 
 End with a table per ecosystem: **updated** (dep, from → to), **reverted**
-(dep + why), **flagged** (needs a human decision). Always include the standing
-flags when applicable: `package-lock.json` deletion and `release.yml`
-toolchain drift.
+(dep + why), **flagged** (needs a human decision).

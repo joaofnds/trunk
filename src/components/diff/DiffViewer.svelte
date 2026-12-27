@@ -16,11 +16,11 @@ import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js"
 import type { DiffThreads } from "../../lib/diff/diff-threads.js";
 import type { FullFileCommands } from "../../lib/diff/full-file-commands.js";
 import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
+import type { BlockSource } from "../../lib/diff/markdown.js";
 import type { PanelDiff } from "../../lib/diff/panel-diff.js";
 import { ReadingHandoff } from "../../lib/diff/reading-handoff.svelte.js";
 import type { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
 import type { ContentMode, RenderMode } from "../../lib/files/diff-modes.js";
-import type { BlockSource } from "../../lib/markdown.js";
 import {
 	type DiffComposer,
 	diffHoldsComposer,

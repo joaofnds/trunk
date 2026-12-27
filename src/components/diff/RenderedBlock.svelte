@@ -1,9 +1,9 @@
 <script lang="ts">
 import { on } from "svelte/events";
+import type { BlockSource } from "../../lib/diff/markdown.js";
 import type { RenderedBlock } from "../../lib/diff/rendered-blocks.js";
 import type { RenderedChanges } from "../../lib/diff/rendered-changes.svelte.js";
 import { externalLinks } from "../../lib/external-links.js";
-import type { BlockSource } from "../../lib/markdown.js";
 import { markup } from "../../lib/markup.js";
 
 interface Props {

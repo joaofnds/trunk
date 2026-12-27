@@ -3,7 +3,6 @@ import {
 	mountAllFourShapes,
 	withFirstRefNamed,
 } from "../../__tests__/helpers/graph/drawn-exports.js";
-import { GRAPH_PILLS } from "../../__tests__/helpers/graph-layers.js";
 import {
 	dashedPaths,
 	dots,
@@ -16,7 +15,8 @@ import {
 	renderVariant,
 	renderVariants,
 	shapeOf,
-} from "../../__tests__/helpers/graph-render.js";
+} from "../../__tests__/helpers/graph/graph-render.js";
+import { GRAPH_PILLS } from "../../__tests__/helpers/graph-layers.js";
 import { stubTextWidth } from "../../__tests__/helpers/text-canvas.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import { FIT_CAPS } from "../../lib/graph/column-budget.js";

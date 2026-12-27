@@ -19,7 +19,7 @@ Svelte or CSS file open, so a change there is a change here.
 - Judge a visual change from a screenshot of each state it draws, at rest,
   hovered, focused from the keyboard, pressed, disabled and busy, since markup and
   unit tests show the classes and never the result. Drive the served catalog or
-  the app `just dev-app` builds through those states, because the capture `just
+  the app `just drive-build` builds through those states, because the capture `just
   visual` writes masks the text and shows each primitive at rest.
 - Ring the keyboard focus with a 2px solid accent outline, 1px outside a control
   that stands alone, framed or not, and 2px inside one that runs to its
@@ -27,16 +27,19 @@ Svelte or CSS file open, so a change there is a change here.
   selection takes the `keyed-list` class instead. It fills the selected entry
   with `--color-selected-row-key` and strong text while the list holds the keys
   and leaves the grey `--color-selected-row` while they are elsewhere, so the
-  fill shows which list the keys move. A dialog draws no mark while it holds the
-  focus itself.
+  fill shows which list the keys move. The commit graph and the file lists take
+  `repo-rows` as well, which fills a selected row edge to edge with the accent at
+  12%, and at 17% while the list holds the keys. João approved that tint for those
+  two alone. A dialog draws no mark while it holds the focus itself.
 - Draw hover in `--color-hover`, a selected entry in `--color-selected-row` and
   a pressed toggle in `--color-selected-segment` with strong text, never in the
   accent, because color on every state a pointer or a key can reach makes the
   screen loud. Spend the accent on what an element is or holds, never on where
-  the pointer, the keys or the selection are. That leaves the one primary action
-  and any control that is accent at rest, which deepens its own fill on hover,
-  the keyboard focus ring, a status, a link at rest, a chosen radio, a switch
-  that is on, the text selection, and a mark such as a commit in the review.
+  the pointer, the keys or the selection are, apart from a commit's or a file's
+  selected row. That leaves the one primary action and any control that is accent
+  at rest, which deepens its own fill on hover, the keyboard focus ring, a status,
+  a link at rest, a chosen radio, a switch that is on, the text selection, and a
+  mark such as a commit in the review.
   `src/markup-classes.test.ts` fails an accent utility under a hover, selected,
   pressed, current or highlighted variant, and an accent `var()` in a `:hover`
   or ARIA-state rule.

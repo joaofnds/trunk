@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { dotRows, dots } from "../../__tests__/helpers/graph/graph-render.js";
 import {
 	FIXTURE_ROWS,
 	scrolledToRow,
 } from "../../__tests__/helpers/graph/scrolled-graph.js";
-import { dotRows, dots } from "../../__tests__/helpers/graph-render.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import CommitGraph from "./CommitGraph.svelte";
 

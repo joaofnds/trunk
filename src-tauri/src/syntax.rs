@@ -25,7 +25,7 @@ static SYNTAX_SET: LazyLock<SyntaxSet> = LazyLock::new(two_face::syntax::extra_n
 /// `**bold**` and `` `inline code` ``, so no highlighter is ever built from it.
 ///
 /// These are syntect's own `Markdown.file_extensions`, not the Rendered view's set in
-/// `src/lib/markdown.ts`: `mkd` has no grammar, and `markdn` has one and would stall.
+/// `src/lib/diff/markdown.ts`: `mkd` has no grammar, and `markdn` has one and would stall.
 const MARKDOWN_GRAMMAR_NAMES: [&str; 4] = ["md", "mdown", "markdown", "markdn"];
 
 const MAX_LINE_BYTES: usize = 2_000;

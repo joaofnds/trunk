@@ -6,7 +6,7 @@ const RECORDS =
 	/^docs\/(decisions|research)\/|-changelog\.md$|^docs\/commit-graph-mutation-ledger\.md$/;
 
 const QUOTED_PATH =
-	/`((?:src|src-tauri|scripts|tests|docs|\.github|\.claude)\/[\w./-]+\.(?:rs|ts|svelte|css|md|py|sh|json|toml|yml))(?::[\d-]+)?`/g;
+	/`((?:src|src-tauri|scripts|tests|docs|\.github|\.claude|\.boris)\/[\w./-]+\.(?:rs|ts|svelte|css|md|py|sh|json|toml|yml))(?::[\d-]+)?`/g;
 
 const FILES = repositoryFiles();
 

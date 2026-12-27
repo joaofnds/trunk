@@ -2,13 +2,9 @@ import { describe, expect, it } from "vitest";
 import { importsUnder } from "./folder-rings.js";
 import { filesOfOneFeature } from "./one-feature-files.js";
 
-const NAMED_BY_AN_AGENT_RULE = "lib/markdown.ts belongs to diff";
-
 describe("the files several features share", () => {
 	it("are the ones at a root", () => {
-		expect(filesOfOneFeature(importsUnder("src"))).toEqual([
-			NAMED_BY_AN_AGENT_RULE,
-		]);
+		expect(filesOfOneFeature(importsUnder("src"))).toEqual([]);
 	});
 });
 

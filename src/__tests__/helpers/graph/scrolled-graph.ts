@@ -1,5 +1,5 @@
 import { ROW_HEIGHT } from "../../../lib/chrome-heights.js";
-import { mountScrolledGraph, tallFixture } from "../graph-render.js";
+import { mountScrolledGraph, tallFixture } from "./graph-render.js";
 
 // Well past VirtualList's 20-row buffer plus the ~8 rows a 200px viewport
 // holds, so a scrolled window is a strict subset of the fixture.

@@ -1,8 +1,8 @@
 <script lang="ts">
 import type { Attachment } from "svelte/attachments";
+import type { BlockSource } from "../../lib/diff/markdown.js";
 import type { SplitRow } from "../../lib/diff/rendered-blocks.js";
 import type { RenderedChanges } from "../../lib/diff/rendered-changes.svelte.js";
-import type { BlockSource } from "../../lib/markdown.js";
 import RenderedBlock from "./RenderedBlock.svelte";
 
 interface Props {
