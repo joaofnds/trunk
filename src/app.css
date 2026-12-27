@@ -34,8 +34,7 @@ body {
 
 /* The browser fades a placeholder below the contrast text needs. */
 @layer base {
-	input::placeholder,
-	textarea::placeholder {
+	input::placeholder {
 		color: var(--color-text-muted);
 		opacity: 1;
 	}

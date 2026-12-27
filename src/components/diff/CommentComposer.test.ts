@@ -21,12 +21,11 @@ describe(CommentComposer, () => {
 	});
 
 	it("invites Markdown while empty", async () => {
-		const composer = await ShownComposer.show();
+		await ShownComposer.show();
 
-		expect(composer.field).toHaveAttribute(
-			"placeholder",
-			"Leave a comment… Markdown supported",
-		);
+		expect(
+			screen.getByText("Leave a comment… Markdown supported"),
+		).toBeInTheDocument();
 	});
 
 	it("keeps a half-written comment on Escape", async () => {

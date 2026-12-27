@@ -5,7 +5,6 @@ import {
 	getByTooltip,
 	queryByTooltip,
 } from "../../__tests__/helpers/by-tooltip.js";
-import { COMPOSER } from "../../__tests__/helpers/composer-parts.js";
 import { composerAndLines } from "../../__tests__/helpers/diff/composer-and-lines.js";
 import { composersOnTwoCommits } from "../../__tests__/helpers/diff/composers-on-two-commits.js";
 import { gutterOf } from "../../__tests__/helpers/diff/diff-lines.js";
@@ -174,21 +173,6 @@ describe(DiffPanel, () => {
 				"data-tooltip",
 				"Lines 1-4",
 			);
-		});
-
-		it("stretches the comment composer across the diff panel", async () => {
-			const { container } = await showDiff({
-				kind: "unstaged",
-				repoPath: "/test/repo",
-				contentMode: "full",
-			});
-
-			await press("Comment file");
-			const composer = container.querySelector(COMPOSER) as HTMLElement;
-			const style = getComputedStyle(composer);
-
-			expect(style.width).toBe("100%");
-			expect(style.boxSizing).toBe("border-box");
 		});
 
 		it("keeps the lines of a comment on a hunk when the diff reloads under it", async () => {

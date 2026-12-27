@@ -54,7 +54,7 @@ class FontDriver {
 	async commitForm() {
 		return this.families({
 			summary: this.page.getByPlaceholder("Summary (required)"),
-			description: this.page.getByPlaceholder("Description (optional)"),
+			description: this.field("Description"),
 			submit: this.page.getByTestId("commit-form-submit"),
 		});
 	}

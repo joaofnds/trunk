@@ -36,6 +36,9 @@ const {
 }: Props = $props();
 
 const headingId = $props.id();
+const headingFit = $derived(
+	editorVariant === "footer" ? "min-w-0 wrap-anywhere" : "whitespace-nowrap",
+);
 const landing = $derived(
 	activeReview ? reviewTitle(activeReview) : "a new review",
 );
@@ -43,14 +46,18 @@ const landing = $derived(
 
 <fieldset
 	data-testid="comment-composer"
-	class="comment-composer"
-	class:footer-composer={editorVariant === "footer"}
+	class="ringed flex w-full min-w-0 flex-col overflow-hidden rounded border border-accent-border bg-comment-card-bg"
 	aria-labelledby={headingId}
 >
-	<header class="composer-header">
+	<header
+		class="flex min-h-control flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1 bg-comment-card-header-bg shadow-hairline"
+	>
 		<span
 			data-testid="composer-heading"
-			class="composer-heading flex items-center gap-2 text-callout leading-normal font-medium whitespace-nowrap text-text-strong"
+			class={[
+				"flex items-center gap-2 text-callout leading-normal font-medium text-text-strong",
+				headingFit,
+			]}
 			id={headingId}
 			>{@render heading()}</span
 		>
@@ -89,35 +96,7 @@ const landing = $derived(
 </fieldset>
 
 <style>
-.comment-composer {
-	display: flex;
-	min-width: 0;
-	margin: 0;
-	padding: 0;
-	flex-direction: column;
-	width: 100%;
-	box-sizing: border-box;
-	background: var(--color-comment-card-bg);
-	border: 1px solid var(--color-accent-border);
-	border-radius: var(--radius);
+.ringed {
 	box-shadow: 0 0 0 2px var(--color-accent-bg);
-	overflow: hidden;
-}
-
-.composer-header {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-1) var(--space-2);
-	min-height: var(--control-h);
-	padding: var(--space-1) var(--space-3);
-	background: var(--color-comment-card-header-bg);
-	box-shadow: var(--shadow-hairline);
-}
-
-.footer-composer .composer-heading {
-	min-width: 0;
-	white-space: normal;
-	overflow-wrap: anywhere;
 }
 </style>

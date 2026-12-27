@@ -81,9 +81,9 @@ export class UpdateRepositoryHarness {
 		await fireEvent.click(await screen.findByText("draft.txt"));
 		await screen.findByText("review this line");
 		await fireEvent.click(screen.getByRole("button", { name: "Comment file" }));
-		const composer = await screen.findByPlaceholderText(
-			"Leave a comment… Markdown supported",
-		);
+		const composer = await screen.findByRole("textbox", {
+			name: "Comment",
+		});
 		await repliesShown();
 		await fireEvent.input(composer, {
 			target: { value: "latest review comment" },

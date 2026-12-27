@@ -106,7 +106,7 @@ describe(RepoView, () => {
 			await host.openFileOf("third");
 			await selectChangedLine("third file content");
 			await press(/^Comment lines/);
-			await fireEvent.input(screen.getByPlaceholderText(/^Leave a comment/), {
+			await fireEvent.input(screen.getByRole("textbox", { name: "Comment" }), {
 				target: { value: "about the third change" },
 			});
 			host.seedComparison([listed("third")]);

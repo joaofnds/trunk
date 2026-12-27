@@ -57,10 +57,7 @@ describe(TextArea, () => {
 		render(TextArea, { props: { "aria-label": "Body", disabled: true } });
 
 		const field = screen.getByRole("textbox");
-		expect(field).toHaveClass(
-			"disabled:text-text-disabled",
-			"disabled:placeholder:text-text-disabled",
-		);
+		expect(field).toHaveClass("disabled:text-text-disabled");
 		expect(field.className).not.toMatch(/opacity/);
 	});
 
@@ -70,10 +67,56 @@ describe(TextArea, () => {
 		expect(screen.getByRole("textbox")).toHaveClass("read-only:bg-muted-bg");
 	});
 
-	it("is the box its caller lays out, with no wrapper around it", () => {
-		const { container } = render(TextArea, { props: { "aria-label": "Body" } });
+	describe("with a hint", () => {
+		const HINT = "Description (optional)";
 
-		expect(container.firstElementChild).toBe(screen.getByRole("textbox"));
+		it("shows the hint while it is empty", () => {
+			render(TextArea, { props: { "aria-label": "Body", placeholder: HINT } });
+
+			expect(screen.getByText(HINT)).toBeInTheDocument();
+		});
+
+		it("takes the hint away once there is text in it", async () => {
+			render(TextArea, { props: { "aria-label": "Body", placeholder: HINT } });
+
+			await fireEvent.input(screen.getByRole("textbox"), {
+				target: { value: "F" },
+			});
+
+			expect(screen.queryByText(HINT)).toBeNull();
+		});
+
+		it("never hands the hint to the browser, which lays it out wider than the area under a page zoom", () => {
+			render(TextArea, { props: { "aria-label": "Body", placeholder: HINT } });
+
+			expect(screen.getByRole("textbox")).not.toHaveAttribute("placeholder");
+		});
+
+		it("tells assistive tech the hint once, on the field", () => {
+			render(TextArea, { props: { "aria-label": "Body", placeholder: HINT } });
+
+			expect(screen.getByRole("textbox")).toHaveAttribute(
+				"aria-placeholder",
+				HINT,
+			);
+			expect(screen.getByText(HINT)).toHaveAttribute("aria-hidden", "true");
+		});
+
+		it("lets a press on the hint through to the text", () => {
+			render(TextArea, { props: { "aria-label": "Body", placeholder: HINT } });
+
+			expect(screen.getByText(HINT)).toHaveClass("pointer-events-none");
+		});
+
+		it("greys the hint with the text while disabled", () => {
+			render(TextArea, {
+				props: { "aria-label": "Body", placeholder: HINT, disabled: true },
+			});
+
+			expect(screen.getByText(HINT)).toHaveClass(
+				"peer-disabled:text-text-disabled",
+			);
+		});
 	});
 
 	it("hands its other attributes and events to the textarea", () => {
@@ -212,6 +255,14 @@ describe(TextArea, () => {
 			expect(screen.getByRole("textbox").className).not.toMatch(
 				/\b(font-|leading-|text-(callout|body|small|title)\b)/,
 			);
+		});
+
+		it("is one layer of the pane its caller stacks, with no box around it", () => {
+			const { container } = render(TextArea, {
+				props: { "aria-label": "Output", variant: "code" },
+			});
+
+			expect(container.firstElementChild).toBe(screen.getByRole("textbox"));
 		});
 
 		it("hides its own text and keeps its caret over text its caller paints", () => {

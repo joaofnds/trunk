@@ -197,17 +197,6 @@ describe(CommentEditor, () => {
 		expect(field).toHaveFocus();
 	});
 
-	it("grows with its text", async () => {
-		const { field } = showCommentEditor();
-
-		await typeMarked(field, "one\ntwo\nthree");
-
-		expect(field.parentElement).toHaveAttribute(
-			"data-value",
-			"one\ntwo\nthree",
-		);
-	});
-
 	describe("preview", () => {
 		it("shows the comment as it will render", async () => {
 			host.seedResponse(

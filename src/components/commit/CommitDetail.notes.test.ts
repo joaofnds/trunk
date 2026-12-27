@@ -50,10 +50,9 @@ describe(CommitDetail, () => {
 		it("adds a note under the commit's whole id", async () => {
 			await showNotes(host);
 			await press("Add Note");
-			await fireEvent.input(
-				screen.getByPlaceholderText("Leave a note on this commit…"),
-				{ target: { value: "on the whole commit" } },
-			);
+			await fireEvent.input(screen.getByRole("textbox", { name: "Comment" }), {
+				target: { value: "on the whole commit" },
+			});
 
 			await press("Add Note");
 

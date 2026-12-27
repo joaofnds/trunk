@@ -14,7 +14,7 @@ import {
 	onCommentPaste,
 } from "../../lib/review/comment-editor-keys.js";
 import { CommentPreview } from "../../lib/review/comment-preview.svelte.js";
-import TextArea from "../../lib/ui/TextArea.svelte";
+import TextArea, { AREA_INSETS } from "../../lib/ui/TextArea.svelte";
 import CommentEditorActions, {
 	type CommentEditorVariant,
 } from "./CommentEditorActions.svelte";
@@ -54,16 +54,24 @@ const {
 }: Props = $props();
 
 const BOXES: Record<CommentEditorVariant, string> = {
-	framed: "overflow-hidden rounded shadow-field",
+	framed: "framed overflow-hidden rounded shadow-field",
 	fill: "min-h-0 flex-1",
 	flush: "",
 	footer: "@container",
+};
+
+const BODIES: Record<CommentEditorVariant, string> = {
+	framed: "body-growing",
+	flush: "body-growing",
+	fill: "min-h-0 flex-1",
+	footer: "body-fixed",
 };
 
 let field = $state<HTMLTextAreaElement | null>(null);
 let previewPane = $state<HTMLElement | null>(null);
 let focused = $state(false);
 const preview = new CommentPreview(() => draft.text);
+const inset = $derived(variant === "framed" ? "field" : "card");
 const open = $derived(
 	!collapsible || focused || draft.text !== "" || preview.open,
 );
@@ -124,49 +132,52 @@ function onfocusout(
 
 <div
 	data-testid="comment-editor"
-	class={[
-		"comment-editor flex min-w-0 flex-col bg-bg",
-		`comment-editor-${variant}`,
-		BOXES[variant],
-	]}
-	class:comment-editor-open={open}
+	class={["flex min-w-0 flex-col bg-bg", BOXES[variant]]}
 	onfocusin={() => (focused = true)}
 	{onfocusout}
 >
-	{#if preview.open}
-		<section
-			bind:this={previewPane}
-			class="comment-editor-preview markdown-body"
-			data-prose
-			aria-label="Comment preview"
-			tabindex="-1"
-			{@attach externalLinks}
-		>
-			{#if draft.text.trim() === ""}
-				<p class="text-text-subtle">Nothing to preview</p>
-			{:else if preview.html !== null}
-				{@html markup(preview.html)}
-			{/if}
-		</section>
-	{/if}
 	<div
-		class="comment-editor-grow grid text-text-strong font-prose text-body leading-prose"
-		data-value={draft.text}
-		hidden={preview.open}
+		class={[
+			"grid grid-cols-1 grid-rows-1 text-text-strong font-prose text-body leading-prose",
+			open ? BODIES[variant] : null,
+		]}
 	>
-		<TextArea
-			variant="bare"
-			bind:ref={field}
-			bind:value={() => draft.text, (text) => draft.write(text)}
-			aria-label={label}
-			tooltip={fieldHint?.tooltip}
-			aria-keyshortcuts={fieldHint?.["aria-keyshortcuts"]}
-			{placeholder}
-			readonly={draft.busy !== null}
-			rows={1}
-			onkeydown={keyed}
-			onpaste={pasted}
-		/>
+		{#if preview.open}
+			<section
+				bind:this={previewPane}
+				class={[
+					"preview markdown-body overflow-y-auto wrap-anywhere",
+					AREA_INSETS[inset],
+				]}
+				data-prose
+				aria-label="Comment preview"
+				tabindex="-1"
+				{@attach externalLinks}
+			>
+				{#if draft.text.trim() === ""}
+					<p class="text-text-subtle">Nothing to preview</p>
+				{:else if preview.html !== null}
+					{@html markup(preview.html)}
+				{/if}
+			</section>
+		{/if}
+		<div class="grid grid-cols-1 grid-rows-1" hidden={preview.open}>
+			<TextArea
+				variant="bare"
+				{inset}
+				grows
+				bind:ref={field}
+				bind:value={() => draft.text, (text) => draft.write(text)}
+				aria-label={label}
+				tooltip={fieldHint?.tooltip}
+				aria-keyshortcuts={fieldHint?.["aria-keyshortcuts"]}
+				{placeholder}
+				readonly={draft.busy !== null}
+				rows={1}
+				onkeydown={keyed}
+				onpaste={pasted}
+			/>
+		</div>
 	</div>
 	{#if open}
 		<CommentEditorActions
@@ -184,96 +195,21 @@ function onfocusout(
 </div>
 
 <style>
-.comment-editor-framed:has(:global(textarea:focus)) {
+.framed:has(:global(textarea:focus)) {
 	box-shadow: var(--shadow-field-focus);
 }
 
-.comment-editor-grow[hidden] {
-	display: none;
-}
-
-.comment-editor-preview {
-	box-sizing: border-box;
+.body-growing {
 	min-height: calc(20 * var(--u));
 	max-height: calc(75 * var(--u));
-	overflow-y: auto;
-	padding: var(--space-2) var(--space-3);
-	color: var(--color-text-strong);
-	font-size: var(--text-body);
-	line-height: var(--leading-prose);
-	overflow-wrap: anywhere;
 }
 
-.comment-editor-fill .comment-editor-preview {
-	flex: 1 1 0;
-	min-height: 0;
-	max-height: none;
-}
-
-.comment-editor-grow::after {
-	content: attr(data-value) " ";
-	visibility: hidden;
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
-	overflow: hidden;
-}
-
-.comment-editor-grow > :global(textarea),
-.comment-editor-grow::after {
-	grid-area: 1 / 1;
-	box-sizing: border-box;
-	min-height: calc(20 * var(--u));
-	max-height: calc(75 * var(--u));
-	padding: var(--space-2) var(--space-3);
-	border: none;
-}
-
-.comment-editor-grow > :global(textarea) {
-	overflow-y: auto;
-}
-
-.comment-editor-fill .comment-editor-grow {
-	flex: 1 1 0;
-	min-height: 0;
-}
-
-.comment-editor-fill .comment-editor-grow::after,
-.comment-editor-footer .comment-editor-grow::after {
-	display: none;
-}
-
-.comment-editor-fill .comment-editor-grow > :global(textarea) {
-	height: 100%;
-	min-height: 0;
-	max-height: none;
-}
-
-.comment-editor-footer .comment-editor-preview,
-.comment-editor-footer .comment-editor-grow > :global(textarea) {
+.body-fixed {
 	height: calc(16 * var(--u));
-	min-height: 0;
 }
 
-/* A framed editor sits 4px in from what holds it, so its text and hint start
-   8px inside the ring, where an unframed one starts 12px in, as a card does. */
-.comment-editor-framed .comment-editor-preview,
-.comment-editor-framed .comment-editor-grow > :global(textarea),
-.comment-editor-framed .comment-editor-grow::after {
-	padding: var(--space-1) var(--space-2);
-}
-
-.comment-editor:not(.comment-editor-open) {
-	height: var(--control-h);
-}
-.comment-editor:not(.comment-editor-open) .comment-editor-grow {
-	flex: 1 1 0;
-	min-height: 0;
-	overflow: hidden;
-}
-.comment-editor:not(.comment-editor-open)
-	.comment-editor-grow
-	> :global(textarea),
-.comment-editor:not(.comment-editor-open) .comment-editor-grow::after {
-	min-height: 0;
+.preview {
+	color: inherit;
+	line-height: inherit;
 }
 </style>

@@ -37,9 +37,7 @@ describe(RepoView, () => {
 			harness.mount();
 
 			expect(
-				await screen.findByPlaceholderText(
-					"Leave a comment… Markdown supported",
-				),
+				await screen.findByRole("textbox", { name: "Comment" }),
 			).toHaveValue("latest review comment");
 			expect(await screen.findByText("review this line")).toBeVisible();
 			await fireEvent.click(screen.getByLabelText("Close diff"));
@@ -61,9 +59,7 @@ describe(RepoView, () => {
 			harness.mount();
 
 			expect(
-				await screen.findByPlaceholderText(
-					"Leave a comment… Markdown supported",
-				),
+				await screen.findByRole("textbox", { name: "Comment" }),
 			).toHaveValue("latest review comment");
 		});
 		it("aborts without installing when the acknowledged comment save fails", async () => {
@@ -75,9 +71,9 @@ describe(RepoView, () => {
 
 			expect(harness.installed).toEqual([]);
 			expect(harness.aborted).toEqual(["restart-permit"]);
-			expect(
-				screen.getByPlaceholderText("Leave a comment… Markdown supported"),
-			).toHaveValue("latest review comment");
+			expect(screen.getByRole("textbox", { name: "Comment" })).toHaveValue(
+				"latest review comment",
+			);
 		});
 		it("reports startup recovery only after supported drafts finish loading", async () => {
 			const pending = harness.host.holdPreference("prefs_get", "commit_drafts");

@@ -840,7 +840,7 @@ const SECTIONS = [
 			</div>
 			<div class="flex flex-col gap-1">
 				<span data-catalog-text class="text-small text-text-muted">bare</span>
-				<div class="bg-bg shadow-field rounded px-2 py-1" inert>
+				<div class="bg-bg shadow-field rounded" inert>
 					<TextArea aria-label="Bare area" variant="bare" rows={2} />
 				</div>
 			</div>

@@ -218,9 +218,11 @@ Alternatives not taken:
   zoom does, and CSS `zoom` on the root is no stand-in: WebKit then reports every box in
   zoomed pixels, so the row height the graph measures grows with the zoom and the whole
   overlay is laid out at the wrong scale, which the app never does. The drive
-  route (`docs/build-environment.md`) zooms the real webview with `key Meta+=`. The one zoom
-  defect found so far, HTML inside the graph's svg painted in a layer of its own, is guarded
-  in `src/markup-classes.test.ts` instead.
+  route (`docs/build-environment.md`) zooms the real webview with `key Meta+=`. HTML inside
+  the graph's svg, which a page zoom paints in a layer of its own, is guarded in
+  `src/markup-classes.test.ts` instead. CSS `zoom` does stand in for a field that compares its
+  own box with its own text, as `tests/visual/writing-boxes.test.ts` measures, since WebKit
+  sizes a field through the same factor under both.
 
 Every capture holds all of its repository's rows. A repository whose commit list would scroll
 in the 1800 px window fails its capture and says to raise the window's height, rather than

@@ -2,7 +2,7 @@ import { waitFor } from "../harness/wait.js";
 import { enabledIn, visibleElement, writeVisible } from "./dom.js";
 
 const COMMIT_NOTES = '[data-testid="commit-notes"]';
-const COMMIT_NOTE_TEXT = 'textarea[placeholder="Leave a note on this commit…"]';
+const COMMIT_NOTE_TEXT = `${COMMIT_NOTES} textarea[aria-label="Comment"]`;
 
 export class CommitNotesDriver {
 	async start(): Promise<void> {
