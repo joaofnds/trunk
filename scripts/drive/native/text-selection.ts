@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Point } from "../../../src/drive-points.js";
 import type { Instance } from "../client.js";
 import { check } from "../scenario.js";
-import { git, type Repositories } from "./repositories.js";
+import { git } from "./repositories.js";
 
 const FILE = "selected.txt";
 const ROWS = 12;
@@ -16,18 +16,26 @@ const DIFF = `document.querySelector('[data-testid="diff-viewport"]')`;
 const ZOOM_IN = "Meta+=";
 const ZOOM_BACK = "Meta+0";
 
+export function writeSelectedRows(repository: string): void {
+	const path = join(repository, FILE);
+	const lines = Array.from({ length: ROWS }, (_, row) => `        row ${row};`);
+	writeFileSync(path, lines.join("\n"));
+	git(repository, "add", FILE);
+	git(
+		repository,
+		"-c",
+		"commit.gpgsign=false",
+		"commit",
+		"--quiet",
+		"-m",
+		FILE,
+	);
+	writeFileSync(path, [...lines, "end"].join("\n"));
+}
+
 /** Reads the window, since only there does the selection show as the user sees
  *  it: a snapshot leaves it out and draws the page anew. */
-export async function selectCode(
-	app: Instance,
-	{ other }: Repositories,
-): Promise<void> {
-	const lines = Array.from({ length: ROWS }, (_, row) => `        row ${row};`);
-	writeFileSync(join(other, FILE), lines.join("\n"));
-	git(other, "add", FILE);
-	git(other, "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", FILE);
-	writeFileSync(join(other, FILE), [...lines, "end"].join("\n"));
-
+export async function selectCode(app: Instance): Promise<void> {
 	await app.click({ role: "option", name: `M ${FILE}`, starting: true });
 	await app.click({ role: "button", name: "Show full file" });
 	await app.key(ZOOM_IN);

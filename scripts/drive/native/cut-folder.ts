@@ -2,7 +2,6 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Instance } from "../client.js";
 import { check } from "../scenario.js";
-import type { Repositories } from "./repositories.js";
 
 const FOLDER = "src/__tests__/helpers/markup-guards";
 const FILE = "action-wording.ts";
@@ -11,15 +10,15 @@ const STEP = 7;
 const WIDTHS = Array.from({ length: 20 }, (_, at) => NARROWEST + at * STEP);
 const SHEET = "cut-folders";
 
-/** Runs in the web view macOS ships, since the WebKit that Playwright builds
- *  places an ellipsis right where this one has drawn it over the letters. */
-export async function cutAFolderAtItsStart(
-	app: Instance,
-	{ other }: Repositories,
-): Promise<void> {
-	const path = join(other, FOLDER, FILE);
+export function writeDeepFile(repository: string): void {
+	const path = join(repository, FOLDER, FILE);
 	mkdirSync(dirname(path), { recursive: true });
 	writeFileSync(path, "new\n");
+}
+
+/** Runs in the web view macOS ships, since the WebKit that Playwright builds
+ *  places an ellipsis right where this one has drawn it over the letters. */
+export async function cutAFolderAtItsStart(app: Instance): Promise<void> {
 	await app.until(`${folderShown} ?? null`);
 
 	try {

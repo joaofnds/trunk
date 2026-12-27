@@ -24,7 +24,9 @@ export async function openAnotherRepository(
 		.until(
 			`(() => {
 			const rows = [...document.querySelectorAll('[data-testid="commit-row-summary"]')]
-				.map((cell) => cell.textContent.trim()).sort();
+				.map((cell) => cell.textContent.trim())
+				.filter((summary) => !summary.startsWith("// WIP"))
+				.sort();
 			return JSON.stringify(rows) === ${JSON.stringify(JSON.stringify(expected))} ? rows : null;
 		})()`,
 		)

@@ -5,19 +5,23 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Instance } from "./client.js";
 import { findInNarrowCommitPane } from "./native/commit-message-find.js";
-import { cutAFolderAtItsStart } from "./native/cut-folder.js";
+import { cutAFolderAtItsStart, writeDeepFile } from "./native/cut-folder.js";
 import { deleteBranches } from "./native/delete-branch.js";
-import { findInDiffKeepsItsViewport } from "./native/diff-find.js";
+import {
+	findInDiffKeepsItsViewport,
+	writeLongFile,
+} from "./native/diff-find.js";
 import { findFromTheMenuBar } from "./native/history-find.js";
 import { openAnotherRepository } from "./native/open-repository.js";
 import {
 	aimAtTheDiff,
 	ignoreTheUsersPointer,
 	openALink,
+	writePointedAtFiles,
 } from "./native/pointer.js";
 import { seedRepositories } from "./native/repositories.js";
 import { readTheResetSubmenu } from "./native/reset-submenu.js";
-import { selectCode } from "./native/text-selection.js";
+import { selectCode, writeSelectedRows } from "./native/text-selection.js";
 import { editTheSummary } from "./native/typing.js";
 import { undoAndRedoFromTheKeyboard } from "./native/undo-redo.js";
 import { floatNothingOverASelection } from "./native/web-features.js";
@@ -36,6 +40,16 @@ if (!binary || !fixture || !logger) {
 
 const work = mkdtempSync(join(tmpdir(), "trunk-drive-native-"));
 const repositories = seedRepositories({ work, fixture });
+// Before the app opens the repository, since a busy fseventsd can lose the event
+// of a file written while it runs.
+for (const write of [
+	writeLongFile,
+	writePointedAtFiles,
+	writeSelectedRows,
+	writeDeepFile,
+]) {
+	write(repositories.other);
+}
 
 await driveScenario(
 	{ logger, work, deadlineMs: DEADLINE_MS },

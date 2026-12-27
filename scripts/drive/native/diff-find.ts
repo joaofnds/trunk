@@ -2,16 +2,23 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Instance } from "../client.js";
 import { check } from "../scenario.js";
-import type { Repositories } from "./repositories.js";
 
 const FILE = "find-overlay.txt";
 const VIEWPORT = `document.querySelector('[data-testid="diff-viewport"]')`;
 
-export async function findInDiffKeepsItsViewport(
-	app: Instance,
-	{ other }: Repositories,
-): Promise<void> {
-	writeLongFile(join(other, FILE));
+/** A file longer than the viewport, with a match at each end, past the width of
+ *  the Find field. */
+export function writeLongFile(repository: string): void {
+	const line = `${"x".repeat(90)}needle`;
+	const body = new Array<string>(160).fill("body");
+
+	writeFileSync(
+		join(repository, FILE),
+		[`first ${line}`, ...body, `last ${line}`].join("\n"),
+	);
+}
+
+export async function findInDiffKeepsItsViewport(app: Instance): Promise<void> {
 	await app.until(`document.querySelector('[data-path="${FILE}"]') !== null`);
 	await app.evaluate(`document.querySelector('[data-path="${FILE}"]').click()`);
 	try {
@@ -23,15 +30,6 @@ export async function findInDiffKeepsItsViewport(
 	} finally {
 		await app.click({ role: "button", name: "Close diff" });
 	}
-}
-
-/** A file longer than the viewport, with a match at each end, past the width of
- *  the Find field. */
-function writeLongFile(path: string): void {
-	const line = `${"x".repeat(90)}needle`;
-	const body = new Array<string>(160).fill("body");
-
-	writeFileSync(path, [`first ${line}`, ...body, `last ${line}`].join("\n"));
 }
 
 async function checkFindMovesNothing(app: Instance): Promise<void> {

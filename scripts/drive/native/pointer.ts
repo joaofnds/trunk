@@ -2,7 +2,6 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Instance } from "../client.js";
 import { check } from "../scenario.js";
-import type { Repositories } from "./repositories.js";
 
 const LISTED = "pointer.txt";
 const LINKED = "pointer.md";
@@ -18,12 +17,13 @@ export async function ignoreTheUsersPointer(app: Instance): Promise<void> {
 	});
 }
 
-export async function aimAtTheDiff(
-	app: Instance,
-	{ other }: Repositories,
-): Promise<void> {
+export function writePointedAtFiles(repository: string): void {
 	const lines = Array.from({ length: 300 }, (_, line) => `row-${line + 1}.`);
-	writeFileSync(join(other, LISTED), lines.join("\n"));
+	writeFileSync(join(repository, LISTED), lines.join("\n"));
+	writeFileSync(join(repository, LINKED), `Read [the guide](${LINK}).\n`);
+}
+
+export async function aimAtTheDiff(app: Instance): Promise<void> {
 	await openTheFile(app, LISTED);
 	try {
 		await dragTheLineNumbers(app);
@@ -79,11 +79,7 @@ async function turnTheWheel(app: Instance): Promise<void> {
 	});
 }
 
-export async function openALink(
-	app: Instance,
-	{ other }: Repositories,
-): Promise<void> {
-	writeFileSync(join(other, LINKED), `Read [the guide](${LINK}).\n`);
+export async function openALink(app: Instance): Promise<void> {
 	await openTheFile(app, LINKED);
 	await app.click({ role: "button", name: "Show rendered markdown" });
 
