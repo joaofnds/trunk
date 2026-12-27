@@ -121,7 +121,7 @@ export interface CommandArguments {
 	readonly get_operation_state: { readonly path: RepoPath };
 	readonly get_push_target: { readonly path: RepoPath };
 	readonly get_rebase_todo: { readonly path: RepoPath; readonly target: RebasePreviewTarget };
-	readonly get_status: { readonly path: RepoPath };
+	readonly get_status: { readonly path: RepoPath; readonly ignoreWhitespace: boolean };
 	readonly get_user_name: { readonly path: RepoPath };
 	readonly get_wip_diff_stats: { readonly path: RepoPath };
 	readonly git_fetch: { readonly path: RepoPath };

@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { CommentOffer } from "../../lib/diff/comment-offers.js";
+import { includingHidden } from "../../lib/diff/hidden-whitespace.js";
 import type { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
-import { plural } from "../../lib/plural.js";
 import { singleClick } from "../../lib/single-click.js";
 import type { StagingAction } from "../../lib/staging/working-tree-file.js";
 import DiffActionButton from "./DiffActionButton.svelte";
@@ -17,11 +17,8 @@ interface Props {
 
 const { shown, commentOffer, staging, onstaging, oncomment }: Props = $props();
 
-const hidden = $derived(shown.file?.hidden_whitespace_changes ?? 0);
 const including = $derived(
-	hidden === 0
-		? ""
-		: `, including ${plural(hidden, "hidden whitespace change")}`,
+	includingHidden(shown.file?.hidden_whitespace_changes ?? 0),
 );
 </script>
 

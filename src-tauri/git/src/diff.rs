@@ -154,6 +154,25 @@ pub fn unstaged_view_diff<'r>(
     index_to_working_tree(repo, &mut opts)
 }
 
+/// `file_paths` are matched exactly, and none at all matches the whole working tree.
+///
+/// # Errors
+///
+/// Returns the git error when the index or the working tree will not read.
+pub fn unstaged_diff_of<'r>(
+    repo: &'r git2::Repository,
+    file_paths: &[impl AsRef<[u8]>],
+    options: &DiffRequestOptions,
+) -> Result<git2::Diff<'r>, TrunkError> {
+    let mut opts = view_options(options);
+    opts.disable_pathspec_match(true);
+    for file_path in file_paths {
+        opts.pathspec(file_path.as_ref());
+    }
+
+    index_to_working_tree(repo, &mut opts)
+}
+
 /// libgit2 holds a file that became a link as two, one removed and one added, and sorts
 /// them either way. The removed one comes first here, as git shows it.
 #[must_use]

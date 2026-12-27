@@ -6,7 +6,7 @@ import {
 	typesOf,
 } from "../../__tests__/helpers/files/tree-nodes.js";
 import type { DirectoryNode, FileNode } from "./build-tree.js";
-import { buildTree, collectFilePaths, countFiles } from "./build-tree.js";
+import { buildTree, collectFilePaths, filesIn } from "./build-tree.js";
 import { gitPathArgument } from "./file-status.js";
 import { createPathFilter } from "./path-filter.js";
 
@@ -290,19 +290,21 @@ describe("tree of ranked file matches", () => {
 	});
 });
 
-describe(countFiles, () => {
-	it("returns 0 for empty array", () => {
-		expect(countFiles([])).toBe(0);
-	});
-
-	it("counts files in deeply nested tree", () => {
+describe(filesIn, () => {
+	it("gives the files of every folder, however deep", () => {
 		const tree = buildTree([
 			makeFile("src/lib/utils/a.ts"),
 			makeFile("src/lib/utils/b.ts"),
 			makeFile("src/index.ts"),
 			makeFile("README.md"),
 		]);
-		expect(countFiles(tree)).toBe(4);
+
+		expect(filesIn(tree).map(({ path }) => path)).toEqual([
+			"src/lib/utils/a.ts",
+			"src/lib/utils/b.ts",
+			"src/index.ts",
+			"README.md",
+		]);
 	});
 });
 

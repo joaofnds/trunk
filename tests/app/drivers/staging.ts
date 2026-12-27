@@ -163,6 +163,12 @@ export class StagingDriver {
 		);
 	}
 
+	hiddenWhitespaceIn(path: string): string | null {
+		const row = fileRowAt(`${UNSTAGED_SECTION} ${FILE_ROW}`, path);
+
+		return row?.querySelector('[role="img"]')?.ariaLabel ?? null;
+	}
+
 	unstagedFiles(): string[] {
 		return filesIn(UNSTAGED_SECTION);
 	}

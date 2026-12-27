@@ -58,6 +58,24 @@ describe(FileRow, () => {
 		expect(letter.style.color).toBe("");
 	});
 
+	it("says how many whitespace changes its diff hides", () => {
+		showFileRow({
+			file: { ...makeFile("a.ts"), hidden_whitespace_changes: 2 },
+		});
+
+		expect(
+			within(fileOption()).getByRole("img", {
+				name: "2 whitespace changes are hidden",
+			}),
+		).toHaveAttribute("data-tooltip", "2 whitespace changes are hidden");
+	});
+
+	it("draws no mark where its diff hides nothing", () => {
+		showFileRow();
+
+		expect(within(fileOption()).queryByRole("img")).toBeNull();
+	});
+
 	it("states no level in a flat list", () => {
 		showFileRow();
 

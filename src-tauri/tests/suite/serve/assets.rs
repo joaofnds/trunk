@@ -35,7 +35,10 @@ fn answers_an_asset_request_that_fails_as_a_command_that_fails_the_same_way() {
     let (_server, mut viewer) = harness().serve();
 
     let asset = viewer.send_asset(&asset_url(&never_opened, "logo.png"));
-    let command = viewer.send("get_status", json!({ "path": never_opened.path() }));
+    let command = viewer.send(
+        "get_status",
+        json!({ "path": never_opened.path(), "ignoreWhitespace": false }),
+    );
     let failures = [viewer.answer(asset), viewer.answer(command)];
 
     assert_eq!(failures.map(failure_code), ["not_open", "not_open"]);

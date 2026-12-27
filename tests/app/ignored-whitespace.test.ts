@@ -72,4 +72,18 @@ describe("a file with whitespace changes beside others", () => {
 		expect(said).toBe("1 whitespace change is hidden");
 		expect(app.diffPane.hiddenWhitespace()).toBeNull();
 	});
+
+	it("is marked in the list of changed files", async () => {
+		const app = await setup({ repo: RESPACED_AND_REWRITTEN });
+		await app.repo.open();
+		await app.staging.open();
+		await app.staging.openFile(FILE);
+
+		await app.diffPane.toggleIgnoreWhitespace();
+
+		const marked = await waitFor("the mark on the file", () =>
+			app.staging.hiddenWhitespaceIn(FILE),
+		);
+		expect(marked).toBe("1 whitespace change is hidden");
+	});
 });

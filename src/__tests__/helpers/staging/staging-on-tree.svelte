@@ -17,6 +17,7 @@ const workingTree = new WorkingTree(
 	{
 		scheduler: getScheduler(),
 		changes: untrack(() => changes),
+		ignoresWhitespace: () => false,
 		onstatus: () => {},
 	},
 );

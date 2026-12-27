@@ -26,7 +26,9 @@ describe(StagingPanel, () => {
 	it("reads the status of its own repository", async () => {
 		await host.open({ repoPath: "/my/repo" });
 
-		expect(host.sent("get_status")).toEqual([{ path: "/my/repo" }]);
+		expect(host.sent("get_status")).toEqual([
+			{ path: "/my/repo", ignoreWhitespace: false },
+		]);
 	});
 
 	it("counts the changed files in a header of the shared height", async () => {

@@ -1,4 +1,4 @@
-use trunk_git::diff::Hunk;
+use trunk_git::diff::{Hunk, hidden_whitespace_changes};
 use trunk_git::working_tree_file;
 
 use crate::syntax;
@@ -99,5 +99,12 @@ impl SideContent {
     #[must_use]
     pub(crate) fn none() -> Self {
         Self::default()
+    }
+
+    pub(super) fn hidden_whitespace_changes(&self, hunks: &[Hunk]) -> usize {
+        match (&self.old, &self.new) {
+            (Some(old), Some(new)) => hidden_whitespace_changes(old, new, hunks),
+            _ => 0,
+        }
     }
 }

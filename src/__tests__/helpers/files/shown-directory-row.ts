@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import DirectoryRow from "../../../components/files/DirectoryRow.svelte";
-import type { DirectoryNode } from "../../../lib/files/build-tree.js";
+import type { DirectoryNode, FileNode } from "../../../lib/files/build-tree.js";
 import { pathKey } from "../../../lib/files/file-status.js";
 import { makeFile } from "../factories.js";
 
@@ -18,6 +18,30 @@ export function directoryOf(count: number, name = "src"): DirectoryNode {
 		})),
 		compressedParents: [],
 		positions: [],
+	};
+}
+
+/** The first is hidden in a file of its own and the second in one of its folder's. */
+export function directoryHiding(own: number, nested: number): DirectoryNode {
+	const folder = directoryOf(1, "src/lib");
+
+	return {
+		...directoryOf(1),
+		children: [
+			hiding(own, "src"),
+			{ ...folder, children: [hiding(nested, "src/lib")] },
+		],
+	};
+}
+
+function hiding(changes: number, directory: string): FileNode {
+	const path = `${directory}/spaced.ts`;
+
+	return {
+		type: "file",
+		name: "spaced.ts",
+		path: pathKey(path),
+		file: { ...makeFile(path), hidden_whitespace_changes: changes },
 	};
 }
 

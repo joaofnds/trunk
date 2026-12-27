@@ -6,6 +6,7 @@ import type { ReviewTally } from "../../lib/review/review-filter.js";
 import Row, { type RowRole } from "../../lib/ui/Row.svelte";
 import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
+import HiddenWhitespaceMark from "./HiddenWhitespaceMark.svelte";
 import StageButton, { type RowStaging } from "./StageButton.svelte";
 import StatusLetter from "./StatusLetter.svelte";
 
@@ -79,5 +80,6 @@ function openMenu(e: MouseEvent) {
 		>
 	{/if}
 
+	<HiddenWhitespaceMark changes={file.hidden_whitespace_changes ?? 0} />
 	<CommentBadge tally={commentTally} />
 </Row>

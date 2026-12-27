@@ -71,7 +71,10 @@ describe(TauriInternals, () => {
 	});
 
 	it("counts a command as pending in the turn its answer is read", async () => {
-		const status = sendCommand("get_status", { path: "/repo" });
+		const status = sendCommand("get_status", {
+			path: "/repo",
+			ignoreWhitespace: false,
+		});
 
 		host.reply(null);
 		await status;
@@ -80,7 +83,10 @@ describe(TauriInternals, () => {
 	});
 
 	it("counts no command as pending once the turn its answer was read in has ended", async () => {
-		const status = sendCommand("get_status", { path: "/repo" });
+		const status = sendCommand("get_status", {
+			path: "/repo",
+			ignoreWhitespace: false,
+		});
 
 		host.reply(null);
 		await status;
@@ -93,14 +99,14 @@ describe(TauriInternals, () => {
 	it("does not count a command the test holds back as running", () => {
 		internals.held.every("get_status");
 
-		void sendCommand("get_status", { path: "/repo" });
+		void sendCommand("get_status", { path: "/repo", ignoreWhitespace: false });
 
 		expect(internals.runningInvokes).toBe(0);
 	});
 
 	it("counts a held command as running from the moment it is released", () => {
 		const release = internals.held.every("get_status");
-		void sendCommand("get_status", { path: "/repo" });
+		void sendCommand("get_status", { path: "/repo", ignoreWhitespace: false });
 
 		release();
 
@@ -108,7 +114,10 @@ describe(TauriInternals, () => {
 	});
 
 	it("counts a command as running in the turn its answer is read", async () => {
-		const status = sendCommand("get_status", { path: "/repo" });
+		const status = sendCommand("get_status", {
+			path: "/repo",
+			ignoreWhitespace: false,
+		});
 
 		host.reply(null);
 		await status;

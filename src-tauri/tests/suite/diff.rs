@@ -4,6 +4,7 @@ mod commits;
 mod comparisons;
 mod fixtures;
 mod line_pairing;
+mod listed_whitespace;
 mod renames;
 mod staged;
 mod syntax_colors;

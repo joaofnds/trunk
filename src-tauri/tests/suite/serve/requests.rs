@@ -55,7 +55,10 @@ fn opens_a_repository_and_reads_its_graph_and_its_status() {
         "get_commit_graph",
         json!({ "path": repository.path(), "offset": 0 }),
     );
-    let status = viewer.call("get_status", json!({ "path": repository.path() }));
+    let status = viewer.call(
+        "get_status",
+        json!({ "path": repository.path(), "ignoreWhitespace": false }),
+    );
 
     assert_eq!(
         strings(&graph["commits"], "summary"),

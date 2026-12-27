@@ -17,6 +17,7 @@ import type { StagingAction, StagingSection } from "./working-tree-file.js";
 interface WorkingTreeView {
 	readonly scheduler: Scheduler;
 	readonly changes: RepositoryChanges;
+	readonly ignoresWhitespace: () => boolean;
 	onstatus(): void;
 }
 
@@ -146,7 +147,10 @@ export class WorkingTree {
 
 	async #readStatus(): Promise<WorkingTreeStatus | null> {
 		try {
-			return await safeInvoke("get_status", { path: this.repo });
+			return await safeInvoke("get_status", {
+				path: this.repo,
+				ignoreWhitespace: this.view.ignoresWhitespace(),
+			});
 		} catch (e) {
 			if (e instanceof TrunkError && e.code === "git_bare_repo") return null;
 

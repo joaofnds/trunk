@@ -92,7 +92,7 @@ followed by raw bytes, described below.
 
 | Line | Meaning |
 |------|---------|
-| `{"id":7,"cmd":"get_status","args":{"path":"/repo"}}` | Run a command. `args` is what the window passes to `invoke`. |
+| `{"id":7,"cmd":"get_status","args":{"path":"/repo","ignoreWhitespace":false}}` | Run a command. `args` is what the window passes to `invoke`. |
 | `{"id":8,"asset":"trunk-asset://asset/?repo=…&rev=…&path=…"}` | Read the bytes behind an asset URL. |
 | `{"beat":1}` | A beat. The server answers it with a beat. |
 

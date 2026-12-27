@@ -1,13 +1,15 @@
 <script lang="ts">
 import { treeIndent } from "../../lib/chrome-heights.js";
+import { hiddenIn } from "../../lib/diff/hidden-whitespace.js";
 import type { DirectoryNode } from "../../lib/files/build-tree.js";
-import { countFiles } from "../../lib/files/build-tree.js";
+import { filesIn } from "../../lib/files/build-tree.js";
 import { displayPath } from "../../lib/files/file-status.js";
 import type { TallyMap } from "../../lib/review/comment-tallies.js";
 import { tallyInSubtree } from "../../lib/review/comment-tallies.js";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import CommentBadge from "../CommentBadge.svelte";
+import HiddenWhitespaceMark from "./HiddenWhitespaceMark.svelte";
 import PathMatchText from "./PathMatchText.svelte";
 import StageButton, { type RowStaging } from "./StageButton.svelte";
 
@@ -37,7 +39,7 @@ const {
 	isLoading,
 }: Props = $props();
 
-const fileCount = $derived(countFiles(node.children));
+const files = $derived(filesIn(node.children));
 
 const commentTally = $derived(tallyInSubtree(node.children, commentTallies));
 
@@ -96,10 +98,11 @@ function openMenu(e: MouseEvent) {
 		>
 	{/if}
 	<span class="text-text-muted text-small font-regular shrink-0"
-		>({fileCount})</span
+		>({files.length})</span
 	>
 	<span class="flex-1"></span>
 	{#if !expanded}
+		<HiddenWhitespaceMark changes={hiddenIn(files)} />
 		<CommentBadge tally={commentTally} />
 	{/if}
 </Row>

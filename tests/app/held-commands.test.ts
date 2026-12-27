@@ -21,8 +21,8 @@ describe(HeldCommands, () => {
 		it("keeps each call from the host", () => {
 			internals.held.every("get_status");
 
-			void sendCommand("get_status", { path: "/one" });
-			void sendCommand("get_status", { path: "/two" });
+			void sendCommand("get_status", { path: "/one", ignoreWhitespace: false });
+			void sendCommand("get_status", { path: "/two", ignoreWhitespace: false });
 
 			expect(internals.held.keptFromHost).toBe(2);
 		});
@@ -31,7 +31,10 @@ describe(HeldCommands, () => {
 			const release = internals.held.every("get_status");
 
 			release();
-			void sendCommand("get_status", { path: "/repo" });
+			void sendCommand("get_status", {
+				path: "/repo",
+				ignoreWhitespace: false,
+			});
 
 			expect(internals.held.keptFromHost).toBe(0);
 		});
@@ -41,8 +44,8 @@ describe(HeldCommands, () => {
 		it("lets the call after it through", () => {
 			internals.held.next("get_status");
 
-			void sendCommand("get_status", { path: "/one" });
-			void sendCommand("get_status", { path: "/two" });
+			void sendCommand("get_status", { path: "/one", ignoreWhitespace: false });
+			void sendCommand("get_status", { path: "/two", ignoreWhitespace: false });
 
 			expect(internals.held.keptFromHost).toBe(1);
 		});
@@ -58,7 +61,10 @@ describe(HeldCommands, () => {
 		it("says that the call has arrived", () => {
 			const held = internals.held.next("get_status");
 
-			void sendCommand("get_status", { path: "/repo" });
+			void sendCommand("get_status", {
+				path: "/repo",
+				ignoreWhitespace: false,
+			});
 
 			expect(held.arrived).toBe(true);
 		});
@@ -67,7 +73,10 @@ describe(HeldCommands, () => {
 	describe("nextReply", () => {
 		it("gives the application the host's answer once released", async () => {
 			const held = internals.held.nextReply("get_status");
-			const status = sendCommand("get_status", { path: "/repo" });
+			const status = sendCommand("get_status", {
+				path: "/repo",
+				ignoreWhitespace: false,
+			});
 			host.reply("clean");
 			await setImmediate();
 

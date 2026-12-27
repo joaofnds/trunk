@@ -230,16 +230,10 @@ function directoriesFirstByName(a: TreeNode, b: TreeNode): number {
 	return fileNameOrder.compare(a.name, b.name);
 }
 
-export function countFiles(nodes: readonly TreeNode[]): number {
-	let count = 0;
-	for (const node of nodes) {
-		if (node.type === "file") {
-			count++;
-		} else {
-			count += countFiles(node.children);
-		}
-	}
-	return count;
+export function filesIn(nodes: readonly TreeNode[]): FilteredFile[] {
+	return nodes.flatMap((node) =>
+		node.type === "file" ? [node.file] : filesIn(node.children),
+	);
 }
 
 export function collectFilePaths(nodes: readonly TreeNode[]): FileKey[] {

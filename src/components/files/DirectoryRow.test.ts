@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import {
 	directoryAction,
+	directoryHiding,
 	directoryOf,
 	directoryRow,
 	showDirectoryRow,
@@ -52,6 +53,20 @@ describe(DirectoryRow, () => {
 		await fireEvent.click(directoryRow());
 
 		expect(asked).toEqual(["fold"]);
+	});
+
+	it("adds up the whitespace changes its files hide while it is folded", () => {
+		showDirectoryRow({ node: directoryHiding(1, 2), expanded: false });
+
+		expect(
+			screen.getByRole("img", { name: "3 whitespace changes are hidden" }),
+		).toBeInTheDocument();
+	});
+
+	it("leaves the whitespace changes to its files while it is open", () => {
+		showDirectoryRow({ node: directoryHiding(1, 2), expanded: true });
+
+		expect(screen.queryByRole("img")).toBeNull();
 	});
 
 	describe("its action", () => {

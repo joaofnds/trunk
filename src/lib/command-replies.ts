@@ -143,7 +143,11 @@ readonly change: CommitId | null, readonly path: string,
  */
 readonly path_bytes?: ReadonlyArray<number>, };
 
-export type FileStatus = { readonly status: Change, readonly path: string, 
+export type FileStatus = { readonly status: Change, 
+/**
+ * Set only in the working tree's lists, and only while whitespace is ignored.
+ */
+readonly hidden_whitespace_changes?: number, readonly path: string, 
 /**
  * Set only when the shown path escapes some of its bytes.
  */

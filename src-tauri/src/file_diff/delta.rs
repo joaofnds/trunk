@@ -1,6 +1,4 @@
-use trunk_git::diff::{
-    DiffRequestOptions, Hunk, Line, Origin, file_indices, hidden_whitespace_changes,
-};
+use trunk_git::diff::{DiffRequestOptions, Hunk, Line, Origin, file_indices};
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::{display_git_path, display_old_git_path};
 use trunk_git::intent_to_add;
@@ -133,8 +131,8 @@ fn entry_before_highlighting(
     } else {
         SideContent::none()
     };
-    if hides_whitespace && let (Some(old), Some(new)) = (&sides.old, &sides.new) {
-        file.hidden_whitespace_changes = hidden_whitespace_changes(old, new, &hunks);
+    if hides_whitespace {
+        file.hidden_whitespace_changes = sides.hidden_whitespace_changes(&hunks);
     }
     file.hunks = hunks
         .into_iter()

@@ -79,6 +79,45 @@ describe(StagingPanel, () => {
 		},
 	);
 
+	describe("when the diffs hide whitespace changes", () => {
+		const respaced = {
+			...makeFile("src/item.ts"),
+			hidden_whitespace_changes: 2,
+		};
+		const reindented = {
+			...makeFile("docs/note.md"),
+			hidden_whitespace_changes: 1,
+		};
+
+		it.each([
+			["Stage all changes, including 3 hidden whitespace changes"],
+			["Discard all changes, including 3 hidden whitespace changes"],
+			["Unstage all, including 1 hidden whitespace change"],
+		])("offers to %s", async (name) => {
+			host.holds({ unstaged: [respaced, reindented], staged: [reindented] });
+
+			await host.open();
+
+			expect(screen.getByRole("button", { name })).toHaveAttribute(
+				"data-tooltip",
+				name,
+			);
+		});
+
+		it("counts them only in the files a filter leaves", async () => {
+			host.holds({ unstaged: [respaced, reindented] });
+			await host.open();
+
+			await filterFiles("docs/");
+
+			expect(
+				screen.getByRole("button", {
+					name: "Stage 1 Match, including 1 hidden whitespace change",
+				}),
+			).toBeInTheDocument();
+		});
+	});
+
 	describe("when a filter hides some files", () => {
 		const hidden = makeFile("docs/note.md");
 		const hit = makeFile("src/item.ts");

@@ -3,6 +3,7 @@ mod comparison;
 mod current_file;
 mod delta;
 mod highlighting;
+mod listed_whitespace;
 mod side_content;
 mod word_diff;
 mod working_tree;
@@ -21,6 +22,7 @@ pub use commit::{commit_file, commit_files, file_version};
 pub use comparison::Comparison;
 pub(crate) use current_file::CurrentSourceCache;
 pub use highlighting::enrich_file_diff;
+pub(crate) use listed_whitespace::{HiddenWhitespace, hidden_in_staged, hidden_in_unstaged};
 pub use working_tree::{staged_file, unstaged_diff_for_highlighting, unstaged_file};
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]

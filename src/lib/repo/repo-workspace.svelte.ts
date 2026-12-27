@@ -159,6 +159,7 @@ export class RepoWorkspace {
 		});
 		this.#showVersionCommits();
 		this.#followDiffOptions();
+		this.#followIgnoredWhitespace();
 		onDestroy(() => this.#dispose());
 	}
 
@@ -169,6 +170,9 @@ export class RepoWorkspace {
 	readonly toggleTreeView = (): void => {
 		this.view.treeView.choose(!this.treeView);
 	};
+
+	readonly #ignoresWhitespace = (): boolean =>
+		this.view.diffPreferences.ignoreWhitespace.value;
 
 	readonly #diffOptions = (): DiffRequestOptions =>
 		this.view.diffPreferences.requestOptions(this.view.contentMode);
@@ -298,6 +302,7 @@ export class RepoWorkspace {
 		return new WorkingTree(this.view.repoPath, {
 			scheduler: this.#scheduler,
 			changes: this.changes,
+			ignoresWhitespace: this.#ignoresWhitespace,
 			onstatus: () => {
 				this.view.tab.dirty = this.workingTree.dirty;
 				this.files.staging.keepListed();
@@ -501,6 +506,19 @@ export class RepoWorkspace {
 			read = options;
 			this.files.diffs.rereadAll();
 			void this.rebase.diff.reread();
+		});
+	}
+
+	#followIgnoredWhitespace(): void {
+		let read = untrack(this.#ignoresWhitespace);
+		$effect(() => {
+			if (!this.view.tabActive) return;
+
+			const ignoring = this.#ignoresWhitespace();
+			if (ignoring === read) return;
+
+			read = ignoring;
+			untrack(() => void this.workingTree.refresh());
 		});
 	}
 

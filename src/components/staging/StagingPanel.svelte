@@ -2,6 +2,7 @@
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { untrack } from "svelte";
 import type { ReviewSnapshots } from "../../lib/command-replies.js";
+import { hiddenIn, includingHidden } from "../../lib/diff/hidden-whitespace.js";
 import type { FileKey } from "../../lib/files/file-status.js";
 import { combinedExpansion } from "../../lib/files/file-tree-expansion.svelte.js";
 import type { ShownFile } from "../../lib/files/shown-file.js";
@@ -120,6 +121,12 @@ export async function focusDraftSummary() {
 	await commitForm?.focusDraftSummary();
 }
 
+function bulkOffer(section: Section, label: string) {
+	const hidden = hiddenIn(lists[section].matches);
+
+	return { name: `${label}${includingHidden(hidden)}`, hides: hidden > 0 };
+}
+
 function setFoldersExpanded(expanded: boolean) {
 	for (const section of mounted) {
 		section.preserveViewportForBulkChange(expanded);
@@ -135,13 +142,21 @@ function setFoldersExpanded(expanded: boolean) {
 {/snippet}
 
 {#snippet unstagedActions(count: number)}
+	{@const discard = bulkOffer(
+		"unstaged",
+		lists.bulkLabel("Discard", count, "Discard all changes"),
+	)}
+	{@const stage = bulkOffer(
+		"unstaged",
+		lists.bulkLabel("Stage", count, "Stage all changes"),
+	)}
 	<Button
 		icon
 		size="sm"
 		variant="danger"
 		onclick={() => actions.discardAll()}
-		aria-label={lists.bulkLabel("Discard", count, "Discard all changes")}
-		tooltip={lists.bulkLabel("Discard", count, "Discard all changes")}
+		aria-label={discard.name}
+		tooltip={discard.name}
 	>
 		<Trash2 aria-hidden="true" />
 	</Button>
@@ -149,18 +164,24 @@ function setFoldersExpanded(expanded: boolean) {
 		size="sm"
 		variant="success"
 		onclick={() => actions.stageAll()}
-		aria-label={lists.bulkLabel("Stage", count, "Stage all changes")}
+		aria-label={stage.name}
+		tooltip={stage.hides ? stage.name : undefined}
 	>
 		{lists.bulkLabel("Stage", count, "Stage All")}
 	</Button>
 {/snippet}
 
 {#snippet stagedActions(count: number)}
+	{@const unstage = bulkOffer(
+		"staged",
+		lists.bulkLabel("Unstage", count, "Unstage all"),
+	)}
 	<Button
 		size="sm"
 		variant="warning"
 		onclick={() => actions.unstageAll()}
-		aria-label={lists.bulkLabel("Unstage", count, "Unstage all")}
+		aria-label={unstage.name}
+		tooltip={unstage.hides ? unstage.name : undefined}
 	>
 		{lists.bulkLabel("Unstage", count, "Unstage All")}
 	</Button>
