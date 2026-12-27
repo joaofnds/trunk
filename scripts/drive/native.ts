@@ -15,6 +15,7 @@ import { readTheResetSubmenu } from "./native/reset-submenu.js";
 import { selectCode } from "./native/text-selection.js";
 import { editTheSummary } from "./native/typing.js";
 import { undoAndRedoFromTheKeyboard } from "./native/undo-redo.js";
+import { floatNothingOverASelection } from "./native/web-features.js";
 import { comeBackAfterARestart, resizeAndLeave } from "./native/window.js";
 import { driveScenario } from "./scenario.js";
 
@@ -53,6 +54,7 @@ await driveScenario(
 			aimAtTheDiff,
 			openALink,
 			selectCode,
+			floatNothingOverASelection,
 			editTheSummary,
 			resizeAndLeave,
 			findFromTheMenuBar,

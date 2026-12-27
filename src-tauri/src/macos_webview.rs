@@ -1,9 +1,13 @@
 use objc2::rc::Retained;
-use objc2::runtime::{AnyClass, NSObjectProtocol};
-use objc2::{ClassType, MainThreadMarker, msg_send, sel};
-use objc2_foundation::{NSArray, NSObject, NSString, NSUUID, ns_string};
-use objc2_web_kit::{WKPreferences, WKWebViewConfiguration, WKWebsiteDataStore};
+use objc2::{ClassType, MainThreadMarker, sel};
+use objc2_foundation::NSUUID;
+use objc2_web_kit::{WKWebViewConfiguration, WKWebsiteDataStore};
 use tauri::utils::config::WindowConfig;
+
+use crate::webkit_feature::WebKitFeature;
+
+const FRAME_RATE_CAP: &str = "PreferPageRenderingUpdatesNear60FPSEnabled";
+const SIRI_BUTTON_OVER_A_SELECTION: &str = "TextInputClientSelectionUpdatesEnabled";
 
 pub(crate) fn configure_main_window(
     builder: tauri::Builder<tauri::Wry>,
@@ -80,43 +84,13 @@ fn native_configuration(
     // preferences must be changed before WKWebView copies them at creation.
     let preferences = unsafe { configuration.preferences() };
 
-    prefer_display_refresh_rate(&preferences);
+    for name in [FRAME_RATE_CAP, SIRI_BUTTON_OVER_A_SELECTION] {
+        if let Some(feature) = WebKitFeature::named(main, name) {
+            feature.switch_off(&preferences);
+        }
+    }
 
     configuration
-}
-
-fn prefer_display_refresh_rate(preferences: &WKPreferences) {
-    if !preferences.respondsToSelector(sel!(_setEnabled:forFeature:)) {
-        return;
-    }
-
-    let Some(features) = available_features(WKPreferences::class()) else {
-        return;
-    };
-
-    for feature in &features {
-        if !feature.respondsToSelector(sel!(key)) {
-            continue;
-        }
-
-        // SAFETY: WebKit's feature key selector returns an NSString. The object
-        // remains retained by the feature array while both messages are sent.
-        let key: Option<Retained<NSString>> = unsafe { msg_send![&feature, key] };
-        if key.as_deref() == Some(ns_string!("PreferPageRenderingUpdatesNear60FPSEnabled")) {
-            // SAFETY: the guarded preferences selector accepts BOOL and one of
-            // the feature objects returned by the same WebKit class.
-            let () = unsafe { msg_send![preferences, _setEnabled: false, forFeature: &*feature] };
-            return;
-        }
-    }
-}
-
-fn available_features(preferences_class: &AnyClass) -> Option<Retained<NSArray<NSObject>>> {
-    preferences_class.class_method(sel!(_features))?;
-
-    // SAFETY: WebKit's checked class selector returns an NSArray of NSObject
-    // subclasses. Classes without the selector return before sending a message.
-    unsafe { msg_send![preferences_class, _features] }
 }
 
 #[cfg(test)]

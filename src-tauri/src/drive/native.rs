@@ -23,7 +23,7 @@ pub(crate) use main_thread::{MAIN_DEADLINE, WebViewAddress};
 pub(crate) use menu_bar::choose_menu_bar;
 pub(crate) use mouse::{MouseStep, mouse};
 pub(crate) use page::keep_drawing_when_covered;
-pub(super) use page::{capture, drawing, snapshot};
+pub(super) use page::{capture, drawing, feature, snapshot};
 pub(super) use wheel::Turn;
 pub(crate) use wheel::turn_wheel;
 pub(crate) use window::is_active;

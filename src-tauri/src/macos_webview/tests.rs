@@ -1,6 +1,4 @@
-use super::{available_features, defer_startup_windows};
-use objc2::ClassType;
-use objc2_foundation::NSObject;
+use super::defer_startup_windows;
 use tauri::utils::config::WindowConfig;
 
 #[test]
@@ -112,9 +110,4 @@ fn leaves_other_windows_on_their_existing_creation_path() {
 
     assert_eq!(deferred, Vec::<WindowConfig>::new());
     assert_eq!(windows, original);
-}
-
-#[test]
-fn uses_the_fallback_when_the_feature_selector_is_absent() {
-    assert!(available_features(NSObject::class()).is_none());
 }

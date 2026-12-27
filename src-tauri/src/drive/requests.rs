@@ -58,6 +58,9 @@ enum Request {
         active: bool,
     },
     Drawing,
+    Feature {
+        name: String,
+    },
     Quit {
         #[serde(default)]
         discard: bool,
@@ -157,6 +160,7 @@ fn handle<R: Runtime>(app: &AppHandle<R>, page: &Page, request: Request) -> Resu
             page.hearing(event, || native::set_active(webview, active))
         }
         Request::Drawing => native::drawing(loaded_webview(page)?),
+        Request::Feature { name } => native::feature(loaded_webview(page)?, name),
     }
 }
 

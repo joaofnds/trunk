@@ -43,6 +43,7 @@ export type DriveRequest =
 	| { readonly op: "resize"; readonly width: number; readonly height: number }
 	| { readonly op: "active"; readonly active: boolean }
 	| { readonly op: "drawing" }
+	| { readonly op: "feature"; readonly name: string }
 	| { readonly op: "quit"; readonly discard?: boolean };
 
 type Reply<Value> =
@@ -204,6 +205,12 @@ export class Instance {
 
 	drawing(): Promise<Drawing> {
 		return this.ask({ op: "drawing" });
+	}
+
+	/** Whether the page's WebKit has the feature on, or null where it lists none
+	 *  of that name. */
+	feature(name: string): Promise<boolean | null> {
+		return this.ask({ op: "feature", name });
 	}
 
 	private mouse(steps: readonly MouseStep[]): Promise<unknown> {

@@ -180,6 +180,10 @@ const VERBS: ReadonlyMap<string, Verb> = new Map<string, Verb>(
 		},
 		alert: { takes: "", run: request(0, () => ({ op: "alert" })) },
 		drawing: { takes: "", run: request(0, () => ({ op: "drawing" })) },
+		feature: {
+			takes: "<name of a WebKit feature>",
+			run: request(1, () => ({ op: "feature", name: word(0) })),
+		},
 		press: {
 			takes: "<button of the dialog>",
 			run: () => instance().request({ op: "press", button: words.join(" ") }),

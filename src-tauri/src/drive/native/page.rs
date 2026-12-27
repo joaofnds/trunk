@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 
 use super::main_thread::{MAIN_DEADLINE, WebViewAddress, on_main};
 use crate::drive::Result;
+use crate::webkit_feature::WebKitFeature;
 
 /// `WebKit` otherwise reports a covered page hidden and runs no animation frame, so a
 /// transition never finishes: an element entering is drawn at its first frame, one
@@ -40,6 +41,16 @@ pub(crate) fn drawing(webview: WebViewAddress) -> Result<Value> {
             "covered": !window.occlusionState().contains(NSWindowOcclusionState::Visible),
         }))
     })?
+}
+
+/// Whether the page's `WebKit` has the feature of that name on, or null where it lists none.
+pub(crate) fn feature(webview: WebViewAddress, name: String) -> Result<Value> {
+    on_main(move |main| {
+        // SAFETY: called on the main thread, on the live page's own view.
+        let preferences = unsafe { webview.webview(main).configuration().preferences() };
+
+        json!(WebKitFeature::named(main, &name).and_then(|feature| feature.is_on(&preferences)))
+    })
 }
 
 fn detects_occlusion(webview: &WKWebView) -> Result<bool> {

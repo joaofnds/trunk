@@ -56,6 +56,8 @@ pub mod traffic_lights;
 mod updates;
 pub mod user_git;
 pub mod watcher;
+#[cfg(target_os = "macos")]
+mod webkit_feature;
 pub mod word_spans;
 
 pub use application::{Backend, configure, start_review_services};

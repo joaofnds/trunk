@@ -346,6 +346,9 @@ row are the same.
 `drawing` says whether the page keeps drawing while other windows cover it and
 whether they cover it now. A page that has stopped drawing leaves every
 transition at its first frame, so its snapshots fall behind the page.
+`feature` says whether the page's WebKit has a feature on that WebKit lists by name,
+such as the one behind the Siri button, which macOS floats over a selection in the
+active app's window and so never over an instance's.
 `eval`, `until` and `invoke` reach the page and the Rust commands directly.
 `alert` waits for a dialog to begin and prints its texts and buttons, and
 `press` answers the dialog showing now without waiting, so call `alert` first.
