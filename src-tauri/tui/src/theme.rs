@@ -1,4 +1,5 @@
-//! The GUI's dark palette, converted from the OKLCH of `src/tokens.css` to sRGB.
+//! The GUI's dark palette, converted from the OKLCH of `src/tokens.css` to sRGB, each
+//! translucent colour laid over the panel.
 
 use ratatui::style::Color;
 
@@ -21,6 +22,12 @@ pub(crate) const SUCCESS: Color = Color::Rgb(0x6f, 0xc0, 0x82);
 pub(crate) const WARNING: Color = Color::Rgb(0xe7, 0xbf, 0x4a);
 pub(crate) const DANGER: Color = Color::Rgb(0xff, 0x84, 0x7c);
 pub(crate) const INFO: Color = Color::Rgb(0x61, 0xaf, 0xda);
+
+pub(crate) const ADDED_LINE: Color = Color::Rgb(0x0b, 0x14, 0x10);
+pub(crate) const DELETED_LINE: Color = Color::Rgb(0x1b, 0x10, 0x11);
+pub(crate) const HUNK_HEADER: Color = Color::Rgb(0x0c, 0x0f, 0x13);
+/// `--color-chip-accent-bg`.
+pub(crate) const ACCENT_CHIP: Color = Color::Rgb(0x0c, 0x19, 0x22);
 
 const PANEL_RGB: (u8, u8, u8) = (0x03, 0x03, 0x04);
 
@@ -48,33 +55,34 @@ pub(crate) const fn lane_tint(index: usize) -> Color {
     over_panel(lane(index), 14)
 }
 
-/// The GUI's `color-mix` blends in OKLCH, and this in sRGB, which differs little this
-/// close to the panel.
+/// The GUI's status badge, its letter's colour at 6% behind the letter.
 #[must_use]
-pub(crate) const fn over_panel(color: Color, percent: u16) -> Color {
-    Mix { color, base: PANEL }.at(percent)
+pub(crate) const fn badge_tint(color: Color) -> Color {
+    over_panel(color, 6)
 }
 
-/// In sRGB, where the GUI's `color-mix` mixes in OKLCH.
-#[derive(Clone, Copy)]
-pub(crate) struct Mix {
-    pub color: Color,
-    pub base: Color,
-}
+const fn over_panel(color: Color, percent: u16) -> Color {
+    let Color::Rgb(r, g, b) = color else {
+        return color;
+    };
 
-impl Mix {
-    #[must_use]
-    pub(crate) const fn at(self, percent: u16) -> Color {
-        let (Color::Rgb(r, g, b), Color::Rgb(br, bg, bb)) = (self.color, self.base) else {
-            return self.color;
-        };
-
-        Color::Rgb(
-            Channel { color: r, base: br }.at(percent),
-            Channel { color: g, base: bg }.at(percent),
-            Channel { color: b, base: bb }.at(percent),
-        )
-    }
+    Color::Rgb(
+        Channel {
+            color: r,
+            base: PANEL_RGB.0,
+        }
+        .at(percent),
+        Channel {
+            color: g,
+            base: PANEL_RGB.1,
+        }
+        .at(percent),
+        Channel {
+            color: b,
+            base: PANEL_RGB.2,
+        }
+        .at(percent),
+    )
 }
 
 struct Channel {

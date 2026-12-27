@@ -207,9 +207,7 @@ fn parent_lines(parents: &[CommitId], width: usize) -> Vec<Line<'static>> {
             used = label.len();
         }
         let style = if index == 0 {
-            Style::new()
-                .fg(theme::ACCENT)
-                .bg(theme::over_panel(theme::ACCENT, 14))
+            Style::new().fg(theme::ACCENT).bg(theme::ACCENT_CHIP)
         } else {
             Style::new().fg(theme::TEXT).bg(theme::CHIP)
         };

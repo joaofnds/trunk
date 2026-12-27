@@ -36,11 +36,7 @@ const { item, view, lit }: Props = $props();
 /* The height is the declared token the row model computes offsets from, not
      whatever the button cluster happens to measure. */
 .hunk-toolbar {
-	background: color-mix(
-		in oklch,
-		var(--color-info) 6%,
-		var(--color-surface-raised)
-	);
+	background: var(--color-hunk-header);
 	position: sticky;
 	left: 0;
 	display: flex;

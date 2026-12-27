@@ -362,6 +362,7 @@
 	--color-badge-warning: var(--warn);
 	--color-badge-warning-bg: color-mix(in oklch, var(--warn) 15%, transparent);
 
+	--color-hunk-header: color-mix(in oklch, var(--info) 6%, var(--bg-2));
 	--color-hunk-flash: color-mix(in oklch, var(--info) 30%, transparent);
 
 	/* Invisible character markers. Opaque, not a translucent

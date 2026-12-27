@@ -26,7 +26,7 @@ pub(super) fn file_line(file: &ChangedFile, width: usize) -> Line<'static> {
             format!(" {letter} "),
             Style::new()
                 .fg(colour)
-                .bg(theme::over_panel(colour, 6))
+                .bg(theme::badge_tint(colour))
                 .add_modifier(Modifier::BOLD),
         ),
         Span::raw(" "),

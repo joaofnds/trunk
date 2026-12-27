@@ -154,8 +154,14 @@ fn the_first_parent_takes_the_accent_tone_and_the_rest_the_neutral_one() {
 
     let (first, second) = (style_of(&mut app, "1111111"), style_of(&mut app, "2222222"));
 
-    assert_eq!(first.fg, Some(theme::ACCENT));
-    assert_eq!(second.fg, Some(theme::TEXT));
+    assert_eq!(
+        (first.fg, first.bg),
+        (Some(theme::ACCENT), Some(theme::ACCENT_CHIP))
+    );
+    assert_eq!(
+        (second.fg, second.bg),
+        (Some(theme::TEXT), Some(theme::CHIP))
+    );
 }
 
 #[test]

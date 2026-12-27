@@ -24,6 +24,10 @@ palette! {
     warning_is_the_guis: WARNING => "--color-warning",
     danger_is_the_guis: DANGER => "--color-danger",
     info_is_the_guis: INFO => "--color-info",
+    an_added_line_is_the_guis: ADDED_LINE => "--color-diff-add-bg",
+    a_deleted_line_is_the_guis: DELETED_LINE => "--color-diff-delete-bg",
+    a_hunk_header_is_the_guis: HUNK_HEADER => "--color-hunk-header",
+    an_accent_chip_is_the_guis: ACCENT_CHIP => "--color-chip-accent-bg",
 }
 
 #[test]
@@ -42,7 +46,7 @@ fn a_pill_is_its_lane_at_fourteen_percent_over_the_panel_as_in_the_gui() {
 #[test]
 fn a_status_badge_is_its_colour_at_six_percent_over_the_panel() {
     // 0.06 * (0x6f, 0xc0, 0x82) + 0.94 * (0x03, 0x03, 0x04), rounded.
-    assert_eq!(over_panel(SUCCESS, 6), Color::Rgb(0x09, 0x0e, 0x0c));
+    assert_eq!(badge_tint(SUCCESS), Color::Rgb(0x09, 0x0e, 0x0c));
 }
 
 #[test]

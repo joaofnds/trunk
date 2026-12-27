@@ -4,7 +4,6 @@ import { SYNTAX } from "./inks.js";
 import { LINE_TINTS, PAGE, RAISED, SURFACE, tint } from "./surfaces.js";
 import { wordChecks } from "./words.js";
 
-const header = Stylesheet.read("src/components/diff/HunkHeaderRow.svelte");
 const actions = Stylesheet.read("src/components/diff/DiffActionGroup.svelte");
 const button = Stylesheet.read("src/lib/ui/Button.svelte");
 const blame = Stylesheet.read("src/components/diff/BlameCell.svelte");
@@ -59,7 +58,7 @@ const INVISIBLES: Section = {
 	],
 };
 
-const HUNK = header.rule(".hunk-toolbar").valueOf("background");
+const HUNK = "--color-hunk-header";
 const ACTIONS = actions.rule("fieldset::before").valueOf("background");
 const ACTION_HOVER = button.rule(".compact-header").valueOf("--color-hover");
 

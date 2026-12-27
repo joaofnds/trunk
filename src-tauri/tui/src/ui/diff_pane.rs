@@ -14,7 +14,7 @@ use super::regions::Regions;
 use super::{GAP, selection};
 use crate::app::{App, Focus};
 use crate::diff::{FileDiff, text};
-use crate::theme::{self, Mix};
+use crate::theme;
 
 /// The columns a tab advances to the next multiple of, as the GUI's `TAB_SIZE`.
 const TAB_SIZE: usize = 4;
@@ -159,22 +159,25 @@ fn gutter_width(hunks: &[Hunk]) -> usize {
     widest.to_string().len()
 }
 
-/// As the GUI's hunk toolbar: info at 6% over the raised surface, its text info at 70%
-/// into the subtle text colour.
 fn hunk_header(header: &str, width: usize) -> Line<'static> {
-    let bar = Style::new()
-        .bg(Mix {
-            color: theme::INFO,
-            base: theme::RAISED,
-        }
-        .at(6))
-        .fg(Mix {
-            color: theme::INFO,
-            base: theme::TEXT_SUBTLE,
-        }
-        .at(70));
+    let shown = fit(header, width);
+    let (range, scope) = shown.split_at(range_length(&shown));
 
-    Line::styled(fit(header, width), bar)
+    Line::from(vec![
+        Span::styled(range.to_owned(), theme::TEXT),
+        Span::styled(scope.to_owned(), theme::TEXT_MUTED),
+    ])
+    .style(Style::new().bg(theme::HUNK_HEADER))
+}
+
+fn range_length(header: &str) -> usize {
+    const OPENING: &str = "@@ ";
+    const CLOSING: &str = " @@";
+
+    header
+        .strip_prefix(OPENING)
+        .and_then(|rest| rest.find(CLOSING))
+        .map_or(header.len(), |end| OPENING.len() + end + CLOSING.len())
 }
 
 struct Widths {
@@ -184,8 +187,8 @@ struct Widths {
 
 fn diff_line(line: &DiffLine, widths: &Widths) -> Line<'static> {
     let (rail, tint): (Color, Option<Color>) = match line.origin {
-        Origin::Add => (theme::SUCCESS, Some(theme::over_panel(theme::SUCCESS, 11))),
-        Origin::Delete => (theme::DANGER, Some(theme::over_panel(theme::DANGER, 11))),
+        Origin::Add => (theme::SUCCESS, Some(theme::ADDED_LINE)),
+        Origin::Delete => (theme::DANGER, Some(theme::DELETED_LINE)),
         Origin::Context | Origin::NoNewline => (theme::LINE, None),
     };
     let number = |number: Option<u32>| number.map_or_else(String::new, |n| n.to_string());

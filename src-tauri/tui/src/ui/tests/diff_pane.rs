@@ -12,7 +12,7 @@ use crate::theme;
 use crate::ui::tests::apps::{changed, detail_app, detail_commit, diff_app, sample_diff};
 use crate::ui::tests::drawing::{graph_pane, line_with, screen, style_of};
 use diffs::context_diff;
-use styles::{hunk_header_colour, style_at_the_graph_panes_edge};
+use styles::style_at_the_graph_panes_edge;
 
 #[test]
 fn an_open_diff_takes_the_graphs_place_with_each_line_numbered_on_its_side() {
@@ -53,10 +53,7 @@ fn added_and_deleted_lines_are_tinted_as_the_gui_tints_them() {
 
     assert_eq!(
         (added.bg, deleted.bg),
-        (
-            Some(theme::over_panel(theme::SUCCESS, 11)),
-            Some(theme::over_panel(theme::DANGER, 11))
-        )
+        (Some(theme::ADDED_LINE), Some(theme::DELETED_LINE))
     );
 }
 
@@ -67,7 +64,22 @@ fn a_hunk_header_sits_on_the_guis_info_tinted_bar() {
 
     let header = style_of(&mut app, "@@ -9,3");
 
-    assert_eq!(header.bg, Some(hunk_header_colour()));
+    assert_eq!(header.bg, Some(theme::HUNK_HEADER));
+}
+
+#[test]
+fn a_hunk_headers_scope_is_muted_beside_its_line_range() {
+    let mut diff = sample_diff();
+    diff.hunks[0].header = b"@@ -9,3 +9,3 @@ @@limit = 4".to_vec();
+    let mut app = diff_app(Ok(diff));
+    app.apply(Action::Move(Motion::Down), 1);
+
+    let colours = (
+        style_of(&mut app, "@@ -9,3").fg,
+        style_of(&mut app, "@@limit").fg,
+    );
+
+    assert_eq!(colours, (Some(theme::TEXT), Some(theme::TEXT_MUTED)));
 }
 
 #[test]
@@ -85,7 +97,7 @@ fn an_added_lines_tint_runs_the_width_of_the_pane() {
 
     let edge = style_at_the_graph_panes_edge(&mut app, "let b = 3;");
 
-    assert_eq!(edge.bg, Some(theme::over_panel(theme::SUCCESS, 11)));
+    assert_eq!(edge.bg, Some(theme::ADDED_LINE));
 }
 
 #[test]
@@ -95,7 +107,7 @@ fn a_hunk_headers_bar_runs_the_width_of_the_pane() {
 
     let edge = style_at_the_graph_panes_edge(&mut app, "@@ -9,3");
 
-    assert_eq!(edge.bg, Some(hunk_header_colour()));
+    assert_eq!(edge.bg, Some(theme::HUNK_HEADER));
 }
 
 #[test]

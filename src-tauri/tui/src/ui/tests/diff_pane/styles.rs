@@ -1,18 +1,7 @@
-use ratatui::style::{Color, Style};
+use ratatui::style::Style;
 
 use crate::app::App;
-use crate::theme;
-use crate::theme::Mix;
 use crate::ui::tests::drawing::drawn;
-
-pub(super) fn hunk_header_colour() -> Color {
-    let mix = Mix {
-        color: theme::INFO,
-        base: theme::RAISED,
-    };
-
-    mix.at(6)
-}
 
 pub(super) fn style_at_the_graph_panes_edge(app: &mut App, text: &str) -> Style {
     let buffer = drawn(app, 132, 12);
