@@ -19,7 +19,7 @@ function openMenu(event: MouseEvent) {
 
 <div
 	bind:this={header}
-	class="grid h-bar shrink-0 items-center bg-surface text-small text-text-muted shadow-hairline"
+	class="grid h-bar shrink-0 items-center bg-surface text-callout font-semibold text-text shadow-hairline"
 	style:grid-template-columns={columns.tracks}
 >
 	<div style:padding="0 {COLUMN_PADDING_X}px">Action</div>

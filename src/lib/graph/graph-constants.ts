@@ -14,6 +14,11 @@ export const DASH = 3;
 
 export const TABLE_INSET_X = UNIT;
 export const COLUMN_PADDING_X = 2 * UNIT;
+export const COLUMN_HEAD_FONT: TextFont = {
+	family: "sans",
+	weight: "semibold",
+	step: "callout",
+};
 
 export const PILL_HEIGHT = 5 * UNIT;
 export const PILL_PADDING_X = 6;

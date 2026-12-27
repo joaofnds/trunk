@@ -3,17 +3,13 @@ import { WIDEST_LABELS } from "../relative-time.js";
 import type { MeasureText, TextFont } from "../text-measure.js";
 import type { ColumnWidths, SizedColumn } from "./column-widths.js";
 import {
+	COLUMN_HEAD_FONT,
 	COLUMN_PADDING_X,
 	HEAD_PILL_FONT,
 	LANE_WIDTH,
 } from "./graph-constants.js";
 import { refRowChrome, rowPill } from "./ref-pill-data.js";
 
-const HEADER_FONT: TextFont = {
-	family: "sans",
-	weight: "semibold",
-	step: "callout",
-};
 const AUTHOR_CONTENT_FONT: TextFont = {
 	family: "sans",
 	weight: "regular",
@@ -46,7 +42,8 @@ export const HEADER_LABELS: Readonly<Record<SizedColumn, string>> = {
 };
 
 export function headerMinWidths(measure: MeasureText): ColumnWidths {
-	const widthOf = (label: string) => measure(label, HEADER_FONT) + CELL_PAD;
+	const widthOf = (label: string) =>
+		measure(label, COLUMN_HEAD_FONT) + CELL_PAD;
 
 	return {
 		ref: widthOf(HEADER_LABELS.ref),

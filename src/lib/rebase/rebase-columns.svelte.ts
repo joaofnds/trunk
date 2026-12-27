@@ -1,6 +1,9 @@
 import { onMount } from "svelte";
 import { MESSAGE_FLOOR } from "../graph/column-widths.js";
-import { COLUMN_PADDING_X } from "../graph/graph-constants.js";
+import {
+	COLUMN_HEAD_FONT,
+	COLUMN_PADDING_X,
+} from "../graph/graph-constants.js";
 import { popupMenu } from "../native-menu.js";
 import { followDrag } from "../pointer-drag.js";
 import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
@@ -10,7 +13,7 @@ import {
 	savedNumber,
 	savedRecord,
 } from "../settings/saved-values.js";
-import { measureTextWidth, type TextFont } from "../text-measure.js";
+import { measureTextWidth } from "../text-measure.js";
 
 type Column = "sha" | "author" | "date";
 type Widths = Readonly<Record<Column, number>>;
@@ -47,11 +50,6 @@ const COLUMNS: readonly { readonly column: Column; readonly label: string }[] =
 		{ column: "date", label: "Date" },
 	];
 const WIDEST: Widths = { sha: 120, author: 400, date: 400 };
-const HEADER_FONT: TextFont = {
-	family: "sans",
-	weight: "regular",
-	step: "small",
-};
 
 /** Construct during component initialisation. */
 export class RebaseColumns {
@@ -149,5 +147,5 @@ export class RebaseColumns {
 }
 
 function headerWidth(label: string): number {
-	return measureTextWidth(label, HEADER_FONT) + 2 * COLUMN_PADDING_X;
+	return measureTextWidth(label, COLUMN_HEAD_FONT) + 2 * COLUMN_PADDING_X;
 }

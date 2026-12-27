@@ -107,10 +107,11 @@ function press(event: KeyboardEvent) {
 		{/if}
 	</div>
 	{#if columns.shows("sha")}
-		<div class="truncate" style:padding="0 {COLUMN_PADDING_X}px">
+		<div class="truncate text-small" style:padding="0 {COLUMN_PADDING_X}px">
 			<LinkButton
 				mono
 				truncate
+				tone="muted"
 				tooltip="Copy SHA"
 				onclick={(event) => {
 					event.stopPropagation();
@@ -123,13 +124,16 @@ function press(event: KeyboardEvent) {
 		</div>
 	{/if}
 	{#if columns.shows("author")}
-		<div class="truncate" style:padding="0 {COLUMN_PADDING_X}px">
+		<div
+			class="truncate text-callout text-text-muted"
+			style:padding="0 {COLUMN_PADDING_X}px"
+		>
 			<span class:line-through={dropped}>{commit.authorName}</span>
 		</div>
 	{/if}
 	{#if columns.shows("date")}
 		<div
-			class="truncate text-text-muted"
+			class="truncate text-small text-text-muted"
 			style:padding="0 {COLUMN_PADDING_X}px"
 		>
 			<span class:line-through={dropped} {...exactDate(commit.authorTimestamp)}
