@@ -21,7 +21,7 @@
 .tooltip-pop-shown {
 	opacity: 1;
 }
-.tooltip-pop-scrollable {
+.tooltip-pop.tooltip-pop-scrollable {
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	pointer-events: auto;

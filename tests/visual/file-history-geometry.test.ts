@@ -6,6 +6,7 @@ import {
 	measureGapToDiff,
 	measureRenamed,
 	measureVersionLines,
+	pressVersion,
 } from "./file-history-driver.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 
@@ -41,6 +42,20 @@ const MOVED: RepoSpec = {
 		{ step: "file", path: FILE, content: "export const step = 0;\n" },
 		{ step: "commit", message: "Move the retries to their file" },
 		{ step: "file", path: FILE, content: "export const step = 1;\n" },
+	],
+};
+
+const LONG: RepoSpec = {
+	steps: [
+		...Array.from({ length: 40 }, (_, at) => [
+			{
+				step: "file" as const,
+				path: FILE,
+				content: `export const step = ${at};\n`,
+			},
+			{ step: "commit" as const, message: `Set step ${at}` },
+		]).flat(),
+		{ step: "file", path: FILE, content: "export const step = 40;\n" },
 	],
 };
 
@@ -88,5 +103,13 @@ describe("file history listed in the sidebar's place", () => {
 			hidden: 0,
 			eventUnder: true,
 		});
+	});
+
+	test("holds its header still as a version of a long list is pressed", async (context) => {
+		const slid = await harness.open(context, fileHistory(LONG), (history) =>
+			pressVersion(history, "Set step 30"),
+		);
+
+		expect(slid).toBe(0);
 	});
 });

@@ -25,6 +25,7 @@ import {
 	unsizedGlyphs,
 } from "./__tests__/helpers/markup-guards/icons.js";
 import { lateStatusRegions } from "./__tests__/helpers/markup-guards/late-status-regions.js";
+import { looseScrollers } from "./__tests__/helpers/markup-guards/loose-scrollers.js";
 import { nativeTitles } from "./__tests__/helpers/markup-guards/native-titles.js";
 import {
 	oneEdgeClasses,
@@ -399,6 +400,13 @@ describe("markup classes", () => {
 		"%s cuts text a user can select with a clip, which a selection cannot scroll out of view (docs/design-system.md, Guards)",
 		(file) => {
 			expect(scrollingCuts(sourceOf(file))).toEqual([]);
+		},
+	);
+
+	it.each([...components, ...stylesheets])(
+		"%s positions each scroller it makes, so what is placed in it cannot stretch the view around it (docs/design-system.md, Guards)",
+		(file) => {
+			expect(looseScrollers(stylesOf(file))).toEqual([]);
 		},
 	);
 

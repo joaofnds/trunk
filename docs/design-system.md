@@ -508,6 +508,13 @@ scrolls the text out of view and no scrollbar brings it back. `overflow-clip` cu
 the same edge and never scrolls. The test reads one component at a time, so it does
 not see a box in one that holds the text of another.
 
+A scroller holds what is placed absolutely in it, `sr-only` text included. Placed
+from a box further out, that text makes the outer box taller than it shows, and a
+press or a focus in the scroller slides the box and its headers out of view.
+`src/app.css` positions every scroller an `overflow-*` utility makes. The same test
+fails a rule in a stylesheet that sets `overflow` to `auto` or `scroll` where that
+stylesheet gives the class no `position`.
+
 The same test fails a class that fades a disabled control, a
 `disabled:opacity-*` among them, because a control the state does not offer
 greys.

@@ -180,6 +180,7 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 }
 
 .toolbar {
+	position: relative;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) repeat(3, auto);
 	grid-template-areas: "identity view actions close";

@@ -1,6 +1,7 @@
 import type { Locator } from "playwright";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import type { Scene } from "./scene.js";
+import { painted } from "./settle.js";
 import { openUnstagedFile } from "./unstaged-file.js";
 
 export const FILE = "src/retry.ts";
@@ -22,6 +23,23 @@ export function fileHistory(repo: RepoSpec): Scene<Locator> {
 
 		return history;
 	};
+}
+
+/** Presses the version of that subject, and says how far the press moved the
+ *  list's header. */
+export async function pressVersion(
+	history: Locator,
+	subject: string,
+): Promise<number> {
+	const close = history.getByRole("button", { name: "Close file history" });
+	const top = () =>
+		close.evaluate((button) => button.getBoundingClientRect().top);
+	const before = await top();
+	await history.getByRole("option").filter({ hasText: subject }).click();
+	await painted(history.page());
+	const after = await top();
+
+	return after - before;
 }
 
 export function measureRenamed(history: Element) {

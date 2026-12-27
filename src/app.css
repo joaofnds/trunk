@@ -77,6 +77,23 @@ body {
 	}
 }
 
+/* What is placed absolutely in a scroller, `sr-only` text included, measures from
+   the scroller and scrolls with it. Measured from a box further out, it makes
+   that box taller than it shows, and a focus in the scroller slides the box and
+   the headers in it out of view. */
+@layer base {
+	:is(
+		.overflow-auto,
+		.overflow-x-auto,
+		.overflow-y-auto,
+		.overflow-scroll,
+		.overflow-x-scroll,
+		.overflow-y-scroll
+	) {
+		position: relative;
+	}
+}
+
 /* Views that cover each other share one cell, each as large as it, so a covered
    one keeps its size and its scroll position. What is placed absolutely in one
    measures from the cell, `sr-only` text included. */

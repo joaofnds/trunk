@@ -291,6 +291,7 @@ const inlineComposer = $derived(
 
 <style>
 .composer-footer {
+	position: relative;
 	flex: none;
 	max-height: calc(100% - 10 * var(--u));
 	overflow: auto;
