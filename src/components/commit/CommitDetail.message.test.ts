@@ -58,6 +58,7 @@ describe(CommitDetail, () => {
 		});
 
 		it("is cut again on Show less", async () => {
+			recordReveals();
 			await showBody(longBody);
 			await press("Show more");
 

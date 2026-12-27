@@ -91,6 +91,7 @@ import RowAction from "./RowAction.svelte";
 import SectionList from "./SectionList.svelte";
 import SettingRow from "./SettingRow.svelte";
 import SettingsGroup from "./SettingsGroup.svelte";
+import ShowMore from "./ShowMore.svelte";
 import Splitter from "./Splitter.svelte";
 import StatusDot from "./StatusDot.svelte";
 import StatusLine from "./StatusLine.svelte";
@@ -293,7 +294,7 @@ const SECTIONS = [
 		</div>
 		<div class="flex items-center gap-4 text-callout">
 			<LinkButton tone="accent"
-				><span data-catalog-text>Show 2 more replies</span></LinkButton
+				><span data-catalog-text>Clear text filter</span></LinkButton
 			>
 			<LinkButton tone="muted"><span data-catalog-text>Edit</span></LinkButton>
 			<LinkButton tone="danger"
@@ -935,6 +936,19 @@ const SECTIONS = [
 					>
 				</Popover>
 			</div>
+		</div>
+	</section>
+
+	<section class="flex flex-col gap-3">
+		<h2 data-catalog-text class="text-title font-semibold text-text-strong"
+			>ShowMore</h2
+		>
+		<div class="flex items-center gap-4">
+			<div data-catalog-text><ShowMore open={false} /></div>
+			<div data-catalog-text><ShowMore open /></div>
+			<div data-catalog-text
+				><ShowMore open={false} more="Show 15 more lines" /></div
+			>
 		</div>
 	</section>
 </div>

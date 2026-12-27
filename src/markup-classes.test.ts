@@ -40,6 +40,7 @@ import {
 	borderedBarRules,
 	borderedBars,
 } from "./__tests__/helpers/markup-guards/ruled-bars.js";
+import { handDrawnShowMore } from "./__tests__/helpers/markup-guards/show-more.js";
 import {
 	callers,
 	components,
@@ -269,6 +270,13 @@ describe("markup classes", () => {
 
 			expect(sizedInsideTheirOwner(source)).toEqual([]);
 			expect(unsizedGlyphs(source)).toEqual([]);
+		},
+	);
+
+	it.each(components.filter((file) => file !== "lib/ui/ShowMore.svelte"))(
+		"%s offers the rest of what it cuts through ShowMore (docs/design-system.md, Primitives)",
+		(file) => {
+			expect(handDrawnShowMore(sourceOf(file))).toEqual([]);
 		},
 	);
 

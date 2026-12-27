@@ -579,3 +579,11 @@ An icon in a button or a row action is drawn at 14 pixels, set by the control
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+The catalog gains the "Show more" link the commit message and the comment excerpts share
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

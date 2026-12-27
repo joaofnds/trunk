@@ -1,6 +1,4 @@
 <script lang="ts">
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import {
 	BODY_CLAMP_LINES,
 	bodyOverflows,
@@ -8,7 +6,7 @@ import {
 import type { MessageMatch } from "../../lib/commit/commit-message-find.js";
 import { findScope } from "../../lib/find-scope.js";
 import { lastItem } from "../../lib/item-at.js";
-import Button from "../../lib/ui/Button.svelte";
+import ShowMore from "../../lib/ui/ShowMore.svelte";
 
 interface Props {
 	summary: string;
@@ -112,21 +110,7 @@ const bodyClamped = $derived(
 		</div>
 		{#if bodyExpandable && match?.part !== "body"}
 			<div class="mt-1">
-				<Button
-					variant="ghost"
-					size="sm"
-					aria-expanded={!bodyClamped}
-					onclick={() => {
-						bodyExpanded = !bodyExpanded;
-					}}
-				>
-					{#if bodyClamped}
-						<ChevronDown />
-					{:else}
-						<ChevronUp />
-					{/if}
-					<span>{bodyClamped ? "Show more" : "Show less"}</span>
-				</Button>
+				<ShowMore bind:open={bodyExpanded} />
 			</div>
 		{/if}
 	{/if}

@@ -1,10 +1,9 @@
 <script lang="ts">
-import { tick } from "svelte";
 import type { Thread } from "../../lib/command-replies.js";
 import { type CodeText, codeText } from "../../lib/diff/code-surface.js";
 import { plural } from "../../lib/plural.js";
 import { rowsHolding, threadExcerpt } from "../../lib/review/thread-excerpt.js";
-import LinkButton from "../../lib/ui/LinkButton.svelte";
+import ShowMore from "../../lib/ui/ShowMore.svelte";
 
 interface Props {
 	thread: Thread;
@@ -24,16 +23,6 @@ const shown = $derived(open ? lines : lines.slice(0, cut));
 
 const code: CodeText = () =>
 	shown.map((line) => (line.kind === "gap" ? undefined : line.content));
-
-async function toggle(control: HTMLElement) {
-	open = !open;
-	if (open) return;
-
-	// Folding drops the lines above the reader, so the control comes back into
-	// view to keep them on this card.
-	await tick();
-	control.scrollIntoView({ block: "nearest" });
-}
 </script>
 
 {#if lines.length > 0}
@@ -83,15 +72,13 @@ async function toggle(control: HTMLElement) {
 			{/each}
 		</div>
 		{#if linesPastCap > 0}
-			<p class="flex h-control items-center px-3 font-sans text-small">
-				<LinkButton
-					tone="accent"
-					onclick={(event) => toggle(event.currentTarget)}
-					>{open
-						? "Show fewer lines"
-						: `Show ${plural(linesPastCap, "more line")}`}</LinkButton
-				>
-			</p>
+			<div class="flex h-control items-center px-3 font-sans">
+				<ShowMore
+					bind:open
+					more={`Show ${plural(linesPastCap, "more line")}`}
+					less="Show fewer lines"
+				/>
+			</div>
 		{/if}
 	</div>
 {/if}
