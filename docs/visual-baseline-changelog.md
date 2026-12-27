@@ -611,3 +611,11 @@ The catalog gains the banner the operation under way and a failed push share
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+The catalog gains the hunk header's color, which the terminal app now shares, and the swatches after it move along by one
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png
