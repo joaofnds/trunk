@@ -198,6 +198,11 @@ fails.
    file's diff is read again only for a change to that file or under `.git`, since the index and
    HEAD move what a staged diff compares against.
 
+The system can drop a report, and a network drive may send none for what another machine wrote. So
+once the window is back in front, the repository on show reads everything again (`missed` in
+`src/lib/repo/announced-changes.svelte.ts`), and one in another tab does when that tab is shown.
+Where the refs still match, this costs a status and a check of the refs, and no history walk.
+
 The watch drops the paths git ignores before anything refreshes. It never drops a tracked or
 conflicted path, a path inside a submodule, a `.gitignore`, a path under `.git` or one that climbs
 out with `..`, and it drops nothing while the repository, its index or `core.ignoreCase` will not

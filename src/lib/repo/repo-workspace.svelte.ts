@@ -48,6 +48,7 @@ export interface RepoWorkspaceView {
 	readonly repoPath: string;
 	readonly tab: TabState;
 	readonly tabActive: boolean;
+	readonly windowFocused: boolean;
 	readonly windowReview: WindowReview;
 	readonly contentMode: ContentMode;
 	readonly diffPreferences: DiffPreferences;
@@ -399,6 +400,7 @@ export class RepoWorkspace {
 			scheduler: this.#scheduler,
 			repository: () => this.view.repoPath,
 			active: () => this.view.tabActive,
+			windowFocused: () => this.view.windowFocused,
 			onlocalwork: () => this.history.localWorkChanged(),
 			onserverreplaced: () => this.graphPages.forgetRevision(),
 			readsAfter: (paths) => this.files.readsAfter(paths),

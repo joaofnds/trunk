@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
-	fetchOnReturn,
-	openedAway,
+	fetchFallsDue,
+	openedInFront,
 	repositoryReads,
 } from "./drivers/automatic-fetch.js";
 import { type RepoSpec, teardown } from "./harness/index.js";
@@ -29,27 +29,27 @@ describe("an automatic fetch", () => {
 	afterEach(teardown);
 
 	it("shows a commit pushed from elsewhere", async () => {
-		const app = await openedAway(PUSHED_TO_ELSEWHERE);
+		const app = await openedInFront(PUSHED_TO_ELSEWHERE);
 
-		await fetchOnReturn(app);
+		await fetchFallsDue(app);
 
 		expect(app.repo.commitRows()).toContain("Remote update");
 	});
 
 	it("reads no working tree for a commit pushed from elsewhere", async () => {
-		const app = await openedAway(PUSHED_TO_ELSEWHERE);
+		const app = await openedInFront(PUSHED_TO_ELSEWHERE);
 		const before = repositoryReads(app);
 
-		await fetchOnReturn(app);
+		await fetchFallsDue(app);
 
 		expect(repositoryReads(app)).toEqual(before);
 	});
 
 	it("reads nothing again when the remote has not changed", async () => {
-		const app = await openedAway(PUSHED);
+		const app = await openedInFront(PUSHED);
 		const before = repositoryReads(app);
 
-		await fetchOnReturn(app);
+		await fetchFallsDue(app);
 
 		expect(repositoryReads(app)).toEqual(before);
 	});

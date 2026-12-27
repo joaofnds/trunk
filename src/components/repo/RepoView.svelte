@@ -28,7 +28,6 @@ import type { CommitDetailPanel, repoPanels } from "./repo-panels.js";
 
 interface Props extends RepoWorkspaceView {
 	panels: typeof repoPanels;
-	windowFocused: boolean;
 	columnVisibility: LoadedPreference<ColumnVisibility>;
 	onready: () => void;
 	oncontentmodechange: (mode: ContentMode) => void;

@@ -21,6 +21,45 @@ describe(RepoView, () => {
 		});
 	});
 
+	describe("a change nothing reported while the window was behind another", () => {
+		it("is read once the window is back in front", async () => {
+			const view = await host.openRepository();
+			await view.rerender({ windowFocused: false });
+			const read = host.count("get_status");
+
+			await view.rerender({ windowFocused: true });
+			await repliesShown();
+
+			expect(host.count("get_status")).toBe(read + 1);
+			expect(host.count("refresh_commit_graph")).toBe(1);
+		});
+
+		it("is read once the tab that shows its repository is", async () => {
+			const view = await host.openRepository();
+			await view.rerender({ tabActive: false });
+			await view.rerender({ windowFocused: true });
+			await repliesShown();
+			const read = host.count("refresh_commit_graph");
+
+			await view.rerender({ tabActive: true });
+			await repliesShown();
+
+			expect(host.count("refresh_commit_graph")).toBe(read + 1);
+		});
+
+		it("is not looked for again as the user moves between tabs", async () => {
+			const view = await host.openRepository();
+			await view.rerender({ windowFocused: true });
+			await repliesShown();
+
+			await view.rerender({ tabActive: false });
+			await view.rerender({ tabActive: true });
+			await repliesShown();
+
+			expect(host.count("refresh_commit_graph")).toBe(1);
+		});
+	});
+
 	describe("a branch checked out in the sidebar", () => {
 		it("has the branches read once, and no graph the command already rebuilt", async () => {
 			host.seedBranch();

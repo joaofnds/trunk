@@ -18,6 +18,7 @@ interface AnnouncedChangesView {
 	readonly scheduler: Scheduler;
 	readonly repository: () => string;
 	readonly active: () => boolean;
+	readonly windowFocused: () => boolean;
 	readonly onlocalwork: () => void;
 	readonly onserverreplaced: () => void;
 	readonly readsAfter: (paths: readonly string[]) => readonly CoalescedTask[];
@@ -47,6 +48,7 @@ export class AnnouncedChanges implements RepositoryChanges {
 			}),
 		);
 		$effect(() => this.#adoptWaitingRefs());
+		this.#readAfterAbsence();
 	}
 
 	get listening(): boolean {
@@ -120,6 +122,24 @@ export class AnnouncedChanges implements RepositoryChanges {
 		this.#rereads.start("operation", start);
 		this.#rereads.start("worktree", start);
 		this.#rereads.start("refs", start);
+	}
+
+	/** The operating system can drop a report of a change, and a network drive may send
+	 *  none, so what another program did shows at the latest once the user is back. */
+	#readAfterAbsence(): void {
+		let away = false;
+
+		$effect(() => {
+			if (!this.view.windowFocused()) {
+				away = true;
+				return;
+			}
+
+			if (!away || !this.view.active()) return;
+
+			away = false;
+			untrack(() => this.missed());
+		});
 	}
 
 	#adoptWaitingRefs(): void {
