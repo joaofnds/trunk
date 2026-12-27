@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { commitElsewhere, MADE_ELSEWHERE } from "./drivers/commit-elsewhere.js";
 import { git } from "./harness/git.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor, waitForSome } from "./harness/wait.js";
@@ -69,6 +70,24 @@ describe("branch mutation", () => {
 		expect(app.dialog.shown).toEqual([
 			"Delete branch 'feature' with the 1 commit no other branch or tag contains?",
 		]);
+	});
+
+	it("asks before a checkout leaves a commit on no branch", async () => {
+		const app = await setup({ repo: TWO_COMMITS });
+		git(app.repo.path, ["switch", "--quiet", "--detach"]);
+		commitElsewhere(app);
+		await app.repo.open();
+
+		await app.branches.checkout("main");
+
+		await waitFor("the question", () => app.dialog.shown.length > 0);
+		expect(app.dialog.shown).toEqual([
+			"1 commit here is on no branch or tag, and checking out 'main' leaves it behind. To keep it, create a branch here first.",
+		]);
+		await app.settled();
+		expect(git(app.repo.path, ["log", "-1", "--format=%s"]).trim()).toBe(
+			MADE_ELSEWHERE,
+		);
 	});
 
 	it("puts a deleted branch back with its upstream on Undo, and Redo deletes it again", async () => {

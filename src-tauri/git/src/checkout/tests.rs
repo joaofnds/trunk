@@ -2,6 +2,8 @@ use super::commit;
 use crate::error::Code;
 use crate::git_process::on_path;
 use crate::test_repo::histories::{TwoCommits, two_commits};
+#[cfg(unix)]
+use crate::test_repo::interrupted::stop_rebasing_to_edit;
 use crate::test_repo::{stage, told_of_the_failed_hook, unstage_everything};
 
 #[test]
@@ -46,6 +48,21 @@ fn refuses_a_change_it_would_overwrite() {
     assert_eq!(err.code, Code::DirtyWorkdir);
     assert_eq!(repository.id_of("HEAD"), second);
     repository.assert_file_content("second.txt", "edited");
+}
+
+#[test]
+#[cfg(unix)]
+fn refuses_while_a_rebase_is_stopped() {
+    let TwoCommits {
+        repository, first, ..
+    } = two_commits();
+    stop_rebasing_to_edit(repository.repo_path(), &["HEAD~1"]);
+    let stopped_at = repository.id_of("HEAD");
+
+    let err = commit(&repository.repo(), first, on_path).unwrap_err();
+
+    assert_eq!(err.code, Code::CheckoutError);
+    assert_eq!(repository.id_of("HEAD"), stopped_at);
 }
 
 mod when_another_writer_runs_meanwhile {

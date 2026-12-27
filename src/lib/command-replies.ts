@@ -432,6 +432,7 @@ export interface CommandReplies {
 	readonly cherry_pick_continue: Conclusion;
 	readonly close_repo: void;
 	readonly commit_stat: DiffStat;
+	readonly commits_left_behind: number;
 	readonly commits_only_on_branch: number;
 	readonly compare_stat: DiffStat;
 	readonly create_branch: void;

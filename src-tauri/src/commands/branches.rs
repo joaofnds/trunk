@@ -1,6 +1,7 @@
 mod branch_hold;
 mod checkout_branch;
 mod checkout_remote_branch;
+mod commits_left_behind;
 mod commits_only_on_branch;
 mod create_branch;
 mod delete_branch;
@@ -17,6 +18,7 @@ use super::on_repository;
 pub(crate) use branch_hold::*;
 pub(crate) use checkout_branch::*;
 pub(crate) use checkout_remote_branch::*;
+pub(crate) use commits_left_behind::*;
 pub(crate) use commits_only_on_branch::*;
 pub(crate) use create_branch::*;
 pub(crate) use delete_branch::*;

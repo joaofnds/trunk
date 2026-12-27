@@ -40,5 +40,6 @@ export const EMPTY_REPOSITORY: {
 	diff_unstaged: null,
 	get_status: { unstaged: [], staged: [], conflicted: [] },
 	is_worktree_dirty: false,
+	commits_left_behind: 0,
 	get_operation_state: null,
 };

@@ -82,6 +82,7 @@ command_set! {
     commands::branches::create_branch,
     commands::branches::checkout_remote_branch,
     commands::branches::branch_hold,
+    commands::branches::commits_left_behind,
     commands::branches::commits_only_on_branch,
     commands::branches::delete_branch,
     commands::branches::restore_branch,

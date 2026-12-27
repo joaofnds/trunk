@@ -7,24 +7,11 @@ import { reportErrorToast } from "../error-report.js";
 import { type FormRequest, typedInto } from "../form-request.js";
 import { safeInvoke } from "../invoke.js";
 import type { OpenMessageEditor } from "../message-editor.js";
-import { checkOutDetached, createBranch } from "../refs/checkout.js";
+import { createBranch } from "../refs/checkout.js";
 import { showToast } from "../toast.svelte.js";
 import { TrunkError } from "../trunk-error.js";
 
 type Commit = Pick<GraphCommit, "oid" | "short_oid" | "summary">;
-
-export async function checkOutCommit(
-	path: string,
-	commit: Commit,
-): Promise<void> {
-	const confirmed = await ask(
-		"Checkout this commit in detached HEAD mode? You won't be on any branch. Create a branch afterward to save your work.",
-		{ title: "Checkout Commit", kind: "warning", okLabel: "Checkout" },
-	);
-	if (!confirmed) return;
-
-	await checkOutDetached(path, commit);
-}
 
 export function newBranchForm(path: string, { oid }: Commit): FormRequest {
 	return {

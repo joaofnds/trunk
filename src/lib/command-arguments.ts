@@ -74,6 +74,7 @@ export interface CommandArguments {
 	readonly cherry_pick_continue: { readonly path: RepoPath; readonly message: string | null };
 	readonly close_repo: { readonly path: RepoPath };
 	readonly commit_stat: { readonly path: RepoPath; readonly oid: CommitId };
+	readonly commits_left_behind: { readonly path: RepoPath; readonly to: CommitId | null };
 	readonly commits_only_on_branch: { readonly path: RepoPath; readonly branchName: BranchName };
 	readonly compare_stat: { readonly path: RepoPath; readonly baseOid: CommitId | null; readonly targetOid: CommitId };
 	readonly create_branch: { readonly path: RepoPath; readonly name: string; readonly fromOid: CommitId | null };

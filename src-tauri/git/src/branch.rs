@@ -15,4 +15,4 @@ pub use delete::{DeletedBranch, delete, delete_again, delete_with_worktree};
 pub use deletions::Deletions;
 pub use rename::rename;
 pub use restore::restore;
-pub use unique_commits::commits_only_on;
+pub use unique_commits::{commits_left_behind, commits_only_on};

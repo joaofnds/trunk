@@ -7,9 +7,9 @@ import { safeInvoke } from "../invoke.js";
 import type { OpenMessageEditor } from "../message-editor.js";
 import { type MenuGroup, type MenuOpener, popupMenu } from "../native-menu.js";
 import { integrationEntries } from "../refs/branch-menu.js";
+import { checkOutDetached } from "../refs/checkout.js";
 import { canFastForward } from "../refs/fast-forward.js";
 import {
-	checkOutCommit,
 	cherryPick,
 	copyMessage,
 	fastForwardTo,
@@ -179,7 +179,7 @@ function createGroup(
 	return [
 		{
 			text: "Checkout Commit…",
-			action: () => checkOutCommit(repoPath, commit),
+			action: () => checkOutDetached(repoPath, commit),
 		},
 		{
 			text: "Create Branch…",

@@ -60,6 +60,7 @@ describe(BranchSidebar, () => {
 		first.release();
 		await repliesShown();
 		await sidebar.doubleClick("topic");
+		await repliesShown();
 
 		expect(whileRunning).toBe(0);
 		expect(host.count("checkout_remote_branch")).toBe(1);

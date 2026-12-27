@@ -57,6 +57,7 @@ describe(BranchSidebar, () => {
 			const [row] = sidebar.rows("standalone");
 
 			await fireEvent.dblClick(row);
+			await repliesShown();
 
 			expect(host.sent("checkout_remote_branch")).toEqual([
 				{ path: "/test/repo", remoteRef: SLASHLESS },

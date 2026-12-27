@@ -3,21 +3,22 @@ import { type CouldNot, reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 import { TrunkError } from "../trunk-error.js";
-import type { BranchRef } from "./shown-ref.js";
+import { agreesToDetach, agreesToLeave } from "./leaving-head.js";
+import type { BranchRef, RemoteBranchRef } from "./shown-ref.js";
 
 export const CHECKOUT_CONFLICT_MESSAGE =
 	"Checking this out would overwrite your uncommitted changes. Commit them, or stage and stash them, first.";
 
 /** A conflict is a refusal to overwrite uncommitted changes, which leaves
- *  the repository as it was. */
-type CheckoutOutcome = "checked-out" | "conflict" | "failed";
+ *  the repository as it was, and a declined checkout never started. */
+type CheckoutOutcome = "checked-out" | "conflict" | "declined" | "failed";
 
 export function checkOutRef(
 	path: string,
 	ref: BranchRef,
 ): Promise<CheckoutOutcome> {
 	return ref.refType === "RemoteBranch"
-		? checkOutRemoteBranch(path, { remoteRef: ref.refName })
+		? checkOutRemoteBranch(path, ref)
 		: checkOutLocalBranch(path, ref.shown);
 }
 
@@ -26,6 +27,9 @@ function checkOutLocalBranch(
 	branchName: BranchName,
 ): Promise<CheckoutOutcome> {
 	return reported("Could not check out the branch", async () => {
+		const agreed = await agreesToLeave(path, { shown: branchName, oid: null });
+		if (!agreed) return null;
+
 		await safeInvoke("checkout_branch", { path, branchName });
 
 		return branchName;
@@ -34,11 +38,14 @@ function checkOutLocalBranch(
 
 function checkOutRemoteBranch(
 	path: string,
-	{ remoteRef }: { readonly remoteRef: string },
+	{ refName: remoteRef, shown }: RemoteBranchRef,
 ): Promise<CheckoutOutcome> {
-	return reported("Could not check out the branch", () =>
-		safeInvoke("checkout_remote_branch", { path, remoteRef }),
-	);
+	return reported("Could not check out the branch", async () => {
+		const agreed = await agreesToLeave(path, { shown, oid: null });
+		if (!agreed) return null;
+
+		return safeInvoke("checkout_remote_branch", { path, remoteRef });
+	});
 }
 
 export function checkOutDetached(
@@ -46,6 +53,9 @@ export function checkOutDetached(
 	{ oid, short_oid }: { oid: string; short_oid: string },
 ): Promise<CheckoutOutcome> {
 	return reported("Could not check out the commit", async () => {
+		const agreed = await agreesToDetach(path, { shown: short_oid, oid });
+		if (!agreed) return null;
+
 		await safeInvoke("checkout_commit", { path, oid });
 
 		return short_oid;
@@ -54,21 +64,28 @@ export function checkOutDetached(
 
 export function createBranch(
 	path: string,
-	branch: { readonly name: string; readonly fromOid: string | null },
+	{ name, fromOid }: { readonly name: string; readonly fromOid: string | null },
 ): Promise<CheckoutOutcome> {
 	return reported("Could not create the branch", async () => {
-		await safeInvoke("create_branch", { path, ...branch });
+		if (fromOid !== null) {
+			const agreed = await agreesToLeave(path, { shown: name, oid: fromOid });
+			if (!agreed) return null;
+		}
 
-		return branch.name;
+		await safeInvoke("create_branch", { path, name, fromOid });
+
+		return name;
 	});
 }
 
 async function reported(
 	failure: CouldNot,
-	checkOut: () => Promise<string>,
+	checkOut: () => Promise<string | null>,
 ): Promise<CheckoutOutcome> {
 	try {
 		const name = await checkOut();
+		if (name === null) return "declined";
+
 		showToast(`Checked out ${name}`, "success");
 		return "checked-out";
 	} catch (e) {
