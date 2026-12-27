@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { ROW_HEIGHT } from "../chrome-heights.js";
+import { divideHeight } from "./section-heights.js";
+
+describe(divideHeight, () => {
+	it("gives sections that all fit equal heights", () => {
+		const sections = [
+			{ height: 300, needed: 200 },
+			{ height: 300, needed: 60 },
+		];
+
+		expect(divideHeight(sections, null)).toEqual([300, 300]);
+	});
+
+	it("gives a long list the height a short one has no use for", () => {
+		const sections = [
+			{ height: 300, needed: 900 },
+			{ height: 300, needed: 100 },
+		];
+
+		expect(divideHeight(sections, null)).toEqual([500, 100]);
+	});
+
+	it("takes no more from a short list than a long one lacks", () => {
+		const sections = [
+			{ height: 300, needed: 100 },
+			{ height: 300, needed: 350 },
+		];
+
+		expect(divideHeight(sections, null)).toEqual([250, 350]);
+	});
+
+	it("gives lists that both overflow equal heights", () => {
+		const sections = [
+			{ height: 500, needed: 900 },
+			{ height: 100, needed: 700 },
+		];
+
+		expect(divideHeight(sections, null)).toEqual([300, 300]);
+	});
+
+	it("shares what a short list leaves over between two long ones", () => {
+		const sections = [
+			{ height: 200, needed: 900 },
+			{ height: 200, needed: 900 },
+			{ height: 200, needed: 100 },
+		];
+
+		expect(divideHeight(sections, null)).toEqual([250, 250, 100]);
+	});
+
+	describe("while the pointer is over a list", () => {
+		const grown = [
+			{ height: 500, needed: 900 },
+			{ height: 100, needed: 200 },
+		];
+
+		it("moves an edge that stays below the pointer", () => {
+			expect(divideHeight(grown, { index: 0, depth: 50 })).toEqual([400, 200]);
+		});
+
+		it("leaves the row under the pointer in its list", () => {
+			const lastRow = { index: 0, depth: 500 - 1.5 * ROW_HEIGHT };
+
+			const [above, below] = divideHeight(grown, lastRow);
+
+			expect(above).toBe(500 - 0.5 * ROW_HEIGHT);
+			expect(below).toBe(100 + 0.5 * ROW_HEIGHT);
+		});
+
+		it("never lowers an edge to make room for the pointer's row", () => {
+			expect(divideHeight(grown, { index: 0, depth: 495 })).toEqual([500, 100]);
+		});
+
+		it("keeps the edge above the pointer where it is", () => {
+			expect(divideHeight(grown, { index: 1, depth: 40 })).toEqual([500, 100]);
+		});
+	});
+});

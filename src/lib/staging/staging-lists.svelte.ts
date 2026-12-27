@@ -49,6 +49,17 @@ export class StagingLists {
 		return this.tree.resolved || this.unstaged.files.length > 0;
 	}
 
+	/** The sections whose files show, from the top. */
+	get open(): readonly StagingSection[] {
+		return this.#shown.filter((section) => this[section].open);
+	}
+
+	followsFiles(section: StagingSection): boolean {
+		const above = this.#shown[this.#shown.indexOf(section) - 1];
+
+		return above !== undefined && this[above].open;
+	}
+
 	get total(): number {
 		return (
 			this.conflicted.files.length +
@@ -61,6 +72,15 @@ export class StagingLists {
 		if (!this.query) return unfiltered;
 
 		return `${verb} ${count} ${count === 1 ? "Match" : "Matches"}`;
+	}
+
+	get #shown(): readonly StagingSection[] {
+		const shown: StagingSection[] = [];
+		if (this.showsConflicted) shown.push("conflicted");
+		if (this.showsUnstaged) shown.push("unstaged");
+		shown.push("staged");
+
+		return shown;
 	}
 
 	#list(section: StagingSection): StagingList {

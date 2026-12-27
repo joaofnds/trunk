@@ -124,6 +124,20 @@ describe(StagingPanel, () => {
 		expect(filesListed()).toEqual(["src/main.ts"]);
 	});
 
+	it("rules a section off from the files above it", async () => {
+		await host.open();
+
+		expect(sectionOf("staged")).toHaveClass("shadow-hairline-top");
+	});
+
+	it("draws one rule between a folded section and the next", async () => {
+		await host.open();
+
+		await press(/^Unstaged files/);
+
+		expect(sectionOf("staged")).not.toHaveClass("shadow-hairline-top");
+	});
+
 	it.each(["Stage all changes", "Discard all changes", "Unstage all"])(
 		"keeps both sections open when %s is clicked",
 		async (name) => {

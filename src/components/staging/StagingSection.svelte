@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { ReviewSnapshots } from "../../lib/command-replies.js";
 import { buildTree } from "../../lib/files/build-tree.js";
 import type { FileKey } from "../../lib/files/file-status.js";
@@ -14,6 +15,7 @@ import {
 	fileTalliesForOid,
 	type TallyMap,
 } from "../../lib/review/comment-tallies.js";
+import type { SectionExtent } from "../../lib/staging/section-heights.svelte.js";
 import type { StagingActions } from "../../lib/staging/staging-actions.svelte.js";
 import type { StagingLists } from "../../lib/staging/staging-lists.svelte.js";
 import type { StagingMenus } from "../../lib/staging/staging-menus.js";
@@ -35,7 +37,9 @@ interface Props {
 	/** What the header counts where it is too narrow for its label. */
 	compactNoun: string | null;
 	treeMode: boolean;
-	grows: boolean;
+	/** Its share of the height the open sections divide, or null where it is as
+	 *  tall as its rows. */
+	share: number | null;
 	selected: StagingFile | null;
 	commentTallies: TallyMap;
 	snapshots: ReviewSnapshots;
@@ -51,7 +55,7 @@ const {
 	label,
 	compactNoun,
 	treeMode,
-	grows,
+	share,
 	selected,
 	commentTallies,
 	snapshots,
@@ -59,6 +63,11 @@ const {
 	bulkActions,
 }: Props = $props();
 
+/** So the first files staged show where the user is still working in the list
+ *  above, which holds its edge while the pointer is near it. */
+const FEWEST_ROWS = 2 * ROW_HEIGHT;
+
+let box = $state<HTMLElement>();
 let tree = $state<TreeFileList>();
 
 const list = $derived(lists[section]);
@@ -81,6 +90,16 @@ const foldedExpansion = $derived.by((): DirectoryExpansion => {
 	});
 });
 
+export function extents(): readonly SectionExtent[] {
+	if (!box || !tree) return [];
+
+	const { top, height } = box.getBoundingClientRect();
+	const { given, whole } = tree.heights();
+	const needed = height - given + Math.max(whole, FEWEST_ROWS);
+
+	return [{ section, top, height, needed }];
+}
+
 export function directoryExpansion(): DirectoryExpansion {
 	return tree ? tree.directoryExpansion() : foldedExpansion;
 }
@@ -91,10 +110,13 @@ export function preserveViewportForBulkChange(expanded: boolean) {
 </script>
 
 <div
+	bind:this={box}
 	data-testid="staging-{section}-section"
 	class="flex flex-col overflow-hidden min-h-0"
-	class:flex-1={grows}
+	class:flex-1={share !== null}
+	style:flex-grow={share}
 	class:shrink-0={!list.open}
+	class:shadow-hairline-top={lists.followsFiles(section)}
 >
 	<Row
 		variant="band"

@@ -1,5 +1,6 @@
 <script lang="ts">
 import { tick } from "svelte";
+import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import type { FileStatus } from "../../lib/command-replies.js";
 import type { DirectoryNode } from "../../lib/files/build-tree.js";
 import { FileListCursor } from "../../lib/files/file-list-cursor.svelte.js";
@@ -78,6 +79,14 @@ const cursor = new FileListCursor({
 });
 const shown = $derived(inSight.shown);
 const shownRows = $derived(rows.all.slice(shown.start, shown.end));
+
+/** What the list has, and what its rows would take with nothing to scroll. */
+export function heights() {
+	return {
+		given: list?.getBoundingClientRect().height ?? 0,
+		whole: rows.all.length * ROW_HEIGHT,
+	};
+}
 
 export function directoryExpansion(): DirectoryExpansion {
 	return rows.expansion;

@@ -13,6 +13,7 @@ import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
 import type { TallyMap } from "../../lib/review/comment-tallies.js";
 import type { CommitFormSession } from "../../lib/staging/commit-form-session.svelte.js";
+import { SectionHeights } from "../../lib/staging/section-heights.svelte.js";
 import { StagingActions } from "../../lib/staging/staging-actions.svelte.js";
 import { StagingLists } from "../../lib/staging/staging-lists.svelte.js";
 import { StagingMenus } from "../../lib/staging/staging-menus.js";
@@ -105,7 +106,6 @@ let conflictedSection = $state<StagingSection>();
 let unstagedSection = $state<StagingSection>();
 let stagedSection = $state<StagingSection>();
 
-const { conflicted, unstaged, staged } = lists;
 const compact = $derived(width > 0 && width < NARROW);
 const mounted = $derived(
 	[conflictedSection, unstagedSection, stagedSection].filter(
@@ -115,6 +115,16 @@ const mounted = $derived(
 const expansion = $derived(
 	combinedExpansion(mounted.map((section) => section.directoryExpansion())),
 );
+
+/** One open section is as tall as its rows, so the closed one follows them. */
+const divided = $derived(lists.open.length > 1);
+const heights = new SectionHeights(() =>
+	divided ? mounted.flatMap((section) => section.extents()) : [],
+);
+
+function shareOf(section: Section): number | null {
+	return divided && lists[section].open ? heights.of(section) : null;
+}
 
 export function filteredFiles(section: Section) {
 	return lists[section].matches;
@@ -231,7 +241,10 @@ function setFoldersExpanded(expanded: boolean) {
 			<OperationBanner {operation} {stopped} {resolved} />
 		{/if}
 
-		<div class="flex-1 flex flex-col overflow-hidden min-h-0">
+		<div
+			{@attach heights.hold}
+			class="flex-1 flex flex-col overflow-hidden min-h-0"
+		>
 			{#if lists.showsConflicted}
 				<StagingSection
 					bind:this={conflictedSection}
@@ -239,7 +252,7 @@ function setFoldersExpanded(expanded: boolean) {
 					section="conflicted"
 					label="Conflicted files"
 					compactNoun={compact ? "conflict" : null}
-					grows={conflicted.open && staged.open}
+					share={shareOf("conflicted")}
 					bulkActions={conflictedActions}
 				/>
 			{/if}
@@ -250,7 +263,7 @@ function setFoldersExpanded(expanded: boolean) {
 					section="unstaged"
 					label="Unstaged files"
 					compactNoun={null}
-					grows={unstaged.open && staged.open}
+					share={shareOf("unstaged")}
 					bulkActions={unstagedActions}
 				/>
 			{/if}
@@ -260,10 +273,10 @@ function setFoldersExpanded(expanded: boolean) {
 				section="staged"
 				label={merging || rebasing ? "Resolved files" : "Staged files"}
 				compactNoun={null}
-				grows={staged.open && unstaged.open}
+				share={shareOf("staged")}
 				bulkActions={stagedActions}
 			/>
-			{#if !(unstaged.open && staged.open)}
+			{#if !divided}
 				<div class="flex-1"></div>
 			{/if}
 		</div>
@@ -281,7 +294,7 @@ function setFoldersExpanded(expanded: boolean) {
 			<Splitter variant="bar" fixed data-testid="form-edge" />
 			<CommitForm
 				{repoPath}
-				stagedCount={staged.files.length}
+				stagedCount={lists.staged.files.length}
 				showStagedCount={lists.query !== ""}
 				session={commitFormSession}
 				bind:this={commitForm}
