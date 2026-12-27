@@ -500,6 +500,14 @@ The same test fails a press heard on the whole page, an `onpointerdown`, an
 `<svelte:body>`. A surface that closes on a press outside it takes `dismissible`,
 which also hears Escape and stays quiet in a tab in the background.
 
+The same test fails a box that hides the overflow of text a user can select, a
+`data-prose` or a `data-code-line`, through `overflow-hidden` or a rule in the
+component's `<style>`, on the text itself or on an element around it or inside it.
+A hidden box is still a scroll container, so a selection extended past its edge
+scrolls the text out of view and no scrollbar brings it back. `overflow-clip` cuts
+the same edge and never scrolls. The test reads one component at a time, so it does
+not see a box in one that holds the text of another.
+
 The same test fails a class that fades a disabled control, a
 `disabled:opacity-*` among them, because a control the state does not offer
 greys.

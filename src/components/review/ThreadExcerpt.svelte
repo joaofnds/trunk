@@ -54,7 +54,7 @@ const code: CodeText = () =>
 					<span class="diff-content cursor-text" data-code-line data-row={i}
 						><span
 							data-testid="excerpt-code"
-							class="min-w-0 overflow-hidden text-ellipsis"
+							class="min-w-0 overflow-clip text-ellipsis"
 							>{#if line.spans.length > 0}
 								{#each line.spans as span, j (j)}
 									<span class={span.syntax_class}
@@ -98,7 +98,7 @@ const code: CodeText = () =>
 	display: flex;
 	padding-right: var(--space-3);
 	white-space: pre;
-	overflow: hidden;
+	overflow: clip;
 	color: var(--color-diff-text);
 }
 /* The line's break, drawn as a tab wider than the card. A selection that runs

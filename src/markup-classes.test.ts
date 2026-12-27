@@ -42,6 +42,7 @@ import {
 	borderedBarRules,
 	borderedBars,
 } from "./__tests__/helpers/markup-guards/ruled-bars.js";
+import { scrollingCuts } from "./__tests__/helpers/markup-guards/scrolling-cuts.js";
 import { handDrawnShowMore } from "./__tests__/helpers/markup-guards/show-more.js";
 import {
 	callers,
@@ -398,6 +399,13 @@ describe("markup classes", () => {
 		"%s leaves a field's caret in its text color, which marks the focus without the accent (docs/design-system.md, Principles)",
 		(file) => {
 			expect(caretColors(sourceOf(file))).toEqual([]);
+		},
+	);
+
+	it.each(components)(
+		"%s cuts text a user can select with a clip, which a selection cannot scroll out of view (docs/design-system.md, Guards)",
+		(file) => {
+			expect(scrollingCuts(sourceOf(file))).toEqual([]);
 		},
 	);
 

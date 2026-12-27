@@ -54,7 +54,7 @@ const {
 }: Props = $props();
 
 const BOXES: Record<CommentEditorVariant, string> = {
-	framed: "framed overflow-hidden rounded shadow-field",
+	framed: "framed overflow-clip rounded shadow-field",
 	fill: "min-h-0 flex-1",
 	flush: "",
 	footer: "@container",

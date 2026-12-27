@@ -130,7 +130,7 @@ const bodyClamped = $derived(
 		var(--leading-normal) *
 		var(--text-callout)
 	);
-	overflow: hidden;
+	overflow: clip;
 	mask-image: linear-gradient(to bottom, black calc(100% - 1.6em), transparent);
 }
 </style>
