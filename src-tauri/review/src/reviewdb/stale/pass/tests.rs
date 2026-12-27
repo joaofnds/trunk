@@ -10,7 +10,7 @@ use std::cell::Cell;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::thread;
-use stores::{repo_path, staleness_of, store, thread_anchored_to};
+use stores::{move_threads_to, repo_path, staleness_of, store, thread_anchored_to};
 use tempfile::TempDir;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
@@ -172,6 +172,30 @@ fn repository_observation_does_not_block_an_unrelated_store_write() {
 
     assert_eq!(changed, 1);
     assert!(staleness_of(&store, &id));
+}
+
+#[test]
+fn a_thread_that_moves_while_its_old_snapshot_is_compared_stays_fresh() {
+    let (_dir, store) = store();
+    let id = thread_anchored_to(&store, OLD_SNAPSHOT);
+
+    let changed = over_everything(
+        &store,
+        &repo_path(),
+        &|_, _, _| {
+            move_threads_to(&store, NEW_SNAPSHOT);
+
+            Ok(SnapshotStanding::Superseded)
+        },
+        &no_file,
+    )
+    .unwrap();
+
+    assert_eq!(
+        changed, 0,
+        "the comparison was about a snapshot the thread left"
+    );
+    assert!(!staleness_of(&store, &id));
 }
 
 #[test]

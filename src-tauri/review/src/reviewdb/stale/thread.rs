@@ -4,9 +4,11 @@ use crate::reviewdb::anchor;
 use crate::reviewdb::minted::{Provenance, Snapshots};
 use crate::reviewdb::repo_key;
 use crate::reviewdb::statements::Statements;
+use crate::reviewdb::stored_commit::StoredCommit;
 use crate::target::Target;
 use rusqlite::Connection;
 use std::path::Path;
+use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
 pub(super) struct Marked {
@@ -26,6 +28,7 @@ pub(super) struct Change {
     pub(super) resolved_start_line: Option<u32>,
     pub(super) was_stale: bool,
     pub(super) was_resolved_start_line: Option<u32>,
+    pub(super) was_on: Option<CommitId>,
     pub(super) looked: Looked,
 }
 
@@ -65,13 +68,15 @@ pub(super) fn apply(conn: &Connection, changes: &[Change]) -> Result<usize, Trun
         applied += conn.run(
             "UPDATE threads
                  SET stale = ?2, resolved_start_line = ?3
-                 WHERE id = ?1 AND stale = ?4 AND resolved_start_line IS ?5",
+                 WHERE id = ?1 AND stale = ?4 AND resolved_start_line IS ?5
+                   AND commit_oid IS ?6",
             rusqlite::params![
                 change.id,
                 change.is_stale,
                 change.resolved_start_line,
                 change.was_stale,
                 change.was_resolved_start_line,
+                change.was_on.map(StoredCommit),
             ],
         )?;
     }

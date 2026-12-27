@@ -197,6 +197,7 @@ impl Verdict {
             resolved_start_line: self.line,
             was_stale: thread.was_stale,
             was_resolved_start_line: thread.resolved_start_line,
+            was_on: thread.target.commit(),
             looked: self.looked,
         })
     }

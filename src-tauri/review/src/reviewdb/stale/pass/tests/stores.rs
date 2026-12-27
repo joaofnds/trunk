@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use tempfile::TempDir;
 use trunk_git::commit_id::CommitId;
 
+use crate::reviewdb::follows::{Landed, References, re_anchor};
 use crate::reviewdb::ids::ThreadId;
 use crate::reviewdb::statements::Statements;
 use crate::reviewdb::{Store, open, reviews, threads};
@@ -35,6 +36,26 @@ pub(super) fn thread_anchored_to(store: &Store, commit: char) -> ThreadId {
             )
         })
         .unwrap()
+}
+
+pub(super) fn move_threads_to(store: &Store, commit: char) {
+    store
+        .write(|tx| {
+            let moves: Vec<_> = References::read(tx, &repo_path())?
+                .threads
+                .into_iter()
+                .map(|thread| {
+                    let landed = thread.lines.as_ref().map(|lines| Landed {
+                        span: lines.span,
+                        changed: false,
+                    });
+                    thread.moved_to(CommitId::repeating(commit), landed)
+                })
+                .collect();
+
+            re_anchor(tx, &moves)
+        })
+        .unwrap();
 }
 
 pub(super) fn staleness_of(store: &Store, id: &ThreadId) -> bool {
