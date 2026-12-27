@@ -16,6 +16,8 @@ export type BlameCommit = { readonly summary: string, readonly author_name: stri
  */
 readonly boundary: boolean, };
 
+export type BlameSettingsVersion = string & { readonly [kind]: "BlameSettingsVersion" };
+
 export type BranchHold = { readonly "kind": "not_held" } | { readonly "kind": "offer", readonly name: string, readonly path: string, } | { readonly "kind": "warn", readonly name: string, readonly path: string, readonly reasons: ReadonlyArray<RemovalRisk>, } | { readonly "kind": "refuse", readonly paths: ReadonlyArray<string>, readonly reason: HoldRefusal, };
 
 export type BranchInfo = { readonly name: BranchName, readonly is_head: boolean, readonly upstream: string | null, readonly ahead: number, readonly behind: number, readonly last_commit_timestamp: number, };
@@ -423,6 +425,7 @@ export interface CommandReplies {
 	readonly add_thread: void;
 	readonly amend_commit: void;
 	readonly archive_review: void;
+	readonly blame_settings: BlameSettingsVersion;
 	readonly branch_hold: BranchHold;
 	readonly can_take_sides: boolean;
 	readonly cancel_remote_op: void;

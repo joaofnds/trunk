@@ -181,6 +181,9 @@ export class OpenFiles {
 			get changes() {
 				return working.renderedReads;
 			},
+			get writes() {
+				return working.writes;
+			},
 			get headCommit() {
 				return navigation.headOid;
 			},

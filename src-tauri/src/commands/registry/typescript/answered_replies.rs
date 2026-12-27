@@ -42,6 +42,7 @@ use crate::file_diff::FileDiff;
 use crate::file_labels::Style;
 use crate::file_status::FileStatus;
 use crate::fonts::FontFamily;
+use crate::history::blame::BlameSettingsVersion;
 use crate::history::blame::line_credit::LineCredits;
 use crate::history::file_history::FileHistory;
 use crate::history::file_history::line_history::LineHistory;
@@ -72,6 +73,7 @@ const NOTHING: &str = "()";
 const STORED_JSON: &str = "Option<Value>";
 
 const REPLIES: &[(&str, Add)] = by_signature![
+        BlameSettingsVersion,
         BranchHold,
         BranchName,
         CommitDetail,

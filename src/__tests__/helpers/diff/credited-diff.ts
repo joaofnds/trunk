@@ -1,7 +1,10 @@
 import { render } from "@testing-library/svelte";
 import { type ComponentProps, mount, unmount } from "svelte";
 import { onTestFinished } from "vitest";
-import type { UncommittedChangeKind } from "../../../lib/command-replies.js";
+import type {
+	BlameSettingsVersion,
+	UncommittedChangeKind,
+} from "../../../lib/command-replies.js";
 import { DiffPreferences } from "../../../lib/diff/diff-preferences.svelte.js";
 import { clockContext } from "../clock-context.js";
 import { creditsReply } from "../credits-reply.js";
@@ -21,6 +24,10 @@ export const BLAME = "Show who last changed each line";
 
 export function answerBlame(host: RepositoryReadHost, author: string) {
 	host.answers("line_credits", (args) => creditsReply(args, author));
+}
+
+export function answerBlameSettings(host: RepositoryReadHost, version: string) {
+	host.seedResponse("blame_settings", version as BlameSettingsVersion);
 }
 
 export function answerUncommitted(

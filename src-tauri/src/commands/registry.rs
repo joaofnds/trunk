@@ -70,6 +70,7 @@ command_set! {
     commands::history::get_wip_diff_stats,
     commands::history::search_commits,
     commands::blame::line_credits,
+    commands::blame_settings::blame_settings,
     commands::file_history::file_history,
     commands::file_history::line_history,
     commands::file_history::history_press,

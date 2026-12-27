@@ -86,6 +86,12 @@ names it. It marks each line whose credit passed over an ignored commit, so the 
 can still see that a later commit touched the text. No menu turns the lists on or off.
 Where git cannot read one, the reader can blame without them until the next launch.
 
+An open diff credits its lines again once a list, the mailmap or the configuration that
+names them changes, without the reader asking. Each write to the repository compares what
+decides a blame with what it was, and only a difference reads the blame again, so a build
+or an edit elsewhere leaves the names where they are. A list or a configuration outside
+the repository is noticed at the next write inside it.
+
 Git itself reads the root file only when configured to, so a plain `git blame` in the
 user's terminal can name the commit that reformatted a line where Trunk names the one
 before it. Until 2026-12-22 the root file was offered in the blame options and applied

@@ -4,6 +4,7 @@ import type { FileDiff } from "../command-replies.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { DiffSides } from "../files/diff-sides.js";
 import { BlameColumn } from "../history/blame-column.svelte.js";
+import { BlameSettings } from "../history/blame-settings.svelte.js";
 import { GitLineAuthors, type LineAuthor } from "../history/line-author.js";
 import { LineCredit } from "../history/line-credit.svelte.js";
 import { RememberedLineAuthors } from "../history/remembered-line-authors.js";
@@ -40,6 +41,7 @@ export class DiffAuthors implements ShownAuthors {
 	readonly #showsChanges = $derived.by(() => this.view.showsChanges());
 	readonly #subject = $derived.by(() => this.view.subject());
 	readonly #treeChanges = $derived.by(() => this.view.workingTree()?.changes);
+	readonly #writes = $derived.by(() => this.view.workingTree()?.writes);
 	/** A commit's own diff reads no local version. */
 	readonly #localHead = $derived.by(() =>
 		this.view.kind() === "commit"
@@ -92,7 +94,16 @@ export class DiffAuthors implements ShownAuthors {
 		() => this.view.file() ?? this.credit?.chosenLine?.file,
 	);
 
+	readonly #showsAuthors = $derived.by(
+		() =>
+			this.view.file() !== null &&
+			this.#showsChanges &&
+			(this.view.preferences().lineCredit.value ||
+				this.view.preferences().blameColumn),
+	);
+
 	readonly #unstaged: UnstagedChange;
+	readonly #settings: BlameSettings;
 
 	/** A file shown whole waits for its unstaged change, since it is read again
 	 *  once that is known. */
@@ -116,6 +127,11 @@ export class DiffAuthors implements ShownAuthors {
 		this.#rereadOnNewAuthors();
 		this.#showBlameColumn();
 		this.#readAhead();
+		this.#settings = new BlameSettings({
+			repoPath: () => this.#repo,
+			wanted: () => this.#showsAuthors,
+			readWrites: () => void this.#writes,
+		});
 	}
 
 	get open(): (author: LineAuthor) => void {
@@ -208,6 +224,7 @@ export class DiffAuthors implements ShownAuthors {
 		void this.view.preferences().ignoreWhitespace.value;
 		void this.#localHead;
 		void this.#unstaged.last;
+		void this.#settings.moves;
 	}
 
 	#leaveListsOut(): void {

@@ -1,4 +1,5 @@
 pub(crate) mod blame;
+pub(crate) mod blame_settings;
 pub mod branches;
 pub(crate) mod cherry_pick;
 pub mod commit;

@@ -275,6 +275,8 @@ export class RepositoryReadHost implements HostChannel {
 				return null;
 			case "canonical_repo_path":
 				return args.path;
+			case "blame_settings":
+				return "settings";
 			case "line_credits":
 				return creditsReply(args as SentArguments["line_credits"], null);
 			default:

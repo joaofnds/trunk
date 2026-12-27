@@ -181,6 +181,18 @@ export class FileHistoryDriver {
 		return this.pressForCredit(text, (credit) => trimmedText(credit) || null);
 	}
 
+	async creditedCommitOf(text: string): Promise<string> {
+		return this.pressForCredit(text, () => this.creditedCommit());
+	}
+
+	/** The summary of the commit the credited line is credited to. */
+	creditedCommit(): string | null {
+		const change = shown(`${ROW_CREDIT} ${LAST_CHANGE}`)[0];
+		const commit = change?.getAttribute("aria-label")?.split(". ")[2];
+
+		return commit?.replace(/^\S+ /, "") ?? null;
+	}
+
 	/** One credit serves every line, so it is read only while this line is the
 	 *  credited one, never while it still names the line pressed before. */
 	private async pressForCredit<T>(

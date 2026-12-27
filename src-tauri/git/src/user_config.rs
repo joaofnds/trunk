@@ -5,7 +5,7 @@ use crate::git_process::{UsersGit, output_or, refusal};
 
 /// libgit2 skips `GIT_CONFIG_GLOBAL` and the `includeIf` conditions it does not know, so
 /// these are the entries the user's git reads.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Hash)]
 pub struct UserConfig(Vec<(String, Option<String>)>);
 
 impl UserConfig {

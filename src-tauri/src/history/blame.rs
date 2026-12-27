@@ -25,6 +25,7 @@ mod settings;
 pub(crate) use ranges::ranges;
 pub(crate) use remembered::RememberedBlames;
 pub(crate) use runs::{Blame, BlameCommit, BlameRun, Credit, FileAtCommit};
+pub(crate) use settings::{BlameSettingsVersion, settings_version};
 
 /// Numbered from 1, each range with both ends included.
 pub(crate) struct BlameQuery {

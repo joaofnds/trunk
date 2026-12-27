@@ -23,6 +23,8 @@ export class OpenWorkingFiles {
 	 *  repository has to tell it to. */
 	readonly #rendered: CoalescedTask;
 	#renderedReads = $state(0);
+	readonly #written: CoalescedTask;
+	#writes = $state(0);
 
 	constructor(view: OpenWorkingFilesView) {
 		this.staging = new LiveFileDiff<StagingFile>({
@@ -42,6 +44,13 @@ export class OpenWorkingFiles {
 		this.#rendered = new CoalescedTask(view.scheduler, async () =>
 			this.readRenderedAgain(),
 		);
+		this.#written = new CoalescedTask(view.scheduler, async () => {
+			this.#writes += 1;
+		});
+	}
+
+	get writes(): number {
+		return this.#writes;
 	}
 
 	get renderedReads(): number {
@@ -53,9 +62,12 @@ export class OpenWorkingFiles {
 	}
 
 	readsAfter(paths: readonly string[]): CoalescedTask[] {
-		if (!altersOpenFiles({ changed: paths, open: this.#paths() })) return [];
+		if (!altersOpenFiles({ changed: paths, open: this.#paths() })) {
+			return [this.#written];
+		}
 
 		return [
+			this.#written,
 			this.#rendered,
 			this.staging.readAfterChange(),
 			this.current.readAfterChange(),
@@ -64,6 +76,7 @@ export class OpenWorkingFiles {
 
 	dispose(): void {
 		this.#rendered.dispose();
+		this.#written.dispose();
 		this.staging.dispose();
 		this.current.dispose();
 	}

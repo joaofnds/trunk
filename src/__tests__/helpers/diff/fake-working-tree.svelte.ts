@@ -19,10 +19,15 @@ export class FakeWorkingTree implements DiffWorkingTree {
 	#reading: Promise<void> = Promise.resolve();
 	#showsAnotherFile = false;
 	#changes = $state(0);
+	#writes = $state(0);
 	#headCommit = $state(HEAD);
 
 	get changes(): number {
 		return this.#changes;
+	}
+
+	get writes(): number {
+		return this.#writes;
 	}
 
 	get headCommit(): string {
@@ -39,6 +44,11 @@ export class FakeWorkingTree implements DiffWorkingTree {
 
 	change(): void {
 		this.#changes += 1;
+		this.writeElsewhere();
+	}
+
+	writeElsewhere(): void {
+		this.#writes += 1;
 	}
 
 	commit(): void {

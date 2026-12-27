@@ -1,16 +1,19 @@
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::ErrorKind;
 use std::path::Path;
 
 use git2::{ObjectType, Oid, Repository};
+use serde::Serialize;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::reported_size::read_reported_size;
 use trunk_git::user_config::UserConfig;
+use ts_rs::TS;
 
 use super::ROOT_LIST;
 use crate::user_git::{self, UserGit, refusal};
 
 /// Two equal values of one repository blame a file at a commit alike.
-#[derive(PartialEq, Eq)]
+#[derive(PartialEq, Eq, Hash)]
 pub(super) struct BlameSettings {
     config: UserConfig,
     files: Vec<Content>,
@@ -51,6 +54,21 @@ impl BlameSettings {
             files,
         })
     }
+
+    fn version(&self) -> BlameSettingsVersion {
+        let mut hasher = DefaultHasher::new();
+        self.hash(&mut hasher);
+
+        BlameSettingsVersion(format!("{:016x}", hasher.finish()))
+    }
+}
+
+/// Moves when a file of the repository may be blamed another way than before.
+#[derive(Debug, PartialEq, Eq, Serialize, TS)]
+pub(crate) struct BlameSettingsVersion(String);
+
+pub(crate) fn settings_version(dir: &Path) -> Result<BlameSettingsVersion, TrunkError> {
+    Ok(BlameSettings::read(dir)?.version())
 }
 
 fn content(path: &Path) -> Content {
@@ -81,3 +99,6 @@ fn mailmap_blob(repo: &Repository, config: &UserConfig) -> Option<Oid> {
 
     repo.revparse_single(revision).ok().map(|blob| blob.id())
 }
+
+#[cfg(test)]
+mod tests;

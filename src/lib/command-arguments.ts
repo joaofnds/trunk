@@ -61,6 +61,7 @@ export interface CommandArguments {
 	readonly add_thread: { readonly path: RepoPath; readonly text: string; readonly anchor: Anchor; readonly cachedExcerpt: string; readonly delivery: Delivery; readonly wholeFile: boolean };
 	readonly amend_commit: { readonly path: RepoPath; readonly message: NewMessage | null; readonly expectedHeadOid: CommitId };
 	readonly archive_review: { readonly path: RepoPath; readonly reviewId: ReviewId };
+	readonly blame_settings: { readonly path: RepoPath };
 	readonly branch_hold: { readonly path: RepoPath; readonly branchName: BranchName };
 	readonly can_take_sides: { readonly path: RepoPath; readonly filePath: string };
 	readonly cancel_remote_op: { readonly path: RepoPath };
