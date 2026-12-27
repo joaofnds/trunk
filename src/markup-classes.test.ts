@@ -48,6 +48,7 @@ import {
 	borderedBars,
 } from "./__tests__/helpers/markup-guards/ruled-bars.js";
 import { scrollingCuts } from "./__tests__/helpers/markup-guards/scrolling-cuts.js";
+import { scrollingListFocus } from "./__tests__/helpers/markup-guards/scrolling-list-focus.js";
 import { handDrawnShowMore } from "./__tests__/helpers/markup-guards/show-more.js";
 import {
 	callers,
@@ -411,6 +412,13 @@ describe("markup classes", () => {
 		"%s positions each scroller it makes, so what is placed in it cannot stretch the view around it (docs/design-system.md, Guards)",
 		(file) => {
 			expect(looseScrollers(stylesOf(file))).toEqual([]);
+		},
+	);
+
+	it.each(components)(
+		"%s focuses a list without scrolling it, or the list jumps from under the pointer that pressed a row (docs/design-system.md, Guards)",
+		(file) => {
+			expect(scrollingListFocus(sourceOf(file))).toEqual([]);
 		},
 	);
 

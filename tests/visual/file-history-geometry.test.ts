@@ -3,10 +3,12 @@ import type { RepoSpec } from "../app/harness/host-client.js";
 import {
 	FILE,
 	fileHistory,
+	isOpen,
 	measureGapToDiff,
 	measureRenamed,
 	measureVersionLines,
 	pressVersion,
+	scrollToOldest,
 } from "./file-history-driver.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 
@@ -110,6 +112,29 @@ describe("file history listed in the sidebar's place", () => {
 			pressVersion(history, "Set step 30"),
 		);
 
-		expect(slid).toBe(0);
+		expect(slid.header).toBe(0);
+	});
+
+	test("holds a version still as it is pressed", async (context) => {
+		const slid = await harness.open(context, fileHistory(LONG), (history) =>
+			pressVersion(history, "Set step 30"),
+		);
+
+		expect(slid.version).toBe(0);
+	});
+
+	test("opens a version pressed at the oldest end of the list", async (context) => {
+		const open = await harness.open(
+			context,
+			fileHistory(LONG),
+			async (history) => {
+				await scrollToOldest(history);
+				await pressVersion(history, "Set step 3");
+
+				return isOpen(history, "Set step 3");
+			},
+		);
+
+		expect(open).toBe(true);
 	});
 });

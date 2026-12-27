@@ -204,7 +204,7 @@ let hoveredRow = $state<number | null>(null);
 // A row unmounts once it scrolls out of the rendered window, taking focus and the arrow
 // keys with it.
 function keepFocusOnList() {
-	containerRef?.focus();
+	containerRef?.focus({ preventScroll: true });
 }
 
 export function scrollToOid(
@@ -272,7 +272,7 @@ export function openFind() {
 function handleSearchClose() {
 	searchOpen = false;
 	search.lookFor("");
-	containerRef?.focus();
+	containerRef?.focus({ preventScroll: true });
 }
 
 function handleRowSelect(oid: string, click: RowClick) {
@@ -326,7 +326,7 @@ $effect(() => {
 				(document.activeElement === document.body ||
 					document.activeElement === null)
 			) {
-				containerRef?.focus();
+				containerRef?.focus({ preventScroll: true });
 			}
 		});
 	}

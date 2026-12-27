@@ -25,21 +25,55 @@ export function fileHistory(repo: RepoSpec): Scene<Locator> {
 	};
 }
 
+interface Slid {
+	readonly header: number;
+	readonly version: number;
+}
+
 /** Presses the version of that subject, and says how far the press moved the
- *  list's header. */
+ *  list's header and the version. */
 export async function pressVersion(
 	history: Locator,
 	subject: string,
-): Promise<number> {
+): Promise<Slid> {
 	const close = history.getByRole("button", { name: "Close file history" });
-	const top = () =>
-		close.evaluate((button) => button.getBoundingClientRect().top);
-	const before = await top();
-	await history.getByRole("option").filter({ hasText: subject }).click();
-	await painted(history.page());
-	const after = await top();
+	const version = versionOf(history, subject);
+	const header = await topOf(close);
+	const row = await topOf(version);
 
-	return after - before;
+	await version.click();
+	await painted(history.page());
+	const headerAfter = await topOf(close);
+	const rowAfter = await topOf(version);
+
+	return { header: headerAfter - header, version: rowAfter - row };
+}
+
+export async function isOpen(
+	history: Locator,
+	subject: string,
+): Promise<boolean> {
+	const selected = await versionOf(history, subject).getAttribute(
+		"aria-selected",
+	);
+
+	return selected === "true";
+}
+
+export async function scrollToOldest(history: Locator): Promise<void> {
+	await history
+		.getByText("Beginning of file history", { exact: true })
+		.scrollIntoViewIfNeeded();
+}
+
+function versionOf(history: Locator, subject: string): Locator {
+	return history
+		.getByRole("option")
+		.filter({ has: history.page().getByText(subject, { exact: true }) });
+}
+
+function topOf(found: Locator): Promise<number> {
+	return found.evaluate((element) => element.getBoundingClientRect().top);
 }
 
 export function measureRenamed(history: Element) {

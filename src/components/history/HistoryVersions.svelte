@@ -26,9 +26,7 @@ const passedLocal = $derived(
 
 /** Hands the keys to the versions once they are listed, which a press does
  *  only after it answers. */
-$effect(() => {
-	list?.focus();
-});
+$effect(takeFocus);
 
 $effect(() => {
 	if (visit.chosen < 0 && !visit.onUncommitted) return;
@@ -37,6 +35,10 @@ $effect(() => {
 		?.querySelector('[aria-selected="true"]')
 		?.scrollIntoView({ block: "nearest" });
 });
+
+function takeFocus() {
+	list?.focus({ preventScroll: true });
+}
 </script>
 
 <div class={SECTION}>
@@ -57,7 +59,7 @@ $effect(() => {
 				role="option"
 				tabindex={-1}
 				selected={visit.onUncommitted}
-				onfocus={() => list?.focus()}
+				onfocus={takeFocus}
 				onclick={() => visit.showUncommitted()}
 				><span class={SUBJECT}>{uncommittedRow}</span></Row
 			>
@@ -66,7 +68,7 @@ $effect(() => {
 			<HistoryVersion
 				{change}
 				selected={at === visit.chosen}
-				onfocus={() => list?.focus()}
+				onfocus={takeFocus}
 				onshow={() => void visit.show(change)}
 				onshowcommit={() => onshowcommit(change.commit)}
 			/>

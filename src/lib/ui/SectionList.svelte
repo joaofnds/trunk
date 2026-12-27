@@ -50,7 +50,7 @@ function stepped(event: KeyboardEvent) {
 			role="option"
 			tabindex={-1}
 			selected={section.id === selected.id}
-			onfocus={() => list?.focus()}
+			onfocus={() => list?.focus({ preventScroll: true })}
 			onclick={() => onselect(section)}
 			><span class={ENTRY}
 				><Icon size={14} class="shrink-0" />
