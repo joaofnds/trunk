@@ -10,13 +10,13 @@ by hand can differ from the tag, and then those addresses lead nowhere.
 
 1. Refuses if the working tree is dirty (`git status --porcelain`), so a tag is always
    cut from exactly what it claims to ship.
-2. Refuses if `<version>` is not above both the version in `src-tauri/tauri.conf.json` and
-   every release tag. The three numbers are compared one by one, so `0.10.0` is above `0.9.0`.
-3. Runs `just release-checks`: the advisory scan, and the two drive checks, which start the
+2. Runs `just release-checks`: the advisory scan, and the two drive checks, which start the
    app and use its real menus, dialogs and windows
    ([build environment](build-environment.md)). They run here because `just check` and CI
    leave out what needs a Mac's screen, and before the bump so a failure costs no version.
    They take about two minutes, and need macOS and `cargo install cargo-audit`.
+3. Refuses if `<version>` is not above both the version in `src-tauri/tauri.conf.json` and
+   every release tag. The three numbers are compared one by one, so `0.10.0` is above `0.9.0`.
 4. Writes `<version>` into four files in lockstep: `package.json`,
    `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` (the workspace member's own pinned
    entry — cargo silently rewrites this back to the on-disk `Cargo.toml` version on the
@@ -39,10 +39,14 @@ reaches `git commit` or `git tag`.
 
 ## Recovering from a failed run
 
-If the recipe dies after committing but before tagging (or a tag push fails and gets
-retried), a re-run refuses rather than committing a second bump on top of the first: it
-recognizes a HEAD commit whose subject is `chore(release): bump version to <version>` with
-no matching `v<version>` tag, and tells you to tag it by hand or reset past it.
+If the recipe dies after committing but before tagging, a re-run refuses rather than
+committing a second bump on top of the first: it recognizes a HEAD commit whose subject is
+`chore(release): bump version to <version>` with no matching `v<version>` tag, and tells you
+to tag it by hand or reset past it.
+
+If pushing the tag fails, push it again and never re-run the recipe. The tag is already on
+your machine, so a re-run takes the bump for a finished release and commits the next version
+on top of it.
 
 The release workflow's build jobs retry `tauri build` once on their own, after deleting
 `src-tauri/target`, and annotate the run with a warning when they do. The clean comes first

@@ -134,15 +134,16 @@ Any check that fails → **HALT**.
   collision discovered there leaves a bump commit with no tag on it, which takes
   hand recovery.
 - **Run the bump.** `mise exec -- just release-bump <level>`. It computes the same
-  version again, writes it into `package.json`, `src-tauri/Cargo.toml`,
-  `src-tauri/Cargo.lock` and `src-tauri/tauri.conf.json`, commits them, and creates
+  version again, then runs `just release-checks`, the advisory scan and the two checks
+  that start the app, so give the command ten minutes. Only once they pass does it
+  write the version into `package.json`, `src-tauri/Cargo.toml`,
+  `src-tauri/Cargo.lock` and `src-tauri/tauri.conf.json`, commit them, and create
   the matching `v` tag locally. The version arithmetic lives in `scripts/release.ts`
   under unit test, so never compute the version here and never pass one to
   `just release` by hand. It refuses a dirty tree, an unrecognized level, a HEAD
   that is already an untagged bump commit, and a version that is not an increment
-  over the newest release tag (over the manifest version where the repository has
-  no release tags). HALT on a non-zero exit and report its message rather than
-  picking a version yourself.
+  over both the newest release tag and the version in the manifests. HALT on a
+  non-zero exit and report its message rather than picking a version yourself.
 - **Read back the tag it cut.** `TAG=$(git tag --points-at HEAD --list 'v*')`, which
   lists only release-shaped tags on the bump commit and so cannot pick up an
   unrelated tag the way `git describe --exact-match` does. HALT unless it is exactly
@@ -160,12 +161,11 @@ Any check that fails → **HALT**.
     tagged commit is reachable on `main` and the release is never cut from a commit
     that exists only locally.
   - This push starts a CI run on the bump commit. Push the tag without waiting for
-    it, since the release publishes only once that run passes. Push nothing else to
-    `main` until the run ends, because a later push cancels it.
+    it, since the release publishes only once that run passes.
   - If the tag push below fails, stop and report both the pushed commit and the
     missing tag. `main` now carries a bump commit with no release. Recovering means
-    tagging that commit by hand and pushing the tag, never running this skill again,
-    which would compute a further version and stack a second bump on top.
+    pushing the tag the recipe already made, never running this skill again, which
+    would compute a further version and stack a second bump on top.
   - `git push origin "$TAG"`, which triggers `release.yml`.
 - **Watch the release build to completion.** With `--quick`, report the pushed tag
   and stop instead. Otherwise find the release run for the tagged commit, filtering

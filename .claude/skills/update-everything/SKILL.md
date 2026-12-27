@@ -73,7 +73,7 @@ Scope: `.github/workflows/*.yml` and the composite actions in `.github/actions/`
      if the object type is `tag` (annotated), dereference it via
      `gh api repos/<owner>/<repo>/git/tags/<sha>` to reach the commit SHA.
   3. Replace the SHA and update the `# vX.Y.Z` comment in **every** workflow
-     that uses the action — keep them consistent.
+     and composite action that uses it, so they all run the same version.
 - Special cases:
   - `dtolnay/rust-toolchain@<sha> # stable` — pin to the latest commit on
     `master`, keep the `# stable` comment.
@@ -83,7 +83,8 @@ Scope: `.github/workflows/*.yml` and the composite actions in `.github/actions/`
 Scope: `src-tauri/` (Cargo.toml, Cargo.lock, and any `src`/`tests`/`benches`
 code fallout).
 
-- For each `[dependencies]`/`[dev-dependencies]` entry, find the latest
+- For each entry of every dependency table in every manifest, the build,
+  `[target.…]` and `[workspace.dependencies]` tables included, find the latest
   version (prefer `cargo upgrade --incompatible` if cargo-edit is available;
   otherwise `curl -s https://crates.io/api/v1/crates/<name>` and edit
   manually). Then `cargo update`.
@@ -94,18 +95,22 @@ code fallout).
   - Never touch `tauri.conf.json`'s `version`.
   - If a Tauri **major** is applied, check its changelog for a raised macOS
     minimum and add it to `flagged:` — user-facing, never auto-bump.
-- Verify with **unfiltered** runs — a filtered `cargo test --lib <module>`
-  passes green while the independent `src-tauri/tests/` binary fails to
-  compile: `cargo clippy --all-targets -- -D warnings`, `cargo test`, and
-  compile-check benches (`cargo bench --no-run`).
+- Verify with `cargo clippy --workspace --all-targets -- -D warnings`,
+  `cargo test --workspace`, and compile-check benches (`cargo bench --no-run`).
+  Without `--workspace` they cover the `trunk` crate alone. Leave out any test
+  filter, because `cargo test --lib <module>` passes while the independent
+  `src-tauri/tests/` binary fails to compile.
 
 ### Agent: frontend
 
-Scope: root `package.json`, `bun.lock`, and code fallout under `src/`.
+Scope: root `package.json`, `bun.lock`, `patches/`, and code fallout under
+`src/`, `tests/` and `scripts/`.
 
 - `bun outdated` for the picture; apply updates by editing `package.json`
-  (majors included — vite, typescript, vitest, testing-library, tailwind…)
+  (majors included: vite, vitest, testing-library, tailwind…)
   then `bun install`.
+- Keep the `typescript` package at 6, which svelte-check needs, and update
+  TypeScript 7 through its `@typescript/native` alias.
 - Verify: `bun run check` (svelte-check), `bunx vitest run`,
   `bunx biome check .`.
 
@@ -145,7 +150,7 @@ locks, so an old one leaves out their security fixes.
      must not appear in the diff; if it does, an agent violated its
      constraint — revert that file before committing.
    - `chore(deps): update frontend dependencies` — `package.json`,
-     `bun.lock`, `src/`
+     `bun.lock`, `patches/`, `src/`, `tests/`, `scripts/`
    - `chore(deps): update nix flake` — `nix/flake.lock`
    Skip ecosystems with no changes. Commit directly to `main` — never create
    a branch.

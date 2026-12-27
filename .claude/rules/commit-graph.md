@@ -268,7 +268,8 @@ then mirror the same edit into the changelog.
   `stash_branches_right_when_only_staged` before the dirtiness migration, and only the first
   after it — still caught, with the redundancy gone);
   `snapshot_on_bare_repo_does_not_error`, the two `unreadable_stash_*`, and
-  `tagged_stash_is_not_duplicated`; plus, measured 2026-12-23, the only two tests
+  `tagged_stash_is_not_duplicated`; plus `capture_observes_worktree_after_refs`, whose subject is
+  the order in which `capture` reads the repository; plus, measured 2026-12-23, the only two tests
   outside `walk.rs`, of those `scripts/graph-tests.sh` runs, that fail when `TimeHeap::below` in
   `graph/walk_order.rs` orders the walk oldest first — `two_backdated_stashes_on_one_parent` and
   `dirtiness_relayouts_unrelated_branches`. A

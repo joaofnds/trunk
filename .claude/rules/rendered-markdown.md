@@ -139,7 +139,7 @@ so an ID-keyed test goes red on an unrelated generator edit.
 `just front` runs the frontend. `just check` runs everything and is the gate
 before every commit and push.
 
-The frontend tests hand-build `DiffRow` literals and never see real backend
+The frontend tests hand-build `MarkdownRow` values and never see real backend
 output. The app scenarios reach the real Svelte tree through the real pipeline,
 and a behaviour that matters to a reader belongs there rather than only in a
 component test. They live one workflow per file: `tests/app/markdown-diff.test.ts`

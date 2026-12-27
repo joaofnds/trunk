@@ -75,8 +75,11 @@ Svelte or CSS file open, so a change there is a change here.
   while folded and down while open, because a typed symbol such as ▶ or ✓ draws
   in another weight and size. Size a glyph 12 inside text, a chip, a tag or a
   pill, 14 on a control or a row, and 16 standing alone, with lucide's own
-  stroke. A fold's chevron stays 12 on a row. `src/markup-classes.test.ts` fails
-  a typed symbol, another numeric size and any `strokeWidth`.
+  stroke. A fold's chevron stays 12 on a row. Name no size on a glyph
+  inside a `Button`, a `RowAction`, a `GutterGrip`, a `Chip`, a `StatusPill` or a
+  `Banner`, since each draws the glyph it holds at the size for its kind.
+  `src/markup-classes.test.ts` fails a typed symbol, another numeric size and any
+  `strokeWidth`.
 - Give a status mark one shape and size in every resting tone, change only its
   hue, and name the state in words beside it. Only work under way changes shape
   and moves, as a spinning `LoaderCircle`, because a pulse pulls the eye to a
