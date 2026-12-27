@@ -1,6 +1,6 @@
 [package]
 name = "trunk"
-version = "0.88.0"
+version = "0.88.1"
 description = "Desktop Git GUI"
 authors = ["joaofnds"]
 edition = "2024"
