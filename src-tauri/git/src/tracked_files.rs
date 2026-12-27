@@ -1,14 +1,5 @@
-//! Enumerating the files a repository tracks, marking the ones a pending change
-//! touches.
-//!
-//! This is the file finder's source list. It reads the index rather than walking
-//! the working tree, which is what keeps untracked and ignored files out: a file
-//! git does not track has no index entry, so it cannot appear here and cannot be
-//! opened through the finder.
-//!
-//! "Changed" is [`status::DIRTY_BITS`], the same definition the dirty counters
-//! and the graph walk use, so the finder's marking cannot drift from what the
-//! rest of the app calls a change.
+//! Reads the index and never the working tree, which is what keeps untracked and ignored
+//! files out of the file finder.
 
 use crate::error::TrunkError;
 use crate::status::{DIRTY_BITS, Entries, dirty_status_options};

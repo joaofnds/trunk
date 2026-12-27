@@ -79,16 +79,13 @@ impl Repo {
         self.checkout_head();
     }
 
-    /// `git merge [--no-ff -m <msg>] <branch>` for a merge that conflicts and stops:
-    /// `MERGE_HEAD`, an index with unmerged stages, and markers reading `<<<<<<< HEAD` and
-    /// `>>>>>>> <branch>` as git writes them. libgit2's `MERGE_MSG` text and `MERGE_MODE`
-    /// differ from git's, so both are overwritten with git's bytes. `AUTO_MERGE` is git-only
-    /// bookkeeping Trunk never reads and is not written. A merge that does not conflict is an
-    /// error: the fixture asked for a stopped one.
+    /// `git merge [--no-ff -m <msg>] <branch>` for a merge that conflicts and stops. A
+    /// merge that does not conflict is an error.
     ///
-    /// Without a message the subject is git's `Merge branch '<branch>'`, which git only
-    /// writes that way for a local branch merged into main or master; any other shape
-    /// panics rather than guess git's wording.
+    /// libgit2's `MERGE_MSG` text and `MERGE_MODE` differ from git's, so both are
+    /// overwritten with git's bytes. Without a message the subject is git's `Merge branch
+    /// '<branch>'`, which git writes that way only for a local branch merged into main or
+    /// master, and any other shape panics.
     ///
     /// # Errors
     ///

@@ -10,17 +10,11 @@ use crate::graph_layout::RefLabel;
 use crate::oid_map::{OidMap, OidSet};
 use crate::placement::PlacementInput;
 
-/// Which refs the user has hidden from the graph, as the frontend states it. Empty means
-/// everything is visible, which is what a repository with no stored preference gets.
+/// A ref is hidden if and only if one of these sets names it. Holding a group's state
+/// beside them let a row be hidden by a rule its own eye did not show (João, 2026-09-02).
 ///
-/// Every hidden thing is named here individually. The sidebar's section and remote toggles
-/// are bulk actions over the rows they cover, not rules of their own, so a ref is hidden if
-/// and only if it appears in one of these sets. Holding the group state separately let a row
-/// be hidden by a rule its own eye did not show, which is the defect this shape removes
-/// (João, 2026-09-02).
-///
-/// HEAD's own branch is never hidden: column 0, the WIP row and the head-lane extension all
-/// assume `head_tip` is in the walk.
+/// HEAD's own branch is never hidden: column 0, the WIP row and the head-lane extension
+/// all assume `head_tip` is in the walk.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(default, rename_all = "camelCase")]
 pub struct RefVisibility {
@@ -44,23 +38,14 @@ impl RefVisibility {
     }
 }
 
-/// The pure stage between capture and placement: drop the hidden labels, then drop every
-/// commit only they reached.
+/// `tracked_upstream` is deliberately **not** a root.
 ///
-/// The roots are the commits the surviving labels point at, plus the visible stashes and
-/// `head_tip`, which is in the walk whatever the refs say. Hiding HEAD's branch is refused
-/// at the label, and column 0, the WIP row and the head-lane extension all assume its tip.
+/// It is usually named by a remote ref, and hiding that ref has to drop the commits only
+/// it reached. The upstream chain stays in `parents`, so `head_lane_extension` can still
+/// walk it.
 ///
-/// `tracked_upstream` is deliberately **not** a root. It is usually named by a remote ref,
-/// and hiding that ref has to drop the commits only it reached, which is the whole feature.
-/// The upstream chain stays in `parents` regardless, so `head_lane_extension` can still walk
-/// it: a parent list is a lookup, not a row.
-///
-/// Reachability is a pass over `PlacementInput::parents`, which carries a full parent list
-/// for every walk member, so no repository is read here.
-///
-/// The surviving OIDs keep the capture's order. A subsequence of a topological order is
-/// still topological over an ancestor-closed subset, so placement sees the walk it expects.
+/// The surviving OIDs keep the capture's order, which is still topological because the
+/// subset is closed over ancestors.
 #[must_use]
 pub(crate) fn apply_visibility(source: &GraphSource, visibility: &RefVisibility) -> GraphSource {
     if visibility.is_empty() {

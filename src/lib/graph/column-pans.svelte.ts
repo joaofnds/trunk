@@ -114,12 +114,9 @@ export class ColumnPans {
 	}
 
 	/**
-	 * A sideways gesture over a column that pans moves its content until that
-	 * reaches its end in the gesture's direction, and from there, or anywhere
-	 * else, it scrolls the table. While the table can scroll sideways the pan
-	 * cancels the gesture, or the table would move under it too; a table that fits
-	 * leaves the gesture to the engine. A wheel event that is not sideways is the
-	 * engine's whole, since WebKit holds its own scrollers to the swipe's main axis.
+	 * Cancels the gesture while the table can scroll sideways, or the table would move
+	 * under the pan too. A wheel event that is not sideways is the engine's whole, since
+	 * WebKit holds its own scrollers to the swipe's main axis.
 	 */
 	pan(event: WheelEvent & { currentTarget: HTMLElement }) {
 		if (!isSideways(event)) return;

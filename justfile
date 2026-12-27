@@ -17,14 +17,10 @@ windows := "x86_64-pc-windows-msvc"
 # Cargo's output root, honouring CARGO_TARGET_DIR the way cargo itself does.
 target := env("CARGO_TARGET_DIR", justfile_directory() / "src-tauri/target")
 
-# The tests that start a watch and wait on its file events: the Rust ones as a
-# nextest filter, and the application harness files whose other machine runs a real
-# watch, since the harness fakes the app's own. `just check` leaves them to
-# `just file-events` and CI. On macOS the build and the rest of the suite write
-# enough files that fseventsd falls behind, and a watch started during that backlog,
-# or up to two minutes after it, can receive nothing for longer than a test waits. A
-# stream already running keeps getting events, so it is the watches a test starts
-# that go silent. A test that starts a watch belongs in one of these.
+# On macOS the build and the rest of the suite write enough files that fseventsd falls
+# behind, and a watch started during that backlog, or up to two minutes after it, can
+# receive nothing for longer than a test waits. So `just check` leaves these tests to `just
+# file-events` and CI, and a test that starts a watch belongs in one of these filters.
 file_event_tests := "(binary(suite) & test(/^(watcher|serve|background_fetch)::/)) | (package(trunk-tui) & test(/^watch::/))"
 file_event_app_tests := "tests/app/remote-changes.test.ts"
 

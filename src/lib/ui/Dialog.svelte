@@ -151,22 +151,13 @@ $effect(() => {
 </script>
 
 <!--
-	The dialog is open for as long as it is mounted: a caller shows it with an
-	{#if} and takes it down from the cancel or submit it reports.
+	Open for as long as it is mounted. A click on the backdrop closes nothing, except around
+	a palette, where it reaches the caller as a cancel. The fixed, inset, auto-margin box
+	restates the centering the preflight margin reset removes.
 
-	A modal is centred over the app and makes everything behind it inert. Escape
-	reaches the caller as the element's own cancel event; a click on the backdrop
-	closes nothing, except around a palette, where it reaches the caller as a
-	cancel too. The fixed, inset, auto-margin box re-states the UA's modal
-	centering, which the preflight margin reset removes.
-
-	A window is a modal of one size whatever it shows, with a title bar that
-	closes it and an optional sidebar; it takes the focus itself on opening, so
-	no control in it opens with a focus ring.
-
-	An anchored dialog is not modal: it takes the width of the box its caller
-	places, and what is around it stays live. Escape raises no cancel on a
-	dialog that is not modal, so the caller closes it from its own Escape.
+	A window takes the focus itself on opening, so no control in it opens with a focus ring.
+	An anchored dialog is not modal and raises no cancel on Escape, so its caller closes it
+	from its own.
 -->
 <dialog
 	bind:this={el}

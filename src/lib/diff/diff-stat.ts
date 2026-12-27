@@ -1,15 +1,5 @@
-// Log-scaled fractions of the Diff-column bar track for a commit's insertions
-// and deletions. A fixed CAP keeps a given commit's bar width stable regardless
-// of what else is on screen. The bar's length conveys magnitude, and the hover
-// tooltip gives exact counts.
-//
-//   total = insertions + deletions
-//   scale = min(1, log1p(total) / log1p(cap))   // 0..1 of the full track
-//   addFrac = scale * insertions / total
-//   delFrac = scale * deletions / total
-//
-// The min-sliver guarantee (a nonzero side always renders visibly) lives in the
-// component as CSS min-width, not here, since these are pure ratios.
+// A fixed cap keeps a commit's bar the same width whatever else is on screen. The smallest
+// width a nonzero side draws at is CSS in the component, since these are pure ratios.
 const FULL_BAR_LINES = 1000;
 
 export function diffBarFractions({

@@ -1,10 +1,5 @@
-//! The `trunk` CLI: the clap definition, process-level concerns (the Windows
-//! console attach, printing, exit codes) and dispatch into the review verbs.
-//!
-//! It runs before any Tauri machinery (the builder, the single-instance
-//! socket, every plugin), so a CLI invocation never activates the GUI, and a
-//! running app never sees it. `Launch::of` (`crate::launch`) is what
-//! routes argv here in the first place.
+//! Runs before any Tauri machinery, so a CLI invocation never activates the GUI and a
+//! running app never sees it.
 
 pub(crate) mod lookup;
 pub mod review;
@@ -39,12 +34,11 @@ enum Command {
 /// Usage mistakes exit 2, store and repo failures exit 1, help and version exit 0.
 #[must_use]
 pub(crate) fn run(args: &[String], environment: &Environment) -> i32 {
-    // The release binary is `windows_subsystem = "windows"` (main.rs): no
-    // console is allocated, so `trunk.exe review list` typed into cmd.exe
-    // would print nothing and exit, while a piped invocation still worked.
-    // Attaching to the parent's console (when there is one) is what makes
-    // the interactive case behave. Interactive Windows use is unverified on
-    // the development host, where only the CI Windows job compiles this.
+    // The release binary is `windows_subsystem = "windows"` and gets no console, so
+    // `trunk.exe review list` typed into cmd.exe would print nothing without the
+    // parent's.
+    //
+    // Interactive use on Windows is unverified.
     #[cfg(windows)]
     unsafe {
         use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};

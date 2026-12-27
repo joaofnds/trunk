@@ -48,19 +48,15 @@ impl Connection {
         }
     }
 
-    /// Reach the Trunk on `machine` as `settings` says, read past the server's first
-    /// message, and from then on write a beat as often as that message says and hand
-    /// `reported` each thing the server reports unasked. The stream is let go of once
-    /// its output is no longer read, whether it ended or said what cannot be
-    /// followed, which closes the connection and so ends the session there.
-    /// `when_ended` is called after that, once.
+    /// `when_ended` is called once, after the stream is let go of.
     ///
-    /// The first message is waited for only until `deadline` gives the try up. The
-    /// stream is then let go of like one whose output ended first, so a machine that
-    /// never answers is left holding no connection. The try begins for `deadline`
-    /// before the stream is reached for, so whatever sees the try under way can have
-    /// it given up. `out_of_grace` is what `deadline` calls before that, once the try
-    /// has gone on for longer than goes unsaid.
+    /// The first message is waited for only until `deadline` gives the try up, and the
+    /// stream is then let go of too, so a machine that never answers is left holding no
+    /// connection.
+    ///
+    /// The try begins for `deadline` before the stream is reached for, so whatever sees
+    /// the try under way can have it given up. `out_of_grace` is called once the try has
+    /// gone on for longer than goes unsaid.
     pub(super) fn start(
         settings: &Settings,
         machine: &str,

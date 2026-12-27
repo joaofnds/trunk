@@ -40,14 +40,9 @@ function focusProse(event: PointerEvent) {
 	}
 }
 
-// A long body used to push the file list past the bottom of the panel, since
-// the body, the notes and the file list share one scroller. The body is clamped
-// to a fixed number of lines and the reader opens it when they want it.
-//
-// Expansion belongs to the reading rather than to the commit. Reading the OID
-// below resets the expansion with it, so moving away clamps again, and so does
-// coming back to a commit expanded earlier. Remembering it per commit instead
-// put the file list back below the fold on a second visit.
+// The body, the notes and the file list share one scroller, so a long body opened here
+// pushes the files out of sight. Reading the OID clamps it again on every move to a commit,
+// one expanded earlier included.
 let bodyExpanded = $derived.by(() => {
 	void oid;
 	return false;
@@ -101,12 +96,10 @@ const bodyClamped = $derived(
 		{@render passage(summary, "summary")}
 	</div>
 	{#if body}
-		<!-- Bodies arrive hard-wrapped at the author's terminal width, and some
-		     carry indented code or lists, so the newlines and the leading spaces are
-		     both content: `pre-wrap` rather than `pre-line`. The cost is that a line
-		     longer than this pane wraps a second time and leaves a short remainder
-		     under it. Narrowing the type and opening the leading keeps that remainder
-		     rare at the widths this panel is actually used at. -->
+		<!--
+			`pre-wrap` rather than `pre-line`: bodies arrive hard-wrapped, and some carry
+			indented code or lists, so the leading spaces are content too.
+		-->
 		<div
 			class="commit-body mt-2 font-prose text-callout leading-normal wrap-break-word whitespace-pre-wrap text-text-muted"
 			class:clamped={bodyClamped}

@@ -21,13 +21,10 @@ impl StoreEvents {
         *self.last_revision.lock().unwrap()
     }
 
-    /// Block until every ring delivered so far has been processed. `false` means the
-    /// feed has ended and no further events can arrive.
+    /// `false` means the feed has ended.
     ///
-    /// The listener takes connections in order, so once it has processed this one it
-    /// has processed every ring before it. The connection carries a mark because a
-    /// plain ring would make the listener check the revision, and a test would then
-    /// see an event even with ringing disabled.
+    /// The connection carries a mark because a plain ring would make the listener check
+    /// the revision, and a test would then see an event even with ringing disabled.
     #[must_use]
     pub fn sync(&self) -> bool {
         // Every sync acknowledges, so an ack from an earlier one may be waiting.

@@ -1,13 +1,7 @@
 /**
- * One reading of a keydown for every shortcut handler in the app.
- *
- * A chord is the held modifiers, in a fixed order, then the key: "j",
- * "Meta+j", "Meta+Shift+w", "Ctrl+Tab". Because the modifiers are part of the
- * chord, a handler bound to "j" cannot fire on Cmd+J, and a handler bound to
- * "Meta+j" cannot fire on a bare J. Single-character keys are lowercased so
- * Shift is carried by the modifier list rather than by the letter's case.
- * Symbols stay as the layout reports them, so Cmd+Shift+= arrives as
- * "Meta+Shift++" on a US layout.
+ * The held modifiers in a fixed order, then the key: "j", "Meta+j", "Meta+Shift+w",
+ * "Ctrl+Tab". Single-character keys are lowercased, and symbols stay as the layout reports
+ * them, so Cmd+Shift+= arrives as "Meta+Shift++" on a US layout.
  */
 export function keyChord(e: KeyboardEvent): string {
 	const held: string[] = [];

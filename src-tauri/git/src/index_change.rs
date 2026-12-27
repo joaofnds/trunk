@@ -6,13 +6,11 @@ use crate::write_gate;
 
 const TRIES: usize = 3;
 
-/// Runs `change` on the index as it is on disk now, and writes what it made. A change
-/// refused, or not written, leaves the repository's copy of the index as the file on disk
-/// is.
-///
 /// What another git stages while `change` runs is kept, by running `change` again on the
-/// index that git wrote. `index.lock` is not held meanwhile, since closing the app would
-/// leave the lock behind and stop every git in the repository.
+/// index that git wrote.
+///
+/// `index.lock` is not held meanwhile, since closing the app would leave the lock behind
+/// and stop every git in the repository.
 ///
 /// # Errors
 ///

@@ -233,16 +233,9 @@ describe("ref visibility", () => {
 		expect(app.branches.isHidden("topic")).toBe(true);
 	});
 
-	// BranchSidebar's stored-visibility read and CommitGraph's first page
-	// load are independent sibling mount effects with no ordering between them.
-	// open_repo always builds its first graph against an empty backend visibility
-	// (nothing is stored there for a path the backend has not seen before), so a
-	// repository opened with a non-empty stored hidden set can paint that first,
-	// unfiltered graph before BranchSidebar's async prefs read comes back and
-	// pushes the real set. Unlike every other case in this file, this test must
-	// catch that frame itself rather than only the state the app eventually
-	// settles into -- holding the prefs read open is what makes the frame
-	// observable at all.
+	// The sidebar's read of the stored visibility and the graph's first page load have no
+	// order between them. Holding the read open is what makes an unfiltered first frame
+	// observable.
 	it("never paints the hidden branch's commits or pill while its stored visibility is still loading", async () => {
 		const app = await setup({ repo: DIVERGED });
 		await app.seedPref("ref_visibility", {
@@ -260,12 +253,9 @@ describe("ref visibility", () => {
 				.invokes()
 				.some((i) => i.cmd === "prefs_get" && i.args.key === "ref_visibility"),
 		);
-		// CommitGraph's own first page request is a second, independent host round
-		// trip. Give it every chance to be issued and to return before the
-		// assertion below runs -- the fixed code never issues this call until
-		// release(), so this deliberately either finds the unfiltered page or times
-		// out; both are meaningful, and the assertion below is what actually
-		// distinguishes them.
+		// Gives the first page every chance to arrive. The graph never asks for it before
+		// release(), so this wait times out, and the assertion below is what tells the two
+		// apart.
 		await waitFor(
 			"the graph's first page to paint",
 			() => app.repo.commitRows().length > 0,

@@ -37,15 +37,12 @@ SOURCES = {
 # sits far above the slowest one measured, 82s.
 DEFAULT_TIMEOUT = 600
 
-# A row keeps its number, so a new site takes the next one past the last, and a number
-# missing here is a site that is gone, which `docs/commit-graph-mutation-ledger.md` records
-# under "Deleted anchors". Its opening says where each run of rows came from.
-# Indentation is part of the anchor; where indentation still collides, the anchor carries the
-# following line.
+# A row keeps its number, so a new site takes the next one past the last, and
+# `docs/commit-graph-mutation-ledger.md` records a missing one under "Deleted anchors".
 #
-# A whole-function replacement is expressed as an `if true { return … }` prologue spliced
-# under the signature: the body below it stops running, which is the mutation, and every
-# parameter stays used, so the mutant compiles without a warning sweep of its own.
+# Indentation is part of the anchor. A whole-function replacement is an `if true { return …
+# }` prologue spliced under the signature, so every parameter stays used and the mutant
+# compiles without a warning.
 MUTATIONS = [
     (1, L, "Lanes::find_free_column_near",
      "let right = target + delta;",

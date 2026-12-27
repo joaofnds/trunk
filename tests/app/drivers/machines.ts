@@ -117,12 +117,11 @@ export class MachinesDriver {
 		await this.graceRunsOut();
 	}
 
-	/** Waits for a try at connecting that no machine answers and has it run out
-	 *  of the time a try may take, with every other try waiting then. Returns
-	 *  once the connections they waited on have closed, so the next one to wait is
-	 *  a new try's, and the window is settled. It has then heard how a try it
-	 *  asked for went. A try the app made by itself when a connection ended is told
-	 *  to the window later, so wait for what the tab says of it. */
+	/**
+	 * Returns once the connections of every waiting try have closed, so the next one to
+	 * wait is a new try's. A try the app made by itself when a connection ended is told to
+	 * the window later, so wait for what the tab says of it.
+	 */
 	async connectingTakesTooLong(): Promise<void> {
 		await this.connectionWaits();
 

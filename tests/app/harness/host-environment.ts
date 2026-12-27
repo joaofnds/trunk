@@ -23,20 +23,14 @@ export function accountsEnvironment(
 }
 
 /**
- * The host's environment, which holds nothing of the developer's git. `HOME` is a fresh
- * tempdir, and `XDG_DATA_HOME` is dropped so Linux resolves under it too, so
- * `app_data_dir()` cannot reach the installed app's store. `TRUNK_DATA_DIR`
- * names the review store inside it for the host and the CLI alike, so neither
- * follows one exported in the shell, and a `target/debug/trunk` last built by a
- * dev-config recipe (`just dev`, `dev-app`), which derives the dev identifier,
- * still writes the store the host reads. The editor variables are dropped too,
- * or the rebase editor-pin guards pass with the production fix reverted, and
- * `SHELL` is emptied so no host spawns `$SHELL -l -i -c`.
- * `TRUNK_TAILSCALE` names a client that is not there, so a host finds this
- * machine's own Tailscale and its real machines only if a `Tailnet` stand-in
- * says otherwise. `TRUNK_LAUNCHD` keeps the Sharing section's reads off this
- * Mac's launchd, its socket table and the listener's port, so a host finds no
- * listener there and starts none.
+ * Holds nothing of the developer's git. `HOME` is a fresh folder and `XDG_DATA_HOME` is
+ * dropped, so `app_data_dir()` cannot reach the installed app's store. `TRUNK_DATA_DIR`
+ * holds for the CLI too, whichever identifier `target/debug/trunk` was last built with.
+ *
+ * The editor variables are dropped, or the rebase editor-pin guards pass with the
+ * production fix reverted. `SHELL` is emptied so no host spawns `$SHELL -l -i -c`.
+ * `TRUNK_TAILSCALE` and `TRUNK_LAUNCHD` keep the host off this machine's Tailscale and
+ * launchd.
  */
 export function hostEnvironment(home: string): NodeJS.ProcessEnv {
 	const env: NodeJS.ProcessEnv = {

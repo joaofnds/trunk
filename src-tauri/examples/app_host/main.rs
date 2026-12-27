@@ -1,14 +1,8 @@
-//! The application test harness's host.
+//! Speaks newline-delimited JSON over stdio, so a JavaScript test runner can call the
+//! real application's commands.
 //!
-//! Builds the real Trunk application on `tauri::test::MockRuntime` with the real
-//! capability set, then speaks newline-delimited JSON over stdio so a JavaScript
-//! test runner can drive `#[tauri::command]` functions against a real git
-//! repository. One host process is one application is one test: the harness gives
-//! each process a fresh tempdir `HOME`, so every managed state and the resolved
-//! `app_data_dir` isolate for free.
-//!
-//! The host never calls `run()` or `run_iteration()`: that executes `.setup()`,
-//! which dereferences a dangling `NSView*` under `MockRuntime` on macOS.
+//! It never calls `run()` or `run_iteration()`, because both execute `.setup()`, which
+//! dereferences a dangling `NSView*` under `MockRuntime` on macOS.
 
 #[path = "../../tests/common/mod.rs"]
 #[expect(

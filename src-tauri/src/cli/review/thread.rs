@@ -59,15 +59,12 @@ fn with_trailer(section: &str, review: &ReviewId, state: ThreadState) -> String 
 /// that splits on the trailer's prose splits wherever a replier chose.
 const TRAILER_RULE_TEXT: &str = " --- end of comment ---";
 
-/// The rule closing `section`, with a `#` run one longer than the longest one
-/// opening a line inside it. Comment and reply text has its leading `#` runs
-/// escaped, but the stored excerpt does not: it is fenced, and a fence
-/// reproduces the reviewed code verbatim, a line that is itself a copy of this rule
-/// included. Whoever wrote the commit under review chooses that
-/// content, so a fixed run length lets a source file forge the rule, and an
-/// agent splitting at the first one reads the forged `State:` under it as the
-/// CLI's answer and skips real work. Outrunning every run in the section
-/// leaves the real rule the only line that can open with its own length.
+/// The stored excerpt reproduces the reviewed code verbatim, so a source file could forge
+/// a rule of fixed length.
+///
+/// An agent splitting at the first one would read the forged `State:` as the CLI's
+/// answer. Outrunning every `#` run in the section leaves the real rule the only line
+/// that opens with its own length.
 fn trailer_rule_for(section: &str) -> String {
     let longest = section
         .lines()
@@ -91,12 +88,11 @@ fn agent_actions(state: ThreadState) -> String {
     verbs.join(", ")
 }
 
-/// The CLI verb that moves a thread into `next`. `address` is the agent
-/// channel's only claim, so it is the only arm the matrix reaches
-/// today; the human's resolutions have no CLI verb at all, which is what
-/// stops an agent settling a review. A state with no verb names itself rather
-/// than panicking, because this line is printed by a verb an agent runs, and a
-/// wrong word there costs less than a crash.
+/// The human's resolutions have no CLI verb, which is what stops an agent settling a
+/// review.
+///
+/// A state with no verb names itself rather than panicking, because an agent runs the
+/// verb that prints this line.
 const fn claiming_verb(next: ThreadState) -> &'static str {
     match next {
         ThreadState::Addressed => "address",

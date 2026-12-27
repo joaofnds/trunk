@@ -114,12 +114,10 @@ impl Connections {
         (reached, made)
     }
 
-    /// A new connection to the machine of `trying` that has opened each repository
-    /// the window has open there and told `tell` its server was replaced, and that
-    /// the machine is connected when `tell` was told it is not. When it ends it is
-    /// made again, by its own thread, so a tab hears of a machine it can no longer
-    /// reach with no request. The deadline says when the try is out of grace, and
-    /// the try is given up when the deadline says it has had its time.
+    /// Opens each repository the window has open there before the connection is kept.
+    ///
+    /// When it ends it is made again by its own thread, so a tab hears of a machine it
+    /// can no longer reach with no request.
     fn connect(
         self: &Arc<Self>,
         settings: &Settings,
@@ -208,15 +206,13 @@ impl Connections {
         tell(Notice::server_replaced(name));
     }
 
-    /// The repositories the window has open on `machine`, whose new server has just
-    /// sent its first message, and whether the window was told the machine is not
-    /// connected. From this hold of the lock on, the machine is no longer one that
-    /// is not connected, so a request for it waits for the try to be over and is
-    /// sent on the new connection: a command the window makes when it hears a
-    /// server was replaced is not rejected, and a repository closed after this,
-    /// which the new server is asked to open, is closed there. One closed before
-    /// this is not among those returned. The try is out of grace too late to say
-    /// anything from here on.
+    /// From this hold of the lock on, a request for the machine waits for the try to be
+    /// over and is sent on the new connection.
+    ///
+    /// So a command the window makes when it hears a server was replaced is not rejected,
+    /// and a repository closed after this is closed there.
+    ///
+    /// The try is out of grace too late to say anything from here on.
     fn open_where_a_server_answered(&self, machine: &str) -> (BTreeMap<String, Hidden>, bool) {
         let mut reached = self.reached.lock().unwrap();
         let known = reached
@@ -230,12 +226,9 @@ impl Connections {
         (open, was_not_connected)
     }
 
-    /// The try numbered `number` at `machine` has gone on for longer than goes
-    /// unsaid. When it keeps the window waiting, the machine is not connected from
-    /// now on, as after a try that failed: `tell` is told so, with no reason since
-    /// the try may yet be answered, and each request that waited for the try is
-    /// rejected. All under one hold of the lock, so no request made once the
-    /// window was told waits.
+    /// All under one hold of the lock, so no request made once the window was told the
+    /// machine is not connected waits. `tell` gets no reason, since the try may yet be
+    /// answered.
     fn out_of_grace(&self, machine: &str, number: u64, tell: &Tell) {
         let mut reached = self.reached.lock().unwrap();
         let Some(known) = reached.get_mut(machine) else {

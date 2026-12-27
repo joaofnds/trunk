@@ -1,23 +1,12 @@
 /**
- * The page half of the drive route (src-tauri/src/drive.rs), loaded only by
- * the drive build. The socket's evaluations arrive here, and their awaited
- * results go back as events, since the webview's own completion handler cannot
- * carry a Promise's result.
+ * The page half of the drive route (src-tauri/src/drive.rs), loaded only by the drive
+ * build. Awaited results go back as events, since the webview's own completion handler
+ * cannot carry a Promise's result.
  *
- * A context menu is recorded rather than shown, because a menu popped up with
- * no position opens under the user's real cursor and its tracking loop takes
- * their input. Each item's action is kept as the app created it, so choosing an
- * item runs the same code a click on it would, skipping only the native hop
- * from the menu to the item's channel. The recorded menu is dropped once a
- * pointer or key press, or typed text, reaches the page, as a real menu closes
- * on one.
- *
- * The folder picker the dialog plugin opens waits for the agent's answer the
- * same way (src/drive-dialog.ts), and a link the app opens is kept to be read
- * (src/drive-opener.ts).
- *
- * The mouse and the keys reach the page from AppKit. The page answers where on
- * it to point, and tells the route when it has handled what came.
+ * A context menu is recorded rather than shown, because a menu popped up with no position
+ * opens under the user's real cursor and its tracking loop takes their input. Choosing an
+ * item runs the action the app gave it, and the recorded menu is dropped once a press or
+ * typed text reaches the page, as a real menu closes on one.
  */
 
 import { emit } from "@tauri-apps/api/event";

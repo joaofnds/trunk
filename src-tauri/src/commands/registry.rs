@@ -1,15 +1,9 @@
-//! Trunk's own commands, by which machine each acts on. A plugin registers its own, and
-//! those are in no set here.
-//!
 //! A command reaches a handler only by being written into one of the three sets below, so
-//! registering a command is classifying it. A Trunk that serves a repository to a window
-//! on another machine answers the repository and machine sets and nothing else
-//! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`).
+//! registering a command is classifying it.
 //!
-//! `tests/suite/classification/` holds every `#[tauri::command]` to exactly one set,
-//! every repository command to `async fn` and to naming its repository in
-//! `path`, and every `invoke_handler` to a handler from
-//! this module.
+//! A Trunk that serves a repository to a window on another machine answers the repository
+//! and machine sets and nothing else
+//! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`).
 
 use tauri::ipc::Invoke;
 use tauri::{Manager, Runtime};

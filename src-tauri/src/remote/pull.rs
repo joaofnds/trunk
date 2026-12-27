@@ -204,10 +204,11 @@ impl PullConfig {
     }
 }
 
-/// git's own pull wherever the configuration decides, and where it is silent and git
-/// would refuse, what `GitKraken`'s pull does: merge a diverged branch, and stash
-/// uncommitted changes around the pull. git decides whether the pull rebases and reads
-/// the stash setting of the way it chose, so each stash setting the user left unset is
+/// git's own pull wherever the configuration decides, and where git would refuse, what
+/// `GitKraken`'s pull does: merge a diverged branch, and stash uncommitted changes around
+/// the pull.
+///
+/// git decides whether the pull rebases, so each stash setting the user left unset is
 /// given for this pull alone. `--ff` outranks only `pull.ff`, so a configured
 /// `pull.rebase` still rebases.
 fn pull_args(strategy: Option<PullStrategy>, config: &PullConfig) -> Vec<&'static str> {

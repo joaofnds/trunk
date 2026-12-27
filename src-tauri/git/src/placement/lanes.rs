@@ -101,16 +101,12 @@ impl Lanes {
         unreachable!("spiral search always terminates by extending slots")
     }
 
-    /// Open a lane at `col`: take the next colour and record what claimed it.
+    /// The colour and the claim are taken together, because a colour assigned without
+    /// moving the claim leaves a reused column drawn in the new branch's colour under the
+    /// old branch's name.
     ///
-    /// A lane's colour and its claim are one event seen twice, a new line of history starting
-    /// at this column, so they are taken together. Assigning a colour without moving the claim
-    /// leaves a reused column drawn in the new branch's colour under the old branch's name.
-    ///
-    /// `claim` is `None` for a stash, which takes a lane without naming one: it is a state
-    /// rather than a line of history. Opening with no claim still clears the column's previous
-    /// one, since a stash reusing a column a branch just freed must not leave that branch's
-    /// claim for the commit below the stash to inherit.
+    /// `claim` is `None` for a stash, which still clears the column's previous claim, or
+    /// the commit below the stash would inherit it.
     pub(super) fn open_lane(&mut self, col: usize, claim: Option<Oid>) {
         self.colors.insert(col, self.next_color);
         self.next_color += 1;

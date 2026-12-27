@@ -3,15 +3,10 @@ import { ROW_HEIGHT } from "../chrome-heights.js";
 import { type Band, distanceInto, rowsWithin } from "../uniform-rows.js";
 
 /**
- * The part of a list of files that is in sight. Only the rows there, and as
- * much again either side, are built: a status change replaces the list, and
- * building every row of a few thousand changed files froze the panel for most
- * of a second. Spacers stand in for the rest, so the list is as tall as all its
- * rows and a section sized by its content sizes the same.
- *
- * What is in sight is whatever the list's own box and every box around it that
- * clips leave showing, since the staging panel scrolls the list itself while a
- * commit's details scroll the pane the list sits in.
+ * Builds only the rows in sight and as much again either side, because a status change
+ * replaces the list and building a few thousand rows froze the panel. What is in sight is
+ * what every clipping box around the list leaves showing, since a commit's details scroll
+ * the pane the list sits in.
  */
 export class FileListWindow {
 	#list: HTMLElement | undefined;

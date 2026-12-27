@@ -1,12 +1,11 @@
 //! One writer at a time for each repository, within this process.
 //!
-//! libgit2 takes `index.lock` only for the moment it writes the index, and nothing
-//! guards the working tree or the stash list it reads before that. Two commands that
-//! both read before either writes each save what they read, and the later save drops
-//! the earlier one's change while both report success. Git's own commands lock the
-//! index before they read it. A command run through [`hold`] holds its repository the
-//! same way, from its first read to its last write, so the next command starts from
-//! what it saved, and a writer whose work spans threads takes a [`Turn`] instead.
+//! libgit2 takes `index.lock` only for the moment it writes the index, so two commands
+//! that both read before either writes each save what they read, and the later save drops
+//! the earlier one's change while both report success. A command run through [`hold`]
+//! holds its repository from its first read to its last write, and a writer whose work
+//! spans threads takes a [`Turn`].
+//!
 //! Another process meets only git's lock.
 
 use std::borrow::Borrow;
@@ -99,13 +98,11 @@ impl Drop for Turn {
     }
 }
 
-/// Wait for this process's turn to write `repo`, for a writer whose work runs on more
-/// than one thread, such as a pull that awaits its git process. The gate is held until
-/// the [`Turn`] drops.
+/// The calling thread blocks while it waits, so an async caller takes its turn inside a
+/// blocking task.
 ///
-/// The calling thread blocks while it waits, so an async caller takes its turn inside
-/// a blocking task. Nothing the writer runs while it holds the turn may wait for the
-/// gate itself, since it would wait on its own turn for good.
+/// Nothing the writer runs while it holds the turn may wait for the gate, since it would
+/// wait on its own turn for good.
 ///
 /// # Panics
 ///
@@ -190,13 +187,8 @@ pub fn hold<R: Borrow<git2::Repository>, T>(
     })
 }
 
-/// Run `body`, which leaves the writing to a git process, as this process's only
-/// writer of `repo`.
-///
-/// Unlike [`hold`], the index is not read first: git reads it for itself, and an
-/// index libgit2 cannot parse, such as a split index, would otherwise refuse an action
-/// git can run. What `body` decides from `repo` itself, its refs and its files, is
-/// read once the gate is held.
+/// Unlike [`hold`], the index is not read first, because an index libgit2 cannot parse,
+/// such as a split index, would refuse an action git can run.
 ///
 /// # Errors
 ///
@@ -242,13 +234,11 @@ pub fn on_next_wait(repo: &git2::Repository, hook: impl FnOnce() + Send + 'stati
     gate_of(repo.path()).set_hook(|hooks| &mut hooks.on_wait, Box::new(hook));
 }
 
-/// Run `hook` when the gate of `repo` is next released, by a [`hold`] ending or a
-/// [`Turn`] dropping.
+/// Runs `hook` on the releasing thread, after the release and before [`hold`] returns or
+/// the [`Turn`]'s drop ends.
 ///
-/// It runs on the releasing thread, after the release and before `hold` returns or the
-/// drop ends, so a test can put another writer in the gap between one command's gated
-/// work and whatever the command does next. A [`Turn`] held across awaits drops on an
-/// async runtime thread, where a hook that waits for the gate blocks that thread.
+/// So a test can put another writer in the gap between one command's gated work and
+/// whatever the command does next.
 #[cfg(any(test, feature = "test-util"))]
 pub fn on_next_release(repo: &git2::Repository, hook: impl FnOnce() + Send + 'static) {
     gate_of(repo.path()).set_hook(|hooks| &mut hooks.on_release, Box::new(hook));

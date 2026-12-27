@@ -1,10 +1,8 @@
-//! The secret a sharing listener admits requests by.
+//! Tailscale Serve keeps the path that starts with this secret in front of every request
+//! it forwards, so a request that carries it came through Serve.
 //!
-//! Turn On writes a fresh one to a file only this account reads and maps the sharing
-//! port to the listener at a path that starts with it. Tailscale Serve keeps that
-//! path in front of every request it forwards, so a request that carries it came
-//! through Serve, and one from another account or a container on this Mac, which
-//! reaches the loopback port directly, does not
+//! One from another account or a container on this Mac, which reaches the loopback port
+//! directly, does not
 //! (`docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`,
 //! under Trust).
 

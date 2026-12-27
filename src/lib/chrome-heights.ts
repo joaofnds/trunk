@@ -1,13 +1,7 @@
-/** The unit the chrome scale is built from. It mirrors `--u` in tokens.css, and
- *  src/tokens.css.test.ts fails if the two disagree.
- *
- *  Virtualized surfaces compute their offsets before layout, so they cannot read
- *  the custom property and take their multiple from here instead.
- *
- *  Not every length in the app is on this scale: the graph's dot radius and
- *  stroke widths are drawing values, and Tailwind's utility classes carry their
- *  own spacing and radius theme. What the guard covers is tokens.css's declared
- *  lengths and the constants here that mirror them. */
+/**
+ * Mirrors `--u` in tokens.css. Virtualized surfaces compute their offsets before layout, so
+ * they cannot read the custom property.
+ */
 export const UNIT = 4;
 
 /** An in-pane bar: a pane heading, a toolbar, a section header. Mirrors

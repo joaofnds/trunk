@@ -1,10 +1,6 @@
-//! The application on Tauri's mock runtime: no window server, one `main` webview, and
-//! commands delivered the way a real webview delivers them.
-//!
-//! Tauri's `test` module, which holds that runtime, is unstable across 2.x releases.
-//! A host that runs the whole application without a window goes through this file, so
-//! a change to that module is met here once for every host. A test that builds part of
-//! the application names the module itself.
+//! Tauri's `test` module is unstable across 2.x releases, so every host that runs the
+//! whole application without a window goes through this file, where a change to that
+//! module is met once.
 
 use serde_json::Value;
 use tauri::ipc::{CallbackFn, InvokeBody, InvokeError, InvokeResponse, InvokeResponseBody};

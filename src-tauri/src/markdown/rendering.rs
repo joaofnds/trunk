@@ -69,12 +69,12 @@ pub(super) fn render_html(markdown: &str, options: &comrak::Options<'_>) -> Mark
     Markup::sanitized(&format_node(root, options))
 }
 
-/// The comrak options shared by the whole-doc renderer and the per-block diff
-/// path, so both parse identically. Front matter is delimited by `---` so comrak
-/// excludes it from the prose body (without it, `---` reads as a thematic break
-/// and the YAML leaks as a run-on paragraph). `render.unsafe` stays off: raw HTML
-/// is stripped and dangerous hrefs emptied, with ammonia as the authoritative
-/// second layer.
+/// Shared by the whole-document renderer and the per-block diff, so both parse
+/// identically.
+///
+/// Without the front matter delimiter, `---` reads as a thematic break and the YAML leaks
+/// as a paragraph. `render.unsafe` stays off, with ammonia as the authoritative second
+/// layer.
 pub(super) fn build_options() -> comrak::Options<'static> {
     let mut options = comrak::Options::default();
     options.extension.table = true;

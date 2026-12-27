@@ -197,14 +197,12 @@ export class DiffPaneDriver {
 		);
 	}
 
-	/** The ancestors of the first element matching `selector` that declare a
-	 *  vertical scroll container, outermost last. A diff view must have exactly
-	 *  one above its content: two give the wheel two places to go on one axis,
-	 *  and the inner one, once at its end, chains into the outer and slides the
-	 *  pane out of the window. An element that sets only
-	 *  `overflow-x` is a vertical scroll container too in a real engine, but
-	 *  jsdom does not apply that rule, so this reads only declared vertical
-	 *  overflow. */
+	/**
+	 * A diff view must have exactly one vertical scroll container above its content: with
+	 * two, the inner one, once at its end, chains into the outer and slides the pane out of
+	 * the window. jsdom does not make an element that sets only `overflow-x` a vertical
+	 * container, so this reads declared vertical overflow alone.
+	 */
 	verticalScrollersAbove(selector: string): string[] {
 		const start = document.querySelector(selector);
 		if (!start) throw new Error(`no element matches ${selector}`);

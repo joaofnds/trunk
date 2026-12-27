@@ -1,16 +1,8 @@
 /**
- * The layout jsdom does not do, for a mounted `VirtualList`.
- *
- * `VirtualList` reads two different heights from the DOM and jsdom returns 0 for
- * both: the scroll viewport's content box, which sets how many rows fit, and the
- * box of the rows it mounted, which gives the row height every offset is computed
- * from. A stub that answers one number for every element conflates them.
- * At 4000 for both, the list measured a 4000px row, one row filled the viewport,
- * and the visible range stayed pinned at 0 whatever viewport height it was given,
- * so no test could exercise a scrolled graph.
- *
- * So measure by role instead. The viewport gets the height the test asked for, a
- * row gets the real row height, and the list's own arithmetic decides the rest.
+ * `VirtualList` reads two heights from the DOM, the viewport's and a row's, and jsdom
+ * returns 0 for both. A stub that answers one number for every element makes one row fill
+ * the viewport, so the visible range stays pinned at 0 and no test can exercise a scrolled
+ * graph.
  */
 
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";

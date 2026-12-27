@@ -1,13 +1,8 @@
-//! The preferences the user's choices are kept in (`trunk-prefs.json`), a flat JSON
-//! object read once and rewritten whole on every change.
+//! The file is read once and rewritten whole on every change, which is safe only while
+//! one process owns it.
 //!
-//! Rewriting it whole is safe only while one process owns the file, since a second would
-//! write over it from its own stale copy. `tauri-plugin-single-instance` (registered first
-//! in `lib.rs`) makes it so: its lock is keyed on the app identifier, so a development
-//! build and the installed app run side by side, each alone with its own data directory.
-//! The drive build has no such lock. Its instances share nothing because the drive plugin
-//! refuses to start without a `TRUNK_DATA_DIR`, and its launcher gives each instance a
-//! directory of its own.
+//! `tauri-plugin-single-instance` makes it so for each app identifier, and the drive
+//! build, which has no such lock, refuses to start without a `TRUNK_DATA_DIR` of its own.
 
 mod recent_repositories;
 mod tab_session;

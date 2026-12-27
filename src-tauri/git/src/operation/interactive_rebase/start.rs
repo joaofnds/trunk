@@ -88,14 +88,8 @@ fn undo_unstarted_rebase(
     }
 }
 
-/// One scratch directory per invocation, removed when this value drops.
-///
-/// Keying it by process id shared it across every concurrent rebase in an app
-/// whose `RepoState` holds many repositories: a second todo write replaced the
-/// first while git may not have read it yet, and whichever rebase finished
-/// first deleted the other's editor scripts mid-run. Dropping rather than an
-/// explicit remove also covers the early returns, which leaked an executable
-/// script directory at a guessable path.
+/// One directory per invocation, never one per process, since two rebases in two
+/// repositories would delete each other's editor scripts while git still reads them.
 fn scratch_dir() -> Result<tempfile::TempDir, TrunkError> {
     let dir = tempfile::Builder::new().prefix("trunk-rebase-").tempdir()?;
 

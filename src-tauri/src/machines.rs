@@ -96,29 +96,16 @@ impl Machines {
         Settings::tailscale(self.connections.settings.as_ref()).cloned()
     }
 
-    /// Send `request` to its machine and hand `answered` what comes back. The first
-    /// request for a machine waits for a connection to it, and a request made
-    /// while another tries to connect to its machine waits for that try and is sent
-    /// on the connection it makes. No request waits for a try at another machine.
-    /// A connection this makes hands `tell` each change its server reports in a
-    /// repository the window has open there, named as the window names it, and each
-    /// write of the review store its server reports.
+    /// The first request for a machine waits for a connection to it, and one made during
+    /// a try waits for that try. No request waits for a try at another machine.
     ///
-    /// A connection that ends with repositories open is made again at once, with no
-    /// request, or for the request that finds it ended first. The one that replaces
-    /// it hands `tell` a notice for each repository it opened again. A request for
-    /// the machine waits for that try, the one that found the connection ended
-    /// included, for no longer than the grace of a try. When the try outlasts its
-    /// grace, or no connection can be made, `tell` is told the machine is not
-    /// connected, and from then on a request for it is rejected where it is made,
-    /// the ones that waited too, a try under way or not, until a server there
-    /// answers a try, which `tell` is told as the machine being connected. Once a
-    /// try has failed only `reconnect` makes another. A request that closes a
-    /// repository there is answered where it is made instead, and once the window
-    /// has none open there `tell` is told so and the next request connects as a
-    /// first one does. A request that closes a repository the window has not open
-    /// on its machine is answered where it is made too, connected or not, and
-    /// makes no connection.
+    /// A connection that ends with repositories open is made again at once. When that try
+    /// outlasts its grace or fails, `tell` is told the machine is not connected, and
+    /// every request for it, the waiting ones included, is rejected until a server there
+    /// answers. Once a try has failed only `reconnect` makes another.
+    ///
+    /// A request that closes a repository is answered here while the machine is not
+    /// connected, or where the window has it not open there, and makes no connection.
     ///
     /// # Panics
     ///
@@ -145,14 +132,10 @@ impl Machines {
         }
     }
 
-    /// The bytes `asset` asks its machine for, once they have all arrived, with the
-    /// type to serve them as. It asks only for a file in a repository the window has
-    /// open there, as a file here is read only from an open repository: an image a
-    /// Markdown file names is an address its author chose, and no such address may
-    /// start a connection to a machine the user never opened. Whether the
-    /// repository is open is looked up once no try at the machine is under way that
-    /// a request waits for. For that repository it then makes a connection as
-    /// `send` does, and tells `tell` the same.
+    /// Asks only for a file in a repository the window has open there.
+    ///
+    /// An image a Markdown file names is an address its author chose, and no such address
+    /// may start a connection to a machine the user never opened.
     ///
     /// # Errors
     ///
@@ -186,13 +169,9 @@ impl Machines {
         Ok((bytes, asset.mime))
     }
 
-    /// Try once more to connect to `machine`, which `tell` was told is not
-    /// connected, and hand `tell` how that went: the notices of a new connection and
-    /// that the machine is connected, or that it still is not, with why this try
-    /// failed. It waits for the connection, until the try is given up at the latest.
-    /// When a try at the machine is under way already, that one is the try asked for:
-    /// this returns at once, and how the try goes is told to whatever began it. Any
-    /// other machine is left as it is.
+    /// Waits for the connection, until the try is given up at the latest. When a try at
+    /// the machine is already under way this returns at once, and how it goes is told to
+    /// whatever began it.
     ///
     /// # Panics
     ///

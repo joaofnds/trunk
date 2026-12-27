@@ -21,18 +21,10 @@ const PATH_END: &str = "__TRUNK_PATH_END__";
 
 const LOGIN_SHELL_DEADLINE: Duration = Duration::from_secs(10);
 
-/// PATH that matches what the user gets in their terminal.
+/// An app opened from the Finder or the Dock inherits launchd's minimal PATH, so git
+/// would resolve another `git`, `gpg` or `ssh` than the user's shell does.
 ///
-/// GUI apps launched from Finder/Dock inherit launchd's minimal environment
-/// (`/usr/bin:/bin:/usr/sbin:/sbin`), so git subprocesses resolve a different
-/// `git`/`gpg`/`ssh` than the user's shell does, such as Apple's `/usr/bin/git`
-/// where the terminal uses a package manager's. "Pull" would then behave unlike
-/// the user's own `git pull`.
-///
-/// We recover the real PATH by starting the user's login + interactive shell once,
-/// which sources the `.zprofile`/`.zshrc` (etc.) the terminal sources, and reading
-/// back `$PATH`. `path_helper` is a fallback: it only knows `/etc/paths(.d)`, orders
-/// system dirs first, and never sees a user's package manager.
+/// `path_helper` is only a fallback, since it never sees a user's package manager.
 pub(crate) fn system_path() -> &'static str {
     SHELL_PATH.get_or_init(resolve)
 }
@@ -103,13 +95,8 @@ fn resolve() -> String {
     std::env::var("PATH").unwrap_or_default()
 }
 
-/// Ask the user's login + interactive shell for its `$PATH`.
-///
-/// `-l -i -c` sources the same startup files the terminal does (login + rc),
-/// then runs the print command and exits. `-c` means it never enters a REPL,
-/// so it can't hang on input. Markers bracket the value so any banner the rc
-/// files write to stdout is discarded; stderr (job-control chatter under `-i`)
-/// is dropped.
+/// `-l -i -c` sources the startup files the terminal does and never enters a REPL, so it
+/// cannot hang on input. The markers discard any banner those files print.
 fn from_login_shell(shell: &str) -> Option<String> {
     ask_login_shell(shell, |answer| {
         answer.recv_timeout(LOGIN_SHELL_DEADLINE).ok()

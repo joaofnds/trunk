@@ -115,12 +115,8 @@ function answerKey(event: KeyboardEvent) {
 </script>
 
 <!--
-	The handle between two things that share a width or a height. Its caller
-	starts the drag from the press it passes through, resizes by the step an
-	arrow key reports, and closes or reopens its pane on Enter where it can.
-	The focus ring is drawn inside the strip. A column's handle straddles the
-	edge between two header cells, so the cell that holds it must not clip
-	what leaves it.
+	A column's handle straddles the edge between two header cells, so the cell that holds it
+	must not clip what leaves it.
 -->
 {#if fixed}
 	<div class={VARIANTS[variant]} {...rest}></div>

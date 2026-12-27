@@ -13,12 +13,11 @@ const SOCKET: &str = "drive.sock";
 /// no file event the launcher's watcher sees, and a renamed file does.
 const LISTENING: &str = "listening";
 
-/// Binds the instance's socket in `dir`. A quit or crashed instance leaves its
-/// socket file behind, which would refuse a relaunch into the same directory,
-/// so a file nobody answers on is removed first. It also leaves its `listening`
-/// announcement, which would tell a launcher the new instance is ready before
-/// it binds, so that goes too. One a live instance answers on is refused, since
-/// two instances would share a directory.
+/// A quit or crashed instance leaves its socket behind, which would refuse a relaunch,
+/// and its `listening` announcement, which would tell a launcher the new instance is
+/// ready before it binds.
+///
+/// Both are removed, unless a live instance answers on the socket.
 pub(crate) fn bind(dir: &Path) -> io::Result<UnixListener> {
     let path = &dir.join(SOCKET);
     if UnixStream::connect(path).is_ok() {

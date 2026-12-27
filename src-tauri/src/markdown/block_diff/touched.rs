@@ -27,13 +27,11 @@ pub(super) fn touched_blocks(
     }
 }
 
-/// Which of one side's blocks its changed lines touch, and whether an edit had no
-/// block to land on.
+/// A changed line outside every block marks the block after it, or the last one, so the
+/// change stays visible.
 ///
-/// A changed line outside every block (a blank line, a link definition,
-/// suppressed front matter) shows nowhere in the rendered view. A blank one is
-/// ignored, and any other marks the block after it, or the last one, so the
-/// change stays visible somewhere.
+/// A link definition or suppressed front matter is such a line, and shows nowhere in the
+/// rendered view. A blank line is ignored.
 fn touched_by(blocks: &[Block], changed: &ChangedLines, text: &str) -> (Vec<bool>, bool) {
     let mut flags: Vec<bool> = blocks
         .iter()

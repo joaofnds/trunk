@@ -48,13 +48,11 @@ impl HistoryGit {
         git
     }
 
-    /// Git's refusal in `output` under `code`. In a partial clone it is
-    /// `needs_newer_git` where git does not know the flag that stops it fetching,
-    /// and `not_downloaded` where git needed an object the clone has not fetched.
-    /// Git words that last case differently in each command and each language, so
-    /// it is read from the ids git names. Blame names no id when the start's own
-    /// file is missing and says the path is not in the commit, so that file is
-    /// looked up too.
+    /// Git words a missing object differently in each command and each language, so it is
+    /// read from the ids git names.
+    ///
+    /// Blame names no id when the start's own file is missing and says the path is not in
+    /// the commit, so that file is looked up too.
     pub(crate) async fn refusal_of(&self, output: &Output, code: Code) -> TrunkError {
         let (history_git, reason) = (self.clone(), refusal(output));
 

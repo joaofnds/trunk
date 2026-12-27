@@ -6,13 +6,11 @@ use std::process::{Command, Output};
 
 pub use process_group::ProcessGroup;
 
-/// A command for `program` whose child holds no descriptor of Trunk's beyond
-/// its standard input, output and error once it runs its program.
+/// A command whose child holds none of Trunk's pipes but its own.
 ///
-/// On macOS the standard library makes a pipe and only then marks it
-/// close-on-exec, so a child started by another thread between the two is born
-/// holding it. A child that outlives what the pipe served, such as what a
-/// commit hook leaves running, then keeps its reader from ever seeing its end.
+/// On macOS the standard library makes a pipe and only then marks it close-on-exec, so a
+/// child another thread starts between the two is born holding it, and the pipe's reader
+/// never sees its end while that child runs.
 #[cfg(target_os = "macos")]
 #[must_use]
 pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
@@ -50,16 +48,11 @@ pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
     Command::new(program)
 }
 
-/// Start `command`'s child in a session of its own, which it leads, so it has
-/// no terminal and its process group is the one that ends it with what it
-/// started.
+/// In a session of its own the child finds no terminal.
 ///
-/// A child left in Trunk's terminal session but outside its foreground group is
-/// stopped as soon as it reads the terminal or takes it over, as `ssh` does to
-/// ask for a passphrase and an interactive login shell does as it starts, and it
-/// then waits, stopped, until whoever waits on it gives up. In a session of its
-/// own it finds no terminal at all, as it does when Trunk is opened from the
-/// Finder.
+/// One left in Trunk's session but outside its foreground group is stopped as soon as it
+/// reads the terminal, as `ssh` does to ask for a passphrase, and stays stopped until
+/// whoever waits on it gives up.
 #[cfg(unix)]
 pub fn lead_own_session(command: &mut Command) {
     // SAFETY: setsid is async-signal-safe and the closure allocates nothing.

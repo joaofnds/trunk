@@ -42,15 +42,12 @@ impl Store {
         &self.data_dir
     }
 
-    /// Run `f` inside one `BEGIN IMMEDIATE` transaction.
+    /// `Connection::transaction()` defaults to `Deferred`, which fails a read that then
+    /// writes with `SQLITE_BUSY_SNAPSHOT` under WAL, an error the busy handler is not
+    /// consulted for.
     ///
-    /// `Connection::transaction()` defaults to `Deferred`, which takes its write
-    /// lock late, so a transaction that reads and then writes, as most here do,
-    /// fails the upgrade with `SQLITE_BUSY_SNAPSHOT` under WAL, and the busy
-    /// handler is not consulted for that error.
-    ///
-    /// `f` receives the transaction, never the `Store`, since calling `read` or
-    /// `write` from inside deadlocks on the store's lock.
+    /// `f` receives the transaction, never the `Store`, since calling `read` or `write`
+    /// from inside deadlocks on the store's lock.
     ///
     /// # Errors
     ///
@@ -73,13 +70,11 @@ impl Store {
         self.write_if(f, |_| false)
     }
 
-    /// A write whose own result decides whether the poll hears about it.
+    /// `announce` reads what `f` produced and decides whether the poll hears of the
+    /// write.
     ///
-    /// The staleness recompute runs on every filesystem event and usually
-    /// changes nothing; announcing those passes would refetch every thread in
-    /// the panel on any unrelated `.git` write. `announce` reads the value `f`
-    /// produced, the count of rows it changed, inside the same transaction,
-    /// so the decision can never disagree with what was written.
+    /// A staleness pass runs on every filesystem event and usually changes nothing, and
+    /// announcing it would reread every thread in the panel.
     ///
     /// # Errors
     ///

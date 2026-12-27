@@ -50,12 +50,10 @@ impl Connections {
         self.remake(reached, settings, machine, tell);
     }
 
-    /// The connection made in place of the one of `machine` that ended, and the
-    /// lock on the machines as it is held once that is known. The try is made on a
-    /// thread of its own and waited for here as any request for the machine waits
-    /// for one. So the request that finds the connection ended first is rejected
-    /// with the rest when the try outlasts its grace, where one that made the try
-    /// itself would wait for as long as the try went on.
+    /// The try runs on a thread of its own, so the request that finds the connection
+    /// ended is rejected with the rest when the try outlasts its grace.
+    ///
+    /// One that made the try itself would wait for as long as the try went on.
     pub(super) fn remade_apart<'a>(
         self: &'a Arc<Self>,
         mut reached: Locked<'a>,

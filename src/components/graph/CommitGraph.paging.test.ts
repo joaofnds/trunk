@@ -70,13 +70,8 @@ describe(CommitGraph, () => {
 		});
 	});
 
-	// A page the user scrolled for reads the graph as it was before a rebuild. If it
-	// lands after the rebuild, its commits describe a layout that no longer exists, and
-	// appending them mixes two graphs in one list.
-	//
-	// The list renders only a window, so a loaded row is not necessarily in the DOM.
-	// What it holds is observed through scrollToOid, which scrolls only for a commit it
-	// can find and reads more history when it cannot.
+	// A loaded row is not necessarily in the DOM, so what the list holds is observed
+	// through scrollToOid, which scrolls only for a commit it can find.
 	describe("a page still loading while the graph is rebuilt", () => {
 		const NEW = { tag: "new" };
 

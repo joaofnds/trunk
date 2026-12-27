@@ -118,20 +118,12 @@ function overlaySvg(container: HTMLElement): SVGSVGElement | null {
 }
 
 /**
- * A linear fixture of `rows` commits, built in memory from a committed export's
- * own commit shape.
+ * A scrolled mount needs more rows than `VirtualList`'s buffer plus its viewport, or a
+ * scroll test passes from any scroll position. The tallest committed fixture has 30, so
+ * these are built here and committed nowhere.
  *
- * A scrolled mount needs more rows than `VirtualList`'s buffer plus its viewport,
- * and the tallest committed fixture is 30. Under a 20-row buffer that still
- * renders every row from any scroll position, which is what makes a scroll test
- * against it pass while proving nothing. Growing the corpus instead would add
- * render goldens, and these rows exist to be scrolled past rather than to pin a
- * layout, so they are built here and committed nowhere.
- *
- * `stashRows` marks rows to paint as stashes, which the overlay draws as a
- * `<rect>` rather than a `<circle>`. That is the one shape a scrolled window
- * holds whose row centre is not in `cy`, so a window mixing the two is what
- * proves a coordinate reader handles both.
+ * `stashRows` marks rows the overlay draws as a `<rect>`, whose row centre is not in `cy`,
+ * so a window mixing both shapes proves a coordinate reader handles each.
  */
 export function tallFixture(
 	rows: number,
@@ -173,13 +165,8 @@ interface ScrolledGraphOptions {
 	/** Shorter than the fixture's content, so the list scrolls and culls. */
 	readonly viewportHeight: number;
 	/**
-	 * The height one rendered row measures, which the overlay lays every offset
-	 * out from.
-	 *
-	 * Defaults to the real `ROW_HEIGHT`, which is also what the component falls
-	 * back to when it never measures anything. A test that wants to prove the
-	 * measurement actually ran has to ask for a height the fallback cannot
-	 * produce.
+	 * Defaults to `ROW_HEIGHT`, which the component also falls back to when it never
+	 * measures. A test that proves the measurement ran has to ask for another height.
 	 */
 	readonly rowHeight?: number;
 	readonly wipCount?: number;
@@ -218,27 +205,13 @@ export async function mountScrolledGraph(
 }
 
 /**
- * Scrolls the viewport and waits until both things a scrolled test reads have
- * arrived: the window has moved off row 0, and the overlay is drawn at the row
- * height the mount was given.
+ * Asks again each round, because `CommitGraph` scrolls itself to the HEAD row once per
+ * mount, after an early scroll lands.
  *
- * A single assignment is not enough: `CommitGraph` scrolls itself to the HEAD row
- * once per mount, after a tick, which lands after an early scroll and resets it
- * to 0.
- *
- * Both quantities are needed because they arrive separately. The list moves the
- * window as soon as it reads the scroll position, but it paints at the styled
- * row height until its own measurement lands a round or more later. Waiting on
- * the position alone returns while the overlay is still mid-flight, and the
- * row-height tests then read a height that had not settled.
- *
- * What it waits for is *rest*, not a value: a non-zero first row and an overlay
- * height that two consecutive rounds agree on. Waiting for the height the caller
- * asked for would make the row-height assertions unreachable, since the loop would
- * have already required the number they go on to assert, so a wrong height could
- * only ever surface as this helper's timeout, never as a failed `expect`.
- *
- * Nothing here waits on a duration. Every condition is a reading off the render.
+ * It waits for rest, never for a value: a non-zero first row and an overlay height that two
+ * rounds in a row agree on. The list moves its window before its own measurement lands, so
+ * the position alone returns too early. Waiting for the height the caller asked for would
+ * turn a wrong height into this helper's timeout, never a failed `expect`.
  */
 async function settledScroll(
 	container: HTMLElement,
@@ -317,15 +290,9 @@ async function settledScrolledOverlay(
 }
 
 /**
- * The row height the overlay is actually drawn at: the gap between consecutive
- * dots, which `CommitGraph` computes from the height `VirtualList` measured off
- * the rendered rows.
- *
- * Read from the painted output rather than from any input. A row's
- * `getBoundingClientRect` would hand back the stub's own answer and assert
- * nothing, and the item layer's offset sums mostly *unmeasured* rows, which
- * fall back to the estimate and hide a wrong measurement behind it. The dot gap
- * is the number a user would see be wrong.
+ * The gap between consecutive dots, read from the painted output. A row's
+ * `getBoundingClientRect` would hand back the stub's own answer, and the item layer's
+ * offsets sum mostly unmeasured rows, which hide a wrong measurement behind the estimate.
  */
 function overlayRowHeight(svg: SVGSVGElement): number {
 	const centres = dots(svg).map(rowCentre);
@@ -358,17 +325,9 @@ export function dotRows(svg: SVGSVGElement): number[] {
 }
 
 /**
- * The row centre a node was painted at, in overlay coordinates.
- *
- * The node shapes do not agree on which attribute holds it. A circle carries
- * its centre in `cy`, but a stash is a `<rect>` whose `y` is the top edge, one
- * dot radius above the centre. Reading `cy ?? y` treats the two as the same
- * number, so any window holding both a stash and a commit measures uneven
- * gaps and reports a correct render as a broken one.
- *
- * The WIP ring is a `<path>` of arcs with no centre attribute, and a scrolled
- * window at rest never holds it: the WIP row is row 0, and `settledScroll`
- * waits for a first row past 0, which the overlay culls by.
+ * A circle carries its centre in `cy`, but a stash is a `<rect>` whose `y` is the top edge,
+ * one dot radius above it. The WIP ring has no centre attribute, and a scrolled window at
+ * rest never holds it.
  */
 function rowCentre(dot: Element): number {
 	if (dot.tagName === "rect") {
@@ -468,13 +427,9 @@ function wipVariant(name: string, fixture: LayoutExport, wipCount: number) {
 }
 
 /**
- * Renders taken at a `wipCount` the fixture's own worktree does not report,
- * because no dirty fixture reaches the shapes they cover.
- *
- * Both put a row in the WIP row's own column, which is what splits the dashed WIP
- * connection. They are the two shapes `active-lanes.ts` names, a branch behind its
- * upstream and an inline stash. The stash fixture also carries a merge and an
- * ordinary commit, so its render holds all four node shapes at once.
+ * Renders taken at a `wipCount` the fixture's own worktree does not report, because no
+ * dirty fixture reaches these shapes: a row in the WIP row's own column, which splits the
+ * dashed WIP connection.
  */
 const EXTRA_WIP_VARIANTS: [name: string, wipCount: number][] = [
 	["lane-01-behind-only", 1],

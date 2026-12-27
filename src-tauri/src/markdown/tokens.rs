@@ -1,10 +1,5 @@
-/// One atom of an HTML fragment for the word-level merge. A `Tag` is a full
-/// `<…>` span with its attributes intact (so `<img src=… alt="a b">` never
-/// shatters); `Word` is a run of non-space visible text; `Space` is a run of
-/// whitespace. Concatenating every token's inner string reproduces the original
-/// fragment byte-for-byte. `Hash + Ord` are derived so a `&[Token]` can be diffed
-/// by `similar::capture_diff_slices` (the density guard) and the enum ordering is
-/// variant-then-string.
+/// Concatenating every token's inner string reproduces the original fragment byte for
+/// byte. A `Tag` keeps its attributes, so `<img src=… alt="a b">` never shatters.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(super) enum Token {
     Tag(String),

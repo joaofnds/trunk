@@ -1,13 +1,13 @@
 import type { Scheduler } from "../scheduler.js";
 import { Tooltip } from "./tooltip.js";
 
-/** Shows the text any element carries in `data-tooltip` beside it while it is
- *  pointed at or focused, one added later included, save that a field typed
- *  into takes the focus with no tooltip over its text, since the delay of the
- *  browser's own `title` cannot be shortened. An element's `aria-label` stays
- *  its accessible name. `data-tooltip-shows` changes when it shows: `at-once`
- *  as the pointer enters, for a mark that names nothing until it is pointed at,
- *  and `when-cut` only while the element cuts its own text. */
+/**
+ * Shows the text of `data-tooltip`, since the delay of the browser's own `title` cannot be
+ * shortened. A field typed into takes the focus with no tooltip over its text.
+ *
+ * `data-tooltip-shows` is `at-once` for a mark that names nothing until it is pointed at,
+ * and `when-cut` for text shown only while the element cuts its own.
+ */
 export function trackTooltips(scheduler: Scheduler): () => void {
 	const tooltips = new Tooltips(scheduler);
 	return () => tooltips.stop();

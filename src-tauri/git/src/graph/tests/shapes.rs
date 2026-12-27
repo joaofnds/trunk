@@ -1,14 +1,11 @@
-//! The repository shapes the commit-graph tests are built from.
+//! `fidelity.rs` captures each shape into `graph-corpus/rule-inputs/`, which the
+//! named-rule tests read.
 //!
-//! Shared by two readers. `fidelity.rs` builds each one and captures it into
-//! `graph-corpus/rule-inputs/`, which the named-rule tests then read instead of building a
-//! repository. The tests still build the ones whose subject is git2 itself, a bare
-//! repository, a corrupted object store, a `statuses()` reading, where a capture would
+//! A test builds a shape itself only where its subject is git2, since a capture would
 //! record the answer rather than test it.
 //!
-//! Every shape pins its timestamps. The graph sorts with `TOPOLOGICAL | TIME`, so same-second
-//! commits sort arbitrarily; an unpinned shape also cannot be captured, because two builds of
-//! it produce different OIDs and the fidelity check has nothing stable to compare.
+//! Every shape pins its timestamps, because same-second commits sort arbitrarily, and two
+//! builds of an unpinned shape give different OIDs the fidelity check cannot compare.
 
 pub(super) mod backdated_stashes;
 pub(super) mod continuations;

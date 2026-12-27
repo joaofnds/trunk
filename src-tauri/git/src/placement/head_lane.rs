@@ -31,15 +31,13 @@ pub(super) fn head_chain(input: &PlacementInput) -> OidSet {
     }
 }
 
-/// The commits sitting directly above `head_tip` on the same first-parent line, newest
-/// first, plus whether that chain is HEAD's tracked upstream.
+/// The commits directly above `head_tip` on the same first-parent line, newest first,
+/// plus whether that chain is HEAD's tracked upstream.
 ///
-/// The HEAD lane owns these as well as HEAD's ancestors, so a branch that is merely behind
-/// renders as the straight line the DAG actually is. Several chains can continue `head_tip`
-/// and only one holds the lane, in this order: the working tree while it is dirty, then the
-/// tracked upstream, then whichever continuation the walk ordered first. The working tree
-/// has no commits to place, since the frontend draws it as the WIP row above `head_tip`, so
-/// when it wins there is no extension at all and every real continuation forks right.
+/// One chain holds the lane, in this order: the working tree while it is dirty, then the
+/// tracked upstream, then whichever continuation the walk ordered first. The frontend
+/// draws a dirty working tree as the WIP row above `head_tip`, so then there is no
+/// extension and every continuation forks right.
 pub(super) fn head_lane_extension(input: &PlacementInput) -> (Vec<Oid>, bool) {
     if input.worktree_dirty {
         return (Vec::new(), false);

@@ -36,12 +36,10 @@ pub(crate) struct Placement {
     pub is_branch_tip: bool,
     pub is_stash: bool,
     /// The commit that claimed this lane, which every row below inherits until the lane
-    /// ends. A column is claimed once, by a tip, and freed for reuse afterwards, so this
-    /// identifies the line of history a row belongs to where the column alone cannot:
-    /// two unrelated branches can hold one column at different rows.
+    /// ends.
     ///
-    /// An OID rather than a ref, because the algorithm reads no refs at all. `graph_input`
-    /// resolves it against the ref map, which is where ref labels live.
+    /// The column alone cannot name the line of history, since two unrelated branches can
+    /// hold one column at different rows.
     pub lane_claim: Option<Oid>,
 }
 

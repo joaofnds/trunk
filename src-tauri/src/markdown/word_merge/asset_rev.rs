@@ -1,21 +1,15 @@
 use crate::asset;
 
-/// Blank the `rev` value, and the directory half of the `path` value, of every
-/// `trunk-asset://` URL in a fragment, so the two sides of a diff compare an
-/// image by what it points at rather than by which revision rendered it or
-/// which directory the document sat in.
+/// Blanks the revision and the directory of every `trunk-asset://` URL, so an untouched
+/// image compares equal.
 ///
-/// The directory goes because a renamed file resolves its relative images
-/// against the path it had at each rev, so a document moved between
-/// directories renders one untouched image as two different URLs. Only the
-/// segments before the last `%2F` are dropped: two genuinely different images
-/// still differ by their file name, which is the invariant
-/// `strip_asset_rev_blanks_only_the_rev_and_leaves_other_text` pins.
+/// Each side names its own revision, and a moved document resolves its images against
+/// another directory. The file name stays, since two different images still have to
+/// differ.
 ///
-/// The match is anchored on the whole prefix [`asset::Asset::url`] writes, up to
-/// and including `rev=`, because `rev=` on its own is ordinary prose in a Git
-/// tool's documentation (`--rev=main`, `prev=`). Matching it loose made a real
-/// edit compare equal and put an unmarked row on screen.
+/// The match is anchored on the whole prefix [`asset::Asset::url`] writes, because `rev=`
+/// on its own is ordinary prose in a Git tool's documentation, and a loose match made a
+/// real edit compare equal.
 pub(crate) fn strip_asset_rev(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;

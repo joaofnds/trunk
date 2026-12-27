@@ -38,14 +38,8 @@ pub(crate) fn asset<R: Runtime>(
     Some(app.state::<Machines>().asset(&asset, telling(app)))
 }
 
-/// Answer `resolver` with what `request` answers on its machine.
-///
-/// It runs on the blocking pool, so the thread that delivered the command never waits
-/// for a connection. `activity` is held until the answer, so update preparation waits
-/// for it as it waits for a command answered here.
-///
-/// What the machines tell the window on the way is emitted as this Trunk's own
-/// events, so the tab hears a change there as it hears one here.
+/// Runs on the blocking pool, so the thread that delivered the command never waits for a
+/// connection. `activity` is held until the answer, so update preparation waits for it.
 pub(crate) fn forward<R: Runtime>(
     app: AppHandle<R>,
     request: Request,

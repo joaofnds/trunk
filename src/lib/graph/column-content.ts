@@ -47,14 +47,9 @@ export function headerMinWidths(measure: MeasureText): ColumnWidths {
 }
 
 /**
- * The narrowest each column may be dragged. Sized for the cell's content, never
- * for the header word: a header too narrow for its word shows an icon, so the
- * word cannot be what stops the drag. The graph's floor is one lane, which is
- * the single line of commits the column exists to show. Author's is the avatar
- * alone, its name then on hover. Branch/Tag's is HEAD's
- * `main` pill whole, its label measured in the bold font HEAD draws in and
- * rounded up as the pill rounds its label's box; narrower, every pill is cut to a
- * sliver of capsule and icon. SHA's and Date's are their whole text, since a
+ * Sized for the cell's content, never for the header word, because a header too narrow for
+ * its word shows an icon. The graph's floor is one lane, Author's is the avatar alone, and
+ * Branch/Tag's is HEAD's `main` pill whole. SHA's and Date's are their whole text, since a
  * cut hash or age reads as nothing.
  */
 export function columnFloors(measure: MeasureText): ColumnWidths {

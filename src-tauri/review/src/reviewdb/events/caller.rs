@@ -14,14 +14,11 @@ pub(super) enum Caller {
     Barrier,
 }
 
-/// Read one connection's opening move.
-///
 /// Whatever is not the mark is taken for a doorbell, because a doorbell misread as a
-/// barrier drops a real change, while a barrier misread as a doorbell costs one check
-/// of the revision.
+/// barrier drops a real change.
 ///
-/// `set_read_timeout` fails with `InvalidInput` on macOS once the peer has hung up,
-/// while the read still reports the hangup or the byte, so its error is ignored.
+/// `set_read_timeout` fails with `InvalidInput` on macOS once the peer has hung up, while
+/// the read still reports the hangup or the byte, so its error is ignored.
 pub(super) fn identify(stream: &mut UnixStream) -> Caller {
     let _ = stream.set_read_timeout(Some(IDENTIFY_TIMEOUT));
     let mut byte = [0u8; 1];

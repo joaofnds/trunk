@@ -82,15 +82,12 @@ function nodesByOid(
 }
 
 /**
- * The dashed line from the WIP row down to the topmost head-chain row, which
- * exists even while HEAD is detached mid-rebase, unlike `is_head`. No line
- * where that row is not loaded.
+ * Runs down to the topmost head-chain row, which exists even while HEAD is detached
+ * mid-rebase, unlike `is_head`.
  *
- * The line breaks at every row in its column, so the dashes never cross a
- * commit's dot. A stash still inline and the unpulled commits of a branch
- * behind its upstream both sit there for a moment: when a clean worktree turns
- * dirty, the counts that add the WIP row land before the refreshed graph that
- * moves those rows aside.
+ * The line breaks at every row in its column, so the dashes never cross a dot. An inline
+ * stash and the unpulled commits sit there for a moment, when the counts that add the WIP
+ * row land before the refreshed graph that moves those rows aside.
  */
 function wipConnections(
 	{ column, colorIndex }: WipRow,

@@ -1,13 +1,11 @@
-//! The store's change feed, which a reader blocks on where `poll` asks on a timer.
+//! Each writer rings, because `SQLite` offers no cross-process hook and `FSEvents` drops
+//! pure appends to the WAL.
 //!
-//! SQLite offers no cross-process hook, and `FSEvents` was measured dropping pure
-//! content appends to the WAL, so the writers themselves ring: after every
-//! revision-bumping commit, `Store::write` connects once to each socket under
-//! `<data_dir>/w/` and hangs up. A subscriber owns one such socket, blocks on
-//! `accept`, and then checks `store_meta.revision`, so a coalesced or spurious ring
-//! never produces a wrong `Changed`.
+//! After a commit that raises the revision, `Store::write` connects once to each socket
+//! under `<data_dir>/w/` and hangs up. A subscriber blocks on `accept` and then checks
+//! `store_meta.revision`, so a spurious ring never produces a wrong `Changed`.
 //!
-//! Unix only: the CLI's watch verb says so on Windows.
+//! Unix only.
 
 mod caller;
 mod doorbell;
@@ -68,15 +66,11 @@ impl Drop for StoreEvents {
 
 static SUBSCRIBER_SEQ: AtomicU64 = AtomicU64::new(0);
 
-/// Subscribe to the store under `data_dir`.
-///
 /// The baseline revision is read after the socket binds, so a commit is either in the
-/// baseline already or its ring is queued, and no gap loses an event.
+/// baseline or its ring is queued, and no gap loses an event.
 ///
-/// The socket can be rung from the moment it binds, before anything accepts on it. The
-/// kernel queues those connections, so a ring in that window is answered like any
-/// later one. That holds only while nothing between the bind and the thread's start
-/// connects to the socket or acts on whether something else has.
+/// That holds only while nothing between the bind and the thread's start connects to the
+/// socket.
 ///
 /// # Errors
 ///

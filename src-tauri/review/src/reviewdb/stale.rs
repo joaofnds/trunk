@@ -1,23 +1,13 @@
-//! Whether a thread still describes the code it was written against.
+//! A thread is stale once the repository has moved past the snapshot it names, holds no
+//! commit for its oid, or rewrote its own lines (`follow`).
 //!
-//! Four rules. A snapshot-anchored thread is stale once the repo has moved
-//! past the snapshot it names. A thread anchored to an oid the repository no
-//! longer holds is stale whatever that oid was, because the code it describes
-//! is unrecoverable and the excerpt is the only surviving copy. A thread that
-//! followed its commit through a rewrite which changed its own lines is stale
-//! while that holds (`follow`). A current-file
-//! thread is stale once its pinned block occurs nowhere in the file (for one
-//! about the whole file, once the file differs from it by a byte), and fresh
-//! again the moment the content returns, as it does on switching back to the
-//! branch that holds it.
+//! One on a current file is stale once its pinned block occurs nowhere in the file, and
+//! fresh again the moment the content returns.
 //!
-//! Whether an oid is a snapshot is Trunk's own record (`minted`), read in the
-//! same read as the threads.
-//!
-//! Whether a snapshot is still current is read from the working tree and index as
-//! they are now. `repo_snapshots` cannot answer it: it moves only when a comment is
-//! submitted, so it names the very snapshot the thread anchors to, and no thread
-//! would ever read as superseded.
+//! Whether a snapshot is still current is read from the working tree and the index.
+//! `repo_snapshots` cannot answer it: it moves only when a comment is submitted, so it
+//! names the very snapshot the thread anchors to, and no thread would ever read as
+//! superseded.
 
 mod checkout;
 mod generation;

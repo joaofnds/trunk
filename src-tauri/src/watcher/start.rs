@@ -20,14 +20,14 @@ pub(crate) struct WatchUnavailable {
     pub repo: RepoPath,
 }
 
-/// Watch `repo` from a thread of its own.
+/// Registering the watch waits on fseventsd on macOS and can take tens of seconds, so the
+/// caller never waits for it.
 ///
-/// The caller never waits on the platform registering the watch, which on macOS
-/// waits on fseventsd and can take tens of seconds. A `stop_watcher` after this call
-/// cancels the start, so call it under the lock that registers the repository as open,
-/// which `close_repo` holds while it stops the watch. Once recorded, the watch reports
-/// the whole repository as changed, since nothing changed before it began is reported.
-/// A watch that cannot start emits `watch-unavailable`.
+/// A `stop_watcher` after this call cancels the start, so call it under the lock that
+/// registers the repository as open, which `close_repo` holds while it stops the watch.
+///
+/// Once recorded, the watch reports the whole repository as changed, since nothing
+/// changed before it began is reported.
 ///
 /// # Errors
 ///

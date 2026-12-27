@@ -33,12 +33,11 @@ enum Via {
 }
 
 impl Settings {
-    /// What reaches another machine through the Tailscale client on this machine,
-    /// found as `Tailscale::from_environment` finds it with `variable` and
-    /// `installed`. `None` when there is none, and a Trunk without one reaches no
-    /// machine. A Trunk built for a test reaches every machine where
-    /// `TRUNK_TAILNET_AT` says, when it says, and trusts the root in the file
-    /// `TRUNK_TAILNET_ROOT` names.
+    /// `None` when there is no Tailscale client, and a Trunk without one reaches no
+    /// machine.
+    ///
+    /// A Trunk built for a test reaches every machine where `TRUNK_TAILNET_AT` says, and
+    /// trusts the root in the file `TRUNK_TAILNET_ROOT` names.
     pub(crate) fn from_environment(
         variable: impl Fn(&str) -> Option<String>,
         installed: impl Fn(&std::path::Path) -> bool,

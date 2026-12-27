@@ -1,16 +1,10 @@
-//! A thread follows its commit through a rewrite.
+//! A rebase or an amend leaves the original commit off every ref, so a review on it would
+//! disappear from the graph. A thread moves to the one captured commit that replaced it.
 //!
-//! A rebase or amend replaces a commit with a rewritten copy and
-//! leaves the original off every ref, so the graph stops drawing it and a review
-//! on it disappears. Here a commit a thread names that has left the graph is
-//! matched to the one captured commit that replaced it, and the thread moves
-//! there with its lines carried to where its code now sits.
-//!
-//! Whether the thread's own code changed is always decided against the commit it
-//! was written on, kept as the `from` side of its first follow, never against the
-//! commit it last followed to. A pull undone with `git reset --keep` follows the
-//! thread back onto its original commit, and the comparison then finds its code
-//! unchanged again.
+//! Whether the thread's own code changed is always decided against the commit it was
+//! written on, kept as the `from` side of its first follow, never against the one it last
+//! followed to. A pull undone with `git reset --keep` then finds the code unchanged
+//! again.
 
 mod lines;
 mod replacement;
@@ -31,19 +25,11 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::CommitFacts;
 
-/// Move every reference `repo_path`'s reviews make to a commit that has left the
-/// graph onto the commit that replaced it, returning how many moved.
+/// `captured` is the full graph capture, before ref visibility, so hiding a branch never
+/// looks like a rewrite.
 ///
-/// A reference is a thread on the commit, a commit set holding it, or a fix
-/// claim naming it.
-///
-/// `captured` is the full graph capture, before ref visibility, so hiding a
-/// branch never looks like a rewrite. A commit the repository no longer holds is
-/// skipped: its author cannot be read, and the stale pass marks it as before.
-///
-/// It writes only while `still_current` holds, which is asked inside the write
-/// transaction, so a caller whose capture a newer one replaced between the read
-/// and the write moves nothing.
+/// `still_current` is asked inside the write transaction, so a caller whose capture a
+/// newer one replaced between the read and the write moves nothing.
 ///
 /// # Errors
 ///

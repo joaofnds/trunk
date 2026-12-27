@@ -12,12 +12,11 @@ pub(super) fn topic_layout(result: &GraphResult) -> TopicLayout {
     (result.max_columns, column, color)
 }
 
-/// The topic's layout clean, then with the worktree dirtied. Built from a repository rather
-/// than a capture: this is one of the two tests outside `walk.rs` and `fidelity.rs` that pin the
-/// walk's `TOPOLOGICAL | TIME` order, which a committed capture would freeze (count re-measured
-/// 2026-12-23 by reversing `walk_order`'s time comparison: the same two failed, and
-/// `.claude/rules/commit-graph.md` states the same count. Making `walk_order`'s time comparison
-/// always false is a weaker mutant that fails only the stash test of the pair).
+/// Built from a repository rather than a capture: this is one of the two tests outside
+/// `walk.rs` and `fidelity.rs` that pin the walk's `TOPOLOGICAL | TIME` order, which a
+/// committed capture would freeze (count re-measured 2026-12-23 by reversing
+/// `walk_order`'s time comparison, and `.claude/rules/commit-graph.md` states the same
+/// count).
 pub(super) fn topic_layout_clean_then_dirty(t1_secs: i64) -> (TopicLayout, TopicLayout) {
     let (_directory, mut repo) = topic_and_stash_repo(t1_secs);
 

@@ -3,14 +3,11 @@ use super::strip_asset_rev;
 use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
 
-/// A word, a space or a tag, with the inline elements open around it.
+/// The elements are part of what it is, so a word that only lost its bold is a different
+/// unit.
 ///
-/// The elements are part of what it is, so a word that only lost its bold is a
-/// different unit, and a marked run can be written back with its elements balanced.
-///
-/// Two units compare by what they show. An asset URL names the revision that
-/// rendered it, so one unchanged image is written as two different tags, and
-/// comparing those would mark it as deleted and added again.
+/// Two units compare by what they show, because an asset URL names the revision that
+/// rendered it and one unchanged image would be marked as deleted and added again.
 #[derive(Debug, Clone, Eq)]
 pub(super) struct Unit {
     pub(super) context: Vec<String>,

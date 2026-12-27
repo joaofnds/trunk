@@ -1,9 +1,8 @@
-//! Markup the window injects: HTML Trunk rendered, sanitized to what Trunk renders.
+//! The window injects this as it is, so whatever renders markup sanitizes it with the one
+//! policy in this module.
 //!
-//! The window injects it as it is, so whatever renders markup, here or on another
-//! machine, sanitizes it with the one policy in this module. A reply from a server on
-//! another machine is sanitized again on its arrival here, since that machine is not
-//! trusted with the window
+//! A reply from another machine is sanitized again on its arrival, since that machine is
+//! not trusted with the window
 //! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`).
 
 use std::fmt;

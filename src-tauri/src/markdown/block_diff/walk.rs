@@ -4,14 +4,13 @@ use super::changed::changed_row;
 use super::folding::Window;
 use super::lines::Sides;
 
-/// Walk both sides in document order. Untouched blocks with the same kind and
-/// source are the anchors, emitted unchanged. Between anchors the touched blocks
-/// pair up in order, as the Source view pairs deleted and added lines.
+/// Untouched blocks with the same kind and source are the anchors.
 ///
-/// An untouched block whose counterpart differs or is used up joins the touched
-/// ones, because a boundary that moved across equal lines would otherwise
-/// misalign every anchor after it. Blocks are compared by source, never by HTML,
-/// which names each side's revision in its image URLs.
+/// One whose counterpart differs or is used up joins the touched ones, because a boundary
+/// that moved across equal lines would otherwise misalign every anchor after it.
+///
+/// Blocks are compared by source, never by HTML, which names each side's revision in its
+/// image URLs.
 pub(super) fn rows(
     blocks: &Sides<Vec<Block>>,
     touched: &Sides<Vec<bool>>,

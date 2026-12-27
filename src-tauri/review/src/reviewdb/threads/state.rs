@@ -61,10 +61,8 @@ pub fn set_state_at_commit(
 
 /// The channel of the thread's latest action an agent can see.
 ///
-/// The actions are its comment, a sent reply, a state change, and the
-/// reviewer's edit or send of a held thread or reply. An edit or a send moves
-/// `updated_at` without a history row, so an `updated_at` that matches no
-/// state change is the reviewer's. On a tie the reviewer's action wins,
+/// An edit or a send moves `updated_at` without a history row, so an `updated_at` that
+/// matches no state change is the reviewer's. On a tie the reviewer's action wins,
 /// because an extra answer costs less than a lost one.
 ///
 /// # Errors

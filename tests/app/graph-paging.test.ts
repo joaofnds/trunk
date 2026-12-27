@@ -3,14 +3,9 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 
 /**
- * The graph pages history in as the user scrolls. An effect whose guard returns
- * before it reads any reactive state records no dependencies, so nothing can ever
- * run it again and the paging stops for good.
- *
- * Only the assembled application reproduces it. Under a component test the page
- * resolves before the list appends, so the effect never enters with the latch
- * set and the dead state is never reached. A unit-level version of this test
- * passed on the unfixed code.
+ * An effect whose guard returns before it reads any reactive state records no dependencies,
+ * so the paging stops for good. Only the assembled application reproduces it: under a
+ * component test the page resolves before the list appends.
  */
 const PAGE = 200;
 const DEPTH = 2 * PAGE + 50;

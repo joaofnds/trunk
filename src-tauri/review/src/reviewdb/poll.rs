@@ -1,8 +1,6 @@
-//! Announces what another process commits to the store, a CLI reply or a second app.
-//!
 //! `PRAGMA data_version` moves when any other connection commits and never for this
 //! connection's own work. `store_meta.revision` then says whether the commit is worth
-//! announcing, since the draft autosave commits without raising it.
+//! announcing.
 //!
 //! The connection must stay in autocommit: a read transaction held open under WAL freezes
 //! its snapshot, and `data_version` stops moving.
@@ -24,13 +22,8 @@ pub use manual_ticker::{ManualTicker, PollDriver};
 
 const INTERVAL: Duration = Duration::from_millis(300);
 
-/// Watch the store under `data_dir`, calling `on_change` when another connection
-/// committed a revision-bumping write.
-///
-/// Only movement after the baseline is announced, and the baseline is read before this
-/// function returns: a write the caller makes after `spawn` is always seen. Reading it
-/// on the spawned thread instead would lose any write that landed before that thread
-/// was first scheduled.
+/// The baseline is read before this returns, because reading it on the spawned thread
+/// would lose a write that landed before that thread was first scheduled.
 pub fn spawn(data_dir: &Path, on_change: impl Fn() + Send + 'static) -> PollHandle {
     let stop = Arc::new(AtomicBool::new(false));
     let ticker = ClockTicker {

@@ -7,16 +7,13 @@ pub(super) struct Window<'a> {
 }
 
 impl Window<'_> {
-    /// Which leaves of one side stay visible, or `None` when there is nothing to
-    /// fold: every leaf stays, or none would.
+    /// `None` when every leaf stays, or none would. The distance is in source lines,
+    /// never leaves, since a run of one-line items can sit closer to a change than its
+    /// twenty-line neighbour.
     ///
-    /// The distance is in source lines, never leaves, since a run of one-line items
-    /// can sit closer to a change than its twenty-line neighbour. Two kinds of leaf
-    /// stay whatever the distance. A leaf marked as changed is one, since it need not
-    /// be on a changed line: an edit can touch its markup alone, and among repeated
-    /// lines the two diffs can disagree about which one is new. The neighbours of a
-    /// leaf that exists only on the other side are the other, since they say where it
-    /// was.
+    /// A leaf marked as changed stays whatever the distance, since an edit can touch its
+    /// markup alone. So do the neighbours of a leaf that exists only on the other side,
+    /// since they say where it was.
     pub(super) fn leaves_kept(&self, diff: &LeafDiff<'_>, side: Side) -> Option<Vec<bool>> {
         let leaves = match side {
             Side::Before => &diff.before.leaves,

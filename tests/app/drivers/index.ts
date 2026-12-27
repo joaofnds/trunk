@@ -331,12 +331,10 @@ export class AppDriver implements AppClock {
 	}
 
 	/**
-	 * Runs the application's scheduled work: fires every foreground timer armed
-	 * so far. A `repo-changed` emit arms one only for a reader that finished less
-	 * than `REPO_CHANGE_DELAY_MS` of virtual time ago, and starts every other
-	 * reader at once, so there can be nothing to fire. What the work goes on to
-	 * do is still asynchronous, so the assertion after this waits on the state
-	 * it expects.
+	 * A `repo-changed` emit arms a timer only for a reader that finished less than
+	 * `REPO_CHANGE_DELAY_MS` of virtual time ago, so there can be nothing to fire. What the
+	 * work goes on to do is asynchronous, so the assertion after this waits on the state it
+	 * expects.
 	 */
 	elapse(): void {
 		this.scheduler.flushForeground();
@@ -365,14 +363,9 @@ export class AppDriver implements AppClock {
 	}
 
 	/**
-	 * Runs every scheduled refresh to completion, so the next gesture acts on a
-	 * view that will not re-render under it. A refresh that lands mid-gesture
-	 * discards a selection the test had just made.
-	 *
-	 * Quiet has to hold twice, either side of a Svelte flush. The scheduled
-	 * callback only bumps a signal; the invoke it leads to is issued from an
-	 * effect a microtask later, so a single sample can see no timer and no
-	 * invoke while a refresh is already on its way.
+	 * A refresh that lands mid-gesture discards a selection the test had just made. Quiet
+	 * has to hold twice, either side of a Svelte flush: the scheduled callback only bumps a
+	 * signal, and the invoke it leads to is issued from an effect a microtask later.
 	 */
 	async settled(): Promise<void> {
 		for (;;) {

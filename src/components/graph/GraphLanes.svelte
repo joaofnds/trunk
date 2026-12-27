@@ -45,14 +45,11 @@ const railColor = (colorIndex: number) =>
 	<clipPath id="graph-clip-{definitions}">
 		<rect {x} y="0" width={band.width} {height} />
 	</clipPath>
-	<!-- A dot held at an edge is where its line ends, but the rail behind it keeps
-       drawing and shows past the dot on the far side. Each lane color gets a
-       gradient that fades it out across the hug, so the rail dies under the
-       dots rather than stopping at a hard line short of them.
-
-       Painted on each rail's own stroke. A mask over the layer would be
-       rasterized at the full scroll height, which is the whole history rather
-       than the rows on screen. -->
+	<!--
+		The rail behind a dot held at an edge keeps drawing past it, so each lane color
+		fades out across the hug. A mask over the layer would be rasterized at the full
+		scroll height, which is the whole history rather than the rows on screen.
+	-->
 	{#if fadesRails(band)}
 		{#each LANE_COLORS as lane (lane)}
 			<!-- Authored in the rails group's own space: userSpaceOnUse resolves

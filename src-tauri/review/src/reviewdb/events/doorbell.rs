@@ -39,13 +39,10 @@ fn knock(path: &Path) -> std::io::Result<()> {
     socket.connect(&SockAddr::unix(path)?)
 }
 
-/// Whether a socket that refused a doorbell has no owner left.
+/// A live subscriber whose accept queue is full refuses with the same error as a file a
+/// crashed one left behind, and removing the socket of a live one deafens it for good.
 ///
-/// The refusal does not say so by itself: a live subscriber whose accept queue is full
-/// refuses with the same error as a file a crashed one left behind. Removing the socket
-/// of a live one deafens it for good, since `ring` finds subscribers by listing this
-/// directory. So the owner is asked for, by the pid in the file's name. A reused pid
-/// errs toward keeping a stale file, which costs one failed `connect` a ring.
+/// So the owner is asked for, by the pid in the file's name.
 fn abandoned(path: &Path) -> bool {
     let Some(pid) = path
         .file_stem()

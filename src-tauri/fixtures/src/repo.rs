@@ -165,14 +165,11 @@ impl Repo {
         }
     }
 
-    /// The index, re-read from disk every time.
+    /// libgit2 reloads the index only when the file's mtime or size changed.
     ///
-    /// libgit2 caches the index and reloads it only when the file's mtime or size
-    /// changed. A case that stages and commits in a tight loop can write two indexes
-    /// within one mtime tick at the same size, and the cached copy is then kept: the
-    /// tree is written from stale entries, naming a blob whose object was never
-    /// written. That surfaced as `invalid object specified` at a random file, on about
-    /// one build in six of the deepest case.
+    /// A case that stages and commits in a tight loop can write two indexes of one size
+    /// within one mtime tick, and a tree is then written from stale entries, naming a
+    /// blob that was never written.
     fn index(&self) -> git2::Index {
         let mut index = self.repo.index().expect("open the index");
         index.read(true).expect("re-read the index from disk");

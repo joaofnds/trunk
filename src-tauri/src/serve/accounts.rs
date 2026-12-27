@@ -1,12 +1,9 @@
-//! Who can sign in to this Mac, which decides whether it may share.
-//!
-//! João ruled that a Mac with more than one account does not share
+//! A Mac with more than one account a person can sign in to does not share
 //! (`docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`,
-//! under Trust). An account a person can sign in to counts, and the system's own and
-//! service accounts do not (João, 2026-12-05), accepting that a process of one can read
-//! the secret from `ps` during Turn On or hold the listener's port, as the record's
-//! residuals say. A directory server's accounts cannot be counted, so a Mac that signs
-//! accounts in from one does not share either.
+//! under Trust).
+//!
+//! A directory server's accounts cannot be counted, so a Mac that signs accounts in from
+//! one does not share either.
 
 use std::future::Future;
 use std::io;

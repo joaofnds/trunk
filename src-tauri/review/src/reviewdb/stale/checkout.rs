@@ -12,12 +12,8 @@ use trunk_git::error::TrunkError;
 pub(in crate::reviewdb) enum SnapshotStanding {
     Current,
     Superseded,
-    /// An oid this repository holds no commit for. Collection is the cause in
-    /// practice, but the check cannot tell that from an oid naming a tree, a
-    /// blob, or an object this repo never held. Either way the code the thread
-    /// was written against is unreachable, so this is the most stale a thread
-    /// can be. A commit that is present and will not read is not this, and fails
-    /// the pass.
+    /// An oid this repository holds no commit for, whatever became of it. A commit that
+    /// is present and will not read is not this, and fails the pass.
     Collected,
     NotASnapshot,
 }

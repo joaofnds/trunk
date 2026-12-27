@@ -21,13 +21,11 @@ pub struct Reply {
     pub seen: bool,
 }
 
-/// Add a reply to a thread. Scoped by `repo_path`, same ownership subquery as
-/// `edit`/`delete`: a `thread_id` belonging to another repo is `not_found`,
-/// never a foreign-key error from an unscoped insert.
+/// A `thread_id` of another repository is `not_found`, never a foreign-key error from an
+/// unscoped insert.
 ///
-/// A human reply is held when `delivery` asks for it or the review already
-/// holds a batch. An agent reply is never held, whatever `delivery` says,
-/// since the agent has no batch to send.
+/// An agent reply is never held, whatever `delivery` says, since the agent has no batch
+/// to send.
 ///
 /// # Errors
 ///
@@ -154,16 +152,12 @@ pub fn mark_seen(
     conn.run(&sql, rusqlite::params_from_iter(params))
 }
 
-/// Every reply for a set of threads that `reader` may see, keyed by thread id: one
-/// query over an `IN` list rather than N+1. The agent never sees a held reply.
+/// The agent never sees a held reply. Ties within one second break on `rowid`, never
+/// `id`, since ids are random and would order a pair by a coin flip.
 ///
-/// Within each thread, replies are oldest first; ties within one second break on
-/// `rowid`, never `id`: ids are random, so a same-second pair would sort by a coin flip
-/// and keep that order for good. The reviewer reads
-/// them in the order written. The agent reads them by when each last changed for it,
-/// written, sent or edited, the clock `threads::last_action` counts by, so a held
-/// reply sent after the agent answered sits after that answer and an agent never takes
-/// its own reply for the newest.
+/// The agent reads replies by when each last changed for it, so a held reply sent after
+/// the agent answered sits after that answer and an agent never takes its own reply for
+/// the newest.
 ///
 /// # Errors
 ///

@@ -90,14 +90,10 @@ fn blob_content(repo: &git2::Repository, oid: git2::Oid) -> Option<Vec<u8>> {
     Some(repo.find_blob(oid).ok()?.content().to_vec())
 }
 
-/// Real content of a file's old and new version, keyed by the same index as the
-/// `FileDiff` it enriches.
+/// Keyed by the same index as the `FileDiff` it enriches.
 ///
-/// `None` means that side's content could not be resolved (missing blob, unreadable
-/// file, bare repo, or binary). That side contributes no syntax tokens, but word-diff
-/// emphasis is unaffected. A side whose parse windows together exceed
-/// `MAX_SYNTAX_PARSE_LINES` resolves its content and then yields no tokens,
-/// which is the same outcome by a different route.
+/// A `None` side contributes no syntax tokens, and neither does one whose parse windows
+/// together exceed `MAX_SYNTAX_PARSE_LINES`. Word-diff emphasis is unaffected by either.
 #[derive(Debug, Default, Clone)]
 pub struct SideContent {
     pub old: Option<Vec<u8>>,

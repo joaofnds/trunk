@@ -13,14 +13,8 @@ export class WipRow {
 export type GraphRow = GraphCommit | WipRow;
 
 /**
- * The rows the graph renders while the worktree is dirty: the loaded commits, with a
- * WIP row prepended at the head-chain column. The row names no message or count, which
- * change far more often than the rows do.
- *
- * Stash rows arrive from the backend already carrying lane data, so this is the
- * only row the frontend synthesises. The anchor is `in_head_chain`, never
- * `is_head`: a detached HEAD (mid-rebase, or after checking out a sha) carries
- * no `is_head` row and the WIP row would land in lane 0, away from its own work.
+ * The WIP row anchors on `in_head_chain`, never `is_head`: a detached HEAD carries no
+ * `is_head` row, and the WIP row would land in lane 0, away from its own work.
  */
 export function withWipRow(
 	commits: readonly GraphCommit[],

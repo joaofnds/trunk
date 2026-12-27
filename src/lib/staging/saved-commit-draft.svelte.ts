@@ -20,13 +20,11 @@ interface SavedCommitDraftView {
 }
 
 /**
- * Puts the commit message saved for the repository back into the form, once,
- * then saves each edit to it. A form mounted before `loaded` turns true would
- * lose what the user typed into it to the restored message. A message that could
- * not be read is reported, and no edit is saved over it.
+ * A form mounted before `loaded` turns true would lose what the user typed into it to the
+ * restored message. No edit is saved over a message that could not be read.
  *
- * Construct during component initialisation: an edit not saved yet is saved when
- * the component is destroyed.
+ * Construct during component initialisation: an edit not saved yet is saved when the
+ * component is destroyed.
  */
 export class SavedCommitDraft {
 	#loaded = $state(false);

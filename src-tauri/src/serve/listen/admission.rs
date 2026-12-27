@@ -104,12 +104,11 @@ impl Admissions {
         tokio::spawn(self.clone().admit(connection, place));
     }
 
-    /// Whether no viewer is being let in or served, so the listener can start again
-    /// without cutting one off. A connection holds a place in `places` while it is read
-    /// and checked, takes its room before it gives the place back, and holds the room
-    /// until its session runs. The places are read first: once none is held, no
-    /// connection can take a room before the sessions are read, since only the loop that
-    /// asks this hands out places.
+    /// The places are read first, because a connection takes its room before it gives its
+    /// place back.
+    ///
+    /// Once no place is held, no connection can take a room before the sessions are read,
+    /// since only the loop that asks this hands out places.
     pub(crate) fn nobody_served(&self) -> bool {
         let none_checked = self.places.available_permits() == ADMITTED_AT_ONCE;
 

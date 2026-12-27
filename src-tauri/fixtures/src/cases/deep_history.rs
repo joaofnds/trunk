@@ -109,14 +109,10 @@ fn build(out: &Path) {
 fn history(repo: &mut Repo) {
     let mut stamp = STAMP_SECS;
 
-    // Both branches are built while the history above them does not exist yet, so a
-    // checkout has nothing to leave behind. Building them later, against the finished
-    // main, does not work: a checkout updates the paths the target tree names and
-    // removes nothing else, so the index would carry hundreds of newer files whose
-    // blobs the old tree has no entry for, and writing the tree fails outright.
+    // Both branches are built before the history above them exists.
     //
-    // The commits are dated as they are built, so main's own rows stay in build order
-    // and each branch tip sorts next to the commit it was rooted on.
+    // A checkout removes nothing the target tree does not name, so built later the index
+    // would carry newer files the old tree has no entry for, and writing the tree fails.
     for i in 0..DEPTH {
         stamp += HOUR_SECS;
         repo.write(&format!("f{i}.txt"), &format!("{i}\n"));

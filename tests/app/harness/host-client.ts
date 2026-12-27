@@ -195,13 +195,9 @@ export class HostClient {
 	}
 
 	/**
-	 * What the host was still owed at this instant, and what it printed.
-	 *
-	 * A wait that expires can otherwise say only that the DOM never changed. An
-	 * outstanding command with an age says the host is slow or stuck; nothing
-	 * outstanding says the host answered and the frontend did not act on it.
-	 * Those want different fixes, and this is what tells them apart. Never
-	 * throws, because it runs on a path that is already failing.
+	 * An outstanding command with an age says the host is slow or stuck. Nothing
+	 * outstanding says the host answered and the frontend did not act on it. Never throws,
+	 * because it runs on a path that is already failing.
 	 */
 	describeOutstanding(): string {
 		const now = Date.now();
@@ -370,12 +366,9 @@ export class HostClient {
 	}
 
 	/**
-	 * Unmounting the application destroys effects, and their `plugin:event|unlisten`
-	 * calls land in microtasks after `teardown` has moved on. A closing client has
-	 * nothing left to unregister, so those are never answered rather than written
-	 * down a pipe nobody is reading: a window that has closed answers nothing, and
-	 * an answer of `null` would reach code that reads it as the command's result.
-	 * A host that ended when nobody asked refuses each call with how it ended.
+	 * Unmounting the application destroys effects, and their `plugin:event|unlisten` calls
+	 * land after `teardown` has moved on. Those are never answered, since an answer of
+	 * `null` would reach code that reads it as the command's result.
 	 *
 	 * `onReply` runs on the reply line itself, ahead of any line read behind it.
 	 */

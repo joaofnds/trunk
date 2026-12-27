@@ -6,15 +6,15 @@ use crate::setting;
 /// (variable, value), a repeated variable's values in file order. Its upstream lives here.
 pub(super) type Settings = Vec<(String, String)>;
 
-/// Changes to branches' settings in the repository's own config. libgit2 rewrites the
-/// file once for each key, so every change is recorded, and a failure part way takes
-/// back the ones made before it.
+/// Finds `branch.<name>.` by the exact name, and a caller moves only the ref through
+/// libgit2.
 ///
-/// git keeps a branch's settings under `branch.<name>.`, and a branch name may hold
-/// dots. libgit2's own delete and rename find that section by a pattern that also
-/// matches every branch named under it, so deleting "feature" would take the upstream
-/// of "feature.x" with it. A caller moves only the ref through libgit2, and the
-/// settings are changed here, one exact name at a time.
+/// libgit2's own delete and rename find the section by a pattern that also matches every
+/// branch named under it, so deleting "feature" would take the upstream of "feature.x"
+/// with it.
+///
+/// libgit2 rewrites the file once for each key, so a failure part way takes back the
+/// changes made before it.
 pub(super) struct SettingsEdit {
     config: git2::Config,
     made: Vec<Made>,

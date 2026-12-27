@@ -3,20 +3,12 @@ use std::sync::mpsc;
 
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 
-/// Returns once the system has numbered every file event made before the call, so a
-/// watch started afterwards begins past them.
+/// macOS numbers each file event in fseventsd, and a watch begins at the latest number
+/// given out, so a write made just before it, while fseventsd was behind, is reported as
+/// made after.
 ///
-/// macOS numbers each file event in fseventsd, in the order the writes happened, and a
-/// watch begins at the latest number fseventsd has given out. A write made just before
-/// the watch began, while fseventsd was still behind, gets a number past that start, so
-/// the watch reports it as a change made after it began, and a test that expects its own
-/// write alone sees the setup's writes merged in. Waiting for the event of a write made
-/// here, under a watch of its own, waits until fseventsd has numbered every write before
-/// it. Other systems report only what happens after a watch begins, so this returns at
-/// once there.
-///
-/// It waits with no timer of its own: the test runner ends a test that stops making
-/// progress, as it ends any other.
+/// Waiting for the event of a write made here waits until fseventsd has numbered every
+/// write before it. Other systems report only what happens after a watch begins.
 ///
 /// # Panics
 ///

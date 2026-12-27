@@ -193,15 +193,12 @@ const REVEALS: Record<RowReveal, string> = {
 {/snippet}
 
 <!--
-	One row of a list whose whole width is a control; docs/design-system.md
-	lists the rows drawn through it.
-	The primary button spans the row and its actions sit over its trailing edge
-	as siblings, so no control nests in another. The action column lets the
-	pointer through everywhere but on an action, so a click in a gap still lands
-	on the row. Only the snippet's top-level elements take the pointer back, so
-	a wrapper around two actions would swallow the click between them.
-	Each role has its own branch, since the linter reads a role only where it
-	is written out and rejects `aria-selected` on a button without one.
+	The action column lets the pointer through everywhere but on an action, so a click in a
+	gap still lands on the row. Only the snippet's top-level elements take the pointer back,
+	so a wrapper around two actions would swallow the click between them.
+
+	Each role has its own branch, since the linter reads a role only where it is written out
+	and rejects `aria-selected` on a button without one.
 -->
 <div
 	class={[

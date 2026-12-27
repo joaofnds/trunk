@@ -60,13 +60,9 @@
 	   than the AAA text bar. */
 	--color-scrollbar-thumb: oklch(0.52 0.006 260);
 
-	/* ── Text ramp ──
-	   fg-0/1/2/3 all carry real informational text, so each clears WCAG AAA
-	   (7:1) on the surfaces it renders on. AAA forces neutral text to L≳0.67 on
-	   these near-black surfaces, so the dim end (fg-2/fg-3) is compressed upward
-	   from its original ramp; fg-4 is the only sub-AAA tier, never real text: it
-	   paints disabled controls (WCAG 1.4.6 exempt) and the rim of a control at
-	   rest, so a change to it moves both. */
+	/* fg-0 to fg-3 carry text the user reads, so each clears WCAG AAA (7:1) on the
+	   surfaces it renders on. fg-4 never does: it paints disabled controls and the rim
+	   of a control at rest, so a change to it moves both. */
 	--fg-0: oklch(0.98 0.002 260);
 	--fg-1: oklch(0.86 0.003 260);
 	--fg-2: oklch(0.73 0.005 260); /* secondary, AAA through bg-selected */
@@ -163,14 +159,8 @@
 	--tracking-wider: 0.04em;
 	--tracking-widest: 0.08em;
 
-	/* ───────────────────────────────────────────────
-	   Roles. The --color-* names below are the only color
-	   vocabulary a component reads. Each is a ramp step above,
-	   or a color-mix of steps, named for what it paints. The
-	   ramp steps themselves are raw values read here alone;
-	   the lanes are the one exception, read by the graph under
-	   their own names. docs/design-system.md states the rule.
-	   ─────────────────────────────────────────────── */
+	/* The --color-* names are the only colors a component reads. The ramp steps above
+	   are read here alone, except the lanes, which the graph reads by name. */
 
 	--color-bg: var(--bg-0);
 	--color-surface: var(--bg-1);

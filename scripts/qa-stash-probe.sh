@@ -8,13 +8,9 @@
 # tree are byte-identical: capture a baseline before a change, capture again
 # after, and `diff -r` the two directories to see exactly which fixtures moved.
 #
-# That byte-identity is why the probe runs under a HOME with nothing in it. The
-# layout it dumps includes worktree dirtiness, which consults core.excludesFile,
-# core.fileMode and core.autocrlf, and libgit2 reads the operator's ~/.gitconfig
-# through HOME whatever GIT_CONFIG_GLOBAL says, so without this an
-# edit to the operator's global config moves a fixture in the diff with no code
-# change at all. Only the probe runs there: mise and rustup locate their own
-# configuration through HOME, so the cargo build keeps the real one.
+# The probe runs under an empty HOME, because libgit2 reads ~/.gitconfig through it whatever
+# GIT_CONFIG_GLOBAL says, and the layout depends on core.excludesFile, core.fileMode and
+# core.autocrlf. The cargo build keeps the real HOME, where mise and rustup look.
 set -euo pipefail
 
 OUT="${1:?usage: scripts/qa-stash-probe.sh OUTPUT_DIR [FIXTURE_DIR]}"

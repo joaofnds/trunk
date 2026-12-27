@@ -24,14 +24,9 @@ interface NarrowingSteps {
 }
 
 /**
- * Resizes a side pane from its splitter and its keys.
- *
- * A pane collapses on the way to narrower than its minimum, so the width it
- * last had is one it only passed through. Toggled open, it reopens at the width
- * it had when the narrowing began: where the drag took hold, or before the
- * first of a run of narrowing steps, which any widening, a drag or a change of
- * its minimum ends. A drag or a step that widens a collapsed pane opens it at its
- * minimum instead, keeping a narrower width the minimum already draws it at.
+ * A pane collapses on the way to narrower than its minimum, so the width it last had is one
+ * it only passed through. Toggled open, it takes the width it had when the narrowing began:
+ * where the drag took hold, or before the first of a run of narrowing steps.
  */
 export class PaneSizing {
 	#steps: NarrowingSteps | null = null;
@@ -92,12 +87,8 @@ export class PaneSizing {
 	}
 
 	/**
-	 * Takes a width the layout narrowed the open pane to as its own, and stores
-	 * it unless the pane is the one being resized, which stores its width once
-	 * the resize ends. A pane drawn wider than its width, at its floor, keeps
-	 * its width.
-	 * Read every pane's drawn width before adopting any: adopting one re-fits
-	 * the others.
+	 * Read every pane's drawn width before adopting any, because adopting one re-fits the
+	 * others. The pane being resized stores its width once the resize ends.
 	 */
 	adopt(drawn: number): void {
 		if (this.#pane.collapsed || drawn >= this.#pane.width) return;

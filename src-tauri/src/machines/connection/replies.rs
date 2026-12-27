@@ -13,12 +13,11 @@ use crate::repo_changed::{REPO_CHANGED, RepoChanged, WhatChanged};
 use crate::serve::wire::RefusalCode;
 use crate::state::REVIEWS_CHANGED;
 
-/// Hand each reply to the request it answers and each thing the server reports
-/// unasked to `reported`, until the output ends or can no longer be followed. A line
-/// that is not one message of the wire ends it, since nothing says what follows such
-/// a line. So does a raw reply that answers no waiting request, before its bytes are
-/// read: nothing asked for them, and where the next message starts is known only by
-/// reading them all.
+/// A line that is not one message of the wire ends it, since nothing says what follows
+/// such a line.
+///
+/// So does a raw reply that answers no waiting request, before its bytes are read, since
+/// where the next message starts is known only by reading them all.
 pub(super) fn deliver(
     output: impl BufRead,
     link: &Link,

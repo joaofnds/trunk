@@ -63,12 +63,10 @@ export class CatalogHarness {
 		return catalog.evaluate(textOutside, MASKED_TEXT);
 	}
 
-	/** Each place the catalog's focus draws something other than the app's
-	 *  marks: the browser's own ring wherever the page puts the focus on load,
-	 *  and at every stop the keyboard reaches, a mark that is missing or not the
-	 *  accent, or on a field the user types into, any accent ring or a frame
-	 *  that stays as it rests. Option-Tab walks the stops, since WebKit's plain
-	 *  Tab skips buttons unless the system's keyboard navigation is on. */
+	/**
+	 * Option-Tab walks the stops, since WebKit's plain Tab skips buttons unless the
+	 * system's keyboard navigation is on.
+	 */
 	async misdrawnFocus(test: CaptureTest): Promise<string[]> {
 		const catalog = await this.loaded(test.signal);
 		const rings = await catalog.evaluate((catalog) =>

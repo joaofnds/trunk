@@ -127,12 +127,12 @@ where
         Ok(Next::WaitAtMost(clock::until_next_minute(since_epoch)))
     }
 
-    /// Applies each event the input has ready, taking the next only once the last is
-    /// applied, until the reader quits or asks for a job, which it returns, so the keys
-    /// after it act on what the job leaves: crossterm's stream starts reading the
-    /// terminal when a take finds nothing ready, and the editor needs no read pending.
-    /// After each key it reads from `repo` what the app then wants shown, so a key typed
-    /// ahead acts on the detail and the diff of where the keys before it moved.
+    /// Takes the next event only once the last is applied, because crossterm's stream
+    /// starts reading the terminal when a take finds nothing ready, and the editor needs
+    /// no read pending.
+    ///
+    /// After each key it reads what the app then wants shown, so a key typed ahead acts
+    /// on where the keys before it moved.
     fn apply_input(
         &mut self,
         app: &mut App,

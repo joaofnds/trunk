@@ -212,14 +212,9 @@ export class RepoDriver {
 			document.querySelector<HTMLElement>(LIST_VIEWPORT),
 		);
 
-		// The list acts on a scroll a frame later, ignores one that moves less than
-		// half a row, and right after mount is still settling its own scroll to
-		// HEAD, which swallows the first gesture whole. So keep asking until the
-		// window holds the deepest loaded row.
-		//
-		// That reading says the viewport arrived, not that a page followed, so a
-		// stalled pager satisfies it and fails on the caller's assertion rather
-		// than on this wait.
+		// The list ignores a scroll that moves less than half a row, and right after mount
+		// its own scroll to HEAD swallows the first gesture whole, so keep asking. A
+		// stalled pager satisfies this and fails on the caller's assertion.
 		await waitFor("the graph to render its deepest loaded row", () => {
 			if (this.renderedEnd() >= this.loadedDepth()) return true;
 
@@ -231,14 +226,9 @@ export class RepoDriver {
 	}
 
 	/**
-	 * How many commit rows the graph has paged in, which is what paging deeper
-	 * grows.
-	 *
-	 * Read from the scroll range the list sized itself to, divided by the height
-	 * of a row. Neither the rendered rows nor their `data-original-index` can
-	 * answer it: both describe the virtual list's window over the loaded rows,
-	 * which stays small however deep the list goes, so a stalled pager and a
-	 * working one look identical through them.
+	 * Read from the scroll range the list sized itself to. The rendered rows and their
+	 * `data-original-index` describe the virtual list's window, which looks the same for a
+	 * stalled pager and a working one.
 	 */
 	loadedDepth(): number {
 		const row = document.querySelector<HTMLElement>(GRAPH_ROW);

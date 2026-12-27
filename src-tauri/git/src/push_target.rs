@@ -15,14 +15,15 @@ pub struct PushTarget {
 }
 
 impl PushTarget {
-    /// Resolve the *remote* the way git does, through the full `pushRemote` /
-    /// `pushDefault` chain, which git2's `branch.upstream()` cannot see because it reads
-    /// `branch.<name>.remote` only.
+    /// Reads the full `pushRemote` / `pushDefault` chain, which git2's
+    /// `branch.upstream()` skips.
     ///
-    /// The *branch* is HEAD's shorthand, except under `push.default=upstream` (or its old
+    /// The branch is HEAD's shorthand, except under `push.default=upstream` (or its old
     /// name `tracking`) when pushing to the upstream's remote, where git pushes to
-    /// `branch.<name>.merge`. A renaming `remote.<name>.push` is not consulted, so under it
-    /// this names a different ref than a bare `git push` would.
+    /// `branch.<name>.merge`.
+    ///
+    /// A renaming `remote.<name>.push` is not consulted, so under it this names another
+    /// ref than a bare `git push` would.
     ///
     /// # Errors
     ///

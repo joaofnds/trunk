@@ -20,14 +20,15 @@ import {
 import { root, stylesheets, stylesOf } from "./source-files.js";
 import { theme } from "./theme-utilities.js";
 
-/** What makes WebKit paint an element through a layer of its own. Inside an
- *  svg `foreignObject` at a page zoom other than 1, that layer lands at its
- *  unzoomed size and place, off the element's box, and is never erased.
- *  Each entry was seen doing it in WKWebView except `mask`,
- *  `contain` other than `paint`, and `animation`, which are here for what they
- *  set. An overflow clip, a shadow, a `z-index` alone, an alpha colour, and
- *  opacity on the svg or on a `<g>` around the `foreignObject` paint in place.
- *  CSS opacity on the `foreignObject` itself hides what it holds. */
+/**
+ * What makes WebKit paint an element through a layer of its own. Inside an svg
+ * `foreignObject` at a page zoom other than 1, that layer lands at its unzoomed size and
+ * place and is never erased.
+ *
+ * Each entry was seen doing it in WKWebView except `mask`, `contain` other than `paint`,
+ * and `animation`. An overflow clip, a shadow, a `z-index` alone and an alpha colour paint
+ * in place.
+ */
 const LAYERING = new Set([
 	"opacity",
 	"transform",

@@ -5,12 +5,10 @@ use std::path::Path;
 use super::CASES_UNDER_TEST;
 use super::common::fixtures_command;
 
-/// A HOME carrying the settings the shell corpus's isolation suite guarded against. Two of
-/// them reach libgit2 and would move the corpus: `core.excludesFile` in `.gitconfig`,
-/// hiding the file kitchen-sink stashes with -u, and `init.defaultBranch` in the XDG file,
-/// which would name the HEAD of every bare remote 04 creates without one. The hook, the
-/// signing and the identity never reach libgit2 (it runs no hooks, signs nothing, and every
-/// fixture sets its own identity); they stay so the file reads as the whole hostile config.
+/// `core.excludesFile` would hide the file kitchen-sink stashes with -u, and
+/// `init.defaultBranch` would name the HEAD of every bare remote 04 creates without one.
+///
+/// The hook, the signing and the identity never reach libgit2.
 pub(crate) fn hostile_home(home: &Path) {
     std::fs::write(home.join("ignore"), "src/wip3.ts\n").unwrap();
     let hooks = home.join("hooks");

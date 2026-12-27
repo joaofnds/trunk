@@ -1,13 +1,10 @@
-//! Which oids Trunk minted as review snapshots.
+//! A snapshot is what Trunk minted, not what a commit claims to be, since any fetched
+//! commit can carry the author a snapshot carries.
 //!
-//! A snapshot is what Trunk minted, not what a commit claims to be: git lets
-//! any commit carry the author a snapshot carries, so a fetched commit can look
-//! exactly like one. The mint path records each snapshot here in the
-//! transaction that stores its oid, and nothing else writes the record but the
-//! v9 migration, which copied in the pointers the mint path had written before.
-//! In particular `pins::reconcile` must not: it adopts any ref under the
-//! keepalive namespace, and a mirror clone or a `+refs/*:refs/*` fetch can put
-//! one there.
+//! The mint path records each snapshot in the transaction that stores its oid.
+//!
+//! `pins::reconcile` must not write here: it adopts any ref under the keepalive
+//! namespace, and a mirror clone or a `+refs/*:refs/*` fetch can put one there.
 
 use super::repo_key;
 use super::statements::Statements;

@@ -1,11 +1,8 @@
-//! `trunk serve --port <port>`: sessions on WebSocket connections that Tailscale
-//! Serve forwards to the loopback interface.
+//! Each connection carries one session, the standard streams of a `trunk serve` started
+//! for it alone.
 //!
-//! Each connection it lets in carries one session, the bytes of the standard stream
-//! of a `trunk serve` it starts for that connection alone. So what a connection
-//! opened is closed when its session ends, nothing one viewer chooses reaches another,
-//! and a command running when a connection drops finishes, as it does when the
-//! input of a session ends.
+//! So nothing one viewer chooses reaches another, and a command running when a connection
+//! drops finishes.
 
 mod admission;
 mod carry;
@@ -31,15 +28,8 @@ use super::last_exit;
 use super::signals::Signals;
 use super::wall_clock;
 
-/// Listen on the loopback interface at `port`, any free one for 0, until a signal
-/// ends the listener or this Mac may no longer share, and return the exit status,
-/// writing why it exited to the last-exit line at `last_exit`. A listener whose
-/// Trunk is updated under it replaces itself with the new one, in the same process,
-/// rather than exit.
-///
-/// Every stop it means, told to or because the Mac may not share, exits 0, so
-/// launchd, which starts the listener again only when it fails, leaves it stopped.
-/// A failure exits 1.
+/// Every stop it means exits 0, so launchd, which starts the listener again only when it
+/// fails, leaves it stopped. A failure exits 1, and why it exited goes to `last_exit`.
 #[must_use]
 pub(super) fn run(port: u16, admission: Admission, last_exit: &Path) -> i32 {
     let ended = Executable::now().map(Arc::new).and_then(|executable| {

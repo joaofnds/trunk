@@ -12,17 +12,14 @@ use super::window::open_window;
 use crate::drive::Result;
 use crate::drive_key::{Held, Key};
 
-/// Presses `combo`, such as `ArrowDown` or `Meta+Shift+z`, the way `AppKit`
-/// gives a key to the key window ("The Path of Key Events" in Apple's Cocoa
-/// Event Handling Guide): one held with Command or Control is offered as a key
-/// equivalent first, and any other goes to the page as typing does. The drive
-/// window is never the application's key window, since it never takes focus, so
-/// the drive hands the press to it by name.
+/// `AppKit` offers a key held with Command or Control as a key equivalent first, and
+/// sends any other to the page as typing.
 ///
-/// The page's `WKWebView` claims every key equivalent and passes one the page
-/// leaves on to the whole menu bar, where Cmd+Q quit the drive instance. So a
-/// key that a menu item outside the Edit menu owns, Quit, Minimize, Enter Full
-/// Screen and the rest, is refused.
+/// The drive window never takes focus, so the drive hands it the press by name.
+///
+/// The page's `WKWebView` passes a key equivalent the page leaves on to the whole menu
+/// bar, where Cmd+Q quit the drive instance, so a key that a menu item outside the Edit
+/// menu owns is refused.
 pub(crate) fn press_key(webview: WebViewAddress, combo: &str) -> Result<Value> {
     let key: Key = combo.parse()?;
     end_the_undo_step(webview)?;

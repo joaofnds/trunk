@@ -1,13 +1,7 @@
 use crate::graph::tests::shapes::{History, MAIN, Shape, UPSTREAM};
 
-/// The mid-rebase shape: HEAD detached at a1 (parent r2), reachable from no ref.
-///
-/// Remote chain base -> r1 -> r2 (`refs/remotes/origin/main` + tag), local main
-/// base -> m1 -> m2 -> m3 with newer timestamps so it sorts on top.
-///
-/// Stays repository-built rather than moving to a capture: the "Two kinds of
-/// test" rule lists this test under set (b), and migrating it reaches
-/// `just graph-capture`.
+/// HEAD detached at a1 (parent r2), reachable from no ref. Local main has newer
+/// timestamps, so it sorts on top.
 pub(super) fn build_detached_rebase_repo() -> Shape {
     let history = History::new();
     let upstream = history.on(UPSTREAM);

@@ -1,10 +1,8 @@
-//! What the agent may reach by an id it typed: the threads and reviews that were sent to
-//! it and that the user has not put away.
+//! Anything the agent may not reach, whether missing, unsent, archived or another repo's,
+//! answers with one identical `not_found`.
 //!
-//! An id matches exactly, or as a prefix of one candidate. Anything else, whether missing,
-//! unsent, archived or another repo's, answers with one identical `not_found`, and
-//! ambiguity is judged among the visible ones alone, so a hidden review's existence never
-//! leaks, not even through a prefix collision.
+//! Ambiguity is judged among the visible ones alone, so a hidden review's existence never
+//! leaks through a prefix collision.
 //!
 //! A verb that writes asks inside its write, or a review archived in between would still
 //! take it.

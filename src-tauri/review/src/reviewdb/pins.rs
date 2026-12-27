@@ -1,19 +1,9 @@
-//! The record of which snapshots have been handed out, and which have ever
-//! carried a thread.
+//! A snapshot nothing anchors to is not proof of an abandoned one: a comment is submitted
+//! as two separate calls, so one minted for a submit still in flight looks the same.
 //!
-//! A snapshot pin may only be reclaimed when the store can prove the snapshot
-//! is finished with. Observing that nothing anchors to it is not that proof: a
-//! comment is submitted as two separate calls, so a snapshot minted for a
-//! submit still in flight looks exactly like an abandoned one.
-//!
-//! What distinguishes them is whether a thread has anchored since the oid was
-//! last handed out. `mark_minted` records the snapshot before its oid reaches
-//! any caller, clearing the flag each time; `mark_anchored` sets it in the
-//! transaction that writes the thread. A snapshot not anchored since it was
-//! handed out may belong to an unfinished submit and is never swept. One that
-//! has been anchored, and whose threads are now gone, is garbage until it is
-//! handed out again, which protects it afresh. Snapshot oids are derived from
-//! the tree, so reverting the working tree does hand the same oid out twice.
+//! So `mark_minted` clears `anchored` each time an oid is handed out, and `mark_anchored`
+//! sets it with the thread. Only a snapshot that has been anchored since, and whose
+//! threads are gone, may be swept.
 
 use super::repo_key;
 use super::statements::Statements;
@@ -24,15 +14,10 @@ use std::path::Path;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
-/// Record a snapshot as handed out. Called in the same transaction that stores
-/// the snapshot oid, before the oid reaches any caller.
+/// Clears `anchored` even for a row that exists.
 ///
-/// Handing out an oid always clears `anchored`, even for a row that already
-/// exists. A snapshot oid is derived from the tree, so reverting the working
-/// tree to an earlier state yields the same oid again: the caller receiving it
-/// is a fresh submit in flight, whatever the oid's history, and a stale
-/// `anchored = 1` from that history would let the sweep reclaim the pin while
-/// that submit is still unfinished.
+/// Reverting the working tree to an earlier state hands the same oid out again, and a
+/// stale `anchored = 1` would let the sweep reclaim the pin of a submit in flight.
 ///
 /// # Errors
 ///
@@ -55,14 +40,11 @@ pub(crate) fn mark_minted(
     Ok(())
 }
 
-/// Record that a thread has anchored to this oid, in the transaction that
-/// writes the thread.
+/// An oid with no row is usually a real commit, which has no pin.
 ///
-/// An oid with no row is the ordinary case: a thread may anchor to a real
-/// commit, which was never a snapshot and has no pin. But a *pinned* snapshot
-/// with no row means the sweep reclaimed it while this submit was in flight,
-/// which is the comment loss this whole design exists to prevent. Re-record it
-/// so the pin is restored and protected: the caller re-pins the ref.
+/// A *pinned* snapshot with no row means the sweep reclaimed it while this submit was in
+/// flight, so it is recorded again and the caller pins the ref again, or the comment is
+/// lost.
 ///
 /// # Errors
 ///
@@ -129,19 +111,10 @@ pub(crate) fn reclaimable(
     Ok(oids.into_iter().collect())
 }
 
-/// Bring the record into line with the refs that actually exist.
+/// A ref with no row is adopted with `now` as its mint time and never deleted, because an
+/// unrecorded ref is not evidence of garbage.
 ///
-/// Two drifts, both of which leave a pin nothing will ever reclaim. A ref with
-/// no row was minted before this table existed, or its row was dropped by a
-/// sweep whose deletion never ran; either way it is adopted with `now` as its
-/// mint time, so the ordinary anchor and grace rules decide it from here.
-/// Adoption is deliberately not deletion: an unrecorded ref is not evidence of
-/// garbage, and treating it as such is the assumption that lost comments in the
-/// first place. A row with no ref describes a pin that is already gone, so it
-/// is dropped.
-///
-/// Returns nothing: the caller re-reads the reconciled state in the same
-/// transaction.
+/// A row with no ref describes a pin that is gone, so it is dropped.
 ///
 /// # Errors
 ///

@@ -7,12 +7,11 @@ use trunk_git::commit::{self, Signature};
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::CommitFacts;
 
-/// The one captured commit that replaced `left`: the same author, the same
-/// author time and the same subject. A reword changes the subject, so when no
-/// commit matches all three, the one same-author, same-second commit whose
-/// changes have `left`'s patch-id takes its place. Any other outcome is no
-/// replacement, because a dropped commit's sibling authored in the same second
-/// must never take its review.
+/// The one captured commit with the same author, author time and subject, or, after a
+/// reword, with the same author, second and patch-id.
+///
+/// Any other outcome is no replacement, because a dropped commit's sibling authored in
+/// the same second must never take its review.
 pub(super) fn replacement<S: BuildHasher>(
     repo: &Repository,
     left: &Commit<'_>,

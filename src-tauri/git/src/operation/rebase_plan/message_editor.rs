@@ -4,18 +4,13 @@ use super::write_script;
 use crate::error::TrunkError;
 use crate::shell_word::shell_word;
 
-/// The editor `git rebase -i` runs for every reword and every run of squashes.
+/// The last line of `rebase-merge/done` is the todo item git opened the editor for.
 ///
-/// The last line of `rebase-merge/done` is the todo item git invoked it for, echoed
-/// from the todo we wrote, and it applies the message planned for that commit, if
-/// there is one. Nothing here counts invocations or assumes an order, because git
-/// guarantees neither: a run of squashes opens the editor once, at its last item, and
-/// a skipped item opens it not at all.
+/// Nothing here counts invocations, because git guarantees no order: a run of squashes
+/// opens the editor once, and a skipped item not at all.
 ///
-/// The only value substituted in is the name of the folder of planned messages, a
-/// constant. No path and nothing a user typed reaches the script, so there is no
-/// shell-quoting hazard here. A commit with no planned message keeps the one git prepared, without the
-/// comments git put in it.
+/// The only value substituted in is a constant folder name, so nothing a user typed
+/// reaches the shell.
 const KEYED_REBASE_EDITOR: &str = r#"#!/bin/sh
 REBASE=$(git rev-parse --git-path rebase-merge)
 OID=$(tail -n 1 "$REBASE/done" 2>/dev/null | awk '{print $2}')

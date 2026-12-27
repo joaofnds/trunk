@@ -25,12 +25,8 @@ fn a_newline_in_a_file_path_cannot_forge_an_index_line() {
     );
 }
 
-/// The index line's `: ` separator is not reserved: a file path
-/// containing it prints more fields than the format promises. This is a
-/// deliberate, documented tradeoff (`docs/review-cli.md`), not a bug: `--json`
-/// is the parseable route, and the plain line is for human reading. This test
-/// pins that the separator stays unescaped, so a future change to reserve it
-/// cannot land silently without updating the doc.
+/// A path containing the index line's `: ` prints more fields than the format promises,
+/// on purpose: `--json` is the parseable route (`docs/review-cli.md`).
 #[test]
 fn a_separator_in_a_file_path_prints_as_it_is() {
     let repo = Reviewed::new();

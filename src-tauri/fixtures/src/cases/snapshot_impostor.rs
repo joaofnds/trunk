@@ -1,13 +1,9 @@
-//! Case 13: a commit that claims to be a review snapshot.
+//! A commit that claims to be a review snapshot.
 //!
 //! Trunk authors the snapshots it mints as `Trunk <review@trunk.local>` at the Unix
-//! epoch. Git lets any commit carry that author, so a fetched commit can look exactly
-//! like one. Trunk decides what is a snapshot from its own record of what it minted,
-//! and this case is the commit that only claims it.
-//!
-//! The claimed tip changes `a.txt`, so its tree matches neither the index nor the
-//! worktree. Had Trunk believed the author, a comment on it would read as a comment on
-//! a superseded snapshot and go stale on the next pass.
+//! epoch, and git lets any commit carry that author. The claimed tip matches neither the
+//! index nor the worktree, so had Trunk believed the author, a comment on it would go
+//! stale on the next pass.
 
 use std::path::Path;
 

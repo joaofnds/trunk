@@ -4,16 +4,9 @@
 #
 #   scripts/graph-capture.sh
 #
-# Builds the three graph corpora from the trunk-fixtures crate into a throwaway
-# directory and writes one `src-tauri/git/graph-corpus/inputs/<corpus>-<name>.json` per repository.
-# The golden suite reads those files and builds no git repository, which keeps a mutation
-# cycle cheap enough to sweep (`just graph-sweep`).
-#
-# Then rebuilds the named-rule shapes, the repositories the graph tests in
-# `src-tauri/git/src/graph/tests/` would otherwise build inline, and writes
-# `src-tauri/git/graph-corpus/rule-inputs/<shape>.json`. Those inputs are deliberately outside
-# the golden corpus: they feed hand-asserted rule tests, not goldens, and the golden corpus
-# tests demand a golden and an export for everything in `graph-corpus/inputs/`.
+# Writes one `src-tauri/git/graph-corpus/inputs/<corpus>-<name>.json` per fixture repository,
+# and one `rule-inputs/<shape>.json` beside it per named-rule shape. The shapes stay out of
+# `inputs/`, because the golden corpus tests demand a golden and an export for every file there.
 #
 # Rerun this after editing a graph case in `src-tauri/fixtures/src/cases/` (`graph_lanes.rs`,
 # `graph_merges.rs`, `stash_lanes.rs`), or any shape in

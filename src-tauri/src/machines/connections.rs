@@ -79,12 +79,9 @@ impl Connections {
             .unwrap()
     }
 
-    /// The connection of `machine`, made first when it has none or its last one
-    /// ended, and the lock on the machines as it is held once that is known. The
-    /// caller took it with `once_no_try_keeps_a_request` and holds it until it has
-    /// kept what it needs, so no other request finds the connection before that. A
-    /// machine with nothing open that no connection is made to is forgotten, since
-    /// nothing is known of it that the next request needs.
+    /// Returns the lock as it is held once the connection is known, and the caller holds
+    /// it until it has kept what it needs, so no other request finds the connection
+    /// before that.
     fn connected<'a>(
         self: &'a Arc<Self>,
         reached: Locked<'a>,

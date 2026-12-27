@@ -14,15 +14,11 @@ pub mod repo;
 
 static ISOLATED: Once = Once::new();
 
-/// Blank libgit2's global, XDG, system and `ProgramData` config search paths.
+/// Keeps the operator's `~/.gitconfig` out of every fixture.
 ///
-/// Nothing in the operator's `~/.gitconfig` can then reach a fixture. libgit2 ignores `GIT_CONFIG_GLOBAL`
-/// and locates the global file through `HOME`; blanking the search paths is the isolation
-/// that works.
-///
-/// Process-global, and only effective before the first `Repository` is opened on any
-/// thread: `main` and every test call it first. A call after libgit2 has already read a
-/// config file leaves what it read in place.
+/// libgit2 ignores `GIT_CONFIG_GLOBAL`, so its search paths are blanked, and only before
+/// the first `Repository` is opened on any thread, since a config file it has read stays
+/// read.
 pub fn isolate() {
     ISOLATED.call_once(|| {
         for level in [

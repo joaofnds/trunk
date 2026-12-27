@@ -1,13 +1,9 @@
 #[cfg(target_os = "macos")]
 mod macos;
 
-/// Whether the application repositions the macOS traffic-light buttons.
-///
-/// The application test harness manages a disabled one. `WebviewWindow::ns_window()`
-/// on `tauri::test::MockRuntime` builds its answer from a dangling `NSView*`, so
-/// asking for the native window there segfaults the process, and the frontend asks
-/// for the zoom on its very first render. Off, the command still runs; only the
-/// `AppKit` call is skipped.
+/// The application test harness manages a disabled one, because
+/// `WebviewWindow::ns_window()` on `tauri::test::MockRuntime` builds its answer from a
+/// dangling `NSView*` and segfaults the process.
 pub struct TrafficLights {
     enabled: bool,
 }

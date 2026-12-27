@@ -3,17 +3,12 @@ use git2::Oid;
 use crate::error::TrunkError;
 use crate::oid_map::OidMap;
 
-/// The commits reachable from `tips`, children before parents and newer before older
-/// among the rest, in exactly the order libgit2 1.9's `TOPOLOGICAL | TIME` revwalk gives.
-/// `read` answers a commit's parents and committer time, so the order needs no repository
-/// and a capture can answer from commits it has already read.
+/// The commits reachable from `tips` in exactly the order libgit2 1.9's `TOPOLOGICAL |
+/// TIME` revwalk gives.
 ///
-/// libgit2 orders the walk with a binary heap of the commits whose children have all gone
-/// out, newest on top, and two commits of the same second come out in whatever order that
-/// heap keeps. So this keeps the same heap, fed in the same order: the tips first, the last
-/// pushed first, then each parent as its last child goes out. libgit2 also files every
-/// commit into a list sorted by date first, which changes nothing here: only the tips' order
-/// in that list reaches the heap, and the list never reorders them.
+/// Two commits of the same second come out in whatever order libgit2's binary heap keeps,
+/// so this keeps the same heap fed in the same order: the tips first, the last pushed
+/// first, then each parent as its last child goes out.
 pub(super) fn walk_order(
     tips: &[Oid],
     read: impl FnMut(Oid) -> Result<(Vec<Oid>, i64), TrunkError>,

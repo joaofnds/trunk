@@ -207,14 +207,13 @@ const match = $derived(
 	overflow: clip;
 }
 
-/* The pan, clamped to this side's own end so a short side stops where its text
-     does instead of panning into blank. It rides the content INSIDE the clipping
-     window, never the window: transforming the clipper moves its clip box too,
-     which slides the whole half out of the cell instead of panning within it.
-     The pan's width is `max-content` only while unwrapped: that is what gives a
-     line its full width to translate across, and a wrapped half has nothing to
-     pan, so max-content there would run the line past the window instead of
-     wrapping into the height `rowHeights` predicted for it. */
+/*
+ * The pan rides the content inside the clipping window, never the window: transforming the
+ * clipper moves its clip box too, which slides the whole half out of the cell.
+ *
+ * `max-content` applies only while unwrapped. A wrapped half has nothing to pan, and would
+ * run past the window instead of wrapping into the height `rowHeights` predicted for it.
+ */
 .pan-left {
 	transform: translateX(
 		calc(

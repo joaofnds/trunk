@@ -60,13 +60,10 @@ pub(super) fn over_the_refs(
     result
 }
 
-/// Decide the required updates without holding the process-wide store mutex or
-/// a SQLite transaction. Repository observation can traverse the whole
-/// worktree, so keeping it outside both is what lets unrelated review writes
-/// continue while a background refresh is running.
+/// Runs outside the store's mutex and any transaction, because observing the repository
+/// can traverse the whole worktree and unrelated review writes would wait for it.
 ///
-/// A pinned file that will not read decides nothing, so its thread keeps its marker. A
-/// snapshot is compared with the whole worktree, so the threads on one share the answer.
+/// A pinned file that will not read decides nothing, so its thread keeps its marker.
 fn plan(
     threads: Vec<Marked>,
     standing: &impl Fn(CommitId, Provenance) -> Result<SnapshotStanding, TrunkError>,

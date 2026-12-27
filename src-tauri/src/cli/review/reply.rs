@@ -13,13 +13,9 @@ pub(super) enum ReplyText {
 }
 
 impl ReplyText {
-    /// Build from clap's `Reply` fields: `text` and `stdin` are declared
-    /// `required_unless_present`/`conflicts_with` each other, so
-    /// `Cli::try_parse_from` can only ever produce `(Some(_), false)` or
-    /// `(None, true)`. Naming both remaining cases as an error, rather than
-    /// picking `text` and discarding `stdin`, keeps a second, non-clap
-    /// construction site (a test, a future caller) from silently reaching
-    /// `run` with the combination clap's grammar was built to forbid.
+    /// clap only ever produces `(Some(_), false)` or `(None, true)`. The other two are an
+    /// error rather than a preference for `text`, so another caller cannot have its
+    /// `stdin` dropped in silence.
     pub(super) fn from_parts(text: Option<String>, stdin: bool) -> Result<Self, TrunkError> {
         match (text, stdin) {
             (Some(text), false) => Ok(Self::Inline(text)),

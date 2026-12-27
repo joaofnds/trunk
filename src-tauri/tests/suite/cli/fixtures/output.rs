@@ -1,9 +1,7 @@
-/// The `thread` verb's output is its document section, then a rule on its own
-/// line, then the CLI's trailer. Splitting anywhere else, such as on the word
-/// "Review:", reads reply text as the boundary, and reply text is
-/// whatever a replier typed. The rule is matched at the start of a line: the
-/// renderer escapes a `#` run inside comment or reply text to `\####`, so a
-/// forged copy never begins its line with a `#`.
+/// The rule is matched at the start of a line, because the renderer escapes a `#` run in
+/// comment or reply text to `\####`.
+///
+/// Splitting on a word such as "Review:" would read reply text as the boundary.
 pub(crate) fn section_of(output: &str) -> &str {
     let rule_text = " --- end of comment ---";
     let (offset, _run) = output

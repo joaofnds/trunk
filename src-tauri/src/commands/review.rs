@@ -1,11 +1,5 @@
-//! Review commands over the persistent store.
-//!
-//! Each command is a thin wire to a function over `&Store` and `&Path`, which is
-//! what tests and the command line call. Only this layer holds an `AppHandle`, so
-//! only it resolves where the store lives.
-//!
-//! Reviews are keyed by the repository's canonical path, so a repository opened
-//! through a symlink or an alias reaches the same reviews.
+//! Reviews are keyed by the repository's canonical path, so a repository opened through a
+//! symlink or an alias reaches the same reviews.
 
 mod canonical_path;
 mod commits;

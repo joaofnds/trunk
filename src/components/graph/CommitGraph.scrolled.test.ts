@@ -12,13 +12,8 @@ describe(CommitGraph, () => {
 		const SCROLL_TO_ROW = 100;
 
 		/**
-		 * The rows are given a height the component cannot arrive at by guessing.
-		 *
-		 * The list is given `ROW_HEIGHT` to start from, so one that never measures
-		 * anything still lays out at 28 and an assertion of 28 passes either way. It
-		 * cannot tell a correct measurement from no measurement at all, which is the
-		 * failure this whole card exists to close. Ask for 34 and only a list that
-		 * really read the DOM can produce it.
+		 * The list starts from `ROW_HEIGHT`, so an assertion of that height passes even
+		 * when nothing was measured.
 		 */
 		it("lays the rows out at the height it measured, not at its own estimate", async () => {
 			const MEASURED = ROW_HEIGHT + 6;
@@ -37,12 +32,8 @@ describe(CommitGraph, () => {
 		it("renders a window sized to the viewport, not to the fixture", async () => {
 			const graph = await scrolledToRow(SCROLL_TO_ROW);
 
-			// A window sized to the viewport is a small fraction of this fixture: the
-			// viewport holds about 8 rows, and the list buffers a bounded number more
-			// either side. Half the fixture is far above any of that, and far below
-			// the whole 200 a list that ignored its viewport height would draw. The
-			// bound is deliberately loose about the buffer, which belongs to
-			// VirtualList and is not this test's subject.
+			// Loose about the buffer, which belongs to VirtualList. A list that ignored its
+			// viewport height would draw every row.
 			expect(dots(graph.svg).length).toBeLessThan(FIXTURE_ROWS / 2);
 		});
 

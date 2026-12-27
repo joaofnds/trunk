@@ -1,18 +1,12 @@
-//! Centers the macOS traffic-light buttons in Trunk's top bar.
+//! Tauri honors the configured inset only at window creation.
 //!
-//! Tauri/wry honor the configured inset only at window creation; `AppKit` then
-//! relayouts the buttons back to the default top position on window-state
-//! restore, resize, or appearance change, and Tauri 2.10 exposes no runtime
-//! setter. So we grow the title-bar container ourselves so the buttons drop to
-//! the bar's vertical center.
+//! `AppKit` then puts the buttons back at the top on a state restore, a resize or an
+//! appearance change, and Tauri 2.10 exposes no runtime setter, so the title-bar
+//! container is grown here.
 //!
-//! Resize is special: `AppKit` resets the buttons on every step of a live resize,
-//! and Tauri's `Resized` event arrives a frame too late to correct it without a
-//! visible flash. So we observe `NSWindowDidResizeNotification` directly and
-//! re-inset inside `AppKit`'s own resize pass (see `observe_resize`).
-//!
-//! The bar is `--topbar-h` (44px) of webview CSS, so its on-screen height scales
-//! with the webview zoom; the frontend reports the zoom via `set_zoom`.
+//! `AppKit` resets the buttons on every step of a live resize, and Tauri's `Resized`
+//! event arrives a frame too late to correct it without a flash, so
+//! `NSWindowDidResizeNotification` is observed directly.
 
 use std::ffi::c_void;
 use std::ptr::NonNull;

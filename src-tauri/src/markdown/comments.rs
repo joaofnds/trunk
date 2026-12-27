@@ -1,15 +1,11 @@
 use super::rendering::{build_options, render_html};
 use crate::markup::Markup;
 
-/// Render a review comment's markdown body to sanitized HTML.
+/// A comment has no file or revision, so a relative image has nothing to resolve against
+/// and the sanitizer drops it.
 ///
-/// Comment text has no file or rev, so scheme-less image URLs are not
-/// rewritten. Relative images have nothing to resolve against and the sanitizer
-/// drops them; remote `http(s)` images render.
-///
-/// A comment renders as GitHub renders one: each line break the writer typed
-/// stays a line break, and a leading `---` is a rule rather than the start of
-/// front matter, which would hide the text under it.
+/// As on GitHub, each line break the writer typed stays one, and a leading `---` is a
+/// rule rather than front matter, which would hide the text under it.
 #[must_use]
 pub(crate) fn render_comment_text(text: &str) -> Markup {
     let mut options = build_options();

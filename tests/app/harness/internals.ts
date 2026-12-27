@@ -47,15 +47,10 @@ const WINDOW_LABEL = "main";
 const TRAIL_LENGTH = 100;
 
 /**
- * The transport seam. `@tauri-apps/api` reaches the runtime only through
- * `window.__TAURI_INTERNALS__`, so installing this before the application root
- * mounts routes every call without a single module mock.
- *
- * Trunk's own commands and the two event-registration commands go to the host,
- * which means the real ACL, the real id allocation and the real Rust registration
- * are all inside the box. Only the delivery hop is the harness's:
- * Tauri delivers an event by evaluating a script this side cannot observe, so
- * the host mirrors each emit onto stdout and dispatch runs from the id map here.
+ * `@tauri-apps/api` reaches the runtime only through `window.__TAURI_INTERNALS__`, so
+ * installing this before the application root mounts routes every call with no module mock.
+ * Tauri delivers an event by evaluating a script this side cannot observe, so the host
+ * mirrors each emit onto stdout and dispatch runs from the id map here.
  */
 export class TauriInternals {
 	readonly held = new HeldCommands();
@@ -83,12 +78,9 @@ export class TauriInternals {
 	}
 
 	/**
-	 * Commands the application has sent and not yet acted on the answer to,
-	 * wherever they wait: held here, at the host, or at a Fake. A command stays
-	 * counted until the turn its answer was read in has ended, because the
-	 * application acts on an answer some microtasks after it is read, and a zero
-	 * read in between says the application is idle while it is about to send
-	 * its next command.
+	 * A command stays counted until the turn its answer was read in has ended, because the
+	 * application acts on an answer some microtasks later, and a zero read in between says
+	 * it is idle while it is about to send its next command.
 	 */
 	get pendingInvokes(): number {
 		return this.inFlight;
@@ -195,12 +187,9 @@ export class TauriInternals {
 	}
 
 	/**
-	 * Resolves once every `listen` the application has already called has reached
-	 * the map `deliver` reads. Registering costs a host round trip, so a `listen`
-	 * issued while the application mounts is still in flight when the driver's
-	 * readiness wait, for a commit row on screen, is already satisfied. The real
-	 * watcher emits `repo-changed` again and again and never notices; a test emits
-	 * once, and the listener that missed it never hears about the change at all.
+	 * A `listen` costs a host round trip, so one issued while the application mounts is
+	 * still in flight when the first commit row shows. A test emits `repo-changed` once,
+	 * and a listener that missed it never hears about the change.
 	 */
 	async registrationsSettled(): Promise<void> {
 		while (this.registering.size > 0) {

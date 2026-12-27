@@ -5,12 +5,12 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
 /**
- * One folder for what a run of a suite makes: the homes its hosts are given and
- * its own copies of the programs it starts. A shell removes it once this process
- * no longer holds the shell's input open, so a run that is killed leaves nothing
- * behind either. The shell leads its own group, since Ctrl-C ends every process
- * in the run's. The name is short because a home holds sockets, whose paths the
- * system caps at about a hundred characters.
+ * A shell removes the folder once this process no longer holds the shell's input open, so a
+ * run that is killed leaves nothing behind. The shell leads its own group, since Ctrl-C
+ * ends every process in the run's.
+ *
+ * The name is short because a home holds sockets, whose paths the system caps at about a
+ * hundred characters.
  */
 export class RunFolder {
 	readonly #path: string;

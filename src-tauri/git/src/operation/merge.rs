@@ -121,14 +121,13 @@ fn is_merging(repo: &Repository) -> bool {
     OperationKind::under_way(repo) == Some(OperationKind::Merge)
 }
 
-/// The name a user would type for the reference `branch` names: its short form,
-/// when that resolves back to the same reference. Git writes the name it is given
-/// into the merge message and the in-progress banner reads it back, so a full
-/// `refs/heads/feature` would read "Merge branch 'refs/heads/feature'". A short
-/// name another reference shadows, as a tag of the same name does, stays full,
-/// because git would merge the tag. So does a short name git reads as something
-/// other than a branch: a whole object id names that commit, and `-` names the
-/// branch checked out before this one.
+/// The short form of `branch` where git resolves it back to the same reference.
+///
+/// Git writes the name it is given into the merge message, so a full one would read
+/// "Merge branch 'refs/heads/feature'".
+///
+/// A short name stays full where git reads it as something else: a tag of the same name,
+/// a whole object id, or `-`, the branch checked out before this one.
 fn typed_name(repo: &Repository, RefName(branch): &RefName) -> String {
     let Ok(reference) = repo.find_reference(branch) else {
         return branch.to_owned();

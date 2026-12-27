@@ -15,11 +15,8 @@ use trunk_git::error::TrunkError;
 use crate::reviewdb::{Store, minted, pins, snapshots, threads};
 use crate::snapshot::{self, SnapshotKind};
 
-/// The snapshot of what the repository holds now for `kind`, pinned, minting one unless
-/// the last one still matches.
-///
-/// It never unpins the snapshot it supersedes, which a comment still being submitted may
-/// be about to land on. [`sweep`] reclaims that.
+/// Never unpins the snapshot it supersedes, which a comment still being submitted may be
+/// about to land on. [`sweep`] reclaims that.
 ///
 /// The files are read before the store is held, since every other review would wait while
 /// large ones are. A snapshot another window pinned meanwhile may be of newer files, so

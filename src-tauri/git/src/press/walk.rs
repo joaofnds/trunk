@@ -121,13 +121,11 @@ impl Walk {
         });
     }
 
-    /// Carries `carried` through `version`'s change into each version below.
+    /// A line any version below keeps goes to the first that keeps it.
     ///
-    /// A line any version below keeps goes to the first that keeps it. Otherwise
-    /// the change wrote it, and what it replaced is carried against each version
-    /// below. A position goes on to each version below, from what a run replaced
-    /// where it touches one the change owns. A run a merged-in commit made is that
-    /// commit's to follow, so the position passes it by.
+    /// Otherwise the change wrote it, and what it replaced is carried against each
+    /// version below. A run a merged-in commit made is that commit's to follow, so a
+    /// position passes it by.
     fn step(&mut self, version: &UncommittedVersion, carried: Carried) -> Result<(), TrunkError> {
         let mut below = version
             .below
