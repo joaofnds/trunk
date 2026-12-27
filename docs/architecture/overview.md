@@ -99,8 +99,9 @@ string included, which is the only form v0.85 and older read a message from.
 holds where each open repository is, and each command opens its own handle on a blocking thread.
 
 **Git runs as the user's own git where their setup must count.** Remote commands and the automatic
-fetch, commit and amend, switching branches, merge, rebase, cherry-pick, revert and reset run the
-git binary. So do blame, file history and line history, for the reasons in
+fetch, commit and amend, the undo and redo of a commit, switching branches, merge, rebase,
+cherry-pick, revert and reset, with their continue, skip and abort steps, run the git binary. So do
+blame, file history and line history, for the reasons in
 `docs/decisions/2026-12-18-blame-runs-the-git-binary.md`, and staging a file with a filter driver
 or a working-tree encoding, which libgit2 cannot convert. Pull, push and blame read the user's
 settings through `git config`, because libgit2 skips `GIT_CONFIG_GLOBAL`. Everything else goes
