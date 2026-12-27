@@ -80,6 +80,7 @@ fn composited(color: Color, base: Color, percent: f64) -> Color {
     let (Color::Rgb(r, g, b), Color::Rgb(base_r, base_g, base_b)) = (color, base) else {
         panic!("a token is not an rgb colour");
     };
+
     let over =
         |color: u8, base: u8| byte(weighed(f64::from(color), f64::from(base), percent) / 255.0);
 
