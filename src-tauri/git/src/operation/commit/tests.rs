@@ -46,6 +46,20 @@ mod a_new_commit {
     }
 
     #[test]
+    fn ends_at_its_subject_where_its_body_is_blank_and_git_keeps_messages_as_written() {
+        let repository = with_a_file_staged();
+        repository.set_config(&[("commit.cleanup", "verbatim")]);
+        let message = NewMessage {
+            subject: "Add new.txt".to_owned(),
+            body: Some(" \n".to_owned()),
+        };
+
+        create(&repository.repo(), &message, on_path).unwrap();
+
+        assert_eq!(repository.commit_at("HEAD").message, "Add new.txt\n");
+    }
+
+    #[test]
     fn is_the_first_where_the_branch_has_none() {
         let repository = TestRepository::new_empty();
         stage(&repository.repo(), &[("first.txt", "first")]);

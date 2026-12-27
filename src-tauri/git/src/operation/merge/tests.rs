@@ -116,6 +116,16 @@ mod the_branch_it_merges {
     }
 
     #[test]
+    fn goes_by_the_name_a_user_types_where_that_could_start_a_commits_id() {
+        let repository = diverged();
+        git(repository.repo_path(), &["branch", "cafe", "feature"]);
+
+        let begun = begin(&repository, "refs/heads/cafe").unwrap();
+
+        assert_eq!(begun, ready("Merge branch 'cafe'\n"));
+    }
+
+    #[test]
     fn is_the_one_chosen_where_a_tag_has_its_name() {
         let repository = diverged();
         git(repository.repo_path(), &["tag", "feature", "main"]);

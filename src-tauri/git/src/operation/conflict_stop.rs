@@ -87,3 +87,6 @@ fn stopped_rebase_commit(repo: &git2::Repository) -> Result<Option<CommitId>, Tr
 
     Ok(Some(repo.refname_to_id("REBASE_HEAD")?.into()))
 }
+
+#[cfg(all(test, unix))]
+mod tests;
