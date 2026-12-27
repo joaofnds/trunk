@@ -2,6 +2,7 @@ use std::fmt;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use trunk_git::error::{Code, TrunkError};
 use ts_rs::TS;
 
 #[cfg(test)]
@@ -22,6 +23,17 @@ impl RepoPath {
     pub fn location(&self) -> &Path {
         Path::new(&self.0)
     }
+
+    #[must_use]
+    pub fn not_open(&self) -> TrunkError {
+        let name = self
+            .location()
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or_else(|| self.as_str());
+
+        TrunkError::new(Code::NotOpen, format!("Repository not open: {name}"))
+    }
 }
 
 impl From<String> for RepoPath {
@@ -41,3 +53,6 @@ impl fmt::Display for RepoPath {
         self.0.fmt(formatter)
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use trunk_git::error::{Code, TrunkError};
+use trunk_git::error::TrunkError;
 use trunk_git::graph::CommitMemo;
 use trunk_git::refs::{self, AheadBehindMemo, Refs};
 
@@ -33,15 +33,7 @@ impl OpenRepos {
     ///
     /// Returns `not_open` when `path` names no open repository.
     pub fn repository(&self, path: &RepoPath) -> Result<&OpenRepo, TrunkError> {
-        self.0.get(path).ok_or_else(|| {
-            let name = path
-                .location()
-                .file_name()
-                .and_then(|name| name.to_str())
-                .unwrap_or_else(|| path.as_str());
-
-            TrunkError::new(Code::NotOpen, format!("Repository not open: {name}"))
-        })
+        self.0.get(path).ok_or_else(|| path.not_open())
     }
 
     pub(crate) fn path_for(&self, path: &RepoPath) -> Result<&Path, TrunkError> {

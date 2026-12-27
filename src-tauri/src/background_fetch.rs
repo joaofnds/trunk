@@ -160,10 +160,7 @@ pub(crate) async fn fetch<R: Runtime>(
     interval_ms: u64,
     context: FetchContext<'_, R>,
 ) -> Result<FetchReport, TrunkError> {
-    let session = context
-        .cache
-        .session(path)
-        .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository is closed"))?;
+    let session = context.cache.session(path).ok_or_else(|| path.not_open())?;
     let worktrees = OpenWorktrees::now(context.state.snapshot(), context.cache);
     let location = worktrees.repositories.path_for(path)?.to_path_buf();
 

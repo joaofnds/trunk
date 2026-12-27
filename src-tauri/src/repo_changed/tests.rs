@@ -155,11 +155,7 @@ mod when_the_refs_were_read_again {
         let (app, session) = with_an_open_repository();
         let changes = reported_changes(&app);
 
-        announce_reconciled(
-            app.handle(),
-            session,
-            &Err(TrunkError::new(Code::NotOpen, "closed")),
-        );
+        announce_reconciled(app.handle(), session, &Err(REPO.not_open()));
 
         assert_eq!(changes.try_iter().count(), 0);
     }

@@ -17,8 +17,7 @@ impl PublishedGraphs {
     }
 
     pub(crate) fn open_snapshot(&self, path: &RepoPath) -> Result<GraphSnapshot, TrunkError> {
-        self.snapshot(path)
-            .ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository not open"))
+        self.snapshot(path).ok_or_else(|| path.not_open())
     }
 
     /// # Panics
@@ -65,7 +64,7 @@ impl PublishedGraphs {
             });
         drop(cache);
 
-        shown.ok_or_else(|| TrunkError::new(Code::NotOpen, "Repository not open"))
+        shown.ok_or_else(|| path.not_open())
     }
 
     pub(crate) fn at_revision(
@@ -90,7 +89,7 @@ impl PublishedGraphs {
     ) -> Result<VersionedGraph, TrunkError> {
         let shown = self.versioned(session.path)?;
         if shown.session != session.id {
-            return Err(TrunkError::new(Code::NotOpen, "Repository session closed"));
+            return Err(session.path.not_open());
         }
 
         Ok(shown)

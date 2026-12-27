@@ -3,7 +3,7 @@ import type { ReviewPanelHost } from "../review-panel-host.js";
 export async function failToRead(host: ReviewPanelHost): Promise<void> {
 	host.store.refuseToRead({
 		code: "store",
-		message: "Repository is not open",
+		message: "Repository not open: trunk",
 	});
 	await host.refresh();
 }

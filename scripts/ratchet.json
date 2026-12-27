@@ -9,5 +9,6 @@
 		"src/__tests__/helpers/graph-layers.ts": 3
 	},
 	"test-file-helpers": {},
-	"rust-test-file-helpers": {}
+	"rust-test-file-helpers": {},
+	"not-open-errors": {}
 }

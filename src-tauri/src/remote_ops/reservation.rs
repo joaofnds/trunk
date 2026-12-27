@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use trunk_git::child::ProcessGroup;
 use trunk_git::error::TrunkError;
 
-use super::{Admission, RemoteOps, RemoteTarget, session_closed};
+use super::{Admission, RemoteOps, RemoteTarget};
 
 struct WaitingForeground<'a> {
     running: &'a Mutex<RemoteOps>,
@@ -31,7 +31,7 @@ impl<'a> RemoteReservation<'a> {
     ) -> Result<Self, TrunkError> {
         let mut registry = running.lock().unwrap();
         if !valid() {
-            return Err(session_closed());
+            return Err(target.path.not_open());
         }
 
         let id = registry.reserve_background(target)?;

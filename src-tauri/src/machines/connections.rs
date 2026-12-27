@@ -1,15 +1,15 @@
 use std::collections::HashMap;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Condvar, Mutex};
-use trunk_git::error::Code;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
-use super::connection::{Connection, rejection};
+use super::connection::Connection;
 use super::notice::Tell;
 use super::reach::Failure;
 use super::reached::{Locked, Reached};
 use super::{AssetRequest, Deadline, Name, Refused, Settings};
+use crate::repo_path::RepoPath;
 
 mod attempt;
 mod remake;
@@ -60,10 +60,7 @@ impl Connections {
         if !is_open {
             let (machine, path) = (&asset.machine, &asset.repo);
             let name = Name { machine, path };
-            return Err(rejection(
-                Code::NotOpen,
-                &format!("Repository not open: {name}"),
-            ));
+            return Err(json!(RepoPath::from(name.to_string()).not_open()));
         }
 
         self.connected(reached, &asset.machine, tell).1

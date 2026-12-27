@@ -164,7 +164,7 @@ check: guards fmt biome svelte-check clippy clippy-shipped crates-alone clippy-l
 guards: contrast ratchet graph-sweep-check
     cd scripts && python3 -m unittest
 
-# No file gains a mocked module or callback, a wait of a guessed length, a lookup by class name, a helper declared among tests, or a comment citing a card, a numbered document, a scratch path or a line number; scripts/ratchet.json holds what is left (milliseconds)
+# No file gains a mocked module or callback, a wait of a guessed length, a lookup by class name, a helper declared among tests, an error of its own for a repository that is not open, or a comment citing a card, a numbered document, a scratch path or a line number; scripts/ratchet.json holds what is left (milliseconds)
 ratchet:
     bun scripts/ratchet.ts
 

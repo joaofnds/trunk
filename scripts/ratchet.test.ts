@@ -11,6 +11,7 @@ import {
 	joinedAbsencesIn,
 	mockFunctionsIn,
 	moduleMocksIn,
+	notOpenErrorsIn,
 	rustHelpersIn,
 } from "./ratchet.js";
 
@@ -409,6 +410,29 @@ describe(joinedAbsencesIn, () => {
 				expect(row).toHaveClass("h-row", "mx-2");
 			`),
 		).toBe(0);
+	});
+});
+
+describe(notOpenErrorsIn, () => {
+	it("counts each error built with the code of a repository not open", () => {
+		const source = `
+			TrunkError::new(Code::NotOpen, "Repository closed")
+			rejection(
+				Code::NotOpen,
+				&format!("Repository not open: {name}"),
+			)
+		`;
+
+		expect(notOpenErrorsIn(source)).toBe(2);
+	});
+
+	it("leaves out code that asks whether an error has it", () => {
+		const source = `
+			Err(error) if error.code == Code::NotOpen => {}
+			assert_eq!(error.code, Code::NotOpen);
+		`;
+
+		expect(notOpenErrorsIn(source)).toBe(0);
 	});
 });
 

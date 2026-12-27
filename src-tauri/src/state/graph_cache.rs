@@ -93,7 +93,7 @@ impl GraphCache {
         if self.session(path) == Some(session) {
             Ok(())
         } else {
-            Err(TrunkError::new(Code::NotOpen, "Repository session closed"))
+            Err(path.not_open())
         }
     }
 
@@ -239,7 +239,7 @@ impl GraphCache {
 
     fn refuse_closed(&self, path: &RepoPath) -> Result<(), TrunkError> {
         if self.closed.contains(path) {
-            Err(TrunkError::new(Code::NotOpen, "Repository closed"))
+            Err(path.not_open())
         } else {
             Ok(())
         }

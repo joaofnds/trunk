@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 use trunk_git::error::{Code, TrunkError};
 use trunk_lib::machines::Answer;
+use trunk_lib::repo_path::RepoPath;
 
 pub(crate) fn connection_ended() -> Answer {
     Err(json!(TrunkError::new(
@@ -24,8 +25,5 @@ pub(crate) fn machine_unreachable(why: &str) -> Answer {
 }
 
 pub(crate) fn not_open(name: &str) -> Value {
-    json!(TrunkError::new(
-        Code::NotOpen,
-        format!("Repository not open: {name}")
-    ))
+    json!(RepoPath::from(name).not_open())
 }

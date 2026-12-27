@@ -203,7 +203,7 @@ impl RemoteOps {
         valid: impl Fn() -> bool,
     ) -> Result<Admission, TrunkError> {
         if !valid() {
-            return Err(session_closed());
+            return Err(target.path.not_open());
         }
 
         if queued.is_some_and(|id| self.waiters[&id].cancelled) {
@@ -272,10 +272,6 @@ enum Admission {
 
 fn operation_in_progress() -> TrunkError {
     TrunkError::new(Code::OpInProgress, "A remote operation is already running")
-}
-
-pub(crate) fn session_closed() -> TrunkError {
-    TrunkError::new(Code::NotOpen, "Repository session was closed")
 }
 
 pub(crate) fn operation_cancelled() -> TrunkError {

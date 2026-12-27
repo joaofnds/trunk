@@ -73,6 +73,13 @@ const RULES: readonly Rule[] = [
 		covers: (path) => /^src-tauri\/.*\.rs$/.test(path),
 		count: rustHelpersIn,
 	},
+	{
+		name: "not-open-errors",
+		why: "The user reads one sentence for a repository that is not open, whatever found it closed. Return RepoPath::not_open.",
+		covers: (path) =>
+			/^src-tauri\/.*\.rs$/.test(path) && path !== "src-tauri/src/repo_path.rs",
+		count: notOpenErrorsIn,
+	},
 ];
 
 const MODULE_MOCK = /\bvi\s*\.\s*(?:doMock|mock)\(/g;
@@ -95,6 +102,8 @@ const ARROW_FUNCTION =
 /** What a Rust source quotes or says in a comment, where nothing is declared. */
 const RUST_TEXT =
 	/\/\/[^\n]*|\/\*[\s\S]*?\*\/|\br(#*)"[\s\S]*?"\1|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[^']+|[^'\\])'/g;
+/** An error's code comes first and its message after it. */
+const NOT_OPEN_ERROR = /\bCode::NotOpen,(?!\s*\))/g;
 const RUST_TEST = /^( *)#\[(?:\w+::)*test\b/gm;
 /** A macro handed a list of named cases, which makes a test of each. */
 const RUST_CASES = /^( *)\w+! \{\s*[a-z]+_\w+(?::| =>)\s/gm;
@@ -185,6 +194,10 @@ function openingOf(before: string, depth: number): string {
 			.findLast((line) => line.trim() !== "" && line.search(/[^ ]/) < depth) ??
 		""
 	);
+}
+
+export function notOpenErrorsIn(source: string): number {
+	return source.match(NOT_OPEN_ERROR)?.length ?? 0;
 }
 
 export function isTestCode(path: string): boolean {

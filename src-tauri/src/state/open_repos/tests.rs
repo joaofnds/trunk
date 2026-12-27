@@ -1,3 +1,4 @@
+use trunk_git::error::Code;
 use trunk_git::test_repo::{TestRepository, delete_loose_object};
 
 use super::*;
@@ -9,26 +10,6 @@ fn an_unregistered_path_is_not_open() {
     let err = open.path_for(&"/not/a/registered/repo".into()).unwrap_err();
 
     assert_eq!(err.code, Code::NotOpen);
-}
-
-#[test]
-fn the_not_open_message_names_the_repository_not_its_location() {
-    let open = OpenRepos::default();
-
-    let err = open
-        .path_for(&"/home/someone/code/trunk".into())
-        .unwrap_err();
-
-    assert_eq!(err.message, "Repository not open: trunk");
-}
-
-#[test]
-fn a_key_with_no_final_component_names_itself() {
-    let open = OpenRepos::default();
-
-    let err = open.path_for(&"/".into()).unwrap_err();
-
-    assert_eq!(err.message, "Repository not open: /");
 }
 
 #[test]

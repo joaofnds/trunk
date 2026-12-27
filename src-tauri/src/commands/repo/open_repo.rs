@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime, State};
-use trunk_git::error::{Code, TrunkError};
+use trunk_git::error::TrunkError;
 use trunk_git::repository;
 
 use crate::repo_path::RepoPath;
@@ -33,10 +33,7 @@ pub(crate) async fn open_repo<R: Runtime>(
 
     let mut repositories = state.0.lock().unwrap();
     if cache.session_id(&path) != opening_session {
-        return Err(TrunkError::new(
-            Code::NotOpen,
-            "Repository session was closed",
-        ));
+        return Err(path.not_open());
     }
 
     repositories.register(path.clone(), entry);

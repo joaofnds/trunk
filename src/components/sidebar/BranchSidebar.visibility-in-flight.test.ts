@@ -203,7 +203,10 @@ describe(BranchSidebar, () => {
 			await laying.entered;
 
 			sidebar.close();
-			laying.reject({ code: "not_open", message: "Repository not open" });
+			laying.reject({
+				code: "not_open",
+				message: "Repository not open: trunk",
+			});
 			await repliesShown();
 
 			expect(errorsShown()).toEqual([]);

@@ -422,7 +422,7 @@ describe(RepoView, () => {
 				screen.getByRole("combobox", { name: /Find a tracked file/ }),
 				{ key: "Escape" },
 			);
-			files.reject({ code: "not_open", message: "Repository closed" });
+			files.reject({ code: "not_open", message: "Repository not open: trunk" });
 			await repliesShown();
 
 			expect(

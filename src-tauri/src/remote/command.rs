@@ -6,7 +6,7 @@ use trunk_git::repository::shared_directory;
 
 use crate::activity::Activity;
 use crate::completed_change;
-use crate::remote_ops::{self, RemoteReservation, RemoteTarget};
+use crate::remote_ops::{RemoteReservation, RemoteTarget};
 use crate::repo_path::RepoPath;
 use crate::state::{OpenRepo, PublishedGraphs, RepoSession, RepoState, RunningOp};
 use crate::user_git::{ReservedGit, UserGit};
@@ -81,7 +81,7 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         let cache = self.app.state::<PublishedGraphs>();
         let session = cache
             .session(self.path)
-            .ok_or_else(remote_ops::session_closed)?;
+            .ok_or_else(|| self.path.not_open())?;
         let common = self.in_repository(|repo| shared_directory(repo)).await?;
 
         let reservation = RemoteReservation::acquire_foreground_when_free(

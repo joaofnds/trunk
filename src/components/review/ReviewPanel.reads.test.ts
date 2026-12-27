@@ -29,7 +29,7 @@ beforeEach(() => {
 
 describe(ReviewPanel, () => {
 	describe("a review that could not be read", () => {
-		const SAID = "Failed to load review comments: Repository is not open.";
+		const SAID = "Failed to load review comments: Repository not open: trunk.";
 
 		beforeEach(async () => {
 			host.holds();
