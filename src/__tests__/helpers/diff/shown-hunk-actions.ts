@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import HunkActions from "../../../components/diff/HunkActions.svelte";
+import { ALL_OPEN } from "./comment-offers.js";
 import { hunksWith } from "./diff-hunks.js";
 
 export const HUNK_PLACE = { path: "src/main.ts", hunkIndex: 0 };
@@ -12,7 +13,7 @@ export function showHunkActions(
 		props: {
 			place: HUNK_PLACE,
 			diffKind: "unstaged",
-			takesComments: true,
+			commentOffer: ALL_OPEN.hunk,
 			hunks: hunksWith({}),
 			...overrides,
 		},

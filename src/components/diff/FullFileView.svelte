@@ -40,14 +40,7 @@ const selection = new FullFileSelection({
 	onextend: (lines) => props.commands.stretchComment(lines),
 });
 
-// An allowlist, not a denylist: a diff kind the store cannot anchor a thread
-// against must not gain the affordance by being forgotten here.
-const kindTakesComments = $derived(
-	props.diffKind === "commit" ||
-		props.diffKind === "unstaged" ||
-		props.diffKind === "current_file",
-);
-const commentable = $derived(props.takesComments && kindTakesComments);
+const commentable = $derived(props.commentOffer.kind === "open");
 
 const history = $derived(
 	selection.empty

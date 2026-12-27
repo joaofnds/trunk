@@ -144,16 +144,13 @@ describe(FullFileView, () => {
 	});
 
 	describe("comment on the selection", () => {
-		it.each(["commit", "unstaged", "current_file"] as const)(
-			"is offered in a %s diff",
-			async (diffKind) => {
-				showFullFile({ diffKind });
+		it("is offered on the line selected", async () => {
+			showFullFile();
 
-				await fireEvent.click(numberOf("added one"));
+			await fireEvent.click(numberOf("added one"));
 
-				expect(commentAction()).toHaveAccessibleName("Comment on 1 Line");
-			},
-		);
+			expect(commentAction()).toHaveAccessibleName("Comment on 1 Line");
+		});
 
 		it("is offered while review threads are hidden", async () => {
 			showFullFile({ threads: threadsWith({ filter: "none" }) });
@@ -163,16 +160,8 @@ describe(FullFileView, () => {
 			expect(commentAction()).toBeInTheDocument();
 		});
 
-		it("is withheld in a staged diff", async () => {
-			showFullFile({ diffKind: "staged" });
-
-			await fireEvent.click(numberOf("added one"));
-
-			expect(commentAction()).toBeNull();
-		});
-
 		it("is withheld where the diff takes no comments", async () => {
-			showFullFile({ takesComments: false });
+			showFullFile({ commentOffer: { kind: "none" } });
 
 			await fireEvent.click(numberOf("added one"));
 

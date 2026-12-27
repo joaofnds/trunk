@@ -24,6 +24,7 @@ import {
 	showCommitDiff,
 	showDiff,
 } from "../../__tests__/helpers/diff/shown-diff.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import DiffPanel from "./DiffPanel.svelte";
@@ -96,6 +97,18 @@ describe(DiffPanel, () => {
 			}) as HTMLButtonElement;
 			expect(commentBtn).toBeEnabled();
 		});
+
+		it.each(["commit", "unstaged", "staged", "current_file"] as const)(
+			"opens a comment on a line of a %s file shown whole",
+			async (kind) => {
+				await showCommitDiff({ kind, contentMode: "full" });
+				await fireEvent.click(fullFileGutterOf("const x = 2;"));
+
+				await press("Comment on 1 Line");
+
+				expect(screen.getByRole("textbox", { name: "Comment" })).toBeVisible();
+			},
+		);
 
 		it("offers a comment on the lines of an added file", async () => {
 			await showCommitDiff({

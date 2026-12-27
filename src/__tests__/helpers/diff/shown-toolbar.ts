@@ -3,6 +3,7 @@ import { type ComponentProps, tick } from "svelte";
 import DiffToolbar from "../../../components/diff/DiffToolbar.svelte";
 import { PLAIN_DETECTION } from "../../../lib/history/blame-options.js";
 import { reportWidthOf } from "../fake-resize-observer.js";
+import { ALL_OPEN } from "./comment-offers.js";
 import { modesWith } from "./diff-modes.js";
 import { preferencesWith } from "./diff-preferences.js";
 import { shownFile } from "./shown-file-header.js";
@@ -13,7 +14,7 @@ const toolbarProps = {
 	shown: MAIN_FILE,
 	preferences: preferencesWith({}),
 	modes: modesWith({}),
-	takesComments: true,
+	commentOffer: ALL_OPEN.file,
 	staging: false,
 	onstaging: () => {},
 	oncommentfile: () => {},

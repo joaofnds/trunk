@@ -26,4 +26,23 @@ describe("a line comment sent on an open working-tree diff", () => {
 			]);
 		},
 	);
+
+	it.each(SIDES)(
+		"shows a line comment sent from the $side file shown whole",
+		async ({ open }) => {
+			const app = await openRepository();
+			await open(app);
+			await app.diffPane.showFullFile();
+
+			await app.composer.selectNewLine(6);
+			await app.composer.commentOnSelection();
+			await app.composer.write("this line needs a look");
+			await app.composer.submit();
+
+			const rows = await commentRowsShown(app);
+			expect(rows).toEqual([
+				expect.stringMatching(/L6 [\s\S]*this line needs a look/),
+			]);
+		},
+	);
 });

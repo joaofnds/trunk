@@ -20,7 +20,6 @@ export interface DiffHunks {
 	readonly context: HunkContext | undefined;
 	readonly selection: SelectedLines;
 	readonly selectionActions: SelectionActionsPlace | null;
-	readonly isMerge: boolean;
 	readonly commands: HunkCommands;
 }
 

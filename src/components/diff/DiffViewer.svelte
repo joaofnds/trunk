@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { FileDiff } from "../../lib/command-replies.js";
+import type { CommentOffers } from "../../lib/diff/comment-offers.js";
 import type { DiffMatch } from "../../lib/diff/diff-find.js";
 import type { ShownAuthors } from "../../lib/diff/diff-layout.svelte.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
@@ -58,7 +59,7 @@ interface Props {
 	hunks: DiffHunks;
 	keysActive: boolean;
 	repoPath: string;
-	takesComments: boolean;
+	commentOffers: CommentOffers;
 	threads: DiffThreads;
 	composer: DiffComposer | null;
 	fullFileCommands: FullFileCommands;
@@ -80,7 +81,7 @@ const {
 	hunks,
 	keysActive,
 	repoPath,
-	takesComments,
+	commentOffers,
 	threads,
 	composer,
 	fullFileCommands,
@@ -245,7 +246,7 @@ const inlineComposer = $derived(
 				{hunks}
 				{authors}
 				{repoPath}
-				{takesComments}
+				commentOffer={commentOffers.hunk}
 				{threads}
 				composer={inlineComposer}
 			/>
@@ -261,7 +262,7 @@ const inlineComposer = $derived(
 				{repoPath}
 				diffKind={shown.kind}
 				commands={fullFileCommands}
-				{takesComments}
+				commentOffer={commentOffers.fullFile}
 				{threads}
 				composer={inlineComposer}
 			/>
@@ -277,7 +278,7 @@ const inlineComposer = $derived(
 				{hunks}
 				{authors}
 				{repoPath}
-				{takesComments}
+				commentOffer={commentOffers.hunk}
 				{threads}
 				composer={inlineComposer}
 			/>

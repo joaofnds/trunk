@@ -154,14 +154,14 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 					all: [threadOn("t1", "New", 11)],
 					filter: "none",
 				}),
-				takesComments: false,
+				commentOffer: { kind: "none" },
 			});
 
 			expect(markerColumnOn("removed one")).toBeInTheDocument();
 		});
 
 		it("stays on a merge, where a whole-file thread can show", () => {
-			show({ hunks: hunksWith({ isMerge: true }) });
+			show({ commentOffer: { kind: "refused", reason: "a merge" } });
 
 			expect(markerColumnOn("removed one")).toBeInTheDocument();
 		});

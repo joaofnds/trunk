@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { CommentOffer } from "../../lib/diff/comment-offers.js";
 import type { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
 import { singleClick } from "../../lib/single-click.js";
 import type { StagingAction } from "../../lib/staging/working-tree-file.js";
@@ -6,8 +7,8 @@ import DiffActionButton from "./DiffActionButton.svelte";
 import DiffActionGroup from "./DiffActionGroup.svelte";
 
 interface Props {
-	shown: Pick<ShownDiff, "kind" | "file" | "byteEscaped">;
-	takesComments: boolean;
+	shown: Pick<ShownDiff, "kind" | "file">;
+	commentOffer: CommentOffer;
 	ignoreWhitespace: boolean;
 	staging: boolean;
 	onstaging: (action: StagingAction) => void;
@@ -16,7 +17,7 @@ interface Props {
 
 const {
 	shown,
-	takesComments,
+	commentOffer,
 	ignoreWhitespace,
 	staging,
 	onstaging,
@@ -31,12 +32,12 @@ const stagingBlocked = $derived(
 </script>
 
 <DiffActionGroup label="File">
-	{#if takesComments}
+	{#if commentOffer.kind !== "none"}
 		<DiffActionButton
 			action="comment"
 			tooltip="Comment file"
-			disabledReason={shown.byteEscaped
-				? "Comments require a UTF-8 file path"
+			disabledReason={commentOffer.kind === "refused"
+				? commentOffer.reason
 				: undefined}
 			onclick={oncomment}
 		/>

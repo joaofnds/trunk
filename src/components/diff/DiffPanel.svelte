@@ -2,6 +2,7 @@
 import { flushSync } from "svelte";
 import type { FileDiff, Side, Thread } from "../../lib/command-replies.js";
 import { showBlockSourceMenu } from "../../lib/diff/block-source-menu.js";
+import { commentOffers } from "../../lib/diff/comment-offers.js";
 import { DiffAuthors } from "../../lib/diff/diff-authors.svelte.js";
 import { DiffCommenting } from "../../lib/diff/diff-commenting.svelte.js";
 import { onDiffKeys } from "../../lib/diff/diff-keys.js";
@@ -98,8 +99,13 @@ const unfolded = new UnfoldedDiff({
 	onshift: (hunk, by) => selection.shift(hunk, by),
 });
 
-const takesComments = $derived(review.takesComments && !shown.byteEscaped);
-const isMerge = $derived((diff.commitDetail?.parent_oids.length ?? 0) > 1);
+const offers = $derived(
+	commentOffers({
+		taken: review.takesComments,
+		merge: (diff.commitDetail?.parent_oids.length ?? 0) > 1,
+		shown,
+	}),
+);
 const selection: LineSelection = new LineSelection({
 	readLoaded: () => void [shown.file, unfolded.context],
 	file: () => unfolded.file,
@@ -126,7 +132,7 @@ const actions = new DiffSelectionActions({
 	kind: () => shown.kind,
 	sides: () => shown.sides,
 	ignoreWhitespace: () => diffPreferences.ignoreWhitespace.value,
-	takesComments: () => takesComments && !isMerge,
+	takesComments: () => offers.hunk.kind === "open",
 	history: () => history,
 });
 const staging = new DiffStaging({
@@ -169,9 +175,6 @@ const hunks: DiffHunks = {
 	},
 	get selectionActions() {
 		return actions.place;
-	},
-	get isMerge() {
-		return isMerge;
 	},
 };
 const authors = new DiffAuthors({
@@ -292,7 +295,7 @@ function commentOnSelection() {
 }
 
 function commentOnFile() {
-	if (takesComments) void comments.openOnFile();
+	if (offers.file.kind === "open") void comments.openOnFile();
 }
 
 function fullFile(path: FileKey): Promise<FileDiff | null> {
@@ -349,7 +352,7 @@ function changeFile(action: StagingAction) {
 				extendable={comments.stretches}
 				{repoPath}
 				activeReview={review.active}
-				canSubmit={takesComments}
+				canSubmit={offers.fullFile.kind === "open"}
 				onclose={comments.close}
 			/>
 		{/key}
@@ -367,7 +370,7 @@ function changeFile(action: StagingAction) {
 		{modes}
 		{authors}
 		{fileHistory}
-		takesComments={review.takesComments}
+		commentOffer={offers.file}
 		commentTally={selectedFileTally}
 		staging={staging.busy}
 		onstaging={changeFile}
@@ -392,7 +395,7 @@ function changeFile(action: StagingAction) {
 		onblockcontextmenu={showBlockMenu}
 		{authors}
 		{repoPath}
-		{takesComments}
+		commentOffers={offers}
 		{threads}
 		refreshToken={workingTree?.changes ?? 0}
 		composer={diffComposer}

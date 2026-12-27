@@ -1,6 +1,7 @@
 <script lang="ts">
 import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 import X from "@lucide/svelte/icons/x";
+import type { CommentOffer } from "../../lib/diff/comment-offers.js";
 import type { BlameControls } from "../../lib/diff/diff-authors.svelte.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
@@ -28,7 +29,7 @@ interface Props {
 	modes: DiffModes;
 	authors: BlameControls;
 	fileHistory: FileHistoryToggle | null;
-	takesComments: boolean;
+	commentOffer: CommentOffer;
 	commentTally: ReviewTally | null;
 	staging: boolean;
 	onstaging: (action: StagingAction) => void;
@@ -44,7 +45,7 @@ const {
 	modes,
 	authors,
 	fileHistory,
-	takesComments,
+	commentOffer,
 	commentTally,
 	staging,
 	onstaging,
@@ -56,11 +57,10 @@ const {
 const markdown = $derived(shown.path !== null && isMarkdownPath(shown.path));
 const showsLines = $derived(!shown.file?.is_binary);
 
-const commentsOnFile = $derived(
-	takesComments && shown.path !== null && shown.kind !== "current_file",
-);
 const hasFileActions = $derived(
-	commentsOnFile || shown.kind === "unstaged" || shown.kind === "staged",
+	commentOffer.kind !== "none" ||
+		shown.kind === "unstaged" ||
+		shown.kind === "staged",
 );
 
 const position = $derived(navigation?.position() ?? null);
@@ -149,7 +149,7 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 			<div class="file-actions">
 				<DiffFileActions
 					{shown}
-					takesComments={commentsOnFile}
+					{commentOffer}
 					ignoreWhitespace={preferences.ignoreWhitespace.value}
 					{staging}
 					{onstaging}

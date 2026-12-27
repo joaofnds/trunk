@@ -17,6 +17,7 @@ import {
 } from "../changed-file.js";
 import { clockContext } from "../clock-context.js";
 import { stubLayout } from "../layout-stub.js";
+import { ALL_OPEN } from "./comment-offers.js";
 import { hunksWith } from "./diff-hunks.js";
 import { viewportOf } from "./diff-lines.js";
 import { preferencesWith } from "./diff-preferences.js";
@@ -35,7 +36,7 @@ export const rewritten = changedFile([
 
 function hunkLayoutProps(overrides: Partial<HunkLayoutProps>): HunkLayoutProps {
 	return {
-		takesComments: true,
+		commentOffer: ALL_OPEN.hunk,
 		...plainLayout,
 		threads: threadsWith({}),
 		file: rewritten,

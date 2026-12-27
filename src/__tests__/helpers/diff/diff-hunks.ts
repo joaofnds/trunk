@@ -7,7 +7,6 @@ export function hunksWith(overrides: Partial<DiffHunks>): DiffHunks {
 		context: undefined,
 		selection: new FakeSelectedLines(),
 		selectionActions: null,
-		isMerge: false,
 		commands: new FakeHunkCommands(),
 		...overrides,
 	};

@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { CommentOffer } from "../../lib/diff/comment-offers.js";
 import type { HunkPart } from "../../lib/diff/hunk-commands.js";
 import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
 import type { HunkPlace } from "../../lib/diff/line-selection.svelte.js";
@@ -11,11 +12,11 @@ import DiffActionGroup from "./DiffActionGroup.svelte";
 interface Props {
 	place: HunkPlace;
 	diffKind: PanelDiffKind;
-	takesComments: boolean;
+	commentOffer: CommentOffer;
 	hunks: DiffHunks;
 }
 
-const { place, diffKind, takesComments, hunks }: Props = $props();
+const { place, diffKind, commentOffer, hunks }: Props = $props();
 
 const selected = $derived(hunks.selection.isIn(place));
 const lineCount = $derived(selected ? hunks.selection.lines.size : 0);
@@ -23,16 +24,9 @@ const changeCount = $derived(selected ? hunks.selection.changes.length : 0);
 const commented = $derived<HunkPart>(lineCount > 0 ? "lines" : "hunk");
 const changed = $derived<HunkPart>(changeCount > 0 ? "lines" : "hunk");
 const canChange = $derived(diffKind === "unstaged" || diffKind === "staged");
-const canComment = $derived(
-	takesComments && (canChange || diffKind === "commit"),
-);
+const canComment = $derived(commentOffer.kind !== "none");
 const commentScope = $derived(scopeLabel(lineCount));
 const changeScope = $derived(scopeLabel(changeCount));
-const commentDisabledReason = $derived(
-	diffKind === "commit" && hunks.isMerge
-		? "Diff comments aren't available on merge commits"
-		: undefined,
-);
 
 function scopeLabel(count: number): string {
 	if (count === 0) return "Hunk";
@@ -49,7 +43,9 @@ function partLabel(lines: number): string {
 	<DiffActionButton
 		action="comment"
 		tooltip={`Comment ${partLabel(lineCount)}`}
-		disabledReason={commentDisabledReason}
+		disabledReason={commentOffer.kind === "refused"
+			? commentOffer.reason
+			: undefined}
 		onclick={() => hunks.commands.comment(commented, place)}
 	/>
 {/snippet}

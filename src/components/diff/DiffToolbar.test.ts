@@ -33,7 +33,7 @@ beforeEach(() => {
 describe(DiffToolbar, () => {
 	describe("review actions", () => {
 		it("offers Comment file where the diff takes comments", () => {
-			showToolbar({ takesComments: true });
+			showToolbar();
 
 			expect(
 				screen.getByRole("button", { name: "Comment file" }),
@@ -41,7 +41,7 @@ describe(DiffToolbar, () => {
 		});
 
 		it("labels the scope of the file actions", () => {
-			showToolbar({ takesComments: true });
+			showToolbar();
 
 			const actions = screen.getByRole("group", { name: "File actions" });
 			expect(actions).toHaveTextContent("File");
@@ -50,20 +50,8 @@ describe(DiffToolbar, () => {
 			).toBeInTheDocument();
 		});
 
-		it("offers no Comment file where the diff shows no one file", () => {
-			showToolbar({ shown: NOTHING_SHOWN });
-
-			expect(screen.queryByRole("button", { name: "Comment file" })).toBeNull();
-		});
-
-		it("offers no Comment file on a current file", () => {
-			showToolbar({ shown: { ...MAIN_FILE, kind: "current_file" } });
-
-			expect(screen.queryByRole("button", { name: "Comment file" })).toBeNull();
-		});
-
 		it("offers no Comment file where the diff takes none", () => {
-			showToolbar({ takesComments: false });
+			showToolbar({ commentOffer: { kind: "none" } });
 
 			expect(screen.queryByRole("button", { name: "Comment file" })).toBeNull();
 		});

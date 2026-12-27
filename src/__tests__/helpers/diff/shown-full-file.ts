@@ -9,6 +9,7 @@ import {
 	unchanged,
 } from "../changed-file.js";
 import { clockContext } from "../clock-context.js";
+import { ALL_OPEN } from "./comment-offers.js";
 import { preferencesWith } from "./diff-preferences.js";
 import { threadsWith } from "./diff-threads.js";
 import { FakeFullFileCommands } from "./fake-full-file-commands.js";
@@ -30,7 +31,7 @@ export function showFullFile(overrides: Partial<FullFileProps> = {}) {
 	const commands = new FakeFullFileCommands();
 	const view = render(FullFileView, {
 		props: {
-			takesComments: true,
+			commentOffer: ALL_OPEN.fullFile,
 			...plainLayout,
 			threads: threadsWith({}),
 			file: modifiedFile,

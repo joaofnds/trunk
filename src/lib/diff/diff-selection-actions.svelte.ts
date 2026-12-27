@@ -5,8 +5,9 @@ import { selectedLines } from "../files/shown-file.js";
 import type { DiffHistory } from "../history/diff-history.js";
 import { itemAt } from "../item-at.js";
 import { resolveSide, sourceLineRange } from "../review/diff-anchor.js";
+import { takesNewComment } from "./comment-offers.js";
 import type { DiffCommenting } from "./diff-commenting.svelte.js";
-import { isChange, takesNewComment } from "./diff-line.js";
+import { isChange } from "./diff-line.js";
 import type { SelectionActionsPlace } from "./hunk-layout.js";
 import type { LineSelection } from "./line-selection.svelte.js";
 

@@ -15,6 +15,7 @@ import {
 	countLines,
 } from "./build-diff-rows.js";
 import type { SideLine } from "./code-keys.js";
+import type { CommentOffer } from "./comment-offers.js";
 import type { DiffMatch } from "./diff-find.js";
 import type { DiffListHandle } from "./diff-list-handle.js";
 import type { DiffPreferences } from "./diff-preferences.svelte.js";
@@ -39,7 +40,7 @@ export interface DiffLayoutProps {
 	readonly repoPath: string;
 	readonly activeMatch: DiffMatch | null;
 	readonly preferences: Pick<DiffPreferences, "showInvisibles" | "wordWrap">;
-	readonly takesComments: boolean;
+	readonly commentOffer: CommentOffer;
 	readonly threads: DiffThreads;
 	readonly composer: DiffComposer | null;
 	readonly startAt: ReadingAnchor | null;

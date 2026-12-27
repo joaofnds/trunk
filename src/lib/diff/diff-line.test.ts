@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
 	added,
-	noNewlineMarker,
 	removed,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
-import { codeLine, gripLabel, takesNewComment } from "./diff-line.js";
+import { codeLine, gripLabel } from "./diff-line.js";
 
 describe(gripLabel, () => {
 	it.each([
@@ -27,24 +26,6 @@ describe(gripLabel, () => {
 	])("names $name", ({ given, label }) => {
 		expect(gripLabel(given)).toBe(label);
 	});
-});
-
-describe(takesNewComment, () => {
-	it.each([
-		{ kind: "commit", given: added("a", 12), takes: true },
-		{ kind: "commit", given: removed("a", 7), takes: true },
-		{ kind: "commit", given: unchanged("a", 44, 45), takes: true },
-		{ kind: "unstaged", given: unchanged("a", 44, 45), takes: true },
-		{ kind: "unstaged", given: added("a", 12), takes: true },
-		{ kind: "unstaged", given: removed("a", 7), takes: false },
-		{ kind: "staged", given: removed("a", 7), takes: true },
-		{ kind: "commit", given: noNewlineMarker(), takes: false },
-	] as const)(
-		"on a $given.origin line of a $kind diff is $takes",
-		({ kind, given, takes }) => {
-			expect(takesNewComment(kind, given)).toBe(takes);
-		},
-	);
 });
 
 describe(codeLine, () => {

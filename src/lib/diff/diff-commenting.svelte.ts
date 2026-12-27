@@ -24,7 +24,7 @@ import {
 } from "../review/review-comment-actions.js";
 import type { ReviewComposerSession } from "../review/review-composer.svelte.js";
 import { showToast } from "../toast.svelte.js";
-import { takesNewComment } from "./diff-line.js";
+import { takesNewComment, takesRemovedLines } from "./comment-offers.js";
 import type { DiffReview } from "./diff-review.js";
 import {
 	type HunkLinePlace,
@@ -123,7 +123,7 @@ export class DiffCommenting {
 
 	takesLines(file: FileDiff, lines: readonly DiffLine[]): boolean {
 		return (
-			this.view.kind() !== "unstaged" ||
+			takesRemovedLines(this.view.kind()) ||
 			resolveSide(file.status, lines) !== "Old"
 		);
 	}

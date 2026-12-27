@@ -27,7 +27,7 @@ const { item, view, lit }: Props = $props();
 	<HunkActions
 		place={item}
 		diffKind={view.diffKind}
-		takesComments={view.takesComments}
+		commentOffer={view.commentOffer}
 		hunks={view.hunks}
 	/>
 </fieldset>

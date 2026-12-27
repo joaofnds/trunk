@@ -4,6 +4,7 @@ import { clockContext } from "../clock-context.js";
 import { stubLayout } from "../layout-stub.js";
 import { nothingDrawn } from "../nothing-drawn.js";
 import { repliesShown } from "../replies-shown.js";
+import { ALL_OPEN } from "./comment-offers.js";
 import DiffViewer from "./controlled-diff-viewer.svelte";
 import { hunksWith } from "./diff-hunks.js";
 import { preferencesWith } from "./diff-preferences.js";
@@ -17,7 +18,7 @@ function diffViewerProps(
 	overrides: Partial<DiffViewerProps> = {},
 ): DiffViewerProps {
 	return {
-		takesComments: true,
+		commentOffers: ALL_OPEN,
 		threads: threadsWith({}),
 		contentMode: "hunk",
 		preferences: preferencesWith({}),
