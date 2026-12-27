@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/svelte";
-import { BODY_CLAMP_LINES } from "../../../lib/commit/commit-body-clamp.js";
+import { LONGEST_WHOLE_BODY } from "../../../lib/commit/commit-body-clamp.js";
 import { press } from "../press-button.js";
 import { recordReveals } from "../reveal-recorder.js";
 import { aCommitDetail, ShownCommitDetail } from "../shown-commit-detail.js";
@@ -9,7 +9,7 @@ export function bodyLines(count: number): string {
 	return Array.from({ length: count }, (_, i) => `body line ${i}`).join("\n");
 }
 
-export const longBody = bodyLines(BODY_CLAMP_LINES + 1);
+export const longBody = bodyLines(LONGEST_WHOLE_BODY + 1);
 
 export function showBody(body: string | null) {
 	return ShownCommitDetail.show({ commitDetail: aCommitDetail({ body }) });

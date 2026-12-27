@@ -5,6 +5,7 @@ import type {
 	DiffStat,
 	FileStatus,
 } from "../../lib/command-replies.js";
+import { unwrapped } from "../../lib/commit/commit-body-unwrap.js";
 import {
 	type MessageMatch,
 	messageMatches,
@@ -66,6 +67,11 @@ const {
 	onjump,
 	review,
 }: Props = $props();
+
+const shownMessage = $derived({
+	summary: commitDetail.summary,
+	body: commitDetail.body && unwrapped(commitDetail.body),
+});
 
 let message = $state<CommitMessage>();
 let messageFind = $state<ReturnType<typeof PaneFind<MessageMatch>>>();
@@ -140,7 +146,7 @@ const laterParents = $derived(
 		<PaneFind
 			bind:this={messageFind}
 			placeholder="Find in commit message…"
-			matches={(text) => messageMatches(commitDetail, text)}
+			matches={(text) => messageMatches(shownMessage, text)}
 			onmatch={() => message?.revealMatch()}
 			onclose={() => message?.focusMessage()}
 		/>
@@ -157,8 +163,8 @@ const laterParents = $derived(
 			onfind={openMessageFind}
 			onclosefind={() => messageFind?.closeFind() ?? false}
 			match={messageFind?.currentMatch()}
-			summary={commitDetail.summary}
-			body={commitDetail.body}
+			summary={shownMessage.summary}
+			body={shownMessage.body}
 			oid={commitDetail.oid}
 		/>
 

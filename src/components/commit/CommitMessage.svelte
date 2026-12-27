@@ -94,8 +94,8 @@ const bodyClamped = $derived(
 	</div>
 	{#if body}
 		<!--
-			`pre-wrap` rather than `pre-line`: bodies arrive hard-wrapped, and some carry
-			indented code or lists, so the leading spaces are content too.
+			`pre-wrap` rather than `pre-line`, since some bodies carry indented code or
+			lists, so the leading spaces are content too.
 		-->
 		<div
 			class="commit-body mt-2 font-prose text-callout leading-normal wrap-break-word whitespace-pre-wrap text-text-muted"
@@ -131,6 +131,11 @@ const bodyClamped = $derived(
 		var(--text-callout)
 	);
 	overflow: clip;
-	mask-image: linear-gradient(to bottom, black calc(100% - 1.6em), transparent);
+	/* Two lines fade, so a cut that lands on an empty line still shows one. */
+	mask-image: linear-gradient(
+		to bottom,
+		black calc(100% - 2em * var(--leading-normal)),
+		transparent
+	);
 }
 </style>

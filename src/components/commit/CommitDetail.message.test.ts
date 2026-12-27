@@ -9,13 +9,14 @@ import {
 	longBody,
 	showBody,
 } from "../../__tests__/helpers/commit/shown-body.js";
+import { wrappedAt } from "../../__tests__/helpers/commit/wrapped-at.js";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import { aCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
 import { fieldNamed, writeIn } from "../../__tests__/helpers/write-in.js";
-import { BODY_CLAMP_LINES } from "../../lib/commit/commit-body-clamp.js";
+import { LONGEST_WHOLE_BODY } from "../../lib/commit/commit-body-clamp.js";
 import CommitDetail from "./CommitDetail.svelte";
 
 describe(CommitDetail, () => {
@@ -36,9 +37,31 @@ describe(CommitDetail, () => {
 		});
 	});
 
+	describe("a body its author's editor wrapped", () => {
+		const sentence =
+			"The parser read past the end of the buffer whenever a file held no newline at its end.";
+
+		it("reads as the paragraph it is", async () => {
+			await showBody(wrappedAt(72, sentence));
+
+			expect(
+				screen.getByText(sentence, { normalizer: (text) => text.trim() }),
+			).toBeVisible();
+		});
+
+		it("is found by words the author's line break stood between", async () => {
+			await showBody(wrappedAt(72, sentence));
+			await press("Find in commit message");
+
+			await writeIn(FIND, "held no newline");
+
+			expect(currentMatch()).toHaveTextContent("held no newline");
+		});
+	});
+
 	describe("a long body", () => {
 		it("shows whole up to the limit", async () => {
-			await showBody(bodyLines(BODY_CLAMP_LINES));
+			await showBody(bodyLines(LONGEST_WHOLE_BODY));
 
 			expect(bodyShown()).toEqual({ clamped: "false" });
 		});
