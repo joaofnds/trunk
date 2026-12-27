@@ -98,6 +98,16 @@ describe(CommitDetail, () => {
 		});
 	});
 
+	it("rings the message inside the edges it runs to while it holds the focus", async () => {
+		await showBody("The parser met a null.");
+
+		expect(screen.getByRole("region", { name: "Commit message" })).toHaveClass(
+			"focus-visible:outline-2",
+			"focus-visible:-outline-offset-2",
+			"focus-visible:outline-accent",
+		);
+	});
+
 	describe("finding text in the message", () => {
 		it("counts the matches across the summary and the cut body", async () => {
 			await findNull();

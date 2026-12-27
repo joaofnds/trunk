@@ -82,7 +82,7 @@ const bodyClamped = $derived(
 	onpointerdown={focusProse}
 	bind:this={region}
 	{@attach findScope(onfind, onclosefind)}
-	class="p-3 border-b border-border"
+	class="p-3 border-b border-border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
 >
 	<div
 		class="summary font-prose text-body font-semibold text-text leading-normal"
