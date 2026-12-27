@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Thread } from "../../lib/command-replies.js";
 import { type CodeText, codeText } from "../../lib/diff/code-surface.js";
+import { selectionBand } from "../../lib/diff/selection-band.svelte.js";
 import { plural } from "../../lib/plural.js";
 import { rowsHolding, threadExcerpt } from "../../lib/review/thread-excerpt.js";
 import ShowMore from "../../lib/ui/ShowMore.svelte";
@@ -51,7 +52,11 @@ const code: CodeText = () =>
 					<span class="diff-gutter text-text-subtle select-none"
 						>{line.gutter}</span
 					>
-					<span class="diff-content cursor-text" data-code-line data-row={i}
+					<span
+						class="diff-content cursor-text"
+						data-code-line
+						data-row={i}
+						{@attach selectionBand(i)}
 						><span
 							data-testid="excerpt-code"
 							class="min-w-0 overflow-clip text-ellipsis"
@@ -101,9 +106,9 @@ const code: CodeText = () =>
 	overflow: clip;
 	color: var(--color-diff-text);
 }
-/* The line's break, drawn as a tab wider than the card. A selection that runs
-   on past a line paints it to the excerpt's right edge, a blank line all the
-   way across, and the cut keeps the ellipsis on the code before it. */
+/* The line's break, drawn as a tab wider than the card, so that a press
+   anywhere beside the text lands before the break rather than after it. The cut
+   keeps the ellipsis on the code before it. */
 .line-end {
 	flex: 1 1 0;
 	min-width: 0;

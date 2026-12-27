@@ -1,4 +1,4 @@
-import { cpSync } from "node:fs";
+import { cpSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { Browser, Page } from "playwright";
 import type { UpdateStatus } from "../../src/lib/command-replies.js";
@@ -23,6 +23,7 @@ export interface RestoredWindow {
  *  they ran in. */
 export class AppPage {
 	private host: HostClient | null = null;
+	private repository = "";
 	private readonly requests: PageRequests;
 
 	private constructor(
@@ -59,6 +60,7 @@ export class AppPage {
 				? this.fixture(repo)
 				: await this.currentHost().seedRepo(repo);
 		await this.storeTab(path, prefs, tabs);
+		this.repository = path;
 
 		await this.page.goto(this.url, { signal });
 		await this.page
@@ -68,6 +70,12 @@ export class AppPage {
 		await painted(this.page);
 
 		return path;
+	}
+
+	/** Writes a file of the open repository as another program would. */
+	editFile(file: string, content: string): Promise<void> {
+		writeFileSync(join(this.repository, file), content);
+		return this.currentHost().worktreeChange(this.repository, [file]);
 	}
 
 	async idle(signal: AbortSignal): Promise<void> {

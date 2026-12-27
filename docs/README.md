@@ -42,7 +42,8 @@ such as a spec, a plan or a review report, stays in the gitignored `.boris/` tre
 | [decisions/2026-12-04-terminal-app-live-refresh-and-event-loop.md](decisions/2026-12-04-terminal-app-live-refresh-and-event-loop.md) | How the terminal app follows the repository and hands the terminal to an editor. |
 | [decisions/2026-12-07-a-closed-tab-group-keeps-its-place-in-the-strip.md](decisions/2026-12-07-a-closed-tab-group-keeps-its-place-in-the-strip.md) | Where a closed tab group goes, and what brings it back or removes it. |
 | [decisions/2026-12-08-each-machine-gets-a-tab-group-the-user-can-overrule.md](decisions/2026-12-08-each-machine-gets-a-tab-group-the-user-can-overrule.md) | Why each machine's tabs are grouped, and how the user overrules it. |
-| [decisions/2026-12-10-text-selection-paint.md](decisions/2026-12-10-text-selection-paint.md) | How selected code is painted, and why the band is fainter than in other editors. |
+| [decisions/2026-12-10-text-selection-paint.md](decisions/2026-12-10-text-selection-paint.md) | What a selection can reach and copies, and why its band is fainter than in other editors. |
+| [decisions/2026-12-27-code-draws-its-own-selection.md](decisions/2026-12-27-code-draws-its-own-selection.md) | Why each row of code paints its own part of a selection instead of WebKit. |
 | [decisions/2026-11-19-heavy-ci-jobs-do-not-wait-for-the-fast-checks.md](decisions/2026-11-19-heavy-ci-jobs-do-not-wait-for-the-fast-checks.md) | Why every CI job starts at once, to read before you add `needs:` to one. |
 | [decisions/2026-10-03-design-system-migration-pixels.md](decisions/2026-10-03-design-system-migration-pixels.md) | What moving the UI onto tokens and primitives was allowed to change on screen. |
 | [decisions/2026-12-18-blame-runs-the-git-binary.md](decisions/2026-12-18-blame-runs-the-git-binary.md) | Why blame, line history and file history run git instead of libgit2. |

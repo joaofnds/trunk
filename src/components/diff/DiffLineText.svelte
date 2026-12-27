@@ -89,9 +89,8 @@ export { diffLineText };
 {/snippet}
 
 <style>
-/* The line's break, drawn as a tab wider than any code cell. A selection that
-   runs on past a line paints it to the cell's clipped right edge, a blank line
-   all the way across, and a press beside the text still lands before it. */
+/* The line's break, drawn as a tab wider than any code cell, so that a press
+   anywhere beside the text lands before the break rather than after it. */
 .line-end {
 	tab-size: var(--code-tab-stop);
 }

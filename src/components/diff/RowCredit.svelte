@@ -117,12 +117,8 @@ $effect(() => {
 </div>
 
 <style>
-/* Hidden by visibility, never display, since it measures its own box. It keeps
-   a layer of its own because WebKit, erasing a name drawn on the code's layer,
-   leaves dark lines across a selection where a zoomed row ends between two
-   pixels. */
+/* Hidden by visibility, never display, since it measures its own box. */
 .row-credit {
-	will-change: transform;
 	position: absolute;
 	top: 0;
 	right: 0;

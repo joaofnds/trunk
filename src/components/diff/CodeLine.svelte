@@ -19,6 +19,7 @@ import type { LineGrip } from "../../lib/diff/line-grip.js";
 import type { LineMark } from "../../lib/diff/line-mark.js";
 import type { LineMarker } from "../../lib/diff/line-marker.js";
 import type { HunkPlace } from "../../lib/diff/line-selection.svelte.js";
+import { selectionBand } from "../../lib/diff/selection-band.svelte.js";
 import type { LineSide } from "../../lib/files/shown-file.js";
 import GutterGrip from "../../lib/ui/GutterGrip.svelte";
 import { diffLineText } from "./DiffLineText.svelte";
@@ -86,6 +87,7 @@ const match = $derived(
 		]}
 		data-code-line={half ?? ""}
 		data-row={row}
+		{@attach selectionBand(row, half)}
 		>{@render diffLineText(
 			line,
 			layout.given.preferences.showInvisibles.value,

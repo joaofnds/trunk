@@ -117,19 +117,6 @@ describe("the author's name of the line pointed at", () => {
 		expect(holding).toEqual({ line: "under();", side: "" });
 	});
 
-	test.for(["inline", "split", "file"] as const)(
-		"moves from line to line of a %s diff on one layer",
-		async (view, context) => {
-			const oneLayer = await harness.open(
-				context,
-				diffText(EDITED, FILE, view),
-				(diff) => diff.pointedLine.namesFromOneLayer(FIRST, LAST),
-			);
-
-			expect(oneLayer).toBe(true);
-		},
-	);
-
 	test.for([
 		{ view: "inline", side: "" },
 		{ view: "file", side: "" },

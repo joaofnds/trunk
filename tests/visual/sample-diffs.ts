@@ -12,6 +12,20 @@ export const EDITED: RepoSpec = {
 	],
 };
 
+/** The added lines but the first start with a space, whose background shows no
+ *  ink. The first keeps an excerpt from taking the others' indent off. */
+export const NESTED: RepoSpec = {
+	steps: [
+		{ step: "file", path: FILE, content: "start();\n" },
+		{ step: "commit", message: "base" },
+		{
+			step: "file",
+			path: FILE,
+			content: "start();\nopen();\n    first();\n    second();\n    third();\n",
+		},
+	],
+};
+
 export const NUMBERED = "src/numbered.ts";
 const numbered = (middle: string) =>
 	[

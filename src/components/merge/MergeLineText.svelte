@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { MergedSpan } from "../../lib/command-replies.js";
 import { trailingWhitespaceStart } from "../../lib/diff/invisibles.js";
+import { selectionBand } from "../../lib/diff/selection-band.svelte.js";
 import type { SideLine } from "../../lib/merge/merge-side-rows.js";
 import type { WrappedLines } from "../../lib/merge/wrapped-lines.svelte.js";
 import MergeText from "./MergeText.svelte";
@@ -31,6 +32,7 @@ const trailing = $derived(
 	class:self-start={wraps}
 	class:break-all={wraps}
 	{@attach wrapped.watch(line)}
+	{@attach selectionBand(index)}
 	>{#if spans?.length}
 		{#each spans as span}
 			{@const token = text.slice(span.start, span.end)}
@@ -60,9 +62,9 @@ const trailing = $derived(
 >
 
 <style>
-/* The line's break, drawn as a tab wider than any side. A selection that runs
-   on past a line paints it to the cell's clipped right edge, a blank line all
-   the way across. When the side wraps, the mark takes pre-wrap, where white
+/* The line's break, drawn as a tab wider than any side, so that a press
+   anywhere beside the text lands before the break rather than after it. When
+   the side wraps, the mark takes pre-wrap, where white
    space that ends a line hangs past its edge, since break-spaces lets a tab
    wrap onto a line box of its own, which would grow every row. */
 .line-end {
@@ -74,6 +76,6 @@ const trailing = $derived(
 
 .merge-word {
 	--color-trailing-ws-bg: transparent;
-	background: var(--merge-word-bg);
+	background-color: var(--merge-word-bg);
 }
 </style>

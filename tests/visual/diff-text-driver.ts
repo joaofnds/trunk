@@ -41,6 +41,10 @@ export class DiffTextDriver {
 		return this.app.emit(focused ? "tauri://focus" : "tauri://blur");
 	}
 
+	editFile(file: string, content: string) {
+		return this.app.editFile(file, content);
+	}
+
 	async wrap() {
 		if (this.wrapControl === "more") {
 			await chooseFromMore(this.page, "Wrap Lines", this.signal);

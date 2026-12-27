@@ -2,7 +2,16 @@
 	color: inherit;
 }
 :is(.word-add, .word-delete, .merge-word) {
-	--color-selection: var(--color-selection-word);
+	--color-selection: color-mix(
+		in oklch,
+		var(--color-selection-word) 40%,
+		transparent
+	);
+	--color-selection-inactive: color-mix(
+		in oklch,
+		var(--color-selection-word) 40%,
+		transparent
+	);
 	--color-syn-keyword: var(--color-word-syn-keyword);
 	--color-syn-string: var(--color-word-syn-string);
 	--color-syn-comment: var(--color-word-syn-comment);

@@ -41,11 +41,6 @@ const PASSAGES: readonly (readonly [string, string, Stack])[] = [
 	["rendered deletion", "--color-text", [PAGE, "--color-md-word-delete-bg"]],
 	["Find match", "--color-on-accent", [SURFACE, "--color-accent"]],
 	["inline code", "--color-text", [CARD, "--color-muted-bg"]],
-	[
-		"trailing whitespace",
-		"--color-trailing-ws-fg",
-		[SURFACE, ...LINE_TINTS["selected delete"], "--color-trailing-ws-bg"],
-	],
 ];
 
 function codeChecks(state: SelectionState): Check[] {
@@ -61,6 +56,10 @@ function codeChecks(state: SelectionState): Check[] {
 		aa(`${state} ${line} selection on plain text`, {
 			ink: "--color-diff-text",
 			on: [...under, fill],
+		}),
+		aa(`${state} ${line} selection on trailing whitespace`, {
+			ink: "--color-trailing-ws-fg",
+			on: [...under, fill, "--color-trailing-ws-bg"],
 		}),
 		apart(`${state} selection against ${line}`, {
 			fill: under,

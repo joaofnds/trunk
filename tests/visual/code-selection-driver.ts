@@ -182,21 +182,17 @@ export class CodeSelection {
 						range.intersectsNode(cell),
 				);
 				const alpha = (color: string) =>
-					Number(color.match(/\/\s*([\d.]+)\s*\)$/)?.[1] ?? 1);
-				return cells
-					.flatMap((cell) => [
-						cell,
-						...cell.querySelectorAll<HTMLElement>("[class*='syn-']"),
-					])
-					.map((piece) => {
-						const selected = getComputedStyle(piece, "::selection");
-						return {
+					Number(color.match(/\/\s*([\d.]+)\s*\)/)?.[1] ?? 1);
+				return cells.flatMap((cell) =>
+					[cell, ...cell.querySelectorAll<HTMLElement>("[class*='syn-']")].map(
+						(piece) => ({
 							text: piece.textContent ?? "",
 							ink: getComputedStyle(piece).color,
-							selectedInk: selected.color,
-							fillAlpha: alpha(selected.backgroundColor),
-						};
-					});
+							selectedInk: getComputedStyle(piece, "::selection").color,
+							fillAlpha: alpha(getComputedStyle(cell).backgroundImage),
+						}),
+					),
+				);
 			},
 			undefined,
 			{ signal: this.signal },
@@ -204,32 +200,88 @@ export class CodeSelection {
 	}
 
 	async fillTurns(token: string): Promise<string> {
-		await this.page.waitForFunction(
+		const fill = await this.page.waitForFunction(
 			(token) => {
 				const node = document.getSelection()?.anchorNode;
 				const element = node instanceof Element ? node : node?.parentElement;
-				if (!element) return false;
+				const cell = element?.closest("[data-code-line]");
+				if (!cell) return false;
 
 				const swatch = document.createElement("span");
-				swatch.style.backgroundColor = `var(${token})`;
+				swatch.style.backgroundImage = `linear-gradient(var(${token}) 0 0)`;
 				document.body.append(swatch);
-				const fill = getComputedStyle(swatch).backgroundColor;
+				const fill = getComputedStyle(swatch).backgroundImage;
 				swatch.remove();
-				return (
-					getComputedStyle(element, "::selection").backgroundColor === fill
-				);
+				return getComputedStyle(cell).backgroundImage === fill && fill;
 			},
 			token,
 			{ signal: this.signal },
 		);
 
-		return this.page.evaluate(() => {
-			const node = document.getSelection()?.anchorNode;
-			const element = node instanceof Element ? node : node?.parentElement;
-			if (!element) throw new Error("Nothing is selected.");
+		return String(await fill.jsonValue());
+	}
 
-			return getComputedStyle(element, "::selection").backgroundColor;
+	/** How wide the fill behind the changed word `text` is, and the word. */
+	async fillOfWord(text: string): Promise<{ fill: number; word: number }> {
+		const word = this.viewport
+			.locator("[data-changed-word]")
+			.filter({ hasText: text })
+			.last();
+		await word.waitFor({ signal: this.signal });
+		await painted(this.page);
+
+		return word.evaluate((word) => ({
+			fill: Number.parseFloat(getComputedStyle(word).backgroundSize),
+			word: word.getBoundingClientRect().width,
+		}));
+	}
+
+	/** How many levels of 255 the color a few points into the text varies by from
+	 *  the top of `from`'s row to the bottom of `to`'s, where a space leaves only
+	 *  what is behind the text. */
+	async colorChangeDown(from: string, to: string): Promise<number> {
+		await this.page.waitForFunction(
+			() => document.querySelector("[data-band]") !== null,
+			undefined,
+			{ signal: this.signal },
+		);
+		await painted(this.page);
+		const [first, last] = [from, to].map((line) =>
+			this.viewport
+				.locator("[data-code-line][data-band]")
+				.filter({ hasText: line })
+				.first(),
+		);
+		const top = await first?.boundingBox({ signal: this.signal });
+		const bottom = await last?.boundingBox({ signal: this.signal });
+		if (!top || !bottom) throw new Error("The selected lines are not drawn.");
+
+		const strip = await this.page.screenshot({
+			clip: {
+				x: Math.ceil(top.x) + 2,
+				y: top.y,
+				width: 1,
+				height: bottom.y + bottom.height - top.y,
+			},
 		});
+		const channels = await this.page.evaluate(async (png) => {
+			const bytes = Uint8Array.from(atob(png), (char) => char.charCodeAt(0));
+			const image = await createImageBitmap(new Blob([bytes]));
+			const canvas = new OffscreenCanvas(image.width, image.height);
+			const drawing = canvas.getContext("2d");
+			if (!drawing) throw new Error("The page gave no canvas to read with.");
+
+			drawing.drawImage(image, 0, 0);
+			const { data } = drawing.getImageData(0, 0, image.width, image.height);
+			return Array.from(data);
+		}, strip.toString("base64"));
+
+		return Math.max(
+			...[0, 1, 2].map((channel) => {
+				const levels = channels.filter((_, at) => at % 4 === channel);
+				return Math.max(...levels) - Math.min(...levels);
+			}),
+		);
 	}
 
 	/** The screen's pixels a few points inside the right end of `line`'s cell

@@ -37,10 +37,10 @@ selection and 2:1 between the word and its line. It checks ordinary and selected
 diff lines and both taken and untaken merge lines. The 2:1 step is Trunk's
 target for finding an edit.
 
-On a deleted word in a selected row, the ordinary blue text selection has
-only 1.07:1 contrast against the word. The lighter blue of
-`--color-selection-word` brings that to 1.49:1. The inactive window keeps its
-usual grey. Both meet the [selection targets](2026-12-10-text-selection-paint.md)
+The row's own selection fill lies under the word's, which hides most of it: on a
+deleted word in a selected row it leaves 1.21:1 against the word. The word adds
+the lighter blue of `--color-selection-word` at 40% on top, in both states of the
+window. Both meet the [selection targets](2026-12-10-text-selection-paint.md)
 of 1.4:1 active and 1.25:1 inactive on every word background.
 
 ## Other clients

@@ -18,11 +18,17 @@ const INKS = [
 
 const FILLS = {
 	active: syntax.rule(WORD).valueOf("--color-selection"),
-	inactive: SELECTIONS.inactive.fill,
+	inactive: syntax.rule(WORD).valueOf("--color-selection-inactive"),
 };
 
 export function wordChecks(name: string, line: Stack, word: string): Check[] {
 	const patch: Stack = [...line, word];
+	const selected = (state: keyof typeof FILLS): Stack => [
+		...line,
+		SELECTIONS[state].fill,
+		word,
+		FILLS[state],
+	];
 
 	return [
 		apart(`${name} word stands apart from its line`, {
@@ -36,13 +42,13 @@ export function wordChecks(name: string, line: Stack, word: string): Check[] {
 		...(["active", "inactive"] as const).flatMap((state) => [
 			apart(`${state} selection against ${name} word`, {
 				fill: patch,
-				beside: [...patch, FILLS[state]],
+				beside: selected(state),
 				target: SELECTIONS[state].stands,
 			}),
 			...INKS.map(([role, ink]) =>
 				aa(`${name} ${role} on word in ${state} selection`, {
 					ink,
-					on: [...patch, FILLS[state]],
+					on: selected(state),
 				}),
 			),
 		]),

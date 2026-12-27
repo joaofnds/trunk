@@ -102,25 +102,6 @@ export class PointedLine {
 		);
 	}
 
-	/** Whether the element that names `from`'s author also names `to`'s, and
-	 *  has a layer of its own while it does. WebKit leaves dark lines on a
-	 *  selection under a name it draws or erases on the code's own layer, which
-	 *  no capture of a page shows. */
-	async namesFromOneLayer(from: string, to: string): Promise<boolean> {
-		await this.pointAt(from);
-		const first = await this.authorName().elementHandle({
-			signal: this.signal,
-		});
-		await this.pointAt(to);
-
-		return this.authorName().evaluate(
-			(name, first) =>
-				name === first && getComputedStyle(name).willChange === "transform",
-			first,
-			{ signal: this.signal },
-		);
-	}
-
 	async dragOntoAuthor(line: string, side?: string): Promise<string> {
 		await this.pointAt(line, side);
 		const start = await codeLine(this.viewport, line, side).boundingBox({

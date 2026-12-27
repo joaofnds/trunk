@@ -1,7 +1,11 @@
 # Code selections are the engine's own, drawn over each token's color
 
 Status: decided (João, 2026-12-10, card #462 on the task board), the band
-strength included, under The trade-off below.
+strength included, under The trade-off below. How code is painted was replaced on
+2026-12-27 by
+[2026-12-27-code-draws-its-own-selection.md](2026-12-27-code-draws-its-own-selection.md).
+Prose is still painted as this record says, and the colors, what a selection can
+reach and what copy takes hold for both.
 
 ## The problem
 
@@ -27,15 +31,14 @@ looks like.
 
 ## The decision
 
-The selection is WebKit's own, and nothing paints over it.
+In prose the selection is WebKit's own, and nothing paints over it.
 
 - The page shows exactly the drawn text, one UTF-16 unit for one, and each
   line ends in a break mark: a tab, hidden from assistive tech, whose tab stop
   is the larger of 2000 columns and the surface's widest line plus one
   (`src/lib/diff/line-end.ts`, read through `--code-tab-stop`), so that the view's
-  clip cuts it at the code's right edge. A selection that covers a line's break
-  fills the rest of the row, a blank line all the way across (7c40ea12,
-  ae38f4d3, 248dc43b).
+  clip cuts it at the code's right edge. A press beside a line's text therefore
+  lands before its break (7c40ea12, ae38f4d3, 248dc43b).
 - A selection holds either code, on one side of one surface, or prose, and never
   both (`src/lib/diff/code-selection.ts`). The last press in text decides which,
   and `user-select: none` takes everything else out of the selection, so WebKit
@@ -73,17 +76,6 @@ The selection is WebKit's own, and nothing paints over it.
   press, a secondary press and a control press in code keep the side, since the
   first extends the selection already there and the other two open the context
   menu over it (f614dd6d).
-- Each code cell starts with an empty inline box one line tall and aligned to
-  the line's top (`[data-code-line]::before` in `src/lib/diff/code-selection.css`),
-  so a selection over several rows fills each row and meets the next with no gap. The system
-  WebKit the app runs in paints a line's selection from the top of the line's
-  boxes to their bottom, and text is only as tall as its font, 14px of the
-  18px row, which left a 4px gap between selected rows. An inline box counts
-  at its full height in that measure, and the empty one draws nothing. WebKit
-  26d81a109e (https://bugs.webkit.org/show_bug.cgi?id=328653) makes adjacent
-  lines share their selection boundary, and Playwright's WebKit already has it,
-  so the visual suite cannot show the gap. Its test checks that every line has
-  the box instead.
 - Prose (comment bodies, the rendered markdown diff, commit messages) uses the
   same native selection and the same fill. The painter was the only thing that
   drew it differently.
@@ -142,15 +134,6 @@ painter forced the selected text to one color, the look this record removes.
   decision above.
 
 ## Not verified
-
-The gap fix rests on WebKit's source and on a test that checks every line has
-the box. No instrument here shows a WKWebView's selection paint: the drive
-route's snapshot leaves the selection out, and Playwright's WebKit never had the
-gap. That the box closes the gap in the built app has not been observed, nor
-whether macOS 13.3's WebKit, the oldest the app supports, measures the line the
-same way. The box sits on a row's first line only, so with word wrap on, the
-lines a long row wraps onto would still leave the gap in that WebKit. This
-follows from the same source and has not been seen.
 
 The test suite drives Playwright's WebKit and the app's own focus events, not a
 real WKWebView window losing key status. How the grey looks when the window

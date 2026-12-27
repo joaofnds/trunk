@@ -12,6 +12,7 @@ import { openAnotherRepository } from "./native/open-repository.js";
 import { aimAtTheDiff, openALink } from "./native/pointer.js";
 import { seedRepositories } from "./native/repositories.js";
 import { readTheResetSubmenu } from "./native/reset-submenu.js";
+import { selectCode } from "./native/text-selection.js";
 import { editTheSummary } from "./native/typing.js";
 import { undoAndRedoFromTheKeyboard } from "./native/undo-redo.js";
 import { comeBackAfterARestart, resizeAndLeave } from "./native/window.js";
@@ -51,6 +52,7 @@ await driveScenario(
 			findInDiffKeepsItsViewport,
 			aimAtTheDiff,
 			openALink,
+			selectCode,
 			editTheSummary,
 			resizeAndLeave,
 			findFromTheMenuBar,

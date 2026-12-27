@@ -49,29 +49,6 @@ export class CodeLayout {
 		);
 	}
 
-	/** The text of each code cell whose line has no empty box as tall as the
-	 *  line and aligned to its top. WebKit before 26d81a109e paints a
-	 *  selection only as tall as the boxes on a line, so without one the band
-	 *  stops short of the next line. */
-	linesWithoutFullHeightBox(): Promise<string[]> {
-		return this.viewport.evaluate(
-			(viewport) =>
-				Array.from(viewport.querySelectorAll<HTMLElement>("[data-code-line]"))
-					.filter((cell) => {
-						const box = getComputedStyle(cell, "::before");
-						return (
-							box.content === "none" ||
-							box.display !== "inline-block" ||
-							box.verticalAlign !== "top" ||
-							box.height !== getComputedStyle(cell).lineHeight
-						);
-					})
-					.map((cell) => cell.textContent?.trimEnd() ?? ""),
-			undefined,
-			{ signal: this.signal },
-		);
-	}
-
 	linesCut(): Promise<string[]> {
 		return this.viewport.evaluate(
 			(viewport) =>

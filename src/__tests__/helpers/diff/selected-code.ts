@@ -1,5 +1,6 @@
 import { copiedCode } from "../../../lib/diff/code-copy.js";
 import { codeText } from "../../../lib/diff/code-surface.js";
+import { SelectedCode } from "../../../lib/diff/selected-code.js";
 import { pressText } from "../press-text.js";
 
 interface CodeSurfaceFixture {
@@ -53,4 +54,8 @@ function selectCode(fixture: CodeSelectionFixture): {
 
 export function copyCode(fixture: CodeSelectionFixture) {
 	return copiedCode(selectCode(fixture).selection);
+}
+
+export function selectedCode(fixture: CodeSelectionFixture) {
+	return SelectedCode.in(selectCode(fixture).selection);
 }

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
-import { diffText } from "./diff-text-views.js";
+import { diffText, mergeText, reviewExcerpt } from "./diff-text-views.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import {
 	AFTER,
@@ -8,15 +8,19 @@ import {
 	CROSSES_TEN,
 	EDITED,
 	FILE,
+	NESTED,
 	NUMBERED,
 } from "./sample-diffs.js";
+
+/** WebKit varies a gradient's fill by a level or two from pixel to pixel. */
+const DITHER = 2;
 
 describe("diff text selection", () => {
 	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
 	beforeAll(async () => {
-		harness = await suite.start({ cases: [], pages: 1 });
+		harness = await suite.start({ cases: ["10-nested-conflict"], pages: 1 });
 	});
 	afterAll(() => suite.teardown());
 
@@ -46,17 +50,69 @@ describe("diff text selection", () => {
 	);
 
 	test.for(["inline", "split", "file"] as const)(
-		"gives every line of a %s diff a box its full height, so the selection meets the next line",
+		"fills every line a %s selection covers from its top to its bottom",
 		async (view, context) => {
-			const short = await harness.open(
+			const change = await harness.open(
 				context,
-				diffText(EDITED, FILE, view),
-				(diff) => diff.layout.linesWithoutFullHeightBox(),
+				diffText(NESTED, FILE, view),
+				async (diff) => {
+					await diff.selection.dragFromEndTo("    third();", "    first();");
+					return diff.selection.colorChangeDown("    first();", "    third();");
+				},
 			);
 
-			expect(short).toEqual([]);
+			expect(change).toBeLessThanOrEqual(DITHER);
 		},
 	);
+
+	test("fills a word that grows on disk in a line selected in part", async (context) => {
+		const { fill, word } = await harness.open(
+			context,
+			diffText(EDITED, FILE, "inline"),
+			async (diff) => {
+				await diff.selection.dragFromEndTo("const current = 2;", "const start");
+				await diff.editFile(FILE, AFTER.replace("current", "currentCount"));
+				return diff.selection.fillOfWord("currentCount");
+			},
+		);
+
+		expect(fill).toBeCloseTo(word, 1);
+	});
+
+	test("fills every line a selection covers in a comment's excerpt", async (context) => {
+		const change = await harness.open(
+			context,
+			reviewExcerpt(NESTED, FILE),
+			async (excerpt) => {
+				await excerpt.selection.dragFromEndTo("    third();", "    first();");
+				return excerpt.selection.colorChangeDown(
+					"    first();",
+					"    third();",
+				);
+			},
+		);
+
+		expect(change).toBeLessThanOrEqual(DITHER);
+	});
+
+	test("fills every line a selection covers in the merge editor", async (context) => {
+		const change = await harness.open(
+			context,
+			mergeText("nested-conflict", "src/services/auth/permissions.ts"),
+			async (merge) => {
+				await merge.selection.dragFromEndTo(
+					"  actions: Action[]",
+					"  resource: string",
+				);
+				return merge.selection.colorChangeDown(
+					"  resource: string",
+					"  actions: Action[]",
+				);
+			},
+		);
+
+		expect(change).toBeLessThanOrEqual(DITHER);
+	});
 
 	test.for(["inline", "split", "file"] as const)(
 		"lets a held press in a %s diff reach the line under the comment action",

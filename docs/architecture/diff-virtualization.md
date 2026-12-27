@@ -30,6 +30,7 @@ record for navigation.
 | `src/lib/diff/diff-list-jumps.svelte.ts` | Scrolls to a row once every height is known. |
 | `src/lib/diff/active-range.svelte.ts` | Which conversation's lines the diff marks, from the pointer and the focus. |
 | `src/lib/diff/held-rows.svelte.ts` | The rows a text selection starts and ends in, kept on the page. |
+| `src/lib/diff/selection-band.svelte.ts` | A row's part of the text selection, filled behind its code. A row mounted while scrolling fills its own. |
 | `src/lib/diff/diff-nav.ts` | `DiffNav`, the handle a virtualized view publishes so the host can jump to a hunk or a line by row index. |
 
 Code heights come from column counts and font metrics. A windowed code row cannot
