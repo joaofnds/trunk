@@ -31,7 +31,7 @@ export function showCommitRow(
 			onfocus: () => {},
 			selected: false,
 			standing: null,
-			inSession: false,
+			inReview: false,
 			isPendingBase: false,
 			commentTally: null,
 			diffStat: undefined,

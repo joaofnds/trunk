@@ -62,7 +62,7 @@ const unfilled = $derived(!selected && !isMatch);
 	class:bg-search-match={standing === "match"}
 	class:bg-selected-row={selected && !isMatch}
 	class:bg-warning-bg={unfilled && mark === "range-start"}
-	class:bg-review-session={unfilled && mark === "in-review"}
+	class:bg-in-review={unfilled && mark === "in-review"}
 	class:ring-1={mark === "range-start"}
 	class:ring-inset={mark === "range-start"}
 	class:ring-warning={mark === "range-start"}

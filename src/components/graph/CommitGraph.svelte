@@ -437,7 +437,7 @@ $effect(() => {
 							selected={row.oid === selection.requestedOid ||
 								selection.compared.has(row.oid)}
 							standing={search.standingOf(row.oid)}
-							inSession={reviewOids.has(row.oid)}
+							inReview={reviewOids.has(row.oid)}
 							isPendingBase={menus.rangeBase === row.oid}
 							commentTally={commentTallies.byCommit.get(row.oid) ?? null}
 							diffStat={stats.of(row.oid)}

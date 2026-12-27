@@ -28,7 +28,7 @@ interface Props {
 	columnVisibility: ColumnVisibility;
 	selected: boolean;
 	standing: SearchStanding | null;
-	inSession: boolean;
+	inReview: boolean;
 	isPendingBase: boolean;
 	commentTally: ReviewTally | null;
 	diffStat: DiffStat | undefined;
@@ -45,7 +45,7 @@ const {
 	columnVisibility,
 	selected,
 	standing,
-	inSession,
+	inReview,
 	isPendingBase,
 	commentTally,
 	diffStat,
@@ -61,7 +61,7 @@ const dateLabel = $derived(
 const mark = $derived.by(() => {
 	if (isPendingBase) return "range-start";
 
-	return inSession ? "in-review" : undefined;
+	return inReview ? "in-review" : undefined;
 });
 </script>
 
@@ -97,7 +97,7 @@ const mark = $derived.by(() => {
 				{/if}</span
 			></span
 		>
-		{#if inSession && tallyTotal(commentTally) === 0}
+		{#if inReview && tallyTotal(commentTally) === 0}
 			<span
 				class="shrink-0 text-text-muted"
 				role="img"

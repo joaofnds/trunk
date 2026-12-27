@@ -218,7 +218,7 @@
 	--color-hover: var(--bg-hover);
 	--color-backdrop: rgba(0, 0, 0, 0.5);
 
-	--color-review-session: color-mix(in oklch, var(--accent) 8%, transparent);
+	--color-in-review: color-mix(in oklch, var(--accent) 8%, transparent);
 
 	--color-thread-open: var(--color-accent);
 	--color-thread-addressed: var(--color-warning);

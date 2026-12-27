@@ -132,8 +132,8 @@ describe(CommitRow, () => {
 
 	describe("its fill", () => {
 		it("is the review's while the commit is in the review", () => {
-			showCommitRow({}, { inSession: true });
-			expect(screen.getByRole("option")).toHaveClass("bg-review-session");
+			showCommitRow({}, { inReview: true });
+			expect(screen.getByRole("option")).toHaveClass("bg-in-review");
 		});
 
 		it("is plain while the commit is in no review and no comparison", () => {
@@ -155,11 +155,11 @@ describe(CommitRow, () => {
 		});
 
 		it("is the selection's over the review's", () => {
-			showCommitRow({}, { inSession: true, selected: true });
+			showCommitRow({}, { inReview: true, selected: true });
 
 			const row = screen.getByRole("option");
 			expect(row).toHaveClass("bg-selected-row");
-			expect(row).not.toHaveClass("bg-review-session");
+			expect(row).not.toHaveClass("bg-in-review");
 		});
 
 		it("is the selection's over a range's start, which keeps its ring", () => {
@@ -198,7 +198,7 @@ describe(CommitRow, () => {
 	});
 
 	it("marks a commit in the review that has no visible comments", () => {
-		showCommitRow({}, { inSession: true });
+		showCommitRow({}, { inReview: true });
 
 		expect(
 			within(screen.getByRole("option")).getByRole("img", {

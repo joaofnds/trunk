@@ -93,13 +93,13 @@ const UNREAD: Section = {
 const COMMITS: Section = {
 	title: "Review marks on a commit row",
 	checks: [
-		aaa("message in the review session", {
+		aaa("message in the review", {
 			ink: "--color-text",
-			on: [SURFACE, "--color-review-session"],
+			on: [SURFACE, "--color-in-review"],
 		}),
-		aaa("author and date in the review session", {
+		aaa("author and date in the review", {
 			ink: "--color-text-muted",
-			on: [SURFACE, "--color-review-session"],
+			on: [SURFACE, "--color-in-review"],
 		}),
 		aaa("message on the pending base", {
 			ink: "--color-text",

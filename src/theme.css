@@ -117,7 +117,7 @@
 	--color-selected-segment: var(--color-selected-segment);
 	--color-hover: var(--color-hover);
 	--color-backdrop: var(--color-backdrop);
-	--color-review-session: var(--color-review-session);
+	--color-in-review: var(--color-in-review);
 	--color-thread-open: var(--color-thread-open);
 	--color-thread-addressed: var(--color-thread-addressed);
 	--color-thread-done: var(--color-thread-done);

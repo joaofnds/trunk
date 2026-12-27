@@ -132,13 +132,13 @@ describe(ReviewPanel, () => {
 		it("says why the review could not be sent, and keeps its comments", async () => {
 			host.refuses("send_review", {
 				code: "not_found",
-				message: "No active review session",
+				message: "no review with id r1",
 			});
 
 			await confirmSending(question);
 
 			expect(errorsShown()).toEqual([
-				"Could not send the review: No active review session",
+				"Could not send the review: no review with id r1",
 			]);
 			expect(screen.getByText(HELD.text)).toBeInTheDocument();
 		});
