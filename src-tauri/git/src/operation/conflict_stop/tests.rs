@@ -1,4 +1,5 @@
 use super::{ConflictStop, StoppedOperation};
+use crate::operation::mid_operation::has_unmerged_paths;
 use crate::test_repo::git_that_stops;
 use crate::test_repo::histories::{diverged_on_one_file, one_commit};
 use crate::test_repo::interrupted::stop_applying_on_a_conflict;
@@ -66,6 +67,22 @@ fn a_stopped_cherry_pick_is_not_taken_for_a_merge() {
     git_that_stops(repository.repo_path(), &["cherry-pick", "feature"]);
 
     let stop = ConflictStop::read(&repository.repo()).unwrap();
+
+    assert_eq!(stop, None);
+}
+
+#[test]
+fn a_rebase_whose_own_command_left_the_conflicts_is_stopped_on_no_commit() {
+    let repository = diverged_on_one_file();
+    let applying_feature = "git cherry-pick --no-commit feature";
+    git_that_stops(
+        repository.repo_path(),
+        &["rebase", "--exec", applying_feature, "HEAD~1"],
+    );
+    let repo = repository.repo();
+    assert!(has_unmerged_paths(&repo).unwrap());
+
+    let stop = ConflictStop::read(&repo).unwrap();
 
     assert_eq!(stop, None);
 }
