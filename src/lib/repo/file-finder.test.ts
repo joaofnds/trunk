@@ -5,7 +5,7 @@ import {
 } from "../../__tests__/helpers/repo/tracked-files.js";
 import { createFileFinder } from "./file-finder.js";
 
-describe("tracked file finder", () => {
+describe(createFileFinder, () => {
 	it("ranks changed files before unchanged ones", () => {
 		const files = [
 			tracked("src/alpha.ts"),

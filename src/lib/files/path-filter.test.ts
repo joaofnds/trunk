@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createPathFilter } from "./path-filter.js";
 
-describe("changed path filtering", () => {
+describe(createPathFilter, () => {
 	const files = [
 		{ path: "native/readme.md", old_path: null },
 		{ path: "scripts/drive/native.ts", old_path: null },

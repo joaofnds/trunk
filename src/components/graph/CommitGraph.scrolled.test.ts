@@ -5,87 +5,90 @@ import {
 } from "../../__tests__/helpers/graph/scrolled-graph.js";
 import { dotRows, dots } from "../../__tests__/helpers/graph-render.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
+import CommitGraph from "./CommitGraph.svelte";
 
-describe("the commit graph scrolled", () => {
-	const SCROLL_TO_ROW = 100;
+describe(CommitGraph, () => {
+	describe("the commit graph scrolled", () => {
+		const SCROLL_TO_ROW = 100;
 
-	/**
-	 * The rows are given a height the component cannot arrive at by guessing.
-	 *
-	 * The list is given `ROW_HEIGHT` to start from, so one that never measures
-	 * anything still lays out at 28 and an assertion of 28 passes either way. It
-	 * cannot tell a correct measurement from no measurement at all, which is the
-	 * failure this whole card exists to close. Ask for 34 and only a list that
-	 * really read the DOM can produce it.
-	 */
-	it("lays the rows out at the height it measured, not at its own estimate", async () => {
-		const MEASURED = ROW_HEIGHT + 6;
+		/**
+		 * The rows are given a height the component cannot arrive at by guessing.
+		 *
+		 * The list is given `ROW_HEIGHT` to start from, so one that never measures
+		 * anything still lays out at 28 and an assertion of 28 passes either way. It
+		 * cannot tell a correct measurement from no measurement at all, which is the
+		 * failure this whole card exists to close. Ask for 34 and only a list that
+		 * really read the DOM can produce it.
+		 */
+		it("lays the rows out at the height it measured, not at its own estimate", async () => {
+			const MEASURED = ROW_HEIGHT + 6;
 
-		const graph = await scrolledToRow(SCROLL_TO_ROW, { rowHeight: MEASURED });
+			const graph = await scrolledToRow(SCROLL_TO_ROW, { rowHeight: MEASURED });
 
-		expect(graph.rowHeight()).toBe(MEASURED);
-	});
-
-	it("lays the rows out at the real row height, not the viewport height", async () => {
-		const graph = await scrolledToRow(SCROLL_TO_ROW);
-
-		expect(graph.rowHeight()).toBe(ROW_HEIGHT);
-	});
-
-	it("renders a window sized to the viewport, not to the fixture", async () => {
-		const graph = await scrolledToRow(SCROLL_TO_ROW);
-
-		// A window sized to the viewport is a small fraction of this fixture: the
-		// viewport holds about 8 rows, and the list buffers a bounded number more
-		// either side. Half the fixture is far above any of that, and far below
-		// the whole 200 a list that ignored its viewport height would draw. The
-		// bound is deliberately loose about the buffer, which belongs to
-		// VirtualList and is not this test's subject.
-		expect(dots(graph.svg).length).toBeLessThan(FIXTURE_ROWS / 2);
-	});
-
-	// A stash is the one node the overlay draws as a <rect>, whose `y` is the top
-	// edge rather than the centre a <circle> puts in `cy`. A window holding both
-	// shapes is the only place a reader that confuses the two shows up.
-	it("measures the row height across a window mixing a stash with commits", async () => {
-		const graph = await scrolledToRow(SCROLL_TO_ROW, {
-			stashRows: [SCROLL_TO_ROW + 2],
+			expect(graph.rowHeight()).toBe(MEASURED);
 		});
 
-		expect(graph.rowHeight()).toBe(ROW_HEIGHT);
-	});
+		it("lays the rows out at the real row height, not the viewport height", async () => {
+			const graph = await scrolledToRow(SCROLL_TO_ROW);
 
-	it("measures its rows again on a second mount in the same file", async () => {
-		const MEASURED = ROW_HEIGHT + 6;
+			expect(graph.rowHeight()).toBe(ROW_HEIGHT);
+		});
 
-		const graph = await scrolledToRow(SCROLL_TO_ROW, { rowHeight: MEASURED });
+		it("renders a window sized to the viewport, not to the fixture", async () => {
+			const graph = await scrolledToRow(SCROLL_TO_ROW);
 
-		expect(graph.rowHeight()).toBe(MEASURED);
-	});
+			// A window sized to the viewport is a small fraction of this fixture: the
+			// viewport holds about 8 rows, and the list buffers a bounded number more
+			// either side. Half the fixture is far above any of that, and far below
+			// the whole 200 a list that ignored its viewport height would draw. The
+			// bound is deliberately loose about the buffer, which belongs to
+			// VirtualList and is not this test's subject.
+			expect(dots(graph.svg).length).toBeLessThan(FIXTURE_ROWS / 2);
+		});
 
-	it("moves the rendered window down when the viewport scrolls", async () => {
-		const graph = await scrolledToRow(SCROLL_TO_ROW);
+		// A stash is the one node the overlay draws as a <rect>, whose `y` is the top
+		// edge rather than the centre a <circle> puts in `cy`. A window holding both
+		// shapes is the only place a reader that confuses the two shows up.
+		it("measures the row height across a window mixing a stash with commits", async () => {
+			const graph = await scrolledToRow(SCROLL_TO_ROW, {
+				stashRows: [SCROLL_TO_ROW + 2],
+			});
 
-		expect(Math.min(...dotRows(graph.svg))).toBeGreaterThan(0);
-	});
+			expect(graph.rowHeight()).toBe(ROW_HEIGHT);
+		});
 
-	/**
-	 * The row indices read back off the overlay are the list's own indices, at any
-	 * row height. Reading them against `ROW_HEIGHT` instead of against the height
-	 * the overlay was painted at scales every index by the ratio between the two,
-	 * silently: at 34px the window starting at row 80 reads back as row 97.
-	 */
-	it("reads back the list's own row indices at a non-default row height", async () => {
-		const MEASURED = ROW_HEIGHT + 6;
+		it("measures its rows again on a second mount in the same file", async () => {
+			const MEASURED = ROW_HEIGHT + 6;
 
-		const graph = await scrolledToRow(SCROLL_TO_ROW, { rowHeight: MEASURED });
+			const graph = await scrolledToRow(SCROLL_TO_ROW, { rowHeight: MEASURED });
 
-		const painted = Math.min(...dotRows(graph.svg));
-		const rendered = Number(
-			document.querySelector<HTMLElement>("[data-original-index]")?.dataset
-				.originalIndex,
-		);
+			expect(graph.rowHeight()).toBe(MEASURED);
+		});
 
-		expect(painted).toBe(rendered);
+		it("moves the rendered window down when the viewport scrolls", async () => {
+			const graph = await scrolledToRow(SCROLL_TO_ROW);
+
+			expect(Math.min(...dotRows(graph.svg))).toBeGreaterThan(0);
+		});
+
+		/**
+		 * The row indices read back off the overlay are the list's own indices, at any
+		 * row height. Reading them against `ROW_HEIGHT` instead of against the height
+		 * the overlay was painted at scales every index by the ratio between the two,
+		 * silently: at 34px the window starting at row 80 reads back as row 97.
+		 */
+		it("reads back the list's own row indices at a non-default row height", async () => {
+			const MEASURED = ROW_HEIGHT + 6;
+
+			const graph = await scrolledToRow(SCROLL_TO_ROW, { rowHeight: MEASURED });
+
+			const painted = Math.min(...dotRows(graph.svg));
+			const rendered = Number(
+				document.querySelector<HTMLElement>("[data-original-index]")?.dataset
+					.originalIndex,
+			);
+
+			expect(painted).toBe(rendered);
+		});
 	});
 });

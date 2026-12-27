@@ -17,8 +17,9 @@ import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import { ReviewComposerSession } from "../../lib/review/review-composer.svelte.js";
+import CommentComposer from "./CommentComposer.svelte";
 
-describe("composer operation lifetime", () => {
+describe(CommentComposer, () => {
 	let host: DraftHost;
 	let scheduler: FakeScheduler;
 	beforeEach(() => {

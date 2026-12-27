@@ -7,8 +7,9 @@ import {
 	showPanelStartingWork,
 	showUpdatePanel,
 } from "../../__tests__/helpers/updates/shown-update-panel.js";
+import UpdatePanel from "./UpdatePanel.svelte";
 
-describe("update panel", () => {
+describe(UpdatePanel, () => {
 	it("announces an error once when the status carries the same message", async () => {
 		const message = "Update service returned an unsuccessful response";
 		const view = showUpdatePanel({ ...ready, phase: "manual", message });

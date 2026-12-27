@@ -10,6 +10,13 @@ import {
 } from "./__tests__/helpers/app/remote-menus.js";
 import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
 import { messagesShown } from "./__tests__/helpers/shown-toasts.js";
+import App from "./App.svelte";
+
+const BRANCHES = [
+	["the checked-out branch", "main"],
+	["another branch", "feature"],
+] as const;
+const REMOTE_ENTRIES = ["Pull", "Push", "Push feature"];
 
 let app: StartupHarness;
 
@@ -28,89 +35,85 @@ const MENUS = [
 	["a tag", "v1", "v1", ["Push v1 to origin", "Delete v1 from origin"]],
 ] as const;
 
-describe("while a push runs", () => {
-	it.each(MENUS)(
-		"turns off what the sidebar menu of %s would do on a remote",
-		async (_, row, _pill, labels) => {
-			await openAppWhilePushing(app);
+describe(App, () => {
+	describe("while a push runs", () => {
+		it.each(MENUS)(
+			"turns off what the sidebar menu of %s would do on a remote",
+			async (_, row, _pill, labels) => {
+				await openAppWhilePushing(app);
 
-			const entries = await remoteEntriesOn(
-				app,
-				await sidebarRow(row),
-				Array.from(labels),
-			);
+				const entries = await remoteEntriesOn(
+					app,
+					await sidebarRow(row),
+					Array.from(labels),
+				);
 
-			expect(entries).toEqual(
-				labels.map((label) => ({ label, enabled: false })),
-			);
-		},
-	);
+				expect(entries).toEqual(
+					labels.map((label) => ({ label, enabled: false })),
+				);
+			},
+		);
 
-	it.each(MENUS)(
-		"turns off what the graph menu of %s would do on a remote",
-		async (_, _row, pill, labels) => {
-			await openAppWhilePushing(app);
+		it.each(MENUS)(
+			"turns off what the graph menu of %s would do on a remote",
+			async (_, _row, pill, labels) => {
+				await openAppWhilePushing(app);
 
-			const entries = await remoteEntriesOn(
-				app,
-				await graphPill(pill),
-				Array.from(labels),
-			);
+				const entries = await remoteEntriesOn(
+					app,
+					await graphPill(pill),
+					Array.from(labels),
+				);
 
-			expect(entries).toEqual(
-				labels.map((label) => ({ label, enabled: false })),
-			);
-		},
-	);
-});
+				expect(entries).toEqual(
+					labels.map((label) => ({ label, enabled: false })),
+				);
+			},
+		);
+	});
 
-const BRANCHES = [
-	["the checked-out branch", "main"],
-	["another branch", "feature"],
-] as const;
-const REMOTE_ENTRIES = ["Pull", "Push", "Push feature"];
+	describe("in a repository with no remotes", () => {
+		beforeEach(() => app.host.seedResponse("list_remotes", []));
 
-describe("in a repository with no remotes", () => {
-	beforeEach(() => app.host.seedResponse("list_remotes", []));
+		it.each(BRANCHES)(
+			"leaves the remote entries out of the sidebar menu of %s",
+			async (_, name) => {
+				await openOnMain(app);
 
-	it.each(BRANCHES)(
-		"leaves the remote entries out of the sidebar menu of %s",
-		async (_, name) => {
+				const labels = await menuLabelsOn(app, await sidebarRow(name));
+
+				expect(
+					labels.filter((label) => REMOTE_ENTRIES.includes(label)),
+				).toEqual([]);
+			},
+		);
+
+		it.each(BRANCHES)(
+			"leaves the remote entries out of the graph menu of %s",
+			async (_, name) => {
+				await openOnMain(app);
+
+				const labels = await menuLabelsOn(app, await graphPill(name));
+
+				expect(
+					labels.filter((label) => REMOTE_ENTRIES.includes(label)),
+				).toEqual([]);
+			},
+		);
+	});
+
+	describe("when the remotes cannot be read", () => {
+		it("says so as the branch menu opens", async () => {
 			await openOnMain(app);
+			app.host
+				.holdNextReply("list_remotes")
+				.reject({ code: "git_error", message: "bad config" });
 
-			const labels = await menuLabelsOn(app, await sidebarRow(name));
+			await menuLabelsOn(app, await sidebarRow("feature"));
 
-			expect(labels.filter((label) => REMOTE_ENTRIES.includes(label))).toEqual(
-				[],
-			);
-		},
-	);
-
-	it.each(BRANCHES)(
-		"leaves the remote entries out of the graph menu of %s",
-		async (_, name) => {
-			await openOnMain(app);
-
-			const labels = await menuLabelsOn(app, await graphPill(name));
-
-			expect(labels.filter((label) => REMOTE_ENTRIES.includes(label))).toEqual(
-				[],
-			);
-		},
-	);
-});
-
-describe("when the remotes cannot be read", () => {
-	it("says so as the branch menu opens", async () => {
-		await openOnMain(app);
-		app.host
-			.holdNextReply("list_remotes")
-			.reject({ code: "git_error", message: "bad config" });
-
-		await menuLabelsOn(app, await sidebarRow("feature"));
-
-		expect(messagesShown()).toEqual([
-			"Could not read the remotes, so the menu leaves them out. bad config",
-		]);
+			expect(messagesShown()).toEqual([
+				"Could not read the remotes, so the menu leaves them out. bad config",
+			]);
+		});
 	});
 });

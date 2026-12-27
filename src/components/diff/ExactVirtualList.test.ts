@@ -310,125 +310,125 @@ describe(ExactVirtualList, () => {
 			expect(rowsTop(container)).toBe("-100px");
 		});
 	});
-});
 
-describe("scrollToIndex", () => {
-	it("puts the requested row's top at the top of the viewport", () => {
-		const { container, component } = mountExactList(5000);
+	describe("scrollToIndex", () => {
+		it("puts the requested row's top at the top of the viewport", () => {
+			const { container, component } = mountExactList(5000);
 
-		component.scrollToIndex(300);
+			component.scrollToIndex(300);
 
-		expect(viewportOf(container).scrollTop).toBe(300 * ROW_HEIGHT);
+			expect(viewportOf(container).scrollTop).toBe(300 * ROW_HEIGHT);
+		});
+
+		it("clamps past the end of the list", () => {
+			const { container, component } = mountExactList(10);
+
+			component.scrollToIndex(999);
+
+			expect(viewportOf(container).scrollTop).toBe(9 * ROW_HEIGHT);
+		});
 	});
 
-	it("clamps past the end of the list", () => {
-		const { container, component } = mountExactList(10);
+	describe("revealIndex", () => {
+		it.each([
+			{ target: 1, visibleTop: 1 },
+			{ target: 303, visibleTop: 300 },
+		])(
+			"reveals row $target from the native position before its scroll event",
+			async ({ target, visibleTop }) => {
+				const { container, component } = mountExactList(5000);
+				const viewport = viewportOf(container);
+				viewport.scrollTop = 300 * ROW_HEIGHT;
 
-		component.scrollToIndex(999);
+				component.revealIndex(target);
+				await tick();
 
-		expect(viewportOf(container).scrollTop).toBe(9 * ROW_HEIGHT);
+				expect(viewport.scrollTop).toBe(visibleTop * ROW_HEIGHT);
+				expect(rowIndices(container)).toContain(target);
+			},
+		);
+
+		it("scrolls a row below the viewport up until its bottom edge shows", () => {
+			const { container, component } = mountExactList(5000);
+
+			component.revealIndex(100);
+
+			expect(viewportOf(container).scrollTop).toBe(
+				101 * ROW_HEIGHT - VIEWPORT_HEIGHT,
+			);
+		});
+
+		it("scrolls a row above the viewport down until its top edge shows", () => {
+			const { container, component } = mountExactList(5000);
+			component.scrollToIndex(300);
+
+			component.revealIndex(250);
+
+			expect(viewportOf(container).scrollTop).toBe(250 * ROW_HEIGHT);
+		});
+
+		it("leaves the scroll alone when the row already shows whole", () => {
+			const { container, component } = mountExactList(5000);
+			component.scrollToIndex(300);
+
+			component.revealIndex(303);
+
+			expect(viewportOf(container).scrollTop).toBe(300 * ROW_HEIGHT);
+		});
 	});
-});
 
-describe("revealIndex", () => {
-	it.each([
-		{ target: 1, visibleTop: 1 },
-		{ target: 303, visibleTop: 300 },
-	])(
-		"reveals row $target from the native position before its scroll event",
-		async ({ target, visibleTop }) => {
+	describe("firstWholeIndex", () => {
+		it("is the top row when the viewport starts at its top edge", async () => {
 			const { container, component } = mountExactList(5000);
 			const viewport = viewportOf(container);
-			viewport.scrollTop = 300 * ROW_HEIGHT;
 
-			component.revealIndex(target);
+			viewport.scrollTop = 300 * ROW_HEIGHT;
+			viewport.dispatchEvent(new Event("scroll"));
 			await tick();
 
-			expect(viewport.scrollTop).toBe(visibleTop * ROW_HEIGHT);
-			expect(rowIndices(container)).toContain(target);
-		},
-	);
-
-	it("scrolls a row below the viewport up until its bottom edge shows", () => {
-		const { container, component } = mountExactList(5000);
-
-		component.revealIndex(100);
-
-		expect(viewportOf(container).scrollTop).toBe(
-			101 * ROW_HEIGHT - VIEWPORT_HEIGHT,
-		);
-	});
-
-	it("scrolls a row above the viewport down until its top edge shows", () => {
-		const { container, component } = mountExactList(5000);
-		component.scrollToIndex(300);
-
-		component.revealIndex(250);
-
-		expect(viewportOf(container).scrollTop).toBe(250 * ROW_HEIGHT);
-	});
-
-	it("leaves the scroll alone when the row already shows whole", () => {
-		const { container, component } = mountExactList(5000);
-		component.scrollToIndex(300);
-
-		component.revealIndex(303);
-
-		expect(viewportOf(container).scrollTop).toBe(300 * ROW_HEIGHT);
-	});
-});
-
-describe("firstWholeIndex", () => {
-	it("is the top row when the viewport starts at its top edge", async () => {
-		const { container, component } = mountExactList(5000);
-		const viewport = viewportOf(container);
-
-		viewport.scrollTop = 300 * ROW_HEIGHT;
-		viewport.dispatchEvent(new Event("scroll"));
-		await tick();
-
-		expect(component.firstWholeIndex()).toBe(300);
-	});
-
-	it("is the row below a top row the viewport cuts", async () => {
-		const { container, component } = mountExactList(5000);
-		const viewport = viewportOf(container);
-
-		viewport.scrollTop = 300 * ROW_HEIGHT + 5;
-		viewport.dispatchEvent(new Event("scroll"));
-		await tick();
-
-		expect(component.firstWholeIndex()).toBe(301);
-	});
-
-	it("is the last row when the viewport cuts it at the end of the list", async () => {
-		const { container, component } = mountHeights([ROW_HEIGHT, 400]);
-		const viewport = viewportOf(container);
-
-		viewport.scrollTop = ROW_HEIGHT + 5;
-		viewport.dispatchEvent(new Event("scroll"));
-		await tick();
-
-		expect(component.firstWholeIndex()).toBe(1);
-	});
-});
-
-describe("scrollToIndex with new heights", () => {
-	it("puts a row back at the top", async () => {
-		const { container, component, rerender } = mountExactList(5000);
-		component.scrollToIndex(300);
-
-		const anchor = component.topIndex();
-		await rerender({
-			items: Array.from({ length: 5000 }, (_, index) => index),
-			heights: Array.from({ length: 5000 }, () => ROW_HEIGHT * 2),
-			contentWidth: "1000px",
-			renderItem: numberedItem,
-			rangeEdgeAt: () => undefined,
-			over: nothingDrawn,
+			expect(component.firstWholeIndex()).toBe(300);
 		});
-		component.scrollToIndex(anchor);
 
-		expect(viewportOf(container).scrollTop).toBe(300 * ROW_HEIGHT * 2);
+		it("is the row below a top row the viewport cuts", async () => {
+			const { container, component } = mountExactList(5000);
+			const viewport = viewportOf(container);
+
+			viewport.scrollTop = 300 * ROW_HEIGHT + 5;
+			viewport.dispatchEvent(new Event("scroll"));
+			await tick();
+
+			expect(component.firstWholeIndex()).toBe(301);
+		});
+
+		it("is the last row when the viewport cuts it at the end of the list", async () => {
+			const { container, component } = mountHeights([ROW_HEIGHT, 400]);
+			const viewport = viewportOf(container);
+
+			viewport.scrollTop = ROW_HEIGHT + 5;
+			viewport.dispatchEvent(new Event("scroll"));
+			await tick();
+
+			expect(component.firstWholeIndex()).toBe(1);
+		});
+	});
+
+	describe("scrollToIndex with new heights", () => {
+		it("puts a row back at the top", async () => {
+			const { container, component, rerender } = mountExactList(5000);
+			component.scrollToIndex(300);
+
+			const anchor = component.topIndex();
+			await rerender({
+				items: Array.from({ length: 5000 }, (_, index) => index),
+				heights: Array.from({ length: 5000 }, () => ROW_HEIGHT * 2),
+				contentWidth: "1000px",
+				renderItem: numberedItem,
+				rangeEdgeAt: () => undefined,
+				over: nothingDrawn,
+			});
+			component.scrollToIndex(anchor);
+
+			expect(viewportOf(container).scrollTop).toBe(300 * ROW_HEIGHT * 2);
+		});
 	});
 });

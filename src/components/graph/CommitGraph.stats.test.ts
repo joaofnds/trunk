@@ -19,6 +19,7 @@ import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import type { CommandError } from "../../lib/command-replies.js";
 import { TrunkError } from "../../lib/trunk-error.js";
+import CommitGraph from "./CommitGraph.svelte";
 
 const BATCH = 32;
 const UNAVAILABLE: CommandError = {
@@ -26,167 +27,174 @@ const UNAVAILABLE: CommandError = {
 	message: "stats unavailable",
 };
 
-describe("the numbers in the Diff column", () => {
-	let host: GraphHost;
-	let clock: FakeScheduler;
-
-	beforeEach(() => {
-		layOutWindow();
-		clock = new FakeScheduler();
-		host = GraphHost.untilTestEnds();
-		const rows = historyOf(1);
-		host.seedCommits(rows);
-		host.seedResponse("get_commit_stats", statsOf(rows));
-	});
-
-	it("are read once a hidden column is shown, and not before", async () => {
-		openGraph({ columnVisibility: columnsHiding("diff") });
-		await screen.findByText("commit 0");
-		await repliesShown();
-		const readWhileHidden = host.count("get_commit_stats");
-		await host.openMenuOn(screen.getByTestId("column-header"));
-
-		host.contextMenu.choose("Diff");
-
-		expect(await screen.findByTestId("diff-stat-bar")).toBeInTheDocument();
-		expect(readWhileHidden).toBe(0);
-		expect(host.count("get_commit_stats")).toBe(1);
-	});
-
-	it("are not read in a hidden tab", async () => {
-		openGraph({ tabActive: false });
-		await screen.findByText("commit 0");
-		await repliesShown();
-
-		expect(host.count("get_commit_stats")).toBe(0);
-		expect(host.count("get_wip_diff_stats")).toBe(0);
-	});
-
-	it("are read once the hidden tab is shown", async () => {
-		const graph = openGraph({ tabActive: false });
-		await screen.findByText("commit 0");
-
-		await graph.rerender({ tabActive: true });
-
-		expect(await screen.findByTestId("diff-stat-bar")).toBeInTheDocument();
-		expect(host.count("get_commit_stats")).toBe(1);
-	});
-
-	describe("when they cannot be read", () => {
-		const logged: unknown[][] = [];
+describe(CommitGraph, () => {
+	describe("the numbers in the Diff column", () => {
+		let host: GraphHost;
+		let clock: FakeScheduler;
 
 		beforeEach(() => {
-			const native = console.error;
-			onTestFinished(() => {
-				console.error = native;
-			});
-			logged.length = 0;
-			console.error = (...args) => logged.push(args);
-			host.refusesNext("get_commit_stats", UNAVAILABLE);
+			layOutWindow();
+			clock = new FakeScheduler();
+			host = GraphHost.untilTestEnds();
+			const rows = historyOf(1);
+			host.seedCommits(rows);
+			host.seedResponse("get_commit_stats", statsOf(rows));
 		});
 
-		it("are not asked for again on their own, and the failure is logged once", async () => {
-			openGraph({}, { scheduler: clock });
+		it("are read once a hidden column is shown, and not before", async () => {
+			openGraph({ columnVisibility: columnsHiding("diff") });
+			await screen.findByText("commit 0");
+			await repliesShown();
+			const readWhileHidden = host.count("get_commit_stats");
+			await host.openMenuOn(screen.getByTestId("column-header"));
+
+			host.contextMenu.choose("Diff");
+
+			expect(await screen.findByTestId("diff-stat-bar")).toBeInTheDocument();
+			expect(readWhileHidden).toBe(0);
+			expect(host.count("get_commit_stats")).toBe(1);
+		});
+
+		it("are not read in a hidden tab", async () => {
+			openGraph({ tabActive: false });
+			await screen.findByText("commit 0");
 			await repliesShown();
 
+			expect(host.count("get_commit_stats")).toBe(0);
+			expect(host.count("get_wip_diff_stats")).toBe(0);
+		});
+
+		it("are read once the hidden tab is shown", async () => {
+			const graph = openGraph({ tabActive: false });
+			await screen.findByText("commit 0");
+
+			await graph.rerender({ tabActive: true });
+
+			expect(await screen.findByTestId("diff-stat-bar")).toBeInTheDocument();
+			expect(host.count("get_commit_stats")).toBe(1);
+		});
+
+		describe("when they cannot be read", () => {
+			const logged: unknown[][] = [];
+
+			beforeEach(() => {
+				const native = console.error;
+				onTestFinished(() => {
+					console.error = native;
+				});
+				logged.length = 0;
+				console.error = (...args) => logged.push(args);
+				host.refusesNext("get_commit_stats", UNAVAILABLE);
+			});
+
+			it("are not asked for again on their own, and the failure is logged once", async () => {
+				openGraph({}, { scheduler: clock });
+				await repliesShown();
+
+				clock.flush();
+				await repliesShown();
+
+				expect(host.count("get_commit_stats")).toBe(1);
+				expect(logged).toEqual([
+					["Coalesced task failed", new TrunkError(UNAVAILABLE)],
+				]);
+			});
+
+			it("are asked for again by a refresh that finds the graph unchanged", async () => {
+				host.seedResponse("refresh_commit_graph", null);
+				const graph = openGraph();
+				await repliesShown();
+
+				await graph.changes.change("graph");
+
+				expect(await screen.findByTestId("diff-stat-bar")).toBeInTheDocument();
+			});
+		});
+	});
+
+	describe("the numbers of a history longer than the window", () => {
+		const HISTORY = historyOf(150);
+
+		let host: RepositoryReadHost;
+		let clock: FakeScheduler;
+
+		beforeEach(() => {
+			clock = new FakeScheduler();
+			host = RepositoryReadHost.untilTestEnds();
+			host.seedGraph(graphOf(HISTORY), statsOf(HISTORY));
+		});
+
+		it("are read for the mounted rows alone, a batch at a time, past a batch that has none", async () => {
+			layOutWindow({ viewportHeight: 1400 });
+			host.seedGraph(graphOf(HISTORY), statsOf(HISTORY.slice(BATCH)));
+			const { container } = openGraph({}, { scheduler: clock });
+			await numbersShownOn(2 * BATCH);
+			clock.advanceBy(200);
+			await repliesShown();
+
+			const mounted = Array.from(
+				{ length: mountedEnd(container) },
+				(_, i) => i,
+			);
+
+			expect(rowsAsked(host).flat()).toEqual(mounted);
+			expect(rowsAsked(host).filter((batch) => batch.length > BATCH)).toEqual(
+				[],
+			);
+			expect(additionsOn(0)).toBeNull();
+		});
+
+		it("are read next for where a scroll ends while a batch is still read", async () => {
+			layOutWindow();
+			const first = host.holdNextReply("get_commit_stats");
+			const { container } = openGraph({}, { scheduler: clock });
+			await first.entered;
+			await screen.findByText("commit 0");
+			await scrollToRow(container, 70);
+			const askedWhileBusy = rowsAsked(host).length;
+
+			first.release(statsOf(HISTORY.slice(0, BATCH)));
+			await numbersShownOn(70);
+
+			expect(askedWhileBusy).toBe(1);
+			expect(rowsAsked(host)[1][0]).toBeGreaterThan(BATCH);
+		});
+
+		it("are asked for once a row, a row without any included, as the list scrolls to and fro", async () => {
+			layOutWindow();
+			const bare = 55;
+			host.seedGraph(graphOf(HISTORY), statsOf(HISTORY.toSpliced(bare, 1)));
+			const { container } = openGraph({}, { scheduler: clock });
+			await screen.findAllByTestId("diff-stat-bar");
+
+			await scrollToRow(container, 70);
+			await numbersShownOn(90);
+			await scrollToRow(container, 50);
+			await numbersShownOn(30);
+
+			const asked = rowsAsked(host).flat();
+			expect(asked).toContain(bare);
+			expect(asked).toHaveLength(new Set(asked).size);
+		});
+
+		it("are read for the row that comes into view when the uncommitted changes go", async () => {
+			layOutWindow();
+			const { container, props } = openGraph(
+				{ wipCount: 1 },
+				{ scheduler: clock },
+			);
+			await screen.findByText("commit 0");
+			await scrollToRow(container, 70);
+			await numbersShownOn(90);
+			const end = mountedEnd(container) - 1;
+			await numbersShownOn(end - 1);
+			await repliesShown();
 			clock.flush();
 			await repliesShown();
 
-			expect(host.count("get_commit_stats")).toBe(1);
-			expect(logged).toEqual([
-				["Coalesced task failed", new TrunkError(UNAVAILABLE)],
-			]);
+			props.wipCount = 0;
+
+			await numbersShownOn(end);
 		});
-
-		it("are asked for again by a refresh that finds the graph unchanged", async () => {
-			host.seedResponse("refresh_commit_graph", null);
-			const graph = openGraph();
-			await repliesShown();
-
-			await graph.changes.change("graph");
-
-			expect(await screen.findByTestId("diff-stat-bar")).toBeInTheDocument();
-		});
-	});
-});
-
-describe("the numbers of a history longer than the window", () => {
-	const HISTORY = historyOf(150);
-
-	let host: RepositoryReadHost;
-	let clock: FakeScheduler;
-
-	beforeEach(() => {
-		clock = new FakeScheduler();
-		host = RepositoryReadHost.untilTestEnds();
-		host.seedGraph(graphOf(HISTORY), statsOf(HISTORY));
-	});
-
-	it("are read for the mounted rows alone, a batch at a time, past a batch that has none", async () => {
-		layOutWindow({ viewportHeight: 1400 });
-		host.seedGraph(graphOf(HISTORY), statsOf(HISTORY.slice(BATCH)));
-		const { container } = openGraph({}, { scheduler: clock });
-		await numbersShownOn(2 * BATCH);
-		clock.advanceBy(200);
-		await repliesShown();
-
-		const mounted = Array.from({ length: mountedEnd(container) }, (_, i) => i);
-
-		expect(rowsAsked(host).flat()).toEqual(mounted);
-		expect(rowsAsked(host).filter((batch) => batch.length > BATCH)).toEqual([]);
-		expect(additionsOn(0)).toBeNull();
-	});
-
-	it("are read next for where a scroll ends while a batch is still read", async () => {
-		layOutWindow();
-		const first = host.holdNextReply("get_commit_stats");
-		const { container } = openGraph({}, { scheduler: clock });
-		await first.entered;
-		await screen.findByText("commit 0");
-		await scrollToRow(container, 70);
-		const askedWhileBusy = rowsAsked(host).length;
-
-		first.release(statsOf(HISTORY.slice(0, BATCH)));
-		await numbersShownOn(70);
-
-		expect(askedWhileBusy).toBe(1);
-		expect(rowsAsked(host)[1][0]).toBeGreaterThan(BATCH);
-	});
-
-	it("are asked for once a row, a row without any included, as the list scrolls to and fro", async () => {
-		layOutWindow();
-		const bare = 55;
-		host.seedGraph(graphOf(HISTORY), statsOf(HISTORY.toSpliced(bare, 1)));
-		const { container } = openGraph({}, { scheduler: clock });
-		await screen.findAllByTestId("diff-stat-bar");
-
-		await scrollToRow(container, 70);
-		await numbersShownOn(90);
-		await scrollToRow(container, 50);
-		await numbersShownOn(30);
-
-		const asked = rowsAsked(host).flat();
-		expect(asked).toContain(bare);
-		expect(asked).toHaveLength(new Set(asked).size);
-	});
-
-	it("are read for the row that comes into view when the uncommitted changes go", async () => {
-		layOutWindow();
-		const { container, props } = openGraph(
-			{ wipCount: 1 },
-			{ scheduler: clock },
-		);
-		await screen.findByText("commit 0");
-		await scrollToRow(container, 70);
-		await numbersShownOn(90);
-		const end = mountedEnd(container) - 1;
-		await numbersShownOn(end - 1);
-		await repliesShown();
-		clock.flush();
-		await repliesShown();
-
-		props.wipCount = 0;
-
-		await numbersShownOn(end);
 	});
 });

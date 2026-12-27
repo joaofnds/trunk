@@ -7,8 +7,9 @@ import {
 	idle,
 	mountUpdateControl,
 } from "../../__tests__/helpers/updates/shown-update-control.js";
+import UpdateControl from "./UpdateControl.svelte";
 
-describe("update control", () => {
+describe(UpdateControl, () => {
 	it.each([
 		{ phase: "idle", label: "Check for updates", action: "check" },
 		{

@@ -23,6 +23,7 @@ import {
 	toastsShown,
 } from "../../__tests__/helpers/shown-toasts.js";
 import { aReply } from "../../__tests__/helpers/thread-fixture.js";
+import ReviewPanel from "./ReviewPanel.svelte";
 
 const OPEN = lineThread("c1", "look here");
 const DONE = done(commitThread("c2", ""));
@@ -35,186 +36,198 @@ beforeEach(() => {
 	host.seedResponse("generate_review_doc", "the doc");
 });
 
-describe("Copy", () => {
-	it("copies the doc of every thread the panel shows", async () => {
-		await host.open();
+describe(ReviewPanel, () => {
+	describe("Copy", () => {
+		it("copies the doc of every thread the panel shows", async () => {
+			await host.open();
 
-		await copyThreads();
+			await copyThreads();
 
-		expect(host.sent("generate_review_doc")).toEqual([
+			expect(host.sent("generate_review_doc")).toEqual([
+				{
+					path: "/repo",
+					reviewId: FIXTURE_REVIEW_ID,
+					threadIds: ["c1", "c2"],
+				},
+			]);
+			expect(host.clipboard.text).toBe("the doc");
+		});
+
+		it("says how many threads it copied", async () => {
+			await host.open();
+
+			await copyThreads();
+
+			expect(toastsShown()).toEqual([
+				{
+					message: `Copied 2 threads from ${FIXTURE_REVIEW_ID} as an agent prompt`,
+					kind: "success",
+				},
+			]);
+		});
+
+		it.each([
 			{
-				path: "/repo",
-				reviewId: FIXTURE_REVIEW_ID,
-				threadIds: ["c1", "c2"],
+				view: "the threads that need the user",
+				filter: NEEDS_ME,
+				copied: "c1",
 			},
-		]);
-		expect(host.clipboard.text).toBe("the doc");
-	});
-
-	it("says how many threads it copied", async () => {
-		await host.open();
-
-		await copyThreads();
-
-		expect(toastsShown()).toEqual([
-			{
-				message: `Copied 2 threads from ${FIXTURE_REVIEW_ID} as an agent prompt`,
-				kind: "success",
-			},
-		]);
-	});
-
-	it.each([
-		{ view: "the threads that need the user", filter: NEEDS_ME, copied: "c1" },
-		{ view: "the settled threads", filter: SETTLED, copied: "c2" },
-	])("copies $view alone when only they show", async ({ filter, copied }) => {
-		await host.open({ threadFilter: filter });
-
-		await copyThreads();
-
-		expect(host.sent("generate_review_doc")).toMatchObject([
-			{ threadIds: [copied] },
-		]);
-	});
-
-	it("is disabled while no thread shows, and says why", async () => {
-		host.holds({ threads: [OPEN] });
-
-		await host.open({ threadFilter: SETTLED });
-
-		await fireEvent.click(copyButton());
-
-		expect(copyButton()).toBeDisabled();
-		expect(copyButton()).toHaveAttribute(
-			"data-tooltip",
-			"No threads shown to copy",
-		);
-		expect(host.clipboard.text).toBeNull();
-	});
-
-	it("says why the clipboard refused the copy", async () => {
-		host.clipboard.refuseWrites("plugin disabled");
-		await host.open();
-
-		await copyThreads();
-
-		expect(toastsShown()).toEqual([
-			{ message: "Failed to copy: plugin disabled", kind: "error" },
-		]);
-	});
-
-	it("says why the doc could not be written", async () => {
-		host.refuses("generate_review_doc", {
-			code: "no_threads",
-			message: "No comments to include",
-		});
-		await host.open();
-
-		await copyThreads();
-
-		expect(errorsShown()).toEqual(["Failed to copy: No comments to include"]);
-	});
-});
-
-describe("a text filter over the threads", () => {
-	it("opens with the focus in it on /", async () => {
-		await host.open();
-		const panel = screen.getByRole("region", { name: "Review threads" });
-		panel.focus();
-
-		await fireEvent.keyDown(panel, { key: "/" });
-
-		expect(filterField()).toHaveFocus();
-	});
-
-	describe("over a thread with more replies than it shows", () => {
-		const EARLY = '[data-thread-entry="r0"]';
-
-		beforeEach(async () => {
-			const replies = ["checkpoints", "later", "context", "more", "latest"].map(
-				(text, i) => aReply({ id: aReplyId(`r${i}`), text, created_at: i }),
-			);
-			host.holds({
-				threads: [
-					{ ...DONE, replies },
-					{ ...OPEN, text: "checkpoints" },
-				],
-			});
-			await openWithFilter(host, { threadFilter: SETTLED });
-		});
-
-		it("unfolds an earlier reply that matches, whatever its case", async () => {
-			await filterBy("CHECKPOINT");
-
-			expect(document.querySelector(EARLY)).toBeVisible();
-		});
-
-		it("folds the reply again on Escape", async () => {
-			await filterBy("CHECKPOINT");
-
-			await fireEvent.keyDown(filterField(), { key: "Escape" });
-
-			expect(document.querySelector(EARLY)).toBeNull();
-		});
-
-		it("copies the matches of the pressed preset alone", async () => {
-			await filterBy("CHECKPOINT");
+			{ view: "the settled threads", filter: SETTLED, copied: "c2" },
+		])("copies $view alone when only they show", async ({ filter, copied }) => {
+			await host.open({ threadFilter: filter });
 
 			await copyThreads();
 
 			expect(host.sent("generate_review_doc")).toMatchObject([
-				{ threadIds: ["c2"] },
+				{ threadIds: [copied] },
 			]);
 		});
-	});
 
-	it("leaves nothing to copy once the commit of its matches is folded", async () => {
-		host.holds({ threads: [OPEN] });
-		await openWithFilter(host);
-		await filterBy("look");
+		it("is disabled while no thread shows, and says why", async () => {
+			host.holds({ threads: [OPEN] });
 
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Collapse commit" }),
-		);
+			await host.open({ threadFilter: SETTLED });
 
-		expect(
-			screen.getByRole("button", { name: "Copy 0 shown threads" }),
-		).toHaveAccessibleDescription("No threads shown to copy");
-	});
+			await fireEvent.click(copyButton());
 
-	it("matches the paths of files in diffs and as they are now", async () => {
-		host.holds({
-			threads: [OPEN, currentFileThread("cf", "track this"), DONE],
+			expect(copyButton()).toBeDisabled();
+			expect(copyButton()).toHaveAttribute(
+				"data-tooltip",
+				"No threads shown to copy",
+			);
+			expect(host.clipboard.text).toBeNull();
 		});
-		await openWithFilter(host);
 
-		await filterBy("SRC/");
+		it("says why the clipboard refused the copy", async () => {
+			host.clipboard.refuseWrites("plugin disabled");
+			await host.open();
 
-		expect(
-			screen.getByRole("button", { name: "Copy 2 shown threads" }),
-		).toBeVisible();
+			await copyThreads();
+
+			expect(toastsShown()).toEqual([
+				{ message: "Failed to copy: plugin disabled", kind: "error" },
+			]);
+		});
+
+		it("says why the doc could not be written", async () => {
+			host.refuses("generate_review_doc", {
+				code: "no_threads",
+				message: "No comments to include",
+			});
+			await host.open();
+
+			await copyThreads();
+
+			expect(errorsShown()).toEqual(["Failed to copy: No comments to include"]);
+		});
 	});
 
-	it("says when nothing matches", async () => {
-		await openWithFilter(host);
+	describe("a text filter over the threads", () => {
+		it("opens with the focus in it on /", async () => {
+			await host.open();
+			const panel = screen.getByRole("region", { name: "Review threads" });
+			panel.focus();
 
-		await filterBy("missing.file");
+			await fireEvent.keyDown(panel, { key: "/" });
 
-		expect(screen.getByText("No threads match this filter.")).toBeVisible();
-	});
+			expect(filterField()).toHaveFocus();
+		});
 
-	it("leaves the pressed preset as it was when it is cleared", async () => {
-		await openWithFilter(host, { threadFilter: NEEDS_ME });
-		await filterBy("missing.file");
+		describe("over a thread with more replies than it shows", () => {
+			const EARLY = '[data-thread-entry="r0"]';
 
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Clear text filter" }),
-		);
+			beforeEach(async () => {
+				const replies = [
+					"checkpoints",
+					"later",
+					"context",
+					"more",
+					"latest",
+				].map((text, i) =>
+					aReply({ id: aReplyId(`r${i}`), text, created_at: i }),
+				);
+				host.holds({
+					threads: [
+						{ ...DONE, replies },
+						{ ...OPEN, text: "checkpoints" },
+					],
+				});
+				await openWithFilter(host, { threadFilter: SETTLED });
+			});
 
-		expect(filterField()).toHaveValue("");
-		expect(screen.getByRole("button", { name: /Needs me/ })).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
+			it("unfolds an earlier reply that matches, whatever its case", async () => {
+				await filterBy("CHECKPOINT");
+
+				expect(document.querySelector(EARLY)).toBeVisible();
+			});
+
+			it("folds the reply again on Escape", async () => {
+				await filterBy("CHECKPOINT");
+
+				await fireEvent.keyDown(filterField(), { key: "Escape" });
+
+				expect(document.querySelector(EARLY)).toBeNull();
+			});
+
+			it("copies the matches of the pressed preset alone", async () => {
+				await filterBy("CHECKPOINT");
+
+				await copyThreads();
+
+				expect(host.sent("generate_review_doc")).toMatchObject([
+					{ threadIds: ["c2"] },
+				]);
+			});
+		});
+
+		it("leaves nothing to copy once the commit of its matches is folded", async () => {
+			host.holds({ threads: [OPEN] });
+			await openWithFilter(host);
+			await filterBy("look");
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Collapse commit" }),
+			);
+
+			expect(
+				screen.getByRole("button", { name: "Copy 0 shown threads" }),
+			).toHaveAccessibleDescription("No threads shown to copy");
+		});
+
+		it("matches the paths of files in diffs and as they are now", async () => {
+			host.holds({
+				threads: [OPEN, currentFileThread("cf", "track this"), DONE],
+			});
+			await openWithFilter(host);
+
+			await filterBy("SRC/");
+
+			expect(
+				screen.getByRole("button", { name: "Copy 2 shown threads" }),
+			).toBeVisible();
+		});
+
+		it("says when nothing matches", async () => {
+			await openWithFilter(host);
+
+			await filterBy("missing.file");
+
+			expect(screen.getByText("No threads match this filter.")).toBeVisible();
+		});
+
+		it("leaves the pressed preset as it was when it is cleared", async () => {
+			await openWithFilter(host, { threadFilter: NEEDS_ME });
+			await filterBy("missing.file");
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Clear text filter" }),
+			);
+
+			expect(filterField()).toHaveValue("");
+			expect(screen.getByRole("button", { name: /Needs me/ })).toHaveAttribute(
+				"aria-pressed",
+				"true",
+			);
+		});
 	});
 });

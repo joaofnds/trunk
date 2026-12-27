@@ -21,6 +21,7 @@ import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
+import CommitGraph from "./CommitGraph.svelte";
 
 const HISTORY = historyOf(840);
 const HIDDEN = "hidden".padStart(40, "0");
@@ -33,222 +34,224 @@ beforeEach(() => {
 	host.seedGraph(graphOf(HISTORY));
 });
 
-describe("a jump deep into the history", () => {
-	it("stays in view when a refresh of fewer rows lands after it", async () => {
-		const { graph, handedOn, viewport } = await openPages();
-		followScrolls(viewport);
-		const refresh = host.holdNextReply("refresh_commit_graph");
-		await graph.changes.change("graph");
-		await refresh.entered;
-		await jumpTo(graph.component, oidAt(700));
-		const top = viewport.scrollTop;
-		handedOn.length = 0;
-		const updated = HISTORY.map((commit) => ({
-			...commit,
-			summary: `updated ${commit.summary}`,
-		}));
-		host.seedGraph(graphOf(updated, { revision: 2 }));
+describe(CommitGraph, () => {
+	describe("a jump deep into the history", () => {
+		it("stays in view when a refresh of fewer rows lands after it", async () => {
+			const { graph, handedOn, viewport } = await openPages();
+			followScrolls(viewport);
+			const refresh = host.holdNextReply("refresh_commit_graph");
+			await graph.changes.change("graph");
+			await refresh.entered;
+			await jumpTo(graph.component, oidAt(700));
+			const top = viewport.scrollTop;
+			handedOn.length = 0;
+			const updated = HISTORY.map((commit) => ({
+				...commit,
+				summary: `updated ${commit.summary}`,
+			}));
+			host.seedGraph(graphOf(updated, { revision: 2 }));
 
-		refresh.release(firstPage(updated, 2));
-		await repliesShown();
+			refresh.release(firstPage(updated, 2));
+			await repliesShown();
 
-		expect(handedOn.map(({ rows }) => rows.length)).toEqual([HISTORY.length]);
-		expect(screen.getByText("updated commit 700")).toBeInTheDocument();
-		expect(viewport.scrollTop).toBe(top);
-	});
+			expect(handedOn.map(({ rows }) => rows.length)).toEqual([HISTORY.length]);
+			expect(screen.getByText("updated commit 700")).toBeInTheDocument();
+			expect(viewport.scrollTop).toBe(top);
+		});
 
-	it("stays in view when a change of hidden refs replaces the graph", async () => {
-		const { graph, viewport } = await openPages();
-		followScrolls(viewport);
-		await jumpTo(graph.component, oidAt(700));
-		const visible = HISTORY.filter((_, row) => row !== 1);
-		host.seedGraph(graphOf(visible, { revision: 2 }));
+		it("stays in view when a change of hidden refs replaces the graph", async () => {
+			const { graph, viewport } = await openPages();
+			followScrolls(viewport);
+			await jumpTo(graph.component, oidAt(700));
+			const visible = HISTORY.filter((_, row) => row !== 1);
+			host.seedGraph(graphOf(visible, { revision: 2 }));
 
-		graph.pages.show(firstPage(visible, 2));
-		await repliesShown();
+			graph.pages.show(firstPage(visible, 2));
+			await repliesShown();
 
-		expect(screen.getByText("commit 700")).toBeInTheDocument();
-		expect(graph.pages.commits.length).toBe(visible.length);
-	});
+			expect(screen.getByText("commit 700")).toBeInTheDocument();
+			expect(graph.pages.commits.length).toBe(visible.length);
+		});
 
-	it("gives way to a later scroll while the graph catches up with the cache", async () => {
-		const { graph, viewport } = await openPages();
-		followScrolls(viewport);
-		const cached = host.holdNextReply("get_graph_prefix");
-		await graph.changes.publish(2);
-		await cached.entered;
-		await jumpTo(graph.component, oidAt(700));
-		const grown = [
-			commitAt(0, { tag: "new", in_head_chain: true }),
-			...HISTORY,
-		];
-		host.seedGraph(graphOf(grown, { revision: 2 }));
-		const depth = host.holdNextReply("get_graph_prefix");
-		cached.release(firstPage(grown, 2));
-		await depth.entered;
-		const top = 550 * ROW_HEIGHT + 3;
-		viewport.scrollTo({ top });
+		it("gives way to a later scroll while the graph catches up with the cache", async () => {
+			const { graph, viewport } = await openPages();
+			followScrolls(viewport);
+			const cached = host.holdNextReply("get_graph_prefix");
+			await graph.changes.publish(2);
+			await cached.entered;
+			await jumpTo(graph.component, oidAt(700));
+			const grown = [
+				commitAt(0, { tag: "new", in_head_chain: true }),
+				...HISTORY,
+			];
+			host.seedGraph(graphOf(grown, { revision: 2 }));
+			const depth = host.holdNextReply("get_graph_prefix");
+			cached.release(firstPage(grown, 2));
+			await depth.entered;
+			const top = 550 * ROW_HEIGHT + 3;
+			viewport.scrollTo({ top });
 
-		depth.release(graphOf(grown.slice(0, HISTORY.length), { revision: 2 }));
-		await repliesShown();
+			depth.release(graphOf(grown.slice(0, HISTORY.length), { revision: 2 }));
+			await repliesShown();
 
-		expect(screen.getByText("commit 550")).toBeInTheDocument();
-		expect(viewport.scrollTop).toBe(top + ROW_HEIGHT);
-	});
-});
-
-describe("a graph replaced by a newer one", () => {
-	it("is not put back by an older one that arrives late", async () => {
-		const { graph } = await openPages();
-		const newest = commitAt(0, { summary: "newest tip" });
-		const older = commitAt(0, { summary: "older tip" });
-		const cached = host.holdNextReply("get_graph_prefix");
-		await graph.changes.publish(3);
-		await cached.entered;
-		graph.pages.show(graphOf([older], { revision: 2 }));
-		cached.release(graphOf([newest], { revision: 3 }));
-		await repliesShown();
-
-		graph.pages.show(graphOf([older], { revision: 2 }));
-		await repliesShown();
-
-		expect(screen.getByText("newest tip")).toBeInTheDocument();
-		expect(screen.queryByText("older tip")).toBeNull();
-	});
-
-	it("finishes reading its rows while another refresh runs", async () => {
-		const { graph } = await openPages();
-		await jumpTo(graph.component, oidAt(700));
-		const visible = graphOf(HISTORY.slice(1), { revision: 2 });
-		const depth = host.holdNextReply("get_graph_prefix");
-		graph.pages.show(firstPage(visible.commits, 2));
-		await depth.entered;
-		host.holdNextReply("refresh_commit_graph");
-		await graph.changes.change("graph");
-
-		depth.release(visible);
-		await repliesShown();
-
-		expect(graph.pages.commits.length).toBe(visible.commits.length);
-	});
-
-	it("ends where the shorter history ends", async () => {
-		const { graph, handedOn } = await openPages();
-		await jumpTo(graph.component, oidAt(240));
-		const shorter = graphOf(HISTORY.slice(0, PAGE), { revision: 2 });
-		host.seedGraph(shorter);
-
-		await graph.changes.change("graph");
-		await repliesShown();
-
-		expect(handedOn.at(-1)?.atEnd).toBe(true);
-		expect(graph.pages.commits.length).toBe(PAGE);
-		expect(host.count("get_graph_prefix")).toBe(0);
-	});
-
-	it("keeps the rows it drew when the refresh finds nothing changed", async () => {
-		const { graph, handedOn } = await openPages();
-		const drawn = handedOn.at(-1)?.rows;
-
-		await graph.changes.change("graph");
-		await repliesShown();
-
-		expect(host.count("refresh_commit_graph")).toBe(1);
-		expect(handedOn.at(-1)?.rows).toBe(drawn);
-	});
-});
-
-describe("a HEAD the first two pages do not hold", () => {
-	it("is where the graph opens", async () => {
-		const headRow = 405;
-		const rows = Array.from({ length: 420 }, (_, row) =>
-			commitAt(row, { in_head_chain: row >= headRow }),
-		);
-		host.seedGraph(graphOf(rows));
-		const secondPage = host.holdNextReply(
-			"get_commit_graph",
-			({ offset }) => offset === PAGE,
-		);
-		const { container } = openGraph();
-		await secondPage.entered;
-		followScrolls(listViewport(container));
-
-		secondPage.release(graphOf(rows.slice(PAGE, 2 * PAGE)));
-		await repliesShown();
-
-		expect(screen.getByText(`commit ${headRow}`)).toBeInTheDocument();
-	});
-});
-
-describe("a jump to a commit the graph hides", () => {
-	it("reads nothing into the graph, however often it is asked for", async () => {
-		const { graph } = await openPages();
-
-		await jumpTo(graph.component, HIDDEN);
-		await jumpTo(graph.component, HIDDEN);
-
-		expect(graph.pages.commits.length).toBe(PAGE);
-		expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
-		expect(host.count("get_commit_graph")).toBe(3);
-	});
-
-	it("leaves a jump to a visible commit to read its own page", async () => {
-		const { graph } = await openPages();
-		const page = host.holdNextReply("get_commit_graph");
-		const hidden = jumpTo(graph.component, HIDDEN);
-		await page.entered;
-
-		const visible = jumpTo(graph.component, oidAt(240));
-		page.release(null);
-		await Promise.all([hidden, visible]);
-
-		expect(graph.pages.commits.length).toBe(240 + PAGE);
-		expect(lastPageAsked(host)).toMatchObject({
-			offset: PAGE,
-			revision: 1,
-			through: oidAt(240),
+			expect(screen.getByText("commit 550")).toBeInTheDocument();
+			expect(viewport.scrollTop).toBe(top + ROW_HEIGHT);
 		});
 	});
 
-	it("leaves a scroll toward the end to read the next page", async () => {
-		const { graph, viewport } = await openPages();
-		const page = host.holdNextReply("get_commit_graph");
-		const jump = jumpTo(graph.component, HIDDEN);
-		await page.entered;
-		await fireEvent.scroll(viewport, {
-			target: { scrollTop: 160 * ROW_HEIGHT },
+	describe("a graph replaced by a newer one", () => {
+		it("is not put back by an older one that arrives late", async () => {
+			const { graph } = await openPages();
+			const newest = commitAt(0, { summary: "newest tip" });
+			const older = commitAt(0, { summary: "older tip" });
+			const cached = host.holdNextReply("get_graph_prefix");
+			await graph.changes.publish(3);
+			await cached.entered;
+			graph.pages.show(graphOf([older], { revision: 2 }));
+			cached.release(graphOf([newest], { revision: 3 }));
+			await repliesShown();
+
+			graph.pages.show(graphOf([older], { revision: 2 }));
+			await repliesShown();
+
+			expect(screen.getByText("newest tip")).toBeInTheDocument();
+			expect(screen.queryByText("older tip")).toBeNull();
 		});
 
-		page.release(null);
-		await jump;
-		await repliesShown();
+		it("finishes reading its rows while another refresh runs", async () => {
+			const { graph } = await openPages();
+			await jumpTo(graph.component, oidAt(700));
+			const visible = graphOf(HISTORY.slice(1), { revision: 2 });
+			const depth = host.holdNextReply("get_graph_prefix");
+			graph.pages.show(firstPage(visible.commits, 2));
+			await depth.entered;
+			host.holdNextReply("refresh_commit_graph");
+			await graph.changes.change("graph");
 
-		expect(graph.pages.commits.length).toBe(2 * PAGE);
-		expect(lastPageAsked(host)).toEqual({
-			path: "/test/repo",
-			offset: PAGE,
-			through: null,
-			revision: 1,
+			depth.release(visible);
+			await repliesShown();
+
+			expect(graph.pages.commits.length).toBe(visible.commits.length);
+		});
+
+		it("ends where the shorter history ends", async () => {
+			const { graph, handedOn } = await openPages();
+			await jumpTo(graph.component, oidAt(240));
+			const shorter = graphOf(HISTORY.slice(0, PAGE), { revision: 2 });
+			host.seedGraph(shorter);
+
+			await graph.changes.change("graph");
+			await repliesShown();
+
+			expect(handedOn.at(-1)?.atEnd).toBe(true);
+			expect(graph.pages.commits.length).toBe(PAGE);
+			expect(host.count("get_graph_prefix")).toBe(0);
+		});
+
+		it("keeps the rows it drew when the refresh finds nothing changed", async () => {
+			const { graph, handedOn } = await openPages();
+			const drawn = handedOn.at(-1)?.rows;
+
+			await graph.changes.change("graph");
+			await repliesShown();
+
+			expect(host.count("refresh_commit_graph")).toBe(1);
+			expect(handedOn.at(-1)?.rows).toBe(drawn);
 		});
 	});
 
-	it("finds it once a replacement graph shows it", async () => {
-		const { graph } = await openPages();
-		const page = host.holdNextReply("get_commit_graph");
-		const jump = jumpTo(graph.component, HIDDEN);
-		await page.entered;
-		const shown = HISTORY.toSpliced(240, 0, { ...commitAt(0), oid: HIDDEN });
-		host.seedGraph(graphOf(shown, { revision: 2 }));
-		graph.pages.show(firstPage(shown, 2));
+	describe("a HEAD the first two pages do not hold", () => {
+		it("is where the graph opens", async () => {
+			const headRow = 405;
+			const rows = Array.from({ length: 420 }, (_, row) =>
+				commitAt(row, { in_head_chain: row >= headRow }),
+			);
+			host.seedGraph(graphOf(rows));
+			const secondPage = host.holdNextReply(
+				"get_commit_graph",
+				({ offset }) => offset === PAGE,
+			);
+			const { container } = openGraph();
+			await secondPage.entered;
+			followScrolls(listViewport(container));
 
-		page.release(null);
-		await jump;
+			secondPage.release(graphOf(rows.slice(PAGE, 2 * PAGE)));
+			await repliesShown();
 
-		expect(graph.pages.commits.length).toBe(240 + PAGE);
-		expect(lastPageAsked(host)).toMatchObject({
-			offset: PAGE,
-			revision: 2,
-			through: HIDDEN,
+			expect(screen.getByText(`commit ${headRow}`)).toBeInTheDocument();
+		});
+	});
+
+	describe("a jump to a commit the graph hides", () => {
+		it("reads nothing into the graph, however often it is asked for", async () => {
+			const { graph } = await openPages();
+
+			await jumpTo(graph.component, HIDDEN);
+			await jumpTo(graph.component, HIDDEN);
+
+			expect(graph.pages.commits.length).toBe(PAGE);
+			expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+			expect(host.count("get_commit_graph")).toBe(3);
+		});
+
+		it("leaves a jump to a visible commit to read its own page", async () => {
+			const { graph } = await openPages();
+			const page = host.holdNextReply("get_commit_graph");
+			const hidden = jumpTo(graph.component, HIDDEN);
+			await page.entered;
+
+			const visible = jumpTo(graph.component, oidAt(240));
+			page.release(null);
+			await Promise.all([hidden, visible]);
+
+			expect(graph.pages.commits.length).toBe(240 + PAGE);
+			expect(lastPageAsked(host)).toMatchObject({
+				offset: PAGE,
+				revision: 1,
+				through: oidAt(240),
+			});
+		});
+
+		it("leaves a scroll toward the end to read the next page", async () => {
+			const { graph, viewport } = await openPages();
+			const page = host.holdNextReply("get_commit_graph");
+			const jump = jumpTo(graph.component, HIDDEN);
+			await page.entered;
+			await fireEvent.scroll(viewport, {
+				target: { scrollTop: 160 * ROW_HEIGHT },
+			});
+
+			page.release(null);
+			await jump;
+			await repliesShown();
+
+			expect(graph.pages.commits.length).toBe(2 * PAGE);
+			expect(lastPageAsked(host)).toEqual({
+				path: "/test/repo",
+				offset: PAGE,
+				through: null,
+				revision: 1,
+			});
+		});
+
+		it("finds it once a replacement graph shows it", async () => {
+			const { graph } = await openPages();
+			const page = host.holdNextReply("get_commit_graph");
+			const jump = jumpTo(graph.component, HIDDEN);
+			await page.entered;
+			const shown = HISTORY.toSpliced(240, 0, { ...commitAt(0), oid: HIDDEN });
+			host.seedGraph(graphOf(shown, { revision: 2 }));
+			graph.pages.show(firstPage(shown, 2));
+
+			page.release(null);
+			await jump;
+
+			expect(graph.pages.commits.length).toBe(240 + PAGE);
+			expect(lastPageAsked(host)).toMatchObject({
+				offset: PAGE,
+				revision: 2,
+				through: HIDDEN,
+			});
 		});
 	});
 });

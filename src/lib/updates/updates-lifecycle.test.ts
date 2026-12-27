@@ -3,7 +3,7 @@ import { aParticipant } from "../../__tests__/helpers/updates/a-participant.js";
 import { FakeUpdateHost } from "../../__tests__/helpers/updates/fake-update-host.js";
 import { UpdatePreparation } from "./updates-lifecycle.js";
 
-describe("update preparation", () => {
+describe(UpdatePreparation, () => {
 	it("flushes the captured drafts with the permit before installing the accepted version", async () => {
 		const host = new FakeUpdateHost();
 		const preparation = new UpdatePreparation(host);
@@ -226,151 +226,153 @@ describe("update preparation", () => {
 			"abort:permit",
 		]);
 	});
-});
 
-describe("update recovery admission", () => {
-	it.each([
-		{
-			outcome: "rejects",
-			discard: (error: Error): Promise<void> => Promise.reject(error),
-		},
-		{
-			outcome: "throws",
-			discard: (error: Error): Promise<void> => {
-				throw error;
+	describe("update recovery admission", () => {
+		it.each([
+			{
+				outcome: "rejects",
+				discard: (error: Error): Promise<void> => Promise.reject(error),
 			},
-		},
-	])(
-		"reports retained snapshots when cleanup $outcome while leaving controls usable",
-		async ({ discard }) => {
+			{
+				outcome: "throws",
+				discard: (error: Error): Promise<void> => {
+					throw error;
+				},
+			},
+		])(
+			"reports retained snapshots when cleanup $outcome while leaving controls usable",
+			async ({ discard }) => {
+				const host = new FakeUpdateHost();
+				const preparation = new UpdatePreparation(host);
+				const original = new Error("save refused");
+				const cleanup = new Error("snapshot disk unavailable");
+				const entered = Promise.withResolvers<void>();
+				const held = Promise.withResolvers<void>();
+				preparation.register({
+					capture: () => ({
+						generation: "1",
+						blocker: null,
+						flush: async () => {
+							throw original;
+						},
+						discard: () => discard(cleanup),
+					}),
+				});
+				preparation.register({
+					capture: () => ({
+						generation: "1",
+						blocker: null,
+						flush: async () => {},
+						discard: async () => {
+							entered.resolve();
+							await held.promise;
+						},
+					}),
+				});
+
+				const result = preparation.install("2.0.0");
+				const error = result.catch((reason: unknown) => reason);
+				await entered.promise;
+				expect(host.frozen).toBe(false);
+				held.resolve();
+
+				expect(await error).toBeInstanceOf(AggregateError);
+				expect(await error).toMatchObject({ errors: [original, cleanup] });
+				expect(host.calls).toEqual([
+					"prepare:2.0.0",
+					"drained:permit",
+					"abort:permit",
+				]);
+			},
+		);
+		it("keeps controls frozen when the backend cannot reopen admission", async () => {
+			const host = new FakeUpdateHost();
+			host.install = async () => {
+				throw new Error("replacement failed");
+			};
+			host.abort = async () => {
+				throw new Error("manual recovery required");
+			};
+			const preparation = new UpdatePreparation(host);
+
+			await expect(preparation.install("2.0.0")).rejects.toThrow(
+				"manual recovery required",
+			);
+
+			expect(host.frozen).toBe(true);
+		});
+
+		it("aborts once and stays frozen when a cancelled restart cannot reopen admission", async () => {
+			const host = new FakeUpdateHost();
+			const drained = Promise.withResolvers<void>();
+			const entered = Promise.withResolvers<void>();
+			host.drained = async () => {
+				entered.resolve();
+				await drained.promise;
+			};
+			host.abort = async (token) => {
+				host.calls.push(`abort:${token}`);
+				throw new Error("manual recovery required");
+			};
+			const preparation = new UpdatePreparation(host);
+
+			const restart = preparation.install("2.0.0");
+			await entered.promise;
+			preparation.cancel();
+
+			await expect(restart).rejects.toThrow("manual recovery required");
+			expect(host.calls).toEqual(["prepare:2.0.0", "abort:permit"]);
+			expect(host.frozen).toBe(true);
+		});
+
+		it("keeps existing recovery snapshots when a blocker stops preparation", async () => {
 			const host = new FakeUpdateHost();
 			const preparation = new UpdatePreparation(host);
-			const original = new Error("save refused");
-			const cleanup = new Error("snapshot disk unavailable");
-			const entered = Promise.withResolvers<void>();
-			const held = Promise.withResolvers<void>();
+			let discarded = false;
 			preparation.register({
 				capture: () => ({
 					generation: "1",
-					blocker: null,
-					flush: async () => {
-						throw original;
-					},
-					discard: () => discard(cleanup),
-				}),
-			});
-			preparation.register({
-				capture: () => ({
-					generation: "1",
-					blocker: null,
+					blocker: "recover previous draft",
 					flush: async () => {},
 					discard: async () => {
-						entered.resolve();
-						await held.promise;
+						discarded = true;
 					},
 				}),
 			});
 
-			const result = preparation.install("2.0.0");
-			const error = result.catch((reason: unknown) => reason);
-			await entered.promise;
-			expect(host.frozen).toBe(false);
-			held.resolve();
+			await expect(preparation.install("2.0.0")).rejects.toThrow(
+				"recover previous draft",
+			);
 
-			expect(await error).toBeInstanceOf(AggregateError);
-			expect(await error).toMatchObject({ errors: [original, cleanup] });
+			expect(discarded).toBe(false);
+		});
+	});
+
+	describe("synchronous flush failures", () => {
+		it("settles the remaining participants when one flush throws before returning a promise", async () => {
+			const host = new FakeUpdateHost();
+			const preparation = new UpdatePreparation(host);
+			preparation.register(
+				aParticipant(() => {
+					throw new Error("save refused");
+				}),
+			);
+			preparation.register(
+				aParticipant(async () => {
+					host.calls.push("second-saved");
+				}),
+			);
+
+			await expect(preparation.install("2.0.0")).rejects.toThrow(
+				"save refused",
+			);
+
 			expect(host.calls).toEqual([
 				"prepare:2.0.0",
 				"drained:permit",
+				"second-saved",
 				"abort:permit",
 			]);
-		},
-	);
-	it("keeps controls frozen when the backend cannot reopen admission", async () => {
-		const host = new FakeUpdateHost();
-		host.install = async () => {
-			throw new Error("replacement failed");
-		};
-		host.abort = async () => {
-			throw new Error("manual recovery required");
-		};
-		const preparation = new UpdatePreparation(host);
-
-		await expect(preparation.install("2.0.0")).rejects.toThrow(
-			"manual recovery required",
-		);
-
-		expect(host.frozen).toBe(true);
-	});
-
-	it("aborts once and stays frozen when a cancelled restart cannot reopen admission", async () => {
-		const host = new FakeUpdateHost();
-		const drained = Promise.withResolvers<void>();
-		const entered = Promise.withResolvers<void>();
-		host.drained = async () => {
-			entered.resolve();
-			await drained.promise;
-		};
-		host.abort = async (token) => {
-			host.calls.push(`abort:${token}`);
-			throw new Error("manual recovery required");
-		};
-		const preparation = new UpdatePreparation(host);
-
-		const restart = preparation.install("2.0.0");
-		await entered.promise;
-		preparation.cancel();
-
-		await expect(restart).rejects.toThrow("manual recovery required");
-		expect(host.calls).toEqual(["prepare:2.0.0", "abort:permit"]);
-		expect(host.frozen).toBe(true);
-	});
-
-	it("keeps existing recovery snapshots when a blocker stops preparation", async () => {
-		const host = new FakeUpdateHost();
-		const preparation = new UpdatePreparation(host);
-		let discarded = false;
-		preparation.register({
-			capture: () => ({
-				generation: "1",
-				blocker: "recover previous draft",
-				flush: async () => {},
-				discard: async () => {
-					discarded = true;
-				},
-			}),
 		});
-
-		await expect(preparation.install("2.0.0")).rejects.toThrow(
-			"recover previous draft",
-		);
-
-		expect(discarded).toBe(false);
-	});
-});
-
-describe("synchronous flush failures", () => {
-	it("settles the remaining participants when one flush throws before returning a promise", async () => {
-		const host = new FakeUpdateHost();
-		const preparation = new UpdatePreparation(host);
-		preparation.register(
-			aParticipant(() => {
-				throw new Error("save refused");
-			}),
-		);
-		preparation.register(
-			aParticipant(async () => {
-				host.calls.push("second-saved");
-			}),
-		);
-
-		await expect(preparation.install("2.0.0")).rejects.toThrow("save refused");
-
-		expect(host.calls).toEqual([
-			"prepare:2.0.0",
-			"drained:permit",
-			"second-saved",
-			"abort:permit",
-		]);
 	});
 });

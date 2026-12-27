@@ -9,6 +9,7 @@ import {
 	ReviewPanelHost,
 	resolutionOf,
 } from "../../__tests__/helpers/review-panel-host.js";
+import ReviewPanel from "./ReviewPanel.svelte";
 
 let host: ReviewPanelHost;
 
@@ -16,140 +17,144 @@ beforeEach(() => {
 	host = ReviewPanelHost.untilTestEnds();
 });
 
-describe("the lines a comment cites", () => {
-	it("open in their diff", async () => {
-		const jumps: string[] = [];
-		host.holds({ threads: [lineThread("c1", "jump me")] });
-		await host.open({ onjump: ({ id }) => jumps.push(id) });
+describe(ReviewPanel, () => {
+	describe("the lines a comment cites", () => {
+		it("open in their diff", async () => {
+			const jumps: string[] = [];
+			host.holds({ threads: [lineThread("c1", "jump me")] });
+			await host.open({ onjump: ({ id }) => jumps.push(id) });
 
-		await fireEvent.click(linesButton());
+			await fireEvent.click(linesButton());
 
-		expect(jumps).toEqual(["c1"]);
-	});
-
-	it("open in the file as it is now for a comment made there", async () => {
-		host.holds({ threads: [currentFileThread("cf", "on the file")] });
-
-		await host.open();
-
-		expect(screen.getByRole("button", { name: "Line 4" })).toBeEnabled();
-	});
-
-	it("are drawn as the diff's added, removed and unchanged lines", async () => {
-		host.holds({
-			threads: [
-				{
-					...lineThread("c1", "look at this"),
-					cached_excerpt:
-						" const ctx = 0;\n+const added = 1;\n-const removed = 2;",
-				},
-			],
+			expect(jumps).toEqual(["c1"]);
 		});
 
-		await host.open();
+		it("open in the file as it is now for a comment made there", async () => {
+			host.holds({ threads: [currentFileThread("cf", "on the file")] });
 
-		expect(
-			screen
-				.getAllByTestId("excerpt-line")
-				.map((line) => line.textContent?.trim().replace(/\s+/g, " ")),
-		).toEqual([
-			"10 const ctx = 0;",
-			"11 + const added = 1;",
-			"- const removed = 2;",
-		]);
-	});
-});
+			await host.open();
 
-describe("a comment whose code is gone", () => {
-	it.each([
-		{ reason: "CommitGone" as const, says: "Commit gone" },
-		{ reason: "LineOutOfRange" as const, says: "Line out of range" },
-		{ reason: "FileGone" as const, says: "File gone" },
-	])("says $says", async ({ reason, says }) => {
-		host.holds({
-			threads: [lineThread("c1", "review this line")],
-			lost: { c1: reason },
+			expect(screen.getByRole("button", { name: "Line 4" })).toBeEnabled();
 		});
 
-		await host.open();
+		it("are drawn as the diff's added, removed and unchanged lines", async () => {
+			host.holds({
+				threads: [
+					{
+						...lineThread("c1", "look at this"),
+						cached_excerpt:
+							" const ctx = 0;\n+const added = 1;\n-const removed = 2;",
+					},
+				],
+			});
 
-		expect(screen.getByText(says)).toBeVisible();
+			await host.open();
+
+			expect(
+				screen
+					.getAllByTestId("excerpt-line")
+					.map((line) => line.textContent?.trim().replace(/\s+/g, " ")),
+			).toEqual([
+				"10 const ctx = 0;",
+				"11 + const added = 1;",
+				"- const removed = 2;",
+			]);
+		});
 	});
 
-	it("says Code gone when it was on a file as it is now", async () => {
-		host.holds({
-			threads: [currentFileThread("cf", "review this line")],
-			lost: { cf: "ContentGone" },
+	describe("a comment whose code is gone", () => {
+		it.each([
+			{ reason: "CommitGone" as const, says: "Commit gone" },
+			{ reason: "LineOutOfRange" as const, says: "Line out of range" },
+			{ reason: "FileGone" as const, says: "File gone" },
+		])("says $says", async ({ reason, says }) => {
+			host.holds({
+				threads: [lineThread("c1", "review this line")],
+				lost: { c1: reason },
+			});
+
+			await host.open();
+
+			expect(screen.getByText(says)).toBeVisible();
 		});
 
-		await host.open();
+		it("says Code gone when it was on a file as it is now", async () => {
+			host.holds({
+				threads: [currentFileThread("cf", "review this line")],
+				lost: { cf: "ContentGone" },
+			});
 
-		expect(screen.getByText("Code gone")).toBeVisible();
-	});
+			await host.open();
 
-	it("can still be read, and its lines open nothing", async () => {
-		host.holds({
-			threads: [lineThread("c1", "stale note")],
-			lost: { c1: "FileGone" },
+			expect(screen.getByText("Code gone")).toBeVisible();
 		});
 
-		await host.open();
+		it("can still be read, and its lines open nothing", async () => {
+			host.holds({
+				threads: [lineThread("c1", "stale note")],
+				lost: { c1: "FileGone" },
+			});
 
-		expect(screen.getByText("stale note")).toBeVisible();
-		expect(linesButton()).toBeDisabled();
-	});
+			await host.open();
 
-	it("says so while it is folded too", async () => {
-		host.holds({
-			threads: [lineThread("c1", "stale note")],
-			lost: { c1: "FileGone" },
+			expect(screen.getByText("stale note")).toBeVisible();
+			expect(linesButton()).toBeDisabled();
 		});
-		await host.open();
 
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Collapse thread" }),
-		);
+		it("says so while it is folded too", async () => {
+			host.holds({
+				threads: [lineThread("c1", "stale note")],
+				lost: { c1: "FileGone" },
+			});
+			await host.open();
 
-		expect(screen.getByRole("button", { name: "Expand thread" })).toBeVisible();
-		expect(screen.getByText("File gone")).toBeVisible();
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Collapse thread" }),
+			);
+
+			expect(
+				screen.getByRole("button", { name: "Expand thread" }),
+			).toBeVisible();
+			expect(screen.getByText("File gone")).toBeVisible();
+		});
+
+		it("is told from the newest read when an older one answers last", async () => {
+			host.holds({ threads: [lineThread("c1", "stale note")] });
+			const older = host.holdNextReply("resolve_threads");
+			const newer = host.holdNextReply("resolve_threads");
+			await host.open();
+			newer.release([resolutionOf("c1", "FileGone")]);
+			await repliesShown();
+
+			older.release([resolutionOf("c1", null)]);
+			await repliesShown();
+
+			expect(screen.getByText("File gone")).toBeVisible();
+			expect(linesButton()).toBeDisabled();
+		});
 	});
 
-	it("is told from the newest read when an older one answers last", async () => {
-		host.holds({ threads: [lineThread("c1", "stale note")] });
-		const older = host.holdNextReply("resolve_threads");
-		const newer = host.holdNextReply("resolve_threads");
-		await host.open();
-		newer.release([resolutionOf("c1", "FileGone")]);
-		await repliesShown();
+	describe("the bar of a commit", () => {
+		beforeEach(() => {
+			host.holds({ threads: [lineThread("c1", "note")] });
+		});
 
-		older.release([resolutionOf("c1", null)]);
-		await repliesShown();
+		it("goes to the commit from its summary", async () => {
+			const jumps: string[] = [];
+			await host.open({ onjumptocommit: (oid) => jumps.push(oid) });
 
-		expect(screen.getByText("File gone")).toBeVisible();
-		expect(linesButton()).toBeDisabled();
-	});
-});
+			await fireEvent.click(screen.getByLabelText("Jump to commit aaaaaaa"));
 
-describe("the bar of a commit", () => {
-	beforeEach(() => {
-		host.holds({ threads: [lineThread("c1", "note")] });
-	});
+			expect(jumps).toEqual([COMMIT_A]);
+		});
 
-	it("goes to the commit from its summary", async () => {
-		const jumps: string[] = [];
-		await host.open({ onjumptocommit: (oid) => jumps.push(oid) });
+		it("copies the commit's full id from its short one", async () => {
+			await host.open();
 
-		await fireEvent.click(screen.getByLabelText("Jump to commit aaaaaaa"));
+			await fireEvent.click(screen.getByRole("button", { name: "aaaaaaa" }));
+			await repliesShown();
 
-		expect(jumps).toEqual([COMMIT_A]);
-	});
-
-	it("copies the commit's full id from its short one", async () => {
-		await host.open();
-
-		await fireEvent.click(screen.getByRole("button", { name: "aaaaaaa" }));
-		await repliesShown();
-
-		expect(host.clipboard.text).toBe(COMMIT_A);
+			expect(host.clipboard.text).toBe(COMMIT_A);
+		});
 	});
 });

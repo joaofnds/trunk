@@ -14,7 +14,7 @@ import type { ReviewComposerSession } from "./review-composer.svelte.js";
 import { ReviewEditorStore } from "./review-editors.svelte.js";
 import { restoreReviewUpdateComposer } from "./review-update-snapshot.js";
 
-describe("review editor store", () => {
+describe(ReviewEditorStore, () => {
 	const diffTarget = {
 		context: "normal",
 		kind: "commit",
@@ -476,97 +476,97 @@ describe("review editor store", () => {
 
 		expect(store.composer(diffTarget, null)).not.toBe(first);
 	});
-});
 
-describe("review update capture", () => {
-	it("blocks hidden unfinished replies", () => {
-		const editors = new ReviewEditorStore();
-		editors
-			.thread(aReviewId("review-a"), "diff", aThreadId("hidden-thread"))
-			.reply.write("keep this");
-
-		expect(editors.captureUpdate().blocker).toContain("reply");
-	});
-
-	it.each(["rootEdit", "reply", "replyEdit"] as const)(
-		"waits for a thread's %s while it saves",
-		(editor) => {
+	describe("captured for an update", () => {
+		it("blocks hidden unfinished replies", () => {
 			const editors = new ReviewEditorStore();
-			const draft = editors.thread(
-				aReviewId("review-a"),
-				"review-panel",
-				aThreadId("thread-1"),
-			)[editor];
-			draft.open("a thought");
-			void draft.save("send", unsettledClose);
+			editors
+				.thread(aReviewId("review-a"), "diff", aThreadId("hidden-thread"))
+				.reply.write("keep this");
+
+			expect(editors.captureUpdate().blocker).toContain("reply");
+		});
+
+		it.each(["rootEdit", "reply", "replyEdit"] as const)(
+			"waits for a thread's %s while it saves",
+			(editor) => {
+				const editors = new ReviewEditorStore();
+				const draft = editors.thread(
+					aReviewId("review-a"),
+					"review-panel",
+					aThreadId("thread-1"),
+				)[editor];
+				draft.open("a thought");
+				void draft.save("send", unsettledClose);
+
+				expect(editors.captureUpdate().blocker).toContain(
+					"Wait for the review save",
+				);
+			},
+		);
+
+		it("waits for a note while it saves", () => {
+			const editors = new ReviewEditorStore();
+			const draft = editors.draft(aReviewId("review-a"), {
+				surface: "commit-note",
+				target: "commit-1",
+			});
+			draft.open("a note");
+			void draft.save("hold", unsettledClose);
 
 			expect(editors.captureUpdate().blocker).toContain(
 				"Wait for the review save",
 			);
-		},
-	);
-
-	it("waits for a note while it saves", () => {
-		const editors = new ReviewEditorStore();
-		const draft = editors.draft(aReviewId("review-a"), {
-			surface: "commit-note",
-			target: "commit-1",
 		});
-		draft.open("a note");
-		void draft.save("hold", unsettledClose);
 
-		expect(editors.captureUpdate().blocker).toContain(
-			"Wait for the review save",
-		);
-	});
+		it("captures one normal composer with its generation and location", () => {
+			const editors = new ReviewEditorStore();
+			const target = {
+				context: "normal",
+				kind: "commit",
+				commitOid: "abc",
+				filePath: "a.ts",
+			} as const;
+			const session = editors.composer(target, aReviewId("review-a"));
+			const captured = {
+				lines: {
+					file_path: "a.ts",
+					source: "Diff",
+					side: "New",
+					start_line: 1,
+					end_line: 2,
+				} as const,
+				cachedExcerpt: "text",
+				wholeFile: false,
+			};
+			session.openDiff(captured, target);
+			session.draft.write("keep this comment");
 
-	it("captures one normal composer with its generation and location", () => {
-		const editors = new ReviewEditorStore();
-		const target = {
-			context: "normal",
-			kind: "commit",
-			commitOid: "abc",
-			filePath: "a.ts",
-		} as const;
-		const session = editors.composer(target, aReviewId("review-a"));
-		const captured = {
-			lines: {
-				file_path: "a.ts",
-				source: "Diff",
-				side: "New",
-				start_line: 1,
-				end_line: 2,
-			} as const,
-			cachedExcerpt: "text",
-			wholeFile: false,
-		};
-		session.openDiff(captured, target);
-		session.draft.write("keep this comment");
+			const snapshot = editors.captureUpdate();
 
-		const snapshot = editors.captureUpdate();
-
-		expect(snapshot.blocker).toBeNull();
-		expect(snapshot.composer).toEqual({
-			target,
-			captured,
-			mode: "diff",
-			reviewId: "review-a",
-			text: "keep this comment",
+			expect(snapshot.blocker).toBeNull();
+			expect(snapshot.composer).toEqual({
+				target,
+				captured,
+				mode: "diff",
+				reviewId: "review-a",
+				text: "keep this comment",
+			});
+			session.draft.write("changed");
+			expect(editors.captureUpdate().generation).not.toBe(snapshot.generation);
 		});
-		session.draft.write("changed");
-		expect(editors.captureUpdate().generation).not.toBe(snapshot.generation);
-	});
 
-	it("blocks multiple retained composers instead of overwriting one draft row", () => {
-		const editors = new ReviewEditorStore();
-		editors.composer(null, aReviewId("review-a")).draft.open("first");
-		editors.composer(null, aReviewId("review-b")).draft.open("second");
+		it("blocks multiple retained composers instead of overwriting one draft row", () => {
+			const editors = new ReviewEditorStore();
+			editors.composer(null, aReviewId("review-a")).draft.open("first");
+			editors.composer(null, aReviewId("review-b")).draft.open("second");
 
-		expect(editors.captureUpdate().blocker).toContain("multiple");
+			expect(editors.captureUpdate().blocker).toContain("multiple");
+		});
 	});
 });
 
-describe("review update recovery", () => {
+describe(restoreReviewUpdateComposer, () => {
 	it("restores the captured text into the same target after a new store is created", async () => {
 		const oldEditors = new ReviewEditorStore();
 		const target = {

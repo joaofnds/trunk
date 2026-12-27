@@ -334,116 +334,128 @@ describe(RepoView, () => {
 			expect(screen.getByRole("article")).toHaveTextContent("look here again");
 		});
 	});
-});
 
-describe("review file finder", () => {
-	it("preserves the query through startup review hydration", async () => {
-		const restored = aReview({ title: "Restored review" });
-		const other = aReview({ id: aReviewId("OTHER001"), title: "Other review" });
-		const held = [restored, other].map((review) => ({
-			review,
-			threads: [],
-			commits: [],
-		}));
-		new StoredReviews(host).seed("/repo", ...held);
-		const initialReview = host.holdNextReply("read_reviews");
-		const view = await host.openRepository();
-		await initialReview.entered;
-		await view.reviewing(true);
-		const files = host.holdNextReply("list_tracked_files");
-		await fireEvent.click(await screen.findByText(/Comment on a file/));
-		await files.entered;
-		const input = screen.getByRole("combobox", { name: /Find a tracked file/ });
-		await fireEvent.input(input, { target: { value: "second" } });
+	describe("review file finder", () => {
+		it("preserves the query through startup review hydration", async () => {
+			const restored = aReview({ title: "Restored review" });
+			const other = aReview({
+				id: aReviewId("OTHER001"),
+				title: "Other review",
+			});
+			const held = [restored, other].map((review) => ({
+				review,
+				threads: [],
+				commits: [],
+			}));
+			new StoredReviews(host).seed("/repo", ...held);
+			const initialReview = host.holdNextReply("read_reviews");
+			const view = await host.openRepository();
+			await initialReview.entered;
+			await view.reviewing(true);
+			const files = host.holdNextReply("list_tracked_files");
+			await fireEvent.click(await screen.findByText(/Comment on a file/));
+			await files.entered;
+			const input = screen.getByRole("combobox", {
+				name: /Find a tracked file/,
+			});
+			await fireEvent.input(input, { target: { value: "second" } });
 
-		initialReview.release(reviewsRead(held));
-		await repliesShown();
-		files.release([
-			{ path: "first.txt", changed: false },
-			{ path: "second.txt", changed: false },
-		]);
+			initialReview.release(reviewsRead(held));
+			await repliesShown();
+			files.release([
+				{ path: "first.txt", changed: false },
+				{ path: "second.txt", changed: false },
+			]);
 
-		expect(input).toHaveFocus();
-		expect(input).toHaveValue("second");
-		expect(
-			await screen.findByRole("option", { name: "second.txt" }),
-		).toBeVisible();
-		expect(screen.queryByRole("option", { name: "first.txt" })).toBeNull();
+			expect(input).toHaveFocus();
+			expect(input).toHaveValue("second");
+			expect(
+				await screen.findByRole("option", { name: "second.txt" }),
+			).toBeVisible();
+			expect(screen.queryByRole("option", { name: "first.txt" })).toBeNull();
 
-		await fireEvent.click(
-			screen.getByRole("button", { name: `Show review ${other.id}` }),
-		);
+			await fireEvent.click(
+				screen.getByRole("button", { name: `Show review ${other.id}` }),
+			);
 
-		expect(
-			screen.queryByRole("combobox", { name: /Find a tracked file/ }),
-		).toBeNull();
-	});
+			expect(
+				screen.queryByRole("combobox", { name: /Find a tracked file/ }),
+			).toBeNull();
+		});
 
-	it("accepts a query while the tracked files are loading", async () => {
-		const view = await host.openRepository();
-		await view.reviewing(true);
-		const files = host.holdNextReply("list_tracked_files");
-		await fireEvent.click(await screen.findByText(/Comment on a file/));
-		await files.entered;
+		it("accepts a query while the tracked files are loading", async () => {
+			const view = await host.openRepository();
+			await view.reviewing(true);
+			const files = host.holdNextReply("list_tracked_files");
+			await fireEvent.click(await screen.findByText(/Comment on a file/));
+			await files.entered;
 
-		const input = screen.getByRole("combobox", { name: /Find a tracked file/ });
-		expect(input).toHaveFocus();
-		await fireEvent.input(input, { target: { value: "second" } });
-		await fireEvent.keyDown(input, { key: "ArrowDown" });
-		files.release([
-			{ path: "first.txt", changed: false },
-			{ path: "second.txt", changed: false },
-		]);
+			const input = screen.getByRole("combobox", {
+				name: /Find a tracked file/,
+			});
+			expect(input).toHaveFocus();
+			await fireEvent.input(input, { target: { value: "second" } });
+			await fireEvent.keyDown(input, { key: "ArrowDown" });
+			files.release([
+				{ path: "first.txt", changed: false },
+				{ path: "second.txt", changed: false },
+			]);
 
-		expect(
-			await screen.findByRole("option", { name: "second.txt", selected: true }),
-		).toBeVisible();
-		expect(screen.queryByRole("option", { name: "first.txt" })).toBeNull();
-		expect(input).toHaveFocus();
-	});
+			expect(
+				await screen.findByRole("option", {
+					name: "second.txt",
+					selected: true,
+				}),
+			).toBeVisible();
+			expect(screen.queryByRole("option", { name: "first.txt" })).toBeNull();
+			expect(input).toHaveFocus();
+		});
 
-	it("keeps a dismissed finder closed when an older listing fails", async () => {
-		const view = await host.openRepository();
-		await view.reviewing(true);
-		const files = host.holdNextReply("list_tracked_files");
-		await fireEvent.click(await screen.findByText(/Comment on a file/));
-		await files.entered;
+		it("keeps a dismissed finder closed when an older listing fails", async () => {
+			const view = await host.openRepository();
+			await view.reviewing(true);
+			const files = host.holdNextReply("list_tracked_files");
+			await fireEvent.click(await screen.findByText(/Comment on a file/));
+			await files.entered;
 
-		await fireEvent.keyDown(
-			screen.getByRole("combobox", { name: /Find a tracked file/ }),
-			{ key: "Escape" },
-		);
-		files.reject({ code: "not_open", message: "Repository closed" });
-		await repliesShown();
+			await fireEvent.keyDown(
+				screen.getByRole("combobox", { name: /Find a tracked file/ }),
+				{ key: "Escape" },
+			);
+			files.reject({ code: "not_open", message: "Repository closed" });
+			await repliesShown();
 
-		expect(
-			screen.queryByRole("dialog", { name: "Comment on a file" }),
-		).toBeNull();
-		expect(toasts.items).toEqual([]);
-	});
+			expect(
+				screen.queryByRole("dialog", { name: "Comment on a file" }),
+			).toBeNull();
+			expect(toasts.items).toEqual([]);
+		});
 
-	it("drops an older listing when leaving and returning to the review tab", async () => {
-		const view = await host.openRepository();
-		await view.reviewing(true);
-		const older = host.holdNextReply("list_tracked_files");
-		await fireEvent.click(await screen.findByText(/Comment on a file/));
-		await older.entered;
+		it("drops an older listing when leaving and returning to the review tab", async () => {
+			const view = await host.openRepository();
+			await view.reviewing(true);
+			const older = host.holdNextReply("list_tracked_files");
+			await fireEvent.click(await screen.findByText(/Comment on a file/));
+			await older.entered;
 
-		view.windowReview.press();
-		await view.rerender({ tabActive: false });
-		view.windowReview.press();
-		await view.rerender({ tabActive: true });
-		host.seedResponse("list_tracked_files", [
-			{ path: "current.txt", changed: false },
-		]);
-		await fireEvent.click(await screen.findByText(/Comment on a file/));
-		const input = screen.getByRole("combobox", { name: /Find a tracked file/ });
-		await screen.findByRole("option", { name: "current.txt" });
-		older.release([{ path: "stale.txt", changed: false }]);
-		await repliesShown();
+			view.windowReview.press();
+			await view.rerender({ tabActive: false });
+			view.windowReview.press();
+			await view.rerender({ tabActive: true });
+			host.seedResponse("list_tracked_files", [
+				{ path: "current.txt", changed: false },
+			]);
+			await fireEvent.click(await screen.findByText(/Comment on a file/));
+			const input = screen.getByRole("combobox", {
+				name: /Find a tracked file/,
+			});
+			await screen.findByRole("option", { name: "current.txt" });
+			older.release([{ path: "stale.txt", changed: false }]);
+			await repliesShown();
 
-		expect(screen.queryByRole("option", { name: "stale.txt" })).toBeNull();
-		expect(screen.getByRole("option", { name: "current.txt" })).toBeVisible();
-		expect(input).toHaveFocus();
+			expect(screen.queryByRole("option", { name: "stale.txt" })).toBeNull();
+			expect(screen.getByRole("option", { name: "current.txt" })).toBeVisible();
+			expect(input).toHaveFocus();
+		});
 	});
 });

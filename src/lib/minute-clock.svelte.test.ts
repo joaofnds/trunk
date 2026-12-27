@@ -72,12 +72,12 @@ describe(MinuteClock, () => {
 
 		await waitFor(() => expect(scheduler.pending).toBe(0));
 	});
-});
 
-it("refuses a label that nobody handed a minute clock", () => {
-	const props = { channel: "human", createdAt: 0 } as const;
+	it("refuses a label that nobody handed a minute clock", () => {
+		const props = { channel: "human", createdAt: 0 } as const;
 
-	expect(() => render(ThreadAuthor, { props })).toThrow(
-		"Nothing handed this component a minute clock.",
-	);
+		expect(() => render(ThreadAuthor, { props })).toThrow(
+			"Nothing handed this component a minute clock.",
+		);
+	});
 });

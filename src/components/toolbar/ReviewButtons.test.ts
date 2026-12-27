@@ -4,6 +4,7 @@ import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host
 import { FakeTabReview } from "../../__tests__/helpers/toolbar/fake-tab-review.svelte.js";
 import { showReviewButtons } from "../../__tests__/helpers/toolbar/shown-review-buttons.js";
 import { WindowReview } from "../../lib/review/window-review.svelte.js";
+import ReviewButtons from "./ReviewButtons.svelte";
 
 beforeEach(() => {
 	RepositoryReadHost.untilTestEnds();
@@ -15,7 +16,7 @@ beforeEach(() => {
 	review = new WindowReview();
 });
 
-describe("the review buttons", () => {
+describe(ReviewButtons, () => {
 	it("open the review on click", async () => {
 		showReviewButtons(review);
 
