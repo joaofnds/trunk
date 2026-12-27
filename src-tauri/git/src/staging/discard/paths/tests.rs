@@ -12,6 +12,10 @@ use super::discard_paths;
 use crate::error::Code;
 #[cfg(not(target_os = "macos"))]
 use crate::staging::test_staging::stage_paths;
+#[cfg(not(target_os = "macos"))]
+use crate::status::{Change, working_tree};
+#[cfg(not(target_os = "macos"))]
+use crate::test_repo::file;
 use crate::test_repo::histories::{with_a_file_marked_intent_to_add, with_a_moved_submodule};
 use crate::test_repo::lookalikes::{self, NOT_UTF8, READS_THE_SAME};
 use crate::test_repo::{
@@ -276,7 +280,10 @@ mod when_the_name_could_mean_another_file {
 
         discard_paths(&repository.repo(), &[NOT_UTF8]).unwrap();
 
-        assert_eq!(repository.changed_paths().unstaged, [READS_THE_SAME]);
+        assert_eq!(
+            working_tree(&repository.repo()).unwrap().unstaged,
+            [file(READS_THE_SAME, Change::New)]
+        );
     }
 }
 

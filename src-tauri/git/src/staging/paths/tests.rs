@@ -304,7 +304,10 @@ fn staging_an_untracked_name_that_is_not_utf8_leaves_the_file_whose_name_reads_t
 
     stage_paths(&repository.repo(), &[NOT_UTF8]).unwrap();
 
-    assert_eq!(repository.changed_paths().unstaged, [READS_THE_SAME]);
+    assert_eq!(
+        working_tree(&repository.repo()).unwrap().unstaged,
+        [file(READS_THE_SAME, Change::New)]
+    );
 }
 
 #[test]
