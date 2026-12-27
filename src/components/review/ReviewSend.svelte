@@ -4,6 +4,7 @@ import type { Review } from "../../lib/command-replies.js";
 import { plural } from "../../lib/plural.js";
 import { sendReview } from "../../lib/review/review-actions.js";
 import Button from "../../lib/ui/Button.svelte";
+import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
 import { dismissible } from "../../lib/ui/dismissible.js";
 
@@ -60,8 +61,11 @@ function send() {
 				>
 
 				{#snippet actions()}
-					<Button size="base" variant="ghost" onclick={cancel}>Cancel</Button>
-					<Button size="base" variant="primary" onclick={send}>Send</Button>
+					<CancelConfirm
+						size="sm"
+						cancel={{ onclick: cancel }}
+						confirm={{ label: "Send", onclick: send }}
+					/>
 				{/snippet}
 			</Dialog>
 		</div>

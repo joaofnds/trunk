@@ -74,6 +74,7 @@ import { treeIndent } from "../chrome-heights.js";
 import Badge from "./Badge.svelte";
 import Button from "./Button.svelte";
 import ButtonGroup from "./ButtonGroup.svelte";
+import CancelConfirm from "./CancelConfirm.svelte";
 import Chip from "./Chip.svelte";
 import Dialog from "./Dialog.svelte";
 import Disclosure from "./Disclosure.svelte";
@@ -949,6 +950,31 @@ const SECTIONS = [
 			<div data-catalog-text
 				><ShowMore open={false} more="Show 15 more lines" /></div
 			>
+		</div>
+	</section>
+
+	<section class="flex flex-col gap-3">
+		<h2 data-catalog-text class="text-title font-semibold text-text-strong"
+			>CancelConfirm</h2
+		>
+		<div class="flex items-center gap-4">
+			<div data-catalog-text>
+				<CancelConfirm cancel={{}} confirm={{ label: "Save" }} />
+			</div>
+			<div data-catalog-text>
+				<CancelConfirm
+					size="sm"
+					cancel={{}}
+					confirm={{ label: "Delete", tone: "danger" }}
+				/>
+			</div>
+			<div data-catalog-text>
+				<CancelConfirm
+					size="sm"
+					cancel={{}}
+					confirm={{ label: "Start Rebase", tone: "success" }}
+				/>
+			</div>
 		</div>
 	</section>
 </div>

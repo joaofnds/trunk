@@ -71,7 +71,7 @@ describe(PushRecoveryPrompt, () => {
 		it("offers to pull or force push, naming branch and remote", async () => {
 			await prompt.showAfter(DIVERGED);
 
-			expect(prompt.offers).toEqual(["Pull", "Force Push", "Cancel"]);
+			expect(prompt.offers).toEqual(["Cancel", "Force Push", "Pull"]);
 			expect(screen.getByRole("alert")).toHaveTextContent(
 				"Push to origin rejected because feature has diverged from the remote.",
 			);
@@ -116,7 +116,7 @@ describe(PushRecoveryPrompt, () => {
 		it("offers to pull the commits the remote gained, and nothing more", async () => {
 			await prompt.showAfter(commandError("push_lease_refused"));
 
-			expect(prompt.offers).toEqual(["Pull", "Cancel"]);
+			expect(prompt.offers).toEqual(["Cancel", "Pull"]);
 			expect(screen.getByRole("alert")).toHaveTextContent(
 				"Force push to origin refused because feature has remote commits you haven’t integrated. Pull to include them, then push.",
 			);
@@ -194,7 +194,7 @@ describe(PushRecoveryPrompt, () => {
 			await prompt.press("Force Push");
 
 			expect(remote.notice).toEqual(aFailureOf("push", rejected));
-			expect(prompt.offers).toEqual(["Pull", "Force Push", "Cancel"]);
+			expect(prompt.offers).toEqual(["Cancel", "Force Push", "Pull"]);
 		});
 
 		describe("when the repository left the confirmed branch", () => {
@@ -227,7 +227,7 @@ describe(PushRecoveryPrompt, () => {
 			expect(screen.getByRole("alert")).toHaveTextContent(
 				"feature does not track a branch on origin yet.",
 			);
-			expect(prompt.offers).toEqual(["Push and Track", "Cancel"]);
+			expect(prompt.offers).toEqual(["Cancel", "Push and Track"]);
 		});
 
 		it("pushes the branch to the remote under its own name and reports where", async () => {
@@ -418,7 +418,7 @@ describe(PushRecoveryPrompt, () => {
 			clock.flush();
 			await repliesShown();
 
-			expect(prompt.offers).toEqual(["Pull", "Force Push", "Cancel"]);
+			expect(prompt.offers).toEqual(["Cancel", "Force Push", "Pull"]);
 		});
 
 		it.each([

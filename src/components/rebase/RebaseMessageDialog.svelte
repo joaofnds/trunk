@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { RebaseMessage } from "../../lib/rebase/rebase-message.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
-import Button from "../../lib/ui/Button.svelte";
+import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
 import TextArea from "../../lib/ui/TextArea.svelte";
 import TextField from "../../lib/ui/TextField.svelte";
@@ -43,13 +43,14 @@ function selectAll(field: HTMLInputElement) {
 	/>
 
 	{#snippet actions()}
-		<Button
+		<CancelConfirm
 			size="sm"
-			variant="success"
-			disabled={!message.complete}
-			onclick={() => message.update()}
-			>Update Message</Button
-		>
-		<Button size="sm" onclick={() => message.close()}>Cancel</Button>
+			cancel={{ onclick: () => message.close() }}
+			confirm={{
+				label: "Update Message",
+				disabled: !message.complete,
+				onclick: () => message.update(),
+			}}
+		/>
 	{/snippet}
 </Dialog>

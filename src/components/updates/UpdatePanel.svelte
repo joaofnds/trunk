@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { UpdateStatus } from "../../lib/command-replies.js";
 import Button from "../../lib/ui/Button.svelte";
+import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
 import Popover from "../../lib/ui/Popover.svelte";
 import Progress from "../../lib/ui/Progress.svelte";
 import StatusLine from "../../lib/ui/StatusLine.svelte";
@@ -180,17 +181,16 @@ $effect(() => {
 			>Trunk will save your supported drafts and restart once the work in
 			progress finishes.</p
 		>
-		<div class="flex flex-wrap justify-end gap-2">
-			<Button size="sm" onclick={onconfirmcancel}>Cancel</Button>
-			<Button
-				size="sm"
-				variant="primary"
-				busy={running === "confirm"}
-				disabled={held("confirm")}
-				onclick={() => press("confirm", confirm)}
-				>Restart and install {confirmVersion}</Button
-			>
-		</div>
+		<CancelConfirm
+			size="sm"
+			cancel={{ onclick: onconfirmcancel }}
+			confirm={{
+				label: `Restart and install ${confirmVersion}`,
+				busy: running === "confirm",
+				disabled: held("confirm"),
+				onclick: () => press("confirm", confirm),
+			}}
+		/>
 	{:else if !status}
 		<p class="text-text-muted">Update status unavailable</p>
 	{:else if manual}

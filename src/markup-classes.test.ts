@@ -10,6 +10,7 @@ import { caretColors } from "./__tests__/helpers/markup-guards/caret-colors.js";
 import { classOffences } from "./__tests__/helpers/markup-guards/class-offences.js";
 import { disabledFades } from "./__tests__/helpers/markup-guards/disabled-fades.js";
 import { disabledText } from "./__tests__/helpers/markup-guards/disabled-text.js";
+import { handPlacedCancels } from "./__tests__/helpers/markup-guards/hand-placed-cancels.js";
 import { handSetType } from "./__tests__/helpers/markup-guards/hand-set-type.js";
 import {
 	bareHtmlTags,
@@ -277,6 +278,19 @@ describe("markup classes", () => {
 		"%s offers the rest of what it cuts through ShowMore (docs/design-system.md, Primitives)",
 		(file) => {
 			expect(handDrawnShowMore(sourceOf(file))).toEqual([]);
+		},
+	);
+
+	it.each(
+		components.filter(
+			(file) =>
+				file !== "lib/ui/CancelConfirm.svelte" &&
+				file !== "components/review/CommentEditorActions.svelte",
+		),
+	)(
+		"%s pairs a Cancel with the action it calls off through CancelConfirm (docs/design-system.md, Primitives)",
+		(file) => {
+			expect(handPlacedCancels(sourceOf(file))).toEqual([]);
 		},
 	);
 

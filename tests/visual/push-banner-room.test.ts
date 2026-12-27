@@ -17,7 +17,7 @@ test("keeps a push banner's words clear of its buttons for a long branch name", 
 	harness.open(context, unpublishedPush(LONG_BRANCH), async (banner) => {
 		expect(await isCutShort(banner.words)).toBe(false);
 		expect(await banner.actions()).toEqual([
-			{ name: "Push and Track", whole: true },
 			{ name: "Cancel", whole: true },
+			{ name: "Push and Track", whole: true },
 		]);
 	}));

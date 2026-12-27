@@ -17,6 +17,7 @@ import { selectOnOpen } from "../../lib/review/select-on-open.js";
 import { singleClick } from "../../lib/single-click.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import Button from "../../lib/ui/Button.svelte";
+import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import Radio from "../../lib/ui/Radio.svelte";
 import Row from "../../lib/ui/Row.svelte";
@@ -169,22 +170,19 @@ function deletePrompt(review: Review): string {
 					<b class="font-semibold text-text-strong">{reviewTitle(review)}</b
 					><span>{deletePrompt(review)}</span>
 				</p>
-				<div class="flex justify-end gap-2">
-					<Button
-						size="sm"
-						variant="ghost"
-						onclick={() => {
+				<CancelConfirm
+					size="sm"
+					cancel={{
+						onclick: () => {
 							deleteConfirmingId = null;
-						}}
-						>Cancel</Button
-					>
-					<Button
-						size="sm"
-						variant="danger"
-						onclick={() => confirmDelete(review.id)}
-						>Delete review</Button
-					>
-				</div>
+						},
+					}}
+					confirm={{
+						label: "Delete review",
+						tone: "danger",
+						onclick: () => confirmDelete(review.id),
+					}}
+				/>
 			</fieldset>
 		{/if}
 	</li>

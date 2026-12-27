@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { FormField, FormValues } from "../lib/form-request.js";
-import Button from "../lib/ui/Button.svelte";
+import CancelConfirm from "../lib/ui/CancelConfirm.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
 import TextArea from "../lib/ui/TextArea.svelte";
 import TextField from "../lib/ui/TextField.svelte";
@@ -87,9 +87,14 @@ registerUpdateBlocker(
 	</form>
 
 	{#snippet actions()}
-		<Button onclick={oncancel}>Cancel</Button>
-		<Button variant="primary" type="submit" form={formId} disabled={!canSubmit}>
-			{confirmLabel}
-		</Button>
+		<CancelConfirm
+			cancel={{ onclick: oncancel }}
+			confirm={{
+				label: confirmLabel,
+				type: "submit",
+				form: formId,
+				disabled: !canSubmit,
+			}}
+		/>
 	{/snippet}
 </Dialog>

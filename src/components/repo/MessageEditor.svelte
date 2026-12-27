@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { MessageToEdit } from "../../lib/message-editor.js";
-import Button from "../../lib/ui/Button.svelte";
+import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
 import TextArea from "../../lib/ui/TextArea.svelte";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
@@ -68,8 +68,10 @@ registerUpdateBlocker(() =>
 		/>
 
 		{#snippet actions()}
-			<Button onclick={handleCancel}>Cancel</Button>
-			<Button variant="primary" onclick={handleSubmit}>Save</Button>
+			<CancelConfirm
+				cancel={{ onclick: handleCancel }}
+				confirm={{ label: "Save", onclick: handleSubmit }}
+			/>
 		{/snippet}
 	</Dialog>
 {/if}

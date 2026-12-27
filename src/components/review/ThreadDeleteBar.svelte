@@ -1,5 +1,5 @@
 <script lang="ts">
-import Button from "../../lib/ui/Button.svelte";
+import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
 
 interface Props {
 	onconfirm: () => void;
@@ -14,6 +14,9 @@ const { onconfirm, oncancel }: Props = $props();
 >
 	<span>Delete this thread and its replies? This cannot be undone.</span>
 	<span class="flex-1"></span>
-	<Button size="sm" variant="ghost" onclick={oncancel}>Cancel</Button>
-	<Button size="sm" variant="danger" onclick={onconfirm}>Delete</Button>
+	<CancelConfirm
+		size="sm"
+		cancel={{ onclick: oncancel }}
+		confirm={{ label: "Delete", tone: "danger", onclick: onconfirm }}
+	/>
 </div>

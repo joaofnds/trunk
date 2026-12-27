@@ -1,5 +1,5 @@
 <script lang="ts">
-import Button from "../../lib/ui/Button.svelte";
+import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
 
 interface Props {
@@ -34,21 +34,19 @@ const SHORTCUTS = [
 			</li>
 		{/each}
 	</ul>
-	<div class="flex items-center gap-2">
-		<Button
-			size="sm"
-			aria-label="Cancel rebase preview"
-			disabled={running}
-			onclick={oncancel}
-			>Cancel</Button
-		>
-		<Button
-			size="sm"
-			variant="success"
-			disabled={!ready}
-			busy={running}
-			onclick={onstart}
-			>Start Rebase</Button
-		>
-	</div>
+	<CancelConfirm
+		size="sm"
+		cancel={{
+			"aria-label": "Cancel rebase preview",
+			disabled: running,
+			onclick: oncancel,
+		}}
+		confirm={{
+			label: "Start Rebase",
+			tone: "success",
+			disabled: !ready,
+			busy: running,
+			onclick: onstart,
+		}}
+	/>
 </div>

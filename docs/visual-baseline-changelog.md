@@ -587,3 +587,11 @@ The catalog gains the "Show more" link the commit message and the comment excerp
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+The catalog gains the Cancel and main action pair every dialog, banner and bar shares
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png
