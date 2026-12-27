@@ -1,3 +1,4 @@
+mod cancellation;
 mod check;
 mod download;
 mod feed;
@@ -33,7 +34,7 @@ pub use releases::ReleaseSource;
 pub use resume::resume_after_update;
 pub(crate) use startup::initialize;
 
-use network::Cancellation;
+use cancellation::Cancellation;
 use record::Record;
 use stage::{Offer, Progress, Stage};
 use trunk_update_release::Target;

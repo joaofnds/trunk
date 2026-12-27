@@ -28,7 +28,6 @@ async fn release_metadata_uses_the_fixed_public_api() {
         network.connections.lock().unwrap()[0].0,
         "https://api.github.com/repos/joaofnds/trunk/releases/latest"
     );
-    assert!(validate_url(GITHUB_RELEASE).is_err());
     fixture.close().await;
 }
 
@@ -146,6 +145,23 @@ async fn download_rejects_private_dns_answers_on_the_redirected_host() {
     assert_eq!(network.connections.lock().unwrap().len(), 1);
     first.close().await;
     second.close().await;
+}
+
+#[tokio::test]
+async fn download_gives_up_after_five_redirects() {
+    let fixture = HttpFixture::serve(b"HTTP/1.1 302 Found\r\nLocation: https://github.com/joaofnds/trunk/releases/latest/download/latest.json\r\nContent-Length: 0\r\n\r\n").await;
+    let mut network = FakeNetwork::default();
+    network.resolve_host("github.com", "140.82.116.3:443");
+    network.serve_url(FEED, &fixture);
+
+    let result = download(FEED, 5, &|_, _| {}, &network).await;
+
+    assert_eq!(
+        result,
+        Err(untrusted("Update service redirected too many times"))
+    );
+    assert_eq!(network.connections.lock().unwrap().len(), 6);
+    fixture.close().await;
 }
 
 #[tokio::test]
@@ -289,90 +305,4 @@ async fn total_budget_includes_an_operation_that_never_returns() {
     let result = bounded(operation, cancellation, Duration::from_secs(30)).await;
 
     assert_eq!(result, Err(undelivered("Update download timed out")));
-}
-
-#[test]
-fn official_release_urls_are_admitted() {
-    assert!(
-        validate_url("https://github.com/joaofnds/trunk/releases/latest/download/latest.json")
-            .is_ok()
-    );
-    assert!(
-        validate_url(
-            "https://release-assets.githubusercontent.com/release-asset/123/package?token=secret"
-        )
-        .is_ok()
-    );
-    assert!(
-        validate_url(
-            "https://objects.githubusercontent.com/release-asset/123/package?token=secret"
-        )
-        .is_ok()
-    );
-}
-
-#[test]
-fn insecure_redirect_destinations_are_rejected() {
-    assert!(validate_url("http://github.com/joaofnds/trunk/releases/download/v1/a").is_err());
-}
-
-#[test]
-fn unrelated_repository_urls_are_rejected() {
-    assert!(validate_url("https://github.com/attacker/repo/releases/download/v1/a").is_err());
-}
-
-#[test]
-fn credential_bearing_urls_are_rejected() {
-    assert!(
-        validate_url("https://user:password@github.com/joaofnds/trunk/releases/download/v1/a")
-            .is_err()
-    );
-}
-
-#[test]
-fn non_https_ports_are_rejected() {
-    assert!(validate_url("https://github.com:8443/joaofnds/trunk/releases/download/v1/a").is_err());
-}
-
-#[test]
-fn fragments_are_rejected() {
-    assert!(
-        validate_url("https://github.com/joaofnds/trunk/releases/download/v1/a#token").is_err()
-    );
-}
-
-#[test]
-fn literal_private_addresses_are_rejected() {
-    assert!(validate_url("https://127.0.0.1/joaofnds/trunk/releases/download/v1/a").is_err());
-}
-
-#[test]
-fn private_ipv4_resolution_is_rejected() {
-    assert!(!public_address("10.0.0.1".parse().unwrap()));
-}
-
-#[test]
-fn shared_ipv4_resolution_is_rejected() {
-    assert!(!public_address("100.64.0.1".parse().unwrap()));
-}
-
-#[test]
-fn link_local_ipv4_resolution_is_rejected() {
-    assert!(!public_address("169.254.169.254".parse().unwrap()));
-}
-
-#[test]
-fn private_ipv6_resolution_is_rejected() {
-    assert!(!public_address("fd00::1".parse().unwrap()));
-}
-
-#[test]
-fn ipv4_mapped_ipv6_resolution_is_rejected() {
-    assert!(!public_address("::ffff:127.0.0.1".parse().unwrap()));
-}
-
-#[test]
-fn public_resolution_is_admitted() {
-    assert!(public_address("140.82.116.3".parse().unwrap()));
-    assert!(public_address("2606:50c0:8000::154".parse().unwrap()));
 }

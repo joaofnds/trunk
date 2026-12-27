@@ -6,8 +6,9 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_update_release::Target;
 
 use super::{
-    Coordinator, ReleaseSource, UpdateState, UpdateStatus, feed, installation,
-    network::{self, Cancellation},
+    Coordinator, ReleaseSource, UpdateState, UpdateStatus,
+    cancellation::Cancellation,
+    feed, installation, network,
     releases::{self, Release},
     stage::{Offer, Stage},
 };

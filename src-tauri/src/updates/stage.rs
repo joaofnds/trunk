@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tauri_plugin_updater::Update;
 use trunk_git::error::TrunkError;
 
-use super::network::Cancellation;
+use super::cancellation::Cancellation;
 use super::releases::{self, Release};
 
 /// What an update is doing, with what that step needs.

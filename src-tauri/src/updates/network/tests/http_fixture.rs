@@ -2,6 +2,7 @@ use reqwest::{Client, Response};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::sync::oneshot;
+use tokio::task::JoinSet;
 
 pub(super) struct HttpFixture {
     pub(super) url: String,
@@ -18,14 +19,19 @@ impl HttpFixture {
         );
         let (stop, mut stopped) = oneshot::channel();
         let task = tokio::spawn(async move {
-            let (mut stream, _) = tokio::select! {
-                accepted = listener.accept() => accepted.unwrap(),
-                _ = &mut stopped => return,
-            };
-            let mut request = [0; 1024];
-            assert!(stream.read(&mut request).await.unwrap() > 0);
-            stream.write_all(response).await.unwrap();
-            let _ = stopped.await;
+            let mut connections = JoinSet::new();
+            loop {
+                let (mut stream, _) = tokio::select! {
+                    accepted = listener.accept() => accepted.unwrap(),
+                    _ = &mut stopped => return,
+                };
+                connections.spawn(async move {
+                    let mut request = [0; 1024];
+                    assert!(stream.read(&mut request).await.unwrap() > 0);
+                    stream.write_all(response).await.unwrap();
+                    std::future::pending::<()>().await;
+                });
+            }
         });
 
         Self {

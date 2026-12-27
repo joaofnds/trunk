@@ -1,42 +1,17 @@
+mod public_address;
+mod release_url;
+
 use std::error::Error;
 use std::future::Future;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::net::SocketAddr;
 use std::time::Duration;
 
 use reqwest::{Client, Response, Url};
-use tokio::sync::Notify;
 use trunk_git::error::{Code, TrunkError};
 
-#[derive(Clone, Default)]
-pub(super) struct Cancellation(Arc<CancellationState>);
-
-#[derive(Default)]
-struct CancellationState {
-    cancelled: AtomicBool,
-    wake: Notify,
-}
-
-impl Cancellation {
-    pub(super) fn cancel(&self) {
-        self.0.cancelled.store(true, Ordering::Release);
-        self.0.wake.notify_waiters();
-    }
-
-    pub(super) async fn cancelled(&self) {
-        loop {
-            let notified = self.0.wake.notified();
-            tokio::pin!(notified);
-            notified.as_mut().enable();
-            if self.0.cancelled.load(Ordering::Acquire) {
-                return;
-            }
-
-            notified.await;
-        }
-    }
-}
+use super::cancellation::Cancellation;
+use public_address::is_public;
+use release_url::release_url;
 
 pub(super) struct Bounds {
     pub(super) bytes: usize,
@@ -94,7 +69,7 @@ async fn bounded<T: Send>(
         biased;
         () = cancel.cancelled() => Err(cancelled()),
         result = tokio::time::timeout(duration, operation) => {
-            if cancel.0.cancelled.load(Ordering::Acquire) {
+            if cancel.is_cancelled() {
                 Err(cancelled())
             } else {
                 result.map_err(|_| undelivered("Update download timed out"))?
@@ -103,6 +78,8 @@ async fn bounded<T: Send>(
     }
 }
 
+const MAX_REDIRECTS: usize = 5;
+
 async fn download(
     url: &str,
     limit: usize,
@@ -110,8 +87,8 @@ async fn download(
     network: &impl Network,
 ) -> Result<Vec<u8>, TrunkError> {
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let mut url = validate_url(url)?;
-    for redirects in 0..=5 {
+    let mut url = release_url(url)?;
+    for _ in 0..=MAX_REDIRECTS {
         let host = url
             .host_str()
             .ok_or_else(|| untrusted("Invalid update host"))?;
@@ -119,10 +96,6 @@ async fn download(
 
         let response = network.get(&url, &addresses).await?;
         if response.status().is_redirection() {
-            if redirects == 5 {
-                return Err(untrusted("Update service redirected too many times"));
-            }
-
             let location = response
                 .headers()
                 .get(reqwest::header::LOCATION)
@@ -131,7 +104,7 @@ async fn download(
             let destination = url
                 .join(location)
                 .map_err(|_| untrusted("Update service returned an invalid redirect"))?;
-            url = validate_url(destination.as_str())?;
+            url = release_url(destination.as_str())?;
         } else {
             return read_body(response, limit, progress).await;
         }
@@ -144,44 +117,12 @@ async fn resolve_public(network: &impl Network, host: &str) -> Result<Vec<Socket
     let addresses = network.resolve(host).await?;
     if addresses.is_empty()
         || addresses.len() > 32
-        || addresses
-            .iter()
-            .any(|address| !public_address(address.ip()))
+        || addresses.iter().any(|address| !is_public(address.ip()))
     {
         return Err(untrusted("Update service resolved to a non-public address"));
     }
 
     Ok(addresses)
-}
-
-fn validate_url(value: &str) -> Result<Url, TrunkError> {
-    let url = Url::parse(value).map_err(|_| untrusted("Invalid update URL"))?;
-    let allowed_host = matches!(
-        url.host_str(),
-        Some(
-            "github.com" | "release-assets.githubusercontent.com" | "objects.githubusercontent.com"
-        )
-    );
-    if url.scheme() != "https"
-        || !allowed_host
-        || !url.username().is_empty()
-        || url.password().is_some()
-        || url.fragment().is_some()
-        || url.port_or_known_default() != Some(443)
-    {
-        return Err(untrusted(
-            "Update URL is outside the trusted release service",
-        ));
-    }
-
-    if url.host_str() == Some("github.com") && !url.path().starts_with("/joaofnds/trunk/releases/")
-    {
-        return Err(untrusted(
-            "Update URL is outside the trusted release repository",
-        ));
-    }
-
-    Ok(url)
 }
 
 trait Network: Sync {
@@ -226,35 +167,6 @@ impl Network for ReleaseNetwork {
             .await
             .map_err(|error| interrupted("Could not connect to the update service", &error))
     }
-}
-
-fn public_address(address: IpAddr) -> bool {
-    match address {
-        IpAddr::V4(address) => public_ipv4(address),
-        IpAddr::V6(address) => public_ipv6(address),
-    }
-}
-
-fn public_ipv4(address: Ipv4Addr) -> bool {
-    let [a, b, c, _] = address.octets();
-    !(a == 0
-        || a == 10
-        || a == 127
-        || a >= 224
-        || (a == 100 && (64..=127).contains(&b))
-        || (a == 169 && b == 254)
-        || (a == 172 && (16..=31).contains(&b))
-        || (a == 192 && ((b == 0 && (c == 0 || c == 2)) || b == 168 || (b == 88 && c == 99)))
-        || (a == 198 && (b == 18 || b == 19 || (b == 51 && c == 100)))
-        || (a == 203 && b == 0 && c == 113))
-}
-
-const fn public_ipv6(address: Ipv6Addr) -> bool {
-    let [a, b, ..] = address.segments();
-    (a & 0xe000) == 0x2000
-        && !(a == 0x2001 && (b <= 0x01ff || b == 0x0db8))
-        && a != 0x2002
-        && !(a == 0x3fff && b <= 0x0fff)
 }
 
 async fn read_body(

@@ -4,9 +4,10 @@ use tauri_plugin_updater::{Update, Updater, UpdaterBuilder, UpdaterExt};
 use trunk_git::error::TrunkError;
 use trunk_update_release::{Target, signed_for};
 
+use super::cancellation::Cancellation;
 #[cfg(target_os = "macos")]
 use super::mac_os;
-use super::network::{self, Cancellation, METADATA, untrusted};
+use super::network::{self, METADATA, untrusted};
 
 const FEED: &str = "https://github.com/joaofnds/trunk/releases/latest/download/latest.json";
 

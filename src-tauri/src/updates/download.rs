@@ -10,8 +10,9 @@ use trunk_update_release::MAX_PACKAGE_BYTES;
 
 use super::{
     UpdateState, UpdateStatus,
+    cancellation::Cancellation,
     feed::verify,
-    network::{self, Bounds, Cancellation},
+    network::{self, Bounds},
     stage::{Download, Offer, Progress, Stage},
 };
 
