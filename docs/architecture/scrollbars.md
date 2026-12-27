@@ -178,7 +178,7 @@ scrollbar rather than the content beneath it, which is inseparable from making i
 grabbable. And a wider grab box is not free: a thumb that is tall, because the pane barely
 scrolls, will swallow clicks down its whole height.
 
-## The trap that produced three cards
+## Padding must not become a scroll range
 
 A pane that has nothing to scroll must report no scroll range, or the tracker paints a
 near-full-height thumb on a list that fits.
@@ -195,8 +195,6 @@ is as wide as its whole name, so either can reach past a table that fits and han
 sideways range it has not earned. `VirtualList` therefore clips its content at its own width
 (`overflow-x: clip`). If a pane scrolls when it should not, compare
 `scrollHeight - clientHeight` against that viewport's computed padding before theorising.
-Two earlier passes missed this, one by looking at a 0.33px content excess that was the wrong
-quantity entirely.
 
 ## Emptying a scroller destroys its position
 
