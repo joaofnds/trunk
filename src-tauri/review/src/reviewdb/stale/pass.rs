@@ -16,7 +16,7 @@ use trunk_git::error::TrunkError;
 pub(super) fn over_everything(
     store: &Store,
     repo_path: &Path,
-    standing: &impl Fn(CommitId, Provenance) -> Result<SnapshotStanding, TrunkError>,
+    standing: &impl Fn(CommitId, Provenance, Option<&str>) -> Result<SnapshotStanding, TrunkError>,
     read_file: &impl Fn(&str) -> Result<Option<String>, TrunkError>,
 ) -> Result<usize, TrunkError> {
     let clock = Clock::of(store, repo_path);
@@ -65,7 +65,7 @@ pub(super) fn over_the_refs(
 /// A pinned file that will not read decides nothing, so its thread keeps its marker.
 fn plan(
     threads: Vec<Marked>,
-    standing: &impl Fn(CommitId, Provenance) -> Result<SnapshotStanding, TrunkError>,
+    standing: &impl Fn(CommitId, Provenance, Option<&str>) -> Result<SnapshotStanding, TrunkError>,
     read_file: &impl Fn(&str) -> Result<Option<String>, TrunkError>,
 ) -> Result<Vec<Change>, TrunkError> {
     let mut looked_at = HashMap::new();
@@ -86,11 +86,13 @@ fn plan(
                 ..
             }
             | Target::Commit(oid) => {
-                let standing = match looked_at.get(oid) {
+                let anchor = thread.target.anchor();
+                let place = (*oid, anchor.map(|anchor| anchor.lines.file_path.clone()));
+                let standing = match looked_at.get(&place) {
                     Some(standing) => *standing,
-                    None => standing(*oid, thread.provenance)?,
+                    None => standing(*oid, thread.provenance, place.1.as_deref())?,
                 };
-                looked_at.insert(*oid, standing);
+                looked_at.insert(place, standing);
 
                 Verdict::on_anchor(standing, thread.provenance, thread.code_changed)
             }

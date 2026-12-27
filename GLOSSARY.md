@@ -396,12 +396,14 @@ The history is a record for display only; the thread's own state stays the truth
 
 **Stale marker**: an orthogonal, derived flag on a thread whose pinned content no
 longer occurs on the surface the thread targets (current-file → the pinned block is
-absent from the working-tree file; snapshot → superseded; any anchor oid → the
-object is no longer in the repository). A thread on a commit that is not a snapshot never
-goes stale while its commit exists, and the orphan classifier covers it, except that a
-thread a follow carried onto a copy whose code at its lines differs from the code it was
-written on stays stale until a follow brings it back; once the commit is collected the excerpt
-is the only surviving copy of the code, and the thread reads stale like any other
+absent from the working-tree file; snapshot → the thread's file no longer reads as the
+snapshot captured it, or, for a thread on the uncommitted changes as a whole, the
+snapshot is superseded; any anchor oid → the object is no longer in the repository). A
+thread on a commit that is not a snapshot never goes stale while its commit exists, and
+the orphan classifier covers it, except that a thread a follow carried onto a copy whose
+code at its lines differs from the code it was written on stays stale until a follow
+brings it back; once the commit is collected the excerpt is the only surviving copy of
+the code, and the thread reads stale like any other
 collected anchor. Only an object the repository reports absent counts as collected:
 a read that fails any other way decides nothing, and the recompute stops with every
 marker as it stood. A working file that is there and will not read decides nothing for
@@ -429,13 +431,17 @@ the Orphaned pill, which is about a thread's anchor failing to resolve.
 **Snapshot**: a dangling commit holding the working tree or the index as it stood
 when a comment was left on uncommitted work, so the comment has something to anchor
 to. One per kind per repo, reused while the tree is unchanged, and **superseded**
-once the tree it holds is no longer the current working tree or index. A commit is
-a snapshot because Trunk minted it and recorded doing so, never because of what the
-commit says about itself: any commit can claim the author snapshots carry, and one
-that only claims it is a real commit. The exception is an oid a thread
-or draft named before Trunk kept that record (review store version 9). The author
-still decides staleness for it, so a fetched commit that claims the author and was
-commented on before the upgrade still takes a stale marker.
+once the tree it holds is no longer the current working tree or index. A comment
+on uncommitted work moves its kind's older threads onto the newest snapshot, each one
+whose lines, and the uncommitted change they are part of, read there as they did. A
+thread whose code changed or was committed stays on the snapshot it was written on, and
+so does one on the changes as a whole. A commit is a snapshot because Trunk minted it and
+recorded doing so, never because of what the commit says about itself: any commit can
+claim the author snapshots carry, and one that only claims it is a real commit. The
+exception is an oid a thread or draft named before Trunk kept that record (review store
+version 9). The author still decides staleness for it, so a thread left before the
+upgrade on a fetched commit that claims the author takes a stale marker once its file
+reads differently.
 
 **Current-file comment**: a comment anchored to the present content of a tracked
 file, independent of any pending change. Pins to the content at comment time; the

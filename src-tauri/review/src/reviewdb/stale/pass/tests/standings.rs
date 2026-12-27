@@ -19,13 +19,13 @@ pub(super) fn no_file(_: &str) -> Result<Option<String>, TrunkError> {
 /// green.
 pub(super) fn standing_where(
     table: &[(char, SnapshotStanding)],
-) -> impl Fn(CommitId, Provenance) -> Result<SnapshotStanding, TrunkError> {
+) -> impl Fn(CommitId, Provenance, Option<&str>) -> Result<SnapshotStanding, TrunkError> {
     let table: HashMap<CommitId, SnapshotStanding> = table
         .iter()
         .map(|&(commit, standing)| (CommitId::repeating(commit), standing))
         .collect();
 
-    move |oid: CommitId, _: Provenance| {
+    move |oid: CommitId, _: Provenance, _: Option<&str>| {
         Ok(table
             .get(&oid)
             .copied()

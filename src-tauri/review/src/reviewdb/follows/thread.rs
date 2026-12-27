@@ -126,6 +126,16 @@ pub(super) fn on_commits(
     )
 }
 
+/// Unlike [`apply`], leaves nothing in the thread's timeline, since a snapshot is nothing
+/// the user made.
+pub(crate) fn re_anchor(conn: &Connection, moves: &[Move]) -> Result<(), TrunkError> {
+    for change in moves {
+        change.write(conn)?;
+    }
+
+    Ok(())
+}
+
 pub(super) fn apply(conn: &Connection, moves: &[Move], now: i64) -> Result<usize, TrunkError> {
     let mut applied = 0;
     for change in moves {

@@ -104,7 +104,7 @@ fn a_snapshot_is_compared_once_for_all_the_threads_on_it() {
     let changed = over_everything(
         &store,
         &repo_path(),
-        &|_, _| {
+        &|_, _, _| {
             compared.set(compared.get() + 1);
             Ok(SnapshotStanding::Superseded)
         },
@@ -122,7 +122,7 @@ fn a_standing_error_aborts_recomputation() {
     let first = thread_anchored_to(&store, FIRST);
     let second = thread_anchored_to(&store, SECOND);
     let calls = Cell::new(0);
-    let failing_standing = |_: CommitId, _: Provenance| {
+    let failing_standing = |_: CommitId, _: Provenance, _: Option<&str>| {
         calls.set(calls.get() + 1);
         if calls.get() == 1 {
             Ok(SnapshotStanding::Superseded)
@@ -154,7 +154,7 @@ fn repository_observation_does_not_block_an_unrelated_store_write() {
     let changed = over_everything(
         &store,
         &repo_path(),
-        &|_, _| {
+        &|_, _, _| {
             let connection = store
                 .conn
                 .try_lock()
@@ -195,7 +195,7 @@ fn a_newer_recomputation_wins_when_repository_state_changes_during_an_older_pass
         over_everything(
             &older_store,
             &repo_path(),
-            &|_, _| {
+            &|_, _, _| {
                 older_observed.send(()).unwrap();
                 older_released.recv().unwrap();
                 Ok(SnapshotStanding::Current)
@@ -211,7 +211,7 @@ fn a_newer_recomputation_wins_when_repository_state_changes_during_an_older_pass
         over_everything(
             &newer_store,
             &repo_path(),
-            &|_, _| {
+            &|_, _, _| {
                 newer_observed.send(()).unwrap();
                 Ok(SnapshotStanding::Superseded)
             },
@@ -238,7 +238,7 @@ fn a_refs_refresh_does_not_cancel_a_pending_local_observation() {
         over_everything(
             &local_store,
             &repo_path(),
-            &|_, _| {
+            &|_, _, _| {
                 observed.send(()).unwrap();
                 released.recv().unwrap();
                 Ok(SnapshotStanding::Superseded)
@@ -269,7 +269,7 @@ fn a_newer_refs_observation_fences_an_older_full_anchor_read() {
         over_everything(
             &old_store,
             &repo_path(),
-            &|_, _| {
+            &|_, _, _| {
                 observed.send(()).unwrap();
                 released.recv().unwrap();
                 Ok(SnapshotStanding::Collected)

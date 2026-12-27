@@ -134,3 +134,16 @@ fn a_changed_thread_stays_stale_once_the_commit_it_was_written_on_is_collected()
 
     assert!(repo.thread(&id).thread.stale);
 }
+
+#[test]
+fn a_thread_whose_file_reads_as_binary_on_the_copy_follows_as_changed() {
+    let repo = behind_upstream();
+    let id = repo.comment_on_line(repo.ctx.id_of("HEAD"), 4);
+    let amended = repo.amend_to_hold("one\ntwo\nthree\n\0\n");
+
+    repo.follow();
+
+    let followed = repo.thread(&id).thread;
+    assert_eq!(followed.target.commit(), Some(amended));
+    assert!(followed.stale);
+}

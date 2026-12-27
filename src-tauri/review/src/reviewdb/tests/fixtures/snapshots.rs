@@ -22,9 +22,13 @@ impl ReviewRepo {
     }
 
     pub(crate) fn stage(&self) {
+        self.stage_file("a.txt");
+    }
+
+    pub(crate) fn stage_file(&self, name: &str) {
         let repo = self.ctx.repo();
         let mut index = repo.index().unwrap();
-        index.add_path(Path::new("a.txt")).unwrap();
+        index.add_path(Path::new(name)).unwrap();
         index.write().unwrap();
     }
 

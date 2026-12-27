@@ -22,6 +22,7 @@ mod reviews;
 mod revision;
 mod snapshots;
 mod staleness;
+mod superseded_snapshots;
 mod threads;
 mod transitions;
 

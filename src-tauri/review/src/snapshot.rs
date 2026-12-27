@@ -5,8 +5,8 @@ use trunk_git::error::TrunkError;
 use trunk_git::head;
 use ts_rs::TS;
 
-/// The comparison itself writes no tree object. A conflicted index cannot establish
-/// equality even if its stage-zero entries happen to match.
+/// Compares one file, or every file where none is named. The comparison itself writes no
+/// tree object, and a file in conflict counts as a difference.
 ///
 /// # Errors
 ///
@@ -15,12 +15,14 @@ pub(crate) fn index_holds(
     repo: &git2::Repository,
     index: &git2::Index,
     tree: &git2::Tree<'_>,
+    file_path: Option<&str>,
 ) -> Result<bool, TrunkError> {
-    if index.has_conflicts() {
-        return Ok(false);
+    let mut options = git2::DiffOptions::new();
+    if let Some(file_path) = file_path {
+        options.pathspec(file_path).disable_pathspec_match(true);
     }
 
-    let diff = repo.diff_tree_to_index(Some(tree), Some(index), None)?;
+    let diff = repo.diff_tree_to_index(Some(tree), Some(index), Some(&mut options))?;
 
     Ok(diff.deltas().len() == 0)
 }
@@ -42,6 +44,14 @@ impl SnapshotKind {
             Self::Workdir => working_files::write_tree(repo),
             Self::Index => index_tree_oid(repo),
         }
+    }
+
+    /// Any commit can carry a snapshot's message, so ask only about one already known to be a
+    /// snapshot.
+    pub(crate) fn of(snapshot: &git2::Commit<'_>) -> Option<Self> {
+        [Self::Workdir, Self::Index]
+            .into_iter()
+            .find(|kind| snapshot.message() == Ok(kind.label()))
     }
 
     const fn label(self) -> &'static str {

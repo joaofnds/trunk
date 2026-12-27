@@ -28,6 +28,15 @@ pub(crate) fn a_thread_on_an_index_snapshot() -> ReviewRepo {
     repo
 }
 
+pub(crate) fn a_thread_on_the_uncommitted_changes_as_a_whole() -> ReviewRepo {
+    let repo = ReviewRepo::new();
+    let snapshot = repo.snapshot("edited", 1_000);
+    let note = Comment::saying("split this up").on(Target::Commit(snapshot));
+    repo.submit(note, 1_000);
+
+    repo
+}
+
 pub(crate) fn a_repo_with_a_pinned_block(
     path: &str,
     contents: &str,

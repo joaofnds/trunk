@@ -36,7 +36,7 @@ pub fn recompute(store: &Store, repo_path: &Path) -> Result<usize, TrunkError> {
     pass::over_everything(
         store,
         repo_path,
-        &|oid, provenance| checkout.standing_of(oid, provenance),
+        &|oid, provenance, file_path| checkout.standing_of(oid, provenance, file_path),
         &|file_path| checkout.text_of(file_path),
     )
 }

@@ -68,7 +68,8 @@ trunk review watch [--json] [--repo <path>]
   heading ends `(stale)` was written against code the repository had moved past
   when the app last computed the marker.
   Four shapes reach that state. A comment on uncommitted work is stale once the
-  user has edited that work again. A comment on a tracked file's current content
+  user has edited its file again, and a note on the uncommitted changes as a whole
+  once anything in them changed. A comment on a tracked file's current content
   is stale once the lines it pinned occur nowhere in that file, which a rename or
   a deletion reaches the same way an edit does; it clears again on the app's
   next full recompute after the content returns, after a branch switch for
@@ -86,8 +87,8 @@ trunk review watch [--json] [--repo <path>]
   differently; for a collected anchor the file may be untouched and the commit
   simply gone. One older shape raises the marker by accident: a comment left
   before the review store's version 9 upgrade on a commit that claims the author
-  Trunk's snapshots carry reads as a comment on a superseded snapshot, so it is
-  stale although the code it names has not moved.
+  Trunk's snapshots carry reads as a comment on uncommitted work, so it is stale
+  once its file no longer reads as it did in that commit.
   The marker is the app's last computation, and the CLI never recomputes it:
   [How current the stale marker is](#how-current-the-stale-marker-is) says when
   it moves.
@@ -186,6 +187,11 @@ rewrite gives it back the code it was written on. `watch` reports each
 thread's move as `thread_followed` and has no event for a commit set or a fix
 commit that moved.
 
+A comment on uncommitted work is anchored to a snapshot of the working tree or the
+index. When a later comment takes a newer one, the app moves onto it each comment
+whose lines are still uncommitted and read the same, with its lines carried the same
+way. `watch` reports that move as `thread_followed` too.
+
 ### `--json` on `threads` and `thread`
 
 Both reuse `watch`'s field names, so one reader parses every stream. `threads`
@@ -223,7 +229,7 @@ became `open`, `stale` or `settled` where it had been `composing`, `ready` or
 | `thread_edited` | `review`, `thread`, `text` |
 | `thread_state_changed` | `review`, `thread`, `from`, `to` |
 | `thread_stale_changed` | `review`, `thread`, `stale`, sent when the stored marker changes, and for a change from the app's narrower ref pass only once a later write rings `watch` ([How current the stale marker is](#how-current-the-stale-marker-is)) |
-| `thread_followed` | `review`, `thread`, `from`, `to`, and `start_line`, `end_line` for a thread on lines, sent when a rebase or amend rewrote the thread's commit and the thread moved onto the copy. `from` and `to` are the old and new commit, the lines are where its code sits on the copy, and a `thread_stale_changed` follows it when the move changed the thread's stale marker |
+| `thread_followed` | `review`, `thread`, `from`, `to`, and `start_line`, `end_line` for a thread on lines, sent when a rebase or amend rewrote the thread's commit and the thread moved onto the copy, or when a comment on uncommitted work moved onto a newer snapshot. `from` and `to` are the old and new commit, the lines are where its code sits on the new one, and a `thread_stale_changed` follows it when the move changed the thread's stale marker |
 | `reply_added` | `review`, `thread`, `reply`, `channel` (`human`/`agent`), `text` |
 | `reply_edited` | `review`, `thread`, `reply`, `text` |
 | `thread_deleted` | `review`, `thread`, sent when the user removes a thread with its replies |

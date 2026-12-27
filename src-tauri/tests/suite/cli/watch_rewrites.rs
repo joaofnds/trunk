@@ -54,3 +54,27 @@ fn a_thread_whose_lines_changed_too_is_reported_as_followed_before_stale() {
         ["thread_followed", "thread_stale_changed"],
     );
 }
+
+#[test]
+fn a_thread_that_moves_to_a_newer_snapshot_of_uncommitted_work_is_reported() {
+    let repo = Reviewed::new();
+    let thread = repo.comment_on_an_uncommitted_line();
+    let written_on = repo.snapshot("edited");
+    let watch = repo.watch_json();
+    repo.ctx.write("b.txt", "edited");
+
+    let newer = repo.snapshot("edited");
+
+    assert_eq!(
+        watch.next_event(),
+        json!({
+            "event": "thread_followed",
+            "review": repo.sent,
+            "thread": thread,
+            "from": written_on,
+            "to": newer,
+            "start_line": 1,
+            "end_line": 1,
+        }),
+    );
+}

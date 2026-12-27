@@ -8,7 +8,10 @@
 
 mod lines;
 mod replacement;
+mod superseded;
 mod thread;
+
+pub(crate) use superseded::bring_threads;
 
 use crate::reviewdb::Store;
 use crate::reviewdb::commits::Rewrite;

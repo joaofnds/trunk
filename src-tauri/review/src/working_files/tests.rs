@@ -162,7 +162,7 @@ fn index_comparison_observes_a_staged_mode_change_when_filemode_is_disabled() {
     index.add(&entry).unwrap();
     index.write().unwrap();
 
-    let holds = index_holds(&repo, &repo.index().unwrap(), &head_tree).unwrap();
+    let holds = index_holds(&repo, &repo.index().unwrap(), &head_tree, None).unwrap();
 
     assert!(!holds);
 }
@@ -184,7 +184,7 @@ fn index_comparison_refuses_a_conflicted_index() {
     let repo = ctx.repo();
     let tree = repo.head().unwrap().peel_to_tree().unwrap();
 
-    let holds = index_holds(&repo, &repo.index().unwrap(), &tree).unwrap();
+    let holds = index_holds(&repo, &repo.index().unwrap(), &tree, None).unwrap();
 
     assert!(repo.index().unwrap().has_conflicts());
     assert!(!holds);

@@ -1,6 +1,6 @@
 use crate::content_pin;
 use crate::reviewdb::minted::Provenance;
-use crate::snapshot::index_holds;
+use crate::snapshot::{SnapshotKind, index_holds};
 use crate::working_files;
 use std::cell::OnceCell;
 use std::path::Path;
@@ -45,12 +45,14 @@ impl<'a> Checkout<'a> {
         })
     }
 
-    /// A snapshot commit's tree is the tree it captured, so it is current exactly
-    /// while that tree equals one of the two the repo would capture now.
+    /// A snapshot commit's tree is the tree it captured, so it is current for a file, or
+    /// as a whole, while the working tree still reads the same there. Staged work may also
+    /// still be in the index alone, under later edits.
     pub(super) fn standing_of(
         &self,
         oid: CommitId,
         provenance: Provenance,
+        file_path: Option<&str>,
     ) -> Result<SnapshotStanding, TrunkError> {
         let snapshot = match self.anchor(oid, provenance)? {
             Anchor::Snapshot(commit) => commit,
@@ -58,8 +60,9 @@ impl<'a> Checkout<'a> {
         };
 
         let tree = snapshot.tree()?;
-        if index_holds(&self.repo, &self.repo.index()?, &tree)?
-            || index_holds(&self.repo, self.working_files()?, &tree)?
+        let may_be_staged = SnapshotKind::of(&snapshot) != Some(SnapshotKind::Workdir);
+        if index_holds(&self.repo, self.working_files()?, &tree, file_path)?
+            || (may_be_staged && index_holds(&self.repo, &self.repo.index()?, &tree, file_path)?)
         {
             return Ok(SnapshotStanding::Current);
         }

@@ -311,7 +311,7 @@ mod when_an_untracked_repository_is_nested_in_the_working_tree {
         let files = working_files::in_memory(dir.path()).unwrap();
 
         let tree = repo.find_commit(oid).unwrap().tree().unwrap();
-        assert!(index_holds(&repo, &files, &tree).unwrap());
+        assert!(index_holds(&repo, &files, &tree, None).unwrap());
     }
 
     #[test]

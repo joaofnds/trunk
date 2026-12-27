@@ -11,6 +11,7 @@ use rusqlite::Connection;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
+use crate::follow;
 use crate::reviewdb::{Store, minted, pins, snapshots, threads};
 use crate::snapshot::{self, SnapshotKind};
 
@@ -56,8 +57,28 @@ pub fn ensure(
             Option::is_some,
         )?;
         if let Some(oid) = pinned {
+            bring_threads_or_report(store, &repo, repo_path, kind, oid);
+
             return Ok(oid);
         }
+    }
+}
+
+/// A comment left behind is still in its review and the next comment tries it again, so a
+/// failure never refuses the comment the snapshot is for.
+fn bring_threads_or_report(
+    store: &Store,
+    repo: &git2::Repository,
+    repo_path: &Path,
+    kind: SnapshotKind,
+    latest: CommitId,
+) {
+    if let Err(error) = follow::bring_threads(store, repo, repo_path, kind, latest) {
+        eprintln!(
+            "comments on older snapshots of {} stayed on them: {}",
+            repo_path.display(),
+            error.message
+        );
     }
 }
 

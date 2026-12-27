@@ -1,7 +1,9 @@
 use crate::anchor::Side;
+use crate::comment_lines::CommentLines;
 use crate::reviewdb::follows::{Landed, Lines};
 use crate::target::Scope;
 use git2::{Commit, Repository, Tree};
+use std::ops::Range;
 use std::path::Path;
 use trunk_git::changed_run::ChangedRun;
 use trunk_git::error::TrunkError;
@@ -46,13 +48,44 @@ pub(super) fn carry(
         });
     };
 
-    let runs = changed_runs(repo, before.as_ref(), after.as_ref(), &lines.file_path)?;
+    let runs = match changes(repo, before.as_ref(), after.as_ref(), &lines.file_path)? {
+        Changes::Lines(runs) => runs,
+        Changes::Binary => {
+            return Ok(Landed {
+                span: lines.span,
+                changed: true,
+            });
+        }
+    };
     let landed = map_range(&runs, range, line_count(after_blob.content()))?;
 
     Ok(Landed {
         span: landed.into(),
-        changed: runs.iter().any(|run| overlaps(run, range)),
+        changed: runs.iter().any(|run| overlaps(&run.old_lines, range)),
     })
+}
+
+/// Whether `span`, on the side of the file `lines` are on, holds a line the commit changed.
+pub(super) fn are_changed_by(
+    repo: &Repository,
+    commit: &Commit<'_>,
+    lines: &Lines,
+    span: CommentLines,
+) -> Result<bool, TrunkError> {
+    let base = first_parent_tree(commit)?;
+    let changes = changes(repo, base.as_ref(), Some(&commit.tree()?), &lines.file_path)?;
+    let (Some(range), Changes::Lines(runs)) = (span.run(), changes) else {
+        return Ok(true);
+    };
+
+    Ok(runs.iter().any(|run| {
+        let on_their_side = match lines.side {
+            Side::New => &run.new_lines,
+            Side::Old => &run.old_lines,
+        };
+
+        overlaps(on_their_side, range)
+    }))
 }
 
 fn side_tree<'r>(commit: &Commit<'r>, side: &Side) -> Result<Option<Tree<'r>>, TrunkError> {
@@ -88,12 +121,19 @@ fn blob_at<'r>(
     }
 }
 
-fn changed_runs(
+/// How a file differs between two trees. Git gives no lines for a file it reads as binary,
+/// which says nothing about whether any line kept its place.
+enum Changes {
+    Lines(Vec<ChangedRun>),
+    Binary,
+}
+
+fn changes(
     repo: &Repository,
     before: Option<&Tree<'_>>,
     after: Option<&Tree<'_>>,
     file_path: &str,
-) -> Result<Vec<ChangedRun>, TrunkError> {
+) -> Result<Changes, TrunkError> {
     let mut options = git2::DiffOptions::new();
     options
         .pathspec(file_path)
@@ -103,18 +143,24 @@ fn changed_runs(
     let mut runs = Vec::new();
 
     for index in 0..diff.deltas().len() {
-        if let Some(patch) = git2::Patch::from_diff(&diff, index)? {
-            runs.extend(ChangedRun::all_in(&patch)?);
+        let Some(patch) = git2::Patch::from_diff(&diff, index)? else {
+            continue;
+        };
+
+        if patch.delta().flags().is_binary() {
+            return Ok(Changes::Binary);
         }
+
+        runs.extend(ChangedRun::all_in(&patch)?);
     }
 
-    Ok(runs)
+    Ok(Changes::Lines(runs))
 }
 
 /// An insertion between two of the range's lines touches it, and one at either boundary
 /// does not.
-const fn overlaps(run: &ChangedRun, range: LineSpan) -> bool {
-    run.old_lines.start <= range.last() && run.old_lines.end > range.first()
+const fn overlaps(changed: &Range<u32>, range: LineSpan) -> bool {
+    changed.start <= range.last() && changed.end > range.first()
 }
 
 fn map_range(runs: &[ChangedRun], range: LineSpan, length: u32) -> Result<LineSpan, TrunkError> {

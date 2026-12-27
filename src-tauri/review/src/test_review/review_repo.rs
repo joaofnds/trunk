@@ -80,6 +80,10 @@ impl ReviewRepo {
     }
 
     pub(crate) fn edit(&self, content: &str) {
-        std::fs::write(self.ctx.repo_path().join("a.txt"), content).unwrap();
+        self.edit_file("a.txt", content);
+    }
+
+    pub(crate) fn edit_file(&self, name: &str, content: &str) {
+        std::fs::write(self.ctx.repo_path().join(name), content).unwrap();
     }
 }
