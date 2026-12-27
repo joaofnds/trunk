@@ -645,3 +645,11 @@ the catalog shows an action on a divider row, padded from its end as on a band
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+PaletteField takes a control at either end, inside the rule that runs under it
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

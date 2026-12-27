@@ -78,53 +78,23 @@ function handleKeydown(e: KeyboardEvent) {
 </script>
 
 <Dialog variant="palette" title="Open a Recent Repository" oncancel={onclose}>
-	<div class="flex items-center gap-1 pl-2">
-		{#if shown.kind !== "all"}
-			<Button
-				icon
-				variant="ghost"
-				aria-label="Back to {backTo.name}"
-				tooltip={backTo.tooltip}
-				onclick={() => picker.back()}
-				><ArrowLeft /></Button
-			>
-		{/if}
-		<div class="min-w-0 flex-1">
-			<PaletteField
-				search={picker.search}
-				list={{
-					id: listId,
-					open: listed,
-					active:
-						listed && highlighted
-							? optionId(listId, picker.items.indexOf(highlighted))
-							: undefined,
-				}}
-				bind:ref={field}
-				onkeydown={handleKeydown}
-				aria-label={picker.labels.search}
-				placeholder={picker.labels.placeholder}
-			/>
-		</div>
-		{#if shown.kind === "folder"}
-			<div class="pr-2">
-				<Button
-					icon
-					variant="ghost"
-					aria-label="Show hidden folders"
-					aria-pressed={showHidden}
-					aria-keyshortcuts={ariaShortcut("Shift+Period")}
-					tooltip="Show hidden folders {shortcutLabel("⇧", ".")}"
-					onclick={toggleHidden}
-					>{#if showHidden}
-						<Eye />
-					{:else}
-						<EyeOff />
-					{/if}</Button
-				>
-			</div>
-		{/if}
-	</div>
+	<PaletteField
+		search={picker.search}
+		list={{
+			id: listId,
+			open: listed,
+			active:
+				listed && highlighted
+					? optionId(listId, picker.items.indexOf(highlighted))
+					: undefined,
+		}}
+		bind:ref={field}
+		onkeydown={handleKeydown}
+		aria-label={picker.labels.search}
+		placeholder={picker.labels.placeholder}
+		leading={shown.kind === "all" ? undefined : back}
+		trailing={shown.kind === "folder" ? hiddenToggle : undefined}
+	/>
 	<ListMessage
 		children={openingName || picker.failure || nothingMatches
 			? standing
@@ -148,6 +118,34 @@ function handleKeydown(e: KeyboardEvent) {
 		{/if}
 	{/if}
 </Dialog>
+
+{#snippet back()}
+	<Button
+		icon
+		variant="ghost"
+		aria-label="Back to {backTo.name}"
+		tooltip={backTo.tooltip}
+		onclick={() => picker.back()}
+		><ArrowLeft /></Button
+	>
+{/snippet}
+
+{#snippet hiddenToggle()}
+	<Button
+		icon
+		variant="ghost"
+		aria-label="Show hidden folders"
+		aria-pressed={showHidden}
+		aria-keyshortcuts={ariaShortcut("Shift+Period")}
+		tooltip="Show hidden folders {shortcutLabel("⇧", ".")}"
+		onclick={toggleHidden}
+		>{#if showHidden}
+			<Eye />
+		{:else}
+			<EyeOff />
+		{/if}</Button
+	>
+{/snippet}
 
 {#snippet standing()}
 	{#if openingName}

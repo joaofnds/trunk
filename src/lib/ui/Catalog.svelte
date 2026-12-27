@@ -794,6 +794,28 @@ const SECTIONS = [
 				</div>
 			</div>
 			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted"
+					>PaletteField between two controls</span
+				>
+				<div class="bg-surface-raised" inert>
+					<PaletteField
+						aria-label="Palette field between two controls"
+						search={paletteSearch}
+						list={{ id: "catalog-palette", open: false, active: undefined }}
+						onkeydown={() => {}}
+					>
+						{#snippet leading()}
+							<Button icon variant="ghost" aria-label="Back"><X /></Button>
+						{/snippet}
+						{#snippet trailing()}
+							<Button icon variant="ghost" aria-label="Show hidden"
+								><Eye /></Button
+							>
+						{/snippet}
+					</PaletteField>
+				</div>
+			</div>
+			<div class="flex flex-col gap-1">
 				<span data-catalog-text class="text-small text-text-muted">bare</span>
 				<div
 					class="flex items-center h-control px-3 bg-surface-chip border border-border-strong rounded"

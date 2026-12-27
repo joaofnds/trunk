@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import type { ComponentProps } from "svelte";
+import { type ComponentProps, createRawSnippet } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ListSearch } from "../list-search.svelte.js";
 import PaletteField from "./PaletteField.svelte";
@@ -51,6 +51,27 @@ describe(PaletteField, () => {
 		expect(field).toHaveAttribute("aria-expanded", "false");
 		expect(field).not.toHaveAttribute("aria-controls");
 		expect(field).not.toHaveAttribute("aria-activedescendant");
+	});
+
+	it("lays the controls it is given before and after the text", () => {
+		const { container } = render(PaletteField, {
+			props: {
+				...props,
+				leading: createRawSnippet(() => ({
+					render: () => "<button>Back</button>",
+				})),
+				trailing: createRawSnippet(() => ({
+					render: () => "<button>Show hidden folders</button>",
+				})),
+			},
+		});
+
+		const controls = container.querySelectorAll("button, input");
+		expect(Array.from(controls)).toEqual([
+			screen.getByRole("button", { name: "Back" }),
+			screen.getByRole("combobox"),
+			screen.getByRole("button", { name: "Show hidden folders" }),
+		]);
 	});
 
 	it("sits on the raised surface and draws no ring", () => {
