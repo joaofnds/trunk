@@ -56,8 +56,8 @@ export function focusFilter() {
 	{#if !filtering}
 		<span
 			class={[
-				"flex-1 flex items-center min-w-0",
-				compact ? "gap-1" : "gap-2 justify-center",
+				"flex-1 flex items-center gap-2 min-w-0",
+				!compact && "justify-center",
 			]}
 		>
 			{#if known}

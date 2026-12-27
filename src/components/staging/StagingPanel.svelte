@@ -70,6 +70,9 @@ const {
 }: Props = $props();
 
 const NARROW = 280;
+/** Below this the header has no room for the whole count, "no branch" and a
+ *  tree's controls at once. */
+const NARROW_HEADER = 320;
 
 const repo = untrack(() => repoPath);
 const tree = untrack(() => workingTree);
@@ -216,7 +219,7 @@ function setFoldersExpanded(expanded: boolean) {
 			known={tree.known}
 			branch={currentBranch}
 			branchless={detached && tree.known && operation === null}
-			{compact}
+			compact={width > 0 && width < NARROW_HEADER}
 			treeMode={treeViewEnabled}
 			{expansion}
 			onsetexpanded={setFoldersExpanded}

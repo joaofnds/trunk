@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { commentPills } from "../../__tests__/helpers/comment-pills.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
+import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { StagingHost } from "../../__tests__/helpers/staging/staging-host.js";
 import {
@@ -31,13 +32,19 @@ describe(StagingPanel, () => {
 		]);
 	});
 
-	it("counts the changed files in a header of the shared height", async () => {
-		await host.open();
+	it.each([
+		[320, "2 files changed"],
+		[319, "2 changed"],
+	])(
+		"counts the changed files in a header %i pixels wide",
+		async (width, count) => {
+			stubLayout({ width, height: 700 });
 
-		expect(
-			screen.getByText("2 files changed").closest("div.h-bar"),
-		).toBeVisible();
-	});
+			await host.open();
+
+			expect(screen.getByText(count).closest("div.h-bar")).toBeVisible();
+		},
+	);
 
 	it("says a clean working tree has no changes, in place of counting none", async () => {
 		host.holds({});
