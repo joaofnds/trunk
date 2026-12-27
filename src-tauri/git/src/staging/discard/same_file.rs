@@ -69,3 +69,6 @@ pub(super) fn hash_file(file: impl Read, len: u64) -> io::Result<[u8; 32]> {
 fn file_changed() -> io::Error {
     io::Error::other("File changed during discard")
 }
+
+#[cfg(test)]
+mod tests;

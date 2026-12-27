@@ -1,10 +1,11 @@
 mod swapped_places;
 
 use std::fs;
+use std::path::PathBuf;
 
 use git2::Repository;
 
-use super::super::discard_all;
+use super::super::{DiscardBatch, delete_untracked, discard_all};
 use super::fixtures::{committed, discard_the_whole_list, edited};
 use crate::error::Code;
 use crate::test_repo::histories::{with_a_file_marked_intent_to_add, with_a_moved_submodule};
@@ -94,6 +95,20 @@ fn counts_a_change_that_is_already_gone_as_discarded() {
     let discarded = code(discard_all(&repository.repo(), &["a", "gone"]));
 
     assert_eq!(discarded, Ok(()));
+}
+
+#[test]
+fn counts_a_new_file_deleted_since_the_list_was_read_as_discarded() {
+    let repository = committed("kept", "base");
+    repository.write("new", "new");
+    let new = [PathBuf::from("new")];
+    let repo = repository.repo();
+    let mut batch = DiscardBatch::inspect(&repo, [new[0].as_path()]).unwrap();
+    fs::remove_file(repository.repo_path().join("new")).unwrap();
+
+    let deleted = code(delete_untracked(&mut batch, &new));
+
+    assert_eq!(deleted, Ok(()));
 }
 
 #[test]
