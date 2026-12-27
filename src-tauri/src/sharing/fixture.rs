@@ -17,7 +17,9 @@ pub(super) use kinds::{blocked_by, mapped_to, stopped, unavailable};
 pub(super) use system::Fake;
 pub(super) use timing::{at_once, hurried, hurried_to_listen, patient};
 
-pub(super) const PROGRAM: &str = "/Applications/Trunk.app/Contents/MacOS/trunk";
+/// It names no file, because turning sharing off removes files, and a mistake there would
+/// remove the Trunk installed on the machine that runs the tests.
+pub(super) const PROGRAM: &str = "/nonexistent/Applications/Trunk.app/Contents/MacOS/trunk";
 pub(super) const HOST_NAME: &str = "ada-studio";
 
 pub(super) fn activity() -> Activity {
