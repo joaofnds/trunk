@@ -8,7 +8,7 @@ use crate::staging::LineSelection;
 use crate::staging::selected_lines::SelectedLines;
 use crate::test_repo::{commit_files, fixture};
 use batches::{restore_from_index, select};
-use restored_modes::assert_restored_mode;
+use restored_modes::Tool;
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
@@ -165,12 +165,52 @@ fn a_missing_file_stays_out_of_a_replacement_working_tree() {
 
 #[test]
 fn restoring_a_private_file_drops_execute_access_when_the_index_tracks_it() {
-    assert_restored_mode(true, 0o600);
+    let tool = Tool {
+        committed: 0o644,
+        edited: 0o700,
+        tracks_modes: true,
+    };
+
+    assert_eq!(tool.mode_once_restored(), 0o600);
 }
 
 #[test]
 fn restoring_a_private_file_keeps_execute_access_when_git_ignores_it() {
-    assert_restored_mode(false, 0o700);
+    let tool = Tool {
+        committed: 0o644,
+        edited: 0o700,
+        tracks_modes: false,
+    };
+
+    assert_eq!(tool.mode_once_restored(), 0o700);
+}
+
+#[test]
+fn restoring_an_executable_file_lets_only_those_who_can_read_it_run_it() {
+    let tool = Tool {
+        committed: 0o755,
+        edited: 0o650,
+        tracks_modes: true,
+    };
+
+    assert_eq!(tool.mode_once_restored(), 0o750);
+}
+
+#[test]
+fn a_file_refused_when_it_was_selected_stays_refused() {
+    let (dir, repo) = fixture();
+    commit_files(&repo, &[("notes", Some("staged"))]);
+    let notes = dir.path().join("notes");
+    fs::write(&notes, "draft").unwrap();
+    let link = dir.path().join("link");
+    fs::hard_link(&notes, &link).unwrap();
+    let mut batch = select(&repo, &["notes"]);
+    fs::remove_file(link).unwrap();
+
+    let result = batch.restore_from_index(&["notes"]);
+
+    assert_eq!(result.unwrap_err().code, Code::IoError);
+    assert_eq!(fs::read(notes).unwrap(), b"draft");
 }
 
 #[test]

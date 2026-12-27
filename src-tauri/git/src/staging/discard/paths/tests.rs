@@ -52,6 +52,20 @@ fn discarding_a_deletion_brings_the_file_back() {
 }
 
 #[test]
+fn discarding_a_deletion_brings_the_file_back_into_a_folder_that_still_stands() {
+    let repository = TestRepository::builder()
+        .with_file("folder/a", "committed")
+        .with_file("folder/b", "beside it")
+        .with_commit("base")
+        .build();
+    fs::remove_file(repository.repo_path().join("folder/a")).unwrap();
+
+    discard_paths(&repository.repo(), &["folder/a"]).unwrap();
+
+    repository.assert_file_content("folder/a", "committed");
+}
+
+#[test]
 fn discarding_an_untracked_file_deletes_it() {
     let repository = committed("kept", "base");
     repository.write("new", "new");
