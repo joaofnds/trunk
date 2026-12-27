@@ -6,6 +6,7 @@ import { filesIn } from "../../lib/files/build-tree.js";
 import { displayPath } from "../../lib/files/file-status.js";
 import type { TallyMap } from "../../lib/review/comment-tallies.js";
 import { tallyInSubtree } from "../../lib/review/comment-tallies.js";
+import { tallyTotal } from "../../lib/review/review-filter.js";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import CommentBadge from "../CommentBadge.svelte";
@@ -42,6 +43,10 @@ const {
 const files = $derived(filesIn(node.children));
 
 const commentTally = $derived(tallyInSubtree(node.children, commentTallies));
+const hiddenChanges = $derived(hiddenIn(files));
+const marked = $derived(
+	!expanded && (hiddenChanges > 0 || tallyTotal(commentTally) > 0),
+);
 
 // WebKit leaves a clicked button unfocused, and the focus is what sends Enter
 // and Space to this directory instead of to the list's cursor.
@@ -76,6 +81,7 @@ function openMenu(e: MouseEvent) {
 	oncontextmenu={openMenu}
 	actions={staging && !isLoading ? action : undefined}
 	reveal="pointer"
+	keepsActionRoom={marked}
 >
 	<span class="inline-flex items-center text-text-muted w-3 min-w-3">
 		<FoldChevron open={expanded} />
@@ -102,7 +108,7 @@ function openMenu(e: MouseEvent) {
 	>
 	<span class="flex-1"></span>
 	{#if !expanded}
-		<HiddenWhitespaceMark changes={hiddenIn(files)} />
+		<HiddenWhitespaceMark changes={hiddenChanges} />
 		<CommentBadge tally={commentTally} />
 	{/if}
 </Row>

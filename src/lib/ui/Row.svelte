@@ -35,6 +35,9 @@ interface Props
 	detail?: Snippet;
 	actionsLine?: RowActionsLine;
 	reveal?: RowReveal;
+	/** Holds the width of actions that are not shown, so nothing in the label
+	 *  moves as they appear. */
+	keepsActionRoom?: boolean;
 	hover?: boolean;
 	tooltip?: string;
 }
@@ -50,6 +53,7 @@ const {
 	detail,
 	actionsLine = "label",
 	reveal = "hover",
+	keepsActionRoom = false,
 	hover = true,
 	tooltip,
 	type = "button",
@@ -192,7 +196,7 @@ const GAPS: Record<RowVariant, string> = {
 	divider: "gap-1",
 	fill: "",
 	item: "ml-2",
-	parent: "ml-1",
+	parent: "ml-2",
 };
 
 const REVEALS: Record<RowReveal, string> = {
@@ -201,6 +205,17 @@ const REVEALS: Record<RowReveal, string> = {
 	fade: "flex opacity-0 transition-opacity motion-reduce:transition-none group-hover:opacity-100 group-focus-within:opacity-100",
 	always: "flex",
 };
+
+const REVEALS_IN_PLACE: Record<RowReveal, string> = {
+	hover: "flex invisible group-hover:visible group-focus-within:visible",
+	pointer: "flex invisible group-hover:visible",
+	fade: REVEALS.fade,
+	always: REVEALS.always,
+};
+
+const revealed = $derived(
+	keepsActionRoom ? REVEALS_IN_PLACE[reveal] : REVEALS[reveal],
+);
 </script>
 
 {#snippet label()}
@@ -280,9 +295,7 @@ const REVEALS: Record<RowReveal, string> = {
 		]}
 	>
 		{#if actions}
-			<div class={[TARGETS, GAPS[variant], REVEALS[reveal]]}
-				>{@render actions()}</div
-			>
+			<div class={[TARGETS, GAPS[variant], revealed]}>{@render actions()}</div>
 		{/if}
 	</div>
 </div>

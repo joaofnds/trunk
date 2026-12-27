@@ -156,6 +156,33 @@ describe(Row, () => {
 		expect(actions).not.toHaveClass("group-focus-within:flex");
 	});
 
+	describe("when told to keep its actions' room", () => {
+		it.each([
+			["the pointer or focus", "hover", true],
+			["the pointer alone", "pointer", false],
+		] as const)(
+			"reveals them under %s without moving its label",
+			(_terms, reveal, underFocus) => {
+				render(Row, {
+					props: {
+						reveal,
+						keepsActionRoom: true,
+						"aria-label": "topic",
+						children: name,
+						actions: eye,
+					},
+				});
+
+				const actions = screen.getByLabelText("Hide topic").parentElement;
+				expect(actions).toHaveClass("invisible", "group-hover:visible");
+				expect(actions).not.toHaveClass("hidden");
+				expect(actions?.classList.contains("group-focus-within:visible")).toBe(
+					underFocus,
+				);
+			},
+		);
+	});
+
 	it("holds the right inset in the action column when it has no actions", () => {
 		const { container } = render(Row, {
 			props: { "aria-label": "topic", children: name },

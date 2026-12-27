@@ -2,7 +2,10 @@
 import { treeIndent } from "../../lib/chrome-heights.js";
 import { filePathText } from "../../lib/files/file-path.js";
 import type { FilteredFile } from "../../lib/files/path-filter.js";
-import type { ReviewTally } from "../../lib/review/review-filter.js";
+import {
+	type ReviewTally,
+	tallyTotal,
+} from "../../lib/review/review-filter.js";
 import Row, { type RowRole } from "../../lib/ui/Row.svelte";
 import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
@@ -36,6 +39,12 @@ const {
 	commentTally,
 }: Props = $props();
 
+const hiddenChanges = $derived(file.hidden_whitespace_changes ?? 0);
+const escaped = $derived(Boolean(file.path_bytes ?? file.old_path_bytes));
+const marked = $derived(
+	escaped || hiddenChanges > 0 || tallyTotal(commentTally) > 0,
+);
+
 function openMenu(e: MouseEvent) {
 	e.preventDefault();
 	oncontextmenu(e);
@@ -62,6 +71,7 @@ function openMenu(e: MouseEvent) {
 	onfocus={() => onfocus()}
 	oncontextmenu={openMenu}
 	actions={staging && !isLoading ? action : undefined}
+	keepsActionRoom={marked}
 >
 	<StatusLetter status={file.status} muted={isLoading} />
 
@@ -72,7 +82,7 @@ function openMenu(e: MouseEvent) {
 		tree={role === "treeitem"}
 	/>
 
-	{#if file.path_bytes || file.old_path_bytes}
+	{#if escaped}
 		<span
 			class="shrink-0 text-caption text-text-muted"
 			data-tooltip="This path contains bytes outside UTF-8"
@@ -80,6 +90,6 @@ function openMenu(e: MouseEvent) {
 		>
 	{/if}
 
-	<HiddenWhitespaceMark changes={file.hidden_whitespace_changes ?? 0} />
+	<HiddenWhitespaceMark changes={hiddenChanges} />
 	<CommentBadge tally={commentTally} />
 </Row>
