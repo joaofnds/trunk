@@ -17,7 +17,7 @@ import type { ShownDiff } from "../../lib/diff/shown-diff.svelte.js";
 import type { DiffModes } from "../../lib/diff/view-modes.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import type { FileHistoryToggle } from "../../lib/history/file-history-toggle.js";
-import { DIFF_ROW_FONT, measureRowMetrics } from "../../lib/row-metrics.js";
+import { DIFF_LINE_HEIGHT, measureRowMetrics } from "../../lib/row-metrics.js";
 import Button from "../../lib/ui/Button.svelte";
 import BlameToggle from "./BlameToggle.svelte";
 
@@ -172,11 +172,9 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 			<Ellipsis size={14} aria-hidden="true" />
 		</Button>
 		<span
-			class="absolute invisible pointer-events-none"
+			class="absolute invisible pointer-events-none font-mono text-callout"
 			bind:this={fontProbe}
-			style:font-family={DIFF_ROW_FONT.fontFamily}
-			style:font-size={DIFF_ROW_FONT.fontSize}
-			style:line-height={DIFF_ROW_FONT.lineHeight}
+			style:line-height={DIFF_LINE_HEIGHT}
 		></span>
 	{/if}
 </fieldset>

@@ -44,6 +44,12 @@
 	initial-value: ellipsis;
 }
 
+@property --avatar-text {
+	syntax: "*";
+	inherits: false;
+	initial-value: 0px;
+}
+
 @property --diff-hunk-header-height {
 	syntax: "*";
 	inherits: true;
@@ -60,11 +66,6 @@
 	initial-value: 0px;
 }
 
-@property --diff-code-size {
-	syntax: "*";
-	inherits: true;
-	initial-value: 0px;
-}
 @property --diff-code-leading {
 	syntax: "*";
 	inherits: true;

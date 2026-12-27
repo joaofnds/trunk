@@ -345,7 +345,9 @@ is on beside it, as an error, and refuses the attribute itself. A static value
 goes through a utility or a `<style>` rule, where the plugins read it, and a value
 computed at runtime goes through a `style:` directive, which the rule leaves alone
 and `src/markup-classes.test.ts` keeps honest by failing a directive that sets a
-literal. `tokens-length.grit` is on, so a length a `<style>` rule states as a
+literal. The same test fails a `style:font-size` or a `style:font-weight` with any
+value, since a size or a weight picked in a script reaches no plugin. The graph's ref
+pill is the exception it lists. `tokens-length.grit` is on, so a length a `<style>` rule states as a
 literal fails there, inside a `calc()` or a fallback included, apart from the
 pixel counts the table above names.
 

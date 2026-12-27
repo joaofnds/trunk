@@ -15,7 +15,7 @@ import {
 } from "../../lib/history/line-author.js";
 import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { compactLabel } from "../../lib/relative-time.js";
-import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
+import { DIFF_LINE_HEIGHT } from "../../lib/row-metrics.js";
 import HitArea from "../../lib/ui/HitArea.svelte";
 import Avatar from "../Avatar.svelte";
 
@@ -121,7 +121,7 @@ const named = $derived(
 	class:border-border={names !== "disc"}
 	style:--author={color === undefined ? undefined : `var(--author-${color})`}
 	style:width
-	style:line-height={DIFF_ROW_FONT.lineHeight}
+	style:line-height={DIFF_LINE_HEIGHT}
 >
 	{#if cell.kind === "refused"}
 		{#if named}

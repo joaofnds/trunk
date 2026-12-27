@@ -156,7 +156,7 @@ const match = $derived(
        behind it. */
 	isolation: isolate;
 	font-family: var(--font-mono);
-	font-size: var(--diff-code-size);
+	font-size: var(--text-callout);
 	line-height: var(--diff-code-leading);
 	border-left: 3px solid var(--color-border);
 }

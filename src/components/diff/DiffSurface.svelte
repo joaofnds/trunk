@@ -14,7 +14,7 @@ import type { SourcePane } from "../../lib/diff/diff-pane.js";
 import { FIXED_ROW_HEIGHT_VARS } from "../../lib/diff/diff-row-heights.js";
 import type { DiffRow } from "../../lib/diff/diff-rows.js";
 import { FLASH_DURATION } from "../../lib/diff/row-flash.svelte.js";
-import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
+import { DIFF_LINE_HEIGHT } from "../../lib/row-metrics.js";
 import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";
 import RowCredit from "./RowCredit.svelte";
@@ -122,8 +122,7 @@ function pointAtRow(index: number, half: string) {
 	style:--diff-composer-row-height={FIXED_ROW_HEIGHT_VARS[
 		"--diff-composer-row-height"
 	]}
-	style:--diff-code-size={DIFF_ROW_FONT.fontSize}
-	style:--diff-code-leading={DIFF_ROW_FONT.lineHeight}
+	style:--diff-code-leading={DIFF_LINE_HEIGHT}
 	style:--diff-number-width={view.gutterW}
 	style:--diff-marker-width={view.markerW}
 	style:--code-tab-stop={view.codeTabStop}
@@ -158,11 +157,9 @@ function pointAtRow(index: number, half: string) {
 	{/if}
 
 	<div
-		class="metrics-probe"
+		class="metrics-probe font-mono text-callout"
 		bind:this={view.pane.probe}
-		style:font-family={DIFF_ROW_FONT.fontFamily}
-		style:font-size={DIFF_ROW_FONT.fontSize}
-		style:line-height={DIFF_ROW_FONT.lineHeight}
+		style:line-height={DIFF_LINE_HEIGHT}
 	></div>
 </div>
 

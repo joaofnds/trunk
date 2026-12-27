@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { LineAuthor } from "../../lib/history/line-author.js";
 import type { LineCredit } from "../../lib/history/line-credit.svelte.js";
-import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
+import { DIFF_LINE_HEIGHT } from "../../lib/row-metrics.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import CreditLink from "./CreditLink.svelte";
 
@@ -97,7 +97,7 @@ $effect(() => {
 <div
 	class="sticky ml-auto size-0 self-start"
 	style:right={end}
-	style:line-height={DIFF_ROW_FONT.lineHeight}
+	style:line-height={DIFF_LINE_HEIGHT}
 	bind:this={track}
 >
 	<div

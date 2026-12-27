@@ -8,15 +8,11 @@ export interface RowMetrics {
 
 const PROBE_RUN = 100;
 
-/** Every probe that measures a row has to carry these values too, or it
- *  measures a different font. Line height is in px because
- *  `getComputedStyle` resolves a multiple in a browser and returns it raw
- *  elsewhere, which silently turns 1.5 into 1.5px. */
-export const DIFF_ROW_FONT = {
-	fontFamily: "var(--font-mono)",
-	fontSize: "12px",
-	lineHeight: "18px",
-} as const;
+/** In px because `getComputedStyle` resolves a multiple in a browser and returns
+ *  it raw elsewhere, which silently turns 1.5 into 1.5px. A probe that measures a
+ *  row carries it with the row's own `font-mono text-callout`, or it measures a
+ *  different font. */
+export const DIFF_LINE_HEIGHT = "18px";
 
 /** `monospace` is false when the configured font advances "i" and "W"
  *  differently, where character-count arithmetic stops being exact. */

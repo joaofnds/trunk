@@ -10,6 +10,7 @@ import { caretColors } from "./__tests__/helpers/markup-guards/caret-colors.js";
 import { classOffences } from "./__tests__/helpers/markup-guards/class-offences.js";
 import { disabledFades } from "./__tests__/helpers/markup-guards/disabled-fades.js";
 import { disabledText } from "./__tests__/helpers/markup-guards/disabled-text.js";
+import { handSetType } from "./__tests__/helpers/markup-guards/hand-set-type.js";
 import {
 	bareHtmlTags,
 	markupSinks,
@@ -80,6 +81,20 @@ describe("markup classes", () => {
 		"%s puts a static value in a stylesheet rule, not a style directive (docs/design-system.md, Guards)",
 		(file) => {
 			expect(staticStyleDirectives(sourceOf(file))).toEqual([]);
+		},
+	);
+
+	// The graph's render goldens hold these directives, so they leave with the
+	// goldens' next accepted change.
+	const DRAWN_IN_THE_GOLDENS = [
+		"components/graph/RefPill.svelte",
+		"components/graph/RefPillFullName.svelte",
+	];
+
+	it.each(components.filter((file) => !DRAWN_IN_THE_GOLDENS.includes(file)))(
+		"%s takes a text size and weight from a utility or a token, never from a style directive (docs/design-system.md, Guards)",
+		(file) => {
+			expect(handSetType(sourceOf(file))).toEqual([]);
 		},
 	);
 

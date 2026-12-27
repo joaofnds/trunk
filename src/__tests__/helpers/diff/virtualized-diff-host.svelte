@@ -13,7 +13,7 @@ import {
 import { VirtualizedDiff } from "../../../lib/diff/virtualized-diff.svelte.js";
 import { TAB_SIZE } from "../../../lib/display-columns.js";
 import { ALL_THREADS } from "../../../lib/review/review-filter.js";
-import { DIFF_ROW_FONT } from "../../../lib/row-metrics.js";
+import { DIFF_LINE_HEIGHT } from "../../../lib/row-metrics.js";
 
 interface Props {
 	layout: "inline" | "split";
@@ -72,10 +72,5 @@ untrack(() => onready(vd));
 </script>
 
 <div bind:this={vd.pane.element}>
-	<div
-		bind:this={vd.pane.probe}
-		style:font-family={DIFF_ROW_FONT.fontFamily}
-		style:font-size={DIFF_ROW_FONT.fontSize}
-		style:line-height={DIFF_ROW_FONT.lineHeight}
-	></div>
+	<div bind:this={vd.pane.probe} style:line-height={DIFF_LINE_HEIGHT}></div>
 </div>
