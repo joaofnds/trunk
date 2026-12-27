@@ -4,15 +4,12 @@ import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import MessageSquare from "@lucide/svelte/icons/message-square";
 </script>
 
-<ul
-	aria-label="Ways to comment"
-	class="review-ways flex flex-col mt-2 rounded ring-1 ring-inset ring-border bg-surface-raised"
->
-	<li class="flex items-center gap-2 h-row px-3 text-callout text-text">
+<ul aria-label="Ways to comment" class="flex flex-col gap-2 mt-2">
+	<li class="flex items-center gap-2 text-body text-text">
 		<MessageSquare size={14} class="text-text-subtle" aria-hidden="true" />
 		Comment on selected diff lines
 	</li>
-	<li class="flex items-center gap-2 h-row px-3 text-callout text-text">
+	<li class="flex items-center gap-2 text-body text-text">
 		<GitCommitHorizontal
 			size={14}
 			class="text-text-subtle"
@@ -20,14 +17,8 @@ import MessageSquare from "@lucide/svelte/icons/message-square";
 		/>
 		Note on a whole commit
 	</li>
-	<li class="flex items-center gap-2 h-row px-3 text-callout text-text">
+	<li class="flex items-center gap-2 text-body text-text">
 		<File size={14} class="text-text-subtle" aria-hidden="true" />
 		Comment on any tracked file
 	</li>
 </ul>
-
-<style>
-.review-ways li:not(:last-child) {
-	box-shadow: var(--shadow-hairline);
-}
-</style>

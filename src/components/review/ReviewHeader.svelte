@@ -50,6 +50,7 @@ export function focusFilter() {
 	filter?.focus();
 }
 
+const holdsThreads = $derived(review !== null && review.thread_count > 0);
 const copied = $derived(threads.toCopy.length);
 const copyCount = $derived(
 	plural(copied, threads.searching ? "Shown Thread" : "Thread"),
@@ -74,15 +75,17 @@ const copies = $derived(
 		<File />
 		<span>Comment on a File…</span>
 	</Button>
-	<Button
-		size="base"
-		onclick={oncopy}
-		tooltip={copies}
-		disabledReason={copied === 0 ? "No threads shown to copy" : undefined}
-	>
-		<Copy />
-		<span>Copy {copyCount}</span>
-	</Button>
+	{#if holdsThreads}
+		<Button
+			size="base"
+			onclick={oncopy}
+			tooltip={copies}
+			disabledReason={copied === 0 ? "No threads shown to copy" : undefined}
+		>
+			<Copy />
+			<span>Copy {copyCount}</span>
+		</Button>
+	{/if}
 	{#if review && !review.archived}
 		<Button
 			size="base"
@@ -114,19 +117,26 @@ const copies = $derived(
 			>Make Active</Button
 		>
 	{/if}
-	{@render dot()}
-	<span
-		>{review.visible_to_agent
-			? "Visible to the agent"
-			: "Not visible to the agent"}</span
-	>
+	{#if holdsThreads}
+		{@render dot()}
+		<span
+			>{review.visible_to_agent
+				? "Visible to the agent"
+				: "Not visible to the agent"}</span
+		>
+	{/if}
 	{#if unreadCount > 0}
 		{@render dot()}
 		<UnreadMark>{plural(unreadCount, "unread thread")}</UnreadMark>
 	{/if}
 {/snippet}
 
-<header class="flex flex-col gap-2 py-3 px-4 shadow-hairline shrink-0">
+<header
+	class={[
+		"flex flex-col gap-2 px-4 shadow-hairline shrink-0",
+		review ? "py-3" : "h-bar justify-center",
+	]}
+>
 	<div class="flex flex-wrap items-center gap-2 min-w-0">
 		<div class="title flex items-center gap-2 min-w-0">
 			{#if review}
@@ -134,7 +144,9 @@ const copies = $derived(
 				<Badge tooltip="Copy review ID" onclick={() => copyText(review.id)}
 					>{review.id}</Badge
 				>
-				<StatePill review={review.state} />
+				{#if holdsThreads}
+					<StatePill review={review.state} />
+				{/if}
 			{/if}
 		</div>
 		<div class="flex flex-wrap items-center gap-2 ml-auto">

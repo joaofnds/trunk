@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { queryButton } from "../../__tests__/helpers/button-named.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import {
 	headline,
@@ -62,6 +63,10 @@ describe(ReviewPanel, () => {
 			).toBeNull();
 		});
 
+		it("offers no threads to copy", () => {
+			expect(queryButton(/^Copy/)).toBeNull();
+		});
+
 		it("starts one", async () => {
 			await fireEvent.click(newReviewButton());
 
@@ -100,10 +105,16 @@ describe(ReviewPanel, () => {
 			).toBeInTheDocument();
 		});
 
-		it("counts no threads", () => {
+		it("says nothing of a state or of the agent, which has nothing to read", () => {
+			expect(screen.queryByTestId("state-pill")).toBeNull();
+			expect(screen.queryByText("Not visible to the agent")).toBeNull();
+		});
+
+		it("counts no threads, and offers none to copy", () => {
 			expect(
 				screen.queryByRole("list", { name: "Show threads by state" }),
 			).toBeNull();
+			expect(queryButton(/^Copy/)).toBeNull();
 		});
 	});
 
@@ -143,7 +154,7 @@ describe(ReviewPanel, () => {
 	describe("a picked review whose threads are not here yet", () => {
 		beforeEach(async () => {
 			host.holds({
-				reviews: [aReview(), OTHER],
+				reviews: [aReview(), { ...OTHER, thread_count: 1 }],
 				threads: [commitThread("old", "Old review note")],
 				otherReviews: {
 					[OTHER.id]: {

@@ -31,7 +31,11 @@ describe(ReviewList, () => {
 			expect(list.row(OPEN)).toHaveTextContent("Auth review");
 			expect(list.row(OPEN)).toHaveTextContent(OPEN.id);
 			expect(list.row(OPEN)).toHaveTextContent("Open");
-			expect(list.row(ACTIVE)).toHaveTextContent("Settled");
+			expect(list.row(ACTIVE)).toHaveTextContent(ACTIVE.id);
+		});
+
+		it("name no state for the one without a thread", () => {
+			expect(list.row(ACTIVE)).not.toHaveTextContent("Settled");
 		});
 
 		it("are counted at the head of the list", () => {

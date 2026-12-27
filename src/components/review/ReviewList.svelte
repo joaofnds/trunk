@@ -128,7 +128,9 @@ function deletePrompt(review: Review): string {
 						class="flex flex-1 flex-wrap items-center gap-x-2 gap-y-1 min-w-0 font-mono text-caption text-text-subtle"
 					>
 						<span>{review.id}</span>
-						<StatePill review={review.state} />
+						{#if review.thread_count > 0}
+							<StatePill review={review.state} />
+						{/if}
 						<span
 							class="ml-auto"
 							data-tooltip="{review.unresolved_count} unresolved of {review.thread_count}"

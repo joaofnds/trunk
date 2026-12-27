@@ -22,6 +22,7 @@ const OTHER = aReview({
 	id: aReviewId("OTHERRV1"),
 	title: "Other review",
 	visible_to_agent: true,
+	thread_count: THREADS.length,
 });
 
 let host: ReviewPanelHost;
@@ -35,7 +36,13 @@ describe(ReviewPanel, () => {
 		it("names it by title, id and state", async () => {
 			host.holds({
 				threads: THREADS,
-				reviews: [aReview({ title: "Watcher review", state: "open" })],
+				reviews: [
+					aReview({
+						title: "Watcher review",
+						state: "open",
+						thread_count: THREADS.length,
+					}),
+				],
 			});
 
 			await host.open();
