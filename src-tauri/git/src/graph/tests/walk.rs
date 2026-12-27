@@ -56,6 +56,8 @@ fn the_walk_starts_from_the_same_tips_as_libgit2s_globs_and_pushes() {
         .unwrap();
         repo.reference_symbolic("refs/heads/to-nowhere", "refs/heads/gone", true, "fixture")
             .unwrap();
+        repo.set_head_detached(off_ref("on no branch", 5_000_000))
+            .unwrap();
         let ported = ported_order(&repo, &stashes);
 
         assert_eq!(
@@ -75,7 +77,7 @@ fn a_branch_naming_a_missing_object_fails_the_walk_as_it_fails_libgit2s() {
     )
     .unwrap();
 
-    let ported = walk_tips(&repo, &[]).map_err(|error| error.code);
+    let ported = walk_tips(&repo, None, &[]).map_err(|error| error.code);
 
     let mut revwalk = repo.revwalk().unwrap();
     let libgit2 = revwalk

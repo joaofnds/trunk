@@ -136,8 +136,9 @@ still match. The ordering, placement and hydration stages remain the ones below.
    and every one of its parents read back from the object store (`Stashes` in `graph/stashes.rs`); an
    unreadable one is skipped, so a corrupt object costs that stash its row instead of
    failing the walk for the whole repo.
-2. A walk from every ref under `refs/heads`, `refs/remotes` and `refs/tags` **plus every
-   walkable stash OID** (`walk_tips` in `graph.rs`), ordered by `walk_order` in `graph/walk_order.rs`, which gives
+2. A walk from every ref under `refs/heads`, `refs/remotes` and `refs/tags`, from HEAD, so a
+   commit made on no branch has a row, **plus from every walkable stash OID** (`walk_tips` in
+   `graph.rs`), ordered by `walk_order` in `graph/walk_order.rs`, which gives
    exactly the order libgit2 1.9's `TOPOLOGICAL | TIME` revwalk gives, same-second ties
    included. A commit goes out once all its children have, and the newest such commit goes
    first. So a stash sorts above its parent whatever its committer time says, and a stash
@@ -161,7 +162,8 @@ still match. The ordering, placement and hydration stages remain the ones below.
    commits, against 8 ms with the memo, of which opening the second handle is 0.1 ms
    (release build, 2026-11-18). The differential tests in `graph/tests/walk.rs` hold the
    port to libgit2's walk over generated histories with merges, same-second and backdated
-   commits, tags on trees and blobs, symbolic refs, stashes and a shallow boundary.
+   commits, tags on trees and blobs, symbolic refs, a detached HEAD, stashes and a shallow
+   boundary.
 3. Pushing a stash makes its parents 1.. reachable — the index tree, and the untracked
    tree under `INCLUDE_UNTRACKED`. They are dropped from the collected list, or they would
    appear as rows of their own.
@@ -357,7 +359,7 @@ one, into the overlay coordinate system.
 - Finds the anchor row by scanning downward for the first `in_head_chain` commit —
   the topmost displayed commit of HEAD's first-parent chain. Unlike `is_head`
   (only set when HEAD resolves to a local branch), this exists during detached
-  HEAD too (e.g. mid-rebase, where it anchors on the `onto` target).
+  HEAD too (e.g. mid-rebase, where it anchors on the last commit replayed).
 - If no head-chain row is loaded (unborn HEAD, or pagination hasn't reached the
   chain yet), no WIP connection is emitted — no anchor, no line.
 - Emits dashed straight edges from WIP down to the anchor, **split around inline

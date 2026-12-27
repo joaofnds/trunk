@@ -23,17 +23,13 @@ fn detached_head_marks_first_parent_chain() {
         commits.iter().all(|c| !c.is_head),
         "detached HEAD: no row should be is_head"
     );
-    assert!(
-        !commits.iter().any(|c| c.summary == "a1"),
-        "detached-only commit a1 should have no row"
-    );
 
     let head_chain: Vec<&str> = commits
         .iter()
         .filter(|c| c.in_head_chain)
         .map(|c| c.summary.as_str())
         .collect();
-    assert_eq!(head_chain, ["r2", "r1", "base"]);
+    assert_eq!(head_chain, ["a1", "r2", "r1", "base"]);
 }
 
 #[test]

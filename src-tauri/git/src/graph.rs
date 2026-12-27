@@ -75,9 +75,13 @@ fn capture_with_worktree_reader(
     let head = head::reference(repo)?;
     let ref_map = ref_map::build_ref_map(repo, head.as_ref(), &stashes.all)?;
 
+    // An unborn HEAD leaves `head_tip` None, which is what keeps a fresh repository laying
+    // out at all.
+    let head_tip = head.and_then(|head| head.target());
+
     // Stashes ride the same walk as the refs, so the topological order places each one
     // above its parent whatever its committer time says.
-    let tips = walk_tips(&objects, &stashes.walkable)?;
+    let tips = walk_tips(&objects, head_tip, &stashes.walkable)?;
     let (mut oids, walked) = walk_reading(&objects, &tips, recalled.read())?;
     oids.retain(|oid| !stashes.internals.contains(oid));
     let members: Vec<(git2::Oid, Arc<WalkedCommit>)> = oids
@@ -87,9 +91,6 @@ fn capture_with_worktree_reader(
 
     memo.0.keep(repo, recalled, walked);
 
-    // An unborn HEAD leaves `head_tip` None, which is what keeps a fresh repository laying
-    // out at all.
-    let head_tip = head.and_then(|head| head.target());
     let tracked_upstream = tracked_upstream_oid(repo);
     let parents = parent_map(&objects, &members, [head_tip, tracked_upstream]);
 
@@ -126,7 +127,11 @@ fn capture_with_worktree_reader(
 
 /// In the order libgit2's revwalk would be handed them. A symbolic ref that resolves to
 /// nothing, and a ref to a tree or a blob, are skipped, as `push_glob` skips them.
-fn walk_tips(repo: &git2::Repository, stashes: &[git2::Oid]) -> Result<Vec<git2::Oid>, TrunkError> {
+fn walk_tips(
+    repo: &git2::Repository,
+    head: Option<git2::Oid>,
+    stashes: &[git2::Oid],
+) -> Result<Vec<git2::Oid>, TrunkError> {
     let skipped = |error: &git2::Error| {
         matches!(
             error.code(),
@@ -153,6 +158,7 @@ fn walk_tips(repo: &git2::Repository, stashes: &[git2::Oid]) -> Result<Vec<git2:
             }
         }
     }
+    tips.extend(head);
     tips.extend_from_slice(stashes);
 
     Ok(tips)
@@ -188,7 +194,7 @@ fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {
 }
 
 /// The first-parent chains above `head_tip` and `tracked_upstream` are followed past the
-/// walk's own edge, since a detached HEAD no ref reaches lives entirely there.
+/// rows, since a detached HEAD can stand on a stash's index commit, which is no row.
 fn parent_map(
     repo: &git2::Repository,
     walked: &[(git2::Oid, Arc<WalkedCommit>)],
