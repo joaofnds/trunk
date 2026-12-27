@@ -42,7 +42,7 @@ describe(CommentComposer, () => {
 		it("are named as a range", async () => {
 			await ShownComposer.show({ captured: linesTaken(11, 12) });
 
-			expect(screen.getByText("Comments on lines 11-12")).toBeVisible();
+			expect(screen.getByText("Comment on lines 11–12")).toBeVisible();
 		});
 
 		it("are named in the singular when there is one", async () => {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { shownAtOnce } from "../../__tests__/helpers/review/shown-at-once.js";
 import {
 	inAList,
 	lineComment,
@@ -138,7 +139,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("keeps the text when the card comes back", async () => {
-			const editor = new ThreadEditorSession();
+			const editor = new ThreadEditorSession(shownAtOnce);
 			const first = showThread(answeredByYou, { editor });
 			await press("Edit reply");
 			await writeIn("Edit reply", "unfinished edit");

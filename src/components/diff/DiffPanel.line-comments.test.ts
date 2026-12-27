@@ -188,7 +188,7 @@ describe(DiffPanel, () => {
 			await fireEvent.mouseDown(gutterOf("const y = 3;"), { shiftKey: true });
 			await fireEvent.mouseUp(window);
 
-			expect(await screen.findByText("Comments on lines 2-3")).toBeTruthy();
+			expect(await screen.findByText("Comment on lines 2–3")).toBeTruthy();
 			expect(screen.getByRole("textbox")).toHaveValue("keep me");
 			expect(host.dialog.questions).toEqual([]);
 		});
@@ -231,7 +231,7 @@ describe(DiffPanel, () => {
 				shiftKey: true,
 			});
 
-			expect(await screen.findByText("Comments on lines 2-3")).toBeTruthy();
+			expect(await screen.findByText("Comment on lines 2–3")).toBeTruthy();
 			expect(screen.getByRole("textbox")).toHaveValue("keep me");
 		});
 
@@ -268,7 +268,7 @@ describe(DiffPanel, () => {
 
 			await fireEvent.click(selectionComment());
 
-			expect(await screen.findByText("Comments on lines 2-3")).toBeTruthy();
+			expect(await screen.findByText("Comment on lines 2–3")).toBeTruthy();
 		});
 
 		it("names only the new-side line when a comment covers a replacement", async () => {
@@ -293,7 +293,7 @@ describe(DiffPanel, () => {
 
 			await fireEvent.keyDown(window, { key: "c" });
 
-			expect(await screen.findByText("Comments on lines 2-3")).toBeTruthy();
+			expect(await screen.findByText("Comment on lines 2–3")).toBeTruthy();
 		});
 
 		it("opens no comment when C is pressed without a selection", async () => {
@@ -316,7 +316,7 @@ describe(DiffPanel, () => {
 			await fireEvent.mouseDown(gutterOf("export { x };"), { shiftKey: true });
 			await fireEvent.mouseUp(window);
 
-			expect(await screen.findByText("Comments on lines 2-4")).toBeTruthy();
+			expect(await screen.findByText("Comment on lines 2–4")).toBeTruthy();
 			expect(screen.getByRole("textbox")).toHaveValue("keep me");
 			expect(host.dialog.questions).toEqual([]);
 		});
@@ -332,7 +332,7 @@ describe(DiffPanel, () => {
 			await fireEvent.mouseDown(gutterOf("const y = 3;"), { shiftKey: true });
 			await fireEvent.mouseUp(window);
 
-			expect(await screen.findByText("Comments on lines 2-3")).toBeTruthy();
+			expect(await screen.findByText("Comment on lines 2–3")).toBeTruthy();
 			expect(screen.getByRole("textbox")).toHaveValue("keep me");
 		});
 
@@ -346,7 +346,7 @@ describe(DiffPanel, () => {
 			await fireEvent.mouseDown(gutterOf("const y = 3;"), { shiftKey: true });
 			await fireEvent.mouseUp(window);
 
-			expect(await screen.findByText("Comments on lines 2-3")).toBeTruthy();
+			expect(await screen.findByText("Comment on lines 2–3")).toBeTruthy();
 		});
 
 		it("creates no review when the composer opens", async () => {

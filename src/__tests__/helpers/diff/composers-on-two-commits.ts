@@ -1,11 +1,12 @@
 import { ReviewEditorStore } from "../../../lib/review/review-editors.svelte.js";
 import { PATH } from "../changed-file.js";
+import { shownAtOnce } from "../review/shown-at-once.js";
 import { nonMergeCommit } from "./diff-panel-files.js";
 
 const OTHER_COMMIT = { ...nonMergeCommit, oid: "other-commit" };
 
 export function composersOnTwoCommits({ draft }: { readonly draft: string }) {
-	const editors = new ReviewEditorStore();
+	const editors = new ReviewEditorStore(shownAtOnce);
 	const composerOn = (commitOid: string) => {
 		const composerTarget = {
 			context: "normal" as const,

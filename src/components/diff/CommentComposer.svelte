@@ -179,7 +179,7 @@ async function cancel() {
 function rangeHeading(start: number, end: number): string {
 	return start === end
 		? `Comment on line ${start}`
-		: `Comments on lines ${start}-${end}`;
+		: `Comment on lines ${start}–${end}`;
 }
 
 registerUpdateBlocker(() =>

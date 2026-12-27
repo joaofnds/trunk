@@ -8,6 +8,7 @@ import {
 	heldReply,
 	sentReply,
 } from "../../__tests__/helpers/review/sent-reply.js";
+import { shownAtOnce } from "../../__tests__/helpers/review/shown-at-once.js";
 import {
 	lineComment,
 	showThread,
@@ -151,7 +152,7 @@ describe(ThreadCard, () => {
 
 	describe("a draft across the card's lives", () => {
 		it("is there when the card comes back", async () => {
-			const editor = new ThreadEditorSession();
+			const editor = new ThreadEditorSession(shownAtOnce);
 			const first = showThread(lineComment.build(), { editor });
 			await writeIn("Reply", "unfinished reply");
 			await press("Edit comment");
@@ -169,7 +170,7 @@ describe(ThreadCard, () => {
 			const { rerender } = showThread(lineComment.build());
 			await writeIn("Reply", "reply for the first card");
 			await press("Reply");
-			await rerender({ editor: new ThreadEditorSession() });
+			await rerender({ editor: new ThreadEditorSession(shownAtOnce) });
 			await writeIn("Reply", "reply for the next card");
 
 			sending.release();
@@ -180,11 +181,11 @@ describe(ThreadCard, () => {
 
 		it("can be written again once the reply it sent landed off screen", async () => {
 			const sending = host.holdNextReply("add_reply");
-			const first = new ThreadEditorSession();
+			const first = new ThreadEditorSession(shownAtOnce);
 			const { rerender } = showThread(lineComment.build(), { editor: first });
 			await writeIn("Reply", "reply for the first card");
 			await press("Reply");
-			await rerender({ editor: new ThreadEditorSession() });
+			await rerender({ editor: new ThreadEditorSession(shownAtOnce) });
 			sending.release();
 			await repliesShown();
 
@@ -199,7 +200,7 @@ describe(ThreadCard, () => {
 		});
 
 		it("sends one reply after another on a card come back", async () => {
-			const editor = new ThreadEditorSession();
+			const editor = new ThreadEditorSession(shownAtOnce);
 			const first = showThread(lineComment.build(), { editor });
 			await fireEvent.focusIn(fieldNamed("Reply"));
 			first.unmount();

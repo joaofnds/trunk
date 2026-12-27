@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { shownAtOnce } from "../../__tests__/helpers/review/shown-at-once.js";
 import {
 	repliesInOrder,
 	shownEntries,
@@ -206,7 +207,7 @@ describe(ThreadReplies, () => {
 		});
 
 		it("is still open when the thread comes back", async () => {
-			const editor = new ThreadEditorSession();
+			const editor = new ThreadEditorSession(shownAtOnce);
 			const first = showReplies({ replies: repliesInOrder(5) }, editor);
 			await press("Show 2 earlier replies");
 			first.unmount();
@@ -243,7 +244,7 @@ describe(ThreadReplies, () => {
 			await press("Edit reply");
 			await writeIn("Edit reply", "edit for the first card");
 			await press("Save");
-			await rerender({ editor: new ThreadEditorSession() });
+			await rerender({ editor: new ThreadEditorSession(shownAtOnce) });
 			await press("Edit reply");
 			await writeIn("Edit reply", "edit for the next card");
 
@@ -285,7 +286,7 @@ describe(ThreadReplies, () => {
 		});
 
 		it("is on screen when the thread comes back, however old the reply", async () => {
-			const editor = new ThreadEditorSession();
+			const editor = new ThreadEditorSession(shownAtOnce);
 			const first = showReplies({ replies: repliesInOrder(5) }, editor);
 			await press("Show 2 earlier replies");
 			const [editOldest] = screen.getAllByRole("button", {

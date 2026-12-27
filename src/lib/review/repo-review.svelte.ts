@@ -29,7 +29,7 @@ export class RepoReview implements TabReview, CommitReview {
 	readonly session = new ReviewSession(() => this.open);
 	#entered = $state(false);
 	readonly comments: ReviewComments;
-	readonly editors = new ReviewEditorStore();
+	readonly editors = new ReviewEditorStore(() => this.comments.catchUp());
 	readonly commitNoteEditor = this.#editorsIn("commit-notes");
 	readonly diffEditor = this.#editorsIn("diff");
 	/** The review panel holds every thread, so a filter never hides one from

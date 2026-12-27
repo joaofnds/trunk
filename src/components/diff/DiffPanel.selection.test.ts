@@ -451,7 +451,7 @@ describe(DiffPanel, () => {
 
 			await fireEvent.click(selectionComment());
 
-			expect(await screen.findByText("Comments on lines 2-4")).toBeTruthy();
+			expect(await screen.findByText("Comment on lines 2–4")).toBeTruthy();
 		});
 
 		it("marks a context line the selection takes", async () => {
@@ -508,7 +508,7 @@ describe(DiffPanel, () => {
 
 				await fireEvent.click(selectionComment());
 
-				expect(await screen.findByText("Comments on lines 2-4")).toBeTruthy();
+				expect(await screen.findByText("Comment on lines 2–4")).toBeTruthy();
 			});
 		});
 

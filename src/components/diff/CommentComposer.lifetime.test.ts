@@ -14,6 +14,7 @@ import {
 } from "../../__tests__/helpers/diff/shown-composer.js";
 import { showDiff } from "../../__tests__/helpers/diff/shown-diff.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { shownAtOnce } from "../../__tests__/helpers/review/shown-at-once.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
 import { ReviewComposerSession } from "../../lib/review/review-composer.svelte.js";
@@ -201,7 +202,7 @@ describe(CommentComposer, () => {
 				file: { ...oneAddedLine("a"), status: "New" },
 				commitDetail: shown,
 				kind: "commit",
-				review: { composer: new ReviewComposerSession() },
+				review: { composer: new ReviewComposerSession(shownAtOnce) },
 				contentMode: "full",
 			},
 			scheduler,

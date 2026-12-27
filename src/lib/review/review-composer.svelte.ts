@@ -17,13 +17,17 @@ interface OpenComment {
 }
 
 export class ReviewComposerSession {
-	readonly draft = new DraftText();
+	readonly draft: DraftText;
 	#comment = $state.raw<OpenComment | null>(null);
 	#cancelling = $state(false);
 	#restoreSettled = $state(false);
 	#restoration: Promise<void> | null = null;
 	#autosavePending = false;
 	#autosave: Promise<void> = Promise.resolve();
+
+	constructor(showSaved: () => Promise<void>) {
+		this.draft = new DraftText(showSaved);
+	}
 
 	get mode(): ReviewComposerMode | null {
 		return this.#comment?.mode ?? null;

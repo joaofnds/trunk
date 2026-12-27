@@ -11,16 +11,19 @@ import { ReviewComposerSession } from "./review-composer.svelte.js";
 import type { ReviewUpdateComposer } from "./saved-review-composer.js";
 
 export class ThreadEditorSession {
-	readonly rootEdit = new DraftText();
-	readonly reply = new DraftText();
-	readonly replyEdit = new DraftText();
-	readonly drafts: readonly DraftText[] = [
-		this.rootEdit,
-		this.reply,
-		this.replyEdit,
-	];
+	readonly rootEdit: DraftText;
+	readonly reply: DraftText;
+	readonly replyEdit: DraftText;
+	readonly drafts: readonly DraftText[];
 	repliesExpanded = $state(false);
 	#editedReply = $state<ReplyId | null>(null);
+
+	constructor(showSaved: () => Promise<void>) {
+		this.rootEdit = new DraftText(showSaved);
+		this.reply = new DraftText(showSaved);
+		this.replyEdit = new DraftText(showSaved);
+		this.drafts = [this.rootEdit, this.reply, this.replyEdit];
+	}
 
 	get editingReplyId(): ReplyId | null {
 		return this.replyEdit.editing ? this.#editedReply : null;
@@ -50,10 +53,10 @@ export type ReviewEditorHost = "review-panel" | "commit-notes" | "diff";
 
 export class ReviewNoteEditorSession {
 	#target = $state<string | null>(null);
-	readonly #idle = new DraftText();
 
 	constructor(
 		private readonly draftOn: (target: string) => DraftText,
+		private readonly idle: DraftText,
 		begunOn: string | null,
 	) {
 		this.#target = begunOn;
@@ -64,7 +67,7 @@ export class ReviewNoteEditorSession {
 	}
 
 	get draft(): DraftText {
-		return this.#target === null ? this.#idle : this.draftOn(this.#target);
+		return this.#target === null ? this.idle : this.draftOn(this.#target);
 	}
 
 	open(target: string): void {
@@ -106,6 +109,9 @@ export class ReviewEditorStore {
 	readonly #notes = new Map<string, ReviewNoteEditorSession>();
 	readonly #composers = new Map<string, ComposerInReview>();
 
+	/** `showSaved` resolves once the app shows what was last saved. */
+	constructor(private readonly showSaved: () => Promise<void>) {}
+
 	thread(
 		reviewId: ReviewId | null,
 		host: ReviewEditorHost,
@@ -114,7 +120,7 @@ export class ReviewEditorStore {
 		return entryFor(this.#threads, [reviewId, host, threadId], () => ({
 			reviewId,
 			threadId,
-			editors: new ThreadEditorSession(),
+			editors: new ThreadEditorSession(this.showSaved),
 		})).editors;
 	}
 
@@ -125,7 +131,9 @@ export class ReviewEditorStore {
 		return entryFor(
 			this.#drafts,
 			[reviewId, surface, target],
-			() => taken(this.#drafts, [null, surface, target]) ?? new DraftText(),
+			() =>
+				taken(this.#drafts, [null, surface, target]) ??
+				new DraftText(this.showSaved),
 		);
 	}
 
@@ -134,6 +142,7 @@ export class ReviewEditorStore {
 			const begun = taken(this.#notes, [null, surface]);
 			return new ReviewNoteEditorSession(
 				(target) => this.draft(reviewId, { surface, target }),
+				new DraftText(this.showSaved),
 				begun?.target ?? null,
 			);
 		});
@@ -156,7 +165,7 @@ export class ReviewEditorStore {
 			const begun = taken(this.#composers, [null, target]);
 			return {
 				reviewId,
-				session: begun?.session ?? new ReviewComposerSession(),
+				session: begun?.session ?? new ReviewComposerSession(this.showSaved),
 			};
 		}).session;
 	}

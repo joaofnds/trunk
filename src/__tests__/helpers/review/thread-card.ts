@@ -9,6 +9,7 @@ import { clockContext } from "../clock-context.js";
 import { aThreadId } from "../review-ids.js";
 import { ThreadBuilder } from "../thread-builder.js";
 import { COMMENT_BODY } from "../thread-parts.js";
+import { shownAtOnce } from "./shown-at-once.js";
 
 type PanelThreadProps = ComponentProps<typeof PanelThread>;
 
@@ -56,7 +57,7 @@ export function panelThreadProps(
 	return {
 		thread,
 		repoPath: "/repo",
-		editor: new ThreadEditorSession(),
+		editor: new ThreadEditorSession(shownAtOnce),
 		folds: new ThreadFolds(),
 		searchQuery: "",
 		unread: false,
@@ -90,7 +91,7 @@ export function showInlineThread(
 		props: {
 			thread,
 			repoPath: "/repo",
-			editor: new ThreadEditorSession(),
+			editor: new ThreadEditorSession(shownAtOnce),
 			folds: new ThreadFolds(),
 			virtualized: false,
 			split: false,
@@ -105,6 +106,6 @@ export function commentBody(container: Element) {
 }
 
 export const inAList = () => ({
-	editor: new ThreadEditorSession(),
+	editor: new ThreadEditorSession(shownAtOnce),
 	virtualized: true,
 });

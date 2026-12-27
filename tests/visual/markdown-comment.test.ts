@@ -162,7 +162,7 @@ describe("comments on rendered Markdown", () => {
 				async (diff) => {
 					await setLayout(diff);
 					const range = await diff.commentOnHunk();
-					expect(range).toContain("Comments on lines");
+					expect(range).toContain("Comment on lines");
 					await diff.write(HUNK_DRAFT);
 
 					await diff.showRendered("Resources");

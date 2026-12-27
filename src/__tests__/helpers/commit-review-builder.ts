@@ -1,6 +1,7 @@
 import type { CommitReview } from "../../lib/review/commit-review.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
+import { shownAtOnce } from "./review/shown-at-once.js";
 
 /** A copy with other parts keeps what is being written in this one. */
 export class CommitReviewBuilder {
@@ -11,7 +12,7 @@ export class CommitReviewBuilder {
 	}
 
 	build(): CommitReview {
-		const editors = new ReviewEditorStore();
+		const editors = new ReviewEditorStore(shownAtOnce);
 		const { comments = { threads: [], activeReview: null } } = this.#overrides;
 
 		return {

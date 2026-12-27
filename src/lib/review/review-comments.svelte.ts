@@ -107,9 +107,7 @@ export class ReviewComments {
 		this.#reviewChanges = this.#followReviews();
 		this.#stopRepoChanges = this.#followRepository();
 
-		this.refresh().catch((error) =>
-			console.error("Review refresh failed", error),
-		);
+		void this.catchUp();
 		this.#staleness.checkSoon();
 	}
 
@@ -163,6 +161,16 @@ export class ReviewComments {
 	refresh(): Promise<void> {
 		this.#fullRefreshPending = true;
 		return this.#refresh.run();
+	}
+
+	/** Resolves once what the store holds now shows. A failed read shows as one,
+	 *  so nothing that waits on this has to answer for it. */
+	async catchUp(): Promise<void> {
+		try {
+			await this.refresh();
+		} catch (error) {
+			console.error("Review refresh failed", error);
+		}
 	}
 
 	setActive(active: boolean): void {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { shownAtOnce } from "../../__tests__/helpers/review/shown-at-once.js";
 import { ReviewComposerSession } from "./review-composer.svelte.js";
 
 describe(ReviewComposerSession, () => {
 	it("restores a saved draft into an untouched composer", async () => {
-		const session = new ReviewComposerSession();
+		const session = new ReviewComposerSession(shownAtOnce);
 
 		await session.restoreDraft(async () => "saved comment");
 
@@ -11,7 +12,7 @@ describe(ReviewComposerSession, () => {
 	});
 
 	it("preserves an edit followed by clearing while restoration is pending", async () => {
-		const session = new ReviewComposerSession();
+		const session = new ReviewComposerSession(shownAtOnce);
 		const read = Promise.withResolvers<string | null>();
 		const restoration = session.restoreDraft(() => read.promise);
 
@@ -24,7 +25,7 @@ describe(ReviewComposerSession, () => {
 	});
 
 	it("preserves text that already exists when restoration starts", async () => {
-		const session = new ReviewComposerSession();
+		const session = new ReviewComposerSession(shownAtOnce);
 		session.draft.write("current comment");
 
 		await session.restoreDraft(async () => "saved comment");
@@ -33,7 +34,7 @@ describe(ReviewComposerSession, () => {
 	});
 
 	it("does not restore again after the user clears restored text", async () => {
-		const session = new ReviewComposerSession();
+		const session = new ReviewComposerSession(shownAtOnce);
 		await session.restoreDraft(async () => "saved comment");
 
 		session.draft.write("");
@@ -43,7 +44,7 @@ describe(ReviewComposerSession, () => {
 	});
 
 	it("does not restore again after closing and reopening", async () => {
-		const session = new ReviewComposerSession();
+		const session = new ReviewComposerSession(shownAtOnce);
 		await session.restoreDraft(async () => "saved comment");
 
 		session.close();
@@ -54,7 +55,7 @@ describe(ReviewComposerSession, () => {
 	});
 
 	it("shares a pending restoration across remounts", async () => {
-		const session = new ReviewComposerSession();
+		const session = new ReviewComposerSession(shownAtOnce);
 		const read = Promise.withResolvers<string | null>();
 		const restoration = session.restoreDraft(() => read.promise);
 
@@ -66,7 +67,7 @@ describe(ReviewComposerSession, () => {
 	});
 
 	it("retains a failed restoration instead of reseeding on remount", async () => {
-		const session = new ReviewComposerSession();
+		const session = new ReviewComposerSession(shownAtOnce);
 		const failure = new Error("draft unavailable");
 		const restoration = session.restoreDraft(() => Promise.reject(failure));
 		await expect(restoration).rejects.toBe(failure);
@@ -79,7 +80,7 @@ describe(ReviewComposerSession, () => {
 
 	describe("cancel", () => {
 		it("removes the saved copy and closes the draft", async () => {
-			const session = new ReviewComposerSession();
+			const session = new ReviewComposerSession(shownAtOnce);
 			session.draft.open("never mind");
 			let saved: string | null = "never mind";
 
@@ -93,7 +94,7 @@ describe(ReviewComposerSession, () => {
 		});
 
 		it("is what the session is busy with until the saved copy is gone", async () => {
-			const session = new ReviewComposerSession();
+			const session = new ReviewComposerSession(shownAtOnce);
 			session.draft.open("never mind");
 			const removal = Promise.withResolvers<void>();
 
@@ -106,7 +107,7 @@ describe(ReviewComposerSession, () => {
 		});
 
 		it("keeps text typed while the saved copy is removed", async () => {
-			const session = new ReviewComposerSession();
+			const session = new ReviewComposerSession(shownAtOnce);
 			session.draft.open("never mind");
 			const removal = Promise.withResolvers<void>();
 			const cancelled = session.cancel(() => removal.promise);
@@ -119,7 +120,7 @@ describe(ReviewComposerSession, () => {
 		});
 
 		it("leaves a comment that is being submitted", async () => {
-			const session = new ReviewComposerSession();
+			const session = new ReviewComposerSession(shownAtOnce);
 			session.draft.open("a comment");
 			void session.draft.save("send", () => new Promise(() => {}));
 			let removed = false;
@@ -135,7 +136,7 @@ describe(ReviewComposerSession, () => {
 
 	describe("discardSaved", () => {
 		it("removes the saved copy only once the save under way has settled", async () => {
-			const session = new ReviewComposerSession();
+			const session = new ReviewComposerSession(shownAtOnce);
 			session.draft.open("half a thought");
 			const save = Promise.withResolvers<void>();
 			const writes: string[] = [];
@@ -155,7 +156,7 @@ describe(ReviewComposerSession, () => {
 		});
 
 		it("keeps the saved copy of text typed while a save settles", async () => {
-			const session = new ReviewComposerSession();
+			const session = new ReviewComposerSession(shownAtOnce);
 			session.draft.open("half a thought");
 			const save = Promise.withResolvers<void>();
 			session.markAutosavePending();

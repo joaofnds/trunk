@@ -12,8 +12,8 @@ import { safeInvoke } from "../invoke.js";
 import type { ReviewComposerTarget } from "./composer-target.js";
 
 // The backend answers each of these writes with `reviews-changed`, so no caller
-// refetches the threads. Adding a thread creates the active review when the repository
-// has none.
+// refetches the threads. A `DraftText` waits for them to show before it closes. Adding a
+// thread creates the active review when the repository has none.
 
 async function reportRefusal(
 	action: () => Promise<void>,

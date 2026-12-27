@@ -9,10 +9,11 @@ import { textOf } from "../shown-text.js";
 import { ThreadBuilder } from "../thread-builder.js";
 import { aReply } from "../thread-fixture.js";
 import { THREAD_ENTRY } from "../thread-parts.js";
+import { shownAtOnce } from "./shown-at-once.js";
 
 export function showReplies(
 	thread: Partial<Thread>,
-	editor = new ThreadEditorSession(),
+	editor = new ThreadEditorSession(shownAtOnce),
 ) {
 	return render(ThreadReplies, {
 		props: {

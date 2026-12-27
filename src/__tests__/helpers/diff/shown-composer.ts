@@ -10,6 +10,7 @@ import { clockContext } from "../clock-context.js";
 import { press } from "../press-button.js";
 import { repliesShown } from "../replies-shown.js";
 import { RepositoryReadHost } from "../repository-read-host.js";
+import { shownAtOnce } from "../review/shown-at-once.js";
 
 type ComposerProps = ComponentProps<typeof CommentComposer>;
 
@@ -85,7 +86,7 @@ export class ShownComposer {
 			target: COMMITTED,
 			captured: linesTaken(11, 12),
 			repoPath: "/repo",
-			composerSession: new ReviewComposerSession(),
+			composerSession: new ReviewComposerSession(shownAtOnce),
 			onclose: () => {
 				this.closes += 1;
 			},

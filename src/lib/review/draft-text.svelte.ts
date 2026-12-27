@@ -6,6 +6,9 @@ export class DraftText {
 	#revision = $state(0);
 	#busy = $state<Delivery | null>(null);
 
+	/** `showSaved` resolves once the app shows what was last saved. */
+	constructor(private readonly showSaved: () => Promise<void>) {}
+
 	get editing(): boolean {
 		return this.#editing;
 	}
@@ -45,8 +48,9 @@ export class DraftText {
 		this.#revision += 1;
 	}
 
-	/** Closes the draft once the text is saved, unless the user has changed it
-	 *  since. Resolves to whether the draft closed. */
+	/** Closes the draft once the saved text shows, unless the user has changed it
+	 *  since, so what is written never leaves the screen in between. Resolves to
+	 *  whether the draft closed. */
 	async save(
 		delivery: Delivery,
 		write: (text: string) => Promise<boolean>,
@@ -57,7 +61,10 @@ export class DraftText {
 		this.#busy = delivery;
 		try {
 			const saved = await write(this.#text);
-			if (!saved || this.#revision !== revision) return false;
+			if (!saved) return false;
+
+			await this.showSaved();
+			if (this.#revision !== revision) return false;
 
 			this.close();
 			return true;

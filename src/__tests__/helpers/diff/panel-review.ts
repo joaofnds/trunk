@@ -3,6 +3,7 @@ import type { ReviewComposerTarget } from "../../../lib/review/composer-target.j
 import { ReviewComposerSession } from "../../../lib/review/review-composer.svelte.js";
 import { ReviewEditorStore } from "../../../lib/review/review-editors.svelte.js";
 import { ALL_THREADS } from "../../../lib/review/review-filter.js";
+import { shownAtOnce } from "../review/shown-at-once.js";
 
 interface PanelReviewParts {
 	readonly given: () => Partial<DiffReview>;
@@ -10,8 +11,8 @@ interface PanelReviewParts {
 }
 
 export class PanelReview implements DiffReview {
-	readonly #composer = new ReviewComposerSession();
-	readonly #editors = new ReviewEditorStore();
+	readonly #composer = new ReviewComposerSession(shownAtOnce);
+	readonly #editors = new ReviewEditorStore(shownAtOnce);
 
 	constructor(private readonly parts: PanelReviewParts) {}
 

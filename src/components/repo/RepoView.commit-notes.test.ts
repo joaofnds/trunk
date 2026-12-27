@@ -9,6 +9,7 @@ import {
 import {
 	doneReview,
 	openReview,
+	reviewsRead,
 	StoredReviews,
 } from "../../__tests__/helpers/stored-reviews.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
@@ -93,6 +94,26 @@ describe(RepoView, () => {
 				await repliesShown();
 
 				expect(screen.getByLabelText("Comment")).toHaveValue("half a note");
+			});
+
+			it("stay in their editor until they show on the commit", async () => {
+				const written = openReview([
+					new ThreadBuilder({
+						text: "half a note",
+						commit_oid: "first",
+					}).build(),
+				]);
+				host.accepts("add_commit_thread");
+				const read = host.holdNextReply("read_reviews");
+
+				await press("Add Note");
+				await repliesShown();
+				expect(screen.getByLabelText("Comment")).toHaveValue("half a note");
+				read.release(reviewsRead([written]));
+				await repliesShown();
+
+				expect(screen.queryByLabelText("Comment")).toBeNull();
+				expect(screen.getByText("half a note")).toBeVisible();
 			});
 
 			it("stay in the review they were begun in", async () => {

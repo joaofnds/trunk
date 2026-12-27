@@ -21,6 +21,7 @@ import {
 } from "../../__tests__/helpers/diff/shown-diff.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { shownAtOnce } from "../../__tests__/helpers/review/shown-at-once.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
@@ -181,12 +182,12 @@ describe(DiffPanel, () => {
 				repoPath: "/test/repo",
 			});
 			await press("Comment hunk");
-			expect(screen.getByText("Comments on lines 2-3")).toBeInTheDocument();
+			expect(screen.getByText("Comment on lines 2–3")).toBeInTheDocument();
 
 			await rerender({ file: structuredClone(testDiff) });
 			await flushPrefs();
 
-			expect(screen.getByText("Comments on lines 2-3")).toBeInTheDocument();
+			expect(screen.getByText("Comment on lines 2–3")).toBeInTheDocument();
 		});
 
 		it("keeps the full-file comment anchor when the diff reloads mid-compose", async () => {
@@ -209,7 +210,7 @@ describe(DiffPanel, () => {
 		});
 
 		it("keeps a comment begun in one review out of another", async () => {
-			const editors = new ReviewEditorStore();
+			const editors = new ReviewEditorStore(shownAtOnce);
 			const during = (id: ReviewId) => ({
 				review: {
 					active: aReview({ id }),
@@ -230,7 +231,7 @@ describe(DiffPanel, () => {
 		});
 
 		it("blocks a retained full-file composer when comments are unavailable", async () => {
-			const editorStore = new ReviewEditorStore();
+			const editorStore = new ReviewEditorStore(shownAtOnce);
 			const target = {
 				context: "normal" as const,
 				kind: "commit" as const,
@@ -272,7 +273,7 @@ describe(DiffPanel, () => {
 		});
 
 		it("hides a retained composer after the diff target changes", async () => {
-			const editorStore = new ReviewEditorStore();
+			const editorStore = new ReviewEditorStore(shownAtOnce);
 			const composer = editorStore.composer(null, null);
 			const view = await showCommitDiff({
 				review: {

@@ -63,6 +63,41 @@ describe(DraftText, () => {
 			expect(draft.text).toBe("a second thought");
 		});
 
+		it("keeps the text on screen until what it saved shows", async () => {
+			const asked = Promise.withResolvers<void>();
+			const shown = Promise.withResolvers<void>();
+			const draft = openDraft("a note", () => {
+				asked.resolve();
+				return shown.promise;
+			});
+
+			const saving = draft.save("send", async () => true);
+			await asked.promise;
+
+			expect(draft.text).toBe("a note");
+			expect(draft.busy).toBe("send");
+			shown.resolve();
+			await saving;
+			expect(draft.editing).toBe(false);
+		});
+
+		it("keeps text typed while what it saved comes up", async () => {
+			const asked = Promise.withResolvers<void>();
+			const shown = Promise.withResolvers<void>();
+			const draft = openDraft("a note", () => {
+				asked.resolve();
+				return shown.promise;
+			});
+			const saving = draft.save("send", async () => true);
+			await asked.promise;
+
+			draft.write("a second thought");
+			shown.resolve();
+			await saving;
+
+			expect(draft.text).toBe("a second thought");
+		});
+
 		it("writes nothing while the text is blank", async () => {
 			const draft = openDraft("   ");
 			const written: string[] = [];

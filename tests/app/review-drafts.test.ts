@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { noteOnHeadElsewhere } from "./drivers/note-elsewhere.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 import {
@@ -47,32 +48,27 @@ describe("a comment being written on a commit's diff", () => {
 		expect(doc).toContain("keep this unsaved comment");
 	});
 
-	it("stays open when the review its first comment started becomes known", async () => {
+	it("stays open when a review is started elsewhere", async () => {
 		const app = await setup({ repo: TWO_COMMITS });
 		await app.repo.open();
 		await app.repo.selectCommit("Change main");
 		await app.commitDetail.openFile(FILE);
-		await app.settled();
-		const showReviews = app.holdCommand("read_reviews");
 		await app.composer.commentOnHunk(0);
-		await app.composer.write("the first comment");
-		await app.composer.submit();
+		await app.composer.write("begun with no review");
+		expect(app.composer.landing()).toBe("Lands in a new review");
+
+		await noteOnHeadElsewhere(app, "a note that starts the review");
 		await waitFor(
-			"the first comment's composer to close",
-			() => app.composer.draft() === null,
+			"the composer to name the review",
+			() => app.composer.landing() !== "Lands in a new review",
 		);
-		await app.composer.commentOnHunk(0);
-		await app.composer.write("the second comment");
 
-		showReviews();
-		await app.settled();
-
-		expect(app.composer.draft()?.text).toBe("the second comment");
+		expect(app.composer.draft()?.text).toBe("begun with no review");
 		await app.composer.submit();
 		await app.review.openPanel();
 		await waitFor(
 			"both threads in the one review",
-			() => app.threads.locations().length === 2,
+			() => app.threads.ids().length === 2,
 		);
 	});
 
