@@ -111,12 +111,12 @@ describe(CommitGraph, () => {
 			host.seedGraph(graphAt(5));
 			mountGraphAt(clock, 5);
 			await first.entered;
-			await tick();
+			await repliesShown();
 
 			expect(host.count("get_commit_graph")).toBe(1);
 			first.release(graphAt(5));
 			await screen.findByText("revision 5");
-			await tick();
+			await repliesShown();
 
 			expect(host.count("get_commit_graph")).toBe(1);
 		});
@@ -146,7 +146,7 @@ describe(CommitGraph, () => {
 			await view.changes.publish(5);
 			await view.changes.publish(4);
 			clock.advanceBy(200);
-			await tick();
+			await repliesShown();
 
 			expect(host.count("get_graph_prefix")).toBe(0);
 		});

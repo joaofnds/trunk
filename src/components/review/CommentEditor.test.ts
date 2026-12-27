@@ -1,8 +1,8 @@
-import { setImmediate } from "node:timers/promises";
 import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
 	frameOf,
@@ -241,8 +241,7 @@ describe(CommentEditor, () => {
 			).toBeVisible();
 
 			first.release(aMarkup("<p>First version</p>"));
-			await setImmediate();
-			await tick();
+			await repliesShown();
 
 			expect(
 				screen.getByText("Second version", { selector: "p" }),

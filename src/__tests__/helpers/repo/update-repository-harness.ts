@@ -1,4 +1,3 @@
-import { setImmediate } from "node:timers/promises";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { onTestFinished } from "vitest";
@@ -9,6 +8,7 @@ import { UpdatePreparation } from "../../../lib/updates/updates-lifecycle.js";
 import { added, changedFile, hunkWith } from "../changed-file.js";
 import { clockContext } from "../clock-context.js";
 import { makeFile } from "../factories.js";
+import { repliesShown } from "../replies-shown.js";
 import { aTabState } from "../tab-state.js";
 import { anUpdatePermit } from "../update-permit.js";
 import RepoView from "./update-repo-view-harness.svelte";
@@ -66,8 +66,7 @@ export class UpdateRepositoryHarness {
 		this.host.seedResponse("diff_unstaged", file);
 		const view = this.mount();
 		await screen.findByTestId("commit-form-subject");
-		await setImmediate();
-		await tick();
+		await repliesShown();
 		return view;
 	}
 
@@ -85,8 +84,7 @@ export class UpdateRepositoryHarness {
 		const composer = await screen.findByPlaceholderText(
 			"Leave a comment… Markdown supported",
 		);
-		await setImmediate();
-		await tick();
+		await repliesShown();
 		await fireEvent.input(composer, {
 			target: { value: "latest review comment" },
 		});

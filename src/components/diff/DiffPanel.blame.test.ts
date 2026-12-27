@@ -41,6 +41,7 @@ import {
 } from "../../__tests__/helpers/diff/diff-panel-host.js";
 import { HEAD } from "../../__tests__/helpers/diff/fake-working-tree.svelte.js";
 import { showDiff } from "../../__tests__/helpers/diff/shown-diff.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { drawTextAt } from "../../__tests__/helpers/text-layout.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
@@ -102,7 +103,7 @@ describe(DiffPanel, () => {
 				const before = host.count("line_credits");
 
 				await fireEvent.click(screen.getByText("const x = 2;"));
-				await tick();
+				await repliesShown();
 
 				expect(host.count("line_credits")).toBe(before);
 				expect(screen.queryByRole("button", { name: BLAME })).toBeNull();
@@ -513,7 +514,7 @@ describe(DiffPanel, () => {
 			const before = host.count("line_credits");
 
 			tree.commit();
-			await tick();
+			await repliesShown();
 
 			expect(host.count("line_credits")).toBe(before);
 		});
@@ -561,7 +562,7 @@ describe(DiffPanel, () => {
 			diffPreferences.lineCredit.choose(false);
 			await tick();
 			await fireEvent.click(screen.getByText("const x = 2;"));
-			await tick();
+			await repliesShown();
 
 			expect(host.count("line_credits")).toBe(before);
 		});

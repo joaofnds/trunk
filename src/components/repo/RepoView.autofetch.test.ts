@@ -2,9 +2,9 @@ import { screen, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-
 import { makeCommit } from "../../__tests__/helpers/factories.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	headStatus,
 	mountRepo,
@@ -73,7 +73,7 @@ describe(RepoView, () => {
 			});
 			await tick();
 			clock.advanceBy(200);
-			await tick();
+			await repliesShown();
 
 			expect(host.count("list_refs")).toBe(before);
 			expect(screen.queryByText("fetched-topic")).toBeNull();
@@ -91,7 +91,7 @@ describe(RepoView, () => {
 			await mountRepo(clock, true);
 
 			clock.advanceBy(600_000);
-			await tick();
+			await repliesShown();
 
 			expect(host.count("git_fetch_background")).toBe(0);
 		});

@@ -1,7 +1,6 @@
-import { setImmediate } from "node:timers/promises";
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
-import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { UpdateRepositoryHarness } from "../../__tests__/helpers/repo/update-repository-harness.js";
 import {
 	openReview,
@@ -84,8 +83,7 @@ describe(RepoView, () => {
 			const pending = harness.host.holdPreference("prefs_get", "commit_drafts");
 			harness.mount();
 			await pending.entered;
-			await setImmediate();
-			await tick();
+			await repliesShown();
 			expect(harness.tab.recovery).toBeNull();
 
 			pending.release();
