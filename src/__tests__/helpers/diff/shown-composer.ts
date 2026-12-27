@@ -127,7 +127,7 @@ export class ShownComposer {
 
 	async submit(text: string): Promise<void> {
 		await this.write(text);
-		await press("Add comment");
+		await press("Add Comment");
 	}
 
 	async pauseTyping(): Promise<void> {

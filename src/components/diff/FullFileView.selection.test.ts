@@ -128,7 +128,7 @@ describe(FullFileView, () => {
 				await scrollToLine(2500);
 				await fireEvent.click(numberOf("line 2500"), { shiftKey: true });
 
-				expect(commentAction()).toHaveAccessibleName("Comment on 2491 lines");
+				expect(commentAction()).toHaveAccessibleName("Comment on 2491 Lines");
 			});
 
 			it("drags a selection past the lines a scroll took off screen", async () => {
@@ -138,7 +138,7 @@ describe(FullFileView, () => {
 				await scrollToLine(2500);
 				await dragOver("line 2500");
 
-				expect(commentAction()).toHaveAccessibleName("Comment on 2491 lines");
+				expect(commentAction()).toHaveAccessibleName("Comment on 2491 Lines");
 			});
 		});
 	});
@@ -151,7 +151,7 @@ describe(FullFileView, () => {
 
 				await fireEvent.click(numberOf("added one"));
 
-				expect(commentAction()).toHaveAccessibleName("Comment on 1 line");
+				expect(commentAction()).toHaveAccessibleName("Comment on 1 Line");
 			},
 		);
 
@@ -194,7 +194,7 @@ describe(FullFileView, () => {
 
 			await fireEvent.mouseDown(numberOf("added one"));
 
-			expect(commentAction()).toHaveAccessibleName("Comment on 1 line");
+			expect(commentAction()).toHaveAccessibleName("Comment on 1 Line");
 		});
 
 		it("counts the lines of the new file a selection covers", async () => {
@@ -203,7 +203,7 @@ describe(FullFileView, () => {
 
 			await fireEvent.click(numberOf("added three"), { shiftKey: true });
 
-			expect(commentAction()).toHaveAccessibleName("Comment on 3 lines");
+			expect(commentAction()).toHaveAccessibleName("Comment on 3 Lines");
 		});
 
 		it("sits on the last line selected", async () => {
@@ -221,7 +221,7 @@ describe(FullFileView, () => {
 			await fireEvent.click(numberOf("added three"), { shiftKey: true });
 
 			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment on 3 lines" }),
+				screen.getByRole("button", { name: "Comment on 3 Lines" }),
 			);
 
 			expect(commands.commented).toEqual([[1, 2, 3, 4]]);

@@ -62,9 +62,9 @@ class FontDriver {
 	async review(file: string, comment: string, reply: string) {
 		const options = { signal: this.signal };
 		await openUnstagedFile(this.page, file, this.signal);
-		await this.button("Comment Hunk").click(options);
+		await this.button("Comment hunk").click(options);
 		await this.field("Comment").fill(comment, options);
-		await this.button("Add comment").click(options);
+		await this.button("Add Comment").click(options);
 		await this.field("Reply").fill(reply, options);
 		const card = this.page.getByRole("article").filter({ hasText: comment });
 		await card.getByTestId("comment-submit").click(options);

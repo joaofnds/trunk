@@ -34,12 +34,12 @@ describe(ThreadCard, () => {
 			{
 				state: "open",
 				allowed: ["done", "dismissed"],
-				labels: ["Dismiss", "Mark done"],
+				labels: ["Dismiss", "Mark Done"],
 			},
 			{
 				state: "addressed",
 				allowed: ["done", "dismissed", "open"],
-				labels: ["Dismiss", "Mark done"],
+				labels: ["Dismiss", "Mark Done"],
 			},
 			{ state: "done", allowed: ["open"], labels: ["Reopen"] },
 			{ state: "dismissed", allowed: ["open"], labels: ["Reopen"] },
@@ -61,13 +61,13 @@ describe(ThreadCard, () => {
 					.build(),
 			);
 
-			expect(offeredActions()).toEqual(["Dismiss", "Mark done"]);
+			expect(offeredActions()).toEqual(["Dismiss", "Mark Done"]);
 		});
 	});
 
 	describe("changing the state", () => {
 		it.each([
-			{ action: "Mark done", thread: lineComment.build(), next: "done" },
+			{ action: "Mark Done", thread: lineComment.build(), next: "done" },
 			{ action: "Dismiss", thread: lineComment.build(), next: "dismissed" },
 			{
 				action: "Reopen",
@@ -75,7 +75,7 @@ describe(ThreadCard, () => {
 				next: "open",
 			},
 			{
-				action: "Mark done",
+				action: "Mark Done",
 				thread: lineComment
 					.with({
 						state: "addressed",
@@ -99,7 +99,7 @@ describe(ThreadCard, () => {
 
 		it("changes it once for a double click", async () => {
 			showThread(lineComment.build());
-			const markDone = screen.getByRole("button", { name: "Mark done" });
+			const markDone = screen.getByRole("button", { name: "Mark Done" });
 
 			await fireEvent.click(markDone, { detail: 1 });
 			await fireEvent.click(markDone, { detail: 2 });
@@ -112,8 +112,8 @@ describe(ThreadCard, () => {
 		it.each([
 			{
 				role: "button",
-				name: "Mark done",
-				title: "Mark done (D)",
+				name: "Mark Done",
+				title: "Mark Done (D)",
 				key: "D",
 				thread: lineComment.build(),
 			},
@@ -161,7 +161,7 @@ describe(ThreadCard, () => {
 		});
 
 		it.each([
-			{ role: "button", name: "Mark done" },
+			{ role: "button", name: "Mark Done" },
 			{ role: "textbox", name: "Reply" },
 		])("are none for $name inside the diff", ({ role, name }) => {
 			showInlineThread(lineComment.build());

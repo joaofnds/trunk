@@ -249,6 +249,6 @@ fn that_trunk_may_not_read_says_macos_may_ask_first() {
 
     assert_eq!(
         super::unreadable("/Users/ada/Documents", &denied).message,
-        "/Users/ada/Documents can't be read by Trunk there. macOS may ask on that Mac first"
+        "Could not read /Users/ada/Documents. macOS may ask on that Mac first"
     );
 }

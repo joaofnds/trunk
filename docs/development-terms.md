@@ -307,7 +307,7 @@ from `TestContext` (`src-tauri/tests/common/context.rs`), the backend-only harne
 already exists and stops below the IPC boundary.
 
 **Application driver**: the test's view of the application's public interface, in gestures
-rather than transport: `driver.contextMenu.choose("Interactive Rebase...")`, not an
+rather than transport: `driver.contextMenu.choose("Interactive Rebase…")`, not an
 `invoke` call. Per-domain drivers aggregate under one root, mirroring
 `src-tauri/tests/common/drivers/`.
 

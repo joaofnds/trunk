@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { repliesShown } from "../replies-shown.js";
 
 export async function openNoteComposer(): Promise<void> {
-	await fireEvent.click(screen.getAllByText("Add note")[0]);
+	await fireEvent.click(screen.getAllByText("Add Note")[0]);
 	await repliesShown();
 }
 
@@ -11,7 +11,7 @@ export function noteComposer() {
 }
 
 export function addNoteButton(): HTMLElement {
-	return noteComposer().getByRole("button", { name: "Add note" });
+	return noteComposer().getByRole("button", { name: "Add Note" });
 }
 
 export async function writeNote(text: string): Promise<void> {

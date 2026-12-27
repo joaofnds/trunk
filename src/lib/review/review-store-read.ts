@@ -43,7 +43,7 @@ async function outcomeOf<Found>(
 	} catch (error) {
 		return {
 			failure: {
-				message: errorMessage(error, "Failed to read the review store"),
+				message: errorMessage(error, "Could not read the review store"),
 				worthShowing: !failedForNoConnection(error),
 			},
 		};

@@ -34,7 +34,7 @@ export function interactiveRebaseEntry(
 	open: (target: RebasePreviewTarget) => void,
 ): MenuAction {
 	return {
-		text: `Interactive Rebase ${shown}...`,
+		text: `Interactive Rebase ${shown}…`,
 		action: () => open({ kind: "branch", refName }),
 	};
 }

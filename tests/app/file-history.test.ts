@@ -33,7 +33,7 @@ it("lists the file's changes through its rename, with the path at each step", as
 	await app.repo.selectCommit("scale the last value");
 	await app.commitDetail.openFileMenu("src/math-util.ts");
 
-	app.contextMenu.choose("Show file history");
+	app.contextMenu.choose("Show File History");
 
 	expect(await app.fileHistory.changes()).toEqual([
 		{ summary: "scale the last value", event: null, path: "src/math-util.ts" },
@@ -52,7 +52,7 @@ it("lists a deleted file's history with its deletion, from its menu", async () =
 	await app.repo.selectCommit("drop the notes");
 	await app.commitDetail.openFileMenu("notes.txt");
 
-	app.contextMenu.choose("Show file history");
+	app.contextMenu.choose("Show File History");
 
 	expect(await app.fileHistory.summaries()).toEqual([
 		"drop the notes",
@@ -80,7 +80,7 @@ it("lists the history of a file only a comparison's base holds, from its menu", 
 	await app.repo.selectCompare("write the notes", "start");
 	await app.commitDetail.openFileMenu("notes.txt");
 
-	app.contextMenu.choose("Show file history");
+	app.contextMenu.choose("Show File History");
 
 	expect(await app.fileHistory.summaries()).toEqual(["write the notes"]);
 });
@@ -101,7 +101,7 @@ it("shows a comparison file's history open in its diff once its menu opened it",
 	await app.repo.open();
 	await app.repo.selectCompare("write the notes", "start");
 	await app.commitDetail.openFileMenu("notes.txt");
-	app.contextMenu.choose("Show file history");
+	app.contextMenu.choose("Show File History");
 	await app.fileHistory.changes();
 
 	await app.commitDetail.openFile("notes.txt");

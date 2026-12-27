@@ -37,7 +37,7 @@ describe(BranchSidebar, () => {
 				"Checkout feature",
 				"Merge feature into main",
 				"Rebase main onto feature",
-				"Interactive Rebase feature...",
+				"Interactive Rebase feature…",
 				"Push feature",
 				"Rename…",
 				"Delete",
@@ -54,7 +54,7 @@ describe(BranchSidebar, () => {
 				"Checkout origin/topic",
 				"Merge origin/topic into main",
 				"Rebase main onto origin/topic",
-				"Interactive Rebase origin/topic...",
+				"Interactive Rebase origin/topic…",
 				"Delete",
 			]);
 		});
@@ -323,7 +323,7 @@ describe(BranchSidebar, () => {
 				await sidebar.changes.complete("refs");
 			});
 
-			await sidebar.choose("Delete v1.0 locally", "v1.0");
+			await sidebar.choose("Delete v1.0 Locally", "v1.0");
 
 			await waitFor(() =>
 				expect(screen.queryByText("Tags (1)")).not.toBeInTheDocument(),

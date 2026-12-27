@@ -8,19 +8,6 @@ interface Props {
 }
 
 const { updates }: Props = $props();
-
-const RETRY_LABEL = {
-	status: "Retry update status",
-	readiness: "Retry startup verification",
-};
-const retry = $derived(
-	updates.failedStep
-		? {
-				label: RETRY_LABEL[updates.failedStep],
-				run: () => updates.retryFailedStep(),
-			}
-		: undefined,
-);
 </script>
 
 {#if updates.shown}
@@ -44,7 +31,9 @@ const retry = $derived(
 					waiting={updates.waiting}
 					error={updates.error}
 					confirmVersion={updates.confirming}
-					{retry}
+					onretry={updates.failedStep
+						? () => updates.retryFailedStep()
+						: undefined}
 					onclose={closePanel}
 					oncheck={() => updates.check()}
 					ondownload={(version) => updates.download(version)}

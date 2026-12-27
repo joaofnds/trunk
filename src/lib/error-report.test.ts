@@ -6,7 +6,7 @@ import { TrunkError } from "./trunk-error.js";
 
 describe(errorMessage, () => {
 	it("returns a native Error's message", () => {
-		expect(errorMessage(new Error("plugin disabled"), "fallback")).toBe(
+		expect(errorMessage(new Error("plugin disabled"), "Could not read")).toBe(
 			"plugin disabled",
 		);
 	});
@@ -17,18 +17,18 @@ describe(errorMessage, () => {
 			message: "uncommitted changes",
 		});
 
-		expect(errorMessage(thrown, "fallback")).toBe("uncommitted changes");
+		expect(errorMessage(thrown, "Could not read")).toBe("uncommitted changes");
 	});
 
 	it("returns a raw string rejection unchanged", () => {
-		expect(errorMessage("clipboard unavailable", "fallback")).toBe(
+		expect(errorMessage("clipboard unavailable", "Could not read")).toBe(
 			"clipboard unavailable",
 		);
 	});
 
 	it("returns the fallback for a value carrying no message", () => {
-		expect(errorMessage({ code: "no_message_here" }, "fallback")).toBe(
-			"fallback",
+		expect(errorMessage({ code: "no_message_here" }, "Could not read")).toBe(
+			"Could not read",
 		);
 	});
 
@@ -41,7 +41,7 @@ describe(errorMessage, () => {
 		{ kind: "raw string", rejection: "" },
 		{ kind: "whitespace", rejection: "  \n" },
 	])("uses the fallback for a blank $kind", ({ rejection }) => {
-		expect(errorMessage(rejection, "read failed")).toBe("read failed");
+		expect(errorMessage(rejection, "Could not read")).toBe("Could not read");
 	});
 });
 
@@ -49,7 +49,7 @@ describe(reportErrorToast, () => {
 	it("raises an error toast carrying the message", () => {
 		reportErrorToast(
 			new TrunkError({ code: "git_conflict", message: "merge conflict" }),
-			"Merge failed",
+			"Could not merge",
 		);
 
 		expect(toasts.items.map((t) => [t.message, t.kind])).toEqual([
@@ -58,8 +58,8 @@ describe(reportErrorToast, () => {
 	});
 
 	it("raises the fallback when the value carries no message", () => {
-		reportErrorToast({ code: "git_conflict" }, "Merge failed");
+		reportErrorToast({ code: "git_conflict" }, "Could not merge");
 
-		expect(messagesShown()).toEqual(["Merge failed"]);
+		expect(messagesShown()).toEqual(["Could not merge"]);
 	});
 });

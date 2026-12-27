@@ -169,7 +169,7 @@ hunks with context, and **full-file mode**, which shows the whole file. A curren
 is always full-file, as its entry below says.
 
 **Current-file view**: the diff pane showing a tracked file's present content rather than a
-diff, opened from the file finder that a review's "Comment on a file" action brings up. It is
+diff, opened from the file finder that a review's "Comment on a File" action brings up. It is
 where a current-file comment is written. It shows the file's content and never its changes,
 even for a file with pending changes, so there are no hunks to choose between: it is always
 full-file and offers no content-mode toggle.

@@ -17,7 +17,7 @@ const { paths, onrecover }: Props = $props();
 	>
 		{#each paths as path (path)}
 			<Button size="sm" onclick={() => onrecover(path)}
-				>Recover draft for {path}</Button
+				>Recover Draft for {path}</Button
 			>
 		{/each}
 	</section>

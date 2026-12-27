@@ -108,7 +108,7 @@ export class OpenFiles {
 	readonly commented = async (target: ReviewComposerTarget): Promise<void> => {
 		const { context, kind, commitOid, filePath } = target;
 		if (context !== "normal" || !filePath) {
-			throw new Error("The saved comment view cannot be restored.");
+			throw new Error("Could not restore the saved comment view.");
 		}
 
 		const path = pathKey(filePath);

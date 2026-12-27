@@ -26,8 +26,8 @@ describe("a note begun on a commit in the narrowest detail pane", () => {
 				expect(actions).toEqual([
 					{ name: "Preview", whole: true },
 					{ name: "Cancel", whole: true },
-					{ name: "Start a batch", whole: true },
-					{ name: "Add note", whole: true },
+					{ name: "Start a Batch", whole: true },
+					{ name: "Add Note", whole: true },
 				]);
 			},
 		));

@@ -34,7 +34,7 @@ export function storedDetections(stored: unknown): Record<string, Detection> {
 export function detectionEntries(detection: Detection): DetectionEntry[] {
 	return [
 		{
-			text: "Ignore whitespace",
+			text: "Ignore Whitespace",
 			checked: detection.ignoreWhitespace,
 			enabled: true,
 			chosen: {
@@ -43,13 +43,13 @@ export function detectionEntries(detection: Detection): DetectionEntry[] {
 			},
 		},
 		{
-			text: "Detect lines moved within the file",
+			text: "Detect Lines Moved Within the File",
 			checked: detection.moves || detection.copies,
 			enabled: !detection.copies,
 			chosen: { ...detection, moves: !detection.moves },
 		},
 		{
-			text: "Detect lines moved or copied from other files",
+			text: "Detect Lines Moved or Copied from Other Files",
 			checked: detection.copies,
 			enabled: true,
 			chosen: { ...detection, copies: !detection.copies },
@@ -68,7 +68,7 @@ export function retryOffer(listRefused: boolean): RetryOffer {
 				action: "Blame without ignore lists",
 				hint: "Click to blame without ignore lists.",
 			}
-		: { action: "Try again", hint: "Click to try again." };
+		: { action: "Retry", hint: "Click to retry." };
 }
 
 function detectionFrom(held: unknown): Detection {

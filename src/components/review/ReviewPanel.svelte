@@ -1,7 +1,7 @@
 <script lang="ts">
 import { BAR_HEIGHT } from "../../lib/chrome-heights.js";
 import type { Thread, ThreadId } from "../../lib/command-replies.js";
-import { errorMessage } from "../../lib/error-report.js";
+import { reasonOf } from "../../lib/error-report.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
 import { failedForNoConnection } from "../../lib/machines/no-connection.js";
 import { plural } from "../../lib/plural.js";
@@ -190,8 +190,10 @@ function announceReadFailures() {
 function reportReadFailure(reason: unknown) {
 	if (failedForNoConnection(reason)) return;
 
-	const detail = errorMessage(reason, "unknown error");
-	showToast(`Failed to load review comments: ${detail}.`, "error");
+	showToast(
+		`Could not load the review comments: ${reasonOf(reason)}.`,
+		"error",
+	);
 }
 
 function jump(thread: Thread) {

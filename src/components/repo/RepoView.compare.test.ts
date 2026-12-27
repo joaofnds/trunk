@@ -200,7 +200,7 @@ describe(RepoView, () => {
 				await repliesShown();
 
 				expect(screen.queryByText("Loading diff…")).toBeNull();
-				expect(screen.getByText("Failed to load diff")).toBeVisible();
+				expect(screen.getByText("Could not load the diff")).toBeVisible();
 				expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
 			});
 
@@ -271,7 +271,7 @@ describe(RepoView, () => {
 					const view = await host.openComparison([makeFile("guide.md")]);
 
 					await view.reviewing(true);
-					await fireEvent.click(await screen.findByText(/Comment on a file/));
+					await fireEvent.click(await screen.findByText(/Comment on a File/));
 					await fireEvent.click(
 						await screen.findByRole("option", { name: "current.txt" }),
 					);

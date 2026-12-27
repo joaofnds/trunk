@@ -34,7 +34,7 @@ export async function planRebaseFocusedOnC3(): Promise<AppDriver> {
 
 export async function focusC3InANewPlan(app: AppDriver): Promise<void> {
 	await app.repo.contextMenu("C2");
-	app.contextMenu.choose("Interactive Rebase...");
+	app.contextMenu.choose("Interactive Rebase…");
 	await app.rebaseEditor.focus("C3");
 }
 

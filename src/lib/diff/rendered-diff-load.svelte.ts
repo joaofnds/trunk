@@ -74,7 +74,7 @@ async function readState(
 			message:
 				error instanceof TrunkError
 					? error.message
-					: "Failed to render markdown",
+					: "Could not render the Markdown",
 		};
 	}
 }

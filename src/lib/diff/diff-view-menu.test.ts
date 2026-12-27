@@ -25,9 +25,9 @@ describe(viewToggles, () => {
 		});
 
 		expect(togglesShown(viewToggles(settings, EVERYTHING))).toEqual([
-			{ text: "Wrap lines", checked: true, enabled: true },
-			{ text: "Show invisible characters", checked: false, enabled: true },
-			{ text: "Ignore whitespace changes", checked: true, enabled: true },
+			{ text: "Wrap Lines", checked: true, enabled: true },
+			{ text: "Show Invisible Characters", checked: false, enabled: true },
+			{ text: "Ignore Whitespace Changes", checked: true, enabled: true },
 		]);
 	});
 
@@ -50,9 +50,9 @@ describe(viewToggles, () => {
 	});
 
 	it.each([
-		{ text: "Wrap lines", setting: "wordWrap" },
-		{ text: "Show invisible characters", setting: "showInvisibles" },
-		{ text: "Ignore whitespace changes", setting: "ignoreWhitespace" },
+		{ text: "Wrap Lines", setting: "wordWrap" },
+		{ text: "Show Invisible Characters", setting: "showInvisibles" },
+		{ text: "Ignore Whitespace Changes", setting: "ignoreWhitespace" },
 	] as const)("$text changes $setting", ({ text, setting }) => {
 		const settings = preferencesWith({});
 
@@ -73,7 +73,7 @@ describe(showDiffViewMenu, () => {
 			blame: null,
 		});
 
-		host.contextMenu.choose("Wrap lines");
+		host.contextMenu.choose("Wrap Lines");
 
 		expect(settings.wordWrap.value).toBe(false);
 	});
@@ -85,24 +85,24 @@ describe(showDiffViewMenu, () => {
 			blame: null,
 		});
 
-		expect(host.contextMenu.offers("Blame options")).toBe(false);
+		expect(host.contextMenu.offers("Blame Options")).toBe(false);
 	});
 
 	describe("where the diff can blame", () => {
 		it("gathers the blame options in a submenu of their own", async () => {
 			await openBlameMenu(ANCHOR);
 
-			expect(host.contextMenu.within("Blame options")).toEqual([
-				"Ignore whitespace",
-				"Detect lines moved within the file",
-				"Detect lines moved or copied from other files",
+			expect(host.contextMenu.within("Blame Options")).toEqual([
+				"Ignore Whitespace",
+				"Detect Lines Moved Within the File",
+				"Detect Lines Moved or Copied from Other Files",
 			]);
 		});
 
 		it("hands on the detection a blame option turns to", async () => {
 			const detections = await openBlameMenu(ANCHOR);
 
-			host.contextMenu.choose("Ignore whitespace");
+			host.contextMenu.choose("Ignore Whitespace");
 
 			expect(detections).toEqual([
 				{ ...PLAIN_DETECTION, ignoreWhitespace: true },

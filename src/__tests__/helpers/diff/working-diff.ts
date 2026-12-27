@@ -2,7 +2,7 @@ import { screen } from "@testing-library/svelte";
 import type { RepositoryReadHost } from "../repository-read-host.js";
 import { showDiff } from "./shown-diff.js";
 
-const HUNK_ACTIONS = ["Stage Hunk", "Discard Hunk", "Unstage Hunk"];
+const HUNK_ACTIONS = ["Stage hunk", "Discard hunk", "Unstage hunk"];
 
 export function hunkActionsShown() {
 	return HUNK_ACTIONS.filter((name) => screen.queryByRole("button", { name }));

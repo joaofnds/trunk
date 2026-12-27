@@ -6,7 +6,7 @@ import {
 	typeInto,
 } from "./dom.js";
 
-const COMMENT_ON_FILE = "Comment on a file…";
+const COMMENT_ON_FILE = "Comment on a File…";
 const FINDER_INPUT = '[aria-label="Find a tracked file to comment on"]';
 const FINDER_LIST = '[aria-label="Tracked files"]';
 const FINDER_ROW = `${FINDER_LIST} [role="option"]`;

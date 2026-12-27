@@ -102,7 +102,7 @@ export class Sidebar {
 		await fireEvent.input(await screen.findByLabelText(/^New name/), {
 			target: { value: name },
 		});
-		await press("Rename branch");
+		await press("Rename Branch");
 	}
 
 	newBranchName(): HTMLElement {

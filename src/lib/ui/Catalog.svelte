@@ -232,12 +232,12 @@ const SECTIONS = [
 					<Button {variant} icon aria-label="Done"><Check /></Button>
 					<Button {variant} icon size="xs" aria-label="Close"><X /></Button>
 					<Button {variant} disabled
-						><span data-catalog-text>disabled</span></Button
+						><span data-catalog-text>Disabled</span></Button
 					>
 					<Button {variant} aria-pressed="true"
-						><span data-catalog-text>pressed</span></Button
+						><span data-catalog-text>Pressed</span></Button
 					>
-					<Button {variant} busy><span data-catalog-text>busy</span></Button>
+					<Button {variant} busy><span data-catalog-text>Busy</span></Button>
 					<Button {variant} icon busy aria-label="Pushing"><Check /></Button>
 				</li>
 			{/each}
@@ -257,7 +257,7 @@ const SECTIONS = [
 			</ButtonGroup>
 			<ButtonGroup>
 				<Button joined variant="ghost"
-					><span data-catalog-text>All threads</span></Button
+					><span data-catalog-text>All Threads</span></Button
 				>
 				<Button joined icon aria-pressed="true" aria-label="Hide review threads"
 					><Check /></Button

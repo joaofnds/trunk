@@ -50,7 +50,7 @@ function send() {
 		}}
 	>
 		<Send />
-		<span>{`${filtered ? "Send all" : "Send"} ${count}`}</span>
+		<span>{`${filtered ? "Send All" : "Send"} ${count}`}</span>
 	</Button>
 	{#if asking}
 		<div class="popover" bind:this={question}>

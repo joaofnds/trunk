@@ -61,7 +61,7 @@ function createContext(): CanvasRenderingContext2D {
 	document.body.append(canvas);
 
 	const created = canvas.getContext("2d");
-	if (!created) throw new Error("Failed to get a 2d context to measure text");
+	if (!created) throw new Error("Could not get a 2d context to measure text");
 
 	return created;
 }

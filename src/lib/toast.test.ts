@@ -59,7 +59,7 @@ describe("toast store", () => {
 
 	it("clears the errors on screen for an action that succeeds without a toast", () => {
 		showToast("Stash created", "success");
-		showToast("Commit failed: hook refused", "error");
+		showToast("Could not commit: hook refused", "error");
 
 		clearErrorToasts();
 
@@ -69,14 +69,14 @@ describe("toast store", () => {
 	it("clears the errors that give a reason that no longer holds, and keeps the others", () => {
 		showToast("Not connected to delta.", "error");
 		showToast(
-			"Failed to load review comments: Not connected to delta.",
+			"Could not load the review comments: Not connected to delta.",
 			"error",
 		);
-		showToast("Commit failed: hook refused", "error");
+		showToast("Could not commit: hook refused", "error");
 
 		clearErrorsSaying("Not connected to delta.");
 
-		expect(messagesShown()).toEqual(["Commit failed: hook refused"]);
+		expect(messagesShown()).toEqual(["Could not commit: hook refused"]);
 	});
 
 	it("keeps a success that says what a cleared error said", () => {

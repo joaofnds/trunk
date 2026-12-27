@@ -44,15 +44,15 @@ const twoHunks = fileWithHunks(
 );
 
 const hunkActions = [
-	["Stage Hunk", "unstaged", "stage_hunk", "stage"],
-	["Unstage Hunk", "staged", "unstage_hunk", "unstage"],
-	["Discard Hunk", "unstaged", "discard_hunk", "discard"],
+	["Stage hunk", "unstaged", "stage_hunk", "stage"],
+	["Unstage hunk", "staged", "unstage_hunk", "unstage"],
+	["Discard hunk", "unstaged", "discard_hunk", "discard"],
 ] as const;
 
 const lineActions = [
-	["Stage Lines (1)", "unstaged", "stage_lines", "stage"],
-	["Unstage Lines (1)", "staged", "unstage_lines", "unstage"],
-	["Discard Lines (1)", "unstaged", "discard_lines", "discard"],
+	["Stage lines (1)", "unstaged", "stage_lines", "stage"],
+	["Unstage lines (1)", "staged", "unstage_lines", "unstage"],
+	["Discard lines (1)", "unstaged", "discard_lines", "discard"],
 ] as const;
 
 describe(DiffPanel, () => {
@@ -243,7 +243,7 @@ describe(DiffPanel, () => {
 				flushSync();
 			});
 
-			await press("Discard Hunk");
+			await press("Discard hunk");
 
 			expect(host.sent("discard_hunk")).toEqual([
 				expect.objectContaining({ hunk: shownHunk }),
@@ -258,7 +258,7 @@ describe(DiffPanel, () => {
 				flushSync();
 			});
 
-			await press("Discard Lines (1)");
+			await press("Discard lines (1)");
 
 			expect(host.sent("discard_lines")).toEqual([
 				expect.objectContaining({ hunk: shownHunk, lineIndices: [1] }),

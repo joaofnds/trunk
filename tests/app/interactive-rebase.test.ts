@@ -65,7 +65,7 @@ describe("an interactive rebase", () => {
 		await app.repo.contextMenu("C2");
 
 		expect(app.contextMenu.items()).toContainEqual({
-			label: "Interactive Rebase...",
+			label: "Interactive Rebase…",
 			enabled: true,
 		});
 	});
@@ -74,7 +74,7 @@ describe("an interactive rebase", () => {
 		const app = await setup({ repo: FOUR_COMMITS });
 		await app.repo.open();
 		await app.repo.contextMenu("C2");
-		app.contextMenu.choose("Interactive Rebase...");
+		app.contextMenu.choose("Interactive Rebase…");
 
 		await app.rebaseEditor.move(2, 0);
 		await app.rebaseEditor.start();
@@ -91,7 +91,7 @@ describe("an interactive rebase", () => {
 		const app = await setup({ repo: FOUR_COMMITS });
 		await app.repo.open();
 		await app.repo.contextMenu("C2");
-		app.contextMenu.choose("Interactive Rebase...");
+		app.contextMenu.choose("Interactive Rebase…");
 
 		const names = await app.rebaseEditor.actionNames();
 
@@ -103,7 +103,7 @@ describe("an interactive rebase", () => {
 		await app.repo.open();
 		const before = app.repo.commitShas();
 		await app.repo.contextMenu("C2");
-		app.contextMenu.choose("Interactive Rebase...");
+		app.contextMenu.choose("Interactive Rebase…");
 
 		const graphReads = () =>
 			app.count("get_graph_prefix") + app.count("refresh_commit_graph");
@@ -123,7 +123,7 @@ describe("an interactive rebase", () => {
 		const app = await setup({ repo: ONE_REWRITTEN_FILE });
 		await app.repo.open();
 		await app.repo.contextMenu("G-two");
-		app.contextMenu.choose("Interactive Rebase...");
+		app.contextMenu.choose("Interactive Rebase…");
 
 		await app.rebaseEditor.setAction(1, "Drop");
 		await app.rebaseEditor.start();
@@ -142,7 +142,7 @@ describe("an interactive rebase", () => {
 			await app.repo.open();
 			await app.repo.contextMenu("A");
 
-			app.contextMenu.choose("Interactive Rebase...");
+			app.contextMenu.choose("Interactive Rebase…");
 
 			const toasts = await waitForSome("the merge refusal", () => app.toasts());
 			expect(toasts).toEqual([
@@ -156,7 +156,7 @@ describe("an interactive rebase", () => {
 			await app.repo.open();
 			await app.refPills.openMenu("main");
 
-			app.contextMenu.choose("Interactive Rebase main...");
+			app.contextMenu.choose("Interactive Rebase main…");
 
 			const toasts = await waitForSome("the merge refusal", () => app.toasts());
 			expect(toasts).toEqual([
@@ -172,7 +172,7 @@ describe("an interactive rebase", () => {
 			await app.repo.contextMenu("Merge branch 'side'");
 
 			expect(app.contextMenu.items()).toContainEqual({
-				label: "Interactive Rebase...",
+				label: "Interactive Rebase…",
 				enabled: false,
 			});
 		});

@@ -101,7 +101,7 @@ describe(MergeEditor, () => {
 		});
 
 		it("copies the draft", async () => {
-			await press("Copy draft");
+			await press("Copy Draft");
 
 			expect(host.clipboard.text).toBe("my unsaved draft");
 		});
@@ -115,7 +115,7 @@ describe(MergeEditor, () => {
 		});
 
 		it("opens the file as it is now once the draft is discarded", async () => {
-			await press("Discard draft and reopen");
+			await press("Discard Draft and Reopen");
 
 			expect(output()).toHaveValue("new context");
 			expect(screen.getByRole("button", { name: SAVE })).toBeDisabled();
@@ -136,7 +136,7 @@ describe(MergeEditor, () => {
 		});
 
 		it("takes none of them in the file as it is now", async () => {
-			await press("Discard draft and reopen");
+			await press("Discard Draft and Reopen");
 
 			expect(output()).toHaveValue("new context");
 		});
@@ -226,7 +226,7 @@ describe(MergeEditor, () => {
 		});
 
 		it("copies the draft with the file's own line endings", async () => {
-			await press("Copy draft");
+			await press("Copy Draft");
 
 			expect(host.clipboard.text).toBe("first\r\nours\nlast");
 		});

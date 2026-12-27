@@ -43,8 +43,8 @@ describe(DiffPanel, () => {
 				});
 
 				it.each([
-					{ kind: "unstaged", offered: ["Stage Hunk", "Discard Hunk"] },
-					{ kind: "staged", offered: ["Unstage Hunk"] },
+					{ kind: "unstaged", offered: ["Stage hunk", "Discard hunk"] },
+					{ kind: "staged", offered: ["Unstage hunk"] },
 					{ kind: "commit", offered: [] },
 				] as const)(
 					"offers $offered on a hunk of $kind changes",
@@ -70,7 +70,7 @@ describe(DiffPanel, () => {
 					await showDiff({ kind: "unstaged", repoPath: "/repo" });
 
 					await fireEvent.click(
-						screen.getByRole("button", { name: "Stage Hunk" }),
+						screen.getByRole("button", { name: "Stage hunk" }),
 					);
 					await flushPrefs();
 
@@ -90,7 +90,7 @@ describe(DiffPanel, () => {
 				await selectLines("import { foo } from 'bar';", "const x = 1;");
 
 				expect(
-					screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
+					screen.queryByRole("button", { name: /^Comment on \d+ Lines?$/ }),
 				).toBeNull();
 			});
 
@@ -100,10 +100,10 @@ describe(DiffPanel, () => {
 				await selectLines("const x = 2;", "export { x };");
 
 				expect(
-					screen.getByRole("button", { name: "Stage Lines (2)" }),
+					screen.getByRole("button", { name: "Stage lines (2)" }),
 				).toBeTruthy();
 				expect(
-					screen.getByRole("button", { name: "Discard Lines (2)" }),
+					screen.getByRole("button", { name: "Discard lines (2)" }),
 				).toBeTruthy();
 			});
 
@@ -112,7 +112,7 @@ describe(DiffPanel, () => {
 				await selectLines("const x = 2;", "export { x };");
 
 				await fireEvent.click(
-					screen.getByRole("button", { name: "Stage Lines (2)" }),
+					screen.getByRole("button", { name: "Stage lines (2)" }),
 				);
 
 				await waitFor(() =>
@@ -126,7 +126,7 @@ describe(DiffPanel, () => {
 				await selectLines("const x = 2;", "export { x };");
 
 				await fireEvent.click(
-					screen.getByRole("button", { name: "Discard Lines (2)" }),
+					screen.getByRole("button", { name: "Discard lines (2)" }),
 				);
 
 				await waitFor(() =>
@@ -142,7 +142,7 @@ describe(DiffPanel, () => {
 				await selectLines("const x = 2;", "const x = 2;");
 
 				await fireEvent.click(
-					screen.getByRole("button", { name: "Discard Lines (1)" }),
+					screen.getByRole("button", { name: "Discard lines (1)" }),
 				);
 
 				await waitFor(() =>
@@ -158,7 +158,7 @@ describe(DiffPanel, () => {
 				await selectLines("const x = 2;", "const x = 2;");
 
 				await fireEvent.click(
-					screen.getByRole("button", { name: "Discard Lines (1)" }),
+					screen.getByRole("button", { name: "Discard lines (1)" }),
 				);
 
 				await waitFor(() =>
@@ -173,7 +173,7 @@ describe(DiffPanel, () => {
 				await selectLines("const x = 2;", "export { x };");
 
 				await fireEvent.click(
-					screen.getByRole("button", { name: "Unstage Lines (2)" }),
+					screen.getByRole("button", { name: "Unstage lines (2)" }),
 				);
 
 				await waitFor(() =>
@@ -182,8 +182,8 @@ describe(DiffPanel, () => {
 			});
 
 			it.each([
-				{ kind: "unstaged", action: "Stage Hunk", command: "stage_hunk" },
-				{ kind: "staged", action: "Unstage Hunk", command: "unstage_hunk" },
+				{ kind: "unstaged", action: "Stage hunk", command: "stage_hunk" },
+				{ kind: "staged", action: "Unstage hunk", command: "unstage_hunk" },
 			] as const)(
 				"acts on the whole hunk from $kind changes while no changed line is selected",
 				async ({ kind, action, command }) => {
@@ -199,13 +199,13 @@ describe(DiffPanel, () => {
 			it.each([
 				{
 					kind: "unstaged",
-					action: "Stage Hunk",
+					action: "Stage hunk",
 					command: "stage_hunk",
 					write: STAGING,
 				},
 				{
 					kind: "staged",
-					action: "Unstage Hunk",
+					action: "Unstage hunk",
 					command: "unstage_hunk",
 					write: UNSTAGING,
 				},
@@ -261,7 +261,7 @@ describe(DiffPanel, () => {
 				await flushPrefs();
 
 				await fireEvent.click(
-					screen.getByRole("button", { name: "Discard Hunk" }),
+					screen.getByRole("button", { name: "Discard hunk" }),
 				);
 
 				await waitFor(() =>

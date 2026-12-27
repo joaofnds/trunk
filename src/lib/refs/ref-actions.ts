@@ -2,7 +2,7 @@ import type { CommandArguments, TagName } from "../command-arguments.js";
 import type { BranchName, RemoteName } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { forDisplay } from "../display-text.js";
-import { errorMessage, reportErrorToast } from "../error-report.js";
+import { errorMessage, reasonOf, reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import type { MenuGroup } from "../native-menu.js";
 import { remoteErrorMessage } from "../remote/remote-error.js";
@@ -29,7 +29,7 @@ export async function deleteRemoteBranch(
 			safeInvoke("delete_remote_branch", { path: repoPath, branchName }),
 		);
 	} catch (e) {
-		reportErrorToast(e, "Failed to delete remote branch");
+		reportErrorToast(e, "Could not delete the remote branch");
 		return;
 	}
 
@@ -49,7 +49,7 @@ export async function deleteTag(
 
 		await safeInvoke("delete_tag", { path: repoPath, tagName });
 	} catch (e) {
-		reportErrorToast(e, "Failed to delete tag");
+		reportErrorToast(e, "Could not delete the tag");
 		return;
 	}
 
@@ -63,7 +63,7 @@ export async function listRemotes(
 		return await safeInvoke("list_remotes", { path: repoPath });
 	} catch (e) {
 		showToast(
-			`Could not read the remotes, so the menu leaves them out. ${errorMessage(e, "The repository did not answer")}`,
+			`Could not read the remotes, so the menu leaves them out. ${reasonOf(e, "The repository did not answer")}`,
 			"error",
 		);
 		return [];
@@ -94,7 +94,7 @@ export async function runTagAction(
 		);
 		if (!confirmed) return;
 	} catch (e) {
-		reportErrorToast(e, "Failed to delete tag");
+		reportErrorToast(e, "Could not delete the tag");
 		return;
 	}
 
@@ -164,7 +164,7 @@ async function agreesToPublish(untracked: string): Promise<boolean> {
 			okLabel: "Push and Track",
 		});
 	} catch (e) {
-		reportErrorToast(e, "Failed to push branch");
+		reportErrorToast(e, "Could not push the branch");
 		return false;
 	}
 }
@@ -201,7 +201,7 @@ function report(outcome: Outcome, done: string): void {
 	showToast(
 		outcome.error instanceof TrunkError
 			? remoteErrorMessage(outcome.error, "push")
-			: errorMessage(outcome.error, "The remote did not answer"),
+			: errorMessage(outcome.error, "Could not reach the remote"),
 		"error",
 	);
 }
@@ -217,7 +217,7 @@ export async function renameBranch(
 	try {
 		await safeInvoke("rename_branch", { path: repoPath, oldName, newName });
 	} catch (e) {
-		reportErrorToast(e, "Failed to rename branch");
+		reportErrorToast(e, "Could not rename the branch");
 		return;
 	}
 

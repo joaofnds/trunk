@@ -34,7 +34,7 @@ const STATE_ACTIONS: readonly StateAction[] = [
 		variant: "secondary",
 		key: REVIEW_KEYS.dismissed,
 	},
-	{ next: "addressed", label: "Mark addressed", variant: "secondary" },
+	{ next: "addressed", label: "Mark Addressed", variant: "secondary" },
 	{
 		next: "open",
 		label: "Reopen",
@@ -43,7 +43,7 @@ const STATE_ACTIONS: readonly StateAction[] = [
 	},
 	{
 		next: "done",
-		label: "Mark done",
+		label: "Mark Done",
 		variant: "success",
 		key: REVIEW_KEYS.done,
 	},

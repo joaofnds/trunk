@@ -1,7 +1,7 @@
 import { onDestroy, untrack } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import { open as chooseFolder } from "../dialog.js";
-import { errorMessage } from "../error-report.js";
+import { errorMessage, reasonOf } from "../error-report.js";
 import { trackPending } from "../invoke.js";
 import { machineOf, repositoryName } from "../path.js";
 import { addRecentRepo, type RecentRepo } from "../picker/recent-repos.js";
@@ -207,14 +207,11 @@ export class RepositoryOpens {
 
 	#report(tabId: string, request: PendingOpen, error: unknown): void {
 		if (request.picker) {
-			showToast(
-				`Could not open ${request.name}: ${errorMessage(error, "unknown error")}`,
-				"error",
-			);
+			showToast(`Could not open ${request.name}: ${reasonOf(error)}`, "error");
 		} else {
 			this.view.tabs.states.of(tabId).openError = errorMessage(
 				error,
-				"Failed to open repository",
+				"Could not open the repository",
 			);
 		}
 	}
@@ -274,7 +271,7 @@ export class RepositoryOpens {
 			if (this.#disposed) return;
 
 			showToast(
-				`Opened ${repo.name}, but could not save it in Recent: ${errorMessage(error, "unknown error")}`,
+				`Opened ${repo.name}, but could not save it in Recent: ${reasonOf(error)}`,
 				"error",
 			);
 		}

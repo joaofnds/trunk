@@ -51,7 +51,7 @@ In Commit, Compare, or the working tree, focus the file list and press **/** or 
 
 The working tree shows how many files match in each section. A button such as **Stage 3 matches** acts on those files, and **Commit** includes the entire index. In the sidebar, **/** focuses the branch, tag and stash filter. In Review, it filters threads by path or discussion text within the selected state preset.
 
-To see how a file came to be, right-click it in any list of changed files, or press **Shift+F10** on its row, and choose **Show file history**. The list follows the file through its renames. Pick a commit to see the file as that commit left it.
+To see how a file came to be, right-click it in any list of changed files, or press **Shift+F10** on its row, and choose **Show File History**. The list follows the file through its renames. Pick a commit to see the file as that commit left it.
 
 ## Code review
 

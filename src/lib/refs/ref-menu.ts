@@ -146,14 +146,14 @@ async function removeBranch(
 
 		showToast(outcome.report, "success");
 	} catch (e) {
-		if (onScreen()) reportErrorToast(e, "Failed to delete branch");
+		if (onScreen()) reportErrorToast(e, "Could not delete the branch");
 	}
 }
 
 function renameForm(repoPath: string, branch: BranchName): FormRequest {
 	return {
 		title: "Rename Branch",
-		confirmLabel: "Rename branch",
+		confirmLabel: "Rename Branch",
 		fields: [
 			{
 				key: "name",

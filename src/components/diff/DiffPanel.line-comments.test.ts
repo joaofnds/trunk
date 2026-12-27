@@ -56,7 +56,7 @@ describe(DiffPanel, () => {
 			await tick();
 
 			const commentBtn = screen.getByRole("button", {
-				name: /^Comment Lines \(/,
+				name: /^Comment lines \(/,
 			}) as HTMLButtonElement;
 			expect(commentBtn).toBeEnabled();
 		});
@@ -72,7 +72,7 @@ describe(DiffPanel, () => {
 			await tick();
 
 			const commentBtn = screen.getByRole("button", {
-				name: /^Comment Lines \(/,
+				name: /^Comment lines \(/,
 			}) as HTMLButtonElement;
 			expect(commentBtn).toBeDisabled();
 			expect(commentBtn).toHaveAccessibleDescription(
@@ -92,7 +92,7 @@ describe(DiffPanel, () => {
 			await tick();
 
 			const commentBtn = screen.getByRole("button", {
-				name: /^Comment on \d+ lines?$/,
+				name: /^Comment on \d+ Lines?$/,
 			}) as HTMLButtonElement;
 			expect(commentBtn).toBeEnabled();
 		});
@@ -106,7 +106,7 @@ describe(DiffPanel, () => {
 			await tick();
 
 			const commentBtn = screen.getByRole("button", {
-				name: /^Comment Lines \(/,
+				name: /^Comment lines \(/,
 			}) as HTMLButtonElement;
 			expect(commentBtn).toBeEnabled();
 		});
@@ -117,7 +117,7 @@ describe(DiffPanel, () => {
 			await fireEvent.mouseDown(gutterOf("const x = 2;"));
 			await tick();
 			await fireEvent.click(
-				screen.getByRole("button", { name: /^Comment Lines \(/ }),
+				screen.getByRole("button", { name: /^Comment lines \(/ }),
 			);
 			await tick();
 			await fireEvent.input(screen.getByRole("textbox"), {
@@ -135,7 +135,7 @@ describe(DiffPanel, () => {
 			await showCommitDiff();
 			await fireEvent.mouseDown(gutterOf("const x = 2;"));
 			await fireEvent.click(
-				screen.getByRole("button", { name: /^Comment Lines \(/ }),
+				screen.getByRole("button", { name: /^Comment lines \(/ }),
 			);
 			await fireEvent.input(screen.getByRole("textbox"), {
 				target: { value: "unsaved note" },
@@ -151,7 +151,7 @@ describe(DiffPanel, () => {
 			const view = await showCommitDiff();
 			await pressLine("const x = 2;");
 			await fireEvent.click(
-				screen.getByRole("button", { name: /^Comment Lines \(/ }),
+				screen.getByRole("button", { name: /^Comment lines \(/ }),
 			);
 			await fireEvent.input(screen.getByRole("textbox"), {
 				target: { value: "unsaved note" },
@@ -166,7 +166,7 @@ describe(DiffPanel, () => {
 			await showCommitDiff();
 			await pressLine("const x = 2;");
 			await fireEvent.click(
-				screen.getByRole("button", { name: /^Comment Lines \(/ }),
+				screen.getByRole("button", { name: /^Comment lines \(/ }),
 			);
 			await fireEvent.input(screen.getByRole("textbox"), {
 				target: { value: "keep me" },
@@ -184,7 +184,7 @@ describe(DiffPanel, () => {
 			await showCommitDiff();
 
 			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment Hunk" }),
+				screen.getByRole("button", { name: "Comment hunk" }),
 			);
 			expect(await screen.findByRole("textbox")).toBeTruthy();
 			expect(screen.queryByText(/to extend/)).toBeNull();
@@ -193,7 +193,7 @@ describe(DiffPanel, () => {
 			await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
 			await pressLine("const x = 2;");
 			await fireEvent.click(
-				screen.getByRole("button", { name: /^Comment Lines \(/ }),
+				screen.getByRole("button", { name: /^Comment lines \(/ }),
 			);
 
 			expect(await screen.findByText(/to extend/)).toBeTruthy();
@@ -207,7 +207,7 @@ describe(DiffPanel, () => {
 			});
 			await fireEvent.click(fullFileGutterOf("const x = 2;"));
 			await fireEvent.click(
-				screen.getByRole("button", { name: /^Comment on \d+ lines?$/ }),
+				screen.getByRole("button", { name: /^Comment on \d+ Lines?$/ }),
 			);
 			await fireEvent.input(await screen.findByRole("textbox"), {
 				target: { value: "keep me" },
@@ -230,7 +230,7 @@ describe(DiffPanel, () => {
 			});
 
 			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment File" }),
+				screen.getByRole("button", { name: "Comment file" }),
 			);
 			await flushPrefs();
 
@@ -262,7 +262,7 @@ describe(DiffPanel, () => {
 			await showCommitDiff();
 			await selectLines("const x = 1;", "const x = 2;");
 
-			expect(selectionComment()).toHaveAccessibleName("Comment on 1 line");
+			expect(selectionComment()).toHaveAccessibleName("Comment on 1 Line");
 		});
 
 		it("counts the lines between separately picked endpoints", async () => {
@@ -271,7 +271,7 @@ describe(DiffPanel, () => {
 			await fireEvent.keyDown(gutterOf("const x = 2;"), { key: "Enter" });
 			await fireEvent.keyDown(gutterOf("export { x };"), { key: "Enter" });
 
-			expect(selectionComment()).toHaveAccessibleName("Comment on 3 lines");
+			expect(selectionComment()).toHaveAccessibleName("Comment on 3 Lines");
 		});
 
 		it("opens a comment on the selection when C is pressed", async () => {

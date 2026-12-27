@@ -12,10 +12,10 @@ import HunkActions from "./HunkActions.svelte";
 
 describe(HunkActions, () => {
 	it.each([
-		["unstaged", "Comment Hunk", "text-accent"],
-		["unstaged", "Discard Hunk", "text-danger"],
-		["unstaged", "Stage Hunk", "text-success"],
-		["staged", "Unstage Hunk", "text-warning"],
+		["unstaged", "Comment hunk", "text-accent"],
+		["unstaged", "Discard hunk", "text-danger"],
+		["unstaged", "Stage hunk", "text-success"],
+		["staged", "Unstage hunk", "text-warning"],
 	] as const)("paints the %s %s with %s", (diffKind, name, tone) => {
 		showHunkActions({ diffKind });
 
@@ -31,16 +31,16 @@ describe(HunkActions, () => {
 			}),
 		});
 
-		expect(actionsIn("2 lines actions")).toEqual(["Comment Lines (2)"]);
+		expect(actionsIn("2 lines actions")).toEqual(["Comment lines (2)"]);
 		expect(actionsIn("1 line actions")).toEqual([
-			"Discard Lines (1)",
-			"Stage Lines (1)",
+			"Discard lines (1)",
+			"Stage lines (1)",
 		]);
 	});
 
 	it.each([
-		["unstaged", "Stage Hunk", "stage"],
-		["staged", "Unstage Hunk", "unstage"],
+		["unstaged", "Stage hunk", "stage"],
+		["staged", "Unstage hunk", "unstage"],
 	] as const)(
 		"acts once on a double click of the %s %s",
 		async (diffKind, name, command) => {

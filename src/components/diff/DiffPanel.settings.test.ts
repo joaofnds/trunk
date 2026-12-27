@@ -23,7 +23,7 @@ describe(DiffPanel, () => {
 		it("saves word wrap once the reader turns it on", async () => {
 			await showDiff();
 
-			await chooseFromMore(host, "Wrap lines");
+			await chooseFromMore(host, "Wrap Lines");
 
 			expect(host.preferences.get("diff_word_wrap")).toBe(true);
 		});
@@ -31,22 +31,22 @@ describe(DiffPanel, () => {
 		it("shows word wrap checked once the reader turns it on", async () => {
 			await showDiff();
 			await openMore(host);
-			await menuOffers(host, "Wrap lines");
-			expect(host.contextMenu.checked("Wrap lines")).toBe(false);
+			await menuOffers(host, "Wrap Lines");
+			expect(host.contextMenu.checked("Wrap Lines")).toBe(false);
 
-			await chooseFromMore(host, "Wrap lines");
+			await chooseFromMore(host, "Wrap Lines");
 
 			await openMore(host);
-			await menuOffers(host, "Wrap lines");
-			expect(host.contextMenu.checked("Wrap lines")).toBe(true);
+			await menuOffers(host, "Wrap Lines");
+			expect(host.contextMenu.checked("Wrap Lines")).toBe(true);
 		});
 	});
 
 	describe("settings shared between open diffs", () => {
 		it.each([
-			"Ignore whitespace changes",
-			"Show invisible characters",
-			"Wrap lines",
+			"Ignore Whitespace Changes",
+			"Show Invisible Characters",
+			"Wrap Lines",
 		])(
 			"shows %s turned on in one open diff in every other diff open at once",
 			async (toggle) => {

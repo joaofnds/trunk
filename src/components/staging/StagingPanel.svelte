@@ -139,7 +139,7 @@ function setFoldersExpanded(expanded: boolean) {
 		variant="danger"
 		onclick={() => actions.discardAll()}
 		aria-label={lists.bulkLabel("Discard", count, "Discard all changes")}
-		tooltip={lists.bulkLabel("Discard", count, "Discard All")}
+		tooltip={lists.bulkLabel("Discard", count, "Discard all changes")}
 	>
 		<Trash2 aria-hidden="true" />
 	</Button>

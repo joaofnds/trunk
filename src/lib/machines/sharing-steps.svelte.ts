@@ -1,5 +1,5 @@
 import type { SharingState } from "../command-replies.js";
-import { errorMessage } from "../error-report.js";
+import { reasonOf } from "../error-report.js";
 import { type SharingStep, sharing, type Trouble } from "./sharing.js";
 
 interface StepOutcome {
@@ -81,5 +81,5 @@ async function outcomeOf(step: SharingStep): Promise<StepOutcome> {
 }
 
 function troubleWith(step: SharingStep, error: unknown): Trouble {
-	return { step, causes: [errorMessage(error, NO_CAUSE)] };
+	return { step, causes: [reasonOf(error, NO_CAUSE)] };
 }

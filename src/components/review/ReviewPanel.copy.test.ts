@@ -105,7 +105,7 @@ describe(ReviewPanel, () => {
 			await copyThreads();
 
 			expect(toastsShown()).toEqual([
-				{ message: "Failed to copy: plugin disabled", kind: "error" },
+				{ message: "Could not copy: plugin disabled", kind: "error" },
 			]);
 		});
 
@@ -118,7 +118,7 @@ describe(ReviewPanel, () => {
 
 			await copyThreads();
 
-			expect(errorsShown()).toEqual(["Failed to copy: No comments to include"]);
+			expect(errorsShown()).toEqual(["Could not copy: No comments to include"]);
 		});
 	});
 
@@ -190,7 +190,7 @@ describe(ReviewPanel, () => {
 			);
 
 			expect(
-				screen.getByRole("button", { name: "Copy 0 shown threads" }),
+				screen.getByRole("button", { name: "Copy 0 Shown Threads" }),
 			).toHaveAccessibleDescription("No threads shown to copy");
 		});
 
@@ -203,7 +203,7 @@ describe(ReviewPanel, () => {
 			await filterBy("SRC/");
 
 			expect(
-				screen.getByRole("button", { name: "Copy 2 shown threads" }),
+				screen.getByRole("button", { name: "Copy 2 Shown Threads" }),
 			).toBeVisible();
 		});
 
@@ -224,7 +224,7 @@ describe(ReviewPanel, () => {
 			);
 
 			expect(filterField()).toHaveValue("");
-			expect(screen.getByRole("button", { name: /Needs me/ })).toHaveAttribute(
+			expect(screen.getByRole("button", { name: /Needs Me/ })).toHaveAttribute(
 				"aria-pressed",
 				"true",
 			);

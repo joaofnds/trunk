@@ -1,4 +1,4 @@
-import { reportErrorToast } from "../error-report.js";
+import { type CouldNot, reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import {
 	AMEND,
@@ -8,7 +8,7 @@ import {
 	type Write,
 } from "../machines/unconfirmed-writes.svelte.js";
 import { splitMessage } from "../message-parts.js";
-import { clearErrorToasts } from "../toast.svelte.js";
+import { clearErrorToasts, showToast } from "../toast.svelte.js";
 import { TrunkError } from "../trunk-error.js";
 import type { CommitDraft } from "./commit-drafts.js";
 import type { CommitFormSession } from "./commit-form-session.svelte.js";
@@ -56,7 +56,7 @@ export class CommitFormSubmission {
 				...trimmed(sent),
 			});
 		} catch (e) {
-			this.#reportFailure(COMMIT, e, "Commit failed");
+			this.#reportFailure(COMMIT, e, "Could not commit");
 			return false;
 		}
 
@@ -88,7 +88,7 @@ export class CommitFormSubmission {
 			if (e instanceof TrunkError && e.code === "amend_stale") {
 				await this.#aimAgain(e);
 			} else {
-				this.#reportFailure(AMEND, e, "Amend failed");
+				this.#reportFailure(AMEND, e, "Could not amend the commit");
 			}
 			return false;
 		}
@@ -101,7 +101,7 @@ export class CommitFormSubmission {
 		try {
 			return await this.view.session().amend.target(this.view.repository());
 		} catch (e) {
-			reportErrorToast(e, "Amend failed");
+			reportErrorToast(e, "Could not amend the commit");
 			return null;
 		}
 	}
@@ -122,10 +122,10 @@ export class CommitFormSubmission {
 			head === null
 				? refusal.message
 				: `${refusal.message}. HEAD is now "${splitMessage(head.message).summary}". ${next}`;
-		reportErrorToast(message, "Amend failed");
+		showToast(message, "error");
 	}
 
-	#reportFailure(write: Write, rejection: unknown, fallback: string): void {
+	#reportFailure(write: Write, rejection: unknown, fallback: CouldNot): void {
 		reportWriteFailure(this.view.unconfirmed, {
 			repoPath: this.view.repository(),
 			write,

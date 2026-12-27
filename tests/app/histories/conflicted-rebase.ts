@@ -33,7 +33,7 @@ export async function openRewrittenFile(
 /** Leaves the last commit in conflict, since the version it rewrites is gone. */
 export async function dropTheThirdCommit(app: AppDriver): Promise<void> {
 	await app.repo.contextMenu("G-two");
-	app.contextMenu.choose("Interactive Rebase...");
+	app.contextMenu.choose("Interactive Rebase…");
 	await app.rebaseEditor.setAction(1, "Drop");
 	await app.rebaseEditor.start();
 	await waitFor("the rebase banner", () => app.staging.banner());

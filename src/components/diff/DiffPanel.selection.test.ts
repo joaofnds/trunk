@@ -280,7 +280,7 @@ describe(DiffPanel, () => {
 			const view = await showDiff({ kind: "unstaged", repoPath: "/repo" });
 			await pressLine("const y = 3;");
 			expect(
-				screen.getByRole("button", { name: /^Stage Lines/ }),
+				screen.getByRole("button", { name: /^Stage lines/ }),
 			).toBeInTheDocument();
 			const shorter: FileDiff = {
 				...testDiff,
@@ -293,7 +293,7 @@ describe(DiffPanel, () => {
 			await flushPrefs();
 
 			expect(screen.getByText("const x = 2;")).toBeInTheDocument();
-			expect(screen.queryByRole("button", { name: /^Stage Lines/ })).toBeNull();
+			expect(screen.queryByRole("button", { name: /^Stage lines/ })).toBeNull();
 		});
 
 		it("puts the selection's action on its last line", async () => {
@@ -314,7 +314,7 @@ describe(DiffPanel, () => {
 
 			expect(unhandled).toBe(false);
 			expect(
-				screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
+				screen.queryByRole("button", { name: /^Comment on \d+ Lines?$/ }),
 			).toBeNull();
 		});
 
@@ -355,7 +355,7 @@ describe(DiffPanel, () => {
 			await showCommitDiff();
 
 			expect(
-				screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
+				screen.queryByRole("button", { name: /^Comment on \d+ Lines?$/ }),
 			).toBeNull();
 		});
 
@@ -364,7 +364,7 @@ describe(DiffPanel, () => {
 
 			await fireEvent.mouseDown(gutterOf("const x = 2;"));
 
-			expect(selectionComment()).toHaveAccessibleName("Comment on 1 line");
+			expect(selectionComment()).toHaveAccessibleName("Comment on 1 Line");
 		});
 
 		it("counts the lines a held press has dragged across on the selection action", async () => {
@@ -375,7 +375,7 @@ describe(DiffPanel, () => {
 				buttons: 1,
 			});
 
-			expect(selectionComment()).toHaveAccessibleName("Comment on 2 lines");
+			expect(selectionComment()).toHaveAccessibleName("Comment on 2 Lines");
 		});
 
 		it("leaves C to the release while a press is still dragging a range", async () => {
@@ -396,7 +396,7 @@ describe(DiffPanel, () => {
 			await screen.findByRole("textbox");
 
 			expect(
-				screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
+				screen.queryByRole("button", { name: /^Comment on \d+ Lines?$/ }),
 			).toBeNull();
 		});
 
@@ -410,7 +410,7 @@ describe(DiffPanel, () => {
 			await selectLines("const x = 2;", "const y = 3;");
 
 			expect(
-				screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
+				screen.queryByRole("button", { name: /^Comment on \d+ Lines?$/ }),
 			).toBeNull();
 		});
 
@@ -518,7 +518,7 @@ describe(DiffPanel, () => {
 			await selectLines("const x = 1;", "const x = 2;");
 
 			expect(
-				screen.getByRole("button", { name: "Discard Lines (2)" }),
+				screen.getByRole("button", { name: "Discard lines (2)" }),
 			).toBeTruthy();
 		});
 
@@ -539,7 +539,7 @@ describe(DiffPanel, () => {
 			await showCommitDiff();
 			await pressLine("const x = 1;");
 			await fireEvent.click(
-				screen.getByRole("button", { name: /^Comment Lines \(/ }),
+				screen.getByRole("button", { name: /^Comment lines \(/ }),
 			);
 			await fireEvent.input(screen.getByRole("textbox"), {
 				target: { value: "unsaved note" },
@@ -554,7 +554,7 @@ describe(DiffPanel, () => {
 			await tick();
 
 			const count = screen
-				.getByRole("button", { name: /^Comment Lines \(/ })
+				.getByRole("button", { name: /^Comment lines \(/ })
 				.getAttribute("aria-label")
 				?.match(/\((\d+)\)/)?.[1];
 			expect(count).toBe("2");

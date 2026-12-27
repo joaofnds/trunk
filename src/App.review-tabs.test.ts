@@ -208,7 +208,7 @@ describe(App, () => {
 			);
 			app.start();
 			await app.enterReviewOfCommits();
-			await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+			await fireEvent.click(screen.getByRole("button", { name: "Add Note" }));
 			const note = within(
 				await screen.findByRole("group", { name: /^Note on / }),
 			).getByRole("textbox");

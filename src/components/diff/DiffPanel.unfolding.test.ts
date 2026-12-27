@@ -180,10 +180,10 @@ describe(DiffPanel, () => {
 			await unfoldAbove();
 			await pressLine("const y = 3;");
 			expect(
-				screen.getByRole("button", { name: "Stage Lines (1)" }),
+				screen.getByRole("button", { name: "Stage lines (1)" }),
 			).toBeEnabled();
 			await fireEvent.click(
-				screen.getByRole("button", { name: /^Comment Lines \(/ }),
+				screen.getByRole("button", { name: /^Comment lines \(/ }),
 			);
 
 			await rerender({
@@ -193,9 +193,9 @@ describe(DiffPanel, () => {
 			await rerender({ contentMode: "hunk" });
 
 			expect(
-				screen.queryByRole("button", { name: "Stage Lines (1)" }),
+				screen.queryByRole("button", { name: "Stage lines (1)" }),
 			).toBeNull();
-			expect(screen.getByRole("button", { name: "Stage Hunk" })).toBeEnabled();
+			expect(screen.getByRole("button", { name: "Stage hunk" })).toBeEnabled();
 		});
 
 		it("stages the original line index and fingerprint after expansion", async () => {
@@ -204,7 +204,7 @@ describe(DiffPanel, () => {
 			await pressLine("const x = 2;");
 
 			await fireEvent.click(
-				screen.getByRole("button", { name: "Stage Lines (1)" }),
+				screen.getByRole("button", { name: "Stage lines (1)" }),
 			);
 
 			expect(host.sent("stage_lines")).toContainEqual(

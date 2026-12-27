@@ -1,5 +1,6 @@
 import type { FileStatus } from "../command-replies.js";
 import { ask } from "../dialog.js";
+import type { CouldNot } from "../error-report.js";
 import {
 	displayPath,
 	type FileKey,
@@ -74,30 +75,40 @@ export class StagingActions {
 	}
 
 	#stageFile(path: FileKey): Promise<void> {
-		return this.#change([path], STAGING, "Stage failed", async () => {
-			await safeInvoke("stage_file", {
-				path: this.repo,
-				filePath: gitPathArgument(path),
-			});
-			this.view.onadvance(path, "unstaged");
-			this.view.tree.move(path, "unstaged", "stage");
-		});
+		return this.#change(
+			[path],
+			STAGING,
+			"Could not stage the files",
+			async () => {
+				await safeInvoke("stage_file", {
+					path: this.repo,
+					filePath: gitPathArgument(path),
+				});
+				this.view.onadvance(path, "unstaged");
+				this.view.tree.move(path, "unstaged", "stage");
+			},
+		);
 	}
 
 	#unstageFile(path: FileKey): Promise<void> {
-		return this.#change([path], UNSTAGING, "Unstage failed", async () => {
-			await safeInvoke("unstage_file", {
-				path: this.repo,
-				filePath: gitPathArgument(path),
-			});
-			this.view.onadvance(path, "staged");
-			this.view.tree.move(path, "staged", "unstage");
-		});
+		return this.#change(
+			[path],
+			UNSTAGING,
+			"Could not unstage the files",
+			async () => {
+				await safeInvoke("unstage_file", {
+					path: this.repo,
+					filePath: gitPathArgument(path),
+				});
+				this.view.onadvance(path, "staged");
+				this.view.tree.move(path, "staged", "unstage");
+			},
+		);
 	}
 
 	#stage(files: readonly FileStatus[]): Promise<void> {
 		const paths = files.map(fileKey);
-		return this.#change(paths, STAGING, "Stage failed", () =>
+		return this.#change(paths, STAGING, "Could not stage the files", () =>
 			safeInvoke("stage_files", {
 				path: this.repo,
 				filePaths: paths.map(gitPathArgument),
@@ -107,7 +118,7 @@ export class StagingActions {
 
 	#unstage(files: readonly FileStatus[]): Promise<void> {
 		const paths = files.map(fileKey);
-		return this.#change(paths, UNSTAGING, "Unstage failed", () =>
+		return this.#change(paths, UNSTAGING, "Could not unstage the files", () =>
 			safeInvoke("unstage_files", {
 				path: this.repo,
 				filePaths: paths.map(gitPathArgument),
@@ -119,8 +130,11 @@ export class StagingActions {
 		const matches = this.view.lists.unstaged.matches;
 		if (this.view.lists.query) return this.#stage(matches);
 
-		return this.#change(matches.map(fileKey), STAGING, "Stage all failed", () =>
-			safeInvoke("stage_all", { path: this.repo }),
+		return this.#change(
+			matches.map(fileKey),
+			STAGING,
+			"Could not stage all the files",
+			() => safeInvoke("stage_all", { path: this.repo }),
 		);
 	}
 
@@ -131,7 +145,7 @@ export class StagingActions {
 		return this.#change(
 			matches.map(fileKey),
 			UNSTAGING,
-			"Unstage all failed",
+			"Could not unstage all the files",
 			() => safeInvoke("unstage_all", { path: this.repo }),
 		);
 	}
@@ -149,15 +163,20 @@ export class StagingActions {
 		});
 		if (!agreed) return;
 
-		await this.#change([path], DISCARD, "Discard failed", async () => {
-			await safeInvoke("discard_file", {
-				path: this.repo,
-				filePath: gitPathArgument(path),
-			});
-			this.view.onadvance(path, "unstaged");
-			this.view.tree.move(path, "unstaged", "discard");
-			showToast(`Discarded ${name}`, "success");
-		});
+		await this.#change(
+			[path],
+			DISCARD,
+			"Could not discard the changes",
+			async () => {
+				await safeInvoke("discard_file", {
+					path: this.repo,
+					filePath: gitPathArgument(path),
+				});
+				this.view.onadvance(path, "unstaged");
+				this.view.tree.move(path, "unstaged", "discard");
+				showToast(`Discarded ${name}`, "success");
+			},
+		);
 	}
 
 	async discardFolder(
@@ -177,13 +196,18 @@ export class StagingActions {
 		if (!agreed) return;
 
 		const paths = files.map(fileKey);
-		await this.#change(paths, DISCARD, "Discard failed", async () => {
-			await safeInvoke("discard_files", {
-				path: this.repo,
-				filePaths: paths.map(gitPathArgument),
-			});
-			showToast(`Discarded ${count} in ${name}`, "success");
-		});
+		await this.#change(
+			paths,
+			DISCARD,
+			"Could not discard the changes",
+			async () => {
+				await safeInvoke("discard_files", {
+					path: this.repo,
+					filePaths: paths.map(gitPathArgument),
+				});
+				showToast(`Discarded ${count} in ${name}`, "success");
+			},
+		);
 	}
 
 	async discardAll(): Promise<void> {
@@ -202,35 +226,55 @@ export class StagingActions {
 		if (!agreed) return;
 
 		const paths = files.map(fileKey);
-		await this.#change(paths, DISCARD, "Discard all failed", async () => {
-			await safeInvoke("discard_all", {
-				path: this.repo,
-				filePaths: paths.map(gitPathArgument),
-			});
-			showToast(
-				filtered
-					? `Discarded changes to ${count}`
-					: `Discarded all changes (${count})`,
-				"success",
-			);
-		});
+		await this.#change(
+			paths,
+			DISCARD,
+			"Could not discard all the changes",
+			async () => {
+				await safeInvoke("discard_all", {
+					path: this.repo,
+					filePaths: paths.map(gitPathArgument),
+				});
+				showToast(
+					filtered
+						? `Discarded changes to ${count}`
+						: `Discarded all changes (${count})`,
+					"success",
+				);
+			},
+		);
 	}
 
 	#resolveFile(path: FileKey): Promise<void> {
-		return this.#change([path], STAGING, "Stage failed", async () => {
-			const { conflicts, tree } = this.view;
-			const resolved = await conflicts.markResolved([path], "Stage failed");
-			if (!resolved) return;
+		return this.#change(
+			[path],
+			STAGING,
+			"Could not stage the files",
+			async () => {
+				const { conflicts, tree } = this.view;
+				const resolved = await conflicts.markResolved(
+					[path],
+					"Could not stage the files",
+				);
+				if (!resolved) return;
 
-			this.view.onadvance(path, "conflicted");
-			tree.move(path, "conflicted", "stage");
-		});
+				this.view.onadvance(path, "conflicted");
+				tree.move(path, "conflicted", "stage");
+			},
+		);
 	}
 
 	#resolve(files: readonly FileStatus[]): Promise<void> {
 		const paths = files.map(fileKey);
-		return this.#change(paths, STAGING, "Resolution failed", () =>
-			this.view.conflicts.markResolved(paths, "Resolution failed"),
+		return this.#change(
+			paths,
+			STAGING,
+			"Could not mark the files resolved",
+			() =>
+				this.view.conflicts.markResolved(
+					paths,
+					"Could not mark the files resolved",
+				),
 		);
 	}
 
@@ -249,7 +293,7 @@ export class StagingActions {
 	async #change(
 		paths: readonly FileKey[],
 		write: Write,
-		failure: string,
+		failure: CouldNot,
 		change: () => Promise<unknown>,
 	): Promise<void> {
 		this.#busy = new Set([...this.#busy, ...paths]);

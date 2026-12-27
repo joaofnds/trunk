@@ -107,7 +107,7 @@ describe(ReviewPanel, () => {
 			await host.open();
 			await press("j");
 			const control = within(cardSaying("on the lines")).getByRole("button", {
-				name: "Mark done",
+				name: "Mark Done",
 			});
 			control.focus();
 
@@ -208,7 +208,7 @@ describe(ReviewPanel, () => {
 			await openRecordingJumps(host, jumps);
 			await press("j");
 			const control = within(cardSaying("on the commit")).getByRole("button", {
-				name: "Mark done",
+				name: "Mark Done",
 			});
 			control.focus();
 			await pressOn(control, "j");
@@ -220,7 +220,7 @@ describe(ReviewPanel, () => {
 		});
 
 		it.each([
-			{ role: "button", name: "Mark done" },
+			{ role: "button", name: "Mark Done" },
 			{ role: "textbox", name: "Reply" },
 		])(
 			"is left to the $name $role it was pressed in",

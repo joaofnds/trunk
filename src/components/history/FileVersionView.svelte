@@ -85,7 +85,7 @@ export function readingPlace(): ReadingAnchor | null {
 	workingTree={null}
 	{contentMode}
 	{oncontentmodechange}
-	backLabel="Back to diff"
+	backLabel="Back to Diff"
 	onclose={() => void visit.backToDiff()}
 	{history}
 />

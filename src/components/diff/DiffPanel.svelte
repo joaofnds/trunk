@@ -310,7 +310,7 @@ async function readWhole(): Promise<FileDiff | null> {
 	try {
 		return await fullFile(diff.path);
 	} catch (error) {
-		reportErrorToast(error, "Failed to load full file");
+		reportErrorToast(error, "Could not load the full file");
 		return null;
 	}
 }

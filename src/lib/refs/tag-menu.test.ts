@@ -14,7 +14,7 @@ describe(tagMenuEntriesOf, () => {
 		expect(menuTexts(groups)).toEqual([
 			["Push v1.0 to origin", "Push v1.0 to fork"],
 			[
-				"Delete v1.0 locally",
+				"Delete v1.0 Locally",
 				"Delete v1.0 from origin",
 				"Delete v1.0 from fork",
 			],
@@ -40,7 +40,7 @@ describe(tagMenuEntriesOf, () => {
 		expect(enabled).toEqual([
 			[["Push v1.0 to origin", false]],
 			[
-				["Delete v1.0 locally", true],
+				["Delete v1.0 Locally", true],
 				["Delete v1.0 from origin", false],
 			],
 		]);

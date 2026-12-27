@@ -12,7 +12,7 @@ export function headline(name: string): HTMLElement | null {
 export function newReviewButton(): HTMLElement {
 	return within(screen.getByRole("region", { name: NO_REVIEWS })).getByRole(
 		"button",
-		{ name: "New review" },
+		{ name: "New Review" },
 	);
 }
 

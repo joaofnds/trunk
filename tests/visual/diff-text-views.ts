@@ -82,7 +82,7 @@ const OPENERS: Readonly<Record<DiffTextView, Opener>> = {
 			.getByRole("button", { name: "Review", exact: true })
 			.click({ signal });
 		await page
-			.getByRole("button", { name: "Comment on a file…" })
+			.getByRole("button", { name: "Comment on a File…" })
 			.click({ signal });
 		await page.getByRole("option", { name: file }).click({ signal });
 	},

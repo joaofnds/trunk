@@ -99,7 +99,7 @@ Then visit `/tests/visual/page/catalog.html` on the port it prints.
 
 `tests/visual/staging-footers.test.ts` captures the footer the staging panel draws under a
 stopped rebase (Continue Rebase, Skip and Abort) and the one it draws under a stopped merge
-(Commit merge and Abort Merge), each with the detail pane stored at its 200 px floor, where
+(Commit Merge and Abort Merge), each with the detail pane stored at its 200 px floor, where
 their buttons have least room. jsdom lays nothing out, so this is the one check that sees a
 button run past its cell or out of the panel, which both footers did at that width before
 they were given room to wrap.

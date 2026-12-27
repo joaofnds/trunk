@@ -78,7 +78,7 @@ function measures(source: string) {
 			{@attach measures(url)}
 		>
 		{#if failed}
-			<p class="text-body text-text-muted">This image cannot be previewed</p>
+			<p class="text-body text-text-muted">Could not preview this image</p>
 		{/if}
 	</div>
 </figure>

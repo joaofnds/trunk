@@ -1,10 +1,18 @@
 import { showToast } from "./toast.svelte.js";
 
-export function errorMessage(e: unknown, fallback: string): string {
-	const message = e instanceof Error ? e.message : e;
-	return typeof message === "string" && message.trim() ? message : fallback;
+/** How every failure opens, so the app words them all one way. */
+export type CouldNot = `Could not ${string}`;
+
+export function errorMessage(e: unknown, fallback: CouldNot): string {
+	return reasonOf(e, fallback);
 }
 
-export function reportErrorToast(e: unknown, fallback: string): void {
+/** What goes after a sentence that already says what failed. */
+export function reasonOf(e: unknown, unsaid = "unknown error"): string {
+	const message = e instanceof Error ? e.message : e;
+	return typeof message === "string" && message.trim() ? message : unsaid;
+}
+
+export function reportErrorToast(e: unknown, fallback: CouldNot): void {
 	showToast(errorMessage(e, fallback), "error");
 }

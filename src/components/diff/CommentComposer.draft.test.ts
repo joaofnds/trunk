@@ -119,7 +119,7 @@ describe(CommentComposer, () => {
 
 	describe.each([
 		{ action: "Cancel", command: "delete_draft" },
-		{ action: "Add comment", command: "add_thread" },
+		{ action: "Add Comment", command: "add_thread" },
 	] as const)(
 		"$action while the draft is being saved",
 		({ action, command }) => {
@@ -160,6 +160,6 @@ describe(CommentComposer, () => {
 			"aria-busy",
 			"true",
 		);
-		expect(screen.getByRole("button", { name: "Add comment" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Add Comment" })).toBeDisabled();
 	});
 });

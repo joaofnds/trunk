@@ -68,7 +68,7 @@ describe(ReviewList, () => {
 		});
 
 		it("deletes the review once confirmed", async () => {
-			await answerDeletion("Delete review");
+			await answerDeletion("Delete Review");
 
 			expect(list.host.sent("delete_review")).toEqual([
 				{ path: "/repo", reviewId: SEEN.id },

@@ -88,7 +88,7 @@ function moveBranchGroup(
 			? []
 			: [
 					{
-						text: `Fast-forward ${head} to here`,
+						text: `Fast-forward ${head} to Here`,
 						enabled: canFastForward(commits, { head: tip, target: commit.oid }),
 						action: () => fastForwardTo(repoPath, { targetOid: commit.oid }),
 					},
@@ -97,7 +97,7 @@ function moveBranchGroup(
 	return [
 		...fastForward,
 		{
-			text: "Interactive Rebase...",
+			text: "Interactive Rebase…",
 			// Off HEAD's first-parent line the listing spans a divergent branch, and
 			// git would silently move the checked-out branch onto it. From a merge,
 			// the range holds that merge, which the backend refuses.
@@ -115,7 +115,7 @@ function compareGroup(
 
 	return [
 		{
-			text: "Compare with selected commit",
+			text: "Compare with Selected Commit",
 			action: () => compare({ baseOid: selected, targetOid: oid }),
 		},
 	];
@@ -127,36 +127,38 @@ function reviewGroup(
 ): MenuGroup {
 	const member = inReview(oid);
 	const membership = {
-		text: member ? "Remove from review" : "Add to review",
+		text: member ? "Remove from Review" : "Add to Review",
 		action: () =>
 			safeInvoke(member ? "remove_review_commit" : "add_review_commit", {
 				path,
 				oid,
-			}).catch((e: unknown) => reportErrorToast(e, "Failed to update review")),
+			}).catch((e: unknown) =>
+				reportErrorToast(e, "Could not update the review"),
+			),
 	};
 	const baseOid = rangeBase.oid;
 	if (baseOid === null) {
 		return [
 			membership,
-			{ text: "Set as review base", action: () => rangeBase.set(oid) },
+			{ text: "Set as Review Base", action: () => rangeBase.set(oid) },
 		];
 	}
 
 	return [
 		membership,
 		{
-			text: "Add range to review",
+			text: "Add Range to Review",
 			action: async () => {
 				try {
 					await safeInvoke("seed_review_range", { path, baseOid, tipOid: oid });
 				} catch (e) {
-					reportErrorToast(e, "Failed to seed range");
+					reportErrorToast(e, "Could not add the range to the review");
 				} finally {
 					rangeBase.set(null);
 				}
 			},
 		},
-		{ text: "Clear review base", action: () => rangeBase.set(null) },
+		{ text: "Clear Review Base", action: () => rangeBase.set(null) },
 	];
 }
 
@@ -176,15 +178,15 @@ function createGroup(
 ): MenuGroup {
 	return [
 		{
-			text: "Checkout Commit...",
+			text: "Checkout Commit…",
 			action: () => checkOutCommit(repoPath, commit),
 		},
 		{
-			text: "Create Branch...",
+			text: "Create Branch…",
 			action: () => ask(newBranchForm(repoPath, commit)),
 		},
 		{
-			text: "Create Tag...",
+			text: "Create Tag…",
 			action: () => ask(newTagForm(repoPath, commit)),
 		},
 	];
@@ -216,7 +218,7 @@ function resetGroup(
 ): MenuGroup {
 	return [
 		{
-			text: "Reset...",
+			text: "Reset…",
 			groups: [
 				RESET_MODES.map(({ text, mode }) => ({
 					text,

@@ -39,7 +39,7 @@ const {
 }: Props = $props();
 
 const submits = $derived(submittedAs(batch));
-const submitText = $derived(batch === "join" ? "Add to batch" : submitLabel);
+const submitText = $derived(batch === "join" ? "Add to Batch" : submitLabel);
 const inFooter = $derived(variant === "footer");
 const shared = $derived({
 	size: "sm",
@@ -87,7 +87,7 @@ function unavailable(action: CommentAction): boolean {
 				busy={draft.busy === "hold"}
 				disabled={unavailable("hold")}
 				onclick={() => onsubmit("hold")}
-				>Start a batch</Button
+				>Start a Batch</Button
 			>
 		{/if}
 		<Button

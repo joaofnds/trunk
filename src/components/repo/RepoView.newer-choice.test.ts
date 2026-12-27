@@ -90,7 +90,7 @@ describe(RepoView, () => {
 			const view = await host.openRepository();
 			const first = await host.pressPending("first");
 			await view.reviewing(true);
-			await fireEvent.click(await screen.findByText(/Comment on a file/));
+			await fireEvent.click(await screen.findByText(/Comment on a File/));
 			await fireEvent.click(
 				await screen.findByRole("option", { name: "current.txt" }),
 			);
@@ -111,7 +111,7 @@ describe(RepoView, () => {
 			await fireEvent.contextMenu(commitRow("second"));
 			await repliesShown();
 
-			host.contextMenu.choose("Compare with selected commit");
+			host.contextMenu.choose("Compare with Selected Commit");
 			await repliesShown();
 			await second.arrives();
 

@@ -112,7 +112,7 @@ describe(Toast, () => {
 		const revealed = recordReveals();
 
 		await fireEvent.click(
-			screen.getByRole("button", { name: "1 earlier notification" }),
+			screen.getByRole("button", { name: "1 Earlier Notification" }),
 		);
 
 		expect(screen.getByRole("button", { name: "Earlier" })).toHaveFocus();

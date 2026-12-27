@@ -47,7 +47,7 @@ fn allowed<'host>(host: &'host Host, sharing: &Kind) -> Result<&'host Places, Tr
 fn refused(why: &str) -> TrunkError {
     TrunkError::new(
         Code::SharingRefused,
-        format!("Sharing cannot be turned on: {why}"),
+        format!("Could not turn on sharing: {why}"),
     )
 }
 

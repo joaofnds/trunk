@@ -14,7 +14,7 @@ import {
 import SettingsDialog from "./SettingsDialog.svelte";
 
 const SHARING = "Your other Macs see this Mac as delta.";
-const UNREAD = "Couldn't read how sharing stands.";
+const UNREAD = "Could not read how sharing stands.";
 
 describe(SettingsDialog, () => {
 	let host: RepositoryReadHost;
@@ -149,7 +149,7 @@ describe(SettingsDialog, () => {
 
 			await settings.turnSwitch();
 
-			expect(screen.getByText("Sharing couldn't turn on.")).toBeVisible();
+			expect(screen.getByText("Could not turn on sharing.")).toBeVisible();
 			expect(screen.getByText(why)).toBeInTheDocument();
 		});
 
@@ -166,7 +166,7 @@ describe(SettingsDialog, () => {
 
 			await press("Open Login Items…");
 
-			expect(screen.getByText("System Settings didn't open.")).toBeVisible();
+			expect(screen.getByText("Could not open System Settings.")).toBeVisible();
 			expect(
 				screen.getByText("System Settings is not installed"),
 			).toBeInTheDocument();
@@ -198,7 +198,7 @@ describe(SettingsDialog, () => {
 			await settings.turnSwitch();
 
 			expect(
-				screen.getByText("Sharing couldn't turn off completely."),
+				screen.getByText("Could not turn sharing off completely."),
 			).toBeVisible();
 			expect(screen.getByText(left)).toBeInTheDocument();
 		});
@@ -215,7 +215,7 @@ describe(SettingsDialog, () => {
 
 			expect(screen.getByText(SHARING)).toBeVisible();
 			expect(
-				screen.queryByText("Sharing couldn't turn off completely."),
+				screen.queryByText("Could not turn sharing off completely."),
 			).toBeNull();
 		});
 	});

@@ -15,9 +15,9 @@ describe("the source menu of a rendered block", () => {
 		await app.diffPane.renderedBlockMenu("second paragraph");
 
 		expect(app.contextMenu.items().map((entry) => entry.label)).toEqual([
-			"Show in source",
+			"Show in Source",
 		]);
-		app.contextMenu.choose("Show in source");
+		app.contextMenu.choose("Show in Source");
 
 		await expect.poll(() => app.diffPane.rendersMarkdown()).toBe(false);
 		expect(app.fileHistory.listed()).toBe(false);

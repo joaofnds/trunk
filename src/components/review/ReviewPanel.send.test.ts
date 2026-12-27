@@ -138,7 +138,7 @@ describe(ReviewPanel, () => {
 			await confirmSending(question);
 
 			expect(errorsShown()).toEqual([
-				"Failed to send review: No active review session",
+				"Could not send the review: No active review session",
 			]);
 			expect(screen.getByText(HELD.text)).toBeInTheDocument();
 		});

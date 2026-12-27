@@ -100,7 +100,7 @@ it("lists the history of a file whose name is not UTF-8 without its lookalike's"
 	await app.repo.selectCommit("raw only");
 	await app.commitDetail.openFileMenu("f\\xff.md");
 
-	app.contextMenu.choose("Show file history");
+	app.contextMenu.choose("Show File History");
 	const listed = await app.fileHistory.changes();
 	await app.fileHistory.choose("both names");
 

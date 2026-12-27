@@ -233,7 +233,7 @@ describe(FileHistoryPanel, () => {
 		await openHistory(histories);
 
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Show older changes" }),
+			screen.getByRole("button", { name: "Show Older Changes" }),
 		);
 
 		expect(

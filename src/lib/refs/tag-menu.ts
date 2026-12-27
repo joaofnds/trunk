@@ -23,7 +23,7 @@ export function tagMenuEntriesOf(
 		enabled: !remoteBusy,
 	});
 	const local: TagMenuEntry = {
-		text: remotes.length > 0 ? `Delete ${tag} locally` : `Delete ${tag}`,
+		text: remotes.length > 0 ? `Delete ${tag} Locally` : `Delete ${tag}`,
 		action: { kind: "delete" },
 		enabled: true,
 	};

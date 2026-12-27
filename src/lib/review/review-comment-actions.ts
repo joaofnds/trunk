@@ -7,7 +7,7 @@ import type {
 	ThreadState,
 } from "../command-replies.js";
 import { ask } from "../dialog.js";
-import { reportErrorToast } from "../error-report.js";
+import { type CouldNot, reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import type { ReviewComposerTarget } from "./composer-target.js";
 
@@ -17,7 +17,7 @@ import type { ReviewComposerTarget } from "./composer-target.js";
 
 async function reportRefusal(
 	action: () => Promise<void>,
-	fallback: string,
+	fallback: CouldNot,
 ): Promise<boolean> {
 	try {
 		await action();
@@ -34,7 +34,7 @@ export async function deleteThread(
 ): Promise<void> {
 	await reportRefusal(
 		() => safeInvoke("delete_thread", { path: repoPath, id: threadId }),
-		"Failed to delete comment",
+		"Could not delete the comment",
 	);
 }
 
@@ -50,7 +50,7 @@ export async function commitToCommentOn(
 	try {
 		return await safeInvoke("ensure_review_snapshot", { path: repoPath, kind });
 	} catch (error) {
-		reportErrorToast(error, "Failed to snapshot changes");
+		reportErrorToast(error, "Could not save a copy of the changes");
 		return null;
 	}
 }
@@ -70,7 +70,7 @@ export function addThread(
 ): Promise<boolean> {
 	return reportRefusal(
 		() => safeInvoke("add_thread", { path: repoPath, ...thread }),
-		"Add comment failed",
+		"Could not add the comment",
 	);
 }
 
@@ -86,7 +86,7 @@ export function addCurrentFileThread(
 ): Promise<boolean> {
 	return reportRefusal(
 		() => safeInvoke("add_current_file_thread", { path: repoPath, ...thread }),
-		"Add comment failed",
+		"Could not add the comment",
 	);
 }
 
@@ -103,7 +103,7 @@ export function addCommitThread(
 				text,
 				delivery,
 			}),
-		"Failed to add note",
+		"Could not add the note",
 	);
 }
 
@@ -121,7 +121,7 @@ export function addReply(
 				text,
 				delivery,
 			}),
-		"Failed to add reply",
+		"Could not add the reply",
 	);
 }
 
@@ -132,7 +132,7 @@ export function editThread(
 ): Promise<boolean> {
 	return reportRefusal(
 		() => safeInvoke("edit_thread", { path: repoPath, id: threadId, text }),
-		"Failed to edit comment",
+		"Could not edit the comment",
 	);
 }
 
@@ -143,7 +143,7 @@ export function editReply(
 ): Promise<boolean> {
 	return reportRefusal(
 		() => safeInvoke("edit_reply", { path: repoPath, id: replyId, text }),
-		"Failed to edit reply",
+		"Could not edit the reply",
 	);
 }
 
@@ -153,7 +153,7 @@ export async function deleteReply(
 ): Promise<void> {
 	await reportRefusal(
 		() => safeInvoke("delete_reply", { path: repoPath, id: replyId }),
-		"Failed to delete reply",
+		"Could not delete the reply",
 	);
 }
 
@@ -165,7 +165,7 @@ export async function setThreadState(
 	await reportRefusal(
 		() =>
 			safeInvoke("set_thread_state", { path: repoPath, id: threadId, next }),
-		"Failed to change thread state",
+		"Could not change the thread's state",
 	);
 }
 
@@ -174,7 +174,7 @@ export async function setThreadState(
 export async function saveDraft(repoPath: string, draft: Draft): Promise<void> {
 	await reportRefusal(
 		() => safeInvoke("save_draft", { path: repoPath, draft }),
-		"Save draft failed",
+		"Could not save the draft",
 	);
 }
 
@@ -185,7 +185,7 @@ export function getDraft(repoPath: string): Promise<Draft | null> {
 export async function deleteDraft(repoPath: string): Promise<void> {
 	await reportRefusal(
 		() => safeInvoke("delete_draft", { path: repoPath }),
-		"Discard draft failed",
+		"Could not discard the draft",
 	);
 }
 

@@ -39,7 +39,7 @@ describe("the review list at its narrowest", () => {
 			expect(await isCutShort(reviews.question)).toBe(false);
 			expect(await reviews.answers()).toEqual([
 				{ name: "Cancel", whole: true },
-				{ name: "Delete review", whole: true },
+				{ name: "Delete Review", whole: true },
 			]);
 		}));
 });

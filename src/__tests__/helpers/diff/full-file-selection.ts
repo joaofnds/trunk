@@ -7,7 +7,7 @@ export function numberOf(text: string): HTMLElement {
 }
 
 export function commentAction(): HTMLElement | null {
-	return screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ });
+	return screen.queryByRole("button", { name: /^Comment on \d+ Lines?$/ });
 }
 
 export function selectedLines(): (string | undefined)[] {

@@ -38,7 +38,7 @@ export class ShownCommitNotes {
 	}
 
 	async write(text: string): Promise<void> {
-		await press("Add note");
+		await press("Add Note");
 		await writeIn("Comment", text);
 	}
 

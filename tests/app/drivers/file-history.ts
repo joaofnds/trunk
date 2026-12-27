@@ -17,7 +17,7 @@ const CHANGE = `${PANEL} [role="option"]`;
 const STATUS = `${PANEL} [role="status"]`;
 const SUMMARY = '[data-testid="file-change-summary"]';
 const EVENT = '[data-testid="file-change-event"]';
-const BACK_TO_DIFF = 'button[aria-label="Back to diff"]';
+const BACK_TO_DIFF = 'button[aria-label="Back to Diff"]';
 const FROM_DIFF = 'button[aria-label="File history"]';
 const DIFF_PATH = '[data-testid="diff-path"]';
 const NEW_SIDE_LINE = `${DIFF_LINE}:not(${DELETED_LINE}) ${LINE_CODE}`;
@@ -220,7 +220,7 @@ export class FileHistoryDriver {
 		grip.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
 		const history = await waitFor("the selection's Line history", () =>
 			shown<HTMLButtonElement>("button").find(
-				(button) => trimmedText(button) === "Line history",
+				(button) => trimmedText(button) === "Line History",
 			),
 		);
 
@@ -259,7 +259,7 @@ export class FileHistoryDriver {
 	async showCommitInGraph(summary: string): Promise<void> {
 		await this.contextMenu(summary);
 
-		this.menu.choose("Show in graph");
+		this.menu.choose("Show in Graph");
 		await waitFor(
 			"the version to step aside",
 			() => shown(BACK_TO_DIFF).length === 0,

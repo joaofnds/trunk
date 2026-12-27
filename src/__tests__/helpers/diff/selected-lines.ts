@@ -8,7 +8,7 @@ export async function showCommitSideBySide(host: RepositoryReadHost) {
 }
 
 export function selectedCount(): number {
-	const action = screen.queryByRole("button", { name: /^Comment Lines \(/ });
+	const action = screen.queryByRole("button", { name: /^Comment lines \(/ });
 
 	return Number(action?.getAttribute("aria-label")?.match(/\d+/)?.[0] ?? 0);
 }

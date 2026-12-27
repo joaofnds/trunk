@@ -33,7 +33,7 @@ const {
 {#snippet linesLabel()}
 	<span class="inline-flex items-center gap-2">
 		<History size={14} aria-hidden="true" />
-		Line history
+		Line History
 	</span>
 {/snippet}
 
@@ -54,7 +54,7 @@ const {
 						class="inline-flex items-center gap-2 font-medium text-text-strong"
 					>
 						<MessageSquareText class="text-accent" aria-hidden="true" />
-						Comment on {plural(commentCount, "line")}
+						Comment on {plural(commentCount, "Line")}
 					</span>
 				</Button>
 			{/if}

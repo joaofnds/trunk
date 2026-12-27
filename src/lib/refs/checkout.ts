@@ -1,5 +1,5 @@
 import type { BranchName } from "../command-replies.js";
-import { reportErrorToast } from "../error-report.js";
+import { type CouldNot, reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 import { TrunkError } from "../trunk-error.js";
@@ -25,7 +25,7 @@ function checkOutLocalBranch(
 	path: string,
 	branchName: BranchName,
 ): Promise<CheckoutOutcome> {
-	return reported("Checkout failed", async () => {
+	return reported("Could not check out the branch", async () => {
 		await safeInvoke("checkout_branch", { path, branchName });
 
 		return branchName;
@@ -36,7 +36,7 @@ function checkOutRemoteBranch(
 	path: string,
 	{ remoteRef }: { readonly remoteRef: string },
 ): Promise<CheckoutOutcome> {
-	return reported("Checkout failed", () =>
+	return reported("Could not check out the branch", () =>
 		safeInvoke("checkout_remote_branch", { path, remoteRef }),
 	);
 }
@@ -45,7 +45,7 @@ export function checkOutDetached(
 	path: string,
 	{ oid, short_oid }: { oid: string; short_oid: string },
 ): Promise<CheckoutOutcome> {
-	return reported("Checkout failed", async () => {
+	return reported("Could not check out the commit", async () => {
 		await safeInvoke("checkout_commit", { path, oid });
 
 		return short_oid;
@@ -56,7 +56,7 @@ export function createBranch(
 	path: string,
 	branch: { readonly name: string; readonly fromOid: string | null },
 ): Promise<CheckoutOutcome> {
-	return reported("Failed to create branch", async () => {
+	return reported("Could not create the branch", async () => {
 		await safeInvoke("create_branch", { path, ...branch });
 
 		return branch.name;
@@ -64,7 +64,7 @@ export function createBranch(
 }
 
 async function reported(
-	failure: string,
+	failure: CouldNot,
 	checkOut: () => Promise<string>,
 ): Promise<CheckoutOutcome> {
 	try {

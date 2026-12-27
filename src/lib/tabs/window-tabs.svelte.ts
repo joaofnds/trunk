@@ -1,5 +1,5 @@
 import { onDestroy, onMount, untrack } from "svelte";
-import { errorMessage } from "../error-report.js";
+import { reasonOf } from "../error-report.js";
 import { mergeDraftBlocker } from "../merge/merge-picks.js";
 import type { Scheduler } from "../scheduler.js";
 import { showToast } from "../toast.svelte.js";
@@ -250,7 +250,7 @@ export class WindowTabs {
 		}
 
 		showToast(
-			`Closed the tab for ${tab.repoName} because it could not be opened: ${errorMessage(error, "unknown error")}`,
+			`Closed the tab for ${tab.repoName} because it could not be opened: ${reasonOf(error)}`,
 			"error",
 		);
 		if (this.activeId === tabId && this.#openedOn === tabId) {

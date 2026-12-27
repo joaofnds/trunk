@@ -70,7 +70,7 @@ describe("diff text selection", () => {
 				},
 			);
 
-			expect(action.map((name) => name.trim())).toEqual(["Comment on 2 lines"]);
+			expect(action.map((name) => name.trim())).toEqual(["Comment on 2 Lines"]);
 		},
 	);
 

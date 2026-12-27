@@ -33,7 +33,7 @@ const options: MenuGroup = [
 			remoteState.run("git_fetch", { path: repoPath }, "Fetched successfully"),
 	},
 	{
-		text: "Fast-forward if possible",
+		text: "Fast-forward if Possible",
 		action: () =>
 			remoteState.pull(repoPath, {
 				strategy: "ff",
@@ -41,7 +41,7 @@ const options: MenuGroup = [
 			}),
 	},
 	{
-		text: "Fast-forward only",
+		text: "Fast-forward Only",
 		action: () =>
 			remoteState.pull(repoPath, {
 				strategy: "ff-only",
@@ -49,7 +49,7 @@ const options: MenuGroup = [
 			}),
 	},
 	{
-		text: "Pull (rebase)",
+		text: "Pull (Rebase)",
 		action: () =>
 			remoteState.pull(repoPath, {
 				strategy: "rebase",

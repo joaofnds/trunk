@@ -7,7 +7,7 @@ export async function openComposerOnAddedLine() {
 	await fireEvent.mouseDown(gutterOf("const x = 2;"));
 	await tick();
 	await fireEvent.click(
-		screen.getByRole("button", { name: /^Comment Lines \(/ }),
+		screen.getByRole("button", { name: /^Comment lines \(/ }),
 	);
 	await tick();
 }
@@ -16,6 +16,6 @@ export async function submitComposer(note: string) {
 	const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
 	await fireEvent.input(textarea, { target: { value: note } });
 	await tick();
-	await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+	await fireEvent.click(screen.getByRole("button", { name: "Add Comment" }));
 	await flushPrefs();
 }

@@ -185,10 +185,10 @@ describe(standing, () => {
 
 describe(failed, () => {
 	it.each([
-		["read", "Couldn't read how sharing stands."],
-		["turn-on", "Sharing couldn't turn on."],
-		["turn-off", "Sharing couldn't turn off completely."],
-		["open-login-items", "System Settings didn't open."],
+		["read", "Could not read how sharing stands."],
+		["turn-on", "Could not turn on sharing."],
+		["turn-off", "Could not turn sharing off completely."],
+		["open-login-items", "Could not open System Settings."],
 	] as const)(
 		"says the %s step failed, and offers to try it again",
 		(step, sentence) => {
@@ -198,7 +198,7 @@ describe(failed, () => {
 				tone: "attention",
 				sentence,
 				reasons: [],
-				fix: { label: "Try Again", runs: step },
+				fix: { label: "Retry", runs: step },
 				details: ["the plist: busy"],
 			});
 		},

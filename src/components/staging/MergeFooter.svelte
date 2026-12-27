@@ -21,7 +21,7 @@ const { stopped, resolved }: Props = $props();
 			busy={stopped.isRunning("continue")}
 			disabled={!resolved || stopped.isHeld("continue")}
 		>
-			Commit merge
+			Commit Merge
 		</Button>
 	</div>
 	<div class="grid grow">

@@ -47,7 +47,7 @@ describe(DiffPanel, () => {
 				});
 
 				expect(
-					screen.getByRole("button", { name: "Comment File" }),
+					screen.getByRole("button", { name: "Comment file" }),
 				).toBeInTheDocument();
 			},
 		);
@@ -100,7 +100,7 @@ describe(DiffPanel, () => {
 				contentMode: "full",
 			});
 
-			await press("Comment File");
+			await press("Comment file");
 
 			expect(screen.getByText("Comment on this file")).toHaveAttribute(
 				"data-tooltip",
@@ -115,7 +115,7 @@ describe(DiffPanel, () => {
 				contentMode: "full",
 			});
 
-			await press("Comment File");
+			await press("Comment file");
 
 			expect(composerAndLines().slice(0, 2)).toEqual(["composer", "line"]);
 		});
@@ -127,7 +127,7 @@ describe(DiffPanel, () => {
 				fullFile: async () => testDiff,
 			});
 
-			await press("Comment File");
+			await press("Comment file");
 
 			expect(composerAndLines().slice(0, 2)).toEqual(["composer", "line"]);
 		});
@@ -145,7 +145,7 @@ describe(DiffPanel, () => {
 				},
 			});
 
-			await press("Comment File");
+			await press("Comment file");
 
 			expect(filesRead).toEqual(["src/main.ts"]);
 			expect(screen.getByText("Comment on this file")).toHaveAttribute(
@@ -168,7 +168,7 @@ describe(DiffPanel, () => {
 				fullFile: async () => testDiff,
 			});
 
-			await press("Comment File");
+			await press("Comment file");
 
 			expect(screen.getByText("Comment on this file")).toHaveAttribute(
 				"data-tooltip",
@@ -183,7 +183,7 @@ describe(DiffPanel, () => {
 				contentMode: "full",
 			});
 
-			await press("Comment File");
+			await press("Comment file");
 			const composer = container.querySelector(COMPOSER) as HTMLElement;
 			const style = getComputedStyle(composer);
 
@@ -196,7 +196,7 @@ describe(DiffPanel, () => {
 				kind: "unstaged",
 				repoPath: "/test/repo",
 			});
-			await press("Comment Hunk");
+			await press("Comment hunk");
 			expect(screen.getByText("Comments on lines 2-3")).toBeInTheDocument();
 
 			await rerender({ file: structuredClone(testDiff) });
@@ -212,7 +212,7 @@ describe(DiffPanel, () => {
 				repoPath: "/test/repo",
 				contentMode: "full",
 			});
-			await press("Comment File");
+			await press("Comment file");
 			expect(getByTooltip(document.body, "Lines 1-4")).toBeInTheDocument();
 
 			await view.rerender({ file: reloadedFile });
@@ -235,7 +235,7 @@ describe(DiffPanel, () => {
 			const view = await showCommitDiff(during(aReviewId("review-a")));
 			await fireEvent.mouseDown(gutterOf("const x = 2;"));
 			await tick();
-			await press(/^Comment Lines \(/);
+			await press(/^Comment lines \(/);
 			await writeIn("Comment", "comment from review A");
 
 			await view.rerender(during(aReviewId("review-b")));
@@ -280,7 +280,7 @@ describe(DiffPanel, () => {
 			});
 
 			await writeIn("Comment", "comment on a compare");
-			const submit = screen.getByRole("button", { name: "Add comment" });
+			const submit = screen.getByRole("button", { name: "Add Comment" });
 			await fireEvent.click(submit);
 
 			expect(submit).toBeDisabled();
@@ -296,7 +296,7 @@ describe(DiffPanel, () => {
 					composer,
 				},
 			});
-			await press("Comment Hunk");
+			await press("Comment hunk");
 			await writeIn("Comment", "comment for the first commit");
 
 			await view.rerender({
@@ -314,9 +314,9 @@ describe(DiffPanel, () => {
 			});
 			const submission = host.holdNextReply("add_thread");
 			const view = await showDiff({ kind: "commit", ...shown });
-			await press("Comment Hunk");
+			await press("Comment hunk");
 			await writeIn("Comment", "a comment on the shown commit");
-			await press("Add comment");
+			await press("Add Comment");
 			await view.rerender(other);
 			await flushPrefs();
 

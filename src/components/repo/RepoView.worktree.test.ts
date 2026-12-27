@@ -170,7 +170,7 @@ describe(RepoView, () => {
 			await selectChangedLine("first file content");
 			const action = host.holdNextReply("stage_lines");
 			await fireEvent.click(
-				screen.getByRole("button", { name: "Stage Lines (1)" }),
+				screen.getByRole("button", { name: "Stage lines (1)" }),
 			);
 			await action.entered;
 			host.seedResponse("diff_unstaged", two);
@@ -185,7 +185,7 @@ describe(RepoView, () => {
 				two.path,
 			);
 			expect(
-				screen.getByRole("button", { name: "Stage Lines (1)" }),
+				screen.getByRole("button", { name: "Stage lines (1)" }),
 			).toBeEnabled();
 		});
 
@@ -224,8 +224,8 @@ describe(RepoView, () => {
 		});
 
 		it.each([
-			["unstaged", "staged", "Unstage Hunk"],
-			["staged", "unstaged", "Stage Hunk"],
+			["unstaged", "staged", "Unstage hunk"],
+			["staged", "unstaged", "Stage hunk"],
 		] as const)(
 			"hides the %s hunks while the same file's %s diff loads",
 			async (from, to, action) => {

@@ -104,7 +104,7 @@ The menu Fake is the one worth knowing about. `@tauri-apps/api/menu` keeps no Ja
 state — `isEnabled()` is an `invoke` — and it replaces every item's action with a `Channel`,
 so a Fake that stored the action and called it would fire nothing. The Fake serializes the
 argument object it is handed, decodes the `__CHANNEL__:` reference, and dispatches through
-`runCallback`. That is what makes `driver.contextMenu.choose("Interactive Rebase...")` a
+`runCallback`. That is what makes `driver.contextMenu.choose("Interactive Rebase…")` a
 gesture, and what lets a test read an item's `enabled` flag by its label.
 
 ## Finding a scenario

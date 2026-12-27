@@ -40,7 +40,7 @@ export function endCommit(
 			code: "connection_ended",
 			message: "The connection to delta ended before it answered.",
 		}),
-		fallback: "Commit failed",
+		fallback: "Could not commit",
 	});
 	flushSync();
 }

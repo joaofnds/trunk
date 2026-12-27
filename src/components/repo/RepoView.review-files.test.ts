@@ -47,7 +47,7 @@ describe(RepoView, () => {
 			const view = await host.openRepository({ reviewActive: true });
 			await host.pickTrackedFile(file);
 			await view.pressReview();
-			await fireEvent.click(await screen.findByText(/Comment on a file/));
+			await fireEvent.click(await screen.findByText(/Comment on a File/));
 			const input = await screen.findByLabelText(
 				"Find a tracked file to comment on",
 			);

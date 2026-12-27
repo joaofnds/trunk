@@ -92,7 +92,7 @@ describe(StagingPanel, () => {
 			});
 
 			it("resolves only the conflicts that match", async () => {
-				await press("Resolve 1 match");
+				await press("Resolve 1 Match");
 
 				expect(host.writes).toEqual([resolvedCall("docs/c.md")]);
 			});

@@ -60,7 +60,7 @@ describe("interactive rebase preview", () => {
 			await app.repo.contextMenu(commit);
 			const before = app.invokes().length;
 
-			app.contextMenu.choose("Interactive Rebase...");
+			app.contextMenu.choose("Interactive Rebase…");
 
 			const label = await app.rebaseEditor.toolbarLabel();
 			const previewReads = app
@@ -80,11 +80,11 @@ describe("interactive rebase preview", () => {
 		await app.repo.open();
 		await app.branches.contextMenu("topic");
 		const preview = app.holdNextCommandReply("get_rebase_todo");
-		app.contextMenu.choose("Interactive Rebase topic...");
+		app.contextMenu.choose("Interactive Rebase topic…");
 		await preview.entered();
 
 		await app.repo.contextMenu("Base");
-		app.contextMenu.choose("Interactive Rebase...");
+		app.contextMenu.choose("Interactive Rebase…");
 		await app.rebaseEditor.toolbarLabel();
 		preview.release();
 		await waitFor("all preview reads to return", () => app.answeredEverything);
@@ -106,7 +106,7 @@ describe("interactive rebase preview", () => {
 		const forkPoint = app.repo.shaOf("Fork");
 		await app.branches.contextMenu("topic");
 		const preview = app.holdNextCommandReply("get_rebase_todo");
-		app.contextMenu.choose("Interactive Rebase topic...");
+		app.contextMenu.choose("Interactive Rebase topic…");
 		await preview.entered();
 
 		await app.branches.checkout("alternate");
@@ -126,7 +126,7 @@ describe("interactive rebase preview", () => {
 		const app = await setup({ repo: DIVERGED });
 		await app.repo.open();
 		await app.repo.contextMenu("Fork");
-		app.contextMenu.choose("Interactive Rebase...");
+		app.contextMenu.choose("Interactive Rebase…");
 		await app.rebaseEditor.setAction(0, "Drop");
 		const tip = git(app.repo.path, ["rev-parse", "HEAD"]);
 

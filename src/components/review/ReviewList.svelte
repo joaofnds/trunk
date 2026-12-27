@@ -178,7 +178,7 @@ function deletePrompt(review: Review): string {
 						},
 					}}
 					confirm={{
-						label: "Delete review",
+						label: "Delete Review",
 						tone: "danger",
 						onclick: () => confirmDelete(review.id),
 					}}

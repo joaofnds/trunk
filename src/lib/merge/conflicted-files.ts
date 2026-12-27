@@ -1,5 +1,5 @@
 import { ask } from "../dialog.js";
-import { reportErrorToast } from "../error-report.js";
+import { type CouldNot, reportErrorToast } from "../error-report.js";
 import { displayPath, type FileKey } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
@@ -20,7 +20,7 @@ export class ConflictedFiles {
 	 *  editor, so the user agrees to lose that first and it is kept until git has
 	 *  taken the files. Answers whether they were staged, and rejects when git
 	 *  refused them. */
-	async markResolved(paths: readonly FileKey[], failure: string) {
+	async markResolved(paths: readonly FileKey[], failure: CouldNot) {
 		if (paths.some((path) => displayPath(path) !== path)) {
 			showToast(
 				"Resolve filenames containing non-UTF-8 bytes with Git in the terminal.",
@@ -55,7 +55,7 @@ export class ConflictedFiles {
 				filePath: path,
 			});
 		} catch (e) {
-			reportErrorToast(e, "Reading the conflict failed");
+			reportErrorToast(e, "Could not read the conflict");
 			return false;
 		}
 	}
@@ -105,7 +105,7 @@ export class ConflictedFiles {
 
 	/** Null when the resolution cannot be read, which is reported here, because
 	 *  nothing was sent that may have been made. */
-	async #readResolution(paths: readonly FileKey[], failure: string) {
+	async #readResolution(paths: readonly FileKey[], failure: CouldNot) {
 		try {
 			return await safeInvoke("prepare_mark_resolved", {
 				path: this.repo,

@@ -361,6 +361,6 @@ export class GraphPages {
 	}
 
 	#fail(error: unknown): void {
-		this.#error = errorMessage(error, "Failed to load commits");
+		this.#error = errorMessage(error, "Could not load the commits");
 	}
 }

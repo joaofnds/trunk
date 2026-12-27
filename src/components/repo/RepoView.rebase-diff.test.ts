@@ -256,12 +256,12 @@ describe(RepoView, () => {
 			await preview.request();
 			await preview.shown();
 			await fireEvent.click(await screen.findByText("first.txt"));
-			await screen.findByRole("button", { name: "Comment File" });
+			await screen.findByRole("button", { name: "Comment file" });
 
 			view.windowReview.hideThreads(true);
 			await view.reviewing(true);
 
-			expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Comment file" })).toBeNull();
 		});
 	});
 });

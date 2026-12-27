@@ -1,4 +1,4 @@
-import { errorMessage } from "../error-report.js";
+import { reasonOf } from "../error-report.js";
 import {
 	flushPreferencesForUpdate,
 	preferenceGeneration,
@@ -50,7 +50,7 @@ export class SavedTabs {
 			return true;
 		} catch (error) {
 			if (!this.#disposed) {
-				this.#restoreError = errorMessage(error, "Unknown error");
+				this.#restoreError = reasonOf(error, "Unknown error");
 			}
 
 			return false;
@@ -64,10 +64,7 @@ export class SavedTabs {
 		void saving?.catch((error) => {
 			if (this.#disposed) return;
 
-			showToast(
-				`Could not save tabs: ${errorMessage(error, "unknown error")}`,
-				"error",
-			);
+			showToast(`Could not save tabs: ${reasonOf(error)}`, "error");
 		});
 	}
 

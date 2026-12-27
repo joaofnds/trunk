@@ -146,9 +146,9 @@ fn unreadable(shown: &str, failed: &std::io::Error) -> TrunkError {
         std::io::ErrorKind::NotFound => format!("{shown} does not exist"),
         std::io::ErrorKind::NotADirectory => format!("{shown} is not a folder"),
         std::io::ErrorKind::PermissionDenied => {
-            format!("{shown} can't be read by Trunk there. macOS may ask on that Mac first")
+            format!("Could not read {shown}. macOS may ask on that Mac first")
         }
-        _ => format!("{shown} can't be read: {failed}"),
+        _ => format!("Could not read {shown}: {failed}"),
     };
 
     TrunkError::new(Code::UnreadableFolder, why)

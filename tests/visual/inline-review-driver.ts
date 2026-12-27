@@ -59,13 +59,13 @@ export async function commentOnHunk(
 ): Promise<void> {
 	const exact = true;
 	await viewport
-		.getByRole("button", { name: "Comment Hunk", exact })
+		.getByRole("button", { name: "Comment hunk", exact })
 		.click({ signal });
 	await viewport
 		.getByRole("textbox", { name: "Comment", exact })
 		.fill(text, { signal });
 	await viewport
-		.getByRole("button", { name: "Add comment", exact })
+		.getByRole("button", { name: "Add Comment", exact })
 		.click({ signal });
 
 	const lastLine = text.split("\n").at(-1) ?? text;
@@ -120,7 +120,7 @@ class InlineReviewDriver {
 		await grip(end).press("Shift+Enter", options);
 		await this.viewport
 			.getByRole("button", {
-				name: `Comment on ${end - start + 1} lines`,
+				name: `Comment on ${end - start + 1} Lines`,
 				exact: true,
 			})
 			.click(options);
@@ -128,7 +128,7 @@ class InlineReviewDriver {
 			.getByRole("textbox", { name: "Comment", exact: true })
 			.fill(text, options);
 		await this.viewport
-			.getByRole("button", { name: "Add comment", exact: true })
+			.getByRole("button", { name: "Add Comment", exact: true })
 			.click(options);
 		await this.viewport.getByText(text, { exact: true }).waitFor(options);
 		// Move off the composer and its replacement card before reading rest paint.

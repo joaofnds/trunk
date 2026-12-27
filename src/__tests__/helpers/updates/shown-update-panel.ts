@@ -29,7 +29,7 @@ export function showUpdatePanel(
 			waiting,
 			busy: false,
 			error: null,
-			retry: undefined,
+			onretry: undefined,
 			confirmVersion,
 			onconfirm: (version: string) => calls.push(`confirm:${version}`),
 			onconfirmcancel: () => calls.push("confirm-cancel"),

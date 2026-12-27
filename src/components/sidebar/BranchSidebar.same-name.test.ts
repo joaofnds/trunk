@@ -79,7 +79,7 @@ describe(BranchSidebar, () => {
 			const [row] = sidebar.rows("standalone");
 			await sidebar.menuOf(row);
 
-			host.contextMenu.choose("Interactive Rebase standalone...");
+			host.contextMenu.choose("Interactive Rebase standalone…");
 
 			expect(previews).toEqual([{ kind: "branch", refName: SLASHLESS }]);
 		});

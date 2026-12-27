@@ -45,8 +45,6 @@ type StagingTarget = { readonly path: FileKey } & (
 
 const WRITES = { stage: STAGING, unstage: UNSTAGING, discard: DISCARD };
 
-const VERBS = { stage: "Stage", unstage: "Unstage", discard: "Discard" };
-
 export class DiffStaging {
 	#busy = $state(false);
 
@@ -121,7 +119,7 @@ export class DiffStaging {
 			repoPath: this.view.repoPath(),
 			write: WRITES[action],
 			rejection,
-			fallback: `${VERBS[action]} ${unit} failed`,
+			fallback: `Could not ${action} the ${unit}`,
 		});
 	}
 

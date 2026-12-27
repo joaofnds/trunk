@@ -159,9 +159,7 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 				<PaneMessage tone="fault" cause={tabs.restoreError}>
 					Could not restore tabs
 					{#snippet actions()}
-						<Button onclick={() => void tabs.restore()}
-							>Retry opening tabs</Button
-						>
+						<Button onclick={() => void tabs.restore()}>Retry</Button>
 					{/snippet}
 				</PaneMessage>
 			{/if}

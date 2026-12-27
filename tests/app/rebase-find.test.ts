@@ -17,7 +17,7 @@ it("finds a commit in the rebase plan without changing its order", async () => {
 	});
 	await app.repo.open();
 	await app.repo.contextMenu("fix parser");
-	app.contextMenu.choose("Interactive Rebase...");
+	app.contextMenu.choose("Interactive Rebase…");
 	const plan = await app.rebaseEditor.rows();
 
 	await app.events.searchToggle();

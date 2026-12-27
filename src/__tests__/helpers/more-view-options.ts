@@ -4,7 +4,7 @@ import { repliesShown } from "./replies-shown.js";
 import type { RepositoryReadHost } from "./repository-read-host.js";
 
 const MORE = "More view options";
-const IGNORE_WHITESPACE = "Ignore whitespace changes";
+const IGNORE_WHITESPACE = "Ignore Whitespace Changes";
 
 export async function openMoreOptions(
 	host: RepositoryReadHost,

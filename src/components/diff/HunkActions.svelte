@@ -41,14 +41,14 @@ function scopeLabel(count: number): string {
 }
 
 function partLabel(lines: number): string {
-	return lines === 0 ? "Hunk" : `Lines (${lines})`;
+	return lines === 0 ? "hunk" : `lines (${lines})`;
 }
 </script>
 
 {#snippet comment()}
 	<DiffActionButton
 		action="comment"
-		label={`Comment ${partLabel(lineCount)}`}
+		tooltip={`Comment ${partLabel(lineCount)}`}
 		disabledReason={commentDisabledReason}
 		onclick={() => hunks.commands.comment(commented, place)}
 	/>
@@ -66,13 +66,13 @@ function partLabel(lines: number): string {
 		{#if diffKind === "unstaged"}
 			<DiffActionButton
 				action="discard"
-				label={`Discard ${partLabel(changeCount)}`}
+				tooltip={`Discard ${partLabel(changeCount)}`}
 				disabled={hunks.commands.busy}
 				onclick={() => hunks.commands.change("discard", changed, place)}
 			/>
 			<DiffActionButton
 				action="stage"
-				label={`Stage ${partLabel(changeCount)}`}
+				tooltip={`Stage ${partLabel(changeCount)}`}
 				disabled={hunks.commands.busy}
 				onclick={(e) =>
 					singleClick(e, () => hunks.commands.change("stage", changed, place))}
@@ -80,7 +80,7 @@ function partLabel(lines: number): string {
 		{:else}
 			<DiffActionButton
 				action="unstage"
-				label={`Unstage ${partLabel(changeCount)}`}
+				tooltip={`Unstage ${partLabel(changeCount)}`}
 				disabled={hunks.commands.busy}
 				onclick={(e) =>
 					singleClick(e, () =>

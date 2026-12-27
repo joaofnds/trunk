@@ -57,7 +57,7 @@ describe("a reply arriving while its commit is read", () => {
 		const app = await setup({ repo: LATE_CHANGE });
 		await app.repo.open();
 		await app.repo.contextMenu("Add main");
-		app.contextMenu.choose("Interactive Rebase...");
+		app.contextMenu.choose("Interactive Rebase…");
 		await app.rebaseEditor.focus(COMMIT);
 		await app.rebaseEditor.openFile(FILE);
 		const { agentReplies } = await commentedDiff(app);

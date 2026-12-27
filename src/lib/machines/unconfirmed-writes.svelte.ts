@@ -1,5 +1,5 @@
 import { SvelteMap } from "svelte/reactivity";
-import { reportErrorToast } from "../error-report.js";
+import { type CouldNot, reportErrorToast } from "../error-report.js";
 import { TrunkError } from "../trunk-error.js";
 
 export interface Write {
@@ -60,7 +60,7 @@ interface FailedWrite {
 	readonly repoPath: string;
 	readonly write: Write;
 	readonly rejection: unknown;
-	readonly fallback: string;
+	readonly fallback: CouldNot;
 }
 
 export class UnconfirmedWrites {

@@ -44,7 +44,7 @@ export async function selectLines(from: string, to: string) {
 }
 
 export function selectionComment(): HTMLElement {
-	return screen.getByRole("button", { name: /^Comment on \d+ lines?$/ });
+	return screen.getByRole("button", { name: /^Comment on \d+ Lines?$/ });
 }
 
 export function viewportOf(container: Element): HTMLElement {

@@ -306,7 +306,7 @@ describe(CommentEditor, () => {
 			});
 
 			await fireEvent.click(
-				screen.getByRole("button", { name: "Add to batch" }),
+				screen.getByRole("button", { name: "Add to Batch" }),
 			);
 			await fireEvent.keyDown(field, { key: "Enter", metaKey: true });
 
@@ -325,7 +325,7 @@ describe(CommentEditor, () => {
 			showCommentEditor({ text: "nit", batch: "join", busy: "hold" });
 
 			expect(
-				screen.getByRole("button", { name: "Add to batch" }),
+				screen.getByRole("button", { name: "Add to Batch" }),
 			).toHaveAttribute("aria-busy", "true");
 		});
 	});
@@ -334,7 +334,7 @@ describe(CommentEditor, () => {
 		showCommentEditor({ text: "nit", batch: "none" });
 
 		expect(
-			screen.queryByRole("button", { name: "Start a batch" }),
+			screen.queryByRole("button", { name: "Start a Batch" }),
 		).not.toBeInTheDocument();
 	});
 
@@ -356,7 +356,7 @@ describe(CommentEditor, () => {
 			expect(submit).toHaveAttribute("aria-busy", "true");
 			expect(submit).toBeEnabled();
 			expect(
-				screen.getByRole("button", { name: "Start a batch" }),
+				screen.getByRole("button", { name: "Start a Batch" }),
 			).toBeDisabled();
 			expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
 		});
@@ -364,7 +364,7 @@ describe(CommentEditor, () => {
 		it("holds the batch busy and the others unavailable while the batch runs", () => {
 			showCommentEditor({ text: "looks good", busy: "hold" });
 
-			const batch = screen.getByRole("button", { name: "Start a batch" });
+			const batch = screen.getByRole("button", { name: "Start a Batch" });
 			expect(batch).toHaveAttribute("aria-busy", "true");
 			expect(batch).toBeEnabled();
 			expect(screen.getByRole("button", { name: "Comment" })).toBeDisabled();
@@ -379,7 +379,7 @@ describe(CommentEditor, () => {
 			expect(cancel).toBeEnabled();
 			expect(screen.getByRole("button", { name: "Comment" })).toBeDisabled();
 			expect(
-				screen.getByRole("button", { name: "Start a batch" }),
+				screen.getByRole("button", { name: "Start a Batch" }),
 			).toBeDisabled();
 		});
 

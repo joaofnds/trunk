@@ -101,7 +101,7 @@ function hiddenLabel(count: number): string {
 			disabled={file.saving || resolution.conflicts.length === 0}
 			onclick={() => resolution.takeAll(side)}
 			aria-label="Take All {name.short}"
-			tooltip="Take All {name.short}"
+			tooltip="Take all {name.short}"
 		>
 			<span class="take-all-text"
 				>Take All<span class="take-side-name">{` ${name.short}`}</span></span

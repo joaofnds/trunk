@@ -21,23 +21,23 @@ describe(DiffPanel, () => {
 		tree = new FakeWorkingTree();
 	});
 
-	describe("Discard File", () => {
+	describe("Discard file", () => {
 		it.each(["staged", "commit"] as const)(
 			"is not offered on a %s diff",
 			async (kind) => {
 				await showWork(tree, kind);
 
 				expect(
-					screen.queryByRole("button", { name: "Discard File" }),
+					screen.queryByRole("button", { name: "Discard file" }),
 				).toBeNull();
 			},
 		);
 
-		it("comes before Stage File", async () => {
+		it("comes before Stage file", async () => {
 			await showWork(tree, "unstaged");
 
-			const discard = screen.getByRole("button", { name: "Discard File" });
-			const stage = screen.getByRole("button", { name: "Stage File" });
+			const discard = screen.getByRole("button", { name: "Discard file" });
+			const stage = screen.getByRole("button", { name: "Stage file" });
 			expect(discard.compareDocumentPosition(stage)).toBe(
 				Node.DOCUMENT_POSITION_FOLLOWING,
 			);
@@ -47,7 +47,7 @@ describe(DiffPanel, () => {
 			host.dialog.confirms();
 			await showWork(tree, "unstaged");
 
-			await press("Discard File");
+			await press("Discard file");
 
 			expect(host.sent("discard_file")).toEqual([
 				{ path: "/test/repo", filePath: PATH },
@@ -60,7 +60,7 @@ describe(DiffPanel, () => {
 		it("keeps the file when the user cancels", async () => {
 			await showWork(tree, "unstaged");
 
-			await press("Discard File");
+			await press("Discard file");
 
 			expect(host.dialog.questions).toHaveLength(1);
 			expect(host.sent("discard_file")).toEqual([]);
@@ -70,7 +70,7 @@ describe(DiffPanel, () => {
 		it("warns that the changes to a tracked file go", async () => {
 			await showWork(tree, "unstaged");
 
-			await press("Discard File");
+			await press("Discard file");
 
 			expect(host.dialog.questions).toEqual([
 				expect.stringContaining("Discard changes to src/main.ts"),
@@ -86,7 +86,7 @@ describe(DiffPanel, () => {
 				untracked: true,
 			});
 
-			await press("Discard File");
+			await press("Discard file");
 
 			expect(host.dialog.questions).toEqual([
 				expect.stringContaining("untracked and will be permanently removed"),
@@ -102,7 +102,7 @@ describe(DiffPanel, () => {
 			});
 			await showWork(tree, "unstaged");
 
-			await press("Discard File");
+			await press("Discard file");
 
 			expect(errorsShown()).toEqual(["discard exploded"]);
 			expect(tree.landed).toEqual([]);

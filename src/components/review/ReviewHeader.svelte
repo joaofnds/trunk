@@ -52,7 +52,7 @@ export function focusFilter() {
 
 const copied = $derived(threads.toCopy.length);
 const copyCount = $derived(
-	plural(copied, threads.searching ? "shown thread" : "thread"),
+	plural(copied, threads.searching ? "Shown Thread" : "Thread"),
 );
 const copies = $derived(
 	threads.searching
@@ -72,7 +72,7 @@ const copies = $derived(
 		tooltip="Comment on any tracked file, including one no change touches"
 	>
 		<File />
-		<span>Comment on a file…</span>
+		<span>Comment on a File…</span>
 	</Button>
 	<Button
 		size="base"
@@ -111,7 +111,7 @@ const copies = $derived(
 		</span>
 	{:else}
 		<Button size="base" onclick={() => activateReview(repoPath, review.id)}
-			>Make active</Button
+			>Make Active</Button
 		>
 	{/if}
 	{@render dot()}

@@ -220,7 +220,7 @@ async fn a_system_other_than_macos_refuses_turn_on() {
 
     assert_eq!(
         refused.unwrap_err().message,
-        "Sharing cannot be turned on: sharing is available on macOS"
+        "Could not turn on sharing: sharing is available on macOS"
     );
 }
 

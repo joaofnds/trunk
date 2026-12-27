@@ -359,7 +359,7 @@ Six places where the drive instance differs from the app a user runs:
   opens under the real cursor and its tracking loop takes the user's input. The
   right click that opens it is the one gesture sent as DOM events, since a real
   one could open WebKit's own menu. `menu` reads the recorded menu and `choose`
-  fires an item by its label path, as `choose "Reset..." Soft`. Any click, key
+  fires an item by its label path, as `choose "Reset…" Soft`. Any click, key
   press or typing drops it, as a real menu closes.
 - `drag` refuses a link or an image, because macOS would show that drag under the
   user's own pointer.

@@ -25,13 +25,13 @@ describe(reportWriteFailure, () => {
 		repoPath: ATLAS,
 		write: COMMIT,
 		rejection: ENDED,
-		fallback: "Commit failed",
+		fallback: "Could not commit" as const,
 	};
 	const LOST_STAGE = {
 		repoPath: ATLAS,
 		write: STAGING,
 		rejection: ENDED,
-		fallback: "Stage failed",
+		fallback: "Could not stage the files" as const,
 	};
 
 	it("holds a write whose connection ended as unconfirmed in its repository, with no toast", () => {

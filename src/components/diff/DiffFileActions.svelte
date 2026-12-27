@@ -34,7 +34,7 @@ const stagingBlocked = $derived(
 	{#if takesComments}
 		<DiffActionButton
 			action="comment"
-			label="Comment File"
+			tooltip="Comment file"
 			disabledReason={shown.byteEscaped
 				? "Comments require a UTF-8 file path"
 				: undefined}
@@ -44,13 +44,13 @@ const stagingBlocked = $derived(
 	{#if shown.kind === "unstaged"}
 		<DiffActionButton
 			action="discard"
-			label="Discard File"
+			tooltip="Discard file"
 			disabled={staging}
 			onclick={() => onstaging("discard")}
 		/>
 		<DiffActionButton
 			action="stage"
-			label="Stage File"
+			tooltip="Stage file"
 			disabled={staging}
 			disabledReason={stagingBlocked}
 			onclick={(event) => singleClick(event, () => onstaging("stage"))}
@@ -58,7 +58,7 @@ const stagingBlocked = $derived(
 	{:else if shown.kind === "staged"}
 		<DiffActionButton
 			action="unstage"
-			label="Unstage File"
+			tooltip="Unstage file"
 			disabled={staging}
 			disabledReason={stagingBlocked}
 			onclick={(event) => singleClick(event, () => onstaging("unstage"))}

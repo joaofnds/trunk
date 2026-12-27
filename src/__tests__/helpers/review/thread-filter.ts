@@ -41,7 +41,7 @@ export function preset(label: string): HTMLElement {
 }
 
 export function pressedPresets(): string[] {
-	return ["All", "Needs me", "Settled"].filter(
+	return ["All", "Needs Me", "Settled"].filter(
 		(label) => preset(label).getAttribute("aria-pressed") === "true",
 	);
 }

@@ -137,7 +137,7 @@ const label = $derived.by(() => {
 						disabled={note.session.draft.busy !== null}
 					>
 						<MessageSquareText />
-						<span>Add note</span>
+						<span>Add Note</span>
 					</Button>
 				</span>
 			{/if}

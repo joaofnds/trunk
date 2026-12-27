@@ -64,7 +64,7 @@ const news = $derived.by(() => {
 					size="sm"
 					busy={isReading(visit)}
 					onclick={() => void visit.loadOlder()}
-					>Show older changes</Button
+					>Show Older Changes</Button
 				>
 			</span>
 		{:else if whole}

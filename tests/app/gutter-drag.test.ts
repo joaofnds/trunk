@@ -15,7 +15,7 @@ describe("a drag down a diff's gutter", () => {
 		const offered = await waitForSome("line actions on the selection", () =>
 			app.staging.lineActions(),
 		);
-		expect(offered).toEqual(["Discard Lines (3)", "Stage Lines (3)"]);
+		expect(offered).toEqual(["Discard lines (3)", "Stage lines (3)"]);
 	});
 
 	it("selects nothing more once the pointer moves with no button held", async () => {
@@ -26,8 +26,8 @@ describe("a drag down a diff's gutter", () => {
 
 		await app.settled();
 		expect(app.staging.lineActions()).toEqual([
-			"Discard Lines (1)",
-			"Stage Lines (1)",
+			"Discard lines (1)",
+			"Stage lines (1)",
 		]);
 	});
 });

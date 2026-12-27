@@ -595,3 +595,11 @@ The catalog gains the Cancel and main action pair every dialog, banner and bar s
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+The catalog's sample buttons read Disabled, Pressed, Busy and All Threads, in the title case every button now takes.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

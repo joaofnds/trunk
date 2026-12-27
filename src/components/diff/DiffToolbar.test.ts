@@ -32,11 +32,11 @@ beforeEach(() => {
 
 describe(DiffToolbar, () => {
 	describe("review actions", () => {
-		it("offers Comment File where the diff takes comments", () => {
+		it("offers Comment file where the diff takes comments", () => {
 			showToolbar({ takesComments: true });
 
 			expect(
-				screen.getByRole("button", { name: "Comment File" }),
+				screen.getByRole("button", { name: "Comment file" }),
 			).toBeInTheDocument();
 		});
 
@@ -46,26 +46,26 @@ describe(DiffToolbar, () => {
 			const actions = screen.getByRole("group", { name: "File actions" });
 			expect(actions).toHaveTextContent("File");
 			expect(
-				within(actions).getByRole("button", { name: "Comment File" }),
+				within(actions).getByRole("button", { name: "Comment file" }),
 			).toBeInTheDocument();
 		});
 
-		it("offers no Comment File where the diff shows no one file", () => {
+		it("offers no Comment file where the diff shows no one file", () => {
 			showToolbar({ shown: NOTHING_SHOWN });
 
-			expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Comment file" })).toBeNull();
 		});
 
-		it("offers no Comment File on a current file", () => {
+		it("offers no Comment file on a current file", () => {
 			showToolbar({ shown: { ...MAIN_FILE, kind: "current_file" } });
 
-			expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Comment file" })).toBeNull();
 		});
 
-		it("offers no Comment File where the diff takes none", () => {
+		it("offers no Comment file where the diff takes none", () => {
 			showToolbar({ takesComments: false });
 
-			expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Comment file" })).toBeNull();
 		});
 	});
 
@@ -146,7 +146,7 @@ describe(DiffToolbar, () => {
 			const menu = await openMoreOptions(host);
 
 			expect(menu.items()).toContainEqual({
-				label: "Show invisible characters",
+				label: "Show Invisible Characters",
 				enabled: false,
 			});
 		});
@@ -160,7 +160,7 @@ describe(DiffToolbar, () => {
 			const menu = await openMoreOptions(host);
 
 			expect(menu.items()).toContainEqual({
-				label: "Show invisible characters",
+				label: "Show Invisible Characters",
 				enabled: true,
 			});
 		});
@@ -224,9 +224,9 @@ describe(DiffToolbar, () => {
 			expect(
 				menu.items().map(({ label }) => [label, menu.checked(label)]),
 			).toEqual([
-				["Wrap lines", false],
-				["Show invisible characters", true],
-				["Ignore whitespace changes", true],
+				["Wrap Lines", false],
+				["Show Invisible Characters", true],
+				["Ignore Whitespace Changes", true],
 			]);
 			expect(
 				screen.getByRole("button", { name: "Side-by-side view" }),
@@ -238,7 +238,7 @@ describe(DiffToolbar, () => {
 			showToolbar({ preferences });
 
 			const menu = await openMoreOptions(host);
-			menu.choose("Ignore whitespace changes");
+			menu.choose("Ignore Whitespace Changes");
 
 			expect(preferences.ignoreWhitespace.value).toBe(true);
 		});
@@ -259,7 +259,7 @@ describe(DiffToolbar, () => {
 				onstaging: (action) => asked.push(action),
 			});
 
-			const stage = screen.getByRole("button", { name: /Stage File/ });
+			const stage = screen.getByRole("button", { name: /Stage file/ });
 			stage.focus();
 			await fireEvent.click(stage);
 
@@ -270,13 +270,13 @@ describe(DiffToolbar, () => {
 			);
 			expect(asked).toEqual([]);
 			expect(
-				screen.getByRole("button", { name: "Discard File" }),
+				screen.getByRole("button", { name: "Discard file" }),
 			).toBeEnabled();
 		});
 
 		it.each([
-			["unstaged", "Stage File"],
-			["staged", "Unstage File"],
+			["unstaged", "Stage file"],
+			["staged", "Unstage file"],
 		] as const)(
 			"offers %s staging of a file it shows no lines for, whatever the whitespace setting",
 			(kind, name) => {
@@ -319,9 +319,9 @@ describe(DiffToolbar, () => {
 			});
 			await rerender({ staging: false });
 
-			tooltips.hover(screen.getByRole("button", { name: "Stage File" }));
+			tooltips.hover(screen.getByRole("button", { name: "Stage file" }));
 
-			expect(tooltips.text).toBe("Stage File");
+			expect(tooltips.text).toBe("Stage file");
 		});
 
 		it("still names the staging action under the pointer while one runs", async () => {
@@ -329,16 +329,16 @@ describe(DiffToolbar, () => {
 			const { rerender } = showToolbar({
 				shown: { ...MAIN_FILE, kind: "unstaged" },
 			});
-			tooltips.hover(screen.getByRole("button", { name: "Stage File" }));
+			tooltips.hover(screen.getByRole("button", { name: "Stage file" }));
 
 			await rerender({ staging: true });
 
-			expect(tooltips.text).toBe("Stage File");
+			expect(tooltips.text).toBe("Stage file");
 		});
 
 		it.each([
-			{ kind: "unstaged", name: "Stage File", action: "stage" },
-			{ kind: "staged", name: "Unstage File", action: "unstage" },
+			{ kind: "unstaged", name: "Stage file", action: "stage" },
+			{ kind: "staged", name: "Unstage file", action: "unstage" },
 		] as const)(
 			"acts once on a double click of $name",
 			async ({ kind, name, action }) => {
@@ -359,10 +359,10 @@ describe(DiffToolbar, () => {
 
 	describe("in a narrow pane", () => {
 		const FILE_ACTIONS = [
-			{ name: "Comment File", kind: "commit" },
-			{ name: "Discard File", kind: "unstaged" },
-			{ name: "Stage File", kind: "unstaged" },
-			{ name: "Unstage File", kind: "staged" },
+			{ name: "Comment file", kind: "commit" },
+			{ name: "Discard file", kind: "unstaged" },
+			{ name: "Stage file", kind: "unstaged" },
+			{ name: "Unstage file", kind: "staged" },
 		] as const;
 
 		it.each(FILE_ACTIONS)(
@@ -423,10 +423,10 @@ describe(DiffToolbar, () => {
 			const menu = await openMoreOptions(host);
 
 			expect(menu.items()).toContainEqual({
-				label: "Wrap lines",
+				label: "Wrap Lines",
 				enabled: true,
 			});
-			expect(menu.checked("Wrap lines")).toBe(true);
+			expect(menu.checked("Wrap Lines")).toBe(true);
 		});
 
 		it("offers no word wrap when the font is not fixed-pitch", async () => {
@@ -440,10 +440,10 @@ describe(DiffToolbar, () => {
 			const menu = await openMoreOptions(host);
 
 			expect(menu.items()).toContainEqual({
-				label: "Wrap lines",
+				label: "Wrap Lines",
 				enabled: false,
 			});
-			expect(menu.checked("Wrap lines")).toBe(false);
+			expect(menu.checked("Wrap Lines")).toBe(false);
 		});
 
 		it("offers no word wrap once the font chosen is not fixed-pitch", async () => {
@@ -458,7 +458,7 @@ describe(DiffToolbar, () => {
 
 			const menu = await openMoreOptions(host);
 			expect(menu.items()).toContainEqual({
-				label: "Wrap lines",
+				label: "Wrap Lines",
 				enabled: false,
 			});
 		});

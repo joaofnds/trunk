@@ -72,7 +72,7 @@ describe(UpdatePanel, () => {
 		const { calls } = showUpdatePanel(ready, { confirmVersion: "2.0.0" });
 
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Restart and install 2.0.0" }),
+			screen.getByRole("button", { name: "Restart and Install 2.0.0" }),
 		);
 
 		expect(
@@ -135,7 +135,7 @@ describe(UpdatePanel, () => {
 		});
 
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Cancel download" }),
+			screen.getByRole("button", { name: "Cancel Download" }),
 		);
 
 		expect(calls).toEqual(["cancel"]);
@@ -174,14 +174,14 @@ describe(UpdatePanel, () => {
 		it("shows the pressed action as busy under its own label and holds the others", async () => {
 			showPanelStartingWork();
 
-			await fireEvent.click(buttonNamed("Check for updates"));
+			await fireEvent.click(buttonNamed("Check for Updates"));
 
-			expect(buttonNamed("Check for updates")).toHaveAttribute(
+			expect(buttonNamed("Check for Updates")).toHaveAttribute(
 				"aria-busy",
 				"true",
 			);
-			expect(buttonNamed("Check for updates")).toBeEnabled();
-			expect(buttonNamed("Download update")).toBeDisabled();
+			expect(buttonNamed("Check for Updates")).toBeEnabled();
+			expect(buttonNamed("Download Update")).toBeDisabled();
 		});
 
 		it("holds every action while work it did not start runs", () => {
@@ -189,28 +189,28 @@ describe(UpdatePanel, () => {
 
 			view.rerender({ busy: true });
 
-			expect(buttonNamed("Check for updates")).toBeDisabled();
-			expect(buttonNamed("Check for updates")).not.toHaveAttribute("aria-busy");
-			expect(buttonNamed("Download update")).toBeDisabled();
+			expect(buttonNamed("Check for Updates")).toBeDisabled();
+			expect(buttonNamed("Check for Updates")).not.toHaveAttribute("aria-busy");
+			expect(buttonNamed("Download Update")).toBeDisabled();
 		});
 
 		it("lets go of a pressed action whose work never started", async () => {
 			const view = showUpdatePanel(manual);
-			await fireEvent.click(buttonNamed("Check for updates"));
+			await fireEvent.click(buttonNamed("Check for Updates"));
 
 			view.rerender({ busy: true });
 
-			expect(buttonNamed("Check for updates")).not.toHaveAttribute("aria-busy");
+			expect(buttonNamed("Check for Updates")).not.toHaveAttribute("aria-busy");
 		});
 
 		it("lets go of the pressed action once its work ends", async () => {
 			const view = showPanelStartingWork();
-			await fireEvent.click(buttonNamed("Check for updates"));
+			await fireEvent.click(buttonNamed("Check for Updates"));
 			view.rerender({ busy: false });
 
 			view.rerender({ busy: true });
 
-			expect(buttonNamed("Check for updates")).not.toHaveAttribute("aria-busy");
+			expect(buttonNamed("Check for Updates")).not.toHaveAttribute("aria-busy");
 		});
 	});
 
@@ -232,7 +232,7 @@ describe(UpdatePanel, () => {
 		const { calls } = showUpdatePanel(ready, { frozen, waiting: true });
 
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Cancel restart" }),
+			screen.getByRole("button", { name: "Cancel Restart" }),
 		);
 
 		expect(screen.getByRole("status")).toHaveTextContent(

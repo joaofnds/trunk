@@ -41,7 +41,7 @@ describe(DiffViewer, () => {
 			await showDiffViewer({ file: unchangedReadme });
 
 			expect(
-				screen.queryByRole("button", { name: "Show whitespace changes" }),
+				screen.queryByRole("button", { name: "Show Whitespace Changes" }),
 			).toBeNull();
 		});
 
@@ -87,7 +87,7 @@ describe(DiffViewer, () => {
 				const preferences = preferencesWith({ ignoreWhitespace: true });
 				await showDiffViewer({ preferences, file: file });
 
-				await press("Show whitespace changes");
+				await press("Show Whitespace Changes");
 
 				expect(preferences.ignoreWhitespace.value).toBe(false);
 			});

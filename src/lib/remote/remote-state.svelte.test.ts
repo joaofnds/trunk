@@ -129,7 +129,7 @@ describe(RemoteState, () => {
 					{
 						kind: "error",
 						message: expect.stringContaining(
-							"The pull from trunk failed after its tab closed.",
+							"Could not finish the pull from trunk after its tab closed.",
 						),
 					},
 				]);

@@ -62,7 +62,7 @@ describe(RepoView, () => {
 			const view = await host.openRepository();
 			await host.openFileOf("first");
 			await view.reviewing(true);
-			const reviewPanel = await screen.findByText(/Comment on a file/);
+			const reviewPanel = await screen.findByText(/Comment on a File/);
 
 			await pressBranch();
 

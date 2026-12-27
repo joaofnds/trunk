@@ -9,6 +9,6 @@ export function reportUnsaved(path: string, error: unknown): void {
 			"error",
 		);
 	} else {
-		reportErrorToast(error, "Save failed");
+		reportErrorToast(error, "Could not save the resolution");
 	}
 }

@@ -45,14 +45,14 @@ describe(RepoView, () => {
 
 			expect(await screen.findByText("Loading diff…")).toBeVisible();
 			expect(screen.queryByText("initial content")).toBeNull();
-			expect(screen.queryByRole("button", { name: "Stage Hunk" })).toBeNull();
-			expect(screen.queryByRole("button", { name: "Unstage Hunk" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Stage hunk" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Unstage hunk" })).toBeNull();
 
 			staged.release(loadedFile("notes", "staged version"));
 
 			expect(await screen.findByText("staged version")).toBeVisible();
 			expect(
-				screen.getByRole("button", { name: "Unstage Hunk" }),
+				screen.getByRole("button", { name: "Unstage hunk" }),
 			).toBeVisible();
 		});
 
@@ -70,7 +70,7 @@ describe(RepoView, () => {
 			await repliesShown();
 
 			expect(screen.queryByText("initial content")).toBeNull();
-			expect(screen.queryByRole("button", { name: "Stage File" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Stage file" })).toBeNull();
 			expect(screen.queryByText("staged version")).toBeNull();
 		});
 
@@ -97,7 +97,7 @@ describe(RepoView, () => {
 			const action = host.holdNextReply("stage_hunk");
 			const staged = within(screen.getByTestId("staging-staged-section"));
 
-			await fireEvent.click(screen.getByRole("button", { name: "Stage Hunk" }));
+			await fireEvent.click(screen.getByRole("button", { name: "Stage hunk" }));
 			await action.entered;
 			host.seedResponse("diff_unstaged", changedFile([], file.path));
 			host.seedStatus({ unstaged: [notes, next], staged: [notes] });
@@ -106,7 +106,10 @@ describe(RepoView, () => {
 			await repliesShown();
 
 			expect(screen.queryByText("initial content")).toBeNull();
-			expect(screen.getByRole("button", { name: "Stage File" })).toBeVisible();
+			const actions = screen.getByRole("group", { name: "File actions" });
+			expect(
+				within(actions).getByRole("button", { name: "Stage file" }),
+			).toBeVisible();
 			expect(screen.getByTestId("diff-path")).toHaveAttribute(
 				"data-path",
 				file.path,
@@ -226,12 +229,12 @@ describe(RepoView, () => {
 					}),
 			},
 		])(
-			"ignores a superseded Comment File read when it $outcome",
+			"ignores a superseded Comment file read when it $outcome",
 			async ({ finish }) => {
 				const { rerender } = await host.openUnstagedFile(file);
 				const comment = host.holdNextReply("diff_unstaged");
 				await fireEvent.click(
-					screen.getByRole("button", { name: "Comment File" }),
+					screen.getByRole("button", { name: "Comment file" }),
 				);
 				expect(await comment.entered).toMatchObject({
 					options: { showFullFile: true },

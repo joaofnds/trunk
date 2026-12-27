@@ -43,7 +43,7 @@ export class DiffTextDriver {
 
 	async wrap() {
 		if (this.wrapControl === "more") {
-			await chooseFromMore(this.page, "Wrap lines", this.signal);
+			await chooseFromMore(this.page, "Wrap Lines", this.signal);
 		} else {
 			await this.page
 				.getByRole("button", { name: "Toggle word wrap", exact: true })

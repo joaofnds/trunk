@@ -74,8 +74,8 @@ function revealEnd() {
 		<div class="pointer-events-auto">
 			<Button size="sm" onclick={revealEnd}>
 				{earlier
-					? plural(earlier, "earlier notification")
-					: "Latest notifications"}
+					? plural(earlier, "Earlier Notification")
+					: "Latest Notifications"}
 			</Button>
 		</div>
 	{/if}

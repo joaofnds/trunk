@@ -41,7 +41,7 @@ describe("rebase base resolution", () => {
 		const app = await setup({ repo: FOUR_COMMITS });
 		await app.repo.open();
 		await app.repo.contextMenu("C1");
-		app.contextMenu.choose("Interactive Rebase...");
+		app.contextMenu.choose("Interactive Rebase…");
 
 		const toolbar = await app.rebaseEditor.toolbarLabel();
 		await app.rebaseEditor.move(3, 2);
@@ -62,7 +62,7 @@ describe("rebase base resolution", () => {
 		const forkPoint = app.repo.shaOf("C2");
 		await app.branches.contextMenu("feature");
 
-		app.contextMenu.choose("Interactive Rebase feature...");
+		app.contextMenu.choose("Interactive Rebase feature…");
 
 		await expect(app.rebaseEditor.rows()).resolves.toEqual(["C4", "C3"]);
 		await expect(app.rebaseEditor.toolbarLabel()).resolves.toBe(
@@ -75,7 +75,7 @@ describe("rebase base resolution", () => {
 		await app.repo.open();
 		await app.branches.contextMenu("feature");
 
-		app.contextMenu.choose("Interactive Rebase feature...");
+		app.contextMenu.choose("Interactive Rebase feature…");
 
 		await expect(
 			waitFor("the nothing-to-rebase note", () => app.toasts().at(0)),

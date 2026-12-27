@@ -29,7 +29,7 @@ export class OpenWorkingFiles {
 			...view,
 			read: readStagingFileDiff,
 			reads: (file) => file.kind !== "conflicted",
-			couldNotOpen: () => "Failed to load diff",
+			couldNotOpen: () => "Could not load the diff",
 			keepsLinesOnFailure: true,
 		});
 		this.current = new LiveFileDiff<CurrentFile>({

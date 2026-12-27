@@ -353,7 +353,7 @@ describe(RepoView, () => {
 			await initialReview.entered;
 			await view.reviewing(true);
 			const files = host.holdNextReply("list_tracked_files");
-			await fireEvent.click(await screen.findByText(/Comment on a file/));
+			await fireEvent.click(await screen.findByText(/Comment on a File/));
 			await files.entered;
 			const input = screen.getByRole("combobox", {
 				name: /Find a tracked file/,
@@ -387,7 +387,7 @@ describe(RepoView, () => {
 			const view = await host.openRepository();
 			await view.reviewing(true);
 			const files = host.holdNextReply("list_tracked_files");
-			await fireEvent.click(await screen.findByText(/Comment on a file/));
+			await fireEvent.click(await screen.findByText(/Comment on a File/));
 			await files.entered;
 
 			const input = screen.getByRole("combobox", {
@@ -415,7 +415,7 @@ describe(RepoView, () => {
 			const view = await host.openRepository();
 			await view.reviewing(true);
 			const files = host.holdNextReply("list_tracked_files");
-			await fireEvent.click(await screen.findByText(/Comment on a file/));
+			await fireEvent.click(await screen.findByText(/Comment on a File/));
 			await files.entered;
 
 			await fireEvent.keyDown(
@@ -435,7 +435,7 @@ describe(RepoView, () => {
 			const view = await host.openRepository();
 			await view.reviewing(true);
 			const older = host.holdNextReply("list_tracked_files");
-			await fireEvent.click(await screen.findByText(/Comment on a file/));
+			await fireEvent.click(await screen.findByText(/Comment on a File/));
 			await older.entered;
 
 			view.windowReview.press();
@@ -445,7 +445,7 @@ describe(RepoView, () => {
 			host.seedResponse("list_tracked_files", [
 				{ path: "current.txt", changed: false },
 			]);
-			await fireEvent.click(await screen.findByText(/Comment on a file/));
+			await fireEvent.click(await screen.findByText(/Comment on a File/));
 			const input = screen.getByRole("combobox", {
 				name: /Find a tracked file/,
 			});

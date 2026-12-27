@@ -13,9 +13,9 @@ beforeAll(async () => {
 afterAll(() => suite.teardown());
 
 test.for([
-	{ from: "unstaged files", action: "Stage File" },
-	{ from: "staged files", action: "Unstage File" },
-	{ from: "a commit", action: "Comment File" },
+	{ from: "unstaged files", action: "Stage file" },
+	{ from: "staged files", action: "Unstage file" },
+	{ from: "a commit", action: "Comment file" },
 ] as const)(
 	"keeps the file's name and every button of a diff from $from whole in the narrowest center pane",
 	({ from, action }, context) =>

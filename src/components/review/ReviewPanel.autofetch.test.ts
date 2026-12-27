@@ -269,7 +269,7 @@ describe(ReviewPanel, () => {
 			await invokesSettled(realScheduler);
 
 			expect(messagesShown()).toEqual([
-				"Failed to load review comments: anchor lookup failed.",
+				"Could not load the review comments: anchor lookup failed.",
 			]);
 		});
 

@@ -27,7 +27,7 @@ describe("a file's history and the interactive rebase preview", () => {
 		await app.fileHistory.pressFromDiff();
 		await app.repo.contextMenu("revise the notes");
 
-		app.contextMenu.choose("Interactive Rebase...");
+		app.contextMenu.choose("Interactive Rebase…");
 		await app.rebaseEditor.focus("revise the notes");
 
 		expect(app.fileHistory.listed()).toBe(false);

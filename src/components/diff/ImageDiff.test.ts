@@ -100,7 +100,7 @@ describe(ImageDiff, () => {
 			await fireEvent.error(screen.getByRole("img", { name: "After" }));
 
 			expect(imageFigure("After")).toHaveTextContent(
-				"This image cannot be previewed",
+				"Could not preview this image",
 			);
 			expect(imageFigure("After")).toHaveTextContent("3.4 KB");
 		});
@@ -113,7 +113,7 @@ describe(ImageDiff, () => {
 
 			expect(screen.getByRole("img", { name: "After" })).toBeVisible();
 			expect(imageFigure("After")).not.toHaveTextContent(
-				"This image cannot be previewed",
+				"Could not preview this image",
 			);
 		});
 	});

@@ -216,14 +216,14 @@ export class DiffPaneDriver {
 
 		more.click();
 		await waitFor("the More menu", () => this.menu.items().length > 0);
-		this.menu.choose("Ignore whitespace changes");
+		this.menu.choose("Ignore Whitespace Changes");
 	}
 
 	async showWhitespaceChanges(): Promise<void> {
 		const button = await waitFor("the offer to show whitespace changes", () =>
 			Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
 				(candidate) =>
-					candidate.textContent?.trim() === "Show whitespace changes",
+					candidate.textContent?.trim() === "Show Whitespace Changes",
 			),
 		);
 

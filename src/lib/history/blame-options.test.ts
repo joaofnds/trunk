@@ -55,19 +55,19 @@ describe(detectionEntries, () => {
 	it("offers to ignore whitespace and detect moved and copied lines", () => {
 		expect(detectionEntries(PLAIN_DETECTION)).toEqual([
 			{
-				text: "Ignore whitespace",
+				text: "Ignore Whitespace",
 				checked: false,
 				enabled: true,
 				chosen: { ...PLAIN_DETECTION, ignoreWhitespace: true },
 			},
 			{
-				text: "Detect lines moved within the file",
+				text: "Detect Lines Moved Within the File",
 				checked: false,
 				enabled: true,
 				chosen: { ...PLAIN_DETECTION, moves: true },
 			},
 			{
-				text: "Detect lines moved or copied from other files",
+				text: "Detect Lines Moved or Copied from Other Files",
 				checked: false,
 				enabled: true,
 				chosen: { ...PLAIN_DETECTION, copies: true },

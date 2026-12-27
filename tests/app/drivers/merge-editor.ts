@@ -58,7 +58,7 @@ export class MergeEditorDriver {
 	}
 
 	async recover(path: string): Promise<void> {
-		await pressButton(`Recover draft for ${path}`);
+		await pressButton(`Recover Draft for ${path}`);
 	}
 
 	async takeAllIncoming(): Promise<void> {

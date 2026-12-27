@@ -46,9 +46,9 @@ describe(parse, () => {
 	});
 
 	it("leaves every word of a verb that is no gesture as it was typed", () => {
-		expect(parse(["choose", "Reset...", "--in"])).toEqual({
+		expect(parse(["choose", "Reset…", "--in"])).toEqual({
 			verb: "choose",
-			words: ["Reset...", "--in"],
+			words: ["Reset…", "--in"],
 			options: {},
 		});
 	});

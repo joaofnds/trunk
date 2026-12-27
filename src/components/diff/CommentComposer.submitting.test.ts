@@ -107,7 +107,7 @@ describe(CommentComposer, () => {
 		});
 	});
 
-	describe("Add comment", () => {
+	describe("Add Comment", () => {
 		it.each([
 			["empty", ""],
 			["only spaces", "   "],
@@ -116,7 +116,7 @@ describe(CommentComposer, () => {
 
 			await composer.write(text);
 
-			expect(buttonNamed("Add comment")).toBeDisabled();
+			expect(buttonNamed("Add Comment")).toBeDisabled();
 		});
 
 		it("is on once the comment says something", async () => {
@@ -124,7 +124,7 @@ describe(CommentComposer, () => {
 
 			await composer.write("looks good");
 
-			expect(buttonNamed("Add comment")).toBeEnabled();
+			expect(buttonNamed("Add Comment")).toBeEnabled();
 		});
 
 		it("is off, keys included, while the view takes no comment", async () => {
@@ -133,7 +133,7 @@ describe(CommentComposer, () => {
 
 			await composer.pressEnter({ metaKey: true });
 
-			expect(buttonNamed("Add comment")).toBeDisabled();
+			expect(buttonNamed("Add Comment")).toBeDisabled();
 			expect(host.count("add_thread")).toBe(0);
 		});
 	});
@@ -143,7 +143,7 @@ describe(CommentComposer, () => {
 			const composer = await ShownComposer.show({ activeReview: aReview() });
 			await composer.write("ship it");
 
-			await press("Start a batch");
+			await press("Start a Batch");
 
 			expect(host.sent("add_thread")).toMatchObject([{ delivery: "hold" }]);
 		});
@@ -155,7 +155,7 @@ describe(CommentComposer, () => {
 				const composer = await ShownComposer.show({ activeReview });
 				await composer.write("ship it");
 
-				await press("Add to batch");
+				await press("Add to Batch");
 
 				expect(host.sent("add_thread")).toMatchObject([{ delivery: "hold" }]);
 			});
@@ -166,10 +166,10 @@ describe(CommentComposer, () => {
 				await composer.write("ship it");
 
 				expect(
-					screen.queryByRole("button", { name: "Add comment" }),
+					screen.queryByRole("button", { name: "Add Comment" }),
 				).toBeNull();
 				expect(
-					screen.queryByRole("button", { name: "Start a batch" }),
+					screen.queryByRole("button", { name: "Start a Batch" }),
 				).toBeNull();
 			});
 		});
@@ -177,8 +177,8 @@ describe(CommentComposer, () => {
 
 	describe("while the comment is on its way", () => {
 		it.each([
-			{ sentBy: "Add comment", other: "Start a batch" },
-			{ sentBy: "Start a batch", other: "Add comment" },
+			{ sentBy: "Add Comment", other: "Start a Batch" },
+			{ sentBy: "Start a Batch", other: "Add Comment" },
 		])(
 			"keeps $sentBy busy when the composer is redrawn",
 			async ({ sentBy, other }) => {
@@ -215,7 +215,7 @@ describe(CommentComposer, () => {
 			sent.release();
 			await repliesShown();
 
-			expect(buttonNamed("Add comment")).not.toHaveAttribute(
+			expect(buttonNamed("Add Comment")).not.toHaveAttribute(
 				"aria-busy",
 				"true",
 			);

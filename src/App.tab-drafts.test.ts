@@ -156,7 +156,7 @@ describe(App, () => {
 			app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 			await repliesShown();
 			const recover = screen.getByRole("button", {
-				name: "Recover draft for draft.txt",
+				name: "Recover Draft for draft.txt",
 			});
 			await fireEvent.keyDown(window, {
 				key: "w",
@@ -172,7 +172,7 @@ describe(App, () => {
 				await screen.findByRole("textbox", { name: "Previous merge draft" }),
 			).toHaveValue("unfinished resolution");
 			await fireEvent.click(
-				screen.getByRole("button", { name: "Discard draft" }),
+				screen.getByRole("button", { name: "Discard Draft" }),
 			);
 			await app.close("active");
 			await repliesShown();

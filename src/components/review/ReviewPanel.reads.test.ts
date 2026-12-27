@@ -29,7 +29,8 @@ beforeEach(() => {
 
 describe(ReviewPanel, () => {
 	describe("a review that could not be read", () => {
-		const SAID = "Failed to load review comments: Repository not open: trunk.";
+		const SAID =
+			"Could not load the review comments: Repository not open: trunk.";
 
 		beforeEach(async () => {
 			host.holds();
@@ -136,7 +137,7 @@ describe(ReviewPanel, () => {
 		await host.open({ oncommentonfile: () => asked.push("file") });
 
 		await fireEvent.click(
-			screen.getByRole("button", { name: /Comment on a file/ }),
+			screen.getByRole("button", { name: /Comment on a File/ }),
 		);
 		await repliesShown();
 

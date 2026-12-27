@@ -80,7 +80,7 @@ it("lists a working-tree file's history from its menu in the changed files", asy
 	await app.staging.open();
 	await app.staging.unstagedFileContextMenu("src/math-util.ts");
 
-	app.contextMenu.choose("Show file history");
+	app.contextMenu.choose("Show File History");
 
 	const changes = await app.fileHistory.changes();
 	expect(changes.map((change) => change.summary)).toEqual([
@@ -97,7 +97,7 @@ it("lists a staged rename's history from its menu under the name HEAD holds", as
 	await app.staging.stageEverything();
 	await app.staging.stagedFileContextMenu("src/math-util.ts");
 
-	app.contextMenu.choose("Show file history");
+	app.contextMenu.choose("Show File History");
 
 	expect(await app.fileHistory.changes()).toEqual([
 		{ summary: "add util", event: "Added", path: "src/util.ts" },
@@ -110,7 +110,7 @@ it("shows a staged file's history open in its diff once its menu opened it", asy
 	await app.staging.open();
 	await app.staging.stageEverything();
 	await app.staging.stagedFileContextMenu("src/math-util.ts");
-	app.contextMenu.choose("Show file history");
+	app.contextMenu.choose("Show File History");
 	await app.fileHistory.changes();
 
 	await app.staging.openStagedFile("src/math-util.ts");
@@ -138,7 +138,7 @@ it("says no commit holds a file git does not track yet, from its menu", async ()
 	await app.staging.open();
 	await app.staging.unstagedFileContextMenu("notes.txt");
 
-	app.contextMenu.choose("Show file history");
+	app.contextMenu.choose("Show File History");
 
 	expect(await app.fileHistory.says()).toBe(
 		"Never committed. No commit holds this file yet.",
@@ -152,7 +152,7 @@ it("says no commit holds a staged new file yet, from its menu", async () => {
 	await app.staging.stageEverything();
 	await app.staging.stagedFileContextMenu("notes.txt");
 
-	app.contextMenu.choose("Show file history");
+	app.contextMenu.choose("Show File History");
 
 	expect(await app.fileHistory.says()).toBe(
 		"Never committed. No commit holds this file yet.",

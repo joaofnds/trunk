@@ -79,7 +79,7 @@ describe(CommitNotes, () => {
 	it("draws Add note as a small ghost control", () => {
 		ShownCommitNotes.show();
 
-		expect(screen.getByRole("button", { name: "Add note" })).toHaveClass(
+		expect(screen.getByRole("button", { name: "Add Note" })).toHaveClass(
 			"h-control-sm",
 			"hover:bg-hover",
 		);
@@ -90,7 +90,7 @@ describe(CommitNotes, () => {
 			const notes = ShownCommitNotes.show();
 			await notes.write("  a new note  ");
 
-			await press("Add note");
+			await press("Add Note");
 
 			expect(host.sent("add_commit_thread")).toEqual([
 				{
@@ -117,7 +117,7 @@ describe(CommitNotes, () => {
 			const notes = ShownCommitNotes.show();
 			await notes.write("a new note");
 
-			await press("Start a batch");
+			await press("Start a Batch");
 
 			expect(host.sent("add_commit_thread")).toMatchObject([
 				{ text: "a new note", delivery: "hold" },
@@ -135,7 +135,7 @@ describe(CommitNotes, () => {
 			);
 			await notes.write("a new note");
 
-			await press("Add to batch");
+			await press("Add to Batch");
 
 			expect(host.sent("add_commit_thread")).toMatchObject([
 				{ text: "a new note", delivery: "hold" },
@@ -166,7 +166,7 @@ describe(CommitNotes, () => {
 			const notes = ShownCommitNotes.show();
 			await notes.write("a new note");
 
-			await press("Add note");
+			await press("Add Note");
 
 			expect(notes.composer).toBeNull();
 		});
@@ -175,7 +175,7 @@ describe(CommitNotes, () => {
 			const notes = ShownCommitNotes.show();
 			await notes.write("   ");
 
-			await press("Add note");
+			await press("Add Note");
 
 			expect(host.sent("add_commit_thread")).toEqual([]);
 			expect(notes.composer).toBeInTheDocument();
@@ -189,7 +189,7 @@ describe(CommitNotes, () => {
 			const notes = ShownCommitNotes.show();
 			await notes.write("a new note");
 
-			await press("Add note");
+			await press("Add Note");
 
 			expect(errorsShown()).toEqual(["review is published"]);
 			expect(notes.composer).toHaveValue("a new note");
@@ -200,14 +200,14 @@ describe(CommitNotes, () => {
 			await notes.write("abandoned");
 
 			await press("Cancel");
-			await press("Add note");
+			await press("Add Note");
 
 			expect(notes.composer).toHaveValue("");
 		});
 
 		it("closes on Escape", async () => {
 			const notes = ShownCommitNotes.show();
-			await press("Add note");
+			await press("Add Note");
 
 			await pressEscapeIn("Comment");
 
@@ -221,8 +221,8 @@ describe(CommitNotes, () => {
 			const notes = ShownCommitNotes.show();
 			await notes.write("a new note");
 
-			await press("Add note");
-			await press("Add note");
+			await press("Add Note");
+			await press("Add Note");
 
 			expect(host.count("add_commit_thread")).toBe(1);
 		});
@@ -232,19 +232,19 @@ describe(CommitNotes, () => {
 			const notes = ShownCommitNotes.show();
 			await notes.write("a new note");
 
-			await press("Start a batch");
+			await press("Start a Batch");
 
 			expect(
-				screen.getByRole("button", { name: "Start a batch" }),
+				screen.getByRole("button", { name: "Start a Batch" }),
 			).toHaveAttribute("aria-busy", "true");
-			expect(screen.getByRole("button", { name: "Add note" })).toBeDisabled();
+			expect(screen.getByRole("button", { name: "Add Note" })).toBeDisabled();
 		});
 
 		it("takes a note on another commit, which the first one's save leaves alone", async () => {
 			const firstSave = host.holdNextReply("add_commit_thread");
 			const notes = ShownCommitNotes.show();
 			await notes.write("on the first commit");
-			await press("Add note");
+			await press("Add Note");
 			await notes.given({ commitOid: "another" });
 			await notes.write("on the other commit");
 
@@ -258,11 +258,11 @@ describe(CommitNotes, () => {
 			host.holdNextReply("add_commit_thread");
 			const notes = ShownCommitNotes.show();
 			await notes.write("on the first commit");
-			await press("Add note");
+			await press("Add Note");
 			await notes.given({ commitOid: "another" });
 			await notes.write("on the other commit");
 
-			await press("Add note");
+			await press("Add Note");
 
 			expect(host.sent("add_commit_thread")).toMatchObject([
 				{ commitOid: NOTED_COMMIT, text: "on the first commit" },
@@ -279,7 +279,7 @@ describe(CommitNotes, () => {
 
 			expect(notes.region).not.toBeVisible();
 			expect(notes.region).toHaveAttribute("aria-hidden", "true");
-			expect(screen.queryByRole("button", { name: "Add note" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Add Note" })).toBeNull();
 		});
 
 		it("hides the note being written", async () => {

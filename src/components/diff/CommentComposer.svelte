@@ -73,7 +73,7 @@ async function restoreDraft(session: ReviewComposerSession, path: string) {
 			return saved && isDraftOn(saved, about, lines) ? saved.text : null;
 		});
 	} catch (error) {
-		reportErrorToast(error, "Restore draft failed");
+		reportErrorToast(error, "Could not restore the draft");
 	}
 }
 
@@ -200,7 +200,7 @@ registerUpdateBlocker(() =>
 	editorVariant={placement === "row" ? "fill" : "footer"}
 	hint={placement === "row" && extendable ? extendHint : undefined}
 	draft={written}
-	submitLabel="Add comment"
+	submitLabel="Add Comment"
 	onsubmit={(delivery) => void submit(delivery)}
 	oncancel={cancel}
 	escapeKey="leaves"

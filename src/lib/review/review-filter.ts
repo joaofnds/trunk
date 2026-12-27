@@ -34,7 +34,7 @@ export const THREAD_PRESETS: readonly {
 	{ id: "all", label: "All", filter: ALL_THREADS },
 	{
 		id: "needs",
-		label: "Needs me",
+		label: "Needs Me",
 		filter: {
 			states: THREAD_STATES.filter((state) => !isSettled(state)),
 			stale: true,

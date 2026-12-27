@@ -59,7 +59,7 @@ describe(App, () => {
 			await app.launch();
 			await app.checkFromMenu();
 
-			await press("Cancel download");
+			await press("Cancel Download");
 			await repliesShown();
 
 			expect(app.host.count("updates_cancel")).toBe(1);
@@ -78,7 +78,7 @@ describe(App, () => {
 			await app.launch();
 			await app.checkFromMenu();
 
-			await press("Cancel download");
+			await press("Cancel Download");
 			await repliesShown();
 
 			expect(within(app.panel()).getByRole("alert")).toHaveTextContent(

@@ -61,7 +61,7 @@ async function loadedFrom({
 	try {
 		return await readComparison(repository, pair);
 	} catch (error) {
-		if (current()) reportErrorToast(error, "Failed to load comparison");
+		if (current()) reportErrorToast(error, "Could not load the comparison");
 
 		return null;
 	}
@@ -184,7 +184,7 @@ export class Comparison {
 
 			return { diff, options };
 		} catch (error) {
-			return { error: errorMessage(error, "Failed to load diff") };
+			return { error: errorMessage(error, "Could not load the diff") };
 		}
 	}
 }

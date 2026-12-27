@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/svelte";
 
 export function lineHistoryButton(): HTMLElement | null {
-	return screen.queryByRole("button", { name: "Line history" });
+	return screen.queryByRole("button", { name: "Line History" });
 }
 
 export function fileHistoryButton(): HTMLElement {

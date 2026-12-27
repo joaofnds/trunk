@@ -10,7 +10,7 @@ export class CommitNotesDriver {
 			visibleElement<HTMLElement>(COMMIT_NOTES),
 		);
 		const button = await waitFor("the add-note control", () =>
-			enabledIn(notes, "Add note"),
+			enabledIn(notes, "Add Note"),
 		);
 		button.click();
 		await waitFor("the commit note editor", () =>
@@ -33,7 +33,7 @@ export class CommitNotesDriver {
 		const button = await waitFor("the commit note save control", () =>
 			enabledIn(
 				editor.closest<HTMLElement>('[data-testid="note-composer"]'),
-				"Add note",
+				"Add Note",
 			),
 		);
 		button.click();

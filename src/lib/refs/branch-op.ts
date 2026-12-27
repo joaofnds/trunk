@@ -29,7 +29,7 @@ export async function mergeBranch({
 			await safeInvoke("merge_continue", { path: repoPath, message: msg });
 		}
 	} catch (e) {
-		reportErrorToast(e, "Merge failed");
+		reportErrorToast(e, "Could not merge the branch");
 	}
 }
 
@@ -43,6 +43,6 @@ export async function rebaseBranch({
 	try {
 		await safeInvoke("rebase_branch", { path: repoPath, ontoBranch });
 	} catch (e) {
-		reportErrorToast(e, "Rebase failed");
+		reportErrorToast(e, "Could not rebase the branch");
 	}
 }

@@ -92,7 +92,7 @@ export class WorkingTree {
 			await this.#reads.run();
 		} catch (error) {
 			if (!failedForNoConnection(error)) {
-				reportErrorToast(error, "Failed to refresh status");
+				reportErrorToast(error, "Could not refresh the status");
 			}
 		}
 	}

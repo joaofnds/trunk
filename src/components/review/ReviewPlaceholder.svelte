@@ -65,7 +65,7 @@ const fillsHow = $derived.by(() => {
 				onclick={(e) =>
 					singleClick(e, () => startNewReview(repoPath, reviewComments))}
 			>
-				<Plus aria-hidden="true" />New review
+				<Plus aria-hidden="true" />New Review
 			</Button>
 		{/snippet}
 	</EmptyState>

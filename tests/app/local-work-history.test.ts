@@ -37,7 +37,7 @@ describe("the history of a file local work keeps as a commit", () => {
 		const app = await openStashed(REVISED_NOTES, "notes.txt");
 		await app.commitDetail.openFileMenu("notes.txt");
 
-		app.contextMenu.choose("Show file history");
+		app.contextMenu.choose("Show File History");
 
 		expect(await app.fileHistory.summaries()).toEqual(BELOW);
 	});

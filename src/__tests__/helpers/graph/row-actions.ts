@@ -15,7 +15,7 @@ export async function doubleClickPill(label: string): Promise<void> {
 
 export async function checkOutFeatureCommit(host: GraphHost): Promise<void> {
 	await host.openMenuOnRow(FEATURE_ROW);
-	host.contextMenu.choose("Checkout Commit...");
+	host.contextMenu.choose("Checkout Commit…");
 	await waitFor(() => expect(host.dialog.questions).toHaveLength(1));
 	await repliesShown();
 }
@@ -25,12 +25,12 @@ export async function createBranchAtFeature(
 	name: string,
 ): Promise<void> {
 	await host.openMenuOnRow(FEATURE_ROW);
-	host.contextMenu.choose("Create Branch...");
+	host.contextMenu.choose("Create Branch…");
 	await repliesShown();
 	await fireEvent.input(screen.getByLabelText(/Branch name/), {
 		target: { value: name },
 	});
-	await fireEvent.click(screen.getByRole("button", { name: "Create branch" }));
+	await fireEvent.click(screen.getByRole("button", { name: "Create Branch" }));
 	await repliesShown();
 }
 

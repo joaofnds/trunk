@@ -58,7 +58,7 @@ describe.each([
 		expect(toasts.items).toEqual([
 			{
 				id: expect.any(Number),
-				message: "Failed to copy: plugin disabled",
+				message: "Could not copy: plugin disabled",
 				kind: "error",
 			},
 		]);

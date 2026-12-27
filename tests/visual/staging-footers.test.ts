@@ -83,15 +83,15 @@ describe.concurrent("staging panel footers at the detail pane's floor", () => {
 				const staged = panel.stagedFile("file-0.ts");
 				await panel.openFilter();
 				await panel.filterBy("^file-0.ts$");
-				await panel.press("Stage 1 match");
+				await panel.press("Stage 1 Match");
 				await panel.filterBy("file-");
 				await staged.waitFor({ signal: context.signal });
 
-				await panel.pressPast("Unstage 1 match");
+				await panel.pressPast("Unstage 1 Match");
 
 				expect(await staged.isVisible()).toBe(false);
 				expect(await panel.width()).toBe(DETAIL_PANE_FLOOR);
-				expect(await panel.stagedHeader("Unstage 1 match")).toEqual({
+				expect(await panel.stagedHeader("Unstage 1 Match")).toEqual({
 					titleFits: true,
 					actionShows: true,
 				});

@@ -158,7 +158,7 @@ describe(CommentComposer, () => {
 		});
 		scheduler.flush();
 		await waitFor(() => expect(host.entered.has("save_draft")).toBe(true));
-		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+		await fireEvent.click(screen.getByRole("button", { name: "Add Comment" }));
 		await view.rerender({
 			...p,
 			activeReview: aReview({ id: aReviewId("review-b") }),
@@ -181,7 +181,7 @@ describe(CommentComposer, () => {
 		});
 		scheduler.flush();
 		await waitFor(() => expect(host.entered.has("save_draft")).toBe(true));
-		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+		await fireEvent.click(screen.getByRole("button", { name: "Add Comment" }));
 		await view.rerender({
 			...p,
 			activeReview: aReview({ id: aReviewId("review-a") }),
@@ -207,7 +207,7 @@ describe(CommentComposer, () => {
 			scheduler,
 		);
 		await fireEvent.click(
-			await screen.findByRole("button", { name: "Comment File" }),
+			await screen.findByRole("button", { name: "Comment file" }),
 		);
 		await repliesShown();
 		const release = host.hold("save_draft");
@@ -216,7 +216,7 @@ describe(CommentComposer, () => {
 		});
 		scheduler.flush();
 		await waitFor(() => expect(host.entered.has("save_draft")).toBe(true));
-		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+		await fireEvent.click(screen.getByRole("button", { name: "Add Comment" }));
 		await view.rerender({ commitDetail: { ...shown, oid: "commit-b" } });
 
 		release();

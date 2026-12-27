@@ -78,7 +78,7 @@ describe(StagingPanel, () => {
 			beforeEach(async () => {
 				await host.open();
 				await filterFiles("docs/");
-				await press("Discard 1 match");
+				await press("Discard 1 Match");
 			});
 
 			it("discards only the edit that matches", () => {
@@ -91,7 +91,7 @@ describe(StagingPanel, () => {
 				expect(host.dialog.questions).toEqual([
 					"Discard all changes to 1 file matching the filter? This cannot be undone.",
 				]);
-				expect(host.dialog.confirmButtons).toEqual(["Discard 1 match"]);
+				expect(host.dialog.confirmButtons).toEqual(["Discard 1 Match"]);
 			});
 		});
 	});

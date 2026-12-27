@@ -6,7 +6,7 @@ import { enabledControl } from "./dom.js";
 
 const PUSH = '[aria-label="Push"]';
 const PULL_OPTIONS = '[aria-label="Pull options"]';
-const PULL_REBASE = "Pull (rebase)";
+const PULL_REBASE = "Pull (Rebase)";
 const RECOVERY = '[data-testid="push-recovery"]';
 const RECOVERY_TEXT = '[data-testid="push-recovery-text"]';
 const FORCE_PUSH = "Force Push";

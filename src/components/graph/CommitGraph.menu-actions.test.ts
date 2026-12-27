@@ -29,7 +29,7 @@ describe(CommitGraph, () => {
 				host.seedResponse("add_review_commit", undefined);
 				openGraph();
 
-				await host.chooseOnRow(FEATURE, "Add to review");
+				await host.chooseOnRow(FEATURE, "Add to Review");
 
 				expect(host.sent("add_review_commit")).toEqual([
 					{ path: REPO, oid: FEATURE_TIP.oid },
@@ -45,7 +45,7 @@ describe(CommitGraph, () => {
 					},
 				});
 
-				await host.chooseOnRow(FEATURE, "Remove from review");
+				await host.chooseOnRow(FEATURE, "Remove from Review");
 
 				expect(host.sent("remove_review_commit")).toEqual([
 					{ path: REPO, oid: FEATURE_TIP.oid },
@@ -55,15 +55,15 @@ describe(CommitGraph, () => {
 			it("adds the commits from the base to this one, and is done with the base", async () => {
 				host.seedResponse("seed_review_range", undefined);
 				openGraph();
-				await host.chooseOnRow(FEATURE, "Set as review base");
+				await host.chooseOnRow(FEATURE, "Set as Review Base");
 
-				await host.chooseOnRow(MAIN, "Add range to review");
+				await host.chooseOnRow(MAIN, "Add Range to Review");
 
 				expect(host.sent("seed_review_range")).toEqual([
 					{ path: REPO, baseOid: FEATURE_TIP.oid, tipOid: MAIN_TIP.oid },
 				]);
 				await host.openMenuOnRow(MAIN);
-				expect(host.menuLabels).toContain("Set as review base");
+				expect(host.menuLabels).toContain("Set as Review Base");
 			});
 
 			it("says why the range was refused, and is done with the base", async () => {
@@ -72,28 +72,28 @@ describe(CommitGraph, () => {
 					message: "no path between them",
 				});
 				openGraph();
-				await host.chooseOnRow(FEATURE, "Set as review base");
+				await host.chooseOnRow(FEATURE, "Set as Review Base");
 
-				await host.chooseOnRow(MAIN, "Add range to review");
+				await host.chooseOnRow(MAIN, "Add Range to Review");
 
 				expect(errorsShown()).toEqual(["no path between them"]);
 				await host.openMenuOnRow(MAIN);
-				expect(host.menuLabels).toContain("Set as review base");
+				expect(host.menuLabels).toContain("Set as Review Base");
 			});
 
 			it("forgets the base when asked", async () => {
 				openGraph();
-				await host.chooseOnRow(FEATURE, "Set as review base");
+				await host.chooseOnRow(FEATURE, "Set as Review Base");
 
-				await host.chooseOnRow(MAIN, "Clear review base");
+				await host.chooseOnRow(MAIN, "Clear Review Base");
 
 				await host.openMenuOnRow(MAIN);
-				expect(host.menuLabels).toContain("Set as review base");
+				expect(host.menuLabels).toContain("Set as Review Base");
 			});
 
 			it("forgets the base when another review becomes the active one", async () => {
 				const { props } = openGraph();
-				await host.chooseOnRow(FEATURE, "Set as review base");
+				await host.chooseOnRow(FEATURE, "Set as Review Base");
 
 				props.reviewComments = {
 					oids: new Set(),
@@ -101,7 +101,7 @@ describe(CommitGraph, () => {
 				};
 
 				await host.openMenuOnRow(MAIN);
-				expect(host.menuLabels).toContain("Set as review base");
+				expect(host.menuLabels).toContain("Set as Review Base");
 			});
 		});
 
@@ -138,7 +138,7 @@ describe(CommitGraph, () => {
 		it("tags the commit with the name and the message typed", async () => {
 			host.seedResponse("create_tag", undefined);
 			openGraph();
-			await host.chooseOnRow(FEATURE, "Create Tag...");
+			await host.chooseOnRow(FEATURE, "Create Tag…");
 
 			await fireEvent.input(
 				screen.getByRole("textbox", { name: /^Tag name/ }),
@@ -152,7 +152,7 @@ describe(CommitGraph, () => {
 					target: { value: "First release" },
 				},
 			);
-			await press("Create tag");
+			await press("Create Tag");
 
 			expect(host.sent("create_tag")).toEqual([
 				{
@@ -175,7 +175,7 @@ describe(CommitGraph, () => {
 				host.seedResponse("fast_forward_to", undefined);
 				openGraph();
 
-				await host.chooseOnRow(0, "Fast-forward main to here");
+				await host.chooseOnRow(0, "Fast-forward main to Here");
 
 				expect(host.sent("fast_forward_to")).toEqual([
 					{ path: REPO, targetOid: AHEAD.oid },
@@ -189,7 +189,7 @@ describe(CommitGraph, () => {
 				});
 				openGraph();
 
-				await host.chooseOnRow(0, "Fast-forward main to here");
+				await host.chooseOnRow(0, "Fast-forward main to Here");
 
 				expect(errorsShown()).toEqual([
 					"Your local changes would be overwritten",

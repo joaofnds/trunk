@@ -3,7 +3,7 @@ import { repliesShown } from "../replies-shown.js";
 import type { ReviewPanelHost } from "../review-panel-host.js";
 
 export function copyButton(): HTMLElement {
-	return screen.getByRole("button", { name: /^Copy \d+ (?:shown )?threads?$/ });
+	return screen.getByRole("button", { name: /^Copy \d+ (?:Shown )?Threads?$/ });
 }
 
 export async function copyThreads(): Promise<void> {

@@ -33,7 +33,7 @@ const onFile = $derived(
 
 {#snippet showWhitespace()}
 	<Button size="base" onclick={onshowwhitespace}
-		>Show whitespace changes</Button
+		>Show Whitespace Changes</Button
 	>
 {/snippet}
 

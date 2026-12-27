@@ -61,7 +61,7 @@ describe(App, () => {
 			});
 		});
 
-		it("offers Comment File in a graph diff", async () => {
+		it("offers Comment file in a graph diff", async () => {
 			const app = RestoredApp.withOneTab();
 			app.commits.seed(REPO_A, "commit-a", "a.ts");
 			app.start();
@@ -69,7 +69,7 @@ describe(App, () => {
 			await openDiffOf("a.ts");
 
 			expect(
-				screen.getByRole("button", { name: "Comment File" }),
+				screen.getByRole("button", { name: "Comment file" }),
 			).toBeVisible();
 		});
 	});

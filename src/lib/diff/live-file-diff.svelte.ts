@@ -1,7 +1,11 @@
 import { CoalescedTask } from "../coalesced-task.js";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
-import { errorMessage, reportErrorToast } from "../error-report.js";
+import {
+	type CouldNot,
+	errorMessage,
+	reportErrorToast,
+} from "../error-report.js";
 import { type ContentMode, modeFor } from "../files/diff-modes.js";
 import type { FileKey } from "../files/file-status.js";
 import { failedForNoConnection } from "../machines/no-connection.js";
@@ -43,7 +47,7 @@ interface LiveFileView<File extends LiveFile> {
 		options: DiffRequestOptions,
 	) => Promise<FileDiff | null>;
 	readonly reads: (file: File) => boolean;
-	readonly couldNotOpen: (file: File) => string;
+	readonly couldNotOpen: (file: File) => CouldNot;
 	readonly keepsLinesOnFailure: boolean;
 }
 
@@ -180,7 +184,7 @@ export class LiveFileDiff<File extends LiveFile> {
 		this.#open = {
 			selected: file,
 			lines: kept ?? null,
-			error: errorMessage(error, "Failed to load diff"),
+			error: errorMessage(error, "Could not load the diff"),
 		};
 	}
 }

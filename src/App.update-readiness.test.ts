@@ -95,12 +95,12 @@ describe(App, () => {
 		describe.each([
 			{
 				step: "updates_status",
-				retry: "Retry update status",
+				retry: "Retry",
 				reported: NO_UPDATES,
 			},
 			{
 				step: "updates_ready",
-				retry: "Retry startup verification",
+				retry: "Retry",
 				reported: updateIn("recovery"),
 			},
 		] as const)("when $step fails at startup", ({ step, retry, reported }) => {

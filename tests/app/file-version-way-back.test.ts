@@ -20,7 +20,7 @@ it("returns with one Back to the diff an investigation of several steps started 
 	await app.diffPane.showFullFile();
 	await app.fileHistory.showLastChangeOf(LAST, "src/math-util.ts");
 	await app.fileHistory.changedFileMenu("src/math-util.test.ts");
-	app.contextMenu.choose("Show file history");
+	app.contextMenu.choose("Show File History");
 	await app.fileHistory.listsHistoryOf("src/math-util.test.ts");
 	await app.fileHistory.showChangedFile("src/math-util.ts");
 	await app.fileHistory.showBeforeChangeOf(EDITED, "src/util.ts");
@@ -38,7 +38,7 @@ it("returns from a version to the diff the reader left", async () => {
 	await app.repo.selectCommit("scale the last value");
 	await app.commitDetail.openFile("src/math-util.ts");
 	await app.commitDetail.openFileMenu("src/math-util.ts");
-	app.contextMenu.choose("Show file history");
+	app.contextMenu.choose("Show File History");
 	await app.fileHistory.choose("add util");
 	await app.fileHistory.version();
 

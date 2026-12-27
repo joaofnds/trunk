@@ -18,7 +18,7 @@ describe("a comment left on a commit's diff", () => {
 
 		expect(app.threads.actions()).toEqual([
 			"Dismiss",
-			"Mark done",
+			"Mark Done",
 			"Edit comment",
 			"Delete comment",
 		]);

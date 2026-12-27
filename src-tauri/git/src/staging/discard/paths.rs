@@ -37,7 +37,7 @@ pub fn discard_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
                 .map_err(|e| {
                     TrunkError::new(
                         Code::IoError,
-                        format!("Failed to delete {}: {e}", file_path.display()),
+                        format!("Could not delete {}: {e}", file_path.display()),
                     )
                 })?;
         }
@@ -119,7 +119,7 @@ fn delete_untracked(batch: &mut DiscardBatch<'_>, paths: &[PathBuf]) -> Result<(
             };
             Err(TrunkError::new(
                 Code::IoError,
-                format!("Failed to delete {}{more}: {e}", file_path.display()),
+                format!("Could not delete {}{more}: {e}", file_path.display()),
             ))
         }
     }

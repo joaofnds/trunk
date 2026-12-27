@@ -116,7 +116,7 @@ describe(SplitView, () => {
 			const row = screen.getByText("added one").closest(SPLIT_ROW);
 			expect(
 				within(row as HTMLElement).getByRole("button", {
-					name: "Comment on 2 lines",
+					name: "Comment on 2 Lines",
 				}),
 			).toBeVisible();
 		});

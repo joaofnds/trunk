@@ -176,7 +176,7 @@ describe(ReviewPanel, () => {
 			);
 			expect(screen.queryByText("Old review note")).toBeNull();
 			expect(
-				screen.getByRole("button", { name: /^Copy \d+ (?:shown )?threads?$/ }),
+				screen.getByRole("button", { name: /^Copy \d+ Threads?$/ }),
 			).toHaveAccessibleDescription("No threads shown to copy");
 		});
 

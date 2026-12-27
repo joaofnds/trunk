@@ -51,7 +51,7 @@ export async function showFilePathMenu({
 	onfilehistory: (() => void) | null;
 }) {
 	const history: MenuAction[] = onfilehistory
-		? [{ text: "Show file history", action: onfilehistory }]
+		? [{ text: "Show File History", action: onfilehistory }]
 		: [];
 	const copies = pathMenuEntriesOf({ repoPath, path, oldPath }).map(copyEntry);
 

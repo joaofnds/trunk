@@ -110,7 +110,7 @@ export class RepoUndo {
 			try {
 				await this.#undoLatest(path, { shownHeadOid });
 			} catch (e) {
-				reportErrorToast(e, "Undo failed");
+				reportErrorToast(e, "Could not undo");
 			}
 		});
 	}
@@ -129,7 +129,7 @@ export class RepoUndo {
 				if (!refusedFor(REDO_NEVER_LANDS[entry.kind], e)) {
 					pushRedo(path, entry);
 				}
-				reportErrorToast(e, "Redo failed");
+				reportErrorToast(e, "Could not redo");
 			}
 		});
 	}

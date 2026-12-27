@@ -90,8 +90,8 @@ describe(DiffPanel, () => {
 			await openBlockMenuOn(host, "new prose");
 
 			await blockMenuShown(host);
-			expect(host.contextMenu.groups()).toEqual([["Show in source"]]);
-			await chooseFromBlockMenu(host, "Show in source");
+			expect(host.contextMenu.groups()).toEqual([["Show in Source"]]);
+			await chooseFromBlockMenu(host, "Show in Source");
 
 			expect(await screen.findByText("const y = 3;")).toBeInTheDocument();
 			expect(asked).toEqual([]);
@@ -106,7 +106,7 @@ describe(DiffPanel, () => {
 			await openBlockMenuOn(host, "new prose");
 
 			await blockMenuShown(host);
-			expect(host.contextMenu.groups()).toEqual([["Copy"], ["Show in source"]]);
+			expect(host.contextMenu.groups()).toEqual([["Copy"], ["Show in Source"]]);
 		});
 
 		it("offers no Copy where the reader selected no text", async () => {
@@ -117,7 +117,7 @@ describe(DiffPanel, () => {
 			await openBlockMenuOn(host, "new prose");
 
 			await blockMenuShown(host);
-			expect(host.contextMenu.groups()).toEqual([["Show in source"]]);
+			expect(host.contextMenu.groups()).toEqual([["Show in Source"]]);
 		});
 	});
 
@@ -295,8 +295,8 @@ describe(DiffPanel, () => {
 				context: clockContext(),
 			});
 			await fireEvent.contextMenu(await screen.findByText("long paragraph"));
-			await menuOffers(host, "Show in source");
-			host.contextMenu.choose("Show in source");
+			await menuOffers(host, "Show in Source");
+			host.contextMenu.choose("Show in Source");
 			await tick();
 
 			expect(viewportOf(container).scrollTop).toBe(
@@ -317,8 +317,8 @@ describe(DiffPanel, () => {
 				history: diffHistory({ showLines: () => {} }),
 			});
 			await fireEvent.contextMenu(await screen.findByText("before 3"));
-			await menuOffers(host, "Show in source");
-			await host.choose("Show in source");
+			await menuOffers(host, "Show in Source");
+			await host.choose("Show in Source");
 			expect(screen.queryByText("before 3")).toBeNull();
 
 			await fireEvent.click(
@@ -365,8 +365,8 @@ describe(DiffPanel, () => {
 				context: clockContext(),
 			});
 			await fireEvent.contextMenu(await screen.findByText("gone paragraph"));
-			await menuOffers(host, "Show in source");
-			host.contextMenu.choose("Show in source");
+			await menuOffers(host, "Show in Source");
+			host.contextMenu.choose("Show in Source");
 			await tick();
 
 			expect(viewportOf(container).scrollTop).toBe(

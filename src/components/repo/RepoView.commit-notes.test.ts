@@ -80,7 +80,7 @@ describe(RepoView, () => {
 				view = await host.openRepository();
 				await host.selectCommit("first");
 				await repliesShown();
-				await press("Add note");
+				await press("Add Note");
 				await writeIn("Comment", "half a note");
 			});
 

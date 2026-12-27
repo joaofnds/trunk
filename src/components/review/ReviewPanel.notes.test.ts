@@ -32,7 +32,7 @@ describe(ReviewPanel, () => {
 		});
 
 		it.each([
-			{ way: "Add note", add: () => fireEvent.click(addNoteButton()) },
+			{ way: "Add Note", add: () => fireEvent.click(addNoteButton()) },
 			{
 				way: "Cmd-Enter",
 				add: () =>
@@ -60,8 +60,8 @@ describe(ReviewPanel, () => {
 		});
 
 		it.each([
-			{ holding: "nothing", pending_count: 0, label: "Start a batch" },
-			{ holding: "a batch", pending_count: 1, label: "Add to batch" },
+			{ holding: "nothing", pending_count: 0, label: "Start a Batch" },
+			{ holding: "a batch", pending_count: 1, label: "Add to Batch" },
 		])(
 			"is held back with $label in a review holding $holding",
 			async ({ pending_count, label }) => {
@@ -137,7 +137,7 @@ describe(ReviewPanel, () => {
 
 		it("shows as busy the button the user pressed", async () => {
 			const hold = noteComposer().getByRole("button", {
-				name: "Start a batch",
+				name: "Start a Batch",
 			});
 
 			await fireEvent.click(hold);

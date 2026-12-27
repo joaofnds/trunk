@@ -179,7 +179,7 @@ describe(App, () => {
 				await app.launch();
 				const refresh = await app.restartDuringRefresh();
 
-				await press("Cancel restart");
+				await press("Cancel Restart");
 				refresh.release(CLEAN);
 				await repliesShown();
 

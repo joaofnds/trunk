@@ -118,7 +118,7 @@ describe(DiffPanel, () => {
 				.closest("[data-line-index]");
 			expect(last).toContainElement(lineHistoryButton());
 			expect(last).toContainElement(
-				screen.getByRole("button", { name: "Comment on 2 lines" }),
+				screen.getByRole("button", { name: "Comment on 2 Lines" }),
 			);
 		});
 
@@ -129,7 +129,7 @@ describe(DiffPanel, () => {
 
 			expect(lineHistoryButton()).toBeInTheDocument();
 			expect(
-				screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
+				screen.queryByRole("button", { name: /^Comment on \d+ Lines?$/ }),
 			).toBeNull();
 		});
 
@@ -252,7 +252,7 @@ describe(DiffPanel, () => {
 
 			expect(lineHistoryButton()).toBeInTheDocument();
 			expect(
-				screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
+				screen.queryByRole("button", { name: /^Comment on \d+ Lines?$/ }),
 			).toBeNull();
 		});
 
@@ -284,7 +284,7 @@ describe(DiffPanel, () => {
 
 			expect(asked).toEqual([linesOfMain({ type: "workingTree" }, 2, 2)]);
 			expect(
-				screen.getByRole("button", { name: "Comment on 1 line" }),
+				screen.getByRole("button", { name: "Comment on 1 Line" }),
 			).toBeInTheDocument();
 		});
 

@@ -136,11 +136,11 @@ describe(App, () => {
 			await app.enterReviewOfCommits();
 
 			expect(
-				screen.getByRole("button", { name: "Comment on a file…" }),
+				screen.getByRole("button", { name: "Comment on a File…" }),
 			).toBeVisible();
 		});
 
-		it("take Comment File out of a graph diff", async () => {
+		it("take Comment file out of a graph diff", async () => {
 			app.commits.seed(REPO_A, "commit-a", "a.ts");
 			app.start();
 			await app.hideReviewThreads();
@@ -148,7 +148,7 @@ describe(App, () => {
 			await openDiffOf("a.ts");
 
 			expect(screen.getByText(`HUNK ${REPO_A}`)).toBeVisible();
-			expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Comment file" })).toBeNull();
 		});
 	});
 });

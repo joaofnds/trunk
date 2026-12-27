@@ -299,7 +299,7 @@ describe(DiffPanel, () => {
 
 			expect(
 				await screen.findByRole("button", {
-					name: "Could not read who last changed these lines: git is missing. Try again.",
+					name: "Could not read who last changed these lines: git is missing. Retry.",
 				}),
 			).toBeInTheDocument();
 		});
@@ -374,7 +374,7 @@ describe(DiffPanel, () => {
 
 				await openMore(host);
 
-				await menuOffers(host, "Blame options");
+				await menuOffers(host, "Blame Options");
 				expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
 					"aria-pressed",
 					"false",
@@ -385,7 +385,7 @@ describe(DiffPanel, () => {
 				renderCreditedCommit();
 				await openBlameOptions(host);
 
-				await chooseBlameOption(host, "Ignore whitespace");
+				await chooseBlameOption(host, "Ignore Whitespace");
 
 				await waitFor(() =>
 					expect(detectionsRead(host)).toContainEqual({

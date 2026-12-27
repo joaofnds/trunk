@@ -181,7 +181,7 @@ fn reports_the_untracked_files_that_will_not_delete_once_every_other_change_is_g
     assert!(
         refused
             .message
-            .starts_with("Failed to delete locked/a and 1 more:"),
+            .starts_with("Could not delete locked/a and 1 more:"),
         "{}",
         refused.message
     );

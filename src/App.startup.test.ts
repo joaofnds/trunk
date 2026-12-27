@@ -101,7 +101,7 @@ describe(App, () => {
 			app.start();
 
 			await fireEvent.click(
-				await screen.findByRole("button", { name: "Retry opening tabs" }),
+				await screen.findByRole("button", { name: "Retry" }),
 			);
 			await app.historyShown();
 

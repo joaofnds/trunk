@@ -46,7 +46,7 @@ export class CommentPreview {
 		} catch (error) {
 			if (this.#shown !== rendering) return;
 
-			reportErrorToast(error, "Preview failed");
+			reportErrorToast(error, "Could not show the preview");
 			this.close();
 		}
 	}

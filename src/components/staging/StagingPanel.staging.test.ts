@@ -98,7 +98,7 @@ describe(StagingPanel, () => {
 		});
 
 		it("stages only the files that match", async () => {
-			await press("Stage 1 match");
+			await press("Stage 1 Match");
 
 			expect(host.writes).toEqual([
 				["stage_files", { path: "/repo", filePaths: ["src/item.ts"] }],
@@ -106,7 +106,7 @@ describe(StagingPanel, () => {
 		});
 
 		it("keeps the filter and counts the matches against the whole list", async () => {
-			await press("Stage 1 match");
+			await press("Stage 1 Match");
 
 			expect(screen.getByRole("textbox", { name: "Filter files" })).toHaveValue(
 				"src/",
@@ -115,10 +115,10 @@ describe(StagingPanel, () => {
 		});
 
 		it("names the whole index on the commit button", async () => {
-			await press("Stage 1 match");
+			await press("Stage 1 Match");
 
 			expect(
-				screen.getByRole("button", { name: "Commit 2 staged files" }),
+				screen.getByRole("button", { name: "Commit 2 Staged Files" }),
 			).toBeVisible();
 		});
 	});
@@ -144,7 +144,7 @@ describe(StagingPanel, () => {
 			await host.open();
 			await filterFiles("n-");
 
-			await press("Stage 2 matches");
+			await press("Stage 2 Matches");
 
 			expect(host.writes).toEqual([
 				["stage_files", { path: "/repo", filePaths: [twin.path, bytes] }],

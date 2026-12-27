@@ -59,7 +59,7 @@ async function saveNote(delivery: Delivery) {
 		{#if !draft.editing && filter !== "none"}
 			<Button size="sm" variant="ghost" onclick={openAddNote}>
 				<MessageSquarePlus />
-				<span>Add note</span>
+				<span>Add Note</span>
 			</Button>
 		{/if}
 	</div>
@@ -74,7 +74,7 @@ async function saveNote(delivery: Delivery) {
 				activeReview={review.comments.activeReview}
 				placeholder="Leave a note on this commit…"
 				{draft}
-				submitLabel="Add note"
+				submitLabel="Add Note"
 				onsubmit={(delivery) => void saveNote(delivery)}
 				oncancel={cancelAddNote}
 				escapeKey="cancels"

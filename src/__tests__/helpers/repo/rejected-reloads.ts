@@ -12,7 +12,7 @@ import {
 export async function clickStageHunk() {
 	await vi.dynamicImportSettled();
 	await fireEvent.click(
-		await screen.findByRole("button", { name: "Stage Hunk" }),
+		await screen.findByRole("button", { name: "Stage hunk" }),
 	);
 }
 
@@ -83,7 +83,7 @@ export async function pickCurrentFile(host: RepoViewHost) {
 	]);
 	const view = await host.openRepository();
 	await view.reviewing(true);
-	await fireEvent.click(await screen.findByText(/Comment on a file/));
+	await fireEvent.click(await screen.findByText(/Comment on a File/));
 	await fireEvent.click(
 		await screen.findByRole("option", { name: "current.txt" }),
 	);

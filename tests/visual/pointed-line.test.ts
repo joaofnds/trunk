@@ -160,7 +160,7 @@ describe("the author's name of the line pointed at", () => {
 				},
 			);
 
-			expect(action.map((name) => name.trim())).toEqual(["Comment on 1 line"]);
+			expect(action.map((name) => name.trim())).toEqual(["Comment on 1 Line"]);
 		},
 	);
 });

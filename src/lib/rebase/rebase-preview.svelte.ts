@@ -58,7 +58,7 @@ export class RebasePreview {
 			files: () => this.details.files,
 			options: view.options,
 			read: readCommitFile,
-			onError: (error) => reportErrorToast(error, "Failed to load diff"),
+			onError: (error) => reportErrorToast(error, "Could not load the diff"),
 		});
 		this.focusedFile = new FocusedFile(this);
 	}
@@ -112,7 +112,7 @@ export class RebasePreview {
 			if (isCurrent()) this.#show(todo);
 		} catch (error) {
 			if (isCurrent()) {
-				reportErrorToast(error, "Failed to load commits for rebase");
+				reportErrorToast(error, "Could not load the commits to rebase");
 			}
 		}
 	}
@@ -204,7 +204,7 @@ export class RebasePreview {
 			if (error instanceof TrunkError && error.code === "rebase_todo_stale") {
 				this.close();
 			}
-			reportErrorToast(error, "Rebase failed");
+			reportErrorToast(error, "Could not start the rebase");
 		}
 	}
 }

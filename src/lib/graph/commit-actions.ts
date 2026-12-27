@@ -29,7 +29,7 @@ export async function checkOutCommit(
 export function newBranchForm(path: string, { oid }: Commit): FormRequest {
 	return {
 		title: "Create Branch",
-		confirmLabel: "Create branch",
+		confirmLabel: "Create Branch",
 		fields: [{ key: "name", label: "Branch name", required: true }],
 		onsubmit: async (values) => {
 			await createBranch(path, {
@@ -43,7 +43,7 @@ export function newBranchForm(path: string, { oid }: Commit): FormRequest {
 export function newTagForm(path: string, { oid }: Commit): FormRequest {
 	return {
 		title: "Create Tag",
-		confirmLabel: "Create tag",
+		confirmLabel: "Create Tag",
 		fields: [
 			{ key: "name", label: "Tag name", required: true },
 			{ key: "message", label: "Message (optional)", multiline: true },
@@ -57,7 +57,7 @@ export function newTagForm(path: string, { oid }: Commit): FormRequest {
 					message: typedInto(values, "message"),
 				});
 			} catch (e) {
-				reportErrorToast(e, "Failed to create tag");
+				reportErrorToast(e, "Could not create the tag");
 			}
 		},
 	};
@@ -75,7 +75,7 @@ export async function cherryPick(path: string, commit: Commit): Promise<void> {
 				"success",
 			);
 		} else {
-			reportErrorToast(e, "Cherry-pick failed.");
+			reportErrorToast(e, "Could not cherry-pick the commit");
 		}
 	}
 }
@@ -116,7 +116,7 @@ export async function revertCommit(
 				"success",
 			);
 		} else {
-			reportErrorToast(e, "Revert failed.");
+			reportErrorToast(e, "Could not revert the commit");
 		}
 	}
 }
@@ -153,7 +153,7 @@ export async function resetTo(
 	try {
 		await safeInvoke("reset_to_commit", { path, oid, mode });
 	} catch (e) {
-		reportErrorToast(e, "Reset failed.");
+		reportErrorToast(e, "Could not reset the branch");
 	}
 }
 
@@ -164,7 +164,7 @@ export async function fastForwardTo(
 	try {
 		await safeInvoke("fast_forward_to", { path, targetOid });
 	} catch (e) {
-		reportErrorToast(e, "Fast-forward failed");
+		reportErrorToast(e, "Could not fast-forward the branch");
 	}
 }
 
@@ -179,6 +179,6 @@ export async function copyMessage(
 		});
 		await copyText(detail.message.trimEnd(), summary);
 	} catch (e) {
-		reportErrorToast(e, "Could not copy the message.");
+		reportErrorToast(e, "Could not copy the message");
 	}
 }

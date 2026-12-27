@@ -162,7 +162,7 @@ describe("finding a file's history by name", () => {
 		const app = await setup({ repo: TUNED_LATER });
 		await app.repo.open();
 		await app.repo.contextMenu("base");
-		app.contextMenu.choose("Interactive Rebase...");
+		app.contextMenu.choose("Interactive Rebase…");
 		await app.rebaseEditor.rows();
 
 		await app.events.fileHistoryChosen();

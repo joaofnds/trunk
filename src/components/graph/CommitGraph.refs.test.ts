@@ -80,7 +80,7 @@ describe(CommitGraph, () => {
 			openGraph({ onopenrebaseeditor: (target) => previews.push(target) });
 			await host.openMenuOnPill("feature");
 
-			host.contextMenu.choose("Interactive Rebase feature...");
+			host.contextMenu.choose("Interactive Rebase feature…");
 			await repliesShown();
 
 			expect(previews).toEqual([

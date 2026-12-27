@@ -105,7 +105,7 @@ describe(RepoView, () => {
 			host.accepts("get_draft", "save_draft");
 			await host.openFileOf("third");
 			await selectChangedLine("third file content");
-			await press(/^Comment Lines/);
+			await press(/^Comment lines/);
 			await fireEvent.input(screen.getByPlaceholderText(/^Leave a comment/), {
 				target: { value: "about the third change" },
 			});
@@ -225,7 +225,7 @@ describe(RepoView, () => {
 
 			await host.openComparisonFile("shared", "compared text");
 
-			expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Comment file" })).toBeNull();
 		});
 
 		it("preserves the comparison and its diff when another tab receives Escape", async () => {

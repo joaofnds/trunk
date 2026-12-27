@@ -27,19 +27,19 @@ export function viewToggles(
 ): ViewToggle[] {
 	return [
 		{
-			text: "Wrap lines",
+			text: "Wrap Lines",
 			checked: settings.wordWrap.value && wraps,
 			enabled: wraps,
 			change: (on) => settings.wordWrap.choose(on),
 		},
 		{
-			text: "Show invisible characters",
+			text: "Show Invisible Characters",
 			checked: settings.showInvisibles.value,
 			enabled: drawsInvisibles,
 			change: (on) => settings.showInvisibles.choose(on),
 		},
 		{
-			text: "Ignore whitespace changes",
+			text: "Ignore Whitespace Changes",
 			checked: settings.ignoreWhitespace.value,
 			enabled: true,
 			change: (on) => settings.ignoreWhitespace.choose(on),
@@ -52,7 +52,7 @@ interface BlameChoices {
 	readonly onchange: (chosen: Detection) => void;
 }
 
-const BLAME_OPTIONS = "Blame options";
+const BLAME_OPTIONS = "Blame Options";
 
 export async function showDiffViewMenu({
 	anchor,

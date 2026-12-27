@@ -14,7 +14,7 @@ interface Props {
 	waiting: boolean;
 	error: string | null;
 	confirmVersion: string | null;
-	retry: { label: string; run(): void } | undefined;
+	onretry: (() => void) | undefined;
 	onclose(): void;
 	oncheck(): void;
 	ondownload(version: string): void;
@@ -32,7 +32,7 @@ const {
 	waiting,
 	error,
 	confirmVersion,
-	retry,
+	onretry,
 	onclose,
 	oncheck,
 	ondownload,
@@ -77,10 +77,6 @@ $effect(() => {
 });
 const running = $derived(busy ? pressed : null);
 
-function retryNow() {
-	retry?.run();
-}
-
 function confirm() {
 	if (confirmVersion) onconfirm(confirmVersion);
 }
@@ -119,12 +115,12 @@ $effect(() => {
 		{#if error}
 			<p role="alert" class="text-danger break-words">{error}</p>
 		{/if}
-		{#if retry}
+		{#if onretry}
 			<Button
 				busy={running === "retry"}
 				disabled={frozen || held("retry")}
-				onclick={() => press("retry", retryNow)}
-				>{retry.label}</Button
+				onclick={() => press("retry", onretry)}
+				>Retry</Button
 			>
 		{/if}
 		<StatusLine
@@ -138,7 +134,7 @@ $effect(() => {
 			>
 		{:else if waiting}
 			<div class="flex justify-end">
-				<Button size="sm" onclick={onwaitcancel}>Cancel restart</Button>
+				<Button size="sm" onclick={onwaitcancel}>Cancel Restart</Button>
 			</div>
 		{:else if downloading}
 			{#if percent !== null}
@@ -149,7 +145,7 @@ $effect(() => {
 					>
 				</div>
 			{/if}
-			<Button size="sm" onclick={oncancel}>Cancel download</Button>
+			<Button size="sm" onclick={oncancel}>Cancel Download</Button>
 		{:else if step === null}
 			{@render choices()}
 		{/if}
@@ -186,7 +182,7 @@ $effect(() => {
 			size="sm"
 			cancel={{ onclick: onconfirmcancel }}
 			confirm={{
-				label: `Restart and install ${confirmVersion}`,
+				label: `Restart and Install ${confirmVersion}`,
 				busy: running === "confirm",
 				disabled: held("confirm"),
 				onclick: () => press("confirm", confirm),
@@ -202,7 +198,7 @@ $effect(() => {
 				busy={running === "download"}
 				disabled={held("download")}
 				onclick={() => press("download", download)}
-				>Download update</Button
+				>Download Update</Button
 			>
 		{:else}
 			<p class="text-text-muted">Installed version {status.current_version}</p>
@@ -216,7 +212,7 @@ $effect(() => {
 			busy={running === "check"}
 			disabled={held("check")}
 			onclick={() => press("check", oncheck)}
-			>Check for updates</Button
+			>Check for Updates</Button
 		>
 	{:else if status.phase === "ready" && status.version}
 		<p class="text-text-muted">Update ready. Restart Trunk to install it.</p>
@@ -242,7 +238,7 @@ $effect(() => {
 			busy={running === "check"}
 			disabled={held("check")}
 			onclick={() => press("check", oncheck)}
-			>Check for updates</Button
+			>Check for Updates</Button
 		>
 	{/if}
 {/snippet}

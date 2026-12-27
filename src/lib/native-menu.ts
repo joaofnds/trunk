@@ -102,6 +102,6 @@ async function run({ text, action }: MenuAction): Promise<void> {
 	try {
 		await action();
 	} catch (e) {
-		reportErrorToast(e, `${text.replace(/\.+$/, "")} failed`);
+		reportErrorToast(e, `Could not finish "${text.replace(/…$/, "")}"`);
 	}
 }

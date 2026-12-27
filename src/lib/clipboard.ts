@@ -28,6 +28,6 @@ async function copy({
 		showToast(`Copied ${shown}`, "success");
 	} catch (err) {
 		const message = err instanceof Error ? err.message : String(err);
-		showToast(`Failed to copy: ${message}`, "error");
+		showToast(`Could not copy: ${message}`, "error");
 	}
 }

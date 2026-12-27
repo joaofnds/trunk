@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { makeFile } from "../../__tests__/helpers/factories.js";
@@ -200,8 +200,11 @@ describe(RepoView, () => {
 			await host.reportWrite(".git/index", scheduler);
 
 			expect(await screen.findByText("initial content")).toBeVisible();
-			expect(screen.getByRole("button", { name: "Stage File" })).toBeVisible();
-			expect(screen.queryByRole("button", { name: "Unstage File" })).toBeNull();
+			const actions = screen.getByRole("group", { name: "File actions" });
+			expect(
+				within(actions).getByRole("button", { name: "Stage file" }),
+			).toBeVisible();
+			expect(screen.queryByRole("button", { name: "Unstage file" })).toBeNull();
 		});
 
 		describe("when the index changes under a line selection", () => {
@@ -209,7 +212,7 @@ describe(RepoView, () => {
 				const { scheduler } = await host.openUnstagedFile(file);
 				await selectChangedLine("initial content");
 				expect(
-					screen.getByRole("button", { name: /^Stage Lines/ }),
+					screen.getByRole("button", { name: /^Stage lines/ }),
 				).toBeVisible();
 				const reload = host.holdNextReply("diff_unstaged");
 
@@ -219,7 +222,7 @@ describe(RepoView, () => {
 				await repliesShown();
 
 				expect(
-					screen.getByRole("button", { name: /^Stage Lines/ }),
+					screen.getByRole("button", { name: /^Stage lines/ }),
 				).toBeVisible();
 			});
 
@@ -233,7 +236,7 @@ describe(RepoView, () => {
 				await host.pickTrackedFile(file);
 				await selectChangedLine("initial content");
 				expect(
-					screen.getByRole("button", { name: "Comment on 1 line" }),
+					screen.getByRole("button", { name: "Comment on 1 Line" }),
 				).toBeVisible();
 				const reload = host.holdNextReply("open_current_file");
 
@@ -243,7 +246,7 @@ describe(RepoView, () => {
 				await repliesShown();
 
 				expect(
-					screen.getByRole("button", { name: "Comment on 1 line" }),
+					screen.getByRole("button", { name: "Comment on 1 Line" }),
 				).toBeVisible();
 			});
 
@@ -251,7 +254,7 @@ describe(RepoView, () => {
 				const { scheduler } = await host.openUnstagedFile(file);
 				await selectChangedLine("initial content");
 				expect(
-					screen.getByRole("button", { name: /^Stage Lines/ }),
+					screen.getByRole("button", { name: /^Stage lines/ }),
 				).toBeVisible();
 				host.seedResponse(
 					"diff_unstaged",
@@ -262,7 +265,7 @@ describe(RepoView, () => {
 
 				expect(screen.getByText("updated content")).toBeVisible();
 				expect(
-					screen.queryByRole("button", { name: /^Stage Lines/ }),
+					screen.queryByRole("button", { name: /^Stage lines/ }),
 				).toBeNull();
 			});
 		});

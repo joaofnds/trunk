@@ -1,6 +1,6 @@
 import type { Operation, Outcome } from "../command-replies.js";
 import { ask } from "../dialog.js";
-import { reportErrorToast } from "../error-report.js";
+import { type CouldNot, reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import type { OpenMessageEditor } from "../message-editor.js";
 import { showToast } from "../toast.svelte.js";
@@ -100,7 +100,7 @@ export class StoppedOperation {
 	}
 
 	continueMerge(): Promise<void> {
-		return this.#run("continue", "Merge commit failed", async () => {
+		return this.#run("continue", "Could not commit the merge", async () => {
 			const message = await this.#askMessage("Merge commit message");
 			if (message === null) return;
 
@@ -110,7 +110,7 @@ export class StoppedOperation {
 	}
 
 	continueRebase(message: string): Promise<void> {
-		return this.#run("continue", "Rebase continue failed", async () => {
+		return this.#run("continue", "Could not continue the rebase", async () => {
 			const outcome = await safeInvoke("rebase_continue", {
 				path: this.repo,
 				message: message || null,
@@ -120,13 +120,13 @@ export class StoppedOperation {
 	}
 
 	continuePick(kind: keyof typeof CONTINUATIONS): Promise<void> {
-		return this.#run("continue", "Continue failed", () =>
+		return this.#run("continue", "Could not continue", () =>
 			this.#conclude(CONTINUATIONS[kind]),
 		);
 	}
 
 	skipRebase(): Promise<void> {
-		return this.#run("skip", "Skip failed", async () => {
+		return this.#run("skip", "Could not skip the commit", async () => {
 			const outcome = await safeInvoke("rebase_skip", { path: this.repo });
 			tellOfALandedRebase(outcome);
 		});
@@ -141,7 +141,7 @@ export class StoppedOperation {
 		});
 		if (!agreed) return;
 
-		await this.#run("abort", "Abort failed", async () => {
+		await this.#run("abort", "Could not abort", async () => {
 			await safeInvoke(command, { path: this.repo });
 			showToast(done, "success");
 		});
@@ -183,7 +183,7 @@ export class StoppedOperation {
 
 	async #run(
 		step: OperationStep,
-		failure: string,
+		failure: CouldNot,
 		work: () => Promise<unknown>,
 	): Promise<void> {
 		this.#running = step;

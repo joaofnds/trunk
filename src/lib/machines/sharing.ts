@@ -49,16 +49,16 @@ export function aboutSharing(state: SharingState): string[] {
 }
 
 const FAILED: Record<Trouble["step"], string> = {
-	read: "Couldn't read how sharing stands.",
-	"turn-on": "Sharing couldn't turn on.",
-	"turn-off": "Sharing couldn't turn off completely.",
-	"open-login-items": "System Settings didn't open.",
+	read: "Could not read how sharing stands.",
+	"turn-on": "Could not turn on sharing.",
+	"turn-off": "Could not turn sharing off completely.",
+	"open-login-items": "Could not open System Settings.",
 };
 
 export function failed(trouble: Trouble): SharingStanding {
 	return {
 		...says("attention", FAILED[trouble.step]),
-		fix: { label: "Try Again", runs: trouble.step },
+		fix: { label: "Retry", runs: trouble.step },
 		details: trouble.causes,
 	};
 }

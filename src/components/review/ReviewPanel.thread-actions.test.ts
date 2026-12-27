@@ -140,7 +140,7 @@ describe(ReviewPanel, () => {
 		it("marks it done", async () => {
 			await host.open();
 
-			await fireEvent.click(screen.getByText("Mark done"));
+			await fireEvent.click(screen.getByText("Mark Done"));
 			await repliesShown();
 
 			expect(host.sent("set_thread_state")).toEqual([

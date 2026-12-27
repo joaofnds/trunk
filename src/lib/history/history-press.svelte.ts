@@ -1,5 +1,5 @@
 import type { OriginRefusal } from "../command-replies.js";
-import { errorMessage } from "../error-report.js";
+import { type CouldNot, errorMessage } from "../error-report.js";
 import type { ShownFile, ShownLines } from "../files/shown-file.js";
 import { itemAt } from "../item-at.js";
 import type {
@@ -36,7 +36,7 @@ interface AnsweredPress {
 	readonly change: string | null;
 }
 
-const FAILURES: Record<PressTarget["kind"], string> = {
+const FAILURES: Record<PressTarget["kind"], CouldNot> = {
 	lines: "Could not follow these lines",
 	file: "Could not read where the file's history starts",
 };

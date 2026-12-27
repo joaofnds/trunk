@@ -121,7 +121,7 @@ export class StagingMenus {
 
 		return [
 			{
-				text: "Show file history",
+				text: "Show File History",
 				action: () => {
 					const previews = !file.path_bytes && !file.old_path_bytes;
 					if (previews) this.view.onselect(fileKey(file), section);

@@ -201,7 +201,7 @@ export class RevisionDiff<Source> {
 
 			this.#open = {
 				path,
-				read: failedWith(errorMessage(error, "Failed to load diff")),
+				read: failedWith(errorMessage(error, "Could not load the diff")),
 			};
 			this.view.onError?.(error);
 

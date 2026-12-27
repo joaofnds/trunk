@@ -35,7 +35,7 @@ describe(App, () => {
 				const panel = within(app.panel());
 				expect(panel.getByText("Version 2.0.0 is available.")).toBeVisible();
 				expect(
-					panel.getByRole("button", { name: "Download update" }),
+					panel.getByRole("button", { name: "Download Update" }),
 				).toBeEnabled();
 				expect(
 					panel.getByRole("link", { name: "Update details" }),
@@ -51,7 +51,7 @@ describe(App, () => {
 				const panel = within(app.panel());
 				expect(panel.getByRole("alert")).toHaveTextContent(UNREACHABLE.message);
 				expect(
-					panel.getByRole("button", { name: "Check for updates" }),
+					panel.getByRole("button", { name: "Check for Updates" }),
 				).toBeEnabled();
 			});
 		});
@@ -98,7 +98,7 @@ describe(App, () => {
 					screen.getByRole("button", { name: "Download update 2.0.0" }),
 				);
 
-				await press("Download update");
+				await press("Download Update");
 
 				expect(app.host.opener.opened).toEqual([RELEASE_PAGE]);
 				expect(app.host.count("updates_download")).toBe(0);

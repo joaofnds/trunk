@@ -32,7 +32,7 @@ describe(StagingPanel, () => {
 			const editor = new FakeMessageEditor("edited message");
 			await host.open({ onopenmessageeditor: editor.open });
 
-			await press("Commit merge");
+			await press("Commit Merge");
 
 			expect(editor.opened).toEqual([
 				{ message: "Merge branch 'feature'", title: "Merge commit message" },
@@ -43,7 +43,7 @@ describe(StagingPanel, () => {
 			const editor = new FakeMessageEditor("edited message");
 			await host.open({ onopenmessageeditor: editor.open });
 
-			await press("Commit merge");
+			await press("Commit Merge");
 
 			expect(host.writes).toEqual([
 				["merge_continue", { path: "/repo", message: "edited message" }],
@@ -54,7 +54,7 @@ describe(StagingPanel, () => {
 			const editor = new FakeMessageEditor(null);
 			await host.open({ onopenmessageeditor: editor.open });
 
-			await press("Commit merge");
+			await press("Commit Merge");
 
 			expect(editor.opened).toHaveLength(1);
 			expect(host.writes).toEqual([]);
@@ -62,11 +62,11 @@ describe(StagingPanel, () => {
 
 		it.each<{ running: string; other: string; command: CommandName }>([
 			{
-				running: "Commit merge",
+				running: "Commit Merge",
 				other: "Abort Merge",
 				command: "merge_continue",
 			},
-			{ running: "Abort Merge", other: "Commit merge", command: "merge_abort" },
+			{ running: "Abort Merge", other: "Commit Merge", command: "merge_abort" },
 		])(
 			"shows $running as busy under its own label and holds $other while it runs",
 			async ({ running, other, command }) => {

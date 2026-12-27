@@ -44,7 +44,7 @@ export class CodeComments {
 
 	private action(): Locator {
 		return this.viewport.getByRole("button", {
-			name: /^Comment on \d+ lines?$/,
+			name: /^Comment on \d+ Lines?$/,
 		});
 	}
 }

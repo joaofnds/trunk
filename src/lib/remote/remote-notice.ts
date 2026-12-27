@@ -37,7 +37,7 @@ export function noticeAfterClose(
 	repoName: string,
 ): string {
 	if (notice.kind === "failed") {
-		return `The ${notice.operation} from ${repoName} failed after its tab closed. ${noticeMessage(notice)}`;
+		return `Could not finish the ${notice.operation} from ${repoName} after its tab closed. ${noticeMessage(notice)}`;
 	}
 
 	const { outcome, safety_copy } = notice.pulled;

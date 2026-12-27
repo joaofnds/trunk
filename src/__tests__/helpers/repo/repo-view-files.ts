@@ -63,7 +63,7 @@ export class RepoViewFiles extends RepoViewHost {
 		]);
 		this.seedResponse("open_current_file", file);
 
-		await fireEvent.click(await screen.findByText(/Comment on a file/));
+		await fireEvent.click(await screen.findByText(/Comment on a File/));
 		const finder = await screen.findByRole("listbox", {
 			name: "Tracked files",
 		});

@@ -60,7 +60,7 @@ export class StagingLists {
 	bulkLabel(verb: string, count: number, unfiltered: string): string {
 		if (!this.query) return unfiltered;
 
-		return `${verb} ${count} ${count === 1 ? "match" : "matches"}`;
+		return `${verb} ${count} ${count === 1 ? "Match" : "Matches"}`;
 	}
 
 	#list(section: StagingSection): StagingList {

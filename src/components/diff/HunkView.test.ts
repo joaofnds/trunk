@@ -66,7 +66,7 @@ describe(HunkView, () => {
 
 			expect(
 				within(lineOf("removed one")).getByRole("button", {
-					name: "Comment on 2 lines",
+					name: "Comment on 2 Lines",
 				}),
 			).toBeVisible();
 		});

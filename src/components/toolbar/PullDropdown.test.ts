@@ -60,9 +60,9 @@ describe(PullDropdown, () => {
 		expect(host.contextMenu.groups()).toEqual([
 			[
 				"Fetch",
-				"Fast-forward if possible",
-				"Fast-forward only",
-				"Pull (rebase)",
+				"Fast-forward if Possible",
+				"Fast-forward Only",
+				"Pull (Rebase)",
 			],
 		]);
 	});
@@ -88,9 +88,9 @@ describe(PullDropdown, () => {
 	});
 
 	it.each([
-		{ option: "Fast-forward if possible", strategy: "ff" },
-		{ option: "Fast-forward only", strategy: "ff-only" },
-		{ option: "Pull (rebase)", strategy: "rebase" },
+		{ option: "Fast-forward if Possible", strategy: "ff" },
+		{ option: "Fast-forward Only", strategy: "ff-only" },
+		{ option: "Pull (Rebase)", strategy: "rebase" },
 	])("pulls as $option asks", async ({ option, strategy }) => {
 		host.seedResponse("git_pull", aPull());
 		renderPull();

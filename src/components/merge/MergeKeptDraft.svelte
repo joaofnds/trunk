@@ -45,10 +45,10 @@ const { draft, reopens, onclose, onretry, ondiscard }: Props = $props();
 			<Button size="sm" onclick={onretry}>Retry</Button>
 		{/if}
 		<Button size="sm" onclick={() => copyText(draft.text, "merge draft")}
-			>Copy draft</Button
+			>Copy Draft</Button
 		>
 		<Button size="sm" onclick={ondiscard}
-			>{reopens ? "Discard draft and reopen" : "Discard draft"}</Button
+			>{reopens ? "Discard Draft and Reopen" : "Discard Draft"}</Button
 		>
 	</div>
 </section>

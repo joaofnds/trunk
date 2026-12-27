@@ -111,14 +111,14 @@ describe(ReviewPanel, () => {
 			await openUnder(host, asked, ALL_THREADS);
 
 			expect(preset("All")).toHaveTextContent("4");
-			expect(preset("Needs me")).toHaveTextContent("3");
+			expect(preset("Needs Me")).toHaveTextContent("3");
 			expect(preset("Settled")).toHaveTextContent("1");
 		});
 
 		it("press the one whose threads show", async () => {
 			await openUnder(host, asked, NEEDS_ME);
 
-			expect(pressedPresets()).toEqual(["Needs me"]);
+			expect(pressedPresets()).toEqual(["Needs Me"]);
 		});
 
 		it("press none for a mix of states no preset holds", async () => {

@@ -17,7 +17,7 @@ import {
 const SHOW_THREADS = '[aria-label="Show review threads"]';
 const REVIEW = '[aria-label="Review"]';
 const VIEW_BADGE = '[aria-label$="review comments in this view"]';
-const COPY = /^Copy \d+ (?:shown )?threads?$/;
+const COPY = /^Copy \d+ (?:Shown )?Threads?$/;
 const SEND = /^Send (?:all )?\d+$/;
 const SEND_POPOVER = "dialog[aria-labelledby]";
 const SHOW_ALL = "Show all";

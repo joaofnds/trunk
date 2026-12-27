@@ -45,7 +45,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 			show({ threads: threadsWith({ filter: "none" }) });
 
 			expect(
-				screen.getByRole("button", { name: "Comment Hunk" }),
+				screen.getByRole("button", { name: "Comment hunk" }),
 			).toBeInTheDocument();
 		});
 
@@ -58,7 +58,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 			});
 
 			expect(
-				screen.getByRole("button", { name: "Comment Lines (1)" }),
+				screen.getByRole("button", { name: "Comment lines (1)" }),
 			).toBeInTheDocument();
 		});
 	});
@@ -98,7 +98,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 			const commands = new FakeHunkCommands();
 			show({ hunks: { ...selecting([0, 3]), commands } });
 
-			await press("Comment on 2 lines");
+			await press("Comment on 2 Lines");
 
 			expect(commands.asked).toMatchObject([
 				{ command: "comment", part: "lines", place: { hunkIndex: 0 } },
@@ -111,7 +111,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 				hunks: selecting([3], { history: () => listed.push("history") }),
 			});
 
-			await press("Line history");
+			await press("Line History");
 
 			expect(listed).toEqual(["history"]);
 		});
@@ -119,7 +119,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 		it("offers no history where the lines have none to list", () => {
 			show({ hunks: selecting([3], { history: null }) });
 
-			expect(screen.queryByRole("button", { name: "Line history" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Line History" })).toBeNull();
 		});
 
 		it("offers no comment where the selection takes none", () => {

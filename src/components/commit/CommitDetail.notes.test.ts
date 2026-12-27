@@ -49,13 +49,13 @@ describe(CommitDetail, () => {
 
 		it("adds a note under the commit's whole id", async () => {
 			await showNotes(host);
-			await press("Add note");
+			await press("Add Note");
 			await fireEvent.input(
 				screen.getByPlaceholderText("Leave a note on this commit…"),
 				{ target: { value: "on the whole commit" } },
 			);
 
-			await press("Add note");
+			await press("Add Note");
 
 			expect(host.sent("add_commit_thread")).toEqual([
 				{
@@ -86,7 +86,7 @@ describe(CommitDetail, () => {
 		it("marks a note done", async () => {
 			await showNotes(host, note);
 
-			await press("Mark done");
+			await press("Mark Done");
 
 			expect(host.sent("set_thread_state")).toEqual([
 				{ path: "/repo", id: "note-1", next: "done" },

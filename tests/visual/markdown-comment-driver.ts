@@ -202,12 +202,12 @@ export class MarkdownCommentDriver {
 	}
 
 	async commentOnFile(): Promise<void> {
-		await this.button("Comment File").click({ signal: this.signal });
+		await this.button("Comment file").click({ signal: this.signal });
 		await this.editor.waitFor({ state: "attached", signal: this.signal });
 	}
 
 	async commentOnHunk(): Promise<string> {
-		await this.button("Comment Hunk").click({ signal: this.signal });
+		await this.button("Comment hunk").click({ signal: this.signal });
 		return this.rangeLabel();
 	}
 
@@ -363,7 +363,7 @@ export class MarkdownCommentDriver {
 	}
 
 	async submit(): Promise<void> {
-		await this.closeWith("Add comment");
+		await this.closeWith("Add Comment");
 	}
 
 	async cancel(): Promise<void> {

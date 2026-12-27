@@ -20,7 +20,7 @@ const colors: Record<keyof typeof icons, string> = {
 
 interface Props {
 	action: keyof typeof icons;
-	label: string;
+	tooltip: string;
 	onclick: (event: MouseEvent) => void;
 	disabled?: boolean;
 	disabledReason?: string | undefined;
@@ -28,7 +28,7 @@ interface Props {
 
 const {
 	action,
-	label,
+	tooltip,
 	onclick,
 	disabled = false,
 	disabledReason,
@@ -42,8 +42,8 @@ const held = $derived(disabled || disabledReason !== undefined);
 	size="base"
 	variant="ghost"
 	compactHeader
-	aria-label={label}
-	tooltip={label}
+	aria-label={tooltip}
+	{tooltip}
 	{disabled}
 	{disabledReason}
 	{onclick}

@@ -31,7 +31,7 @@ import {
 
 const CARD_ACTION = `[aria-label="Thread actions"] button, ${MESSAGE_ACTIONS} button`;
 const EXCERPT_LINE = `${EXCERPT} ${LINE_CODE}`;
-const MARK_DONE = "Mark done";
+const MARK_DONE = "Mark Done";
 const DISMISS = "Dismiss";
 const JUMP_TO_CODE = `[aria-label="Jump to code"], ${THREAD_SCOPE} button`;
 const DIFF_PATH = '[data-testid="diff-path"]';

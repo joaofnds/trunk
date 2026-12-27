@@ -6,7 +6,7 @@ import type {
 	UpdatePhase,
 	UpdateStatus,
 } from "../command-replies.js";
-import { errorMessage } from "../error-report.js";
+import { type CouldNot, errorMessage } from "../error-report.js";
 import { invokesSettled } from "../invoke.js";
 import { createOwnedTimer } from "../owned-timer.js";
 import { getScheduler } from "../scheduler.js";
@@ -23,7 +23,12 @@ interface UpdatesView {
 
 type StartupStep = "status" | "readiness";
 
-const STARTUP = {
+interface StartupRead {
+	readonly run: () => Promise<UpdateStatus>;
+	readonly failure: CouldNot;
+}
+
+const STARTUP: Record<StartupStep, StartupRead> = {
 	status: { run: updates.status, failure: "Could not read update status." },
 	readiness: {
 		run: updates.ready,
@@ -159,7 +164,7 @@ export class AppUpdates {
 			.cancel()
 			.then((status) => this.#accept(status))
 			.catch((error) => {
-				this.#error = errorMessage(error, "Download cancellation failed.");
+				this.#error = errorMessage(error, "Could not cancel the download.");
 			});
 	}
 
@@ -274,7 +279,7 @@ export class AppUpdates {
 		} catch (error) {
 			this.#error = errorMessage(
 				error,
-				"The update could not complete. Try again.",
+				"Could not finish the update. Try again.",
 			);
 			throw error;
 		} finally {

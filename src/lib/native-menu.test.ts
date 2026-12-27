@@ -81,7 +81,7 @@ describe(popupMenu, () => {
 			[
 				[
 					{
-						text: "Reset...",
+						text: "Reset…",
 						groups: [[{ text: HOSTILE, action: doNothing }]],
 					},
 				],
@@ -89,7 +89,7 @@ describe(popupMenu, () => {
 			CLICK,
 		);
 
-		expect(host.contextMenu.within("Reset...")).toEqual([SHOWN]);
+		expect(host.contextMenu.within("Reset…")).toEqual([SHOWN]);
 	});
 
 	it("keeps a long label whole, since cutting it could drop the remote it names", async () => {
@@ -117,7 +117,7 @@ describe(popupMenu, () => {
 			[
 				[
 					{
-						text: "Reset...",
+						text: "Reset…",
 						groups: [
 							[
 								{ text: "Soft", action: () => ran.push("soft") },
@@ -137,7 +137,7 @@ describe(popupMenu, () => {
 
 	describe("when an entry's action fails", () => {
 		it("shows the error of an action that rejects", async () => {
-			await chooseFromMenu(CLICK, host, "Checkout Commit...", () =>
+			await chooseFromMenu(CLICK, host, "Checkout Commit…", () =>
 				Promise.reject(new Error("No dialog could open")),
 			);
 
@@ -153,11 +153,11 @@ describe(popupMenu, () => {
 		});
 
 		it("names the entry when the failure says nothing", async () => {
-			await chooseFromMenu(CLICK, host, "Checkout Commit...", () =>
+			await chooseFromMenu(CLICK, host, "Checkout Commit…", () =>
 				Promise.reject(undefined),
 			);
 
-			expect(messagesShown().at(-1)).toBe("Checkout Commit failed");
+			expect(messagesShown().at(-1)).toBe('Could not finish "Checkout Commit"');
 		});
 	});
 });

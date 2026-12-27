@@ -44,10 +44,10 @@ const DELETED_CODE = `${DELETED_LINE} ${LINE_CODE}`;
 const GRIP = "[data-gutter-grip]";
 const TREE_ROW = '[role="treeitem"]';
 const TREE_VIEW = '[aria-label="Tree view"]';
-const STAGE_HUNK = "Stage Hunk";
-const DISCARD_LINES = "Discard Lines";
-const STAGE_LINES = "Stage Lines";
-const UNSTAGE_LINES = "Unstage Lines";
+const STAGE_HUNK = "Stage hunk";
+const DISCARD_LINES = "Discard lines";
+const STAGE_LINES = "Stage lines";
+const UNSTAGE_LINES = "Unstage lines";
 const MARK_ALL_RESOLVED = "Mark All Resolved";
 const CONTINUE_REBASE = "Continue Rebase";
 const ABORT_REBASE = "Abort";
@@ -233,7 +233,7 @@ export class StagingDriver {
 			Array.from(toolbar.querySelectorAll("button"))
 				.map((action) => action.getAttribute("aria-label") ?? "")
 				.filter((label) =>
-					/^(Discard|Stage|Unstage) Lines \(\d+\)$/.test(label),
+					/^(Discard|Stage|Unstage) lines \(\d+\)$/.test(label),
 				),
 		);
 	}

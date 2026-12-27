@@ -66,7 +66,7 @@ describe(ReviewPanel, () => {
 
 			expect(panelHeader()).toHaveTextContent("Active");
 			expect(panelHeader()).toHaveTextContent("Not visible to the agent");
-			expect(queryButton("Make active")).toBeNull();
+			expect(queryButton("Make Active")).toBeNull();
 		});
 	});
 
@@ -136,7 +136,7 @@ describe(ReviewPanel, () => {
 
 		it.each([
 			{ action: "Archive", command: "archive_review" as const },
-			{ action: "Make active", command: "set_active_review" as const },
+			{ action: "Make Active", command: "set_active_review" as const },
 		])("changes it with $action", async ({ action, command }) => {
 			await fireEvent.click(screen.getByRole("button", { name: action }));
 			await repliesShown();
@@ -155,7 +155,7 @@ describe(ReviewPanel, () => {
 
 			expect(panelHeader()).toHaveTextContent("Archived");
 			expect(queryButton("Unarchive")).toBeInTheDocument();
-			expect(queryButton("Make active")).toBeNull();
+			expect(queryButton("Make Active")).toBeNull();
 			expect(queryButton("Archive")).toBeNull();
 		});
 

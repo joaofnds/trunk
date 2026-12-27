@@ -383,7 +383,7 @@ describe(SharingSection, () => {
 			showSharing(PARTLY, { trouble });
 
 			expect(screen.getByRole("status")).toHaveTextContent(
-				"Sharing couldn't turn off completely.",
+				"Could not turn sharing off completely.",
 			);
 		});
 
@@ -406,7 +406,7 @@ describe(SharingSection, () => {
 		it("tries the step again", async () => {
 			const { asked } = showSharing(PARTLY, { trouble });
 
-			await fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
+			await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
 			expect(asked).toEqual(["turn-off"]);
 		});
@@ -448,16 +448,14 @@ describe(SharingSection, () => {
 				showSharing(null, { trouble });
 
 				expect(screen.getByRole("status")).toHaveTextContent(
-					"Couldn't read how sharing stands.",
+					"Could not read how sharing stands.",
 				);
 			});
 
 			it("reads it again", async () => {
 				const { asked } = showSharing(null, { trouble });
 
-				await fireEvent.click(
-					screen.getByRole("button", { name: "Try Again" }),
-				);
+				await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
 				expect(asked).toEqual(["read"]);
 			});

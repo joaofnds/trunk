@@ -105,7 +105,7 @@ export class UpdatingApp extends StartupHarness {
 
 	async confirmRestart(): Promise<void> {
 		await press("Restart to update to 2.0.0");
-		await press("Restart and install 2.0.0");
+		await press("Restart and Install 2.0.0");
 	}
 
 	async callRestartOff(): Promise<void> {
@@ -114,7 +114,7 @@ export class UpdatingApp extends StartupHarness {
 		await this.untilRestartBegins();
 		await drain.entered;
 		await this.announce(updateIn("preparing"));
-		await press("Cancel restart");
+		await press("Cancel Restart");
 		drain.reject({
 			code: "update_cancelled",
 			message: "Preparation was aborted.",

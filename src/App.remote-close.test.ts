@@ -31,7 +31,7 @@ describe(App, () => {
 
 			await waitFor(() =>
 				expect(messagesShown()).toEqual([
-					"The push from repo failed after its tab closed. pre-push hook refused",
+					"Could not finish the push from repo after its tab closed. pre-push hook refused",
 				]),
 			);
 		});

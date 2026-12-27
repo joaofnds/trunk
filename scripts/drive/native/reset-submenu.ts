@@ -4,7 +4,7 @@ import { check } from "../scenario.js";
 export async function readTheResetSubmenu(app: Instance): Promise<void> {
 	await app.hook("context", { role: "option", name: "base ", starting: true });
 	const shown = await app.hook("menu");
-	const reset = shown.find((item) => item.label === "Reset...");
+	const reset = shown.find((item) => item.label === "Reset…");
 	const modes = reset?.submenu?.map((item) => item.label);
 	check(JSON.stringify(modes) === '["Soft","Mixed","Hard"]', {
 		ok: "a commit row's menu is read with its Reset... submenu of Soft, Mixed and Hard",

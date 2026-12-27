@@ -167,7 +167,7 @@ describe(ThreadCard, () => {
 			await press("Edit reply");
 
 			expect(
-				screen.queryByRole("button", { name: "Start a batch" }),
+				screen.queryByRole("button", { name: "Start a Batch" }),
 			).not.toBeInTheDocument();
 		});
 

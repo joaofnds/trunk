@@ -236,7 +236,7 @@ export class MergeFile {
 		if (text !== undefined) {
 			this.#offerDraft(place, {
 				text,
-				reason: errorMessage(error, "The conflict can no longer be opened."),
+				reason: errorMessage(error, "Could not open this conflict again"),
 				retryable: retryable && !settled,
 			});
 			return;

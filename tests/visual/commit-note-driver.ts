@@ -27,7 +27,7 @@ export function commitNote(
 
 		await page.getByRole("option", { name: MESSAGE }).first().click({ signal });
 		const notes = page.getByTestId("commit-notes");
-		await notes.getByRole("button", { name: "Add note" }).click({ signal });
+		await notes.getByRole("button", { name: "Add Note" }).click({ signal });
 		await notes.getByText(title).waitFor({ signal });
 		await app.idle(signal);
 

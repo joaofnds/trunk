@@ -223,7 +223,7 @@ describe(RepoView, () => {
 			await repliesShown();
 
 			expect(host.contextMenu.offers("Copy Relative Path")).toBe(true);
-			expect(host.contextMenu.offers("Show file history")).toBe(false);
+			expect(host.contextMenu.offers("Show File History")).toBe(false);
 		});
 
 		it("shows pending totals after reopening details for the same commit", async () => {

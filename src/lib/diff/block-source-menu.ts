@@ -14,7 +14,7 @@ export async function showBlockSourceMenu({
 	await popupMenu(
 		[
 			copies ? [{ system: "Copy" }] : [],
-			[{ text: "Show in source", action: show }],
+			[{ text: "Show in Source", action: show }],
 		],
 		opener,
 	);

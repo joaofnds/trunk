@@ -133,7 +133,7 @@ async function handleBranchCreate(values: FormValues) {
 {#if branchDialogOpen}
 	<InputDialog
 		title="Create Branch"
-		confirmLabel="Create branch"
+		confirmLabel="Create Branch"
 		fields={[
 			{
 				key: "name",

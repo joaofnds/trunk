@@ -60,7 +60,7 @@ class FontSettingsDriver {
 
 	async openWrapped(file: string): Promise<void> {
 		await openUnstagedFile(this.page, file, this.signal);
-		await chooseFromMore(this.page, "Wrap lines", this.signal);
+		await chooseFromMore(this.page, "Wrap Lines", this.signal);
 	}
 
 	roomPastLastLine(): Promise<number> {

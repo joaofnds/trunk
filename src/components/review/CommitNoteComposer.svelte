@@ -19,7 +19,7 @@ const draft = $derived(note.session.draft);
 	activeReview={reviewComments.activeReview}
 	placeholder="Whole-commit note… Markdown supported"
 	{draft}
-	submitLabel="Add note"
+	submitLabel="Add Note"
 	onsubmit={(delivery) => void note.save(delivery)}
 	oncancel={() => note.cancel()}
 	escapeKey="cancels"

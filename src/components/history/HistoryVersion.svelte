@@ -39,7 +39,7 @@ async function showMenu(event: MouseEvent) {
 	await popupMenu(
 		[
 			[
-				{ text: "Show in graph", action: onshowcommit },
+				{ text: "Show in Graph", action: onshowcommit },
 				{ text: "Copy SHA", action: () => copySha(change.commit) },
 			],
 		],

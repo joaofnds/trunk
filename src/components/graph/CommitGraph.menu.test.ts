@@ -31,7 +31,7 @@ describe(CommitGraph, () => {
 			await host.openMenuOnRow(1);
 
 			expect(host.contextMenu.items()).toContainEqual({
-				label: "Interactive Rebase...",
+				label: "Interactive Rebase…",
 				enabled: true,
 			});
 		});
@@ -43,7 +43,7 @@ describe(CommitGraph, () => {
 			await host.openMenuOnRow(1);
 
 			expect(host.contextMenu.items()).toContainEqual({
-				label: "Interactive Rebase...",
+				label: "Interactive Rebase…",
 				enabled: false,
 			});
 		});
@@ -72,7 +72,7 @@ describe(CommitGraph, () => {
 			await host.openMenuOnRow(0);
 
 			expect(host.contextMenu.items()).toContainEqual({
-				label: "Fast-forward main to here",
+				label: "Fast-forward main to Here",
 				enabled: true,
 			});
 		});
@@ -84,7 +84,7 @@ describe(CommitGraph, () => {
 			await host.openMenuOnRow(1);
 
 			expect(host.contextMenu.items()).toContainEqual({
-				label: "Fast-forward main to here",
+				label: "Fast-forward main to Here",
 				enabled: false,
 			});
 		});

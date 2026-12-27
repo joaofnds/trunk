@@ -158,7 +158,7 @@ describe(CommitGraph, () => {
 		it("reports a failed tag delete in a toast", async () => {
 			await openRefusing(host, "delete_tag", TAGGED);
 
-			await chooseOnPill(host, "v1.0", "Delete v1.0 locally");
+			await chooseOnPill(host, "v1.0", "Delete v1.0 Locally");
 
 			expect(errorsShown()).toEqual(["it failed"]);
 		});

@@ -20,10 +20,10 @@ import {
 } from "./dom.js";
 
 const COMMENT = "Comment";
-const COMMENT_FILE = 'button[aria-label="Comment File"]';
+const COMMENT_FILE = 'button[aria-label="Comment file"]';
 const COMPOSER_TEXT = `${COMPOSER} textarea[aria-label="Comment"]`;
 const SUBMIT = '[data-testid="comment-submit"]';
-const HOLD = "Start a batch";
+const HOLD = "Start a Batch";
 const SELECTABLE_LINE = "[data-gutter-grip]";
 
 /** Every gesture waits for its control to be enabled before clicking, since
@@ -39,7 +39,7 @@ export class CommentComposerDriver {
 	}
 
 	async commentOnFile(): Promise<void> {
-		const button = await waitFor("the Comment File affordance", () =>
+		const button = await waitFor("the Comment file affordance", () =>
 			enabledControl(COMMENT_FILE),
 		);
 
@@ -149,7 +149,7 @@ function selectionCommentButton(): HTMLButtonElement | null {
 	return (
 		Array.from(document.querySelectorAll("button")).find(
 			(button) =>
-				/^Comment on \d+ lines?$/.test(textOf(button)) && visible(button),
+				/^Comment on \d+ Lines?$/.test(textOf(button)) && visible(button),
 		) ?? null
 	);
 }

@@ -122,7 +122,7 @@ describe("the diff surfaces", () => {
 		await app.commitDetail.openFileMenu("src/math-util.ts");
 
 		expect(app.contextMenu.items().map((item) => item.label)).toEqual([
-			"Show file history",
+			"Show File History",
 			"Copy Relative Path",
 			"Copy Absolute Path",
 			"Copy Old Relative Path",
@@ -156,7 +156,7 @@ describe("the diff surfaces", () => {
 		app.contextMenu.choose("Copy Old Relative Path");
 
 		await waitFor("the failure's toast", () =>
-			app.toasts().includes("Failed to copy: clipboard is locked"),
+			app.toasts().includes("Could not copy: clipboard is locked"),
 		);
 	});
 
@@ -171,7 +171,7 @@ describe("the diff surfaces", () => {
 		app.contextMenu.choose("Copy Old Relative Path");
 
 		await waitFor("the failure's toast", () =>
-			app.toasts().includes("Failed to copy: clipboard is locked"),
+			app.toasts().includes("Could not copy: clipboard is locked"),
 		);
 	});
 
@@ -184,7 +184,7 @@ describe("the diff surfaces", () => {
 		await app.staging.stagedFileContextMenu("src/math-util.ts");
 
 		expect(app.contextMenu.items().map((item) => item.label)).toEqual([
-			"Show file history",
+			"Show File History",
 			"Copy Relative Path",
 			"Copy Absolute Path",
 			"Copy Old Relative Path",

@@ -51,7 +51,7 @@ const subjectOverLimit = $derived(subjectLength > 72);
 
 const buttonLabel = $derived.by(() => {
 	if (showStagedCount && session.mode === "commit") {
-		return `Commit ${plural(stagedCount, "staged file")}`;
+		return `Commit ${plural(stagedCount, "Staged File")}`;
 	}
 
 	return MODES.find(({ mode }) => mode === session.mode)?.label;

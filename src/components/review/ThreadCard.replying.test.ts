@@ -107,7 +107,7 @@ describe(ThreadCard, () => {
 			showThread(lineComment.build());
 			await writeIn("Reply", "on it");
 
-			await press("Start a batch");
+			await press("Start a Batch");
 
 			expect(host.sent("add_reply")).toEqual([heldReply("on it")]);
 		});
@@ -117,10 +117,10 @@ describe(ThreadCard, () => {
 			showThread(lineComment.build());
 			await writeIn("Reply", "on it");
 
-			await press("Start a batch");
+			await press("Start a Batch");
 
 			expect(
-				screen.getByRole("button", { name: "Start a batch" }),
+				screen.getByRole("button", { name: "Start a Batch" }),
 			).toHaveAttribute("aria-busy", "true");
 			expect(screen.getByRole("button", { name: "Reply" })).toBeDisabled();
 		});
@@ -132,7 +132,7 @@ describe(ThreadCard, () => {
 				showThread(batched);
 				await writeIn("Reply", "on it");
 
-				await press("Add to batch");
+				await press("Add to Batch");
 
 				expect(host.sent("add_reply")).toEqual([heldReply("on it")]);
 			});

@@ -168,7 +168,7 @@ describe(RepoView, () => {
 				await reviews.openThread();
 
 				expect(
-					await screen.findByRole("button", { name: "Comment File" }),
+					await screen.findByRole("button", { name: "Comment file" }),
 				).toBeVisible();
 			});
 

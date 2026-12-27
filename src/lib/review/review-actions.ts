@@ -1,6 +1,6 @@
 import { copyText } from "../clipboard.js";
 import type { ReviewId, ThreadId } from "../command-replies.js";
-import { errorMessage, reportErrorToast } from "../error-report.js";
+import { reasonOf, reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { plural } from "../plural.js";
 import { showToast } from "../toast.svelte.js";
@@ -13,7 +13,7 @@ export async function activateReview(
 	try {
 		await safeInvoke("set_active_review", { path: repoPath, reviewId });
 	} catch (e) {
-		reportErrorToast(e, "Failed to switch review");
+		reportErrorToast(e, "Could not switch to the review");
 	}
 }
 
@@ -25,7 +25,7 @@ export async function startNewReview(
 		const id = await safeInvoke("create_review", { path: repoPath });
 		await reviewComments.select(id);
 	} catch (e) {
-		reportErrorToast(e, "Failed to create review");
+		reportErrorToast(e, "Could not create the review");
 	}
 }
 
@@ -36,7 +36,7 @@ export async function archiveReview(
 	try {
 		await safeInvoke("archive_review", { path: repoPath, reviewId });
 	} catch (e) {
-		reportErrorToast(e, "Failed to archive review");
+		reportErrorToast(e, "Could not archive the review");
 	}
 }
 
@@ -47,7 +47,7 @@ export async function unarchiveReview(
 	try {
 		await safeInvoke("unarchive_review", { path: repoPath, reviewId });
 	} catch (e) {
-		reportErrorToast(e, "Failed to unarchive review");
+		reportErrorToast(e, "Could not unarchive the review");
 	}
 }
 
@@ -58,7 +58,7 @@ export async function deleteReview(
 	try {
 		await safeInvoke("delete_review", { path: repoPath, reviewId });
 	} catch (e) {
-		reportErrorToast(e, "Failed to delete review");
+		reportErrorToast(e, "Could not delete the review");
 	}
 }
 
@@ -73,7 +73,7 @@ export async function renameReview(
 	try {
 		await safeInvoke("rename_review", { path: repoPath, reviewId, title });
 	} catch (e) {
-		reportErrorToast(e, "Failed to rename review");
+		reportErrorToast(e, "Could not rename the review");
 	}
 }
 
@@ -85,8 +85,7 @@ export async function sendReview(
 		await safeInvoke("send_review", { path: repoPath, reviewId });
 		showToast(`${reviewId} sent`, "success");
 	} catch (e) {
-		const reason = errorMessage(e, "unknown error");
-		showToast(`Failed to send review: ${reason}`, "error");
+		showToast(`Could not send the review: ${reasonOf(e)}`, "error");
 	}
 }
 
@@ -104,6 +103,6 @@ export async function copyThreads(
 		});
 		await copyText(prompt, `${threads} from ${reviewId} as an agent prompt`);
 	} catch (e) {
-		showToast(`Failed to copy: ${errorMessage(e, "unknown error")}`, "error");
+		showToast(`Could not copy: ${reasonOf(e)}`, "error");
 	}
 }
