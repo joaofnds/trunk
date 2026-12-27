@@ -56,16 +56,16 @@ function nameStart({
 {/snippet}
 
 {#snippet machine(name: string, standing: MacStanding)}
-	<StatusDot tone={standing.tone} />
 	<span class="flex min-w-0 flex-1 flex-col">
-		<span class="flex items-baseline gap-2">
+		<span class="flex items-center gap-2">
+			<StatusDot tone={standing.tone} />
 			<span class="truncate text-body font-semibold text-text">{name}</span>
 			<span class="truncate text-callout text-text-muted"
 				>{standing.label}</span
 			>
 		</span>
 		{#if standing.advice}
-			<span class="truncate text-callout text-text-subtle"
+			<span class="truncate pl-5 text-callout text-text-subtle"
 				>{standing.advice}</span
 			>
 		{/if}
