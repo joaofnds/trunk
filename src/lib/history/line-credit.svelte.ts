@@ -132,6 +132,10 @@ export class LineCredit {
 		return this.#credits.readAhead(spans.reverse());
 	}
 
+	stopReadingAhead(): void {
+		this.#credits.stopReadingAhead();
+	}
+
 	retry(): Promise<void> {
 		const chosen = this.#current();
 		if (chosen === null) return Promise.resolve();

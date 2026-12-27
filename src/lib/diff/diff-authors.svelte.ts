@@ -213,6 +213,8 @@ export class DiffAuthors implements ShownAuthors {
 			untrack(() => {
 				if (file) void credit?.readAhead(file);
 			});
+
+			return () => credit?.stopReadingAhead();
 		});
 	}
 

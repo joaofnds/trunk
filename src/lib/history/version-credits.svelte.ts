@@ -84,6 +84,10 @@ export class VersionCredits {
 		return this.#keepReading();
 	}
 
+	stopReadingAhead(): void {
+		this.#ahead = [];
+	}
+
 	forget(): void {
 		this.#dropQueue();
 		this.#reads.clear();

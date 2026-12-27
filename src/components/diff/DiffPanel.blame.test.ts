@@ -55,6 +55,18 @@ beforeEach(() => {
 });
 
 describe(DiffPanel, () => {
+	it("has no more lines credited once it is closed", async () => {
+		const first = host.holdNextReply("line_credits");
+		const panel = renderCreditedCommit();
+		await first.entered;
+
+		panel.unmount();
+		first.release({ status: "refused", reason: "tooLarge" });
+		await repliesShown();
+
+		expect(host.count("line_credits")).toBe(1);
+	});
+
 	describe("blame of a commit", () => {
 		beforeEach(() => answerBlame(host, "Ana Lima"));
 
