@@ -9,7 +9,7 @@ import { checkOutDetached, checkOutRef, createBranch } from "./checkout.js";
 
 const COMMIT = { oid: "c".repeat(40), short_oid: "ccccccc" };
 const DETACHING =
-	"Checkout this commit in detached HEAD mode? You won't be on any branch. Create a branch afterward to save your work.";
+	"Checkout this commit in detached HEAD mode? You won't be on any branch.";
 
 let host: RepositoryReadHost;
 
@@ -94,7 +94,9 @@ describe(checkOutDetached, () => {
 	it("says the user ends up on no branch", async () => {
 		await checkOutDetached("/repo", COMMIT);
 
-		expect(host.dialog.questions).toEqual([DETACHING]);
+		expect(host.dialog.questions).toEqual([
+			`${DETACHING} Create a branch afterward to save your work.`,
+		]);
 	});
 
 	it("counts what is left once HEAD is on that commit", async () => {

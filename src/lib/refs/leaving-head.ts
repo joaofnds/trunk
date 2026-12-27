@@ -10,7 +10,8 @@ interface Destination {
 }
 
 const DETACHING =
-	"Checkout this commit in detached HEAD mode? You won't be on any branch. Create a branch afterward to save your work.";
+	"Checkout this commit in detached HEAD mode? You won't be on any branch.";
+const SAVING_LATER = "Create a branch afterward to save your work.";
 
 /** Asks only when the checkout may leave commits on no branch or tag. */
 export async function agreesToLeave(
@@ -34,7 +35,9 @@ export async function agreesToDetach(
 ): Promise<boolean> {
 	const left = await commitsLeftBehind(path, to);
 	const message =
-		left === 0 ? DETACHING : [leftBehindText(left, to), "", DETACHING];
+		left === 0
+			? `${DETACHING} ${SAVING_LATER}`
+			: [leftBehindText(left, to), "", DETACHING];
 
 	return ask(message, {
 		title: "Checkout Commit",
