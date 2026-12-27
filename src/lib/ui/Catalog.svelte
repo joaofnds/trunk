@@ -389,7 +389,12 @@ const SECTIONS = [
 				{/each}
 				{#each FRAMED_ROWS as variant (variant)}
 					<div class="h-bar">
-						<Row {variant}><span data-catalog-text>{variant}</span></Row>
+						<Row
+							{variant}
+							actions={variant === "divider" ? eye : undefined}
+							reveal="always"
+							><span data-catalog-text>{variant}</span></Row
+						>
 					</div>
 				{/each}
 			</div>

@@ -637,3 +637,11 @@ The two badge-warning colors are gone from the swatches, since the rebase confli
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+the catalog shows an action on a divider row, padded from its end as on a band
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png
