@@ -16,10 +16,9 @@ use objc2_foundation::{
 use super::main_thread::{MAIN_DEADLINE, WebViewAddress, on_main};
 use crate::drive::Result;
 
-/// Waits until the edits so far are a step of their own. `AppKit` closes a step
-/// after an event of the app's queue, where the drive's keys never are, so it is
-/// given an empty one. Several keys pressed in a row would otherwise be undone
-/// as one.
+/// `AppKit` closes a step after an event of the app's queue, where the drive's keys never
+/// are, so it is given an empty one. Several keys pressed in a row would otherwise be
+/// undone as one.
 pub(super) fn end_the_undo_step(webview: WebViewAddress) -> Result<()> {
     let closing = on_main(move |main| {
         let steps = webview.webview(main).undoManager()?;

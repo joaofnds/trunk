@@ -4,7 +4,7 @@ import type { MergedSpan } from "../command-replies.js";
 import { safeInvoke } from "../invoke.js";
 import type { Scheduler } from "../scheduler.js";
 
-/** The highlighted spans of each line that has any, by line number from 1. */
+/** By line number from 1. */
 export type LineSpans = Readonly<Record<number, readonly MergedSpan[]>>;
 
 interface Highlighted {
@@ -15,14 +15,11 @@ interface Highlighted {
 
 interface OutputSyntaxView {
 	readonly filePath: string;
-	/** The lines to highlight, or null where the output is too large to. */
+	/** Null where the output is too large to highlight. */
 	readonly lines: readonly string[] | null;
 }
 
-/**
- * The syntax colors of the merged output, which follow the text as it is typed.
- * Construct during component initialisation.
- */
+/** Construct during component initialisation. */
 export class OutputSyntax {
 	readonly #view: OutputSyntaxView;
 	#highlighted = $state.raw<Highlighted | null>(null);
@@ -39,8 +36,8 @@ export class OutputSyntax {
 		onDestroy(() => reads.dispose());
 	}
 
-	/** The spans to paint, or null where the text is painted plain. The lines an
-	 *  edit left alone keep theirs until the edited text is highlighted. */
+	/** Null where the text is painted plain. The lines an edit left alone keep
+	 *  their spans until the edited text is highlighted. */
 	readonly spans: LineSpans | null = $derived.by(() => {
 		const { filePath, lines } = this.#view;
 		const highlighted = this.#highlighted;

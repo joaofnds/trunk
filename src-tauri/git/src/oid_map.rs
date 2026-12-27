@@ -7,8 +7,8 @@ pub type OidMap<V> = HashMap<Oid, V, BuildHasherDefault<OidHasher>>;
 
 pub type OidSet = HashSet<Oid, BuildHasherDefault<OidHasher>>;
 
-/// Takes a commit id's first eight bytes as its hash. The id is a cryptographic hash
-/// already, so hashing it again spreads the keys no better.
+/// The id is a cryptographic hash already, so hashing it again spreads the keys no
+/// better.
 #[derive(Clone, Copy, Default)]
 pub struct OidHasher(u64);
 

@@ -11,10 +11,9 @@ const MAX_PAINTED_LINES = 1000;
 
 interface OutputLinesView {
 	readonly text: string;
-	/** How many columns a line wraps at, or 0 while lines do not wrap. */
+	/** 0 while lines do not wrap. */
 	readonly wrapColumns: number;
-	/** The side each newline-separated line of the text was taken from, or null
-	 *  while the output is typed. */
+	/** Null while the output is typed. */
 	readonly sources: readonly OutputSource[] | null;
 	readonly seams: readonly OutputSeam[];
 }
@@ -26,8 +25,8 @@ export class OutputLines {
 		this.#view = view;
 	}
 
-	/** The text as the area shows it. The area reads CR and CRLF as a newline,
-	 *  while the merge editor keeps the original line endings for saving picks. */
+	/** The area reads CR and CRLF as a newline, while the merge editor keeps the
+	 *  original line endings for saving picks. */
 	readonly shown = $derived.by(() => this.#view.text.replace(/\r\n?/g, "\n"));
 
 	readonly #counted = $derived.by(() =>
@@ -36,7 +35,7 @@ export class OutputLines {
 			: this.shown.split("\n", MAX_PAINTED_LINES + 1),
 	);
 
-	/** The lines shown, or null where the output is too large to paint them. */
+	/** Null where the output is too large to paint. */
 	readonly painted: readonly string[] | null = $derived.by(() => {
 		const lines = this.#counted;
 		return lines === null || lines.length > MAX_PAINTED_LINES ? null : lines;
@@ -46,8 +45,7 @@ export class OutputLines {
 		() => this.painted?.map((line) => this.#heightOf(line)) ?? [],
 	);
 
-	/** Where each newline-separated line of the text starts among those shown,
-	 *  which a carriage return no newline follows breaks further. */
+	/** A carriage return no newline follows breaks the shown lines further. */
 	readonly #starts = $derived.by(() => outputLineStarts(this.#view.text));
 
 	readonly sources: readonly OutputSource[] | null = $derived.by(() => {

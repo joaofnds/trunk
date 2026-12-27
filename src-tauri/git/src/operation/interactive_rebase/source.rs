@@ -4,8 +4,7 @@ use ts_rs::TS;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 
-/// The source ref and tip captured when reading the plan. The ref is the full
-/// branch name, or `HEAD` when detached.
+/// The ref is the full branch name, or `HEAD` when detached.
 #[derive(Debug, Deserialize, PartialEq, Eq, Serialize, TS)]
 pub struct RebaseSource {
     pub ref_name: String,

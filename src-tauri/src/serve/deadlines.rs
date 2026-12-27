@@ -6,7 +6,7 @@ use super::TIME_FOR_SESSIONS;
 
 const TIME_FOR_A_HEAD: Duration = Duration::from_secs(10);
 
-/// How long macOS is given to list its accounts. dscl lists them in about 10 ms.
+/// dscl lists the accounts in about 10 ms.
 const TIME_FOR_THE_ACCOUNTS: Duration = Duration::from_secs(5);
 
 const TIME_FOR_TAILSCALE: Duration = Duration::from_secs(5);
@@ -16,8 +16,8 @@ const TIME_FOR_TAILSCALE: Duration = Duration::from_secs(5);
 /// reads one file's metadata.
 const TIME_BETWEEN_LOOKS_FOR_AN_UPDATE: Duration = Duration::from_secs(2);
 
-/// How long the listener waits after it could not take a connection. What stops it,
-/// such as no file descriptor left, passes once a session ends rather than at once.
+/// What stops a connection being taken, such as no file descriptor left, passes once a
+/// session ends rather than at once.
 const TIME_BEFORE_A_RETRY: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

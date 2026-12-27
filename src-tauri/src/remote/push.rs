@@ -58,8 +58,7 @@ pub async fn publish_branch<R: Runtime>(
     command.run(&args).await
 }
 
-/// Where a bare push of one branch would send it. The refspec names both ends in full, so
-/// no branch name reads as a refspec of its own.
+/// The refspec names both ends in full, so no branch name reads as a refspec of its own.
 struct BranchPush {
     remote: RemoteName,
     refspec: String,

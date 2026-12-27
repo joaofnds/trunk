@@ -65,8 +65,8 @@ impl<'a> Body<'a> {
         }
     }
 
-    /// The lines of the rows `shown`. A diff can hold tens of thousands, so no other row's
-    /// is made.
+    /// A diff can hold tens of thousands of rows, so only the lines of the ones shown are
+    /// made.
     fn lines(self, shown: Range<usize>, width: usize) -> Vec<Line<'static>> {
         match self {
             Self::Diff(diff) => {
@@ -159,8 +159,8 @@ fn gutter_width(hunks: &[Hunk]) -> usize {
     widest.to_string().len()
 }
 
-/// The hunk's `@@` line on the GUI's hunk toolbar: info at 6% over the raised surface,
-/// its text info at 70% into the subtle text colour.
+/// As the GUI's hunk toolbar: info at 6% over the raised surface, its text info at 70%
+/// into the subtle text colour.
 fn hunk_header(header: &str, width: usize) -> Line<'static> {
     let bar = Style::new()
         .bg(Mix {

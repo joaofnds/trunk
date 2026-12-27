@@ -7,8 +7,6 @@ use ts_rs::TS;
 
 use crate::error::{Code, TrunkError};
 
-/// Any object git stores, named by its whole id. The version of a file a view drew is
-/// one, a blob for a file and a commit for a submodule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, TS)]
 #[ts(type = "string")]
 pub struct ObjectId(git2::Oid);
@@ -20,8 +18,7 @@ impl ObjectId {
     }
 }
 
-/// The id `written` spells, or none for part of one, which `git2::Oid` reads as an id
-/// padded with zeros that names no object.
+/// `git2::Oid` reads part of an id as one padded with zeros that names no object.
 pub(crate) fn whole(written: &str) -> Option<git2::Oid> {
     git2::Oid::from_str(written)
         .ok()

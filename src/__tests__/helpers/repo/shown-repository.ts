@@ -6,7 +6,6 @@ import { columnHeader } from "../graph-columns.js";
 import { repoViewProps } from "../repo-view-props.js";
 import type { RepositoryReadHost } from "../repository-read-host.js";
 
-/** One tab's repository, shown the way its window's settings say. */
 export class ShownRepository {
 	readonly #view;
 

@@ -6,7 +6,7 @@ pub struct CivilDate {
 }
 
 impl CivilDate {
-    /// The date `days` after 1970-01-01, by Howard Hinnant's `civil_from_days`.
+    /// Howard Hinnant's `civil_from_days`.
     #[must_use]
     pub fn days_after_epoch(days: i64) -> Self {
         let from_year_zero = days + 719_468;

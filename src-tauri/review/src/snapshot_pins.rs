@@ -1,9 +1,8 @@
-//! Pinning the snapshots comments on uncommitted work sit on, and unpinning the ones no
-//! comment needs any more.
-//!
 //! A pin is a ref in the repository and a row in the store, so each function here changes
-//! both inside one store transaction. A pin half made or half reclaimed would read as
-//! garbage while a composer holds its snapshot.
+//! both inside one store transaction.
+//!
+//! A pin half made or half reclaimed would read as garbage while a composer holds its
+//! snapshot.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -70,11 +69,8 @@ fn latest(
     Ok(snapshots::get(conn, repo_path)?.for_kind(kind))
 }
 
-/// Unpin the snapshots that are finished with, and return how many there were.
-///
-/// A pin goes only once a thread sat on its snapshot and none does now, or once it is too
-/// old for any submit to still hold. A snapshot no thread ever sat on may belong to a
-/// comment being submitted (`docs/decisions/2026-08-31-snapshot-pin-sweep.md`).
+/// A snapshot no thread ever sat on may belong to a comment being submitted
+/// (`docs/decisions/2026-08-31-snapshot-pin-sweep.md`).
 ///
 /// A ref that will not delete keeps its row, so the next sweep tries it again.
 ///
@@ -116,8 +112,8 @@ pub(crate) fn sweep(store: &Store, repo_path: &Path, now: i64) -> Result<usize, 
     })
 }
 
-/// [`sweep`] after other work that is already stored, so a sweep that fails is reported to
-/// stderr and the next one tries again.
+/// Runs after work that is already stored, so a sweep that fails is reported to stderr
+/// and the next one tries again.
 pub fn sweep_or_report(store: &Store, repo_path: &Path, now: i64) {
     if let Err(error) = sweep(store, repo_path, now) {
         eprintln!(

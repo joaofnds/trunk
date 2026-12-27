@@ -19,7 +19,7 @@ use super::window::open_window;
 use crate::drive::Result;
 use crate::drive_key::Held;
 
-/// One mouse event, at a point of the page in CSS pixels from its top left.
+/// At a point of the page in CSS pixels from its top left.
 #[derive(Clone, Copy, Deserialize)]
 pub(crate) struct MouseStep {
     #[serde(flatten)]
@@ -72,7 +72,6 @@ impl Button {
 /// Its button number in `NSEvent`.
 const MIDDLE_BUTTON: i64 = 2;
 
-/// Gives the page each step, the next once the page has handled the one before.
 pub(crate) fn mouse(webview: WebViewAddress, steps: Vec<MouseStep>) -> Result<Value> {
     for step in steps {
         if let Err(e) = give(webview, step) {
@@ -213,8 +212,7 @@ fn middle(event: &NSEvent) -> Result<Retained<NSEvent>> {
 
 static HELD: AtomicUsize = AtomicUsize::new(0);
 
-/// Has the app read the drive's own buttons as the ones held, where `WebKit`
-/// would otherwise give the page the real mouse's in every event's `buttons`.
+/// `WebKit` otherwise gives the page the real mouse's buttons in every event's `buttons`.
 pub(crate) fn hold_own_buttons() {
     let pressed = NSEvent::class()
         .class_method(sel!(pressedMouseButtons))

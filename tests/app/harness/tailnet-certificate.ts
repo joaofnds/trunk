@@ -83,8 +83,7 @@ class CertificateFiles {
 		]);
 	}
 
-	/** Writes the certificate `name` asked for, signed by what `signer` names. The
-	 *  digest is named because macOS rejects the weaker one some versions of
+	/** The digest is named because macOS rejects the weaker one some versions of
 	 *  LibreSSL choose. */
 	sign(name: string, signer: readonly string[]): void {
 		openssl([

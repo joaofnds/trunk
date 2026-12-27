@@ -48,9 +48,8 @@ impl<'a> WorkingTreeEdit<'a> {
         &self.permissions
     }
 
-    /// Writes `bytes` over what the file holds. Putting a new file in its place would drop
-    /// its access rules and part it from its other hard links and from any program that
-    /// has it open.
+    /// Putting a new file in its place would drop its access rules and part it from its
+    /// other hard links and from any program that has it open.
     ///
     /// # Errors
     ///

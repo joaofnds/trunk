@@ -1,9 +1,7 @@
-/**
- * `VirtualList` reads two heights from the DOM, the viewport's and a row's, and jsdom
- * returns 0 for both. A stub that answers one number for every element makes one row fill
- * the viewport, so the visible range stays pinned at 0 and no test can exercise a scrolled
- * graph.
- */
+/** `VirtualList` reads two heights from the DOM, the viewport's and a row's,
+ *  and jsdom returns 0 for both. A stub that answers one number for every
+ *  element makes one row fill the viewport, so the visible range stays pinned
+ *  at 0 and no test can exercise a scrolled graph. */
 
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import { reportSizes } from "./fake-resize-observer.js";

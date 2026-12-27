@@ -8,8 +8,7 @@ use crate::line_span::LineSpan;
 use std::collections::BTreeSet;
 use std::ops::{Range, RangeInclusive};
 
-/// What the walk carries into one version: lines, and positions, a position `p`
-/// lying between line `p` and line `p + 1`.
+/// A position `p` lies between line `p` and line `p + 1`.
 #[derive(Debug, Clone, Default)]
 pub(super) struct Carried {
     lines: BTreeSet<u32>,
@@ -17,8 +16,8 @@ pub(super) struct Carried {
 }
 
 impl Carried {
-    /// The lines, and the position between each two of them, so a deletion inside
-    /// the block is reached.
+    /// The position between each two lines is carried too, so a deletion inside the block
+    /// is reached.
     pub(super) fn block(lines: RangeInclusive<u32>) -> Self {
         let positions = *lines.start()..*lines.end();
 
@@ -112,8 +111,7 @@ impl Walk {
         }
     }
 
-    /// A position ends at a start, which holds no change to follow it into. Each
-    /// start sits below one version, so the walk reaches it once.
+    /// A position ends at a start, which holds no change to follow it into.
     fn reach(&mut self, start: &HistoryStart, carried: Carried) {
         self.starts.push(Reached {
             start: start.clone(),
@@ -121,11 +119,8 @@ impl Walk {
         });
     }
 
-    /// A line any version below keeps goes to the first that keeps it.
-    ///
-    /// Otherwise the change wrote it, and what it replaced is carried against each
-    /// version below. A run a merged-in commit made is that commit's to follow, so a
-    /// position passes it by.
+    /// A run a merged-in commit made is that commit's to follow, so a position passes it
+    /// by.
     fn step(&mut self, version: &UncommittedVersion, carried: Carried) -> Result<(), TrunkError> {
         let mut below = version
             .below
@@ -195,8 +190,8 @@ fn carry_positions(positions: &BTreeSet<u32>, below: &mut [Below]) -> bool {
 struct Below {
     diff: IndexedDiff,
     carried: Carried,
-    /// Each run whose replaced lines go below, carried once however many lines it
-    /// wrote, so a large run costs its size and not its size squared.
+    /// Carried once however many lines each run wrote, so a large run costs its size and
+    /// not its size squared.
     replacing: BTreeSet<usize>,
 }
 

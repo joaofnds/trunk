@@ -22,7 +22,6 @@ pub(crate) fn local_tip(ctx: &TestContext, branch: &str) -> git2::Oid {
         .unwrap()
 }
 
-/// Leaves the ref `name` with text that is no commit, as a disk that lost its last write does.
 pub(crate) fn damage_ref(ctx: &TestContext, name: &str) {
     let file = ctx.repo_path().join(".git").join(name);
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();

@@ -16,7 +16,6 @@ pub(super) fn edited(path: &str, from: &str, to: &str) -> TestRepository {
     repository
 }
 
-/// Discards what the user sees in the unstaged list, as confirming it does.
 pub(super) fn discard_the_whole_list(repository: &TestRepository) -> Result<(), TrunkError> {
     discard_all(&repository.repo(), &repository.changed_paths().unstaged)
 }

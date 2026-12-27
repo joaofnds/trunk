@@ -6,14 +6,12 @@ use trunk_review::reviewdb::Store;
 
 use crate::event::Event;
 
-/// Carries the repository whose reviews changed, or `None` where the writer could not say.
+/// `None` where the writer could not say which repository.
 pub(crate) const REVIEWS_CHANGED: Event<Option<String>> = Event::named("reviews-changed");
 
-/// The persistent review store, opened once on first use.
-///
-/// Opening can fail, since a store newer than this build is refused and an unreadable
-/// one is quarantined. There is no window to report into during `setup()`, so the open
-/// is deferred to the first command that needs it.
+/// Opening can fail, since a store newer than this build is refused and an unreadable one
+/// is quarantined. There is no window to report into during `setup()`, so the open is
+/// deferred to the first command that needs it.
 pub(crate) struct ReviewStoreState(pub StoreSlot);
 
 #[derive(Default)]
@@ -26,10 +24,9 @@ impl StoreSlot {
     }
 }
 
-/// The repos whose snapshot pins have been swept in this process.
+/// The sweep belongs at app start, but the review store is opened lazily and per repo, so
+/// "start" here means the first review command to touch a repo.
 ///
-/// The sweep belongs at app start, but the review store is opened lazily and
-/// per repo, so "start" here means the first review command to touch a repo.
 /// Sweeping on every command instead would make each comment wait for ref I/O.
 #[derive(Default)]
 pub struct SweptRepos(Arc<Mutex<HashSet<PathBuf>>>);

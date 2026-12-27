@@ -3,11 +3,10 @@ use super::strip_asset_rev;
 use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
 
-/// The elements are part of what it is, so a word that only lost its bold is a different
-/// unit.
+/// A word that only lost its bold is a different unit.
 ///
-/// Two units compare by what they show, because an asset URL names the revision that
-/// rendered it and one unchanged image would be marked as deleted and added again.
+/// Units compare by what they show, because an asset URL names the revision that rendered
+/// it, and one unchanged image would be marked as deleted and added again.
 #[derive(Debug, Clone, Eq)]
 pub(super) struct Unit {
     pub(super) context: Vec<String>,
@@ -57,8 +56,8 @@ impl Ord for Unit {
     }
 }
 
-/// The tokens as units. `None` when the inline tags do not nest, a fragment the
-/// merge refuses rather than balances.
+/// `None` when the inline tags do not nest, a fragment the merge refuses rather than
+/// balances.
 pub(super) fn units(tokens: &[Token]) -> Option<Vec<Unit>> {
     let mut open: Vec<String> = Vec::new();
     let mut units = Vec::new();

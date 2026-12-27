@@ -16,8 +16,7 @@ pub(super) fn named(printed: &[u8]) -> io::Result<Vec<String>> {
     Ok(directories)
 }
 
-/// The search paths dscl prints for the `/Search` node. Each is a list of nodes. A
-/// custom path it does not print is none, and so not in effect.
+/// A custom path dscl does not print for `/Search` is not in effect.
 #[derive(serde::Deserialize)]
 struct SearchPaths {
     #[serde(rename = "dsAttrTypeStandard:SearchPath")]

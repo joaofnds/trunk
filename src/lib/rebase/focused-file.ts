@@ -8,7 +8,6 @@ interface FocusedCommit {
 	readonly diff: RevisionDiff<string>;
 }
 
-/** The file open in the commit a rebase's plan has focused. */
 export class FocusedFile implements PanelDiff {
 	readonly kind = "commit";
 	readonly comparison = null;

@@ -9,7 +9,6 @@ use crate::test_repo::histories::{
 };
 use crate::test_repo::{TestRepository, git_that_stops, stage};
 
-/// Picking the change of `file.txt` that `feature` made onto `main`, which made another.
 pub(super) fn stopped_pick() -> TestRepository {
     let repository = diverged_on_one_file();
     cherry_pick::start(&repository.repo(), repository.id_of("feature"), on_path).unwrap();

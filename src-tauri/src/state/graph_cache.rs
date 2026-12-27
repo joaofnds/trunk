@@ -18,7 +18,7 @@ pub struct GraphCache {
 #[derive(Clone, Debug)]
 struct RepositoryGraph {
     session: SessionId,
-    /// The newest write begun. An older one gives way to it.
+    /// The newest write begun, which an older one gives way to.
     generation: u64,
     input_epoch: u64,
     published: Option<PublishedGraph>,

@@ -156,7 +156,6 @@ impl Coordinator {
         }
     }
 
-    /// Hands the offer to the step that starts, unless another one is under way.
     fn leave_rest(
         &mut self,
         next: impl FnOnce(Offer, Cancellation) -> Stage,
@@ -174,7 +173,7 @@ impl Coordinator {
         Ok(cancellation)
     }
 
-    /// Ends the step under way. Nothing but quitting ends a recovery.
+    /// Nothing but quitting ends a recovery.
     fn settle(&mut self, outcome: impl FnOnce(Offer) -> (Offer, Option<String>)) {
         if matches!(self.stage, Stage::Recovery { .. }) {
             return;

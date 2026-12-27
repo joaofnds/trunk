@@ -9,8 +9,7 @@ interface ViewportView {
 	onresize(): void;
 }
 
-/** The part of a diff's list on screen. Construct during component
- *  initialisation. */
+/** Construct during component initialisation. */
 export class DiffListViewport {
 	element = $state<HTMLElement | null>(null);
 	rows = $state<HTMLElement | null>(null);
@@ -19,8 +18,7 @@ export class DiffListViewport {
 	#height = $state(0);
 	#revision = 0;
 	#lastExtent = $state(0);
-	/** How tall the list is, which stays what it was while a row waits to be
-	 *  measured. */
+	/** Stays what it was while a row waits to be measured. */
 	readonly contentHeight = $derived.by(() => {
 		if (!this.heights.ready) return this.#lastExtent;
 
@@ -29,8 +27,8 @@ export class DiffListViewport {
 			? itemAt(this.heights.offsets, count) + this.view.trailingSpace()
 			: 0;
 	});
-	/** The scroll position the rows are drawn for, held within the list while
-	 *  the browser has yet to report one it clamped or overscrolled. */
+	/** Held within the list while the browser has yet to report a position it
+	 *  clamped or overscrolled. */
 	readonly renderedTop = $derived(
 		Math.max(
 			0,

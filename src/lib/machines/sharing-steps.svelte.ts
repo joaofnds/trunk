@@ -9,7 +9,6 @@ interface StepOutcome {
 
 const NO_CAUSE = "No reason was given.";
 
-/** How sharing stands on this Mac, and the one step at a time that changes it. */
 export class SharingSteps {
 	#current: SharingState | null = $state.raw(null);
 	#underway: SharingStep | null = $state(null);

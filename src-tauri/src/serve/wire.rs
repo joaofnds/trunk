@@ -3,9 +3,8 @@ use serde_json::{Map, Value, json};
 
 use super::Limits;
 
-/// The most bytes of the stream one WebSocket message carries, each way. A writer
-/// splits what it writes into messages no longer, and a reader takes none longer, so
-/// a line of any length the limits allow crosses as many messages as it needs.
+/// A writer splits what it writes into messages no longer, and a reader takes none
+/// longer, so a line of any length the limits allow crosses as many messages as it needs.
 pub(crate) const MESSAGE_BYTES: usize = 64 * 1024;
 
 #[must_use]
@@ -173,14 +172,13 @@ pub(crate) fn refused(id: Option<u64>, refusal: &RequestRefusal) -> String {
     })
 }
 
-/// A command's answer. `json` is what the command serialized, spliced as it is:
-/// serde's compact form holds no raw newline.
+/// `json` is spliced as it is: serde's compact form holds no raw newline.
 pub(crate) fn ok(id: u64, json: &str) -> String {
     format!(r#"{{"id":{id},"ok":{json}}}"#)
 }
 
-/// A command's own failure. An error is written as JSON inside a string, because that is
-/// the only form in which a Trunk of v0.85 or older reads its message.
+/// An error is written as JSON inside a string, because that is the only form in which a
+/// Trunk of v0.85 or older reads its message.
 pub(crate) fn err(id: u64, error: &Value) -> String {
     let written = match error {
         Value::Object(_) => Value::String(error.to_string()),

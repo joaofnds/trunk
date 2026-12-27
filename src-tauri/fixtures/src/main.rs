@@ -50,10 +50,9 @@ fn main() {
     }
 }
 
-/// `build [CASE...] [--out DIR]`: every case, or the ones whose name contains any
-/// argument. A repository already under DIR is removed first, as the shell generators
-/// did; initialising over one would parent the new history on the old. Every selected
-/// case is attempted, and the run fails naming each case that did not build.
+/// A repository already under DIR is removed first, as the shell generators did;
+/// initialising over one would parent the new history on the old. Every selected case is
+/// attempted, and the run fails naming each case that did not build.
 fn build(args: &[String]) -> Result<(), Failure> {
     let mut out = None;
     let mut wanted = Vec::new();

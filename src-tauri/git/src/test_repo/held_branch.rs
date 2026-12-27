@@ -37,12 +37,10 @@ impl HeldBranch {
         self.session.delete("held")
     }
 
-    /// Deletes the branch with its worktree, as the button of an offer does.
     pub(crate) fn accept_the_offer(&self) -> Result<DeletedBranch, TrunkError> {
         self.session.delete_with("held", &self.removal(false))
     }
 
-    /// Deletes the branch with its worktree, whatever work a warning said it may hold.
     pub(crate) fn go_ahead(&self) -> Result<DeletedBranch, TrunkError> {
         self.session.delete_with("held", &self.removal(true))
     }
@@ -78,18 +76,15 @@ impl HeldBranch {
         fs::write(self.worktree.join(file), contents).unwrap();
     }
 
-    /// The file `name` of what the repository keeps of the worktree.
     pub(crate) fn record(&self, name: &str) -> PathBuf {
         self.session.repository.worktree_records("wt").join(name)
     }
 
-    /// Moves the worktree's folder away, as unmounting the drive it is on does.
     pub(crate) fn take_the_folder_away(&self) {
         let elsewhere = self.session.repository.worktrees_dir().join("elsewhere");
         fs::rename(&self.worktree, elsewhere).unwrap();
     }
 
-    /// Every file of the worktree and of what the repository keeps of it.
     pub(crate) fn contents(&self) -> Vec<(PathBuf, Vec<u8>)> {
         let mut contents = Vec::new();
         collect(&self.worktree, &mut contents);

@@ -9,7 +9,7 @@ use crate::delivery::Delivery;
 use crate::reviewdb::threads::NewThread;
 use crate::target::{Scope, Target};
 
-/// A comment for a test to leave, sent, and about no code until the test says which.
+/// Sent, and about no code until the test says which.
 pub struct Comment(NewThread);
 
 impl Comment {

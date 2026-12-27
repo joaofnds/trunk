@@ -70,8 +70,7 @@ pub(super) fn first_parent_tree<'r>(commit: &Commit<'r>) -> Result<Option<Tree<'
     Ok(Some(commit.parent(0)?.tree()?))
 }
 
-/// The file at `path` in `tree`, or none where the tree holds no file there,
-/// including a submodule, whose commit the repository need not hold.
+/// None for a submodule too, whose commit the repository need not hold.
 fn blob_at<'r>(
     repo: &'r Repository,
     tree: Option<&Tree<'r>>,
@@ -112,8 +111,8 @@ fn changed_runs(
     Ok(runs)
 }
 
-/// Whether a run touches the range. An insertion between two of its lines
-/// does; one at either boundary does not.
+/// An insertion between two of the range's lines touches it, and one at either boundary
+/// does not.
 const fn overlaps(run: &ChangedRun, range: LineSpan) -> bool {
     run.old_lines.start <= range.last() && run.old_lines.end > range.first()
 }
@@ -131,9 +130,9 @@ enum End {
     End,
 }
 
-/// Where one end of a range lands. A line no run touches shifts by the lines
-/// the runs above it added. A line inside a run lands on the matching end of
-/// the run's new lines, or, for a pure deletion, on the line after the gap.
+/// A line no run touches shifts by the lines the runs above it added. A line inside a run
+/// lands on the matching end of the run's new lines, or, for a pure deletion, on the line
+/// after the gap.
 fn map_line(runs: &[ChangedRun], line: u32, end: End) -> u32 {
     let mut landed = line;
     for run in runs {

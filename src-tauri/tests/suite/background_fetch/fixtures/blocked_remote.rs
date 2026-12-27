@@ -9,7 +9,6 @@ use trunk_git::shell_word::shell_word;
 use trunk_git::test_repo::{make_fifo, write_program};
 use trunk_lib::repo_changed::RepoChanged;
 
-/// The program git starts to reach a remote, which answers nothing until it is released.
 pub(crate) struct BlockedRemote {
     directory: tempfile::TempDir,
     wake: File,
@@ -47,7 +46,6 @@ impl BlockedRemote {
         }
     }
 
-    /// The command line for a remote's `uploadpack` setting.
     pub(crate) fn upload_pack(&self) -> String {
         shell_word(&self.directory.path().join("upload-pack"))
     }

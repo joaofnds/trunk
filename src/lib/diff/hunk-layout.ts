@@ -10,8 +10,7 @@ import type {
 
 export interface SelectionActionsPlace extends HunkPlace {
 	readonly lineIndex: number;
-	/** The lines a comment on the selection covers, or null where the
-	 *  selection takes no comment. */
+	/** Null where the selection takes no comment. */
 	readonly commentCount: number | null;
 	readonly history: (() => void) | null;
 	readonly held: boolean;

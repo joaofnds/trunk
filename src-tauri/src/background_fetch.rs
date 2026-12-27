@@ -41,7 +41,6 @@ impl Default for BackgroundFetch {
 }
 
 impl BackgroundFetch {
-    /// Checks each remote for at most `deadline`.
     #[must_use]
     pub fn giving_up_after(deadline: Duration) -> Self {
         Self {

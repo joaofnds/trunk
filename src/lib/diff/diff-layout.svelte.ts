@@ -52,7 +52,7 @@ export interface DiffLayout {
 	readonly model: DiffRowModel;
 	readonly view: VirtualizedDiff;
 	readonly creditedRow: CreditedRow;
-	/** The rendered list, or null until the code's metrics are known. */
+	/** Null until the code's metrics are known. */
 	readonly list: DiffListHandle | null;
 	readonly topRow: number;
 	mounted(list: DiffListHandle | null): void;

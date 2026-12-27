@@ -1,8 +1,7 @@
-//! The per-review commit set.
+//! Each member row stores the commit's subject at add time: the doc renders from stored
+//! rows with no repository open, and a commit that gc later collects keeps the subject it
+//! was added under.
 //!
-//! Each member row stores the commit's subject at add time: the doc renders
-//! from stored rows with no repository open, and a commit that gc later
-//! collects keeps the subject it was added under.
 //! A member a rebase or amend rewrites takes its copy's oid and subject.
 
 use super::ids::ReviewId;
@@ -20,8 +19,7 @@ pub struct ReviewCommit {
     pub subject: String,
 }
 
-/// Union `members` into the review's set, preserving the order they arrive in and
-/// leaving anything already there untouched, its stored subject included.
+/// Leaves anything already there untouched, its stored subject included.
 ///
 /// Each member is a statement of its own, so the caller holds one transaction over them
 /// all.
@@ -118,11 +116,8 @@ pub(crate) fn in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<CommitI
     )
 }
 
-/// Put the copy in the place of the commit it replaced in each of the
-/// repository's commit sets. Returns how many rows changed.
-///
-/// The member takes the copy's subject. A set that already holds the copy drops
-/// the original rather than listing the commit twice.
+/// A set that already holds the copy drops the original rather than listing the commit
+/// twice.
 pub(crate) fn replace_in_repo(
     conn: &Connection,
     repo_path: &Path,

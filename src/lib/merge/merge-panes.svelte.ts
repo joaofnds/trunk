@@ -25,9 +25,7 @@ type Pane = MergeSide | "output";
 const PANES: readonly Pane[] = ["ours", "theirs", "output"];
 const OVERSCAN = 20 * MERGE_LINE_HEIGHT;
 
-/** The two sides and the output, which scroll as one so the same lines stay
- *  beside each other, and the conflict the reader is at in them. Construct
- *  during component initialisation. */
+/** Construct during component initialisation. */
 export class MergePanes {
 	readonly #elements = $state<Record<Pane, HTMLElement | undefined>>({
 		ours: undefined,
@@ -60,8 +58,7 @@ export class MergePanes {
 		),
 	);
 
-	/** Which output lines match which of the sides', or null once the output is
-	 *  typed and matches neither. */
+	/** Null once the output is typed and matches neither side. */
 	readonly #outputMap = $derived.by(() => {
 		return this.view.resolution.typed
 			? null
@@ -242,8 +239,7 @@ export class MergePanes {
 		this.#top = this.#elements.ours?.scrollTop ?? top;
 	}
 
-	/** Where the sides belong when a pane is at an offset, or null when they
-	 *  stay where they are. */
+	/** Null when the sides stay where they are. */
 	#sideTop(pane: Pane, offset: number): number | null {
 		if (pane === "output") return this.#outputMap?.toSide(offset) ?? null;
 

@@ -10,8 +10,8 @@ pub(crate) fn assert_lacks(html: &str, part: &str) {
     assert!(!html.contains(part), "{part:?} in {html}");
 }
 
-/// Fails when a tag of `html` closes out of order or never closes. It reads the tags
-/// itself, so a word merge is never certified by the check it runs on its own output.
+/// Reads the tags itself, so a word merge is never certified by the check it runs on
+/// its own output.
 #[track_caller]
 pub(crate) fn assert_tag_balanced(html: &str) {
     let mut open: Vec<String> = Vec::new();

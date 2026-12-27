@@ -29,9 +29,8 @@ impl Writer {
         write_units(&mut self.html, &mut self.open, units);
     }
 
-    /// Write the units inside one mark, closing every open element first so the
-    /// mark never straddles one. Whitespace alone is a reflow, which a mark would
-    /// paint as a blank sliver, so it is copied.
+    /// Every open element is closed first, so the mark never straddles one. Whitespace
+    /// alone is a reflow, which a mark would paint as a blank sliver, so it is copied.
     pub(super) fn mark(&mut self, units: &[Unit], mark: Mark) {
         if units.iter().all(Unit::is_blank) {
             self.copy(units);
@@ -52,9 +51,8 @@ impl Writer {
         self.html.push(' ');
     }
 
-    /// What was written and whether it holds a mark, or `None` when its tags do
-    /// not nest. The flag is kept because the document itself may hold the mark's
-    /// class name as text.
+    /// `None` when the tags do not nest. The flag says whether a mark was written, since
+    /// the document itself may hold the mark's class name as text.
     pub(super) fn finish(mut self) -> Option<(String, bool)> {
         move_into(&mut self.html, &mut self.open, &[]);
 

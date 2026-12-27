@@ -4,17 +4,14 @@ use git2::Oid;
 
 use crate::graph_layout::{EdgeType, GraphEdge};
 
-/// What a lane runs down to. The commit that takes the lane says how it is drawn, so a
-/// stash's line down to its parent is dashed and every other line is solid.
 #[derive(Clone, Copy)]
 pub(super) struct Awaited {
     pub(super) commit: Oid,
     pub(super) dashed: bool,
 }
 
-/// Where a new lane would sit best, and the first column it may take. Column 0 belongs to
-/// the HEAD lane, which `head_lane_extension` may widen past HEAD's own ancestry; anything
-/// that lane does not claim is placed from column 1 up.
+/// Column 0 belongs to the HEAD lane, which `head_lane_extension` may widen past HEAD's
+/// own ancestry, so anything that lane does not claim is placed from column 1 up.
 pub(super) struct Preference {
     pub(super) target: usize,
     pub(super) min_col: usize,
@@ -23,9 +20,8 @@ pub(super) struct Preference {
 pub(super) struct Lanes {
     slots: Vec<Option<Awaited>>,
     colors: HashMap<usize, usize>,
-    /// The commit that opened the lane each column holds now. It is written wherever
-    /// `colors` takes a new colour, so a column one branch freed and another took names
-    /// the branch that holds it.
+    /// Written wherever `colors` takes a new colour, so a column one branch freed and
+    /// another took names the branch that holds it.
     claims: HashMap<usize, Oid>,
     next_color: usize,
 }
@@ -41,8 +37,7 @@ impl Lanes {
         }
     }
 
-    /// How many columns the walk has used. A lane is freed in place and never removed, so
-    /// this only grows.
+    /// A lane is freed in place and never removed, so this only grows.
     pub(super) const fn width(&self) -> usize {
         self.slots.len()
     }
@@ -57,10 +52,8 @@ impl Lanes {
         self.next_color += 1;
     }
 
-    /// Give column 0 back its own colour and claim at HEAD's tip.
-    ///
-    /// An extension above the tip has already claimed the column for itself, so without this
-    /// the tip would carry the extension's claim instead of naming its own ref.
+    /// An extension above the tip has already claimed column 0 for itself, so without
+    /// this the tip would carry the extension's claim instead of naming its own ref.
     pub(super) fn begin_head_chain(&mut self, head_tip: Oid) {
         self.colors.insert(0, 0);
         self.claims.insert(0, head_tip);
@@ -121,8 +114,6 @@ impl Lanes {
         }
     }
 
-    /// Name `oid` as the opener of the lane at `col` unless a commit above already did.
-    ///
     /// Column 0 is reserved before the walk starts and so is never seen being opened: the
     /// first row to land there names it.
     pub(super) fn claim_if_unclaimed(&mut self, col: usize, oid: Oid) {
@@ -153,11 +144,8 @@ impl Lanes {
         self.colors.remove(&col);
     }
 
-    /// The edges `oid`'s row draws for the lanes beside its own, which ends every lane that
-    /// was waiting for `oid`.
-    ///
-    /// A lane waiting for `oid` belongs to a child that forked from it, so it draws as a fork
-    /// out of `oid`'s column. Any other lane passes the row by.
+    /// A lane waiting for `oid` belongs to a child that forked from it, so it draws as a
+    /// fork out of `oid`'s column. Any other lane passes the row by.
     pub(super) fn edges_beside(&mut self, oid: Oid, col: usize) -> Vec<GraphEdge> {
         let mut edges: Vec<GraphEdge> = Vec::new();
         let mut fork_in_cols: Vec<usize> = Vec::new();

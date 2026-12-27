@@ -33,9 +33,8 @@ describe(RemoteGroup, () => {
 		).toBeInTheDocument();
 	});
 
-	// WCAG 2.2 SC 2.5.8 asks for a 24x24 CSS px target. The icon stays 12px; only the
-	// button's hit area grows to meet it. jsdom lays nothing out, so this pins the declared
-	// minimum rather than a measured box; see BranchRow.test.ts for the note in full.
+	// WCAG 2.2 SC 2.5.8 asks for a 24x24 CSS px target. jsdom lays nothing out, so this
+	// pins the declared minimum rather than a measured box.
 	it("declares a 24x24 minimum on the toggle, in a header that fits it", () => {
 		showRemoteGroup("some");
 

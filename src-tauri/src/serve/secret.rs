@@ -17,7 +17,7 @@ const BYTES: usize = 32;
 
 const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
 
-/// The fewest characters a secret read back may have: 128 bits in hex.
+/// 128 bits in hex.
 const SHORTEST: usize = 32;
 
 #[must_use]
@@ -25,7 +25,7 @@ pub(crate) fn within(data: &Path) -> PathBuf {
     data.join(NAME)
 }
 
-/// A secret, which nothing prints: its `Debug` says only that it is one.
+/// Nothing prints a secret: its `Debug` says only that it is one.
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct Secret(String);
 
@@ -49,9 +49,8 @@ impl Secret {
         Ok(Self(hex))
     }
 
-    /// The secret written at `path`, or `None` when there is none, it cannot be
-    /// read, or what is there is no secret, so a listener that reads none lets
-    /// nothing in.
+    /// `None` when what is at `path` is no secret or cannot be read, so a listener that
+    /// reads none lets nothing in.
     #[must_use]
     pub(crate) fn read(path: &Path) -> Option<Self> {
         let written = std::fs::read_to_string(path).ok()?;
@@ -79,9 +78,7 @@ impl Secret {
         options.open(path)?.write_all(self.0.as_bytes())
     }
 
-    /// Whether `target`, a request's path, starts with this secret: `/<secret>` and
-    /// then the end, a `/` or a `?`. The secret is compared in the same time however
-    /// much of it matches.
+    /// The secret is compared in the same time however much of it matches.
     #[cfg(unix)]
     #[must_use]
     pub(crate) fn admits(&self, target: &str) -> bool {

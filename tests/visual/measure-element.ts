@@ -102,7 +102,6 @@ export function overrunOf(item: Locator): Promise<number> {
 	});
 }
 
-/** Each item by name, with whether all of it can be seen and pressed. */
 export function wholenessOf(items: Locator) {
 	return items.evaluateAll((elements) =>
 		elements.map((element) => {

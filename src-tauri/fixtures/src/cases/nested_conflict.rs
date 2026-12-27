@@ -19,9 +19,7 @@ fn content() -> PathBuf {
         .join("nested-conflict")
 }
 
-/// `snapshot <label> <day> <message>`: the worktree becomes content/<label> exactly, then
-/// is committed. Replacing the tree wholesale is what makes the commit's tree the
-/// recorded snapshot.
+/// Replacing the tree wholesale is what makes the commit's tree the recorded snapshot.
 fn snapshot(repo: &mut Repo, label: &str, on: i64, msg: &str) {
     empty_worktree(repo.path());
     copy_tree(&content().join(label), repo.path());

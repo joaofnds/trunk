@@ -4,9 +4,8 @@ pub(super) const NOT_UNDERSTOOD: &str = "it answered with something Trunk does n
 
 const UNSAID: &str = "it failed without saying why";
 
-/// What a machine said when it rejected a question: the message of the error a
-/// command rejects with, which another machine's Trunk writes as JSON in a string, or
-/// the words of one that rejects with words alone.
+/// Another machine's Trunk writes the error a command rejects with as JSON in a string,
+/// and some reject with words alone.
 pub(crate) fn said(rejected: &Value) -> String {
     match rejected {
         Value::Object(error) => message_of(error),

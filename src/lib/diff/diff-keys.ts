@@ -2,12 +2,12 @@ import { onMount } from "svelte";
 import { focusInEditable, keyChord } from "../keyboard.js";
 
 interface DiffKeysView {
-	/** Whether the diff is on screen. Visited tabs stay mounted, so a hidden
-	 *  one would act on a diff the user cannot see. */
+	/** Visited tabs stay mounted, so a hidden one would act on a diff the user
+	 *  cannot see. */
 	active(): boolean;
-	/** Lets go of the last thing the reader chose, or says there is none. */
+	/** False when there is nothing to let go of. */
 	letGo(): boolean;
-	/** Comments on the selected lines, or says they take no comment. */
+	/** False when the selected lines take no comment. */
 	comment(): boolean;
 	step(direction: 1 | -1): void;
 }

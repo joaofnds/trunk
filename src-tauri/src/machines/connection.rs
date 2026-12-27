@@ -1,5 +1,4 @@
-//! One session of the Trunk on another machine, over the stream that reaches it. The
-//! messages are the ones `docs/architecture/serve-wire.md` describes.
+//! `docs/architecture/serve-wire.md` describes the messages.
 
 mod beats;
 #[cfg(test)]
@@ -109,7 +108,7 @@ impl Connection {
         Ok(connection)
     }
 
-    /// Write a beat each `interval`, until what this returns is dropped.
+    /// The beats stop when what this returns is dropped.
     fn beat_every(&self, interval: Duration) -> std::io::Result<mpsc::Sender<Infallible>> {
         let (open, closed) = mpsc::channel();
         let link = Arc::clone(&self.link);
@@ -139,9 +138,8 @@ impl Connection {
             .map(drop)
     }
 
-    /// Whether the server's output has ended, or its input could not be written to, so that a
-    /// request needs a new connection. It waits for no request being written, since
-    /// whoever asks holds the lock on every machine.
+    /// Also ended when its input could not be written to. Waits for no request being
+    /// written, since whoever asks holds the lock on every machine.
     #[must_use]
     pub(crate) fn has_ended(&self) -> bool {
         self.link.has_ended()
@@ -165,9 +163,7 @@ impl Connection {
         );
     }
 
-    /// Ask for the bytes behind the asset URL `url`, which names its repository by
-    /// the path on this connection's machine, and hand them to `answered` when they
-    /// arrive.
+    /// `url` names its repository by the path on this connection's machine.
     pub(crate) fn request_asset(&self, url: &str, answered: AssetAnswered) {
         self.write(
             |id| json!({ "id": id, "asset": url }),

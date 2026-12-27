@@ -1,7 +1,6 @@
 use crate::fetch::preflight;
 use crate::test_repo::fixture;
 
-/// What the check makes of a remote with `refspecs`, or nothing when it leaves it out.
 pub(super) fn checked(refspecs: &[&str]) -> Option<bool> {
     let (dir, repo) = fixture();
     let mut config = repo.config().unwrap();

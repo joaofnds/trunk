@@ -1,10 +1,8 @@
 import ts from "typescript";
 
-/**
- * Each branch or loop in the body of a test. A branch is a second test, a listed row is a
- * case of `it.each`, and any other is a step for a helper with a name. A counted `for`
- * passes, since it only repeats a step.
- */
+/** A branch is a second test, a listed row is a case of `it.each`, and any
+ *  other is a step for a helper with a name. A counted `for` passes, since it
+ *  only repeats a step. */
 export function branchingTests(sources: ReadonlyMap<string, string>): string[] {
 	return Array.from(sources).flatMap(([path, source]) => {
 		const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);

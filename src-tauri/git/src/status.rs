@@ -56,14 +56,13 @@ pub fn has_changes(repo: &Repository) -> Result<bool, TrunkError> {
         .any(|entry| entry.status().intersects(DIRTY_BITS)))
 }
 
-/// `has_changes` for the graph, which is still worth drawing when the status will not read.
+/// The graph is still worth drawing when the status will not read.
 #[must_use]
 pub fn worktree_dirty(repo: &Repository) -> bool {
     has_changes(repo).unwrap_or(false)
 }
 
-/// Whether a tracked file differs from HEAD or from the index. An untracked one does not
-/// count, since git switches branches and pulls around it.
+/// An untracked file does not count, since git switches branches and pulls around it.
 ///
 /// # Errors
 ///
@@ -78,9 +77,6 @@ pub fn has_tracked_changes(repo: &Repository) -> Result<bool, TrunkError> {
         .any(|entry| entry.status().intersects(TRACKED_CHANGE_BITS)))
 }
 
-/// Whether `index` holds what HEAD does not, which on a branch with no commit is
-/// everything it holds.
-///
 /// # Errors
 ///
 /// Returns the git error when HEAD or the index will not read.
@@ -138,8 +134,6 @@ impl ChangedFile {
     }
 }
 
-/// The files `diff` changes, sorted by path.
-///
 /// libgit2 holds a file that became a link as two, one removed and one added at the same
 /// path, where git lists one file whose type changed.
 #[must_use]

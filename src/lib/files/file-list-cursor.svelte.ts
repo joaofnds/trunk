@@ -16,13 +16,11 @@ interface Followed {
 	readonly treeMode: boolean;
 }
 
-/** The row of a file list that the arrow keys move from. It goes to the file
- *  that opens beside the list and stays on its row as the rows around it
- *  change. Construct during component initialisation. */
+/** The cursor goes to the file that opens beside the list and stays on its row
+ *  as the rows around it change. Construct during component initialisation. */
 export class FileListCursor {
 	#index = $state(0);
-	/** The row the cursor was put on, or null while it only counts from the
-	 *  top. */
+	/** Null while the cursor only counts from the top. */
 	#path: string | null = null;
 	#followed: Followed | undefined;
 	#leftInPlace: string | null = null;
@@ -64,9 +62,8 @@ export class FileListCursor {
 		this.#followed = undefined;
 	}
 
-	/** Keeps the next change of the rows from scrolling to the selected file. A
-	 *  bulk action can put it below the viewport, and revealing it would also
-	 *  scroll the toolbar away in commit details. */
+	/** A bulk action can put the selected file below the viewport, and revealing
+	 *  it would also scroll the toolbar away in commit details. */
 	leaveSelectionInPlace(): void {
 		this.#leftInPlace = this.view.selectedPath();
 	}

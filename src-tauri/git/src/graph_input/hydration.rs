@@ -89,10 +89,8 @@ fn parent_list(source: &GraphSource, oid: Oid) -> &[Oid] {
         .unwrap_or_else(|| panic!("graph_input: no parent list for {oid}"))
 }
 
-/// The ref naming the lane `claim` opened, or `None` when nothing points at that commit.
-///
-/// Resolved against the whole walk rather than the page, which is what lets a row name a
-/// lane whose tip has not been paged in yet.
+/// Resolved against the whole walk rather than the page, so a row can name a lane whose
+/// tip has not been paged in yet.
 fn lane_ref(source: &GraphSource, claim: Option<Oid>) -> Option<RefLabel> {
     source
         .refs

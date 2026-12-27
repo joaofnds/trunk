@@ -78,9 +78,8 @@ function rendersDocument({ renderMode, held }: PaneRequest): boolean {
 	);
 }
 
-/** What lets a refresh keep content on screen instead of tearing it out for
- *  the length of the fetch. A path selected before its diff arrives is a
- *  selection still in flight rather than a refresh. */
+/** A path selected before its diff arrives is a selection still in flight
+ *  rather than a refresh. */
 export function holdsContent(held: HeldDiff): boolean {
 	return !held.stale && held.file !== null && hasContent(held.file);
 }

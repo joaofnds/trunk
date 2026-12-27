@@ -24,15 +24,14 @@ impl Blame {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct BlameRun {
-    /// The run's first line in the blamed file, numbered from 1.
+    /// Numbered from 1.
     pub line: u32,
     pub count: u32,
     pub commit: CommitId,
     pub source_path: ShownPath,
     pub source_line: u32,
     pub credit: Credit,
-    /// The file as it stood in the parent the run's commit changed it from, or none
-    /// where that commit added the file or has no parent.
+    /// None where the run's commit added the file or has no parent.
     pub before: Option<FileAtCommit>,
 }
 

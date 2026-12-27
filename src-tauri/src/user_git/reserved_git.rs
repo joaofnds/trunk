@@ -9,7 +9,7 @@ use trunk_git::remote_failure;
 use super::{RunningGit, UserGit, refusal};
 use crate::remote_ops::{self, RemoteReservation};
 
-/// Git at work on a remote, which whoever cancels `reservation` stops.
+/// Whoever cancels `reservation` stops this git.
 pub(crate) struct ReservedGit<'a> {
     running: RunningGit,
     reservation: &'a RemoteReservation<'a>,
@@ -72,8 +72,8 @@ fn unfinished(error: io::Error) -> TrunkError {
     TrunkError::new(code, error.to_string())
 }
 
-/// Everything git said about a remote command that failed: its stderr, where fetch
-/// and push report, then its stdout, where the merge a pull runs names its conflicts.
+/// Fetch and push report on stderr, and the merge a pull runs names its conflicts on
+/// stdout.
 fn what_git_said(output: &Output) -> String {
     let stderr = String::from_utf8_lossy(&output.stderr);
     let stdout = String::from_utf8_lossy(&output.stdout);

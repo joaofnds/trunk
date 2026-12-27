@@ -29,9 +29,8 @@ pub(super) fn named(path: &Path) -> RepoPath {
     path.to_str().unwrap().into()
 }
 
-/// Watch `path` and return once the watch is live, which it reports by publishing the
-/// whole repository as changed. The watch starts past the test's setup writes, so they
-/// never reach a report as changes made after it.
+/// The watch starts past the test's setup writes, so they never reach a report as changes
+/// made after it.
 pub(super) fn watch_live(
     events: &Receiver<String>,
     path: &Path,

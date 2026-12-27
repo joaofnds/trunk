@@ -53,7 +53,6 @@ pub(super) const fn half(page: usize) -> usize {
     if page > 1 { page / 2 } else { 1 }
 }
 
-/// The row a pane has selected and the first one it shows.
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct View {
     offset: usize,
@@ -87,8 +86,8 @@ impl View {
         self.selected = row;
     }
 
-    /// Follows its selection to the `row` a reload moved it to. A view at its top stays
-    /// there, so what arrives above shows; a scrolled one keeps the selection on its line.
+    /// A view at its top stays there, so what arrives above shows; a scrolled one keeps
+    /// the selection on its line.
     pub(super) const fn follow_selection_to(&mut self, row: usize) {
         if self.offset > 0 {
             let line = self.selected.saturating_sub(self.offset);

@@ -4,7 +4,6 @@ import { cssOf } from "../frontend-sources.js";
 
 const RULE = /([^{}]+)\{([^{}]*)\}/g;
 
-/** What a selector sets, over every rule that names it. */
 interface Rule {
 	valueOf(property: string): string;
 }

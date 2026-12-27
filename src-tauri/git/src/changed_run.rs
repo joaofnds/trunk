@@ -2,8 +2,6 @@ use std::ops::Range;
 
 use git2::{DiffOptions, Patch};
 
-/// One run of lines that changed between two versions, with no unchanged line in it.
-///
 /// Lines count from 1. A version that holds no line of the run has an empty range, at the
 /// line the run sits before.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,8 +11,6 @@ pub struct ChangedRun {
 }
 
 impl ChangedRun {
-    /// `options` say how the two versions compare, and need not leave the unchanged lines
-    /// out.
     pub(crate) fn between(
         old: &[u8],
         new: &[u8],
@@ -31,7 +27,8 @@ impl ChangedRun {
         )?)
     }
 
-    /// Every run in a `patch` made with no context lines, whose hunks are the runs.
+    /// A `patch` made with context lines joins runs into one hunk, so this takes one made
+    /// with none.
     ///
     /// # Errors
     ///
@@ -58,7 +55,6 @@ impl ChangedRun {
     }
 }
 
-/// Where libgit2 says a hunk's lines are in one version.
 pub(crate) struct ReportedLines {
     pub(crate) start: u32,
     pub(crate) count: u32,

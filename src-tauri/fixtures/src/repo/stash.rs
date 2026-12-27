@@ -111,9 +111,8 @@ impl Repo {
             .expect("find the written commit")
     }
 
-    /// Points `refs/stash` at the stash. The reflog entry is rewritten under the pinned
-    /// signature, because the ref update logs under the config identity and the wall
-    /// clock.
+    /// The reflog entry is rewritten under the pinned signature, because the ref update
+    /// logs under the config identity and the wall clock.
     fn log_stash(&self, wip: Oid, signature: &git2::Signature<'_>, message: &str) {
         self.repo
             .reference_ensure_log("refs/stash")

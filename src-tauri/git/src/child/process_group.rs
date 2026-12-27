@@ -1,11 +1,10 @@
-/// The process group a child leads, which holds everything it started.
 #[derive(Clone, Copy, Debug)]
 pub struct ProcessGroup {
     pub pid: u32,
 }
 
 impl ProcessGroup {
-    /// Asks the group to end, which git answers by removing the lock files it holds.
+    /// Git answers by removing the lock files it holds.
     #[cfg(unix)]
     pub fn stop(self) {
         self.signal(libc::SIGTERM);
@@ -16,8 +15,7 @@ impl ProcessGroup {
         self.kill();
     }
 
-    /// Ends a group that would not stop. Git leaves its lock files behind, and then
-    /// refuses to write what they lock.
+    /// Git leaves its lock files behind, and then refuses to write what they lock.
     #[cfg(unix)]
     pub fn kill(self) {
         self.signal(libc::SIGKILL);

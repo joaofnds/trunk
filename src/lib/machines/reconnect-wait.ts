@@ -4,10 +4,9 @@ const FIRST_WAIT_MS = 1000;
 export const LONGEST_WAIT_MS = 5000;
 const STAYED_CONNECTED_MS = 30_000;
 
-/** The wait before each next try at a lost machine. It starts at a second again
- *  only once the machine has stayed connected for thirty seconds, so one whose
- *  server ends as soon as it is reached is not tried every second for as long as
- *  the window is open. */
+/** The wait starts at a second again only once the machine has stayed connected
+ *  for thirty seconds, so one whose server ends as soon as it is reached is not
+ *  tried every second for as long as the window is open. */
 export class ReconnectWait {
 	#waitMs = FIRST_WAIT_MS;
 	#timer: number | null = null;

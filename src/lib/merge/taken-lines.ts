@@ -27,7 +27,6 @@ export function getConflictIndices(regions: readonly MergeRegion[]): number[] {
 		.filter((i) => i !== -1);
 }
 
-/** The lines the output takes from the two sides of a file's conflicts. */
 export class TakenLines {
 	static readonly NONE = new TakenLines(new Set());
 
@@ -51,8 +50,8 @@ export class TakenLines {
 		return this.keys.has(sourceLineKey(line));
 	}
 
-	/** Takes the pressed line, or puts it back, and the lines from `from` to it
-	 *  with it when both are of one side of one conflict. */
+	/** The lines from `from` to the pressed one go with it when both are of one
+	 *  side of one conflict. */
 	toggleLine(pressed: SourceLine, from: SourceLine): TakenLines {
 		const run = runTo(pressed, from);
 		return this.has(pressed) ? this.#without(run) : this.#with(run);
@@ -102,8 +101,8 @@ export class TakenLines {
 	}
 }
 
-/** What the output can take from one side of a conflict. A side that deleted
- *  the lines offers one choice, its deletion, so that taking it is recorded. */
+/** A side that deleted the lines offers one choice, its deletion, so that
+ *  taking it is recorded. */
 function choicesOf(
 	side: MergeSide,
 	region: number,

@@ -21,9 +21,9 @@ export class AmendMessage {
 		);
 	}
 
-	/** Aims at HEAD, and shows its message unless the user has edited the text,
-	 *  during this read included. Answers HEAD, or null when a later read or
-	 *  leaving Amend made this one moot. */
+	/** Shows HEAD's message unless the user has edited the text, during this read
+	 *  included. Answers HEAD, or null when a later read or leaving Amend made
+	 *  this one moot. */
 	async aimAtHead(repository: string): Promise<HeadCommitMessage | null> {
 		this.#latestRead += 1;
 		const read = this.#latestRead;

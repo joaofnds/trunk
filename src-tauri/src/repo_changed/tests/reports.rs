@@ -5,7 +5,6 @@ use tauri::test::MockRuntime;
 
 use crate::repo_changed::{REPO_CHANGED, RepoChanged};
 
-/// Every change `app` tells its windows of from now on.
 pub(crate) fn reported_changes(app: &tauri::App<MockRuntime>) -> Receiver<RepoChanged> {
     let (heard, changes) = mpsc::channel();
     app.listen(REPO_CHANGED.name, move |event| {

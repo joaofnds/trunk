@@ -6,9 +6,6 @@ use git2::{Buf, FileMode, Odb, Repository};
 /// first.
 const AHEAD_OF_THE_DISK_BACKENDS: i32 = 3;
 
-/// Runs `build` with the objects it writes to `repository` held in memory, then stores
-/// every object a commit reaches as one pack.
-///
 /// Written loose, n commits read on the order of n² object headers, which a busy disk
 /// turns into minutes.
 ///

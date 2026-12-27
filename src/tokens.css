@@ -76,10 +76,10 @@
 
 	--ok: oklch(0.74 0.12 150);
 	--warn: oklch(0.82 0.14 90);
-	/* err lifted to 0.76 so red text (errors, "D" status, danger labels) clears
-	   AAA, including the Discard/Abort danger buttons whose red label sits on a
-	   doubly-stacked info-tinted hunk header / operation banner. Diff-delete
-	   syntax stays AAA; scripts/contrast/pairs/ holds the pairs. */
+	/* At 0.76 red text (errors, "D" status, danger labels) clears AAA, including
+	   the Discard/Abort danger buttons whose red label sits on a doubly-stacked
+	   info-tinted hunk header / operation banner. Diff-delete syntax stays AAA;
+	   scripts/contrast/pairs/ holds the pairs. */
 	--err: oklch(0.76 0.16 25);
 	--info: oklch(0.72 0.1 235);
 
@@ -89,8 +89,8 @@
 	--diff-del-bg: color-mix(in oklch, var(--diff-red) 12%, transparent);
 
 	/* ── Graph lanes, equal-chroma across hues ──
-	   lane-5 and lane-7 were lifted from L0.70 to the sibling L0.76 so ref-pill
-	   text (lane color on its own translucent capsule) clears AAA. */
+	   No lane goes below L0.76, or ref-pill text (lane color on its own
+	   translucent capsule) misses AAA. */
 	--lane-0: oklch(0.76 0.12 225);
 	--lane-1: oklch(0.76 0.14 55);
 	--lane-2: oklch(0.76 0.14 350);
@@ -321,9 +321,9 @@
 	--color-word-syn-property: oklch(0.95 0.08 232.1);
 
 	--color-success: var(--ok);
-	/* Lowered with --color-danger-bg so semantic-color button text (ok/err on
-	   their own tints) clears AAA; these fills only ever sit behind light or
-	   same-hue text, so a darker wash strictly helps contrast. */
+	/* As low as --color-danger-bg, so semantic-color button text (ok/err on their
+	   own tints) clears AAA. These fills only ever sit behind light or same-hue
+	   text, so a darker wash strictly helps contrast. */
 	--color-success-bg: color-mix(in oklch, var(--ok) 9%, transparent);
 	--color-success-border: color-mix(in oklch, var(--ok) 30%, transparent);
 	--color-danger: var(--err);
@@ -401,11 +401,11 @@
 	--opacity-dragged: 0.9;
 	--opacity-pulse: 0.5;
 
-	/* De-emphasis opacity for rebase "drop" rows. Raised to 0.8 so the dimmed
-	   primary text (commit message / author, --fg-1) clears AAA (7.65) on the
-	   worst selected-row backdrop; the secondary date (--fg-2) lands at AA (5.11),
-	   an accepted transient de-emphasis also carried by the row's strike-through
-	   and Drop control. */
+	/* De-emphasis opacity for rebase "drop" rows. At 0.8 the dimmed primary text
+	   (commit message / author, --fg-1) clears AAA (7.65) on the worst
+	   selected-row backdrop; the secondary date (--fg-2) lands at AA (5.11), an
+	   accepted transient de-emphasis also carried by the row's strike-through and
+	   Drop control. */
 	--opacity-dimmed: 0.8;
 
 	/* What a graph search or the pointer over a blame author passes by. 0.75

@@ -10,10 +10,10 @@ use trunk_git::test_repo::write_program;
 #[cfg(unix)]
 use crate::common::context::TestContext;
 
-/// A barrier a git hook or helper script waits on. The script writes `started`, which
-/// lets the test go on, and then blocks on `release`, so only a cancel ends it. Dropping
-/// the barrier writes `started` itself, so a test whose pull ended before the script
-/// ran fails instead of waiting on a reader nobody will wake.
+/// The script writes `started`, which lets the test go on, and then blocks on `release`,
+/// so only a cancel ends it. Dropping the barrier writes `started` itself, so a test
+/// whose pull ended before the script ran fails instead of waiting on a reader nobody
+/// will wake.
 #[cfg(unix)]
 pub(crate) struct ScriptBarrier {
     pub dir: tempfile::TempDir,

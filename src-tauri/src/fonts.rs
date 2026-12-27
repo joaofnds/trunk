@@ -31,11 +31,8 @@ pub(crate) fn installed() -> Vec<FontFamily> {
         .collect()
 }
 
-/// Whether a thin letter, two wide ones and a digit of `family` are as wide as each
-/// other. A family without them is not monospace.
-///
-/// The widths are compared because the trait a font declares misses monospace fonts
-/// whose maker never set it, `PragmataPro` among them.
+/// The widths are compared because the trait a font declares misses monospace fonts whose
+/// maker never set it, `PragmataPro` among them.
 #[cfg(target_os = "macos")]
 fn is_monospace(family: &objc2_core_foundation::CFString) -> bool {
     use std::ptr::{NonNull, null};

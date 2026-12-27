@@ -63,7 +63,6 @@ export interface DiffRowModel {
 	readonly rows: readonly DiffRow[];
 	readonly rangeEdges: ReadonlyMap<number, RangeEdge>;
 	readonly rangeAttachments: ReadonlyMap<string, AttachedRange>;
-	/** The first row of each hunk, by the hunk's place in the file. */
 	readonly hunkStarts: readonly number[];
 	readonly gutterChars: number;
 	/** Reserved on every line whether or not a thread shows, so showing or

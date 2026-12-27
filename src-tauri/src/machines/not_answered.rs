@@ -7,7 +7,6 @@ use super::{Answer, Refused, Unreached};
 
 const ENDED_UNANSWERED: &str = "the connection ended before it answered";
 
-/// Why the window has no answer to what it asked of a machine.
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum NotAnswered {
@@ -27,8 +26,7 @@ impl From<Refused> for NotAnswered {
     }
 }
 
-/// What `understood` makes of the machine's answer, or why there is none. `asked` holds
-/// nothing when the connection ended first.
+/// `asked` holds nothing when the connection ended first.
 pub(super) fn answer_to<T>(
     asked: Result<Option<Answer>, Refused>,
     understood: impl FnOnce(Value) -> Option<T>,

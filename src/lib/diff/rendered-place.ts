@@ -57,8 +57,8 @@ function overlaps(held: LineSpan | null, lines: LineSpan): boolean {
 	return held !== null && held.first <= lines.last && lines.first <= held.last;
 }
 
-/** Where a file's own lines stand in the text that was rendered, whose front
- *  matter takes another number of lines. */
+/** The rendered text's front matter takes another number of lines than the
+ *  file's. */
 function renderedLines(
 	{ first, last }: LineSpan,
 	rewrite: SourceLineRewrite | undefined,

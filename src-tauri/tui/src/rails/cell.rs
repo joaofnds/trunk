@@ -97,8 +97,8 @@ pub(super) const fn directions(pairs: u8) -> u8 {
     edges
 }
 
-/// The branch drawing glyph for these lines, or `None` where the set has none: a line
-/// straight across another is the box-drawing cross, as the GUI draws one over the other.
+/// `None` where the set has no glyph for these lines: a line straight across another is
+/// the box-drawing cross, as the GUI draws one over the other.
 const fn branch_lines(pairs: u8, solid: bool) -> Option<char> {
     const VERTICAL: u8 = UP_DOWN;
     const HORIZONTAL: u8 = LEFT_RIGHT;
@@ -167,9 +167,8 @@ const fn box_lines(directions: u8, solid: bool) -> char {
     }
 }
 
-/// A commit's dot, filled, or a merge's, hollow as the GUI draws it, reaching `edges`. The
-/// set orders its sixteen edge combinations so each has a filled glyph then a hollow one,
-/// from U+F5EE. A stash and the WIP row keep their own shapes, which the set lacks.
+/// The set orders its sixteen edge combinations so each has a filled glyph then a hollow
+/// one, from U+F5EE. A stash and the WIP row keep their own shapes, which the set lacks.
 const fn branch_node(marker: Marker, edges: u8) -> char {
     const ORDER: [u8; 16] = [
         0,

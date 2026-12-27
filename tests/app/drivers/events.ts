@@ -1,13 +1,10 @@
 import type { HostClient } from "../harness/host-client.js";
 import type { TauriInternals } from "../harness/internals.js";
 
-/**
- * Events the application would otherwise receive from the outside world. The
- * filesystem watcher is off in the harness, so the external-change gesture is
- * the host calling the function `src-tauri/src/watcher.rs` publishes a worktree
- * change through, which marks the cached graph unchecked and emits
- * `repo-changed`: indistinguishable downstream.
- */
+/** The filesystem watcher is off in the harness, so the external-change gesture
+ *  is the host calling the function `src-tauri/src/watcher.rs` publishes a
+ *  worktree change through, which marks the cached graph unchecked and emits
+ *  `repo-changed`: indistinguishable downstream. */
 export class EventsDriver {
 	constructor(
 		private readonly host: HostClient,

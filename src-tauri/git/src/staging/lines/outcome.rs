@@ -8,8 +8,8 @@ use crate::head;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 pub struct LineActionOutcome {
-    /// Whether the file still differs on that side, counting the whitespace and mode
-    /// changes the view can hide, so the view moves on only from a file that is done.
+    /// Counts the whitespace and mode changes the view can hide, so the view moves on
+    /// only from a file that is done.
     pub file_still_changed: bool,
 }
 

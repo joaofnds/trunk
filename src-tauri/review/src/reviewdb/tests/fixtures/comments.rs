@@ -13,7 +13,6 @@ pub(crate) fn draft(text: &str) -> Draft {
     }
 }
 
-/// On those lines of the file as the full-file view shows it.
 pub(crate) fn full_file_comment(
     excerpt: &str,
     start_line: u32,

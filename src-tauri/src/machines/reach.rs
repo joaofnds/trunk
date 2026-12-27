@@ -65,8 +65,8 @@ impl Settings {
         Self(Via::Program(program.into()))
     }
 
-    /// The stream to the Trunk on `machine`. `failed` is told why it was not reached
-    /// before the stream's output ends, which it then does with no byte read.
+    /// `failed` is told why it was not reached before the stream's output ends, which it
+    /// then does with no byte read.
     pub(super) fn reach(
         &self,
         machine: &str,

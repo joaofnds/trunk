@@ -18,8 +18,7 @@ pub(crate) struct FileStart {
     pub commit: CommitId,
     #[serde(flatten)]
     pub path: ShownPath,
-    /// The newest change below a commit that left the file alone, and none where the
-    /// side shows no commit's file.
+    /// None where the side shows no commit's file.
     pub change: Option<CommitId>,
 }
 

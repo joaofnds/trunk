@@ -20,8 +20,7 @@ export function layOutText(
 	});
 }
 
-/** Draws the text of a range that reaches over an element `selector` matches in `box`,
- *  and that of every other range nowhere. */
+/** A range that reaches over no element `selector` matches is drawn nowhere. */
 export function onlyOver(selector: string, box: TextBox) {
 	return (range: Range): readonly TextBox[] => {
 		const covered = Array.from(document.querySelectorAll(selector)).some(

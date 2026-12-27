@@ -9,7 +9,6 @@ impl ReviewRepo {
             .unwrap()
     }
 
-    /// Creates a review and makes it the active one.
     pub(crate) fn start_review(&self) -> ReviewId {
         self.store
             .write(|tx| reviews::create_active(tx, &self.canonical, 1_000))

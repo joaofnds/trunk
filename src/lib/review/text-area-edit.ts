@@ -8,8 +8,8 @@ export function fieldState(field: HTMLTextAreaElement): FieldState {
 	};
 }
 
-/** Inserts through the editing command, which keeps the edit on the field's
- *  undo stack, or sets the text directly where the engine has no such command. */
+/** The editing command keeps the edit on the field's undo stack. The text is
+ *  set directly where the engine has no such command. */
 export function applyEdit(field: HTMLTextAreaElement, edit: TextEdit): void {
 	field.setSelectionRange(edit.start, edit.end);
 	const inserted =

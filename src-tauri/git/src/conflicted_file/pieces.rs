@@ -7,9 +7,8 @@ pub fn holds_conflict(working: &str, marker_size: usize) -> bool {
     !matches!(read(working, marker_size), Reading::NoConflict)
 }
 
-/// The file between its conflicts, and each conflict. A merged piece stands before,
-/// between and after the conflicts, empty where nothing does, so every conflict edge
-/// has a merged piece beside it.
+/// A merged piece stands before, between and after the conflicts, empty where nothing
+/// does, so every conflict edge has one beside it.
 pub(super) enum Piece<'a> {
     Merged(Vec<&'a str>),
     Conflict(ConflictLines<'a>),
@@ -45,8 +44,8 @@ impl<'a> Piece<'a> {
     }
 }
 
-/// The file split as the editor joins it back: on every newline, so a file that ends in
-/// one ends in an empty line.
+/// Split as the editor joins it back, so a file that ends in a newline ends in an empty
+/// line.
 pub(super) fn split_lines(text: &str) -> Vec<&str> {
     text.split('\n').collect()
 }
@@ -57,9 +56,8 @@ pub(super) enum Reading<'a> {
     Unclosed,
 }
 
-/// The file read at the size its attributes name, or at git's default when that finds
-/// no conflict, since an attribute the merge itself brought in was not the one git
-/// wrote the markers with.
+/// An attribute the merge itself brought in was not the one git wrote the markers with,
+/// so a size that finds no conflict gives way to git's default.
 pub(super) fn read(working: &str, marker_size: usize) -> Reading<'_> {
     match pieces(working, &Markers::new(marker_size)) {
         Reading::NoConflict if marker_size != DEFAULT_MARKER_SIZE => {

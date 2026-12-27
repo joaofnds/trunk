@@ -1,6 +1,3 @@
-//! Every case is listed with a summary and in docs/fixtures.md, and has an oracle test,
-//! which also checks that each repository a person opens carries its document.
-
 use trunk_fixtures::cases::CASES;
 
 #[test]

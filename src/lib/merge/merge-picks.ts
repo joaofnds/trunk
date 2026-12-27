@@ -16,8 +16,8 @@ export interface MergePosition {
 	readonly direction: "forward" | "backward" | "none";
 }
 
-/** Output begun and not saved. Its text is kept whole, since the file can change
- *  under the lines it was taken from. */
+/** The text is kept whole, since the file can change under the lines it was
+ *  taken from. */
 export interface OutputDraft {
 	readonly text: string;
 	readonly typed: boolean;
@@ -69,8 +69,7 @@ export class MergePicksStore {
 		return this.#saving.has(keyOf(place));
 	}
 
-	/** Holds the file until the function it returns is called, or returns
-	 *  nothing when a save already holds it. */
+	/** Returns nothing when a save already holds the file. */
 	startSave(place: FilePlace): (() => void) | undefined {
 		const key = keyOf(place);
 		if (this.#saving.has(key)) return undefined;

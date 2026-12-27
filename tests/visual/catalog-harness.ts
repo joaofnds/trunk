@@ -63,10 +63,8 @@ export class CatalogHarness {
 		return catalog.evaluate(textOutside, MASKED_TEXT);
 	}
 
-	/**
-	 * Option-Tab walks the stops, since WebKit's plain Tab skips buttons unless the
-	 * system's keyboard navigation is on.
-	 */
+	/** Option-Tab walks the stops, since WebKit's plain Tab skips buttons unless
+	 *  the system's keyboard navigation is on. */
 	async misdrawnFocus(test: CaptureTest): Promise<string[]> {
 		const catalog = await this.loaded(test.signal);
 		const rings = await catalog.evaluate((catalog) =>

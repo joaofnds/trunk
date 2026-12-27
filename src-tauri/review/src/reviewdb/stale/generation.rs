@@ -1,7 +1,5 @@
-//! Which look at a repository is the newest one started.
-//!
-//! A pass reads the repository without holding a lock, so an older one can
-//! finish after a newer one and must not write over what the newer one saw.
+//! A pass reads the repository without holding a lock, so an older one can finish after a
+//! newer one and must not write over what the newer one saw.
 
 use crate::reviewdb::Store;
 use std::collections::HashMap;
@@ -68,8 +66,8 @@ impl Clock {
         *current
     }
 
-    /// The newest pass, with no newer one able to start while this is held. Hold
-    /// it only across the short store write it protects.
+    /// No newer pass can start while this is held, so hold it only across the short store
+    /// write it protects.
     pub(super) fn hold(&self) -> MutexGuard<'_, Generation> {
         self.0.lock().unwrap()
     }

@@ -7,8 +7,8 @@ use ts_rs::TS;
 #[cfg(test)]
 pub(crate) mod fixture;
 
-/// What a window calls a repository it opened: its path, with the machine in front where
-/// that is another one, as in `tailnet://delta/repo`.
+/// With the machine in front where the repository is on another one, as in
+/// `tailnet://delta/repo`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
 pub struct RepoPath(String);
 

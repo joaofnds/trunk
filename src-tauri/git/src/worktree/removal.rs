@@ -86,8 +86,8 @@ fn ensure_agreed(
     }
 }
 
-/// Unregister the worktree and delete what libgit2 can of it. A failure after it was
-/// unregistered is not one here, since what is left of the files is still to be deleted.
+/// A failure after it was unregistered is not one here, since what is left of the files
+/// is still to be deleted.
 fn prune(repo: &Repository, removal: &WorktreeRemoval) -> Result<(), TrunkError> {
     let admin = repo.commondir().join("worktrees").join(&removal.name);
     let pruned = repo.find_worktree(&removal.name).and_then(|worktree| {
@@ -112,8 +112,7 @@ fn prune(repo: &Repository, removal: &WorktreeRemoval) -> Result<(), TrunkError>
     }
 }
 
-/// Delete every entry under `dir`, then `dir`, skipping what cannot be deleted. Symlinks
-/// are deleted, never followed.
+/// Symlinks are deleted, never followed.
 fn delete_what_can_be_deleted(dir: &Path) {
     if let Ok(entries) = std::fs::read_dir(dir) {
         for entry in entries.flatten() {
@@ -128,8 +127,7 @@ fn delete_what_can_be_deleted(dir: &Path) {
     let _ = std::fs::remove_dir(dir);
 }
 
-/// Up to `SHOWN` of the files, and the directories that cannot be read, still under
-/// `root`. The walk stops past `SHOWN`, since it runs while the repository's graph waits.
+/// The walk stops past `SHOWN`, since it runs while the repository's graph waits.
 fn left_behind(root: &Path) -> Vec<String> {
     const SHOWN: usize = 10;
 

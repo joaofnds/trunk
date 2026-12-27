@@ -1,6 +1,5 @@
 use crate::test_random::SeededRandom;
 
-/// Small files and edits of them, the same ones on every run.
 pub(super) struct GeneratedFiles(SeededRandom);
 
 impl GeneratedFiles {

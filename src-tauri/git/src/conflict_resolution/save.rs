@@ -75,8 +75,8 @@ impl WrittenFile<'_> {
         })
     }
 
-    /// Tells a retry apart from a file that moved on: `error` carries the revision on
-    /// disk while the file is still the one written here.
+    /// `error` carries the revision on disk while the file is still the one written here,
+    /// which tells a retry from a file that moved on.
     fn explain(&self, workdir: &Path, mut error: TrunkError) -> TrunkError {
         if error.code == Code::ConflictChanged || error.code == Code::NotConflicted {
             return error;

@@ -12,9 +12,8 @@ pub(super) fn list(store: &Store, canonical: &Path, out: &mut dyn Write) -> Resu
     print(out, &render(&listed))
 }
 
-/// One markdown bullet per review visible to the agent, in the store's list order.
-/// Unsent and archived reviews are absent by contract: the CLI does not
-/// serve them, and their existence must not leak.
+/// Unsent and archived reviews are absent by contract: the CLI does not serve them, and
+/// their existence must not leak.
 fn render(listed: &[Review]) -> String {
     listed
         .iter()

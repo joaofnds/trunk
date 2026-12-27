@@ -66,7 +66,7 @@ export function focusableCode(): HTMLElement | null {
 	return screen.queryByRole("textbox", { name: "Code" });
 }
 
-/** Presses `key` in the code, and says whether the browser may act on it. */
+/** Answers whether the browser may act on the key. */
 export async function pressInCode(key: string): Promise<boolean> {
 	const code = focusableCode();
 	if (!code) throw new Error("the code takes no keys");

@@ -1,10 +1,8 @@
 const CUT_LINE: &str = " ------------------------ >8 ------------------------\n";
 
-/// `message` without the list of conflicted files git adds under one it could not commit.
 /// Where the user has git clean messages up to a cut line, the list sits under that line,
-/// which goes with it.
-///
-/// Any line above is the author's own, a subject such as `#123 fix the crash` included.
+/// which goes with it. Any line above is the author's own, a subject such as `#123 fix
+/// the crash` included.
 #[must_use]
 pub(crate) fn without_conflict_list(message: &str) -> &str {
     let Some(list) = conflict_list(message) else {
@@ -36,8 +34,8 @@ fn line_start(text: &str, at: usize) -> usize {
     text[..at].rfind('\n').map_or(0, |end| end + 1)
 }
 
-/// The messages of a squash, without the headings git writes over each. The first line is
-/// always one, so what it begins with is what git comments with.
+/// The first line is always a heading git wrote, so what it begins with is what git
+/// comments with.
 pub(crate) fn without_squash_headings(message: &str) -> String {
     let comment = message.split(' ').next().unwrap_or_default();
     let messages: String = message

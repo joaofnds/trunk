@@ -5,8 +5,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 use trunk_git::line_span::LineSpan;
 use ts_rs::TS;
 
-/// The lines a comment names. No comment is taken on lines that are no run, but a store
-/// can hold one, whose review still has to open and show that comment as orphaned.
+/// No comment is taken on lines that are no run, but a store can hold one, whose review
+/// still has to open and show that comment as orphaned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 pub struct CommentLines {
     start_line: u32,

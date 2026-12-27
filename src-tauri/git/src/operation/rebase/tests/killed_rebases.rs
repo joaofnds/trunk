@@ -1,7 +1,6 @@
 use super::stopped_rebases::onto_main;
 use crate::test_repo::TestRepository;
 
-/// Git took the uncommitted change away, and was killed before it wrote the rebase down.
 pub(super) fn killed_before_it_began() -> TestRepository {
     let repository = TestRepository::builder()
         .with_file("notes.txt", "notes")

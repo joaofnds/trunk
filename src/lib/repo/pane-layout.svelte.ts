@@ -18,8 +18,7 @@ interface PaneLayoutView {
 	reviewing(): boolean;
 }
 
-/** The side panes every tab of the window shares: how wide each is and whether
- *  it is folded away. Construct during component initialisation. */
+/** Construct during component initialisation. */
 export class PaneLayout implements WindowPanes {
 	readonly sidebar: SidePane;
 	readonly detailPane: SidePane;

@@ -22,8 +22,7 @@ impl Executable {
         Ok(Self { path, identity })
     }
 
-    /// Whether another program now stands at the path this one started from. A path
-    /// that holds nothing, as when the app was moved to the Bin, is no update to
+    /// A path that holds nothing, as when the app was moved to the Bin, is no update to
     /// start.
     pub(crate) fn is_replaced(&self) -> bool {
         Identity::of(&self.path).is_some_and(|now| self.identity.as_ref() != Some(&now))

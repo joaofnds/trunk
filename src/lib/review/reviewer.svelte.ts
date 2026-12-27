@@ -9,13 +9,10 @@ interface Reviewer {
 
 export const REVIEWER = Symbol("reviewer");
 
-/**
- * Provides the reviewer by the name `repository` signs its commits with. A
- * repository with no name set, or whose name could not be read, leaves the
- * person glyph, which is all the initials would replace.
+/** A repository with no name set, or whose name could not be read, leaves the
+ *  person glyph, which is all the initials would replace.
  *
- * Call during component initialisation.
- */
+ *  Call during component initialisation. */
 export function provideSigningReviewer(repository: string): void {
 	let name = $state("");
 	void safeInvoke("get_user_name", { path: repository })

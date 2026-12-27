@@ -3,11 +3,8 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// Which failure this is, for a caller that treats one apart from the others.
-///
-/// The window reads every crate's failures from one list, so they are all named here.
-/// The `git_` codes are libgit2's own answers, which tells "libgit2 did not find it"
-/// from Trunk deciding it is not there.
+/// The `git_` codes are libgit2's own answers, which tells "libgit2 did not find it" from
+/// Trunk deciding it is not there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(rename = "ErrorCode")]
 #[serde(rename_all = "snake_case")]

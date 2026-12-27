@@ -15,8 +15,8 @@ pub struct MergedSpan {
     pub emphasized: bool,
 }
 
-/// The spans that cover `line` with no gap, each in one syntax class and one emphasis, with
-/// the offsets the window slices a string by. Both inputs are in order and do not overlap.
+/// Both inputs must be in order and not overlap. The offsets are the ones the window
+/// slices a string by.
 #[must_use]
 pub(crate) fn spans_of(line: &str, tokens: &[SyntaxToken], words: &[WordSpan]) -> Vec<MergedSpan> {
     let is_ascii = line.is_ascii();
@@ -33,8 +33,7 @@ pub(crate) fn spans_of(line: &str, tokens: &[SyntaxToken], words: &[WordSpan]) -
         .collect()
 }
 
-/// The text of `line` in order, each part with its syntax class, which is empty where no
-/// token covers it.
+/// The class is empty where no token covers the text.
 pub(crate) fn classed_text<'a>(
     line: &'a str,
     tokens: &'a [SyntaxToken],
@@ -99,7 +98,7 @@ const fn next_edge(range: &Range<u32>, position: u32) -> u32 {
     }
 }
 
-/// It only moves forward, so a byte before the last one asked for converts wrong.
+/// Only moves forward, so a byte before the last one asked for converts wrong.
 struct Utf16Offsets<'a> {
     chars: Chars<'a>,
     byte: u32,

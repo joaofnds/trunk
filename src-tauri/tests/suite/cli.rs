@@ -1,6 +1,5 @@
-//! The `trunk review` commands, driven through the built app binary as a user's agent
-//! runs them. Every run sets `TRUNK_DATA_DIR` to a scratch directory, since the binary
-//! carries the released app's identifier and otherwise refuses to open a store.
+//! Every run sets `TRUNK_DATA_DIR` to a scratch directory, since the binary carries the
+//! released app's identifier and otherwise refuses to open a store.
 
 mod address;
 mod app_binary;

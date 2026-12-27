@@ -1,5 +1,5 @@
-/// Move HEAD's branch to `tip`, logging each commit since its old tip in HEAD's reflog as
-/// `git commit` does, since Undo reads that log to tell a commit from a checkout.
+/// Logs each commit since the old tip in HEAD's reflog as `git commit` does, since Undo
+/// reads that log to tell a commit from a checkout.
 pub(super) fn write_branch(repo: &git2::Repository, tip: git2::Oid) {
     let head = repo.find_reference("HEAD").unwrap();
     let branch = head

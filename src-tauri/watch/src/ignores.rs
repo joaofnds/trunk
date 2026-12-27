@@ -5,9 +5,7 @@ use std::path::{Component, Path, PathBuf};
 use git2::{ErrorCode, Index, Repository};
 use trunk_git::{file_mode, setting};
 
-/// Answers whether git ignores a path of one worktree.
-///
-/// It keeps the index between batches, because parsing it is what an answer costs. Each
+/// The index is kept between batches, because parsing it is what an answer costs. Each
 /// batch opens the repository afresh, so the config and the ignore files read as they are
 /// now, and libgit2 parses the kept index again only when its file changed, the case
 /// setting it was parsed under changed, or its file is gone.
@@ -21,8 +19,8 @@ struct KeptIndex {
     ignore_case: bool,
 }
 
-/// The answers for one batch. A burst such as an install changes thousands of files in
-/// a few directories, so it remembers which directories git ignores whole.
+/// A burst such as an install changes thousands of files in a few directories, so it
+/// remembers which directories git ignores whole.
 pub(crate) struct IgnoreView<'a> {
     repo: Repository,
     index: &'a Index,
@@ -107,13 +105,13 @@ impl IgnoreView<'_> {
             || self.is_inside_a_submodule(relative)
     }
 
-    /// Whether the index holds `relative`, at any stage, a conflict's included.
+    /// At any stage, a conflict's included.
     fn tracks(&self, relative: &Path) -> bool {
         (0..=3).any(|stage| self.index.get_path(relative, stage).is_some())
     }
 
-    /// Whether `relative` is a directory the index holds a file under. Any answer but
-    /// "nothing found" counts as yes, so a failed look refreshes rather than misses.
+    /// Any answer but "nothing found" counts as yes, so a failed look refreshes rather
+    /// than misses.
     fn tracks_something_under(&self, relative: &Path) -> bool {
         !matches!(
             self.index.find_prefix(as_directory(relative)),
@@ -136,8 +134,8 @@ impl IgnoreView<'_> {
     }
 }
 
-/// `relative` with the slash that makes git read it as a directory, one that is gone from
-/// the disk included.
+/// The slash at the end makes git read it as a directory, one that is gone from the disk
+/// included.
 fn as_directory(relative: &Path) -> OsString {
     let mut directory = relative.as_os_str().to_os_string();
     directory.push("/");

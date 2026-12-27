@@ -23,7 +23,7 @@ export function atTop(): ReadingAnchor {
 interface ReadingPlaceView {
 	readonly model: () => DiffRowModel;
 	readonly list: () => DiffListHandle | null;
-	/** Where the list opens: a reading line or the top. Applied once per value. */
+	/** A reading line or the top. Applied once per value. */
 	readonly startAt: () => ReadingAnchor | null;
 	readonly wraps: () => boolean;
 }

@@ -32,7 +32,7 @@ export class StripFolds {
 		return this.#tabs.size > 0;
 	}
 
-	/** How long a tab takes to answer the fold asked for, null when none was. */
+	/** Null when no fold was asked for. */
 	get requested(): number | null {
 		return this.#request?.duration ?? null;
 	}

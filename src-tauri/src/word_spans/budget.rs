@@ -6,8 +6,8 @@ pub(crate) const WORD_DIFF_BUDGET: Duration = Duration::from_millis(500);
 
 type Now<'c> = &'c dyn Fn() -> Instant;
 
-/// What is left of the time one file's word diffs may take. Only what runs inside
-/// [`Self::spend`] counts, so slow highlighting around a diff does not starve the next.
+/// Only what runs inside [`Self::spend`] counts, so slow highlighting around a diff does
+/// not starve the next.
 pub(crate) struct WordDiffBudget<'c> {
     now: Now<'c>,
     remaining: Duration,

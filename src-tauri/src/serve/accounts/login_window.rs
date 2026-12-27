@@ -14,8 +14,7 @@ fn preferences() -> io::Result<Option<Vec<u8>>> {
     }
 }
 
-/// Whether the login window's `preferences` offer the guest account. A Mac that has
-/// none has never offered it.
+/// A Mac with no such `preferences` has never offered the guest account.
 fn guest_enabled(preferences: Option<&[u8]>) -> io::Result<bool> {
     let Some(preferences) = preferences else {
         return Ok(false);

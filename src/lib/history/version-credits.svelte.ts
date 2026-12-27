@@ -45,7 +45,7 @@ export class VersionCredits {
 	readonly #authors: LineAuthors;
 	readonly #enabled: () => boolean;
 	readonly #capacity: number;
-	/** What each version's read found, the least recent first. */
+	/** The least recent first. */
 	readonly #reads = new SvelteMap<string, LinesRead>();
 	#wanted: Wanted | null = null;
 	#ahead: readonly ShownLines[] = [];
@@ -62,8 +62,7 @@ export class VersionCredits {
 		this.#capacity = props.capacity;
 	}
 
-	/** What was found of the line numbered `line` in `version`, or null while it
-	 *  is unread. */
+	/** Null while the line is unread. */
 	at(version: CreditedVersion, line: number): Found | null {
 		const read = this.#reads.get(readKey(version));
 		if (read === undefined || !covers(read, line)) return null;
@@ -142,7 +141,7 @@ export class VersionCredits {
 		return next === undefined ? null : this.#withReadBefore(next);
 	}
 
-	/** Whether every line of `span` was read, or none of its version can be. */
+	/** True as well when none of its version can be read. */
 	#holds(span: ShownLines): boolean {
 		const read = this.#reads.get(readKey(span));
 		if (read === undefined) return false;
@@ -150,8 +149,8 @@ export class VersionCredits {
 		return covers(read, span.lines.first) && covers(read, span.lines.last);
 	}
 
-	/** `span` with the lines read of its version before, since a read replaces
-	 *  the one before it. */
+	/** A read replaces the one before it, so `span` takes in the lines read of
+	 *  its version. */
 	#withReadBefore(span: ShownLines): ShownLines {
 		const before = this.#reads.get(readKey(span));
 		if (before === undefined || before.status === "refused") return span;

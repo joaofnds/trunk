@@ -4,9 +4,7 @@ use super::changed::changed_row;
 use super::folding::Window;
 use super::lines::Sides;
 
-/// Untouched blocks with the same kind and source are the anchors.
-///
-/// One whose counterpart differs or is used up joins the touched ones, because a boundary
+/// An anchor whose counterpart differs or is used up joins the touched ones, because a boundary
 /// that moved across equal lines would otherwise misalign every anchor after it.
 ///
 /// Blocks are compared by source, never by HTML, which names each side's revision in its

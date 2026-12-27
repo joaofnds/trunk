@@ -1,8 +1,8 @@
 import type { Attachment } from "svelte/attachments";
 
-/** Makes a region inert while it is hidden, and lets go of the focus held in
- *  it, so the keys reach what the user can see rather than a list or a field
- *  nobody can. Not every engine blurs an element that turns inert. */
+/** Lets go of the focus held in the region, so the keys reach what the user can
+ *  see rather than a list or a field nobody can. Not every engine blurs an
+ *  element that turns inert. */
 export function inertWhile(hidden: boolean): Attachment<HTMLElement> {
 	return (region) => {
 		region.inert = hidden;

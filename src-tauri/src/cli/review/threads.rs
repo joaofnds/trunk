@@ -71,11 +71,9 @@ fn code_location(file: &str, span: CommentLines, scope: Scope) -> String {
     }
 }
 
-/// The comment's opening line, so one thread is one line of the index however
-/// long the comment runs. `lines` splits on `\n` and leaves a lone `\r`,
-/// which a terminal renders by returning to the start of the line and
-/// overwriting what the index already printed, so the result goes through
-/// the same sanitizer as the location.
+/// `lines` splits on `\n` and leaves a lone `\r`, which a terminal renders by returning
+/// to the start of the line and overwriting what the index already printed, so the result
+/// goes through the same sanitizer as the location.
 fn first_line(text: &str) -> String {
     doc::sanitize_heading_text(text.lines().next().unwrap_or("").trim())
 }

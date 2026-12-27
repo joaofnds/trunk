@@ -19,13 +19,12 @@ interface SavedCommitDraftView {
 	readonly form: CommitFormSession;
 }
 
-/**
- * A form mounted before `loaded` turns true would lose what the user typed into it to the
- * restored message. No edit is saved over a message that could not be read.
+/** A form mounted before `loaded` turns true would lose what the user typed
+ *  into it to the restored message. No edit is saved over a message that could
+ *  not be read.
  *
- * Construct during component initialisation: an edit not saved yet is saved when the
- * component is destroyed.
- */
+ *  Construct during component initialisation: an edit not saved yet is saved
+ *  when the component is destroyed. */
 export class SavedCommitDraft {
 	#loaded = $state(false);
 	#error = $state<string | null>(null);

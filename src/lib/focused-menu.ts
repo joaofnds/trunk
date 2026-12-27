@@ -1,7 +1,5 @@
-/**
- * Asks for the menu of what the keys act on, by raising the event a right-click
- * on it raises, so whatever answers the pointer answers the keyboard too.
- */
+/** Raises the event a right-click raises, so whatever answers the pointer
+ *  answers the keyboard too. */
 export function openFocusedMenu(): void {
 	const focused = document.activeElement;
 	if (focused === null) return;
@@ -19,8 +17,8 @@ export function openFocusedMenu(): void {
 	);
 }
 
-/** A list that holds the focus itself hands its keys to its selected entry. Two
- *  selected entries, as a comparison leaves in the graph, name none to act on. */
+/** Two selected entries, as a comparison leaves in the graph, name none to act
+ *  on. */
 function selectedEntry(focused: Element): Element | undefined {
 	if (!focused.matches('[role="listbox"], [role="tree"]')) return undefined;
 

@@ -97,15 +97,14 @@ impl PublishedGraphs {
     }
 }
 
-/// A published graph apart from the cache, whose one lock every repository's graph is
-/// behind, so building thousands of rows from it holds up no other tab.
+/// Apart from the cache, whose one lock every repository's graph is behind, so building
+/// thousands of rows from it holds up no other tab.
 #[derive(Debug)]
 pub(crate) struct VersionedGraph {
     pub graph: GraphSnapshot,
     pub revision: GraphRevision,
-    /// Whether the cache vouches that the graph shows the repository as it
-    /// stands. A local change the watcher reported, or a capture that raced a
-    /// ref move, leaves it false until the next rebuild publishes.
+    /// A local change the watcher reported, or a capture that raced a ref move, leaves it
+    /// false until the next rebuild publishes.
     pub checked: bool,
     pub session: SessionId,
 }

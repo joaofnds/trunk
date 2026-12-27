@@ -3,8 +3,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// A ref's name in full, such as `refs/heads/main`, or as git shortens it, such as
-/// `origin/main`.
+/// In full, such as `refs/heads/main`, or as git shortens it, such as `origin/main`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 pub struct RefName(pub String);
 

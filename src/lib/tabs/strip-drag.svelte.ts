@@ -34,7 +34,7 @@ interface Press {
 	readonly key: string;
 	readonly start: Point;
 	readonly grabOffset: number;
-	/** Where the drag is, null before the press becomes one. */
+	/** Null before the press becomes a drag. */
 	readonly at: Point | null;
 }
 

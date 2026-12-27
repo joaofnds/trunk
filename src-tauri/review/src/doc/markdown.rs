@@ -55,8 +55,8 @@ pub(super) fn inline_code(s: &str) -> String {
     }
 }
 
-/// `s` on one line. The name of a file in a git tree may hold a newline, and could forge a
-/// heading of the document or a line of the CLI's index.
+/// The name of a file in a git tree may hold a newline, and could forge a heading of the
+/// document or a line of the CLI's index.
 #[must_use]
 pub fn sanitize_heading_text(s: &str) -> String {
     s.chars()
@@ -80,12 +80,10 @@ pub(super) fn emit_fence(out: &mut String, Fence { info, body }: Fence<'_>) {
     let _ = writeln!(out, "{fence}\n");
 }
 
-/// `text` with nothing in it that would change the document around it, since the document
-/// is the whole prompt of an agent and a comment could otherwise forge a heading or take
-/// the comments after it into its code.
+/// The document is the whole prompt of an agent, and a comment could otherwise forge a
+/// heading or take the comments after it into its code.
 ///
-/// A line that would open a heading is escaped, and a fence left open is closed. A hash in
-/// a code block opens none, and an escape would show there.
+/// A hash in a code block opens no heading, and an escape would show there.
 pub(super) fn confined(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut fence: Option<OpenFence> = None;

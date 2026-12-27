@@ -7,7 +7,6 @@ use super::TestRepository;
 use crate::child;
 
 impl TestRepository {
-    /// What the repository keeps of the linked worktree `name`.
     pub(crate) fn worktree_records(&self, name: &str) -> PathBuf {
         self.repo().commondir().join("worktrees").join(name)
     }
@@ -25,14 +24,12 @@ impl TestRepository {
         names
     }
 
-    /// Makes git take the linked worktree `name` for one with `branch` checked out.
     pub(crate) fn record_as_checked_out(&self, name: &str, branch: &str) {
         let head = self.worktree_records(name).join("HEAD");
 
         fs::write(head, format!("ref: refs/heads/{branch}\n")).unwrap();
     }
 
-    /// The folder git says uses `branch` as it refuses to delete it.
     pub(crate) fn holder_git_names(&self, branch: &str) -> String {
         let refused = child::command("git")
             .args(["branch", "--delete", "--force", branch])

@@ -11,8 +11,7 @@ pub fn boolean(config: &Config, name: &str) -> Result<Option<bool>, git2::Error>
     }
 }
 
-/// The value `entry` holds, which is `true` for a setting written with no value, as git
-/// takes it.
+/// A setting written with no value means `true` to git.
 ///
 /// # Errors
 ///

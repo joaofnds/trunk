@@ -6,7 +6,6 @@ use ts_rs::TS;
 
 use crate::error::{Code, TrunkError};
 
-/// A path from the repository's root as git holds it, bytes that need not be UTF-8.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, TS)]
 #[ts(as = "SentPath")]
 pub struct GitPath(Vec<u8>);
@@ -36,7 +35,6 @@ impl AsRef<[u8]> for GitPath {
     }
 }
 
-/// The window sends a path's text, or its bytes where the text it shows escapes some.
 #[derive(Deserialize, TS)]
 #[serde(untagged)]
 enum SentPath {
@@ -71,9 +69,6 @@ impl From<&str> for GitPath {
     }
 }
 
-/// Git paths are bytes on Unix. Keep that identity at the filesystem and
-/// index boundary and reject wire values that cannot name a repository file.
-///
 /// # Errors
 ///
 /// Returns `invalid_path` for an empty, absolute or parent-relative path, or one holding
@@ -105,8 +100,8 @@ pub fn git_path(bytes: &[u8]) -> Result<&Path, TrunkError> {
     Ok(path)
 }
 
-/// The name the index holds `path` under. A status names a repository nested in this one
-/// with a slash at the end, which the index refuses.
+/// A status names a repository nested in this one with a slash at the end, which the
+/// index refuses.
 #[must_use]
 pub fn index_name(path: &Path) -> &Path {
     path.components().as_path()
@@ -116,7 +111,6 @@ pub(crate) fn selected_paths(paths: &[impl AsRef<[u8]>]) -> Result<HashSet<&Path
     paths.iter().map(|p| git_path(p.as_ref())).collect()
 }
 
-/// A path as the window shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct ShownPath {
     #[serde(rename = "path")]
@@ -147,7 +141,6 @@ pub fn display_git_path(bytes: &[u8]) -> ShownPath {
     )
 }
 
-/// The path a file moved from, as the window shows it, and nothing where it did not move.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct ShownOldPath {
     #[serde(rename = "old_path")]

@@ -46,7 +46,6 @@ pub(crate) fn host(
 }
 
 impl Places {
-    /// Why the listener last ended, or why that cannot be told.
     pub(super) async fn last_reason(&self) -> Option<String> {
         let last_exit = self.last_exit.clone();
 

@@ -1,9 +1,8 @@
-//! A commit that claims to be a review snapshot.
-//!
 //! Trunk authors the snapshots it mints as `Trunk <review@trunk.local>` at the Unix
-//! epoch, and git lets any commit carry that author. The claimed tip matches neither the
-//! index nor the worktree, so had Trunk believed the author, a comment on it would go
-//! stale on the next pass.
+//! epoch, and git lets any commit carry that author.
+//!
+//! The claimed tip matches neither the index nor the worktree, so had Trunk believed the
+//! author, a comment on it would go stale on the next pass.
 
 use std::path::Path;
 

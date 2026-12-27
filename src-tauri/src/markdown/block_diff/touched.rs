@@ -54,9 +54,8 @@ fn touched_by(blocks: &[Block], changed: &ChangedLines, text: &str) -> (Vec<bool
     (flags, lost_an_edit)
 }
 
-/// Which before block each after block is the same block as: some line pair the
-/// diff called equal falls inside both. Not one to one, since a shifted boundary
-/// pairs one block with two. A wholly new or wholly deleted block is in no pair.
+/// Not one to one, since a shifted boundary pairs one block with two. A wholly new or
+/// wholly deleted block is in no pair.
 fn counterparts(lines: &LineDiff, before: &[Block], after: &[Block]) -> Vec<(usize, usize)> {
     let mut pairs: Vec<(usize, usize)> = lines
         .matched()
@@ -68,10 +67,9 @@ fn counterparts(lines: &LineDiff, before: &[Block], after: &[Block]) -> Vec<(usi
     pairs
 }
 
-/// Touch both ends of every counterpart pair. The walk advances one side alone
-/// when only its block is touched, which would leave the two sides a block apart
-/// for the rest of the document. A shifted boundary chains pairs together, so this
-/// repeats until nothing spreads, and at most once per pair.
+/// The walk advances one side alone when only its block is touched, which would leave the
+/// two sides a block apart for the rest of the document. A shifted boundary chains pairs
+/// together, so this repeats until nothing spreads, and at most once per pair.
 fn spread(before: &mut [bool], after: &mut [bool], pairs: &[(usize, usize)]) {
     for _ in 0..=pairs.len() {
         let mut spread = false;

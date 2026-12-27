@@ -25,9 +25,8 @@ impl LeftRunning {
     }
 }
 
-/// A hook that says it has started, then waits to be let go. Only its first run
-/// pauses, since git runs some hooks, such as `reference-transaction`, several times
-/// in one command.
+/// Only its first run pauses, since git runs some hooks, such as `reference-transaction`,
+/// several times in one command.
 pub struct PausedHook {
     fifos: TempDir,
 }

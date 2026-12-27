@@ -1,5 +1,4 @@
-/** Pans the columns it is attached to as one: each gives its `scrollLeft` to the
- *  others. */
+/** Each attached column gives its `scrollLeft` to the others. */
 export function createHorizontalScrollSync(): (
 	node: HTMLElement,
 ) => () => void {

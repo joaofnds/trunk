@@ -8,8 +8,7 @@ export class StripVisibility {
 		$effect(() => this.#observe(elements, slots()));
 	}
 
-	/** Whether any part of the slot is out of view. One the browser has not
-	 *  measured yet is. */
+	/** A slot the browser has not measured yet counts as cut. */
 	isCut(key: string): boolean {
 		return this.#shown[key] !== 1;
 	}

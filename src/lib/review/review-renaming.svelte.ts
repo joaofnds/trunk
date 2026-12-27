@@ -3,9 +3,8 @@ import { registerUpdateBlocker } from "../updates/updates-context.js";
 import { renameReview } from "./review-actions.js";
 import { reviewTitle } from "./review-title.js";
 
-/** The title field of the review being renamed, which keeps its review even when
- *  another one comes on show under it. Construct during component
- *  initialisation. */
+/** The field keeps its review even when another one comes on show under it.
+ *  Construct during component initialisation. */
 export class ReviewRenaming {
 	typed = $state("");
 	#id = $state<ReviewId | null>(null);

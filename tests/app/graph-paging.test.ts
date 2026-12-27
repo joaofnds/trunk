@@ -2,11 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 
-/**
- * An effect whose guard returns before it reads any reactive state records no dependencies,
- * so the paging stops for good. Only the assembled application reproduces it: under a
- * component test the page resolves before the list appends.
- */
+/** An effect whose guard returns before it reads any reactive state records no
+ *  dependencies, so the paging stops for good. Only the assembled application
+ *  reproduces it: under a component test the page resolves before the list
+ *  appends. */
 const PAGE = 200;
 const DEPTH = 2 * PAGE + 50;
 

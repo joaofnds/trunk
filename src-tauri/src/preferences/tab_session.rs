@@ -47,10 +47,9 @@ impl TabWriters {
         self.issued
     }
 
-    /// Whether `save` is still to be written: a later save of the same writer makes it
-    /// late, and it is remembered as the latest from here on, even if its disk write
-    /// fails, so a late command from an earlier choice cannot replace the last
-    /// successful snapshot.
+    /// A later save of the same writer makes `save` late. An admitted one is remembered
+    /// as the latest even if its disk write fails, so a late command from an earlier
+    /// choice cannot replace the last successful snapshot.
     fn admit(&mut self, save: &TabSave) -> Result<bool, TrunkError> {
         // Reads can finish from a disposed mount. Only a newer writer's first
         // save makes an older writer stale.

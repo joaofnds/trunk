@@ -11,8 +11,6 @@ import { numbersShownOn, scrollToRow, statsOf } from "./graph-stats.js";
 
 const HISTORY = historyOf(2 * PAGE);
 
-/** A graph with two pages loaded, scrolled to `row` of the second one, which is
- *  selected and shows its numbers. */
 export async function readSecondPage(
 	host: RepositoryReadHost,
 	clock: FakeScheduler,

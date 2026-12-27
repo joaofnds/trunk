@@ -61,11 +61,9 @@ export class StagingDriver {
 		row.click();
 	}
 
-	/**
-	 * Returns once nothing is left unstaged. The button clears itself when the
-	 * unstaged section empties, and waiting for that is the difference between a
-	 * commit that carries the change and one that races the staging call.
-	 */
+	/** The button clears itself when the unstaged section empties, and waiting
+	 *  for that is the difference between a commit that carries the change and
+	 *  one that races the staging call. */
 	async stageEverything(): Promise<void> {
 		const button = await waitFor("the stage-all button", stageAllButton);
 

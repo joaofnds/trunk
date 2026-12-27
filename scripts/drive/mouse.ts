@@ -1,8 +1,3 @@
-/**
- * The mouse events that make up a gesture, as the instance
- * (src-tauri/src/drive/native/mouse.rs) takes them.
- */
-
 import type { Point } from "../../src/drive-points.js";
 
 export interface Held {

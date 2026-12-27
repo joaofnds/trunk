@@ -2,18 +2,15 @@ use std::path::PathBuf;
 
 use notify::{Config, RecursiveMode, Watcher};
 
-/// What a watch's watcher is built with. A symlinked directory is watched as the link
-/// git tracks, and never followed into its target, which can lie anywhere and hold
-/// anything.
+/// A symlinked directory is watched as the link git tracks, and never followed into its
+/// target, which can lie anywhere and hold anything.
 #[must_use]
 pub(crate) fn config() -> Config {
     Config::default().with_follow_symlinks(false)
 }
 
-/// Watches each of `paths` and everything under it, with one start of the platform's watch.
-///
-/// Each separate registration of notify's macOS watcher stops and restarts its stream, and
-/// each of those waits on fseventsd.
+/// Each separate registration of notify's macOS watcher stops and restarts its stream,
+/// and each of those waits on fseventsd.
 ///
 /// # Errors
 ///

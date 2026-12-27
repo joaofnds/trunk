@@ -32,8 +32,6 @@ pub enum RebasePreviewTarget {
     Branch { ref_name: RefName },
 }
 
-/// The listing and the source and base it was built from.
-///
 /// `base_oid` is `None` when the clicked commit is the repository root, which rebases
 /// from `--root`.
 #[derive(Debug, Serialize, TS)]

@@ -7,9 +7,8 @@ import {
 } from "./page-fonts.svelte.js";
 import { preference } from "./preferences.js";
 
-/** The family the user chose for each kind of text, undefined for the default.
- *  Each is saved on its own, so that a choice made after the others could not
- *  be read leaves them as they were. */
+/** Undefined for the default. Each family is saved on its own, so that a choice
+ *  made after the others could not be read leaves them as they were. */
 const fontPreferences = {
 	interface: preference("interface_font", savedFamily),
 	text: preference("text_font", savedFamily),

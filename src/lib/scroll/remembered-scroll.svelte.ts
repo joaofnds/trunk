@@ -1,7 +1,7 @@
 import type { ScrollPlaces } from "./scroll-places.js";
 
 interface RememberedScrollView {
-	/** What the scroller shows, as one value, or null while it shows nothing. */
+	/** One value, or null while the scroller shows nothing. */
 	readonly shown: () => string | null;
 	/** Whether what it shows is all drawn, so it can scroll. */
 	readonly ready: () => boolean;
@@ -9,9 +9,8 @@ interface RememberedScrollView {
 	readonly places: () => ScrollPlaces;
 }
 
-/** Keeps one scroller's place in each thing it shows in turn. A thing shown for
- *  the first time starts at its top. Construct during component
- *  initialisation. */
+/** A thing shown for the first time starts at its top. Construct during
+ *  component initialisation. */
 export class RememberedScroll {
 	#placed: string | null = null;
 
@@ -26,8 +25,8 @@ export class RememberedScroll {
 		});
 	}
 
-	/** Hears that the scroller moved. One that empties to show something else
-	 *  moves too, before that thing is placed. */
+	/** A scroller that empties to show something else moves too, before that
+	 *  thing is placed. */
 	readonly onscroll = (): void => {
 		const shown = this.view.shown();
 		const scroller = this.view.scroller();

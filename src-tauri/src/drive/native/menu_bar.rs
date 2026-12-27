@@ -65,9 +65,8 @@ fn submenu(menu: &NSMenu, title: &str) -> Result<Retained<NSMenu>> {
         .ok_or_else(|| format!("{title} has no submenu").into())
 }
 
-/// The actions of the standard menu items (muda-0.20.0
-/// `platform_impl/macos/mod.rs`, `PredefinedMenuItemType`) that draw a window,
-/// move one, or show or hide other apps, on the operator's screen.
+/// From muda-0.20.0's `PredefinedMenuItemType`. Each draws a window, moves one, or shows
+/// or hides other apps, on the operator's screen.
 const ON_SCREEN: [&CStr; 10] = [
     c"customShowAboutPanel:",
     c"toggleFullScreen:",

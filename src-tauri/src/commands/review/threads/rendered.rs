@@ -27,8 +27,7 @@ pub struct RenderedThread {
     pub cached_excerpt: Option<String>,
     pub commit_oid: Option<CommitId>,
     pub content_pin: Option<ContentPin>,
-    /// Where the backend most recently found the pinned block. The frontend
-    /// renders at this line and performs no occurrence search of its own, so
+    /// The frontend renders at this line and performs no occurrence search of its own, so
     /// the two sides cannot disagree about what an occurrence is.
     pub resolved_start_line: Option<u32>,
     pub state: ThreadState,
@@ -39,15 +38,13 @@ pub struct RenderedThread {
     pub batch_held: bool,
     pub allowed_transitions: Vec<ThreadState>,
     pub text_html: Markup,
-    /// Syntax spans for each line of `cached_excerpt`, over the line's code
-    /// past the gutter a diff excerpt carries, in the UTF-16 offsets the card
-    /// slices by. Empty when there is no excerpt.
+    /// In the UTF-16 offsets the card slices by, over the line's code past the gutter a
+    /// diff excerpt carries. Empty when there is no excerpt.
     pub excerpt_spans: Vec<Vec<MergedSpan>>,
     pub replies: Vec<RenderedReply>,
     pub history: Vec<StateChange>,
     pub follows: Vec<Followed>,
-    /// Wall-clock seconds when the root comment was submitted, which the card
-    /// shows as an age beside the author, as each reply shows its own.
+    /// Wall-clock seconds.
     pub created_at: i64,
 }
 
@@ -100,11 +97,8 @@ impl RenderedThread {
     }
 }
 
-/// Highlights a thread's saved excerpt line by line with one highlighter, so a
-/// construct that spans lines keeps its colour. A diff excerpt's lines start
-/// with the gutter character the card strips, so the spans start past it; a
-/// current-file excerpt is the file's own lines. A language Trunk cannot
-/// highlight gets one uncoloured span per line.
+/// One highlighter reads every line, so a construct that spans lines keeps its colour.
+/// The card strips a diff excerpt's gutter character, so the spans start past it.
 fn excerpt_spans(t: &Thread) -> Vec<Vec<MergedSpan>> {
     let Some(excerpt) = t.cached_excerpt.as_deref() else {
         return Vec::new();

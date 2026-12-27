@@ -14,8 +14,7 @@ export interface FieldPath {
 	readonly filter: string;
 }
 
-/** What the folder field's `value` names, `null` where it starts from neither
- *  home nor the root. */
+/** `null` where `value` starts from neither home nor the root. */
 export function fieldPath(value: string): FieldPath | null {
 	if (value === "~") return { folder: "~", filter: "" };
 

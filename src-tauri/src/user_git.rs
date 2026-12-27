@@ -21,8 +21,8 @@ pub fn command(repo: &git2::Repository) -> Command {
 pub(crate) struct UserGit(Command);
 
 impl UserGit {
-    /// Git started in `dir`. The first one waits for the user's login shell to answer
-    /// with its PATH, so async code builds it off the runtime.
+    /// The first git waits for the user's login shell to answer with its PATH, so async
+    /// code builds it off the runtime.
     #[must_use]
     pub(crate) fn in_dir(dir: impl AsRef<Path>) -> Self {
         let mut git = Self::on_login_path();
@@ -69,11 +69,8 @@ impl UserGit {
         git_process::output(&mut self.0, Stdio::null())
     }
 
-    /// Starts git in a process group of its own, for a command the user can cancel
-    /// while it runs.
-    ///
-    /// Its stdout and stderr go to files, so waiting for it ends at git's exit and
-    /// a large diffstat cannot stall it.
+    /// Git's stdout and stderr go to files, so waiting for it ends at its exit and a
+    /// large diffstat cannot stall it.
     pub(crate) fn spawn(self) -> io::Result<RunningGit> {
         let stdout = tempfile::tempfile()?;
         let stderr = tempfile::tempfile()?;

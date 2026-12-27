@@ -3,9 +3,7 @@ use std::io::{self, Write};
 use std::path::Path;
 use trunk_git::error::{Code, TrunkError};
 
-/// Atomic write: tmp-in-same-dir + `sync_all` + `rename`.
-/// `rename` is only atomic within a filesystem, so the tmp file lives next to
-/// the target. `create_dir_all` covers the first-write case.
+/// `rename` is only atomic within a filesystem, so the tmp file lives next to the target.
 pub(crate) fn atomic_write_json(final_path: &Path, json: &str) -> Result<(), TrunkError> {
     let dir = final_path
         .parent()
@@ -22,9 +20,8 @@ pub(crate) fn atomic_write_json(final_path: &Path, json: &str) -> Result<(), Tru
     Ok(())
 }
 
-/// Rename a file we cannot read to a `.corrupt` sidecar. Neither it nor an earlier
-/// sidecar is ever deleted: an occupied name falls through to `.json.corrupt-2`,
-/// `-3`, … instead of overwriting.
+/// No sidecar is ever deleted: an occupied name falls through to `.json.corrupt-2`, `-3`,
+/// … instead of overwriting.
 pub(crate) fn quarantine_corrupt(final_path: &Path) -> Result<(), TrunkError> {
     let mut corrupt = final_path.with_extension("json.corrupt");
     let mut n = 2;

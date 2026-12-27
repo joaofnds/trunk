@@ -69,8 +69,8 @@ impl Gate {
         })
     }
 
-    /// Count a message the viewer is owed. The server does not end while the
-    /// returned token lives, unless what is owed was abandoned.
+    /// The server does not end while the returned token lives, unless what is owed was
+    /// abandoned.
     pub(crate) fn owe(self: &Arc<Self>) -> Owed {
         self.change(|counts| counts.owed += 1);
 
@@ -106,9 +106,8 @@ impl Gate {
     }
 }
 
-/// One admitted request's place among those the bound allows. It is given up when
-/// the request's reply comes to its turn to be written, so the bound counts replies
-/// that wait behind a slow one, and a viewer that reads a reply may send its next
+/// Given up when the request's reply comes to its turn to be written, so the bound counts
+/// replies that wait behind a slow one, and a viewer that reads a reply may send its next
 /// request at once.
 pub(crate) struct Place {
     gate: Arc<Gate>,

@@ -156,9 +156,8 @@ impl Repo {
         self.conflicted_paths()
     }
 
-    /// The distinct conflicted paths, as `git diff --name-only --diff-filter=U` lists them:
-    /// in git's index order, which is bytewise even where libgit2 sorts its index
-    /// case-insensitively.
+    /// In git's index order, as `git diff --name-only --diff-filter=U` lists them, which
+    /// is bytewise even where libgit2 sorts its index case-insensitively.
     #[must_use]
     pub fn conflicted_paths(&self) -> Vec<String> {
         let index = self.index();

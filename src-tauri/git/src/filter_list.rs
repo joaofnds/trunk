@@ -1,6 +1,3 @@
-//! libgit2's filter lists, which git2 does not offer, declared against the libgit2 it
-//! links.
-
 use std::ffi::{CString, c_char, c_int};
 use std::ptr;
 
@@ -14,7 +11,7 @@ struct RawFilterList {
     _private: [u8; 0],
 }
 
-/// `GIT_FILTER_TO_ODB` of `git_filter_mode_t`, the clean direction.
+/// `GIT_FILTER_TO_ODB` of `git_filter_mode_t`.
 pub(crate) const TO_ODB: c_int = 1;
 /// `GIT_FILTER_ALLOW_UNSAFE`. libgit2's diff passes it (`diff_file.c`), and without it
 /// `core.safecrlf` makes the clean of an irreversible file fail.
@@ -41,8 +38,7 @@ unsafe extern "C" {
     fn git_filter_list_free(filters: *mut RawFilterList);
 }
 
-/// A loaded filter list, freed when it drops. libgit2 loads none, a null list, for
-/// a path no filter applies to.
+/// libgit2 loads a null list for a path no filter applies to.
 pub(crate) struct FilterList(*mut RawFilterList);
 
 impl FilterList {

@@ -101,8 +101,8 @@ fn refuse_one_that_never_began(repo: &Repository) -> Result<(), TrunkError> {
     ))
 }
 
-/// Ends it as git does when a hook refuses a rebase, which is to put back the uncommitted
-/// changes it had set aside. HEAD has not moved.
+/// As git ends one a hook refuses: HEAD has not moved, so only the changes it had set
+/// aside go back.
 fn end_one_that_never_began(
     repo: &Repository,
     rebase: &RebaseFiles,
@@ -142,10 +142,8 @@ fn quit(repo: &Repository, users_git: UsersGit) -> Result<(), TrunkError> {
     )
 }
 
-/// Resumes the todo list with `git rebase <step>`.
-///
-/// It can open an editor for a reword or squash, and this subprocess has no TTY, so an
-/// inherited interactive editor would block it forever.
+/// `git rebase <step>` can open an editor for a reword or squash, and this subprocess has
+/// no TTY, so an inherited interactive editor would block it forever.
 fn resume_with(repo: &Repository, step: &str, users_git: UsersGit) -> Result<Outcome, TrunkError> {
     let editor = KeyedRebaseEditor::write()?;
 

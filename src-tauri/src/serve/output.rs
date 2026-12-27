@@ -1,5 +1,5 @@
-//! The server's output. One thread writes it, and every other thread hands that
-//! thread what to write, so none of them waits on a viewer that reads slowly.
+//! One thread writes the output, and every other thread hands that thread what to write,
+//! so none of them waits on a viewer that reads slowly.
 
 use std::collections::VecDeque;
 use std::io::Write;
@@ -96,9 +96,8 @@ impl Output {
         self.changed.notify_all();
     }
 
-    /// Hand over the reply to the request that holds `place`: `line`, then the raw
-    /// bytes it names. It never waits, since the bound on requests in flight is
-    /// also the bound on replies that wait here.
+    /// Never waits, since the bound on requests in flight is also the bound on replies
+    /// that wait here.
     pub(super) fn reply(&self, mut place: Place, line: String, bytes: Vec<u8>) {
         let owed = self.gate.owe();
         place.finished();
@@ -115,9 +114,9 @@ impl Output {
         self.changed.notify_all();
     }
 
-    /// Hand over a refusal without waiting, so the thread that reads the viewer
-    /// goes on reading. A viewer that has left as many refusals unread as the bound
-    /// allows is not reading, and one more closes the output.
+    /// Never waits, so the thread that reads the viewer goes on reading. A viewer that
+    /// has left as many refusals unread as the bound allows is not reading, and one more
+    /// closes the output.
     pub(super) fn refusal(&self, line: String) {
         let owed = self.gate.owe();
         let mut queue = self.queue();
@@ -173,10 +172,8 @@ impl Output {
         self.changed.notify_all();
     }
 
-    /// Drop what waits to be written and every later message, let go of each
-    /// thread waiting to hand one over, and end the server once no command is
-    /// running. It returns while the writer is stuck in a write, and the writer
-    /// lets go of the sink when that write returns.
+    /// Returns while the writer is stuck in a write, and the writer lets go of the sink
+    /// when that write returns.
     pub(super) fn close(&self) {
         let unwritten = {
             let mut queue = self.queue();

@@ -22,16 +22,15 @@ export function accountsEnvironment(
 	return { TRUNK_ACCOUNTS: path };
 }
 
-/**
- * Holds nothing of the developer's git. `HOME` is a fresh folder and `XDG_DATA_HOME` is
- * dropped, so `app_data_dir()` cannot reach the installed app's store. `TRUNK_DATA_DIR`
- * holds for the CLI too, whichever identifier `target/debug/trunk` was last built with.
+/** Holds nothing of the developer's git. `HOME` is a fresh folder and
+ *  `XDG_DATA_HOME` is dropped, so `app_data_dir()` cannot reach the installed
+ *  app's store. `TRUNK_DATA_DIR` holds for the CLI too, whichever identifier
+ *  `target/debug/trunk` was last built with.
  *
- * The editor variables are dropped, or the rebase editor-pin guards pass with the
- * production fix reverted. `SHELL` is emptied so no host spawns `$SHELL -l -i -c`.
- * `TRUNK_TAILSCALE` and `TRUNK_LAUNCHD` keep the host off this machine's Tailscale and
- * launchd.
- */
+ *  The editor variables are dropped, or the rebase editor-pin guards pass with
+ *  the production fix reverted. `SHELL` is emptied so no host spawns `$SHELL -l
+ *  -i -c`. `TRUNK_TAILSCALE` and `TRUNK_LAUNCHD` keep the host off this
+ *  machine's Tailscale and launchd. */
 export function hostEnvironment(home: string): NodeJS.ProcessEnv {
 	const env: NodeJS.ProcessEnv = {
 		...withoutDevelopersGit(),

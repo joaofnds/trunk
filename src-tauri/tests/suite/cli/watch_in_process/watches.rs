@@ -8,8 +8,8 @@ use trunk_review::reviewdb;
 
 use crate::cli::fixtures::reviewed::Reviewed;
 
-/// Watches on a thread that nothing ends but the test's process, since a watch waits
-/// for the next change for as long as it can be written to.
+/// A watch waits for the next change for as long as it can be written to, so nothing but
+/// the test's process ends it.
 pub(super) fn watch_into(mut writer: PipeWriter, repo: &Reviewed) -> Receiver<Result<(), Code>> {
     let store = reviewdb::open(repo.ctx.data_dir()).unwrap();
     let canonical = repo.canonical.clone();

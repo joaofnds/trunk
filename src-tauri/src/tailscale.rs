@@ -46,10 +46,9 @@ impl Tailscale {
         self.status_before(tokio::time::sleep(TIME_TO_ANSWER)).await
     }
 
-    /// A run of the client with `arguments`, its input closed. The client inside
-    /// Tailscale's app opens the app instead when nothing says it was started from a
-    /// shell, as for an app opened from the Finder or a job launchd starts, so it is
-    /// told to answer as its command line.
+    /// The client inside Tailscale's app opens the app instead when nothing says it was
+    /// started from a shell, as for an app opened from the Finder or a job launchd
+    /// starts, so it is told to answer as its command line.
     #[must_use]
     pub(crate) fn command(&self, arguments: &[&str]) -> tokio::process::Command {
         let mut command = tokio::process::Command::from(trunk_git::child::command(&self.program));

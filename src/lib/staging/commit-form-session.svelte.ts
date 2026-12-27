@@ -3,9 +3,9 @@ import { type CommitDraft, NOTHING_WRITTEN } from "./commit-drafts.js";
 
 export type CommitFormMode = "commit" | "amend" | "stash";
 
-/** What the commit form holds. The repository's view keeps it, so looking at a
- *  commit, which closes the form, loses none of it, and a commit that lands
- *  meanwhile clears the draft the reopened form shows. */
+/** The repository's view keeps this, so looking at a commit, which closes the
+ *  form, loses none of it, and a commit that lands meanwhile clears the draft
+ *  the reopened form shows. */
 export class CommitFormSession {
 	draft = $state.raw(NOTHING_WRITTEN);
 	mode = $state<CommitFormMode>("commit");

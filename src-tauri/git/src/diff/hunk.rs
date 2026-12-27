@@ -42,27 +42,24 @@ pub enum Origin {
     Context,
     Add,
     Delete,
-    /// git's "\ No newline at end of file" marker annotates the line above it rather
-    /// than being a line of either side, so it carries no line numbers.
+    /// Git's "\ No newline at end of file" marker annotates the line above it, so it
+    /// carries no line numbers.
     NoNewline,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Line {
     pub origin: Origin,
-    /// The bytes git holds for the line, its newline included, which need not be UTF-8.
     pub content: Vec<u8>,
     pub old_lineno: Option<u32>,
     pub new_lineno: Option<u32>,
 }
 
 impl Line {
-    /// The line libgit2 reports.
-    ///
-    /// EOFNL markers ('<', '>', '=') carry line numbers too (probed, git2 0.21),
-    /// which name no line of either file, so they carry none here. They keep their
-    /// seat in the hunk because staging addresses lines by their index in it, which
-    /// is libgit2's own patch line index.
+    /// EOFNL markers ('<', '>', '=') carry line numbers too (probed, git2 0.21), which
+    /// name no line of either file, so they carry none here. They keep their seat in the
+    /// hunk because staging addresses lines by their index in it, which is libgit2's own
+    /// patch line index.
     #[must_use]
     pub(crate) fn of(line: &git2::DiffLine<'_>) -> Self {
         let raw_origin = line.origin();

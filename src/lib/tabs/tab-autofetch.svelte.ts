@@ -15,8 +15,7 @@ interface TabAutofetchView {
 	restarting(): boolean;
 }
 
-/** Fetches the repositories of the open tabs from time to time. Construct
- *  during component initialisation. */
+/** Construct during component initialisation. */
 export class TabAutofetch {
 	readonly #schedule: AutofetchScheduler;
 

@@ -30,8 +30,6 @@ impl IndexedDiff {
             .map(|at| from + at)
     }
 
-    /// The run at new position `position`: inside or at either edge of its added
-    /// lines, or where it removed lines and added none.
     pub(super) fn touching(&self, position: u32) -> Option<usize> {
         let from = self
             .runs

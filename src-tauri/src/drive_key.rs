@@ -1,6 +1,4 @@
-//! The key presses an agent names to a drive instance, such as `Meta+Shift+z`,
-//! read into what an ANSI keyboard sends for them. It holds no `AppKit`, so the
-//! suite runs its tests without the drive build.
+//! Holds no `AppKit`, so the suite runs its tests without the drive build.
 
 use std::str::FromStr;
 
@@ -67,7 +65,7 @@ impl FromStr for Key {
     }
 }
 
-/// The modifiers and the key they are held for. The key may be `+` itself.
+/// The key may be `+` itself.
 fn split(combo: &str) -> Result<(&str, &str), KeyError> {
     let last = combo.char_indices().next_back().ok_or(KeyError::Missing)?.0;
 
@@ -124,8 +122,7 @@ const CONTROL: u8 = 0x1f;
 
 const BACK_TAB: char = '\u{19}';
 
-/// The keys named by what they do, with the character `AppKit` gives each
-/// (`NSEvent.h`'s function-key constants).
+/// The characters are `NSEvent.h`'s function-key constants.
 const NAMED: [(&str, u16, char); 27] = [
     ("Enter", 36, '\r'),
     ("Tab", 48, '\t'),
@@ -156,7 +153,7 @@ const NAMED: [(&str, u16, char); 27] = [
     ("F12", 111, '\u{f70f}'),
 ];
 
-/// The keys named by what they print on an ANSI keyboard, plain and with Shift.
+/// As an ANSI keyboard prints them, plain and with Shift.
 const PRINTED: [(u16, char, char); 47] = [
     (0, 'a', 'A'),
     (11, 'b', 'B'),

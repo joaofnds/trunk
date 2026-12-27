@@ -24,12 +24,10 @@ enum Message {
     Stop,
 }
 
-/// A registered watch of a repository, whose changes wait until [`Watch::follow`] reads
-/// them.
+/// Registering a watch and dropping one both wait on the file system's notifier, which on
+/// macOS has taken tens of seconds while it was busy.
 ///
-/// Registering one and dropping one both wait on the file system's notifier, which on
-/// macOS has taken tens of seconds while it was busy. A watch therefore stays on the
-/// thread that made it, which nothing should wait for.
+/// A watch therefore stays on the thread that made it, which nothing should wait for.
 pub struct Watch {
     git: GitDirs,
     follower: Follower,
@@ -82,8 +80,7 @@ impl Watch {
         self.requests.clone()
     }
 
-    /// The batch the watch would hand on for a report of `changed`, without the wait for
-    /// one or for a writer to end.
+    /// Does not wait for a report or for a writer to end.
     #[cfg(feature = "test-util")]
     pub fn batch_of(&mut self, changed: impl IntoIterator<Item = PathBuf>) -> Option<Batch> {
         self.follower.batch_of(Changes::Paths(Paths::of(changed)?))
@@ -131,10 +128,9 @@ impl Requests {
         drop(self.0.send(Message::CatchUp));
     }
 
-    /// Has the watch drop the changes it holds, for a refresh that is about to read them.
-    /// `receipt` runs on the watch's thread with whether it held any, and answers whether
-    /// the refresh still waited to hear. The changes stay when it did not. A watch that
-    /// ended drops `receipt` unrun.
+    /// `receipt` runs on the watch's thread with whether it held any changes, and answers
+    /// whether the refresh still waited to hear. The changes stay when it did not. A
+    /// watch that ended drops `receipt` unrun.
     pub fn cover_pending(&self, receipt: impl FnOnce(bool) -> bool + Send + 'static) {
         drop(self.0.send(Message::CoverPending(Box::new(receipt))));
     }

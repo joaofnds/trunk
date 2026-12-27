@@ -2,8 +2,6 @@ import { dirname } from "node:path/posix";
 import type { FileImport } from "./folder-rings.js";
 import { featureOf, NO_FEATURE } from "./frontend-sources.js";
 
-/** Each file at the root of `lib` or `components` that one feature alone reads, with
- *  that feature. */
 export function filesOfOneFeature(imports: readonly FileImport[]): string[] {
 	const atARoot = imports.filter(({ imported }) =>
 		["lib", "components"].includes(dirname(imported)),

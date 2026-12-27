@@ -6,8 +6,6 @@ import { onTestFinished } from "vitest";
 
 const LIBRARY = join(import.meta.dirname, "record-accepted.sh");
 
-/** A folder of committed captures beside an empty changelog, for what
- *  `record-accepted.sh` does to both. */
 export class CaptureFolder {
 	private constructor(private readonly root: string) {}
 
@@ -25,7 +23,6 @@ export class CaptureFolder {
 		return new CaptureFolder(root);
 	}
 
-	/** Accepts what the shell line `rewrites` does inside the folder of captures. */
 	accept({
 		reason,
 		rewrites,
@@ -45,7 +42,6 @@ record_accepted goldens changelog.md "$2" rewrite captures not-made-yet
 		});
 	}
 
-	/** The changelog with each entry's date left out. */
 	async recorded(): Promise<string> {
 		const text = await readFile(join(this.root, "changelog.md"), "utf8");
 

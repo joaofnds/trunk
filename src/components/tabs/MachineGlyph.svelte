@@ -3,7 +3,7 @@ import Monitor from "@lucide/svelte/icons/monitor";
 import type { ConnectionStanding } from "../../lib/machines/machine-connections.svelte.js";
 import StatusDot from "../../lib/ui/StatusDot.svelte";
 
-/** How the machine stands, null while it is connected. */
+/** Null while the machine is connected. */
 const { standing }: { standing: ConnectionStanding | null } = $props();
 
 const TONES: Record<Exclude<ConnectionStanding["tone"], "busy">, string> = {

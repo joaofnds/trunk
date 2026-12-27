@@ -14,16 +14,15 @@ export interface PlannedMessage {
 	readonly written: boolean;
 }
 
-/** Whether git needs to be handed a message to end up with it. One it prepares
- *  itself loses the lines that look like its own comments. */
+/** A message git prepares itself loses the lines that look like its own
+ *  comments. */
 export function gitNeeds({ text, written }: PlannedMessage): boolean {
 	return written || /^#/m.test(text);
 }
 
 export type WrittenMessages = ReadonlyMap<string, string>;
 
-/** The message each commit ends up with, the oldest first, as git replays
- *  them. */
+/** The oldest first, as git replays them. */
 export function plannedMessages(
 	commits: readonly ReplayedCommit[],
 	written: WrittenMessages,

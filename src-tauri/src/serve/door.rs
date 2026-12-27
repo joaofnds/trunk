@@ -87,10 +87,9 @@ pub(super) struct Upgrade {
 }
 
 impl Upgrade {
-    /// The upgrade the head `head` asks for, through a path that starts with
-    /// `secret`. What can be refused without knowing how this machine stands is
-    /// refused here, so that nothing else is asked, and a request without the
-    /// secret is refused before anything else of it is read.
+    /// What can be refused without knowing how this machine stands is refused here, so
+    /// that nothing else is asked, and a request without the secret is refused before
+    /// anything else of it is read.
     pub(super) fn read(head: &[u8], secret: Option<&Secret>) -> Result<Self, ConnectionRefusal> {
         let mut headers = [httparse::EMPTY_HEADER; 64];
         let mut request = httparse::Request::new(&mut headers);
@@ -127,10 +126,8 @@ impl Upgrade {
         })
     }
 
-    /// The response that lets the upgrade in when it names this machine, which stands
-    /// as `own` says, and comes from its owner on another machine. A machine with no
-    /// login, a tagged one, has no owner to let in, and one whose own addresses are
-    /// unknown cannot tell another machine from itself.
+    /// A machine with no login, a tagged one, has no owner to let in, and one whose own
+    /// addresses are unknown cannot tell another machine from itself.
     pub(super) fn answer(&self, own: &Status) -> Result<String, ConnectionRefusal> {
         if own.addresses.is_empty() {
             return Err(ConnectionRefusal::NoStatus);
@@ -174,8 +171,8 @@ fn has(request: &httparse::Request<'_, '_>, name: &str) -> bool {
         .any(|header| header.name.eq_ignore_ascii_case(name))
 }
 
-/// The value of the one header `name` names, or `None` when there is none or more
-/// than one, since two copies of a header that decides admission say nothing.
+/// `None` when there is more than one too, since two copies of a header that decides
+/// admission say nothing.
 fn header<'head>(request: &httparse::Request<'_, 'head>, name: &str) -> Option<&'head str> {
     let mut named = request
         .headers
@@ -189,9 +186,8 @@ fn header<'head>(request: &httparse::Request<'_, 'head>, name: &str) -> Option<&
     std::str::from_utf8(first.value).ok().map(str::trim)
 }
 
-/// `value` as Tailscale meant it. Tailscale writes a value that is not plain ASCII as
-/// an RFC 2047 encoded word in UTF-8 with the Q encoding, and every other value as it
-/// is.
+/// Tailscale writes a value that is not plain ASCII as an RFC 2047 encoded word in UTF-8
+/// with the Q encoding, and every other value as it is.
 fn decoded(value: &str) -> String {
     let encoded = value
         .strip_prefix("=?")

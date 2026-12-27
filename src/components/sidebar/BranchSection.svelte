@@ -17,7 +17,6 @@ interface Props {
 	filterQuery: string;
 	expanded: boolean;
 	ontoggle: () => void;
-	/** The button in its header that starts a new one of what it lists. */
 	create?: { readonly label: string; readonly start: () => void };
 	groupState: GroupState;
 	ontogglevisibility: (() => void) | undefined;

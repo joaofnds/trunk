@@ -35,8 +35,7 @@ pub enum Version {
 }
 
 impl Version {
-    /// The version's id, the blob id of its text. For the working tree it equals the
-    /// id libgit2's diff reports, and writes nothing.
+    /// For the working tree it equals the id libgit2's diff reports, and writes nothing.
     ///
     /// # Errors
     ///
@@ -67,7 +66,7 @@ impl Version {
     }
 }
 
-/// Lines as libgit2 counts them: a last line without a newline still counts.
+/// A last line without a newline still counts, as libgit2 counts it.
 pub(crate) fn line_count(text: &[u8]) -> u32 {
     let terminated = text.strip_suffix(b"\n").unwrap_or(text);
     let lines = if text.is_empty() {

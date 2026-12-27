@@ -157,7 +157,7 @@ fn a_lane_ref_carries_the_lanes_own_colour() {
     assert_ne!(row.color_index, CAPTURED_COLOR);
 }
 
-/// João ruled out falling back to a branch that contains the commit, so the lane goes unnamed.
+/// The lane goes unnamed rather than falling back to a branch that contains the commit.
 #[test]
 fn a_merged_branch_with_no_ref_left_on_its_tip_draws_no_pill() {
     let [merge, side, base, root] = commit_ids();

@@ -21,7 +21,7 @@ pub(super) struct Widths {
     pub(super) rails: usize,
 }
 
-/// The graph pane's column widths. A `None` date or SHA is a hidden column.
+/// A `None` date or SHA is a hidden column.
 #[derive(Clone, Copy)]
 pub(super) struct Columns {
     pub(super) rails: usize,
@@ -32,11 +32,10 @@ pub(super) struct Columns {
 }
 
 impl Columns {
-    /// The columns that fit in the pane beside its rails. The message keeps
-    /// `MESSAGE_FLOOR` while the author narrows toward its initials, as the GUI's
-    /// `shareBudget` narrows Author to leave Message its fit, and shows no name when only
-    /// a sliver of one would fit. When even the initials leave the message too little,
-    /// the SHA and then the date are dropped, before the message shrinks.
+    /// The message keeps `MESSAGE_FLOOR` while the author narrows toward its initials, as
+    /// the GUI's `shareBudget` narrows Author to leave Message its fit, and shows no name
+    /// when only a sliver of one would fit. When even the initials leave the message too
+    /// little, the SHA and then the date are dropped, before the message shrinks.
     pub(super) fn sized(Widths { pane, rails }: Widths) -> Self {
         let candidates = [
             (Some(DATE_WIDTH), Some(SHA_WIDTH)),

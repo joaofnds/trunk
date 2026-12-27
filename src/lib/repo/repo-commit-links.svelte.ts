@@ -9,8 +9,7 @@ interface RepoCommitLinksView {
 	readonly navigate: (oid: string) => void;
 }
 
-/** Makes the hashes in a repository's comments links to its commits. Call during
- *  component initialisation. */
+/** Call during component initialisation. */
 export function linkRepoCommits({
 	repoPath: path,
 	changes,

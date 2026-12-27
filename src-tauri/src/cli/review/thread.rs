@@ -53,10 +53,9 @@ fn with_trailer(section: &str, review: &ReviewId, state: ThreadState) -> String 
     )
 }
 
-/// The text of the line dividing a thread's document section from the CLI's
-/// own trailer, without its leading `#` run. Comment and reply text is
-/// reproduced above it and may say anything, including "Review:", so a reader
-/// that splits on the trailer's prose splits wherever a replier chose.
+/// Comment and reply text is reproduced above it and may say anything, including
+/// "Review:", so a reader that splits on the trailer's prose splits wherever a replier
+/// chose.
 const TRAILER_RULE_TEXT: &str = " --- end of comment ---";
 
 /// The stored excerpt reproduces the reviewed code verbatim, so a source file could forge

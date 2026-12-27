@@ -6,8 +6,7 @@ use std::thread::{self, JoinHandle};
 use crate::batch::Batch;
 use crate::watch::{Requests, Watch};
 
-/// Follows `root` on a thread of its own, with a watch that registers with no file
-/// system, and answers what it is asked through, what it delivers, and the thread.
+/// With a watch that registers with no file system.
 ///
 /// # Panics
 ///

@@ -37,9 +37,8 @@ impl Default for DiffRequestOptions {
     }
 }
 
-/// Every diff Trunk computes starts here, since staging finds the hunk the view showed
-/// only in a diff built from the same options. The indent heuristic matches git's own
-/// hunk boundaries.
+/// Staging finds the hunk the view showed only in a diff built from the same options. The
+/// indent heuristic matches git's own hunk boundaries.
 #[must_use]
 pub fn new_diff_options() -> git2::DiffOptions {
     let mut opts = git2::DiffOptions::new();
@@ -121,10 +120,8 @@ pub(crate) fn view_options(view: &DiffRequestOptions) -> git2::DiffOptions {
 /// overflows there.
 const WHOLE_FILE: u32 = i32::MAX.unsigned_abs() / 2;
 
-/// Both `context_lines` and `ignore_whitespace` move hunk boundaries: ignoring
-/// whitespace drops whitespace-only hunks, and a wide context merges neighbouring ones.
-/// A staging gesture finds the hunk the user saw by its lines, so every staging path
-/// takes the view's options and comes through here.
+/// These options move hunk boundaries, and a staging gesture finds the hunk the user saw
+/// by its lines, so every staging path takes the view's options and comes through here.
 fn apply_request_options(opts: &mut git2::DiffOptions, req: &DiffRequestOptions) {
     let context = if req.show_full_file {
         WHOLE_FILE
@@ -155,9 +152,6 @@ pub fn unstaged_view_diff<'r>(
     index_to_working_tree(repo, &mut opts)
 }
 
-/// Where `diff` holds the file at `file_path`, looked up by the path it has now, then by
-/// the one it had.
-///
 /// libgit2 holds a file that became a link as two, one removed and one added, and sorts
 /// them either way. The removed one comes first here, as git shows it.
 #[must_use]

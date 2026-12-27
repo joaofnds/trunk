@@ -28,9 +28,6 @@ enum Command {
     },
 }
 
-/// Run the CLI and return the process exit code.
-///
-/// Output goes to stdout, errors to stderr with a nonzero exit and no partial write.
 /// Usage mistakes exit 2, store and repo failures exit 1, help and version exit 0.
 #[must_use]
 pub(crate) fn run(args: &[String], environment: &Environment) -> i32 {

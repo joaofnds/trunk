@@ -19,8 +19,7 @@ export function toneOf(pill: HTMLElement): string | null {
 	return TONE.exec(pill.style.getPropertyValue("--thread-tone"))?.[1] ?? null;
 }
 
-/** The count and semantic tone of a review badge inside one rendered owner. A
- *  badge split by state reads as its total in its most urgent tone, the first
+/** A badge split by state reads as its total in its most urgent tone, the first
  *  pill. */
 export function commentBadgeIn(owner: HTMLElement | null): CommentBadge | null {
 	const pills = Array.from(
@@ -59,8 +58,7 @@ export function firstMatching(
 	return null;
 }
 
-/** The button reading exactly `label`, or null while it is absent or
- *  disabled, when it takes no click. */
+/** Null while the button is absent or disabled, when it takes no click. */
 export function enabledButton(label: string): HTMLButtonElement | null {
 	const button = firstMatching("button", (text) => text === label);
 	if (!(button instanceof HTMLButtonElement)) return null;
@@ -97,12 +95,9 @@ export async function pressIconButton(
 	button.click();
 }
 
-/**
- * Right-clicks `target` and returns once the menu it opens is showing. The
- * native menu never enters the DOM, so the Fake is the only thing that can say
- * the menu arrived; a gesture that dispatched and returned would race the
- * component's async menu build.
- */
+/** The native menu never enters the DOM, so the Fake is the only thing that can
+ *  say the menu arrived; a gesture that dispatched and returned would race the
+ *  component's async menu build. */
 export async function openContextMenu(
 	target: Element,
 	menu: FakeMenu,
@@ -115,7 +110,7 @@ export async function openContextMenu(
 
 export type MenuKey = "Shift+F10" | "ContextMenu";
 
-/** Presses a menu key on `target` and answers whether the app took it. */
+/** Answers whether the app took the key. */
 export function pressMenuKey(target: HTMLElement, key: MenuKey): boolean {
 	target.focus();
 	const press = new KeyboardEvent("keydown", {

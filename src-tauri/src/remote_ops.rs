@@ -31,8 +31,8 @@ enum OperationKind {
 #[derive(Clone, Copy)]
 pub struct RemoteTarget<'a> {
     pub path: &'a RepoPath,
-    /// The Git directory the repository's worktrees share. Operations exclude one another
-    /// by it, since they write the same refs whichever worktree they run in.
+    /// A repository's worktrees share this directory. Operations exclude one another by
+    /// it, since they write the same refs whichever worktree they run in.
     pub common: &'a Path,
 }
 

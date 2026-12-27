@@ -11,12 +11,10 @@ use crate::error::{Code, TrunkError};
 use crate::staging::restore_staged_paths;
 use crate::status::changed_files;
 
-/// Apply a stash over whatever is staged and leave it staged, as `git stash apply` does.
-///
 /// The stash is merged with HEAD, not with what is staged, so HEAD's entries stand in for
-/// the staged ones in memory, and the staged ones go back once the files are written.
-/// The index on disk keeps the staged set until that write. The caller holds the
-/// repository's write gate.
+/// the staged ones in memory, and the staged ones go back once the files are written. The
+/// index on disk keeps the staged set until that write. The caller holds the repository's
+/// write gate.
 pub(super) fn apply_keeping_staged(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
     if !is_listed(repo, oid)? {
         return Err(no_longer_listed());
@@ -38,8 +36,8 @@ pub(super) fn apply_keeping_staged(repo: &mut Repository, oid: CommitId) -> Resu
     Ok(index.write()?)
 }
 
-/// Writes every file in one checkout, so a file in the way of any of them leaves all of them
-/// as they were. A file the stash changed is left unstaged, and one it added is staged.
+/// Writes every file in one checkout, so a file in the way of any of them leaves all of
+/// them as they were.
 fn restore(repo: &Repository, index: &mut Index, mut work: Restored) -> Result<(), TrunkError> {
     let conflicted = work.files.has_conflicts();
     let mut blocked = Vec::new();
@@ -84,8 +82,7 @@ fn restore(repo: &Repository, index: &mut Index, mut work: Restored) -> Result<(
     Ok(())
 }
 
-/// One path the index stages over HEAD, with the entry to stage it again. `None` stages
-/// a deletion.
+/// `None` stages a deletion.
 struct StagedChange {
     path: PathBuf,
     entry: Option<IndexEntry>,

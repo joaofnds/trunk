@@ -77,8 +77,7 @@ function tellOfALandedRebase(outcome: Outcome): void {
 }
 
 interface StoppedOperationView {
-	/** Asks for the message of the commit that ends the operation, or answers
-	 *  null when the user cancels, which commits nothing and leaves the
+	/** Answers null when the user cancels, which commits nothing and leaves the
 	 *  operation to go back to. */
 	readonly openMessageEditor: OpenMessageEditor;
 	onsettled(): unknown;

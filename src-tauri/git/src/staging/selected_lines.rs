@@ -13,18 +13,15 @@ pub enum LineSelection<'a> {
     Lines(&'a [u32]),
 }
 
-/// The changed lines the user chose from one hunk.
-///
-/// They are laid over the text of a side of the file, and the lines left alone come from
-/// that text. The hunk cannot supply them, since with whitespace ignored it spells a
-/// line both sides hold the way the new side does.
+/// The chosen lines are laid over the text of a side of the file, which also gives the
+/// lines left alone. The hunk cannot supply those, since with whitespace ignored it
+/// spells a line both sides hold the way the new side does.
 pub(super) struct SelectedLines {
     hunk: Hunk,
     chosen: HashSet<u32>,
 }
 
 impl SelectedLines {
-    /// `None` when the selection holds no changed line.
     pub(super) fn of(hunk: Hunk, selection: LineSelection<'_>) -> Option<Self> {
         let changed: HashSet<_> = hunk.changed_lines().into_iter().collect();
         let chosen = match selection {
@@ -44,7 +41,6 @@ impl SelectedLines {
         self.chosen.len() == self.hunk.changed_lines().len()
     }
 
-    /// The old side's text with the chosen lines changed.
     #[must_use]
     pub(super) fn applied_to(&self, old: &[u8]) -> Vec<u8> {
         let held = ReportedLines {
@@ -59,7 +55,6 @@ impl SelectedLines {
         self.laid_over(old, &side)
     }
 
-    /// The new side's text with the chosen lines back as the old side has them.
     #[must_use]
     pub(super) fn reverted_in(&self, new: &[u8]) -> Vec<u8> {
         let held = ReportedLines {
@@ -109,8 +104,6 @@ impl SelectedLines {
     }
 }
 
-/// Where the hunk sits in one side's text, and how it marks the changed lines that text
-/// holds.
 struct HunkSide {
     held: Range<u32>,
     own: Origin,

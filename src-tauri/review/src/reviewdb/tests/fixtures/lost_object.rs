@@ -6,7 +6,6 @@ use trunk_git::commit_id::CommitId;
 use super::objects::loose_object;
 use crate::test_context::TestContext;
 
-/// An object a repository lost and can be given back, as a fetch gives one back.
 pub(crate) struct LostObject {
     path: PathBuf,
     content: Vec<u8>,

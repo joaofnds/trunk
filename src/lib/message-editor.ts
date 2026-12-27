@@ -3,7 +3,7 @@ export interface MessageToEdit {
 	readonly message: string;
 }
 
-/** Answers the message the user saved, or null when they gave up on it. */
+/** Null when the user gave up on the message. */
 export type OpenMessageEditor = (
 	toEdit: MessageToEdit,
 ) => Promise<string | null>;

@@ -87,8 +87,7 @@ fn open_in(data_dir: &Path) -> Result<Store, TrunkError> {
     })
 }
 
-/// Rename an unreadable database and both WAL sidecars out of the way. The three
-/// files move together, since a stale `-wal` beside a fresh empty database is a
+/// The three files move together, since a stale `-wal` beside a fresh empty database is a
 /// corrupt store again.
 fn quarantine_db(path: &Path) -> Result<(), TrunkError> {
     let mut suffix = String::from("corrupt");

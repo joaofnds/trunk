@@ -40,8 +40,7 @@ interface RecentPickerView {
 	close(): void;
 }
 
-/** The recent repositories to open one of, here and on the user's other Macs,
- *  whose folders it browses too. Construct during component initialisation. */
+/** Construct during component initialisation. */
 export class RecentPicker {
 	query = $state("");
 	highlighted = $state(0);

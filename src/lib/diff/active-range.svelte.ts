@@ -1,5 +1,5 @@
-/** Which conversation's lines a diff marks: the one the pointer or the focus is
- *  on, whichever moved last. Construct during component initialisation. */
+/** The one the pointer or the focus is on, whichever moved last. Construct
+ *  during component initialisation. */
 export class ActiveRange {
 	#hovered = $state<string | null>(null);
 	#focused = $state<string | null>(null);

@@ -32,9 +32,9 @@ export type BlameControls = Pick<
 	"blame" | "changeDetection" | "detection" | "retryBlame"
 >;
 
-/** What it reads of the view goes through deriveds, since a host that hands
- *  its props through one object signals all of them when any moves, and a
- *  derived passes a change on only when its value changed. */
+/** The view is read through deriveds, since a host that hands its props through
+ *  one object signals all of them when any moves, and a derived passes a change
+ *  on only when its value changed. */
 export class DiffAuthors implements ShownAuthors {
 	readonly #repo = $derived.by(() => this.view.repoPath());
 	readonly #showsChanges = $derived.by(() => this.view.showsChanges());
@@ -200,8 +200,8 @@ export class DiffAuthors implements ShownAuthors {
 		});
 	}
 
-	/** Reads everything that decides who a line is credited to, so an effect
-	 *  runs again when any of it changes. */
+	/** An effect that calls this runs again when anything that decides a line's
+	 *  credit changes. */
 	#readWhatDecides(): void {
 		void this.#detection;
 		void this.#ignoreLists;

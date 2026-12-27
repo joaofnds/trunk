@@ -4,10 +4,8 @@ use std::thread::ThreadId;
 
 use super::Ticker;
 
-/// A ticker a test drives by hand through its [`PollDriver`].
-///
-/// The loop waits here between cycles, where dropping its handle cannot reach it. Dropping
-/// the driver ends it instead.
+/// The loop waits here between cycles, where dropping its handle cannot reach it.
+/// Dropping the driver ends it instead.
 pub struct ManualTicker {
     ticks: Receiver<()>,
     done: SyncSender<()>,
@@ -57,8 +55,7 @@ impl Ticker for ManualTicker {
 }
 
 impl PollDriver {
-    /// Runs one poll cycle and returns once it has finished, so what the cycle was going to
-    /// do has already happened. `false` means the loop ended instead of finishing it.
+    /// `false` means the loop ended instead of finishing the cycle.
     #[must_use]
     pub fn run_cycle(&self) -> bool {
         self.ticks.send(()).is_ok() && self.done.recv().is_ok()

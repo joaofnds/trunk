@@ -83,8 +83,7 @@ pub(crate) fn set_active(webview: WebViewAddress, active: bool) -> Result<Value>
     })?
 }
 
-/// Gives the page `width` by `height` points, and refuses less than a user can
-/// drag the window to.
+/// Refuses less than a user can drag the window to.
 pub(crate) fn resize(webview: WebViewAddress, width: f64, height: f64) -> Result<Value> {
     on_main(move |main| {
         let window = webview

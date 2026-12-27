@@ -49,8 +49,7 @@ const COLUMNS: readonly { readonly column: Column; readonly label: string }[] =
 const WIDEST: Widths = { sha: 120, author: 400, date: 400 };
 const HEADER_FONT: TextFont = { family: "sans", weight: 400, sizePx: 11 };
 
-/** The rebase plan's columns, as the user left them. Construct during
- *  component initialisation. */
+/** Construct during component initialisation. */
 export class RebaseColumns {
 	readonly #widths = new LoadedPreference(widthsPreference, SETTING);
 	readonly #visibility = new LoadedPreference(visibilityPreference, SETTING);

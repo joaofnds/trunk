@@ -31,8 +31,7 @@ interface StagingSelectionView {
 	readonly mergePicks: MergePicksStore;
 	readonly repository: () => string | null;
 	readonly treeView: () => boolean;
-	/** The files the user's filter leaves in `section`, or null while no panel
-	 *  lists any. */
+	/** Null while no panel lists any. */
 	readonly filtered: (section: StagingSection) => readonly FileStatus[] | null;
 	readonly onopen: () => void;
 	readonly onaction: () => void;

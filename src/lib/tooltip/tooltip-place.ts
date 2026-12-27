@@ -9,8 +9,7 @@ interface Size {
 interface TooltipPlace {
 	readonly left: number;
 	readonly top: number;
-	/** The room a tooltip too tall for the window scrolls in, or null for one
-	 *  that fits. */
+	/** Null for a tooltip that fits the window. */
 	readonly maxHeight: number | null;
 }
 

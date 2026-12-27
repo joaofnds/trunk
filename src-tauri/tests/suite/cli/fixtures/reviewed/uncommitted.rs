@@ -18,7 +18,6 @@ impl Reviewed {
         )
     }
 
-    /// Edits the file and lets the window find which threads went stale.
     pub(crate) fn edit_and_recheck(&self, content: &str) {
         self.snapshot(content);
 

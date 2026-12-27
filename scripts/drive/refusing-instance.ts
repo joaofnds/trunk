@@ -3,7 +3,6 @@ import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-/** Listens where a drive instance does and refuses every request. */
 export class RefusingInstance {
 	readonly dir = mkdtempSync(join(tmpdir(), "trunk-drive-test-"));
 	private readonly server: Server;

@@ -1,7 +1,6 @@
 import type { Finder } from "./finder.js";
 import type { FoundMatches } from "./literal-pattern.js";
 
-/** A find through what the window already holds, so its answer never waits. */
 export class FoundPlace<Match> implements Finder {
 	#text = $state("");
 	#asked = $state.raw<{ readonly index: number }>({ index: 0 });

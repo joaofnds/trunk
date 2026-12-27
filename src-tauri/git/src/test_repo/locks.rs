@@ -3,7 +3,6 @@ use std::path::PathBuf;
 
 use super::TestRepository;
 
-/// A file of the repository's own that another git is writing, until this drops.
 #[must_use]
 pub(crate) struct HeldLock(PathBuf);
 

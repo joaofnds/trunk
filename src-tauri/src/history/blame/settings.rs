@@ -9,8 +9,6 @@ use trunk_git::user_config::UserConfig;
 use super::ROOT_LIST;
 use crate::user_git::{self, UserGit, refusal};
 
-/// Everything outside the commits themselves that decides whom git credits: the
-/// configuration, the ignore lists, the mailmaps and where the history is cut short.
 /// Two equal values of one repository blame a file at a commit alike.
 #[derive(PartialEq, Eq)]
 pub(super) struct BlameSettings {
@@ -21,7 +19,6 @@ pub(super) struct BlameSettings {
 
 type Content = Result<Oid, ErrorKind>;
 
-/// The configuration a blame of committed text reads.
 const READ_BY_BLAME: &str = r"^(blame|core|diff|mailmap)\.";
 
 const NAMING_FILES: [&str; 2] = ["blame.ignorerevsfile", "mailmap.file"];
@@ -77,8 +74,7 @@ fn paths(repo: &Repository, name: &str) -> Result<Vec<String>, TrunkError> {
         .collect())
 }
 
-/// The mailmap git reads from the repository's objects, which is HEAD's in a bare
-/// repository that names none.
+/// In a bare repository that names none, git reads HEAD's.
 fn mailmap_blob(repo: &Repository, config: &UserConfig) -> Option<Oid> {
     let named = config.get("mailmap.blob");
     let revision = named.or_else(|| repo.is_bare().then_some("HEAD:.mailmap"))?;

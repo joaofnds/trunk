@@ -5,7 +5,6 @@ export const GROUP = "--color-surface-group";
 export const CARD = "--color-comment-card-bg";
 export const CARD_HEADER = "--color-comment-card-header-bg";
 
-/** What a source line paints over the pane, by the kind of line. */
 export const LINE_TINTS = {
 	context: [],
 	add: ["--color-diff-add-bg"],

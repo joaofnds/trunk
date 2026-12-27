@@ -1,6 +1,5 @@
 import { onTestFinished } from "vitest";
 
-/** Puts `value` where `target` holds `name`, until the running test ends. */
 export function replaceUntilTestEnds<
 	Target extends object,
 	Name extends keyof Target & string,
@@ -8,7 +7,6 @@ export function replaceUntilTestEnds<
 	redefineUntilTestEnds(target, name, { value, writable: true });
 }
 
-/** As `replaceUntilTestEnds`, for a property that is read through a getter. */
 export function redefineUntilTestEnds(
 	target: object,
 	name: string,

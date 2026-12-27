@@ -1,9 +1,8 @@
 import type { Attachment } from "svelte/attachments";
 
-/** Places a fixed surface under the control it opens from, inside the window,
- *  and keeps it there as the window resizes or the control scrolls. It takes no
- *  more than the height left under the control, so a surface that can be taller
- *  scrolls. `control` is asked at each move, since what draws it may redraw it. */
+/** The surface takes no more than the height left under the control, so one
+ *  that can be taller scrolls. `control` is asked at each move, since what
+ *  draws it may redraw it. */
 export function hangsFrom(
 	control: () => HTMLElement | null,
 ): Attachment<HTMLElement> {

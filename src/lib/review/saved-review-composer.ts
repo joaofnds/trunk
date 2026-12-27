@@ -20,8 +20,7 @@ const INVALID =
 const NO_TARGET =
 	"The saved comment target cannot be restored; it has been retained for recovery.";
 
-/** Reads the comment that was being written when an update restarted the app.
- *  Throws for one this version cannot reopen, which stays saved. */
+/** Throws for a comment this version cannot reopen, which stays saved. */
 export function readReviewUpdateSnapshot(
 	saved: unknown,
 ): ReviewUpdateComposer | null {
@@ -122,7 +121,7 @@ class SavedFields {
 		return value;
 	}
 
-	/** A line's number, which counts from 1. */
+	/** Counts from 1. */
 	line(name: string): number {
 		const value = this.#fields[name];
 		if (
@@ -136,7 +135,7 @@ class SavedFields {
 		return value;
 	}
 
-	/** A mark that versions before it left out. */
+	/** Versions before this one left the mark out. */
 	flag(name: string): boolean {
 		const value = this.#fields[name] ?? false;
 		if (typeof value !== "boolean") throw new Error(INVALID);

@@ -141,9 +141,7 @@ impl<R: Read> Reader<R> {
     }
 }
 
-/// What the reading thread does as it ends, whatever ended it: take no more requests,
-/// wait for each one taken to be answered, and close the output. A reading thread that
-/// panicked fails the session.
+/// Runs whatever ended the reading thread. One that panicked fails the session.
 struct Ending {
     gate: Arc<Gate>,
     output: Arc<Output>,
@@ -162,8 +160,7 @@ impl Drop for Ending {
     }
 }
 
-/// Write each repository event the application emits. Nothing subscribes to an app
-/// event, so none can leave the server.
+/// Nothing subscribes to an app event, so none can leave the server.
 fn push_repository_events(headless: &Headless, output: &Arc<Output>) {
     for name in PUSHED_EVENTS {
         let output = Arc::clone(output);
@@ -176,8 +173,7 @@ fn push_repository_events(headless: &Headless, output: &Arc<Output>) {
     }
 }
 
-/// A request a command is running for. Dropped unanswered, which is what a command
-/// that panics does to it, it answers with a refusal.
+/// A command that panics drops this unanswered, and it then answers with a refusal.
 struct Pending {
     id: u64,
     place: Option<Place>,

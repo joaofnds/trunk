@@ -31,7 +31,6 @@ interface StagingActionsView {
 	onadvance(path: FileKey, from: StagingSection): void;
 }
 
-/** What a row of a section does with the files it stands for. */
 interface RowActions {
 	readonly action: IndexAction;
 	readonly verb: "Resolve" | "Stage" | "Unstage";

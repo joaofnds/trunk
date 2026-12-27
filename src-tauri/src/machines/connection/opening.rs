@@ -45,9 +45,7 @@ fn this_trunk() -> semver::Version {
     semver::Version::parse(env!("CARGO_PKG_VERSION")).expect("Cargo writes a version")
 }
 
-/// Read the server's first message. Returns its beat interval and request byte
-/// limit or why a server on another Trunk version than `ours` is not followed. The
-/// two ends must run one version (`docs/architecture/serve-wire.md`).
+/// The two ends must run one version (`docs/architecture/serve-wire.md`).
 fn opening(output: &mut impl BufRead, ours: &semver::Version) -> Result<Opening, Failure> {
     let not_understood = || {
         Failure::passing(

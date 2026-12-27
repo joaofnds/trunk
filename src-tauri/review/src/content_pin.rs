@@ -120,8 +120,6 @@ impl TextFile<'_> {
 }
 
 impl ContentPin {
-    /// The line of `text` the block starts at.
-    ///
     /// `None` is the whole staleness rule for a current-file thread. An occurrence
     /// surviving anywhere keeps it fresh, since the comment still shows against text it
     /// truthfully describes. Fewer occurrences than the ordinal renders at the last one.

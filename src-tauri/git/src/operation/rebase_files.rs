@@ -21,7 +21,7 @@ pub struct RebaseProgress {
     pub of: u32,
 }
 
-/// The files of one rebase. An apply-backend directory is also what `git am` leaves.
+/// An apply-backend directory is also what `git am` leaves.
 #[derive(Debug)]
 pub(crate) struct RebaseFiles {
     directory: PathBuf,
@@ -43,7 +43,7 @@ impl RebaseFiles {
         .find(|files| files.directory.is_dir())
     }
 
-    /// The full name of the ref being rebased, or `detached HEAD` when there is none.
+    /// `detached HEAD` when there is no branch.
     ///
     /// # Errors
     ///
@@ -90,9 +90,8 @@ impl RebaseFiles {
             .map(|(step, of)| RebaseProgress { step, of }))
     }
 
-    /// The message the commit it stopped at will take, or none at a stop that commits
-    /// nothing. It is the one planned for the commit where there is one, and otherwise
-    /// git's, without the comments git put in it.
+    /// The one planned for the commit where there is one, and otherwise git's, without
+    /// the comments git put in it.
     ///
     /// # Errors
     ///
@@ -116,8 +115,7 @@ impl RebaseFiles {
         Ok(Some(without_conflict_list(&prepared).to_owned()))
     }
 
-    /// Plans another message for the commit it stopped at. A rebase that applies patches
-    /// has no plan, so there it takes the place of git's.
+    /// A rebase that applies patches has no plan, so there it takes the place of git's.
     ///
     /// # Errors
     ///
@@ -132,9 +130,8 @@ impl RebaseFiles {
         Ok(())
     }
 
-    /// The commit whose changes did not combine cleanly, as git abbreviated it. The merge
-    /// backend leaves it out when it could not start on the commit, as when an untracked
-    /// file is in the way, and the apply backend never records it.
+    /// The merge backend leaves it out when it could not start on the commit, as when an
+    /// untracked file is in the way, and the apply backend never records it.
     ///
     /// # Errors
     ///
@@ -143,7 +140,7 @@ impl RebaseFiles {
         self.text("stopped-sha")
     }
 
-    /// Whether it applies patches, which record in `REBASE_HEAD` alone where they stopped.
+    /// One that applies patches records in `REBASE_HEAD` alone where it stopped.
     pub(crate) fn applies_patches(&self) -> bool {
         self.backend == Backend::Apply
     }
@@ -153,15 +150,13 @@ impl RebaseFiles {
         self.backend == Backend::Merge && !self.directory.join("done").exists()
     }
 
-    /// Whether git was killed before it wrote down where an abort goes back to, which leaves
-    /// a rebase that git's own abort, continue and skip all refuse to read.
+    /// Git killed before it wrote down where an abort goes back to leaves a rebase that
+    /// its own abort, continue and skip all refuse to read.
     #[must_use]
     pub(crate) fn never_began(&self) -> bool {
         self.backend == Backend::Merge && !self.directory.join("orig-head").exists()
     }
 
-    /// The commit that holds the uncommitted changes git set aside.
-    ///
     /// # Errors
     ///
     /// Returns `io_error` when the file will not read, and `invalid_oid` when it names no
@@ -177,7 +172,7 @@ impl RebaseFiles {
         Ok(std::fs::remove_file(self.directory.join("autostash"))?)
     }
 
-    /// The step it stopped at. Git copies each one into `done` as it takes it.
+    /// Git copies each step into `done` as it takes it.
     fn last_step(&self) -> Result<Option<Step>, TrunkError> {
         let done = self.text("done")?;
 

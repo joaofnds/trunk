@@ -20,7 +20,7 @@ pub(super) enum LeafChange {
         before: usize,
         after: usize,
     },
-    /// Gone, from in front of the after side's leaf `at`.
+    /// From in front of the after side's leaf `at`.
     Removed {
         before: usize,
         at: usize,
@@ -101,11 +101,9 @@ fn changes(before: &Container, after: &Container, ops: &[similar::DiffOp]) -> Ve
     changes
 }
 
-/// Whether two leaves with the same text render differently.
-///
 /// Asks what the reader sees rather than whether the HTML differs. A reflow moves
-/// newlines HTML collapses when it displays them, and an asset URL names the
-/// revision that rendered it, so an untouched image differs across sides.
+/// newlines HTML collapses when it displays them, and an asset URL names the revision
+/// that rendered it, so an untouched image differs across sides.
 fn markup_only_change(before: &Leaf, after: &Leaf) -> bool {
     !renders_same(
         &strip_asset_rev(&before.raw_html),
@@ -113,8 +111,7 @@ fn markup_only_change(before: &Leaf, after: &Leaf) -> bool {
     )
 }
 
-/// Whether two fragments show the same words in the same elements. The elements
-/// count, or a phrase that lost its bold would read as identical.
+/// The elements count, or a phrase that lost its bold would read as identical.
 pub(super) fn renders_same(before_html: &str, after_html: &str) -> bool {
     visible(before_html) == visible(after_html) && tags(before_html).eq(tags(after_html))
 }

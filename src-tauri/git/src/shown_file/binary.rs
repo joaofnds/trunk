@@ -6,10 +6,7 @@ use crate::error::TrunkError;
 use crate::line_origin::Version;
 use crate::working_tree_file::is_binary;
 
-/// Binary by the rule the diff views follow, decided once for every version in the
-/// chain: a set `diff` attribute forces text, an unset one (`-diff`, `binary`) forces
-/// binary, a named driver's `binary` setting decides, and otherwise libgit2's content
-/// check on any version does.
+/// Decided once for every version in the chain, by the rule the diff views follow.
 pub(super) fn is_binary_in_the_views(
     repo: &Repository,
     path: &str,
@@ -27,10 +24,8 @@ pub(super) fn is_binary_in_the_views(
     })
 }
 
-/// A named diff driver's `diff.<name>.binary`, which libgit2's driver lookup reads
-/// before it falls back to checking content. Like libgit2's
-/// `git_config__get_bool_force`, a value that is missing or not a boolean, `auto`
-/// among them, leaves the content check to decide.
+/// Like libgit2's `git_config__get_bool_force`, a value that is missing or not a boolean,
+/// `auto` among them, leaves the content check to decide.
 fn driver_binary(repo: &Repository, driver: &str) -> Result<Option<bool>, TrunkError> {
     Ok(repo
         .config()?
@@ -38,8 +33,7 @@ fn driver_binary(repo: &Repository, driver: &str) -> Result<Option<bool>, TrunkE
         .ok())
 }
 
-/// libgit2's content check on every version: a NUL in the first 8000 bytes, the
-/// probe `git_diff_driver_content_is_binary` makes and [`is_binary`] ports.
+/// The probe `git_diff_driver_content_is_binary` makes: a NUL in the first 8000 bytes.
 fn any_version_has_a_nul(version: &Version) -> bool {
     version.any(&is_binary)
 }

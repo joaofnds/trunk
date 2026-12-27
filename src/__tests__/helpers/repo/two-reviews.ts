@@ -69,7 +69,7 @@ export class TwoReviews {
 		await this.settle();
 	}
 
-	/** The thread an open diff draws. The panel's own cards are hidden behind it. */
+	/** The panel's own cards are hidden behind it. */
 	async cardInTheDiff(): Promise<HTMLElement> {
 		await screen.findByRole("button", { name: "Close diff" });
 

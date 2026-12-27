@@ -23,10 +23,10 @@ export interface ReviewGroup {
 
 export interface ReviewSection {
 	readonly key: string | null;
-	/** The branch the section's commits sit on; null is "not on any branch". */
+	/** Null is "not on any branch". */
 	readonly branch: string | null;
 	readonly isHead: boolean;
-	/** The branch's lane colour; null when the graph drew none of its commits. */
+	/** Null when the graph drew none of the branch's commits. */
 	readonly colorIndex: number | null;
 	readonly groups: readonly ReviewGroup[];
 }

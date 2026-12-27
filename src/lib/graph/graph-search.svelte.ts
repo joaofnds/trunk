@@ -47,8 +47,8 @@ const isGraphChanged = (error: unknown): boolean =>
 export class GraphSearch implements Finder {
 	#text = $state("");
 	#query = $state.raw<SearchQuery>();
-	/** The query once typing paused, given a new identity each time the tab comes
-	 *  back so a scroll started before that stays cancelled. */
+	/** Given a new identity each time the tab comes back, so a scroll started
+	 *  before that stays cancelled. */
 	#activation = $state.raw<{ readonly query: SearchQuery }>();
 	#pending = $state.raw<SearchRead>();
 	#answer = $state.raw<SearchAnswer>();

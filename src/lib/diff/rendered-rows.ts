@@ -30,8 +30,8 @@ export function absentSide(
 	return null;
 }
 
-/** The rows to draw. A document without a change is drawn whole in hunk mode
- *  too, since folding it would leave nothing. */
+/** A document without a change is drawn whole in hunk mode too, since folding
+ *  it would leave nothing. */
 export function renderedRows(
 	{ rows, changedLines }: MarkdownDiff,
 	{
@@ -70,9 +70,9 @@ export function renderedRows(
 	return drawn;
 }
 
-/** Whether each row is a change or near one, as a source hunk's context is:
- *  within `contextLines` of a line that changed, never of a changed row's whole
- *  span, which would pull in every block beside a long edited one. */
+/** Within `contextLines` of a line that changed, as a source hunk's context is,
+ *  never of a changed row's whole span, which would pull in every block beside
+ *  a long edited one. */
 function rowsInContext(
 	rows: readonly MarkdownRow[],
 	changedLines: readonly number[],
@@ -116,8 +116,8 @@ function withHeadings(
 	return shown;
 }
 
-/** The lines a row holds in the new file. A removed one holds none, so it
- *  stands at the line it was removed after. */
+/** A removed row holds no line of the new file, so it stands at the line it was
+ *  removed after. */
 function afterLines(row: MarkdownRow): LineSpan {
 	return row.kind === "removed"
 		? { first: row.afterAnchor, last: row.afterAnchor }

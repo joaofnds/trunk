@@ -31,7 +31,6 @@ pub(crate) fn on_a_sibling_from_the_same_second() -> ReviewRepo {
     )
 }
 
-/// `a.txt` holding `before`, and the commit HEAD is on making it `after`.
 pub(crate) fn over_an_edit(before: &str, after: &str) -> ReviewRepo {
     ReviewRepo::over(
         TestContext::builder()
@@ -96,7 +95,6 @@ impl ReviewRepo {
         self.amend()
     }
 
-    /// A branch off the commit before HEAD that adds `file` and then the same change as `commit`.
     pub(crate) fn copy_onto_a_branch_adding(&self, commit: CommitId, file: &str) {
         self.git(&["checkout", "--quiet", "-b", file, "HEAD~1"]);
         self.ctx.write(file, "another file\n");

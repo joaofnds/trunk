@@ -1,9 +1,8 @@
-//! Which characters the terminal draws the graph in.
-//!
 //! The branch drawing characters sit in the Private Use Area, so a terminal that does not
-//! draw them itself shows whatever its font puts there, often an unrelated icon. Only a
-//! terminal known to draw them gets them: kitty, which defined the set, Ghostty, and Rex,
-//! which is built on Ghostty's library.
+//! draw them itself shows whatever its font puts there, often an unrelated icon.
+//!
+//! Only a terminal known to draw them gets them: kitty, which defined the set, Ghostty,
+//! and Rex, which is built on Ghostty's library.
 
 use std::io::{IsTerminal, Write};
 use std::time::Duration;
@@ -31,8 +30,8 @@ pub fn from_env(var: impl Fn(&str) -> Option<String>) -> Option<Glyphs> {
     known.then_some(Glyphs::Branch)
 }
 
-/// The set for the terminal that sent `reply` to an XTVERSION query, `ESC P > | name
-/// version ESC \`. A terminal that sent none gets the box set.
+/// `reply` answers an XTVERSION query as `ESC P > | name version ESC \`. A terminal that
+/// sent none gets the box set.
 #[must_use]
 pub fn from_xtversion(reply: &[u8]) -> Glyphs {
     const START: &[u8] = b"\x1bP>|";
@@ -56,9 +55,8 @@ pub fn from_xtversion(reply: &[u8]) -> Glyphs {
     if known { Glyphs::Branch } else { Glyphs::Box }
 }
 
-/// The set this terminal draws: from the environment, or else from asking the terminal
-/// its name. Call it in raw mode and before anything else reads input, since the answer
-/// arrives as input.
+/// Call it in raw mode and before anything else reads input, since the answer arrives as
+/// input.
 #[must_use]
 pub fn detect(environment: &Environment) -> Glyphs {
     if let Some(glyphs) = from_env(|name| environment.text(name)) {
@@ -68,9 +66,8 @@ pub fn detect(environment: &Environment) -> Glyphs {
     from_xtversion(&ask_version().unwrap_or_default())
 }
 
-/// Sends XTVERSION, then a primary device attributes query, which every terminal answers,
-/// and reads until that answer arrives, so a terminal that ignores XTVERSION costs one
-/// round trip rather than a timeout.
+/// Every terminal answers a primary device attributes query, so one that ignores
+/// XTVERSION costs a round trip rather than a timeout.
 fn ask_version() -> std::io::Result<Vec<u8>> {
     const PATIENCE: Duration = Duration::from_millis(500);
 
@@ -107,7 +104,7 @@ fn ask_version() -> std::io::Result<Vec<u8>> {
     Ok(reply)
 }
 
-/// Whether `reply` holds a primary device attributes answer, `ESC [ ? … c`.
+/// A primary device attributes answer reads `ESC [ ? … c`.
 fn answered_attributes(reply: &[u8]) -> bool {
     reply
         .windows(3)

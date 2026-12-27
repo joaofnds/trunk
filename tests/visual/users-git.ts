@@ -2,12 +2,11 @@ import { execFile } from "node:child_process";
 
 const DEADLINE_MS = 60_000;
 
-/**
- * Apple's /usr/bin/git finds the real binary through `xcodebuild -find git`, which took 16
- * s the first time on a fresh CI runner, and the run's setup has the time a capture does
- * not. With SHELL empty the host takes its PATH from path_helper, so this does too. A
- * failure is left to the capture, which reports git's own error.
- */
+/** Apple's /usr/bin/git finds the real binary through `xcodebuild -find git`,
+ *  which took 16 s the first time on a fresh CI runner, and the run's setup has
+ *  the time a capture does not. With SHELL empty the host takes its PATH from
+ *  path_helper, so this does too. A failure is left to the capture, which
+ *  reports git's own error. */
 export function runUsersGitOnce(): Promise<void> {
 	if (process.platform !== "darwin") return Promise.resolve();
 

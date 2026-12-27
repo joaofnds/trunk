@@ -1,8 +1,7 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { reportErrorToast } from "./error-report.js";
 
-/** Hands the links in rendered text to the system's browser, never to the
- *  window. The app's `on_navigation` refuses one that gets past this. */
+/** The app's `on_navigation` refuses a link that gets past this. */
 export function externalLinks(node: HTMLElement): () => void {
 	function follow(event: MouseEvent) {
 		if (!(event.target instanceof Element)) return;

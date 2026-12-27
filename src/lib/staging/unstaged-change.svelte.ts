@@ -16,9 +16,9 @@ interface UnstagedRead {
 	readonly change: FileDiff | null;
 }
 
-/** What the working tree changes in the file it follows. A refresh keeps the
- *  last read until a newer one differs, so a write elsewhere in the repository
- *  changes nothing here. Construct during component initialisation. */
+/** A refresh keeps the last read until a newer one differs, so a write
+ *  elsewhere in the repository changes nothing here. Construct during component
+ *  initialisation. */
 export class UnstagedChange {
 	#last = $state.raw<UnstagedRead | null>(null);
 

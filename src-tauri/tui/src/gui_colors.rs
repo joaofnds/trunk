@@ -35,8 +35,8 @@ fn declared(token: &str) -> &'static str {
     value[..value.find(';').expect("a declaration ends")].trim()
 }
 
-/// `oklch(L C H)` in sRGB, each channel cut to its range, by the matrices of Björn
-/// Ottosson's Oklab: <https://bottosson.github.io/posts/oklab/>.
+/// By the matrices of Björn Ottosson's Oklab, <https://bottosson.github.io/posts/oklab/>,
+/// each channel cut to its range.
 fn oklch(value: &str) -> Color {
     let parts: Vec<f64> = value
         .strip_prefix("oklch(")

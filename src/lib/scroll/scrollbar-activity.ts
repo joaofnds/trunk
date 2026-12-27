@@ -4,9 +4,9 @@ import { PAN_EVENT, type Pan } from "./scroll-pan.js";
 
 const IGNORED_RANGE_PX = 2;
 
-/** Paints a thumb over any pane while it scrolls, one added later included,
- *  since `scroll` does not bubble but is captured. The native scrollbars are
- *  hidden rather than styled: `docs/architecture/scrollbars.md` says why. */
+/** `scroll` does not bubble but is captured, so this reaches a pane added later
+ *  too. The native scrollbars are hidden rather than styled:
+ *  `docs/architecture/scrollbars.md` says why. */
 export function trackScrollActivity(scheduler: Scheduler): () => void {
 	const activity = new ScrollActivity(scheduler);
 	return () => activity.stop();
@@ -91,10 +91,9 @@ function scrollsSideways(el: HTMLElement): boolean {
 	return overflowX === "auto" || overflowX === "scroll";
 }
 
-/** Whether the user can see this pane. A background tab stays laid out under
- *  the active one with only its visibility hidden, so its panes keep their
- *  rects and keep scrolling, and a body-level thumb would draw over the tab
- *  the user is looking at. */
+/** A background tab stays laid out under the active one with only its
+ *  visibility hidden, so its panes keep their rects and keep scrolling, and a
+ *  body-level thumb would draw over the tab the user is looking at. */
 function isShown(el: HTMLElement): boolean {
 	return getComputedStyle(el).visibility === "visible";
 }

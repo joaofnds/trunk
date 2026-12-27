@@ -18,7 +18,7 @@ pub(crate) struct RunningGit {
 }
 
 impl RunningGit {
-    /// Git's process id, which is also its process group's.
+    /// Also the id of git's process group.
     #[must_use]
     pub(crate) fn id(&self) -> Option<u32> {
         self.child.id()

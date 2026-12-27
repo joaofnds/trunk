@@ -5,10 +5,8 @@ use trunk_git::error::TrunkError;
 use trunk_git::head;
 use ts_rs::TS;
 
-/// Whether `index` has the same entries as `tree`.
-///
-/// The comparison itself writes no tree object. A conflicted index cannot
-/// establish equality even if its stage-zero entries happen to match.
+/// The comparison itself writes no tree object. A conflicted index cannot establish
+/// equality even if its stage-zero entries happen to match.
 ///
 /// # Errors
 ///
@@ -54,8 +52,7 @@ impl SnapshotKind {
     }
 }
 
-/// `prior` where it still holds the tree for `kind`, or else a new commit of that tree, on
-/// top of HEAD when there is one. No ref holds it until [`keep_snapshot_ref`] does.
+/// No ref holds it until [`keep_snapshot_ref`] does.
 ///
 /// # Errors
 ///
@@ -81,8 +78,8 @@ pub(crate) fn current(
     Ok(repo.commit(None, &author, &author, kind.label(), &tree, &parents)?)
 }
 
-/// The author every snapshot commit carries. Its time is fixed, since the pins rely on
-/// the same tree, parent and kind giving the same oid again.
+/// The time is fixed, since the pins rely on the same tree, parent and kind giving the
+/// same oid again.
 fn snapshot_signature() -> Result<git2::Signature<'static>, TrunkError> {
     Ok(git2::Signature::new(
         SNAPSHOT_AUTHOR_NAME,
@@ -91,16 +88,13 @@ fn snapshot_signature() -> Result<git2::Signature<'static>, TrunkError> {
     )?)
 }
 
-/// The author name and address on every snapshot commit. Any commit can claim them, which
-/// is why Trunk keeps its own mint record (`reviewdb::minted`) and reads them only for an
-/// oid named before that record existed. Changing them changes every snapshot oid.
+/// Any commit can claim this author, which is why Trunk keeps its own mint record
+/// (`reviewdb::minted`). Changing it changes every snapshot oid.
 const SNAPSHOT_AUTHOR_NAME: &str = "Trunk";
 const SNAPSHOT_AUTHOR_EMAIL: &str = "review@trunk.local";
 
-/// Whether `commit` carries the author every snapshot carries.
-///
-/// Proof of nothing, since git lets a commit claim any author. It decides only
-/// for an oid a thread or draft named before Trunk recorded what it minted
+/// Proof of nothing, since git lets a commit claim any author. It decides only for an oid
+/// a thread or draft named before Trunk recorded what it minted
 /// (`reviewdb::minted::Provenance::Legacy`), where nothing better survives.
 pub(crate) fn carries_snapshot_author(commit: &git2::Commit<'_>) -> bool {
     let author = commit.author();
@@ -110,8 +104,7 @@ pub(crate) fn carries_snapshot_author(commit: &git2::Commit<'_>) -> bool {
         && author.when().seconds() == 0
 }
 
-/// Where the refs that keep snapshots from `git gc` are. It is outside the heads, remotes
-/// and tags, so the graph never draws them.
+/// Outside the heads, remotes and tags, so the graph never draws them.
 pub(crate) const SNAPSHOT_REF_PREFIX: &str = "refs/trunk/review-snapshots/";
 
 /// # Errors
@@ -139,8 +132,7 @@ pub(crate) fn pinned_snapshot_oids(repo: &git2::Repository) -> Result<Vec<git2::
     Ok(oids)
 }
 
-/// Lets `git gc` take a snapshot no thread anchors to any more, which the caller has made
-/// sure of.
+/// The caller has made sure no thread anchors to the snapshot any more.
 ///
 /// # Errors
 ///

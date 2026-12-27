@@ -62,10 +62,8 @@ pub fn delete_with_worktree(
     })
 }
 
-/// Delete `name` again after an undo restored it, while it still points at `expected_tip`.
-///
-/// The delete itself refuses a ref that moved after that check, since libgit2 deletes a
-/// ref only while it holds the value it was read with.
+/// libgit2 deletes a ref only while it holds the value it was read with, so one that
+/// moves after the check is refused too.
 ///
 /// # Errors
 ///

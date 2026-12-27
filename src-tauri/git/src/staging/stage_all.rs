@@ -15,11 +15,9 @@ const ADD: i32 = 0;
 const SKIP: i32 = 1;
 const ABORT: i32 = -1;
 
-/// Stage every change in the working tree, untracked files included.
-///
 /// A conflicted file stays conflicted: marking one resolved is its own step, which checks
-/// the file for conflict markers first. A file a sparse checkout leaves out stays staged as
-/// it was.
+/// the file for conflict markers first. A file a sparse checkout leaves out stays staged
+/// as it was.
 ///
 /// # Errors
 ///

@@ -37,7 +37,6 @@ export const elementsIn = (fragment: AST.Fragment) =>
 		.filter(isElement)
 		.sort((a, b) => a.start - b.start);
 
-/** The name each default import takes in a component, and what it names. */
 export function defaultImportsIn(ast: AST.Root): [string, string][] {
 	return [ast.module, ast.instance]
 		.flatMap((script) => script?.content.body ?? [])
@@ -52,7 +51,6 @@ export function defaultImportsIn(ast: AST.Root): [string, string][] {
 		);
 }
 
-/** The file behind each component that the one at `path` can draw. */
 export function importedComponents(
 	path: string,
 	ast: AST.Root,
@@ -64,7 +62,6 @@ export function importedComponents(
 	);
 }
 
-/** Where a component names the props it takes. */
 export function propsTaken(ast: AST.Root): Node[] {
 	return descendants(ast.instance?.content, "VariableDeclarator").filter(
 		({ init }) =>

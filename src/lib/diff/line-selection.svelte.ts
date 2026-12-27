@@ -7,22 +7,21 @@ export interface HunkPlace {
 	readonly hunkIndex: number;
 }
 
-/** One line of a hunk as the reader sees it. The hunk's lines come with it,
- *  since the diff can reload before the press on the line is over. */
+/** The hunk's lines come with the place, since the diff can reload before the
+ *  press on the line is over. */
 export interface HunkLinePlace extends HunkPlace {
 	readonly lineIndex: number;
 	readonly lines: readonly DiffLine[];
 }
 
 interface LineSelectionView {
-	/** Reads what the selection's line numbers count in. The selection drops
-	 *  when any of it changes, since the same numbers then name other lines. */
+	/** The selection drops when anything read here changes, since the same
+	 *  numbers then name other lines. */
 	readLoaded(): void;
 	file(): FileDiff | null;
 	selects(line: DiffLine): boolean;
 	split(): boolean;
-	/** Runs the comment being written on these lines to the pressed one, or
-	 *  says it follows no selection to stretch. */
+	/** False when the comment being written follows no selection to stretch. */
 	stretchComment(place: HunkLinePlace): boolean;
 	commenting(): boolean;
 	leaveComment(): Promise<boolean>;
@@ -63,8 +62,7 @@ export function linesBetween(
 	return new Set(run.flatMap((line, i) => (takes(line) ? [first + i] : [])));
 }
 
-/** The lines selected in one hunk of a diff, to comment on, stage or list the
- *  history of. Construct during component initialisation. */
+/** Construct during component initialisation. */
 export class LineSelection {
 	// Derived, since an effect clearing it would run only after everything
 	// derived from it had read the old places against the new lines, past the
@@ -253,8 +251,8 @@ export class LineSelection {
 		this.#paintTo(drag, Number(lineIndex));
 	};
 
-	/** Says whether the press may go on. It may not once another file is on show,
-	 *  whose lines the pressed one's place would name. */
+	/** The press may not go on once another file is on show, whose lines the
+	 *  pressed one's place would name. */
 	async #leaveComment(): Promise<boolean> {
 		const path = this.view.file()?.path;
 		const left = await this.view.leaveComment();

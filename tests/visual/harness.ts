@@ -129,12 +129,11 @@ export class VisualHarness {
 		).sort();
 	}
 
-	/** Opens `scene` on a page of its own and runs `act` with what drives it.
-	 *
-	 *  vitest drops whatever a test throws after its timeout, so the step it was on
-	 *  and what the page showed go to the error output. The note records what the
-	 *  page was still owed when vitest abandoned the test. The page then closes,
-	 *  which ends a step no signal reaches, and the next test gets a new one. */
+	/** vitest drops whatever a test throws after its timeout, so the step it was
+	 *  on and what the page showed go to the error output. The note records what
+	 *  the page was still owed when vitest abandoned the test. The page then
+	 *  closes, which ends a step no signal reaches, and the next test gets a new
+	 *  one. */
 	async open<S, T>(
 		test: CaptureTest,
 		scene: Scene<S>,
@@ -192,12 +191,9 @@ export class VisualHarness {
 	}
 }
 
-/**
- * One suite's visual harness, from its start before the tests to its teardown
- * after them. vitest gives up on a hook at its timeout without telling the
- * hook, so the teardown stops a start still under way, whose fixture builds
- * would otherwise run on and leave their repositories behind.
- */
+/** vitest gives up on a hook at its timeout without telling the hook, so the
+ *  teardown stops a start still under way, whose fixture builds would otherwise
+ *  run on and leave their repositories behind. */
 export class SuiteHarness {
 	private readonly stopping = new AbortController();
 	private started: Promise<VisualHarness | undefined> =

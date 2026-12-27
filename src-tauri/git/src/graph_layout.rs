@@ -39,9 +39,8 @@ pub struct RefLabel {
 }
 
 impl RefLabel {
-    /// Where the ref stands among those of one commit, lowest first. `sortRefs` in
-    /// `src/lib/graph/ref-pill-data.ts` keeps the same order, so a lane is named by the
-    /// ref the pill on its tip shows.
+    /// `sortRefs` in `src/lib/graph/ref-pill-data.ts` keeps the same order, so a lane is
+    /// named by the ref the pill on its tip shows.
     #[must_use]
     pub const fn precedence(&self) -> (bool, u8) {
         let by_type = match self.ref_type {
@@ -74,12 +73,10 @@ pub struct GraphCommit {
     pub is_branch_tip: bool,
     pub is_stash: bool,
     pub in_head_chain: bool,
-    /// The ref on the commit that opened this row's lane, which names the line of history
-    /// the row belongs to. `None` when nothing points at that commit.
+    /// `None` when nothing points at the commit that opened this row's lane.
     ///
     /// Not the nearest ref above the row: a column reused by a later branch, and a tag
-    /// pointing inside someone else's lane, are both nearer without naming anything. A lane
-    /// only a tag holds is named by that tag.
+    /// pointing inside someone else's lane, are both nearer without naming anything.
     pub lane_ref: Option<RefLabel>,
 }
 

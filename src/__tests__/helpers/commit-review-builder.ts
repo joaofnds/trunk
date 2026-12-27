@@ -2,8 +2,7 @@ import type { CommitReview } from "../../lib/review/commit-review.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import { ALL_THREADS } from "../../lib/review/review-filter.js";
 
-/** Builds what a commit's pane reads of the review, with no thread in it. A copy
- *  with other parts keeps what is being written in this one. */
+/** A copy with other parts keeps what is being written in this one. */
 export class CommitReviewBuilder {
 	readonly #overrides: Partial<CommitReview>;
 

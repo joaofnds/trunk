@@ -9,8 +9,8 @@ use std::sync::OnceLock;
 
 static ROOT: OnceLock<PathBuf> = OnceLock::new();
 
-/// Runs `benches` with one folder around every repository they make, and removes
-/// it after them, since a repository kept in a static is never dropped.
+/// A repository kept in a static is never dropped, so one folder around every repository
+/// is removed after them.
 pub(crate) fn run(benches: fn()) {
     let root = tempfile::tempdir().unwrap();
     ROOT.set(root.path().to_owned()).unwrap();

@@ -51,8 +51,7 @@ impl Watches {
         self.started
     }
 
-    /// Whether `start` is still the start of `repo` that a watch may finish, which
-    /// it stops being once the repository is closed or opened again.
+    /// False once the repository is closed or opened again.
     pub(super) fn finish(&mut self, repo: &RepoPath, start: u64) -> bool {
         let current = self.starting.get(repo) == Some(&start);
 

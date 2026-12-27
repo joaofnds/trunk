@@ -3,7 +3,6 @@ import { wholenessOf } from "./measure-element.js";
 import type { Scene } from "./scene.js";
 import { SMALLEST_WINDOW } from "./smallest-window.js";
 
-/** The banner a push of a branch with no upstream raises. */
 export function unpublishedPush(branch: string): Scene<PushBannerDriver> {
 	return async (app, signal) => {
 		const { page } = app;

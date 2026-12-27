@@ -46,7 +46,6 @@ export async function selectProse(
 	});
 }
 
-/** Holds the button down from the start of `from` to the end of `to`. */
 export async function dragAcross(
 	page: Page,
 	ends: { readonly from: Locator; readonly to: Locator },
@@ -64,7 +63,6 @@ export async function dragAcross(
 	await page.mouse.up();
 }
 
-/** What the Select All menu item does. */
 export function selectAll(page: Page): Promise<boolean> {
 	return page.evaluate(() => document.execCommand("selectAll"));
 }

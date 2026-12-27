@@ -3,10 +3,9 @@ use std::path::Path;
 use super::{Case, TRUNK_QA};
 use crate::repo::{Identity, Repo, Signature};
 
-/// A name far wider than `Trunk QA`, on commits that sit below the first page. The
-/// author column auto-fits to the widest name loaded, so this one sets the column's
-/// width only once the user has paged down to it -- which is what makes a rebuild
-/// that drops those pages visible as the column snapping narrow.
+/// The author column auto-fits to the widest name loaded, so this one sets the column's
+/// width only once the user has paged down to it. That makes a rebuild that drops those
+/// pages visible as the column snapping narrow.
 const WIDE: Identity = Identity {
     name: "Wilhelmina Wollstonecraft-Fairweather",
     email: "wilhelmina@example.invalid",
@@ -147,8 +146,6 @@ fn history(repo: &mut Repo) {
     );
 }
 
-/// Branches at HEAD, puts one commit of its own on the branch, and returns to `main`.
-///
 /// Only the branch's own file is staged. `add_all` would restage the whole worktree,
 /// which is right for a small repository and wrong here: it would put every file main
 /// holds into the branch's commit as though the branch had authored them.

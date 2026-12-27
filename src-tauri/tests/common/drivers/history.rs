@@ -26,7 +26,6 @@ impl TestContext {
         history::stats_of_commits(self.state_map().repository(self.path()).unwrap(), oids)
     }
 
-    /// Populate the graph cache by taking a graph snapshot of the test repo.
     /// Must be called before `search_commits` to have data to search.
     pub(crate) fn populate_cache(&mut self) {
         let mut repo = self.repo();

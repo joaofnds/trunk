@@ -7,9 +7,8 @@ pub(crate) struct SignIns {
 }
 
 impl SignIns {
-    /// Who besides one account can sign in, which keeps this Mac from sharing, or
-    /// `None` when one account alone can. A directory server's accounts cannot be
-    /// counted, so any directory server keeps it from sharing.
+    /// A directory server's accounts cannot be counted, so any directory server keeps
+    /// this Mac from sharing.
     #[must_use]
     pub(crate) fn others(&self) -> Option<OthersSignIn> {
         if !self.directories.is_empty() {

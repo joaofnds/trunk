@@ -30,7 +30,6 @@ const MARKDOWN_GRAMMAR_NAMES: [&str; 4] = ["md", "mdown", "markdown", "markdn"];
 
 const MAX_LINE_BYTES: usize = 2_000;
 
-/// What picks the grammar that colors a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct FileName<'a>(&'a str);
 
@@ -77,15 +76,14 @@ impl<'a> FileName<'a> {
     }
 }
 
-/// A highlighter for the language a fenced code block names, such as "rust", which syntect
-/// resolves differently from a file extension.
+/// syntect resolves a language name such as "rust" differently from a file extension.
 pub(crate) fn create_highlighter_by_token(token: &str) -> Option<HighlightLines<'static>> {
     usable_grammar(token, SyntaxSet::find_syntax_by_token)
         .map(|syntax| HighlightLines::new(syntax, &THEME))
 }
 
-/// The tokens of one line. The highlighter carries its state from each line to the next, so
-/// the lines of a file go through one highlighter in order.
+/// The highlighter carries its state from each line to the next, so the lines of a file
+/// go through one highlighter in order.
 pub(crate) fn highlight_line_with(
     highlighter: &mut HighlightLines<'_>,
     content: &str,
@@ -120,8 +118,7 @@ pub(crate) fn highlight_line_with(
     tokens
 }
 
-/// The grammar `find` gives for `name`, unless it is plain text or the refused Markdown
-/// one. syntect ignores case, so the refusal does too.
+/// syntect ignores case, so the refusal does too.
 fn usable_grammar(
     name: &str,
     find: impl FnOnce(&'static SyntaxSet, &str) -> Option<&'static SyntaxReference>,

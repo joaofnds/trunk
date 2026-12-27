@@ -46,11 +46,9 @@ impl ServeHarness {
         self.listening(child, client)
     }
 
-    /// Start `trunk serve --port 0` on a Mac where each of `accounts` is one a
-    /// person signs in to, and wait for it to exit having never listened. A
-    /// listener that listens instead is killed at once, so the test fails on what
-    /// it said rather than hanging until nextest kills the test and leaves the
-    /// listener, in a process group of its own, running.
+    /// A listener that listens instead is killed at once, so the test fails on what it
+    /// said rather than hanging until nextest kills the test and leaves the listener, in
+    /// a process group of its own, running.
     pub(crate) fn listener_exit(&self, accounts: &[&str]) -> (ExitStatus, String) {
         let (mut child, _client) = self.start_listener(Deadlines::ByTheClock, accounts);
         let output = child.stdout.take().expect("the listener's output is piped");

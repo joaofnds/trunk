@@ -74,8 +74,8 @@ export class NextReplies {
 		this.queued.clear();
 	}
 
-	/** Fails every call still held. The window counts the calls it waits for
-	 *  across tests, so one left running would hold up a later test's restart. */
+	/** The window counts the calls it waits for across tests, so one left running
+	 *  would hold up a later test's restart. */
 	abandon(): void {
 		for (const answer of this.held) answer.reject(TEST_ENDED);
 		this.held.clear();

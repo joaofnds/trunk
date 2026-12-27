@@ -7,12 +7,9 @@ interface Waiter {
 	readonly reject: (reason: unknown) => void;
 }
 
-/**
- * Bounds an asynchronous reader to one active run and one pending rerun.
- * Invalidations are edge-triggered: the first after a quiet spell starts the
- * reader at once, and a burst keeps the deadline the delay sets after each run
- * instead of postponing it until the producer becomes quiet.
- */
+/** Invalidations are edge-triggered: the first after a quiet spell starts the
+ *  reader at once, and a burst keeps the deadline the delay sets after each run
+ *  instead of postponing it until the producer becomes quiet. */
 export class CoalescedTask {
 	#scheduled: number | null = null;
 	#finishedAt: number | null = null;

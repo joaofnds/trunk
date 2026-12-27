@@ -56,8 +56,8 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map([
 
 const TAB_CHORD = /^Meta\+([1-9])$/;
 
-/** Runs the window's own shortcuts until the component being initialised is
- *  gone. */
+/** Call during component initialisation: the shortcuts stop with the
+ *  component. */
 export function onWindowShortcuts(view: ShortcutsView): void {
 	onMount(() => {
 		function press(event: KeyboardEvent) {
@@ -94,16 +94,16 @@ function commandFor(event: KeyboardEvent): Command | undefined {
 	return COMMANDS.get(chord);
 }
 
-/** The keys that close a tab, which a dialog over the tab answers itself. */
+/** A dialog over the tab answers these itself. */
 function closesTab(chord: string): boolean {
 	return chord === "Meta+w" || chord === "Meta+Shift+w";
 }
 
 function leaveOpen(): void {}
 
-/** Whether a text field answers a chord itself. On macOS a Ctrl+letter chord is
- *  the field's own line editing, as Ctrl+A and Ctrl+E are. Elsewhere the menu key
- *  opens the field's own menu of cut, copy and paste. */
+/** On macOS a Ctrl+letter chord is the field's own line editing, as Ctrl+A and
+ *  Ctrl+E are. Elsewhere the menu key opens the field's own menu of cut, copy
+ *  and paste. */
 function fieldTakes(chord: string): boolean {
 	return (
 		COMMANDS.get(chord) === pickRecent ||

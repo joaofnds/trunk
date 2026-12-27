@@ -21,7 +21,6 @@ export async function askInTurn(
 	}
 }
 
-/** Answers each read with the next of `replies`, and fails one past the last. */
 export function readsInTurn(...replies: Promise<Credits>[]): LineAuthors {
 	return {
 		creditsOf: () => {

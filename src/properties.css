@@ -1,11 +1,9 @@
-/*
- * The custom properties a component sets at runtime for a stylesheet elsewhere to read. A
- * token has a value and lives in tokens.css.
- *
- * A length is registered with syntax "*", never "<length>": WebKit applies the page zoom to
- * a registered length when it computes the property and again where the var() is used, so
- * at 150% a 62px column width draws 93px wide.
- */
+/* The custom properties a component sets at runtime for a stylesheet elsewhere
+   to read. A token has a value and lives in tokens.css.
+
+   A length is registered with syntax "*", never "<length>": WebKit applies the
+   page zoom to a registered length when it computes the property and again
+   where the var() is used, so at 150% a 62px column width draws 93px wide. */
 
 /* ── Code surfaces: the tab stop a line's break mark reaches (src/lib/diff/line-end.ts).
    A surface that never sets it, such as a review card, takes the stop wider than

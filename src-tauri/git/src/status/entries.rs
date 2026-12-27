@@ -8,9 +8,8 @@ use crate::intent_to_add;
 use crate::sparse_checkout;
 use crate::status::{Change, ChangedFile};
 
-/// The files whose status differs, as git reports them. libgit2 also reports each file a
-/// sparse checkout leaves out of the working tree, as deleted, and each one
-/// [`intent_to_add`] marks, as staged.
+/// libgit2 also reports each file a sparse checkout leaves out of the working tree, as
+/// deleted, and each one [`intent_to_add`] marks, as staged.
 pub struct Entries<'r> {
     statuses: Statuses<'r>,
     index: Index,
@@ -52,7 +51,6 @@ impl<'r> Entries<'r> {
             .filter(|entry| entry.status != Status::CURRENT)
     }
 
-    /// The files that differ from the index, conflicted ones included.
     pub(super) fn unstaged(&self) -> Vec<ChangedFile> {
         let mut unstaged: Vec<_> = self.iter().filter_map(|entry| entry.unstaged()).collect();
         if self.marked.is_empty() {

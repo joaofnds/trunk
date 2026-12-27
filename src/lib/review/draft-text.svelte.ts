@@ -45,10 +45,8 @@ export class DraftText {
 		this.#revision += 1;
 	}
 
-	/**
-	 * Saves the text as it stands, and closes the draft once it is saved unless
-	 * the user has changed it since. Resolves to whether the draft closed.
-	 */
+	/** Closes the draft once the text is saved, unless the user has changed it
+	 *  since. Resolves to whether the draft closed. */
 	async save(
 		delivery: Delivery,
 		write: (text: string) => Promise<boolean>,

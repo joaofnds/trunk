@@ -24,8 +24,8 @@ pub(super) fn cleaned_id(repo: &Repository, path: &str, raw: &[u8]) -> Oid {
     Oid::hash_object(ObjectType::Blob, &text).unwrap()
 }
 
-/// The id libgit2's working-tree diff reports for `path`, which it fills in only
-/// once the patch loads the file, as the views' patches do.
+/// libgit2's diff fills in the id only once the patch loads the file, as the views'
+/// patches do.
 pub(super) fn diff_id(repo: &Repository, path: &str) -> Oid {
     let diff = index_to_working_tree(repo, &mut git2::DiffOptions::new()).unwrap();
     let delta = diff

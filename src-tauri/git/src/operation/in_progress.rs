@@ -47,7 +47,6 @@ pub fn applies_several_commits(repo: &Repository) -> bool {
     )
 }
 
-/// Names and commits are absent where git recorded none, or none that says which one it is.
 #[derive(Debug, PartialEq, Eq, Serialize, Clone, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Operation {
@@ -154,8 +153,7 @@ fn merge_head_branch(repo: &Repository) -> Result<Option<String>, TrunkError> {
     }
 }
 
-/// The one local branch at `oid`. Two branches there leave which one the user merged
-/// unknowable, so neither is named.
+/// Two branches there leave which one the user merged unknowable, so neither is named.
 fn branch_at(repo: &Repository, oid: CommitId) -> Result<Option<String>, TrunkError> {
     let mut at_tip = Vec::new();
     for branch in repo.branches(Some(BranchType::Local))? {
@@ -176,8 +174,8 @@ fn lossy(name: &[u8]) -> String {
     String::from_utf8_lossy(name).into_owned()
 }
 
-/// The name git's own merge message records for what it merges, in the forms
-/// `git fmt-merge-msg` writes for a single branch, remote-tracking branch or tag.
+/// In the forms `git fmt-merge-msg` writes for a single branch, remote-tracking branch or
+/// tag.
 #[must_use]
 pub(crate) fn extract_merge_source(merge_msg: Option<&str>) -> Option<String> {
     let msg = merge_msg?.lines().next()?;

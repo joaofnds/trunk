@@ -7,8 +7,7 @@ const INPUT_EVENTS = [
 	"pointerdown",
 ];
 
-/** Refuses what the user types and presses anywhere but in the update panel,
- *  the shortcuts the window itself listens for included, which `inert` lets
+/** Refuses the shortcuts the window itself listens for too, which `inert` lets
  *  through. */
 export function refuseInputWhile(frozen: () => boolean): () => void {
 	const listening = new AbortController();

@@ -7,7 +7,7 @@ pub(crate) struct Name<'a> {
 }
 
 impl<'a> Name<'a> {
-    /// The name `text` is. `None` for anything else, which is a path on this machine.
+    /// `None` for a path on this machine.
     #[must_use]
     pub(crate) fn parse(text: &'a str) -> Option<Self> {
         let rest = text.strip_prefix(SCHEME)?;
@@ -17,9 +17,8 @@ impl<'a> Name<'a> {
         Some(Self { machine, path })
     }
 
-    /// The name as text, `None` when the path, which the machine answered, is none a
-    /// repository there can have: not absolute, too long, holding a control
-    /// character, or naming another machine once it follows the machine's name.
+    /// `None` when the path, which the machine answered, is none a repository there can
+    /// have.
     #[must_use]
     pub(crate) fn checked(&self) -> Option<String> {
         let Self { machine, path } = *self;
@@ -34,8 +33,7 @@ impl<'a> Name<'a> {
     }
 }
 
-/// The longest path the window takes from a machine, in bytes, the most macOS lets a
-/// path have (`PATH_MAX` in `sys/syslimits.h`).
+/// The most bytes macOS lets a path have (`PATH_MAX` in `sys/syslimits.h`).
 const LONGEST: usize = 1024;
 
 impl std::fmt::Display for Name<'_> {

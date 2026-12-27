@@ -14,8 +14,6 @@ use std::path::Path;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
-/// Clears `anchored` even for a row that exists.
-///
 /// Reverting the working tree to an earlier state hands the same oid out again, and a
 /// stale `anchored = 1` would let the sweep reclaim the pin of a submit in flight.
 ///
@@ -75,24 +73,16 @@ pub(crate) fn mark_anchored(
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Anchored {
     Marked,
-    /// No record: either an ordinary commit, which has no pin and needs none,
-    /// or a snapshot whose pin the sweep reclaimed while this submit was in
-    /// flight. Nothing here can tell them apart. The caller re-pins the second
-    /// case only, separating them by Trunk's mint record (`minted`).
+    /// Nothing here can tell an ordinary commit, which needs no pin, from a snapshot
+    /// whose pin the sweep reclaimed while this submit was in flight. The caller re-pins
+    /// the second case only, telling them apart by Trunk's mint record (`minted`).
     Restored,
 }
 
-/// How long a snapshot that never carried a thread is protected.
-///
-/// It covers a submit that is still in flight; past it, the submit failed or was
-/// abandoned, and the snapshot is garbage no gesture will ever name. Generous on
-/// purpose, since the cost of waiting is a ref file and the cost of being early is a lost
-/// comment.
+/// Long enough to cover a submit that is still in flight. Generous on purpose, since the
+/// cost of waiting is a ref file and the cost of being early is a lost comment.
 pub(crate) const IN_FLIGHT_GRACE_SECS: i64 = 24 * 60 * 60;
 
-/// The repo's snapshots that may be reclaimed: those a thread has anchored to,
-/// plus those handed out so long ago that no submit can still be holding one.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.

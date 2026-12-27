@@ -7,8 +7,8 @@ const CHANGES: readonly [type: string, target: string][] = [
 	["BindDirective", "expression"],
 ];
 
-/** Where each pattern keeps the names it takes. A member has none, since
- *  assigning to a field leaves the variable holding the same object. */
+/** A member has none, since assigning to a field leaves the variable holding
+ *  the same object. */
 const PARTS = new Map([
 	["ObjectPattern", "properties"],
 	["Property", "value"],
@@ -17,8 +17,8 @@ const PARTS = new Map([
 	["RestElement", "argument"],
 ]);
 
-/** The `let`s a component never assigns. Biome's useConst skips components,
- *  because their markup can assign what the script declares. */
+/** Biome's useConst skips components, because their markup can assign what the
+ *  script declares. */
 export function unchangedLets(source: string): string[] {
 	const ast = parse(source, { modern: true });
 	const changed = new Set(

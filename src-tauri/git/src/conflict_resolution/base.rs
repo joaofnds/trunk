@@ -31,8 +31,7 @@ pub enum MergeBaseView {
 }
 
 impl MergeBaseView {
-    /// Read the indexed ancestor on demand. The displayed sides identify the marked
-    /// block. Git can omit its base markers, in which case the full file is exact.
+    /// Git can omit its base markers, in which case the full file is exact.
     ///
     /// # Errors
     ///

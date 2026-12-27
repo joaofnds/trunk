@@ -8,21 +8,15 @@ use crate::error::TrunkError;
 use crate::graph_input::CommitFacts;
 use crate::oid_map::OidMap;
 
-/// What one open repository's captures have read, so each reads only what the last did not.
-///
 /// Every command opens a repository handle of its own, and a fresh handle has an empty
 /// object cache, so without a memo every capture reads the whole history again.
-///
-/// Whoever holds the repository open holds its memo, and dropping the memo is what frees
-/// the commits, so a capture still running when the repository closes keeps nothing alive.
 #[derive(Debug, Default)]
 pub struct CommitMemo(pub(super) GraftMemo<WalkedCommits>);
 
 pub(super) type WalkedCommits = OidMap<Arc<WalkedCommit>>;
 
-/// Everything a capture reads from one commit. A commit never changes, so what one
-/// capture read answers every later capture of the same repository, for as long as the
-/// graft files it was read under stay as they were.
+/// A commit never changes, so what one capture read answers every later one, for as long
+/// as the graft files it was read under stay as they were.
 pub(super) struct WalkedCommit {
     pub(super) parents: Vec<Oid>,
     pub(super) committer_time: i64,

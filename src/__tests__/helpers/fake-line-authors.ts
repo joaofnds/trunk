@@ -23,7 +23,6 @@ export class FakeLineAuthors implements LineAuthors {
 		this.#authors.set(line, change);
 	}
 
-	/** Credits the lines of one side from `first` on, one change to a line. */
 	seedLines(
 		side: RevSpec,
 		first: number,

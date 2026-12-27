@@ -18,7 +18,6 @@ impl Reviewed {
             .collect()
     }
 
-    /// The line `threads` prints for that thread.
     pub(crate) fn index_line_of(&self, thread: &ThreadId) -> String {
         self.printed_by(&["threads", self.sent.as_str()])
             .lines()
@@ -27,8 +26,7 @@ impl Reviewed {
             .to_owned()
     }
 
-    /// What the command says instead of printing anything. It ends in 1, since 2 is for a
-    /// command it could not read.
+    /// A refusal exits 1, since 2 is for a command it could not read.
     pub(crate) fn refusal_of(&self, args: &[&str]) -> String {
         let answer = review_cli(&self.ctx, args);
         let refusal = String::from_utf8(answer.stderr).unwrap();

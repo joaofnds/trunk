@@ -33,9 +33,8 @@ export function summarize(samples: readonly number[]): Summary {
 	};
 }
 
-/** Nearest rank: the smallest value at or above which `p` percent of the samples
- *  fall. No interpolation, so every reported number is one the app actually
- *  measured. */
+/** Nearest rank without interpolation, so every reported number is one the app
+ *  actually measured. */
 function percentile(sorted: readonly number[], p: number): number {
 	const rank = Math.ceil((p / 100) * sorted.length);
 
@@ -45,7 +44,7 @@ function percentile(sorted: readonly number[], p: number): number {
 interface PerfGroup {
 	readonly name: string;
 	readonly kind: SampleKind;
-	/** Milliseconds this operation accounted for across the session. */
+	/** In milliseconds, over the session. */
 	readonly total: number;
 	readonly summary: Summary;
 }

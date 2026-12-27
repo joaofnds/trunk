@@ -35,8 +35,7 @@ export class TabState {
 		private readonly onunrecovered: (error: string) => void,
 	) {}
 
-	/** How reading back what the last run left unsaved ended, or null until it
-	 *  has. */
+	/** Null until reading back what the last run left unsaved has ended. */
 	get recovery(): { readonly error: string | null } | null {
 		return this.#recovery;
 	}
@@ -74,8 +73,8 @@ export class TabStates {
 		return state;
 	}
 
-	/** Drops a tab's state, keeping a remote operation it still runs for the
-	 *  next tab that opens its repository. */
+	/** Keeps a remote operation the tab still runs for the next tab that opens
+	 *  its repository. */
 	drop({ id, repoPath, repoName }: TabInfo): void {
 		const remoteState = this.#states.get(id)?.remoteState;
 		this.#states.delete(id);
@@ -85,7 +84,7 @@ export class TabStates {
 		this.#orphaned.set(repositoryPathKey(repoPath), remoteState);
 	}
 
-	/** Drops a tab's state along with any remote operation it runs. */
+	/** Drops any remote operation the tab runs too. */
 	forget(tabId: string): void {
 		this.#states.delete(tabId);
 	}

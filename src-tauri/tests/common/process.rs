@@ -8,8 +8,7 @@ pub(crate) fn signal_group(leader: u32, signal: libc::c_int) -> bool {
     unsafe { libc::kill(-group, signal) == 0 }
 }
 
-/// Blocks until the child `pid` has exited, and leaves its exit status for whoever
-/// started it to collect.
+/// Leaves the child's exit status for whoever started it to collect.
 pub(crate) fn wait_for_exit(pid: u32) {
     let mut ended = std::mem::MaybeUninit::<libc::siginfo_t>::uninit();
     let waited = unsafe {

@@ -38,8 +38,7 @@ pub(super) fn render_thread_section(commits: &CommitLabels, thread: &DocThread) 
     out
 }
 
-/// The code the comment was written against, as it was stored. A missing one is said to be,
-/// since an empty fence would read as empty code.
+/// A missing excerpt is said to be, since an empty fence would read as empty code.
 fn emit_excerpt(out: &mut String, thread: &DocThread, scope: Scope, info: &str) {
     if scope == Scope::WholeFile {
         return;

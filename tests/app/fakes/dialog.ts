@@ -3,10 +3,7 @@ import { type TauriFake, UnknownFakeCommand } from "./index.js";
 const DEFAULT_OK = "Yes";
 const DISMISSED = "";
 
-/** The native dialogs: the question the user answers before a destructive
- *  action, the message they acknowledge, and the folder they pick.
- *
- *  A dismissed question is the default, so a test that never says otherwise
+/** A dismissed question is the default, so a test that never says otherwise
  *  cannot silently confirm a branch deletion or a rebase abort. */
 export class FakeDialog implements TauriFake {
 	readonly plugin = "dialog";

@@ -3,8 +3,6 @@ use std::path::Path;
 use crate::error::TrunkError;
 use crate::index_entry::index_entry;
 
-/// Puts `object` in the index as the resolution of `path`, or no entry at all where the
-/// file was deleted.
 pub(super) fn stage_entry(
     index: &mut git2::Index,
     path: &str,

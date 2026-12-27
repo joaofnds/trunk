@@ -16,7 +16,6 @@ pub fn at(tree: &Tree<'_>, path: &Path) -> Result<Option<TreeEntry<'static>>, Er
     }
 }
 
-/// Whether the tree has something at the path, or a file where the path needs a folder.
 pub(crate) fn is_taken(tree: &Tree<'_>, path: &Path) -> Result<bool, Error> {
     for place in path.ancestors() {
         if place.as_os_str().is_empty() {

@@ -86,8 +86,7 @@ pub(crate) fn read(
     Ok(file)
 }
 
-/// The options the working tree's diffs are shown with, which staging a shown hunk
-/// builds its diff with too.
+/// Staging a shown hunk builds its diff with these too.
 #[must_use]
 pub(crate) fn view_options() -> DiffRequestOptions {
     DiffRequestOptions::default()

@@ -44,8 +44,7 @@ export type ConfirmedFile = { readonly path: string, readonly revision: string, 
 
 export type ConflictStop = { readonly operation: StoppedOperation, 
 /**
- * The commit whose changes conflict, a stash entry being one. Where a rebase's own
- * list says to stop, it is the commit git had reached.
+ * Where a rebase's own list says to stop, it is the commit git had reached.
  */
 readonly commit: CommitId, };
 
@@ -57,7 +56,7 @@ export type Credit = "changed" | "passed_over_ignored" | "unblamable";
 
 export type CreditRun = { 
 /**
- * The run's first line in the shown file, numbered from 1.
+ * Numbered from 1.
  */
 readonly line: number, readonly count: number, } & ({ readonly "kind": "committed" } & CommittedLines | { readonly "kind": "uncommitted", readonly change: UncommittedChangeKind, });
 
@@ -130,8 +129,7 @@ export type FileLines = { readonly file_path: string, readonly source: Source, r
 
 export type FileStart = { readonly commit: CommitId, 
 /**
- * The newest change below a commit that left the file alone, and none where the
- * side shows no commit's file.
+ * None where the side shows no commit's file.
  */
 readonly change: CommitId | null, readonly path: string, 
 /**
@@ -149,24 +147,18 @@ export type FolderThere = { readonly "kind": "listed", readonly name: string, re
 
 export type FollowedLines = { 
 /**
- * The line's number as the commit left the file, from 1.
+ * Numbered from 1, as the commit left the file.
  */
-readonly number: number, readonly text: string, 
-/**
- * How many of the followed lines the commit wrote.
- */
-readonly written: number, };
+readonly number: number, readonly text: string, readonly written: number, };
 
 export type FontFamily = { readonly name: string, readonly monospace: boolean, };
 
 export type GraphCommit = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly body: string | null, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly parent_oids: ReadonlyArray<CommitId>, readonly column: number, readonly color_index: number, readonly edges: ReadonlyArray<GraphEdge>, readonly refs: ReadonlyArray<RefLabel>, readonly is_head: boolean, readonly is_merge: boolean, readonly is_branch_tip: boolean, readonly is_stash: boolean, readonly in_head_chain: boolean, 
 /**
- * The ref on the commit that opened this row's lane, which names the line of history
- * the row belongs to. `None` when nothing points at that commit.
+ * `None` when nothing points at the commit that opened this row's lane.
  *
  * Not the nearest ref above the row: a column reused by a later branch, and a tag
- * pointing inside someone else's lane, are both nearer without naming anything. A lane
- * only a tag holds is named by that tag.
+ * pointing inside someone else's lane, are both nearer without naming anything.
  */
 readonly lane_ref: RefLabel | null, };
 
@@ -194,8 +186,8 @@ export type HoldRefusal = "mismatched" | "several_holders" | "in_use" | "checked
 
 export type LineActionOutcome = { 
 /**
- * Whether the file still differs on that side, counting the whitespace and mode
- * changes the view can hide, so the view moves on only from a file that is done.
+ * Counts the whitespace and mode changes the view can hide, so the view moves on
+ * only from a file that is done.
  */
 readonly file_still_changed: boolean, };
 
@@ -231,9 +223,8 @@ export type MarkdownDiff = { readonly rows: ReadonlyArray<MarkdownRow>,
  */
 readonly whitespaceOnly: boolean, 
 /**
- * The after side's changed source lines, in order. The frontend's
- * row-level hunk fold measures context distance to these lines directly,
- * rather than to a changed row's whole span.
+ * The frontend's row-level hunk fold measures context distance to these lines
+ * directly, rather than to a changed row's whole span.
  */
 readonly changedLines: ReadonlyArray<number>, readonly beforeLineRewrite?: SourceLineRewrite, readonly afterLineRewrite?: SourceLineRewrite, };
 
@@ -253,16 +244,12 @@ readonly blockKind: string, readonly afterStart: number, readonly afterEnd: numb
  */
 readonly mergedHtml?: Markup, 
 /**
- * Whether the fragments already point at what changed, so the frontend
- * can drop the block-level wash and let the tinted leaf carry the
- * highlight alone. False on every row that has nothing to point at, which
- * must keep the wash or render as two identical copies.
+ * False on every row that has nothing to point at, which must keep the wash or
+ * render as two identical copies.
  */
 readonly hasTints?: boolean, readonly rendersIdentically?: boolean, 
 /**
- * The hunk-mode copy of a changed container: `merged_html` with every
- * run of unchanged leaves outside the context window removed. `None` for
- * a block with no leaves, and whenever nothing was dropped, and the
+ * `None` for a block with no leaves, and whenever nothing was dropped, and the
  * frontend then renders `merged_html` in both modes.
  */
 readonly hunkMergedHtml?: Markup, readonly hunkBeforeHtml?: Markup, readonly hunkAfterHtml?: Markup, readonly afterStart: number, readonly afterEnd: number, };
@@ -379,20 +366,17 @@ export type TabSession = { readonly writer: number, readonly tabs: unknown, read
 
 export type Thread = { readonly id: ThreadId, readonly review_id: ReviewId, readonly text: string, readonly anchor: Anchor | null, readonly cached_excerpt: string | null, readonly commit_oid: CommitId | null, readonly content_pin: ContentPin | null, 
 /**
- * Where the backend most recently found the pinned block. The frontend
- * renders at this line and performs no occurrence search of its own, so
+ * The frontend renders at this line and performs no occurrence search of its own, so
  * the two sides cannot disagree about what an occurrence is.
  */
 readonly resolved_start_line: number | null, readonly state: ThreadState, readonly stale: boolean, readonly channel: Channel, readonly pending: boolean, readonly whole_file: boolean, readonly batch_held: boolean, readonly allowed_transitions: ReadonlyArray<ThreadState>, readonly text_html: Markup, 
 /**
- * Syntax spans for each line of `cached_excerpt`, over the line's code
- * past the gutter a diff excerpt carries, in the UTF-16 offsets the card
- * slices by. Empty when there is no excerpt.
+ * In the UTF-16 offsets the card slices by, over the line's code past the gutter a
+ * diff excerpt carries. Empty when there is no excerpt.
  */
 readonly excerpt_spans: ReadonlyArray<ReadonlyArray<MergedSpan>>, readonly replies: ReadonlyArray<Reply>, readonly history: ReadonlyArray<StateChange>, readonly follows: ReadonlyArray<ThreadFollow>, 
 /**
- * Wall-clock seconds when the root comment was submitted, which the card
- * shows as an age beside the author, as each reply shows its own.
+ * Wall-clock seconds.
  */
 readonly created_at: number, };
 

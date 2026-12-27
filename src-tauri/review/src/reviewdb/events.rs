@@ -1,9 +1,8 @@
 //! Each writer rings, because `SQLite` offers no cross-process hook and `FSEvents` drops
 //! pure appends to the WAL.
 //!
-//! After a commit that raises the revision, `Store::write` connects once to each socket
-//! under `<data_dir>/w/` and hangs up. A subscriber blocks on `accept` and then checks
-//! `store_meta.revision`, so a spurious ring never produces a wrong `Changed`.
+//! A subscriber blocks on `accept` and then checks `store_meta.revision`, so a spurious
+//! ring never produces a wrong `Changed`.
 //!
 //! Unix only.
 

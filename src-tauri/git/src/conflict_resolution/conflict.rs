@@ -4,10 +4,8 @@ use crate::error::{Code, TrunkError};
 use crate::working_tree_file::{self, WorkingTreeFile};
 use crate::{conflicted_file, file_mode};
 
-/// The file's conflict entry, or `not_conflicted` when the index holds none for
-/// it. Both the read and the write path ask this first: the editor outlives the
-/// operation that opened it, so "is this file still conflicted" is the question
-/// that separates a real resolution from one aimed at history that has moved on.
+/// The editor outlives the operation that opened it, so whether the file is still
+/// conflicted separates a real resolution from one aimed at history that has moved on.
 pub(super) fn conflict_entry(
     repo: &git2::Repository,
     file_path: &str,
@@ -39,11 +37,9 @@ pub(super) fn conflict_entry(
     Ok(entry)
 }
 
-/// The two sides of a conflict where both still hold the file as a file. A deleted
-/// side has no text to take, and reading it as empty would let the save path stage an
-/// empty file where that side meant no file at all. A link or submodule side holds a
-/// target rather than text, and git leaves the link in the working tree, so reading
-/// or writing the path there would reach whatever it points at.
+/// A deleted side has no text to take, and reading it as empty would let the save path
+/// stage an empty file where that side meant no file at all. Reading or writing the path
+/// of a link or submodule side would reach whatever it points at.
 pub(super) fn sides_with_text<'a>(
     conflict: &'a git2::IndexConflict,
     file_path: &str,
@@ -110,8 +106,8 @@ pub(super) fn binary_conflict(file_path: &str) -> TrunkError {
     TrunkError::new(Code::BinaryConflict, format!("{file_path} is binary"))
 }
 
-/// The working-tree file at `file_path`, read without following a link, so a link
-/// planted there cannot show a file from outside the repository.
+/// Read without following a link, so one planted there cannot show a file from outside
+/// the repository.
 pub(super) fn read_working_file(
     repo: &git2::Repository,
     file_path: &str,

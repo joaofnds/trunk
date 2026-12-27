@@ -2,9 +2,8 @@ use std::io::{BufRead, Read};
 
 use crate::machines::Heard;
 
-/// A server's output whose link is heard whenever bytes of it arrive, whether or not
-/// they end a message. No beat can arrive in the middle of a large reply, so its
-/// bytes are what says the link still carries something.
+/// No beat can arrive in the middle of a large reply, so the bytes of one are what says
+/// the link still carries something.
 pub(super) struct ListenedOutput<'link, Output> {
     pub(super) output: Output,
     pub(super) heard: &'link Heard,

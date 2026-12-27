@@ -38,7 +38,7 @@ export function folderRow(label: string): HTMLElement {
 	});
 }
 
-/** The button `name` on `row`, or null while the row is busy and draws none. */
+/** Null while the row is busy and draws none. */
 export function actionOn(row: HTMLElement, name: string): HTMLElement | null {
 	if (!row.parentElement) throw new Error("expected a row on screen");
 

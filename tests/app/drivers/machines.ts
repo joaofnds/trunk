@@ -117,11 +117,9 @@ export class MachinesDriver {
 		await this.graceRunsOut();
 	}
 
-	/**
-	 * Returns once the connections of every waiting try have closed, so the next one to
-	 * wait is a new try's. A try the app made by itself when a connection ended is told to
-	 * the window later, so wait for what the tab says of it.
-	 */
+	/** Returns once the connections of every waiting try have closed, so the next
+	 *  one to wait is a new try's. A try the app made by itself when a connection
+	 *  ended is told to the window later, so wait for what the tab says of it. */
 	async connectingTakesTooLong(): Promise<void> {
 		await this.connectionWaits();
 
@@ -144,9 +142,8 @@ export class MachinesDriver {
 		return this.host.otherMachines.neverAnswered();
 	}
 
-	/** Waits until no connection that never answered is still open. The app
-	 *  closes one it gave up on a moment after it says why, since the task that
-	 *  holds it ends on its own turn. */
+	/** The app closes one it gave up on a moment after it says why, since the
+	 *  task that holds it ends on its own turn. */
 	private async connectionsStopWaiting(): Promise<void> {
 		await waitFor(
 			"the connections that never answered to close",

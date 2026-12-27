@@ -11,8 +11,7 @@ static SHELL_PATH: OnceLock<String> = OnceLock::new();
 
 static RESOLVING: Mutex<Option<JoinHandle<&'static str>>> = Mutex::new(None);
 
-/// The login shell a lookup stopped at its deadline is still waiting on. It is taken
-/// before that lookup stops or reaps the shell, so a shell held here has not been
+/// Taken before the lookup stops or reaps the shell, so a shell held here has not been
 /// reaped and its process group cannot belong to anything else.
 static ASKED: Mutex<Option<u32>> = Mutex::new(None);
 
@@ -37,10 +36,8 @@ pub(crate) fn resolve_in_background() {
     *resolving_in_background() = resolving.ok();
 }
 
-/// End the lookup [`resolve_in_background`] started, for a process about to exit.
-///
-/// The lookup is waited for as well, since one that had not started its shell yet
-/// would otherwise leave it running.
+/// The lookup is waited for as well, since one that had not started its shell yet would
+/// otherwise leave it running.
 #[cfg(unix)]
 pub(crate) fn end_background() {
     stop_background();
@@ -50,8 +47,7 @@ pub(crate) fn end_background() {
     }
 }
 
-/// Stop the login shell a lookup is still waiting on, with everything it started, for
-/// a process that exits at once and so would leave it running.
+/// For a process that exits at once and so would leave the login shell running.
 #[cfg(unix)]
 pub(crate) fn stop_background() {
     // Held while stopping, so the lookup cannot reap the shell in between.
@@ -139,9 +135,8 @@ fn ask_login_shell(
     path
 }
 
-/// Read the shell's output up to the PATH it prints. Reading on to the end
-/// would also wait for any process the startup files leave running in the
-/// background, since such a process holds the same output open.
+/// Reading on to the end would also wait for any process the startup files leave running
+/// in the background, since such a process holds the same output open.
 fn read_marked_path(mut stdout: impl Read) -> Option<String> {
     let mut printed = Vec::new();
     let mut chunk = [0; 4096];
@@ -159,8 +154,8 @@ fn read_marked_path(mut stdout: impl Read) -> Option<String> {
     }
 }
 
-/// Collect the shell's exit status on a thread of its own, since a shell that
-/// printed its PATH may still be running its logout files.
+/// A shell that printed its PATH may still be running its logout files, so it is waited
+/// for on a thread of its own.
 fn reap(mut child: Child) {
     let reaping = std::thread::Builder::new()
         .name("shell-path-reaper".into())

@@ -21,7 +21,7 @@ pub fn commit_files(
     Ok(changed_files(&diff))
 }
 
-/// One file's diff within a commit, or `None` where the commit leaves the file alone.
+/// `None` where the commit leaves the file alone.
 ///
 /// # Errors
 ///
@@ -38,12 +38,11 @@ pub fn commit_file(
     diff_one_file(&diff, repo, file_path.as_ref(), DiffSource::Commit)
 }
 
-/// One file as a commit left it, so a version always shows the file.
+/// A diff against the first parent can change no line of a text file, as a rename or a
+/// mode change does.
 ///
-/// It is the commit's diff of the file against its first parent. Where a
-/// full-file read finds that diff changes no line of a text file the commit
-/// kept, as a rename or a mode change does, it holds every line of the file
-/// unchanged instead.
+/// A full-file read then holds every line of the file unchanged instead, so a version
+/// always shows the file.
 ///
 /// # Errors
 ///

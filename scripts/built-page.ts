@@ -22,7 +22,6 @@ document.getElementById("open").addEventListener("click", async () => {
 	"panel.js": 'export function open(target) { target.textContent = "Panel"; }',
 };
 
-/** A small page built with the application's own build settings and loaded from disk. */
 export class BuiltPage {
 	private constructor(
 		private readonly window: JSDOM["window"],

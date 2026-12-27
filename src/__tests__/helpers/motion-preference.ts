@@ -1,6 +1,5 @@
 import { replaceUntilTestEnds } from "./replace-until-test-ends.js";
 
-/** Whether the user asks for reduced motion, until the running test ends. */
 export function preferReducedMotion(reduced: boolean): void {
 	replaceUntilTestEnds(window, "matchMedia", mediaWithReducedMotion(reduced));
 }

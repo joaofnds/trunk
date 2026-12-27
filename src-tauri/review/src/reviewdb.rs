@@ -60,9 +60,9 @@ impl Store {
         self.write_if(f, |_| true)
     }
 
-    /// A write the poll must not announce: a draft's save or discard and refs-only
-    /// staleness projections. Their owners refresh directly; a broad poll
-    /// announcement would reread every thread and current-file pin.
+    /// The poll must not announce a draft's save or discard, or a refs-only staleness
+    /// projection. Their owners refresh directly, and an announcement would reread every
+    /// thread and current-file pin.
     pub(crate) fn write_quiet<T>(
         &self,
         f: impl FnOnce(&Transaction) -> Result<T, TrunkError>,
@@ -70,9 +70,6 @@ impl Store {
         self.write_if(f, |_| false)
     }
 
-    /// `announce` reads what `f` produced and decides whether the poll hears of the
-    /// write.
-    ///
     /// A staleness pass runs on every filesystem event and usually changes nothing, and
     /// announcing it would reread every thread in the panel.
     ///
@@ -118,10 +115,9 @@ impl Store {
         Ok(value)
     }
 
-    /// Run `f` inside one read transaction, so every query it makes sees the
-    /// same snapshot even while another process commits between them. The
-    /// version guard runs in that snapshot too: a process must never read a
-    /// store whose schema it does not know.
+    /// One transaction, so every query `f` makes sees the same snapshot even while
+    /// another process commits between them. The version guard runs in that snapshot too:
+    /// a process must never read a store whose schema it does not know.
     ///
     /// # Errors
     ///
@@ -156,8 +152,7 @@ pub fn revision(conn: &Connection) -> Result<i64, TrunkError> {
     conn.one("SELECT revision FROM store_meta", [], |row| row.get(0))
 }
 
-/// Translate a driver failure into a stable error, telling corruption apart because
-/// only a corrupt store is quarantined.
+/// Corruption is told apart because only a corrupt store is quarantined.
 #[must_use]
 pub(crate) fn sqlite_error(e: rusqlite::Error) -> TrunkError {
     use rusqlite::ErrorCode;
@@ -178,8 +173,8 @@ pub(crate) fn sqlite_error(e: rusqlite::Error) -> TrunkError {
     )
 }
 
-/// The primary-key form of a canonical repo path. Every table keyed by repo path
-/// goes through this, so no two tables can disagree on the key.
+/// Every table keyed by repo path goes through this, so no two tables can disagree on the
+/// key.
 #[must_use]
 pub(crate) fn repo_key(repo_path: &Path) -> String {
     repo_path.to_string_lossy().into_owned()

@@ -38,9 +38,9 @@ impl TestRepository {
         )
     }
 
-    /// Runs `act` while another writer holds the repository, interleaved as two
-    /// overlapping commands are: that writer runs `read` before `act` starts, and runs
-    /// `write` with what it read once `act` has finished or is waiting for the gate.
+    /// The other writer runs `read` before `act` starts, and runs `write` with what it
+    /// read once `act` has finished or is waiting for the gate, as two overlapping
+    /// commands interleave.
     pub(crate) fn act_while_another_writer<R, T: Send>(
         &self,
         read: impl FnOnce(&mut Repository) -> R,
@@ -104,8 +104,6 @@ impl TestRepository {
         })
     }
 
-    /// Runs `act`, and has another writer run `write` as soon as `act` first lets the
-    /// repository go.
     #[cfg(test)]
     pub(crate) fn act_then_another_writer_at_release<T>(
         &self,

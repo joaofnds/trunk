@@ -6,8 +6,8 @@ const VISIBILITY_KEY = "ref_visibility";
 
 const lastSaves = new Map<string, Promise<unknown>>();
 
-/** Settles once what the user hid in this repository is saved. It waits for no
- *  other repository, whose save under way would hold this one's graph back. */
+/** Waits for no other repository, whose save under way would hold this one's
+ *  graph back. */
 export async function savedRefVisibilitySettled(
 	repoPath: string,
 ): Promise<void> {

@@ -14,8 +14,6 @@ interface SavedStrip {
 	readonly gone?: readonly string[];
 }
 
-/** The window over the tabs a session before it saved, driven from its tab
- *  strip. */
 export class TabStripApp extends StartupHarness {
 	static async of({
 		open,

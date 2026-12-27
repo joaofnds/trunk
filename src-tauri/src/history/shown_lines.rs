@@ -12,11 +12,10 @@ pub(crate) struct ShownLines {
     pub shown: ShownFile,
     pub path: GitPath,
     pub lines: LineSpan,
-    /// The id of the version the view drew, when the view knows it. A different
-    /// version on disk now would name lines the view does not show.
+    /// A different version on disk now would name lines the view does not show.
     pub shown_id: Option<ObjectId>,
-    /// The whitespace setting of the diffs the view draws, so a line the view shows
-    /// as unchanged keeps its origin.
+    /// Taken from the diffs the view draws, so a line the view shows as unchanged keeps
+    /// its origin.
     pub origin: OriginOptions,
 }
 

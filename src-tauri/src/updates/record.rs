@@ -9,7 +9,6 @@ use trunk_git::error::{Code, TrunkError};
 const FILE_NAME: &str = "trunk-updater.json";
 const MAX_RECORD_BYTES: u64 = 8 * 1024;
 
-/// The version an installer was started for, until a launch finds out whether it took.
 #[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Record {

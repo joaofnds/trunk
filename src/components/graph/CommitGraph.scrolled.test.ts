@@ -11,10 +11,8 @@ describe(CommitGraph, () => {
 	describe("the commit graph scrolled", () => {
 		const SCROLL_TO_ROW = 100;
 
-		/**
-		 * The list starts from `ROW_HEIGHT`, so an assertion of that height passes even
-		 * when nothing was measured.
-		 */
+		/** The list starts from `ROW_HEIGHT`, so an assertion of that height passes
+		 *  even when nothing was measured. */
 		it("lays the rows out at the height it measured, not at its own estimate", async () => {
 			const MEASURED = ROW_HEIGHT + 6;
 

@@ -32,8 +32,8 @@ impl<R: Runtime> ChangeRouter<R> {
         }
     }
 
-    /// Tells the subscribers of `batch`. Where only refs moved they hear once the graph
-    /// is reconciled with them, by the task this answers with or by one already running.
+    /// Where only refs moved, the subscribers hear once the graph is reconciled with
+    /// them, by the task this answers with or by one already running.
     pub(super) fn route(&self, batch: Batch) -> Option<JoinHandle<()>> {
         let activity = Activity::for_app(&self.app).ok()?;
         if batch.is_only(PathKind::Refs) {

@@ -75,10 +75,8 @@ await driveScenario(
 	},
 );
 
-/** Stages the change, types the summary and presses Commit, as a user does,
- *  and returns once the graph shows the new commit. The working-tree row shows
- *  the typed summary as its draft, so only a row ending in a short sha is the
- *  commit. */
+/** The working-tree row shows the typed summary as its draft, so only a row
+ *  ending in a short sha is the commit. */
 async function commitThroughTheForm(instance: Instance): Promise<void> {
 	await instance.click({ role: "button", name: "Stage all changes" });
 	await instance.until(

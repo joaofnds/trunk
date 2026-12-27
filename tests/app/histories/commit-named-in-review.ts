@@ -22,8 +22,6 @@ interface NamedCommit {
 	readonly fullHash: string;
 }
 
-/** Opens the review panel on a comment about the second commit whose text
- *  `comment` writes, given the first commit's short hash. */
 export async function reviewNaming(
 	comment: (shortHash: string) => string,
 ): Promise<NamedCommit> {

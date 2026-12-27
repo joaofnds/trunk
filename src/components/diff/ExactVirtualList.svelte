@@ -236,7 +236,7 @@ export function revealSearchRow(
 
 <style>
 /* Overlay the marker in the existing gutter without changing a row's height,
-   text layout, or horizontal pan. The card begins at the same gutter inset. */
+   text layout, or horizontal pan. */
 .diff-item.range-edge-row {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);

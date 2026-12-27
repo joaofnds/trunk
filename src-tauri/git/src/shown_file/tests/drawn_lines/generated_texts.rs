@@ -1,6 +1,5 @@
 use crate::test_random::SeededRandom;
 
-/// Texts and edits of them, the same ones on every run.
 pub(super) struct GeneratedTexts(SeededRandom);
 
 impl GeneratedTexts {

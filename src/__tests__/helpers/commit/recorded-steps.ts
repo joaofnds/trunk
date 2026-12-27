@@ -9,7 +9,6 @@ interface Place {
 	readonly keys?: boolean;
 }
 
-/** Records each commit a pane steps to, and goes to none of them. */
 export class RecordedSteps implements CommitSteps {
 	readonly shown: CommitPager;
 	readonly from: CommitPager;

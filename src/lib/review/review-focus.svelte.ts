@@ -6,16 +6,15 @@ interface ReviewFocusView {
 	readonly cursor: ReviewCursor;
 	panel(): HTMLElement | undefined;
 	visible(): boolean;
-	/** Whether the panel shows in its own tab, in front or not. */
+	/** True while the panel shows in its own tab, in front or not. */
 	shown(): boolean;
 	tabActive(): boolean;
 }
 
 const SELECTED_TAB = '[data-tab-id] > [role="tab"][aria-selected="true"]';
 
-/** Brings the keyboard back to where it was in the review when the panel comes
- *  on screen: to the editor the reader typed in, or to the thread the keys act
- *  on. Construct during component initialisation. */
+/** The keyboard goes back to the editor the reader typed in, or to the thread
+ *  the keys act on. Construct during component initialisation. */
 export class ReviewFocus {
 	#editor: HTMLElement | null = null;
 	#wasShown = false;

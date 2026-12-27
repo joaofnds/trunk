@@ -16,8 +16,8 @@ import InlineCodeRow from "./InlineCodeRow.svelte";
 import SelectionActions from "./SelectionActions.svelte";
 
 interface Props extends DiffLayoutProps {
-	/** Whether this view's keys act: false while its tab is behind another or
-	 *  the rebase editor covers it, since its listener is on the window. */
+	/** False while its tab is behind another or the rebase editor covers it,
+	 *  since its listener is on the window. */
 	keysActive: boolean;
 	commands: FullFileCommands;
 }

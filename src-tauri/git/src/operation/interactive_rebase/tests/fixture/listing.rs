@@ -4,7 +4,7 @@ use crate::operation::interactive_rebase::{RebasePreviewTarget, RebaseTodo};
 use crate::ref_name::RefName;
 use crate::test_repo::TestRepository;
 
-/// The list opened on `commit`, which starts with it.
+/// The list starts with `commit`.
 pub(in super::super) fn list_from(
     repository: &TestRepository,
     commit: CommitId,
@@ -15,7 +15,7 @@ pub(in super::super) fn list_from(
     )
 }
 
-/// The list opened on `branch`, which starts after the commit the two branches share.
+/// The list starts after the commit the two branches share.
 pub(in super::super) fn list_since(
     repository: &TestRepository,
     branch: &str,

@@ -86,7 +86,6 @@ pub(crate) fn assert_kept_for_the_rebase(branch: &str) {
     session.repository.assert_branch_exists(branch);
 }
 
-/// A second linked worktree, `wt2`, with a branch of its own checked out.
 pub(crate) fn add_another_worktree(held: &HeldBranch) -> PathBuf {
     let repository = &held.session.repository;
     git(repository.repo_path(), &["branch", "other"]);

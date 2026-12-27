@@ -14,9 +14,8 @@ pub(crate) enum Violation {
     FoldedMarks,
 }
 
-/// Every changed row the reader cannot recognize as changed, with what is wrong. This is
-/// the rendered view's acceptance criterion written as a check. The pipeline satisfies it
-/// and never consults it.
+/// This is the rendered view's acceptance criterion written as a check. The pipeline
+/// satisfies it and never consults it.
 pub(crate) fn illegible_rows(rows: &[MarkdownRow]) -> Vec<(usize, Violation)> {
     rows.iter()
         .enumerate()

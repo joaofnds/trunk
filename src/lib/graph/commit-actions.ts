@@ -80,8 +80,7 @@ export async function cherryPick(path: string, commit: Commit): Promise<void> {
 	}
 }
 
-/** Stages the revert, then commits it with the message the user leaves in the
- *  editor. A cancelled or empty message leaves the revert in progress. */
+/** A cancelled or empty message leaves the revert in progress. */
 export async function revertCommit(
 	path: string,
 	commit: Commit,

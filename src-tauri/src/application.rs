@@ -64,9 +64,8 @@ pub struct Backend {
 }
 
 impl Backend {
-    /// Every host registers state here, so a command's state cannot be present in one
-    /// and missing in another. `start_repository_services` adds the review poll once
-    /// the data directory is known.
+    /// Every host registers state here, so a command's state cannot be present in one and
+    /// missing in another.
     pub(crate) fn manage_on<R: tauri::Runtime>(
         self,
         builder: tauri::Builder<R>,

@@ -9,8 +9,6 @@ import { root } from "./source-files.js";
  *  machine has sanitized again on its arrival here. */
 const MARKUP_MODULE = join(root, "lib", "markup.js");
 
-/** The `{@html}` tags of the component at `path` that inject anything but what
- *  that module's `markup` read. */
 export function bareHtmlTags(
 	path: string,
 	{ source }: { readonly source: string },

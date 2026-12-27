@@ -1,8 +1,5 @@
-//! The lines a sharing listener keeps saying why it refused a connection.
-//!
-//! launchd sends the listener's standard error nowhere, so these lines are what is
-//! left on the sharing Mac to tell why another Mac was turned away. Each line is the
-//! time it was written and a reason, oldest first.
+//! launchd sends the listener's standard error nowhere, so these lines are what is left
+//! on the sharing Mac to tell why another Mac was turned away.
 
 use std::path::{Path, PathBuf};
 

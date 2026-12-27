@@ -63,7 +63,6 @@ pub fn preflight(path: &Path) -> Result<FetchPreflight, TrunkError> {
     })
 }
 
-/// The right side of each of the remote's fetch refspecs, a ref or a pattern of them.
 fn refs_written(config: &Config, remote: &RemoteName) -> Result<Vec<String>, git2::Error> {
     let mut refspecs = config.multivar(&format!("remote.{remote}.fetch"), None)?;
     let mut written = Vec::new();

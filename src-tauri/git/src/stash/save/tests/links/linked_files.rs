@@ -5,7 +5,6 @@ use std::path::Path;
 use crate::test_repo::histories::one_commit;
 use crate::test_repo::{TestRepository, by, commit_index, stage_path};
 
-/// HEAD holds `file.txt` as a link to `target`.
 pub(super) fn with_a_link_to(target: impl AsRef<Path>) -> TestRepository {
     let repository = one_commit();
     let link = repository.repo_path().join("file.txt");

@@ -9,7 +9,7 @@ import { flattened } from "./display-text.js";
 import { reportErrorToast } from "./error-report.js";
 import { pageZoom } from "./page-zoom.js";
 
-/** One entry that does something. With `checked` it draws the mark's column. */
+/** `checked` draws the mark's column. */
 export interface MenuAction {
 	readonly text: string;
 	readonly enabled?: boolean;
@@ -39,14 +39,11 @@ type NativeEntry =
 	| PredefinedMenuItemOptions
 	| SubmenuOptions;
 
-/**
- * Opens `groups` as a native context menu, at the click or under the control that
- * asked for it, and settles once it has closed. A group with no entry draws nothing.
+/** Settles once the menu has closed. A group with no entry draws nothing.
  *
- * The menu crosses to the native side whole, in one call, and is freed whole
- * once it closes. The menu API loads on the first menu rather than with the
- * window.
- */
+ *  The menu crosses to the native side whole, in one call, and is freed whole
+ *  once it closes. The menu API loads on the first menu rather than with the
+ *  window. */
 export async function popupMenu(
 	groups: readonly MenuGroup[],
 	opener: MenuOpener,

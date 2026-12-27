@@ -30,7 +30,7 @@ pub(crate) fn in_memory(repo_path: &Path) -> Result<git2::Index, TrunkError> {
 }
 
 /// Starts from the index on disk, which records each file's size and times, so only the
-/// files that changed since are read. The result is never written back.
+/// files that changed since are read.
 ///
 /// `Index::add_all` would also read what each changed file held before, which the
 /// in-memory database does not have.

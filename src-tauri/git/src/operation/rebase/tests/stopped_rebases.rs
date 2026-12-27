@@ -29,8 +29,6 @@ pub(super) fn stopped_before_one_that_writes(file: &str, text: &str) -> TestRepo
     repository
 }
 
-/// The same history and the same stop, in a rebase whose list a terminal's user edited with
-/// `editor`.
 pub(super) fn stopped_in_a_list_edited_with(editor: &str) -> TestRepository {
     let repository = stopped_before_one_that_writes("other.txt", "other");
     abort(&repository.repo(), on_path).unwrap();
@@ -44,7 +42,6 @@ pub(super) fn stopped_at(repository: &TestRepository) -> String {
     repository.commit_at("REBASE_HEAD").summary
 }
 
-/// The stop on the last commit of `feature`, which stays where it was until the rebase ends.
 pub(super) fn stopped_on_the_tip_of_feature(repository: &TestRepository) -> Outcome {
     Outcome::Stopped(ConflictStop {
         operation: StoppedOperation::Rebase,

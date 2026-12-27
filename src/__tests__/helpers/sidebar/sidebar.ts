@@ -19,7 +19,6 @@ interface SidebarOptions {
 	readonly scheduler?: FakeScheduler;
 }
 
-/** The sidebar of the repository at `/test/repo`. */
 export class Sidebar {
 	private constructor(
 		readonly changes: FakeRepositoryChanges,
@@ -71,7 +70,7 @@ export class Sidebar {
 		await fireEvent.input(this.filter, { target: { value: text } });
 	}
 
-	/** Every row drawn as `name`, which two remote branches may share. */
+	/** Two remote branches may share `name`. */
 	rows(name: string): HTMLElement[] {
 		return screen.getAllByRole("button", { name });
 	}
@@ -80,7 +79,6 @@ export class Sidebar {
 		await fireEvent.dblClick(await screen.findByText(name));
 	}
 
-	/** Opens the form for a new branch, types its name and returns the field. */
 	async nameBranch(name: string): Promise<HTMLElement> {
 		await this.press("Create new branch");
 		await fireEvent.input(this.newBranchName(), { target: { value: name } });
@@ -93,7 +91,6 @@ export class Sidebar {
 		await press("Create");
 	}
 
-	/** Opens the form for a new stash, types its name and returns the field. */
 	async nameStash(name: string): Promise<HTMLElement> {
 		await this.press("Create new stash");
 		await fireEvent.input(this.newStashName(), { target: { value: name } });
@@ -101,7 +98,6 @@ export class Sidebar {
 		return this.newStashName();
 	}
 
-	/** Answers the form that a branch's Rename opens. */
 	async renameTo(name: string): Promise<void> {
 		await fireEvent.input(await screen.findByLabelText(/^New name/), {
 			target: { value: name },
@@ -121,7 +117,6 @@ export class Sidebar {
 		await fireEvent.click(await screen.findByLabelText(label));
 	}
 
-	/** What the menu of `row` offers. */
 	async menuOf(row: HTMLElement): Promise<(string | undefined)[]> {
 		const menu = this.host.contextMenu;
 		const before = menu.openedCount;

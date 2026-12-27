@@ -9,7 +9,7 @@ export interface Scheduler {
 	clearTimeout(handle: number): void;
 	requestFrame(callback: (timeMs: number) => void): number;
 	cancelFrame(handle: number): void;
-	/** How long the page has run. Never goes back. */
+	/** Never goes back. */
 	currentTimeMs(): number;
 	/** The time of day, counted from 1970, which the user can set back. */
 	wallTimeMs(): number;

@@ -40,9 +40,8 @@ function focusProse(event: PointerEvent) {
 	}
 }
 
-// The body, the notes and the file list share one scroller, so a long body opened here
-// pushes the files out of sight. Reading the OID clamps it again on every move to a commit,
-// one expanded earlier included.
+// Reading the OID clamps the body again on every move to a commit, one expanded earlier
+// included.
 let bodyExpanded = $derived.by(() => {
 	void oid;
 	return false;

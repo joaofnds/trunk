@@ -24,8 +24,6 @@ pub fn shared_directory(repo: &git2::Repository) -> Result<std::path::PathBuf, T
     })
 }
 
-/// A second handle on `repo` and its working tree that keeps every object it writes in
-/// memory, for work whose drafts do not belong in the user's object database.
 pub(crate) fn writing_in_memory(repo: &git2::Repository) -> Result<git2::Repository, TrunkError> {
     let workdir = repo
         .workdir()
@@ -45,12 +43,9 @@ pub fn validate_and_open(path: &std::path::Path) -> Result<git2::Repository, Tru
         .map_err(|e| TrunkError::new(Code::NotAGitRepo, e.message().to_owned()))
 }
 
-/// The working tree a folder lies inside, found as git finds it from there, and
-/// `None` when the folder is a repository's root itself or lies in no repository.
-///
-/// The tree is named through the folder's own path where one of its parents is the
-/// tree, so a repository the user reached through a link opens under the path they
-/// already know it by.
+/// The tree is named through the folder's own path where one of its parents is the tree,
+/// so a repository the user reached through a link opens under the path they already know
+/// it by.
 #[must_use]
 pub fn enclosing_repository(path: &std::path::Path) -> Option<std::path::PathBuf> {
     let repo = git2::Repository::discover(path).ok()?;

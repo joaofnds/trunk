@@ -67,7 +67,6 @@ export class DiffTextDriver {
 		return selectProse(this.page, this.prose(text), this.signal);
 	}
 
-	/** Everything Select All takes after a press in `line`. */
 	async selectAllFrom(line: string): Promise<string> {
 		await codeLine(this.viewport, line).click({ signal: this.signal });
 		await selectAll(this.page);
@@ -75,7 +74,6 @@ export class DiffTextDriver {
 		return this.selection.copy();
 	}
 
-	/** Everything Select All takes after a press in the prose. */
 	async selectAllFromProse(text: string): Promise<string> {
 		await this.prose(text).click({ signal: this.signal });
 		await selectAll(this.page);

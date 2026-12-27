@@ -49,8 +49,7 @@ interface EditorOptions {
 	readonly onstart?: (steps: readonly RebaseTodoAction[]) => Promise<void>;
 }
 
-/** The interactive rebase of `feature/login`, used the way a user does. Row 0 is
- *  the newest commit. */
+/** Row 0 is the newest commit. */
 export class OpenRebaseEditor {
 	readonly #host: RepositoryReadHost;
 	readonly clock: FakeScheduler;

@@ -16,7 +16,6 @@ pub fn commit(repo: &Repository, oid: CommitId, users_git: UsersGit) -> Result<(
     switch(repo, &NewHead::Commit(oid), users_git)?.report()
 }
 
-/// What a checkout leaves HEAD on.
 pub(crate) enum NewHead<'a> {
     Branch(&'a BranchName),
     NewBranch(&'a NewBranch<'a>),
@@ -25,7 +24,6 @@ pub(crate) enum NewHead<'a> {
 
 pub(crate) struct NewBranch<'a> {
     pub(crate) name: &'a BranchName,
-    /// A revision naming the commit it starts at, where that is not HEAD.
     pub(crate) start: Option<&'a str>,
 }
 
@@ -73,9 +71,6 @@ impl PostCheckout {
     }
 }
 
-/// Has the user's git write the other commit's files, keeping every uncommitted change they
-/// do not touch, and point HEAD at it.
-///
 /// # Errors
 ///
 /// Returns `dirty_workdir` when the checkout would overwrite an uncommitted change and

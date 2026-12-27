@@ -20,13 +20,11 @@ export const toasts = {
 /** More errors than this would stack past the top of the window, out of reach. */
 const MAX_ERRORS = 3;
 
-/**
- * Shows `message`. A success clears the errors on screen, since the user has
- * moved on and an old reason would read as current, and `Toast.svelte` takes it
- * down after a while. An error says why something the user asked for did not
- * happen, so it stays until clicked. An error already on screen is not shown
- * twice, and past `MAX_ERRORS` the oldest goes.
- */
+/** A success clears the errors on screen, since the user has moved on and an
+ *  old reason would read as current, and `Toast.svelte` takes it down after a
+ *  while. An error says why something the user asked for did not happen, so it
+ *  stays until clicked. An error already on screen is not shown twice, and past
+ *  `MAX_ERRORS` the oldest goes. */
 export function showToast(message: string, kind: ToastKind): void {
 	const shown = flattenedKeepingLineBreaks(message);
 	if (kind === "success") {

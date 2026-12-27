@@ -24,8 +24,8 @@ where
         }
     }
 
-    /// The next connection. Of failures in a row only the first is logged, so a lasting
-    /// one does not push every refusal out of the log.
+    /// Of failures in a row only the first is logged, so a lasting one does not push
+    /// every refusal out of the log.
     pub(super) async fn next(&mut self) -> Connection {
         loop {
             match (self.accept)().await {

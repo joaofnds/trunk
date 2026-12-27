@@ -7,8 +7,7 @@ use trunk_git::commit::{self, Signature};
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::CommitFacts;
 
-/// The one captured commit with the same author, author time and subject, or, after a
-/// reword, with the same author, second and patch-id.
+/// A reword keeps the author, the second and the patch-id.
 ///
 /// Any other outcome is no replacement, because a dropped commit's sibling authored in
 /// the same second must never take its review.

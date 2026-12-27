@@ -1,5 +1,3 @@
-//! A filter that changes nothing and applies to every file a diff reads.
-//!
 //! libgit2 maps a working-tree file into memory to diff it, unless a filter applies to
 //! the file, and touching the map after the file was shortened ends the process with
 //! SIGBUS. With a filter, libgit2 reads the file into memory of its own.

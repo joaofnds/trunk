@@ -101,9 +101,8 @@ pub(crate) fn press(title: String) -> Result<Value> {
     })?
 }
 
-/// The content of the dialog on screen: the window a modal loop runs, or else
-/// a sheet attached to one of the app's windows, which is how the dialog
-/// plugin's asynchronous message dialog shows without a modal loop.
+/// A sheet attached to one of the app's windows is how the dialog plugin's asynchronous
+/// message dialog shows without a modal loop.
 fn showing_dialog(main: MainThreadMarker) -> Result<Retained<NSView>> {
     let app = NSApplication::sharedApplication(main);
     let window = app

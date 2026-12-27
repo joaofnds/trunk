@@ -19,7 +19,6 @@ pub(crate) enum Kind {
 }
 
 impl Kind {
-    /// Why sharing cannot be turned on from here.
     pub(super) fn refusal(&self) -> Option<String> {
         let why = match self {
             Self::Off | Self::OnNotAnswering { .. } | Self::PartlyOn => return None,

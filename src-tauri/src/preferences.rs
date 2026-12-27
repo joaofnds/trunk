@@ -41,8 +41,8 @@ impl fmt::Display for Unreadable {
     }
 }
 
-/// Whether the preferences in `data_dir` would open, which they do where there are none.
-/// Damaged ones stay where they are, for the user to recover.
+/// Missing preferences open, and damaged ones stay where they are, for the user to
+/// recover.
 pub(crate) fn verify_readable(data_dir: &Path) -> Result<(), Unreadable> {
     let raw = match fs::read(file_in(data_dir)) {
         Ok(raw) => raw,

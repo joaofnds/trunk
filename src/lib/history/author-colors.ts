@@ -1,6 +1,6 @@
 import { itemAt } from "../item-at.js";
 
-/** How many colors tell authors apart, the `--author-N` tokens. */
+/** As many as the `--author-N` tokens. */
 export const AUTHOR_COLORS = 8;
 
 export function authorColors(

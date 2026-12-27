@@ -1,6 +1,6 @@
 <script module lang="ts">
-/** What joins a card to the lines of its range: the range's edge drawn on down
- *  beside it, or a border of its own where another range has the edge. */
+/** The range's edge drawn on down beside the card, or a border of its own where
+ *  another range has the edge. */
 export type RangeAttachment = "edge" | "active-edge" | "border";
 
 const ATTACHED_FRAME: Readonly<Record<RangeAttachment, string>> = {

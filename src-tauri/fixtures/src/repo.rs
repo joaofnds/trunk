@@ -39,7 +39,6 @@ impl Repo {
         this
     }
 
-    /// Runs `build` with its objects going to one pack, as `one_pack::in_one_pack` says.
     pub fn in_one_pack(&mut self, build: impl FnOnce(&mut Self)) {
         in_one_pack(self, |this| &mut this.repo, build);
     }
@@ -84,8 +83,7 @@ impl Repo {
         index.write().expect("write the index");
     }
 
-    /// `git commit -qm <msg>` at a pinned date. The message gets the trailing newline git
-    /// stores; the caller never adds one.
+    /// The message gets the trailing newline git stores; the caller never adds one.
     pub fn commit(&mut self, sig: Signature, msg: &str) -> Oid {
         self.commit_split(sig, sig, msg)
     }

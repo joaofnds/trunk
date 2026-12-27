@@ -16,7 +16,6 @@ const ENV = {
 	GIT_COMMITTER_EMAIL: "bot@example.com",
 };
 
-/** The repository releases push their flakes to, which holds only main until one does. */
 export class NixRemote {
 	private constructor(private readonly folder: string) {}
 
@@ -32,8 +31,6 @@ export class NixRemote {
 		return new NixRemote(folder);
 	}
 
-	/** Publishes `version` from a fresh checkout, as its release job does, and answers
-	 *  the script's exit code. */
 	async publish({
 		version,
 		latest = version,
@@ -57,7 +54,6 @@ export class NixRemote {
 		return run.status;
 	}
 
-	/** Refuses the next push to the nix branch, as when another release moves it first. */
 	async refuseBranchOnce(): Promise<void> {
 		const hook = join(this.folder, ".git", "hooks", "update");
 		await mkdir(dirname(hook), { recursive: true });

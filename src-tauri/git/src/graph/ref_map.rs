@@ -5,8 +5,7 @@ use crate::graph_layout::{RefLabel, RefType};
 use crate::oid_map::OidMap;
 use crate::stash::Stash;
 
-/// The branches, tags and `stashes` at each commit. `head` is what HEAD names, compared by
-/// name since other branches may be at its commit too.
+/// `head` is compared by name, since other branches may be at its commit too.
 ///
 /// # Errors
 ///

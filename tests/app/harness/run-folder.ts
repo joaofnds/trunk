@@ -4,14 +4,12 @@ import { constants, copyFileSync, mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
-/**
- * A shell removes the folder once this process no longer holds the shell's input open, so a
- * run that is killed leaves nothing behind. The shell leads its own group, since Ctrl-C
- * ends every process in the run's.
+/** A shell removes the folder once this process no longer holds the shell's
+ *  input open, so a run that is killed leaves nothing behind. The shell leads
+ *  its own group, since Ctrl-C ends every process in the run's.
  *
- * The name is short because a home holds sockets, whose paths the system caps at about a
- * hundred characters.
- */
+ *  The name is short because a home holds sockets, whose paths the system caps
+ *  at about a hundred characters. */
 export class RunFolder {
 	readonly #path: string;
 	readonly #removal: ChildProcess;

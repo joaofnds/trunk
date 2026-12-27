@@ -1,5 +1,5 @@
-//! Checks a rule this app shares with the GUI against the cases the GUI's own tests
-//! read, one JSON file beside each rule under `src/lib`.
+//! The GUI's own tests read the same cases, one JSON file beside each rule under
+//! `src/lib`.
 
 use std::fmt::Debug;
 

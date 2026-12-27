@@ -41,8 +41,7 @@ export class LinkedComment {
 		return this.links.map((link) => link.textContent);
 	}
 
-	/** Sends the first link an event, and says whether the page's own handling
-	 *  of it went ahead. */
+	/** Answers whether the page's own handling of the event went ahead. */
 	press(type: string): boolean {
 		return this.links[0].dispatchEvent(
 			new MouseEvent(type, { bubbles: true, cancelable: true }),

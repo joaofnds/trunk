@@ -1,9 +1,6 @@
-//! A container's HTML with some of its leaves tinted, rewritten, joined by
-//! removed ones or folded away.
-//!
-//! The changes are collected first and written in one pass, so a large table
-//! costs its own length however many of its rows changed, and no change can move
-//! or rewrite the element another one is looking for.
+//! The changes are collected first and written in one pass, so a large table costs its
+//! own length however many of its rows changed, and no change can move or rewrite the
+//! element another one is looking for.
 
 use super::super::blocks::{Container, Leaf};
 use crate::markup::FOLD_NOTE_CLASS;
@@ -75,9 +72,8 @@ impl<'a> ContainerCopy<'a> {
         self.leaves[leaf].shown = Shown::Tinted(tint);
     }
 
-    /// Whether `marked` can stand in for the leaf: its element was found, and the
-    /// copy is the same element. A header row renders on its own inside a
-    /// `<thead>`, which would nest in the container's.
+    /// A header row renders on its own inside a `<thead>`, which would nest in the
+    /// container's.
     pub(super) fn can_mark(&self, leaf: usize, marked: &str) -> bool {
         let copy = &self.leaves[leaf];
 
@@ -214,10 +210,8 @@ fn write_note(out: &mut String, leaf: &Leaf, hidden: usize) {
     };
 }
 
-/// The bytes of a leaf's element, looking from `from` on.
-///
-/// The tag and the source position have to match together, because a one-item list
-/// gives the `<ul>` and its only `<li>` the same position.
+/// The tag and the source position have to match together, because a one-item list gives
+/// the `<ul>` and its only `<li>` the same position.
 fn element_of(html: &str, leaf: &Leaf, from: usize) -> Option<Range<usize>> {
     if leaf.tag.is_empty() {
         return None;
@@ -252,8 +246,7 @@ fn element_length(html: &str, leaf: &Leaf) -> Option<usize> {
     }
 }
 
-/// Step over a closing table section and into the next one, so a row put after the
-/// header row lands in the body and never inside `<thead>`.
+/// A row put after the header row has to land in the body and never inside `<thead>`.
 fn past_section_boundary(html: &str, mut at: usize) -> usize {
     let next = |at: usize| {
         let rest = html[at..].trim_start();

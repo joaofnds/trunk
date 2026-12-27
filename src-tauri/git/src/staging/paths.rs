@@ -86,8 +86,8 @@ pub(super) fn add_path(index: &mut Index, path: &Path) -> Result<(), TrunkError>
     })
 }
 
-/// Stage and unstage operate on ordinary changes. A conflict which appeared
-/// since the list was read goes through the explicit resolution workflow.
+/// A conflict which appeared since the list was read goes through the explicit resolution
+/// workflow.
 pub(super) fn ensure_no_conflicts(index: &Index, paths: &HashSet<&Path>) -> Result<(), TrunkError> {
     for path in paths {
         if (1..=3).any(|stage| index.get_path(path, stage).is_some()) {
@@ -120,8 +120,6 @@ fn entries_outside_selection(index: &Index, paths: &HashSet<&Path>) -> usize {
     index.len() - selected
 }
 
-/// Adds an entry whose path the index does not hold, and refuses where a file above it or
-/// the files under it would have to make room.
 pub(super) fn add_beside(index: &mut Index, entry: &IndexEntry) -> Result<(), TrunkError> {
     let before = index.len();
     index.add(entry)?;
@@ -150,10 +148,9 @@ fn index_path_conflict() -> TrunkError {
     )
 }
 
-/// Whether staging should record the path rather than remove it. `Path::exists()`
-/// follows symlinks, so a link whose target is gone reads as deleted and the whole
-/// link is dropped from the index; `symlink_metadata` stats the link itself. Only a
-/// path that is gone reads as absent: one that will not stat is still there.
+/// `Path::exists()` follows symlinks, so a link whose target is gone reads as deleted and
+/// the whole link is dropped from the index; `symlink_metadata` stats the link itself.
+/// Only a path that is gone reads as absent: one that will not stat is still there.
 fn present_in_workdir(abs_path: &Path) -> Result<bool, TrunkError> {
     match abs_path.symlink_metadata() {
         Ok(_) => Ok(true),

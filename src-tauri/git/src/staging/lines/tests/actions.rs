@@ -1,5 +1,4 @@
-//! What a user does with the hunk a view shows. A line is named as a patch writes it, its
-//! sign first.
+//! A line is named as a patch writes it, its sign first.
 
 use git2::Repository;
 

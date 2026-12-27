@@ -1,6 +1,5 @@
 import type { CopyAfterPull } from "../command-replies.js";
 
-/** `message` with what became of the copy taken before a pull said after it. */
 export function withSafetyCopy(
 	message: string,
 	copy: CopyAfterPull | null,

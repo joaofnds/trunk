@@ -43,7 +43,6 @@ pub(crate) async fn file_history(
 
 struct NewestChanges<'a> {
     start: &'a HistoryStart,
-    /// The oldest commit looked at.
     since: Option<CommitId>,
     /// Git walks on until it has found this many, so one more than the caller needs can
     /// cost it the whole history.
@@ -112,7 +111,7 @@ pub(crate) struct FileChange {
     pub committer_name: String,
     pub committer_email: String,
     pub committer_timestamp: i64,
-    /// The file's path after the change, or the path a deletion removed.
+    /// For a deletion, the path it removed.
     #[serde(flatten)]
     pub path: ShownPath,
     #[serde(flatten)]

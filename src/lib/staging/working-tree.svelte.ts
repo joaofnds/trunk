@@ -22,9 +22,7 @@ interface WorkingTreeView {
 
 const NO_FILES: readonly FileStatus[] = [];
 
-/** What a repository's working tree holds changed, and the operation git stopped
- *  in there, read again as they change. Construct during component
- *  initialisation. */
+/** Construct during component initialisation. */
 export class WorkingTree {
 	#status = $state.raw<WorkingTreeStatus | null>(null);
 	#operation = $state.raw<Operation | null>(null);

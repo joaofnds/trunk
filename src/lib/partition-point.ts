@@ -1,7 +1,6 @@
 import { itemAt } from "./item-at.js";
 
-/** How many items of a list pass, where every one that passes comes before
- *  every one that does not. */
+/** Every item that passes must come before every one that does not. */
 export function partitionPoint<T>(
 	items: ArrayLike<T>,
 	passes: (item: T) => boolean,

@@ -10,8 +10,7 @@ use crate::graph_layout::RefLabel;
 use crate::oid_map::{OidMap, OidSet};
 use crate::placement::PlacementInput;
 
-/// A ref is hidden if and only if one of these sets names it. Holding a group's state
-/// beside them let a row be hidden by a rule its own eye did not show (João, 2026-09-02).
+/// A ref is hidden if and only if one of these sets names it.
 ///
 /// HEAD's own branch is never hidden: column 0, the WIP row and the head-lane extension
 /// all assume `head_tip` is in the walk.
@@ -38,11 +37,8 @@ impl RefVisibility {
     }
 }
 
-/// `tracked_upstream` is deliberately **not** a root.
-///
-/// It is usually named by a remote ref, and hiding that ref has to drop the commits only
-/// it reached. The upstream chain stays in `parents`, so `head_lane_extension` can still
-/// walk it.
+/// `tracked_upstream` is deliberately **not** a root, because hiding the remote ref that
+/// names it has to drop the commits only it reached.
 ///
 /// The surviving OIDs keep the capture's order, which is still topological because the
 /// subset is closed over ancestors.
@@ -93,9 +89,8 @@ fn visible_refs(refs: &OidMap<Vec<RefLabel>>, visibility: &RefVisibility) -> Oid
     visible
 }
 
-/// `placement` with the rows in `reachable` alone. It keeps every parent list the capture
-/// carried, the chains above `head_tip` and `tracked_upstream` past the walk's own edge
-/// included, because `head_lane_extension` follows the upstream chain beyond the rows.
+/// Every parent list stays, the chains past the walk's own edge included, because
+/// `head_lane_extension` follows the upstream chain beyond the rows.
 fn narrowed_to(placement: &PlacementInput, reachable: &OidSet) -> PlacementInput {
     let kept = |oid: &&Oid| reachable.contains(*oid);
 
@@ -109,12 +104,8 @@ fn narrowed_to(placement: &PlacementInput, reachable: &OidSet) -> PlacementInput
     }
 }
 
-/// Every OID reachable from `roots` through `parents`, roots included.
-///
-/// A parent absent from the map is a walk edge, not a defect: `parent_map` closes the
-/// first-parent chains above `head_tip` and `tracked_upstream` past the walk, and every
-/// other list stops at whatever the walk reached. Descending into one and keeping it is what
-/// preserves those chains for the head lane's extension.
+/// A parent absent from the map is a walk edge, not a defect. Keeping it is what
+/// preserves the first-parent chains for the head lane's extension.
 fn reachable_from(placement: &PlacementInput, roots: &[Oid]) -> OidSet {
     let mut seen = OidSet::default();
     let mut stack: Vec<Oid> = Vec::new();

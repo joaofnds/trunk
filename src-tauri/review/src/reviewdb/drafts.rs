@@ -1,9 +1,6 @@
-//! The per-repo draft row.
-//!
-//! A draft has no review foreign key, and that is the whole point: the composer
-//! autosaves from the first keystroke while the review is still created at
-//! submit, so a cancelled composer strands nothing. An earlier regression is
-//! why this cannot be solved by moving auto-creation back to composer open.
+//! A draft has no review foreign key, and that is the whole point: the composer autosaves
+//! from the first keystroke while the review is still created at submit, so a cancelled
+//! composer strands nothing.
 
 use super::anchor::{self, Columns};
 use super::statements::Statements;
@@ -25,10 +22,9 @@ pub struct Draft {
     pub whole_file: bool,
 }
 
-/// Store the repo's single draft, replacing whatever was there.
-///
-/// The composer saves on every keystroke, so this leaves the store's change counter alone:
-/// moving it would have every watcher read all the threads again while the user types.
+/// The composer saves on every keystroke, so this leaves the store's change counter
+/// alone: moving it would have every watcher read all the threads again while the user
+/// types.
 ///
 /// # Errors
 ///
@@ -113,8 +109,8 @@ pub fn get(conn: &Connection, repo_path: &Path) -> Result<Option<Draft>, TrunkEr
     )
 }
 
-/// Drop the repo's draft, which no one sees but the composer that wrote it, so this leaves
-/// the store's change counter alone as [`autosave`] does.
+/// No one sees a draft but the composer that wrote it, so this leaves the store's change
+/// counter alone as [`autosave`] does.
 ///
 /// # Errors
 ///

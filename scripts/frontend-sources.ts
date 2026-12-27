@@ -16,7 +16,6 @@ export function sourcesUnder(root: string): Map<string, string> {
 
 export const NO_FEATURE = "";
 
-/** The feature that `path`, such as `lib/diff/rows.ts`, belongs to. */
 export function featureOf(path: string): string {
 	return dirname(path).split("/").slice(1).join("/");
 }

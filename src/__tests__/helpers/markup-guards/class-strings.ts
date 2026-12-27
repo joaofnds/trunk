@@ -134,8 +134,7 @@ function product(
 }
 
 type Chunks = AST.Attribute["value"];
-/** Every whole string an attribute can render. A string holding OPAQUE has a
- *  part the parser cannot see past. */
+/** A string holding OPAQUE has a part the parser cannot see past. */
 export function texts(value: Chunks, bindings: Scope): string[] {
 	if (value === true) return [""];
 

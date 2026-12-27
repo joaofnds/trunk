@@ -29,9 +29,8 @@ export function storedDetections(stored: unknown): Record<string, Detection> {
 	return detections;
 }
 
-/** The changes the options menu offers to look past where the reader has set
- *  `detection`. Git detects moves within the file wherever it detects copies
- *  from other files, so that choice holds while copies are detected. */
+/** Git detects moves within the file wherever it detects copies from other
+ *  files, so that choice holds while copies are detected. */
 export function detectionEntries(detection: Detection): DetectionEntry[] {
 	return [
 		{

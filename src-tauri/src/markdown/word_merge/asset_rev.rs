@@ -1,8 +1,5 @@
 use crate::asset;
 
-/// Blanks the revision and the directory of every `trunk-asset://` URL, so an untouched
-/// image compares equal.
-///
 /// Each side names its own revision, and a moved document resolves its images against
 /// another directory. The file name stays, since two different images still have to
 /// differ.
@@ -29,8 +26,7 @@ pub(crate) fn strip_asset_rev(text: &str) -> String {
     out
 }
 
-/// Where a URL stops: the attribute quote, the tag end, or whitespace. A
-/// query param separator does not end the URL, only the value before it.
+/// A query param separator does not end the URL, only the value before it.
 fn url_end(text: &str) -> usize {
     text.find(|c: char| c == '"' || c == '\'' || c == '>' || c.is_whitespace())
         .unwrap_or(text.len())
@@ -57,9 +53,7 @@ impl Param {
         }
     }
 
-    /// `url` with this param's value cut to what is kept of it, or `None` where it
-    /// holds no such param. `&` is `&amp;` once the URL is an HTML attribute, so both
-    /// are accepted.
+    /// `&` is `&amp;` once the URL is an HTML attribute, so both are accepted.
     fn blanked_in(self, url: &str) -> Option<String> {
         let name = self.name();
         let value_at = [format!("&amp;{name}="), format!("&{name}=")]

@@ -135,8 +135,8 @@ fn staged_tree<'repo>(
     Ok(repo.find_tree(staged)?)
 }
 
-/// The entry git itself writes: a commit of the worktree over HEAD and a commit of the
-/// index. Both hold the staged tree, since that is all this stash takes.
+/// The entry git itself writes. Both of its commits hold the staged tree, since that is
+/// all this stash takes.
 fn write_entry(
     repo: &Repository,
     head: &git2::Reference,

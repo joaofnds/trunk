@@ -113,10 +113,10 @@ impl Repo {
         self.refresh(app);
     }
 
-    /// Reads the refs and history again into `app`. The repository opens afresh, because
-    /// libgit2 reads the graft files, `info/grafts` and `shallow`, only as a handle opens.
-    /// The index file is noted before the read, so a write landing during it leaves the
-    /// index looking moved. `app` is left as it was when this fails.
+    /// The repository opens afresh, because libgit2 reads the graft files, `info/grafts`
+    /// and `shallow`, only as a handle opens. The index file is noted before the read, so
+    /// a write landing during it leaves the index looking moved. `app` is left as it was
+    /// when this fails.
     fn reload(&mut self, app: &mut App) -> Result<(), OpenError> {
         let index_read = IndexFile::of(&self.handle);
         self.handle = Repository::open(&self.root)?;

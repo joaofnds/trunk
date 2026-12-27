@@ -26,8 +26,8 @@ pub enum Entry {
     Remote(Option<String>),
     Ref {
         section: Section,
-        /// What names the ref across reloads, where its label does not: its full ref
-        /// name, or a stash's commit, since every new stash shifts the others' places.
+        /// Its full ref name, or a stash's commit, since every new stash shifts the
+        /// others' places.
         id: String,
         label: String,
         is_head: bool,

@@ -47,11 +47,8 @@ impl DiffStat {
         })
     }
 
-    /// The working tree's staged and unstaged changes together, an untracked file's lines
-    /// counted as insertions.
-    ///
     /// A file both staged and unstaged counts once, so the file count matches the badges
-    /// beside it, which come from `crate::status`.
+    /// beside it.
     ///
     /// # Errors
     ///

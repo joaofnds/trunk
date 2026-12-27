@@ -31,11 +31,9 @@ function lastCrossed(
 	return null;
 }
 
-/**
- * The browser tells of a fast pointer only every few lines, so one that moved off the code
- * hands over the last line it crossed on the way. A move with a button held hands over
- * nothing, so selecting text never points at a line.
- */
+/** The browser tells of a fast pointer only every few lines, so one that moved
+ *  off the code hands over the last line it crossed on the way. A move with a
+ *  button held hands over nothing, so selecting text never points at a line. */
 export function codeHovers(
 	onpoint: (row: number, side: string) => void,
 	hasLine: () => boolean,

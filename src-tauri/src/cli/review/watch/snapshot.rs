@@ -1,7 +1,5 @@
-//! The reviews an agent can read, as one instant of the store held them.
-//!
-//! A snapshot holds everything an event may need to say, so comparing two is
-//! enough. Its maps are ordered, which is what orders the events.
+//! A snapshot holds everything an event may need to say, so comparing two is enough. Its
+//! maps are ordered, which is what orders the events.
 
 use std::collections::BTreeMap;
 use std::path::Path;

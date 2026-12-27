@@ -76,8 +76,7 @@ export class StartupHarness {
 		await repliesShown();
 	}
 
-	/** The commit list of the tab the window shows. The other tabs keep theirs
-	 *  mounted and out of reach. */
+	/** The other tabs keep theirs mounted and out of reach. */
 	commitList(): HTMLElement {
 		const shown = screen
 			.getAllByRole("listbox", { name: "Commits" })
@@ -161,7 +160,6 @@ export class StartupHarness {
 		await repliesShown();
 	}
 
-	/** Whether the restart froze input in the tab strip and the view under it. */
 	frozen(): boolean {
 		const strip = insideInert(tabStrip());
 		const view = insideInert(screen.getByRole("main"));

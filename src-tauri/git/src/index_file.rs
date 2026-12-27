@@ -2,8 +2,6 @@ use std::time::SystemTime;
 
 use git2::Repository;
 
-/// The index file of a repository as the file system describes it.
-///
 /// Git replaces the index whole on every write, renaming a new file over it, so a write
 /// leaves another file in its place even when the size and the time of the last one stay.
 #[derive(Debug, PartialEq, Eq)]
@@ -15,7 +13,6 @@ pub struct IndexFile {
 }
 
 impl IndexFile {
-    /// The index file of `repo` now, or none when it is missing or will not tell.
     #[must_use]
     pub fn of(repo: &Repository) -> Option<Self> {
         let metadata = std::fs::metadata(repo.path().join("index")).ok()?;

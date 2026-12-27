@@ -7,11 +7,9 @@ pub(super) struct Run {
     pub(super) after: Range<usize>,
 }
 
-/// The runs `before` and `after` differ by, in order.
-///
-/// The spaces between rewritten words survive an edit, so taking the diff one step
-/// at a time would shatter one rewrite into single-word pairs. Matching whitespace
-/// between two rewritten stretches joins them into one.
+/// The spaces between rewritten words survive an edit, so taking the diff one step at a
+/// time would shatter one rewrite into single-word pairs. Matching whitespace between two
+/// rewritten stretches joins them into one.
 pub(super) fn runs(before: &[Unit], after: &[Unit]) -> Vec<Run> {
     let ops = similar::capture_diff_slices(similar::Algorithm::Myers, before, after);
     let is_equal = |op: &similar::DiffOp| matches!(op, similar::DiffOp::Equal { .. });

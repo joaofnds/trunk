@@ -25,15 +25,12 @@ pub struct TerminalEditor {
     root: PathBuf,
     environment: Environment,
     found: Termios,
-    /// Whether SIGINT and SIGQUIT end the app. They do but while an editor runs, as git
-    /// ignores them while it waits for one, so a Ctrl-C meant for the editor leaves the
-    /// app running.
+    /// SIGINT and SIGQUIT end the app but while an editor runs, as git ignores them while
+    /// it waits for one, so a Ctrl-C meant for the editor leaves the app running.
     interrupts_end_the_app: Arc<AtomicBool>,
 }
 
-/// Takes the terminal for the app, as `ratatui::init` does, with an editor for the
-/// repository at `root` that remembers the terminal's settings from before the app
-/// changed them.
+/// The editor remembers the terminal's settings from before the app changed them.
 ///
 /// # Errors
 ///
@@ -108,8 +105,8 @@ fn how_it_closed(status: io::Result<ExitStatus>) -> Result<(), EditorFailure> {
     }
 }
 
-/// Runs `change` on the terminal crossterm sets raw: standard input when it is a
-/// terminal, `/dev/tty` when it is not.
+/// On the terminal crossterm sets raw: standard input when it is a terminal, `/dev/tty`
+/// when it is not.
 fn on_the_terminal<T>(change: impl FnOnce(BorrowedFd<'_>) -> io::Result<T>) -> io::Result<T> {
     let stdin = rustix::stdio::stdin();
     if termios::isatty(stdin) {

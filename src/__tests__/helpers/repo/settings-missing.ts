@@ -1,7 +1,6 @@
 import { ViewSettings } from "../../../lib/view-settings.svelte.js";
 import type { PreferencesHost } from "./preferences-host.js";
 
-/** The settings of a window that could not read the one saved under `key`. */
 export async function settingsMissing(
 	host: PreferencesHost,
 	key: string,

@@ -29,9 +29,8 @@ pub(super) fn run(program: &std::path::Path, machine: &str) -> Carrier {
     }
 }
 
-/// A program that is ended and waited for when this is dropped. It is held here
-/// until then, so cutting the link ends this program and never another that
-/// took its id.
+/// Ended and waited for when this is dropped, so cutting the link ends this program and
+/// never another that took its id.
 struct Ended(Arc<std::sync::Mutex<Option<std::process::Child>>>);
 
 impl Drop for Ended {

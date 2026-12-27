@@ -72,8 +72,7 @@ pub fn amend(
     })
 }
 
-/// Concludes a merge, cherry-pick or revert by committing the staged result. `git commit`
-/// clears the operation's `*_HEAD` file.
+/// `git commit` clears the operation's `*_HEAD` file.
 ///
 /// # Errors
 ///

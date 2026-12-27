@@ -28,9 +28,8 @@ function goTo(target: string | null) {
 	if (target !== null) steps?.goTo(target);
 }
 
-// j/k step older/newer through the same navigate path as the pager, so review
-// flows without focusing the graph. Vim-style: j = down = older, k = up = newer.
-// Arrow keys are left to CommitGraph's own (container-scoped) handler.
+// Keys go through the same navigate path as the pager, so review flows without focusing
+// the graph. Arrow keys are left to CommitGraph's own (container-scoped) handler.
 function handlePaneKeydown(e: KeyboardEvent) {
 	if (!steps?.keys) return;
 

@@ -3,9 +3,8 @@ use git2::Oid;
 use super::PlacementInput;
 use crate::oid_map::{OidMap, OidSet};
 
-/// HEAD's own first-parent ancestry, newest first. The descent stops at a commit the map
-/// does not describe, keeping the oid it stopped on, since a shallow boundary and a root
-/// both end the walk that way and both belong to the chain.
+/// A shallow boundary and a root both end the walk at a commit the map does not describe,
+/// and both belong to the chain, so the oid it stopped on is kept.
 pub(super) fn head_chain(input: &PlacementInput) -> OidSet {
     let mut chain = OidSet::default();
 
@@ -31,13 +30,8 @@ pub(super) fn head_chain(input: &PlacementInput) -> OidSet {
     }
 }
 
-/// The commits directly above `head_tip` on the same first-parent line, newest first,
-/// plus whether that chain is HEAD's tracked upstream.
-///
-/// One chain holds the lane, in this order: the working tree while it is dirty, then the
-/// tracked upstream, then whichever continuation the walk ordered first. The frontend
-/// draws a dirty working tree as the WIP row above `head_tip`, so then there is no
-/// extension and every continuation forks right.
+/// The frontend draws a dirty working tree as the WIP row above `head_tip`, so then there
+/// is no extension and every continuation forks right.
 pub(super) fn head_lane_extension(input: &PlacementInput) -> (Vec<Oid>, bool) {
     if input.worktree_dirty {
         return (Vec::new(), false);
@@ -84,9 +78,8 @@ pub(super) fn head_lane_extension(input: &PlacementInput) -> (Vec<Oid>, bool) {
     (path, false)
 }
 
-/// The rows that can continue `head_tip`: those the walk puts above it, since it lists every
-/// child before its parents. A tip that is no row of its own, such as a stash's index commit
-/// a detached HEAD points at, can still be continued by any row.
+/// A tip that is no row of its own, such as a stash's index commit a detached HEAD points
+/// at, can still be continued by any row.
 fn rows_above(input: &PlacementInput, head_tip: Oid) -> &[Oid] {
     let Some(row) = input.oids.iter().position(|&oid| oid == head_tip) else {
         return &input.oids;

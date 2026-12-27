@@ -18,7 +18,7 @@ const AUTHOR_CONTENT_FONT: TextFont = {
 const DATE_CONTENT_FONT: TextFont = { family: "sans", weight: 400, sizePx: 11 };
 const SHA_CONTENT_FONT: TextFont = { family: "mono", weight: 400, sizePx: 11 };
 
-/** The author cell reserves the initials avatar (diameter + gap) before the name. */
+/** The initials avatar's diameter and the gap before the name. */
 export const AUTHOR_AVATAR_WIDTH = 18 + 8;
 
 const CELL_PAD = 2 * COLUMN_PADDING_X;
@@ -46,12 +46,11 @@ export function headerMinWidths(measure: MeasureText): ColumnWidths {
 	};
 }
 
-/**
- * Sized for the cell's content, never for the header word, because a header too narrow for
- * its word shows an icon. The graph's floor is one lane, Author's is the avatar alone, and
- * Branch/Tag's is HEAD's `main` pill whole. SHA's and Date's are their whole text, since a
- * cut hash or age reads as nothing.
- */
+/** Sized for the cell's content, never for the header word, because a header
+ *  too narrow for its word shows an icon. The graph's floor is one lane,
+ *  Author's is the avatar alone, and Branch/Tag's is HEAD's `main` pill whole.
+ *  SHA's and Date's are their whole text, since a cut hash or age reads as
+ *  nothing. */
 export function columnFloors(measure: MeasureText): ColumnWidths {
 	return {
 		ref: refRowChrome(0) + Math.ceil(measure("main", PILL_FONT_BOLD)),
@@ -70,10 +69,8 @@ export function authorShowsName(width: number, measure: MeasureText): boolean {
 	);
 }
 
-/**
- * Width the author column needs for this page of commits, or 0 when the page
- * holds nothing to measure. Callers keep the running maximum across pages.
- */
+/** 0 when the page holds nothing to measure. Callers keep the running maximum
+ *  across pages. */
 export function authorContentWidth(
 	commits: readonly GraphCommit[],
 	measure: MeasureText,
@@ -111,12 +108,9 @@ export function graphTargetWidth(laneCount: number): number {
 	return Math.max(laneCount, 1) * LANE_WIDTH + CELL_PAD;
 }
 
-/**
- * Width the ref column needs to show this page's widest pill in full, or 0 when
- * the page carries no refs: the widest label plus the row chrome
- * `refPill` subtracts from the column, so a column at this width
- * truncates nothing. Callers keep the running maximum across pages, as the author column does.
- */
+/** 0 when the page carries no refs. The width counts the row chrome `refPill`
+ *  subtracts from the column, so a column at this width truncates nothing.
+ *  Callers keep the running maximum across pages. */
 export function refContentWidth(
 	commits: readonly GraphCommit[],
 	measure: MeasureText,

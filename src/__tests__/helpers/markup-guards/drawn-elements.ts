@@ -11,7 +11,6 @@ export function drawnElements(source: string): DrawnElement[] {
 	);
 }
 
-/** Every class the markup can give an element, by attribute or directive. */
 export function drawnClasses(source: string): string[] {
 	return drawnElements(source).flatMap((element) => element.classes);
 }
@@ -57,7 +56,6 @@ export class DrawnElement {
 		);
 	}
 
-	/** What each attribute, binding and directive is named. */
 	get names(): string[] {
 		return this.node.attributes.flatMap((attribute) =>
 			"name" in attribute ? [attribute.name] : [],
@@ -68,14 +66,12 @@ export class DrawnElement {
 		return this.attributes(attribute).length > 0;
 	}
 
-	/** Every text the attribute can hold, and none where the element lacks it. */
 	texts(attribute: string): string[] {
 		return this.attributes(attribute).flatMap(({ value }) =>
 			texts(value, this.bindings),
 		);
 	}
 
-	/** Where the element stands, and what was found on it. */
 	offence(...found: readonly string[]): string {
 		return [`<${this.name}>`, ...found, `at line ${this.line}`].join(" ");
 	}

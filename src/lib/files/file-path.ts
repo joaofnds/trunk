@@ -21,8 +21,9 @@ export function decodeGitName(bytes: readonly number[]): string | undefined {
 	}
 }
 
-/** The Rust boundary escapes the whole path if any byte is invalid.
- * Show each valid component as the user knows it and keep escapes on the rest. */
+/** The Rust boundary escapes the whole path if any byte is invalid, so each
+ *  valid component shows as the user knows it and only the rest keeps its
+ *  escapes. */
 export function filePathText(path: string, bytes?: readonly number[]): string {
 	if (!bytes) return path;
 

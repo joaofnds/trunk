@@ -7,8 +7,8 @@ use trunk_git::test_repo::DEADLINE;
 use crate::common::context::TestContext;
 use crate::common::process::end;
 
-/// What the child wrote once it exits. One that hangs is killed, since a review verb
-/// that opened the window instead of answering would never exit.
+/// A child that hangs is killed, since a review verb that opened the window instead of
+/// answering would never exit.
 pub(crate) fn wait_or_kill(child: Child) -> Output {
     let pid = child.id();
     let (exited, output) = channel();
@@ -22,7 +22,6 @@ pub(crate) fn wait_or_kill(child: Child) -> Output {
     output.expect("wait_with_output failed")
 }
 
-/// What it printed, once it has done what it was asked.
 pub(crate) fn printed(answer: Output) -> String {
     assert!(
         answer.status.success(),

@@ -2,16 +2,12 @@ use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
 use crate::setting;
 
-/// A branch's own settings, `branch.<name>.<variable>` in the repository's config, as
-/// (variable, value), a repeated variable's values in file order. Its upstream lives here.
+/// Pairs of variable and value, a repeated variable's values in file order.
 pub(super) type Settings = Vec<(String, String)>;
 
-/// Finds `branch.<name>.` by the exact name, and a caller moves only the ref through
-/// libgit2.
-///
-/// libgit2's own delete and rename find the section by a pattern that also matches every
-/// branch named under it, so deleting "feature" would take the upstream of "feature.x"
-/// with it.
+/// libgit2's own delete and rename find a branch's section by a pattern that also matches
+/// every branch named under it, so deleting "feature" would take the upstream of
+/// "feature.x" with it.
 ///
 /// libgit2 rewrites the file once for each key, so a failure part way takes back the
 /// changes made before it.
@@ -50,12 +46,12 @@ impl SettingsEdit {
         self.add(name, settings)
     }
 
-    /// Remove `variables` of branch `name`. A setting written with no value means true,
-    /// and one whose value is not text is removed without being handed back.
+    /// A setting written with no value means true, and one whose value is not text is
+    /// removed without being handed back.
     ///
-    /// libgit2 matches a value pattern against a setting with no value by reading a
-    /// null pointer, so a variable that appears once goes by its exact name, and a
-    /// repeated one that has an entry with no value is refused before anything changes.
+    /// libgit2 matches a value pattern against a setting with no value by reading a null
+    /// pointer, so a variable that appears once goes by its exact name, and a repeated
+    /// one that has an entry with no value is refused before anything changes.
     fn remove(
         &mut self,
         name: &BranchName,
@@ -127,8 +123,8 @@ impl SettingsEdit {
         Ok(variables)
     }
 
-    /// Add each of `settings` under `branch.<name>.`. A pattern that matches only an
-    /// empty value adds rather than replaces, so a repeated setting keeps every value.
+    /// A pattern that matches only an empty value adds rather than replaces, so a
+    /// repeated setting keeps every value.
     pub(super) fn add(&mut self, name: &BranchName, settings: &Settings) -> Result<(), TrunkError> {
         let mut added: Vec<String> = Vec::new();
         let outcome =

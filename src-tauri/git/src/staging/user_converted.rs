@@ -1,7 +1,5 @@
-//! Staging the files only the user's git can convert: those a filter driver such as
-//! Git LFS or git-crypt handles, and those kept in another encoding. libgit2 stores
-//! their bytes as they are, which puts a file git-crypt hides in the commit in the
-//! clear.
+//! libgit2 stores the bytes of a file that a filter driver or another encoding converts
+//! as they are, which puts a file git-crypt hides in the commit in the clear.
 
 use std::ffi::OsStr;
 use std::io::{Seek as _, Write as _};
@@ -26,8 +24,8 @@ pub(super) fn is_at(repo: &Repository, path: &Path) -> Result<bool, TrunkError> 
     Ok(holds_a_file && working_text::needs_users_git(repo, path)?)
 }
 
-/// The refusal of an action on some lines of a file the diff shows as the working tree
-/// holds it, which are not the lines git would store.
+/// The diff shows such a file as the working tree holds it, which are not the lines git
+/// would store.
 pub(super) fn refuse_lines(repo: &Repository, file_path: &[u8]) -> Result<(), TrunkError> {
     if working_text::needs_users_git(repo, git_path(file_path)?)? {
         return Err(TrunkError::new(
@@ -55,11 +53,8 @@ pub(super) fn add(
     Ok(())
 }
 
-/// What the user's git makes of each file at `paths` as `git add` would, in their order.
-/// Each is in the object database and `index` is left as it is.
-///
-/// It has no deadline, since a large file's filter runs for as long as it needs, as it
-/// does in a terminal.
+/// No deadline, since a large file's filter runs for as long as it needs, as it does in a
+/// terminal.
 ///
 /// # Errors
 ///

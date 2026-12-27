@@ -8,11 +8,9 @@ export interface ThreadLocation {
 	readonly wholeFile: boolean;
 }
 
-/**
- * Where a thread points, or null for a note on a whole commit. One pinned to a
- * file's own text points at the lines holding that text now, or at the ones
- * that held it when it was written while nothing newer is known.
- */
+/** A thread pinned to a file's own text points at the lines holding that text
+ *  now, or at the ones that held it when it was written while nothing newer is
+ *  known. Null for a note on a whole commit. */
 export function threadLocation(thread: Thread): ThreadLocation | null {
 	const {
 		anchor,

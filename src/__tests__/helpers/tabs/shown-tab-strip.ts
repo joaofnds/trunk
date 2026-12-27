@@ -123,8 +123,7 @@ export class ShownTabStrip {
 	}
 }
 
-/** Clicks `element` with a button other than the primary one, and says whether
- *  the webview's own action for it still runs. */
+/** Answers whether the webview's own action for the click still runs. */
 export function auxClick(
 	element: HTMLElement,
 	button: number,

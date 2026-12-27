@@ -32,7 +32,6 @@ type Edit = (current: RefVisibility) => RefVisibility;
  *  same repository starts after them. */
 const changes = new WorkQueues();
 
-/** Settles once every change to what this repository hides is laid out and saved. */
 export async function hiddenRefsSettled(repoPath: string): Promise<void> {
 	await changes.settled(repoPath);
 	await savedRefVisibilitySettled(repoPath);
@@ -79,8 +78,8 @@ export class HiddenRefs {
 		});
 	}
 
-	/** Whether the stored set is laid out, or could not be. The graph's first page
-	 *  waits for this, so it never shows a hidden ref first. */
+	/** True as well when the stored set could not be laid out. The graph's first
+	 *  page waits for this, so it never shows a hidden ref first. */
 	get known(): boolean {
 		return this.#known;
 	}

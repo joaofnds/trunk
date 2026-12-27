@@ -12,14 +12,11 @@ use super::settings::BlameSettings;
 use super::{Blame, BlameQuery, Detection, IgnoreLists, blame};
 use crate::off_the_runtime::off_the_runtime;
 
-/// Blames git already answered.
-///
 /// A commit's text and history never change, so a file blamed once at the commit that
 /// last changed it answers every commit that shows it unchanged, until something in
 /// [`BlameSettings`] differs.
 pub(crate) struct RememberedBlames {
-    /// How many runs are kept over all versions, which bounds the memory they take
-    /// whatever the size of the files.
+    /// Counted in runs, which bounds the memory they take whatever the size of the files.
     room: usize,
     kept: Mutex<Kept>,
 }
@@ -93,15 +90,11 @@ impl Version {
     }
 }
 
-/// How many commits are looked at for the one that last changed a file, so a file
-/// untouched for years costs no more than a blame of it.
+/// Bounded, so a file untouched for years costs no more than a blame of it.
 const COMMITS_LOOKED_AT: usize = 256;
 
-/// The commit that last changed the file as `start` shows it, or `start`'s own where
-/// none of the commits looked at did.
-///
-/// It follows git, which passes a file whole to the first parent that holds the same
-/// text, so blaming the file at either commit credits the same lines.
+/// Git passes a file whole to the first parent that holds the same text, so blaming it at
+/// the commit this finds credits the same lines as at `start`.
 fn last_change(repo: &Repository, start: &HistoryStart) -> Result<CommitId, TrunkError> {
     let path = start.path.as_path()?;
     let text = |commit: &Commit<'_>| Some(tree_entry::at(&commit.tree().ok()?, path).ok()??.id());
@@ -123,7 +116,7 @@ fn last_change(repo: &Repository, start: &HistoryStart) -> Result<CommitId, Trun
     Ok(start.commit)
 }
 
-/// Each version's blame, the one asked for longest ago first.
+/// The one asked for longest ago comes first.
 #[derive(Default)]
 struct Kept(Vec<(Version, Blame)>);
 
@@ -175,7 +168,7 @@ impl Blame {
         unread
     }
 
-    /// Adds `other`, a blame of lines this one credits none of.
+    /// `other` must credit none of these lines.
     fn join(&mut self, other: Self) {
         self.runs.extend(other.runs);
         self.runs.sort_by_key(|run| run.line);

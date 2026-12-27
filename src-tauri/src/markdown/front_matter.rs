@@ -17,10 +17,8 @@ pub(super) enum SourceLineRewrite {
     Unsupported,
 }
 
-/// Split leading `---`-fenced YAML front matter off `md`, returning
-/// `(yaml_body, rest_of_document)`. Mirrors comrak's delimiter detection: the doc
-/// must open with a `---` line, and the body ends at the next line that is exactly
-/// `---` or `...`. `None` when there is no front matter.
+/// Mirrors comrak's delimiter detection: the doc must open with a `---` line, and the
+/// body ends at the next line that is exactly `---` or `...`.
 fn split_front_matter(md: &str) -> Option<(&str, &str)> {
     let rest = md
         .strip_prefix("---\n")

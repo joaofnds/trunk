@@ -3,7 +3,6 @@ import type { TrunkError } from "../trunk-error.js";
 import { type RemoteOpKind, remoteErrorMessage } from "./remote-error.js";
 import { withSafetyCopy } from "./safety-copy.js";
 
-/** What the last remote operation leaves the user to read, until they dismiss it. */
 export type RemoteNotice =
 	| {
 			readonly kind: "failed";
@@ -33,7 +32,6 @@ export function noticeMessage(notice: RemoteNotice): string {
 	}
 }
 
-/** What `notice` says to a user who closed the tab of its repository. */
 export function noticeAfterClose(
 	notice: RemoteNotice,
 	repoName: string,

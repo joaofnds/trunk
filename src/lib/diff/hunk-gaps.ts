@@ -9,10 +9,9 @@ export function gapAbove(file: FileDiff, index: number): number {
 	return Math.max(0, startOf(itemAt(file.hunks, index)) - end);
 }
 
-/** The unchanged lines right above each hunk of `file`, read from the diff of
- *  the `whole` file, or null when that is of another version. The working tree
- *  can change between the two reads and Git gives it no id to compare, so every
- *  line both hold is compared too. */
+/** Null when `whole` is of another version. The working tree can change between
+ *  the two reads and Git gives it no id to compare, so every line both hold is
+ *  compared too. */
 export function gapsOf(
 	file: FileDiff,
 	{ whole }: { readonly whole: FileDiff },
@@ -66,13 +65,12 @@ function movedDown(line: DiffLine, by: number): DiffLine {
 		: line;
 }
 
-/** The number of the hunk's first line after the change. A hunk that leaves no
- *  line there names the one before it. */
+/** A hunk that leaves no line after the change names the one before it. */
 function startOf(hunk: DiffHunk): number {
 	return hunk.new_start + Number(hunk.new_lines === 0);
 }
 
-/** A stretch of lines by their places, `to` not included. */
+/** `to` is not included. */
 interface Stretch {
 	readonly from: number;
 	readonly to: number;
@@ -107,8 +105,7 @@ function reaches(
 	return from === to || itemAt(lines, to - 1).new_lineno === number - 1;
 }
 
-/** Where the last run of consecutive lines in the stretch starts. Even the diff
- *  of a whole file leaves out the middle of a very long gap. */
+/** Even the diff of a whole file leaves out the middle of a very long gap. */
 function startOfRun(lines: readonly DiffLine[], { from, to }: Stretch): number {
 	let start = to;
 	while (

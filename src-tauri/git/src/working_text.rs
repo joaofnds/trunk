@@ -1,8 +1,5 @@
-//! The working tree's text in the form Git stores it.
-//!
-//! The bytes go through libgit2's clean filters, for line endings and `ident`, the
-//! step libgit2's diff applies before it compares a working-tree file. git2 cleans
-//! only on the way to writing an object, so this goes to `filter_list`.
+//! git2 cleans only on the way to writing an object, so this goes to `filter_list` for
+//! the step libgit2's diff applies before it compares a working-tree file.
 
 use std::ops::Range;
 use std::path::Path;
@@ -49,10 +46,9 @@ struct Cleaned<'a> {
 }
 
 impl Cleaned<'_> {
-    /// Whether libgit2's `ident` clean differs from git's. libgit2 may collapse a span
-    /// git keeps, which only the port of its search can tell. It may also leave a span
-    /// git collapses, through a branch the port lacks, such as its skipping a file it
-    /// guesses is binary, so that side reads libgit2's own output.
+    /// libgit2 may collapse a span git keeps, which only the port of its search can tell.
+    /// It may also leave a span git collapses, through a branch the port lacks, such as
+    /// its skipping a file it guesses is binary, so that side reads libgit2's own output.
     fn ident_differs_from_gits(&self) -> bool {
         let git_collapses = git_ident_spans(self.raw);
         libgit2_ident_spans(self.raw)
@@ -80,10 +76,8 @@ fn is_set(repo: &Repository, path: &Path, name: &str) -> Result<bool, TrunkError
     Ok(matches!(attribute(repo, path, name)?, AttrValue::True))
 }
 
-/// The span libgit2's `ident` clean collapses to `$Id$`, ported from
-/// `ident_find_id` in libgit2's `src/libgit2/ident.c`: the first `$Id` through the
-/// next `$` anywhere after it, newlines included. A span that already reads `$Id$`
-/// changes nothing and is left out.
+/// Ported from `ident_find_id` in libgit2's `src/libgit2/ident.c`. The closing `$` may be
+/// anywhere after `$Id`, newlines included.
 fn libgit2_ident_spans(text: &[u8]) -> Vec<Range<usize>> {
     let end = text.len();
     let mut start = 0;
@@ -120,8 +114,8 @@ fn libgit2_ident_spans(text: &[u8]) -> Vec<Range<usize>> {
     )
 }
 
-/// The spans git's `ident` clean collapses to `$Id$`, ported from `ident_to_git` in
-/// git's `convert.c`: every `$Id:` whose closing `$` is on the same line.
+/// Ported from `ident_to_git` in git's `convert.c`. The closing `$` has to be on the same
+/// line.
 fn git_ident_spans(text: &[u8]) -> Vec<Range<usize>> {
     let mut spans = Vec::new();
     let mut at = 0;

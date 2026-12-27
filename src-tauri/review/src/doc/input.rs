@@ -10,8 +10,7 @@ use std::path::PathBuf;
 pub(crate) struct RenderInput {
     pub review_id: ReviewId,
     pub title: String,
-    /// The binary the agent answers the review through, for a review it can reach. The CLI
-    /// cannot serve an unsent or archived one.
+    /// None for an unsent or archived review, which the CLI cannot serve.
     pub cli_binary: Option<PathBuf>,
     pub workdir: Option<PathBuf>,
     pub repo_dir: PathBuf,

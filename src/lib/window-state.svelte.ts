@@ -2,8 +2,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { onMount } from "svelte";
 import { listenWhileMounted } from "./app-event.js";
 
-/** Whether the native window has the keyboard and fills the screen. Construct
- *  during component initialisation. */
+/** Construct during component initialisation. */
 export class WindowState {
 	#focused = $state(false);
 	#fullscreen = $state(false);

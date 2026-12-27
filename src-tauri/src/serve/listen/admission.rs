@@ -26,8 +26,7 @@ pub(crate) struct Admission {
     pub deadlines: Deadlines,
     pub directory: Arc<Directory>,
     pub sessions_at_once: usize,
-    /// What every request's path starts with when Serve forwarded it, or `None`
-    /// when it could not be read, which lets nothing in.
+    /// `None` when the secret could not be read, which lets nothing in.
     pub secret: Option<Secret>,
     pub refusals: Arc<Refusals>,
 }
@@ -43,11 +42,9 @@ impl Admission {
     }
 }
 
-/// How many sessions a listener runs at once. Each costs a process of about 26 MB
-/// with one repository open, so sixteen hold about 420 MB, and one person's devices,
-/// each with a window or two on this Mac, stay well below it. One more upgrade is
-/// answered `429 Too Many Requests`, which the viewer shows as the machine serving as
-/// many windows as it can.
+/// Each session costs a process of about 26 MB with one repository open, so sixteen hold
+/// about 420 MB, and one person's devices, each with a window or two on this Mac, stay
+/// well below it.
 pub(crate) const SESSIONS_AT_ONCE: usize = 16;
 
 #[must_use]
@@ -63,9 +60,9 @@ pub(crate) fn sessions_at_once(variable: impl Fn(&str) -> Option<String>) -> usi
     SESSIONS_AT_ONCE
 }
 
-/// How many connections are let in or refused at once. One more is closed at once,
-/// so a caller that opens connections faster than they are refused holds no more
-/// than these, each with one Tailscale client asked how the machine stands.
+/// One more connection is closed at once, so a caller that opens them faster than they
+/// are refused holds no more than these, each with one Tailscale client asked how the
+/// machine stands.
 const ADMITTED_AT_ONCE: usize = 8;
 
 #[derive(Clone)]
@@ -162,11 +159,10 @@ impl Admissions {
         }
     }
 
-    /// What the request head `head` is answered with: the response that lets it in,
-    /// with the room its session takes, or the refusal. Tailscale is asked how this
-    /// machine stands only for an upgrade that passed every check of the request, and
-    /// only an upgrade from the owner has the accounts counted or ends the listener for
-    /// an update, so no other connection makes the listener start a process or stop.
+    /// Tailscale is asked how this machine stands only for an upgrade that passed every
+    /// check of the request, and only an upgrade from the owner has the accounts counted
+    /// or ends the listener for an update, so no other connection makes the listener
+    /// start a process or stop.
     async fn answer(&self, head: &[u8]) -> Result<(String, Room), RefusedConnection> {
         let admission = &self.by;
         let upgrade = door::Upgrade::read(head, admission.secret.as_ref())?;

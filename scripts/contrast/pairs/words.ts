@@ -21,7 +21,6 @@ const FILLS = {
 	inactive: SELECTIONS.inactive.fill,
 };
 
-/** A changed word's patch, on the line it changed in. */
 export function wordChecks(name: string, line: Stack, word: string): Check[] {
 	const patch: Stack = [...line, word];
 

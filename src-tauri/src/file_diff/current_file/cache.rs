@@ -9,8 +9,7 @@ use trunk_git::working_tree_file::{WorkingTreeFile, read_tracked_working_tree_fi
 
 const RETAINED_BYTES_MAX: usize = 2 * 1024 * 1024;
 
-/// The last file shown, which every blocking thread shares so that reopening it is
-/// quick. A hit still requires a fresh secure read.
+/// A hit still requires a fresh secure read of the file.
 #[derive(Clone, Default)]
 pub(crate) struct CurrentSourceCache(Arc<Mutex<Option<Entry>>>);
 
@@ -57,8 +56,7 @@ impl CurrentSourceCache {
             .map(|entry| Arc::clone(&entry.result))
     }
 
-    /// Put `entry` in the place of the last one, which is dropped once the lock is
-    /// released.
+    /// The entry replaced is dropped once the lock is released.
     fn replace(&self, entry: Option<Entry>) {
         let previous = std::mem::replace(&mut *self.entry(), entry);
         drop(previous);

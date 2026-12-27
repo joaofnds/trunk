@@ -34,10 +34,8 @@ impl HistoryGit {
         .await
     }
 
-    /// The user's git in the repository, reading each path as written, never
-    /// fetching, and reading each object as stored. libgit2, which reads the text
-    /// the line origin numbers and the history Trunk's graph draws, applies no
-    /// replace refs.
+    /// libgit2, which reads the text the line origin numbers and the history Trunk's
+    /// graph draws, applies no replace refs, so git is told to apply none.
     #[must_use]
     pub(crate) fn command(&self) -> UserGit {
         let mut git = UserGit::in_dir(&self.dir);
@@ -95,8 +93,7 @@ impl HistoryGit {
             .any(|id| !odb.exists(id))
     }
 
-    /// Whether the start's file is a blob this repository does not hold. A start
-    /// libgit2 cannot look up says nothing either way, and git's reason stands.
+    /// A start libgit2 cannot look up says nothing either way, and git's reason stands.
     fn lacks_start(&self) -> bool {
         let lookup = || -> Result<bool, TrunkError> {
             let repo = git2::Repository::open(&self.dir)?;

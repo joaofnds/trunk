@@ -16,11 +16,7 @@ interface RepoDraftsView {
 	readonly onrecovered: (error: string | null) => void;
 }
 
-/**
- * What the user is writing in a repository's tab, put back after an update
- * interrupted it and kept for the next one. Construct during component
- * initialisation.
- */
+/** Construct during component initialisation. */
 export class RepoDrafts {
 	readonly form = new CommitFormSession();
 	readonly commit: SavedCommitDraft;

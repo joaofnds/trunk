@@ -4,8 +4,8 @@ use semver::Version;
 
 use crate::Target;
 
-/// Whether `signature` was made for `target`'s package of `version`, by the file name and the
-/// version the signer writes into it. Only a verified signature says this truthfully.
+/// The signer writes the file name and the version into it, so only a verified signature
+/// says this truthfully.
 #[must_use]
 pub fn signed_for(signature: &str, target: Target, version: &Version) -> bool {
     let Some(signature) = decoded_signature(signature) else {

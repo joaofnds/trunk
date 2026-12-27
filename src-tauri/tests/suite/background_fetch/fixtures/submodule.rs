@@ -7,7 +7,6 @@ use crate::background_fetch::fixtures::remotes::RemoteFixture;
 const FOLDER: &str = "module";
 const A_SUBMODULE: u32 = 0o160_000;
 
-/// A clone holding a clone of its own as a submodule, each a commit behind its remote.
 pub(crate) struct Submodule {
     pub parent: RemoteFixture,
     pub update: Oid,

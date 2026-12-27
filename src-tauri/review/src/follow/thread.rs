@@ -43,8 +43,8 @@ struct Basis<'r> {
 }
 
 impl<'r> Basis<'r> {
-    /// The commit the thread was written on. Where that one was collected, the
-    /// commit it sits on now, keeping any change found before.
+    /// Where the commit the thread was written on was collected, the one it sits on now,
+    /// keeping any change found before.
     fn of(
         repo: &'r Repository,
         left: &Commit<'r>,

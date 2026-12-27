@@ -12,8 +12,6 @@ const COMMITTED: RepoSpec = {
 	],
 };
 
-/** A note begun on a commit in a detail pane `width` pixels wide, while the review
- *  called `title` is the current one. */
 export function commitNote(
 	width: number,
 	title: string,

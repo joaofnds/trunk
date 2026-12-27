@@ -23,11 +23,10 @@ interface NarrowingSteps {
 	readonly floor: number;
 }
 
-/**
- * A pane collapses on the way to narrower than its minimum, so the width it last had is one
- * it only passed through. Toggled open, it takes the width it had when the narrowing began:
- * where the drag took hold, or before the first of a run of narrowing steps.
- */
+/** A pane collapses on the way to narrower than its minimum, so the width it
+ *  last had is one it only passed through. Toggled open, it takes the width it
+ *  had when the narrowing began: where the drag took hold, or before the first
+ *  of a run of narrowing steps. */
 export class PaneSizing {
 	#steps: NarrowingSteps | null = null;
 	#resizing = false;
@@ -41,7 +40,7 @@ export class PaneSizing {
 		return this.#pane.collapsed;
 	}
 
-	/** A keyboard step, in the splitter's own direction: positive moves it right. */
+	/** Positive moves the splitter right. */
 	step(delta: number): void {
 		const change = this.#widening(delta);
 		if (this.#pane.collapsed && change <= 0) return;
@@ -86,10 +85,9 @@ export class PaneSizing {
 		followDrag(press, drag, release);
 	}
 
-	/**
-	 * Read every pane's drawn width before adopting any, because adopting one re-fits the
-	 * others. The pane being resized stores its width once the resize ends.
-	 */
+	/** Read every pane's drawn width before adopting any, because adopting one
+	 *  re-fits the others. The pane being resized stores its width once the
+	 *  resize ends. */
 	adopt(drawn: number): void {
 		if (this.#pane.collapsed || drawn >= this.#pane.width) return;
 

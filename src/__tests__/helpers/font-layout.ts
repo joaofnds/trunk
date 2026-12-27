@@ -17,8 +17,8 @@ export function wideSpans(width: number): Measure {
 	return (el) => (el.tagName === "SPAN" ? { width } : undefined);
 }
 
-/** Measures as `drawn` says from the moment a test chooses `font`. The choice is read
- *  untracked, since a layout tells nothing in the page that it has changed. */
+/** The choice is read untracked, since a layout tells nothing in the page that
+ *  it has changed. */
 export function onceChosen(font: keyof PageFonts, drawn: Measure): Measure {
 	return (el) =>
 		untrack(pageFonts)[font] === undefined ? undefined : drawn(el);

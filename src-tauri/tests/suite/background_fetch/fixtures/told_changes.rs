@@ -3,11 +3,9 @@ use std::time::Duration;
 
 use trunk_lib::repo_changed::RepoChanged;
 
-/// Every change the window was told of, oldest first.
-///
-/// A test waits on this record rather than on a listener of its own, since Tauri
-/// calls the listeners of one event in no fixed order, and a test woken by its own
-/// could read the record before the change is in it.
+/// A test waits on this record rather than on a listener of its own, since Tauri calls
+/// the listeners of one event in no fixed order, and a test woken by its own could read
+/// the record before the change is in it.
 #[derive(Clone, Default)]
 pub(crate) struct ToldChanges(Arc<Told>);
 

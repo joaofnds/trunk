@@ -13,10 +13,7 @@ use crate::{status, write_gate};
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RevertBeginResult {
-    /// Staged, under the message git proposes.
-    Ready {
-        message: Option<String>,
-    },
+    Ready { message: Option<String> },
     Stopped(ConflictStop),
 }
 

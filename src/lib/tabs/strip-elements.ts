@@ -75,9 +75,9 @@ export class StripElements {
 		};
 	}
 
-	/** The furthest the strip scrolls. A translated tab can inflate scrollWidth,
-	 *  so this measures the untransformed end, which also leaves fractional slot
-	 *  widths for the browser to round only once. */
+	/** A translated tab can inflate scrollWidth, so this measures the
+	 *  untransformed end, which also leaves fractional slot widths for the
+	 *  browser to round only once. */
 	scrollLimit(): number {
 		const padding = pixels(getComputedStyle(this.bar).paddingRight);
 		return Math.max(0, this.end.offsetLeft + padding - this.bar.clientWidth);

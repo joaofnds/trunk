@@ -30,15 +30,12 @@ const NOT_INSTALLED: &str = "Tailscale is not installed on this Mac";
 pub(crate) struct Mac {
     tailscale: Option<Tailscale>,
     directory: Directory,
-    /// This Mac's launchd, which a test host leaves alone: it has no job there and
-    /// starts none.
+    /// A test host leaves this Mac's launchd alone: it has no job there and starts none.
     launchd: Option<Launchd>,
-    /// The port the listener answers on, which a test host leaves alone: nothing
-    /// listens on it there.
+    /// A test host leaves the port alone: nothing listens on it there.
     listener_port: Option<ListenerPort>,
     answer_by: CallDeadline,
-    /// The deadline of the call that stops the listener, which launchd answers once
-    /// the listener has ended its sessions or been killed.
+    /// launchd answers the call once the listener has ended its sessions or been killed.
     stop_by: CallDeadline,
 }
 

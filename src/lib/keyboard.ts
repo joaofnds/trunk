@@ -1,8 +1,7 @@
-/**
- * The held modifiers in a fixed order, then the key: "j", "Meta+j", "Meta+Shift+w",
- * "Ctrl+Tab". Single-character keys are lowercased, and symbols stay as the layout reports
- * them, so Cmd+Shift+= arrives as "Meta+Shift++" on a US layout.
- */
+/** The held modifiers in a fixed order, then the key: "j", "Meta+j",
+ *  "Meta+Shift+w", "Ctrl+Tab". Single-character keys are lowercased, and
+ *  symbols stay as the layout reports them, so Cmd+Shift+= arrives as
+ *  "Meta+Shift++" on a US layout. */
 export function keyChord(e: KeyboardEvent): string {
 	const held: string[] = [];
 	if (e.metaKey) held.push("Meta");
@@ -15,11 +14,9 @@ export function keyChord(e: KeyboardEvent): string {
 	return [...held, normalizeKey(e.key)].join("+");
 }
 
-/**
- * Whether an input method takes the key, as it takes Enter, Escape and the arrows
- * to choose and confirm the text it composes. WebKit can end the composition before
- * the Enter that confirms it arrives, which still carries the input method's key code.
- */
+/** An input method takes Enter, Escape and the arrows to choose and confirm the
+ *  text it composes. WebKit can end the composition before the Enter that
+ *  confirms it arrives, which still carries the input method's key code. */
 export function inputMethodTakes(event: KeyboardEvent): boolean {
 	return event.isComposing || event.keyCode === 229;
 }
@@ -68,18 +65,15 @@ export function onMac(): boolean {
 	return navigator.platform.startsWith("Mac");
 }
 
-/**
- * Whether the shortcut modifier is held: Cmd on macOS, where Ctrl+A, E, B, F,
- * K and the rest move and delete in a text field, and Ctrl or the system key
- * elsewhere.
- */
+/** Cmd on macOS, where Ctrl+A, E, B, F, K and the rest move and delete in a
+ *  text field, and Ctrl or the system key elsewhere. */
 export function shortcutModifier(e: KeyboardEvent): boolean {
 	if (onMac()) return e.metaKey;
 
 	return e.ctrlKey || e.metaKey;
 }
 
-/** A shortcut's keys as this system's keyboard prints them, the modifier first. */
+/** The modifier comes first. */
 export function shortcutKeys(...keys: string[]): string[] {
 	if (onMac()) return ["⌘", ...keys];
 
@@ -90,7 +84,6 @@ export function shortcutLabel(...keys: string[]): string {
 	return shortcutKeys(...keys).join(onMac() ? "" : "+");
 }
 
-/** The same shortcut as `aria-keyshortcuts` spells it. */
 export function ariaShortcut(keys: string): string {
 	return `${onMac() ? "Meta" : "Control"}+${keys}`;
 }

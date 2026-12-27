@@ -17,7 +17,7 @@ pub struct Reply {
     pub channel: Channel,
     pub created_at: i64,
     pub pending: bool,
-    /// The app has shown it to the user. A human reply is seen as it is written.
+    /// A human reply is seen as it is written.
     pub seen: bool,
 }
 
@@ -152,8 +152,8 @@ pub fn mark_seen(
     conn.run(&sql, rusqlite::params_from_iter(params))
 }
 
-/// The agent never sees a held reply. Ties within one second break on `rowid`, never
-/// `id`, since ids are random and would order a pair by a coin flip.
+/// Ties within one second break on `rowid`, never `id`, since ids are random and would
+/// order a pair by a coin flip.
 ///
 /// The agent reads replies by when each last changed for it, so a held reply sent after
 /// the agent answered sits after that answer and an agent never takes its own reply for

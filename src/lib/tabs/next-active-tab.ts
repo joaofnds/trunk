@@ -6,10 +6,9 @@ import {
 	type TabStrip,
 } from "./tab-strip.js";
 
-/** The tab to activate when the active tab closes, as Chromium picks it: a
- *  neighbour in its own group first, then the nearest tab no folded group
- *  hides, and only when every other tab is folded away the one that takes
- *  its place. */
+/** As Chromium picks it: a neighbour in the tab's own group first, then the
+ *  nearest tab no folded group hides, and only when every other tab is folded
+ *  away the one that takes its place. */
 export function activeAfterClose<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
@@ -29,8 +28,8 @@ export function activeAfterClose<T extends Identified>(
 	return (shown ?? placed)?.id ?? null;
 }
 
-/** The tab to activate when a group folds: the active one unless the group
- *  hides it, or null when no tab is left on show. */
+/** The active tab unless the group hides it, or null when no tab is left on
+ *  show. */
 export function activeAfterFold<T extends Identified>(
 	strip: TabStrip<T>,
 	{

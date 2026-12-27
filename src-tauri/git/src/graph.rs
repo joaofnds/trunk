@@ -124,10 +124,8 @@ fn capture_with_worktree_reader(
     })
 }
 
-/// The commits the walk starts from, in the order libgit2's revwalk would be handed them:
-/// every branch, remote branch and tag that peels to a commit, then each stash. A symbolic
-/// ref that resolves to nothing, and a ref to a tree or a blob, are skipped, as `push_glob`
-/// skips them.
+/// In the order libgit2's revwalk would be handed them. A symbolic ref that resolves to
+/// nothing, and a ref to a tree or a blob, are skipped, as `push_glob` skips them.
 fn walk_tips(repo: &git2::Repository, stashes: &[git2::Oid]) -> Result<Vec<git2::Oid>, TrunkError> {
     let skipped = |error: &git2::Error| {
         matches!(
@@ -189,9 +187,8 @@ fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {
     branch.upstream().ok()?.get().target()
 }
 
-/// Every parent list lane assignment can look up: one entry per walk member, plus the
-/// first-parent chains above `head_tip` and `tracked_upstream`, which the descents follow
-/// past the walk's own edge. A detached HEAD no ref reaches lives entirely in that closure.
+/// The first-parent chains above `head_tip` and `tracked_upstream` are followed past the
+/// walk's own edge, since a detached HEAD no ref reaches lives entirely there.
 fn parent_map(
     repo: &git2::Repository,
     walked: &[(git2::Oid, Arc<WalkedCommit>)],

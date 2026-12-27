@@ -4,11 +4,9 @@ use super::write_script;
 use crate::error::TrunkError;
 use crate::shell_word::shell_word;
 
-/// Puts the plan beside it where git expects the todo, and the plan's messages in the folder
-/// git has just made for the rebase.
-///
-/// Where the user set `rebase.updateRefs`, git's own todo holds a line after each commit a
-/// branch is on, which moves that branch along. Each goes after the same commit in the plan.
+/// Where the user set `rebase.updateRefs`, git's own todo holds a line after each commit
+/// a branch is on, which moves that branch along. Each goes after the same commit in the
+/// plan.
 const SCRIPT: &str = r#"#!/bin/sh
 set -e
 PLAN=${0%[/\\]*}

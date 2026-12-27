@@ -6,8 +6,7 @@ use std::os::fd::AsRawFd;
 use std::os::unix::fs::MetadataExt;
 use std::ptr::NonNull;
 
-// Darwin represents the full, ordered ACL (including inherited flags) through
-// these functions in <sys/acl.h>. A null result with ENOENT means no ACL.
+// From Darwin's <sys/acl.h>. A null result with ENOENT means no ACL.
 unsafe extern "C" {
     fn acl_get_fd(fd: libc::c_int) -> *mut c_void;
     fn acl_init(count: libc::c_int) -> *mut c_void;
@@ -64,8 +63,7 @@ impl Acl {
     }
 }
 
-// Darwin's extended stat captures the mode, ownership and ACL together. Its
-// extended chmod installs the same security descriptor with one kernel request.
+// Extended chmod installs the mode, ownership and ACL with one kernel request.
 unsafe extern "C" {
     fn filesec_init() -> *mut c_void;
     fn filesec_free(sec: *mut c_void);

@@ -18,8 +18,8 @@ type TimelineEntry =
 			readonly follow: ThreadFollow;
 	  };
 
-/** What a change says it did, after its author's name. A move back to open
- *  reads as a reopen, since every thread starts open without a change. */
+/** A move back to open reads as a reopen, since every thread starts open
+ *  without a change. */
 export const CHANGE_TEXT: Record<ThreadState, string> = {
 	open: "reopened",
 	addressed: "marked addressed",
@@ -68,8 +68,8 @@ export function threadTimeline(
 const LATEST_SHOWN = 3;
 const FEWEST_FOLDED = 2;
 
-/** The entries a long thread folds away until the reader asks for them. The
- *  newest reply is never one, however many changes and follows came after. */
+/** The newest reply is never folded away, however many changes and follows came
+ *  after. */
 export function earlierEntries(
 	timeline: readonly TimelineEntry[],
 ): readonly TimelineEntry[] {

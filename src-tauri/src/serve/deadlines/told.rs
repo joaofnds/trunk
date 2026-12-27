@@ -46,8 +46,7 @@ impl Told {
         told
     }
 
-    /// Returns once a test has told `deadline` passed, and says so, so the test
-    /// can tell a wait it told has taken the name it wrote.
+    /// Says when it returns, so a test can tell that a wait has taken the name it wrote.
     pub(super) async fn passed(&self, deadline: Deadline) {
         let Some(passing) = self.of(deadline) else {
             return std::future::pending().await;

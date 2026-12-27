@@ -2,8 +2,6 @@ use std::fs::{File, OpenOptions};
 use std::io::Write as _;
 use std::path::Path;
 
-/// An editor that keeps the file open between saves, and adds `saved again` to it on the
-/// next one.
 pub(crate) struct OpenEditor(File);
 
 impl OpenEditor {

@@ -7,11 +7,9 @@ use trunk_git::git_path::{ShownPath, display_git_path};
 use super::runs::{Blame, BlameCommit, BlameRun, Credit, FileAtCommit};
 use trunk_git::quoted_path::unquote;
 
-/// Reads `git blame --porcelain` output.
-///
 /// Each run opens with a header naming its line count, then the commit's details the
-/// first time that commit appears, then the run's metadata. Every line, the run's
-/// first included, ends with its text after a tab.
+/// first time that commit appears, then the run's metadata. Every line, the run's first
+/// included, ends with its text after a tab.
 pub(super) fn parse(output: &[u8]) -> Result<Blame, TrunkError> {
     let mut blame = Blame::default();
     // Git names a commit's file once, unless the commit's lines come from several.
@@ -95,8 +93,7 @@ struct File {
     before: Option<FileAtCommit>,
 }
 
-/// The fields between a header and its line's text, by the name git gives each. A
-/// newer git may add some Trunk does not know.
+/// A newer git may add some Trunk does not know.
 struct Fields<'a>(HashMap<&'a [u8], &'a [u8]>);
 
 impl<'a> Fields<'a> {

@@ -7,9 +7,8 @@ use trunk_git::error::TrunkError;
 use super::FILE;
 use crate::machines;
 
-/// The recent repositories in the preferences in the data folder `data`. Preferences
-/// that are missing or damaged list none, and are left as they are, as the Trunk
-/// that keeps them sets them aside itself.
+/// Preferences that are missing or damaged list none, and are left as they are, as the
+/// Trunk that keeps them sets them aside itself.
 pub(crate) fn recent_repositories(data: &Path) -> Result<Vec<String>, TrunkError> {
     let kept = match std::fs::read(data.join(FILE)) {
         Ok(kept) => kept,

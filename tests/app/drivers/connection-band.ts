@@ -68,8 +68,7 @@ export class ConnectionBandDriver {
 	}
 }
 
-/** The connection band of the repository the window shows. Every tab keeps its
- *  repository mounted, and an inactive tab's is inert. */
+/** Every tab keeps its repository mounted, and an inactive tab's is inert. */
 function shownBand(): HTMLElement | null {
 	return (
 		Array.from(document.querySelectorAll<HTMLElement>(BAND)).find(

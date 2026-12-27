@@ -47,9 +47,8 @@ pub struct PullSafetyCopy {
 }
 
 impl PullSafetyCopy {
-    /// Saves the copy when tracked files differ from HEAD and nothing is conflicted,
-    /// and returns `None` when there is nothing to guard. `KEEP_ALL` leaves the index
-    /// and the working tree as they were, so git starts from the tree the user had.
+    /// `KEEP_ALL` leaves the index and the working tree as they were, so git starts from
+    /// the tree the user had.
     ///
     /// # Errors
     ///
@@ -70,10 +69,8 @@ impl PullSafetyCopy {
         Ok(Some(Self { oid, before }))
     }
 
-    /// Whether the copy stays in the stash list: it does when the pull left behind a
-    /// marker it did not find, and is dropped by oid otherwise. A copy whose fate
-    /// cannot be read, or whose drop fails, stays, since a spare entry costs the user
-    /// one drop and a lost one costs their work.
+    /// A copy whose fate cannot be read, or whose drop fails, stays, since a spare entry
+    /// costs the user one drop and a lost one costs their work.
     pub fn settle(self, repo: &mut git2::Repository) -> bool {
         let gained = Markers::read(repo).map_or(true, |after| self.before.gained_in(after));
         if gained {
@@ -84,8 +81,8 @@ impl PullSafetyCopy {
     }
 }
 
-/// The repository's identity, or the fixed one when none is configured, since git's
-/// own autostash derives one there and the copy must guard that pull too.
+/// Git's own autostash derives an identity where none is configured, and the copy must
+/// guard that pull too.
 fn copy_signature(
     configured: Result<git2::Signature<'static>, git2::Error>,
 ) -> Result<git2::Signature<'static>, git2::Error> {

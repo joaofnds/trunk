@@ -4,9 +4,6 @@ use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::git_file;
 
-/// The commits being merged into HEAD, which is more than one for an octopus merge and
-/// none when no merge waits.
-///
 /// libgit2 reads `MERGE_HEAD` only through a mutable repository.
 ///
 /// # Errors

@@ -3,7 +3,7 @@ use git2::Signature;
 use crate::commit_id::CommitId;
 use crate::test_repo::TestRepository;
 
-/// `C1` to `C4`, each adding a file of its own, and their ids, the oldest first.
+/// The ids are oldest first.
 pub(in super::super) fn four_commits() -> (TestRepository, [CommitId; 4]) {
     linear([
         ("c1.txt", "one", "C1"),
@@ -13,7 +13,7 @@ pub(in super::super) fn four_commits() -> (TestRepository, [CommitId; 4]) {
     ])
 }
 
-/// One commit for each path, content and message, and their ids, the oldest first.
+/// The ids are oldest first.
 pub(in super::super) fn linear<const N: usize>(
     commits: [(&str, &str, &str); N],
 ) -> (TestRepository, [CommitId; N]) {
@@ -45,7 +45,7 @@ pub(in super::super) fn with_a_merge() -> TestRepository {
         .build()
 }
 
-/// Rewrites HEAD as `committer` would by amending it, which leaves its author as it was.
+/// An amend leaves the author as it was.
 pub(in super::super) fn amend_as(repository: &TestRepository, committer: &Signature<'_>) {
     let repo = repository.repo();
     let head = repo.head().unwrap().peel_to_commit().unwrap();

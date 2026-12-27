@@ -28,7 +28,6 @@ pub(super) fn every_hunk_reverted(new: &[u8], hunks: Vec<Hunk>) -> Vec<u8> {
         .fold(new.to_vec(), |text, hunk| whole(hunk).reverted_in(&text))
 }
 
-/// A change of one text to another, with the lines chosen from it.
 pub(super) struct Choice<'a> {
     pub(super) old: &'a str,
     pub(super) new: &'a str,

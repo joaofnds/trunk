@@ -13,7 +13,6 @@ pub(in super::super) fn read(
     ConflictSides::read(&repository.repo(), path, MergeReadPurpose::Editor)
 }
 
-/// The base of the first conflict in `file.txt`, whose sides hold `ours` and `theirs`.
 pub(in super::super) fn base_of(
     repository: &TestRepository,
     ours: &str,
@@ -32,7 +31,6 @@ pub(in super::super) fn base_of(
     MergeBaseView::read(&repository.repo(), shown, &selection)
 }
 
-/// Saves `text` as the resolution of the conflict as it is now.
 pub(in super::super) fn save(
     repository: &TestRepository,
     path: &str,
@@ -43,7 +41,6 @@ pub(in super::super) fn save(
     save_over(repository, path, text, &revision)
 }
 
-/// Saves `text` as the resolution of the conflict as it was at `revision`.
 pub(in super::super) fn save_over(
     repository: &TestRepository,
     path: &str,

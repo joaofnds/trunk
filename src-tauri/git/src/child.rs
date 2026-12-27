@@ -6,11 +6,10 @@ use std::process::{Command, Output};
 
 pub use process_group::ProcessGroup;
 
-/// A command whose child holds none of Trunk's pipes but its own.
+/// On macOS the standard library makes a pipe and only then marks it close-on-exec.
 ///
-/// On macOS the standard library makes a pipe and only then marks it close-on-exec, so a
-/// child another thread starts between the two is born holding it, and the pipe's reader
-/// never sees its end while that child runs.
+/// A child another thread starts between the two is born holding the pipe, whose reader
+/// then never sees its end while that child runs.
 #[cfg(target_os = "macos")]
 #[must_use]
 pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
@@ -27,8 +26,8 @@ pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
     command
 }
 
-/// A command for `program` that opens no console window, which Windows gives a console
-/// program such as git when the one that starts it has no console, as an app has none.
+/// Windows opens a console window for a console program such as git when the one that
+/// starts it has no console, as an app has none.
 #[cfg(windows)]
 #[must_use]
 pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
@@ -40,17 +39,13 @@ pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
     command
 }
 
-/// A command for `program`. Elsewhere than macOS the standard library makes
-/// each pipe close-on-exec as it makes it, so a child is born holding none.
 #[cfg(all(unix, not(target_os = "macos")))]
 #[must_use]
 pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
     Command::new(program)
 }
 
-/// In a session of its own the child finds no terminal.
-///
-/// One left in Trunk's session but outside its foreground group is stopped as soon as it
+/// A child left in Trunk's session outside its foreground group is stopped as soon as it
 /// reads the terminal, as `ssh` does to ask for a passphrase, and stays stopped until
 /// whoever waits on it gives up.
 #[cfg(unix)]
@@ -67,8 +62,6 @@ pub fn lead_own_session(command: &mut Command) {
     }
 }
 
-/// Why a program that printed `output` failed: its standard error, or how it exited where
-/// it left that empty.
 #[must_use]
 pub fn said(output: &Output) -> String {
     let said = String::from_utf8_lossy(&output.stderr).trim().to_owned();
@@ -79,10 +72,8 @@ pub fn said(output: &Output) -> String {
     said
 }
 
-/// Mark close-on-exec every descriptor this process holds beyond the standard
-/// three. It asks the kernel which ones it holds, and marks every number below
-/// `table` instead only when they do not fit the room it asked with, since that
-/// costs a call per number.
+/// Marks every number below `table` only when the open descriptors do not fit the room it
+/// asked with, since that costs a call per number.
 #[cfg(target_os = "macos")]
 fn close_on_exec_beyond_stdio(table: libc::c_int) {
     const ROOM: usize = 1024;

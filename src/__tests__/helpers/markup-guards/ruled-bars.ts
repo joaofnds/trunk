@@ -22,7 +22,6 @@ const BAR_HEIGHT =
 	/height\s*:[^;]*var\(--(?:(?:bar|row|topbar)-h|diff-[\w-]+-height)\)/;
 const BORDER_WIDTH = /(?:^|[\s;])border(?:-[a-z-]+)?\s*:\s*[1-9]/;
 
-/** The same bars, ruled by a stylesheet. */
 export function borderedBarRules(css: string): string[] {
 	return Array.from(css.matchAll(RULE))
 		.filter(([, , body]) => BAR_HEIGHT.test(body) && BORDER_WIDTH.test(body))

@@ -11,7 +11,6 @@ use trunk_review::test_review::Comment;
 
 use crate::common::context::TestContext;
 
-/// A repository and the store the app reads its reviews from.
 pub(crate) struct Stored {
     pub(crate) ctx: TestContext,
     pub(crate) store: Store,
@@ -51,7 +50,6 @@ impl Stored {
             .unwrap()
     }
 
-    /// A review with a comment on the commit, then an empty one made the active review.
     pub(crate) fn review_left_for_another(&self) -> (ReviewId, ReviewId) {
         self.comment(self.ctx.id_of("HEAD"));
         let left = self.reviews().remove(0).id;

@@ -3,8 +3,7 @@ use std::path::{Component, Path, PathBuf};
 
 use syn::{Expr, ExprLit, Item, ItemMod, Lit, Meta};
 
-/// The files no `mod` names, among sources given as their path in the workspace and their
-/// text.
+/// Each source is its path in the workspace and its text.
 pub(super) fn undeclared(sources: &[(PathBuf, String)]) -> Vec<&Path> {
     let declared: BTreeSet<PathBuf> = sources
         .iter()

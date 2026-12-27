@@ -1,10 +1,10 @@
 import type { DiffHunk } from "../command-replies.js";
 
-/** Where a line of a file stood before a change, from the change's hunks in file
- *  order, read with no context lines, since a context line inside a hunk would read
- *  as written. A line the change wrote maps to the line it replaced at its place, or
- *  to the last replaced line past those, and a line it added in place of none maps
- *  to the line above where it went in. */
+/** `hunks` are in file order and read with no context lines, since a context
+ *  line inside a hunk would read as written. A line the change wrote maps to
+ *  the line it replaced at its place, or to the last replaced line past those,
+ *  and a line it added in place of none maps to the line above where it went
+ *  in. */
 export function lineBeforeChange(
 	hunks: readonly DiffHunk[],
 	line: number,
@@ -26,7 +26,7 @@ export function lineBeforeChange(
 	return line + shift;
 }
 
-/** The first line past a span, where a span of no lines sits after its start. */
+/** A span of no lines sits after its start. */
 function after(start: number, count: number): number {
 	return count === 0 ? start + 1 : start + count;
 }

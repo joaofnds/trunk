@@ -41,8 +41,7 @@ impl ActivityState {
         self.admit(&Request::OwnWork)
     }
 
-    /// Admit the write of a setting picked from the native menu, which reaches the disk
-    /// even when Trunk quits.
+    /// The write reaches the disk even when Trunk quits.
     pub(crate) fn acquire_menu_save(&self) -> Result<Activity, ActivityError> {
         self.admit(&Request::MenuSave)
     }
@@ -60,7 +59,6 @@ impl ActivityState {
         Ok(Activity::holding(self.clone(), save))
     }
 
-    /// Accept a quit, unless an update is already past waiting for work to settle.
     #[must_use]
     pub(crate) fn begin_exit(&self) -> bool {
         let mut admission = self.lock();
@@ -82,7 +80,6 @@ impl ActivityState {
         drop(self.wait_while(Admission::is_saving));
     }
 
-    /// Wait before taking a blocking worker to read the tab preferences.
     pub(crate) async fn wait_for_tab_saves(&self) {
         loop {
             // notify_waiters also reaches futures created before their first poll.

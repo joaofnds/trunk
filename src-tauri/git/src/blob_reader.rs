@@ -4,12 +4,8 @@ use crate::rev_spec::RevSpec;
 use crate::tree_entry;
 use std::path::Path;
 
-/// Read a file's raw bytes at `rev`.
-///
-/// Committed revs (Head/Index/Commit) read git blobs from a tree/index and are
-/// inherently sandboxed; the working-tree case is the only one that touches the
-/// filesystem, so it rejects any path escaping the repo root (canonicalized to defeat
-/// `..` and symlink traversal).
+/// Only the working tree touches the filesystem, so it alone refuses a path that leaves
+/// the repository through `..` or a link.
 ///
 /// # Errors
 ///

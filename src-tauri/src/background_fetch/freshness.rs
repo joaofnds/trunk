@@ -12,7 +12,6 @@ use crate::state::{RepoSession, SessionId};
 
 const MAX_BACKOFF: Duration = Duration::from_mins(15);
 
-/// What the checks of one remote found, and when the next may start.
 #[derive(Default)]
 pub(super) struct Freshness {
     last: Option<Attempt>,

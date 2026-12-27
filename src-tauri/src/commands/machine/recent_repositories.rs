@@ -4,10 +4,9 @@ use trunk_git::error::TrunkError;
 
 use crate::{data_folder, preferences};
 
-/// The repositories this machine's Trunk lists in its recent picker, as paths here,
-/// less the ones it opened on another machine.
+/// Leaves out the ones it opened on another machine.
 ///
-/// They are read from the Trunk the user runs here, whichever build serves.
+/// Read from the Trunk the user runs here, whichever build serves.
 #[tauri::command]
 pub(crate) async fn recent_repositories(
     activity: crate::activity::Activity,

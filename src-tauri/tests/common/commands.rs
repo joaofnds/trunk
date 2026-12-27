@@ -1,5 +1,3 @@
-//! Reads every `#[tauri::command]` out of the application's own sources.
-//!
 //! The scan reads tokens, because a syntax visitor does not enter a macro's body.
 
 #[path = "sources.rs"]

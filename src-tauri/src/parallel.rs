@@ -1,7 +1,7 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// The most threads one answer takes, the caller's included, which leaves cores for the
-/// window and for the other requests it is waiting on.
+/// The caller's thread counts. Four leave cores for the window and for the other requests
+/// it is waiting on.
 pub(crate) const MOST_THREADS: usize = 4;
 
 pub(crate) fn map<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {

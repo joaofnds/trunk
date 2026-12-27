@@ -45,11 +45,9 @@ impl Connections {
             .1
     }
 
-    /// The connection `asset` is asked for on, or `not_open` when the window has not
-    /// the repository it reads from open on its machine. A try at the machine is
-    /// waited for first, and whether the repository is open is looked up and the
-    /// connection made under the one hold of the lock that follows, so no close in
-    /// between has a connection made for a repository that is open no longer.
+    /// A try at the machine is waited for first, and whether the repository is open is
+    /// looked up and the connection made under the one hold of the lock that follows, so
+    /// no close in between has a connection made for a repository that is open no longer.
     pub(super) fn connection_to_the_open_repository_of(
         self: &Arc<Self>,
         asset: &AssetRequest,
@@ -79,9 +77,8 @@ impl Connections {
             .unwrap()
     }
 
-    /// Returns the lock as it is held once the connection is known, and the caller holds
-    /// it until it has kept what it needs, so no other request finds the connection
-    /// before that.
+    /// The caller holds the returned lock until it has kept what it needs, so no other
+    /// request finds the connection before that.
     fn connected<'a>(
         self: &'a Arc<Self>,
         reached: Locked<'a>,

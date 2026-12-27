@@ -4,8 +4,7 @@ export const MERGE_LINE_HEIGHT = 18;
 
 const ONE_COLUMN_EACH = /^[^\t\u0080-\uFFFF]*$/;
 
-/** How tall a line is when it wraps at a number of columns, or does not wrap
- *  for 0. */
+/** `wrapColumns` is 0 while lines do not wrap. */
 export function mergeLineHeight(text: string, wrapColumns: number): number {
 	if (wrapColumns <= 0) return MERGE_LINE_HEIGHT;
 

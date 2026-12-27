@@ -1,5 +1,3 @@
-//! Marking the words that changed inside one block of rendered HTML.
-//!
 //! Every fragment here is unsanitized, and the caller sanitizes what it ships.
 
 mod asset_rev;
@@ -21,12 +19,9 @@ const MAX_TOKENS: usize = 2_000;
 
 const MAX_CHANGED_SHARE: (usize, usize) = (1, 2);
 
-/// Merge two versions of a block into one copy, its removed words in
-/// `<del class="md-word-delete">` and its added ones in `<ins class="md-word-add">`.
-///
-/// `None` when a guard refuses the pair or the merge would mark nothing. A copy
-/// with no mark would claim a change it does not show, where the before/after pair
-/// at least gives the reader two copies to compare.
+/// `None` when a guard refuses the pair or the merge would mark nothing. A copy with no
+/// mark would claim a change it does not show, where the before/after pair at least gives
+/// the reader two copies to compare.
 pub(super) fn html_token_merge(before: &str, after: &str) -> Option<String> {
     let merge = Merge::of(before, after)?;
     let mut writer = Writer::default();
@@ -114,8 +109,7 @@ impl Merge {
     }
 }
 
-/// Whether too many of the words change to mark them one by one. Only words
-/// count, since the tags and spaces every block shares would dilute the share
+/// Only words count, since the tags and spaces every block shares would dilute the share
 /// until no rewrite could reach it.
 fn is_rewrite(before: &[Token], after: &[Token]) -> bool {
     let words = |tokens: &[Token]| {

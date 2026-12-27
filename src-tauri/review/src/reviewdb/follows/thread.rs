@@ -86,8 +86,8 @@ impl AnchoredThread {
     }
 }
 
-/// One thread's move, with the anchor it was read at, so a concurrent writer that
-/// moved it first wins.
+/// Holds the anchor the thread was read at, so a concurrent writer that moved it first
+/// wins.
 pub(crate) struct Move {
     id: ThreadId,
     from_oid: CommitId,
@@ -139,7 +139,6 @@ pub(super) fn apply(conn: &Connection, moves: &[Move], now: i64) -> Result<usize
 }
 
 impl Move {
-    /// Whether the thread was still where this move read it, and so moved.
     fn write(&self, conn: &Connection) -> Result<bool, TrunkError> {
         let stale = SnapshotStanding::NotASnapshot.is_stale(self.code_changed);
         let updated = conn.run(

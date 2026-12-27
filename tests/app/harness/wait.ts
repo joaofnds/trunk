@@ -44,12 +44,9 @@ export function driveWaitsWith(source: WaitDriver | null): void {
 	driveApplication = source;
 }
 
-/**
- * Ends every wait still going, and names what each waited for. Vitest reports a
- * test that ran out of time and leaves its body running, so without this the
- * body goes on to press buttons in the next test's window, which then fails for
- * no reason of its own.
- */
+/** Vitest reports a test that ran out of time and leaves its body running, so
+ *  without this the body goes on to press buttons in the next test's window,
+ *  which then fails for no reason of its own. */
 export function abandonWaits(): string[] {
 	const left = Array.from(going);
 	for (const wait of left) wait.abandon();
@@ -69,7 +66,6 @@ function diagnostics(): string {
 	}
 }
 
-/** Waits until `read` gives something other than `NotYet`, and gives it back. */
 export async function waitFor<T>(
 	description: string,
 	read: () => T | NotYet,
@@ -84,7 +80,6 @@ export async function waitFor<T>(
 	}
 }
 
-/** Waits until `list` holds anything, and gives it back. */
 export async function waitForSome<T>(
 	description: string,
 	list: () => readonly T[],

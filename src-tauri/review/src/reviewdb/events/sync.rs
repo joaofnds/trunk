@@ -43,8 +43,8 @@ impl StoreEvents {
         self.synced.recv().is_ok()
     }
 
-    /// A connection to the listener. A subscriber whose accept queue is full refuses
-    /// exactly as a dead one does, so a refusal is tried again while it drains.
+    /// A subscriber whose accept queue is full refuses exactly as a dead one does, so a
+    /// refusal is tried again while it drains.
     fn connect(&self) -> Option<UnixStream> {
         for _ in 0..ATTEMPTS {
             if let Ok(stream) = UnixStream::connect(&self.socket_path) {

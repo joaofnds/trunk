@@ -113,11 +113,10 @@ export class ColumnPans {
 		this.#graphOffset = 0;
 	}
 
-	/**
-	 * Cancels the gesture while the table can scroll sideways, or the table would move
-	 * under the pan too. A wheel event that is not sideways is the engine's whole, since
-	 * WebKit holds its own scrollers to the swipe's main axis.
-	 */
+	/** Cancels the gesture while the table can scroll sideways, or the table
+	 *  would move under the pan too. A wheel event that is not sideways is the
+	 *  engine's whole, since WebKit holds its own scrollers to the swipe's main
+	 *  axis. */
 	pan(event: WheelEvent & { currentTarget: HTMLElement }) {
 		if (!isSideways(event)) return;
 

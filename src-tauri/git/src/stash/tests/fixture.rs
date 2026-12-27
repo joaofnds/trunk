@@ -21,7 +21,6 @@ pub(crate) fn newest(repository: &TestRepository) -> CommitId {
     stashes(repository)[0].oid
 }
 
-/// Stages `files` and stashes what is staged.
 pub(crate) fn stash_staged(repository: &TestRepository, files: &[(&str, &str)]) -> CommitId {
     let repo = repository.repo();
     stage(&repo, files);
@@ -41,7 +40,6 @@ pub(crate) fn stash_with_untracked_files(repository: &TestRepository) -> CommitI
         .into()
 }
 
-/// The stash and the commit made since each changed `file.txt` its own way.
 pub(crate) fn conflicting_with_a_commit() -> (TestRepository, CommitId) {
     let repository = one_commit();
     let stash = stash_staged(&repository, &[("file.txt", "stashed")]);
@@ -50,7 +48,6 @@ pub(crate) fn conflicting_with_a_commit() -> (TestRepository, CommitId) {
     (repository, stash)
 }
 
-/// The stash changed `file.txt`, and `other.txt` was staged since.
 pub(crate) fn with_another_file_staged() -> (TestRepository, CommitId) {
     let repository = one_commit();
     let stash = stash_staged(&repository, &[("file.txt", "stashed")]);
@@ -59,7 +56,6 @@ pub(crate) fn with_another_file_staged() -> (TestRepository, CommitId) {
     (repository, stash)
 }
 
-/// The stash changed `file.txt`, which has an unstaged edit since.
 pub(crate) fn with_an_edit_in_the_way() -> (TestRepository, CommitId) {
     let repository = one_commit();
     let stash = stash_staged(&repository, &[("file.txt", "stashed")]);
@@ -68,8 +64,6 @@ pub(crate) fn with_an_edit_in_the_way() -> (TestRepository, CommitId) {
     (repository, stash)
 }
 
-/// The stash changed `file.txt`, which has another change staged since, and so has
-/// `other.txt`.
 pub(crate) fn with_the_stashed_file_staged() -> (TestRepository, CommitId) {
     let (repository, stash) = with_another_file_staged();
     stage(&repository.repo(), &[("file.txt", "staged since")]);

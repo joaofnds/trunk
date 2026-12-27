@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 #[cfg(unix)]
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// The file's name in the released build's data directory, which every build that
-/// turns sharing on or off reads, since only the released build shares.
+/// In the released build's data directory, which every build that turns sharing on or off
+/// reads, since only the released build shares.
 const NAME: &str = "sharing-last-exit";
 
 #[must_use]

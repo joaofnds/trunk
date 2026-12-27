@@ -22,18 +22,16 @@ pub struct RepoChanged {
 pub enum WhatChanged {
     /// The writer could not say, so anything may have, and every subscriber refreshes.
     Unscoped,
-    /// These files, relative to the repository's root and sorted.
+    /// Relative to the repository's root and sorted.
     Files { paths: Vec<String> },
     Refs {
         revision: GraphRevision,
         worktree_context_changed: bool,
     },
-    /// A command of Trunk's own ended. It has no revision where no graph could be
-    /// published for what it left.
+    /// No revision where no graph could be published for what the command left.
     Command { revision: Option<GraphRevision> },
-    /// The server that answered for the repository ended and this one took its place. It
-    /// numbers its graphs from its own start, so the window forgets the number of the
-    /// graph it shows and reads again what it shows.
+    /// The new server numbers its graphs from its own start, so the window forgets the
+    /// number of the graph it shows and reads again what it shows.
     ServerReplaced,
 }
 
@@ -67,9 +65,8 @@ impl RepoChanged {
         }
     }
 
-    /// A change of `files`, each relative to the root of `repo`. The root itself, or a path
-    /// that names no file under it, leaves the change unscoped rather than naming a file no
-    /// subscriber can match.
+    /// The root itself, or a path that names no file under it, leaves the change unscoped
+    /// rather than naming a file no subscriber can match.
     #[must_use]
     pub fn scoped_to(repo: RepoPath, files: &[PathBuf]) -> Self {
         let names: Option<Vec<String>> = files.iter().map(|file| as_git_names(file)).collect();
@@ -87,8 +84,8 @@ impl RepoChanged {
     }
 }
 
-/// `file` with the `/` git puts between folders on every system. `None` where it names no
-/// file under a root, or where a part of it is not text.
+/// Git puts `/` between folders on every system. `None` where `file` names no file under
+/// a root, or where a part of it is not text.
 fn as_git_names(file: &Path) -> Option<String> {
     let mut parts = Vec::new();
     for component in file.components() {
@@ -107,8 +104,6 @@ pub fn publish_worktree_change<R: Runtime>(app: &AppHandle<R>, change: &RepoChan
     REPO_CHANGED.emit(app, change);
 }
 
-/// Tells the window what reading a repository's refs again came to, in the opening `session`
-/// the reading began in.
 pub(crate) fn announce_reconciled<R: Runtime>(
     app: &AppHandle<R>,
     session: RepoSession<'_>,
@@ -124,7 +119,7 @@ pub(crate) fn announce_reconciled<R: Runtime>(
     }
 }
 
-/// Has the window read the repository for itself, unless the opening `session` is over.
+/// Does nothing once the opening `session` is over.
 pub(crate) fn announce_unreconciled<R: Runtime>(app: &AppHandle<R>, session: RepoSession<'_>) {
     if app.state::<PublishedGraphs>().is_open(session) {
         REPO_CHANGED.emit(app, &RepoChanged::whole_repo(session.path.clone()));

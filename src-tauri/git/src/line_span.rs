@@ -6,7 +6,7 @@ use ts_rs::TS;
 
 use crate::error::{Code, TrunkError};
 
-/// A run of a file's lines, numbered from 1, the first and the last included.
+/// Numbered from 1, the first and the last included.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 pub struct LineSpan {
     first: u32,

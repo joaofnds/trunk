@@ -11,8 +11,7 @@ export type ConflictRegion = Extract<
 	{ readonly type: "conflict" }
 >;
 
-/** The lines a conflict gives the output, every current one before the
- *  incoming ones. */
+/** Every current line comes before the incoming ones. */
 export function* takenFrom(
 	conflict: ConflictRegion,
 	region: number,

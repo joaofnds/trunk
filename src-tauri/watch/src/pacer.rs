@@ -11,16 +11,13 @@ pub(crate) const GATHER_WINDOW: Duration = Duration::from_millis(25);
 /// writes such as a checkout or a build can cause.
 pub(crate) const PACING_INTERVAL: Duration = Duration::from_millis(300);
 
-/// How long a due batch waits for Git to release the index lock.
-///
-/// An operation run outside the app, such as a checkout, then shows its result
-/// rather than a state halfway through it. A lock left behind by a crashed Git
-/// still lets changes through after this.
+/// An operation run outside the app, such as a checkout, shows its result this way rather
+/// than a state halfway through it. A lock left behind by a crashed Git still lets
+/// changes through after this.
 pub(crate) const LOCK_PATIENCE: Duration = Duration::from_secs(1);
 
-/// How often a batch held for one of the app's own writes checks whether the write
-/// has ended. Nothing else wakes the pacer then, since the run's last writes may
-/// already have been reported.
+/// Nothing else wakes the pacer while a batch is held for one of the app's own writes,
+/// since the run's last writes may already have been reported.
 pub(crate) const APP_WRITE_RECHECK: Duration = Duration::from_millis(20);
 
 #[derive(Clone, Copy)]
@@ -36,11 +33,9 @@ struct Held {
     wait: Wait,
 }
 
-/// Releases changes in batches, at times measured from when the watch began.
+/// Times are measured from when the watch began.
 ///
-/// The first change after a quiet spell goes out when its gather window closes,
-/// and a change that follows a refresh waits until the pacing interval since that
-/// refresh has passed. A change never moves the deadline already set.
+/// A change never moves the deadline already set.
 #[derive(Default)]
 pub(crate) struct Pacer {
     held: Option<Held>,

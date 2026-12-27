@@ -32,8 +32,7 @@ export interface LineAuthor {
 	/** History ends at this commit, as at a shallow clone's edge, so the line may
 	 *  be older than it. */
 	readonly boundary: boolean;
-	/** The file as it stood in the parent the commit changed it from, or null where
-	 *  the commit added the file or has no parent. */
+	/** Null where the commit added the file or has no parent. */
 	readonly before: FileAtCommit | null;
 }
 

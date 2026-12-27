@@ -9,10 +9,9 @@ use crate::repos::BenchRepo;
 
 const FILE: &str = "large.ts";
 
-/// Blocks of uniform TypeScript, sized so the file lands near 3,000 lines --
-/// comfortably under `MAX_SYNTAX_PARSE_LINES` even for a side that parses
-/// the whole file, so every case measures highlighting rather than the cap
-/// that skips it.
+/// Sized so the file lands near 3,000 lines, comfortably under `MAX_SYNTAX_PARSE_LINES`
+/// even for a side that parses the whole file, so every case measures highlighting rather
+/// than the cap that skips it.
 const LARGE_FILE_BLOCKS: usize = 375;
 const EARLY_CHANGED_BLOCK: usize = 1;
 const LATE_CHANGED_BLOCK: usize = LARGE_FILE_BLOCKS - 2;
@@ -33,9 +32,9 @@ pub(crate) fn diff(c: &mut Criterion) {
     group.finish();
 }
 
-/// The full pipeline over a one-line change. How deep the change sits is all that varies:
-/// each side parses a bounded window above it, so an early change gets a lookback cut short
-/// by the top of the file, and a late one the whole lookback.
+/// How deep the change sits is all that varies: each side parses a bounded window above
+/// it, so an early change gets a lookback cut short by the top of the file, and a late
+/// one the whole lookback.
 fn one_changed_line(group: &mut BenchmarkGroup<'_, WallTime>, id: &str, changed_block: usize) {
     let bench_repo = BenchRepo::committed(FILE, &large_typescript_file(None))
         .edited(FILE, &large_typescript_file(Some(changed_block)));
@@ -45,8 +44,7 @@ fn one_changed_line(group: &mut BenchmarkGroup<'_, WallTime>, id: &str, changed_
     });
 }
 
-/// The loop of a user who edits and saves: the working-tree side is rewritten before every
-/// read. Changing blocks at both ends of the file puts the lines it needs far apart.
+/// Changing blocks at both ends of the file puts the lines it needs far apart.
 fn edit_and_save(group: &mut BenchmarkGroup<'_, WallTime>, id: &str, changed_blocks: &[usize]) {
     let bench_repo = BenchRepo::committed(FILE, &large_typescript_file(None));
     let file = bench_repo.file(FILE);
@@ -84,7 +82,6 @@ fn large_typescript_file_with(total_line: impl Fn(usize) -> String) -> String {
     lines.join("\n")
 }
 
-/// The large file's two versions, differing only in one line of `changed_block`.
 /// `None` yields the committed version.
 fn large_typescript_file(changed_block: Option<usize>) -> String {
     large_typescript_file_with(|block| {
@@ -96,9 +93,8 @@ fn large_typescript_file(changed_block: Option<usize>) -> String {
     })
 }
 
-/// The same file with any number of changed blocks, and `nonce` in every changed
-/// line so two rewrites never produce the same bytes -- which is what gives the
-/// working-tree side a fresh content OID on each save.
+/// `nonce` is in every changed line, so two rewrites never produce the same bytes, which
+/// is what gives the working-tree side a fresh content OID on each save.
 fn large_typescript_file_variant(changed_blocks: &[usize], nonce: usize) -> String {
     large_typescript_file_with(|block| {
         if changed_blocks.contains(&block) {

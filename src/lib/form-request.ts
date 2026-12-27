@@ -14,10 +14,9 @@ export interface FormRequest {
 	readonly onsubmit: (values: FormValues) => Promise<void>;
 }
 
-/** What was typed into each field of a form, under the field's key. */
+/** Under each field's key. */
 export type FormValues = Readonly<Record<string, string>>;
 
-/** What was typed into a field the form is known to have. */
 export function typedInto(values: FormValues, key: string): string {
 	const value = values[key];
 	if (value === undefined) throw new Error(`the form has no field ${key}`);

@@ -2,10 +2,8 @@ use std::fs::File;
 use std::io::{self, Read as _};
 use std::path::Path;
 
-/// A file's bytes, only as many as the size it reports, as libgit2 reads its own files.
-///
-/// A repository someone else made can link one of its files to `/dev/zero`, which reports no
-/// size and gives bytes without end.
+/// A repository someone else made can link one of its files to `/dev/zero`, which reports
+/// no size and gives bytes without end.
 ///
 /// # Errors
 ///

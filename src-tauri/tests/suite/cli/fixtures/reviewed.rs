@@ -14,7 +14,6 @@ use trunk_review::test_review::Comment;
 use crate::cli::fixtures::watch_child::WatchChild;
 use crate::common::context::TestContext;
 
-/// A repository with a review the agent was sent, which holds one note, and one it was not.
 pub(crate) struct Reviewed {
     pub(crate) ctx: TestContext,
     pub(crate) store: Store,

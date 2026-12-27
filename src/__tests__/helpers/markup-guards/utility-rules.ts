@@ -89,8 +89,8 @@ const isClass = (selector: AST.CSS.ComplexSelector): boolean =>
 	selector.children[0].selectors.length === 1 &&
 	selector.children[0].selectors[0].type === "ClassSelector";
 
-/** The rules on a class alone that a utility says whole. Any structure in the
- *  selector, or one declaration the theme has no word for, keeps the rule. */
+/** Any structure in the selector, or one declaration the theme has no word for,
+ *  keeps the rule. */
 export function utilityRules(source: string): string[] {
 	const rules = parse(source, { modern: true }).css?.children ?? [];
 

@@ -22,7 +22,6 @@ const RENAME: DiffHunk = {
 	fingerprint: "second",
 };
 
-/** Two changes side by side with 21 unchanged lines folded away between them. */
 export function openTwoChangesApart(): void {
 	const whole = hunkWith("@@ -1,25 +1,27 @@", [
 		...FIRST.lines,

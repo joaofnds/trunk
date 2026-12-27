@@ -66,7 +66,6 @@ pub enum Group {
     Staged,
 }
 
-/// The files of `tree` in the order the detail pane lists them.
 pub(crate) fn groups(tree: &WorkingTree) -> [(Group, &[ChangedFile]); 3] {
     [
         (Group::Conflicted, &tree.conflicted),

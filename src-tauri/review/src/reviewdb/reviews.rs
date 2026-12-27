@@ -52,8 +52,8 @@ pub struct Review {
     pub visible_to_agent: bool,
     pub archived: bool,
     pub thread_count: i64,
-    /// Threads the agent was sent, the count the CLI may print. The app shows
-    /// `thread_count`, which includes the user's held threads.
+    /// The count the CLI may print. The app shows `thread_count`, which includes the
+    /// user's held threads.
     #[serde(skip)]
     pub sent_thread_count: i64,
     pub unresolved_count: i64,
@@ -61,11 +61,8 @@ pub struct Review {
     pub created_at: i64,
 }
 
-/// Every column `read_review` reads. A review reaches the agent once any thread is
-/// sent, and its state comes from the sent threads alone, since a held one waits on
-/// nobody until it is sent.
-///
-/// `unsettled` holds the sent threads `ThreadState::is_settled` says no to.
+/// A review reaches the agent once any thread is sent, and its state comes from the sent
+/// threads alone, since a held one waits on nobody until it is sent.
 const SELECT: &str = "
     WITH unsettled AS (
         SELECT review_id, stale FROM threads

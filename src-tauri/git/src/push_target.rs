@@ -43,8 +43,6 @@ impl PushTarget {
         Self::of(&read_config(repo, users_git)?, branch)
     }
 
-    /// The remote and branch `config` sends `branch` to.
-    ///
     /// # Errors
     ///
     /// Returns `invalid_ref` when the upstream it sets is no branch name.
@@ -84,8 +82,6 @@ impl PushTarget {
     }
 }
 
-/// The settings that decide where a push goes.
-///
 /// # Errors
 ///
 /// Returns `git_error` with git's message when git cannot read the configuration.

@@ -1,8 +1,7 @@
-//! What a highlighter has to read before it starts partway down a file.
-//!
-//! A line's colours depend on what it is inside of, a class body or a block comment, and the
-//! lines that opened those can be anywhere above. Reading only them puts the highlighter in the
-//! state a parse from the top would leave it in, for a few lines' work.
+//! A line's colours depend on what it is inside of, a class body or a block comment, and
+//! the lines that opened those can be anywhere above. Reading only them puts the
+//! highlighter in the state a parse from the top would leave it in, for a few lines'
+//! work.
 
 use std::ops::Range;
 
@@ -10,9 +9,8 @@ use crate::syntax::FileName;
 
 const MARKUP_FIRST: [&str; 7] = ["astro", "htm", "html", "php", "svelte", "vue", "xhtml"];
 
-/// The strings and comments that run over several lines, as the text that starts one and the
-/// text that ends it. One list serves every language, because a file that uses a marker for
-/// something else mostly writes it in pairs.
+/// One list serves every language, because a file that uses a marker for something else
+/// mostly writes it in pairs.
 const BLOCKS: [(&str, &str); 5] = [
     ("/*", "*/"),
     ("`", "`"),
@@ -56,8 +54,8 @@ impl<'lines, 'text> Source<'lines, 'text> {
         openings
     }
 
-    /// The tag that opened the language `start` is in. It is empty when that is markup, or when
-    /// the file never embeds another language, and ends where the language begins.
+    /// Empty when that is markup, or when the file never embeds another language. Ends
+    /// where the language begins.
     fn language_tag(&self, start: usize) -> Range<usize> {
         if !self.file_name.has_extension_in(&MARKUP_FIRST) {
             return 0..0;

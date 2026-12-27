@@ -30,9 +30,8 @@ export class CommitHashText {
 		return Array.from(new Set(this.#texts.flatMap((text) => text.hashes)));
 	}
 
-	/** Links each hash to its commit and unlinks the ones without one. A link
-	 *  that still leads to the same commit stays the same element, so it keeps
-	 *  the focus. */
+	/** A link that still leads to the same commit stays the same element, so it
+	 *  keeps the focus. */
 	show(resolved: ResolvedHashes): void {
 		for (const text of this.#texts) {
 			if (!this.element.contains(text.node)) continue;
@@ -57,8 +56,8 @@ export class CommitHashText {
 	}
 }
 
-/** One piece of text with hashes in it. Its node keeps what follows the last
- *  link, and the links and the text between them go before it. */
+/** The text's node keeps what follows the last link, and the links and the text
+ *  between them go before it. */
 class HashedText {
 	readonly hashes: readonly string[];
 	readonly #original: string;

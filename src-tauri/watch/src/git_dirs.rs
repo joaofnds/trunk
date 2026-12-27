@@ -7,10 +7,9 @@ use git2::Repository;
 pub enum PathKind {
     Refs,
     Index,
-    /// The worktree's git state: HEAD, the config, an operation in progress, and the
-    /// stash. The stash counts here rather than among the refs because it must show
-    /// while a remote operation that holds the refs back is blocked, such as a fetch
-    /// waiting on authentication.
+    /// The stash counts here rather than among the refs because it must show while a
+    /// remote operation that holds the refs back is blocked, such as a fetch waiting on
+    /// authentication.
     GitState,
     Worktree,
 }

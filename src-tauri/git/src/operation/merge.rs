@@ -83,8 +83,8 @@ pub fn fast_forward(
     })
 }
 
-/// Merge `branch` into HEAD, stopping before the merge commit. Whether a branch strictly
-/// ahead gets one is git's to decide, from `merge.ff` and the branch's `mergeOptions`.
+/// Whether a branch strictly ahead gets a merge commit is git's to decide, from
+/// `merge.ff` and the branch's `mergeOptions`.
 fn merge(
     repo: &Repository,
     branch: &str,
@@ -121,8 +121,6 @@ fn is_merging(repo: &Repository) -> bool {
     OperationKind::under_way(repo) == Some(OperationKind::Merge)
 }
 
-/// The short form of `branch` where git resolves it back to the same reference.
-///
 /// Git writes the name it is given into the merge message, so a full one would read
 /// "Merge branch 'refs/heads/feature'".
 ///

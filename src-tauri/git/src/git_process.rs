@@ -7,10 +7,8 @@ use git2::Repository;
 use crate::child;
 use crate::error::{Code, TrunkError};
 
-/// Makes the git the user's terminal runs, started where it finds the repository.
-///
-/// Each app makes its own, since a window opened from the Finder has to ask the login
-/// shell for the PATH that a terminal already has.
+/// A window opened from the Finder has to ask the login shell for the PATH that a
+/// terminal already has, so each app makes its own.
 pub(crate) type UsersGit = fn(&Repository) -> Command;
 
 #[must_use]
@@ -21,8 +19,7 @@ pub fn on_path(repo: &Repository) -> Command {
     git
 }
 
-/// Git speaking English, since a refusal is told apart by its words, and taking the
-/// messages it is handed as the UTF-8 they are.
+/// A refusal is told apart by its words, so git speaks English here.
 #[must_use]
 pub fn command() -> Command {
     let mut git = child::command("git");
@@ -32,9 +29,6 @@ pub fn command() -> Command {
     git
 }
 
-/// Has `git` start where its paths are those of `repo`'s working tree, or in the
-/// repository itself when it has none.
-///
 /// A working tree with no `.git` in it does not lead git to its repository, so git is
 /// told where that is.
 pub fn start_in(git: &mut Command, repo: &Repository) {
@@ -50,11 +44,8 @@ pub fn start_in(git: &mut Command, repo: &Repository) {
     }
 }
 
-/// Runs `git` with `input` and returns what it printed, once it exits.
-///
-/// [`Command::output`] reads git's output to its end instead, and a process a hook
-/// leaves running in the background holds that output open, so it would wait for that
-/// process too.
+/// [`Command::output`] reads git's output to its end, and a process a hook leaves running
+/// in the background holds that output open, so it would wait for that process too.
 ///
 /// # Errors
 ///
@@ -76,8 +67,6 @@ pub fn output(git: &mut Command, input: Stdio) -> io::Result<Output> {
     })
 }
 
-/// Runs `git` with nothing to read and returns what it printed, once it exits.
-///
 /// # Errors
 ///
 /// Returns `code` when it will not start.
@@ -98,11 +87,8 @@ pub(crate) fn run(git: &mut Command, code: Code) -> Result<(), TrunkError> {
     Err(TrunkError::new(code, refusal(&output)))
 }
 
-/// Why git refused, in its own words where it gave any.
-///
-/// That is its stderr, else its stdout, where `git commit` says there is
-/// nothing to commit, else its exit status, since a hook can refuse without
-/// printing a word.
+/// `git commit` says on stdout that there is nothing to commit, and a hook can refuse
+/// without printing a word.
 #[must_use]
 pub fn refusal(output: &Output) -> String {
     let stderr = String::from_utf8_lossy(&output.stderr);

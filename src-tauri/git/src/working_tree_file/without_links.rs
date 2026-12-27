@@ -9,12 +9,10 @@ use std::ffi::OsStr;
 use std::io::{self, Read};
 use std::path::Path;
 
-/// Read a regular working-tree file without following links below the workdir.
+/// Following an in-repository link could expose ignored or Git-internal content.
 ///
-/// Unlike [`read_file_at`](crate::blob_reader::read_file_at), this operation is for
-/// current-file pins, where following an in-repository link could expose ignored or
-/// Git-internal content. It opens each component relative to a directory handle and reads
-/// from the final admitted handle, so a rename cannot swap the checked object.
+/// Each component is opened relative to a directory handle and the bytes are read from
+/// the final admitted handle, so a rename cannot swap the checked object.
 ///
 /// # Errors
 ///
@@ -36,11 +34,8 @@ pub(crate) enum BoundedRead {
     Link,
 }
 
-/// The raw bytes of a regular working-tree file up to `limit`.
-///
-/// It reads without following links, as [`read_working_tree_file_without_links`]
-/// does, and leaves the bytes unclassified. The line origin decides binary by the
-/// rule the diff views follow, which a NUL byte alone does not settle.
+/// The bytes are left unclassified, since the line origin decides binary by the rule the
+/// diff views follow, which a NUL byte alone does not settle.
 pub(crate) fn read_working_tree_bytes_without_links(
     repo: &git2::Repository,
     file_path: &str,
@@ -67,10 +62,8 @@ pub(crate) fn read_working_tree_bytes_without_links(
     })
 }
 
-/// The bytes of a regular file when a diff omitted changes such as whitespace.
-///
-/// Git already decided whether to show text. Accept only the blob the patch
-/// names, since a later edit above the hunk can change its syntax context.
+/// Accept only the blob the patch names, since a later edit above the hunk can change its
+/// syntax context.
 #[must_use]
 pub fn working_tree_diff_source(
     repo: &git2::Repository,

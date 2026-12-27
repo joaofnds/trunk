@@ -1,7 +1,5 @@
-/**
- * Mirrors `--u` in tokens.css. Virtualized surfaces compute their offsets before layout, so
- * they cannot read the custom property.
- */
+/** Mirrors `--u` in tokens.css. Virtualized surfaces compute their offsets
+ *  before layout, so they cannot read the custom property. */
 export const UNIT = 4;
 
 /** An in-pane bar: a pane heading, a toolbar, a section header. Mirrors

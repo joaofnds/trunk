@@ -5,8 +5,6 @@ use git2::{Oid, Repository};
 use crate::error::TrunkError;
 use crate::graph::grafts::GraftMemo;
 
-/// How far apart each branch and its upstream were when last listed.
-///
 /// Counting them walks every commit between the two, so a branch thousands of commits
 /// behind costs its walk on every listing unless the count is remembered.
 #[derive(Debug, Default)]
@@ -25,8 +23,6 @@ pub(super) struct AheadBehind {
 }
 
 impl AheadBehindMemo {
-    /// The count for each of `pairs`, but for one whose commits will not read. The counts
-    /// for any other pair are forgotten.
     pub(super) fn count(
         &self,
         repo: &Repository,

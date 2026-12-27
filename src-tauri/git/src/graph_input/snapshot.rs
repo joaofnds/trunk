@@ -66,8 +66,8 @@ impl GraphSnapshot {
         Arc::ptr_eq(&self.capture, &other.capture)
     }
 
-    /// Every captured commit's facts, hidden refs' commits included, for a reader
-    /// that must tell a rewritten commit from a hidden one.
+    /// Hidden refs' commits included, for a reader that must tell a rewritten commit from
+    /// a hidden one.
     #[must_use]
     pub fn captured_commits(&self) -> &OidMap<Arc<CommitFacts>> {
         &self.capture.commits
@@ -156,8 +156,6 @@ impl GraphSnapshot {
         self
     }
 
-    /// Lay out the worktree state this observation does not hold, so that a later
-    /// observation of it only selects its plan. Meant to run off the path a user waits on.
     pub fn lay_out_unobserved_worktree_state(&self) {
         self.plan_for(!self.worktree_dirty);
     }

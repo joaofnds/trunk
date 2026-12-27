@@ -1,11 +1,8 @@
 import { basename } from "node:path";
 import ts from "typescript";
 
-/**
- * Each test group whose title spells the function, class or component it tests. Vitest
- * takes the thing itself as the title, which a rename then carries along, and what the
- * group says about it belongs in a group inside.
- */
+/** Vitest takes the thing itself as the title, which a rename then carries
+ *  along, and what the group says about it belongs in a group inside. */
 export function quotedSubjects(sources: ReadonlyMap<string, string>): string[] {
 	return Array.from(sources).flatMap(([path, source]) => {
 		const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);

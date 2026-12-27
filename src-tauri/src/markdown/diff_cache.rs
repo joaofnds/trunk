@@ -5,8 +5,7 @@ use std::sync::Mutex;
 
 const CAPACITY: usize = 128;
 
-/// The diffs between two commits rendered so far. Any other diff moves with the
-/// working tree or the index and is rendered each time.
+/// Any other diff moves with the working tree or the index and is rendered each time.
 #[derive(Default)]
 pub(crate) struct MarkdownDiffCache(Mutex<HashMap<MarkdownDiffRequest, MarkdownDiff>>);
 

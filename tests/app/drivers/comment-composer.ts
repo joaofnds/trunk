@@ -26,12 +26,9 @@ const SUBMIT = '[data-testid="comment-submit"]';
 const HOLD = "Start a batch";
 const SELECTABLE_LINE = "[data-gutter-grip]";
 
-/**
- * A new comment, from the lines it is about to the press that sends it. Every
- * gesture waits for its control to be enabled before clicking, since jsdom
- * dispatches no click on a disabled button and Submit is disabled until the
- * composer holds text.
- */
+/** Every gesture waits for its control to be enabled before clicking, since
+ *  jsdom dispatches no click on a disabled button and Submit is disabled until
+ *  the composer holds text. */
 export class CommentComposerDriver {
 	async commentOnHunk(ordinal: number): Promise<void> {
 		const button = await waitFor(`${COMMENT} on hunk ${ordinal}`, () =>
@@ -49,8 +46,8 @@ export class CommentComposerDriver {
 		button.click();
 	}
 
-	/** Clicks the gutter of the 1-based `lineno`-th selectable line in the pane,
-	 *  which is the gesture that arms the full-file Comment affordance. */
+	/** `lineno` counts from 1 over the pane's selectable lines. A click on the
+	 *  gutter is the gesture that arms the full-file Comment affordance. */
 	async selectLine(lineno: number): Promise<void> {
 		const gutter = await waitFor(`line ${lineno} in the pane`, () => {
 			const lines = Array.from(

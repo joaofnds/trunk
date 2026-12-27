@@ -1,6 +1,3 @@
-//! What Trunk plans for a rebase before it starts one: the todo, and the messages of the
-//! commits the user reworded or squashed.
-
 mod message_editor;
 mod sequence_editor;
 
@@ -18,8 +15,7 @@ pub(crate) struct RebasePlan {
 }
 
 impl RebasePlan {
-    /// Writes the plan and the script that hands it to git, and returns the command git runs
-    /// as its sequence editor. Both stay in `folder` until git has run it.
+    /// `folder` has to last until git has run the command this returns.
     ///
     /// # Errors
     ///
@@ -32,9 +28,8 @@ impl RebasePlan {
     }
 }
 
-/// The folder that holds the planned messages, each in a file named for its commit. The
-/// sequence editor copies it from beside the plan into the rebase's own folder, and git
-/// removes it with the rest of the rebase, however that ends.
+/// The sequence editor copies it from beside the plan into the rebase's own folder, and
+/// git removes it with the rest of the rebase, however that ends.
 pub(crate) struct PlannedMessages(PathBuf);
 
 impl PlannedMessages {
@@ -71,7 +66,6 @@ impl PlannedMessages {
     }
 }
 
-/// Writes a script git will run, with the name of the folder of planned messages put in.
 fn write_script(path: &Path, body: &str) -> Result<(), TrunkError> {
     std::fs::write(
         path,

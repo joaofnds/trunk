@@ -105,8 +105,6 @@ pub fn fixture() -> (TempDir, Repository) {
     (dir, repo)
 }
 
-/// An empty repository whose index holds `content` at `path`, as the file on disk does.
-///
 /// # Panics
 ///
 /// When the repository or the file cannot be written.
@@ -125,8 +123,8 @@ pub fn fixture_with_a_staged_file(path: &str, content: &str) -> (TempDir, Reposi
     (dir, repo)
 }
 
-/// Writes `lines` at the end of the repository's own configuration, as a hand edit
-/// does, since git2 cannot write a setting with no value or one that is not UTF-8.
+/// git2 cannot write a setting with no value or one that is not UTF-8, so `lines` go in
+/// as a hand edit puts them.
 ///
 /// # Panics
 ///
@@ -138,8 +136,8 @@ pub fn add_to_config(repo: &Repository, lines: impl AsRef<[u8]>) {
     fs::write(&path, contents).unwrap();
 }
 
-/// Removes the loose object `oid`, as pruning one still in use leaves it. What `repo`
-/// already read stays in its memory, so open the repository again to find it gone.
+/// What `repo` already read stays in its memory, so open the repository again to find the
+/// object gone.
 ///
 /// # Panics
 ///
@@ -252,8 +250,8 @@ pub fn signed_head_shown_in_log(repo: &Repository) -> Oid {
     signed
 }
 
-/// Writes refs at `target` straight into `packed-refs`, so their names can hold bytes that
-/// are not UTF-8, which neither git2's API nor a macOS file name accepts.
+/// Straight into `packed-refs`, so the names can hold bytes that are not UTF-8, which
+/// neither git2's API nor a macOS file name accepts.
 #[cfg(test)]
 pub(crate) fn pack_refs(repo: &Repository, names: &[&[u8]], target: Oid) {
     let mut lines = Vec::new();
@@ -265,7 +263,6 @@ pub(crate) fn pack_refs(repo: &Repository, names: &[&[u8]], target: Oid) {
     fs::write(repo.path().join("packed-refs"), lines).unwrap();
 }
 
-/// Writes `name` in the working tree and stages nothing.
 #[cfg(test)]
 pub(crate) fn write_file(repo: &Repository, name: &str, contents: impl AsRef<[u8]>) {
     fs::write(repo.workdir().unwrap().join(name), contents).unwrap();
@@ -321,8 +318,6 @@ pub fn leave_out(repo: &Repository, name: &str) {
     fs::remove_file(repo.workdir().unwrap().join(name)).unwrap();
 }
 
-/// Stages the name alone, as `git add -N` does.
-///
 /// # Panics
 ///
 /// When the index will not read or write.
@@ -409,8 +404,8 @@ pub fn stage_link(repo: &Repository, name: &str, target: &str) {
     index.write().unwrap();
 }
 
-/// Holds `path` at `mode` until it drops, then gives it back `restored`, so the fixture
-/// can remove the directory whatever the test asserted.
+/// Gives `path` back `restored` on drop, so the fixture can remove the directory whatever
+/// the test asserted.
 #[cfg(all(test, unix))]
 pub(crate) struct HeldMode<'a> {
     path: &'a Path,
@@ -433,7 +428,7 @@ impl Drop for HeldMode<'_> {
     }
 }
 
-/// Makes `path` a file that reports no size however much it gives, as `/dev/zero` does.
+/// As `/dev/zero` does, the file reports no size however much it gives.
 ///
 /// # Panics
 ///
@@ -443,8 +438,7 @@ pub fn make_unsized(path: &Path) {
     make_fifo(path);
 }
 
-/// Gives `text` to the next reader of a file [`make_unsized`] made. Joining the thread waits
-/// for that reader.
+/// Joining the thread waits for the next reader of `path`.
 #[cfg(unix)]
 #[must_use]
 pub fn give_next_reader(path: &Path, text: &'static str) -> std::thread::JoinHandle<()> {

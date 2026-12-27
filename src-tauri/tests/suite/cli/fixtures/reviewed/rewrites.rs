@@ -12,7 +12,6 @@ impl Reviewed {
         self.comment(Comment::saying("why four?").on_lines_in(head, "a.txt", 4..=4))
     }
 
-    /// What the window does once its graph shows the rewritten history.
     pub(crate) fn follow_rewritten_commits(&self) {
         let mut repo = self.ctx.repo();
         let graph = graph::capture(&mut repo).unwrap();

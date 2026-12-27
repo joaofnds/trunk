@@ -117,9 +117,8 @@ fn owner_in(item: &NSMenuItem, key: Key, parents: &str) -> Option<String> {
         .find_map(|child| owner_in(&child, key, &format!("{path} > ")))
 }
 
-/// Whether `item`'s key equivalent is `key`. `AppKit` reads an uppercase key
-/// equivalent as one that needs Shift, and a symbol only Shift types says so
-/// itself, whether or not its mask does.
+/// `AppKit` reads an uppercase key equivalent as one that needs Shift, and a symbol only
+/// Shift types says so itself, whether or not its mask does.
 fn is_equivalent(item: &NSMenuItem, key: Key) -> bool {
     let equivalent = item.keyEquivalent().to_string();
     let mut chars = equivalent.chars();

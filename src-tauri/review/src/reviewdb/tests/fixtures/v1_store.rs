@@ -65,7 +65,6 @@ CREATE TABLE repo_snapshots (
 PRAGMA user_version = 1;
 ";
 
-/// A review with a thread and a commit in it, written at the first schema and upgraded since.
 pub(crate) fn repo_upgraded_from_v1() -> ReviewRepo {
     let ctx = TestContext::new_empty();
     let repo_path = repo_key(&ctx.repo_path().canonicalize().unwrap());

@@ -10,8 +10,7 @@ use git2::Repository;
 use crate::error::TrunkError;
 use crate::index_change::change_index_in_turn;
 
-/// Has git read each of `paths` whose size changed the next time it looks at them, for a
-/// writer that already holds the repository's gate.
+/// For a writer that already holds the repository's gate.
 pub(super) fn forget_outdated(
     repo: &Repository,
     root: &Dir,

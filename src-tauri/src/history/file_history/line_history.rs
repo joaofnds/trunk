@@ -72,14 +72,12 @@ pub(crate) struct LineChange {
     pub lines: Option<FollowedLines>,
 }
 
-/// The one line that stands for what a commit did to the followed lines: the first it
-/// wrote, or the first it left where it only removed some.
+/// The first line the commit wrote, or the first it left where it only removed some.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct FollowedLines {
-    /// The line's number as the commit left the file, from 1.
+    /// Numbered from 1, as the commit left the file.
     pub number: u32,
     pub text: String,
-    /// How many of the followed lines the commit wrote.
     pub written: u32,
 }
 
@@ -89,9 +87,8 @@ struct LineLog<'a> {
 }
 
 impl LineLog<'_> {
-    /// After its fields, each commit holds the patch git prints for the lines, or no
-    /// patch. A commit with none keeps the path the commit read before it held the lines
-    /// under.
+    /// Git prints no patch for some commits, and such a one keeps the path the commit
+    /// read before it held the lines under.
     fn changes(&self) -> Result<Vec<LineChange>, TrunkError> {
         let mut changes = Vec::new();
         let mut carried = self.path.as_bytes().to_vec();

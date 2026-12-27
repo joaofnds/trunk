@@ -8,11 +8,9 @@ import { modifiedFile, showFullFile } from "./shown-full-file.js";
 
 interface ShownBlame {
 	readonly blame: BlameColumn;
-	/** The changes the reader asked to see from it. */
 	readonly opened: readonly LineAuthor[];
 }
 
-/** The whole-file view of `modifiedFile` with its blame column open. */
 export async function showBlame(
 	authors: FakeLineAuthors,
 	sides: DiffSides,

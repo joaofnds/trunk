@@ -5,8 +5,6 @@ const HELPERS = "src/__tests__/helpers";
 const FEATURE_FILE = /^src\/(?:lib|components|__tests__\/helpers)\/([^/]+)\//;
 const APP_TEST = /^src\/[^/]+\.test\.ts$/;
 
-/** Each test helper that lies beside the shared ones though one feature alone reads
- *  it, with that feature. */
 export function helpersOfOneFeature(imports: readonly FileImport[]): string[] {
 	const shared = imports.filter(
 		({ imported }) => dirname(imported) === HELPERS,

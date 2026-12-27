@@ -1,11 +1,10 @@
 import { itemAt } from "../item-at.js";
 import { partitionPoint } from "../partition-point.js";
 
-/**
- * The top of each region in one pane plus the bottom of the last, so region `r` spans
- * `[tops[r], tops[r + 1])`. The output holds only the lines the selection keeps, so the
- * same pixel offset points at different lines in it and in the sides.
- */
+/** The top of each region in one pane plus the bottom of the last, so region
+ *  `r` spans `[tops[r], tops[r + 1])`. The output holds only the lines the
+ *  selection keeps, so the same pixel offset points at different lines in it
+ *  and in the sides. */
 type RegionLayout = ArrayLike<number>;
 
 export function mapOffset(
@@ -31,7 +30,7 @@ export function mapOffset(
 	return mappedTop + fraction * mappedHeight;
 }
 
-/** Index of the region containing y, or the final boundary beyond the document. */
+/** The final boundary when `y` is beyond the document. */
 export function regionAt(from: RegionLayout, y: number): number {
 	const reached = partitionPoint(from, (top) => top <= y);
 

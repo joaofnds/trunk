@@ -5,7 +5,7 @@ export function tabStrip(): HTMLElement {
 	return screen.getByRole("tablist", { name: "Repository tabs" });
 }
 
-/** The strip from left to right, each group's chip in brackets. */
+/** Left to right, each group's chip in brackets. */
 export function strip(): string[] {
 	const items = tabStrip().querySelectorAll<HTMLElement>(
 		'[role="tab"], [data-kind="chip"] > button, [data-kind="closed"] > button',
@@ -27,7 +27,7 @@ export function selectedTab(): string | undefined {
 		.at(0);
 }
 
-/** The tab `name` names, whatever its name goes on to say of its repository. */
+/** The tab's name may go on to say more of its repository. */
 export function tabNamed(name: string | RegExp): HTMLElement {
 	return screen.getByRole("tab", {
 		name:
@@ -37,14 +37,13 @@ export function tabNamed(name: string | RegExp): HTMLElement {
 	});
 }
 
-/** The tab reading `text`, whatever longer name assistive tech gives it. */
+/** Assistive tech may give the tab a longer name than `text`. */
 export function tabReading(text: string): HTMLElement | undefined {
 	return within(tabStrip())
 		.queryAllByRole("tab")
 		.find((tab) => textOf(tab) === text);
 }
 
-/** What the strip draws around `tab`, its close and its marks included. */
 export function itemAround(tab: HTMLElement): HTMLElement {
 	const item = tab.closest<HTMLElement>("[data-tab-id]");
 	if (!item) throw new Error(`the tab ${textOf(tab)} is outside the strip`);

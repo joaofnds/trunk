@@ -21,8 +21,8 @@ pub fn fingerprint(root: &Path, repos: &[&str]) -> Result<String, git2::Error> {
     Ok(blocks.join("\n"))
 }
 
-/// One repository's block. The path is opened as given, never discovered upward, so a
-/// wrong path fails instead of fingerprinting an enclosing checkout.
+/// The path is opened as given, never discovered upward, so a wrong path fails instead of
+/// fingerprinting an enclosing checkout.
 fn repository(root: &Path, rel: &str) -> Result<String, git2::Error> {
     let repo = Repository::open(root.join(rel))?;
     let mut out = String::new();
@@ -238,8 +238,8 @@ fn column(status: Status, letters: &[(Status, char)]) -> char {
         .map_or('.', |(_, letter)| *letter)
 }
 
-/// The blob id of what is on disk at `path`, hashed without writing to the object store;
-/// `-` when no file or symlink is there: deleted, or a gitlink, with or without a directory.
+/// Hashed without writing to the object store. `-` when no file or symlink is there:
+/// deleted, or a gitlink, with or without a directory.
 fn worktree_blob(path: &Path) -> Result<String, git2::Error> {
     let Ok(metadata) = std::fs::symlink_metadata(path) else {
         return Ok("-".to_owned());

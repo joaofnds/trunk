@@ -17,7 +17,6 @@ use super::super::{OrphanReason, resolve_all};
 
 pub(super) const FILE: &str = "src/foo.rs";
 
-/// Three commits, of which the second adds a [`FILE`] of three lines and the third deletes it.
 pub(super) struct FileHistory {
     dir: TempDir,
     pub(super) root: CommitId,
@@ -58,7 +57,6 @@ impl FileHistory {
         resolution.orphan_reason
     }
 
-    /// Prunes the file or the folder at `path`, which its commit still names.
     pub(super) fn lose(&self, path: &str) {
         let repo = self.repo();
         let tree = repo.find_commit(self.adding.oid()).unwrap().tree().unwrap();

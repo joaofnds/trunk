@@ -1,4 +1,3 @@
-/// Runs `act` in a process that can grow no file past `bytes`.
 pub(super) fn with_room_for<T>(bytes: libc::rlim_t, act: impl FnOnce() -> T) -> T {
     let mut before = libc::rlimit {
         rlim_cur: 0,

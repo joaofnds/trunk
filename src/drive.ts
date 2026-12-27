@@ -1,13 +1,11 @@
-/**
- * The page half of the drive route (src-tauri/src/drive.rs), loaded only by the drive
- * build. Awaited results go back as events, since the webview's own completion handler
- * cannot carry a Promise's result.
+/** Awaited results go back as events, since the webview's own completion
+ *  handler cannot carry a Promise's result.
  *
- * A context menu is recorded rather than shown, because a menu popped up with no position
- * opens under the user's real cursor and its tracking loop takes their input. Choosing an
- * item runs the action the app gave it, and the recorded menu is dropped once a press or
- * typed text reaches the page, as a real menu closes on one.
- */
+ *  A context menu is recorded rather than shown, because a menu popped up with
+ *  no position opens under the user's real cursor and its tracking loop takes
+ *  their input. Choosing an item runs the action the app gave it, and the
+ *  recorded menu is dropped once a press or typed text reaches the page, as a
+ *  real menu closes on one. */
 
 import { emit } from "@tauri-apps/api/event";
 import { Menu, type MenuOptions } from "@tauri-apps/api/menu";

@@ -11,8 +11,8 @@ interface Jump {
 	readonly onsettled: (() => void) | undefined;
 }
 
-/** Scrolls a diff's list to a row, once every row's height is known. Construct
- *  during component initialisation. */
+/** Waits until every row's height is known. Construct during component
+ *  initialisation. */
 export class DiffListJumps {
 	#waiting = $state.raw<Jump | null>(null);
 

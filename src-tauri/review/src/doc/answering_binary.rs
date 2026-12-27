@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use trunk_git::app_image;
 use trunk_git::environment::Environment;
 
-/// The binary an agent runs the review verbs through, at a path that outlives
-/// this process.
+/// At a path that outlives this process, since an agent runs the review verbs through it
+/// later.
 ///
 /// # Errors
 ///

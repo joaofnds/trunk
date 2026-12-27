@@ -11,9 +11,8 @@ use std::path::Path;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
-/// `standing` receives each anchor oid with its `Provenance`, read in the same
-/// store read as the threads, so the callback never needs the store: calling
-/// back into it from there would deadlock on the store's mutex.
+/// `standing` must not touch the store: it is called from inside a store read, and
+/// calling back would deadlock on the store's mutex.
 pub(super) fn over_everything(
     store: &Store,
     repo_path: &Path,

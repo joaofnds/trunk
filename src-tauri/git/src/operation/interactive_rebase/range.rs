@@ -6,9 +6,6 @@ use crate::commit::summary;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 
-/// The rebase range, newest first: every commit reachable from `source` and not from
-/// `base`, or every commit reachable from `source` when `base` is `None`.
-///
 /// A todo of picks cannot replay a merge, so a range holding one is refused with
 /// `rebase_has_merge`, naming the oldest merge and counting the others.
 pub(super) fn replayable_range(
@@ -56,10 +53,9 @@ fn merge_refusal(merge: &git2::Commit<'_>, others: usize) -> TrunkError {
     )
 }
 
-/// Refuses a range holding a merge, and a todo that is not the rebase range: every commit
-/// in it exactly once, drops included, and nothing else. Git replays whatever the todo
-/// names, so a commit that landed after the listing was built would be dropped without a
-/// word, and a commit named twice or from outside the range would stop the rebase partway.
+/// Git replays whatever the todo names, so a commit that landed after the listing was
+/// built would be dropped without a word, and a commit named twice or from outside the
+/// range would stop the rebase partway.
 pub(super) fn ensure_todo_lists_the_range(
     repo: &git2::Repository,
     source: git2::Oid,

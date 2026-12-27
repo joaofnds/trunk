@@ -10,9 +10,7 @@ use super::Failure;
 use crate::machines::Cut;
 use crate::serve::wire::MESSAGE_BYTES;
 
-/// One connection's stream: what the Trunk there writes, what is written to it, and
-/// what holds it open. Dropping `held` closes the connection, and `cut` ends its
-/// output as a close does.
+/// Dropping `held` closes the connection, and `cut` ends its output as a close does.
 pub(crate) struct Carrier {
     pub output: Box<dyn Read + Send>,
     pub input: Box<dyn Write + Send>,
@@ -130,8 +128,7 @@ impl Write for Departing {
     }
 }
 
-/// The task that carries a connection, stopped when this is dropped, which closes
-/// the socket.
+/// Stopped when this is dropped, which closes the socket.
 struct Carrying(tauri::async_runtime::JoinHandle<()>);
 
 impl Drop for Carrying {

@@ -1,7 +1,4 @@
-//! Speaks newline-delimited JSON over stdio, so a JavaScript test runner can call the
-//! real application's commands.
-//!
-//! It never calls `run()` or `run_iteration()`, because both execute `.setup()`, which
+//! `run()` and `run_iteration()` are never called, because both execute `.setup()`, which
 //! dereferences a dangling `NSView*` under `MockRuntime` on macOS.
 
 #[path = "../../tests/common/mod.rs"]
@@ -60,8 +57,6 @@ fn main() {
     std::process::exit(1)
 }
 
-/// The application under test and what the harness gave it. A command is answered when
-/// it finishes, as the webview's is, while the requests after it are served.
 struct Host {
     application: Headless,
     connecting: Deadlines,
@@ -142,10 +137,8 @@ impl Host {
         path
     }
 
-    /// Tauri delivers an event to a webview by evaluating a script the harness
-    /// cannot observe, so the host mirrors each listened-to event onto stdout and the
-    /// harness dispatches from its own id map. The registration itself stays
-    /// real: `plugin:event|listen` still reaches the command.
+    /// Tauri delivers an event to a webview by evaluating a script the harness cannot
+    /// observe, so the host mirrors each listened-to event onto stdout.
     fn forward_event(&mut self, args: &Value) -> Result<(), Box<dyn Error>> {
         let event = args["event"]
             .as_str()

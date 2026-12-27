@@ -58,8 +58,8 @@ function troubleOf({ outcome, error_code, error_message }: RemoteReport) {
 const COMPLAINT = /^(fatal: |error: |! )/;
 const UNREADABLE = "fatal: Could not read from remote repository.";
 
-/** The line of git's answer that says what went wrong. Where git only knows that the
- *  connection ended, that is what ssh or the server said last. */
+/** Where git only knows that the connection ended, the line is what ssh or the
+ *  server said last. */
 function complaintIn(answer: string): string {
 	const lines = answer
 		.split("\n")

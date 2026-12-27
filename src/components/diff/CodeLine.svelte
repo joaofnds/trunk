@@ -147,8 +147,8 @@ const match = $derived(
 </div>
 
 <style>
-/* Change-indicator accent bar: saturated for add/delete, neutral rail for context.
-     Every line carries the 3px border so columns stay aligned regardless of origin. */
+/* Every line carries the 3px border so columns stay aligned regardless of
+   origin. */
 .diff-line {
 	position: relative;
 	/* Own stacking context so the z-index:-1 hover overlay below resolves
@@ -169,9 +169,8 @@ const match = $derived(
 	border-left-color: var(--color-diff-delete);
 }
 
-/* Faint tint across the line while hovering its numbers, since they and not the
-     code arm the selection. Painted as a z-index:-1 overlay so it tints over the
-     line's own background without hiding it. */
+/* Painted as a z-index:-1 overlay so it tints over the line's own background
+   without hiding it. */
 .diff-line:has(:global([data-gutter-grip]:is(:hover, :focus-visible)))::after {
 	content: "";
 	position: absolute;
@@ -196,24 +195,24 @@ const match = $derived(
 	color: var(--color-text-strong);
 }
 
-/* One half of a split row. `clip` rather than `hidden` so a cell never becomes a
-     scroll container and cannot steal a wheel or be scrolled by focus. The
-     divider between the halves comes out of the left half's own width, so the
-     right half's ceiling over-reserves by this 1px, which lets the pan reach a
-     pixel past the last character and never stop short of it. */
+/* `clip` rather than `hidden` so a cell never becomes a scroll container and
+   cannot steal a wheel or be scrolled by focus. The divider between the halves
+   comes out of the left half's own width, so the right half's ceiling
+   over-reserves by this 1px, which lets the pan reach a pixel past the last
+   character and never stop short of it. */
 .split-cell {
 	flex: none;
 	width: var(--split-half);
 	overflow: clip;
 }
 
-/*
- * The pan rides the content inside the clipping window, never the window: transforming the
- * clipper moves its clip box too, which slides the whole half out of the cell.
- *
- * `max-content` applies only while unwrapped. A wrapped half has nothing to pan, and would
- * run past the window instead of wrapping into the height `rowHeights` predicted for it.
- */
+/* The pan rides the content inside the clipping window, never the window:
+   transforming the clipper moves its clip box too, which slides the whole half
+   out of the cell.
+
+   `max-content` applies only while unwrapped. A wrapped half has nothing to
+   pan, and would run past the window instead of wrapping into the height
+   `rowHeights` predicted for it. */
 .pan-left {
 	transform: translateX(
 		calc(

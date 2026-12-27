@@ -6,8 +6,7 @@ use super::TestRepository;
 use crate::child;
 
 impl TestRepository {
-    /// Signs commits with a fresh SSH key and trusts it when verifying. The folder it
-    /// answers holds the key and must outlive the commits it signs.
+    /// The folder this answers holds the key and must outlive the commits it signs.
     #[must_use]
     pub(crate) fn sign_with_a_fresh_ssh_key(&self) -> TempDir {
         let keys = tempfile::tempdir().unwrap();

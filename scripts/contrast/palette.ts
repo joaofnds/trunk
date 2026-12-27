@@ -9,7 +9,6 @@ const COLOR = /^([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?$/;
 const READ = /^var\((--[\w-]+)\)$/;
 const SHARE = /^(.*\S)\s+([\d.]+)%$/s;
 
-/** Works out the colors a stylesheet's tokens stand for. */
 export class Palette {
 	private readonly tokens: ReadonlyMap<string, string>;
 

@@ -4,7 +4,7 @@ use std::process::Command;
 
 use git2::{ErrorCode, Repository};
 
-/// Where git looks for the editor, in the order it looks (git-var(1)).
+/// In the order git looks for the editor (git-var(1)).
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Settings {
     pub git_editor: Option<String>,
@@ -52,10 +52,9 @@ impl Settings {
 pub(crate) struct Program(String);
 
 impl Program {
-    /// The command that opens `file` in this editor, at `line` where the editor is known
-    /// to take one. It runs as git runs an editor, through `/bin/sh` rather than whichever
-    /// `sh` comes first on the path, so a setting with arguments works and the file stays
-    /// one argument.
+    /// Runs as git runs an editor, through `/bin/sh` rather than whichever `sh` comes
+    /// first on the path, so a setting with arguments works and the file stays one
+    /// argument.
     #[must_use]
     pub(crate) fn command(&self, file: &Path, line: Option<u32>) -> Command {
         let mut command = Command::new("/bin/sh");

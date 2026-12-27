@@ -5,8 +5,7 @@ use super::command::RemoteCommand;
 use crate::background_fetch::{BackgroundFetch, FetchReport};
 use crate::state::{PublishedGraphs, RepoSession};
 
-/// Fetch every remote, then rebuild the graph and report what each remote's fetch did,
-/// or `None` when the repository closed while the fetch ran, since its report went with it.
+/// `None` when the repository closed while the fetch ran, since its report went with it.
 ///
 /// # Errors
 ///
@@ -26,8 +25,7 @@ pub async fn every_remote<R: Runtime>(
     Ok(report(command))
 }
 
-/// What the last fetch of each of the repository's remotes did, or `None` when the
-/// repository closed.
+/// `None` when the repository closed.
 #[must_use]
 pub(crate) fn report<R: Runtime>(command: &RemoteCommand<'_, R>) -> Option<FetchReport> {
     let session = command

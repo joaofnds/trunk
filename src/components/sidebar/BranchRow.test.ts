@@ -113,11 +113,10 @@ describe(BranchRow, () => {
 		});
 	});
 
-	// WCAG 2.2 SC 2.5.8 asks for a 24x24 CSS px target (or 24px of clear spacing around a
-	// smaller one). The icon stays 12px; only the button's hit area grows to meet it.
-	// jsdom lays nothing out -- getBoundingClientRect and offsetWidth are both 0 here -- so
-	// this pins the declared minimum, which is what makes the box 24x24 once a real engine
-	// lays it out. The rendered box was measured in Chrome at 24x24 (was 20x12).
+	// WCAG 2.2 SC 2.5.8 asks for a 24x24 CSS px target, or 24px of clear spacing around a
+	// smaller one. The icon stays 12px, so only the button's hit area grows to meet it.
+	// jsdom lays nothing out, so this pins the declared minimum, which makes the box
+	// 24x24 once a real engine lays it out.
 	describe("visibility toggle target size", () => {
 		it("declares a 24x24 minimum on the toggle", () => {
 			showHideableBranch({ hidden: false });
@@ -130,10 +129,9 @@ describe(BranchRow, () => {
 	});
 
 	// The eye leaves the flow when the row is idle, so the name takes the full width
-	// instead of truncating against a gutter for an icon that is usually not there,
-	// following VS Code's SCM view (João, 2026-09-02). The pointer and focus bring it
-	// back in the stylesheet, which jsdom does not apply, so these read which of the
-	// two the row asks for.
+	// instead of truncating against a gutter for an icon that is usually not there. The
+	// pointer and focus bring it back in the stylesheet, which jsdom does not apply, so
+	// these read which of the two the row asks for.
 	describe("trailing action layout", () => {
 		it("takes no width while the row is idle", () => {
 			showHideableBranch({ hidden: false });

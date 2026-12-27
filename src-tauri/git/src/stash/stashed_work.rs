@@ -10,18 +10,14 @@ use crate::git_path::{display_git_path, git_path};
 use crate::status::{Change, ChangedFile, changed_files};
 use crate::tree_entry;
 
-/// What a stash holds: the tracked files as they were, the commit they were changed from,
-/// and the files that commit did not have when the stash took those too.
 pub(super) struct StashedWork<'r> {
     base: Tree<'r>,
     tracked: Tree<'r>,
     untracked: Vec<IndexEntry>,
 }
 
-/// HEAD's files with the stash's changes merged in.
 pub(super) struct Restored {
     pub(super) files: Index,
-    /// The tracked files HEAD did not have when they were stashed.
     pub(super) added: Vec<PathBuf>,
     pub(super) untracked: Vec<PathBuf>,
 }

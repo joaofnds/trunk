@@ -3,29 +3,21 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
-/// How long a try at connecting waits for the server's first message.
-///
-/// A machine that drops what it is sent says nothing, so without this a try lasts
-/// for as long as its connection goes on waiting.
+/// A machine that drops what it is sent says nothing, so without this a try lasts for as
+/// long as its connection goes on waiting.
 const TIME_FOR_A_TRY: Duration = Duration::from_secs(10);
 
-/// How long a try at connecting again, after a connection ended, goes on before
-/// the window is told the machine is not connected.
-///
-/// A try that is over sooner is one the user never hears of. One that is not
-/// leaves every command for the machine waiting with nothing on screen to say why.
+/// A try that is over sooner is one the user never hears of. One that is not leaves every
+/// command for the machine waiting with nothing on screen to say why.
 const GRACE_FOR_A_TRY: Duration = Duration::from_secs(2);
 
-/// How long a new connection waits for a repository to open again.
-///
-/// A repository on a disk that went away never opens, and every command for its
-/// machine waits meanwhile. One that takes longer is told of again once it has opened.
+/// A repository on a disk that went away never opens, and every command for its machine
+/// waits meanwhile. One that takes longer is told of again once it has opened.
 const TIME_FOR_AN_OPENING: Duration = Duration::from_secs(10);
 
-/// How many beats in a row a link may carry nothing before it is cut. A server
-/// beats whether or not it has anything else to say, so a link that carries
-/// nothing for this long reaches no server, as one to a machine whose lid was
-/// closed or that left the network does, and which no close ever ends.
+/// A server beats whether or not it has anything else to say, so a link that carries
+/// nothing for this long reaches no server, as one to a machine whose lid was closed or
+/// that left the network does, and which no close ever ends.
 const SILENT_BEATS: u32 = 3;
 
 struct Allowed {
@@ -69,7 +61,6 @@ pub struct Listened {
 struct Quiet(u32);
 
 impl Quiet {
-    /// A beat went by in which something arrived or nothing did, as `heard` says.
     /// Returns whether the link has now carried nothing for long enough to cut.
     const fn after_a_beat(&mut self, heard: bool) -> bool {
         if heard {
@@ -115,11 +106,10 @@ impl Deadline {
         })
     }
 
-    /// `began` is handed what each try is told through as the try begins. It calls
-    /// the one when the try's grace has run out, and the other when the try has
-    /// had its time.
-    /// No link is cut for its silence until `and_silence_told_by` says how, and no
-    /// opening is given up until `and_openings_told_by` does.
+    /// `began` gets two callbacks for each try: one for when the try's grace has run out,
+    /// and one for when it has had its time. No link is cut for its silence until
+    /// `and_silence_told_by` says how, and no opening is given up until
+    /// `and_openings_told_by` does.
     pub fn told_by(began: impl Fn(Timed) + Send + Sync + 'static) -> Self {
         Self {
             began: Box::new(began),

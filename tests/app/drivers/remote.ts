@@ -16,13 +16,10 @@ export interface Recovery {
 	readonly actions: readonly string[];
 }
 
-/**
- * The remote operations the toolbar offers, and the prompt a refused push
- * raises. Every gesture waits for its control to be enabled before clicking:
- * the toolbar disables both while an operation is in flight and jsdom drops a
- * click on a disabled button silently, so the wait is also how a gesture waits
- * out the one before it.
- */
+/** Every gesture waits for its control to be enabled before clicking: the
+ *  toolbar disables both while an operation is in flight and jsdom drops a
+ *  click on a disabled button silently, so the wait is also how a gesture waits
+ *  out the one before it. */
 export class RemoteDriver {
 	constructor(private readonly menu: FakeMenu) {}
 

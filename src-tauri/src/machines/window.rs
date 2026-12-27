@@ -24,11 +24,8 @@ pub(crate) fn reconnect<R: Runtime>(app: &AppHandle<R>, machine: &str) {
     app.state::<Machines>().reconnect(machine, telling(app));
 }
 
-/// The bytes the asset URL `url` names on another machine, and their type.
-///
-/// The server there reads them. `None` when the URL names a repository on this
-/// machine. It waits for the bytes, so it is called off the thread that delivered
-/// the request.
+/// `None` when the URL names a repository on this machine. It waits for the bytes, so it
+/// is called off the thread that delivered the request.
 pub(crate) fn asset<R: Runtime>(
     app: &AppHandle<R>,
     url: &str,
@@ -58,8 +55,7 @@ pub(crate) fn forward<R: Runtime>(
     });
 }
 
-/// What the machine answered `question`, once it answers: `None` when the connection
-/// ended first, and why it was not asked when it was not.
+/// `None` when the connection ended first.
 pub(super) fn asked_and_answered<R: Runtime>(
     app: &AppHandle<R>,
     question: Question<'_>,

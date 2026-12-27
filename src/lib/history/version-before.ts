@@ -3,9 +3,8 @@ import type { LineAuthor } from "./line-author.js";
 import { lineBeforeChange } from "./line-before-change.js";
 import type { FileVersion } from "./version-on-show.svelte.js";
 
-/** The version of the file before the commit that last changed the credited
- *  line, at the line that stood there in its place. `before` is the file as the
- *  commit found it. Null where no change made it. */
+/** `before` is the file as the commit found it. Null where no change made
+ *  it. */
 export async function versionBefore(
 	histories: FileHistories,
 	author: LineAuthor,

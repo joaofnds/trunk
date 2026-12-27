@@ -31,7 +31,6 @@ export function resolveDiffTarget(
 	return { kind: "file", path: firstFileIn(buildTree(files)).path };
 }
 
-/** The file the tree draws highest, for a tree that holds one. */
 function firstFileIn(tree: readonly TreeNode[]): FileNode {
 	const first = itemAt(tree, 0);
 	return first.type === "file" ? first : firstFileIn(first.children);

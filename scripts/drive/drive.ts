@@ -56,7 +56,7 @@ function request(count: number, body: () => DriveRequest): Run {
 	};
 }
 
-/** The word given in a place, counted from none. */
+/** `place` counts from 0. */
 function word(place: number): string {
 	const given = words[place];
 	if (given === undefined) {

@@ -1,7 +1,7 @@
 const SLOTS = 2;
 
-/** Lets a new read overtake a slow one. Once both slots are busy only the newest
- *  arrival waits, since only the last answer is shown. */
+/** Once both slots are busy only the newest arrival waits, since only the last
+ *  answer is shown. */
 export class NewestReadSlots {
 	#busy = 0;
 	#admitWaiting: ((admitted: boolean) => void) | null = null;

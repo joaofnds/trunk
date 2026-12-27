@@ -116,9 +116,9 @@ pub(super) fn cells(text: &str) -> usize {
     graphemes(text).map(|(_, width)| width).sum()
 }
 
-/// The graphemes ratatui draws from `text`, each with the cells it takes. Ratatui drops a
-/// grapheme holding a control character and places the rest whole, so measuring by
-/// `char` would disagree with it wherever a cluster's width is not its chars' sum.
+/// Ratatui drops a grapheme holding a control character and places the rest whole, so
+/// measuring by `char` would disagree with it wherever a cluster's width is not its
+/// chars' sum.
 fn graphemes(text: &str) -> impl Iterator<Item = (&str, usize)> {
     text.graphemes(true)
         .filter(|grapheme| !grapheme.contains(char::is_control))

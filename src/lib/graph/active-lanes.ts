@@ -4,7 +4,7 @@ import { type GraphRow, indexOfCommit, WipRow } from "./wip-row.js";
 
 type NodeMark = "commit" | "merge" | "stash" | "wip";
 
-/** A row's dot, its place counted in lanes across and rows down. */
+/** In lanes across and rows down. */
 export interface OverlayNode {
 	readonly x: number;
 	readonly y: number;
@@ -81,14 +81,13 @@ function nodesByOid(
 	return byOid;
 }
 
-/**
- * Runs down to the topmost head-chain row, which exists even while HEAD is detached
- * mid-rebase, unlike `is_head`.
+/** Runs down to the topmost head-chain row, which exists even while HEAD is
+ *  detached mid-rebase, unlike `is_head`.
  *
- * The line breaks at every row in its column, so the dashes never cross a dot. An inline
- * stash and the unpulled commits sit there for a moment, when the counts that add the WIP
- * row land before the refreshed graph that moves those rows aside.
- */
+ *  The line breaks at every row in its column, so the dashes never cross a dot.
+ *  An inline stash and the unpulled commits sit there for a moment, when the
+ *  counts that add the WIP row land before the refreshed graph that moves those
+ *  rows aside. */
 function wipConnections(
 	{ column, colorIndex }: WipRow,
 	wipY: number,
@@ -141,12 +140,10 @@ function parentConnections(
 	return connections;
 }
 
-/**
- * Where the lane of a commit ends when its parent sits beyond the loaded page.
- * Placement holds the commit's column down to that parent, which its straight
- * edge says, so the lane runs to the last loaded row. Without it the commit
- * would be a dot with nothing leaving it, as if history started there.
- */
+/** Placement holds a commit's column down to a parent beyond the loaded page,
+ *  which its straight edge says, so the lane runs to the last loaded row.
+ *  Without it the commit would be a dot with nothing leaving it, as if history
+ *  started there. */
 function offPageEnd(
 	commit: GraphCommit,
 	lastRow: number,

@@ -6,16 +6,14 @@ use crate::serve::TIME_FOR_SESSIONS;
 
 pub(crate) const LABEL: &str = "com.joaofnds.trunk.serve";
 
-/// The loopback port the listener answers on, as a literal, so the port and the Serve
-/// target are written from the one number.
+/// As a literal, so the port and the Serve target are written from the one number.
 macro_rules! listener_port {
     () => {
         47811
     };
 }
 
-/// The loopback port the listener answers on, which Serve forwards to. Distinct from
-/// every port Serve itself listens on, so the two never collide.
+/// Distinct from every port Serve itself listens on, so the two never collide.
 pub(crate) const LISTENER_PORT: u16 = listener_port!();
 
 pub(crate) const TARGET: &str = concat!("http://127.0.0.1:", listener_port!());
@@ -27,8 +25,7 @@ pub(crate) fn is_the_listener(target: &str) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
-/// How long a stop of the listener is waited on, a little longer than launchd
-/// waits before it kills it.
+/// A little longer than launchd waits before it kills the listener.
 pub(crate) const TIME_TO_STOP: Duration = TIME_FOR_SESSIONS.saturating_add(Duration::from_secs(5));
 
 #[must_use]
@@ -43,12 +40,10 @@ pub(crate) struct Job<'a> {
 }
 
 impl Job<'_> {
-    /// The plist of the launch agent.
-    ///
     /// launchd starts it each time it is loaded, at login among them, and again when it
     /// exits with a failure, such as a crash, no more often than every ten seconds. A
-    /// listener that stops on purpose, told to or because the Mac may not share, exits
-    /// 0, and launchd leaves it stopped, so a reason that holds cannot loop.
+    /// listener that stops on purpose, told to or because the Mac may not share, exits 0,
+    /// and launchd leaves it stopped, so a reason that holds cannot loop.
     #[must_use]
     pub(crate) fn plist(&self) -> Vec<u8> {
         let mut agent = plist::Dictionary::new();
@@ -105,8 +100,6 @@ pub(crate) struct Trunk<'a> {
 }
 
 impl Trunk<'_> {
-    /// Why it may not share, in words a user is shown, or `None` when it may.
-    ///
     /// Only the released Trunk installed in `/Applications`, or in `Applications` under
     /// `home`, shares. A Trunk run from anywhere else, such as a disk image or a build
     /// folder, would leave a launch agent naming a program that goes away.

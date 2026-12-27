@@ -18,9 +18,8 @@ interface RenderedDiffView {
 
 const LOADING: RenderedDiffState = { kind: "loading" };
 
-/** Reads the rendered diff a view asks for, and again as the repository
- *  changes. The last answer stays while the same request is read again, so the
- *  view keeps its scroll position. */
+/** The last answer stays while the same request is read again, so the view
+ *  keeps its scroll position. */
 export class RenderedDiffLoad {
 	readonly #request: MarkdownDiffRequest;
 	readonly #key: string;

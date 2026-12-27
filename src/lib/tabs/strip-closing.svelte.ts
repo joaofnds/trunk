@@ -33,8 +33,8 @@ export class StripClosing {
 		return this.#gaps.get(key);
 	}
 
-	/** Keeps the space of a tab the user asked to close. It comes after the ask,
-	 *  since a draft can refuse the close, and before the slot is gone. */
+	/** Comes after the ask, since a draft can refuse the close, and before the
+	 *  slot is gone. */
 	reserve(tabId: string) {
 		const { elements, folds, strip } = this.view;
 		const tabs = strip().tabs;

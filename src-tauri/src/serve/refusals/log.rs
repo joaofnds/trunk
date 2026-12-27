@@ -7,8 +7,8 @@ use crate::off_the_runtime::off_the_runtime;
 
 const KEPT: usize = 100;
 
-/// The most bytes of a reason a line keeps, so the log stays under 52 KB whatever
-/// Tailscale writes on its standard error.
+/// In bytes, so the log stays under 52 KB whatever Tailscale writes on its standard
+/// error.
 const MOST: usize = 500;
 
 #[derive(Debug)]
@@ -52,9 +52,8 @@ impl Refusals {
     }
 }
 
-/// Add `reason`, written at `at`, as the newest line of the log at `path`, and let
-/// the oldest go past the latest [`KEPT`]. The new log replaces the old one whole,
-/// so a listener ended mid-write leaves the old one.
+/// The new log replaces the old one whole, so a listener ended mid-write leaves the old
+/// one.
 fn write(path: &Path, at: SystemTime, reason: &str) -> io::Result<()> {
     let log = match std::fs::read(path) {
         Ok(log) => String::from_utf8_lossy(&log).into_owned(),

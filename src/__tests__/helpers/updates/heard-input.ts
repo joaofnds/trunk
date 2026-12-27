@@ -9,7 +9,6 @@ const HEARD = [
 	"mouseup",
 ];
 
-/** What a listener on the window hears, by event name. */
 export function recordHeardInput(): readonly string[] {
 	const heard: string[] = [];
 	const listening = new AbortController();

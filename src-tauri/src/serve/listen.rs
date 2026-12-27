@@ -137,8 +137,7 @@ async fn wind_down(ended: &Ended, sessions: &Sessions, deadlines: &Deadlines) {
     }
 }
 
-/// Write `line` on standard output, which says what the listener does. The listener
-/// goes on when nothing reads it.
+/// The listener goes on when nothing reads what it says.
 pub(super) fn say(line: &str) {
     use std::io::Write;
 

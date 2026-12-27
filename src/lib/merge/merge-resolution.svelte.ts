@@ -26,9 +26,7 @@ export interface TypedEdit extends Pick<OutputEdit, "value" | "range"> {
 	readonly inputType: string;
 }
 
-/** What the user makes of a file's conflicts: the lines taken from each side,
- *  or the output typed over them. Construct during component
- *  initialisation. */
+/** Construct during component initialisation. */
 export class MergeResolution {
 	#taken = $state.raw(TakenLines.NONE);
 	#typed = $state<string | null>(null);

@@ -1,5 +1,3 @@
-//! Schema DDL and the `user_version` migration ladder.
-//!
 //! The version guard runs on every open, read and write, never at open alone, since an
 //! old process still running after a newer build migrated the store has to refuse too.
 
@@ -48,12 +46,9 @@ pub(crate) fn version_guard(conn: &Connection) -> Result<(), TrunkError> {
     Ok(())
 }
 
-/// Bring the store up to `CURRENT_VERSION`.
-///
-/// The version is re-read INSIDE the immediate transaction. Reading it outside
-/// makes the ladder non-atomic: two processes opening a fresh store both see
-/// version 0, and the loser's `CREATE TABLE` fails "already exists" on a perfectly
-/// healthy database.
+/// The version is re-read INSIDE the immediate transaction. Reading it outside makes the
+/// ladder non-atomic: two processes opening a fresh store both see version 0, and the
+/// loser's `CREATE TABLE` fails "already exists" on a perfectly healthy database.
 pub(crate) fn migrate(conn: &Connection) -> Result<(), TrunkError> {
     version_guard(conn)?;
 

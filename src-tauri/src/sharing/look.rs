@@ -62,20 +62,15 @@ pub(super) struct Seen {
     mapping: ServeMapping,
 }
 
-/// Who listens on the port that Trunk's listener takes.
 enum Port {
     Free,
     Trunks,
     TakenBy(String),
 }
 
-/// Where Tailscale Serve sends what reaches the sharing port.
 enum ServeMapping {
     Nowhere,
-    /// To the listener, which admits it only behind the secret written for it.
-    TheListener {
-        admitted: bool,
-    },
+    TheListener { admitted: bool },
     Elsewhere(String),
 }
 

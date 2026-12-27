@@ -13,7 +13,6 @@ pub(crate) struct Waits<LookAgain, Deadline> {
     pub deadline: Deadline,
 }
 
-/// When to look again at what was asked of the system, and when to stop looking.
 pub(crate) trait Clock: Sync {
     fn look_again(&self) -> impl Future<Output = ()> + Send;
     fn deadline(&self, wait: Wait) -> impl Future<Output = ()> + Send;
@@ -35,7 +34,6 @@ where
     }
 }
 
-/// Whether `looked` came true before the deadline of `wait`.
 pub(super) async fn until<Looked>(
     clock: &impl Clock,
     wait: Wait,

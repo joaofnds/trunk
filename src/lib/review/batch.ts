@@ -1,8 +1,8 @@
 import type { Delivery } from "../command-arguments.js";
 import type { Review } from "../command-replies.js";
 
-/** What submitting a comment does about a batch: join the one its review holds,
- *  offer to start one, or leave an edited comment where it is. */
+/** Join the batch the comment's review holds, offer to start one, or leave an
+ *  edited comment where it is. */
 export type BatchChoice = "join" | "offer" | "none";
 
 export function holdsBatch(

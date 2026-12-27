@@ -1,4 +1,4 @@
-//! trunk-git's laid-out commits as rail nodes, following the GUI's `active-lanes.ts`.
+//! Follows the GUI's `active-lanes.ts`.
 
 use std::collections::HashMap;
 

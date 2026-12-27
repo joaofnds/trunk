@@ -7,8 +7,6 @@ interface GivenDiffView {
 	readonly contentMode: () => ContentMode;
 }
 
-/** A commit's diff of the file given, read in the mode on show, but for the
- *  parts a test gives. */
 export class GivenDiff implements PanelDiff {
 	constructor(private readonly view: GivenDiffView) {}
 

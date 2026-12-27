@@ -12,8 +12,6 @@ const { status, muted = false }: Props = $props();
 const badge = $derived(STATUS_BADGES[status]);
 </script>
 
-<!-- The letter git marks a changed file with, on a tint of its own color. Muted,
-     it waits for the file it marks to load. -->
 <span
 	data-testid="status-letter"
 	class={[

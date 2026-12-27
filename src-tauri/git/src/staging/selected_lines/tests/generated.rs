@@ -1,5 +1,3 @@
-//! Small texts and edits of them, the same ones on every run.
-
 const LINES: [&[u8]; 8] = [
     b"a\n",
     b"b\n",
@@ -48,7 +46,6 @@ impl Generated {
         }
     }
 
-    /// The lines as one text, the last one sometimes without its newline.
     fn joined(&mut self, lines: &[&[u8]]) -> Vec<u8> {
         let mut text = lines.concat();
         let ends_in_words = lines.last().is_some_and(|line| line.len() > 1);

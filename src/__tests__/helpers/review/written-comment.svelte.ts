@@ -1,7 +1,5 @@
 import type { CommentDraft } from "../../../lib/review/comment-draft.js";
 
-/** A comment draft in the state a test puts it in, and each text the user
- *  wrote into it. */
 export class WrittenComment implements CommentDraft {
 	#text = $state("");
 	readonly busy: CommentDraft["busy"];

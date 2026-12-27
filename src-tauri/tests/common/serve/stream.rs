@@ -1,8 +1,8 @@
 use std::io::{Read, Write};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 
-/// One direction of an in-memory stream. A write returns once the reader has taken
-/// the bytes, so a second write returning says the first was read in full.
+/// A write returns once the reader has taken the bytes, so a second write returning says
+/// the first was read in full.
 pub(crate) fn pipe() -> (PipeWriter, PipeReader) {
     pipe_holding(0)
 }

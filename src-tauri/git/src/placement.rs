@@ -11,13 +11,10 @@ mod lanes;
 use head_lane::{head_chain, head_lane_extension};
 use lanes::{Awaited, Lanes, Preference};
 
-/// Everything lane assignment reads.
-///
 /// `oids` is a walk order: every child before its parents.
 ///
-/// `parents` carries full, unfiltered parent lists and is total over every oid the
-/// algorithm looks up: `oids` plus the first-parent chains above `head_tip` and
-/// `tracked_upstream`.
+/// `parents` is total over every oid the algorithm looks up: `oids` plus the first-parent
+/// chains above `head_tip` and `tracked_upstream`.
 #[derive(Debug, Clone, Default)]
 pub struct PlacementInput {
     pub oids: Vec<Oid>,
@@ -35,9 +32,6 @@ pub(crate) struct Placement {
     pub edges: Vec<GraphEdge>,
     pub is_branch_tip: bool,
     pub is_stash: bool,
-    /// The commit that claimed this lane, which every row below inherits until the lane
-    /// ends.
-    ///
     /// The column alone cannot name the line of history, since two unrelated branches can
     /// hold one column at different rows.
     pub lane_claim: Option<Oid>,
@@ -156,11 +150,9 @@ impl<'a> LaneWalk<'a> {
         c
     }
 
-    /// Whether a stash can sit in its parent's column, joined to it by a straight dashed line.
-    ///
     /// The clauses together say that no row between the stash and its parent claims that
-    /// column. Read `.claude/rules/commit-graph.md` before narrowing or widening one: each
-    /// looks redundant, and none is.
+    /// column. Read `.claude/rules/commit-graph.md` before narrowing or widening one:
+    /// each looks redundant, and none is.
     fn can_inline(&self, parent_oid: Option<Oid>, parent_col: usize) -> bool {
         let Self {
             input,
@@ -189,10 +181,8 @@ impl<'a> LaneWalk<'a> {
         usize::from(!self.head_chain.is_empty())
     }
 
-    /// Record which commit the lane at `col` is named after.
-    ///
-    /// A stash names nothing. A clean worktree inlines it at the top of the lane it hangs off,
-    /// where a claim of its own would rename every commit on the branch below it.
+    /// A clean worktree inlines a stash at the top of the lane it hangs off, where a
+    /// claim of its own would rename every commit on the branch below it.
     fn name_lane(&mut self, col: usize, oid: Oid, is_stash: bool) {
         if self.input.head_tip == Some(oid) {
             self.lanes.begin_head_chain(oid);
@@ -234,10 +224,8 @@ impl<'a> LaneWalk<'a> {
         }
     }
 
-    /// Keep the lane at `col` running down to the commit's first parent.
-    ///
-    /// The lane stays here even when another column already holds the parent, since the parent
-    /// draws the fork into this lane once the walk reaches it.
+    /// The lane stays here even when another column already holds the parent, since the
+    /// parent draws the fork into this lane once the walk reaches it.
     fn continue_lane(&mut self, col: usize, parent_oid: Oid, is_stash: bool) -> GraphEdge {
         let edge_col = match self.pending_parents.get(&parent_oid) {
             Some(&existing_col) if existing_col == col => existing_col,
@@ -277,8 +265,8 @@ impl<'a> LaneWalk<'a> {
     }
 }
 
-/// The parents the graph draws a line to. A stash's past the first hold its index and its
-/// untracked files, and are no rows of the graph.
+/// A stash's parents past the first hold its index and its untracked files, and are no
+/// rows of the graph.
 pub(crate) fn drawn_parents(parents: &[Oid], is_stash: bool) -> &[Oid] {
     if is_stash {
         &parents[..parents.len().min(1)]
@@ -287,9 +275,8 @@ pub(crate) fn drawn_parents(parents: &[Oid], is_stash: bool) -> &[Oid] {
     }
 }
 
-/// The parent list recorded for `oid`. An oid the walk lists with no entry here is a
-/// malformed input, not a repository state, so it fails loudly rather than laying out as a
-/// root.
+/// An oid the walk lists with no entry here is a malformed input, not a repository state,
+/// so it fails loudly rather than laying out as a root.
 fn parent_list(parents: &OidMap<Vec<Oid>>, oid: Oid) -> &[Oid] {
     parents
         .get(&oid)

@@ -1,9 +1,5 @@
-/**
- * Builds each page named on the command line as the macOS release builds the
- * app, and sends the files to the process that forked this one. It is a process
- * of its own because Vite and its plugins read what they build for from the
- * environment, and vitest's asks them for a test build.
- */
+/** This is a process of its own because Vite and its plugins read what they build
+ *  for from the environment, and vitest's asks them for a test build. */
 import { build } from "vite";
 import type { BuiltFiles } from "./server.js";
 

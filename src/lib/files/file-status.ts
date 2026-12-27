@@ -2,8 +2,8 @@ import type { FileStatus } from "../command-replies.js";
 
 declare const keyed: unique symbol;
 
-/** What tells a file apart from another whose name reads the same, since Git
- *  can name a file in bytes that are not text. */
+/** Git can name a file in bytes that are not text, so two files' names can read
+ *  the same. */
 export type FileKey = string & { readonly [keyed]: true };
 
 // Git forbids NUL in paths, so ordinary names keep their existing key even

@@ -5,11 +5,9 @@ import IMAGE_TYPES from "./image-types.json";
 
 const SIZE_UNITS = ["KB", "MB", "GB", "TB"];
 
-/**
- * Whether the webview can draw the file. The asset protocol serves only the
- * extensions in the shared table with an image type, and nosniff keeps the
- * webview from drawing anything it serves as octet-stream.
- */
+/** The asset protocol serves only the extensions in the shared table with an
+ *  image type, and nosniff keeps the webview from drawing anything it serves as
+ *  octet-stream. */
 export function isImagePath(path: string): boolean {
 	const dot = path.lastIndexOf(".");
 	if (dot === -1) return false;
@@ -17,7 +15,7 @@ export function isImagePath(path: string): boolean {
 	return Object.hasOwn(IMAGE_TYPES, path.slice(dot + 1).toLowerCase());
 }
 
-/** A size in bytes the way Finder writes one: decimal units, three digits. */
+/** As Finder writes one: decimal units, three digits. */
 export function formatSize(bytes: number): string {
 	if (bytes < 1000) return plural(bytes, "byte");
 
@@ -66,11 +64,9 @@ function revToken(rev: RevSpec): string {
 	}
 }
 
-/**
- * The asset protocol's URL for a file at a rev. A rev that moves carries the
- * version, which names the content where it is known, so the webview draws
- * the copy it cached only when that copy is the content asked for.
- */
+/** A rev that moves carries the version, which names the content where it is
+ *  known, so the webview draws the copy it cached only when that copy is the
+ *  content asked for. */
 export function assetUrl(asset: {
 	repo: string;
 	rev: RevSpec;

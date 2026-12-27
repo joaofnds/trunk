@@ -8,8 +8,7 @@ import {
 } from "./graph-scroll.js";
 import { indexOfCommit, WipRow } from "./wip-row.js";
 
-/** How many times a jump asks again for a page that did not land before it gives
- *  up. Above 1 so a page the stale-page guard dropped is asked for again against
+/** Above 1 so a page the stale-page guard dropped is asked for again against
  *  the rebuilt graph, low enough that a persistent failure stops quickly. */
 const PAGE_ATTEMPT_BUDGET = 3;
 
@@ -32,9 +31,9 @@ interface GraphScrollerView {
 }
 
 export class GraphScroller {
-	/** The height a row takes on screen. The browser snaps rows to device pixels
-	 *  when zoomed, so this drifts from the styled height, and over thousands of
-	 *  rows a drawing placed by the styled one would leave its rows behind. */
+	/** The browser snaps rows to device pixels when zoomed, so this drifts from
+	 *  the styled height, and over thousands of rows a drawing placed by the
+	 *  styled one would leave its rows behind. */
 	rowHeight = $state(ROW_HEIGHT);
 
 	#mounted = true;

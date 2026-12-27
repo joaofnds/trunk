@@ -152,9 +152,8 @@ impl Sequencer {
         self.stopped(repo, &output).map(Outcome::Stopped)
     }
 
-    /// The stop git left where it did not succeed, or git's refusal where it left none. The
-    /// index tells the two apart, since git's text says "possibly due to conflict
-    /// resolution" of a pick HEAD already has.
+    /// The index tells a stop from a refusal, since git's text says "possibly due to
+    /// conflict resolution" of a pick HEAD already has.
     pub(super) fn stopped(
         self,
         repo: &Repository,
@@ -171,7 +170,6 @@ impl Sequencer {
         Err(TrunkError::new(self.error_code(), refusal(output)))
     }
 
-    /// The commit it is at, which git records from the start of the operation to its end.
     fn head(self, repo: &Repository) -> Result<Option<Commit<'_>>, TrunkError> {
         match self {
             Self::CherryPick => heads::cherry_pick_head(repo),
@@ -224,8 +222,7 @@ impl Sequencer {
     }
 }
 
-/// The index as it is on disk now. A repository keeps the one it read first, and git
-/// writes its own while it runs.
+/// A repository keeps the index it read first, and git writes its own while it runs.
 fn index_git_left(repo: &Repository) -> Result<git2::Index, TrunkError> {
     let mut index = repo.index()?;
     index.read(true)?;

@@ -1,9 +1,6 @@
-//! The review verbs, declared as a clap `Subcommand` so `--help`, arity checking
-//! and "did you mean" on a typo all follow from the declaration.
-//!
-//! A verb reads the store, never the repository's content. Finding the
-//! repository canonicalizes its path exactly as the app does, or the paths the
-//! store keys by would miss.
+//! A verb reads the store, never the repository's content. Finding the repository
+//! canonicalizes its path exactly as the app does, or the paths the store keys by would
+//! miss.
 
 mod address;
 #[cfg(test)]
@@ -102,8 +99,8 @@ pub(crate) enum ReviewCmd {
     },
 }
 
-/// `--state`'s values. Written here rather than as a clap derive on `ThreadState`, so the
-/// domain type stays free of a UI framework.
+/// Written here rather than as a clap derive on `ThreadState`, so the domain type stays
+/// free of a UI framework.
 fn parse_state(raw: &str) -> Result<ThreadState, TrunkError> {
     ThreadState::ALL
         .into_iter()

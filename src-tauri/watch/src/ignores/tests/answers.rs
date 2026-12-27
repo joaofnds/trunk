@@ -34,8 +34,8 @@ pub(super) fn ignores(dir: &TempDir, relative: &str) -> bool {
     ignored_by(&mut answers_for(dir), relative)
 }
 
-/// Answers for `dir` that have read it once, so a later answer comes from what the
-/// first one kept.
+/// The answers have read `dir` once, so a later answer comes from what the first one
+/// kept.
 pub(super) fn watching(dir: &TempDir) -> Ignores {
     let mut answers = answers_for(dir);
     ignored_by(&mut answers, "target/x");

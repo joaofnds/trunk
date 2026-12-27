@@ -23,8 +23,8 @@ interface Props {
 	panels: typeof repoPanels;
 	DetailPanel: CommitDetailPanel | null;
 	detailContext: CommitDetailContext;
-	/** Whether J and K step through the history, which they do not while a review
-	 *  moves between its threads on them. */
+	/** J and K do not step through the history while a review moves between its
+	 *  threads on them. */
 	stepKeys: boolean;
 	onfilehistory: (shown: ShownFile) => void;
 	children: Snippet;

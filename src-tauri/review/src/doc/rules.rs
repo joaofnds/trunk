@@ -30,8 +30,8 @@ pub(super) const PREFER_THE_CLI: &str = "Prefer the Trunk review CLI to reply: i
 
 pub(super) const WHAT_THE_COMMANDS_DO: &str = "`threads` lists this review's comments one per line, and `thread` prints one comment's section, the same text you see below, with its replies and the state you may claim, for when you have a comment id and not this document. `reply` posts to a comment's thread, attributed as the agent; `address` claims an open comment as addressed once you have acted on it, and is the CLI's spelling of the trailer's `changed`/`answered`. `watch` blocks and prints a review id per change, one line each, for harnesses that wait on the reviewer (line format unstable). The trailer below remains the fallback when you cannot run the binary.";
 
-/// The lines a report ends with, apart from the prose about them, so an agent that copies
-/// the block copies no explanation.
+/// Apart from the prose about it, so an agent that copies the block copies no
+/// explanation.
 pub(super) const REPORT_FORMAT: &str = "\
 [<comment id>]: changed | answered | skipped | noted: <reason>
 touched: <files you changed that no comment named, or \"none\">

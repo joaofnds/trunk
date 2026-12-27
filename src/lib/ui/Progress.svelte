@@ -1,7 +1,7 @@
 <script lang="ts">
 interface Props {
-	/** How far the work has come, from 0 to 100. Work with no measure of how
-	 *  far it has come turns the app's spinner instead. */
+	/** From 0 to 100. Work with no measure of how far it has come turns the app's
+	 *  spinner instead. */
 	value: number;
 	label: string;
 	shape?: "bar" | "ring";

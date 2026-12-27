@@ -3,12 +3,11 @@ use git2::Oid;
 use crate::error::TrunkError;
 use crate::oid_map::OidMap;
 
-/// The commits reachable from `tips` in exactly the order libgit2 1.9's `TOPOLOGICAL |
-/// TIME` revwalk gives.
+/// Exactly the order libgit2 1.9's `TOPOLOGICAL | TIME` revwalk gives.
 ///
-/// Two commits of the same second come out in whatever order libgit2's binary heap keeps,
-/// so this keeps the same heap fed in the same order: the tips first, the last pushed
-/// first, then each parent as its last child goes out.
+/// Two commits of the same second come out in whatever order its binary heap keeps, so
+/// this feeds the same heap in the same order: the tips first, the last pushed first,
+/// then each parent as its last child goes out.
 pub(super) fn walk_order(
     tips: &[Oid],
     read: impl FnMut(Oid) -> Result<(Vec<Oid>, i64), TrunkError>,
@@ -34,8 +33,7 @@ struct WalkNode {
 }
 
 impl History {
-    /// The places the walk starts from. A tip pushed twice starts it once, from where it was
-    /// first pushed.
+    /// A tip pushed twice starts the walk once, from where it was first pushed.
     fn start_from(&mut self, tips: &[Oid]) -> Vec<usize> {
         let mut starts = Vec::new();
         for &tip in tips.iter().rev() {
@@ -61,8 +59,7 @@ impl History {
         })
     }
 
-    /// Read every commit the starts reach, once each. A commit that will not read fails the
-    /// walk, as it fails libgit2's.
+    /// A commit that will not read fails the walk, as it fails libgit2's.
     fn read_reachable(
         &mut self,
         mut read: impl FnMut(Oid) -> Result<(Vec<Oid>, i64), TrunkError>,
@@ -115,8 +112,7 @@ impl History {
 struct TimeHeap(Vec<usize>);
 
 impl TimeHeap {
-    /// Whether `a` belongs below `b`, which is when `git_commit_list_time_cmp` answers
-    /// that `a` is the older.
+    /// When `git_commit_list_time_cmp` answers that `a` is the older.
     const fn below(nodes: &[WalkNode], a: usize, b: usize) -> bool {
         nodes[a].committer_time < nodes[b].committer_time
     }

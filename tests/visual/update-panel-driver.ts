@@ -4,8 +4,6 @@ import type { AppPage } from "./app-page.js";
 import type { Scene } from "./scene.js";
 import { painted } from "./settle.js";
 
-/** The app after it found version 2.0.0, with its update button in the title
- *  bar and the panel closed. */
 export const updateFound: Scene<UpdatePanel> = async (app, signal) => {
 	await app.openRepository(ONE_COMMIT, signal);
 	await app.announceUpdate({
@@ -35,8 +33,8 @@ class UpdatePanel {
 		this.panel = app.page.getByRole("region", { name: "Trunk updates" });
 	}
 
-	/** Presses a key and names what then holds the focus. WebKit's plain Tab
-	 *  passes over buttons and links, and Option-Tab stops at both. */
+	/** WebKit's plain Tab passes over buttons and links, and Option-Tab stops at
+	 *  both. */
 	async focusAfter(key: "Alt+Tab" | "Alt+Shift+Tab"): Promise<string> {
 		await this.app.page.keyboard.press(key);
 		return this.app.page.evaluate(() => {

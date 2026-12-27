@@ -4,7 +4,6 @@ export class FakeGraphSelection implements GraphSelection {
 	shownOid = $state<string | null>(null);
 	requestedOid = $state<string | null>(null);
 	compared = $state.raw<ReadonlySet<string>>(new Set());
-	/** The commits the graph asked for, by a press on a row or by a key. */
 	readonly asked: string[] = [];
 	private choices = 0;
 

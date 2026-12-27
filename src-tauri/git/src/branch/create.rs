@@ -36,9 +36,8 @@ pub fn create(
     .report()
 }
 
-/// Create a local branch and check it out, carrying every uncommitted change the checkout
-/// does not touch. The name is checked first, since git creates the branch only once the
-/// files are written.
+/// The name is checked first, since git creates the branch only once the files are
+/// written.
 pub(super) fn create_and_check_out(
     repo: &Repository,
     new: &NewBranch<'_>,
@@ -62,9 +61,8 @@ pub(super) fn create_and_check_out(
     checkout::switch(repo, &NewHead::NewBranch(new), users_git)
 }
 
-/// The local branch whose ref path holds `name`'s as a directory or a parent file,
-/// `feat` for `feat/x` and `x/y` for `x`, which git refuses to have beside it. Where
-/// `core.ignorecase` says the filesystem ignores case, `Feat/x` clashes with `feat` too.
+/// Git refuses a branch beside one whose ref path holds its own as a directory, as `feat`
+/// is for `feat/x`.
 fn branch_in_the_path_of(
     repo: &Repository,
     name: &BranchName,

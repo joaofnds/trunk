@@ -1,10 +1,9 @@
 import type { GraphCommit } from "../command-replies.js";
 import { itemAt } from "../item-at.js";
 
-/** Whether the branch at `head` can fast-forward to `target`, which it can when
- *  `target` descends from `head` and is not `head` itself. The rows arrive newest
- *  first in topological order, so every commit on a path from `target` down to
- *  `head` sits between their two rows, and the walk never reads past `head`'s. */
+/** The rows arrive newest first in topological order, so every commit on a path
+ *  from `target` down to `head` sits between their two rows, and the walk never
+ *  reads past `head`'s. */
 export function canFastForward(
 	commits: readonly GraphCommit[],
 	{ head, target }: { head: string; target: string },

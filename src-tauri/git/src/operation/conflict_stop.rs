@@ -1,8 +1,6 @@
-//! Where git halts an operation on a conflict and leaves the rest to the user.
-//!
-//! It is read from the files git leaves in the repository. git's own words change with
-//! the user's language and `advice.*` settings, and a refusal can say "conflict" too,
-//! as part of a file's name.
+//! Read from the files git leaves in the repository, since git's own words change with
+//! the user's language and `advice.*` settings, and a refusal can say "conflict" too, as
+//! part of a file's name.
 
 use serde::Serialize;
 use ts_rs::TS;
@@ -12,7 +10,6 @@ use crate::error::TrunkError;
 use crate::operation::mid_operation::has_unmerged_paths;
 use crate::operation::rebase_files::RebaseFiles;
 
-/// How an operation that git carried out ended. One that git refused is an error.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Outcome {
@@ -23,8 +20,7 @@ pub enum Outcome {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 pub struct ConflictStop {
     pub operation: StoppedOperation,
-    /// The commit whose changes conflict, a stash entry being one. Where a rebase's own
-    /// list says to stop, it is the commit git had reached.
+    /// Where a rebase's own list says to stop, it is the commit git had reached.
     pub commit: CommitId,
 }
 
@@ -39,9 +35,6 @@ pub enum StoppedOperation {
 }
 
 impl ConflictStop {
-    /// The conflict stop of a merge or a rebase that `repo` is at, or `None` when neither
-    /// waits on a conflict.
-    ///
     /// A command git refused leaves an earlier stop where it was, so whoever asks whether
     /// a command reached one reads before and after it and compares the two.
     ///

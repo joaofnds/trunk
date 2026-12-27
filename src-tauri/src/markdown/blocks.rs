@@ -17,8 +17,7 @@ pub(super) struct Block {
 }
 
 pub(super) enum Content {
-    /// A paragraph, a heading, anything with no rows or items to tell apart. The
-    /// HTML is unsanitized, for the word merge to read.
+    /// The HTML is unsanitized, for the word merge to read.
     Whole {
         raw_html: String,
     },
@@ -27,28 +26,26 @@ pub(super) enum Content {
 
 pub(super) struct Container {
     pub(super) leaves: Vec<Leaf>,
-    /// The container's unsanitized HTML with each element's source position on it.
+    /// Unsanitized, with each element's source position on it.
     pub(super) annotated_html: String,
 }
 
 pub(super) struct Leaf {
-    /// Its kind and visible text, which the leaf diff compares, so a reflowed leaf
-    /// matches its old self.
+    /// The kind and the visible text, so a reflowed leaf matches its old self in the leaf
+    /// diff.
     pub(super) signature: String,
     pub(super) sourcepos: String,
-    /// The HTML tag it renders as: `li`, `tr`, or nothing for any other node.
+    /// `li`, `tr`, or nothing for any other node.
     pub(super) tag: &'static str,
-    /// Its own unsanitized HTML, for the word merge to read.
+    /// Unsanitized, for the word merge to read.
     pub(super) raw_html: String,
     pub(super) start_line: u32,
     pub(super) end_line: u32,
 }
 
-/// Parse a document and reduce each of its top-level blocks.
-///
-/// Front matter is already rewritten into a table in `markdown`, the text the
-/// caller line-diffs, so blocks and lines share one numbering. Front matter that
-/// would not rewrite is left out.
+/// Front matter is already rewritten into a table in `markdown`, the text the caller
+/// line-diffs, so blocks and lines share one numbering. Front matter that would not
+/// rewrite is left out.
 pub(super) fn extract_blocks(markdown: &str, document: Document<'_>) -> Vec<Block> {
     let arena = comrak::Arena::new();
     let plain = build_options();
@@ -121,10 +118,9 @@ fn kind<'n>(node: &'n AstNode<'n>) -> &'static str {
     node.data.borrow().value.xml_node_name()
 }
 
-/// What a block that renders as `rendered` puts on screen. Raw HTML sanitizes away to
-/// nothing, so a `<details>` section shows its source instead of reaching the reader
-/// blank. The source is judged by its own characters, since an element's name is the
-/// very content to show.
+/// Raw HTML sanitizes away to nothing, so a `<details>` section shows its source instead
+/// of reaching the reader blank. The source is judged by its own characters, since an
+/// element's name is the very content to show.
 fn shown(rendered: Markup, source: &str) -> Markup {
     if shows_nothing(&rendered) && !source.trim().is_empty() {
         return Markup::sanitized(&as_code(source));

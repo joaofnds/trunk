@@ -13,8 +13,7 @@ use crate::repo_changed::RepoChanged;
 #[derive(Clone, Default)]
 pub(super) struct OpenRepositories(Arc<Mutex<BTreeMap<String, Hidden>>>);
 
-/// The arguments of the last command that hid refs in a repository. `None` while the
-/// window has sent none since it opened it.
+/// `None` while the window has sent none since it opened it.
 pub(super) type Hidden = Option<Map<String, Value>>;
 
 impl OpenRepositories {

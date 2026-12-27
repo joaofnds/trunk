@@ -330,12 +330,10 @@ export class AppDriver implements AppClock {
 		this.internals.mark(`${step}, ${this.scheduler.describe()}`);
 	}
 
-	/**
-	 * A `repo-changed` emit arms a timer only for a reader that finished less than
-	 * `REPO_CHANGE_DELAY_MS` of virtual time ago, so there can be nothing to fire. What the
-	 * work goes on to do is asynchronous, so the assertion after this waits on the state it
-	 * expects.
-	 */
+	/** A `repo-changed` emit arms a timer only for a reader that finished less
+	 *  than `REPO_CHANGE_DELAY_MS` of virtual time ago, so there can be nothing
+	 *  to fire. What the work goes on to do is asynchronous, so the assertion
+	 *  after this waits on the state it expects. */
 	elapse(): void {
 		this.scheduler.flushForeground();
 	}
@@ -344,12 +342,9 @@ export class AppDriver implements AppClock {
 		this.scheduler.advanceBy(elapsedMs);
 	}
 
-	/**
-	 * Waits as `waitFor` does, firing the application's timers as they arm. One
-	 * user action can produce several `repo-changed` emits and catch-up timers;
-	 * the test asserts on the state it wants rather than counting emits it does
-	 * not control.
-	 */
+	/** One user action can produce several `repo-changed` emits and catch-up
+	 *  timers; the test asserts on the state it wants rather than counting emits
+	 *  it does not control. */
 	async elapseUntil<T>(
 		description: string,
 		read: () => T | NotYet,
@@ -362,11 +357,10 @@ export class AppDriver implements AppClock {
 		});
 	}
 
-	/**
-	 * A refresh that lands mid-gesture discards a selection the test had just made. Quiet
-	 * has to hold twice, either side of a Svelte flush: the scheduled callback only bumps a
-	 * signal, and the invoke it leads to is issued from an effect a microtask later.
-	 */
+	/** A refresh that lands mid-gesture discards a selection the test had just
+	 *  made. Quiet has to hold twice, either side of a Svelte flush: the
+	 *  scheduled callback only bumps a signal, and the invoke it leads to is
+	 *  issued from an effect a microtask later. */
 	async settled(): Promise<void> {
 		for (;;) {
 			await this.elapseUntil("the application's timers to run out", () =>
@@ -378,12 +372,9 @@ export class AppDriver implements AppClock {
 		this.internals.mark("settled");
 	}
 
-	/**
-	 * Waits until the application has put `count` questions to the user, then
-	 * settles what the answers started. The dialog plugin loads on the first
-	 * question, and no command the harness counts covers that load, so
-	 * `settled()` alone can return before the question is asked.
-	 */
+	/** The dialog plugin loads on the first question, and no command the harness
+	 *  counts covers that load, so `settled()` alone can return before the
+	 *  question is asked. */
 	async settledAfterQuestions(count: number): Promise<void> {
 		await this.elapseUntil(
 			`question ${count} to be asked`,

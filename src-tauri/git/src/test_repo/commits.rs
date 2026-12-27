@@ -3,8 +3,7 @@ use std::path::Path;
 
 use git2::{Commit, ErrorCode, FileMode, Oid, Repository, Signature, Time};
 
-/// Writes each `(name, Some(contents))`, removes each `(name, None)`, stages it all
-/// and commits it on HEAD.
+/// Writes each `(name, Some(contents))` and removes each `(name, None)`.
 ///
 /// # Panics
 ///
@@ -38,8 +37,6 @@ pub fn commit_files_as(
     commit_index(repo, signature, message);
 }
 
-/// Commits what is staged on HEAD.
-///
 /// # Panics
 ///
 /// When HEAD will not read, or a write to the repository fails.
@@ -59,8 +56,8 @@ pub fn commit_index(repo: &Repository, signature: &Signature<'_>, message: &str)
     .unwrap();
 }
 
-/// Writes a commit that changes `files` from its first parent, as `commit_files` reads
-/// them, and leaves every ref, the index and the working tree as they are.
+/// `files` is read as `commit_files` reads it. Every ref, the index and the working tree
+/// stay as they are.
 ///
 /// # Panics
 ///
@@ -89,7 +86,7 @@ pub fn commit_beside(
     commit_tree(repo, tree.write().unwrap(), parents, signature, message)
 }
 
-/// Writes a commit of `tree` and moves no ref to it.
+/// Moves no ref to the commit.
 pub(crate) fn commit_tree(
     repo: &Repository,
     tree: Oid,

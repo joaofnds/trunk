@@ -3,14 +3,9 @@ import type { Scheduler } from "../scheduler.js";
 const FLASH_MS = 600;
 export const FLASH_DURATION = `${FLASH_MS}ms`;
 
-/**
- * The run of rows a jump just brought into view, lit for one flash so the
- * reader sees where it landed, even when the list could not scroll at all.
- *
- * Held as row indices rather than as a class on an element, because a row the
- * jump targets may not be mounted yet, and its node is reused for another row
- * as the reader scrolls away.
- */
+/** Held as row indices rather than as a class on an element, because a row the
+ *  jump targets may not be mounted yet, and its node is reused for another row
+ *  as the reader scrolls away. */
 export class RowFlash {
 	#run = $state<{ from: number; to: number } | null>(null);
 	#timer: number | null = null;
@@ -20,7 +15,7 @@ export class RowFlash {
 		this.#scheduler = scheduler;
 	}
 
-	/** Lights rows `from` up to, not including, `to`. */
+	/** `to` is not included. */
 	show(from: number, to: number): void {
 		this.stop();
 		this.#run = { from, to };

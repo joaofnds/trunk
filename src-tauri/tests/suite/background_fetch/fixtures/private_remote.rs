@@ -10,7 +10,6 @@ use trunk_git::test_repo::git;
 /// The header of a request signed in as `fetcher` with the password `secret`.
 const SIGNED_IN: &str = "Authorization: Basic ZmV0Y2hlcjpzZWNyZXQ=";
 
-/// Serves a repository's files over HTTP to whoever signs in, which git can fetch from.
 pub(crate) struct PrivateRemote {
     address: SocketAddr,
     stopping: Arc<AtomicBool>,

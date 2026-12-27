@@ -11,7 +11,7 @@ export class MachineAnswers {
 
 	constructor(private readonly clock: MinuteClock) {}
 
-	/** The Macs, `null` until they are listed or where they could not be. */
+	/** `null` until they are listed or where they could not be. */
 	get macs(): Macs | null {
 		return this.#macs;
 	}

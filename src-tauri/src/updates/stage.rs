@@ -6,7 +6,6 @@ use trunk_git::error::TrunkError;
 use super::cancellation::Cancellation;
 use super::releases::{self, Release};
 
-/// What an update is doing, with what that step needs.
 pub(super) enum Stage {
     Resting {
         offer: Offer,
@@ -30,7 +29,6 @@ pub(super) enum Stage {
     },
 }
 
-/// The newer version Trunk knows of, and what this copy can do with it.
 #[derive(Default)]
 pub(super) enum Offer {
     #[default]

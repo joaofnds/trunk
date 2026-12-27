@@ -29,10 +29,8 @@ pub(super) static THEME: LazyLock<Theme> = LazyLock::new(|| {
     theme
 });
 
-/// Map a syntect foreground Color (from base16-ocean.dark theme) to a CSS class name.
-/// Colors discovered by running `highlight_line()` on sample code and observing
-/// the actual RGB values the theme produces for each token type.
-/// Returns empty string for default/plain text colors (no syntax class needed).
+/// The colors are the RGB values base16-ocean.dark gives each token type, read by running
+/// `highlight_line()` on sample code.
 pub(super) const fn color_to_css_class(color: Color) -> &'static str {
     match (color.r, color.g, color.b) {
         PROPERTY_RGB => "syn-property",

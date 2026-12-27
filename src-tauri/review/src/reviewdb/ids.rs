@@ -62,8 +62,6 @@ id!(ReviewId, "reviews");
 id!(ThreadId, "threads");
 id!(ReplyId, "replies");
 
-/// A fresh random id.
-///
 /// Sampled from the OS, not a seeded PRNG: ids are addresses a user types, and a
 /// predictable stream would collide across processes.
 #[must_use]

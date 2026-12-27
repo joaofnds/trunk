@@ -15,10 +15,9 @@ interface PannedLanes {
 
 const HUG_MAX = 2 * DOT_RADIUS + COLUMN_PADDING_X;
 
-/** Where the fade reaches zero, measured in from the band's edge. A dot held
- *  there sits half a lane in, and the rail carries on half a radius past its
- *  centre: enough to read as the line ending under the dot, not so much that it
- *  stops short of it and leaves a gap. */
+/** A dot held at the edge sits half a lane in, and the rail carries on half a
+ *  radius past its centre: enough to read as the line ending under the dot, not
+ *  so much that it stops short of it and leaves a gap. */
 const FADE_END_INSET = LANE_WIDTH / 2 - DOT_RADIUS / 2;
 
 /**
@@ -47,15 +46,15 @@ export function fadesRails({ hugLeft, hugRight }: GraphBand): boolean {
 	return hugLeft > 0 || hugRight > 0;
 }
 
-/** Whether any rail shows. Once the hugs take the whole band there is no stretch
- *  left to fade from, and a gradient across it would leave the rail opaque at
- *  one edge, a faint line through a fully collapsed column. */
+/** Once the hugs take the whole band there is no stretch left to fade from, and
+ *  a gradient across it would leave the rail opaque at one edge, a faint line
+ *  through a fully collapsed column. */
 export function showsRails({ width, hugLeft, hugRight }: GraphBand): boolean {
 	return width - hugLeft - hugRight > 0;
 }
 
 interface FadeStop {
-	/** How far across the band it stands, from 0 to 1. */
+	/** From 0 to 1. */
 	readonly offset: number;
 	readonly opacity: 0 | 1;
 }

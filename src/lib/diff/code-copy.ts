@@ -1,8 +1,7 @@
 import { selectableCode } from "./code-selection.js";
 import { type CodeSide, cellsOf, linesOf, rowOf } from "./code-surface.js";
 
-/** A place in a side's text. A column one past the row's text stands after
- *  its line break. */
+/** A column one past the row's text stands after its line break. */
 interface Point {
 	readonly row: number;
 	readonly column: number;
@@ -36,9 +35,7 @@ function pointAt(node: Node, offset: number, code: CodeSide): Point {
 	return { row: lines.length, column: 0 };
 }
 
-/** The text a copy of `selection` puts on the clipboard, read from the rows of
- *  the code it lies in. Undefined where copy is the page's own, for a selection
- *  of anything else. */
+/** Undefined where copy is the page's own, for a selection of anything else. */
 export function copiedCode(selection: Selection): string | undefined {
 	if (selection.isCollapsed) return;
 

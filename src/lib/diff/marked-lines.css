@@ -1,5 +1,3 @@
-/* How a diff marks lines, in the unified, the split and the full-file view alike. */
-
 /* The selection lifts the lines' own colors evenly and draws one line around each
    run, so an added or removed line still reads as one. It sits under the content,
    in the stacking context each .diff-line opens. */

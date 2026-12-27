@@ -21,11 +21,9 @@ impl Connections {
         self.remake(reached, settings, machine, tell);
     }
 
-    /// Make the connection of `machine` again at once after it ended, for the
-    /// repositories the window has open there. A machine that has none open waits
-    /// for its next request, one whose connection ended unused is not connected, and
-    /// one a request found ended first was already seen to by that request, whose
-    /// try is waited for.
+    /// A machine that has none open waits for its next request, one whose connection
+    /// ended unused is not connected, and one a request found ended first was already
+    /// seen to by that request, whose try is waited for.
     pub(in crate::machines) fn replace(self: &Arc<Self>, machine: &str, tell: &Tell) {
         let mut reached = self
             .tried

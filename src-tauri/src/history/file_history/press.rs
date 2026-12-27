@@ -28,8 +28,7 @@ pub(crate) struct ShownStep {
     pub change: UncommittedChange,
 }
 
-/// A commit's file a press reached, with the block of its lines the press follows, or
-/// none where it was reached only between two lines.
+/// Its block is none where the press reached the file only between two lines.
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct ShownStart {
     pub commit: CommitId,

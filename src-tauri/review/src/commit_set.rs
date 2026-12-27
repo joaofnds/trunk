@@ -62,7 +62,7 @@ impl CommitSet {
         })
     }
 
-    /// Every commit of the review, one it both holds and discusses twice.
+    /// One the review both holds and discusses comes twice.
     pub fn oids(&self) -> impl Iterator<Item = CommitId> {
         self.picked.iter().chain(&self.threaded).copied()
     }

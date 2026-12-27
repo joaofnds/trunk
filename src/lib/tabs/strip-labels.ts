@@ -95,8 +95,8 @@ function parentLabels(
 	return labels;
 }
 
-/** Names the nearest folder that differs from every other's. A leading
- *  separator tells /services/api from /work/services/api at the root. */
+/** A leading separator tells /services/api from /work/services/api at the
+ *  root. */
 function parentLabel(
 	folders: readonly string[],
 	others: readonly (readonly string[])[],

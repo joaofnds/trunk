@@ -60,8 +60,8 @@ function drawnRanges(rows: readonly DiffRow[]): AttachedRange[] {
 		.sort((left, right) => left.startRow - right.startRow);
 }
 
-/** The rows from a thread's first line down to its comment, or null when the
- *  thread has one line or the diff leaves one of its lines out. */
+/** Null when the thread has one line or the diff leaves one of its lines
+ *  out. */
 function drawnRange(
 	rows: readonly DiffRow[],
 	commentRow: number,
@@ -99,7 +99,7 @@ function placeOf(
 	return range && { side: "New", ...range };
 }
 
-/** Marks the ranges that share a row, given in the order they start. */
+/** `ranges` come in the order they start. */
 function withOverlaps(ranges: readonly AttachedRange[]): AttachedRange[] {
 	const overlapping = new Set<AttachedRange>();
 	// The range that ends furthest down is the one the next can still reach,

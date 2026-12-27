@@ -97,8 +97,7 @@ const EDIT: &[KeyEvent] = &[plain('e')];
 const STAGE: &[KeyEvent] = &[plain('s')];
 const UNSTAGE: &[KeyEvent] = &[plain('u')];
 
-/// The keys worth knowing in the focused pane, most needed first, since a narrow footer
-/// keeps only the first. `?` lists them all.
+/// Most needed first, since a narrow footer keeps only the first. `?` lists them all.
 pub(super) fn hints(app: &App) -> Vec<Hint> {
     match app.focus() {
         Focus::Graph => [

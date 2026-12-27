@@ -63,7 +63,7 @@ const fn offset(glyph: char, first: char) -> usize {
     (glyph as u32 - first as u32) as usize
 }
 
-/// Lines a combined glyph draws, from U+F5DA, in kitty's order.
+/// From U+F5DA, in kitty's order.
 const COMBINED: [&[&str]; 20] = [
     &["UD", "UR"],
     &["UD", "DR"],
@@ -86,7 +86,7 @@ const COMBINED: [&[&str]; 20] = [
     &["LR", "DR", "UL"],
     &["LR", "DL", "UR"],
 ];
-/// The edges a dot's lines reach, from U+F5EE, each filled then hollow.
+/// From U+F5EE, each filled then hollow.
 const DOTS: [&str; 16] = [
     "", "R", "L", "LR", "D", "U", "UD", "RD", "LD", "RU", "LU", "UDR", "UDL", "LRD", "LRU", "UDLR",
 ];
@@ -137,8 +137,8 @@ fn corner(from: char, to: char) -> String {
     format!("<path d=\"M{ax} {ay}L{ar} {ar_y}Q{cx} {cy} {br} {br_y}L{bx} {by}\"/>")
 }
 
-/// A dot of radius nine tenths of half the cell's width, as kitty draws one. The stroke
-/// sits inside that radius, so a hollow dot is a ring of the line's width.
+/// The radius is nine tenths of half the cell's width, as kitty draws one. The stroke
+/// sits inside it, so a hollow dot is a ring of the line's width.
 fn dot(edges: &str, color: &str, fill: &str) -> String {
     let (cx, cy) = CENTRE;
     let radius = 0.9f32.mul_add(cx, -STROKE / 2.0);

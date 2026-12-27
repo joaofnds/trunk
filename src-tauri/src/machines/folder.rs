@@ -52,8 +52,7 @@ struct Subfolder {
 }
 
 impl Folder {
-    /// The subfolders of `folder` on `machine`, each named as the window opens it, or why
-    /// it lists none. It connects as a repository there would, and opens none.
+    /// Connects as a repository there would, and opens none.
     ///
     /// It waits for the connection, so it is called off the runtime.
     #[must_use]

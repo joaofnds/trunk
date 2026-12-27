@@ -41,7 +41,7 @@ impl LineDiff {
         }
     }
 
-    /// Each pair of lines the diff matched, 1-based, before side first.
+    /// 1-based, before side first.
     pub(super) fn matched(&self) -> impl Iterator<Item = (u32, u32)> {
         self.0
             .iter()
@@ -55,8 +55,8 @@ const fn is_equal(op: &similar::DiffOp) -> bool {
     matches!(op, similar::DiffOp::Equal { .. })
 }
 
-/// Each line with every whitespace character removed. The lines keep their count,
-/// so the diff's indices stay in the original text's coordinates.
+/// The lines keep their count, so the diff's indices stay in the original text's
+/// coordinates.
 fn without_line_whitespace(text: &str) -> String {
     text.lines()
         .map(|line| line.split_whitespace().collect::<String>())
@@ -68,7 +68,7 @@ fn line_number(index: usize) -> u32 {
     u32::try_from(index + 1).unwrap_or(u32::MAX)
 }
 
-/// One side's changed lines, 1-based and in order.
+/// 1-based and in order.
 pub(super) struct ChangedLines(Vec<u32>);
 
 impl FromIterator<usize> for ChangedLines {
@@ -91,9 +91,8 @@ impl ChangedLines {
         self.distance(start, end) == 0
     }
 
-    /// How many lines lie from the span to the nearest changed one: 0 inside it, 1
-    /// just beside it, as `rowsInContext` in `rendered-rows.ts` counts them.
-    /// `u32::MAX` when nothing changed.
+    /// 0 inside the span and 1 just beside it, as `rowsInContext` in `rendered-rows.ts`
+    /// counts them. `u32::MAX` when nothing changed.
     pub(super) fn distance(&self, start: u32, end: u32) -> u32 {
         let next = self.0.partition_point(|&line| line < start);
         let above = next

@@ -39,10 +39,9 @@ pub(super) fn tokenize(fragment: &str) -> Vec<Token> {
     tokens
 }
 
-/// Inline elements whose open/close the word merge tracks as *context*: a del/ins
-/// run must not straddle one, and a struck word keeps its wrapper (`<code>foo</code>`
-/// rides inside the `<del>`). Any tag not listed here (block wrappers like `<p>`,
-/// void tags) is passed through as opaque content and never enters the context stack.
+/// A del/ins run must not straddle one of these, and a struck word keeps its wrapper
+/// (`<code>foo</code>` rides inside the `<del>`). Any other tag, such as a block wrapper
+/// or a void tag, is opaque content and never enters the context stack.
 const INLINE_TAGS: &[&str] = &[
     "a", "abbr", "b", "big", "cite", "code", "del", "em", "i", "ins", "kbd", "mark", "q", "s",
     "samp", "small", "span", "strong", "sub", "sup", "time", "tt", "u", "var",

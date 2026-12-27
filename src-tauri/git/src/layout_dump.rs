@@ -1,6 +1,3 @@
-//! Deterministic text rendering of a graph layout, for golden-file tests
-//! and manual QA diffs.
-//!
 //! Rows are keyed by commit summary rather than OID: editing one fixture churns every
 //! descendant hash, and a golden full of churned hashes is unreadable as a diff.
 

@@ -6,10 +6,9 @@ use super::open_repositories::OpenRepositories;
 
 pub(super) type Locked<'a> = MutexGuard<'a, HashMap<String, Reached>>;
 
-/// Where this Trunk stands with a machine, and the repositories the window has opened
-/// there. A server holds a repository only once it was asked to open it, and leaves out of
-/// its graph only the refs it was told to hide, so the connection that replaces one
-/// that ended opens them again and hides in each what the window hid.
+/// A server holds a repository only once it was asked to open it, and leaves out of its
+/// graph only the refs it was told to hide, so the connection that replaces one that
+/// ended opens them again and hides in each what the window hid.
 #[derive(Default)]
 pub(super) struct Reached {
     pub(super) standing: Standing,
@@ -74,8 +73,7 @@ impl Reached {
         self.connection().is_none() && !self.open.is_empty()
     }
 
-    /// The connection a request is sent on. `None` when none was made yet and when
-    /// the last one has ended.
+    /// `None` when none was made yet and when the last one has ended.
     pub(super) fn connection(&self) -> Option<Arc<Connection>> {
         match &self.standing {
             Standing::Connected { connection, .. } if !connection.has_ended() => {
@@ -92,9 +90,8 @@ impl Reached {
         };
     }
 
-    /// Whether the try numbered `number` is lost from now on, for having kept the window
-    /// waiting too long. A try that is over, or that a server has answered, is none that
-    /// keeps the window waiting.
+    /// A try that is over, or that a server has answered, is none that keeps the window
+    /// waiting.
     pub(super) fn outlasts_its_grace(&mut self, number: u64) -> bool {
         match &mut self.standing {
             Standing::Connecting {
@@ -112,7 +109,6 @@ impl Reached {
         self.standing = Standing::Reopening;
     }
 
-    /// The machine as it stood before a try that made no connection.
     pub(super) fn gives_up_its_try(&mut self) {
         if self.is_being_tried() {
             self.standing = if self.is_lost() {

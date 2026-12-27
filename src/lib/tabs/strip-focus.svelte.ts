@@ -11,9 +11,9 @@ interface StripFocusView {
 }
 
 export class StripFocus {
-	/** The chip that holds the focus. Arrowing onto one leaves the repository
-	 *  selected, so it borrows the strip's one Tab stop until the focus leaves
-	 *  it, and Tab exits in either direction. */
+	/** Arrowing onto a chip leaves the repository selected, so the chip borrows
+	 *  the strip's one Tab stop until the focus leaves it, and Tab exits in
+	 *  either direction. */
 	#chip = $state<string>();
 	#focused: HTMLElement | null = null;
 	#followsSelection = false;
@@ -68,8 +68,7 @@ export class StripFocus {
 		slot.querySelector<HTMLElement>("button")?.focus();
 	}
 
-	/** Notes what holds the focus, and whether it goes with the selection. A slot
-	 *  can stay on screen on its way out after it has left the strip. */
+	/** A slot can stay on screen on its way out after it has left the strip. */
 	#beforeSlotsChange() {
 		const slots = this.view.slots();
 		const activeElement = document.activeElement;
@@ -102,8 +101,8 @@ export class StripFocus {
 	}
 }
 
-/** The index a key moves to from `index`, past either end when there is none
- *  that way, or null for a key that moves nowhere. */
+/** Past either end when there is no slot that way, or null for a key that moves
+ *  nowhere. */
 function destination(
 	key: string,
 	{ count, index }: { readonly count: number; readonly index: number },

@@ -5,7 +5,6 @@ interface Versions {
 	readonly after: string;
 }
 
-/** A repository that holds `doc.md` committed one way and edited another. */
 export function editedDoc({ before, after }: Versions): RepoSpec {
 	return {
 		steps: [

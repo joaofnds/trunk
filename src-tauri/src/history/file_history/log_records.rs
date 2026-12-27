@@ -4,9 +4,8 @@ use trunk_git::git_path::display_git_path;
 
 use super::{CameFrom, Change, FileChange};
 
-/// Each commit opens with a record separator and lists its fields apart by NULs, so
-/// no name or subject can be read as the start of the next. [`read_fields`] reads
-/// them back.
+/// Each commit opens with a record separator and lists its fields apart by NULs, so no
+/// name or subject can be read as the start of the next.
 pub(crate) const FORMAT: &str = "%x1e%H%x00%P%x00%aN%x00%aE%x00%at%x00%cN%x00%cE%x00%ct%x00%s";
 
 pub(crate) type CommitFields<'a> = [&'a [u8]; 9];
@@ -23,11 +22,9 @@ pub(crate) fn read_fields(record: &[u8]) -> Result<(CommitFields<'_>, &[u8]), Tr
     Ok((fields, rest))
 }
 
-/// Reads the records `git log --raw -z` prints for [`FORMAT`].
-///
 /// After its fields and git's NUL, each commit holds one line of `--raw` output for the
-/// followed file: its modes, blobs and status, then the path, or the old and new
-/// paths of a rename or copy, each ended by a NUL.
+/// followed file: its modes, blobs and status, then the path, or the old and new paths of
+/// a rename or copy, each ended by a NUL.
 pub(crate) fn parse_log(output: &[u8]) -> Result<Vec<FileChange>, TrunkError> {
     let mut changes = Vec::new();
     let mut rest = output;

@@ -1,5 +1,4 @@
-/** Adds the entry, or moves it, to the end of a map that keeps the least recent
- *  first, and drops the first one once the map holds more than `capacity`. */
+/** The map keeps the least recent first. */
 export function keepRecent<Key, Value>(
 	recent: Map<Key, Value>,
 	{ key, value }: { readonly key: Key; readonly value: Value },

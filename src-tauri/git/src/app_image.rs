@@ -2,11 +2,8 @@ use std::path::{Path, PathBuf};
 
 use crate::environment::Environment;
 
-/// The `AppImage` file the program at `running` came from, or none when it came from none.
-///
-/// An `AppImage` runs from a mount that vanishes when it exits, and its runtime names the
-/// file in `APPIMAGE` and the mount in `APPDIR`. A child process inherits both, so they
-/// describe a program only when it runs inside that mount.
+/// A child process inherits `APPIMAGE` and `APPDIR`, so they describe a program only when
+/// it runs inside the mount they name.
 #[must_use]
 pub fn file_of(running: &Path, environment: &Environment) -> Option<PathBuf> {
     let file = environment.path("APPIMAGE")?;

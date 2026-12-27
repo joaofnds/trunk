@@ -4,12 +4,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::reported_size::read_reported_size;
 
-/// What was last read from one repository, for as long as its graft files stay as they
-/// were.
-///
-/// libgit2 reads those files once, as a handle opens, and parses every commit under them
-/// after. So `recall` comes first, the commits are parsed through a handle opened after
-/// it, and `keep` takes what they said only when the files still read the same.
+/// libgit2 reads the graft files once, as a handle opens, and parses every commit under
+/// them after. So `recall` comes first, the commits are parsed through a handle opened
+/// after it, and `keep` takes what they said only when the files still read the same.
 pub(crate) struct GraftMemo<T>(Mutex<Option<Arc<Kept<T>>>>);
 
 struct Kept<T> {
@@ -76,9 +73,8 @@ impl<T> std::fmt::Debug for GraftMemo<T> {
     }
 }
 
-/// The graft files a history was read under. libgit2 rewrites a commit's parents from
-/// `info/grafts` and `shallow`, so once either changes, nothing read before it can be
-/// trusted.
+/// libgit2 rewrites a commit's parents from `info/grafts` and `shallow`, so once either
+/// changes, nothing read before it can be trusted.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Grafts {
     info_grafts: Option<Vec<u8>>,
@@ -86,8 +82,6 @@ pub(crate) struct Grafts {
 }
 
 impl Grafts {
-    /// The graft files as they are on disk now, from where libgit2 reads them: `shallow` in
-    /// the git directory and `info/grafts` in the one worktrees share.
     pub(crate) fn read(repo: &git2::Repository) -> io::Result<Self> {
         Ok(Self {
             info_grafts: read_graft_file(&repo.commondir().join("info/grafts"))?,
@@ -96,7 +90,6 @@ impl Grafts {
     }
 }
 
-/// A graft file's bytes, or `None` when there is no such file.
 fn read_graft_file(path: &Path) -> io::Result<Option<Vec<u8>>> {
     match read_reported_size(path) {
         Ok(bytes) => Ok(Some(bytes)),

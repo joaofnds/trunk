@@ -1,9 +1,6 @@
-//! The drive route's reach into `AppKit`: the window's pixels, its mouse, keys and
-//! clipboard, the alert a modal loop is showing, and the app's menu bar.
-//!
 //! Every request here runs through the main operation queue, which `AppKit` keeps
-//! draining inside a modal loop. Tauri's own main-thread dispatch goes through
-//! the event loop, which a modal loop stops, so it could not reach an alert.
+//! draining inside a modal loop. Tauri's own main-thread dispatch goes through the event
+//! loop, which a modal loop stops, so it could not reach an alert.
 
 mod clipboard;
 mod dialog;
@@ -32,9 +29,7 @@ pub(crate) use wheel::turn_wheel;
 pub(crate) use window::is_active;
 pub(super) use window::{resize, set_active};
 
-/// Parts the instance from the desktop it runs on: the user keeps their focus,
-/// their mouse and their clipboard, and the app has its own of each. It replaces
-/// methods `AppKit` calls, so it runs before the app starts.
+/// Replaces methods `AppKit` calls, so it runs before the app starts.
 pub(crate) fn stand_apart() {
     focus::never_activate();
     window::stand_as_active();

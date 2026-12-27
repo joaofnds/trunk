@@ -33,8 +33,7 @@ export function readSavedClosedGroups(
 	return distinct(closed, ({ id }) => id);
 }
 
-/** The machine memory under the `tab_groups` key, or undefined when no version
- *  with machine groups saved it. */
+/** Undefined when no version with machine groups saved it. */
 export function readSavedMachines(value: unknown): MachineMemory | undefined {
 	const saved = savedRecord(value);
 	if (!("machines" in saved)) return undefined;
@@ -49,8 +48,8 @@ export function readSavedMachines(value: unknown): MachineMemory | undefined {
 	};
 }
 
-/** What a newer version saved beside the groups, kept so that a save from
- *  this one does not drop it. */
+/** Kept so that a save from this version does not drop what a newer one saved
+ *  beside the groups. */
 export function readBesideGroups(value: unknown): Record<string, unknown> {
 	const { groups, closed, machines, ...beside } = savedRecord(value);
 

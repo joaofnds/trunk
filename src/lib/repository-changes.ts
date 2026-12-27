@@ -10,8 +10,7 @@ type Reread = (start: StartRead) => void;
 export interface RepositoryChanges {
 	readonly listening: boolean;
 	readonly graphRevision: number | undefined;
-	/** Has `reread` hear every change that leaves `stale` out of date. Call during
-	 *  component initialisation. */
+	/** Call during component initialisation. */
 	follow(stale: Stale, reread: Reread): void;
 	missed(): void;
 }

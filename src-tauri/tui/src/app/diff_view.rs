@@ -29,7 +29,7 @@ impl DiffView {
         self.view.offset()
     }
 
-    /// Scrolls back over the lines a diff read again no longer has.
+    /// A diff read again can have fewer lines.
     pub(crate) fn show_selection(&mut self, height: usize) {
         let rows = match self.read() {
             Some(Ok(diff)) => diff.rows(),

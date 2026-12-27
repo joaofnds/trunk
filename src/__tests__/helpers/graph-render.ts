@@ -117,14 +117,13 @@ function overlaySvg(container: HTMLElement): SVGSVGElement | null {
 	return layer?.closest("svg") ?? null;
 }
 
-/**
- * A scrolled mount needs more rows than `VirtualList`'s buffer plus its viewport, or a
- * scroll test passes from any scroll position. The tallest committed fixture has 30, so
- * these are built here and committed nowhere.
+/** A scrolled mount needs more rows than `VirtualList`'s buffer plus its
+ *  viewport, or a scroll test passes from any scroll position. The tallest
+ *  committed fixture has 30, so these are built here and committed nowhere.
  *
- * `stashRows` marks rows the overlay draws as a `<rect>`, whose row centre is not in `cy`,
- * so a window mixing both shapes proves a coordinate reader handles each.
- */
+ *  `stashRows` marks rows the overlay draws as a `<rect>`, whose row centre is
+ *  not in `cy`, so a window mixing both shapes proves a coordinate reader
+ *  handles each. */
 export function tallFixture(
 	rows: number,
 	stashRows: readonly number[] = [],
@@ -164,10 +163,9 @@ export function tallFixture(
 interface ScrolledGraphOptions {
 	/** Shorter than the fixture's content, so the list scrolls and culls. */
 	readonly viewportHeight: number;
-	/**
-	 * Defaults to `ROW_HEIGHT`, which the component also falls back to when it never
-	 * measures. A test that proves the measurement ran has to ask for another height.
-	 */
+	/** Defaults to `ROW_HEIGHT`, which the component also falls back to when it
+	 *  never measures. A test that proves the measurement ran has to ask for
+	 *  another height. */
 	readonly rowHeight?: number;
 	readonly wipCount?: number;
 }
@@ -204,15 +202,14 @@ export async function mountScrolledGraph(
 	};
 }
 
-/**
- * Asks again each round, because `CommitGraph` scrolls itself to the HEAD row once per
- * mount, after an early scroll lands.
+/** Asks again each round, because `CommitGraph` scrolls itself to the HEAD row
+ *  once per mount, after an early scroll lands.
  *
- * It waits for rest, never for a value: a non-zero first row and an overlay height that two
- * rounds in a row agree on. The list moves its window before its own measurement lands, so
- * the position alone returns too early. Waiting for the height the caller asked for would
- * turn a wrong height into this helper's timeout, never a failed `expect`.
- */
+ *  It waits for rest, never for a value: a non-zero first row and an overlay
+ *  height that two rounds in a row agree on. The list moves its window before
+ *  its own measurement lands, so the position alone returns too early. Waiting
+ *  for the height the caller asked for would turn a wrong height into this
+ *  helper's timeout, never a failed `expect`. */
 async function settledScroll(
 	container: HTMLElement,
 	viewport: HTMLElement,
@@ -289,11 +286,10 @@ async function settledScrolledOverlay(
 	throw new Error("graph overlay rendered no rows");
 }
 
-/**
- * The gap between consecutive dots, read from the painted output. A row's
- * `getBoundingClientRect` would hand back the stub's own answer, and the item layer's
- * offsets sum mostly unmeasured rows, which hide a wrong measurement behind the estimate.
- */
+/** The gap between consecutive dots, read from the painted output. A row's
+ *  `getBoundingClientRect` would hand back the stub's own answer, and the item
+ *  layer's offsets sum mostly unmeasured rows, which hide a wrong measurement
+ *  behind the estimate. */
 function overlayRowHeight(svg: SVGSVGElement): number {
 	const centres = dots(svg).map(rowCentre);
 	if (centres.length < 2) {
@@ -324,11 +320,9 @@ export function dotRows(svg: SVGSVGElement): number[] {
 	);
 }
 
-/**
- * A circle carries its centre in `cy`, but a stash is a `<rect>` whose `y` is the top edge,
- * one dot radius above it. The WIP ring has no centre attribute, and a scrolled window at
- * rest never holds it.
- */
+/** A circle carries its centre in `cy`, but a stash is a `<rect>` whose `y` is
+ *  the top edge, one dot radius above it. The WIP ring has no centre attribute,
+ *  and a scrolled window at rest never holds it. */
 function rowCentre(dot: Element): number {
 	if (dot.tagName === "rect") {
 		const top = Number.parseFloat(dot.getAttribute("y") ?? "");
@@ -426,11 +420,9 @@ function wipVariant(name: string, fixture: LayoutExport, wipCount: number) {
 	};
 }
 
-/**
- * Renders taken at a `wipCount` the fixture's own worktree does not report, because no
- * dirty fixture reaches these shapes: a row in the WIP row's own column, which splits the
- * dashed WIP connection.
- */
+/** Renders taken at a `wipCount` the fixture's own worktree does not report,
+ *  because no dirty fixture reaches these shapes: a row in the WIP row's own
+ *  column, which splits the dashed WIP connection. */
 const EXTRA_WIP_VARIANTS: [name: string, wipCount: number][] = [
 	["lane-01-behind-only", 1],
 	["stash-14-merge-tip", 1],

@@ -11,11 +11,8 @@ pub(super) struct Patch {
 }
 
 impl Patch {
-    /// The patch in `text`, which runs from the end of a commit's fields to the start
-    /// of the next commit, or None where it holds none.
-    ///
-    /// Git's patch for the lines leaves out removed lines that lie past the range,
-    /// so only what the commit left is read from it.
+    /// Git's patch for the lines leaves out removed lines that lie past the range, so
+    /// only what the commit left is read from it.
     pub(super) fn parse(text: &[u8]) -> Result<Option<Self>, TrunkError> {
         let mut old_path = None;
         let mut new_path = None;
@@ -72,7 +69,6 @@ impl Hunk {
         })
     }
 
-    /// The line a hunk line says the commit left, or None where it says something else.
     fn read<'a>(&mut self, line: &'a [u8]) -> Result<Option<LeftLine<'a>>, TrunkError> {
         let (written, text) = match line.split_first() {
             Some((b'+', text)) => (true, text),
@@ -115,8 +111,7 @@ fn followed_with(lines: Option<FollowedLines>, left: &LeftLine<'_>) -> FollowedL
     }
 }
 
-/// The first line and the count a hunk header gives for the file after the commit,
-/// from the header past its opening `@@ `.
+/// `header` starts past its opening `@@ `.
 fn new_side(header: &[u8]) -> Result<(u32, u32), TrunkError> {
     let broken = || malformed("a hunk header does not say where its lines stand");
     let side = header
@@ -146,7 +141,7 @@ impl Side {
         }
     }
 
-    /// The path this side of a patch names in `field`, or None for `/dev/null`.
+    /// None for `/dev/null`.
     ///
     /// Git ends a path holding a space with a tab, and quotes one holding a byte that
     /// needs an escape, prefix and all.

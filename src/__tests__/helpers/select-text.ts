@@ -1,8 +1,6 @@
 import { assert } from "vitest";
 import { pressText } from "./press-text.js";
 
-/** Selects from the start of the text `from` opens with to the end of the text `to`
- *  opens with, as dragging over it does. */
 export function selectText(
 	from: Element | undefined,
 	to: Element | undefined = from,

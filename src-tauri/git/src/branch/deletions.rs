@@ -7,11 +7,8 @@ use crate::commit_id::CommitId;
 
 use super::settings_edit::Settings;
 
-/// The branches deleted in this session, each under the number its delete was given.
-///
-/// An undo puts one back with its settings. The settings stay here rather than travel
-/// to the webview and back, because a branch's settings decide where its pushes go and
-/// what its pulls bring in.
+/// The settings stay here rather than travel to the webview and back, because a branch's
+/// settings decide where its pushes go and what its pulls bring in.
 #[derive(Default)]
 pub struct Deletions(Mutex<DeletionLog>);
 

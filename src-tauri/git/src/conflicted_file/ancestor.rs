@@ -7,11 +7,9 @@ pub struct ShownConflict<'a> {
     pub theirs: &'a [String],
 }
 
-/// What `ancestor`, the indexed file, holds where `shown` is, as `working`'s markers say.
-///
-/// None where the conflict in that place no longer has those sides, or where putting
-/// every marked base in its conflict's place does not give back `ancestor`. Finding the
-/// base's text somewhere in the file would not say which conflict it belongs to.
+/// None where putting every marked base in its conflict's place does not give back
+/// `ancestor`, since finding the base's text somewhere in the file would not say which
+/// conflict it belongs to.
 #[must_use]
 pub fn marked_ancestor<'a>(
     working: &'a str,

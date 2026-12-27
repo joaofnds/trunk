@@ -12,8 +12,8 @@ export async function readBlameDetections(): Promise<
 	return storedDetections(saved);
 }
 
-/** Saves what blame looks past in one repository, leaving alone every other one and
- *  any option another version keeps beside it. */
+/** Leaves alone every other repository and any option another version keeps
+ *  beside it. */
 export function saveBlameDetection(
 	repoPath: string,
 	detection: Detection,

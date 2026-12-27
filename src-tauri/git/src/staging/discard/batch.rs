@@ -17,10 +17,8 @@ use super::{
 use crate::error::{Code, TrunkError};
 use crate::git_path::{display_git_path, git_path};
 
-/// A snapshot of the selected paths before Git classifies them.
-///
-/// An editor can recreate a deleted path during status or replace an
-/// untracked file while tracked files are being restored.
+/// An editor can recreate a deleted path during status or replace an untracked file while
+/// tracked files are being restored.
 pub(crate) struct DiscardBatch<'a> {
     repo: &'a Repository,
     root: Dir,

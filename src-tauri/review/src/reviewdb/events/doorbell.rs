@@ -1,18 +1,14 @@
 use socket2::{Domain, SockAddr, Socket, Type};
 use std::path::{Path, PathBuf};
 
-/// Socket directory under the store's data dir. Short on purpose: unix
-/// socket paths cap near 104 bytes on macOS.
+/// Short on purpose: unix socket paths cap near 104 bytes on macOS.
 const RING_DIR: &str = "w";
 
 pub(super) fn ring_dir(data_dir: &Path) -> PathBuf {
     data_dir.join(RING_DIR)
 }
 
-/// Ring every subscriber of the store under `data_dir`.
-///
-/// Best effort, since no failure of a doorbell may fail the write that rang it. The
-/// socket a dead subscriber left behind is removed here.
+/// Best effort, since no failure of a doorbell may fail the write that rang it.
 pub fn ring(data_dir: &Path) {
     let Ok(entries) = std::fs::read_dir(ring_dir(data_dir)) else {
         return;

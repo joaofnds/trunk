@@ -105,8 +105,7 @@ fn by_commit(threads: Vec<AnchoredThread>) -> BTreeMap<Oid, Vec<AnchoredThread>>
     grouped
 }
 
-/// Every named commit the capture does not hold, in oid order so a run is
-/// deterministic.
+/// In oid order, so a run is deterministic.
 fn left_the_graph<S: BuildHasher>(
     oids: &[CommitId],
     on_commit: &BTreeMap<Oid, Vec<AnchoredThread>>,

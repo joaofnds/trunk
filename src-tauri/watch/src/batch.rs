@@ -39,8 +39,8 @@ impl Filter {
         }
     }
 
-    /// What of `changes` a view shows, or `None` when that is nothing. Paths git may
-    /// ignore stay while its ignore rules will not read.
+    /// `None` when no view shows any of them. Paths git may ignore stay while its ignore
+    /// rules will not read.
     #[must_use]
     pub(crate) fn batch_of(&mut self, changes: Changes) -> Option<Batch> {
         let Changes::Paths(paths) = changes else {

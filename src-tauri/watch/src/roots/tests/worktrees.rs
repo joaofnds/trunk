@@ -12,7 +12,6 @@ pub(super) fn committed() -> (TempDir, Repository, PathBuf) {
     (dir, repo, root)
 }
 
-/// A linked worktree whose own git directory lies outside the one it shares.
 pub(super) struct WorktreeWithItsGitDirectoryApart {
     _main: TempDir,
     _apart: TempDir,

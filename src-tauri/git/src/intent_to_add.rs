@@ -26,8 +26,6 @@ pub fn marked(index: &Index) -> HashSet<Vec<u8>> {
         .collect()
 }
 
-/// The index as a commit takes it, with no marked file.
-///
 /// # Errors
 ///
 /// Returns the git error when the index will not read.
@@ -48,7 +46,7 @@ pub(crate) fn staged_index(repo: &Repository) -> Result<Index, TrunkError> {
     Ok(staged)
 }
 
-/// Takes the marks off `paths`, for a writer that already holds the repository's gate.
+/// For a writer that already holds the repository's gate.
 ///
 /// # Errors
 ///

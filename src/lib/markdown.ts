@@ -30,8 +30,7 @@ export interface MarkdownDiffRequest {
 	readonly contextLines: number;
 }
 
-/** Diffs a markdown file as rendered blocks, which every layout is drawn from.
- *  Each image in them carries the repository as this window names it, because
+/** Each image in them carries the repository as this window names it, because
  *  the window asks for the image by that name. */
 export function renderMarkdownDiff({
 	repoPath,

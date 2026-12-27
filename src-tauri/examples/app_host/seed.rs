@@ -74,8 +74,7 @@ pub(crate) enum SpecStep {
     },
 }
 
-/// Linked worktrees need the finished repository, so theirs are the last steps taken,
-/// each one's files after every worktree is there.
+/// Linked worktrees need the finished repository, so theirs are the last steps taken.
 pub(crate) fn seed(spec: RepoSpec) -> TestContext {
     let mut builder = TestContext::builder();
     builder.packed();

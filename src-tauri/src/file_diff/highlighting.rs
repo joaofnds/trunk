@@ -12,8 +12,7 @@ use trunk_git::diff::Origin;
 
 mod opening;
 
-/// A side whose windows together would parse more lines than this skips syntax
-/// highlighting. The bound is on lines parsed, not on how deep the deepest one sits. A
+/// On the lines a side's windows parse together, not on how deep the deepest one sits. A
 /// TypeScript or Rust side at the cap takes 70 to 210 ms on an M5 Pro.
 pub(super) const MAX_SYNTAX_PARSE_LINES: u32 = 5_000;
 

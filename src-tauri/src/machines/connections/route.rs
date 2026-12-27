@@ -18,9 +18,9 @@ pub(in crate::machines) enum Route {
 }
 
 impl Connections {
-    /// Where `request` is answered. A close on a disconnected machine takes effect
-    /// here under the lock. A connected machine handles closes in wire order.
-    /// No connection is made to close a repository the window has not open.
+    /// A close on a disconnected machine takes effect here under the lock. A connected
+    /// machine handles closes in wire order. No connection is made to close a repository
+    /// the window has not open.
     pub(in crate::machines) fn route(
         self: &Arc<Self>,
         request: &Request,
@@ -61,11 +61,8 @@ fn closes_what_is_not_open(reached: &HashMap<String, Reached>, request: &Request
             .is_none_or(|known| known.connection().is_none() && !known.open.holds(request.path()))
 }
 
-/// Whether `request` closes a repository on a machine among `reached` that is not
-/// connected, which closes it here: no server holds it, and the connection made next
-/// must not open it again. The machine is forgotten with its last repository, since
-/// nothing then waits for it, unless it is being tried: the try forgets it then, when
-/// it is over.
+/// The machine is forgotten with its last repository, since nothing then waits for it,
+/// unless it is being tried: the try forgets it then, when it is over.
 fn closes_what_cannot_be_reached(
     reached: &mut HashMap<String, Reached>,
     request: &Request,

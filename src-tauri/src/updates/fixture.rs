@@ -22,7 +22,6 @@ const SIGNATURE: &str = include_str!("../../update-release/tests/fixtures/apple-
 pub(super) const PACKAGE: &[u8] =
     include_bytes!("../../update-release/tests/fixtures/package.tar.gz");
 
-/// What the release tool writes for a version 2.0.0 that needs `minimum_mac_os`.
 pub(super) fn released_feed(minimum_mac_os: &str) -> serde_json::Value {
     Release {
         version: Version::new(2, 0, 0),
@@ -48,7 +47,6 @@ pub(super) fn prepared_app() -> App<MockRuntime> {
     app
 }
 
-/// An app told of version 2.0.0, which it has not downloaded.
 pub(super) fn offering_app() -> App<MockRuntime> {
     let app = updating_app();
     offer(&app);

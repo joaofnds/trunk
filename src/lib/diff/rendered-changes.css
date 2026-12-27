@@ -1,10 +1,9 @@
-/*
- * Global, because the tinted items, rows and words sit in fragments {@html} puts in the
- * page, where scoped styles do not reach.
- *
- * A tint always comes with a rail or a line, so a change is told apart without its color,
- * except on a table row, since WebKit draws no box-shadow on a <tr> reliably.
- */
+/* Global, because the tinted items, rows and words sit in fragments {@html}
+   puts in the page, where scoped styles do not reach.
+
+   A tint always comes with a rail or a line, so a change is told apart without
+   its color, except on a table row, since WebKit draws no box-shadow on a <tr>
+   reliably. */
 .md-added,
 .md-word-add:has(> img:only-child) {
 	background: var(--color-diff-add-bg);
@@ -23,15 +22,14 @@
 	background: var(--color-bg);
 	box-shadow: none;
 }
-/*
- * The rail is on ::before because one on the item's own box would sit at its text, inside
- * the tint. The item itself is never moved on the left, because WebKit places the ::marker
- * from its border box, and the bullet would leave its neighbours' line.
- *
- * The class is written twice for its weight. The build merges the two selectors of a tint
- * above into one :is(), which weighs as much as the one with :has() and would beat a plain
- * li.md-added.
- */
+/* The rail is on ::before because one on the item's own box would sit at its
+   text, inside the tint. The item itself is never moved on the left, because
+   WebKit places the ::marker from its border box, and the bullet would leave
+   its neighbours' line.
+
+   The class is written twice for its weight. The build merges the two selectors
+   of a tint above into one :is(), which weighs as much as the one with :has()
+   and would beat a plain li.md-added. */
 li.md-added.md-added,
 li.md-removed.md-removed {
 	position: relative;

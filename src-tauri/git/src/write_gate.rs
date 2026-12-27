@@ -1,10 +1,7 @@
-//! One writer at a time for each repository, within this process.
+//! libgit2 takes `index.lock` only for the moment it writes the index.
 //!
-//! libgit2 takes `index.lock` only for the moment it writes the index, so two commands
-//! that both read before either writes each save what they read, and the later save drops
-//! the earlier one's change while both report success. A command run through [`hold`]
-//! holds its repository from its first read to its last write, and a writer whose work
-//! spans threads takes a [`Turn`].
+//! Two commands that both read before either writes each save what they read, and the
+//! later save drops the earlier one's change while both report success.
 //!
 //! Another process meets only git's lock.
 
@@ -25,9 +22,9 @@ struct Gate {
 }
 
 impl Gate {
-    /// Wait until no writer holds this gate, then hold it. The flag is only ever set
-    /// or cleared under the mutex, so a writer that panics while it holds the gate
-    /// leaves nothing poisoned: its [`Turn`] frees the gate as the panic unwinds.
+    /// The flag is only ever set or cleared under the mutex, so a writer that panics
+    /// while it holds the gate leaves nothing poisoned: its [`Turn`] frees the gate as
+    /// the panic unwinds.
     fn take(&self) {
         let mut taken = self.taken.lock().unwrap_or_else(PoisonError::into_inner);
         if *taken {
@@ -58,8 +55,8 @@ impl Gate {
 static GATES: LazyLock<Mutex<HashMap<PathBuf, Arc<Gate>>>> = LazyLock::new(Mutex::default);
 
 thread_local! {
-    /// The repositories whose gate this thread holds. A body that asked for its own
-    /// repository's gate again would wait on itself for good.
+    /// A body that asked for its own repository's gate again would wait on itself for
+    /// good.
     static HELD_HERE: RefCell<Vec<PathBuf>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -111,10 +108,8 @@ pub fn wait_for_turn(repo: &git2::Repository) -> Turn {
     Turn::take(repo.path())
 }
 
-/// The name the gate knows a repository by.
-///
-/// Only an open repository makes one, so a reader cannot name the repository
-/// another way, such as by its canonical path, and find it never held.
+/// Only an open repository makes a key, so a reader cannot name the repository another
+/// way, such as by its canonical path, and find it never held.
 #[derive(Clone, Debug)]
 pub struct GateKey(PathBuf);
 
@@ -125,10 +120,8 @@ impl GateKey {
     }
 }
 
-/// Whether a writer in this process holds the repository `key` names.
-///
-/// A reader that reports changes, such as the file watcher, defers them while
-/// one does, since the writer is midway through its work.
+/// A reader that reports changes, such as the file watcher, defers them while a writer
+/// holds the repository, since the writer is midway through its work.
 #[must_use]
 pub fn is_held(key: &GateKey) -> bool {
     let gate = GATES
@@ -162,12 +155,11 @@ impl Drop for Held {
     }
 }
 
-/// Run `body` as this process's only writer of `repo`.
+/// The index is read afresh once the gate is held, so `body` starts from what the writer
+/// before it saved.
 ///
-/// The index is read afresh once the gate is held, so `body` starts from what the
-/// writer before it saved. `repo` is a shared or a mutable borrow, whichever `body`
-/// needs. A writer that panicked frees the gate as it unwinds, and the fresh read
-/// drops whatever it left half-written.
+/// A writer that panicked frees the gate as it unwinds, and the fresh read drops whatever
+/// it left half-written.
 ///
 /// # Errors
 ///
@@ -234,10 +226,7 @@ pub fn on_next_wait(repo: &git2::Repository, hook: impl FnOnce() + Send + 'stati
     gate_of(repo.path()).set_hook(|hooks| &mut hooks.on_wait, Box::new(hook));
 }
 
-/// Runs `hook` on the releasing thread, after the release and before [`hold`] returns or
-/// the [`Turn`]'s drop ends.
-///
-/// So a test can put another writer in the gap between one command's gated work and
+/// Lets a test put another writer in the gap between one command's gated work and
 /// whatever the command does next.
 #[cfg(any(test, feature = "test-util"))]
 pub fn on_next_release(repo: &git2::Repository, hook: impl FnOnce() + Send + 'static) {

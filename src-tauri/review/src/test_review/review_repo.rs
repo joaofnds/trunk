@@ -15,7 +15,6 @@ use trunk_git::error::{Code, TrunkError};
 use crate::reviewdb::{self, Store};
 use crate::test_context::TestContext;
 
-/// A repository and the reviews left on it, in a store of their own.
 pub(crate) struct ReviewRepo {
     pub(crate) ctx: TestContext,
     pub(crate) store: Store,
@@ -27,7 +26,6 @@ impl ReviewRepo {
         Self::over(TestContext::new_empty())
     }
 
-    /// `a.txt` in the one commit.
     pub(crate) fn new() -> Self {
         Self::holding("one")
     }

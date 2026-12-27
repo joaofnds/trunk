@@ -1,6 +1,4 @@
-//! The drive instance's socket files: the socket an agent's commands reach the
-//! running app on, and the `listening` file that says it accepts connections.
-//! They hold no `AppKit`, so the suite runs their tests without the drive build.
+//! Holds no `AppKit`, so the suite runs its tests without the drive build.
 
 use std::io;
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -16,8 +14,6 @@ const LISTENING: &str = "listening";
 /// A quit or crashed instance leaves its socket behind, which would refuse a relaunch,
 /// and its `listening` announcement, which would tell a launcher the new instance is
 /// ready before it binds.
-///
-/// Both are removed, unless a live instance answers on the socket.
 pub(crate) fn bind(dir: &Path) -> io::Result<UnixListener> {
     let path = &dir.join(SOCKET);
     if UnixStream::connect(path).is_ok() {

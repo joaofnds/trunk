@@ -9,8 +9,6 @@ use crate::index_entry::index_entry;
 use crate::repository::writing_in_memory;
 use crate::staging::selected_lines::{SelectedLines, stale_hunk};
 
-/// A file with the chosen lines taken back, as git would store it.
-///
 /// Neither the file as edited nor as reverted belongs in the user's object database, so
 /// both are kept in a handle that writes to memory.
 pub(super) struct RevertedFile {

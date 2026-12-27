@@ -10,8 +10,6 @@ use crate::shipped_code::{file_of, is_test_only, items_of};
 /// The names from the crate's root down to a module, and past it to what a path names.
 type ModulePath = Vec<String>;
 
-/// Each group of sibling modules a crate ships, the crate's root among them, with the
-/// siblings each one imports.
 #[derive(Default)]
 pub(super) struct CrateModules(BTreeMap<ModulePath, Siblings>);
 
@@ -101,7 +99,6 @@ fn leads(siblings: &Siblings, start: &str, end: &str) -> bool {
     false
 }
 
-/// The modules a crate ships and what the code of each names.
 #[derive(Default)]
 pub(super) struct Source {
     pub(super) modules: Vec<ModulePath>,
@@ -135,8 +132,7 @@ impl Source {
     }
 }
 
-/// Every path in `code`, a module at `at`, that starts from the crate's root or climbs from
-/// where it stands. Reads tokens, because a syntax visitor does not enter a macro's body.
+/// Reads tokens, because a syntax visitor does not enter a macro's body.
 pub(super) fn names_in(code: TokenStream, at: &[String]) -> Vec<ModulePath> {
     let tokens: Vec<TokenTree> = code.into_iter().collect();
     let mut names = Vec::new();

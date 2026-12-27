@@ -19,11 +19,8 @@ export function isGraphKey(chord: string): chord is GraphKey {
 	return GRAPH_KEYS.has(chord);
 }
 
-/**
- * The row `key` moves the selection to, from row `current` (-1 when no loaded row
- * is selected) in a list of `count` rows of which `pageRows` fit in view. Null when
- * the selection stays where it is.
- */
+/** `current` is -1 when no loaded row is selected, and `pageRows` is how many
+ *  fit in view. Null when the selection stays where it is. */
 export function graphKeyTarget(
 	key: GraphKey,
 	{

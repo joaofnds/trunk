@@ -18,7 +18,6 @@ pub(crate) fn workspace_crate_roots() -> Vec<PathBuf> {
     roots
 }
 
-/// Every Rust file in the workspace that Cargo compiles into a library or a program.
 pub(crate) fn workspace_sources() -> Vec<PathBuf> {
     workspace_crate_roots()
         .iter()
@@ -28,7 +27,6 @@ pub(crate) fn workspace_sources() -> Vec<PathBuf> {
         .collect()
 }
 
-/// The files a release compiles from `root`, found through the modules each declares.
 pub(crate) fn shipped_files(root: &Path) -> Vec<PathBuf> {
     let mut files = vec![root.to_path_buf()];
     collect_declared(&items_of(root), root.parent().unwrap(), &mut files);

@@ -7,13 +7,12 @@ use ts_rs::TS;
 
 use crate::error::{Code, TrunkError};
 
-/// A branch's name as git shows it, without `refs/heads/`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, TS)]
 pub struct BranchName(String);
 
 impl BranchName {
-    /// The name a user typed for a branch to make. Git refuses some it reads happily
-    /// on a branch that is already there, such as `HEAD` and one that starts with a dash.
+    /// Git refuses some names for a new branch that it reads happily on one that is
+    /// already there, such as `HEAD` and one that starts with a dash.
     pub(crate) fn for_a_new_branch(typed: &str) -> Result<Self, TrunkError> {
         if git2::Branch::name_is_valid(typed)? {
             Ok(Self(typed.to_owned()))
@@ -25,8 +24,6 @@ impl BranchName {
         }
     }
 
-    /// The name of a branch that is already there, with a replacement character where its
-    /// bytes are not UTF-8.
     pub(crate) fn listed(name: &[u8]) -> Self {
         Self(String::from_utf8_lossy(name).into_owned())
     }

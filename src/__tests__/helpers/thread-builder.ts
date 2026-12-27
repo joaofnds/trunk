@@ -8,7 +8,6 @@ import { aMarkup } from "./markup.js";
 import { FIXTURE_REVIEW_ID } from "./review-fixture.js";
 import { aThreadId } from "./review-ids.js";
 
-/** Where the backend lets a person move a thread in each state. */
 const OPEN_TO_A_PERSON: Record<ThreadState, readonly ThreadState[]> = {
 	open: ["done", "dismissed"],
 	addressed: ["done", "dismissed", "open"],
@@ -16,7 +15,7 @@ const OPEN_TO_A_PERSON: Record<ThreadState, readonly ThreadState[]> = {
 	dismissed: ["open"],
 };
 
-/** Builds a Thread the backend could send, and never changes once made. */
+/** Never changes once made. */
 export class ThreadBuilder {
 	readonly #overrides: Partial<Thread>;
 
@@ -28,7 +27,7 @@ export class ThreadBuilder {
 		return new ThreadBuilder({ ...this.#overrides, ...overrides });
 	}
 
-	/** Anchored to lines of a diff, on one line unless `end_line` says otherwise. */
+	/** On one line unless `end_line` says otherwise. */
 	onLines(anchor: Partial<Anchor> = {}): ThreadBuilder {
 		const start = anchor.start_line ?? 1;
 
@@ -45,7 +44,7 @@ export class ThreadBuilder {
 		});
 	}
 
-	/** Pinned to a file's own content, and still found on the lines it was left on. */
+	/** Still found on the lines it was left on. */
 	pinnedTo(pin: Partial<ContentPin> = {}): ThreadBuilder {
 		const start = pin.start_line ?? 1;
 

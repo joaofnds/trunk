@@ -16,12 +16,8 @@ pub struct FixtureInput {
     pub capture: CapturedGraph,
 }
 
-/// The committed form of a `GraphSource`.
-///
-/// Every map is a `BTreeMap` and `stashes` is in the order git lists them rather than the
-/// algorithm's set, so two captures of one repository produce the same bytes. This
-/// shape never appears on a production path, where it would cost an OID round-trip per
-/// commit on every graph refresh.
+/// Every map is a `BTreeMap` and `stashes` keeps the order git lists them in, so two
+/// captures of one repository produce the same bytes.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CapturedGraph {
     pub oids: Vec<String>,

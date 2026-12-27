@@ -14,8 +14,6 @@ pub mod repo;
 
 static ISOLATED: Once = Once::new();
 
-/// Keeps the operator's `~/.gitconfig` out of every fixture.
-///
 /// libgit2 ignores `GIT_CONFIG_GLOBAL`, so its search paths are blanked, and only before
 /// the first `Repository` is opened on any thread, since a config file it has read stays
 /// read.

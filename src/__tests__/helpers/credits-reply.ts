@@ -4,9 +4,7 @@ import type {
 	UncommittedChangeKind,
 } from "../../lib/command-replies.js";
 
-/** What the backend answers to a read of `lines`: one run over all of them, made by a
- *  commit `author` wrote, or written by the uncommitted `change` where `author` is
- *  null. */
+/** Written by the uncommitted `change` where `author` is null. */
 export function creditsReply(
 	{ lines }: CommandArguments["line_credits"],
 	author: string | null,

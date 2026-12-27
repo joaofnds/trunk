@@ -16,7 +16,6 @@ pub(crate) use refinement::Replacement;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// The bytes of a line that hold a changed word.
 #[derive(Debug, Clone)]
 pub(crate) struct WordSpan {
     pub start: u32,

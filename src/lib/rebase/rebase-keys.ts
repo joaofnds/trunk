@@ -7,8 +7,8 @@ import type { RebasePlan } from "./rebase-plan.svelte.js";
 interface RebaseKeysView {
 	readonly plan: RebasePlan;
 	readonly message: RebaseMessage;
-	/** The editor on the page. Each open tab has its own in the one document,
-	 *  and answers only the keys pressed in it. */
+	/** Each open tab has its own editor in the one document, and answers only the
+	 *  keys pressed in it. */
 	editor(): HTMLElement | undefined;
 	messageDialog(): HTMLElement | null;
 	held(): boolean;
@@ -24,8 +24,7 @@ const ACTIONS: Partial<Record<string, RebaseAction>> = {
 	d: "drop",
 };
 
-/** Runs the rebase editor's own keys until the component being initialised is
- *  gone. */
+/** Call during component initialisation: the keys stop with the component. */
 export function onRebaseKeys(view: RebaseKeysView): void {
 	function press(event: KeyboardEvent) {
 		const target = event.target;

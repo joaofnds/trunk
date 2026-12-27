@@ -16,8 +16,7 @@ const DETAIL_SUMMARY = `${PREVIEW} [data-testid="commit-summary"]`;
 const DIFF_PATH = `${PREVIEW} [data-testid="diff-path"]`;
 const CLOSE_DIFF = `${PREVIEW} [aria-label="Close diff"]`;
 
-/** The interactive-rebase plan, in the gestures the editor offers: rows read
- *  newest first, the way the graph shows them. */
+/** Rows read newest first, the way the graph shows them. */
 export class RebaseEditorDriver {
 	constructor(private readonly menu: FakeMenu) {}
 
@@ -39,12 +38,9 @@ export class RebaseEditorDriver {
 		return textOf(document.querySelector(TOOLBAR));
 	}
 
-	/**
-	 * Moves a row by the keyboard gesture the editor offers. Reordering by drag
-	 * is SortableJS, whose `onEnd` a test cannot reach; Shift+Arrow swaps the
-	 * same adjacent rows through the DOM, so the reorder under test is the one a
-	 * user performs.
-	 */
+	/** Reordering by drag is SortableJS, whose `onEnd` a test cannot reach;
+	 *  Shift+Arrow swaps the same adjacent rows through the DOM, so the reorder
+	 *  under test is the one a user performs. */
 	async move(from: number, to: number): Promise<void> {
 		const rows = await this.openRows();
 		rows[from].click();

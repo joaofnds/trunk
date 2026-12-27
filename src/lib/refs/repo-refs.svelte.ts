@@ -15,8 +15,7 @@ export class RepoRefs {
 	#loading = $state(false);
 	#closed = false;
 
-	/** The branch checked out, or null while HEAD is detached or the refs are
-	 *  unread. */
+	/** Null while HEAD is detached or the refs are unread. */
 	readonly headBranch: BranchName | null = $derived.by(() => {
 		const head = this.list.local.find(({ isHead }) => isHead);
 

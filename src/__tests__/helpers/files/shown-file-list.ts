@@ -83,7 +83,7 @@ export function directoryNamed(name: string): HTMLElement {
 	return screen.getByRole("treeitem", { name: new RegExp(`^${name}`) });
 }
 
-/** Presses `key` on `element`, and says whether it went unhandled. */
+/** Answers whether the key went unhandled. */
 export function pressKey(element: Element, key: string): Promise<boolean> {
 	return fireEvent.keyDown(element, { key });
 }

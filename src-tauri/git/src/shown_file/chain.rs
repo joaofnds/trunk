@@ -105,8 +105,8 @@ impl Chains<'_> {
         Ok(None)
     }
 
-    /// The index over HEAD, then over each commit a merge in progress brings in, all
-    /// diffed against the one index read here, as the staged view diffs HEAD.
+    /// Every version is diffed against the one index read here, as the staged view diffs
+    /// HEAD.
     fn index(&self, path: &str) -> Result<Version, Stop> {
         let index = self.repo.index()?;
         let text = self.index_text(&index, path)?.ok_or_else(|| absent(path))?;

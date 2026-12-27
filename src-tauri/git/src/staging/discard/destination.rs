@@ -16,8 +16,6 @@ use super::same_file::same_file;
 use super::{macos, same_file::open_regular};
 use crate::file_mode;
 
-/// A path a discard writes to, with what it held when the discard was asked for.
-///
 /// Even with exact pathspecs a forced checkout can remove a whole directory, unlink a
 /// file blocking a parent, or write through a link to another file.
 pub(super) struct Destination<'a> {

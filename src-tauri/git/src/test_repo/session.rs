@@ -9,7 +9,6 @@ use crate::error::TrunkError;
 use crate::head;
 use crate::worktree::{self, BranchHold, WorktreeRemoval};
 
-/// A repository open in a tab, with the branches deleted from it since.
 pub(crate) struct Session {
     pub(crate) repository: TestRepository,
     pub(crate) in_use: Vec<PathBuf>,
@@ -29,7 +28,6 @@ impl Session {
         self.delete_from(self.repository.repo_path(), name)
     }
 
-    /// Deletes as a tab on the linked worktree at `worktree` does.
     pub(crate) fn delete_from(
         &self,
         worktree: &Path,
@@ -73,7 +71,6 @@ impl Session {
         self.restore_seen_at(deleted, head)
     }
 
-    /// Restores where HEAD was at `head` when Undo was pressed.
     pub(crate) fn restore_seen_at(
         &self,
         deleted: &DeletedBranch,
@@ -91,7 +88,6 @@ impl Session {
         self.assess_from(self.repository.repo_path(), name)
     }
 
-    /// What holds `name`, as a tab on the linked worktree at `worktree` asks.
     pub(crate) fn assess_from(
         &self,
         worktree: &Path,

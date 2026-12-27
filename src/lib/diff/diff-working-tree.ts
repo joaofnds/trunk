@@ -4,7 +4,6 @@ import type {
 	StagingSide,
 } from "../staging/working-tree-file.js";
 
-/** The working tree under a diff of uncommitted changes. */
 export interface DiffWorkingTree {
 	/** Counts the times its files may have changed on disk under the same
 	 *  diff. */

@@ -24,14 +24,13 @@ interface PlanProblem {
 }
 
 interface RebasePlanView {
-	/** The commits to replay, oldest first, as git replays them. */
+	/** Oldest first, as git replays them. */
 	commits(): readonly RebaseTodoItem[];
 	onfocus(oid: string): void;
 }
 
-/** What an interactive rebase will do with each commit, newest first as the
- *  graph lists them, and the commit the cursor is on. Construct during
- *  component initialisation. */
+/** Newest first, as the graph lists them. Construct during component
+ *  initialisation. */
 export class RebasePlan {
 	readonly #untouched: readonly PlannedCommit[] = $derived.by(() =>
 		this.view.commits().map(picked).toReversed(),
@@ -71,7 +70,7 @@ export class RebasePlan {
 		return this.#cursor;
 	}
 
-	/** The plan as git takes it, oldest first. */
+	/** Oldest first, as git takes them. */
 	get steps(): readonly RebaseTodoAction[] {
 		return this.#items
 			.map(({ oid, action }, index) => {

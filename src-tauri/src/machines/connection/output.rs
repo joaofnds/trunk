@@ -16,9 +16,8 @@ pub(super) fn next_line(output: &mut impl BufRead) -> std::io::Result<Vec<u8>> {
     Ok(line)
 }
 
-/// The `length` bytes that follow a raw reply's line, or `UnexpectedEof` when the
-/// output ends before them. They are kept as they arrive, so what a server says of
-/// their number reserves no memory.
+/// The bytes are kept as they arrive, so what a server says of their number reserves no
+/// memory.
 pub(super) fn following(output: &mut impl BufRead, length: u64) -> std::io::Result<Vec<u8>> {
     let mut bytes = Vec::new();
     let read = output.take(length).read_to_end(&mut bytes)?;

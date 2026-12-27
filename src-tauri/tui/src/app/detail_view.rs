@@ -38,7 +38,6 @@ impl DetailView {
         self.view.offset()
     }
 
-    /// Scrolls to `line`, the one that lists the selected file, or to the top without one.
     pub(crate) const fn show_selection(&mut self, line: Option<usize>, height: usize) {
         match line {
             Some(line) => {

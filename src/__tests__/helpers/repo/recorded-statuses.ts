@@ -1,8 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { onTestFinished } from "vitest";
 
-/** What the page's status regions say. An empty one is mounted ahead of its
- *  first sentence and says nothing. */
+/** An empty one is mounted ahead of its first sentence and says nothing. */
 export function statusesShown(): string[] {
 	return screen
 		.queryAllByRole("status")

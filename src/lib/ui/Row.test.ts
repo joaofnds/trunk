@@ -21,9 +21,8 @@ describe(Row, () => {
 		);
 	});
 
-	// WebKit leaves a plain button out of the Tab order and does not focus it on a
-	// click. An explicit tabindex makes it take both, as the rows did before they
-	// were buttons.
+	// WebKit leaves a plain button out of the Tab order and does not focus it on a click.
+	// An explicit tabindex makes it take both.
 	it("puts the primary button in the tab order by an explicit tabindex", () => {
 		render(Row, { props: { "aria-label": "topic", children: name } });
 

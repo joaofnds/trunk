@@ -11,10 +11,9 @@ use crate::activity::Activity;
 use crate::serve::secret::Secret;
 use crate::storage::remove_if_there;
 
-/// Turn sharing on: whatever runs of it stopped first, so the files a listener
-/// reads are written only once none runs, then the listener, so the mapping never
-/// points at nothing, admitting only requests whose path starts with `secret`, and
-/// then the mapping behind it.
+/// Whatever runs of it is stopped first, so the files a listener reads are written only
+/// once none runs. The listener starts before the mapping, so the mapping never points at
+/// nothing.
 pub(crate) async fn turn_on(
     activity: &Activity,
     system: &impl System,

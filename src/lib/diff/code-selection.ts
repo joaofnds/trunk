@@ -4,7 +4,7 @@ const HOLDER = "[data-selecting-side]";
 /** Text a selection can reach outside code. */
 const PROSE = "[data-prose]";
 
-/** The code a selection can reach, undefined while it can reach only prose. */
+/** Undefined while a selection can reach only prose. */
 export function selectableCode(document: Document): CodeSide | undefined {
 	const surface = document.querySelector<HTMLElement>(HOLDER);
 	if (!surface) return;
@@ -12,15 +12,13 @@ export function selectableCode(document: Document): CodeSide | undefined {
 	return { surface, side: surface.dataset.selectingSide ?? "" };
 }
 
-/**
- * Keeps a selection in the code or the prose it starts in, since code drawn on the page
- * differs from its source: whitespace shows as glyphs, a line ends in a mark, and only the
- * rows in view are there.
+/** Keeps a selection in the code or the prose it starts in, since code drawn on
+ *  the page differs from its source: whitespace shows as glyphs, a line ends in
+ *  a mark, and only the rows in view are there.
  *
- * The stylesheet reads `data-selecting-side` to leave one side's cells the only text that
- * can be selected. A shift press, and a secondary press in code, keep the selection where
- * it is.
- */
+ *  The stylesheet reads `data-selecting-side` to leave one side's cells the
+ *  only text that can be selected. A shift press, and a secondary press in
+ *  code, keep the selection where it is. */
 export function installCodeSelection(document: Document) {
 	function press(event: PointerEvent) {
 		const target = event.target instanceof Element ? event.target : null;

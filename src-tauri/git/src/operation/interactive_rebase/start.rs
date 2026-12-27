@@ -60,8 +60,8 @@ pub fn start(
     })
 }
 
-/// The refusal to report. git leaves a rebase behind when it refuses the todo, having
-/// applied nothing, so that one is aborted.
+/// git leaves a rebase behind when it refuses the todo, having applied nothing, so that
+/// one is aborted.
 fn undo_unstarted_rebase(
     repo: &Repository,
     refused: TrunkError,
@@ -88,8 +88,8 @@ fn undo_unstarted_rebase(
     }
 }
 
-/// One directory per invocation, never one per process, since two rebases in two
-/// repositories would delete each other's editor scripts while git still reads them.
+/// One directory per invocation, since two rebases sharing one would delete each other's
+/// editor scripts while git still reads them.
 fn scratch_dir() -> Result<tempfile::TempDir, TrunkError> {
     let dir = tempfile::Builder::new().prefix("trunk-rebase-").tempdir()?;
 

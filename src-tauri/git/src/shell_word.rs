@@ -1,7 +1,5 @@
 use std::path::Path;
 
-/// `path` as one word of a shell command, quoted only when it holds a character the shell
-/// could read as its own.
 #[must_use]
 pub fn shell_word(path: &Path) -> String {
     let text = path.display().to_string();

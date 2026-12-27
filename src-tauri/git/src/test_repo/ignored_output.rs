@@ -5,8 +5,6 @@ use tempfile::TempDir;
 
 use super::{commit_files, fixture};
 
-/// A repository that ignores `target/` and commits `src.rs`, with its canonical root.
-///
 /// # Panics
 ///
 /// When the temporary directory or a write to it fails.

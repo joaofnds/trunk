@@ -1,8 +1,6 @@
-/**
- * jsdom has no IntersectionObserver. Like the browser's, this one reports an element's
- * state when it starts observing it, and a later change reaches an observer only when it
- * crosses one of that observer's thresholds.
- */
+/** jsdom has no IntersectionObserver. Like the browser's, this one reports an
+ *  element's state when it starts observing it, and a later change reaches an
+ *  observer only when it crosses one of that observer's thresholds. */
 export class FakeIntersectionObserver implements IntersectionObserver {
 	static readonly #live = new Set<FakeIntersectionObserver>();
 	static readonly #placed = new WeakMap<Element, Placement>();

@@ -17,7 +17,7 @@ impl Idle {
         self.last = self.last.max(at);
     }
 
-    /// The wait left before the instance quits, or `None` once it should.
+    /// `None` once the instance should quit.
     pub(crate) fn remaining(&self, now: Instant) -> Option<Duration> {
         let left = (self.last + self.limit).saturating_duration_since(now);
         (!left.is_zero()).then_some(left)

@@ -15,7 +15,6 @@ pub(super) fn line(value: &impl Serialize) -> Result<String, TrunkError> {
     Ok(format!("{json}\n"))
 }
 
-/// One `threads --json` line.
 #[derive(Serialize)]
 pub(super) struct ThreadLine<'a> {
     review: &'a ReviewId,
@@ -40,9 +39,9 @@ impl<'a> ThreadLine<'a> {
     }
 }
 
-/// What a comment is about, as every JSON stream shows it. Optional fields are skipped
-/// rather than sent as null: a reader tells a thread's shape by which of `anchor`,
-/// `commit_oid` and `content_pin` is present, and a null would read as an anchor.
+/// Optional fields are skipped rather than sent as null: a reader tells a thread's shape
+/// by which of `anchor`, `commit_oid` and `content_pin` is present, and a null would read
+/// as an anchor.
 #[derive(Serialize)]
 pub(super) struct TargetJson {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -66,9 +65,8 @@ impl TargetJson {
     }
 }
 
-/// A content pin as the JSON streams show it. A whole-file pin's block is the
-/// entire file, which the comment is about rather than quoting, so its block
-/// and ordinal are left out and only the file and its span remain.
+/// A whole-file pin's block is the entire file, which the comment is about rather than
+/// quoting, so its block and ordinal are left out and only the file and its span remain.
 #[derive(Serialize)]
 struct PinJson {
     file_path: String,

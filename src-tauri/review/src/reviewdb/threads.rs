@@ -30,10 +30,8 @@ pub struct Thread {
     pub state: ThreadState,
     pub stale: bool,
     pub channel: Channel,
-    /// Where the pinned block currently sits: written at insert from the range
-    /// the user selected, and rewritten by every stale pass. `None` for a thread
-    /// that carries no pin, for one whose block the file has lost, and for one
-    /// written before the insert stored it, until a pass fills it in.
+    /// `None` for a thread that carries no pin, for one whose block the file has lost,
+    /// and for one written before the insert stored it, until a pass fills it in.
     pub resolved_start_line: Option<u32>,
     /// Wall-clock seconds when the root comment was submitted.
     pub created_at: i64,
@@ -171,12 +169,8 @@ fn read_thread(row: &rusqlite::Row<'_>) -> rusqlite::Result<Thread> {
     })
 }
 
-/// Every distinct commit oid the repo's threads anchor to, across every review.
-/// The sweep's other half: a pin whose oid is absent here is unanchored.
-///
-/// Scoped by repo because one database holds every repo: without the
-/// `repo_path` clause another repo's thread would keep this repo's pin alive
-/// on an oid collision.
+/// Scoped by repo because one database holds every repo: without the `repo_path` clause
+/// another repo's thread would keep this repo's pin alive on an oid collision.
 pub(crate) fn anchored_oids(
     conn: &Connection,
     repo_path: &Path,

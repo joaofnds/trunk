@@ -12,9 +12,8 @@ pub(crate) struct RepositoryEntry {
     changed: (i64, i64),
 }
 
-/// Every repository path plus metadata a read-only operation must preserve.
-/// Access times are excluded because walking the manifest can itself update
-/// them on filesystems mounted without `noatime`.
+/// Access times are excluded because walking the manifest can itself update them on
+/// filesystems mounted without `noatime`.
 pub(crate) fn repository_manifest(root: &Path) -> BTreeMap<PathBuf, RepositoryEntry> {
     #[cfg(unix)]
     use std::os::unix::fs::MetadataExt as _;

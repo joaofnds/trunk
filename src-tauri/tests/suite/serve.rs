@@ -1,7 +1,6 @@
-//! `trunk serve`, the built binary, driven over its standard input and output as the
-//! window on another machine will drive it. Every server runs under a home directory
-//! and a store of its own, since the test-built binary carries the shipped identifier and
-//! refuses to start where nothing names it a store.
+//! Every server runs under a home directory and a store of its own, since the test-built
+//! binary carries the shipped identifier and refuses to start where nothing names it a
+//! store.
 #![cfg(unix)]
 
 mod assets;

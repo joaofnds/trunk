@@ -5,8 +5,6 @@ use git2::{BranchType, WorktreeAddOptions};
 use super::TestRepository;
 
 impl TestRepository {
-    /// Adds a linked worktree `name` with `branch` checked out, and answers its folder.
-    ///
     /// # Panics
     ///
     /// When there is no such branch, or a write fails.

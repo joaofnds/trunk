@@ -17,9 +17,7 @@ pub(crate) struct ReviewContents {
 }
 
 impl ReviewContents {
-    /// `stored` with its comments rendered, and each commit as `graph` draws it, or as
-    /// `repo` holds it where the graph does not. Rendering takes a while, so the store is
-    /// read before it and left free.
+    /// Rendering takes a while, so the store is read before it and left free.
     pub(super) fn of(
         stored: StoredContents,
         graph: &GraphSnapshot,

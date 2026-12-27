@@ -26,7 +26,6 @@ export const modifiedFile = changedFile([
 	]),
 ]);
 
-/** The view of `modifiedFile` in a commit, with a record of what it asks for. */
 export function showFullFile(overrides: Partial<FullFileProps> = {}) {
 	const commands = new FakeFullFileCommands();
 	const view = render(FullFileView, {

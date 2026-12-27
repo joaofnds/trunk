@@ -31,7 +31,6 @@ export function reportSizes(
 	};
 }
 
-/** As `reportSizes`, for the elements `reported` picks, all of them `width` wide. */
 export function reportWidthOf(
 	reported: (target: Element) => boolean,
 	width: number,

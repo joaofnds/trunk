@@ -5,18 +5,17 @@ use std::time::Duration;
 
 use trunk_git::error::{Code, TrunkError};
 
-/// The longest one press may take, its git runs together, since a served window
-/// can ask for any span of any file.
+/// A served window can ask for any span of any file, so one press has a limit, its git
+/// runs together.
 const PRESS_DEADLINE: Duration = Duration::from_secs(30);
 
 pub(crate) struct Press {
-    /// Names the press in the message of a timeout.
     pub doing: &'static str,
     pub timed_out: Code,
 }
 
-/// Runs `running` on the repository at `dir` once no other press runs there, within
-/// [`PRESS_DEADLINE`], so a served window cannot start git runs without bound.
+/// One press at a time on a repository, so a served window cannot start git runs without
+/// bound.
 pub(crate) async fn in_turn<T>(
     dir: &Path,
     Press { doing, timed_out }: Press,

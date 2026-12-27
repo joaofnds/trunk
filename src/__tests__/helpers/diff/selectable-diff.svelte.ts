@@ -62,8 +62,8 @@ export class SelectableDiff {
 		);
 	}
 
-	/** Moves the pointer onto a line. WebKit reports no `buttons` when a scroll
-	 *  moves the line under the pointer instead. */
+	/** WebKit reports no `buttons` when a scroll moves the line under the pointer
+	 *  instead. */
 	async cross(
 		lineIndex: number,
 		{ hunk, buttons = 1 }: { hunk?: number; buttons?: number } = {},

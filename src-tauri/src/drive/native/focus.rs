@@ -2,12 +2,9 @@ use objc2::runtime::{Bool, Imp, Sel};
 use objc2::{ClassType, sel};
 use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
 
-/// Refuses every change of the app's activation policy, so it stays the one a bare
-/// executable starts with, which prohibits activation.
-///
-/// Setting a policy is not enough. tao sets its own as the app launches, and the dialog
-/// plugin raises a prohibited app to an accessory for as long as a dialog shows, which
-/// macOS can make active.
+/// Every change of the activation policy is refused, because setting one is not enough:
+/// tao sets its own as the app launches, and the dialog plugin raises a prohibited app to
+/// an accessory for as long as a dialog shows, which macOS can make active.
 pub(crate) fn never_activate() {
     let set_policy = NSApplication::class()
         .instance_method(sel!(setActivationPolicy:))

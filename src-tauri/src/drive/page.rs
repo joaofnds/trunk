@@ -13,10 +13,9 @@ use super::native::{MAIN_DEADLINE, WebViewAddress};
 const READY_EVENT: &str = "trunk-drive:ready";
 const REPLY_EVENT: &str = "trunk-drive:reply";
 const HEARD_EVENT: &str = "trunk-drive:heard";
-/// How long an evaluation may wait, once for the page to say it is ready and once
-/// for its answer, before it is answered with a failure. Both waits together stay
-/// under the client's 60s (scripts/drive/drive.ts), so the page never runs an
-/// evaluation whose caller was already told it failed.
+/// The wait for the page to be ready and the wait for its answer together stay under the
+/// client's 60s (scripts/drive/drive.ts), so the page never runs an evaluation whose
+/// caller was already told it failed.
 pub(super) const PAGE_DEADLINE: Duration = Duration::from_secs(25);
 
 pub(super) static WEBVIEW: OnceLock<WebViewAddress> = OnceLock::new();
@@ -31,9 +30,8 @@ pub(super) struct Page {
 }
 
 impl Page {
-    /// Does `act`, then waits until the page has handled an event of type
-    /// `event`, which the page tells of outside an evaluation, since an
-    /// evaluation never runs while a dialog the event opened is showing.
+    /// The page tells of the event outside an evaluation, since an evaluation never runs
+    /// while a dialog the event opened is showing.
     pub(super) fn hearing(
         &self,
         event: &'static str,
@@ -132,8 +130,7 @@ pub(super) fn listen_to_page<R: Runtime>(app: &AppHandle<R>, page: &Arc<Page>) {
     });
 }
 
-/// The page's webview once the page is ready, since a request sent right after
-/// launch arrives before the webview exists.
+/// A request sent right after launch arrives before the webview exists.
 pub(super) fn loaded_webview(page: &Page) -> Result<WebViewAddress> {
     page.wait_ready()?;
     WEBVIEW
@@ -142,9 +139,8 @@ pub(super) fn loaded_webview(page: &Page) -> Result<WebViewAddress> {
         .ok_or_else(|| "the page is ready but its webview was never recorded".into())
 }
 
-/// Runs `js`, an expression, in the page and waits for the page to report its
-/// awaited value, since the webview's own completion handler cannot carry a
-/// Promise's result.
+/// The webview's own completion handler cannot carry a Promise's result, so the page
+/// reports it.
 pub(super) fn evaluate<R: Runtime>(app: &AppHandle<R>, page: &Page, js: &str) -> Result<Value> {
     page.wait_ready()?;
     let webview = app

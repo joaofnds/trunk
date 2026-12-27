@@ -10,9 +10,9 @@ use trunk_git::environment::Environment;
 use super::{Result, native};
 use crate::idle::Idle;
 
-/// How long an instance waits for its next request before it quits. A launcher
-/// that never sends `quit`, such as an agent session that ended, would otherwise
-/// leave the hidden app and its web processes running until the user finds them.
+/// A launcher that never sends `quit`, such as an agent session that ended, would
+/// otherwise leave the hidden app and its web processes running until the user finds
+/// them.
 pub(super) const IDLE_LIMIT: Duration = Duration::from_mins(15);
 
 pub(super) static INSTANCE_DIR: OnceLock<PathBuf> = OnceLock::new();
@@ -70,9 +70,8 @@ pub(super) fn quit_when_idle<R: Runtime>(app: AppHandle<R>, idle: Arc<Mutex<Idle
     });
 }
 
-/// Lets go of what the instance holds outside its process, after the app's last
-/// preference save: its clipboard, and its directory when it quit for idleness
-/// or its launcher asked for that.
+/// Runs after the app's last preference save. The directory goes only when the instance
+/// quit for idleness or its launcher asked for that.
 pub(crate) fn let_go_at_exit() {
     native::release_clipboard();
     if !DISCARD_AT_EXIT.load(Ordering::Relaxed) {

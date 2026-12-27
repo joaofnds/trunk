@@ -8,9 +8,9 @@ use serde_json::Value;
 use super::waiting::Waiting;
 use crate::machines::Answer;
 
-/// The end requests are written to, and the requests not yet answered. Each has a
-/// lock of its own, so an answer that arrives waits for no request being written.
-/// Whoever holds both took the one on the requests first.
+/// The end requests are written to and the requests not yet answered each have a lock of
+/// their own, so an answer that arrives waits for no request being written. Whoever holds
+/// both took the one on the requests first.
 pub(super) struct Link {
     requests: Mutex<Requests>,
     unanswered: Mutex<HashMap<u64, Waiting>>,
@@ -51,14 +51,13 @@ impl Link {
         self.requests.lock().unwrap()
     }
 
-    /// The requests not yet answered, held while one is admitted so the connection
-    /// does not end in between.
+    /// Held while a request is admitted, so the connection does not end in between.
     pub(super) fn unanswered(&self) -> MutexGuard<'_, HashMap<u64, Waiting>> {
         self.unanswered.lock().unwrap()
     }
 
-    /// Write `line` to the server. The connection has ended when that fails, though
-    /// its output may be read for a while yet, so the next request is not sent on it.
+    /// The connection has ended when this fails, though its output may be read for a
+    /// while yet, so the next request is not sent on it.
     pub(super) fn write(&self, requests: &mut Requests, line: &str) -> std::io::Result<()> {
         let written = requests.input.write_all(line.as_bytes());
         if written.is_err() {
@@ -82,8 +81,7 @@ impl Link {
         self.unanswered().remove(&id)
     }
 
-    /// Mark the connection ended and reject every request still waiting on it. A
-    /// request sent after this is rejected where it is sent, so none waits for an
+    /// A request sent after this is rejected where it is sent, so none waits for an
     /// answer that cannot come.
     pub(super) fn end(&self, rejection: &Value) {
         let unanswered = {

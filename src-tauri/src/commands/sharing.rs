@@ -18,8 +18,8 @@ pub(crate) use sharing_state::*;
 pub(crate) use sharing_turn_off::*;
 pub(crate) use sharing_turn_on::*;
 
-/// How long a listener launchd started is given to answer. It binds its port in
-/// milliseconds, once dscl has listed the accounts.
+/// A listener launchd started binds its port in milliseconds, once dscl has listed the
+/// accounts.
 const TIME_TO_LISTEN: Duration = Duration::from_secs(10);
 
 const LOOK_AGAIN: Duration = Duration::from_millis(100);

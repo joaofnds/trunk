@@ -69,7 +69,6 @@ fn only_merged_commit(repo: &Repository) -> Result<Option<Commit<'_>>, TrunkErro
     }
 }
 
-/// What git's own merge message calls `merged`, where that name still leads to it.
 fn merged_name(repo: &Repository, merged: &Commit<'_>) -> Result<Option<String>, TrunkError> {
     let message = prepared_message::read(repo)?;
 
@@ -80,9 +79,9 @@ fn merged_name(repo: &Repository, merged: &Commit<'_>) -> Result<Option<String>,
     }))
 }
 
-/// Only name a revision when its tree supplies this side's actual index blob.
-/// A stashed local change, a rename or a missing operation ref can leave the
-/// side perfectly readable without a corresponding revision to display.
+/// A stashed local change, a rename or a missing operation ref can leave a side readable
+/// with no revision to display, so only a commit whose tree holds this side's blob is
+/// named.
 fn supplies(commit: &Commit<'_>, side: &IndexEntry) -> Result<bool, TrunkError> {
     let Ok(path) = std::str::from_utf8(&side.path) else {
         return Ok(false);

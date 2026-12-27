@@ -61,8 +61,7 @@ export async function write(field: string, text: string): Promise<void> {
 	});
 }
 
-/** Presses Enter in `field`, and says whether the field may take the
- *  key as typing. */
+/** Answers whether the field may take the key as typing. */
 export async function pressEnterIn(
 	field: string,
 	keys: KeyboardEventInit = {},

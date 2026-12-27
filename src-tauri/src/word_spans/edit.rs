@@ -25,8 +25,7 @@ pub(super) struct EditedLine<'a> {
 }
 
 impl<'a> Edit<'a> {
-    /// The edit `op` stands for, or `None` where no word can be told apart from a
-    /// rewrite of the lines.
+    /// `None` where no word can be told apart from a rewrite of the lines.
     pub(super) fn read(
         diff: &TextDiff<'_, '_, str>,
         op: &DiffOp,
@@ -70,8 +69,8 @@ impl<'a> Edit<'a> {
         }
     }
 
-    /// Mark each changed word. Answers whether the diff told any from the unchanged
-    /// ones, even one of whitespace, which gets no mark.
+    /// Answers whether the diff told any from the unchanged ones, even one of whitespace,
+    /// which gets no mark.
     fn mark_words(
         &mut self,
         diff: &TextDiff<'_, '_, str>,
@@ -195,10 +194,8 @@ impl<'a> EditedLine<'a> {
         self.spans.push(WordSpan { start, end });
     }
 
-    /// Take the matching members of a dotted path out of the marks both lines have.
-    ///
-    /// Unicode word boundaries keep dotted paths together, so a changed member marks
-    /// the whole path. The members that match keep the ordinary syntax color.
+    /// Unicode word boundaries keep dotted paths together, so a changed member marks the
+    /// whole path. The members that match keep the ordinary syntax color.
     fn narrow_with(&mut self, other: &mut Self) {
         if self.spans.len() != other.spans.len() {
             return;
@@ -231,8 +228,7 @@ fn is_blank(text: &str, start: u32, end: u32) -> bool {
     text[start as usize..end as usize].trim().is_empty()
 }
 
-/// How many bytes of whole members, dots included, two dotted paths share at their
-/// starts and at their ends.
+/// Counts whole members, dots included.
 fn shared_members(mut one: &str, mut other: &str) -> (u32, u32) {
     let (mut before, mut after) = (0, 0);
     while let (Some((first, rest)), Some((other_first, other_rest))) =

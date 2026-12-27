@@ -50,7 +50,7 @@ export class ThreadResolutions {
 		});
 	}
 
-	/** Why a thread's code cannot be opened, or null while it can. */
+	/** Null while the code can be opened. */
 	orphanReason(thread: Thread): string | null {
 		const reason = this.#byId.get(thread.id)?.orphan_reason ?? null;
 

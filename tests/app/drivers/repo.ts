@@ -199,14 +199,9 @@ export class RepoDriver {
 		rmSync(join(this.path, relativePath));
 	}
 
-	/**
-	 * Scrolls the graph to the end of the rows it has loaded and returns once the
-	 * list is rendering them, which is the gesture that asks for the next page.
-	 *
-	 * Each attempt moves away from the tail first, so the assignment is a change
-	 * the list can notice. Re-issuing a position it already holds produces no
-	 * scroll it acts on.
-	 */
+	/** Each attempt moves away from the tail first, so the assignment is a change
+	 *  the list can notice. Re-issuing a position it already holds produces no
+	 *  scroll it acts on. */
 	async scrollToTail(): Promise<void> {
 		const viewport = await waitFor("the graph's scroll viewport", () =>
 			document.querySelector<HTMLElement>(LIST_VIEWPORT),
@@ -225,11 +220,9 @@ export class RepoDriver {
 		});
 	}
 
-	/**
-	 * Read from the scroll range the list sized itself to. The rendered rows and their
-	 * `data-original-index` describe the virtual list's window, which looks the same for a
-	 * stalled pager and a working one.
-	 */
+	/** Read from the scroll range the list sized itself to. The rendered rows and
+	 *  their `data-original-index` describe the virtual list's window, which
+	 *  looks the same for a stalled pager and a working one. */
 	loadedDepth(): number {
 		const row = document.querySelector<HTMLElement>(GRAPH_ROW);
 		const rowHeight = row?.getBoundingClientRect().height ?? 0;

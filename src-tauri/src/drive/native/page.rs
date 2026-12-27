@@ -12,11 +12,9 @@ use serde_json::{Value, json};
 use super::main_thread::{MAIN_DEADLINE, WebViewAddress, on_main};
 use crate::drive::Result;
 
-/// Keeps the page drawing while other windows cover the drive window, which is
-/// where the drive window always sits. `WebKit` otherwise reports a covered page
-/// hidden and runs no animation frame, so a transition never finishes: an
-/// element entering is drawn at its first frame, one leaving stays on the page,
-/// and a snapshot shows neither as the user would see it.
+/// `WebKit` otherwise reports a covered page hidden and runs no animation frame, so a
+/// transition never finishes: an element entering is drawn at its first frame, one
+/// leaving stays on the page, and a snapshot shows neither as the user would see it.
 pub(crate) fn keep_drawing_when_covered(webview: &WKWebView) -> Result<()> {
     let switch = sel!(_setWindowOcclusionDetectionEnabled:);
     if !webview.respondsToSelector(switch) {

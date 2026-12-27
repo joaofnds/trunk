@@ -10,8 +10,7 @@ interface UnfoldedDiffView {
 	onshift(hunk: HunkPlace, by: number): void;
 }
 
-/** A diff's file with the unchanged lines the reader opened above its hunks.
- *  Construct during component initialisation. */
+/** Construct during component initialisation. */
 export class UnfoldedDiff {
 	readonly context: HunkContext | undefined = $derived.by(() => {
 		const file = this.view.unfolds() ? this.view.file() : null;

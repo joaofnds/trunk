@@ -13,8 +13,8 @@ import {
 	type TabSnapshot,
 } from "./tab-session.js";
 
-/** The window's tabs as they are kept between runs. Nothing is saved until the
- *  tabs of the last run are back, so that a save never replaces them unread. */
+/** Nothing is saved until the tabs of the last run are back, so that a save
+ *  never replaces them unread. */
 export class SavedTabs {
 	#session: TabSession | undefined;
 	#restored = $state(false);
@@ -57,8 +57,8 @@ export class SavedTabs {
 		}
 	}
 
-	/** Sends the tabs to be saved at once, so that a choice made just before the
-	 *  app quits is already on its way. */
+	/** Saves at once, so that a choice made just before the app quits is already
+	 *  on its way. */
 	save(): void {
 		const saving = this.#session?.save(this.snapshot());
 		void saving?.catch((error) => {

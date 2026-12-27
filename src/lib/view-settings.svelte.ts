@@ -14,10 +14,9 @@ const hiddenFoldersPreference = preference("picker_hidden_folders", (saved) =>
 	savedBoolean(saved, false),
 );
 
-/** How the user has the window show things. No repository may be drawn before
- *  `loaded`: a diff drawn under the defaults picks the wrong view for a frame,
- *  and inline hunks over a full-file payload build every line of a large file
- *  at once. */
+/** No repository may be drawn before `loaded`: a diff drawn under the defaults
+ *  picks the wrong view for a frame, and inline hunks over a full-file payload
+ *  build every line of a large file at once. */
 export class ViewSettings {
 	readonly contentMode = new LoadedPreference(
 		contentModePreference,

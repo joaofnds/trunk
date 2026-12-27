@@ -93,7 +93,6 @@ export class BuiltDraft {
 		return draft;
 	}
 
-	/** Which packages the release's updates come from. */
 	async updateFrom(...packages: readonly string[]): Promise<void> {
 		await writeFile(
 			join(this.root, "packages"),

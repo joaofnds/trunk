@@ -6,7 +6,6 @@ pub(super) const PLAIN: Detection = Detection {
     copies: false,
 };
 
-/// The line each run starts at, how many lines it has and who wrote them.
 pub(super) fn authors(blame: &Blame) -> Vec<(u32, u32, &str)> {
     blame
         .runs

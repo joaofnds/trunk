@@ -10,7 +10,6 @@ use crate::index_entry::index_entry;
 use crate::staging::paths::{add_beside, ensure_no_conflicts};
 use crate::staging::selected_lines::stale_hunk;
 
-/// The staged side of a change, moved towards the other side.
 pub(super) struct IndexEdit<'p> {
     pub(super) file_path: &'p [u8],
     pub(super) staged: DiffFile<'p>,

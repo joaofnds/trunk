@@ -125,7 +125,7 @@ impl<'ast> Visit<'ast> for Reader {
     }
 }
 
-/// An argument's name and its type without lifetimes, or `None` for a receiver.
+/// `None` for a receiver. The type leaves its lifetimes out.
 fn named(argument: &FnArg) -> Option<(String, String)> {
     let FnArg::Typed(typed) = argument else {
         return None;

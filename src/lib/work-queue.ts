@@ -1,5 +1,4 @@
-/** Runs work one piece at a time, in the order it was asked for. Work that
- *  fails lets the next piece run. */
+/** Work that fails lets the next piece run. */
 export class WorkQueue {
 	#last: Promise<unknown> = Promise.resolve();
 
@@ -10,13 +9,11 @@ export class WorkQueue {
 		return done;
 	}
 
-	/** Settles once the work asked for so far has. */
 	async settled(): Promise<void> {
 		await this.#last;
 	}
 }
 
-/** A queue for each key, so work on one never waits for work on another. */
 export class WorkQueues {
 	readonly #queues = new Map<string, WorkQueue>();
 

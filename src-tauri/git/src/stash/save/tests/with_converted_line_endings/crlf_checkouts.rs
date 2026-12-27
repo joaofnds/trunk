@@ -1,6 +1,5 @@
 use crate::test_repo::{TestRepository, stage};
 
-/// `.gitattributes` has `file.txt` checked out with CRLF, and it is, holding `lines`.
 pub(super) fn checked_out_with_crlf(lines: &str) -> TestRepository {
     let repository = TestRepository::builder()
         .with_file(".gitattributes", "*.txt text eol=crlf\n")

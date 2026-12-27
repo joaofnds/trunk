@@ -9,8 +9,8 @@ import {
 
 const TOKENS = readFileSync(resolve(process.cwd(), "src/tokens.css"), "utf8");
 
-/** Draws the page in `fonts` until the test finishes. jsdom loads no
- *  stylesheet, so the tokens that name the default fonts come with it. */
+/** jsdom loads no stylesheet, so the tokens that name the default fonts come
+ *  with it. */
 export async function drawPageIn(fonts: PageFonts): Promise<void> {
 	const tokens = document.createElement("style");
 	tokens.textContent = TOKENS;

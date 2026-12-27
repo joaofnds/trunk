@@ -70,10 +70,8 @@ fn derives_the_users_own(identifier: &str) -> bool {
     cfg!(debug_assertions) && identifier == app_identity::RELEASED
 }
 
-/// The folder the Trunk built under `identifier` keeps its data in.
-///
-/// It is the one `TRUNK_DATA_DIR` names, or else the one Tauri's `app_data_dir` gives
-/// the same identifier, which the CLI has to find with no app running.
+/// `TRUNK_DATA_DIR` names it, or else it is the one Tauri's `app_data_dir` gives the same
+/// identifier, which the CLI has to find with no app running.
 pub(crate) fn of_identifier(
     identifier: &str,
     environment: &Environment,

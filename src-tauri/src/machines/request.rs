@@ -19,9 +19,7 @@ pub struct Request {
 }
 
 impl Request {
-    /// The request `command` makes when its path names a repository on another
-    /// machine, carrying its path there. `None` when the path names a repository on this
-    /// machine.
+    /// `None` when the path names a repository on this machine.
     #[must_use]
     pub fn of(command: &str, payload: &InvokeBody) -> Option<Self> {
         let InvokeBody::Json(Value::Object(arguments)) = payload else {

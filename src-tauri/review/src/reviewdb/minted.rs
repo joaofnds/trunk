@@ -1,8 +1,6 @@
 //! A snapshot is what Trunk minted, not what a commit claims to be, since any fetched
 //! commit can carry the author a snapshot carries.
 //!
-//! The mint path records each snapshot in the transaction that stores its oid.
-//!
 //! `pins::reconcile` must not write here: it adopts any ref under the keepalive
 //! namespace, and a mirror clone or a `+refs/*:refs/*` fetch can put one there.
 
@@ -56,8 +54,7 @@ impl Provenance {
     }
 }
 
-/// Record `oid` as a snapshot Trunk minted for this repo. Only the mint path
-/// calls this.
+/// Only the mint path calls this.
 ///
 /// # Errors
 ///

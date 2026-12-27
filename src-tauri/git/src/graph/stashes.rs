@@ -6,18 +6,14 @@ use crate::stash::{self, Stash};
 
 pub(super) struct Stashes {
     pub(super) all: Vec<Stash>,
-    /// Those that join the walk. One does only once every object the walk will reach
-    /// through it reads back, because the walk fails as a unit: skipping an unreadable
-    /// stash costs that stash its row, and letting it through costs the whole graph.
+    /// The walk fails as a unit, so letting one unreadable stash through costs the whole
+    /// graph, and skipping it costs that stash its row.
     pub(super) walkable: Vec<Oid>,
-    /// The walkable stashes' parents past the first, which are the index tree, and the
-    /// untracked tree when it was stashed with `INCLUDE_UNTRACKED`. The walk reaches them
-    /// through the stash, and they are no rows of their own.
+    /// The walk reaches these through the stash, and they are no rows of their own.
     pub(super) internals: OidSet,
 }
 
 impl Stashes {
-    /// Every stash is listed from `repo`, and each one's commits are read from `objects`.
     pub(super) fn read(repo: &mut Repository, objects: &Repository) -> Result<Self, TrunkError> {
         let all = stash::list(repo)?;
 

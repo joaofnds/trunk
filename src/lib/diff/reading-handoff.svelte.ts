@@ -9,12 +9,9 @@ interface ReadingHandoffView {
 	nav(): DiffNav | null;
 }
 
-/**
- * Where the next view of a diff opens. A view that replaces another of the same
- * subject opens where the reader was, and another subject where it is asked to
- * open, or at its top, since its rows can reuse the same viewport.
- * Construct during component initialisation.
- */
+/** A view that replaces another of the same subject opens where the reader was,
+ *  and another subject where it is asked to open, or at its top, since its rows
+ *  can reuse the same viewport. Construct during component initialisation. */
 export class ReadingHandoff {
 	#anchor = $state.raw<ReadingAnchor | null>(null);
 	#sourceView: string | null = null;

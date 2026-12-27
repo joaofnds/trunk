@@ -18,11 +18,9 @@ export interface RestoredWindow {
 	readonly blanks?: readonly string[];
 }
 
-/**
- * One browser page and the host behind it. The host is replaced for every
- * capture: it keeps the prefs the application writes, and a capture that
- * inherited another's would depend on the order they ran in.
- */
+/** The host is replaced for every capture: it keeps the prefs the application
+ *  writes, and a capture that inherited another's would depend on the order
+ *  they ran in. */
 export class AppPage {
 	private host: HostClient | null = null;
 	private readonly requests: PageRequests;
@@ -111,8 +109,7 @@ export class AppPage {
 		return `${host}\n${this.requests.describe()}`;
 	}
 
-	/** What the page shows, as its accessibility tree. Never throws, because it
-	 *  runs on a path that is already failing. */
+	/** Never throws, because it runs on a path that is already failing. */
 	describeShown(): Promise<string> {
 		return this.page
 			.locator("body")

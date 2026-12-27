@@ -132,8 +132,7 @@ export interface Scope {
 	readonly starting?: boolean | undefined;
 }
 
-/** What a pointer goes to: a control by its role and name, or with the role
- *  `text`, a stretch of text the page shows once. */
+/** With the role `text`, the name is a stretch of text the page shows once. */
 export interface Target extends Scope {
 	readonly role: string;
 	readonly name: string;

@@ -13,9 +13,8 @@ pub(super) fn report_of(kinds: &[PathKind]) -> Report {
     ))
 }
 
-/// The first `wanted` reports of a watch of `root`, which it is then told to stop.
-/// The watch starts past the test's setup writes, so none of them is reported as
-/// a change made after it.
+/// The watch starts past the test's setup writes, so none of them is reported as a change
+/// made after it.
 pub(super) fn reports_from(root: PathBuf, wanted: usize) -> Receiver<Report> {
     trunk_watch::settled::file_events_settled();
     let (sender, reports) = mpsc::channel();

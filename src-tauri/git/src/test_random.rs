@@ -1,4 +1,3 @@
-/// The same numbers on every run from one seed.
 pub(crate) struct SeededRandom(u64);
 
 impl SeededRandom {

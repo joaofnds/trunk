@@ -59,8 +59,8 @@ export class FileListRows {
 		return expanded ? this.expansion !== "expanded" : this.#open.size > 0;
 	}
 
-	/** Where the list shows a file: its own row, or the folded directory that
-	 *  hides it. -1 when the list does not hold it. */
+	/** The folded directory that hides the file counts as its row. -1 when the
+	 *  list does not hold it. */
 	indexShowing(file: FileKey | null): number {
 		if (file === null) return -1;
 

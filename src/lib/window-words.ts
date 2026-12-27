@@ -9,8 +9,8 @@ type Words = (happened: string, command: keyof CommandReplies) => string;
 const outsideTheMergeEditor: Words = (happened) =>
 	`${happened}, so resolve it outside the merge editor.`;
 
-/** What to do next, where that is a part of the window. The terminal app shows
- *  the same failures, so git's own message only says what happened. */
+/** The terminal app shows the same failures, so git's own message only says
+ *  what happened. */
 const WORDS: Partial<Record<ErrorCode, Words>> = {
 	binary_conflict: outsideTheMergeEditor,
 	link_conflict: outsideTheMergeEditor,

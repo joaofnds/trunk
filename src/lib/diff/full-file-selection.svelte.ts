@@ -3,14 +3,13 @@ import type { DiffLine, FileDiff } from "../command-replies.js";
 import { itemAt } from "../item-at.js";
 
 interface FullFileSelectionView {
-	/** The file on show. The selection drops when it is loaded again, since the
-	 *  same places can then hold other lines. */
+	/** The selection drops when the file is loaded again, since the same places
+	 *  can then hold other lines. */
 	file(): FileDiff;
 	onextend(lines: ReadonlySet<number>): void;
 }
 
-/** A run of a file's lines, by their places in the file's lines flattened out
- *  of its hunks. */
+/** Places in the file's lines flattened out of its hunks. */
 interface Run {
 	readonly anchor: number;
 	readonly focus: number;
@@ -24,9 +23,8 @@ function linesOf(run: Run | null): Set<number> {
 	return new Set(Array.from({ length }, (_, i) => start + i));
 }
 
-/** The one run of lines selected in a file shown whole, to comment on or list
- *  the history of. It starts and ends on lines the new file holds. Construct
- *  during component initialisation. */
+/** The run starts and ends on lines the new file holds. Construct during
+ *  component initialisation. */
 export class FullFileSelection {
 	#run = $derived.by((): Run | null => {
 		this.view.file();

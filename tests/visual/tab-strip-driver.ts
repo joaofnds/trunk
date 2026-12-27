@@ -60,7 +60,6 @@ export class TabStripDriver {
 		this.moveRight = page.getByRole("button", { name: "Move Right" });
 	}
 
-	/** The title bar's buttons outside the strip, in the order they stand. */
 	titleBarButtons() {
 		return this.header.getByRole("button").evaluateAll((buttons) =>
 			buttons
@@ -164,9 +163,8 @@ export class TabStripDriver {
 		await this.page.keyboard.up(key);
 	}
 
-	/** Presses the pointer at `from`, runs `act`, lets go and waits for the strip
-	 *  to come to rest. A slot still sliding out of the way is drawn over the one
-	 *  that was dropped, so an order read before that can name them either way. */
+	/** A slot still sliding out of the way is drawn over the one that was
+	 *  dropped, so an order read before that can name them either way. */
 	async whilePressed(from: Point, act: () => Promise<void>): Promise<void> {
 		await this.movePointer(from);
 		await this.page.mouse.down();
@@ -199,8 +197,7 @@ export class TabStripDriver {
 		return this.page.mouse.move(x, y);
 	}
 
-	/** Clicks the close button of `tab` where it stands, as the `clicks`th click of a
-	 *  run, and draws the result. The pointer is never moved over the strip. */
+	/** The pointer is never moved over the strip. */
 	async clickClose(tab: string, clicks = 1): Promise<void> {
 		await this.closeButton(tab).dispatchEvent("click", {
 			bubbles: true,
@@ -261,8 +258,8 @@ export class TabStripDriver {
 		);
 	}
 
-	/** Folds `group` at once. The strip opens a group that holds the selected tab
-	 *  when it loads, so a test cannot start with one folded. */
+	/** The strip opens a group that holds the selected tab when it loads, so a
+	 *  test cannot start with one folded. */
 	async fold(group: string): Promise<void> {
 		await this.useMotion("reduce");
 		await this.chip(group).click();

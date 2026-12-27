@@ -33,7 +33,6 @@ export class DeclaredTokens {
 		return this.values.get(name);
 	}
 
-	/** How many units long a token on the scale is. */
 	unitsOf(name: string): number {
 		return Number(this.valueOf(name)?.match(UNITS)?.[1]);
 	}

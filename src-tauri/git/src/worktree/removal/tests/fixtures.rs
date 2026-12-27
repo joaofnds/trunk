@@ -15,7 +15,6 @@ pub(crate) fn assert_kept_from(held: &HeldBranch, removal: &WorktreeRemoval) {
     assert_eq!(held.contents(), before);
 }
 
-/// Adds the folder `kept` to the worktree with `files` files in it.
 pub(crate) fn add_a_folder_of(held: &HeldBranch, files: usize) -> PathBuf {
     let kept = held.worktree.join("kept");
     fs::create_dir(&kept).unwrap();

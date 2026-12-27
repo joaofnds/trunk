@@ -67,8 +67,7 @@ export function renderCreditedChanges(kind: "staged" | "unstaged") {
 	});
 }
 
-/** Mounts the panel over a working tree the test moves. A rerender would signal
- *  every prop, which reloads the diff as well. */
+/** A rerender would signal every prop, which reloads the diff as well. */
 export function mountOverTree(props: DiffPanelProps): FakeWorkingTree {
 	const workingTree = new FakeWorkingTree();
 	const target = document.body.appendChild(document.createElement("div"));

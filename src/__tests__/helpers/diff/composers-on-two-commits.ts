@@ -4,8 +4,6 @@ import { nonMergeCommit } from "./diff-panel-files.js";
 
 const OTHER_COMMIT = { ...nonMergeCommit, oid: "other-commit" };
 
-/** The composers of a diff on `nonMergeCommit` and on another commit, where the
- *  second one already holds `draft`. */
 export function composersOnTwoCommits({ draft }: { readonly draft: string }) {
 	const editors = new ReviewEditorStore();
 	const composerOn = (commitOid: string) => {

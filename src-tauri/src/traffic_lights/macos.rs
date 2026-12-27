@@ -22,8 +22,8 @@ const BAR_HEIGHT: f64 = 44.0;
 /// Logical x inset of the close button from the window's left edge.
 const INSET_X: f64 = 19.0;
 
-/// Current webview zoom, as f64 bits. A plain atomic (not Tauri-managed state)
-/// so the resize observer's Objective-C block can read it without capturing.
+/// As f64 bits. A plain atomic (not Tauri-managed state) so the resize observer's
+/// Objective-C block can read it without capturing.
 static ZOOM_BITS: AtomicU64 = AtomicU64::new(1.0f64.to_bits());
 
 pub(crate) fn set_zoom(zoom: f64) {
@@ -51,9 +51,8 @@ pub(crate) fn reposition(ns_window: *mut c_void) {
     inset(&window, bar_height());
 }
 
-/// Re-apply the inset inside `AppKit`'s resize pass so the buttons never flash to
-/// their default position during a live resize. Registered once; the observer
-/// lives for the process lifetime.
+/// Runs inside `AppKit`'s resize pass, so the buttons never flash to their default
+/// position during a live resize. The observer lives as long as the process.
 pub(crate) fn observe_resize() {
     let block = RcBlock::new(|notification: NonNull<NSNotification>| {
         // SAFETY: AppKit hands us a valid notification on the main thread; its

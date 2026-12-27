@@ -26,7 +26,6 @@ const ALREADY_RUNNING = {
 
 interface PullChoice {
 	readonly strategy: PullStrategy | null;
-	/** What the user reads once the pull landed. */
 	readonly done: string;
 }
 
@@ -55,8 +54,8 @@ export class RemoteState {
 		return this.#autofetch;
 	}
 
-	/** Whether an operation already runs, which it then says. A menu can open before
-	 *  that operation starts, so its gestures ask this again. */
+	/** Says so when an operation already runs. A menu can open before that
+	 *  operation starts, so its gestures ask this again. */
 	refusesAnother(): boolean {
 		if (this.#running === null) return false;
 

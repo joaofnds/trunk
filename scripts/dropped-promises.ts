@@ -14,12 +14,8 @@ const ONE_RULE = {
 /** Not `.svelte.ts`, which names a module written with runes. */
 const SCRIPT = ".component.ts";
 
-/**
- * Each statement of a component's script that starts work and drops its promise.
- *
- * Biome judges a call by its type, which it reads in TypeScript files alone, so each
- * script is linted as one, beside the modules it imports.
- */
+/** Biome judges a call by its type, which it reads in TypeScript files alone,
+ *  so each script is linted as one, beside the modules it imports. */
 export function droppedPromises(
 	sources: ReadonlyMap<string, string>,
 ): string[] {

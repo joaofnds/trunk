@@ -9,7 +9,6 @@ use trunk_review::thread_state::ThreadState;
 
 use crate::cli::fixtures::reviewed::Reviewed;
 
-/// What the store keeps of what a command wrote.
 impl Reviewed {
     pub(crate) fn state_of(&self, thread: &ThreadId) -> ThreadState {
         self.store
@@ -21,7 +20,6 @@ impl Reviewed {
             .state
     }
 
-    /// The commit each change of its state names.
     pub(crate) fn commits_named_on(&self, thread: &ThreadId) -> Vec<Option<CommitId>> {
         self.store
             .read(|conn| history::list_for_threads(conn, from_ref(thread)))

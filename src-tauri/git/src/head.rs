@@ -41,11 +41,9 @@ pub fn tree(repo: &git2::Repository) -> Result<Option<git2::Tree<'_>>, TrunkErro
     Ok(Some(commit.tree()?))
 }
 
-/// HEAD's commit, when it is still `expected`, the commit the user acted on.
-///
-/// An action that waited its turn behind another writer runs on whatever that
-/// writer left, so an action aimed at HEAD itself checks here, under its hold,
-/// that HEAD is still the commit the user saw.
+/// An action that waited its turn behind another writer runs on whatever that writer
+/// left, so one aimed at HEAD checks here, under its hold, that HEAD is still the commit
+/// the user saw.
 ///
 /// # Errors
 ///

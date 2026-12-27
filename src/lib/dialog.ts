@@ -17,8 +17,8 @@ interface Question {
 	readonly okLabel: string;
 }
 
-/** Asks the question, breaking it only between the lines given, so a file or ref
- *  name in it cannot add a line of its own. */
+/** The question breaks only between the lines given, so a file or ref name in
+ *  it cannot add a line of its own. */
 export const ask = (
 	message: string | readonly string[],
 	question: Question,

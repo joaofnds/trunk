@@ -95,8 +95,8 @@ export async function doubleClickColumn(
 	await repliesShown();
 }
 
-/** The width `cell` is drawn at. jsdom inherits custom properties and never
- *  substitutes `var()`, so this resolves it the way the engine would. */
+/** jsdom inherits custom properties and never substitutes `var()`, so this
+ *  resolves it the way the engine would. */
 export function renderedWidth(cell: HTMLElement): number {
 	const width = getComputedStyle(cell).width;
 	const reference = /^var\((--[\w-]+)\)$/.exec(width);

@@ -8,7 +8,6 @@ use crate::common::context::TestContext;
 
 const FILE: &str = "a.txt";
 
-/// A window over a repository where one file gained two lines after `one`.
 pub(crate) struct ShownChange {
     ctx: TestContext,
     host: Headless,

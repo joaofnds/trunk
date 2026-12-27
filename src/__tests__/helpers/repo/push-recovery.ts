@@ -28,8 +28,6 @@ interface Failed {
 	readonly scheduler?: Scheduler;
 }
 
-/** The prompt over a repository whose `feature` branch pushes to `origin`,
- *  where a force push is confirmed and lands. */
 export class ShownRecovery {
 	readonly changes = new FakeRepositoryChanges();
 
@@ -46,7 +44,6 @@ export class ShownRecovery {
 		return new ShownRecovery(host);
 	}
 
-	/** Shows the prompt for `remoteState` and what the repository answers it. */
 	async show(remoteState: RemoteState, scheduler?: Scheduler): Promise<void> {
 		render(PushRecoveryPrompt, {
 			props: { repoPath: "/repo", remoteState, changes: this.changes },
@@ -71,14 +68,12 @@ export class ShownRecovery {
 		await repliesShown();
 	}
 
-	/** What the prompt offers to do about the failure it shows. */
 	get offers(): (string | undefined)[] {
 		return within(screen.getByRole("alert"))
 			.getAllByRole("button")
 			.map((button) => button.textContent?.trim());
 	}
 
-	/** What the dialog asks before `branch` is force pushed. */
 	async confirmationFor(branch: string): Promise<string> {
 		this.host.seedResponse("get_push_target", aPushTarget("origin", branch));
 		await this.showAfter(DIVERGED);

@@ -21,8 +21,7 @@ interface Anchor {
 	readonly element: ElementAnchor | null;
 }
 
-/** Keeps the reader's place in a diff's list while the rows around it change
- *  height: the part of a conversation at the top of the viewport, or the
+/** The place is the part of a conversation at the top of the viewport, or the
  *  control with the focus. Construct during component initialisation. */
 export class DiffListPlace {
 	#reading: ElementAnchor | null = null;
@@ -52,7 +51,7 @@ export class DiffListPlace {
 		return true;
 	}
 
-	/** Runs `publish`, which moves the rows at once. */
+	/** `publish` has to move the rows at once. */
 	keep(publish: () => void): void {
 		const anchor = this.#capture();
 		const top = this.viewport.element?.scrollTop ?? this.viewport.top;
@@ -64,7 +63,7 @@ export class DiffListPlace {
 		if (anchor) this.#restore(anchor);
 	}
 
-	/** Runs `update`, which moves the rows once they are drawn again. */
+	/** `update` moves the rows once they are drawn again. */
 	keepThrough(update: () => void): void {
 		const anchor = this.#capture();
 		const revision = this.viewport.revision;

@@ -16,10 +16,10 @@ export class ConflictedFiles {
 		private readonly picks: MergePicksStore,
 	) {}
 
-	/** Stages the working files as their resolution, which passes over the
-	 *  output drafted in the merge editor, so the user agrees to lose that
-	 *  first and it is kept until git has taken the files. Answers whether they
-	 *  were staged, and rejects when git refused them. */
+	/** Staging the working files passes over the output drafted in the merge
+	 *  editor, so the user agrees to lose that first and it is kept until git has
+	 *  taken the files. Answers whether they were staged, and rejects when git
+	 *  refused them. */
 	async markResolved(paths: readonly FileKey[], failure: string) {
 		if (paths.some((path) => displayPath(path) !== path)) {
 			showToast(
@@ -60,8 +60,7 @@ export class ConflictedFiles {
 		}
 	}
 
-	/** Resolves a file as the editor's Take All of that side does. The
-	 *  conflicting lines come from the side and the rest is the text git
+	/** The conflicting lines come from the side and the rest is the text git
 	 *  merged. Answers whether the file was resolved. */
 	takeSide(path: FileKey, side: MergeSide): Promise<boolean> {
 		return this.#whileSaving([path], async () => {
@@ -104,9 +103,8 @@ export class ConflictedFiles {
 		}
 	}
 
-	/** What marking the files resolved stages, and which of them still hold
-	 *  conflict markers. Null when it cannot be read, which it reports itself,
-	 *  because nothing was sent that may have been made. */
+	/** Null when the resolution cannot be read, which is reported here, because
+	 *  nothing was sent that may have been made. */
 	async #readResolution(paths: readonly FileKey[], failure: string) {
 		try {
 			return await safeInvoke("prepare_mark_resolved", {

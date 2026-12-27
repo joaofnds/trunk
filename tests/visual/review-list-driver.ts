@@ -16,7 +16,6 @@ const EDITED: RepoSpec = {
 	],
 };
 
-/** The review list as narrow as the review lets it go, holding one review. */
 export function narrowReviewList(title: string): Scene<ReviewListDriver> {
 	return async (app, signal) => {
 		const { page } = app;
@@ -58,7 +57,6 @@ class ReviewListDriver {
 		this.question = list.getByRole("group", { name: /^Delete / });
 	}
 
-	/** What the list shows of its one review at rest, beside its own button. */
 	controls() {
 		return wholenessOf(
 			this.list

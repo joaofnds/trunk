@@ -9,9 +9,8 @@ pub enum RevSpec {
     WorkingTree,
     Index,
     Head,
-    /// The file does not exist at this rev, as on the before side of a root
-    /// commit. Every read maps to `not_found`, so the diff renders the present
-    /// side alone.
+    /// Every read maps to `not_found`, so the diff renders the present side alone, as on
+    /// the before side of a root commit.
     Empty,
     Commit {
         oid: CommitId,
@@ -19,11 +18,8 @@ pub enum RevSpec {
 }
 
 impl RevSpec {
-    /// Encode as the *host* of a `trunk-asset://<token>/<path>` URL. Kept
-    /// colon-free (`commit-<oid>`, not `commit:<oid>`) so it is a valid URI
-    /// authority, since a colon there reads as `host:port` and the URL parser
-    /// (and ammonia) reject it. The keywords can't collide with a hex oid, so
-    /// decoding stays unambiguous.
+    /// A colon in a URL authority reads as `host:port`, which the URL parser and ammonia
+    /// reject, so this writes `commit-<oid>`. No keyword can collide with a hex oid.
     #[must_use]
     pub fn to_url_token(&self) -> String {
         match self {

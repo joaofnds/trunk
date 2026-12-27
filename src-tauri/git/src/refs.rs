@@ -32,18 +32,17 @@ pub struct LocalBranch {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoteTrackingBranch {
-    /// The branch's short name, such as `origin/main`.
+    /// The short name, such as `origin/main`.
     pub name: String,
-    /// The remote it belongs to, which may itself hold a "/". None when no remote's
-    /// fetch refspec writes it, or more than one does.
+    /// None when no remote's fetch refspec writes it, or more than one does.
     pub remote: Option<RemoteName>,
     pub tip: Option<CommitId>,
 }
 
 impl RemoteTrackingBranch {
-    /// The remote it is listed under and its name there. A branch outside its remote's
-    /// name, as a fetch into another namespace leaves it, or of no known remote is
-    /// listed under its name up to the first "/", and one with no "/" under no remote.
+    /// A branch outside its remote's name, as a fetch into another namespace leaves it,
+    /// or of no known remote is listed under its name up to the first "/", and one with
+    /// no "/" under no remote.
     #[must_use]
     pub fn remote_and_name(&self) -> (Option<&str>, &str) {
         if let Some(RemoteName(remote)) = &self.remote
@@ -64,7 +63,7 @@ impl RemoteTrackingBranch {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tag {
-    /// The tag's full ref name, such as `refs/tags/v1`.
+    /// The full name, such as `refs/tags/v1`.
     pub name: String,
     pub short_name: String,
     pub tip: Option<CommitId>,
@@ -79,11 +78,8 @@ pub struct Refs {
     pub stashes: Vec<Stash>,
 }
 
-/// Every ref `repo` has.
-///
-/// A branch that will not read is left out, and one whose upstream or tip will not read is
-/// listed without it. `ahead_behind` answers for the branches that have not moved since
-/// the listing before.
+/// A branch that will not read is left out, and one whose upstream or tip will not read
+/// is listed without it.
 ///
 /// # Errors
 ///
@@ -105,8 +101,6 @@ pub fn list(repo: &mut Repository, ahead_behind: &AheadBehindMemo) -> Result<Ref
     })
 }
 
-/// Whether the repository has the ref `name`, given in full.
-///
 /// # Errors
 ///
 /// Returns the git error when the ref is there and will not read.
@@ -118,9 +112,8 @@ pub fn exists(repo: &Repository, name: &str) -> Result<bool, TrunkError> {
     }
 }
 
-/// The full name of the branch HEAD points at, read from its symbolic target so that
-/// a branch with no commit yet, as in a new repository, still counts as checked out.
-/// None when HEAD is a bare commit.
+/// Read from HEAD's symbolic target, so that a branch with no commit yet, as in a new
+/// repository, still counts as checked out.
 fn checked_out(repo: &Repository) -> Result<Option<Vec<u8>>, TrunkError> {
     let reference = repo.find_reference("HEAD")?;
 

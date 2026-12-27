@@ -14,8 +14,8 @@ use serde_json::Value;
 
 const MARKUP: &str = "markup";
 
-/// The `syn-*` classes `syntax::color_to_css_class` emits, the only classes a
-/// `<span>` keeps, so fenced code keeps its highlighting and no other class does.
+/// The only classes a `<span>` keeps. `syntax::color_to_css_class` emits them, so fenced
+/// code keeps its highlighting.
 const SYN_CLASSES: &[&str] = &[
     "syn-keyword",
     "syn-string",
@@ -31,15 +31,13 @@ const SYN_CLASSES: &[&str] = &[
 
 pub(crate) const MD_TINT_CLASSES: &[&str] = &["md-added", "md-removed"];
 
-/// The classes of the `<del>` and `<ins>` that mark changed words. The sanitizer strips any
-/// other class from the two, and the window tints by class, so text the author struck
-/// through is never tinted.
+/// The sanitizer strips any other class from `<del>` and `<ins>`, and the window tints by
+/// class, so text the author struck through is never tinted.
 pub(crate) const MD_WORD_CLASSES: &[&str] = &["md-word-delete", "md-word-add"];
 
 pub(crate) const FOLD_NOTE_CLASS: &str = "rendered-fold-note";
 
-/// Rendered HTML, as the window is handed it: sanitized to what Trunk renders, and
-/// named as markup on the wire so a reply from another machine is sanitized again
+/// Named as markup on the wire, so a reply from another machine is sanitized again
 /// wherever in it markup sits.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 pub struct Markup {
@@ -87,8 +85,7 @@ fn sanitize(html: &str) -> String {
     builder.clean(html).to_string()
 }
 
-/// `value` with every markup in it, at any depth, sanitized as Trunk's own is, or
-/// `None` when a markup in it holds anything but text, which no Trunk sends.
+/// `None` when a markup in `value` holds anything but text, which no Trunk sends.
 #[must_use]
 pub(crate) fn sanitized_within(value: Value) -> Option<Value> {
     match value {

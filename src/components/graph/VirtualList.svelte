@@ -19,7 +19,7 @@ interface Props {
 	minContentWidth: number;
 	hasMore: boolean;
 	onloadmore: () => Promise<void>;
-	/** The mounted rows, `end` exclusive. */
+	/** `end` exclusive. */
 	onrangechange: (start: number, end: number) => void;
 }
 

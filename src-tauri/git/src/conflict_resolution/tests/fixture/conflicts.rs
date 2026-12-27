@@ -7,7 +7,6 @@ use crate::test_repo::{RepositoryBuilder, TestRepository, conflict};
 const BASE: i32 = 1;
 const INCOMING: i32 = 3;
 
-/// `file.txt` in conflict, with these for its base, its current and its incoming side.
 pub(in super::super) fn conflicted_between(versions: [&str; 3]) -> TestRepository {
     let repository = TestRepository::new_empty();
     conflict(&repository.repo(), "file.txt", versions);
@@ -15,7 +14,6 @@ pub(in super::super) fn conflicted_between(versions: [&str; 3]) -> TestRepositor
     repository
 }
 
-/// One merge that stopped on every one of `paths`.
 pub(in super::super) fn conflicted_files(paths: &[&str]) -> TestRepository {
     let mut builder = TestRepository::builder();
     commit_each(&mut builder, paths, "base");
@@ -49,7 +47,6 @@ pub(in super::super) fn deleted_on_the_incoming_side() -> TestRepository {
         .build()
 }
 
-/// Gives all three versions of `file.txt` in the index this mode.
 pub(in super::super) fn record_every_side_as(repository: &TestRepository, mode: u32) {
     for stage in 1..=3 {
         rewrite_stage(repository, stage, |entry| entry.mode = mode);

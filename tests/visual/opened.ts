@@ -1,5 +1,5 @@
-/** What a run has started, closed newest first. Every closer runs even when an
- *  earlier one fails, since whatever it skipped would outlive the run. */
+/** Every closer runs even when an earlier one fails, since whatever it skipped
+ *  would outlive the run. */
 export class Opened {
 	private readonly closers: (() => unknown)[] = [];
 

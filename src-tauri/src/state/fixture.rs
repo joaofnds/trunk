@@ -95,7 +95,6 @@ pub(super) fn refs_of_an_empty_repository() -> RefState {
     RefState::read(&repo).unwrap()
 }
 
-/// What a capture of `source` answers when no ref moved under it.
 pub(crate) fn read_undisturbed(source: GraphSource) -> GraphRead {
     let refs = refs_of_an_empty_repository();
 

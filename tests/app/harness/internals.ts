@@ -46,12 +46,11 @@ const UNLISTEN = "plugin:event|unlisten";
 const WINDOW_LABEL = "main";
 const TRAIL_LENGTH = 100;
 
-/**
- * `@tauri-apps/api` reaches the runtime only through `window.__TAURI_INTERNALS__`, so
- * installing this before the application root mounts routes every call with no module mock.
- * Tauri delivers an event by evaluating a script this side cannot observe, so the host
- * mirrors each emit onto stdout and dispatch runs from the id map here.
- */
+/** `@tauri-apps/api` reaches the runtime only through
+ *  `window.__TAURI_INTERNALS__`, so installing this before the application root
+ *  mounts routes every call with no module mock. Tauri delivers an event by
+ *  evaluating a script this side cannot observe, so the host mirrors each emit
+ *  onto stdout and dispatch runs from the id map here. */
 export class TauriInternals {
 	readonly held = new HeldCommands();
 	private readonly callbacks = new Map<number, Callback>();
@@ -77,11 +76,10 @@ export class TauriInternals {
 		return this.records;
 	}
 
-	/**
-	 * A command stays counted until the turn its answer was read in has ended, because the
-	 * application acts on an answer some microtasks later, and a zero read in between says
-	 * it is idle while it is about to send its next command.
-	 */
+	/** A command stays counted until the turn its answer was read in has ended,
+	 *  because the application acts on an answer some microtasks later, and a
+	 *  zero read in between says it is idle while it is about to send its next
+	 *  command. */
 	get pendingInvokes(): number {
 		return this.inFlight;
 	}
@@ -186,11 +184,10 @@ export class TauriInternals {
 		return registration;
 	}
 
-	/**
-	 * A `listen` costs a host round trip, so one issued while the application mounts is
-	 * still in flight when the first commit row shows. A test emits `repo-changed` once,
-	 * and a listener that missed it never hears about the change.
-	 */
+	/** A `listen` costs a host round trip, so one issued while the application
+	 *  mounts is still in flight when the first commit row shows. A test emits
+	 *  `repo-changed` once, and a listener that missed it never hears about the
+	 *  change. */
 	async registrationsSettled(): Promise<void> {
 		while (this.registering.size > 0) {
 			await Promise.allSettled(Array.from(this.registering));

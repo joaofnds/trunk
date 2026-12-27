@@ -15,8 +15,8 @@ pub(crate) struct Named {
     pub data: PathBuf,
 }
 
-/// The folders sharing keeps its files in, both absolute, since the plist hands the
-/// data folder to a listener launchd starts in another working folder than Trunk's.
+/// Both absolute, since the plist hands the data folder to a listener launchd starts in
+/// another working folder than Trunk's.
 #[derive(Debug)]
 pub(crate) struct Folders {
     pub(super) home: PathBuf,

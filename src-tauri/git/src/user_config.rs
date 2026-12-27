@@ -3,13 +3,13 @@ use git2::Repository;
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or, refusal};
 
-/// The configuration the user's git reads, which libgit2 can read differently: it
-/// skips `GIT_CONFIG_GLOBAL` and the `includeIf` conditions it does not know.
+/// libgit2 skips `GIT_CONFIG_GLOBAL` and the `includeIf` conditions it does not know, so
+/// these are the entries the user's git reads.
 #[derive(Debug, PartialEq, Eq)]
 pub struct UserConfig(Vec<(String, Option<String>)>);
 
 impl UserConfig {
-    /// Reads the entries whose names match `pattern`, an extended regular expression.
+    /// `pattern` is an extended regular expression.
     ///
     /// # Errors
     ///
@@ -52,8 +52,8 @@ impl UserConfig {
         self.0.iter().any(|(entry, _)| entry == name)
     }
 
-    /// The value git uses for `name`, the last one set. A name set with no value, which git
-    /// reads as true, has none here and answers `is_set`.
+    /// A name set with no value, which git reads as true, has none here and answers
+    /// `is_set`.
     #[must_use]
     pub fn get(&self, name: &str) -> Option<&str> {
         self.0

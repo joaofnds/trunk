@@ -6,8 +6,6 @@ use crate::reviewdb::ids::ReviewId;
 use crate::reviewdb::{Store, reviews};
 use crate::snapshot_pins;
 
-/// Deletes the review, then unpins the snapshots only its threads kept.
-///
 /// # Errors
 ///
 /// Returns whatever the store returns when the delete fails.

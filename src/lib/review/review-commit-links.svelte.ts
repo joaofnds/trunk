@@ -20,9 +20,9 @@ export function reviewCommitLinks() {
 	return getContext<ReviewCommitLinks | undefined>(contextKey);
 }
 
-/** Makes the commit hashes in a rendered comment links to their commits, without
- *  reading the comment's text as markup. `source` is what the element shows, and
- *  `fullHash` the commit it names where it shows a shortened hash. */
+/** The comment's text is never read as markup. `source` is what the element
+ *  shows, and `fullHash` the commit it names where it shows a shortened
+ *  hash. */
 export function linkCommitReferences(
 	links: ReviewCommitLinks | undefined,
 	{
@@ -68,8 +68,7 @@ function showCommits(
 	};
 }
 
-/** Goes to a link's commit on a click and offers to copy its hash on a right
- *  click. A middle click does nothing, where the webview would open a window. */
+/** A middle click does nothing, where the webview would open a window. */
 function followLinks(
 	element: HTMLElement,
 	text: CommitHashText,

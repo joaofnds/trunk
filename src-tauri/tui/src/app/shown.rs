@@ -1,8 +1,8 @@
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
-/// When a read was made, and the parents its commit had then. Nothing else about a commit
-/// changes, so what was read of one stands until a deepened history gives it others.
+/// Nothing else about a commit changes, so what was read of one stands until a deepened
+/// history gives it other parents.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct ReadAt {
     pub(super) refresh: u64,

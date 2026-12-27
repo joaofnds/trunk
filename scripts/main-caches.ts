@@ -21,8 +21,6 @@ interface Cache {
 	readonly key: string;
 }
 
-/** The caches main holds, saved one day after another in the order given, behind a `gh`
- *  that lists and deletes them. */
 export class MainCaches {
 	private constructor(private readonly bin: string) {}
 

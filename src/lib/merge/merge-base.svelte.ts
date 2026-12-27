@@ -10,7 +10,7 @@ type BaseRead =
 	| { readonly step: "failed"; readonly error: string };
 
 export type ShownBase = BaseRead & {
-	/** Which conflict it is of, counted from 1. */
+	/** Counted from 1. */
 	readonly conflict: number;
 };
 

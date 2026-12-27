@@ -48,14 +48,14 @@ pub(crate) const fn lane_tint(index: usize) -> Color {
     over_panel(lane(index), 14)
 }
 
-/// `color` laid at `percent` opacity over the panel. The GUI's `color-mix` blends in
-/// OKLCH, and this in sRGB, which differs little this close to the panel.
+/// The GUI's `color-mix` blends in OKLCH, and this in sRGB, which differs little this
+/// close to the panel.
 #[must_use]
 pub(crate) const fn over_panel(color: Color, percent: u16) -> Color {
     Mix { color, base: PANEL }.at(percent)
 }
 
-/// Two colours mixed as the GUI's `color-mix` mixes them, though in sRGB rather than OKLCH.
+/// In sRGB, where the GUI's `color-mix` mixes in OKLCH.
 #[derive(Clone, Copy)]
 pub(crate) struct Mix {
     pub color: Color,
@@ -91,7 +91,7 @@ impl Channel {
     }
 }
 
-/// The colour the GUI gives a conventional-commit type (`src/lib/staging/commit-prefix.ts`).
+/// As in `src/lib/staging/commit-prefix.ts`.
 #[must_use]
 pub(crate) fn prefix(kind: &str) -> Color {
     match kind {

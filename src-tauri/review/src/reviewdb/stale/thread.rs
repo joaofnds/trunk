@@ -18,9 +18,8 @@ pub(super) struct Marked {
     pub(super) code_changed: bool,
 }
 
-/// A decision paired with the row state it was based on. The old state makes
-/// the write optimistic: a newer concurrent decision wins instead of being
-/// silently replaced.
+/// The old state makes the write optimistic: a newer concurrent decision wins instead of
+/// being silently replaced.
 pub(super) struct Change {
     pub(super) id: ThreadId,
     pub(super) is_stale: bool,
@@ -58,9 +57,8 @@ pub(super) fn read(conn: &Connection, repo_path: &Path) -> Result<Vec<Marked>, T
     )
 }
 
-/// Apply only observations whose row still has the state that was read. A
-/// concurrent external writer may have changed or removed the row while this
-/// pass inspected the repository; that newer state must not be overwritten.
+/// A concurrent external writer may have changed or removed the row while this pass
+/// inspected the repository; that newer state must not be overwritten.
 pub(super) fn apply(conn: &Connection, changes: &[Change]) -> Result<usize, TrunkError> {
     let mut applied = 0;
     for change in changes {

@@ -1,13 +1,10 @@
-//! Short labels the graph's columns and the detail pane show.
-//!
-//! They word them as the GUI does in `src/lib/relative-time.ts`, `src/lib/initials.ts` and
+//! Worded as the GUI words them in `src/lib/relative-time.ts`, `src/lib/initials.ts` and
 //! `src/lib/staging/commit-prefix.ts`, whose cases the tests here read too.
 
 use trunk_git::calendar::CivilDate;
 
 use crate::clock::Minute;
 
-/// How long before `now` `timestamp`, in seconds since the epoch, was.
 /// A zero timestamp is a row with no date, such as the WIP row, and has no label.
 #[must_use]
 pub(crate) fn relative(timestamp: i64, now: Minute) -> String {
@@ -36,11 +33,9 @@ pub(crate) fn relative(timestamp: i64, now: Minute) -> String {
     }
 }
 
-/// `timestamp` (seconds) as a date and time in English, "Dec 4, 2026, 12:14 AM".
-///
-/// That is how the GUI's `dateTimeLabel` words it. The GUI reads the clock in the viewer's zone; this reads
-/// it at `offset_minutes` from UTC, the zone the author wrote it in. A zero timestamp has
-/// no label.
+/// Worded as the GUI's `dateTimeLabel` words it. The GUI reads the clock in the viewer's
+/// zone, and this reads it at `offset_minutes` from UTC, the zone the author wrote it in.
+/// A zero timestamp has no label.
 #[must_use]
 pub(crate) fn date_time(timestamp: i64, offset_minutes: i32) -> String {
     const MONTHS: [&str; 12] = [
@@ -80,8 +75,8 @@ pub(crate) fn initials(name: &str) -> String {
         .collect()
 }
 
-/// A conventional-commit summary split into its type, its whole header before the colon
-/// (type, scope and `!`), and the text after it, as the GUI's `parseSummary` reads it.
+/// As the GUI's `parseSummary` reads it: the type, the whole header before the colon, and
+/// the text after it.
 #[must_use]
 pub(crate) fn conventional(summary: &str) -> Option<(&str, &str, &str)> {
     let kind_end = summary

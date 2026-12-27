@@ -6,14 +6,13 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Status {
-    /// The login this machine is signed in to the tailnet with. `None` for a tagged
-    /// machine, which belongs to no login.
+    /// `None` for a tagged machine, which belongs to no login.
     pub login: Option<String>,
-    /// This machine's name on the tailnet, `delta.tail1234.ts.net`, with no final dot.
+    /// As `delta.tail1234.ts.net`, with no final dot.
     pub name: String,
     pub suffix: String,
-    /// Each machine on the tailnet by its short name in lowercase, this one among
-    /// them, and whether it is signed in with this machine's login.
+    /// By short name in lowercase, this machine among them. The value says whether the
+    /// machine is signed in with this machine's login.
     pub machines: HashMap<String, bool>,
     pub addresses: Vec<IpAddr>,
     pub magic_dns: bool,
@@ -59,9 +58,8 @@ impl Status {
         })
     }
 
-    /// Whether the machine with the short name `machine` is signed in with this
-    /// machine's login, or `None` when the tailnet has no machine by that name. No
-    /// machine is a tagged machine's own, since it has no login.
+    /// `None` when the tailnet has no machine by that name. No machine is a tagged
+    /// machine's own, since it has no login.
     #[must_use]
     pub(crate) fn is_own(&self, machine: &str) -> Option<bool> {
         self.machines.get(&machine.to_ascii_lowercase()).copied()
@@ -138,14 +136,14 @@ pub(crate) fn short_name(dns_name: &str) -> String {
 struct Printed {
     #[serde(rename = "BackendState")]
     backend_state: String,
-    /// This machine, which a client signed out of the tailnet may leave out.
+    /// A client signed out of the tailnet may leave it out.
     #[serde(rename = "Self", default)]
     this_machine: Option<Machine>,
     #[serde(rename = "Peer", default)]
     peers: HashMap<String, Machine>,
     #[serde(rename = "User", default)]
     users: HashMap<String, User>,
-    /// The tailnet, `null` while the client is signed out.
+    /// `null` while the client is signed out.
     #[serde(rename = "CurrentTailnet", default)]
     tailnet: Option<Tailnet>,
 }

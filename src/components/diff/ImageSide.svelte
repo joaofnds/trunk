@@ -4,7 +4,7 @@ import { formatSize } from "../../lib/diff/binary-file.js";
 interface Props {
 	label: string;
 	url: string;
-	/** The file's size in bytes on this side, or null where it was not read. */
+	/** In bytes, or null where it was not read. */
 	size: number | null;
 }
 

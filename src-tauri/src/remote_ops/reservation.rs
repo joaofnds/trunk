@@ -16,7 +16,7 @@ impl Drop for WaitingForeground<'_> {
     }
 }
 
-/// The owner of one reservation. An identity, rather than a path, controls cleanup.
+/// An identity, rather than a path, controls cleanup.
 pub struct RemoteReservation<'a> {
     running: &'a Mutex<RemoteOps>,
     id: u64,
@@ -39,9 +39,8 @@ impl<'a> RemoteReservation<'a> {
         Ok(Self { running, id })
     }
 
-    /// Take the user's slot, waiting while a background fetch holds the repository,
-    /// since the user asked for this operation and the fetch is only housekeeping. The fetch
-    /// is not stopped for it, because a fetch or pull would download the same objects again.
+    /// A background fetch under way is waited for and not stopped, because a fetch or
+    /// pull would download the same objects again.
     ///
     /// # Errors
     ///
@@ -82,8 +81,8 @@ impl<'a> RemoteReservation<'a> {
         .await;
     }
 
-    /// Attach the child only while the reservation still exists. Cancellation before
-    /// spawn is remembered, so it cannot lose the newly created process.
+    /// Cancellation before spawn is remembered, so it cannot lose the newly created
+    /// process.
     pub(crate) fn attach(&self, process: ProcessGroup) {
         let mut running = self.running.lock().unwrap();
         let wanted = running
@@ -105,7 +104,7 @@ impl<'a> RemoteReservation<'a> {
         self.running.lock().unwrap().is_cancelled(self.id)
     }
 
-    /// Record an observed exit while retaining exclusion for graph reconciliation.
+    /// The repository stays excluded for graph reconciliation.
     pub(crate) fn exited(&self) {
         if let Some(operation) = self.running.lock().unwrap().operations.get_mut(&self.id) {
             operation.process = None;

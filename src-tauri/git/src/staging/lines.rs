@@ -145,8 +145,8 @@ fn staged_patch<'r>(
     patch_of_lines(&staged_diff(repo, options)?, file_path)
 }
 
-/// The file's change, refused where one side is a submodule or the two are files of
-/// different types, since neither is made of lines.
+/// Refused where one side is a submodule or the two are files of different types, since
+/// neither is made of lines.
 fn patch_of_lines<'r>(diff: &Diff<'r>, file_path: &[u8]) -> Result<Patch<'r>, TrunkError> {
     let patch = match file_indices(diff, file_path).as_slice() {
         [] => Err(stale_hunk(file_path)),
@@ -201,7 +201,6 @@ fn only_whole(file_path: &[u8], why: &str) -> TrunkError {
     )
 }
 
-/// The text git holds for a side, and none for a side with no file.
 fn text_of(repo: &Repository, side: &DiffFile<'_>) -> Result<Vec<u8>, TrunkError> {
     if !side.exists() {
         return Ok(Vec::new());

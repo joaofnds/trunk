@@ -21,8 +21,7 @@ interface Jump extends StopJump {
 	readonly scrollRevision: number;
 }
 
-/** Steps the reader through a diff's changes, lighting the one they land on.
- *  Construct during component initialisation. */
+/** Construct during component initialisation. */
 export class DiffStepper {
 	readonly #steps = $derived.by(() =>
 		stepRows(this.view.model(), this.view.content()),

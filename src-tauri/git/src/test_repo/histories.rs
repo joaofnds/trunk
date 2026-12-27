@@ -10,7 +10,6 @@ pub(crate) fn one_commit() -> TestRepository {
         .build()
 }
 
-/// As [`one_commit`], with `name` in the working tree and git knowing it by name alone.
 pub(crate) fn with_a_file_marked_intent_to_add(name: &str) -> TestRepository {
     let repository = one_commit();
     repository.write(name, "new");
@@ -42,7 +41,6 @@ pub(crate) fn two_commits() -> TwoCommits {
     }
 }
 
-/// `feature` is one commit ahead of `main`, the branch HEAD is on, and adds `feature.txt`.
 pub(crate) fn feature_ahead() -> TestRepository {
     TestRepository::builder()
         .with_file("file.txt", "hello")
@@ -55,8 +53,6 @@ pub(crate) fn feature_ahead() -> TestRepository {
         .build()
 }
 
-/// `feature` adds `feature.txt` to the first commit, and `main`, the branch HEAD is on,
-/// adds `main.txt`.
 pub(crate) fn diverged() -> TestRepository {
     TestRepository::builder()
         .with_file("file.txt", "hello")
@@ -71,14 +67,12 @@ pub(crate) fn diverged() -> TestRepository {
         .build()
 }
 
-/// `feature` and `main`, the branch HEAD is on, each changed `file.txt` its own way.
 pub(crate) fn diverged_on_one_file() -> TestRepository {
     TestRepository::builder()
         .with_two_branches_changing("file.txt")
         .build()
 }
 
-/// The same as [`diverged_on_one_file`], with HEAD on `feature`.
 pub(crate) fn on_feature_diverged_on_one_file() -> TestRepository {
     TestRepository::builder()
         .with_two_branches_changing("file.txt")
@@ -138,7 +132,6 @@ pub(crate) fn with_a_staged_and_an_unstaged_edit() -> (TestRepository, CommitId)
     (repository, first)
 }
 
-/// `feature` is two commits ahead of `main`, the branch HEAD is on, and each adds a file.
 pub(crate) fn feature_two_ahead() -> TestRepository {
     TestRepository::builder()
         .with_file("file.txt", "hello")
@@ -170,7 +163,6 @@ pub(crate) fn feature_changing_a_and_b() -> TestRepository {
         .build()
 }
 
-/// `main`, the branch HEAD is on, records a submodule at `name` that `before` lacks.
 pub(crate) fn with_a_submodule(name: &str) -> TestRepository {
     let repository = TestRepository::builder()
         .with_file("file.txt", "base")
@@ -182,8 +174,6 @@ pub(crate) fn with_a_submodule(name: &str) -> TestRepository {
     repository
 }
 
-/// As [`with_a_submodule`], with a second commit in the submodule that `main` does not
-/// record.
 pub(crate) fn with_a_moved_submodule(name: &str) -> TestRepository {
     let repository = with_a_submodule(name);
     repository.move_submodule(name);
@@ -191,7 +181,6 @@ pub(crate) fn with_a_moved_submodule(name: &str) -> TestRepository {
     repository
 }
 
-/// The commit of `feature` is also `topic` on the remote `remote`.
 pub(crate) fn with_topic_on(remote: &str) -> TestRepository {
     with_feature_fetched_as(
         &format!("refs/remotes/{remote}/topic"),
@@ -200,7 +189,6 @@ pub(crate) fn with_topic_on(remote: &str) -> TestRepository {
     )
 }
 
-/// The commit of `feature` is also `tracking`, which the remote `remote` writes by `refspec`.
 pub(crate) fn with_feature_fetched_as(
     tracking: &str,
     remote: &str,

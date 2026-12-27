@@ -60,8 +60,8 @@ pub(super) fn deliver(
     }
 }
 
-/// One line a server writes after its first message. A line that holds the fields of
-/// more than one of these, or a field of none, is no line of the wire.
+/// A line that holds the fields of more than one of these, or a field of none, is no line
+/// of the wire.
 #[derive(Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 enum Line {
@@ -115,10 +115,9 @@ pub(crate) enum Reported {
     ReviewsWritten,
 }
 
-/// What an event a server pushed reports. `None` for any other event, so no other
-/// event a server pushes is acted on. The payload of its `reviews-changed` is not
-/// read: a server names a repository in some and none in others, and each says its
-/// store was written.
+/// `None` for every other event, so no other a server pushes is acted on. The payload of
+/// its `reviews-changed` is not read: a server names a repository in some and none in
+/// others, and each says its store was written.
 fn report(event: &str, payload: Value) -> Option<Reported> {
     if event == REPO_CHANGED.name {
         let mut reported: RepoChanged = serde_json::from_value(payload).ok()?;

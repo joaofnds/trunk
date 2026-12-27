@@ -39,8 +39,7 @@ pub(crate) const TIME_FOR_SESSIONS: Duration = Duration::from_secs(30);
 
 pub(crate) const SERVE_PORT: u16 = 47801;
 
-/// The events about a repository. No other leaves a server, so one that belongs to the
-/// app cannot arrive from it.
+/// No other event leaves a server, so one that belongs to the app cannot arrive from it.
 pub(crate) const PUSHED_EVENTS: [&str; 3] = [
     REPO_CHANGED.name,
     REVIEWS_CHANGED.name,

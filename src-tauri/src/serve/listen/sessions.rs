@@ -57,8 +57,7 @@ impl Sessions {
         Ok(Room(Arc::clone(&self.running)))
     }
 
-    /// Start a session in `room`, and return it with what says when it is to end,
-    /// or `None` once the listener is ending.
+    /// `None` once the listener is ending.
     pub(super) fn start(
         &self,
         room: Room,

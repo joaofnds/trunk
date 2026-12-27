@@ -62,12 +62,8 @@ impl From<git2::Error> for ReadError {
     }
 }
 
-/// The regions of `working`, the file git wrote with conflict markers of `marker_size`
-/// characters, beside the two sides it merged.
-///
-/// What git merged is read from the file, never merged again, so the result is the one
-/// the user's git produced, its diff algorithm and merge drivers included, and any edit
-/// the user made to the file since.
+/// What git merged is read from the file, never merged again, so the result keeps the
+/// user's diff algorithm, merge drivers and later edits.
 ///
 /// # Errors
 ///

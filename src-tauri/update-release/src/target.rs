@@ -33,7 +33,7 @@ impl Target {
         }
     }
 
-    /// The release file this target updates from, under the name `tauri-action` gives it.
+    /// Under the name `tauri-action` gives it.
     #[must_use]
     pub fn package(self, version: &Version) -> String {
         let suffix = match self {

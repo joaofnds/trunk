@@ -1,9 +1,8 @@
 use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
-/// The most ranges of lines one `git blame` run credits. Past it the ranges join into
-/// one, since crediting lines no one asked for costs less than an argument list too
-/// long to run.
+/// Past it the ranges join into one, since crediting lines no one asked for costs less
+/// than an argument list too long to run.
 pub(crate) const MAX_RANGES: usize = 256;
 
 #[must_use]

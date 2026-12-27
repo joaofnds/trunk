@@ -10,7 +10,6 @@ export interface GivenTabs extends TabStrip<TabInfo> {
 	readonly isDirty: (tabId: string) => boolean;
 }
 
-/** The tabs of a window as given, recording what is asked of them. */
 export class FakeWindowTabs implements ShownTabs {
 	readonly activated: string[] = [];
 	readonly closed: { readonly id: string; readonly forced: boolean }[] = [];

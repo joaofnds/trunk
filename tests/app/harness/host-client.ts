@@ -66,7 +66,7 @@ export type EventHandler = (event: string, payload: unknown) => void;
 
 export interface AssetResponse {
 	readonly status: number;
-	/** Every header of the answer, by its lowercase name. */
+	/** By lowercase name. */
 	readonly headers: Readonly<Record<string, string>>;
 	readonly bytes: readonly number[];
 }
@@ -80,7 +80,6 @@ interface HostOptions {
 	readonly accounts?: readonly string[] | undefined;
 }
 
-/** What the host answers each of its own verbs with. */
 interface Answers {
 	readonly seedRepo: string;
 	readonly emit: null;
@@ -95,9 +94,7 @@ interface Answers {
 
 type HostReply = { readonly id: number } & (
 	| { readonly ok: unknown }
-	/** The command refused, with what it gave as the reason. */
 	| { readonly err: unknown }
-	/** The host could not do what it was asked. */
 	| { readonly hostError: string }
 );
 
@@ -194,11 +191,9 @@ export class HostClient {
 		return client;
 	}
 
-	/**
-	 * An outstanding command with an age says the host is slow or stuck. Nothing
-	 * outstanding says the host answered and the frontend did not act on it. Never throws,
-	 * because it runs on a path that is already failing.
-	 */
+	/** An outstanding command with an age says the host is slow or stuck. Nothing
+	 *  outstanding says the host answered and the frontend did not act on it.
+	 *  Never throws, because it runs on a path that is already failing. */
 	describeOutstanding(): string {
 		const now = Date.now();
 		const invokes = Array.from(this.entered).map(
@@ -365,13 +360,13 @@ export class HostClient {
 		return this.request({ verb, ...fields });
 	}
 
-	/**
-	 * Unmounting the application destroys effects, and their `plugin:event|unlisten` calls
-	 * land after `teardown` has moved on. Those are never answered, since an answer of
-	 * `null` would reach code that reads it as the command's result.
+	/** Unmounting the application destroys effects, and their
+	 *  `plugin:event|unlisten` calls land after `teardown` has moved on. Those
+	 *  are never answered, since an answer of `null` would reach code that reads
+	 *  it as the command's result.
 	 *
-	 * `onReply` runs on the reply line itself, ahead of any line read behind it.
-	 */
+	 *  `onReply` runs on the reply line itself, ahead of any line read behind
+	 *  it. */
 	private request<Answer>(
 		body: Record<string, unknown>,
 		onReply?: (value: Answer) => void,
@@ -437,7 +432,7 @@ export class HostClient {
 		return ready;
 	}
 
-	/** Returns true for the `ready` line, which is what `spawn` waits on. */
+	/** True for the `ready` line, which is what `spawn` waits on. */
 	private dispatch(message: HostMessage): boolean {
 		if ("ready" in message) return true;
 

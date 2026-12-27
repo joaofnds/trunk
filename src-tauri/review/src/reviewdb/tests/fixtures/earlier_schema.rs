@@ -36,12 +36,11 @@ const UNDO: &[(u32, &str)] = &[
 ];
 
 impl ReviewRepo {
-    /// The store as a release at schema `version` left it, opened by this one.
     pub(crate) fn upgraded_from(self, version: u32) -> Self {
         self.upgraded_from_rows(version, "")
     }
 
-    /// As [`upgraded_from`](Self::upgraded_from), where `rows` writes what only that release did.
+    /// `rows` writes what only that release did.
     pub(crate) fn upgraded_from_rows(self, version: u32, rows: &str) -> Self {
         let Self { ctx, store, .. } = self;
         drop(store);

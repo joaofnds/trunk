@@ -1,5 +1,3 @@
-//! What a test writes a review with.
-
 mod comment;
 #[cfg(test)]
 mod other_writer;

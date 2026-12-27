@@ -44,8 +44,8 @@ impl Headless {
         &self.app
     }
 
-    /// The caller of the `main` webview's commands. The application stays on the thread
-    /// that built it, and a clone of its caller can call from any other.
+    /// The application stays on the thread that built it, and a clone of its caller can
+    /// call from any other.
     #[must_use]
     pub const fn caller(&self) -> &Caller {
         &self.caller
@@ -60,9 +60,8 @@ pub struct Caller {
 }
 
 impl Caller {
-    /// Deliver `command` as the webview would. `answer` is given what the command
-    /// answered, on the thread that finishes it, and is never called for a command
-    /// that never answers.
+    /// `answer` is given what the command answered, on the thread that finishes it, and
+    /// is never called for a command that never answers.
     pub fn invoke(
         &self,
         command: &str,

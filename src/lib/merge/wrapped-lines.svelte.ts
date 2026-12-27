@@ -3,10 +3,9 @@ import type { Attachment } from "svelte/attachments";
 import { MERGE_LINE_HEIGHT, mergeLineHeight } from "./merge-line-height.js";
 
 interface WrappedLinesView {
-	/** How many columns a line wraps at, or 0 while lines do not wrap. */
+	/** 0 while lines do not wrap. */
 	columns(): number;
-	/** Reads what the measured heights depend on. They drop when any of it
-	 *  changes. */
+	/** The heights drop when anything read here changes. */
 	readLayout(): void;
 }
 
@@ -27,10 +26,9 @@ class WatchedLine {
 	}
 }
 
-/** The heights the browser gives wrapped lines where they differ from the
- *  estimate, which a font's glyph widths or a break between two syntax spans
- *  can make them do. Only the lines on screen are measured. Construct during
- *  component initialisation. */
+/** A font's glyph widths or a break between two syntax spans can make a wrapped
+ *  line's height differ from the estimate. Only the lines on screen are
+ *  measured. Construct during component initialisation. */
 export class WrappedLines {
 	readonly #heights = $derived.by(() => {
 		this.view.readLayout();
@@ -44,8 +42,7 @@ export class WrappedLines {
 		onDestroy(() => this.#observer?.disconnect());
 	}
 
-	/** The measured height of each line that differs from its estimate. A
-	 *  reaction that reads it runs again after each measurement. */
+	/** A reaction that reads this runs again after each measurement. */
 	get heights(): ReadonlyMap<string, number> {
 		void this.#measurement;
 		return this.#heights;

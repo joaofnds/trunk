@@ -3,7 +3,6 @@ import { codeOf } from "./frontend-sources.js";
 
 const EMPTY_LINE_NEXT = /^.*\r?\n[^\S\n]*\r?\n/;
 
-/** Each early return whose next statement has no empty line before it. */
 export function crowdedEarlyReturns(
 	sources: ReadonlyMap<string, string>,
 ): string[] {

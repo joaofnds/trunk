@@ -26,8 +26,7 @@ pub(crate) use ranges::ranges;
 pub(crate) use remembered::RememberedBlames;
 pub(crate) use runs::{Blame, BlameCommit, BlameRun, Credit, FileAtCommit};
 
-/// Lines of a file as one commit holds it, numbered from 1, each range with both
-/// ends included.
+/// Numbered from 1, each range with both ends included.
 pub(crate) struct BlameQuery {
     pub start: HistoryStart,
     pub lines: Vec<RangeInclusive<u32>>,

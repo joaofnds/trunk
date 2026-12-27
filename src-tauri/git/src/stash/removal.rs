@@ -4,8 +4,6 @@ use crate::commit_id::CommitId;
 
 const LIST: &str = "refs/stash";
 
-/// Takes the stash `oid` out of the list, and answers whether it was there.
-///
 /// `Repository::stash_drop` takes a position, which another worktree, tab or git can
 /// renumber before the drop reaches it, and then drops someone else's stash. This finds
 /// the entry under the lock git takes to change the list.

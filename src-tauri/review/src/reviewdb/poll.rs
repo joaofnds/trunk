@@ -59,7 +59,7 @@ pub struct PollHandle {
 }
 
 impl PollHandle {
-    /// Whether a loop was started and has since ended, which waits for it to end.
+    /// Waits for the loop to end.
     #[cfg(any(test, feature = "test-util"))]
     #[must_use]
     pub fn ran_and_stopped(mut self) -> bool {
@@ -82,7 +82,7 @@ impl Drop for PollHandle {
 }
 
 trait Ticker: Send + 'static {
-    /// Blocks until the next cycle is due, and answers `false` when the loop should end.
+    /// `false` when the loop should end.
     fn wait(&self) -> bool;
 
     fn baseline_read(&self) {}
@@ -177,9 +177,9 @@ impl Seen {
     }
 }
 
-/// The store's revision. A store not yet migrated far enough to carry `store_meta`
-/// has had no revision-bumping write, so it reads as the revision a new store starts
-/// at, and a store created empty announces nothing.
+/// A store not yet migrated far enough to carry `store_meta` has had no revision-bumping
+/// write, so it reads as the revision a new store starts at, and a store created empty
+/// announces nothing.
 fn revision_or_start(conn: &Connection) -> i64 {
     revision(conn).unwrap_or(0)
 }

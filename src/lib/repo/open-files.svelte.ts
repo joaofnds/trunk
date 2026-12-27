@@ -40,15 +40,12 @@ interface OpenFilesView {
 	readonly onlocalwork: () => void;
 }
 
-/** The commit, the comparison and the files a repository has open, and how
- *  opening one moves the others. */
 export class OpenFiles {
 	readonly commit: CommitSelection;
 	readonly comparison: Comparison;
 	readonly navigation: CommitNavigation;
 	readonly staging: StagingSelection;
 	readonly diffs: OpenDiffs;
-	/** What the open diffs follow of it, apart from the lines they show. */
 	readonly workingTree: DiffWorkingTree;
 	readonly #working: OpenWorkingFiles;
 
@@ -129,7 +126,6 @@ export class OpenFiles {
 		this.diffs.close();
 	}
 
-	/** Leaves the uncommitted changes as what the detail pane shows. */
 	clear(): void {
 		if (this.comparison.requested !== null) this.comparison.close();
 		this.navigation.clear();

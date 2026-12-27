@@ -2,7 +2,7 @@ import { extendedMatch, Fzf } from "fzf";
 import type { FontFamily } from "../command-replies.js";
 import type { FontRole } from "./page-fonts.svelte.js";
 
-/** A font the user can choose. One without a family is the default. */
+/** A choice without a family is the default. */
 interface FontChoice {
 	readonly label: string;
 	readonly family: string | undefined;

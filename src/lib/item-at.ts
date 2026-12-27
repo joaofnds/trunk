@@ -1,5 +1,4 @@
-/** The item at an index the caller already knows is in the list. Throws where
- *  a plain read would hand on `undefined`. */
+/** Throws where a plain read would hand on `undefined`. */
 export function itemAt<T>(items: ArrayLike<T>, index: number): T {
 	const item = items[index];
 	if (item === undefined) {

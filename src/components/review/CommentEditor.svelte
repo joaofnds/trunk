@@ -1,5 +1,4 @@
 <script lang="ts" module>
-/** What the Escape key does in the field. */
 export type EscapeKey = "cancels" | "leaves";
 </script>
 

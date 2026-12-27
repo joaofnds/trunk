@@ -9,8 +9,6 @@ use crate::operation::interactive_rebase::source::read_rebase_source;
 use crate::operation::interactive_rebase::{RebaseTodo, RebaseTodoAction, start};
 use crate::test_repo::{TestRepository, git_that_stops, stage};
 
-/// Starts the rebase over `base`, or from the root where there is none, with the branch as
-/// it is now.
 pub(in super::super) fn start_over(
     repository: &TestRepository,
     base: impl Into<Option<CommitId>>,
@@ -22,7 +20,6 @@ pub(in super::super) fn start_over(
     start(&repo, &source, base.into(), items, on_path)
 }
 
-/// Starts the rebase `listed` was opened for, with the branch as it was then.
 pub(in super::super) fn start_from(
     repository: &TestRepository,
     listed: &RebaseTodo,
@@ -64,7 +61,6 @@ pub(in super::super) fn conflicting_once_one_is_dropped(
     ])
 }
 
-/// Has the rebase stop on the conflict, with `last` for the commit that conflicts.
 pub(in super::super) fn rebase_to_the_conflict(
     repository: &TestRepository,
     [base, kept, leaves, conflicts]: [CommitId; 4],

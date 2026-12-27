@@ -10,7 +10,6 @@ interface TrunkErrorProps extends Omit<CommandError, "code"> {
 	readonly code: ErrorCode | WindowErrorCode;
 }
 
-/** Every failure a command ends in, and the few the window gives in its place. */
 export class TrunkError extends Error {
 	override readonly name = "TrunkError";
 	readonly code: TrunkErrorProps["code"];

@@ -111,7 +111,7 @@ function inTheWindow(error: CommandError, cmd: CommandName): TrunkError {
 	return new TrunkError({ ...error, message: inWindowWords(error, cmd) });
 }
 
-/** An error from another machine, whose Trunk sends it as JSON in a string. */
+/** Another machine's Trunk sends an error as JSON in a string. */
 function sentAsJson(payload: string, cmd: CommandName): TrunkError | null {
 	try {
 		const parsed: unknown = JSON.parse(payload);

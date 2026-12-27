@@ -124,9 +124,8 @@ export function leftOut(dropped: number): string {
 		: `${dropped} entries it listed were left out`;
 }
 
-/** What the picker says of the Macs as a whole: why it lists none, or what
- *  keeps them from sharing. `null` when there is nothing to say, as on a Mac
- *  with no Tailscale, where Macs are not a thing the user set up. */
+/** `null` when there is nothing to say, as on a Mac with no Tailscale, where
+ *  Macs are not a thing the user set up. */
 export function macsNotice(macs: Macs): string | null {
 	switch (macs.kind) {
 		case "no_tailscale":
@@ -144,7 +143,7 @@ export function macsNotice(macs: Macs): string | null {
 	}
 }
 
-/** Why a Mac could not list `folder`, `null` when it did or has not answered. */
+/** `null` when the Mac listed `folder` or has not answered. */
 export function folderFailure(folder: FolderThere | undefined): string | null {
 	switch (folder?.kind) {
 		case undefined:

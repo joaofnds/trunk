@@ -5,10 +5,8 @@ use std::time::Duration;
 use super::link::Link;
 use crate::serve::wire;
 
-/// An item each time `interval` of the machine's clock has passed, and none once
-/// the other end of `closed` has gone, however far off the next one was. A beat is
-/// as rare as a server says, so a thread that slept until the next would outlive
-/// its connection by that long, and keep what requests are written to open.
+/// A beat is as rare as a server says, so a thread that slept until the next would
+/// outlive its connection by that long, and keep what requests are written to open.
 pub(super) fn every(
     interval: Duration,
     closed: mpsc::Receiver<Infallible>,
@@ -20,8 +18,7 @@ pub(super) fn every(
     })
 }
 
-/// Write a beat each time one falls due, which is what keeps a server that hears
-/// nothing else from ending the connection at its silence limit.
+/// A server that hears nothing else ends the connection at its silence limit.
 pub(super) fn keep_alive(link: &Link, due: impl Iterator<Item = ()>) {
     for () in due {
         let written = link.write(&mut link.requests(), &format!("{}\n", wire::BEAT));

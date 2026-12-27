@@ -171,7 +171,7 @@ async fn mark_upstream_checked<R: Runtime>(
     }
 }
 
-/// The remote the checked-out branch pulls from, or `None` when it tracks a local branch.
+/// `None` when the checked-out branch tracks a local one.
 fn upstream_remote(repo: &git2::Repository) -> Result<Option<RemoteName>, git2::Error> {
     let head = repo.head()?;
     let branch = head.shorthand()?;

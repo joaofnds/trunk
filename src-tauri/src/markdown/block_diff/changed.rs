@@ -56,9 +56,8 @@ impl Copies {
         }
     }
 
-    /// Whether either side points at what changed. Read off the copies as they
-    /// ship, never off what was asked for: a mark the sanitizer stripped would have
-    /// the row drop its wash and show the reader nothing.
+    /// Read off the copies as they ship, never off what was asked for: a mark the
+    /// sanitizer stripped would have the row drop its wash and show the reader nothing.
     fn has_tints(&self) -> bool {
         [&self.before, &self.after]
             .into_iter()
@@ -66,9 +65,8 @@ impl Copies {
     }
 }
 
-/// Whether the block holds a code fence, which never takes word marks: one would
-/// split the highlighted `<code>` around it. The kind alone misses a fence inside
-/// a quote.
+/// A fence never takes word marks, since one would split the highlighted `<code>` around
+/// it. The kind alone misses a fence inside a quote.
 fn holds_a_fence(block: &Block, raw_html: &str) -> bool {
     block.kind == "code_block" || raw_html.contains("<pre>")
 }

@@ -7,7 +7,6 @@ use trunk_git::error::Code;
 
 use crate::reviewdb;
 
-/// `opening/tests.rs` covers opening one.
 mod when_a_newer_trunk_upgraded_an_open_store {
     use super::upgrades::upgraded_elsewhere;
     use super::*;

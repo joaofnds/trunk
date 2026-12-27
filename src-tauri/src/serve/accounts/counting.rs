@@ -5,7 +5,7 @@ use super::Account;
 /// The lowest UID macOS gives an account a person signs in to.
 const FIRST_PERSONS_UID: i64 = 500;
 
-/// What marks an account that has a password to sign in with, whatever its UID, so a
+/// An account that has a password to sign in with carries this whatever its UID, so a
 /// person's account hidden below 500 counts.
 const SIGNS_IN_WITH_A_PASSWORD: &str = ";ShadowHash;";
 

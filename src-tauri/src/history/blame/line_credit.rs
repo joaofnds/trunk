@@ -35,7 +35,7 @@ pub(crate) enum LineCredits {
 
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct CreditRun {
-    /// The run's first line in the shown file, numbered from 1.
+    /// Numbered from 1.
     pub line: u32,
     pub count: u32,
     #[serde(flatten)]
@@ -153,7 +153,6 @@ fn source_of(
     Ok(RunSource::Committed(run.into()).below(line - run.line))
 }
 
-/// The run of `runs`, in line order, that credits `line`.
 fn run_holding(runs: &[BlameRun], line: u32) -> Option<&BlameRun> {
     let past = runs.partition_point(|run| run.line <= line);
 

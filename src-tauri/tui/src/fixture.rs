@@ -14,8 +14,7 @@ pub(crate) fn signature() -> Signature<'static> {
     .unwrap()
 }
 
-/// Stages `contents` under `name` without writing a file, so the name can be bytes no
-/// file system takes.
+/// The name can be bytes no file system takes, so no file is written.
 pub(crate) fn stage_unwritten(repo: &Repository, name: &[u8], contents: &str) {
     let blob = repo.blob(contents.as_bytes()).unwrap();
     let mut index = repo.index().unwrap();

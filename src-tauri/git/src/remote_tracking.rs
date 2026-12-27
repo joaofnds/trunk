@@ -1,9 +1,8 @@
 use crate::ref_name::RefName;
 use crate::remote_name::RemoteName;
 
-/// The repository's remotes, read once so that naming the remote of every
-/// remote-tracking ref does not reread the config per ref, as
-/// `Repository::branch_remote_name` does.
+/// Read once, so that naming the remote of every remote-tracking ref does not reread the
+/// config per ref, as `Repository::branch_remote_name` does.
 #[derive(Default)]
 pub struct Remotes<'repo> {
     configured_names: Vec<RemoteName>,
@@ -73,10 +72,9 @@ impl<'repo> Remotes<'repo> {
         self.writer_of(remote_ref).and_then(name_of)
     }
 
-    /// The branch that remote-tracking branch `name`, such as `origin/feature`,
-    /// stands for, on the remote the sidebar files it under: the one remote whose
-    /// fetch refspec writes it, read back through that refspec, and otherwise the
-    /// configured remote named by the part of `name` before its first `/`.
+    /// The sidebar files a branch under the one remote whose fetch refspec writes it,
+    /// read back through that refspec, and otherwise under the configured remote named by
+    /// the part of `name` before its first `/`.
     #[must_use]
     pub fn source_of(&self, RefName(name): &RefName) -> Option<RemoteBranch> {
         let remote_ref = format!("refs/remotes/{name}");
@@ -153,12 +151,8 @@ fn name_of(remote: &git2::Remote<'_>) -> Option<RemoteName> {
         .map(|name| RemoteName(name.to_owned()))
 }
 
-/// Remote-tracking ref `remote_ref` as the destination of fetch refspec `spec`
-/// spells it, when `spec` writes it.
-///
-/// libgit2 reads a destination written as
-/// `remotes/...` as `refs/remotes/...`, and matching `remote_ref` against the
-/// destination as written would miss it.
+/// libgit2 reads a destination written as `remotes/...` as `refs/remotes/...`, and
+/// matching `remote_ref` against the destination as written would miss it.
 #[must_use]
 pub(crate) fn spelled_by<'r>(spec: &git2::Refspec<'_>, remote_ref: &'r str) -> Option<&'r str> {
     if spec.direction() != git2::Direction::Fetch {

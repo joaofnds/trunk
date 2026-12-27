@@ -156,9 +156,8 @@ struct StagedFile<'a> {
 }
 
 impl StagedFile<'_> {
-    /// Undoes the staged edit by merging HEAD into the working tree's file with the staged
-    /// content as their ancestor. `None` when the two edits overlap, or when a side has no
-    /// text to merge.
+    /// The staged content is the ancestor the two edits merge over. `None` when they
+    /// overlap, or when a side has no text to merge.
     fn with_only_the_unstaged_edit(
         &self,
         work: &Repository,

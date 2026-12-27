@@ -8,8 +8,8 @@ import { ALL_THREADS, type ThreadFilter } from "./review-filter.js";
 
 const HIDDEN_KEY = "review_filter";
 
-/** Whether review threads are hidden. The key once held which threads show,
- *  and every answer but "none" showed some. */
+/** The key once held which threads show, and every answer but "none" showed
+ *  some. */
 const threadsHiddenPreference: Preference<boolean> = {
 	unsaved: false,
 	async read() {

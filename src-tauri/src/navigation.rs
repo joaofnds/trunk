@@ -1,10 +1,8 @@
 #[cfg(not(feature = "drive"))]
 use tauri_plugin_opener::OpenerExt;
 
-/// Navigation guard: any off-origin link (a rendered-markdown `<a href>`, say) is
-/// cancelled in-app and handed to the OS browser via the opener. This is the
-/// authoritative link boundary: even if the sanitizer ever let a dangerous href
-/// through, the webview still can't be navigated away from the app.
+/// This is the authoritative link boundary: even if the sanitizer ever let a dangerous
+/// href through, the webview still can't be navigated away from the app.
 pub(crate) fn guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("navigation-guard")
         .on_navigation(|webview, url| {
@@ -33,10 +31,9 @@ fn open_outside<R: tauri::Runtime>(_webview: &tauri::Webview<R>, url: &tauri::Ur
     eprintln!("drive: the page let a link to {url} navigate");
 }
 
-/// Internal origins the webview may navigate to in-app: the Tauri/IPC schemes
-/// and the dev/prod localhost origins. `trunk-asset` is intentionally excluded, because
-/// it is a fetchable image subresource, never a navigable document (a top-level
-/// nav to an `.svg` would otherwise execute its embedded script outside the CSP).
+/// `trunk-asset` is intentionally excluded, because it is a fetchable image subresource,
+/// never a navigable document (a top-level nav to an `.svg` would otherwise execute its
+/// embedded script outside the CSP).
 fn is_internal_url(url: &tauri::Url) -> bool {
     match url.scheme() {
         "tauri" | "ipc" => true,

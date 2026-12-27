@@ -411,10 +411,8 @@ export class Tailnet {
 	}
 }
 
-/** Writes what every other machine shares with, the secret Turn On left and the
- *  accounts it has, one a person signs in to, and returns where the accounts
- *  are. It writes them before any Trunk there starts, since each of those reads
- *  them as it starts and a file written again is empty for a moment. */
+/** Writes the files before any Trunk there starts, since each of those reads them
+ *  as it starts and a file written again is empty for a moment. */
 function arrangeSharing(
 	directory: string,
 	otherMachine: NodeJS.ProcessEnv,
@@ -438,7 +436,6 @@ function requireStream<T>(stream: T | null): T {
 	return stream;
 }
 
-/** The machine's own name in the full one the tailnet gives it. */
 function machineIn(name: string): string {
 	return itemAt(name.split("."), 0);
 }

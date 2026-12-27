@@ -18,7 +18,6 @@ interface Common
 interface Modal extends Common {
 	readonly variant?: "modal";
 	readonly size?: DialogSize;
-	/** The buttons that answer it, laid in a row at its trailing edge. */
 	readonly actions?: Snippet;
 	readonly onclose?: never;
 	readonly sidebar?: never;
@@ -27,7 +26,6 @@ interface Modal extends Common {
 interface Anchored extends Omit<Common, "oncancel"> {
 	readonly variant: "anchored";
 	readonly size?: never;
-	/** The buttons that answer it, laid in a row at its trailing edge. */
 	readonly actions?: Snippet;
 	readonly onclose?: never;
 	readonly sidebar?: never;

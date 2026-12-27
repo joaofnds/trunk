@@ -63,9 +63,8 @@ export async function showRendered(
 	return shown;
 }
 
-/** Mounts the view on props a test changes one at a time. Testing-library's
- *  `rerender` runs every effect again, so it cannot show which prop a read
- *  depends on. */
+/** Testing-library's `rerender` runs every effect again, so it cannot show
+ *  which prop a read depends on. */
 export function mountRendered(
 	overrides: Partial<RenderedDiffProps> = {},
 	scheduler?: Scheduler,

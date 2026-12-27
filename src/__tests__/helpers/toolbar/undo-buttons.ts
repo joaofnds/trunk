@@ -30,7 +30,6 @@ export function showUndoButtons(
 	});
 }
 
-/** Repaints the buttons with the tip each finished undo or redo leaves. */
 export function showButtonsOver(history: LinearHistory) {
 	const view = showUndoButtons({ shownHeadOid: history.tip });
 	history.repaint = (tip) => void view.rerender({ shownHeadOid: tip });

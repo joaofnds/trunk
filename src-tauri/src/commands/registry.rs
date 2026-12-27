@@ -20,8 +20,8 @@ macro_rules! command_name {
     };
 }
 
-/// One set of commands, as its names and the handler that answers them. Both come from
-/// the one list, so a name cannot be in `NAMES` and unanswered, or answered and unnamed.
+/// The names and the handler come from the one list, so a name cannot be in `NAMES` and
+/// unanswered, or answered and unnamed.
 ///
 /// A command listed after `dispatched by hand` takes the whole `Invoke` instead of
 /// carrying `#[tauri::command]`.
@@ -54,8 +54,7 @@ macro_rules! command_set {
 }
 
 command_set! {
-    /// Commands that act on a repository and the services beside it. Each is an
-    /// `async fn`, so that none runs on the thread that delivered it.
+    /// Each command is an `async fn`, so that none runs on the thread that delivered it.
     repository:
     commands::repo::enclosing_repository,
     commands::repo::open_repo,
@@ -254,12 +253,9 @@ command_set! {
     commands::prefs::prefs_set_tabs,
 }
 
-/// Answer a command from the set that names it. A name in no set is rejected as
-/// not found.
-///
-/// A repository command whose path names a repository on another machine is answered
-/// by that machine, once it is admitted as a command answered here is, so none reaches
-/// a machine during update preparation.
+/// A repository command whose path names a repository on another machine is answered by
+/// that machine, once it is admitted as a command answered here is, so none reaches a
+/// machine during update preparation.
 pub(crate) fn handle<R: Runtime>(invoke: Invoke<R>) -> bool {
     if !repository::NAMES.contains(&invoke.message.command()) {
         return app::handle(invoke);

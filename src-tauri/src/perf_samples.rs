@@ -1,9 +1,5 @@
-//! Development-time performance instrumentation sink.
-//!
-//! The frontend buffers timing samples and hands them over in batches; this
-//! appends them as JSON lines to a fixed path an agent can read while the app
-//! is still running. Fixed rather than caller-supplied on purpose: the commands
-//! take no path, so nothing on the frontend can direct a write elsewhere.
+//! The path is fixed rather than caller-supplied on purpose: the commands take none, so
+//! nothing on the frontend can direct a write elsewhere.
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;

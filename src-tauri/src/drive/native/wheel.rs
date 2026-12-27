@@ -13,8 +13,8 @@ use super::mouse::in_window;
 use super::window::open_window;
 use crate::drive::Result;
 
-/// A turn at a point of the page, in CSS pixels from its top left, by the pixels
-/// the page under it scrolls right and down.
+/// At a point of the page, in CSS pixels from its top left, by the pixels the page under
+/// it scrolls right and down.
 #[derive(Clone, Copy, Deserialize)]
 pub(crate) struct Turn {
     x: f64,
@@ -23,8 +23,8 @@ pub(crate) struct Turn {
     dy: i32,
 }
 
-/// Turns the wheel over the page. `WebKit` tells the page of it later, so the
-/// caller waits for the page to say it heard.
+/// `WebKit` tells the page of the turn later, so the caller waits for the page to say it
+/// heard.
 pub(crate) fn turn_wheel(webview: WebViewAddress, turn: Turn) -> Result<Value> {
     on_main(move |main| {
         let view = webview.webview(main);

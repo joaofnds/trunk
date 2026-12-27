@@ -42,7 +42,7 @@ impl TestRepository {
         self.worktrees_dir.path()
     }
 
-    /// The repository opened anew, holding nothing an earlier read left in memory.
+    /// Opened anew, holding nothing an earlier read left in memory.
     ///
     /// # Panics
     ///
@@ -52,8 +52,6 @@ impl TestRepository {
         Repository::open(self.dir.path()).unwrap()
     }
 
-    /// The id of the commit `name` names.
-    ///
     /// # Errors
     ///
     /// When it names none.
@@ -76,7 +74,7 @@ impl TestRepository {
         Commit::of(&repo.find_commit(self.id_of(name).oid()).unwrap())
     }
 
-    /// The summaries of the `newest` commits HEAD reaches, the newest first.
+    /// The newest first.
     #[cfg(test)]
     pub(crate) fn summaries(&self, newest: usize) -> Vec<String> {
         let repo = self.repo();
@@ -89,8 +87,6 @@ impl TestRepository {
             .collect()
     }
 
-    /// Writes `path` in the working tree, with the folders above it, and stages nothing.
-    ///
     /// # Panics
     ///
     /// When the write fails.
@@ -110,8 +106,7 @@ impl TestRepository {
         }
     }
 
-    /// Moves `files` to another folder and makes that folder the working tree, so the one
-    /// that holds `.git` is no longer it.
+    /// The folder that holds `.git` is no longer the working tree after this.
     ///
     /// # Panics
     ///

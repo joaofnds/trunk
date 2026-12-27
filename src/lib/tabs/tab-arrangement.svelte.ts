@@ -30,7 +30,6 @@ import { repair } from "./tab-strip-repair.js";
 
 interface TabArrangementView {
 	readonly newId: () => string;
-	/** Whether a repository opened on another machine joins its group. */
 	groupsMachines(): boolean;
 }
 

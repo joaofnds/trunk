@@ -30,8 +30,7 @@ export interface Press {
 	readonly localWorkChanges: number;
 }
 
-/** A press once answered, and the change the side pressed on shows, or null
- *  where that side shows no commit's. */
+/** The change is null where the side pressed on shows no commit's. */
 interface AnsweredPress {
 	readonly press: Press;
 	readonly change: string | null;
@@ -79,8 +78,7 @@ export class HistoryPress {
 		this.#localWorkChanges++;
 	}
 
-	/** Presses `target`, and answers null where the reader moved on before the
-	 *  press was answered. */
+	/** Null where the reader moved on before the press was answered. */
 	async make(target: PressTarget): Promise<AnsweredPress | null> {
 		const pressing: Press = {
 			target,

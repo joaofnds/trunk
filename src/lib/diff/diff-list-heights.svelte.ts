@@ -82,8 +82,8 @@ export class DiffListHeights {
 		};
 	};
 
-	/** Whether the rows stand where `offsets` puts them. A row that changed height
-	 *  has moved the ones below it before the observer reports it. */
+	/** A row that changed height has moved the ones below it before the observer
+	 *  reports it, so the rows can stand elsewhere than `offsets` says. */
 	get settled(): boolean {
 		return this.#drawn().every(([row, height]) => {
 			const known = this.#measured.get(keyOf(row)) ?? 0;
@@ -92,9 +92,8 @@ export class DiffListHeights {
 		});
 	}
 
-	/** Reads the measured rows at once. The observer reports before paint, and a
-	 *  jump can be asked for before that, after a control or a refetch has
-	 *  already changed a row. */
+	/** The observer reports before paint, and a jump can be asked for before
+	 *  that, after a control or a refetch has already changed a row. */
 	sync(): void {
 		const changes = this.#changes(this.#drawn());
 		if (changes.length > 0) flushSync(() => this.#publish(changes));
@@ -119,8 +118,7 @@ export class DiffListHeights {
 		if (changes.length > 0) this.view.keepPlace(() => this.#publish(changes));
 	}
 
-	/** The heights that differ from the ones known. A row that is not laid out
-	 *  measures nothing. */
+	/** A row that is not laid out measures nothing. */
 	#changes(
 		read: readonly (readonly [HTMLElement, number])[],
 	): [string, number][] {

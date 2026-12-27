@@ -1,8 +1,8 @@
 use trunk_git::graph::capture;
 use trunk_git::graph_input::{CapturedGraph, FixtureInput};
 
-/// The count `RepoView.svelte` passes as `wipCount`. A bare repository has no worktree, so
-/// counting them fails `EBAREREPO` rather than returning zero.
+/// A bare repository has no worktree, so counting its changes fails `EBAREREPO` rather
+/// than returning zero.
 fn wip_count(repo_path: &str) -> usize {
     let repo = git2::Repository::open(repo_path).expect("open repository");
     if repo.is_bare() {

@@ -1,5 +1,4 @@
-/** Makes a triple click select the paragraph it lands on and nothing more.
- *  WebKit adds the break after the paragraph by moving the selection's end to
+/** WebKit adds the break after the paragraph by moving the selection's end to
  *  the next selectable position, and the page is unselectable outside its
  *  islands of text, so that position can lie past a whole diff, in the commit
  *  message. A press with a modifier keeps the engine's own handling. */

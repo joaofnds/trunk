@@ -2,12 +2,10 @@ import type { Attachment } from "svelte/attachments";
 import { ROW_HEIGHT } from "../chrome-heights.js";
 import { type Band, distanceInto, rowsWithin } from "../uniform-rows.js";
 
-/**
- * Builds only the rows in sight and as much again either side, because a status change
- * replaces the list and building a few thousand rows froze the panel. What is in sight is
- * what every clipping box around the list leaves showing, since a commit's details scroll
- * the pane the list sits in.
- */
+/** Builds only the rows in sight and as much again either side, because a
+ *  status change replaces the list and building a few thousand rows froze the
+ *  panel. What is in sight is what every clipping box around the list leaves
+ *  showing, since a commit's details scroll the pane the list sits in. */
 export class FileListWindow {
 	#list: HTMLElement | undefined;
 	#clips: readonly HTMLElement[] = [];

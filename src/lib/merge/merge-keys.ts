@@ -7,9 +7,8 @@ import {
 } from "../keyboard.js";
 
 interface MergeKeysView {
-	/** Whether the editor is on screen with a file that can change. Visited
-	 *  tabs stay mounted, so a hidden one would act on a file the user cannot
-	 *  see. */
+	/** Visited tabs stay mounted, so a hidden one would act on a file the user
+	 *  cannot see. */
 	active(): boolean;
 	editor(): HTMLElement | undefined;
 	save(): void;
@@ -17,8 +16,7 @@ interface MergeKeysView {
 	step(direction: 1 | -1): void;
 }
 
-/** Runs the merge editor's own keys until the component being initialised is
- *  gone. */
+/** Call during component initialisation: the keys stop with the component. */
 export function onMergeKeys(view: MergeKeysView): void {
 	function save(event: KeyboardEvent) {
 		const active = document.activeElement;

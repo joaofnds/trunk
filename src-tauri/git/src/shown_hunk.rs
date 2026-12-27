@@ -4,8 +4,8 @@ use ts_rs::TS;
 
 use crate::diff::{Hunk, Origin};
 
-/// The hunk at the time of the click. An editor can write during discard
-/// confirmation, and distinct byte sequences can have identical display text.
+/// An editor can write during discard confirmation, and distinct byte sequences can have
+/// identical display text.
 #[derive(Debug, Clone, Deserialize, TS)]
 pub struct ShownHunk {
     pub old_start: u32,
@@ -31,8 +31,7 @@ impl ShownHunk {
     }
 }
 
-/// Cover the raw lines in patch order before decoding them for display. Frame
-/// each line separately so no two ways of splitting the same bytes compare equal.
+/// Frame each line separately so no two ways of splitting the same bytes compare equal.
 fn fingerprint_of(hunk: &Hunk) -> String {
     let mut hash = Sha256::new();
     // Git paths are nonempty and cannot contain NUL. The mode distinguishes

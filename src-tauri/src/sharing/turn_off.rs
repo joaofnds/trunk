@@ -18,9 +18,8 @@ pub(crate) struct TurnedOff {
     pub left: Vec<String>,
 }
 
-/// Turn sharing off: the mapping first, so no viewer reaches a listener being
-/// stopped, then the job, and the listener's files once launchd has released the
-/// job, which it does once the job's process has ended, so the last exit that
+/// The mapping goes first, so no viewer reaches a listener being stopped, then the job.
+/// The listener's files go once launchd has released the job, so the last exit that
 /// process writes as it ends is removed with them. Each piece is removed when it is
 /// there, whatever happened to the others.
 pub(crate) async fn turn_off(

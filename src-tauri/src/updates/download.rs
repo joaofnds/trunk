@@ -119,9 +119,8 @@ fn report<R: Runtime>(app: &AppHandle<R>, gate: &ProgressGate, progress: Progres
     }
 }
 
-/// Lets a download's progress through when the whole percent the update panel
-/// shows for it changes, so a download sends about a hundred updates rather
-/// than one for every chunk the network hands over.
+/// A download sends about a hundred updates rather than one for every chunk the network
+/// hands over.
 struct ProgressGate(AtomicU64);
 
 impl Default for ProgressGate {

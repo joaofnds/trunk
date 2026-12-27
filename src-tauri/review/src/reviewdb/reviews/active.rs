@@ -35,7 +35,7 @@ pub(crate) fn requested_or_active(
     Ok(Some(id.clone()))
 }
 
-/// Point the repo at `review_id` without checking that it belongs there.
+/// Does not check that the review belongs to the repo.
 ///
 /// # Errors
 ///
@@ -54,10 +54,8 @@ pub fn set_active(
     Ok(())
 }
 
-/// The active review, creating a fresh one when the repo has none.
-///
-/// A review opens when its first comment is submitted, inside that transaction,
-/// never when the composer opens.
+/// A review opens when its first comment is submitted, inside that transaction, never
+/// when the composer opens.
 ///
 /// # Errors
 ///
@@ -75,8 +73,6 @@ pub fn ensure_active(
     create_active(conn, repo_path, now)
 }
 
-/// Creates a review and makes it the active one.
-///
 /// # Errors
 ///
 /// Returns the `SQLite` error when creating the review or writing the pointer fails.

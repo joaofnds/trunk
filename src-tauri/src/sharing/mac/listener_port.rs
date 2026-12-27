@@ -53,9 +53,8 @@ impl ListenerPort {
     }
 }
 
-/// Who listens on a port, from what `lsof` exited with and printed about it, or why
-/// that cannot be told. lsof exits 1 and says nothing when nothing listens, as long as
-/// `-w` keeps it from warning of a disk it could not look at.
+/// lsof exits 1 and says nothing when nothing listens, as long as `-w` keeps it from
+/// warning of a disk it could not look at.
 fn listener_from(printed: &Output) -> Result<Option<u32>, TrunkError> {
     match printed.status.code() {
         Some(0) => Ok(String::from_utf8_lossy(&printed.stdout)

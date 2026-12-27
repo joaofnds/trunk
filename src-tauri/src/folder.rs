@@ -12,10 +12,8 @@ pub(crate) struct Folder {
 }
 
 impl Folder {
-    /// The folder `asked` with its subfolders. `asked` is a full path, or one that
-    /// starts with `~`, read from `home`. The folder is answered by the one path the file
-    /// system gives it, however it was spelled, so the folders macOS asks about are known
-    /// by that path too.
+    /// The folder is answered by the one path the file system gives it, however it was
+    /// spelled, so the folders macOS asks about are known by that path too.
     pub(crate) fn at(asked: &str, home: &Path) -> Result<Self, TrunkError> {
         let spelled = match asked.strip_prefix("~/") {
             Some(in_home) => home.join(in_home),
@@ -51,16 +49,15 @@ impl Folder {
 #[derive(Debug, PartialEq, Eq, Serialize)]
 pub(crate) struct Entry {
     name: String,
-    /// Whether it holds a `.git` folder, or the `.git` file of a linked worktree.
     repository: bool,
     hidden: bool,
     /// When it last changed, in seconds since the Unix epoch.
     modified: u64,
 }
 
-/// The folders in home that macOS asks the user about before an app reads them. A
-/// window on another machine lists them, but none is read until the user goes into
-/// it, so listing home raises no prompt on a screen nobody watches.
+/// macOS asks the user before an app reads one of these. A window on another machine
+/// lists them, but none is read until the user goes into it, so listing home raises no
+/// prompt on a screen nobody watches.
 const ASKED_ABOUT: [&str; 4] = [
     "Desktop",
     "Documents",
@@ -68,9 +65,8 @@ const ASKED_ABOUT: [&str; 4] = [
     "Library/Mobile Documents",
 ];
 
-/// `found` as an entry of the folder being browsed, `None` when it is no folder. A link
-/// is never looked into. One that leads into a folder macOS asks about is listed as it
-/// stands, with its own times, and not followed until the user goes into it.
+/// A link is never looked into. One that leads into a folder macOS asks about is listed
+/// as it stands, with its own times, and not followed until the user goes into it.
 fn entry(found: &std::fs::DirEntry, asked_about: &[PathBuf]) -> Option<Entry> {
     let path = found.path();
     let linked = found.file_type().ok()?.is_symlink();
@@ -98,9 +94,8 @@ fn entry(found: &std::fs::DirEntry, asked_about: &[PathBuf]) -> Option<Entry> {
     })
 }
 
-/// Whether the link at `link` leads into one of `asked_about`, told from what the link
-/// says alone, since following it would look inside. Letter case is ignored, as the Mac's
-/// file system ignores it.
+/// Told from what the link says alone, since following it would look inside. Letter case
+/// is ignored, as the Mac's file system ignores it.
 fn leads_into(link: &Path, asked_about: &[PathBuf]) -> bool {
     let (Some(folder), Ok(target)) = (link.parent(), std::fs::read_link(link)) else {
         return false;

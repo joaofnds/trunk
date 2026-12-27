@@ -5,8 +5,7 @@ use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, run};
 use crate::{head, write_gate};
 
-/// What HEAD's log calls an undo's reset and a redo's, so that a later undo can tell them
-/// from a reset of the user's own.
+/// A later undo tells these from a reset of the user's own by this name in HEAD's log.
 const UNDO_ACTION: &str = "trunk undo";
 const REDO_ACTION: &str = "trunk redo";
 
@@ -106,8 +105,6 @@ pub fn is_available(repo: &Repository) -> Result<bool, TrunkError> {
     Ok(head.parent_count() == 1 && made_by_a_commit(repo, &head)?)
 }
 
-/// Refuses a redo of `undo` unless HEAD is still where the undo left it.
-///
 /// An undo from here took back a commit whose one parent is HEAD. Restoring any other
 /// commit would move the branch to history the user never made on it.
 fn check_redo(repo: &Repository, undo: Undo) -> Result<(), TrunkError> {
@@ -138,11 +135,10 @@ fn check_redo(repo: &Repository, undo: Undo) -> Result<(), TrunkError> {
     Ok(())
 }
 
-/// Whether `head` was made by a commit since HEAD last moved any other way. Trunk's own
-/// undo and redo are steps through those commits, and a reset that left HEAD where it was,
-/// as a stash or an unstaging reset is, moved nothing, nor did a rename of the checked-out
-/// branch, so the walk passes over them all. A checkout that stays on the commit still
-/// moves HEAD to another branch, so it is not one.
+/// Trunk's own undo and redo are steps through those commits, and a reset that left HEAD
+/// where it was, as a stash or an unstaging reset is, moved nothing, nor did a rename of
+/// the checked-out branch, so the walk passes over them all. A checkout that stays on the
+/// commit still moves HEAD to another branch, so it is not one.
 fn made_by_a_commit(repo: &Repository, head: &Commit<'_>) -> Result<bool, TrunkError> {
     let reflog = repo.reflog("HEAD")?;
     for (index, entry) in reflog.iter().enumerate() {
@@ -174,8 +170,8 @@ fn moves_nothing_in_place(message: &[u8]) -> bool {
     message.is_empty() || message.starts_with(b"reset: ")
 }
 
-/// Whether the entry at `index` left HEAD on the commit the entry before it left HEAD on.
-/// The older entry says where that was, since libgit2 logs a rename's old position as zero.
+/// The older entry says where that was, since libgit2 logs a rename's old position as
+/// zero.
 fn left_head_in_place(reflog: &Reflog, index: usize) -> bool {
     let Some(entry) = reflog.get(index) else {
         return false;

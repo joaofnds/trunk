@@ -16,12 +16,10 @@ use serde::Serialize;
 use touched::touched_blocks;
 use ts_rs::TS;
 
-/// One row of a rendered-markdown block diff, in document reading order.
-///
-/// Every row carries its 1-based inclusive source-line span, so the frontend can
-/// budget hunk context by line distance as the Source view does. Spans count lines
-/// of the after side. A removed row has none there, so it carries its before span
-/// and the after-side line the deletion sits at.
+/// Every row carries its 1-based inclusive source-line span, so the frontend can budget
+/// hunk context by line distance as the Source view does. Spans count lines of the after
+/// side. A removed row has none there, so it carries its before span and the after-side
+/// line the deletion sits at.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(
     tag = "kind",
@@ -61,19 +59,15 @@ pub(crate) enum MarkdownRow {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         merged_html: Option<Markup>,
-        /// Whether the fragments already point at what changed, so the frontend
-        /// can drop the block-level wash and let the tinted leaf carry the
-        /// highlight alone. False on every row that has nothing to point at, which
-        /// must keep the wash or render as two identical copies.
+        /// False on every row that has nothing to point at, which must keep the wash or
+        /// render as two identical copies.
         #[serde(skip_serializing_if = "is_false")]
         #[ts(optional, as = "Option<_>")]
         has_tints: bool,
         #[serde(skip_serializing_if = "is_false")]
         #[ts(optional, as = "Option<_>")]
         renders_identically: bool,
-        /// The hunk-mode copy of a changed container: `merged_html` with every
-        /// run of unchanged leaves outside the context window removed. `None` for
-        /// a block with no leaves, and whenever nothing was dropped, and the
+        /// `None` for a block with no leaves, and whenever nothing was dropped, and the
         /// frontend then renders `merged_html` in both modes.
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
@@ -100,9 +94,8 @@ pub(crate) struct MarkdownDiff {
     /// Whether the sources differ only in what the rendered view cannot show, so
     /// every row is unchanged and the frontend explains why nothing is marked.
     pub whitespace_only: bool,
-    /// The after side's changed source lines, in order. The frontend's
-    /// row-level hunk fold measures context distance to these lines directly,
-    /// rather than to a changed row's whole span.
+    /// The frontend's row-level hunk fold measures context distance to these lines
+    /// directly, rather than to a changed row's whole span.
     pub changed_lines: Vec<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -112,11 +105,8 @@ pub(crate) struct MarkdownDiff {
     pub(super) after_line_rewrite: Option<SourceLineRewrite>,
 }
 
-/// Diff two markdown documents, one aligned row per top-level block, in reading
-/// order.
-///
-/// Front matter is rewritten in both before the line diff, so line numbers and
-/// blocks share one coordinate system.
+/// Front matter is rewritten in both before the line diff, so line numbers and blocks
+/// share one coordinate system.
 #[must_use]
 pub(crate) fn diff_markdown_blocks(
     before_md: &str,

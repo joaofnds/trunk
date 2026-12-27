@@ -7,20 +7,17 @@ use trunk_git::remote_name::RemoteName;
 use super::command::RemoteCommand;
 use crate::user_git;
 
-/// The remote and branch the user confirmed in the force-push dialog or the publish banner.
-///
-/// The pair travels together because the check below is about the pair: a force push runs
-/// only while the repository is still on the branch the dialog named.
+/// The remote and the branch travel together because a force push runs only while the
+/// repository is still on the branch the dialog named.
 pub struct ConfirmedPush {
     pub remote: RemoteName,
     pub branch: BranchName,
 }
 
-/// Fixed prefix of the recovery force push.
+/// `--force-with-lease` alone is unsafe here, because the background fetch can refresh the
+/// lease, so `--force-if-includes` also requires the remote tip to be in the local reflog.
 ///
-/// Both lease flags are mandatory: `--force-with-lease` alone is unsafe in Trunk
-/// because the background fetch can refresh the lease, so `--force-if-includes`
-/// requires the remote tip to be in the local reflog. Never a bare `--force`.
+/// Never a bare `--force`.
 pub const FORCE_PUSH_ARGS: [&str; 3] = ["push", "--force-with-lease", "--force-if-includes"];
 
 /// # Errors

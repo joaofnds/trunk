@@ -5,10 +5,8 @@ use git2::DiffOptions;
 use super::pieces::{Piece, Side};
 use crate::changed_run::ChangedRun;
 
-/// Which of `side_lines` sit beside each piece. Each merged piece takes the side's own
-/// lines there, found by diffing the side against the file with every conflict
-/// resolved to it, and lines a merge removed at a conflict's edge go to the merged
-/// piece beside it rather than into the conflict.
+/// Lines a merge removed at a conflict's edge go to the merged piece beside it rather
+/// than into the conflict.
 pub(super) fn side_slices(
     side_lines: &[&str],
     pieces: &[Piece<'_>],
@@ -69,8 +67,8 @@ fn changed_runs(compared: Compared<'_>) -> Result<Vec<SideRun>, git2::Error> {
         .collect())
 }
 
-/// `lines` as text that libgit2 splits into exactly these lines. The carriage return of
-/// a line ending stays out, since a side's last line can lack the one the file has.
+/// The carriage return of a line ending stays out, since a side's last line can lack the
+/// one the file has.
 fn each_ending_in_a_newline(lines: &[&str]) -> Vec<u8> {
     let mut text = Vec::with_capacity(lines.iter().map(|line| line.len() + 1).sum());
     for line in lines {
@@ -85,9 +83,8 @@ const fn indexes(lines: &Range<u32>) -> Range<usize> {
     lines.start as usize - 1..lines.end as usize - 1
 }
 
-/// Where the boundary before resolved line `at` falls in the side. Lines the side has
-/// and the resolved file lacks at that boundary can go before it or after it, so both
-/// ends come back, earliest first.
+/// Lines the side has and the resolved file lacks at that boundary can go before it or
+/// after it, so both ends come back, earliest first.
 fn side_position(runs: &[SideRun], at: usize) -> (usize, usize) {
     let mut offset_side = 0;
     let mut offset_resolved = 0;

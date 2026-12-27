@@ -47,11 +47,8 @@ interface ShownCommit {
 	readonly files: readonly string[];
 }
 
-/**
- * The history of a file, its lines or its characters, and the versions it
- * opens. A version covers the diff the reader came from, which stays mounted
- * and inert beneath it, so every read here skips what an inert region holds.
- */
+/** A version covers the diff the reader came from, which stays mounted and
+ *  inert beneath it, so every read here skips what an inert region holds. */
 export class FileHistoryDriver {
 	constructor(private readonly menu: FakeMenu) {}
 
@@ -184,10 +181,8 @@ export class FileHistoryDriver {
 		return this.pressForCredit(text, (credit) => trimmedText(credit) || null);
 	}
 
-	/** Presses the line that reads `text`, and returns what `read` finds in its
-	 *  credit once it finds something. One credit serves every line, so it is
-	 *  read only while this line is the credited one, never while it still
-	 *  names the line pressed before. */
+	/** One credit serves every line, so it is read only while this line is the
+	 *  credited one, never while it still names the line pressed before. */
 	private async pressForCredit<T>(
 		text: string,
 		read: (credit: HTMLElement) => T | null,

@@ -6,8 +6,6 @@ interface Caller {
 
 export const TOKEN = "secret";
 
-/** The measurement bridge in front of a host that answers every command with
- *  nothing, or fails each one with `failure`. */
 export class BridgedHost {
 	readonly commands: string[] = [];
 	readonly events = new WaitingEvents();

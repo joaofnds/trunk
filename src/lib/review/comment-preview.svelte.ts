@@ -6,11 +6,8 @@ interface Preview {
 	readonly html: Markup | null;
 }
 
-/**
- * The comment as it will render, on show in place of the text the reader
- * writes. The backend renders it, as it does a submitted comment, so the two
- * cannot disagree.
- */
+/** The backend renders the preview, as it does a submitted comment, so the two
+ *  cannot disagree. */
 export class CommentPreview {
 	readonly #text: () => string;
 	// Submitting or cancelling a reply clears the draft while leaving its

@@ -1,4 +1,3 @@
-/** What a find bar looks for, and which of the matches it is on. */
 export interface Finder {
 	readonly text: string;
 	readonly index: number;

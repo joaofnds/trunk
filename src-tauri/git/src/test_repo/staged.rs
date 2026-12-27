@@ -17,7 +17,6 @@ pub(crate) struct ChangedPaths {
     pub(crate) unstaged: Vec<String>,
 }
 
-/// What the index on disk holds at `path` now, whoever wrote it last.
 pub(crate) fn staged_bytes(repo: &Repository, path: &str) -> Option<Vec<u8>> {
     let mut index = repo.index().unwrap();
     index.read(true).unwrap();
@@ -51,9 +50,8 @@ impl TestRepository {
         }
     }
 
-    /// Stages `content` under `name` without writing the file. The index accepts every
-    /// name git does, and a filesystem can refuse one, as APFS refuses bytes that are not
-    /// UTF-8.
+    /// The index accepts every name git does, and a filesystem can refuse one, as APFS
+    /// refuses bytes that are not UTF-8.
     #[cfg(test)]
     pub(crate) fn stage_only_in_the_index(&self, name: &[u8], content: &[u8]) {
         let repo = self.repo();
@@ -82,8 +80,7 @@ impl TestRepository {
         self.staged_entry(file_path).mode
     }
 
-    /// The paths whose index entry differs from HEAD's tree, as the staged list shows
-    /// them, in byte order whatever case folding the platform's diff sorts by.
+    /// In byte order, whatever case folding the platform's diff sorts by.
     ///
     /// # Panics
     ///

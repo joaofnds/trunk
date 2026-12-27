@@ -78,8 +78,8 @@ export class DiffPreferences {
 		return preferences;
 	}
 
-	/** Whether diffs show who last changed each line. It starts off at every
-	 *  launch, since each file shown with it costs a read of its blame. */
+	/** Off at every launch, since each file shown with it costs a read of its
+	 *  blame. */
 	get blameColumn(): boolean {
 		return this.#blameColumn;
 	}
@@ -88,8 +88,7 @@ export class DiffPreferences {
 		return this.#blameDetections[repoPath] ?? PLAIN_DETECTION;
 	}
 
-	/** Whether blame applies the ignore lists of the repository at `repoPath`. It
-	 *  does at every launch, since the reader leaves out only a list git could not
+	/** On at every launch, since the reader leaves out only a list git could not
 	 *  read, which the repository may have mended by then. */
 	ignoreLists(repoPath: string): IgnoreLists {
 		return this.#listsLeftOut.has(repoPath) ? "leftOut" : "applied";

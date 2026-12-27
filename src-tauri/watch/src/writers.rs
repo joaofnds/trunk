@@ -28,8 +28,7 @@ impl Writers {
         }
     }
 
-    /// Who is writing the repository now. The app is named over the index lock,
-    /// which its own git run takes.
+    /// The app is named over the index lock, which its own git run takes.
     #[must_use]
     pub(crate) fn current(&self) -> Writer {
         if write_gate::is_held(&self.gate) {

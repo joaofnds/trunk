@@ -22,8 +22,6 @@ const COMMIT_ROWS = `(() => {
 
 export class DriveError extends Error {}
 
-/** What an instance can be asked, as its server
- *  (src-tauri/src/drive/requests.rs) names it. */
 export type DriveRequest =
 	| { readonly op: "ping" }
 	| { readonly op: "eval"; readonly js: string }
@@ -54,7 +52,6 @@ type Answer<Name extends keyof DriveHooks> = Awaited<
 	ReturnType<DriveHooks[Name]>
 >;
 
-/** The alert showing over the window. */
 interface Alert {
 	readonly texts: readonly string[];
 	readonly buttons: readonly string[];

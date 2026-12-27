@@ -5,7 +5,6 @@ import { byTooltip } from "./by-tooltip.js";
 import type { Scene } from "./scene.js";
 import { type RowPaint, rowPaint } from "./selected-row-paint.js";
 
-/** The narrowest the pane that lists files can be made. */
 export const PANE_WIDTH = 200;
 
 export function fileTrees(repo: RepoSpec): Scene<FileTreeDriver> {

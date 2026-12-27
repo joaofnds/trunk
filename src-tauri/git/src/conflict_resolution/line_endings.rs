@@ -1,8 +1,5 @@
 use std::borrow::Cow;
 
-/// The line endings of a conflicted file on disk, where they can differ from the ones in
-/// the index.
-///
 /// Under `core.autocrlf` or `eol=crlf` git ends every line it checks out with a carriage
 /// return the index does not hold, so no line of a side would match the file as stored.
 #[derive(Clone, Copy)]

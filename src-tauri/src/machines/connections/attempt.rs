@@ -10,9 +10,8 @@ use crate::machines::reach::Failure;
 use crate::machines::reached::{Locked, Reached, Standing};
 use crate::machines::{Name, Settings};
 
-/// A try at connecting to a machine, which is being tried until this is over. A
-/// try that stops in a panic is over too, so nothing waits for ever for it. It
-/// borrows nothing, so the thread that begins a try can leave it to another.
+/// A try that stops in a panic is over too, so nothing waits for ever for it. It borrows
+/// nothing, so the thread that begins a try can leave it to another.
 pub(super) struct Try {
     connections: Arc<Connections>,
     pub(super) machine: String,
@@ -54,10 +53,8 @@ impl Drop for Try {
 }
 
 impl Connections {
-    /// Try once to connect to `machine`, which is known, and keep the connection
-    /// when one is made. The lock on the machines is let go while the connection is
-    /// waited for and taken again before this returns, and the machine is being
-    /// tried between the two.
+    /// The lock on the machines is let go while the connection is waited for and taken
+    /// again before this returns, and the machine is being tried between the two.
     pub(super) fn attempt<'a>(
         self: &'a Arc<Self>,
         mut reached: Locked<'a>,
@@ -169,9 +166,8 @@ impl Connections {
         Ok(connection)
     }
 
-    /// Open the repository `name` on `connection`, waiting no longer than the deadline
-    /// says, and tell `tell` its server was replaced. A repository that opens after that
-    /// is told of again, since its tab has meanwhile found it not open.
+    /// A repository that opens after the deadline is told of again, since its tab has meanwhile
+    /// found it not open.
     fn opens_again(
         &self,
         connection: &Arc<Connection>,

@@ -16,7 +16,6 @@ pub(crate) struct ReadCommand {
 const DEADLINE: Duration = Duration::from_secs(10);
 
 impl ReadCommand {
-    /// Runs `git` to its end, whether or not it succeeds.
     pub(crate) async fn run(self, git: UserGit) -> Result<Output, TrunkError> {
         let failed = |error: std::io::Error| TrunkError::new(self.failed, error.to_string());
 

@@ -31,9 +31,8 @@ pub(super) fn highlighting_sources(
     SideContent { old, new }
 }
 
-/// Rebuild Git's filtered text from the index and the exact patch being
-/// displayed. Only omitted changes (such as ignored whitespace) need a
-/// second read of the working tree, and that read must match Git's blob id.
+/// Only omitted changes (such as ignored whitespace) need a second read of the working
+/// tree, and that read must match Git's blob id.
 fn unstaged_source(
     repo: &git2::Repository,
     file: &git2::DiffFile<'_>,
@@ -91,9 +90,6 @@ fn blob_content(repo: &git2::Repository, oid: git2::Oid) -> Option<Vec<u8>> {
 }
 
 /// Keyed by the same index as the `FileDiff` it enriches.
-///
-/// A `None` side contributes no syntax tokens, and neither does one whose parse windows
-/// together exceed `MAX_SYNTAX_PARSE_LINES`. Word-diff emphasis is unaffected by either.
 #[derive(Debug, Default, Clone)]
 pub struct SideContent {
     pub old: Option<Vec<u8>>,

@@ -6,7 +6,6 @@ use trunk_review::thread_state::ThreadState;
 
 use crate::cli::fixtures::reviewed::Reviewed;
 
-/// What someone does in the window, after the note was left.
 impl Reviewed {
     pub(crate) fn settle(&self, thread: &ThreadId) {
         self.store
@@ -65,7 +64,7 @@ impl Reviewed {
             .unwrap();
     }
 
-    /// Returns how many it had not shown before.
+    /// Returns how many replies it had not shown before.
     pub(crate) fn show_replies(&self, shown: &[ReplyId]) -> usize {
         self.store
             .write(|tx| replies::mark_seen(tx, &self.canonical, shown))

@@ -45,8 +45,8 @@ impl ThreadState {
         Ok(next)
     }
 
-    /// The states `by` may move a thread in this one to, the ones that settle it first
-    /// and reopening it last, which is the order the user is offered them in.
+    /// The ones that settle it first and reopening it last, which is the order the user
+    /// is offered them in.
     #[must_use]
     pub fn allowed_transitions(self, by: Channel) -> Vec<Self> {
         use ThreadState::{Addressed, Dismissed, Done, Open};

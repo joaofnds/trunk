@@ -31,11 +31,10 @@ pub fn classify(stderr: &str) -> TrunkError {
     }
 }
 
-/// git's own stderr lines, with the ones the remote wrote dropped. Scoping a phrase to
-/// these keeps a hook that prints it from deciding the classification: "permission
-/// denied" in a hook's reason would hide that reason behind a credentials banner, and a
-/// lease marker would turn an ordinary divergence into a refusal and withhold the
-/// force-push remedy.
+/// Scoping a phrase to git's own lines keeps a hook that prints it from deciding the
+/// classification: "permission denied" in a hook's reason would hide that reason behind a
+/// credentials banner, and a lease marker would turn an ordinary divergence into a
+/// refusal and withhold the force-push remedy.
 fn git_own_lines(lower: &str) -> impl Iterator<Item = &str> {
     lower
         .lines()

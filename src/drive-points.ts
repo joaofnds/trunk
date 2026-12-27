@@ -51,9 +51,8 @@ export function pointToPress(target: Target): Point {
 	return pointOver(target);
 }
 
-/** A point to drag the target from. A link or an image is refused, because the
- *  webview hands a drag of one to macOS, which shows it under the user's own
- *  pointer. */
+/** A link or an image is refused, because the webview hands a drag of one to
+ *  macOS, which shows it under the user's own pointer. */
 export function pointToDrag(target: Target): Point {
 	const point = pointToPress(target);
 

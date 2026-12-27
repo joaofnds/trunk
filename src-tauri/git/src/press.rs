@@ -21,10 +21,8 @@ pub struct PressStep {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PressStart {
     pub start: HistoryStart,
-    /// The block of lines followed there, from the first line held or replaced to
-    /// the last, so a selection is followed as one block, as it is outside a
-    /// merge. None where the walk reached the start only between two lines, as
-    /// for a line typed into an unchanged file.
+    /// None where the walk reached the start only between two lines, as for a line typed
+    /// into an unchanged file.
     pub lines: Option<LineSpan>,
 }
 

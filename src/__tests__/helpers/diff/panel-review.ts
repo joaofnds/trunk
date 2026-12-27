@@ -9,7 +9,6 @@ interface PanelReviewParts {
 	readonly shownTarget: () => ReviewComposerTarget | null;
 }
 
-/** An empty review that takes comments, but for the parts a test gives. */
 export class PanelReview implements DiffReview {
 	readonly #composer = new ReviewComposerSession();
 	readonly #editors = new ReviewEditorStore();

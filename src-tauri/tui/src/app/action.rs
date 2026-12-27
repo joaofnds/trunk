@@ -34,8 +34,8 @@ pub enum Action {
     Quit,
 }
 
-/// What the loop does for the reader before it takes their next key, as it needs the
-/// terminal or the repository and would change what the next key acts on.
+/// Needs the terminal or the repository and would change what the next key acts on, so
+/// the loop does it before it takes that key.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Job {
     Edit(Edit),

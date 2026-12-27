@@ -3,9 +3,8 @@ use std::collections::HashMap;
 
 const SCORES_MAX: usize = 16_384;
 
-/// The strongest set of pairs that preserves source order, each an index into `old`
-/// and one into `new`. The first plausible line can be an insertion sharing the
-/// same boilerplate, so every order-preserving set is weighed.
+/// The first plausible line can be an insertion sharing the same boilerplate, so every
+/// order-preserving set is weighed.
 ///
 /// Larger replacements keep a linear scan.
 pub(super) fn align(
@@ -98,9 +97,8 @@ impl<'a> Words<'a> {
         Self { counts, bytes }
     }
 
-    /// Require 40% word overlap with the smaller side. Rank by shared word
-    /// bytes first, then by proportion. Proportion alone lets a short insertion
-    /// beat a field whose value grew longer.
+    /// Rank by shared word bytes first, then by proportion. Proportion alone lets a short
+    /// insertion beat a field whose value grew longer.
     fn similarity(&self, other: &Self) -> u32 {
         if self.bytes == 0 && other.bytes == 0 {
             return 1;

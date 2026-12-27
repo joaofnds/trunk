@@ -11,12 +11,8 @@ use crate::staging::paths::ensure_no_conflicts;
 use crate::status::{Entries, dirty_status_options};
 use crate::write_gate;
 
-/// Throw away the named paths' working-tree changes, keeping what is staged, and delete
-/// an untracked one.
-///
-/// A path with no working-tree change fails the call before anything is
-/// written. Untracked files are deleted before tracked files are restored from the
-/// index. A later failure does not bring back what is already gone.
+/// A path with no working-tree change fails the call before anything is written. A later
+/// failure does not bring back what is already gone.
 ///
 /// # Errors
 ///
@@ -50,11 +46,8 @@ pub fn discard_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
     })
 }
 
-/// Throw away the working-tree changes the user confirmed, keeping what is staged,
-/// and delete the confirmed untracked files too.
-///
-/// A change made after the user saw the list stays, and a confirmed one already
-/// gone counts as discarded.
+/// A change made after the user saw the list stays, and a confirmed one already gone
+/// counts as discarded.
 ///
 /// # Errors
 ///
@@ -106,8 +99,7 @@ pub fn discard_all(repo: &Repository, confirmed: &[impl AsRef<[u8]>]) -> Result<
 }
 
 /// Every file is tried, so one that will not delete leaves only itself behind, and the
-/// user hears about it rather than being told all went. A file already gone is as
-/// discarded as the user asked.
+/// user hears about it rather than being told all went.
 fn delete_untracked(batch: &mut DiscardBatch<'_>, paths: &[PathBuf]) -> Result<(), TrunkError> {
     let mut undeleted = Vec::new();
     for file_path in paths {

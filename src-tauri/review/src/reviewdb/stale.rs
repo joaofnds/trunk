@@ -1,10 +1,5 @@
-//! A thread is stale once the repository has moved past the snapshot it names, holds no
-//! commit for its oid, or rewrote its own lines (`follow`).
-//!
-//! One on a current file is stale once its pinned block occurs nowhere in the file, and
-//! fresh again the moment the content returns.
-//!
 //! Whether a snapshot is still current is read from the working tree and the index.
+//!
 //! `repo_snapshots` cannot answer it: it moves only when a comment is submitted, so it
 //! names the very snapshot the thread anchors to, and no thread would ever read as
 //! superseded.
@@ -21,12 +16,9 @@ use checkout::Checkout;
 use std::path::Path;
 use trunk_git::error::TrunkError;
 
-/// Recompute `stale` for every thread of the repository at `repo_path`, its canonical
-/// path, returning how many rows changed value.
-///
-/// The count is what lets the caller stay quiet: a pass that changed nothing
-/// must not bump the store revision, or every unrelated `.git` write would
-/// refetch every thread in the panel.
+/// The count is what lets the caller stay quiet: a pass that changed nothing must not
+/// bump the store revision, or every unrelated `.git` write would refetch every thread in
+/// the panel.
 ///
 /// # Errors
 ///
@@ -49,10 +41,8 @@ pub fn recompute(store: &Store, repo_path: &Path) -> Result<usize, TrunkError> {
     )
 }
 
-/// Refresh only what the refs decide, reading no working file.
-///
-/// A snapshot keeps its marker, and a pass over the working tree already running
-/// still writes what it finds.
+/// Reads no working file, so a snapshot keeps its marker, and a pass over the working
+/// tree already running still writes what it finds.
 ///
 /// # Errors
 ///

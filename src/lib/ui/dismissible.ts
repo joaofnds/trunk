@@ -1,11 +1,10 @@
 import type { Attachment } from "svelte/attachments";
 import { inputMethodTakes } from "../keyboard.js";
 
-/** Closes what floats over the app on Escape, wherever the focus is, and on a
- *  press outside this element. Hold the control that opens it in the element
- *  too when that control closes it again, or its press closes and reopens it.
- *  In a tab in the background it hears nothing, since both were meant for the
- *  tab in front. */
+/** Hold the control that opens the element in it too when that control closes
+ *  it again, or its press closes and reopens it. In a tab in the background it
+ *  hears nothing, since Escape and the press were meant for the tab in
+ *  front. */
 export function dismissible(close: () => void): Attachment<HTMLElement> {
 	return (element) => {
 		const inBackground = () => element.closest("[inert]") !== null;

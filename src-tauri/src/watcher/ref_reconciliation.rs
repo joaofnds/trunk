@@ -20,7 +20,7 @@ enum Progress {
 }
 
 impl RefReconciliations {
-    /// Whether the caller is to reconcile `repo`, which it is not while another is at it.
+    /// False while another caller reconciles `repo`.
     pub(super) fn begin(&self, repo: &RepoPath) -> bool {
         let mut running = self.0.lock().unwrap();
         if let Some(progress) = running.get_mut(repo) {
@@ -32,7 +32,7 @@ impl RefReconciliations {
         true
     }
 
-    /// Records that the refs are read from here on, so an earlier change is covered.
+    /// Covers every earlier change, since the refs are read from here on.
     fn read_refs_now(&self, repo: &RepoPath) {
         self.0
             .lock()
@@ -40,7 +40,7 @@ impl RefReconciliations {
             .insert(repo.clone(), Progress::Running);
     }
 
-    /// Whether the reconciliation of `repo` is over, which another ref change prevents.
+    /// False when another ref change came meanwhile.
     fn finish(&self, repo: &RepoPath) -> bool {
         let mut running = self.0.lock().unwrap();
         if running.get(repo) == Some(&Progress::Outdated) {

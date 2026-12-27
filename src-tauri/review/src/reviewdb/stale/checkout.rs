@@ -24,7 +24,7 @@ impl SnapshotStanding {
     }
 }
 
-/// The repository during one pass. Nothing here may write or freshen repository data.
+/// Nothing here may write or freshen repository data.
 pub(super) struct Checkout<'a> {
     repo: git2::Repository,
     path: &'a Path,
@@ -67,8 +67,7 @@ impl<'a> Checkout<'a> {
         Ok(SnapshotStanding::Superseded)
     }
 
-    /// As [`standing_of`](Self::standing_of), or `None` for a snapshot, whose standing
-    /// takes a look at the working tree.
+    /// `None` for a snapshot, whose standing takes a look at the working tree.
     pub(super) fn standing_at_the_refs(
         &self,
         oid: CommitId,

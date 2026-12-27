@@ -2,16 +2,16 @@ import { itemAt } from "./item-at.js";
 import { partitionPoint } from "./partition-point.js";
 
 interface VirtualWindow {
-	/** First row index to render, inclusive. */
+	/** Inclusive. */
 	readonly start: number;
-	/** Last row index to render, exclusive. */
+	/** Exclusive. */
 	readonly end: number;
 	readonly offsetTop: number;
 	readonly totalHeight: number;
 }
 
-/** Cumulative row tops. `offsets[i]` is the top of row `i`, so row `i` occupies
- *  `[offsets[i], offsets[i + 1])` and `offsets[n]` is the total height. */
+/** `offsets[i]` is the top of row `i`, so row `i` occupies `[offsets[i],
+ *  offsets[i + 1])` and `offsets[n]` is the total height. */
 export function buildOffsets(heights: ArrayLike<number>): Float64Array {
 	const offsets = new Float64Array(heights.length + 1);
 
@@ -24,12 +24,9 @@ export function buildOffsets(heights: ArrayLike<number>): Float64Array {
 	return offsets;
 }
 
-/** The rows covering the viewport, derived rather than estimated: with exact
- *  heights there is nothing to measure afterwards and nothing to correct.
- *
- *  Overscan is pixels, never a row count. Rows here differ in height by an order
- *  of magnitude, so "8 rows" buys an unpredictable amount of runway and a fast
- *  drag outruns it. */
+/** Overscan is pixels, never a row count. Rows here differ in height by an
+ *  order of magnitude, so "8 rows" buys an unpredictable amount of runway and a
+ *  fast drag outruns it. */
 export function windowFor(
 	offsets: Float64Array,
 	{
@@ -63,7 +60,7 @@ export function windowFor(
 	return { start, end, offsetTop: itemAt(tops, start), totalHeight };
 }
 
-/** A run of consecutive rows, `start` inclusive and `end` exclusive. */
+/** `start` inclusive and `end` exclusive. */
 export interface RowRun {
 	readonly start: number;
 	readonly end: number;

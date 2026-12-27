@@ -57,7 +57,7 @@ interface GraphColumnsView {
 	readonly repository: () => string;
 	readonly commits: () => readonly GraphCommit[];
 	readonly laneCount: () => number;
-	/** The width the rows lay their cells out in, 0 until the list is measured. */
+	/** 0 until the list is measured. */
 	readonly rowWidth: () => number;
 	readonly visibility: LoadedPreference<ColumnVisibility>;
 }
@@ -142,13 +142,11 @@ export class GraphColumns {
 		this.#content = contentWidths(commits);
 	}
 
-	/**
-	 * The widest a drag or a key may make a column. One held to the row's end
-	 * widens at its leading edge into Message, and that edge stops where Message
-	 * reaches its floor: past it the fits would yield instead, and the column would
-	 * grow away from the pointer rather than under it. A column left of Message has
-	 * no ceiling, and neither has any column while the list is unmeasured.
-	 */
+	/** One held to the row's end widens at its leading edge into Message, and
+	 *  that edge stops where Message reaches its floor: past it the fits would
+	 *  yield instead, and the column would grow away from the pointer rather than
+	 *  under it. A column left of Message has no ceiling, and neither has any
+	 *  column while the list is unmeasured. */
 	ceiling(column: SizedColumn, edge: ColumnEdge): number | undefined {
 		const rowWidth = this.view.rowWidth();
 		if (edge === "trailing" || rowWidth <= 0) return undefined;

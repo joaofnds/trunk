@@ -37,7 +37,7 @@ interface StripScene {
 	readonly geometry: StripGeometry;
 }
 
-/** The slots a drag carries, both ends included. */
+/** Both ends included. */
 interface DragRun {
 	readonly start: number;
 	readonly end: number;
@@ -120,8 +120,7 @@ export function scrolledBy(
 	};
 }
 
-/** The speed an edge of the strip scrolls it at while a drag is held there, in
- *  pixels a second. */
+/** In pixels a second. */
 export function edgeScroll(at: Point, bounds: DOMRect): number {
 	if (!inStrip(at, bounds)) return 0;
 

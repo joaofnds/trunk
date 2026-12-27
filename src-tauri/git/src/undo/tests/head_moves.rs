@@ -7,7 +7,7 @@ pub(super) fn move_head(repo: &Repository, to: Oid, action: &str) {
     repo.head().unwrap().set_target(to, action).unwrap();
 }
 
-/// Logs `action` as git does for one that leaves HEAD where it is, which libgit2 skips.
+/// Git logs a move that leaves HEAD where it is, which libgit2 skips.
 pub(super) fn stay_in_place(repo: &Repository, action: &str) {
     let mut log = repo.reflog("HEAD").unwrap();
     let head = repo.find_commit(head_commit(repo)).unwrap();

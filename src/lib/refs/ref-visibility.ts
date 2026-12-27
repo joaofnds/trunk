@@ -53,12 +53,9 @@ interface HideableRef {
 	readonly isHead: boolean;
 }
 
-/**
- * The names of the refs a user may hide, which is every one but HEAD's own branch.
- *
- * Column 0, the WIP row and the head-lane extension all assume the checked-out branch is
- * in the walk. Leaving it out also lets its section read as "all" hidden.
- */
+/** Column 0, the WIP row and the head-lane extension all assume the checked-out
+ *  branch is in the walk. Leaving it out also lets its section read as "all"
+ *  hidden. */
 export function hideableNames(refs: readonly HideableRef[]): string[] {
 	return refs.filter(({ isHead }) => !isHead).map(({ refName }) => refName);
 }

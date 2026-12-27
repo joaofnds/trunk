@@ -17,8 +17,8 @@ export function commitAt(
 	});
 }
 
-/** The page of the history that starts at row `from`. HEAD's chain runs through
- *  the first one, since a graph that opens without it reads on until it is found. */
+/** HEAD's chain runs through the first one, since a graph that opens without it
+ *  reads on until it is found. */
 export function pageFrom(
 	from: number,
 	overrides: Partial<GraphCommit> & { tag?: string } = {},
