@@ -77,7 +77,7 @@ function showContextMenu(event: MouseEvent, path: FileKey, file: FileStatus) {
 				aria-live="polite"
 				class={open
 					? "text-small tabular-nums text-text-muted shrink-0"
-					: "text-callout font-medium text-text"}
+					: "text-callout font-semibold text-text"}
 			>
 				{#if open}
 					<span class="sr-only"
