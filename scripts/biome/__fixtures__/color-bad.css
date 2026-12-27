@@ -12,3 +12,9 @@
 .bad { opacity: 0.4; }
 .bad { opacity: 50%; }
 .bad { opacity: var(--opacity-dimmed, 0.8); }
+.bad { border-inline-color: #ff0000; }
+.bad { border-inline-start-color: #ff0000; }
+.bad { border-inline-end-color: #ff0000; }
+.bad { border-block-color: #ff0000; }
+.bad { border-block-start-color: #ff0000; }
+.bad { border-block-end-color: #ff0000; }
