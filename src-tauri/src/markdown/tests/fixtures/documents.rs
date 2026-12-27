@@ -18,6 +18,23 @@ pub(crate) fn task_list(text: &str) -> String {
     tasks.join("\n")
 }
 
+pub(crate) fn two_line_rules(clause: &str) -> String {
+    let rule = |i: usize, clause: &str| {
+        format!("- rule {i}: a paragraph about the stage,\n  on a second line{clause}")
+    };
+    let mut rules: Vec<String> = (0..17).map(|i| rule(i, "")).collect();
+    rules[2] = rule(2, clause);
+
+    rules.join("\n")
+}
+
+pub(crate) fn long_table(text: &str) -> String {
+    let mut rows: Vec<String> = (0..20).map(|i| format!("| row {i} | v |")).collect();
+    rows[10] = format!("| row 10 | {text} |");
+
+    format!("| a | b |\n| --- | --- |\n{}", rows.join("\n"))
+}
+
 pub(crate) fn quoted(markdown: &str) -> String {
     let lines: Vec<String> = markdown.lines().map(|line| format!("> {line}")).collect();
 

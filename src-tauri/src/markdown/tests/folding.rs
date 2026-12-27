@@ -2,11 +2,10 @@ mod folded_lists;
 
 use super::fixtures::{
     ChangedBlock, added, assert_has, assert_tag_balanced, changed, diff_md_context, items,
-    list_doc, numbers_after, quoted, removed, task_list,
+    list_doc, long_table, numbers_after, quoted, removed, task_list, two_line_rules,
 };
 use super::legibility::marks;
 use folded_lists::{notes, numbers};
-use std::fmt::Write as _;
 
 mod a_long_list {
     use super::folded_lists::with_the_tenth_item_edited;
@@ -96,19 +95,10 @@ mod a_long_list {
     /// Each rule takes two lines, so the context reaches one rule back and two ahead.
     #[test]
     fn measures_the_context_in_lines_of_source() {
-        let rules = |clause: &str| {
-            let mut document = String::new();
-            for i in 0..17 {
-                let clause = if i == 2 { clause } else { "" };
-                let _ = writeln!(
-                    document,
-                    "- rule {i}: a paragraph about the stage,\n  on a second line{clause}"
-                );
-            }
-            document
-        };
-
-        let list = changed(&rules(" and the old clause"), &rules(" and the new clause"));
+        let list = changed(
+            &two_line_rules(" and the old clause"),
+            &two_line_rules(" and the new clause"),
+        );
 
         assert_eq!(numbers_after("rule", list.folded_copy()), numbers(1..=4));
         assert_has(list.folded_copy(), &added("new"));
@@ -151,16 +141,7 @@ mod an_item_whose_markup_alone_changed {
 
 #[test]
 fn a_long_table_folds_by_row_and_keeps_its_sections() {
-    let table = |text: &str| {
-        let mut table = String::from("| a | b |\n| --- | --- |\n");
-        for i in 0..20 {
-            let cell = if i == 10 { text } else { "v" };
-            let _ = writeln!(table, "| row {i} | {cell} |");
-        }
-        table
-    };
-
-    let table = changed(&table("old"), &table("new"));
+    let table = changed(&long_table("old"), &long_table("new"));
 
     let folded = table.folded_copy();
     assert_eq!(numbers_after("row", folded), numbers(7..=13));

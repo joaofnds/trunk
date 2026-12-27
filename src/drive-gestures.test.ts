@@ -218,7 +218,7 @@ describe(namesOf, () => {
 describe(rightClick, () => {
 	it("sends the events a secondary click sends, in order, up to the document", () => {
 		document.body.innerHTML = "<button>main</button>";
-		const row = findByRole({ role: "button", name: "main" }) as HTMLElement;
+		const row = screen.getByRole("button", { name: "main" });
 		const seen = eventsReachingDocument([
 			"pointerdown",
 			"mousedown",
@@ -240,7 +240,7 @@ describe(rightClick, () => {
 
 	it("lets the app replace the browser's own menu", () => {
 		document.body.innerHTML = "<button>main</button>";
-		const row = findByRole({ role: "button", name: "main" }) as HTMLElement;
+		const row = screen.getByRole("button", { name: "main" });
 		let replaced = false;
 		row.addEventListener("contextmenu", (event) => {
 			event.preventDefault();
@@ -256,10 +256,7 @@ describe(rightClick, () => {
 describe(click, () => {
 	it("sends the events a pointer click sends, in order, up to the document", () => {
 		document.body.innerHTML = "<button>Commit</button>";
-		const button = findByRole({
-			role: "button",
-			name: "Commit",
-		}) as HTMLElement;
+		const button = screen.getByRole("button", { name: "Commit" });
 		const seen = eventsReachingDocument([
 			"pointerdown",
 			"mousedown",
@@ -281,10 +278,7 @@ describe(click, () => {
 
 	it("focuses the control, as a pointer press does", () => {
 		document.body.innerHTML = "<button>Commit</button>";
-		const button = findByRole({
-			role: "button",
-			name: "Commit",
-		}) as HTMLElement;
+		const button = screen.getByRole("button", { name: "Commit" });
 
 		click(button);
 
@@ -294,14 +288,8 @@ describe(click, () => {
 	it("leaves focus where it was when the press's default is cancelled", () => {
 		document.body.innerHTML =
 			'<input aria-label="Summary"><button>Commit</button>';
-		const field = findByRole({
-			role: "textbox",
-			name: "Summary",
-		}) as HTMLElement;
-		const button = findByRole({
-			role: "button",
-			name: "Commit",
-		}) as HTMLElement;
+		const field = screen.getByRole("textbox", { name: "Summary" });
+		const button = screen.getByRole("button", { name: "Commit" });
 		button.addEventListener("mousedown", (event) => event.preventDefault());
 		field.focus();
 

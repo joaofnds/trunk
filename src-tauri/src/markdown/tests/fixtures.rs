@@ -8,7 +8,7 @@ mod rows;
 pub(crate) use assertions::{assert_has, assert_lacks, assert_tag_balanced};
 pub(crate) use changed_block::ChangedBlock;
 pub(super) use changed_block::changed;
-pub(super) use documents::{items, quoted, task_list, words};
+pub(super) use documents::{items, long_table, quoted, task_list, two_line_rules, words};
 pub(crate) use documents::{list_doc, numbers_after};
 pub(crate) use marks::marked_text;
 pub(super) use marks::{added, removed};

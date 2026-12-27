@@ -19,12 +19,8 @@ function branchSidebar() {
 }
 
 export async function sidebarRow(name: string): Promise<Element> {
-	if (name === "fix") {
-		await fireEvent.click(await branchSidebar().findByText("Remote (1)"));
-	}
-	if (name === "v1") {
-		await fireEvent.click(await branchSidebar().findByText("Tags (1)"));
-	}
+	await fireEvent.click(await branchSidebar().findByText("Remote (1)"));
+	await fireEvent.click(await branchSidebar().findByText("Tags (1)"));
 	return branchSidebar().findByText(name);
 }
 
