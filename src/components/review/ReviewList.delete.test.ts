@@ -53,10 +53,10 @@ describe(ReviewList, () => {
 
 		it("says nothing of the agent for an archived review it no longer sees", async () => {
 			const archived = { ...SEEN, archived: true, visible_to_agent: false };
-			await ShownReviewList.of(archived);
+			const list = await ShownReviewList.of(archived);
 			await press("Archived 1");
 
-			await press(`Delete review ${archived.id}`);
+			await list.choose(archived, "Delete");
 
 			expect(deleteQuestion()).toHaveTextContent(
 				"Delete Auth review and its 2 threads? This cannot be undone.",
@@ -69,7 +69,7 @@ describe(ReviewList, () => {
 
 		beforeEach(async () => {
 			list = await ShownReviewList.of(SEEN);
-			await press(`Delete review ${SEEN.id}`);
+			await list.choose(SEEN, "Delete");
 		});
 
 		it("deletes nothing before it is answered", () => {

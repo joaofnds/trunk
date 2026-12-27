@@ -693,3 +693,11 @@ Banner gains a neutral tone, drawn under the info one, for what a pane leaves ou
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+a two-line row sets its first line level with the button after it, so the row loses the 8px that had pushed them apart
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

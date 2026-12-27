@@ -124,15 +124,6 @@ describe(ReviewList, () => {
 		it("keeps a date in its title on one line", () => {
 			expect(screen.getByText("2026-08-12")).toHaveClass("whitespace-nowrap");
 		});
-
-		it.each(["Rename", "Delete"])(
-			"keeps %s to its glyph, leaving the title the width",
-			(action) => {
-				expect(
-					screen.getByRole("button", { name: `${action} review ${ACTIVE.id}` }),
-				).not.toHaveClass("min-w-target");
-			},
-		);
 	});
 
 	it("shows an older default title without the id it repeated", async () => {

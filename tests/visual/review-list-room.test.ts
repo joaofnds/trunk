@@ -27,6 +27,14 @@ describe("the review list at its narrowest", () => {
 			]);
 		}));
 
+	test("sets a title level with the radio before it and the button after it", (context) =>
+		harness.open(context, narrowReviewList("Pagination"), async (reviews) => {
+			const { title, radio, menu } = await reviews.titleLine();
+
+			expect(Math.abs(title - radio)).toBeLessThanOrEqual(1);
+			expect(Math.abs(title - menu)).toBeLessThanOrEqual(1);
+		}));
+
 	test("breaks a title that has no spaces", (context) =>
 		harness.open(context, narrowReviewList(UNBROKEN), async (reviews) => {
 			expect(await isCutShort(reviews.title)).toBe(false);

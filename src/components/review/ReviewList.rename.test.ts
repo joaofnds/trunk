@@ -1,6 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import {
 	ShownReviewList,
@@ -52,20 +51,19 @@ describe(ReviewList, () => {
 		});
 	});
 
-	it("opens the title editor from the row's rename action", async () => {
-		await ShownReviewList.of(REVIEW);
+	it("opens the title editor from the review's menu", async () => {
+		const list = await ShownReviewList.of(REVIEW);
 
-		await press(`Rename review ${REVIEW.id}`);
+		await list.choose(REVIEW, "Rename");
 
 		expect(screen.getByLabelText("Review title")).toHaveFocus();
 	});
 
 	it("opens the title editor on an older default title as shown", async () => {
-		await ShownReviewList.of(
-			aReview({ title: `Review 2026-08-12 · ${REVIEW.id}` }),
-		);
+		const older = aReview({ title: `Review 2026-08-12 · ${REVIEW.id}` });
+		const list = await ShownReviewList.of(older);
 
-		await press(`Rename review ${REVIEW.id}`);
+		await list.choose(older, "Rename");
 
 		expect(titleField()).toHaveValue("Review 2026-08-12");
 	});

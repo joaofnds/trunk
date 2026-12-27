@@ -1,15 +1,17 @@
 <script lang="ts">
 import Archive from "@lucide/svelte/icons/archive";
-import Pencil from "@lucide/svelte/icons/pencil";
+import Ellipsis from "@lucide/svelte/icons/ellipsis";
 import Plus from "@lucide/svelte/icons/plus";
-import Trash2 from "@lucide/svelte/icons/trash-2";
 import type { Review, ReviewId } from "../../lib/command-replies.js";
+import { type MenuOpener, popupMenu } from "../../lib/native-menu.js";
 import { plural } from "../../lib/plural.js";
 import { revealOnOpen } from "../../lib/review/reveal-on-open.js";
 import {
 	activateReview,
+	archiveReview,
 	deleteReview,
 	startNewReview,
+	unarchiveReview,
 } from "../../lib/review/review-actions.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { ReviewRenaming } from "../../lib/review/review-renaming.svelte.js";
@@ -50,6 +52,28 @@ function activate(id: ReviewId) {
 
 const renaming = new ReviewRenaming(() => repoPath);
 let deleteConfirmingId = $state<ReviewId | null>(null);
+
+function openMenu(review: Review, opener: MenuOpener) {
+	const putAway = review.archived
+		? { text: "Unarchive", action: () => unarchiveReview(repoPath, review.id) }
+		: { text: "Archive", action: () => archiveReview(repoPath, review.id) };
+	const askToDelete = () => {
+		deleteConfirmingId = review.id;
+	};
+
+	void popupMenu(
+		[
+			[{ text: "Rename", action: () => renaming.open(review) }, putAway],
+			[{ text: "Delete", action: askToDelete }],
+		],
+		opener,
+	);
+}
+
+function openMenuAt(event: MouseEvent, review: Review) {
+	event.preventDefault();
+	openMenu(review, event);
+}
 
 function confirmDelete(id: ReviewId) {
 	deleteConfirmingId = null;
@@ -109,6 +133,7 @@ function deletePrompt(review: Review): string {
 				hover={false}
 				onclick={() => reviewComments.select(review.id)}
 				ondblclick={() => renaming.open(review)}
+				oncontextmenu={(event) => openMenuAt(event, review)}
 				onkeydown={(e) => {
 					if (e.key === "F2") {
 						e.preventDefault();
@@ -143,22 +168,14 @@ function deletePrompt(review: Review): string {
 				{#snippet actions()}
 					<RowAction
 						size="compact"
-						onclick={() => renaming.open(review)}
-						aria-label="Rename review {review.id}"
-						tooltip="Rename"
+						onclick={({ currentTarget }) =>
+							openMenu(review, currentTarget.getBoundingClientRect())}
+						oncontextmenu={(event) => openMenuAt(event, review)}
+						aria-label="More actions for review {review.id}"
+						aria-haspopup="menu"
+						tooltip="More actions"
 					>
-						<Pencil />
-					</RowAction>
-					<RowAction
-						size="compact"
-						tone="destructive"
-						onclick={() => {
-							deleteConfirmingId = review.id;
-						}}
-						aria-label="Delete review {review.id}"
-						tooltip="Delete review"
-					>
-						<Trash2 />
+						<Ellipsis />
 					</RowAction>
 				{/snippet}
 			</Row>

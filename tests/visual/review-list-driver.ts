@@ -3,7 +3,8 @@ import { DIFF_VIEWPORT } from "../../src/__tests__/helpers/diff-parts.js";
 import type { RepositoryReviews } from "../../src/lib/command-replies.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { commentOnHunk } from "./inline-review-driver.js";
-import { wholenessOf } from "./measure-element.js";
+import { centerOf, wholenessOf } from "./measure-element.js";
+import { chooseFromMenu } from "./more-menu.js";
 import type { Scene } from "./scene.js";
 import { openUnstagedFile } from "./unstaged-file.js";
 
@@ -46,6 +47,7 @@ export function narrowReviewList(title: string): Scene<ReviewListDriver> {
 
 class ReviewListDriver {
 	readonly question: Locator;
+	readonly menuButton: Locator;
 	readonly title: Locator;
 
 	constructor(
@@ -55,6 +57,9 @@ class ReviewListDriver {
 	) {
 		this.title = list.getByText(title, { exact: true });
 		this.question = list.getByRole("group", { name: /^Delete / });
+		this.menuButton = list.getByRole("button", {
+			name: /^More actions for review /,
+		});
 	}
 
 	controls() {
@@ -66,10 +71,18 @@ class ReviewListDriver {
 		);
 	}
 
+	/** How far down each part of the title's line has its middle. */
+	async titleLine() {
+		const title = await centerOf(this.title);
+		const radio = await centerOf(
+			this.list.getByRole("button", { name: /^Active review / }),
+		);
+		const menu = await centerOf(this.menuButton);
+		return { title: title.y, radio: radio.y, menu: menu.y };
+	}
+
 	async askToDelete(): Promise<void> {
-		await this.list
-			.getByRole("button", { name: /^Delete review / })
-			.click({ signal: this.signal });
+		await chooseFromMenu(this.menuButton, "Delete", this.signal);
 		await this.question.waitFor({ signal: this.signal });
 	}
 

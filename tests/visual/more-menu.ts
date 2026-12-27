@@ -1,13 +1,24 @@
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 
 export async function chooseFromMore(
 	page: Page,
 	item: string,
 	signal: AbortSignal,
 ): Promise<void> {
-	await page
-		.getByRole("button", { name: "More view options" })
-		.click({ signal });
+	await chooseFromMenu(
+		page.getByRole("button", { name: "More view options" }),
+		item,
+		signal,
+	);
+}
+
+export async function chooseFromMenu(
+	opener: Locator,
+	item: string,
+	signal: AbortSignal,
+): Promise<void> {
+	const page = opener.page();
+	await opener.click({ signal });
 	await page.waitForFunction(
 		() => window.__trunkMenu.items().length > 0,
 		null,

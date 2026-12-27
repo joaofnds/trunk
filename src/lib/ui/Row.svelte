@@ -116,7 +116,9 @@ const PRIMARY =
 
 const STACKED = "row-span-2 grid-rows-subgrid";
 
-const STACKED_LEAD = "pl-3 pt-2";
+const STACKED_LEAD = "self-start pl-3 pt-2";
+
+const STACKED_TRAIL = "self-start pr-1 pt-2";
 
 const DETAIL = "row-start-2 flex items-center min-w-0 pl-3 pr-2 pt-1 pb-2";
 
@@ -274,7 +276,7 @@ const REVEALS: Record<RowReveal, string> = {
 		class={[
 			ACTIONS,
 			ACTION_LINES[actionsLine],
-			actionsLine === "label" && TRAILS[variant],
+			actionsLine === "label" && (detail ? STACKED_TRAIL : TRAILS[variant]),
 		]}
 	>
 		{#if actions}
