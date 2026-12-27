@@ -10,17 +10,16 @@ pub(super) enum DiffSource {
     Commit,
 }
 
-pub(super) fn highlighting_sources(
+pub(super) fn can_highlight(file_path: &str, hunks: &[Hunk]) -> bool {
+    !hunks.is_empty() && syntax::FileName::of(file_path).has_highlighter()
+}
+
+pub(super) fn side_content(
     repo: &git2::Repository,
-    file_path: &str,
     hunks: &[Hunk],
     delta: &git2::DiffDelta<'_>,
     source: DiffSource,
 ) -> SideContent {
-    if hunks.is_empty() || !syntax::FileName::of(file_path).has_highlighter() {
-        return SideContent::none();
-    }
-
     let old = blob_content(repo, delta.old_file().id());
     let new_file = delta.new_file();
     let new = match source {

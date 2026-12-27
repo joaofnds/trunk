@@ -20,6 +20,7 @@ import { TooltipPage } from "../../__tests__/helpers/hovered-tooltip.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { openMoreOptions } from "../../__tests__/helpers/more-view-options.js";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { FILE_LABEL_STYLE } from "../../lib/files/file-label-style.svelte.js";
 import type { StagingAction } from "../../lib/staging/working-tree-file.js";
@@ -239,51 +240,6 @@ describe(DiffToolbar, () => {
 			).not.toBeInTheDocument();
 		});
 
-		it("keeps unavailable file staging focusable and explains why", async () => {
-			const asked: StagingAction[] = [];
-			showToolbar({
-				shown: { ...MAIN_FILE, kind: "unstaged" },
-				preferences: preferencesWith({ ignoreWhitespace: true }),
-				onstaging: (action) => asked.push(action),
-			});
-
-			const stage = screen.getByRole("button", { name: /Stage file/ });
-			stage.focus();
-			await fireEvent.click(stage);
-
-			expect(stage).toHaveFocus();
-			expect(stage).toBeDisabled();
-			expect(stage).toHaveAccessibleDescription(
-				"Staging is disabled while whitespace changes are ignored",
-			);
-			expect(asked).toEqual([]);
-			expect(
-				screen.getByRole("button", { name: "Discard file" }),
-			).toBeEnabled();
-		});
-
-		it.each([
-			["unstaged", "Stage file"],
-			["staged", "Unstage file"],
-		] as const)(
-			"offers %s staging of a file it shows no lines for, whatever the whitespace setting",
-			(kind, name) => {
-				showToolbar({
-					shown: {
-						...shownFile("assets/logo.png", { is_binary: true }),
-						kind,
-					},
-					preferences: preferencesWith({ ignoreWhitespace: true }),
-				});
-
-				const button = screen.getByRole("button", { name });
-				expect(button).toBeEnabled();
-				expect(button).not.toHaveAccessibleDescription(
-					"Staging is disabled while whitespace changes are ignored",
-				);
-			},
-		);
-
 		it("closes the pane from a labelled control", async () => {
 			let closes = 0;
 			showToolbar({
@@ -299,6 +255,36 @@ describe(DiffToolbar, () => {
 	});
 
 	describe("file staging", () => {
+		it.each([
+			["unstaged", "Stage file, including 1 hidden whitespace change", "stage"],
+			[
+				"unstaged",
+				"Discard file, including 1 hidden whitespace change",
+				"discard",
+			],
+			[
+				"staged",
+				"Unstage file, including 1 hidden whitespace change",
+				"unstage",
+			],
+		] as const)(
+			"names the hidden whitespace it takes along from %s: %s",
+			async (kind, name, action) => {
+				const asked: StagingAction[] = [];
+				showToolbar({
+					shown: {
+						...shownFile("src/main.ts", { hidden_whitespace_changes: 1 }),
+						kind,
+					},
+					onstaging: (action) => asked.push(action),
+				});
+
+				await press(name);
+
+				expect(asked).toEqual([action]);
+			},
+		);
+
 		it("shows the staging tooltip again when an operation finishes", async () => {
 			const tooltips = TooltipPage.untilTestEnds();
 			const { rerender } = showToolbar({

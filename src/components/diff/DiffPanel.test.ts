@@ -47,6 +47,7 @@ const binaryDiff: FileDiff = {
 	new_size: 3400,
 	old_id: null,
 	new_id: null,
+	hidden_whitespace_changes: 0,
 	hunks: [],
 };
 

@@ -65,5 +65,7 @@ pub struct FileDiff {
     /// `None` where the size is, and on a working-tree side git has not hashed.
     pub old_id: Option<ObjectId>,
     pub new_id: Option<ObjectId>,
+    /// Each a run of lines that `hunks` leave out or hold unchanged.
+    pub hidden_whitespace_changes: usize,
     pub hunks: Vec<DiffHunk>,
 }

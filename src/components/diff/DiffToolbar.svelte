@@ -150,7 +150,6 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 				<DiffFileActions
 					{shown}
 					{commentOffer}
-					ignoreWhitespace={preferences.ignoreWhitespace.value}
 					{staging}
 					{onstaging}
 					oncomment={oncommentfile}

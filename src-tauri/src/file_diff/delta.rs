@@ -1,4 +1,6 @@
-use trunk_git::diff::{Hunk, Line, Origin, file_indices};
+use trunk_git::diff::{
+    DiffRequestOptions, Hunk, Line, Origin, file_indices, hidden_whitespace_changes,
+};
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::{display_git_path, display_old_git_path};
 use trunk_git::intent_to_add;
@@ -6,7 +8,7 @@ use trunk_git::object_id::ObjectId;
 use trunk_git::status::Change;
 
 use super::highlighting::enrich_file_diff;
-use super::side_content::{DiffSource, SideContent, highlighting_sources};
+use super::side_content::{DiffSource, SideContent, can_highlight, side_content};
 use super::{DiffHunk, DiffLine, FileDiff};
 use crate::word_spans::LinePairing;
 use trunk_git::shown_hunk::ShownHunk;
@@ -25,6 +27,7 @@ fn file_diff_of(delta: &git2::DiffDelta<'_>, repo: &git2::Repository) -> FileDif
         new_size: side_size(&new, repo),
         old_id: side_id(&old),
         new_id: side_id(&new),
+        hidden_whitespace_changes: 0,
         hunks: Vec::new(),
     }
 }
@@ -57,8 +60,10 @@ pub(super) fn diff_one_file(
     repo: &git2::Repository,
     file_path: &[u8],
     source: DiffSource,
+    options: &DiffRequestOptions,
 ) -> Result<Option<FileDiff>, TrunkError> {
-    let Some((mut file, sides)) = diff_before_highlighting(diff, repo, file_path, source)? else {
+    let before = diff_before_highlighting(diff, repo, file_path, source, options)?;
+    let Some((mut file, sides)) = before else {
         return Ok(None);
     };
 
@@ -72,8 +77,9 @@ pub(super) fn diff_before_highlighting(
     repo: &git2::Repository,
     file_path: &[u8],
     source: DiffSource,
+    options: &DiffRequestOptions,
 ) -> Result<Option<(FileDiff, SideContent)>, TrunkError> {
-    let read = |index| entry_before_highlighting(diff, repo, index, source);
+    let read = |index| entry_before_highlighting(diff, repo, index, source, options);
 
     match file_indices(diff, file_path).as_slice() {
         [] => Ok(None),
@@ -104,6 +110,7 @@ fn entry_before_highlighting(
     repo: &git2::Repository,
     index: usize,
     source: DiffSource,
+    options: &DiffRequestOptions,
 ) -> Result<(FileDiff, SideContent), TrunkError> {
     // Loading the patch fills in binary flags, sizes and the worktree id.
     let patch = git2::Patch::from_diff(diff, index)?;
@@ -120,7 +127,15 @@ fn entry_before_highlighting(
     };
 
     let hunks = trunk_git::diff::hunks_of(&patch)?;
-    let sides = highlighting_sources(repo, &file.path.text, &hunks, &delta, source);
+    let hides_whitespace = options.ignore_whitespace && !file.is_binary;
+    let sides = if hides_whitespace || can_highlight(&file.path.text, &hunks) {
+        side_content(repo, &hunks, &delta, source)
+    } else {
+        SideContent::none()
+    };
+    if hides_whitespace && let (Some(old), Some(new)) = (&sides.old, &sides.new) {
+        file.hidden_whitespace_changes = hidden_whitespace_changes(old, new, &hunks);
+    }
     file.hunks = hunks
         .into_iter()
         .map(|hunk| diff_hunk_of(hunk, source))

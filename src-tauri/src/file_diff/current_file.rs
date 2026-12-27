@@ -34,6 +34,7 @@ fn binary_current_file_diff(file_path: &str, size: u64) -> FileDiff {
         new_size: Some(size),
         old_id: None,
         new_id: None,
+        hidden_whitespace_changes: 0,
         hunks: vec![],
     }
 }
@@ -57,6 +58,7 @@ pub(super) fn build_current_file_diff(
         new_size: None,
         old_id: id,
         new_id: id,
+        hidden_whitespace_changes: 0,
         hunks: if hunk.lines.is_empty() {
             vec![]
         } else {

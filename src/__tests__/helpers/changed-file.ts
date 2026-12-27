@@ -64,6 +64,7 @@ export function changedFile(hunks: readonly DiffHunk[], path = PATH): FileDiff {
 		new_size: null,
 		old_id: null,
 		new_id: null,
+		hidden_whitespace_changes: 0,
 		hunks,
 	};
 }

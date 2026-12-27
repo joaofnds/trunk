@@ -28,6 +28,8 @@ const LOAD_ERROR = '[data-testid="diff-retry"]';
 const ADDED_BLOCK = `${RENDERED_DIFF} .md-added`;
 const REMOVED_BLOCK = `${RENDERED_DIFF} .md-removed`;
 const IMAGE_SIDE = "figure";
+const HIDDEN_WHITESPACE = '[data-testid="hidden-whitespace"] span:last-of-type';
+const SHOW_WHITESPACE = "Show Whitespace Changes";
 
 export class DiffPaneDriver {
 	constructor(private readonly menu: FakeMenu) {}
@@ -219,11 +221,16 @@ export class DiffPaneDriver {
 		this.menu.choose("Ignore Whitespace Changes");
 	}
 
+	hiddenWhitespace(): string | null {
+		return document.querySelector(HIDDEN_WHITESPACE)?.textContent ?? null;
+	}
+
 	async showWhitespaceChanges(): Promise<void> {
 		const button = await waitFor("the offer to show whitespace changes", () =>
 			Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
 				(candidate) =>
-					candidate.textContent?.trim() === "Show Whitespace Changes",
+					(candidate.ariaLabel ?? candidate.textContent.trim()) ===
+					SHOW_WHITESPACE,
 			),
 		);
 

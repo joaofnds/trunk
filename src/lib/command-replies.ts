@@ -115,7 +115,11 @@ readonly old_size: number | null, readonly new_size: number | null,
 /**
  * `None` where the size is, and on a working-tree side git has not hashed.
  */
-readonly old_id: ObjectId | null, readonly new_id: ObjectId | null, readonly hunks: ReadonlyArray<DiffHunk>, readonly path: string, 
+readonly old_id: ObjectId | null, readonly new_id: ObjectId | null, 
+/**
+ * Each a run of lines that `hunks` leave out or hold unchanged.
+ */
+readonly hidden_whitespace_changes: number, readonly hunks: ReadonlyArray<DiffHunk>, readonly path: string, 
 /**
  * Set only when the shown path escapes some of its bytes.
  */

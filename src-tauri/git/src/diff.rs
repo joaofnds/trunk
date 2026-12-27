@@ -6,9 +6,11 @@ use crate::head;
 use crate::intent_to_add;
 use crate::working_tree_diff::index_to_working_tree;
 
+mod hidden_whitespace;
 mod hunk;
 pub mod renames;
 
+pub use hidden_whitespace::hidden_whitespace_changes;
 pub use hunk::{Hunk, Line, Origin, PatchFile, hunks_of};
 use renames::{Sides, paired_diff};
 

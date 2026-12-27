@@ -13,6 +13,10 @@ import { pathKey } from "../../lib/files/file-status.js";
 import DiffViewer from "./DiffViewer.svelte";
 
 const unchangedReadme = changedFile([], "README.md");
+const respacedReadme: FileDiff = {
+	...unchangedReadme,
+	hidden_whitespace_changes: 3,
+};
 const renamedReadme: FileDiff = {
 	...changedFile([], "docs/README.md"),
 	old_path: "README.md",
@@ -37,8 +41,11 @@ describe(DiffViewer, () => {
 			).toHaveTextContent("This file's content matches README.md.");
 		});
 
-		it("offers no whitespace to show while whitespace counts", async () => {
-			await showDiffViewer({ file: unchangedReadme });
+		it("offers no whitespace to show where none is hidden", async () => {
+			await showDiffViewer({
+				preferences: preferencesWith({ ignoreWhitespace: true }),
+				file: unchangedReadme,
+			});
 
 			expect(
 				screen.queryByRole("button", { name: "Show Whitespace Changes" }),
@@ -54,38 +61,31 @@ describe(DiffViewer, () => {
 			expect(screen.queryByText("No changes to show")).toBeNull();
 		});
 
-		describe("when whitespace is ignored", () => {
-			it("says ignoring it left nothing to show", async () => {
-				await showDiffViewer({
-					preferences: preferencesWith({ ignoreWhitespace: true }),
-					file: unchangedReadme,
-				});
+		describe("when whitespace changes are hidden", () => {
+			it("says how many there are", async () => {
+				await showDiffViewer({ file: respacedReadme });
 
 				expect(
-					screen.getByRole("region", { name: "No changes to show" }),
-				).toHaveTextContent("Nothing is left to show with whitespace ignored.");
+					screen.getByRole("region", { name: "Only whitespace changed" }),
+				).toHaveTextContent("3 whitespace changes are hidden.");
 			});
 
-			it("says a rename matches its old content only then", async () => {
+			it("says a renamed file has them too", async () => {
 				await showDiffViewer({
-					preferences: preferencesWith({ ignoreWhitespace: true }),
-					file: renamedReadme,
+					file: { ...renamedReadme, hidden_whitespace_changes: 1 },
 				});
 
 				expect(
-					screen.getByRole("region", { name: "Renamed without changes" }),
+					screen.getByRole("region", { name: "Only whitespace changed" }),
 				).toHaveTextContent(
-					"This file's content matches README.md once whitespace is ignored.",
+					"Renamed from README.md. 1 whitespace change is hidden.",
 				);
 			});
 
-			it.each([
-				{ what: "an unchanged file", file: unchangedReadme },
-				{ what: "a rename", file: renamedReadme },
-			])("shows whitespace again from $what", async ({ file }) => {
+			it("shows them again", async () => {
 				FakePreferences.install();
 				const preferences = preferencesWith({ ignoreWhitespace: true });
-				await showDiffViewer({ preferences, file: file });
+				await showDiffViewer({ preferences, file: respacedReadme });
 
 				await press("Show Whitespace Changes");
 

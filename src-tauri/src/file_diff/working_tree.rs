@@ -16,7 +16,13 @@ pub fn unstaged_file(
 ) -> Result<Option<FileDiff>, TrunkError> {
     let diff = unstaged_view_diff(repo, file_path, options)?;
 
-    diff_one_file(&diff, repo, file_path.as_bytes(), DiffSource::Unstaged)
+    diff_one_file(
+        &diff,
+        repo,
+        file_path.as_bytes(),
+        DiffSource::Unstaged,
+        options,
+    )
 }
 
 /// # Errors
@@ -29,7 +35,13 @@ pub fn unstaged_diff_for_highlighting(
 ) -> Result<Option<(FileDiff, SideContent)>, TrunkError> {
     let diff = unstaged_view_diff(repo, file_path, options)?;
 
-    diff_before_highlighting(&diff, repo, file_path.as_bytes(), DiffSource::Unstaged)
+    diff_before_highlighting(
+        &diff,
+        repo,
+        file_path.as_bytes(),
+        DiffSource::Unstaged,
+        options,
+    )
 }
 
 /// # Errors
@@ -42,5 +54,11 @@ pub fn staged_file(
 ) -> Result<Option<FileDiff>, TrunkError> {
     let diff = staged_diff(repo, options)?;
 
-    diff_one_file(&diff, repo, file_path.as_bytes(), DiffSource::Staged)
+    diff_one_file(
+        &diff,
+        repo,
+        file_path.as_bytes(),
+        DiffSource::Staged,
+        options,
+    )
 }

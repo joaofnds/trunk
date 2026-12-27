@@ -1,5 +1,5 @@
 <script lang="ts" module>
-type BannerTone = "warning" | "info";
+type BannerTone = "warning" | "info" | "neutral";
 </script>
 
 <script lang="ts">
@@ -31,6 +31,7 @@ const TONES: Record<
 		icon: "text-banner-warning-border",
 	},
 	info: { fill: "bg-banner-info-bg", icon: "text-banner-info-border" },
+	neutral: { fill: "bg-muted-bg", icon: "text-text-muted" },
 };
 </script>
 

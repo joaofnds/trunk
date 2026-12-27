@@ -65,6 +65,7 @@ import Check from "@lucide/svelte/icons/check";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import Circle from "@lucide/svelte/icons/circle";
 import Eye from "@lucide/svelte/icons/eye";
+import EyeOff from "@lucide/svelte/icons/eye-off";
 import GitBranch from "@lucide/svelte/icons/git-branch";
 import GitBranchPlus from "@lucide/svelte/icons/git-branch-plus";
 import GitMerge from "@lucide/svelte/icons/git-merge";
@@ -1040,6 +1041,14 @@ const SECTIONS = [
 				{/snippet}
 				<span data-catalog-text class="text-callout text-text"
 					>Bisecting in your terminal</span
+				>
+			</Banner>
+			<Banner tone="neutral">
+				{#snippet icon()}
+					<EyeOff />
+				{/snippet}
+				<span data-catalog-text class="text-callout text-text"
+					>3 whitespace changes are hidden</span
 				>
 			</Banner>
 		</div>

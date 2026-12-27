@@ -14,6 +14,7 @@ describe(Banner, () => {
 	it.each([
 		["warning", "bg-banner-warning-bg", "text-banner-warning-border"],
 		["info", "bg-banner-info-bg", "text-banner-info-border"],
+		["neutral", "bg-muted-bg", "text-text-muted"],
 	] as const)(
 		"tints itself and its icon in the %s color",
 		(tone, fill, drawn) => {

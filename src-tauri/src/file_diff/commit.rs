@@ -35,7 +35,7 @@ pub fn commit_file(
     let commit = repo.find_commit(oid.oid())?;
     let diff = commit_diff(repo, &commit, options)?;
 
-    diff_one_file(&diff, repo, file_path.as_ref(), DiffSource::Commit)
+    diff_one_file(&diff, repo, file_path.as_ref(), DiffSource::Commit, options)
 }
 
 /// A diff against the first parent can change no line of a text file, as a rename or a

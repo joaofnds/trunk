@@ -1,3 +1,4 @@
+use trunk_git::diff::DiffRequestOptions;
 use trunk_lib::file_diff::DiffLine;
 
 use crate::common::context::TestContext;
@@ -26,6 +27,18 @@ pub(crate) fn lines_of_edit(file: &str, before: &str, after: &str) -> Vec<DiffLi
 
     let mut diff = ctx.diff_unstaged(file).unwrap();
     diff.hunks.remove(0).lines
+}
+
+pub(crate) fn hidden_whitespace_changes(before: &str, after: &str) -> usize {
+    let ctx = uncommitted_edit("a.txt", before, after);
+    let ignoring = DiffRequestOptions {
+        ignore_whitespace: true,
+        ..Default::default()
+    };
+
+    ctx.diff_unstaged_with_options("a.txt", &ignoring)
+        .unwrap()
+        .hidden_whitespace_changes
 }
 
 pub(crate) fn assert_spans_cover(line: &DiffLine) {

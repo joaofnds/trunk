@@ -685,3 +685,11 @@ The Chip section gains the warning tone, which stands where a branch's name woul
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-27
+
+Banner gains a neutral tone, drawn under the info one, for what a pane leaves out because the user asked it to, such as the whitespace changes a diff hides
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

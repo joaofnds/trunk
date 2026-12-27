@@ -37,7 +37,7 @@ impl Comparison {
     ) -> Result<Option<FileDiff>, TrunkError> {
         let diff = self.diff(repo, options)?;
 
-        diff_one_file(&diff, repo, file_path.as_ref(), DiffSource::Commit)
+        diff_one_file(&diff, repo, file_path.as_ref(), DiffSource::Commit, options)
     }
 
     /// # Errors

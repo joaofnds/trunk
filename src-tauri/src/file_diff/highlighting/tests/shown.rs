@@ -48,6 +48,7 @@ pub(super) fn highlighted<const HUNKS: usize>(
         new_size: None,
         old_id: None,
         new_id: None,
+        hidden_whitespace_changes: 0,
         hunks: hunks.into_iter().map(hunk).collect(),
     };
     enrich_file_diff(&mut file, &side);

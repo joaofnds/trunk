@@ -28,6 +28,7 @@ import {
 import Button from "../../lib/ui/Button.svelte";
 import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import FullFileView from "./FullFileView.svelte";
+import HiddenWhitespace from "./HiddenWhitespace.svelte";
 import HunkView from "./HunkView.svelte";
 import ImageDiff from "./ImageDiff.svelte";
 import NoChanges from "./NoChanges.svelte";
@@ -160,6 +161,16 @@ const reading = new ReadingHandoff({
 	openAt: () => openAt,
 	nav,
 });
+const hiddenWhitespace = $derived(
+	isSourcePane(pane) || pane === "rendered"
+		? (file?.hidden_whitespace_changes ?? 0)
+		: 0,
+);
+
+function showWhitespace() {
+	preferences.ignoreWhitespace.choose(false);
+}
+
 const startAt = $derived(holdsContent(held) ? reading.anchor : null);
 
 const inlineComposer = $derived(
@@ -179,6 +190,9 @@ const inlineComposer = $derived(
 {/snippet}
 
 <div class="flex min-h-0 flex-1 flex-col">
+	{#if hiddenWhitespace > 0}
+		<HiddenWhitespace changes={hiddenWhitespace} onshow={showWhitespace} />
+	{/if}
 	<!-- Never a scroller, since each view mounted here owns its own. `clip`,
 	     not `hidden`: scrollIntoView can still move a hidden overflow, and
 	     WebKit gives it a phantom scroll range. -->
@@ -229,8 +243,7 @@ const inlineComposer = $derived(
 		{:else if pane === "no-changes"}
 			<NoChanges
 				{file}
-				ignoreWhitespace={preferences.ignoreWhitespace.value}
-				onshowwhitespace={() => preferences.ignoreWhitespace.choose(false)}
+				onshowwhitespace={showWhitespace}
 				path={shown.path}
 				{threads}
 				{repoPath}

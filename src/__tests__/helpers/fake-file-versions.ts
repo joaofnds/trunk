@@ -78,6 +78,7 @@ export function aVersionContent(
 		new_size: 128,
 		old_id: anObjectId("0ld0000000000000000000000000000000000000"),
 		new_id: anObjectId("new0000000000000000000000000000000000000"),
+		hidden_whitespace_changes: 0,
 		hunks: [],
 	};
 	return {
