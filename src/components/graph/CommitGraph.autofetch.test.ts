@@ -1,22 +1,21 @@
-import { fireEvent, screen, waitFor } from "@testing-library/svelte";
+import { screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import { makeCommit, makeRef } from "../../__tests__/helpers/factories.js";
-import { FakeGraphSelection } from "../../__tests__/helpers/fake-graph-selection.svelte.js";
+import { diffSizeSegment } from "../../__tests__/helpers/graph/diff-size-segment.js";
 import {
 	graphAt,
 	mountGraphAt,
 	uncheckedGraphAt,
 } from "../../__tests__/helpers/graph/graph-at-revision.js";
-import { jumpTo } from "../../__tests__/helpers/graph/graph-jump.js";
 import { historyOf } from "../../__tests__/helpers/graph/graph-pages.js";
-import { listViewport } from "../../__tests__/helpers/graph/graph-panning.js";
-import { graphOf, PAGE } from "../../__tests__/helpers/graph-commits.js";
+import { additionsOn } from "../../__tests__/helpers/graph/graph-stats.js";
+import { jumpToFetchedCommit } from "../../__tests__/helpers/graph/newer-graph.js";
+import { readSecondPage } from "../../__tests__/helpers/graph/second-page-reader.js";
+import { PAGE } from "../../__tests__/helpers/graph-commits.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
-import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import CommitGraph from "./CommitGraph.svelte";
 
 let host: RepositoryReadHost;
@@ -152,84 +151,47 @@ describe(CommitGraph, () => {
 			expect(host.count("get_graph_prefix")).toBe(0);
 		});
 
-		it("preserves a loaded second page, its selected row and immutable stats across a refs publication", async () => {
-			const commits = Array.from({ length: 400 }, (_, index) =>
-				makeCommit({
-					oid: `oid-${index}`,
-					summary: `commit ${index}`,
-					in_head_chain: true,
-				}),
-			);
-			const stats = (start: number, end: number) =>
-				Object.fromEntries(
-					commits
-						.slice(start, end)
-						.map(({ oid }) => [
-							oid,
-							{ files_changed: 1, insertions: 11, deletions: 0 },
-						]),
+		describe("that reach a row of the second loaded page", () => {
+			const ROW = 250;
+
+			it("keep both pages, read again in one go", async () => {
+				const { view, fetchBranchOnto } = await readSecondPage(
+					host,
+					clock,
+					ROW,
 				);
-			const history = graphOf(commits, { has_more: false });
-			host.seedGraph(history, stats(0, 200));
-			const view = mountGraphAt(clock, 1);
-			await screen.findByText("commit 0");
-			await waitFor(() =>
-				expect(screen.getAllByTestId("diff-stat-bar").length).toBeGreaterThan(
-					0,
-				),
-			);
-			const secondStats = host.holdNextReply("get_commit_stats");
-			await view.rerender({
-				selection: FakeGraphSelection.of("oid-250"),
+
+				await fetchBranchOnto(ROW);
+
+				expect(view.pages.commits).toHaveLength(2 * PAGE);
+				expect(host.sent("get_graph_prefix")).toEqual([
+					{ path: "/repo", loaded: 2 * PAGE },
+				]);
+				expect(host.count("refresh_commit_graph")).toBe(0);
 			});
-			await jumpTo(view.component, "oid-250");
-			await fireEvent.scroll(listViewport(view.container), {
-				target: { scrollTop: 250 * ROW_HEIGHT },
-			});
-			const requestedStats = await secondStats.entered;
-			expect(requestedStats.path).toBe("/repo");
-			expect(requestedStats.revision).toBe(1);
-			expect(Number(requestedStats.count)).toBeLessThanOrEqual(32);
-			expect(Number(requestedStats.offset)).toBeGreaterThanOrEqual(200);
-			host.seedGraph(history, stats(200, 400));
-			secondStats.release(
-				stats(
-					Number(requestedStats.offset),
-					Number(requestedStats.offset) + Number(requestedStats.count),
-				),
-			);
-			await screen.findByText("commit 250");
-			await waitFor(() =>
+
+			it("keep the row selected", async () => {
+				const { fetchBranchOnto } = await readSecondPage(host, clock, ROW);
+
+				await fetchBranchOnto(ROW);
+
 				expect(
 					screen
-						.getByText("commit 250")
-						.closest('[data-testid="commit-row"]')
-						?.querySelector('[data-diff-seg="add"]'),
-				).toBeTruthy(),
-			);
-			const reads = host.count("get_commit_stats");
-			host.seedResponse("get_commit_stats", {});
-			const fetched = commits.with(250, {
-				...commits[250],
-				refs: [
-					makeRef({ short_name: "origin/fetched", ref_type: "RemoteBranch" }),
-				],
+						.getByText(`commit ${ROW}`)
+						.closest('[data-testid="commit-row"]'),
+				).toHaveAttribute("aria-selected", "true");
 			});
-			host.seedGraph(graphOf(fetched, { revision: 2, has_more: false }));
-			await view.changes.publish(2);
-			await screen.findByText("origin/fetched");
-			const selected = screen
-				.getByText("commit 250")
-				.closest('[data-testid="commit-row"]');
 
-			expect(view.pages.commits.length).toBe(400);
-			expect(host.sent("get_graph_prefix")).toEqual([
-				{ path: "/repo", loaded: 400 },
-			]);
-			expect(selected).toHaveAttribute("aria-selected", "true");
-			expect(selected?.querySelector('[data-diff-seg="add"]')).toBeTruthy();
-			expect(host.count("get_commit_stats")).toBe(reads);
-			expect(host.count("refresh_commit_graph")).toBe(0);
+			it("keep the row's numbers without reading them again", async () => {
+				const { fetchBranchOnto } = await readSecondPage(host, clock, ROW);
+				const reads = host.count("get_commit_stats");
+
+				await fetchBranchOnto(ROW);
+				await repliesShown();
+
+				expect(additionsOn(ROW)).toBeTruthy();
+				expect(host.count("get_commit_stats")).toBe(reads);
+			});
 		});
 
 		it("recovers a backend graph_changed stats rejection through the cached graph", async () => {
@@ -243,13 +205,7 @@ describe(CommitGraph, () => {
 
 			oldStats.reject({ code: "graph_changed", message: "Graph changed" });
 			await screen.findByText("revision 2");
-			await waitFor(() =>
-				expect(
-					screen
-						.getByTestId("diff-stat")
-						.querySelector('[data-diff-seg="delete"]'),
-				).toBeTruthy(),
-			);
+			await waitFor(() => expect(diffSizeSegment("delete")).toBeTruthy());
 
 			expect(host.count("get_graph_prefix")).toBe(1);
 			expect(host.count("refresh_commit_graph")).toBe(0);
@@ -278,84 +234,34 @@ describe(CommitGraph, () => {
 			await newStats.entered;
 			await tick();
 
-			expect(
-				screen.getByTestId("diff-stat").querySelector('[data-diff-seg="add"]'),
-			).toBeNull();
+			expect(diffSizeSegment("add")).toBeNull();
 			newStats.release({
 				head: { files_changed: 1, insertions: 0, deletions: 22 },
 			});
-			await waitFor(() =>
-				expect(
-					screen
-						.getByTestId("diff-stat")
-						.querySelector('[data-diff-seg="delete"]'),
-				).toBeTruthy(),
-			);
+			await waitFor(() => expect(diffSizeSegment("delete")).toBeTruthy());
+		});
+	});
+
+	describe("jumping to a commit that only a newer graph holds", () => {
+		it("reads the newer graph once the host refuses a page of the shown one", async () => {
+			const fetched = await jumpToFetchedCommit(host, clock);
+
+			expect(host.sent("get_commit_graph").at(-1)).toEqual({
+				path: "/repo",
+				offset: PAGE,
+				revision: 1,
+				through: fetched,
+			});
+			expect(host.count("get_graph_prefix")).toBe(1);
+			expect(host.count("refresh_commit_graph")).toBe(0);
 		});
 
-		it("recovers a rejected page while retaining stats for commits still in the replacement", async () => {
-			const commits = Array.from({ length: PAGE + 1 }, (_, index) =>
-				makeCommit({
-					oid: `oid-${index}`,
-					summary: `commit ${index}`,
-					in_head_chain: true,
-				}),
-			);
-			host.seedGraph(graphOf(commits, { has_more: false }));
-			host.seedResponse(
-				"get_commit_stats",
-				Object.fromEntries(
-					commits.map(({ oid }) => [
-						oid,
-						{ files_changed: 1, insertions: 11, deletions: 0 },
-					]),
-				),
-			);
-			const view = mountGraphAt(clock, 1);
-			await screen.findByText("commit 0");
-			await waitFor(() =>
-				expect(screen.getAllByTestId("diff-stat-bar").length).toBeGreaterThan(
-					0,
-				),
-			);
-			const page = host.holdNextReply("get_commit_graph");
-			const replacement = {
-				...graphAt(2),
-				commits: [
-					commits[0],
-					makeCommit({
-						oid: "target-oid",
-						summary: "new target commit",
-						in_head_chain: true,
-					}),
-				],
-			};
-			host.seedGraph(replacement, {
-				"target-oid": { files_changed: 1, insertions: 0, deletions: 22 },
-			});
-			const before = host.count("get_commit_stats");
+		it("keeps the numbers of a commit that both graphs hold", async () => {
+			await jumpToFetchedCommit(host, clock);
+			await waitFor(() => expect(host.count("get_commit_stats")).toBe(2));
+			await repliesShown();
 
-			const reached = jumpTo(view.component, "target-oid");
-			expect(await page.entered).toEqual({
-				path: "/repo",
-				offset: 200,
-				revision: 1,
-				through: "target-oid",
-			});
-			page.reject({ code: "graph_changed", message: "Graph changed" });
-			await reached;
-			await screen.findByText("new target commit");
-			await waitFor(() =>
-				expect(host.count("get_commit_stats")).toBe(before + 1),
-			);
-
-			expect(
-				screen
-					.getByText("commit 0")
-					.closest('[data-testid="commit-row"]')
-					?.querySelector('[data-diff-seg="add"]'),
-			).toBeTruthy();
-			expect(host.count("refresh_commit_graph")).toBe(0);
+			expect(additionsOn(0)).toBeTruthy();
 		});
 	});
 });

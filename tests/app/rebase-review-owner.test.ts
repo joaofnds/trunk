@@ -1,209 +1,144 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { RepoSpec } from "./harness/host-client.js";
-import { setup, teardown } from "./harness/index.js";
+import { teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
-import { fileOf } from "./histories/file-of.js";
-import { baseLines, changedLine } from "./histories/rebased-lines.js";
+import {
+	addAnsweredNote,
+	addThread,
+	draftComment,
+	FILE,
+	focusC3InANewPlan,
+	planRebaseFocusedOnC3,
+	reviewDocument,
+} from "./histories/focused-rebase-commit.js";
 
-const FILE = "src/rebase.ts";
 const ANCHOR = `${FILE}:L8-L8`;
-const DRAFT = "keep this rebase comment on C3";
-const ROOT_EDIT = "edited rebase root on C3";
-const REPLY_EDIT = "edited rebase reply on C3";
-const REPLY_DRAFT = "new rebase reply on C3";
-const NOTE_DRAFT = "commit note on rebase C3";
+const COMMENT = "keep this rebase comment on C3";
+const NOTE_EDIT = "the note, edited";
+const REPLY_EDIT = "the reply, edited";
+const SECOND_REPLY = "a second reply";
+const SECOND_NOTE = "a second note";
 
-const FOUR_VERSIONS: RepoSpec = {
-	steps: [
-		{ step: "file", path: FILE, content: fileOf(baseLines()) },
-		{ step: "commit", message: "C1" },
-		{
-			step: "file",
-			path: FILE,
-			content: fileOf(changedLine(baseLines(), 2, "two changed")),
-		},
-		{ step: "commit", message: "C2" },
-		{
-			step: "file",
-			path: FILE,
-			content: fileOf(
-				changedLine(
-					changedLine(baseLines(), 2, "two changed"),
-					8,
-					"eight changed",
-				),
-			),
-		},
-		{ step: "commit", message: "C3" },
-		{
-			step: "file",
-			path: FILE,
-			content: fileOf(
-				changedLine(
-					changedLine(
-						changedLine(baseLines(), 2, "two changed"),
-						8,
-						"eight changed",
-					),
-					1,
-					"one changed",
-				),
-			),
-		},
-		{ step: "commit", message: "C4" },
-	],
-};
-
-describe("an interactive-rebase diff comment", () => {
+describe("a review of the commit focused in an interactive rebase", () => {
 	afterEach(teardown);
 
-	it("retains its text and focused target over a different commit with the same file", async () => {
-		const app = await setup({ repo: FOUR_VERSIONS });
-		await app.repo.open();
-		const commit = app.repo.shaOf("C3");
-		await app.repo.selectCommit("C2");
-		await app.repo.contextMenu("C2");
-		app.contextMenu.choose("Interactive Rebase...");
-		await app.rebaseEditor.focus("C3");
-		await app.rebaseEditor.openFile(FILE);
-		await app.composer.commentOnHunk(0);
-		await app.composer.write(DRAFT);
-		expect(app.diffPane.contextLines()).not.toContain("one");
+	it("keeps a comment's draft on its line while another commit is focused", async () => {
+		const app = await planRebaseFocusedOnC3();
+		await draftComment(app, COMMENT);
 		await app.diffPane.showFullFile();
-		await waitFor("the full rebase file payload", () =>
+		await waitFor("the whole file", () =>
 			app.diffPane.contextLines().includes("one"),
 		);
 
-		await app.review.hideThreads(() => app.composer.draft()?.text === DRAFT);
+		await app.review.hideThreads(() => app.composer.draft()?.text === COMMENT);
 		await app.rebaseEditor.closeDiff();
 		await app.rebaseEditor.focus("C2");
 		await app.rebaseEditor.focus("C3");
 		await app.review.showThreads(() => true);
 		await app.rebaseEditor.openFile(FILE);
 
-		await expect(
-			waitFor("the retained rebase comment", () => app.composer.draft()),
-		).resolves.toEqual({
-			text: DRAFT,
-			range: "Comment on line 8",
-		});
+		const draft = await waitFor("the kept draft", () => app.composer.draft());
+		expect(draft).toEqual({ text: COMMENT, range: "Comment on line 8" });
+	});
+
+	it("saves a comment on its commit though the plan is cancelled while it is sent", async () => {
+		const app = await planRebaseFocusedOnC3();
+		await draftComment(app, COMMENT);
 		const submission = app.holdNextCommandReply("add_thread");
 		await app.composer.submit();
 		await submission.entered();
+
 		await app.rebaseEditor.closeDiff();
 		await app.rebaseEditor.cancel();
 		submission.release();
 		await app.review.openPanel();
 		await waitFor(
-			"the submitted rebase thread",
+			"the submitted thread",
 			() => app.threads.locations().length === 1,
 		);
-		await app.review.copyDoc();
 
-		const doc = await waitFor(
-			"the copied review document",
-			() => app.clipboard.text,
-		);
+		const document = await reviewDocument(app);
 		expect(app.threads.locations()).toEqual([ANCHOR]);
-		expect(doc).toContain(`${ANCHOR} (${commit}, after): open`);
-		expect(doc).toContain(DRAFT);
+		expect(document).toContain(
+			`${ANCHOR} (${app.repo.shaOf("C3")}, after): open`,
+		);
+		expect(document).toContain(COMMENT);
 	});
 
-	it("retains note and thread editors on the focused rebase commit", async () => {
-		const app = await setup({ repo: FOUR_VERSIONS });
-		await app.repo.open();
-		const commit = app.repo.shaOf("C3");
-		await app.repo.contextMenu("C2");
-		app.contextMenu.choose("Interactive Rebase...");
-		await app.rebaseEditor.focus("C3");
-		await app.rebaseEditor.openFile(FILE);
-		await app.composer.commentOnHunk(0);
-		await app.composer.write(DRAFT);
-		await app.composer.submit();
-		await waitFor(
-			"the rebase thread",
-			() => app.threads.locations().length === 1,
-		);
-		await app.rebaseEditor.closeDiff();
-		await waitFor(
-			"the rebase commit-detail file badge",
-			() => app.commitDetail.fileCommentBadge(FILE)?.count === 1,
-		);
-		expect(app.commitDetail.fileCommentBadge(FILE)).toEqual({
-			count: 1,
-			tone: "open",
-		});
-		await app.review.hideThreads(
-			() => app.commitDetail.fileCommentBadge(FILE) === null,
-		);
-		await app.review.showThreads(
-			() => app.commitDetail.fileCommentBadge(FILE)?.count === 1,
-		);
+	it("counts a thread on its file's badge only while the threads are shown", async () => {
+		const app = await planRebaseFocusedOnC3();
+		await addThread(app, COMMENT);
+		const badge = () => app.commitDetail.fileCommentBadge(FILE);
+		const shown = await waitFor("the badge of the commented file", badge);
+
+		await app.review.hideThreads(() => badge() === null);
+		await app.review.showThreads(() => badge() !== null);
+
+		expect(shown).toEqual({ count: 1, tone: "open" });
+		expect(badge()).toEqual(shown);
+	});
+
+	it("dismisses a thread met again after another commit was focused", async () => {
+		const app = await planRebaseFocusedOnC3();
+		await addThread(app, COMMENT);
+
 		await app.rebaseEditor.focus("C2");
 		await app.rebaseEditor.focus("C3");
 		await app.rebaseEditor.openFile(FILE);
 		await app.threads.dismiss(ANCHOR);
-		await waitFor(
-			"the dismissed rebase thread",
-			() => app.threads.states()[0] === "dismissed",
-		);
-		await app.rebaseEditor.closeDiff();
-		await app.commitNotes.start();
-		await app.commitNotes.write("rebase commit root before editing");
-		await app.commitNotes.save();
-		await waitFor(
-			"the rebase commit note thread",
-			() => app.threads.locations().length === 1,
-		);
-		await app.threads.writeReply("reply before editing");
-		await app.threads.submitReply();
-		await waitFor(
-			"the saved rebase reply",
-			() => app.threads.replies().length === 1,
-		);
-		await app.threads.startRootEdit();
-		await app.threads.writeRootEdit(ROOT_EDIT);
-		await app.threads.writeReply(REPLY_DRAFT);
-		await app.threads.startReplyEdit();
-		await app.threads.writeReplyEdit(REPLY_EDIT);
-		await app.commitNotes.start();
-		await app.commitNotes.write(NOTE_DRAFT);
-
-		await app.review.hideThreads(() => app.threads.rootEditDraft() === null);
-		await app.rebaseEditor.cancel();
-		await app.repo.contextMenu("C2");
-		app.contextMenu.choose("Interactive Rebase...");
-		await app.rebaseEditor.focus("C3");
-		await app.review.showThreads(() => true);
-
-		await expect(
-			waitFor("the retained rebase root edit", () =>
-				app.threads.rootEditDraft(),
-			),
-		).resolves.toBe(ROOT_EDIT);
-		expect(app.threads.replyDraft()).toBe(REPLY_DRAFT);
-		expect(app.threads.replyEditDraft()).toBe(REPLY_EDIT);
-		expect(app.commitNotes.draft()).toBe(NOTE_DRAFT);
-		await app.threads.saveReplyEdit();
-		await app.threads.saveRootEdit();
-		await app.threads.submitReply();
-		await app.commitNotes.save();
 		await app.rebaseEditor.cancel();
 		await app.review.openPanel();
-		await waitFor(
-			"the rebase notes, over the dismissed thread's folded file",
-			() => app.threads.locations().length === 2,
-		);
-		await app.review.copyDoc();
 
-		const doc = await waitFor(
-			"the copied rebase editor document",
-			() => app.clipboard.text,
+		const document = await reviewDocument(app);
+		expect(document).toContain(
+			`${ANCHOR} (${app.repo.shaOf("C3")}, after): dismissed`,
 		);
-		expect(doc).toContain(`${ANCHOR} (${commit}, after): dismissed`);
-		expect(doc).toContain(ROOT_EDIT);
-		expect(doc).toContain(REPLY_EDIT);
-		expect(doc).toContain(REPLY_DRAFT);
-		expect(doc).toContain(NOTE_DRAFT);
+	});
+
+	describe("with an edit under way in a note, its reply, a second reply and a second note", () => {
+		it("keeps the four over a cancelled plan and saves them", async () => {
+			const app = await planRebaseFocusedOnC3();
+			await addAnsweredNote(app);
+			await app.threads.startRootEdit();
+			await app.threads.writeRootEdit(NOTE_EDIT);
+			await app.threads.writeReply(SECOND_REPLY);
+			await app.threads.startReplyEdit();
+			await app.threads.writeReplyEdit(REPLY_EDIT);
+			await app.commitNotes.start();
+			await app.commitNotes.write(SECOND_NOTE);
+
+			await app.review.hideThreads(() => app.threads.rootEditDraft() === null);
+			await app.rebaseEditor.cancel();
+			await focusC3InANewPlan(app);
+			await app.review.showThreads(() => app.threads.rootEditDraft() !== null);
+
+			expect({
+				note: app.threads.rootEditDraft(),
+				reply: app.threads.replyEditDraft(),
+				secondReply: app.threads.replyDraft(),
+				secondNote: app.commitNotes.draft(),
+			}).toEqual({
+				note: NOTE_EDIT,
+				reply: REPLY_EDIT,
+				secondReply: SECOND_REPLY,
+				secondNote: SECOND_NOTE,
+			});
+
+			await app.threads.saveReplyEdit();
+			await app.threads.saveRootEdit();
+			await app.threads.submitReply();
+			await app.commitNotes.save();
+			await app.rebaseEditor.cancel();
+			await app.review.openPanel();
+			await waitFor(
+				"both notes in the panel",
+				() => app.threads.locations().length === 2,
+			);
+
+			const document = await reviewDocument(app);
+			expect(document).toContain(NOTE_EDIT);
+			expect(document).toContain(REPLY_EDIT);
+			expect(document).toContain(SECOND_REPLY);
+			expect(document).toContain(SECOND_NOTE);
+		});
 	});
 });

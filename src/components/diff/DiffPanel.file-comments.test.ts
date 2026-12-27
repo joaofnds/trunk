@@ -7,6 +7,7 @@ import {
 } from "../../__tests__/helpers/by-tooltip.js";
 import { COMPOSER } from "../../__tests__/helpers/composer-parts.js";
 import { composerAndLines } from "../../__tests__/helpers/diff/composer-and-lines.js";
+import { composersOnTwoCommits } from "../../__tests__/helpers/diff/composers-on-two-commits.js";
 import { gutterOf } from "../../__tests__/helpers/diff/diff-lines.js";
 import {
 	nonMergeCommit,
@@ -19,10 +20,12 @@ import {
 	showCommitDiff,
 	showDiff,
 } from "../../__tests__/helpers/diff/shown-diff.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
+import { writeIn } from "../../__tests__/helpers/write-in.js";
 import type { ReviewId } from "../../lib/command-replies.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import DiffPanel from "./DiffPanel.svelte";
@@ -97,10 +100,7 @@ describe(DiffPanel, () => {
 				contentMode: "full",
 			});
 
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment File" }),
-			);
-			await flushPrefs();
+			await press("Comment File");
 
 			expect(screen.getByText("Comment on this file")).toHaveAttribute(
 				"data-tooltip",
@@ -115,10 +115,7 @@ describe(DiffPanel, () => {
 				contentMode: "full",
 			});
 
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment File" }),
-			);
-			await flushPrefs();
+			await press("Comment File");
 
 			expect(composerAndLines().slice(0, 2)).toEqual(["composer", "line"]);
 		});
@@ -130,10 +127,7 @@ describe(DiffPanel, () => {
 				fullFile: async () => testDiff,
 			});
 
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment File" }),
-			);
-			await flushPrefs();
+			await press("Comment File");
 
 			expect(composerAndLines().slice(0, 2)).toEqual(["composer", "line"]);
 		});
@@ -151,10 +145,7 @@ describe(DiffPanel, () => {
 				},
 			});
 
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment File" }),
-			);
-			await flushPrefs();
+			await press("Comment File");
 
 			expect(filesRead).toEqual(["src/main.ts"]);
 			expect(screen.getByText("Comment on this file")).toHaveAttribute(
@@ -177,10 +168,7 @@ describe(DiffPanel, () => {
 				fullFile: async () => testDiff,
 			});
 
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment File" }),
-			);
-			await flushPrefs();
+			await press("Comment File");
 
 			expect(screen.getByText("Comment on this file")).toHaveAttribute(
 				"data-tooltip",
@@ -195,10 +183,7 @@ describe(DiffPanel, () => {
 				contentMode: "full",
 			});
 
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment File" }),
-			);
-			await flushPrefs();
+			await press("Comment File");
 			const composer = container.querySelector(COMPOSER) as HTMLElement;
 			const style = getComputedStyle(composer);
 
@@ -211,10 +196,7 @@ describe(DiffPanel, () => {
 				kind: "unstaged",
 				repoPath: "/test/repo",
 			});
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment Hunk" }),
-			);
-			await flushPrefs();
+			await press("Comment Hunk");
 			expect(screen.getByText("Comments on lines 2-3")).toBeInTheDocument();
 
 			await rerender({ file: structuredClone(testDiff) });
@@ -230,10 +212,7 @@ describe(DiffPanel, () => {
 				repoPath: "/test/repo",
 				contentMode: "full",
 			});
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment File" }),
-			);
-			await flushPrefs();
+			await press("Comment File");
 			expect(getByTooltip(document.body, "Lines 1-4")).toBeInTheDocument();
 
 			await view.rerender({ file: reloadedFile });
@@ -256,13 +235,8 @@ describe(DiffPanel, () => {
 			const view = await showCommitDiff(during(aReviewId("review-a")));
 			await fireEvent.mouseDown(gutterOf("const x = 2;"));
 			await tick();
-			await fireEvent.click(
-				screen.getByRole("button", { name: /^Comment Lines \(/ }),
-			);
-			await flushPrefs();
-			await fireEvent.input(screen.getByRole("textbox"), {
-				target: { value: "comment from review A" },
-			});
+			await press(/^Comment Lines \(/);
+			await writeIn("Comment", "comment from review A");
 
 			await view.rerender(during(aReviewId("review-b")));
 			expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
@@ -305,9 +279,7 @@ describe(DiffPanel, () => {
 				contentMode: "full",
 			});
 
-			await fireEvent.input(screen.getByRole("textbox"), {
-				target: { value: "comment on a compare" },
-			});
+			await writeIn("Comment", "comment on a compare");
 			const submit = screen.getByRole("button", { name: "Add comment" });
 			await fireEvent.click(submit);
 
@@ -324,13 +296,8 @@ describe(DiffPanel, () => {
 					composer,
 				},
 			});
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment Hunk" }),
-			);
-			await flushPrefs();
-			await fireEvent.input(screen.getByRole("textbox"), {
-				target: { value: "comment for the first commit" },
-			});
+			await press("Comment Hunk");
+			await writeIn("Comment", "comment for the first commit");
 
 			await view.rerender({
 				commitDetail: { ...nonMergeCommit, oid: "other-commit" },
@@ -341,66 +308,25 @@ describe(DiffPanel, () => {
 			expect(composer.draft.text).toBe("comment for the first commit");
 		});
 
-		it("does not close a replacement target when an older submit resolves", async () => {
-			const editorStore = new ReviewEditorStore();
-			const targetA = {
-				context: "normal" as const,
-				kind: "commit" as const,
-				commitOid: nonMergeCommit.oid,
-				filePath: null,
-			};
-			const targetB = { ...targetA, commitOid: "other-commit" };
-			const sessionA = editorStore.composer(targetA, null);
-			const sessionB = editorStore.composer(targetB, null);
-			const submit = host.holdNextReply("add_thread");
-			const view = await showCommitDiff({
-				review: {
-					active: aReview({ id: aReviewId("review-a") }),
-					composer: sessionA,
-					composerTarget: targetA,
-				},
+		it("leaves the next commit's composer open when a comment on the last one is saved", async () => {
+			const { shown, other } = composersOnTwoCommits({
+				draft: "a draft on the other commit",
 			});
-
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment Hunk" }),
-			);
-			await flushPrefs();
-			await fireEvent.input(screen.getByRole("textbox"), {
-				target: { value: "comment for target A" },
-			});
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Add comment" }),
-			);
-			await tick();
-
-			sessionB.openDiff(
-				{
-					lines: {
-						file_path: "src/main.ts",
-						source: "Diff",
-						side: "New",
-						start_line: 2,
-						end_line: 2,
-					},
-					cachedExcerpt: "+ target B",
-					wholeFile: false,
-				},
-				targetB,
-			);
-			sessionB.draft.write("draft for target B");
-			await view.rerender({
-				commitDetail: { ...nonMergeCommit, oid: "other-commit" },
-				review: { composer: sessionB, composerTarget: targetB },
-			});
+			const submission = host.holdNextReply("add_thread");
+			const view = await showDiff({ kind: "commit", ...shown });
+			await press("Comment Hunk");
+			await writeIn("Comment", "a comment on the shown commit");
+			await press("Add comment");
+			await view.rerender(other);
 			await flushPrefs();
 
-			expect(screen.getByRole("textbox")).toHaveValue("draft for target B");
-			submit.release();
+			submission.release();
 			await flushPrefs();
 
-			expect(screen.getByRole("textbox")).toHaveValue("draft for target B");
-			expect(sessionB.draft.text).toBe("draft for target B");
-			view.unmount();
+			expect(host.count("add_thread")).toBe(1);
+			expect(screen.getByRole("textbox")).toHaveValue(
+				"a draft on the other commit",
+			);
 		});
 	});
 });

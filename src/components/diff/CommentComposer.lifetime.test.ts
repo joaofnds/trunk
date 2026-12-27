@@ -1,13 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
-import {
-	added,
-	changedFile,
-	hunkWith,
-} from "../../__tests__/helpers/changed-file.js";
-import { clockContext } from "../../__tests__/helpers/clock-context.js";
-import DiffPanel from "../../__tests__/helpers/diff/controlled-diff-panel.svelte";
+import { oneAddedLine, PATH } from "../../__tests__/helpers/changed-file.js";
+import { nonMergeCommit } from "../../__tests__/helpers/diff/diff-panel-files.js";
 import { DraftHost } from "../../__tests__/helpers/diff/draft-host.js";
 import {
 	composerProps,
@@ -17,10 +12,10 @@ import {
 	draftOn,
 	linesTaken,
 } from "../../__tests__/helpers/diff/shown-composer.js";
+import { showDiff } from "../../__tests__/helpers/diff/shown-diff.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import { aReviewId } from "../../__tests__/helpers/review-ids.js";
-import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { ReviewComposerSession } from "../../lib/review/review-composer.svelte.js";
 
 describe("composer operation lifetime", () => {
@@ -199,40 +194,17 @@ describe("composer operation lifetime", () => {
 	});
 
 	it("submits to the captured commit when navigation occurs during autosave", async () => {
-		const file: FileDiff = {
-			...changedFile([hunkWith("@@ -0,0 +1 @@", [added("a", 1)])], "a.ts"),
-			status: "New",
-		};
-		const commit: CommitDetail = {
-			oid: "commit-a",
-			short_oid: "commit-a",
-			summary: "A",
-			body: null,
-			message: "A",
-			author_name: "Test",
-			author_email: "test@example.com",
-			author_timestamp: 0,
-			committer_name: "Test",
-			committer_email: "test@example.com",
-			committer_timestamp: 0,
-			parent_oids: [],
-			is_stash: false,
-		};
-		const session = new ReviewComposerSession();
-		const p = {
-			file: file,
-			commitDetail: commit,
-			kind: "commit" as const,
-			repoPath: "/repo",
-			review: { composer: session },
-			contentMode: "full" as const,
-			keysActive: true,
-			onclose: () => {},
-		};
-		const view = render(DiffPanel, {
-			props: p,
-			context: clockContext(scheduler),
-		});
+		const shown = { ...nonMergeCommit, oid: "commit-a" };
+		const view = await showDiff(
+			{
+				file: { ...oneAddedLine("a"), status: "New" },
+				commitDetail: shown,
+				kind: "commit",
+				review: { composer: new ReviewComposerSession() },
+				contentMode: "full",
+			},
+			scheduler,
+		);
 		await fireEvent.click(
 			await screen.findByRole("button", { name: "Comment File" }),
 		);
@@ -244,7 +216,7 @@ describe("composer operation lifetime", () => {
 		scheduler.flush();
 		await waitFor(() => expect(host.entered.has("save_draft")).toBe(true));
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
-		await view.rerender({ ...p, commitDetail: { ...commit, oid: "commit-b" } });
+		await view.rerender({ commitDetail: { ...shown, oid: "commit-b" } });
 
 		release();
 		await waitFor(() => expect(host.threads).toHaveLength(1));
@@ -253,7 +225,7 @@ describe("composer operation lifetime", () => {
 			text: "belongs to commit a",
 			anchor: {
 				commit_oid: "commit-a",
-				file_path: "a.ts",
+				file_path: PATH,
 				source: "FullFile",
 				start_line: 1,
 				end_line: 1,

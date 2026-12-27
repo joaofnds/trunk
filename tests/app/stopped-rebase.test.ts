@@ -1,76 +1,58 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { RepoSpec } from "./harness/host-client.js";
-import { setup, teardown } from "./harness/index.js";
+import { visibleFiles } from "./drivers/staging-tree.js";
+import { teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
+import {
+	abortBackToMain,
+	dropTheThirdCommit,
+	openRewrittenFile,
+} from "./histories/conflicted-rebase.js";
 
 const FILE = "src/deep/g.txt";
-const ONE_REWRITTEN_FILE: RepoSpec = {
-	steps: [
-		{ step: "file", path: FILE, content: "one" },
-		{ step: "commit", message: "G-one" },
-		{ step: "file", path: FILE, content: "two" },
-		{ step: "commit", message: "G-two" },
-		{ step: "file", path: FILE, content: "three" },
-		{ step: "commit", message: "G-three" },
-		{ step: "file", path: FILE, content: "four" },
-		{ step: "commit", message: "G-four" },
-	],
-};
 
 describe("a stopped rebase", () => {
 	afterEach(teardown);
 
-	it("aborts a stopped rebase back to the pre-rebase graph, then lands the resolution on Continue", async () => {
-		const app = await setup({ repo: ONE_REWRITTEN_FILE });
-		await app.repo.open();
+	it("gives back the commits from before it when aborted", async () => {
+		const app = await openRewrittenFile(FILE, "four");
 		const before = app.repo.commitShas();
-		await app.repo.contextMenu("G-two");
-		app.contextMenu.choose("Interactive Rebase...");
-		await app.rebaseEditor.setAction(1, "Drop");
-		await app.rebaseEditor.start();
-		await waitFor("the rebase banner", () => app.staging.banner());
-		await app.staging.switchToTreeView();
+		await dropTheThirdCommit(app);
 
-		app.dialog.confirms();
-		await app.staging.abortRebase();
+		await abortBackToMain(app);
 
-		await waitFor("the banner to clear", () => !app.staging.banner());
-
-		await app.elapseUntil(
-			"the pre-rebase graph back on main",
-			() =>
-				app.repo.commitRows().length === 4 &&
-				app.branches.headBranch() === "main",
-		);
-		const rows = app.repo.commitRows();
-		expect(rows).toEqual(["G-four", "G-three", "G-two", "G-one"]);
 		expect(app.repo.commitShas()).toEqual(before);
+	});
 
-		await app.settled();
-		await app.repo.contextMenu("G-two");
-		app.contextMenu.choose("Interactive Rebase...");
-		await app.rebaseEditor.setAction(1, "Drop");
-		await app.rebaseEditor.start();
-		await waitFor("the rebase banner", () => app.staging.banner());
+	it("starts again after an abort", async () => {
+		const app = await openRewrittenFile(FILE, "four");
+		await dropTheThirdCommit(app);
+		await abortBackToMain(app);
 
-		await waitFor("the nested conflicted file visible in tree view", () =>
+		await dropTheThirdCommit(app);
+
+		expect(app.staging.banner()).toEqual(["Continue Rebase", "Skip", "Abort"]);
+	});
+
+	it("lands the resolution of a nested file on Continue", async () => {
+		const app = await openRewrittenFile(FILE, "four");
+		await dropTheThirdCommit(app);
+		await app.staging.switchToTreeView();
+		await waitFor("the conflicted file in the tree", () =>
 			document.querySelector(`[role="treeitem"][data-path="${FILE}"]`),
 		);
+
 		app.repo.writeWorkingTreeFile(FILE, "four");
 		await app.staging.markAllResolved();
-		await waitFor("the nested file visible in Resolved", () =>
-			document.querySelector(
-				`[data-testid="staging-staged-section"] [role="treeitem"][data-path="${FILE}"]`,
-			),
+		await waitFor("the file among the resolved ones", () =>
+			visibleFiles("staged").includes(FILE),
 		);
 		await app.staging.continueRebase();
-
 		await waitFor("the banner to clear", () => !app.staging.banner());
-
 		await app.elapseUntil(
 			"the rebased graph",
 			() => app.repo.commitRows().length === 3,
 		);
+
 		expect(app.repo.commitRows()).toEqual(["G-four", "G-two", "G-one"]);
 	});
 });

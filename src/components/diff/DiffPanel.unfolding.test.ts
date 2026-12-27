@@ -12,6 +12,7 @@ import {
 	openFolded,
 	unfoldAbove,
 } from "../../__tests__/helpers/diff/folded-diff.js";
+import { openTwoChangesApart } from "../../__tests__/helpers/diff/two-changes-apart.js";
 import { DIFF_LINE, SPLIT_ROW } from "../../__tests__/helpers/diff-parts.js";
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { press } from "../../__tests__/helpers/press-button.js";
@@ -95,81 +96,35 @@ describe(DiffPanel, () => {
 			expect(reads).toEqual([foldedFile.path]);
 		});
 
-		it("pages only the gap between hunks and keeps split partners together", async () => {
-			const gap = Array.from({ length: 21 }, (_, i) => ({
-				origin: "Context" as const,
-				old_lineno: i + 4,
-				new_lineno: i + 5,
-				content: `gap ${i + 1}`,
-				spans: [],
-				pairing: { kind: "unknown" as const },
-			}));
-			const second = {
-				header: "@@ -25 +26,2 @@",
-				fingerprint: "second",
-				old_start: 25,
-				old_lines: 1,
-				new_start: 26,
-				new_lines: 2,
-				lines: [
-					{
-						origin: "Delete",
-						old_lineno: 25,
-						new_lineno: null,
-						content: "user.name",
-						spans: [],
-						pairing: { kind: "partner", line: 2 },
-					},
-					{
-						origin: "Add",
-						old_lineno: null,
-						new_lineno: 26,
-						content: "user.id",
-						spans: [],
-						pairing: { kind: "alone" },
-					},
-					{
-						origin: "Add",
-						old_lineno: null,
-						new_lineno: 27,
-						content: "user.fullName",
-						spans: [],
-						pairing: { kind: "partner", line: 0 },
-					},
-				],
-			} satisfies FileDiff["hunks"][number];
-			const first = testDiff.hunks[0];
-			const source = { ...testDiff, hunks: [first, second] };
-			const whole = {
-				...testDiff,
-				hunks: [
-					{
-						...first,
-						old_lines: 25,
-						new_lines: 27,
-						lines: [...first.lines, ...gap, ...second.lines],
-					},
-				],
-			};
-			openFolded(async () => whole, "split", source);
+		describe("between two changes further apart than one step shows", () => {
+			beforeEach(openTwoChangesApart);
 
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Show 20 unchanged lines above" }),
-			);
-			expect(screen.queryByText("gap 1")).toBeNull();
-			expect(screen.getAllByText("gap 2")).toHaveLength(2);
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Show 1 unchanged line above" }),
-			);
+			it("appear nearest to the lower change first", async () => {
+				await press("Show 20 unchanged lines above");
 
-			expect(screen.getByText("@@ -4,22 +5,23 @@")).toBeVisible();
-			expect(screen.getAllByText("gap 1")).toHaveLength(2);
-			expect(
-				screen.getByText("user.name").closest(SPLIT_ROW),
-			).toHaveTextContent("user.fullName");
-			expect(
-				screen.queryByRole("button", { name: /Show .* unchanged/ }),
-			).toBeNull();
+				expect(screen.queryByText("gap 1")).toBeNull();
+				expect(screen.getAllByText("gap 2")).toHaveLength(2);
+			});
+
+			it("join the two changes under one header once the last is shown", async () => {
+				await press("Show 20 unchanged lines above");
+
+				await press("Show 1 unchanged line above");
+
+				expect(screen.getAllByText("gap 1")).toHaveLength(2);
+				expect(screen.getByText("@@ -4,22 +5,23 @@")).toBeVisible();
+				expect(
+					screen.queryByRole("button", { name: /Show .* unchanged/ }),
+				).toBeNull();
+			});
+
+			it("leave a removed line beside the line that replaced it", async () => {
+				await press("Show 20 unchanged lines above");
+
+				expect(
+					screen.getByText("user.name").closest(SPLIT_ROW),
+				).toHaveTextContent("user.fullName");
+			});
 		});
 
 		it("keeps keyboard focus while fetching and after showing the last lines", async () => {
