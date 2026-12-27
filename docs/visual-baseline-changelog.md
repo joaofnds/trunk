@@ -629,3 +629,11 @@ Changed baselines:
     tests/visual/baselines/graph-merges__02-criss-cross.png
     tests/visual/baselines/stash-lanes__09-topic-above-parent.png
     tests/visual/baselines/stash-lanes__10-topic-below-parent.png
+
+## 2026-12-27
+
+The two badge-warning colors are gone from the swatches, since the rebase conflict notice that alone read them is a Banner now. The swatches after them move up two places.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

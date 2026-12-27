@@ -189,8 +189,6 @@
 	--color-banner-warning-border: var(--color-banner-warning-border);
 	--color-banner-info-bg: var(--color-banner-info-bg);
 	--color-banner-info-border: var(--color-banner-info-border);
-	--color-badge-warning: var(--color-badge-warning);
-	--color-badge-warning-bg: var(--color-badge-warning-bg);
 	--color-hunk-header: var(--color-hunk-header);
 	--color-hunk-flash: var(--color-hunk-flash);
 	--color-invisible: var(--color-invisible);

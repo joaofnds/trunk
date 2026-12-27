@@ -46,6 +46,17 @@ describe(StagingPanel, () => {
 			expect(host.clipboard.text).toBe(onto);
 		});
 
+		it("says the commit has conflicts until every file is resolved", async () => {
+			host.holds({ conflicted: [aConflict("src/a.ts")] });
+			await host.open();
+			expect(screen.getByText("Rebase conflicts detected")).toBeVisible();
+
+			host.holds({ conflicted: [] });
+			await host.reportChange();
+
+			expect(screen.queryByText("Rebase conflicts detected")).toBeNull();
+		});
+
 		it("shows the commit's message in the text font", async () => {
 			await host.open();
 
