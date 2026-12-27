@@ -4,7 +4,6 @@ import MessageSquare from "@lucide/svelte/icons/message-square";
 import type { WindowReview } from "../../lib/review/window-review.svelte.js";
 import type { CommentCounts } from "../../lib/tabs/tab-states.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
-import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
 import CountBadge from "./CountBadge.svelte";
 
 interface Props {
@@ -27,25 +26,22 @@ function pressReview(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
 }
 </script>
 
-<ButtonGroup>
-	<Button
-		icon
-		joined
-		aria-pressed={!review.threadsHidden}
-		aria-label={threadsLabel}
-		tooltip={threadsLabel}
-		onclick={() => review.hideThreads(!review.threadsHidden)}
-	>
-		<MessageSquare />
-		{#if comments.view > 0}
-			<CountBadge
-				count={comments.view}
-				tone={comments.viewTone ?? "open"}
-				counted="review comments in this view"
-			/>
-		{/if}
-	</Button>
-</ButtonGroup>
+<Button
+	icon
+	aria-pressed={!review.threadsHidden}
+	aria-label={threadsLabel}
+	tooltip={threadsLabel}
+	onclick={() => review.hideThreads(!review.threadsHidden)}
+>
+	<MessageSquare />
+	{#if comments.view > 0}
+		<CountBadge
+			count={comments.view}
+			tone={comments.viewTone ?? "open"}
+			counted="review comments in this view"
+		/>
+	{/if}
+</Button>
 <Button
 	icon
 	aria-pressed={review.panelShowing}

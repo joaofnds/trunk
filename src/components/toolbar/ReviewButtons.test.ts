@@ -62,6 +62,12 @@ describe(ReviewButtons, () => {
 		expect(review.open).toBe(false);
 	});
 
+	it("announces no group, since each of its buttons stands alone", () => {
+		showReviewButtons(review);
+
+		expect(screen.queryByRole("group")).toBeNull();
+	});
+
 	it("shows the current-view count on the review filter badge", () => {
 		showReviewButtons(review, { view: 3 });
 		expect(screen.getByText("3")).toBeInTheDocument();
@@ -125,26 +131,12 @@ describe(ReviewButtons, () => {
 		).toBeInTheDocument();
 	});
 
-	it("presses the toggle on inside the group's neutral frame while threads show", () => {
+	it("presses the toggle on while threads show", () => {
 		showReviewButtons(review);
-		const threadsButton = screen.getByRole("button", {
-			name: "Hide review threads",
-		});
 
-		expect(threadsButton.parentElement).toHaveClass("ring-border");
-		expect(threadsButton.parentElement).not.toHaveClass("bg-accent-bg");
-		expect(threadsButton).toHaveAttribute("aria-pressed", "true");
-	});
-
-	it("frames the toggle alone, in neutral, when review threads are hidden", () => {
-		review.hideThreads(true);
-		showReviewButtons(review);
-		const threadsButton = screen.getByRole("button", {
-			name: "Show review threads",
-		});
-
-		expect(threadsButton.parentElement).toHaveClass("ring-border");
-		expect(threadsButton.parentElement).not.toHaveClass("bg-accent-bg");
+		expect(
+			screen.getByRole("button", { name: "Hide review threads" }),
+		).toHaveAttribute("aria-pressed", "true");
 	});
 
 	it("presses the toggle off when review threads are hidden", () => {
