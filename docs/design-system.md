@@ -348,7 +348,7 @@ the text color, and a primitive's focus classes switch the ring on.
 
 1. Write its test first in `src/lib/ui/<Name>.test.ts`, with `@testing-library/svelte`: its role and name, the events it reports, and what each prop and state changes in the DOM it renders. Leave the box, the frame and the fill it has at rest to its section in `Catalog.svelte`, since the catalog's picture fails when one of them changes. Assert a class only where that picture cannot show it: a hover or a focus, a cursor, a transition, the color and weight of text, which the capture masks, and a shadow's blur, which the comparison lets drift.
 2. Build it from utilities. Keep each class string in a `const` in its script, as `Button` does: `src/markup-classes.test.ts` reads those bindings, so a class the theme cannot generate fails there.
-3. Document it in the table above, and add a section to `Catalog.svelte` showing every variant, size and state, each label carrying `data-catalog-text`, and any primitive that draws a label from a prop wrapped in `data-catalog-labels` (`docs/visual-regression.md`, The design catalog). The catalog baseline then differs; the one accepting it is the user, with `just visual-accept "<reason>"`.
+3. Document it in the table above, and add a section to `Catalog.svelte` showing every variant, size and state, each label carrying `data-catalog-text`, and any primitive that draws a label from a prop wrapped in `data-catalog-labels` (`docs/visual-regression.md`, The design catalog). The catalog baseline then differs. Accept it with `just catalog-accept "<reason>"` when the user directed the change, once you have checked the new picture as `docs/visual-regression.md` says under Accepting a change.
 
 ## Guards
 

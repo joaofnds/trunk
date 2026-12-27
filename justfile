@@ -287,14 +287,18 @@ app-test-file-events: target-sweep
     cargo build {{workspace}} --example app_host --bin trunk
     TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_CLI="{{target}}/debug/trunk" bun run test:app {{file_event_app_tests}}
 
-# Screenshot the graph column of the graph, stash and kitchen-sink fixtures in the real app and compare with the committed baselines (needs: bunx playwright install webkit; docs/visual-regression.md)
-visual: target-sweep
+# Screenshot the graph column of the graph, stash and kitchen-sink fixtures in the real app and compare with the committed baselines (name test files to run only those; needs: bunx playwright install webkit; docs/visual-regression.md)
+visual *files: target-sweep
     cargo build {{workspace}} --example app_host --bin fixtures
-    TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_FIXTURES="{{target}}/debug/fixtures" bun run test:visual
+    TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_FIXTURES="{{target}}/debug/fixtures" bun run test:visual {{files}}
 
-# Accept changed visual baselines, recording why (refuses without a reason; only at the user's direction)
+# Accept every changed visual baseline, recording why (refuses without a reason; only at the user's direction)
 visual-accept reason="":
     scripts/visual-accept.sh {{quote(reason)}}
+
+# Accept a changed baseline of the design catalog alone, recording why (refuses without a reason; only for a change the user directed)
+catalog-accept reason="":
+    scripts/catalog-accept.sh {{quote(reason)}}
 
 # Serve the real app to a browser so its rendered DOM can be measured (jsdom has no layout)
 measure: target-sweep

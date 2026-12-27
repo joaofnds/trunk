@@ -1,7 +1,7 @@
 # Visual baselines: accepted changes
 
 Each entry records a deliberate change to the committed captures, and why it was accepted.
-Written by `scripts/visual-accept.sh`; see `docs/visual-regression.md`.
+Written by `scripts/visual-accept.sh` and `scripts/catalog-accept.sh`; see `docs/visual-regression.md`.
 
 ## 2026-09-26
 

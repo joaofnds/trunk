@@ -159,8 +159,9 @@ is shown, and lifting it would bring back rows the user had hidden one by one
 (`tests/visual/baselines/`): the graph column over one fixture repository, the design
 catalog, or a staging panel footer. Unlike a render golden it records
 paint, so it sees a rail that is in the markup but not on screen. A pixel that differs from the
-baseline, by more than two machines draw the same thing apart, is a break until the user
-accepts it with a reason (`docs/visual-regression.md`).
+baseline, by more than two machines draw the same thing apart, is a break until it
+is accepted with a reason. The user accepts it, or, for the catalog alone, whoever makes a
+change the user directed (`docs/visual-regression.md`).
 
 ## Diff surfaces
 

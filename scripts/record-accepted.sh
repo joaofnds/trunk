@@ -1,4 +1,4 @@
-# Sourced by graph-accept.sh and visual-accept.sh.
+# Sourced by graph-accept.sh, visual-accept.sh and catalog-accept.sh.
 
 # record_accepted <noun> <changelog> <reason> <rewrite> <directory>...
 #

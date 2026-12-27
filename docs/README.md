@@ -89,7 +89,7 @@ color token.
 | [commit-graph-mutation-ledger.md](commit-graph-mutation-ledger.md) | Which mutations of the commit graph its tests miss, and why each survivor cannot be killed. |
 | [commit-graph-changelog.md](commit-graph-changelog.md) | Which graph golden changes were accepted and why, written only by `just graph-accept "<reason>"` because a red golden is a suspected defect. |
 | [visual-regression.md](visual-regression.md) | How to run `just visual`, read a difference and accept a change, to read before you touch `tests/visual/`. |
-| [visual-baseline-changelog.md](visual-baseline-changelog.md) | Which visual baseline changes were accepted and why, written only by `just visual-accept "<reason>"`. |
+| [visual-baseline-changelog.md](visual-baseline-changelog.md) | Which visual baseline changes were accepted and why, written only by `just visual-accept "<reason>"` and `just catalog-accept "<reason>"`. |
 | [decisions/2026-09-26-visual-regression-baselines.md](decisions/2026-09-26-visual-regression-baselines.md) | What the visual suite captures and at what tolerance, and which of those choices are unsettled. |
 
 ## Retired planning tree

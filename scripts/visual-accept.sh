@@ -20,7 +20,8 @@ if [ -z "$REASON" ]; then
 		    just visual-accept "rails now fade under clamped dots, per <decision>"
 
 		Never set TRUNK_ACCEPT_VISUAL_BASELINES by hand, and accept only at the
-		user's explicit direction.
+		user's explicit direction. Where only the design catalog's baseline changed,
+		use `just catalog-accept`.
 	MSG
 	exit 1
 fi
@@ -30,11 +31,11 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 CHANGELOG="docs/visual-baseline-changelog.md"
 if [ ! -f "$CHANGELOG" ]; then
-	printf '# Visual baselines: accepted changes\n\nEach entry records a deliberate change to the committed captures, and why it was accepted.\nWritten by `scripts/visual-accept.sh`; see `docs/visual-regression.md`.\n' >"$CHANGELOG"
+	printf '# Visual baselines: accepted changes\n\nEach entry records a deliberate change to the committed captures, and why it was accepted.\nWritten by `scripts/visual-accept.sh` and `scripts/catalog-accept.sh`; see `docs/visual-regression.md`.\n' >"$CHANGELOG"
 fi
 
 accept_baselines() {
-	TRUNK_ACCEPT_VISUAL_BASELINES=1 just visual
+	TRUNK_ACCEPT_VISUAL_BASELINES=all just visual
 }
 
 record_accepted baselines "$CHANGELOG" "$REASON" accept_baselines tests/visual/baselines

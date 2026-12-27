@@ -6,17 +6,21 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { isAccepted } from "./accepted-baselines.js";
 
 const BASELINES = join(import.meta.dirname, "baselines");
 const DIFFERENCES = join(import.meta.dirname, "differences");
 
-/** Set only by `scripts/visual-accept.sh`, which runs at the user's direction. */
-const ACCEPTING = process.env.TRUNK_ACCEPT_VISUAL_BASELINES === "1";
+/** Set only by `scripts/catalog-accept.sh` and `scripts/visual-accept.sh`. */
+const accepting = process.env.TRUNK_ACCEPT_VISUAL_BASELINES;
 
 const ACCEPT_HINT =
-	"Accept a capture only at the user's explicit direction, with " +
-	'`just visual-accept "<reason>"`, which records the reason in docs/visual-baseline-changelog.md. ' +
-	"Never set TRUNK_ACCEPT_VISUAL_BASELINES by hand (docs/visual-regression.md).";
+	'Accept the catalog\'s baseline with `just catalog-accept "<reason>"` when the user ' +
+	"directed the change that moved it and the new picture, its .capture.png enlarged, is " +
+	"drawn right. Accept any other only at the user's explicit " +
+	'direction, with `just visual-accept "<reason>"`. Both record the reason in ' +
+	"docs/visual-baseline-changelog.md. Never set TRUNK_ACCEPT_VISUAL_BASELINES by hand " +
+	"(docs/visual-regression.md).";
 
 export interface Difference {
 	readonly pixels: number;
@@ -33,7 +37,7 @@ export async function mismatch(
 	const path = join(BASELINES, `${name}.png`);
 
 	if (!existsSync(path)) {
-		if (ACCEPTING) return accept(path, capture);
+		if (isAccepted(name, { accepting })) return accept(path, capture);
 
 		record(name, "capture", capture);
 		return `${name} has no baseline. Look at ${join(DIFFERENCES, `${name}.capture.png`)}. ${ACCEPT_HINT}`;
@@ -46,7 +50,7 @@ export async function mismatch(
 	// Rewriting a baseline that draws the same pixels would list it as changed.
 	if (difference.pixels === 0) return null;
 
-	if (ACCEPTING) return accept(path, capture);
+	if (isAccepted(name, { accepting })) return accept(path, capture);
 
 	record(name, "capture", capture);
 	record(name, "difference", difference.image);

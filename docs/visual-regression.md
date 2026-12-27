@@ -6,7 +6,8 @@ engine, which every other suite lacks. It is part of `just check` and has its ow
 
 - **A picture** compares a capture with its committed baseline in `tests/visual/baselines/`:
   the graph column of the repositories four of the fixture crate's cases build, the design
-  catalog, and the staging panel's footers. Only João accepts a changed baseline.
+  catalog, and the staging panel's footers. Only João accepts a changed
+  baseline, the catalog's excepted (Accepting a change).
 - **A measurement** reads a position, a size, a computed style or a selection from the page and
   asserts it, as `tests/visual/tab-strip-look.test.ts` does. It keeps no image.
 
@@ -34,7 +35,8 @@ differs are in
 mise exec -- just visual
 ```
 
-The recipe builds `app_host` and the `fixtures` binary, then runs
+Name test files after it to run only those, such as `tests/visual/catalog.test.ts`. The recipe
+builds `app_host` and the `fixtures` binary, then runs
 `vitest --config vitest.visual.config.ts`. It needs Playwright's WebKit, which no recipe
 installs, so `just check` fails at the suite's setup on a machine without it. Install it
 once:
@@ -159,15 +161,26 @@ opened is closed.
 
 ## Accepting a change
 
-Only at the user's explicit direction, and only after looking at the difference:
+Look at the difference before you accept it. Many changes to a token or a primitive move the
+catalog's picture, so accept that one without asking when the user directed the change, it
+explains every differing pixel, and the new picture is right. The difference shows only where
+the two pictures part, never whether the new one is drawn well, so enlarge the changed part of
+`tests/visual/differences/catalog.capture.png` and check its spacing and alignment there:
+
+```bash
+mise exec -- just catalog-accept "what the catalog now shows"
+```
+
+It rewrites `catalog.png` alone. Accept any other baseline only at the user's explicit
+direction:
 
 ```bash
 mise exec -- just visual-accept "why the new rendering is intended"
 ```
 
-It refuses without a reason. With one, it rewrites every baseline that differs by more than
-the tolerance and writes each missing one, then appends the date, the reason and the changed
-files to [visual-baseline-changelog.md](visual-baseline-changelog.md). A capture within the
+It rewrites every baseline that differs by more than the tolerance and writes each missing one.
+Both refuse without a reason. With one, they append the date, the reason and the changed files
+to [visual-baseline-changelog.md](visual-baseline-changelog.md). A capture within the
 tolerance leaves its baseline as it was. Review the change as an image diff before committing
 it (GitHub's rich diff for PNGs, or `git difftool` with an image viewer). Never set
 `TRUNK_ACCEPT_VISUAL_BASELINES` by hand: it skips the changelog.
