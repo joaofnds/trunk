@@ -1,8 +1,10 @@
 name: Security
 
-# Advisories land independently of our commits, so this runs on a schedule and on a
-# change to what we depend on: a new CVE should not turn an unrelated change red.
+# Advisories land independently of our commits, so this runs on a schedule, on a
+# change to what we depend on and before a release (release.yml calls it): a new CVE
+# should not turn an unrelated change red.
 on:
+  workflow_call:
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
@@ -17,7 +19,8 @@ on:
     paths: *dependencies
 
 concurrency:
-  group: security-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # A release scans the commit its own push to main scans, and must not cancel that scan.
+  group: security-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -33,7 +36,11 @@ jobs:
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: cargo-audit
-      - run: cargo audit --file src-tauri/Cargo.lock
+      - uses: ./.github/actions/tools
+        with:
+          install: just
+          save-cache: &save-from-branches ${{ github.ref_type != 'tag' }}
+      - run: just cargo-audit
 
   bun-audit:
     name: Bun Advisories
@@ -42,5 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/tools
+        with:
+          save-cache: *save-from-branches
       - run: bun install --frozen-lockfile
-      - run: bun audit
+      - run: just bun-audit

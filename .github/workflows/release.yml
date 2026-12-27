@@ -259,8 +259,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: scripts/await-ci.sh "$(git rev-parse HEAD)" 30
 
+  # An advisory can come out after the last scan of what the tagged commit depends on.
+  advisories:
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/security.yml
+
   publish:
-    needs: [build, updater-feed, ci-passed]
+    needs: [build, updater-feed, ci-passed, advisories]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

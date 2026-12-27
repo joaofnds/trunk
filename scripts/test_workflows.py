@@ -16,6 +16,12 @@ def jobs(workflow):
     return dict(zip(parts[::2], parts[1::2]))
 
 
+def waited_for(job):
+    needs = re.search(r'^    needs: \[([^\]]*)\]$', job, re.MULTILINE).group(1)
+
+    return set(re.split(r',\s*', needs.strip(' \n,')))
+
+
 def recipes_ci_runs():
     """The recipes CI runs, a coverage run counted as the test run it is."""
     return {recipe.removesuffix('-cov') for recipe in re.findall(r'^ *(?:- )?run: just ([\w-]+)$', CI, re.MULTILINE)}
@@ -38,14 +44,21 @@ class Workflows(unittest.TestCase):
 
     def test_the_last_job_of_ci_waits_for_every_other(self):
         ci = jobs(CI)
-        waited_for = re.search(r'^    needs: \[([^\]]*)\]$', ci[LAST_JOB], re.MULTILINE).group(1)
 
-        self.assertEqual(sorted(re.split(r',\s*', waited_for.strip(' \n,'))), sorted(ci.keys() - {LAST_JOB}),
+        self.assertEqual(waited_for(ci[LAST_JOB]), ci.keys() - {LAST_JOB},
                          'the branch rule asks for this job alone, so one it leaves out can be red on a merge')
 
+    def test_a_release_publishes_after_its_tests_and_its_advisory_scan(self):
+        release = jobs(WORKFLOWS['release.yml'])
+
+        self.assertLessEqual({'ci-passed', 'advisories'}, waited_for(release['publish']),
+                             'a check the publish does not wait for keeps nothing from a user')
+
     def test_every_job_has_a_time_limit(self):
+        limit = r'timeout-minutes: \d+'
+        one_of_these_workflows = rf'uses: \./\.github/workflows/(?:{"|".join(WORKFLOWS)})'
         unlimited = [f'{name}: {job}' for name, workflow in WORKFLOWS.items() for job, text in jobs(workflow).items()
-                     if not re.search(r'^    timeout-minutes: \d+$', text, re.MULTILINE)]
+                     if not re.search(rf'^    (?:{limit}|{one_of_these_workflows})$', text, re.MULTILINE)]
 
         self.assertEqual(unlimited, [], 'GitHub ends a hung job after six hours, and the release waits for it')
 

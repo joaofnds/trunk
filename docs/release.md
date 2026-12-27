@@ -82,6 +82,20 @@ When CI on that commit failed for a reason outside the commit, re-run it with
 jobs. A commit that only its tag pushed, and no push to main ended on, never gets a CI run,
 and `ci-passed` gives up on it after an hour.
 
+## Nothing publishes with a known advisory
+
+The `advisories` job runs the `Security` workflow on the tagged commit and `publish` waits
+for it, because an advisory can come out after the last scan. The scan of the Rust crates
+fails on a vulnerability and lists a yanked or unmaintained crate as a warning. The scan of
+the JavaScript packages fails on any advisory.
+
+When it fails, update the dependency on `main` and cut the next patch release, since the tag
+keeps the dependencies it has. When no fixed version exists, write the exception down: add
+`--ignore <advisory id>` to that scan's recipe in the justfile, `cargo-audit` or `bun-audit`,
+under a comment that says why Trunk can ship with it and what will end the exception. The
+scan before a release, the one after a push and `just audit` all read that line. Take it out
+once a fixed version exists.
+
 ## The Nix flake
 
 `nix run github:joaofnds/trunk/nix` installs the latest release's own files, and

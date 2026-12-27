@@ -316,9 +316,15 @@ measure: target-sweep
 
 # ── Audits (not part of `check`) ─────────────────────
 
-# Scan dependencies for known advisories (needs: cargo install cargo-audit)
-audit:
+# Scan dependencies for known advisories
+audit: cargo-audit bun-audit
+
+# Scan the Rust dependencies for known advisories (needs: cargo install cargo-audit)
+cargo-audit:
     cargo audit --file src-tauri/Cargo.lock
+
+# Scan the JavaScript dependencies for known advisories
+bun-audit:
     bun audit
 
 # cargo-mutants builds a copy of src-tauri alone, outside the reach of .cargo/config.toml, so it is named.
