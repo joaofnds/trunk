@@ -32,7 +32,12 @@ describe(StagingPanel, () => {
 			await press("Create Branch");
 
 			expect(host.sent("create_branch")).toEqual([
-				{ path: "/repo", name: "fresh", fromOid: null },
+				{
+					path: "/repo",
+					name: "fresh",
+					fromOid: null,
+					editsInTheWay: "refuse",
+				},
 			]);
 		});
 

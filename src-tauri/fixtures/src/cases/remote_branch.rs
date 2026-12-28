@@ -94,8 +94,9 @@ the walk would prove nothing.
 
 What is being exercised: creating or checking out a branch moves the working tree
 the way `git switch` does. An edit the target branch does not touch rides along
-onto it. An edit it would overwrite refuses the whole move, and nothing is
-written: no branch, no HEAD change, no file touched.
+onto it. Where it would overwrite one, Trunk asks whether to bring the changes
+along, and until that is agreed to nothing is written: no branch, no HEAD change, no
+file touched.
 
 `feature/alpha` and `feature/beta` change only `version.ts`, so the README edit
 rides along on every gesture. Do them in order, since each one moves HEAD. After
@@ -128,12 +129,12 @@ Make an edit the other branches would overwrite:
 
 Creating a branch at HEAD never moves the tree, so only the gestures that move it
 can conflict. HEAD is on `feature/beta`, whose `version.ts` differs from that of
-every commit named below. Each of these shows the error toast "Your uncommitted
-changes conflict with this branch. Commit them, or stage and stash them, first.":
+every commit named below. Each of these asks "Checking this out would overwrite your
+uncommitted changes to version.ts." and whether to bring them along. Press Cancel:
 
 | # | Gesture | Also expected | Observed |
 |---|---------|---------------|----------|
-| 8 | Sidebar -> Local -> double-click `main` | The same message beside the `main` row. | |
+| 8 | Sidebar -> Local -> double-click `main` | | |
 | 9 | Sidebar -> Remote -> double-click `feature/alpha` | | |
 | 10 | Graph -> double-click the local branch pill on "Work on feature/alpha" | | |
 | 11 | Graph -> hover the pill on "Work on feature/alpha" and double-click `origin/feature/alpha` in the list that opens | | |
@@ -145,10 +146,19 @@ edit:
     git -C repo branch --list       # no qa-refused
     git -C repo diff --stat         # version.ts only
 
+Then agree to it once:
+
+| # | Gesture | Expected | Observed |
+|---|---------|----------|----------|
+| 13 | Sidebar -> Local -> double-click `main`, then Bring Changes Along | HEAD on `main`, `version.ts` listed as conflicted, and an error toast saying the changes are also saved in the stash. | |
+
+    git -C repo status --short      # UU version.ts
+    git -C repo stash list          # one autostash entry
+
 ## Reset
 
 Re-run the builder (`just fixtures 07-remote-branch`) before another pass. A used
-fixture has lost the README edit, already holds the branches the walk creates, and
-checks out the existing local branch where a remote one is double-clicked, so a
-second pass would not exercise the same routes.
+fixture has lost the README edit, is stopped on a conflict, already holds the
+branches the walk creates, and checks out the existing local branch where a remote
+one is double-clicked, so a second pass would not exercise the same routes.
 "#;

@@ -224,6 +224,16 @@ A change that landed is answered as landed whatever its graph does. Where the gr
 the event carries no revision, and each view reads for itself. A command that failed is announced
 too, because git can change the repository before it stops, as a cherry-pick does on a conflict.
 
+### A checkout over uncommitted changes
+
+`src-tauri/git/src/checkout.rs` runs `git switch`, which carries along every change it does not have
+to overwrite. When it refuses over a change to a tracked file, the window asks whether to bring the
+changes along, and the command runs again with `edits_in_the_way` set to `autostash`.
+`src-tauri/git/src/checkout/autostash.rs` then stashes the changes, switches, and applies the stash,
+all under one hold of the write gate. The stash entry is dropped once every change is back, and stays
+where they conflict or git will not apply it. Trunk runs these steps itself because
+`git switch --merge` does so only in a recent git, and merges the changes with no stash before that.
+
 ### Fetch, pull and push
 
 `src-tauri/src/remote/command.rs` holds the repository for the whole of a remote command, from

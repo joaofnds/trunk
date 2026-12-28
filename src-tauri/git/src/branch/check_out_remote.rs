@@ -8,8 +8,7 @@ use crate::remote_tracking::spelled_by;
 use super::check_out::check_out;
 use super::create::create_and_check_out;
 use super::settings_edit::SettingsEdit;
-use crate::checkout::NewBranch;
-use crate::git_process::UsersGit;
+use crate::checkout::{Checkout, NewBranch};
 
 /// # Errors
 ///
@@ -20,7 +19,7 @@ use crate::git_process::UsersGit;
 pub fn check_out_remote(
     repo: &git2::Repository,
     RefName(remote_ref): &RefName,
-    users_git: UsersGit,
+    how: Checkout,
 ) -> Result<BranchName, TrunkError> {
     if !remote_ref.starts_with("refs/remotes/") {
         return Err(TrunkError::new(
@@ -33,7 +32,7 @@ pub fn check_out_remote(
     let name = tracking.name;
 
     if refs::exists(repo, &name.ref_name())? {
-        check_out(repo, &name, users_git)?;
+        check_out(repo, &name, how)?;
     } else {
         let name = BranchName::for_a_new_branch(name.as_str())?;
         let new = NewBranch {
@@ -48,7 +47,7 @@ pub fn check_out_remote(
         // it is, and nothing would ever set its upstream.
         SettingsEdit::apply(repo, |edit| {
             edit.replace(&name, &upstream)?;
-            create_and_check_out(repo, &new, users_git)
+            create_and_check_out(repo, &new, how)
         })?
         .report()?;
     }

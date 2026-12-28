@@ -1,9 +1,15 @@
 use trunk_git::branch::{self, DeletedBranch};
+use trunk_git::checkout::{Checkout, EditsInTheWay};
 use trunk_git::error::TrunkError;
 use trunk_lib::commands::branches::RefsResponse;
 use trunk_lib::user_git;
 
 use crate::common::context::TestContext;
+
+const REFUSING_EDITS: Checkout = Checkout {
+    git: user_git::command,
+    edits_in_the_way: EditsInTheWay::Refuse,
+};
 
 impl TestContext {
     pub(crate) fn list_refs(&self) -> Result<RefsResponse, TrunkError> {
@@ -11,7 +17,7 @@ impl TestContext {
     }
 
     pub(crate) fn checkout_branch(&self, name: &str) -> Result<(), TrunkError> {
-        branch::check_out(&self.repo(), &name.parse()?, user_git::command)
+        branch::check_out(&self.repo(), &name.parse()?, REFUSING_EDITS)
     }
 
     pub(crate) fn create_branch(
@@ -23,7 +29,7 @@ impl TestContext {
             &self.repo(),
             name,
             from_oid.map(str::parse).transpose()?,
-            user_git::command,
+            REFUSING_EDITS,
         )
     }
 

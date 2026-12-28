@@ -5,7 +5,7 @@ use git2::RepositoryState;
 
 use super::check_out;
 use crate::error::Code;
-use crate::git_process::on_path;
+use crate::test_repo::checkouts::REFUSING_EDITS;
 use crate::test_repo::histories::{feature_changing_a_and_b, with_topic_on};
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use crate::test_repo::{TestRepository, branch, git, stage};
@@ -15,7 +15,7 @@ fn writes_the_branchs_files_and_carries_an_edit_it_does_not_touch() {
     let repository = feature_changing_a_and_b();
     repository.write("c", "edit");
 
-    check_out(&repository.repo(), &branch("feature"), on_path).unwrap();
+    check_out(&repository.repo(), &branch("feature"), REFUSING_EDITS).unwrap();
 
     repository.assert_head_at("feature");
     repository.assert_file_content("a", "feature");
@@ -27,7 +27,7 @@ fn an_edit_the_branch_would_overwrite_is_refused() {
     let repository = feature_changing_a_and_b();
     repository.write("a", "edit");
 
-    let refused = check_out(&repository.repo(), &branch("feature"), on_path).unwrap_err();
+    let refused = check_out(&repository.repo(), &branch("feature"), REFUSING_EDITS).unwrap_err();
 
     assert_eq!(refused.code, Code::DirtyWorkdir);
     repository.assert_head_at("main");
@@ -40,7 +40,7 @@ fn a_file_a_sparse_checkout_leaves_out_stays_out() {
     let all_but_a = ["sparse-checkout", "set", "--no-cone", "/*", "!/a"];
     git(repository.repo_path(), &all_but_a);
 
-    check_out(&repository.repo(), &branch("feature"), on_path).unwrap();
+    check_out(&repository.repo(), &branch("feature"), REFUSING_EDITS).unwrap();
 
     repository.assert_head_at("feature");
     repository.assert_file_content("b", "feature");
@@ -53,7 +53,7 @@ fn a_merge_in_progress_is_kept() {
     let repository = merge_stopped_on_a_conflict();
     stage(&repository.repo(), &[("file.txt", "resolved")]);
 
-    let refused = check_out(&repository.repo(), &branch("feature"), on_path).unwrap_err();
+    let refused = check_out(&repository.repo(), &branch("feature"), REFUSING_EDITS).unwrap_err();
 
     assert_eq!(refused.code, Code::CheckoutError);
     repository.assert_head_at("main");
@@ -64,7 +64,7 @@ fn a_merge_in_progress_is_kept() {
 fn a_branch_that_is_gone_is_refused() {
     let repository = feature_changing_a_and_b();
 
-    let refused = check_out(&repository.repo(), &branch("gone"), on_path).unwrap_err();
+    let refused = check_out(&repository.repo(), &branch("gone"), REFUSING_EDITS).unwrap_err();
 
     assert_eq!(refused.code, Code::CheckoutError);
     repository.assert_head_at("main");
@@ -74,7 +74,7 @@ fn a_branch_that_is_gone_is_refused() {
 fn a_branch_only_a_remote_has_is_refused() {
     let repository = with_topic_on("origin");
 
-    let refused = check_out(&repository.repo(), &branch("topic"), on_path).unwrap_err();
+    let refused = check_out(&repository.repo(), &branch("topic"), REFUSING_EDITS).unwrap_err();
 
     assert_eq!(refused.code, Code::CheckoutError);
     repository.assert_head_at("main");
@@ -94,7 +94,7 @@ fn a_branch_git_would_read_as_an_option_is_refused() {
         .reference("refs/heads/-Cmain", feature.oid(), false, "made")
         .unwrap();
 
-    let refused = check_out(&repository.repo(), &branch("-Cmain"), on_path).unwrap_err();
+    let refused = check_out(&repository.repo(), &branch("-Cmain"), REFUSING_EDITS).unwrap_err();
 
     assert_eq!(refused.code, Code::CheckoutError);
     repository.assert_head_at("feature");
@@ -112,7 +112,8 @@ mod when_a_worktree_has_the_branch {
         let repository = feature_changing_a_and_b();
         let holder = repository.add_linked_worktree("wt", "feature");
 
-        let refused = check_out(&repository.repo(), &branch("feature"), on_path).unwrap_err();
+        let refused =
+            check_out(&repository.repo(), &branch("feature"), REFUSING_EDITS).unwrap_err();
 
         assert_eq!(refused.code, Code::BranchInWorktree);
         assert_eq!(
@@ -135,7 +136,8 @@ mod when_a_worktree_has_the_branch {
         fs::write(records.join("HEAD"), format!("{feature}\n")).unwrap();
         fs::write(records.join("BISECT_START"), "feature\n").unwrap();
 
-        let refused = check_out(&repository.repo(), &branch("feature"), on_path).unwrap_err();
+        let refused =
+            check_out(&repository.repo(), &branch("feature"), REFUSING_EDITS).unwrap_err();
 
         assert_eq!(refused.code, Code::BranchInWorktree);
         repository.assert_head_at("main");
@@ -148,7 +150,7 @@ mod when_a_worktree_has_the_branch {
         let linked = repository.add_linked_worktree("wt", "feature");
         let from_linked = git2::Repository::open(&linked).unwrap();
 
-        let refused = check_out(&from_linked, &branch("main"), on_path).unwrap_err();
+        let refused = check_out(&from_linked, &branch("main"), REFUSING_EDITS).unwrap_err();
 
         assert_eq!(refused.code, Code::BranchInWorktree);
         assert_eq!(branch_checked_out_in(&linked), "feature");
@@ -161,8 +163,8 @@ mod when_a_worktree_has_the_branch {
         let linked = repository.add_linked_worktree("wt", "feature");
         let from_linked = git2::Repository::open(&linked).unwrap();
 
-        check_out(&repository.repo(), &branch("main"), on_path).unwrap();
-        check_out(&from_linked, &branch("feature"), on_path).unwrap();
+        check_out(&repository.repo(), &branch("main"), REFUSING_EDITS).unwrap();
+        check_out(&from_linked, &branch("feature"), REFUSING_EDITS).unwrap();
 
         repository.assert_head_at("main");
         assert_eq!(branch_checked_out_in(&linked), "feature");
@@ -178,7 +180,7 @@ mod when_the_post_checkout_hook_fails {
         let repository = feature_changing_a_and_b();
         repository.fail_after_each_checkout();
 
-        let told = check_out(&repository.repo(), &branch("feature"), on_path).unwrap_err();
+        let told = check_out(&repository.repo(), &branch("feature"), REFUSING_EDITS).unwrap_err();
 
         assert_eq!(told, told_of_the_failed_hook());
         repository.assert_head_at("feature");
@@ -191,7 +193,8 @@ mod when_the_post_checkout_hook_fails {
         repository.fail_after_each_checkout();
         repository.write("a", "edit");
 
-        let refused = check_out(&repository.repo(), &branch("feature"), on_path).unwrap_err();
+        let refused =
+            check_out(&repository.repo(), &branch("feature"), REFUSING_EDITS).unwrap_err();
 
         assert_eq!(refused.code, Code::DirtyWorkdir);
         repository.assert_head_at("main");
@@ -208,7 +211,7 @@ mod when_another_writer_runs_meanwhile {
 
         repository
             .act_while_another_writer_stages("d", || {
-                check_out(&repository.repo(), &branch("feature"), on_path)
+                check_out(&repository.repo(), &branch("feature"), REFUSING_EDITS)
             })
             .unwrap();
 
@@ -223,7 +226,7 @@ mod when_another_writer_runs_meanwhile {
         repository
             .act_then_another_writer_at_release(
                 |repo| unstage_everything(repo),
-                || check_out(&repository.repo(), &branch("feature"), on_path),
+                || check_out(&repository.repo(), &branch("feature"), REFUSING_EDITS),
             )
             .unwrap();
 

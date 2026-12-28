@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { aBranchName } from "../../__tests__/helpers/git-names.js";
 import {
 	aBranchRef,
 	aRemoteBranchRef,
 } from "../../__tests__/helpers/refs/shown-refs.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
+import {
+	errorsShown,
+	toastsShown,
+} from "../../__tests__/helpers/shown-toasts.js";
 import { checkOutDetached, checkOutRef, createBranch } from "./checkout.js";
 
 const COMMIT = { oid: "c".repeat(40), short_oid: "ccccccc" };
@@ -87,6 +91,112 @@ describe(checkOutRef, () => {
 			"Trunk could not check whether checking out 'main' leaves commits behind that no branch or tag contains.",
 		]);
 		expect(errorsShown()).toEqual([]);
+	});
+});
+
+describe("when edits are in the way", () => {
+	const IN_THE_WAY = {
+		code: "dirty_workdir",
+		message:
+			"Checking this out would overwrite your uncommitted changes to a.txt.",
+	} as const;
+
+	it("asks to stash them and bring them along", async () => {
+		host.refusesNext("checkout_branch", IN_THE_WAY);
+
+		await checkOutRef("/repo", aBranchRef("main"));
+
+		expect(host.dialog.questions).toEqual([
+			`${IN_THE_WAY.message}\n\nTrunk can stash all your changes, check out 'main' and put them back there. If they conflict with it, the stash is kept.`,
+		]);
+		expect(host.dialog.confirmButtons).toEqual(["Bring Changes Along"]);
+	});
+
+	it("leaves everything as it is when the user cancels", async () => {
+		host.refusesNext("checkout_branch", IN_THE_WAY);
+
+		const outcome = await checkOutRef("/repo", aBranchRef("main"));
+
+		expect(outcome).toBe("declined");
+		expect(host.count("checkout_branch")).toBe(1);
+		expect(toastsShown()).toEqual([]);
+	});
+
+	it("brings them along to a branch when the user goes ahead", async () => {
+		host.refusesNext("checkout_branch", IN_THE_WAY);
+		host.dialog.confirms();
+
+		const outcome = await checkOutRef("/repo", aBranchRef("main"));
+
+		expect(outcome).toBe("checked-out");
+		expect(host.sent("checkout_branch").at(-1)).toEqual({
+			path: "/repo",
+			branchName: "main",
+			editsInTheWay: "autostash",
+		});
+	});
+
+	it("brings them along to a remote branch", async () => {
+		host.seedResponse("checkout_remote_branch", aBranchName("topic"));
+		host.refusesNext("checkout_remote_branch", IN_THE_WAY);
+		host.dialog.confirms();
+
+		await checkOutRef("/repo", aRemoteBranchRef("origin/topic"));
+
+		expect(toastsShown()).toEqual([
+			{ message: "Checked out topic", kind: "success" },
+		]);
+		expect(host.sent("checkout_remote_branch").at(-1)).toMatchObject({
+			editsInTheWay: "autostash",
+		});
+	});
+
+	it("brings them along to a commit", async () => {
+		host.refusesNext("checkout_commit", IN_THE_WAY);
+		host.dialog.confirms();
+
+		await checkOutDetached("/repo", COMMIT);
+
+		expect(host.sent("checkout_commit").at(-1)).toMatchObject({
+			editsInTheWay: "autostash",
+		});
+	});
+
+	it("brings them along to a new branch", async () => {
+		host.refusesNext("create_branch", IN_THE_WAY);
+		host.dialog.confirms();
+
+		const outcome = await createBranch("/repo", {
+			name: "fresh",
+			fromOid: COMMIT.oid,
+		});
+
+		expect(outcome).toBe("checked-out");
+		expect(host.sent("create_branch").at(-1)).toMatchObject({
+			editsInTheWay: "autostash",
+		});
+	});
+
+	it("keeps the form of a new branch open when the user cancels", async () => {
+		host.refusesNext("create_branch", IN_THE_WAY);
+
+		const outcome = await createBranch("/repo", {
+			name: "fresh",
+			fromOid: COMMIT.oid,
+		});
+
+		expect(outcome).toBe("declined");
+	});
+
+	it("says so when they conflict once the branch is checked out", async () => {
+		const message =
+			"Checked out, but putting your changes back conflicted. Resolve the conflicts before continuing.";
+		host.refuses("checkout_branch", { code: "autostash_conflict", message });
+
+		const outcome = await checkOutRef("/repo", aBranchRef("main"));
+
+		expect(outcome).toBe("checked-out");
+		expect(errorsShown()).toEqual([message]);
 	});
 });
 

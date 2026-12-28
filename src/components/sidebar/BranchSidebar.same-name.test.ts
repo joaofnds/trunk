@@ -60,7 +60,7 @@ describe(BranchSidebar, () => {
 			await repliesShown();
 
 			expect(host.sent("checkout_remote_branch")).toEqual([
-				{ path: "/test/repo", remoteRef: SLASHLESS },
+				{ path: "/test/repo", remoteRef: SLASHLESS, editsInTheWay: "refuse" },
 			]);
 		});
 

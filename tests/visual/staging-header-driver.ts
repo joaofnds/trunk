@@ -24,7 +24,11 @@ export function headerOnNoBranch(): Scene<Locator> {
 			{ prefs: { tree_view_enabled: true } },
 		);
 		const oid = git(path, ["rev-parse", "HEAD"]).trim();
-		await app.invoke("checkout_commit", { path, oid });
+		await app.invoke("checkout_commit", {
+			path,
+			oid,
+			editsInTheWay: "refuse",
+		});
 
 		const branch = app.page
 			.getByRole("button", { name: "no branch" })

@@ -1,8 +1,7 @@
 use git2::Repository;
 
+use super::LIST;
 use crate::commit_id::CommitId;
-
-const LIST: &str = "refs/stash";
 
 /// `Repository::stash_drop` takes a position, which another worktree, tab or git can
 /// renumber before the drop reaches it, and then drops someone else's stash. This finds

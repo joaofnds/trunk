@@ -1,13 +1,13 @@
 use crate::branch::create;
 use crate::error::TrunkError;
-use crate::git_process::on_path;
+use crate::test_repo::checkouts::REFUSING_EDITS;
 use crate::test_repo::{ChangedPaths, TestRepository};
 
 pub(crate) fn refusal_of(name: &str, repository: &TestRepository) -> TrunkError {
     let feature = repository.id_of("feature");
     repository.write("c", "edit");
 
-    create(&repository.repo(), name, Some(feature), on_path).unwrap_err()
+    create(&repository.repo(), name, Some(feature), REFUSING_EDITS).unwrap_err()
 }
 
 #[track_caller]

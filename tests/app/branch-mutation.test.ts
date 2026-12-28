@@ -147,6 +147,36 @@ describe("branch mutation", () => {
 		);
 	});
 
+	it("brings an edit along to the branch it was in the way of", async () => {
+		const app = await setup({
+			repo: {
+				steps: [
+					{ step: "file", path: "a.txt", content: "1\n2\n3\n4\n5\n" },
+					{ step: "commit", message: "First" },
+					{ step: "branch", name: "feature" },
+					{ step: "checkout", name: "feature" },
+					{ step: "file", path: "a.txt", content: "1\n2\n3\n4\nfeature\n" },
+					{ step: "commit", message: "Second" },
+					{ step: "checkout", name: "main" },
+				],
+			},
+		});
+		await app.repo.open();
+		writeFileSync(join(app.repo.path, "a.txt"), "edit\n2\n3\n4\n5\n");
+		app.dialog.confirms();
+
+		await app.branches.checkout("feature");
+
+		await waitFor(
+			"the checkout of feature",
+			() => app.branches.headBranch() === "feature",
+		);
+		expect(readFileSync(join(app.repo.path, "a.txt"), "utf8")).toBe(
+			"edit\n2\n3\n4\nfeature\n",
+		);
+		expect(git(app.repo.path, ["stash", "list"])).toBe("");
+	});
+
 	it("creates a branch over an uncommitted edit and carries the edit onto it", async () => {
 		const app = await setup({ repo: TWO_COMMITS });
 		await app.repo.open();

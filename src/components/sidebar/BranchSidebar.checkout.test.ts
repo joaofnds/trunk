@@ -11,8 +11,8 @@ import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { Sidebar } from "../../__tests__/helpers/sidebar/sidebar.js";
 import BranchSidebar from "./BranchSidebar.svelte";
 
-const CONFLICT = {
-	code: "dirty_workdir",
+const IN_THE_WAY = {
+	code: "untracked_in_the_way",
 	message: "Checking this out would overwrite your uncommitted changes.",
 } as const;
 const HOOK_FAILED = {
@@ -123,7 +123,11 @@ describe(BranchSidebar, () => {
 
 				await waitFor(() =>
 					expect(host.sent("checkout_remote_branch")).toEqual([
-						{ path: "/test/repo", remoteRef: `refs/remotes/${remote}/topic` },
+						{
+							path: "/test/repo",
+							remoteRef: `refs/remotes/${remote}/topic`,
+							editsInTheWay: "refuse",
+						},
 					]),
 				);
 			},
@@ -147,13 +151,13 @@ describe(BranchSidebar, () => {
 		});
 	});
 
-	describe("when uncommitted changes conflict", () => {
-		const refused = [{ message: CONFLICT.message, kind: "error" }];
+	describe("when a file git does not track is in the way", () => {
+		const refused = [{ message: IN_THE_WAY.message, kind: "error" }];
 
 		beforeEach(() => {
-			host.refuses("checkout_branch", CONFLICT);
-			host.refuses("checkout_remote_branch", CONFLICT);
-			host.refuses("create_branch", CONFLICT);
+			host.refuses("checkout_branch", IN_THE_WAY);
+			host.refuses("checkout_remote_branch", IN_THE_WAY);
+			host.refuses("create_branch", IN_THE_WAY);
 		});
 
 		it("explains the refused local checkout", async () => {

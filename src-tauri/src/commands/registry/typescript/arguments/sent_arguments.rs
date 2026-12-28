@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use trunk_git::branch_name::BranchName;
+use trunk_git::checkout::EditsInTheWay;
 use trunk_git::commit_id::CommitId;
 use trunk_git::conflict_resolution::{ConfirmedFile, MergeBaseSelection, MergeReadPurpose};
 use trunk_git::diff::DiffRequestOptions;
@@ -57,6 +58,7 @@ const ARGUMENTS: &[(&str, Add)] = by_signature![
     Detection,
     DiffRequestOptions,
     Draft,
+    EditsInTheWay,
     GitPath,
     GraphRevision,
     IgnoreLists,

@@ -13,6 +13,8 @@ export type Detection = { readonly ignoreWhitespace: boolean, readonly moves: bo
 
 export type DiffRequestOptions = { readonly contextLines: number, readonly ignoreWhitespace: boolean, readonly showFullFile: boolean, };
 
+export type EditsInTheWay = "refuse" | "autostash";
+
 export type GitPath = string | ReadonlyArray<number>;
 
 export type IgnoreLists = "applied" | "leftOut";
@@ -66,9 +68,9 @@ export interface CommandArguments {
 	readonly can_take_sides: { readonly path: RepoPath; readonly filePath: string };
 	readonly cancel_remote_op: { readonly path: RepoPath };
 	readonly canonical_repo_path: { readonly path: RepoPath };
-	readonly checkout_branch: { readonly path: RepoPath; readonly branchName: BranchName };
-	readonly checkout_commit: { readonly path: RepoPath; readonly oid: CommitId };
-	readonly checkout_remote_branch: { readonly path: RepoPath; readonly remoteRef: RefName };
+	readonly checkout_branch: { readonly path: RepoPath; readonly branchName: BranchName; readonly editsInTheWay: EditsInTheWay };
+	readonly checkout_commit: { readonly path: RepoPath; readonly oid: CommitId; readonly editsInTheWay: EditsInTheWay };
+	readonly checkout_remote_branch: { readonly path: RepoPath; readonly remoteRef: RefName; readonly editsInTheWay: EditsInTheWay };
 	readonly cherry_pick: { readonly path: RepoPath; readonly oid: CommitId };
 	readonly cherry_pick_abort: { readonly path: RepoPath };
 	readonly cherry_pick_continue: { readonly path: RepoPath; readonly message: string | null };
@@ -78,7 +80,7 @@ export interface CommandArguments {
 	readonly commits_left_behind: { readonly path: RepoPath; readonly to: CommitId | null };
 	readonly commits_only_on_branch: { readonly path: RepoPath; readonly branchName: BranchName };
 	readonly compare_stat: { readonly path: RepoPath; readonly baseOid: CommitId | null; readonly targetOid: CommitId };
-	readonly create_branch: { readonly path: RepoPath; readonly name: string; readonly fromOid: CommitId | null };
+	readonly create_branch: { readonly path: RepoPath; readonly name: string; readonly fromOid: CommitId | null; readonly editsInTheWay: EditsInTheWay };
 	readonly create_commit: { readonly path: RepoPath; readonly subject: string; readonly body: string | null };
 	readonly create_review: { readonly path: RepoPath };
 	readonly create_tag: { readonly path: RepoPath; readonly oid: CommitId; readonly tagName: string; readonly message: string };

@@ -71,7 +71,11 @@ describe(CommitGraph, () => {
 			await repliesShown();
 
 			expect(host.sent("checkout_remote_branch")).toEqual([
-				{ path: "/test/repo", remoteRef: "refs/remotes/origin/topic" },
+				{
+					path: "/test/repo",
+					remoteRef: "refs/remotes/origin/topic",
+					editsInTheWay: "refuse",
+				},
 			]);
 		});
 
@@ -131,7 +135,11 @@ describe(CommitGraph, () => {
 			await repliesShown();
 
 			expect(host.sent("checkout_remote_branch")).toEqual([
-				{ path: "/test/repo", remoteRef: "refs/remotes/origin/topic" },
+				{
+					path: "/test/repo",
+					remoteRef: "refs/remotes/origin/topic",
+					editsInTheWay: "refuse",
+				},
 			]);
 		});
 
@@ -178,7 +186,11 @@ describe(CommitGraph, () => {
 				await repliesShown();
 
 				expect(host.sent("checkout_branch")).toEqual([
-					{ path: "/test/repo", branchName: LONG.short_name },
+					{
+						path: "/test/repo",
+						branchName: LONG.short_name,
+						editsInTheWay: "refuse",
+					},
 				]);
 			});
 

@@ -7,7 +7,7 @@ fn an_unstaged_edit_stays_unstaged() {
     let repository = feature_changing_a_and_b();
     repository.write("c", "edit");
 
-    create(&repository.repo(), "topic", None, on_path).unwrap();
+    create(&repository.repo(), "topic", None, REFUSING_EDITS).unwrap();
 
     repository.assert_head_at("topic");
     repository.assert_file_content("c", "edit");
@@ -19,7 +19,7 @@ fn a_staged_edit_stays_staged() {
     let repository = feature_changing_a_and_b();
     stage(&repository.repo(), &[("c", "edit")]);
 
-    create(&repository.repo(), "topic", None, on_path).unwrap();
+    create(&repository.repo(), "topic", None, REFUSING_EDITS).unwrap();
 
     repository.assert_head_at("topic");
     repository.assert_file_staged("c");
@@ -31,7 +31,7 @@ fn another_commits_files_are_written_around_an_edit_they_do_not_touch() {
     let feature = repository.id_of("feature");
     repository.write("c", "edit");
 
-    create(&repository.repo(), "topic", Some(feature), on_path).unwrap();
+    create(&repository.repo(), "topic", Some(feature), REFUSING_EDITS).unwrap();
 
     repository.assert_head_at("topic");
     repository.assert_file_content("a", "feature");
@@ -45,7 +45,7 @@ fn an_edit_the_commit_would_overwrite_stops_it_and_no_branch_is_made() {
     let feature = repository.id_of("feature");
     repository.write("a", "edit");
 
-    let refused = create(&repository.repo(), "topic", Some(feature), on_path).unwrap_err();
+    let refused = create(&repository.repo(), "topic", Some(feature), REFUSING_EDITS).unwrap_err();
 
     assert_eq!(refused.code, Code::DirtyWorkdir);
     repository.assert_branch_not_exists("topic");
@@ -60,9 +60,9 @@ fn an_untracked_file_the_commit_would_overwrite_stops_it_and_no_branch_is_made()
     let feature = repository.id_of("feature");
     repository.write("feature.txt", "untracked");
 
-    let refused = create(&repository.repo(), "topic", Some(feature), on_path).unwrap_err();
+    let refused = create(&repository.repo(), "topic", Some(feature), REFUSING_EDITS).unwrap_err();
 
-    assert_eq!(refused.code, Code::DirtyWorkdir);
+    assert_eq!(refused.code, Code::UntrackedInTheWay);
     repository.assert_branch_not_exists("topic");
     repository.assert_head_at("main");
     repository.assert_file_content("feature.txt", "untracked");

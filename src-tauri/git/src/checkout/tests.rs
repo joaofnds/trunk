@@ -1,10 +1,11 @@
+mod autostash;
 mod edited_files;
 
 use edited_files::refusal_over_edits_to;
 
 use super::commit;
 use crate::error::Code;
-use crate::git_process::on_path;
+use crate::test_repo::checkouts::REFUSING_EDITS;
 use crate::test_repo::histories::{TwoCommits, two_commits};
 #[cfg(unix)]
 use crate::test_repo::interrupted::stop_rebasing_to_edit;
@@ -16,7 +17,7 @@ fn detaches_head_at_the_commit() {
         repository, first, ..
     } = two_commits();
 
-    commit(&repository.repo(), first, on_path).unwrap();
+    commit(&repository.repo(), first, REFUSING_EDITS).unwrap();
 
     assert!(repository.repo().head_detached().unwrap());
     assert_eq!(repository.id_of("HEAD"), first);
@@ -30,7 +31,7 @@ fn carries_a_change_the_commit_does_not_touch() {
     stage(&repository.repo(), &[("file.txt", "staged edit")]);
     repository.write("file.txt", "unstaged edit");
 
-    commit(&repository.repo(), first, on_path).unwrap();
+    commit(&repository.repo(), first, REFUSING_EDITS).unwrap();
 
     assert_eq!(repository.id_of("HEAD"), first);
     assert_eq!(repository.staged_content("file.txt"), "staged edit");
@@ -47,7 +48,7 @@ fn refuses_a_change_it_would_overwrite() {
     } = two_commits();
     repository.write("second.txt", "edited");
 
-    let err = commit(&repository.repo(), first, on_path).unwrap_err();
+    let err = commit(&repository.repo(), first, REFUSING_EDITS).unwrap_err();
 
     assert_eq!(err.code, Code::DirtyWorkdir);
     assert_eq!(repository.id_of("HEAD"), second);
@@ -58,8 +59,7 @@ fn refuses_a_change_it_would_overwrite() {
 fn names_the_file_it_would_overwrite() {
     assert_eq!(
         refusal_over_edits_to(&["a.txt"]),
-        "Checking this out would overwrite your uncommitted changes to a.txt. \
-         Commit them first, or stage and stash them."
+        "Checking this out would overwrite your uncommitted changes to a.txt."
     );
 }
 
@@ -67,8 +67,7 @@ fn names_the_file_it_would_overwrite() {
 fn names_every_file_it_would_overwrite() {
     assert_eq!(
         refusal_over_edits_to(&["a.txt", "b c.txt", "d/e.txt"]),
-        "Checking this out would overwrite your uncommitted changes to a.txt, b c.txt and d/e.txt. \
-         Commit them first, or stage and stash them."
+        "Checking this out would overwrite your uncommitted changes to a.txt, b c.txt and d/e.txt."
     );
 }
 
@@ -76,8 +75,7 @@ fn names_every_file_it_would_overwrite() {
 fn counts_the_files_past_the_first_three() {
     assert_eq!(
         refusal_over_edits_to(&["a.txt", "b.txt", "c.txt", "d.txt", "e.txt"]),
-        "Checking this out would overwrite your uncommitted changes to a.txt, b.txt, c.txt and 2 more. \
-         Commit them first, or stage and stash them."
+        "Checking this out would overwrite your uncommitted changes to a.txt, b.txt, c.txt and 2 more."
     );
 }
 
@@ -90,7 +88,7 @@ fn refuses_while_a_rebase_is_stopped() {
     stop_rebasing_to_edit(repository.repo_path(), &["HEAD~1"]);
     let stopped_at = repository.id_of("HEAD");
 
-    let err = commit(&repository.repo(), first, on_path).unwrap_err();
+    let err = commit(&repository.repo(), first, REFUSING_EDITS).unwrap_err();
 
     assert_eq!(err.code, Code::CheckoutError);
     assert_eq!(repository.id_of("HEAD"), stopped_at);
@@ -106,7 +104,9 @@ mod when_another_writer_runs_meanwhile {
         } = two_commits();
 
         repository
-            .act_while_another_writer_stages("a.txt", || commit(&repository.repo(), first, on_path))
+            .act_while_another_writer_stages("a.txt", || {
+                commit(&repository.repo(), first, REFUSING_EDITS)
+            })
             .unwrap();
 
         assert_eq!(repository.id_of("HEAD"), first);
@@ -122,7 +122,7 @@ mod when_another_writer_runs_meanwhile {
         repository
             .act_then_another_writer_at_release(
                 |repo| unstage_everything(repo),
-                || commit(&repository.repo(), first, on_path),
+                || commit(&repository.repo(), first, REFUSING_EDITS),
             )
             .unwrap();
 
@@ -137,7 +137,7 @@ fn the_commit_is_checked_out_when_the_post_checkout_hook_fails() {
     } = two_commits();
     repository.fail_after_each_checkout();
 
-    let told = commit(&repository.repo(), first, on_path).unwrap_err();
+    let told = commit(&repository.repo(), first, REFUSING_EDITS).unwrap_err();
 
     assert_eq!(told, told_of_the_failed_hook());
     assert_eq!(repository.id_of("HEAD"), first);

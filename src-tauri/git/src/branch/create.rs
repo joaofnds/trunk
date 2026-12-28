@@ -1,26 +1,24 @@
 use git2::{BranchType, Repository};
 
 use crate::branch_name::BranchName;
-use crate::checkout::{self, NewBranch, NewHead, PostCheckout};
+use crate::checkout::{self, Checkout, NewBranch, NewHead, PostCheckout};
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
-use crate::git_process::UsersGit;
 use crate::refs;
 use crate::setting;
 
 /// # Errors
 ///
 /// Returns `invalid_branch_name` when the name is invalid, `branch_exists` when it is taken
-/// or a branch is in its path, `dirty_workdir` when the checkout would overwrite uncommitted
-/// changes, and `checkout_error` when git refuses it for another reason, such as a missing
-/// `from_oid`. On those no branch is created and the working tree is as it was. Returns
-/// `post_checkout_failed` when the branch is checked out and the repository's hook then
-/// failed.
+/// or a branch is in its path, and every error [`checkout::switch`] names, such as
+/// `checkout_error` for a missing `from_oid`. On those no branch is created and the working
+/// tree is as it was. Returns `autostash_conflict` or `post_checkout_failed` when the branch
+/// is checked out and putting the edits back or the repository's hook then failed.
 pub fn create(
     repo: &Repository,
     name: &str,
     from_oid: Option<CommitId>,
-    users_git: UsersGit,
+    how: Checkout,
 ) -> Result<(), TrunkError> {
     let name = BranchName::for_a_new_branch(name)?;
     let start = from_oid.map(|from| from.to_string());
@@ -31,7 +29,7 @@ pub fn create(
             name: &name,
             start: start.as_deref(),
         },
-        users_git,
+        how,
     )?
     .report()
 }
@@ -41,7 +39,7 @@ pub fn create(
 pub(super) fn create_and_check_out(
     repo: &Repository,
     new: &NewBranch<'_>,
-    users_git: UsersGit,
+    how: Checkout,
 ) -> Result<PostCheckout, TrunkError> {
     let name = new.name;
     if refs::exists(repo, &name.ref_name())? {
@@ -58,7 +56,7 @@ pub(super) fn create_and_check_out(
         ));
     }
 
-    checkout::switch(repo, &NewHead::NewBranch(new), users_git)
+    checkout::switch(repo, &NewHead::NewBranch(new), how)
 }
 
 /// Git refuses a branch beside one whose ref path holds its own as a directory, as `feat`

@@ -36,8 +36,8 @@ beforeEach(() => {
 
 describe(CommitGraph, () => {
 	describe("checking out or creating a branch", () => {
-		const CONFLICT: CommandError = {
-			code: "dirty_workdir",
+		const IN_THE_WAY: CommandError = {
+			code: "untracked_in_the_way",
 			message: "Checking this out would overwrite your uncommitted changes.",
 		};
 
@@ -89,37 +89,37 @@ describe(CommitGraph, () => {
 			]);
 		});
 
-		describe("when uncommitted changes conflict", () => {
+		describe("when a file git does not track is in the way", () => {
 			it("says so for a local checkout", async () => {
-				host.refuses("checkout_branch", CONFLICT);
+				host.refuses("checkout_branch", IN_THE_WAY);
 
 				await doubleClickPill("feature");
 
-				expect(errorsShown()).toEqual([CONFLICT.message]);
+				expect(errorsShown()).toEqual([IN_THE_WAY.message]);
 			});
 
 			it("says so for a remote checkout", async () => {
-				host.refuses("checkout_remote_branch", CONFLICT);
+				host.refuses("checkout_remote_branch", IN_THE_WAY);
 
 				await doubleClickPill("origin/topic");
 
-				expect(errorsShown()).toEqual([CONFLICT.message]);
+				expect(errorsShown()).toEqual([IN_THE_WAY.message]);
 			});
 
 			it("says so for a commit checked out detached", async () => {
-				host.refuses("checkout_commit", CONFLICT);
+				host.refuses("checkout_commit", IN_THE_WAY);
 
 				await checkOutFeatureCommit(host);
 
-				expect(errorsShown()).toEqual([CONFLICT.message]);
+				expect(errorsShown()).toEqual([IN_THE_WAY.message]);
 			});
 
 			it("says so for a branch it was asked to create", async () => {
-				host.refuses("create_branch", CONFLICT);
+				host.refuses("create_branch", IN_THE_WAY);
 
 				await createBranchAtFeature(host, "fresh");
 
-				expect(errorsShown()).toEqual([CONFLICT.message]);
+				expect(errorsShown()).toEqual([IN_THE_WAY.message]);
 			});
 		});
 	});

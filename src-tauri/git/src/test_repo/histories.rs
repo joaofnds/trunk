@@ -163,6 +163,22 @@ pub(crate) fn feature_changing_a_and_b() -> TestRepository {
         .build()
 }
 
+/// Only `feature` changes the last line of `a`, so an edit to its first line fits both
+/// branches and one to its last line conflicts.
+pub(crate) fn feature_changing_the_last_line_of_a() -> TestRepository {
+    TestRepository::builder()
+        .with_file("a", "1\n2\n3\n4\n5\n6\n7\n8\n9\n")
+        .with_file("c", "base")
+        .with_commit("Initial commit")
+        .with_branch("feature")
+        .checkout("feature")
+        .with_file("a", "1\n2\n3\n4\n5\n6\n7\n8\nfeature\n")
+        .with_file("new", "feature")
+        .with_commit("Feature edit")
+        .checkout("main")
+        .build()
+}
+
 pub(crate) fn with_a_submodule(name: &str) -> TestRepository {
     let repository = TestRepository::builder()
         .with_file("file.txt", "base")

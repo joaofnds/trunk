@@ -1,5 +1,5 @@
 use tauri::{AppHandle, Runtime};
-use trunk_git::checkout;
+use trunk_git::checkout::{self, Checkout, EditsInTheWay};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 
@@ -12,10 +12,18 @@ pub(crate) async fn checkout_commit<R: Runtime>(
     activity: crate::activity::Activity,
     path: RepoPath,
     oid: CommitId,
+    edits_in_the_way: EditsInTheWay,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repo| {
-        checkout::commit(repo, oid, user_git::command)
+        checkout::commit(
+            repo,
+            oid,
+            Checkout {
+                git: user_git::command,
+                edits_in_the_way,
+            },
+        )
     })
     .await
 }

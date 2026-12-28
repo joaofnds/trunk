@@ -8,6 +8,7 @@ import type { FieldRefusal } from "../form-request.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 import { TrunkError } from "../trunk-error.js";
+import { bringingEditsAlong } from "./edits-in-the-way.js";
 import { agreesToDetach, agreesToLeave } from "./leaving-head.js";
 import { refusedName } from "./refused-name.js";
 import type { BranchRef, RemoteBranchRef } from "./shown-ref.js";
@@ -32,9 +33,11 @@ function checkOutLocalBranch(
 		const agreed = await agreesToLeave(path, { shown: branchName, oid: null });
 		if (!agreed) return null;
 
-		await safeInvoke("checkout_branch", { path, branchName });
+		return bringingEditsAlong(branchName, async (editsInTheWay) => {
+			await safeInvoke("checkout_branch", { path, branchName, editsInTheWay });
 
-		return branchName;
+			return branchName;
+		});
 	});
 }
 
@@ -46,7 +49,9 @@ function checkOutRemoteBranch(
 		const agreed = await agreesToLeave(path, { shown, oid: null });
 		if (!agreed) return null;
 
-		return safeInvoke("checkout_remote_branch", { path, remoteRef });
+		return bringingEditsAlong(shown, (editsInTheWay) =>
+			safeInvoke("checkout_remote_branch", { path, remoteRef, editsInTheWay }),
+		);
 	});
 }
 
@@ -58,9 +63,11 @@ export function checkOutDetached(
 		const agreed = await agreesToDetach(path, { shown: short_oid, oid });
 		if (!agreed) return null;
 
-		await safeInvoke("checkout_commit", { path, oid });
+		return bringingEditsAlong(short_oid, async (editsInTheWay) => {
+			await safeInvoke("checkout_commit", { path, oid, editsInTheWay });
 
-		return short_oid;
+			return short_oid;
+		});
 	});
 }
 
@@ -74,9 +81,13 @@ export async function createBranch(
 			if (!agreed) return "declined";
 		}
 
-		await safeInvoke("create_branch", { path, name, fromOid });
+		const created = await bringingEditsAlong(name, async (editsInTheWay) => {
+			await safeInvoke("create_branch", { path, name, fromOid, editsInTheWay });
 
-		return checkedOut(name);
+			return name;
+		});
+
+		return created === null ? "declined" : checkedOut(created);
 	} catch (e) {
 		return refusedName(e) ?? failed(e, "Could not create the branch");
 	}
@@ -101,6 +112,11 @@ function checkedOut(name: string): CheckoutOutcome {
 }
 
 function failed(e: unknown, failure: CouldNot): CheckoutOutcome {
+	if (e instanceof TrunkError && e.code === "autostash_conflict") {
+		showFailure(e.message, e);
+		return "checked-out";
+	}
+
 	if (e instanceof TrunkError && e.code === "post_checkout_failed") {
 		showFailure(
 			`Checked out, but the repository's post-checkout hook failed. ${e.message}`,

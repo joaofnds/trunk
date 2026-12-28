@@ -95,7 +95,7 @@ describe("the application", () => {
 		expect(rows[0]).toBe(`${WIP_PLACEHOLDER} A 1`);
 	});
 
-	it("names the file a refused checkout would have overwritten", async () => {
+	it("asks before a checkout overwrites an edit, naming its file", async () => {
 		const app = await setup({ repo: DIVERGED_FILE });
 		await app.repo.open();
 		writeFileSync(join(app.repo.path, "a.txt"), "uncommitted");
@@ -103,9 +103,9 @@ describe("the application", () => {
 		await app.branches.checkout("other");
 
 		await expect(
-			waitFor("the checkout refusal", () => app.toasts()[0]),
-		).resolves.toBe(
-			"Checking this out would overwrite your uncommitted changes to a.txt. Commit them first, or stage and stash them.",
+			waitFor("the question", () => app.dialog.questions[0]),
+		).resolves.toMatch(
+			/^Checking this out would overwrite your uncommitted changes to a\.txt\.\n/,
 		);
 	});
 

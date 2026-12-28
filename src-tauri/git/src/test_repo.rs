@@ -2,6 +2,8 @@ mod assertions;
 #[cfg(test)]
 mod branch_settings;
 mod builder;
+#[cfg(test)]
+pub(crate) mod checkouts;
 mod commits;
 #[cfg(all(test, unix))]
 mod failing_hook;

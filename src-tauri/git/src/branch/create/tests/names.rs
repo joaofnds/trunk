@@ -72,7 +72,7 @@ fn one_already_taken_is_refused_before_the_edits_in_the_way_are() {
     let feature = repository.id_of("feature");
     repository.write("a", "edit");
 
-    let refused = create(&repository.repo(), "feature", Some(feature), on_path).unwrap_err();
+    let refused = create(&repository.repo(), "feature", Some(feature), REFUSING_EDITS).unwrap_err();
 
     assert_eq!(
         refused,
@@ -89,7 +89,7 @@ fn one_already_taken_is_refused_before_the_edits_in_the_way_are() {
 fn one_that_only_begins_as_another_branchs_does_is_free() {
     let repository = feature_changing_a_and_b();
 
-    create(&repository.repo(), "feature-two", None, on_path).unwrap();
+    create(&repository.repo(), "feature-two", None, REFUSING_EDITS).unwrap();
 
     repository.assert_head_at("feature-two");
 }
@@ -103,7 +103,7 @@ fn one_under_another_branchs_name_but_for_its_case_is_free_where_case_counts() {
     keep_git_files(&repository.repo(), &[("packed-refs", &packed)]);
     repository.set_config(&[("core.ignorecase", "false")]);
 
-    create(&repository.repo(), "Feature/x", None, on_path).unwrap();
+    create(&repository.repo(), "Feature/x", None, REFUSING_EDITS).unwrap();
 
     repository.assert_head_at("Feature/x");
 }

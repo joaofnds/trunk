@@ -19,6 +19,8 @@ use apply::apply_keeping_staged;
 pub(crate) use removal::remove;
 pub use save::save_staged;
 
+const LIST: &str = "refs/stash";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stash {
     pub index: usize,
@@ -59,6 +61,17 @@ pub fn list(repo: &mut Repository) -> Result<Vec<Stash>, TrunkError> {
         .collect();
 
     Ok(stashes)
+}
+
+/// # Errors
+///
+/// Returns the git error when the stash list cannot be read.
+pub(crate) fn newest(repo: &Repository) -> Result<Option<CommitId>, git2::Error> {
+    match repo.refname_to_id(LIST) {
+        Ok(oid) => Ok(Some(oid.into())),
+        Err(empty) if empty.code() == git2::ErrorCode::NotFound => Ok(None),
+        Err(unreadable) => Err(unreadable),
+    }
 }
 
 /// # Errors

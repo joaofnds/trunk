@@ -182,6 +182,7 @@ pub enum Code {
     UnrelatedHistory,
     UnresolvedConflicts,
     Unsupported,
+    UntrackedInTheWay,
     UpdateActive,
     UpdateBusy,
     UpdateCancelled,

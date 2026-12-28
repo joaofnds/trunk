@@ -2,6 +2,7 @@ use crate::branch;
 use crate::git_process::on_path;
 use crate::operation::commit;
 use crate::operation::commit::NewMessage;
+use crate::test_repo::checkouts::REFUSING_EDITS;
 use crate::test_repo::{TestRepository, stage};
 use crate::undo::{CommitToUndo, commit_to_undo};
 
@@ -24,5 +25,10 @@ pub(super) fn commit_a_file(repository: &TestRepository, name: &str) {
 }
 
 pub(super) fn check_out_feature(repository: &TestRepository) {
-    branch::check_out(&repository.repo(), &"feature".parse().unwrap(), on_path).unwrap();
+    branch::check_out(
+        &repository.repo(),
+        &"feature".parse().unwrap(),
+        REFUSING_EDITS,
+    )
+    .unwrap();
 }

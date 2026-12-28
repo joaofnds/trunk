@@ -71,7 +71,11 @@ describe(BranchSidebar, () => {
 
 			await waitFor(() =>
 				expect(host.sent("checkout_remote_branch")).toEqual([
-					{ path: "/test/repo", remoteRef: "refs/remotes/origin/topic" },
+					{
+						path: "/test/repo",
+						remoteRef: "refs/remotes/origin/topic",
+						editsInTheWay: "refuse",
+					},
 				]),
 			);
 		});

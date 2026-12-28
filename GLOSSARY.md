@@ -569,6 +569,8 @@ before it. Drop leaves it out.
 
 **Autostash**: git setting the uncommitted changes aside while a rebase or a merge runs and
 putting them back when it ends, when `rebase.autoStash` or `merge.autoStash` asks for it.
+Trunk does the same around a checkout whose files the changes are in the way of, once the
+user agrees, and keeps the stash entry where they conflict with what was checked out.
 
 **Rebase range**: the commits an interactive rebase replays: every commit reachable from
 HEAD and not from the commit the rebase replays them onto, or every commit reachable from

@@ -272,6 +272,7 @@ export class AppDriver implements AppClock {
 			path: `tailnet://delta${this.repo.path}`,
 			name,
 			fromOid: null,
+			editsInTheWay: "refuse",
 		});
 	}
 

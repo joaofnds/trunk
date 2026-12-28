@@ -305,7 +305,7 @@ describe(Toolbar, () => {
 		it("says what the checkout would overwrite", async () => {
 			const message =
 				"Checking this out would overwrite your uncommitted changes.";
-			host.refuses("create_branch", { code: "dirty_workdir", message });
+			host.refuses("create_branch", { code: "untracked_in_the_way", message });
 
 			await createBranchFromToolbar("feature");
 

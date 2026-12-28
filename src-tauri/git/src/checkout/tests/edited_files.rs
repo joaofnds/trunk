@@ -1,6 +1,6 @@
 use crate::checkout::commit;
-use crate::git_process::on_path;
 use crate::test_repo::TestRepository;
+use crate::test_repo::checkouts::REFUSING_EDITS;
 
 /// The second commit adds the files and each has an edit since, so checking the first one out
 /// would delete every edit.
@@ -17,7 +17,11 @@ pub(super) fn refusal_over_edits_to(files: &[&str]) -> String {
         repository.write(file, "edited");
     }
 
-    commit(&repository.repo(), repository.id_of("HEAD~1"), on_path)
-        .unwrap_err()
-        .message
+    commit(
+        &repository.repo(),
+        repository.id_of("HEAD~1"),
+        REFUSING_EDITS,
+    )
+    .unwrap_err()
+    .message
 }
