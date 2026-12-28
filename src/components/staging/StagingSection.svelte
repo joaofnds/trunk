@@ -33,7 +33,8 @@ interface Props {
 	lists: StagingLists;
 	actions: StagingActions;
 	menus: StagingMenus;
-	label: string;
+	/** What the files listed are, as in "staged files". */
+	fileState: string;
 	/** What the header counts where it is too narrow for its label. */
 	compactNoun: string | null;
 	treeMode: boolean;
@@ -52,7 +53,7 @@ const {
 	lists,
 	actions: stagingActions,
 	menus,
-	label,
+	fileState,
 	compactNoun,
 	treeMode,
 	share,
@@ -112,7 +113,7 @@ export function preserveViewportForBulkChange(expanded: boolean) {
 <div
 	bind:this={box}
 	data-testid="staging-{section}-section"
-	class="flex flex-col overflow-hidden min-h-0"
+	class="@container flex flex-col overflow-hidden min-h-0"
 	class:flex-1={share !== null}
 	style:flex-grow={share}
 	class:shrink-0={!list.open}
@@ -136,7 +137,7 @@ export function preserveViewportForBulkChange(expanded: boolean) {
 		{:else}
 			<span class="flex-1 min-w-0 inline-flex items-center gap-2">
 				<span class="min-w-0 truncate text-callout font-semibold text-text"
-					>{label}</span
+					>{fileState} <span class="noun">files</span></span
 				>
 				<Badge variant="label" tone="muted"
 					>{filtered ? `${shown} of ${total}` : total}</Badge
@@ -153,7 +154,7 @@ export function preserveViewportForBulkChange(expanded: boolean) {
 	{#if list.open}
 		<TreeFileList
 			bind:this={tree}
-			{label}
+			label="{fileState} files"
 			files={list.matches}
 			{treeMode}
 			expansion={lists.expansion}
@@ -173,3 +174,11 @@ export function preserveViewportForBulkChange(expanded: boolean) {
 		/>
 	{/if}
 </div>
+
+<style>
+@container (max-width: 16rem) {
+	.noun {
+		display: none;
+	}
+}
+</style>

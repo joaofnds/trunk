@@ -57,7 +57,8 @@ export class Sidebar {
 	}
 
 	async pressSection(heading: string): Promise<void> {
-		await fireEvent.click(await screen.findByText(heading));
+		const section = await screen.findByRole("button", { name: heading });
+		await fireEvent.click(section);
 	}
 
 	get filter(): HTMLElement {

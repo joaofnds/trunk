@@ -33,7 +33,9 @@ describe(BranchSidebar, () => {
 	it("lists the local branches under a heading that counts them", async () => {
 		Sidebar.show(host, { refs: { local: [main, login] } });
 
-		expect(await screen.findByText("Local (2)")).toBeInTheDocument();
+		expect(
+			await screen.findByRole("button", { name: "Local (2)" }),
+		).toBeInTheDocument();
 		expect(screen.getByText("main")).toBeInTheDocument();
 		expect(screen.getByText("feature/login")).toBeInTheDocument();
 	});
@@ -185,7 +187,7 @@ describe(BranchSidebar, () => {
 
 		it("opens the section that holds a match, whatever the case typed", async () => {
 			const sidebar = Sidebar.show(host, { refs });
-			await screen.findByText("Remote (1)");
+			await screen.findByRole("button", { name: "Remote (1)" });
 
 			await sidebar.search("TOPIC");
 
@@ -194,12 +196,14 @@ describe(BranchSidebar, () => {
 
 		it("folds that section again once Escape clears it", async () => {
 			const sidebar = Sidebar.show(host, { refs });
-			await screen.findByText("Remote (1)");
+			await screen.findByRole("button", { name: "Remote (1)" });
 			await sidebar.search("topic");
 
 			await fireEvent.keyDown(sidebar.filter, { key: "Escape" });
 
-			expect(screen.getByText("Remote (1)")).toBeInTheDocument();
+			expect(
+				screen.getByRole("button", { name: "Remote (1)" }),
+			).toBeInTheDocument();
 			expect(screen.queryByRole("button", { name: "topic" })).toBeNull();
 		});
 
@@ -215,7 +219,9 @@ describe(BranchSidebar, () => {
 
 			await sidebar.changes.complete("refs");
 
-			expect(await screen.findByText("Local (2 of 3)")).toBeInTheDocument();
+			expect(
+				await screen.findByRole("button", { name: "Local (2 of 3)" }),
+			).toBeInTheDocument();
 			expect(screen.queryByText("fix/login")).not.toBeInTheDocument();
 		});
 
@@ -225,7 +231,9 @@ describe(BranchSidebar, () => {
 
 			await sidebar.search("absent");
 
-			expect(screen.getByText("Local (0 of 2)")).toBeInTheDocument();
+			expect(
+				screen.getByRole("button", { name: "Local (0 of 2)" }),
+			).toBeInTheDocument();
 			expect(
 				screen.getByText("No matching refs or stashes"),
 			).toBeInTheDocument();
@@ -246,7 +254,9 @@ describe(BranchSidebar, () => {
 
 			await sidebar.search("main");
 
-			expect(screen.getByText("Local (1 of 2)")).toBeInTheDocument();
+			expect(
+				screen.getByRole("button", { name: "Local (1 of 2)" }),
+			).toBeInTheDocument();
 			expect(screen.queryByText("No matching refs or stashes")).toBeNull();
 		});
 	});

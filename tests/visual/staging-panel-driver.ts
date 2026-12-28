@@ -144,7 +144,9 @@ class StagingPanelDriver {
 
 	async stagedHeader(action: string) {
 		const options = { signal: this.signal };
-		const title = this.staged.getByText("Staged files", { exact: true });
+		const title = this.staged
+			.getByRole("button", { name: /^Staged/ })
+			.getByText("Staged");
 
 		return {
 			titleFits: await title.evaluate(

@@ -76,7 +76,7 @@ const allHidden = $derived(groupState === "all");
 	{/if}
 {/snippet}
 
-<div data-testid="branch-section-{label.toLowerCase()}">
+<div data-testid="branch-section-{label.toLowerCase()}" class="@container">
 	<Row
 		variant="header"
 		wrapActions
@@ -90,7 +90,12 @@ const allHidden = $derived(groupState === "all");
 			<FoldChevron {open} />
 		</span>
 		<span class="text-callout font-semibold text-text min-w-0 wrap-anywhere">
-			{label} ({count}{filteredFrom === undefined ? "" : ` of ${filteredFrom}`})
+			{label}
+			<span class="count"
+				>({count}{filteredFrom === undefined
+					? ""
+					: ` of ${filteredFrom}`})</span
+			>
 		</span>
 	</Row>
 
@@ -98,3 +103,11 @@ const allHidden = $derived(groupState === "all");
 		{@render children()}
 	{/if}
 </div>
+
+<style>
+@container (max-width: 10rem) {
+	.count {
+		display: none;
+	}
+}
+</style>

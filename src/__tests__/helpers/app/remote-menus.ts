@@ -19,8 +19,12 @@ function branchSidebar() {
 }
 
 export async function sidebarRow(name: string): Promise<Element> {
-	await fireEvent.click(await branchSidebar().findByText("Remote (1)"));
-	await fireEvent.click(await branchSidebar().findByText("Tags (1)"));
+	await fireEvent.click(
+		await branchSidebar().findByRole("button", { name: "Remote (1)" }),
+	);
+	await fireEvent.click(
+		await branchSidebar().findByRole("button", { name: "Tags (1)" }),
+	);
 	return branchSidebar().findByText(name);
 }
 

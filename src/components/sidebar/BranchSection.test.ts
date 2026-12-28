@@ -8,7 +8,9 @@ describe(BranchSection, () => {
 	it("names itself with its count", () => {
 		showBranchSection({ count: 5 });
 
-		expect(screen.getByText("Branches (5)")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Branches (5)" }),
+		).toBeInTheDocument();
 	});
 
 	it("folds from its header", async () => {

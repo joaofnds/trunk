@@ -329,7 +329,9 @@ describe(BranchSidebar, () => {
 			await sidebar.choose("Delete v1.0 Locally", "v1.0");
 
 			await waitFor(() =>
-				expect(screen.queryByText("Tags (1)")).not.toBeInTheDocument(),
+				expect(
+					screen.queryByRole("button", { name: "Tags (1)" }),
+				).not.toBeInTheDocument(),
 			);
 			expect(toastsShown()).toEqual([
 				{ message: "Deleted tag v1.0", kind: "success" },

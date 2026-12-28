@@ -22,7 +22,7 @@ describe(BranchSidebar, () => {
 		it("leads the local branches with the commit HEAD is on, and leaves it out of their count", async () => {
 			Sidebar.show(host, { refs });
 
-			await screen.findByText("Local (1)");
+			await screen.findByRole("button", { name: "Local (1)" });
 			const rows = within(
 				screen.getByTestId("branch-section-local"),
 			).getAllByTestId("branch-row");
@@ -73,7 +73,9 @@ describe(BranchSidebar, () => {
 
 			await sidebar.search("main");
 
-			expect(screen.getByText("Local (1 of 1)")).toBeInTheDocument();
+			expect(
+				screen.getByRole("button", { name: "Local (1 of 1)" }),
+			).toBeInTheDocument();
 			expect(screen.queryByText(ROW)).toBeNull();
 		});
 	});
