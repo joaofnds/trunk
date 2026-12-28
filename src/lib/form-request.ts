@@ -15,6 +15,10 @@ export interface FieldRefusal {
 
 export interface FormRequest {
 	readonly title: string;
+	/** The commit the form was opened on, named under its title. */
+	readonly commit?:
+		| { readonly short_oid: string; readonly summary: string }
+		| undefined;
 	readonly confirmLabel: string;
 	readonly fields: readonly FormField[];
 	readonly onsubmit: (values: FormValues) => Promise<FieldRefusal | null>;

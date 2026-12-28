@@ -468,9 +468,10 @@ $effect(() => {
 </div>
 
 {#if menus.form}
-	{@const { title, confirmLabel, fields, onsubmit } = menus.form}
+	{@const { title, commit, confirmLabel, fields, onsubmit } = menus.form}
 	<InputDialog
 		{title}
+		{commit}
 		{confirmLabel}
 		{fields}
 		{onsubmit}

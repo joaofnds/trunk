@@ -18,9 +18,11 @@ interface Props extends FormRequest {
 	readonly onclose: () => void;
 }
 
-const { title, fields, onsubmit, onclose, confirmLabel }: Props = $props();
+const { title, commit, fields, onsubmit, onclose, confirmLabel }: Props =
+	$props();
 
 const formId = $props.id();
+const commitId = `${formId}-commit`;
 
 const edits = $state<Partial<Record<string, string>>>({});
 const inputs = new Map<string, HTMLElement>();
@@ -101,7 +103,26 @@ registerUpdateBlocker(
 	{/if}
 {/snippet}
 
-<Dialog {title} oncancel={onclose}>
+<Dialog
+	{title}
+	aria-describedby={commit ? commitId : undefined}
+	oncancel={onclose}
+>
+	{#if commit}
+		<p
+			id={commitId}
+			class="flex w-0 min-w-full items-baseline gap-1 mb-3 text-callout text-text-muted"
+		>
+			<span>At</span>
+			<span class="font-mono text-small">{commit.short_oid}</span>
+			<span
+				class="truncate text-text"
+				data-tooltip={commit.summary}
+				data-tooltip-shows="when-cut"
+				>{commit.summary}</span
+			>
+		</p>
+	{/if}
 	<form id={formId} onsubmit={submitted}>
 		{#each fields as field}
 			<div class="mb-3">

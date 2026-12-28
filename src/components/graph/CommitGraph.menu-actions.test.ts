@@ -138,6 +138,21 @@ describe(CommitGraph, () => {
 			});
 		});
 
+		it.each(["Create Branch", "Create Tag"])(
+			"says in the %s window which commit it is for",
+			async (title) => {
+				openGraph();
+
+				await host.chooseOnRow(FEATURE, `${title}…`);
+
+				expect(
+					screen.getByRole("dialog", { name: title }),
+				).toHaveAccessibleDescription(
+					`At ${FEATURE_TIP.short_oid} ${FEATURE_TIP.summary}`,
+				);
+			},
+		);
+
 		it("tags the commit with the name and the message typed", async () => {
 			host.seedResponse("create_tag", undefined);
 			openGraph();

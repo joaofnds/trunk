@@ -14,15 +14,16 @@ import { TrunkError } from "../trunk-error.js";
 
 type Commit = Pick<GraphCommit, "oid" | "short_oid" | "summary">;
 
-export function newBranchForm(path: string, { oid }: Commit): FormRequest {
+export function newBranchForm(path: string, commit: Commit): FormRequest {
 	return {
 		title: "Create Branch",
+		commit,
 		confirmLabel: "Create Branch",
 		fields: [{ key: "name", label: "Branch name", required: true }],
 		onsubmit: async (values) => {
 			const outcome = await createBranch(path, {
 				name: typedInto(values, "name"),
-				fromOid: oid,
+				fromOid: commit.oid,
 			});
 
 			return typeof outcome === "string" ? null : outcome;
@@ -30,9 +31,10 @@ export function newBranchForm(path: string, { oid }: Commit): FormRequest {
 	};
 }
 
-export function newTagForm(path: string, { oid }: Commit): FormRequest {
+export function newTagForm(path: string, commit: Commit): FormRequest {
 	return {
 		title: "Create Tag",
+		commit,
 		confirmLabel: "Create Tag",
 		fields: [
 			{ key: "name", label: "Tag name", required: true },
@@ -42,7 +44,7 @@ export function newTagForm(path: string, { oid }: Commit): FormRequest {
 			try {
 				await safeInvoke("create_tag", {
 					path,
-					oid,
+					oid: commit.oid,
 					tagName: typedInto(values, "name"),
 					message: typedInto(values, "message"),
 				});
