@@ -246,7 +246,9 @@ describe(App, () => {
 			opening.reject(openError);
 			await repliesShown();
 
-			expect(screen.getByText(openError.message)).toBeInTheDocument();
+			expect(screen.getByRole("alert")).toHaveTextContent(
+				`Could not open slow: ${openError.message}`,
+			);
 			expect(
 				screen.queryByRole("tab", { name: "New Tab", selected: true }),
 			).toBeInTheDocument();

@@ -1,6 +1,6 @@
 import { copyText } from "../clipboard.js";
 import type { ReviewId, ThreadId } from "../command-replies.js";
-import { reasonOf, reportErrorToast } from "../error-report.js";
+import { failureReport, reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { plural } from "../plural.js";
 import { showToast } from "../toast.svelte.js";
@@ -85,7 +85,7 @@ export async function sendReview(
 		await safeInvoke("send_review", { path: repoPath, reviewId });
 		showToast(`${reviewId} sent`, "success");
 	} catch (e) {
-		showToast(`Could not send the review: ${reasonOf(e)}`, "error");
+		showToast(failureReport("Could not send the review", e), "error");
 	}
 }
 
@@ -103,6 +103,6 @@ export async function copyThreads(
 		});
 		await copyText(prompt, `${threads} from ${reviewId} as an agent prompt`);
 	} catch (e) {
-		showToast(`Could not copy: ${reasonOf(e)}`, "error");
+		showToast(failureReport("Could not copy", e), "error");
 	}
 }

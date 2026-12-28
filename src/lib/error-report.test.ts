@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { messagesShown } from "../__tests__/helpers/shown-toasts.js";
-import { errorMessage, reportErrorToast } from "./error-report.js";
+import {
+	errorMessage,
+	failureReport,
+	reportErrorToast,
+} from "./error-report.js";
 import { toasts } from "./toast.svelte.js";
 import { TrunkError } from "./trunk-error.js";
 
@@ -42,6 +46,23 @@ describe(errorMessage, () => {
 		{ kind: "whitespace", rejection: "  \n" },
 	])("uses the fallback for a blank $kind", ({ rejection }) => {
 		expect(errorMessage(rejection, "Could not read")).toBe("Could not read");
+	});
+});
+
+describe(failureReport, () => {
+	it("says what failed and then why", () => {
+		expect(failureReport("Could not open api", "it is not a folder")).toBe(
+			"Could not open api: it is not a folder",
+		);
+	});
+
+	it("leaves a reason that says what failed to stand alone", () => {
+		expect(
+			failureReport(
+				"Could not open api",
+				"Could not connect to delta: it did not answer in time",
+			),
+		).toBe("Could not connect to delta: it did not answer in time");
 	});
 });
 

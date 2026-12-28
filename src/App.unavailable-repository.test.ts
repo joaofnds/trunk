@@ -35,7 +35,7 @@ describe(App, () => {
 			it("says why its tab closed", async () => {
 				app.host.refusesNext("open_repo", {
 					code: "not_a_git_repo",
-					message: "could not find repository at '/first'",
+					message: "There is no Git repository in /first",
 				});
 
 				await app.prepareNextRepository();
@@ -43,7 +43,7 @@ describe(App, () => {
 				expect(toasts.items).toContainEqual(
 					expect.objectContaining({
 						message:
-							"Closed the tab for first because it could not be opened: could not find repository at '/first'",
+							"Closed the tab for first because it could not be opened: There is no Git repository in /first",
 						kind: "error",
 					}),
 				);
@@ -93,7 +93,7 @@ describe(App, () => {
 				await app.launch();
 				app.host.refusesNext("open_repo", {
 					code: "not_a_git_repo",
-					message: "failed to resolve path '/Volumes/usb/unplugged'",
+					message: "There is no folder at /Volumes/usb/unplugged",
 				});
 			});
 
@@ -104,7 +104,7 @@ describe(App, () => {
 				expect(toasts.items).toContainEqual(
 					expect.objectContaining({
 						message:
-							"Could not open unplugged: failed to resolve path '/Volumes/usb/unplugged'",
+							"Could not open unplugged: There is no folder at /Volumes/usb/unplugged",
 						kind: "error",
 					}),
 				);

@@ -37,10 +37,22 @@ pub(crate) fn writing_in_memory(repo: &git2::Repository) -> Result<git2::Reposit
 
 /// # Errors
 ///
-/// Returns `not_a_git_repo` carrying git's own message when it is not.
+/// Returns `not_a_git_repo` when no repository opens there.
 pub fn validate_and_open(path: &std::path::Path) -> Result<git2::Repository, TrunkError> {
     git2::Repository::open(path)
-        .map_err(|e| TrunkError::new(Code::NotAGitRepo, e.message().to_owned()))
+        .map_err(|error| TrunkError::new(Code::NotAGitRepo, why_unopened(path, &error)))
+}
+
+fn why_unopened(path: &std::path::Path, error: &git2::Error) -> String {
+    if error.code() != git2::ErrorCode::NotFound {
+        return error.message().to_owned();
+    }
+
+    match path.try_exists() {
+        Ok(true) => format!("There is no Git repository in {}", path.display()),
+        Ok(false) => format!("There is no folder at {}", path.display()),
+        Err(_) => error.message().to_owned(),
+    }
 }
 
 /// The tree is named through the folder's own path where one of its parents is the tree,

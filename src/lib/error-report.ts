@@ -13,6 +13,14 @@ export function reasonOf(e: unknown, unsaid = "unknown error"): string {
 	return typeof message === "string" && message.trim() ? message : unsaid;
 }
 
+/** A reason that opens with its own "Could not" already says what failed, so
+ *  a second one in front of it would only stutter. */
+export function failureReport(failed: CouldNot, e: unknown): string {
+	const reason = reasonOf(e);
+
+	return reason.startsWith("Could not ") ? reason : `${failed}: ${reason}`;
+}
+
 export function reportErrorToast(e: unknown, fallback: CouldNot): void {
 	showToast(errorMessage(e, fallback), "error");
 }

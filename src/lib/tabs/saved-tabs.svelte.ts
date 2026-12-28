@@ -1,4 +1,4 @@
-import { reasonOf } from "../error-report.js";
+import { failureReport, reasonOf } from "../error-report.js";
 import {
 	flushPreferencesForUpdate,
 	preferenceGeneration,
@@ -64,7 +64,7 @@ export class SavedTabs {
 		void saving?.catch((error) => {
 			if (this.#disposed) return;
 
-			showToast(`Could not save tabs: ${reasonOf(error)}`, "error");
+			showToast(failureReport("Could not save tabs", error), "error");
 		});
 	}
 

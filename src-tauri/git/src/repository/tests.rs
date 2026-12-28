@@ -33,6 +33,24 @@ mod opening_a_folder {
         let refused = validate_and_open(folder.path()).err().unwrap();
 
         assert_eq!(refused.code, Code::NotAGitRepo);
+        assert_eq!(
+            refused.message,
+            format!("There is no Git repository in {}", folder.path().display())
+        );
+    }
+
+    #[test]
+    fn says_when_the_folder_is_gone() {
+        let parent = tempfile::tempdir().unwrap();
+        let gone = parent.path().join("unplugged");
+
+        let refused = validate_and_open(&gone).err().unwrap();
+
+        assert_eq!(refused.code, Code::NotAGitRepo);
+        assert_eq!(
+            refused.message,
+            format!("There is no folder at {}", gone.display())
+        );
     }
 }
 
