@@ -52,12 +52,12 @@ describe(ComparePanel, () => {
 		);
 	});
 
-	describe("from the empty tree", () => {
+	describe("from before the first commit", () => {
 		it("says so, and cannot be swapped", () => {
 			showComparison({ base: null });
 
 			expect(screen.getByTestId("compare-header")).toHaveTextContent(
-				"empty tree",
+				/^Before the first commit/,
 			);
 			expect(
 				screen.getByRole("button", { name: "Swap comparison direction" }),

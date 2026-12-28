@@ -99,8 +99,8 @@ const {
 		{#if base}
 			{@render commitCard(base)}
 		{:else}
-			<div class="text-callout leading-normal italic text-text-muted"
-				>empty tree</div
+			<div class="text-body font-semibold text-text-muted"
+				>Before the first commit</div
 			>
 		{/if}
 		<div
