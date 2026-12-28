@@ -22,7 +22,7 @@ target := env("CARGO_TARGET_DIR", justfile_directory() / "src-tauri/target")
 # receive nothing for longer than a test waits. So `just check` leaves these tests to `just
 # file-events` and CI, and a test that starts a watch belongs in one of these filters.
 file_event_tests := "(binary(suite) & test(/^(watcher|serve|background_fetch)::/)) | (package(trunk-tui) & test(/^watch::/))"
-file_event_app_tests := "tests/app/remote-changes.test.ts"
+file_event_app_tests := "tests/app/remote-changes.test.ts tests/app/remote-commit-connection-ended.test.ts tests/app/remote-server-replaced.test.ts"
 
 # List available recipes
 default:
@@ -280,7 +280,7 @@ vitest-cov:
 # Drive the assembled app headlessly: the real Svelte tree against a real Rust backend (name test files to run only those, after the same build)
 app-test *files: target-sweep
     cargo build {{workspace}} --example app_host --bin trunk
-    TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_CLI="{{target}}/debug/trunk" bun run test:app --exclude {{file_event_app_tests}} {{files}}
+    TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_CLI="{{target}}/debug/trunk" bun run test:app {{prepend("--exclude ", file_event_app_tests)}} {{files}}
 
 # The application harness tests that wait on file events (`file_event_app_tests`)
 app-test-file-events: target-sweep
