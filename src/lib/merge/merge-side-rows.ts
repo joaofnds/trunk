@@ -60,7 +60,7 @@ export interface SideRowsView {
 	readonly expanded: ReadonlySet<number>;
 	readonly wrapColumns: number;
 	readonly measured: ReadonlyMap<string, number>;
-	readonly conflictPartners: MergeSides["conflict_partners"];
+	readonly partners: MergeSides["partners"];
 }
 
 interface Fold {
@@ -75,7 +75,7 @@ interface RegionPlace {
 	readonly firstLine: Readonly<Record<MergeSide, number>>;
 }
 
-const NO_LINE = -1;
+type LinePair = readonly [ours: number, theirs: number];
 
 export function buildMergeSideRows(
 	regions: readonly MergeRegion[],
@@ -92,10 +92,10 @@ export function buildMergeSideRows(
 		if (conflict) conflictNum++;
 		const place = { regionIdx, conflictNum, firstLine };
 		const drawn = new RegionRows(region, place, view);
-		const fold = foldOf(regions, regionIdx, view);
+		const fold = foldOf(regions, view, { regionIdx, slots: drawn.slots });
 
 		if (conflict) {
-			append(rows, drawn.conflict(view.conflictPartners?.[regionIdx]));
+			append(rows, drawn.conflict());
 		} else if (fold) {
 			const { head, tail } = fold;
 			gaps.set(regionIdx, { row: rows.length + head, head, tail });
@@ -118,8 +118,8 @@ export function buildMergeSideRows(
 
 function foldOf(
 	regions: readonly MergeRegion[],
-	regionIdx: number,
 	{ context, expanded }: SideRowsView,
+	{ regionIdx, slots }: { readonly regionIdx: number; readonly slots: number },
 ): Fold | undefined {
 	if (context === null || expanded.has(regionIdx)) return undefined;
 
@@ -127,12 +127,18 @@ function foldOf(
 		regions[neighbour]?.type === "conflict";
 	const head = besideConflict(regionIdx - 1) ? context : 0;
 	const tail = besideConflict(regionIdx + 1) ? context : 0;
-	const hidden = slotsOf(itemAt(regions, regionIdx)) - head - tail;
+	const hidden = slots - head - tail;
 	return hidden > 0 ? { head, tail, hidden } : undefined;
 }
 
-function slotsOf({ oursLines, theirsLines }: MergeRegion): number {
-	return Math.max(oursLines.length, theirsLines.length);
+function pairsOf(
+	{ oursLines, theirsLines }: MergeRegion,
+	partners: readonly (number | null)[] | undefined,
+): readonly LinePair[] {
+	if (partners) return Array.from(pairedIndices(partners, theirsLines.length));
+
+	const slots = Math.max(oursLines.length, theirsLines.length);
+	return Array.from({ length: slots }, (_, slot) => [slot, slot]);
 }
 
 /** Adds rows one at a time, since a region can hold more of them than one call
@@ -143,7 +149,7 @@ function append(rows: MergeSideRow[], more: Iterable<MergeSideRow>): void {
 
 class RegionRows {
 	readonly #lines: Readonly<Record<MergeSide, readonly string[]>>;
-	readonly #slots: number;
+	readonly #pairs: readonly LinePair[];
 
 	constructor(
 		region: MergeRegion,
@@ -154,12 +160,14 @@ class RegionRows {
 			ours: linesOf(region, "ours"),
 			theirs: linesOf(region, "theirs"),
 		};
-		this.#slots = slotsOf(region);
+		this.#pairs = pairsOf(region, view.partners?.[place.regionIdx]);
 	}
 
-	*conflict(
-		partners: readonly (number | null)[] | undefined,
-	): Generator<MergeSideRow> {
+	get slots(): number {
+		return this.#pairs.length;
+	}
+
+	*conflict(): Generator<MergeSideRow> {
 		const { regionIdx, conflictNum } = this.place;
 		yield {
 			type: "conflict-header",
@@ -168,76 +176,48 @@ class RegionRows {
 			conflictNum,
 			height: CONFLICT_HEADER_HEIGHT,
 		};
-		if (!partners) {
-			yield* this.#aligned("conflict-line", 0, this.#slots);
-			return;
-		}
-
-		let slot = 0;
-		const pairs = pairedIndices(partners, this.#lines.theirs.length);
-		for (const [ours, theirs] of pairs) {
-			yield this.#row("conflict-line", slot++, { ours, theirs });
-		}
+		yield* this.#between("conflict-line", 0, this.slots);
 	}
 
 	whole(): Generator<MergeSideRow> {
-		return this.#aligned("context", 0, this.#slots);
+		return this.#between("context", 0, this.slots);
 	}
 
 	*folded(fold: Fold): Generator<MergeSideRow> {
-		yield* this.#aligned("context", 0, fold.head);
+		yield* this.#between("context", 0, fold.head);
 		yield this.#gap(fold);
-		yield* this.#lastLines(fold);
+		yield* this.#between("context", this.slots - fold.tail, this.slots);
 	}
 
-	*#aligned(
+	*#between(
 		type: "context" | "conflict-line",
 		from: number,
 		to: number,
 	): Generator<MergeSideRow> {
-		for (let slot = from; slot < to; slot++) {
-			yield this.#row(type, slot, { ours: slot, theirs: slot });
-		}
+		for (let slot = from; slot < to; slot++) yield this.#row(type, slot);
 	}
 
 	#gap({ head, tail, hidden }: Fold): MergeSideRow {
 		const { regionIdx, conflictNum } = this.place;
-		const hiddenOf = (side: MergeSide) =>
-			Math.max(0, this.#lines[side].length - head - tail);
+		const folded = this.#pairs.slice(head, this.slots - tail);
+		const linesIn = (side: MergeSide, at: 0 | 1) =>
+			folded.filter((pair) => this.#lines[side][pair[at]] !== undefined).length;
 		return {
 			type: "gap",
 			regionIdx,
 			slot: head,
 			conflictNum,
 			hidden,
-			hiddenBySide: { ours: hiddenOf("ours"), theirs: hiddenOf("theirs") },
+			hiddenBySide: { ours: linesIn("ours", 0), theirs: linesIn("theirs", 1) },
 			height: BAR_HEIGHT,
 		};
 	}
 
-	/** Each side keeps its own last lines before a conflict, even when Git
-	 *  merged an insertion on only one side of the gap. */
-	*#lastLines({ head, tail }: Fold): Generator<MergeSideRow> {
-		for (let fromEnd = tail; fromEnd > 0; fromEnd--) {
-			const lineOf = (side: MergeSide) => {
-				const index = this.#lines[side].length - fromEnd;
-				return index < head ? NO_LINE : index;
-			};
-			yield this.#row("context", this.#slots - fromEnd, {
-				ours: lineOf("ours"),
-				theirs: lineOf("theirs"),
-			});
-		}
-	}
-
-	#row(
-		type: "context" | "conflict-line",
-		slot: number,
-		lines: Readonly<Record<MergeSide, number>>,
-	): MergeSideRow {
+	#row(type: "context" | "conflict-line", slot: number): MergeSideRow {
 		const { regionIdx, conflictNum } = this.place;
-		const ours = this.#line("ours", lines.ours);
-		const theirs = this.#line("theirs", lines.theirs);
+		const pair = itemAt(this.#pairs, slot);
+		const ours = this.#line("ours", pair[0]);
+		const theirs = this.#line("theirs", pair[1]);
 		const height = Math.max(this.#heightOf(ours), this.#heightOf(theirs));
 		return { type, regionIdx, slot, conflictNum, ours, theirs, height };
 	}

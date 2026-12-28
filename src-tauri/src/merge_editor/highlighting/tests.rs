@@ -2,7 +2,9 @@ mod regions;
 
 use super::*;
 use crate::word_spans::{FakeClock, WORD_DIFF_BUDGET};
-use regions::{assert_only_words_are_marked_after, emphasis, highlighted, replacements};
+use regions::{
+    assert_only_words_are_marked_after, emphasis, highlighted, merged_by_git, replacements,
+};
 
 #[test]
 fn text_files_show_the_changed_values_without_a_syntax_grammar() {
@@ -103,8 +105,56 @@ fn a_spent_budget_keeps_the_syntax_and_marks_no_words() {
     budget.spend(|_| clock.advance(WORD_DIFF_BUDGET));
     let regions = [replacements(&["const value = 15;"], &["const value = 12;"])];
 
-    let ours = sides("file.ts", &regions, budget).ours_spans;
+    let ours = sides("file.ts", &regions, budget).unwrap().ours_spans;
 
     assert!(ours[&1].iter().any(|span| !span.syntax_class.is_empty()));
     assert!(ours[&1].iter().all(|span| !span.emphasized));
+}
+
+mod in_text_git_merged {
+    use super::*;
+
+    #[test]
+    fn the_lines_below_an_insertion_pair_with_their_own_copies() {
+        let regions = [merged_by_git(
+            &["export {", "  owner,", "  admin,", "}"],
+            &["export {", "  admin,", "}"],
+        )];
+
+        let partners = highlighted("roles.ts", &regions).partners;
+
+        assert_eq!(partners[&0], [Some(0), None, Some(1), Some(2)]);
+    }
+
+    #[test]
+    fn an_edited_line_pairs_with_the_line_it_was_rather_than_with_the_one_added_above_it() {
+        let regions = [merged_by_git(
+            &["{", "  accent: \"cyan\",", "}"],
+            &["{", "  // brand", "  accent: \"amber\",", "}"],
+        )];
+
+        let partners = highlighted("theme.ts", &regions).partners;
+
+        assert_eq!(partners[&0], [Some(0), Some(2), Some(3)]);
+    }
+
+    #[test]
+    fn lines_past_the_word_diffs_budget_pair_by_position() {
+        let long = "x".repeat(1_000);
+        let regions = [merged_by_git(
+            &["{", &long, "}"],
+            &["{", "short", "added", "}"],
+        )];
+
+        let partners = highlighted("theme.ts", &regions).partners;
+
+        assert_eq!(partners[&0], [Some(0), Some(1), Some(3)]);
+    }
+
+    #[test]
+    fn sides_that_agree_need_no_partners() {
+        let regions = [merged_by_git(&["one", "two"], &["one", "two"])];
+
+        assert!(highlighted("notes.txt", &regions).partners.is_empty());
+    }
 }

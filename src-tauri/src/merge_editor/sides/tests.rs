@@ -21,7 +21,7 @@ fn the_editor_gets_the_words_that_changed_between_the_lines_that_pair_up() {
         .presentation;
 
     let emphasized = |span: &&MergedSpan| span.emphasized;
-    assert_eq!(shown.conflict_partners[&0], [None, Some(0)]);
+    assert_eq!(shown.partners[&0], [None, Some(0)]);
     assert_eq!(text_of(&shown.ours_spans[&2], current, emphasized), "O");
     assert_eq!(text_of(&shown.theirs_spans[&1], incoming, emphasized), "K");
 }
@@ -50,7 +50,7 @@ fn taking_a_side_gets_neither() {
         .unwrap()
         .presentation;
 
-    assert!(shown.conflict_partners.is_empty());
+    assert!(shown.partners.is_empty());
     assert!(shown.ours_spans.is_empty());
     assert!(shown.theirs_spans.is_empty());
 }

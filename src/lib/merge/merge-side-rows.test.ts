@@ -11,7 +11,7 @@ describe(buildMergeSideRows, () => {
 	it("keeps a leading insertion alone and seats the edited values on the same row", () => {
 		const model = sideRowsOf(
 			[conflictRegion(["extra", "shortcut: O"], ["shortcut: K"])],
-			{ conflictPartners: { 0: [null, 0] } },
+			{ partners: { 0: [null, 0] } },
 		);
 		expect(
 			model.rows.slice(1).map((row) => [row.ours?.key, row.theirs?.key]),
@@ -21,29 +21,56 @@ describe(buildMergeSideRows, () => {
 		]);
 	});
 
+	it("seats the lines both sides share on one row below a line only one of them has", () => {
+		const model = sideRowsOf(
+			[
+				gitMergedRegion({
+					ours: ["export {", "  owner,", "  admin,"],
+					theirs: ["export {", "  admin,"],
+					merged: ["export {", "  owner,", "  admin,"],
+				}),
+			],
+			{ partners: { 0: [0, null, 1] } },
+		);
+
+		expect(
+			model.rows.map(({ ours, theirs }) => [ours?.text, theirs?.text]),
+		).toEqual([
+			["export {", "export {"],
+			["  owner,", undefined],
+			["  admin,", "  admin,"],
+		]);
+	});
+
 	it("preserves each side's numbered conflict context while expanding a single gap", () => {
 		const regions = [
 			gitMergedRegion({
 				ours: ["a", "b", "c", "d"],
-				theirs: ["x", "y"],
+				theirs: ["b", "d"],
 				merged: ["a", "b", "c", "d"],
 			}),
 			conflictRegion(["ours"], ["theirs"]),
 			mergedRegion("next", "hidden", "last"),
 			conflictRegion(["again"], []),
 		];
+		const partners = { 0: [null, 0, null, 1] };
 
-		const folded = sideRowsOf(regions, { context: 1 });
+		const folded = sideRowsOf(regions, { partners, context: 1 });
 		const expanded = sideRowsOf(regions, {
+			partners,
 			context: 1,
 			expanded: new Set([2]),
 		});
-		const full = sideRowsOf(regions);
+		const full = sideRowsOf(regions, { partners });
 
-		expect(folded.rows[0]).toMatchObject({ type: "gap", hidden: 3 });
+		expect(folded.rows[0]).toMatchObject({
+			type: "gap",
+			hidden: 3,
+			hiddenBySide: { ours: 3, theirs: 1 },
+		});
 		expect(folded.rows[1]).toMatchObject({
 			ours: { text: "d", lineNum: 4 },
-			theirs: { text: "y", lineNum: 2 },
+			theirs: { text: "d", lineNum: 2 },
 		});
 		expect(folded.rows[3]).toMatchObject({
 			ours: { key: "ours-1-0", lineNum: 5 },

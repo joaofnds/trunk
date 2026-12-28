@@ -175,11 +175,19 @@ export class MergePanes {
 		this.view.rows.unfold(row.regionIdx);
 		if (!focused) return;
 
+		const line = this.view.rows.model.rows.find(
+			(shown) =>
+				shown.regionIdx === row.regionIdx &&
+				shown.slot >= row.slot &&
+				shown[side],
+		);
 		tick().then(() => {
 			const pane = this.#elements[side];
-			const first = pane?.querySelector<HTMLElement>(
-				`[data-context="${row.regionIdx}-${row.slot}"]`,
-			);
+			const first =
+				line &&
+				pane?.querySelector<HTMLElement>(
+					`[data-context="${line.regionIdx}-${line.slot}"]`,
+				);
 			(first ?? pane)?.focus({ preventScroll: true });
 		});
 	}
@@ -317,7 +325,6 @@ export class MergePanes {
 					viewport: this.#height,
 					focusedRegion:
 						before.layout === after.layout ? undefined : this.region,
-					readingSide: this.#reading,
 				});
 				this.scheduler.cancelFrame(this.#frame);
 				this.#ignoreOwnScroll();

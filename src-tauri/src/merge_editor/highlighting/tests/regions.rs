@@ -10,11 +10,19 @@ pub(super) fn replacements(ours: &[&str], theirs: &[&str]) -> MergeRegion {
     }
 }
 
+pub(super) fn merged_by_git(ours: &[&str], theirs: &[&str]) -> MergeRegion {
+    MergeRegion::Merged {
+        ours_lines: ours.iter().map(|line| (*line).to_owned()).collect(),
+        theirs_lines: theirs.iter().map(|line| (*line).to_owned()).collect(),
+        merged_lines: Vec::new(),
+    }
+}
+
 pub(super) fn highlighted(file_path: &str, regions: &[MergeRegion]) -> MergePresentation {
     let clock = FakeClock::stopped();
     let now = || clock.now();
 
-    sides(file_path, regions, WordDiffBudget::timed_by(&now))
+    sides(file_path, regions, WordDiffBudget::timed_by(&now)).unwrap()
 }
 
 pub(super) fn emphasis<'a>(lines: &MergeLineSpans, number: usize, ascii: &'a str) -> Vec<&'a str> {

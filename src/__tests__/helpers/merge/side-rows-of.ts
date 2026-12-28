@@ -14,7 +14,7 @@ export function sideRowsOf(
 		expanded: new Set(),
 		wrapColumns: 0,
 		measured: new Map(),
-		conflictPartners: undefined,
+		partners: undefined,
 		...view,
 	});
 }

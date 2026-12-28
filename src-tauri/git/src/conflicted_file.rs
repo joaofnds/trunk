@@ -1,14 +1,17 @@
 mod ancestor;
+mod line_runs;
 mod markers;
 mod pieces;
 mod side_slices;
 
 pub use ancestor::{ShownConflict, marked_ancestor};
+pub use line_runs::LineRun;
 pub use pieces::{DEFAULT_MARKER_SIZE, holds_conflict};
 
 use serde::Serialize;
 use ts_rs::TS;
 
+use line_runs::{Compared, changed_runs};
 use pieces::{ConflictLines, Piece, Reading, Side, read, split_lines};
 use side_slices::side_slices;
 
@@ -41,6 +44,18 @@ impl MergeRegion {
         match self {
             Self::Merged { theirs_lines, .. } | Self::Conflict { theirs_lines, .. } => theirs_lines,
         }
+    }
+
+    /// Where the two sides differ, with ours as the old lines and theirs as the new.
+    ///
+    /// # Errors
+    ///
+    /// Returns the git error when the sides will not diff.
+    pub fn differing_runs(&self) -> Result<Vec<LineRun>, git2::Error> {
+        changed_runs(Compared {
+            old: self.ours(),
+            new: self.theirs(),
+        })
     }
 }
 

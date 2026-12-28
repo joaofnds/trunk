@@ -26,7 +26,7 @@ impl MergeSides {
         let sides = ConflictSides::read(repo, file_path, purpose)?;
         let presentation = match purpose {
             MergeReadPurpose::Editor => {
-                highlighting::sides(file_path, &sides.regions, WordDiffBudget::for_a_file())
+                highlighting::sides(file_path, &sides.regions, WordDiffBudget::for_a_file())?
             }
             MergeReadPurpose::Resolution => MergePresentation::default(),
         };

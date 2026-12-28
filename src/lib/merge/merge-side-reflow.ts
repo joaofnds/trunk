@@ -1,7 +1,6 @@
 import { itemAt } from "../item-at.js";
 import { windowFor } from "../virtual-window.js";
 import type { MergeSideRow, SideRows } from "./merge-side-rows.js";
-import type { MergeSide } from "./taken-lines.js";
 
 interface Reflow {
 	readonly before: SideRows;
@@ -9,7 +8,6 @@ interface Reflow {
 	readonly top: number;
 	readonly viewport: number;
 	readonly focusedRegion?: number | undefined;
-	readonly readingSide: MergeSide;
 }
 
 export function reflowedSideTop(reflow: Reflow): number {
@@ -25,7 +23,7 @@ export function reflowedSideTop(reflow: Reflow): number {
 	const anchor = before.rows[first];
 	if (!anchor) return 0;
 
-	const row = rowShowing(anchor, after, reflow.readingSide);
+	const row = rowShowing(anchor, after);
 	if (row === undefined) return top;
 
 	const within = Math.min(
@@ -49,26 +47,12 @@ function focusedConflictTop(reflow: Reflow): number | undefined {
 }
 
 function rowShowing(
-	anchor: MergeSideRow,
+	{ regionIdx, slot }: MergeSideRow,
 	{ rows, gaps }: SideRows,
-	readingSide: MergeSide,
 ): number | undefined {
-	const other = readingSide === "ours" ? "theirs" : "ours";
-	const side = anchor[readingSide] ? readingSide : other;
-	const key = anchor[side]?.key;
-	if (key !== undefined) {
-		const line = found(rows.findIndex((row) => row[side]?.key === key));
-		const shown = line ?? gaps.get(anchor.regionIdx)?.row;
-		if (shown !== undefined) return shown;
-	}
-
-	return found(
-		rows.findIndex(
-			(row) => row.regionIdx === anchor.regionIdx && row.slot === anchor.slot,
-		),
+	const same = rows.findIndex(
+		(row) => row.regionIdx === regionIdx && row.slot === slot,
 	);
-}
 
-function found(index: number): number | undefined {
-	return index < 0 ? undefined : index;
+	return same < 0 ? gaps.get(regionIdx)?.row : same;
 }

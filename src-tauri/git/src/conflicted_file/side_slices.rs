@@ -1,9 +1,7 @@
 use std::ops::Range;
 
-use git2::DiffOptions;
-
+use super::line_runs::{Compared, LineRun, changed_runs};
 use super::pieces::{Piece, Side};
-use crate::changed_run::ChangedRun;
 
 /// Lines a merge removed at a conflict's edge go to the merged piece beside it rather
 /// than into the conflict.
@@ -18,8 +16,8 @@ pub(super) fn side_slices(
         .copied()
         .collect();
     let runs = changed_runs(Compared {
-        side: side_lines,
-        resolved: &resolved,
+        old: side_lines,
+        new: &resolved,
     })?;
 
     let mut slices = Vec::with_capacity(pieces.len());
@@ -43,69 +41,29 @@ pub(super) fn side_slices(
     Ok(slices)
 }
 
-struct Compared<'a> {
-    side: &'a [&'a str],
-    resolved: &'a [&'a str],
-}
-
-struct SideRun {
-    side: Range<usize>,
-    resolved: Range<usize>,
-}
-
-fn changed_runs(compared: Compared<'_>) -> Result<Vec<SideRun>, git2::Error> {
-    let side = each_ending_in_a_newline(compared.side);
-    let resolved = each_ending_in_a_newline(compared.resolved);
-    let runs = ChangedRun::between(&side, &resolved, DiffOptions::new())?;
-
-    Ok(runs
-        .into_iter()
-        .map(|run| SideRun {
-            side: indexes(&run.old_lines),
-            resolved: indexes(&run.new_lines),
-        })
-        .collect())
-}
-
-/// The carriage return of a line ending stays out, since a side's last line can lack the
-/// one the file has.
-fn each_ending_in_a_newline(lines: &[&str]) -> Vec<u8> {
-    let mut text = Vec::with_capacity(lines.iter().map(|line| line.len() + 1).sum());
-    for line in lines {
-        text.extend_from_slice(line.strip_suffix('\r').unwrap_or(line).as_bytes());
-        text.push(b'\n');
-    }
-
-    text
-}
-
-const fn indexes(lines: &Range<u32>) -> Range<usize> {
-    lines.start as usize - 1..lines.end as usize - 1
-}
-
 /// Lines the side has and the resolved file lacks at that boundary can go before it or
 /// after it, so both ends come back, earliest first.
-fn side_position(runs: &[SideRun], at: usize) -> (usize, usize) {
+fn side_position(runs: &[LineRun], at: usize) -> (usize, usize) {
     let mut offset_side = 0;
     let mut offset_resolved = 0;
     for run in runs {
-        if at < run.resolved.start || (at == run.resolved.start && !run.resolved.is_empty()) {
-            let position = run.side.start - (run.resolved.start - at);
+        if at < run.new.start || (at == run.new.start && !run.new.is_empty()) {
+            let position = run.old.start - (run.new.start - at);
             return (position, position);
         }
 
-        if at < run.resolved.end {
-            let position = run.side.start + (at - run.resolved.start).min(run.side.len());
+        if at < run.new.end {
+            let position = run.old.start + (at - run.new.start).min(run.old.len());
             return (position, position);
         }
 
-        if at == run.resolved.end {
-            let early = run.side.start + run.resolved.len().min(run.side.len());
-            return (early, run.side.end);
+        if at == run.new.end {
+            let early = run.old.start + run.new.len().min(run.old.len());
+            return (early, run.old.end);
         }
 
-        offset_side = run.side.end;
-        offset_resolved = run.resolved.end;
+        offset_side = run.old.end;
+        offset_resolved = run.new.end;
     }
 
     let position = offset_side + (at - offset_resolved);

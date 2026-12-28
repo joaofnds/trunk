@@ -134,8 +134,8 @@ describe(MergeEditor, () => {
 		const choice = "\tnew value  ";
 
 		beforeEach(async () => {
-			host.holds(
-				sidesOf(
+			host.holds({
+				...sidesOf(
 					gitMergedRegion({
 						ours: first,
 						theirs: first.slice(2),
@@ -145,7 +145,8 @@ describe(MergeEditor, () => {
 					mergedRegion(...middle),
 					conflictRegion(["last ours"], ["last theirs"]),
 				),
-			);
+				partners: { 0: [null, null, 0, 1, 2, 3] },
+			});
 			await host.open();
 			await press("Show conflicts with context");
 		});
@@ -168,10 +169,7 @@ describe(MergeEditor, () => {
 			expect(incoming.getByText("three")).toBeVisible();
 			expect(within(pane("current")).getByText("one")).toBeVisible();
 			expect(within(pane("current")).queryByText("e")).toBeNull();
-			expect(document.activeElement).not.toBe(document.body);
-			expect(document.activeElement).toContainElement(
-				incoming.getByText("three"),
-			);
+			expect(document.activeElement).toHaveTextContent(/^1\s*three$/);
 		});
 
 		it("hides an expanded gap again after the full file is shown", async () => {

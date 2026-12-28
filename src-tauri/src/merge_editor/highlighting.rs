@@ -1,19 +1,24 @@
+mod partners;
+
 use crate::syntax::{self, FileName, MergedSpan};
-use crate::word_spans::{self, LinePairing, WordDiffBudget, WordSpan};
+use crate::word_spans::{self, WordDiffBudget, WordSpan};
 use serde::Serialize;
 use syntect::easy::HighlightLines;
 use trunk_git::conflicted_file::MergeRegion;
 use ts_rs::TS;
 
+use partners::Partners;
+
 pub(crate) type MergeLineSpans = std::collections::BTreeMap<usize, Vec<MergedSpan>>;
 
-pub(crate) type MergePartners = std::collections::BTreeMap<usize, Vec<Option<usize>>>;
+/// By region, the line of theirs each line of ours sits beside.
+pub(crate) type MergePartners = std::collections::BTreeMap<usize, Partners>;
 
 #[derive(Debug, Default, Serialize, Clone, TS)]
 pub struct MergePresentation {
     #[serde(skip_serializing_if = "MergePartners::is_empty")]
     #[ts(optional, as = "Option<_>")]
-    pub conflict_partners: MergePartners,
+    pub partners: MergePartners,
     #[serde(skip_serializing_if = "MergeLineSpans::is_empty")]
     #[ts(optional, as = "Option<_>")]
     pub ours_spans: MergeLineSpans,
@@ -90,53 +95,40 @@ pub(super) fn sides(
     file_path: &str,
     regions: &[MergeRegion],
     mut budget: WordDiffBudget<'_>,
-) -> MergePresentation {
+) -> Result<MergePresentation, git2::Error> {
     let file_name = FileName::of(file_path);
     let mut ours = Pane::new(file_name);
     let mut theirs = Pane::new(file_name);
-    let mut conflict_partners = MergePartners::new();
+    let mut partners = MergePartners::new();
     for (index, region) in regions.iter().enumerate() {
-        match region {
-            MergeRegion::Merged {
-                ours_lines,
-                theirs_lines,
-                ..
-            } => {
+        let (ours_lines, theirs_lines) = (region.ours(), region.theirs());
+        let paired = match region {
+            MergeRegion::Merged { .. } => {
                 ours.region(ours_lines, &[]);
                 theirs.region(theirs_lines, &[]);
+                partners::in_merged_text(region, &mut budget)?
             }
-            MergeRegion::Conflict {
-                ours_lines,
-                theirs_lines,
-            } => {
-                let words = budget
-                    .spend(|deadline| word_spans::for_conflict(ours_lines, theirs_lines, deadline));
+            MergeRegion::Conflict { .. } => {
+                let words = budget.spend(|deadline| {
+                    word_spans::between_sides(ours_lines, theirs_lines, deadline)
+                });
                 let spans = words.as_ref().map_or(&[][..], |diff| diff.spans.as_slice());
                 let (old, new) = spans.split_at(ours_lines.len().min(spans.len()));
                 ours.region(ours_lines, old);
                 theirs.region(theirs_lines, new);
-                if let Some(diff) = words
-                    && diff.pairing[0] != LinePairing::Unknown
-                {
-                    let partners = diff.pairing[..ours_lines.len()]
-                        .iter()
-                        .map(|verdict| match verdict {
-                            LinePairing::Partner { line } => {
-                                Some(*line as usize - ours_lines.len())
-                            }
-                            _ => None,
-                        })
-                        .collect();
-                    conflict_partners.insert(index, partners);
-                }
+                words.and_then(|diff| partners::found_by(&diff, ours_lines.len()))
             }
+        };
+        if let Some(paired) = paired {
+            partners.insert(index, paired);
         }
     }
-    MergePresentation {
+
+    Ok(MergePresentation {
+        partners,
         ours_spans: ours.spans,
         theirs_spans: theirs.spans,
-        conflict_partners,
-    }
+    })
 }
 
 #[cfg(test)]

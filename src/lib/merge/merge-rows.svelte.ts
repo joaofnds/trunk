@@ -66,7 +66,7 @@ export class MergeRows {
 			expanded: this.#unfolded,
 			wrapColumns: this.columns,
 			measured: this.wrapped.heights,
-			conflictPartners: this.view.sides()?.conflict_partners,
+			partners: this.view.sides()?.partners,
 		}),
 	);
 

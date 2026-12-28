@@ -55,7 +55,7 @@ impl HunkWordDiff {
     }
 }
 
-pub(crate) fn for_conflict(
+pub(crate) fn between_sides(
     ours: &[String],
     theirs: &[String],
     deadline: &WordDiffDeadline,
