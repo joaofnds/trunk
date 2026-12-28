@@ -218,6 +218,7 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 .close {
 	grid-area: close;
 	justify-self: end;
+	display: flex;
 }
 
 @container diff-toolbar (min-width: 272px) and (max-width: 440px) {

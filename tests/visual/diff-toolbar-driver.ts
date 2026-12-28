@@ -2,7 +2,7 @@ import type { Locator, Page } from "playwright";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { fileOf } from "../app/histories/file-of.js";
 import { byTooltip } from "./by-tooltip.js";
-import { wholenessOf } from "./measure-element.js";
+import { centerOf, wholenessOf } from "./measure-element.js";
 import type { Scene } from "./scene.js";
 import { SMALLEST_WINDOW } from "./smallest-window.js";
 
@@ -67,6 +67,13 @@ class DiffToolbarDriver {
 
 	buttons() {
 		return wholenessOf(this.toolbar.getByRole("button"));
+	}
+
+	async buttonLines(): Promise<number[]> {
+		const buttons = await this.toolbar.getByRole("button").all();
+		const centers = await Promise.all(buttons.map(centerOf));
+
+		return Array.from(new Set(centers.map(({ y }) => y)));
 	}
 }
 

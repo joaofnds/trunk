@@ -34,3 +34,8 @@ test.for([
 			);
 		}),
 );
+
+test("sets every button of a diff on the two lines of the narrowest toolbar", (context) =>
+	harness.open(context, narrowDiffToolbar("a commit"), async (diff) => {
+		expect(await diff.buttonLines()).toHaveLength(2);
+	}));
