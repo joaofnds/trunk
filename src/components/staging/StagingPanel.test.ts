@@ -46,6 +46,18 @@ describe(StagingPanel, () => {
 		},
 	);
 
+	it("counts a file once that is staged in part", async () => {
+		stubLayout({ width: 320, height: 700 });
+		host.holds({
+			unstaged: [makeFile("README.md"), makeFile("src/main.ts")],
+			staged: [makeFile("src/main.ts")],
+		});
+
+		await host.open();
+
+		expect(screen.getByText("2 files changed")).toBeVisible();
+	});
+
 	it("says a clean working tree has no changes, in place of counting none", async () => {
 		host.holds({});
 

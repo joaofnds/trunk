@@ -58,12 +58,13 @@ export class StagingLists {
 		return above !== undefined && this[above].open;
 	}
 
+	/** A file staged in part is in two lists. */
 	get total(): number {
-		return (
-			this.conflicted.files.length +
-			this.unstaged.files.length +
-			this.staged.files.length
+		const listed = [this.conflicted, this.unstaged, this.staged].flatMap(
+			({ files }) => files.map(({ path }) => path),
 		);
+
+		return new Set(listed).size;
 	}
 
 	bulkLabel(verb: string, count: number, unfiltered: string): string {
