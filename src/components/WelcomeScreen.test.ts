@@ -29,7 +29,7 @@ describe(WelcomeScreen, () => {
 	it("draws Open Repository as the large primary action", async () => {
 		await showWelcomeScreen();
 
-		expect(screen.getByText("Open Repository")).toHaveClass(
+		expect(screen.getByRole("button", { name: "Open Repository" })).toHaveClass(
 			"bg-accent",
 			"h-control-lg",
 		);

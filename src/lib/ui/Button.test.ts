@@ -258,28 +258,17 @@ describe(Button, () => {
 			expect(clicks).toEqual([]);
 		});
 
-		it("turns the app's spinner in place of an icon button's glyph", () => {
-			render(Button, {
-				props: {
-					busy: true,
-					icon: true,
-					"aria-label": "Push",
-					children: label,
-				},
-			});
-
-			const button = screen.getByRole("button", { name: "Push" });
-			expect(button.querySelector(".lucide-loader-circle")).toHaveClass(
-				"animate-spin",
-			);
-			expect(button).not.toHaveTextContent("Save");
-		});
-
-		it("leads a text button's label with the spinner", () => {
+		it("gives its label's place to the app's spinner once the work has taken a while", () => {
 			render(Button, { props: { busy: true, children: label } });
 
-			const button = screen.getByRole("button", { name: "Save" });
-			expect(button.firstElementChild).toHaveClass("lucide-loader-circle");
+			const spinner = screen
+				.getByRole("button", { name: "Save" })
+				.querySelector(".lucide-loader-circle");
+			expect(spinner).toHaveClass("animate-spin");
+			expect(spinner?.parentElement).toHaveClass("animate-appear-late");
+			expect(screen.getByText("Save").parentElement).toHaveClass(
+				"animate-leave-late",
+			);
 		});
 
 		it("keeps its variant's paint, with the progress cursor", () => {

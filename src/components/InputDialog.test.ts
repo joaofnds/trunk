@@ -57,8 +57,10 @@ describe(InputDialog, () => {
 
 		await writeBranchName("my-branch");
 
-		expect(screen.getByText("OK")).toHaveClass("bg-accent");
-		expect(screen.getByText("Cancel")).toHaveClass("border-border");
+		expect(screen.getByRole("button", { name: "OK" })).toHaveClass("bg-accent");
+		expect(screen.getByRole("button", { name: "Cancel" })).toHaveClass(
+			"border-border",
+		);
 	});
 
 	it("names its confirm button as it is told", () => {

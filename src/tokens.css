@@ -120,6 +120,8 @@
 	--animate-appear: appear var(--duration-fast) var(--ease-standard);
 	--animate-appear-late: appear var(--duration-fast) var(--ease-standard) 500ms
 		backwards;
+	--animate-leave-late: leave var(--duration-fast) var(--ease-standard) 500ms
+		forwards;
 	--animate-arrive: arrive var(--duration-fast) var(--ease-standard);
 
 	--radius: calc(1 * var(--u));

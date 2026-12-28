@@ -15,6 +15,10 @@ import { painted, settled } from "./settle.js";
 const MASKED_TEXT =
 	"[data-catalog-text], [data-catalog-labels] :is(h3, h4, summary, span:not(:has(*)):not(:empty))";
 
+/** Text with no glyph in the capture: what the mask covers, and a busy button's
+ *  label, which has faded out under its spinner by then. */
+const UNDRAWN_TEXT = `${MASKED_TEXT}, button[aria-busy="true"]`;
+
 const MAX_TAB_STOPS = 1000;
 
 /** Tab presses between two asks whether the walk came back round. Each ask is
@@ -60,7 +64,7 @@ export class CatalogHarness {
 	async unmaskedText(test: CaptureTest): Promise<string[]> {
 		const catalog = await this.loaded(test.signal);
 
-		return catalog.evaluate(textOutside, MASKED_TEXT);
+		return catalog.evaluate(textOutside, UNDRAWN_TEXT);
 	}
 
 	/** Plain Tab, which WebKit walks past a button that names no `tabindex`
@@ -146,7 +150,7 @@ export class CatalogHarness {
 	}
 }
 
-function textOutside(root: Element, masked: string): string[] {
+function textOutside(root: Element, undrawn: string): string[] {
 	const outside: string[] = [];
 	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 	for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
@@ -154,7 +158,7 @@ function textOutside(root: Element, masked: string): string[] {
 		const holder = node.parentElement;
 		if (text === "" || holder === null) continue;
 
-		if (holder.closest(masked) !== null || !holder.checkVisibility()) continue;
+		if (holder.closest(undrawn) !== null || !holder.checkVisibility()) continue;
 
 		outside.push(text);
 	}

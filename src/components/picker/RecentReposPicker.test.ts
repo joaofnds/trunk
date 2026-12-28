@@ -55,7 +55,9 @@ describe(RecentReposPicker, () => {
 		it("offers Open Repository as the primary action", async () => {
 			await ShownPicker.show();
 
-			expect(screen.getByText("Open Repository")).toHaveClass("bg-accent");
+			expect(
+				screen.getByRole("button", { name: "Open Repository" }),
+			).toHaveClass("bg-accent");
 		});
 	});
 
@@ -74,7 +76,9 @@ describe(RecentReposPicker, () => {
 		});
 
 		it("offers Open Repository as the primary action", () => {
-			expect(screen.getByText("Open Repository")).toHaveClass("bg-accent");
+			expect(
+				screen.getByRole("button", { name: "Open Repository" }),
+			).toHaveClass("bg-accent");
 		});
 	});
 

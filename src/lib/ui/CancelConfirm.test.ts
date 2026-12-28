@@ -18,8 +18,12 @@ describe(CancelConfirm, () => {
 		});
 
 		expect(buttonNames()).toEqual(["Cancel", "Save"]);
-		expect(screen.getByText("Cancel")).toHaveClass("border-border");
-		expect(screen.getByText("Save")).toHaveClass("bg-accent");
+		expect(screen.getByRole("button", { name: "Cancel" })).toHaveClass(
+			"border-border",
+		);
+		expect(screen.getByRole("button", { name: "Save" })).toHaveClass(
+			"bg-accent",
+		);
 	});
 
 	it("draws an action that destroys in the danger tone, still last", () => {
@@ -31,7 +35,9 @@ describe(CancelConfirm, () => {
 		});
 
 		expect(buttonNames()).toEqual(["Cancel", "Delete"]);
-		expect(screen.getByText("Delete")).toHaveClass("bg-danger-bg");
+		expect(screen.getByRole("button", { name: "Delete" })).toHaveClass(
+			"bg-danger-bg",
+		);
 	});
 
 	it("places another way out between the two", () => {

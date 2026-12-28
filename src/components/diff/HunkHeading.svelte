@@ -36,9 +36,7 @@ const scope = $derived(header.slice(range.length).trim());
 			gap.more ? context?.reveal(index) : context?.collapse(index)}
 	>
 		{#if gap.more}
-			{#if !gap.busy}
-				<ArrowUpFromLine aria-hidden="true" />
-			{/if}
+			<ArrowUpFromLine aria-hidden="true" />
 			{gap.more}
 		{:else}
 			<FoldVertical aria-hidden="true" />

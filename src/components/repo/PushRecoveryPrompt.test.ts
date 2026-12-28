@@ -80,8 +80,12 @@ describe(PushRecoveryPrompt, () => {
 		it("paints Force Push in the danger tone beside a plain Cancel", async () => {
 			await prompt.showAfter(DIVERGED);
 
-			expect(screen.getByText("Force Push")).toHaveClass("bg-danger-bg");
-			expect(screen.getByText("Cancel")).toHaveClass("border-border");
+			expect(screen.getByRole("button", { name: "Force Push" })).toHaveClass(
+				"bg-danger-bg",
+			);
+			expect(screen.getByRole("button", { name: "Cancel" })).toHaveClass(
+				"border-border",
+			);
 		});
 
 		it.each([aRebase(), { kind: "bisect" }] as const)(

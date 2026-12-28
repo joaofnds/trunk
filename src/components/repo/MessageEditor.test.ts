@@ -35,8 +35,12 @@ describe(MessageEditor, () => {
 	it("draws Commit as the primary action beside a plain Cancel", async () => {
 		await editor.open("x");
 
-		expect(screen.getByText("Commit")).toHaveClass("bg-accent");
-		expect(screen.getByText("Cancel")).toHaveClass("border-border");
+		expect(screen.getByRole("button", { name: "Commit" })).toHaveClass(
+			"bg-accent",
+		);
+		expect(screen.getByRole("button", { name: "Cancel" })).toHaveClass(
+			"border-border",
+		);
 	});
 
 	it("answers the edited message and closes on Commit", async () => {

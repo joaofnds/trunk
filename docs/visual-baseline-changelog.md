@@ -773,3 +773,11 @@ ToastCard shows a card that names what its notice comes from, so everything unde
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-28
+
+A busy button keeps its width and shows the spinner in its label's place
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

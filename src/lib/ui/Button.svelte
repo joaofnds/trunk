@@ -111,11 +111,11 @@ const HEIGHTS: Record<ButtonSize, { fixed: string; wrapping: string }> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-	xs: "gap-1 px-2 text-small",
-	sm: "gap-1 px-2 text-small",
-	base: "gap-1 px-3 text-callout",
-	md: "gap-1 px-3 text-callout",
-	lg: "gap-2 px-4 text-body",
+	xs: "px-2 text-small",
+	sm: "px-2 text-small",
+	base: "px-3 text-callout",
+	md: "px-3 text-callout",
+	lg: "px-4 text-body",
 };
 
 const ICON_WIDTHS: Record<ButtonSize, string> = {
@@ -174,11 +174,21 @@ const cursor = $derived.by(() => {
 	aria-describedby={explained ? reasonId : rest["aria-describedby"]}
 	onclick={busy || off ? refusePress : onclick}
 >
-	{#if busy}
-		<LoaderCircle size={CONTROL_GLYPH} class="shrink-0 animate-spin" />
-	{/if}
-	{#if !(busy && icon)}
+	<span
+		class={[
+			"inline-flex min-w-0 items-center justify-center",
+			size === "lg" ? "gap-2" : "gap-1",
+			busy && "animate-leave-late",
+		]}
+	>
 		{@render children?.()}
+	</span>
+	{#if busy}
+		<span
+			class="absolute inset-0 flex animate-appear-late items-center justify-center"
+		>
+			<LoaderCircle size={CONTROL_GLYPH} class="animate-spin" />
+		</span>
 	{/if}
 	{#if explained}
 		<span id={reasonId} hidden>{disabledReason}</span>

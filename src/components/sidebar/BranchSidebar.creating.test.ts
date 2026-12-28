@@ -111,7 +111,7 @@ describe(BranchSidebar, () => {
 		it("draws Stash as the small primary action", async () => {
 			await sidebar.press("Create new stash");
 
-			expect(await screen.findByText("Stash")).toHaveClass(
+			expect(await screen.findByRole("button", { name: "Stash" })).toHaveClass(
 				"bg-accent",
 				"h-control-sm",
 			);

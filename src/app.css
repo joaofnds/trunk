@@ -146,6 +146,11 @@ body {
 		opacity: 0;
 	}
 }
+@keyframes leave {
+	to {
+		opacity: 0;
+	}
+}
 @keyframes arrive {
 	from {
 		opacity: 0;
@@ -160,7 +165,8 @@ body {
 	.backdrop\:animate-appear::backdrop {
 		animation: none;
 	}
-	.animate-appear-late {
+	.animate-appear-late,
+	.animate-leave-late {
 		animation-timing-function: step-start;
 	}
 }
