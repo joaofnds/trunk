@@ -211,6 +211,47 @@ mod carries_no_tint {
     }
 }
 
+mod has_no_merged_copy {
+    use super::*;
+
+    #[test]
+    fn of_a_list_whose_bullets_became_numbers() {
+        let list = changed("- one\n- two", "1. one\n2. two");
+
+        assert_eq!(list.merged, None);
+    }
+
+    #[test]
+    fn of_a_list_whose_numbers_became_bullets() {
+        let list = changed("1. one\n2. two", "- one\n- two");
+
+        assert_eq!(list.merged, None);
+    }
+
+    #[test]
+    fn of_a_quoted_list_whose_bullets_became_numbers() {
+        let list = changed("> - one\n> - two", "> 1. one\n> 2. two");
+
+        assert_eq!(list.merged, None);
+    }
+
+    #[test]
+    fn of_a_list_whose_numbers_start_elsewhere() {
+        let list = changed("1. one\n2. two", "5. one\n6. two");
+
+        assert_eq!(list.merged, None);
+    }
+}
+
+#[test]
+fn an_item_edited_as_its_list_became_numbered_is_marked_in_both_copies() {
+    let list = changed("- one old\n- two", "1. one new\n2. two");
+
+    assert_eq!(list.merged, None);
+    assert_has(&list.before, &removed("old"));
+    assert_has(&list.after, &added("new"));
+}
+
 /// The list and its only item start and end at the same place in the source, so looking an
 /// item up by its place once found the list.
 #[test]

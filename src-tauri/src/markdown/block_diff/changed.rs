@@ -157,6 +157,10 @@ fn columns<'a>(diff: &LeafDiff<'a>) -> Sides<ContainerCopy<'a>> {
 }
 
 fn merged<'a>(diff: &LeafDiff<'a>) -> Option<ContainerCopy<'a>> {
+    if hides_new_numbering(diff) {
+        return None;
+    }
+
     let mut copy = ContainerCopy::of(diff.after);
     for change in &diff.changes {
         match *change {
@@ -187,4 +191,14 @@ fn merged<'a>(diff: &LeafDiff<'a>) -> Option<ContainerCopy<'a>> {
     }
 
     Some(copy)
+}
+
+/// One list shows either its bullets or its numbers. Numbers that only moved up or down
+/// are told by the item added or removed above them, and by nothing when no item changed.
+fn hides_new_numbering(diff: &LeafDiff<'_>) -> bool {
+    let first_number = |list: &Container| list.leaves.first().and_then(|item| item.number);
+    let (before, after) = (first_number(diff.before), first_number(diff.after));
+    let swaps_bullets_and_numbers = before.is_some() != after.is_some();
+
+    swaps_bullets_and_numbers || (before != after && diff.changes.is_empty())
 }
