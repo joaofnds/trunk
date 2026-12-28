@@ -62,6 +62,7 @@ const scope = $derived(header.slice(range.length).trim());
 	data-testid="hunk-range"
 	class="min-w-0 flex-1 truncate font-mono text-small text-text"
 	data-tooltip={header}
+	data-tooltip-shows="when-cut"
 	>{range}{#if scope}
 		<span class="ms-1 text-text-muted">{" "}{scope}</span>
 	{/if}</span

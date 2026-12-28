@@ -5,25 +5,37 @@
  *
  *  The element carries no padding or border, since the box is its own rect. */
 export function textOverrun(el: HTMLElement): number {
-	const laidOut = document.createRange();
-	laidOut.selectNodeContents(el);
 	return (
-		laidOut.getBoundingClientRect().width - el.getBoundingClientRect().width
+		textOf(el).getBoundingClientRect().width - el.getBoundingClientRect().width
 	);
+}
+
+function textOf(el: HTMLElement): Range {
+	const contents = document.createRange();
+	contents.selectNodeContents(el);
+
+	return contents;
 }
 
 /** Whether any of its text is out of sight, past the edge of a part that cuts its
  *  own or on a line below the ones `el` shows. */
 export function hidesText(el: HTMLElement): boolean {
-	const bottom = el.getBoundingClientRect().bottom;
 	const parts = Array.from(el.querySelectorAll<HTMLElement>("*"));
 
 	return (
 		textOverrun(el) > 0 ||
-		parts.some(
-			(part) => part.getBoundingClientRect().top >= bottom || cutsText(part),
-		)
+		hasLineBelow(el) ||
+		parts.some((part) => cutsText(part))
 	);
+}
+
+/** Letters are often drawn taller than their line, so one line's box can start a
+ *  little above the end of the line before it. */
+function hasLineBelow(el: HTMLElement): boolean {
+	const bottom = el.getBoundingClientRect().bottom;
+	const lines = Array.from(textOf(el).getClientRects());
+
+	return lines.some((line) => (line.top + line.bottom) / 2 > bottom);
 }
 
 function cutsText(part: HTMLElement): boolean {

@@ -39,6 +39,7 @@ import {
 import { raisedShadows } from "./__tests__/helpers/markup-guards/raised-shadows.js";
 import { rawControls } from "./__tests__/helpers/markup-guards/raw-controls.js";
 import { rawProperties } from "./__tests__/helpers/markup-guards/raw-properties.js";
+import { repeatingTooltips } from "./__tests__/helpers/markup-guards/repeating-tooltips.js";
 import { resetRepeats } from "./__tests__/helpers/markup-guards/reset-repeats.js";
 import {
 	restyledPrimitives,
@@ -413,6 +414,13 @@ describe("markup classes", () => {
 		"%s hangs a tooltip on an element that has a box, or it opens in the window's corner (docs/design-system.md, Tooltips)",
 		(file) => {
 			expect(boxlessTooltips(sourceOf(file))).toEqual([]);
+		},
+	);
+
+	it.each(components)(
+		"%s shows a tooltip that repeats its element's words only while they are cut (docs/design-system.md, Tooltips)",
+		(file) => {
+			expect(repeatingTooltips(sourceOf(file))).toEqual([]);
 		},
 	);
 

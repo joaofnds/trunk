@@ -347,7 +347,7 @@ so a control with only an icon carries an `aria-label` as well.
 `src/markup-classes.test.ts` fails a `title` on an element, and a control in
 `src/lib/ui/` refuses one in its type. It also fails a `data-tooltip` on an element
 of the `contents` class, which has no box, so its tooltip would open in the window's
-corner.
+corner, and a tooltip that is its element's own text with no `data-tooltip-shows`.
 
 ### The catalog
 

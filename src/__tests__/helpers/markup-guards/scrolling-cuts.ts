@@ -2,7 +2,7 @@ import { type AST, parse } from "svelte/compiler";
 import { scope } from "./class-strings.js";
 import { RULE } from "./css-rules.js";
 import { DrawnElement } from "./drawn-elements.js";
-import { elementsIn, lineOf } from "./markup-tree.js";
+import { elementsIn } from "./markup-tree.js";
 
 const SELECTABLE = ["data-prose", "data-code-line"];
 const HIDES = /(?:^|[\s;])overflow(?:-[xy])?\s*:\s*hidden/;
@@ -19,7 +19,7 @@ export function scrollingCuts(source: string): string[] {
 		ast.css ? source.slice(ast.css.content.start, ast.css.content.end) : "",
 	);
 	const drawn = (node: AST.ElementLike) =>
-		new DrawnElement({ node, bindings, line: lineOf(source, node) });
+		new DrawnElement({ node, bindings, source });
 	const selectable = (node: AST.ElementLike) =>
 		SELECTABLE.some((name) => drawn(node).has(name));
 

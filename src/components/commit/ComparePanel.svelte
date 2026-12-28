@@ -53,6 +53,7 @@ const {
 	<div class="min-w-0">
 		<div
 			data-tooltip={commit.summary}
+			data-tooltip-shows="when-cut"
 			class="font-prose text-body font-semibold text-text line-clamp-2 wrap-anywhere"
 			>{commit.summary}</div
 		>

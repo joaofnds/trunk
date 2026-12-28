@@ -5,7 +5,7 @@ import {
 	standAt,
 	TooltipPage,
 } from "../../__tests__/helpers/hovered-tooltip.js";
-import { layOutText } from "../../__tests__/helpers/text-layout.js";
+import { drawTextAt, layOutText } from "../../__tests__/helpers/text-layout.js";
 import { SHOW_DELAY_MS } from "./tooltip.js";
 import { trackTooltips } from "./tooltips.js";
 
@@ -479,6 +479,18 @@ describe(trackTooltips, () => {
 			expect(page.tooltip).toBeNull();
 		});
 
+		it("shows the whole text while its box has no room for the last line", () => {
+			layOutText(cell, 120, 120);
+			drawTextAt([
+				{ left: 0, right: 120, top: 0, bottom: 15 },
+				{ left: 0, right: 80, top: 14, bottom: 31 },
+			]);
+
+			page.hover(cell);
+
+			expect(page.text).toBe(summary);
+		});
+
 		describe("with a part that cuts its own text", () => {
 			let part: HTMLElement;
 			beforeEach(() => {
@@ -496,7 +508,7 @@ describe(trackTooltips, () => {
 			});
 
 			it("shows the whole text while the part has fallen out of the line", () => {
-				part.getBoundingClientRect = () => new DOMRect(0, 23, 300, 15);
+				drawTextAt([new DOMRect(0, 23, 300, 15)]);
 
 				page.hover(cell);
 

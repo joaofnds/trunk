@@ -2,7 +2,7 @@ import { type AST, parse } from "svelte/compiler";
 import { scope } from "./class-strings.js";
 import { DECLARATION, RULE } from "./css-rules.js";
 import { DrawnElement } from "./drawn-elements.js";
-import { elementsIn, lineOf } from "./markup-tree.js";
+import { elementsIn } from "./markup-tree.js";
 
 const CUT_FRONT = "cut-front";
 
@@ -25,7 +25,7 @@ export function isolatedFrontCuts(source: string): string[] {
 		const element = new DrawnElement({
 			node,
 			bindings,
-			line: lineOf(source, node),
+			source,
 		});
 		if (element.texts("dir").includes("rtl")) {
 			return [element.offence("dir=rtl")];
