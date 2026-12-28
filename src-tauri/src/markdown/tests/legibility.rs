@@ -3,6 +3,8 @@ mod tests;
 use super::fixtures::ChangedBlock;
 use crate::markdown::MarkdownRow;
 use crate::markdown::legibility::{shows_nothing, visible};
+use crate::markdown::tokens::{Token, tag_name, tokenize};
+use crate::markdown::word_merge::strip_asset_rev;
 use crate::markup::{MD_TINT_CLASSES, MD_WORD_CLASSES};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,7 +57,7 @@ fn says_nothing_changed(block: &ChangedBlock) -> bool {
     );
     let says_it_reads_the_same = block.renders_identically && !shows_nothing(&block.after);
     let pair_differs = block.merged.is_none()
-        && visible(&block.before) != visible(&block.after)
+        && look(&block.before) != look(&block.after)
         && !shows_nothing(&block.before)
         && !shows_nothing(&block.after);
 
@@ -64,6 +66,18 @@ fn says_nothing_changed(block: &ChangedBlock) -> bool {
         && !block.has_tints
         && !says_it_reads_the_same
         && !pair_differs
+}
+
+/// The page shows no link address, and an image may come from another revision unchanged.
+fn look(html: &str) -> Vec<String> {
+    tokenize(&strip_asset_rev(html))
+        .into_iter()
+        .filter_map(|token| match token {
+            Token::Space(_) => None,
+            Token::Tag(tag) if tag_name(&tag) == "a" => Some(tag_name(&tag)),
+            Token::Tag(shown) | Token::Word(shown) => Some(shown),
+        })
+        .collect()
 }
 
 fn marks_only_the_merge(block: &ChangedBlock) -> bool {

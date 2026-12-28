@@ -1,7 +1,7 @@
 mod blocks;
 
 use super::{Violation, violations};
-use crate::markdown::tests::fixtures::{ChangedBlock, added, removed};
+use crate::markdown::tests::fixtures::{ChangedBlock, added, image, removed};
 use blocks::{folded_to, merged, pair};
 
 mod passes {
@@ -47,6 +47,30 @@ mod passes {
     }
 
     #[test]
+    fn a_pair_whose_heading_changed_its_level() {
+        let block = pair("<h2>a title</h2>", "<h3>a title</h3>");
+
+        assert_eq!(violations(&block), []);
+    }
+
+    #[test]
+    fn a_pair_whose_numbers_start_elsewhere() {
+        let block = pair(
+            r#"<ol><li value="1">one</li></ol>"#,
+            r#"<ol><li value="5">one</li></ol>"#,
+        );
+
+        assert_eq!(violations(&block), []);
+    }
+
+    #[test]
+    fn a_pair_whose_image_was_swapped() {
+        let block = pair(&image("head", "old.png"), &image("working-tree", "new.png"));
+
+        assert_eq!(violations(&block), []);
+    }
+
+    #[test]
     fn a_reflow_whose_merged_copy_marks_its_moved_line_break() {
         let block = ChangedBlock {
             renders_identically: true,
@@ -76,11 +100,18 @@ mod reports {
     }
 
     #[test]
-    fn a_pair_whose_sides_read_the_same() {
+    fn a_pair_whose_sides_look_the_same() {
         let block = pair(
-            "<ul><li><strong>x</strong> item</li></ul>",
-            "<ul><li>x item</li></ul>",
+            r#"<p>the <a href="old.md">wiki</a></p>"#,
+            r#"<p>the <a href="new.md">wiki</a></p>"#,
         );
+
+        assert_eq!(violations(&block), [Violation::Unmarked]);
+    }
+
+    #[test]
+    fn a_pair_whose_image_comes_from_another_revision() {
+        let block = pair(&image("head", "one.png"), &image("working-tree", "one.png"));
 
         assert_eq!(violations(&block), [Violation::Unmarked]);
     }

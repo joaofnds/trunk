@@ -190,8 +190,8 @@ mod balance {
 }
 
 mod the_revision_in_an_image_address {
-    use super::merges::image;
     use super::*;
+    use crate::markdown::tests::fixtures::image;
 
     #[test]
     fn is_blanked_in_every_image() {

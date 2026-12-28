@@ -1,6 +1,7 @@
 mod assertions;
 mod changed_block;
 mod documents;
+mod images;
 mod marks;
 mod requests;
 mod rows;
@@ -10,6 +11,7 @@ pub(crate) use changed_block::ChangedBlock;
 pub(super) use changed_block::changed;
 pub(super) use documents::{items, long_table, quoted, task_list, two_line_rules, words};
 pub(crate) use documents::{list_doc, numbers_after};
+pub(super) use images::image;
 pub(crate) use marks::marked_text;
 pub(super) use marks::{added, removed};
 pub(crate) use requests::asking_in;

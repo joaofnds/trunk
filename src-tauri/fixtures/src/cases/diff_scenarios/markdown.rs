@@ -181,4 +181,34 @@ minutes without a single shared counter between them.",
             },
         ],
     },
+    Scenario {
+        subject: "md: change a heading's level",
+        body: "Rendered view: the old heading above the new one, each at its own size,\nsince the words are the same and only the size shows the change.",
+        edits: &[Edit {
+            file: "docs/reference.md",
+            old: "## Snippets",
+            new: "### Snippets",
+        }],
+    },
+    Scenario {
+        subject: "md: turn a bulleted list into a numbered one",
+        body: "Rendered view: the old list with its bullets above the new list with its\nnumbers, since one list can show only one of the two.",
+        edits: &[
+            Edit {
+                file: "docs/reference.md",
+                old: "- **Carried**",
+                new: "1. **Carried**",
+            },
+            Edit {
+                file: "docs/reference.md",
+                old: "- **Declined**",
+                new: "2. **Declined**",
+            },
+            Edit {
+                file: "docs/reference.md",
+                old: "- **Unverified**",
+                new: "3. **Unverified**",
+            },
+        ],
+    },
 ];
