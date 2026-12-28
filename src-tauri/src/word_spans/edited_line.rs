@@ -1,5 +1,7 @@
 use super::WordSpan;
 use super::shared_ends::SharedEnds;
+use super::whitespace::ChangedWhitespace;
+use std::ops::Range;
 
 const GAP_BRIDGE_MAX: u32 = 2;
 
@@ -154,6 +156,21 @@ impl<'a> EditedLine<'a> {
 
             span.start < span.end
         });
+    }
+
+    /// Two lines that differ in nothing else would look the same without it.
+    pub(super) fn mark_changed_whitespace(&mut self, other: &mut Self) {
+        if let Some(changed) = ChangedWhitespace::between(self.text, other.text) {
+            self.spans = changed.old.into_iter().map(span_over).collect();
+            other.spans = changed.new.into_iter().map(span_over).collect();
+        }
+    }
+}
+
+fn span_over(bytes: Range<usize>) -> WordSpan {
+    WordSpan {
+        start: byte_len(bytes.start),
+        end: byte_len(bytes.end),
     }
 }
 

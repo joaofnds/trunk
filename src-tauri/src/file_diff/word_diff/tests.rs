@@ -1,5 +1,6 @@
 mod emphasis;
 mod lines;
+mod whitespace;
 
 use super::*;
 use crate::word_spans::{FakeClock, WORD_DIFF_BUDGET, WordDiffBudget};

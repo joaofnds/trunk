@@ -8,6 +8,7 @@ mod edit;
 mod edited_line;
 mod refinement;
 mod shared_ends;
+mod whitespace;
 
 #[cfg(test)]
 pub(crate) use budget::WORD_DIFF_BUDGET;

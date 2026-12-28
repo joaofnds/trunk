@@ -57,6 +57,9 @@ impl<'a> Edit<'a> {
         for line in edit.old.iter_mut().chain(&mut edit.new) {
             line.trim_marks();
         }
+        for (one, other) in pairs {
+            edit.old[one].mark_changed_whitespace(&mut edit.new[other]);
+        }
 
         Some(edit)
     }
@@ -71,8 +74,7 @@ impl<'a> Edit<'a> {
         }
     }
 
-    /// Answers whether the diff told any from the unchanged ones, even one of whitespace,
-    /// which gets no mark.
+    /// Answers whether the diff told any from the unchanged ones, even one of whitespace.
     fn mark_words(
         &mut self,
         diff: &TextDiff<'_, '_, str>,
