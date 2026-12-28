@@ -7,7 +7,9 @@ use trunk_git::test_repo::by;
 use crate::background_fetch::fixtures::blocked_fetch::BlockedFetch;
 use crate::background_fetch::fixtures::graph::{has_stash, refs, row, rows};
 use crate::background_fetch::fixtures::remotes::RemoteFixture;
-use local_changes::{answer, assert_reported_during_the_fetch, edit_readme, refreshed_graph};
+use local_changes::{
+    answer, assert_reported_during_the_fetch, edit_readme, refreshed_graph, status,
+};
 
 #[test]
 fn an_edited_file_is_reported() {
@@ -17,7 +19,7 @@ fn an_edited_file_is_reported() {
 
     let change = blocked.next_change_to(&["README.md"]);
     assert_reported_during_the_fetch(&change, &blocked);
-    let status = answer(&blocked, "get_status");
+    let status = status(&blocked);
     assert_eq!(status["unstaged"][0]["path"], "README.md");
 }
 
@@ -33,7 +35,7 @@ fn a_staged_file_is_reported() {
 
     let change = blocked.next_change_to(&[".git/index"]);
     assert_reported_during_the_fetch(&change, &blocked);
-    let status = answer(&blocked, "get_status");
+    let status = status(&blocked);
     assert_eq!(status["staged"][0]["path"], "README.md");
     assert_eq!(status["unstaged"], json!([]));
     assert_eq!(answer(&blocked, "get_wip_diff_stats")["files_changed"], 1);

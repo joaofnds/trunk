@@ -17,6 +17,16 @@ pub(super) fn edit_readme(fixture: &RemoteFixture) {
     std::fs::write(fixture.clone.path().join("README.md"), "edited\n").unwrap();
 }
 
+pub(super) fn status(blocked: &BlockedFetch) -> Value {
+    blocked
+        .harness
+        .invoke(
+            "get_status",
+            json!({ "path": blocked.path(), "ignoreWhitespace": false }),
+        )
+        .unwrap()
+}
+
 pub(super) fn answer(blocked: &BlockedFetch, command: &str) -> Value {
     blocked
         .harness
