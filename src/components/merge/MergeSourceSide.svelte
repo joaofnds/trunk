@@ -20,6 +20,7 @@ import type { MergeSide } from "../../lib/merge/taken-lines.js";
 import { plural } from "../../lib/plural.js";
 import Button from "../../lib/ui/Button.svelte";
 import Chip from "../../lib/ui/Chip.svelte";
+import PaneBar from "../../lib/ui/PaneBar.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import { mountedRuns, rowsAndGaps } from "../../lib/virtual-window.js";
 import MergeConflictHeader from "./MergeConflictHeader.svelte";
@@ -77,11 +78,9 @@ function hiddenLabel(count: number): string {
 </script>
 
 {#snippet header()}
-	<div
-		class="h-bar bg-surface shadow-hairline flex items-center px-2 gap-2 shrink-0"
-	>
+	<PaneBar>
 		<span
-			class="flex flex-1 min-w-0 items-center gap-2"
+			class="flex min-w-0 items-center gap-2"
 			data-tooltip={revision
 				? `${name.short} · ${flattened(revision)}`
 				: name.long}
@@ -95,20 +94,22 @@ function hiddenLabel(count: number): string {
 				>
 			{/if}
 		</span>
-		<Button
-			size="sm"
-			variant={side === "ours" ? "accent" : "incoming"}
-			disabled={file.saving || resolution.conflicts.length === 0}
-			onclick={() => resolution.takeAll(side)}
-			aria-label="Take All {name.short}"
-			tooltip="Take all {name.short}"
-		>
-			<span class="take-all-text"
-				>Take All<span class="take-side-name">{` ${name.short}`}</span></span
+		{#snippet actions()}
+			<Button
+				size="sm"
+				variant={side === "ours" ? "accent" : "incoming"}
+				disabled={file.saving || resolution.conflicts.length === 0}
+				onclick={() => resolution.takeAll(side)}
+				aria-label="Take All {name.short}"
+				tooltip="Take all {name.short}"
 			>
-			<span class="take-all-icon hidden"><CheckCheck /></span>
-		</Button>
-	</div>
+				<span class="take-all-text"
+					>Take All<span class="take-side-name">{` ${name.short}`}</span></span
+				>
+				<span class="take-all-icon hidden"><CheckCheck /></span>
+			</Button>
+		{/snippet}
+	</PaneBar>
 {/snippet}
 
 {#snippet gap(row: MergeSideRow & { type: "gap" })}

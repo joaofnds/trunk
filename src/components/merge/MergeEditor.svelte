@@ -16,6 +16,7 @@ import { getScheduler } from "../../lib/scheduler.js";
 import Button from "../../lib/ui/Button.svelte";
 import Keycaps from "../../lib/ui/Keycaps.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
+import PaneBar from "../../lib/ui/PaneBar.svelte";
 import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 import DiffTextControls from "../diff/DiffTextControls.svelte";
@@ -115,43 +116,44 @@ function openPathMenu(event: MouseEvent) {
 </script>
 
 {#snippet controls(path: string)}
-	<section
-		aria-label="Merge file controls"
-		class="h-bar bg-surface shadow-hairline flex items-center gap-1 px-2 shrink-0"
-	>
-		<span class="flex-1 min-w-0">
-			<LinkButton
-				truncate
-				aria-label={`Path actions for ${path}`}
-				aria-haspopup="menu"
-				onclick={openPathMenu}
-				oncontextmenu={openPathMenu}
-			>
-				<FilePathLabel {path} />
-			</LinkButton>
-		</span>
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
-			aria-label={foldLabel}
-			tooltip={foldLabel}
-			onclick={() => rows.toggleWholeFile()}
-		>
-			{#if rows.wholeFile}
-				<FoldVertical />
-			{:else}
-				<UnfoldVertical />
-			{/if}
-		</Button>
-		<DiffTextControls
-			showInvisibles={diffPreferences.showInvisibles.value}
-			wordWrap={diffPreferences.wordWrap.value}
-			fixedPitch={rows.fixedPitch}
-			onshowinvisibleschange={(show) =>
-				diffPreferences.showInvisibles.choose(show)}
-			onwordwrapchange={(wrap) => diffPreferences.wordWrap.choose(wrap)}
-		/>
+	<section aria-label="Merge file controls" class="shrink-0">
+		<PaneBar>
+			<span class="flex-1 min-w-0">
+				<LinkButton
+					truncate
+					aria-label={`Path actions for ${path}`}
+					aria-haspopup="menu"
+					onclick={openPathMenu}
+					oncontextmenu={openPathMenu}
+				>
+					<FilePathLabel {path} />
+				</LinkButton>
+			</span>
+			{#snippet actions()}
+				<Button
+					icon
+					size="sm"
+					variant="ghost"
+					aria-label={foldLabel}
+					tooltip={foldLabel}
+					onclick={() => rows.toggleWholeFile()}
+				>
+					{#if rows.wholeFile}
+						<FoldVertical />
+					{:else}
+						<UnfoldVertical />
+					{/if}
+				</Button>
+				<DiffTextControls
+					showInvisibles={diffPreferences.showInvisibles.value}
+					wordWrap={diffPreferences.wordWrap.value}
+					fixedPitch={rows.fixedPitch}
+					onshowinvisibleschange={(show) =>
+						diffPreferences.showInvisibles.choose(show)}
+					onwordwrapchange={(wrap) => diffPreferences.wordWrap.choose(wrap)}
+				/>
+			{/snippet}
+		</PaneBar>
 	</section>
 {/snippet}
 

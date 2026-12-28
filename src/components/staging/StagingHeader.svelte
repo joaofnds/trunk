@@ -2,6 +2,7 @@
 import type { DirectoryExpansion } from "../../lib/files/file-tree-expansion.svelte.js";
 import { plural } from "../../lib/plural.js";
 import type { StagingLists } from "../../lib/staging/staging-lists.svelte.js";
+import PaneBar from "../../lib/ui/PaneBar.svelte";
 import BranchChip from "../BranchChip.svelte";
 import FileViewControls from "../files/FileViewControls.svelte";
 import ListFilter from "../ListFilter.svelte";
@@ -47,19 +48,9 @@ export function focusFilter() {
 }
 </script>
 
-<div
-	class={[
-		"h-bar bg-surface-raised shadow-hairline flex items-center justify-center shrink-0",
-		compact ? "gap-1 px-2" : "gap-2 px-3",
-	]}
->
+<PaneBar raised lead={filtering ? "mark" : "words"}>
 	{#if !filtering}
-		<span
-			class={[
-				"flex-1 flex items-center gap-2 min-w-0",
-				!compact && "justify-center",
-			]}
-		>
+		<span class="flex min-w-0 flex-1 items-center gap-2">
 			{#if known}
 				<span class="shrink-0 text-callout text-text">{counted}</span>
 				{#if branch || branchless}
@@ -75,17 +66,24 @@ export function focusFilter() {
 			{/if}
 		</span>
 	{/if}
-	<ListFilter
-		bind:this={filter}
-		label="Filter files"
-		bind:query={lists.query}
-		bind:open={filtering}
-	/>
-	<FileViewControls
-		{treeMode}
-		{expansion}
-		{onsetexpanded}
-		onbulkkeydown={(event) => filter?.handleKeydown(event)}
-		onviewtoggle={ontreeviewtoggle}
-	/>
-</div>
+	<div
+		class={[
+			"flex items-center gap-1",
+			filtering ? "min-w-0 flex-1" : "shrink-0",
+		]}
+	>
+		<ListFilter
+			bind:this={filter}
+			label="Filter files"
+			bind:query={lists.query}
+			bind:open={filtering}
+		/>
+		<FileViewControls
+			{treeMode}
+			{expansion}
+			{onsetexpanded}
+			onbulkkeydown={(event) => filter?.handleKeydown(event)}
+			onviewtoggle={ontreeviewtoggle}
+		/>
+	</div>
+</PaneBar>

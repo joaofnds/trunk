@@ -11,6 +11,7 @@ import {
 } from "../../lib/review/review-filter.js";
 import { ThreadFolds } from "../../lib/review/thread-folds.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
+import PaneBar from "../../lib/ui/PaneBar.svelte";
 import ComposerFrame from "../review/ComposerFrame.svelte";
 import InlineThread from "../review/InlineThread.svelte";
 
@@ -50,19 +51,21 @@ async function saveNote(delivery: Delivery) {
 	style:display={filter === "none" ? "none" : "flex"}
 	aria-hidden={filter === "none"}
 >
-	<div class="flex h-bar shrink-0 items-center gap-2 px-3 shadow-hairline">
-		<span class="flex-1 text-callout font-semibold text-text">
+	<PaneBar>
+		<span class="text-callout font-semibold text-text">
 			Notes{#if visibleNotes.length > 0}
 				({visibleNotes.length})
 			{/if}
 		</span>
-		{#if !draft.editing && filter !== "none"}
-			<Button size="sm" variant="ghost" onclick={openAddNote}>
-				<MessageSquarePlus />
-				<span>Add Note</span>
-			</Button>
-		{/if}
-	</div>
+		{#snippet actions()}
+			{#if !draft.editing && filter !== "none"}
+				<Button size="sm" variant="ghost" onclick={openAddNote}>
+					<MessageSquarePlus />
+					<span>Add Note</span>
+				</Button>
+			{/if}
+		{/snippet}
+	</PaneBar>
 
 	{#if draft.editing}
 		<div

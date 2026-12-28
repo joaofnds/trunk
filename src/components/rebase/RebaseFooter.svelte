@@ -22,7 +22,7 @@ const SHORTCUTS = [
 </script>
 
 <div
-	class="flex shrink-0 items-center justify-between border-t border-border bg-surface px-3 py-2"
+	class="flex shrink-0 items-center justify-between border-t border-border bg-surface p-2"
 >
 	<ul
 		class="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-text-muted"

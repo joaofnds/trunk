@@ -8,6 +8,7 @@ import { createPathFilter } from "../../lib/files/path-filter.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
 import { plural } from "../../lib/plural.js";
 import type { TallyMap } from "../../lib/review/comment-tallies.js";
+import PaneBar from "../../lib/ui/PaneBar.svelte";
 import ListFilter from "../ListFilter.svelte";
 import FileViewControls from "./FileViewControls.svelte";
 import TreeFileList from "./TreeFileList.svelte";
@@ -64,14 +65,11 @@ function showContextMenu(event: MouseEvent, path: FileKey, file: FileStatus) {
 	class={fill ? "flex min-h-0 flex-1 flex-col" : undefined}
 	{@attach filterShortcut(() => filter.focus())}
 >
-	<div
-		class="min-h-bar py-1 px-3 flex items-center gap-1 shadow-hairline shrink-0"
-		class:flex-wrap={open && treeViewEnabled}
-	>
+	<PaneBar wraps={open && treeViewEnabled}>
 		<div
 			class={open
-				? "shrink-0"
-				: "min-w-0 flex-1 flex flex-wrap items-center justify-between gap-x-1"}
+				? "flex shrink-0"
+				: "min-w-0 flex-1 flex flex-wrap items-center justify-between gap-x-2"}
 		>
 			<span
 				aria-live="polite"
@@ -119,7 +117,7 @@ function showContextMenu(event: MouseEvent, path: FileKey, file: FileStatus) {
 				onviewtoggle={ontreeviewtoggle}
 			/>
 		</div>
-	</div>
+	</PaneBar>
 	{@render basis?.()}
 	{#if query && matches.length === 0}
 		<p class="px-3 py-2 text-small text-text-muted">No matching files</p>

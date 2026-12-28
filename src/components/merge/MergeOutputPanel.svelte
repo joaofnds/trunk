@@ -12,6 +12,7 @@ import type { MergeRows } from "../../lib/merge/merge-rows.svelte.js";
 import { plural } from "../../lib/plural.js";
 import Button from "../../lib/ui/Button.svelte";
 import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
+import PaneBar from "../../lib/ui/PaneBar.svelte";
 import Popover from "../../lib/ui/Popover.svelte";
 import StatusPill from "../../lib/ui/StatusPill.svelte";
 import StateGlyph from "../review/StateGlyph.svelte";
@@ -99,12 +100,8 @@ const offered = $derived.by(() => {
 {/snippet}
 
 <div class="flex-1 flex flex-col min-h-0 border-t border-border">
-	<div
-		class="bg-surface shadow-hairline flex flex-wrap output-bar items-center px-2 gap-x-2 shrink-0"
-	>
-		<span class="flex flex-1 items-center text-callout text-text-muted"
-			>Output</span
-		>
+	<PaneBar wraps>
+		<span class="flex-1 text-callout font-semibold text-text">Output</span>
 		<div class="flex items-center gap-1">
 			{@render standing()}
 			<Button
@@ -146,7 +143,7 @@ const offered = $derived.by(() => {
 			{/if}
 		</div>
 
-		<div class="ml-auto flex items-center gap-2 justify-end">
+		{#snippet actions()}
 			<Button
 				size="sm"
 				variant="success"
@@ -166,8 +163,8 @@ const offered = $derived.by(() => {
 				aria-label="Close merge editor"
 				><X /></Button
 			>
-		</div>
-	</div>
+		{/snippet}
+	</PaneBar>
 
 	{#key path}
 		<MergeOutput
@@ -192,9 +189,3 @@ const offered = $derived.by(() => {
 		/>
 	{/key}
 </div>
-
-<style>
-.output-bar > * {
-	min-height: var(--bar-h);
-}
-</style>

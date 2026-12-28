@@ -17,8 +17,15 @@ export async function chooseFromMenu(
 	item: string,
 	signal: AbortSignal,
 ): Promise<void> {
-	const page = opener.page();
 	await opener.click({ signal });
+	await chooseItem(opener.page(), item, signal);
+}
+
+export async function chooseItem(
+	page: Page,
+	item: string,
+	signal: AbortSignal,
+): Promise<void> {
 	await page.waitForFunction(
 		() => window.__trunkMenu.items().length > 0,
 		null,

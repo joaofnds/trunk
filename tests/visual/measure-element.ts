@@ -18,6 +18,14 @@ export async function leftOf(item: Locator): Promise<number> {
 	return extent.left;
 }
 
+export function startOfWords(item: Locator): Promise<number> {
+	return item.evaluate((element) => {
+		const range = document.createRange();
+		range.selectNodeContents(element);
+		return range.getBoundingClientRect().left;
+	});
+}
+
 export async function rightOf(item: Locator): Promise<number> {
 	const extent = await extentOf(item);
 	return extent.right;

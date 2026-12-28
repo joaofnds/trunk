@@ -22,6 +22,7 @@ import Badge from "../../lib/ui/Badge.svelte";
 import Button from "../../lib/ui/Button.svelte";
 import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
+import PaneBar from "../../lib/ui/PaneBar.svelte";
 import Radio from "../../lib/ui/Radio.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
@@ -213,25 +214,25 @@ function deletePrompt(review: Review): string {
 	aria-label="Reviews"
 	class="flex flex-col flex-1 min-h-0 bg-surface text-callout"
 >
-	<div class="flex items-center gap-2 h-bar shrink-0 pl-3 pr-1 shadow-hairline">
-		<h2
-			class="flex flex-1 items-center gap-2 text-callout font-semibold text-text"
-		>
+	<PaneBar>
+		<h2 class="flex items-center gap-2 text-callout font-semibold text-text">
 			Reviews
 			<Badge variant="label" tone="muted">{reviews.length}</Badge>
 		</h2>
-		<Button
-			size="sm"
-			variant="ghost"
-			onclick={(e) =>
-				singleClick(e, () => startNewReview(repoPath, reviewComments))}
-			aria-label="New review"
-			tooltip="New review (becomes active)"
-		>
-			<Plus />
-			<span>New</span>
-		</Button>
-	</div>
+		{#snippet actions()}
+			<Button
+				size="sm"
+				variant="ghost"
+				onclick={(e) =>
+					singleClick(e, () => startNewReview(repoPath, reviewComments))}
+				aria-label="New review"
+				tooltip="New review (becomes active)"
+			>
+				<Plus />
+				<span>New</span>
+			</Button>
+		{/snippet}
+	</PaneBar>
 	<ul class="flex flex-col gap-px flex-1 min-h-0 overflow-auto py-1">
 		{#each reviews as review (review.id)}
 			{@render reviewItem(review)}

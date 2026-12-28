@@ -8,6 +8,7 @@ import { focusInEditable, keyChord, keyInDialog } from "../../lib/keyboard.js";
 import type { CommitSteps } from "../../lib/repo/commit-pager.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import Button from "../../lib/ui/Button.svelte";
+import PaneBar from "../../lib/ui/PaneBar.svelte";
 
 interface Props {
 	oid: string;
@@ -54,12 +55,7 @@ function handlePaneKeydown(e: KeyboardEvent) {
 
 <svelte:window onkeydown={handlePaneKeydown} />
 
-<div
-	class="min-h-bar shadow-hairline py-1 px-1 flex flex-wrap items-center gap-1 shrink-0"
->
-	<span class="flex-1 flex items-center">
-		<Badge tooltip="Copy SHA" onclick={() => copySha(oid)}>{shortOid}</Badge>
-	</span>
+{#snippet actions()}
 	{@render children?.()}
 
 	{#if place}
@@ -97,4 +93,8 @@ function handlePaneKeydown(e: KeyboardEvent) {
 		onclick={onclose}
 		><X /></Button
 	>
-</div>
+{/snippet}
+
+<PaneBar lead="mark" wraps {actions}>
+	<Badge tooltip="Copy SHA" onclick={() => copySha(oid)}>{shortOid}</Badge>
+</PaneBar>

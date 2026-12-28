@@ -16,6 +16,7 @@ import {
 } from "./__tests__/helpers/markup-guards/front-cuts.js";
 import { handDrawnBanners } from "./__tests__/helpers/markup-guards/hand-drawn-banners.js";
 import { handPlacedCancels } from "./__tests__/helpers/markup-guards/hand-placed-cancels.js";
+import { handSetBars } from "./__tests__/helpers/markup-guards/hand-set-bars.js";
 import { handSetType } from "./__tests__/helpers/markup-guards/hand-set-type.js";
 import {
 	bareHtmlTags,
@@ -282,6 +283,24 @@ describe("markup classes", () => {
 		"%s offers the rest of what it cuts through ShowMore (docs/design-system.md, Primitives)",
 		(file) => {
 			expect(handDrawnShowMore(sourceOf(file))).toEqual([]);
+		},
+	);
+
+	const ON_THE_REVIEW_PAGES_INSET: Record<string, readonly string[]> = {
+		"components/review/ReviewBranchSection.svelte": ["<header> px-4"],
+		"components/review/ReviewHeader.svelte": ["<header> px-4"],
+	};
+
+	it.each(callers)(
+		"%s heads a pane through PaneBar rather than setting a bar's insets itself (docs/design-system.md, Primitives)",
+		(file) => {
+			const allowed = ON_THE_REVIEW_PAGES_INSET[file] ?? [];
+
+			const offences = handSetBars(sourceOf(file)).filter(
+				(offence) => !allowed.some((own) => offence.startsWith(own)),
+			);
+
+			expect(offences).toEqual([]);
 		},
 	);
 

@@ -36,6 +36,7 @@ function toggle() {
 		variant="divider"
 		reveal="always"
 		tone="muted"
+		indent="var(--space-3)"
 		data-conflict-header={region}
 		aria-label="Take conflict {row.conflictNum} from {name.long}"
 		aria-pressed={some ? "mixed" : all}

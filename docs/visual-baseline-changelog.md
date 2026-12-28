@@ -725,3 +725,11 @@ A toast is marked by a check or an alert glyph, keeps the text color, and a fail
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-28
+
+the catalog gains the bar that heads a pane, over its words or a mark, raised, and wrapped where it has no room
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

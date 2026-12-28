@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { CONFLICT_HEADER_HEIGHT } from "../../src/lib/merge/merge-side-rows.js";
 
 import { SuiteHarness, type VisualHarness } from "./harness.js";
-import { centerOf, extentOf } from "./measure-element.js";
+import { centerOf, extentOf, leftOf } from "./measure-element.js";
 import { measureMergeLayout, mergeEditor } from "./merge-editor-driver.js";
 import { SMALLEST_WINDOW } from "./smallest-window.js";
 
@@ -63,6 +63,28 @@ describe("merge editor at the minimum window size", () => {
 		);
 
 		expect(headerHeight).toBe(CONFLICT_HEADER_HEIGHT);
+	});
+
+	test("starts a conflict's name under the name of the side it is on", async (context) => {
+		const [side, conflict] = await harness.open(
+			context,
+			mergeEditor(
+				"nested-conflict",
+				"src/services/auth/permissions.ts",
+				SMALLEST_WINDOW,
+			),
+			(editor) =>
+				Promise.all([
+					leftOf(editor.getByText("Current", { exact: true }).first()),
+					leftOf(
+						editor
+							.getByLabel("Current (Ours)", { exact: true })
+							.getByText("Conflict 1", { exact: true }),
+					),
+				]),
+		);
+
+		expect(conflict).toBe(side);
 	});
 
 	test("sets a taken line's check level with its number", async (context) => {

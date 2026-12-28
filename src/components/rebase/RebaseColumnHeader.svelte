@@ -1,5 +1,8 @@
 <script lang="ts">
-import { COLUMN_PADDING_X } from "../../lib/graph/graph-constants.js";
+import {
+	COLUMN_PADDING_X,
+	TABLE_INSET_X,
+} from "../../lib/graph/graph-constants.js";
 import type { RebaseColumns } from "../../lib/rebase/rebase-columns.svelte.js";
 import Splitter from "../../lib/ui/Splitter.svelte";
 
@@ -20,6 +23,7 @@ function openMenu(event: MouseEvent) {
 <div
 	bind:this={header}
 	class="grid h-bar shrink-0 items-center bg-surface text-callout font-semibold text-text shadow-hairline"
+	style:padding-inline="{TABLE_INSET_X}px"
 	style:grid-template-columns={columns.tracks}
 >
 	<div style:padding="0 {COLUMN_PADDING_X}px">Action</div>

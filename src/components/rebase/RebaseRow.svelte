@@ -62,12 +62,14 @@ function press(event: KeyboardEvent) {
 </script>
 
 <div
-	class="rebase-row relative grid cursor-grab items-center text-body leading-normal text-text focus-visible:outline-hidden"
+	class={[
+		"rebase-row relative grid cursor-grab items-center text-body leading-normal text-text focus-visible:outline-hidden",
+		squashed ? "pl-5 pr-1" : "px-1",
+	]}
 	class:h-row={!match}
 	class:bg-selected-row={current}
 	class:rebase-row-match={match !== undefined}
 	class:rebase-row-drop={dropped}
-	class:pl-4={squashed}
 	role="option"
 	aria-selected={current}
 	aria-describedby={problemId}
@@ -170,7 +172,7 @@ function press(event: KeyboardEvent) {
 
 .squash-arrow {
 	position: absolute;
-	left: calc(3 * var(--u) / 4);
+	left: calc(7 * var(--u) / 4);
 	top: 50%;
 	display: flex;
 	transform: translateY(-50%);

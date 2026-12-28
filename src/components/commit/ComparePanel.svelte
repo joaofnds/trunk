@@ -11,6 +11,7 @@ import type {
 import type { FileKey } from "../../lib/files/file-status.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import Button from "../../lib/ui/Button.svelte";
+import PaneBar from "../../lib/ui/PaneBar.svelte";
 import Age from "../Age.svelte";
 import Avatar from "../Avatar.svelte";
 import ChangedFileList from "../files/ChangedFileList.svelte";
@@ -70,27 +71,29 @@ const {
 {/snippet}
 
 <div class="w-full min-w-0 flex flex-col h-full overflow-hidden bg-surface">
-	<div class="h-bar shadow-hairline px-2 flex items-center gap-1 shrink-0">
-		<span class="text-callout text-text flex-1 truncate">Comparing</span>
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
-			aria-label="Swap comparison direction"
-			tooltip="Swap comparison direction"
-			disabled={base === null}
-			onclick={onswap}
-			><ArrowUpDown /></Button
-		>
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
-			aria-label="Close comparison"
-			onclick={onclose}
-			><X /></Button
-		>
-	</div>
+	<PaneBar>
+		<span class="truncate text-callout font-semibold text-text">Comparing</span>
+		{#snippet actions()}
+			<Button
+				icon
+				size="sm"
+				variant="ghost"
+				aria-label="Swap comparison direction"
+				tooltip="Swap comparison direction"
+				disabled={base === null}
+				onclick={onswap}
+				><ArrowUpDown /></Button
+			>
+			<Button
+				icon
+				size="sm"
+				variant="ghost"
+				aria-label="Close comparison"
+				onclick={onclose}
+				><X /></Button
+			>
+		{/snippet}
+	</PaneBar>
 
 	<div data-testid="compare-header" class="p-3 border-b border-border shrink-0">
 		{#if base}

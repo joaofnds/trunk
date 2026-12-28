@@ -42,7 +42,7 @@ describe(StagingPanel, () => {
 
 			await host.open();
 
-			expect(screen.getByText(count).closest("div.h-bar")).toBeVisible();
+			expect(screen.getByText(count)).toBeVisible();
 		},
 	);
 

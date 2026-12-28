@@ -4,6 +4,7 @@ import { shortcutLabel } from "../../lib/keyboard.js";
 import type { RebaseBase } from "../../lib/rebase/rebase-preview.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Chip from "../../lib/ui/Chip.svelte";
+import PaneBar from "../../lib/ui/PaneBar.svelte";
 import BranchChip from "../BranchChip.svelte";
 import CommitChip from "../CommitChip.svelte";
 
@@ -19,9 +20,7 @@ interface Props {
 const { branch, base, changed, held, onfind, onreset }: Props = $props();
 </script>
 
-<div
-	class="flex h-bar shrink-0 items-center justify-between gap-2 bg-surface px-3 shadow-hairline"
->
+<PaneBar>
 	<div class="flex min-w-0 items-center gap-2">
 		<span class="shrink-0 whitespace-nowrap text-body font-semibold text-text"
 			>Interactive Rebase</span
@@ -41,7 +40,7 @@ const { branch, base, changed, held, onfind, onreset }: Props = $props();
 			{/if}</span
 		>
 	</div>
-	<div class="flex items-center gap-2">
+	{#snippet actions()}
 		<Button
 			icon
 			size="sm"
@@ -55,5 +54,5 @@ const { branch, base, changed, held, onfind, onreset }: Props = $props();
 		<Button size="sm" disabled={!changed || held} onclick={onreset}
 			>Reset</Button
 		>
-	</div>
-</div>
+	{/snippet}
+</PaneBar>
