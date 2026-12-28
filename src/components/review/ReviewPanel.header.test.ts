@@ -190,7 +190,7 @@ describe(ReviewPanel, () => {
 			await repliesShown();
 
 			expect(
-				screen.getByRole("dialog", { name: `Send ${OTHER.id}?` }),
+				screen.getByRole("dialog", { name: "Send Review?" }),
 			).toHaveTextContent(
 				"The agent will be able to read and reply to 1 held comment once the review is unarchived. Nothing is deleted.",
 			);

@@ -59,10 +59,7 @@ describe(ReviewPanel, () => {
 			await copyThreads();
 
 			expect(toastsShown()).toEqual([
-				{
-					message: `Copied 2 threads from ${FIXTURE_REVIEW_ID} as an agent prompt`,
-					kind: "success",
-				},
+				{ message: "Copied 2 threads as an agent prompt", kind: "success" },
 			]);
 		});
 

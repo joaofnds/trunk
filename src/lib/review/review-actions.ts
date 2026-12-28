@@ -1,5 +1,5 @@
 import { copyText } from "../clipboard.js";
-import type { ReviewId, ThreadId } from "../command-replies.js";
+import type { Review, ReviewId, ThreadId } from "../command-replies.js";
 import {
 	failureReport,
 	reportErrorToast,
@@ -83,11 +83,11 @@ export async function renameReview(
 
 export async function sendReview(
 	repoPath: string,
-	reviewId: ReviewId,
+	{ id, pending_count: held }: Pick<Review, "id" | "pending_count">,
 ): Promise<void> {
 	try {
-		await safeInvoke("send_review", { path: repoPath, reviewId });
-		showToast(`${reviewId} sent`, "success");
+		await safeInvoke("send_review", { path: repoPath, reviewId: id });
+		showToast(`Sent ${plural(held, "comment")}`, "success");
 	} catch (e) {
 		showFailure(failureReport("Could not send the review", e), e);
 	}
@@ -105,7 +105,7 @@ export async function copyThreads(
 			reviewId,
 			threadIds,
 		});
-		await copyText(prompt, `${threads} from ${reviewId} as an agent prompt`);
+		await copyText(prompt, `${threads} as an agent prompt`);
 	} catch (e) {
 		showFailure(failureReport("Could not copy", e), e);
 	}

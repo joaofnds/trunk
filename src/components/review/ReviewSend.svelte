@@ -32,7 +32,7 @@ function cancel() {
 
 function send() {
 	asking = false;
-	void sendReview(repoPath, review.id);
+	void sendReview(repoPath, review);
 }
 </script>
 
@@ -54,7 +54,7 @@ function send() {
 	</Button>
 	{#if asking}
 		<div class="popover" bind:this={question}>
-			<Dialog variant="anchored" title="Send {review.id}?">
+			<Dialog variant="anchored" title="Send Review?">
 				<p class="text-callout leading-normal text-text-muted"
 					>The agent will be able to read and reply to
 					{plural(count, "held comment")}{when}. Nothing is deleted.</p

@@ -61,7 +61,7 @@ describe(ReviewPanel, () => {
 			await fireEvent.click(screen.getByRole("button", { name: "Send 1" }));
 			await repliesShown();
 			question = screen.getByRole("dialog", {
-				name: `Send ${FIXTURE_REVIEW_ID}?`,
+				name: "Send Review?",
 			});
 		});
 
@@ -79,7 +79,7 @@ describe(ReviewPanel, () => {
 				{ path: "/repo", reviewId: FIXTURE_REVIEW_ID },
 			]);
 			expect(toastsShown()).toEqual([
-				{ message: `${FIXTURE_REVIEW_ID} sent`, kind: "success" },
+				{ message: "Sent 1 comment", kind: "success" },
 			]);
 			expect(screen.queryByRole("dialog")).toBeNull();
 		});
