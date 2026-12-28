@@ -7,6 +7,8 @@ use sanitizing_cases::{draws_a_checkbox, trunk_renders};
 
 trunk_renders! {
     trunk_renders_a_syntax_class => "syn-keyword";
+    trunk_renders_a_regular_expression => "syn-regexp";
+    trunk_renders_an_escape => "syn-escape";
     trunk_renders_an_added_word => "md-word-add";
     trunk_renders_a_deleted_word => "md-word-delete";
     trunk_renders_an_added_leaf => "md-added";

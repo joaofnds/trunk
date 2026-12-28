@@ -124,8 +124,63 @@ mod function_names {
     }
 }
 
+mod regular_expressions {
+    use super::*;
+
+    #[test]
+    fn are_not_strings() {
+        let line = r"const word = /a[b-z]\d/;";
+
+        assert_eq!(
+            drawn_as("syn-regexp", line, "ts"),
+            [" ", "a", "[", "b-z", "]", r"\d"]
+        );
+        assert_eq!(drawn_as("syn-string", line, "ts"), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn stand_out_in_a_python_raw_string() {
+        let line = r#"re.compile(r"a\d")"#;
+
+        assert_eq!(drawn_as("syn-regexp", line, "py"), ["a", r"\d"]);
+    }
+
+    #[test]
+    fn show_what_they_escape() {
+        assert_eq!(
+            drawn_as("syn-escape", r"const path = /a\/b/;", "js"),
+            [r"\/"]
+        );
+    }
+}
+
+mod escapes {
+    use super::*;
+
+    #[test]
+    fn stand_out_from_their_string_in_typescript() {
+        let line = r#"const row = "a\tb";"#;
+
+        assert_eq!(drawn_as("syn-escape", line, "ts"), [r"\t"]);
+        assert_eq!(drawn_as("syn-string", line, "ts"), ["a", "b"]);
+    }
+
+    #[test]
+    fn stand_out_from_their_string_in_rust() {
+        assert_eq!(drawn_as("syn-escape", r#"let row = "a\n";"#, "rs"), [r"\n"]);
+    }
+}
+
 mod other_tokens {
     use super::*;
+
+    #[test]
+    fn are_css_colors_drawn_as_strings() {
+        assert_eq!(
+            drawn_as("syn-string", "a { color: #ff00aa; }", "css"),
+            ["#", "ff00aa"]
+        );
+    }
 
     #[test]
     fn are_comments() {

@@ -5,7 +5,7 @@ const PLAIN: &str = "";
 
 /// Each class the window colors, with the scopes of the grammars that take it. Where a
 /// token matches several selectors the most specific one wins.
-const CLASSES: [(&str, &str); 11] = [
+const CLASSES: [(&str, &str); 13] = [
     (
         PLAIN,
         "keyword.operator, variable.parameter.function, meta.class, meta.separator,
@@ -21,7 +21,7 @@ const CLASSES: [(&str, &str); 11] = [
     (
         "syn-string",
         "string, constant.other.symbol, entity.other.inherited-class,
-        markup.raw.inline, markup.inserted",
+        constant.other.color, markup.raw.inline, markup.inserted",
     ),
     ("syn-comment", "comment, punctuation.definition.comment"),
     (
@@ -50,9 +50,14 @@ const CLASSES: [(&str, &str); 11] = [
         "punctuation.section.embedded, variable.interpolation",
     ),
     (
+        "syn-regexp",
+        "string.regexp, source.regexp, constant.character.character-class.regexp,
+        constant.other.character-class, constant.character.set.regexp",
+    ),
+    ("syn-escape", "constant.character.escape"),
+    (
         "syn-attribute",
-        "entity.other.attribute-name support.function,
-        string.regexp, constant.character.escape, constant.other.color",
+        "entity.other.attribute-name support.function",
     ),
     // TypeScript also scopes the colon and computed key expressions inside
     // the object key. Keep their punctuation and expression styling.

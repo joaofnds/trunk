@@ -25,6 +25,8 @@ const SYN_CLASSES: &[&str] = &[
     "syn-type",
     "syn-variable",
     "syn-punctuation",
+    "syn-regexp",
+    "syn-escape",
     "syn-attribute",
     "syn-property",
 ];

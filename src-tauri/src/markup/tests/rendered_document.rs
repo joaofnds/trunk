@@ -17,7 +17,7 @@ pub(super) fn trunk_rendered() -> Value {
             .join("\n");
 
         format!(
-            "Some {word} here.\n\n- [x] done\n- [ ] {step}\n\n```rust\nfn main() {{ {call}(); }}\n```\n\n![logo](logo.png)\n\n| a | b |\n|---|---|\n| 1 | {cell} |\n\n{list}\n"
+            "Some {word} here.\n\n- [x] done\n- [ ] {step}\n\n```js\nfunction main() {{ {call}(/a\\n/); }}\n```\n\n![logo](logo.png)\n\n| a | b |\n|---|---|\n| 1 | {cell} |\n\n{list}\n"
         )
     };
     let diff = diff_markdown_blocks(

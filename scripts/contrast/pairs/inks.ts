@@ -7,6 +7,8 @@ export const SYNTAX = [
 	"function",
 	"variable",
 	"punctuation",
+	"regexp",
+	"escape",
 	"attribute",
 	"property",
 ] as const;

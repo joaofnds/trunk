@@ -22,6 +22,8 @@ pre .md-removed > .md-word-delete {
 	--color-syn-function: var(--color-word-syn-function);
 	--color-syn-variable: var(--color-word-syn-variable);
 	--color-syn-punctuation: var(--color-word-syn-punctuation);
+	--color-syn-regexp: var(--color-word-syn-regexp);
+	--color-syn-escape: var(--color-word-syn-escape);
 	--color-syn-attribute: var(--color-word-syn-attribute);
 	--color-syn-property: var(--color-word-syn-property);
 	--color-invisible: var(--color-diff-text);
@@ -50,6 +52,12 @@ pre .md-removed > .md-word-delete {
 }
 .syn-punctuation {
 	color: var(--color-syn-punctuation);
+}
+.syn-regexp {
+	color: var(--color-syn-regexp);
+}
+.syn-escape {
+	color: var(--color-syn-escape);
 }
 .syn-attribute {
 	color: var(--color-syn-attribute);

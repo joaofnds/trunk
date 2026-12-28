@@ -757,3 +757,11 @@ a refused field shows the reason beneath it
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-28
+
+the catalog gains the swatches of the regular expression and escape colors, plain and on a changed word
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png
