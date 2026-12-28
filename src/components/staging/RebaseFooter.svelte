@@ -62,7 +62,7 @@ function startResize(press: MouseEvent) {
 	data-testid="rebase-footer"
 >
 	<div class="text-small leading-normal text-text-muted mb-1">
-		Rebasing commit {rebase.progress?.step ?? "?"} out of
+		Rebasing commit {rebase.progress?.step ?? "?"} of
 		{rebase.progress?.of ?? "?"}
 	</div>
 	<TextField
