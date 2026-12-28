@@ -94,14 +94,14 @@ fn a_recapture_after_a_stash_pop_matches_a_capture_that_remembers_nothing() {
 
 #[test]
 fn a_recapture_answers_the_commits_it_has_seen_from_what_it_read_before() {
-    let (_directory, mut repo) = generated_history(7);
+    let (_directory, repo) = generated_history(7);
     let memo = CommitMemo::default();
-    let before = capture_remembering(&mut repo, &memo).unwrap();
+    let before = capture_remembering(&repo, &memo).unwrap();
     let commit = commit_on(&repo, "a new commit", &[main_tip(&repo)]);
     repo.reference("refs/heads/main", commit, true, "fixture")
         .unwrap();
 
-    let after = capture_remembering(&mut repo, &memo).unwrap();
+    let after = capture_remembering(&repo, &memo).unwrap();
 
     for (oid, facts) in &before.commits {
         assert!(
@@ -114,9 +114,9 @@ fn a_recapture_answers_the_commits_it_has_seen_from_what_it_read_before() {
 #[test]
 fn a_shallow_boundary_moving_drops_what_the_last_capture_read() {
     for seed in 1..=20 {
-        let (directory, mut repo) = generated_history(seed);
+        let (directory, repo) = generated_history(seed);
         let memo = CommitMemo::default();
-        remembering(&mut repo, &memo);
+        remembering(&repo, &memo);
         let boundary = repo
             .find_commit(main_tip(&repo))
             .unwrap()
@@ -127,11 +127,11 @@ fn a_shallow_boundary_moving_drops_what_the_last_capture_read() {
             format!("{boundary}\n"),
         )
         .unwrap();
-        let mut repo = Repository::open(directory.path()).unwrap();
+        let repo = Repository::open(directory.path()).unwrap();
 
-        let shallow = remembering(&mut repo, &memo);
+        let shallow = remembering(&repo, &memo);
 
-        assert_eq!(shallow, fresh_capture(&mut repo), "history seed {seed}");
+        assert_eq!(shallow, fresh_capture(&repo), "history seed {seed}");
     }
 }
 
@@ -148,15 +148,15 @@ fn a_shallow_boundary_gone_before_the_capture_is_gone_from_it_and_from_the_next(
             .unwrap();
         let shallow = directory.path().join(".git/shallow");
         std::fs::write(&shallow, format!("{boundary}\n")).unwrap();
-        let mut opened_while_shallow = Repository::open(directory.path()).unwrap();
+        let opened_while_shallow = Repository::open(directory.path()).unwrap();
         std::fs::remove_file(&shallow).unwrap();
         let memo = CommitMemo::default();
 
-        let first = remembering(&mut opened_while_shallow, &memo);
-        let mut repo = Repository::open(directory.path()).unwrap();
-        let next = remembering(&mut repo, &memo);
+        let first = remembering(&opened_while_shallow, &memo);
+        let repo = Repository::open(directory.path()).unwrap();
+        let next = remembering(&repo, &memo);
 
-        let full = fresh_capture(&mut repo);
+        let full = fresh_capture(&repo);
         assert_eq!(first, full, "history seed {seed}, first");
         assert_eq!(next, full, "history seed {seed}, next");
     }

@@ -18,11 +18,11 @@ pub(super) fn topic_layout(result: &GraphResult) -> TopicLayout {
 /// `walk_order`'s time comparison, and `.claude/rules/commit-graph.md` states the same
 /// count).
 pub(super) fn topic_layout_clean_then_dirty(t1_secs: i64) -> (TopicLayout, TopicLayout) {
-    let (_directory, mut repo) = topic_and_stash_repo(t1_secs);
+    let (_directory, repo) = topic_and_stash_repo(t1_secs);
 
-    let clean = topic_layout(&laid_out(&mut repo));
+    let clean = topic_layout(&laid_out(&repo));
     write_file(&repo, "f1.txt", "dirty");
-    let dirty = topic_layout(&laid_out(&mut repo));
+    let dirty = topic_layout(&laid_out(&repo));
 
     (clean, dirty)
 }

@@ -35,10 +35,10 @@ fn backdated_stash_sorts_above_its_parent() {
 
 #[test]
 fn tagged_stash_is_not_duplicated() {
-    let (_directory, mut repo) = tagged_stash_repo();
+    let (_directory, repo) = tagged_stash_repo();
     let stash_oid = repo.refname_to_id("refs/stash").unwrap();
 
-    let result = laid_out(&mut repo);
+    let result = laid_out(&repo);
     let commits = &result.commits;
 
     let stash_rows: Vec<_> = commits
@@ -87,9 +87,9 @@ fn stash_on_stash_chain_orders_child_first() {
 
 #[test]
 fn two_backdated_stashes_on_one_parent() {
-    let (_directory, mut repo) = two_backdated_stashes_repo();
+    let (_directory, repo) = two_backdated_stashes_repo();
 
-    let result = laid_out(&mut repo);
+    let result = laid_out(&repo);
     let commits = &result.commits;
 
     let newer_row = row_of(commits, "On main: newer backdated");

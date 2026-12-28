@@ -9,11 +9,11 @@ use crate::status::{WorkingTree, working_tree};
 /// collision intermittently. `graph::snapshot`'s reading is invisible in `GraphResult`, so the
 /// stash's column is the only observable that stands in for it.
 pub(super) fn assert_readings_agree(dirty_the_tree: impl Fn(&Repository)) {
-    let (_directory, mut repo) = stash_on_tip_with_ignore_repo();
+    let (_directory, repo) = stash_on_tip_with_ignore_repo();
     dirty_the_tree(&repo);
 
     let tree = working_tree(&repo).unwrap();
-    let result = laid_out(&mut repo);
+    let result = laid_out(&repo);
 
     let (stash_idx, _) = stash_and_parent(&result.commits);
     let counts_say_dirty = tree != WorkingTree::default();

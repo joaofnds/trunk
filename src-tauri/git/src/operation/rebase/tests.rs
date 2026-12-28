@@ -361,7 +361,7 @@ mod one_killed_before_it_began {
 
         assert!(!is_rebasing(&repository));
         repository.assert_file_content("notes.txt", "uncommitted notes");
-        assert_eq!(stash::list(&mut repository.repo()).unwrap(), []);
+        assert_eq!(stash::list(&repository.repo()).unwrap(), []);
     }
 
     #[test]
@@ -375,7 +375,7 @@ mod one_killed_before_it_began {
         assert!(refused.message.contains("stash list"), "{refused:?}");
         assert!(!is_rebasing(&repository));
         repository.assert_file_content("notes.txt", "newer notes");
-        let kept = stash::list(&mut repository.repo()).unwrap();
+        let kept = stash::list(&repository.repo()).unwrap();
         repository.assert_stash_content(kept[0].oid, "notes.txt", "uncommitted notes");
     }
 

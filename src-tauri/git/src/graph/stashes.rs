@@ -14,19 +14,19 @@ pub(super) struct Stashes {
 }
 
 impl Stashes {
-    pub(super) fn read(repo: &mut Repository, objects: &Repository) -> Result<Self, TrunkError> {
+    pub(super) fn read(repo: &Repository) -> Result<Self, TrunkError> {
         let all = stash::list(repo)?;
 
         let mut walkable = Vec::new();
         let mut internals = OidSet::default();
         for stash in &all {
             let stash = stash.oid.oid();
-            let Ok(commit) = objects.find_commit(stash) else {
+            let Ok(commit) = repo.find_commit(stash) else {
                 continue;
             };
 
             let parents: Vec<Oid> = commit.parent_ids().collect();
-            if parents.iter().any(|&p| objects.find_commit(p).is_err()) {
+            if parents.iter().any(|&p| repo.find_commit(p).is_err()) {
                 continue;
             }
 

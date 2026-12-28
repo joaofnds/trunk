@@ -25,7 +25,7 @@ pub(super) fn stash_a_change(clone: &RemoteFixture) -> Oid {
         .unwrap()
 }
 
-pub(super) fn laid_out(repo: &mut Repository) -> Value {
+pub(super) fn laid_out(repo: &Repository) -> Value {
     let visibility = trunk_git::graph_input::RefVisibility::default();
     let snapshot = trunk_git::graph::snapshot(repo, &visibility).unwrap();
     serde_json::to_value(snapshot).unwrap()

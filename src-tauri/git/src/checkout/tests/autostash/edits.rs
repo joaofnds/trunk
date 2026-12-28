@@ -7,7 +7,7 @@ pub(super) const CONFLICTING: &str = "1\n2\n3\n4\n5\n6\n7\n8\nedit\n";
 pub(super) const STASHED: &str = "On main: autostash while switching to 'feature'";
 
 pub(super) fn stashes(repository: &TestRepository) -> Vec<String> {
-    let listed = stash::list(&mut repository.repo()).unwrap();
+    let listed = stash::list(&repository.repo()).unwrap();
 
     listed.into_iter().map(|stash| stash.message).collect()
 }

@@ -62,7 +62,7 @@ a binding rule, stated once in `.claude/rules/commit-graph.md`.
 ### Entry point
 
 ```rust
-pub fn snapshot(repo: &mut git2::Repository, visibility: &RefVisibility)
+pub fn snapshot(repo: &git2::Repository, visibility: &RefVisibility)
     -> Result<GraphSnapshot, TrunkError>
 ```
 

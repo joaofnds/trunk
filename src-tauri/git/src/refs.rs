@@ -87,7 +87,7 @@ pub struct Refs {
 ///
 /// Returns the git error when HEAD will not read, or the branches, tags or stashes
 /// will not enumerate.
-pub fn list(repo: &mut Repository, ahead_behind: &AheadBehindMemo) -> Result<Refs, TrunkError> {
+pub fn list(repo: &Repository, ahead_behind: &AheadBehindMemo) -> Result<Refs, TrunkError> {
     let CheckedOut { head, ref_name } = checked_out(repo)?;
     let local = local_branches(repo, ref_name.as_deref(), ahead_behind)?;
     let remote = remote_tracking_branches(repo)?;

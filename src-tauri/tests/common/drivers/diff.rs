@@ -45,7 +45,7 @@ impl TestContext {
     }
 
     pub(crate) fn get_commit_detail(&self, oid: &str) -> Result<CommitDetail, TrunkError> {
-        CommitDetail::read(&mut self.repo(), oid.parse()?)
+        CommitDetail::read(&self.repo(), oid.parse()?)
     }
 
     pub(crate) fn list_commit_files(&self, oid: &str) -> Result<Vec<ChangedFile>, TrunkError> {

@@ -13,8 +13,8 @@ fn unreadable_stash_commit_is_skipped() {
     let stash_oid = repo.refname_to_id("refs/stash").unwrap();
     delete_loose_object(&repo, stash_oid);
 
-    let (_directory, mut repo) = opened(directory);
-    let result = snapshot(&mut repo, &RefVisibility::default()).map(|s| s.layout());
+    let (_directory, repo) = opened(directory);
+    let result = snapshot(&repo, &RefVisibility::default()).map(|s| s.layout());
 
     let commits = result
         .expect("an unreadable stash commit must not blank the graph")
@@ -32,8 +32,8 @@ fn unreadable_stash_index_commit_is_skipped() {
     let index_oid = repo.find_commit(stash_oid).unwrap().parent_id(1).unwrap();
     delete_loose_object(&repo, index_oid);
 
-    let (_directory, mut repo) = opened(directory);
-    let result = snapshot(&mut repo, &RefVisibility::default()).map(|s| s.layout());
+    let (_directory, repo) = opened(directory);
+    let result = snapshot(&repo, &RefVisibility::default()).map(|s| s.layout());
 
     let commits = result
         .expect("an unreadable stash index commit must not blank the graph")

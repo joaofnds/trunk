@@ -131,8 +131,8 @@ impl OpenRepo {
     }
 
     pub(crate) fn list_refs(&self) -> Result<Refs, TrunkError> {
-        let mut repo = git2::Repository::open(&self.location)?;
-        refs::list(&mut repo, &self.ahead_behind)
+        let repo = git2::Repository::open(&self.location)?;
+        refs::list(&repo, &self.ahead_behind)
     }
 }
 

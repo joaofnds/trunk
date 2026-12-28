@@ -97,7 +97,7 @@ fn linear_300_commits_repo() -> Shape {
     opened(builder.build())
 }
 
-fn render(repo: &mut Repository) -> String {
+fn render(repo: &Repository) -> String {
     let tree = working_tree(repo).expect("read the changed files");
 
     let input = FixtureInput {
@@ -114,8 +114,8 @@ pub(super) fn input_drift() -> Vec<String> {
     let mut drifted = Vec::new();
 
     for (name, build) in SHAPES {
-        let (_directory, mut repo) = build();
-        let rendered = render(&mut repo);
+        let (_directory, repo) = build();
+        let rendered = render(&repo);
         let committed = rule_inputs::path(name);
 
         if is_asked_through(UPDATE_VAR) {

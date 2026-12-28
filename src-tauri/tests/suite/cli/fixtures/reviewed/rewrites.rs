@@ -13,8 +13,8 @@ impl Reviewed {
     }
 
     pub(crate) fn follow_rewritten_commits(&self) {
-        let mut repo = self.ctx.repo();
-        let graph = graph::capture(&mut repo).unwrap();
+        let repo = self.ctx.repo();
+        let graph = graph::capture(&repo).unwrap();
 
         follow_while(
             &self.store,

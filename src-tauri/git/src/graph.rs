@@ -25,7 +25,7 @@ use crate::status;
 /// Returns whatever `capture` returns.
 #[cfg(any(test, feature = "test-util"))]
 pub fn snapshot(
-    repo: &mut git2::Repository,
+    repo: &git2::Repository,
     visibility: &RefVisibility,
 ) -> Result<GraphSnapshot, TrunkError> {
     Ok(GraphSnapshot::new(capture(repo)?, visibility.clone()))
@@ -35,7 +35,7 @@ pub fn snapshot(
 ///
 /// As `capture_remembering`.
 #[cfg(any(test, feature = "test-util"))]
-pub fn capture(repo: &mut git2::Repository) -> Result<GraphSource, TrunkError> {
+pub fn capture(repo: &git2::Repository) -> Result<GraphSource, TrunkError> {
     capture_with_worktree_reader(repo, &CommitMemo::default(), status::worktree_dirty)
 }
 
@@ -44,7 +44,7 @@ pub fn capture(repo: &mut git2::Repository) -> Result<GraphSource, TrunkError> {
 /// Returns the git error when a commit the walk reaches or the refs will not read, or when
 /// the repository will not open a second handle.
 pub fn capture_remembering(
-    repo: &mut git2::Repository,
+    repo: &git2::Repository,
     memo: &CommitMemo,
 ) -> Result<GraphSource, TrunkError> {
     capture_with_worktree_reader(repo, memo, status::worktree_dirty)
@@ -55,14 +55,14 @@ pub fn capture_remembering(
 /// Returns repository capture errors.
 #[cfg(feature = "test-util")]
 pub fn capture_with_worktree_observation(
-    repo: &mut git2::Repository,
+    repo: &git2::Repository,
     read_worktree: impl FnOnce(&git2::Repository) -> bool,
 ) -> Result<GraphSource, TrunkError> {
     capture_with_worktree_reader(repo, &CommitMemo::default(), read_worktree)
 }
 
 fn capture_with_worktree_reader(
-    repo: &mut git2::Repository,
+    repo: &git2::Repository,
     memo: &CommitMemo,
     read_worktree: impl FnOnce(&git2::Repository) -> bool,
 ) -> Result<GraphSource, TrunkError> {
@@ -71,7 +71,7 @@ fn capture_with_worktree_reader(
     let recalled = memo.0.recall(repo);
     let objects = git2::Repository::open(repo.path())?;
 
-    let stashes = Stashes::read(repo, &objects)?;
+    let stashes = Stashes::read(&objects)?;
     let head = head::reference(repo)?;
     let ref_map = ref_map::build_ref_map(repo, head.as_ref(), &stashes.all)?;
 

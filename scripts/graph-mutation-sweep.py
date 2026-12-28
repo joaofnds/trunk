@@ -138,8 +138,8 @@ MUTATIONS = [
      "            && !parents.contains_key(&oid)",
      "            && parents.contains_key(&oid)"),
     (46, G, "capture",
-     "pub fn capture(repo: &mut git2::Repository) -> Result<GraphSource, TrunkError> {",
-     "pub fn capture(repo: &mut git2::Repository) -> Result<GraphSource, TrunkError> {\n"
+     "pub fn capture(repo: &git2::Repository) -> Result<GraphSource, TrunkError> {",
+     "pub fn capture(repo: &git2::Repository) -> Result<GraphSource, TrunkError> {\n"
      "    if true {\n        return Ok(Default::default());\n    }"),
     (47, W, "TimeHeap::below",
      "        nodes[a].committer_time < nodes[b].committer_time",

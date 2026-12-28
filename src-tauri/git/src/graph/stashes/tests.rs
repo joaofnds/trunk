@@ -13,9 +13,9 @@ fn a_stash_list_that_will_not_read_fails_the_capture() {
     repo.stash_save(&by("T", 0), "stashed", None).unwrap();
     fs::remove_file(repo.path().join("logs/refs/stash")).unwrap();
     keep_an_unreadable_git_file(&repo, "logs/refs/stash");
-    let mut reopened = Repository::open(repo.path()).unwrap();
+    let reopened = Repository::open(repo.path()).unwrap();
 
-    let captured = capture(&mut reopened);
+    let captured = capture(&reopened);
 
     assert!(captured.is_err());
 }

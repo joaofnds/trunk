@@ -48,10 +48,10 @@ impl Tracking {
 }
 
 pub(super) fn counts(tracking: &Tracking, memo: &AheadBehindMemo) -> (usize, usize) {
-    counts_through(&mut tracking.open(), memo)
+    counts_through(&tracking.open(), memo)
 }
 
-pub(super) fn counts_through(repo: &mut Repository, memo: &AheadBehindMemo) -> (usize, usize) {
+pub(super) fn counts_through(repo: &Repository, memo: &AheadBehindMemo) -> (usize, usize) {
     let main = list(repo, memo).unwrap().local.remove(0);
 
     (main.ahead, main.behind)

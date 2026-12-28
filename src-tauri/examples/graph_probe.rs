@@ -14,8 +14,8 @@ fn main() {
         visibility.hidden_refs.insert(ref_name);
     }
 
-    let mut repo = git2::Repository::open(&path).expect("open repository");
-    let result = snapshot(&mut repo, &visibility).expect("snapshot");
+    let repo = git2::Repository::open(&path).expect("open repository");
+    let result = snapshot(&repo, &visibility).expect("snapshot");
 
     print!("{}", layout_dump::render(&result.layout()));
 }

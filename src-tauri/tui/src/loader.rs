@@ -52,11 +52,11 @@ pub struct Repo {
 /// Returns the git error when no repository holds `path` or its refs will not read, and
 /// trunk-git's error when its history will not lay out.
 pub fn open(path: &Path) -> Result<(App, Repo), OpenError> {
-    let mut handle = Repository::discover(path)?;
+    let handle = Repository::discover(path)?;
     let root = handle.workdir().unwrap_or_else(|| handle.path()).to_owned();
     let memos = Memos::default();
     let index_read = IndexFile::of(&handle);
-    let history = History::read(&mut handle, &memos)?;
+    let history = History::read(&handle, &memos)?;
 
     let name = root.file_name().map_or_else(
         || root.display().to_string(),
@@ -120,7 +120,7 @@ impl Repo {
     fn reload(&mut self, app: &mut App) -> Result<(), OpenError> {
         let index_read = IndexFile::of(&self.handle);
         self.handle = Repository::open(&self.root)?;
-        let history = History::read(&mut self.handle, &self.memos)?;
+        let history = History::read(&self.handle, &self.memos)?;
 
         app.reload(&history.refs, history.commits, history.worktree_dirty);
         self.index_read = index_read;
@@ -153,7 +153,7 @@ struct History {
 }
 
 impl History {
-    fn read(repo: &mut Repository, memos: &Memos) -> Result<Self, OpenError> {
+    fn read(repo: &Repository, memos: &Memos) -> Result<Self, OpenError> {
         let refs = refs::list(repo, &memos.ahead_behind)?;
         let snapshot = GraphSnapshot::new(
             graph::capture_remembering(repo, &memos.commits)?,

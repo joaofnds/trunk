@@ -8,11 +8,11 @@ fn committed(source: &GraphSource) -> String {
     serde_json::to_string(&CapturedGraph::from_source(source)).unwrap()
 }
 
-pub(super) fn fresh_capture(repo: &mut Repository) -> String {
+pub(super) fn fresh_capture(repo: &Repository) -> String {
     committed(&capture(repo).unwrap())
 }
 
-pub(super) fn remembering(repo: &mut Repository, memo: &CommitMemo) -> String {
+pub(super) fn remembering(repo: &Repository, memo: &CommitMemo) -> String {
     committed(&capture_remembering(repo, memo).unwrap())
 }
 
@@ -24,11 +24,11 @@ pub(super) fn assert_recapture_matches_a_fresh_one(
         let (_directory, mut repo) = generated_history(seed);
         prepare(&mut repo);
         let memo = CommitMemo::default();
-        remembering(&mut repo, &memo);
+        remembering(&repo, &memo);
 
         history_move(&mut repo);
-        let recaptured = remembering(&mut repo, &memo);
+        let recaptured = remembering(&repo, &memo);
 
-        assert_eq!(recaptured, fresh_capture(&mut repo), "history seed {seed}");
+        assert_eq!(recaptured, fresh_capture(&repo), "history seed {seed}");
     }
 }

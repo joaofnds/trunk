@@ -15,7 +15,7 @@ use crate::status::changed_files;
 /// the staged ones in memory, and the staged ones go back once the files are written. The
 /// index on disk keeps the staged set until that write. The caller holds the repository's
 /// write gate.
-pub(super) fn apply_keeping_staged(repo: &mut Repository, oid: CommitId) -> Result<(), TrunkError> {
+pub(super) fn apply_keeping_staged(repo: &Repository, oid: CommitId) -> Result<(), TrunkError> {
     if !is_listed(repo, oid)? {
         return Err(no_longer_listed());
     }

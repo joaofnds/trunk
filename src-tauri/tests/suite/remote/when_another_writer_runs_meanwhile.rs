@@ -105,8 +105,8 @@ fn pull_settles_its_safety_copy_before_the_next_writer_runs() {
     let location = ctx.repo_path().to_path_buf();
     let (stashes_tx, stashes_at_release) = mpsc::channel();
     trunk_git::write_gate::on_next_release(&ctx.repo(), move || {
-        let mut repo = git2::Repository::open(location).unwrap();
-        let _ = stashes_tx.send(trunk_git::stash::list(&mut repo).unwrap());
+        let repo = git2::Repository::open(location).unwrap();
+        let _ = stashes_tx.send(trunk_git::stash::list(&repo).unwrap());
     });
 
     ctx.remote().pull(None).unwrap();

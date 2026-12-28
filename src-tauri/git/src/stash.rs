@@ -40,7 +40,7 @@ impl Stash {
 /// # Errors
 ///
 /// Returns the git error when the stash list cannot be read.
-pub fn list(repo: &mut Repository) -> Result<Vec<Stash>, TrunkError> {
+pub fn list(repo: &Repository) -> Result<Vec<Stash>, TrunkError> {
     let Some(entries) = entries(repo)? else {
         return Ok(Vec::new());
     };
@@ -100,7 +100,7 @@ pub(crate) fn newest(repo: &Repository) -> Result<Option<CommitId>, git2::Error>
 /// # Errors
 ///
 /// Returns the git error when the stash list cannot be read.
-pub fn is_listed(repo: &mut Repository, oid: CommitId) -> Result<bool, git2::Error> {
+pub fn is_listed(repo: &Repository, oid: CommitId) -> Result<bool, git2::Error> {
     let entries = entries(repo)?;
 
     Ok(entries.is_some_and(|entries| entries.iter().any(|entry| entry.id_new() == oid.oid())))
@@ -135,7 +135,7 @@ pub fn apply(repo: &mut Repository, oid: CommitId) -> Result<Outcome, TrunkError
     write_gate::hold(repo, |repo| bring_back(repo, oid))
 }
 
-fn bring_back(repo: &mut Repository, oid: CommitId) -> Result<Outcome, TrunkError> {
+fn bring_back(repo: &Repository, oid: CommitId) -> Result<Outcome, TrunkError> {
     apply_keeping_staged(repo, oid)?;
     if !has_unmerged_paths(repo)? {
         return Ok(Outcome::Landed);

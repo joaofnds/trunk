@@ -21,14 +21,14 @@ use crate::test_repo::{by, commit_files_as, head_commit};
 #[test]
 fn capture_observes_worktree_after_refs() {
     let directory = tempfile::tempdir().unwrap();
-    let mut repo = git2::Repository::init(directory.path()).unwrap();
+    let repo = git2::Repository::init(directory.path()).unwrap();
     let config = git2::Config::open(&repo.path().join("config")).unwrap();
     repo.set_config(&config).unwrap();
     repo.set_head("refs/heads/main").unwrap();
     commit_files_as(&repo, &[], &by("Fixture", 1_000), "initial");
     let oid = head_commit(&repo);
 
-    let captured = capture_with_worktree_reader(&mut repo, &CommitMemo::default(), |repo| {
+    let captured = capture_with_worktree_reader(&repo, &CommitMemo::default(), |repo| {
         std::fs::write(repo.workdir().unwrap().join("late.txt"), "late work").unwrap();
         repo.reference("refs/heads/late", oid, false, "fixture")
             .unwrap();
@@ -53,9 +53,9 @@ fn capture_observes_worktree_after_refs() {
 #[test]
 fn snapshot_on_bare_repo_does_not_error() {
     let dir = tempfile::tempdir().unwrap();
-    let mut repo = git2::Repository::init_bare(dir.path()).unwrap();
+    let repo = git2::Repository::init_bare(dir.path()).unwrap();
 
-    let result = snapshot(&mut repo, &RefVisibility::default()).map(|s| s.layout());
+    let result = snapshot(&repo, &RefVisibility::default()).map(|s| s.layout());
 
     assert!(result.is_ok(), "bare repo walk failed: {:?}", result.err());
 }

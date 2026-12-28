@@ -4,7 +4,7 @@ use crate::graph::ref_map::build_ref_map;
 use crate::graph_layout::RefLabel;
 use crate::{head, stash};
 
-pub(super) fn labels(repo: &mut Repository) -> Vec<RefLabel> {
+pub(super) fn labels(repo: &Repository) -> Vec<RefLabel> {
     let stashes = stash::list(repo).unwrap();
     let head = head::reference(repo).unwrap();
 

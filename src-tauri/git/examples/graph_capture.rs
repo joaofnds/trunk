@@ -21,10 +21,10 @@ fn main() {
         std::process::exit(2);
     };
 
-    let mut repo = git2::Repository::open(&path).expect("open repository");
+    let repo = git2::Repository::open(&path).expect("open repository");
     let input = FixtureInput {
         wip_count: wip_count(&path),
-        capture: CapturedGraph::from_source(&capture(&mut repo).expect("capture repository")),
+        capture: CapturedGraph::from_source(&capture(&repo).expect("capture repository")),
     };
 
     let json = serde_json::to_string_pretty(&input).expect("serialize fixture input");

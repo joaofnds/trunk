@@ -36,9 +36,9 @@ fn bench_snapshot(c: &mut Criterion) {
             bench_repo.path(),
             |b, path| {
                 b.iter(|| {
-                    let mut repo = git2::Repository::open(path).unwrap();
+                    let repo = git2::Repository::open(path).unwrap();
                     trunk_git::graph::snapshot(
-                        &mut repo,
+                        &repo,
                         &trunk_git::graph_input::RefVisibility::default(),
                     )
                     .unwrap()
@@ -69,8 +69,8 @@ fn bench_toggle_visibility(c: &mut Criterion) {
         let mut hidden = RefVisibility::default();
         hidden.hidden_refs.insert("refs/heads/side".to_owned());
         let cached = {
-            let mut repo = git2::Repository::open(bench_repo.path()).unwrap();
-            trunk_git::graph::snapshot(&mut repo, &RefVisibility::default()).unwrap()
+            let repo = git2::Repository::open(bench_repo.path()).unwrap();
+            trunk_git::graph::snapshot(&repo, &RefVisibility::default()).unwrap()
         };
 
         if size >= 10_000 {
@@ -82,8 +82,8 @@ fn bench_toggle_visibility(c: &mut Criterion) {
             bench_repo.path(),
             |b, path| {
                 b.iter(|| {
-                    let mut repo = git2::Repository::open(path).unwrap();
-                    trunk_git::graph::snapshot(&mut repo, &hidden).unwrap()
+                    let repo = git2::Repository::open(path).unwrap();
+                    trunk_git::graph::snapshot(&repo, &hidden).unwrap()
                 });
             },
         );

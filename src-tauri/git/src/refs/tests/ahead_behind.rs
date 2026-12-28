@@ -9,7 +9,7 @@ use tracking::{Tracking, counts, counts_through};
 fn a_branch_names_its_upstream() {
     let tracking = Tracking::new();
 
-    let refs = list(&mut tracking.open(), &AheadBehindMemo::default()).unwrap();
+    let refs = list(&tracking.open(), &AheadBehindMemo::default()).unwrap();
 
     assert_eq!(refs.local[0].upstream.as_deref(), Some("origin/main"));
 }
@@ -72,9 +72,9 @@ mod with_the_counts_of_the_listing_before {
         let tracking = Tracking::new();
         let memo = AheadBehindMemo::default();
         tracking.make_shallow_at(tracking.tip);
-        let mut opened_shallow = tracking.open();
+        let opened_shallow = tracking.open();
         tracking.make_whole();
-        counts_through(&mut opened_shallow, &memo);
+        counts_through(&opened_shallow, &memo);
 
         assert_eq!(counts(&tracking, &memo), (2, 0));
     }

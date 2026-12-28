@@ -94,12 +94,9 @@ mod when_one_worktree_fetches_an_update_to_a_shared_ref {
         assert!(has_stash(&dirty, stash));
         assert_eq!(
             clean["commits"],
-            laid_out(&mut worktrees.clone.clone())["commits"]
+            laid_out(&worktrees.clone.clone())["commits"]
         );
-        assert_eq!(
-            dirty["commits"],
-            laid_out(&mut worktrees.linked())["commits"]
-        );
+        assert_eq!(dirty["commits"], laid_out(&worktrees.linked())["commits"]);
     }
 }
 

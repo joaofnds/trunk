@@ -37,7 +37,7 @@ fn a_linked_worktree_removes_a_stash_saved_in_another() {
 
     assert!(remove(&linked, removed).unwrap());
 
-    assert_eq!(stashes(&mut repo), [kept]);
+    assert_eq!(stashes(&repo), [kept]);
 }
 
 #[test]
@@ -48,7 +48,7 @@ fn removing_the_only_stash_leaves_no_list() {
 
     assert!(remove(&repo, only).unwrap());
 
-    assert_eq!(stashes(&mut repo), []);
+    assert_eq!(stashes(&repo), []);
     assert_eq!(newest_by_ref(&repo), None);
 }
 

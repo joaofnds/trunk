@@ -9,7 +9,7 @@ use crate::test_repo::histories::one_commit;
 use crate::test_repo::{TestRepository, by, commit_files, stage};
 
 pub(crate) fn stashes(repository: &TestRepository) -> Vec<Stash> {
-    list(&mut repository.repo()).unwrap()
+    list(&repository.repo()).unwrap()
 }
 
 pub(crate) const fn stopped_on(stash: CommitId) -> Outcome {

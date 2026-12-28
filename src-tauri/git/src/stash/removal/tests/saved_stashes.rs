@@ -13,7 +13,7 @@ pub(super) fn save_stash(repo: &mut Repository, content: &str) -> CommitId {
         .into()
 }
 
-pub(super) fn stashes(repo: &mut Repository) -> Vec<CommitId> {
+pub(super) fn stashes(repo: &Repository) -> Vec<CommitId> {
     list(repo)
         .unwrap()
         .into_iter()
@@ -31,11 +31,11 @@ pub(super) fn assert_removal_leaves_the_others_in_order(position: usize) {
     for content in ["oldest", "middle", "newest"] {
         save_stash(&mut repo, content);
     }
-    let mut left = stashes(&mut repo);
+    let mut left = stashes(&repo);
     let removed = left.remove(position);
 
     assert!(remove(&repo, removed).unwrap());
 
-    assert_eq!(stashes(&mut repo), left);
+    assert_eq!(stashes(&repo), left);
     assert_eq!(newest_by_ref(&repo), Some(left[0]));
 }

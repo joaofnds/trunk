@@ -3,7 +3,7 @@ use git2::Repository;
 use crate::refs::{AheadBehindMemo, RemoteTrackingBranch, list};
 use crate::remote_name::RemoteName;
 
-pub(super) fn names_and_remotes(repo: &mut Repository) -> Vec<(String, Option<RemoteName>)> {
+pub(super) fn names_and_remotes(repo: &Repository) -> Vec<(String, Option<RemoteName>)> {
     list(repo, &AheadBehindMemo::default())
         .unwrap()
         .remote

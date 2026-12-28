@@ -14,9 +14,9 @@ use detached_rebase::build_detached_rebase_repo;
 
 #[test]
 fn detached_head_marks_first_parent_chain() {
-    let (_directory, mut repo) = build_detached_rebase_repo();
+    let (_directory, repo) = build_detached_rebase_repo();
 
-    let result = laid_out(&mut repo);
+    let result = laid_out(&repo);
     let commits = &result.commits;
 
     let head_chain: Vec<&str> = commits
@@ -29,9 +29,9 @@ fn detached_head_marks_first_parent_chain() {
 
 #[test]
 fn upstream_chain_shares_the_head_lane() {
-    let (_directory, mut repo) = behind_upstream_repo();
+    let (_directory, repo) = behind_upstream_repo();
 
-    let commits = laid_out(&mut repo).commits;
+    let commits = laid_out(&repo).commits;
 
     assert_eq!(
         columns(&commits, ["up5", "up4", "up3", "base2", "base1"]),
@@ -41,9 +41,9 @@ fn upstream_chain_shares_the_head_lane() {
 
 #[test]
 fn upstream_chain_keeps_the_head_color() {
-    let (_directory, mut repo) = behind_upstream_repo();
+    let (_directory, repo) = behind_upstream_repo();
 
-    let commits = laid_out(&mut repo).commits;
+    let commits = laid_out(&repo).commits;
 
     let head_color = row(&commits, "base2").color_index;
     assert_eq!(
@@ -54,9 +54,9 @@ fn upstream_chain_keeps_the_head_color() {
 
 #[test]
 fn head_tip_emits_no_fork_into_its_upstream() {
-    let (_directory, mut repo) = behind_upstream_repo();
+    let (_directory, repo) = behind_upstream_repo();
 
-    let commits = laid_out(&mut repo).commits;
+    let commits = laid_out(&repo).commits;
 
     assert!(
         !has_fork_right(row(&commits, "base2")),
@@ -82,9 +82,9 @@ fn local_descendant_shares_the_lane_in_its_own_color() {
     let new1 = descendant.commit(3000, "new1", ("f.txt", "3"), &[base2]);
     descendant.commit(4000, "new2", ("f.txt", "4"), &[new1]);
     history.checkout_main();
-    let (_directory, mut repo) = history.finish();
+    let (_directory, repo) = history.finish();
 
-    let commits = laid_out(&mut repo).commits;
+    let commits = laid_out(&repo).commits;
 
     assert_eq!(
         columns(&commits, ["new2", "new1", "base2", "base1"]),
@@ -106,9 +106,9 @@ fn upstream_outranks_a_topic_branch_for_the_head_lane() {
     let topic1 = topic.commit(6000, "topic1", ("f.txt", "6"), &[base2]);
     topic.commit(7000, "topic2", ("f.txt", "7"), &[topic1]);
     history.checkout_main();
-    let (_directory, mut repo) = history.finish();
+    let (_directory, repo) = history.finish();
 
-    let commits = laid_out(&mut repo).commits;
+    let commits = laid_out(&repo).commits;
 
     assert_eq!(
         columns(&commits, ["up5", "up4", "up3"]),
@@ -137,9 +137,9 @@ fn diverged_branch_keeps_the_head_lane_and_still_forks() {
     let local5 = main.commit(5000, "local5", ("f.txt", "5"), &[base2]);
     main.commit(6000, "local6", ("f.txt", "6"), &[local5]);
     history.checkout_main();
-    let (_directory, mut repo) = history.finish();
+    let (_directory, repo) = history.finish();
 
-    let commits = laid_out(&mut repo).commits;
+    let commits = laid_out(&repo).commits;
 
     assert_eq!(
         columns(&commits, ["local6", "local5"]),

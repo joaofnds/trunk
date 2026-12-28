@@ -6,7 +6,7 @@ use trunk_git::stash::{self, Stash};
 
 impl TestContext {
     pub(crate) fn list_stashes(&self) -> Result<Vec<Stash>, TrunkError> {
-        stash::list(&mut self.repo())
+        stash::list(&self.repo())
     }
 
     pub(crate) fn stash_save(&self, message: &str) -> Result<(), TrunkError> {
