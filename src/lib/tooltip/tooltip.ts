@@ -1,5 +1,5 @@
 import type { Scheduler } from "../scheduler.js";
-import { textOverrun } from "../text-overrun.js";
+import { hidesText } from "../text-overrun.js";
 import { TooltipPopup } from "./tooltip-popup.js";
 
 export const SHOW_DELAY_MS = 300;
@@ -77,7 +77,7 @@ export class Tooltip {
 
 	#refresh(): void {
 		const text = this.trigger.dataset.tooltip ?? "";
-		const fits = this.#shows === "when-cut" && textOverrun(this.trigger) <= 0;
+		const fits = this.#shows === "when-cut" && !hidesText(this.trigger);
 		if (this.#pressed || !text.trim() || fits) {
 			this.#removePopup();
 			return;

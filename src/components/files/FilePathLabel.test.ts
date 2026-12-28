@@ -1,7 +1,9 @@
-import { screen } from "@testing-library/svelte";
+import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { showFullPath } from "../../__tests__/helpers/files/shown-path-label.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
+import { layOutText } from "../../__tests__/helpers/text-layout.js";
 import FilePathLabel from "./FilePathLabel.svelte";
 
 describe(FilePathLabel, () => {
@@ -35,6 +37,24 @@ describe(FilePathLabel, () => {
 				"main.ts",
 			);
 			expect(screen.getByText("main.ts")).toHaveClass("font-semibold");
+		});
+	});
+
+	describe("its tooltip", () => {
+		it("is left out while the label shows the whole path", () => {
+			render(FilePathLabel, { path: "src/lib/main.ts" });
+			const label = getByTooltip(document.body, "src/lib/main.ts");
+			layOutText(label, 100, 200);
+
+			expect(tooltipOver(label)).toBeNull();
+		});
+
+		it("spells out the path of a file in a tree, whose name leaves its folders to the rows above", () => {
+			render(FilePathLabel, { path: "src/lib/main.ts", tree: true });
+			const label = getByTooltip(document.body, "src/lib/main.ts");
+			layOutText(label, 100, 200);
+
+			expect(tooltipOver(label)).toBe("src/lib/main.ts");
 		});
 	});
 });

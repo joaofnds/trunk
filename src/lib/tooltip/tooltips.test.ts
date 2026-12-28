@@ -479,6 +479,39 @@ describe(trackTooltips, () => {
 			expect(page.tooltip).toBeNull();
 		});
 
+		describe("with a part that cuts its own text", () => {
+			let part: HTMLElement;
+			beforeEach(() => {
+				layOutText(cell, 300, 400);
+				part = cell.appendChild(document.createElement("span"));
+				part.style.overflow = "hidden";
+			});
+
+			it("shows the whole text while the part cuts it", () => {
+				part.getBoundingClientRect = () => new DOMRect(0, 0, 120, 15);
+
+				page.hover(cell);
+
+				expect(page.text).toBe(summary);
+			});
+
+			it("shows the whole text while the part has fallen out of the line", () => {
+				part.getBoundingClientRect = () => new DOMRect(0, 23, 300, 15);
+
+				page.hover(cell);
+
+				expect(page.text).toBe(summary);
+			});
+
+			it("shows nothing while the part fits beside the rest", () => {
+				part.getBoundingClientRect = () => new DOMRect(0, 0, 300, 15);
+
+				page.hover(cell);
+
+				expect(page.tooltip).toBeNull();
+			});
+		});
+
 		it("hides when a resize makes the text fit", () => {
 			layOutText(cell, 300, 120);
 			page.hover(cell);

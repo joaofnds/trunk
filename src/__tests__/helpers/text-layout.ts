@@ -1,5 +1,7 @@
 import { replaceUntilTestEnds } from "./replace-until-test-ends.js";
 
+const LINE_HEIGHT = 15;
+
 /** Says how wide the text of `el` is, as a Range over it reports, and how wide the box
  *  that shows it is, since jsdom lays out neither. `clientWidth` rounds to a whole pixel,
  *  as a browser's does. The text's width goes when the running test ends. */
@@ -11,9 +13,9 @@ export function layOutText(
 	replaceUntilTestEnds(
 		Range.prototype,
 		"getBoundingClientRect",
-		() => new DOMRect(0, 0, textWidth, 0),
+		() => new DOMRect(0, 0, textWidth, LINE_HEIGHT),
 	);
-	el.getBoundingClientRect = () => new DOMRect(0, 0, boxWidth, 0);
+	el.getBoundingClientRect = () => new DOMRect(0, 0, boxWidth, LINE_HEIGHT);
 	Object.defineProperty(el, "clientWidth", {
 		value: Math.round(boxWidth),
 		configurable: true,
