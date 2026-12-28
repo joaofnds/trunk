@@ -11,7 +11,7 @@ import { type CodeText, codeText } from "../../lib/diff/code-surface.js";
 import type { DiffLayout } from "../../lib/diff/diff-layout.svelte.js";
 import { codeLine } from "../../lib/diff/diff-line.js";
 import type { SourcePane } from "../../lib/diff/diff-pane.js";
-import { FIXED_ROW_HEIGHT_VARS } from "../../lib/diff/diff-row-heights.js";
+import { HUNK_HEADER_HEIGHT } from "../../lib/diff/diff-row-heights.js";
 import type { DiffRow } from "../../lib/diff/diff-rows.js";
 import { FLASH_DURATION } from "../../lib/diff/row-flash.svelte.js";
 import { DIFF_LINE_HEIGHT } from "../../lib/row-metrics.js";
@@ -83,7 +83,10 @@ function pointAtRow(index: number, half: string) {
 			/>
 		</div>
 	{:else if item.kind === "composer"}
-		<div data-testid="composer-row" class="composer-row pan-pinned"
+		<div
+			data-testid="composer-row"
+			class="pan-pinned py-2 pr-2 pl-3"
+			{@attach view.composerRow.measure}
 			>{@render given.composer?.card("row")}</div
 		>
 	{:else}
@@ -109,12 +112,7 @@ function pointAtRow(index: number, half: string) {
 	data-pane={pane}
 	style:--diff-flash-duration={FLASH_DURATION}
 	style:--blame-inset={layout.split ? undefined : view.blameW}
-	style:--diff-hunk-header-height={FIXED_ROW_HEIGHT_VARS[
-		"--diff-hunk-header-height"
-	]}
-	style:--diff-composer-row-height={FIXED_ROW_HEIGHT_VARS[
-		"--diff-composer-row-height"
-	]}
+	style:--diff-hunk-header-height="{HUNK_HEADER_HEIGHT}px"
 	style:--diff-code-leading={DIFF_LINE_HEIGHT}
 	style:--diff-number-width={view.gutterW}
 	style:--diff-marker-width={view.markerW}
@@ -170,12 +168,5 @@ function pointAtRow(index: number, half: string) {
 	visibility: hidden;
 	pointer-events: none;
 	z-index: -1;
-}
-
-.composer-row {
-	display: flex;
-	height: var(--diff-composer-row-height);
-	padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-	box-sizing: border-box;
 }
 </style>

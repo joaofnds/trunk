@@ -197,7 +197,7 @@ registerUpdateBlocker(() =>
 <ComposerFrame
 	{activeReview}
 	placeholder="Leave a comment… Markdown supported"
-	editorVariant={placement === "row" ? "fill" : "footer"}
+	editorVariant={placement === "footer" ? "footer" : "flush"}
 	hint={placement === "row" && extendable ? extendHint : undefined}
 	draft={written}
 	submitLabel="Add Comment"

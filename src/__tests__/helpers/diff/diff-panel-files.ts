@@ -1,5 +1,5 @@
 import type { CommitDetail, FileDiff } from "../../../lib/command-replies.js";
-import { FIXED_ROW_HEIGHTS } from "../../../lib/diff/diff-row-heights.js";
+import { HUNK_HEADER_HEIGHT } from "../../../lib/diff/diff-row-heights.js";
 import {
 	added,
 	changedFile,
@@ -72,4 +72,4 @@ export const navDiff: FileDiff = changedFile([
 	]),
 ]);
 
-export const secondHunkTop = FIXED_ROW_HEIGHTS.hunkHeader + 2 * 18;
+export const secondHunkTop = HUNK_HEADER_HEIGHT + 2 * 18;

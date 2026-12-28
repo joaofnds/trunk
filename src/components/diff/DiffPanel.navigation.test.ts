@@ -36,7 +36,7 @@ import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { FileDiff } from "../../lib/command-replies.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
+import { HUNK_HEADER_HEIGHT } from "../../lib/diff/diff-row-heights.js";
 import DiffPanel from "./DiffPanel.svelte";
 
 let host: RepositoryReadHost;
@@ -124,9 +124,7 @@ describe(DiffPanel, () => {
 			await tick();
 
 			await waitFor(() =>
-				expect(viewportOf(container).scrollTop).toBe(
-					FIXED_ROW_HEIGHTS.hunkHeader,
-				),
+				expect(viewportOf(container).scrollTop).toBe(HUNK_HEADER_HEIGHT),
 			);
 			expect(
 				within(
@@ -251,7 +249,7 @@ describe(DiffPanel, () => {
 			await ready;
 			const viewport = viewportOf(container);
 
-			viewport.scrollTop = secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader + 1;
+			viewport.scrollTop = secondHunkTop + HUNK_HEADER_HEIGHT + 1;
 			await fireEvent.scroll(viewport);
 			await fireEvent.keyDown(window, { key: "[" });
 			await tick();
@@ -428,7 +426,7 @@ describe(DiffPanel, () => {
 			await tick();
 
 			expect(viewportOf(container).scrollTop).toBe(
-				secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader + 2 * 18,
+				secondHunkTop + HUNK_HEADER_HEIGHT + 2 * 18,
 			);
 		});
 
@@ -440,7 +438,7 @@ describe(DiffPanel, () => {
 			await tick();
 
 			expect(viewportOf(container).scrollTop).toBe(
-				secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader + 18,
+				secondHunkTop + HUNK_HEADER_HEIGHT + 18,
 			);
 		});
 

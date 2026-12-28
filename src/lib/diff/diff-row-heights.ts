@@ -1,36 +1,31 @@
-import { BAR_HEIGHT, UNIT } from "../chrome-heights.js";
+import { BAR_HEIGHT } from "../chrome-heights.js";
 import { type RowMetrics, rowHeightFor } from "../row-metrics.js";
 import type { DiffRow, DiffRowModel } from "./diff-rows.js";
 
-/** Each row's own CSS sets its height from the matching custom property
- *  below, so a toolbar change that alters a row's height has to change this
- *  number. */
-export const FIXED_ROW_HEIGHTS = {
-	hunkHeader: BAR_HEIGHT,
-	composer: 41 * UNIT,
-} as const;
+/** The header's own CSS takes its height from the `--diff-hunk-header-height`
+ *  the diff sets to this. */
+export const HUNK_HEADER_HEIGHT = BAR_HEIGHT;
 
-export const FIXED_ROW_HEIGHT_VARS = {
-	"--diff-hunk-header-height": `${FIXED_ROW_HEIGHTS.hunkHeader}px`,
-	"--diff-composer-row-height": `${FIXED_ROW_HEIGHTS.composer}px`,
-} as const;
-
-export interface CodeSetting {
+interface CodeSetting {
 	readonly metrics: RowMetrics;
 	readonly availableColumns: number;
 	readonly wrap: boolean;
+}
+
+export interface RowSetting extends CodeSetting {
+	readonly composerHeight: number;
 }
 
 /** Each comment group has a key tied to its anchor so changes to the cards
  *  leave the measured row mounted. */
 export function rowHeights(
 	model: DiffRowModel,
-	setting: CodeSetting,
+	setting: RowSetting,
 ): (number | string)[] {
 	return model.rows.map((row) => heightOf(row, setting));
 }
 
-function heightOf(row: DiffRow, setting: CodeSetting): number | string {
+function heightOf(row: DiffRow, setting: RowSetting): number | string {
 	switch (row.kind) {
 		case "line":
 			return codeHeight(row.columns, setting);
@@ -39,9 +34,9 @@ function heightOf(row: DiffRow, setting: CodeSetting): number | string {
 		case "comment":
 			return row.key;
 		case "composer":
-			return FIXED_ROW_HEIGHTS.composer;
+			return setting.composerHeight;
 		case "hunk-header":
-			return FIXED_ROW_HEIGHTS.hunkHeader;
+			return HUNK_HEADER_HEIGHT;
 	}
 }
 

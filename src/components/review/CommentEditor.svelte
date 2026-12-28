@@ -56,7 +56,6 @@ const {
 
 const BOXES: Record<CommentEditorVariant, string> = {
 	framed: "framed overflow-clip rounded shadow-field",
-	fill: "min-h-0 flex-1",
 	flush: "",
 	footer: "@container",
 };
@@ -64,8 +63,7 @@ const BOXES: Record<CommentEditorVariant, string> = {
 const BODIES: Record<CommentEditorVariant, string> = {
 	framed: "body-growing",
 	flush: "body-growing",
-	fill: "min-h-0 flex-1",
-	footer: "body-fixed",
+	footer: "body-docked",
 };
 
 let field = $state<HTMLTextAreaElement | null>(null);
@@ -147,7 +145,7 @@ function onfocusout(
 			<section
 				bind:this={previewPane}
 				class={[
-					"preview markdown-body overflow-y-auto wrap-anywhere",
+					"preview markdown-body col-start-1 row-start-1 overflow-y-auto wrap-anywhere",
 					AREA_INSETS[inset],
 				]}
 				data-prose
@@ -165,7 +163,10 @@ function onfocusout(
 				{/if}
 			</section>
 		{/if}
-		<div class="grid grid-cols-1 grid-rows-1" hidden={preview.open}>
+		<div
+			class="col-start-1 row-start-1 grid grid-cols-1 grid-rows-1"
+			style:visibility={preview.open ? "hidden" : null}
+		>
 			<TextArea
 				variant="bare"
 				{inset}
@@ -208,8 +209,9 @@ function onfocusout(
 	max-height: calc(75 * var(--u));
 }
 
-.body-fixed {
-	height: calc(16 * var(--u));
+.body-docked {
+	min-height: calc(16 * var(--u));
+	max-height: 20vh;
 }
 
 .preview {

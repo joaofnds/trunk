@@ -1,5 +1,8 @@
 import type { Locator, Page } from "playwright";
-import { DIFF_VIEWPORT } from "../../src/__tests__/helpers/diff-parts.js";
+import {
+	DIFF_LINE,
+	DIFF_VIEWPORT,
+} from "../../src/__tests__/helpers/diff-parts.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { commentOnHunk } from "./inline-review-driver.js";
 import type { Scene } from "./scene.js";
@@ -76,6 +79,61 @@ class WritingBoxesDriver {
 			}),
 			undefined,
 			options,
+		);
+	}
+
+	/** Types into the box a key at a time, so the webview follows the caret. */
+	async write(name: string, lines: number) {
+		const options = { signal: this.signal };
+		await this.box(name).pressSequentially("Line\n".repeat(lines), options);
+		await painted(this.page);
+	}
+
+	/** Between the comment's card and the first line of code under it. */
+	gapUnderComment() {
+		return this.page.getByTestId("composer-row").evaluate(
+			(row, line) => {
+				const { top, bottom } = row.getBoundingClientRect();
+				const below = Array.from(document.querySelectorAll(line))
+					.map((code) => code.getBoundingClientRect().top)
+					.filter((lineTop) => lineTop > top);
+
+				return Math.min(...below) - bottom;
+			},
+			DIFF_LINE,
+			{ signal: this.signal },
+		);
+	}
+
+	commentHeight(): Promise<number> {
+		return this.page
+			.getByTestId("comment-composer")
+			.evaluate((card) => card.getBoundingClientRect().height, undefined, {
+				signal: this.signal,
+			});
+	}
+
+	async preview() {
+		await this.page
+			.getByTestId("comment-composer")
+			.getByRole("button", { name: "Preview", exact: true })
+			.click({ signal: this.signal });
+		await this.page
+			.getByRole("region", { name: "Comment preview" })
+			.waitFor({ signal: this.signal });
+		await painted(this.page);
+	}
+
+	submitInView() {
+		return this.page.getByTestId("comment-submit").evaluate(
+			(button) => {
+				const { x, y, width, height } = button.getBoundingClientRect();
+				const drawn = document.elementFromPoint(x + width / 2, y + height / 2);
+
+				return drawn !== null && button.contains(drawn);
+			},
+			undefined,
+			{ signal: this.signal },
 		);
 	}
 

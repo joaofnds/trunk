@@ -18,7 +18,7 @@ import {
 	twoHunks,
 } from "../../__tests__/helpers/diff-row-fixture.js";
 import { buildInlineRows, buildSplitRows } from "./build-diff-rows.js";
-import { FIXED_ROW_HEIGHTS, rowHeights } from "./diff-row-heights.js";
+import { HUNK_HEADER_HEIGHT, rowHeights } from "./diff-row-heights.js";
 
 describe(rowHeights, () => {
 	it("gives a line longer than the pane one line of height when wrap is off", () => {
@@ -110,7 +110,7 @@ describe(rowHeights, () => {
 		expect(new Set(keys).size).toBe(4);
 	});
 
-	it("takes the height of every other row from what its style declares", () => {
+	it("gives the comment being written the height it has on the page", () => {
 		const model = buildInlineRows(
 			oneLineDiff("x"),
 			rowOptions({
@@ -125,10 +125,10 @@ describe(rowHeights, () => {
 			}),
 		);
 
-		expect(rowHeights(model, codeSetting())).toEqual([
-			FIXED_ROW_HEIGHTS.hunkHeader,
+		expect(rowHeights(model, codeSetting({ composerHeight: 212 }))).toEqual([
+			HUNK_HEADER_HEIGHT,
 			LINE_PX,
-			FIXED_ROW_HEIGHTS.composer,
+			212,
 		]);
 	});
 });

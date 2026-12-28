@@ -40,8 +40,9 @@ describe("the boxes a review and a commit are written in", () => {
 		{ name: "Reply", lines: 1, height: 80, scrolls: false },
 		{ name: "Reply", lines: 10, height: 208, scrolls: false },
 		{ name: "Reply", lines: 40, height: 300, scrolls: true },
-		{ name: "Comment", lines: 1, height: 90, scrolls: false },
-		{ name: "Comment", lines: 40, height: 90, scrolls: true },
+		{ name: "Comment", lines: 1, height: 80, scrolls: false },
+		{ name: "Comment", lines: 10, height: 216, scrolls: false },
+		{ name: "Comment", lines: 40, height: 300, scrolls: true },
 	])(
 		"draw $name $height tall around $lines lines",
 		async ({ name, lines, height, scrolls }, context) => {
@@ -53,4 +54,34 @@ describe("the boxes a review and a commit are written in", () => {
 			});
 		},
 	);
+
+	test.for([1, 10, 40])(
+		"keep the code clear of a comment %d lines long",
+		async (lines, context) => {
+			await harness.open(context, writingBoxes, async (boxes) => {
+				await boxes.heightHolding("Comment", lines);
+
+				expect(await boxes.gapUnderComment()).toBe(0);
+			});
+		},
+	);
+
+	test("hold a comment's card still while a shorter preview shows", async (context) => {
+		await harness.open(context, writingBoxes, async (boxes) => {
+			await boxes.write("Comment", 10);
+			const written = await boxes.commentHeight();
+
+			await boxes.preview();
+
+			expect(await boxes.commentHeight()).toBe(written);
+		});
+	});
+
+	test("keep a comment's buttons in view as it outgrows the pane", async (context) => {
+		await harness.open(context, writingBoxes, async (boxes) => {
+			await boxes.write("Comment", 40);
+
+			expect(await boxes.submitInView()).toBe(true);
+		});
+	});
 });

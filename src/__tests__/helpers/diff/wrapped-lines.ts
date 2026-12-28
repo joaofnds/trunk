@@ -1,7 +1,7 @@
-import { FIXED_ROW_HEIGHTS } from "../../../lib/diff/diff-row-heights.js";
+import { HUNK_HEADER_HEIGHT } from "../../../lib/diff/diff-row-heights.js";
 import type { DiffReader } from "./diff-reader.js";
 
-const HEADER = FIXED_ROW_HEIGHTS.hunkHeader;
+const HEADER = HUNK_HEADER_HEIGHT;
 
 export const LINE = 18;
 

@@ -10,7 +10,7 @@ import {
 	ROW_HEIGHT,
 	UNIT,
 } from "./lib/chrome-heights.js";
-import { FIXED_ROW_HEIGHTS } from "./lib/diff/diff-row-heights.js";
+import { HUNK_HEADER_HEIGHT } from "./lib/diff/diff-row-heights.js";
 import { FAST_MS } from "./lib/motion-duration.js";
 import { TEXT_STEPS, TEXT_WEIGHTS } from "./lib/type-scale.js";
 
@@ -59,7 +59,7 @@ describe("tokens.css lengths", () => {
 	});
 
 	it("uses the pane bar height for the diff's hunk headers", () => {
-		expect(FIXED_ROW_HEIGHTS.hunkHeader).toBe(BAR_HEIGHT);
+		expect(HUNK_HEADER_HEIGHT).toBe(BAR_HEIGHT);
 	});
 });
 

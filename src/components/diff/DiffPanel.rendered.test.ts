@@ -43,7 +43,7 @@ import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { MarkdownRow } from "../../lib/command-replies.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
+import { HUNK_HEADER_HEIGHT } from "../../lib/diff/diff-row-heights.js";
 import type { ShownLines } from "../../lib/files/shown-file.js";
 
 const CAFE_IN_LATIN_1 = [0x63, 0x61, 0x66, 0xe9, 0x2e, 0x6d, 0x64];
@@ -261,7 +261,7 @@ describe(DiffPanel, () => {
 			await rerender({ loading: false, mode: "hunk" });
 
 			expect(viewportOf(container)?.scrollTop).toBe(
-				secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader + 2 * 18,
+				secondHunkTop + HUNK_HEADER_HEIGHT + 2 * 18,
 			);
 			expect(
 				screen.getByRole("button", { name: "Collapse thread" }),
@@ -300,7 +300,7 @@ describe(DiffPanel, () => {
 			await tick();
 
 			expect(viewportOf(container).scrollTop).toBe(
-				secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader,
+				secondHunkTop + HUNK_HEADER_HEIGHT,
 			);
 		});
 
@@ -370,7 +370,7 @@ describe(DiffPanel, () => {
 			await tick();
 
 			expect(viewportOf(container).scrollTop).toBe(
-				secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader + 18,
+				secondHunkTop + HUNK_HEADER_HEIGHT + 18,
 			);
 		});
 

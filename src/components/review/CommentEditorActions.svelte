@@ -1,5 +1,5 @@
 <script lang="ts" module>
-export type CommentEditorVariant = "framed" | "flush" | "fill" | "footer";
+export type CommentEditorVariant = "framed" | "flush" | "footer";
 </script>
 
 <script lang="ts">

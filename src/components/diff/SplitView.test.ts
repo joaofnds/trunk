@@ -20,7 +20,7 @@ import {
 } from "../../__tests__/helpers/diff-parts.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
+import { HUNK_HEADER_HEIGHT } from "../../lib/diff/diff-row-heights.js";
 import SplitView from "./SplitView.svelte";
 
 describe(SplitView, () => {
@@ -44,7 +44,7 @@ describe(SplitView, () => {
 
 		const rowsHeight = 3 * 18;
 		expect(container.querySelector(DIFF_CONTENT)).toHaveStyle({
-			height: `${FIXED_ROW_HEIGHTS.hunkHeader + rowsHeight + CONTROL_SM_HEIGHT}px`,
+			height: `${HUNK_HEADER_HEIGHT + rowsHeight + CONTROL_SM_HEIGHT}px`,
 		});
 	});
 
@@ -52,7 +52,7 @@ describe(SplitView, () => {
 		const { container } = showSideBySide();
 
 		expect(container.querySelector(HUNK_HEADER)).toHaveStyle({
-			height: `${FIXED_ROW_HEIGHTS.hunkHeader}px`,
+			height: `${HUNK_HEADER_HEIGHT}px`,
 		});
 	});
 

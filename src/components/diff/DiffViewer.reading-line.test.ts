@@ -9,10 +9,10 @@ import {
 	numberedHunk,
 } from "../../__tests__/helpers/diff/long-diff.js";
 import { atTop } from "../../lib/diff/diff-reading-place.svelte.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
+import { HUNK_HEADER_HEIGHT } from "../../lib/diff/diff-row-heights.js";
 import DiffViewer from "./DiffViewer.svelte";
 
-const HEADER = FIXED_ROW_HEIGHTS.hunkHeader;
+const HEADER = HUNK_HEADER_HEIGHT;
 const LINE = 18;
 
 describe(DiffViewer, () => {

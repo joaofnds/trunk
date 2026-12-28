@@ -18,7 +18,7 @@ interface Props {
 	onsubmit: (delivery: Delivery) => void;
 	oncancel: () => void;
 	escapeKey: EscapeKey;
-	editorVariant?: "flush" | "fill" | "footer";
+	editorVariant?: "flush" | "footer";
 	hint?: Snippet | undefined;
 }
 

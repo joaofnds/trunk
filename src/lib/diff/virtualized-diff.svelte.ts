@@ -1,10 +1,10 @@
-import { untrack } from "svelte";
 import type { ThreadId } from "../command-replies.js";
 import type { ContentMode } from "../files/diff-modes.js";
 import { measure } from "../perf.js";
 import type { ComposerPlace } from "../review/composer-place.js";
 import type { ThreadReadingPosition } from "../review/diff-thread-position.js";
 import { getScheduler } from "../scheduler.js";
+import { ComposerRow } from "./composer-row.svelte.js";
 import type { DiffListHandle } from "./diff-list-handle.js";
 import type { DiffNav, StopPosition } from "./diff-nav.js";
 import { rangeEdgeAt } from "./diff-ranges.js";
@@ -70,15 +70,16 @@ export class VirtualizedDiff implements DiffNav {
 		const metrics = this.pane.metrics;
 		return `${metrics ? this.#geometry.blameWidthPx(metrics) : 0}px`;
 	});
-	/** It names the place rather than holding the object, which is rebuilt
-	 *  whenever its owner re-derives, so a reader who scrolled away from an
-	 *  open composer is not pulled back. */
-	#revealedComposer: string | null = null;
+	readonly composerRow: ComposerRow;
 	readonly #reading: DiffReadingPlace;
 	readonly #stepper: DiffStepper;
 
 	constructor(private readonly deps: VirtualizedDiffDeps) {
-		$effect(() => this.#revealComposer());
+		this.composerRow = new ComposerRow({
+			composer: deps.composer,
+			list: deps.list,
+			rows: () => this.#model.rows,
+		});
 		this.#reading = new DiffReadingPlace({
 			...deps,
 			wraps: () => this.wrapActive,
@@ -180,6 +181,7 @@ export class VirtualizedDiff implements DiffNav {
 				metrics,
 				availableColumns: this.availableColumns,
 				wrap: this.wrapActive,
+				composerHeight: this.composerRow.height,
 			});
 		});
 	}
@@ -188,25 +190,5 @@ export class VirtualizedDiff implements DiffNav {
 		const list = this.deps.list();
 		if (this.wrapActive && list) list.preservePosition(update);
 		else update();
-	}
-
-	#revealComposer(): void {
-		const place = this.deps.composer();
-		const list = this.deps.list();
-		if (!place) {
-			this.#revealedComposer = null;
-			return;
-		}
-
-		if (!list?.isReady()) return;
-
-		const key = `${place.path}:${place.side}:${place.endLine}:${place.wholeFile}`;
-		if (key === this.#revealedComposer) return;
-
-		this.#revealedComposer = key;
-		const index = untrack(() =>
-			this.#model.rows.findIndex((row) => row.kind === "composer"),
-		);
-		if (index >= 0) list.revealIndex(index);
 	}
 }

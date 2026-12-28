@@ -21,10 +21,11 @@ import {
 	DIFF_ROWS,
 } from "../../__tests__/helpers/diff-parts.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
+import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
+import { HUNK_HEADER_HEIGHT } from "../../lib/diff/diff-row-heights.js";
 import HunkView from "./HunkView.svelte";
 
 describe(HunkView, () => {
@@ -43,7 +44,7 @@ describe(HunkView, () => {
 
 		const linesHeight = 4 * 18;
 		expect(container.querySelector(DIFF_CONTENT)).toHaveStyle({
-			height: `${FIXED_ROW_HEIGHTS.hunkHeader + linesHeight + CONTROL_SM_HEIGHT}px`,
+			height: `${HUNK_HEADER_HEIGHT + linesHeight + CONTROL_SM_HEIGHT}px`,
 		});
 	});
 
@@ -135,6 +136,21 @@ describe(HunkView, () => {
 				expect.stringContaining(COMPOSER_TEXT),
 				expect.stringContaining("removed one"),
 			]);
+		});
+
+		it("pushes down the lines under it as it grows", () => {
+			const observed = reportWidthOf(
+				(element) => element.matches(COMPOSER_ROW),
+				900,
+			);
+			const { container } = showInline({ composer: composerOn(10) });
+
+			observed.resize(900, 260);
+
+			const linesHeight = 4 * 18;
+			expect(container.querySelector(DIFF_CONTENT)).toHaveStyle({
+				height: `${HUNK_HEADER_HEIGHT + linesHeight + 260 + CONTROL_SM_HEIGHT}px`,
+			});
 		});
 
 		it("stays at the pane's left edge while the code pans", () => {
