@@ -81,6 +81,49 @@ mod property_names {
     }
 }
 
+mod function_names {
+    use super::*;
+
+    #[test]
+    fn the_grammar_does_not_know() {
+        assert_eq!(
+            drawn_as("syn-function", "await app.teardown();", "ts"),
+            ["teardown"]
+        );
+    }
+
+    #[test]
+    fn a_browser_object_shares_in_ts() {
+        assert_eq!(
+            drawn_as("syn-function", "await app.reset();", "ts"),
+            ["reset"]
+        );
+    }
+
+    #[test]
+    fn a_browser_object_shares_in_tsx() {
+        assert_eq!(
+            drawn_as("syn-function", "await app.reset();", "tsx"),
+            ["reset"]
+        );
+    }
+
+    #[test]
+    fn built_into_python() {
+        assert_eq!(
+            drawn_as("syn-function", "print(total(rows))", "py"),
+            ["print", "total"]
+        );
+    }
+
+    #[test]
+    fn are_not_what_a_svelte_directive_is() {
+        let line = "<button on:click={increment}>";
+
+        assert_eq!(drawn_as("syn-attribute", line, "svelte"), ["on"]);
+    }
+}
+
 mod a_line_too_long_to_colour {
     use super::tokens::comment_of;
     use super::*;
