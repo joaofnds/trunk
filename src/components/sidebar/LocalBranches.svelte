@@ -101,7 +101,6 @@ registerUpdateBlocker(() =>
 				kind="branch"
 				isHead
 				isLoading={false}
-				refused={false}
 				ahead={0}
 				behind={0}
 				onclick={() => actions.goTo(detachedHead)}
@@ -114,7 +113,6 @@ registerUpdateBlocker(() =>
 		{#each branches as branch (branch.refName)}
 			<RefRow
 				ref={branch}
-				refused={actions.isRefused(branch)}
 				ahead={branch.ahead}
 				behind={branch.behind}
 				{hidden}

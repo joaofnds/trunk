@@ -106,15 +106,36 @@ fn refused(output: &Output) -> TrunkError {
     ]
     .iter()
     .any(|sign| message.contains(sign));
+    if !would_overwrite {
+        return TrunkError::new(Code::CheckoutError, message);
+    }
+
+    let files: Vec<_> = message
+        .lines()
+        .filter_map(|line| line.strip_prefix('\t'))
+        .collect();
 
     TrunkError::new(
-        if would_overwrite {
-            Code::DirtyWorkdir
-        } else {
-            Code::CheckoutError
-        },
-        message,
+        Code::DirtyWorkdir,
+        format!(
+            "Checking this out would overwrite your uncommitted changes to {}. Commit them first, or stage and stash them.",
+            listed(&files)
+        ),
     )
+}
+
+const NAMES_SHOWN: usize = 3;
+
+fn listed(files: &[&str]) -> String {
+    let (named, rest) = files.split_at(files.len().min(NAMES_SHOWN));
+    if !rest.is_empty() {
+        return format!("{} and {} more", named.join(", "), rest.len());
+    }
+
+    match named {
+        [before @ .., last] if !before.is_empty() => format!("{} and {last}", before.join(", ")),
+        _ => named.concat(),
+    }
 }
 
 #[cfg(test)]

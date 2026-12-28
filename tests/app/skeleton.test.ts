@@ -5,7 +5,6 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { afterEach, describe, expect, it } from "vitest";
 import { REPO_CHANGE_DELAY_MS } from "../../src/lib/coalesced-task.js";
-import { CHECKOUT_CONFLICT_MESSAGE } from "../../src/lib/refs/checkout.js";
 import { ONE_COMMIT } from "./drivers/one-commit.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
@@ -96,7 +95,7 @@ describe("the application", () => {
 		expect(rows[0]).toBe(`${WIP_PLACEHOLDER} A 1`);
 	});
 
-	it("turns a failing command's error code into the interface's own words", async () => {
+	it("names the file a refused checkout would have overwritten", async () => {
 		const app = await setup({ repo: DIVERGED_FILE });
 		await app.repo.open();
 		writeFileSync(join(app.repo.path, "a.txt"), "uncommitted");
@@ -104,8 +103,10 @@ describe("the application", () => {
 		await app.branches.checkout("other");
 
 		await expect(
-			waitFor("the checkout refusal", () => app.branches.refusal("other")),
-		).resolves.toBe(CHECKOUT_CONFLICT_MESSAGE);
+			waitFor("the checkout refusal", () => app.toasts()[0]),
+		).resolves.toBe(
+			"Checking this out would overwrite your uncommitted changes to a.txt. Commit them first, or stage and stash them.",
+		);
 	});
 
 	it("shows a commit made in the app as the graph's newest row", async () => {

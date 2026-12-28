@@ -7,7 +7,6 @@ import BranchRow from "./BranchRow.svelte";
 interface Props {
 	ref: ListedRef;
 	name?: string;
-	refused?: boolean;
 	ahead?: number;
 	behind?: number;
 	hidden: HiddenRefs;
@@ -17,7 +16,6 @@ interface Props {
 const {
 	ref,
 	name = ref.shown,
-	refused = false,
 	ahead = 0,
 	behind = 0,
 	hidden,
@@ -32,7 +30,6 @@ const isTag = $derived(ref.refType === "Tag");
 	kind={isTag ? "tag" : "branch"}
 	isHead={ref.isHead}
 	isLoading={actions.isCheckingOut(ref)}
-	{refused}
 	{ahead}
 	{behind}
 	onclick={() => actions.goTo(ref.refName)}

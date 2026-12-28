@@ -83,11 +83,6 @@ export class BranchesDriver {
 		return row?.textContent?.trim().split(/\s/)[0] ?? null;
 	}
 
-	refusal(name: string): string | null {
-		const banner = branchRow(name)?.querySelector('[role="alert"]');
-		return banner?.textContent?.trim() ?? null;
-	}
-
 	async toggleVisibility(name: string): Promise<void> {
 		const row = await waitFor(`the ${name} branch row`, () => branchRow(name));
 		const eye = await waitFor(`the eye on ${name}`, () =>

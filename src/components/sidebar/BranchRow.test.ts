@@ -5,7 +5,6 @@ import {
 	showBranchRow,
 	showHideableBranch,
 } from "../../__tests__/helpers/sidebar/shown-branch-row.js";
-import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
 import BranchRow from "./BranchRow.svelte";
 
 describe(BranchRow, () => {
@@ -26,11 +25,6 @@ describe(BranchRow, () => {
 		await fireEvent.click(screen.getByRole("button", { name: "main" }));
 
 		expect(clicks).toBe(1);
-	});
-
-	it("says why a refused checkout did not happen", () => {
-		showBranchRow({ name: "main", refused: true });
-		expect(screen.getByText(CHECKOUT_CONFLICT_MESSAGE)).toBeInTheDocument();
 	});
 
 	it("shows ahead count", () => {

@@ -26,7 +26,6 @@ import {
 	toastsShown,
 } from "../../__tests__/helpers/shown-toasts.js";
 import type { CommandError } from "../../lib/command-replies.js";
-import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
 import CommitGraph from "./CommitGraph.svelte";
 
 let host: GraphHost;
@@ -39,7 +38,7 @@ describe(CommitGraph, () => {
 	describe("checking out or creating a branch", () => {
 		const CONFLICT: CommandError = {
 			code: "dirty_workdir",
-			message: "would overwrite",
+			message: "Checking this out would overwrite your uncommitted changes.",
 		};
 
 		beforeEach(async () => {
@@ -96,7 +95,7 @@ describe(CommitGraph, () => {
 
 				await doubleClickPill("feature");
 
-				expect(errorsShown()).toEqual([CHECKOUT_CONFLICT_MESSAGE]);
+				expect(errorsShown()).toEqual([CONFLICT.message]);
 			});
 
 			it("says so for a remote checkout", async () => {
@@ -104,7 +103,7 @@ describe(CommitGraph, () => {
 
 				await doubleClickPill("origin/topic");
 
-				expect(errorsShown()).toEqual([CHECKOUT_CONFLICT_MESSAGE]);
+				expect(errorsShown()).toEqual([CONFLICT.message]);
 			});
 
 			it("says so for a commit checked out detached", async () => {
@@ -112,7 +111,7 @@ describe(CommitGraph, () => {
 
 				await checkOutFeatureCommit(host);
 
-				expect(errorsShown()).toEqual([CHECKOUT_CONFLICT_MESSAGE]);
+				expect(errorsShown()).toEqual([CONFLICT.message]);
 			});
 
 			it("says so for a branch it was asked to create", async () => {
@@ -120,7 +119,7 @@ describe(CommitGraph, () => {
 
 				await createBranchAtFeature(host, "fresh");
 
-				expect(errorsShown()).toEqual([CHECKOUT_CONFLICT_MESSAGE]);
+				expect(errorsShown()).toEqual([CONFLICT.message]);
 			});
 		});
 	});

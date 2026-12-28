@@ -17,7 +17,6 @@ import {
 	createBranchFromToolbar,
 	showToolbar,
 } from "../../__tests__/helpers/toolbar/shown-toolbar.js";
-import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
 import { saveStash } from "../../lib/staging/stash-actions.js";
 import Toolbar from "./Toolbar.svelte";
 
@@ -302,19 +301,15 @@ describe(Toolbar, () => {
 			);
 		});
 
-		it("shows the conflict message when uncommitted changes conflict", async () => {
-			host.refuses("create_branch", {
-				code: "dirty_workdir",
-				message: "conflict",
-			});
+		it("says what the checkout would overwrite", async () => {
+			const message =
+				"Checking this out would overwrite your uncommitted changes.";
+			host.refuses("create_branch", { code: "dirty_workdir", message });
 
 			await createBranchFromToolbar("feature");
 
 			await waitFor(() =>
-				expect(toastsShown()).toContainEqual({
-					message: CHECKOUT_CONFLICT_MESSAGE,
-					kind: "error",
-				}),
+				expect(toastsShown()).toContainEqual({ message, kind: "error" }),
 			);
 		});
 

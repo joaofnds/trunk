@@ -153,7 +153,6 @@ function idleProps(): Omit<SidebarProps, "changes"> {
 		onlaidout: () => {},
 		onhiddenknown: () => {},
 		onrefnavigate: () => {},
-		workingTreeDirty: false,
 		onopenrebaseeditor: () => {},
 		onopenmessageeditor: async () => null,
 	};

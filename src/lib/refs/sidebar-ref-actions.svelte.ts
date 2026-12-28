@@ -10,8 +10,6 @@ import type { BranchRef, ListedRef } from "./shown-ref.js";
 interface SidebarRefActionsView {
 	readonly remoteState: RemoteState;
 	readonly head: string | null;
-	readonly search: string;
-	readonly dirty: boolean;
 	readonly openMessageEditor: OpenMessageEditor;
 	readonly openRebaseEditor: (target: RebasePreviewTarget) => void;
 	readonly goTo: (refNameOrOid: string) => void;
@@ -21,7 +19,6 @@ export class SidebarRefActions {
 	readonly #path: string;
 	readonly #view: SidebarRefActionsView;
 	#checkingOut = $state<string | null>(null);
-	#refused = $state<string | null>(null);
 	form = $state.raw<FormRequest | null>(null);
 	#closed = false;
 
@@ -31,23 +28,10 @@ export class SidebarRefActions {
 		onDestroy(() => {
 			this.#closed = true;
 		});
-
-		// A refusal says the working tree has changes, so it goes once that has
-		// stopped being true, and not on every refresh.
-		$effect(() => {
-			if (!view.dirty) this.#refused = null;
-		});
-		$effect(() => {
-			if (view.search) this.#refused = null;
-		});
 	}
 
 	isCheckingOut({ refName }: ListedRef): boolean {
 		return this.#checkingOut === refName;
-	}
-
-	isRefused({ refName }: ListedRef): boolean {
-		return this.#refused === refName;
 	}
 
 	goTo(refNameOrOid: string): void {
@@ -57,12 +41,8 @@ export class SidebarRefActions {
 	async checkOut(ref: BranchRef): Promise<void> {
 		if (this.#checkingOut !== null) return;
 
-		this.#refused = null;
 		this.#checkingOut = ref.refName;
-
-		const outcome = await checkOutRef(this.#path, ref);
-		if (outcome === "conflict") this.#refused = ref.refName;
-
+		await checkOutRef(this.#path, ref);
 		this.#checkingOut = null;
 	}
 

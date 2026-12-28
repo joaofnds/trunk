@@ -6,12 +6,8 @@ import { TrunkError } from "../trunk-error.js";
 import { agreesToDetach, agreesToLeave } from "./leaving-head.js";
 import type { BranchRef, RemoteBranchRef } from "./shown-ref.js";
 
-export const CHECKOUT_CONFLICT_MESSAGE =
-	"Checking this out would overwrite your uncommitted changes. Commit them, or stage and stash them, first.";
-
-/** A conflict is a refusal to overwrite uncommitted changes, which leaves
- *  the repository as it was, and a declined checkout never started. */
-type CheckoutOutcome = "checked-out" | "conflict" | "declined" | "failed";
+/** A declined checkout never started. */
+type CheckoutOutcome = "checked-out" | "declined" | "failed";
 
 export function checkOutRef(
 	path: string,
@@ -89,11 +85,6 @@ async function reported(
 		showToast(`Checked out ${name}`, "success");
 		return "checked-out";
 	} catch (e) {
-		if (e instanceof TrunkError && e.code === "dirty_workdir") {
-			showToast(CHECKOUT_CONFLICT_MESSAGE, "error");
-			return "conflict";
-		}
-
 		if (e instanceof TrunkError && e.code === "post_checkout_failed") {
 			showToast(
 				`Checked out, but the repository's post-checkout hook failed. ${e.message}`,

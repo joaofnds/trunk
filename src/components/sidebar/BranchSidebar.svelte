@@ -25,7 +25,6 @@ interface Props {
 	hidden: HiddenRefs;
 	remoteState: RemoteState;
 	onrefnavigate: (refNameOrOid: string) => void;
-	workingTreeDirty: boolean;
 	onopenrebaseeditor: (target: RebasePreviewTarget) => void;
 	onopenmessageeditor: OpenMessageEditor;
 }
@@ -36,7 +35,6 @@ const {
 	hidden,
 	remoteState,
 	onrefnavigate,
-	workingTreeDirty,
 	onopenrebaseeditor,
 	onopenmessageeditor,
 }: Props = $props();
@@ -51,12 +49,6 @@ const actions = new SidebarRefActions(path, {
 	},
 	get head() {
 		return refs.headBranch;
-	},
-	get search() {
-		return search;
-	},
-	get dirty() {
-		return workingTreeDirty;
 	},
 	get openMessageEditor() {
 		return onopenmessageeditor;

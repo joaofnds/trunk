@@ -1,3 +1,7 @@
+mod edited_files;
+
+use edited_files::refusal_over_edits_to;
+
 use super::commit;
 use crate::error::Code;
 use crate::git_process::on_path;
@@ -48,6 +52,33 @@ fn refuses_a_change_it_would_overwrite() {
     assert_eq!(err.code, Code::DirtyWorkdir);
     assert_eq!(repository.id_of("HEAD"), second);
     repository.assert_file_content("second.txt", "edited");
+}
+
+#[test]
+fn names_the_file_it_would_overwrite() {
+    assert_eq!(
+        refusal_over_edits_to(&["a.txt"]),
+        "Checking this out would overwrite your uncommitted changes to a.txt. \
+         Commit them first, or stage and stash them."
+    );
+}
+
+#[test]
+fn names_every_file_it_would_overwrite() {
+    assert_eq!(
+        refusal_over_edits_to(&["a.txt", "b c.txt", "d/e.txt"]),
+        "Checking this out would overwrite your uncommitted changes to a.txt, b c.txt and d/e.txt. \
+         Commit them first, or stage and stash them."
+    );
+}
+
+#[test]
+fn counts_the_files_past_the_first_three() {
+    assert_eq!(
+        refusal_over_edits_to(&["a.txt", "b.txt", "c.txt", "d.txt", "e.txt"]),
+        "Checking this out would overwrite your uncommitted changes to a.txt, b.txt, c.txt and 2 more. \
+         Commit them first, or stage and stash them."
+    );
 }
 
 #[test]

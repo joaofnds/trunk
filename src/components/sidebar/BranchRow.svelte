@@ -2,7 +2,6 @@
 import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import Tag from "@lucide/svelte/icons/tag";
-import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
 import { visibilityVerb } from "../../lib/refs/ref-visibility.js";
 import Row, { type RowTone } from "../../lib/ui/Row.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
@@ -13,7 +12,6 @@ interface Props {
 	kind: "branch" | "tag";
 	isHead: boolean;
 	isLoading: boolean;
-	refused: boolean;
 	ahead: number;
 	behind: number;
 	onclick: () => void;
@@ -28,7 +26,6 @@ const {
 	kind,
 	isHead,
 	isLoading,
-	refused,
 	ahead,
 	behind,
 	onclick,
@@ -122,15 +119,6 @@ function openMenu(e: MouseEvent) {
 			>
 		{/if}
 	</Row>
-
-	{#if refused}
-		<div
-			role="alert"
-			class="mx-2 mb-1 rounded border border-danger-border bg-danger-bg px-3 py-2 text-small leading-normal text-danger"
-		>
-			{CHECKOUT_CONFLICT_MESSAGE}
-		</div>
-	{/if}
 </div>
 
 <style>

@@ -9,12 +9,11 @@ import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import { Sidebar } from "../../__tests__/helpers/sidebar/sidebar.js";
-import { CHECKOUT_CONFLICT_MESSAGE } from "../../lib/refs/checkout.js";
 import BranchSidebar from "./BranchSidebar.svelte";
 
 const CONFLICT = {
 	code: "dirty_workdir",
-	message: "Your local changes would be overwritten",
+	message: "Checking this out would overwrite your uncommitted changes.",
 } as const;
 const HOOK_FAILED = {
 	code: "post_checkout_failed",
@@ -149,7 +148,7 @@ describe(BranchSidebar, () => {
 	});
 
 	describe("when uncommitted changes conflict", () => {
-		const refused = [{ message: CHECKOUT_CONFLICT_MESSAGE, kind: "error" }];
+		const refused = [{ message: CONFLICT.message, kind: "error" }];
 
 		beforeEach(() => {
 			host.refuses("checkout_branch", CONFLICT);
@@ -157,13 +156,12 @@ describe(BranchSidebar, () => {
 			host.refuses("create_branch", CONFLICT);
 		});
 
-		it("explains the refused local checkout beside the branch and in a toast", async () => {
+		it("explains the refused local checkout", async () => {
 			const sidebar = Sidebar.show(host, { refs });
 
 			await sidebar.doubleClick("feature");
 
 			await waitFor(() => expect(toastsShown()).toEqual(refused));
-			expect(screen.getByText(CHECKOUT_CONFLICT_MESSAGE)).toBeInTheDocument();
 		});
 
 		it("explains the refused remote checkout", async () => {
@@ -182,35 +180,6 @@ describe(BranchSidebar, () => {
 
 			await waitFor(() => expect(toastsShown()).toEqual(refused));
 			expect(sidebar.newBranchName()).toHaveValue("fresh");
-		});
-
-		it("keeps the explanation through a refresh while the changes remain", async () => {
-			const sidebar = Sidebar.show(host, {
-				refs,
-				props: { workingTreeDirty: true },
-			});
-			await sidebar.doubleClick("feature");
-			await screen.findByText(CHECKOUT_CONFLICT_MESSAGE);
-
-			await sidebar.changes.change("refs");
-			await repliesShown();
-
-			expect(screen.getByText(CHECKOUT_CONFLICT_MESSAGE)).toBeInTheDocument();
-		});
-
-		it("takes the explanation down once the changes are gone", async () => {
-			const sidebar = Sidebar.show(host, {
-				refs,
-				props: { workingTreeDirty: true },
-			});
-			await sidebar.doubleClick("feature");
-			await screen.findByText(CHECKOUT_CONFLICT_MESSAGE);
-
-			await sidebar.update({ workingTreeDirty: false });
-
-			expect(
-				screen.queryByText(CHECKOUT_CONFLICT_MESSAGE),
-			).not.toBeInTheDocument();
 		});
 	});
 

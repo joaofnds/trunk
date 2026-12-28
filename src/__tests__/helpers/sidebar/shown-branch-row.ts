@@ -12,7 +12,6 @@ export function showBranchRow(
 			kind: "branch",
 			isHead: false,
 			isLoading: false,
-			refused: false,
 			ahead: 0,
 			behind: 0,
 			onclick: () => {},
