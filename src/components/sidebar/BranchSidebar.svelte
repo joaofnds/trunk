@@ -3,7 +3,6 @@ import Search from "@lucide/svelte/icons/search";
 import { untrack } from "svelte";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
-import type { FormRequest, FormValues } from "../../lib/form-request.js";
 import type { OpenMessageEditor } from "../../lib/message-editor.js";
 import type { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
 import { isEmpty, matching } from "../../lib/refs/ref-list.js";
@@ -81,11 +80,6 @@ function onSearchKeydown(event: KeyboardEvent) {
 	event.stopPropagation();
 	search = "";
 }
-
-function submitForm({ onsubmit }: FormRequest, values: FormValues) {
-	actions.form = null;
-	void onsubmit(values);
-}
 </script>
 
 <aside
@@ -150,8 +144,8 @@ function submitForm({ onsubmit }: FormRequest, values: FormValues) {
 			title={request.title}
 			confirmLabel={request.confirmLabel}
 			fields={request.fields}
-			onsubmit={(values) => submitForm(request, values)}
-			oncancel={() => (actions.form = null)}
+			onsubmit={request.onsubmit}
+			onclose={() => (actions.form = null)}
 		/>
 	{/if}
 </aside>

@@ -139,4 +139,19 @@ describe(createBranch, () => {
 		expect(host.dialog.questions).toEqual([]);
 		expect(host.count("create_branch")).toBe(1);
 	});
+
+	it.each(["branch_exists", "invalid_branch_name"] as const)(
+		"leaves a name refused as %s to the form that asked for it",
+		async (code) => {
+			host.refuses("create_branch", { code, message: "no such name" });
+
+			const outcome = await createBranch("/repo", {
+				name: "fresh",
+				fromOid: null,
+			});
+
+			expect(outcome).toEqual({ field: "name", reason: "no such name" });
+			expect(errorsShown()).toEqual([]);
+		},
+	);
 });

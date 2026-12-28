@@ -1,17 +1,25 @@
 use crate::commit_id::CommitId;
-use crate::error::TrunkError;
+use crate::error::{Code, TrunkError};
+use crate::refs;
 use crate::tag_name::TagName;
 
 /// # Errors
 ///
-/// Returns the git error when `oid` is missing, the signature is unset, or the tag name is
-/// taken.
+/// Returns `tag_exists` when the name is taken, and the git error when `oid` is missing or
+/// the signature is unset.
 pub fn create(
     repo: &git2::Repository,
     oid: CommitId,
     name: &TagName,
     message: &str,
 ) -> Result<(), TrunkError> {
+    if refs::exists(repo, &name.ref_name())? {
+        return Err(TrunkError::new(
+            Code::TagExists,
+            format!("A tag named '{name}' already exists"),
+        ));
+    }
+
     let commit = repo.find_object(oid.oid(), Some(git2::ObjectType::Commit))?;
     let tagger = repo.signature()?;
     let message = if message.trim().is_empty() {

@@ -328,10 +328,28 @@ describe(renameBranch, () => {
 		},
 	);
 
+	it("leaves a refused name to the form that asked for it", async () => {
+		host.refuses("rename_branch", {
+			code: "branch_exists",
+			message: "A branch named 'feature' already exists",
+		});
+
+		const refusal = await renameBranch("/repo", {
+			from: aBranchName("topic"),
+			to: "feature",
+		});
+
+		expect(refusal).toEqual({
+			field: "name",
+			reason: "A branch named 'feature' already exists",
+		});
+		expect(toastsShown()).toEqual([]);
+	});
+
 	it("reports what git said in an error toast when the rename fails", async () => {
 		host.refuses("rename_branch", {
 			code: "git_error",
-			message: "a branch named 'feature' already exists",
+			message: "failed to write the config",
 		});
 
 		await renameBranch("/repo", {
@@ -342,8 +360,7 @@ describe(renameBranch, () => {
 		expect(toastsShown()).toEqual([
 			{
 				kind: "error",
-				message:
-					"Could not rename the branch: a branch named 'feature' already exists",
+				message: "Could not rename the branch: failed to write the config",
 			},
 		]);
 	});

@@ -11,6 +11,7 @@ import type {
 import { CommitFormSubmission } from "../../lib/staging/commit-form-submission.js";
 import { isStashing } from "../../lib/staging/stash-actions.js";
 import Button from "../../lib/ui/Button.svelte";
+import FieldError from "../../lib/ui/FieldError.svelte";
 import Tab from "../../lib/ui/Tab.svelte";
 import TabStrip from "../../lib/ui/TabStrip.svelte";
 import TextArea from "../../lib/ui/TextArea.svelte";
@@ -66,11 +67,6 @@ let stagedError = $derived.by(() => {
 });
 
 const error = $derived(subjectError || stagedError);
-
-const note = $derived(
-	error ||
-		(session.mode === "stash" ? "Only staged changes will be stashed." : ""),
-);
 
 const ready = $derived(!missingSubject() && !missingChanges());
 
@@ -212,13 +208,13 @@ function submitOnClick(e: MouseEvent) {
 			class="message-body grid overflow-hidden"
 			class:resize-y={session.mode !== "stash"}
 		>
-			<div class={note ? "px-1 pt-1 pb-2 text-small" : "pt-2"}>
+			<div class="px-1 pb-2">
 				{#if error}
-					<p id={errorId} role="alert" class="text-danger">
-						{error}
-					</p>
-				{:else if note}
-					<p class="text-text-muted">{note}</p>
+					<FieldError id={errorId}>{error}</FieldError>
+				{:else if session.mode === "stash"}
+					<p class="pt-1 text-small text-text-muted"
+						>Only staged changes will be stashed.</p
+					>
 				{/if}
 			</div>
 			{#if session.mode !== "stash"}

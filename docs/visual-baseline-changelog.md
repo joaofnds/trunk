@@ -749,3 +749,11 @@ a text field whose value is refused draws its frame in the danger color
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-28
+
+a refused field shows the reason beneath it
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

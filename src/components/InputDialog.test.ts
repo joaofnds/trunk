@@ -1,9 +1,10 @@
-import { fireEvent, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../__tests__/helpers/press-button.js";
 import {
 	branchNameField,
+	showDialogRefusing,
 	showInputDialog,
 	writeBranchName,
 } from "../__tests__/helpers/shown-input-dialog.js";
@@ -87,7 +88,7 @@ describe(InputDialog, () => {
 
 			await press("OK");
 
-			expect(answers).toEqual([{ submitted: { name: "my-branch" } }]);
+			expect(answers).toContainEqual({ submitted: { name: "my-branch" } });
 		});
 
 		it("drops the whitespace around a single line", async () => {
@@ -96,7 +97,7 @@ describe(InputDialog, () => {
 
 			await press("OK");
 
-			expect(answers).toEqual([{ submitted: { name: "my-branch" } }]);
+			expect(answers).toContainEqual({ submitted: { name: "my-branch" } });
 		});
 
 		it("keeps several lines as typed", async () => {
@@ -109,7 +110,81 @@ describe(InputDialog, () => {
 
 			await press("OK");
 
-			expect(answers).toEqual([{ submitted: { message: "  indented\n" } }]);
+			expect(answers).toContainEqual({
+				submitted: { message: "  indented\n" },
+			});
+		});
+
+		it("closes once what it asked for is done", async () => {
+			const done = Promise.withResolvers<null>();
+			const answers = showInputDialog({ onsubmit: () => done.promise });
+			await writeBranchName("my-branch");
+			await press("OK");
+			expect(answers).toEqual([]);
+
+			done.resolve(null);
+			await tick();
+
+			expect(answers).toEqual(["closed"]);
+		});
+
+		it("closes nothing once it is gone", async () => {
+			const done = Promise.withResolvers<null>();
+			const answers = showInputDialog({ onsubmit: () => done.promise });
+			await writeBranchName("my-branch");
+			await press("OK");
+			cleanup();
+
+			done.resolve(null);
+			await tick();
+
+			expect(answers).toEqual([]);
+		});
+
+		it("asks once however often its button is pressed", async () => {
+			const names: unknown[] = [];
+			showInputDialog({
+				onsubmit: (values) => {
+					names.push(values);
+					return Promise.withResolvers<null>().promise;
+				},
+			});
+			await writeBranchName("my-branch");
+			await press("OK");
+
+			await press("OK");
+
+			expect(names).toHaveLength(1);
+		});
+	});
+
+	describe("a refused field", () => {
+		const REASON = "A branch named 'main' already exists";
+		let answers: readonly unknown[];
+
+		beforeEach(async () => {
+			answers = showDialogRefusing(REASON);
+			await writeBranchName("main");
+			await press("OK");
+			await tick();
+		});
+
+		it("keeps the form open on what was typed", () => {
+			expect(answers).not.toContain("closed");
+			expect(branchNameField()).toHaveValue("main");
+		});
+
+		it("says why under the field and puts the caret in it", () => {
+			expect(branchNameField()).toBeInvalid();
+			expect(branchNameField()).toHaveAccessibleDescription(REASON);
+			expect(branchNameField()).toHaveFocus();
+		});
+
+		it("is no longer refused once it is edited", async () => {
+			await writeBranchName("main-2");
+
+			expect(branchNameField()).toBeValid();
+			expect(screen.queryByText(REASON)).toBeNull();
 		});
 	});
 
@@ -119,7 +194,7 @@ describe(InputDialog, () => {
 
 			await press("Cancel");
 
-			expect(answers).toEqual(["cancelled"]);
+			expect(answers).toEqual(["closed"]);
 		});
 
 		it("answers when the dialog is cancelled", async () => {
@@ -127,7 +202,7 @@ describe(InputDialog, () => {
 
 			await fireEvent(screen.getByRole("dialog"), new Event("cancel"));
 
-			expect(answers).toEqual(["cancelled"]);
+			expect(answers).toEqual(["closed"]);
 		});
 	});
 });

@@ -32,7 +32,7 @@ impl FromStr for TagName {
         } else {
             Err(TrunkError::new(
                 Code::InvalidRef,
-                format!("'{written}' is not a tag name git accepts"),
+                format!("'{written}' is not a valid tag name"),
             ))
         }
     }

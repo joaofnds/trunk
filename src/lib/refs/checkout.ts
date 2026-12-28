@@ -1,9 +1,11 @@
 import type { BranchName } from "../command-replies.js";
 import { type CouldNot, reportErrorToast } from "../error-report.js";
+import type { FieldRefusal } from "../form-request.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 import { TrunkError } from "../trunk-error.js";
 import { agreesToDetach, agreesToLeave } from "./leaving-head.js";
+import { refusedName } from "./refused-name.js";
 import type { BranchRef, RemoteBranchRef } from "./shown-ref.js";
 
 /** A declined checkout never started. */
@@ -58,20 +60,22 @@ export function checkOutDetached(
 	});
 }
 
-export function createBranch(
+export async function createBranch(
 	path: string,
 	{ name, fromOid }: { readonly name: string; readonly fromOid: string | null },
-): Promise<CheckoutOutcome> {
-	return reported("Could not create the branch", async () => {
+): Promise<CheckoutOutcome | FieldRefusal> {
+	try {
 		if (fromOid !== null) {
 			const agreed = await agreesToLeave(path, { shown: name, oid: fromOid });
-			if (!agreed) return null;
+			if (!agreed) return "declined";
 		}
 
 		await safeInvoke("create_branch", { path, name, fromOid });
 
-		return name;
-	});
+		return checkedOut(name);
+	} catch (e) {
+		return refusedName(e) ?? failed(e, "Could not create the branch");
+	}
 }
 
 async function reported(
@@ -80,20 +84,27 @@ async function reported(
 ): Promise<CheckoutOutcome> {
 	try {
 		const name = await checkOut();
-		if (name === null) return "declined";
-
-		showToast(`Checked out ${name}`, "success");
-		return "checked-out";
+		return name === null ? "declined" : checkedOut(name);
 	} catch (e) {
-		if (e instanceof TrunkError && e.code === "post_checkout_failed") {
-			showToast(
-				`Checked out, but the repository's post-checkout hook failed. ${e.message}`,
-				"error",
-			);
-			return "checked-out";
-		}
-
-		reportErrorToast(e, failure);
-		return "failed";
+		return failed(e, failure);
 	}
+}
+
+function checkedOut(name: string): CheckoutOutcome {
+	showToast(`Checked out ${name}`, "success");
+
+	return "checked-out";
+}
+
+function failed(e: unknown, failure: CouldNot): CheckoutOutcome {
+	if (e instanceof TrunkError && e.code === "post_checkout_failed") {
+		showToast(
+			`Checked out, but the repository's post-checkout hook failed. ${e.message}`,
+			"error",
+		);
+		return "checked-out";
+	}
+
+	reportErrorToast(e, failure);
+	return "failed";
 }

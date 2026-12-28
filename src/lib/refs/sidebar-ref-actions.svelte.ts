@@ -46,10 +46,8 @@ export class SidebarRefActions {
 		this.#checkingOut = null;
 	}
 
-	async createBranch(name: string): Promise<boolean> {
-		const outcome = await createBranch(this.#path, { name, fromOid: null });
-
-		return outcome === "checked-out";
+	createBranch(name: string): ReturnType<typeof createBranch> {
+		return createBranch(this.#path, { name, fromOid: null });
 	}
 
 	openMenu(ref: ListedRef, opener: MouseEvent): Promise<void> {

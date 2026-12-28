@@ -65,6 +65,22 @@ describe(BranchSidebar, () => {
 			expect(field).not.toBeInTheDocument();
 		});
 
+		it("says why a name is refused under it, until it is edited", async () => {
+			const taken = "A branch named 'main' already exists";
+			host.refuses("create_branch", { code: "branch_exists", message: taken });
+			const field = await sidebar.nameBranch("main");
+
+			await press("Create");
+			await repliesShown();
+
+			expect(field).toHaveAccessibleDescription(taken);
+			expect(errorsShown()).toEqual([]);
+
+			await fireEvent.input(field, { target: { value: "main-2" } });
+
+			expect(field).toBeValid();
+		});
+
 		it("creates none on Escape", async () => {
 			const field = await sidebar.nameBranch("draft");
 

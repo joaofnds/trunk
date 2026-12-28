@@ -1,5 +1,9 @@
 <script lang="ts">
-import { type FormValues, typedInto } from "../lib/form-request.js";
+import {
+	type FieldRefusal,
+	type FormValues,
+	typedInto,
+} from "../lib/form-request.js";
 import { createBranch } from "../lib/refs/checkout.js";
 import InputDialog from "./InputDialog.svelte";
 
@@ -10,12 +14,13 @@ interface Props {
 
 const { repoPath, onclose }: Props = $props();
 
-function create(values: FormValues) {
-	onclose();
-	void createBranch(repoPath, {
+async function create(values: FormValues): Promise<FieldRefusal | null> {
+	const outcome = await createBranch(repoPath, {
 		name: typedInto(values, "name"),
 		fromOid: null,
 	});
+
+	return typeof outcome === "string" ? null : outcome;
 }
 </script>
 
@@ -31,5 +36,5 @@ function create(values: FormValues) {
 		},
 	]}
 	onsubmit={create}
-	oncancel={onclose}
+	{onclose}
 />

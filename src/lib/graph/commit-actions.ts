@@ -8,6 +8,7 @@ import { type FormRequest, typedInto } from "../form-request.js";
 import { safeInvoke } from "../invoke.js";
 import type { OpenMessageEditor } from "../message-editor.js";
 import { createBranch } from "../refs/checkout.js";
+import { refusedName } from "../refs/refused-name.js";
 import { showToast } from "../toast.svelte.js";
 import { TrunkError } from "../trunk-error.js";
 
@@ -19,10 +20,12 @@ export function newBranchForm(path: string, { oid }: Commit): FormRequest {
 		confirmLabel: "Create Branch",
 		fields: [{ key: "name", label: "Branch name", required: true }],
 		onsubmit: async (values) => {
-			await createBranch(path, {
+			const outcome = await createBranch(path, {
 				name: typedInto(values, "name"),
 				fromOid: oid,
 			});
+
+			return typeof outcome === "string" ? null : outcome;
 		},
 	};
 }
@@ -43,8 +46,12 @@ export function newTagForm(path: string, { oid }: Commit): FormRequest {
 					tagName: typedInto(values, "name"),
 					message: typedInto(values, "message"),
 				});
+				return null;
 			} catch (e) {
-				reportErrorToast(e, "Could not create the tag");
+				const refusal = refusedName(e);
+				if (refusal === null) reportErrorToast(e, "Could not create the tag");
+
+				return refusal;
 			}
 		},
 	};

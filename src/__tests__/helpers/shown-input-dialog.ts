@@ -3,7 +3,7 @@ import type { ComponentProps } from "svelte";
 import InputDialog from "../../components/InputDialog.svelte";
 
 type Answer =
-	| "cancelled"
+	| "closed"
 	| { readonly submitted: Readonly<Record<string, string>> };
 
 export function showInputDialog(
@@ -22,8 +22,11 @@ export function showInputDialog(
 					placeholder: "feature/...",
 				},
 			],
-			onsubmit: (submitted) => answers.push({ submitted }),
-			oncancel: () => answers.push("cancelled"),
+			onsubmit: async (submitted) => {
+				answers.push({ submitted });
+				return null;
+			},
+			onclose: () => answers.push("closed"),
 			...props,
 		},
 	});
@@ -36,3 +39,17 @@ export const branchNameField = () =>
 
 export const writeBranchName = (value: string) =>
 	fireEvent.input(branchNameField(), { target: { value } });
+
+/** Answers every submit with a refusal of the name. */
+export function showDialogRefusing(reason: string): readonly Answer[] {
+	const answers: Answer[] = [];
+	showInputDialog({
+		onsubmit: async (submitted) => {
+			answers.push({ submitted });
+			return { field: "name", reason };
+		},
+		onclose: () => answers.push("closed"),
+	});
+
+	return answers;
+}

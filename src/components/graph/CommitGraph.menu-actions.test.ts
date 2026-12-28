@@ -7,6 +7,7 @@ import {
 } from "../../__tests__/helpers/graph-commits.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { FIXTURE_REVIEW_ID } from "../../__tests__/helpers/review-fixture.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import CommitGraph from "./CommitGraph.svelte";
@@ -164,6 +165,21 @@ describe(CommitGraph, () => {
 					message: "First release",
 				},
 			]);
+		});
+
+		it("says why a tag's name is refused in the form that asks for it", async () => {
+			const message = "A tag named 'v1.0' already exists";
+			host.refuses("create_tag", { code: "tag_exists", message });
+			openGraph();
+			await host.chooseOnRow(FEATURE, "Create Tag…");
+			const name = screen.getByRole("textbox", { name: /^Tag name/ });
+			await fireEvent.input(name, { target: { value: "v1.0" } });
+
+			await press("Create Tag");
+			await repliesShown();
+
+			expect(name).toHaveAccessibleDescription(message);
+			expect(errorsShown()).toEqual([]);
 		});
 
 		describe("Fast-forward", () => {

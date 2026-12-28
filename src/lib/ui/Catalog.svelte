@@ -83,6 +83,7 @@ import CancelConfirm from "./CancelConfirm.svelte";
 import Chip from "./Chip.svelte";
 import Dialog from "./Dialog.svelte";
 import Disclosure from "./Disclosure.svelte";
+import FieldError from "./FieldError.svelte";
 import FoldChevron from "./FoldChevron.svelte";
 import GutterGrip from "./GutterGrip.svelte";
 import HitArea from "./HitArea.svelte";
@@ -774,7 +775,18 @@ const SECTIONS = [
 				<span data-catalog-text class="text-small text-text-muted"
 					>invalid</span
 				>
-				<TextField aria-label="Invalid field" aria-invalid />
+				<div>
+					<TextField
+						aria-label="Invalid field"
+						aria-invalid
+						aria-describedby="catalog-field-error"
+					/>
+					<FieldError id="catalog-field-error"
+						><span data-catalog-text
+							>A branch named 'main' already exists</span
+						></FieldError
+					>
+				</div>
 			</div>
 			<div class="flex flex-col gap-1">
 				<span data-catalog-text class="text-small text-text-muted">title</span>

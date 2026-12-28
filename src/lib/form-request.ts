@@ -7,11 +7,17 @@ export interface FormField {
 	readonly defaultValue?: string;
 }
 
+/** Keeps the form open, with the reason under the field it is about. */
+export interface FieldRefusal {
+	readonly field: string;
+	readonly reason: string;
+}
+
 export interface FormRequest {
 	readonly title: string;
 	readonly confirmLabel: string;
 	readonly fields: readonly FormField[];
-	readonly onsubmit: (values: FormValues) => Promise<void>;
+	readonly onsubmit: (values: FormValues) => Promise<FieldRefusal | null>;
 }
 
 /** Under each field's key. */

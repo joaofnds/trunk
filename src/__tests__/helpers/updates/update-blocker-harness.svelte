@@ -26,8 +26,8 @@ export function openMessage(): Promise<string | null> {
 		title="Rename Branch"
 		confirmLabel="Rename"
 		fields={[{ key: "name", label: "Name" }]}
-		onsubmit={() => {}}
-		oncancel={() => {}}
+		onsubmit={() => Promise.resolve(null)}
+		onclose={() => {}}
 	/>
 {:else}
 	<MessageEditor bind:this={message} />

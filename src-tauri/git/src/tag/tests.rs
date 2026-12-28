@@ -47,9 +47,12 @@ fn a_name_already_taken_is_refused() {
     } = two_commits();
     create(&repository.repo(), second, &release_name(), "first").unwrap();
 
-    let err = create(&repository.repo(), second, &release_name(), "second").unwrap_err();
+    let refused = create(&repository.repo(), second, &release_name(), "second").unwrap_err();
 
-    assert_eq!(err.code, Code::GitExists);
+    assert_eq!(
+        (refused.code, refused.message.as_str()),
+        (Code::TagExists, "A tag named 'v1.0.0' already exists")
+    );
 }
 
 #[test]

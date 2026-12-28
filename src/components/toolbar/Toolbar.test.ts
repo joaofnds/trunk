@@ -321,11 +321,11 @@ describe(Toolbar, () => {
 			await createBranchFromToolbar("feat/x");
 
 			await waitFor(() =>
-				expect(toastsShown()).toContainEqual({
-					message: message,
-					kind: "error",
-				}),
+				expect(
+					screen.getByLabelText(/Branch name/),
+				).toHaveAccessibleDescription(message),
 			);
+			expect(toastsShown()).toEqual([]);
 		});
 	});
 });

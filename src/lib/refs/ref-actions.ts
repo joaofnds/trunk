@@ -8,12 +8,14 @@ import {
 	reasonOf,
 	reportErrorToast,
 } from "../error-report.js";
+import type { FieldRefusal } from "../form-request.js";
 import { safeInvoke } from "../invoke.js";
 import type { MenuGroup } from "../native-menu.js";
 import { remoteErrorMessage } from "../remote/remote-error.js";
 import type { RemoteState } from "../remote/remote-state.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import { TrunkError } from "../trunk-error.js";
+import { refusedName } from "./refused-name.js";
 import type { TagAction } from "./tag-menu.js";
 
 export async function deleteRemoteBranch(
@@ -228,17 +230,20 @@ function report(
 export async function renameBranch(
 	repoPath: string,
 	rename: { from: BranchName; to: string },
-): Promise<void> {
+): Promise<FieldRefusal | null> {
 	const oldName = rename.from;
 	const newName = rename.to.trim();
-	if (!newName || newName === oldName) return;
+	if (!newName || newName === oldName) return null;
 
 	try {
 		await safeInvoke("rename_branch", { path: repoPath, oldName, newName });
 	} catch (e) {
-		reportErrorToast(e, "Could not rename the branch");
-		return;
+		const refusal = refusedName(e);
+		if (refusal === null) reportErrorToast(e, "Could not rename the branch");
+
+		return refusal;
 	}
 
 	showToast(`Renamed branch to ${newName}`, "success");
+	return null;
 }

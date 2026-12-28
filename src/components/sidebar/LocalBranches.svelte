@@ -34,6 +34,7 @@ const {
 let expanded = $state(true);
 let naming = $state(false);
 let creating = $state(false);
+let refusal = $state("");
 let form = $state<ReturnType<typeof CreateForm>>();
 
 function startNaming() {
@@ -44,14 +45,17 @@ function startNaming() {
 
 function stopNaming() {
 	naming = false;
+	refusal = "";
 }
 
 async function create(name: string) {
 	creating = true;
-	const created = await actions.createBranch(name);
+	refusal = "";
+	const outcome = await actions.createBranch(name);
 	creating = false;
 
-	if (created) stopNaming();
+	if (typeof outcome !== "string") refusal = outcome.reason;
+	else if (outcome === "checked-out") stopNaming();
 }
 
 function openHeadMenu(oid: string, opener: MouseEvent) {
@@ -91,6 +95,7 @@ registerUpdateBlocker(() =>
 				submitLabel="Create"
 				required
 				busy={creating}
+				{refusal}
 				oncreate={create}
 				oncancel={stopNaming}
 			/>
