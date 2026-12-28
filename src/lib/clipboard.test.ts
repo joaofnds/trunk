@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { toastsShown } from "../__tests__/helpers/shown-toasts.js";
 import { copySha, copyText } from "./clipboard.js";
-import { toasts } from "./toast.svelte.js";
 
 let host: RepositoryReadHost;
 beforeEach(() => {
@@ -18,8 +18,8 @@ describe(copySha, () => {
 	it("confirms the copy with a success toast of the short oid", async () => {
 		await copySha("abc1234567890");
 
-		expect(toasts.items).toEqual([
-			{ id: expect.any(Number), message: "Copied abc1234", kind: "success" },
+		expect(toastsShown()).toEqual([
+			{ message: "Copied abc1234", kind: "success" },
 		]);
 	});
 });
@@ -34,12 +34,8 @@ describe(copyText, () => {
 	it("confirms the copy with a success toast of the whole name", async () => {
 		await copyText("feature/login");
 
-		expect(toasts.items).toEqual([
-			{
-				id: expect.any(Number),
-				message: "Copied feature/login",
-				kind: "success",
-			},
+		expect(toastsShown()).toEqual([
+			{ message: "Copied feature/login", kind: "success" },
 		]);
 	});
 });
@@ -55,12 +51,8 @@ describe.each([
 	it("shows an error toast with the failure message", async () => {
 		await copy();
 
-		expect(toasts.items).toEqual([
-			{
-				id: expect.any(Number),
-				message: "Could not copy: plugin disabled",
-				kind: "error",
-			},
+		expect(toastsShown()).toEqual([
+			{ message: "Could not copy: plugin disabled", kind: "error" },
 		]);
 	});
 

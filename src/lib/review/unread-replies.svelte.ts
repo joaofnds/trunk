@@ -1,9 +1,8 @@
 import { untrack } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import type { ReplyId, Thread, ThreadId } from "../command-replies.js";
-import { errorMessage } from "../error-report.js";
+import { errorMessage, showFailure } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
-import { showToast } from "../toast.svelte.js";
 import type { ReviewVisibility } from "./review-visibility.svelte.js";
 import { isUnread, unseenAgentReplies } from "./unread.js";
 
@@ -81,7 +80,7 @@ export class UnreadReplies {
 			if (failure === this.#failure) return;
 
 			this.#failure = failure;
-			showToast(failure, "error");
+			showFailure(failure, error);
 		}
 	}
 

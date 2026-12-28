@@ -58,6 +58,11 @@ export async function failRemote(
 export function aFailureOf(
 	operation: RemoteOpKind,
 	error: CommandError,
+	{ path: repository } = REPO,
 ): RemoteNotice {
-	return { kind: "failed", operation, error: new TrunkError(error) };
+	return {
+		kind: "failed",
+		operation,
+		error: new TrunkError({ ...error, repository }),
+	};
 }

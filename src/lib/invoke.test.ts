@@ -22,6 +22,7 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "update_busy",
 				message: "Trunk is busy or preparing an update",
+				repository: "/repo",
 			}),
 		);
 	});
@@ -41,7 +42,20 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "git_conflict",
 				message: "merge conflict",
+				repository: "/repo",
 			}),
+		);
+	});
+
+	it("names no repository for a refused command that is for none", async () => {
+		refuseWith(host, "sharing_state", {
+			code: "io_error",
+			message: "disk full",
+		});
+
+		await expect(safeInvoke("sharing_state")).rejects.toHaveProperty(
+			"repository",
+			null,
 		);
 	});
 
@@ -51,6 +65,7 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "unknown_error",
 				message: "raw error text",
+				repository: "/repo",
 			}),
 		);
 	});
@@ -61,6 +76,7 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "unknown_error",
 				message: "An unexpected error occurred",
+				repository: "/repo",
 			}),
 		);
 	});
@@ -71,6 +87,7 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "unknown_error",
 				message: '{"message":"no code here"}',
+				repository: "/repo",
 			}),
 		);
 	});
@@ -81,6 +98,7 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "unknown_error",
 				message: '{"code":404,"message":"nope"}',
+				repository: "/repo",
 			}),
 		);
 	});
@@ -91,6 +109,7 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "unknown_error",
 				message: "null",
+				repository: "/repo",
 			}),
 		);
 	});

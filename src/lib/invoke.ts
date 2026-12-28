@@ -21,6 +21,11 @@ type SaveForUpdate =
 	| "prefs_set_tabs"
 	| "save_draft";
 
+interface SentTo {
+	readonly cmd: CommandName;
+	readonly repository: string | null;
+}
+
 const pendingWork = new Set<Promise<unknown>>();
 
 /** The callers of the last calls move on first, so a call their continuation
@@ -86,36 +91,46 @@ function send<Command extends CommandName>(
 		try {
 			return await invoke<CommandReplies[Command]>(cmd, args);
 		} catch (e: unknown) {
-			throw asTrunkError(e, cmd);
+			const repository = typeof args?.path === "string" ? args.path : null;
+			throw asTrunkError(e, { cmd, repository });
 		}
 	});
 }
 
-function asTrunkError(rejection: unknown, cmd: CommandName): TrunkError {
-	if (isCommandError(rejection)) return inTheWindow(rejection, cmd);
+function asTrunkError(rejection: unknown, sent: SentTo): TrunkError {
+	if (isCommandError(rejection)) return inTheWindow(rejection, sent);
 
+	const repository = sent.repository;
 	if (typeof rejection !== "string") {
 		return new TrunkError({
 			code: "unknown_error",
 			message: "An unexpected error occurred",
+			repository,
 		});
 	}
 
 	return (
-		sentAsJson(rejection, cmd) ??
-		new TrunkError({ code: "unknown_error", message: rejection })
+		sentAsJson(rejection, sent) ??
+		new TrunkError({ code: "unknown_error", message: rejection, repository })
 	);
 }
 
-function inTheWindow(error: CommandError, cmd: CommandName): TrunkError {
-	return new TrunkError({ ...error, message: inWindowWords(error, cmd) });
+function inTheWindow(
+	error: CommandError,
+	{ cmd, repository }: SentTo,
+): TrunkError {
+	return new TrunkError({
+		...error,
+		message: inWindowWords(error, cmd),
+		repository,
+	});
 }
 
 /** Another machine's Trunk sends an error as JSON in a string. */
-function sentAsJson(payload: string, cmd: CommandName): TrunkError | null {
+function sentAsJson(payload: string, sent: SentTo): TrunkError | null {
 	try {
 		const parsed: unknown = JSON.parse(payload);
-		return isCommandError(parsed) ? inTheWindow(parsed, cmd) : null;
+		return isCommandError(parsed) ? inTheWindow(parsed, sent) : null;
 	} catch {
 		return null;
 	}

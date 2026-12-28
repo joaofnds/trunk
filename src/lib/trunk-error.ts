@@ -8,17 +8,21 @@ type WindowErrorCode = "delete_refused" | "unknown_error" | "update_preparing";
 
 interface TrunkErrorProps extends Omit<CommandError, "code"> {
 	readonly code: ErrorCode | WindowErrorCode;
+	readonly repository?: string | null;
 }
 
 export class TrunkError extends Error {
 	override readonly name = "TrunkError";
 	readonly code: TrunkErrorProps["code"];
+	/** The path of the repository the refused command was for. */
+	readonly repository: string | null;
 	readonly pullSafetyCopy: CopyAfterPull | null;
 	readonly workingRevision: string | null;
 
 	constructor(props: TrunkErrorProps, options?: ErrorOptions) {
 		super(props.message, options);
 		this.code = props.code;
+		this.repository = props.repository ?? null;
 		this.pullSafetyCopy = props.pull_safety_copy ?? null;
 		this.workingRevision = props.working_revision ?? null;
 	}

@@ -1,5 +1,9 @@
 import type { BranchName } from "../command-replies.js";
-import { type CouldNot, reportErrorToast } from "../error-report.js";
+import {
+	type CouldNot,
+	reportErrorToast,
+	showFailure,
+} from "../error-report.js";
 import type { FieldRefusal } from "../form-request.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
@@ -98,9 +102,9 @@ function checkedOut(name: string): CheckoutOutcome {
 
 function failed(e: unknown, failure: CouldNot): CheckoutOutcome {
 	if (e instanceof TrunkError && e.code === "post_checkout_failed") {
-		showToast(
+		showFailure(
 			`Checked out, but the repository's post-checkout hook failed. ${e.message}`,
-			"error",
+			e,
 		);
 		return "checked-out";
 	}

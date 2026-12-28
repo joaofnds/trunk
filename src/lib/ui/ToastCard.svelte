@@ -11,10 +11,12 @@ import { CONTROL_GLYPH } from "./glyph-sizes.js";
 
 interface Props extends Omit<HTMLButtonAttributes, "class" | "style"> {
 	tone?: ToastTone;
+	from?: string | undefined;
 }
 
 const {
 	tone = "success",
+	from,
 	type = "button",
 	tabindex = 0,
 	children,
@@ -41,9 +43,14 @@ const MARK = "flex h-lh shrink-0 items-center";
 			<CircleCheck size={CONTROL_GLYPH} class="text-success" />
 		{/if}
 	</span>
-	<span class="min-w-0 flex-1 whitespace-pre-line wrap-anywhere"
-		>{@render children?.()}</span
-	>
+	<span class="flex min-w-0 flex-1 flex-col">
+		{#if from}
+			<span class="text-callout text-text-muted wrap-anywhere">{from}</span>
+		{/if}
+		<span class="whitespace-pre-line wrap-anywhere"
+			>{@render children?.()}</span
+		>
+	</span>
 	{#if tone === "danger"}
 		<span class="{MARK} text-text-muted group-hover:text-text-strong">
 			<X size={CONTROL_GLYPH} />

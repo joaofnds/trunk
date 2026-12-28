@@ -2,11 +2,18 @@ import { flattenedKeepingLineBreaks } from "./display-text.js";
 
 export type ToastKind = "success" | "error";
 
-export interface Toast {
+interface About {
+	/** The path of the repository it is about, where that is known. */
+	readonly repository: string | null;
+}
+
+export interface Toast extends About {
 	readonly id: number;
 	readonly message: string;
 	readonly kind: ToastKind;
 }
+
+const NOTHING_KNOWN: About = { repository: null };
 
 let _toasts = $state<Toast[]>([]);
 let _nextId = 0;
@@ -25,18 +32,23 @@ const MAX_ERRORS = 3;
  *  while. An error says why something the user asked for did not happen, so it
  *  stays until clicked. An error already on screen is not shown twice, and past
  *  `MAX_ERRORS` the oldest goes. */
-export function showToast(message: string, kind: ToastKind): void {
-	const shown = flattenedKeepingLineBreaks(message);
+export function showToast(
+	message: string,
+	kind: ToastKind,
+	{ repository }: About = NOTHING_KNOWN,
+): void {
+	const toast = {
+		id: _nextId++,
+		message: flattenedKeepingLineBreaks(message),
+		kind,
+		repository,
+	};
 	if (kind === "success") {
-		showSuccess(shown);
+		clearErrorToasts();
+		_toasts = [..._toasts, toast];
 	} else {
-		showError(shown);
+		showError(toast);
 	}
-}
-
-function showSuccess(message: string): void {
-	clearErrorToasts();
-	_toasts = [..._toasts, { id: _nextId++, message, kind: "success" }];
 }
 
 export function clearErrorToasts(): void {
@@ -49,15 +61,16 @@ export function clearErrorsSaying(reason: string): void {
 	);
 }
 
-function showError(message: string): void {
-	if (_toasts.some((t) => t.kind === "error" && t.message === message)) return;
-
+function showError(toast: Toast): void {
 	const errors = _toasts.filter((t) => t.kind === "error");
+	const repeats = errors.some(
+		({ message, repository }) =>
+			message === toast.message && repository === toast.repository,
+	);
+	if (repeats) return;
+
 	const dropped = new Set(errors.slice(0, errors.length - MAX_ERRORS + 1));
-	_toasts = [
-		..._toasts.filter((t) => !dropped.has(t)),
-		{ id: _nextId++, message, kind: "error" },
-	];
+	_toasts = [..._toasts.filter((t) => !dropped.has(t)), toast];
 }
 
 export function dismissToast(id: number): void {

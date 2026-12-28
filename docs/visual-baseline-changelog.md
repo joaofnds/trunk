@@ -765,3 +765,11 @@ the catalog gains the swatches of the regular expression and escape colors, plai
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-28
+
+ToastCard shows a card that names what its notice comes from, so everything under it stands 57 pixels lower
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

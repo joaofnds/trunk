@@ -96,7 +96,10 @@ describe(CommitGraph, () => {
 
 				expect(host.count("get_commit_stats")).toBe(1);
 				expect(logged).toEqual([
-					["Coalesced task failed", new TrunkError(UNAVAILABLE)],
+					[
+						"Coalesced task failed",
+						new TrunkError({ ...UNAVAILABLE, repository: "/test/repo" }),
+					],
 				]);
 			});
 

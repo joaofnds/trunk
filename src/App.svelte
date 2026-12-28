@@ -228,6 +228,6 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 			/>
 		{/if}
 
-		<Toast />
+		<Toast repository={tabs.active?.repoPath ?? null} />
 	</div>
 </div>

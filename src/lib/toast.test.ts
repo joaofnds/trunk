@@ -41,6 +41,14 @@ describe("toast store", () => {
 		expect(messagesShown()).toEqual(["refused"]);
 	});
 
+	it("shows the same error from two repositories twice", () => {
+		showToast("refused", "error", { repository: "/first" });
+
+		showToast("refused", "error", { repository: "/second" });
+
+		expect(messagesShown()).toEqual(["refused", "refused"]);
+	});
+
 	it("shows a second, different error beside the first", () => {
 		showToast("first refusal", "error");
 

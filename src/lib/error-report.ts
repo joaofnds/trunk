@@ -1,5 +1,6 @@
 import { isInGitsWords, reasonInGitsWords } from "./git-words.js";
 import { showToast } from "./toast.svelte.js";
+import { TrunkError } from "./trunk-error.js";
 
 /** How every failure opens, so the app words them all one way. */
 export type CouldNot = `Could not ${string}`;
@@ -52,5 +53,12 @@ export function failureReport(failed: CouldNot, e: unknown): string {
 }
 
 export function reportErrorToast(e: unknown, failed: CouldNot): void {
-	showToast(errorMessage(e, failed), "error");
+	showFailure(errorMessage(e, failed), e);
+}
+
+/** `message` is what to say of `e`, which knows the repository it came from. */
+export function showFailure(message: string, e: unknown): void {
+	const repository = e instanceof TrunkError ? e.repository : null;
+
+	showToast(message, "error", { repository });
 }

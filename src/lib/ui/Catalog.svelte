@@ -615,6 +615,11 @@ const SECTIONS = [
 			<ToastCard tone="danger"
 				><span data-catalog-text>Push rejected: fetch first</span></ToastCard
 			>
+			<span data-catalog-labels class="contents">
+				<ToastCard tone="danger" from="atlas"
+					><span data-catalog-text>Could not pop the stash</span></ToastCard
+				>
+			</span>
 		</div>
 	</section>
 

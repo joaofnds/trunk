@@ -85,6 +85,18 @@ describe(ToastCard, () => {
 		expect(screen.getByRole("button").querySelector(".lucide-x")).toBeNull();
 	});
 
+	it("puts where it comes from, muted, ahead of its message", () => {
+		render(ToastCard, { props: { from: "atlas", children: message } });
+
+		expect(
+			screen.getByRole("button", { name: "atlas Pushed main to origin" }),
+		).toBeVisible();
+		expect(screen.getByText("atlas")).toHaveClass(
+			"text-callout",
+			"text-text-muted",
+		);
+	});
+
 	it("reports a click to its caller", async () => {
 		const clicks: MouseEvent[] = [];
 		render(ToastCard, {

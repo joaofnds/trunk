@@ -2,6 +2,7 @@
 import type { Attachment } from "svelte/attachments";
 import { fly } from "svelte/transition";
 import { FAST_MS, motionDuration } from "../lib/motion-duration.js";
+import { repositoryName } from "../lib/path.js";
 import { plural } from "../lib/plural.js";
 import { getScheduler } from "../lib/scheduler.js";
 import {
@@ -12,6 +13,13 @@ import {
 } from "../lib/toast.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import ToastCard, { type ToastTone } from "../lib/ui/ToastCard.svelte";
+
+interface Props {
+	/** The path of the repository on screen. */
+	repository: string | null;
+}
+
+const { repository }: Props = $props();
 
 const TONE: Record<ToastKind, ToastTone> = {
 	success: "success",
@@ -45,6 +53,15 @@ $effect(() => {
 	observer.observe(viewport);
 	return () => observer.disconnect();
 });
+
+/** The user takes a failure to be about the repository in front of them. */
+function elsewhere(toast: Toast): string | undefined {
+	if (toast.repository === null || toast.repository === repository) {
+		return undefined;
+	}
+
+	return repositoryName(toast.repository);
+}
 
 function closesItself({ id, kind }: Toast): Attachment | undefined {
 	if (kind === "error") return undefined;
@@ -99,6 +116,7 @@ function revealEnd() {
 				>
 					<ToastCard
 						tone={TONE[toast.kind]}
+						from={elsewhere(toast)}
 						onclick={() => dismissToast(toast.id)}
 					>
 						{toast.message}

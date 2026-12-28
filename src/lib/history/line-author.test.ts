@@ -141,7 +141,9 @@ describe(GitLineAuthors, () => {
 		};
 		host.refuses("line_credits", refusal);
 
-		await expect(creditsOfSpan()).rejects.toEqual(new TrunkError(refusal));
+		await expect(creditsOfSpan()).rejects.toEqual(
+			new TrunkError({ ...refusal, repository: "/repo" }),
+		);
 	});
 
 	it("says why no line of the file can be credited where none can", async () => {

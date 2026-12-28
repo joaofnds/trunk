@@ -1,4 +1,8 @@
-import { type CouldNot, reportErrorToast } from "../error-report.js";
+import {
+	type CouldNot,
+	reportErrorToast,
+	showFailure,
+} from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import {
 	AMEND,
@@ -8,7 +12,7 @@ import {
 	type Write,
 } from "../machines/unconfirmed-writes.svelte.js";
 import { splitMessage } from "../message-parts.js";
-import { clearErrorToasts, showToast } from "../toast.svelte.js";
+import { clearErrorToasts } from "../toast.svelte.js";
 import { TrunkError } from "../trunk-error.js";
 import type { CommitDraft } from "./commit-drafts.js";
 import type { CommitFormSession } from "./commit-form-session.svelte.js";
@@ -122,7 +126,7 @@ export class CommitFormSubmission {
 			head === null
 				? refusal.message
 				: `${refusal.message}. HEAD is now "${splitMessage(head.message).summary}". ${next}`;
-		showToast(message, "error");
+		showFailure(message, refusal);
 	}
 
 	#reportFailure(write: Write, rejection: unknown, fallback: CouldNot): void {

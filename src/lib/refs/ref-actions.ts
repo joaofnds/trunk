@@ -12,6 +12,7 @@ import {
 	errorMessage,
 	reasonOf,
 	reportErrorToast,
+	showFailure,
 } from "../error-report.js";
 import type { FieldRefusal } from "../form-request.js";
 import { safeInvoke } from "../invoke.js";
@@ -75,9 +76,9 @@ export async function listRemotes(
 	try {
 		return await safeInvoke("list_remotes", { path: repoPath });
 	} catch (e) {
-		showToast(
+		showFailure(
 			`Could not read the remotes, so the menu leaves them out. ${reasonOf(e, "The repository did not answer")}`,
-			"error",
+			e,
 		);
 		return [];
 	}
@@ -238,11 +239,11 @@ function report<Reply>(
 		return;
 	}
 
-	showToast(
+	showFailure(
 		outcome.error instanceof TrunkError
 			? remoteErrorMessage(outcome.error, failed)
 			: errorMessage(outcome.error, failed),
-		"error",
+		outcome.error,
 	);
 }
 

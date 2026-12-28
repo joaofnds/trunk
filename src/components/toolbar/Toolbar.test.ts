@@ -117,10 +117,11 @@ describe(Toolbar, () => {
 
 			await waitFor(() =>
 				expect(remoteState.notice).toEqual(
-					aFailureOf("push", {
-						code: "non_fast_forward",
-						message: "rejected",
-					}),
+					aFailureOf(
+						"push",
+						{ code: "non_fast_forward", message: "rejected" },
+						{ path: "/test/repo" },
+					),
 				),
 			);
 			expect(toastsShown()).toEqual([]);
