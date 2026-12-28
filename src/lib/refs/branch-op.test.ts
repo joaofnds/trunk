@@ -1,9 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
-import { LANDED } from "../../__tests__/helpers/outcomes.js";
+import { LANDED, UP_TO_DATE } from "../../__tests__/helpers/outcomes.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
-import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
+import {
+	errorsShown,
+	toastsShown,
+} from "../../__tests__/helpers/shown-toasts.js";
 import { mergeBranch, rebaseBranch } from "./branch-op.js";
+
+const TOPIC = { shown: "topic", refName: "refs/heads/topic" };
+const MAIN = { shown: "main", refName: "refs/heads/main" };
 
 let host: RepositoryReadHost;
 
@@ -19,12 +25,12 @@ describe(mergeBranch, () => {
 
 		await mergeBranch({
 			repoPath: "/repo",
-			branch: "topic",
+			branch: TOPIC,
 			openMessageEditor: new FakeMessageEditor("unused").open,
 		});
 
 		expect(host.sent("merge_branch_begin")).toEqual([
-			{ path: "/repo", branch: "topic" },
+			{ path: "/repo", branch: "refs/heads/topic" },
 		]);
 	});
 
@@ -34,11 +40,25 @@ describe(mergeBranch, () => {
 		const editor = new FakeMessageEditor("unused");
 		await mergeBranch({
 			repoPath: "/repo",
-			branch: "topic",
+			branch: TOPIC,
 			openMessageEditor: editor.open,
 		});
 
 		expect(editor.opened).toEqual([]);
+	});
+
+	it("says so when the branch is merged already", async () => {
+		host.seedResponse("merge_branch_begin", UP_TO_DATE);
+
+		await mergeBranch({
+			repoPath: "/repo",
+			branch: TOPIC,
+			openMessageEditor: new FakeMessageEditor("unused").open,
+		});
+
+		expect(toastsShown()).toEqual([
+			{ kind: "success", message: "Already up to date with topic" },
+		]);
 	});
 
 	it("reports the failure when the merge is refused", async () => {
@@ -50,7 +70,7 @@ describe(mergeBranch, () => {
 		const editor = new FakeMessageEditor("unused");
 		await mergeBranch({
 			repoPath: "/repo",
-			branch: "topic",
+			branch: TOPIC,
 			openMessageEditor: editor.open,
 		});
 
@@ -71,7 +91,7 @@ describe(mergeBranch, () => {
 		it("commits it with the edited message", async () => {
 			await mergeBranch({
 				repoPath: "/repo",
-				branch: "topic",
+				branch: TOPIC,
 				openMessageEditor: new FakeMessageEditor("edited message").open,
 			});
 
@@ -84,7 +104,7 @@ describe(mergeBranch, () => {
 			const editor = new FakeMessageEditor(null);
 			await mergeBranch({
 				repoPath: "/repo",
-				branch: "topic",
+				branch: TOPIC,
 				openMessageEditor: editor.open,
 			});
 
@@ -96,10 +116,20 @@ describe(mergeBranch, () => {
 
 describe(rebaseBranch, () => {
 	it("rebases onto the target branch", async () => {
-		await rebaseBranch({ repoPath: "/repo", ontoBranch: "main" });
+		await rebaseBranch({ repoPath: "/repo", onto: MAIN });
 
 		expect(host.sent("rebase_branch")).toEqual([
-			{ path: "/repo", ontoBranch: "main" },
+			{ path: "/repo", ontoBranch: "refs/heads/main" },
+		]);
+	});
+
+	it("says so when the branch is on top already", async () => {
+		host.seedResponse("rebase_branch", UP_TO_DATE);
+
+		await rebaseBranch({ repoPath: "/repo", onto: MAIN });
+
+		expect(toastsShown()).toEqual([
+			{ kind: "success", message: "Already up to date with main" },
 		]);
 	});
 
@@ -109,7 +139,7 @@ describe(rebaseBranch, () => {
 			message: "unstaged changes",
 		});
 
-		await rebaseBranch({ repoPath: "/repo", ontoBranch: "main" });
+		await rebaseBranch({ repoPath: "/repo", onto: MAIN });
 
 		expect(errorsShown()).toEqual([
 			"Could not rebase the branch: unstaged changes",

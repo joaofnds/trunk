@@ -4,7 +4,9 @@ use serde::{Deserialize, Serialize};
 use tauri::{Manager, Runtime};
 use trunk_git::copy_after_pull::CopyAfterPull;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::head;
 use trunk_git::operation::conflict_stop::{ConflictStop, Outcome};
+use trunk_git::operation::integration::Integration;
 use trunk_git::remote_name::RemoteName;
 use trunk_git::user_config::UserConfig;
 use trunk_git::write_gate::{self, Turn};
@@ -40,7 +42,7 @@ impl PullStrategy {
 
 #[derive(Debug, Serialize, TS)]
 pub struct Pulled {
-    pub outcome: Outcome,
+    pub outcome: Integration,
     /// Set where the user has to hear of the copy, whichever way the pull ended.
     pub safety_copy: Option<CopyAfterPull>,
     pub fetched: Option<FetchReport>,
@@ -76,9 +78,11 @@ pub async fn run<R: Runtime>(
     let ran = run_pull(command, &args, &slot).await;
     let safety_copy = guard.settle(command).await;
     let ended = match ran {
-        Ok(Outcome::Landed) => finish_pull(command, turn, slot.session)
-            .await
-            .map(|()| Outcome::Landed),
+        Ok(ended @ (Integration::UpToDate | Integration::Landed)) => {
+            finish_pull(command, turn, slot.session)
+                .await
+                .map(|()| ended)
+        }
         halted => {
             command.announce_failed(slot.session);
             halted
@@ -102,13 +106,15 @@ async fn run_pull<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     args: &[&str],
     slot: &Slot<'_>,
-) -> Result<Outcome, TrunkError> {
-    let before = command
-        .in_repository(|repo| ConflictStop::read(repo))
+) -> Result<Integration, TrunkError> {
+    let (stop_before, head_before) = command
+        .in_repository(|repo| Ok((ConflictStop::read(repo)?, head::commit_id(repo)?)))
         .await?;
 
     let Err(refused) = command.run_git(args, &slot.reservation).await else {
-        return Ok(Outcome::Landed);
+        return command
+            .in_repository(move |repo| Integration::of(repo, Outcome::Landed, head_before))
+            .await;
     };
 
     let after = command
@@ -116,8 +122,8 @@ async fn run_pull<R: Runtime>(
         .await?;
 
     after
-        .filter(|stop| Some(stop) != before.as_ref())
-        .map(Outcome::Stopped)
+        .filter(|stop| Some(stop) != stop_before.as_ref())
+        .map(Integration::Stopped)
         .ok_or(refused)
 }
 

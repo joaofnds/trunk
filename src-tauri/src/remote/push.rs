@@ -7,6 +7,7 @@ use trunk_git::refs;
 use trunk_git::remote_name::RemoteName;
 
 use super::command::RemoteCommand;
+use super::pushed::Pushed;
 use crate::user_git;
 
 /// # Errors
@@ -14,8 +15,10 @@ use crate::user_git;
 /// Returns the code [`remote_failure::classify`](trunk_git::remote_failure::classify) gives what git
 /// said, such as `no_upstream` when HEAD has no push target or `non_fast_forward` when the
 /// remote has moved on.
-pub async fn head<R: Runtime>(command: &RemoteCommand<'_, R>) -> Result<(), TrunkError> {
-    command.run(&["push"]).await
+pub async fn head<R: Runtime>(command: &RemoteCommand<'_, R>) -> Result<Pushed, TrunkError> {
+    let git = command.run(&["push"]).await?;
+
+    Ok(Pushed::read(&git))
 }
 
 /// # Errors
@@ -26,7 +29,7 @@ pub async fn head<R: Runtime>(command: &RemoteCommand<'_, R>) -> Result<(), Trun
 pub async fn branch<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     branch: &BranchName,
-) -> Result<(), TrunkError> {
+) -> Result<Pushed, TrunkError> {
     let push = BranchPush::of(command, branch).await?;
     if !push.tracked {
         return Err(TrunkError::new(
@@ -35,9 +38,11 @@ pub async fn branch<R: Runtime>(
         ));
     }
 
-    command
+    let git = command
         .run(&["push", "--", &push.remote.0, &push.refspec])
-        .await
+        .await?;
+
+    Ok(Pushed::read(&git))
 }
 
 /// # Errors
@@ -55,7 +60,8 @@ pub async fn publish_branch<R: Runtime>(
     }
     args.extend(["--", &push.remote.0, &push.refspec]);
 
-    command.run(&args).await
+    command.run(&args).await?;
+    Ok(())
 }
 
 /// The refspec names both ends in full, so no branch name reads as a refspec of its own.

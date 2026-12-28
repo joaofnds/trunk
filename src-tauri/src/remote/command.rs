@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::process::Output;
 
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::TrunkError;
@@ -21,6 +22,11 @@ pub struct RemoteCommand<'a, R: Runtime> {
 pub(super) struct Slot<'a> {
     pub(super) reservation: RemoteReservation<'a>,
     pub(super) session: RepoSession<'a>,
+}
+
+pub(super) struct Ran<'a> {
+    pub(super) slot: Slot<'a>,
+    pub(super) git: Output,
 }
 
 impl<'a, R: Runtime> RemoteCommand<'a, R> {
@@ -60,21 +66,23 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
             .await
     }
 
-    pub(super) async fn run(&self, args: &[&str]) -> Result<(), TrunkError> {
-        let slot = self.run_in_slot(args).await?;
+    pub(super) async fn run(&self, args: &[&str]) -> Result<Output, TrunkError> {
+        let ran = self.run_in_slot(args).await?;
 
-        self.publish_graph(slot.session).await;
-        Ok(())
+        self.publish_graph(ran.slot.session).await;
+        Ok(ran.git)
     }
 
-    pub(super) async fn run_in_slot(&self, args: &[&str]) -> Result<Slot<'a>, TrunkError> {
+    pub(super) async fn run_in_slot(&self, args: &[&str]) -> Result<Ran<'a>, TrunkError> {
         let slot = self.take_slot().await?;
-        if let Err(refused) = self.run_git(args, &slot.reservation).await {
-            self.announce_failed(slot.session);
-            return Err(refused);
-        }
 
-        Ok(slot)
+        match self.run_git(args, &slot.reservation).await {
+            Ok(git) => Ok(Ran { slot, git }),
+            Err(refused) => {
+                self.announce_failed(slot.session);
+                Err(refused)
+            }
+        }
     }
 
     pub(super) async fn take_slot(&self) -> Result<Slot<'a>, TrunkError> {
@@ -104,7 +112,7 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         &self,
         args: &[&str],
         reservation: &RemoteReservation<'_>,
-    ) -> Result<(), TrunkError> {
+    ) -> Result<Output, TrunkError> {
         let location = self.location().to_path_buf();
         let mut git = self
             .activity

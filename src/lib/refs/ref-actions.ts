@@ -1,5 +1,10 @@
 import type { CommandArguments, TagName } from "../command-arguments.js";
-import type { BranchName, RemoteName } from "../command-replies.js";
+import type {
+	BranchName,
+	CommandReplies,
+	Pushed,
+	RemoteName,
+} from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { forDisplay } from "../display-text.js";
 import {
@@ -90,7 +95,9 @@ export async function runTagAction(
 	if (action.kind === "push") {
 		const pushed = await onRemote(remoteState, "push_tag", tag);
 		report(pushed, {
-			done: `Pushed tag ${tagName} to ${action.remote}`,
+			done: sentNothing(pushed)
+				? `${action.remote} already has tag ${tagName}`
+				: `Pushed tag ${tagName} to ${action.remote}`,
 			failed: `Could not push tag ${tagName}`,
 		});
 		return;
@@ -155,21 +162,27 @@ export async function pushBranch(
 	branch: BranchName,
 	remoteState: RemoteState,
 ): Promise<void> {
-	const pushed = { path: repoPath, branch };
-	let outcome = await onRemote(remoteState, "push_branch", pushed);
+	const source = { path: repoPath, branch };
+	const done = `Pushed ${branch}`;
+	const failed: CouldNot = `Could not push ${branch}`;
+
+	const pushed = await onRemote(remoteState, "push_branch", source);
 	if (
-		!outcome.ok &&
-		outcome.error instanceof TrunkError &&
-		outcome.error.code === "no_upstream"
+		!pushed.ok &&
+		pushed.error instanceof TrunkError &&
+		pushed.error.code === "no_upstream"
 	) {
-		const agreed = await agreesToPublish(outcome.error.message);
+		const agreed = await agreesToPublish(pushed.error.message);
 		if (!agreed) return;
 
-		outcome = await onRemote(remoteState, "publish_branch", pushed);
+		const published = await onRemote(remoteState, "publish_branch", source);
+		report(published, { done, failed });
+		return;
 	}
-	report(outcome, {
-		done: `Pushed ${branch}`,
-		failed: `Could not push ${branch}`,
+
+	report(pushed, {
+		done: sentNothing(pushed) ? `Nothing to push from ${branch}` : done,
+		failed,
 	});
 }
 
@@ -193,25 +206,31 @@ type RemoteChange =
 	| "push_branch"
 	| "publish_branch";
 
-type Outcome =
-	| { readonly ok: true }
+type Outcome<Reply> =
+	| { readonly ok: true; readonly reply: Reply }
 	| { readonly ok: false; readonly error: unknown };
 
 async function onRemote<Change extends RemoteChange>(
 	remoteState: RemoteState,
 	command: Change,
 	args: CommandArguments[Change],
-): Promise<Outcome> {
+): Promise<Outcome<CommandReplies[Change]>> {
 	try {
-		await remoteState.runAs("push", () => safeInvoke(command, args));
-		return { ok: true };
+		const reply = await remoteState.runAs("push", () =>
+			safeInvoke(command, args),
+		);
+		return { ok: true, reply };
 	} catch (error) {
 		return { ok: false, error };
 	}
 }
 
-function report(
-	outcome: Outcome,
+function sentNothing(pushed: Outcome<Pushed>): boolean {
+	return pushed.ok && pushed.reply === "nothing";
+}
+
+function report<Reply>(
+	outcome: Outcome<Reply>,
 	{ done, failed }: { readonly done: string; readonly failed: CouldNot },
 ): void {
 	if (outcome.ok) {

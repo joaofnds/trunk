@@ -11,7 +11,6 @@ import {
 } from "./remote-notice.js";
 
 const OP_KINDS = {
-	git_push: "push",
 	git_push_force: "push",
 	git_push_publish: "push",
 	git_fetch: "fetch",
@@ -27,6 +26,11 @@ const ALREADY_RUNNING = {
 interface PullChoice {
 	readonly strategy: PullStrategy | null;
 	readonly done: string;
+}
+
+interface Done {
+	readonly kind: "done";
+	readonly says: string;
 }
 
 const AS_CONFIGURED: PullChoice = {
@@ -79,12 +83,12 @@ export class RemoteState {
 		args: CommandArguments[Command],
 		done: string,
 	): Promise<void> {
-		await this.#report(OP_KINDS[command], done, async () => {
+		await this.#report(OP_KINDS[command], async () => {
 			const report = await safeInvoke(command, args);
 			if (report) this.#autofetch = report;
 			if (command === "git_fetch") this.onfetched();
 
-			return null;
+			return { kind: "done", says: done };
 		});
 	}
 
@@ -92,16 +96,24 @@ export class RemoteState {
 		repoPath: string,
 		{ strategy, done }: PullChoice = AS_CONFIGURED,
 	): Promise<void> {
-		await this.#report("pull", done, async () => {
+		await this.#report("pull", async () => {
 			const pulled = await safeInvoke("git_pull", { path: repoPath, strategy });
 			if (pulled.fetched) this.#autofetch = pulled.fetched;
 
-			return noticeOfPull(pulled);
+			const says =
+				pulled.outcome.kind === "up_to_date" ? "Already up to date" : done;
+			return noticeOfPull(pulled) ?? { kind: "done", says };
 		});
 	}
 
-	push(repoPath: string): Promise<void> {
-		return this.run("git_push", { path: repoPath }, "Pushed successfully");
+	async push(repoPath: string): Promise<void> {
+		await this.#report("push", async () => {
+			const pushed = await safeInvoke("git_push", { path: repoPath });
+			const says =
+				pushed === "nothing" ? "Nothing to push" : "Pushed successfully";
+
+			return { kind: "done", says };
+		});
 	}
 
 	dismissNotice(): void {
@@ -122,34 +134,33 @@ export class RemoteState {
 
 	async #report(
 		kind: RemoteOpKind,
-		done: string,
-		talk: () => Promise<RemoteNotice | null>,
+		talk: () => Promise<RemoteNotice | Done>,
 	): Promise<void> {
 		if (this.refusesAnother()) return;
 
 		this.#notice = null;
-		const notice = await this.#noticeAfter(kind, talk);
-		this.#notice = notice;
+		const ended = await this.#endOf(kind, talk);
 
-		if (notice === null) {
+		if (ended.kind === "done") {
 			showToast(
 				this.#closedTabName === null
-					? done
+					? ended.says
 					: `The ${kind} from ${this.#closedTabName} finished after its tab closed.`,
 				"success",
 			);
 			return;
 		}
 
+		this.#notice = ended;
 		if (this.#closedTabName === null) return;
 
-		showToast(noticeAfterClose(notice, this.#closedTabName), "error");
+		showToast(noticeAfterClose(ended, this.#closedTabName), "error");
 	}
 
-	async #noticeAfter(
+	async #endOf(
 		kind: RemoteOpKind,
-		talk: () => Promise<RemoteNotice | null>,
-	): Promise<RemoteNotice | null> {
+		talk: () => Promise<RemoteNotice | Done>,
+	): Promise<RemoteNotice | Done> {
 		try {
 			return await this.runAs(kind, talk);
 		} catch (e: unknown) {

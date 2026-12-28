@@ -198,6 +198,8 @@ export type HistoryPress = { readonly "status": "pressed", readonly steps: Reado
 
 export type HoldRefusal = "mismatched" | "several_holders" | "in_use" | "checked_out" | "rebasing" | "bisecting" | "missing";
 
+export type Integration = { readonly "kind": "up_to_date" } | { readonly "kind": "landed" } | { readonly "kind": "stopped" } & ConflictStop;
+
 export type LineActionOutcome = { 
 /**
  * Counts the whitespace and mode changes the view can hide, so the view moves on
@@ -272,7 +274,7 @@ export type MatchType = "Sha" | "Message" | "Ref" | "Author";
 
 export type MergeBaseView = { readonly "scope": "empty" } | { readonly "scope": "conflict", readonly "text": string } | { readonly "scope": "file", readonly "text": string };
 
-export type MergeBeginResult = { readonly "kind": "fast_forwarded" } | { readonly "kind": "ready", readonly message: string, } | { readonly "kind": "stopped" } & ConflictStop;
+export type MergeBeginResult = { readonly "kind": "up_to_date" } | { readonly "kind": "fast_forwarded" } | { readonly "kind": "ready", readonly message: string, } | { readonly "kind": "stopped" } & ConflictStop;
 
 export type MergeRegion = { readonly "type": "merged", readonly oursLines: ReadonlyArray<string>, readonly theirsLines: ReadonlyArray<string>, readonly mergedLines: ReadonlyArray<string>, } | { readonly "type": "conflict", readonly oursLines: ReadonlyArray<string>, readonly theirsLines: ReadonlyArray<string>, };
 
@@ -294,13 +296,15 @@ export type OrphanReason = "CommitGone" | "FileGone" | "LineOutOfRange" | "Conte
 
 export type Outcome = { readonly "kind": "landed" } | { readonly "kind": "stopped" } & ConflictStop;
 
-export type Pulled = { readonly outcome: Outcome, 
+export type Pulled = { readonly outcome: Integration, 
 /**
  * Set where the user has to hear of the copy, whichever way the pull ended.
  */
 readonly safety_copy: CopyAfterPull | null, readonly fetched: FetchReport | null, };
 
 export type PushTarget = { readonly remote: RemoteName | null, readonly branch: BranchName | null, };
+
+export type Pushed = "something" | "nothing";
 
 export type RebaseOnto = { readonly commit: CommitId, readonly branch: string | null, };
 
@@ -500,7 +504,7 @@ export interface CommandReplies {
 	readonly git_fetch: FetchReport | null;
 	readonly git_fetch_background: FetchReport;
 	readonly git_pull: Pulled;
-	readonly git_push: void;
+	readonly git_push: Pushed;
 	readonly git_push_force: void;
 	readonly git_push_publish: void;
 	readonly head_oid: CommitId | null;
@@ -534,12 +538,12 @@ export interface CommandReplies {
 	readonly prefs_set_tabs: void;
 	readonly prepare_mark_resolved: MarkConfirmation;
 	readonly publish_branch: void;
-	readonly push_branch: void;
-	readonly push_tag: void;
+	readonly push_branch: Pushed;
+	readonly push_tag: Pushed;
 	readonly read_review: ReviewContents;
 	readonly read_reviews: RepositoryReviews;
 	readonly rebase_abort: void;
-	readonly rebase_branch: Outcome;
+	readonly rebase_branch: Integration;
 	readonly rebase_continue: Outcome;
 	readonly rebase_skip: Outcome;
 	readonly reconnect_machine: void;

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { aFetchReport } from "../../__tests__/helpers/fetch-report.js";
-import { aStopOf } from "../../__tests__/helpers/outcomes.js";
+import { aStopOf, UP_TO_DATE } from "../../__tests__/helpers/outcomes.js";
 import { aPull } from "../../__tests__/helpers/pulled.js";
 import {
 	aFailureOf,
@@ -34,7 +34,6 @@ describe(RemoteState, () => {
 
 	describe("run", () => {
 		it.each([
-			["git_push", "push"],
 			["git_push_force", "push"],
 			["git_push_publish", "push"],
 			["git_fetch", "fetch"],
@@ -87,7 +86,7 @@ describe(RemoteState, () => {
 			it("sends nothing and leaves the running one marked", async () => {
 				const remoteState = remoteRunning("pull");
 
-				await remoteState.run("git_push", { path: "/repo" }, "done");
+				await remoteState.push("/repo");
 
 				expect(remoteState.running).toBe("pull");
 				expect(host.requests).toEqual([]);
@@ -96,7 +95,7 @@ describe(RemoteState, () => {
 			it("says so", async () => {
 				const remoteState = remoteRunning("pull");
 
-				await remoteState.run("git_push", { path: "/repo" }, "done");
+				await remoteState.push("/repo");
 
 				expect(toasts.items).toMatchObject([
 					{ kind: "error", message: "A remote operation is already running" },
@@ -109,7 +108,7 @@ describe(RemoteState, () => {
 				const remoteState = idleRemote();
 				remoteState.tabClosed("trunk");
 
-				await remoteState.run("git_push", { path: "/repo" }, "done");
+				await remoteState.push("/repo");
 
 				expect(toasts.items).toMatchObject([
 					{
@@ -134,6 +133,41 @@ describe(RemoteState, () => {
 					},
 				]);
 			});
+		});
+	});
+
+	describe("push", () => {
+		it("shows a running push until it ends", async () => {
+			const remoteState = idleRemote();
+			const reply = host.holdNextReply("git_push");
+
+			const running = remoteState.push("/repo");
+			await reply.entered;
+
+			expect(remoteState.running).toBe("push");
+			reply.release("something");
+			await running;
+			expect(remoteState.running).toBeNull();
+		});
+
+		it("says that it sent the commits", async () => {
+			host.seedResponse("git_push", "something");
+
+			await idleRemote().push("/repo");
+
+			expect(toasts.items).toMatchObject([
+				{ kind: "success", message: "Pushed successfully" },
+			]);
+		});
+
+		it("says so where the remote had every commit", async () => {
+			host.seedResponse("git_push", "nothing");
+
+			await idleRemote().push("/repo");
+
+			expect(toasts.items).toMatchObject([
+				{ kind: "success", message: "Nothing to push" },
+			]);
 		});
 	});
 
@@ -162,6 +196,18 @@ describe(RemoteState, () => {
 			expect(remoteState.notice).toBeNull();
 			expect(toasts.items).toMatchObject([
 				{ kind: "success", message: "Pulled" },
+			]);
+		});
+
+		it("says a pull that found no new commits is up to date", async () => {
+			host.seedResponse("git_pull", aPull({ outcome: UP_TO_DATE }));
+			const remoteState = idleRemote();
+
+			await remoteState.pull("/repo", { strategy: "ff", done: "Pulled" });
+
+			expect(remoteState.notice).toBeNull();
+			expect(toasts.items).toMatchObject([
+				{ kind: "success", message: "Already up to date" },
 			]);
 		});
 

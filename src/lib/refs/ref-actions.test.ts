@@ -246,6 +246,16 @@ describe(pushBranch, () => {
 		]);
 	});
 
+	it("says so where the remote had every commit of the branch", async () => {
+		host.seedResponse("push_branch", "nothing");
+
+		await pushBranch("/repo", aBranchName("feature"), idleRemote());
+
+		expect(toastsShown()).toEqual([
+			{ kind: "success", message: "Nothing to push from feature" },
+		]);
+	});
+
 	it("asks before publishing a branch that tracks nothing", async () => {
 		host.refuses("push_branch", untracked);
 
@@ -386,7 +396,7 @@ describe(runTagAction, () => {
 		const pushing = pushTag(remoteState);
 		await reply.entered;
 		const busyDuring = remoteState.running;
-		reply.release();
+		reply.release("something");
 		await pushing;
 
 		expect(busyDuring).toBe("push");
@@ -403,6 +413,16 @@ describe(runTagAction, () => {
 
 		expect(toastsShown()).toEqual([
 			{ kind: "success", message: "Pushed tag v1.0 to origin" },
+		]);
+	});
+
+	it("says so where the remote had the tag", async () => {
+		host.seedResponse("push_tag", "nothing");
+
+		await pushTag();
+
+		expect(toastsShown()).toEqual([
+			{ kind: "success", message: "origin already has tag v1.0" },
 		]);
 	});
 

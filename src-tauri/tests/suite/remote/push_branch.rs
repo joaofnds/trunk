@@ -1,5 +1,6 @@
 use trunk_git::error::Code;
 use trunk_git::test_repo::git;
+use trunk_lib::remote::Pushed;
 
 use crate::remote::fixtures::remote::{bare_remote, commit_on_remote, has_branch, remote_tip};
 use crate::remote::fixtures::repo::{damage_ref, local_tip, repo_with_release_branch};
@@ -30,9 +31,10 @@ fn push_branch_sends_new_commits_to_the_upstream_it_tracks() {
     git(ctx.repo_path(), &["commit", "-qam", "More release work"]);
     git(ctx.repo_path(), &["checkout", "--quiet", "main"]);
 
-    remote.push_branch("release").unwrap();
+    let pushed = remote.push_branch("release").unwrap();
 
     let bare = bare_remote(&ctx, "origin");
+    assert_eq!(pushed, Pushed::Something);
     assert_eq!(remote_tip(&bare, "release"), local_tip(&ctx, "release"));
 }
 

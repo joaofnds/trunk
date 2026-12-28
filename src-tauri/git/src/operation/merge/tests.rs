@@ -36,14 +36,25 @@ mod starting_one {
     }
 
     #[test]
-    fn leaves_nothing_under_way_where_the_branch_is_merged_already() {
+    fn has_nothing_to_do_where_the_branch_is_merged_already() {
         let repository = feature_ahead();
         begin(&repository, "feature").unwrap();
 
         let begun = begin(&repository, "feature").unwrap();
 
-        assert_eq!(begun, MergeBeginResult::FastForwarded);
+        assert_eq!(begun, MergeBeginResult::UpToDate);
         assert!(!is_merging(&repository.repo()));
+    }
+
+    #[test]
+    fn does_something_where_the_user_has_git_squash_the_branch_into_the_index() {
+        let repository = feature_ahead();
+        repository.set_config(&[("branch.main.mergeOptions", "--squash")]);
+
+        let begun = begin(&repository, "feature").unwrap();
+
+        assert_ne!(begun, MergeBeginResult::UpToDate);
+        assert_eq!(repository.paths_staged_over_head(), ["feature.txt"]);
     }
 
     #[test]
@@ -186,7 +197,7 @@ mod the_branch_it_merges {
 
         let begun = begin(&repository, "--no-ff").unwrap();
 
-        assert_eq!(begun, MergeBeginResult::FastForwarded);
+        assert_eq!(begun, MergeBeginResult::UpToDate);
     }
 }
 

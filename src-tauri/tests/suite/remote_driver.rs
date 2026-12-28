@@ -13,7 +13,7 @@ use trunk_git::repository::shared_directory;
 use trunk_lib::activity::ActivityState;
 use trunk_lib::headless::{self, Headless};
 use trunk_lib::remote::pull::Pulled;
-use trunk_lib::remote::{self, ConfirmedPush, PullStrategy, RemoteCommand, TagOnRemote};
+use trunk_lib::remote::{self, ConfirmedPush, PullStrategy, Pushed, RemoteCommand, TagOnRemote};
 use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::{PublishedGraphs, RepoState, RunningOp};
@@ -83,7 +83,7 @@ impl RemoteDriver<'_> {
         &self,
         reached: impl FnOnce() + Send + 'static,
         release: impl FnOnce(),
-    ) -> Result<(), TrunkError> {
+    ) -> Result<Pushed, TrunkError> {
         self.cancelled_too_late(
             async |command| remote::push::head(command).await,
             reached,
@@ -122,7 +122,7 @@ impl RemoteDriver<'_> {
         })
     }
 
-    pub(crate) fn push(&self) -> Result<(), TrunkError> {
+    pub(crate) fn push(&self) -> Result<Pushed, TrunkError> {
         self.block_on(async |command| remote::push::head(command).await)
     }
 
@@ -137,7 +137,7 @@ impl RemoteDriver<'_> {
         self.block_on(async |command| remote::branch::delete(command, name).await)
     }
 
-    pub(crate) fn push_branch(&self, branch: &str) -> Result<(), TrunkError> {
+    pub(crate) fn push_branch(&self, branch: &str) -> Result<Pushed, TrunkError> {
         let branch = branch.parse()?;
         self.block_on(async |command| remote::push::branch(command, &branch).await)
     }
@@ -147,7 +147,7 @@ impl RemoteDriver<'_> {
         self.block_on(async |command| remote::push::publish_branch(command, &branch).await)
     }
 
-    pub(crate) fn push_tag(&self, remote: &str, tag: &str) -> Result<(), TrunkError> {
+    pub(crate) fn push_tag(&self, remote: &str, tag: &str) -> Result<Pushed, TrunkError> {
         let target = tag_on(remote, tag)?;
         self.block_on(async |command| remote::tag::push(command, target).await)
     }

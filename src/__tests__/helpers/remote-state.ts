@@ -14,7 +14,7 @@ const COMMANDS = {
 const REPO = { path: "/repo" };
 
 const START = {
-	push: (remoteState) => remoteState.run("git_push", REPO, "done"),
+	push: (remoteState) => remoteState.push(REPO.path),
 	pull: (remoteState) => remoteState.pull(REPO.path),
 	fetch: (remoteState) => remoteState.run("git_fetch", REPO, "done"),
 } as const satisfies Record<

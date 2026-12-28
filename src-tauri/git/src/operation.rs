@@ -3,6 +3,7 @@ pub mod commit;
 pub mod conflict_stop;
 pub(crate) mod heads;
 pub mod in_progress;
+pub mod integration;
 pub mod interactive_rebase;
 pub mod merge;
 mod message_comments;

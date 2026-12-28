@@ -4,7 +4,9 @@ use git2::Repository;
 
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or, refusal, run};
+use crate::head;
 use crate::operation::conflict_stop::{ConflictStop, Outcome};
+use crate::operation::integration::Integration;
 use crate::operation::mid_operation::has_unmerged_paths;
 use crate::operation::rebase_files::RebaseFiles;
 use crate::operation::rebase_plan::{KEYED_REBASE_SETTINGS, KeyedRebaseEditor};
@@ -19,9 +21,12 @@ pub fn start(
     repo: &Repository,
     onto_branch: &RefName,
     users_git: UsersGit,
-) -> Result<Outcome, TrunkError> {
+) -> Result<Integration, TrunkError> {
     write_gate::hold_for_git(repo, |repo| {
-        run_to_a_stop(repo, users_git(repo).args(["rebase", "--", &onto_branch.0]))
+        let before = head::commit_id(repo)?;
+        let ended = run_to_a_stop(repo, users_git(repo).args(["rebase", "--", &onto_branch.0]))?;
+
+        Integration::of(repo, ended, before)
     })
 }
 

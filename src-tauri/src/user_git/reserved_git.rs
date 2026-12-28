@@ -31,7 +31,7 @@ impl<'a> ReservedGit<'a> {
         })
     }
 
-    pub(crate) async fn finish(self) -> Result<(), TrunkError> {
+    pub(crate) async fn finish(self) -> Result<Output, TrunkError> {
         let ended = self.running.wait().await;
 
         answer(self.reservation, ended)
@@ -40,18 +40,19 @@ impl<'a> ReservedGit<'a> {
     pub(crate) async fn finish_within(self, deadline: Duration) -> Result<(), TrunkError> {
         let ended = self.running.wait_bounded(deadline).await;
 
-        answer(self.reservation, ended)
+        answer(self.reservation, ended).map(drop)
     }
 }
 
 fn answer(
     reservation: &RemoteReservation<'_>,
     ended: io::Result<Output>,
-) -> Result<(), TrunkError> {
+) -> Result<Output, TrunkError> {
     reservation.exited();
-    if ended.as_ref().is_ok_and(|output| output.status.success()) {
-        return Ok(());
-    }
+    let ended = match ended {
+        Ok(output) if output.status.success() => return Ok(output),
+        ended => ended,
+    };
 
     if reservation.cancelled() {
         return Err(remote_ops::operation_cancelled());

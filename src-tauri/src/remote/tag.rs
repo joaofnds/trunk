@@ -5,6 +5,7 @@ use trunk_git::remote_name::RemoteName;
 use trunk_git::tag_name::TagName;
 
 use super::command::RemoteCommand;
+use super::pushed::Pushed;
 
 #[derive(Clone)]
 pub struct TagOnRemote {
@@ -22,7 +23,7 @@ pub struct TagOnRemote {
 pub async fn push<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     target: TagOnRemote,
-) -> Result<(), TrunkError> {
+) -> Result<Pushed, TrunkError> {
     let checked = target.clone();
     command
         .in_repository(move |repo| {
@@ -32,10 +33,11 @@ pub async fn push<R: Runtime>(
         .await?;
 
     let refname = target.tag.ref_name();
-    command
+    let ran = command
         .run_in_slot(&["push", "--", &target.remote.0, &refname])
         .await?;
-    Ok(())
+
+    Ok(Pushed::read(&ran.git))
 }
 
 /// # Errors

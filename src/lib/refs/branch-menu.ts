@@ -11,20 +11,19 @@ interface Integration {
 }
 
 export function integrationEntries(
-	{ shown, refName }: MenuRef,
+	ref: MenuRef,
 	{ repoPath, head, openMessageEditor }: Integration,
 ): MenuAction[] {
 	if (head === null) return [];
 
 	return [
 		{
-			text: `Merge ${shown} into ${head}`,
-			action: () =>
-				mergeBranch({ repoPath, branch: refName, openMessageEditor }),
+			text: `Merge ${ref.shown} into ${head}`,
+			action: () => mergeBranch({ repoPath, branch: ref, openMessageEditor }),
 		},
 		{
-			text: `Rebase ${head} onto ${shown}`,
-			action: () => rebaseBranch({ repoPath, ontoBranch: refName }),
+			text: `Rebase ${head} onto ${ref.shown}`,
+			action: () => rebaseBranch({ repoPath, onto: ref }),
 		},
 	];
 }

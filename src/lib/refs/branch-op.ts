@@ -1,6 +1,8 @@
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import type { OpenMessageEditor } from "../message-editor.js";
+import { showToast } from "../toast.svelte.js";
+import type { MenuRef } from "./shown-ref.js";
 
 export async function mergeBranch({
 	repoPath,
@@ -8,14 +10,16 @@ export async function mergeBranch({
 	openMessageEditor,
 }: {
 	repoPath: string;
-	branch: string;
+	branch: MenuRef;
 	openMessageEditor: OpenMessageEditor;
 }): Promise<void> {
 	try {
 		const result = await safeInvoke("merge_branch_begin", {
 			path: repoPath,
-			branch,
+			branch: branch.refName,
 		});
+
+		if (result.kind === "up_to_date") tellNothingToDo(branch);
 
 		if (result.kind === "ready") {
 			const msg = await openMessageEditor({
@@ -35,14 +39,22 @@ export async function mergeBranch({
 
 export async function rebaseBranch({
 	repoPath,
-	ontoBranch,
+	onto,
 }: {
 	repoPath: string;
-	ontoBranch: string;
+	onto: MenuRef;
 }): Promise<void> {
 	try {
-		await safeInvoke("rebase_branch", { path: repoPath, ontoBranch });
+		const ended = await safeInvoke("rebase_branch", {
+			path: repoPath,
+			ontoBranch: onto.refName,
+		});
+		if (ended.kind === "up_to_date") tellNothingToDo(onto);
 	} catch (e) {
 		reportErrorToast(e, "Could not rebase the branch");
 	}
+}
+
+function tellNothingToDo(branch: MenuRef): void {
+	showToast(`Already up to date with ${branch.shown}`, "success");
 }

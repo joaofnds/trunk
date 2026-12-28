@@ -9,6 +9,7 @@ use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
 use trunk_git::operation::conflict_stop::Outcome;
 use trunk_git::operation::in_progress::Operation;
+use trunk_git::operation::integration::Integration;
 use trunk_git::operation::interactive_rebase::RebaseTodo;
 use trunk_git::operation::merge::MergeBeginResult;
 use trunk_git::operation::revert::RevertBeginResult;
@@ -53,6 +54,7 @@ use crate::markdown::MarkdownDiff;
 use crate::markup::Markup;
 use crate::merge_editor::{MergeLineSpans, MergeSides};
 use crate::preferences::TabSession;
+use crate::remote::Pushed;
 use crate::remote::pull::Pulled;
 use crate::sharing::{State, TurnedOff};
 use crate::updates::UpdateStatus;
@@ -91,6 +93,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         HashMap<String, CommitId>,
         HeadCommitMessage,
         HistoryPress,
+        Integration,
         LineActionOutcome,
         LineCredits,
         LineHistory,
@@ -112,6 +115,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         Outcome,
         Pulled,
         PushTarget,
+        Pushed,
         RebaseTodo,
         Recent,
         RefsResponse,

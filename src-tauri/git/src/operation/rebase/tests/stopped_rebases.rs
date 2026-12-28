@@ -1,6 +1,7 @@
 use crate::error::TrunkError;
 use crate::git_process::on_path;
-use crate::operation::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
+use crate::operation::conflict_stop::{ConflictStop, StoppedOperation};
+use crate::operation::integration::Integration;
 use crate::operation::rebase::{abort, start};
 use crate::ref_name::RefName;
 use crate::test_repo::histories::{
@@ -8,7 +9,7 @@ use crate::test_repo::histories::{
 };
 use crate::test_repo::{TestRepository, git, git_that_stops};
 
-pub(super) fn onto_main(repository: &TestRepository) -> Result<Outcome, TrunkError> {
+pub(super) fn onto_main(repository: &TestRepository) -> Result<Integration, TrunkError> {
     start(&repository.repo(), &RefName("main".to_owned()), on_path)
 }
 
@@ -42,9 +43,9 @@ pub(super) fn stopped_at(repository: &TestRepository) -> String {
     repository.commit_at("REBASE_HEAD").summary
 }
 
-pub(super) fn stopped_on_the_tip_of_feature(repository: &TestRepository) -> Outcome {
-    Outcome::Stopped(ConflictStop {
+pub(super) fn stop_on_the_tip_of_feature(repository: &TestRepository) -> ConflictStop {
+    ConflictStop {
         operation: StoppedOperation::Rebase,
         commit: repository.id_of("feature"),
-    })
+    }
 }

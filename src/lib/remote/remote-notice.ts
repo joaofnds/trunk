@@ -1,4 +1,4 @@
-import type { Outcome, Pulled } from "../command-replies.js";
+import type { Integration, Pulled } from "../command-replies.js";
 import type { TrunkError } from "../trunk-error.js";
 import {
 	type RemoteOpKind,
@@ -15,9 +15,9 @@ export type RemoteNotice =
 	  }
 	| { readonly kind: "pulled"; readonly pulled: Pulled };
 
-/** `null` for a pull that landed and has nothing to say about the user's changes. */
+/** `null` for a pull that ended and has nothing to say about the user's changes. */
 export function noticeOfPull(pulled: Pulled): RemoteNotice | null {
-	if (pulled.outcome.kind === "landed" && pulled.safety_copy === null) {
+	if (pulled.outcome.kind !== "stopped" && pulled.safety_copy === null) {
 		return null;
 	}
 
@@ -62,7 +62,9 @@ export function reportsAStop(notice: RemoteNotice): boolean {
 	return notice.kind === "pulled" && notice.pulled.outcome.kind === "stopped";
 }
 
-function describeOutcome(outcome: Outcome): string {
+function describeOutcome(outcome: Integration): string {
+	if (outcome.kind === "up_to_date") return "Already up to date.";
+
 	if (outcome.kind === "landed") return "The pull finished.";
 
 	return outcome.operation === "rebase"

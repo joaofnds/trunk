@@ -4,13 +4,13 @@ mod stopped_rebases;
 use super::*;
 use crate::git_process::on_path;
 use crate::operation::conflict_stop::StoppedOperation;
-use crate::test_repo::histories::on_feature_diverged_on_one_file;
+use crate::test_repo::histories::{feature_ahead, on_feature_diverged_on_one_file};
 use crate::test_repo::stops::{is_rebasing, resolve};
 use crate::test_repo::{TestRepository, git};
 use killed_rebases::killed_before_it_began;
 use stopped_rebases::{
-    onto_main, stopped_at, stopped_before_one_that_writes, stopped_in_a_list_edited_with,
-    stopped_on_a_conflict, stopped_on_the_tip_of_feature,
+    onto_main, stop_on_the_tip_of_feature, stopped_at, stopped_before_one_that_writes,
+    stopped_in_a_list_edited_with, stopped_on_a_conflict,
 };
 
 mod starting_one {
@@ -32,11 +32,21 @@ mod starting_one {
         let ended = onto_main(&repository).unwrap();
 
         let head = repository.commit_at("HEAD");
-        assert_eq!(ended, Outcome::Landed);
+        assert_eq!(ended, Integration::Landed);
         assert!(!is_rebasing(&repository));
         repository.assert_head_at("feature");
         assert_eq!(head.summary, "Feature commit");
         assert_eq!(head.parents, [repository.id_of("main")]);
+    }
+
+    #[test]
+    fn has_nothing_to_do_where_the_branch_is_on_top_already() {
+        let repository = feature_ahead();
+        git(repository.repo_path(), &["switch", "feature"]);
+
+        let ended = onto_main(&repository).unwrap();
+
+        assert_eq!(ended, Integration::UpToDate);
     }
 
     #[test]
@@ -45,7 +55,10 @@ mod starting_one {
 
         let ended = onto_main(&repository).unwrap();
 
-        assert_eq!(ended, stopped_on_the_tip_of_feature(&repository));
+        assert_eq!(
+            ended,
+            Integration::Stopped(stop_on_the_tip_of_feature(&repository))
+        );
         assert_eq!(stopped_at(&repository), "Feature commit");
     }
 
@@ -66,7 +79,10 @@ mod starting_one {
 
         let ended = onto_main(&repository).unwrap();
 
-        assert_eq!(ended, stopped_on_the_tip_of_feature(&repository));
+        assert_eq!(
+            ended,
+            Integration::Stopped(stop_on_the_tip_of_feature(&repository))
+        );
     }
 
     /// Git reads options before names, and `--exec` runs what follows it. Whoever writes to
@@ -174,7 +190,10 @@ mod continuing_one {
 
         let ended = resume(&repository.repo(), None, on_path).unwrap();
 
-        assert_eq!(ended, stopped_on_the_tip_of_feature(&repository));
+        assert_eq!(
+            ended,
+            Outcome::Stopped(stop_on_the_tip_of_feature(&repository))
+        );
         assert_eq!(stopped_at(&repository), "Second on feature");
     }
 
@@ -185,7 +204,10 @@ mod continuing_one {
 
         let ended = resume(&repository.repo(), None, on_path).unwrap();
 
-        assert_eq!(ended, stopped_on_the_tip_of_feature(&repository));
+        assert_eq!(
+            ended,
+            Outcome::Stopped(stop_on_the_tip_of_feature(&repository))
+        );
     }
 
     #[test]
@@ -253,7 +275,10 @@ mod skipping_a_commit {
 
         let ended = skip(&repository.repo(), on_path).unwrap();
 
-        assert_eq!(ended, stopped_on_the_tip_of_feature(&repository));
+        assert_eq!(
+            ended,
+            Outcome::Stopped(stop_on_the_tip_of_feature(&repository))
+        );
         assert_eq!(stopped_at(&repository), "Second on feature");
     }
 

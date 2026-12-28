@@ -4,7 +4,7 @@ use std::path::Path;
 
 use trunk_git::copy_after_pull::CopyAfterPull;
 use trunk_git::error::Code;
-use trunk_git::operation::conflict_stop::Outcome;
+use trunk_git::operation::integration::Integration;
 use trunk_git::pull_safety::PullSafetyCopy;
 #[cfg(unix)]
 use trunk_git::shell_word::shell_word;
@@ -99,7 +99,7 @@ fn pull_that_finishes_without_its_safety_copy_says_why_none_was_saved() {
 
     let pulled = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
-    assert_eq!(pulled.outcome, Outcome::Landed);
+    assert_eq!(pulled.outcome, Integration::Landed);
     let Some(CopyAfterPull::NotSaved { why }) = pulled.safety_copy else {
         panic!("no copy was saved, got {:?}", pulled.safety_copy);
     };
@@ -132,7 +132,7 @@ fn pull_with_nothing_uncommitted_needs_no_safety_copy() {
 
     let pulled = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
-    assert_eq!(pulled.outcome, Outcome::Landed);
+    assert_eq!(pulled.outcome, Integration::Landed);
     assert_eq!(pulled.safety_copy, None);
 }
 
@@ -192,7 +192,7 @@ fn pull_that_git_finishes_with_a_merge_left_in_progress_names_the_copy() {
     let pulled = ctx.remote().pull(None).unwrap();
 
     assert!(ctx.repo_path().join(".git/MERGE_HEAD").exists());
-    assert_eq!(pulled.outcome, Outcome::Landed);
+    assert_eq!(pulled.outcome, Integration::Landed);
     assert_eq!(pulled.safety_copy, Some(the_kept_copy()));
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aStopOf } from "../../__tests__/helpers/outcomes.js";
+import { aStopOf, UP_TO_DATE } from "../../__tests__/helpers/outcomes.js";
 import { aPull } from "../../__tests__/helpers/pulled.js";
 import { aFailureOf } from "../../__tests__/helpers/remote-state.js";
 import { noticeMessage, noticeOfPull } from "./remote-notice.js";
@@ -13,6 +13,10 @@ const NOT_SAVED = {
 describe(noticeOfPull, () => {
 	it("leaves nothing to read of a pull that landed", () => {
 		expect(noticeOfPull(aPull())).toBeNull();
+	});
+
+	it("leaves nothing to read of a pull that found no new commits", () => {
+		expect(noticeOfPull(aPull({ outcome: UP_TO_DATE }))).toBeNull();
 	});
 });
 
@@ -52,6 +56,14 @@ describe(noticeMessage, () => {
 
 		expect(noticeMessage({ kind: "pulled", pulled: stopped })).toBe(
 			"Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase. Trunk also kept a copy of your changes from before the pull in the stash, named “Trunk: changes before pull”.",
+		);
+	});
+
+	it("says a pull was up to date before it says why no copy was saved", () => {
+		const pulled = aPull({ outcome: UP_TO_DATE, safety_copy: NOT_SAVED });
+
+		expect(noticeMessage({ kind: "pulled", pulled })).toMatch(
+			/^Already up to date\. /,
 		);
 	});
 

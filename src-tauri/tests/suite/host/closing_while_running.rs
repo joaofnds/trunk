@@ -28,7 +28,7 @@ fn a_push_that_lands_after_its_repository_closed_answers_that_it_landed() {
 
     let pushed = push_closed_by(&ctx, "close_repo");
 
-    assert_eq!(pushed, Ok(Value::Null));
+    assert_eq!(pushed, Ok(json!("something")));
 }
 
 #[test]

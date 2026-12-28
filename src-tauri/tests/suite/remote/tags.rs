@@ -2,6 +2,7 @@ mod remote_tags;
 
 use trunk_git::error::Code;
 use trunk_git::test_repo::git;
+use trunk_lib::remote::Pushed;
 
 use crate::remote::fixtures::remote::{bare_remote, branch_on_remote, has_branch};
 use crate::remote::fixtures::repo::{damage_ref, repo_on_main};
@@ -13,8 +14,9 @@ fn push_tag_sends_the_tag_to_the_remote() {
     let bare = bare_remote(&ctx, "origin");
     git(ctx.repo_path(), &["tag", "v1"]);
 
-    ctx.remote().push_tag("origin", "v1").unwrap();
+    let pushed = ctx.remote().push_tag("origin", "v1").unwrap();
 
+    assert_eq!(pushed, Pushed::Something);
     assert_eq!(tag_on(&bare, "v1"), ctx.repo().head().unwrap().target());
 }
 

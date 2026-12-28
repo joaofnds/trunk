@@ -62,7 +62,8 @@ pub async fn force<R: Runtime>(
     let mut args = FORCE_PUSH_ARGS.to_vec();
     args.extend(["--", &confirmed.remote.0, &refspec]);
 
-    command.run(&args).await
+    command.run(&args).await?;
+    Ok(())
 }
 
 /// # Errors
@@ -99,7 +100,8 @@ pub async fn publish<R: Runtime>(
             &confirmed.remote.0,
             &refspec,
         ])
-        .await
+        .await?;
+    Ok(())
 }
 
 fn refuse_mid_operation(repo: &Repository) -> Result<(), TrunkError> {

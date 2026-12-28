@@ -5,8 +5,10 @@ use ts_rs::TS;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or, refusal, run};
+use crate::head;
 use crate::operation::conflict_stop::ConflictStop;
 use crate::operation::in_progress::OperationKind;
+use crate::operation::integration::brought_nothing;
 use crate::operation::{commit, prepared_message};
 use crate::ref_name::RefName;
 use crate::write_gate;
@@ -14,6 +16,7 @@ use crate::write_gate;
 #[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum MergeBeginResult {
+    UpToDate,
     FastForwarded,
     Ready { message: String },
     Stopped(ConflictStop),
@@ -91,6 +94,7 @@ fn merge(
     users_git: UsersGit,
 ) -> Result<MergeBeginResult, TrunkError> {
     let already_merging = is_merging(repo);
+    let head_before = head::commit_id(repo)?;
 
     let output = output_or(
         users_git(repo).args(["merge", "--no-commit", "--", branch]),
@@ -109,7 +113,11 @@ fn merge(
     }
 
     if !started {
-        return Ok(MergeBeginResult::FastForwarded);
+        return Ok(if brought_nothing(repo, head_before)? {
+            MergeBeginResult::UpToDate
+        } else {
+            MergeBeginResult::FastForwarded
+        });
     }
 
     Ok(MergeBeginResult::Ready {

@@ -17,7 +17,7 @@ export async function pushOutlivingItsTab(
 	states.drop(CLOSED);
 
 	return () => {
-		reply.release();
+		reply.release("something");
 		return pushing;
 	};
 }
