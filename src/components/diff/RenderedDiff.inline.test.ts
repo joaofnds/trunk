@@ -1,4 +1,6 @@
+import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import {
 	drawnBlocks,
 	washedBlocks,
@@ -36,6 +38,22 @@ describe(RenderedDiff, () => {
 			const { container } = await showRendered(host, aDocument(merged));
 
 			expect(drawnBlocks(container)).toEqual(["  the [-quick-]{+slow+} fox"]);
+		});
+
+		it("says where a changed link led and where it leads", async () => {
+			const merged = {
+				...aChange("guide", 1),
+				mergedHtml: aMarkup(
+					'<del class="md-word-delete"><a href="old.md">guide</a></del> <ins class="md-word-add"><a href="new.md">guide</a></ins>',
+				),
+			};
+
+			const { container } = await showRendered(host, aDocument(merged));
+
+			expect(screen.getAllByRole("link", { name: "guide" })).toEqual([
+				getByTooltip(container, "old.md"),
+				getByTooltip(container, "new.md"),
+			]);
 		});
 
 		it("draws a changed block nothing merged as it was over as it is", async () => {

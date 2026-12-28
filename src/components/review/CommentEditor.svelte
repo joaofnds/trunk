@@ -14,6 +14,7 @@ import {
 	onCommentPaste,
 } from "../../lib/review/comment-editor-keys.js";
 import { CommentPreview } from "../../lib/review/comment-preview.svelte.js";
+import { proseTooltips } from "../../lib/tooltip/prose-tooltips.js";
 import TextArea, { AREA_INSETS } from "../../lib/ui/TextArea.svelte";
 import CommentEditorActions, {
 	type CommentEditorVariant,
@@ -153,6 +154,9 @@ function onfocusout(
 				aria-label="Comment preview"
 				tabindex="-1"
 				{@attach externalLinks}
+				{@attach proseTooltips(
+					preview.html === null ? "" : markup(preview.html),
+				)}
 			>
 				{#if draft.text.trim() === ""}
 					<p class="text-text-subtle">Nothing to preview</p>

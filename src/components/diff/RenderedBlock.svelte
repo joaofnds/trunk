@@ -5,6 +5,7 @@ import type { RenderedBlock } from "../../lib/diff/rendered-blocks.js";
 import type { RenderedChanges } from "../../lib/diff/rendered-changes.svelte.js";
 import { externalLinks } from "../../lib/external-links.js";
 import { markup } from "../../lib/markup.js";
+import { proseTooltips } from "../../lib/tooltip/prose-tooltips.js";
 
 interface Props {
 	block: RenderedBlock;
@@ -35,7 +36,13 @@ function sourceMenu(node: HTMLElement) {
 	{@attach changes.mark(change)}
 	{@attach sourceMenu}
 >
-	<div class="markdown-body" data-prose>{@html markup(block.html)}</div>
+	<div
+		class="markdown-body"
+		data-prose
+		{@attach proseTooltips(markup(block.html))}
+	>
+		{@html markup(block.html)}
+	</div>
 </div>
 
 <style>

@@ -1,7 +1,9 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
@@ -212,6 +214,20 @@ describe(CommentEditor, () => {
 			expect(host.sent("render_comment_preview")).toEqual([
 				{ text: "**looks good**" },
 			]);
+		});
+
+		it("says where a link leads", async () => {
+			host.seedResponse(
+				"render_comment_preview",
+				aMarkup('<p>the <a href="docs/install.md">guide</a></p>'),
+			);
+			showCommentEditor({ text: "the [guide](docs/install.md)" });
+
+			await press("Preview");
+
+			expect(tooltipOver(await screen.findByRole("link"))).toBe(
+				"docs/install.md",
+			);
 		});
 
 		it("keeps the current preview when an earlier render arrives late", async () => {

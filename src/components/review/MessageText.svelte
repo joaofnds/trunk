@@ -5,6 +5,7 @@ import {
 	linkCommitReferences,
 	reviewCommitLinks,
 } from "../../lib/review/review-commit-links.svelte.js";
+import { proseTooltips } from "../../lib/tooltip/prose-tooltips.js";
 
 interface Props {
 	of: "comment" | "reply";
@@ -23,6 +24,7 @@ const commitLinks = reviewCommitLinks();
 	data-prose
 	data-message-text={of}
 	{@attach externalLinks}
+	{@attach proseTooltips(markup(rendered))}
 	{@attach linkCommitReferences(commitLinks, { source: markup(rendered) })}
 	>{@html markup(rendered)}</div
 >

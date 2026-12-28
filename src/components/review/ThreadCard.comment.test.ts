@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -51,6 +52,14 @@ describe(ThreadCard, () => {
 			expect(commentBody(container)?.innerHTML).toContain(
 				"<p><strong>bold</strong> body</p>",
 			);
+		});
+
+		it("says where a link in it leads", () => {
+			const text = '<p>the <a href="docs/install.md">guide</a></p>';
+
+			showThread(lineComment.with({ text_html: aMarkup(text) }).build());
+
+			expect(tooltipOver(screen.getByRole("link"))).toBe("docs/install.md");
 		});
 
 		it("lets the reader select its text, but no line number", () => {

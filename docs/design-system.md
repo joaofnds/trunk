@@ -327,6 +327,8 @@ cannot be shortened and which a keyboard never opens. A primitive takes the text
 `tooltip`. An element a component writes itself carries it in `data-tooltip`, with
 `data-tooltip-shows="when-cut"` where it repeats a name in full, so a name that fits
 shows nothing. `{...exactDate(seconds)}` puts the exact time on a relative date.
+Prose rendered from Markdown takes `proseTooltips` (`src/lib/tooltip/prose-tooltips.ts`),
+which says where a link leads and what a changed picture shows.
 
 It shows once the pointer has rested on the element or the keyboard has brought the
 focus to it, save on a field, whose text it would cover, and a press hides it. While
