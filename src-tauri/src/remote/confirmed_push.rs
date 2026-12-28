@@ -28,8 +28,8 @@ pub const FORCE_PUSH_ARGS: [&str; 3] = ["push", "--force-with-lease", "--force-i
 /// Returns `op_in_progress_local` in the middle of an operation or over conflicted files,
 /// `no_push_target` when HEAD names no branch or no remote, `push_target_changed` when HEAD
 /// left the confirmed branch, `push_lease_refused` when the remote moved since the last
-/// fetch, `push_declined` when the remote rejects it, `auth_failure` when the remote
-/// refuses the credentials, and `remote_error` otherwise.
+/// fetch, and otherwise the code [`remote_failure::classify`](trunk_git::remote_failure::classify)
+/// gives what git said, such as `push_declined` when the remote rejects it.
 pub async fn force<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     confirmed: ConfirmedPush,
@@ -68,8 +68,9 @@ pub async fn force<R: Runtime>(
 /// # Errors
 ///
 /// Returns `no_push_target` when HEAD names no branch or no remote, `push_target_changed`
-/// when HEAD left the confirmed branch, `push_declined` when the remote rejects it,
-/// `auth_failure` when the remote refuses the credentials, and `remote_error` otherwise.
+/// when HEAD left the confirmed branch, and otherwise the code
+/// [`remote_failure::classify`](trunk_git::remote_failure::classify) gives what git said, such as
+/// `push_declined` when the remote rejects it.
 pub async fn publish<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     confirmed: ConfirmedPush,

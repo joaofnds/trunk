@@ -95,16 +95,18 @@ describe(StagingPanel, () => {
 
 		it("reports a continue git refused in git's own words, even when they name a conflict", async () => {
 			const refusal =
-				"error: Your local changes to the following files would be overwritten by merge:\n\tsrc/conflict.rs";
+				"Your local changes to the following files would be overwritten by merge:\n\tsrc/conflict.rs";
 			host.refuses("rebase_continue", {
 				code: "rebase_error",
-				message: refusal,
+				message: `error: ${refusal}`,
 			});
 			await host.open();
 
 			await press("Continue Rebase");
 
-			expect(errorsShown()).toEqual([refusal]);
+			expect(errorsShown()).toEqual([
+				`Could not continue the rebase:\n${refusal}`,
+			]);
 		});
 
 		describe.each([

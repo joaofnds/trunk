@@ -104,7 +104,9 @@ describe(DiffPanel, () => {
 
 			await press("Discard file");
 
-			expect(errorsShown()).toEqual(["discard exploded"]);
+			expect(errorsShown()).toEqual([
+				"Could not discard the file: discard exploded",
+			]);
 			expect(tree.landed).toEqual([]);
 		});
 	});

@@ -31,7 +31,7 @@ describe(App, () => {
 
 			await waitFor(() =>
 				expect(messagesShown()).toEqual([
-					"Could not finish the push from repo after its tab closed. pre-push hook refused",
+					"Could not finish the push from repo after its tab closed: pre-push hook refused",
 				]),
 			);
 		});
@@ -53,7 +53,7 @@ describe(App, () => {
 
 			push.reject({ code: "remote_error", message: "pre-push hook refused" });
 
-			await screen.findByText("pre-push hook refused");
+			await screen.findByText("Could not push: pre-push hook refused");
 			expect(toasts.items).toEqual([]);
 		});
 
@@ -64,7 +64,9 @@ describe(App, () => {
 
 			await reopenRepository(app);
 
-			expect(screen.queryByText("pre-push hook refused")).toBeNull();
+			expect(
+				screen.queryByText("Could not push: pre-push hook refused"),
+			).toBeNull();
 			expect(screen.getByRole("button", { name: "Push" })).not.toHaveAttribute(
 				"aria-busy",
 				"true",

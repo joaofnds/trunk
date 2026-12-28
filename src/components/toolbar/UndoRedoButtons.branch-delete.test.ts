@@ -213,7 +213,7 @@ describe(UndoRedoButtons, () => {
 
 			await waitFor(() =>
 				expect(toastsShown()).toContainEqual({
-					message: "config is locked",
+					message: "Could not undo: config is locked",
 					kind: "error",
 				}),
 			);
@@ -257,13 +257,18 @@ describe(UndoRedoButtons, () => {
 		});
 
 		it("keeps a redo the backend could not finish for another try", async () => {
-			const message = "config is locked";
-			host.refusesNext("redo_branch_delete", { code: "git_locked", message });
+			host.refusesNext("redo_branch_delete", {
+				code: "git_locked",
+				message: "config is locked",
+			});
 
 			const { redo } = await undoThenRedo(host);
 
 			await waitFor(() =>
-				expect(toastsShown()).toContainEqual({ message, kind: "error" }),
+				expect(toastsShown()).toContainEqual({
+					message: "Could not redo: config is locked",
+					kind: "error",
+				}),
 			);
 			expect(redo).toBeEnabled();
 		});

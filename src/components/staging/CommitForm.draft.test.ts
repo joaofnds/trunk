@@ -107,7 +107,7 @@ describe(CommitForm, () => {
 
 			await press("Commit");
 
-			expect(errorsShown()).toEqual([hookOutput]);
+			expect(errorsShown()).toEqual([`Could not commit:\n${hookOutput}`]);
 		});
 
 		it("keeps the draft", async () => {

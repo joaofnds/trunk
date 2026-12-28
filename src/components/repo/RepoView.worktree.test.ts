@@ -365,7 +365,9 @@ describe(RepoView, () => {
 					message: "index is locked",
 				});
 
-				expect(messagesShown()).toEqual(["index is locked"]);
+				expect(messagesShown()).toEqual([
+					"Could not refresh the status: index is locked",
+				]);
 			});
 
 			it.each(["machine_not_connected", "connection_ended"] as const)(

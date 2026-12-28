@@ -28,8 +28,9 @@ const { draft, reopens, onclose, onretry, ondiscard }: Props = $props();
 			>Close</Button
 		>
 	</div>
-	<p class="text-body text-text"
-		>{draft.reason} Your previous Output is available to copy.</p
+	<p class="text-body text-text whitespace-pre-line">{draft.reason}</p>
+	<p class="text-body text-text-muted"
+		>Your previous Output is available to copy.</p
 	>
 	<div class="flex-1 min-h-0 bg-bg font-mono text-callout leading-code">
 		<TextArea

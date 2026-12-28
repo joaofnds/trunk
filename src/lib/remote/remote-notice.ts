@@ -1,6 +1,10 @@
 import type { Outcome, Pulled } from "../command-replies.js";
 import type { TrunkError } from "../trunk-error.js";
-import { type RemoteOpKind, remoteErrorMessage } from "./remote-error.js";
+import {
+	type RemoteOpKind,
+	remoteErrorMessage,
+	remoteErrorReport,
+} from "./remote-error.js";
 import { withSafetyCopy } from "./safety-copy.js";
 
 export type RemoteNotice =
@@ -23,7 +27,7 @@ export function noticeOfPull(pulled: Pulled): RemoteNotice | null {
 export function noticeMessage(notice: RemoteNotice): string {
 	switch (notice.kind) {
 		case "failed":
-			return remoteErrorMessage(notice.error, notice.operation);
+			return remoteErrorMessage(notice.error, `Could not ${notice.operation}`);
 		case "pulled":
 			return withSafetyCopy(
 				describeOutcome(notice.pulled.outcome),
@@ -37,7 +41,10 @@ export function noticeAfterClose(
 	repoName: string,
 ): string {
 	if (notice.kind === "failed") {
-		return `Could not finish the ${notice.operation} from ${repoName} after its tab closed. ${noticeMessage(notice)}`;
+		return remoteErrorReport(
+			notice.error,
+			`Could not finish the ${notice.operation} from ${repoName} after its tab closed`,
+		);
 	}
 
 	const { outcome, safety_copy } = notice.pulled;
@@ -59,6 +66,6 @@ function describeOutcome(outcome: Outcome): string {
 	if (outcome.kind === "landed") return "The pull finished.";
 
 	return outcome.operation === "rebase"
-		? "Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase"
-		: "Pulled with a merge and stopped on a conflict. Resolve the conflicted files, then commit the merge";
+		? "Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase."
+		: "Pulled with a merge and stopped on a conflict. Resolve the conflicted files, then commit the merge.";
 }

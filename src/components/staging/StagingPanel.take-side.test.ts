@@ -112,7 +112,9 @@ describe(StagingPanel, () => {
 		});
 
 		it("says why", () => {
-			expect(errorsShown()).toEqual(["Object not found."]);
+			expect(errorsShown()).toEqual([
+				"Could not read the conflict: Object not found.",
+			]);
 		});
 	});
 

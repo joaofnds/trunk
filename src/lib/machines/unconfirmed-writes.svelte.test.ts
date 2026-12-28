@@ -79,7 +79,7 @@ describe(reportWriteFailure, () => {
 
 		reportWriteFailure(unconfirmed, { ...LOST_COMMIT, rejection: refused });
 
-		expect(messagesShown()).toEqual(["nothing to commit"]);
+		expect(messagesShown()).toEqual(["Could not commit: nothing to commit"]);
 		expect(unconfirmed.of(ATLAS)).toBeNull();
 	});
 

@@ -152,7 +152,9 @@ describe(CommitGraph, () => {
 
 			await chooseOnPill(host, "origin/topic", "Delete");
 
-			expect(errorsShown()).toEqual(["it failed"]);
+			expect(errorsShown()).toEqual([
+				"Could not delete origin/topic: it failed",
+			]);
 		});
 
 		it("reports a failed tag delete in a toast", async () => {
@@ -160,7 +162,7 @@ describe(CommitGraph, () => {
 
 			await chooseOnPill(host, "v1.0", "Delete v1.0 Locally");
 
-			expect(errorsShown()).toEqual(["it failed"]);
+			expect(errorsShown()).toEqual(["Could not delete the tag: it failed"]);
 		});
 
 		it("reports a failed tag push in a toast", async () => {
@@ -168,7 +170,7 @@ describe(CommitGraph, () => {
 
 			await chooseOnPill(host, "v1.0", "Push v1.0 to origin");
 
-			expect(errorsShown()).toEqual(["it failed"]);
+			expect(errorsShown()).toEqual(["Could not push tag v1.0: it failed"]);
 		});
 
 		it("reports a failed push of a branch that is not checked out", async () => {
@@ -176,7 +178,7 @@ describe(CommitGraph, () => {
 
 			await chooseOnPill(host, "feature", "Push feature");
 
-			expect(errorsShown()).toEqual(["it failed"]);
+			expect(errorsShown()).toEqual(["Could not push feature: it failed"]);
 			expect(host.sent("push_branch")).toEqual([
 				{ path: "/test/repo", branch: "feature" },
 			]);
@@ -190,7 +192,7 @@ describe(CommitGraph, () => {
 			host.contextMenu.choose("Pop");
 			await repliesShown();
 
-			expect(errorsShown()).toEqual(["it failed"]);
+			expect(errorsShown()).toEqual(["Could not pop the stash: it failed"]);
 		});
 	});
 });

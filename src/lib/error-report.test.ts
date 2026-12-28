@@ -24,6 +24,28 @@ describe(errorMessage, () => {
 		expect(errorMessage(thrown, "Could not read")).toBe("uncommitted changes");
 	});
 
+	it("says what failed before the one line git printed", () => {
+		const refused = new TrunkError({
+			code: "commit_error",
+			message: "fatal: unable to auto-detect email address",
+		});
+
+		expect(errorMessage(refused, "Could not commit")).toBe(
+			"Could not commit: unable to auto-detect email address",
+		);
+	});
+
+	it("starts the several lines git printed under what failed", () => {
+		const refused = new TrunkError({
+			code: "commit_error",
+			message: "lint failed: 2 problems\nrun the formatter first",
+		});
+
+		expect(errorMessage(refused, "Could not commit")).toBe(
+			"Could not commit:\nlint failed: 2 problems\nrun the formatter first",
+		);
+	});
+
 	it("returns a raw string rejection unchanged", () => {
 		expect(errorMessage("clipboard unavailable", "Could not read")).toBe(
 			"clipboard unavailable",
@@ -74,7 +96,7 @@ describe(reportErrorToast, () => {
 		);
 
 		expect(toasts.items.map((t) => [t.message, t.kind])).toEqual([
-			["merge conflict", "error"],
+			["Could not merge: merge conflict", "error"],
 		]);
 	});
 

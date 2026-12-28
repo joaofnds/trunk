@@ -51,8 +51,8 @@ function troubleOf({ outcome, error_code, error_message }: RemoteReport) {
 			code: error_code,
 			message: complaintIn(error_message),
 		}),
-		"fetch",
-	);
+		"Could not fetch",
+	).replace(/\.$/, "");
 }
 
 const COMPLAINT = /^(fatal: |error: |! )/;

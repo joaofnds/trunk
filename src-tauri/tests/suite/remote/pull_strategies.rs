@@ -133,6 +133,15 @@ fn pull_refuses_to_merge_when_the_repository_allows_only_fast_forwards() {
 }
 
 #[test]
+fn a_pull_that_may_only_fast_forward_and_cannot_says_so() {
+    let ctx = diverged_apart();
+
+    let err = ctx.remote().pull(Some(PullStrategy::FfOnly)).unwrap_err();
+
+    assert_eq!(err.code, Code::NotFastForward);
+}
+
+#[test]
 fn pull_refuses_to_merge_past_fast_forwards_only_where_the_working_tree_is_elsewhere() {
     let ctx = diverged_apart();
     ctx.set_config(&[("pull.ff", "only")]);

@@ -47,7 +47,9 @@ describe(CommitGraph, () => {
 
 			await host.chooseOnRow(FEATURE_ROW, "Cherry-pick");
 
-			expect(errorsShown()).toEqual(["bad object"]);
+			expect(errorsShown()).toEqual([
+				"Could not cherry-pick the commit: bad object",
+			]);
 		});
 
 		it("says why nothing was picked when HEAD already has the commit's changes", async () => {

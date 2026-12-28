@@ -36,7 +36,9 @@ describe(StagingPanel, () => {
 
 		await pressOn(fileRow("README.md"), "Stage file");
 
-		expect(errorsShown()).toEqual(["the index is locked"]);
+		expect(errorsShown()).toEqual([
+			"Could not stage the files: the index is locked",
+		]);
 		expect(actionOn(fileRow("README.md"), "Stage file")).toBeEnabled();
 	});
 

@@ -76,7 +76,9 @@ describe(CommitGraph, () => {
 
 				await host.chooseOnRow(MAIN, "Add Range to Review");
 
-				expect(errorsShown()).toEqual(["no path between them"]);
+				expect(errorsShown()).toEqual([
+					"Could not add the range to the review: no path between them",
+				]);
 				await host.openMenuOnRow(MAIN);
 				expect(host.menuLabels).toContain("Set as Review Base");
 			});
@@ -192,7 +194,7 @@ describe(CommitGraph, () => {
 				await host.chooseOnRow(0, "Fast-forward main to Here");
 
 				expect(errorsShown()).toEqual([
-					"Your local changes would be overwritten",
+					"Could not fast-forward the branch: Your local changes would be overwritten",
 				]);
 			});
 		});

@@ -44,7 +44,9 @@ describe(RepoView, () => {
 				list.reject(MISSING);
 				await repliesShown();
 
-				expect(messagesShown()).toEqual(["missing commit"]);
+				expect(messagesShown()).toEqual([
+					"Could not load the comparison: missing commit",
+				]);
 				expect(screen.getByTestId("compare-header")).toHaveTextContent(
 					/first change.*third change/,
 				);

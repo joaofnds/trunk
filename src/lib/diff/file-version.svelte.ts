@@ -1,6 +1,6 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { CommitDetail, FileDiff } from "../command-replies.js";
-import { errorMessage } from "../error-report.js";
+import { reasonOf } from "../error-report.js";
 import { type ContentMode, modeFor } from "../files/diff-modes.js";
 import { type FileKey, gitPathArgument } from "../files/file-status.js";
 import type { FileAtCommit } from "../history/file-history.js";
@@ -117,11 +117,10 @@ export class VersionRead implements PanelDiff {
 		} catch (e) {
 			if (this.#asked !== asked) return;
 
-			const message = errorMessage(
-				e,
-				"Could not read this version of the file",
-			);
-			this.#asked = { ...asked, read: failedWith(message) };
+			this.#asked = {
+				...asked,
+				read: failedWith(reasonOf(e, "Unknown error")),
+			};
 		}
 	}
 

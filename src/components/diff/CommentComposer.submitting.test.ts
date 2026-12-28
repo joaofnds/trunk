@@ -101,7 +101,9 @@ describe(CommentComposer, () => {
 
 			await composer.submit("worth keeping");
 
-			expect(errorsShown()).toEqual(["backend refused"]);
+			expect(errorsShown()).toEqual([
+				"Could not add the comment: backend refused",
+			]);
 			expect(composer.field).toHaveValue("worth keeping");
 			expect(composer.closes).toBe(0);
 		});

@@ -200,7 +200,7 @@ describe(RepoView, () => {
 				await repliesShown();
 
 				expect(screen.queryByText("Loading diff…")).toBeNull();
-				expect(screen.getByText("Could not load the diff")).toBeVisible();
+				expect(screen.getByText("Could not load diff")).toBeVisible();
 				expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
 			});
 

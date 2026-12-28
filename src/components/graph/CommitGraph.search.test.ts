@@ -38,7 +38,10 @@ describe(CommitGraph, () => {
 			await repliesShown();
 
 			expect(toastsShown()).toEqual([
-				{ kind: "error", message: "search unavailable" },
+				{
+					kind: "error",
+					message: "Could not search commits: search unavailable",
+				},
 			]);
 			expect(search.nextButton).toBeDisabled();
 			expect(screen.queryByText("0 matches")).toBeNull();

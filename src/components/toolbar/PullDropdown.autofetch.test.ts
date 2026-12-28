@@ -12,16 +12,10 @@ import { idleRemote } from "../../__tests__/helpers/remote-state.js";
 import type { AutofetchReport } from "../../lib/remote/autofetch-status.js";
 import PullDropdown from "./PullDropdown.svelte";
 
-const WHAT_IS_WRONG = "'/srv/gone.git' does not appear to be a git repository";
-const NO_REPOSITORY: FetchFailure = {
+const WHAT_IS_WRONG = "couldn't find remote ref refs/heads/gone";
+const NO_SUCH_BRANCH: FetchFailure = {
 	code: "remote_error",
-	message: [
-		`fatal: ${WHAT_IS_WRONG}`,
-		"fatal: Could not read from remote repository.",
-		"",
-		"Please make sure you have the correct access rights",
-		"and the repository exists.",
-	].join("\n"),
+	message: `fatal: ${WHAT_IS_WRONG}`,
 };
 const checkedTime = new Date(CHECKED_AT).toLocaleTimeString();
 const retryTime = new Date(RETRY_AT).toLocaleTimeString();
@@ -34,22 +28,23 @@ describe(PullDropdown, () => {
 				expected: `origin: last checked ${checkedTime}`,
 			},
 			{
-				report: aFetchReport("failed", NO_REPOSITORY),
-				expected: `origin: ${WHAT_IS_WRONG}; last checked ${checkedTime}; retry after ${retryTime}`,
+				report: aFetchReport("failed", NO_SUCH_BRANCH),
+				expected: `origin: Could not fetch: ${WHAT_IS_WRONG}; last checked ${checkedTime}; retry after ${retryTime}`,
 			},
 			{
 				report: aFetchReport("failed", {
 					code: "remote_error",
 					message: [
 						"** WARNING: connection is not using a post-quantum key exchange algorithm.",
-						"ssh: connect to host git.example port 22: Connection refused",
+						"Connection closed by 203.0.113.7 port 22",
 						"fatal: Could not read from remote repository.",
 						"",
 						"Please make sure you have the correct access rights",
 						"and the repository exists.",
 					].join("\n"),
 				}),
-				expected: `origin: ssh: connect to host git.example port 22: Connection refused; last checked`,
+				expected:
+					"origin: Could not fetch: Connection closed by 203.0.113.7 port 22; last checked",
 			},
 			{
 				report: aFetchReport("failed", {
@@ -61,14 +56,15 @@ describe(PullDropdown, () => {
 					].join("\n"),
 				}),
 				expected:
-					"origin: [rejected] v1 -> v1 (would clobber existing tag); last checked",
+					"origin: Could not fetch: [rejected] v1 -> v1 (would clobber existing tag); last checked",
 			},
 			{
 				report: aFetchReport("failed", {
 					code: "remote_error",
 					message: "git could not be started",
 				}),
-				expected: "origin: git could not be started; last checked",
+				expected:
+					"origin: Could not fetch: git could not be started; last checked",
 			},
 			{
 				report: aFetchReport("failed", {
@@ -77,7 +73,7 @@ describe(PullDropdown, () => {
 						"fatal: could not read Username for 'https://git.example': terminal prompts disabled",
 				}),
 				expected:
-					"origin: Authentication failed. Check your SSH key or credential helper; last checked",
+					"origin: Could not fetch because authentication failed. Check your SSH key or credential helper; last checked",
 			},
 			{
 				report: aFetchReport("timed_out", {
@@ -131,11 +127,11 @@ describe(PullDropdown, () => {
 			const pull = screen.getByRole("button", { name: "Pull" });
 			tooltips.focus(pull);
 
-			state.fetchedInBackground(aFetchReport("failed", NO_REPOSITORY));
+			state.fetchedInBackground(aFetchReport("failed", NO_SUCH_BRANCH));
 
 			await waitFor(() =>
 				expect(tooltips.tooltip).toHaveTextContent(
-					`origin: ${WHAT_IS_WRONG}; last checked ${checkedTime}; retry after ${retryTime}`,
+					`origin: Could not fetch: ${WHAT_IS_WRONG}; last checked ${checkedTime}; retry after ${retryTime}`,
 				),
 			);
 			expect(pull).toHaveAccessibleDescription(

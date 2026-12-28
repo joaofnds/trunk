@@ -143,6 +143,8 @@ pub enum Code {
     RedoStale,
     RelativeFolder,
     RemoteError,
+    RemoteNotFound,
+    RemoteUnreachable,
     ResetError,
     RestoreMissing,
     RevertEmpty,

@@ -129,7 +129,7 @@ describe(RemoteState, () => {
 					{
 						kind: "error",
 						message: expect.stringContaining(
-							"Could not finish the pull from trunk after its tab closed.",
+							"Could not finish the pull from trunk after its tab closed because",
 						),
 					},
 				]);
@@ -210,7 +210,7 @@ describe(RemoteState, () => {
 				{
 					kind: "error",
 					message:
-						"The pull from trunk stopped after its tab closed. Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase",
+						"The pull from trunk stopped after its tab closed. Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase.",
 				},
 			]);
 		});

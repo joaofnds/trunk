@@ -51,9 +51,9 @@ pub struct Pulled {
 /// Returns a `git_*` code when the repository will not open, `spawn_error` when a blocking
 /// step cannot be joined, `autostash_conflict` when the pull finished but restoring the
 /// autostash conflicted, `cancelled` when a cancel or a close stopped git partway,
-/// `auth_failure` when the remote refuses the credentials, and `remote_error` carrying git's
-/// own message otherwise. Each carries what became of the safety copy when the pull kept one
-/// or could not save one.
+/// and otherwise the code [`remote_failure::classify`](trunk_git::remote_failure::classify) gives what
+/// git said, such as `not_fast_forward` when the pull may only fast-forward and cannot. Each
+/// carries what became of the safety copy when the pull kept one or could not save one.
 pub async fn run<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     strategy: Option<PullStrategy>,

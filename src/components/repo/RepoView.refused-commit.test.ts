@@ -27,7 +27,9 @@ describe(RepoView, () => {
 			await second.fails(refusal);
 
 			expect(host.selection).toEqual({ row: "first", details: "first" });
-			expect(errorsShown()).toEqual([refusal.message]);
+			expect(errorsShown()).toEqual([
+				`Could not load commit details: ${refusal.message}`,
+			]);
 		});
 
 		it("selects no commit when none was selected before", async () => {
@@ -49,7 +51,9 @@ describe(RepoView, () => {
 			await repliesShown();
 
 			expect(host.selection).toEqual({ row: null, details: null });
-			expect(errorsShown()).toEqual([refusal.message]);
+			expect(errorsShown()).toEqual([
+				`Could not load commit details: ${refusal.message}`,
+			]);
 		});
 
 		it("is read again when it is pressed again", async () => {

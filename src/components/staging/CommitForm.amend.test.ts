@@ -126,7 +126,9 @@ describe(CommitForm, () => {
 
 			await press("Amend");
 
-			expect(errorsShown()).toEqual([message]);
+			expect(errorsShown()).toEqual([
+				`Could not amend the commit:\n${message}`,
+			]);
 			expect(formShown()).toEqual({
 				tab: "Amend",
 				summary: "fixed subject",

@@ -1,6 +1,6 @@
 import { SvelteMap } from "svelte/reactivity";
 import type { OriginRefusal } from "../command-replies.js";
-import { errorMessage } from "../error-report.js";
+import { reasonOf } from "../error-report.js";
 import type { ShownLines } from "../files/shown-file.js";
 import {
 	IgnoreListRefused,
@@ -170,7 +170,7 @@ export class VersionCredits {
 
 			return { status: "credited", first, last, changes: credits.changes };
 		} catch (e) {
-			const message = errorMessage(e, "Could not read who changed it");
+			const message = reasonOf(e);
 			const listRefused = e instanceof IgnoreListRefused;
 			return { status: "failed", first, last, message, listRefused };
 		}

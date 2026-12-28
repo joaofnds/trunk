@@ -290,8 +290,11 @@ The app says one thing one way, so each kind of text has one form.
   sentences, so only their first word and names take a capital.
 - A failure opens with "Could not" and the verb, as in "Could not copy the
   message". `errorMessage` and `reportErrorToast` take nothing else, since their
-  `CouldNot` type refuses it. Where a sentence already says what failed,
-  `reasonOf` gives the cause alone.
+  `CouldNot` type refuses it. What git, a hook it ran or libgit2 printed comes
+  after that, without the `fatal:` and the hints git adds for a terminal, since it
+  never says what the user asked for. A sentence of Trunk's own stands alone. Where
+  a heading or a sentence already says what failed, `reasonOf` gives the cause
+  alone.
 - A control that does the failed work again says "Retry" and nothing more,
   because the text beside it names what failed.
 

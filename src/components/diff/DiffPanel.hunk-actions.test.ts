@@ -170,7 +170,9 @@ describe(DiffPanel, () => {
 
 			await press(name);
 
-			expect(errorsShown()).toEqual(["index.lock exists"]);
+			expect(errorsShown()).toEqual([
+				`Could not ${action} the lines: index.lock exists`,
+			]);
 			expect(screen.getByRole("button", { name })).toBeInTheDocument();
 		});
 

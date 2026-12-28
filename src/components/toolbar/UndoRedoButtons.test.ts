@@ -107,7 +107,7 @@ describe(UndoRedoButtons, () => {
 			await fireEvent.click(undo);
 			await waitFor(() =>
 				expect(toastsShown()).toContainEqual({
-					message: "not yet",
+					message: "Could not undo: not yet",
 					kind: "error",
 				}),
 			);
@@ -161,7 +161,7 @@ describe(UndoRedoButtons, () => {
 
 			await waitFor(() =>
 				expect(toastsShown()).toContainEqual({
-					message: "HEAD has no parent",
+					message: "Could not undo: HEAD has no parent",
 					kind: "error",
 				}),
 			);

@@ -9,7 +9,7 @@ import {
 	RevisionDiff,
 	type RevisionFileRequest,
 } from "../diff/revision-diff.svelte.js";
-import { errorMessage, reportErrorToast } from "../error-report.js";
+import { reasonOf, reportErrorToast } from "../error-report.js";
 import {
 	atEitherPath,
 	type FileKey,
@@ -184,7 +184,7 @@ export class Comparison {
 
 			return { diff, options };
 		} catch (error) {
-			return { error: errorMessage(error, "Could not load the diff") };
+			return { error: reasonOf(error, "Unknown error") };
 		}
 	}
 }

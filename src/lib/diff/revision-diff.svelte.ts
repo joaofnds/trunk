@@ -1,6 +1,6 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff, FileStatus } from "../command-replies.js";
-import { errorMessage } from "../error-report.js";
+import { reasonOf } from "../error-report.js";
 import { type ContentMode, modeFor } from "../files/diff-modes.js";
 import { type FileKey, fileKey } from "../files/file-status.js";
 import {
@@ -201,7 +201,7 @@ export class RevisionDiff<Source> {
 
 			this.#open = {
 				path,
-				read: failedWith(errorMessage(error, "Could not load the diff")),
+				read: failedWith(reasonOf(error, "Unknown error")),
 			};
 			this.view.onError?.(error);
 

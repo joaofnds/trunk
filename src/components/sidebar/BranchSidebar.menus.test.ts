@@ -298,7 +298,10 @@ describe(BranchSidebar, () => {
 
 			await waitFor(() =>
 				expect(toastsShown()).toEqual([
-					{ message: "The stash conflicts.", kind: "error" },
+					{
+						message: "Could not pop the stash: The stash conflicts.",
+						kind: "error",
+					},
 				]),
 			);
 			expect(screen.getByText("stash@{0}")).toBeInTheDocument();

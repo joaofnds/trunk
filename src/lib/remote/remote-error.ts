@@ -1,3 +1,4 @@
+import { type CouldNot, errorMessage } from "../error-report.js";
 import type { TrunkError } from "../trunk-error.js";
 import { withSafetyCopy } from "./safety-copy.js";
 
@@ -5,31 +6,57 @@ export type RemoteOpKind = "push" | "pull" | "fetch";
 
 export function remoteErrorMessage(
 	error: TrunkError,
-	kind: RemoteOpKind,
+	attempt: CouldNot,
 ): string {
-	return withSafetyCopy(describeFailure(error, kind), error.pullSafetyCopy);
+	return withSafetyCopy(messageOf(error, attempt), error.pullSafetyCopy);
 }
 
-function describeFailure(error: TrunkError, kind: RemoteOpKind): string {
+/** For a failure read away from where it happened, so what failed opens it even
+ *  where Trunk has a whole sentence for the cause. */
+export function remoteErrorReport(
+	error: TrunkError,
+	attempt: CouldNot,
+): string {
+	const message = messageOf(error, attempt);
+
+	return withSafetyCopy(
+		message.startsWith(attempt) ? message : `${attempt}. ${message}`,
+		error.pullSafetyCopy,
+	);
+}
+
+function messageOf(error: TrunkError, attempt: CouldNot): string {
+	const cause = causeOf(error);
+
+	return cause === null
+		? errorMessage(error, attempt)
+		: `${attempt} because ${cause}`;
+}
+
+function causeOf(error: TrunkError): string | null {
 	switch (error.code) {
 		case "auth_failure":
-			return "Authentication failed. Check your SSH key or credential helper";
+			return "authentication failed. Check your SSH key or credential helper.";
+		case "remote_unreachable":
+			return "the remote did not answer. Check your network connection.";
+		case "remote_not_found":
+			return "the remote repository was not found. Check its address and your access to it.";
 		case "non_fast_forward":
 		case "push_lease_refused":
-			return kind === "push"
-				? "Push rejected because the remote has commits you don’t have locally"
-				: "The remote has commits you don’t have locally";
+			return "the remote has commits you don’t have locally";
+		case "not_fast_forward":
+			return "this branch and the remote both have new commits. Pull with a merge or a rebase to bring them together.";
 		case "tag_exists":
-			return "The remote already has a different tag of this name. Delete it from the remote first to replace it";
+			return "the remote already has a different tag of this name. Delete it from the remote first to replace it.";
 		case "no_upstream":
-			return "This branch has no upstream on the remote";
+			return "this branch has no upstream on the remote";
 		case "push_declined":
 			return [
-				"The remote refused this push because a branch protection rule or a server-side hook rejected it",
+				"a branch protection rule or a server-side hook on the remote refused it",
 				...whatTheServerSaid(error.message),
 			].join("\n");
 		default:
-			return error.message;
+			return null;
 	}
 }
 

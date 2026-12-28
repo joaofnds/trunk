@@ -67,7 +67,9 @@ describe(StagingPanel, () => {
 
 			await press("Mark All Resolved");
 
-			expect(errorsShown()).toEqual(["the index is locked"]);
+			expect(errorsShown()).toEqual([
+				"Could not mark the files resolved: the index is locked",
+			]);
 			expect(filesIn("conflicted")).toHaveLength(3);
 		});
 
@@ -77,7 +79,9 @@ describe(StagingPanel, () => {
 
 			await press("Mark All Resolved");
 
-			expect(errorsShown()).toEqual(["the index is locked"]);
+			expect(errorsShown()).toEqual([
+				"Could not refresh the status: the index is locked",
+			]);
 		});
 
 		describe("when a filter hides some conflicts", () => {
@@ -169,7 +173,9 @@ describe(StagingPanel, () => {
 
 			await host.chooseOn(folderRow("src (2)"), "Resolve All (2)");
 
-			expect(errorsShown()).toEqual(["the index is locked"]);
+			expect(errorsShown()).toEqual([
+				"Could not mark the files resolved: the index is locked",
+			]);
 			expect(filesIn("conflicted")).toHaveLength(3);
 		});
 	});

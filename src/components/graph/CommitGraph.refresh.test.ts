@@ -109,7 +109,9 @@ describe(CommitGraph, () => {
 			await graph.changes.publish(2);
 			await repliesShown();
 
-			expect(screen.getByText("index is locked")).toBeVisible();
+			expect(
+				screen.getByText("Could not load the commits: index is locked"),
+			).toBeVisible();
 		});
 
 		describe.each(["machine_not_connected", "connection_ended"] as const)(

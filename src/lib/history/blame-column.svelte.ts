@@ -1,5 +1,5 @@
 import type { DiffLine, FileDiff, OriginRefusal } from "../command-replies.js";
-import { errorMessage } from "../error-report.js";
+import { reasonOf } from "../error-report.js";
 import type { DiffSides } from "../files/diff-sides.js";
 import {
 	creditedLine,
@@ -111,7 +111,7 @@ export class BlameColumn {
 		} catch (e) {
 			if (this.#reading !== reading) return;
 
-			const message = errorMessage(e, "Could not read who changed these lines");
+			const message = reasonOf(e);
 			this.#status = {
 				kind: "failed",
 				message,

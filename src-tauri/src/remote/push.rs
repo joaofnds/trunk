@@ -11,9 +11,9 @@ use crate::user_git;
 
 /// # Errors
 ///
-/// Returns `no_upstream` when HEAD has no push target, `non_fast_forward` when the remote
-/// has moved on, `auth_failure` when the remote refuses the credentials, and
-/// `remote_error` carrying git's own message otherwise.
+/// Returns the code [`remote_failure::classify`](trunk_git::remote_failure::classify) gives what git
+/// said, such as `no_upstream` when HEAD has no push target or `non_fast_forward` when the
+/// remote has moved on.
 pub async fn head<R: Runtime>(command: &RemoteCommand<'_, R>) -> Result<(), TrunkError> {
     command.run(&["push"]).await
 }

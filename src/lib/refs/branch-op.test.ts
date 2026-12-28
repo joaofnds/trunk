@@ -54,7 +54,9 @@ describe(mergeBranch, () => {
 			openMessageEditor: editor.open,
 		});
 
-		expect(errorsShown()).toEqual(["would overwrite"]);
+		expect(errorsShown()).toEqual([
+			"Could not merge the branch: would overwrite",
+		]);
 		expect(editor.opened).toEqual([]);
 	});
 
@@ -109,6 +111,8 @@ describe(rebaseBranch, () => {
 
 		await rebaseBranch({ repoPath: "/repo", ontoBranch: "main" });
 
-		expect(errorsShown()).toEqual(["unstaged changes"]);
+		expect(errorsShown()).toEqual([
+			"Could not rebase the branch: unstaged changes",
+		]);
 	});
 });

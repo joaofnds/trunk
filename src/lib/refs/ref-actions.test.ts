@@ -149,7 +149,7 @@ describe(deleteRemoteBranch, () => {
 	it("reports what git said in an error toast when the delete fails", async () => {
 		host.refuses("delete_remote_branch", {
 			code: "remote_error",
-			message: "fatal: unable to access the remote",
+			message: "fatal: the remote end hung up unexpectedly",
 		});
 
 		await deleteRemoteBranch(
@@ -159,7 +159,11 @@ describe(deleteRemoteBranch, () => {
 		);
 
 		expect(toastsShown()).toEqual([
-			{ kind: "error", message: "fatal: unable to access the remote" },
+			{
+				kind: "error",
+				message:
+					"Could not delete origin/topic: the remote end hung up unexpectedly",
+			},
 		]);
 	});
 });
@@ -216,7 +220,7 @@ describe(deleteTag, () => {
 		await deleteTag("/repo", aTagName("v1.0"));
 
 		expect(toastsShown()).toEqual([
-			{ kind: "error", message: "tag not found" },
+			{ kind: "error", message: "Could not delete the tag: tag not found" },
 		]);
 	});
 });
@@ -336,7 +340,11 @@ describe(renameBranch, () => {
 		});
 
 		expect(toastsShown()).toEqual([
-			{ kind: "error", message: "a branch named 'feature' already exists" },
+			{
+				kind: "error",
+				message:
+					"Could not rename the branch: a branch named 'feature' already exists",
+			},
 		]);
 	});
 });
@@ -398,7 +406,7 @@ describe(runTagAction, () => {
 			{
 				kind: "error",
 				message:
-					"The remote already has a different tag of this name. Delete it from the remote first to replace it",
+					"Could not push tag v1.0 because the remote already has a different tag of this name. Delete it from the remote first to replace it.",
 			},
 		]);
 	});

@@ -168,7 +168,9 @@ describe(MergeEditor, () => {
 			newer.reject({ code: "git_error", message: "index locked" });
 			await repliesShown();
 
-			expect(screen.getByText("index locked")).toBeVisible();
+			expect(
+				screen.getByText("Could not load this conflict: index locked"),
+			).toBeVisible();
 			expect(host.closed).toBe(0);
 		});
 

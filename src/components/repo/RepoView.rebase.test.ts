@@ -116,7 +116,9 @@ describe(RepoView, () => {
 			files.reject({ code: "git_error", message: "list failed" });
 			await repliesShown();
 
-			expect(errorsShown()).toEqual(["list failed"]);
+			expect(errorsShown()).toEqual([
+				"Could not load commit details: list failed",
+			]);
 		});
 
 		it("keeps the rebase diff visible when commit details close", async () => {

@@ -230,7 +230,7 @@ describe(Toolbar, () => {
 			await fireEvent.click(stash);
 			await waitFor(() =>
 				expect(toastsShown()).toContainEqual({
-					message: "index.lock exists",
+					message: "Could not create the stash: index.lock exists",
 					kind: "error",
 				}),
 			);

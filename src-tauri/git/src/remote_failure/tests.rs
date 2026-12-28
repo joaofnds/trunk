@@ -33,18 +33,6 @@ fn a_refused_ssh_key_is_an_auth_failure() {
 }
 
 #[test]
-fn a_remote_that_is_not_a_repository_is_a_remote_error() {
-    let err = classify(
-        "fatal: 'nosuch' does not appear to be a git repository\n\
-         fatal: Could not read from remote repository.\n\n\
-         Please make sure you have the correct access rights\n\
-         and the repository exists.",
-    );
-
-    assert_eq!(err.code, Code::RemoteError);
-}
-
-#[test]
 fn an_ssh_key_the_named_server_refuses_is_an_auth_failure() {
     let err = classify(
         "git@github.com: Permission denied (publickey).\n\
@@ -59,13 +47,6 @@ fn an_unverified_host_key_is_an_auth_failure() {
     let err = classify("Host key verification failed.");
 
     assert_eq!(err.code, Code::AuthFailure);
-}
-
-#[test]
-fn a_refused_connection_is_a_remote_error() {
-    let err = classify("ssh: connect to host github.com port 22: Connection refused");
-
-    assert_eq!(err.code, Code::RemoteError);
 }
 
 #[test]
@@ -197,4 +178,124 @@ fn the_message_is_everything_git_printed() {
     let err = classify(printed);
 
     assert_eq!(err.message, printed);
+}
+
+#[test]
+fn a_pull_that_allows_only_fast_forwards_is_refused_as_no_fast_forward() {
+    let err = classify(
+        "hint: Diverging branches can't be fast-forwarded, you need to either:\n\
+         hint:\n\
+         hint: \tgit merge --no-ff\n\
+         hint:\n\
+         hint: or:\n\
+         hint:\n\
+         hint: \tgit rebase\n\
+         fatal: Not possible to fast-forward, aborting.",
+    );
+
+    assert_eq!(err.code, Code::NotFastForward);
+}
+
+mod when_the_remote_does_not_answer {
+    use super::*;
+
+    #[test]
+    fn a_name_ssh_cannot_resolve_is_unreachable() {
+        let err = classify(
+            "ssh: Could not resolve hostname github.com: nodename nor servname provided, or not known\n\
+             fatal: Could not read from remote repository.\n\n\
+             Please make sure you have the correct access rights\n\
+             and the repository exists.",
+        );
+
+        assert_eq!(err.code, Code::RemoteUnreachable);
+    }
+
+    #[test]
+    fn a_name_curl_cannot_resolve_is_unreachable() {
+        let err = classify(
+            "fatal: unable to access 'https://github.com/user/repo.git/': Could not resolve host: github.com",
+        );
+
+        assert_eq!(err.code, Code::RemoteUnreachable);
+    }
+
+    #[test]
+    fn a_connection_ssh_cannot_make_is_unreachable() {
+        let err = classify(
+            "ssh: connect to host github.com port 22: Connection refused\n\
+             fatal: Could not read from remote repository.",
+        );
+
+        assert_eq!(err.code, Code::RemoteUnreachable);
+    }
+
+    #[test]
+    fn a_connection_curl_cannot_make_is_unreachable() {
+        let err = classify(
+            "fatal: unable to access 'https://github.com/user/repo.git/': Failed to connect to github.com port 443 after 75002 ms: Could not connect to server",
+        );
+
+        assert_eq!(err.code, Code::RemoteUnreachable);
+    }
+
+    #[test]
+    fn a_hook_that_cannot_reach_its_own_server_leaves_the_remote_reachable() {
+        let err = classify(
+            "remote: Could not resolve host: ci.internal\n\
+             fatal: the remote end hung up unexpectedly",
+        );
+
+        assert_eq!(err.code, Code::RemoteError);
+    }
+}
+
+mod when_a_local_hook_fails {
+    use super::*;
+
+    #[test]
+    fn its_unanswered_server_leaves_the_remote_reachable() {
+        let err = classify(
+            "curl: (6) Could not resolve host: ci.internal\n\
+             error: failed to push some refs to 'origin'",
+        );
+
+        assert_eq!(err.code, Code::RemoteError);
+    }
+}
+
+mod when_the_remote_holds_no_such_repository {
+    use super::*;
+
+    #[test]
+    fn a_folder_that_is_no_repository_is_not_found() {
+        let err = classify(
+            "fatal: 'nosuch' does not appear to be a git repository\n\
+             fatal: Could not read from remote repository.\n\n\
+             Please make sure you have the correct access rights\n\
+             and the repository exists.",
+        );
+
+        assert_eq!(err.code, Code::RemoteNotFound);
+    }
+
+    #[test]
+    fn a_repository_github_hides_over_https_is_not_found() {
+        let err = classify(
+            "remote: Repository not found.\n\
+             fatal: repository 'https://github.com/user/gone.git/' not found",
+        );
+
+        assert_eq!(err.code, Code::RemoteNotFound);
+    }
+
+    #[test]
+    fn a_repository_github_hides_over_ssh_is_not_found() {
+        let err = classify(
+            "ERROR: Repository not found.\n\
+             fatal: Could not read from remote repository.",
+        );
+
+        assert_eq!(err.code, Code::RemoteNotFound);
+    }
 }

@@ -188,7 +188,10 @@ describe(DiffPanel, () => {
 
 				await waitFor(() =>
 					expect(toastsShown()).toEqual([
-						{ message: "index locked", kind: "error" },
+						{
+							message: "Could not read the unstaged change: index locked",
+							kind: "error",
+						},
 					]),
 				);
 			});

@@ -278,12 +278,14 @@ describe(PushRecoveryPrompt, () => {
 		);
 
 		it("keeps each line git wrote on a line of its own and wraps a word too long for the banner", async () => {
-			const said = "run the tests first\nerror: failed to push some refs";
+			const said = "run the tests first\nfailed to push some refs";
 
 			await prompt.showAfter(commandError("remote_error", said));
 
 			expect(
-				screen.getByText((_, node) => node?.textContent === said),
+				screen.getByText(
+					(_, node) => node?.textContent === `Could not push:\n${said}`,
+				),
 			).toHaveClass("whitespace-pre-line", "wrap-anywhere");
 		});
 
@@ -293,7 +295,9 @@ describe(PushRecoveryPrompt, () => {
 			await prompt.showAfter(commandError("remote_error", said));
 
 			expect(
-				screen.getByText((_, node) => node?.textContent === said),
+				screen.getByText(
+					(_, node) => node?.textContent === `Could not push:\n${said}`,
+				),
 			).toHaveClass("max-h-dropdown-max", "overflow-y-auto");
 		});
 
@@ -307,7 +311,7 @@ describe(PushRecoveryPrompt, () => {
 			await repliesShown();
 
 			expect(screen.getByRole("alert")).toHaveTextContent(
-				"This branch has no upstream on the remote",
+				"Could not pull because this branch has no upstream on the remote",
 			);
 			expect(prompt.offers).toEqual(["Dismiss"]);
 		});

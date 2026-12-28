@@ -20,6 +20,14 @@ pub fn classify(stderr: &str) -> TrunkError {
         line.contains("remote ref updated since checkout") || line.contains("stale info")
     }) {
         TrunkError::new(Code::PushLeaseRefused, stderr)
+    } else if git_own_lines(&lower).any(tells_of_no_answer) {
+        TrunkError::new(Code::RemoteUnreachable, stderr)
+    } else if git_own_lines(&lower).any(tells_of_no_repository) {
+        TrunkError::new(Code::RemoteNotFound, stderr)
+    } else if git_own_lines(&lower)
+        .any(|line| line == "fatal: not possible to fast-forward, aborting.")
+    {
+        TrunkError::new(Code::NotFastForward, stderr)
     } else if lower.contains("non-fast-forward") || lower.contains("fetch first") {
         TrunkError::new(Code::NonFastForward, stderr)
     } else if git_own_lines(&lower).any(|line| line.contains("(already exists)")) {
@@ -29,6 +37,21 @@ pub fn classify(stderr: &str) -> TrunkError {
     } else {
         TrunkError::new(Code::RemoteError, stderr)
     }
+}
+
+/// The line's start tells ssh and git from a hook on this machine, which prints beside
+/// them and may have found no answer from a server of its own.
+fn tells_of_no_answer(line: &str) -> bool {
+    let from_ssh_or_git = line.starts_with("ssh: ") || line.starts_with("fatal: ");
+
+    from_ssh_or_git && (line.contains("could not resolve host") || line.contains("connect to "))
+}
+
+fn tells_of_no_repository(line: &str) -> bool {
+    line.starts_with("error: repository not found")
+        || (line.starts_with("fatal: repository '") && line.ends_with("' not found"))
+        || (line.starts_with("fatal: '")
+            && line.ends_with("' does not appear to be a git repository"))
 }
 
 /// Scoping a phrase to git's own lines keeps a hook that prints it from deciding the

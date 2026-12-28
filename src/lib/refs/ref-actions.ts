@@ -2,7 +2,12 @@ import type { CommandArguments, TagName } from "../command-arguments.js";
 import type { BranchName, RemoteName } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { forDisplay } from "../display-text.js";
-import { errorMessage, reasonOf, reportErrorToast } from "../error-report.js";
+import {
+	type CouldNot,
+	errorMessage,
+	reasonOf,
+	reportErrorToast,
+} from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import type { MenuGroup } from "../native-menu.js";
 import { remoteErrorMessage } from "../remote/remote-error.js";
@@ -24,16 +29,17 @@ export async function deleteRemoteBranch(
 			{ title: "Delete Remote Branch", kind: "warning", okLabel: "Delete" },
 		);
 		if (!confirmed) return;
-
-		await remoteState.runAs("push", () =>
-			safeInvoke("delete_remote_branch", { path: repoPath, branchName }),
-		);
 	} catch (e) {
 		reportErrorToast(e, "Could not delete the remote branch");
 		return;
 	}
 
-	showToast(`Deleted remote branch ${branchName}`, "success");
+	const branch = { path: repoPath, branchName };
+	const deleted = await onRemote(remoteState, "delete_remote_branch", branch);
+	report(deleted, {
+		done: `Deleted remote branch ${branchName}`,
+		failed: `Could not delete ${branchName}`,
+	});
 }
 
 export async function deleteTag(
@@ -81,7 +87,10 @@ export async function runTagAction(
 	const tag = { path: repoPath, remote: action.remote, tagName };
 	if (action.kind === "push") {
 		const pushed = await onRemote(remoteState, "push_tag", tag);
-		report(pushed, `Pushed tag ${tagName} to ${action.remote}`);
+		report(pushed, {
+			done: `Pushed tag ${tagName} to ${action.remote}`,
+			failed: `Could not push tag ${tagName}`,
+		});
 		return;
 	}
 
@@ -99,7 +108,10 @@ export async function runTagAction(
 	}
 
 	const deleted = await onRemote(remoteState, "delete_remote_tag", tag);
-	report(deleted, `Deleted tag ${tagName} from ${action.remote}`);
+	report(deleted, {
+		done: `Deleted tag ${tagName} from ${action.remote}`,
+		failed: `Could not delete tag ${tagName} from ${action.remote}`,
+	});
 }
 
 export async function branchRemoteMenuGroup(
@@ -153,7 +165,10 @@ export async function pushBranch(
 
 		outcome = await onRemote(remoteState, "publish_branch", pushed);
 	}
-	report(outcome, `Pushed ${branch}`);
+	report(outcome, {
+		done: `Pushed ${branch}`,
+		failed: `Could not push ${branch}`,
+	});
 }
 
 async function agreesToPublish(untracked: string): Promise<boolean> {
@@ -170,6 +185,7 @@ async function agreesToPublish(untracked: string): Promise<boolean> {
 }
 
 type RemoteChange =
+	| "delete_remote_branch"
 	| "push_tag"
 	| "delete_remote_tag"
 	| "push_branch"
@@ -192,7 +208,10 @@ async function onRemote<Change extends RemoteChange>(
 	}
 }
 
-function report(outcome: Outcome, done: string): void {
+function report(
+	outcome: Outcome,
+	{ done, failed }: { readonly done: string; readonly failed: CouldNot },
+): void {
 	if (outcome.ok) {
 		showToast(done, "success");
 		return;
@@ -200,8 +219,8 @@ function report(outcome: Outcome, done: string): void {
 
 	showToast(
 		outcome.error instanceof TrunkError
-			? remoteErrorMessage(outcome.error, "push")
-			: errorMessage(outcome.error, "Could not reach the remote"),
+			? remoteErrorMessage(outcome.error, failed)
+			: errorMessage(outcome.error, failed),
 		"error",
 	);
 }

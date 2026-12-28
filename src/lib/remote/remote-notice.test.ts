@@ -21,7 +21,7 @@ describe(noticeMessage, () => {
 		const notice = aFailureOf("push", { code: "no_upstream", message: "raw" });
 
 		expect(noticeMessage(notice)).toBe(
-			"This branch has no upstream on the remote",
+			"Could not push because this branch has no upstream on the remote",
 		);
 	});
 
@@ -32,7 +32,7 @@ describe(noticeMessage, () => {
 				pulled: aPull({ outcome: aStopOf("rebase") }),
 			}),
 		).toBe(
-			"Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase",
+			"Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase.",
 		);
 	});
 
@@ -43,7 +43,7 @@ describe(noticeMessage, () => {
 				pulled: aPull({ outcome: aStopOf("merge") }),
 			}),
 		).toBe(
-			"Pulled with a merge and stopped on a conflict. Resolve the conflicted files, then commit the merge",
+			"Pulled with a merge and stopped on a conflict. Resolve the conflicted files, then commit the merge.",
 		);
 	});
 
