@@ -71,8 +71,8 @@ describe(BranchSidebar, () => {
 			await fireEvent.dblClick(second);
 			await checkout.entered;
 
-			expect(first).toHaveTextContent(/^standalone$/);
-			expect(second).toHaveTextContent("standalone …");
+			expect(first).toHaveAttribute("aria-busy", "false");
+			expect(second).toHaveAttribute("aria-busy", "true");
 			checkout.release(aBranchName("standalone"));
 		});
 

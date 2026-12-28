@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { shortenedNames } from "../__tests__/helpers/files/shown-path-label.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import { showWithRoom } from "../__tests__/helpers/shown-with-room.js";
+import { stubTextWidth } from "../__tests__/helpers/text-canvas.js";
 import BranchChip from "./BranchChip.svelte";
 
 describe(BranchChip, () => {
@@ -44,9 +47,11 @@ describe(BranchChip, () => {
 		expect(container.querySelector(".lucide-git-branch")).toBeNull();
 	});
 
-	it("lets a name too long for its row end in an ellipsis", () => {
-		render(BranchChip, { props: { name: "feature/login" } });
+	it("keeps both ends of a name too long for its row", () => {
+		showWithRoom(stubTextWidth("feature…-step"), () =>
+			render(BranchChip, { props: { name: "feature/checkout-step" } }),
+		);
 
-		expect(screen.getByRole("button")).toHaveClass("chip-truncate");
+		expect(shortenedNames()).toEqual(["featur…t-step"]);
 	});
 });

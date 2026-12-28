@@ -19,12 +19,3 @@ export function arrowRoom(font: TextFont): number {
 export function wordRoom(word: string, font: TextFont): number {
 	return measureTextWidth(word, font) + GAP;
 }
-
-/** What a browser may add to texts by rounding each of their boxes up. */
-const ROUNDING = 0.1;
-
-/** The width a part of a label asks for, whatever it shows. A part that asked for the
- *  room its shortened text takes would never get the rest back. */
-export function wholeWidth(room: number): string {
-	return `${room + ROUNDING}px`;
-}

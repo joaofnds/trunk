@@ -1,10 +1,32 @@
 <script lang="ts" module>
+import type { TextFont } from "../text-measure.js";
+
 export type ChipTone =
 	| "accent"
 	| "neutral"
 	| "warning"
 	| "lane"
 	| "lane-hollow";
+
+const NAME_FONT: TextFont = {
+	family: "mono",
+	weight: "regular",
+	step: "small",
+};
+const LANE_FONT: TextFont = {
+	family: "sans",
+	weight: "semibold",
+	step: "small",
+};
+
+/** What a chip sets its name in, for a caller that measures one. */
+export const CHIP_FONTS: Record<ChipTone, TextFont> = {
+	accent: NAME_FONT,
+	neutral: NAME_FONT,
+	warning: { ...NAME_FONT, family: "sans" },
+	lane: LANE_FONT,
+	"lane-hollow": LANE_FONT,
+};
 </script>
 
 <script lang="ts">

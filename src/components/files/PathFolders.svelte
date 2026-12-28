@@ -11,8 +11,8 @@ const FEWEST_LETTERS = 5;
 <script lang="ts">
 import { ContentWidth } from "../../lib/content-width.svelte.js";
 import { dropFolders, type MarkedPath } from "../../lib/files/drop-folders.js";
-import { arrowRoom, wholeWidth, wordRoom } from "../../lib/files/label-room.js";
-import { measureTextWidth } from "../../lib/text-measure.js";
+import { arrowRoom, wordRoom } from "../../lib/files/label-room.js";
+import { measureTextWidth, wholeWidth } from "../../lib/text-measure.js";
 import ShortenedPath from "./ShortenedPath.svelte";
 
 interface Props {

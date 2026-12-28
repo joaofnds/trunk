@@ -1,11 +1,10 @@
 import { render, screen } from "@testing-library/svelte";
-import { flushSync } from "svelte";
 import FilePathLabel from "../../../components/files/FilePathLabel.svelte";
 import type { FileLabelStyle } from "../../../lib/command-replies.js";
 import { FILE_LABEL_STYLE } from "../../../lib/files/file-label-style.svelte.js";
 import type { PathMatch } from "../../../lib/files/path-filter.js";
-import { reportSizes } from "../fake-resize-observer.js";
 import { textOf } from "../shown-text.js";
+import { showWithRoom } from "../shown-with-room.js";
 
 interface LabelProps {
 	readonly path: string;
@@ -25,11 +24,7 @@ export function showLabelWithRoom(
 	props: LabelProps,
 	style: FileLabelStyle = "filename-first",
 ): void {
-	const sizes = reportSizes(() => ({ width: room, height: 0 }));
-	showLabel(props, style);
-
-	sizes.report();
-	flushSync();
+	showWithRoom(room, () => showLabel(props, style));
 }
 
 /** The folders the shown label has left out, one entry for each path that lost some. */

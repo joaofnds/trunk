@@ -3,9 +3,15 @@ import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import Tag from "@lucide/svelte/icons/tag";
 import { visibilityVerb } from "../../lib/refs/ref-visibility.js";
+import type { TextFont } from "../../lib/text-measure.js";
 import Row, { type RowTone } from "../../lib/ui/Row.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
+import StatusDot from "../../lib/ui/StatusDot.svelte";
+import RefName from "../RefName.svelte";
 import VisibilityIcon from "./VisibilityIcon.svelte";
+
+const FONT: TextFont = { family: "sans", weight: "regular", step: "callout" };
+const HEAD_FONT: TextFont = { ...FONT, weight: "semibold" };
 
 interface Props {
 	name: string;
@@ -73,6 +79,7 @@ function openMenu(e: MouseEvent) {
 		{tone}
 		reveal={hidden ? "always" : "hover"}
 		aria-label={name}
+		aria-busy={isLoading}
 		onclick={() => onclick()}
 		ondblclick={() => ondblclick?.()}
 		oncontextmenu={openMenu}
@@ -83,18 +90,24 @@ function openMenu(e: MouseEvent) {
 				<Tag size={12} />
 			</span>
 		{:else}
-			<span
-				class="shrink-0 dot rounded-full mr-2"
-				style:background={isHead
-					? "var(--color-accent)"
-					: "var(--color-text-disabled)"}
-			></span>
+			<span class="shrink-0 dot mr-2 grid place-content-center">
+				{#if isLoading}
+					<StatusDot tone="busy" />
+				{:else}
+					<span
+						class="dot rounded-full"
+						style:background={isHead
+							? "var(--color-accent)"
+							: "var(--color-text-disabled)"}
+					></span>
+				{/if}
+			</span>
 		{/if}
 		<span
 			data-tooltip={name}
 			data-tooltip-shows="when-cut"
-			class="block overflow-hidden whitespace-nowrap text-ellipsis min-w-0 flex-1"
-			>{name}{isLoading ? " …" : ""}</span
+			class="min-w-0 flex-1"
+			><RefName {name} font={isHead ? HEAD_FONT : FONT} /></span
 		>
 		{#if ahead > 0 || behind > 0}
 			<span

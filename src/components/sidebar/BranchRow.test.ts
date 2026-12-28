@@ -1,16 +1,28 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
+import { shortenedNames } from "../../__tests__/helpers/files/shown-path-label.js";
+import { showWithRoom } from "../../__tests__/helpers/shown-with-room.js";
 import {
 	buttonNames,
 	showBranchRow,
 	showHideableBranch,
 } from "../../__tests__/helpers/sidebar/shown-branch-row.js";
+import { stubTextWidth } from "../../__tests__/helpers/text-canvas.js";
 import BranchRow from "./BranchRow.svelte";
 
 describe(BranchRow, () => {
 	it("renders branch name", () => {
 		showBranchRow({ name: "feature/login" });
 		expect(screen.getByText("feature/login")).toBeInTheDocument();
+	});
+
+	it("keeps both ends of a name too long for the row", () => {
+		showWithRoom(stubTextWidth("fix/re…-reset"), () =>
+			showBranchRow({ name: "fix/retry-after-reset" }),
+		);
+
+		expect(shortenedNames()).toEqual(["fix/re…-reset"]);
 	});
 
 	it("calls onclick when clicked", async () => {
@@ -150,7 +162,24 @@ describe(BranchRow, () => {
 			showBranchRow({ name: long });
 
 			expect(screen.getByRole("button", { name: long })).toBeInTheDocument();
-			expect(screen.getByText(long)).toHaveAttribute("data-tooltip", long);
+			expect(getByTooltip(document.body, long)).toBeInTheDocument();
+		});
+	});
+
+	describe("while its branch is being checked out", () => {
+		it("turns the spinner in place of its dot", () => {
+			const { container } = showBranchRow({ name: "topic", isLoading: true });
+
+			expect(container.querySelector(".lucide-loader-circle")).not.toBeNull();
+		});
+
+		it("says it is busy", () => {
+			showBranchRow({ name: "topic", isLoading: true });
+
+			expect(screen.getByRole("button", { name: "topic" })).toHaveAttribute(
+				"aria-busy",
+				"true",
+			);
 		});
 	});
 

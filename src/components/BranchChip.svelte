@@ -2,7 +2,8 @@
 import GitBranch from "@lucide/svelte/icons/git-branch";
 import Laptop from "@lucide/svelte/icons/laptop";
 import { copyText } from "../lib/clipboard.js";
-import Chip, { type ChipTone } from "../lib/ui/Chip.svelte";
+import Chip, { CHIP_FONTS, type ChipTone } from "../lib/ui/Chip.svelte";
+import RefName from "./RefName.svelte";
 
 interface Props {
 	name: string;
@@ -16,5 +17,5 @@ const Glyph = $derived(tone === "lane" ? Laptop : GitBranch);
 
 <Chip {tone} truncate tooltip="Copy {name}" onclick={() => copyText(name)}
 	><Glyph />
-	<span>{name}</span></Chip
+	<RefName {name} font={CHIP_FONTS[tone]} /></Chip
 >

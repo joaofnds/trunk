@@ -18,11 +18,12 @@ import {
 import type { MergeSide } from "../../lib/merge/taken-lines.js";
 import { plural } from "../../lib/plural.js";
 import Button from "../../lib/ui/Button.svelte";
-import Chip from "../../lib/ui/Chip.svelte";
+import Chip, { CHIP_FONTS } from "../../lib/ui/Chip.svelte";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import PaneBar from "../../lib/ui/PaneBar.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import { mountedRuns, rowsAndGaps } from "../../lib/virtual-window.js";
+import RefName from "../RefName.svelte";
 import MergeConflictHeader from "./MergeConflictHeader.svelte";
 import MergeConflictLine from "./MergeConflictLine.svelte";
 import MergeLineNumber from "./MergeLineNumber.svelte";
@@ -90,7 +91,7 @@ function hiddenLabel(count: number): string {
 			>
 			{#if revision}
 				<Chip variant="label" tone="lane" truncate
-					><span>{flattened(revision)}</span></Chip
+					><RefName name={flattened(revision)} font={CHIP_FONTS.lane} /></Chip
 				>
 			{/if}
 		</span>

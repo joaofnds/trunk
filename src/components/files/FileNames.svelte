@@ -3,13 +3,8 @@ import { ContentWidth } from "../../lib/content-width.svelte.js";
 import { cutNames } from "../../lib/files/cut-names.js";
 import type { MarkedPath } from "../../lib/files/drop-folders.js";
 import { splitFilePath } from "../../lib/files/file-path.js";
-import {
-	arrowRoom,
-	NAME_FONT,
-	PATH_FONT,
-	wholeWidth,
-} from "../../lib/files/label-room.js";
-import { measureTextWidth } from "../../lib/text-measure.js";
+import { arrowRoom, NAME_FONT, PATH_FONT } from "../../lib/files/label-room.js";
+import { measureTextWidth, wholeWidth } from "../../lib/text-measure.js";
 import CutName from "./CutName.svelte";
 
 interface Props {

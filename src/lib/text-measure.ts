@@ -80,6 +80,15 @@ function createContext(): CanvasRenderingContext2D {
 	return created;
 }
 
+/** What a browser may add to texts by rounding each of their boxes up. */
+const ROUNDING = 0.1;
+
+/** The width a part of a label asks for, whatever it shows. A part that asked for the
+ *  room its shortened text takes would never get the rest back. */
+export function wholeWidth(room: number): string {
+	return `${room + ROUNDING}px`;
+}
+
 export interface MiddleCut {
 	readonly head: string;
 	/** The letters left out, or nothing where the text fits whole and is all `head`. */
