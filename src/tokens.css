@@ -201,8 +201,8 @@
 	);
 	--color-accent-border: color-mix(in oklch, var(--accent) 30%, transparent);
 	--color-on-accent: var(--accent-fg);
-	/* An accent fill a light mark sits on, a switch's track while it is on, since
-	   a light mark falls short of 3:1 on --accent. */
+	/* An accent fill a light mark sits on, a switch's track while it is on or the
+	   box of a done task, since a light mark falls short of 3:1 on --accent. */
 	--color-accent-deep: var(--accent-lo);
 	--color-chip-accent-bg: color-mix(in oklch, var(--accent) 12%, transparent);
 	--color-chip-accent-bg-hover: color-mix(

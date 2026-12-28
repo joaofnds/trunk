@@ -1,7 +1,7 @@
 import { aa, aaa, apart, graphic, type Section, type Stack } from "../audit.js";
 import { Stylesheet } from "../stylesheet.js";
 import { SYNTAX } from "./inks.js";
-import { LINE_TINTS, PAGE, RAISED, SURFACE, tint } from "./surfaces.js";
+import { CARD, LINE_TINTS, PAGE, RAISED, SURFACE, tint } from "./surfaces.js";
 import { wordChecks } from "./words.js";
 
 const actions = Stylesheet.read("src/components/diff/DiffActionGroup.svelte");
@@ -223,6 +223,31 @@ const RENDERED_MARKS: Section = {
 	}),
 };
 
+const TASK_BOXES: Section = {
+	title: "Task boxes in rendered Markdown",
+	checks: [
+		graphic("tick on a done task's box", {
+			ink: "--color-text-strong",
+			on: ["--color-accent-deep"],
+		}),
+		...Object.entries({
+			"the page": [PAGE],
+			"an added block": [PAGE, ...LINE_TINTS.add],
+			"a removed block": [PAGE, ...LINE_TINTS.delete],
+			"a comment": [CARD],
+		} satisfies Record<string, Stack>).flatMap(([place, on]) => [
+			graphic(`rim of an open task's box on ${place}`, {
+				ink: "--color-text-subtle",
+				on,
+			}),
+			graphic(`fill of a done task's box on ${place}`, {
+				ink: "--color-accent-deep",
+				on,
+			}),
+		]),
+	],
+};
+
 export const DIFF: readonly Section[] = [
 	CHANGED_WORDS,
 	SYNTAX_HUES,
@@ -233,4 +258,5 @@ export const DIFF: readonly Section[] = [
 	COMMENT_RANGE,
 	BLAME,
 	RENDERED_MARKS,
+	TASK_BOXES,
 ];

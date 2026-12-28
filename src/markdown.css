@@ -65,11 +65,44 @@
 .markdown-body li {
 	margin: 0.2em 0;
 }
-.markdown-body li:has(> input[type="checkbox"]) {
-	list-style: none;
-}
-.markdown-body li input[type="checkbox"] {
-	margin-right: 0.4em;
+@layer base {
+	/* A task's box stands in the gutter, where a plain item has its bullet. Left in
+	   the text, it would push the first line past the ones under it, and in a list
+	   with blank lines between its items it would take a line of its own. */
+	.markdown-body li:has(> input[type="checkbox"]) {
+		position: relative;
+		list-style: none;
+	}
+	.markdown-body li > input[type="checkbox"] {
+		position: absolute;
+		top: 0;
+		left: calc(-1 * var(--md-list-gutter));
+		display: grid;
+		align-content: center;
+		width: var(--md-list-gutter);
+		height: 1lh;
+		appearance: none;
+	}
+	.markdown-body li > input[type="checkbox"]::before {
+		content: "";
+		grid-area: 1 / 1;
+		width: 1em;
+		height: 1em;
+		border: 1px solid var(--color-text-subtle);
+		border-radius: var(--radius);
+	}
+	.markdown-body li > input[type="checkbox"]:checked::before {
+		border-color: var(--color-accent-deep);
+		background: var(--color-accent-deep);
+	}
+	.markdown-body li > input[type="checkbox"]:checked::after {
+		content: "";
+		grid-area: 1 / 1;
+		width: 1em;
+		height: 1em;
+		background: var(--color-text-strong);
+		clip-path: polygon(88% 30%, 38% 81%, 12% 55%, 22% 45%, 38% 61%, 78% 20%);
+	}
 }
 .markdown-body blockquote {
 	margin: 0.6em 0;
