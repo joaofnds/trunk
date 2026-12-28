@@ -298,36 +298,20 @@ describe(FileHistoryVisit, () => {
 				expect(visit.presses(target)).toBe(false);
 			});
 
-			it("not lines read before the working tree changed", async () => {
+			it("a file's staged side after its unstaged one, which stand above one history", async () => {
 				const visit = visitFrom(histories, COMMIT_DIFF);
-				await visit.press(LINES);
+				const { path } = SHOWN;
+				await visit.press({
+					kind: "file",
+					shown: { side: { type: "workingTree" }, path },
+				});
 
-				visit.localWorkChanged();
-
-				expect(visit.presses(LINES)).toBe(false);
-			});
-
-			it("the lines pressed again after the working tree changed", async () => {
-				const visit = visitFrom(histories, COMMIT_DIFF);
-				await visit.press(LINES);
-				visit.localWorkChanged();
-
-				await visit.press(LINES);
-
-				expect(visit.presses(LINES)).toBe(true);
-			});
-
-			it("a commit's lines after the working tree changed", async () => {
-				const atTip: PressTarget = {
-					kind: "lines",
-					shown: { ...SHOWN, side: { type: "commit", oid: TIP } },
-				};
-				const visit = visitFrom(histories, COMMIT_DIFF);
-				await visit.press(atTip);
-
-				visit.localWorkChanged();
-
-				expect(visit.presses(atTip)).toBe(true);
+				expect(
+					visit.presses({
+						kind: "file",
+						shown: { side: { type: "index" }, path },
+					}),
+				).toBe(true);
 			});
 
 			it("not a commit's side after another commit's", async () => {

@@ -15,9 +15,11 @@ import {
 	type ListedHistory,
 } from "./history-listing.svelte.js";
 import {
+	type AnsweredPress,
 	HistoryPress,
 	type Press,
 	type PressTarget,
+	startsOf,
 } from "./history-press.svelte.js";
 import type { LineAuthor } from "./line-author.js";
 import { versionBefore } from "./version-before.js";
@@ -55,6 +57,8 @@ export class FileHistoryVisit {
 	#diff = $state.raw<PressedDiff | null>(null);
 	#listedBefore: ListedBefore | null = null;
 	#askedBefore = 0;
+	#pressing: Promise<unknown> = Promise.resolve();
+	#appearedByItself = false;
 
 	constructor(props: {
 		histories: FileHistories;
@@ -95,8 +99,10 @@ export class FileHistoryVisit {
 		return this.#press.isOf(target);
 	}
 
-	localWorkChanged(): void {
-		this.#press.localWorkChanged();
+	/** False for a list no press of the reader's opened, since the reader may be
+	 *  typing elsewhere as it appears. */
+	get takesKeys(): boolean {
+		return !this.#appearedByItself;
 	}
 
 	get reached(): HistoryScope | undefined {
@@ -158,6 +164,15 @@ export class FileHistoryVisit {
 		if (this.pressed?.state.status !== "failed") return;
 
 		await this.press(this.pressed.target);
+	}
+
+	/** What a press on local work reached moves with HEAD. */
+	async readAgain(): Promise<void> {
+		try {
+			await this.#followHead();
+		} catch (e) {
+			console.error("Reading the open history again failed", e);
+		}
 	}
 
 	loadOlder(): Promise<void> {
@@ -265,9 +280,11 @@ export class FileHistoryVisit {
 		this.#endVisit();
 		this.#press.restore(before.press);
 		this.#diff = before.diff;
-		if (this.#listing.lists(before.scope)) return;
+		if (!this.#listing.lists(before.scope)) {
+			await this.#list(before.scope, before.diff?.change ?? null);
+		}
 
-		await this.#list(before.scope, before.diff?.change ?? null);
+		await this.readAgain();
 	}
 
 	close(): void {
@@ -293,6 +310,7 @@ export class FileHistoryVisit {
 		const files =
 			kept.version === null ? undefined : this.#reading.show(kept.version);
 		this.#listedBefore = kept.listedBefore;
+		this.#appearedByItself = false;
 		if (kept.press?.state.status === "pressing") {
 			await this.press(kept.press.target);
 			return;
@@ -300,10 +318,9 @@ export class FileHistoryVisit {
 
 		this.#press.restore(kept.press);
 		this.#diff = kept.diff;
-		if (kept.listed === null) return;
+		if (kept.listed !== null) await this.#listing.restore(kept.listed);
 
-		await this.#listing.restore(kept.listed);
-		await files;
+		await Promise.all([files, this.readAgain()]);
 	}
 
 	get #pressedDiff(): PressedDiff | null {
@@ -326,11 +343,55 @@ export class FileHistoryVisit {
 		);
 	}
 
-	async #pressFrom(
+	async #followHead(): Promise<void> {
+		await this.#pressing;
+		const pressed = this.pressed;
+		if (pressed === null || pressed.target.shown.side.type === "commit") return;
+
+		const answered = await this.#press.askAgain(pressed.target);
+		if (answered === null) return;
+
+		const starts = startsOf(answered.press);
+		const listed =
+			starts.length === 1
+				? await this.#listing.readAgain(itemAt(starts, 0))
+				: null;
+		if (this.pressed !== pressed) return this.#followHead();
+
+		this.#showAgain(answered, listed);
+	}
+
+	#showAgain(answered: AnsweredPress, listed: ListedHistory | null): void {
+		const { press, change } = answered;
+		const diff = this.#diff === null ? null : { name: this.#diff.name, change };
+		if (this.#listedBefore?.press === this.pressed) {
+			this.#listedBefore =
+				listed === null ? null : { scope: listed.scope, press, diff };
+		}
+
+		this.#appearedByItself = this.file === null;
+		this.#press.restore(press);
+		this.#diff = diff;
+		if (listed === null) this.#listing.clear();
+		else void this.#listing.restore(listed);
+	}
+
+	#pressFrom(
 		diff: string | null,
 		target: PressTarget,
 		change: string | null,
 	): Promise<Press | null> {
+		const pressing = this.#pressAndList(diff, target, change);
+		this.#pressing = pressing;
+		return pressing;
+	}
+
+	async #pressAndList(
+		diff: string | null,
+		target: PressTarget,
+		change: string | null,
+	): Promise<Press | null> {
+		this.#appearedByItself = false;
 		this.#listing.clear();
 		this.#diff = null;
 		const answered = await this.#press.make(target);

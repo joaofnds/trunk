@@ -141,6 +141,14 @@ export class OpenDiffs implements PanelDiff {
 		return this.compared ? this.view.comparison.details.pair : null;
 	}
 
+	get nameInHistory(): string | null {
+		const shown = this.shown;
+
+		return shown?.kind === "working tree"
+			? JSON.stringify({ kind: shown.kind, path: shown.path })
+			: this.name;
+	}
+
 	get uncommittedLabel(): string | null {
 		const kind = this.shown?.kind;
 		if (kind === "working tree" || kind === "conflict") {

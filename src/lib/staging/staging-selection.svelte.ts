@@ -34,7 +34,6 @@ interface StagingSelectionView {
 	/** Null while no panel lists any. */
 	readonly filtered: (section: StagingSection) => readonly FileStatus[] | null;
 	readonly onopen: () => void;
-	readonly onaction: () => void;
 	readonly onreload: () => void;
 	readonly inFront: () => () => boolean;
 }
@@ -126,7 +125,6 @@ export class StagingSelection {
 					return;
 				}
 
-				this.view.onaction();
 				await this.#completeAction({
 					path,
 					side,

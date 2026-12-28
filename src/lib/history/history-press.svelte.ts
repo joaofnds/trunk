@@ -2,6 +2,7 @@ import type { OriginRefusal } from "../command-replies.js";
 import { type CouldNot, errorMessage } from "../error-report.js";
 import type { ShownFile, ShownLines } from "../files/shown-file.js";
 import { itemAt } from "../item-at.js";
+import { TrunkError } from "../trunk-error.js";
 import type {
 	FileHistories,
 	FileStart,
@@ -27,11 +28,10 @@ type PressState =
 export interface Press {
 	readonly target: PressTarget;
 	readonly state: PressState;
-	readonly localWorkChanges: number;
 }
 
 /** The change is null where the side pressed on shows no commit's. */
-interface AnsweredPress {
+export interface AnsweredPress {
 	readonly press: Press;
 	readonly change: string | null;
 }
@@ -44,7 +44,6 @@ const FAILURES: Record<PressTarget["kind"], CouldNot> = {
 export class HistoryPress {
 	readonly #histories: FileHistories;
 	#current = $state.raw<Press | null>(null);
-	#localWorkChanges = $state(0);
 
 	constructor(histories: FileHistories) {
 		this.#histories = histories;
@@ -55,8 +54,7 @@ export class HistoryPress {
 	}
 
 	get starts(): readonly HistoryScope[] {
-		const state = this.#current?.state;
-		return state?.status === "pressed" ? state.starts : [];
+		return this.#current === null ? [] : startsOf(this.#current);
 	}
 
 	get steps(): readonly PressStep[] {
@@ -66,33 +64,32 @@ export class HistoryPress {
 
 	isOf(target: PressTarget): boolean {
 		const press = this.#current;
-		if (press === null || !sameTarget(press.target, target)) return false;
-
-		return (
-			press.target.shown.side.type === "commit" ||
-			press.localWorkChanges === this.#localWorkChanges
-		);
-	}
-
-	localWorkChanged(): void {
-		this.#localWorkChanges++;
+		return press !== null && sameTarget(press.target, target);
 	}
 
 	/** Null where the reader moved on before the press was answered. */
 	async make(target: PressTarget): Promise<AnsweredPress | null> {
-		const pressing: Press = {
-			target,
-			state: { status: "pressing" },
-			localWorkChanges: this.#localWorkChanges,
-		};
+		const pressing: Press = { target, state: { status: "pressing" } };
 		this.#current = pressing;
 
-		const reached = await this.#reach(target);
+		const answered = await this.#answer(target);
 		if (this.#current !== pressing) return null;
 
-		const press = { ...pressing, state: reached.state };
-		this.#current = press;
-		return { press, change: reached.change };
+		this.#current = answered.press;
+		return answered;
+	}
+
+	/** Leaves the press on show as it is, for the caller to replace. Null where
+	 *  the lines pressed are no longer there to follow. */
+	async askAgain(target: PressTarget): Promise<AnsweredPress | null> {
+		try {
+			const answered = await this.#ask(target);
+			return answered.press.state.status === "refused" ? null : answered;
+		} catch (e) {
+			if (e instanceof TrunkError && e.code === "version_changed") return null;
+
+			throw e;
+		}
 	}
 
 	restore(press: Press | null): void {
@@ -103,15 +100,25 @@ export class HistoryPress {
 		this.#current = null;
 	}
 
-	async #reach(target: PressTarget): Promise<Reached> {
+	async #answer(target: PressTarget): Promise<AnsweredPress> {
 		try {
-			return target.kind === "file"
-				? await this.#reachFile(target.shown)
-				: await this.#reachLines(target.shown);
+			return await this.#ask(target);
 		} catch (e) {
 			const message = errorMessage(e, FAILURES[target.kind]);
-			return { state: { status: "failed", message }, change: null };
+			return {
+				press: { target, state: { status: "failed", message } },
+				change: null,
+			};
 		}
+	}
+
+	async #ask(target: PressTarget): Promise<AnsweredPress> {
+		const { state, change } =
+			target.kind === "file"
+				? await this.#reachFile(target.shown)
+				: await this.#reachLines(target.shown);
+
+		return { press: { target, state }, change };
 	}
 
 	async #reachFile(shown: ShownFile): Promise<Reached> {
@@ -142,6 +149,10 @@ export class HistoryPress {
 	}
 }
 
+export function startsOf(press: Press): readonly HistoryScope[] {
+	return press.state.status === "pressed" ? press.state.starts : [];
+}
+
 interface Reached {
 	readonly state: PressState;
 	readonly change: string | null;
@@ -159,11 +170,12 @@ function startScope(start: PressStart): HistoryScope {
 }
 
 function sameTarget(a: PressTarget, b: PressTarget): boolean {
-	if (!sameShownFile(a.shown, b.shown)) return false;
+	if (!sameHistory(a.shown, b.shown)) return false;
 
 	if (a.kind === "file" || b.kind === "file") return a.kind === b.kind;
 
 	return (
+		a.shown.side.type === b.shown.side.type &&
 		a.shown.lines.first === b.shown.lines.first &&
 		a.shown.lines.last === b.shown.lines.last &&
 		a.shown.shownId === b.shown.shownId &&
@@ -171,9 +183,10 @@ function sameTarget(a: PressTarget, b: PressTarget): boolean {
 	);
 }
 
-function sameShownFile(a: ShownFile, b: ShownFile): boolean {
+/** A file's staged and unstaged versions stand above one history. */
+function sameHistory(a: ShownFile, b: ShownFile): boolean {
 	const aOid = a.side.type === "commit" ? a.side.oid : null;
 	const bOid = b.side.type === "commit" ? b.side.oid : null;
 
-	return a.side.type === b.side.type && aOid === bOid && a.path === b.path;
+	return aOid === bOid && a.path === b.path;
 }

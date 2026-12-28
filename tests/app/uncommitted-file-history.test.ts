@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from "vitest";
+import { git } from "./harness/git.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { ADDED, DRAFTED, MOVED } from "./histories/renamed-file.js";
@@ -45,33 +46,83 @@ it("ends a draft's history with Escape on the draft's diff", async () => {
 	expect(app.diffPane.selectedPath()).toBe("src/math-util.ts");
 });
 
-it("reads a working-tree file's history again once the repository changed under it", async () => {
+it("keeps a file's history open in its diff as the file is staged", async () => {
 	const app = await setup({ repo: DRAFTED });
 	await app.repo.open();
 	await app.staging.open();
 	await app.staging.openFile("src/math-util.ts");
 	await app.fileHistory.pressFromDiff();
-	await app.events.externalChange(app.repo.path);
-	app.elapse();
-	await expect.poll(() => app.fileHistory.fromDiffPressed()).toBe(false);
+	await app.fileHistory.changes();
 
-	await app.fileHistory.pressFromDiff();
+	await app.staging.stageEverything();
 
-	expect(app.fileHistory.listed()).toBe(true);
-	expect(app.fileHistory.fromDiffPressed()).toBe(true);
+	await expect
+		.poll(() => app.staging.stagingActions())
+		.toContain("Unstage file");
+	await expect.poll(() => app.fileHistory.fromDiffPressed()).toBe(true);
+	expect(app.fileHistory.marked()).toEqual(["Uncommitted changes"]);
 });
 
-it("reads a working-tree file's history again once a commit made in the app moved HEAD", async () => {
+it("lists the history of a moved file once staging shows where it came from", async () => {
+	const app = await setup({ repo: MOVED_UNCOMMITTED });
+	await app.repo.open();
+	await app.staging.open();
+	await app.staging.openFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+	await app.fileHistory.says();
+
+	await app.staging.stageEverything();
+	await app.events.externalChange(app.repo.path);
+	app.elapse();
+
+	expect(await app.fileHistory.changes()).toEqual([
+		{ summary: "add util", event: "Added", path: "src/util.ts" },
+	]);
+});
+
+it("adds the commit made of a staged file to the history open beside it", async () => {
+	const app = await setup({ repo: DRAFTED });
+	await app.repo.open();
+	await app.staging.open();
+	await app.staging.stageFile("src/math-util.ts");
+	await app.staging.openStagedFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+	await app.fileHistory.summaries();
+
+	await app.staging.commit("draft the first value");
+
+	await expect
+		.poll(() => app.fileHistory.summaries())
+		.toEqual([
+			"draft the first value",
+			"scale the last value",
+			"rename a file and edit one line",
+			"add util",
+		]);
+});
+
+it("keeps a file's history open in its diff once a terminal committed another file", async () => {
 	const app = await setup({ repo: DRAFTED_WITH_A_NOTE });
 	await app.repo.open();
 	await app.staging.open();
-	await app.staging.stageFile("notes.txt");
 	await app.staging.openFile("src/math-util.ts");
 	await app.fileHistory.pressFromDiff();
+	await app.fileHistory.summaries();
 
-	await app.staging.commit("add the notes");
+	git(app.repo.path, ["add", "notes.txt"]);
+	git(app.repo.path, ["commit", "-m", "add the notes"]);
+	await app.events.externalChange(app.repo.path);
+	app.elapse();
+	await expect
+		.poll(() => app.staging.unstagedFiles())
+		.toEqual(["M math-util.ts src"]);
 
-	await expect.poll(() => app.fileHistory.fromDiffPressed()).toBe(false);
+	expect(app.fileHistory.fromDiffPressed()).toBe(true);
+	expect(await app.fileHistory.summaries()).toEqual([
+		"scale the last value",
+		"rename a file and edit one line",
+		"add util",
+	]);
 });
 
 it("lists a working-tree file's history from its menu in the changed files", async () => {

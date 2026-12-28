@@ -88,6 +88,26 @@ export class HistoryListing {
 		return this.#read(listed);
 	}
 
+	/** Leaves the list on show as it is, for the caller to replace, and reads as
+	 *  many changes as it holds. */
+	async readAgain(scope: HistoryScope): Promise<ListedHistory> {
+		const listed = this.#listed;
+		if (listed?.status.status === "ready" && sameScope(scope, listed.scope)) {
+			return listed;
+		}
+
+		const changes: FileChange[] = [];
+		let more: boolean;
+		do {
+			const page = await this.#histories.pageOf(scope, changes.length);
+			changes.push(...page.changes);
+			more = page.more;
+		} while (more && changes.length < (listed?.changes.length ?? 0));
+		if (this.#listed !== listed) return this.readAgain(scope);
+
+		return { scope, changes, more, status: READY };
+	}
+
 	restore(listed: ListedHistory): Promise<void> {
 		if (listed.status.status !== "ready") return this.list(listed.scope);
 

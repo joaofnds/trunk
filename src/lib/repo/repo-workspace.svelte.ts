@@ -1,4 +1,5 @@
 import { onDestroy, tick, untrack } from "svelte";
+import { CoalescedTask } from "../coalesced-task.js";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileStatus, Side, Thread } from "../command-replies.js";
 import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
@@ -333,10 +334,15 @@ export class RepoWorkspace {
 	}
 
 	#fileHistory(): FileHistoryVisit {
-		return new FileHistoryVisit({
+		const history = new FileHistoryVisit({
 			histories: new GitFileHistories(this.view.repoPath),
-			diff: () => this.files.diffs.name,
+			diff: () => this.files.diffs.nameInHistory,
 		});
+		const reads = new CoalescedTask(this.#scheduler, () => history.readAgain());
+		this.changes.follow("worktree", (start) => start(reads));
+		onDestroy(() => reads.dispose());
+
+		return history;
 	}
 
 	#centerView(): CenterView {
@@ -401,7 +407,6 @@ export class RepoWorkspace {
 			repository: () => this.view.repoPath,
 			active: () => this.view.tabActive,
 			windowFocused: () => this.view.windowFocused,
-			onlocalwork: () => this.history.localWorkChanged(),
 			onserverreplaced: () => this.graphPages.forgetRevision(),
 			readsAfter: (paths) => this.files.readsAfter(paths),
 		});
@@ -445,7 +450,6 @@ export class RepoWorkspace {
 			openDetailPane: () => this.#openDetailPane(),
 			onopencurrent: () => this.finder.close(),
 			onjump: () => this.wayBack.leave(),
-			onlocalwork: () => this.history.localWorkChanged(),
 		});
 	}
 

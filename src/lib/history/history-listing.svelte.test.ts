@@ -104,6 +104,22 @@ describe(HistoryListing, () => {
 		await olderOfLeft;
 	});
 
+	it("reads a list again down to the older changes read meanwhile", async () => {
+		histories.pageSize = 1;
+		histories.seed(EARLIER, [MIDDLE, OLDEST]);
+		const listing = new HistoryListing(histories);
+		await listing.list(RETRY);
+		histories.hold();
+		const older = listing.loadOlder();
+		const again = listing.readAgain(EARLIER);
+		histories.release();
+		await older;
+
+		const listed = await again;
+
+		expect(listed.changes).toEqual([MIDDLE, OLDEST]);
+	});
+
 	describe("lists", () => {
 		it("the file whose history it opened", async () => {
 			const listing = new HistoryListing(histories);

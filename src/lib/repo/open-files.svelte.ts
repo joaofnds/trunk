@@ -37,7 +37,6 @@ interface OpenFilesView {
 	readonly openDetailPane: () => void;
 	readonly onopencurrent: () => void;
 	readonly onjump: () => void;
-	readonly onlocalwork: () => void;
 }
 
 export class OpenFiles {
@@ -237,7 +236,6 @@ export class OpenFiles {
 				this.navigation.cancelPress();
 				this.view.review.session.showDiff();
 			},
-			onaction: this.view.onlocalwork,
 			onreload: () => this.#working.readRenderedAgain(),
 			inFront: () => {
 				const unmoved = this.navigation.intent();

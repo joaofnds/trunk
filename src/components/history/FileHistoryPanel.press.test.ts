@@ -12,7 +12,7 @@ import {
 	visitFrom,
 } from "../../__tests__/helpers/history/retry-histories.js";
 import { pathKey } from "../../lib/files/file-status.js";
-import type { ShownLines } from "../../lib/files/shown-file.js";
+import type { ShownFile, ShownLines } from "../../lib/files/shown-file.js";
 import type { PressTarget } from "../../lib/history/history-press.svelte.js";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
 
@@ -201,6 +201,23 @@ describe(FileHistoryPanel, () => {
 			await pressHistory(histories, LINES);
 
 			expect(screen.getByRole("listbox")).toHaveFocus();
+		});
+
+		it("leaves the focus where it is as a first commit is listed by itself", async () => {
+			const file: ShownFile = { side: SHOWN.side, path: SHOWN.path };
+			const visit = await pressHistory(histories, {
+				kind: "file",
+				shown: file,
+			});
+			histories.seedStarts(file, [{ ...RETRY, change: null }]);
+			histories.seed(RETRY, [NEWEST]);
+			const close = screen.getByRole("button", { name: "Close file history" });
+			close.focus();
+
+			await visit.readAgain();
+
+			expect(await screen.findByRole("listbox")).toBeInTheDocument();
+			expect(close).toHaveFocus();
 		});
 	});
 });

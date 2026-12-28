@@ -36,8 +36,11 @@ export class FakeFileHistories implements FileHistories {
 		this.#presses.set(pressKeyOf(shown), pressed);
 	}
 
-	failPress(shown: ShownLines, message: string): void {
-		this.#presses.set(pressKeyOf(shown), new Error(message));
+	failPress(shown: ShownLines, failure: string | Error): void {
+		this.#presses.set(
+			pressKeyOf(shown),
+			typeof failure === "string" ? new Error(failure) : failure,
+		);
 	}
 
 	seedStarts(shown: ShownFile, starts: readonly FileStart[]): void {

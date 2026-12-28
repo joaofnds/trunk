@@ -1,4 +1,5 @@
 <script lang="ts">
+import { onMount } from "svelte";
 import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import { onHistoryKeys } from "../../lib/history/history-keys.js";
 import Row from "../../lib/ui/Row.svelte";
@@ -26,9 +27,9 @@ const passedLocal = $derived(
 	visit.steps.length > 0 && uncommittedRow === null && visit.changes.length > 0,
 );
 
-/** Hands the keys to the versions once they are listed, which a press does
- *  only after it answers. */
-$effect(takeFocus);
+onMount(() => {
+	if (visit.takesKeys) takeFocus();
+});
 
 $effect(() => {
 	if (chosenCommit === null && !onUncommitted) return;
