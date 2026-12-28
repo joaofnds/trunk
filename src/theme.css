@@ -84,6 +84,7 @@
 	--animate-appear: var(--animate-appear);
 	--animate-appear-late: var(--animate-appear-late);
 	--animate-leave-late: var(--animate-leave-late);
+	--animate-dim-late: var(--animate-dim-late);
 	--animate-arrive: var(--animate-arrive);
 
 	--color-scrollbar-thumb: var(--color-scrollbar-thumb);

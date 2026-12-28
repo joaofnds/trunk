@@ -129,6 +129,21 @@ describe(Row, () => {
 		expect(row).not.toHaveClass("hover:bg-hover");
 	});
 
+	it("says it is busy and dims its text once the work has taken a while", () => {
+		const { container } = render(Row, {
+			props: { busy: true, "aria-label": "topic", children: name },
+		});
+
+		expect(screen.getByRole("button", { name: "topic" })).toHaveAttribute(
+			"aria-busy",
+			"true",
+		);
+		expect(container.firstElementChild).toHaveClass(
+			"text-text",
+			"animate-dim-late",
+		);
+	});
+
 	it("reveals its actions under the pointer or focus unless told to keep them", () => {
 		render(Row, {
 			props: { "aria-label": "topic", children: name, actions: eye },

@@ -44,7 +44,7 @@ const {
 function rowTone(): RowTone {
 	if (isHead) return "current";
 
-	if (isLoading || hidden) return "muted";
+	if (hidden) return "muted";
 
 	return "plain";
 }
@@ -79,7 +79,7 @@ function openMenu(e: MouseEvent) {
 		{tone}
 		reveal={hidden ? "always" : "hover"}
 		aria-label={name}
-		aria-busy={isLoading}
+		busy={isLoading}
 		onclick={() => onclick()}
 		ondblclick={() => ondblclick?.()}
 		oncontextmenu={openMenu}
@@ -90,16 +90,23 @@ function openMenu(e: MouseEvent) {
 				<Tag size={12} />
 			</span>
 		{:else}
-			<span class="shrink-0 dot mr-2 grid place-content-center">
+			<span
+				data-testid="branch-row-mark"
+				class="shrink-0 dot mr-2 grid place-content-center place-items-center"
+			>
+				<span
+					class={[
+						"dot col-start-1 row-start-1 rounded-full",
+						isLoading && "animate-leave-late",
+					]}
+					style:background={isHead
+						? "var(--color-accent)"
+						: "var(--color-text-disabled)"}
+				></span>
 				{#if isLoading}
-					<StatusDot tone="busy" />
-				{:else}
-					<span
-						class="dot rounded-full"
-						style:background={isHead
-							? "var(--color-accent)"
-							: "var(--color-text-disabled)"}
-					></span>
+					<span class="col-start-1 row-start-1 inline-flex animate-appear-late"
+						><StatusDot tone="busy" /></span
+					>
 				{/if}
 			</span>
 		{/if}

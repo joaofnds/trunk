@@ -65,7 +65,12 @@ function openMenu(e: MouseEvent) {
 
 {#snippet action()}
 	{#if staging}
-		<StageButton {staging} what="directory" oncontextmenu={openMenu} />
+		<StageButton
+			{staging}
+			what="directory"
+			busy={isLoading}
+			oncontextmenu={openMenu}
+		/>
 	{/if}
 {/snippet}
 
@@ -73,13 +78,13 @@ function openMenu(e: MouseEvent) {
 	variant="parent"
 	role="treeitem"
 	{selected}
-	tone={isLoading ? "muted" : "plain"}
+	busy={isLoading}
 	indent={treeIndent(depth)}
 	aria-expanded={expanded}
 	aria-level={depth + 1}
 	onclick={toggle}
 	oncontextmenu={openMenu}
-	actions={staging && !isLoading ? action : undefined}
+	actions={staging ? action : undefined}
 	reveal="pointer"
 	keepsActionRoom={marked}
 >

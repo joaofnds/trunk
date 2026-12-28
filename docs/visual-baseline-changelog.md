@@ -781,3 +781,11 @@ A busy button keeps its width and shows the spinner in its label's place
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-28
+
+Row shows a busy row, which keeps its action in place, so the lists under it stand 32 pixels lower
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

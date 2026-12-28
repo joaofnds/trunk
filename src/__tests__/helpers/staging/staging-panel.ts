@@ -42,7 +42,7 @@ export function folderRow(label: string): HTMLElement {
 export function actionOn(row: HTMLElement, name: string): HTMLElement | null {
 	if (!row.parentElement) throw new Error("expected a row on screen");
 
-	return within(row.parentElement).queryByRole("button", { name });
+	return within(row.parentElement).queryByRole("button", { name, busy: false });
 }
 
 export async function pressOn(row: HTMLElement, name: string): Promise<void> {

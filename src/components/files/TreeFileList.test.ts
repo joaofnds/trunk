@@ -118,17 +118,17 @@ describe(TreeFileList, () => {
 		});
 
 		it.each([
-			["withholds", "a file in it", "src/a.ts", 0],
-			["offers", "a file outside it", "README.md", 1],
-		])("%s a directory's action while %s is busy", (_, __, busy, offered) => {
+			["holds", "a file in it", "src/a.ts", true],
+			["offers", "a file outside it", "README.md", false],
+		])("%s a directory's action while %s is busy", (_, __, busy, held) => {
 			showFileList(["src/a.ts", "src/b.ts", "README.md"], {
 				treeMode: true,
 				busy: [busy],
 			});
 
 			expect(
-				screen.queryAllByRole("button", { name: "Stage directory" }),
-			).toHaveLength(offered);
+				screen.getByRole("button", { name: "Stage directory", busy: held }),
+			).toBeInTheDocument();
 		});
 	});
 });

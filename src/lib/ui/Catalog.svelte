@@ -354,6 +354,9 @@ const SECTIONS = [
 		{#snippet eye()}
 			<RowAction aria-label="Hide"><Eye /></RowAction>
 		{/snippet}
+		{#snippet stagingNow()}
+			<RowAction busy tone="success" aria-label="Stage"><Plus /></RowAction>
+		{/snippet}
 		<div class="grid grid-cols-3 gap-4">
 			<div class="flex flex-col gap-1 bg-surface py-1">
 				{#each LIST_ROWS as variant (variant)}
@@ -379,6 +382,9 @@ const SECTIONS = [
 						><span data-catalog-text>{tone}</span></Row
 					>
 				{/each}
+				<Row busy actions={stagingNow} reveal="always"
+					><span data-catalog-text>busy</span></Row
+				>
 				<div role="listbox" aria-label="Branches" class="flex flex-col">
 					{#each BRANCHES as branch, i (branch)}
 						<Row variant="item" role="option" selected={i === 1}

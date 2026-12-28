@@ -16,10 +16,11 @@ import RowAction from "../../lib/ui/RowAction.svelte";
 interface Props {
 	staging: RowStaging;
 	what: "file" | "directory";
+	busy: boolean;
 	oncontextmenu: (e: MouseEvent) => void;
 }
 
-const { staging, what, oncontextmenu }: Props = $props();
+const { staging, what, busy, oncontextmenu }: Props = $props();
 
 const LOOKS = {
 	stage: { verb: "Stage", tone: "success", Icon: Plus },
@@ -31,6 +32,7 @@ const look = $derived(LOOKS[staging.action]);
 
 <RowAction
 	tone={look.tone}
+	{busy}
 	onclick={(e: MouseEvent) => singleClick(e, staging.run)}
 	{oncontextmenu}
 	aria-label="{look.verb} {what}"

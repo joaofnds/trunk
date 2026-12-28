@@ -97,11 +97,16 @@ describe(DirectoryRow, () => {
 			expect([onRow, onAction]).toEqual([false, false]);
 		});
 
-		it.each([
-			["a busy directory", { isLoading: true }],
-			["a list that stages nothing", { staging: null }],
-		])("is not offered on %s", (_, props) => {
-			showDirectoryRow(props);
+		it("stays in place and ignores a press while the directory is busy", async () => {
+			const asked = showDirectoryRow({ isLoading: true });
+
+			await fireEvent.click(directoryAction(), { detail: 1 });
+
+			expect(asked).toEqual([]);
+		});
+
+		it("is not offered on a list that stages nothing", () => {
+			showDirectoryRow({ staging: null });
 
 			expect(screen.queryByRole("button")).toBeNull();
 		});

@@ -151,6 +151,11 @@ body {
 		opacity: 0;
 	}
 }
+@keyframes dim {
+	to {
+		color: var(--color-text-muted);
+	}
+}
 @keyframes arrive {
 	from {
 		opacity: 0;
@@ -166,7 +171,8 @@ body {
 		animation: none;
 	}
 	.animate-appear-late,
-	.animate-leave-late {
+	.animate-leave-late,
+	.animate-dim-late {
 		animation-timing-function: step-start;
 	}
 }

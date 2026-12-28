@@ -43,19 +43,18 @@ describe(FileRow, () => {
 		expect(fileOption()).toHaveAttribute("tabindex", "-1");
 	});
 
-	it("dims a file that is loading", () => {
+	it("says a file is busy", () => {
 		showFileRow({ isLoading: true });
 
-		expect(fileOption().parentElement).toHaveClass("text-text-muted");
+		expect(fileOption()).toHaveAttribute("aria-busy", "true");
 	});
 
-	it("marks the file with its status letter, in the row's dim text while it loads", () => {
+	it("dims its status letter with its text while it is busy", () => {
 		showFileRow({ isLoading: true });
 
 		const letter = within(fileOption()).getByTestId("status-letter");
 		expect(letter).toHaveTextContent("M");
-		expect(letter).toHaveClass("text-text-muted");
-		expect(letter.style.color).toBe("");
+		expect(letter).toHaveClass("animate-dim-late");
 	});
 
 	it("says how many whitespace changes its diff hides", () => {
@@ -301,11 +300,16 @@ describe(FileRow, () => {
 			expect([onRow, onAction]).toEqual([false, false]);
 		});
 
-		it.each([
-			["a loading file", { isLoading: true }],
-			["a list that stages nothing", { staging: null }],
-		])("is not offered on %s", (_, props) => {
-			showFileRow(props);
+		it("stays in place and ignores a press while the file is busy", async () => {
+			const asked = showFileRow({ isLoading: true });
+
+			await fireEvent.click(fileAction(), { detail: 1 });
+
+			expect(asked).toEqual([]);
+		});
+
+		it("is not offered on a list that stages nothing", () => {
+			showFileRow({ staging: null });
 
 			expect(screen.queryByRole("button")).toBeNull();
 		});

@@ -71,7 +71,7 @@ describe(BranchSidebar, () => {
 			await fireEvent.dblClick(second);
 			await checkout.entered;
 
-			expect(first).toHaveAttribute("aria-busy", "false");
+			expect(first).not.toHaveAttribute("aria-busy");
 			expect(second).toHaveAttribute("aria-busy", "true");
 			checkout.release(aBranchName("standalone"));
 		});

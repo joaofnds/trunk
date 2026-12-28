@@ -83,6 +83,42 @@ describe(RowAction, () => {
 		expect(clicks).toEqual([]);
 	});
 
+	it("keeps its look while busy, with the progress cursor", () => {
+		render(RowAction, {
+			props: {
+				busy: true,
+				tone: "success",
+				"aria-label": "Stage file",
+				children: glyph,
+			},
+		});
+
+		expect(screen.getByRole("button", { busy: true })).toHaveClass(
+			"text-success",
+			"cursor-progress",
+		);
+	});
+
+	it("can hold the focus while busy, and ignores a press", async () => {
+		const clicks: MouseEvent[] = [];
+		render(RowAction, {
+			props: {
+				busy: true,
+				"aria-label": "Stage file",
+				onclick: (event) => clicks.push(event),
+				children: glyph,
+			},
+		});
+		const action = screen.getByRole("button");
+
+		action.focus();
+		await fireEvent.click(action);
+
+		expect(action).toHaveFocus();
+		expect(action).toHaveAttribute("aria-disabled", "true");
+		expect(clicks).toEqual([]);
+	});
+
 	it("reports a click to its caller", async () => {
 		const clicks: MouseEvent[] = [];
 		render(RowAction, {

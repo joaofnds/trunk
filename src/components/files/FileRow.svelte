@@ -59,7 +59,12 @@ function openMenu(e: MouseEvent) {
 
 {#snippet action()}
 	{#if staging}
-		<StageButton {staging} what="file" oncontextmenu={openMenu} />
+		<StageButton
+			{staging}
+			what="file"
+			busy={isLoading}
+			oncontextmenu={openMenu}
+		/>
 	{/if}
 {/snippet}
 
@@ -69,17 +74,17 @@ function openMenu(e: MouseEvent) {
 	variant="item"
 	{role}
 	{selected}
-	tone={isLoading ? "muted" : "plain"}
+	busy={isLoading}
 	indent={treeIndent(depth)}
 	aria-level={role === "treeitem" ? depth + 1 : undefined}
 	aria-description={role === "treeitem" ? file.path : undefined}
 	onclick={() => onclick()}
 	onfocus={() => onfocus()}
 	oncontextmenu={openMenu}
-	actions={staging && !isLoading ? action : undefined}
+	actions={staging ? action : undefined}
 	{keepsActionRoom}
 >
-	<StatusLetter status={file.status} muted={isLoading} />
+	<StatusLetter status={file.status} busy={isLoading} />
 
 	<FilePathLabel
 		path={filePathText(file.path, file.path_bytes)}

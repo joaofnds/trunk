@@ -19,16 +19,18 @@ import { refusePress } from "./refuse-press.js";
 interface Props
 	extends Omit<
 		HTMLButtonAttributes,
-		"class" | "style" | "title" | "aria-disabled"
+		"class" | "style" | "title" | "aria-busy" | "aria-disabled"
 	> {
 	tone?: RowActionTone;
 	size?: RowActionSize;
+	busy?: boolean;
 	tooltip?: string;
 }
 
 const {
 	tone = "subtle",
 	size = "target",
+	busy = false,
 	tooltip,
 	disabled = false,
 	type = "button",
@@ -72,13 +74,16 @@ const SIZES: Record<RowActionSize, string> = {
 	{tabindex}
 	class={[
 		BASE,
-		disabled ? GREYED : ["cursor-pointer", TONES[tone]],
+		disabled
+			? GREYED
+			: [busy ? "cursor-progress" : "cursor-pointer", TONES[tone]],
 		SIZES[size],
 	]}
 	data-tooltip={tooltip}
-	aria-disabled={disabled || undefined}
+	aria-busy={busy || undefined}
+	aria-disabled={busy || disabled || undefined}
 	{...rest}
-	onclick={disabled ? refusePress : onclick}
+	onclick={busy || disabled ? refusePress : onclick}
 >
 	{@render children?.()}
 </button>

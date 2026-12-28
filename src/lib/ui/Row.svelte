@@ -21,7 +21,10 @@ import type { Snippet } from "svelte";
 import type { HTMLButtonAttributes } from "svelte/elements";
 
 interface Props
-	extends Omit<HTMLButtonAttributes, "class" | "style" | "role" | "title"> {
+	extends Omit<
+		HTMLButtonAttributes,
+		"class" | "style" | "role" | "title" | "aria-busy"
+	> {
 	"aria-description"?: string | undefined;
 	variant?: RowVariant;
 	/** Whether a `divider` starts its list right under a bar, whose own line
@@ -33,6 +36,7 @@ interface Props
 	selected?: boolean;
 	indent?: string;
 	tone?: RowTone;
+	busy?: boolean;
 	actions?: Snippet | undefined;
 	wrapActions?: boolean;
 	detail?: Snippet;
@@ -52,6 +56,7 @@ const {
 	selected,
 	indent,
 	tone = "plain",
+	busy = false,
 	actions,
 	wrapActions = false,
 	detail,
@@ -252,6 +257,7 @@ const revealed = $derived(
 		SHAPES[variant],
 		variant === "divider" && (first ? "shadow-hairline" : "row-ruled"),
 		TONES[tone],
+		busy && "animate-dim-late",
 		tone !== "current" && WEIGHTS[variant],
 		hover && tone !== "current" && !selected && HOVERS[variant],
 		selected && SELECTED,
@@ -265,6 +271,7 @@ const revealed = $derived(
 			aria-selected={selected}
 			class={[PRIMARY, detail && STACKED, POINTERS[variant]]}
 			data-tooltip={tooltip}
+			aria-busy={busy || undefined}
 			{...rest}
 		>
 			{@render label()}
@@ -277,6 +284,7 @@ const revealed = $derived(
 			aria-selected={selected}
 			class={[PRIMARY, detail && STACKED, POINTERS[variant]]}
 			data-tooltip={tooltip}
+			aria-busy={busy || undefined}
 			{...rest}
 		>
 			{@render label()}
@@ -287,6 +295,7 @@ const revealed = $derived(
 			tabindex={stop}
 			class={[PRIMARY, detail && STACKED, POINTERS[variant]]}
 			data-tooltip={tooltip}
+			aria-busy={busy || undefined}
 			{...rest}
 		>
 			{@render label()}

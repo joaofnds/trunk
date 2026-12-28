@@ -167,10 +167,15 @@ describe(BranchRow, () => {
 	});
 
 	describe("while its branch is being checked out", () => {
-		it("turns the spinner in place of its dot", () => {
-			const { container } = showBranchRow({ name: "topic", isLoading: true });
+		it("gives its dot's place to the spinner once the checkout has taken a while", () => {
+			showBranchRow({ name: "topic", isLoading: true });
 
-			expect(container.querySelector(".lucide-loader-circle")).not.toBeNull();
+			const mark = screen.getByTestId("branch-row-mark");
+			expect(mark.firstElementChild).toHaveClass("animate-leave-late");
+			expect(mark.lastElementChild).toHaveClass("animate-appear-late");
+			expect(
+				mark.lastElementChild?.querySelector(".lucide-loader-circle"),
+			).toBeInTheDocument();
 		});
 
 		it("says it is busy", () => {
@@ -187,7 +192,7 @@ describe(BranchRow, () => {
 		it.each([
 			["the checked-out branch", { isHead: true }, "text-text-strong"],
 			["a hidden ref", { hidden: true }, "text-text-muted"],
-			["a branch being checked out", { isLoading: true }, "text-text-muted"],
+			["a branch being checked out", { isLoading: true }, "animate-dim-late"],
 			["any other branch", {}, "text-text"],
 		])("draws %s in its own text color", (_, props, color) => {
 			showBranchRow({ name: "topic", ...props });
