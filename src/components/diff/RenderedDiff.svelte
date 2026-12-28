@@ -16,6 +16,7 @@ import type { ContentMode } from "../../lib/files/diff-modes.js";
 import type { DiffSides } from "../../lib/files/diff-sides.js";
 import type { DiffComposer } from "../../lib/review/composer-place.js";
 import { getScheduler } from "../../lib/scheduler.js";
+import Button from "../../lib/ui/Button.svelte";
 import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import RenderedBlock from "./RenderedBlock.svelte";
 import RenderedSeparator from "./RenderedSeparator.svelte";
@@ -128,9 +129,12 @@ export function step(direction: 1 | -1) {
 
 <div class="flex h-full flex-col">
 	{#if load.state.kind === "error"}
-		<PaneMessage tone="fault" cause={load.state.message}
-			>Could not render this diff</PaneMessage
-		>
+		<PaneMessage tone="fault" cause={load.state.message}>
+			Could not render this diff
+			{#snippet actions()}
+				<Button onclick={() => load.retry()}>Retry</Button>
+			{/snippet}
+		</PaneMessage>
 	{:else}
 		<div
 			data-testid="rendered-diff"

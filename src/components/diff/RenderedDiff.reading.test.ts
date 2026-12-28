@@ -12,6 +12,7 @@ import {
 	showRendered,
 } from "../../__tests__/helpers/diff/rendered-diff.js";
 import { RENDERED_DIFF } from "../../__tests__/helpers/diff-parts.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { atTop } from "../../lib/diff/diff-reading-place.svelte.js";
@@ -35,6 +36,18 @@ describe(RenderedDiff, () => {
 		});
 
 		expect(await screen.findByText("README.md is binary")).toBeVisible();
+	});
+
+	it("reads a document that failed again on Retry", async () => {
+		host.seedResponse(READ, documentReading("alpha"));
+		host.refusesNext(READ, { code: "git_error", message: "object not found" });
+		mountRendered();
+		await repliesShown();
+
+		await press("Retry");
+
+		expect(screen.getByText("alpha")).toBeVisible();
+		expect(screen.queryByRole("alert")).toBeNull();
 	});
 
 	it("opens as far down as it is asked to, once it is read", async () => {

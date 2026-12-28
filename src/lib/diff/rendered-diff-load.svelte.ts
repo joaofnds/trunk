@@ -25,13 +25,14 @@ export class RenderedDiffLoad {
 	readonly #key: string;
 	#answer = $state.raw<{ key: string; state: RenderedDiffState } | null>(null);
 	#next: MarkdownDiffRequest | null = null;
+	readonly #reads: CoalescedTask;
 
 	constructor(view: RenderedDiffView, scheduler: Scheduler) {
 		this.#request = $derived(view.request());
 		this.#key = $derived(JSON.stringify(this.#request));
 
-		const reads = new CoalescedTask(scheduler, () => this.#read());
-		onDestroy(() => reads.dispose());
+		this.#reads = new CoalescedTask(scheduler, () => this.#read());
+		onDestroy(() => this.#reads.dispose());
 
 		$effect(() => {
 			const request = this.#request;
@@ -44,13 +45,22 @@ export class RenderedDiffLoad {
 			}
 
 			if (shown === "error") this.#answer = null;
-			this.#next = request;
-			reads.request();
+			this.#ask(request);
 		});
 	}
 
 	get state(): RenderedDiffState {
 		return this.#answer?.key === this.#key ? this.#answer.state : LOADING;
+	}
+
+	retry(): void {
+		this.#answer = null;
+		this.#ask(this.#request);
+	}
+
+	#ask(request: MarkdownDiffRequest): void {
+		this.#next = request;
+		this.#reads.request();
 	}
 
 	async #read() {
