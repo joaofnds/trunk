@@ -128,7 +128,7 @@ function foldOf(
 	const head = besideConflict(regionIdx - 1) ? context : 0;
 	const tail = besideConflict(regionIdx + 1) ? context : 0;
 	const hidden = slots - head - tail;
-	return hidden > 0 ? { head, tail, hidden } : undefined;
+	return hidden > 1 ? { head, tail, hidden } : undefined;
 }
 
 function pairsOf(

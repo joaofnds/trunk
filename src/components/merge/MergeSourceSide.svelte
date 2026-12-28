@@ -1,6 +1,5 @@
 <script lang="ts">
 import CheckCheck from "@lucide/svelte/icons/check-check";
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import { codeText } from "../../lib/diff/code-surface.js";
 import { HeldRows } from "../../lib/diff/held-rows.svelte.js";
 import { lineEndTabStop } from "../../lib/diff/line-end.js";
@@ -20,6 +19,7 @@ import type { MergeSide } from "../../lib/merge/taken-lines.js";
 import { plural } from "../../lib/plural.js";
 import Button from "../../lib/ui/Button.svelte";
 import Chip from "../../lib/ui/Chip.svelte";
+import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import PaneBar from "../../lib/ui/PaneBar.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import { mountedRuns, rowsAndGaps } from "../../lib/virtual-window.js";
@@ -71,7 +71,7 @@ function keyOf(row: MergeSideRow): string {
 }
 
 function hiddenLabel(count: number): string {
-	if (count === 0) return "hidden context on other side";
+	if (count === 0) return "hidden lines on the other side";
 
 	return plural(count, "hidden line");
 }
@@ -112,17 +112,21 @@ function hiddenLabel(count: number): string {
 	</PaneBar>
 {/snippet}
 
-{#snippet gap(row: MergeSideRow & { type: "gap" })}
+{#snippet gap(row: MergeSideRow & { type: "gap" }, first: boolean)}
 	{@const label = hiddenLabel(row.hiddenBySide[side])}
-	<div class="gap-row sticky left-0 z-1" style:height="{row.height}px">
+	<div
+		class="gap-row sticky left-0 z-1 font-sans"
+		style:height="{row.height}px"
+	>
 		<Row
 			variant="divider"
+			{first}
 			tone="muted"
 			aria-label="Expand {label}"
 			onclick={(e) => panes.unfold(row, side, e.currentTarget)}
 		>
-			<ChevronDown size={14} />
-			{label}
+			<FoldChevron open={false} />
+			<span class="first-letter:uppercase">{label}</span>
 		</Row>
 	</div>
 {/snippet}
@@ -159,12 +163,13 @@ function hiddenLabel(count: number): string {
 		<MergeConflictHeader
 			{side}
 			{row}
+			first={index === 0}
 			{resolution}
 			disabled={file.saving}
 			onshowbase={onshowbase && ((opener) => onshowbase(row, opener))}
 		/>
 	{:else if row.type === "gap"}
-		{@render gap(row)}
+		{@render gap(row, index === 0)}
 	{:else if !line}
 		<div class="shrink-0" style:height="{row.height}px"></div>
 	{:else if row.type === "conflict-line"}

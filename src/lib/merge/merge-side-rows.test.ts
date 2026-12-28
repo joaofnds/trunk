@@ -86,6 +86,20 @@ describe(buildMergeSideRows, () => {
 		expect(full.rows[0].ours?.text).toBe("a");
 	});
 
+	it("shows a lone line instead of a fold as tall as the line", () => {
+		const regions = [
+			mergedRegion("lone", "context"),
+			conflictRegion(["ours"], ["theirs"]),
+		];
+
+		const folded = sideRowsOf(regions, { context: 1 });
+
+		expect(folded.rows[0]).toMatchObject({
+			type: "context",
+			ours: { text: "lone" },
+		});
+	});
+
 	it("uses a visible source line's measured height for the paired row and the following region", () => {
 		const regions = [mergedRegion("👩‍💻"), conflictRegion(["next"], ["other"])];
 		const model = sideRowsOf(regions, {

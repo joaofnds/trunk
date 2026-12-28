@@ -24,6 +24,9 @@ interface Props
 	extends Omit<HTMLButtonAttributes, "class" | "style" | "role" | "title"> {
 	"aria-description"?: string | undefined;
 	variant?: RowVariant;
+	/** Whether a `divider` starts its list right under a bar, whose own line
+	 *  already parts the two. */
+	first?: boolean;
 	role?: RowRole;
 	/** Whether the list's cursor is on it, which paints it in the selected-row
 	 *  color under the pointer too. Leave unset outside a listbox or a tree. */
@@ -44,6 +47,7 @@ interface Props
 
 const {
 	variant = "inset",
+	first = false,
 	role,
 	selected,
 	indent,
@@ -74,7 +78,7 @@ const SHAPES: Record<RowVariant, string> = {
 	band: "h-bar shadow-hairline",
 	entry: "rounded",
 	title: "size-full bg-surface shadow-hairline text-callout select-none",
-	divider: "row-ruled size-full bg-surface text-small",
+	divider: "size-full bg-surface text-small",
 	fill: "size-full",
 	item: "h-row text-callout",
 	parent: "h-row text-callout",
@@ -246,6 +250,7 @@ const revealed = $derived(
 		CONTAINER,
 		wrapActions && "row-wrap-actions",
 		SHAPES[variant],
+		variant === "divider" && (first ? "shadow-hairline" : "row-ruled"),
 		TONES[tone],
 		tone !== "current" && WEIGHTS[variant],
 		hover && tone !== "current" && !selected && HOVERS[variant],

@@ -372,6 +372,16 @@ describe(Row, () => {
 			expect(row).toHaveClass("text-text-muted");
 			expect(row).not.toHaveClass("hover:bg-hover");
 		});
+
+		it("leaves the line above it to the bar it starts right under", () => {
+			const { container } = render(Row, {
+				props: { variant: "divider", first: true, children: name },
+			});
+
+			const row = container.firstElementChild;
+			expect(row).toHaveClass("shadow-hairline");
+			expect(row).not.toHaveClass("row-ruled");
+		});
 	});
 
 	describe("when it fills a frame its caller sizes and paints", () => {

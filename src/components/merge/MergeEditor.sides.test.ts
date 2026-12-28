@@ -128,6 +128,30 @@ describe(MergeEditor, () => {
 		});
 	});
 
+	it("says in the pane that hides nothing that the other one does", async () => {
+		const shared = ["one", "two", "three"];
+		host.holds({
+			...sidesOf(
+				gitMergedRegion({
+					ours: ["added one", "added two", ...shared],
+					theirs: shared,
+					merged: ["added one", "added two", ...shared],
+				}),
+				conflictRegion(["ours"], ["theirs"]),
+			),
+			partners: { 0: [null, null, 0, 1, 2] },
+		});
+		await host.open();
+
+		await press("Show conflicts with context");
+
+		expect(
+			within(pane("incoming")).getByRole("button", {
+				name: "Expand hidden lines on the other side",
+			}),
+		).toBeVisible();
+	});
+
 	describe("showing the conflicts with only some context", () => {
 		const first = ["one", "two", "three", "four", "five", "six"];
 		const middle = ["a", "b", "c", "d", "e", "f", "g", "h", "i"];

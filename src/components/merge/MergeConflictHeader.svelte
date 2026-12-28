@@ -13,12 +13,13 @@ import StateGlyph from "../review/StateGlyph.svelte";
 interface Props {
 	side: MergeSide;
 	row: MergeSideRow;
+	first: boolean;
 	resolution: MergeResolution;
 	disabled: boolean;
 	onshowbase: ((opener: HTMLElement) => void) | undefined;
 }
 
-const { side, row, resolution, disabled, onshowbase }: Props = $props();
+const { side, row, first, resolution, disabled, onshowbase }: Props = $props();
 
 const name = $derived(MERGE_SIDE_NAME[side]);
 const region = $derived(row.regionIdx);
@@ -34,6 +35,7 @@ function toggle() {
 <div class="conflict-header shrink-0 font-sans">
 	<Row
 		variant="divider"
+		{first}
 		reveal="always"
 		tone="muted"
 		indent="var(--space-3)"
