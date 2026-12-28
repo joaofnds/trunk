@@ -1,6 +1,7 @@
 import type { Locator, Page } from "playwright";
 import { DIFF_VIEWPORT } from "../../src/__tests__/helpers/diff-parts.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
+import type { AppPage } from "./app-page.js";
 import { commentOnHunk, sendReplies } from "./inline-review-driver.js";
 import { extentOf } from "./measure-element.js";
 import type { Scene } from "./scene.js";
@@ -34,30 +35,63 @@ export function linkedReview(
 	};
 }
 
+/** One thread on the first line of an edited file. */
+export function reviewSaying(
+	repo: RepoSpec,
+	file: string,
+	message: string,
+): Scene<ReviewPanelDriver> {
+	return async (app, signal) => {
+		const path = await commentOnFirstLine(app, repo, { file, message }, signal);
+
+		return openReviewPanel(app, path, signal);
+	};
+}
+
 /** One thread on the first line of an edited file, whose edit was then discarded. */
 export function reviewOfVanishedCode(
 	repo: RepoSpec,
 	file: string,
 ): Scene<ReviewPanelDriver> {
 	return async (app, signal) => {
-		const { page } = app;
-		await app.resize(1200, 800);
-		const path = await app.openRepository(repo, signal);
-		await app.invoke("add_current_file_thread", {
-			path,
-			filePath: file,
-			startLine: 1,
-			endLine: 1,
-			text: "Root comment",
-			delivery: "send",
-			wholeFile: false,
-		});
+		const message = "Root comment";
+		const path = await commentOnFirstLine(app, repo, { file, message }, signal);
 		await app.invoke("discard_file", { path, filePath: file });
-		const commit = await app.invoke<string>("head_oid", { path });
-		const panel = await openPanel(page, signal);
 
-		return new ReviewPanelDriver(page, panel, commit, signal);
+		return openReviewPanel(app, path, signal);
 	};
+}
+
+async function commentOnFirstLine(
+	app: AppPage,
+	repo: RepoSpec,
+	comment: { file: string; message: string },
+	signal: AbortSignal,
+): Promise<string> {
+	await app.resize(1200, 800);
+	const path = await app.openRepository(repo, signal);
+	await app.invoke("add_current_file_thread", {
+		path,
+		filePath: comment.file,
+		startLine: 1,
+		endLine: 1,
+		text: comment.message,
+		delivery: "send",
+		wholeFile: false,
+	});
+
+	return path;
+}
+
+async function openReviewPanel(
+	app: AppPage,
+	path: string,
+	signal: AbortSignal,
+): Promise<ReviewPanelDriver> {
+	const commit = await app.invoke<string>("head_oid", { path });
+	const panel = await openPanel(app.page, signal);
+
+	return new ReviewPanelDriver(app.page, panel, commit, signal);
 }
 
 async function openPanel(page: Page, signal: AbortSignal): Promise<Locator> {
@@ -100,6 +134,13 @@ class ReviewPanelDriver {
 			.click({ signal: this.signal });
 		await this.panel.waitFor({ state: "hidden", signal: this.signal });
 		await painted(this.page);
+	}
+
+	/** The bullet the item that opens with the text is drawn with. */
+	bulletOf(text: string): Promise<string> {
+		return this.panel
+			.getByText(text)
+			.evaluate((item) => getComputedStyle(item).listStyleType);
 	}
 
 	async pointAtMark(name: string) {

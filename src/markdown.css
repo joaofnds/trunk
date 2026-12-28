@@ -60,7 +60,20 @@
 .markdown-body ol {
 	margin: 0.6em 0;
 	padding-left: var(--md-list-gutter);
-	list-style: revert;
+}
+/* The browser's own bullets count every list on the page, and the text can stand
+   inside one. */
+.markdown-body ul {
+	list-style: disc;
+}
+.markdown-body :is(ul, ol) ul {
+	list-style: circle;
+}
+.markdown-body :is(ul, ol) :is(ul, ol) ul {
+	list-style: square;
+}
+.markdown-body ol {
+	list-style: decimal;
 }
 .markdown-body li {
 	margin: 0.2em 0;

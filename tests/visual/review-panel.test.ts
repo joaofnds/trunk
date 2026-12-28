@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
-import { linkedReview, reviewOfVanishedCode } from "./review-panel-driver.js";
+import {
+	linkedReview,
+	reviewOfVanishedCode,
+	reviewSaying,
+} from "./review-panel-driver.js";
 
 const FILE = "review.txt";
 const EDITED: RepoSpec = {
@@ -11,6 +15,10 @@ const EDITED: RepoSpec = {
 		{ step: "file", path: FILE, content: "after\n" },
 	],
 };
+
+const NESTED_LIST = `- Outermost
+  - Inside it
+    - Innermost`;
 
 describe("the review panel", () => {
 	const suite = new SuiteHarness(process.stderr);
@@ -51,4 +59,21 @@ describe("the review panel", () => {
 			},
 		);
 	});
+
+	test.for([
+		{ item: "Outermost", bullet: "disc" },
+		{ item: "Inside it", bullet: "circle" },
+		{ item: "Innermost", bullet: "square" },
+	])(
+		"gives a comment's $item item a $bullet",
+		async ({ item, bullet }, context) => {
+			await harness.open(
+				context,
+				reviewSaying(EDITED, FILE, NESTED_LIST),
+				async (panel) => {
+					expect(await panel.bulletOf(item)).toBe(bullet);
+				},
+			);
+		},
+	);
 });
