@@ -4,7 +4,6 @@ import type { LineNumbers } from "../files/shown-file.js";
 import type { LineMarker } from "./line-marker.js";
 
 export type DiffRow =
-	| { readonly kind: "binary"; readonly text: string }
 	| {
 			readonly kind: "hunk-header";
 			readonly hunkIndex: number;

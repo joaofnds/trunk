@@ -44,6 +44,7 @@ pub(super) fn highlighted<const HUNKS: usize>(
         status: Some(Change::Modified),
         untracked: false,
         is_binary: false,
+        executable: None,
         old_size: None,
         new_size: None,
         old_id: None,

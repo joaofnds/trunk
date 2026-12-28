@@ -1,8 +1,8 @@
 import {
-	BINARY_ROW,
 	COMMENT_ROW,
 	CONTEXT_LINE,
 	DIFF_LINE,
+	FILE_NOTICE,
 	HUNK_HEADER,
 	LINE_CODE,
 	RENDERED_BLOCK,
@@ -339,8 +339,14 @@ export class DiffPaneDriver {
 		return Array.from(images).map((image) => image.getAttribute("src") ?? "");
 	}
 
-	binaryNotices(): string[] {
-		return textsOf(BINARY_ROW);
+	fileNotice(): { title: string; text: string } | null {
+		const notice = document.querySelector(FILE_NOTICE);
+		if (notice === null) return null;
+
+		return {
+			title: textOf(notice.querySelector("h3")),
+			text: textOf(notice.querySelector("p")),
+		};
 	}
 }
 

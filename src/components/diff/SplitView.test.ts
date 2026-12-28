@@ -11,7 +11,6 @@ import {
 import { halvesOf } from "../../__tests__/helpers/diff/split-halves.js";
 import { markerOn } from "../../__tests__/helpers/diff/thread-markers.js";
 import {
-	BINARY_ROW,
 	COMMENT_ROW,
 	DIFF_CONTENT,
 	DIFF_ROWS,
@@ -19,10 +18,7 @@ import {
 	SPLIT_HALF,
 	SPLIT_ROW,
 } from "../../__tests__/helpers/diff-parts.js";
-import {
-	binaryFile,
-	threadOn,
-} from "../../__tests__/helpers/diff-row-fixture.js";
+import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff/diff-row-heights.js";
 import SplitView from "./SplitView.svelte";
@@ -58,17 +54,6 @@ describe(SplitView, () => {
 		expect(container.querySelector(HUNK_HEADER)).toHaveStyle({
 			height: `${FIXED_ROW_HEIGHTS.hunkHeader}px`,
 		});
-	});
-
-	it("shows a binary file as one notice across both halves", () => {
-		const { container } = showSideBySide({
-			file: binaryFile(),
-		});
-
-		const notice = container.querySelector(BINARY_ROW);
-		expect(notice).toHaveTextContent("Binary file");
-		expect(notice).toHaveStyle({ width: `${window.innerWidth}px` });
-		expect(container.querySelector(SPLIT_ROW)).toBeNull();
 	});
 
 	describe("threads", () => {

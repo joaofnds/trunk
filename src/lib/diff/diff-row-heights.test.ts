@@ -12,7 +12,6 @@ import {
 	oneLineDiff,
 } from "../../__tests__/helpers/diff/code-setting.js";
 import {
-	binaryFile,
 	pairable,
 	rowOptions,
 	threadOn,
@@ -130,14 +129,6 @@ describe(rowHeights, () => {
 			FIXED_ROW_HEIGHTS.hunkHeader,
 			LINE_PX,
 			FIXED_ROW_HEIGHTS.composer,
-		]);
-	});
-
-	it("takes the height of a binary file's row from what its style declares", () => {
-		const model = buildInlineRows(binaryFile(), rowOptions());
-
-		expect(rowHeights(model, codeSetting())).toEqual([
-			FIXED_ROW_HEIGHTS.binary,
 		]);
 	});
 });

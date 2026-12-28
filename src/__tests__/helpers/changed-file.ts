@@ -60,6 +60,7 @@ export function changedFile(hunks: readonly DiffHunk[], path = PATH): FileDiff {
 		status: "Modified",
 		untracked: false,
 		is_binary: false,
+		executable: null,
 		old_size: null,
 		new_size: null,
 		old_id: null,

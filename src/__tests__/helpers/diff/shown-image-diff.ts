@@ -13,6 +13,7 @@ export function anImage(overrides: Partial<FileDiff> = {}): FileDiff {
 		status: "Modified",
 		untracked: false,
 		is_binary: true,
+		executable: null,
 		old_size: 1200,
 		new_size: 3400,
 		old_id: null,

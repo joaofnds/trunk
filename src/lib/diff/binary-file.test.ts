@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import ASSET_URL_CASES from "../asset-url-cases.json";
-import {
-	assetUrl,
-	binarySummary,
-	formatSize,
-	isImagePath,
-} from "./binary-file.js";
+import { assetUrl, formatSize, isImagePath } from "./binary-file.js";
 
 describe(isImagePath, () => {
 	it.each([
@@ -47,38 +42,6 @@ describe(formatSize, () => {
 		[2_000_000_000, "2 GB"],
 	])("writes %i bytes as %s", (bytes, text) => {
 		expect(formatSize(bytes)).toBe(text);
-	});
-});
-
-describe(binarySummary, () => {
-	it("names the size on each side", () => {
-		expect(
-			binarySummary({ status: "Modified", old_size: 6, new_size: 8 }),
-		).toBe("Binary file, 6 bytes → 8 bytes");
-	});
-
-	it("names the size of a file the change added", () => {
-		expect(
-			binarySummary({ status: "New", old_size: null, new_size: 2048 }),
-		).toBe("Binary file added, 2.05 KB");
-	});
-
-	it("names the size of a file the change deleted", () => {
-		expect(
-			binarySummary({ status: "Deleted", old_size: 5, new_size: null }),
-		).toBe("Binary file deleted, 5 bytes");
-	});
-
-	it("names the one size of a file opened on its own", () => {
-		expect(binarySummary({ status: null, old_size: null, new_size: 3 })).toBe(
-			"Binary file, 3 bytes",
-		);
-	});
-
-	it("names no size it was not told", () => {
-		expect(
-			binarySummary({ status: "Modified", old_size: null, new_size: null }),
-		).toBe("Binary file");
 	});
 });
 

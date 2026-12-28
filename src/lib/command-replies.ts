@@ -111,6 +111,10 @@ export type FileDiff = {
  */
 readonly status: Change | null, readonly untracked: boolean, readonly is_binary: boolean, 
 /**
+ * Whether the change left the file executable, `None` where it kept the mode.
+ */
+readonly executable: boolean | null, 
+/**
  * `None` on a side that holds no file, and on both sides of a current file's text.
  */
 readonly old_size: number | null, readonly new_size: number | null, 

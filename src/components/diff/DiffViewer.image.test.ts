@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { nonMergeCommit } from "../../__tests__/helpers/diff/diff-panel-files.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff/diff-viewer.js";
 import { imagesShown } from "../../__tests__/helpers/diff/images-shown.js";
-import { BINARY_ROW } from "../../__tests__/helpers/diff-parts.js";
 import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import type { FileDiff } from "../../lib/command-replies.js";
 import DiffViewer from "./DiffViewer.svelte";
@@ -57,16 +56,5 @@ describe(DiffViewer, () => {
 				screen.getByRole("figure", { name: /^Current/ }),
 			).toHaveTextContent("3.4 KB");
 		});
-	});
-
-	it("shows the sizes of a binary file that is not an image", async () => {
-		const { container } = await showDiffViewer({
-			file: { ...logo, path: "assets/font.woff2" },
-		});
-
-		expect(container.querySelector(BINARY_ROW)).toHaveTextContent(
-			"Binary file, 1.2 KB → 3.4 KB",
-		);
-		expect(imagesShown()).toEqual({});
 	});
 });

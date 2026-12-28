@@ -1,5 +1,4 @@
 import type { RevSpec } from "../command-arguments.js";
-import type { FileDiff } from "../command-replies.js";
 import { plural } from "../plural.js";
 import IMAGE_TYPES from "./image-types.json";
 
@@ -26,27 +25,6 @@ export function formatSize(bytes: number): string {
 		unit += 1;
 	}
 	return `${Number(value.toPrecision(3))} ${SIZE_UNITS[unit]}`;
-}
-
-export function binarySummary(
-	file: Pick<FileDiff, "status" | "old_size" | "new_size">,
-): string {
-	const { status, old_size: before, new_size: after } = file;
-
-	if (status === "New" && after !== null) {
-		return `Binary file added, ${formatSize(after)}`;
-	}
-
-	if (status === "Deleted" && before !== null) {
-		return `Binary file deleted, ${formatSize(before)}`;
-	}
-
-	if (before !== null && after !== null) {
-		return `Binary file, ${formatSize(before)} → ${formatSize(after)}`;
-	}
-
-	const known = after ?? before;
-	return known === null ? "Binary file" : `Binary file, ${formatSize(known)}`;
 }
 
 function revToken(rev: RevSpec): string {

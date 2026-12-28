@@ -21,6 +21,7 @@ fn file_diff_of(delta: &git2::DiffDelta<'_>, repo: &git2::Repository) -> FileDif
         status: Change::of(delta.status()),
         untracked: delta.status() == git2::Delta::Untracked,
         is_binary: old.is_binary() || new.is_binary(),
+        executable: executable_change(&old, &new),
         old_size: side_size(&old, repo),
         new_size: side_size(&new, repo),
         old_id: side_id(&old),
@@ -28,6 +29,13 @@ fn file_diff_of(delta: &git2::DiffDelta<'_>, repo: &git2::Repository) -> FileDif
         hidden_whitespace_changes: 0,
         hunks: Vec::new(),
     }
+}
+
+fn executable_change(old: &git2::DiffFile<'_>, new: &git2::DiffFile<'_>) -> Option<bool> {
+    let was = old.mode() == git2::FileMode::BlobExecutable;
+    let is = new.mode() == git2::FileMode::BlobExecutable;
+
+    (old.exists() && new.exists() && was != is).then_some(is)
 }
 
 /// A file the attributes mark binary is never loaded, so libgit2 leaves its size at 0

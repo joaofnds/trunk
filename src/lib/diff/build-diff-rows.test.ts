@@ -7,7 +7,6 @@ import {
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import {
-	binaryFile,
 	pairable,
 	rowOptions,
 	rowsOf,
@@ -47,17 +46,6 @@ describe.each([
 		]);
 	});
 
-	it("draws a binary file as its size on each side", () => {
-		const model = build(binaryFile(), HUNKS);
-
-		expect(model.rows).toEqual([
-			{
-				kind: "binary",
-				text: "Binary file, 6 bytes → 8 bytes",
-			},
-		]);
-	});
-
 	it("points each hunk at its header", () => {
 		const { hunkStarts } = build(twoHunks, HUNKS);
 
@@ -79,7 +67,7 @@ describe.each([
 	});
 
 	it("sizes the gutter for a file with no lines at all", () => {
-		expect(build(binaryFile(), FULL).gutterChars).toBe(2);
+		expect(build(changedFile([]), FULL).gutterChars).toBe(2);
 	});
 
 	it("reserves the marker column with no thread in view, so the add control has room", () => {

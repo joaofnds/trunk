@@ -55,10 +55,9 @@ describe(findDiffMatches, () => {
 		]);
 	});
 
-	it("skips headers, binary descriptions, and Git's missing-newline annotation", () => {
+	it("skips headers and Git's missing-newline annotation", () => {
 		const rows: DiffRow[] = [
 			{ kind: "hunk-header", hunkIndex: 0, header: "needle" },
-			{ kind: "binary", text: "needle" },
 			aCodeRow("needle", "NoNewline"),
 			aCodeRow("needle", "Delete"),
 		];
@@ -66,7 +65,7 @@ describe(findDiffMatches, () => {
 		const matches = findDiffMatches(rows, "needle");
 
 		expect(matches.length).toBe(1);
-		expect(matches.at(0)).toEqual({ row: 3, side: "inline", start: 0, end: 6 });
+		expect(matches.at(0)).toEqual({ row: 2, side: "inline", start: 0, end: 6 });
 	});
 
 	it.each(["", "absent"])("returns no occurrences for query %j", (query) => {

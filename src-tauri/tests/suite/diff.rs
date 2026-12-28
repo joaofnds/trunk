@@ -5,6 +5,8 @@ mod comparisons;
 mod fixtures;
 mod line_pairing;
 mod listed_whitespace;
+#[cfg(unix)]
+mod mode_changes;
 mod renames;
 mod staged;
 mod syntax_colors;

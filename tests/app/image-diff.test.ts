@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { blobId } from "./harness/blob-id.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
-import { waitFor, waitForSome } from "./harness/wait.js";
+import { waitFor } from "./harness/wait.js";
 
 /** A NUL byte is what makes git call a file binary, so each version carries
  *  one. The picture grows from 6 bytes to 8 on disk, and an archive beside it
@@ -100,8 +100,11 @@ describe("the diff of a binary file", () => {
 		await app.staging.openFile("bundle.zip");
 
 		await expect(
-			waitForSome("the binary notice", () => app.diffPane.binaryNotices()),
-		).resolves.toEqual(["Binary file, 4 bytes → 5 bytes"]);
+			waitFor("the binary notice", () => app.diffPane.fileNotice()),
+		).resolves.toEqual({
+			title: "Binary file changed",
+			text: "Its size went from 4 bytes to 5 bytes.",
+		});
 		expect(app.diffPane.imageSides()).toEqual([]);
 	});
 });

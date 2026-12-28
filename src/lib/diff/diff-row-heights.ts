@@ -7,13 +7,11 @@ import type { DiffRow, DiffRowModel } from "./diff-rows.js";
  *  number. */
 export const FIXED_ROW_HEIGHTS = {
 	hunkHeader: BAR_HEIGHT,
-	binary: 8 * UNIT,
 	composer: 41 * UNIT,
 } as const;
 
 export const FIXED_ROW_HEIGHT_VARS = {
 	"--diff-hunk-header-height": `${FIXED_ROW_HEIGHTS.hunkHeader}px`,
-	"--diff-binary-row-height": `${FIXED_ROW_HEIGHTS.binary}px`,
 	"--diff-composer-row-height": `${FIXED_ROW_HEIGHTS.composer}px`,
 } as const;
 
@@ -44,8 +42,6 @@ function heightOf(row: DiffRow, setting: CodeSetting): number | string {
 			return FIXED_ROW_HEIGHTS.composer;
 		case "hunk-header":
 			return FIXED_ROW_HEIGHTS.hunkHeader;
-		case "binary":
-			return FIXED_ROW_HEIGHTS.binary;
 	}
 }
 

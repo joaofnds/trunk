@@ -55,11 +55,6 @@
 	inherits: true;
 	initial-value: 0px;
 }
-@property --diff-binary-row-height {
-	syntax: "*";
-	inherits: true;
-	initial-value: 0px;
-}
 @property --diff-composer-row-height {
 	syntax: "*";
 	inherits: true;

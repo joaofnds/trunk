@@ -95,11 +95,11 @@ describe(RepoView, () => {
 				is_binary: true,
 			});
 			await selectCommitFile("f.ts");
-			await screen.findByText("Binary file");
+			await screen.findByText("Binary file changed");
 			await openCommitFile(host, "g.ts", "SECOND");
 
 			await selectCommitFile("f.ts");
-			await screen.findByText("Binary file");
+			await screen.findByText("Binary file changed");
 
 			expect(host.count("diff_commit_file")).toBe(2);
 		});

@@ -59,8 +59,6 @@ export function rowIndexForLine(
 
 	for (let index = start; index < rows.length; index++) {
 		const row = itemAt(rows, index);
-		if (row.kind === "binary") break;
-
 		if (row.hunkIndex !== hunkIndex) break;
 
 		if (drawsLine(row, lineIndex)) return index;

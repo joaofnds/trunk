@@ -12,6 +12,7 @@ import { holdsContent, paneOf } from "./diff-pane.js";
 const readme = { ...source, path: "README.md" };
 const renamed = changedFile([]);
 const image = binaryFile();
+const archive = { ...image, path: "assets/bundle.zip" };
 
 const nothing = holding(null, { ofCommit: false });
 const unlisted = holding(null, { selectedPath: "dropped.ts" });
@@ -49,7 +50,12 @@ describe(paneOf, () => {
 			asks: { held: holding(image) },
 		},
 		{
-			pane: "hunk",
+			pane: "no-lines",
+			when: "the file is binary and no image",
+			asks: { held: holding(archive) },
+		},
+		{
+			pane: "no-lines",
 			when: "an image's path is no UTF-8 text",
 			asks: { held: holding({ ...image, path_bytes: [255] }) },
 		},
@@ -74,12 +80,12 @@ describe(paneOf, () => {
 			asks: { held: holding(readme), renderMode: "rendered", failed: true },
 		},
 		{
-			pane: "no-changes",
+			pane: "no-lines",
 			when: "the file's diff is empty",
 			asks: { held: holding(renamed) },
 		},
 		{
-			pane: "no-changes",
+			pane: "no-lines",
 			when: "the commit does not hold the file",
 			asks: { held: unlisted },
 		},
@@ -100,6 +106,7 @@ describe(paneOf, () => {
 	describe("while a diff loads", () => {
 		it.each([
 			{ pane: "hunk", held: holding(source), what: "the file's diff" },
+			{ pane: "no-lines", held: holding(archive), what: "a binary file" },
 			{ pane: "loading", held: named, what: "the file's name alone" },
 			{ pane: "loading", held: holding(renamed), what: "no lines" },
 			{ pane: "loading", held: unlisted, what: "a path without its file" },

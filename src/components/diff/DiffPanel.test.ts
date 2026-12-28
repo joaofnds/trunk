@@ -26,6 +26,7 @@ import {
 	DIFF_ROWS,
 	SPLIT_HALF,
 } from "../../__tests__/helpers/diff-parts.js";
+import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
 import type { FileDiff } from "../../lib/command-replies.js";
@@ -38,17 +39,10 @@ beforeEach(() => {
 });
 
 const binaryDiff: FileDiff = {
+	...binaryFile(),
 	path: "image.png",
-	old_path: null,
-	status: "Modified",
-	untracked: false,
-	is_binary: true,
 	old_size: 1200,
 	new_size: 3400,
-	old_id: null,
-	new_id: null,
-	hidden_whitespace_changes: 0,
-	hunks: [],
 };
 
 const replacedWord: FileDiff = changedFile(

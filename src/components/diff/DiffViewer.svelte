@@ -31,7 +31,7 @@ import FullFileView from "./FullFileView.svelte";
 import HiddenWhitespace from "./HiddenWhitespace.svelte";
 import HunkView from "./HunkView.svelte";
 import ImageDiff from "./ImageDiff.svelte";
-import NoChanges from "./NoChanges.svelte";
+import NoLines from "./NoLines.svelte";
 import RenderedDiff from "./RenderedDiff.svelte";
 import SplitView from "./SplitView.svelte";
 
@@ -240,8 +240,8 @@ const inlineComposer = $derived(
 			</PaneMessage>
 		{:else if pane === "loading"}
 			<PaneMessage tone="busy">Loading diff…</PaneMessage>
-		{:else if pane === "no-changes"}
-			<NoChanges
+		{:else if pane === "no-lines"}
+			<NoLines
 				{file}
 				onshowwhitespace={showWhitespace}
 				path={shown.path}

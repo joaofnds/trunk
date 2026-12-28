@@ -19,7 +19,8 @@ export const INVISIBLE = "[data-invisible]";
 export const TRAILING_SPACE = '[data-invisible="trailing"]';
 export const LIT = "[data-lit]";
 export const COMMENT_ROW = '[data-testid="comment-row"]';
-export const BINARY_ROW = '[data-testid="binary-row"]';
+/** What stands in for the lines of a file whose diff has none. */
+export const FILE_NOTICE = '[data-testid="file-notice"]';
 
 export const SPLIT_ROW = '[data-testid="split-row"]';
 /** One half of a pair, blank where its side has no line. */

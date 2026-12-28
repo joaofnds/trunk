@@ -5,7 +5,11 @@ import { nonMergeCommit } from "../../__tests__/helpers/diff/diff-panel-files.js
 import { preferencesWith } from "../../__tests__/helpers/diff/diff-preferences.js";
 import { threadsWith } from "../../__tests__/helpers/diff/diff-threads.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff/diff-viewer.js";
-import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
+import { imagesShown } from "../../__tests__/helpers/diff/images-shown.js";
+import {
+	binaryFile,
+	threadOn,
+} from "../../__tests__/helpers/diff-row-fixture.js";
 import { FakePreferences } from "../../__tests__/helpers/fake-preferences.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import type { FileDiff } from "../../lib/command-replies.js";
@@ -17,11 +21,6 @@ const respacedReadme: FileDiff = {
 	...unchangedReadme,
 	hidden_whitespace_changes: 3,
 };
-const renamedReadme: FileDiff = {
-	...changedFile([], "docs/README.md"),
-	old_path: "README.md",
-	status: "Renamed",
-};
 
 describe(DiffViewer, () => {
 	describe("with a file that has no hunks", () => {
@@ -31,14 +30,6 @@ describe(DiffViewer, () => {
 			expect(
 				screen.getByRole("region", { name: "No changes to show" }),
 			).toHaveTextContent("This file has no diff here.");
-		});
-
-		it("says a file renamed with its content unchanged was renamed", async () => {
-			await showDiffViewer({ file: renamedReadme });
-
-			expect(
-				screen.getByRole("region", { name: "Renamed without changes" }),
-			).toHaveTextContent("This file's content matches README.md.");
 		});
 
 		it("offers no whitespace to show where none is hidden", async () => {
@@ -70,18 +61,6 @@ describe(DiffViewer, () => {
 				).toHaveTextContent("3 whitespace changes are hidden.");
 			});
 
-			it("says a renamed file has them too", async () => {
-				await showDiffViewer({
-					file: { ...renamedReadme, hidden_whitespace_changes: 1 },
-				});
-
-				expect(
-					screen.getByRole("region", { name: "Only whitespace changed" }),
-				).toHaveTextContent(
-					"Renamed from README.md. 1 whitespace change is hidden.",
-				);
-			});
-
 			it("shows them again", async () => {
 				FakePreferences.install();
 				const preferences = preferencesWith({ ignoreWhitespace: true });
@@ -91,6 +70,48 @@ describe(DiffViewer, () => {
 
 				expect(preferences.ignoreWhitespace.value).toBe(false);
 			});
+		});
+	});
+
+	describe("with a binary file", () => {
+		const font: FileDiff = {
+			...binaryFile(),
+			path: "assets/font.woff2",
+			old_size: 1200,
+			new_size: 3400,
+		};
+
+		it.each(["inline", "split"] as const)(
+			"says its size on each side in the %s layout",
+			async (layoutMode) => {
+				await showDiffViewer({
+					preferences: preferencesWith({ layoutMode }),
+					file: font,
+				});
+
+				expect(
+					screen.getByRole("region", { name: "Binary file changed" }),
+				).toHaveTextContent("Its size went from 1.2 KB to 3.4 KB.");
+				expect(imagesShown()).toEqual({});
+			},
+		);
+
+		it("shows the threads on it", async () => {
+			await showDiffViewer({
+				file: { ...font, path: PATH },
+				threads: threadsWith({ all: [threadOn("which font?", "New", 1)] }),
+			});
+
+			expect(screen.getByText("which font?")).toBeInTheDocument();
+		});
+
+		it("stays on screen while the diff loads again", async () => {
+			await showDiffViewer({ loading: true, file: font });
+
+			expect(
+				screen.getByRole("region", { name: "Binary file changed" }),
+			).toBeInTheDocument();
+			expect(screen.queryByText("Loading diff…")).toBeNull();
 		});
 	});
 

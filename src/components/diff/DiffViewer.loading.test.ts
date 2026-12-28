@@ -10,8 +10,6 @@ import {
 	type DiffViewerProps,
 	showDiffViewer,
 } from "../../__tests__/helpers/diff/diff-viewer.js";
-import { BINARY_ROW } from "../../__tests__/helpers/diff-parts.js";
-import { binaryFile } from "../../__tests__/helpers/diff-row-fixture.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import DiffViewer from "./DiffViewer.svelte";
 
@@ -38,16 +36,6 @@ describe(DiffViewer, () => {
 			});
 
 			expect(screen.getByText("Read me first")).toBeInTheDocument();
-			expect(screen.queryByText("Loading diff…")).toBeNull();
-		});
-
-		it("keeps a binary file's row on screen, which has no hunks", async () => {
-			const { container } = await showDiffViewer({
-				loading: true,
-				file: { ...binaryFile(), path: "assets/font.woff2" },
-			});
-
-			expect(container.querySelector(BINARY_ROW)).not.toBeNull();
 			expect(screen.queryByText("Loading diff…")).toBeNull();
 		});
 

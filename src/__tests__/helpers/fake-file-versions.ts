@@ -74,6 +74,7 @@ export function aVersionContent(
 		status: "Modified",
 		untracked: false,
 		is_binary: false,
+		executable: null,
 		old_size: 120,
 		new_size: 128,
 		old_id: anObjectId("0ld0000000000000000000000000000000000000"),

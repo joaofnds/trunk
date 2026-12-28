@@ -61,6 +61,8 @@ pub struct FileDiff {
     pub status: Option<Change>,
     pub untracked: bool,
     pub is_binary: bool,
+    /// Whether the change left the file executable, `None` where it kept the mode.
+    pub executable: Option<bool>,
     /// `None` on a side that holds no file, and on both sides of a current file's text.
     pub old_size: Option<u64>,
     pub new_size: Option<u64>,

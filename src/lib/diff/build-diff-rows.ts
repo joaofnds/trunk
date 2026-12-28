@@ -20,7 +20,6 @@ import {
 } from "../review/composer-place.js";
 import { filterThreads, type ReviewFilter } from "../review/review-filter.js";
 import { threadsOnFile } from "../review/thread-location.js";
-import { binarySummary } from "./binary-file.js";
 import type { DiffRow, DiffRowModel } from "./diff-rows.js";
 import { MARKER_CHARS, markerFor } from "./line-marker.js";
 
@@ -80,11 +79,6 @@ class RowsBeingBuilt {
 	addFile(comments: readonly Thread[]): void {
 		const file = this.file;
 		const { path, hunks } = file;
-		if (file.is_binary) {
-			this.#rows.push({ kind: "binary", text: binarySummary(file) });
-			return;
-		}
-
 		const threads = indexFileThreads(comments, hunks);
 		this.#rows.push(
 			...rowsAboveFile(file, threads.wholeFile, this.options.composer),

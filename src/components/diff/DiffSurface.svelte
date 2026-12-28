@@ -86,10 +86,6 @@ function pointAtRow(index: number, half: string) {
 		<div data-testid="composer-row" class="composer-row pan-pinned"
 			>{@render given.composer?.card("row")}</div
 		>
-	{:else if item.kind === "binary"}
-		<div data-testid="binary-row" class="binary-row pan-pinned"
-			>{item.text}</div
-		>
 	{:else}
 		{@render row(item, index)}
 	{/if}
@@ -115,9 +111,6 @@ function pointAtRow(index: number, half: string) {
 	style:--blame-inset={layout.split ? undefined : view.blameW}
 	style:--diff-hunk-header-height={FIXED_ROW_HEIGHT_VARS[
 		"--diff-hunk-header-height"
-	]}
-	style:--diff-binary-row-height={FIXED_ROW_HEIGHT_VARS[
-		"--diff-binary-row-height"
 	]}
 	style:--diff-composer-row-height={FIXED_ROW_HEIGHT_VARS[
 		"--diff-composer-row-height"
@@ -184,14 +177,5 @@ function pointAtRow(index: number, half: string) {
 	height: var(--diff-composer-row-height);
 	padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
 	box-sizing: border-box;
-}
-
-.binary-row {
-	height: var(--diff-binary-row-height);
-	box-sizing: border-box;
-	padding: var(--space-2);
-	color: var(--color-text-muted);
-	font-size: var(--text-callout);
-	line-height: var(--text-callout--line-height);
 }
 </style>

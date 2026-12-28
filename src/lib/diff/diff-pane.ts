@@ -19,7 +19,7 @@ type DiffPane =
 	| "image"
 	| "error"
 	| "loading"
-	| "no-changes"
+	| "no-lines"
 	| "blank";
 
 export interface HeldDiff {
@@ -60,11 +60,11 @@ export function paneOf(request: PaneRequest): DiffPane {
 
 	if (refreshing && !holdsContent(held)) return "loading";
 
-	if (hasNoDiff(request)) return "no-changes";
+	if (file !== null && drawsAsImage(file)) return "image";
+
+	if (hasNoLines(request)) return "no-lines";
 
 	if (file === null) return "blank";
-
-	if (drawsAsImage(file)) return "image";
 
 	return sourcePane(request);
 }
@@ -90,8 +90,8 @@ export function isSourcePane(pane: DiffPane): pane is SourcePane {
 
 /** A thread can follow a commit through an amend that drops its file, and
  *  the jump to it then selects a file the commit's list does not hold. */
-function hasNoDiff({ held, kind }: PaneRequest): boolean {
-	if (held.file) return !hasContent(held.file);
+function hasNoLines({ held, kind }: PaneRequest): boolean {
+	if (held.file) return held.file.hunks.length === 0;
 
 	return kind === "commit" && held.selectedPath !== null;
 }
