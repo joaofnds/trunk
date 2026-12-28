@@ -4,7 +4,7 @@ mod markers;
 mod pieces;
 mod side_slices;
 
-pub use ancestor::{ShownConflict, marked_ancestor};
+pub use ancestor::{ShownConflict, ancestor_of};
 pub use line_runs::LineRun;
 pub use pieces::{DEFAULT_MARKER_SIZE, holds_conflict};
 
@@ -208,7 +208,6 @@ fn whole_file_conflict(sides: Sides<'_>) -> Vec<Piece<'_>> {
     vec![
         Piece::Merged(ours[..shared_start].to_vec()),
         Piece::Conflict(ConflictLines {
-            base: None,
             ours: ours[shared_start..ours.len() - shared_end].to_vec(),
             theirs: theirs[shared_start..theirs.len() - shared_end].to_vec(),
         }),

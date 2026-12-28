@@ -1,4 +1,4 @@
-pub(super) fn merge(
+pub(in crate::conflicted_file) fn merge(
     base: &str,
     ours: &str,
     theirs: &str,

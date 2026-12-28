@@ -1,7 +1,7 @@
 mod every_merge;
-mod generated_files;
-mod git_merges;
-mod regions;
+pub(super) mod generated_files;
+pub(super) mod git_merges;
+pub(super) mod regions;
 
 use super::{MergeRegion, ReadError, Side, Sides, regions, unmerged_regions};
 use crate::test_lines::lines;

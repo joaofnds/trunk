@@ -1,11 +1,31 @@
-use crate::conflicted_file::ancestor::{ShownConflict, marked_ancestor};
+use crate::conflicted_file::ancestor::{ShownConflict, ancestor_of};
+use crate::conflicted_file::tests::git_merges::merge;
+use crate::conflicted_file::tests::regions::conflicts;
+use crate::conflicted_file::{DEFAULT_MARKER_SIZE, MergeRegion, Sides, regions};
 
-pub(super) fn first_ancestor<'a>(working: &'a str, ancestor: &str) -> Option<Vec<&'a str>> {
-    let shown = ShownConflict {
-        ordinal: 0,
-        ours: &["mine".to_owned()],
-        theirs: &["yours".to_owned()],
-    };
+/// The base's lines for each conflict of the merge git makes from the three versions.
+pub(super) fn ancestors([ancestor, ours, theirs]: [&str; 3]) -> Vec<Option<Vec<&str>>> {
+    let working = merge(ancestor, ours, theirs, |_| {});
+    let regions = regions(Sides { ours, theirs }, &working, DEFAULT_MARKER_SIZE).unwrap();
 
-    marked_ancestor(working, 7, shown, ancestor)
+    ancestors_in(&regions, ancestor)
+}
+
+pub(super) fn ancestors_in<'a>(
+    regions: &[MergeRegion],
+    ancestor: &'a str,
+) -> Vec<Option<Vec<&'a str>>> {
+    conflicts(regions)
+        .iter()
+        .enumerate()
+        .map(|(ordinal, (ours, theirs))| {
+            let shown = ShownConflict {
+                ordinal,
+                ours,
+                theirs,
+            };
+
+            ancestor_of(shown, regions, ancestor).unwrap()
+        })
+        .collect()
 }

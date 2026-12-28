@@ -20,22 +20,42 @@ fn has_the_lines_git_wrote_between_the_sides() {
 }
 
 #[test]
-fn has_the_whole_file_where_git_wrote_no_base() {
+fn has_the_conflicts_lines_where_git_wrote_no_base() {
     let repository =
         conflicted_with_markers("<<<<<<< HEAD\nmain\n=======\nfeature\n>>>>>>> feature\n");
 
     let base = base_of(&repository, "main", "feature").unwrap();
 
-    assert_eq!(base, MergeBaseView::File(BASE.to_owned()));
+    assert_eq!(base, MergeBaseView::Conflict("ancestor".to_owned()));
 }
 
 #[test]
-fn has_the_whole_file_where_the_lines_between_the_sides_are_not_the_bases() {
+fn has_the_bases_own_lines_where_the_file_marks_others_as_its() {
     let repository = conflicted_with_markers(
         "<<<<<<< HEAD\nmain\n||||||| base\nedited\n=======\nfeature\n>>>>>>> feature\n",
     );
 
     let base = base_of(&repository, "main", "feature").unwrap();
+
+    assert_eq!(base, MergeBaseView::Conflict("ancestor".to_owned()));
+}
+
+#[test]
+fn has_the_whole_file_once_the_current_side_of_the_conflict_was_edited() {
+    let repository =
+        conflicted_with_markers("<<<<<<< HEAD\nmain\n=======\nfeature\n>>>>>>> feature\n");
+
+    let base = base_of(&repository, "main, before an edit", "feature").unwrap();
+
+    assert_eq!(base, MergeBaseView::File(BASE.to_owned()));
+}
+
+#[test]
+fn has_the_whole_file_once_the_incoming_side_of_the_conflict_was_edited() {
+    let repository =
+        conflicted_with_markers("<<<<<<< HEAD\nmain\n=======\nfeature\n>>>>>>> feature\n");
+
+    let base = base_of(&repository, "main", "feature, before an edit").unwrap();
 
     assert_eq!(base, MergeBaseView::File(BASE.to_owned()));
 }
@@ -49,7 +69,7 @@ fn is_empty_where_both_sides_added_the_lines() {
     ]);
     repository.write(
         "file.txt",
-        "start\n<<<<<<< HEAD\nmain\n||||||| base\n=======\nfeature\n>>>>>>> feature\nend\n",
+        "start\n<<<<<<< HEAD\nmain\n=======\nfeature\n>>>>>>> feature\nend\n",
     );
 
     let base = base_of(&repository, "main", "feature").unwrap();

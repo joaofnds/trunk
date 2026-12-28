@@ -1,13 +1,13 @@
 use crate::test_random::SeededRandom;
 
-pub(super) struct GeneratedFiles(SeededRandom);
+pub(in crate::conflicted_file) struct GeneratedFiles(SeededRandom);
 
 impl GeneratedFiles {
-    pub(super) const fn from_seed(seed: u64) -> Self {
+    pub(in crate::conflicted_file) const fn from_seed(seed: u64) -> Self {
         Self(SeededRandom::from_seed(seed))
     }
 
-    pub(super) fn file(&mut self) -> Vec<String> {
+    pub(in crate::conflicted_file) fn file(&mut self) -> Vec<String> {
         let len = 4 + self.0.below(24);
         (0..len).map(|_| self.line()).collect()
     }
@@ -29,12 +29,12 @@ impl GeneratedFiles {
         lines
     }
 
-    pub(super) fn edited(&mut self, base: &[String]) -> String {
+    pub(in crate::conflicted_file) fn edited(&mut self, base: &[String]) -> String {
         let lines = self.edit(base);
         self.text(&lines)
     }
 
-    pub(super) fn text(&mut self, lines: &[String]) -> String {
+    pub(in crate::conflicted_file) fn text(&mut self, lines: &[String]) -> String {
         let text = lines.join("\n");
         let ends_in_newline = self.0.below(4) != 0;
         if ends_in_newline && !text.is_empty() {

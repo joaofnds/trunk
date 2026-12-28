@@ -1,12 +1,11 @@
 use ts_rs::TS;
 
-use super::conflict::{conflict_entry, conflict_marker_size, read_working_file};
-use super::line_endings::LineEndings;
+use super::conflict::conflict_entry;
+use super::sides::{ConflictSides, MergeReadPurpose};
 use crate::conflicted_file::{self, ShownConflict};
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
 use crate::object_id::ObjectId;
-use crate::working_tree_file::WorkingTreeFile;
 
 #[derive(Clone, Copy)]
 pub struct ShownBase<'a> {
@@ -31,25 +30,31 @@ pub enum MergeBaseView {
 }
 
 impl MergeBaseView {
-    /// Git can omit its base markers, in which case the full file is exact.
-    ///
     /// # Errors
     ///
-    /// Returns the conflict lookup error, or a refusal when the base changed, is
-    /// missing, is a link, or cannot be displayed as text.
+    /// Returns the conflict lookup error, a refusal when the base changed, is missing, is
+    /// a link, or cannot be displayed as text, or the error that keeps the file from being
+    /// read as a conflict.
     pub fn read(
         repo: &git2::Repository,
         shown: ShownBase<'_>,
         selection: &MergeBaseSelection,
     ) -> Result<Self, TrunkError> {
         let base = base_text(repo, shown)?;
-        let marked = marked_block(repo, shown.file, selection, &base)?;
+        let sides = ConflictSides::read(repo, shown.file, MergeReadPurpose::Editor)?;
+        let conflict = ShownConflict {
+            ordinal: selection.ordinal,
+            ours: &selection.ours,
+            theirs: &selection.theirs,
+        };
 
-        Ok(match marked {
-            Some(block) if block.is_empty() => Self::Empty,
-            Some(block) => Self::Conflict(block.join("\n")),
-            None => Self::File(base),
-        })
+        Ok(
+            match conflicted_file::ancestor_of(conflict, &sides.regions, &base)? {
+                Some(lines) if lines.is_empty() => Self::Empty,
+                Some(lines) => Self::Conflict(lines.join("\n")),
+                None => Self::File(base),
+            },
+        )
     }
 }
 
@@ -75,29 +80,4 @@ fn base_text(repo: &git2::Repository, shown: ShownBase<'_>) -> Result<String, Tr
                 "The merge base cannot be displayed as text.",
             )
         })
-}
-
-fn marked_block(
-    repo: &git2::Repository,
-    file: &str,
-    selected: &MergeBaseSelection,
-    base: &str,
-) -> Result<Option<Vec<String>>, TrunkError> {
-    let Ok(WorkingTreeFile::Text(bytes)) = read_working_file(repo, file) else {
-        return Ok(None);
-    };
-
-    let Ok(working) = std::str::from_utf8(&bytes) else {
-        return Ok(None);
-    };
-
-    let shown = ShownConflict {
-        ordinal: selected.ordinal,
-        ours: &selected.ours,
-        theirs: &selected.theirs,
-    };
-    let marker_size = conflict_marker_size(repo, file)?;
-    let base = LineEndings::of(working).given_to(base);
-    let block = conflicted_file::marked_ancestor(working, marker_size, shown, &base);
-    Ok(block.map(|lines| lines.into_iter().map(str::to_owned).collect()))
 }

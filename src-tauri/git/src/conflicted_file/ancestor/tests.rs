@@ -1,69 +1,111 @@
 mod ancestors;
+mod every_conflict;
 
-use super::*;
-use ancestors::first_ancestor;
+use super::super::{DEFAULT_MARKER_SIZE, Sides, regions};
+use ancestors::{ancestors, ancestors_in};
+use every_conflict::assert_every_conflict_finds_the_base_git_writes_in_it;
 
-const REPLACED: &str =
-    "top\n<<<<<<< HEAD\nmine\n||||||| base\nold\n=======\nyours\n>>>>>>> topic\nbottom";
+#[test]
+fn is_what_git_writes_between_the_sides_of_every_conflict() {
+    assert_every_conflict_finds_the_base_git_writes_in_it();
+}
 
 #[test]
 fn holds_the_lines_both_sides_replaced() {
     assert_eq!(
-        first_ancestor(REPLACED, "top\nold\nbottom"),
-        Some(vec!["old"])
+        ancestors([
+            "top\nold\nbottom",
+            "top\nmine\nbottom",
+            "top\nyours\nbottom"
+        ]),
+        [Some(vec!["old"])]
+    );
+}
+
+#[test]
+fn holds_the_lines_of_each_conflict() {
+    assert_eq!(
+        ancestors([
+            "one\n-\n-\n-\n-\nsix",
+            "ONE\n-\n-\n-\n-\nSIX",
+            "1\n-\n-\n-\n-\n6",
+        ]),
+        [Some(vec!["one"]), Some(vec!["six"])]
+    );
+}
+
+#[test]
+fn leaves_out_the_lines_git_merged() {
+    assert_eq!(
+        ancestors([
+            "one\n-\n-\nfour\n-\n-\nseven",
+            "one\nand a half\n-\n-\nmine\n-\n-\nseven",
+            "one\n-\n-\nyours\n-\n-",
+        ]),
+        [Some(vec!["four"])]
+    );
+}
+
+#[test]
+fn holds_the_lines_one_side_deleted() {
+    assert_eq!(
+        ancestors(["top\nold\nbottom", "top\nbottom", "top\nyours\nbottom"]),
+        [Some(vec!["old"])]
+    );
+}
+
+#[test]
+fn holds_the_line_one_side_replaced_where_the_other_deleted_its_copy() {
+    let ancestor = "top\n}\n}\nbottom";
+    let deleted = "top\n}\nbottom";
+    let replaced = "top\n} // end\n}\nbottom";
+
+    assert_eq!(
+        [
+            ancestors([ancestor, deleted, replaced]),
+            ancestors([ancestor, replaced, deleted])
+        ],
+        [[Some(vec!["}"])], [Some(vec!["}"])]]
     );
 }
 
 #[test]
 fn holds_the_blank_line_both_sides_replaced() {
-    let working = "top\n<<<<<<< HEAD\nmine\n||||||| base\n\n=======\nyours\n>>>>>>> topic\nbottom";
-
-    assert_eq!(first_ancestor(working, "top\n\nbottom"), Some(vec![""]));
+    assert_eq!(
+        ancestors(["top\n\nbottom", "top\nmine\nbottom", "top\nyours\nbottom"]),
+        [Some(vec![""])]
+    );
 }
 
 #[test]
 fn is_empty_where_both_sides_inserted() {
-    let working = "top\n<<<<<<< HEAD\nmine\n||||||| base\n=======\nyours\n>>>>>>> topic\nbottom";
-
-    assert_eq!(first_ancestor(working, "top\nbottom"), Some(Vec::new()));
-}
-
-#[test]
-fn is_unknown_where_git_marked_no_base() {
-    let working = "top\n<<<<<<< HEAD\nmine\n=======\nyours\n>>>>>>> topic\nbottom";
-
-    assert_eq!(first_ancestor(working, "top\nbottom"), None);
-}
-
-#[test]
-fn is_unknown_where_the_marked_bases_do_not_give_back_the_indexed_file() {
-    assert_eq!(first_ancestor(REPLACED, "top\nold\nmoved\nbottom"), None);
-}
-
-#[test]
-fn is_unknown_where_the_conflict_has_other_sides_now() {
-    let shown = ShownConflict {
-        ordinal: 0,
-        ours: &["mine, before an edit".to_owned()],
-        theirs: &["yours".to_owned()],
-    };
-
     assert_eq!(
-        marked_ancestor(REPLACED, 7, shown, "top\nold\nbottom"),
-        None
+        ancestors(["top\nbottom", "top\nmine\nbottom", "top\nyours\nbottom"]),
+        [Some(Vec::new())]
     );
 }
 
 #[test]
-fn is_unknown_past_the_last_conflict() {
-    let shown = ShownConflict {
-        ordinal: 1,
-        ours: &["mine".to_owned()],
-        theirs: &["yours".to_owned()],
-    };
+fn is_empty_where_the_base_is() {
+    assert_eq!(ancestors(["", "mine\n", "yours\n"]), [Some(Vec::new())]);
+}
 
+#[test]
+fn holds_the_last_line_where_one_side_only_dropped_its_newline() {
     assert_eq!(
-        marked_ancestor(REPLACED, 7, shown, "top\nold\nbottom"),
-        None
+        ancestors(["top\nlast\n", "top\nlast\nmore\n", "top\nlast"]),
+        [Some(vec!["last"])]
     );
+}
+
+#[test]
+fn is_found_after_an_edit_took_the_final_newline_out_of_the_file() {
+    let sides = Sides {
+        ours: "top\n",
+        theirs: "top\nyours\n",
+    };
+    let working = "top\n<<<<<<< HEAD\n=======\nyours\n>>>>>>> topic";
+    let regions = regions(sides, working, DEFAULT_MARKER_SIZE).unwrap();
+
+    assert_eq!(ancestors_in(&regions, "top\nold\n"), [Some(vec!["old"])]);
 }

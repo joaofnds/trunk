@@ -91,13 +91,13 @@ fn leave_the_label_of_a_side_shown_whole() {
 }
 
 #[test]
-fn leave_the_base_git_wrote_between_the_sides() {
+fn do_not_hide_the_lines_a_conflict_replaced() {
     let repository = checked_out_as(
         ONE_LINE,
-        "<<<<<<< HEAD\nours\n||||||| base\nbase\n=======\ntheirs\n>>>>>>> feature\n",
+        "<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> feature\n",
     );
 
     let base = base_of(&repository, "ours\r", "theirs\r").unwrap();
 
-    assert_eq!(base, MergeBaseView::Conflict("base\r".to_owned()));
+    assert_eq!(base, MergeBaseView::Conflict("base".to_owned()));
 }

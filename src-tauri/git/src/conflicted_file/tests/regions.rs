@@ -42,7 +42,9 @@ pub(super) fn taking(regions: &[MergeRegion], side: Side) -> String {
     lines.join("\n")
 }
 
-pub(super) fn conflicts(regions: &[MergeRegion]) -> Vec<(Vec<String>, Vec<String>)> {
+pub(in crate::conflicted_file) fn conflicts(
+    regions: &[MergeRegion],
+) -> Vec<(Vec<String>, Vec<String>)> {
     regions
         .iter()
         .filter_map(|region| match region {

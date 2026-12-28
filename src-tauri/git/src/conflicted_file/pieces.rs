@@ -16,7 +16,6 @@ pub(super) enum Piece<'a> {
 
 #[derive(Default)]
 pub(super) struct ConflictLines<'a> {
-    pub(super) base: Option<Vec<&'a str>>,
     pub(super) ours: Vec<&'a str>,
     pub(super) theirs: Vec<&'a str>,
 }
@@ -33,13 +32,6 @@ impl<'a> Piece<'a> {
             (Self::Merged(merged), _) => merged,
             (Self::Conflict(conflict), Side::Ours) => &conflict.ours,
             (Self::Conflict(conflict), Side::Theirs) => &conflict.theirs,
-        }
-    }
-
-    pub(super) fn base(&self) -> Option<&[&'a str]> {
-        match self {
-            Self::Merged(merged) => Some(merged),
-            Self::Conflict(conflict) => conflict.base.as_deref(),
         }
     }
 }
@@ -128,16 +120,13 @@ impl<'a> OpenConflict<'a> {
 
     fn take(&mut self, line: &'a str, markers: &Markers) -> Progress {
         match self.section {
-            Section::Ours if markers.starts_base(line) => {
-                self.section = Section::Base;
-                self.lines.base = Some(Vec::new());
-            }
+            Section::Ours if markers.starts_base(line) => self.section = Section::Base,
             Section::Ours | Section::Base if markers.separates(line) => {
                 self.section = Section::Theirs;
             }
             Section::Theirs if markers.closes(line) => return Progress::Closed,
             Section::Ours => self.lines.ours.push(line),
-            Section::Base => self.lines.base.get_or_insert_default().push(line),
+            Section::Base => {}
             Section::Theirs => self.lines.theirs.push(line),
         }
 
