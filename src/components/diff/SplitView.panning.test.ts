@@ -161,10 +161,10 @@ describe(SplitView, () => {
 			});
 
 			const newHalf = shownElement('[data-code-line="new"]');
-			expect(newHalf.textContent).toBe("fn→··main\t");
-			expect(textsOf(newHalf, "[data-diff-match]").join("")).toBe("n→··m");
+			expect(newHalf.textContent).toBe("fn\t  main\t");
+			expect(textsOf(newHalf, "[data-diff-match]").join("")).toBe("n\t  m");
 			expect(textsOf(newHalf, `[data-diff-match] ${INVISIBLE}`).join("")).toBe(
-				"→··",
+				"\t  ",
 			);
 			expect(
 				textsOf(shownElement('[data-code-line="old"]'), "[data-diff-match]"),

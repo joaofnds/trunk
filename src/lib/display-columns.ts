@@ -1,7 +1,6 @@
 /** A source character is not a display column: a tab advances to the next
  *  stop, an East Asian wide character takes two cells, a combining mark
- *  takes none, and an astral character is two UTF-16 units but one cell.
- *  `invisibles` renders a tab as one glyph, one cell rather than a tab stop. */
+ *  takes none, and an astral character is two UTF-16 units but one cell. */
 
 /** Tailwind's preflight sets `tab-size: 4` on the page. */
 export const TAB_SIZE = 4;
@@ -34,14 +33,9 @@ const LEAD_SURROGATE_END = 0xdbff;
 const TRAIL_SURROGATE_START = 0xdc00;
 const TRAIL_SURROGATE_END = 0xdfff;
 
-interface TabWidths {
-	readonly tabSize: number;
-	readonly invisibles: boolean;
-}
-
 export function displayColumns(
 	text: string,
-	{ tabSize, invisibles }: TabWidths,
+	{ tabSize }: { readonly tabSize: number },
 ): number {
 	let columns = 0;
 
@@ -49,7 +43,7 @@ export function displayColumns(
 		const code = text.charCodeAt(i);
 
 		if (code === TAB) {
-			columns += invisibles ? 1 : tabSize - (columns % tabSize);
+			columns += tabSize - (columns % tabSize);
 			continue;
 		}
 
@@ -67,7 +61,7 @@ export function displayColumns(
 
 export function columnsUpTo(
 	text: string,
-	{ limit, tabSize, invisibles }: TabWidths & { readonly limit: number },
+	{ limit, tabSize }: { readonly limit: number; readonly tabSize: number },
 ): number {
 	let columns = 0;
 	let units = 0;
@@ -75,7 +69,7 @@ export function columnsUpTo(
 	for (let i = 0; i < text.length; i++) {
 		const code = text.charCodeAt(i);
 		const pair = pairsWith(code, text.charCodeAt(i + 1));
-		const tabWidth = invisibles ? 1 : tabSize - (columns % tabSize);
+		const tabWidth = tabSize - (columns % tabSize);
 		const width = widthOf(text, i, tabWidth);
 		if (columns + width > limit) return units;
 

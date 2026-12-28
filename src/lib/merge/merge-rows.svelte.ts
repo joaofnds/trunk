@@ -19,7 +19,7 @@ interface MergeRowsView {
 }
 
 const PLAIN = /^[^\t\u0080-\uFFFF]*$/;
-const TABS = { tabSize: TAB_SIZE, invisibles: false };
+const TABS = { tabSize: TAB_SIZE };
 
 export class MergeRows {
 	#wholeFile = $state(true);

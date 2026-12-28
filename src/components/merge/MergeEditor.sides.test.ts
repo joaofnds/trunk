@@ -129,7 +129,7 @@ describe(MergeEditor, () => {
 		});
 	});
 
-	it("shows what a changed blank is where its line changed in nothing else", async () => {
+	it("draws nothing over a changed blank while invisibles are off", async () => {
 		host.holds({
 			...sidesOf(conflictRegion(["total"], ["total "])),
 			theirs_spans: {
@@ -142,7 +142,7 @@ describe(MergeEditor, () => {
 
 		await host.open();
 
-		expect(glyphsOver(pane("incoming"))).toBe("·");
+		expect(glyphsOver(pane("incoming"))).toBe("");
 	});
 
 	it("says in the pane that hides nothing that the other one does", async () => {

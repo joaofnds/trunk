@@ -1,5 +1,3 @@
-import type { MergedSpan } from "../command-replies.js";
-
 /** `text` holds the real characters, and `glyph` what shows for them, one · or
  *  → per character, and "" for visible text. */
 interface InvisibleSegment {
@@ -27,16 +25,6 @@ export function invisibleKind(
 	if (segment.isTrailing) return "trailing";
 
 	return segment.isInvisible ? "inline" : undefined;
-}
-
-export function marksOnlyWhitespace(
-	line: string,
-	spans: readonly MergedSpan[],
-): boolean {
-	return spans.every(
-		(span) =>
-			!span.emphasized || line.slice(span.start, span.end).trim() === "",
-	);
 }
 
 export function splitInvisibles(

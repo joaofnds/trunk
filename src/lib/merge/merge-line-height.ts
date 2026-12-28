@@ -22,7 +22,6 @@ function rowsTaken(content: string, wrapColumns: number): number {
 		const units = columnsUpTo(remaining, {
 			limit: wrapColumns,
 			tabSize: TAB_SIZE,
-			invisibles: false,
 		});
 		at += units || String.fromCodePoint(remaining.codePointAt(0) ?? 0).length;
 	}

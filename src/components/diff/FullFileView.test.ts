@@ -178,13 +178,14 @@ describe(FullFileView, () => {
 	});
 
 	describe("whitespace", () => {
-		it("shows whitespace as glyph text, one glyph for each character", () => {
+		it("draws a glyph over each blank and keeps the blank under it", () => {
 			showFullFile({
 				file: oneAddedLine("\t x"),
 				preferences: preferencesWith({ showInvisibles: true }),
 			});
 
-			expect(document.querySelector(INVISIBLE)).toHaveTextContent("→·");
+			expect(textsOf(document.body, INVISIBLE)).toEqual(["\t", " "]);
+			expect(glyphsOver(document.body)).toBe("→·");
 		});
 
 		it.each([
@@ -201,11 +202,11 @@ describe(FullFileView, () => {
 					preferences: preferencesWith({ showInvisibles: true }),
 				});
 
-				expect(textsOf(document.body, TRAILING_SPACE)).toEqual(["··"]);
+				expect(textsOf(document.body, TRAILING_SPACE)).toEqual([" ", " "]);
 			},
 		);
 
-		it("shows what a changed blank is where its line changed in nothing else", () => {
+		it("draws nothing over a changed blank while invisibles are off", () => {
 			showFullFile({
 				file: oneAddedLine("total\t \n", [
 					{ start: 0, end: 5, syntax_class: "", emphasized: false },
@@ -214,23 +215,6 @@ describe(FullFileView, () => {
 			});
 
 			expect(textsOf(document.body, CHANGED_WORD)).toEqual(["\t "]);
-			expect(glyphsOver(document.body)).toBe("→·");
-		});
-
-		it("draws nothing over a blank between two changed words", () => {
-			showFullFile({
-				file: oneAddedLine("net total\n", [
-					{ start: 0, end: 3, syntax_class: "syn-type", emphasized: true },
-					{ start: 3, end: 4, syntax_class: "", emphasized: true },
-					{ start: 4, end: 9, syntax_class: "syn-variable", emphasized: true },
-				]),
-			});
-
-			expect(textsOf(document.body, CHANGED_WORD)).toEqual([
-				"net",
-				" ",
-				"total",
-			]);
 			expect(glyphsOver(document.body)).toBe("");
 		});
 	});

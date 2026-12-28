@@ -111,19 +111,16 @@ describe(buildInlineRows, () => {
 		expect(buildInlineRows(wide, FULL).columns).toEqual([18]);
 	});
 
-	it.each([
-		{ invisibles: false, counted: "to its stop", expected: [5] },
-		{ invisibles: true, counted: "as one cell", expected: [2] },
-	])(
-		"counts a tab $counted when invisibles is $invisibles",
-		({ invisibles, expected }) => {
+	it.each([{ invisibles: false }, { invisibles: true }])(
+		"counts a tab to its stop when invisibles is $invisibles",
+		({ invisibles }) => {
 			const tabbed = changedFile([
 				hunkWith("@@ -1 +1 @@", [unchanged("\tx", 1)]),
 			]);
 
 			const { columns } = buildInlineRows(tabbed, rowOptions({ invisibles }));
 
-			expect(columns).toEqual(expected);
+			expect(columns).toEqual([5]);
 		},
 	);
 

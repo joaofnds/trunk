@@ -2,37 +2,15 @@
 import type { DiffLine } from "../../lib/command-replies.js";
 import type { DiffMatch } from "../../lib/diff/diff-find.js";
 import { codeLine } from "../../lib/diff/diff-line.js";
-import {
-	invisibleKind,
-	marksOnlyWhitespace,
-	splitInvisibles,
-	trailingWhitespaceStart,
-} from "../../lib/diff/invisibles.js";
+import { trailingWhitespaceStart } from "../../lib/diff/invisibles.js";
 import WhitespaceGlyphs from "./WhitespaceGlyphs.svelte";
 
 export { diffLineText };
 </script>
 
-{#snippet spanText(
-	text: string,
-	invisibles: boolean,
-	trailFrom: number,
-	classes = "",
-	changed = false,
-)}
+{#snippet codeText(text: string, invisibles: boolean, trailingStart: number)}
 	{#if invisibles}
-		{#each splitInvisibles(text, trailFrom) as segment}
-			<span
-				class={classes}
-				data-changed-word={changed ? "" : undefined}
-				data-invisible={invisibleKind(segment)}
-				>{segment.isInvisible ? segment.glyph : segment.text}</span
-			>
-		{/each}
-	{:else if classes}
-		<span class={classes} data-changed-word={changed ? "" : undefined}
-			>{text}</span
-		>
+		<WhitespaceGlyphs {text} {trailingStart} />
 	{:else}
 		{text}
 	{/if}
@@ -50,10 +28,6 @@ export { diffLineText };
 		{@const spans = line.spans.filter(
 			(span) => span.start < to && from < span.end,
 		)}
-		{@const onlyWhitespaceMarked = marksOnlyWhitespace(
-			line.content,
-			line.spans,
-		)}
 		{#each spans as span}
 			{@const text = line.content.slice(
 				Math.max(from, span.start),
@@ -61,23 +35,20 @@ export { diffLineText };
 			)}
 			{@const classes =
 				span.syntax_class + (span.emphasized ? ` ${changedWord}` : "")}
-			{#if span.emphasized && onlyWhitespaceMarked && !invisibles}
-				<span class={classes} data-changed-word
-					><WhitespaceGlyphs {text} trailingStart={text.length} /></span
+			{@const trailingStart = trail - Math.max(from, span.start)}
+			{#if classes}
+				<span
+					class={classes}
+					data-changed-word={span.emphasized ? "" : undefined}
+					>{@render codeText(text, invisibles, trailingStart)}</span
 				>
 			{:else}
-				{@render spanText(
-					text,
-					invisibles,
-					trail - Math.max(from, span.start),
-					classes,
-					span.emphasized,
-				)}
+				{@render codeText(text, invisibles, trailingStart)}
 			{/if}
 		{/each}
 	{:else}
 		{@const trail = trailingWhitespaceStart(codeLine(line))}
-		{@render spanText(line.content.slice(from, to), invisibles, trail - from)}
+		{@render codeText(line.content.slice(from, to), invisibles, trail - from)}
 	{/if}
 {/snippet}
 
@@ -90,7 +61,7 @@ export { diffLineText };
 	{#if match}
 		<span>{@render tokens(line, invisibles, 0, match.start)}</span
 		><mark class="find-match" data-diff-match
-			>{@render spanText(
+			>{@render codeText(
 				line.content.slice(match.start, match.end),
 				invisibles,
 				Number.POSITIVE_INFINITY,
@@ -135,28 +106,15 @@ export { diffLineText };
 	background-color: var(--color-diff-word-delete-bg);
 }
 
-/* Each space or tab shows as one glyph, · or →, in the line's text, so a selection
-   paints over it like any other character. Copy reads the row's own text. */
-[data-invisible] {
-	color: var(--color-invisible);
-}
-
-[data-invisible="trailing"] {
-	background-color: var(--color-trailing-ws-bg);
-	color: var(--color-trailing-ws-fg);
-}
-
 /* Trailing whitespace inside a word patch keeps the patch color: its own red
      tint on top would take the glyph below AAA on a selected line, and the
      patch plus the marker glyph already say everything the tint said. */
-.word-add[data-invisible="trailing"] {
-	background-color: var(--color-diff-word-add-bg);
-}
-.word-delete[data-invisible="trailing"] {
-	background-color: var(--color-diff-word-delete-bg);
+.word-add,
+.word-delete {
+	--color-trailing-ws-bg: transparent;
 }
 
-mark [data-invisible] {
-	color: var(--color-on-accent);
+mark {
+	--color-invisible: var(--color-on-accent);
 }
 </style>

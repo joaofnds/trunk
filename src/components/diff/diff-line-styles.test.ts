@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
-import { render, screen } from "@testing-library/svelte";
+import { render } from "@testing-library/svelte";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import DiffLine from "../../__tests__/helpers/diff/diff-line.svelte";
+import { shownElement } from "../../__tests__/helpers/diff/shown-element.js";
+import {
+	CHANGED_WORD,
+	INVISIBLE,
+	TRAILING_SPACE,
+} from "../../__tests__/helpers/diff-parts.js";
 import DiffLineText from "./DiffLineText.svelte";
 
 describe(DiffLineText, () => {
@@ -37,26 +43,33 @@ describe(DiffLineText, () => {
 
 			const { container } = render(DiffLine, { props: { line } });
 			container.style.backgroundColor = `var(${fill})`;
-			const [space, trailing] = screen.getAllByText("·");
-			const tokens = [
-				screen.getByText("const"),
-				space,
-				screen.getByText("author"),
-				trailing,
-			].map((element) => getComputedStyle(element));
+			const words = Array.from(
+				container.querySelectorAll(CHANGED_WORD),
+				(word) => getComputedStyle(word),
+			);
+			const trailing = getComputedStyle(shownElement(TRAILING_SPACE));
+			const glyphs = Array.from(
+				container.querySelectorAll(INVISIBLE),
+				(blank) => getComputedStyle(blank, "::before").color,
+			);
 			const theme = getComputedStyle(document.documentElement);
 
-			expect(tokens.map((token) => token.color)).toEqual([
+			expect([words[0]?.color, words[2]?.color]).toEqual([
 				theme.getPropertyValue("--color-word-syn-keyword"),
-				theme.getPropertyValue("--color-diff-text"),
 				theme.getPropertyValue("--color-word-syn-variable"),
-				theme.getPropertyValue("--color-diff-text"),
 			]);
-			expect(new Set(tokens.map((token) => token.borderRadius))).toEqual(
+			expect(new Set(words.map((word) => word.borderRadius))).toEqual(
 				new Set(["0px"]),
 			);
-			expect(new Set(tokens.map((token) => token.backgroundColor))).toEqual(
+			expect(new Set(words.map((word) => word.backgroundColor))).toEqual(
 				new Set([getComputedStyle(container).backgroundColor]),
+			);
+			expect(glyphs).toEqual([
+				theme.getPropertyValue("--color-diff-text"),
+				theme.getPropertyValue("--color-diff-text"),
+			]);
+			expect(trailing.getPropertyValue("--color-trailing-ws-bg")).toBe(
+				"transparent",
 			);
 		},
 	);

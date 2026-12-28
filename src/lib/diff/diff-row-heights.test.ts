@@ -38,15 +38,6 @@ describe(rowHeights, () => {
 		expect(rowHeights(model, codeSetting())).toEqual([lines * LINE_PX]);
 	});
 
-	it("wraps the narrower tabs that shown invisibles draw", () => {
-		const model = buildInlineRows(
-			oneLineDiff("\t\t\t"),
-			rowOptions({ invisibles: true }),
-		);
-
-		expect(rowHeights(model, codeSetting())).toEqual([LINE_PX]);
-	});
-
 	it("gives a pair one line of height when wrap is off", () => {
 		const model = buildSplitRows(pairable, rowOptions());
 
