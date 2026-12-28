@@ -1,10 +1,6 @@
 <script lang="ts">
-import {
-	invisibleKind,
-	splitInvisibles,
-	trailingWhitespaceStart,
-} from "../../lib/diff/invisibles.js";
-
+import { trailingWhitespaceStart } from "../../lib/diff/invisibles.js";
+import WhitespaceGlyphs from "../diff/WhitespaceGlyphs.svelte";
 import MergeWhitespaceWindow, {
 	MARKER_CHUNK,
 } from "./MergeWhitespaceWindow.svelte";
@@ -26,39 +22,21 @@ function endsLine(end: number): boolean {
 }
 </script>
 
-{#snippet fragment(content: string, trailing: number)}
-	{#each splitInvisibles(content, trailing) as segment}
-		{#if segment.isInvisible}
-			{#each segment.text as whitespace, i}
-				<span
-					class="relative"
-					data-invisible={invisibleKind(segment)}
-					class:bg-trailing-ws-bg={segment.isTrailing}
-					data-glyph={segment.glyph[i]}
-					>{whitespace}</span
-				>
-			{/each}
-		{:else}
-			{segment.text}
-		{/if}
-	{/each}
-{/snippet}
-
 {#snippet paint(start: number, end: number)}
 	{@const piece = text.slice(start, end)}
 	{#if trailingStart !== undefined}
-		{@render fragment(piece, trailingStart - start)}
+		<WhitespaceGlyphs text={piece} trailingStart={trailingStart - start} />
 	{:else}
 		{@const lines = piece.split("\n")}
 		{#each lines as line, index}
 			{#if index > 0}
 				{"\n"}
-			{/if}{@render fragment(
-				line,
-				index < lines.length - 1 || endsLine(end)
+			{/if}<WhitespaceGlyphs
+				text={line}
+				trailingStart={index < lines.length - 1 || endsLine(end)
 					? trailingWhitespaceStart(line)
-					: line.length,
-			)}
+					: line.length}
+			/>
 		{/each}
 	{/if}
 {/snippet}
@@ -70,16 +48,3 @@ function endsLine(end: number): boolean {
 {:else}
 	{@render paint(0, text.length)}
 {/if}
-
-<style>
-/* The glyph floats over a real space or tab so both layers of the native
-   editor advance and wrap at the same position. */
-[data-invisible]::before {
-	position: absolute;
-	content: attr(data-glyph);
-	color: var(--color-invisible);
-}
-[data-invisible="trailing"]::before {
-	color: var(--color-trailing-ws-fg);
-}
-</style>

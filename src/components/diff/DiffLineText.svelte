@@ -4,9 +4,11 @@ import type { DiffMatch } from "../../lib/diff/diff-find.js";
 import { codeLine } from "../../lib/diff/diff-line.js";
 import {
 	invisibleKind,
+	marksOnlyWhitespace,
 	splitInvisibles,
 	trailingWhitespaceStart,
 } from "../../lib/diff/invisibles.js";
+import WhitespaceGlyphs from "./WhitespaceGlyphs.svelte";
 
 export { diffLineText };
 </script>
@@ -48,6 +50,10 @@ export { diffLineText };
 		{@const spans = line.spans.filter(
 			(span) => span.start < to && from < span.end,
 		)}
+		{@const onlyWhitespaceMarked = marksOnlyWhitespace(
+			line.content,
+			line.spans,
+		)}
 		{#each spans as span}
 			{@const text = line.content.slice(
 				Math.max(from, span.start),
@@ -55,13 +61,19 @@ export { diffLineText };
 			)}
 			{@const classes =
 				span.syntax_class + (span.emphasized ? ` ${changedWord}` : "")}
-			{@render spanText(
-				text,
-				invisibles,
-				trail - Math.max(from, span.start),
-				classes,
-				span.emphasized,
-			)}
+			{#if span.emphasized && onlyWhitespaceMarked && !invisibles}
+				<span class={classes} data-changed-word
+					><WhitespaceGlyphs {text} trailingStart={text.length} /></span
+				>
+			{:else}
+				{@render spanText(
+					text,
+					invisibles,
+					trail - Math.max(from, span.start),
+					classes,
+					span.emphasized,
+				)}
+			{/if}
 		{/each}
 	{:else}
 		{@const trail = trailingWhitespaceStart(codeLine(line))}

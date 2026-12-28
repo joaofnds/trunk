@@ -1,6 +1,9 @@
 <script lang="ts">
 import type { MergedSpan } from "../../lib/command-replies.js";
-import { trailingWhitespaceStart } from "../../lib/diff/invisibles.js";
+import {
+	marksOnlyWhitespace,
+	trailingWhitespaceStart,
+} from "../../lib/diff/invisibles.js";
 import { selectionBand } from "../../lib/diff/selection-band.svelte.js";
 import type { SideLine } from "../../lib/merge/merge-side-rows.js";
 import type { WrappedLines } from "../../lib/merge/wrapped-lines.svelte.js";
@@ -21,6 +24,7 @@ const text = $derived(line.text.replace(/\r$/, ""));
 const trailing = $derived(
 	showInvisibles ? trailingWhitespaceStart(text) : text.length,
 );
+const onlyWhitespaceMarked = $derived(marksOnlyWhitespace(text, spans ?? []));
 </script>
 
 <span
@@ -40,7 +44,7 @@ const trailing = $derived(
 				<mark class="merge-word {span.syntax_class}"
 					><MergeText
 						text={token}
-						{showInvisibles}
+						showInvisibles={showInvisibles || onlyWhitespaceMarked}
 						trailingStart={trailing - span.start}
 					/></mark
 				>

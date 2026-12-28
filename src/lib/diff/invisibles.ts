@@ -1,7 +1,7 @@
+import type { MergedSpan } from "../command-replies.js";
+
 /** `text` holds the real characters, and `glyph` what shows for them, one · or
- *  → per character, and "" for visible text. The diff shows the glyph as its
- *  text; the merge editor keeps the real whitespace and floats the glyph over
- *  it. */
+ *  → per character, and "" for visible text. */
 interface InvisibleSegment {
 	readonly text: string;
 	readonly glyph: string;
@@ -27,6 +27,16 @@ export function invisibleKind(
 	if (segment.isTrailing) return "trailing";
 
 	return segment.isInvisible ? "inline" : undefined;
+}
+
+export function marksOnlyWhitespace(
+	line: string,
+	spans: readonly MergedSpan[],
+): boolean {
+	return spans.every(
+		(span) =>
+			!span.emphasized || line.slice(span.start, span.end).trim() === "",
+	);
 }
 
 export function splitInvisibles(

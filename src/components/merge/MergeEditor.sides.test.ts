@@ -15,6 +15,7 @@ import {
 import { MergeEditorHost } from "../../__tests__/helpers/merge/merge-editor-host.js";
 import { sidesOf } from "../../__tests__/helpers/merge/merge-sides.js";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { glyphsOver } from "../../__tests__/helpers/whitespace-glyphs.js";
 import type { MergedSpan } from "../../lib/command-replies.js";
 import MergeEditor from "./MergeEditor.svelte";
 
@@ -126,6 +127,22 @@ describe(MergeEditor, () => {
 
 			expect(output()).toHaveValue(`// current\n${theirs}`);
 		});
+	});
+
+	it("shows what a changed blank is where its line changed in nothing else", async () => {
+		host.holds({
+			...sidesOf(conflictRegion(["total"], ["total "])),
+			theirs_spans: {
+				1: [
+					{ start: 0, end: 5, syntax_class: "", emphasized: false },
+					{ start: 5, end: 6, syntax_class: "", emphasized: true },
+				],
+			},
+		});
+
+		await host.open();
+
+		expect(glyphsOver(pane("incoming"))).toBe("·");
 	});
 
 	it("says in the pane that hides nothing that the other one does", async () => {

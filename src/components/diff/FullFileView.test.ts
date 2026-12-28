@@ -24,6 +24,7 @@ import {
 import { showFullFile } from "../../__tests__/helpers/diff/shown-full-file.js";
 import { markerColumnOn } from "../../__tests__/helpers/diff/thread-markers.js";
 import {
+	CHANGED_WORD,
 	COMMENT_ROW,
 	DIFF_LINE,
 	DIFF_ROWS,
@@ -36,6 +37,7 @@ import { wideLetterW } from "../../__tests__/helpers/font-layout.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { measurementsOf } from "../../__tests__/helpers/measurements-of.js";
 import { textsOf } from "../../__tests__/helpers/texts-of.js";
+import { glyphsOver } from "../../__tests__/helpers/whitespace-glyphs.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import FullFileView from "./FullFileView.svelte";
 
@@ -202,6 +204,35 @@ describe(FullFileView, () => {
 				expect(textsOf(document.body, TRAILING_SPACE)).toEqual(["··"]);
 			},
 		);
+
+		it("shows what a changed blank is where its line changed in nothing else", () => {
+			showFullFile({
+				file: oneAddedLine("total\t \n", [
+					{ start: 0, end: 5, syntax_class: "", emphasized: false },
+					{ start: 5, end: 7, syntax_class: "", emphasized: true },
+				]),
+			});
+
+			expect(textsOf(document.body, CHANGED_WORD)).toEqual(["\t "]);
+			expect(glyphsOver(document.body)).toBe("→·");
+		});
+
+		it("draws nothing over a blank between two changed words", () => {
+			showFullFile({
+				file: oneAddedLine("net total\n", [
+					{ start: 0, end: 3, syntax_class: "syn-type", emphasized: true },
+					{ start: 3, end: 4, syntax_class: "", emphasized: true },
+					{ start: 4, end: 9, syntax_class: "syn-variable", emphasized: true },
+				]),
+			});
+
+			expect(textsOf(document.body, CHANGED_WORD)).toEqual([
+				"net",
+				" ",
+				"total",
+			]);
+			expect(glyphsOver(document.body)).toBe("");
+		});
 	});
 
 	describe("thread marker", () => {
