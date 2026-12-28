@@ -32,8 +32,13 @@ pub fn classify(stderr: &str) -> TrunkError {
         TrunkError::new(Code::NonFastForward, stderr)
     } else if git_own_lines(&lower).any(|line| line.contains("(already exists)")) {
         TrunkError::new(Code::TagExists, stderr)
-    } else if lower.contains("no upstream") || lower.contains("has no upstream branch") {
+    } else if lower.contains("no upstream")
+        || lower.contains("has no upstream branch")
+        || git_own_lines(&lower).any(tells_of_nowhere_to_go)
+    {
         TrunkError::new(Code::NoUpstream, stderr)
+    } else if git_own_lines(&lower).any(|line| line.contains("you are not currently on a branch")) {
+        TrunkError::new(Code::NotOnABranch, stderr)
     } else {
         TrunkError::new(Code::RemoteError, stderr)
     }
@@ -52,6 +57,11 @@ fn tells_of_no_repository(line: &str) -> bool {
         || (line.starts_with("fatal: repository '") && line.ends_with("' not found"))
         || (line.starts_with("fatal: '")
             && line.ends_with("' does not appear to be a git repository"))
+}
+
+fn tells_of_nowhere_to_go(line: &str) -> bool {
+    line == "fatal: no configured push destination."
+        || line == "there is no tracking information for the current branch."
 }
 
 /// Scoping a phrase to git's own lines keeps a hook that prints it from deciding the

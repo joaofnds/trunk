@@ -6,6 +6,7 @@ mod deleting_a_remote_branch;
 mod fixtures;
 mod force_push;
 mod hooks;
+mod no_remote;
 mod nothing_to_do;
 mod one_operation_at_a_time;
 mod publishing;

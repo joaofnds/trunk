@@ -36,6 +36,13 @@ pub(crate) fn repo_on_main() -> TestContext {
         .build()
 }
 
+pub(crate) fn repo_without_a_remote() -> TestContext {
+    TestContext::builder()
+        .with_file("file.txt", "hello")
+        .with_commit("Initial commit")
+        .build()
+}
+
 pub(crate) fn read(ctx: &TestContext, file: &str) -> String {
     std::fs::read_to_string(ctx.repo_path().join(file)).unwrap()
 }

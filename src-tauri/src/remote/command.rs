@@ -2,7 +2,8 @@ use std::path::Path;
 use std::process::Output;
 
 use tauri::{AppHandle, Manager, Runtime};
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
+use trunk_git::remote_name::RemoteName;
 use trunk_git::repository::shared_directory;
 
 use crate::activity::Activity;
@@ -120,7 +121,21 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
             .await?;
         git.args(args);
 
-        ReservedGit::start(git, reservation)?.finish().await
+        match ReservedGit::start(git, reservation)?.finish().await {
+            Err(refused) if refused.code == Code::NoUpstream => {
+                self.require_a_remote().await?;
+                Err(refused)
+            }
+            ended => ended,
+        }
+    }
+
+    /// # Errors
+    ///
+    /// Returns `no_remote` when the repository has none.
+    pub(super) async fn require_a_remote(&self) -> Result<(), TrunkError> {
+        self.in_repository(|repo| RemoteName::require_any(repo))
+            .await
     }
 
     pub(super) fn announce_failed(&self, session: RepoSession<'_>) {

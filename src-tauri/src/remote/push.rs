@@ -23,9 +23,9 @@ pub async fn head<R: Runtime>(command: &RemoteCommand<'_, R>) -> Result<Pushed, 
 
 /// # Errors
 ///
-/// Returns `invalid_ref` when the repository has no such branch, `no_push_target` when no
-/// remote is configured for it, `no_upstream` when it tracks nothing, and the classified
-/// git error when the push fails.
+/// Returns `invalid_ref` when the repository has no such branch, `no_remote` when it has no
+/// remote, `no_push_target` when none is configured for the branch, `no_upstream` when it
+/// tracks nothing, and the classified git error when the push fails.
 pub async fn branch<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     branch: &BranchName,
@@ -47,8 +47,9 @@ pub async fn branch<R: Runtime>(
 
 /// # Errors
 ///
-/// Returns `invalid_ref` when the repository has no such branch, `no_push_target` when no
-/// remote is configured for it, and the classified git error when the push fails.
+/// Returns `invalid_ref` when the repository has no such branch, `no_remote` when it has no
+/// remote, `no_push_target` when none is configured for the branch, and the classified git
+/// error when the push fails.
 pub async fn publish_branch<R: Runtime>(
     command: &RemoteCommand<'_, R>,
     branch: &BranchName,
@@ -94,6 +95,7 @@ impl BranchPush {
         let tracked = config.is_set(&format!("branch.{branch}.merge"));
         let target = PushTarget::of(&config, Some(branch.clone()))?;
         let Some(remote) = target.remote else {
+            RemoteName::require_any(repo)?;
             return Err(TrunkError::new(
                 Code::NoPushTarget,
                 format!("{branch} has no remote to push to, so nothing was pushed."),

@@ -150,6 +150,49 @@ fn a_branch_with_no_upstream_is_told_as_one() {
 }
 
 #[test]
+fn a_push_git_knows_no_remote_for_has_no_upstream() {
+    let err = classify(
+        "fatal: No configured push destination.\n\
+         Either specify the URL from the command-line or configure a remote repository using\n\n    \
+         git remote add <name> <url>",
+    );
+
+    assert_eq!(err.code, Code::NoUpstream);
+}
+
+#[test]
+fn a_pull_of_a_branch_that_tracks_nothing_has_no_upstream() {
+    let err = classify(
+        "There is no tracking information for the current branch.\n\
+         Please specify which branch you want to rebase against.\n\
+         See git-pull(1) for details.",
+    );
+
+    assert_eq!(err.code, Code::NoUpstream);
+}
+
+#[test]
+fn a_push_from_a_detached_head_is_on_no_branch() {
+    let err = classify(
+        "fatal: You are not currently on a branch.\n\
+         To push the history leading to the current (detached HEAD)\n\
+         state now, use",
+    );
+
+    assert_eq!(err.code, Code::NotOnABranch);
+}
+
+#[test]
+fn a_pull_into_a_detached_head_is_on_no_branch() {
+    let err = classify(
+        "You are not currently on a branch.\n\
+         Please specify which branch you want to rebase against.",
+    );
+
+    assert_eq!(err.code, Code::NotOnABranch);
+}
+
+#[test]
 fn words_git_is_not_known_for_are_a_remote_error() {
     let err = classify("some random error that doesn't match any pattern");
 

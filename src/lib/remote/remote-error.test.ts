@@ -30,6 +30,14 @@ describe(remoteErrorMessage, () => {
 			"Could not push because this branch has no upstream on the remote",
 		],
 		[
+			"no_remote",
+			"Could not push because this repository has no remote. Add one in a terminal with “git remote add origin” and its address.",
+		],
+		[
+			"not_on_a_branch",
+			"Could not push because you are not on a branch. Switch to one or create one here first.",
+		],
+		[
 			"push_declined",
 			"Could not push because a branch protection rule or a server-side hook on the remote refused it",
 		],

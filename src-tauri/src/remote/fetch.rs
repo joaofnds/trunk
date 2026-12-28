@@ -9,14 +9,15 @@ use crate::state::{PublishedGraphs, RepoSession};
 ///
 /// # Errors
 ///
-/// Returns `op_in_progress` while another remote operation runs on it, `cancelled` when
-/// the user cancels the fetch, a `git_*` code when the repository cannot be opened,
-/// `spawn_error` when a blocking step cannot be joined, and otherwise the code
-/// [`remote_failure::classify`](trunk_git::remote_failure::classify) gives what git said, such as
-/// `auth_failure` or `remote_error`.
+/// Returns `no_remote` when the repository has none, `op_in_progress` while another remote
+/// operation runs on it, `cancelled` when the user cancels the fetch, a `git_*` code when
+/// the repository cannot be opened, `spawn_error` when a blocking step cannot be joined, and
+/// otherwise the code [`remote_failure::classify`](trunk_git::remote_failure::classify) gives
+/// what git said, such as `auth_failure` or `remote_error`.
 pub async fn every_remote<R: Runtime>(
     command: &RemoteCommand<'_, R>,
 ) -> Result<Option<FetchReport>, TrunkError> {
+    command.require_a_remote().await?;
     let slot = command.run_in_slot(&["fetch", "--all"]).await?.slot;
 
     mark_remotes_checked(command, slot.session).await;

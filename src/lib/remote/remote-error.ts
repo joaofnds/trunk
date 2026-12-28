@@ -50,6 +50,10 @@ function causeOf(error: TrunkError): string | null {
 			return "the remote already has a different tag of this name. Delete it from the remote first to replace it.";
 		case "no_upstream":
 			return "this branch has no upstream on the remote";
+		case "no_remote":
+			return "this repository has no remote. Add one in a terminal with “git remote add origin” and its address.";
+		case "not_on_a_branch":
+			return "you are not on a branch. Switch to one or create one here first.";
 		case "push_declined":
 			return [
 				"a branch protection rule or a server-side hook on the remote refused it",
