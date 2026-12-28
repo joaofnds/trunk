@@ -181,10 +181,11 @@ Give text whose end matters more than its start, a folder's path among them, the
 `cut-front` class of `src/app.css`. Where the text does not fit, it keeps the end
 in view and draws the ellipsis in place of the start.
 
-A file's path loses whole folders before it loses a letter, as "…/review" for
+A path loses whole folders before it loses a letter, as "…/review" for
 "src/components/review". `dropFolders` (`src/lib/files/drop-folders.ts`) picks the
-folders from the room the browser reports, and `FilePathLabel` keeps the ones it
-drops in the page, so a screen reader and the row's name still have the whole path.
+folders from the room the browser reports. `FilePathLabel` draws a file's path and
+`FolderPath` a repository's folder, and both keep the ones they drop in the page, so a
+screen reader and the row's name still have the whole path.
 A name with too little room is cut in its middle, as "NoLinesW…s.svelte", since its
 first words and its suffix tell it from its neighbors. `cutNames`
 (`src/lib/files/cut-names.ts`) gives both names of a rename the same share of the room.

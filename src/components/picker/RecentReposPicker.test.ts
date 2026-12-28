@@ -1,5 +1,8 @@
 import { fireEvent, screen } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { reportSizes } from "../../__tests__/helpers/fake-resize-observer.js";
+import { droppedFolders } from "../../__tests__/helpers/files/shown-path-label.js";
 import {
 	keyIn,
 	markedIn,
@@ -14,6 +17,7 @@ import {
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
+import { stubTextWidth } from "../../__tests__/helpers/text-canvas.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
 
 describe(RecentReposPicker, () => {
@@ -150,6 +154,19 @@ describe(RecentReposPicker, () => {
 
 			expect(screen.getByRole("status")).toBe(region);
 			expect(region).toHaveTextContent("No matches");
+		});
+
+		it("leave out the first folders of a path too long for the list", async () => {
+			const sizes = reportSizes(() => ({
+				width: stubTextWidth("…/code/dotfiles"),
+				height: 0,
+			}));
+			await ShownPicker.show();
+
+			sizes.report();
+			await tick();
+
+			expect(droppedFolders()).toEqual(["/Users/test/", "/Users/test/"]);
 		});
 
 		it("mark the letters the search matches in their name and path", async () => {

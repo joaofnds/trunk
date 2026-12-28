@@ -11,6 +11,7 @@ import type { PickerChoice } from "../../lib/picker/recent-picker-items.js";
 import { relativeLabel } from "../../lib/relative-time.js";
 import ListOption from "../../lib/ui/ListOption.svelte";
 import StatusDot from "../../lib/ui/StatusDot.svelte";
+import FolderPath from "../files/FolderPath.svelte";
 import PathMatchText from "../files/PathMatchText.svelte";
 
 interface Props {
@@ -50,9 +51,7 @@ function nameStart({
 			offset={nameStart({ name, path })}
 		/></span
 	>
-	<span class="text-callout truncate text-text-muted"
-		><PathMatchText text={path} positions={marks} /></span
-	>
+	<FolderPath {path} positions={marks} />
 {/snippet}
 
 {#snippet machine(name: string, standing: MacStanding)}

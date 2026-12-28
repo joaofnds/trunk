@@ -1,6 +1,9 @@
 import { screen } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../__tests__/helpers/by-tooltip.js";
+import { reportSizes } from "../__tests__/helpers/fake-resize-observer.js";
+import { droppedFolders } from "../__tests__/helpers/files/shown-path-label.js";
 import { tooltipOver } from "../__tests__/helpers/hovered-tooltip.js";
 import { press } from "../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
@@ -9,6 +12,7 @@ import {
 	rememberRecents,
 	showWelcomeScreen,
 } from "../__tests__/helpers/shown-welcome-screen.js";
+import { stubTextWidth } from "../__tests__/helpers/text-canvas.js";
 import { layOutText } from "../__tests__/helpers/text-layout.js";
 import WelcomeScreen from "./WelcomeScreen.svelte";
 
@@ -88,6 +92,20 @@ describe(WelcomeScreen, () => {
 			expect(
 				screen.getByRole("button", { name: `trunk, ${path}` }),
 			).toHaveAttribute("data-tooltip", path);
+		});
+
+		it("leave out whole folders where the row is too narrow for them", async () => {
+			const sizes = reportSizes(() => ({
+				width: stubTextWidth("…/code"),
+				height: 0,
+			}));
+			rememberRecents(host, trunk);
+			await showWelcomeScreen();
+
+			sizes.report();
+			await tick();
+
+			expect(droppedFolders()).toEqual(["/Users/test/"]);
 		});
 
 		it("name the folder one on another machine sits in there", async () => {

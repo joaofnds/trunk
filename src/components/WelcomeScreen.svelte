@@ -13,6 +13,7 @@ import Button from "../lib/ui/Button.svelte";
 import Row from "../lib/ui/Row.svelte";
 import type { StatusDotTone } from "../lib/ui/StatusDot.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";
+import FolderPath from "./files/FolderPath.svelte";
 
 interface Props {
 	/** A missing choice opens the native folder chooser. */
@@ -140,8 +141,8 @@ async function handleRemoveRecent(path: string) {
 										><bdi>{name}</bdi></span
 									>
 									{#if parent}
-										<span class="cut-front flex-1 text-callout text-text-muted"
-											>{parent}</span
+										<span class="min-w-0 flex-1"
+											><FolderPath path={parent} /></span
 										>
 									{/if}
 								</span>
