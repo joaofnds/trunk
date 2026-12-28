@@ -103,7 +103,7 @@ minutes without a single shared counter between them.",
     },
     Scenario {
         subject: "md: edit fenced code in rust, ts, and python",
-        body: "Rendered view: code blocks show a before/after pair, never merged word\nmarks inside highlighted code at the top level.",
+        body: "Rendered view: in each code block the changed line stands as it was above how\nit is, both tinted with the changed word marked.",
         edits: &[
             Edit {
                 file: "docs/reference.md",
