@@ -109,12 +109,18 @@ function renamedFrom({ status, old_path }: FileDiff): string | null {
 		: null;
 }
 
-function modeOf({ executable }: FileDiff): string | null {
+function modeOf(file: FileDiff): string | null {
+	const change = modeChange(file);
+
+	return change === null ? null : `${change}.`;
+}
+
+export function modeChange({ executable }: FileDiff): string | null {
 	if (executable === null) return null;
 
 	return executable
-		? "This file is now executable."
-		: "This file is no longer executable.";
+		? "This file is now executable"
+		: "This file is no longer executable";
 }
 
 function sizeOf({ old_size: before, new_size: after }: FileDiff): string {

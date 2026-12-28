@@ -34,6 +34,18 @@ fn a_file_that_stops_being_executable_says_so() {
 }
 
 #[test]
+fn an_edit_that_comes_with_a_new_mode_says_so_beside_its_lines() {
+    let ctx = one_script();
+    ctx.write("run.sh", "echo bye\n");
+    ctx.make_executable("run.sh");
+
+    let diff = ctx.diff_unstaged("run.sh").unwrap();
+
+    assert_eq!(diff.executable, Some(true));
+    assert_eq!(diff.hunks.len(), 1);
+}
+
+#[test]
 fn an_edit_that_keeps_the_mode_says_nothing_of_it() {
     let ctx = made_executable();
     ctx.write("run.sh", "echo bye\n");

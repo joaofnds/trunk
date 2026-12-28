@@ -14,6 +14,7 @@ import {
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
 import type { DiffThreads } from "../../lib/diff/diff-threads.js";
+import { modeChange } from "../../lib/diff/file-notice.js";
 import type { FullFileCommands } from "../../lib/diff/full-file-commands.js";
 import type { DiffHunks } from "../../lib/diff/hunk-layout.js";
 import type { BlockSource } from "../../lib/diff/markdown.js";
@@ -31,6 +32,7 @@ import FullFileView from "./FullFileView.svelte";
 import HiddenWhitespace from "./HiddenWhitespace.svelte";
 import HunkView from "./HunkView.svelte";
 import ImageDiff from "./ImageDiff.svelte";
+import ModeChange from "./ModeChange.svelte";
 import NoLines from "./NoLines.svelte";
 import RenderedDiff from "./RenderedDiff.svelte";
 import SplitView from "./SplitView.svelte";
@@ -161,10 +163,12 @@ const reading = new ReadingHandoff({
 	openAt: () => openAt,
 	nav,
 });
+const showsText = $derived(isSourcePane(pane) || pane === "rendered");
 const hiddenWhitespace = $derived(
-	isSourcePane(pane) || pane === "rendered"
-		? (file?.hidden_whitespace_changes ?? 0)
-		: 0,
+	showsText ? (file?.hidden_whitespace_changes ?? 0) : 0,
+);
+const newMode = $derived(
+	file !== null && (showsText || pane === "image") ? modeChange(file) : null,
 );
 
 function showWhitespace() {
@@ -190,6 +194,9 @@ const inlineComposer = $derived(
 {/snippet}
 
 <div class="flex min-h-0 flex-1 flex-col">
+	{#if newMode !== null}
+		<ModeChange words={newMode} />
+	{/if}
 	{#if hiddenWhitespace > 0}
 		<HiddenWhitespace changes={hiddenWhitespace} onshow={showWhitespace} />
 	{/if}
