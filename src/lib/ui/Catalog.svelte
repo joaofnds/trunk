@@ -270,6 +270,15 @@ const SECTIONS = [
 					><Check /></Button
 				>
 			</ButtonGroup>
+			<ButtonGroup>
+				<Button joined variant="accent"
+					><span data-catalog-text>Take Current</span></Button
+				>
+				<Button joined><span data-catalog-text>Take Both</span></Button>
+				<Button joined variant="incoming"
+					><span data-catalog-text>Take Incoming</span></Button
+				>
+			</ButtonGroup>
 		</div>
 		<div class="flex items-center gap-4">
 			{#each SIZES as size (size)}

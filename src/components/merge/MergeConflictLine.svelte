@@ -48,7 +48,7 @@ function press(event: MouseEvent) {
 			onclick={press}
 		>
 			<MergeLineNumber number={line.lineNum} />
-			<span class="w-5 shrink-0 flex justify-center">
+			<span class="h-lh w-5 shrink-0 flex items-center justify-center">
 				{#if taken}
 					<span class="at-rest"><Check class="text-success" /></span>
 					<span class="in-hand"><CircleX class="text-danger" /></span>

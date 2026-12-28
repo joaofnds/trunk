@@ -709,3 +709,11 @@ the resize grip of a text box is drawn light on the dark page, since the page no
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-28
+
+The seams of joined buttons keep the group's border color whatever a button's own tone, and the catalog shows a group of toned buttons
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

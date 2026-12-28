@@ -75,22 +75,24 @@ function toggle() {
 				>
 			{/if}
 		{/snippet}
-		<span class="text-callout font-semibold text-text"
-			>Conflict {row.conflictNum}</span
-		>
-		{#if all}
-			<StatusPill tone="done"><StateGlyph state="done" />Taken</StatusPill>
-		{:else if some}
-			<StatusPill tone="lane"
-				><StateGlyph state="addressed" />{progress.taken} of
-				{progress.total}
-				lines</StatusPill
+		<span class="flex min-w-0 items-center gap-2">
+			<span class="text-callout font-semibold text-text"
+				>Conflict {row.conflictNum}</span
 			>
-		{:else if resolution.isUnresolved(region)}
-			<StatusPill><StateGlyph state="open" />Unresolved</StatusPill>
-		{:else}
-			<StatusPill><StateGlyph state="open" />Not taken</StatusPill>
-		{/if}
+			{#if all}
+				<StatusPill tone="done"><StateGlyph state="done" />Taken</StatusPill>
+			{:else if some}
+				<StatusPill tone="lane"
+					><StateGlyph state="addressed" />{progress.taken} of
+					{progress.total}
+					lines</StatusPill
+				>
+			{:else if resolution.isUnresolved(region)}
+				<StatusPill><StateGlyph state="open" />Unresolved</StatusPill>
+			{:else}
+				<StatusPill><StateGlyph state="open" />Not taken</StatusPill>
+			{/if}
+		</span>
 	</Row>
 </div>
 

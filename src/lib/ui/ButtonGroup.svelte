@@ -11,7 +11,7 @@ const { size = "md", children }: Props = $props();
 
 const BASE =
 	"inline-flex min-w-auto shrink-0 items-stretch rounded ring-1 ring-inset divide-x " +
-	"ring-border divide-border";
+	"ring-border *:border-border";
 
 const HEIGHTS: Record<ButtonSize, string> = {
 	xs: "h-control-xs",

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { CONFLICT_HEADER_HEIGHT } from "../../src/lib/merge/merge-side-rows.js";
 
 import { SuiteHarness, type VisualHarness } from "./harness.js";
-import { extentOf } from "./measure-element.js";
+import { centerOf, extentOf } from "./measure-element.js";
 import { measureMergeLayout, mergeEditor } from "./merge-editor-driver.js";
 import { SMALLEST_WINDOW } from "./smallest-window.js";
 
@@ -63,5 +63,30 @@ describe("merge editor at the minimum window size", () => {
 		);
 
 		expect(headerHeight).toBe(CONFLICT_HEADER_HEIGHT);
+	});
+
+	test("sets a taken line's check level with its number", async (context) => {
+		const [check, number] = await harness.open(
+			context,
+			mergeEditor(
+				"nested-conflict",
+				"src/services/auth/permissions.ts",
+				SMALLEST_WINDOW,
+			),
+			async (editor) => {
+				await editor.getByRole("button", { name: "Take All Current" }).click();
+				const line = editor
+					.getByLabel("Current (Ours)", { exact: true })
+					.locator("[data-taken]")
+					.first();
+
+				return Promise.all([
+					centerOf(line.locator("svg").first()),
+					centerOf(line.getByText(/^\d+$/)),
+				]);
+			},
+		);
+
+		expect(check.y).toBe(number.y);
 	});
 });
