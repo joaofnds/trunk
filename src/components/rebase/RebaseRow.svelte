@@ -10,6 +10,7 @@ import type { PlanMatch } from "../../lib/rebase/rebase-find.js";
 import type { PlannedCommit } from "../../lib/rebase/rebase-plan.svelte.js";
 import { relativeLabel } from "../../lib/relative-time.js";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
+import ConventionalSummary from "../ConventionalSummary.svelte";
 import FoundText from "./FoundText.svelte";
 import RebaseActionButton from "./RebaseActionButton.svelte";
 
@@ -105,7 +106,9 @@ function press(event: KeyboardEvent) {
 				><FoundText text={message} {match} /></span
 			>
 		{:else}
-			<span class:line-through={dropped}>{message}</span>
+			<span class:line-through={dropped}
+				><ConventionalSummary summary={message} /></span
+			>
 		{/if}
 	</div>
 	{#if columns.shows("sha")}

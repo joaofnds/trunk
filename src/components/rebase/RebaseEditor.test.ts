@@ -20,6 +20,7 @@ import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
 import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { RebaseBase } from "../../lib/rebase/rebase-preview.svelte.js";
+import { prefixToneVar } from "../../lib/staging/commit-prefix.js";
 import RebaseEditor from "./RebaseEditor.svelte";
 
 const BASE_OID = "9959ac6f00d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5";
@@ -44,6 +45,13 @@ describe(RebaseEditor, () => {
 		expect(screen.getByText("ccc333c")).toBeInTheDocument();
 		expect(screen.getByText("bbb222b")).toBeInTheDocument();
 		expect(screen.getByText("aaa111a")).toBeInTheDocument();
+	});
+
+	it("sets a commit's type apart from its subject, as the graph does", () => {
+		const editor = new OpenRebaseEditor(host);
+
+		const type = within(editor.row(0)).getByText("docs");
+		expect(type.style.color).toBe(prefixToneVar("docs"));
 	});
 
 	it("names the keys that edit the plan", () => {

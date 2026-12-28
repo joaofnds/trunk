@@ -336,7 +336,7 @@ describe(RebaseEditor, () => {
 			});
 		});
 
-		it.each(["Interactive Rebase", "fix: null check"])(
+		it.each(["Interactive Rebase", "null check"])(
 			"leave a right click on %s to the native menu",
 			async (text) => {
 				await openPlan(host);
