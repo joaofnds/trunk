@@ -124,6 +124,77 @@ mod function_names {
     }
 }
 
+mod type_names {
+    use super::*;
+
+    #[test]
+    fn are_what_an_annotation_names() {
+        let line = "const rows: Map<string, Repo> = load();";
+
+        assert_eq!(drawn_as("syn-type", line, "ts"), ["Map", "string", "Repo"]);
+    }
+
+    #[test]
+    fn are_what_an_interface_declares() {
+        assert_eq!(drawn_as("syn-type", "interface Repo {}", "ts"), ["Repo"]);
+    }
+
+    #[test]
+    fn are_what_a_class_declares() {
+        assert_eq!(drawn_as("syn-type", "class Repo {}", "ts"), ["Repo"]);
+    }
+
+    #[test]
+    fn are_what_a_class_extends() {
+        assert_eq!(
+            drawn_as("syn-type", "class Repo extends Base {}", "ts"),
+            ["Repo", "Base"]
+        );
+    }
+
+    #[test]
+    fn are_what_a_rust_struct_declares() {
+        assert_eq!(drawn_as("syn-type", "struct Repo;", "rs"), ["Repo"]);
+    }
+
+    #[test]
+    fn are_what_a_rust_enum_declares() {
+        assert_eq!(drawn_as("syn-type", "enum Kind {}", "rs"), ["Kind"]);
+    }
+
+    #[test]
+    fn are_what_a_rust_trait_declares() {
+        assert_eq!(drawn_as("syn-type", "trait Load {}", "rs"), ["Load"]);
+    }
+
+    #[test]
+    fn are_what_a_rust_impl_is_for() {
+        assert_eq!(drawn_as("syn-type", "impl Repo {}", "rs"), ["Repo"]);
+    }
+
+    #[test]
+    fn are_the_same_in_go_whether_built_in_or_not() {
+        let line = "func load(id string, repo Repo) {}";
+
+        assert_eq!(drawn_as("syn-type", line, "go"), ["string", "Repo"]);
+    }
+
+    #[test]
+    fn are_not_css_properties() {
+        let line = "a { color: red; --size: 1px; -webkit-mask: none; }";
+
+        assert_eq!(drawn_as("syn-type", line, "css"), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn are_not_objects_node_provides() {
+        assert_eq!(
+            drawn_as("syn-type", "module.exports = load;", "js"),
+            Vec::<&str>::new()
+        );
+    }
+}
+
 mod regular_expressions {
     use super::*;
 
@@ -190,11 +261,6 @@ mod other_tokens {
     #[test]
     fn are_numbers() {
         assert_eq!(drawn_as("syn-number", "let x = 42;", "rs"), ["42"]);
-    }
-
-    #[test]
-    fn are_class_names() {
-        assert_eq!(drawn_as("syn-type", "class Repo {}", "ts"), ["Repo"]);
     }
 
     #[test]

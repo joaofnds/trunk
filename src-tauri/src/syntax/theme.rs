@@ -20,8 +20,8 @@ const CLASSES: [(&str, &str); 13] = [
     ),
     (
         "syn-string",
-        "string, constant.other.symbol, entity.other.inherited-class,
-        constant.other.color, markup.raw.inline, markup.inserted",
+        "string, constant.other.symbol, constant.other.color,
+        markup.raw.inline, markup.inserted",
     ),
     ("syn-comment", "comment, punctuation.definition.comment"),
     (
@@ -38,7 +38,11 @@ const CLASSES: [(&str, &str); 13] = [
     ),
     (
         "syn-type",
-        "entity.name.class, entity.name.type.class, support.class,
+        "entity.name.type, entity.name.class, entity.name.struct, entity.name.enum,
+        entity.name.trait, entity.name.impl, entity.other.inherited-class,
+        support.class, storage.type.go,
+        support.type - support.type.property-name - support.type.custom-property
+            - support.type.vendor-prefix - support.type.object,
         markup.bold, punctuation.definition.bold",
     ),
     (
