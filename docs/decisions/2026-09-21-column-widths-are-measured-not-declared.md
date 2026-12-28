@@ -72,9 +72,8 @@ seven characters always do. Every width moves with the row a pixel at a time, wi
 no breakpoints, which the product owner asked for in the same review: "The screen
 should be able to flow." A layout the app chose therefore fits the list whenever the
 row, the list less its two 4px gutters, holds the six floors and Message's floor,
-483px on macOS, measured in the running app on 2026-11-25 (346px while SHA and Date
-could shrink to their header icons); below that the row is wider than the list and
-the surplus scrolls sideways.
+450px on macOS, measured in the running app on 2026-12-28; below that the row is wider
+than the list and the surplus scrolls sideways.
 
 MUI's outlier exclusion was considered and rejected: a page with three refs has no
 distribution to exclude from.
@@ -96,7 +95,7 @@ is laid out at that sum, `tableMinWidth`, and the surplus scrolls sideways. Mess
 up its slack first, so a layout that fits never scrolls. What scrolls is a user width
 dragged past the budget, or a list narrower than the floors: measured in WebKit at a
 252px list, whose row is 244px, every column at its floor added to 346px, and the table
-scrolled 102px to bring SHA whole into view. The floors now add to 483px.
+scrolled 102px to bring SHA whole into view. The floors now add to 450px.
 
 The list's own viewport is the sideways scroller. VirtualList takes the table's width as
 `minContentWidth`, lays its content out at least that wide and lets its viewport scroll
@@ -186,7 +185,7 @@ that mirrors the dot's inset. The name is measured at runtime in the bold font H
 draws in, as every fit is. The app bundles no font: the pills draw in the system
 font, which differs per machine, so a declared width holds `main` whole on one machine
 only.
-On macOS the floor is 62px.
+On macOS the floor is 69px.
 
 It bounds the column however its width is set: a drag, a stored width, the budget, and
 a fit. A page whose refs are all shorter than `main`, one whose only ref is `dev`, shows
@@ -210,7 +209,7 @@ Message is the slack column: it has no user width and takes what the sized colum
 leave. Its summaries are measured, but only to tell the other fits how much room to
 leave it. Without a floor a narrow list drives it to zero before
 anything on screen says a width is what went wrong, so the header cell and the row
-cell both carry `MESSAGE_FLOOR`, 180px, as their minimum width.
+cell both carry `MESSAGE_FLOOR`, 148px, as their minimum width.
 
 ## What a stored width means
 
