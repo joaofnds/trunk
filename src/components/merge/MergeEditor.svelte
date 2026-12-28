@@ -195,9 +195,9 @@ function openPathMenu(event: MouseEvent) {
 			ondiscard={() => file.discardDraft(draft)}
 		/>
 	{:else if file.shown.kind === "error"}
-		{@const { message, retryable } = file.shown}
-		<PaneMessage tone="fault">
-			{message}
+		{@const { failure, retryable } = file.shown}
+		<PaneMessage tone="fault" cause={failure.cause}>
+			{failure.sentence}
 			{#snippet actions()}
 				<Button aria-label="Close merge editor" onclick={onclose}>Close</Button>
 				{#if retryable}

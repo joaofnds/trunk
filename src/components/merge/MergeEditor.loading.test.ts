@@ -45,6 +45,18 @@ describe(MergeEditor, () => {
 			},
 		);
 
+		it("puts git's reason under what failed", async () => {
+			host.refuses("get_merge_sides", {
+				code: "git_error",
+				message: "object not found",
+			});
+
+			await host.open();
+
+			expect(screen.getByText("Could not load this conflict")).toBeVisible();
+			expect(screen.getByText("object not found")).toBeVisible();
+		});
+
 		it("closes when the file is no longer conflicted", async () => {
 			host.refuses("get_merge_sides", {
 				code: "not_conflicted",
@@ -168,9 +180,7 @@ describe(MergeEditor, () => {
 			newer.reject({ code: "git_error", message: "index locked" });
 			await repliesShown();
 
-			expect(
-				screen.getByText("Could not load this conflict: index locked"),
-			).toBeVisible();
+			expect(screen.getByText("index locked")).toBeVisible();
 			expect(host.closed).toBe(0);
 		});
 

@@ -1,7 +1,7 @@
 import { onDestroy, untrack } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
 import type { GraphCommit, GraphResponse } from "../command-replies.js";
-import { errorMessage } from "../error-report.js";
+import { type FailureWords, failureWords } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { failedForNoConnection } from "../machines/no-connection.js";
 import { readAtOnce } from "../repo-change-subscription.js";
@@ -46,7 +46,7 @@ export class GraphPages {
 	#laneCount = $state(1);
 	#hasMore = $state(true);
 	#pending = $state.raw<PageRequest>();
-	#error = $state<string | null>(null);
+	#failure = $state.raw<FailureWords | null>(null);
 	#revision = $state(0);
 	#ready = $state(false);
 
@@ -58,7 +58,7 @@ export class GraphPages {
 	/** Until the first graph or its failure arrives there is nothing to show but
 	 *  the wait: a page can be held back by the stored ref visibility read, and the
 	 *  uncommitted changes row alone would read as a repository with no history. */
-	readonly awaitingFirst = $derived(!this.#ready && this.#error === null);
+	readonly awaitingFirst = $derived(!this.#ready && this.#failure === null);
 
 	#mounted = true;
 	/** Counts whole graphs, so an older answer never overwrites a newer graph. */
@@ -104,8 +104,8 @@ export class GraphPages {
 		return this.#hasMore;
 	}
 
-	get error(): string | null {
-		return this.#error;
+	get failure(): FailureWords | null {
+		return this.#failure;
 	}
 
 	get revision(): number {
@@ -129,7 +129,7 @@ export class GraphPages {
 
 		if (this.#pending) return this.#pending;
 
-		this.#error = null;
+		this.#failure = null;
 		this.#pending = { through, result: this.#readPage(through) };
 		return this.#pending;
 	}
@@ -272,7 +272,7 @@ export class GraphPages {
 	#keep(readSequence: number): void {
 		if (!this.#mounted || readSequence !== this.#sequence) return;
 
-		this.#error = null;
+		this.#failure = null;
 		this.#drawing?.confirmed();
 	}
 
@@ -346,7 +346,7 @@ export class GraphPages {
 		this.#describe(response);
 		this.#commits = response.commits;
 		this.#hasMore = response.has_more;
-		this.#error = null;
+		this.#failure = null;
 		this.#drawing?.replaced(response.commits);
 	}
 
@@ -361,6 +361,6 @@ export class GraphPages {
 	}
 
 	#fail(error: unknown): void {
-		this.#error = errorMessage(error, "Could not load the commits");
+		this.#failure = failureWords(error, "Could not load the commits");
 	}
 }

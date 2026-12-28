@@ -2,7 +2,11 @@ import { onDestroy, untrack } from "svelte";
 import type { MergeRegion, MergeSides } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { flattened } from "../display-text.js";
-import { errorMessage } from "../error-report.js";
+import {
+	errorMessage,
+	type FailureWords,
+	failureWords,
+} from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { plural } from "../plural.js";
 import { TrunkError } from "../trunk-error.js";
@@ -43,7 +47,7 @@ export interface KeptDraft extends FilePlace {
 
 interface FailedLoad extends FilePlace {
 	readonly kind: "error";
-	readonly message: string;
+	readonly failure: FailureWords;
 	readonly retryable: boolean;
 }
 
@@ -251,7 +255,7 @@ export class MergeFile {
 			kind: "error",
 			repo: place.repo,
 			path: place.path,
-			message: errorMessage(error, "Could not load this conflict"),
+			failure: failureWords(error, "Could not load this conflict"),
 			retryable,
 		};
 		this.#loading = false;

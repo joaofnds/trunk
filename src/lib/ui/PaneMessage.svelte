@@ -32,7 +32,9 @@ const role = $derived.by(() => {
 			{#if tone}
 				<span class={MARK}><StatusDot {tone} /></span>
 			{/if}
-			<span class={WORDS}>{@render children()}</span>
+			<span class={[WORDS, tone === "fault" && "text-text"]}
+				>{@render children()}</span
+			>
 		</div>
 		{#if cause}
 			<span class={WORDS}>{cause}</span>

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onDestroy, tick, untrack } from "svelte";
 import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
+import { inOneMessage } from "../../lib/error-report.js";
 import { authorShowsName } from "../../lib/graph/column-content.js";
 import { ColumnPans } from "../../lib/graph/column-pans.svelte.js";
 import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
@@ -363,7 +364,7 @@ $effect(() => {
 	/>
 
 	{#snippet failure()}
-		{pages.error}
+		{pages.failure && inOneMessage(pages.failure)}
 	{/snippet}
 	{#snippet retry()}
 		<Button onclick={() => void pages.loadNext()}>Retry</Button>
@@ -385,8 +386,10 @@ $effect(() => {
 			<div data-testid="graph-loading" class="animate-appear-late">
 				<GraphSkeleton rows={SKELETON_COUNT} inset />
 			</div>
-		{:else if pages.commits.length === 0 && pages.error}
-			<PaneMessage tone="fault" children={failure} actions={retry} />
+		{:else if pages.commits.length === 0 && pages.failure}
+			<PaneMessage tone="fault" cause={pages.failure.cause} actions={retry}
+				>{pages.failure.sentence}</PaneMessage
+			>
 		{:else}
 			{#snippet graphOverlay(height: number, firstRow: number, lastRow: number)}
 				<GraphOverlay
@@ -453,11 +456,11 @@ $effect(() => {
 				<GraphSkeleton rows={PAGE_SKELETON_COUNT} />
 			{/if}
 
-			<div class={pages.error && "px-4 py-2"}>
+			<div class={pages.failure && "px-4 py-2"}>
 				<StatusLine
-					tone={pages.error ? "fault" : undefined}
-					children={pages.error ? failure : undefined}
-					action={pages.error ? retry : undefined}
+					tone={pages.failure ? "fault" : undefined}
+					children={pages.failure ? failure : undefined}
+					action={pages.failure ? retry : undefined}
 				/>
 			</div>
 		{/if}

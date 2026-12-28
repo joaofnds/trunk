@@ -68,6 +68,20 @@ describe(CommitGraph, () => {
 			expect(await screen.findByText("commit 0")).toBeInTheDocument();
 			expect(screen.queryByText("page unavailable")).toBeNull();
 		});
+
+		it("puts git's reason under what failed", async () => {
+			host.refusesNext("get_commit_graph", {
+				code: "git_error",
+				message: "object not found",
+			});
+
+			openGraph();
+
+			expect(
+				await screen.findByText("Could not load the commits"),
+			).toBeVisible();
+			expect(screen.getByText("object not found")).toBeVisible();
+		});
 	});
 
 	// A loaded row is not necessarily in the DOM, so what the list holds is observed

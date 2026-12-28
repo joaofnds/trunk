@@ -4,12 +4,32 @@ import { showToast } from "./toast.svelte.js";
 /** How every failure opens, so the app words them all one way. */
 export type CouldNot = `Could not ${string}`;
 
-/** Trunk's own sentence says what failed, so it stands alone. */
-export function errorMessage(e: unknown, failed: CouldNot): string {
-	const reason = reasonOf(e, "");
-	if (reason === "") return failed;
+export interface FailureWords {
+	readonly sentence: string;
+	/** Git's own words, where the sentence is not the reason already. */
+	readonly cause: string | null;
+}
 
-	return isInGitsWords(e) ? withReason(failed, reason) : reason;
+/** Trunk's own sentence says what failed, so it stands alone. */
+export function failureWords(e: unknown, failed: CouldNot): FailureWords {
+	const reason = reasonOf(e, "");
+	if (reason === "") return { sentence: failed, cause: null };
+
+	return isInGitsWords(e)
+		? { sentence: failed, cause: reason }
+		: { sentence: reason, cause: null };
+}
+
+export function inOneMessage({ sentence, cause }: FailureWords): string {
+	if (cause === null) return sentence;
+
+	return cause.includes("\n")
+		? `${sentence}:\n${cause}`
+		: `${sentence}: ${cause}`;
+}
+
+export function errorMessage(e: unknown, failed: CouldNot): string {
+	return inOneMessage(failureWords(e, failed));
 }
 
 /** What goes after a sentence that already says what failed. */
@@ -26,15 +46,11 @@ export function reasonOf(e: unknown, unsaid = "unknown error"): string {
 export function failureReport(failed: CouldNot, e: unknown): string {
 	const reason = reasonOf(e);
 
-	return reason.startsWith("Could not ") ? reason : withReason(failed, reason);
+	return reason.startsWith("Could not ")
+		? reason
+		: inOneMessage({ sentence: failed, cause: reason });
 }
 
 export function reportErrorToast(e: unknown, failed: CouldNot): void {
 	showToast(errorMessage(e, failed), "error");
-}
-
-function withReason(failed: CouldNot, reason: string): string {
-	return reason.includes("\n")
-		? `${failed}:\n${reason}`
-		: `${failed}: ${reason}`;
 }

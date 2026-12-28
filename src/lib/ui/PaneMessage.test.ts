@@ -61,6 +61,15 @@ describe(PaneMessage, () => {
 		);
 	});
 
+	it("sets a failure off from the muted cause under it", () => {
+		render(PaneMessage, {
+			props: { tone: "fault", children, cause: "object not found" },
+		});
+
+		expect(screen.getByText(SENTENCE).parentElement).toHaveClass("text-text");
+		expect(screen.getByText("object not found")).not.toHaveClass("text-text");
+	});
+
 	it("keeps its actions out of what it announces", () => {
 		render(PaneMessage, { props: { tone: "fault", children, actions } });
 
