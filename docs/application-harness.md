@@ -61,8 +61,9 @@ the requests after it are served meanwhile, as the application serves them.
 One host process is one application is one test, and each gets a fresh tempdir
 `HOME`, so every managed state and the resolved `app_data_dir` isolate without
 a reset step. The repositories a host seeds are in that `HOME` too and go with it, once the
-host has exited, since a git it started may still be opening one as it ends. Writing to the
-installed app's data directory is structurally impossible.
+host and the programs it left running have ended, since a git it was starting aborts when
+its folder goes first. Writing to the installed app's data directory is
+structurally impossible.
 
 The host injects a `ReleaseSource` returning a stable `v0.0.0` GitHub response,
 so release checks report no newer version without contacting GitHub. The real

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { RefsResponse } from "../../src/lib/command-replies.js";
 import { filesUnder } from "./harness/files-under.js";
 import { HeardOutput } from "./harness/heard-output.js";
+import { HeldTailscale } from "./harness/held-tailscale.js";
 import {
 	HostClient,
 	type RepoSpec,
@@ -132,6 +133,32 @@ describe("host client", () => {
 		await stopped.shutdown({ graceMs: 0 });
 
 		expect(isRunning(stopped.pid)).toBe(false);
+	});
+
+	it("lets a program the host left running finish on shutdown", async () => {
+		const spawned = await HostClient.spawn();
+		const tailscale = new HeldTailscale(spawned.home);
+		void spawned.invoke("open_repo", { path: "tailnet://delta/repository" });
+		await waitFor("Tailscale to be asked", () => tailscale.pid());
+
+		const shutdown = spawned.shutdown();
+		await waitFor("the host to end", () => !isRunning(spawned.pid));
+		tailscale.release();
+		await shutdown;
+
+		expect(tailscale.finished()).toBe(true);
+	});
+
+	it("kills a program still running once the grace is over", async () => {
+		const spawned = await HostClient.spawn();
+		const tailscale = new HeldTailscale(spawned.home);
+		void spawned.invoke("open_repo", { path: "tailnet://delta/repository" });
+		const pid = await waitFor("Tailscale to be asked", () => tailscale.pid());
+
+		await spawned.shutdown({ graceMs: 0 });
+
+		await waitFor("Tailscale to end", () => !isRunning(pid));
+		expect(tailscale.finished()).toBe(false);
 	});
 
 	it("ends by itself when its input ends while a command waits for a machine", async () => {

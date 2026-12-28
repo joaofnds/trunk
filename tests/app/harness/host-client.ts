@@ -12,6 +12,7 @@ import {
 	otherMachineEnvironment,
 } from "./host-environment.js";
 import { OtherMachines } from "./other-machines.js";
+import { endGroupOf, killGroupOf } from "./processes.js";
 import { StalledHostSampler } from "./stalled-host.js";
 import { isStarved, starve } from "./starved-commands.js";
 import { type ReachedAs, Tailnet } from "./tailnet.js";
@@ -141,7 +142,7 @@ export class HostClient {
 	private readonly sampler = new StalledHostSampler(this);
 
 	private readonly reap = () => {
-		this.child.kill("SIGKILL");
+		if (this.child.pid !== undefined) killGroupOf(this.child.pid);
 		this.otherMachines.kill();
 		this.removeHome();
 	};
@@ -188,6 +189,7 @@ export class HostClient {
 				...(options.timeZone && { TZ: options.timeZone }),
 			},
 			stdio: ["pipe", "pipe", "pipe"],
+			detached: true,
 		});
 		const client = new HostClient(child, home, tailnet);
 
@@ -353,11 +355,21 @@ export class HostClient {
 			await this.otherMachines.haveLeftNothing();
 		} finally {
 			await this.otherMachines.close();
+			await this.endWhatItLeftRunning(graceMs);
 			this.removeHome();
 		}
 	}
 
-	/** A command the host started may still be writing there. */
+	/** A program still starting when its folder goes aborts, and macOS keeps a
+	 *  report of each abort. A git killed at once leaves half of the cache that
+	 *  Apple's tools write as it starts. */
+	private async endWhatItLeftRunning(graceMs: number): Promise<void> {
+		if (this.child.pid === undefined) return;
+
+		await endGroupOf(this.child.pid, graceMs);
+	}
+
+	/** A command in a group of its own may still be writing there. */
 	private removeHome(): void {
 		rmSync(this.home, { recursive: true, force: true, maxRetries: 5 });
 	}

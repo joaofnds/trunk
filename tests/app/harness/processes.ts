@@ -1,3 +1,5 @@
+import { delay } from "./wait.js";
+
 export function descendantsOf(table: string, root: number): string[] {
 	const rows = table.split("\n").flatMap((line) => {
 		const words = line.trim().split(/\s+/, 2);
@@ -24,5 +26,24 @@ export function isRunning(pid: number): boolean {
 		return true;
 	} catch {
 		return false;
+	}
+}
+
+/** Kills what still runs of the group once the grace is over. */
+export async function endGroupOf(
+	leader: number,
+	graceMs: number,
+): Promise<void> {
+	const deadline = Date.now() + graceMs;
+	while (isRunning(-leader) && Date.now() < deadline) await delay(5);
+
+	killGroupOf(leader);
+}
+
+export function killGroupOf(leader: number): void {
+	try {
+		process.kill(-leader, "SIGKILL");
+	} catch {
+		// Nothing of the group is left.
 	}
 }

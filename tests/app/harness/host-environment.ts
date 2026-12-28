@@ -13,6 +13,11 @@ export function cliBinary(): string {
 	return process.env.TRUNK_CLI ?? join(process.cwd(), DEFAULT_CLI);
 }
 
+/** No program is there unless a test writes one. */
+export function tailscaleProgram(home: string): string {
+	return join(home, "no-tailscale");
+}
+
 export function accountsEnvironment(
 	home: string,
 	accounts: readonly string[] = ["ada"],
@@ -39,7 +44,7 @@ export function hostEnvironment(home: string): NodeJS.ProcessEnv {
 		TMPDIR: home,
 		TRUNK_DATA_DIR: join(home, "review-store"),
 		SHELL: "",
-		TRUNK_TAILSCALE: join(home, "no-tailscale"),
+		TRUNK_TAILSCALE: tailscaleProgram(home),
 		TRUNK_LAUNCHD: "absent",
 	};
 	delete env.XDG_DATA_HOME;
