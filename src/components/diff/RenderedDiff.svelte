@@ -16,7 +16,6 @@ import type { ContentMode } from "../../lib/files/diff-modes.js";
 import type { DiffSides } from "../../lib/files/diff-sides.js";
 import type { DiffComposer } from "../../lib/review/composer-place.js";
 import { getScheduler } from "../../lib/scheduler.js";
-import { createHorizontalScrollSync } from "../../lib/scroll/scroll-sync.js";
 import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import RenderedBlock from "./RenderedBlock.svelte";
 import RenderedSeparator from "./RenderedSeparator.svelte";
@@ -56,7 +55,6 @@ const {
 
 const scheduler = getScheduler();
 const changes = new RenderedChanges(scheduler);
-const pansTogether = createHorizontalScrollSync();
 const load = new RenderedDiffLoad(
 	{
 		request: () => ({
@@ -124,7 +122,7 @@ export function step(direction: 1 | -1) {
 
 {#snippet comment()}
 	{#if composer}
-		<div class="rendered-composer">{@render composer.card("block")}</div>
+		<div class="px-4 py-2">{@render composer.card("block")}</div>
 	{/if}
 {/snippet}
 
@@ -136,69 +134,59 @@ export function step(direction: 1 | -1) {
 	{:else}
 		<div
 			data-testid="rendered-diff"
-			class="rendered-diff @container min-h-0 flex-1 overflow-auto bg-bg"
+			class="rendered-diff min-h-0 flex-1 overflow-y-auto bg-bg"
 			class:wrap={wordWrap}
 			style:--diff-flash-duration={FLASH_DURATION}
 			bind:this={changes.viewport}
 			onscroll={() => changes.onscroll()}
 		>
-			<div
-				data-testid="rendered-content"
-				class="rendered-content min-w-full"
-				class:split={layoutMode === "split"}
-				class:w-full={wordWrap || layoutMode === "split"}
-				class:w-max={!wordWrap && layoutMode !== "split"}
-			>
-				{#if unchangedNote}
-					<div class="rendered-nochange">{unchangedNote}</div>
-				{/if}
-				{#if diff && layoutMode === "split"}
-					{@const absent = absentSide(diff.rows)}
-					{#each splitSegments(rows, contentMode, commentRow) as segment, index}
-						{#if segment.kind === "hidden"}
-							<RenderedSeparator lines={segment.lines} />
-						{:else if segment.kind === "comment"}
-							{@render comment()}
-						{:else}
-							<RenderedSplit
-								rows={segment.rows}
-								absentSide={absent}
-								saysAbsent={index === 0}
-								{wordWrap}
-								{pansTogether}
+			{#if unchangedNote}
+				<div class="rendered-nochange">{unchangedNote}</div>
+			{/if}
+			{#if diff && layoutMode === "split"}
+				{@const absent = absentSide(diff.rows)}
+				{#each splitSegments(rows, contentMode, commentRow) as segment, index}
+					{#if segment.kind === "hidden"}
+						<RenderedSeparator lines={segment.lines} />
+					{:else if segment.kind === "comment"}
+						{@render comment()}
+					{:else}
+						<RenderedSplit
+							rows={segment.rows}
+							absentSide={absent}
+							saysAbsent={index === 0}
+							{changes}
+							{onblockcontextmenu}
+						/>
+					{/if}
+				{/each}
+			{:else}
+				{#each rows as drawn}
+					{#if drawn.kind === "hidden"}
+						<RenderedSeparator lines={drawn.lines} />
+					{:else}
+						{@const { blocks, note } = inlineRow(drawn.row, contentMode)}
+						{#each blocks as block, copy}
+							<RenderedBlock
+								{block}
+								change={copy === 0 ? drawn.change : null}
 								{changes}
-								{onblockcontextmenu}
+								oncontextmenu={onblockcontextmenu}
 							/>
+						{/each}
+						{#if note}
+							<div
+								data-testid="block-note"
+								class="px-4 pb-2 text-small leading-normal tracking-wide text-text-muted italic"
+								>{note}</div
+							>
 						{/if}
-					{/each}
-				{:else}
-					{#each rows as drawn}
-						{#if drawn.kind === "hidden"}
-							<RenderedSeparator lines={drawn.lines} />
-						{:else}
-							{@const { blocks, note } = inlineRow(drawn.row, contentMode)}
-							{#each blocks as block, copy}
-								<RenderedBlock
-									{block}
-									change={copy === 0 ? drawn.change : null}
-									{changes}
-									oncontextmenu={onblockcontextmenu}
-								/>
-							{/each}
-							{#if note}
-								<div
-									data-testid="block-note"
-									class="px-4 pb-2 text-small leading-normal tracking-wide text-text-muted italic"
-									>{note}</div
-								>
-							{/if}
-							{#if drawn.row === commentRow}
-								{@render comment()}
-							{/if}
+						{#if drawn.row === commentRow}
+							{@render comment()}
 						{/if}
-					{/each}
-				{/if}
-			</div>
+					{/if}
+				{/each}
+			{/if}
 		</div>
 	{/if}
 	{#if composer && !commentShown}
@@ -207,19 +195,9 @@ export function step(direction: 1 | -1) {
 </div>
 
 <style>
-.rendered-composer {
-	position: sticky;
-	left: 0;
-	width: 100cqi;
-	padding: var(--space-2) var(--space-4);
-	white-space: normal;
-}
 .rendered-diff.wrap :global(.markdown-body pre code) {
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
-}
-.rendered-diff:not(.wrap) .rendered-content {
-	white-space: nowrap;
 }
 .rendered-nochange {
 	padding: var(--space-2) var(--space-4);

@@ -7,9 +7,9 @@ import {
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { type ColorRun, captureColorLine, colorRuns } from "./color-line.js";
 import { extentOf, leftOf, rightOf, styleOf } from "./measure-element.js";
+import { openRendered, showSideBySide } from "./rendered-markdown.js";
 import type { Scene } from "./scene.js";
 import { tokenColor } from "./token-color.js";
-import { openUnstagedFile } from "./unstaged-file.js";
 
 export function changesInline(
 	repo: RepoSpec,
@@ -31,9 +31,7 @@ export function newSideOfSplit(
 		const { page } = app;
 		await app.openRepository(repo, signal);
 		await openRendered(page, file, signal);
-		await page
-			.getByRole("button", { name: "Side-by-side view", exact: true })
-			.click({ signal });
+		await showSideBySide(page, signal);
 
 		return new MarkdownTints(
 			page,
@@ -41,13 +39,6 @@ export function newSideOfSplit(
 			signal,
 		);
 	};
-}
-
-async function openRendered(page: Page, file: string, signal: AbortSignal) {
-	await openUnstagedFile(page, file, signal);
-	await page
-		.getByRole("button", { name: "Show rendered markdown", exact: true })
-		.click({ signal });
 }
 
 class MarkdownTints {

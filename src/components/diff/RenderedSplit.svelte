@@ -1,5 +1,4 @@
 <script lang="ts">
-import type { Attachment } from "svelte/attachments";
 import type { BlockSource } from "../../lib/diff/markdown.js";
 import type { SplitRow } from "../../lib/diff/rendered-blocks.js";
 import type { RenderedChanges } from "../../lib/diff/rendered-changes.svelte.js";
@@ -9,28 +8,18 @@ interface Props {
 	rows: readonly SplitRow[];
 	absentSide: "before" | "after" | null;
 	saysAbsent: boolean;
-	wordWrap: boolean;
-	pansTogether: Attachment<HTMLElement>;
 	changes: RenderedChanges;
 	onblockcontextmenu: (event: MouseEvent, source: BlockSource) => void;
 }
 
-const {
-	rows,
-	absentSide,
-	saysAbsent,
-	wordWrap,
-	pansTogether,
-	changes,
-	onblockcontextmenu,
-}: Props = $props();
+const { rows, absentSide, saysAbsent, changes, onblockcontextmenu }: Props =
+	$props();
 
 function jumpSide({ before }: SplitRow) {
 	return before ? "before" : "after";
 }
 
-const COLUMN =
-	"overflow-x-auto overscroll-x-none scrollbar-none bg-bg first:border-r first:border-border";
+const COLUMN = "bg-bg first:border-r first:border-border";
 </script>
 
 <div data-testid="rendered-columns" class="grid grid-cols-2">
@@ -51,40 +40,32 @@ const COLUMN =
 				data-testid="rendered-column"
 				class={[COLUMN, "shares-rows"]}
 				style:grid-row="span {rows.length}"
-				{@attach pansTogether}
 			>
-				<div
-					class="shares-rows min-w-full"
-					class:w-full={wordWrap}
-					class:w-max={!wordWrap}
-					style:grid-row="span {rows.length}"
-				>
-					{#each rows as row}
-						{@const block = row[side]}
-						<div
-							class="split-cell grid"
-							class:rendered-phantom={!block}
-							data-side={side === "before" ? "old" : "new"}
-						>
-							{#if block}
-								<RenderedBlock
-									{block}
-									change={jumpSide(row) === side ? row.change : null}
-									{changes}
-									oncontextmenu={onblockcontextmenu}
-								/>
-							{/if}
-						</div>
-					{/each}
-				</div>
+				{#each rows as row}
+					{@const block = row[side]}
+					<div
+						class="split-cell grid"
+						class:rendered-phantom={!block}
+						data-side={side === "before" ? "old" : "new"}
+					>
+						{#if block}
+							<RenderedBlock
+								{block}
+								change={jumpSide(row) === side ? row.change : null}
+								{changes}
+								oncontextmenu={onblockcontextmenu}
+							/>
+						{/if}
+					</div>
+				{/each}
 			</div>
 		{/if}
 	{/each}
 </div>
 
 <style>
-/* Each column scrolls sideways by itself, and both take their rows from this
-   grid, so a block stays level with its counterpart. */
+/* Both columns take their rows from this grid, so a block stays level with its
+   counterpart. */
 .shares-rows {
 	display: grid;
 	grid-template-rows: subgrid;

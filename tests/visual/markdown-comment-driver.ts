@@ -372,14 +372,16 @@ export class MarkdownCommentDriver {
 
 	private async scrollToEnd(selector: string): Promise<number> {
 		const surface = this.page.locator(selector);
-		await surface.evaluate((viewport) => {
+		const height = await surface.evaluate((viewport) => {
 			viewport.scrollTop = 0;
+
+			return viewport.scrollHeight;
 		});
 		await surface.hover({
 			signal: this.signal,
 			...(selector === COMPOSER_FOOTER && { position: { x: 2, y: 2 } }),
 		});
-		await this.page.mouse.wheel(0, 4_000);
+		await this.page.mouse.wheel(0, height);
 
 		return this.waitForScrollEnd(selector);
 	}
