@@ -106,6 +106,25 @@ describe("host client", () => {
 		expect(existsSync(spawned.home)).toBe(false);
 	});
 
+	it("removes a repository it seeded on shutdown", async () => {
+		const spawned = await HostClient.spawn();
+		const repository = await spawned.seedRepo(oneCommit);
+
+		await spawned.shutdown();
+
+		expect(existsSync(repository)).toBe(false);
+	});
+
+	it("removes a repository seeded by a host that ended by itself", async () => {
+		const spawned = await HostClient.spawn();
+		const repository = await spawned.seedRepo(oneCommit);
+		await spawned.inputEnds();
+
+		await spawned.shutdown();
+
+		expect(existsSync(repository)).toBe(false);
+	});
+
 	it("ends a host that has stopped answering on shutdown", async () => {
 		const stopped = await HostClient.spawn();
 		process.kill(stopped.pid, "SIGSTOP");
@@ -185,7 +204,6 @@ describe("host client", () => {
 	it("shuts down in order when asked to while a command waits for a machine", async () => {
 		host = await HostClient.spawn({ otherMachines: true });
 		await host.otherMachines.hang("delta");
-		const repository = await host.seedRepo(oneCommit);
 		const opening = host.invoke("open_repo", {
 			path: "tailnet://delta/repository",
 		});
@@ -198,16 +216,24 @@ describe("host client", () => {
 		await host.inputEndsBehindARequestToShutDown();
 
 		await ended;
-		expect(existsSync(repository)).toBe(false);
 	});
 
 	it("shuts down in order when its input ends right behind the request to", async () => {
+		host = await HostClient.spawn();
+		await host.inputEndsBehindARequestToShutDown();
+
+		const sent = host.invoke("list_refs", { path: "/nowhere" });
+
+		await expect(sent).rejects.toThrow("exited with code 0");
+	});
+
+	it("leaves a repository in place as it ends, since a command it started may still be reading it", async () => {
 		host = await HostClient.spawn();
 		const repository = await host.seedRepo(oneCommit);
 
 		await host.inputEndsBehindARequestToShutDown();
 
-		expect(existsSync(repository)).toBe(false);
+		expect(existsSync(repository)).toBe(true);
 	});
 
 	it("ends a CLI run that has not exited on shutdown", async () => {

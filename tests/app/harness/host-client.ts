@@ -121,8 +121,8 @@ interface Pending {
 
 /**
  * How long `shutdown` gives the host to exit by itself, which it does in
- * milliseconds and which is what removes the repositories it seeded. A host
- * that has stopped answering never reads the verb, so it is killed after this.
+ * milliseconds. A host that has stopped answering never reads the verb, so it
+ * is killed after this.
  */
 const SHUTDOWN_GRACE_MS = 5_000;
 
@@ -143,7 +143,7 @@ export class HostClient {
 	private readonly reap = () => {
 		this.child.kill("SIGKILL");
 		this.otherMachines.kill();
-		rmSync(this.home, { recursive: true, force: true });
+		this.removeHome();
 	};
 
 	private constructor(
@@ -353,8 +353,13 @@ export class HostClient {
 			await this.otherMachines.haveLeftNothing();
 		} finally {
 			await this.otherMachines.close();
-			rmSync(this.home, { recursive: true, force: true });
+			this.removeHome();
 		}
+	}
+
+	/** A command the host started may still be writing there. */
+	private removeHome(): void {
+		rmSync(this.home, { recursive: true, force: true, maxRetries: 5 });
 	}
 
 	private ask<Verb extends keyof Answers>(

@@ -163,7 +163,6 @@ impl Host {
     }
 
     fn end(self) -> ! {
-        drop(self.repos);
         drop(self.application);
         self.output.end()
     }

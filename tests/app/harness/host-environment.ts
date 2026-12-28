@@ -30,11 +30,13 @@ export function accountsEnvironment(
  *  The editor variables are dropped, or the rebase editor-pin guards pass with
  *  the production fix reverted. `SHELL` is emptied so no host spawns `$SHELL -l
  *  -i -c`. `TRUNK_TAILSCALE` and `TRUNK_LAUNCHD` keep the host off this
- *  machine's Tailscale and launchd. */
+ *  machine's Tailscale and launchd. `TMPDIR` puts the repositories the host
+ *  seeds in the home, which outlives the host. */
 export function hostEnvironment(home: string): NodeJS.ProcessEnv {
 	const env: NodeJS.ProcessEnv = {
 		...withoutDevelopersGit(),
 		HOME: home,
+		TMPDIR: home,
 		TRUNK_DATA_DIR: join(home, "review-store"),
 		SHELL: "",
 		TRUNK_TAILSCALE: join(home, "no-tailscale"),
