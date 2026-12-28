@@ -1,8 +1,8 @@
 use super::super::blocks::Block;
-use super::MarkdownRow;
 use super::changed::changed_row;
-use super::folding::Window;
 use super::lines::Sides;
+use super::{MarkdownRow, View};
+use crate::word_spans::WordDiffBudget;
 
 /// An anchor whose counterpart differs or is used up joins the touched ones, because a boundary
 /// that moved across equal lines would otherwise misalign every anchor after it.
@@ -12,8 +12,7 @@ use super::lines::Sides;
 pub(super) fn rows(
     blocks: &Sides<Vec<Block>>,
     touched: &Sides<Vec<bool>>,
-    ignore_whitespace: bool,
-    window: &Window<'_>,
+    view: &View<'_>,
 ) -> Vec<MarkdownRow> {
     let mut before = blocks.before.iter().zip(&touched.before).peekable();
     let mut after = blocks.after.iter().zip(&touched.after).peekable();
@@ -23,7 +22,8 @@ pub(super) fn rows(
             before: Vec::new(),
             after: Vec::new(),
         },
-        window,
+        view,
+        words: WordDiffBudget::for_a_file(),
     };
     let mut anchored_to = 0;
 
@@ -40,7 +40,7 @@ pub(super) fn rows(
 
         match (before.next(), after.next()) {
             (None, None) => break,
-            (Some((old, _)), Some((new, _))) if same_block(old, new, ignore_whitespace) => {
+            (Some((old, _)), Some((new, _))) if same_block(old, new, view.ignore_whitespace) => {
                 rows.pair_pending(new.start_line);
                 rows.done.push(unchanged(new));
                 anchored_to = new.end_line;
@@ -72,7 +72,8 @@ fn same_block(before: &Block, after: &Block, ignore_whitespace: bool) -> bool {
 struct Rows<'a> {
     done: Vec<MarkdownRow>,
     pending: Sides<Vec<&'a Block>>,
-    window: &'a Window<'a>,
+    view: &'a View<'a>,
+    words: WordDiffBudget<'static>,
 }
 
 impl Rows<'_> {
@@ -83,7 +84,8 @@ impl Rows<'_> {
 
         for (&old, &new) in before.iter().zip(&after) {
             if old.kind == new.kind {
-                self.done.push(changed_row(old, new, self.window));
+                self.done
+                    .push(changed_row(old, new, self.view, &mut self.words));
             } else {
                 self.done.push(removed(old, new.start_line));
                 self.done.push(added(new));

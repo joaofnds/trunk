@@ -5,7 +5,7 @@ use std::fmt::Write as FmtWrite;
 use comrak::adapters::SyntaxHighlighterAdapter;
 
 use crate::markup::Markup;
-use crate::syntax;
+use crate::syntax::{self, ClassedText};
 
 struct TrunkSyntaxAdapter;
 
@@ -47,20 +47,24 @@ fn write_highlighted_lines(
     let mut lines = code.split('\n').peekable();
     while let Some(line) = lines.next() {
         let tokens = syntax::highlight_line_with(hl, line);
-        for (class, text) in syntax::classed_text(line, &tokens) {
-            if class.is_empty() {
-                comrak::html::escape(output, text)?;
-            } else {
-                write!(output, "<span class=\"{class}\">")?;
-                comrak::html::escape(output, text)?;
-                output.write_str("</span>")?;
-            }
+        for part in syntax::classed_text(line, &tokens, &[]) {
+            write_classed(output, &part)?;
         }
         if lines.peek().is_some() {
             output.write_str("\n")?;
         }
     }
     Ok(())
+}
+
+pub(super) fn write_classed(output: &mut dyn FmtWrite, part: &ClassedText<'_>) -> std::fmt::Result {
+    if part.class.is_empty() {
+        return comrak::html::escape(output, part.text);
+    }
+
+    write!(output, "<span class=\"{}\">", part.class)?;
+    comrak::html::escape(output, part.text)?;
+    output.write_str("</span>")
 }
 
 pub(super) fn render_html(markdown: &str, options: &comrak::Options<'_>) -> Markup {

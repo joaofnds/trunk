@@ -63,9 +63,10 @@ function sourceMenu(node: HTMLElement) {
 .markdown-body {
 	font-size: var(--text-body);
 }
-/* The item or table row the backend puts where it folded others away. */
+/* The item, table row or line of code the backend puts where it folded others away. */
 .markdown-body :global(.rendered-fold-note) {
 	color: var(--color-text-muted);
+	font-family: var(--font-prose);
 	font-size: var(--text-small);
 	font-style: italic;
 	letter-spacing: var(--tracking-wide);

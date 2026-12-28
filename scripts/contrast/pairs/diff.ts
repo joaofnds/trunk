@@ -1,7 +1,15 @@
 import { aa, aaa, apart, graphic, type Section, type Stack } from "../audit.js";
 import { Stylesheet } from "../stylesheet.js";
 import { SYNTAX } from "./inks.js";
-import { CARD, LINE_TINTS, PAGE, RAISED, SURFACE, tint } from "./surfaces.js";
+import {
+	CARD,
+	FENCE,
+	LINE_TINTS,
+	PAGE,
+	RAISED,
+	SURFACE,
+	tint,
+} from "./surfaces.js";
 import { wordChecks } from "./words.js";
 
 const actions = Stylesheet.read("src/components/diff/DiffActionGroup.svelte");
@@ -223,6 +231,16 @@ const RENDERED_MARKS: Section = {
 	}),
 };
 
+const RENDERED_FOLDS: Section = {
+	title: "Notes where rendered Markdown hides lines",
+	checks: Object.entries({
+		"the page": [PAGE],
+		"a code block": FENCE,
+	} satisfies Record<string, Stack>).map(([place, on]) =>
+		aa(`note on ${place}`, { ink: "--color-text-muted", on }),
+	),
+};
+
 const TASK_BOXES: Section = {
 	title: "Task boxes in rendered Markdown",
 	checks: [
@@ -258,5 +276,6 @@ export const DIFF: readonly Section[] = [
 	COMMENT_RANGE,
 	BLAME,
 	RENDERED_MARKS,
+	RENDERED_FOLDS,
 	TASK_BOXES,
 ];

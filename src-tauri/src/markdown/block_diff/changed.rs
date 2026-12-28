@@ -2,22 +2,32 @@ use super::super::blocks::{Block, Container, Content};
 use super::super::legibility::marks_point_at_words;
 use super::super::mark::Mark;
 use super::super::word_merge::{html_token_merge, leaf_word_merge};
-use super::MarkdownRow;
+use super::code_copies::code_copies;
 use super::container_copy::ContainerCopy;
 use super::copies::Copies;
 use super::folding::Window;
 use super::leaf_diff::{LeafChange, LeafDiff, renders_same};
 use super::lines::{Side, Sides};
+use super::{MarkdownRow, View};
 use crate::markup::Markup;
+use crate::word_spans::WordDiffBudget;
 
-pub(super) fn changed_row(before: &Block, after: &Block, window: &Window<'_>) -> MarkdownRow {
-    let renders_identically = renders_same(&before.html, &after.html);
+pub(super) fn changed_row(
+    before: &Block,
+    after: &Block,
+    view: &View<'_>,
+    words: &mut WordDiffBudget<'_>,
+) -> MarkdownRow {
+    let renders_identically = reads_the_same(before, after);
     let copies = match (&before.content, &after.content) {
-        (Content::Leaves(old), Content::Leaves(new)) => container_copies(old, new, window),
+        (Content::Leaves(old), Content::Leaves(new)) => container_copies(old, new, &view.window),
         (Content::Whole { raw_html: old }, Content::Whole { raw_html: new })
-            if !holds_a_fence(before, old) && !holds_a_fence(after, new) =>
+            if !holds_a_fence(old) && !holds_a_fence(new) =>
         {
             whole_copies(before, after, old, new, renders_identically)
+        }
+        (Content::Code(old), Content::Code(new)) => {
+            code_copies(old, new, view, words).unwrap_or_else(|| Copies::plain(before, after))
         }
         _ => Copies::plain(before, after),
     };
@@ -37,10 +47,20 @@ pub(super) fn changed_row(before: &Block, after: &Block, window: &Window<'_>) ->
     }
 }
 
-/// A fence never takes word marks, since one would split the highlighted `<code>` around
-/// it. The kind alone misses a fence inside a quote.
-fn holds_a_fence(block: &Block, raw_html: &str) -> bool {
-    block.kind == "code_block" || raw_html.contains("<pre>")
+/// Whitespace is part of what code says, and nowhere else.
+fn reads_the_same(before: &Block, after: &Block) -> bool {
+    let is_the_same_code = match (&before.content, &after.content) {
+        (Content::Code(old), Content::Code(new)) => old.text == new.text,
+        _ => true,
+    };
+
+    is_the_same_code && renders_same(&before.html, &after.html)
+}
+
+/// A fence inside a quote never takes word marks, since one would split the highlighted
+/// `<code>` around it.
+fn holds_a_fence(raw_html: &str) -> bool {
+    raw_html.contains("<pre>")
 }
 
 fn whole_copies(

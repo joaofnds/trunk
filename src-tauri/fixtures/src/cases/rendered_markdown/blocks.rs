@@ -149,7 +149,8 @@ A closing paragraph outside the block.
         .to_string(),
         edited: r"docs: edit prose inside a raw-HTML block
 
-Rendered view: the block's SOURCE is on screen, both sides, as a code block.
+Rendered view: the block's SOURCE is on screen as a code block, and the one line
+that changed stands as it was above how it is, each tinted with its words marked.
 
 Sanitization strips raw HTML by design, so this block renders to nothing at
 all. Showing the source is what puts the change in front of the reader. An

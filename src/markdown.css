@@ -126,13 +126,17 @@
 .markdown-body pre {
 	position: relative;
 	margin: 0.7em 0;
-	padding: 0.8em 1em;
+	padding: 0.8em 0;
 	overflow: auto;
 	border-radius: var(--radius);
 	background: var(--color-muted-bg);
 }
 .markdown-body pre code {
-	padding: 0;
+	--md-code-inset: 1.2em;
+	display: block;
+	width: max-content;
+	min-width: 100%;
+	padding: 0 var(--md-code-inset);
 	border-radius: 0;
 	background: transparent;
 	font-size: 0.85em;

@@ -5,6 +5,8 @@ export const GROUP = "--color-surface-group";
 export const CARD = "--color-comment-card-bg";
 export const CARD_HEADER = "--color-comment-card-header-bg";
 
+export const FENCE = [PAGE, "--color-muted-bg"] as const;
+
 export const LINE_TINTS = {
 	context: [],
 	add: ["--color-diff-add-bg"],

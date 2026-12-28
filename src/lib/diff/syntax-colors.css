@@ -1,7 +1,9 @@
 :where(.merge-word) {
 	color: inherit;
 }
-:is(.word-add, .word-delete, .merge-word) {
+:is(.word-add, .word-delete, .merge-word),
+pre .md-added > .md-word-add,
+pre .md-removed > .md-word-delete {
 	--color-selection: color-mix(
 		in oklch,
 		var(--color-selection-word) 40%,

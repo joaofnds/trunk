@@ -80,6 +80,22 @@ li.md-removed::before {
 	box-shadow: inset 3px 0 0 var(--color-diff-delete);
 }
 
+/* A changed line of code is tinted across its block, over the padding at both ends, as
+   a changed line is across the pane in the source view. It stands on the source view's
+   own surface, where the colors of its syntax are legible on a changed word. On the
+   block's lighter one they are not. */
+.markdown-body pre .md-added,
+.markdown-body pre .md-removed {
+	display: block;
+	margin-inline: calc(-1 * var(--md-code-inset));
+	padding-inline: var(--md-code-inset);
+	background-color: var(--color-surface);
+	background-image: linear-gradient(var(--color-diff-add-bg) 0 0);
+}
+.markdown-body pre .md-removed {
+	background-image: linear-gradient(var(--color-diff-delete-bg) 0 0);
+}
+
 /* Keyed on these classes and never on a bare <del> or <ins>, since the author's
    own strikethrough is a <del> with no class. The line through or under the words
    tells the change apart without its color. */
@@ -106,9 +122,19 @@ li.md-removed::before {
 }
 .markdown-body .md-word-delete,
 .markdown-body .md-word-add,
-.markdown-body .md-word-delete *,
-.markdown-body .md-word-add * {
+.markdown-body .md-word-delete :not(pre .md-removed *),
+.markdown-body .md-word-add :not(pre .md-added *) {
 	color: var(--color-diff-text);
+}
+/* A changed line of code is drawn as in the source view, where the line's own tint says
+   which way it changed and its words keep the colors of their syntax. */
+.markdown-body pre .md-removed > .md-word-delete {
+	background: var(--color-diff-word-delete-bg);
+	text-decoration: none;
+}
+.markdown-body pre .md-added > .md-word-add {
+	background: var(--color-diff-word-add-bg);
+	text-decoration: none;
 }
 /* Said by a screen reader and hidden from sight. Without it the two texts of a
    changed paragraph read as one sentence. */

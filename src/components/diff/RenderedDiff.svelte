@@ -196,6 +196,7 @@ export function step(direction: 1 | -1) {
 
 <style>
 .rendered-diff.wrap :global(.markdown-body pre code) {
+	width: auto;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }

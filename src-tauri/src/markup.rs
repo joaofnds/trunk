@@ -14,8 +14,8 @@ use serde_json::Value;
 
 const MARKUP: &str = "markup";
 
-/// The only classes a `<span>` keeps. `syntax::color_to_css_class` emits them, so fenced
-/// code keeps its highlighting.
+/// A `<span>` keeps these, which `syntax::color_to_css_class` emits, so fenced code keeps
+/// its highlighting. The only others it keeps are a changed line's tint and a fold's note.
 const SYN_CLASSES: &[&str] = &[
     "syn-keyword",
     "syn-string",
@@ -77,10 +77,12 @@ fn sanitize(html: &str) -> String {
         .set_tag_attribute_value("input", "type", "checkbox")
         .add_url_schemes(["trunk-asset"])
         .add_allowed_classes("span", SYN_CLASSES.iter().copied())
+        .add_allowed_classes("span", MD_TINT_CLASSES.iter().copied())
         .add_allowed_classes("tr", MD_TINT_CLASSES.iter().copied())
         .add_allowed_classes("li", MD_TINT_CLASSES.iter().copied())
         .add_allowed_classes("del", MD_WORD_CLASSES.iter().copied())
         .add_allowed_classes("ins", MD_WORD_CLASSES.iter().copied())
+        .add_allowed_classes("span", [FOLD_NOTE_CLASS])
         .add_allowed_classes("li", [FOLD_NOTE_CLASS])
         .add_allowed_classes("tr", [FOLD_NOTE_CLASS]);
     builder.clean(html).to_string()

@@ -253,7 +253,7 @@ readonly blockKind: string, readonly afterStart: number, readonly afterEnd: numb
 /**
  * ONE copy of the block carrying both its del and its ins marks, which is
  * what the inline view renders. `None` when no such copy can be built (a
- * code block, a dense rewrite), and the view falls back to the
+ * dense rewrite, a fence in a quote), and the view falls back to the
  * before/after pair.
  */
 readonly mergedHtml?: Markup, 
@@ -263,7 +263,7 @@ readonly mergedHtml?: Markup,
  */
 readonly hasTints?: boolean, readonly rendersIdentically?: boolean, 
 /**
- * `None` for a block with no leaves, and whenever nothing was dropped, and the
+ * `None` for a block with no leaves and no lines of code, and whenever nothing was dropped, and the
  * frontend then renders `merged_html` in both modes.
  */
 readonly hunkMergedHtml?: Markup, readonly hunkBeforeHtml?: Markup, readonly hunkAfterHtml?: Markup, readonly afterStart: number, readonly afterEnd: number, };

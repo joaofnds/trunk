@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 pub(super) struct Sides<T> {
     pub(super) before: T,
     pub(super) after: T,
@@ -33,12 +35,18 @@ impl LineDiff {
     }
 
     pub(super) fn changed(&self) -> Sides<ChangedLines> {
-        let changed = || self.0.iter().filter(|op| !is_equal(op));
-
         Sides {
-            before: changed().flat_map(similar::DiffOp::old_range).collect(),
-            after: changed().flat_map(similar::DiffOp::new_range).collect(),
+            before: self.changes().flat_map(|change| change.before).collect(),
+            after: self.changes().flat_map(|change| change.after).collect(),
         }
+    }
+
+    /// 0-based, and empty on the side that has no line of a change.
+    pub(super) fn changes(&self) -> impl Iterator<Item = Sides<Range<usize>>> {
+        self.0.iter().filter(|op| !is_equal(op)).map(|op| Sides {
+            before: op.old_range(),
+            after: op.new_range(),
+        })
     }
 
     /// 1-based, before side first.
@@ -59,9 +67,8 @@ const fn is_equal(op: &similar::DiffOp) -> bool {
 /// coordinates.
 fn without_line_whitespace(text: &str) -> String {
     text.lines()
-        .map(|line| line.split_whitespace().collect::<String>())
-        .collect::<Vec<_>>()
-        .join("\n")
+        .flat_map(|line| line.split_whitespace().chain(["\n"]))
+        .collect()
 }
 
 fn line_number(index: usize) -> u32 {

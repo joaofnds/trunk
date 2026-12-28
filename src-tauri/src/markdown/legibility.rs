@@ -105,7 +105,7 @@ fn without_fold_notes(html: &str) -> String {
 }
 
 fn first_fold_note(html: &str) -> Option<Range<usize>> {
-    ["li", "tr"]
+    ["li", "tr", "span"]
         .iter()
         .filter_map(|tag| {
             let start = html.find(&format!("<{tag} class=\"{FOLD_NOTE_CLASS}\""))?;

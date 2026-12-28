@@ -74,6 +74,24 @@ describe("the rendered markdown diff", () => {
 		expect(app.diffPane.renderedWordAdded()).toEqual([]);
 	});
 
+	it("points at the one line of a code block that changed", async () => {
+		const doc = (count: string) =>
+			["```", "install the tools", `retry ${count} times`, "done", "```"].join(
+				"\n",
+			);
+		const app = await setup({
+			repo: editedDoc({ before: doc("two"), after: doc("five") }),
+		});
+		await showRenderedDoc(app);
+
+		await expect(
+			waitForSome("the tinted line", () => app.diffPane.renderedAdded()),
+		).resolves.toEqual(["retry five times"]);
+		expect(app.diffPane.renderedRemoved()).toEqual(["retry two times"]);
+		expect(app.diffPane.renderedWordDeleted()).toEqual(["two"]);
+		expect(app.diffPane.renderedWordAdded()).toEqual(["five"]);
+	});
+
 	it("says a rewrapped paragraph renders identically", async () => {
 		const app = await setup({
 			repo: editedDoc({

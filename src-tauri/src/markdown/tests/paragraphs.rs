@@ -52,11 +52,6 @@ mod keeps_the_wash {
     }
 
     #[test]
-    fn over_changed_code() {
-        assert_washed("```rust\nlet x = 1;\n```", "```rust\nlet x = 2;\n```");
-    }
-
-    #[test]
     fn over_changed_code_in_a_quote() {
         assert_washed(
             "> text\n>\n> ```rust\n> let x = 1;\n> ```",
@@ -106,14 +101,5 @@ mod has_no_merged_copy {
         let heading = changed("## a title", "### a title");
 
         assert_eq!(heading.merged, None);
-    }
-
-    #[test]
-    fn of_changed_code() {
-        let code = changed("```rust\nlet x = 1;\n```", "```rust\nlet x = 2;\n```");
-
-        assert_eq!(code.merged, None);
-        assert_has(&code.before, "<pre>");
-        assert_has(&code.after, "<pre>");
     }
 }

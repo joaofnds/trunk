@@ -1,4 +1,6 @@
 mod changed;
+mod code_copies;
+mod code_lines;
 mod container_copy;
 mod copies;
 mod folding;
@@ -55,7 +57,7 @@ pub(crate) enum MarkdownRow {
         before_span: [u32; 2],
         /// ONE copy of the block carrying both its del and its ins marks, which is
         /// what the inline view renders. `None` when no such copy can be built (a
-        /// code block, a dense rewrite), and the view falls back to the
+        /// dense rewrite, a fence in a quote), and the view falls back to the
         /// before/after pair.
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
@@ -68,7 +70,7 @@ pub(crate) enum MarkdownRow {
         #[serde(skip_serializing_if = "is_false")]
         #[ts(optional, as = "Option<_>")]
         renders_identically: bool,
-        /// `None` for a block with no leaves, and whenever nothing was dropped, and the
+        /// `None` for a block with no leaves and no lines of code, and whenever nothing was dropped, and the
         /// frontend then renders `merged_html` in both modes.
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
@@ -106,6 +108,12 @@ pub(crate) struct MarkdownDiff {
     pub(super) after_line_rewrite: Option<SourceLineRewrite>,
 }
 
+/// How the reader asked to see the two documents.
+struct View<'a> {
+    window: Window<'a>,
+    ignore_whitespace: bool,
+}
+
 /// Front matter is rewritten in both before the line diff, so line numbers and blocks
 /// share one coordinate system.
 #[must_use]
@@ -128,11 +136,14 @@ pub(crate) fn diff_markdown_blocks(
     };
     let changed = lines.changed();
     let touched = touched_blocks(&blocks, &lines, &changed, &before_text, &after_text);
-    let window = Window {
-        changed: &changed,
-        context_lines: request.context_lines,
+    let view = View {
+        window: Window {
+            changed: &changed,
+            context_lines: request.context_lines,
+        },
+        ignore_whitespace: request.ignore_whitespace,
     };
-    let rows = walk::rows(&blocks, &touched.blocks, request.ignore_whitespace, &window);
+    let rows = walk::rows(&blocks, &touched.blocks, &view);
 
     MarkdownDiff {
         whitespace_only: before_md != after_md

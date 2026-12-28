@@ -1,3 +1,4 @@
+mod code_blocks;
 mod comments;
 mod fixture_corpus;
 mod fixtures;

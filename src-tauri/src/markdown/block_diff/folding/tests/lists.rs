@@ -19,7 +19,7 @@ pub(super) fn list(markdown: &str) -> Container {
     .remove(0);
     match block.content {
         Content::Leaves(container) => container,
-        Content::Whole { .. } => panic!("a list has leaves"),
+        Content::Whole { .. } | Content::Code(_) => panic!("a list has leaves"),
     }
 }
 

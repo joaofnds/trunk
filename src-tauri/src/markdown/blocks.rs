@@ -1,3 +1,4 @@
+use super::code::Code;
 use super::document::Document;
 use super::legibility::shows_nothing;
 use super::rendering::{build_options, format_node};
@@ -22,6 +23,7 @@ pub(super) enum Content {
         raw_html: String,
     },
     Leaves(Container),
+    Code(Code),
 }
 
 pub(super) struct Container {
@@ -75,37 +77,60 @@ struct Source<'a> {
 }
 
 impl Source<'_> {
+    /// Raw HTML sanitizes away to nothing, so a `<details>` section shows its source
+    /// instead of reaching the reader blank. The source is judged by its own characters,
+    /// since an element's name is the very content to show.
     fn block<'n>(&self, node: &'n AstNode<'n>) -> Block {
         let span = node.data.borrow().sourcepos;
         let last = span.end.line.min(self.lines.len());
         let source = self.lines[span.start.line - 1..last].join("\n");
         let raw_html = format_node(node, &self.plain);
+        let rendered = Markup::sanitized(&raw_html);
+        let (html, content) = if shows_nothing(&rendered) && !source.trim().is_empty() {
+            let code = Code {
+                language: None,
+                text: format!("{source}\n"),
+            };
+            (Markup::sanitized(&as_code(&source)), Content::Code(code))
+        } else {
+            (rendered, self.content(node, raw_html))
+        };
 
         Block {
             kind: kind(node).to_owned(),
-            html: shown(Markup::sanitized(&raw_html), &source),
+            html,
             source,
-            content: leaf_parent(node).map_or_else(
-                || Content::Whole { raw_html },
-                |parent| {
-                    let first = first_number(parent);
-
-                    Content::Leaves(Container {
-                        leaves: parent
-                            .children()
-                            .enumerate()
-                            .map(|(index, child)| Leaf {
-                                number: first.map(|first| first + index),
-                                ..self.leaf(child)
-                            })
-                            .collect(),
-                        annotated_html: format_node(node, &self.annotated),
-                    })
-                },
-            ),
+            content,
             start_line: line_number(span.start.line),
             end_line: line_number(span.end.line),
         }
+    }
+
+    fn content<'n>(&self, node: &'n AstNode<'n>, raw_html: String) -> Content {
+        if let NodeValue::CodeBlock(code) = &node.data.borrow().value {
+            return Content::Code(Code {
+                language: code.info.split_whitespace().next().map(str::to_owned),
+                text: code.literal.clone(),
+            });
+        }
+
+        let Some(parent) = leaf_parent(node) else {
+            return Content::Whole { raw_html };
+        };
+
+        let first = first_number(parent);
+
+        Content::Leaves(Container {
+            leaves: parent
+                .children()
+                .enumerate()
+                .map(|(index, child)| Leaf {
+                    number: first.map(|first| first + index),
+                    ..self.leaf(child)
+                })
+                .collect(),
+            annotated_html: format_node(node, &self.annotated),
+        })
     }
 
     fn leaf<'n>(&self, node: &'n AstNode<'n>) -> Leaf {
@@ -130,17 +155,6 @@ fn line_number(line: usize) -> u32 {
 
 fn kind<'n>(node: &'n AstNode<'n>) -> &'static str {
     node.data.borrow().value.xml_node_name()
-}
-
-/// Raw HTML sanitizes away to nothing, so a `<details>` section shows its source instead
-/// of reaching the reader blank. The source is judged by its own characters, since an
-/// element's name is the very content to show.
-fn shown(rendered: Markup, source: &str) -> Markup {
-    if shows_nothing(&rendered) && !source.trim().is_empty() {
-        return Markup::sanitized(&as_code(source));
-    }
-
-    rendered
 }
 
 fn as_code(source: &str) -> String {

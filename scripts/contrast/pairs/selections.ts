@@ -1,7 +1,15 @@
 import { aa, apart, type Check, type Section, type Stack } from "../audit.js";
 import { SYNTAX } from "./inks.js";
 import { COMMIT_LINK } from "./links.js";
-import { CARD, LINE_TINTS, PAGE, RAISED, SURFACE, tint } from "./surfaces.js";
+import {
+	CARD,
+	FENCE,
+	LINE_TINTS,
+	PAGE,
+	RAISED,
+	SURFACE,
+	tint,
+} from "./surfaces.js";
 
 /** Every ink stays AA over the band, and the band takes what is left: no
  *  translucent fill stands 3:1 off these lines while the syntax hues it keeps
@@ -18,7 +26,7 @@ const LINES: readonly (readonly [string, Stack])[] = [
 	),
 	["merge current", [PAGE, "--color-merge-current-line"]],
 	["merge incoming", [PAGE, "--color-merge-incoming-line"]],
-	["code fence", [PAGE, "--color-muted-bg"]],
+	["code fence", FENCE],
 ];
 
 const REPLY: Stack = [CARD, tint("--color-accent-alt", 6)];

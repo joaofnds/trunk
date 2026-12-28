@@ -1,4 +1,5 @@
 use super::fixtures::{assert_has, changed, diff_rows, words};
+use super::legibility::marks;
 use crate::markdown::MarkdownRow;
 
 #[test]
@@ -8,6 +9,14 @@ fn an_edited_block_shows_the_source_of_both_sides() {
     assert_has(&words(&block.before), "foo");
     assert_has(&words(&block.after), "bar");
     assert!(!block.renders_identically);
+}
+
+#[test]
+fn a_line_added_at_the_end_of_a_block_is_the_only_one_tinted() {
+    let block = changed("<examples>\n<foo>\n", "<examples>\n<foo>\n<bar>\n");
+
+    assert_eq!(marks(&block.before), 0, "{}", block.before);
+    assert_eq!(marks(&block.after), 1, "{}", block.after);
 }
 
 #[test]

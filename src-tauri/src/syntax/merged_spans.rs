@@ -33,15 +33,26 @@ pub(crate) fn spans_of(line: &str, tokens: &[SyntaxToken], words: &[WordSpan]) -
         .collect()
 }
 
-/// The class is empty where no token covers the text.
+pub(crate) struct ClassedText<'a> {
+    pub(crate) text: &'a str,
+    /// Empty where no token covers the text.
+    pub(crate) class: &'static str,
+    pub(crate) emphasized: bool,
+}
+
 pub(crate) fn classed_text<'a>(
     line: &'a str,
     tokens: &'a [SyntaxToken],
-) -> impl Iterator<Item = (&'static str, &'a str)> {
-    stretches(line, tokens, &[]).map(|stretch| {
+    words: &'a [WordSpan],
+) -> impl Iterator<Item = ClassedText<'a>> {
+    stretches(line, tokens, words).map(|stretch| {
         let bytes = stretch.bytes.start as usize..stretch.bytes.end as usize;
 
-        (stretch.class, &line[bytes])
+        ClassedText {
+            text: &line[bytes],
+            class: stretch.class,
+            emphasized: stretch.emphasized,
+        }
     })
 }
 

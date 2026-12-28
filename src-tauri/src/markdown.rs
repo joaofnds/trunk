@@ -1,5 +1,6 @@
 mod block_diff;
 mod blocks;
+mod code;
 mod comments;
 mod diff;
 mod diff_cache;

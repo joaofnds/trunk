@@ -19,7 +19,7 @@ unchanged image used to render struck through and duplicated.
 | `docs: append a paragraph to a quoted list` | Both sides on screen | The after side blank |
 | `docs: edit one item of a task list` | The added word marked, checkboxes on every item | No mark anywhere, or the item rendered without its checkbox |
 | `docs: edit quoted prose and rewrap a paragraph` | Quoted prose word-marked; the rewrap renders as two washed copies under the note 'Reflowed but renders identically' | A del/ins mark on a rewrapped word, or the note missing so two identical copies say nothing |
-| `docs: edit prose inside a raw-HTML block` | The block's source on screen, both sides, as a code block | An empty tinted block, or an empty one under the note 'Reflowed but renders identically' |
+| `docs: edit prose inside a raw-HTML block` | The block's source on screen as a code block, the changed line as it was above how it is | An empty tinted block, or an empty one under the note 'Reflowed but renders identically' |
 | `docs: edit a list item far from an unrelated paragraph` | The paragraph hidden in hunk mode, same as source | The paragraph on screen in hunk mode (TRUNK-144, the row-level fix) |
 | `docs: edit one item of a list far below a heading` | The heading on screen as context; every filler sentence between it and the list gone | A filler sentence surviving, or the heading itself gone |
 | `docs: edit two list items far enough apart to leave a gap between them` | Three visible runs, two separate fold notes | One run, or one note covering both changes |
