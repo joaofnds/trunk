@@ -2,7 +2,7 @@ mod folded_lists;
 
 use super::fixtures::{
     ChangedBlock, added, assert_has, assert_tag_balanced, changed, diff_md_context, items,
-    list_doc, long_table, numbers_after, quoted, removed, task_list, two_line_rules,
+    list_doc, long_table, numbers_after, quoted, removed, task_list, two_line_rules, words,
 };
 use super::legibility::marks;
 use folded_lists::{notes, numbers};
@@ -139,15 +139,39 @@ mod an_item_whose_markup_alone_changed {
     }
 }
 
-#[test]
-fn a_long_table_folds_by_row_and_keeps_its_sections() {
-    let table = changed(&long_table("old"), &long_table("new"));
+mod a_long_table {
+    use super::*;
 
-    let folded = table.folded_copy();
-    assert_eq!(numbers_after("row", folded), numbers(7..=13));
-    assert_has(folded, "<thead>");
-    assert_has(folded, "<tbody>");
-    assert_tag_balanced(folded);
+    #[test]
+    fn folds_by_row_and_keeps_its_sections() {
+        let table = changed(&long_table("old"), &long_table("new"));
+
+        let folded = table.folded_copy();
+        assert_eq!(numbers_after("row", folded), numbers(7..=13));
+        assert_has(folded, "<tbody>");
+        assert_tag_balanced(folded);
+    }
+
+    #[test]
+    fn keeps_its_header_row_above_the_rows_it_hides() {
+        let table = changed(&long_table("old"), &long_table("new"));
+
+        let (header, body) = table
+            .folded_copy()
+            .split_once("</thead>")
+            .expect("a header");
+        assert_eq!(words(header), "a b");
+        assert_has(body, "7 rows hidden");
+    }
+
+    #[test]
+    fn folds_nothing_when_its_header_row_alone_is_out_of_the_context() {
+        let table = |text: &str| format!("| a | b |\n| --- | --- |\n| one | v |\n| two | {text} |");
+
+        let rows = diff_md_context(&table("old"), &table("new"), 1).rows;
+
+        assert_eq!(ChangedBlock::only_one_in(&rows).folded, None);
+    }
 }
 
 mod has_no_folded_copy {

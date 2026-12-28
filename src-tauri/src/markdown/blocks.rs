@@ -39,6 +39,7 @@ pub(super) struct Leaf {
     pub(super) tag: &'static str,
     /// The number an item of an ordered list shows.
     pub(super) number: Option<usize>,
+    pub(super) is_table_header: bool,
     /// Unsanitized, for the word merge to read.
     pub(super) raw_html: String,
     pub(super) start_line: u32,
@@ -115,6 +116,7 @@ impl Source<'_> {
             sourcepos: span.to_string(),
             tag: leaf_tag(node),
             number: None,
+            is_table_header: matches!(node.data.borrow().value, NodeValue::TableRow(true)),
             raw_html: without_table_section(&format_node(node, &self.plain)).to_owned(),
             start_line: line_number(span.start.line),
             end_line: line_number(span.end.line),

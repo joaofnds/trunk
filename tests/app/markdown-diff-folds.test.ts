@@ -101,7 +101,7 @@ describe("the folds of a rendered markdown diff", () => {
 		expect(full[9]).toContain("NINE");
 	});
 
-	it("spans a table row with the fold note", async () => {
+	it("folds a table's rows under its header, in a note as wide as the table", async () => {
 		const table = (tenth: string) =>
 			[
 				"| a | b |",
@@ -121,5 +121,10 @@ describe("the folds of a rendered markdown diff", () => {
 		);
 		const spans = notes.map((note) => note.querySelector("td")?.colSpan);
 		expect(spans).toEqual([2, 2]);
+		expect(app.diffPane.renderedFoldNotes()).toEqual([
+			"7 rows hidden",
+			"6 rows hidden",
+		]);
+		expect(app.diffPane.renderedColumns()).toEqual(["a", "b"]);
 	});
 });

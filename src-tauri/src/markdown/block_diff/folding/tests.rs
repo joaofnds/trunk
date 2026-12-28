@@ -15,3 +15,10 @@ fn a_leaf_marked_as_changed_stays_though_no_changed_line_is_near() {
 
     assert_eq!(kept, Some(vec![false, true, false]));
 }
+
+#[test]
+fn a_table_whose_header_row_is_all_it_would_keep_folds_nothing() {
+    let table = "| a |\n| - |\n| one |\n| two |\n";
+
+    assert_eq!(kept_with_no_changed_line(table, table), None);
+}

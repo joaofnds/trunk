@@ -206,7 +206,7 @@ fn write_removed(out: &mut String, removed: &[&Leaf]) {
 }
 
 fn write_note(out: &mut String, leaf: &Leaf, hidden: usize) {
-    let label = format!("{hidden} item{} hidden", if hidden == 1 { "" } else { "s" });
+    let plural = if hidden == 1 { "" } else { "s" };
     let _ = if leaf.tag == "tr" {
         let columns = leaf
             .raw_html
@@ -216,10 +216,13 @@ fn write_note(out: &mut String, leaf: &Leaf, hidden: usize) {
             .max(1);
         write!(
             out,
-            "<tr class=\"{FOLD_NOTE_CLASS}\"><td colspan=\"{columns}\">{label}</td></tr>"
+            "<tr class=\"{FOLD_NOTE_CLASS}\"><td colspan=\"{columns}\">{hidden} row{plural} hidden</td></tr>"
         )
     } else {
-        write!(out, "<li class=\"{FOLD_NOTE_CLASS}\">{label}</li>")
+        write!(
+            out,
+            "<li class=\"{FOLD_NOTE_CLASS}\">{hidden} item{plural} hidden</li>"
+        )
     };
 }
 

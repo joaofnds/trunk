@@ -112,9 +112,10 @@ pub(super) fn table() -> Defect {
         after: table("after"),
         edited: r"docs: edit one row of a twenty-row table
 
-Rendered view: the table folds like the lists above, and the hidden-rows note
-spans both columns of its own row rather than sitting beside them — a table
-row is a leaf like a list item, and its note must respect the table's shape.",
+Rendered view: the table folds like the lists above, under its header row, which
+always stays to name the columns. The note says how many rows are hidden and spans
+both columns of its own row, since a table row is a leaf like a list item and its
+note must respect the table's shape.",
     }
 }
 

@@ -298,6 +298,10 @@ export class DiffPaneDriver {
 		return textsOf(`${RENDERED_DIFF} li:not(.rendered-fold-note)`);
 	}
 
+	renderedColumns(): string[] {
+		return textsOf(`${RENDERED_DIFF} th`);
+	}
+
 	renderedFoldNotes(): string[] {
 		return textsOf(`${RENDERED_DIFF} .rendered-fold-note`);
 	}

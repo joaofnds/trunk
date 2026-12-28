@@ -7,7 +7,8 @@ pub(super) struct Window<'a> {
 }
 
 impl Window<'_> {
-    /// `None` when every leaf stays, or none would. The distance is in source lines,
+    /// `None` when every leaf stays, or none would but a table's header row, which always
+    /// stays to name the columns of the rows that do. The distance is in source lines,
     /// never leaves, since a run of one-line items can sit closer to a change than its
     /// twenty-line neighbour.
     ///
@@ -40,7 +41,15 @@ impl Window<'_> {
             }
         }
 
-        (keep.contains(&true) && keep.contains(&false)).then_some(keep)
+        if !keep.contains(&true) {
+            return None;
+        }
+
+        for (keep, leaf) in keep.iter_mut().zip(leaves) {
+            *keep |= leaf.is_table_header;
+        }
+
+        keep.contains(&false).then_some(keep)
     }
 }
 

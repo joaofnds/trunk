@@ -23,7 +23,7 @@ unchanged image used to render struck through and duplicated.
 | `docs: edit a list item far from an unrelated paragraph` | The paragraph hidden in hunk mode, same as source | The paragraph on screen in hunk mode (TRUNK-144, the row-level fix) |
 | `docs: edit one item of a list far below a heading` | The heading on screen as context; every filler sentence between it and the list gone | A filler sentence surviving, or the heading itself gone |
 | `docs: edit two list items far enough apart to leave a gap between them` | Three visible runs, two separate fold notes | One run, or one note covering both changes |
-| `docs: edit one row of a twenty-row table` | The table folds; its note spans both columns of its own row | The note beside the row instead of spanning it, or the table unfolded |
+| `docs: edit one row of a twenty-row table` | The table folds under its header row; its note counts rows and spans both columns of its own | The note beside the row instead of spanning it, or the table unfolded |
 | `docs: swap the image on the diagram page` | The image rendered on both sides, in split and in inline | `![alt](badge.png)` in a code box on either side |
 
 The rendered view has an inline (merged) mode and a split mode, and a hunk
