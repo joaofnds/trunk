@@ -2,7 +2,8 @@ use serde::{Deserialize, Serialize};
 use tauri::State;
 use trunk_git::commit;
 use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
+use trunk_git::error::{Code, TrunkError};
+use trunk_git::head;
 use ts_rs::TS;
 
 use super::on_repository;
@@ -20,9 +21,12 @@ pub struct HeadCommitMessage {
 impl HeadCommitMessage {
     /// # Errors
     ///
-    /// Returns the git error when HEAD is unborn or does not peel to a commit.
+    /// Returns `unborn_branch` before the first commit, and the git error when HEAD or its
+    /// commit will not read.
     pub fn read(repo: &git2::Repository) -> Result<Self, TrunkError> {
-        let commit = repo.head()?.peel_to_commit()?;
+        let commit = head::commit(repo)?.ok_or_else(|| {
+            TrunkError::new(Code::UnbornBranch, "There is no commit to amend yet.")
+        })?;
 
         Ok(Self {
             oid: commit.id().into(),
