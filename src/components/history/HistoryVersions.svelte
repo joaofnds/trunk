@@ -20,6 +20,8 @@ const SUBJECT = "min-w-0 truncate text-callout text-text";
 
 let list: HTMLDivElement | undefined = $state();
 
+const chosenCommit = $derived(visit.chosenChange?.commit ?? null);
+const onUncommitted = $derived(visit.onUncommitted);
 const passedLocal = $derived(
 	visit.steps.length > 0 && uncommittedRow === null && visit.changes.length > 0,
 );
@@ -29,7 +31,7 @@ const passedLocal = $derived(
 $effect(takeFocus);
 
 $effect(() => {
-	if (visit.chosen < 0 && !visit.onUncommitted) return;
+	if (chosenCommit === null && !onUncommitted) return;
 
 	list
 		?.querySelector('[aria-selected="true"]')
@@ -58,7 +60,7 @@ function takeFocus() {
 				variant="entry"
 				role="option"
 				tabindex={-1}
-				selected={visit.onUncommitted}
+				selected={onUncommitted}
 				onfocus={takeFocus}
 				onclick={() => visit.showUncommitted()}
 				><span class={SUBJECT}>{uncommittedRow}</span></Row

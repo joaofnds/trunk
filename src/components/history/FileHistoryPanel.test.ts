@@ -186,6 +186,21 @@ describe(FileHistoryPanel, () => {
 				),
 			);
 		});
+
+		it("leaves the list where the reader scrolled it as older changes are read", async () => {
+			histories.pageSize = 2;
+			await openHistory(histories);
+			const chosen = within(versionList()).getByRole("option", {
+				selected: true,
+			});
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Show Older Changes" }),
+			);
+
+			await within(versionList()).findByText("Back off before retrying");
+			expect(revealed).toEqual([chosen]);
+		});
 	});
 
 	describe("left and right arrows", () => {
