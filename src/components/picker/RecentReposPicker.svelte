@@ -120,7 +120,7 @@ function handleKeydown(e: KeyboardEvent) {
 		{/if}
 		{#if shown.kind === "folder"}
 			<footer
-				class="shadow-hairline-top flex items-center min-h-bar px-4 py-1 shrink-0"
+				class="shadow-hairline-top flex items-center min-h-bar px-3 py-1 shrink-0"
 			>
 				<KeyLegend shortcuts={picker.shortcuts} />
 			</footer>

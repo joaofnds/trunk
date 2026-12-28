@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { keyContext } from "../../__tests__/helpers/picker/key-context.js";
-import { runOnPlatform } from "../../__tests__/helpers/run-on-platform.js";
 import type { EntryThere } from "../command-replies.js";
 import type { FieldPath } from "./recent-picker-folder.js";
 import type { PickerChoice } from "./recent-picker-items.js";
@@ -124,8 +123,6 @@ describe(folderShortcuts, () => {
 	};
 
 	it("names each key a subfolder answers to", () => {
-		runOnPlatform("MacIntel");
-
 		expect(
 			folderShortcuts({ kind: "entry", entry: notes, marks: [] }, inCode),
 		).toEqual([
@@ -133,7 +130,6 @@ describe(folderShortcuts, () => {
 			{ keys: ["↵"], action: "Enter Folder" },
 			{ keys: ["⇥"], action: "Complete" },
 			{ keys: ["⌫"], action: "Up" },
-			{ keys: ["⌘", "⇧", "."], action: "Hidden Folders" },
 			{ keys: ["esc"], action: "Close" },
 		]);
 	});
@@ -168,6 +164,14 @@ describe(folderShortcuts, () => {
 		expect(
 			folderShortcuts(item, inCode).map(({ action }) => action),
 		).not.toContain("Complete");
+	});
+
+	it("names one key for going up on the way up", () => {
+		const up: PickerChoice = { kind: "up", path: "/Users/ada" };
+
+		expect(
+			folderShortcuts(up, inCode).filter(({ action }) => action === "Up"),
+		).toEqual([{ keys: ["↵"], action: "Up" }]);
 	});
 
 	it("leaves Return out where nothing is highlighted", () => {

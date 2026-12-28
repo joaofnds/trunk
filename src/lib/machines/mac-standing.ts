@@ -118,10 +118,10 @@ function offlineLabel(lastSeen: string | null, nowMinute: number): string {
 	return seen ? `Offline · seen ${seen}` : "Offline";
 }
 
-export function leftOut(dropped: number): string {
+function leftOut(dropped: number): string {
 	return dropped === 1
-		? "1 entry it listed was left out"
-		: `${dropped} entries it listed were left out`;
+		? "1 repository not shown"
+		: `${dropped} repositories not shown`;
 }
 
 /** `null` when there is nothing to say, as on a Mac with no Tailscale, where

@@ -112,11 +112,17 @@ describe("how a Mac stands", () => {
 		});
 	});
 
-	it("says how many of its entries were left out", () => {
-		expect(
-			standingOf(m5p, { ...sharing, dropped: 2 }, NOW_MINUTE),
-		).toMatchObject({ advice: "2 entries it listed were left out" });
-	});
+	it.each([
+		[1, "1 repository not shown"],
+		[2, "2 repositories not shown"],
+	])(
+		"says so where it leaves out %i of its repositories",
+		(dropped, advice) => {
+			expect(
+				standingOf(m5p, { ...sharing, dropped }, NOW_MINUTE),
+			).toMatchObject({ advice });
+		},
+	);
 });
 
 describe("what the picker says of the Macs as a whole", () => {

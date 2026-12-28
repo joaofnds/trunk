@@ -2,7 +2,6 @@ import { Fzf, type FzfResultItem } from "fzf";
 import type { EntryThere, FolderThere } from "../command-replies.js";
 import { displayPositions } from "../files/path-filter.js";
 import { shortcutLabel } from "../keyboard.js";
-import { leftOut } from "../machines/mac-standing.js";
 import { folderName } from "../path.js";
 import { plural } from "../plural.js";
 import type { PickerItem } from "./recent-picker-items.js";
@@ -78,7 +77,9 @@ function filteredItems(
 function folderNotices(folder: ListedFolder, shown: number): PickerItem[] {
 	const notices: string[] = [];
 	if (shown === 0) notices.push(noneShown(folder.entries.length));
-	if (folder.dropped > 0) notices.push(leftOut(folder.dropped));
+	if (folder.dropped > 0) {
+		notices.push(`${plural(folder.dropped, "folder")} not shown`);
+	}
 
 	return notices.map((text) => ({ kind: "notice", text }));
 }

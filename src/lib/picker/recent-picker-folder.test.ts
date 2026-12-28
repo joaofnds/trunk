@@ -157,9 +157,9 @@ describe("a Mac's folders", () => {
 			});
 		});
 
-		it("says how many subfolders were left out", () => {
+		it("says how many subfolders are not shown", () => {
 			expect(fieldItems(inCode, { ...code, dropped: 2 }, false)).toContainEqual(
-				{ kind: "notice", text: "2 entries it listed were left out" },
+				{ kind: "notice", text: "2 folders not shown" },
 			);
 		});
 	});

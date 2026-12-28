@@ -1,4 +1,4 @@
-import { type NamedShortcut, shortcutKeys } from "../keyboard.js";
+import type { NamedShortcut } from "../keyboard.js";
 import type { FieldPath } from "./recent-picker-folder.js";
 import type { PickerChoice } from "./recent-picker-items.js";
 
@@ -76,15 +76,16 @@ export function folderShortcuts(
 	if (completesTo(highlighted)) {
 		shortcuts.push({ keys: ["⇥"], action: "Complete" });
 	}
-	if (field?.filter === "" && field.folder !== "~" && field.folder !== "/") {
+	if (highlighted?.kind !== "up" && deletesFolder(field)) {
 		shortcuts.push({ keys: ["⌫"], action: "Up" });
 	}
-	shortcuts.push(
-		{ keys: shortcutKeys("⇧", "."), action: "Hidden Folders" },
-		{ keys: ["esc"], action: "Close" },
-	);
+	shortcuts.push({ keys: ["esc"], action: "Close" });
 
 	return shortcuts;
+}
+
+function deletesFolder(field: FieldPath | null): boolean {
+	return field?.filter === "" && field.folder !== "~" && field.folder !== "/";
 }
 
 function returnAction(item: PickerChoice): string | null {
