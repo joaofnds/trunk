@@ -57,6 +57,21 @@ describe(HunkActions, () => {
 		]);
 	});
 
+	it("counts the lines the comment lands on, and the changed lines apart", () => {
+		showHunkActions({
+			hunks: hunksWith({
+				selection: new FakeSelectedLines({ lines: [0, 1] }),
+				commentCount: 1,
+			}),
+		});
+
+		expect(actionsIn("1 line actions")).toEqual(["Comment lines (1)"]);
+		expect(actionsIn("2 lines actions")).toEqual([
+			"Discard lines (2)",
+			"Stage lines (2)",
+		]);
+	});
+
 	it.each([
 		["unstaged", "Stage hunk", "stage"],
 		["staged", "Unstage hunk", "unstage"],

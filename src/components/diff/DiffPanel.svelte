@@ -176,6 +176,9 @@ const hunks: DiffHunks = {
 	get selectionActions() {
 		return actions.place;
 	},
+	get commentCount() {
+		return actions.commentCount;
+	},
 };
 const authors = new DiffAuthors({
 	preferences: () => diffPreferences,

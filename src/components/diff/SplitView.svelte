@@ -128,7 +128,7 @@ function actionSide({ hunkIndex, row }: PairRow): Side | null {
 					]}
 				>
 					<SelectionActions
-						commentCount={props.hunks.selectionActions.commentCount}
+						commentCount={props.hunks.commentCount}
 						history={props.hunks.selectionActions.history}
 						held={props.hunks.selectionActions.held}
 						safeEnd={actionsOn === "Old"}

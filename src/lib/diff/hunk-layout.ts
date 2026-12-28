@@ -10,8 +10,6 @@ import type {
 
 export interface SelectionActionsPlace extends HunkPlace {
 	readonly lineIndex: number;
-	/** Null where the selection takes no comment. */
-	readonly commentCount: number | null;
 	readonly history: (() => void) | null;
 	readonly held: boolean;
 }
@@ -20,6 +18,9 @@ export interface DiffHunks {
 	readonly context: HunkContext | undefined;
 	readonly selection: SelectedLines;
 	readonly selectionActions: SelectionActionsPlace | null;
+	/** The lines a comment on the selection covers, or null where the
+	 *  selection takes no comment. */
+	readonly commentCount: number | null;
 	readonly commands: HunkCommands;
 }
 

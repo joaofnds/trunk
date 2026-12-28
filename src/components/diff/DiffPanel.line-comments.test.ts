@@ -287,6 +287,28 @@ describe(DiffPanel, () => {
 			expect(selectionComment()).toHaveAccessibleName("Comment on 3 Lines");
 		});
 
+		it("counts on the hunk's heading the lines the comment lands on", async () => {
+			await showCommitDiff();
+
+			await selectLines("const x = 1;", "const x = 2;");
+
+			expect(
+				screen.getByRole("button", { name: "Comment lines (1)" }),
+			).toBeInTheDocument();
+		});
+
+		it("keeps the heading's count while the comment on the selection is open", async () => {
+			await showCommitDiff();
+			await selectLines("const x = 1;", "const x = 2;");
+
+			await fireEvent.click(selectionComment());
+
+			await screen.findByRole("textbox");
+			expect(
+				screen.getByRole("button", { name: "Comment lines (1)" }),
+			).toBeInTheDocument();
+		});
+
 		it("opens a comment on the selection when C is pressed", async () => {
 			await showCommitDiff();
 			await selectLines("const x = 2;", "const y = 3;");

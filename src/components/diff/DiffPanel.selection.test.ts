@@ -19,10 +19,11 @@ import {
 	testDiff,
 } from "../../__tests__/helpers/diff/diff-panel-files.js";
 import { diffPanelHost } from "../../__tests__/helpers/diff/diff-panel-host.js";
+import { selectedLines } from "../../__tests__/helpers/diff/full-file-selection.js";
 import { showAcrossMissingNewline } from "../../__tests__/helpers/diff/missing-newline.js";
 import {
 	cellsOf,
-	selectedCount,
+	commentedLineCount,
 	showCommitSideBySide,
 } from "../../__tests__/helpers/diff/selected-lines.js";
 import {
@@ -68,7 +69,7 @@ describe(DiffPanel, () => {
 			});
 			await tick();
 
-			expect(selectedCount()).toBe(2);
+			expect(commentedLineCount()).toBe(2);
 		});
 
 		it("paints the whole range when dragging across split rows", async () => {
@@ -81,7 +82,7 @@ describe(DiffPanel, () => {
 			});
 			await tick();
 
-			expect(selectedCount()).toBe(2);
+			expect(commentedLineCount()).toBe(2);
 		});
 
 		it("keeps a split drag on the side it started from", async () => {
@@ -94,7 +95,7 @@ describe(DiffPanel, () => {
 			});
 			await tick();
 
-			expect(selectedCount()).toBe(1);
+			expect(commentedLineCount()).toBe(1);
 		});
 
 		it("keeps a drag inside the hunk it started in", async () => {
@@ -109,7 +110,7 @@ describe(DiffPanel, () => {
 			});
 			await tick();
 
-			expect(selectedCount()).toBe(1);
+			expect(commentedLineCount()).toBe(1);
 		});
 
 		it("selects a line from the keyboard", async () => {
@@ -118,7 +119,7 @@ describe(DiffPanel, () => {
 			await fireEvent.keyDown(gutterOf("const x = 2;"), { key: "Enter" });
 			await tick();
 
-			expect(selectedCount()).toBe(1);
+			expect(commentedLineCount()).toBe(1);
 		});
 
 		it("extends the selection from the keyboard with Shift held", async () => {
@@ -131,7 +132,7 @@ describe(DiffPanel, () => {
 			});
 			await tick();
 
-			expect(selectedCount()).toBe(2);
+			expect(commentedLineCount()).toBe(2);
 		});
 
 		it("selects a split row from the keyboard", async () => {
@@ -140,7 +141,7 @@ describe(DiffPanel, () => {
 			await fireEvent.keyDown(gutterOf("const x = 2;"), { key: "Enter" });
 			await tick();
 
-			expect(selectedCount()).toBe(1);
+			expect(commentedLineCount()).toBe(1);
 		});
 
 		it("does not extend the selection on a hover with no button held", async () => {
@@ -153,7 +154,7 @@ describe(DiffPanel, () => {
 			});
 			await tick();
 
-			expect(selectedCount()).toBe(1);
+			expect(commentedLineCount()).toBe(1);
 		});
 
 		it("keeps the drag alive across a hover that reports no held button", async () => {
@@ -170,7 +171,7 @@ describe(DiffPanel, () => {
 			});
 			await tick();
 
-			expect(selectedCount()).toBe(2);
+			expect(commentedLineCount()).toBe(2);
 		});
 
 		it("stops painting once the button is released", async () => {
@@ -184,7 +185,7 @@ describe(DiffPanel, () => {
 			});
 			await tick();
 
-			expect(selectedCount()).toBe(1);
+			expect(commentedLineCount()).toBe(1);
 		});
 
 		it("ends the hunk drag when Escape clears its selection before release", async () => {
@@ -200,7 +201,7 @@ describe(DiffPanel, () => {
 			await fireEvent.mouseOver(first, { buttons: 1 });
 			await fireEvent.mouseUp(window);
 
-			expect(selectedCount()).toBe(0);
+			expect(commentedLineCount()).toBe(0);
 		});
 
 		it("deselects the range when the drag starts on an already-selected line", async () => {
@@ -212,7 +213,7 @@ describe(DiffPanel, () => {
 				buttons: 1,
 			});
 			await tick();
-			expect(selectedCount()).toBe(2);
+			expect(commentedLineCount()).toBe(2);
 
 			await fireEvent.mouseDown(gutterOf("const x = 2;"));
 			await tick();
@@ -220,7 +221,7 @@ describe(DiffPanel, () => {
 				buttons: 1,
 			});
 			await tick();
-			expect(selectedCount()).toBe(0);
+			expect(commentedLineCount()).toBe(0);
 		});
 
 		it("paints a range whose anchor row was unmounted while scrolling", async () => {
@@ -256,7 +257,7 @@ describe(DiffPanel, () => {
 			viewport.dispatchEvent(new Event("scroll"));
 			await tick();
 
-			expect(selectedCount()).toBe(2491);
+			expect(commentedLineCount()).toBe(2491);
 		});
 
 		it("does not arm a selection when the press lands on code content", async () => {
@@ -265,7 +266,7 @@ describe(DiffPanel, () => {
 			await fireEvent.mouseDown(screen.getByText("const x = 2;"));
 			await tick();
 
-			expect(selectedCount()).toBe(0);
+			expect(commentedLineCount()).toBe(0);
 		});
 
 		it("keeps the gutter unselectable", async () => {
@@ -323,7 +324,7 @@ describe(DiffPanel, () => {
 			await press("Side-by-side view");
 			await flushPrefs();
 
-			expect(selectedCount()).toBe(0);
+			expect(commentedLineCount()).toBe(0);
 		});
 
 		it("lets go of the selected lines when the reader shows the full file and comes back", async () => {
@@ -334,7 +335,7 @@ describe(DiffPanel, () => {
 			await press("Show hunks");
 			await flushPrefs();
 
-			expect(selectedCount()).toBe(0);
+			expect(commentedLineCount()).toBe(0);
 		});
 
 		it("leaves the selection alone on Escape while its tab is hidden", async () => {
@@ -539,11 +540,7 @@ describe(DiffPanel, () => {
 			});
 			await tick();
 
-			const count = screen
-				.getByRole("button", { name: /^Comment lines \(/ })
-				.getAttribute("aria-label")
-				?.match(/\((\d+)\)/)?.[1];
-			expect(count).toBe("2");
+			expect(selectedLines()).toEqual(["const x = 1;", "const x = 2;"]);
 		});
 	});
 });

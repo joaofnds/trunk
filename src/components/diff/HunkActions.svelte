@@ -20,12 +20,15 @@ const { place, diffKind, commentOffer, hunks }: Props = $props();
 
 const selected = $derived(hunks.selection.isIn(place));
 const lineCount = $derived(selected ? hunks.selection.lines.size : 0);
+const commentCount = $derived(
+	lineCount > 0 ? (hunks.commentCount ?? lineCount) : 0,
+);
 const changeCount = $derived(selected ? hunks.selection.changes.length : 0);
 const commented = $derived<HunkPart>(lineCount > 0 ? "lines" : "hunk");
 const changed = $derived<HunkPart>(changeCount > 0 ? "lines" : "hunk");
 const canChange = $derived(diffKind === "unstaged" || diffKind === "staged");
 const canComment = $derived(commentOffer.kind !== "none");
-const commentScope = $derived(scopeLabel(lineCount));
+const commentScope = $derived(scopeLabel(commentCount));
 const changeScope = $derived(scopeLabel(changeCount));
 
 function scopeLabel(count: number): string {
@@ -42,7 +45,7 @@ function partLabel(lines: number): string {
 {#snippet comment()}
 	<DiffActionButton
 		action="comment"
-		tooltip={`Comment ${partLabel(lineCount)}`}
+		tooltip={`Comment ${partLabel(commentCount)}`}
 		disabledReason={commentOffer.kind === "refused"
 			? commentOffer.reason
 			: undefined}

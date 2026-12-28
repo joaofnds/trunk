@@ -7,7 +7,7 @@ export async function showCommitSideBySide(host: RepositoryReadHost) {
 	await showCommitDiff();
 }
 
-export function selectedCount(): number {
+export function commentedLineCount(): number {
 	const action = screen.queryByRole("button", { name: /^Comment lines \(/ });
 
 	return Number(action?.getAttribute("aria-label")?.match(/\d+/)?.[0] ?? 0);

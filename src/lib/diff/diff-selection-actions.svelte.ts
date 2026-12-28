@@ -22,6 +22,23 @@ interface SelectionActionsView {
 }
 
 export class DiffSelectionActions {
+	readonly commentCount: number | null = $derived.by(() => {
+		const { selection, comments } = this.view;
+		const shown = selection.shown;
+		if (!this.view.takesComments() || !shown || selection.lines.size === 0) {
+			return null;
+		}
+
+		const lines = Array.from(selection.lines, (i) => itemAt(shown.lines, i));
+		if (!comments.takesLines(shown.file, lines)) return null;
+
+		const { start_line, end_line } = sourceLineRange(
+			resolveSide(shown.file.status, lines),
+			lines,
+		);
+		return end_line - start_line + 1;
+	});
+
 	readonly place: SelectionActionsPlace | null = $derived.by(() => {
 		const { selection, comments } = this.view;
 		const shown = selection.shown;
@@ -31,14 +48,12 @@ export class DiffSelectionActions {
 
 		const places = Array.from(selection.lines);
 		const lines = places.map((i) => itemAt(shown.lines, i));
-		const commentCount = this.#commentCount(shown.file, lines);
 		const history = this.linesHistory(shown.file, lines);
-		if (commentCount === null && history === null) return null;
+		if (this.commentCount === null && history === null) return null;
 
 		return {
 			hunkIndex: shown.hunkIndex,
 			lineIndex: Math.max(...places),
-			commentCount,
 			history,
 			held: selection.held,
 		};
@@ -48,7 +63,11 @@ export class DiffSelectionActions {
 
 	/** The range a held press is dragging is not final until the release. */
 	get canComment(): boolean {
-		return this.place?.commentCount != null && !this.view.selection.held;
+		return (
+			this.place !== null &&
+			this.commentCount !== null &&
+			!this.view.selection.held
+		);
 	}
 
 	selects(line: DiffLine): boolean {
@@ -77,17 +96,5 @@ export class DiffSelectionActions {
 
 	get #showLines(): DiffHistory["showLines"] {
 		return this.view.history()?.showLines ?? null;
-	}
-
-	#commentCount(file: FileDiff, lines: readonly DiffLine[]): number | null {
-		if (!this.view.takesComments()) return null;
-
-		if (!this.view.comments.takesLines(file, lines)) return null;
-
-		const { start_line, end_line } = sourceLineRange(
-			resolveSide(file.status, lines),
-			lines,
-		);
-		return end_line - start_line + 1;
 	}
 }
