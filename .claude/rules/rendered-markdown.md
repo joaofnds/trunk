@@ -32,7 +32,7 @@ looking at, at least one of these must hold:
   sees two copies and compares them.
 
 The last one is why a dense rewrite is legible with no marks at all, and why a
-pair whose two copies read the same words is **not**: two identical copies tell
+pair whose two copies look the same is **not**: two identical copies tell
 the reader nothing.
 
 **A fold never empties a block that had content.** Hiding unchanged leaves is
