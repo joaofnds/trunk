@@ -8,6 +8,7 @@ import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
+import { pressEscape } from "../../__tests__/helpers/review/delete-question.js";
 import {
 	commentBody,
 	lineComment,
@@ -263,6 +264,17 @@ describe(ThreadCard, () => {
 
 			expect(screen.queryByText(DELETE_WARNING)).not.toBeInTheDocument();
 			expect(host.commands).not.toContain("delete_thread");
+		});
+
+		it("keeps the thread on Escape, which reaches nothing else", async () => {
+			showThread(lineComment.build());
+			await press("Delete comment");
+
+			const unhandled = await pressEscape();
+
+			expect(screen.queryByText(DELETE_WARNING)).not.toBeInTheDocument();
+			expect(host.commands).not.toContain("delete_thread");
+			expect(unhandled).toBe(false);
 		});
 
 		it("asks in the diff too", async () => {

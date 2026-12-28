@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { ThreadId } from "../../lib/command-replies.js";
-import { revealOnOpen } from "../../lib/review/reveal-on-open.js";
+import { asksInPlace } from "../../lib/review/asks-in-place.js";
 import { deleteThread } from "../../lib/review/review-comment-actions.js";
 import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
 
@@ -14,7 +14,7 @@ const { repoPath, threadId, oncancel }: Props = $props();
 </script>
 
 <div
-	{@attach revealOnOpen}
+	{@attach asksInPlace(() => oncancel())}
 	class="flex items-center gap-2 bg-danger-bg shadow-hairline-top py-1 pr-1 pl-3 text-callout text-text"
 >
 	<span>Delete this thread and its replies? This cannot be undone.</span>

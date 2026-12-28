@@ -328,9 +328,10 @@ question ends "This cannot be undone."
   opened with `ask`. The function that sends the command asks as well, as
   `deleteReply` does, so no control can leave the question out.
 - A delete of a whole card or list entry asks inside it, on `--color-danger-bg` with
-  a `CancelConfirm` whose tone is `danger`. It scrolls the question into view with
-  `revealOnOpen`, since it can open below the edge. The component that draws the
-  question is the one that sends the command, as `ThreadDeleteBar` is.
+  a `CancelConfirm` whose tone is `danger`. The question takes `asksInPlace`, which
+  scrolls it into view, since it can open below the edge, starts it on Cancel, and
+  gives Escape to it alone. The component that draws the question is the one that
+  sends the command, as `ThreadDeleteBar` is.
 
 ### Tooltips
 

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/svelte";
+import { screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
@@ -6,6 +6,7 @@ import {
 	answerDeletion,
 	askToDelete,
 	deleteQuestion,
+	pressEscape,
 } from "../../__tests__/helpers/review/delete-question.js";
 import { ShownReviewList } from "../../__tests__/helpers/review/shown-review-list.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
@@ -89,6 +90,33 @@ describe(ReviewList, () => {
 
 			expect(screen.queryByRole("group", { name: /^Delete / })).toBeNull();
 			expect(list.host.commands).not.toContain("delete_review");
+		});
+
+		it("starts on Cancel", () => {
+			expect(
+				within(deleteQuestion()).getByRole("button", { name: "Cancel" }),
+			).toHaveFocus();
+		});
+
+		it("keeps the review on Escape, which reaches nothing else", async () => {
+			const unhandled = await pressEscape();
+
+			expect(screen.queryByRole("group", { name: /^Delete / })).toBeNull();
+			expect(list.host.commands).not.toContain("delete_review");
+			expect(unhandled).toBe(false);
+		});
+
+		it("hands the focus back to what asked", async () => {
+			const opener = screen.getByRole("button", {
+				name: `More actions for review ${SEEN.id}`,
+			});
+			await answerDeletion("Cancel");
+			opener.focus();
+			await list.choose(SEEN, "Delete");
+
+			await pressEscape();
+
+			expect(opener).toHaveFocus();
 		});
 	});
 });

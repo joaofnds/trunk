@@ -5,7 +5,7 @@ import Plus from "@lucide/svelte/icons/plus";
 import type { Review, ReviewId } from "../../lib/command-replies.js";
 import { type MenuOpener, popupMenu } from "../../lib/native-menu.js";
 import { plural } from "../../lib/plural.js";
-import { revealOnOpen } from "../../lib/review/reveal-on-open.js";
+import { asksInPlace } from "../../lib/review/asks-in-place.js";
 import {
 	activateReview,
 	archiveReview,
@@ -74,6 +74,10 @@ function openMenu(review: Review, opener: MenuOpener) {
 function openMenuAt(event: MouseEvent, review: Review) {
 	event.preventDefault();
 	openMenu(review, event);
+}
+
+function cancelDelete() {
+	deleteConfirmingId = null;
 }
 
 function confirmDelete(id: ReviewId) {
@@ -183,7 +187,7 @@ function deletePrompt(review: Review): string {
 		{/if}
 		{#if deleteConfirmingId === review.id}
 			<fieldset
-				{@attach revealOnOpen}
+				{@attach asksInPlace(cancelDelete)}
 				aria-label="Delete {reviewTitle(review)}?"
 				class="col-span-full mx-2 mb-2 flex flex-col gap-2 rounded border border-danger-border bg-danger-bg p-2 text-small leading-normal text-text"
 			>
@@ -194,11 +198,7 @@ function deletePrompt(review: Review): string {
 				</p>
 				<CancelConfirm
 					size="sm"
-					cancel={{
-						onclick: () => {
-							deleteConfirmingId = null;
-						},
-					}}
+					cancel={{ onclick: cancelDelete }}
 					confirm={{
 						label: "Delete Review",
 						tone: "danger",

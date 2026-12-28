@@ -16,3 +16,10 @@ export async function answerDeletion(name: string): Promise<void> {
 	await fireEvent.click(within(deleteQuestion()).getByRole("button", { name }));
 	await repliesShown();
 }
+
+/** Answers whether anything was left to handle the key. */
+export function pressEscape(): Promise<boolean> {
+	return fireEvent.keyDown(document.activeElement ?? document.body, {
+		key: "Escape",
+	});
+}
