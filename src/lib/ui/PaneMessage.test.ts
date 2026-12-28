@@ -21,6 +21,35 @@ describe(PaneMessage, () => {
 		},
 	);
 
+	it("comes into sight late for a read that has only begun", () => {
+		const { container } = render(PaneMessage, {
+			props: { tone: "busy", children },
+		});
+
+		expect(container.firstElementChild).toHaveClass("animate-appear-late");
+	});
+
+	it("stays in sight when what it already says turns busy", async () => {
+		const { container, rerender } = render(PaneMessage, {
+			props: { tone: "attention", children },
+		});
+
+		await rerender({ tone: "busy" });
+
+		expect(container.firstElementChild).not.toHaveClass("animate-appear-late");
+	});
+
+	it("stays in sight when it turns busy a second time", async () => {
+		const { container, rerender } = render(PaneMessage, {
+			props: { tone: "busy", children },
+		});
+		await rerender({ tone: "attention" });
+
+		await rerender({ tone: "busy" });
+
+		expect(container.firstElementChild).not.toHaveClass("animate-appear-late");
+	});
+
 	it("says a pane that failed as an alert", () => {
 		render(PaneMessage, { props: { tone: "fault", children } });
 

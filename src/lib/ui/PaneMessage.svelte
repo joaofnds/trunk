@@ -10,6 +10,11 @@ interface Props {
 }
 
 const { tone, children, cause, actions }: Props = $props();
+let onlyBusySoFar = $state(true);
+
+$effect.pre(() => {
+	if (tone !== "busy") onlyBusySoFar = false;
+});
 
 const FRAME =
 	"flex h-full min-h-0 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto p-4 text-center text-body text-text-muted";
@@ -26,7 +31,7 @@ const role = $derived.by(() => {
 });
 </script>
 
-<div class={[FRAME, tone === "busy" && AFTER_A_WAIT]}>
+<div class={[FRAME, onlyBusySoFar && AFTER_A_WAIT]}>
 	<div {role} class={MESSAGE}>
 		<div class={SENTENCE}>
 			{#if tone}
