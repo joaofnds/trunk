@@ -1,20 +1,7 @@
-// A fixed cap keeps a commit's bar the same width whatever else is on screen. The smallest
-// width a nonzero side draws at is CSS in the component, since these are pure ratios.
+// A fixed cap keeps a commit's bar the same length whatever else is on screen.
 const FULL_BAR_LINES = 1000;
 
-export function diffBarFractions({
-	insertions,
-	deletions,
-}: {
-	readonly insertions: number;
-	readonly deletions: number;
-}): { addFrac: number; delFrac: number } {
-	const total = insertions + deletions;
-	if (total === 0) return { addFrac: 0, delFrac: 0 };
-
-	const scale = Math.min(1, Math.log1p(total) / Math.log1p(FULL_BAR_LINES));
-	return {
-		addFrac: (scale * insertions) / total,
-		delFrac: (scale * deletions) / total,
-	};
+/** How much of the Diff column the bar of a change this many lines long takes. */
+export function diffBarShare(lines: number): number {
+	return Math.min(1, Math.log1p(lines) / Math.log1p(FULL_BAR_LINES));
 }

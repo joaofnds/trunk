@@ -1,68 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { diffBarFractions } from "./diff-stat.js";
+import { diffBarShare } from "./diff-stat.js";
 
-describe(diffBarFractions, () => {
-	it("returns zero fractions when there are no changes", () => {
-		expect(diffBarFractions({ insertions: 0, deletions: 0 })).toEqual({
-			addFrac: 0,
-			delFrac: 0,
-		});
+describe(diffBarShare, () => {
+	it("is nothing for a change with no lines", () => {
+		expect(diffBarShare(0)).toBe(0);
 	});
 
-	it("gives a pure-add commit only an add fraction", () => {
-		const { addFrac, delFrac } = diffBarFractions({
-			insertions: 50,
-			deletions: 0,
-		});
-		expect(delFrac).toBe(0);
-		expect(addFrac).toBeGreaterThan(0);
+	it("is a tenth of the column for one line, enough to see", () => {
+		expect(diffBarShare(1)).toBeCloseTo(0.1, 2);
 	});
 
-	it("gives a pure-delete commit only a delete fraction", () => {
-		const { addFrac, delFrac } = diffBarFractions({
-			insertions: 0,
-			deletions: 50,
-		});
-		expect(addFrac).toBe(0);
-		expect(delFrac).toBeGreaterThan(0);
+	it("is longer for a bigger change", () => {
+		expect(diffBarShare(100)).toBeGreaterThan(diffBarShare(10));
 	});
 
-	it("splits the bar evenly for a 50/50 commit", () => {
-		const { addFrac, delFrac } = diffBarFractions({
-			insertions: 30,
-			deletions: 30,
-		});
-		expect(addFrac).toBeCloseTo(delFrac, 10);
-	});
-
-	it("fills the whole track once total reaches the cap", () => {
-		const { addFrac, delFrac } = diffBarFractions({
-			insertions: 600,
-			deletions: 600,
-		});
-		expect(addFrac + delFrac).toBeCloseTo(1, 10);
-	});
-
-	it("never exceeds a full track beyond the cap", () => {
-		const { addFrac, delFrac } = diffBarFractions({
-			insertions: 40000,
-			deletions: 0,
-		});
-		expect(addFrac).toBeLessThanOrEqual(1);
-		expect(addFrac + delFrac).toBeLessThanOrEqual(1 + 1e-9);
-	});
-
-	it("scales monotonically: a bigger commit fills more of the track", () => {
-		const small = diffBarFractions({ insertions: 10, deletions: 0 });
-		const big = diffBarFractions({ insertions: 1000, deletions: 0 });
-		expect(big.addFrac).toBeGreaterThan(small.addFrac);
-	});
-
-	it("preserves the add/delete ratio within the scaled width", () => {
-		const { addFrac, delFrac } = diffBarFractions({
-			insertions: 75,
-			deletions: 25,
-		});
-		expect(addFrac / (addFrac + delFrac)).toBeCloseTo(0.75, 10);
+	it("is the whole column from a thousand lines on", () => {
+		expect(diffBarShare(1000)).toBe(1);
+		expect(diffBarShare(40000)).toBe(1);
 	});
 });

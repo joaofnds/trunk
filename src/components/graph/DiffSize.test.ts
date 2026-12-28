@@ -14,6 +14,13 @@ describe(DiffSize, () => {
 		expect(diffSizeSegment("delete")).toHaveClass("min-w-px");
 	});
 
+	it("fills its bar with the two sides, shared by their lines", () => {
+		render(DiffSize, { stat: both });
+
+		expect(diffSizeSegment("add")).toHaveStyle({ flexGrow: 12 });
+		expect(diffSizeSegment("delete")).toHaveStyle({ flexGrow: 3 });
+	});
+
 	it("starts its bar at the column's edge, sized by how much changed", () => {
 		render(DiffSize, { stat: both });
 
