@@ -41,6 +41,7 @@ import {
 } from "../../__tests__/helpers/diff/diff-panel-host.js";
 import { HEAD } from "../../__tests__/helpers/diff/fake-working-tree.svelte.js";
 import { showDiff } from "../../__tests__/helpers/diff/shown-diff.js";
+import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { drawTextAt } from "../../__tests__/helpers/text-layout.js";
@@ -65,6 +66,27 @@ describe(DiffPanel, () => {
 		await repliesShown();
 
 		expect(host.count("line_credits")).toBe(1);
+	});
+
+	it("is off over rendered Markdown, whose blocks have no lines to credit", async () => {
+		answerBlame(host, "Ana Lima");
+		host.seedResponse("render_markdown_diff", {
+			rows: [],
+			whitespaceOnly: false,
+			changedLines: [],
+		});
+		renderCreditedCommit({ file: { ...testDiff, path: "README.md" } });
+		await openBlameOptions(host);
+
+		await press("Show rendered markdown");
+
+		const blame = screen.getByRole("button", { name: BLAME });
+		expect(blame).toBeDisabled();
+		expect(blame).toHaveAccessibleDescription(
+			"Show the source to see who last changed each line",
+		);
+		await openMore(host);
+		expect(host.contextMenu.offers("Blame Options")).toBe(false);
 	});
 
 	describe("blame of a commit", () => {

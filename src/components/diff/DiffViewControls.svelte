@@ -41,6 +41,7 @@ const {
 	fileHistory,
 }: Props = $props();
 
+const rendered = $derived(markdown && modes.render === "rendered");
 const renderModeLabel = $derived(
 	modes.render === "source" ? "Show rendered markdown" : "Show source",
 );
@@ -65,12 +66,15 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 		anchor: event.currentTarget.getBoundingClientRect(),
 		toggles: viewToggles(preferences, {
 			wraps: fixedPitch,
-			drawsInvisibles: !(markdown && modes.render === "rendered"),
+			drawsInvisibles: !rendered,
 		}),
-		blame: blame && {
-			detection,
-			onchange: (chosen) => authors.changeDetection(chosen),
-		},
+		blame:
+			blame === null || rendered
+				? null
+				: {
+						detection,
+						onchange: (chosen) => authors.changeDetection(chosen),
+					},
 	}).catch((error) =>
 		reportErrorToast(error, "Could not show the view options"),
 	);
@@ -140,6 +144,7 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 		{#if authors.blame}
 			<BlameToggle
 				column={authors.blame}
+				drawn={!rendered}
 				onchange={(open) => preferences.changeBlameColumn(open)}
 				onretry={() => authors.retryBlame()}
 			/>

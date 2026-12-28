@@ -7,11 +7,13 @@ import LinkButton from "../../lib/ui/LinkButton.svelte";
 
 interface Props {
 	column: Pick<BlameColumn, "file" | "status">;
+	/** False over rendered Markdown. */
+	drawn: boolean;
 	onchange: (open: boolean) => void;
 	onretry: () => void;
 }
 
-const { column, onchange, onretry }: Props = $props();
+const { column, drawn, onchange, onretry }: Props = $props();
 
 const open = $derived(column.file !== null);
 </script>
@@ -24,11 +26,14 @@ const open = $derived(column.file !== null);
 	aria-pressed={open}
 	busy={column.status.kind === "loading"}
 	tooltip="Show who last changed each line"
+	disabledReason={drawn
+		? undefined
+		: "Show the source to see who last changed each line"}
 	onclick={() => onchange(!open)}
 >
 	<UsersRound aria-hidden="true" />
 </Button>
-{#if column.status.kind === "failed"}
+{#if drawn && column.status.kind === "failed"}
 	{@const failure = column.status}
 	{@const offer = retryOffer(failure.listRefused)}
 	<LinkButton
