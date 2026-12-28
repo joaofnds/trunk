@@ -106,17 +106,11 @@ fn pull_settles_its_safety_copy_before_the_next_writer_runs() {
     let (stashes_tx, stashes_at_release) = mpsc::channel();
     trunk_git::write_gate::on_next_release(&ctx.repo(), move || {
         let mut repo = git2::Repository::open(location).unwrap();
-        let mut names = Vec::new();
-        repo.stash_foreach(|_, name, _| {
-            names.push(name.to_owned());
-            true
-        })
-        .unwrap();
-        let _ = stashes_tx.send(names);
+        let _ = stashes_tx.send(trunk_git::stash::list(&mut repo).unwrap());
     });
 
     ctx.remote().pull(None).unwrap();
 
-    assert_eq!(stashes_at_release.recv().unwrap(), Vec::<String>::new());
+    assert_eq!(stashes_at_release.recv().unwrap(), []);
     assert_eq!(read(&ctx, "notes.txt"), "uncommitted notes");
 }

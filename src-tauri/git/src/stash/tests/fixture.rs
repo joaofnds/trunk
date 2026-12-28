@@ -3,6 +3,8 @@ use git2::StashFlags;
 use crate::commit_id::CommitId;
 use crate::operation::conflict_stop::{ConflictStop, Outcome, StoppedOperation};
 use crate::stash::{Stash, list, save_staged};
+#[cfg(unix)]
+use crate::test_repo::git;
 use crate::test_repo::histories::one_commit;
 use crate::test_repo::{TestRepository, by, commit_files, stage};
 
@@ -38,6 +40,26 @@ pub(crate) fn stash_with_untracked_files(repository: &TestRepository) -> CommitI
         .stash_save(&by("Mia", 100), "wip", flags)
         .unwrap()
         .into()
+}
+
+#[cfg(unix)]
+pub(crate) fn stashed_by_git(settings: &[&str], message: &[u8]) -> TestRepository {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt as _;
+
+    let repository = one_commit();
+    repository.write("file.txt", "stashed");
+    let settings = settings.iter().flat_map(|setting| ["-c", setting]);
+    let push = ["stash", "push", "--quiet", "--message"];
+    let arguments: Vec<&OsStr> = settings
+        .chain(push)
+        .map(OsStr::new)
+        .chain([OsStr::from_bytes(message)])
+        .collect();
+
+    git(repository.repo_path(), &arguments);
+
+    repository
 }
 
 pub(crate) fn conflicting_with_a_commit() -> (TestRepository, CommitId) {

@@ -5,8 +5,9 @@ mod stashed_work;
 
 use std::path::PathBuf;
 
-use git2::Repository;
+use git2::{Commit, Reflog, ReflogEntry, Repository};
 
+use crate::commit;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::git_path::git_path;
@@ -40,27 +41,49 @@ impl Stash {
 ///
 /// Returns the git error when the stash list cannot be read.
 pub fn list(repo: &mut Repository) -> Result<Vec<Stash>, TrunkError> {
-    let mut found = Vec::new();
-    repo.stash_foreach(|index, message, oid| {
-        found.push((index, message.to_owned(), *oid));
-        true
-    })?;
+    let Some(entries) = entries(repo)? else {
+        return Ok(Vec::new());
+    };
 
-    let stashes = found
-        .into_iter()
-        .map(|(index, message, oid)| Stash {
-            index,
-            message,
-            oid: oid.into(),
-            parent_oid: repo
-                .find_commit(oid)
-                .and_then(|commit| commit.parent_id(0))
-                .ok()
-                .map(CommitId::from),
+    let stashes = entries
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| {
+            let commit = repo.find_commit(entry.id_new()).ok();
+
+            Stash {
+                index,
+                message: message(&entry, commit.as_ref()),
+                oid: entry.id_new().into(),
+                parent_oid: commit
+                    .and_then(|commit| commit.parent_id(0).ok())
+                    .map(CommitId::from),
+            }
         })
         .collect();
 
     Ok(stashes)
+}
+
+/// An empty message reads as none, and one that is not UTF-8 stays in the list as it was
+/// typed, while the stash's commit holds it converted.
+fn message(entry: &ReflogEntry<'_>, commit: Option<&Commit<'_>>) -> String {
+    if let Ok(Some(stored)) = entry.message() {
+        return stored.to_owned();
+    }
+
+    commit.map_or_else(
+        || String::from_utf8_lossy(entry.message_bytes().unwrap_or_default()).into_owned(),
+        commit::summary,
+    )
+}
+
+fn entries(repo: &Repository) -> Result<Option<Reflog>, git2::Error> {
+    if newest(repo)?.is_none() {
+        return Ok(None);
+    }
+
+    repo.reflog(LIST).map(Some)
 }
 
 /// # Errors
@@ -78,13 +101,9 @@ pub(crate) fn newest(repo: &Repository) -> Result<Option<CommitId>, git2::Error>
 ///
 /// Returns the git error when the stash list cannot be read.
 pub fn is_listed(repo: &mut Repository, oid: CommitId) -> Result<bool, git2::Error> {
-    let mut found = false;
-    repo.stash_foreach(|_, _, listed| {
-        found = *listed == oid.oid();
-        !found
-    })?;
+    let entries = entries(repo)?;
 
-    Ok(found)
+    Ok(entries.is_some_and(|entries| entries.iter().any(|entry| entry.id_new() == oid.oid())))
 }
 
 /// # Errors
