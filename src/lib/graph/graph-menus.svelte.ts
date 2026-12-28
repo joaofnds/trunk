@@ -39,8 +39,12 @@ export class GraphMenus {
 	});
 	#onScreen = true;
 
+	readonly #headCommit = $derived.by(() =>
+		this.view.commits().find((commit) => commit.is_head),
+	);
+
 	readonly #checkedOut = $derived.by(() => {
-		const head = this.view.commits().find((commit) => commit.is_head);
+		const head = this.#headCommit;
 		if (head === undefined) return this.view.headBranch();
 
 		const branch = head.refs.find(
@@ -86,6 +90,11 @@ export class GraphMenus {
 	readonly ofRef = (event: MouseEvent, ref: GraphRef): void => {
 		event.preventDefault();
 		event.stopPropagation();
+		if (ref.refType === "DetachedHead" && this.#headCommit !== undefined) {
+			this.ofCommit(event, this.#headCommit);
+			return;
+		}
+
 		void showRefMenu(
 			ref,
 			{

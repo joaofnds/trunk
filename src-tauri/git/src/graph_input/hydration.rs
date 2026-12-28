@@ -2,7 +2,7 @@ use git2::Oid;
 
 use super::{CommitFacts, GraphSource};
 use crate::commit_id::CommitId;
-use crate::graph_layout::{GraphCommit, GraphResult, RefLabel};
+use crate::graph_layout::{GraphCommit, GraphResult, RefLabel, RefType};
 use crate::placement;
 
 #[must_use]
@@ -96,6 +96,7 @@ fn lane_ref(source: &GraphSource, claim: Option<Oid>) -> Option<RefLabel> {
         .refs
         .get(&claim?)?
         .iter()
+        .filter(|label| !matches!(label.ref_type, RefType::DetachedHead))
         .min_by_key(|label| label.precedence())
         .cloned()
 }

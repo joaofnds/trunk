@@ -797,3 +797,13 @@ add a held button to each variant's row, drawn as it is once other work has take
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-28
+
+The commit HEAD is on carries a HEAD label while no branch is checked out. HEAD's row gains the label's connector, or draws the branch's one thicker where HEAD shares its commit. The label also changes the ref column's width, so the graph starts at another fraction of a pixel and the edges of its rails are smoothed differently. Accepted by João on 2026-12-28 from before and after pictures.
+
+Changed baselines:
+
+    tests/visual/baselines/graph-lanes__03-detached-old.png
+    tests/visual/baselines/graph-lanes__12-author-vs-committer.png
+    tests/visual/baselines/stash-lanes__13-detached-head.png

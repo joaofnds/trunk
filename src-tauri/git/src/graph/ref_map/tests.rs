@@ -39,6 +39,38 @@ fn labels_a_stash_with_its_message() {
     assert_eq!(stashes, ["On main: half done"]);
 }
 
+mod when_no_branch_is_checked_out {
+    use super::*;
+
+    #[test]
+    fn labels_the_commit_head_is_on_beside_the_branch_there() {
+        let (_directory, mut repo) = fixture();
+        repo.set_head("refs/heads/main").unwrap();
+        commit_files(&repo, &[("a", Some("1\n"))]);
+        repo.set_head_detached(head_commit(&repo)).unwrap();
+
+        let labels = labels(&mut repo);
+
+        assert_eq!(labels.len(), 2);
+        assert_eq!(heads(&labels), ["HEAD"]);
+    }
+
+    #[test]
+    fn labels_the_commit_of_another_ref_that_head_names() {
+        let (_directory, mut repo) = fixture();
+        repo.set_head("refs/heads/main").unwrap();
+        commit_files(&repo, &[("a", Some("1\n"))]);
+        repo.reference("refs/review/one", head_commit(&repo), false, "")
+            .unwrap();
+        repo.reference_symbolic("HEAD", "refs/review/one", true, "")
+            .unwrap();
+
+        let labels = labels(&mut repo);
+
+        assert_eq!(heads(&labels), ["HEAD"]);
+    }
+}
+
 mod when_a_branch_name_is_not_utf8 {
     use super::*;
 

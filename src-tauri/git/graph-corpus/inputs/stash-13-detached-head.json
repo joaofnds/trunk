@@ -64,6 +64,13 @@
           "ref_type": "LocalBranch",
           "is_head": false,
           "color_index": 0
+        },
+        {
+          "name": "HEAD",
+          "short_name": "HEAD",
+          "ref_type": "DetachedHead",
+          "is_head": true,
+          "color_index": 0
         }
       ],
       "b3d0d0b0c9cb30baaf7523ada4e09d689916eb0e": [

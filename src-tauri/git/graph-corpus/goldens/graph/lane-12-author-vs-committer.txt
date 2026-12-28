@@ -14,7 +14,7 @@ row 1: alpha tip looks newest
   edge 1->1 Straight color=2 dashed=false
 
 row 2: base one
-  col=0 color=0 head=false merge=false tip=true stash=false in_head_chain=true
+  col=0 color=0 head=true merge=false tip=true stash=false in_head_chain=true
   parents: -
-  refs: refs/heads/main (LocalBranch color=0 head=false)
+  refs: refs/heads/main (LocalBranch color=0 head=false), HEAD (DetachedHead color=0 head=true)
   edge 0->1 ForkRight color=2 dashed=false

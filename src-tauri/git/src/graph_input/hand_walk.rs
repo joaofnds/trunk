@@ -81,6 +81,15 @@ impl Walk {
         self.head(commit).labelled(commit, label)
     }
 
+    pub(crate) fn detached(self, commit: Oid) -> Self {
+        let label = RefLabel {
+            is_head: true,
+            ..label("HEAD", RefType::DetachedHead)
+        };
+
+        self.head(commit).labelled(commit, label)
+    }
+
     pub(crate) fn branch(self, commit: Oid, name: &str) -> Self {
         self.labelled(commit, label(name, RefType::LocalBranch))
     }
@@ -150,7 +159,7 @@ fn label(short_name: &str, ref_type: RefType) -> RefLabel {
         RefType::LocalBranch => "refs/heads/",
         RefType::RemoteBranch => "refs/remotes/",
         RefType::Tag => "refs/tags/",
-        RefType::Stash => "",
+        RefType::DetachedHead | RefType::Stash => "",
     };
 
     RefLabel {

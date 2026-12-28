@@ -19,6 +19,6 @@ row 2: base two
   edge 0->0 Straight color=1 dashed=false
 
 row 3: base one
-  col=0 color=0 head=false merge=false tip=true stash=false in_head_chain=true
+  col=0 color=0 head=true merge=false tip=true stash=false in_head_chain=true
   parents: -
-  refs: -
+  refs: HEAD (DetachedHead color=0 head=true)

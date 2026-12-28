@@ -29,11 +29,8 @@ describe(withWipRow, () => {
 		expect(wip).toMatchObject({ column: 2, colorIndex: 5 });
 	});
 
-	describe("when HEAD is detached", () => {
-		// Mid-rebase and after checking out a sha there is no is_head row, but the
-		// chain is still there. Anchoring on is_head would put the WIP row in
-		// lane 0, away from the commits it is about.
-		const DETACHED = makeCommit({
+	describe("when HEAD's own commit is no row", () => {
+		const PARENT = makeCommit({
 			oid: "c".repeat(40),
 			column: 4,
 			color_index: 6,
@@ -42,7 +39,7 @@ describe(withWipRow, () => {
 		});
 
 		it("still anchors on the head chain", () => {
-			const [wip] = withWipRow([DETACHED]);
+			const [wip] = withWipRow([PARENT]);
 
 			expect(wip).toMatchObject({ column: 4, colorIndex: 6 });
 		});

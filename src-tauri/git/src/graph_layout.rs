@@ -23,6 +23,7 @@ pub struct GraphEdge {
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 pub enum RefType {
+    DetachedHead,
     LocalBranch,
     RemoteBranch,
     Tag,
@@ -40,14 +41,15 @@ pub struct RefLabel {
 
 impl RefLabel {
     /// `sortRefs` in `src/lib/graph/ref-pill-data.ts` keeps the same order, so a lane is
-    /// named by the ref the pill on its tip shows.
+    /// named by the first branch or tag of the pill on its tip.
     #[must_use]
     pub const fn precedence(&self) -> (bool, u8) {
         let by_type = match self.ref_type {
-            RefType::LocalBranch => 0,
-            RefType::Tag => 1,
-            RefType::Stash => 2,
-            RefType::RemoteBranch => 3,
+            RefType::DetachedHead => 0,
+            RefType::LocalBranch => 1,
+            RefType::Tag => 2,
+            RefType::Stash => 3,
+            RefType::RemoteBranch => 4,
         };
 
         (!self.is_head, by_type)

@@ -81,8 +81,8 @@ function nodesByOid(
 	return byOid;
 }
 
-/** Runs down to the topmost head-chain row, which exists even while HEAD is
- *  detached mid-rebase, unlike `is_head`.
+/** Runs down to the topmost head-chain row, which exists even while HEAD's own
+ *  commit is no row, as a stash's index commit is.
  *
  *  The line breaks at every row in its column, so the dashes never cross a dot.
  *  An inline stash and the unpulled commits sit there for a moment, when the

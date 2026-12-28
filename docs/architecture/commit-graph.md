@@ -357,9 +357,9 @@ one, into the overlay coordinate system.
 **WIP row** (a `WipRow`, never a `GraphCommit`): handled specially.
 - Emits a node at `(column, y)`.
 - Finds the anchor row by scanning downward for the first `in_head_chain` commit —
-  the topmost displayed commit of HEAD's first-parent chain. Unlike `is_head`
-  (only set when HEAD resolves to a local branch), this exists during detached
-  HEAD too (e.g. mid-rebase, where it anchors on the last commit replayed).
+  the topmost displayed commit of HEAD's first-parent chain. Unlike `is_head`,
+  this exists while a detached HEAD stands on a commit that is no row, as a
+  stash's index commit is. Mid-rebase it anchors on the last commit replayed.
 - If no head-chain row is loaded (unborn HEAD, or pagination hasn't reached the
   chain yet), no WIP connection is emitted — no anchor, no line.
 - Emits dashed straight edges from WIP down to the anchor, **split around inline
@@ -472,7 +472,7 @@ of `Math.cos` and `Math.sin` differ between JavaScript runtimes.
 
 ### `laneRefForRow(commits, row): RefLabel | undefined`
 
-The ref naming the lane a row sits in, read off the row's `lane_ref`. Drives the hover
+The branch or tag naming the lane a row sits in, read off the row's `lane_ref`. Drives the hover
 pill. This is a field lookup, not a search: `placement.rs` records which commit opened
 each lane while laying the graph out, and `graph_input::layout` resolves that commit to
 a ref label.

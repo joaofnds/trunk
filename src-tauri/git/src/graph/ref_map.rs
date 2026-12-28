@@ -1,4 +1,4 @@
-use git2::Reference;
+use git2::{Oid, Reference};
 
 use crate::error::TrunkError;
 use crate::graph_layout::{RefLabel, RefType};
@@ -19,36 +19,20 @@ pub(super) fn build_ref_map(
 
     for reference in repo.references()? {
         let reference = reference?;
-        let Some(raw_oid) = reference.target() else {
-            continue;
-        };
+        if let Some((commit, label)) = branch_or_tag(&reference, head) {
+            map.entry(commit).or_default().push(label);
+        }
+    }
 
-        let ref_type = if reference.is_branch() && !reference.is_remote() {
-            RefType::LocalBranch
-        } else if reference.is_remote() {
-            RefType::RemoteBranch
-        } else if reference.is_tag() {
-            RefType::Tag
-        } else {
-            continue;
-        };
-
-        let oid = if matches!(ref_type, RefType::Tag) {
-            reference.peel_to_commit().map_or(raw_oid, |c| c.id())
-        } else {
-            raw_oid
-        };
-
-        let name = String::from_utf8_lossy(reference.name_bytes()).into_owned();
-        let short_name = String::from_utf8_lossy(reference.shorthand_bytes()).into_owned();
-        let is_head = matches!(ref_type, RefType::LocalBranch)
-            && head.is_some_and(|head| head.name_bytes() == reference.name_bytes());
-
-        map.entry(oid).or_default().push(RefLabel {
-            name,
-            short_name,
-            ref_type,
-            is_head,
+    if let Some(commit) = head
+        .filter(|head| !head.is_branch())
+        .and_then(Reference::target)
+    {
+        map.entry(commit).or_default().push(RefLabel {
+            name: "HEAD".to_owned(),
+            short_name: "HEAD".to_owned(),
+            ref_type: RefType::DetachedHead,
+            is_head: true,
             color_index: 0,
         });
     }
@@ -64,6 +48,42 @@ pub(super) fn build_ref_map(
     }
 
     Ok(map)
+}
+
+fn branch_or_tag(
+    reference: &Reference<'_>,
+    head: Option<&Reference<'_>>,
+) -> Option<(Oid, RefLabel)> {
+    let target = reference.target()?;
+
+    let ref_type = if reference.is_branch() && !reference.is_remote() {
+        RefType::LocalBranch
+    } else if reference.is_remote() {
+        RefType::RemoteBranch
+    } else if reference.is_tag() {
+        RefType::Tag
+    } else {
+        return None;
+    };
+
+    let commit = if matches!(ref_type, RefType::Tag) {
+        reference.peel_to_commit().map_or(target, |c| c.id())
+    } else {
+        target
+    };
+
+    let is_head = matches!(ref_type, RefType::LocalBranch)
+        && head.is_some_and(|head| head.name_bytes() == reference.name_bytes());
+
+    let label = RefLabel {
+        name: String::from_utf8_lossy(reference.name_bytes()).into_owned(),
+        short_name: String::from_utf8_lossy(reference.shorthand_bytes()).into_owned(),
+        ref_type,
+        is_head,
+        color_index: 0,
+    };
+
+    Some((commit, label))
 }
 
 #[cfg(test)]

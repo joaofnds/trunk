@@ -19,11 +19,6 @@ fn detached_head_marks_first_parent_chain() {
     let result = laid_out(&mut repo);
     let commits = &result.commits;
 
-    assert!(
-        commits.iter().all(|c| !c.is_head),
-        "detached HEAD: no row should be is_head"
-    );
-
     let head_chain: Vec<&str> = commits
         .iter()
         .filter(|c| c.in_head_chain)

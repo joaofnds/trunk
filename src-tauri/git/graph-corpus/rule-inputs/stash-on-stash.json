@@ -61,6 +61,13 @@
     "refs": {
       "5329b556ae20bfb29f6819205926fe77f84b8f02": [
         {
+          "name": "HEAD",
+          "short_name": "HEAD",
+          "ref_type": "DetachedHead",
+          "is_head": true,
+          "color_index": 0
+        },
+        {
           "name": "On main: stash A",
           "short_name": "stash",
           "ref_type": "Stash",

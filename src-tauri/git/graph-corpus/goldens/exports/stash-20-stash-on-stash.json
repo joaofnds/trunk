@@ -64,6 +64,13 @@
         ],
         "refs": [
           {
+            "name": "HEAD",
+            "short_name": "HEAD",
+            "ref_type": "DetachedHead",
+            "is_head": true,
+            "color_index": 0
+          },
+          {
             "name": "On main: stash A",
             "short_name": "stash",
             "ref_type": "Stash",
@@ -71,7 +78,7 @@
             "color_index": 0
           }
         ],
-        "is_head": false,
+        "is_head": true,
         "is_merge": false,
         "is_branch_tip": false,
         "is_stash": true,

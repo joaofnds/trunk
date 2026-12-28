@@ -156,7 +156,7 @@ fn ref_spans(commit: &GraphCommit, label: Option<&RefLabel>) -> Vec<Span<'static
     let icon = match label.ref_type {
         RefType::Tag => "◇ ",
         RefType::RemoteBranch => "◦ ",
-        RefType::LocalBranch | RefType::Stash => "",
+        RefType::DetachedHead | RefType::LocalBranch | RefType::Stash => "",
     };
     let more = pill_refs(commit).count() - 1;
     let more = if more > 0 {

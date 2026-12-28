@@ -62,6 +62,15 @@
           "is_head": false,
           "color_index": 0
         }
+      ],
+      "e5f066736304132f17817ed5d57437e27f1f87cb": [
+        {
+          "name": "HEAD",
+          "short_name": "HEAD",
+          "ref_type": "DetachedHead",
+          "is_head": true,
+          "color_index": 0
+        }
       ]
     }
   }

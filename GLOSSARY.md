@@ -108,7 +108,8 @@ for reuse.
 **Lane owner**: the ref on the commit that claimed the lane. It is what the ghost pill names,
 and it is not the nearest ref above: a column reused by a later branch, or a tag pointing
 inside someone else's lane, are both nearer without owning anything. A lane claimed by a tag
-is owned by that tag, which is how a line whose branch was deleted keeps a name.
+is owned by that tag, which is how a line whose branch was deleted keeps a name. HEAD
+owns no lane while no branch is checked out, because it names one commit and not a line.
 
 **Rail**: the drawn line connecting a commit to its parent in the graph column. A rail
 runs down a lane and curves across to another when the parent sits in a different one. The

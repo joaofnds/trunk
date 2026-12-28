@@ -166,9 +166,9 @@ export class GraphScroller {
 	}
 
 	#open(): void {
-		// The head chain rather than the head itself: a detached HEAD, mid-rebase or
-		// on a checked-out commit, marks no row as the head, and looking for one
-		// would page through the entire history.
+		// The head chain rather than the head itself: a detached HEAD on a stash's
+		// index commit marks no row as the head, and looking for one would page
+		// through the entire history.
 		const index = indexOfCommit(
 			this.view.pages.rows,
 			(commit) => commit.in_head_chain,

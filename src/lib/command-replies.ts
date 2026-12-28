@@ -326,7 +326,7 @@ export type Recent = { readonly "kind": "sharing", readonly repositories: Readon
 
 export type RefLabel = { readonly name: string, readonly short_name: string, readonly ref_type: RefType, readonly is_head: boolean, readonly color_index: number, };
 
-export type RefType = "LocalBranch" | "RemoteBranch" | "Tag" | "Stash";
+export type RefType = "DetachedHead" | "LocalBranch" | "RemoteBranch" | "Tag" | "Stash";
 
 export type RefsResponse = { 
 /**

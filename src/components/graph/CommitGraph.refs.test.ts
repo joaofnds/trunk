@@ -165,6 +165,20 @@ describe(CommitGraph, () => {
 			).toEqual([]);
 		});
 
+		it("opens the commit's menu on a right click of HEAD, which no branch holds", async () => {
+			const HEAD = makeRef({
+				short_name: "HEAD",
+				name: "HEAD",
+				ref_type: "DetachedHead",
+				is_head: true,
+			});
+			await openGraphOnRefs(host, HEAD);
+
+			await host.openMenuOnPill("HEAD");
+
+			expect(host.menuLabels).toContain("Create Branch…");
+		});
+
 		describe("whose name the column cut short", () => {
 			beforeEach(async () => {
 				await openGraphOnRefs(host, LONG);

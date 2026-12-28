@@ -130,8 +130,16 @@
         "column": 0,
         "color_index": 0,
         "edges": [],
-        "refs": [],
-        "is_head": false,
+        "refs": [
+          {
+            "name": "HEAD",
+            "short_name": "HEAD",
+            "ref_type": "DetachedHead",
+            "is_head": true,
+            "color_index": 0
+          }
+        ],
+        "is_head": true,
         "is_merge": false,
         "is_branch_tip": true,
         "is_stash": false,

@@ -8,6 +8,14 @@
 		"order": ["main", "feature"]
 	},
 	{
+		"when": "HEAD is on a branch's commit and no branch is checked out",
+		"refs": [
+			{ "name": "main", "type": "LocalBranch", "isHead": false },
+			{ "name": "HEAD", "type": "DetachedHead", "isHead": true }
+		],
+		"order": ["HEAD", "main"]
+	},
+	{
 		"when": "each kind of ref is there",
 		"refs": [
 			{ "name": "origin/main", "type": "RemoteBranch", "isHead": false },

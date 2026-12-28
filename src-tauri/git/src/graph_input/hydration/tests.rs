@@ -157,6 +157,36 @@ fn a_lane_ref_carries_the_lanes_own_colour() {
     assert_ne!(row.color_index, CAPTURED_COLOR);
 }
 
+#[test]
+fn a_lane_that_only_a_detached_head_opens_goes_unnamed() {
+    let [detached, main, root] = commit_ids();
+    let source = Walk::default()
+        .row(detached, [root])
+        .row(main, [root])
+        .line([root])
+        .detached(detached)
+        .branch(main, "main")
+        .source();
+
+    let result = every_row(&source);
+
+    assert_eq!(drawn_rows::lane_names(&result), [None, Some("main"), None]);
+}
+
+#[test]
+fn a_lane_claim_a_detached_head_shares_names_the_branch() {
+    let [tip, root] = commit_ids();
+    let source = Walk::default()
+        .line([tip, root])
+        .detached(tip)
+        .branch(tip, "main")
+        .source();
+
+    let result = every_row(&source);
+
+    assert_eq!(drawn_rows::lane_names(&result), [Some("main"); 2]);
+}
+
 /// The lane goes unnamed rather than falling back to a branch that contains the commit.
 #[test]
 fn a_merged_branch_with_no_ref_left_on_its_tip_draws_no_pill() {

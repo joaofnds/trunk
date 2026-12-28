@@ -22,10 +22,11 @@ import { makePathContext } from "./overlay-paths.js";
 import { type GraphRow, WipRow } from "./wip-row.js";
 
 const TYPE_ORDER: Record<RefType, number> = {
-	LocalBranch: 0,
-	Tag: 1,
-	Stash: 2,
-	RemoteBranch: 3,
+	DetachedHead: 0,
+	LocalBranch: 1,
+	Tag: 2,
+	Stash: 3,
+	RemoteBranch: 4,
 };
 
 export function sortRefs(refs: readonly RefLabel[]): RefLabel[] {

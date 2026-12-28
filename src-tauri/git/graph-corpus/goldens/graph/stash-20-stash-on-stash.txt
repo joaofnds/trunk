@@ -7,9 +7,9 @@ row 0: On (no branch): stash B
   edge 0->0 Straight color=0 dashed=true
 
 row 1: On main: stash A
-  col=0 color=0 head=false merge=false tip=false stash=true in_head_chain=true
+  col=0 color=0 head=true merge=false tip=false stash=true in_head_chain=true
   parents: Add app
-  refs: On main: stash A (Stash color=0 head=false)
+  refs: HEAD (DetachedHead color=0 head=true), On main: stash A (Stash color=0 head=false)
   edge 0->0 Straight color=0 dashed=true
 
 row 2: Add app

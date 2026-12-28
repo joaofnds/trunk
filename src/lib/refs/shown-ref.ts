@@ -26,6 +26,10 @@ export interface TagRef extends NamedRef {
 	readonly shown: TagName;
 }
 
+interface DetachedHeadRef extends NamedRef {
+	readonly refType: "DetachedHead";
+}
+
 interface StashRef extends NamedRef {
 	readonly refType: "Stash";
 }
@@ -34,7 +38,7 @@ export type BranchRef = LocalBranchRef | RemoteBranchRef;
 
 export type ListedRef = BranchRef | TagRef;
 
-export type GraphRef = ListedRef | StashRef;
+export type GraphRef = ListedRef | DetachedHeadRef | StashRef;
 
 export function refOfLabel(label: RefLabel): GraphRef {
 	return shownRef(label.ref_type, {

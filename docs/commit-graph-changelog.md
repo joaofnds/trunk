@@ -1126,3 +1126,21 @@ Changed goldens:
     src/__tests__/goldens/graph-render/stash-19-two-backdated.txt
     src/__tests__/goldens/graph-render/stash-20-stash-on-stash.txt
     src/__tests__/goldens/graph-render/stash-21-tagged-stash.txt
+
+## 2026-12-28
+
+The commit HEAD is on carries a HEAD label while no branch is checked out, so a stopped rebase or an old commit checked out shows where you are. Only labels changed, and the ref column is wider where HEAD shares a commit with a branch. No commit changed lane, color or lane name, and no edge moved. Accepted by João on 2026-12-28 from before and after pictures.
+
+Changed goldens:
+
+    src-tauri/git/graph-corpus/goldens/exports/lane-03-detached-old.json
+    src-tauri/git/graph-corpus/goldens/exports/lane-12-author-vs-committer.json
+    src-tauri/git/graph-corpus/goldens/exports/stash-13-detached-head.json
+    src-tauri/git/graph-corpus/goldens/exports/stash-20-stash-on-stash.json
+    src-tauri/git/graph-corpus/goldens/graph/lane-03-detached-old.txt
+    src-tauri/git/graph-corpus/goldens/graph/lane-12-author-vs-committer.txt
+    src-tauri/git/graph-corpus/goldens/graph/stash-13-detached-head.txt
+    src-tauri/git/graph-corpus/goldens/graph/stash-20-stash-on-stash.txt
+    src/__tests__/goldens/graph-render/lane-03-detached-old.txt
+    src/__tests__/goldens/graph-render/lane-12-author-vs-committer.txt
+    src/__tests__/goldens/graph-render/stash-13-detached-head.txt
