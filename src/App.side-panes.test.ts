@@ -24,7 +24,7 @@ const panes = [
 		shortcut: "j",
 		narrow: "ArrowLeft",
 		widen: "ArrowRight",
-		floor: 80,
+		floor: 112,
 		widthKey: "left_pane_width",
 		collapsedKey: "left_pane_collapsed",
 	},

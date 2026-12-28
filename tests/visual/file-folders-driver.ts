@@ -117,7 +117,7 @@ class FileFoldersDriver {
 	async inDiffHeaderAsItGrows(row: number): Promise<readonly string[]> {
 		const signal = this.signal;
 		await this.rows().nth(row).click({ signal });
-		await this.app.resize(560, 480);
+		await this.app.resize(592, 480);
 		await this.app.idle(signal);
 		const header = this.page.getByTestId("diff-toolbar");
 		const narrow = await header.evaluateAll(drawnFolders);

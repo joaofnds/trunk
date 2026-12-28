@@ -93,7 +93,7 @@ describe(RepoView, () => {
 				"collapse the $pane under its floor and keep the focus on its divider",
 				async ({ pane, key, collapsed }) => {
 					const panes = await RepoPanes.open({
-						sidebar: { width: 84 },
+						sidebar: { width: 116 },
 						detailPane: { width: 204 },
 					});
 					paneDivider(pane).focus();
@@ -106,7 +106,7 @@ describe(RepoView, () => {
 			);
 
 			it.each<{ pane: Pane; key: string; kept: string }>([
-				{ pane: "sidebar", key: "ArrowLeft", kept: "sidebar width 94" },
+				{ pane: "sidebar", key: "ArrowLeft", kept: "sidebar width 126" },
 				{
 					pane: "detail pane",
 					key: "ArrowRight",
@@ -116,7 +116,7 @@ describe(RepoView, () => {
 				"keep the width the $pane had before the steps that closed it",
 				async ({ pane, key, kept }) => {
 					const panes = await RepoPanes.open({
-						sidebar: { width: 94 },
+						sidebar: { width: 126 },
 						detailPane: { width: 214 },
 					});
 
@@ -131,7 +131,7 @@ describe(RepoView, () => {
 				{
 					pane: "sidebar",
 					key: "ArrowRight",
-					reopened: ["sidebar collapsed false", "sidebar width 80"],
+					reopened: ["sidebar collapsed false", "sidebar width 112"],
 				},
 				{
 					pane: "detail pane",
@@ -259,8 +259,8 @@ describe(RepoView, () => {
 			it.each<{ pane: Pane; to: number; reopened: readonly string[] }>([
 				{
 					pane: "sidebar",
-					to: 1080,
-					reopened: ["sidebar collapsed false", "sidebar width 80"],
+					to: 1112,
+					reopened: ["sidebar collapsed false", "sidebar width 112"],
 				},
 				{
 					pane: "detail pane",
@@ -304,7 +304,7 @@ describe(RepoView, () => {
 			});
 
 			it("takes it from the sidebar", async () => {
-				const panes = await RepoPanes.open({ sidebar: { width: 84 } });
+				const panes = await RepoPanes.open({ sidebar: { width: 116 } });
 				const filter = await screen.findByRole("textbox", {
 					name: "Filter branches, tags, stashes",
 				});
@@ -336,15 +336,15 @@ describe(RepoView, () => {
 				const asSet = { sidebar: { width: 280 }, detailPane: { width: 300 } };
 
 				it("narrow so the center keeps its floor", async () => {
-					windowAt(838);
+					windowAt(854);
 
 					const panes = await RepoPanes.open(asSet);
 
-					expect(panes.widths).toEqual({ sidebar: 180, "detail pane": 250 });
+					expect(panes.widths).toEqual({ sidebar: 196, "detail pane": 250 });
 				});
 
 				it("return to the widths the user set once the window widens", async () => {
-					const window = windowAt(838);
+					const window = windowAt(854);
 					const panes = await RepoPanes.open(asSet);
 
 					window.resize(1280);
@@ -354,7 +354,7 @@ describe(RepoView, () => {
 				});
 
 				it("keep the widths the user set through a press that moves no divider", async () => {
-					const window = windowAt(838);
+					const window = windowAt(854);
 					const panes = await RepoPanes.open(asSet);
 
 					await panes.drag("sidebar", 1000);
@@ -386,7 +386,10 @@ describe(RepoView, () => {
 						detailPane: { width: 280 },
 					});
 
-					expect(paneDivider("sidebar")).toHaveAttribute("aria-valuemax", "80");
+					expect(paneDivider("sidebar")).toHaveAttribute(
+						"aria-valuemax",
+						"112",
+					);
 					expect(paneDivider("detail pane")).toHaveAttribute(
 						"aria-valuemax",
 						"200",
@@ -394,12 +397,12 @@ describe(RepoView, () => {
 				});
 
 				it("keep the detail pane where it is drawn while the sidebar is dragged", async () => {
-					windowAt(838);
+					windowAt(854);
 					const panes = await RepoPanes.open(asSet);
 
 					await panes.drag("sidebar", 1000, 980);
 
-					expect(panes.widths).toEqual({ sidebar: 160, "detail pane": 250 });
+					expect(panes.widths).toEqual({ sidebar: 176, "detail pane": 250 });
 					expect(panes.keptWidths["detail pane"]).toBe(250);
 				});
 			});

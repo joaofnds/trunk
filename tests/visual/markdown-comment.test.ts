@@ -211,14 +211,14 @@ describe("comments on rendered Markdown", () => {
 			await diff.showRendered("Paragraph 64.");
 			expect(await diff.showsSplit()).toBe(true);
 
-			await diff.resize(480, 320);
+			await diff.resize(512, 320);
 			await diff.commentOnFile();
 			await diff.write(LONG_DRAFT);
 
 			expect(await diff.writerLines()).toBeGreaterThanOrEqual(2);
 			expect(await diff.headingAndActionsFit()).toBe(true);
 
-			await diff.resize(360, 240);
+			await diff.resize(392, 240);
 			const cardTop = await diff.cardTop();
 			expect(await diff.readMarkdownToEnd()).toBeGreaterThan(0);
 			expect(await diff.cardTop()).toBe(cardTop);

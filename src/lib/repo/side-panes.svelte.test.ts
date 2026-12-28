@@ -28,13 +28,13 @@ describe(SidePanes, () => {
 	it("keeps the main view's panes as drawn under the rebase editor", async () => {
 		const { sidePanes } = await sidePanesIn({
 			view: "rebase",
-			rowWidth: 1008,
-			sidebarWidth: 300,
+			rowWidth: 1020,
+			sidebarWidth: 312,
 			detailPaneWidth: 600,
 		});
 
 		expect([sidePanes.sidebar.width, sidePanes.detailPane.width]).toEqual([
-			193, 406,
+			212, 400,
 		]);
 	});
 
@@ -69,7 +69,7 @@ describe(SidePanes, () => {
 			const { sidePanes } = await sidePanesIn({
 				view: "review",
 				rowWidth: 1280,
-				sidebarWidth: 100,
+				sidebarWidth: 120,
 				detailPaneWidth: 300,
 			});
 
@@ -107,20 +107,20 @@ describe(SidePanes, () => {
 			const { set, sidePanes } = await sidePanesIn({
 				view: "review",
 				rowWidth: 1280,
-				sidebarWidth: 100,
+				sidebarWidth: 120,
 				detailPaneWidth: 300,
 			});
 
 			sidePanes.sidebar.step(-8);
 
-			expect(set.sidebar.asSet).toEqual({ width: 100, collapsed: true });
+			expect(set.sidebar.asSet).toEqual({ width: 120, collapsed: true });
 		});
 
 		it("keeps the narrower width the user gave the sidebar through a drag that collapses it", async () => {
 			const { set, sidePanes } = await sidePanesIn({
 				view: "review",
 				rowWidth: 1280,
-				sidebarWidth: 100,
+				sidebarWidth: 120,
 				detailPaneWidth: 300,
 			});
 
@@ -130,14 +130,14 @@ describe(SidePanes, () => {
 			window.dispatchEvent(new MouseEvent("mousemove", { clientX: 150 }));
 			window.dispatchEvent(new MouseEvent("mouseup"));
 
-			expect(set.sidebar.asSet).toEqual({ width: 100, collapsed: true });
+			expect(set.sidebar.asSet).toEqual({ width: 120, collapsed: true });
 		});
 
 		it("keeps the narrower width the user gave the sidebar through a step that reopens it", async () => {
 			const { set, sidePanes } = await sidePanesIn({
 				view: "review",
 				rowWidth: 1280,
-				sidebarWidth: 100,
+				sidebarWidth: 120,
 				detailPaneWidth: 300,
 			});
 			sidePanes.sidebar.step(-8);
@@ -145,7 +145,7 @@ describe(SidePanes, () => {
 			sidePanes.sidebar.step(8);
 
 			expect([set.sidebar.asSet, sidePanes.sidebar.width]).toEqual([
-				{ width: 100, collapsed: false },
+				{ width: 120, collapsed: false },
 				200,
 			]);
 		});
@@ -157,12 +157,12 @@ describe(SidePanes, () => {
 				sidebarWidth: 208,
 				detailPaneWidth: 300,
 			});
-			for (let i = 0; i < 13; i++) sidePanes.sidebar.step(-8);
+			for (let i = 0; i < 11; i++) sidePanes.sidebar.step(-8);
 			show("review");
 
 			sidePanes.sidebar.step(-8);
 
-			expect(set.sidebar.asSet).toEqual({ width: 104, collapsed: true });
+			expect(set.sidebar.asSet).toEqual({ width: 120, collapsed: true });
 		});
 	});
 
@@ -171,13 +171,13 @@ describe(SidePanes, () => {
 			const { sidePanes, show } = await sidePanesIn({
 				view: "review",
 				rowWidth: 1280,
-				sidebarWidth: 100,
+				sidebarWidth: 120,
 				detailPaneWidth: 300,
 			});
 
 			show("main");
 
-			expect(sidePanes.sidebar.width).toBe(100);
+			expect(sidePanes.sidebar.width).toBe(120);
 		});
 	});
 
@@ -186,7 +186,7 @@ describe(SidePanes, () => {
 			const { sidePanes, listHistory } = await sidePanesIn({
 				view: "main",
 				rowWidth: 1280,
-				sidebarWidth: 100,
+				sidebarWidth: 120,
 				detailPaneWidth: 300,
 			});
 

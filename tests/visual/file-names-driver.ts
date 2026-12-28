@@ -45,7 +45,7 @@ class FileNamesDriver {
 	 *  window, and what it shows once it has room to spare. */
 	async asItGrows(): Promise<{ cut: string | null; whole: string | null }> {
 		const signal = this.signal;
-		await this.app.resize(560, 480);
+		await this.app.resize(592, 480);
 		await this.app.idle(signal);
 		const cut = await this.name.getByTestId("name-cut").textContent({ signal });
 

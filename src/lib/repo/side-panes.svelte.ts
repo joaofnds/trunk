@@ -2,7 +2,7 @@ import type { Attachment } from "svelte/attachments";
 import { type FittedPane, fitPanes, type PaneFit } from "./pane-fit.js";
 import { PaneSizing, type SidePane } from "./pane-sizing.js";
 
-const SIDEBAR = { floor: 80, ceiling: 600 };
+const SIDEBAR = { floor: 112, ceiling: 600 };
 const REVIEW_LIST_FLOOR = 200;
 // The narrowest a version's subject, author and date still read in.
 const HISTORY_LIST_FLOOR = 280;
