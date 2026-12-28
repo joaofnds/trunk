@@ -155,6 +155,10 @@
 	background: var(--color-muted-bg);
 	font-weight: var(--weight-semibold);
 }
+/* An author's own alignment arrives as an attribute, which any rule here outranks. */
+.markdown-body th:not([align]) {
+	text-align: start;
+}
 .markdown-body img {
 	max-width: 100%;
 	display: revert;
