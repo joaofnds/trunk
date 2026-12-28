@@ -16,8 +16,8 @@ pub(super) fn has_word_mark(html: &str) -> bool {
 }
 
 /// A mark can wrap content the sanitizer took out, and then paints nothing. A mark can
-/// also cover the whole block, as when a heading changes its level, and then leaves no
-/// text to read it against.
+/// also cover the whole block, as when it is one image, and then leaves nothing to read
+/// it against.
 pub(super) fn marks_point_at_words(before: &str, after: &str) -> bool {
     let before = MarkedWords::of(before);
     let after = MarkedWords::of(after);

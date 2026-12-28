@@ -1,4 +1,4 @@
-use super::super::tokens::{TagClass, classify_tag, tag_name};
+use super::super::tokens::{VOID_TAGS, tag_name};
 use super::units::Unit;
 use std::fmt::Write;
 
@@ -29,14 +29,21 @@ impl Writer {
         write_units(&mut self.html, &mut self.open, units);
     }
 
-    /// Every open element is closed first, so the mark never straddles one. Whitespace
-    /// alone is a reflow, which a mark would paint as a blank sliver, so it is copied.
+    /// A block element is copied and what it holds is marked inside it, since a mark
+    /// around the element paints nothing behind it. Whitespace alone is a reflow, which a
+    /// mark would paint as a blank sliver, so it is copied.
     pub(super) fn mark(&mut self, units: &[Unit], mark: Mark) {
-        if units.iter().all(Unit::is_blank) {
-            self.copy(units);
-            return;
+        for part in units.chunk_by(|one, next| is_block_tag(one) == is_block_tag(next)) {
+            if is_block_tag(&part[0]) || part.iter().all(Unit::is_blank) {
+                self.copy(part);
+            } else {
+                self.mark_words(part, mark);
+            }
         }
+    }
 
+    /// Every open element is closed first, so the mark never straddles one.
+    fn mark_words(&mut self, units: &[Unit], mark: Mark) {
         let (tag, class) = mark.element();
         move_into(&mut self.html, &mut self.open, &[]);
         let _ = write!(self.html, "<{tag} class=\"{class}\">");
@@ -83,6 +90,8 @@ fn move_into(html: &mut String, open: &mut Vec<String>, target: &[String]) {
     }
 }
 
+/// Every element counts, since a mark around half of one, as when a heading changes its
+/// level, reaches the page as whatever the browser makes of it.
 pub(crate) fn is_balanced(html: &str) -> bool {
     let mut open: Vec<String> = Vec::new();
     let mut rest = html;
@@ -93,16 +102,25 @@ pub(crate) fn is_balanced(html: &str) -> bool {
 
         let tag = &rest[start..=start + length];
         rest = &rest[start + length + 1..];
-        match classify_tag(tag) {
-            TagClass::InlineOpen => open.push(tag_name(tag)),
-            TagClass::InlineClose => {
-                if open.pop() != Some(tag_name(tag)) {
-                    return false;
-                }
-            }
-            TagClass::Passthrough => {}
+        if stands_alone(tag) {
+            continue;
+        }
+
+        if !tag.starts_with("</") {
+            open.push(tag_name(tag));
+        } else if open.pop() != Some(tag_name(tag)) {
+            return false;
         }
     }
 
     open.is_empty()
+}
+
+/// An inline element is never a unit, since `units` keeps it as the context of its words.
+fn is_block_tag(unit: &Unit) -> bool {
+    unit.text.starts_with('<') && !stands_alone(&unit.text)
+}
+
+fn stands_alone(tag: &str) -> bool {
+    tag.starts_with("<!") || tag.ends_with("/>") || VOID_TAGS.contains(&tag_name(tag).as_str())
 }

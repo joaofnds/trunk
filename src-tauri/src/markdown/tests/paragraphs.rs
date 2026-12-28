@@ -102,6 +102,13 @@ mod has_no_merged_copy {
     }
 
     #[test]
+    fn of_a_heading_that_changed_its_level() {
+        let heading = changed("## a title", "### a title");
+
+        assert_eq!(heading.merged, None);
+    }
+
+    #[test]
     fn of_changed_code() {
         let code = changed("```rust\nlet x = 1;\n```", "```rust\nlet x = 2;\n```");
 

@@ -78,6 +78,41 @@ fn text_the_author_struck_through_is_no_removal() {
     assert_eq!(marked_text(&merged), ["here", "there"]);
 }
 
+mod marks_inside_the_elements_it_adds_or_removes {
+    use super::*;
+
+    #[test]
+    fn when_an_inner_item_is_added() {
+        let merged = merge(
+            "<li>outer\n<ul>\n<li>first</li>\n</ul>\n</li>",
+            "<li>outer\n<ul>\n<li>first</li>\n<li>second</li>\n</ul>\n</li>",
+        );
+
+        assert_has(&merged, &format!("<li>{}</li>", added("second")));
+    }
+
+    #[test]
+    fn when_an_inner_item_is_removed_before_another() {
+        let merged = merge(
+            "<li>outer\n<ul>\n<li>first</li>\n<li>second</li>\n</ul>\n</li>",
+            "<li>outer\n<ul>\n<li>second</li>\n</ul>\n</li>",
+        );
+
+        assert_has(&merged, &format!("<li>{}</li>", removed("first")));
+        assert_has(&merged, "<li>second</li>");
+    }
+
+    #[test]
+    fn when_an_edited_item_gains_a_paragraph_of_its_own() {
+        let merged = merge(
+            "<li>two words here</li>",
+            "<li>\n<p>two words there</p>\n</li>",
+        );
+
+        assert_eq!(marked_text(&merged), ["here", "there"]);
+    }
+}
+
 mod refuses_to_merge {
     use super::*;
 
@@ -100,6 +135,14 @@ mod refuses_to_merge {
     fn a_full_rewrite() {
         assert_eq!(
             html_token_merge("alpha beta gamma delta", "one two three four"),
+            None
+        );
+    }
+
+    #[test]
+    fn an_edited_heading_that_changed_its_level() {
+        assert_eq!(
+            html_token_merge("<h2>one two three</h2>", "<h3>one two four</h3>"),
             None
         );
     }
@@ -131,6 +174,18 @@ mod balance {
     #[test]
     fn breaks_on_a_closing_tag_with_no_opening_one() {
         assert!(!is_balanced("x</em>"));
+    }
+
+    #[test]
+    fn breaks_on_a_block_that_opens_inside_a_mark_and_closes_after_it() {
+        assert!(!is_balanced(&format!("{}x</h2>", removed("<h2>"))));
+    }
+
+    #[test]
+    fn holds_around_tags_that_never_close() {
+        assert!(is_balanced(
+            "<p>x<br />y<img src=\"a.png\"><!-- note --></p>"
+        ));
     }
 }
 
