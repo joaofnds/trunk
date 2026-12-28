@@ -121,24 +121,35 @@ mod an_edit_to_the_markup_of_an_item {
     use super::*;
 
     #[test]
-    fn tints_that_item_alone() {
+    fn marks_the_words_it_changed() {
         let list = unbolded();
 
-        assert!(list.has_tints);
-        assert_has(&list.after, r#"<li class="md-added">x item</li>"#);
-        assert_eq!(marks(&list.after), 1, "{}", list.after);
+        assert_has(&list.before, &removed("<strong>x</strong>"));
+        assert_has(&list.after, &format!("<li>{} item</li>", added("x")));
     }
 
     #[test]
-    fn shows_the_old_item_above_the_new_one_in_the_merged_copy() {
+    fn shows_both_versions_of_the_words_in_the_merged_copy() {
         let list = unbolded();
+
+        assert_eq!(words(list.merged_copy()), "x x item keep");
+    }
+
+    #[test]
+    fn marks_a_link_that_leads_somewhere_else() {
+        let list = changed(
+            "- Read the [wiki](old.md)\n- keep",
+            "- Read the [wiki](new.md)\n- keep",
+        );
 
         assert_has(
             list.merged_copy(),
-            r#"<li class="md-removed"><strong>x</strong> item</li>"#,
+            r#"<del class="md-word-delete"><a href="old.md""#,
         );
-        assert_eq!(words(list.merged_copy()), "x item x item keep");
-        assert_lacks(list.merged_copy(), "md-word");
+        assert_has(
+            list.merged_copy(),
+            r#"<ins class="md-word-add"><a href="new.md""#,
+        );
     }
 
     #[test]
@@ -155,9 +166,13 @@ mod an_edit_to_the_markup_of_an_item {
     }
 
     #[test]
-    fn is_tinted_when_it_is_the_only_item() {
+    fn is_tinted_when_it_changed_every_word() {
         let list = changed("- **one**", "- one");
 
+        assert_has(
+            list.merged_copy(),
+            r#"<li class="md-removed"><strong>one</strong></li>"#,
+        );
         assert_has(list.merged_copy(), r#"<li class="md-added">one</li>"#);
     }
 

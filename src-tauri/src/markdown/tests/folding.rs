@@ -119,10 +119,7 @@ mod an_item_whose_markup_alone_changed {
 
         let list = changed(&before.join("\n"), &after.join("\n"));
 
-        assert_has(
-            list.folded_copy(),
-            r#"<li class="md-added">flagged item 18"#,
-        );
+        assert_has(list.folded_copy(), &format!("{} item 18", added("flagged")));
     }
 
     #[test]

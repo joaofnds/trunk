@@ -1,6 +1,6 @@
 use super::super::blocks::{Container, Leaf};
-use super::super::legibility::visible;
-use super::super::word_merge::strip_asset_rev;
+use super::super::legibility::{marks_point_at_words, visible};
+use super::super::word_merge::{leaf_word_merge, strip_asset_rev};
 use super::lines::Side;
 
 pub(super) struct LeafDiff<'a> {
@@ -12,6 +12,8 @@ pub(super) struct LeafDiff<'a> {
 
 #[derive(Clone, Copy)]
 pub(super) enum LeafChange {
+    /// Reads the same on both sides, with no word a mark could point at: a task that was
+    /// ticked, or an item that is bold as a whole.
     Restyled {
         before: usize,
         after: usize,
@@ -84,7 +86,19 @@ fn changes(before: &Container, after: &Container, ops: &[similar::DiffOp]) -> Ve
                     .filter(|&(old, new)| {
                         markup_only_change(&before.leaves[old], &after.leaves[new])
                     })
-                    .map(|(before, after)| LeafChange::Restyled { before, after }),
+                    .map(|(old, new)| {
+                        if marks_its_words(&before.leaves[old], &after.leaves[new]) {
+                            LeafChange::Edited {
+                                before: old,
+                                after: new,
+                            }
+                        } else {
+                            LeafChange::Restyled {
+                                before: old,
+                                after: new,
+                            }
+                        }
+                    }),
             );
             continue;
         }
@@ -109,6 +123,11 @@ fn markup_only_change(before: &Leaf, after: &Leaf) -> bool {
         &strip_asset_rev(&before.raw_html),
         &strip_asset_rev(&after.raw_html),
     )
+}
+
+fn marks_its_words(before: &Leaf, after: &Leaf) -> bool {
+    leaf_word_merge(&before.raw_html, &after.raw_html)
+        .is_some_and(|(before, after)| marks_point_at_words(&before, &after))
 }
 
 /// The elements count, or a phrase that lost its bold would read as identical.

@@ -50,7 +50,7 @@ describe("the rendered markdown diff", () => {
 		).toBe(0);
 	});
 
-	it("shows the one item of a list whose only edit is markup as it was and as it is", async () => {
+	it("marks the words of an item that changed in their markup alone", async () => {
 		const doc = (emphasis: string) =>
 			[
 				"1. plain step one",
@@ -62,16 +62,11 @@ describe("the rendered markdown diff", () => {
 		});
 		await showRenderedDoc(app);
 
-		const items = await waitForSome("the rendered list", () =>
-			app.diffPane.renderedListItems(),
-		);
-
-		const edited = "compare against the stored baseline first";
-		expect(items).toEqual(["plain step one", "plain step two", edited, edited]);
-		expect(app.diffPane.renderedRemoved()).toEqual([edited]);
-		expect(app.diffPane.renderedAdded()).toEqual([edited]);
-		expect(app.diffPane.renderedWordDeleted()).toEqual([]);
-		expect(app.diffPane.renderedWordAdded()).toEqual([]);
+		await expect(
+			waitForSome("the marked words", () => app.diffPane.renderedWordAdded()),
+		).resolves.toEqual(["the stored baseline"]);
+		expect(app.diffPane.renderedWordDeleted()).toEqual(["the stored baseline"]);
+		expect(app.diffPane.renderedListItems()).toHaveLength(3);
 	});
 
 	it("points at the one line of a code block that changed", async () => {
