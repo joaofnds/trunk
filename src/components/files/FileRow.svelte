@@ -1,5 +1,6 @@
 <script lang="ts">
 import { treeIndent } from "../../lib/chrome-heights.js";
+import { getFileLabelStyle } from "../../lib/files/file-label-style.svelte.js";
 import { filePathText } from "../../lib/files/file-path.js";
 import type { FilteredFile } from "../../lib/files/path-filter.js";
 import {
@@ -45,6 +46,11 @@ const marked = $derived(
 	escaped || hiddenChanges > 0 || tallyTotal(commentTally) > 0,
 );
 
+const labels = getFileLabelStyle();
+const keepsActionRoom = $derived(
+	marked || (role === "option" && labels.current === "full-path"),
+);
+
 function openMenu(e: MouseEvent) {
 	e.preventDefault();
 	oncontextmenu(e);
@@ -71,7 +77,7 @@ function openMenu(e: MouseEvent) {
 	onfocus={() => onfocus()}
 	oncontextmenu={openMenu}
 	actions={staging && !isLoading ? action : undefined}
-	keepsActionRoom={marked}
+	{keepsActionRoom}
 >
 	<StatusLetter status={file.status} muted={isLoading} />
 
@@ -80,6 +86,7 @@ function openMenu(e: MouseEvent) {
 		oldPath={file.old_path && filePathText(file.old_path, file.old_path_bytes)}
 		match={file.match}
 		tree={role === "treeitem"}
+		besideAction={staging !== null && !keepsActionRoom}
 	/>
 
 	{#if escaped}

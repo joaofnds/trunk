@@ -1,8 +1,13 @@
-import { render, screen } from "@testing-library/svelte";
+import { render, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
-import { showFullPath } from "../../__tests__/helpers/files/shown-path-label.js";
+import {
+	droppedFolders,
+	showFullPath,
+	showLabelWithRoom,
+} from "../../__tests__/helpers/files/shown-path-label.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
+import { stubTextWidth } from "../../__tests__/helpers/text-canvas.js";
 import { layOutText } from "../../__tests__/helpers/text-layout.js";
 import FilePathLabel from "./FilePathLabel.svelte";
 
@@ -37,6 +42,78 @@ describe(FilePathLabel, () => {
 				"main.ts",
 			);
 			expect(screen.getByText("main.ts")).toHaveClass("font-semibold");
+		});
+	});
+
+	describe("in a narrow row", () => {
+		const PATH = "src/lib/ui/Row.svelte";
+		const FOLDER = "src/lib/ui";
+
+		it("shows the whole folder while it fits", () => {
+			showLabelWithRoom(stubTextWidth(FOLDER), { path: PATH });
+
+			expect(droppedFolders()).toEqual([]);
+			expect(screen.getByTestId("path-directory")).toHaveTextContent(FOLDER);
+		});
+
+		it("leaves out whole folders from the start of one that does not fit", () => {
+			showLabelWithRoom(stubTextWidth(FOLDER) - 1, { path: PATH });
+
+			expect(droppedFolders()).toEqual(["src/"]);
+			expect(screen.getByTestId("path-directory")).toHaveTextContent(
+				/…\/lib\/ui$/,
+			);
+		});
+
+		it("shares the room between both folders of a file that moved", () => {
+			showLabelWithRoom(stubTextWidth("…/ui/→src/") + 8, {
+				path: "src/Row.svelte",
+				oldPath: PATH,
+			});
+
+			expect(droppedFolders()).toEqual(["src/lib/"]);
+		});
+
+		it("gives the word before the folder a file in a tree came from its own room", () => {
+			showLabelWithRoom(stubTextWidth("from…/ui/") + 4, {
+				path: "src/Row.svelte",
+				oldPath: PATH,
+				tree: true,
+			});
+
+			expect(droppedFolders()).toEqual(["src/lib/"]);
+		});
+
+		it("keeps the letters a filter matched in their place", () => {
+			showLabelWithRoom(stubTextWidth("…/ui"), {
+				path: PATH,
+				match: { path: [8], oldPath: [] },
+			});
+
+			expect(
+				within(screen.getByTestId("path-directory")).getByText("u").tagName,
+			).toBe("MARK");
+		});
+
+		it("leaves folders out of a full path before any letter of its name", () => {
+			showLabelWithRoom(
+				stubTextWidth("…/Row.svelte"),
+				{ path: PATH },
+				"full-path",
+			);
+
+			expect(droppedFolders()).toEqual([`${FOLDER}/`]);
+			expect(screen.getByText("Row.svelte")).toBeInTheDocument();
+		});
+
+		it("shares the room between both full paths of a rename", () => {
+			showLabelWithRoom(
+				stubTextWidth("…/ui/Row.svelte→src/Row.svelte") + 8,
+				{ path: "src/Row.svelte", oldPath: PATH },
+				"full-path",
+			);
+
+			expect(droppedFolders()).toEqual(["src/lib/"]);
 		});
 	});
 

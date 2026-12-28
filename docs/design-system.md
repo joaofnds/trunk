@@ -181,6 +181,11 @@ Give text whose end matters more than its start, a folder's path among them, the
 `cut-front` class of `src/app.css`. Where the text does not fit, it keeps the end
 in view and draws the ellipsis in place of the start.
 
+A file's path loses whole folders before it loses a letter, as "…/review" for
+"src/components/review". `dropFolders` (`src/lib/files/drop-folders.ts`) picks the
+folders from the room the browser reports, and `FilePathLabel` keeps the ones it
+drops in the page, so a screen reader and the row's name still have the whole path.
+
 ### Runtime-set properties
 
 A component that computes a length for a stylesheet to read, a diff view's row

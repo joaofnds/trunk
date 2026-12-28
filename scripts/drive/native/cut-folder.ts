@@ -23,7 +23,7 @@ export async function cutAFolderAtItsStart(app: Instance): Promise<void> {
 
 	try {
 		await app.evaluate(
-			`(${layOut})({ folder: ${folderShown}, widths: ${JSON.stringify(WIDTHS)}, id: "${SHEET}" })`,
+			`(${layOut})({ folder: ${folderShown}, path: "${FOLDER}", widths: ${JSON.stringify(WIDTHS)}, id: "${SHEET}" })`,
 		);
 		const misdrawn = await misdrawnWidths(app);
 
@@ -36,15 +36,15 @@ export async function cutAFolderAtItsStart(app: Instance): Promise<void> {
 	}
 }
 
-const folderShown = `[...document.querySelectorAll('[data-testid="path-directory"]')]
-	.find((folder) => folder.textContent.trim() === "${FOLDER}")`;
+const folderShown = `document.querySelector('[data-path="${FOLDER}/${FILE}"] [data-testid="path-directory"]')`;
 
 const sheetShown = `document.getElementById("${SHEET}")`;
 
-/** Lays the folder out cut to each width at the left, and at the right the most
+/** Lays the whole path out cut to each width at the left, and at the right the most
  *  of its last letters that fit there after an ellipsis. */
 function layOut(page: {
 	readonly folder: HTMLElement;
+	readonly path: string;
 	readonly widths: readonly number[];
 	readonly id: string;
 }): void {
@@ -58,14 +58,16 @@ function layOut(page: {
 	for (const width of page.widths) {
 		const cut = document.createElement("div");
 		cut.style.cssText = `width: ${width}px; display: grid;`;
-		cut.append(page.folder.cloneNode(true));
+		const whole = page.folder.cloneNode();
+		whole.textContent = page.path;
+		cut.append(whole);
 		const written = document.createElement("div");
 		written.style.cssText = `width: ${width}px; white-space: nowrap; text-align: right;`;
 		sheet.append(cut, written);
 
 		const ending = document.createElement("span");
 		written.append("…", ending);
-		const letters = Array.from(page.folder.textContent.trim());
+		const letters = Array.from(page.path);
 		const drawn = document.createRange();
 		drawn.selectNodeContents(written);
 		do {

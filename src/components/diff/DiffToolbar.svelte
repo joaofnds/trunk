@@ -1,6 +1,7 @@
 <script lang="ts">
 import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 import X from "@lucide/svelte/icons/x";
+import { ContentWidth } from "../../lib/content-width.svelte.js";
 import type { CommentOffer } from "../../lib/diff/comment-offers.js";
 import type { BlameControls } from "../../lib/diff/diff-authors.svelte.js";
 import type { DiffNav } from "../../lib/diff/diff-nav.js";
@@ -70,22 +71,14 @@ const paged = $derived(
 	position !== null && position.total >= (modes.content === "hunk" ? 2 : 1),
 );
 
-let toolbarWidth = $state(Number.POSITIVE_INFINITY);
-const compactBack = $derived(toolbarWidth < 488);
-
-function observeToolbarWidth(toolbar: HTMLElement) {
-	const observer = new ResizeObserver((entries) => {
-		for (const entry of entries) toolbarWidth = entry.contentRect.width;
-	});
-	observer.observe(toolbar);
-	return () => observer.disconnect();
-}
+const toolbarWidth = new ContentWidth();
+const compactBack = $derived(toolbarWidth.px < 488);
 </script>
 
 <div data-testid="diff-toolbar" class="toolbar-container">
 	<div
 		class={["toolbar", paged && "paged"]}
-		{@attach backLabel === null ? undefined : observeToolbarWidth}
+		{@attach backLabel === null ? undefined : toolbarWidth.follow}
 	>
 		<div class="file-identity" data-testid="diff-identity">
 			{#if backLabel !== null}
