@@ -35,10 +35,9 @@ export function inlineRow(
 ): InlineRow {
 	if (row.kind !== "changed") return { blocks: [soleBlock(row)], note: null };
 
-	// Only a reflow renders the same words, and with no word to mark its block
-	// would have no stated reason to be there.
+	// With no word to mark, the block would have no stated reason to be there.
 	const note = row.rendersIdentically
-		? "Reflowed but renders identically"
+		? "The source changed, but it renders the same"
 		: null;
 	const merged = mergedCopy(row, contentMode);
 	if (merged) {

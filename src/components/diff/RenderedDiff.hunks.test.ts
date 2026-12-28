@@ -186,7 +186,7 @@ describe(RenderedDiff, () => {
 		);
 
 		expect(container).toHaveTextContent(
-			/^one two\s*Reflowed but renders identically$/,
+			/^one two\s*The source changed, but it renders the same$/,
 		);
 	});
 });

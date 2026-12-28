@@ -114,10 +114,10 @@ the words are struck and inserted and no tint appears.
 
 The rewrapped paragraph moved no rendered word, so the word merge declines
 and the before/after PAIR renders, both copies washed, with the note
-'Reflowed but renders identically' under them. Two identical-looking copies
-plus that note is CORRECT: the note is what tells the reader why they read
-the same. What would be wrong is a del/ins mark on a word, or the note
-missing so the two copies say nothing.",
+'The source changed, but it renders the same' under them. Two
+identical-looking copies plus that note is CORRECT: the note is what tells
+the reader why they read the same. What would be wrong is a del/ins mark on
+a word, or the note missing so the two copies say nothing.",
     }
 }
 
@@ -155,8 +155,8 @@ that changed stands as it was above how it is, each tinted with its words marked
 Sanitization strips raw HTML by design, so this block renders to nothing at
 all. Showing the source is what puts the change in front of the reader. An
 empty tinted block is the defect, and an empty block under the note
-'Reflowed - renders identically' is the same defect stating the opposite of
-the truth: the content is exactly what changed.",
+'The source changed, but it renders the same' is the same defect stating
+the opposite of the truth: the content is exactly what changed.",
     }
 }
 

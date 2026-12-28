@@ -100,7 +100,7 @@ describe("the rendered markdown diff", () => {
 
 		await expect(
 			waitForSome("the reflow note", () => app.diffPane.renderedBlockNotes()),
-		).resolves.toEqual(["Reflowed but renders identically"]);
+		).resolves.toEqual(["The source changed, but it renders the same"]);
 	});
 
 	it("shows one merged copy per changed list, with no style to choose", async () => {

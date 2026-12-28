@@ -42,11 +42,11 @@ describe(inlineRow, () => {
 		expect(copiedMarkup(row, "full")).toEqual(["whole before", "whole after"]);
 	});
 
-	it("notes under a block that only its lines moved", () => {
+	it("notes under a block that shows none of its change", () => {
 		const row = { ...list, rendersIdentically: true };
 
 		expect(inlineRow(row, "full").note).toBe(
-			"Reflowed but renders identically",
+			"The source changed, but it renders the same",
 		);
 	});
 });

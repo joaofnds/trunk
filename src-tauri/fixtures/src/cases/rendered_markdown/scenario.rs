@@ -18,8 +18,8 @@ unchanged image used to render struck through and duplicated.
 | `docs: edit one item of a quoted list` | The quoted list folded, changed item marked | All twenty quoted items rendered |
 | `docs: append a paragraph to a quoted list` | Both sides on screen | The after side blank |
 | `docs: edit one item of a task list` | The added word marked, checkboxes on every item | No mark anywhere, or the item rendered without its checkbox |
-| `docs: edit quoted prose and rewrap a paragraph` | Quoted prose word-marked; the rewrap renders as two washed copies under the note 'Reflowed but renders identically' | A del/ins mark on a rewrapped word, or the note missing so two identical copies say nothing |
-| `docs: edit prose inside a raw-HTML block` | The block's source on screen as a code block, the changed line as it was above how it is | An empty tinted block, or an empty one under the note 'Reflowed but renders identically' |
+| `docs: edit quoted prose and rewrap a paragraph` | Quoted prose word-marked; the rewrap renders as two washed copies under the note 'The source changed, but it renders the same' | A del/ins mark on a rewrapped word, or the note missing so two identical copies say nothing |
+| `docs: edit prose inside a raw-HTML block` | The block's source on screen as a code block, the changed line as it was above how it is | An empty tinted block, or an empty one under the note 'The source changed, but it renders the same' |
 | `docs: edit a list item far from an unrelated paragraph` | The paragraph hidden in hunk mode, same as source | The paragraph on screen in hunk mode (TRUNK-144, the row-level fix) |
 | `docs: edit one item of a list far below a heading` | The heading on screen as context; every filler sentence between it and the list gone | A filler sentence surviving, or the heading itself gone |
 | `docs: edit two list items far enough apart to leave a gap between them` | Three visible runs, two separate fold notes | One run, or one note covering both changes |
@@ -45,9 +45,10 @@ change (TRUNK-144):
 - **A rewrap that moves no rendered word.** Source's changed-line set comes
   from the line diff, so a paragraph whose wrapping changed sits inside
   source's context window and source shows the lines around it. Preview
-  treats a rewrap as no visible change (the 'Reflowed but renders identically'
-  case above) and shows nothing extra for it. This is by design: the
-  rendered view exists to hide exactly this kind of source-only churn.
+  treats a rewrap as no visible change (the 'The source changed, but it
+  renders the same' case above) and shows nothing extra for it. This is by
+  design: the rendered view exists to hide exactly this kind of source-only
+  churn.
 - **A markup-only edit, or a leaf an insertion or deletion anchors between.**
   Preview keeps these leaves even when no source line inside them is within
   the context window of a changed line, because the leaf fold widens its
