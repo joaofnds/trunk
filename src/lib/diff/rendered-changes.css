@@ -5,12 +5,12 @@
    its color, except on a table row, since WebKit draws no box-shadow on a <tr>
    reliably. */
 .md-added,
-.md-word-add:has(> img:only-child) {
+.md-word-add:has(img) {
 	background: var(--color-diff-add-bg);
 	box-shadow: inset 3px 0 0 var(--color-diff-add);
 }
 .md-removed,
-.md-word-delete:has(> img:only-child) {
+.md-word-delete:has(img) {
 	background: var(--color-diff-delete-bg);
 	box-shadow: inset 3px 0 0 var(--color-diff-delete);
 }
@@ -110,15 +110,28 @@ li.md-removed::before {
 	text-decoration-color: var(--color-diff-add);
 	text-underline-offset: calc(3 * var(--u) / 4);
 }
-/* A mark around one image takes the wash and the rail of a tinted block, since an
-   inline background is not painted behind an image. The words' own tint is too
-   strong over a whole picture, and a line across it reads as part of it. */
-.md-word-delete:has(> img:only-child),
-.md-word-add:has(> img:only-child) {
+/* A mark around a picture takes the wash and the rail of a tinted block, since an
+   inline background is not painted behind a picture. The words' own tint is too
+   strong over a whole picture, and a line across it reads as part of it. In a
+   paragraph of the document it runs across the pane, so the picture stays in the
+   column it has without the mark. */
+.md-word-delete:has(img),
+.md-word-add:has(img) {
 	display: block;
 	width: fit-content;
+	padding-block: var(--space-1);
 	padding-left: var(--space-2);
 	text-decoration: none;
+}
+.md-word-delete img,
+.md-word-add img {
+	display: block;
+}
+.markdown-body > p > .md-word-delete:has(img),
+.markdown-body > p > .md-word-add:has(img) {
+	width: auto;
+	margin-inline: calc(-1 * var(--md-prose-inset));
+	padding-inline: var(--md-prose-inset);
 }
 .markdown-body .md-word-delete,
 .markdown-body .md-word-add,

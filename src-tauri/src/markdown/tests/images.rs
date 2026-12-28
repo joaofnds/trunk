@@ -34,6 +34,23 @@ fn an_image_moved_to_another_file_is_marked_on_both_sides() {
 }
 
 #[test]
+fn an_image_added_beside_words_has_a_mark_of_its_own() {
+    let paragraph = changed(
+        "One line of text stays as it was before",
+        "One line of text stays as it was before, and ![a](a.png) ![b](b.png) came",
+    );
+
+    let marked = marked_text(paragraph.merged_copy());
+
+    let images: Vec<_> = marked.iter().filter(|text| text.contains("<img")).collect();
+    assert_eq!(images.len(), 2, "{marked:?}");
+    assert!(
+        images.iter().all(|image| image.starts_with("<img")),
+        "{marked:?}"
+    );
+}
+
+#[test]
 fn an_edited_caption_is_legible() {
     let rows = diff_rows("![rev=1 logo](a.png) tail", "![rev=2 logo](a.png) tail");
 

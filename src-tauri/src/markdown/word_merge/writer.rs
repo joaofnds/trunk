@@ -17,9 +17,13 @@ impl Writer {
 
     /// A block element is copied and what it holds is marked inside it, since a mark
     /// around the element paints nothing behind it. Whitespace alone is a reflow, which a
-    /// mark would paint as a blank sliver, so it is copied.
+    /// mark would paint as a blank sliver, so it is copied. A picture has a mark of its own,
+    /// which the window paints around it where words have theirs behind them.
     pub(super) fn mark(&mut self, units: &[Unit], mark: Mark) {
-        for part in units.chunk_by(|one, next| is_block_tag(one) == is_block_tag(next)) {
+        let shares_a_mark = |one: &Unit, next: &Unit| {
+            is_block_tag(one) == is_block_tag(next) && !is_picture(one) && !is_picture(next)
+        };
+        for part in units.chunk_by(shares_a_mark) {
             if is_block_tag(&part[0]) || part.iter().all(Unit::is_blank) {
                 self.copy(part);
             } else {
@@ -105,6 +109,10 @@ pub(crate) fn is_balanced(html: &str) -> bool {
 /// An inline element is never a unit, since `units` keeps it as the context of its words.
 fn is_block_tag(unit: &Unit) -> bool {
     unit.text.starts_with('<') && !stands_alone(&unit.text)
+}
+
+fn is_picture(unit: &Unit) -> bool {
+    unit.text.starts_with('<') && tag_name(&unit.text) == "img"
 }
 
 fn stands_alone(tag: &str) -> bool {
