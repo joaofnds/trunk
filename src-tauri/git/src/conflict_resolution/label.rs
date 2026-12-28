@@ -4,7 +4,7 @@ use git2::{Commit, IndexEntry, Repository};
 
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
-use crate::operation::heads::{cherry_pick_head, merge_heads, rebase_head};
+use crate::operation::heads::{cherry_pick_head, merge_heads, rebase_head, revert_head};
 use crate::operation::in_progress::{OperationKind, extract_merge_source};
 use crate::operation::prepared_message;
 use crate::{head, tree_entry};
@@ -41,7 +41,8 @@ pub(super) fn incoming_label(
         OperationKind::Merge => only_merged_commit(repo)?,
         OperationKind::CherryPick => cherry_pick_head(repo)?,
         OperationKind::Rebase => rebase_head(repo)?,
-        OperationKind::Revert | OperationKind::Bisect | OperationKind::ApplyMailbox => None,
+        OperationKind::Revert => return before_the_reverted_commit(repo, side),
+        OperationKind::Bisect | OperationKind::ApplyMailbox => None,
     };
     let Some(commit) = incoming else {
         return Ok(None);
@@ -61,6 +62,24 @@ pub(super) fn incoming_label(
         | OperationKind::Bisect
         | OperationKind::ApplyMailbox => id,
     }))
+}
+
+fn before_the_reverted_commit(
+    repo: &Repository,
+    side: &IndexEntry,
+) -> Result<Option<String>, TrunkError> {
+    let Some(reverted) = revert_head(repo)? else {
+        return Ok(None);
+    };
+
+    for parent in reverted.parents() {
+        if supplies(&parent, side)? {
+            let id = CommitId::from(reverted.id()).short();
+            return Ok(Some(format!("Before {id}")));
+        }
+    }
+
+    Ok(None)
 }
 
 /// None for an octopus merge, whose index does not say which of its commits provided a

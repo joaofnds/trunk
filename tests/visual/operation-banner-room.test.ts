@@ -1,12 +1,16 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
-import { stoppedMerge, stoppedRebase } from "./operation-banner-driver.js";
+import {
+	stoppedCherryPick,
+	stoppedMerge,
+	stoppedRebase,
+} from "./operation-banner-driver.js";
 
 const LONG = "feature/nested-module";
 const SHORT = "fix";
 const ANOTHER = "next";
 
-describe("the branches of an operation stopped partway", () => {
+describe("what an operation stopped partway is about", () => {
 	const suite = new SuiteHarness(process.stderr);
 	let harness: VisualHarness;
 
@@ -25,7 +29,7 @@ describe("the branches of an operation stopped partway", () => {
 		"give a branch being $operation a line of its own when both do not fit one",
 		({ stopped }, context) =>
 			harness.open(context, stopped, async (banner) => {
-				expect(await banner.isBranchCut(LONG)).toBe(false);
+				expect(await banner.isCut(LONG)).toBe(false);
 			}),
 	);
 
@@ -41,4 +45,18 @@ describe("the branches of an operation stopped partway", () => {
 			},
 		),
 	);
+
+	test("has the picked commit and both buttons whole beside a long summary", (context) =>
+		harness.open(
+			context,
+			stoppedCherryPick("Read the table before the first row is drawn"),
+			async (banner) => {
+				expect(await banner.clippedControls()).toEqual([]);
+			},
+		));
+
+	test("has the whole of a short summary beside the picked commit", (context) =>
+		harness.open(context, stoppedCherryPick(SHORT), async (banner) => {
+			expect(await banner.isCut(SHORT)).toBe(false);
+		}));
 });

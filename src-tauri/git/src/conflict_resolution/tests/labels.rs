@@ -8,7 +8,7 @@ use crate::operation::rebase;
 use crate::ref_name::RefName;
 use crate::test_repo::histories::{diverged_on_one_file, on_feature_diverged_on_one_file};
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
-use crate::test_repo::{git, git_that_stops, keep_git_files};
+use crate::test_repo::{TestRepository, git, git_that_stops, keep_git_files};
 use side_labels::assert_labels;
 
 #[test]
@@ -69,6 +69,22 @@ fn are_the_branch_and_the_commit_picked_onto_it() {
     git_that_stops(repository.repo_path(), &["cherry-pick", "feature"]);
 
     assert_labels(&repository, "main", Some(&picked));
+}
+
+#[test]
+fn are_the_branch_and_what_stood_before_the_commit_a_revert_takes_back() {
+    let repository = TestRepository::builder()
+        .with_file("file.txt", "first")
+        .with_commit("First commit")
+        .with_file("file.txt", "second")
+        .with_commit("Second commit")
+        .with_file("file.txt", "third")
+        .with_commit("Third commit")
+        .build();
+    let reverted = repository.id_of("HEAD~1").short();
+    git_that_stops(repository.repo_path(), &["revert", &reverted]);
+
+    assert_labels(&repository, "main", Some(&format!("Before {reverted}")));
 }
 
 #[test]

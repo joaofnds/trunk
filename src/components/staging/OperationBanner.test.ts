@@ -8,6 +8,7 @@ import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
 	bannerText,
+	operationBanner,
 	showOperationBanner,
 } from "../../__tests__/helpers/staging/shown-operation-banner.js";
 import {
@@ -127,6 +128,18 @@ describe(OperationBanner, () => {
 		const banner = screen.getByText(label).parentElement;
 		expect(banner).toHaveTextContent(`${label} abc1234 Fix the parser`);
 	});
+
+	it.each(["cherry_pick", "revert"] as const)(
+		"warns while files of a %s are conflicted",
+		(kind) => {
+			showOperationBanner({
+				operation: { kind, commit: null },
+				resolved: false,
+			});
+
+			expect(operationBanner()).toHaveClass("bg-banner-warning-bg");
+		},
+	);
 
 	it.each([
 		["bisect", "Bisecting in your terminal"],

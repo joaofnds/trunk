@@ -31,7 +31,6 @@ interface Side {
 }
 
 const merging = $derived(operation.kind === "merge");
-const conflicted = $derived(operation.kind === "rebase" && !resolved);
 const picking = $derived(
 	operation.kind === "cherry_pick" || operation.kind === "revert"
 		? operation.kind
@@ -51,7 +50,7 @@ const picking = $derived(
 {/snippet}
 
 <Banner
-	tone={merging || conflicted ? "warning" : "info"}
+	tone={merging || !resolved ? "warning" : "info"}
 	data-testid="operation-banner"
 >
 	{#snippet icon()}
@@ -61,55 +60,62 @@ const picking = $derived(
 			<GitBranch />
 		{/if}
 	{/snippet}
-	<div
-		class="text-callout text-text flex-1 overflow-hidden flex items-center gap-1 whitespace-nowrap"
-	>
-		{#if operation.kind === "merge"}
-			<div class="flex min-w-0 flex-wrap items-center gap-1">
-				{@render side({ says: "Merging", branch: operation.source })}
-				{#if operation.target !== null}
-					{@render side({ says: "into", branch: operation.target })}
+	<div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+		<div
+			class="flex min-w-0 max-w-full flex-auto items-center gap-1 overflow-hidden whitespace-nowrap text-callout text-text"
+		>
+			{#if operation.kind === "merge"}
+				<div class="flex min-w-0 flex-wrap items-center gap-1">
+					{@render side({ says: "Merging", branch: operation.source })}
+					{#if operation.target !== null}
+						{@render side({ says: "into", branch: operation.target })}
+					{/if}
+				</div>
+			{:else if operation.kind === "rebase"}
+				<div class="flex min-w-0 flex-wrap items-center gap-1">
+					{@render side({ says: "Rebasing", branch: operation.branch })}
+					{#if operation.onto !== null}
+						{@render side({ says: "onto", ...operation.onto })}
+					{/if}
+				</div>
+			{:else if operation.kind === "cherry_pick" || operation.kind === "revert"}
+				<span class="shrink-0"
+					>{operation.kind === "cherry_pick"
+						? "Cherry-picking"
+						: "Reverting"}</span
+				>
+				{#if operation.commit !== null}
+					<CommitChip oid={operation.commit.oid} />
+					<span
+						class="truncate min-w-0"
+						data-tooltip={operation.commit.summary}
+						data-tooltip-shows="when-cut"
+						>{operation.commit.summary}</span
+					>
 				{/if}
-			</div>
-		{:else if operation.kind === "rebase"}
-			<div class="flex min-w-0 flex-wrap items-center gap-1">
-				{@render side({ says: "Rebasing", branch: operation.branch })}
-				{#if operation.onto !== null}
-					{@render side({ says: "onto", ...operation.onto })}
-				{/if}
-			</div>
-		{:else if operation.kind === "cherry_pick" || operation.kind === "revert"}
-			<span class="shrink-0"
-				>{operation.kind === "cherry_pick"
-					? "Cherry-picking"
-					: "Reverting"}</span
-			>
-			{#if operation.commit !== null}
-				<CommitChip oid={operation.commit.oid} />
-				<span class="truncate min-w-0">{operation.commit.summary}</span>
+			{:else}
+				<span class="truncate min-w-0">{IN_A_TERMINAL[operation.kind]}</span>
 			{/if}
-		{:else}
-			<span class="truncate min-w-0">{IN_A_TERMINAL[operation.kind]}</span>
+		</div>
+		{#if picking !== null}
+			<div class="ml-auto flex shrink-0 gap-1">
+				<Button
+					size="sm"
+					variant="success"
+					onclick={() => stopped.continuePick(picking)}
+					busy={stopped.isRunning("continue")}
+					disabled={!resolved || stopped.isHeld("continue")}
+					>Continue</Button
+				>
+				<Button
+					size="sm"
+					variant="danger"
+					onclick={() => stopped.abort(picking)}
+					busy={stopped.isRunning("abort")}
+					disabled={stopped.isHeld("abort")}
+					>Abort</Button
+				>
+			</div>
 		{/if}
 	</div>
-	{#if picking !== null}
-		<div class="flex gap-1 shrink-0">
-			<Button
-				size="sm"
-				variant="success"
-				onclick={() => stopped.continuePick(picking)}
-				busy={stopped.isRunning("continue")}
-				disabled={!resolved || stopped.isHeld("continue")}
-				>Continue</Button
-			>
-			<Button
-				size="sm"
-				variant="danger"
-				onclick={() => stopped.abort(picking)}
-				busy={stopped.isRunning("abort")}
-				disabled={stopped.isHeld("abort")}
-				>Abort</Button
-			>
-		</div>
-	{/if}
 </Banner>

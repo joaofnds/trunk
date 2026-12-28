@@ -81,19 +81,22 @@ function hiddenLabel(count: number): string {
 
 {#snippet header()}
 	<PaneBar>
-		<span
-			class="flex min-w-0 items-center gap-2"
-			data-tooltip={revision
-				? `${name.short} · ${flattened(revision)}`
-				: name.long}
-		>
-			<span class="shrink-0 text-callout font-semibold text-text"
+		<span class="flex min-w-0 items-center gap-2">
+			<span
+				class="shrink-0 text-callout font-semibold text-text"
+				data-tooltip={name.long}
 				>{name.short}</span
 			>
 			{#if revision}
-				<Chip variant="label" tone="lane" truncate
-					><RefName name={flattened(revision)} font={CHIP_FONTS.lane} /></Chip
+				<span
+					class="flex min-w-0"
+					data-tooltip={flattened(revision)}
+					data-tooltip-shows="when-cut"
 				>
+					<Chip variant="label" tone="lane" truncate
+						><RefName name={flattened(revision)} font={CHIP_FONTS.lane} /></Chip
+					>
+				</span>
 			{/if}
 		</span>
 		{#snippet actions()}

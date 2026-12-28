@@ -5,6 +5,7 @@ import {
 	onceChosen,
 	wideLetterW,
 } from "../../__tests__/helpers/font-layout.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
 	click,
@@ -108,6 +109,17 @@ describe(MergeEditor, () => {
 
 		expect(screen.getByText("main").parentElement).toHaveClass("chip-lane");
 		expect(screen.getByText("feature").parentElement).toHaveClass("chip-lane");
+	});
+
+	it("says under the pointer which side git calls ours", async () => {
+		host.holds({ ...makeMergeSides(), current_label: "main" });
+
+		await host.open();
+
+		const heading = within(pane("current")).getByText("Current", {
+			selector: "[data-tooltip]",
+		});
+		expect(tooltipOver(heading)).toBe("Current (Ours)");
 	});
 
 	it("names the keys that step between conflicts and save", async () => {
