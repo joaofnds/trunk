@@ -150,7 +150,7 @@ const match = $derived(
 
 <style>
 /* Every line carries the 3px border so columns stay aligned regardless of
-   origin. */
+   origin, and only a changed one paints it. */
 .diff-line {
 	position: relative;
 	/* Own stacking context so the z-index:-1 hover overlay below resolves
@@ -160,7 +160,7 @@ const match = $derived(
 	font-family: var(--font-mono);
 	font-size: var(--text-callout);
 	line-height: var(--diff-code-leading);
-	border-left: 3px solid var(--color-border);
+	border-left: 3px solid transparent;
 }
 .diff-line-add {
 	background: var(--color-diff-add-bg);
