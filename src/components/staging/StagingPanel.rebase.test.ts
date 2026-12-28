@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
-import { aConflict } from "../../__tests__/helpers/factories.js";
+import { aConflict, makeFile } from "../../__tests__/helpers/factories.js";
 import { aRebase } from "../../__tests__/helpers/operations.js";
 import { aStopOf, LANDED } from "../../__tests__/helpers/outcomes.js";
 import { press } from "../../__tests__/helpers/press-button.js";
@@ -10,7 +10,11 @@ import {
 } from "../../__tests__/helpers/shown-toasts.js";
 import { operationBanner } from "../../__tests__/helpers/staging/shown-operation-banner.js";
 import { StagingHost } from "../../__tests__/helpers/staging/staging-host.js";
-import { buttonStates } from "../../__tests__/helpers/staging/staging-panel.js";
+import {
+	buttonStates,
+	filesIn,
+	filesListed,
+} from "../../__tests__/helpers/staging/staging-panel.js";
 import type { CommandName } from "../../lib/invoke.js";
 import StagingPanel from "./StagingPanel.svelte";
 
@@ -56,6 +60,27 @@ describe(StagingPanel, () => {
 			await host.reportChange();
 
 			expect(operationBanner()).toHaveClass("bg-banner-info-bg");
+		});
+
+		it("lists the user's own edits beside the resolved files", async () => {
+			host.holds({
+				staged: [makeFile("src/a.ts")],
+				unstaged: [makeFile("notes.md")],
+			});
+
+			await host.open();
+
+			expect(filesIn("staged")).toEqual(["src/a.ts"]);
+			expect(filesIn("unstaged")).toEqual(["notes.md"]);
+		});
+
+		it("hides an empty unstaged list", async () => {
+			host.holds({ staged: [makeFile("src/a.ts")] });
+
+			await host.open();
+
+			expect(filesListed()).toEqual(["src/a.ts"]);
+			expect(screen.queryByTestId("staging-unstaged-section")).toBeNull();
 		});
 
 		it("shows the commit's message in the text font", async () => {

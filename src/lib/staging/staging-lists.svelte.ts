@@ -44,9 +44,7 @@ export class StagingLists {
 	}
 
 	get showsUnstaged(): boolean {
-		if (this.tree.rebasing) return false;
-
-		return this.tree.resolved || this.unstaged.files.length > 0;
+		return !this.showsConflicted || this.unstaged.files.length > 0;
 	}
 
 	/** The sections whose files show, from the top. */
