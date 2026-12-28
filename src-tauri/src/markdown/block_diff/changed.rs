@@ -1,8 +1,10 @@
 use super::super::blocks::{Block, Container, Content};
-use super::super::legibility::{has_word_mark, marks_point_at_words, tinted};
+use super::super::legibility::marks_point_at_words;
+use super::super::mark::Mark;
 use super::super::word_merge::{html_token_merge, leaf_word_merge};
 use super::MarkdownRow;
-use super::container_copy::{ContainerCopy, Tint};
+use super::container_copy::ContainerCopy;
+use super::copies::Copies;
 use super::folding::Window;
 use super::leaf_diff::{LeafChange, LeafDiff, renders_same};
 use super::lines::{Side, Sides};
@@ -32,36 +34,6 @@ pub(super) fn changed_row(before: &Block, after: &Block, window: &Window<'_>) ->
         before_span: [before.start_line, before.end_line],
         after_start: after.start_line,
         after_end: after.end_line,
-    }
-}
-
-struct Copies {
-    before: Markup,
-    after: Markup,
-    merged: Option<Markup>,
-    hunk_merged: Option<Markup>,
-    hunk_before: Option<Markup>,
-    hunk_after: Option<Markup>,
-}
-
-impl Copies {
-    fn plain(before: &Block, after: &Block) -> Self {
-        Self {
-            before: before.html.clone(),
-            after: after.html.clone(),
-            merged: None,
-            hunk_merged: None,
-            hunk_before: None,
-            hunk_after: None,
-        }
-    }
-
-    /// Read off the copies as they ship, never off what was asked for: a mark the
-    /// sanitizer stripped would have the row drop its wash and show the reader nothing.
-    fn has_tints(&self) -> bool {
-        [&self.before, &self.after]
-            .into_iter()
-            .any(|html| tinted(html) || has_word_mark(html))
     }
 }
 
@@ -136,8 +108,8 @@ fn columns<'a>(diff: &LeafDiff<'a>) -> Sides<ContainerCopy<'a>> {
     for change in &diff.changes {
         match *change {
             LeafChange::Restyled { before, after } => {
-                old.tint(before, Tint::Removed);
-                new.tint(after, Tint::Added);
+                old.tint(before, Mark::Removed);
+                new.tint(after, Mark::Added);
             }
             LeafChange::Edited { before, after } => {
                 let marked = leaf_word_merge(
@@ -149,12 +121,12 @@ fn columns<'a>(diff: &LeafDiff<'a>) -> Sides<ContainerCopy<'a>> {
                     old.mark(before, was);
                     new.mark(after, is);
                 } else {
-                    old.tint(before, Tint::Removed);
-                    new.tint(after, Tint::Added);
+                    old.tint(before, Mark::Removed);
+                    new.tint(after, Mark::Added);
                 }
             }
-            LeafChange::Removed { before, .. } => old.tint(before, Tint::Removed),
-            LeafChange::Added { after } => new.tint(after, Tint::Added),
+            LeafChange::Removed { before, .. } => old.tint(before, Mark::Removed),
+            LeafChange::Added { after } => new.tint(after, Mark::Added),
         }
     }
 
@@ -168,10 +140,10 @@ fn merged<'a>(diff: &LeafDiff<'a>) -> Option<ContainerCopy<'a>> {
     let mut copy = ContainerCopy::of(diff.after);
     for change in &diff.changes {
         match *change {
-            LeafChange::Added { after } => copy.tint(after, Tint::Added),
+            LeafChange::Added { after } => copy.tint(after, Mark::Added),
             LeafChange::Restyled { before, after } => {
                 copy.insert_removed(&diff.before.leaves[before], after)?;
-                copy.tint(after, Tint::Added);
+                copy.tint(after, Mark::Added);
             }
             LeafChange::Removed { before, at } => {
                 copy.insert_removed(&diff.before.leaves[before], at)?;
@@ -188,7 +160,7 @@ fn merged<'a>(diff: &LeafDiff<'a>) -> Option<ContainerCopy<'a>> {
                     copy.mark(after, marked);
                 } else {
                     copy.insert_removed(old, after)?;
-                    copy.tint(after, Tint::Added);
+                    copy.tint(after, Mark::Added);
                 }
             }
         }

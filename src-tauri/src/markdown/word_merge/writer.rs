@@ -1,21 +1,7 @@
+use super::super::mark::Mark;
 use super::super::tokens::{VOID_TAGS, tag_name};
 use super::units::Unit;
 use std::fmt::Write;
-
-#[derive(Clone, Copy)]
-pub(super) enum Mark {
-    Deleted,
-    Added,
-}
-
-impl Mark {
-    const fn element(self) -> (&'static str, &'static str) {
-        match self {
-            Self::Deleted => ("del", "md-word-delete"),
-            Self::Added => ("ins", "md-word-add"),
-        }
-    }
-}
 
 #[derive(Default)]
 pub(super) struct Writer {
@@ -44,7 +30,7 @@ impl Writer {
 
     /// Every open element is closed first, so the mark never straddles one.
     fn mark_words(&mut self, units: &[Unit], mark: Mark) {
-        let (tag, class) = mark.element();
+        let (tag, class) = mark.word();
         move_into(&mut self.html, &mut self.open, &[]);
         let _ = write!(self.html, "<{tag} class=\"{class}\">");
         let mut inside = Vec::new();

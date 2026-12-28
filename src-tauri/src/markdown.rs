@@ -7,6 +7,7 @@ mod diff_request;
 mod document;
 mod front_matter;
 mod legibility;
+mod mark;
 mod rendering;
 mod tokens;
 mod word_merge;

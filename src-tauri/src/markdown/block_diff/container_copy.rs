@@ -3,6 +3,7 @@
 //! element another one is looking for.
 
 use super::super::blocks::{Container, Leaf};
+use super::super::mark::Mark;
 use crate::markup::FOLD_NOTE_CLASS;
 use std::fmt::Write;
 use std::ops::Range;
@@ -22,23 +23,8 @@ struct LeafCopy<'a> {
 
 enum Shown {
     AsItIs,
-    Tinted(Tint),
+    Tinted(Mark),
     Marked(String),
-}
-
-#[derive(Clone, Copy)]
-pub(super) enum Tint {
-    Added,
-    Removed,
-}
-
-impl Tint {
-    const fn class(self) -> &'static str {
-        match self {
-            Self::Added => "md-added",
-            Self::Removed => "md-removed",
-        }
-    }
 }
 
 impl<'a> ContainerCopy<'a> {
@@ -68,8 +54,8 @@ impl<'a> ContainerCopy<'a> {
         }
     }
 
-    pub(super) fn tint(&mut self, leaf: usize, tint: Tint) {
-        self.leaves[leaf].shown = Shown::Tinted(tint);
+    pub(super) fn tint(&mut self, leaf: usize, mark: Mark) {
+        self.leaves[leaf].shown = Shown::Tinted(mark);
     }
 
     /// A header row renders on its own inside a `<thead>`, which would nest in the
@@ -171,7 +157,7 @@ impl LeafCopy<'_> {
         match &self.shown {
             Shown::AsItIs => write_element(out, self.leaf, None, element),
             Shown::Marked(marked) => write_element(out, self.leaf, None, marked.trim_start()),
-            Shown::Tinted(tint) => write_element(out, self.leaf, Some(*tint), element),
+            Shown::Tinted(mark) => write_element(out, self.leaf, Some(*mark), element),
         }
     }
 }
@@ -181,11 +167,11 @@ impl LeafCopy<'_> {
 ///
 /// An item states its number, since the browser would count a removed item and a fold's
 /// note above it.
-fn write_element(out: &mut String, leaf: &Leaf, tint: Option<Tint>, element: &str) {
+fn write_element(out: &mut String, leaf: &Leaf, tint: Option<Mark>, element: &str) {
     let (open, rest) = element.split_at(1 + leaf.tag.len());
     out.push_str(open);
-    if let Some(tint) = tint {
-        let _ = write!(out, " class=\"{}\"", tint.class());
+    if let Some(mark) = tint {
+        let _ = write!(out, " class=\"{}\"", mark.tint());
     }
     if let Some(number) = leaf.number {
         let _ = write!(out, " value=\"{number}\"");
@@ -200,7 +186,7 @@ fn write_removed(out: &mut String, removed: &[&Leaf]) {
 
     for leaf in removed {
         out.push('\n');
-        write_element(out, leaf, Some(Tint::Removed), leaf.raw_html.trim());
+        write_element(out, leaf, Some(Mark::Removed), leaf.raw_html.trim());
     }
     out.push('\n');
 }

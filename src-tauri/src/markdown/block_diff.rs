@@ -1,5 +1,6 @@
 mod changed;
 mod container_copy;
+mod copies;
 mod folding;
 mod leaf_diff;
 mod lines;

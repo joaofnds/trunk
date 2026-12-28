@@ -9,10 +9,11 @@ pub(super) use asset_rev::strip_asset_rev;
 #[cfg(test)]
 pub(super) use writer::is_balanced;
 
+use super::mark::Mark;
 use super::tokens::{Token, tag_name, tokenize};
 use runs::{Run, runs};
 use units::{Unit, units};
-use writer::{Mark, Writer};
+use writer::Writer;
 
 const MAX_BYTES: usize = 20_000;
 const MAX_TOKENS: usize = 2_000;
@@ -38,7 +39,7 @@ pub(super) fn html_token_merge(before: &str, after: &str) -> Option<String> {
             continue;
         }
 
-        writer.mark(before, Mark::Deleted);
+        writer.mark(before, Mark::Removed);
         preformatted = ends_preformatted(before, preformatted);
         // The space keeps struck text from running into the text beside it. Inside
         // `<pre>` it would show as part of the code.
@@ -57,7 +58,7 @@ pub(super) fn html_token_merge(before: &str, after: &str) -> Option<String> {
 
 pub(super) fn leaf_word_merge(before: &str, after: &str) -> Option<(String, String)> {
     let merge = Merge::of(before, after)?;
-    let (before, before_marked) = merge.side(&merge.before, |run| &run.before, Mark::Deleted)?;
+    let (before, before_marked) = merge.side(&merge.before, |run| &run.before, Mark::Removed)?;
     let (after, after_marked) = merge.side(&merge.after, |run| &run.after, Mark::Added)?;
 
     (before_marked || after_marked).then_some((before, after))
