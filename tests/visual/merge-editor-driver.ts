@@ -26,6 +26,42 @@ export function mergeEditor(
 	};
 }
 
+/** The words in a conflict's header that are drawn over other words of it, on either
+ *  side. */
+export function wordsDrawnOverOthers(editor: Locator): Promise<string[]> {
+	return editor.getByTestId("conflict-header").evaluateAll((headers) => {
+		function wordsIn(header: Element) {
+			const found: { words: string; box: DOMRect }[] = [];
+			const texts = document.createTreeWalker(header, NodeFilter.SHOW_TEXT);
+			while (texts.nextNode()) {
+				const range = document.createRange();
+				range.selectNodeContents(texts.currentNode);
+				found.push({
+					words: range.toString().trim(),
+					box: range.getBoundingClientRect(),
+				});
+			}
+			return found.filter(({ words }) => words !== "");
+		}
+
+		return headers.flatMap((header) => {
+			const all = wordsIn(header);
+			return all.flatMap(({ words, box }, index) =>
+				all
+					.slice(index + 1)
+					.filter(
+						(other) =>
+							box.left < other.box.right &&
+							other.box.left < box.right &&
+							box.top < other.box.bottom &&
+							other.box.top < box.bottom,
+					)
+					.map((other) => `${words} over ${other.words}`),
+			);
+		});
+	});
+}
+
 export function measureMergeLayout(editor: Element) {
 	function rect(selector: string) {
 		const match = editor.querySelector(selector);

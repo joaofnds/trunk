@@ -3,7 +3,11 @@ import { CONFLICT_HEADER_HEIGHT } from "../../src/lib/merge/merge-side-rows.js";
 
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 import { centerOf, extentOf, leftOf } from "./measure-element.js";
-import { measureMergeLayout, mergeEditor } from "./merge-editor-driver.js";
+import {
+	measureMergeLayout,
+	mergeEditor,
+	wordsDrawnOverOthers,
+} from "./merge-editor-driver.js";
 import { SMALLEST_WINDOW } from "./smallest-window.js";
 
 describe("merge editor at the minimum window size", () => {
@@ -86,6 +90,27 @@ describe("merge editor at the minimum window size", () => {
 
 		expect(conflict).toBe(side);
 	});
+
+	test.for([
+		{ window: "the smallest window", size: SMALLEST_WINDOW },
+		{ window: "half a laptop's screen", size: { width: 756, height: 900 } },
+		{ window: "a small window", size: { width: 1000, height: 660 } },
+	])(
+		"draws no words of a conflict's header over others in $window",
+		async ({ size }, context) => {
+			const overlaps = await harness.open(
+				context,
+				mergeEditor(
+					"nested-conflict",
+					"src/services/auth/permissions.ts",
+					size,
+				),
+				wordsDrawnOverOthers,
+			);
+
+			expect(overlaps).toEqual([]);
+		},
+	);
 
 	test("sets a taken line's check level with its number", async (context) => {
 		const [check, number] = await harness.open(

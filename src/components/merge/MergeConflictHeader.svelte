@@ -9,6 +9,7 @@ import Button from "../../lib/ui/Button.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import StatusPill from "../../lib/ui/StatusPill.svelte";
 import StateGlyph from "../review/StateGlyph.svelte";
+import TakeSideName from "./TakeSideName.svelte";
 
 interface Props {
 	side: MergeSide;
@@ -32,7 +33,7 @@ function toggle() {
 }
 </script>
 
-<div class="conflict-header shrink-0 font-sans">
+<div class="conflict-header shrink-0 font-sans" data-testid="conflict-header">
 	<Row
 		variant="divider"
 		{first}
@@ -74,12 +75,21 @@ function toggle() {
 						? `Take Rest of ${name.short}`
 						: `Take ${name.short}`} for conflict {row.conflictNum}"
 					onclick={toggle}
-					>{some ? "Take Rest" : `Take ${name.short}`}</Button
 				>
+					{#if some}
+						Take Rest
+					{:else}
+						<span>Take<TakeSideName name={name.short} /></span>
+					{/if}
+				</Button>
 			{/if}
 		{/snippet}
-		<span class="flex min-w-0 items-center gap-2">
-			<span class="text-callout font-semibold text-text"
+		<!-- As tall as its first line, so a state with no room beside the name drops out of sight -->
+		<span
+			class="flex h-control-sm min-w-0 flex-wrap items-center gap-2 overflow-hidden"
+		>
+			<span
+				class="inline-flex h-control-sm items-center whitespace-nowrap text-callout font-semibold text-text"
 				>Conflict {row.conflictNum}</span
 			>
 			{#if all}

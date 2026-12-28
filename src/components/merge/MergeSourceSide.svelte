@@ -28,6 +28,7 @@ import MergeConflictHeader from "./MergeConflictHeader.svelte";
 import MergeConflictLine from "./MergeConflictLine.svelte";
 import MergeLineNumber from "./MergeLineNumber.svelte";
 import MergeLineText from "./MergeLineText.svelte";
+import TakeSideName from "./TakeSideName.svelte";
 
 interface Props {
 	side: MergeSide;
@@ -105,7 +106,7 @@ function hiddenLabel(count: number): string {
 				tooltip="Take all {name.short}"
 			>
 				<span class="take-all-text"
-					>Take All<span class="take-side-name">{` ${name.short}`}</span></span
+					>Take All<TakeSideName name={name.short} /></span
 				>
 				<span class="take-all-icon hidden"><CheckCheck /></span>
 			</Button>
@@ -244,11 +245,6 @@ function hiddenLabel(count: number): string {
 	width: 100cqi;
 }
 
-@container (max-width: 13rem) {
-	.take-side-name {
-		display: none;
-	}
-}
 @container merge-sources (max-width: 20rem) {
 	.take-all-text {
 		display: none;
