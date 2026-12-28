@@ -25,27 +25,28 @@ const ABORTS: Record<AbortableOperation, Abort> = {
 	merge: {
 		command: "merge_abort",
 		question:
-			"Abort merge? This will discard all merge progress and return to the previous state.",
+			"Abort merge? This will discard all merge progress and return to the previous state. This cannot be undone.",
 		title: "Abort Merge",
 		done: "Merge aborted",
 	},
 	rebase: {
 		command: "rebase_abort",
-		question: "Abort rebase? This will return to the pre-rebase state.",
+		question:
+			"Abort rebase? This will discard all rebase progress and any uncommitted changes, and return to the previous state. This cannot be undone.",
 		title: "Abort Rebase",
 		done: "Rebase aborted",
 	},
 	cherry_pick: {
 		command: "cherry_pick_abort",
 		question:
-			"Abort cherry-pick? This will discard the in-progress cherry-pick and return to the previous state.",
+			"Abort cherry-pick? This will discard the in-progress cherry-pick and return to the previous state. This cannot be undone.",
 		title: "Abort Cherry-pick",
 		done: "Cherry-pick aborted",
 	},
 	revert: {
 		command: "revert_abort",
 		question:
-			"Abort revert? This will discard the in-progress revert and return to the previous state.",
+			"Abort revert? This will discard the in-progress revert and return to the previous state. This cannot be undone.",
 		title: "Abort Revert",
 		done: "Revert aborted",
 	},
