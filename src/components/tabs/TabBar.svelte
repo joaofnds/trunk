@@ -214,6 +214,10 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 	tabs.close(tabId);
 	closing.reserve(tabId);
 }
+
+function isRestingTab(slot: Slot | undefined): boolean {
+	return slot?.kind === "tab" && slot.id !== activeTabId;
+}
 </script>
 
 <svelte:window
@@ -252,12 +256,13 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 		onfocusout={() => focus.leave()}
 		onkeydown={(event) => focus.navigate(event)}
 	>
-		{#each slots as slot (slot.key)}
+		{#each slots as slot, index (slot.key)}
 			{@const { key, kind, group } = slot}
 			{@const offset = drag.drop?.offsets.get(key)}
 			{@const gap = closing.gapBefore(key)}
 			{@const width = kind === "tab" ? heldWidth : undefined}
 			{@const tabindex = focus.stop === key ? 0 : -1}
+			{@const divided = isRestingTab(slots[index - 1]) && isRestingTab(slot)}
 			{@const dragged = kind === "tab" && drag.source?.key === key}
 			<div
 				transition:resizeTab={slot}
@@ -280,6 +285,7 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 				data-id={slot.id}
 				data-group={group?.id}
 				data-carried={drag.carries(slot) || undefined}
+				data-divided={divided || undefined}
 			>
 				{#if slot.kind === "closed"}
 					<ClosedGroupChip
@@ -439,6 +445,28 @@ function closeOnMiddle(event: MouseEvent, tabId: string) {
 	);
 	block-size: var(--control-h);
 	padding-inline: calc(var(--space-1) / 2 * var(--tab-fold-width-progress));
+}
+
+.strip-slot[data-divided] {
+	position: relative;
+}
+
+.strip-slot[data-divided]::before {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 0;
+	margin-block: auto;
+	height: calc(9 * var(--u) / 2);
+	width: 1px;
+	background: var(--color-border);
+	opacity: var(--tab-fold-width-progress);
+}
+
+.tab-bar.dragging .strip-slot::before,
+.strip-slot:hover::before,
+.strip-slot:hover + .strip-slot::before {
+	content: none;
 }
 
 .strip-slot[data-kind="tab"].held {

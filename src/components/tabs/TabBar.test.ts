@@ -16,6 +16,7 @@ import {
 	tabNamed,
 	tabTexts,
 } from "../../__tests__/helpers/tab-strip-parts.js";
+import { dividedTabs } from "../../__tests__/helpers/tabs/divided-tabs.js";
 import {
 	aTab,
 	ShownTabStrip,
@@ -37,6 +38,17 @@ describe(TabBar, () => {
 
 		expect(itemOf("trunk")).toHaveClass("active");
 		expect(itemOf("other")).not.toHaveClass("active");
+	});
+
+	it("divides two tabs side by side, neither of them open nor a group's chip between", async () => {
+		await ShownTabStrip.show({
+			tabs: ["a", "b", "open", "c", "d", "e"].map((name) => aTab(name)),
+			activeTabId: "open",
+			groups: [{ id: "g", name: "", color: 0, folded: false, members: ["d"] }],
+		});
+
+		expect(tabTexts()).toEqual(["a", "b", "open", "c", "d", "e"]);
+		expect(dividedTabs()).toEqual(["b", "e"]);
 	});
 
 	it("dots the tab with uncommitted changes in the place its close takes", async () => {
