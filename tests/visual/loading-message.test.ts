@@ -6,6 +6,7 @@ import {
 	openingFile,
 	openingHistory,
 	openingRepository,
+	openingSettings,
 } from "./loading-message-driver.js";
 
 const FILE = "notes.md";
@@ -36,6 +37,7 @@ describe("what a pane shows while it loads", () => {
 		{ of: "a rendered document", scene: openingDocument(EDITED, FILE) },
 		{ of: "a file's history", scene: openingHistory(EDITED, FILE) },
 		{ of: "a repository's commits", scene: openingRepository(EDITED) },
+		{ of: "how sharing stands", scene: openingSettings(EDITED) },
 	])(
 		"comes into sight only once the wait for $of is long",
 		async ({ scene }, context) => {

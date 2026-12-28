@@ -62,6 +62,17 @@ export function openingRepository(repo: RepoSpec): Scene<LoadingMessageDriver> {
 	};
 }
 
+export function openingSettings(repo: RepoSpec): Scene<LoadingMessageDriver> {
+	return async (app, signal) => {
+		await app.openRepository(repo, signal);
+		const release = app.holdNext("sharing_state");
+		await app.page.keyboard.press("Meta+,");
+
+		const message = app.page.getByText("Reading how sharing stands…");
+		return new LoadingMessageDriver(message, release, signal);
+	};
+}
+
 class LoadingMessageDriver {
 	constructor(
 		private readonly message: Locator,

@@ -28,6 +28,7 @@ interface Props {
 const { current, underway, trouble, onstep, oncopy }: Props = $props();
 
 const LABEL = "Share this Mac's repositories";
+const AFTER_A_WAIT = "animate-appear-late";
 
 const busy = $derived(underway !== null);
 const off = $derived(current?.sharing.kind === "off" && underway === null);
@@ -112,7 +113,7 @@ function take(fix: SharingFix) {
 {/snippet}
 
 {#if current === null || current.sharing.kind === "other-system"}
-	{@render status()}
+	<div class={[says?.tone === "busy" && AFTER_A_WAIT]}>{@render status()}</div>
 {:else}
 	{@const on = switchedOn(current)}
 	<div class="flex flex-col gap-4">
