@@ -24,6 +24,11 @@ In `user.name` becoming `user.fullName`, keep the shared `user.` quiet.
 On the new `id` line the line tint already says the whole assignment is new.
 Reserve the stronger [word highlight](2026-12-18-syntax-on-changed-words.md)
 for edits within the code, including a change as small as a single operator.
+A new line stays plain even if its closing `;` was there before, since that
+matches the end of any statement.
+
+Keep quiet whatever a line shares with its counterpart at either end. When
+`clock.advance()` becomes `app.clock.advance()`, highlight `app.` alone.
 
 [Zed][zed] highlights words within modified lines. [VS Code][words] takes
 separators into account and can extend fragmented edits to word boundaries.

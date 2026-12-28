@@ -1,5 +1,6 @@
 use super::budget::WordDiffDeadline;
-use super::edit::{Edit, EditedLine};
+use super::edit::Edit;
+use super::edited_line::EditedLine;
 use super::{HunkWordDiff, LinePairing};
 use similar::{DiffOp, DiffTag, TextDiff};
 

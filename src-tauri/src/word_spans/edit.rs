@@ -1,6 +1,6 @@
 use super::alignment::align;
 use super::budget::WordDiffDeadline;
-use crate::word_spans::WordSpan;
+use super::edited_line::EditedLine;
 use similar::{ChangeTag, DiffOp, InlineChangeOptions, TextDiff};
 
 /// Past this share of an edit's changed lines emphasized, the edit reads as a
@@ -10,18 +10,10 @@ use similar::{ChangeTag, DiffOp, InlineChangeOptions, TextDiff};
 ///
 /// A fraction rather than a float so the comparison is exact integer arithmetic.
 const COVERAGE_MAX: (usize, usize) = (7, 10);
-const GAP_BRIDGE_MAX: u32 = 2;
 
 pub(super) struct Edit<'a> {
     pub(super) old: Vec<EditedLine<'a>>,
     pub(super) new: Vec<EditedLine<'a>>,
-}
-
-pub(super) struct EditedLine<'a> {
-    text: &'a str,
-    pub(super) spans: Vec<WordSpan>,
-    retained_bytes: usize,
-    pub(super) partner: Option<usize>,
 }
 
 impl<'a> Edit<'a> {
@@ -38,22 +30,27 @@ impl<'a> Edit<'a> {
             return None;
         }
 
-        for (one, other) in align(old, new, deadline) {
+        let pairs = align(old, new, deadline);
+        for &(one, other) in &pairs {
             edit.old[one].partner = Some(other);
             edit.new[other].partner = Some(one);
         }
-        // The run-level diff can carry unchanged words across a line break. Narrow
-        // marks only when every pair retains its own share of the text.
-        let narrows = edit.each_pair_keeps_its_text();
-        if narrows {
-            edit.narrow_to_changed_members();
+        for &(one, other) in &pairs {
+            let (old, new) = (&mut edit.old[one], &mut edit.new[other]);
+            old.unmark_shared_ends(new);
+            old.narrow_with(new);
         }
         if edit.reads_as_a_rewrite() {
             return None;
         }
 
-        if narrows {
-            edit.clear_lines_alone();
+        // The run-level diff can carry unchanged words across a line break. The marks then
+        // tell the words that moved from the ones that are new, so every line keeps its own.
+        if edit.each_pair_keeps_its_words() {
+            edit.unmark_new_lines(&pairs);
+        }
+        for line in edit.old.iter_mut().chain(&mut edit.new) {
+            line.trim_marks();
         }
 
         Some(edit)
@@ -110,145 +107,42 @@ impl<'a> Edit<'a> {
         found
     }
 
-    fn each_pair_keeps_its_text(&self) -> bool {
-        let keeps_its_text = |line: &EditedLine<'_>, others: &[EditedLine<'_>]| {
-            line.retained_bytes == line.partner.map_or(0, |other| others[other].retained_bytes)
+    /// Punctuation does not count, since the `;` of one statement matches that of any other.
+    fn each_pair_keeps_its_words(&self) -> bool {
+        let keep_their_words = |lines: &[EditedLine<'_>], others: &[EditedLine<'_>]| {
+            lines
+                .iter()
+                .all(|line| line.keeps_its_words(line.partner.map(|other| &others[other])))
         };
 
-        self.old.iter().all(|line| keeps_its_text(line, &self.new))
-            && self.new.iter().all(|line| keeps_its_text(line, &self.old))
-    }
-
-    fn narrow_to_changed_members(&mut self) {
-        for old in &mut self.old {
-            if let Some(new) = old.partner {
-                old.narrow_with(&mut self.new[new]);
-            }
-        }
+        keep_their_words(&self.old, &self.new) && keep_their_words(&self.new, &self.old)
     }
 
     fn reads_as_a_rewrite(&self) -> bool {
-        let mut changed = 0;
-        let mut emphasized = 0;
-        for line in self.lines() {
-            changed += line.text.trim_end_matches(['\n', '\r']).len();
-            emphasized += line
-                .spans
-                .iter()
-                .map(|span| (span.end - span.start) as usize)
-                .sum::<usize>();
-        }
+        let lines = || self.old.iter().chain(&self.new);
+        let changed: usize = lines().map(EditedLine::visible_bytes).sum();
+        let emphasized: usize = lines().map(EditedLine::marked_bytes).sum();
         let (most, of) = COVERAGE_MAX;
 
         changed > 0 && emphasized * of > changed * most
     }
 
-    fn clear_lines_alone(&mut self) {
-        for line in self.old.iter_mut().chain(&mut self.new) {
-            if line.partner.is_none() {
-                line.spans.clear();
+    /// The line's own tint says all of it is new or gone. A line with others opposite it
+    /// keeps its marks where the two sides share some punctuation, since those tell which
+    /// words were replaced.
+    fn unmark_new_lines(&mut self, pairs: &[(usize, usize)]) {
+        let end = (self.old.len(), self.new.len());
+        let mut start = (0, 0);
+        for &(old_end, new_end) in pairs.iter().chain([&end]) {
+            let old = &mut self.old[start.0..old_end];
+            let new = &mut self.new[start.1..new_end];
+            let nothing_opposite = old.is_empty() || new.is_empty();
+            for line in old.iter_mut().chain(new) {
+                if nothing_opposite || line.keeps_nothing() {
+                    line.spans.clear();
+                }
             }
+            start = (old_end + 1, new_end + 1);
         }
     }
-
-    fn lines(&self) -> impl Iterator<Item = &EditedLine<'a>> {
-        self.old.iter().chain(&self.new)
-    }
-}
-
-impl<'a> EditedLine<'a> {
-    const fn unmarked(text: &'a str) -> Self {
-        Self {
-            text,
-            spans: Vec::new(),
-            retained_bytes: 0,
-            partner: None,
-        }
-    }
-
-    fn mark(&mut self, segments: &[(bool, &str)]) {
-        let mut offset = 0;
-        for (changed, segment) in segments {
-            let end = offset + byte_count(segment);
-            if *changed && end > offset {
-                self.add_span(offset, end);
-            } else {
-                self.retained_bytes += segment.trim().len();
-            }
-            offset = end;
-        }
-
-        self.spans
-            .retain(|span| !is_blank(self.text, span.start, span.end));
-    }
-
-    fn add_span(&mut self, start: u32, end: u32) {
-        if let Some(last) = self.spans.last_mut()
-            && start - last.end <= GAP_BRIDGE_MAX
-            && is_blank(self.text, last.end, start)
-        {
-            last.end = end;
-            return;
-        }
-
-        self.spans.push(WordSpan { start, end });
-    }
-
-    /// Unicode word boundaries keep dotted paths together, so a changed member marks the
-    /// whole path. The members that match keep the ordinary syntax color.
-    fn narrow_with(&mut self, other: &mut Self) {
-        if self.spans.len() != other.spans.len() {
-            return;
-        }
-
-        let (mut end, mut other_end) = (0, 0);
-        for (span, other_span) in self.spans.iter_mut().zip(&mut other.spans) {
-            let between = &self.text[end..span.start as usize];
-            if between != &other.text[other_end..other_span.start as usize] {
-                break;
-            }
-
-            (end, other_end) = (span.end as usize, other_span.end as usize);
-            let (before, after) = shared_members(
-                &self.text[span.start as usize..end],
-                &other.text[other_span.start as usize..other_end],
-            );
-            for span in [span, other_span] {
-                span.start += before;
-                span.end -= after;
-            }
-        }
-
-        self.spans.retain(|span| span.start < span.end);
-        other.spans.retain(|span| span.start < span.end);
-    }
-}
-
-fn is_blank(text: &str, start: u32, end: u32) -> bool {
-    text[start as usize..end as usize].trim().is_empty()
-}
-
-/// Counts whole members, dots included.
-fn shared_members(mut one: &str, mut other: &str) -> (u32, u32) {
-    let (mut before, mut after) = (0, 0);
-    while let (Some((first, rest)), Some((other_first, other_rest))) =
-        (one.split_once('.'), other.split_once('.'))
-        && first == other_first
-    {
-        before += byte_count(first) + 1;
-        (one, other) = (rest, other_rest);
-    }
-    while let (Some((rest, last)), Some((other_rest, other_last))) =
-        (one.rsplit_once('.'), other.rsplit_once('.'))
-        && last == other_last
-    {
-        after += byte_count(last) + 1;
-        (one, other) = (rest, other_rest);
-    }
-
-    (before, after)
-}
-
-fn byte_count(text: &str) -> u32 {
-    u32::try_from(text.len()).expect("a refined line fits in 500 bytes")
 }

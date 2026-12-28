@@ -535,3 +535,151 @@ fn unpaired_runs_get_no_emphasis() {
         vec![Vec::<String>::new(); 2]
     );
 }
+
+#[test]
+fn a_new_line_stays_plain_where_only_its_closing_mark_was_there_before() {
+    let lines = [
+        del("\t\topenFileHistoryOf: undefined,\n"),
+        add("\t\topenFileHistoryOf: null,\n"),
+        add("\t\ttallies: new Map(),\n"),
+    ];
+
+    let spans = word_diff(&lines).spans;
+
+    assert_eq!(
+        all_emphasized(&lines, &spans),
+        [vec!["undefined"], vec!["null"], vec![]]
+    );
+}
+
+#[test]
+fn a_replaced_name_stays_marked_where_the_lines_share_only_their_punctuation() {
+    let lines = [
+        del("  ...changes,\n"),
+        del("  total: count(rows),\n"),
+        add("  ...shared,\n"),
+        add("  total: count(files),\n"),
+    ];
+
+    let spans = word_diff(&lines).spans;
+
+    assert_eq!(
+        all_emphasized(&lines, &spans),
+        [vec!["changes"], vec!["rows"], vec!["shared"], vec!["files"]]
+    );
+}
+
+#[test]
+fn a_receiver_put_in_front_of_a_call_is_the_only_part_marked() {
+    let lines = [
+        del("clock.advanceBy(1);\n"),
+        add("app.clock.advanceBy(1);\n"),
+    ];
+
+    let spans = word_diff(&lines).spans;
+
+    assert_eq!(all_emphasized(&lines, &spans), [vec![], vec!["app."]]);
+}
+
+#[test]
+fn a_member_put_after_a_name_is_the_only_part_marked() {
+    let lines = [
+        del("let title = review.name;\n"),
+        add("let title = review.name.short;\n"),
+    ];
+
+    let spans = word_diff(&lines).spans;
+
+    assert_eq!(all_emphasized(&lines, &spans), [vec![], vec![".short"]]);
+}
+
+#[test]
+fn a_reflowed_comment_keeps_the_marks_that_open_its_lines_plain() {
+    let lines = [
+        del("/// Moves the caret to the line the reader asked for and\n"),
+        del("/// scrolls there.\n"),
+        add("/// Moves the caret to the line the reader asked\n"),
+        add("/// for and scrolls there.\n"),
+    ];
+
+    let spans = word_diff(&lines).spans;
+
+    assert_eq!(
+        all_emphasized(&lines, &spans),
+        vec![Vec::<String>::new(); 4]
+    );
+}
+
+#[test]
+fn a_word_written_twice_in_a_row_keeps_a_mark() {
+    let lines = [
+        del("the reply was very good\n"),
+        add("the reply was very very good\n"),
+    ];
+
+    let spans = word_diff(&lines).spans;
+
+    assert_eq!(all_emphasized(&lines, &spans), [vec![], vec!["very"]]);
+}
+
+#[test]
+fn a_mark_leaves_out_the_indent_of_its_line() {
+    let lines = [
+        del("- the reader opens the panel and\n"),
+        del("  finds the thread there\n"),
+        add("- the reader opens the panel\n"),
+        add("  beside the graph\n"),
+        add("  and finds the thread there\n"),
+    ];
+
+    let spans = word_diff(&lines).spans;
+
+    assert_eq!(
+        all_emphasized(&lines, &spans),
+        [vec![], vec![], vec![], vec!["beside the graph"], vec![]]
+    );
+}
+
+#[test]
+fn an_accent_is_marked_with_its_letter() {
+    let lines = [del("the cafe is open\n"), add("the cafe\u{301} is open\n")];
+
+    let spans = word_diff(&lines).spans;
+
+    assert_eq!(
+        all_emphasized(&lines, &spans),
+        [vec!["cafe"], vec!["cafe\u{301}"]]
+    );
+}
+
+#[test]
+fn two_lines_that_share_nothing_stay_plain_beside_an_edit() {
+    let lines = [
+        del("let total = sum(values);\n"),
+        del("zebra quantum harpsichord\n"),
+        add("let total = sum(values) + 1;\n"),
+        add("mitochondria asphalt trombone\n"),
+    ];
+
+    let spans = word_diff(&lines).spans;
+
+    assert_eq!(
+        all_emphasized(&lines, &spans),
+        [vec![], vec![], vec!["+ 1"], vec![]]
+    );
+}
+
+#[test]
+fn each_changed_end_of_a_path_is_marked_alone_where_a_line_changes_two() {
+    let lines = [
+        del("draw(left.edge, right.edge);\n"),
+        add("draw(left.center, right.center);\n"),
+    ];
+
+    let spans = word_diff(&lines).spans;
+
+    assert_eq!(
+        all_emphasized(&lines, &spans),
+        [vec!["edge", "edge"], vec!["center", "center"]]
+    );
+}

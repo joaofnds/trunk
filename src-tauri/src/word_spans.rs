@@ -5,7 +5,9 @@
 mod alignment;
 mod budget;
 mod edit;
+mod edited_line;
 mod refinement;
+mod shared_ends;
 
 #[cfg(test)]
 pub(crate) use budget::WORD_DIFF_BUDGET;
