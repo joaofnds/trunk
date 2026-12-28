@@ -2,8 +2,11 @@ import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { describe, expect, it } from "vitest";
 
-import { clipFirstToast } from "../__tests__/helpers/clipped-toast.js";
 import { clockContext } from "../__tests__/helpers/clock-context.js";
+import {
+	clipFirstToast,
+	slideInLastToast,
+} from "../__tests__/helpers/laid-out-toasts.js";
 import { recordReveals } from "../__tests__/helpers/reveal-recorder.js";
 import {
 	messagesShown,
@@ -104,6 +107,18 @@ describe(Toast, () => {
 		expect(
 			screen.getByRole("button", { name: "Reach me" }).parentElement,
 		).toHaveClass("pointer-events-auto");
+	});
+
+	it("offers no jump between notifications that fit while one slides in", async () => {
+		showToast("Earlier", "error");
+		showToast("Latest", "error");
+		render(Toast, { context: clockContext() });
+
+		await slideInLastToast();
+
+		expect(
+			screen.queryByRole("button", { name: /Notifications?$/ }),
+		).not.toBeInTheDocument();
 	});
 
 	it("brings the clipped earlier notification into focus without dismissing it", async () => {

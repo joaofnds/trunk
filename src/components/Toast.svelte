@@ -31,7 +31,7 @@ function measure() {
 	if (!viewport || !list) return;
 
 	const top = viewport.getBoundingClientRect().top;
-	overflow = viewport.scrollHeight > viewport.clientHeight;
+	overflow = list.offsetHeight > viewport.clientHeight;
 	earlier = Array.from(list.children).filter(
 		(card) => card.getBoundingClientRect().top < top - 1,
 	).length;
@@ -71,7 +71,7 @@ function revealEnd() {
 	class="fixed bottom-4 left-4 right-4 w-fit max-w-toast toast-stack flex flex-col gap-1 z-toast pointer-events-none"
 >
 	{#if overflow && toasts.items.length > 1}
-		<div class="pointer-events-auto">
+		<div class="flex w-fit rounded bg-surface-raised pointer-events-auto">
 			<Button size="sm" onclick={revealEnd}>
 				{earlier
 					? plural(earlier, "Earlier Notification")
