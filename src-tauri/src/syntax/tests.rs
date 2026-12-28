@@ -124,6 +124,43 @@ mod function_names {
     }
 }
 
+mod other_tokens {
+    use super::*;
+
+    #[test]
+    fn are_comments() {
+        assert_eq!(drawn_as("syn-comment", "x; // why", "ts"), ["//", " why"]);
+    }
+
+    #[test]
+    fn are_numbers() {
+        assert_eq!(drawn_as("syn-number", "let x = 42;", "rs"), ["42"]);
+    }
+
+    #[test]
+    fn are_class_names() {
+        assert_eq!(drawn_as("syn-type", "class Repo {}", "ts"), ["Repo"]);
+    }
+
+    #[test]
+    fn are_variables() {
+        assert_eq!(drawn_as("syn-variable", "count;", "ts"), ["count"]);
+    }
+
+    #[test]
+    fn are_the_braces_of_an_interpolation() {
+        assert_eq!(
+            drawn_as("syn-punctuation", "<p>{label}</p>", "svelte"),
+            ["{", "}"]
+        );
+    }
+
+    #[test]
+    fn are_plain_when_they_are_operators() {
+        assert_eq!(tokens_of("=", "ts"), []);
+    }
+}
+
 mod a_line_too_long_to_colour {
     use super::tokens::comment_of;
     use super::*;

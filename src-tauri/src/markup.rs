@@ -14,7 +14,7 @@ use serde_json::Value;
 
 const MARKUP: &str = "markup";
 
-/// A `<span>` keeps these, which `syntax::color_to_css_class` emits, so fenced code keeps
+/// A `<span>` keeps these, which `syntax::theme::CLASSES` names, so fenced code keeps
 /// its highlighting. The only others it keeps are a changed line's tint and a fold's note.
 const SYN_CLASSES: &[&str] = &[
     "syn-keyword",

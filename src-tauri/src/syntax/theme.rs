@@ -1,71 +1,101 @@
 use std::sync::LazyLock;
-use syntect::highlighting::{Color, StyleModifier, Theme, ThemeItem, ThemeSet};
+use syntect::highlighting::{Color, StyleModifier, Theme, ThemeItem, ThemeSettings};
 
-// The frontend chooses the actual property color. This distinct foreground
-// carries the grammar's property classification through syntect's Style API.
-const PROPERTY_RGB: (u8, u8, u8) = (156, 220, 254);
-const FUNCTION_RGB: (u8, u8, u8) = (143, 161, 179);
-const ATTRIBUTE_RGB: (u8, u8, u8) = (150, 181, 180);
+const PLAIN: &str = "";
 
-pub(super) static THEME: LazyLock<Theme> = LazyLock::new(|| {
-    let mut theme = ThemeSet::load_defaults()
-        .themes
-        .remove("base16-ocean.dark")
-        .expect("bundled base16-ocean.dark theme");
+/// Each class the window colors, with the scopes of the grammars that take it. Where a
+/// token matches several selectors the most specific one wins.
+const CLASSES: [(&str, &str); 11] = [
+    (
+        PLAIN,
+        "keyword.operator, variable.parameter.function, meta.class, meta.separator,
+        punctuation.definition.string, punctuation.definition.variable,
+        punctuation.definition.parameters, punctuation.definition.array,
+        markup.ignored, markup.untracked, invalid.illegal",
+    ),
+    (
+        "syn-keyword",
+        "keyword, storage, meta.selector,
+        markup.italic, punctuation.definition.italic, markup.changed",
+    ),
+    (
+        "syn-string",
+        "string, constant.other.symbol, entity.other.inherited-class,
+        markup.raw.inline, markup.inserted",
+    ),
+    ("syn-comment", "comment, punctuation.definition.comment"),
+    (
+        "syn-number",
+        "constant, keyword.other.unit, entity.other.attribute-name,
+        meta.link, meta.image, markup.quote",
+    ),
+    (
+        "syn-function",
+        "entity.name.function, variable.function, support.function,
+        keyword.other.special-method, meta.require,
+        entity.other.attribute-name.id, punctuation.definition.entity,
+        entity.name.section, markup.heading punctuation.definition.heading",
+    ),
+    (
+        "syn-type",
+        "entity.name.class, entity.name.type.class, support.class,
+        markup.bold, punctuation.definition.bold",
+    ),
+    (
+        "syn-variable",
+        "variable, entity.name.tag, string.other.link, markup.list, markup.deleted",
+    ),
+    (
+        "syn-punctuation",
+        "punctuation.section.embedded, variable.interpolation",
+    ),
+    (
+        "syn-attribute",
+        "entity.other.attribute-name support.function,
+        string.regexp, constant.character.escape, constant.other.color",
+    ),
     // TypeScript also scopes the colon and computed key expressions inside
     // the object key. Keep their punctuation and expression styling.
-    let properties = "meta.object-literal.key - punctuation - meta.object-literal.key meta.array.literal,
+    (
+        "syn-property",
+        "meta.object-literal.key - punctuation - meta.object-literal.key meta.array.literal,
         meta.object-literal.key string.quoted - punctuation - meta.object-literal.key meta.array.literal,
         constant.other.object.key.js string.unquoted.label.js,
         meta.mapping.key.json string.quoted - punctuation,
         variable.other.property, variable.other.object.property, variable.object.property,
-        support.variable.property";
-    let built_in_functions = colored("support.function", FUNCTION_RGB);
-    let svelte_directives = colored(
-        "entity.other.attribute-name support.function",
-        ATTRIBUTE_RGB,
-    );
-    theme
-        .scopes
-        .retain(|rule| rule.scope != built_in_functions.scope);
-    theme.scopes.extend([
-        colored(properties, PROPERTY_RGB),
-        built_in_functions,
-        svelte_directives,
-    ]);
+        support.variable.property",
+    ),
+];
 
-    theme
+/// syntect hands back only a style for each token, so a foreground here is no color: its
+/// red is the place in `CLASSES` of the class the token takes.
+pub(super) static THEME: LazyLock<Theme> = LazyLock::new(|| Theme {
+    settings: ThemeSettings {
+        foreground: Some(marker(0)),
+        ..ThemeSettings::default()
+    },
+    scopes: (0..)
+        .zip(CLASSES)
+        .map(|(place, (_, selectors))| ThemeItem {
+            scope: selectors.parse().expect("valid scope selectors"),
+            style: StyleModifier {
+                foreground: Some(marker(place)),
+                ..StyleModifier::default()
+            },
+        })
+        .collect(),
+    ..Theme::default()
 });
 
-fn colored(selectors: &str, (r, g, b): (u8, u8, u8)) -> ThemeItem {
-    ThemeItem {
-        scope: selectors.parse().expect("valid scope selectors"),
-        style: StyleModifier {
-            foreground: Some(Color { r, g, b, a: 255 }),
-            ..StyleModifier::default()
-        },
-    }
+pub(super) fn class_marked_by(marker: Color) -> &'static str {
+    CLASSES[usize::from(marker.r)].0
 }
 
-/// The colors are the RGB values base16-ocean.dark gives each token type, read by running
-/// `highlight_line()` on sample code.
-pub(super) const fn color_to_css_class(color: Color) -> &'static str {
-    match (color.r, color.g, color.b) {
-        PROPERTY_RGB => "syn-property",
-        (180, 142, 173) => "syn-keyword",
-        (163, 190, 140) => "syn-string",
-        (101, 115, 126) => "syn-comment",
-        (208, 135, 112) => "syn-number",
-        FUNCTION_RGB => "syn-function",
-        (235, 203, 139) => "syn-type",
-        (191, 97, 106) => "syn-variable",
-        // Interpolation / JSX-expression braces: {#if}, {label}, JSX {…} (two-face)
-        (171, 121, 103) => "syn-punctuation",
-        // Event-directive prefix: the `on` in Svelte's on:click (two-face)
-        ATTRIBUTE_RGB => "syn-attribute",
-        _ => "",
+const fn marker(place: u8) -> Color {
+    Color {
+        r: place,
+        g: 0,
+        b: 0,
+        a: 255,
     }
 }
-
-#[cfg(test)]
-mod tests;

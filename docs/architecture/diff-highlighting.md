@@ -7,9 +7,11 @@ the enrichment path in `src-tauri/src/file_diff/highlighting.rs`.
 ## The shape of the work
 
 Highlighting runs in Rust, never in the frontend. `syntax.rs` builds a syntect
-`HighlightLines` from the `two-face` extra-newlines syntax set and the `base16-ocean.dark`
-theme, feeds it one line at a time, and maps each resulting foreground colour to a CSS class
-by exact RGB match in `color_to_css_class`. The frontend receives spans with class names and
+`HighlightLines` from the `two-face` extra-newlines syntax set and a theme of our own, and feeds
+it one line at a time. The theme is the table `CLASSES` in `syntax/theme.rs`, which gives each
+CSS class the grammar scopes that take it. syntect hands back a style and never the rule behind
+it, so each rule's foreground holds its place in the table instead of a colour. The frontend
+receives spans with class names, gives each class its colour in `src/tokens.css`, and
 does no parsing of its own.
 
 syntect's parser is a sequential state machine: line N's parse state is the output of line

@@ -9,7 +9,7 @@ use syntect::parsing::{SyntaxReference, SyntaxSet};
 
 pub use self::merged_spans::MergedSpan;
 pub(crate) use self::merged_spans::{ClassedText, classed_text, spans_of};
-use self::theme::{THEME, color_to_css_class};
+use self::theme::{THEME, class_marked_by};
 use serde::Serialize;
 
 #[derive(Debug, Serialize, Clone, Default, PartialEq, Eq)]
@@ -109,7 +109,7 @@ pub(crate) fn highlight_line_with(
         let start = offset;
         offset += u32::try_from(text.len()).unwrap_or(u32::MAX);
         let end = offset.min(content_len);
-        let scope = color_to_css_class(style.foreground);
+        let scope = class_marked_by(style.foreground);
         if start < end && !scope.is_empty() {
             tokens.push(SyntaxToken { start, end, scope });
         }
