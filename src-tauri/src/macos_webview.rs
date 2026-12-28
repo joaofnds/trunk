@@ -4,6 +4,7 @@ use objc2_foundation::NSUUID;
 use objc2_web_kit::{WKWebViewConfiguration, WKWebsiteDataStore};
 use tauri::utils::config::WindowConfig;
 
+use crate::typed_text;
 use crate::webkit_feature::WebKitFeature;
 
 const FRAME_RATE_CAP: &str = "PreferPageRenderingUpdatesNear60FPSEnabled";
@@ -20,6 +21,7 @@ pub(crate) fn configure_main_window(
 
     let builder = builder.setup(move |app| {
         let main = MainThreadMarker::new().expect("Tauri creates windows on the main thread");
+        typed_text::keep_as_typed();
 
         for window in &windows {
             let mut builder = tauri::WebviewWindowBuilder::from_config(app, window)?;

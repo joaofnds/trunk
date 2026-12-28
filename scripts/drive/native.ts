@@ -22,7 +22,7 @@ import {
 import { seedRepositories } from "./native/repositories.js";
 import { readTheResetSubmenu } from "./native/reset-submenu.js";
 import { selectCode, writeSelectedRows } from "./native/text-selection.js";
-import { editTheSummary } from "./native/typing.js";
+import { editTheSummary, keepTheSummaryAsTyped } from "./native/typing.js";
 import { undoAndRedoFromTheKeyboard } from "./native/undo-redo.js";
 import { floatNothingOverASelection } from "./native/web-features.js";
 import { comeBackAfterARestart, resizeAndLeave } from "./native/window.js";
@@ -77,6 +77,7 @@ await driveScenario(
 			floatNothingOverASelection,
 			cutAFolderAtItsStart,
 			editTheSummary,
+			keepTheSummaryAsTyped,
 			resizeAndLeave,
 			findFromTheMenuBar,
 			(running: Instance) =>

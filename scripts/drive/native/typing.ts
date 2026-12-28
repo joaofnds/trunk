@@ -38,6 +38,22 @@ export async function editTheSummary(app: Instance): Promise<void> {
 	});
 }
 
+/** The marks macOS rewrites in text as it is typed. */
+const LEFT_AS_TYPED = `"x" 'y' -- --force end... `;
+
+export async function keepTheSummaryAsTyped(app: Instance): Promise<void> {
+	await app.click(FIELD);
+	await app.key("Meta+a");
+	for (const letter of LEFT_AS_TYPED) {
+		await app.key(letter === " " ? "Space" : letter);
+	}
+
+	await holds(app, {
+		text: LEFT_AS_TYPED,
+		what: "macOS leaves quotes, dashes and dots as they are typed",
+	});
+}
+
 async function holds(
 	app: Instance,
 	{ text, what }: { readonly text: string; readonly what: string },

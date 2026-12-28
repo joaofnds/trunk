@@ -53,6 +53,8 @@ mod storage;
 pub mod syntax;
 mod tailscale;
 pub mod traffic_lights;
+#[cfg(target_os = "macos")]
+mod typed_text;
 mod updates;
 pub mod user_git;
 pub mod watcher;
