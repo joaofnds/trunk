@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../__tests__/helpers/by-tooltip.js";
+import { tooltipOver } from "../__tests__/helpers/hovered-tooltip.js";
 import { press } from "../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../__tests__/helpers/shown-toasts.js";
@@ -8,6 +9,7 @@ import {
 	rememberRecents,
 	showWelcomeScreen,
 } from "../__tests__/helpers/shown-welcome-screen.js";
+import { layOutText } from "../__tests__/helpers/text-layout.js";
 import WelcomeScreen from "./WelcomeScreen.svelte";
 
 const trunk = { name: "trunk", path: "/Users/test/code/trunk" };
@@ -55,6 +57,24 @@ describe(WelcomeScreen, () => {
 
 			const row = getByTooltip(document.body, trunk.path);
 			expect(row.textContent?.trim()).toMatch(/^trunk\s*~?\//);
+		});
+
+		it("show their full path under the pointer once the row cuts it", async () => {
+			rememberRecents(host, trunk);
+			await showWelcomeScreen();
+			const row = getByTooltip(document.body, trunk.path);
+			layOutText(row, 400, 150);
+
+			expect(tooltipOver(row)).toBe(trunk.path);
+		});
+
+		it("show no tooltip while the row has room for the path", async () => {
+			rememberRecents(host, trunk);
+			await showWelcomeScreen();
+			const row = getByTooltip(document.body, trunk.path);
+			layOutText(row, 150, 150);
+
+			expect(tooltipOver(row)).toBeNull();
 		});
 
 		it("name the folder and network parent of a Windows checkout", async () => {

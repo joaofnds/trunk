@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { onceChosen, wideSpans } from "../../__tests__/helpers/font-layout.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import { press } from "../../__tests__/helpers/press-button.js";
@@ -87,29 +88,10 @@ describe(TabBar, () => {
 		expect(list.style.getPropertyValue("--tab-label-width")).toBe("201px");
 	});
 
-	it.each([
-		{
-			source: "its repository's path",
-			tab: aTab("lone", { repoPath: "/path/to/lone" }),
-			name: "lone",
-			title: "/path/to/lone",
-		},
-		{
-			source: "its name where it has no repository",
-			tab: aTab("orphan", { repoPath: null }),
-			name: "orphan",
-			title: "orphan",
-		},
-		{
-			source: '"New Tab" where it has neither',
-			tab: aTab("", { repoPath: null }),
-			name: "New Tab",
-			title: "New Tab",
-		},
-	])("titles a tab with $source", async ({ tab, name, title }) => {
-		await ShownTabStrip.show({ tabs: [tab] });
+	it("leaves a new tab without a tooltip, which could only repeat its name", async () => {
+		await ShownTabStrip.show({ tabs: [aTab("New Tab", { repoPath: null })] });
 
-		expect(tabNamed(name)).toHaveAttribute("data-tooltip", title);
+		expect(tooltipOver(tabNamed("New Tab"))).toBeNull();
 	});
 
 	describe("the new-tab button", () => {

@@ -120,6 +120,7 @@ async function handleRemoveRecent(path: string) {
 								variant="entry"
 								reveal="fade"
 								tooltip={repo.path}
+								data-tooltip-shows="when-cut"
 								aria-label={`${name}, ${repo.path}`}
 								onclick={() => onopen({ path: repo.path, name })}
 							>

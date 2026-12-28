@@ -55,9 +55,7 @@ const parent = $derived(label.parent);
 
 let displayed = $state<{ of: string; path: string }>();
 const path = $derived(
-	displayed?.of === tab.repoPath
-		? displayed.path
-		: (tab.repoPath ?? (tab.repoName || "New Tab")),
+	displayed?.of === tab.repoPath ? displayed.path : tab.repoPath,
 );
 const explained = $derived(
 	[
