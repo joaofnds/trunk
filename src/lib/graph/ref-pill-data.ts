@@ -66,6 +66,12 @@ export function rowPill(refs: readonly RefLabel[]): {
 	};
 }
 
+/** The Branch/Tag column always has room for this much of a name, and the badge
+ *  beside it goes before the name gets less. */
+export function keptNameWidth(measure: MeasureText): number {
+	return measure("main", HEAD_PILL_FONT);
+}
+
 export function refRowChrome(overflowCount: number): number {
 	const dotInset = LANE_WIDTH / 2 - DOT_RADIUS;
 	const badge =
@@ -90,6 +96,7 @@ export interface OverlayRefPill {
 	readonly primary: RefLabel;
 	readonly truncatedLabel: string;
 	readonly isRemoteOnly: boolean;
+	/** What the badge counts, or 0 where there is no room for a badge. */
 	readonly overflowCount: number;
 	readonly isGhost?: boolean;
 	readonly allRefs: readonly RefLabel[];
@@ -124,27 +131,22 @@ export function buildRefPills(
 export function refPill(
 	node: OverlayNode,
 	refs: readonly RefLabel[],
-	{ width, measure, rowHeight }: PillColumn,
+	column: PillColumn,
 ): OverlayRefPill {
-	const { cx, cy } = makePathContext(rowHeight);
+	const { cx, cy } = makePathContext(column.rowHeight);
 	const { sorted, primary, font } = rowPill(refs);
-	const overflowCount = sorted.length - 1;
-	const { text: truncatedLabel, width: textWidth } = truncateMiddle(
-		primary.short_name,
-		width - refRowChrome(overflowCount),
-		font,
-		measure,
-	);
+	const others = sorted.length - 1;
+	const label = fittedLabel(primary.short_name, font, others, column);
 
 	return {
 		x: COLUMN_PADDING_X,
 		y: cy(node.y),
-		width: pillWidth(truncatedLabel, textWidth),
-		textWidth,
+		width: pillWidth(label.text, label.width),
+		textWidth: label.width,
 		primary,
-		truncatedLabel,
+		truncatedLabel: label.text,
 		isRemoteOnly: isRemoteOnlyRef(primary, sorted),
-		overflowCount,
+		overflowCount: label.count,
 		allRefs: sorted,
 		dotCx: cx(node.x),
 		dotCy: cy(node.y),
@@ -152,6 +154,24 @@ export function refPill(
 		rowIndex: node.y,
 		isHollow: node.mark === "merge",
 	};
+}
+
+/** Adds a name to its chrome, as `refContentWidth` does, because a subtraction
+ *  can round to less than the name the column was sized for. */
+function fittedLabel(
+	name: string,
+	font: TextFont,
+	others: number,
+	{ width, measure }: PillColumn,
+): { text: string; width: number; count: number } {
+	const nameWidth = measure(name, font);
+	const nameKept = Math.min(nameWidth, keptNameWidth(measure));
+	const count = nameKept + refRowChrome(others) <= width ? others : 0;
+
+	const chrome = refRowChrome(count);
+	const room = nameWidth + chrome <= width ? nameWidth : width - chrome;
+
+	return { ...truncateMiddle(name, room, font, measure), count };
 }
 
 /** A label's box is rounded up so sub-pixel text leaves no gap, and one with no

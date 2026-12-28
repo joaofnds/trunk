@@ -196,11 +196,13 @@ third of a very narrow row capped Graph under its one lane. GitKraken's graph co
 (11.3.0) stops this zone at 32px, which in this pill's geometry holds the icon alone;
 that was the look ruled out.
 
-At the floor a row whose `+N` badge leaves no room for even an ellipsis draws its pill
-as the icon alone, capsule whole, beside the badge. A two-digit badge, on a commit
-carrying eleven refs or more, is itself cut at the column's edge. A label never draws
-wider than the room it was given, and whatever a pill draws is clipped to the column, so
-only its connector reaches the lanes.
+A row's `+N` badge is left out where it would leave the name less room than the floor
+does, so `main` stays whole at the floor whatever else points at its commit. The badge
+goes first because pointing at the pill lists every ref with or without it, and a pill
+with no name says nothing: a checked-out branch whose remote branch is on the same commit
+would be a bare icon in a narrow window. A label never draws wider than the room it was
+given, and whatever a pill draws is clipped to the column, so only its connector reaches
+the lanes.
 
 ## Message has a floor
 

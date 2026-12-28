@@ -115,7 +115,7 @@ const closing = createOwnedTimer();
 function enterPill(pill: OverlayRefPill) {
 	closing.cancel();
 	if (
-		pill.overflowCount > 0 ||
+		pill.allRefs.length > 1 ||
 		pill.truncatedLabel !== pill.primary.short_name
 	) {
 		openPill = pill;
@@ -188,7 +188,7 @@ function closePill() {
 			style:left="{openPill.x}px"
 			style:top="{openPill.y - PILL_HEIGHT / 2}px"
 		>
-			{#if openPill.overflowCount > 0}
+			{#if openPill.allRefs.length > 1}
 				<RefPillList
 					refs={openPill.allRefs}
 					{pointer}

@@ -10,16 +10,22 @@ import {
 	pillColumnOf,
 } from "../../__tests__/helpers/graph/pill-column.js";
 import type { RefLabel } from "../command-replies.js";
+import { refContentWidth } from "./column-content.js";
 import {
 	COLUMN_PADDING_X,
 	DOT_RADIUS,
 	ICON_GAP,
 	ICON_WIDTH,
 	LANE_WIDTH,
+	PILL_GAP,
 	PILL_PADDING_X,
 } from "./graph-constants.js";
 import REF_ORDER_CASES from "./ref-order-cases.json";
-import { buildRefPills, sortRefs } from "./ref-pill-data.js";
+import {
+	buildRefPills,
+	overflowBadgeWidth,
+	sortRefs,
+} from "./ref-pill-data.js";
 import { withWipRow } from "./wip-row.js";
 
 describe(sortRefs, () => {
@@ -51,6 +57,10 @@ describe(sortRefs, () => {
 });
 
 describe(buildRefPills, () => {
+	const dotInset = LANE_WIDTH / 2 - DOT_RADIUS;
+	const iconOnlyColumn =
+		2 * COLUMN_PADDING_X + 2 * PILL_PADDING_X + ICON_WIDTH + dotInset;
+
 	it("returns empty array for nodes with no refs", () => {
 		const nodes = [makeNode({ x: 0, y: 0 })];
 		const commits = [aCommit({ refs: [] })];
@@ -168,6 +178,28 @@ describe(buildRefPills, () => {
 		expect(result[0].truncatedLabel).toBe("l…e");
 	});
 
+	it("draws a name and its count whole in a column sized for them, at any fraction of a pixel", () => {
+		const measure = (text: string) => text.length * 7.0005;
+		const commits = [
+			aCommit({
+				refs: [
+					makeRef({ short_name: "main" }),
+					makeRef({ short_name: "origin/main", ref_type: "RemoteBranch" }),
+				],
+			}),
+		];
+
+		const [pill] = buildRefPills([makeNode({ x: 0, y: 0 })], commits, {
+			...pillColumnOf(refContentWidth(commits, measure)),
+			measure,
+		});
+
+		expect({
+			label: pill.truncatedLabel,
+			count: pill.overflowCount,
+		}).toEqual({ label: "main", count: 1 });
+	});
+
 	it("pill width = textWidth + PILL_PADDING_X*2 + ICON_WIDTH + ICON_GAP for branches", () => {
 		const ref = makeRef({ short_name: "dev", is_head: true });
 		const nodes = [makeNode({ x: 0, y: 0 })];
@@ -209,11 +241,44 @@ describe(buildRefPills, () => {
 		expect(result[0].rowIndex).toBe(3);
 	});
 
-	describe("at a column with no room for a label", () => {
-		const dotInset = LANE_WIDTH / 2 - DOT_RADIUS;
-		const iconOnlyColumn =
-			2 * COLUMN_PADDING_X + 2 * PILL_PADDING_X + ICON_WIDTH + dotInset;
+	describe("at a column with no room for a name beside a count", () => {
+		const refs = [
+			makeRef({ short_name: "main", is_head: true }),
+			makeRef({ short_name: "origin/main", ref_type: "RemoteBranch" }),
+		];
+		const nameAlone = iconOnlyColumn + ICON_GAP + 28;
 
+		it("keeps the name whole and leaves the count out", () => {
+			const [pill] = buildRefPills(
+				[makeNode({ x: 0, y: 0 })],
+				[aCommit({ refs })],
+				pillColumnOf(nameAlone),
+			);
+
+			expect({
+				label: pill.truncatedLabel,
+				count: pill.overflowCount,
+			}).toEqual({ label: "main", count: 0 });
+		});
+
+		it("cuts a longer name before it leaves the count out", () => {
+			const long = makeRef({ short_name: "longbranchname", is_head: true });
+			const badge = overflowBadgeWidth(1) + PILL_GAP;
+
+			const [pill] = buildRefPills(
+				[makeNode({ x: 0, y: 0 })],
+				[aCommit({ refs: [long, ...refs.slice(1)] })],
+				pillColumnOf(nameAlone + badge),
+			);
+
+			expect({
+				label: pill.truncatedLabel,
+				count: pill.overflowCount,
+			}).toEqual({ label: "l…me", count: 1 });
+		});
+	});
+
+	describe("at a column with no room for a label", () => {
 		it("draws the pill as its icon alone, capsule whole", () => {
 			const commits = [aCommit({ refs: [makeRef({ short_name: "main" })] })];
 

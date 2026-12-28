@@ -9,6 +9,7 @@ import {
 	listedRefs,
 	openGraphOnRefs,
 } from "../../__tests__/helpers/graph/graph-refs.js";
+import { StoredColumnWidths } from "../../__tests__/helpers/graph/stored-column-widths.js";
 import {
 	FEATURE_TIP,
 	MAIN_TIP,
@@ -113,6 +114,18 @@ describe(CommitGraph, () => {
 			expect(
 				screen.getByRole("menu", { name: "Refs on this commit" }),
 			).toBeInTheDocument();
+			expect(listedRefs()).toEqual(["main", "origin/topic"]);
+		});
+
+		it("lists every ref where the column is too narrow to count them", async () => {
+			new StoredColumnWidths(host).set({ ref: 1 });
+			await openGraphOnRefs(host, MAIN, REMOTE);
+
+			await hoverPill("main");
+
+			expect(
+				screen.queryByRole("button", { name: "main and 1 more" }),
+			).not.toBeInTheDocument();
 			expect(listedRefs()).toEqual(["main", "origin/topic"]);
 		});
 

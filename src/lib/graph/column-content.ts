@@ -5,10 +5,9 @@ import type { ColumnWidths, SizedColumn } from "./column-widths.js";
 import {
 	COLUMN_HEAD_FONT,
 	COLUMN_PADDING_X,
-	HEAD_PILL_FONT,
 	LANE_WIDTH,
 } from "./graph-constants.js";
-import { refRowChrome, rowPill } from "./ref-pill-data.js";
+import { keptNameWidth, refRowChrome, rowPill } from "./ref-pill-data.js";
 
 const AUTHOR_CONTENT_FONT: TextFont = {
 	family: "sans",
@@ -67,7 +66,7 @@ export function headerMinWidths(measure: MeasureText): ColumnWidths {
  *  nothing. */
 export function columnFloors(measure: MeasureText): ColumnWidths {
 	return {
-		ref: refRowChrome(0) + Math.ceil(measure("main", HEAD_PILL_FONT)),
+		ref: refRowChrome(0) + Math.ceil(keptNameWidth(measure)),
 		graph: LANE_WIDTH + CELL_PAD,
 		diff: HEADER_ICON_WIDTH + CELL_PAD,
 		author: AUTHOR_AVATAR_WIDTH + CELL_PAD,
