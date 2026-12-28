@@ -7,10 +7,7 @@ import type { Snippet } from "svelte";
 import type { Delivery } from "../../lib/command-arguments.js";
 import { shortcutKeys } from "../../lib/keyboard.js";
 import { type BatchChoice, submittedAs } from "../../lib/review/batch.js";
-import type {
-	CommentAction,
-	CommentDraft,
-} from "../../lib/review/comment-draft.js";
+import type { CommentDraft } from "../../lib/review/comment-draft.js";
 import Button from "../../lib/ui/Button.svelte";
 import Keycaps from "../../lib/ui/Keycaps.svelte";
 
@@ -45,12 +42,7 @@ const shared = $derived({
 	size: "sm",
 	wrap: inFooter,
 } as const);
-
-function unavailable(action: CommentAction): boolean {
-	if (draft.busy !== null) return draft.busy !== action;
-
-	return !draft.savable && action !== "cancel";
-}
+const held = $derived(draft.busy !== null);
 </script>
 
 <footer
@@ -75,7 +67,7 @@ function unavailable(action: CommentAction): boolean {
 			{...shared}
 			variant="ghost"
 			busy={draft.busy === "cancel"}
-			disabled={unavailable("cancel")}
+			{held}
 			onclick={oncancel}
 			>Cancel</Button
 		>
@@ -83,7 +75,8 @@ function unavailable(action: CommentAction): boolean {
 			<Button
 				{...shared}
 				busy={draft.busy === "hold"}
-				disabled={unavailable("hold")}
+				{held}
+				disabled={!draft.savable}
 				onclick={() => onsubmit("hold")}
 				>Start a Batch</Button
 			>
@@ -93,7 +86,8 @@ function unavailable(action: CommentAction): boolean {
 			variant="primary"
 			data-testid="comment-submit"
 			busy={draft.busy === submits}
-			disabled={unavailable(submits)}
+			{held}
+			disabled={!draft.savable}
 			onclick={() => onsubmit(submits)}
 			>{submitText}</Button
 		>

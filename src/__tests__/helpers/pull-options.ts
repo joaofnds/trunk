@@ -5,18 +5,16 @@ import { idleRemote } from "./remote-state.js";
 import { repliesShown } from "./replies-shown.js";
 
 interface PullButtons {
-	readonly disabled?: boolean;
 	readonly remoteState?: RemoteState;
 	readonly onpull?: () => void;
 }
 
 export function renderPull({
-	disabled = false,
 	remoteState = idleRemote(),
 	onpull = () => {},
 }: PullButtons = {}): void {
 	render(PullDropdown, {
-		props: { repoPath: "/repo", disabled, remoteState, onpull },
+		props: { repoPath: "/repo", remoteState, onpull },
 	});
 }
 

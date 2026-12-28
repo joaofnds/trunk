@@ -34,6 +34,8 @@ type Props = Omit<
 	/** Why it cannot be pressed now, which disables it while it is given. */
 	readonly disabledReason?: string | undefined;
 	readonly busy?: boolean | undefined;
+	/** Off only until other work ends, so it greys late and `disabled` at once. */
+	readonly held?: boolean | undefined;
 };
 
 const {
@@ -47,6 +49,7 @@ const {
 	disabledReason,
 	disabled = false,
 	busy = false,
+	held = false,
 	type = "button",
 	tabindex = 0,
 	onclick,
@@ -102,6 +105,11 @@ const GREYED = {
 	framed: "border-border bg-muted-bg text-text-disabled",
 };
 
+const GREYED_LATE = {
+	ghost: "animate-grey-late",
+	framed: "animate-grey-framed-late",
+};
+
 const HEIGHTS: Record<ButtonSize, { fixed: string; wrapping: string }> = {
 	xs: { fixed: "h-control-xs", wrapping: "min-h-control-xs" },
 	sm: { fixed: "h-control-sm", wrapping: "min-h-control-sm" },
@@ -130,20 +138,21 @@ const wrapsText = $derived(wrap && !icon && !joined);
 const reasonId = $props.id();
 const explained = $derived(disabledReason !== undefined);
 const off = $derived(disabled || explained);
+const refuses = $derived(busy || held || off);
 const frame = $derived(joined ? "joined" : "standalone");
+const grey = $derived(variant === "ghost" ? "ghost" : "framed");
 const paint = $derived.by(() => {
-	if (!off) {
-		return [
-			VARIANTS[variant],
-			busy ? null : REACTIONS[variant],
-			PRESSED[frame],
-		];
-	}
+	if (off) return GREYED[grey];
 
-	return GREYED[variant === "ghost" ? "ghost" : "framed"];
+	return [
+		VARIANTS[variant],
+		busy ? null : REACTIONS[variant],
+		PRESSED[frame],
+		held && !busy ? GREYED_LATE[grey] : null,
+	];
 });
 const cursor = $derived.by(() => {
-	if (busy) return "cursor-progress";
+	if (busy || (held && !off)) return "cursor-progress";
 
 	return off ? "cursor-default" : "cursor-pointer";
 });
@@ -169,10 +178,10 @@ const cursor = $derived.by(() => {
 	]}
 	data-tooltip={disabledReason ?? tooltip}
 	aria-busy={busy || undefined}
-	aria-disabled={busy || off || undefined}
+	aria-disabled={refuses || undefined}
 	{...rest}
 	aria-describedby={explained ? reasonId : rest["aria-describedby"]}
-	onclick={busy || off ? refusePress : onclick}
+	onclick={refuses ? refusePress : onclick}
 >
 	<span
 		class={[

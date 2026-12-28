@@ -72,6 +72,7 @@ import { utilityRules } from "./__tests__/helpers/markup-guards/utility-rules.js
 import { layeredInForeignObjects } from "./__tests__/helpers/markup-guards/webkit-layers.js";
 import { windowPresses } from "./__tests__/helpers/markup-guards/window-presses.js";
 import {
+	greyedByWork,
 	spinningKeyframes,
 	underWayLabels,
 } from "./__tests__/helpers/markup-guards/work-under-way.js";
@@ -350,6 +351,13 @@ describe("markup classes", () => {
 		"%s holds a running button with busy rather than swapping its label (docs/design-system.md, Principles)",
 		(file) => {
 			expect(underWayLabels(sourceOf(file))).toEqual([]);
+		},
+	);
+
+	it.each(components)(
+		"%s holds a control other work keeps from being pressed rather than disabling it (docs/design-system.md, Primitives)",
+		(file) => {
+			expect(greyedByWork(sourceOf(file))).toEqual([]);
 		},
 	);
 

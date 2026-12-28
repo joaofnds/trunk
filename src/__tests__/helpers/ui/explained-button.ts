@@ -8,7 +8,7 @@ export const label = createRawSnippet(() => ({
 
 export const REASON = "No threads shown to copy";
 
-export const heldButton = (props = {}) =>
+export const explainedButton = (props = {}) =>
 	render(Button, {
 		props: { disabledReason: REASON, children: label, ...props },
 	});

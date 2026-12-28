@@ -3,10 +3,10 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import {
-	heldButton,
+	explainedButton,
 	label,
 	REASON,
-} from "../../__tests__/helpers/ui/held-button.js";
+} from "../../__tests__/helpers/ui/explained-button.js";
 import Button from "./Button.svelte";
 
 describe(Button, () => {
@@ -195,7 +195,7 @@ describe(Button, () => {
 
 	describe("with a reason it cannot be pressed", () => {
 		it("is disabled, and gives the reason in place of its tooltip", () => {
-			heldButton({ tooltip: "Copy the threads" });
+			explainedButton({ tooltip: "Copy the threads" });
 
 			const button = screen.getByRole("button", { name: "Save" });
 			expect(button).toBeDisabled();
@@ -205,7 +205,7 @@ describe(Button, () => {
 
 		it("ignores a press", async () => {
 			const clicks: MouseEvent[] = [];
-			heldButton({ onclick: (event: MouseEvent) => clicks.push(event) });
+			explainedButton({ onclick: (event: MouseEvent) => clicks.push(event) });
 
 			await fireEvent.click(screen.getByRole("button"));
 
@@ -213,7 +213,7 @@ describe(Button, () => {
 		});
 
 		it("draws as a disabled one does", () => {
-			heldButton({ variant: "primary" });
+			explainedButton({ variant: "primary" });
 
 			expect(screen.getByRole("button")).toHaveClass(
 				"bg-muted-bg",
@@ -279,6 +279,76 @@ describe(Button, () => {
 			expect(screen.getByRole("button")).toHaveClass(
 				"bg-accent",
 				"cursor-progress",
+			);
+		});
+	});
+
+	describe("when held by other work", () => {
+		it("cannot be pressed, and keeps the focus", async () => {
+			const { rerender } = render(Button, { props: { children: label } });
+			const button = screen.getByRole("button");
+			button.focus();
+
+			await rerender({ held: true });
+
+			expect(button).toBeDisabled();
+			expect(button).toHaveFocus();
+		});
+
+		it("ignores a press", async () => {
+			const clicks: MouseEvent[] = [];
+			render(Button, {
+				props: {
+					held: true,
+					onclick: (event) => clicks.push(event),
+					children: label,
+				},
+			});
+
+			await fireEvent.click(screen.getByRole("button"));
+
+			expect(clicks).toEqual([]);
+		});
+
+		it("keeps its paint, and greys once the work has taken a while", () => {
+			render(Button, {
+				props: { held: true, variant: "primary", children: label },
+			});
+
+			expect(screen.getByRole("button")).toHaveClass(
+				"bg-accent",
+				"animate-grey-framed-late",
+			);
+		});
+
+		it("greys a ghost with no fill and no frame", () => {
+			render(Button, {
+				props: { held: true, variant: "ghost", children: label },
+			});
+
+			expect(screen.getByRole("button")).toHaveClass(
+				"text-text-muted",
+				"animate-grey-late",
+			);
+		});
+
+		it("greys at once where it is disabled anyway", () => {
+			render(Button, {
+				props: { held: true, disabled: true, children: label },
+			});
+
+			const button = screen.getByRole("button");
+			expect(button).toHaveClass("text-text-disabled");
+			expect(button.className).not.toMatch(/animate-grey/);
+		});
+
+		it("turns the spinner in its own color where the work is its own", () => {
+			render(Button, {
+				props: { held: true, busy: true, children: label },
+			});
+
+			expect(screen.getByRole("button", { busy: true }).className).not.toMatch(
+				/animate-grey/,
 			);
 		});
 	});

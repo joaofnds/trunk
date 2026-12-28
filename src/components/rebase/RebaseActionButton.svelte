@@ -7,13 +7,13 @@ import Button from "../../lib/ui/Button.svelte";
 
 interface Props {
 	commit: PlannedCommit;
-	disabled: boolean;
+	held: boolean;
 	onchoose: (action: RebaseAction) => void;
 	canmove: (direction: 1 | -1) => boolean;
 	onmove: (direction: 1 | -1) => void;
 }
 
-const { commit, disabled, onchoose, canmove, onmove }: Props = $props();
+const { commit, held, onchoose, canmove, onmove }: Props = $props();
 
 const LABELS: Record<RebaseAction, string> = {
 	pick: "Pick",
@@ -65,7 +65,7 @@ function openMenu(event: MouseEvent & { currentTarget: HTMLElement }) {
 	aria-label="Action for {commit.summary}"
 	aria-haspopup="menu"
 	data-rebase-action
-	{disabled}
+	{held}
 	onclick={openMenu}
 	>{LABELS[commit.action]}<ChevronDown /></Button
 >

@@ -47,11 +47,11 @@ const { branch, base, changed, held, onfind, onreset }: Props = $props();
 			variant="ghost"
 			aria-label="Find in rebase plan"
 			tooltip="Find in rebase plan ({shortcutLabel("F")})"
-			disabled={held}
+			{held}
 			onclick={onfind}
 			><Search /></Button
 		>
-		<Button size="sm" disabled={!changed || held} onclick={onreset}
+		<Button size="sm" {held} disabled={!changed} onclick={onreset}
 			>Reset</Button
 		>
 	{/snippet}

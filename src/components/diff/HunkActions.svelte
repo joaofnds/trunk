@@ -63,13 +63,13 @@ function partLabel(lines: number): string {
 			<DiffActionButton
 				action="discard"
 				tooltip={`Discard ${partLabel(changeCount)}`}
-				disabled={hunks.commands.busy}
+				held={hunks.commands.busy}
 				onclick={() => hunks.commands.change("discard", changed, place)}
 			/>
 			<DiffActionButton
 				action="stage"
 				tooltip={`Stage ${partLabel(changeCount)}`}
-				disabled={hunks.commands.busy}
+				held={hunks.commands.busy}
 				onclick={(e) =>
 					singleClick(e, () => hunks.commands.change("stage", changed, place))}
 			/>
@@ -77,7 +77,7 @@ function partLabel(lines: number): string {
 			<DiffActionButton
 				action="unstage"
 				tooltip={`Unstage ${partLabel(changeCount)}`}
-				disabled={hunks.commands.busy}
+				held={hunks.commands.busy}
 				onclick={(e) =>
 					singleClick(e, () =>
 						hunks.commands.change("unstage", changed, place),

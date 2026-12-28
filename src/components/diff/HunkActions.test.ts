@@ -24,6 +24,25 @@ describe(HunkActions, () => {
 		).toHaveClass(tone);
 	});
 
+	it.each([
+		["unstaged", "Discard hunk", "text-danger"],
+		["unstaged", "Stage hunk", "text-success"],
+		["staged", "Unstage hunk", "text-warning"],
+	] as const)(
+		"holds the %s %s while a change is under way, and greys it only once that has taken a while",
+		(diffKind, name, tone) => {
+			const commands = new FakeHunkCommands(true);
+			showHunkActions({ diffKind, hunks: hunksWith({ commands }) });
+
+			const button = screen.getByRole("button", { name });
+			expect(button).toBeDisabled();
+			expect(button.querySelector("svg")).toHaveClass(
+				tone,
+				"animate-grey-late",
+			);
+		},
+	);
+
 	it("groups the comment apart when it covers more lines than the change does", () => {
 		showHunkActions({
 			hunks: hunksWith({

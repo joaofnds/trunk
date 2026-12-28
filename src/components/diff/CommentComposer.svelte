@@ -80,7 +80,7 @@ async function restoreDraft(session: ReviewComposerSession, path: string) {
 const DRAFT_DEBOUNCE_MS = 300;
 const draftSave = createOwnedTimer();
 
-const savable = $derived(canSubmit && draft.valid && !submitting);
+const savable = $derived(canSubmit && draft.savable);
 
 const written: CommentDraft = {
 	get text() {
@@ -127,7 +127,7 @@ function persistDraft(session: ReviewComposerSession) {
 }
 
 async function submit(delivery: Delivery) {
-	if (!savable) return;
+	if (!savable || submitting) return;
 
 	const close = onclose;
 	const add = addition(delivery);

@@ -29,7 +29,7 @@ const SHORTCUTS = [
 		size="sm"
 		cancel={{
 			"aria-label": "Cancel rebase preview",
-			disabled: running,
+			held: running,
 			onclick: oncancel,
 		}}
 		confirm={{

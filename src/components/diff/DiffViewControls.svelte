@@ -158,7 +158,7 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 			aria-label="File history"
 			aria-pressed={fileHistory.open}
 			tooltip="File history"
-			disabled={fileHistory.pending}
+			held={fileHistory.pending}
 			onclick={() => fileHistory.press()}
 		>
 			<History aria-hidden="true" />

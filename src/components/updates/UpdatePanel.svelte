@@ -118,7 +118,8 @@ $effect(() => {
 		{#if onretry}
 			<Button
 				busy={running === "retry"}
-				disabled={frozen || held("retry")}
+				held={held("retry")}
+				disabled={frozen}
 				onclick={() => press("retry", onretry)}
 				>Retry</Button
 			>
@@ -184,7 +185,7 @@ $effect(() => {
 			confirm={{
 				label: `Restart and Install ${confirmVersion}`,
 				busy: running === "confirm",
-				disabled: held("confirm"),
+				held: held("confirm"),
 				onclick: () => press("confirm", confirm),
 			}}
 		/>
@@ -196,7 +197,7 @@ $effect(() => {
 			<Button
 				size="sm"
 				busy={running === "download"}
-				disabled={held("download")}
+				held={held("download")}
 				onclick={() => press("download", download)}
 				>Download Update</Button
 			>
@@ -210,7 +211,7 @@ $effect(() => {
 		<Button
 			size="sm"
 			busy={running === "check"}
-			disabled={held("check")}
+			held={held("check")}
 			onclick={() => press("check", oncheck)}
 			>Check for Updates</Button
 		>
@@ -218,7 +219,7 @@ $effect(() => {
 		<p class="text-text-muted">Update ready. Restart Trunk to install it.</p>
 		<Button
 			size="sm"
-			disabled={busy}
+			held={busy}
 			onclick={() => status?.version && onrestart(status.version)}
 			>Restart Trunk</Button
 		>
@@ -227,7 +228,7 @@ $effect(() => {
 		<Button
 			size="sm"
 			busy={running === "download"}
-			disabled={held("download")}
+			held={held("download")}
 			onclick={() => press("download", download)}
 			>Download {status.version}</Button
 		>
@@ -236,7 +237,7 @@ $effect(() => {
 		<Button
 			size="sm"
 			busy={running === "check"}
-			disabled={held("check")}
+			held={held("check")}
 			onclick={() => press("check", oncheck)}
 			>Check for Updates</Button
 		>

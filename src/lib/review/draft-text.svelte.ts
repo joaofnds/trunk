@@ -21,16 +21,12 @@ export class DraftText {
 		return this.#text;
 	}
 
-	get valid(): boolean {
-		return this.#text.trim().length > 0;
-	}
-
 	get busy(): Delivery | null {
 		return this.#busy;
 	}
 
 	get savable(): boolean {
-		return this.valid && this.#busy === null;
+		return this.#text.trim().length > 0;
 	}
 
 	open(text = ""): void {
@@ -55,7 +51,7 @@ export class DraftText {
 		delivery: Delivery,
 		write: (text: string) => Promise<boolean>,
 	): Promise<boolean> {
-		if (!this.savable) return false;
+		if (!this.savable || this.#busy !== null) return false;
 
 		const revision = this.#revision;
 		this.#busy = delivery;

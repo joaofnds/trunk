@@ -51,7 +51,7 @@ async function saveEdit() {
 			<RowAction
 				size="compact"
 				aria-label="Edit reply"
-				disabled={saving}
+				held={saving}
 				onclick={openEdit}
 			>
 				<Pencil aria-hidden="true" />
@@ -61,7 +61,7 @@ async function saveEdit() {
 			size="compact"
 			tone="destructive"
 			aria-label="Delete reply"
-			disabled={saving}
+			held={saving}
 			onclick={ondelete}
 		>
 			<Trash2 aria-hidden="true" />

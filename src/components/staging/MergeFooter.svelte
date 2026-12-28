@@ -19,7 +19,8 @@ const { stopped, resolved }: Props = $props();
 			variant="success"
 			onclick={() => stopped.continueMerge()}
 			busy={stopped.isRunning("continue")}
-			disabled={!resolved || stopped.isHeld("continue")}
+			held={stopped.isHeld("continue")}
+			disabled={!resolved}
 		>
 			Commit Merge
 		</Button>
@@ -30,7 +31,7 @@ const { stopped, resolved }: Props = $props();
 			variant="danger"
 			onclick={() => stopped.abort("merge")}
 			busy={stopped.isRunning("abort")}
-			disabled={stopped.isHeld("abort")}
+			held={stopped.isHeld("abort")}
 		>
 			Abort Merge
 		</Button>

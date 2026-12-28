@@ -104,7 +104,8 @@ const picking = $derived(
 					variant="success"
 					onclick={() => stopped.continuePick(picking)}
 					busy={stopped.isRunning("continue")}
-					disabled={!resolved || stopped.isHeld("continue")}
+					held={stopped.isHeld("continue")}
+					disabled={!resolved}
 					>Continue</Button
 				>
 				<Button
@@ -112,7 +113,7 @@ const picking = $derived(
 					variant="danger"
 					onclick={() => stopped.abort(picking)}
 					busy={stopped.isRunning("abort")}
-					disabled={stopped.isHeld("abort")}
+					held={stopped.isHeld("abort")}
 					>Abort</Button
 				>
 			</div>

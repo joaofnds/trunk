@@ -103,7 +103,8 @@ function startResize(press: MouseEvent) {
 			variant="success"
 			onclick={() => stopped.continueRebase(joinMessage({ summary, body }))}
 			busy={stopped.isRunning("continue")}
-			disabled={!tree.resolved || stopped.isHeld("continue")}
+			held={stopped.isHeld("continue")}
+			disabled={!tree.resolved}
 		>
 			Continue Rebase
 		</Button>
@@ -116,7 +117,7 @@ function startResize(press: MouseEvent) {
 				tooltip={skipping}
 				onclick={skip}
 				busy={stopped.isRunning("skip")}
-				disabled={stopped.isHeld("skip")}
+				held={stopped.isHeld("skip")}
 			>
 				Skip
 			</Button>
@@ -127,7 +128,7 @@ function startResize(press: MouseEvent) {
 				variant="danger"
 				onclick={() => stopped.abort("rebase")}
 				busy={stopped.isRunning("abort")}
-				disabled={stopped.isHeld("abort")}
+				held={stopped.isHeld("abort")}
 			>
 				Abort
 			</Button>

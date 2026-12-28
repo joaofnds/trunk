@@ -22,7 +22,7 @@ interface Props {
 	action: keyof typeof icons;
 	tooltip: string;
 	onclick: (event: MouseEvent) => void;
-	disabled?: boolean;
+	held?: boolean;
 	disabledReason?: string | undefined;
 }
 
@@ -30,11 +30,15 @@ const {
 	action,
 	tooltip,
 	onclick,
-	disabled = false,
+	held = false,
 	disabledReason,
 }: Props = $props();
 const Icon = $derived(icons[action]);
-const held = $derived(disabled || disabledReason !== undefined);
+const paint = $derived(
+	disabledReason === undefined
+		? [colors[action], held && "animate-grey-late"]
+		: undefined,
+);
 </script>
 
 <Button
@@ -44,9 +48,9 @@ const held = $derived(disabled || disabledReason !== undefined);
 	compactHeader
 	aria-label={tooltip}
 	{tooltip}
-	{disabled}
+	{held}
 	{disabledReason}
 	{onclick}
 >
-	<Icon class={held ? undefined : colors[action]} aria-hidden="true" />
+	<Icon class={paint} aria-hidden="true" />
 </Button>

@@ -124,6 +124,10 @@
 		forwards;
 	--animate-dim-late: dim var(--duration-fast) var(--ease-standard) 500ms
 		forwards;
+	--animate-grey-late: grey var(--duration-fast) var(--ease-standard) 500ms
+		forwards;
+	--animate-grey-framed-late: grey-framed var(--duration-fast)
+		var(--ease-standard) 500ms forwards;
 	--animate-arrive: arrive var(--duration-fast) var(--ease-standard);
 
 	--radius: calc(1 * var(--u));

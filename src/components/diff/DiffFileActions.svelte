@@ -37,20 +37,20 @@ const including = $derived(
 		<DiffActionButton
 			action="discard"
 			tooltip="Discard file{including}"
-			disabled={staging}
+			held={staging}
 			onclick={() => onstaging("discard")}
 		/>
 		<DiffActionButton
 			action="stage"
 			tooltip="Stage file{including}"
-			disabled={staging}
+			held={staging}
 			onclick={(event) => singleClick(event, () => onstaging("stage"))}
 		/>
 	{:else if shown.kind === "staged"}
 		<DiffActionButton
 			action="unstage"
 			tooltip="Unstage file{including}"
-			disabled={staging}
+			held={staging}
 			onclick={(event) => singleClick(event, () => onstaging("unstage"))}
 		/>
 	{/if}

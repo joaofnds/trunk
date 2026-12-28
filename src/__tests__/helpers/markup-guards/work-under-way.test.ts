@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { spinningKeyframes, underWayLabels } from "./work-under-way.js";
+import {
+	greyedByWork,
+	spinningKeyframes,
+	underWayLabels,
+} from "./work-under-way.js";
 
 describe(spinningKeyframes, () => {
 	it.each([
@@ -34,5 +38,39 @@ describe(underWayLabels, () => {
 		expect(
 			underWayLabels('<Button>{review ? "Review and Save…" : "Save"}</Button>'),
 		).toEqual([]);
+	});
+});
+
+describe(greyedByWork, () => {
+	it.each([
+		["<Button disabled={file.saving}>Reset</Button>", ["Button at line 1"]],
+		["<Button disabled={busy}>Restart</Button>", ["Button at line 1"]],
+		[
+			"<Button>Close</Button>\n<RowAction disabled={saving} />",
+			["RowAction at line 2"],
+		],
+		[
+			'<Button disabled={!resolved || stopped.isHeld("abort")}>Abort</Button>',
+			["Button at line 1"],
+		],
+		[
+			"<CancelConfirm cancel={{ disabled: running, onclick }} {confirm} />",
+			["CancelConfirm at line 1"],
+		],
+	])(
+		"finds the control that other work greys at once in %s",
+		(source, found) => {
+			expect(greyedByWork(source)).toEqual(found);
+		},
+	);
+
+	it.each([
+		"<Button held={file.saving}>Reset</Button>",
+		"<Button busy={saving} disabled={!savable}>Save</Button>",
+		"<Button {disabled}>Save</Button>",
+		"<CancelConfirm {cancel} confirm={{ busy: running, disabled: !ready }} />",
+		"<Tab disabled={session.committing}>Amend</Tab>",
+	])("leaves %s", (source) => {
+		expect(greyedByWork(source)).toEqual([]);
 	});
 });

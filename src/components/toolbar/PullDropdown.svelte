@@ -9,14 +9,14 @@ import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
 
 interface Props {
 	repoPath: string;
-	disabled: boolean;
 	remoteState: RemoteState;
 	onpull: () => void;
 }
 
-const { repoPath, disabled, remoteState, onpull }: Props = $props();
+const { repoPath, remoteState, onpull }: Props = $props();
 const statusId = $props.id();
 const fetchStatus = $derived(autofetchSummary(remoteState.autofetch));
+const held = $derived(remoteState.running !== null);
 const pulling = $derived(
 	remoteState.running === "pull" || remoteState.running === "fetch",
 );
@@ -68,7 +68,7 @@ function openOptions(event: MouseEvent & { currentTarget: HTMLElement }) {
 		icon
 		joined
 		busy={pulling}
-		disabled={disabled && !pulling}
+		{held}
 		onclick={onpull}
 		aria-label="Pull"
 		aria-describedby={remoteState.autofetch ? statusId : undefined}
@@ -81,7 +81,7 @@ function openOptions(event: MouseEvent & { currentTarget: HTMLElement }) {
 		joined
 		size="sm"
 		variant="ghost"
-		{disabled}
+		{held}
 		onclick={openOptions}
 		aria-label="Pull options"
 		aria-haspopup="menu"

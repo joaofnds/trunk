@@ -24,6 +24,8 @@ interface Props
 	tone?: RowActionTone;
 	size?: RowActionSize;
 	busy?: boolean;
+	/** Off only until other work ends, so it greys late and `disabled` at once. */
+	held?: boolean;
 	tooltip?: string;
 }
 
@@ -31,6 +33,7 @@ const {
 	tone = "subtle",
 	size = "target",
 	busy = false,
+	held = false,
 	tooltip,
 	disabled = false,
 	type = "button",
@@ -62,6 +65,17 @@ const SIZES: Record<RowActionSize, string> = {
 	target: "min-w-target min-h-target",
 	compact: "px-1 leading-none",
 };
+
+const refuses = $derived(busy || held || disabled);
+const paint = $derived.by(() => {
+	if (disabled) return GREYED;
+
+	return [
+		busy || held ? "cursor-progress" : "cursor-pointer",
+		TONES[tone],
+		held && !busy ? "animate-grey-late" : null,
+	];
+});
 </script>
 
 <!--
@@ -72,18 +86,12 @@ const SIZES: Record<RowActionSize, string> = {
 <button
 	{type}
 	{tabindex}
-	class={[
-		BASE,
-		disabled
-			? GREYED
-			: [busy ? "cursor-progress" : "cursor-pointer", TONES[tone]],
-		SIZES[size],
-	]}
+	class={[BASE, paint, SIZES[size]]}
 	data-tooltip={tooltip}
 	aria-busy={busy || undefined}
-	aria-disabled={busy || disabled || undefined}
+	aria-disabled={refuses || undefined}
 	{...rest}
-	onclick={busy || disabled ? refusePress : onclick}
+	onclick={refuses ? refusePress : onclick}
 >
 	{@render children?.()}
 </button>

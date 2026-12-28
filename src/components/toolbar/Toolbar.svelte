@@ -69,16 +69,11 @@ function handleBranch() {
 	<div class="toolbar-divider"></div>
 
 	<div class="flex items-center gap-2">
-		<PullDropdown
-			{repoPath}
-			disabled={remoteState.running !== null}
-			{remoteState}
-			onpull={handlePull}
-		/>
+		<PullDropdown {repoPath} {remoteState} onpull={handlePull} />
 		<Button
 			icon
 			busy={pushing}
-			disabled={remoteState.running !== null && !pushing}
+			held={remoteState.running !== null}
 			onclick={handlePush}
 			aria-label="Push"
 			tooltip={pushing ? "Pushing…" : "Push"}

@@ -88,13 +88,7 @@ function press(event: KeyboardEvent) {
 		class="flex min-h-row shrink-0 items-center gap-1"
 		style:padding="0 {COLUMN_PADDING_X}px"
 	>
-		<RebaseActionButton
-			{commit}
-			disabled={held}
-			onchoose={onact}
-			{canmove}
-			{onmove}
-		/>
+		<RebaseActionButton {commit} {held} onchoose={onact} {canmove} {onmove} />
 	</div>
 	<div
 		class="truncate"

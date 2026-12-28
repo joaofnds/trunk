@@ -249,6 +249,7 @@ const SECTIONS = [
 					>
 					<Button {variant} busy>Busy</Button>
 					<Button {variant} icon busy aria-label="Pushing"><Check /></Button>
+					<Button {variant} held><span data-catalog-text>Held</span></Button>
 				</li>
 			{/each}
 		</ul>

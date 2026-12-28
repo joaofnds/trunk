@@ -156,6 +156,20 @@ body {
 		color: var(--color-text-muted);
 	}
 }
+@keyframes grey {
+	to {
+		border-color: transparent;
+		background-color: transparent;
+		color: var(--color-text-disabled);
+	}
+}
+@keyframes grey-framed {
+	to {
+		border-color: var(--color-border);
+		background-color: var(--color-muted-bg);
+		color: var(--color-text-disabled);
+	}
+}
 @keyframes arrive {
 	from {
 		opacity: 0;
@@ -172,7 +186,9 @@ body {
 	}
 	.animate-appear-late,
 	.animate-leave-late,
-	.animate-dim-late {
+	.animate-dim-late,
+	.animate-grey-late,
+	.animate-grey-framed-late {
 		animation-timing-function: step-start;
 	}
 }

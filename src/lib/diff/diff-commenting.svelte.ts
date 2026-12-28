@@ -237,7 +237,7 @@ export class DiffCommenting {
 
 		if (session.mode === null) return true;
 
-		if (session.draft.valid) {
+		if (session.draft.savable) {
 			const discarded = await this.#discard(session);
 			if (!discarded) return false;
 		}

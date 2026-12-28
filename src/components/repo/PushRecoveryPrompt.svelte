@@ -25,12 +25,12 @@ const shown = $derived(recovery.shown);
 const running = $derived(remoteState.running !== null);
 const cancel = $derived({
 	onclick: () => recovery.dismiss(),
-	disabled: running,
+	held: running,
 });
 const pull = $derived({
 	label: "Pull",
 	onclick: () => recovery.pull(),
-	disabled: running,
+	held: running,
 });
 
 const WORDS =
@@ -61,7 +61,7 @@ const WORDS =
 					size="sm"
 					variant="danger"
 					onclick={() => recovery.forcePush(shown)}
-					disabled={running}
+					held={running}
 					>Force Push</Button
 				>
 			</CancelConfirm>
@@ -76,7 +76,7 @@ const WORDS =
 				confirm={{
 					label: "Push and Track",
 					onclick: () => recovery.publish(shown),
-					disabled: running,
+					held: running,
 				}}
 			/>
 		{:else}

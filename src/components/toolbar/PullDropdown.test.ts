@@ -10,6 +10,7 @@ import { aPull } from "../../__tests__/helpers/pulled.js";
 import {
 	aFailureOf,
 	idleRemote,
+	remoteRunning,
 } from "../../__tests__/helpers/remote-state.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toasts } from "../../lib/toast.svelte.js";
@@ -102,7 +103,7 @@ describe(PullDropdown, () => {
 	});
 
 	it("holds its options while another remote action runs", () => {
-		renderPull({ disabled: true });
+		renderPull({ remoteState: remoteRunning("push") });
 
 		expect(pullOptions()).toBeDisabled();
 	});

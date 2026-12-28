@@ -789,3 +789,11 @@ Row shows a busy row, which keeps its action in place, so the lists under it sta
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-28
+
+add a held button to each variant's row, drawn as it is once other work has taken half a second, in a disabled button's grey
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

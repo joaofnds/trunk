@@ -99,6 +99,40 @@ describe(RowAction, () => {
 		);
 	});
 
+	it("keeps its look while other work holds it, and greys once that has taken a while", () => {
+		render(RowAction, {
+			props: {
+				held: true,
+				tone: "success",
+				"aria-label": "Edit reply",
+				children: glyph,
+			},
+		});
+
+		const action = screen.getByRole("button");
+		expect(action).toBeDisabled();
+		expect(action).toHaveClass("text-success", "animate-grey-late");
+	});
+
+	it("can hold the focus while other work holds it, and ignores a press", async () => {
+		const clicks: MouseEvent[] = [];
+		render(RowAction, {
+			props: {
+				held: true,
+				"aria-label": "Edit reply",
+				onclick: (event) => clicks.push(event),
+				children: glyph,
+			},
+		});
+		const action = screen.getByRole("button");
+
+		action.focus();
+		await fireEvent.click(action);
+
+		expect(action).toHaveFocus();
+		expect(clicks).toEqual([]);
+	});
+
 	it("can hold the focus while busy, and ignores a press", async () => {
 		const clicks: MouseEvent[] = [];
 		render(RowAction, {

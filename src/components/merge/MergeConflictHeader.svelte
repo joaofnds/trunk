@@ -16,11 +16,11 @@ interface Props {
 	row: MergeSideRow;
 	first: boolean;
 	resolution: MergeResolution;
-	disabled: boolean;
+	held: boolean;
 	onshowbase: ((opener: HTMLElement) => void) | undefined;
 }
 
-const { side, row, first, resolution, disabled, onshowbase }: Props = $props();
+const { side, row, first, resolution, held, onshowbase }: Props = $props();
 
 const name = $derived(MERGE_SIDE_NAME[side]);
 const region = $derived(row.regionIdx);
@@ -43,7 +43,7 @@ function toggle() {
 		data-conflict-header={region}
 		aria-label="Take conflict {row.conflictNum} from {name.long}"
 		aria-pressed={some ? "mixed" : all}
-		{disabled}
+		disabled={held}
 		onclick={toggle}
 	>
 		{#snippet actions()}
@@ -61,7 +61,7 @@ function toggle() {
 				<Button
 					size="sm"
 					variant="ghost"
-					{disabled}
+					{held}
 					aria-label="Remove {name.short} from conflict {row.conflictNum}"
 					onclick={toggle}
 					>Remove</Button
@@ -70,7 +70,7 @@ function toggle() {
 				<Button
 					size="sm"
 					variant={side === "ours" ? "accent" : "incoming"}
-					{disabled}
+					{held}
 					aria-label="{some
 						? `Take Rest of ${name.short}`
 						: `Take ${name.short}`} for conflict {row.conflictNum}"

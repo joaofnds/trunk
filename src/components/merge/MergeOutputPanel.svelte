@@ -54,14 +54,14 @@ const offered = $derived.by(() => {
 					joined
 					size="sm"
 					variant="accent"
-					disabled={file.saving}
+					held={file.saving}
 					onclick={() => resolution.toggleSide("ours", region)}
 					>Take Current</Button
 				>
 				<Button
 					joined
 					size="sm"
-					disabled={file.saving}
+					held={file.saving}
 					onclick={() => resolution.takeBoth(region)}
 					>Take Both</Button
 				>
@@ -69,7 +69,7 @@ const offered = $derived.by(() => {
 					joined
 					size="sm"
 					variant="incoming"
-					disabled={file.saving}
+					held={file.saving}
 					onclick={() => resolution.toggleSide("theirs", region)}
 					>Take Incoming</Button
 				>
@@ -108,7 +108,7 @@ const offered = $derived.by(() => {
 				icon
 				size="sm"
 				variant="ghost"
-				disabled={file.saving}
+				held={file.saving}
 				onclick={() => resolution.reset()}
 				aria-label="Reset merge selections"
 				tooltip="Clear every conflict's selection"

@@ -103,7 +103,8 @@ function hiddenLabel(count: number): string {
 			<Button
 				size="sm"
 				variant={side === "ours" ? "accent" : "incoming"}
-				disabled={file.saving || resolution.conflicts.length === 0}
+				held={file.saving}
+				disabled={resolution.conflicts.length === 0}
 				onclick={() => resolution.takeAll(side)}
 				aria-label="Take All {name.short}"
 				tooltip="Take all {name.short}"
@@ -170,7 +171,7 @@ function hiddenLabel(count: number): string {
 			{row}
 			first={index === 0}
 			{resolution}
-			disabled={file.saving}
+			held={file.saving}
 			onshowbase={onshowbase && ((opener) => onshowbase(row, opener))}
 		/>
 	{:else if row.type === "gap"}
