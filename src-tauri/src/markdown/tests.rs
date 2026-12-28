@@ -9,6 +9,7 @@ mod images;
 mod legibility;
 mod line_spans;
 mod lists;
+mod ordered_lists;
 mod pairing;
 mod paragraphs;
 mod quotes;

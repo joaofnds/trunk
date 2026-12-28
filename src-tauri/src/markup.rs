@@ -73,6 +73,7 @@ fn sanitize(html: &str) -> String {
     builder
         .add_tags(["span", "input"])
         .add_tag_attributes("input", ["checked", "disabled"])
+        .add_tag_attributes("li", ["value"])
         .set_tag_attribute_value("input", "type", "checkbox")
         .add_url_schemes(["trunk-asset"])
         .add_allowed_classes("span", SYN_CLASSES.iter().copied())

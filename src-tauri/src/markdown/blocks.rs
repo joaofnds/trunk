@@ -2,7 +2,7 @@ use super::document::Document;
 use super::legibility::shows_nothing;
 use super::rendering::{build_options, format_node};
 use crate::markup::Markup;
-use comrak::nodes::{AstNode, NodeValue};
+use comrak::nodes::{AstNode, ListType, NodeValue};
 
 pub(super) struct Block {
     pub(super) kind: String,
@@ -37,6 +37,8 @@ pub(super) struct Leaf {
     pub(super) sourcepos: String,
     /// `li`, `tr`, or nothing for any other node.
     pub(super) tag: &'static str,
+    /// The number an item of an ordered list shows.
+    pub(super) number: Option<usize>,
     /// Unsanitized, for the word merge to read.
     pub(super) raw_html: String,
     pub(super) start_line: u32,
@@ -85,8 +87,17 @@ impl Source<'_> {
             content: leaf_parent(node).map_or_else(
                 || Content::Whole { raw_html },
                 |parent| {
+                    let first = first_number(parent);
+
                     Content::Leaves(Container {
-                        leaves: parent.children().map(|child| self.leaf(child)).collect(),
+                        leaves: parent
+                            .children()
+                            .enumerate()
+                            .map(|(index, child)| Leaf {
+                                number: first.map(|first| first + index),
+                                ..self.leaf(child)
+                            })
+                            .collect(),
                         annotated_html: format_node(node, &self.annotated),
                     })
                 },
@@ -103,6 +114,7 @@ impl Source<'_> {
             signature: signature(node),
             sourcepos: span.to_string(),
             tag: leaf_tag(node),
+            number: None,
             raw_html: without_table_section(&format_node(node, &self.plain)).to_owned(),
             start_line: line_number(span.start.line),
             end_line: line_number(span.end.line),
@@ -177,6 +189,13 @@ fn leaf_tag<'n>(node: &'n AstNode<'n>) -> &'static str {
         "item" | "taskitem" => "li",
         "table_row" => "tr",
         _ => "",
+    }
+}
+
+fn first_number<'n>(node: &'n AstNode<'n>) -> Option<usize> {
+    match node.data.borrow().value {
+        NodeValue::List(list) if list.list_type == ListType::Ordered => Some(list.start),
+        _ => None,
     }
 }
 

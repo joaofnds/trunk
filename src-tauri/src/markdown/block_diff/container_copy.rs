@@ -164,19 +164,30 @@ enum Folded {
 }
 
 impl LeafCopy<'_> {
-    /// The tint goes on the element the leaf's own tag opens. The container can
-    /// share the leaf's source position, and the sanitizer keeps a tint on a leaf
-    /// alone.
     fn write(&self, out: &mut String, element: &str) {
         match &self.shown {
-            Shown::AsItIs => out.push_str(element),
-            Shown::Marked(marked) => out.push_str(marked),
-            Shown::Tinted(tint) => {
-                let (open, rest) = element.split_at(1 + self.leaf.tag.len());
-                let _ = write!(out, "{open} class=\"{}\"{rest}", tint.class());
-            }
+            Shown::AsItIs => write_element(out, self.leaf, None, element),
+            Shown::Marked(marked) => write_element(out, self.leaf, None, marked.trim_start()),
+            Shown::Tinted(tint) => write_element(out, self.leaf, Some(*tint), element),
         }
     }
+}
+
+/// The attributes go on the element the leaf's own tag opens. The container can share the
+/// leaf's source position, and the sanitizer keeps a tint on a leaf alone.
+///
+/// An item states its number, since the browser would count a removed item and a fold's
+/// note above it.
+fn write_element(out: &mut String, leaf: &Leaf, tint: Option<Tint>, element: &str) {
+    let (open, rest) = element.split_at(1 + leaf.tag.len());
+    out.push_str(open);
+    if let Some(tint) = tint {
+        let _ = write!(out, " class=\"{}\"", tint.class());
+    }
+    if let Some(number) = leaf.number {
+        let _ = write!(out, " value=\"{number}\"");
+    }
+    out.push_str(rest);
 }
 
 fn write_removed(out: &mut String, removed: &[&Leaf]) {
@@ -185,9 +196,8 @@ fn write_removed(out: &mut String, removed: &[&Leaf]) {
     }
 
     for leaf in removed {
-        let html = leaf.raw_html.trim();
-        let (open, rest) = html.split_at(html.find('>').unwrap_or(html.len()));
-        let _ = write!(out, "\n{open} class=\"{}\"{rest}", Tint::Removed.class());
+        out.push('\n');
+        write_element(out, leaf, Some(Tint::Removed), leaf.raw_html.trim());
     }
     out.push('\n');
 }
