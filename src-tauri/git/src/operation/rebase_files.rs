@@ -140,6 +140,28 @@ impl RebaseFiles {
         self.text("stopped-sha")
     }
 
+    /// The merge backend marks the commit on top as the one to amend once an `edit` is in,
+    /// and also while a `squash` or a `fixup` waits to go into it.
+    ///
+    /// # Errors
+    ///
+    /// Returns `io_error` when a file will not read.
+    pub(crate) fn has_a_step_left_to_apply(&self) -> Result<bool, TrunkError> {
+        if self.applies_patches() {
+            return Ok(true);
+        }
+
+        if self.stopped_at()?.is_none() {
+            return Ok(false);
+        }
+
+        let folds = self
+            .last_step()?
+            .is_some_and(|step| step.folds_into_the_one_before());
+
+        Ok(folds || self.recorded("amend")?.is_none())
+    }
+
     /// One that applies patches records in `REBASE_HEAD` alone where it stopped.
     pub(crate) fn applies_patches(&self) -> bool {
         self.backend == Backend::Apply

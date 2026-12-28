@@ -1,5 +1,10 @@
-import type { Operation, Outcome } from "../command-replies.js";
+import type {
+	Operation,
+	OperationCommit,
+	Outcome,
+} from "../command-replies.js";
 import { ask } from "../dialog.js";
+import { forDisplay } from "../display-text.js";
 import { type CouldNot, reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import type { OpenMessageEditor } from "../message-editor.js";
@@ -85,6 +90,35 @@ function tellOfALandedRebase(outcome: Outcome): void {
 	showToast("Rebase completed", "success");
 }
 
+interface RebaseSkip {
+	/** Null where the rebase stopped with none left to apply. */
+	readonly commit: OperationCommit | null;
+	readonly discardsEdits: boolean;
+}
+
+function discardQuestion(commit: OperationCommit | null): string {
+	if (commit === null) {
+		return "Skip to the next step? This will discard your uncommitted changes. This cannot be undone.";
+	}
+
+	return `Skip "${forDisplay(commit.summary)}"? This will also discard your unstaged changes. This cannot be undone.`;
+}
+
+function tellOfASkip(commit: OperationCommit | null, outcome: Outcome): void {
+	if (commit === null) {
+		tellOfALandedRebase(outcome);
+		return;
+	}
+
+	const skipped = `"${forDisplay(commit.summary)}"`;
+	showToast(
+		outcome.kind === "stopped"
+			? `Skipped ${skipped}`
+			: `Rebase completed without ${skipped}`,
+		"success",
+	);
+}
+
 interface StoppedOperationView {
 	/** Answers null when the user cancels, which commits nothing and leaves the
 	 *  operation to go back to. */
@@ -134,10 +168,19 @@ export class StoppedOperation {
 		);
 	}
 
-	skipRebase(): Promise<void> {
-		return this.#run("skip", "Could not skip the commit", async () => {
+	async skip({ commit, discardsEdits }: RebaseSkip): Promise<void> {
+		if (discardsEdits) {
+			const agreed = await ask(discardQuestion(commit), {
+				title: "Skip",
+				kind: "warning",
+				okLabel: "Skip",
+			});
+			if (!agreed) return;
+		}
+
+		await this.#run("skip", "Could not skip", async () => {
 			const outcome = await safeInvoke("rebase_skip", { path: this.repo });
-			tellOfALandedRebase(outcome);
+			tellOfASkip(commit, outcome);
 		});
 	}
 

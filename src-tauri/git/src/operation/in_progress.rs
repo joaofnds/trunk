@@ -73,6 +73,8 @@ pub enum Operation {
     Rebase {
         branch: Option<String>,
         onto: Option<RebaseOnto>,
+        /// The one a skip leaves out.
+        commit: Option<OperationCommit>,
         progress: Option<RebaseProgress>,
         message: Option<String>,
     },
@@ -154,9 +156,21 @@ fn rebase_in_progress(repo: &Repository) -> Result<Option<Operation>, TrunkError
     Ok(Some(Operation::Rebase {
         branch: rebased.map(|name| lossy(name.strip_prefix(b"refs/heads/").unwrap_or(&name))),
         onto,
+        commit: left_to_apply(repo, &rebase)?.map(named),
         progress: rebase.progress()?,
         message: rebase.message()?,
     }))
+}
+
+fn left_to_apply<'r>(
+    repo: &'r Repository,
+    rebase: &RebaseFiles,
+) -> Result<Option<git2::Commit<'r>>, TrunkError> {
+    if rebase.has_a_step_left_to_apply()? {
+        return heads::rebase_head(repo);
+    }
+
+    Ok(None)
 }
 
 fn named(commit: git2::Commit<'_>) -> OperationCommit {

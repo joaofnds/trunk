@@ -282,7 +282,7 @@ function setFoldersExpanded(expanded: boolean) {
 			<RebaseFooter
 				rebase={operation}
 				{stopped}
-				{resolved}
+				{tree}
 				bind:height={rebaseFooterHeight}
 			/>
 		{:else if merging}

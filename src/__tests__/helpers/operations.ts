@@ -15,6 +15,10 @@ export function aRebase(parts: Partial<Rebase> = {}): Rebase {
 			commit: "7d6008b2c4e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7",
 			branch: "main",
 		},
+		commit: {
+			oid: "548d47a3c5c76b8d894ba91c2d3e4f5061728394",
+			summary: "reword the parser",
+		},
 		progress: { step: 2, of: 5 },
 		message: null,
 		...parts,

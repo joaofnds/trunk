@@ -6,9 +6,11 @@ const MAX_HEIGHT = 500;
 
 <script lang="ts">
 import type { Operation } from "../../lib/command-replies.js";
+import { forDisplay } from "../../lib/display-text.js";
 import { joinMessage, splitMessage } from "../../lib/message-parts.js";
 import { followDrag } from "../../lib/pointer-drag.js";
 import type { StoppedOperation } from "../../lib/repo/stopped-operation.svelte.js";
+import type { WorkingTree } from "../../lib/staging/working-tree.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Splitter from "../../lib/ui/Splitter.svelte";
 import TextArea from "../../lib/ui/TextArea.svelte";
@@ -18,11 +20,11 @@ import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 interface Props {
 	rebase: Extract<Operation, { readonly kind: "rebase" }>;
 	stopped: StoppedOperation;
-	resolved: boolean;
+	tree: WorkingTree;
 	height: number;
 }
 
-let { rebase, stopped, resolved, height = $bindable() }: Props = $props();
+let { rebase, stopped, tree, height = $bindable() }: Props = $props();
 
 // The message as text, so a read that finds the rebase at the same commit
 // leaves what the user typed.
@@ -31,11 +33,27 @@ const given = $derived(splitMessage(stoppedMessage));
 let summary = $derived(given.summary);
 let body = $derived(given.body);
 
+const skipping = $derived(
+	rebase.commit === null
+		? "Go on with the rest"
+		: `Drop "${forDisplay(rebase.commit.summary)}" and go on with the rest`,
+);
+
 registerUpdateBlocker(() =>
 	summary !== given.summary || body !== given.body
 		? "Save or discard the paused rebase message before restarting."
 		: null,
 );
+
+function skip() {
+	const commit = rebase.commit;
+	const discardsStaged = commit === null && tree.files("staged").length > 0;
+
+	return stopped.skip({
+		commit,
+		discardsEdits: discardsStaged || tree.hasUnstagedEdits,
+	});
+}
 
 function resize(to: number) {
 	height = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, to));
@@ -85,7 +103,7 @@ function startResize(press: MouseEvent) {
 			variant="success"
 			onclick={() => stopped.continueRebase(joinMessage({ summary, body }))}
 			busy={stopped.isRunning("continue")}
-			disabled={!resolved || stopped.isHeld("continue")}
+			disabled={!tree.resolved || stopped.isHeld("continue")}
 		>
 			Continue Rebase
 		</Button>
@@ -95,7 +113,8 @@ function startResize(press: MouseEvent) {
 			<Button
 				size="lg"
 				variant="warning"
-				onclick={() => stopped.skipRebase()}
+				tooltip={skipping}
+				onclick={skip}
 				busy={stopped.isRunning("skip")}
 				disabled={stopped.isHeld("skip")}
 			>

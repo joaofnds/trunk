@@ -12,6 +12,7 @@ import { failedForNoConnection } from "../machines/no-connection.js";
 import type { RepositoryChanges } from "../repository-changes.js";
 import type { Scheduler } from "../scheduler.js";
 import { TrunkError } from "../trunk-error.js";
+import { isUntracked } from "./file-discard.js";
 import type { StagingAction, StagingSection } from "./working-tree-file.js";
 
 interface WorkingTreeView {
@@ -82,6 +83,11 @@ export class WorkingTree {
 
 	get dirty(): boolean {
 		return this.changed.length > 0;
+	}
+
+	/** An untracked file is none, since no reset takes it. */
+	get hasUnstagedEdits(): boolean {
+		return this.files("unstaged").some((file) => !isUntracked(file));
 	}
 
 	files(section: StagingSection): readonly FileStatus[] {

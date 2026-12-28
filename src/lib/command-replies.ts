@@ -288,7 +288,11 @@ export type NotAnswered = { readonly "kind": "not_connected" } | { readonly "kin
 
 export type ObjectId = string & { readonly [kind]: "ObjectId" };
 
-export type Operation = { readonly "kind": "merge", readonly source: string | null, readonly target: string | null, } | { readonly "kind": "rebase", readonly branch: string | null, readonly onto: RebaseOnto | null, readonly progress: RebaseProgress | null, readonly message: string | null, } | { readonly "kind": "cherry_pick", readonly commit: OperationCommit | null, } | { readonly "kind": "revert", readonly commit: OperationCommit | null, } | { readonly "kind": "bisect" } | { readonly "kind": "apply_mailbox" };
+export type Operation = { readonly "kind": "merge", readonly source: string | null, readonly target: string | null, } | { readonly "kind": "rebase", readonly branch: string | null, readonly onto: RebaseOnto | null, 
+/**
+ * The one a skip leaves out.
+ */
+readonly commit: OperationCommit | null, readonly progress: RebaseProgress | null, readonly message: string | null, } | { readonly "kind": "cherry_pick", readonly commit: OperationCommit | null, } | { readonly "kind": "revert", readonly commit: OperationCommit | null, } | { readonly "kind": "bisect" } | { readonly "kind": "apply_mailbox" };
 
 export type OperationCommit = { readonly oid: CommitId, readonly summary: string, };
 

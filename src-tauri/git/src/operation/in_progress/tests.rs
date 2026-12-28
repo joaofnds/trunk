@@ -36,6 +36,7 @@ mod an_operation_started_in_a_terminal {
         let unnamed = Operation::Rebase {
             branch: None,
             onto: None,
+            commit: None,
             progress: None,
             message: None,
         };
@@ -163,7 +164,10 @@ mod an_operation_on_one_commit {
 
 #[cfg(unix)]
 mod a_rebase {
-    use super::rebases::{of_feature, stop_on_main};
+    use super::rebases::{
+        commit_left_to_apply, of_feature, onto_commit, onto_main, paused_by_a_list_edited_with,
+        stop_on_main, stopped_in_a_list_edited_with,
+    };
     use super::*;
     use crate::test_repo::git;
     use crate::test_repo::histories::on_feature_diverged_on_one_file;
@@ -177,7 +181,7 @@ mod a_rebase {
 
         assert_eq!(
             operation,
-            Some(of_feature(Some("main"), repository.id_of("main")))
+            Some(of_feature(&repository, onto_main(&repository)))
         );
     }
 
@@ -191,7 +195,7 @@ mod a_rebase {
 
         assert_eq!(
             operation,
-            Some(of_feature(Some("main"), repository.id_of("main")))
+            Some(of_feature(&repository, onto_main(&repository)))
         );
     }
 
@@ -207,7 +211,7 @@ mod a_rebase {
 
         let operation = Operation::under_way(&repository.repo()).unwrap();
 
-        assert_eq!(operation, Some(of_feature(None, onto)));
+        assert_eq!(operation, Some(of_feature(&repository, onto_commit(onto))));
     }
 
     #[test]
@@ -218,7 +222,48 @@ mod a_rebase {
 
         let operation = Operation::under_way(&repository.repo()).unwrap();
 
-        assert_eq!(operation, Some(of_feature(None, repository.id_of("main"))));
+        assert_eq!(
+            operation,
+            Some(of_feature(
+                &repository,
+                onto_commit(repository.id_of("main"))
+            ))
+        );
+    }
+
+    #[test]
+    fn names_the_commit_a_squash_was_adding_rather_than_the_one_it_adds_to() {
+        let repository = stopped_in_a_list_edited_with("sed -i.bak '2s/^pick/squash/'");
+
+        assert_eq!(
+            commit_left_to_apply(&repository),
+            Some(OperationCommit {
+                oid: repository.id_of("feature"),
+                summary: "Second on feature".to_owned(),
+            })
+        );
+    }
+
+    #[test]
+    fn has_no_commit_left_to_apply_where_the_one_its_list_says_to_edit_is_in_already() {
+        let repository = paused_by_a_list_edited_with("sed -i.bak '1s/^pick/edit/'");
+
+        assert_eq!(commit_left_to_apply(&repository), None);
+    }
+
+    #[test]
+    fn has_no_commit_left_to_apply_at_a_break_in_its_list() {
+        let repository = paused_by_a_list_edited_with("echo break >");
+
+        assert_eq!(commit_left_to_apply(&repository), None);
+    }
+
+    #[test]
+    fn has_no_commit_left_to_apply_where_git_put_the_one_it_could_not_start_back_in_its_list() {
+        let repository =
+            stopped_in_a_list_edited_with("sed -i.bak '1s/^/exec echo mine > other.txt\\n/'");
+
+        assert_eq!(commit_left_to_apply(&repository), None);
     }
 }
 

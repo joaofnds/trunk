@@ -134,26 +134,133 @@ describe(StagingPanel, () => {
 			]);
 		});
 
-		describe.each([
-			{ button: "Continue Rebase", command: "rebase_continue" },
-			{ button: "Skip", command: "rebase_skip" },
-		] as const)("pressing $button", ({ button, command }) => {
-			it("says the rebase completed once git lands the last commit", async () => {
-				host.seedResponse(command, LANDED);
+		it("says the rebase completed once a continue lands the last commit", async () => {
+			host.seedResponse("rebase_continue", LANDED);
+			await host.open();
+
+			await press("Continue Rebase");
+
+			expect(toastsShown()).toEqual([
+				{ message: "Rebase completed", kind: "success" },
+			]);
+		});
+
+		it("says nothing when a continue stops at the next commit, which the panel shows", async () => {
+			host.seedResponse("rebase_continue", aStopOf("rebase"));
+			await host.open();
+
+			await press("Continue Rebase");
+
+			expect(toastsShown()).toEqual([]);
+		});
+
+		it("names the commit a skip drops under the pointer", async () => {
+			await host.open();
+
+			expect(screen.getByRole("button", { name: "Skip" })).toHaveAttribute(
+				"data-tooltip",
+				'Drop "reword the parser" and go on with the rest',
+			);
+		});
+
+		it("names the commit it skipped when git stops at the next one", async () => {
+			host.seedResponse("rebase_skip", aStopOf("rebase"));
+			await host.open();
+
+			await press("Skip");
+
+			expect(toastsShown()).toEqual([
+				{ message: 'Skipped "reword the parser"', kind: "success" },
+			]);
+		});
+
+		it("names the commit the rebase completed without", async () => {
+			host.seedResponse("rebase_skip", LANDED);
+			await host.open();
+
+			await press("Skip");
+
+			expect(toastsShown()).toEqual([
+				{
+					message: 'Rebase completed without "reword the parser"',
+					kind: "success",
+				},
+			]);
+		});
+
+		it("asks before a skip discards edits outside the commit", async () => {
+			host.holds({
+				conflicted: [aConflict("src/a.ts")],
+				unstaged: [makeFile("notes.md")],
+			});
+			await host.open();
+
+			await press("Skip");
+
+			expect(host.dialog.questions).toEqual([
+				'Skip "reword the parser"? This will also discard your unstaged changes. This cannot be undone.',
+			]);
+			expect(host.count("rebase_skip")).toBe(0);
+		});
+
+		it("skips without asking beside an untracked file, which git leaves in place", async () => {
+			host.holds({
+				conflicted: [aConflict("src/a.ts")],
+				unstaged: [makeFile("notes.md", "New")],
+			});
+			await host.open();
+
+			await press("Skip");
+
+			expect(host.dialog.questions).toEqual([]);
+			expect(host.count("rebase_skip")).toBe(1);
+		});
+
+		describe("with no commit left to apply", () => {
+			beforeEach(() => {
+				host.stops(aRebase({ commit: null }));
+			});
+
+			it("says a skip goes on with the rest", async () => {
 				await host.open();
 
-				await press(button);
+				expect(screen.getByRole("button", { name: "Skip" })).toHaveAttribute(
+					"data-tooltip",
+					"Go on with the rest",
+				);
+			});
+
+			it.each(["staged", "unstaged"])(
+				"asks before a skip discards %s changes",
+				async (section) => {
+					host.holds({ [section]: [makeFile("src/a.ts")] });
+					await host.open();
+
+					await press("Skip");
+
+					expect(host.dialog.questions).toEqual([
+						"Skip to the next step? This will discard your uncommitted changes. This cannot be undone.",
+					]);
+					expect(host.count("rebase_skip")).toBe(0);
+				},
+			);
+
+			it("says the rebase completed once a skip lands the last commit", async () => {
+				host.seedResponse("rebase_skip", LANDED);
+				await host.open();
+
+				await press("Skip");
 
 				expect(toastsShown()).toEqual([
 					{ message: "Rebase completed", kind: "success" },
 				]);
 			});
 
-			it("says nothing when git stops at the next commit, which the panel shows", async () => {
-				host.seedResponse(command, aStopOf("rebase"));
+			it("says nothing when a skip stops at the next step, which the panel shows", async () => {
+				host.seedResponse("rebase_skip", aStopOf("rebase"));
 				await host.open();
 
-				await press(button);
+				await press("Skip");
 
 				expect(toastsShown()).toEqual([]);
 			});
