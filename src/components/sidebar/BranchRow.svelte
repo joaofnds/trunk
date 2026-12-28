@@ -101,7 +101,7 @@ function openMenu(e: MouseEvent) {
 		>
 		{#if ahead > 0 || behind > 0}
 			<span
-				class="shrink-0 font-mono text-caption text-text-subtle ml-1 inline-flex items-center gap-1"
+				class="shrink-0 font-mono text-caption ml-2 inline-flex items-center gap-1"
 			>
 				{#if ahead > 0}
 					<span class="inline-flex items-center text-success"
@@ -109,7 +109,7 @@ function openMenu(e: MouseEvent) {
 					>
 				{/if}
 				{#if behind > 0}
-					<span class="inline-flex items-center ml-1 text-warning"
+					<span class="inline-flex items-center text-warning"
 						><ArrowDown size={12} />{behind}</span
 					>
 				{/if}
@@ -117,7 +117,7 @@ function openMenu(e: MouseEvent) {
 		{/if}
 		{#if isHead}
 			<span
-				class="shrink-0 ml-1 font-mono text-caption tracking-widest text-accent"
+				class="shrink-0 ml-2 font-mono text-caption tracking-widest text-accent"
 				>HEAD</span
 			>
 		{/if}
