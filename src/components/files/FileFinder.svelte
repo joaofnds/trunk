@@ -65,29 +65,24 @@ function rowLabel(file: TrackedFile): string {
 	oncancel={onclose}
 >
 	{#snippet row(file)}
+		<FilePathLabel path={file.path} match={file.match} />
+		{#if tallyTotal(commentTallies.get(file.path)) > 0}
+			<span class="shrink-0">
+				<CommentBadge tally={commentTallies.get(file.path)} />
+			</span>
+		{/if}
 		{#if file.changed}
 			<span
 				aria-hidden="true"
-				class="dot-slot dot rounded-full shrink-0 bg-accent"
+				class="dot rounded-full shrink-0 bg-accent"
 			></span>
-		{:else}
-			<span aria-hidden="true" class="dot-slot shrink-0"></span>
-		{/if}
-		<FilePathLabel path={file.path} match={file.match} />
-		{#if tallyTotal(commentTallies.get(file.path)) > 0}
-			<span class="ml-auto shrink-0">
-				<CommentBadge tally={commentTallies.get(file.path)} />
-			</span>
 		{/if}
 	{/snippet}
 </FindPalette>
 
 <style>
-.dot-slot {
-	width: calc(3 * var(--u) / 2);
-}
-
 .dot {
+	width: calc(3 * var(--u) / 2);
 	height: calc(3 * var(--u) / 2);
 }
 </style>
