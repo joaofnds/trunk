@@ -21,6 +21,15 @@ describe("the staging panel's lists with more changes than fit", () => {
 			expect(staged.height).toBeLessThanOrEqual(3 * ROW + 1);
 		}));
 
+	test("take their heights again after the review page covered them", (context) =>
+		harness.open(context, fortyChanged(), async (lists) => {
+			const before = await extentOf(lists.unstaged);
+
+			await lists.visitReviews();
+
+			expect(await extentOf(lists.unstaged)).toEqual(before);
+		}));
+
 	test("keep a row under the pointer that staged the last one in sight", (context) =>
 		harness.open(context, fortyChanged(), async (lists) => {
 			await lists.stageLastThree();

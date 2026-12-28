@@ -13,13 +13,17 @@ export interface PointedSection {
 }
 
 /** Equal heights, less what a list that overflows can use of one that does not.
- *  An edge never crosses the pointer, or a second click on the row a list ends
- *  with would land on the header that came up under it. */
+ *  Hidden sections have no height, and a share of none would keep them at none once
+ *  they show again. An edge never crosses the pointer, or a second click on the row
+ *  a list ends with would land on the header that came up under it. */
 export function divideHeight(
 	sections: readonly MeasuredSection[],
 	pointed: PointedSection | null,
 ): readonly number[] {
-	if (pointed === null) return shares(sections, total(sections));
+	const whole = total(sections);
+	if (whole === 0) return sections.map(() => 1);
+
+	if (pointed === null) return shares(sections, whole);
 
 	const above = sections.slice(0, pointed.index);
 	const rest = sections.slice(pointed.index);

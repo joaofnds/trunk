@@ -84,6 +84,19 @@ class StagingListsDriver {
 		return pressed;
 	}
 
+	/** Opens the review page and comes back. */
+	async visitReviews(): Promise<void> {
+		const { page } = this.app;
+		const reviews = page.getByRole("button", { name: "Review", exact: true });
+		await reviews.click({ signal: this.signal });
+		await this.unstaged.waitFor({ state: "hidden", signal: this.signal });
+		await reviews.click({ signal: this.signal });
+		await this.unstaged
+			.getByText("Unstaged files")
+			.waitFor({ signal: this.signal });
+		await this.app.idle(this.signal);
+	}
+
 	async leave(): Promise<void> {
 		await this.app.page.mouse.move(0, 0);
 	}

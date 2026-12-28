@@ -49,6 +49,16 @@ describe(divideHeight, () => {
 		expect(divideHeight(sections, null)).toEqual([250, 250, 100]);
 	});
 
+	it("gives sections measured while hidden equal shares of the room they come back to", () => {
+		const hidden = [
+			{ height: 0, needed: 900 },
+			{ height: 0, needed: 100 },
+		];
+
+		expect(divideHeight(hidden, null)).toEqual([1, 1]);
+		expect(divideHeight(hidden, { index: 0, depth: 40 })).toEqual([1, 1]);
+	});
+
 	describe("while the pointer is over a list", () => {
 		const grown = [
 			{ height: 500, needed: 900 },
