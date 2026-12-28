@@ -23,10 +23,14 @@ export function cutNames<Name extends DrawnName>(
 
 	return names.map((name) => ({
 		...name,
-		cut: cutMiddle(name.text, share, (drawn) =>
-			measureTextWidth(drawn, name.font),
-		),
+		cut: cutName(name.text, share, name.font),
 	}));
+}
+
+export function cutName(name: string, room: number, font: TextFont): MiddleCut {
+	return cutMiddle(name, room, (...pieces) =>
+		pieces.reduce((total, piece) => total + measureTextWidth(piece, font), 0),
+	);
 }
 
 function widestShare(widths: readonly number[], room: number): number {

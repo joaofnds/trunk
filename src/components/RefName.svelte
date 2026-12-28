@@ -1,7 +1,7 @@
 <script lang="ts">
 import { ContentWidth } from "../lib/content-width.svelte.js";
+import { cutName } from "../lib/files/cut-names.js";
 import {
-	cutMiddle,
 	measureTextWidth,
 	type TextFont,
 	wholeWidth,
@@ -18,9 +18,7 @@ const { name, font }: Props = $props();
 
 const room = new ContentWidth();
 
-const cut = $derived(
-	cutMiddle(name, room.px, (drawn) => measureTextWidth(drawn, font)),
-);
+const cut = $derived(cutName(name, room.px, font));
 </script>
 
 <span

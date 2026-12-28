@@ -97,11 +97,12 @@ export interface MiddleCut {
 }
 
 /** Hides letters from the middle of a text until the rest fits beside an ellipsis,
- *  which stays however little room there is. */
+ *  which stays however little room there is. `widthOf` is given the pieces that are left,
+ *  since a browser kerns the letters where they meet only when one text holds them all. */
 export function cutMiddle(
 	text: string,
 	maxWidth: number,
-	widthOf: (text: string) => number,
+	widthOf: (...pieces: string[]) => number,
 ): MiddleCut {
 	if (widthOf(text) <= maxWidth) return { head: text, hidden: "", tail: "" };
 
@@ -111,7 +112,7 @@ export function cutMiddle(
 		const tailStart = letters.length - (kept - headLength);
 		const head = letters.slice(0, headLength).join("");
 		const tail = letters.slice(tailStart).join("");
-		if (widthOf(`${head}…${tail}`) > maxWidth) continue;
+		if (widthOf(head, "…", tail) > maxWidth) continue;
 
 		const hidden = letters.slice(headLength, tailStart).join("");
 		return { head, hidden, tail };
@@ -126,7 +127,7 @@ export function truncateMiddle(
 	font: TextFont,
 	measureText: MeasureText,
 ): { text: string; width: number } {
-	const widthOf = (candidate: string) => measureText(candidate, font);
+	const widthOf = (...pieces: string[]) => measureText(pieces.join(""), font);
 	const { head, hidden, tail } = cutMiddle(text, maxWidth, widthOf);
 	const drawn = hidden === "" ? head : `${head}…${tail}`;
 	const width = widthOf(drawn);

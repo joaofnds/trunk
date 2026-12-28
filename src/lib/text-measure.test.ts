@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
 import { zoomPageTo } from "../__tests__/helpers/page-zoom.js";
 import {
+	drawnApart,
+	drawnAsOne,
 	INSTALLED_FAMILY,
 	sevenPerCharacter,
 	stubTextWidth,
@@ -67,7 +69,7 @@ describe(measureTextWidth, () => {
 
 describe(cutMiddle, () => {
 	it("keeps text that fits whole", () => {
-		expect(cutMiddle("abcdef", 42, sevenPerCharacter)).toEqual({
+		expect(cutMiddle("abcdef", 42, drawnAsOne)).toEqual({
 			head: "abcdef",
 			hidden: "",
 			tail: "",
@@ -75,15 +77,23 @@ describe(cutMiddle, () => {
 	});
 
 	it("hides the letters in the middle that leave no room for an ellipsis", () => {
-		expect(cutMiddle("abcdef", 35, sevenPerCharacter)).toEqual({
+		expect(cutMiddle("abcdef", 35, drawnAsOne)).toEqual({
 			head: "ab",
 			hidden: "cd",
 			tail: "ef",
 		});
 	});
 
+	it("hides a letter more where the pieces drawn apart take more room than one text", () => {
+		expect(cutMiddle("abcdef", 35, drawnApart)).toEqual({
+			head: "a",
+			hidden: "bcd",
+			tail: "ef",
+		});
+	});
+
 	it("hides all of the text where no letter fits beside the ellipsis", () => {
-		expect(cutMiddle("abcdef", 7, sevenPerCharacter)).toEqual({
+		expect(cutMiddle("abcdef", 7, drawnAsOne)).toEqual({
 			head: "",
 			hidden: "abcdef",
 			tail: "",
