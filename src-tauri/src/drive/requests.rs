@@ -151,7 +151,12 @@ fn handle<R: Runtime>(app: &AppHandle<R>, page: &Page, request: Request) -> Resu
             let webview = loaded_webview(page)?;
             page.hearing("input", || native::insert_text(webview, text))
         }
-        Request::Clipboard => native::clipboard(),
+        Request::Clipboard => {
+            // The page answers only once it has done the copy the last key asked for,
+            // which comes after the keyup that ends the key's own request.
+            evaluate(app, page, "null")?;
+            native::clipboard()
+        }
         Request::SetClipboard { text } => native::set_clipboard(text),
         Request::Resize { width, height } => native::resize(loaded_webview(page)?, width, height),
         Request::Active { active } if active == native::is_active() => Ok(Value::Null),
