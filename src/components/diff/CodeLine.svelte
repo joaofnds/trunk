@@ -35,6 +35,7 @@ interface Props {
 	};
 	line: DiffLine;
 	marker: LineMarker | null;
+	endingNote: string | null;
 	numbers: readonly LineNumber[];
 	grip: LineGrip | null;
 	mark: LineMark;
@@ -51,6 +52,7 @@ const {
 	place,
 	line,
 	marker,
+	endingNote,
 	numbers,
 	grip,
 	mark,
@@ -92,6 +94,7 @@ const match = $derived(
 			line,
 			layout.given.preferences.showInvisibles.value,
 			match,
+			endingNote,
 		)}</span
 	>
 {/snippet}

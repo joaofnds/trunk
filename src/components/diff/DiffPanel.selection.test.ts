@@ -7,7 +7,6 @@ import {
 	hunkWith,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
-import { diffHistory } from "../../__tests__/helpers/diff/diff-history.js";
 import {
 	gutterOf,
 	pressLine,
@@ -32,7 +31,6 @@ import {
 	showDiff,
 } from "../../__tests__/helpers/diff/shown-diff.js";
 import {
-	DIFF_LINE,
 	DIFF_VIEWPORT,
 	SPLIT_ROW,
 } from "../../__tests__/helpers/diff-parts.js";
@@ -520,18 +518,6 @@ describe(DiffPanel, () => {
 			expect(
 				screen.getByRole("button", { name: "Discard lines (2)" }),
 			).toBeTruthy();
-		});
-
-		it("draws no line number control on the marker for a missing final newline", async () => {
-			await showAcrossMissingNewline({
-				history: diffHistory({ showLines: () => {} }),
-			});
-
-			const marker = screen
-				.getByText("\\ No newline at end of file", { exact: false })
-				.closest(DIFF_LINE) as HTMLElement;
-
-			expect(marker.querySelector("[data-gutter-grip]")).toBeNull();
 		});
 
 		it("does not paint after a release that arrived while the discard prompt was open", async () => {

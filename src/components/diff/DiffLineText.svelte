@@ -73,6 +73,7 @@ export { diffLineText };
 	line: DiffLine,
 	invisibles: boolean,
 	match: DiffMatch | null,
+	endingNote: string | null,
 )}
 	{#if match}
 		<span>{@render tokens(line, invisibles, 0, match.start)}</span
@@ -85,6 +86,8 @@ export { diffLineText };
 		><span>{@render tokens(line, invisibles, match.end)}</span>
 	{:else}
 		{@render tokens(line, invisibles)}
+	{/if}{#if endingNote}
+		<span class="ending-note" data-ending-note={endingNote}></span>
 	{/if}<span class="line-end" data-line-end aria-hidden="true">{"\t"}</span>
 {/snippet}
 
@@ -93,6 +96,24 @@ export { diffLineText };
    anywhere beside the text lands before the break rather than after it. */
 .line-end {
 	tab-size: var(--code-tab-stop);
+}
+
+/* Drawn as generated content, so that selecting, copying and finding in the line
+   read only the code. The columns counted for it cover the space before the tag and
+   its frame only while its letters stay smaller than the code's. */
+.ending-note::before {
+	content: " ";
+}
+.ending-note::after {
+	content: attr(data-ending-note);
+	display: inline-block;
+	padding: 0.1em 0.2em;
+	border: 1px solid color-mix(in oklch, var(--color-invisible) 40%, transparent);
+	border-radius: var(--radius);
+	color: var(--color-invisible);
+	font-size: var(--text-caption);
+	line-height: var(--leading-none);
+	white-space: nowrap;
 }
 
 .word-add {

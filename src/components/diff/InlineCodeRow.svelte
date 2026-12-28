@@ -38,6 +38,7 @@ const numbers = $derived.by((): LineNumber[] => {
 		place={item}
 		line={item.line}
 		marker={item.marker}
+		endingNote={item.endingNote}
 		{numbers}
 		{grip}
 		{mark}

@@ -20,8 +20,14 @@ import {
 } from "../review/composer-place.js";
 import { filterThreads, type ReviewFilter } from "../review/review-filter.js";
 import { threadsOnFile } from "../review/thread-location.js";
+import { codeLine } from "./diff-line.js";
 import type { DiffRow, DiffRowModel } from "./diff-rows.js";
+import { endingNotes } from "./ending-notes.js";
 import { MARKER_CHARS, markerFor } from "./line-marker.js";
+
+/** The columns an ending note takes beside its letters: one before it, and one for
+ *  its frame. */
+const ENDING_NOTE_FRAME = 2;
 
 export interface BuildOptions {
 	readonly content: ContentMode;
@@ -158,8 +164,12 @@ function buildRows(
 
 function* linesOf(hunk: DiffHunk, at: HunkSpot): Generator<DiffRow> {
 	const { hunkIndex, linesBefore, threads } = at;
+	const notes = endingNotes(hunk.lines, at.options);
 
 	for (const [lineIndex, line] of hunk.lines.entries()) {
+		if (line.origin === "NoNewline") continue;
+
+		const endingNote = notes.get(lineIndex) ?? null;
 		const numbers = { oldLine: line.old_lineno, newLine: line.new_lineno };
 		yield {
 			kind: "line",
@@ -167,8 +177,9 @@ function* linesOf(hunk: DiffHunk, at: HunkSpot): Generator<DiffRow> {
 			lineIndex,
 			flatIndex: linesBefore + lineIndex,
 			line,
-			columns: columnsOf(line, at.options),
+			columns: columnsOf(line, endingNote, at.options),
 			marker: markerFor(threads.starts.across(numbers)),
+			endingNote,
 		};
 		yield* rowsUnder(lineIndex, numbers, at);
 	}
@@ -176,6 +187,7 @@ function* linesOf(hunk: DiffHunk, at: HunkSpot): Generator<DiffRow> {
 
 function* pairsOf(hunk: DiffHunk, at: HunkSpot): Generator<DiffRow> {
 	const { hunkIndex, threads } = at;
+	const notes = endingNotes(hunk.lines, at.options);
 
 	for (const row of pairLines(hunk.lines)) {
 		const { left, right } = row;
@@ -186,14 +198,20 @@ function* pairsOf(hunk: DiffHunk, at: HunkSpot): Generator<DiffRow> {
 
 		const oldLine = left?.line.old_lineno ?? null;
 		const newLine = right?.line.new_lineno ?? null;
+		const leftEndingNote = left && (notes.get(left.lineIndex) ?? null);
+		const rightEndingNote = right && (notes.get(right.lineIndex) ?? null);
 		yield {
 			kind: "pair",
 			hunkIndex,
 			row,
-			leftColumns: left ? columnsOf(left.line, at.options) : 0,
-			rightColumns: right ? columnsOf(right.line, at.options) : 0,
+			leftColumns: left ? columnsOf(left.line, leftEndingNote, at.options) : 0,
+			rightColumns: right
+				? columnsOf(right.line, rightEndingNote, at.options)
+				: 0,
 			markerLeft: markerFor(threads.starts.on("Old", oldLine)),
 			markerRight: markerFor(threads.starts.on("New", newLine)),
+			leftEndingNote,
+			rightEndingNote,
 		};
 		yield* rowsUnder(anchor.lineIndex, { oldLine, newLine }, at);
 	}
@@ -256,8 +274,16 @@ function commentKey(...place: readonly (string | number)[]): string {
 	return `comment:${JSON.stringify(place)}`;
 }
 
-function columnsOf(line: DiffLine, options: BuildOptions): number {
-	return displayColumns(line.content, options);
+function columnsOf(
+	line: DiffLine,
+	endingNote: string | null,
+	options: BuildOptions,
+): number {
+	const code = displayColumns(codeLine(line), options);
+
+	return endingNote === null
+		? code
+		: code + endingNote.length + ENDING_NOTE_FRAME;
 }
 
 function largestLineNumber(file: FileDiff): number {

@@ -4,6 +4,7 @@ import {
 	added,
 	changedFile,
 	hunkWith,
+	removed,
 } from "../../__tests__/helpers/changed-file.js";
 import { hunksWith } from "../../__tests__/helpers/diff/diff-hunks.js";
 import { gutterOf } from "../../__tests__/helpers/diff/diff-lines.js";
@@ -23,6 +24,7 @@ import {
 	selecting,
 } from "../../__tests__/helpers/diff/shown-hunks.js";
 import { markerColumnOn } from "../../__tests__/helpers/diff/thread-markers.js";
+import { ENDING_NOTE } from "../../__tests__/helpers/diff-parts.js";
 import { threadOn } from "../../__tests__/helpers/diff-row-fixture.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 
@@ -38,6 +40,23 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 		show({ file: long });
 
 		expect(screen.getAllByText(/^line \d+$/).length).toBeLessThan(200);
+	});
+
+	it("says at the line's end that its line ending changed", () => {
+		show({
+			file: changedFile([
+				hunkWith("@@ -1 +1 @@", [
+					removed("retries\n", 1),
+					added("retries\r\n", 1),
+				]),
+			]),
+		});
+
+		const notes = Array.from(
+			document.querySelectorAll<HTMLElement>(ENDING_NOTE),
+			(note) => note.dataset.endingNote,
+		);
+		expect(notes).toEqual(["LF", "CRLF"]);
 	});
 
 	describe("while review threads are hidden", () => {

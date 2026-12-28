@@ -52,8 +52,32 @@ const TWO_EDITED_FILES: RepoSpec = {
 	],
 };
 
+const ENDINGS_CHANGED: RepoSpec = {
+	steps: [
+		{ step: "file", path: "notes.txt", content: "one\ntwo\nthree\n" },
+		{ step: "commit", message: "base" },
+		{ step: "file", path: "notes.txt", content: "one\r\ntwo\nthree" },
+	],
+};
+
 describe("the diff surfaces", () => {
 	afterEach(teardown);
+
+	it("says at a line's end what changed about its line break", async () => {
+		const app = await setup({ repo: ENDINGS_CHANGED });
+		await app.repo.open();
+		await app.staging.open();
+
+		await app.staging.openFile("notes.txt");
+
+		await expect(
+			waitForSome("the notes", () => app.diffPane.endingNotes()),
+		).resolves.toEqual([
+			{ line: "one", note: "LF" },
+			{ line: "one", note: "CRLF" },
+			{ line: "three", note: "No newline at end of file" },
+		]);
+	});
 
 	it("shows the working-tree edit unstaged and, once staged, the staged side", async () => {
 		const app = await setup({ repo: TWO_EDITED_FILES });

@@ -17,6 +17,7 @@ export type DiffRow =
 			readonly line: DiffLine;
 			readonly columns: number;
 			readonly marker: LineMarker | null;
+			readonly endingNote: string | null;
 	  }
 	| {
 			readonly kind: "pair";
@@ -26,6 +27,8 @@ export type DiffRow =
 			readonly rightColumns: number;
 			readonly markerLeft: LineMarker | null;
 			readonly markerRight: LineMarker | null;
+			readonly leftEndingNote: string | null;
+			readonly rightEndingNote: string | null;
 	  }
 	| CommentRow
 	| {

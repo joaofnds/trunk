@@ -15,4 +15,6 @@ export const aPairedRow = (
 	rightColumns: 0,
 	markerLeft: null,
 	markerRight: null,
+	leftEndingNote: null,
+	rightEndingNote: null,
 });

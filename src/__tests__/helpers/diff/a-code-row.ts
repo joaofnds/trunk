@@ -20,5 +20,6 @@ export function aCodeRow(
 		},
 		columns: content.length,
 		marker: null,
+		endingNote: null,
 	};
 }

@@ -3,6 +3,7 @@ import {
 	added,
 	changedFile,
 	hunkWith,
+	noNewlineMarker,
 	removed,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
@@ -19,6 +20,13 @@ import {
 	countLines,
 } from "./build-diff-rows.js";
 
+const NEWLINE_ADDED = changedFile([
+	hunkWith("@@ -1 +1 @@", [
+		removed("last", 1),
+		noNewlineMarker(),
+		added("last\n", 1),
+	]),
+]);
 const HUNKS = rowOptions({ content: "hunk" });
 const FULL = rowOptions();
 
@@ -118,6 +126,26 @@ describe(buildInlineRows, () => {
 			expect(columns).toEqual(expected);
 		},
 	);
+
+	it("notes a missing final newline on its line, which leaves git's marker no row", () => {
+		const model = buildInlineRows(NEWLINE_ADDED, FULL);
+
+		expect(
+			rowsOf(model, "line").map(({ lineIndex, endingNote }) => [
+				lineIndex,
+				endingNote,
+			]),
+		).toEqual([
+			[0, "No newline at end of file"],
+			[2, null],
+		]);
+	});
+
+	it("counts a line's ending note and the room around it among its columns", () => {
+		const { columns } = buildInlineRows(NEWLINE_ADDED, FULL);
+
+		expect(columns).toEqual(["last No newline at end of file ".length]);
+	});
 });
 
 describe(buildSplitRows, () => {
@@ -165,6 +193,17 @@ describe(buildSplitRows, () => {
 			[5, 5],
 			[5, 0],
 		]);
+	});
+
+	it("notes a missing final newline on the side that lacks it", () => {
+		const model = buildSplitRows(NEWLINE_ADDED, FULL);
+
+		expect(
+			rowsOf(model, "pair").map((row) => [
+				row.leftEndingNote,
+				row.rightEndingNote,
+			]),
+		).toEqual([["No newline at end of file", null]]);
 	});
 });
 

@@ -61,6 +61,7 @@ export function makeLineRow(
 		line,
 		columns: line.content.length,
 		marker: null,
+		endingNote: null,
 	};
 }
 

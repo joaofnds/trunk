@@ -17,6 +17,8 @@ export const LINE_CODE = "[data-code-line]";
 export const CHANGED_WORD = "[data-changed-word]";
 export const INVISIBLE = "[data-invisible]";
 export const TRAILING_SPACE = '[data-invisible="trailing"]';
+/** What the note at a line's end says of its line break. */
+export const ENDING_NOTE = "[data-ending-note]";
 export const LIT = "[data-lit]";
 export const COMMENT_ROW = '[data-testid="comment-row"]';
 /** What stands in for the lines of a file whose diff has none. */

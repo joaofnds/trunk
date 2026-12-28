@@ -346,7 +346,7 @@ fn reflowed_prose_pairs_each_line_with_its_reflowed_counterpart() {
 #[test]
 fn a_no_newline_marker_does_not_split_the_run_it_sits_in() {
     let lines = vec![
-        del("the final line of the file\n"),
+        del("the final line of the file"),
         eofnl(),
         add("the final line of the file\n"),
     ];
@@ -359,6 +359,21 @@ fn a_no_newline_marker_does_not_split_the_run_it_sits_in() {
             LinePairing::Partner { line: 0 },
         ],
         "the marker annotates the delete; it must not end the delete run and strand the add"
+    );
+}
+
+#[test]
+fn lines_that_differ_only_in_their_line_break_are_partners() {
+    let lines = vec![del("one\n"), del("\n"), add("one\r\n"), add("\r\n")];
+
+    assert_eq!(
+        word_diff(&lines).pairing,
+        vec![
+            LinePairing::Partner { line: 2 },
+            LinePairing::Partner { line: 3 },
+            LinePairing::Partner { line: 0 },
+            LinePairing::Partner { line: 1 },
+        ]
     );
 }
 

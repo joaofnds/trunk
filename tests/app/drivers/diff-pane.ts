@@ -2,6 +2,7 @@ import {
 	COMMENT_ROW,
 	CONTEXT_LINE,
 	DIFF_LINE,
+	ENDING_NOTE,
 	FILE_NOTICE,
 	HUNK_HEADER,
 	LINE_CODE,
@@ -56,6 +57,16 @@ export class DiffPaneDriver {
 		return Array.from(
 			document.querySelectorAll(`${LINE_CODE}.whitespace-pre-wrap`),
 		).some((line) => shownText(line) === text);
+	}
+
+	endingNotes(): { line: string; note: string }[] {
+		return Array.from(
+			document.querySelectorAll<HTMLElement>(ENDING_NOTE),
+			(note) => ({
+				line: textOf(note.closest(LINE_CODE)),
+				note: note.dataset.endingNote ?? "",
+			}),
+		);
 	}
 
 	contextLines(): string[] {

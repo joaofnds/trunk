@@ -61,6 +61,7 @@ function actionSide({ hunkIndex, row }: PairRow): Side | null {
 			place={{ hunkIndex: item.hunkIndex, lineIndex }}
 			{line}
 			marker={side === "old" ? item.markerLeft : item.markerRight}
+			endingNote={side === "old" ? item.leftEndingNote : item.rightEndingNote}
 			numbers={side === "old"
 				? [{ column: "Old", value: line.old_lineno }]
 				: [{ column: "New", value: line.new_lineno }]}

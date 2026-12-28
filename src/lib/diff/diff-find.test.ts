@@ -37,6 +37,8 @@ describe(findDiffMatches, () => {
 			rightColumns: 0,
 			markerLeft: null,
 			markerRight: null,
+			leftEndingNote: null,
+			rightEndingNote: null,
 		}));
 
 		const matches = findDiffMatches(rows, "HIT");
@@ -55,17 +57,16 @@ describe(findDiffMatches, () => {
 		]);
 	});
 
-	it("skips headers and Git's missing-newline annotation", () => {
+	it("skips headers", () => {
 		const rows: DiffRow[] = [
 			{ kind: "hunk-header", hunkIndex: 0, header: "needle" },
-			aCodeRow("needle", "NoNewline"),
 			aCodeRow("needle", "Delete"),
 		];
 
 		const matches = findDiffMatches(rows, "needle");
 
 		expect(matches.length).toBe(1);
-		expect(matches.at(0)).toEqual({ row: 2, side: "inline", start: 0, end: 6 });
+		expect(matches.at(0)).toEqual({ row: 1, side: "inline", start: 0, end: 6 });
 	});
 
 	it.each(["", "absent"])("returns no occurrences for query %j", (query) => {

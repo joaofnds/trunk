@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::ops::Range;
 
 use super::DiffLine;
@@ -56,24 +57,39 @@ fn emphasize(
     deadline: &WordDiffDeadline,
     result: &mut HunkWordDiff,
 ) {
-    let contents = |run: Range<usize>| -> Vec<&str> {
-        lines[run]
-            .iter()
-            .map(|line| line.content.as_str())
-            .collect()
-    };
-    let replacement = Replacement {
-        old_start: deleted.start,
-        new_start: added.start,
-        old: contents(deleted),
-        new: contents(added),
-    };
-    let lengths = replacement.lines().map(str::len);
+    let lengths = lines[deleted.clone()]
+        .iter()
+        .chain(&lines[added.clone()])
+        .map(|line| line.content.len());
     if deadline.is_past() || !word_spans::worth_refining(lengths) {
         return;
     }
 
+    let (old_start, new_start) = (deleted.start, added.start);
+    let (old, new) = (ended_alike(&lines[deleted]), ended_alike(&lines[added]));
+    let replacement = Replacement {
+        old_start,
+        new_start,
+        old: old.iter().map(AsRef::as_ref).collect(),
+        new: new.iter().map(AsRef::as_ref).collect(),
+    };
+
     replacement.refine(deadline, result);
+}
+
+/// A line whose break is all that changed is then equal to the one it replaced, and the
+/// two are partners.
+fn ended_alike(lines: &[DiffLine]) -> Vec<Cow<'_, str>> {
+    lines
+        .iter()
+        .map(
+            |DiffLine { content, .. }| match content.strip_suffix("\r\n") {
+                Some(line) => Cow::Owned(format!("{line}\n")),
+                None if content.ends_with('\n') => Cow::Borrowed(content.as_str()),
+                None => Cow::Owned(format!("{content}\n")),
+            },
+        )
+        .collect()
 }
 
 #[cfg(test)]

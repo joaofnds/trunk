@@ -5,4 +5,4 @@ import type { DiffLine } from "../../../lib/command-replies.js";
 const { line }: { line: DiffLine } = $props();
 </script>
 
-{@render diffLineText(line, true, null)}
+{@render diffLineText(line, true, null, null)}

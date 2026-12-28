@@ -31,8 +31,6 @@ function collectLine(
 	row: number,
 	collect: Collect,
 ): void {
-	if (line.origin === "NoNewline") return;
-
 	collect(line.content, { row, side: "inline" });
 }
 
