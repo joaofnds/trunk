@@ -7,6 +7,7 @@ import type {
 } from "../command-replies.js";
 import {
 	type LocalBranchRef,
+	type MenuRef,
 	type RemoteBranchRef,
 	type TagRef,
 	tagRef,
@@ -38,12 +39,18 @@ export const NO_REFS: RefList = {
 	stashes: [],
 };
 
+const nameOrder = new Intl.Collator(undefined, { numeric: true });
+
+function byName<T extends MenuRef>(refs: readonly T[]): readonly T[] {
+	return refs.toSorted((a, b) => nameOrder.compare(a.shown, b.shown));
+}
+
 export function refListOf(refs: RefsResponse): RefList {
 	return {
 		detachedHead: refs.detached_head,
-		local: refs.local.map(localBranch),
-		remote: refs.remote.map(remoteBranch),
-		tags: refs.tags.map(tag),
+		local: byName(refs.local.map(localBranch)),
+		remote: byName(refs.remote.map(remoteBranch)),
+		tags: byName(refs.tags.map(tag)),
 		stashes: refs.stashes,
 	};
 }

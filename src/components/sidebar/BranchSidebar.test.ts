@@ -147,7 +147,7 @@ describe(BranchSidebar, () => {
 			},
 		);
 
-		it("lists the remotes in the order their branches come, numeric names included", async () => {
+		it("lists the remotes by name, numeric names by their value", async () => {
 			const sidebar = Sidebar.show(host, {
 				refs: {
 					remote: [
@@ -165,7 +165,7 @@ describe(BranchSidebar, () => {
 				screen
 					.getAllByTestId("remote-group-subheader")
 					.map((header) => header.textContent?.trim()),
-			).toEqual(["10", "origin", "2", "backup"]);
+			).toEqual(["2", "10", "backup", "origin"]);
 		});
 	});
 
