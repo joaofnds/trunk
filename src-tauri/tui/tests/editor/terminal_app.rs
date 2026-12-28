@@ -32,7 +32,8 @@ impl Editor {
             Self::LeavingEchoOff => "stty -echo\n",
         };
 
-        format!("#!/bin/sh\n{first}printf '{EDITOR_OPEN}\\n'\nread line\n")
+        // Without the trap, macOS writes a crash report each time Ctrl-\ ends the editor.
+        format!("#!/bin/sh\ntrap 'exit 1' QUIT\n{first}printf '{EDITOR_OPEN}\\n'\nread line\n")
     }
 }
 
