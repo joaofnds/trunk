@@ -168,7 +168,9 @@ fn merged<'a>(diff: &LeafDiff<'a>) -> Option<ContainerCopy<'a>> {
     let mut copy = ContainerCopy::of(diff.after);
     for change in &diff.changes {
         match *change {
-            LeafChange::Restyled { after, .. } | LeafChange::Added { after } => {
+            LeafChange::Added { after } => copy.tint(after, Tint::Added),
+            LeafChange::Restyled { before, after } => {
+                copy.insert_removed(&diff.before.leaves[before], after)?;
                 copy.tint(after, Tint::Added);
             }
             LeafChange::Removed { before, at } => {

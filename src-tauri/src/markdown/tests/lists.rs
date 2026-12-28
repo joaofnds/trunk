@@ -130,11 +130,28 @@ mod an_edit_to_the_markup_of_an_item {
     }
 
     #[test]
-    fn tints_that_item_in_the_merged_copy() {
+    fn shows_the_old_item_above_the_new_one_in_the_merged_copy() {
         let list = unbolded();
 
-        assert_has(list.merged_copy(), "md-added");
+        assert_has(
+            list.merged_copy(),
+            r#"<li class="md-removed"><strong>x</strong> item</li>"#,
+        );
+        assert_eq!(words(list.merged_copy()), "x item x item keep");
         assert_lacks(list.merged_copy(), "md-word");
+    }
+
+    #[test]
+    fn shows_a_task_both_open_and_done_in_the_merged_copy() {
+        let list = changed("- [ ] one\n- [ ] two", "- [x] one\n- [ ] two");
+
+        let (open, done) = list
+            .merged_copy()
+            .split_once("md-added")
+            .expect("a new item");
+        assert_has(open, "md-removed");
+        assert_lacks(open, "checked");
+        assert_has(done, "checked");
     }
 
     #[test]

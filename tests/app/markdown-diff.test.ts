@@ -50,7 +50,7 @@ describe("the rendered markdown diff", () => {
 		).toBe(0);
 	});
 
-	it("tints the one item of a list whose only edit is markup", async () => {
+	it("shows the one item of a list whose only edit is markup as it was and as it is", async () => {
 		const doc = (emphasis: string) =>
 			[
 				"1. plain step one",
@@ -65,24 +65,13 @@ describe("the rendered markdown diff", () => {
 		const items = await waitForSome("the rendered list", () =>
 			app.diffPane.renderedListItems(),
 		);
-		expect(items.length).toBeGreaterThan(0);
-		expect(items[items.length - 1]).toContain("the stored baseline");
 
-		const tinted = await waitForSome("the tinted item", () =>
-			app.diffPane.renderedAdded(),
-		);
-		expect(tinted).toHaveLength(1);
-		expect(tinted[0]).toContain("the stored baseline");
+		const edited = "compare against the stored baseline first";
+		expect(items).toEqual(["plain step one", "plain step two", edited, edited]);
+		expect(app.diffPane.renderedRemoved()).toEqual([edited]);
+		expect(app.diffPane.renderedAdded()).toEqual([edited]);
 		expect(app.diffPane.renderedWordDeleted()).toEqual([]);
 		expect(app.diffPane.renderedWordAdded()).toEqual([]);
-
-		await app.diffPane.showFullFile();
-		await waitFor(
-			"the unfolded list",
-			() => app.diffPane.renderedListItems().length === 3,
-		);
-		const full = app.diffPane.renderedListItems();
-		expect(full[2]).toContain("the stored baseline");
 	});
 
 	it("says a rewrapped paragraph renders identically", async () => {

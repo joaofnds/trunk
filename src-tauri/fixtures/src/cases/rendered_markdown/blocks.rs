@@ -46,9 +46,9 @@ pub(super) fn unbolded_item() -> Defect {
         .to_string(),
         edited: r"docs: unbold a phrase, formatting only
 
-Rendered view: the first item carries a tint saying it changed, and NO
-del/ins word marks, since no visible word changed. A plain list that reads
-identically to an unchanged one is the defect (TRUNK-101).",
+Rendered view: the first item is shown as it was, in bold, above how it is now,
+each carrying its tint, and NO del/ins word marks, since no visible word changed.
+A plain list that reads identically to an unchanged one is the defect (TRUNK-101).",
     }
 }
 

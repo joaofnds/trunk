@@ -13,8 +13,8 @@ unchanged image used to render struck through and duplicated.
 |---|---|---|
 | Working tree, `README.md` | The caption's words marked; the badge rendered once, unmarked | The badge struck through and a second copy beside it |
 | `docs: reword the caption beside the badge` | Same, between two commits | Same |
-| `docs: unbold a phrase, formatting only` | The first item tinted, no del/ins marks | A plain list reading like an unchanged one |
-| `docs: unbold one step of twenty` | A folded list; step 9 present and tinted | Step 9 hidden, or no mark anywhere |
+| `docs: unbold a phrase, formatting only` | The first item as it was above how it is now, both tinted, no del/ins marks | A plain list reading like an unchanged one |
+| `docs: unbold one step of twenty` | A folded list; step 9 as it was above how it is now, both tinted | Step 9 hidden, or no mark anywhere |
 | `docs: edit one item of a quoted list` | The quoted list folded, changed item marked | All twenty quoted items rendered |
 | `docs: append a paragraph to a quoted list` | Both sides on screen | The after side blank |
 | `docs: edit one item of a task list` | The added word marked, checkboxes on every item | No mark anywhere, or the item rendered without its checkbox |

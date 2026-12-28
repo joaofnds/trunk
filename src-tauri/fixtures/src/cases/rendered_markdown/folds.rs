@@ -10,9 +10,10 @@ pub(super) fn unbolded_step() -> Defect {
         after: steps("with emphasis here"),
         edited: r"docs: unbold one step of twenty
 
-Rendered view: the list folds, and step 9 survives the fold carrying its
-tint. A fold that hides the one changed item shows the reader an unmarked
-list in the default view, which is the defect.",
+Rendered view: the list folds, and step 9 survives the fold as its old text
+above its new one, each carrying its tint. A fold that hides the one changed
+item shows the reader an unmarked list in the default view, which is the
+defect.",
     }
 }
 
