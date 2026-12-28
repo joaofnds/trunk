@@ -5,6 +5,7 @@ import type { FileLabelStyle } from "../../../lib/command-replies.js";
 import { FILE_LABEL_STYLE } from "../../../lib/files/file-label-style.svelte.js";
 import type { PathMatch } from "../../../lib/files/path-filter.js";
 import { reportSizes } from "../fake-resize-observer.js";
+import { textOf } from "../shown-text.js";
 
 interface LabelProps {
 	readonly path: string;
@@ -17,7 +18,8 @@ export function showFullPath(props: LabelProps) {
 	return showLabel(props, "full-path");
 }
 
-/** Shows a label whose folders, or whose whole path in Full Path, have `room` pixels. */
+/** Shows a label whose names have `room` pixels, and whose folders have as many. In Full
+ *  Path the two share them. */
 export function showLabelWithRoom(
 	room: number,
 	props: LabelProps,
@@ -35,6 +37,11 @@ export function droppedFolders(): readonly string[] {
 	return screen
 		.queryAllByTestId("path-dropped")
 		.map((dropped) => dropped.textContent);
+}
+
+/** What the shown label draws of each name it has cut. */
+export function shortenedNames(): readonly string[] {
+	return screen.queryAllByTestId("name-cut").map(textOf);
 }
 
 function showLabel(props: LabelProps, style: FileLabelStyle) {

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { narrowDiffToolbar } from "./diff-toolbar-driver.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
-import { isCutShort, widthOf } from "./measure-element.js";
+import { widthOf } from "./measure-element.js";
 
 const NARROWEST_CENTER = 400;
 
@@ -25,7 +25,7 @@ test.for([
 
 			expect(width - NARROWEST_CENTER).toBeGreaterThanOrEqual(0);
 			expect(width - NARROWEST_CENTER).toBeLessThan(2);
-			expect(await isCutShort(diff.fileName)).toBe(false);
+			expect(await diff.fileName()).toBe("getting-started.md");
 			expect(buttons).toEqual(
 				buttons.map(({ name }) => ({ name, whole: true })),
 			);

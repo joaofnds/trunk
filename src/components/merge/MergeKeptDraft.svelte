@@ -21,7 +21,7 @@ const { draft, reopens, onclose, onretry, ondiscard }: Props = $props();
 	aria-label="Recover merge draft"
 >
 	<div class="flex items-center justify-between gap-2">
-		<span class="text-callout text-text"
+		<span class="flex min-w-0 text-callout text-text"
 			><FilePathLabel path={draft.path} /></span
 		>
 		<Button size="sm" aria-label="Close merge editor" onclick={onclose}

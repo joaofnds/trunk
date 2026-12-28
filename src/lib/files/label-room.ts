@@ -1,5 +1,12 @@
 import { measureTextWidth, type TextFont } from "../text-measure.js";
 
+export const PATH_FONT: TextFont = {
+	family: "sans",
+	weight: "regular",
+	step: "callout",
+};
+export const NAME_FONT: TextFont = { ...PATH_FONT, weight: "semibold" };
+
 /** What `gap-1` leaves between two parts of a label. */
 const GAP = 4;
 

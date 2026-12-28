@@ -1,7 +1,10 @@
 import { cpSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { Browser, Page } from "playwright";
-import type { UpdateStatus } from "../../src/lib/command-replies.js";
+import type {
+	FileLabelStyle,
+	UpdateStatus,
+} from "../../src/lib/command-replies.js";
 import { HostClient, type RepoSpec } from "../app/harness/host-client.js";
 import { newPage, VIEWPORT } from "./browser.js";
 import "./page/bindings.js";
@@ -97,6 +100,10 @@ export class AppPage {
 		event: "search-toggle" | "tauri://focus" | "tauri://blur",
 	): Promise<void> {
 		return this.currentHost().emit(event, null);
+	}
+
+	labelFiles(style: FileLabelStyle): Promise<void> {
+		return this.currentHost().emit("file-label-style-changed", style);
 	}
 
 	announceUpdate(status: UpdateStatus): Promise<void> {

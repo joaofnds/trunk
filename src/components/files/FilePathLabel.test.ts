@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import {
 	droppedFolders,
+	shortenedNames,
 	showFullPath,
 	showLabelWithRoom,
 } from "../../__tests__/helpers/files/shown-path-label.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
+import { textOf } from "../../__tests__/helpers/shown-text.js";
 import { stubTextWidth } from "../../__tests__/helpers/text-canvas.js";
 import { layOutText } from "../../__tests__/helpers/text-layout.js";
 import FilePathLabel from "./FilePathLabel.svelte";
@@ -114,6 +116,58 @@ describe(FilePathLabel, () => {
 			);
 
 			expect(droppedFolders()).toEqual(["src/lib/"]);
+		});
+	});
+
+	describe("with too little room for a name", () => {
+		const PATH = "src/Breadcrumb.svelte";
+		const OLD_PATH = "src/BreadcrumbTrail.svelte";
+		const ROOM = stubTextWidth("Bre…elte");
+
+		it.each(["filename-first", "full-path"] as const)(
+			"cuts the name in its middle in the %s style",
+			(style) => {
+				showLabelWithRoom(ROOM, { path: "Breadcrumb.svelte" }, style);
+
+				expect(shortenedNames()).toEqual(["Bre…elte"]);
+			},
+		);
+
+		it("keeps the whole name in the page", () => {
+			showLabelWithRoom(ROOM, { path: PATH });
+
+			expect(screen.getByText("Breadcrumb.svelte")).toBeInTheDocument();
+		});
+
+		it("shares the room between both names of a rename", () => {
+			showLabelWithRoom(2 * ROOM + stubTextWidth("→") + 8, {
+				path: PATH,
+				oldPath: OLD_PATH,
+			});
+
+			expect(shortenedNames()).toEqual(["Bre…elte", "Bre…elte"]);
+		});
+
+		it("shares the room between both names of a rename shown with its folders", () => {
+			showLabelWithRoom(
+				2 * (stubTextWidth("…/") + ROOM) + stubTextWidth("→") + 8,
+				{ path: PATH, oldPath: OLD_PATH },
+				"full-path",
+			);
+
+			expect(shortenedNames()).toEqual(["Bre…elte", "Bre…elte"]);
+			expect(droppedFolders()).toEqual(["src/", "src/"]);
+		});
+
+		it("keeps the letters a filter matched in their place on both sides of the cut", () => {
+			showLabelWithRoom(ROOM, {
+				path: PATH,
+				match: { path: [4, 20], oldPath: [] },
+			});
+
+			expect(screen.getAllByRole("mark", { hidden: true }).map(textOf)).toEqual(
+				["B", "e"],
+			);
 		});
 	});
 

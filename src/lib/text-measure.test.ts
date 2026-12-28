@@ -7,6 +7,7 @@ import {
 	stubTextWidth,
 } from "../__tests__/helpers/text-canvas.js";
 import {
+	cutMiddle,
 	measureTextWidth,
 	type TextFont,
 	truncateMiddle,
@@ -61,6 +62,32 @@ describe(measureTextWidth, () => {
 		expect(measureTextWidth("hello", { ...FONT, insideSvg: true })).toBe(
 			stubTextWidth("hello"),
 		);
+	});
+});
+
+describe(cutMiddle, () => {
+	it("keeps text that fits whole", () => {
+		expect(cutMiddle("abcdef", 42, sevenPerCharacter)).toEqual({
+			head: "abcdef",
+			hidden: "",
+			tail: "",
+		});
+	});
+
+	it("hides the letters in the middle that leave no room for an ellipsis", () => {
+		expect(cutMiddle("abcdef", 35, sevenPerCharacter)).toEqual({
+			head: "ab",
+			hidden: "cd",
+			tail: "ef",
+		});
+	});
+
+	it("hides all of the text where no letter fits beside the ellipsis", () => {
+		expect(cutMiddle("abcdef", 7, sevenPerCharacter)).toEqual({
+			head: "",
+			hidden: "abcdef",
+			tail: "",
+		});
 	});
 });
 

@@ -80,32 +80,47 @@ function createContext(): CanvasRenderingContext2D {
 	return created;
 }
 
+export interface MiddleCut {
+	readonly head: string;
+	/** The letters left out, or nothing where the text fits whole and is all `head`. */
+	readonly hidden: string;
+	readonly tail: string;
+}
+
+/** Hides letters from the middle of a text until the rest fits beside an ellipsis,
+ *  which stays however little room there is. */
+export function cutMiddle(
+	text: string,
+	maxWidth: number,
+	widthOf: (text: string) => number,
+): MiddleCut {
+	if (widthOf(text) <= maxWidth) return { head: text, hidden: "", tail: "" };
+
+	const letters = Array.from(text);
+	for (let kept = letters.length - 1; kept >= 1; kept--) {
+		const headLength = Math.floor(kept / 2);
+		const tailStart = letters.length - (kept - headLength);
+		const head = letters.slice(0, headLength).join("");
+		const tail = letters.slice(tailStart).join("");
+		if (widthOf(`${head}…${tail}`) > maxWidth) continue;
+
+		const hidden = letters.slice(headLength, tailStart).join("");
+		return { head, hidden, tail };
+	}
+
+	return { head: "", hidden: text, tail: "" };
+}
+
 export function truncateMiddle(
 	text: string,
 	maxWidth: number,
 	font: TextFont,
 	measureText: MeasureText,
 ): { text: string; width: number } {
-	if (text === "") return { text: "", width: 0 };
+	const widthOf = (candidate: string) => measureText(candidate, font);
+	const { head, hidden, tail } = cutMiddle(text, maxWidth, widthOf);
+	const drawn = hidden === "" ? head : `${head}…${tail}`;
+	const width = widthOf(drawn);
 
-	const measure = (t: string) => measureText(t, font);
-	const fullWidth = measure(text);
-	if (fullWidth <= maxWidth) return { text, width: fullWidth };
-
-	const ellipsis = "…";
-	const chars = Array.from(text);
-
-	for (let kept = chars.length - 1; kept >= 1; kept--) {
-		const headLength = Math.floor(kept / 2);
-		const head = chars.slice(0, headLength).join("");
-		const tail = chars.slice(chars.length - (kept - headLength)).join("");
-		const candidate = head + ellipsis + tail;
-		const w = measure(candidate);
-		if (w <= maxWidth) return { text: candidate, width: w };
-	}
-
-	const ellipsisWidth = measure(ellipsis);
-	if (ellipsisWidth > maxWidth) return { text: "", width: 0 };
-
-	return { text: ellipsis, width: ellipsisWidth };
+	return width <= maxWidth ? { text: drawn, width } : { text: "", width: 0 };
 }

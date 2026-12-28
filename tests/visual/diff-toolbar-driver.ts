@@ -59,10 +59,11 @@ const OPENERS: Readonly<
 };
 
 class DiffToolbarDriver {
-	readonly fileName: Locator;
+	constructor(readonly toolbar: Locator) {}
 
-	constructor(readonly toolbar: Locator) {
-		this.fileName = toolbar.getByTestId("path-leaf");
+	/** The name the toolbar shows, followed by what is drawn of it where it is cut. */
+	fileName(): Promise<string | null> {
+		return this.toolbar.getByTestId("path-leaf").textContent();
 	}
 
 	buttons() {

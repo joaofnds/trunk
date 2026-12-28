@@ -3,9 +3,9 @@ import type { MarkedPath } from "../../lib/files/drop-folders.js";
 import { getFileLabelStyle } from "../../lib/files/file-label-style.svelte.js";
 import { splitFilePath } from "../../lib/files/file-path.js";
 import type { PathMatch } from "../../lib/files/path-filter.js";
+import FileNames from "./FileNames.svelte";
 import FullPath from "./FullPath.svelte";
 import PathFolders from "./PathFolders.svelte";
-import PathMatchText from "./PathMatchText.svelte";
 
 interface Props {
 	path: string;
@@ -35,15 +35,7 @@ const oldMarks = $derived(match?.oldPath ?? []);
 const moved = $derived(
 	previous !== null && previous.directory !== current.directory,
 );
-const formerName = $derived(
-	previous === null || previous.name === current.name ? null : previous.name,
-);
-const nameStart = $derived(path.length - current.name.length);
-const formerNameStart = $derived(
-	oldPath === null || previous === null
-		? 0
-		: oldPath.length - previous.name.length,
-);
+const renamed = $derived(previous !== null && previous.name !== current.name);
 
 /** The letters matched in a part both paths have, which starts `shift` further on in
  *  the new one. */
@@ -52,10 +44,6 @@ function sharedMarks(shift: number): readonly number[] {
 
 	return Array.from(new Set([...marks, ...shifted])).sort((a, b) => a - b);
 }
-
-const nameMarks = $derived(
-	formerName === null ? sharedMarks(nameStart - formerNameStart) : marks,
-);
 
 const folders = $derived.by((): readonly MarkedPath[] => {
 	if (previous !== null && moved) {
@@ -76,10 +64,16 @@ const folders = $derived.by((): readonly MarkedPath[] => {
 	return [{ text: directory + slash, positions }];
 });
 
-const fullPaths = $derived.by((): readonly MarkedPath[] => {
+const paths = $derived.by((): readonly MarkedPath[] => {
 	const to = { text: path, positions: marks };
 
 	return oldPath === null ? [to] : [{ text: oldPath, positions: oldMarks }, to];
+});
+
+const named = $derived.by((): readonly MarkedPath[] => {
+	if (oldPath === null || renamed) return paths;
+
+	return [{ text: path, positions: sharedMarks(path.length - oldPath.length) }];
 });
 </script>
 
@@ -91,32 +85,9 @@ const fullPaths = $derived.by((): readonly MarkedPath[] => {
 	data-tooltip-shows={tree ? undefined : "when-cut"}
 >
 	{#if fullPath}
-		<FullPath paths={fullPaths} filtered={match !== undefined} />
+		<FullPath {paths} filtered={match !== undefined} />
 	{:else}
-		<span class="flex items-baseline gap-1 min-w-0 overflow-hidden">
-			{#if formerName !== null}
-				<span class="former truncate text-text-muted"
-					><bdi
-						><PathMatchText
-							text={formerName}
-							positions={oldMarks}
-							offset={formerNameStart}
-						/></bdi
-					></span
-				>
-				<span class="flex-none text-text-muted">→</span>
-			{/if}
-			<span
-				class="cut-front"
-				class:font-semibold={!match}
-				data-testid="path-leaf"
-				><PathMatchText
-					text={current.name}
-					positions={nameMarks}
-					offset={nameStart}
-				/></span
-			>
-		</span>
+		<FileNames paths={named} filtered={match !== undefined} />
 		{#if folders.length > 0}
 			<PathFolders
 				{folders}
@@ -127,11 +98,3 @@ const fullPaths = $derived.by((): readonly MarkedPath[] => {
 		{/if}
 	{/if}
 </span>
-
-<style>
-.former {
-	flex: 1 1 0;
-	min-width: 2ch;
-	max-width: max-content;
-}
-</style>
