@@ -29,6 +29,27 @@ mod keywords {
     }
 
     #[test]
+    fn that_are_operators_in_typescript() {
+        assert_eq!(
+            drawn_as("syn-keyword", "new Repo(); typeof repo;", "ts"),
+            ["new", "typeof"]
+        );
+    }
+
+    #[test]
+    fn that_are_operators_in_python() {
+        assert_eq!(drawn_as("syn-keyword", "a and not b", "py"), ["and", "not"]);
+    }
+
+    #[test]
+    fn that_are_operators_in_java() {
+        assert_eq!(
+            drawn_as("syn-keyword", "a instanceof Repo;", "java"),
+            ["instanceof"]
+        );
+    }
+
+    #[test]
     fn of_a_svelte_block() {
         assert_eq!(
             drawn_as("syn-keyword", "{#if count > 0}", "svelte"),

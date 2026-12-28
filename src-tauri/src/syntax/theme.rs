@@ -16,6 +16,8 @@ const CLASSES: [(&str, &str); 13] = [
     (
         "syn-keyword",
         "keyword, storage, meta.selector,
+        keyword.operator.new, keyword.operator.expression, keyword.operator.word,
+        keyword.operator.logical.python,
         markup.italic, punctuation.definition.italic, markup.changed",
     ),
     (
