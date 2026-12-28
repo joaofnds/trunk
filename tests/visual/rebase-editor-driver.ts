@@ -26,8 +26,7 @@ export function rebaseEditor(): Scene<RebaseEditorParts> {
 		await app.openRepository(TWO_COMMITS, signal);
 		await page
 			.getByRole("option")
-			.filter({ hasText: "change" })
-			.last()
+			.filter({ hasText: "base" })
 			.click({ button: "right", signal });
 		await chooseItem(page, "Interactive Rebase…", signal);
 
