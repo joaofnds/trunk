@@ -27,6 +27,9 @@ for edits within the code, including a change as small as a single operator.
 A new line stays plain even if its closing `;` was there before, since that
 matches the end of any statement.
 
+Judge whether an edit is a rewrite by the lines that have a counterpart. New
+lines beside an edited one say nothing about how much of that line changed.
+
 Keep quiet whatever a line shares with its counterpart at either end. When
 `clock.advance()` becomes `app.clock.advance()`, highlight `app.` alone.
 

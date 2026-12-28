@@ -568,6 +568,43 @@ fn a_new_line_stays_plain_where_only_its_closing_mark_was_there_before() {
 }
 
 #[test]
+fn an_edited_line_stays_marked_however_many_lines_were_added_below_it() {
+    let lines = [
+        del("import { a } from \"./letters\";\n"),
+        add("import { a, b } from \"./letters\";\n"),
+        add("import { one } from \"./numbers\";\n"),
+        add("import { red } from \"./colors\";\n"),
+        add("import { circle } from \"./shapes\";\n"),
+        add("import { spring } from \"./seasons\";\n"),
+    ];
+
+    let spans = word_diff(&lines).spans;
+
+    assert_eq!(
+        all_emphasized(&lines, &spans),
+        [vec![], vec![", b"], vec![], vec![], vec![], vec![]]
+    );
+}
+
+#[test]
+fn an_edited_line_stays_marked_however_many_lines_were_removed_above_it() {
+    let lines = [
+        del("Metrics are flushed every thirty seconds.\n"),
+        del("Retry budgets cap exponential backoff.\n"),
+        del("Server configuration lives in one file.\n"),
+        del("let total = 1;\n"),
+        add("let total = 2;\n"),
+    ];
+
+    let spans = word_diff(&lines).spans;
+
+    assert_eq!(
+        all_emphasized(&lines, &spans),
+        [vec![], vec![], vec![], vec!["1"], vec!["2"]]
+    );
+}
+
+#[test]
 fn a_replaced_name_stays_marked_where_the_lines_share_only_their_punctuation() {
     let lines = [
         del("  ...changes,\n"),

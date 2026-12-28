@@ -40,14 +40,19 @@ impl<'a> Edit<'a> {
             old.unmark_shared_ends(new);
             old.narrow_with(new);
         }
+
+        // The run-level diff can carry unchanged words across a line break. The marks then
+        // tell the words that moved from the ones that are new, so every line keeps its own.
+        let words_stay_in_place = edit.each_pair_keeps_its_words();
+        if words_stay_in_place {
+            edit.set_aside_new_lines(&pairs);
+        }
         if edit.reads_as_a_rewrite() {
             return None;
         }
 
-        // The run-level diff can carry unchanged words across a line break. The marks then
-        // tell the words that moved from the ones that are new, so every line keeps its own.
-        if edit.each_pair_keeps_its_words() {
-            edit.unmark_new_lines(&pairs);
+        if words_stay_in_place {
+            edit.unmark_unrelated_lines();
         }
         for line in edit.old.iter_mut().chain(&mut edit.new) {
             line.trim_marks();
@@ -74,13 +79,10 @@ impl<'a> Edit<'a> {
         op: &DiffOp,
         deadline: &WordDiffDeadline,
     ) -> bool {
+        // Lines added beside an edited one lower the share of words both sides have, and a
+        // dotted path is a single word, so that share cannot tell an edit from a rewrite.
         let mut options = InlineChangeOptions::new();
-        options.semantic_cleanup(true);
-        if self.old.len() == 1 && self.new.len() == 1 {
-            // A dotted path may be a single Unicode word. Judge the edit
-            // after narrowing its members, even with no other tokens in common.
-            options.min_ratio(0.0);
-        }
+        options.semantic_cleanup(true).min_ratio(0.0);
 
         let mut found = false;
         for change in
@@ -120,29 +122,34 @@ impl<'a> Edit<'a> {
 
     fn reads_as_a_rewrite(&self) -> bool {
         let lines = || self.old.iter().chain(&self.new);
-        let changed: usize = lines().map(EditedLine::visible_bytes).sum();
+        let changed: usize = lines().map(EditedLine::compared_bytes).sum();
         let emphasized: usize = lines().map(EditedLine::marked_bytes).sum();
         let (most, of) = COVERAGE_MAX;
 
         changed > 0 && emphasized * of > changed * most
     }
 
-    /// The line's own tint says all of it is new or gone. A line with others opposite it
-    /// keeps its marks where the two sides share some punctuation, since those tell which
-    /// words were replaced.
-    fn unmark_new_lines(&mut self, pairs: &[(usize, usize)]) {
+    /// The line's own tint says all of it is new or gone.
+    fn set_aside_new_lines(&mut self, pairs: &[(usize, usize)]) {
         let end = (self.old.len(), self.new.len());
         let mut start = (0, 0);
         for &(old_end, new_end) in pairs.iter().chain([&end]) {
             let old = &mut self.old[start.0..old_end];
             let new = &mut self.new[start.1..new_end];
-            let nothing_opposite = old.is_empty() || new.is_empty();
-            for line in old.iter_mut().chain(new) {
-                if nothing_opposite || line.keeps_nothing() {
-                    line.spans.clear();
-                }
+            if old.is_empty() || new.is_empty() {
+                old.iter_mut().chain(new).for_each(EditedLine::set_aside);
             }
             start = (old_end + 1, new_end + 1);
+        }
+    }
+
+    /// A line with others opposite it keeps its marks where the two sides share some
+    /// punctuation, since those tell which words were replaced.
+    fn unmark_unrelated_lines(&mut self) {
+        for line in self.old.iter_mut().chain(&mut self.new) {
+            if line.partner.is_none() && line.keeps_nothing() {
+                line.spans.clear();
+            }
         }
     }
 }

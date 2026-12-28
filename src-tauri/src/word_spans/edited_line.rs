@@ -7,6 +7,7 @@ pub(super) struct EditedLine<'a> {
     text: &'a str,
     pub(super) spans: Vec<WordSpan>,
     pub(super) partner: Option<usize>,
+    compared: bool,
     retained: Retained,
 }
 
@@ -23,6 +24,7 @@ impl<'a> EditedLine<'a> {
             text,
             spans: Vec::new(),
             partner: None,
+            compared: true,
             retained: Retained::default(),
         }
     }
@@ -65,8 +67,18 @@ impl<'a> EditedLine<'a> {
         self.retained.all == 0
     }
 
-    pub(super) fn visible_bytes(&self) -> usize {
-        self.text.trim_end_matches(['\n', '\r']).len()
+    /// Takes it out of what the edit is judged by, since it has no line to be compared with.
+    pub(super) fn set_aside(&mut self) {
+        self.spans.clear();
+        self.compared = false;
+    }
+
+    pub(super) fn compared_bytes(&self) -> usize {
+        if self.compared {
+            self.text.trim_end_matches(['\n', '\r']).len()
+        } else {
+            0
+        }
     }
 
     pub(super) fn marked_bytes(&self) -> usize {

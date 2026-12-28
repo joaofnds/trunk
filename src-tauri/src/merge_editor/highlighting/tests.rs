@@ -25,6 +25,18 @@ fn text_files_show_the_changed_values_without_a_syntax_grammar() {
 }
 
 #[test]
+fn a_line_only_one_side_added_leaves_the_words_above_it_marked() {
+    let old = ["  openFileHistoryOf: undefined,"];
+    let new = ["  openFileHistoryOf: null,", "  tallies: new Map(),"];
+
+    let sides = highlighted("theme.unknown", &[replacements(&old, &new)]);
+
+    assert_eq!(emphasis(&sides.ours_spans, 1, old[0]), ["undefined"]);
+    assert_eq!(emphasis(&sides.theirs_spans, 1, new[0]), ["null"]);
+    assert!(!sides.theirs_spans.contains_key(&2));
+}
+
+#[test]
 fn separate_parsers_follow_each_side_across_conflict_boundaries() {
     let tail = "let value = 1;";
     let regions = [
