@@ -278,6 +278,10 @@ advisor checked it.
 
 - The tab keeps what it last showed, says it is disconnected, and reconnects on its
   own. A request in flight fails with an error the window can tell from a git failure.
+- A tab put back at launch, or by reopening its group, while its machine is away waits
+  the same way with nothing to show yet, and opens once the machine is connected. A
+  machine asleep or on another version of Trunk is away for a while, so closing the tab
+  would lose it at every update, and only a repository that is gone closes its tab.
 - After a reconnect the window opens the repository again and re-reads everything. A
   new server holds none of the old one's state, and events sent while the link was
   down are gone. Lost with the old server: the branch a delete could have put back,

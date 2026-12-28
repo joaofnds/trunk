@@ -36,7 +36,7 @@ impl OpenRepositories {
         let mut open = self.0.lock().unwrap();
         let path = request.path();
 
-        if request.command == OPENS {
+        if request.opens() {
             open.entry(path.into()).or_default();
         }
         if request.command == HIDES

@@ -110,6 +110,13 @@ describe(App, () => {
 				);
 			});
 
+			it("is let go of, so nothing waits for it", async () => {
+				await app.pickRecent("unplugged");
+				await repliesShown();
+
+				expect(app.paths("close_repo")).toEqual([unplugged.path]);
+			});
+
 			it("stays in the list", async () => {
 				await app.pickRecent("unplugged");
 				await repliesShown();

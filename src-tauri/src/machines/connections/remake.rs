@@ -8,13 +8,21 @@ use crate::machines::reached::{Locked, Reached, Standing};
 use crate::machines::{Refused, Settings};
 
 impl Connections {
+    /// The window waits for a word on a machine it takes to be lost, so one that is not is
+    /// told as connected.
     pub(in crate::machines) fn reconnect(self: &Arc<Self>, machine: &str, tell: &Tell) {
-        let reached = self.reached.lock().unwrap();
-        let (Some(settings), Some(known)) = (&self.settings, reached.get(machine)) else {
+        let Some(settings) = &self.settings else {
             return;
         };
 
-        if !known.may_be_tried_again() {
+        let reached = self.reached.lock().unwrap();
+        let known = reached.get(machine);
+        if known.is_some_and(Reached::is_being_tried) {
+            return;
+        }
+
+        if !known.is_some_and(Reached::is_lost) {
+            tell(Notice::connected(machine));
             return;
         }
 

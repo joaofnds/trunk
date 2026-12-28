@@ -1,14 +1,14 @@
 use serde_json::Value;
 use trunk_git::error::Code;
 
-use super::Unreached;
+use super::Failure;
 use super::connection::rejection;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Refused {
     Unavailable,
     Lost,
-    Unreached { reason: Unreached, why: String },
+    Unreached(Failure),
 }
 
 impl Refused {
@@ -19,7 +19,7 @@ impl Refused {
                 "Tailscale is not installed on this machine, so Trunk reaches no other machine.",
             ),
             Self::Lost => not_connected(machine),
-            Self::Unreached { why, .. } => rejection(
+            Self::Unreached(Failure { why, .. }) => rejection(
                 Code::MachineUnreachable,
                 &format!("Could not connect to {machine}: {why}"),
             ),

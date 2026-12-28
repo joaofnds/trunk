@@ -4,11 +4,11 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::Connections;
-use crate::machines::Request;
 use crate::machines::connection::Connection;
 use crate::machines::notice::{Notice, Tell};
 use crate::machines::open_repositories::OpenRepositories;
-use crate::machines::reached::Reached;
+use crate::machines::reached::{Reached, Standing};
+use crate::machines::{Refused, Request};
 
 pub(in crate::machines) enum Route {
     There(Arc<Connection>, OpenRepositories),
@@ -31,16 +31,17 @@ impl Connections {
             return Ok(Route::Here);
         }
 
-        let connection;
-        (reached, connection) = self.connected(reached, &request.machine, tell);
-        let route = match connection {
+        let made;
+        (reached, made) = self.connection_of(reached, &request.machine, tell);
+        let route = match made {
             Ok(connection) => {
                 let known = &reached[&request.machine];
                 Route::There(connection, known.open.clone())
             }
-            Err(refusal) => {
+            Err(refused) => {
                 if !closes_what_cannot_be_reached(&mut reached, request, tell) {
-                    return Err(refusal);
+                    waits_for_its_machine(&mut reached, request, &refused, tell);
+                    return Err(refused.rejection(&request.machine));
                 }
 
                 Route::Here
@@ -83,4 +84,30 @@ fn closes_what_cannot_be_reached(
     }
 
     true
+}
+
+/// The next try that reaches the machine opens the repository there, so a tab put back
+/// while its machine is away needs no second request. The window closes one it will not
+/// wait for.
+fn waits_for_its_machine(
+    reached: &mut HashMap<String, Reached>,
+    request: &Request,
+    refused: &Refused,
+    tell: &Tell,
+) {
+    let why = match refused {
+        Refused::Unavailable => return,
+        Refused::Lost => None,
+        Refused::Unreached(failure) => Some(failure),
+    };
+    if !request.opens() {
+        return;
+    }
+
+    let known = reached.entry(request.machine.clone()).or_default();
+    known.open.keep(request);
+    if !known.is_lost() {
+        known.standing = Standing::Lost;
+        tell(Notice::not_connected(&request.machine, why));
+    }
 }

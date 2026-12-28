@@ -41,10 +41,10 @@ fn a_connection_that_ended_first_says_so() {
 
 #[test]
 fn a_machine_that_was_not_asked_says_why() {
-    let unreached = Refused::Unreached {
-        reason: Unreached::NotSharing,
-        why: "Trunk is not sharing there".into(),
-    };
+    let unreached = Refused::Unreached(Failure::needing_a_change(
+        "Trunk is not sharing there",
+        Unreached::NotSharing,
+    ));
 
     assert_eq!(
         [

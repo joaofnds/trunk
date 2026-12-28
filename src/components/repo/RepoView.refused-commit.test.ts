@@ -106,7 +106,7 @@ describe(RepoView, () => {
 				expect(host.selection.row).toBe("second");
 				expect(
 					screen
-						.getByText("Commit second opens once delta answers.")
+						.getByText("Commit second opens once delta is connected.")
 						.closest('[role="status"]'),
 				).toBeVisible();
 				expect(errorsShown()).toEqual([]);

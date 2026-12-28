@@ -36,9 +36,9 @@ pub(super) enum Standing {
         connection: Arc<Connection>,
         unused: bool,
     },
-    /// The connection ended with repositories open and none could be made in its place, and
-    /// the window was told so. A request is rejected where it is made, and only
-    /// `Connections::reconnect` tries again.
+    /// The window has repositories open there that no connection reaches, since the last
+    /// one ended or the first could not be made, and it was told so. A request is rejected
+    /// where it is made, and only `Connections::reconnect` tries again.
     Lost,
 }
 
@@ -63,10 +63,6 @@ impl Reached {
 
     pub(super) const fn keeps_a_request(&self) -> bool {
         self.is_being_tried() && !self.is_lost()
-    }
-
-    pub(super) const fn may_be_tried_again(&self) -> bool {
-        matches!(self.standing, Standing::Lost)
     }
 
     pub(super) fn ended_with_repositories_open(&self) -> bool {

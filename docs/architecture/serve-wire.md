@@ -492,11 +492,12 @@ bytes follow such a line. A server holds a repository only once it was asked
 to open it, and leaves out of its graph only the refs it was told to hide. So the viewing
 side remembers each `open_repo` it sent a machine until a `close_repo` or
 `force_close_repo` for the same path, and with it the last `set_ref_visibility` for that
-path. On the new connection it sends each `open_repo` again, then that
-`set_ref_visibility`, and waits for each reply before it sends the command that needed
-the connection. Nothing else the old server held is rebuilt. What it kept to undo a
-branch deletion and an operation it was running are gone with it, and it numbers its
-graph revisions from the start again.
+path. It remembers one it could not send for want of a connection too, so the connection
+that is made next opens that repository. On the new connection it sends each `open_repo`
+again, then that `set_ref_visibility`, and waits for each reply before it sends the
+command that needed the connection. Nothing else the old server held is rebuilt. What it
+kept to undo a branch deletion and an operation it was running are gone with it, and it
+numbers its graph revisions from the start again.
 
 A `repo-changed` the server pushes for a repository the window has open on that machine
 is read into the payload `src-tauri/src/repo_changed.rs` defines and emitted to the window as
@@ -577,7 +578,11 @@ file among it, and the window writes some of that back.
 A tab left alone sends nothing, so a connection made only by a command would leave it
 showing a repository it can no longer reach, with nothing said. The thread that read the
 connection therefore makes the next one itself, as soon as the old one has been closed,
-whenever the window has a repository open on that machine. A command
+whenever the window has a repository open on that machine. An `open_repo` refused
+because the machine could not be reached counts as open here: the machine is not
+connected from then on, which the window is told with the reason, so a tab put back at
+launch waits for its machine. A repository picked while its machine is away is reported
+as not opened, and the window sends a `close_repo` for it. A command
 that finds the connection ended before that thread got there has the next one made in
 its place, the same way and to the same end, and the thread then finds nothing left to
 do. That try runs on a thread of its own, and the command waits for it as every command
@@ -659,7 +664,9 @@ While a machine is being tried:
 
 Once a try has failed, only the app command `reconnect_machine` tries again. It takes
 the machine's name, makes one try and answers when the try is over, which is ten seconds
-later at most for a machine that never answers. The window hears how it went by the same
+later at most for a machine that never answers. For a machine that is connected, or that
+the viewing side knows nothing of, it makes no try and the window hears `connected: true`,
+so a window that missed the news stops waiting. The window hears how it went by the same
 event: `connected: true` after the notices of the new connection, or `connected: false`
 with why this try failed. The window calls it a second after it hears the machine is not
 connected, then after each try that fails waits twice as long, up to five seconds, and

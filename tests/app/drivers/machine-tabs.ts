@@ -10,7 +10,7 @@ import type { TabGroup } from "../../../src/lib/tabs/tab-strip.js";
 import { setup } from "../harness/index.js";
 import { openContextMenu } from "./dom.js";
 import type { AppDriver } from "./index.js";
-import { seedRepositories } from "./saved-tabs.js";
+import { launch, seedRepositories } from "./saved-tabs.js";
 
 export async function onDelta(names: readonly string[]) {
 	const app = await setup({ otherMachines: true });
@@ -27,6 +27,18 @@ export async function onDelta(names: readonly string[]) {
 	const folder = (name: string) => basename(seeded(name).repoPath ?? "");
 	const alone = (name: string) => `${folder(name)} delta`;
 	return { app, tab, folder, alone };
+}
+
+export async function launchedWithDeltaAway() {
+	const onDeltaToo = await onDelta(["First", "Second", "Third"]);
+	const { app, tab } = onDeltaToo;
+	await app.machines.deltaStopsAnswering();
+	await launch(app, {
+		open: [tab("Second"), tab("Third"), tab("First")],
+		machines: NO_MACHINES,
+	});
+
+	return onDeltaToo;
 }
 
 export const deltaTabs: TabGroup = {

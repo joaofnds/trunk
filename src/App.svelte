@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import RecentReposPicker from "./components/picker/RecentReposPicker.svelte";
+import RepositoryLoading from "./components/repo/RepositoryLoading.svelte";
 import RepoView from "./components/repo/RepoView.svelte";
 import { repoPanels } from "./components/repo/repo-panels.js";
 import SettingsDialog from "./components/settings/SettingsDialog.svelte";
@@ -194,7 +195,10 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 								/>
 							{/key}
 						{:else}
-							<PaneMessage tone="busy">Loading repository…</PaneMessage>
+							<RepositoryLoading
+								repoPath={tab.repoPath}
+								tabActive={tab.id === tabs.activeId}
+							/>
 						{/if}
 					{:else}
 						<WelcomeScreen

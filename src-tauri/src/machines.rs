@@ -35,7 +35,7 @@ pub(crate) use macs::Macs;
 pub(crate) use name::Name;
 pub use notice::Notice;
 pub use question::Question;
-pub use reach::{Settings, Unreached};
+pub use reach::{Failure, Settings, Unreached};
 pub(crate) use recent::Recent;
 pub use refused::Refused;
 pub use request::Request;
@@ -104,6 +104,9 @@ impl Machines {
     /// every request for it, the waiting ones included, is rejected until a server there
     /// answers. Once a try has failed only `reconnect` makes another.
     ///
+    /// A repository the machine could not be reached to open is rejected with why, counts
+    /// as open there from then on, and opens once a server there answers.
+    ///
     /// A request that closes a repository is answered here while the machine is not
     /// connected, or where the window has it not open there, and makes no connection.
     ///
@@ -169,7 +172,8 @@ impl Machines {
         Ok((bytes, asset.mime))
     }
 
-    /// Waits for the connection, until the try is given up at the latest. When a try at
+    /// Tries a machine the window was told is not connected, and tells of any other that it
+    /// is. Waits for the connection, until the try is given up at the latest. When a try at
     /// the machine is already under way this returns at once, and how it goes is told to
     /// whatever began it.
     ///

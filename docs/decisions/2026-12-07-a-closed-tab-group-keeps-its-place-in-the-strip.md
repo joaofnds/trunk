@@ -67,7 +67,9 @@ and leaves the group. When it was the group's last open tab, the group closes in
 and keeps every tab that failed, in the group's order, so a group none of whose
 repositories open stays closed with all of them. This overrides the shaping's first
 proposal, which kept a failed repository in the group's list. João chose "Drop it" on
-2026-12-07. The browsers offer no precedent here, since a URL always opens.
+2026-12-07. The browsers offer no precedent here, since a URL always opens. A repository
+on a machine that is not connected has not failed. It keeps its tab and its place in the
+group, and opens once the machine is connected.
 
 ### 4. Bulk closes keep the groups they empty
 

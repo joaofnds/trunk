@@ -23,7 +23,7 @@ describe(CommitDetailLoading, () => {
 			awaitingDelta(false);
 
 			expect(screen.getByRole("status")).toHaveTextContent(
-				"Commit abc123d opens once delta answers.",
+				"Commit abc123d opens once delta is connected.",
 			);
 			expect(
 				screen.getByRole("status").querySelector('[aria-hidden="true"]'),

@@ -6,7 +6,6 @@ use serde_json::{Value, json};
 
 use super::connection::Connection;
 use super::notice::Tell;
-use super::reach::Failure;
 use super::reached::{Locked, Reached};
 use super::{AssetRequest, Deadline, Name, Refused, Settings};
 use crate::repo_path::RepoPath;
@@ -63,7 +62,9 @@ impl Connections {
             return Err(json!(RepoPath::from(name.to_string()).not_open()));
         }
 
-        self.connected(reached, &asset.machine, tell).1
+        self.connection_of(reached, &asset.machine, tell)
+            .1
+            .map_err(|refused| refused.rejection(&asset.machine))
     }
 
     fn once_no_try_keeps_a_request(&self, machine: &str) -> Locked<'_> {
@@ -76,17 +77,6 @@ impl Connections {
 
     /// The caller holds the returned lock until it has kept what it needs, so no other
     /// request finds the connection before that.
-    fn connected<'a>(
-        self: &'a Arc<Self>,
-        reached: Locked<'a>,
-        machine: &str,
-        tell: &Tell,
-    ) -> (Locked<'a>, Result<Arc<Connection>, Value>) {
-        let (reached, made) = self.connection_of(reached, machine, tell);
-
-        (reached, made.map_err(|refused| refused.rejection(machine)))
-    }
-
     fn connection_of<'a>(
         self: &'a Arc<Self>,
         reached: Locked<'a>,
@@ -128,11 +118,10 @@ impl Connections {
 
         let made;
         (reached, made) = self.attempt(reached, settings, machine, tell);
-        let made = made.map_err(|Failure { why, reason, .. }| Refused::Unreached { reason, why });
         if made.is_err() {
             reached.remove(machine);
         }
 
-        (reached, made)
+        (reached, made.map_err(Refused::Unreached))
     }
 }

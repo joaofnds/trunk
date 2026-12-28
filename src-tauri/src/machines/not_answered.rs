@@ -3,7 +3,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use super::answer::{NOT_UNDERSTOOD, said};
-use super::{Answer, Refused, Unreached};
+use super::{Answer, Failure, Refused, Unreached};
 
 const ENDED_UNANSWERED: &str = "the connection ended before it answered";
 
@@ -21,7 +21,7 @@ impl From<Refused> for NotAnswered {
         match refused {
             Refused::Unavailable => Self::Unavailable,
             Refused::Lost => Self::NotConnected,
-            Refused::Unreached { reason, why } => Self::Unreached { reason, why },
+            Refused::Unreached(Failure { reason, why, .. }) => Self::Unreached { reason, why },
         }
     }
 }

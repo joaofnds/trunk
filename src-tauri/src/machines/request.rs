@@ -42,6 +42,11 @@ impl Request {
             .as_str()
             .expect("a request is made with its path")
     }
+
+    pub(super) fn opens(&self) -> bool {
+        self.command == OPENS
+    }
+
     pub(super) fn closes(&self) -> bool {
         CLOSES.contains(&self.command.as_str())
     }

@@ -17,7 +17,7 @@ describe("a commit pressed while its machine is not connected", () => {
 			app.commitDetail.waitsFor("delta"),
 		);
 		expect(app.commitDetail.pendingSays()).toBe(
-			`Commit ${app.repo.shaOf("First")} opens once delta answers.`,
+			`Commit ${app.repo.shaOf("First")} opens once delta is connected.`,
 		);
 		expect(app.repo.showsAsSelected("First")).toBe(true);
 		expect(app.toasts()).toEqual([]);

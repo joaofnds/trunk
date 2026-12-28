@@ -1,5 +1,5 @@
 use serde_json::Value;
-use trunk_lib::machines::{Refused, Unreached};
+use trunk_lib::machines::{Failure, Refused, Unreached};
 
 use crate::machines::fixtures::machine::{Delta, NEVER_ANSWERED};
 use crate::machines::fixtures::scripts::HANGS_UP;
@@ -27,10 +27,11 @@ fn a_question_for_a_machine_that_cannot_be_reached_is_refused_with_why() {
 
     assert_eq!(
         asked,
-        Err(Refused::Unreached {
-            reason: Unreached::Other,
+        Err(Refused::Unreached(Failure {
             why: NEVER_ANSWERED.into(),
-        })
+            reason: Unreached::Other,
+            needs_a_change: false,
+        }))
     );
 }
 

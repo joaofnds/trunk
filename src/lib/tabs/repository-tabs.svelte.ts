@@ -1,9 +1,15 @@
 import { SvelteMap } from "svelte/reactivity";
+import { failedForNoConnection } from "../machines/no-connection.js";
 import type { Scheduler } from "../scheduler.js";
 import type { TabInfo } from "./tab-info.js";
 
 export type RepositoryTab = Pick<TabInfo, "id" | "repoPath">;
 export type OpenRepositoryTab = RepositoryTab & { readonly repoPath: string };
+
+interface ShownTab extends RepositoryTab {
+	/** False while the machine its repository is on is not connected. */
+	readonly reachable: boolean;
+}
 
 export function repositoryPathKey(path: string): string;
 export function repositoryPathKey(path: string | null): string | null;
@@ -16,6 +22,7 @@ type Step = (typeof STEPS)[number];
 
 class RepositorySession {
 	#step = $state<Step>("waiting");
+	reachable = $state(true);
 
 	readonly id: string;
 	readonly path: string;
@@ -31,6 +38,15 @@ class RepositorySession {
 		if (!this.reached(step)) this.#step = step;
 	}
 
+	couldNotBeReached(): void {
+		this.reachable = false;
+		this.#step = "waiting";
+	}
+
+	get waitsForItsMachine(): boolean {
+		return !this.reachable && !this.reached("opening");
+	}
+
 	reached(step: Step): boolean {
 		return STEPS.indexOf(this.#step) >= STEPS.indexOf(step);
 	}
@@ -40,6 +56,7 @@ interface RepositoryLifecycle {
 	open(path: string): Promise<void>;
 	close(path: string): Promise<void>;
 	loadUnvisitedBadge(tab: OpenRepositoryTab): Promise<void>;
+	unreached(path: string): void;
 	failed(tab: OpenRepositoryTab, error: unknown): void;
 }
 
@@ -115,16 +132,14 @@ export class RepositoryTabs {
 			this.requestedOpens.set(key, opening);
 		}
 		opening.join();
-		let ready = false;
 		try {
 			await opening.ready;
-			ready = true;
 			attach(opening.path);
 		} finally {
 			opening.leave();
 			if (!opening.wanted) {
 				this.requestedOpens.delete(key);
-				if (ready) void this.closeUnused(opening.path);
+				void this.closeUnused(opening.path);
 			}
 		}
 	}
@@ -135,11 +150,13 @@ export class RepositoryTabs {
 		await this.lifecycle.close(path);
 	}
 
-	update(tabs: readonly RepositoryTab[], activeId: string): void {
+	update(tabs: readonly ShownTab[], activeId: string): void {
 		for (const [id, session] of this.sessions) {
-			if (!tabs.some((tab) => tab.id === id && tab.repoPath === session.path)) {
-				this.sessions.delete(id);
-			}
+			const shown = tabs.find(
+				(tab) => tab.id === id && tab.repoPath === session.path,
+			);
+			if (shown) session.reachable = shown.reachable;
+			else this.sessions.delete(id);
 		}
 		this.activeId = activeId;
 		const active = this.sessions.get(activeId);
@@ -158,11 +175,24 @@ export class RepositoryTabs {
 		return this.#hasReached(tab, "visited");
 	}
 
+	waitsForItsMachine(tab: RepositoryTab): boolean {
+		const session = this.sessions.get(tab.id);
+		return session?.path === tab.repoPath && session.waitsForItsMachine;
+	}
+
 	viewReady(tab: RepositoryTab): void {
 		if (!this.wasVisited(tab)) return;
 
 		this.sessions.get(tab.id)?.reach("drawn");
 		this.armBackground();
+	}
+
+	/** Nothing is drawn of a repository whose machine is away, so it keeps none
+	 *  behind it waiting. */
+	#drawsFirst(): boolean {
+		const active = this.sessions.get(this.activeId);
+
+		return active?.reachable === true && !active.reached("drawn");
 	}
 
 	#hasReached(tab: RepositoryTab, step: Step): boolean {
@@ -176,7 +206,14 @@ export class RepositoryTabs {
 	}
 
 	private async prepare(session: RepositorySession): Promise<void> {
-		if (session.reached("opening") || this.disposed || this.opening) return;
+		if (
+			session.reached("opening") ||
+			this.disposed ||
+			this.opening ||
+			session.waitsForItsMachine
+		) {
+			return;
+		}
 
 		this.opening = session;
 		session.reach("opening");
@@ -211,13 +248,16 @@ export class RepositoryTabs {
 				session.reach(session.id === this.activeId ? "visited" : "open");
 			});
 		} catch (error) {
-			if (isCurrent()) {
-				this.sessions.delete(session.id);
-				this.lifecycle.failed(
-					{ id: session.id, repoPath: session.path },
-					error,
-				);
+			if (!isCurrent()) return;
+
+			if (failedForNoConnection(error)) {
+				session.couldNotBeReached();
+				this.lifecycle.unreached(session.path);
+				return;
 			}
+
+			this.sessions.delete(session.id);
+			this.lifecycle.failed({ id: session.id, repoPath: session.path }, error);
 		}
 	}
 
@@ -226,8 +266,11 @@ export class RepositoryTabs {
 
 		this.opening = undefined;
 		const active = this.sessions.get(this.activeId);
-		if (active && !active.reached("open")) void this.prepare(active);
-		else this.armBackground();
+		if (active?.reachable && !active.reached("open")) {
+			void this.prepare(active);
+		} else {
+			this.armBackground();
+		}
 	}
 
 	private armBackground(): void {
@@ -240,10 +283,7 @@ export class RepositoryTabs {
 			return;
 		}
 
-		const active = this.sessions.get(this.activeId);
-		if (active && !active.reached("drawn")) return;
-
-		if (!this.#nextWaiting()) return;
+		if (this.#drawsFirst() || !this.#nextWaiting()) return;
 
 		// Yield after the foreground render and between repositories.
 		this.timer = this.scheduler.setTimeout(() => {
@@ -254,13 +294,12 @@ export class RepositoryTabs {
 
 	#nextWaiting(): RepositorySession | undefined {
 		return Array.from(this.sessions.values()).find(
-			(session) => !session.reached("opening"),
+			(session) => session.reachable && !session.reached("opening"),
 		);
 	}
 
 	private async prepareNext(): Promise<void> {
-		const active = this.sessions.get(this.activeId);
-		if (this.disposed || (active && !active.reached("drawn"))) return;
+		if (this.disposed || this.#drawsFirst()) return;
 
 		const next = this.#nextWaiting();
 		if (!next) return;

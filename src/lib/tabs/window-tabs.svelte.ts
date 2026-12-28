@@ -1,6 +1,8 @@
 import { onDestroy, onMount, untrack } from "svelte";
 import { reasonOf } from "../error-report.js";
+import { machineConnections } from "../machines/machine-connections.svelte.js";
 import { mergeDraftBlocker } from "../merge/merge-picks.js";
+import { machineOf } from "../path.js";
 import type { Scheduler } from "../scheduler.js";
 import { showToast } from "../toast.svelte.js";
 import type { UpdateCapture } from "../updates/updates-lifecycle.js";
@@ -73,6 +75,7 @@ export class WindowTabs {
 	readonly #arrangement: TabArrangement;
 	readonly #backends = new RepositoryBackends();
 	readonly #failedTabs = new FailedGroupTabs();
+	readonly #connections = machineConnections();
 	readonly #saved: SavedTabs;
 	#openedOn: string | null = null;
 	#blankRequested = false;
@@ -100,6 +103,10 @@ export class WindowTabs {
 			open: (path) => this.#backends.open(path),
 			close: (path) => this.#closeUnshown(path),
 			loadUnvisitedBadge: ({ repoPath }) => badges.read(repoPath),
+			unreached: (path) => {
+				const machine = machineOf(path);
+				if (machine !== null) this.#connections?.refused(machine);
+			},
 			failed: (tab, error) => view.onunopened(tab, error),
 		});
 
@@ -164,7 +171,7 @@ export class WindowTabs {
 	}
 
 	isRecovered(tab: TabInfo): boolean {
-		if (!tab.repoPath) return true;
+		if (!tab.repoPath || this.repositories.waitsForItsMachine(tab)) return true;
 
 		const recovery = this.states.of(tab.id).recovery;
 		if (recovery) return recovery.error === null;
@@ -365,11 +372,21 @@ export class WindowTabs {
 	}
 
 	#openSelected(): void {
-		const tabs = this.all.map(({ id, repoPath }) => ({ id, repoPath }));
+		const tabs = this.all.map(({ id, repoPath }) => ({
+			id,
+			repoPath,
+			reachable: this.#isReachable(repoPath),
+		}));
 		const activeId = this.activeId;
 		if (this.#openedOn !== activeId) this.#openedOn = null;
 
 		untrack(() => this.repositories.update(tabs, activeId));
+	}
+
+	#isReachable(repoPath: string | null): boolean {
+		const machine = repoPath === null ? null : machineOf(repoPath);
+
+		return machine === null || !this.#connections?.notConnected(machine);
 	}
 
 	#blank(): TabInfo | undefined {

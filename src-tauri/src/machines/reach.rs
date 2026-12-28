@@ -15,8 +15,7 @@ use program::run;
 use stand_in::StandIn;
 
 pub(super) use carrier::Carrier;
-pub(super) use failure::Failure;
-pub use failure::Unreached;
+pub use failure::{Failure, Unreached};
 
 #[derive(Clone)]
 pub struct Settings(Via);

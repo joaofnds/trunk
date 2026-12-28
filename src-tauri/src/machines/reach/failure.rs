@@ -18,7 +18,7 @@ pub enum Unreached {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(in crate::machines) struct Failure {
+pub struct Failure {
     pub why: String,
     pub reason: Unreached,
     /// Another try fails too until someone changes something on either machine.

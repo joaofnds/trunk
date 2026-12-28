@@ -26,7 +26,7 @@ describe("a try at connecting again that goes on for longer than goes unsaid", (
 			offers: ["Retry"],
 		});
 		expect(app.commitDetail.pendingSays()).toBe(
-			`Commit ${app.repo.shaOf("First")} opens once delta answers.`,
+			`Commit ${app.repo.shaOf("First")} opens once delta is connected.`,
 		);
 		expect(app.toasts()).toEqual([]);
 		expect(app.machines.connectionsLeftWaiting()).toHaveLength(1);

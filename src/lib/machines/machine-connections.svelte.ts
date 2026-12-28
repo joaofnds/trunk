@@ -88,6 +88,19 @@ export class MachineConnections {
 		this.#waitFor(link.machine).start();
 	}
 
+	/** A command was refused for no connection, which the backend may not have
+	 *  told yet, or may have told before this. The next try says how it stands. */
+	refused(machine: string): void {
+		if (this.#lost.has(machine)) return;
+
+		this.heard({
+			machine,
+			connected: false,
+			reason: null,
+			needs_a_change: false,
+		});
+	}
+
 	retry(machine: string): void {
 		if (!this.#lost.has(machine)) return;
 

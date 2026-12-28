@@ -30,7 +30,7 @@ const stands = $derived(
 		{#if awaiting === null}
 			Loading commit {short}…
 		{:else}
-			Commit {short} opens once {awaiting} answers.
+			Commit {short} opens once {awaiting} is connected.
 		{/if}
 	</PaneMessage>
 </div>
