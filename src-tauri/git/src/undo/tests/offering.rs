@@ -9,7 +9,8 @@ use crate::git_process::on_path;
 use crate::operation::commit::{self, AmendMessage};
 use crate::operation::{cherry_pick, rebase};
 use crate::ref_name::RefName;
-use crate::test_repo::histories::{TwoCommits, diverged, two_commits};
+use crate::test_repo::histories::{TwoCommits, diverged, diverged_on_one_file, two_commits};
+use crate::test_repo::stops::{merge_stopped_on_a_conflict, resolve};
 use crate::test_repo::{RemoteCommit, TestRepository, git, stage};
 use offers::{check_out_feature, commit_a_file, is_offered, offered};
 
@@ -181,6 +182,31 @@ mod is_not_offered {
         git(repository.repo_path(), &["reset", "--hard", "HEAD~1"]);
 
         assert!(!is_offered(&repository));
+    }
+
+    #[test]
+    fn while_a_merge_waits_on_its_conflicts() {
+        let repository = merge_stopped_on_a_conflict();
+        let head = repository.id_of("HEAD");
+
+        let refused = undo(&repository.repo(), head, on_path).unwrap_err();
+
+        assert!(!is_offered(&repository));
+        assert_eq!(refused.code, Code::OpInProgressLocal);
+    }
+
+    #[test]
+    fn while_a_cherry_pick_whose_conflicts_are_resolved_waits_to_be_committed() {
+        let repository = diverged_on_one_file();
+        cherry_pick::start(&repository.repo(), repository.id_of("feature"), on_path).unwrap();
+        resolve(&repository);
+        let head = repository.id_of("HEAD");
+
+        let refused = undo(&repository.repo(), head, on_path).unwrap_err();
+
+        assert!(!is_offered(&repository));
+        assert_eq!(refused.code, Code::OpInProgressLocal);
+        assert_eq!(repository.id_of("HEAD"), head);
     }
 
     #[test]

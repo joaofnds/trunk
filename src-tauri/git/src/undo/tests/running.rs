@@ -123,7 +123,7 @@ mod an_undo {
 }
 
 mod a_redo {
-    use super::redos::after_an_undo;
+    use super::redos::{after_an_undo, after_an_undo_that_a_merge_followed};
     use super::*;
 
     #[test]
@@ -165,6 +165,16 @@ mod a_redo {
         redo(&repository.repo(), undone, on_path).unwrap();
 
         assert_eq!(repository.id_of("HEAD"), undone.undone);
+    }
+
+    #[test]
+    fn waits_for_a_merge_started_since_the_undo() {
+        let (repository, undone) = after_an_undo_that_a_merge_followed();
+
+        let refused = redo(&repository.repo(), undone, on_path).unwrap_err();
+
+        assert_eq!(refused.code, Code::OpInProgressLocal);
+        assert_eq!(repository.id_of("HEAD"), undone.lands_on);
     }
 
     #[test]

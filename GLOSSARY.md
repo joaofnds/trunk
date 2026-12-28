@@ -602,7 +602,9 @@ puts the working tree back too, which throws uncommitted changes away.
 **Undo**: take back the last thing done here, the newest commit or the deletion of a
 branch. Undoing a commit is a soft reset to its parent, so its changes are staged again.
 Trunk undoes no merge commit and no repository's first commit. **Redo** puts back what the
-undo took, for as long as HEAD has not moved.
+undo took, for as long as HEAD has not moved. A commit is neither undone nor redone while a
+merge, rebase, cherry-pick or revert is unfinished, since its changes would join that one's
+commit.
 
 **Empty commit**: a commit that changes no file.
 

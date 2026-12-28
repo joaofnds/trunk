@@ -45,6 +45,7 @@ interface RepoUndoView {
 interface UndoState {
 	readonly commitToUndo: CommitToUndo | null;
 	readonly headOid: string | null;
+	readonly midOperation: boolean;
 }
 
 /** An undo or redo moves HEAD, and the next one is decided against where it
@@ -73,7 +74,11 @@ export class RepoUndo {
 		if (this.#state === null) return null;
 
 		const next = pendingRedo(this.view.repoPath());
-		return next?.headOid === this.#state.headOid ? next : null;
+		if (next?.headOid !== this.#state.headOid) return null;
+
+		if (next.kind === "commit" && this.#state.midOperation) return null;
+
+		return next;
 	});
 
 	readonly canUndo = $derived.by(
@@ -211,17 +216,22 @@ export class RepoUndo {
 			undoneOid: undone_oid,
 			headOid: head_oid,
 		});
-		this.#show(path, { commitToUndo: next_to_undo, headOid: head_oid });
+		this.#show(path, {
+			commitToUndo: next_to_undo,
+			headOid: head_oid,
+			midOperation: false,
+		});
 		clearErrorToasts();
 	}
 }
 
 async function readUndoState(path: string): Promise<UndoState> {
-	const [commitToUndo, headOid] = await Promise.all([
+	const [commitToUndo, headOid, operation] = await Promise.all([
 		safeInvoke("commit_to_undo", { path }),
 		safeInvoke("head_oid", { path }),
+		safeInvoke("get_operation_state", { path }),
 	]);
-	return { commitToUndo, headOid };
+	return { commitToUndo, headOid, midOperation: operation !== null };
 }
 
 async function undoDeletion(

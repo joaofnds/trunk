@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
+import { aMerge } from "../../__tests__/helpers/operations.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import {
@@ -161,6 +162,17 @@ describe(UndoRedoButtons, () => {
 			await waitFor(() => expect(undo).toBeEnabled());
 			expect(host.sent("restore_branch")).toHaveLength(1);
 			expect(host.sent("undo_commit")).toEqual([]);
+		});
+
+		it("offers to delete the branch again while a merge is in progress", async () => {
+			recordDeletion("/test/repo", TOPIC);
+			answerUndo(host);
+			host.seedResponse("get_operation_state", aMerge());
+			const { undo, redo } = await showUndoOnHead();
+
+			await fireEvent.click(undo);
+
+			await waitFor(() => expect(redo).toBeEnabled());
 		});
 
 		it("deletes the branch again on Redo", async () => {

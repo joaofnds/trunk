@@ -1,9 +1,7 @@
-use git2::Repository;
 use tauri::Runtime;
 use trunk_git::branch_name::BranchName;
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::operation::in_progress::OperationKind;
-use trunk_git::operation::mid_operation::has_unmerged_paths;
+use trunk_git::operation::mid_operation::refuse_mid_operation;
 use trunk_git::push_target::PushTarget;
 use trunk_git::remote_name::RemoteName;
 
@@ -38,7 +36,7 @@ pub async fn force<R: Runtime>(
         .in_repository(|repo| {
             // Guarding here rather than in the caller: a frontend gate can be stale or
             // skipped, and this rewrites remote history.
-            refuse_mid_operation(repo)?;
+            refuse_mid_operation(repo, "force pushing")?;
 
             PushTarget::read(repo, user_git::command)
         })
@@ -102,19 +100,6 @@ pub async fn publish<R: Runtime>(
         ])
         .await?;
     Ok(())
-}
-
-fn refuse_mid_operation(repo: &Repository) -> Result<(), TrunkError> {
-    let first = match OperationKind::under_way(repo) {
-        Some(operation) => format!("Finish or abort the {} in progress", operation.name()),
-        None if has_unmerged_paths(repo)? => "Resolve the conflicted files".to_owned(),
-        None => return Ok(()),
-    };
-
-    Err(TrunkError::new(
-        Code::OpInProgressLocal,
-        format!("{first} before force pushing."),
-    ))
 }
 
 /// The banner snapshots the push that failed and the repository can move under it. Without

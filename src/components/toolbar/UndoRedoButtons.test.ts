@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
+import { aMerge } from "../../__tests__/helpers/operations.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
@@ -286,6 +288,22 @@ describe(UndoRedoButtons, () => {
 			await waitFor(() =>
 				expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled(),
 			);
+		});
+
+		it("withholds a commit's Redo while an operation is in progress", async () => {
+			host.seedResponse("head_oid", "abc123");
+			host.seedResponse("get_operation_state", aMerge());
+			pushRedo("/test/repo", {
+				kind: "commit",
+				undone: TO_UNDO,
+				undoneOid: "c2",
+				headOid: "abc123",
+			});
+
+			showUndoButtons();
+
+			await repliesShown();
+			expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
 		});
 
 		it("withholds Redo in a different repository sitting at the same commit", async () => {

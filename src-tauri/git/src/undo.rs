@@ -6,6 +6,7 @@ use crate::commit;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, run};
+use crate::operation::mid_operation::{is_mid_operation, refuse_mid_operation};
 use crate::{head, write_gate};
 
 /// A later undo tells these from a reset of the user's own by this name in HEAD's log.
@@ -25,8 +26,9 @@ pub struct CommitToUndo {
 
 /// # Errors
 ///
-/// Returns `undo_stale` when HEAD is no longer `expected_head`, the commit the user pressed
-/// Undo on, `nothing_to_undo` for the initial commit or a HEAD that last moved by something
+/// Returns `op_in_progress_local` in the middle of an operation or over conflicted files,
+/// `undo_stale` when HEAD is no longer `expected_head`, the commit the user pressed Undo on,
+/// `nothing_to_undo` for the initial commit or a HEAD that last moved by something
 /// other than a commit, `merge_commit` for a merge, `undo_error` carrying git's own message
 /// when the reset fails, and the git error when HEAD or its log will not read.
 pub fn undo(
@@ -35,6 +37,8 @@ pub fn undo(
     users_git: UsersGit,
 ) -> Result<Undo, TrunkError> {
     write_gate::hold_for_git(repo, |repo| {
+        refuse_mid_operation(repo, "undoing a commit")?;
+
         // Read under the hold: an undo queued behind a pull or a commit would otherwise
         // take back the commit that landed meanwhile, not the one the user pressed Undo on.
         let undo = Undo::of_head(repo, expected_head)?;
@@ -51,11 +55,13 @@ pub fn undo(
 
 /// # Errors
 ///
-/// Returns `redo_stale` when HEAD has moved since the undo or the undone commit's one parent
+/// Returns `op_in_progress_local` in the middle of an operation or over conflicted files,
+/// `redo_stale` when HEAD has moved since the undo or the undone commit's one parent
 /// is not HEAD, `redo_missing` when that commit is not in the repository, `redo_error` when
 /// the reset fails, and the git error when HEAD or the commit will not read.
 pub fn redo(repo: &Repository, undo: Undo, users_git: UsersGit) -> Result<(), TrunkError> {
     write_gate::hold_for_git(repo, |repo| {
+        refuse_mid_operation(repo, "redoing a commit")?;
         check_redo(repo, undo)?;
 
         // The `--` keeps a file named like the oid from being read as a path.
@@ -103,9 +109,13 @@ impl Undo {
 
 /// # Errors
 ///
-/// Returns the git error when HEAD's log will not read. An unborn or unreadable HEAD is not
-/// an error: it answers none.
+/// Returns the git error when HEAD's log or the index will not read. An unborn or unreadable
+/// HEAD is not an error: it answers none.
 pub fn commit_to_undo(repo: &Repository) -> Result<Option<CommitToUndo>, TrunkError> {
+    if is_mid_operation(repo)? {
+        return Ok(None);
+    }
+
     let Ok(head) = repo.head().and_then(|head| head.peel_to_commit()) else {
         return Ok(None);
     };
