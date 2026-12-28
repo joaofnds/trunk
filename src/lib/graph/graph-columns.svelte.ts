@@ -4,7 +4,7 @@ import { pageText } from "../page-text.svelte.js";
 import { followDrag } from "../pointer-drag.js";
 import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
 import { measureTextWidth } from "../text-measure.js";
-import { MESSAGE_FIT, shareBudget } from "./column-budget.js";
+import { MESSAGE_FIT, MESSAGE_KEPT, shareBudget } from "./column-budget.js";
 import {
 	authorContentWidth,
 	columnFloors,
@@ -19,9 +19,9 @@ import type { ColumnVisibility } from "./column-visibility.js";
 import {
 	type ColumnWidths,
 	DEFAULT_WIDTHS,
-	messageReserve,
 	SIZED_COLUMNS,
 	type SizedColumn,
+	sizedTotal,
 	tableMinWidth,
 	type WidthsByColumn,
 } from "./column-widths.js";
@@ -100,6 +100,7 @@ export class GraphColumns {
 	readonly refWidth = $derived(this.#widths.ref);
 	readonly graphStart = $derived(this.visible.ref ? this.#widths.ref : 0);
 	readonly graphWidth = $derived(this.visible.graph ? this.#widths.graph : 0);
+	readonly #messageKept = $derived(this.visible.message ? MESSAGE_KEPT : 0);
 	readonly tableMinWidth = $derived(tableMinWidth(this.#widths, this.visible));
 
 	constructor(private readonly view: GraphColumnsView) {
@@ -155,7 +156,7 @@ export class GraphColumns {
 	}
 
 	/** One held to the row's end widens at its leading edge into Message, and
-	 *  that edge stops where Message reaches its floor: past it the fits would
+	 *  that edge stops where Message has only what it keeps: past it the fits would
 	 *  yield instead, and the column would grow away from the pointer rather than
 	 *  under it. A column left of Message has no ceiling, and neither has any
 	 *  column while the list is unmeasured. */
@@ -163,7 +164,8 @@ export class GraphColumns {
 		const rowWidth = this.view.rowWidth();
 		if (edge === "trailing" || rowWidth <= 0) return undefined;
 
-		const messageRoom = rowWidth - this.tableMinWidth;
+		const messageRoom =
+			rowWidth - sizedTotal(this.#widths, this.visible) - this.#messageKept;
 		return this.#widths[column] + Math.max(0, messageRoom);
 	}
 
@@ -231,7 +233,7 @@ export class GraphColumns {
 			chosen,
 			rowWidth: this.view.rowWidth(),
 			message: this.visible.message ? this.#content.message || MESSAGE_FIT : 0,
-			messageFloor: messageReserve(this.visible),
+			messageKept: this.#messageKept,
 			floors: this.floors,
 			diffWord: this.headerMins.diff,
 		});

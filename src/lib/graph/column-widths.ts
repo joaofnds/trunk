@@ -29,20 +29,21 @@ export function isSizedColumn(name: unknown): name is SizedColumn {
 	return typeof name === "string" && Object.hasOwn(DEFAULT_WIDTHS, name);
 }
 
-export const MESSAGE_FLOOR = 180;
-
-export function messageReserve(visible: ColumnVisibility): number {
-	return visible.message ? MESSAGE_FLOOR : 0;
-}
+export const MESSAGE_FLOOR = 148;
 
 export function tableMinWidth(
 	widths: ColumnWidths,
 	visible: ColumnVisibility,
 ): number {
-	let width = messageReserve(visible);
-	for (const column of SIZED_COLUMNS) {
-		if (visible[column]) width += widths[column];
-	}
+	return sizedTotal(widths, visible) + (visible.message ? MESSAGE_FLOOR : 0);
+}
 
-	return width;
+export function sizedTotal(
+	widths: ColumnWidths,
+	visible: ColumnVisibility,
+): number {
+	return SIZED_COLUMNS.filter((column) => visible[column]).reduce(
+		(sum, column) => sum + widths[column],
+		0,
+	);
 }

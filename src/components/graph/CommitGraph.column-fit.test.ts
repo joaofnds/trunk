@@ -88,7 +88,7 @@ describe(CommitGraph, () => {
 	});
 
 	describe("inside a list of known width", () => {
-		it("fits the sized columns into what Message's floor leaves of the row", async () => {
+		it("fits the sized columns into what Message leaves of the row", async () => {
 			observeListAt(528);
 
 			const { container } = await openReadGraph();
@@ -134,7 +134,7 @@ describe(CommitGraph, () => {
 			expect(sizedTotal(container)).toBe(columnRoomIn(648));
 		});
 
-		it("stops a right-hand column's drag where Message reaches its floor", async () => {
+		it("stops a right-hand column's drag where the others would narrow for it", async () => {
 			observeListAt(1608);
 			const { container } = await openReadGraph();
 
@@ -143,7 +143,7 @@ describe(CommitGraph, () => {
 			expect(sizedTotal(container)).toBe(columnRoomIn(1608));
 		});
 
-		it("stops a key where Message reaches its floor", async () => {
+		it("stops a key where the others would narrow for it", async () => {
 			observeListAt(1608);
 			const { container } = await openReadGraph();
 			await dragColumn(container, "diff", -3000);
@@ -153,7 +153,7 @@ describe(CommitGraph, () => {
 			expect(sizedTotal(container)).toBe(columnRoomIn(1608));
 		});
 
-		it("tells assistive tech the widest Message's floor leaves a right-hand column", async () => {
+		it("tells assistive tech the widest a right-hand column can be dragged", async () => {
 			observeListAt(1608);
 
 			const { container } = await openReadGraph();

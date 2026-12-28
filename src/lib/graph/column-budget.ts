@@ -1,3 +1,4 @@
+import { graphTargetWidth } from "./column-content.js";
 import type {
 	ColumnWidths,
 	SizedColumn,
@@ -6,6 +7,10 @@ import type {
 
 /** About the fifty characters git asks a summary line to stay within. */
 export const MESSAGE_FIT = 320;
+
+/** What the other columns leave Message. It gives up more only to a graph at
+ *  `LANES_KEPT` and to widths the user chose. */
+export const MESSAGE_KEPT = 180;
 
 /** About the seventy-two characters GitHub shows of a summary before it cuts it. */
 export const MESSAGE_WHOLE = 460;
@@ -16,6 +21,10 @@ export const FIT_CAPS = { ref: 240, author: 160 } as const;
 
 /** The cap Git Graph's auto layout uses. */
 const GRAPH_CAP_SHARE = 1 / 3;
+
+/** With fewer, the dots of every branch stand in one column with no line between
+ *  them, and the graph says nothing. */
+const LANES_KEPT = 3;
 
 /** Diff first, whose bar scales and loses no text. */
 const YIELD_TO_SUMMARIES: readonly SizedColumn[] = ["diff", "author"];
@@ -36,7 +45,8 @@ interface BudgetRequest {
 	readonly rowWidth: number;
 	/** What the longest summary takes, or 0 while Message is hidden. */
 	readonly message: number;
-	readonly messageFloor: number;
+	/** `MESSAGE_KEPT`, or 0 while Message is hidden. */
+	readonly messageKept: number;
 	readonly floors: ColumnWidths;
 	/** The narrowest Diff whose header still shows its word. */
 	readonly diffWord: number;
@@ -58,10 +68,15 @@ export function shareBudget(request: BudgetRequest): Partial<ColumnWidths> {
 	widen(fits, wanted, rowWidth - Math.min(message, MESSAGE_WHOLE));
 
 	const widths = unchosen(fits, chosen);
-	yieldWidth(widths, floors, {
-		order: YIELD_ORDER,
-		budget: rowWidth - request.messageFloor - total(chosen),
-	});
+	const graphStop = Math.min(fits.graph ?? 0, graphTargetWidth(LANES_KEPT));
+	yieldWidth(
+		widths,
+		{ ...floors, graph: graphStop },
+		{
+			order: YIELD_ORDER,
+			budget: rowWidth - request.messageKept - total(chosen),
+		},
+	);
 
 	return widths;
 }

@@ -3,11 +3,16 @@ import { measureGlyphs } from "../../__tests__/helpers/graph/pill-labels.js";
 import {
 	FIT_CAPS,
 	MESSAGE_FIT,
+	MESSAGE_KEPT,
 	MESSAGE_WHOLE,
 	shareBudget,
 } from "./column-budget.js";
-import { columnFloors, headerMinWidths } from "./column-content.js";
-import { MESSAGE_FLOOR, SIZED_COLUMNS } from "./column-widths.js";
+import {
+	columnFloors,
+	graphTargetWidth,
+	headerMinWidths,
+} from "./column-content.js";
+import { SIZED_COLUMNS } from "./column-widths.js";
 
 const LONG_SUMMARY = MESSAGE_WHOLE + 200;
 
@@ -16,19 +21,20 @@ describe(shareBudget, () => {
 	const diffWord = headerMinWidths(measureGlyphs).diff;
 	const wanted = {
 		ref: 100,
-		graph: 60,
+		graph: graphTargetWidth(6),
 		diff: 96,
 		author: 90,
 		date: floors.date,
 		sha: floors.sha,
 	};
+	const stops = { ...floors, graph: graphTargetWidth(3) };
 	const wantedTotal = Object.values(wanted).reduce((sum, w) => sum + w, 0);
 	const every = {
 		wanted,
 		shown: SIZED_COLUMNS,
 		chosen: {},
 		message: 0,
-		messageFloor: MESSAGE_FLOOR,
+		messageKept: MESSAGE_KEPT,
 		floors,
 		diffWord,
 	};
@@ -42,7 +48,7 @@ describe(shareBudget, () => {
 			...every,
 			wanted: { ...wanted, graph: 500 },
 			rowWidth: 900,
-			messageFloor: 0,
+			messageKept: 0,
 		});
 
 		expect(widths.graph).toBe(300);
@@ -65,7 +71,7 @@ describe(shareBudget, () => {
 			rowWidth: 1600,
 		});
 
-		expect(widths).toEqual({ ref: 100, graph: 60 });
+		expect(widths).toEqual({ ref: wanted.ref, graph: wanted.graph });
 	});
 
 	describe.each([
@@ -122,33 +128,48 @@ describe(shareBudget, () => {
 		it.each(
 			yieldOrder.map((column, i) => [column, yieldOrder.slice(0, i)] as const),
 		)(
-			"takes from %s only once the columns ahead of it are at their floors",
+			"takes from %s only once the columns ahead of it have no more to give",
 			(column, ahead) => {
-				const spare = ahead.reduce((sum, c) => sum + wanted[c] - floors[c], 0);
+				const spare = ahead.reduce((sum, c) => sum + wanted[c] - stops[c], 0);
 				const budget = wantedTotal - spare - 1;
 
 				const widths = shareBudget({
 					...every,
 					rowWidth: 1600,
-					messageFloor: 1600 - budget,
+					messageKept: 1600 - budget,
 				});
 
 				expect(widths).toEqual({
 					...wanted,
-					...Object.fromEntries(ahead.map((c) => [c, floors[c]])),
+					...Object.fromEntries(ahead.map((c) => [c, stops[c]])),
 					[column]: wanted[column] - 1,
 				});
 			},
 		);
 
-		it("holds every column at its floor when even the floors overrun", () => {
+		it("holds the graph at three lanes and the others at their floors when even those overrun", () => {
 			const widths = shareBudget({
 				...every,
 				rowWidth: 1600,
-				messageFloor: 1590,
+				messageKept: 1590,
 			});
 
-			expect(widths).toEqual(floors);
+			expect(widths).toEqual({ ...floors, graph: graphTargetWidth(3) });
+		});
+
+		it("leaves a graph the row caps under three lanes at that cap", () => {
+			expect(shareBudget({ ...every, rowWidth: 150 }).graph).toBe(50);
+		});
+
+		it("holds a graph of fewer lanes at the lanes it has", () => {
+			const widths = shareBudget({
+				...every,
+				wanted: { ...wanted, graph: graphTargetWidth(2) },
+				rowWidth: 1600,
+				messageKept: 1590,
+			});
+
+			expect(widths.graph).toBe(graphTargetWidth(2));
 		});
 	});
 
@@ -242,7 +263,7 @@ describe(shareBudget, () => {
 		it("narrows the other fits once it leaves them too little", () => {
 			const widths = shareBudget({
 				...every,
-				chosen: { diff: 1600 - MESSAGE_FLOOR - wantedTotal + wanted.diff + 10 },
+				chosen: { diff: 1600 - MESSAGE_KEPT - wantedTotal + wanted.diff + 10 },
 				rowWidth: 1600,
 			});
 

@@ -1,4 +1,4 @@
-import { MESSAGE_FLOOR } from "../../../lib/graph/column-widths.js";
+import { MESSAGE_KEPT } from "../../../lib/graph/column-budget.js";
 import { TABLE_INSET_X } from "../../../lib/graph/graph-constants.js";
 import {
 	columnWidth,
@@ -21,5 +21,5 @@ export function columnLayoutOf(container: HTMLElement) {
 }
 
 export function columnRoomIn(width: number): number {
-	return width - 2 * TABLE_INSET_X - MESSAGE_FLOOR;
+	return width - 2 * TABLE_INSET_X - MESSAGE_KEPT;
 }
