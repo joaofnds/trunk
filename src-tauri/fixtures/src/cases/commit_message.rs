@@ -161,7 +161,7 @@ B) REVERT abort (the newest affordance):
       Expect: NO commit; OperationBanner shows the Revert state with
       **Continue** + **Abort** buttons; Abort clears REVERT_HEAD -> clean main.
 
-Rebuild between A and B with `./build 01-commit-message`.",
+Rebuild between A and B with `just fixtures 01-commit-message`.",
     );
     fixture_commit(&mut repo, 0, "C0: base + scenario");
     fixture_write(&mut repo, "revert-target.txt", "revert me");

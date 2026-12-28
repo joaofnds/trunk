@@ -48,7 +48,7 @@ The working tree ends dirty on purpose:
 - staged: `code/report.py` (one literal)
 - unstaged: `code/metrics.rs` (one call) and `docs/guide.md` (one word)
 
-Reset with `./build 02-diff-scenarios` from the repository root.
+Reset with `just fixtures 02-diff-scenarios` from the repository root.
 ",
     ),
     (

@@ -23,6 +23,6 @@ state clean
 
 repo 05-empty-message-abort
 head branch refs/heads/main
-ref refs/heads/feature 7befe86a16139c129363025648cd1f02bc78d43e
-ref refs/heads/main b25675072c1e00ce2d78618cdd0f707dc3782023
+ref refs/heads/feature 5741e7ebfbe6f2684619322129ab7162c1342abc
+ref refs/heads/main 0938a4d42533e9e548b7f9fb156d4d02a4dfbc4c
 state clean
