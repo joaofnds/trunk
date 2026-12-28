@@ -4,13 +4,14 @@ import { pageText } from "../page-text.svelte.js";
 import { followDrag } from "../pointer-drag.js";
 import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
 import { measureTextWidth } from "../text-measure.js";
-import { messageFit, shareBudget } from "./column-budget.js";
+import { MESSAGE_FIT, shareBudget } from "./column-budget.js";
 import {
 	authorContentWidth,
 	columnFloors,
 	dateContentWidth,
 	graphTargetWidth,
 	headerMinWidths,
+	messageContentWidth,
 	refContentWidth,
 	shaContentWidth,
 } from "./column-content.js";
@@ -38,15 +39,25 @@ export const COLUMN_EDGES = {
 } as const;
 export type ColumnEdge = keyof typeof COLUMN_EDGES;
 
-type ContentWidths = Pick<ColumnWidths, "ref" | "author" | "date" | "sha">;
+interface ContentWidths
+	extends Pick<ColumnWidths, "ref" | "author" | "date" | "sha"> {
+	readonly message: number;
+}
 
-const NOTHING_MEASURED: ContentWidths = { ref: 0, author: 0, date: 0, sha: 0 };
+const NOTHING_MEASURED: ContentWidths = {
+	ref: 0,
+	message: 0,
+	author: 0,
+	date: 0,
+	sha: 0,
+};
 
 function contentWidths(commits: readonly GraphCommit[]): ContentWidths {
 	if (commits.length === 0) return NOTHING_MEASURED;
 
 	return {
 		ref: refContentWidth(commits, measureTextWidth),
+		message: messageContentWidth(commits, measureTextWidth),
 		author: authorContentWidth(commits, measureTextWidth),
 		date: dateContentWidth(measureTextWidth),
 		sha: shaContentWidth(measureTextWidth),
@@ -132,6 +143,7 @@ export class GraphColumns {
 		const widths = contentWidths(page);
 		this.#content = {
 			ref: Math.max(this.#content.ref, widths.ref),
+			message: Math.max(this.#content.message, widths.message),
 			author: Math.max(this.#content.author, widths.author),
 			date: Math.max(this.#content.date, widths.date),
 			sha: Math.max(this.#content.sha, widths.sha),
@@ -200,10 +212,11 @@ export class GraphColumns {
 	 *  own widths leave. */
 	#fits(): Partial<ColumnWidths> {
 		const shown = SIZED_COLUMNS.filter((column) => this.visible[column]);
-		const taken = shown.reduce(
-			(total, column) => total + (this.#userWidths[column] ?? 0),
-			0,
-		);
+		const chosen: WidthsByColumn = {};
+		for (const column of shown) {
+			const width = this.#userWidths[column];
+			if (width !== undefined) chosen[column] = width;
+		}
 
 		return shareBudget({
 			wanted: {
@@ -214,11 +227,13 @@ export class GraphColumns {
 				date: this.#content.date || DEFAULT_WIDTHS.date,
 				sha: this.#content.sha || DEFAULT_WIDTHS.sha,
 			},
-			fitted: shown.filter((column) => !(column in this.#userWidths)),
+			shown,
+			chosen,
 			rowWidth: this.view.rowWidth(),
-			reserved: taken + messageReserve(this.visible),
-			messageFit: messageFit(this.visible),
+			message: this.visible.message ? this.#content.message || MESSAGE_FIT : 0,
+			messageFloor: messageReserve(this.visible),
 			floors: this.floors,
+			diffWord: this.headerMins.diff,
 		});
 	}
 }

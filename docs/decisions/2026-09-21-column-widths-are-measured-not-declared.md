@@ -32,7 +32,7 @@ by 6px and the badge drew past the room it was given.
 
 Graph fits its lane count, Date the widest label the relative clock can produce,
 SHA seven characters, Author the widest name. Diff draws a bar with no intrinsic
-width, so its fit is its default.
+width, so its fit is its default, 96px.
 
 ## A fit has a cap, and the fits share the list
 
@@ -43,18 +43,25 @@ column worth reading, down to a sliver.
 
 So each fit stops at a cap: 240px for Branch/Tag, 160px for Author, and a third of
 the row for Graph, the share Git Graph's auto layout gives its graph. The pixel
-caps are starting values, not measurements.
+caps are starting values, not measurements. They protect Message, so they bind only
+while Message can use the room. Where the row holds the widest summary loaded, or
+`MESSAGE_WHOLE`, 460px, about the seventy-two characters GitHub shows of a summary,
+the room left over takes Branch/Tag past its cap toward its whole name, and then
+Author.
 
 Caps alone cannot keep the layout inside the list. At the 720px window minimum with
 the default side panes the list is 244px, while the default sized columns alone sum
 to 390. So the fits share a budget: the row's width less Message's floor and less
-every user width. `shareBudget` lays each capped fit into it. Author first narrows
-toward its avatar until Message has its fit, `MESSAGE_FIT`, 320px, about the fifty
-characters git asks a summary line to keep within: the product owner approved
+every user width. `shareBudget` lays each capped fit into it. Two columns first give
+Message room, until it holds the widest summary loaded or `MESSAGE_FIT`, 320px, about
+the fifty characters git asks a summary line to keep within. Diff goes first, down to
+the width of its header's word, because its bar scales with the column and loses no
+text. In a 1280px window every summary used to be cut while Diff's bars filled less
+than half of its 96px. Author follows, toward its avatar: the product owner approved
 letting Message take the flexible width and shrinking Author to the avatar
-(2026-11-25). That step counts Message's fit against the fits alone, so a user
-width never narrows Author, whose edge would carry the edge of a column dragged
-into Message away from the pointer. When the fits still overrun the budget they
+(2026-11-25). This step counts a column the user has sized at its fit rather than at
+the user's width, so sizing one column moves no other, whose edge would otherwise
+slide away from the pointer. When the fits still overrun the budget they
 yield toward their floors in this order: Author, Diff, Branch/Tag, Graph. Diff
 yields before Branch/Tag because its bar scales where their text is cut, and
 Branch/Tag ahead of Graph because a cut pill's name is a hover away while a lane past
@@ -197,8 +204,9 @@ only its connector reaches the lanes.
 
 ## Message has a floor
 
-Message is the slack column: it has no fit and no user width, and takes what the
-sized columns leave. Without a floor a narrow list drives it to zero before
+Message is the slack column: it has no user width and takes what the sized columns
+leave. Its summaries are measured, but only to tell the other fits how much room to
+leave it. Without a floor a narrow list drives it to zero before
 anything on screen says a width is what went wrong, so the header cell and the row
 cell both carry `MESSAGE_FLOOR`, 180px, as their minimum width.
 

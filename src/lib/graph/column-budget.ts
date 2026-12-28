@@ -1,4 +1,3 @@
-import type { ColumnVisibility } from "./column-visibility.js";
 import type {
 	ColumnWidths,
 	SizedColumn,
@@ -8,9 +7,8 @@ import type {
 /** About the fifty characters git asks a summary line to stay within. */
 export const MESSAGE_FIT = 320;
 
-export function messageFit(visible: Pick<ColumnVisibility, "message">): number {
-	return visible.message ? MESSAGE_FIT : 0;
-}
+/** About the seventy-two characters GitHub shows of a summary before it cuts it. */
+export const MESSAGE_WHOLE = 460;
 
 /** A user width is never held to these caps, and Graph's is a share of the row
  *  rather than a pixel count. */
@@ -19,50 +17,82 @@ export const FIT_CAPS = { ref: 240, author: 160 } as const;
 /** The cap Git Graph's auto layout uses. */
 const GRAPH_CAP_SHARE = 1 / 3;
 
+/** Diff first, whose bar scales and loses no text. */
+const YIELD_TO_SUMMARIES: readonly SizedColumn[] = ["diff", "author"];
+
 /** Author first, since its avatar still names who wrote the commit, then Diff,
  *  whose bar scales and loses no text, and Branch/Tag ahead of Graph because a
  *  cut pill's name is a hover away while a lane past the edge is not. SHA and
  *  Date fit at their floors and have nothing to give. */
 const YIELD_ORDER: readonly SizedColumn[] = ["author", "diff", "ref", "graph"];
 
+const WIDEN_ORDER: readonly SizedColumn[] = ["ref", "author"];
+
 interface BudgetRequest {
 	readonly wanted: ColumnWidths;
-	readonly fitted: readonly SizedColumn[];
+	readonly shown: readonly SizedColumn[];
+	/** The widths the user gave columns, which the fits make room for. */
+	readonly chosen: WidthsByColumn;
 	readonly rowWidth: number;
-	readonly reserved: number;
-	/** Counted against the fits alone: a user width never moves Author, so the
-	 *  edge of a column dragged into Message stays under the pointer. */
-	readonly messageFit: number;
+	/** What the longest summary takes, or 0 while Message is hidden. */
+	readonly message: number;
+	readonly messageFloor: number;
 	readonly floors: ColumnWidths;
+	/** The narrowest Diff whose header still shows its word. */
+	readonly diffWord: number;
 }
 
+/** The fits of the columns the user has not sized. Each of those the user did
+ *  counts at its own fit until the row overruns, so sizing one moves no other
+ *  and its edge stays under the pointer. */
 export function shareBudget(request: BudgetRequest): Partial<ColumnWidths> {
-	const { wanted, fitted, rowWidth, reserved, floors } = request;
-	const caps = fitCaps(rowWidth);
-	const widths: WidthsByColumn = {};
+	const { wanted, chosen, rowWidth, message, floors } = request;
+	const fits = cappedFits(request);
+	if (rowWidth <= 0) return unchosen(fits, chosen);
 
-	for (const column of fitted) {
-		widths[column] = Math.max(
+	const summaryStops = { ...floors, diff: request.diffWord };
+	yieldWidth(fits, summaryStops, {
+		order: YIELD_TO_SUMMARIES,
+		budget: rowWidth - Math.min(message, MESSAGE_FIT),
+	});
+	widen(fits, wanted, rowWidth - Math.min(message, MESSAGE_WHOLE));
+
+	const widths = unchosen(fits, chosen);
+	yieldWidth(widths, floors, {
+		order: YIELD_ORDER,
+		budget: rowWidth - request.messageFloor - total(chosen),
+	});
+
+	return widths;
+}
+
+function cappedFits({
+	wanted,
+	shown,
+	rowWidth,
+	floors,
+}: BudgetRequest): WidthsByColumn {
+	const caps = fitCaps(rowWidth);
+	const fits: WidthsByColumn = {};
+	for (const column of shown) {
+		fits[column] = Math.max(
 			floors[column],
 			Math.min(caps[column], wanted[column]),
 		);
 	}
-	if (rowWidth <= 0) return widths;
 
-	yieldWidth(widths, floors, ["author"], rowWidth - request.messageFit);
-	yieldWidth(widths, floors, YIELD_ORDER, rowWidth - reserved);
-
-	return widths;
+	return fits;
 }
 
 function yieldWidth(
 	widths: WidthsByColumn,
 	floors: ColumnWidths,
-	order: readonly SizedColumn[],
-	budget: number,
+	{
+		order,
+		budget,
+	}: { readonly order: readonly SizedColumn[]; readonly budget: number },
 ): void {
-	let overrun =
-		Object.values(widths).reduce((sum, width) => sum + width, 0) - budget;
+	let overrun = total(widths) - budget;
 
 	for (const column of order) {
 		if (overrun <= 0) return;
@@ -74,6 +104,38 @@ function yieldWidth(
 		widths[column] = width - given;
 		overrun -= given;
 	}
+}
+
+function widen(
+	widths: WidthsByColumn,
+	wanted: ColumnWidths,
+	budget: number,
+): void {
+	let spare = budget - total(widths);
+
+	for (const column of WIDEN_ORDER) {
+		if (spare <= 0) return;
+
+		const width = widths[column];
+		if (width === undefined || width >= wanted[column]) continue;
+
+		const taken = Math.min(spare, wanted[column] - width);
+		widths[column] = width + taken;
+		spare -= taken;
+	}
+}
+
+function unchosen(
+	fits: WidthsByColumn,
+	chosen: WidthsByColumn,
+): WidthsByColumn {
+	return Object.fromEntries(
+		Object.entries(fits).filter(([column]) => !(column in chosen)),
+	);
+}
+
+function total(widths: WidthsByColumn): number {
+	return Object.values(widths).reduce((sum, width) => sum + width, 0);
 }
 
 function fitCaps(rowWidth: number): ColumnWidths {

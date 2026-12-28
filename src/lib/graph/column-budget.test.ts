@@ -3,32 +3,17 @@ import { measureGlyphs } from "../../__tests__/helpers/graph/pill-labels.js";
 import {
 	FIT_CAPS,
 	MESSAGE_FIT,
-	messageFit,
+	MESSAGE_WHOLE,
 	shareBudget,
 } from "./column-budget.js";
-import { columnFloors } from "./column-content.js";
-import { MESSAGE_FLOOR } from "./column-widths.js";
+import { columnFloors, headerMinWidths } from "./column-content.js";
+import { MESSAGE_FLOOR, SIZED_COLUMNS } from "./column-widths.js";
 
-describe(messageFit, () => {
-	it("asks for Message's fit while Message shows", () => {
-		expect(messageFit({ message: true })).toBe(MESSAGE_FIT);
-	});
-
-	it("asks for nothing while Message is hidden", () => {
-		expect(messageFit({ message: false })).toBe(0);
-	});
-});
+const LONG_SUMMARY = MESSAGE_WHOLE + 200;
 
 describe(shareBudget, () => {
 	const floors = columnFloors(measureGlyphs);
-	const everyColumn = [
-		"ref",
-		"graph",
-		"diff",
-		"author",
-		"date",
-		"sha",
-	] as const;
+	const diffWord = headerMinWidths(measureGlyphs).diff;
 	const wanted = {
 		ref: 100,
 		graph: 60,
@@ -38,41 +23,26 @@ describe(shareBudget, () => {
 		sha: floors.sha,
 	};
 	const wantedTotal = Object.values(wanted).reduce((sum, w) => sum + w, 0);
-	const roomy = { rowWidth: 1600, reserved: MESSAGE_FLOOR, messageFit: 0 };
+	const every = {
+		wanted,
+		shown: SIZED_COLUMNS,
+		chosen: {},
+		message: 0,
+		messageFloor: MESSAGE_FLOOR,
+		floors,
+		diffWord,
+	};
 
 	it("gives each column its fit when the row has room for them all", () => {
-		expect(
-			shareBudget({
-				floors,
-				wanted,
-				fitted: everyColumn,
-				...roomy,
-			}),
-		).toEqual(wanted);
+		expect(shareBudget({ ...every, rowWidth: 1600 })).toEqual(wanted);
 	});
-
-	it.each(["ref", "author"] as const)(
-		"stops the %s fit at its cap",
-		(column) => {
-			const widths = shareBudget({
-				floors,
-				wanted: { ...wanted, [column]: 500 },
-				fitted: everyColumn,
-				...roomy,
-			});
-
-			expect(widths[column]).toBe(FIT_CAPS[column]);
-		},
-	);
 
 	it("stops the graph fit at a third of the row", () => {
 		const widths = shareBudget({
-			floors,
+			...every,
 			wanted: { ...wanted, graph: 500 },
-			fitted: everyColumn,
 			rowWidth: 900,
-			reserved: 0,
-			messageFit: 0,
+			messageFloor: 0,
 		});
 
 		expect(widths.graph).toBe(300);
@@ -80,24 +50,70 @@ describe(shareBudget, () => {
 
 	it("raises a fit narrower than its column's floor to that floor", () => {
 		const widths = shareBudget({
-			floors,
+			...every,
 			wanted: { ...wanted, ref: floors.ref - 10 },
-			fitted: everyColumn,
-			...roomy,
+			rowWidth: 1600,
 		});
 
 		expect(widths.ref).toBe(floors.ref);
 	});
 
-	it("lays out only the columns it is given", () => {
+	it("lays out only the columns shown", () => {
 		const widths = shareBudget({
-			floors,
-			wanted,
-			fitted: ["ref", "graph"],
-			...roomy,
+			...every,
+			shown: ["ref", "graph"],
+			rowWidth: 1600,
 		});
 
 		expect(widths).toEqual({ ref: 100, graph: 60 });
+	});
+
+	describe.each([
+		["ref", FIT_CAPS.ref],
+		["author", FIT_CAPS.author],
+	] as const)("for %s content wider than its cap", (column, cap) => {
+		const long = { ...every, wanted: { ...wanted, [column]: 500 } };
+		const capped = wantedTotal - wanted[column] + cap;
+
+		it("stops the fit at the cap while Message has no room to spare", () => {
+			const widths = shareBudget({
+				...long,
+				rowWidth: capped + MESSAGE_WHOLE,
+				message: LONG_SUMMARY,
+			});
+
+			expect(widths[column]).toBe(cap);
+		});
+
+		it("widens the fit by what Message has no use for", () => {
+			const widths = shareBudget({
+				...long,
+				rowWidth: capped + MESSAGE_WHOLE + 25,
+				message: LONG_SUMMARY,
+			});
+
+			expect(widths[column]).toBe(cap + 25);
+		});
+
+		it("widens the fit past short summaries sooner", () => {
+			const widths = shareBudget({
+				...long,
+				rowWidth: capped + 200 + 25,
+				message: 200,
+			});
+
+			expect(widths[column]).toBe(cap + 25);
+		});
+
+		it("stops at the content however wide the row is", () => {
+			const widths = shareBudget({
+				...long,
+				rowWidth: 5000,
+				message: LONG_SUMMARY,
+			});
+
+			expect(widths[column]).toBe(500);
+		});
 	});
 
 	describe("when the fits overrun the budget", () => {
@@ -112,12 +128,9 @@ describe(shareBudget, () => {
 				const budget = wantedTotal - spare - 1;
 
 				const widths = shareBudget({
-					floors,
-					wanted,
-					fitted: everyColumn,
+					...every,
 					rowWidth: 1600,
-					reserved: 1600 - budget,
-					messageFit: 0,
+					messageFloor: 1600 - budget,
 				});
 
 				expect(widths).toEqual({
@@ -130,68 +143,120 @@ describe(shareBudget, () => {
 
 		it("holds every column at its floor when even the floors overrun", () => {
 			const widths = shareBudget({
-				floors,
-				wanted,
-				fitted: everyColumn,
+				...every,
 				rowWidth: 1600,
-				reserved: 1590,
-				messageFit: 0,
+				messageFloor: 1590,
 			});
 
 			expect(widths).toEqual(floors);
 		});
 	});
 
-	describe("when the fits leave Message less than its fit", () => {
-		const exactFit = 1600 - wantedTotal;
+	describe("when the fits leave Message less than its summaries need", () => {
+		const diffGives = wanted.diff - diffWord;
 
-		it("narrows Author toward its avatar first", () => {
+		it("narrows Diff first", () => {
 			const widths = shareBudget({
-				floors,
-				wanted,
-				fitted: everyColumn,
-				...roomy,
-				messageFit: exactFit + 10,
+				...every,
+				rowWidth: wantedTotal + 290,
+				message: 300,
 			});
 
-			expect(widths).toEqual({ ...wanted, author: wanted.author - 10 });
+			expect(widths).toEqual({ ...wanted, diff: wanted.diff - 10 });
 		});
 
-		it("takes nothing more for it once Author is at its avatar", () => {
+		it("narrows Author once Diff has only its header word's width", () => {
 			const widths = shareBudget({
-				floors,
-				wanted,
-				fitted: everyColumn,
-				...roomy,
-				messageFit: exactFit + 500,
+				...every,
+				rowWidth: wantedTotal + 300 - diffGives - 10,
+				message: 300,
 			});
 
-			expect(widths).toEqual({ ...wanted, author: floors.author });
+			expect(widths).toEqual({
+				...wanted,
+				diff: diffWord,
+				author: wanted.author - 10,
+			});
 		});
 
-		it("leaves Author alone for a user width the row still has room for", () => {
+		it("takes nothing more once Author is at its avatar", () => {
 			const widths = shareBudget({
-				floors,
-				wanted,
-				fitted: everyColumn,
-				rowWidth: 1600,
-				reserved: exactFit,
-				messageFit: exactFit,
+				...every,
+				rowWidth: wantedTotal + 200 - diffGives,
+				message: 300,
+			});
+
+			expect(widths).toEqual({
+				...wanted,
+				diff: diffWord,
+				author: floors.author,
+			});
+		});
+
+		it("asks for no more than Message's fit for a longer summary", () => {
+			const widths = shareBudget({
+				...every,
+				rowWidth: wantedTotal + MESSAGE_FIT,
+				message: LONG_SUMMARY,
 			});
 
 			expect(widths).toEqual(wanted);
 		});
 	});
 
+	describe("beside a width the user chose", () => {
+		it("leaves that column to the user", () => {
+			const widths = shareBudget({
+				...every,
+				chosen: { diff: 300 },
+				rowWidth: 1600,
+			});
+
+			expect(widths).toEqual({
+				ref: wanted.ref,
+				graph: wanted.graph,
+				author: wanted.author,
+				date: wanted.date,
+				sha: wanted.sha,
+			});
+		});
+
+		it.each([
+			["narrower", 60],
+			["wider", 300],
+		] as const)(
+			"keeps the other fits where they were for a %s one the row has room for",
+			(_, diff) => {
+				const crowded = {
+					...every,
+					wanted: { ...wanted, ref: 500 },
+					rowWidth: wantedTotal + 700,
+					message: LONG_SUMMARY,
+				};
+				const { diff: _fit, ...others } = shareBudget(crowded);
+
+				expect(shareBudget({ ...crowded, chosen: { diff } })).toEqual(others);
+			},
+		);
+
+		it("narrows the other fits once it leaves them too little", () => {
+			const widths = shareBudget({
+				...every,
+				chosen: { diff: 1600 - MESSAGE_FLOOR - wantedTotal + wanted.diff + 10 },
+				rowWidth: 1600,
+			});
+
+			expect(widths.author).toBe(wanted.author - 10);
+		});
+	});
+
 	describe("while the list is unmeasured", () => {
 		it("applies the pixel caps alone", () => {
 			const widths = shareBudget({
-				floors,
+				...every,
 				wanted: { ...wanted, ref: 500, graph: 900 },
-				fitted: everyColumn,
 				rowWidth: 0,
-				reserved: MESSAGE_FLOOR,
-				messageFit: 0,
+				message: LONG_SUMMARY,
 			});
 
 			expect(widths).toEqual({ ...wanted, ref: FIT_CAPS.ref, graph: 900 });

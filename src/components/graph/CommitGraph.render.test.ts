@@ -135,7 +135,7 @@ describe(CommitGraph, () => {
 			);
 		});
 
-		it("stops at its cap for a ref longer than the cap allows", async () => {
+		it("fits a long ref whole where the messages leave it the room", async () => {
 			const fixture = withFirstRefNamed(
 				loadExport("lane-09-branch-point-below-head"),
 				"backup-pre-update-1.32.0-20260920T004226Z",
@@ -143,7 +143,9 @@ describe(CommitGraph, () => {
 
 			const { svg } = await mountGraph(fixture);
 
-			expect(laneOffset(svg)).toBe(FIT_CAPS.ref + COLUMN_PADDING_X);
+			const whole = refContentWidth(fixture.layout.commits, stubTextWidth);
+			expect(whole).toBeGreaterThan(FIT_CAPS.ref);
+			expect(laneOffset(svg)).toBe(whole + COLUMN_PADDING_X);
 		});
 	});
 

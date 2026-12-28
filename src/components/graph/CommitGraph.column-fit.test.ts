@@ -19,6 +19,8 @@ import {
 import { openReadGraph } from "../../__tests__/helpers/open-graph.js";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import { INSTALLED_FAMILY } from "../../__tests__/helpers/text-canvas.js";
+import { MESSAGE_FIT } from "../../lib/graph/column-budget.js";
+import { TABLE_INSET_X } from "../../lib/graph/graph-constants.js";
 import CommitGraph from "./CommitGraph.svelte";
 
 let host: GraphHost;
@@ -92,6 +94,35 @@ describe(CommitGraph, () => {
 			const { container } = await openReadGraph();
 
 			expect(sizedTotal(container)).toBe(columnRoomIn(528));
+		});
+
+		describe("too narrow for Message's fit beside the other columns' fits", () => {
+			const SHORT_BY = 100;
+			let fits: number;
+
+			beforeEach(async () => {
+				observeListAt(1608);
+				const wide = await openReadGraph();
+				fits = sizedTotal(wide.container);
+				wide.unmount();
+				observeListAt(fits + 2 * TABLE_INSET_X + MESSAGE_FIT - SHORT_BY);
+			});
+
+			it("leaves the fits alone while every summary shows whole", async () => {
+				const { container } = await openReadGraph();
+
+				expect(sizedTotal(container)).toBe(fits);
+			});
+
+			it("narrows them for a summary that would be cut", async () => {
+				host.seedCommits([
+					makeCommit({ oid: "c".repeat(40), summary: "long ".repeat(40) }),
+				]);
+
+				const { container } = await openReadGraph();
+
+				expect(sizedTotal(container)).toBeLessThan(fits);
+			});
 		});
 
 		it("narrows the fits to make room for a dragged column", async () => {

@@ -15,6 +15,11 @@ const AUTHOR_CONTENT_FONT: TextFont = {
 	weight: "regular",
 	step: "callout",
 };
+const MESSAGE_CONTENT_FONT: TextFont = {
+	family: "sans",
+	weight: "regular",
+	step: "body",
+};
 const DATE_CONTENT_FONT: TextFont = {
 	family: "sans",
 	weight: "regular",
@@ -94,6 +99,21 @@ export function authorContentWidth(
 			AUTHOR_AVATAR_WIDTH;
 		if (width > widest) widest = width;
 	}
+	return widest;
+}
+
+/** 0 when the page holds nothing to measure. Callers keep the running maximum
+ *  across pages. */
+export function messageContentWidth(
+	commits: readonly GraphCommit[],
+	measure: MeasureText,
+): number {
+	let widest = 0;
+	for (const { summary } of commits) {
+		const width = Math.ceil(measure(summary, MESSAGE_CONTENT_FONT)) + CELL_PAD;
+		if (width > widest) widest = width;
+	}
+
 	return widest;
 }
 

@@ -14,6 +14,7 @@ import {
 	dateContentWidth,
 	graphTargetWidth,
 	headerMinWidths,
+	messageContentWidth,
 	refContentWidth,
 	shaContentWidth,
 } from "./column-content.js";
@@ -63,6 +64,34 @@ describe(authorContentWidth, () => {
 		it("asks for no width", () => {
 			expect(authorContentWidth([], measureGlyphs)).toBe(0);
 		});
+	});
+});
+
+describe(messageContentWidth, () => {
+	it("fits the longest summary, a stash's included", () => {
+		const commits = [
+			makeCommit({ oid: "a".repeat(40), summary: "fix: it" }),
+			makeCommit({
+				oid: "b".repeat(40),
+				summary: "WIP on main",
+				is_stash: true,
+			}),
+		];
+
+		expect(messageContentWidth(commits, measureGlyphs)).toBe(
+			measureGlyphs("WIP on main") + PADDING,
+		);
+	});
+
+	it("rounds a fractional measurement up so the summary is not cut", () => {
+		const fractional = (text: string) => text.length * 6.5;
+		const commits = [makeCommit({ oid: "a".repeat(40), summary: "fix" })];
+
+		expect(messageContentWidth(commits, fractional)).toBe(20 + PADDING);
+	});
+
+	it("asks for no width when the page holds no commits", () => {
+		expect(messageContentWidth([], measureGlyphs)).toBe(0);
 	});
 });
 

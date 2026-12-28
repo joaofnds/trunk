@@ -113,21 +113,22 @@ wider author widens the column and scrolling on never narrows it. Narrowing is c
 when the commits themselves changed, as a visibility toggle can do by hiding the widest
 author's commit. A fit is bounded by its cap and by the list: the sized columns'
 fits share the list's width less the slack column's floor, and when they do not all fit
-they yield toward their floors, rightmost first. A column with a user width is exempt from
-fitting.
+they yield toward their floors, in the order the decision record gives. A column with a user
+width is exempt from fitting.
 
 **User width**: a width the user set by dragging a column's divider. It replaces the
 column's fit, has a floor and no ceiling, is stored by column id for the repository it
 was set in, and holds until a double-click on the divider hands the column back to its fit.
 
-**Slack column**: Message: the column with no fit and no user width, which takes what the
-sized columns leave, down to a floor. Past that floor the row is wider than the list and the
-surplus scrolls.
+**Slack column**: Message: the column with no user width, which takes what the sized columns
+leave, down to a floor. The summaries loaded decide how much the fits try to leave it. Past
+that floor the row is wider than the list and the surplus scrolls.
 
-**Cap**: the most a fit may claim, per column: a fixed width for Branch/Tag and Author, a
-share of the list for Graph. It bounds what the app decides on its own and never a user
-width, because the app must not lay out a column badly by itself while the user may make
-any width they ask for (João, 2026-09-22).
+**Cap**: the most a fit may claim, per column: a fixed width for Branch/Tag and Author, which
+gives way once the summaries have the room they need, and a share of the list for Graph. It
+bounds what the app decides on its own and never a user width, because the app must not lay
+out a column badly by itself while the user may make any width they ask for (João,
+2026-09-22).
 
 **Floor**: the narrowest a sized column may be, however its width is set: a fit, a drag, a
 stored width, or the budget's yield. It is sized for what the cell must show, never for the
