@@ -3,6 +3,11 @@ import { type TauriFake, UnknownFakeCommand } from "./index.js";
 const DEFAULT_OK = "Yes";
 const DISMISSED = "";
 
+interface HeldChoice {
+	readonly entered: Promise<void>;
+	choose(path: string): void;
+}
+
 /** A dismissed question is the default, so a test that never says otherwise
  *  cannot silently confirm a branch deletion or a rebase abort. */
 export class FakeDialog implements TauriFake {
@@ -12,6 +17,7 @@ export class FakeDialog implements TauriFake {
 	private readonly confirmLabels: string[] = [];
 	private confirming = false;
 	private chosen: string | null = null;
+	private heldChoice: (() => Promise<string>) | null = null;
 	private refusal: string | null = null;
 	private whileOpen: ((question: string) => void) | null = null;
 
@@ -47,6 +53,19 @@ export class FakeDialog implements TauriFake {
 		this.chosen = path;
 	}
 
+	holdNextChoice(): HeldChoice {
+		const entered = Promise.withResolvers<void>();
+		const choice = Promise.withResolvers<string>();
+		this.heldChoice = () => {
+			this.heldChoice = null;
+			entered.resolve();
+
+			return choice.promise;
+		};
+
+		return { entered: entered.promise, choose: choice.resolve };
+	}
+
 	reset(): void {
 		this.messages.length = 0;
 		this.asked.length = 0;
@@ -54,6 +73,7 @@ export class FakeDialog implements TauriFake {
 		this.refusal = null;
 		this.confirming = false;
 		this.chosen = null;
+		this.heldChoice = null;
 		this.whileOpen = null;
 	}
 
@@ -75,7 +95,7 @@ export class FakeDialog implements TauriFake {
 				return this.confirming ? okLabelOf(args.buttons) : DISMISSED;
 			}
 			case "open":
-				return this.chosen;
+				return this.heldChoice === null ? this.chosen : this.heldChoice();
 			default:
 				throw new UnknownFakeCommand(this.plugin, command);
 		}

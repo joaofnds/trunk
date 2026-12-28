@@ -33,6 +33,7 @@ interface RestoreFailure {
 class PendingOpen {
 	name = $state("repository");
 	machine = $state<string | null>(null);
+	inFolderChooser = $state(false);
 	chosen: boolean;
 	restoreFailure: RestoreFailure | undefined;
 	readonly opened: Promise<RecentRepo | null>;
@@ -102,11 +103,11 @@ export class RepositoryOpens {
 	}
 
 	nameOpening(tabId: string): string | undefined {
-		return this.#pending.get(tabId)?.name;
+		return this.#openingChosenIn(tabId)?.name;
 	}
 
 	openingIn(tabId: string): Opening | null {
-		const request = this.#pending.get(tabId);
+		const request = this.#openingChosenIn(tabId);
 		if (!request) return null;
 
 		return {
@@ -159,7 +160,9 @@ export class RepositoryOpens {
 		request: PendingOpen,
 	): Promise<string | null> {
 		const isCurrent = () => this.#isCurrent(tabId, request);
+		request.inFolderChooser = true;
 		const folder = await chooseFolder({ directory: true, multiple: false });
+		request.inFolderChooser = false;
 		if (typeof folder !== "string" || !isCurrent()) return null;
 
 		// Finding the repository the folder lies in already asks its machine.
@@ -209,6 +212,12 @@ export class RepositoryOpens {
 		const report = failureReport(`Could not open ${request.name}`, error);
 		if (request.picker) showToast(report, "error");
 		else this.view.tabs.states.of(tabId).openError = report;
+	}
+
+	#openingChosenIn(tabId: string): PendingOpen | undefined {
+		const request = this.#pending.get(tabId);
+
+		return request?.inFolderChooser ? undefined : request;
 	}
 
 	#isCurrent(tabId: string, request: PendingOpen): boolean {

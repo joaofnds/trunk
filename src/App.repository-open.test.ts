@@ -118,6 +118,46 @@ describe(App, () => {
 			expect(app.paths("close_repo")).toEqual([slow.path]);
 		});
 
+		it("says the Welcome screen is opening a repository only once its folder is chosen", async () => {
+			app = await launchWithRecents([activeTab], []);
+			await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
+			const chooser = app.host.dialog.holdNextChoice();
+			const lookup = app.host.holdNextReply("enclosing_repository");
+
+			await fireEvent.click(
+				await screen.findByRole("button", { name: "Open Repository" }),
+			);
+			await chooser.entered;
+			const whileChoosing = screen.queryByText("Opening repository…");
+			chooser.choose("/slow/src");
+			await lookup.entered;
+
+			expect(whileChoosing).toBeNull();
+			expect(screen.queryByText("Opening repository…")).toBeInTheDocument();
+		});
+
+		it("says the picker is opening a repository only once its folder is chosen", async () => {
+			app = await launchWithRecents([activeTab], []);
+			const openPicker = await openRecentPicker();
+			const chooser = app.host.dialog.holdNextChoice();
+			const lookup = app.host.holdNextReply("enclosing_repository");
+
+			await fireEvent.click(
+				await within(openPicker).findByRole("button", {
+					name: "Open Repository",
+				}),
+			);
+			await chooser.entered;
+			const whileChoosing = within(openPicker).queryByText(/^Opening/);
+			chooser.choose("/slow/src");
+			await lookup.entered;
+
+			expect(whileChoosing).toBeNull();
+			expect(
+				within(openPicker).queryByText("Opening src…"),
+			).toBeInTheDocument();
+		});
+
 		it("skips a Welcome folder confirmation superseded by a more recent choice", async () => {
 			app = await launchWithRecents([activeTab], [slow, fast]);
 			await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
