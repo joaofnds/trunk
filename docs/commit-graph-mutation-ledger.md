@@ -91,7 +91,7 @@ honest.
 | 43 | graph.rs | parent_map | `) -> OidMap<Vec<git2::Oid>> {` → `) -> OidMap<Vec<git2::Oid>> {⏎    if true {⏎        return OidMap::from_iter([(⏎            Default::default(),⏎            vec![Default::default()],⏎        )]);⏎    }` | UNVIABLE | 2026-12-23 |
 | 44 | graph.rs | parent_map | `        while let Some(oid) = current⏎            && !parents.contains_key(&oid)` → `        while let Some(oid) = current⏎            \|\| !parents.contains_key(&oid)` | UNVIABLE | 2026-12-23 |
 | 45 | graph.rs | parent_map | `            && !parents.contains_key(&oid)` → `            && parents.contains_key(&oid)` | killed | 2026-12-23 |
-| 46 | graph.rs | capture | `pub fn capture(repo: &mut git2::Repository) -> Result<GraphSource, TrunkError> {` → `pub fn capture(repo: &mut git2::Repository) -> Result<GraphSource, TrunkError> {⏎    if true {⏎        return Ok(Default::default());⏎    }` | killed | 2026-12-23 |
+| 46 | graph.rs | capture | `pub fn capture(repo: &git2::Repository) -> Result<GraphSource, TrunkError> {` → `pub fn capture(repo: &git2::Repository) -> Result<GraphSource, TrunkError> {⏎    if true {⏎        return Ok(Default::default());⏎    }` | killed | 2026-12-28 |
 | 47 | graph/walk_order.rs | TimeHeap::below | `        nodes[a].committer_time < nodes[b].committer_time` → `        nodes[a].committer_time > nodes[b].committer_time` | killed | 2026-12-23 |
 | 48 | graph.rs | capture | `    oids.retain(\|oid\| !stashes.internals.contains(oid));` → `    oids.retain(\|oid\| stashes.internals.contains(oid));` | killed | 2026-12-23 |
 | 49 | graph.rs | snapshot | `    Ok(GraphSnapshot::new(capture(repo)?, visibility.clone()))` → `    Ok(GraphSnapshot::new(GraphSource::default(), visibility.clone()))` | killed | 2026-12-23 |
