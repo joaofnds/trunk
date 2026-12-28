@@ -87,10 +87,13 @@ impl<'a> ContainerCopy<'a> {
         self.leaves[leaf].shown = Shown::Marked(marked);
     }
 
+    /// A quote can hold a list on one side and a table on the other, and neither takes a
+    /// leaf of the other.
     pub(super) fn insert_removed(&mut self, removed: &'a Leaf, at: usize) -> Option<()> {
-        let beside = self.leaves.get(at).or_else(|| self.leaves.last())?;
-        beside.element.as_ref()?;
-        removed.raw_html.find('>')?;
+        self.leaves
+            .get(at)
+            .or_else(|| self.leaves.last())
+            .filter(|beside| beside.element.is_some() && beside.leaf.tag == removed.tag)?;
 
         match self.leaves.get_mut(at) {
             Some(copy) => copy.removed_before.push(removed),

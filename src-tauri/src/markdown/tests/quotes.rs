@@ -79,3 +79,10 @@ mod shows_both_sides {
         assert_legible(LIST, "> <!-- c -->");
     }
 }
+
+#[test]
+fn a_quoted_list_that_became_a_table_has_no_merged_copy() {
+    let quote = changed("> - one\n> - two\n> - three", "> | a |\n> | - |\n> | b |");
+
+    assert_eq!(quote.merged, None);
+}
