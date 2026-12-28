@@ -1,9 +1,14 @@
 import { screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { onceChosen, wideSpans } from "../../__tests__/helpers/font-layout.js";
+import {
+	onceChosen,
+	onceZoomed,
+	wideSpans,
+} from "../../__tests__/helpers/font-layout.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
+import { zoomPageTo } from "../../__tests__/helpers/page-zoom.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import {
 	closeOf,
@@ -84,6 +89,15 @@ describe(TabBar, () => {
 		const { list } = await ShownTabStrip.show({ tabs });
 
 		await drawPageIn({ interface: "Wide" });
+
+		expect(list.style.getPropertyValue("--tab-label-width")).toBe("201px");
+	});
+
+	it("gives its tabs room for their names once the zoom draws them wider", async () => {
+		stubLayout({ width: 100, measure: onceZoomed(wideSpans(200)) });
+		const { list } = await ShownTabStrip.show({ tabs });
+
+		await zoomPageTo(0.8);
 
 		expect(list.style.getPropertyValue("--tab-label-width")).toBe("201px");
 	});

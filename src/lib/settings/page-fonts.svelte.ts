@@ -14,8 +14,6 @@ const TOKENS = {
 
 let current = $state.raw<PageFonts>({});
 
-/** A measurement of text reads these, so that a reaction which measured runs
- *  again when one changes. */
 export function pageFonts(): PageFonts {
 	return current;
 }

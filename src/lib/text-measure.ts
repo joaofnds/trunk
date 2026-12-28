@@ -1,4 +1,4 @@
-import { pageFonts } from "./settings/page-fonts.svelte.js";
+import { pageText } from "./page-text.svelte.js";
 import {
 	TEXT_STEPS,
 	TEXT_WEIGHTS,
@@ -10,6 +10,8 @@ export interface TextFont {
 	readonly family: "sans" | "mono";
 	readonly weight: TextWeight;
 	readonly step: TextStep;
+	/** WebKit lays out HTML inside an SVG as if the page were not zoomed. */
+	readonly insideSvg?: true;
 }
 
 export type MeasureText = (text: string, font: TextFont) => number;
@@ -17,7 +19,10 @@ export type MeasureText = (text: string, font: TextFont) => number;
 class FontWidths {
 	readonly #widths = new Map<string, number>();
 
-	constructor(private readonly canvasFont: string) {}
+	constructor(
+		private readonly canvasFont: string,
+		private readonly zoom: number,
+	) {}
 
 	of(text: string): number {
 		const known = this.#widths.get(text);
@@ -25,7 +30,7 @@ class FontWidths {
 
 		context ??= createContext();
 		context.font = this.canvasFont;
-		const width = context.measureText(text).width;
+		const width = context.measureText(text).width / this.zoom;
 		this.#widths.set(text, width);
 
 		return width;
@@ -34,17 +39,17 @@ class FontWidths {
 
 let context: CanvasRenderingContext2D | undefined;
 const widthsByFont = new Map<TextFont, FontWidths>();
-let measuredFonts = pageFonts();
+let measuredText = pageText();
 
 export function measureTextWidth(text: string, font: TextFont): number {
 	return widthsIn(font).of(text);
 }
 
 function widthsIn(font: TextFont): FontWidths {
-	const fonts = pageFonts();
-	if (fonts !== measuredFonts) {
+	const page = pageText();
+	if (page !== measuredText) {
 		widthsByFont.clear();
-		measuredFonts = fonts;
+		measuredText = page;
 	}
 
 	const known = widthsByFont.get(font);
@@ -54,8 +59,9 @@ function widthsIn(font: TextFont): FontWidths {
 		`--font-${font.family}`,
 	);
 	const weight = TEXT_WEIGHTS[font.weight];
-	const px = TEXT_STEPS[font.step];
-	const started = new FontWidths(`${weight} ${px}px ${family}`);
+	const zoom = font.insideSvg ? 1 : page.zoom;
+	const px = TEXT_STEPS[font.step] * zoom;
+	const started = new FontWidths(`${weight} ${px}px ${family}`, zoom);
 	widthsByFont.set(font, started);
 
 	return started;

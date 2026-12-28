@@ -1,5 +1,5 @@
 <script lang="ts">
-import { pageFonts } from "../../lib/settings/page-fonts.svelte.js";
+import { pageText } from "../../lib/page-text.svelte.js";
 import type { TabLabel } from "../../lib/tabs/strip-labels.js";
 
 interface Props {
@@ -19,7 +19,7 @@ let prefixes: HTMLSpanElement;
 
 $effect(() => {
 	void labels;
-	pageFonts();
+	pageText();
 	labelWidth = whole.offsetWidth;
 	prefixWidth = prefixes.offsetWidth;
 });

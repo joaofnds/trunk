@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
+import { zoomPageTo } from "../__tests__/helpers/page-zoom.js";
 import {
 	INSTALLED_FAMILY,
 	sevenPerCharacter,
@@ -44,6 +45,22 @@ describe(measureTextWidth, () => {
 		await drawPageIn({ interface: INSTALLED_FAMILY });
 
 		expect(measureTextWidth("hello", FONT)).toBe(2 * stubTextWidth("hello"));
+	});
+
+	it("measures text at the size the zoom draws it, where small letters stand wider apart", async () => {
+		measureTextWidth("hello", FONT);
+
+		await zoomPageTo(0.5);
+
+		expect(measureTextWidth("hello", FONT)).toBe(2 * stubTextWidth("hello"));
+	});
+
+	it("measures text inside a drawing at its own size, which the zoom only scales", async () => {
+		await zoomPageTo(0.5);
+
+		expect(measureTextWidth("hello", { ...FONT, insideSvg: true })).toBe(
+			stubTextWidth("hello"),
+		);
 	});
 });
 

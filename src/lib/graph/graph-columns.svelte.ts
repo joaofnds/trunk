@@ -1,8 +1,8 @@
 import { untrack } from "svelte";
 import type { GraphCommit } from "../command-replies.js";
+import { pageText } from "../page-text.svelte.js";
 import { followDrag } from "../pointer-drag.js";
 import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
-import { pageFonts } from "../settings/page-fonts.svelte.js";
 import { measureTextWidth } from "../text-measure.js";
 import { messageFit, shareBudget } from "./column-budget.js";
 import {
@@ -104,7 +104,7 @@ export class GraphColumns {
 		void this.#chosen.load();
 
 		$effect(() => {
-			pageFonts();
+			pageText();
 			untrack(() => this.remeasure(this.view.commits()));
 		});
 	}

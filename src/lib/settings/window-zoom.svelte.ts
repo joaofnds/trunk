@@ -1,6 +1,6 @@
 import { onMount } from "svelte";
 import { safeInvoke } from "../invoke.js";
-import { setPageZoom } from "../page-zoom.js";
+import { setPageZoom } from "../page-zoom.svelte.js";
 import { showToast } from "../toast.svelte.js";
 import { LoadedPreference } from "./loaded-preference.svelte.js";
 import { preference } from "./preferences.js";

@@ -1,6 +1,6 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 
-let level = 1;
+let level = $state(1);
 
 export function pageZoom(): number {
 	return level;

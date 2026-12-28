@@ -1,4 +1,5 @@
 import { untrack } from "svelte";
+import { pageZoom } from "../../lib/page-zoom.svelte.js";
 import {
 	type PageFonts,
 	pageFonts,
@@ -22,4 +23,8 @@ export function wideSpans(width: number): Measure {
 export function onceChosen(font: keyof PageFonts, drawn: Measure): Measure {
 	return (el) =>
 		untrack(pageFonts)[font] === undefined ? undefined : drawn(el);
+}
+
+export function onceZoomed(drawn: Measure): Measure {
+	return (el) => (untrack(pageZoom) === 1 ? undefined : drawn(el));
 }

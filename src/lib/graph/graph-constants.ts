@@ -26,6 +26,7 @@ export const PILL_FONT: TextFont = {
 	family: "sans",
 	weight: "medium",
 	step: "small",
+	insideSvg: true,
 };
 export const HEAD_PILL_FONT: TextFont = { ...PILL_FONT, weight: "semibold" };
 export const PILL_GAP = 4;

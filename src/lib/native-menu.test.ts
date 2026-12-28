@@ -6,7 +6,7 @@ import {
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../__tests__/helpers/shown-toasts.js";
 import { type MenuEntry, popupMenu } from "./native-menu.js";
-import { setPageZoom } from "./page-zoom.js";
+import { setPageZoom } from "./page-zoom.svelte.js";
 
 const HOSTILE = "Push \u202eniam\u202c to origin\u2028Delete main";
 const SHOWN = "Push \ufffdniam\ufffd to origin\ufffdDelete main";

@@ -7,7 +7,7 @@ import type {
 } from "@tauri-apps/api/menu";
 import { flattened } from "./display-text.js";
 import { reportErrorToast } from "./error-report.js";
-import { pageZoom } from "./page-zoom.js";
+import { pageZoom } from "./page-zoom.svelte.js";
 
 /** `checked` draws the mark's column. */
 export interface MenuAction {

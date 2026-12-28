@@ -1,5 +1,5 @@
 import type { Attachment } from "svelte/attachments";
-import { pageFonts } from "../settings/page-fonts.svelte.js";
+import { pageText } from "../page-text.svelte.js";
 import { type BandBox, bandBoxes } from "./band-boxes.js";
 import { SURFACE } from "./code-surface.js";
 import { type Columns, SelectedCode } from "./selected-code.js";
@@ -44,7 +44,7 @@ export function selectionBand(row: number, side = ""): Attachment<HTMLElement> {
 			return;
 		}
 
-		pageFonts();
+		pageText();
 		const draw = () => drawPart(cell, text, columns);
 		draw();
 		const resized = new ResizeObserver(draw);

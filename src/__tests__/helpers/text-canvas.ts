@@ -17,7 +17,8 @@ export function sevenPerCharacter(text: string): number {
 }
 
 /** Measures an installed family only on a canvas in the document, as WebKit
- *  does. Anywhere else the family is unknown and its fallback answers. */
+ *  does. Anywhere else the family is unknown and its fallback answers. A letter
+ *  is as wide at every size, the extreme of a font that spaces small ones wider. */
 class StubTextContext {
 	font = "";
 

@@ -1,4 +1,4 @@
-import { pageFonts } from "./settings/page-fonts.svelte.js";
+import { pageText } from "./page-text.svelte.js";
 
 export interface RowMetrics {
 	readonly charWidthPx: number;
@@ -17,7 +17,7 @@ export const DIFF_LINE_HEIGHT = "18px";
 /** `monospace` is false when the configured font advances "i" and "W"
  *  differently, where character-count arithmetic stops being exact. */
 export function measureRowMetrics(probe: HTMLElement): RowMetrics {
-	pageFonts();
+	pageText();
 	const style = getComputedStyle(probe);
 
 	const narrow = runWidth(probe, "i");
