@@ -31,9 +31,9 @@ describe(ReviewPanel, () => {
 	it("names the keys under the threads", async () => {
 		await host.open();
 
-		const legend = screen.getByRole("note", { name: "Keyboard shortcuts" });
+		const legend = screen.getByRole("list", { name: "Keyboard shortcuts" });
 		expect(legend.textContent?.replace(/\s/g, "")).toBe(
-			"JKmove↵opencodeRreplyDdoneXdismissOreopen",
+			"JKMove↵OpenCodeRReplyDDoneXDismissOReopen",
 		);
 	});
 

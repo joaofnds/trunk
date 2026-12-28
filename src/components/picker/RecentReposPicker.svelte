@@ -14,9 +14,9 @@ import type { RecentRepo } from "../../lib/picker/recent-repos.js";
 import type { LoadedPreference } from "../../lib/settings/loaded-preference.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
+import KeyLegend from "../../lib/ui/KeyLegend.svelte";
 import ListMessage from "../../lib/ui/ListMessage.svelte";
 import PaletteField from "../../lib/ui/PaletteField.svelte";
-import PickerKeys from "./PickerKeys.svelte";
 import PickerList, { optionId } from "./PickerList.svelte";
 
 interface Props {
@@ -114,7 +114,11 @@ function handleKeydown(e: KeyboardEvent) {
 			<PickerList bind:this={list} id={listId} {picker} />
 		{/if}
 		{#if shown.kind === "folder"}
-			<PickerKeys keys={picker.keys} />
+			<footer
+				class="shadow-hairline-top flex items-center min-h-bar px-4 py-1 shrink-0"
+			>
+				<KeyLegend shortcuts={picker.shortcuts} />
+			</footer>
 		{/if}
 	{/if}
 </Dialog>

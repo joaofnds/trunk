@@ -1,6 +1,6 @@
 import { onMount } from "svelte";
 import type { Thread, ThreadState } from "../command-replies.js";
-import { focusInEditable, keyChord } from "../keyboard.js";
+import { focusInEditable, keyChord, type NamedShortcut } from "../keyboard.js";
 import type { ReviewCursor } from "./review-cursor.svelte.js";
 import { REVIEW_KEYS } from "./review-shortcuts.js";
 
@@ -13,16 +13,13 @@ interface ReviewKeysView {
 	setState(thread: Thread, state: ThreadState): void;
 }
 
-export const REVIEW_KEY_LEGEND: readonly {
-	readonly keys: readonly string[];
-	readonly meaning: string;
-}[] = [
-	{ keys: ["J", "K"], meaning: "move" },
-	{ keys: ["↵"], meaning: "open code" },
-	{ keys: [REVIEW_KEYS.reply.toUpperCase()], meaning: "reply" },
-	{ keys: [REVIEW_KEYS.done.toUpperCase()], meaning: "done" },
-	{ keys: [REVIEW_KEYS.dismissed.toUpperCase()], meaning: "dismiss" },
-	{ keys: [REVIEW_KEYS.open.toUpperCase()], meaning: "reopen" },
+export const REVIEW_SHORTCUTS: readonly NamedShortcut[] = [
+	{ keys: ["J", "K"], action: "Move" },
+	{ keys: ["↵"], action: "Open Code" },
+	{ keys: [REVIEW_KEYS.reply.toUpperCase()], action: "Reply" },
+	{ keys: [REVIEW_KEYS.done.toUpperCase()], action: "Done" },
+	{ keys: [REVIEW_KEYS.dismissed.toUpperCase()], action: "Dismiss" },
+	{ keys: [REVIEW_KEYS.open.toUpperCase()], action: "Reopen" },
 ];
 
 const STATES: Partial<Record<string, ThreadState>> = {

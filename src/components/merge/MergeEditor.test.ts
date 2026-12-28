@@ -113,8 +113,9 @@ describe(MergeEditor, () => {
 	it("names the keys that step between conflicts and save", async () => {
 		await host.open();
 
-		expect(screen.getByText("previous / next conflict")).toBeVisible();
-		expect(screen.getByText("save and mark resolved")).toBeVisible();
+		const legend = screen.getByRole("list", { name: "Keyboard shortcuts" });
+		expect(within(legend).getByText("Previous / Next Conflict")).toBeVisible();
+		expect(within(legend).getByText("Save and Mark Resolved")).toBeVisible();
 	});
 
 	it("disables word wrap once the font chosen is not fixed-pitch", async () => {

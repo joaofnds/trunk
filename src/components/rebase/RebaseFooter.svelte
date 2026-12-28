@@ -1,6 +1,6 @@
 <script lang="ts">
 import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
-import Keycaps from "../../lib/ui/Keycaps.svelte";
+import KeyLegend from "../../lib/ui/KeyLegend.svelte";
 
 interface Props {
 	ready: boolean;
@@ -12,28 +12,19 @@ interface Props {
 const { ready, running, oncancel, onstart }: Props = $props();
 
 const SHORTCUTS = [
-	[["P"], "Pick"],
-	[["S"], "Squash"],
-	[["R"], "Reword"],
-	[["D"], "Drop"],
-	[["⇧", "↑"], "Move Up"],
-	[["⇧", "↓"], "Move Down"],
-] as const;
+	{ keys: ["P"], action: "Pick" },
+	{ keys: ["S"], action: "Squash" },
+	{ keys: ["R"], action: "Reword" },
+	{ keys: ["D"], action: "Drop" },
+	{ keys: ["⇧", "↑"], action: "Move Up" },
+	{ keys: ["⇧", "↓"], action: "Move Down" },
+];
 </script>
 
 <div
 	class="flex shrink-0 items-center justify-between border-t border-border bg-surface p-2"
 >
-	<ul
-		class="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-text-muted"
-		aria-label="Keyboard shortcuts"
-	>
-		{#each SHORTCUTS as [keys, action] (action)}
-			<li class="inline-flex items-center gap-1 whitespace-nowrap">
-				<Keycaps {keys} />{action}
-			</li>
-		{/each}
-	</ul>
+	<KeyLegend shortcuts={SHORTCUTS} />
 	<CancelConfirm
 		size="sm"
 		cancel={{

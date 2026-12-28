@@ -733,3 +733,11 @@ the catalog gains the bar that heads a pane, over its words or a mark, raised, a
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-28
+
+Add the KeyLegend section, one list of keyboard shortcuts for every view that names its keys
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

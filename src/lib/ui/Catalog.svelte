@@ -87,6 +87,7 @@ import FoldChevron from "./FoldChevron.svelte";
 import GutterGrip from "./GutterGrip.svelte";
 import HitArea from "./HitArea.svelte";
 import Keycaps from "./Keycaps.svelte";
+import KeyLegend from "./KeyLegend.svelte";
 import LinkButton from "./LinkButton.svelte";
 import ListOption from "./ListOption.svelte";
 import PaletteField from "./PaletteField.svelte";
@@ -1095,6 +1096,21 @@ const SECTIONS = [
 					>
 				</PaneBar>
 			</div>
+		</div>
+	</section>
+
+	<section class="flex flex-col gap-3">
+		<h2 data-catalog-text class="text-title font-semibold text-text-strong"
+			>KeyLegend</h2
+		>
+		<div data-catalog-labels>
+			<KeyLegend
+				shortcuts={[
+					{ keys: ["J", "K"], action: "Move" },
+					{ keys: ["⌘", "↵"], action: "Save" },
+					{ keys: ["esc"], action: "Close" },
+				]}
+			/>
 		</div>
 	</section>
 </div>

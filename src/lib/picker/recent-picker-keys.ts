@@ -1,4 +1,4 @@
-import { shortcutKeys } from "../keyboard.js";
+import { type NamedShortcut, shortcutKeys } from "../keyboard.js";
 import type { FieldPath } from "./recent-picker-folder.js";
 import type { PickerChoice } from "./recent-picker-items.js";
 
@@ -66,30 +66,35 @@ export function completesTo(
 	return item?.kind === "entry";
 }
 
-export function folderKeys(
+export function folderShortcuts(
 	highlighted: PickerChoice | undefined,
 	field: FieldPath | null,
-): [string[], string][] {
-	const keys: [string[], string][] = [[["↑", "↓"], "move"]];
-	const returns = highlighted && returnMeaning(highlighted);
-	if (returns) keys.push([["↵"], returns]);
-	if (completesTo(highlighted)) keys.push([["⇥"], "complete"]);
-	if (field?.filter === "" && field.folder !== "~" && field.folder !== "/") {
-		keys.push([["⌫"], "up"]);
+): NamedShortcut[] {
+	const shortcuts: NamedShortcut[] = [{ keys: ["↑", "↓"], action: "Move" }];
+	const returns = highlighted && returnAction(highlighted);
+	if (returns) shortcuts.push({ keys: ["↵"], action: returns });
+	if (completesTo(highlighted)) {
+		shortcuts.push({ keys: ["⇥"], action: "Complete" });
 	}
-	keys.push([shortcutKeys("⇧", "."), "hidden folders"], [["esc"], "close"]);
+	if (field?.filter === "" && field.folder !== "~" && field.folder !== "/") {
+		shortcuts.push({ keys: ["⌫"], action: "Up" });
+	}
+	shortcuts.push(
+		{ keys: shortcutKeys("⇧", "."), action: "Hidden Folders" },
+		{ keys: ["esc"], action: "Close" },
+	);
 
-	return keys;
+	return shortcuts;
 }
 
-function returnMeaning(item: PickerChoice): string | null {
+function returnAction(item: PickerChoice): string | null {
 	switch (item.kind) {
 		case "entry":
-			return item.entry.repository ? "open" : "enter folder";
+			return item.entry.repository ? "Open" : "Enter Folder";
 		case "here":
-			return "open";
+			return "Open";
 		case "up":
-			return "up";
+			return "Up";
 		case "repository":
 		case "mac":
 		case "browse":

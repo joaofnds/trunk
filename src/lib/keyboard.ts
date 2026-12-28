@@ -78,6 +78,12 @@ export function keyName(key: string): string {
 	return key === "⇧" && !onMac() ? "Shift" : key;
 }
 
+export interface NamedShortcut {
+	/** In the order they are pressed. */
+	readonly keys: readonly string[];
+	readonly action: string;
+}
+
 /** The modifier comes first. */
 export function shortcutKeys(...keys: string[]): string[] {
 	return [onMac() ? "⌘" : "Ctrl", ...keys.map(keyName)];

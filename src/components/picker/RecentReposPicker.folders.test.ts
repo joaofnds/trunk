@@ -77,9 +77,9 @@ describe(RecentReposPicker, () => {
 		it("names the keys the highlighted folder answers to", async () => {
 			await mac.browse();
 
-			const keys = screen.getByRole("note", { name: "Keyboard shortcuts" });
-			expect(keys).toHaveTextContent("↵ enter folder");
-			expect(keys).toHaveTextContent("⇥ complete");
+			const keys = screen.getByRole("list", { name: "Keyboard shortcuts" });
+			expect(keys).toHaveTextContent("↵ Enter Folder");
+			expect(keys).toHaveTextContent("⇥ Complete");
 		});
 
 		describe("going into a folder", () => {

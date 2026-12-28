@@ -4,7 +4,7 @@ import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import { showFilePathMenu } from "../../lib/files/file-menu.js";
-import { shortcutKeys } from "../../lib/keyboard.js";
+import { type NamedShortcut, shortcutKeys } from "../../lib/keyboard.js";
 import { MergeBase } from "../../lib/merge/merge-base.svelte.js";
 import { MergeFile } from "../../lib/merge/merge-file.svelte.js";
 import { onMergeKeys } from "../../lib/merge/merge-keys.js";
@@ -14,7 +14,7 @@ import { MergeResolution } from "../../lib/merge/merge-resolution.svelte.js";
 import { MergeRows } from "../../lib/merge/merge-rows.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import Button from "../../lib/ui/Button.svelte";
-import Keycaps from "../../lib/ui/Keycaps.svelte";
+import KeyLegend from "../../lib/ui/KeyLegend.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import PaneBar from "../../lib/ui/PaneBar.svelte";
 import PaneMessage from "../../lib/ui/PaneMessage.svelte";
@@ -91,6 +91,17 @@ registerUpdateBlocker(
 	() => "Finish or close the merge editor before restarting.",
 );
 
+const SAVE: NamedShortcut = {
+	keys: shortcutKeys("↵"),
+	action: "Save and Mark Resolved",
+};
+const STEP: NamedShortcut = {
+	keys: ["[", "]"],
+	action: "Previous / Next Conflict",
+};
+const shortcuts = $derived(
+	resolution.conflicts.length > 0 ? [STEP, SAVE] : [SAVE],
+);
 const foldLabel = $derived(
 	rows.wholeFile ? "Show conflicts with context" : "Show full file",
 );
@@ -159,18 +170,9 @@ function openPathMenu(event: MouseEvent) {
 
 {#snippet keys()}
 	<footer
-		class="h-bar bg-surface shadow-hairline-top flex items-center gap-4 px-2 shrink-0 text-small text-text-muted"
+		class="min-h-bar bg-surface shadow-hairline-top flex items-center px-2 py-1 shrink-0"
 	>
-		{#if resolution.conflicts.length > 0}
-			<span class="flex items-center gap-1"
-				><Keycaps keys={["[", "]"]} />
-				<span>previous / next conflict</span></span
-			>
-		{/if}
-		<span class="flex items-center gap-1"
-			><Keycaps keys={shortcutKeys("↵")} />
-			<span>save and mark resolved</span></span
-		>
+		<KeyLegend {shortcuts} />
 	</footer>
 {/snippet}
 

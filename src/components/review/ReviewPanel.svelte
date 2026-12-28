@@ -15,7 +15,7 @@ import type { ThreadFilter } from "../../lib/review/review-filter.js";
 import { ReviewFocus } from "../../lib/review/review-focus.svelte.js";
 import {
 	onReviewKeys,
-	REVIEW_KEY_LEGEND,
+	REVIEW_SHORTCUTS,
 } from "../../lib/review/review-keys.js";
 import type {
 	ReviewFile,
@@ -32,7 +32,7 @@ import { UnreadReplies } from "../../lib/review/unread-replies.svelte.js";
 import { RememberedScroll } from "../../lib/scroll/remembered-scroll.svelte.js";
 import { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
 import { showToast } from "../../lib/toast.svelte.js";
-import Keycaps from "../../lib/ui/Keycaps.svelte";
+import KeyLegend from "../../lib/ui/KeyLegend.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import PanelThread from "./PanelThread.svelte";
 import ReviewBranchSection from "./ReviewBranchSection.svelte";
@@ -312,16 +312,11 @@ async function copyShown() {
 		{/if}
 	</div>
 	{#if threads.inOrder.length > 0}
-		<p
-			role="note"
-			aria-label="Keyboard shortcuts"
-			class="shadow-hairline-top flex items-center gap-1 h-bar px-4 shrink-0 overflow-hidden whitespace-nowrap text-small text-text-subtle"
+		<footer
+			class="shadow-hairline-top flex items-center min-h-bar px-4 py-1 shrink-0"
 		>
-			{#each REVIEW_KEY_LEGEND as { keys, meaning } (meaning)}
-				<Keycaps {keys} />
-				<span class="mr-2">{meaning}</span>
-			{/each}
-		</p>
+			<KeyLegend shortcuts={REVIEW_SHORTCUTS} />
+		</footer>
 	{/if}
 </section>
 

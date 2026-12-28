@@ -6,7 +6,7 @@ import type { FieldPath } from "./recent-picker-folder.js";
 import type { PickerChoice } from "./recent-picker-items.js";
 import {
 	clampHighlightedIdx,
-	folderKeys,
+	folderShortcuts,
 	nextHighlightedIdx,
 	pickerKeyAction,
 } from "./recent-picker-keys.js";
@@ -113,7 +113,7 @@ describe(pickerKeyAction, () => {
 	});
 });
 
-describe(folderKeys, () => {
+describe(folderShortcuts, () => {
 	const inCode = { folder: "~/code", filter: "" };
 	const notes: EntryThere = {
 		name: "tailnet://m5p/Users/ada/code/notes",
@@ -127,31 +127,34 @@ describe(folderKeys, () => {
 		runOnPlatform("MacIntel");
 
 		expect(
-			folderKeys({ kind: "entry", entry: notes, marks: [] }, inCode),
+			folderShortcuts({ kind: "entry", entry: notes, marks: [] }, inCode),
 		).toEqual([
-			[["↑", "↓"], "move"],
-			[["↵"], "enter folder"],
-			[["⇥"], "complete"],
-			[["⌫"], "up"],
-			[["⌘", "⇧", "."], "hidden folders"],
-			[["esc"], "close"],
+			{ keys: ["↑", "↓"], action: "Move" },
+			{ keys: ["↵"], action: "Enter Folder" },
+			{ keys: ["⇥"], action: "Complete" },
+			{ keys: ["⌫"], action: "Up" },
+			{ keys: ["⌘", "⇧", "."], action: "Hidden Folders" },
+			{ keys: ["esc"], action: "Close" },
 		]);
 	});
 
 	it.each<[string, string, PickerChoice]>([
 		[
-			"open",
+			"Open",
 			"a repository",
 			{ kind: "entry", entry: { ...notes, repository: true }, marks: [] },
 		],
 		[
-			"open",
+			"Open",
 			"the folder listed, a repository",
 			{ kind: "here", name: "tailnet://m5p/Users/ada/code" },
 		],
-		["up", "the way up", { kind: "up", path: "/Users/ada" }],
-	])("names Return %j on %s", (meaning, _, item) => {
-		expect(folderKeys(item, inCode)).toContainEqual([["↵"], meaning]);
+		["Up", "the way up", { kind: "up", path: "/Users/ada" }],
+	])("names Return %j on %s", (action, _, item) => {
+		expect(folderShortcuts(item, inCode)).toContainEqual({
+			keys: ["↵"],
+			action,
+		});
 	});
 
 	it.each<[string, PickerChoice | undefined]>([
@@ -162,14 +165,14 @@ describe(folderKeys, () => {
 		],
 		["nothing", undefined],
 	])("offers no completion on %s", (_, item) => {
-		expect(folderKeys(item, inCode).map(([, m]) => m)).not.toContain(
-			"complete",
-		);
+		expect(
+			folderShortcuts(item, inCode).map(({ action }) => action),
+		).not.toContain("Complete");
 	});
 
 	it("leaves Return out where nothing is highlighted", () => {
 		expect(
-			folderKeys(undefined, inCode).map(([keys]) => keys),
+			folderShortcuts(undefined, inCode).map(({ keys }) => keys),
 		).not.toContainEqual(["↵"]);
 	});
 
@@ -179,7 +182,9 @@ describe(folderKeys, () => {
 		["the root", { folder: "/", filter: "" }],
 		["no path", null],
 	])("leaves Backspace out where it deletes no folder, with %s", (_, field) => {
-		expect(folderKeys(undefined, field).map(([, m]) => m)).not.toContain("up");
+		expect(
+			folderShortcuts(undefined, field).map(({ action }) => action),
+		).not.toContain("Up");
 	});
 });
 

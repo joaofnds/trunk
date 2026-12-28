@@ -26,7 +26,7 @@ import {
 import {
 	clampHighlightedIdx,
 	completesTo,
-	folderKeys,
+	folderShortcuts,
 	nextHighlightedIdx,
 	type PickerAction,
 } from "./recent-picker-keys.js";
@@ -57,8 +57,8 @@ export class RecentPicker {
 	readonly items = $derived.by(() => this.#itemsShown());
 	readonly choices = $derived(this.items.filter(isChoice));
 	readonly labels = $derived(viewLabels(this.#view, this.#shownFolder()));
-	readonly keys = $derived(
-		folderKeys(this.choices[this.search.marked], this.#typedPath),
+	readonly shortcuts = $derived(
+		folderShortcuts(this.choices[this.search.marked], this.#typedPath),
 	);
 
 	constructor(

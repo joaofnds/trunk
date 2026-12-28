@@ -46,15 +46,13 @@ describe(RebaseEditor, () => {
 		expect(screen.getByText("aaa111a")).toBeInTheDocument();
 	});
 
-	it("names the keys that edit the plan, one cap to a key", () => {
+	it("names the keys that edit the plan", () => {
 		runOnPlatform("MacIntel");
 
 		new OpenRebaseEditor(host);
 
 		const legend = screen.getByRole("list", { name: "Keyboard shortcuts" });
-		const moveUp = within(legend).getByText(/Move Up/);
-		expect(within(moveUp).getByText("⇧")).toBeVisible();
-		expect(within(moveUp).getByText("↑")).toBeVisible();
+		expect(legend).toHaveTextContent("⇧↑ Move Up");
 	});
 
 	it.each([
