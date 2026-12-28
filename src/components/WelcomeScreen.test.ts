@@ -176,6 +176,14 @@ describe(WelcomeScreen, () => {
 		});
 	});
 
+	it("says why the open failed in the place it said it was under way", async () => {
+		await showWelcomeScreen({ error: "Could not open atlas: it moved" });
+
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Could not open atlas: it moved",
+		);
+	});
+
 	describe("while opening a repository on another machine", () => {
 		it("says it is connecting to that machine", async () => {
 			await showWelcomeScreen({

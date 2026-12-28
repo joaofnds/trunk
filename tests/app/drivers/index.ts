@@ -51,8 +51,8 @@ import { ToolbarDriver } from "./toolbar.js";
 import { WayBackDriver } from "./way-back.js";
 
 const TOAST = '[role="log"][aria-label="Notifications"] > *';
-const FAILED_OPEN = '[role="alert"]';
-const OPENING = '[data-testid="welcome-screen"] [role="status"]';
+const WELCOME_STATUS = '[data-testid="welcome-screen"] [role="status"]';
+const FAILURE = /^Could not /;
 
 interface Fakes {
 	readonly scheduler: FakeScheduler;
@@ -224,13 +224,19 @@ export class AppDriver implements AppClock {
 	}
 
 	failedOpen(): string | null {
-		const banner = document.querySelector<HTMLElement>(FAILED_OPEN);
+		const says = this.welcomeSays();
 
-		return banner?.textContent?.trim() ?? null;
+		return says && FAILURE.test(says) ? says : null;
 	}
 
 	opening(): string | null {
-		const status = document.querySelector<HTMLElement>(OPENING);
+		const says = this.welcomeSays();
+
+		return says && FAILURE.test(says) ? null : says;
+	}
+
+	private welcomeSays(): string | null {
+		const status = document.querySelector<HTMLElement>(WELCOME_STATUS);
 
 		return status?.textContent?.trim() || null;
 	}

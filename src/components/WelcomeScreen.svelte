@@ -11,6 +11,7 @@ import {
 import type { Opening } from "../lib/tabs/repository-opens.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import Row from "../lib/ui/Row.svelte";
+import type { StatusDotTone } from "../lib/ui/StatusDot.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";
 
 interface Props {
@@ -20,9 +21,24 @@ interface Props {
 	error: string | null;
 }
 
+interface OpenStatus {
+	readonly tone: StatusDotTone;
+	readonly words: string;
+}
+
 const { onopen, opening, error }: Props = $props();
 
+const says = $derived.by((): OpenStatus | null => {
+	if (opening) return { tone: "busy", words: underWay(opening) };
+
+	return error === null ? null : { tone: "fault", words: error };
+});
+
 let openRow: HTMLDivElement;
+
+function underWay({ machine }: Opening): string {
+	return machine === null ? "Opening repository…" : `Connecting to ${machine}…`;
+}
 
 // Cancel goes with the open it stops, so the keys go to where another open starts.
 function cancelOpening() {
@@ -81,37 +97,32 @@ async function handleRemoveRecent(path: string) {
 		class="flex h-full min-h-min flex-col items-center justify-center gap-4 py-4"
 	>
 		<div
-			class="flex shrink-0 flex-col items-center gap-4 w-full max-w-welcome px-4"
+			class="flex shrink-0 flex-col items-center gap-6 w-full max-w-welcome px-4"
 		>
-			<h1 class="text-display font-semibold text-text">Trunk</h1>
-			<p class="text-body text-text-muted"
-				>Git history, beautifully visualized</p
-			>
-
-			{#if error}
-				<div
-					role="alert"
-					class="border border-danger-border bg-danger-bg text-danger w-full rounded px-4 py-2 text-body"
+			<div class="flex flex-col items-center gap-2">
+				<h1 class="text-display font-semibold text-text">Trunk</h1>
+				<p class="text-body text-text-muted"
+					>Git history, beautifully visualized</p
 				>
-					{error}
-				</div>
-			{/if}
+			</div>
 
-			<div class="grid w-full gap-4" bind:this={openRow}>
+			<div class="flex w-full flex-col items-center gap-4" bind:this={openRow}>
 				<Button variant="primary" size="lg" onclick={() => onopen()}>
 					Open Repository
 				</Button>
-				<StatusLine
-					tone={opening ? "busy" : undefined}
-					children={opening ? underWay : undefined}
-					action={opening?.machine ? cancel : undefined}
-				/>
+				<div class="flex min-h-lh w-full justify-center text-callout">
+					<StatusLine
+						tone={says?.tone}
+						children={says ? sentence : undefined}
+						action={opening?.machine ? cancel : undefined}
+					/>
+				</div>
 			</div>
 		</div>
 
 		{#if recents.length > 0}
 			<div class="flex flex-col min-h-0 w-full max-w-welcome px-4">
-				<p class="text-callout font-semibold text-text mb-2">Recent</p>
+				<p class="text-callout font-semibold text-text mb-2 px-3">Recent</p>
 				<ul class="flex flex-col gap-1 overflow-y-auto">
 					{#each recents as { repo, parent } (repo.path)}
 						{@const name = repositoryName(repo.path)}
@@ -155,10 +166,8 @@ async function handleRemoveRecent(path: string) {
 	</div>
 </div>
 
-{#snippet underWay()}
-	{opening?.machine
-		? `Connecting to ${opening.machine}…`
-		: "Opening repository…"}
+{#snippet sentence()}
+	{says?.words}
 {/snippet}
 
 {#snippet cancel()}
