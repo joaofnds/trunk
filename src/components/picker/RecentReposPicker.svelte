@@ -103,7 +103,12 @@ function handleKeydown(e: KeyboardEvent) {
 
 	{#if !picker.loading}
 		{#if shown.kind === "all" && picker.noRecents}
-			<div class="flex flex-col items-center gap-3 px-4 py-6">
+			<div
+				class={[
+					"flex flex-col items-center gap-3 px-4 pt-6",
+					listed ? "pb-2" : "pb-6",
+				]}
+			>
 				<p class="text-body text-text-muted">No recent repositories</p>
 				<Button variant="primary" size="lg" onclick={() => onpick()}>
 					Open Repository
