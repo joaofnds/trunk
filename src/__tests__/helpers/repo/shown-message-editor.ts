@@ -32,8 +32,8 @@ export class ShownMessageEditor {
 		return fireEvent.keyDown(this.field, key);
 	}
 
-	save(): Promise<void> {
-		return press("Save");
+	commit(): Promise<void> {
+		return press("Commit");
 	}
 
 	cancel(): Promise<void> {

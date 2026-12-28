@@ -43,7 +43,7 @@ describe("commit actions", () => {
 		await app.repo.contextMenu("C2");
 		app.contextMenu.choose("Revert");
 		await expect(app.messageEditor.text()).resolves.toContain(REVERT_ROW);
-		await app.messageEditor.save();
+		await app.messageEditor.commit();
 
 		await app.elapseUntil(
 			"the revert commit",

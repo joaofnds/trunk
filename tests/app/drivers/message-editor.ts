@@ -9,12 +9,12 @@ export class MessageEditorDriver {
 		return dialog.querySelector("textarea")?.value ?? "";
 	}
 
-	async save(): Promise<void> {
+	async commit(): Promise<void> {
 		const dialog = await this.dialog();
 		const button = Array.from(dialog.querySelectorAll("button")).find(
-			(candidate) => candidate.textContent?.trim() === "Save",
+			(candidate) => candidate.textContent?.trim() === "Commit",
 		);
-		if (!button) throw new Error("the message editor offers no Save");
+		if (!button) throw new Error("the message editor offers no Commit");
 
 		button.click();
 	}

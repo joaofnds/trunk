@@ -32,18 +32,18 @@ describe(MessageEditor, () => {
 		expect(editor.field).toHaveFocus();
 	});
 
-	it("draws Save as the primary action beside a plain Cancel", async () => {
-		await editor.open("");
+	it("draws Commit as the primary action beside a plain Cancel", async () => {
+		await editor.open("x");
 
-		expect(screen.getByText("Save")).toHaveClass("bg-accent");
+		expect(screen.getByText("Commit")).toHaveClass("bg-accent");
 		expect(screen.getByText("Cancel")).toHaveClass("border-border");
 	});
 
-	it("answers the edited message and closes on Save", async () => {
+	it("answers the edited message and closes on Commit", async () => {
 		const { answer } = await editor.open("");
 		await editor.write("msg\n\n");
 
-		await editor.save();
+		await editor.commit();
 
 		expect(await answer).toBe("msg\n\n");
 		expect(editor.dialog).toBeNull();
@@ -64,12 +64,13 @@ describe(MessageEditor, () => {
 	it.each([
 		["empty", ""],
 		["blank", "   \n\n  "],
-	])("answers nothing when an %s message is saved", async (_what, message) => {
-		const { answer } = await editor.open(message);
+	])("commits no %s message, which git refuses", async (_what, message) => {
+		await editor.open(message);
 
-		await editor.save();
+		await editor.pressKey({ key: "Enter", metaKey: true });
 
-		expect(await answer).toBeNull();
+		expect(screen.getByRole("button", { name: "Commit" })).toBeDisabled();
+		expect(editor.dialog).toBeVisible();
 	});
 
 	it("answers nothing on Cancel", async () => {

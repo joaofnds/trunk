@@ -8,6 +8,7 @@ import { registerUpdateBlocker } from "../../lib/updates/updates-context.js";
 let isOpen = $state(false);
 let title = $state("");
 let text = $state("");
+const blank = $derived(text.trim() === "");
 let resolveFn: ((value: string | null) => void) | null = null;
 
 export function open(toEdit: MessageToEdit): Promise<string | null> {
@@ -32,7 +33,7 @@ function close(result: string | null) {
 }
 
 function handleSubmit() {
-	close(text.trim().length === 0 ? null : text);
+	if (!blank) close(text);
 }
 
 function handleCancel() {
@@ -70,7 +71,11 @@ registerUpdateBlocker(() =>
 		{#snippet actions()}
 			<CancelConfirm
 				cancel={{ onclick: handleCancel }}
-				confirm={{ label: "Save", onclick: handleSubmit }}
+				confirm={{
+					label: "Commit",
+					disabled: blank,
+					onclick: handleSubmit,
+				}}
 			/>
 		{/snippet}
 	</Dialog>
