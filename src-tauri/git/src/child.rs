@@ -13,6 +13,8 @@ pub use process_group::ProcessGroup;
 #[cfg(target_os = "macos")]
 #[must_use]
 pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    finish_first_use_of_notifications();
+
     let mut command = Command::new(program);
     let table = unsafe { libc::getdtablesize() };
     // SAFETY: the closure makes only system calls that are async-signal-safe,
@@ -24,6 +26,17 @@ pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
         });
     }
     command
+}
+
+/// The C library uses macOS's notifications in every child it forks, and kills the child when
+/// another thread was in the middle of this process's first use of them.
+#[cfg(target_os = "macos")]
+fn finish_first_use_of_notifications() {
+    unsafe extern "C" {
+        safe fn notify_is_valid_token(token: libc::c_int) -> bool;
+    }
+
+    notify_is_valid_token(0);
 }
 
 /// Windows opens a console window for a console program such as git when the one that
@@ -116,3 +129,6 @@ mod tests;
 
 #[cfg(all(test, target_os = "macos"))]
 mod descriptor_tests;
+
+#[cfg(all(test, target_os = "macos"))]
+mod notification_tests;
