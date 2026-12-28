@@ -67,6 +67,11 @@ let stagedError = $derived.by(() => {
 
 const error = $derived(subjectError || stagedError);
 
+const note = $derived(
+	error ||
+		(session.mode === "stash" ? "Only staged changes will be stashed." : ""),
+);
+
 const ready = $derived(!missingSubject() && !missingChanges());
 
 async function handleModeSwitch(newMode: CommitFormMode) {
@@ -116,6 +121,7 @@ async function handleSubmit() {
 
 	subjectError = missingSubject();
 	stagedError = subjectError ? "" : missingChanges();
+	if (subjectError) subjectInput?.focus();
 	if (error) return;
 
 	await submission.send();
@@ -184,7 +190,7 @@ function submitOnClick(e: MouseEvent) {
 		{/each}
 	</TabStrip>
 
-	<div class="flex flex-col gap-2">
+	<div class="flex flex-col">
 		<TextField
 			data-testid="commit-form-subject"
 			aria-label={session.mode === "stash" ? "Stash name" : "Summary"}
@@ -206,19 +212,13 @@ function submitOnClick(e: MouseEvent) {
 			class="message-body grid overflow-hidden"
 			class:resize-y={session.mode !== "stash"}
 		>
-			<div>
+			<div class={note ? "px-1 pt-1 pb-2 text-small" : "pt-2"}>
 				{#if error}
-					<p
-						id={errorId}
-						role="alert"
-						class="text-danger text-small leading-normal pb-1"
-					>
+					<p id={errorId} role="alert" class="text-danger">
 						{error}
 					</p>
-				{:else if session.mode === "stash"}
-					<p class="text-text-muted text-small px-1">
-						Only staged changes will be stashed.
-					</p>
+				{:else if note}
+					<p class="text-text-muted">{note}</p>
 				{/if}
 			</div>
 			{#if session.mode !== "stash"}
@@ -235,7 +235,7 @@ function submitOnClick(e: MouseEvent) {
 			{/if}
 		</div>
 
-		<div class="grid">
+		<div class="grid pt-2">
 			<Button
 				size="lg"
 				variant={ready ? "primary" : "secondary"}
@@ -252,7 +252,7 @@ function submitOnClick(e: MouseEvent) {
 
 <style>
 .message-body {
-	--message-height: calc(3 * var(--leading-prose) + 2 * var(--u));
+	--message-height: calc(3 * var(--leading-prose) + 4 * var(--u));
 	height: var(--message-height);
 	min-height: var(--message-height);
 	grid-template-rows: auto minmax(0, 1fr);

@@ -68,6 +68,7 @@
 	--shadow-hairline-top: var(--shadow-hairline-top);
 	--shadow-field: var(--shadow-field);
 	--shadow-field-focus: var(--shadow-field-focus);
+	--shadow-field-invalid: var(--shadow-field-invalid);
 	--shadow-segment: var(--shadow-segment);
 
 	--z-index-pane: var(--layer-pane);

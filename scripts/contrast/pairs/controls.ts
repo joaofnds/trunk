@@ -140,6 +140,10 @@ const FIELDS: Section = {
 			}),
 		]),
 		aaa("title's text", { ink: "--color-text-strong", on: [PAGE] }),
+		graphic("frame of a field whose text is refused", {
+			ink: "--color-danger",
+			on: [PAGE],
+		}),
 		...[PAGE, SURFACE, RAISED].flatMap((surface) => [
 			aaa(`read-only text on ${surface}`, {
 				ink: "--color-text",

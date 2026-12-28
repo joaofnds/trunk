@@ -741,3 +741,11 @@ Add the KeyLegend section, one list of keyboard shortcuts for every view that na
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-28
+
+a text field whose value is refused draws its frame in the danger color
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

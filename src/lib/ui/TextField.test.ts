@@ -63,6 +63,17 @@ describe(TextField, () => {
 		);
 	});
 
+	it("keeps its frame in the danger color while what it holds is refused", () => {
+		render(TextField, {
+			props: { "aria-label": "Branch", "aria-invalid": true },
+		});
+
+		expect(screen.getByRole("textbox")).toHaveClass(
+			"aria-invalid:shadow-field-invalid",
+			"aria-invalid:focus:shadow-field-invalid",
+		);
+	});
+
 	it("rings its focus in the accent while read-only, since it has no caret", () => {
 		render(TextField, { props: { "aria-label": "Branch", readonly: true } });
 

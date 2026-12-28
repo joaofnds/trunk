@@ -8,9 +8,10 @@ type TextFieldVariant = "field" | "title" | "bare";
 type TextFieldSize = "sm" | "md" | "lg";
 type TextFieldType = "text" | "search" | "email" | "url" | "tel" | "password";
 
-export const FIELD_FRAME = "bg-bg read-only:bg-muted-bg shadow-field rounded";
+export const FIELD_FRAME =
+	"bg-bg read-only:bg-muted-bg shadow-field aria-invalid:shadow-field-invalid rounded";
 export const FIELD_FOCUS =
-	"focus:shadow-field-focus not-read-only:focus:outline-hidden read-only:focus-visible:outline-2 read-only:focus-visible:-outline-offset-1 read-only:focus-visible:outline-accent";
+	"focus:shadow-field-focus aria-invalid:focus:shadow-field-invalid not-read-only:focus:outline-hidden read-only:focus-visible:outline-2 read-only:focus-visible:-outline-offset-1 read-only:focus-visible:outline-accent";
 const FIELD_DISABLED =
 	"disabled:text-text-disabled disabled:placeholder:text-text-disabled disabled:cursor-default";
 </script>

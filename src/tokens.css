@@ -408,6 +408,7 @@
 	   whole number of units tall */
 	--shadow-field: inset 0 0 0 1px var(--color-field-border);
 	--shadow-field-focus: inset 0 0 0 1px var(--color-border-control);
+	--shadow-field-invalid: inset 0 0 0 1px var(--color-danger);
 	--shadow-segment:
 		inset 0 0 0 1px var(--color-border-strong), 0 1px 2px var(--color-backdrop);
 

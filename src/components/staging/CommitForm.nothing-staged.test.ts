@@ -29,6 +29,15 @@ describe(CommitForm, () => {
 		expect(summary).toHaveAccessibleDescription("Summary is required");
 	});
 
+	it("puts the caret in the empty summary that stopped the commit", async () => {
+		commitFormHost();
+		await showCommitForm();
+
+		await press("Commit");
+
+		expect(screen.getByRole("textbox", { name: SUMMARY })).toHaveFocus();
+	});
+
 	describe("draws its button", () => {
 		beforeEach(() => {
 			commitFormHost();

@@ -771,6 +771,12 @@ const SECTIONS = [
 				<TextField aria-label="Read-only field" readonly />
 			</div>
 			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted"
+					>invalid</span
+				>
+				<TextField aria-label="Invalid field" aria-invalid />
+			</div>
+			<div class="flex flex-col gap-1">
 				<span data-catalog-text class="text-small text-text-muted">title</span>
 				<TextField aria-label="Title field" variant="title" />
 			</div>
