@@ -20,6 +20,30 @@ fn a_line_added_at_the_end_of_a_block_is_the_only_one_tinted() {
 }
 
 #[test]
+fn an_edited_block_is_colored_as_html() {
+    let block = changed(
+        "<details open>\nold\n</details>\n",
+        "<details open>\nnew\n</details>\n",
+    );
+
+    assert_has(&block.after, "syn-");
+}
+
+#[test]
+fn an_unchanged_block_is_colored_as_html() {
+    let rows = diff_rows(
+        "<details open>\n\npara\n",
+        "<details open>\n\npara edited\n",
+    );
+
+    let [MarkdownRow::Unchanged { html, .. }, _] = rows.as_slice() else {
+        panic!("an unchanged block first: {rows:?}");
+    };
+
+    assert_has(html, "syn-");
+}
+
+#[test]
 fn an_added_block_shows_its_source() {
     let rows = diff_rows("intro\n", "intro\n\n<details>\n<summary>hi</summary>\n");
 

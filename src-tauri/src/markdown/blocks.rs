@@ -1,7 +1,7 @@
 use super::code::Code;
 use super::document::Document;
 use super::legibility::shows_nothing;
-use super::rendering::{build_options, format_node};
+use super::rendering::{build_options, format_node, render_code};
 use crate::markup::Markup;
 use comrak::nodes::{AstNode, ListType, NodeValue};
 
@@ -88,10 +88,10 @@ impl Source<'_> {
         let rendered = Markup::sanitized(&raw_html);
         let (html, content) = if shows_nothing(&rendered) && !source.trim().is_empty() {
             let code = Code {
-                language: None,
+                language: is_html(node).then(|| "html".to_owned()),
                 text: format!("{source}\n"),
             };
-            (Markup::sanitized(&as_code(&source)), Content::Code(code))
+            (render_code(&code), Content::Code(code))
         } else {
             (rendered, self.content(node, raw_html))
         };
@@ -157,11 +157,8 @@ fn kind<'n>(node: &'n AstNode<'n>) -> &'static str {
     node.data.borrow().value.xml_node_name()
 }
 
-fn as_code(source: &str) -> String {
-    let mut escaped = String::new();
-    comrak::html::escape(&mut escaped, source).expect("escaping to a String cannot fail");
-
-    format!("<pre><code>{escaped}</code></pre>\n")
+fn is_html<'n>(node: &'n AstNode<'n>) -> bool {
+    matches!(node.data.borrow().value, NodeValue::HtmlBlock(_))
 }
 
 /// A row's own render carries the section tag it would open or close in its table:

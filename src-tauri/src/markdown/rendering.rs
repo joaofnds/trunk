@@ -4,6 +4,7 @@ use std::fmt::Write as FmtWrite;
 
 use comrak::adapters::SyntaxHighlighterAdapter;
 
+use super::code::Code;
 use crate::markup::Markup;
 use crate::syntax::{self, ClassedText};
 
@@ -16,10 +17,7 @@ impl SyntaxHighlighterAdapter for TrunkSyntaxAdapter {
         lang: Option<&str>,
         code: &str,
     ) -> std::fmt::Result {
-        match lang.and_then(syntax::create_highlighter_by_token) {
-            Some(mut hl) => write_highlighted_lines(output, &mut hl, code),
-            None => comrak::html::escape(output, code),
-        }
+        write_code(output, lang, code)
     }
 
     fn write_pre_tag(
@@ -36,6 +34,13 @@ impl SyntaxHighlighterAdapter for TrunkSyntaxAdapter {
         attributes: HashMap<&'static str, Cow<'_, str>>,
     ) -> std::fmt::Result {
         comrak::html::write_opening_tag(output, "code", attributes)
+    }
+}
+
+fn write_code(output: &mut dyn FmtWrite, lang: Option<&str>, code: &str) -> std::fmt::Result {
+    match lang.and_then(syntax::create_highlighter_by_token) {
+        Some(mut hl) => write_highlighted_lines(output, &mut hl, code),
+        None => comrak::html::escape(output, code),
     }
 }
 
@@ -71,6 +76,15 @@ pub(super) fn render_html(markdown: &str, options: &comrak::Options<'_>) -> Mark
     let arena = comrak::Arena::new();
     let root = comrak::parse_document(&arena, markdown, options);
     Markup::sanitized(&format_node(root, options))
+}
+
+pub(super) fn render_code(code: &Code) -> Markup {
+    let mut html = String::from("<pre><code>");
+    write_code(&mut html, code.language.as_deref(), &code.text)
+        .expect("writing to a String cannot fail");
+    html.push_str("</code></pre>\n");
+
+    Markup::sanitized(&html)
 }
 
 /// Shared by the whole-document renderer and the per-block diff, so both parse
