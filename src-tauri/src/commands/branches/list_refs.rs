@@ -31,6 +31,8 @@ pub struct RemoteBranchInfo {
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct RefsResponse {
+    /// Set before the branch has a commit too, while `local` does not hold it.
+    pub head_branch: Option<BranchName>,
     pub detached_head: Option<CommitId>,
     pub local: Vec<BranchInfo>,
     pub remote: Vec<RemoteBranchInfo>,
@@ -40,11 +42,15 @@ pub struct RefsResponse {
 
 impl From<Refs> for RefsResponse {
     fn from(refs: Refs) -> Self {
+        let (head_branch, detached_head) = match refs.head {
+            Head::Branch(name) => (Some(name), None),
+            Head::Detached(commit) => (None, Some(commit)),
+            Head::OutsideBranches => (None, None),
+        };
+
         Self {
-            detached_head: match refs.head {
-                Head::Detached(commit) => Some(commit),
-                Head::Branch(_) | Head::OutsideBranches => None,
-            },
+            head_branch,
+            detached_head,
             local: refs.local.into_iter().map(local_branch_info).collect(),
             remote: refs.remote.iter().map(remote_branch_info).collect(),
             tags: refs.tags.into_iter().map(tag_label).collect(),

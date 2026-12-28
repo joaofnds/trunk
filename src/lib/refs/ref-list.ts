@@ -1,5 +1,6 @@
 import type {
 	BranchInfo,
+	BranchName,
 	RefLabel,
 	RefsResponse,
 	RemoteBranchInfo,
@@ -24,6 +25,7 @@ export interface RemoteBranch extends RemoteBranchRef {
 }
 
 export interface RefList {
+	readonly headBranch: BranchName | null;
 	readonly detachedHead: string | null;
 	readonly local: readonly LocalBranch[];
 	readonly remote: readonly RemoteBranch[];
@@ -32,6 +34,7 @@ export interface RefList {
 }
 
 export const NO_REFS: RefList = {
+	headBranch: null,
 	detachedHead: null,
 	local: [],
 	remote: [],
@@ -47,6 +50,7 @@ function byName<T extends MenuRef>(refs: readonly T[]): readonly T[] {
 
 export function refListOf(refs: RefsResponse): RefList {
 	return {
+		headBranch: refs.head_branch,
 		detachedHead: refs.detached_head,
 		local: byName(refs.local.map(localBranch)),
 		remote: byName(refs.remote.map(remoteBranch)),
@@ -60,6 +64,7 @@ export function matching(refs: RefList, search: string): RefList {
 	const holds = (name: string) => name.toLowerCase().includes(query);
 
 	return {
+		headBranch: refs.headBranch,
 		detachedHead: null,
 		local: refs.local.filter(({ shown }) => holds(shown)),
 		remote: refs.remote.filter(({ shown }) => holds(shown)),

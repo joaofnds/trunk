@@ -2,22 +2,19 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { StartupHarness } from "./__tests__/helpers/app/startup-harness.js";
 import { UpdatingApp } from "./__tests__/helpers/app/updating-app.js";
-import { makeBranch, makeCommit } from "./__tests__/helpers/factories.js";
+import {
+	makeBranch,
+	makeCommit,
+	refsOf,
+} from "./__tests__/helpers/factories.js";
 import { graphOf } from "./__tests__/helpers/graph-commits.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
 import App from "./App.svelte";
-import type { RefsResponse } from "./lib/command-replies.js";
 
 const first = { id: "first", repoPath: "/first", repoName: "first" };
 const second = { id: "second", repoPath: "/second", repoName: "second" };
 const hiddenTopic = { hiddenRefs: ["refs/heads/topic"], hiddenStashes: [] };
-const topicRefs: RefsResponse = {
-	detached_head: null,
-	local: [makeBranch("topic")],
-	remote: [],
-	tags: [],
-	stashes: [],
-};
+const topicRefs = refsOf({ local: [makeBranch("topic")] });
 const filteredGraph = graphOf(
 	[makeCommit({ oid: "history", summary: "filtered history" })],
 	{ revision: 2 },

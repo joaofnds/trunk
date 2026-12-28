@@ -21,7 +21,10 @@ import {
 	GRAPH_LANES,
 } from "../../__tests__/helpers/graph-layers.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { openGraph } from "../../__tests__/helpers/open-graph.js";
+import {
+	openGraph,
+	openReadGraph,
+} from "../../__tests__/helpers/open-graph.js";
 import { openReviewComments } from "../../__tests__/helpers/open-review-comments.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
@@ -39,6 +42,23 @@ beforeEach(() => {
 });
 
 describe(CommitGraph, () => {
+	it("says a repository has no commits yet", async () => {
+		host.seedCommits([]);
+
+		await openReadGraph();
+
+		expect(screen.getByText("No commits yet")).toBeVisible();
+	});
+
+	it("lists the uncommitted changes alone before the first commit", async () => {
+		host.seedCommits([]);
+
+		await openReadGraph({ wipCount: 1 });
+
+		expect(screen.getByText("// WIP")).toBeVisible();
+		expect(screen.queryByText("No commits yet")).toBeNull();
+	});
+
 	describe("the row of the uncommitted changes", () => {
 		const ONE_FILE = {
 			new: 0,

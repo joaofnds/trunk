@@ -3,6 +3,7 @@ import type { ComponentProps } from "svelte";
 import type { FakeScheduler } from "../../../../tests/app/fakes/scheduler.js";
 import type { RefsResponse } from "../../../lib/command-replies.js";
 import { clockContext } from "../clock-context.js";
+import { refsOf } from "../factories.js";
 import { FakeRepositoryChanges } from "../fake-repository-changes.svelte.js";
 import { aRemoteName } from "../git-names.js";
 import { press } from "../press-button.js";
@@ -133,17 +134,6 @@ export class Sidebar {
 		await this.menuOf(await screen.findByText(name));
 		this.host.contextMenu.choose(item);
 	}
-}
-
-export function refsOf(refs: Partial<RefsResponse>): RefsResponse {
-	return {
-		detached_head: null,
-		local: [],
-		remote: [],
-		tags: [],
-		stashes: [],
-		...refs,
-	};
 }
 
 function idleProps(): Omit<SidebarProps, "changes"> {

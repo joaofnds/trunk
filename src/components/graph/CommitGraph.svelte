@@ -390,6 +390,8 @@ $effect(() => {
 			<PaneMessage tone="fault" cause={pages.failure.cause} actions={retry}
 				>{pages.failure.sentence}</PaneMessage
 			>
+		{:else if pages.rows.length === 0}
+			<PaneMessage>No commits yet</PaneMessage>
 		{:else}
 			{#snippet graphOverlay(height: number, firstRow: number, lastRow: number)}
 				<GraphOverlay

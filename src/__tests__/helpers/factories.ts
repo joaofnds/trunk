@@ -7,6 +7,7 @@ import type {
 	MergeRegion,
 	MergeSides,
 	RefLabel,
+	RefsResponse,
 	RemoteBranchInfo,
 	StashEntry,
 } from "../../lib/command-replies.js";
@@ -111,6 +112,19 @@ export function makeRemoteBranch(
 		name: remote ? `${remote}/${nameInRemote}` : nameInRemote,
 		remote,
 		name_in_remote: nameInRemote,
+	};
+}
+
+/** HEAD is on the local branch marked as such. */
+export function refsOf(refs: Partial<RefsResponse> = {}): RefsResponse {
+	return {
+		detached_head: null,
+		head_branch: refs.local?.find(({ is_head }) => is_head)?.name ?? null,
+		local: [],
+		remote: [],
+		tags: [],
+		stashes: [],
+		...refs,
 	};
 }
 

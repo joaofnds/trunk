@@ -6,11 +6,12 @@ import {
 	makeRef,
 	makeRemoteBranch,
 	makeStash,
+	refsOf,
 } from "../../__tests__/helpers/factories.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
-import { refsOf, Sidebar } from "../../__tests__/helpers/sidebar/sidebar.js";
+import { Sidebar } from "../../__tests__/helpers/sidebar/sidebar.js";
 import { stubVirtualListLayout } from "../../__tests__/helpers/virtual-list-layout.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import BranchSidebar from "./BranchSidebar.svelte";
@@ -64,7 +65,7 @@ describe(BranchSidebar, () => {
 			await sidebar.changes.change("refs");
 			await sidebar.changes.change("refs");
 			const readsWhileBusy = host.count("list_refs");
-			first.release(refsOf({}));
+			first.release(refsOf());
 			await waitFor(() => expect(scheduler.pending).toBe(1));
 			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
 

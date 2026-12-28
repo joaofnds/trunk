@@ -5,6 +5,7 @@ import {
 	makeRef,
 	makeRemoteBranch,
 	makeStash,
+	refsOf,
 } from "../../__tests__/helpers/factories.js";
 import { FakeMessageEditor } from "../../__tests__/helpers/fake-message-editor.js";
 import { aBranchName } from "../../__tests__/helpers/git-names.js";
@@ -13,7 +14,7 @@ import { aPull } from "../../__tests__/helpers/pulled.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
-import { refsOf, Sidebar } from "../../__tests__/helpers/sidebar/sidebar.js";
+import { Sidebar } from "../../__tests__/helpers/sidebar/sidebar.js";
 import { takeTheStash } from "../../__tests__/helpers/sidebar/taken-stash.js";
 import BranchSidebar from "./BranchSidebar.svelte";
 
@@ -322,7 +323,7 @@ describe(BranchSidebar, () => {
 		it("takes a deleted tag off the list", async () => {
 			host.dialog.confirms();
 			host.answers("delete_tag", async () => {
-				host.seedResponse("list_refs", refsOf({}));
+				host.seedResponse("list_refs", refsOf());
 				await sidebar.changes.complete("refs");
 			});
 

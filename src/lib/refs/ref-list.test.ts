@@ -4,8 +4,8 @@ import {
 	makeRef,
 	makeRemoteBranch,
 	makeStash,
+	refsOf,
 } from "../../__tests__/helpers/factories.js";
-import { refsOf } from "../../__tests__/helpers/sidebar/sidebar.js";
 import { refListOf } from "./ref-list.js";
 
 describe(refListOf, () => {

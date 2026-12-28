@@ -3,6 +3,7 @@ import {
 	makeCommit,
 	makeRef,
 	makeRemoteBranch,
+	refsOf,
 } from "../factories.js";
 import { aRemoteName } from "../git-names.js";
 import { graphOf } from "../graph-commits.js";
@@ -38,12 +39,13 @@ export function seedBranchesAndTags(host: RepositoryReadHost): void {
 			makeCommit({ oid: "tag-oid", summary: "tagged v1", refs: [V1] }),
 		]),
 	);
-	host.seedResponse("list_refs", {
-		detached_head: null,
-		local: [makeBranch("main", { is_head: true }), makeBranch("feature")],
-		remote: [makeRemoteBranch("origin", "fix")],
-		tags: [V1],
-		stashes: [],
-	});
+	host.seedResponse(
+		"list_refs",
+		refsOf({
+			local: [makeBranch("main", { is_head: true }), makeBranch("feature")],
+			remote: [makeRemoteBranch("origin", "fix")],
+			tags: [V1],
+		}),
+	);
 	host.seedResponse("list_remotes", [aRemoteName("origin")]);
 }

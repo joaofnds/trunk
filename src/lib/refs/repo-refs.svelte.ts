@@ -15,13 +15,6 @@ export class RepoRefs {
 	#loading = $state(false);
 	#closed = false;
 
-	/** Null while HEAD is detached or the refs are unread. */
-	readonly headBranch: BranchName | null = $derived.by(() => {
-		const head = this.list.local.find(({ isHead }) => isHead);
-
-		return head?.shown ?? null;
-	});
-
 	constructor(path: string, scheduler: Scheduler, changes: RepositoryChanges) {
 		this.#path = path;
 		this.#reading = new CoalescedTask(scheduler, () => this.#read());
@@ -36,6 +29,11 @@ export class RepoRefs {
 
 	get list(): RefList {
 		return this.#list ?? NO_REFS;
+	}
+
+	/** Null while HEAD is detached or the refs are unread. */
+	get headBranch(): BranchName | null {
+		return this.list.headBranch;
 	}
 
 	get known(): boolean {

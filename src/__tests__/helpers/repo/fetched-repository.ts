@@ -5,17 +5,13 @@ import type { FakeScheduler } from "../../../../tests/app/fakes/scheduler.js";
 import RepoView from "../../../components/repo/RepoView.svelte";
 import type { RefsResponse } from "../../../lib/command-replies.js";
 import { clockContext } from "../clock-context.js";
-import { makeBranch } from "../factories.js";
+import { makeBranch, refsOf } from "../factories.js";
 import { repoViewProps } from "../repo-view-props.js";
 
 export function refsWith(head: string, names: readonly string[]): RefsResponse {
-	return {
-		detached_head: null,
+	return refsOf({
 		local: names.map((name) => makeBranch(name, { is_head: name === head })),
-		remote: [],
-		tags: [],
-		stashes: [],
-	};
+	});
 }
 
 export async function mountRepo(clock: FakeScheduler, tabActive: boolean) {

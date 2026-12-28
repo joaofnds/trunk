@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import { COMPOSER } from "../../__tests__/helpers/composer-parts.js";
 import { DIFF_LINE } from "../../__tests__/helpers/diff-parts.js";
-import { makeFile } from "../../__tests__/helpers/factories.js";
+import { makeFile, refsOf } from "../../__tests__/helpers/factories.js";
+import { aBranchName } from "../../__tests__/helpers/git-names.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewFiles } from "../../__tests__/helpers/repo/repo-view-files.js";
 import { loadedFile } from "../../__tests__/helpers/repo-view-host.js";
@@ -17,6 +18,17 @@ beforeEach(() => {
 });
 
 describe(RepoView, () => {
+	it("names the checked-out branch before it has a commit", async () => {
+		host.seedResponse(
+			"list_refs",
+			refsOf({ head_branch: aBranchName("trunk") }),
+		);
+
+		await host.openRepository();
+
+		expect(await screen.findByRole("button", { name: "trunk" })).toBeVisible();
+	});
+
 	describe("staging diff", () => {
 		const file = loadedFile("notes", "initial content");
 		const notes = makeFile(file.path);

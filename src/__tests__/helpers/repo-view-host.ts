@@ -21,7 +21,7 @@ import { WindowReview } from "../../lib/review/window-review.svelte.js";
 import { added, changedFile, hunkWith } from "./changed-file.js";
 import { clockContext } from "./clock-context.js";
 import { DIFF_LINE } from "./diff-parts.js";
-import { makeBranch, makeCommit } from "./factories.js";
+import { makeBranch, makeCommit, refsOf } from "./factories.js";
 import { FakePanes } from "./fake-panes.svelte.js";
 import { listedFile } from "./listed-file.js";
 import { repoViewProps } from "./repo-view-props.js";
@@ -119,13 +119,7 @@ export class RepoViewHost extends RepositoryReadHost {
 	}
 
 	seedBranch(): void {
-		this.seedResponse("list_refs", {
-			detached_head: null,
-			local: [makeBranch("topic")],
-			remote: [],
-			tags: [],
-			stashes: [],
-		});
+		this.seedResponse("list_refs", refsOf({ local: [makeBranch("topic")] }));
 		this.seedResponse("resolve_ref", "first");
 	}
 
