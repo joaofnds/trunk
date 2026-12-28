@@ -29,7 +29,10 @@ export function openingDocument(
 		const release = app.holdNext("render_markdown_diff");
 		await openRendered(app.page, file, signal);
 
-		const message = app.page.getByText("Loading diff…");
+		// The file's own message reads the same and may still be on its way out.
+		const message = app.page
+			.getByTestId("rendered-diff")
+			.getByText("Loading diff…");
 		return new LoadingMessageDriver(message, release, signal);
 	};
 }
@@ -84,6 +87,10 @@ class LoadingMessageDriver {
 	opacityAfter(milliseconds: number): Promise<number> {
 		return this.message.evaluate(
 			(message: HTMLElement, milliseconds) => {
+				if (!message.isConnected) {
+					throw new Error("the message left the page before it was measured");
+				}
+
 				let opacity = 1;
 				for (
 					let element: HTMLElement | null = message;
