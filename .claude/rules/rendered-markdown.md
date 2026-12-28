@@ -31,9 +31,9 @@ looking at, at least one of these must hold:
 - it is a before/after pair whose two sides **visibly differ** — the reader
   sees two copies and compares them.
 
-The last one is why a code block or a dense rewrite is legible with no marks at
-all, and why a pair whose two copies read the same words is **not**: two
-identical copies tell the reader nothing.
+The last one is why a dense rewrite is legible with no marks at all, and why a
+pair whose two copies read the same words is **not**: two identical copies tell
+the reader nothing.
 
 **A fold never empties a block that had content.** Hiding unchanged leaves is
 the point. Hiding all of them means the fold could not tell which leaf changed,
@@ -57,10 +57,9 @@ replaced whole rather than edited, so there is nothing inside it to point at.
 
 **A mark points at something the reader can see.** A mark can wrap content the
 sanitizer removed, a raw-HTML placeholder among them, and paint nothing at all.
-A mark can also swallow the whole block. A heading whose level changed does
-exactly that, because its `<h2>` tags pair as a changed run and the
-strike-through then covers every word. Where a marked pair has no marked word, or no unmarked text
-left to read the change against, the plain renders and the block wash say more.
+A mark can also swallow the whole block. Where a marked pair has no marked word,
+or no unmarked text left to read the change against, the plain renders and the
+block wash say more.
 
 `illegible_rows` in `src-tauri/src/markdown/tests/legibility.rs` is this
 rule as code, and `every_fixture_scenario_renders_legibly` runs it over the whole
