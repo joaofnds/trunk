@@ -25,7 +25,7 @@ describe(ToastCard, () => {
 	it("keeps each line of its message and wraps a word too long for the card", () => {
 		render(ToastCard, { props: { children: message } });
 
-		expect(screen.getByRole("button")).toHaveClass(
+		expect(screen.getByText("Pushed main to origin").parentElement).toHaveClass(
 			"whitespace-pre-line",
 			"wrap-anywhere",
 		);
@@ -40,10 +40,14 @@ describe(ToastCard, () => {
 		);
 	});
 
-	it("reads as news unless a tone is named", () => {
+	it("reads in the text color, and marks what went well with a green check", () => {
 		render(ToastCard, { props: { children: message } });
 
-		expect(screen.getByRole("button")).toHaveClass("text-text");
+		const card = screen.getByRole("button");
+		expect(card).toHaveClass("text-text");
+		expect(card.querySelector(".lucide-circle-check")).toHaveClass(
+			"text-success",
+		);
 	});
 
 	it("shows a pointer and the shared focus ring", () => {
@@ -57,10 +61,28 @@ describe(ToastCard, () => {
 		);
 	});
 
-	it("sets a failure in the danger color", () => {
+	it("marks a failure with a red alert, in the text color all the same", () => {
 		render(ToastCard, { props: { tone: "danger", children: message } });
 
-		expect(screen.getByRole("button")).toHaveClass("text-danger");
+		const card = screen.getByRole("button");
+		expect(card).toHaveClass("text-text", "border-danger-border");
+		expect(card.querySelector(".lucide-circle-alert")).toHaveClass(
+			"text-danger",
+		);
+	});
+
+	it("shows that a click takes down a failure, which stays until then", () => {
+		render(ToastCard, { props: { tone: "danger", children: message } });
+
+		expect(
+			screen.getByRole("button").querySelector(".lucide-x"),
+		).toBeInTheDocument();
+	});
+
+	it("shows no such mark on what goes by itself", () => {
+		render(ToastCard, { props: { children: message } });
+
+		expect(screen.getByRole("button").querySelector(".lucide-x")).toBeNull();
 	});
 
 	it("reports a click to its caller", async () => {

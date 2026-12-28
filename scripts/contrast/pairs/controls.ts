@@ -167,9 +167,9 @@ const FLOATING: Section = {
 			ink: "--color-text-strong",
 			on: ["--color-hover"],
 		}),
-		aa("failure's message on its toast", {
-			ink: "--color-danger",
-			on: ["--color-toast-error-bg"],
+		graphic("toast's mark for what went well", {
+			ink: "--color-success",
+			on: [RAISED],
 		}),
 	],
 };

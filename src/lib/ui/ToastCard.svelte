@@ -1,16 +1,20 @@
 <script lang="ts" module>
-export type ToastTone = "neutral" | "danger";
+export type ToastTone = "success" | "danger";
 </script>
 
 <script lang="ts">
+import CircleAlert from "@lucide/svelte/icons/circle-alert";
+import CircleCheck from "@lucide/svelte/icons/circle-check";
+import X from "@lucide/svelte/icons/x";
 import type { HTMLButtonAttributes } from "svelte/elements";
+import { CONTROL_GLYPH } from "./glyph-sizes.js";
 
 interface Props extends Omit<HTMLButtonAttributes, "class" | "style"> {
 	tone?: ToastTone;
 }
 
 const {
-	tone = "neutral",
+	tone = "success",
 	type = "button",
 	tabindex = 0,
 	children,
@@ -18,15 +22,31 @@ const {
 }: Props = $props();
 
 const BASE =
-	"block w-full max-h-dropdown-max overflow-y-auto text-left whitespace-pre-line wrap-anywhere px-4 py-2 rounded border text-body font-medium shadow-lg cursor-pointer " +
+	"group flex w-full max-h-dropdown-max gap-2 overflow-y-auto px-3 py-2 text-left rounded border bg-surface-raised text-body text-text shadow-lg cursor-pointer " +
 	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 
-const TONES: Record<ToastTone, string> = {
-	neutral: "bg-surface-raised border-border text-text",
-	danger: "bg-toast-error-bg border-danger-border text-danger",
+const FRAMES: Record<ToastTone, string> = {
+	success: "border-border",
+	danger: "border-danger-border",
 };
+
+const MARK = "flex h-lh shrink-0 items-center";
 </script>
 
-<button {type} {tabindex} class={[BASE, TONES[tone]]} {...rest}>
-	{@render children?.()}
+<button {type} {tabindex} class={[BASE, FRAMES[tone]]} {...rest}>
+	<span class={MARK}>
+		{#if tone === "danger"}
+			<CircleAlert size={CONTROL_GLYPH} class="text-danger" />
+		{:else}
+			<CircleCheck size={CONTROL_GLYPH} class="text-success" />
+		{/if}
+	</span>
+	<span class="min-w-0 flex-1 whitespace-pre-line wrap-anywhere"
+		>{@render children?.()}</span
+	>
+	{#if tone === "danger"}
+		<span class="{MARK} text-text-muted group-hover:text-text-strong">
+			<X size={CONTROL_GLYPH} />
+		</span>
+	{/if}
 </button>

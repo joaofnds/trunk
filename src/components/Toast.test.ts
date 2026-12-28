@@ -48,7 +48,7 @@ describe(Toast, () => {
 		expect(
 			within(notifications)
 				.getAllByRole("button")
-				.map((card) => card.textContent),
+				.map((card) => card.textContent?.trim()),
 		).toEqual(["Checked out feature", "refused"]);
 	});
 
@@ -58,7 +58,7 @@ describe(Toast, () => {
 
 		render(Toast, { context: clockContext() });
 
-		expect(screen.getByRole("button").textContent).toBe(said);
+		expect(screen.getByText(/^hook declined/).textContent).toBe(said);
 	});
 
 	it("exposes the dismiss action as a focusable control named for the message", () => {
@@ -86,13 +86,15 @@ describe(Toast, () => {
 	);
 
 	it.each([
-		["success", "bg-surface-raised"],
-		["error", "bg-toast-error-bg"],
-	] as const)("paints the %s kind in its own tone", (kind, surface) => {
-		showToast("Toned", kind);
+		["success", ".lucide-circle-check"],
+		["error", ".lucide-circle-alert"],
+	] as const)("marks the %s kind with its own glyph", (kind, glyph) => {
+		showToast("Marked", kind);
 		render(Toast, { context: clockContext() });
 
-		expect(screen.getByRole("button", { name: "Toned" })).toHaveClass(surface);
+		expect(
+			screen.getByRole("button", { name: "Marked" }).querySelector(glyph),
+		).toBeInTheDocument();
 	});
 
 	it("lets the pointer reach a toast while the stack passes it through", () => {

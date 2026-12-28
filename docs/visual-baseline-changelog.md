@@ -717,3 +717,11 @@ The seams of joined buttons keep the group's border color whatever a button's ow
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-28
+
+A toast is marked by a check or an alert glyph, keeps the text color, and a failure shows the glyph that takes it down
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

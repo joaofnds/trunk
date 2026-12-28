@@ -14,7 +14,7 @@ import Button from "../lib/ui/Button.svelte";
 import ToastCard, { type ToastTone } from "../lib/ui/ToastCard.svelte";
 
 const TONE: Record<ToastKind, ToastTone> = {
-	success: "neutral",
+	success: "success",
 	error: "danger",
 };
 
