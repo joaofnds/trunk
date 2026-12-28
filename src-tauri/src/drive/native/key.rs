@@ -118,7 +118,8 @@ fn owner_in(item: &NSMenuItem, key: Key, parents: &str) -> Option<String> {
 }
 
 /// `AppKit` reads an uppercase key equivalent as one that needs Shift, and a symbol only
-/// Shift types says so itself, whether or not its mask does.
+/// Shift types says so itself, whether or not its mask does. An item under the Globe key,
+/// as Globe+F, carries the Function flag, which no key pressed here holds.
 fn is_equivalent(item: &NSMenuItem, key: Key) -> bool {
     let equivalent = item.keyEquivalent().to_string();
     let mut chars = equivalent.chars();
@@ -129,7 +130,8 @@ fn is_equivalent(item: &NSMenuItem, key: Key) -> bool {
     let modifiers = NSEventModifierFlags::Command
         | NSEventModifierFlags::Shift
         | NSEventModifierFlags::Control
-        | NSEventModifierFlags::Option;
+        | NSEventModifierFlags::Option
+        | NSEventModifierFlags::Function;
     let mut mask = item.keyEquivalentModifierMask() & modifiers;
     let shifted = owned.is_ascii_uppercase() || (!owned.is_ascii_lowercase() && key.held.shift);
     if shifted {
