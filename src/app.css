@@ -160,4 +160,7 @@ body {
 	.backdrop\:animate-appear::backdrop {
 		animation: none;
 	}
+	.animate-appear-late {
+		animation-timing-function: step-start;
+	}
 }

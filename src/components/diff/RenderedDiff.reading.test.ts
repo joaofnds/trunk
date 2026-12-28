@@ -164,6 +164,19 @@ describe(RenderedDiff, () => {
 	});
 
 	describe("while a read is under way", () => {
+		it("says the document is loading until it is there", async () => {
+			const reading = host.holdNextReply(READ);
+			mountRendered();
+			await reading.entered;
+			const underWay = screen.getByRole("status").textContent?.trim();
+
+			reading.release(documentReading("alpha"));
+
+			expect(await screen.findByText("alpha")).toBeVisible();
+			expect(underWay).toBe("Loading diff…");
+			expect(screen.queryByRole("status")).toBeNull();
+		});
+
 		it("keeps the document on screen when the repository changed", async () => {
 			host.seedResponse(READ, documentReading("alpha"));
 			const props = mountRendered();

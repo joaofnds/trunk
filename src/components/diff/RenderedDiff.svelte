@@ -144,6 +144,9 @@ export function step(direction: 1 | -1) {
 			bind:this={changes.viewport}
 			onscroll={() => changes.onscroll()}
 		>
+			{#if load.state.kind === "loading"}
+				<PaneMessage tone="busy">Loading diff…</PaneMessage>
+			{/if}
 			{#if unchangedNote}
 				<div class="rendered-nochange">{unchangedNote}</div>
 			{/if}

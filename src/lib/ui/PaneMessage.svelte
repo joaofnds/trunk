@@ -17,6 +17,7 @@ const MESSAGE = "flex flex-col items-center gap-1";
 const SENTENCE = "flex items-start gap-2";
 const MARK = "flex h-lh shrink-0 items-center";
 const WORDS = "min-w-0 text-pretty wrap-anywhere";
+const AFTER_A_WAIT = "animate-appear-late";
 
 const role = $derived.by(() => {
 	if (!tone) return undefined;
@@ -25,7 +26,7 @@ const role = $derived.by(() => {
 });
 </script>
 
-<div class={FRAME}>
+<div class={[FRAME, tone === "busy" && AFTER_A_WAIT]}>
 	<div {role} class={MESSAGE}>
 		<div class={SENTENCE}>
 			{#if tone}

@@ -15,6 +15,7 @@ const { visit, words }: Props = $props();
 const BESIDE_ROWS = "px-3";
 const ALONE = "flex flex-1 items-center justify-center px-3 py-6";
 const SILENT = "contents";
+const AFTER_A_WAIT = "animate-appear-late";
 
 const notice = $derived(historyNotice(visit, words));
 const place = $derived.by(() => {
@@ -24,7 +25,7 @@ const place = $derived.by(() => {
 });
 </script>
 
-<div class={place}>
+<div class={[place, notice?.tone === "busy" && AFTER_A_WAIT]}>
 	<StatusLine
 		tone={notice?.tone}
 		children={notice === null ? undefined : told}

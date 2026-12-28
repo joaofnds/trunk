@@ -382,7 +382,9 @@ $effect(() => {
 
 		{#if !columns.settled ||
 			(pages.commits.length === 0 && (pages.loading || pages.awaitingFirst))}
-			<GraphSkeleton rows={SKELETON_COUNT} inset />
+			<div data-testid="graph-loading" class="animate-appear-late">
+				<GraphSkeleton rows={SKELETON_COUNT} inset />
+			</div>
 		{:else if pages.commits.length === 0 && pages.error}
 			<PaneMessage tone="fault" children={failure} actions={retry} />
 		{:else}

@@ -21,11 +21,17 @@ export interface RestoredWindow {
 	readonly blanks?: readonly string[];
 }
 
+interface HeldAnswer {
+	readonly command: string;
+	readonly released: Promise<void>;
+}
+
 /** The host is replaced for every capture: it keeps the prefs the application
  *  writes, and a capture that inherited another's would depend on the order
  *  they ran in. */
 export class AppPage {
 	private host: HostClient | null = null;
+	private held: HeldAnswer | null = null;
 	private repository = "";
 	private readonly requests: PageRequests;
 
@@ -96,6 +102,15 @@ export class AppPage {
 		return this.currentHost().invoke<T>(command, args);
 	}
 
+	/** Keeps the page waiting for its next answer to the command until the call
+	 *  it returns. */
+	holdNext(command: string): () => void {
+		const gate = Promise.withResolvers<void>();
+		this.held = { command, released: gate.promise };
+
+		return gate.resolve;
+	}
+
 	emit(
 		event: "search-toggle" | "tauri://focus" | "tauri://blur",
 	): Promise<void> {
@@ -147,8 +162,7 @@ export class AppPage {
 	private async bind(): Promise<void> {
 		await this.page.exposeFunction(
 			"__trunkInvoke",
-			(cmd: string, args: Record<string, unknown>) =>
-				this.host === null ? unanswered() : this.host.invoke(cmd, args),
+			(cmd: string, args: Record<string, unknown>) => this.answer(cmd, args),
 		);
 		await this.page.exposeFunction("__trunkHome", () =>
 			this.host === null ? unanswered() : this.host.home,
@@ -171,11 +185,25 @@ export class AppPage {
 		});
 	}
 
+	private async answer(
+		command: string,
+		args: Record<string, unknown>,
+	): Promise<unknown> {
+		const held = this.held;
+		if (held?.command === command) {
+			this.held = null;
+			await held.released;
+		}
+
+		return this.host === null ? unanswered() : this.host.invoke(command, args);
+	}
+
 	/** Takes the page off the application before the host goes, so nothing the
 	 *  last capture's document still writes can reach the next capture's host. */
 	private async retireHost(signal: AbortSignal): Promise<void> {
 		const retired = this.host;
 		this.host = null;
+		this.held = null;
 
 		try {
 			await this.page.goto("about:blank", { signal });
