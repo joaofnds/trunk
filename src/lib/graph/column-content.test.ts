@@ -5,6 +5,7 @@ import {
 	measureGlyphs,
 	pillLabels,
 } from "../../__tests__/helpers/graph/pill-labels.js";
+import { DETACHED_HEAD } from "../../__tests__/helpers/graph-commits.js";
 import { relativeLabel } from "../relative-time.js";
 import {
 	AUTHOR_AVATAR_WIDTH,
@@ -16,6 +17,7 @@ import {
 	headerMinWidths,
 	messageContentWidth,
 	refContentWidth,
+	refFloor,
 	shaContentWidth,
 } from "./column-content.js";
 import { COLUMN_PADDING_X, LANE_WIDTH } from "./graph-constants.js";
@@ -253,6 +255,47 @@ describe(columnFloors, () => {
 			);
 		},
 	);
+});
+
+describe(refFloor, () => {
+	const detached = [
+		makeCommit({ oid: "a".repeat(40), refs: [DETACHED_HEAD] }),
+		makeCommit({
+			oid: "b".repeat(40),
+			refs: [makeRef({ short_name: "main" })],
+		}),
+	];
+
+	it("leaves room for the label of a detached HEAD whole", () => {
+		const floor = refFloor(detached, measureByFont);
+
+		expect(pillLabels(detached, floor)).toEqual(["HEAD", "main"]);
+	});
+
+	it("leaves no more room than that", () => {
+		const floor = refFloor(detached, measureByFont);
+
+		expect(pillLabels(detached, floor - 1)).not.toContain("HEAD");
+	});
+
+	it("is the page's fit where the label of a detached HEAD is the widest", () => {
+		const measure = (text: string) => measureGlyphs(text) * 1.01;
+
+		expect(refFloor(detached, measure)).toBe(
+			refContentWidth(detached, measure),
+		);
+	});
+
+	it("is the column's own floor on a page of longer names", () => {
+		const page = [
+			makeCommit({
+				oid: "a".repeat(40),
+				refs: [makeRef({ short_name: "backup-pre-rebase", is_head: true })],
+			}),
+		];
+
+		expect(refFloor(page, measureByFont)).toBe(columnFloors(measureByFont).ref);
+	});
 });
 
 describe(authorShowsName, () => {

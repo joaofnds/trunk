@@ -5,10 +5,10 @@ import { HEAD_PILL_FONT } from "../../../lib/graph/graph-constants.js";
 import { buildRefPills } from "../../../lib/graph/ref-pill-data.js";
 import type { TextFont } from "../../../lib/text-measure.js";
 
-// A proportional font, faked: digits and round glyphs are wider than the rest,
+// A proportional font, faked: digits, capitals and m are wider than the rest,
 // so two strings of equal length can still measure differently, as they do on
 // screen, and as the date rule depends on. No canvas, no jsdom.
-const WIDE_GLYPH = /[0-9mwMW]/;
+const WIDE_GLYPH = /[0-9mwA-Z]/;
 
 export function measureGlyphs(text: string): number {
 	return Array.from(text).reduce(

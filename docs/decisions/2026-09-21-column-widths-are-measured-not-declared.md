@@ -203,6 +203,16 @@ would be a bare icon in a narrow window. A label never draws wider than the room
 given, and whatever a pill draws is clipped to the column, so only its connector reaches
 the lanes.
 
+A page that holds the label of a detached HEAD raises the floor to that label whole,
+73.4px on macOS, and checking out a branch lowers it again. In a narrow window the label
+was cut to "H…D", which no longer says where the user is. The product owner agreed to the
+extra width where the label needs it, "just make sure it is done properly" (2026-12-28).
+`keptNameWidth` says what each label keeps, and both the floor and the badge read it, so
+the badge goes before `HEAD` is cut too. That floor is the label's own fit and is not
+rounded up, so it never moves the lanes of a graph that already showed the label whole.
+Raising the floor on every page was not taken, since a graph with no such label would
+spend the width on nothing.
+
 ## Message has a floor
 
 Message is the slack column: it has no user width and takes what the sized columns

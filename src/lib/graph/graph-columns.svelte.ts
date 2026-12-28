@@ -13,6 +13,7 @@ import {
 	headerMinWidths,
 	messageContentWidth,
 	refContentWidth,
+	refFloor,
 	shaContentWidth,
 } from "./column-content.js";
 import type { ColumnVisibility } from "./column-visibility.js";
@@ -41,11 +42,13 @@ export type ColumnEdge = keyof typeof COLUMN_EDGES;
 
 interface ContentWidths
 	extends Pick<ColumnWidths, "ref" | "author" | "date" | "sha"> {
+	readonly refFloor: number;
 	readonly message: number;
 }
 
 const NOTHING_MEASURED: ContentWidths = {
 	ref: 0,
+	refFloor: 0,
 	message: 0,
 	author: 0,
 	date: 0,
@@ -57,6 +60,7 @@ function contentWidths(commits: readonly GraphCommit[]): ContentWidths {
 
 	return {
 		ref: refContentWidth(commits, measureTextWidth),
+		refFloor: refFloor(commits, measureTextWidth),
 		message: messageContentWidth(commits, measureTextWidth),
 		author: authorContentWidth(commits, measureTextWidth),
 		date: dateContentWidth(measureTextWidth),
@@ -75,9 +79,13 @@ interface GraphColumnsView {
 
 export class GraphColumns {
 	readonly headerMins = $derived(headerMinWidths(measureTextWidth));
-	readonly floors = $derived(columnFloors(measureTextWidth));
 
 	#content = $state.raw(NOTHING_MEASURED);
+	readonly floors: ColumnWidths = $derived.by(() => {
+		const floors = columnFloors(measureTextWidth);
+
+		return { ...floors, ref: Math.max(floors.ref, this.#content.refFloor) };
+	});
 	readonly #chosen: LoadedPreference<WidthsByColumn>;
 	readonly #userWidths: WidthsByColumn = $derived.by(() => {
 		const widths: WidthsByColumn = {};
@@ -144,6 +152,7 @@ export class GraphColumns {
 		const widths = contentWidths(page);
 		this.#content = {
 			ref: Math.max(this.#content.ref, widths.ref),
+			refFloor: Math.max(this.#content.refFloor, widths.refFloor),
 			message: Math.max(this.#content.message, widths.message),
 			author: Math.max(this.#content.author, widths.author),
 			date: Math.max(this.#content.date, widths.date),

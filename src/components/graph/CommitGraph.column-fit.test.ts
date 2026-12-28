@@ -1,4 +1,4 @@
-import { within } from "@testing-library/svelte";
+import { screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeCommit } from "../../__tests__/helpers/factories.js";
 import {
@@ -6,6 +6,7 @@ import {
 	columnRoomIn,
 } from "../../__tests__/helpers/graph/column-layout.js";
 import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
+import { StoredColumnWidths } from "../../__tests__/helpers/graph/stored-column-widths.js";
 import {
 	columnsHiding,
 	columnWidth,
@@ -16,9 +17,17 @@ import {
 	resizeHandle,
 	sizedTotal,
 } from "../../__tests__/helpers/graph-columns.js";
+import {
+	DETACHED_HEAD,
+	MAIN_TIP,
+} from "../../__tests__/helpers/graph-commits.js";
 import { openReadGraph } from "../../__tests__/helpers/open-graph.js";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
-import { INSTALLED_FAMILY } from "../../__tests__/helpers/text-canvas.js";
+import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import {
+	CAPITALS_FAMILY,
+	INSTALLED_FAMILY,
+} from "../../__tests__/helpers/text-canvas.js";
 import { MESSAGE_FIT } from "../../lib/graph/column-budget.js";
 import { TABLE_INSET_X } from "../../lib/graph/graph-constants.js";
 import CommitGraph from "./CommitGraph.svelte";
@@ -84,6 +93,39 @@ describe(CommitGraph, () => {
 			await drawPageIn(INSTALLED);
 
 			expect(columnWidth(container, "sha")).toBe(dragged);
+		});
+	});
+
+	describe("the narrowest the Branch/Tag column goes", () => {
+		const DETACHED_TIP = { ...MAIN_TIP, refs: [DETACHED_HEAD] };
+
+		beforeEach(async () => {
+			await drawPageIn({ interface: CAPITALS_FAMILY });
+			new StoredColumnWidths(host).set({ ref: 1 });
+		});
+
+		it("holds the label of a detached HEAD whole", async () => {
+			host.seedCommits([DETACHED_TIP]);
+
+			await openReadGraph();
+
+			expect(screen.getByText("HEAD")).toBeInTheDocument();
+		});
+
+		it("is `main`'s again once a branch is checked out", async () => {
+			host.seedCommits([MAIN_TIP]);
+			const onMain = await openReadGraph();
+			const narrowest = columnWidth(onMain.container, "ref");
+			onMain.unmount();
+			host.seedCommits([DETACHED_TIP]);
+			const { container, changes } = await openReadGraph();
+			expect(columnWidth(container, "ref")).toBeGreaterThan(narrowest);
+
+			host.seedCommits([MAIN_TIP]);
+			await changes.complete("graph");
+			await repliesShown();
+
+			expect(columnWidth(container, "ref")).toBe(narrowest);
 		});
 	});
 

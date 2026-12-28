@@ -2,6 +2,10 @@ const WIDE_GLYPH = /[0-9mwMW]/;
 
 export const INSTALLED_FAMILY = "Installed Wide";
 
+/** Every capital in it is as wide as an M, so `HEAD` is wider than `main`, as it
+ *  is in most fonts. */
+export const CAPITALS_FAMILY = "Installed Capitals";
+
 /** Per-glyph rather than uniform, so two equal-length strings can measure
  *  differently, as they do in a proportional font. */
 export function stubTextWidth(text: string): number {
@@ -10,6 +14,17 @@ export function stubTextWidth(text: string): number {
 		0,
 	);
 }
+
+const INSTALLED_FAMILIES = [
+	{
+		family: INSTALLED_FAMILY,
+		widthOf: (text: string) => 2 * stubTextWidth(text),
+	},
+	{
+		family: CAPITALS_FAMILY,
+		widthOf: (text: string) => stubTextWidth(text.replaceAll(/[A-Z]/g, "M")),
+	},
+];
 
 /** A width a test can work out by counting characters. */
 export function sevenPerCharacter(text: string): number {
@@ -34,10 +49,11 @@ class StubTextContext {
 	constructor(private readonly canvas: HTMLCanvasElement) {}
 
 	measureText(text: string): { width: number } {
-		const installed =
-			this.canvas.isConnected && this.font.includes(INSTALLED_FAMILY);
+		const installed = INSTALLED_FAMILIES.find(
+			({ family }) => this.canvas.isConnected && this.font.includes(family),
+		);
 
-		return { width: stubTextWidth(text) * (installed ? 2 : 1) };
+		return { width: (installed?.widthOf ?? stubTextWidth)(text) };
 	}
 }
 

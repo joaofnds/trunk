@@ -9,6 +9,8 @@ import {
 	aCommit,
 	pillColumnOf,
 } from "../../__tests__/helpers/graph/pill-column.js";
+import { measureGlyphs } from "../../__tests__/helpers/graph/pill-labels.js";
+import { DETACHED_HEAD } from "../../__tests__/helpers/graph-commits.js";
 import type { RefLabel } from "../command-replies.js";
 import { refContentWidth } from "./column-content.js";
 import {
@@ -275,6 +277,23 @@ describe(buildRefPills, () => {
 				label: pill.truncatedLabel,
 				count: pill.overflowCount,
 			}).toEqual({ label: "l…me", count: 1 });
+		});
+
+		it("keeps `HEAD` whole and leaves the count out", () => {
+			const badge = overflowBadgeWidth(1) + PILL_GAP;
+			const width =
+				iconOnlyColumn + ICON_GAP + measureGlyphs("HEAD") + badge - 1;
+
+			const [pill] = buildRefPills(
+				[makeNode({ x: 0, y: 0 })],
+				[aCommit({ refs: [DETACHED_HEAD, ...refs.slice(1)] })],
+				{ ...pillColumnOf(width), measure: measureGlyphs },
+			);
+
+			expect({
+				label: pill.truncatedLabel,
+				count: pill.overflowCount,
+			}).toEqual({ label: "HEAD", count: 0 });
 		});
 	});
 

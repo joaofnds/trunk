@@ -66,10 +66,17 @@ export function rowPill(refs: readonly RefLabel[]): {
 	};
 }
 
-/** The Branch/Tag column always has room for this much of a name, and the badge
- *  beside it goes before the name gets less. */
-export function keptNameWidth(measure: MeasureText): number {
+export function mainNameWidth(measure: MeasureText): number {
 	return measure("main", HEAD_PILL_FONT);
+}
+
+/** The Branch/Tag column always has room for this much of a name, and the badge
+ *  beside it goes before the name gets less: a detached HEAD's label whole, and
+ *  of any other name as much as `main` takes. */
+export function keptNameWidth(ref: RefLabel, measure: MeasureText): number {
+	return ref.ref_type === "DetachedHead"
+		? measure(ref.short_name, HEAD_PILL_FONT)
+		: mainNameWidth(measure);
 }
 
 export function refRowChrome(overflowCount: number): number {
@@ -136,7 +143,7 @@ export function refPill(
 	const { cx, cy } = makePathContext(column.rowHeight);
 	const { sorted, primary, font } = rowPill(refs);
 	const others = sorted.length - 1;
-	const label = fittedLabel(primary.short_name, font, others, column);
+	const label = fittedLabel(primary, font, others, column);
 
 	return {
 		x: COLUMN_PADDING_X,
@@ -159,19 +166,19 @@ export function refPill(
 /** Adds a name to its chrome, as `refContentWidth` does, because a subtraction
  *  can round to less than the name the column was sized for. */
 function fittedLabel(
-	name: string,
+	ref: RefLabel,
 	font: TextFont,
 	others: number,
 	{ width, measure }: PillColumn,
 ): { text: string; width: number; count: number } {
-	const nameWidth = measure(name, font);
-	const nameKept = Math.min(nameWidth, keptNameWidth(measure));
+	const nameWidth = measure(ref.short_name, font);
+	const nameKept = Math.min(nameWidth, keptNameWidth(ref, measure));
 	const count = nameKept + refRowChrome(others) <= width ? others : 0;
 
 	const chrome = refRowChrome(count);
 	const room = nameWidth + chrome <= width ? nameWidth : width - chrome;
 
-	return { ...truncateMiddle(name, room, font, measure), count };
+	return { ...truncateMiddle(ref.short_name, room, font, measure), count };
 }
 
 /** A label's box is rounded up so sub-pixel text leaves no gap, and one with no

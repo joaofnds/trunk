@@ -11,6 +11,7 @@ import {
 } from "../../__tests__/helpers/graph/graph-refs.js";
 import { StoredColumnWidths } from "../../__tests__/helpers/graph/stored-column-widths.js";
 import {
+	DETACHED_HEAD,
 	FEATURE_TIP,
 	MAIN_TIP,
 	REMOTE_TIP,
@@ -179,13 +180,7 @@ describe(CommitGraph, () => {
 		});
 
 		it("opens the commit's menu on a right click of HEAD, which no branch holds", async () => {
-			const HEAD = makeRef({
-				short_name: "HEAD",
-				name: "HEAD",
-				ref_type: "DetachedHead",
-				is_head: true,
-			});
-			await openGraphOnRefs(host, HEAD);
+			await openGraphOnRefs(host, DETACHED_HEAD);
 
 			await host.openMenuOnPill("HEAD");
 

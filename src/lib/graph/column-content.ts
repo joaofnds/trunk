@@ -7,7 +7,12 @@ import {
 	COLUMN_PADDING_X,
 	LANE_WIDTH,
 } from "./graph-constants.js";
-import { keptNameWidth, refRowChrome, rowPill } from "./ref-pill-data.js";
+import {
+	keptNameWidth,
+	mainNameWidth,
+	refRowChrome,
+	rowPill,
+} from "./ref-pill-data.js";
 
 const AUTHOR_CONTENT_FONT: TextFont = {
 	family: "sans",
@@ -61,12 +66,12 @@ export function headerMinWidths(measure: MeasureText): ColumnWidths {
 
 /** Sized for the cell's content, never for the header word, because a header
  *  too narrow for its word shows an icon. The graph's floor is one lane,
- *  Author's is the avatar alone, and Branch/Tag's is HEAD's `main` pill whole.
- *  SHA's and Date's are their whole text, since a cut hash or age reads as
- *  nothing. */
+ *  Author's is the avatar alone, and Branch/Tag's is HEAD's `main` pill whole,
+ *  which `refFloor` raises for a page that needs more. SHA's and Date's are
+ *  their whole text, since a cut hash or age reads as nothing. */
 export function columnFloors(measure: MeasureText): ColumnWidths {
 	return {
-		ref: refRowChrome(0) + Math.ceil(keptNameWidth(measure)),
+		ref: refFloor([], measure),
 		graph: LANE_WIDTH + CELL_PAD,
 		diff: HEADER_ICON_WIDTH + CELL_PAD,
 		author: AUTHOR_AVATAR_WIDTH + CELL_PAD,
@@ -136,6 +141,26 @@ export function graphTargetWidth(laneCount: number): number {
 	return Math.max(laneCount, 1) * LANE_WIDTH + CELL_PAD;
 }
 
+function pillsOn(commits: readonly GraphCommit[]) {
+	return commits
+		.filter(({ is_stash, refs }) => !is_stash && refs.length > 0)
+		.map(({ refs }) => rowPill(refs));
+}
+
+/** The least that shows what every pill on the page keeps of its name, and never
+ *  less than `main` needs. Callers keep the running maximum across pages. */
+export function refFloor(
+	commits: readonly GraphCommit[],
+	measure: MeasureText,
+): number {
+	let widest = Math.ceil(mainNameWidth(measure));
+	for (const { primary } of pillsOn(commits)) {
+		widest = Math.max(widest, keptNameWidth(primary, measure));
+	}
+
+	return refRowChrome(0) + widest;
+}
+
 /** 0 when the page carries no refs. The width counts the row chrome `refPill`
  *  subtracts from the column, so a column at this width truncates nothing.
  *  Callers keep the running maximum across pages. */
@@ -144,14 +169,9 @@ export function refContentWidth(
 	measure: MeasureText,
 ): number {
 	let widest = 0;
-	for (const commit of commits) {
-		if (commit.is_stash) continue;
-
-		if (commit.refs.length === 0) continue;
-
-		const { primary, font } = rowPill(commit.refs);
+	for (const { sorted, primary, font } of pillsOn(commits)) {
 		const width =
-			measure(primary.short_name, font) + refRowChrome(commit.refs.length - 1);
+			measure(primary.short_name, font) + refRowChrome(sorted.length - 1);
 
 		if (width > widest) widest = width;
 	}

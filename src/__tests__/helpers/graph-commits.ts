@@ -21,6 +21,13 @@ export const MAIN_TIP = makeCommit({
 	refs: [makeRef({ short_name: "main", is_head: true })],
 });
 
+export const DETACHED_HEAD = makeRef({
+	name: "HEAD",
+	short_name: "HEAD",
+	ref_type: "DetachedHead",
+	is_head: true,
+});
+
 export const FEATURE_TIP = makeCommit({
 	oid: "ccc333ccc333ccc3ccc333ccc333ccc3ccc333cc",
 	summary: "feature work",
