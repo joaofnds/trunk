@@ -301,28 +301,35 @@ describe(BranchSidebar, () => {
 	describe("a stash's row", () => {
 		beforeEach(async () => {
 			const sidebar = Sidebar.show(host, {
-				refs: { stashes: [makeStash(0, { name: "WIP on main" })] },
+				refs: { stashes: [makeStash(0, { name: "On main: wip" })] },
 			});
 			await sidebar.pressSection("Stashes (1)");
 		});
 
 		it("gives its visibility toggle a 24x24 target", () => {
-			expect(screen.getByLabelText("Hide stash@{0}")).toHaveClass(
+			expect(screen.getByLabelText("Hide wip")).toHaveClass(
 				"min-w-target",
 				"min-h-target",
 			);
 		});
 
 		it("gives the toggle's room to the message while idle", () => {
-			const toggle = screen.getByLabelText("Hide stash@{0}");
+			const toggle = screen.getByLabelText("Hide wip");
 
 			expect(toggle.parentElement).toHaveClass("hidden", "group-hover:flex");
 		});
 
 		it("is as tall as every other row", () => {
-			const row = screen.getByRole("button", { name: /WIP on main/ });
+			const row = screen.getByRole("button", { name: "wip" });
 
 			expect(row.parentElement).toHaveClass("h-row");
+		});
+
+		it("says under the pointer what git's own list says of it", () => {
+			expect(screen.getByRole("button", { name: "wip" })).toHaveAttribute(
+				"data-tooltip",
+				"stash@{0}: On main: wip",
+			);
 		});
 	});
 });

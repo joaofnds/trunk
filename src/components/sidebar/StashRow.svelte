@@ -3,6 +3,7 @@ import Archive from "@lucide/svelte/icons/archive";
 import type { StashEntry } from "../../lib/command-replies.js";
 import type { HiddenRefs } from "../../lib/refs/hidden-refs.svelte.js";
 import { visibilityVerb } from "../../lib/refs/ref-visibility.js";
+import { shownStash } from "../../lib/refs/shown-stash.js";
 import { showStashMenu } from "../../lib/staging/stash-menu.js";
 import Row from "../../lib/ui/Row.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
@@ -18,6 +19,7 @@ interface Props {
 const { repoPath, stash, hidden, ongoto }: Props = $props();
 
 const isHidden = $derived(hidden.isStashHidden(stash));
+const shown = $derived(shownStash(stash.name));
 
 function openMenu(event: MouseEvent) {
 	event.preventDefault();
@@ -28,6 +30,8 @@ function openMenu(event: MouseEvent) {
 
 <Row
 	variant="flush"
+	tone={isHidden ? "muted" : "plain"}
+	tooltip="{stash.short_name}: {stash.name}"
 	reveal={isHidden ? "always" : "hover"}
 	onclick={() => ongoto(stash.oid)}
 	oncontextmenu={openMenu}
@@ -36,17 +40,11 @@ function openMenu(event: MouseEvent) {
 		<RowAction
 			onclick={() => hidden.toggleStashes([stash])}
 			oncontextmenu={openMenu}
-			aria-label="{visibilityVerb(isHidden)} {stash.short_name}"
+			aria-label="{visibilityVerb(isHidden)} {shown}"
 		>
 			<VisibilityIcon hidden={isHidden} />
 		</RowAction>
 	{/snippet}
 	<Archive size={12} color="var(--color-text-subtle)" class="shrink-0" />
-	<span class="shrink-0 font-mono text-text-muted">{stash.short_name}</span>
-	<span
-		class="truncate text-text-muted"
-		data-tooltip={stash.name}
-		data-tooltip-shows="when-cut"
-		>{stash.name}</span
-	>
+	<span class="truncate">{shown}</span>
 </Row>

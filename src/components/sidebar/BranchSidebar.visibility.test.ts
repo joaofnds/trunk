@@ -59,7 +59,7 @@ describe(BranchSidebar, () => {
 		const sidebar = Sidebar.show(host, { refs });
 		await sidebar.pressSection("Stashes (1)");
 
-		await sidebar.press("Hide stash@{0}");
+		await sidebar.press("Hide wip");
 
 		await waitFor(() =>
 			expect(host.sent("set_ref_visibility")).toEqual([

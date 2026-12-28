@@ -246,13 +246,11 @@ describe(BranchSidebar, () => {
 		beforeEach(async () => {
 			sidebar = Sidebar.show(host, { refs: { stashes: [makeStash(0)] } });
 			await sidebar.pressSection("Stashes (1)");
-			await screen.findByText("stash@{0}");
+			await screen.findByText("wip");
 		});
 
 		it("opens from the row's toggle too", async () => {
-			await fireEvent.contextMenu(
-				await screen.findByLabelText("Hide stash@{0}"),
-			);
+			await fireEvent.contextMenu(await screen.findByLabelText("Hide wip"));
 
 			await waitFor(() =>
 				expect(host.contextMenu.items().map(({ label }) => label)).toEqual([
@@ -269,10 +267,10 @@ describe(BranchSidebar, () => {
 				return LANDED;
 			});
 
-			await sidebar.choose("Pop", "stash@{0}");
+			await sidebar.choose("Pop", "wip");
 
 			await waitFor(() =>
-				expect(screen.queryByText("stash@{0}")).not.toBeInTheDocument(),
+				expect(screen.queryByText("wip")).not.toBeInTheDocument(),
 			);
 			expect(toastsShown()).toEqual([
 				{ message: "Stash popped", kind: "success" },
@@ -283,10 +281,10 @@ describe(BranchSidebar, () => {
 			host.dialog.confirms();
 			host.answers("stash_drop", () => takeTheStash(host, sidebar));
 
-			await sidebar.choose("Drop", "stash@{0}");
+			await sidebar.choose("Drop", "wip");
 
 			await waitFor(() =>
-				expect(screen.queryByText("stash@{0}")).not.toBeInTheDocument(),
+				expect(screen.queryByText("wip")).not.toBeInTheDocument(),
 			);
 			expect(host.dialog.questions).toEqual([
 				'Drop stash "On main: wip"? This cannot be undone.',
@@ -299,7 +297,7 @@ describe(BranchSidebar, () => {
 				message: "The stash conflicts.",
 			});
 
-			await sidebar.choose("Pop", "stash@{0}");
+			await sidebar.choose("Pop", "wip");
 
 			await waitFor(() =>
 				expect(toastsShown()).toEqual([
@@ -309,7 +307,7 @@ describe(BranchSidebar, () => {
 					},
 				]),
 			);
-			expect(screen.getByText("stash@{0}")).toBeInTheDocument();
+			expect(screen.getByText("wip")).toBeInTheDocument();
 		});
 	});
 
