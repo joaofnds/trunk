@@ -12,7 +12,7 @@ import BranchChip from "../BranchChip.svelte";
 import CommitChip from "../CommitChip.svelte";
 
 interface Props {
-	operation: Exclude<Operation, { readonly kind: "rebase" }>;
+	operation: Operation;
 	stopped: StoppedOperation;
 	resolved: boolean;
 }
@@ -24,7 +24,14 @@ const IN_A_TERMINAL: Record<OperationInATerminal, string> = {
 	apply_mailbox: "Applying patches in your terminal",
 };
 
+interface Side {
+	readonly says: string;
+	readonly branch: string | null;
+	readonly commit?: string;
+}
+
 const merging = $derived(operation.kind === "merge");
+const conflicted = $derived(operation.kind === "rebase" && !resolved);
 const picking = $derived(
 	operation.kind === "cherry_pick" || operation.kind === "revert"
 		? operation.kind
@@ -32,7 +39,21 @@ const picking = $derived(
 );
 </script>
 
-<Banner tone={merging ? "warning" : "info"}>
+{#snippet side({ says, branch, commit }: Side)}
+	<span class="flex max-w-full items-center gap-1">
+		<span class="shrink-0">{says}</span>
+		{#if branch !== null}
+			<BranchChip name={branch} />
+		{:else if commit !== undefined}
+			<CommitChip oid={commit} />
+		{/if}
+	</span>
+{/snippet}
+
+<Banner
+	tone={merging || conflicted ? "warning" : "info"}
+	data-testid="operation-banner"
+>
 	{#snippet icon()}
 		{#if merging}
 			<GitMerge />
@@ -44,14 +65,19 @@ const picking = $derived(
 		class="text-callout text-text flex-1 overflow-hidden flex items-center gap-1 whitespace-nowrap"
 	>
 		{#if operation.kind === "merge"}
-			<span class="shrink-0">Merging</span>
-			{#if operation.source !== null}
-				<BranchChip name={operation.source} />
-			{/if}
-			{#if operation.target !== null}
-				<span class="shrink-0">into</span>
-				<BranchChip name={operation.target} />
-			{/if}
+			<div class="flex min-w-0 flex-wrap items-center gap-1">
+				{@render side({ says: "Merging", branch: operation.source })}
+				{#if operation.target !== null}
+					{@render side({ says: "into", branch: operation.target })}
+				{/if}
+			</div>
+		{:else if operation.kind === "rebase"}
+			<div class="flex min-w-0 flex-wrap items-center gap-1">
+				{@render side({ says: "Rebasing", branch: operation.branch })}
+				{#if operation.onto !== null}
+					{@render side({ says: "onto", ...operation.onto })}
+				{/if}
+			</div>
 		{:else if operation.kind === "cherry_pick" || operation.kind === "revert"}
 			<span class="shrink-0"
 				>{operation.kind === "cherry_pick"

@@ -27,8 +27,9 @@ export function showOperationBanner({
 }
 
 export function bannerText() {
-	return screen
-		.getByText("Merging")
-		.parentElement?.textContent?.replace(/\s+/g, " ")
-		.trim();
+	return operationBanner().textContent?.replace(/\s+/g, " ").trim();
+}
+
+export function operationBanner(): HTMLElement {
+	return screen.getByTestId("operation-banner");
 }

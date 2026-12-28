@@ -8,6 +8,7 @@ import {
 	errorsShown,
 	toastsShown,
 } from "../../__tests__/helpers/shown-toasts.js";
+import { operationBanner } from "../../__tests__/helpers/staging/shown-operation-banner.js";
 import { StagingHost } from "../../__tests__/helpers/staging/staging-host.js";
 import { buttonStates } from "../../__tests__/helpers/staging/staging-panel.js";
 import type { CommandName } from "../../lib/invoke.js";
@@ -46,15 +47,15 @@ describe(StagingPanel, () => {
 			expect(host.clipboard.text).toBe(onto);
 		});
 
-		it("says the commit has conflicts until every file is resolved", async () => {
+		it("warns until every conflict is resolved", async () => {
 			host.holds({ conflicted: [aConflict("src/a.ts")] });
 			await host.open();
-			expect(screen.getByText("Rebase conflicts detected")).toBeVisible();
+			expect(operationBanner()).toHaveClass("bg-banner-warning-bg");
 
 			host.holds({ conflicted: [] });
 			await host.reportChange();
 
-			expect(screen.queryByText("Rebase conflicts detected")).toBeNull();
+			expect(operationBanner()).toHaveClass("bg-banner-info-bg");
 		});
 
 		it("shows the commit's message in the text font", async () => {

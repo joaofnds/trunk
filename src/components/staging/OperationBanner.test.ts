@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { aMerge } from "../../__tests__/helpers/operations.js";
+import { aMerge, aRebase } from "../../__tests__/helpers/operations.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { messagesShown } from "../../__tests__/helpers/shown-toasts.js";
@@ -69,12 +69,29 @@ describe(OperationBanner, () => {
 		});
 	});
 
-	it("shows 'into' for merge instead of 'onto'", () => {
+	it("names the branch a rebase replays and the one it goes onto", () => {
+		showOperationBanner({ operation: aRebase() });
+
+		expect(bannerText()).toBe("Rebasing feature onto main");
+	});
+
+	it("names the commit a rebase goes onto where no branch points", () => {
 		showOperationBanner({
-			operation: aMerge(),
+			operation: aRebase({
+				onto: {
+					commit: "7d6008b2c4e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7",
+					branch: null,
+				},
+			}),
 		});
-		expect(screen.getByText("into")).toBeInTheDocument();
-		expect(screen.queryByText("onto")).toBeNull();
+
+		expect(bannerText()).toBe("Rebasing feature onto 7d6008b");
+	});
+
+	it("names only the side of a rebase git knows", () => {
+		showOperationBanner({ operation: aRebase({ onto: null }) });
+
+		expect(bannerText()).toBe("Rebasing feature");
 	});
 
 	it("does not show Continue/Skip/Abort for merge", () => {

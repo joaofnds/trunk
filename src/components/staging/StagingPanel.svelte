@@ -30,7 +30,6 @@ import OperationBanner from "./OperationBanner.svelte";
 import RebaseFooter, {
 	DEFAULT_REBASE_FOOTER_HEIGHT,
 } from "./RebaseFooter.svelte";
-import RebaseHeader from "./RebaseHeader.svelte";
 import StagingHeader from "./StagingHeader.svelte";
 import StagingSection from "./StagingSection.svelte";
 
@@ -235,9 +234,7 @@ function setFoldersExpanded(expanded: boolean) {
 			onsetexpanded={setFoldersExpanded}
 			{ontreeviewtoggle}
 		/>
-		{#if operation?.kind === "rebase"}
-			<RebaseHeader rebase={operation} {resolved} />
-		{:else if operation}
+		{#if operation}
 			<OperationBanner {operation} {stopped} {resolved} />
 		{/if}
 
