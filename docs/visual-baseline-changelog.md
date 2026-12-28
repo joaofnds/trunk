@@ -701,3 +701,11 @@ a two-line row sets its first line level with the button after it, so the row lo
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-28
+
+the resize grip of a text box is drawn light on the dark page, since the page now says it is dark
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

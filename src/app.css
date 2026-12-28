@@ -11,6 +11,12 @@
 @import "./lib/diff/marked-lines.css";
 @import "./lib/review/commit-links.css";
 
+/* What the browser draws by itself, a native control or a picker, takes its
+   light look unless the page says it is dark. */
+:root {
+	color-scheme: dark;
+}
+
 html,
 body {
 	overflow: hidden;

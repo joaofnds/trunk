@@ -14,6 +14,7 @@
 				"minHeight": 480,
 				"titleBarStyle": "Overlay",
 				"hiddenTitle": true,
+				"backgroundColor": "#010202",
 				"visible": false,
 				"focus": false,
 				"incognito": true

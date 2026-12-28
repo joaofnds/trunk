@@ -11,6 +11,7 @@
 				"minHeight": 480,
 				"titleBarStyle": "Overlay",
 				"hiddenTitle": true,
+				"backgroundColor": "#010202",
 				"acceptFirstMouse": true
 			}
 		]
