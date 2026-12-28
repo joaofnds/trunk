@@ -1,4 +1,5 @@
 <script lang="ts">
+import EyeOff from "@lucide/svelte/icons/eye-off";
 import type { Snippet } from "svelte";
 import type { ReadingAnchor } from "../../lib/diff/diff-reading-place.svelte.js";
 import type { BlockSource } from "../../lib/diff/markdown.js";
@@ -16,6 +17,7 @@ import type { ContentMode } from "../../lib/files/diff-modes.js";
 import type { DiffSides } from "../../lib/files/diff-sides.js";
 import type { DiffComposer } from "../../lib/review/composer-place.js";
 import { getScheduler } from "../../lib/scheduler.js";
+import Banner from "../../lib/ui/Banner.svelte";
 import Button from "../../lib/ui/Button.svelte";
 import PaneMessage from "../../lib/ui/PaneMessage.svelte";
 import RenderedBlock from "./RenderedBlock.svelte";
@@ -31,6 +33,7 @@ interface Props {
 	contentMode: ContentMode;
 	contextLines: number;
 	ignoreWhitespace: boolean;
+	whitespaceHidden: boolean;
 	wordWrap: boolean;
 	startAt: ReadingAnchor | null;
 	refreshToken: number;
@@ -47,6 +50,7 @@ const {
 	contentMode,
 	contextLines,
 	ignoreWhitespace,
+	whitespaceHidden,
 	wordWrap,
 	startAt,
 	refreshToken,
@@ -76,14 +80,13 @@ const diff = $derived(load.state.kind === "rows" ? load.state.diff : null);
 const rows = $derived(
 	diff ? renderedRows(diff, { contentMode, contextLines }) : [],
 );
-const unchangedNote = $derived.by(() => {
+const rendersNothing = $derived(diff?.rows.length === 0);
+const unmarkedBecause = $derived.by(() => {
 	if (!diff || contentMode !== "hunk") return null;
 
-	if (diff.rows.length === 0 || hasChanges(diff.rows)) return null;
+	if (rendersNothing || hasChanges(diff.rows)) return null;
 
-	return diff.whitespaceOnly
-		? "Only whitespace changed, which the rendered view does not show"
-		: "No changes";
+	return diff.whitespaceOnly ? "only-whitespace" : "same-lines";
 });
 
 const commentRow = $derived(
@@ -136,6 +139,22 @@ export function step(direction: 1 | -1) {
 			{/snippet}
 		</PaneMessage>
 	{:else}
+		{#if unmarkedBecause === "same-lines"}
+			<Banner tone="neutral">
+				<span class="min-w-0 flex-1 text-callout text-text"
+					>No lines changed</span
+				>
+			</Banner>
+		{:else if unmarkedBecause === "only-whitespace" && !whitespaceHidden}
+			<Banner tone="neutral">
+				{#snippet icon()}
+					<EyeOff aria-hidden="true" />
+				{/snippet}
+				<span class="min-w-0 flex-1 text-callout text-text"
+					>Only whitespace changed, which the rendered view does not show</span
+				>
+			</Banner>
+		{/if}
 		<div
 			data-testid="rendered-diff"
 			class="rendered-diff min-h-0 flex-1 overflow-y-auto bg-bg"
@@ -147,8 +166,8 @@ export function step(direction: 1 | -1) {
 			{#if load.state.kind === "loading"}
 				<PaneMessage tone="busy">Loading diff…</PaneMessage>
 			{/if}
-			{#if unchangedNote}
-				<div class="rendered-nochange">{unchangedNote}</div>
+			{#if rendersNothing}
+				<PaneMessage>This file has nothing to render</PaneMessage>
 			{/if}
 			{#if diff && layoutMode === "split"}
 				{@const absent = absentSide(diff.rows)}
@@ -206,14 +225,5 @@ export function step(direction: 1 | -1) {
 	width: auto;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
-}
-.rendered-nochange {
-	padding: var(--space-2) var(--space-4);
-	background: var(--color-surface);
-	color: var(--color-text-muted);
-	font-size: var(--text-callout);
-	font-style: italic;
-	text-align: center;
-	border-block-end: 1px solid var(--color-border);
 }
 </style>

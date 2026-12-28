@@ -123,16 +123,37 @@ describe(RenderedDiff, () => {
 				aParagraph("beta", 30),
 			);
 
+			const onlyWhitespace = { ...unchanged, whitespaceOnly: true };
+
 			it("says so over the whole document", async () => {
 				const { container } = await showRenderedHunks(host, unchanged);
 
-				expect(container).toHaveTextContent(/^No changes\s*alpha\s*beta$/);
+				expect(container).toHaveTextContent(
+					/^No lines changed\s*alpha\s*beta$/,
+				);
 			});
 
 			it("says so when only whitespace did", async () => {
-				await showRenderedHunks(host, { ...unchanged, whitespaceOnly: true });
+				await showRenderedHunks(host, onlyWhitespace);
 
 				expect(screen.getByText(WHITESPACE_ONLY)).toBeVisible();
+			});
+
+			it("leaves whitespace to a notice that counts what is hidden", async () => {
+				await showRendered(host, onlyWhitespace, {
+					contentMode: "hunk",
+					whitespaceHidden: true,
+				});
+
+				expect(screen.queryByText(WHITESPACE_ONLY)).toBeNull();
+			});
+
+			it("keeps saying so while the document scrolls", async () => {
+				await showRenderedHunks(host, unchanged);
+
+				expect(screen.getByTestId("rendered-diff")).not.toContainElement(
+					screen.getByText("No lines changed"),
+				);
 			});
 
 			it("says nothing over the whole file", async () => {
@@ -142,6 +163,17 @@ describe(RenderedDiff, () => {
 			});
 		});
 	});
+
+	it.each(["hunk", "full"] as const)(
+		"says that a document renders as nothing, showing its %s",
+		async (contentMode) => {
+			const { container } = await showRendered(host, aDocument(), {
+				contentMode,
+			});
+
+			expect(container).toHaveTextContent(/^This file has nothing to render$/);
+		},
+	);
 
 	it("notes under a block that only its lines moved", async () => {
 		const { container } = await showRendered(

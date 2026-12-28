@@ -28,6 +28,7 @@ export function renderedDiffProps(
 		contentMode: "full",
 		contextLines: 3,
 		ignoreWhitespace: false,
+		whitespaceHidden: false,
 		wordWrap: false,
 		startAt: null,
 		refreshToken: 0,

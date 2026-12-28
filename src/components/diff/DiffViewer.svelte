@@ -215,6 +215,7 @@ const inlineComposer = $derived(
 				{contentMode}
 				contextLines={preferences.contextLines.value}
 				ignoreWhitespace={preferences.ignoreWhitespace.value}
+				whitespaceHidden={hiddenWhitespace > 0}
 				wordWrap={preferences.wordWrap.value}
 				{startAt}
 				{refreshToken}

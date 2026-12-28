@@ -6,9 +6,11 @@ import {
 	hunkWith,
 } from "../../__tests__/helpers/changed-file.js";
 import { showDiffViewer } from "../../__tests__/helpers/diff/diff-viewer.js";
+import { documentReading } from "../../__tests__/helpers/diff/rendered-diff.js";
 import { RENDERED_DIFF } from "../../__tests__/helpers/diff-parts.js";
 import { listedFile } from "../../__tests__/helpers/listed-file.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { textOf } from "../../__tests__/helpers/shown-text.js";
 import { pathKey } from "../../lib/files/file-status.js";
 import DiffViewer from "./DiffViewer.svelte";
 
@@ -51,6 +53,25 @@ describe(DiffViewer, () => {
 
 			expect(host.sent("render_markdown_diff")).toEqual([
 				expect.objectContaining({ filePath: "docs/new.md" }),
+			]);
+		});
+
+		it("says once that a file's whitespace changes are hidden", async () => {
+			host.seedResponse("render_markdown_diff", {
+				...documentReading("alpha"),
+				whitespaceOnly: true,
+			});
+
+			await showDiffViewer({
+				renderMode: "rendered",
+				file: {
+					...changedFile([], "README.md"),
+					hidden_whitespace_changes: 1,
+				},
+			});
+
+			expect(screen.getAllByText(/whitespace/i).map(textOf)).toEqual([
+				"1 whitespace change is hidden",
 			]);
 		});
 
