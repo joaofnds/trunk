@@ -45,14 +45,17 @@ const picker = new RecentPicker(getMinuteClock(), {
 	close: () => onclose(),
 });
 const shown = $derived(picker.shown);
-const listed = $derived(!picker.loading && picker.items.length > 0);
+const listed = $derived(
+	!picker.loading && (picker.listing || picker.items.length > 0),
+);
 const nothingMatches = $derived(
 	!picker.loading &&
+		!picker.listing &&
 		picker.items.length === 0 &&
 		!picker.failure &&
 		!(shown.kind === "all" && picker.noRecents),
 );
-const highlighted = $derived(picker.choices.at(picker.search.marked));
+const highlighted = $derived(picker.highlighted);
 const backTo = $derived(
 	shown.kind === "folder"
 		? { name: shown.machine, tooltip: `Back to ${shown.machine}` }

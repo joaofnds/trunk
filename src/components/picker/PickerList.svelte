@@ -29,29 +29,39 @@ export function showFromTop() {
 }
 </script>
 
-<div
-	bind:this={listbox}
-	{id}
-	role="listbox"
-	aria-label={picker.labels.list}
-	class="flex flex-col py-1 max-h-dropdown-max overflow-y-auto"
->
-	{#each picker.items as item, i (i)}
-		{#if isChoice(item)}
-			<PickerOption
-				id={optionId(id, i)}
-				choice={item}
-				machines={picker.machines}
-				selected={item === picker.choices[picker.search.marked]}
-				onhighlight={() => picker.highlight(item)}
-				onchoose={() => picker.choose(item)}
-			/>
-		{:else if item.kind === "section"}
-			<div class="px-3 pt-3 pb-1 text-caption text-text-subtle">
-				{item.label}
-			</div>
-		{:else}
-			<p class="px-3 py-2 text-callout text-text-subtle">{item.text}</p>
-		{/if}
-	{/each}
+<div class="grid min-h-0 grid-cols-1 grid-rows-1">
+	<div
+		bind:this={listbox}
+		{id}
+		role="listbox"
+		aria-label={picker.labels.list}
+		aria-busy={picker.listing}
+		class="col-start-1 row-start-1 flex flex-col py-1 max-h-dropdown-max overflow-y-auto"
+	>
+		{#each picker.items as item, i (i)}
+			{#if isChoice(item)}
+				<PickerOption
+					id={optionId(id, i)}
+					choice={item}
+					machines={picker.machines}
+					selected={item === picker.highlighted}
+					onhighlight={() => picker.highlight(item)}
+					onchoose={() => picker.choose(item)}
+				/>
+			{:else if item.kind === "section"}
+				<div class="px-3 pt-3 pb-1 text-caption text-text-subtle">
+					{item.label}
+				</div>
+			{:else}
+				<p class="px-3 py-2 text-callout text-text-subtle">{item.text}</p>
+			{/if}
+		{/each}
+	</div>
+	{#if picker.listing}
+		<p
+			class="animate-appear-late isolate col-start-1 row-start-1 bg-surface-raised p-3 text-callout text-text-subtle"
+		>
+			Listing folders…
+		</p>
+	{/if}
 </div>

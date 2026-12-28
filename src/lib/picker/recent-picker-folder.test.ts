@@ -110,22 +110,10 @@ describe("a Mac's folders", () => {
 			});
 		});
 
-		it("says it is listing while the Mac has not answered", () => {
-			expect(fieldItems(inCode, undefined, false)).toEqual([
-				{ kind: "notice", text: "Listing folders…" },
-			]);
-		});
-
 		it("lists nothing for a folder it could not list, which the failure says", () => {
 			expect(
 				fieldItems(inCode, { kind: "failed", why: "gone" }, false),
 			).toEqual([]);
-		});
-
-		it("asks for a path where the field holds none", () => {
-			expect(fieldItems(null, code, false)).toEqual([
-				{ kind: "notice", text: "Type a path that starts with ~/ or /" },
-			]);
 		});
 
 		it("says no subfolder matches the filter", () => {

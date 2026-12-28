@@ -11,6 +11,7 @@ import {
 	fieldItems,
 	fieldPath,
 	fieldValueFor,
+	PATH_WANTED,
 	shownPath,
 } from "./recent-picker-folder.js";
 import {
@@ -42,23 +43,46 @@ interface RecentPickerView {
 	close(): void;
 }
 
+interface Answer {
+	readonly named: string;
+	readonly folder: FolderThere;
+}
+
+interface Drawn {
+	readonly items: readonly PickerItem[];
+	readonly highlighted: PickerChoice | undefined;
+}
+
 /** Construct during component initialisation. */
 export class RecentPicker {
 	readonly search = new ListSearch(() => this.view.showFromTop());
 	readonly machines: MachineAnswers;
 	#view = $state.raw<PickerView>({ kind: "all" });
 	#recents = $state.raw<readonly ShownRepository[] | null>(null);
-	#folder = $state.raw<FolderThere | undefined>();
+	#answer = $state.raw<Answer | undefined>();
+	#lastDrawn: Drawn = { items: [], highlighted: undefined };
 	#asking = 0;
 	readonly #typedPath = $derived(
 		this.#view.kind === "folder" ? fieldPath(this.search.text) : null,
 	);
 	readonly #typedFolder = $derived(this.#typedPath?.folder ?? null);
-	readonly items = $derived.by(() => this.#itemsShown());
+	/** Whether the folder the field names has not answered yet. The rows of the
+	 *  last one stay on screen until it does, and choosing one does nothing. */
+	readonly listing = $derived(
+		this.#typedFolder !== null && this.#answer?.named !== this.#typedFolder,
+	);
+	readonly items = $derived.by(() =>
+		this.listing ? this.#lastDrawn.items : this.#itemsShown(),
+	);
 	readonly choices = $derived(this.items.filter(isChoice));
+	readonly highlighted = $derived.by(() =>
+		this.listing
+			? this.#lastDrawn.highlighted
+			: this.choices[this.search.marked],
+	);
 	readonly labels = $derived(viewLabels(this.#view, this.#shownFolder()));
 	readonly shortcuts = $derived(
-		folderShortcuts(this.choices[this.search.marked], this.#typedPath),
+		folderShortcuts(this.highlighted, this.#typedPath),
 	);
 
 	constructor(
@@ -68,6 +92,9 @@ export class RecentPicker {
 		this.machines = new MachineAnswers(clock);
 		$effect(() => this.#followField());
 		$effect(() => this.#startPastTheWayUp());
+		$effect(() => {
+			this.#lastDrawn = { items: this.items, highlighted: this.highlighted };
+		});
 		$effect(() => {
 			this.search.marked = clampHighlightedIdx(this.search.marked, {
 				length: this.choices.length,
@@ -92,11 +119,11 @@ export class RecentPicker {
 	}
 
 	get failure(): string | null {
-		return this.#view.kind === "folder" ? folderFailure(this.#folder) : null;
+		return folderFailure(this.#listed);
 	}
 
 	get completes(): boolean {
-		return completesTo(this.choices[this.search.marked]);
+		return completesTo(this.highlighted);
 	}
 
 	back(): void {
@@ -118,6 +145,8 @@ export class RecentPicker {
 	}
 
 	choose(item: PickerChoice): void {
+		if (this.listing) return;
+
 		switch (item.kind) {
 			case "repository":
 				this.view.pick(item.repo);
@@ -152,8 +181,7 @@ export class RecentPicker {
 				this.#moveHighlight("up");
 				return;
 			case "pick": {
-				const target = this.choices[this.search.marked];
-				if (target) this.choose(target);
+				if (this.highlighted) this.choose(this.highlighted);
 				return;
 			}
 			case "close":
@@ -185,6 +213,11 @@ export class RecentPicker {
 		this.view.focusField();
 	}
 
+	/** What the folder the field names answered. */
+	get #listed(): FolderThere | undefined {
+		return this.listing ? undefined : this.#answer?.folder;
+	}
+
 	#itemsShown(): PickerItem[] {
 		const view = this.#view;
 		switch (view.kind) {
@@ -200,7 +233,13 @@ export class RecentPicker {
 					this.machines.recentOf(view.machine),
 				);
 			case "folder":
-				return fieldItems(this.#typedPath, this.#folder, this.view.showHidden);
+				return this.#typedPath && this.#answer
+					? fieldItems(
+							this.#typedPath,
+							this.#answer.folder,
+							this.view.showHidden,
+						)
+					: [PATH_WANTED];
 		}
 	}
 
@@ -209,14 +248,15 @@ export class RecentPicker {
 		if (view.kind !== "folder") return "";
 
 		const path =
-			this.#folder?.kind === "listed"
-				? this.#folder.path
+			this.#listed?.kind === "listed"
+				? this.#listed.path
 				: (this.#typedFolder ?? "~");
 		return shownPath({ path, home: this.machines.homeOf(view.machine) });
 	}
 
 	#go(to: PickerView, value = ""): void {
-		this.#forgetFolder();
+		this.#asking += 1;
+		this.#answer = undefined;
 		this.#view = to;
 		this.search.text = value;
 
@@ -229,14 +269,10 @@ export class RecentPicker {
 
 		const named = this.#typedFolder;
 		untrack(() => {
-			this.#forgetFolder();
-			if (named !== null) void this.#list(view.machine, { named });
+			this.#asking += 1;
+			if (named === null) this.#answer = undefined;
+			else if (this.listing) void this.#list(view.machine, { named });
 		});
-	}
-
-	#forgetFolder(): void {
-		this.#asking += 1;
-		this.#folder = undefined;
 	}
 
 	async #list(
@@ -247,7 +283,7 @@ export class RecentPicker {
 		const folder = await this.machines.listFolder(machine, { named });
 		if (asking !== this.#asking) return;
 
-		this.#folder = folder;
+		this.#answer = { named, folder };
 		if (folder.kind === "not_connected") this.machines.lost(machine);
 	}
 
@@ -259,8 +295,10 @@ export class RecentPicker {
 	}
 
 	#complete(): void {
-		const target = this.choices[this.search.marked];
-		if (this.#view.kind !== "folder" || !completesTo(target)) return;
+		const target = this.highlighted;
+		if (this.#view.kind !== "folder" || this.listing) return;
+
+		if (!completesTo(target)) return;
 
 		const home = this.machines.homeOf(this.#view.machine);
 		this.search.text = completion(this.search.text, target.entry, { home });

@@ -23,19 +23,17 @@ export function fieldPath(value: string): FieldPath | null {
 	return { folder: value.slice(0, cut) || "/", filter: value.slice(cut + 1) };
 }
 
+/** What the list says while the field holds no path. */
+export const PATH_WANTED: PickerItem = {
+	kind: "notice",
+	text: "Type a path that starts with ~/ or /",
+};
+
 export function fieldItems(
-	field: FieldPath | null,
-	folder: FolderThere | undefined,
+	field: FieldPath,
+	folder: FolderThere,
 	showHidden: boolean,
 ): PickerItem[] {
-	if (field === null) {
-		return [{ kind: "notice", text: "Type a path that starts with ~/ or /" }];
-	}
-
-	if (folder === undefined) {
-		return [{ kind: "notice", text: "Listing folders…" }];
-	}
-
 	if (folder.kind !== "listed") return [];
 
 	const shown = folder.entries.filter(

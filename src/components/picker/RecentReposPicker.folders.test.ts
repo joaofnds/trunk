@@ -82,6 +82,16 @@ describe(RecentReposPicker, () => {
 			expect(keys).toHaveTextContent("⇥ Complete");
 		});
 
+		it("asks for a path where the field holds none", async () => {
+			await mac.browse();
+
+			await mac.write("");
+
+			expect(
+				screen.getByText("Type a path that starts with ~/ or /"),
+			).toBeInTheDocument();
+		});
+
 		describe("going into a folder", () => {
 			it("goes into the first one on Tab, putting its path in the field", async () => {
 				await mac.browse();
@@ -295,6 +305,70 @@ describe(RecentReposPicker, () => {
 				await keyIn("Search m5p", "Backspace");
 
 				expect(optionNamed(/m5p.*Not connected/)).toBeInTheDocument();
+			});
+		});
+
+		describe("while a Mac lists the next folder", () => {
+			let next: PromiseWithResolvers<FolderThere>;
+			beforeEach(async () => {
+				next = Promise.withResolvers<FolderThere>();
+				mac.answerFolders({ ...folders, "~/code": next.promise });
+				await mac.browse();
+				await mac.key("Enter");
+			});
+
+			it("keeps the last folder's rows, with the same one highlighted", () => {
+				expect(optionNamed(/code/)).toHaveAttribute("aria-selected", "true");
+				expect(screen.getByRole("listbox")).toHaveAttribute(
+					"aria-busy",
+					"true",
+				);
+			});
+
+			it("keeps naming the keys of the highlighted row", () => {
+				expect(
+					screen.getByRole("list", { name: "Keyboard shortcuts" }),
+				).toHaveTextContent("↵ Enter Folder");
+			});
+
+			it("says it is listing", () => {
+				expect(screen.getByText("Listing folders…")).toBeInTheDocument();
+			});
+
+			it("goes nowhere from the rows that are about to go", async () => {
+				await mac.key("Enter");
+				await mac.key("Tab");
+				await pick(/Up to the enclosing folder/);
+
+				expect(mac.field).toHaveValue("~/code/");
+				expect(mac.asked).toEqual(["~", "~/code"]);
+			});
+
+			it("shows the next one's rows once it answers", async () => {
+				next.resolve(folders["~/.t3"] as FolderThere);
+				await repliesShown();
+
+				expect(optionNamed(/^wt/)).toHaveAttribute("aria-selected", "true");
+				expect(screen.queryByRole("option", { name: /code/ })).toBeNull();
+				expect(screen.queryByText("Listing folders…")).toBeNull();
+			});
+
+			it("stays in the last one when the user went back before the answer", async () => {
+				await mac.write("~/");
+
+				next.resolve(folders["~/.t3"] as FolderThere);
+				await repliesShown();
+
+				expect(optionNamed(/code/)).toBeInTheDocument();
+				expect(screen.queryByText("Listing folders…")).toBeNull();
+			});
+
+			it("does not say that nothing matches after a folder with no rows", async () => {
+				await mac.write("/gone/");
+
+				await mac.write("~/code/");
+
+				expect(screen.queryByText("No matches")).toBeNull();
 			});
 		});
 
