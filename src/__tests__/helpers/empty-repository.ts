@@ -16,7 +16,7 @@ export const EMPTY_REPOSITORY: {
 	get_user_name: null,
 	head_oid: null,
 	highlight_merge_output: null,
-	check_undo_available: false,
+	commit_to_undo: null,
 	get_push_target: { remote: null, branch: null },
 	sharing_state: SHARING_OFF,
 	list_macs: { kind: "no_tailscale" },

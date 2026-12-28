@@ -39,7 +39,7 @@ mod undo {
         commit_files(&repo, &[("f", Some("base\n"))]);
 
         assert_eq!(undo_refusal(&repo), Code::NothingToUndo);
-        assert!(!is_available(&repo).unwrap());
+        assert!(commit_to_undo(&repo).unwrap().is_none());
     }
 
     #[test]
@@ -49,14 +49,14 @@ mod undo {
         move_head(&repo, merge.oid(), "commit: merged by hand");
 
         assert_eq!(undo_refusal(&repo), Code::MergeCommit);
-        assert!(!is_available(&repo).unwrap());
+        assert!(commit_to_undo(&repo).unwrap().is_none());
     }
 
     #[test]
     fn is_not_available_before_the_first_commit() {
         let (_dir, repo) = fixture();
 
-        assert!(!is_available(&repo).unwrap());
+        assert!(commit_to_undo(&repo).unwrap().is_none());
     }
 
     #[test]
@@ -64,7 +64,7 @@ mod undo {
         let (_dir, repo, undo) = undone();
         move_head(&repo, undo.undone.oid(), REDO_ACTION);
 
-        assert!(is_available(&repo).unwrap());
+        assert!(commit_to_undo(&repo).unwrap().is_some());
     }
 
     #[test]
@@ -72,7 +72,7 @@ mod undo {
         let (_dir, repo, _undo) = with_a_commit_to_undo();
         stay_in_place(&repo, "reset: moving to HEAD");
 
-        assert!(is_available(&repo).unwrap());
+        assert!(commit_to_undo(&repo).unwrap().is_some());
     }
 
     #[test]
@@ -82,7 +82,7 @@ mod undo {
         move_head(&repo, undo.undone.oid(), "reset: moving to HEAD~1");
 
         assert_eq!(undo_refusal(&repo), Code::NothingToUndo);
-        assert!(!is_available(&repo).unwrap());
+        assert!(commit_to_undo(&repo).unwrap().is_none());
     }
 }
 

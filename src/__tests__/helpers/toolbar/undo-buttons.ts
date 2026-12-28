@@ -8,7 +8,7 @@ import { buttonNamed } from "../button-named.js";
 import { clockContext } from "../clock-context.js";
 import { RepositoryReadHost } from "../repository-read-host.js";
 import { toastsShown } from "../shown-toasts.js";
-import { emptyUndoHistory } from "../undo-history.js";
+import { emptyUndoHistory, TO_UNDO } from "../undo-history.js";
 import type { LinearHistory } from "./linear-history.js";
 
 const REPO = "/test/repo";
@@ -45,10 +45,14 @@ export function pressUndoKey(
 	return fireEvent.keyDown(target, { ...chord, [modifier]: true });
 }
 
-const UNDONE = { head_oid: "parent", undone_oid: "head-commit" };
+const UNDONE = {
+	head_oid: "parent",
+	undone_oid: "head-commit",
+	next_to_undo: TO_UNDO,
+};
 
 export function showUndoable(host: RepositoryReadHost) {
-	host.seedResponse("check_undo_available", true);
+	host.seedResponse("commit_to_undo", TO_UNDO);
 	host.seedResponse("head_oid", "head-commit");
 	host.seedResponse("undo_commit", UNDONE);
 	const view = showUndoButtons({ shownHeadOid: "head-commit" });
@@ -64,6 +68,7 @@ export async function redoFailingWith(
 	host.seedResponse("head_oid", "abc123");
 	pushRedo("/test/repo", {
 		kind: "commit",
+		undone: TO_UNDO,
 		undoneOid: "c2",
 		headOid: "abc123",
 	});

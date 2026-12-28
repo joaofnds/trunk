@@ -1,4 +1,7 @@
-import type { CommandError } from "../../../lib/command-replies.js";
+import type {
+	CommandError,
+	CommitToUndo,
+} from "../../../lib/command-replies.js";
 import type { RepositoryReadHost } from "../repository-read-host.js";
 
 const REPO = "/test/repo";
@@ -19,7 +22,7 @@ export class LinearHistory {
 	) {
 		this.head = commits.length - 1;
 
-		host.answers("check_undo_available", () => this.head > 0);
+		host.answers("commit_to_undo", () => this.toUndo);
 		host.answers("head_oid", () => this.tip);
 		host.answers("undo_commit", ({ expectedHeadOid }) =>
 			this.afterHold(() => this.undo(expectedHeadOid)),
@@ -31,6 +34,10 @@ export class LinearHistory {
 
 	get tip(): string {
 		return this.commits[this.head];
+	}
+
+	private get toUndo(): CommitToUndo | null {
+		return this.head > 0 ? { summary: this.tip } : null;
 	}
 
 	hold(): () => void {
@@ -67,7 +74,11 @@ export class LinearHistory {
 		this.head -= 1;
 		await this.announce();
 
-		return { head_oid: this.tip, undone_oid: undone };
+		return {
+			head_oid: this.tip,
+			undone_oid: undone,
+			next_to_undo: this.toUndo,
+		};
 	}
 
 	private async redo(undoneOid: string, expectedHeadOid: string) {

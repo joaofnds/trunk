@@ -1,11 +1,12 @@
 import { SvelteMap } from "svelte/reactivity";
-import type { DeletedBranch } from "../command-replies.js";
+import type { CommitToUndo, DeletedBranch } from "../command-replies.js";
 
 /** Offered only while HEAD is still at `headOid`, since anything made since
  *  would be rewritten. */
 export type RedoEntry =
 	| {
 			readonly kind: "commit";
+			readonly undone: CommitToUndo;
 			readonly undoneOid: string;
 			readonly headOid: string;
 	  }
@@ -62,12 +63,14 @@ export function takeDeletion(repoPath: string): DeletedBranch | null {
  *  and it is the latest left when what moved HEAD last cannot be undone. */
 export function deletionToUndo(
 	repoPath: string,
-	now: { headOid: string | null; canUndoCommit: boolean },
+	now: { headOid: string | null; commitToUndo: CommitToUndo | null },
 ): DeletedBranch | null {
 	const deletion = deletions.latest(repoPath);
 	if (deletion === null) return null;
 
-	if (deletion.head_oid === now.headOid || !now.canUndoCommit) return deletion;
+	if (deletion.head_oid === now.headOid || now.commitToUndo === null) {
+		return deletion;
+	}
 
 	return null;
 }

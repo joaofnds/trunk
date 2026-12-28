@@ -1,10 +1,12 @@
-import type { DeletedBranch } from "../../lib/command-replies.js";
+import type { CommitToUndo, DeletedBranch } from "../../lib/command-replies.js";
 import {
 	type RedoEntry,
 	takeDeletion,
 	takeRedo,
 } from "../../lib/refs/undo-redo.svelte.js";
 import { aBranchName } from "./git-names.js";
+
+export const TO_UNDO: CommitToUndo = { summary: "Add the parser" };
 
 export function emptyUndoHistory(repoPath: string) {
 	while (takeDeletion(repoPath) !== null);
@@ -24,5 +26,10 @@ export function aDeletedBranch(
 }
 
 export function aRedoEntry(name: string): RedoEntry {
-	return { kind: "commit", undoneOid: name, headOid: "head" };
+	return {
+		kind: "commit",
+		undone: TO_UNDO,
+		undoneOid: name,
+		headOid: "head",
+	};
 }

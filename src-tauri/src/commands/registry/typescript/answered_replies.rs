@@ -19,6 +19,7 @@ use trunk_git::remote_name::RemoteName;
 use trunk_git::search::SearchResult;
 use trunk_git::staging::LineActionOutcome;
 use trunk_git::tracked_files::TrackedFile;
+use trunk_git::undo::CommitToUndo;
 use trunk_git::worktree::BranchHold;
 use trunk_review::resolution::CommentResolution;
 use trunk_review::reviewdb::drafts::Draft;
@@ -105,6 +106,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         MergeBeginResult,
         MergeSides,
         Option<CommitId>,
+        Option<CommitToUndo>,
         Option<Draft>,
         Option<FetchReport>,
         Option<FileDiff>,

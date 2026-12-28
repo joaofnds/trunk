@@ -2,7 +2,7 @@ mod offers;
 
 use std::fs;
 
-use super::super::{redo, undo};
+use super::super::{CommitToUndo, redo, undo};
 use crate::branch;
 use crate::error::Code;
 use crate::git_process::on_path;
@@ -11,19 +11,38 @@ use crate::operation::{cherry_pick, rebase};
 use crate::ref_name::RefName;
 use crate::test_repo::histories::{TwoCommits, diverged, two_commits};
 use crate::test_repo::{RemoteCommit, TestRepository, git, stage};
-use offers::{check_out_feature, commit_a_file, is_offered};
+use offers::{check_out_feature, commit_a_file, is_offered, offered};
 
 mod is_offered {
     use super::*;
 
     #[test]
-    fn for_the_commit_beneath_an_undone_one() {
+    fn by_the_first_line_of_its_message() {
         let repository = two_commits().repository;
         commit_a_file(&repository, "third.txt");
 
+        assert_eq!(
+            offered(&repository),
+            Some(CommitToUndo {
+                summary: "Add third.txt".to_owned()
+            })
+        );
+    }
+
+    #[test]
+    fn for_the_commit_beneath_an_undone_one() {
+        let repository = two_commits().repository;
+        commit_a_file(&repository, "third.txt");
+        commit_a_file(&repository, "fourth.txt");
+
         undo(&repository.repo(), repository.id_of("HEAD"), on_path).unwrap();
 
-        assert!(is_offered(&repository));
+        assert_eq!(
+            offered(&repository),
+            Some(CommitToUndo {
+                summary: "Add third.txt".to_owned()
+            })
+        );
     }
 
     #[test]

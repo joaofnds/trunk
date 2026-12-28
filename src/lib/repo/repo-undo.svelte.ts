@@ -1,7 +1,7 @@
 import { untrack } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { CoalescedTask } from "../coalesced-task.js";
-import type { DeletedBranch } from "../command-replies.js";
+import type { CommitToUndo, DeletedBranch } from "../command-replies.js";
 import { forDisplay, MAX_PATH_CHARS } from "../display-text.js";
 import { reportErrorToast } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
@@ -43,7 +43,7 @@ interface RepoUndoView {
 }
 
 interface UndoState {
-	readonly canUndoCommit: boolean;
+	readonly commitToUndo: CommitToUndo | null;
 	readonly headOid: string | null;
 }
 
@@ -64,6 +64,11 @@ export class RepoUndo {
 			? null
 			: deletionToUndo(this.view.repoPath(), this.#state),
 	);
+	readonly #commit = $derived.by(() =>
+		this.view.shownHeadOid() === null || this.#state === null
+			? null
+			: this.#state.commitToUndo,
+	);
 	readonly #redo = $derived.by(() => {
 		if (this.#state === null) return null;
 
@@ -72,22 +77,22 @@ export class RepoUndo {
 	});
 
 	readonly canUndo = $derived.by(
-		() =>
-			!this.#moving &&
-			(this.#deletion !== null ||
-				(this.#state?.canUndoCommit === true &&
-					this.view.shownHeadOid() !== null)),
+		() => !this.#moving && (this.#deletion !== null || this.#commit !== null),
 	);
 	readonly canRedo = $derived.by(() => !this.#moving && this.#redo !== null);
 
-	readonly undoLabel = $derived(
-		this.#deletion ? `Undo delete of branch ${named(this.#deletion)}` : "Undo",
-	);
-	readonly redoLabel = $derived(
-		this.#redo?.kind === "delete"
-			? `Redo delete of branch ${named(this.#redo.deleted)}`
-			: "Redo",
-	);
+	readonly undoLabel = $derived.by(() => {
+		if (this.#deletion) return `Undo ${deleteOf(this.#deletion)}`;
+
+		return this.#commit ? `Undo ${commitOf(this.#commit)}` : "Undo";
+	});
+	readonly redoLabel = $derived.by(() => {
+		if (this.#redo === null) return "Redo";
+
+		return this.#redo.kind === "delete"
+			? `Redo ${deleteOf(this.#redo.deleted)}`
+			: `Redo ${commitOf(this.#redo.undone)}`;
+	});
 
 	constructor(
 		private readonly view: RepoUndoView,
@@ -143,8 +148,10 @@ export class RepoUndo {
 
 		if (deletionToUndo(path, now) !== null) {
 			await undoDeletion(path, { seenHeadOid: now.headOid });
-		} else if (now.canUndoCommit && shownHeadOid !== null) {
-			await this.#undoCommit(path, { expectedHeadOid: shownHeadOid });
+		} else if (now.commitToUndo !== null && shownHeadOid !== null) {
+			await this.#undoCommit(path, now.commitToUndo, {
+				expectedHeadOid: shownHeadOid,
+			});
 		}
 	}
 
@@ -188,28 +195,33 @@ export class RepoUndo {
 	 *  back. */
 	async #undoCommit(
 		path: string,
+		undone: CommitToUndo,
 		{ expectedHeadOid }: { readonly expectedHeadOid: string },
 	): Promise<void> {
-		const { undone_oid, head_oid } = await safeInvoke("undo_commit", {
-			path,
-			expectedHeadOid,
-		});
+		const { undone_oid, head_oid, next_to_undo } = await safeInvoke(
+			"undo_commit",
+			{
+				path,
+				expectedHeadOid,
+			},
+		);
 		pushRedo(path, {
 			kind: "commit",
+			undone,
 			undoneOid: undone_oid,
 			headOid: head_oid,
 		});
-		this.#show(path, { canUndoCommit: true, headOid: head_oid });
+		this.#show(path, { commitToUndo: next_to_undo, headOid: head_oid });
 		clearErrorToasts();
 	}
 }
 
 async function readUndoState(path: string): Promise<UndoState> {
-	const [canUndoCommit, headOid] = await Promise.all([
-		safeInvoke("check_undo_available", { path }),
+	const [commitToUndo, headOid] = await Promise.all([
+		safeInvoke("commit_to_undo", { path }),
 		safeInvoke("head_oid", { path }),
 	]);
-	return { canUndoCommit, headOid };
+	return { commitToUndo, headOid };
 }
 
 async function undoDeletion(
@@ -258,6 +270,14 @@ function refusedFor(
 	error: unknown,
 ): boolean {
 	return error instanceof TrunkError && codes.has(error.code);
+}
+
+function deleteOf(deleted: DeletedBranch): string {
+	return `delete of branch ${named(deleted)}`;
+}
+
+function commitOf({ summary }: CommitToUndo): string {
+	return `commit "${forDisplay(summary)}"`;
 }
 
 function named(deleted: DeletedBranch): string {

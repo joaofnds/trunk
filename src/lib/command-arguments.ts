@@ -66,7 +66,6 @@ export interface CommandArguments {
 	readonly can_take_sides: { readonly path: RepoPath; readonly filePath: string };
 	readonly cancel_remote_op: { readonly path: RepoPath };
 	readonly canonical_repo_path: { readonly path: RepoPath };
-	readonly check_undo_available: { readonly path: RepoPath };
 	readonly checkout_branch: { readonly path: RepoPath; readonly branchName: BranchName };
 	readonly checkout_commit: { readonly path: RepoPath; readonly oid: CommitId };
 	readonly checkout_remote_branch: { readonly path: RepoPath; readonly remoteRef: RefName };
@@ -75,6 +74,7 @@ export interface CommandArguments {
 	readonly cherry_pick_continue: { readonly path: RepoPath; readonly message: string | null };
 	readonly close_repo: { readonly path: RepoPath };
 	readonly commit_stat: { readonly path: RepoPath; readonly oid: CommitId };
+	readonly commit_to_undo: { readonly path: RepoPath };
 	readonly commits_left_behind: { readonly path: RepoPath; readonly to: CommitId | null };
 	readonly commits_only_on_branch: { readonly path: RepoPath; readonly branchName: BranchName };
 	readonly compare_stat: { readonly path: RepoPath; readonly baseOid: CommitId | null; readonly targetOid: CommitId };

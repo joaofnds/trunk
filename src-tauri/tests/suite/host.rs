@@ -11,4 +11,5 @@ mod handlers;
 mod images;
 mod installations;
 mod repositories_not_open;
+mod undoing_a_commit;
 mod update_preparation;

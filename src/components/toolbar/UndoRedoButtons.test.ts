@@ -3,6 +3,7 @@ import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { clockContext } from "../../__tests__/helpers/clock-context.js";
+import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { toastsShown } from "../../__tests__/helpers/shown-toasts.js";
 import {
@@ -11,6 +12,7 @@ import {
 	showUndoButtons,
 	undoButtonsHost,
 } from "../../__tests__/helpers/toolbar/undo-buttons.js";
+import { TO_UNDO } from "../../__tests__/helpers/undo-history.js";
 import { pendingRedo, pushRedo } from "../../lib/refs/undo-redo.svelte.js";
 import UndoRedoButtons from "./UndoRedoButtons.svelte";
 
@@ -22,6 +24,13 @@ beforeEach(() => {
 
 describe(UndoRedoButtons, () => {
 	describe("the Undo button", () => {
+		it("names the commit it will take back", async () => {
+			const { undo } = showUndoable(host);
+			await waitFor(() => expect(undo).toBeEnabled());
+
+			expect(tooltipOver(undo)).toBe('Undo commit "Add the parser"');
+		});
+
 		it("aims Undo at the commit the graph shows, not where HEAD has moved since", async () => {
 			const { undo } = showUndoable(host);
 			await waitFor(() => expect(undo).toBeEnabled());
@@ -85,6 +94,38 @@ describe(UndoRedoButtons, () => {
 			expect(undo).toBeDisabled();
 		});
 
+		it("names the commit it will take back next once one is undone", async () => {
+			const { undo } = showUndoable(host);
+			await waitFor(() => expect(undo).toBeEnabled());
+			host.seedResponse("undo_commit", {
+				head_oid: "parent",
+				undone_oid: "head-commit",
+				next_to_undo: { summary: "Start the parser" },
+			});
+
+			await fireEvent.click(undo);
+
+			await waitFor(() => expect(undo).toBeEnabled());
+			expect(tooltipOver(undo)).toBe('Undo commit "Start the parser"');
+		});
+
+		it("offers no second Undo where the commit beneath was not made by a commit", async () => {
+			const { undo } = showUndoable(host);
+			await waitFor(() => expect(undo).toBeEnabled());
+			host.seedResponse("undo_commit", {
+				head_oid: "parent",
+				undone_oid: "head-commit",
+				next_to_undo: null,
+			});
+
+			await fireEvent.click(undo);
+
+			await waitFor(() =>
+				expect(screen.getByRole("button", { name: "Redo" })).toBeEnabled(),
+			);
+			expect(undo).toBeDisabled();
+		});
+
 		it("undoes one commit when Undo is pressed twice", async () => {
 			host.holdNextReply("undo_commit");
 			const { undo } = showUndoable(host);
@@ -138,11 +179,13 @@ describe(UndoRedoButtons, () => {
 			running.release({
 				head_oid: "parent",
 				undone_oid: "undone",
+				next_to_undo: null,
 			});
 
 			await waitFor(() =>
 				expect(pendingRedo("/test/repo")).toEqual({
 					kind: "commit",
+					undone: TO_UNDO,
 					undoneOid: "undone",
 					headOid: "parent",
 				}),
@@ -169,28 +212,43 @@ describe(UndoRedoButtons, () => {
 
 		it("admits one undo-state read and one catch-up while repo events continue", async () => {
 			const scheduler = new FakeScheduler();
-			const first = host.holdNextReply("check_undo_available");
+			const first = host.holdNextReply("commit_to_undo");
 
 			render(UndoRedoButtons, {
 				props: { repoPath: "/test/repo", shownHeadOid: null },
 				context: clockContext(scheduler),
 			});
-			await waitFor(() => expect(host.count("check_undo_available")).toBe(1));
+			await waitFor(() => expect(host.count("commit_to_undo")).toBe(1));
 
 			for (let index = 0; index < 5; index += 1) {
 				await host.emitRepoChanged("/test/repo");
 				scheduler.advanceBy(200);
 			}
-			expect(host.count("check_undo_available")).toBe(1);
+			expect(host.count("commit_to_undo")).toBe(1);
 
-			first.release(false);
+			first.release(null);
 			await waitFor(() => expect(scheduler.pending).toBe(1));
 			scheduler.advanceBy(200);
-			await waitFor(() => expect(host.count("check_undo_available")).toBe(2));
+			await waitFor(() => expect(host.count("commit_to_undo")).toBe(2));
 		});
 	});
 
 	describe("the Redo button", () => {
+		it("names the commit it will put back", async () => {
+			host.seedResponse("head_oid", "abc123");
+			pushRedo("/test/repo", {
+				kind: "commit",
+				undone: TO_UNDO,
+				undoneOid: "c2",
+				headOid: "abc123",
+			});
+			showUndoButtons();
+			const redo = screen.getByRole("button", { name: "Redo" });
+			await waitFor(() => expect(redo).toBeEnabled());
+
+			expect(tooltipOver(redo)).toBe('Redo commit "Add the parser"');
+		});
+
 		it("disables Redo when redo stack is empty", () => {
 			showUndoButtons();
 
@@ -202,6 +260,7 @@ describe(UndoRedoButtons, () => {
 			host.seedResponse("head_oid", "abc123");
 			pushRedo("/test/repo", {
 				kind: "commit",
+				undone: TO_UNDO,
 				undoneOid: "c2",
 				headOid: "abc123",
 			});
@@ -217,6 +276,7 @@ describe(UndoRedoButtons, () => {
 			host.seedResponse("head_oid", "moved-elsewhere");
 			pushRedo("/test/repo", {
 				kind: "commit",
+				undone: TO_UNDO,
 				undoneOid: "c2",
 				headOid: "abc123",
 			});
@@ -232,6 +292,7 @@ describe(UndoRedoButtons, () => {
 			host.seedResponse("head_oid", "abc123");
 			pushRedo("/a/clone", {
 				kind: "commit",
+				undone: TO_UNDO,
 				undoneOid: "c2",
 				headOid: "abc123",
 			});
@@ -253,6 +314,7 @@ describe(UndoRedoButtons, () => {
 			host.seedResponse("head_oid", "abc123");
 			pushRedo("/test/repo", {
 				kind: "commit",
+				undone: TO_UNDO,
 				undoneOid: "c2",
 				headOid: "abc123",
 			});
@@ -284,6 +346,7 @@ describe(UndoRedoButtons, () => {
 
 			expect(pendingRedo("/test/repo")).toEqual({
 				kind: "commit",
+				undone: TO_UNDO,
 				undoneOid: "c2",
 				headOid: "abc123",
 			});

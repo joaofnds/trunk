@@ -170,7 +170,7 @@ command_set! {
     commands::head::reset_to_commit,
     commands::undo::undo_commit,
     commands::undo::redo_commit,
-    commands::undo::check_undo_available,
+    commands::undo::commit_to_undo,
     commands::head::head_oid,
     commands::remote::git_fetch,
     commands::remote::git_fetch_background,

@@ -38,6 +38,8 @@ export type CommitDetail = { readonly oid: CommitId, readonly short_oid: string,
 
 export type CommitId = string;
 
+export type CommitToUndo = { readonly summary: string, };
+
 export type CommittedLines = { readonly commit: CommitId, readonly source_path: string, readonly source_path_bytes?: ReadonlyArray<number>, readonly source_line: number, readonly credit: Credit, readonly before?: FileAtCommit, };
 
 export type Conclusion = { readonly "kind": "committed" } | { readonly "kind": "skipped" } | { readonly "kind": "needs_message" } | { readonly "kind": "stopped" } & ConflictStop;
@@ -413,7 +415,7 @@ export type UndoResult = {
  * A redo restores the undone commit onto this position and nowhere else, since after a
  * checkout, a reset or a new commit it would move the branch off that history.
  */
-readonly head_oid: CommitId, readonly undone_oid: CommitId, };
+readonly head_oid: CommitId, readonly undone_oid: CommitId, readonly next_to_undo: CommitToUndo | null, };
 
 export type Unreached = "not_sharing" | "no_answer" | "other_version" | "full" | "busy" | "not_serving" | "broken_sharing" | "other";
 
@@ -442,7 +444,6 @@ export interface CommandReplies {
 	readonly can_take_sides: boolean;
 	readonly cancel_remote_op: void;
 	readonly canonical_repo_path: string;
-	readonly check_undo_available: boolean;
 	readonly checkout_branch: void;
 	readonly checkout_commit: void;
 	readonly checkout_remote_branch: BranchName;
@@ -451,6 +452,7 @@ export interface CommandReplies {
 	readonly cherry_pick_continue: Conclusion;
 	readonly close_repo: void;
 	readonly commit_stat: DiffStat;
+	readonly commit_to_undo: CommitToUndo | null;
 	readonly commits_left_behind: number;
 	readonly commits_only_on_branch: number;
 	readonly compare_stat: DiffStat;

@@ -8,6 +8,7 @@ import {
 	showButtonsOver,
 	undoButtonsHost,
 } from "../../__tests__/helpers/toolbar/undo-buttons.js";
+import { TO_UNDO } from "../../__tests__/helpers/undo-history.js";
 import { pushRedo } from "../../lib/refs/undo-redo.svelte.js";
 import UndoRedoButtons from "./UndoRedoButtons.svelte";
 
@@ -71,6 +72,7 @@ describe(UndoRedoButtons, () => {
 			await waitFor(() => expect(undo).toBeEnabled());
 			await pressUndoKey(document.body, cmdZ);
 			await waitFor(() => expect(history.tip).toBe("two"));
+			await waitFor(() => expect(undo).toBeEnabled());
 			await pressUndoKey(document.body, cmdZ);
 			await waitFor(() => expect(history.tip).toBe("one"));
 			await waitFor(() => expect(redo).toBeEnabled());
@@ -159,6 +161,7 @@ describe(UndoRedoButtons, () => {
 				const history = new LinearHistory(host, ["root", "parent"]);
 				pushRedo("/test/repo", {
 					kind: "commit",
+					undone: TO_UNDO,
 					undoneOid: "tip",
 					headOid: "other",
 				});

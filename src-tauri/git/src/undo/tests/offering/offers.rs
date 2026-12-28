@@ -3,10 +3,14 @@ use crate::git_process::on_path;
 use crate::operation::commit;
 use crate::operation::commit::NewMessage;
 use crate::test_repo::{TestRepository, stage};
-use crate::undo::is_available;
+use crate::undo::{CommitToUndo, commit_to_undo};
 
 pub(super) fn is_offered(repository: &TestRepository) -> bool {
-    is_available(&repository.repo()).unwrap()
+    offered(repository).is_some()
+}
+
+pub(super) fn offered(repository: &TestRepository) -> Option<CommitToUndo> {
+    commit_to_undo(&repository.repo()).unwrap()
 }
 
 pub(super) fn commit_a_file(repository: &TestRepository, name: &str) {

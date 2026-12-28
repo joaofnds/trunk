@@ -4,6 +4,7 @@ import type { DeletedBranch } from "../../../lib/command-replies.js";
 import { recordDeletion } from "../../../lib/refs/undo-redo.svelte.js";
 import { aBranchName } from "../git-names.js";
 import type { RepositoryReadHost } from "../repository-read-host.js";
+import { TO_UNDO } from "../undo-history.js";
 import { showUndoButtons } from "./undo-buttons.js";
 
 export const TOPIC: DeletedBranch = {
@@ -19,13 +20,14 @@ export function answerUndo(
 	host: RepositoryReadHost,
 	{ commitUndoable = true, head = "head-commit" as string | null } = {},
 ) {
-	host.seedResponse("check_undo_available", commitUndoable);
+	host.seedResponse("commit_to_undo", commitUndoable ? TO_UNDO : null);
 	host.seedResponse("head_oid", head);
 	host.accepts("restore_branch");
 	host.seedResponse("redo_branch_delete", DELETED_AGAIN);
 	host.seedResponse("undo_commit", {
 		head_oid: "parent",
 		undone_oid: "head-commit",
+		next_to_undo: null,
 	});
 }
 

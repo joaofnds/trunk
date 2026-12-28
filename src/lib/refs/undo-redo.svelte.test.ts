@@ -3,6 +3,7 @@ import {
 	aDeletedBranch,
 	aRedoEntry,
 	emptyUndoHistory,
+	TO_UNDO,
 } from "../../__tests__/helpers/undo-history.js";
 import {
 	deletionToUndo,
@@ -66,7 +67,7 @@ describe(deletionToUndo, () => {
 
 		const chosen = deletionToUndo("/repo", {
 			headOid: "head",
-			canUndoCommit: true,
+			commitToUndo: TO_UNDO,
 		});
 
 		expect(chosen).toEqual(aDeletedBranch("topic", "head"));
@@ -77,7 +78,7 @@ describe(deletionToUndo, () => {
 
 		const chosen = deletionToUndo("/repo", {
 			headOid: "the-commit",
-			canUndoCommit: true,
+			commitToUndo: TO_UNDO,
 		});
 
 		expect(chosen).toBeNull();
@@ -88,7 +89,7 @@ describe(deletionToUndo, () => {
 
 		const chosen = deletionToUndo("/repo", {
 			headOid: "after-the-pull",
-			canUndoCommit: false,
+			commitToUndo: null,
 		});
 
 		expect(chosen).toEqual(aDeletedBranch("topic", "before-the-pull"));
@@ -99,7 +100,7 @@ describe(deletionToUndo, () => {
 
 		const chosen = deletionToUndo("/repo", {
 			headOid: null,
-			canUndoCommit: false,
+			commitToUndo: null,
 		});
 
 		expect(chosen).toEqual(aDeletedBranch("topic", null));
@@ -110,7 +111,7 @@ describe(deletionToUndo, () => {
 
 		const chosen = deletionToUndo("/b", {
 			headOid: "head",
-			canUndoCommit: false,
+			commitToUndo: null,
 		});
 
 		expect(chosen).toBeNull();

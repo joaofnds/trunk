@@ -100,7 +100,7 @@ describe(UndoRedoButtons, () => {
 			]);
 		});
 
-		it.each(["check_undo_available", "head_oid"] as const)(
+		it.each(["commit_to_undo", "head_oid"] as const)(
 			"takes nothing back and says why when %s fails as it is pressed",
 			async (read) => {
 				recordDeletion("/test/repo", {

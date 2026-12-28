@@ -1,5 +1,8 @@
 use git2::{Commit, Reflog, Repository};
+use serde::Serialize;
+use ts_rs::TS;
 
+use crate::commit;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, run};
@@ -13,6 +16,11 @@ const REDO_ACTION: &str = "trunk redo";
 pub struct Undo {
     pub undone: CommitId,
     pub lands_on: CommitId,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+pub struct CommitToUndo {
+    pub summary: String,
 }
 
 /// # Errors
@@ -96,13 +104,19 @@ impl Undo {
 /// # Errors
 ///
 /// Returns the git error when HEAD's log will not read. An unborn or unreadable HEAD is not
-/// an error: it answers false.
-pub fn is_available(repo: &Repository) -> Result<bool, TrunkError> {
+/// an error: it answers none.
+pub fn commit_to_undo(repo: &Repository) -> Result<Option<CommitToUndo>, TrunkError> {
     let Ok(head) = repo.head().and_then(|head| head.peel_to_commit()) else {
-        return Ok(false);
+        return Ok(None);
     };
 
-    Ok(head.parent_count() == 1 && made_by_a_commit(repo, &head)?)
+    if head.parent_count() != 1 || !made_by_a_commit(repo, &head)? {
+        return Ok(None);
+    }
+
+    Ok(Some(CommitToUndo {
+        summary: commit::summary(&head),
+    }))
 }
 
 /// An undo from here took back a commit whose one parent is HEAD. Restoring any other

@@ -11,6 +11,7 @@ import { aPushTarget } from "./__tests__/helpers/git-names.js";
 import { graphOf } from "./__tests__/helpers/graph-commits.js";
 import { press } from "./__tests__/helpers/press-button.js";
 import { repliesShown } from "./__tests__/helpers/replies-shown.js";
+import { LinearHistory } from "./__tests__/helpers/toolbar/linear-history.js";
 import App from "./App.svelte";
 
 describe(App, () => {
@@ -44,12 +45,7 @@ describe(App, () => {
 		});
 
 		it("drops a pending redo", async () => {
-			app.host.seedResponse("check_undo_available", true);
-			app.host.seedResponse("head_oid", "head");
-			app.host.seedResponse("undo_commit", {
-				head_oid: "parent",
-				undone_oid: "head",
-			});
+			new LinearHistory(app.host, ["root", "parent", "head"]);
 			await app.launch();
 			await press("Undo");
 			expect(screen.getByRole("button", { name: "Redo" })).toBeEnabled();

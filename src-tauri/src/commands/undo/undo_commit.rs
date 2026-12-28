@@ -1,7 +1,7 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
-use trunk_git::undo::{Undo, undo};
+use trunk_git::undo::{CommitToUndo, commit_to_undo, undo};
 use ts_rs::TS;
 
 use super::on_repository;
@@ -14,15 +14,7 @@ pub(crate) struct UndoResult {
     /// checkout, a reset or a new commit it would move the branch off that history.
     pub head_oid: CommitId,
     pub undone_oid: CommitId,
-}
-
-impl From<Undo> for UndoResult {
-    fn from(undo: Undo) -> Self {
-        Self {
-            head_oid: undo.lands_on,
-            undone_oid: undo.undone,
-        }
-    }
+    pub next_to_undo: Option<CommitToUndo>,
 }
 
 #[tauri::command]
@@ -33,7 +25,14 @@ pub(crate) async fn undo_commit<R: Runtime>(
     app: AppHandle<R>,
 ) -> Result<UndoResult, TrunkError> {
     on_repository::change(&activity, &app, path, move |repo| {
-        undo(repo, expected_head_oid, user_git::command).map(UndoResult::from)
+        let undo = undo(repo, expected_head_oid, user_git::command)?;
+
+        Ok(UndoResult {
+            head_oid: undo.lands_on,
+            undone_oid: undo.undone,
+            // An error here would report the undo that has just landed as failed.
+            next_to_undo: commit_to_undo(repo).unwrap_or(None),
+        })
     })
     .await
 }
