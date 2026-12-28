@@ -1,17 +1,13 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { exactDate } from "../../lib/exact-date.js";
 
 interface Props {
-	readonly date?: number;
 	readonly children: Snippet;
 }
 
-const { date, children }: Props = $props();
+const { children }: Props = $props();
 </script>
 
-<span
-	class="font-mono text-caption whitespace-nowrap text-text-subtle"
-	{...date === undefined ? {} : exactDate(date)}
+<span class="text-small whitespace-nowrap tabular-nums text-text-subtle"
 	>{@render children()}</span
 >

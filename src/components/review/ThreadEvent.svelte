@@ -1,9 +1,7 @@
 <script lang="ts">
 import type { StateChange } from "../../lib/command-replies.js";
-import { exactDate } from "../../lib/exact-date.js";
-import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
-import { compactLabel } from "../../lib/relative-time.js";
 import { CHANGE_TEXT } from "../../lib/review/thread-timeline.js";
+import Age from "../Age.svelte";
 import ReviewCommitBadge from "./ReviewCommitBadge.svelte";
 import StateGlyph from "./StateGlyph.svelte";
 
@@ -12,8 +10,6 @@ interface Props {
 }
 
 const { change }: Props = $props();
-
-const clock = getMinuteClock();
 </script>
 
 <div
@@ -32,9 +28,6 @@ const clock = getMinuteClock();
 		<span>in</span>
 		<ReviewCommitBadge hash={change.commit} />
 	{/if}
-	<time
-		class="shrink-0 font-mono text-caption text-text-subtle"
-		{...exactDate(change.created_at)}
-		>· {compactLabel(change.created_at, { nowMinute: clock.minute })}</time
-	>
+	<span aria-hidden="true">·</span>
+	<Age at={change.created_at} compact />
 </div>

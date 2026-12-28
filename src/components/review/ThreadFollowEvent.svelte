@@ -1,9 +1,7 @@
 <script lang="ts">
 import GitCommitVertical from "@lucide/svelte/icons/git-commit-vertical";
 import type { ThreadFollow } from "../../lib/command-replies.js";
-import { exactDate } from "../../lib/exact-date.js";
-import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
-import { compactLabel } from "../../lib/relative-time.js";
+import Age from "../Age.svelte";
 import ReviewCommitBadge from "./ReviewCommitBadge.svelte";
 
 interface Props {
@@ -11,8 +9,6 @@ interface Props {
 }
 
 const { follow }: Props = $props();
-
-const clock = getMinuteClock();
 </script>
 
 <div
@@ -25,9 +21,6 @@ const clock = getMinuteClock();
 	<ReviewCommitBadge hash={follow.from} />
 	<span>to</span>
 	<ReviewCommitBadge hash={follow.to} />
-	<time
-		class="shrink-0 font-mono text-caption text-text-subtle"
-		{...exactDate(follow.created_at)}
-		>· {compactLabel(follow.created_at, { nowMinute: clock.minute })}</time
-	>
+	<span aria-hidden="true">·</span>
+	<Age at={follow.created_at} compact />
 </div>

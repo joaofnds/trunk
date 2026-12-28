@@ -28,7 +28,7 @@ const STATES = ["open", "addressed", "done", "dismissed", "stale"] as const;
 						: "show"}."
 				>
 					<span
-						class="inline-flex items-center gap-1 font-mono"
+						class="inline-flex items-center gap-1 tabular-nums"
 						class:off={!on}
 						class:text-text-subtle={!on}
 					>

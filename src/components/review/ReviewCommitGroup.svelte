@@ -3,9 +3,7 @@ import MessageSquareText from "@lucide/svelte/icons/message-square-text";
 import type { Snippet } from "svelte";
 import { copySha } from "../../lib/clipboard.js";
 import type { ReviewCommit, Thread } from "../../lib/command-replies.js";
-import { getMinuteClock } from "../../lib/minute-clock.svelte.js";
 import { plural } from "../../lib/plural.js";
-import { relativeLabel } from "../../lib/relative-time.js";
 import type { CommitNote } from "../../lib/repo/commit-note.svelte.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import type {
@@ -16,6 +14,7 @@ import type { ShownThreads } from "../../lib/review/shown-threads.svelte.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import Button from "../../lib/ui/Button.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
+import Age from "../Age.svelte";
 import CommitNoteComposer from "./CommitNoteComposer.svelte";
 import FoldBar from "./FoldBar.svelte";
 import ReviewFileThreads from "./ReviewFileThreads.svelte";
@@ -40,8 +39,6 @@ const {
 	onopencommit,
 	onopenfile,
 }: Props = $props();
-
-const clock = getMinuteClock();
 
 const FOLD_NOUNS: Record<ReviewGroup["kind"], string> = {
 	commit: "commit",
@@ -84,11 +81,7 @@ const label = $derived.by(() => {
 	</span>
 	{#if commit.author_timestamp !== null}
 		<span class="pointer-events-auto flex">
-			<ReviewMeta date={commit.author_timestamp}
-				>{relativeLabel(commit.author_timestamp, {
-					nowMinute: clock.minute,
-				})}</ReviewMeta
-			>
+			<Age at={commit.author_timestamp} />
 		</span>
 	{/if}
 {/snippet}

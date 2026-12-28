@@ -101,6 +101,12 @@ so a change here is a change there.
   glyph inside a `Button`, a `RowAction`, a `GutterGrip`, a `Chip`, a
   `StatusPill` or a `Banner`, since each draws the glyph it holds at the size for
   its kind.
+- Set in the mono face only what a program reads, such as code, a SHA, an id or a
+  branch's name in a chip, and the count in a `Badge`. Words stay in the interface
+  face, with `tabular-nums` where their digits change, because a line that switches
+  faces for "2mo ago" or "1 thread" makes the reader look for code in it. `Age`
+  draws how long ago something was in that face, with the exact date for a pointer
+  and a screen reader.
 - Give a status mark one shape and size in every resting tone and change only its
   hue, with words beside it that name the state, as `StatusDot`'s dots do. Work
   under way is the one mark that changes shape and moves, the spinning

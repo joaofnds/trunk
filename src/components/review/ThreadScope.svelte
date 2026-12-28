@@ -33,10 +33,7 @@ const location = $derived(threadLocation(thread));
 </span>
 
 {#snippet scope()}
-	<span
-		class="inline-flex h-full items-center gap-1"
-		class:font-mono={location !== null && !location.wholeFile}
-	>
+	<span class="inline-flex h-full items-center gap-1 tabular-nums">
 		{#if location === null}
 			<GitCommitHorizontal size={12} aria-hidden="true" />Whole commit
 		{:else}

@@ -33,7 +33,7 @@ export function focus() {
 				onclick={() => threads.filterBy(filter)}
 			>
 				{label}
-				<span class="font-mono">{threads.countIn(filter.states)}</span>
+				<span class="tabular-nums">{threads.countIn(filter.states)}</span>
 			</Button>
 		{/each}
 	</ButtonGroup>
