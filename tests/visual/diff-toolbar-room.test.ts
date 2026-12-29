@@ -39,3 +39,10 @@ test("sets every button of a diff on the two lines of the narrowest toolbar", (c
 	harness.open(context, narrowDiffToolbar("a commit"), async (diff) => {
 		expect(await diff.buttonLines()).toHaveLength(2);
 	}));
+
+test("keeps the file's name in place when the file gets a comment", (context) =>
+	harness.open(context, narrowDiffToolbar("a commit"), async (diff) => {
+		const { uncommented, commented } = await diff.nameOnceCommented();
+
+		expect(commented.y).toBe(uncommented.y);
+	}));

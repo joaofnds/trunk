@@ -33,7 +33,7 @@ export function narrowDiffToolbar(from: OpenedFrom): Scene<DiffToolbarDriver> {
 		const toolbar = page.getByTestId("diff-toolbar");
 		await toolbar.getByTestId("path-leaf").waitFor({ signal });
 		await app.idle(signal);
-		return new DiffToolbarDriver(toolbar);
+		return new DiffToolbarDriver(toolbar, signal);
 	};
 }
 
@@ -59,11 +59,36 @@ const OPENERS: Readonly<
 };
 
 class DiffToolbarDriver {
-	constructor(readonly toolbar: Locator) {}
+	constructor(
+		readonly toolbar: Locator,
+		private readonly signal: AbortSignal,
+	) {}
 
 	/** The name the toolbar shows, followed by what is drawn of it where it is cut. */
 	fileName(): Promise<string | null> {
 		return this.toolbar.getByTestId("path-leaf").textContent();
+	}
+
+	/** Where the file's name is before the file has a comment and after. */
+	async nameOnceCommented() {
+		const options = { signal: this.signal };
+		const page = this.toolbar.page();
+		const name = this.toolbar.getByTestId("path-leaf");
+		const uncommented = await centerOf(name);
+
+		await this.toolbar
+			.getByRole("button", { name: "Comment file" })
+			.click(options);
+		await page
+			.getByRole("textbox", { name: "Comment", exact: true })
+			.fill("Split this guide.", options);
+		await page
+			.getByRole("button", { name: "Add Comment", exact: true })
+			.click(options);
+		await this.toolbar.getByTestId("comment-badge").waitFor(options);
+		const commented = await centerOf(name);
+
+		return { uncommented, commented };
 	}
 
 	buttons() {

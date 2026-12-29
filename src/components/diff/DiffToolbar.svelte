@@ -101,7 +101,7 @@ const compactBack = $derived(toolbarWidth.px < 488);
 			{/if}
 
 			<span
-				class="flex flex-1 items-baseline gap-1 overflow-hidden text-left text-small text-text"
+				class="flex flex-1 items-center gap-1 overflow-hidden text-left text-small text-text"
 			>
 				{#if shown.path !== null}
 					<span
