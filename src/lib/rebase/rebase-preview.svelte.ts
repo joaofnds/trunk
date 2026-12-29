@@ -17,6 +17,7 @@ import {
 } from "../diff/revision-details.svelte.js";
 import { RevisionDiff } from "../diff/revision-diff.svelte.js";
 import { reportErrorToast } from "../error-report.js";
+import { textPath } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import { commentsForView } from "../review/comment-matching.js";
 import type { ReviewComposerTarget } from "../review/composer-target.js";
@@ -79,7 +80,7 @@ export class RebasePreview {
 			context: "rebase",
 			kind: "commit",
 			commitOid,
-			filePath: this.diff.path,
+			filePath: this.diff.path && textPath(this.diff.path),
 		};
 	}
 

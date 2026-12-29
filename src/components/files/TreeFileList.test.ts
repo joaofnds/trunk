@@ -10,6 +10,7 @@ import {
 } from "../../__tests__/helpers/files/shown-file-list.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { type FileKey, pathKey } from "../../lib/files/file-status.js";
 import type { ReviewTally } from "../../lib/review/review-filter.js";
 import TreeFileList from "./TreeFileList.svelte";
 
@@ -76,9 +77,9 @@ describe(TreeFileList, () => {
 		it("adds up a folded directory's comments by state", async () => {
 			showFileList(["src/a.ts", "src/b.ts"], {
 				treeMode: true,
-				commentTallies: new Map<string, ReviewTally>([
-					["src/a.ts", { addressed: 1 }],
-					["src/b.ts", { open: 2 }],
+				commentTallies: new Map<FileKey, ReviewTally>([
+					[pathKey("src/a.ts"), { addressed: 1 }],
+					[pathKey("src/b.ts"), { open: 2 }],
 				]),
 			});
 

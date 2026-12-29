@@ -44,7 +44,7 @@ export function showFileList(
 			),
 			staging: {
 				action: "stage",
-				busy: new Set(busy),
+				busy: new Set(busy.map((path) => pathKey(path))),
 				onfile: (path) => asked.push(`stage ${path}`),
 				onfolder: (path) => asked.push(`stage ${path}/`),
 				onfoldermenu: (_, path) => asked.push(`menu ${path}/`),

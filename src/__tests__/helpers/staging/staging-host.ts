@@ -7,6 +7,7 @@ import type {
 	Operation,
 	WorkingTreeStatus,
 } from "../../../lib/command-replies.js";
+import { pathKey } from "../../../lib/files/file-status.js";
 import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
@@ -97,9 +98,13 @@ export class StagingHost extends RepositoryReadHost {
 
 	findsMarkersIn(...marked: readonly string[]): void {
 		this.answers("prepare_mark_resolved", ({ filePaths }) => {
+			const paths = filePaths.map(String);
+
 			return {
-				files: resolutionsOf(...filePaths),
-				marked: filePaths.filter((path) => marked.includes(path)),
+				files: resolutionsOf(...paths),
+				marked: paths
+					.filter((path) => marked.includes(path))
+					.map((path) => ({ path })),
 			};
 		});
 	}
@@ -117,14 +122,18 @@ export class StagingHost extends RepositoryReadHost {
 	}
 
 	drafts(path: string, text: string): void {
-		this.mergePicks.set({ repo: "/repo", path }, REVISION, {
+		const place = { repo: "/repo", path: pathKey(path) };
+		this.mergePicks.set(place, REVISION, {
 			taken: TakenLines.NONE,
-			draft: { text: text, typed: true },
+			draft: { text, typed: true },
 		});
 	}
 
 	draftOf(path: string): string | undefined {
-		return this.mergePicks.draftText({ repo: "/repo", path });
+		return this.mergePicks.draftText({
+			repo: "/repo",
+			path: pathKey(path),
+		});
 	}
 
 	async open(props: Partial<StagingPanelProps> = {}) {

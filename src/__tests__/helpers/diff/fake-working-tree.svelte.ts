@@ -1,4 +1,5 @@
 import type { DiffWorkingTree } from "../../../lib/diff/diff-working-tree.js";
+import { displayPath, type FileKey } from "../../../lib/files/file-status.js";
 import type {
 	StagingAction,
 	StagingSide,
@@ -34,10 +35,10 @@ export class FakeWorkingTree implements DiffWorkingTree {
 		return this.#headCommit;
 	}
 
-	readonly beginAction = (path: string, side: StagingSide) => ({
+	readonly beginAction = (path: FileKey, side: StagingSide) => ({
 		isCurrent: () => !this.#showsAnotherFile,
 		complete: (emptiedBy?: StagingAction) => {
-			this.landed.push({ path, side, emptiedBy });
+			this.landed.push({ path: displayPath(path), side, emptiedBy });
 			return this.#reading;
 		},
 	});

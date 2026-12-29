@@ -6,7 +6,7 @@ import type { DiffPreferences } from "../diff/diff-preferences.svelte.js";
 import type { DiffReview } from "../diff/diff-review.js";
 import { GitFileVersions, VersionRead } from "../diff/file-version.svelte.js";
 import type { ContentMode } from "../files/diff-modes.js";
-import { pathKey } from "../files/file-status.js";
+import type { FileKey } from "../files/file-status.js";
 import type { ShownFile } from "../files/shown-file.js";
 import { GraphPages } from "../graph/graph-pages.svelte.js";
 import { wipStatsOf } from "../graph/wip-badges.js";
@@ -183,8 +183,7 @@ export class RepoWorkspace {
 		this.#find.open();
 	}
 
-	openFoundFile(found: string, purpose: FinderPurpose): void {
-		const path = pathKey(found);
+	openFoundFile(path: FileKey, purpose: FinderPurpose): void {
 		if (this.files.diffs.open && !this.center.showsReview) this.wayBack.leave();
 		if (purpose === "history") {
 			this.history.close();

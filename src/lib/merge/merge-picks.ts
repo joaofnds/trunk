@@ -1,6 +1,7 @@
 import { untrack } from "svelte";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { flattened } from "../display-text.js";
+import { displayPath, type FileKey } from "../files/file-status.js";
 import type { TakenLines } from "./taken-lines.js";
 
 export interface MergePosition {
@@ -31,10 +32,11 @@ export interface MergePicks {
 
 export interface FilePlace {
 	readonly repo: string;
-	readonly path: string;
+	readonly path: FileKey;
 }
 
 interface FileDraft {
+	readonly place: FilePlace;
 	readonly revision: string;
 	readonly refusalReason?: string;
 	readonly picks: MergePicks;
@@ -58,11 +60,10 @@ export class MergePicksStore {
 		return this.get(place)?.picks.draft?.text;
 	}
 
-	draftPaths(repo: string): string[] {
-		const prefix = keyOf({ repo, path: "" });
-		return Array.from(this.#kept)
-			.filter(([key, { picks }]) => key.startsWith(prefix) && picks.draft)
-			.map(([key]) => key.slice(prefix.length));
+	draftPaths(repo: string): FileKey[] {
+		return Array.from(this.#kept.values())
+			.filter(({ place, picks }) => place.repo === repo && picks.draft)
+			.map(({ place }) => place.path);
 	}
 
 	isSaving(place: FilePlace): boolean {
@@ -85,6 +86,7 @@ export class MergePicksStore {
 		if (entry === undefined) return;
 
 		this.#kept.set(keyOf(place), {
+			place,
 			revision,
 			refusalReason: reason,
 			picks: { ...entry.picks, draft: { text, typed: true } },
@@ -93,7 +95,11 @@ export class MergePicksStore {
 
 	set(place: FilePlace, revision: string, picks: MergePicks): void {
 		const position = this.#at(place, revision)?.picks.position;
-		this.#kept.set(keyOf(place), { revision, picks: { ...picks, position } });
+		this.#kept.set(keyOf(place), {
+			place,
+			revision,
+			picks: { ...picks, position },
+		});
 	}
 
 	rememberPosition(
@@ -122,9 +128,8 @@ export class MergePicksStore {
 	}
 }
 
-/** Neither a repository's path nor a file's can hold a NUL. */
 function keyOf({ repo, path }: FilePlace): string {
-	return `${repo}\0${path}`;
+	return JSON.stringify([repo, path]);
 }
 
 export function mergeDraftBlocker(
@@ -134,6 +139,6 @@ export function mergeDraftBlocker(
 ): string | null {
 	const paths = picks.draftPaths(repo);
 	return paths.length > 0
-		? `Save or discard edited Output for ${paths.map(flattened).join(", ")} in ${flattened(repo)} before ${action}.`
+		? `Save or discard edited Output for ${paths.map(displayPath).map(flattened).join(", ")} in ${flattened(repo)} before ${action}.`
 		: null;
 }

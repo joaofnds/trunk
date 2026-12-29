@@ -19,7 +19,7 @@ fn blocks_of(markdown: &str) -> Vec<Block> {
         markdown,
         Document {
             repo: &REPO,
-            path: "d.md",
+            path: &"d.md".into(),
             rev: &RevSpec::Head,
         },
     )

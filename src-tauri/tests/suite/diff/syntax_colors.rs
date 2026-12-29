@@ -154,7 +154,7 @@ fn excludes_a_symlink_target_from_unstaged_highlighting() {
 
     let (diff, sides) = trunk_lib::file_diff::unstaged_diff_for_highlighting(
         &context.repo(),
-        "link.rs",
+        &"link.rs".into(),
         &DiffRequestOptions::default(),
     )
     .unwrap()

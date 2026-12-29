@@ -1,4 +1,4 @@
-import { pathKey } from "../../../lib/files/file-status.js";
+import { type FileKey, pathKey } from "../../../lib/files/file-status.js";
 import type { ShownFile } from "../../../lib/files/shown-file.js";
 import type { FileAtCommit } from "../../../lib/history/file-history.js";
 import { FileHistoryVisit } from "../../../lib/history/file-history-visit.svelte.js";
@@ -17,7 +17,7 @@ export const OLDEST = aFileChange("decade0000000000000000000000000000000000", {
 export const EARLIER = { commit: MIDDLE.commit, path: pathKey("src/retry.ts") };
 
 export function creditTo(
-	change: { commit: string; path: string },
+	change: { commit: string; path: FileKey },
 	line: number,
 	before: FileAtCommit | null = null,
 ): LineAuthor {
@@ -26,7 +26,7 @@ export function creditTo(
 		summary: "Back off before retrying",
 		name: "Ana Lima",
 		time: 1_765_000_000,
-		sourcePath: pathKey(change.path),
+		sourcePath: change.path,
 		sourceLine: line,
 		credit: "changed",
 		boundary: false,
@@ -81,7 +81,7 @@ export function retryHistories(): FakeFileHistories {
 	histories.seedFiles(TIP, FILES_AT_TIP);
 	histories.seedFiles(MIDDLE.commit, FILES_EARLIER);
 	histories.seedStarts(SHOWN_AT_TIP, [{ ...RETRY, change: TIP }]);
-	histories.seedStarts({ ...SHOWN_AT_TIP, path: pathKey(RETRY_TEST.path) }, [
+	histories.seedStarts({ ...SHOWN_AT_TIP, path: RETRY_TEST.path }, [
 		{ ...RETRY_TEST, change: TIP },
 	]);
 	histories.seed(RETRY_LINES, [LINES_WRITTEN, LINES_CUT, LINES_JOINED]);

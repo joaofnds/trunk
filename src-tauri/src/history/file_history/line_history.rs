@@ -92,7 +92,7 @@ impl LineLog<'_> {
     /// read before it held the lines under.
     fn changes(&self) -> Result<Vec<LineChange>, TrunkError> {
         let mut changes = Vec::new();
-        let mut carried = self.path.as_bytes().to_vec();
+        let mut carried = self.path.clone();
         let mut rest = self.records;
 
         while !rest.is_empty() {
@@ -118,16 +118,16 @@ impl LineLog<'_> {
 
 struct ReadChange {
     change: LineChange,
-    earlier_path: Option<Vec<u8>>,
+    earlier_path: Option<GitPath>,
 }
 
 fn line_change(
     fields: CommitFields<'_>,
-    carried: &[u8],
+    carried: &GitPath,
     patch: Option<Patch>,
 ) -> Result<ReadChange, TrunkError> {
     let Some(patch) = patch else {
-        let file = FileChange::new(fields, carried, Change::Edited)?;
+        let file = FileChange::new(fields, carried.as_bytes(), Change::Edited)?;
         return Ok(ReadChange {
             change: LineChange { file, lines: None },
             earlier_path: None,
@@ -139,10 +139,10 @@ fn line_change(
         Some(old) if *old == patch.new_path => Change::Edited,
         Some(old) => Change::Renamed(CameFrom {
             edited: true,
-            ..CameFrom::path(old)
+            ..CameFrom::path(old.as_bytes())
         }),
     };
-    let file = FileChange::new(fields, &patch.new_path, change)?;
+    let file = FileChange::new(fields, patch.new_path.as_bytes(), change)?;
 
     Ok(ReadChange {
         change: LineChange {

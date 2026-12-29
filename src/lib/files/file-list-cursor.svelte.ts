@@ -11,7 +11,7 @@ interface FileListCursorView {
 }
 
 interface Followed {
-	readonly path: string | null;
+	readonly path: FileKey | null;
 	readonly index: number;
 	readonly treeMode: boolean;
 }
@@ -21,9 +21,9 @@ interface Followed {
 export class FileListCursor {
 	#index = $state(0);
 	/** Null while the cursor only counts from the top. */
-	#path: string | null = null;
+	#path: FileKey | null = null;
 	#followed: Followed | undefined;
-	#leftInPlace: string | null = null;
+	#leftInPlace: FileKey | null = null;
 
 	constructor(private readonly view: FileListCursorView) {
 		this.#restartWithMode();

@@ -4,6 +4,7 @@ use std::path::Path;
 use git2::{DiffFile, Index, IndexEntry, Oid, Repository};
 
 use crate::error::TrunkError;
+use crate::git_path::GitPath;
 use crate::git_path::git_path;
 use crate::index_change::change_index_in_turn;
 use crate::index_entry::index_entry;
@@ -11,7 +12,7 @@ use crate::staging::paths::{add_beside, ensure_no_conflicts};
 use crate::staging::selected_lines::stale_hunk;
 
 pub(super) struct IndexEdit<'p> {
-    pub(super) file_path: &'p [u8],
+    pub(super) file_path: &'p GitPath,
     pub(super) staged: DiffFile<'p>,
     pub(super) towards: DiffFile<'p>,
     pub(super) text: Vec<u8>,
@@ -58,7 +59,8 @@ impl IndexEdit<'_> {
     }
 
     fn path_of<'a>(&'a self, side: &DiffFile<'a>) -> &'a [u8] {
-        side.path_bytes().unwrap_or(self.file_path)
+        side.path_bytes()
+            .unwrap_or_else(|| self.file_path.as_bytes())
     }
 }
 

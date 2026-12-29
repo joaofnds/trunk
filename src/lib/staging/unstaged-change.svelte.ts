@@ -1,18 +1,19 @@
 import { untrack } from "svelte";
 import type { FileDiff } from "../command-replies.js";
 import { reportErrorToast } from "../error-report.js";
+import type { FileKey } from "../files/file-status.js";
 import { sameData } from "../same-data.js";
 import { unstagedChangeOf } from "./local-changes.js";
 
 interface UnstagedChangeView {
 	repoPath(): string;
-	path(): string | null;
+	path(): FileKey | null;
 	/** Reads what moves with every write to the repository. */
 	trackWrites(): void;
 }
 
 interface UnstagedRead {
-	readonly path: string;
+	readonly path: FileKey;
 	readonly change: FileDiff | null;
 }
 
@@ -57,7 +58,7 @@ export class UnstagedChange {
 		if (!sameData(this.#last, read)) this.#last = read;
 	}
 
-	#keepOnly(path: string | null): void {
+	#keepOnly(path: FileKey | null): void {
 		if (this.#last?.path !== path) this.#last = null;
 	}
 }

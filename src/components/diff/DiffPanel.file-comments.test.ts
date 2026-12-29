@@ -27,6 +27,7 @@ import { aReviewId, aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { writeIn } from "../../__tests__/helpers/write-in.js";
 import type { ReviewId } from "../../lib/command-replies.js";
+import { displayPath } from "../../lib/files/file-status.js";
 import { ReviewEditorStore } from "../../lib/review/review-editors.svelte.js";
 import DiffPanel from "./DiffPanel.svelte";
 
@@ -140,7 +141,7 @@ describe(DiffPanel, () => {
 				kind: "unstaged",
 				repoPath: "/test/repo",
 				fullFile: async (filePath) => {
-					filesRead.push(filePath);
+					filesRead.push(displayPath(filePath));
 					return testDiff;
 				},
 			});

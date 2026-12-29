@@ -1,6 +1,7 @@
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::{DiffRequestOptions, commit_diff};
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 use trunk_git::status::{ChangedFile, changed_files};
 
 use super::FileDiff;
@@ -29,13 +30,13 @@ pub fn commit_files(
 pub fn commit_file(
     repo: &git2::Repository,
     oid: CommitId,
-    file_path: impl AsRef<[u8]>,
+    file_path: &GitPath,
     options: &DiffRequestOptions,
 ) -> Result<Option<FileDiff>, TrunkError> {
     let commit = repo.find_commit(oid.oid())?;
     let diff = commit_diff(repo, &commit, options)?;
 
-    diff_one_file(&diff, repo, file_path.as_ref(), DiffSource::Commit, options)
+    diff_one_file(&diff, repo, file_path, DiffSource::Commit, options)
 }
 
 /// A diff against the first parent can change no line of a text file, as a rename or a
@@ -51,7 +52,7 @@ pub fn commit_file(
 pub fn file_version(
     repo: &git2::Repository,
     oid: CommitId,
-    file_path: impl AsRef<[u8]>,
+    file_path: &GitPath,
     options: &DiffRequestOptions,
 ) -> Result<Option<FileDiff>, TrunkError> {
     let Some(mut file) = commit_file(repo, oid, file_path, options)? else {
@@ -68,7 +69,7 @@ pub fn file_version(
 
     let blob = repo.find_blob(id.oid())?;
     // Only the lines are taken, and `file` keeps the ids its diff read.
-    file.hunks = build_current_file_diff(&file.path.text, blob.content().to_vec(), None).hunks;
+    file.hunks = build_current_file_diff(file_path.into(), blob.content().to_vec(), None).hunks;
 
     Ok(Some(file))
 }

@@ -30,7 +30,7 @@ fn a_commits_file_diff_numbers_each_line_on_the_side_it_belongs_to() {
     let second = commit_files(&repo, &[("a", Some("one\n2\nthree\n"))], "second");
 
     let file = std::sync::Arc::new(PatchFile {
-        path: b"a".to_vec(),
+        path: "a".into(),
         mode: 0o100_644,
     });
 

@@ -93,13 +93,13 @@ fn stages_in_the_worktree_it_is_done_in_alone() {
     );
     git_that_stops(&linked, &["merge", "main"]);
     let there = Repository::open(&linked).unwrap();
-    let sides = ConflictSides::read(&there, "file.txt", MergeReadPurpose::Editor).unwrap();
+    let sides = ConflictSides::read(&there, &"file.txt".into(), MergeReadPurpose::Editor).unwrap();
 
     let draft = Draft {
         text: "resolved there",
         revision: &sides.revision,
     };
-    conflict_resolution::save(&there, "file.txt", draft, on_path).unwrap();
+    conflict_resolution::save(&there, &"file.txt".into(), draft, on_path).unwrap();
 
     assert_eq!(git(&linked, &["show", ":file.txt"]), "resolved there");
     assert!(is_conflicted(&repository));

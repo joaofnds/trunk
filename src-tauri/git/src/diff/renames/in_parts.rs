@@ -63,7 +63,7 @@ fn renames_among<'r>(
 ) -> Result<Option<Diff<'r>>, Stop> {
     let mut paths: Vec<&[u8]> = moves
         .iter()
-        .flat_map(|(old, new)| [old.path.as_slice(), new.path.as_slice()])
+        .flat_map(|(old, new)| [old.path.as_bytes(), new.path.as_bytes()])
         .collect();
 
     while !paths.is_empty() {

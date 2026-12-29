@@ -33,7 +33,7 @@ mod file_indices {
         let (_dir, repo) = fixture();
         commit_files(&repo, &[("a.txt", Some("a\n")), ("b.txt", Some("b\n"))]);
 
-        assert_eq!(file_indices(&head_diff(&repo), b"b.txt"), [1]);
+        assert_eq!(file_indices(&head_diff(&repo), &"b.txt".into()), [1]);
     }
 
     #[test]
@@ -43,7 +43,7 @@ mod file_indices {
         commit_files(&repo, &[("old.txt", content)]);
         commit_files(&repo, &[("old.txt", None), ("new.txt", content)]);
 
-        assert_eq!(file_indices(&head_diff(&repo), b"old.txt"), [0]);
+        assert_eq!(file_indices(&head_diff(&repo), &"old.txt".into()), [0]);
     }
 
     #[test]
@@ -53,7 +53,7 @@ mod file_indices {
         stage_link(&repo, "b.txt", "a.txt");
         let diff = staged_diff(&repo, &DiffRequestOptions::default()).unwrap();
 
-        let found: Vec<_> = file_indices(&diff, b"b.txt")
+        let found: Vec<_> = file_indices(&diff, &"b.txt".into())
             .into_iter()
             .map(|index| diff.get_delta(index).unwrap().status())
             .collect();
@@ -67,7 +67,7 @@ mod file_indices {
         commit_files(&repo, &[("a.txt", Some("a\n"))]);
 
         assert_eq!(
-            file_indices(&head_diff(&repo), b"b.txt"),
+            file_indices(&head_diff(&repo), &"b.txt".into()),
             Vec::<usize>::new()
         );
     }

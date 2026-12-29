@@ -1,6 +1,7 @@
 use super::without_links::{ValidatedRelativePath, io_error, open_regular_file, read_link};
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
+use crate::git_path::GitPath;
 use cap_fs_ext::{DirExt, MetadataExt};
 use cap_std::fs::{Dir, Metadata};
 use git2::FileMode;
@@ -19,7 +20,7 @@ impl ResolutionFile {
     /// # Errors
     ///
     /// Refuses linked parents and working entries Git cannot stage as a file.
-    pub fn read(repo: &git2::Repository, input: &str) -> Result<Option<Self>, TrunkError> {
+    pub fn read(repo: &git2::Repository, input: &GitPath) -> Result<Option<Self>, TrunkError> {
         let path = ValidatedRelativePath::parse(input)?;
         let root = repo
             .workdir()
@@ -43,7 +44,7 @@ impl ResolutionFile {
         if metadata.is_symlink() {
             read_link(&parent, &path).map(|target| Self::of(target, FileMode::Link, &metadata))
         } else if metadata.is_dir() {
-            read_submodule(&parent, &path, &root.join(input))
+            read_submodule(&parent, &path, &root.join(path.path))
         } else {
             read_file(&parent, &path)
         }
@@ -61,7 +62,7 @@ impl ResolutionFile {
     }
 }
 
-fn present<T>(input: &str, found: io::Result<T>) -> Result<Option<T>, TrunkError> {
+fn present<T>(input: &GitPath, found: io::Result<T>) -> Result<Option<T>, TrunkError> {
     match found {
         Ok(found) => Ok(Some(found)),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),

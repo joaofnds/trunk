@@ -4,6 +4,7 @@ use super::conflict::{MergeAttributes, check_text_sides, merge_revision};
 use super::index::stage_entry;
 use super::mode::mode_to_stage;
 use crate::error::{Code, TrunkError};
+use crate::git_path::GitPath;
 use crate::git_process::UsersGit;
 use crate::index_change::change_index;
 use crate::working_tree_file::WorkingTreeEdit;
@@ -25,7 +26,7 @@ pub struct Draft<'a> {
 /// and carries the `working_revision` a retry starts from.
 pub fn save(
     repo: &git2::Repository,
-    file_path: &str,
+    file_path: &GitPath,
     draft: Draft<'_>,
     users_git: UsersGit,
 ) -> Result<(), TrunkError> {
@@ -55,13 +56,14 @@ pub fn save(
 }
 
 struct WrittenFile<'a> {
-    path: &'a str,
+    path: &'a GitPath,
     revision: &'a str,
 }
 
 impl WrittenFile<'_> {
     fn stage(&self, repo: &git2::Repository, users_git: UsersGit) -> Result<(), TrunkError> {
-        let converted = staging::converted(repo, &repo.index()?, &[self.path], users_git)?;
+        let converted =
+            staging::converted(repo, &repo.index()?, &[self.path.as_path()?], users_git)?;
 
         change_index(repo, |index| {
             let (working, conflict, revision) = open_text(repo, self.path)?;
@@ -100,7 +102,7 @@ impl WrittenFile<'_> {
 
 fn revision_of(
     repo: &git2::Repository,
-    path: &str,
+    path: &GitPath,
     working: &[u8],
     conflict: &git2::IndexConflict,
 ) -> Result<String, TrunkError> {
@@ -113,7 +115,7 @@ fn revision_of(
 
 fn open_text<'a>(
     repo: &git2::Repository,
-    path: &'a str,
+    path: &'a GitPath,
 ) -> Result<(WorkingTreeEdit<'a>, git2::IndexConflict, String), TrunkError> {
     let conflict = check_text_sides(repo, path)?;
     let working = WorkingTreeEdit::open(repo, path)?;

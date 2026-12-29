@@ -1,5 +1,6 @@
 import type { ReviewSnapshots, Thread } from "../command-replies.js";
 import type { TreeNode } from "../files/build-tree.js";
+import { type FileKey, pathKey } from "../files/file-status.js";
 import {
 	badgeToneForThread,
 	type ReviewFilter,
@@ -10,13 +11,14 @@ import {
 } from "./review-filter.js";
 
 export type TallyMap = ReadonlyMap<string, ReviewTally>;
+export type FileTallies = ReadonlyMap<FileKey, ReviewTally>;
 
 export interface CommentTallies {
 	readonly byCommit: TallyMap;
 	/** Threads on uncommitted changes sit on a snapshot, which has no row. */
 	readonly uncommitted: ReviewTally;
 	readonly byFile: TallyMap;
-	readonly byCurrentFile: TallyMap;
+	readonly byCurrentFile: FileTallies;
 }
 
 export function commitOidOf(thread: Thread): string | null {
@@ -41,14 +43,14 @@ export function buildCommentTallies(
 	const byCommit = new Map<string, ReviewTally>();
 	let uncommitted: ReviewTally = {};
 	const byFile = new Map<string, ReviewTally>();
-	const byCurrentFile = new Map<string, ReviewTally>();
+	const byCurrentFile = new Map<FileKey, ReviewTally>();
 
 	for (const thread of threads) {
 		const tone = badgeToneForThread(thread, filter);
 		if (tone === null) continue;
 
 		const { anchor, content_pin } = thread;
-		if (content_pin) count(byCurrentFile, content_pin.file_path, tone);
+		if (content_pin) count(byCurrentFile, pathKey(content_pin.file_path), tone);
 
 		const oid = commitOidOf(thread);
 		if (oid === null) continue;
@@ -70,13 +72,15 @@ export function buildCommentTallies(
 export function fileTalliesForOid(
 	byFile: TallyMap,
 	oid: string | null,
-): TallyMap {
-	const result = new Map<string, ReviewTally>();
+): FileTallies {
+	const result = new Map<FileKey, ReviewTally>();
 	if (oid === null) return result;
 
 	const prefix = fileTallyKey({ commitOid: oid, filePath: "" });
 	for (const [key, tally] of byFile) {
-		if (key.startsWith(prefix)) result.set(key.slice(prefix.length), tally);
+		if (key.startsWith(prefix)) {
+			result.set(pathKey(key.slice(prefix.length)), tally);
+		}
 	}
 
 	return result;
@@ -84,7 +88,7 @@ export function fileTalliesForOid(
 
 export function tallyInSubtree(
 	nodes: readonly TreeNode[],
-	perFileTallies: TallyMap,
+	perFileTallies: FileTallies,
 ): ReviewTally {
 	let tally: ReviewTally = {};
 	for (const node of nodes) {
@@ -98,9 +102,9 @@ export function tallyInSubtree(
 	return tally;
 }
 
-function count(
-	tallies: Map<string, ReviewTally>,
-	key: string,
+function count<Key>(
+	tallies: Map<Key, ReviewTally>,
+	key: Key,
 	tone: ReviewTone,
 ): void {
 	tallies.set(key, tallyWith(tallies.get(key), tone));

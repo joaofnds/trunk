@@ -22,6 +22,7 @@ import {
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { CommandError } from "../../lib/command-replies.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import { TakenLines } from "../../lib/merge/taken-lines.js";
 import MergeEditor from "./MergeEditor.svelte";
 
@@ -236,10 +237,14 @@ describe(MergeEditor, () => {
 		"when the file cannot be read for a %s",
 		(code) => {
 			beforeEach(async () => {
-				host.picks.set({ repo: "/repo", path: "src/main.ts" }, "snapshot", {
-					taken: TakenLines.NONE,
-					draft: { text: "my unsaved output", typed: true },
-				});
+				host.picks.set(
+					{ repo: "/repo", path: pathKey("src/main.ts") },
+					"snapshot",
+					{
+						taken: TakenLines.NONE,
+						draft: { text: "my unsaved output", typed: true },
+					},
+				);
 				host.refuses("get_merge_sides", {
 					code,
 					message: "Working file cannot be read",

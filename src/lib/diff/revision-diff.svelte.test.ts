@@ -3,7 +3,7 @@ import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import { listedFile } from "../../__tests__/helpers/listed-file.js";
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import type { FileDiff } from "../command-replies.js";
-import { pathKey } from "../files/file-status.js";
+import { displayPath, pathKey } from "../files/file-status.js";
 import { RevisionDiff } from "./revision-diff.svelte.js";
 
 const hunk = { contextLines: 3, ignoreWhitespace: false, showFullFile: false };
@@ -18,7 +18,7 @@ const slot = { source: "head", path: pathKey("app.ts") };
 
 describe(RevisionDiff, () => {
 	it("names the open file as the list does before its diff arrives", () => {
-		const entry = listedFile(slot.path);
+		const entry = listedFile(displayPath(slot.path));
 		const diff = new RevisionDiff({
 			...head,
 			files: () => [listedFile("readme.md"), entry],
@@ -40,7 +40,10 @@ describe(RevisionDiff, () => {
 			source: () => oid,
 			read: () => new Promise(() => {}),
 		});
-		diff.show(slot, { diff: changedFile([], slot.path), options: hunk });
+		diff.show(slot, {
+			diff: changedFile([], displayPath(slot.path)),
+			options: hunk,
+		});
 
 		oid = "second";
 
@@ -50,7 +53,7 @@ describe(RevisionDiff, () => {
 	it("keeps the mode of a read that found no diff", async () => {
 		const diff = new RevisionDiff({
 			...head,
-			files: () => [listedFile(slot.path)],
+			files: () => [listedFile(displayPath(slot.path))],
 			options: () => full,
 			read: async () => null,
 		});
@@ -64,7 +67,7 @@ describe(RevisionDiff, () => {
 	});
 
 	it("reads the full file for a comment without replacing the shown hunk", async () => {
-		const file = changedFile([], slot.path);
+		const file = changedFile([], displayPath(slot.path));
 		const content = { ...file, new_id: anObjectId("blob") };
 		const requests: boolean[] = [];
 		const diff = new RevisionDiff({
@@ -152,18 +155,21 @@ describe(RevisionDiff, () => {
 	it("abandons a comment's full-file read when its file closes", async () => {
 		const fullFile = Promise.withResolvers<FileDiff | null>();
 		const diff = new RevisionDiff({ ...head, read: () => fullFile.promise });
-		diff.show(slot, { diff: changedFile([], slot.path), options: hunk });
+		diff.show(slot, {
+			diff: changedFile([], displayPath(slot.path)),
+			options: hunk,
+		});
 		const comment = diff.fullFile(slot.path);
 
 		diff.close();
-		fullFile.resolve(changedFile([], slot.path));
+		fullFile.resolve(changedFile([], displayPath(slot.path)));
 
 		expect(await comment).toBeNull();
 	});
 
 	it("keeps a reused diff visible when the intervening read fails", async () => {
 		const pending = Promise.withResolvers<FileDiff | null>();
-		const file = changedFile([], slot.path);
+		const file = changedFile([], displayPath(slot.path));
 		const diff = new RevisionDiff({ ...head, read: () => pending.promise });
 		diff.show(slot, { diff: file, options: hunk });
 		const other = diff.reload(pathKey("readme.md"));

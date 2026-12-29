@@ -21,7 +21,7 @@ fn unstaging_a_staged_change_moves_it_back_to_the_unstaged_side() {
     commit_files(&repo, &[("a", Some("1\n"))]);
     stage(&repo, &[("a", "2\n")]);
 
-    unstage_paths(&repo, &["a"]).unwrap();
+    unstage_paths(&repo, &["a".into()]).unwrap();
 
     assert_eq!(
         working_tree(&repo).unwrap(),
@@ -37,7 +37,7 @@ fn unstaging_a_file_on_a_branch_with_no_commit_leaves_it_untracked() {
     let (_dir, repo) = fixture();
     stage(&repo, &[("a", "1\n")]);
 
-    unstage_paths(&repo, &["a"]).unwrap();
+    unstage_paths(&repo, &["a".into()]).unwrap();
 
     assert_eq!(
         working_tree(&repo).unwrap(),
@@ -54,7 +54,7 @@ fn unstaging_a_file_head_does_not_have_leaves_it_untracked() {
     commit_files(&repo, &[("a", Some("1\n"))]);
     stage(&repo, &[("b", "1\n")]);
 
-    unstage_paths(&repo, &["b"]).unwrap();
+    unstage_paths(&repo, &["b".into()]).unwrap();
 
     assert_eq!(
         working_tree(&repo).unwrap(),
@@ -71,7 +71,7 @@ fn unstaging_a_staged_rename_puts_back_the_file_it_came_from() {
     commit_files(&repo, &[("old", Some(&"the same lines\n".repeat(20)))]);
     stage_move(&repo, "old", "new");
 
-    unstage_paths(&repo, &["new"]).unwrap();
+    unstage_paths(&repo, &["new".into()]).unwrap();
 
     assert_eq!(
         working_tree(&repo).unwrap(),
@@ -88,7 +88,7 @@ fn unstaging_the_name_a_file_was_moved_from_puts_it_back_beside_the_new_name() {
     commit_files(&repo, &[("old", Some(&"the same lines\n".repeat(20)))]);
     stage_move(&repo, "old", "new");
 
-    unstage_paths(&repo, &["old"]).unwrap();
+    unstage_paths(&repo, &["old".into()]).unwrap();
 
     assert_eq!(
         working_tree(&repo).unwrap(),
@@ -108,7 +108,7 @@ fn unstaging_a_moved_file_takes_out_the_link_staged_under_its_old_name() {
     symlink("new", dir.path().join("old")).unwrap();
     stage_path(&repo, "old");
 
-    unstage_paths(&repo, &["new"]).unwrap();
+    unstage_paths(&repo, &["new".into()]).unwrap();
 
     assert_eq!(
         working_tree(&repo).unwrap(),
@@ -124,9 +124,9 @@ fn unstaging_a_staged_deletion_puts_the_file_back_in_the_index() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("1\n"))]);
     fs::remove_file(dir.path().join("a")).unwrap();
-    stage_paths(&repo, &["a"]).unwrap();
+    stage_paths(&repo, &["a".into()]).unwrap();
 
-    unstage_paths(&repo, &["a"]).unwrap();
+    unstage_paths(&repo, &["a".into()]).unwrap();
 
     assert_eq!(
         working_tree(&repo).unwrap(),
@@ -143,7 +143,7 @@ fn unstaging_a_name_that_reads_as_a_pattern_leaves_the_names_it_matches_staged()
     commit_files(&repo, &[("a*", Some("1\n")), ("ab", Some("1\n"))]);
     stage(&repo, &[("a*", "2\n"), ("ab", "2\n")]);
 
-    unstage_paths(&repo, &["a*"]).unwrap();
+    unstage_paths(&repo, &["a*".into()]).unwrap();
 
     assert_eq!(
         working_tree(&repo).unwrap().staged,
@@ -156,9 +156,9 @@ fn unstaging_refuses_a_file_that_would_drop_another_path_from_the_index() {
     let (_dir, repo) = fixture();
     commit_files(&repo, &[("item", Some("1\n"))]);
     replace_with_a_directory(&repo, "item");
-    stage_paths(&repo, &["item", "item/nested"]).unwrap();
+    stage_paths(&repo, &["item".into(), "item/nested".into()]).unwrap();
 
-    let unstaged = code(unstage_paths(&repo, &["item"]));
+    let unstaged = code(unstage_paths(&repo, &["item".into()]));
 
     assert_eq!(
         (unstaged, working_tree(&repo).unwrap().staged),
@@ -176,7 +176,7 @@ fn unstaging_refuses_a_file_that_would_drop_another_path_from_the_index() {
 fn unstaging_a_file_a_folder_replaced_refuses_while_the_folders_files_stay_out_of_the_selection() {
     let repository = with_a_folder_staged_in_a_files_place();
 
-    let unstaged = code(unstage_paths(&repository.repo(), &["item"]));
+    let unstaged = code(unstage_paths(&repository.repo(), &["item".into()]));
 
     assert_eq!(
         (unstaged, repository.changed_paths().staged),
@@ -191,7 +191,7 @@ fn unstaging_a_file_a_folder_replaced_refuses_while_the_folders_files_stay_out_o
 fn unstaging_a_file_a_folder_replaced_with_the_folders_files_puts_the_file_back() {
     let repository = with_a_folder_staged_in_a_files_place();
 
-    unstage_paths(&repository.repo(), &["item", "item/nested"]).unwrap();
+    unstage_paths(&repository.repo(), &["item".into(), "item/nested".into()]).unwrap();
 
     assert_eq!(repository.paths_staged_over_head(), Vec::<String>::new());
 }
@@ -201,7 +201,7 @@ fn unstaging_refuses_a_file_with_a_conflict_and_leaves_the_conflict() {
     let (_dir, repo) = fixture();
     conflict(&repo, "a", ["base\n", "ours\n", "theirs\n"]);
 
-    let unstaged = code(unstage_paths(&repo, &["a"]));
+    let unstaged = code(unstage_paths(&repo, &["a".into()]));
 
     assert_eq!(
         (unstaged, working_tree(&repo).unwrap().conflicted),
@@ -218,7 +218,7 @@ fn unstaging_no_files_leaves_every_change_staged() {
     commit_files(&repo, &[("a", Some("1\n"))]);
     stage(&repo, &[("a", "2\n")]);
 
-    unstage_paths(&repo, &Vec::<&str>::new()).unwrap();
+    unstage_paths(&repo, &[]).unwrap();
 
     assert_eq!(
         working_tree(&repo).unwrap(),
@@ -233,7 +233,7 @@ fn unstaging_no_files_leaves_every_change_staged() {
 fn unstaging_a_name_that_is_not_utf8_leaves_the_file_whose_name_reads_the_same() {
     let repository = lookalikes::both_staged();
 
-    unstage_paths(&repository.repo(), &[NOT_UTF8]).unwrap();
+    unstage_paths(&repository.repo(), &[NOT_UTF8.into()]).unwrap();
 
     assert_eq!(repository.paths_staged_over_head(), [READS_THE_SAME]);
 }
@@ -244,7 +244,7 @@ fn unstaging_waits_for_another_writer_and_keeps_what_it_staged() {
     stage(&repository.repo(), &[("b", "1\n")]);
 
     repository
-        .act_while_another_writer_stages("a", || unstage_paths(&repository.repo(), &["b"]))
+        .act_while_another_writer_stages("a", || unstage_paths(&repository.repo(), &["b".into()]))
         .unwrap();
 
     assert_eq!(

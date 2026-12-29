@@ -1,6 +1,10 @@
 import type { DiffRequestOptions } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
-import type { FileKey } from "../files/file-status.js";
+import {
+	type FileKey,
+	gitPathArgument,
+	pathKey,
+} from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 
 export type StagingSection = "unstaged" | "staged" | "conflicted";
@@ -19,23 +23,16 @@ export interface StagingFile {
 	readonly kind: StagingSection;
 }
 
-export async function readStagingFileDiff(
+export function readStagingFileDiff(
 	repository: string,
 	{ path, kind }: StagingFile,
 	options: DiffRequestOptions,
 ): Promise<FileDiff | null> {
-	const file = await safeInvoke(
-		kind === "unstaged" ? "diff_unstaged" : "diff_staged",
-		{ path: repository, filePath: path, options },
-	);
-	// A new rename can land under an already-open ordinary filename.
-	if (file?.path_bytes || file?.old_path_bytes) {
-		throw new Error(
-			"Working-tree previews require UTF-8 filenames. Use the file list for whole-file changes.",
-		);
-	}
-
-	return file;
+	return safeInvoke(kind === "unstaged" ? "diff_unstaged" : "diff_staged", {
+		path: repository,
+		filePath: gitPathArgument(path),
+		options,
+	});
 }
 
 export interface CurrentFile {
@@ -48,7 +45,7 @@ export function readCurrentFile(
 ): Promise<FileDiff> {
 	return safeInvoke("open_current_file", {
 		path: repository,
-		filePath: path,
+		filePath: gitPathArgument(path),
 	});
 }
 
@@ -61,12 +58,14 @@ export function altersOpenFiles({
 	open,
 }: {
 	readonly changed: readonly string[];
-	readonly open: readonly string[];
+	readonly open: readonly FileKey[];
 }): boolean {
 	if (changed.length === 0) return true;
 
 	return changed.some(
 		(path) =>
-			open.includes(path) || path === ".git" || path.startsWith(".git/"),
+			open.includes(pathKey(path)) ||
+			path === ".git" ||
+			path.startsWith(".git/"),
 	);
 }

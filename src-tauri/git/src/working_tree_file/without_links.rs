@@ -2,6 +2,7 @@ use super::WorkingTreeFile;
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
 use crate::filter_list::{ALLOW_UNSAFE, FilterList};
+use crate::git_path::GitPath;
 use crate::widen;
 #[cfg(unix)]
 use cap_fs_ext::OpenOptionsSyncExt;
@@ -18,12 +19,13 @@ use std::path::Path;
 ///
 /// # Errors
 ///
-/// Returns `not_found` for an invalid or missing path, for a refused link and for a
-/// final object that is not a regular file, `bare_repo` when the repository has no
-/// workdir, and `io_error` for other filesystem failures.
+/// Returns `invalid_path` for a path that names no repository file, `not_found` for a
+/// missing one, for a refused link and for a final object that is not a regular file,
+/// `bare_repo` when the repository has no workdir, and `io_error` for other filesystem
+/// failures.
 pub fn read_working_tree_file_without_links(
     repo: &git2::Repository,
-    file_path: &str,
+    file_path: &GitPath,
 ) -> Result<WorkingTreeFile, TrunkError> {
     let path = ValidatedRelativePath::parse(file_path)?;
     read_validated_working_tree_file(repo, &path).map(WorkingTreeFile::classify)
@@ -32,7 +34,7 @@ pub fn read_working_tree_file_without_links(
 /// A link gives the path it holds, which is what git records for one.
 pub(crate) fn read_working_tree_bytes_or_link(
     repo: &git2::Repository,
-    file_path: &str,
+    file_path: &GitPath,
 ) -> Result<Vec<u8>, TrunkError> {
     let path = ValidatedRelativePath::parse(file_path)?;
     let directory = open_parent(repo, &path)?;
@@ -54,7 +56,7 @@ pub(crate) enum BoundedRead {
 /// diff views follow, which a NUL byte alone does not settle.
 pub(crate) fn read_working_tree_bytes_without_links(
     repo: &git2::Repository,
-    file_path: &str,
+    file_path: &GitPath,
     limit: u64,
 ) -> Result<BoundedRead, TrunkError> {
     let path = ValidatedRelativePath::parse(file_path)?;
@@ -81,7 +83,7 @@ pub(crate) fn read_working_tree_bytes_without_links(
 #[must_use]
 pub fn working_tree_diff_source(
     repo: &git2::Repository,
-    file_path: &str,
+    file_path: &GitPath,
     expected: git2::Oid,
 ) -> Option<Vec<u8>> {
     let path = ValidatedRelativePath::parse(file_path).ok()?;
@@ -96,17 +98,17 @@ pub fn working_tree_diff_source(
 
 /// # Errors
 ///
-/// Returns `not_found` when the path is not an admissible index path or its
-/// index entry is absent or non-regular, and the git error when the index will not
-/// read. Filesystem errors come from [`read_working_tree_file_without_links`].
+/// Returns `not_found` when the path's index entry is absent or non-regular, and the git
+/// error when the index will not read. The other errors are those of
+/// [`read_working_tree_file_without_links`].
 pub fn read_tracked_working_tree_file(
     repo: &git2::Repository,
-    file_path: &str,
+    file_path: &GitPath,
 ) -> Result<WorkingTreeFile, TrunkError> {
     let path = ValidatedRelativePath::parse(file_path)?;
     let index = repo.index()?;
     if index
-        .get_path(path.as_path(), 0)
+        .get_path(path.path, 0)
         .is_none_or(|entry| !file_mode::is_regular_file(entry.mode))
     {
         return Err(not_found(file_path));
@@ -116,38 +118,26 @@ pub fn read_tracked_working_tree_file(
 }
 
 pub(super) struct ValidatedRelativePath<'a> {
-    pub(super) input: &'a str,
+    pub(super) input: &'a GitPath,
+    pub(super) path: &'a Path,
     pub(super) parents: Vec<&'a OsStr>,
     pub(super) file_name: &'a OsStr,
 }
 
 impl<'a> ValidatedRelativePath<'a> {
-    pub(super) fn parse(input: &'a str) -> Result<Self, TrunkError> {
-        if input.is_empty() || input.contains('\0') {
-            return Err(not_found(input));
-        }
-
-        let mut names = Vec::new();
-        for component in Path::new(input).components() {
-            let std::path::Component::Normal(name) = component else {
-                return Err(not_found(input));
-            };
-
-            names.push(name);
-        }
+    pub(super) fn parse(input: &'a GitPath) -> Result<Self, TrunkError> {
+        let path = input.as_path()?;
+        let mut names: Vec<_> = path.iter().collect();
         let Some(file_name) = names.pop() else {
             return Err(not_found(input));
         };
 
         Ok(Self {
             input,
+            path,
             parents: names,
             file_name,
         })
-    }
-
-    fn as_path(&self) -> &Path {
-        Path::new(self.input)
     }
 }
 
@@ -249,7 +239,7 @@ pub(super) fn no_link_open_options() -> OpenOptions {
     options
 }
 
-fn path_open_error(file_path: &str, error: io::Error) -> TrunkError {
+fn path_open_error(file_path: &GitPath, error: io::Error) -> TrunkError {
     if matches!(
         error.kind(),
         io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
@@ -272,11 +262,11 @@ fn is_refused_link(error: &io::Error) -> bool {
         == Some(windows_sys::Win32::Foundation::ERROR_STOPPED_ON_SYMLINK.cast_signed())
 }
 
-fn not_found(file_path: &str) -> TrunkError {
+fn not_found(file_path: &GitPath) -> TrunkError {
     TrunkError::new(Code::NotFound, format!("file is unavailable: {file_path}"))
 }
 
-pub(super) fn io_error(file_path: &str, error: io::Error) -> TrunkError {
+pub(super) fn io_error(file_path: &GitPath, error: io::Error) -> TrunkError {
     TrunkError::new(Code::IoError, format!("{file_path}: {error}"))
 }
 

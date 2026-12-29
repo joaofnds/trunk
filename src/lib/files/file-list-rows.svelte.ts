@@ -22,7 +22,7 @@ interface FileListRowsView {
 	files(): readonly FilteredFile[];
 	treeMode(): boolean;
 	expansion(): FileTreeExpansion;
-	busyFiles(): ReadonlySet<string>;
+	busyFiles(): ReadonlySet<FileKey>;
 }
 
 export class FileListRows {
@@ -45,7 +45,7 @@ export class FileListRows {
 	);
 
 	readonly #busyDirectories = $derived.by(() => {
-		const holding = new Set<string>();
+		const holding = new Set<FileKey>();
 		const busy = this.view.busyFiles();
 		if (busy.size > 0) collectHolding(this.#tree, busy, holding);
 
@@ -92,8 +92,8 @@ function fileRow(file: FilteredFile): FlatFileRow {
 
 function collectHolding(
 	nodes: readonly TreeNode[],
-	files: ReadonlySet<string>,
-	holding: Set<string>,
+	files: ReadonlySet<FileKey>,
+	holding: Set<FileKey>,
 ): boolean {
 	let found = false;
 	for (const node of nodes) {

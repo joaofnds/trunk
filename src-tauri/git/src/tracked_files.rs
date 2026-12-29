@@ -2,14 +2,16 @@
 //! files out of the file finder.
 
 use crate::error::TrunkError;
+use crate::git_path::{GitPath, ShownPath};
 use crate::status::{DIRTY_BITS, Entries, dirty_status_options};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use ts_rs::TS;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct TrackedFile {
-    pub path: String,
+    #[serde(flatten)]
+    pub path: ShownPath,
     pub changed: bool,
 }
 
@@ -20,29 +22,25 @@ pub fn tracked_files(repo: &git2::Repository) -> Result<Vec<TrackedFile>, TrunkE
     let changed = changed_paths(repo)?;
 
     let index = repo.index()?;
-    let mut files: Vec<TrackedFile> = index
+    let tracked: BTreeSet<GitPath> = index.iter().map(|entry| entry.path.into()).collect();
+
+    Ok(tracked
         .iter()
-        .filter_map(|entry| String::from_utf8(entry.path).ok())
         .map(|path| TrackedFile {
-            changed: changed.contains(&path),
-            path,
+            changed: changed.contains(path),
+            path: path.into(),
         })
-        .collect();
-
-    files.sort_by(|a, b| a.path.cmp(&b.path));
-    files.dedup_by(|a, b| a.path == b.path);
-
-    Ok(files)
+        .collect())
 }
 
-fn changed_paths(repo: &git2::Repository) -> Result<HashSet<String>, TrunkError> {
+fn changed_paths(repo: &git2::Repository) -> Result<HashSet<GitPath>, TrunkError> {
     let mut options = dirty_status_options();
     let entries = Entries::read(repo, &mut options)?;
 
     Ok(entries
         .iter()
         .filter(|entry| entry.status().intersects(DIRTY_BITS))
-        .filter_map(|entry| String::from_utf8(entry.path_bytes().to_vec()).ok())
+        .map(|entry| entry.path_bytes().into())
         .collect())
 }
 

@@ -12,6 +12,7 @@ import { MergeEditorHost } from "../../__tests__/helpers/merge/merge-editor-host
 import { anObjectId } from "../../__tests__/helpers/object-ids.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import MergeEditor from "./MergeEditor.svelte";
 
 const SHOW_BASE = "Show merge base for conflict 1";
@@ -78,7 +79,7 @@ describe(MergeEditor, () => {
 	it("discards a base that arrives after the editor moved to another file", async () => {
 		host.holdsFiles({ first: WITH_BASE, second: makeMergeSides() });
 		const base = host.holdNextReply("get_merge_base");
-		await host.open({ filePath: "first" });
+		await host.open({ filePath: pathKey("first") });
 		await press(SHOW_BASE);
 		await host.showFile("second");
 

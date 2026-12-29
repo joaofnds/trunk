@@ -1,10 +1,10 @@
 mod merges;
 mod special_modes;
 
-use crate::line_origin::{LineOrigin, Refusal, UncommittedChange};
+use crate::line_origin::{LineOrigin, UncommittedChange};
 use crate::shown_file::ShownFile;
 use crate::shown_file::test_sides::{
-    STAGED, UNSTAGED, UNTRACKED, commit_beside_head, held, origins, refusal, signature,
+    STAGED, UNSTAGED, UNTRACKED, commit_beside_head, held, origins, signature,
     staged_rename_from_latin1,
 };
 use crate::test_repo::{
@@ -159,13 +159,16 @@ fn walks_a_review_snapshot_over_its_parent() {
 
 #[test]
 #[cfg(unix)]
-fn refuses_a_staged_rename_from_a_path_that_is_not_utf8() {
+fn holds_a_staged_rename_on_a_path_that_is_not_utf8() {
     let (_dir, repo) = fixture();
-    staged_rename_from_latin1(&repo);
+    let base = staged_rename_from_latin1(&repo);
 
     assert_eq!(
-        refusal(&repo, ShownFile::Index, "cafe.txt"),
-        Refusal::PathNotUtf8
+        origins(&repo, ShownFile::Index, "cafe.txt"),
+        vec![
+            held(base, b"caf\xe9.txt".as_slice(), 1),
+            held(base, b"caf\xe9.txt".as_slice(), 2)
+        ]
     );
 }
 

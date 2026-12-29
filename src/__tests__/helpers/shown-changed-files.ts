@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import ChangedFileList from "../../components/files/ChangedFileList.svelte";
 import type { FileStatus } from "../../lib/command-replies.js";
+import { displayPath } from "../../lib/files/file-status.js";
 import { makeFile } from "./factories.js";
 
 type ListProps = ComponentProps<typeof ChangedFileList>;
@@ -21,7 +22,7 @@ export class ShownChangedFiles {
 				onfilehistory: null,
 				commentTallies: new Map(),
 				repoPath: "/repo",
-				onfileselect: (path) => this.opened.push(path),
+				onfileselect: (path) => this.opened.push(displayPath(path)),
 				...props,
 			},
 		});

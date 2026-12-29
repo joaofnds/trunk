@@ -2,16 +2,28 @@ mod offers;
 
 use std::path::Path;
 
-use super::fixture::{conflicted_between, deleted_on_the_incoming_side, record_every_side_as};
+use super::fixture::{
+    conflicted_between, conflicted_under_a_name_that_is_not_utf8, deleted_on_the_incoming_side,
+    record_every_side_as,
+};
 use crate::conflict_resolution::can_take_sides;
 use crate::error::Code;
 use crate::test_repo::delete_loose_object;
+use crate::test_repo::lookalikes::NOT_UTF8;
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use offers::is_offered;
 
 #[test]
 fn is_offered_for_text() {
     assert!(is_offered(&merge_stopped_on_a_conflict(), "file.txt"));
+}
+
+#[test]
+fn is_offered_for_a_name_that_is_not_utf8() {
+    assert!(is_offered(
+        &conflicted_under_a_name_that_is_not_utf8(),
+        NOT_UTF8
+    ));
 }
 
 #[test]
@@ -54,7 +66,7 @@ fn is_an_error_where_git_lost_a_side() {
     let incoming = index.get_path(Path::new("file.txt"), 3).unwrap();
     delete_loose_object(&repository.repo(), incoming.id);
 
-    let error = can_take_sides(&repository.repo(), "file.txt").unwrap_err();
+    let error = can_take_sides(&repository.repo(), &"file.txt".into()).unwrap_err();
 
     assert_eq!(error.code, Code::GitNotFound);
 }

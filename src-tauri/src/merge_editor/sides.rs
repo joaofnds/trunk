@@ -4,7 +4,9 @@ use trunk_git::error::TrunkError;
 use ts_rs::TS;
 
 use super::highlighting::{self, MergePresentation};
+use crate::syntax::FileName;
 use crate::word_spans::WordDiffBudget;
+use trunk_git::git_path::GitPath;
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct MergeSides {
@@ -20,14 +22,16 @@ impl MergeSides {
     /// The errors of [`ConflictSides::read`].
     pub fn read(
         repo: &git2::Repository,
-        file_path: &str,
+        file_path: &GitPath,
         purpose: MergeReadPurpose,
     ) -> Result<Self, TrunkError> {
         let sides = ConflictSides::read(repo, file_path, purpose)?;
         let presentation = match purpose {
-            MergeReadPurpose::Editor => {
-                highlighting::sides(file_path, &sides.regions, WordDiffBudget::for_a_file())?
-            }
+            MergeReadPurpose::Editor => highlighting::sides(
+                FileName::of(&file_path.to_string()),
+                &sides.regions,
+                WordDiffBudget::for_a_file(),
+            )?,
             MergeReadPurpose::Resolution => MergePresentation::default(),
         };
 

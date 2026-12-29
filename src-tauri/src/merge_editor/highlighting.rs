@@ -93,11 +93,10 @@ pub(crate) fn text(file_name: FileName<'_>, text: &str) -> Option<MergeLineSpans
 }
 
 pub(super) fn sides(
-    file_path: &str,
+    file_name: FileName<'_>,
     regions: &[MergeRegion],
     mut budget: WordDiffBudget<'_>,
 ) -> Result<MergePresentation, git2::Error> {
-    let file_name = FileName::of(file_path);
     let mut ours = Pane::new(file_name);
     let mut theirs = Pane::new(file_name);
     let mut partners = MergePartners::new();

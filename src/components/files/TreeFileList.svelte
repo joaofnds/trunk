@@ -13,14 +13,14 @@ import type {
 } from "../../lib/files/file-tree-expansion.svelte.js";
 import type { FlatRow } from "../../lib/files/flatten-tree.js";
 import type { FilteredFile } from "../../lib/files/path-filter.js";
-import type { TallyMap } from "../../lib/review/comment-tallies.js";
+import type { FileTallies } from "../../lib/review/comment-tallies.js";
 import type { IndexAction } from "../../lib/staging/working-tree-file.js";
 import DirectoryRow from "./DirectoryRow.svelte";
 import FileRow from "./FileRow.svelte";
 
 interface ListStaging {
 	readonly action: IndexAction;
-	readonly busy: ReadonlySet<string>;
+	readonly busy: ReadonlySet<FileKey>;
 	readonly onfile: (path: FileKey) => void;
 	readonly onfolder: (path: FileKey) => void;
 	readonly onfoldermenu: (event: MouseEvent, path: FileKey) => void;
@@ -39,7 +39,7 @@ interface Props {
 		status: FileStatus,
 	) => void;
 	selectedPath: FileKey | null;
-	commentTallies: TallyMap;
+	commentTallies: FileTallies;
 }
 
 const {
@@ -54,7 +54,7 @@ const {
 	commentTallies,
 }: Props = $props();
 
-const NO_FILES: ReadonlySet<string> = new Set();
+const NO_FILES: ReadonlySet<FileKey> = new Set();
 const LIST = "keyed-list repo-rows flex-1 overflow-y-auto min-h-0 outline-none";
 
 let list = $state<HTMLElement>();

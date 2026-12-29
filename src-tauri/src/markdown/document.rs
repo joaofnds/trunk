@@ -4,11 +4,12 @@ use trunk_git::rev_spec::RevSpec;
 
 use crate::asset::Asset;
 use crate::repo_path::RepoPath;
+use trunk_git::git_path::GitPath;
 
 #[derive(Clone, Copy)]
 pub(super) struct Document<'a> {
     pub(super) repo: &'a RepoPath,
-    pub(super) path: &'a str,
+    pub(super) path: &'a GitPath,
     pub(super) rev: &'a RevSpec,
 }
 
@@ -37,29 +38,40 @@ impl Document<'_> {
         Some(asset.url())
     }
 
-    pub(super) fn path_of(&self, url: &str) -> String {
-        let folder = self.path.rsplit_once('/').map_or("", |(folder, _)| folder);
+    pub(super) fn path_of(&self, url: &str) -> GitPath {
         let address = url
             .split_once(['?', '#'])
             .map_or(url, |(address, _)| address);
-        let named = percent_decode_str(address).decode_utf8_lossy();
-        let combined = named
-            .strip_prefix('/')
-            .map_or_else(|| format!("{folder}/{named}"), str::to_owned);
+        let named: Vec<u8> = percent_decode_str(address).collect();
+        let mut parts = if named.starts_with(b"/") {
+            Vec::new()
+        } else {
+            self.folders()
+        };
 
-        let mut parts: Vec<&str> = Vec::new();
-        for segment in combined.split('/') {
+        for segment in named.split(is_slash) {
             match segment {
-                "" | "." => {}
-                ".." => {
+                b"" | b"." => {}
+                b".." => {
                     parts.pop();
                 }
                 other => parts.push(other),
             }
         }
 
-        parts.join("/")
+        parts.join(&b'/').into()
     }
+
+    fn folders(&self) -> Vec<&[u8]> {
+        let mut names: Vec<_> = self.path.as_bytes().split(is_slash).collect();
+        names.pop();
+
+        names
+    }
+}
+
+const fn is_slash(byte: &u8) -> bool {
+    *byte == b'/'
 }
 
 pub(super) fn has_url_scheme(url: &str) -> bool {

@@ -286,6 +286,23 @@ describe(GitFileHistories, () => {
 			});
 		});
 
+		it("keys a start whose path git holds as bytes by those bytes", async () => {
+			const lines = { first: 3, last: 5 };
+			host.seedResponse("history_press", {
+				status: "pressed",
+				steps: [],
+				starts: [
+					{ commit: TIP, path: "caf\\xe9.ts", path_bytes: LATIN1_NAME, lines },
+				],
+			});
+
+			const pressed = await new GitFileHistories("/repo").press(SHOWN);
+
+			expect(pressed).toMatchObject({
+				starts: [{ path: pathKey("caf\\xe9.ts", LATIN1_NAME) }],
+			});
+		});
+
 		it("says why where no line of the file can be followed", async () => {
 			host.seedResponse("history_press", {
 				status: "refused",
@@ -300,7 +317,7 @@ describe(GitFileHistories, () => {
 		it("sends a path git holds as bytes as those bytes", async () => {
 			host.seedResponse("history_press", {
 				status: "refused",
-				reason: "pathNotUtf8",
+				reason: "symlink",
 			});
 
 			await new GitFileHistories("/repo").press({

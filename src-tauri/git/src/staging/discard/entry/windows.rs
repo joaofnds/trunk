@@ -27,7 +27,7 @@ impl Entry<'_> {
         let parent = open_parent(repo, self.path).map_err(failed)?;
         let file = parent.open_with(self.name, &options).map_err(failed)?;
         if !same_file(&self.before, &file.metadata().map_err(failed)?) {
-            return Err(stale_hunk(self.path.as_os_str().as_encoded_bytes()));
+            return Err(stale_hunk(&self.path.into()));
         }
 
         drop(self.reader);
@@ -37,7 +37,7 @@ impl Entry<'_> {
             hash_file(&file, self.before.len())
         };
         if current.ok() != Some(blob) {
-            return Err(stale_hunk(self.path.as_os_str().as_encoded_bytes()));
+            return Err(stale_hunk(&self.path.into()));
         }
 
         let disposition = FILE_DISPOSITION_INFO { DeleteFile: true };

@@ -1,7 +1,8 @@
 use std::collections::HashSet;
+use std::fmt;
 use std::path::Path;
 
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use ts_rs::TS;
 
 use crate::error::{Code, TrunkError};
@@ -29,9 +30,10 @@ impl GitPath {
     }
 }
 
-impl AsRef<[u8]> for GitPath {
-    fn as_ref(&self) -> &[u8] {
-        &self.0
+/// Escapes the bytes that are not UTF-8.
+impl fmt::Display for GitPath {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str(&display_git_path(&self.0).text)
     }
 }
 
@@ -51,6 +53,15 @@ impl<'de> Deserialize<'de> for GitPath {
     }
 }
 
+impl Serialize for GitPath {
+    fn serialize<S: Serializer>(&self, out: S) -> Result<S::Ok, S::Error> {
+        match self.as_text() {
+            Some(text) => text.serialize(out),
+            None => self.0.serialize(out),
+        }
+    }
+}
+
 impl From<Vec<u8>> for GitPath {
     fn from(bytes: Vec<u8>) -> Self {
         Self(bytes)
@@ -60,6 +71,12 @@ impl From<Vec<u8>> for GitPath {
 impl From<&[u8]> for GitPath {
     fn from(bytes: &[u8]) -> Self {
         Self(bytes.to_vec())
+    }
+}
+
+impl From<&Path> for GitPath {
+    fn from(path: &Path) -> Self {
+        path.as_os_str().as_encoded_bytes().into()
     }
 }
 
@@ -109,8 +126,8 @@ pub fn index_name(path: &Path) -> &Path {
     path.components().as_path()
 }
 
-pub(crate) fn selected_paths(paths: &[impl AsRef<[u8]>]) -> Result<HashSet<&Path>, TrunkError> {
-    paths.iter().map(|p| git_path(p.as_ref())).collect()
+pub(crate) fn selected_paths(paths: &[GitPath]) -> Result<HashSet<&Path>, TrunkError> {
+    paths.iter().map(GitPath::as_path).collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -129,6 +146,12 @@ impl From<&str> for ShownPath {
             text: path.to_owned(),
             bytes: None,
         }
+    }
+}
+
+impl From<&GitPath> for ShownPath {
+    fn from(path: &GitPath) -> Self {
+        display_git_path(path.as_bytes())
     }
 }
 

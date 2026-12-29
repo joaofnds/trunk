@@ -47,7 +47,9 @@ fn a_folder_that_may_not_be_read_is_not_a_changed_file() {
     fs::create_dir(&folder).unwrap();
     let _closed = HeldMode::new(&folder, 0o000, 0o755);
 
-    let result = Entry::before_diff(&repo, b"folder/notes");
+    let notes = "folder/notes".into();
+
+    let result = Entry::before_diff(&repo, &notes);
 
     assert_eq!(result.err().unwrap().code, Code::LineApplyFailed);
 }

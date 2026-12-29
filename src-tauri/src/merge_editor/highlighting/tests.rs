@@ -105,7 +105,9 @@ fn a_spent_budget_keeps_the_syntax_and_marks_no_words() {
     budget.spend(|_| clock.advance(WORD_DIFF_BUDGET));
     let regions = [replacements(&["const value = 15;"], &["const value = 12;"])];
 
-    let ours = sides("file.ts", &regions, budget).unwrap().ours_spans;
+    let ours = sides(FileName::of("file.ts"), &regions, budget)
+        .unwrap()
+        .ours_spans;
 
     assert!(ours[&1].iter().any(|span| !span.syntax_class.is_empty()));
     assert!(ours[&1].iter().all(|span| !span.emphasized));

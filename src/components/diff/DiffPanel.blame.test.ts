@@ -47,6 +47,7 @@ import type { RepositoryReadHost } from "../../__tests__/helpers/repository-read
 import { drawTextAt } from "../../__tests__/helpers/text-layout.js";
 import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
+import { displayPath } from "../../lib/files/file-status.js";
 import type { FileAtCommit } from "../../lib/history/file-history.js";
 
 let host: RepositoryReadHost;
@@ -216,7 +217,11 @@ describe(DiffPanel, () => {
 			renderCreditedCommit({
 				history: diffHistory({
 					showLastChange: (author) =>
-						opened.push([author.commit, author.sourcePath, author.sourceLine]),
+						opened.push([
+							author.commit,
+							displayPath(author.sourcePath),
+							author.sourceLine,
+						]),
 				}),
 			});
 			await fireEvent.click(screen.getByText("const x = 2;"));

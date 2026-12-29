@@ -14,6 +14,7 @@ use super::same_file::{open_regular, stable_during_diff};
 use super::{changed_or_refused, failed};
 use crate::error::TrunkError;
 use crate::file_mode;
+use crate::git_path::GitPath;
 use crate::staging::selected_lines::stale_hunk;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -167,9 +168,9 @@ impl Destination<'_> {
             prepared,
             executable_bit,
         } = *checkout;
-        let raw = self.path.as_os_str().as_encoded_bytes();
-        let stale = || stale_hunk(raw);
-        let unreadable = |error| changed_or_refused(raw, error);
+        let shown = GitPath::from(self.path);
+        let stale = || stale_hunk(&shown);
+        let unreadable = |error| changed_or_refused(&shown, error);
         let name = self.path.file_name().ok_or_else(stale)?;
         let source = descend(prepared.try_clone().map_err(failed)?, self.path).map_err(failed)?;
         let Some(before) = &self.before else {

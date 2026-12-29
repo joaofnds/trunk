@@ -4,6 +4,7 @@ import type {
 	FileVersions,
 	VersionContent,
 } from "../../lib/diff/file-version.svelte.js";
+import { displayPath } from "../../lib/files/file-status.js";
 import type { FileAtCommit } from "../../lib/history/file-history.js";
 import { anObjectId } from "./object-ids.js";
 
@@ -69,7 +70,7 @@ export function aVersionContent(
 	file: FileAtCommit,
 ): VersionContent & { readonly file: FileDiff } {
 	const diff: FileDiff = {
-		path: file.path,
+		path: displayPath(file.path),
 		old_path: null,
 		status: "Modified",
 		untracked: false,

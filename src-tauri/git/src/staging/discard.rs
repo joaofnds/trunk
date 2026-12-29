@@ -24,6 +24,7 @@ use git2::{Patch, Repository};
 
 use super::selected_lines::{SelectedLines, stale_hunk};
 use crate::error::{Code, TrunkError};
+use crate::git_path::GitPath;
 use destination::Destination;
 use reverted_file::RevertedFile;
 use same_file::stable_during_diff;
@@ -43,7 +44,7 @@ pub(super) fn revert_lines(
     drop(shown);
 
     let destination = Destination::inspect(root, path, Some(staged_mode.into())).map_err(failed)?;
-    let stale = || stale_hunk(path.as_os_str().as_encoded_bytes());
+    let stale = || stale_hunk(&path.into());
     let reverted = if let Some(edited) = edited_id {
         let entry = original?;
         if !destination
@@ -77,7 +78,7 @@ pub(super) fn revert_lines(
 
 /// Git showed a file at `path`, so one that is gone or is something else now has changed,
 /// where one Trunk may not read has not.
-fn changed_or_refused(path: &[u8], error: io::Error) -> TrunkError {
+fn changed_or_refused(path: &GitPath, error: io::Error) -> TrunkError {
     if error.kind() == io::ErrorKind::PermissionDenied {
         failed(error)
     } else {

@@ -3,6 +3,7 @@ use git2::{Patch, Repository};
 use crate::diff::{
     DiffRequestOptions, Hunk, file_indices, hunks_of, staged_diff, unstaged_view_diff,
 };
+use crate::git_path::GitPath;
 
 pub(super) fn two_alike_blocks(first: &str, second: &str) -> String {
     let block = |middle: &str| format!("same\nsame\nsame\n{middle}\nsame\nsame\nsame\n");
@@ -24,34 +25,34 @@ pub(super) fn with_context(context_lines: u32) -> DiffRequestOptions {
     }
 }
 
-pub(super) fn unstaged_hunk(repo: &Repository, path: &str, position: usize) -> Hunk {
+pub(super) fn unstaged_hunk(repo: &Repository, path: impl Into<GitPath>, position: usize) -> Hunk {
     unstaged_hunk_shown_with(&DiffRequestOptions::default(), repo, path, position)
 }
 
 pub(super) fn unstaged_hunk_shown_with(
     options: &DiffRequestOptions,
     repo: &Repository,
-    path: &str,
+    path: impl Into<GitPath>,
     position: usize,
 ) -> Hunk {
-    let diff = unstaged_view_diff(repo, path, options).unwrap();
+    let diff = unstaged_view_diff(repo, &path.into(), options).unwrap();
     let file_patch = Patch::from_diff(&diff, 0).unwrap().unwrap();
 
     hunks_of(&file_patch).unwrap().swap_remove(position)
 }
 
-pub(super) fn staged_hunk(repo: &Repository, path: &str, position: usize) -> Hunk {
+pub(super) fn staged_hunk(repo: &Repository, path: impl Into<GitPath>, position: usize) -> Hunk {
     staged_hunk_shown_with(&DiffRequestOptions::default(), repo, path, position)
 }
 
 pub(super) fn staged_hunk_shown_with(
     options: &DiffRequestOptions,
     repo: &Repository,
-    path: &str,
+    path: impl Into<GitPath>,
     position: usize,
 ) -> Hunk {
     let diff = staged_diff(repo, options).unwrap();
-    let index = file_indices(&diff, path.as_bytes())[0];
+    let index = file_indices(&diff, &path.into())[0];
     let file_patch = Patch::from_diff(&diff, index).unwrap().unwrap();
 
     hunks_of(&file_patch).unwrap().swap_remove(position)

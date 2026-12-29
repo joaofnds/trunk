@@ -101,7 +101,7 @@ fn a_file_in_conflict_is_conflicted() {
     let (_directory, repo) = trunk_git::test_repo::fixture();
     trunk_git::test_repo::conflict(&repo, "f", ["base\n", "ours\n", "theirs\n"]);
 
-    let file = unstaged_file(&repo, "f", &DiffRequestOptions::default())
+    let file = unstaged_file(&repo, &"f".into(), &DiffRequestOptions::default())
         .unwrap()
         .unwrap();
 

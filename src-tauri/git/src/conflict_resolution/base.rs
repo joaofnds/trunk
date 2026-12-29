@@ -5,11 +5,12 @@ use super::sides::{ConflictSides, MergeReadPurpose};
 use crate::conflicted_file::{self, ShownConflict};
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
+use crate::git_path::GitPath;
 use crate::object_id::ObjectId;
 
 #[derive(Clone, Copy)]
 pub struct ShownBase<'a> {
-    pub file: &'a str,
+    pub file: &'a GitPath,
     pub blob: ObjectId,
 }
 

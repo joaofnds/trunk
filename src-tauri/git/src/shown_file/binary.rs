@@ -1,17 +1,16 @@
-use std::path::Path;
-
 use git2::{AttrCheckFlags, AttrValue, Repository};
 
 use crate::error::TrunkError;
+use crate::git_path::GitPath;
 use crate::line_origin::Version;
 use crate::working_tree_file::is_binary;
 
 pub(super) fn is_binary_in_the_views(
     repo: &Repository,
-    path: &str,
+    path: &GitPath,
     version: &Version,
 ) -> Result<bool, TrunkError> {
-    let attribute = repo.get_attr(Path::new(path), "diff", AttrCheckFlags::FILE_THEN_INDEX)?;
+    let attribute = repo.get_attr(path.as_path()?, "diff", AttrCheckFlags::FILE_THEN_INDEX)?;
 
     Ok(match AttrValue::from_string(attribute) {
         AttrValue::False => true,

@@ -20,7 +20,7 @@ pub(super) fn git_stored_id(dir: &Path, path: &str) -> Oid {
 
 pub(super) fn cleaned_id(repo: &Repository, path: &str, raw: &[u8]) -> Oid {
     std::fs::write(repo.workdir().unwrap().join(path), raw).unwrap();
-    let text = cleaned(repo, path, raw).unwrap().unwrap();
+    let text = cleaned(repo, &path.into(), raw).unwrap().unwrap();
 
     Oid::hash_object(ObjectType::Blob, &text).unwrap()
 }
@@ -55,5 +55,5 @@ pub(super) fn refusal(attributes: &str, raw: &[u8]) -> Option<Refusal> {
     configure(&repo, attributes);
     std::fs::write(repo.workdir().unwrap().join("f"), raw).unwrap();
 
-    cleaned(&repo, "f", raw).unwrap().err()
+    cleaned(&repo, &"f".into(), raw).unwrap().err()
 }

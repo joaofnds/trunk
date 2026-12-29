@@ -6,10 +6,10 @@ use crate::common::context::TestContext;
 
 impl TestContext {
     pub(crate) fn mark_resolved(&self, file: &str) -> Result<(), TrunkError> {
-        let approved = MarkConfirmation::read(&self.repo(), &[file.to_owned()])?;
+        let approved = MarkConfirmation::read(&self.repo(), &[file.into()])?;
         assert_eq!(
             approved.marked,
-            Vec::<String>::new(),
+            Vec::new(),
             "resolution still contains conflict markers"
         );
 

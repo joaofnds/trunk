@@ -4,6 +4,7 @@ use crate::syntax::MergedSpan;
 use std::mem::size_of;
 use std::sync::{Arc, Mutex, MutexGuard};
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 use trunk_git::object_id::ObjectId;
 use trunk_git::working_tree_file::{WorkingTreeFile, read_tracked_working_tree_file};
 
@@ -13,7 +14,7 @@ const RETAINED_BYTES_MAX: usize = 2 * 1024 * 1024;
 pub(crate) struct CurrentSourceCache(Arc<Mutex<Option<Entry>>>);
 
 struct Entry {
-    path: String,
+    path: GitPath,
     bytes: Vec<u8>,
     result: Arc<FileDiff>,
 }
@@ -22,12 +23,12 @@ impl CurrentSourceCache {
     pub(crate) fn current_file_diff(
         &self,
         repo: &git2::Repository,
-        file_path: &str,
+        file_path: &GitPath,
     ) -> Result<Arc<FileDiff>, TrunkError> {
         let bytes = match read_tracked_working_tree_file(repo, file_path)? {
             WorkingTreeFile::Binary { size } => {
                 self.replace(None);
-                return Ok(Arc::new(binary_current_file_diff(file_path, size)));
+                return Ok(Arc::new(binary_current_file_diff(file_path.into(), size)));
             }
             WorkingTreeFile::Text(bytes) => bytes,
         };
@@ -38,9 +39,9 @@ impl CurrentSourceCache {
         }
 
         // Parsing can take tens of milliseconds, so it never runs under the lock.
-        let result = Arc::new(build_current_file_diff(file_path, bytes.clone(), id));
+        let result = Arc::new(build_current_file_diff(file_path.into(), bytes.clone(), id));
         let entry = Entry {
-            path: file_path.to_string(),
+            path: file_path.clone(),
             bytes,
             result: Arc::clone(&result),
         };
@@ -49,10 +50,17 @@ impl CurrentSourceCache {
         Ok(result)
     }
 
-    fn matching(&self, path: &str, bytes: &[u8], id: Option<ObjectId>) -> Option<Arc<FileDiff>> {
+    fn matching(
+        &self,
+        path: &GitPath,
+        bytes: &[u8],
+        id: Option<ObjectId>,
+    ) -> Option<Arc<FileDiff>> {
         self.entry()
             .as_ref()
-            .filter(|entry| entry.path == path && entry.bytes == bytes && entry.result.new_id == id)
+            .filter(|entry| {
+                entry.path == *path && entry.bytes == bytes && entry.result.new_id == id
+            })
             .map(|entry| Arc::clone(&entry.result))
     }
 
@@ -72,7 +80,7 @@ impl Entry {
         let file = self.result.as_ref();
 
         size_of::<Self>()
-            + self.path.capacity()
+            + self.path.as_bytes().len()
             + self.bytes.capacity()
             + size_of::<FileDiff>()
             + 2 * size_of::<usize>()

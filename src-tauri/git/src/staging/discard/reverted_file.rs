@@ -32,7 +32,7 @@ impl RevertedFile {
         let file = index
             .get_path(path, 0)
             .filter(|file| file.id == edited)
-            .ok_or_else(|| stale_hunk(path.as_os_str().as_encoded_bytes()))?;
+            .ok_or_else(|| stale_hunk(&path.into()))?;
         let text = selected.reverted_in(kept_in.find_blob(edited)?.content());
         let entry = index_entry(&file.path, kept_in.blob(&text)?, file.mode);
 

@@ -8,7 +8,7 @@ macro_rules! rejects_invalid_path {
                 let error =
                     read_working_tree_file_without_links(&repo, $path).unwrap_err();
 
-                assert_eq!(error.code, Code::NotFound);
+                assert_eq!(error.code, Code::InvalidPath);
             }
         )*
     };

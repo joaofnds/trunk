@@ -181,7 +181,7 @@ export class GitFileHistories implements FileHistories {
 			steps: pressed.steps,
 			starts: pressed.starts.map((start) => ({
 				...start,
-				path: pathKey(start.path),
+				path: pathKey(start.path, start.path_bytes),
 			})),
 		};
 	}

@@ -4,6 +4,7 @@ import { FakeScheduler } from "../../../../tests/app/fakes/scheduler.js";
 import MergeEditor from "../../../components/merge/MergeEditor.svelte";
 import type { MergeSides } from "../../../lib/command-replies.js";
 import { DiffPreferences } from "../../../lib/diff/diff-preferences.svelte.js";
+import { pathKey } from "../../../lib/files/file-status.js";
 import { MERGE_LINE_HEIGHT } from "../../../lib/merge/merge-line-height.js";
 import { MergePicksStore } from "../../../lib/merge/merge-picks.js";
 import { clockContext } from "../clock-context.js";
@@ -32,7 +33,7 @@ export class MergeEditorHost extends RepositoryReadHost {
 
 	holdsFiles(files: Record<string, MergeSides>): void {
 		this.answers("get_merge_sides", ({ filePath }) => {
-			const sides = files[filePath];
+			const sides = files[String(filePath)];
 			if (!sides) throw new Error(`No sides are seeded for ${filePath}`);
 
 			return sides;
@@ -43,7 +44,7 @@ export class MergeEditorHost extends RepositoryReadHost {
 		const view = render(MergeEditor, {
 			props: {
 				repoPath: "/repo",
-				filePath: "src/main.ts",
+				filePath: pathKey("src/main.ts"),
 				diffPreferences: new DiffPreferences(),
 				keysActive: true,
 				unlistedDraft: false,
@@ -61,7 +62,7 @@ export class MergeEditorHost extends RepositoryReadHost {
 	}
 
 	async showFile(filePath: string): Promise<void> {
-		await this.update({ filePath });
+		await this.update({ filePath: pathKey(filePath) });
 	}
 
 	async update(props: Partial<Props>): Promise<void> {

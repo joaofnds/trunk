@@ -1,5 +1,6 @@
 <script lang="ts">
 import { copyText } from "../../lib/clipboard.js";
+import { displayPath } from "../../lib/files/file-status.js";
 import type { KeptDraft } from "../../lib/merge/merge-file.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import TextArea from "../../lib/ui/TextArea.svelte";
@@ -22,7 +23,7 @@ const { draft, reopens, onclose, onretry, ondiscard }: Props = $props();
 >
 	<div class="flex items-center justify-between gap-2">
 		<span class="flex min-w-0 text-callout text-text"
-			><FilePathLabel path={draft.path} /></span
+			><FilePathLabel path={displayPath(draft.path)} /></span
 		>
 		<Button size="sm" aria-label="Close merge editor" onclick={onclose}
 			>Close</Button

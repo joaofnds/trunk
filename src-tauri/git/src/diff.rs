@@ -1,7 +1,8 @@
 use serde::Deserialize;
 use ts_rs::TS;
 
-use crate::error::{Code, TrunkError};
+use crate::error::TrunkError;
+use crate::git_path::GitPath;
 use crate::head;
 use crate::intent_to_add;
 use crate::working_tree_diff::index_to_working_tree;
@@ -50,9 +51,9 @@ pub fn new_diff_options() -> git2::DiffOptions {
 }
 
 #[must_use]
-pub fn workdir_diff_options(file_path: impl AsRef<[u8]>) -> git2::DiffOptions {
+pub fn workdir_diff_options(file_path: &GitPath) -> git2::DiffOptions {
     let mut options = new_diff_options();
-    options.pathspec(file_path.as_ref());
+    options.pathspec(file_path.as_bytes());
     options.disable_pathspec_match(true);
     options.include_untracked(true);
     options.recurse_untracked_dirs(true);
@@ -140,15 +141,10 @@ fn apply_request_options(options: &mut git2::DiffOptions, request: &DiffRequestO
 /// Returns the git error when the index or the working tree will not read.
 pub fn unstaged_view_diff<'r>(
     repo: &'r git2::Repository,
-    file_path: impl AsRef<[u8]>,
+    file_path: &GitPath,
     options: &DiffRequestOptions,
 ) -> Result<git2::Diff<'r>, TrunkError> {
-    if file_path.as_ref().contains(&0) {
-        return Err(TrunkError::new(
-            Code::InvalidPath,
-            "Git paths cannot contain NUL",
-        ));
-    }
+    file_path.as_path()?;
 
     let mut diff_options = workdir_diff_options(file_path);
     apply_request_options(&mut diff_options, options);
@@ -161,15 +157,15 @@ pub fn unstaged_view_diff<'r>(
 /// # Errors
 ///
 /// Returns the git error when the index or the working tree will not read.
-pub fn unstaged_diff_of<'r>(
+pub fn unstaged_diff_of<'r, 'p>(
     repo: &'r git2::Repository,
-    file_paths: &[impl AsRef<[u8]>],
+    file_paths: impl IntoIterator<Item = &'p GitPath>,
     options: &DiffRequestOptions,
 ) -> Result<git2::Diff<'r>, TrunkError> {
     let mut diff_options = view_options(options);
     diff_options.disable_pathspec_match(true);
     for file_path in file_paths {
-        diff_options.pathspec(file_path.as_ref());
+        diff_options.pathspec(file_path.as_bytes());
     }
 
     index_to_working_tree(repo, &mut diff_options)
@@ -178,16 +174,16 @@ pub fn unstaged_diff_of<'r>(
 /// libgit2 holds a file that became a link as two, one removed and one added, and sorts
 /// them either way. The removed one comes first here, as git shows it.
 #[must_use]
-pub fn file_indices(diff: &git2::Diff<'_>, file_path: &[u8]) -> Vec<usize> {
+pub fn file_indices(diff: &git2::Diff<'_>, file_path: &GitPath) -> Vec<usize> {
     let (removed, kept): (Vec<_>, Vec<_>) = diff
         .deltas()
         .enumerate()
-        .filter(|(_, delta)| delta.new_file().path_bytes() == Some(file_path))
+        .filter(|(_, delta)| delta.new_file().path_bytes() == Some(file_path.as_bytes()))
         .partition(|(_, delta)| delta.status() == git2::Delta::Deleted);
     if removed.is_empty() && kept.is_empty() {
         return diff
             .deltas()
-            .position(|delta| delta.old_file().path_bytes() == Some(file_path))
+            .position(|delta| delta.old_file().path_bytes() == Some(file_path.as_bytes()))
             .into_iter()
             .collect();
     }

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use git2::Repository;
 
 use super::super::{DiscardBatch, delete_untracked, discard_all};
-use super::fixtures::{committed, discard_the_whole_list, edited};
+use super::fixtures::{committed, discard_the_whole_list, edited, listed};
 use crate::error::Code;
 use crate::test_repo::histories::{with_a_file_marked_intent_to_add, with_a_moved_submodule};
 #[cfg(not(target_os = "macos"))]
@@ -65,7 +65,7 @@ fn deletes_a_file_marked_intent_to_add_and_takes_the_mark_off() {
 fn deletes_a_name_that_is_not_utf8_and_leaves_the_file_whose_name_reads_the_same() {
     let repository = lookalikes::both_untracked();
 
-    discard_all(&repository.repo(), &[NOT_UTF8]).unwrap();
+    discard_all(&repository.repo(), &[NOT_UTF8.into()]).unwrap();
 
     assert_eq!(repository.changed_paths().unstaged, [READS_THE_SAME]);
 }
@@ -79,7 +79,7 @@ fn leaves_the_changes_made_after_the_user_confirmed() {
         .build();
     repository.write("a", "edited");
     repository.write("new", "new");
-    let confirmed = repository.changed_paths().unstaged;
+    let confirmed = listed(&repository);
     repository.write("b", "edited later");
     repository.write("newer", "new");
 
@@ -92,7 +92,10 @@ fn leaves_the_changes_made_after_the_user_confirmed() {
 fn counts_a_change_that_is_already_gone_as_discarded() {
     let repository = committed("a", "committed");
 
-    let discarded = code(discard_all(&repository.repo(), &["a", "gone"]));
+    let discarded = code(discard_all(
+        &repository.repo(),
+        &["a".into(), "gone".into()],
+    ));
 
     assert_eq!(discarded, Ok(()));
 }
@@ -145,7 +148,7 @@ fn refuses_a_file_that_got_a_conflict_and_leaves_the_others() {
     conflict(&repo, "a", ["base\n", "ours\n", "theirs\n"]);
     fs::write(dir.path().join("new"), "new").unwrap();
 
-    let discarded = code(discard_all(&repo, &["new", "a"]));
+    let discarded = code(discard_all(&repo, &["new".into(), "a".into()]));
 
     assert_eq!(discarded, Err(Code::FileConflicted));
     assert!(dir.path().join("new").exists());
@@ -196,7 +199,7 @@ fn refuses_a_repository_with_no_working_tree_for_that_reason() {
     let dir = tempfile::tempdir().unwrap();
     let repo = Repository::init_bare(dir.path()).unwrap();
 
-    let discarded = code(discard_all(&repo, &["a"]));
+    let discarded = code(discard_all(&repo, &["a".into()]));
 
     assert_eq!(discarded, Err(Code::BareRepo));
 }
@@ -216,7 +219,7 @@ fn waits_for_another_writer_and_keeps_the_file_it_staged() {
     let repository = committed("a", "committed");
 
     repository
-        .act_while_another_writer_stages("a", || discard_all(&repository.repo(), &["a"]))
+        .act_while_another_writer_stages("a", || discard_all(&repository.repo(), &["a".into()]))
         .unwrap();
 
     repository.assert_file_content("a", "a");
@@ -250,7 +253,7 @@ mod when_a_file_and_a_folder_swapped_places {
     fn keeps_the_new_file_the_user_did_not_confirm() {
         let repository = with_a_file_in_the_folders_place();
 
-        let discarded = code(discard_all(&repository.repo(), &["item/child"]));
+        let discarded = code(discard_all(&repository.repo(), &["item/child".into()]));
 
         assert_eq!(discarded, Err(Code::IoError));
         repository.assert_file_content("item", "new");

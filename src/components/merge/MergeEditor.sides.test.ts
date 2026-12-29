@@ -17,6 +17,7 @@ import { sidesOf } from "../../__tests__/helpers/merge/merge-sides.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { glyphsOver } from "../../__tests__/helpers/whitespace-glyphs.js";
 import type { MergedSpan } from "../../lib/command-replies.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import MergeEditor from "./MergeEditor.svelte";
 
 let host: MergeEditorHost;
@@ -253,7 +254,7 @@ describe(MergeEditor, () => {
 				"a.ts": sidesOf(mergedRegion("short", `${long}a`)),
 				"b.ts": sidesOf(mergedRegion("short", `${long}b`)),
 			});
-			await host.open({ filePath: "a.ts" });
+			await host.open({ filePath: pathKey("a.ts") });
 			scrollerOf("current").scrollLeft = 120;
 			await fireEvent.scroll(scrollerOf("current"));
 		});

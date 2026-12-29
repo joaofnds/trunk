@@ -7,7 +7,7 @@ import { FileTreeExpansion } from "../../lib/files/file-tree-expansion.svelte.js
 import { createPathFilter } from "../../lib/files/path-filter.js";
 import { filterShortcut } from "../../lib/filter-shortcut.js";
 import { plural } from "../../lib/plural.js";
-import type { TallyMap } from "../../lib/review/comment-tallies.js";
+import type { FileTallies } from "../../lib/review/comment-tallies.js";
 import PaneBar from "../../lib/ui/PaneBar.svelte";
 import ListFilter from "../ListFilter.svelte";
 import FileViewControls from "./FileViewControls.svelte";
@@ -34,7 +34,7 @@ const {
 	ontreeviewtoggle: () => void;
 	repoPath: string;
 	onfilehistory: ((file: FileStatus) => void) | null;
-	commentTallies: TallyMap;
+	commentTallies: FileTallies;
 	fill?: boolean;
 	basis?: Snippet | undefined;
 } = $props();

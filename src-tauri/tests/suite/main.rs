@@ -23,6 +23,7 @@ mod host;
 mod machines;
 mod module_layering;
 mod paragraph_breaks;
+mod paths_kept_as_text;
 mod reading_order;
 mod remote;
 mod remote_driver;

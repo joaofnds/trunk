@@ -8,7 +8,8 @@ use file_limits::with_room_for;
 #[test]
 fn a_file_the_disk_has_no_room_for_keeps_what_it_held() {
     let (root, repo, _) = test_repo::with_three_revs();
-    let edit = WorkingTreeEdit::open(&repo, "doc.md").unwrap();
+    let path = "doc.md".into();
+    let edit = WorkingTreeEdit::open(&repo, &path).unwrap();
 
     let refusal = with_room_for(8, || edit.overwrite(b"a longer text")).unwrap_err();
 
@@ -22,7 +23,8 @@ fn a_file_the_disk_has_no_room_for_keeps_what_it_held() {
 #[test]
 fn a_file_that_cannot_be_put_back_is_reported_as_damaged() {
     let (_root, repo, _) = test_repo::with_three_revs();
-    let edit = WorkingTreeEdit::open(&repo, "doc.md").unwrap();
+    let path = "doc.md".into();
+    let edit = WorkingTreeEdit::open(&repo, &path).unwrap();
 
     let refusal = with_room_for(3, || edit.overwrite(b"a longer text")).unwrap_err();
 
@@ -33,7 +35,8 @@ fn a_file_that_cannot_be_put_back_is_reported_as_damaged() {
 #[test]
 fn a_file_another_program_saved_since_it_was_read_is_left_as_that_program_wrote_it() {
     let (root, repo, _) = test_repo::with_three_revs();
-    let edit = WorkingTreeEdit::open(&repo, "doc.md").unwrap();
+    let path = "doc.md".into();
+    let edit = WorkingTreeEdit::open(&repo, &path).unwrap();
     std::fs::write(root.path().join("doc.md"), "their edit").unwrap();
 
     let refusal = edit.overwrite(b"resolved").unwrap_err();
@@ -51,7 +54,8 @@ fn a_link_put_in_the_files_place_is_not_written_through() {
     let outside = tempfile::tempdir().unwrap();
     let target = outside.path().join("target.md");
     std::fs::write(&target, "workdir").unwrap();
-    let edit = WorkingTreeEdit::open(&repo, "doc.md").unwrap();
+    let path = "doc.md".into();
+    let edit = WorkingTreeEdit::open(&repo, &path).unwrap();
     std::fs::remove_file(root.path().join("doc.md")).unwrap();
     std::os::unix::fs::symlink(&target, root.path().join("doc.md")).unwrap();
 

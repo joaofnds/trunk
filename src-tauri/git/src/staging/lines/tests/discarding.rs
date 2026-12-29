@@ -201,7 +201,7 @@ fn discarding_one_line_keeps_a_replacement_with_the_same_contents() {
 
     let result = discard_lines(
         &repo,
-        b"notes",
+        &"notes".into(),
         |hunk| {
             fs::rename(&replacement, &path).unwrap();
             ShownHunk::of(&shown).matches(hunk)
@@ -310,7 +310,7 @@ fn discarding_an_untracked_file_keeps_a_replacement_saved_after_the_hunk_matched
 
     let result = discard_lines(
         &repo,
-        b"notes",
+        &"notes".into(),
         |hunk| {
             let matches = ShownHunk::of(&shown).matches(hunk);
             fs::rename(&replacement, &path).unwrap();
@@ -338,7 +338,7 @@ fn a_replacement_with_identical_text_is_still_a_different_file() {
 
     let result = discard_lines(
         &repo,
-        b"notes",
+        &"notes".into(),
         |hunk| {
             fs::rename(&replacement, &path).unwrap();
             ShownHunk::of(&shown).matches(hunk)
@@ -365,7 +365,7 @@ fn retrying_an_interrupted_discard_points_to_the_recovered_file_and_keeps_both()
 
     let error = discard_lines(
         &repo,
-        b"notes",
+        &"notes".into(),
         |hunk| ShownHunk::of(&shown).matches(hunk),
         LineSelection::WholeHunk,
         &DiffRequestOptions::default(),
@@ -389,7 +389,7 @@ fn discarding_an_untracked_file_does_not_follow_a_renamed_parent() {
 
     let result = discard_lines(
         &repo,
-        b"drafts/notes",
+        &"drafts/notes".into(),
         |hunk| {
             let matches = ShownHunk::of(&shown).matches(hunk);
             fs::rename(&parent, &moved).unwrap();

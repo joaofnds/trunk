@@ -1,12 +1,13 @@
 use super::FollowedLines;
 use crate::history::file_history::malformed;
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 use trunk_git::quoted_path::unquote;
 
 pub(super) struct Patch {
     /// None where the commit added the file.
-    pub(super) old_path: Option<Vec<u8>>,
-    pub(super) new_path: Vec<u8>,
+    pub(super) old_path: Option<GitPath>,
+    pub(super) new_path: GitPath,
     pub(super) lines: Option<FollowedLines>,
 }
 
@@ -135,7 +136,7 @@ impl Side {
     ///
     /// Git ends a path holding a space with a tab, and quotes one holding a byte that
     /// needs an escape, prefix and all.
-    fn path(self, field: &[u8]) -> Result<Option<Vec<u8>>, TrunkError> {
+    fn path(self, field: &[u8]) -> Result<Option<GitPath>, TrunkError> {
         if field == b"/dev/null" {
             return Ok(None);
         }
@@ -146,7 +147,7 @@ impl Side {
             .strip_prefix(self.prefix())
             .ok_or_else(|| malformed("a patch names a path without its side's prefix"))?;
 
-        Ok(Some(path.to_vec()))
+        Ok(Some(path.into()))
     }
 
     const fn prefix(self) -> &'static [u8] {

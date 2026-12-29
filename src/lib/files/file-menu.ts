@@ -1,6 +1,7 @@
 import { copyText } from "../clipboard.js";
 import { type MenuAction, type MenuOpener, popupMenu } from "../native-menu.js";
 import { absolutePath } from "../path.js";
+import { displayPath, type FileKey } from "./file-status.js";
 
 interface PathMenuEntry {
 	readonly text: string;
@@ -9,13 +10,14 @@ interface PathMenuEntry {
 
 export function pathMenuEntriesOf({
 	repoPath,
-	path,
+	path: key,
 	oldPath,
 }: {
 	readonly repoPath: string;
-	readonly path: string;
+	readonly path: FileKey;
 	readonly oldPath: string | null;
 }): PathMenuEntry[] {
+	const path = displayPath(key);
 	const entries = [
 		{ text: "Copy Relative Path", value: path },
 		{ text: "Copy Absolute Path", value: absolutePath({ repoPath, path }) },
@@ -45,7 +47,7 @@ export async function showFilePathMenu({
 	onfilehistory,
 }: {
 	repoPath: string;
-	path: string;
+	path: FileKey;
 	oldPath: string | null;
 	opener: MenuOpener;
 	onfilehistory: (() => void) | null;

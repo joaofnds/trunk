@@ -15,7 +15,7 @@ use super::{
     entry::Entry,
 };
 use crate::error::{Code, TrunkError};
-use crate::git_path::{display_git_path, git_path};
+use crate::git_path::{GitPath, git_path};
 
 /// An editor can recreate a deleted path during status or replace an untracked file while
 /// tracked files are being restored.
@@ -211,7 +211,7 @@ impl<'a> DiscardBatch<'a> {
 pub(super) fn submodules_stay(paths: &[impl AsRef<Path>]) -> TrunkError {
     let names: Vec<_> = paths
         .iter()
-        .map(|path| display_git_path(path.as_ref().as_os_str().as_encoded_bytes()).text)
+        .map(|path| GitPath::from(path.as_ref()).to_string())
         .collect();
 
     TrunkError::new(

@@ -8,11 +8,11 @@ use trunk_lib::user_git;
 fn a_saved_resolution_is_written_and_staged() {
     let (dir, repo) = fixture();
     conflict(&repo, "file.txt", ["base", "ours", "theirs"]);
-    let sides = ConflictSides::read(&repo, "file.txt", MergeReadPurpose::Editor).unwrap();
+    let sides = ConflictSides::read(&repo, &"file.txt".into(), MergeReadPurpose::Editor).unwrap();
 
     save(
         &repo,
-        "file.txt",
+        &"file.txt".into(),
         Draft {
             text: "resolved",
             revision: &sides.revision,

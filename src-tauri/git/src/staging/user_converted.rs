@@ -9,7 +9,7 @@ use std::process::Stdio;
 use git2::{Index, IndexEntry, Repository};
 
 use crate::error::{Code, TrunkError};
-use crate::git_path::{display_git_path, git_path};
+use crate::git_path::GitPath;
 use crate::git_process::{self, UsersGit};
 use crate::working_text;
 
@@ -26,13 +26,12 @@ pub(super) fn is_at(repo: &Repository, path: &Path) -> Result<bool, TrunkError> 
 
 /// The diff shows such a file as the working tree holds it, which are not the lines git
 /// would store.
-pub(super) fn refuse_lines(repo: &Repository, file_path: &[u8]) -> Result<(), TrunkError> {
-    if working_text::needs_users_git(repo, git_path(file_path)?)? {
+pub(super) fn refuse_lines(repo: &Repository, file_path: &GitPath) -> Result<(), TrunkError> {
+    if working_text::needs_users_git(repo, file_path.as_path()?)? {
         return Err(TrunkError::new(
             Code::ConvertedByGit,
             format!(
-                "Git converts {} on its way into a commit, so its lines cannot be staged or discarded on their own.",
-                display_git_path(file_path).text
+                "Git converts {file_path} on its way into a commit, so its lines cannot be staged or discarded on their own."
             ),
         ));
     }

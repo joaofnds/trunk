@@ -40,7 +40,7 @@ fn fingerprint_of(hunk: &Hunk) -> String {
     for side in [&hunk.old_file, &hunk.new_file] {
         if let Some(file) = side {
             hash.update(file.mode.to_le_bytes());
-            hash.update(&file.path);
+            hash.update(file.path.as_bytes());
         }
         hash.update([0]);
     }

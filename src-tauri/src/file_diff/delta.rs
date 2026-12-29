@@ -1,6 +1,6 @@
 use trunk_git::diff::{DiffRequestOptions, Hunk, Line, Origin, file_indices};
 use trunk_git::error::TrunkError;
-use trunk_git::git_path::{display_git_path, display_old_git_path};
+use trunk_git::git_path::{GitPath, display_git_path, display_old_git_path};
 use trunk_git::intent_to_add;
 use trunk_git::object_id::ObjectId;
 use trunk_git::status::Change;
@@ -9,6 +9,7 @@ use trunk_git::widen;
 use super::highlighting::enrich_file_diff;
 use super::side_content::{DiffSource, SideContent, can_highlight, side_content};
 use super::{DiffHunk, DiffLine, FileDiff, FileMode};
+use crate::syntax::FileName;
 use crate::word_spans::LinePairing;
 use trunk_git::shown_hunk::ShownHunk;
 
@@ -19,7 +20,7 @@ use trunk_git::shown_hunk::ShownHunk;
 pub(super) fn diff_one_file(
     diff: &git2::Diff<'_>,
     repo: &git2::Repository,
-    file_path: &[u8],
+    file_path: &GitPath,
     source: DiffSource,
     options: &DiffRequestOptions,
 ) -> Result<Option<FileDiff>, TrunkError> {
@@ -36,7 +37,7 @@ pub(super) fn diff_one_file(
 pub(super) fn diff_before_highlighting(
     diff: &git2::Diff<'_>,
     repo: &git2::Repository,
-    file_path: &[u8],
+    file_path: &GitPath,
     source: DiffSource,
     options: &DiffRequestOptions,
 ) -> Result<Option<(FileDiff, SideContent)>, TrunkError> {
@@ -90,7 +91,7 @@ fn entry_before_highlighting(
 
     let hunks = trunk_git::diff::hunks_of(&patch)?;
     let hides_whitespace = options.ignore_whitespace && !file.is_binary;
-    let sides = if hides_whitespace || can_highlight(&file.path.text, &hunks) {
+    let sides = if hides_whitespace || can_highlight(FileName::of(&file.path.text), &hunks) {
         side_content(repo, &hunks, &delta, source)
     } else {
         SideContent::none()

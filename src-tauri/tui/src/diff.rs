@@ -74,7 +74,7 @@ pub(crate) fn read(
 ) -> Result<FileDiff, TrunkError> {
     let diff = diff_of(repo, changeset, file_path)?;
     let mut file = FileDiff::default();
-    for index in file_indices(&diff, file_path.as_bytes()) {
+    for index in file_indices(&diff, file_path) {
         if let Some(patch) = Patch::from_diff(&diff, index)? {
             // The delta learns it is binary only once the patch has loaded its content.
             let delta = patch.delta();
@@ -106,10 +106,10 @@ fn diff_of<'r>(
         Changeset::Uncommitted(Group::Conflicted) => tree_to_working_tree(
             repo,
             head::tree(repo)?.as_ref(),
-            &mut workdir_diff_options(file_path.as_bytes()),
+            &mut workdir_diff_options(file_path),
         ),
         Changeset::Uncommitted(Group::Unstaged) => {
-            unstaged_view_diff(repo, file_path.as_bytes(), &view_options())
+            unstaged_view_diff(repo, file_path, &view_options())
         }
         Changeset::Uncommitted(Group::Staged) => staged_diff(repo, &view_options()),
     }

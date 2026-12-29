@@ -14,7 +14,12 @@ pub(crate) fn diff_unstaged(criterion: &mut Criterion) {
 
     criterion.bench_function("diff_unstaged_inner", |bencher| {
         bencher.iter(|| {
-            unstaged_file(&bench_repo.open(), README, &DiffRequestOptions::default()).unwrap();
+            unstaged_file(
+                &bench_repo.open(),
+                &README.into(),
+                &DiffRequestOptions::default(),
+            )
+            .unwrap();
         });
     });
 }
@@ -38,7 +43,7 @@ pub(crate) fn stage_hunk(criterion: &mut Criterion) {
             |bench_repo| {
                 stage_lines(
                     &bench_repo.open(),
-                    README.as_bytes(),
+                    &README.into(),
                     |hunk| shown.matches(hunk),
                     LineSelection::WholeHunk,
                     &DiffRequestOptions::default(),
@@ -60,9 +65,13 @@ fn rewritten_readme_line() -> BenchRepo {
 
 fn shown_rewrite() -> ShownHunk {
     let bench_repo = rewritten_readme_line();
-    let file = unstaged_file(&bench_repo.open(), README, &DiffRequestOptions::default())
-        .unwrap()
-        .unwrap();
+    let file = unstaged_file(
+        &bench_repo.open(),
+        &README.into(),
+        &DiffRequestOptions::default(),
+    )
+    .unwrap()
+    .unwrap();
     let hunk = &file.hunks[0];
 
     ShownHunk {

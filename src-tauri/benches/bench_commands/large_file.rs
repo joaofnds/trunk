@@ -39,8 +39,15 @@ fn one_changed_line(group: &mut BenchmarkGroup<'_, WallTime>, id: &str, changed_
     let bench_repo = BenchRepo::committed(FILE, &large_typescript_file(None))
         .edited(FILE, &large_typescript_file(Some(changed_block)));
 
-    group.bench_function(id, |b| {
-        b.iter(|| unstaged_file(&bench_repo.open(), FILE, &DiffRequestOptions::default()).unwrap());
+    group.bench_function(id, |bencher| {
+        bencher.iter(|| {
+            unstaged_file(
+                &bench_repo.open(),
+                &FILE.into(),
+                &DiffRequestOptions::default(),
+            )
+            .unwrap()
+        });
     });
 }
 
@@ -56,7 +63,7 @@ fn edit_and_save(group: &mut BenchmarkGroup<'_, WallTime>, id: &str, changed_blo
             nonce += 1;
             fs::write(&file, large_typescript_file_variant(changed_blocks, nonce)).unwrap();
 
-            unstaged_file(&bench_repo.open(), FILE, &options).unwrap()
+            unstaged_file(&bench_repo.open(), &FILE.into(), &options).unwrap()
         });
     });
 }

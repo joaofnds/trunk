@@ -11,7 +11,7 @@ pub(super) fn with_a_folder_staged_in_a_files_place() -> TestRepository {
         .build();
     let repo = repository.repo();
     replace_with_a_directory(&repo, "item");
-    stage_paths(&repo, &["item", "item/nested"]).unwrap();
+    stage_paths(&repo, &["item".into(), "item/nested".into()]).unwrap();
 
     repository
 }

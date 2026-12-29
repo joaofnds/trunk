@@ -1,6 +1,7 @@
 import { tick } from "svelte";
 import type { MergeBaseView } from "../command-replies.js";
 import { errorMessage } from "../error-report.js";
+import { gitPathArgument } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import type { MergeFile } from "./merge-file.svelte.js";
 
@@ -41,7 +42,7 @@ export class MergeBase {
 		try {
 			const content = await safeInvoke("get_merge_base", {
 				path: open.repo,
-				filePath: open.path,
+				filePath: gitPathArgument(open.path),
 				baseOid: open.sides.base_oid,
 				selection: {
 					ordinal: conflictNumber - 1,

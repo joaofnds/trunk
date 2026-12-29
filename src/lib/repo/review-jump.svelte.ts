@@ -81,7 +81,7 @@ export class ReviewJumps {
 		if (landing === null) return;
 
 		const { thread, target, isCurrent } = landing;
-		if (!isCurrent() || this.view.files.diffs.path !== target.path) {
+		if (!isCurrent() || this.view.files.diffs.path !== pathKey(target.path)) {
 			this.#landing = null;
 			return;
 		}

@@ -1,9 +1,8 @@
-use std::path::Path;
-
 use git2::{Commit, IndexEntry, Repository};
 
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
+use crate::git_path::git_path;
 use crate::operation::heads::{cherry_pick_head, merge_heads, rebase_head, revert_head};
 use crate::operation::in_progress::{OperationKind, extract_merge_source};
 use crate::operation::prepared_message;
@@ -106,11 +105,7 @@ fn merged_name(repo: &Repository, merged: &Commit<'_>) -> Result<Option<String>,
 /// with no revision to display, so only a commit whose tree holds this side's blob is
 /// named.
 fn supplies(commit: &Commit<'_>, side: &IndexEntry) -> Result<bool, TrunkError> {
-    let Ok(path) = std::str::from_utf8(&side.path) else {
-        return Ok(false);
-    };
-
-    let entry = tree_entry::at(&commit.tree()?, Path::new(path))?;
+    let entry = tree_entry::at(&commit.tree()?, git_path(&side.path)?)?;
 
     Ok(entry.is_some_and(|entry| entry.id() == side.id))
 }

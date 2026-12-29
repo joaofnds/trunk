@@ -4,6 +4,7 @@ import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import type { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import { showFilePathMenu } from "../../lib/files/file-menu.js";
+import { displayPath, type FileKey } from "../../lib/files/file-status.js";
 import { type NamedShortcut, shortcutKeys } from "../../lib/keyboard.js";
 import { MergeBase } from "../../lib/merge/merge-base.svelte.js";
 import { MergeFile } from "../../lib/merge/merge-file.svelte.js";
@@ -30,7 +31,7 @@ interface Props {
 	diffPreferences: DiffPreferences;
 	keysActive: boolean;
 	repoPath: string;
-	filePath: string;
+	filePath: FileKey;
 	unlistedDraft: boolean;
 	onclose: () => void;
 	onresolved: () => void;
@@ -208,7 +209,7 @@ function openPathMenu(event: MouseEvent) {
 	{:else}
 		{@const { path, sides } = file.shown}
 		{@const showInvisibles = diffPreferences.showInvisibles.value}
-		{@render controls(path)}
+		{@render controls(displayPath(path))}
 		<div class="merge-sources flex flex-1 min-h-0">
 			<MergeSourceSide
 				side="ours"

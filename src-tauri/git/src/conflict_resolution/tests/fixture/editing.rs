@@ -10,7 +10,7 @@ pub(in super::super) fn read(
     repository: &TestRepository,
     path: &str,
 ) -> Result<ConflictSides, TrunkError> {
-    ConflictSides::read(&repository.repo(), path, MergeReadPurpose::Editor)
+    ConflictSides::read(&repository.repo(), &path.into(), MergeReadPurpose::Editor)
 }
 
 pub(in super::super) fn base_of(
@@ -19,7 +19,7 @@ pub(in super::super) fn base_of(
     theirs: &str,
 ) -> Result<MergeBaseView, TrunkError> {
     let shown = ShownBase {
-        file: "file.txt",
+        file: &"file.txt".into(),
         blob: read(repository, "file.txt")?.base_oid.unwrap(),
     };
     let selection = MergeBaseSelection {
@@ -49,7 +49,7 @@ pub(in super::super) fn save_over(
 ) -> Result<(), TrunkError> {
     let draft = Draft { text, revision };
 
-    conflict_resolution::save(&repository.repo(), path, draft, on_path)
+    conflict_resolution::save(&repository.repo(), &path.into(), draft, on_path)
 }
 
 pub(in super::super) fn is_conflicted(repository: &TestRepository) -> bool {

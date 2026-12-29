@@ -5,7 +5,7 @@ use git2::{Repository, Status};
 
 use super::{DiscardBatch, EmptyParent, batch::submodules_stay};
 use crate::error::{Code, TrunkError};
-use crate::git_path::{git_path, selected_paths};
+use crate::git_path::{GitPath, git_path, selected_paths};
 use crate::intent_to_add;
 use crate::staging::paths::ensure_no_conflicts;
 use crate::status::{Entries, dirty_status_options};
@@ -19,7 +19,7 @@ use crate::write_gate;
 /// Returns `file_not_found` when a path has no working-tree change, `unsupported` when one
 /// is a submodule, `bare_repo` for a repository with no working tree, `io_error` when an
 /// untracked file will not delete, and the git error when the checkout fails.
-pub fn discard_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Result<(), TrunkError> {
+pub fn discard_paths(repo: &Repository, file_paths: &[GitPath]) -> Result<(), TrunkError> {
     if file_paths.is_empty() {
         return Ok(());
     }
@@ -54,7 +54,7 @@ pub fn discard_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
 /// Returns `bare_repo` for a repository with no working tree, the git error when the
 /// checkout fails, and once every other change is gone, `io_error` naming an untracked file
 /// that would not delete, or `unsupported` naming the submodules, which stay.
-pub fn discard_all(repo: &Repository, confirmed: &[impl AsRef<[u8]>]) -> Result<(), TrunkError> {
+pub fn discard_all(repo: &Repository, confirmed: &[GitPath]) -> Result<(), TrunkError> {
     write_gate::hold(repo, |repo| {
         let confirmed = selected_paths(confirmed)?;
         let mut batch = DiscardBatch::inspect(repo, confirmed.iter().copied())?;

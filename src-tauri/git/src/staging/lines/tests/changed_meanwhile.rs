@@ -89,7 +89,7 @@ fn keeps_a_deleted_file_staged_again() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\n"))]);
     fs::remove_file(dir.path().join("a")).unwrap();
-    stage_paths(&repo, &["a"]).unwrap();
+    stage_paths(&repo, &["a".into()]).unwrap();
     let shown = staged_hunk(&repo, "a", 0);
     let other_git = Repository::open(dir.path()).unwrap();
 

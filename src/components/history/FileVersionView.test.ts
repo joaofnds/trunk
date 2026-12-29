@@ -19,7 +19,7 @@ import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import { DiffPreferences } from "../../lib/diff/diff-preferences.svelte.js";
 import { atTop } from "../../lib/diff/diff-reading-place.svelte.js";
 import { VersionRead } from "../../lib/diff/file-version.svelte.js";
-import { pathKey } from "../../lib/files/file-status.js";
+import { displayPath } from "../../lib/files/file-status.js";
 import { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import FileVersionView from "./FileVersionView.svelte";
 
@@ -39,7 +39,7 @@ describe(FileVersionView, () => {
 			{
 				...aLineAuthor("Bo Chen"),
 				commit: COMMIT,
-				sourcePath: pathKey(TABLE.path),
+				sourcePath: TABLE.path,
 				sourceLine: 3003,
 			},
 			{ side: { type: "commit", oid: COMMIT }, path: TABLE.path },
@@ -101,7 +101,7 @@ describe(FileVersionView, () => {
 		const table = aTableOf(4000);
 		versions.seed(RETRY, {
 			...table,
-			file: { ...table.file, path: RETRY.path },
+			file: { ...table.file, path: displayPath(RETRY.path) },
 		});
 		const read = new VersionRead({ versions });
 		await read.read(RETRY, new DiffPreferences().requestOptions("full"));
@@ -116,7 +116,7 @@ describe(FileVersionView, () => {
 				oncontentmodechange: () => {},
 				resumeAt: {
 					...atTop(),
-					line: { path: RETRY.path, oldLine: null, newLine: 2500 },
+					line: { path: displayPath(RETRY.path), oldLine: null, newLine: 2500 },
 				},
 				keysActive: true,
 			},

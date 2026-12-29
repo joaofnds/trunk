@@ -10,7 +10,7 @@ fn discarding_an_edit_keeps_it_and_the_editors_next_save() {
     let repository = edited("draft", "committed\n", "edited\n");
     let editor = OpenEditor::on(&repository.repo_path().join("draft"));
 
-    let discarded = code(discard_paths(&repository.repo(), &["draft"]));
+    let discarded = code(discard_paths(&repository.repo(), &["draft".into()]));
 
     editor.save_again();
     assert_eq!(discarded, Err(Code::IoError));
@@ -24,9 +24,9 @@ fn discarding_an_untracked_file_keeps_it_until_it_is_closed() {
     let draft = repository.repo_path().join("draft");
     let reader = fs::File::open(&draft).unwrap();
 
-    let while_open = code(discard_paths(&repository.repo(), &["draft"]));
+    let while_open = code(discard_paths(&repository.repo(), &["draft".into()]));
     drop(reader);
-    let once_closed = code(discard_paths(&repository.repo(), &["draft"]));
+    let once_closed = code(discard_paths(&repository.repo(), &["draft".into()]));
 
     assert_eq!((while_open, once_closed), (Err(Code::IoError), Ok(())));
     assert!(!draft.exists());

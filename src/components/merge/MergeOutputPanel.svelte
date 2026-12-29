@@ -3,6 +3,7 @@ import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
 import X from "@lucide/svelte/icons/x";
+import type { FileKey } from "../../lib/files/file-status.js";
 import { ariaShortcut } from "../../lib/keyboard.js";
 import type { MergeFile } from "../../lib/merge/merge-file.svelte.js";
 import { MERGE_LINE_HEIGHT } from "../../lib/merge/merge-line-height.js";
@@ -19,7 +20,7 @@ import StateGlyph from "../review/StateGlyph.svelte";
 import MergeOutput from "./MergeOutput.svelte";
 
 interface Props {
-	path: string;
+	path: FileKey;
 	file: MergeFile;
 	resolution: MergeResolution;
 	rows: MergeRows;

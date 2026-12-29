@@ -16,5 +16,5 @@ pub(super) fn repo_tracking(files: &[(&str, &str)]) -> (TempDir, Repository) {
 }
 
 pub(super) fn paths(files: &[TrackedFile]) -> Vec<&str> {
-    files.iter().map(|f| f.path.as_str()).collect()
+    files.iter().map(|f| f.path.text.as_str()).collect()
 }

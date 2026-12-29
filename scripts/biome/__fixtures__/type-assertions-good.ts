@@ -6,7 +6,7 @@ export function nameOf(value: unknown): string {
 	return typeof value === "string" ? value : SIDES[0];
 }
 
-export function keyOf(path: string): FileKey {
+export function keyOf(path: unknown): FileKey {
 	return path as FileKey;
 }
 

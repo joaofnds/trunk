@@ -3,6 +3,7 @@ import type { ComponentProps } from "svelte";
 import { FakeScheduler } from "../../../../tests/app/fakes/scheduler.js";
 import MergeOutput from "../../../components/merge/MergeOutput.svelte";
 import type { MergedSpan } from "../../../lib/command-replies.js";
+import { pathKey } from "../../../lib/files/file-status.js";
 import { clockContext } from "../clock-context.js";
 import { repliesShown } from "../replies-shown.js";
 import type { RepositoryReadHost } from "../repository-read-host.js";
@@ -17,7 +18,7 @@ export class ShownMergeOutput {
 	private constructor(props: OutputProps) {
 		this.#view = render(MergeOutput, {
 			props: {
-				filePath: "notes.txt",
+				filePath: pathKey("notes.txt"),
 				text: "",
 				readonly: false,
 				wordWrap: false,
@@ -115,7 +116,7 @@ export async function editedBeforeTheAnswer(host: RepositoryReadHost) {
 	const first = host.holdNextReply("highlight_merge_output");
 	answerHighlights(host, { 1: [syntaxSpan("string", 0, edited.length)] });
 	const output = await ShownMergeOutput.show({
-		filePath: "theme.ts",
+		filePath: pathKey("theme.ts"),
 		text: "old",
 	});
 	await output.given({ text: edited });

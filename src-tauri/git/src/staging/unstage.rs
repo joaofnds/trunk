@@ -7,7 +7,7 @@ use super::paths::{add_beside, ensure_no_conflicts};
 use crate::diff::DiffRequestOptions;
 use crate::diff::renames::{Sides, paired_diff};
 use crate::error::TrunkError;
-use crate::git_path::selected_paths;
+use crate::git_path::{GitPath, selected_paths};
 use crate::head;
 use crate::index_change::change_index;
 use crate::index_entry::index_entry;
@@ -17,7 +17,7 @@ use crate::index_entry::index_entry;
 /// Returns `invalid_path` for a path that names no repository file, `file_conflicted`
 /// for a path with a conflict, `index_conflict` when a path outside the selection cannot
 /// stay in the index beside one in it, and the git error when HEAD or the index will not read or update.
-pub fn unstage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Result<(), TrunkError> {
+pub fn unstage_paths(repo: &Repository, file_paths: &[GitPath]) -> Result<(), TrunkError> {
     if file_paths.is_empty() {
         return Ok(());
     }

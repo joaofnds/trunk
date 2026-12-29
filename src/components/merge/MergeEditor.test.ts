@@ -15,6 +15,7 @@ import {
 import { MergeEditorHost } from "../../__tests__/helpers/merge/merge-editor-host.js";
 import { drawPageIn } from "../../__tests__/helpers/page-fonts.js";
 import { press } from "../../__tests__/helpers/press-button.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import MergeEditor from "./MergeEditor.svelte";
 
 let host: MergeEditorHost;
@@ -150,7 +151,7 @@ describe(MergeEditor, () => {
 
 	describe("the menu of the file's name", () => {
 		beforeEach(async () => {
-			await host.open({ filePath: "src/theme.ts" });
+			await host.open({ filePath: pathKey("src/theme.ts") });
 		});
 
 		it.each([

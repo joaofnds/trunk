@@ -5,7 +5,7 @@ use git2::{Index, IndexEntry, Repository};
 
 use super::user_converted;
 use crate::error::{Code, TrunkError};
-use crate::git_path::{display_git_path, git_path, index_name, selected_paths};
+use crate::git_path::{GitPath, git_path, index_name, selected_paths};
 use crate::git_process::UsersGit;
 use crate::index_change::change_index;
 
@@ -18,7 +18,7 @@ use crate::index_change::change_index;
 /// a file only it can convert, and the git error when the index will not update.
 pub fn stage_paths(
     repo: &Repository,
-    file_paths: &[impl AsRef<[u8]>],
+    file_paths: &[GitPath],
     users_git: UsersGit,
 ) -> Result<(), TrunkError> {
     if file_paths.is_empty() {
@@ -77,7 +77,7 @@ pub(super) fn add_path(index: &mut Index, path: &Path) -> Result<(), TrunkError>
                 Code::StageFailed,
                 format!(
                     "{} is a Git repository with no commits yet, so there is nothing in it to stage. Commit in it first, or add it to .gitignore.",
-                    display_git_path(path.as_os_str().as_encoded_bytes()).text
+                    GitPath::from(path)
                 ),
             );
         }
@@ -93,10 +93,7 @@ pub(super) fn ensure_no_conflicts(index: &Index, paths: &HashSet<&Path>) -> Resu
         if (1..=3).any(|stage| index.get_path(path, stage).is_some()) {
             return Err(TrunkError::new(
                 Code::FileConflicted,
-                format!(
-                    "{} now has a conflict",
-                    display_git_path(path.as_os_str().as_encoded_bytes()).text
-                ),
+                format!("{} now has a conflict", GitPath::from(*path)),
             ));
         }
     }

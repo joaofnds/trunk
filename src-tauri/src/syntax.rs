@@ -35,8 +35,10 @@ pub(crate) struct FileName<'a>(&'a str);
 
 impl<'a> FileName<'a> {
     #[must_use]
-    pub(crate) fn of(path: &'a str) -> Self {
-        let name = Path::new(path).file_name().and_then(|name| name.to_str());
+    pub(crate) fn of(shown_path: &'a str) -> Self {
+        let name = Path::new(shown_path)
+            .file_name()
+            .and_then(|name| name.to_str());
 
         Self(name.unwrap_or(""))
     }

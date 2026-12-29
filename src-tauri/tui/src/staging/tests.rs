@@ -101,7 +101,7 @@ fn unstaging_a_hunk_unstages_its_lines_alone() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some(&numbered(&[])))], "first");
     fs::write(dir.path().join("a"), numbered(&[2, 29])).unwrap();
-    stage_paths(&repo, &["a"], git_process::on_path).unwrap();
+    stage_paths(&repo, &["a".into()], git_process::on_path).unwrap();
     let first = shown_hunk(&repo, &Changeset::Uncommitted(Group::Staged), "a", 0);
 
     Staging::Unstage(Part::Hunk("a".into(), first))

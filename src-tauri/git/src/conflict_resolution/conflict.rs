@@ -1,6 +1,5 @@
-use std::path::Path;
-
 use crate::error::{Code, TrunkError};
+use crate::git_path::GitPath;
 use crate::working_tree_file::{self, WorkingTreeFile};
 use crate::{conflicted_file, file_mode};
 
@@ -8,7 +7,7 @@ use crate::{conflicted_file, file_mode};
 /// conflicted separates a real resolution from one aimed at history that has moved on.
 pub(super) fn conflict_entry(
     repo: &git2::Repository,
-    file_path: &str,
+    file_path: &GitPath,
 ) -> Result<git2::IndexConflict, TrunkError> {
     let not_conflicted = || {
         TrunkError::new(
@@ -18,7 +17,7 @@ pub(super) fn conflict_entry(
     };
     let entry = repo
         .index()?
-        .conflict_get(Path::new(file_path))
+        .conflict_get(file_path.as_path()?)
         .map_err(|error| {
             if error.code() == git2::ErrorCode::NotFound {
                 not_conflicted()
@@ -42,7 +41,7 @@ pub(super) fn conflict_entry(
 /// of a link or submodule side would reach whatever it points at.
 pub(super) fn sides_with_text<'a>(
     conflict: &'a git2::IndexConflict,
-    file_path: &str,
+    file_path: &GitPath,
 ) -> Result<(&'a git2::IndexEntry, &'a git2::IndexEntry), TrunkError> {
     let (Some(our), Some(their)) = (&conflict.our, &conflict.their) else {
         let message = if conflict.our.is_none() && conflict.their.is_none() {
@@ -72,14 +71,17 @@ pub(super) fn sides_with_text<'a>(
     Ok((our, their))
 }
 
-pub(super) fn text_side<'a>(blob: &'a git2::Blob<'_>, path: &str) -> Result<&'a str, TrunkError> {
+pub(super) fn text_side<'a>(
+    blob: &'a git2::Blob<'_>,
+    path: &GitPath,
+) -> Result<&'a str, TrunkError> {
     working_tree_file::merge_text(blob.content()).ok_or_else(|| binary_conflict(path))
 }
 
 /// # Errors
 ///
 /// Returns the git error when a side cannot be read.
-pub fn can_take_sides(repo: &git2::Repository, path: &str) -> Result<bool, TrunkError> {
+pub fn can_take_sides(repo: &git2::Repository, path: &GitPath) -> Result<bool, TrunkError> {
     match check_text_sides(repo, path) {
         Ok(_) => Ok(true),
         Err(TrunkError {
@@ -93,7 +95,7 @@ pub fn can_take_sides(repo: &git2::Repository, path: &str) -> Result<bool, Trunk
 
 pub(super) fn check_text_sides(
     repo: &git2::Repository,
-    path: &str,
+    path: &GitPath,
 ) -> Result<git2::IndexConflict, TrunkError> {
     let conflict = conflict_entry(repo, path)?;
     let sides: [_; 2] = sides_with_text(&conflict, path)?.into();
@@ -104,7 +106,7 @@ pub(super) fn check_text_sides(
     Ok(conflict)
 }
 
-pub(super) fn binary_conflict(file_path: &str) -> TrunkError {
+pub(super) fn binary_conflict(file_path: &GitPath) -> TrunkError {
     TrunkError::new(Code::BinaryConflict, format!("{file_path} is binary"))
 }
 
@@ -112,7 +114,7 @@ pub(super) fn binary_conflict(file_path: &str) -> TrunkError {
 /// the repository.
 pub(super) fn read_working_file(
     repo: &git2::Repository,
-    file_path: &str,
+    file_path: &GitPath,
 ) -> Result<WorkingTreeFile, TrunkError> {
     working_tree_file::read_working_tree_file_without_links(repo, file_path).map_err(|error| {
         if error.code == Code::NotFound {
@@ -138,7 +140,7 @@ pub(super) struct MergeAttributes {
 }
 
 impl MergeAttributes {
-    pub(super) fn read(repo: &git2::Repository, file_path: &str) -> Result<Self, TrunkError> {
+    pub(super) fn read(repo: &git2::Repository, file_path: &GitPath) -> Result<Self, TrunkError> {
         Ok(Self {
             marker_size: conflict_marker_size(repo, file_path)?,
             merges_text: merges_text(repo, file_path)?,
@@ -146,9 +148,9 @@ impl MergeAttributes {
     }
 }
 
-fn merges_text(repo: &git2::Repository, file_path: &str) -> Result<bool, TrunkError> {
+fn merges_text(repo: &git2::Repository, file_path: &GitPath) -> Result<bool, TrunkError> {
     let merge = repo.get_attr(
-        std::path::Path::new(file_path),
+        file_path.as_path()?,
         "merge",
         git2::AttrCheckFlags::FILE_THEN_INDEX,
     )?;
@@ -160,10 +162,10 @@ fn merges_text(repo: &git2::Repository, file_path: &str) -> Result<bool, TrunkEr
 
 pub(super) fn conflict_marker_size(
     repo: &git2::Repository,
-    file_path: &str,
+    file_path: &GitPath,
 ) -> Result<usize, TrunkError> {
     let size = repo.get_attr(
-        std::path::Path::new(file_path),
+        file_path.as_path()?,
         "conflict-marker-size",
         git2::AttrCheckFlags::FILE_THEN_INDEX,
     )?;

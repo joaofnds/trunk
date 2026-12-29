@@ -10,7 +10,7 @@ import {
 } from "../diff/revision-details.svelte.js";
 import { RevisionDiff } from "../diff/revision-diff.svelte.js";
 import { reportErrorToast } from "../error-report.js";
-import type { FileKey } from "../files/file-status.js";
+import { displayPath, type FileKey } from "../files/file-status.js";
 import { machineConnections } from "../machines/machine-connections.svelte.js";
 import { failedForNoConnection } from "../machines/no-connection.js";
 import { machineOf } from "../path.js";
@@ -167,7 +167,7 @@ export class CommitSelection {
 
 	async #readFile(path: FileKey) {
 		await span("diff.openCommitFile", async (observation) => {
-			observation.attribute("path", path);
+			observation.attribute("path", displayPath(path));
 			const loaded = await this.diff.reload(path);
 			if (!loaded) return;
 

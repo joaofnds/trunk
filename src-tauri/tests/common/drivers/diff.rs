@@ -9,15 +9,23 @@ use trunk_lib::file_diff::{self, Comparison, FileDiff};
 
 impl TestContext {
     pub(crate) fn has_unstaged_diff(&self, file_path: &str) -> bool {
-        file_diff::unstaged_file(&self.repo(), file_path, &DiffRequestOptions::default())
-            .unwrap()
-            .is_some()
+        file_diff::unstaged_file(
+            &self.repo(),
+            &file_path.into(),
+            &DiffRequestOptions::default(),
+        )
+        .unwrap()
+        .is_some()
     }
 
     pub(crate) fn has_staged_diff(&self, file_path: &str) -> bool {
-        file_diff::staged_file(&self.repo(), file_path, &DiffRequestOptions::default())
-            .unwrap()
-            .is_some()
+        file_diff::staged_file(
+            &self.repo(),
+            &file_path.into(),
+            &DiffRequestOptions::default(),
+        )
+        .unwrap()
+        .is_some()
     }
 
     pub(crate) fn diff_unstaged(&self, file_path: &str) -> Result<FileDiff, TrunkError> {
@@ -29,7 +37,7 @@ impl TestContext {
         file_path: &str,
         options: &DiffRequestOptions,
     ) -> Result<FileDiff, TrunkError> {
-        file_diff::unstaged_file(&self.repo(), file_path, options).map(changed)
+        file_diff::unstaged_file(&self.repo(), &file_path.into(), options).map(changed)
     }
 
     pub(crate) fn diff_staged(&self, file_path: &str) -> Result<FileDiff, TrunkError> {
@@ -41,7 +49,7 @@ impl TestContext {
         file_path: &str,
         options: &DiffRequestOptions,
     ) -> Result<FileDiff, TrunkError> {
-        file_diff::staged_file(&self.repo(), file_path, options).map(changed)
+        file_diff::staged_file(&self.repo(), &file_path.into(), options).map(changed)
     }
 
     pub(crate) fn get_commit_detail(&self, oid: &str) -> Result<CommitDetail, TrunkError> {
@@ -66,7 +74,7 @@ impl TestContext {
         file_path: &str,
         options: &DiffRequestOptions,
     ) -> Result<FileDiff, TrunkError> {
-        file_diff::commit_file(&self.repo(), oid.parse()?, file_path, options).map(changed)
+        file_diff::commit_file(&self.repo(), oid.parse()?, &file_path.into(), options).map(changed)
     }
 
     pub(crate) fn file_version(
@@ -75,7 +83,7 @@ impl TestContext {
         file_path: &str,
         options: &DiffRequestOptions,
     ) -> Result<FileDiff, TrunkError> {
-        file_diff::file_version(&self.repo(), oid.parse()?, file_path, options).map(changed)
+        file_diff::file_version(&self.repo(), oid.parse()?, &file_path.into(), options).map(changed)
     }
 }
 
@@ -117,7 +125,7 @@ impl TestContext {
             base: side(base_oid)?,
             target: target_oid.parse()?,
         }
-        .file(&self.repo(), file_path, options)
+        .file(&self.repo(), &file_path.into(), options)
         .map(changed)
     }
 }

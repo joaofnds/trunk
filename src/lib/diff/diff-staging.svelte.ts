@@ -6,7 +6,11 @@ import type {
 import type { FileDiff } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
-import { displayPath, type FileKey } from "../files/file-status.js";
+import {
+	displayPath,
+	type FileKey,
+	gitPathArgument,
+} from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import {
 	DISCARD,
@@ -129,7 +133,7 @@ export class DiffStaging {
 	): CommandArguments[`${StagingAction}_${StagingTarget["unit"]}`] {
 		const file = {
 			path: this.view.repoPath(),
-			filePath: displayPath(target.path),
+			filePath: gitPathArgument(target.path),
 		};
 		if (target.unit === "file") return file;
 

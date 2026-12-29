@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { changedFile } from "../../__tests__/helpers/changed-file.js";
 import type { FileDiff } from "../command-replies.js";
-import { pathKey } from "../files/file-status.js";
+import { displayPath, pathKey } from "../files/file-status.js";
 import { LiveFileDiff } from "./live-file-diff.svelte.js";
 
 const APP = { path: pathKey("app.ts") };
@@ -26,7 +26,7 @@ describe(LiveFileDiff, () => {
 		const opened = diff.open(APP);
 
 		diff.readAfterChange()?.invalidate();
-		first.resolve(changedFile([], APP.path));
+		first.resolve(changedFile([], displayPath(APP.path)));
 		await opened;
 
 		expect(diff.loading).toBe(true);

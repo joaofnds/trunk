@@ -9,6 +9,7 @@ import {
 	syntaxSpan,
 } from "../../__tests__/helpers/merge/shown-merge-output.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import MergeOutput from "./MergeOutput.svelte";
 
 describe(MergeOutput, () => {
@@ -25,7 +26,7 @@ describe(MergeOutput, () => {
 		});
 
 		const output = await ShownMergeOutput.show({
-			filePath: "theme.ts",
+			filePath: pathKey("theme.ts"),
 			text: "let\r\nbbb\r123",
 		});
 
@@ -42,7 +43,7 @@ describe(MergeOutput, () => {
 			3: [syntaxSpan("number", 0, 3)],
 		});
 		const output = await ShownMergeOutput.show({
-			filePath: "theme.ts",
+			filePath: pathKey("theme.ts"),
 			text: "let\nbbb\n123",
 		});
 		const { painted } = output;
@@ -76,7 +77,7 @@ describe(MergeOutput, () => {
 
 	it("asks once for a file whose grammar is not available", async () => {
 		const output = await ShownMergeOutput.show({
-			filePath: "notes.md",
+			filePath: pathKey("notes.md"),
 			text: "first",
 		});
 		await output.given({ text: "first edit" });
@@ -91,7 +92,7 @@ describe(MergeOutput, () => {
 		["with very many lines", "line\n".repeat(1000)],
 		["with a great deal of text", "x".repeat(128 * 1024 + 1)],
 	])("asks for no colors for an output %s", async (_, text) => {
-		await ShownMergeOutput.show({ filePath: "theme.ts", text });
+		await ShownMergeOutput.show({ filePath: pathKey("theme.ts"), text });
 
 		expect(host.count("highlight_merge_output")).toBe(0);
 	});
@@ -103,7 +104,7 @@ describe(MergeOutput, () => {
 			1: [syntaxSpan("comment", 0, 3), syntaxSpan("string", 3, line.length)],
 		});
 		const output = await ShownMergeOutput.show({
-			filePath: "theme.ts",
+			filePath: pathKey("theme.ts"),
 			text,
 			showInvisibles: true,
 		});

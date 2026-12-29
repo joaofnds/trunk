@@ -1,4 +1,4 @@
-import { pathKey } from "../../../lib/files/file-status.js";
+import { displayPath, pathKey } from "../../../lib/files/file-status.js";
 import type { ShownLines } from "../../../lib/files/shown-file.js";
 import type { Credits, LineAuthors } from "../../../lib/history/line-author.js";
 import { RememberedLineAuthors } from "../../../lib/history/remembered-line-authors.js";
@@ -40,5 +40,5 @@ export function rememberedAuthors(
 }
 
 export function pathsAsked(git: FakeLineAuthors): string[] {
-	return git.asked.map((span) => span.path);
+	return git.asked.map((span) => displayPath(span.path));
 }

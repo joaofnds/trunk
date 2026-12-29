@@ -4,7 +4,7 @@ use ts_rs::TS;
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
-use trunk_git::git_path::display_git_path;
+use trunk_git::git_path::ShownPath;
 use trunk_git::line_origin::{Refusal, UncommittedChange};
 use trunk_git::line_span::LineSpan;
 use trunk_git::press::{Press, PressStart, press};
@@ -31,7 +31,8 @@ pub(crate) struct ShownStep {
 #[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub(crate) struct ShownStart {
     pub commit: CommitId,
-    pub path: String,
+    #[serde(flatten)]
+    pub path: ShownPath,
     pub lines: Option<LineSpan>,
 }
 
@@ -39,7 +40,7 @@ impl From<PressStart> for ShownStart {
     fn from(start: PressStart) -> Self {
         Self {
             commit: start.start.commit,
-            path: display_git_path(start.start.path.as_bytes()).text,
+            path: (&start.start.path).into(),
             lines: start.lines,
         }
     }

@@ -32,7 +32,8 @@ fn writes_exactly_the_lines_each_view_draws_as_added() {
                     .unwrap()
                     .unwrap();
                 let found = line_origins(&shown, options).unwrap();
-                let drawn = added_lines(&unstaged_view_diff(&repo, "f", &view).unwrap(), "f");
+                let drawn =
+                    added_lines(&unstaged_view_diff(&repo, &"f".into(), &view).unwrap(), "f");
                 assert_eq!(
                     written_lines(&found, UncommittedChange::Unstaged),
                     drawn,

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { displayPath, type FileKey } from "../../lib/files/file-status.js";
 import type { ShownBase } from "../../lib/merge/merge-base.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Dialog from "../../lib/ui/Dialog.svelte";
@@ -8,7 +9,7 @@ import FilePathLabel from "../files/FilePathLabel.svelte";
 
 interface Props {
 	base: ShownBase;
-	filePath: string;
+	filePath: FileKey;
 	wordWrap: boolean;
 	onclose: () => void;
 }
@@ -37,7 +38,7 @@ const rows = $derived(
 >
 	<div class="flex flex-col min-w-0 gap-2">
 		<div class="flex items-center text-callout text-text-muted"
-			><FilePathLabel path={filePath} /></div
+			><FilePathLabel path={displayPath(filePath)} /></div
 		>
 		<StatusLine {tone} children={content === null ? standing : undefined} />
 		{#if content?.scope === "conflict" || text}

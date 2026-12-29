@@ -7,7 +7,7 @@ import type {
 import type { PanelDiff } from "../diff/panel-diff.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { ContentMode } from "../files/diff-modes.js";
-import type { FileKey } from "../files/file-status.js";
+import { type FileKey, textPath } from "../files/file-status.js";
 import type { ComparePair, SelectionState } from "../graph/compare-select.js";
 import { commentsForView } from "../review/comment-matching.js";
 import {
@@ -169,7 +169,7 @@ export class OpenDiffs implements PanelDiff {
 		return diffComposerTarget({
 			kind: this.kind,
 			commitOid: this.view.commit.oid,
-			filePath: this.path,
+			filePath: this.path && textPath(this.path),
 		});
 	}
 

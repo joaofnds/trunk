@@ -16,7 +16,7 @@ fn the_editor_gets_the_words_that_changed_between_the_lines_that_pair_up() {
         format!("<<<<<<< HEAD\n// local edit\n{current}\n=======\n{incoming}\n>>>>>>> feature\n"),
     );
 
-    let shown = MergeSides::read(&repository.repo(), PATH, MergeReadPurpose::Editor)
+    let shown = MergeSides::read(&repository.repo(), &PATH.into(), MergeReadPurpose::Editor)
         .unwrap()
         .presentation;
 
@@ -31,7 +31,7 @@ fn the_editor_gets_the_colors_of_every_line() {
     let repository = conflicted_over_a_shortcut();
     let current = "const shortcut = 'Ctrl+F';";
 
-    let shown = MergeSides::read(&repository.repo(), PATH, MergeReadPurpose::Editor)
+    let shown = MergeSides::read(&repository.repo(), &PATH.into(), MergeReadPurpose::Editor)
         .unwrap()
         .presentation;
 
@@ -46,9 +46,13 @@ fn the_editor_gets_the_colors_of_every_line() {
 fn taking_a_side_gets_neither() {
     let repository = conflicted_over_a_shortcut();
 
-    let shown = MergeSides::read(&repository.repo(), PATH, MergeReadPurpose::Resolution)
-        .unwrap()
-        .presentation;
+    let shown = MergeSides::read(
+        &repository.repo(),
+        &PATH.into(),
+        MergeReadPurpose::Resolution,
+    )
+    .unwrap()
+    .presentation;
 
     assert!(shown.partners.is_empty());
     assert!(shown.ours_spans.is_empty());

@@ -8,6 +8,7 @@ use git2::{AttrCheckFlags, AttrValue, Repository};
 
 use crate::error::TrunkError;
 use crate::filter_list::{ALLOW_UNSAFE, FilterList};
+use crate::git_path::GitPath;
 use crate::line_origin::Refusal;
 
 /// # Errors
@@ -16,10 +17,10 @@ use crate::line_origin::Refusal;
 /// filter fails.
 pub fn cleaned(
     repo: &Repository,
-    path: &str,
+    path: &GitPath,
     raw: &[u8],
 ) -> Result<Result<Vec<u8>, Refusal>, TrunkError> {
-    let file = Path::new(path);
+    let file = path.as_path()?;
     if names_a_value(repo, file, "filter")? {
         return Ok(Err(Refusal::FilterDriver));
     }

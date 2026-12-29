@@ -20,14 +20,17 @@ fn a_later_edit_above_a_hunk_cannot_supply_its_syntax_context() {
         .id;
     fs::write(dir.path().join("main.rs"), "/* new\nlet x = 1;\n").unwrap();
 
-    assert_eq!(working_tree_diff_source(&repo, "main.rs", expected), None);
+    assert_eq!(
+        working_tree_diff_source(&repo, &"main.rs".into(), expected),
+        None
+    );
 }
 
 #[test]
 fn no_link_read_returns_nested_regular_file_bytes() {
     let (_dir, repo) = fixture_with_a_staged_file("nested/file.txt", "ordinary");
 
-    let file = read_working_tree_file_without_links(&repo, "nested/file.txt").unwrap();
+    let file = read_working_tree_file_without_links(&repo, &"nested/file.txt".into()).unwrap();
 
     assert_eq!(file, WorkingTreeFile::Text(b"ordinary".to_vec()));
 }
@@ -36,7 +39,7 @@ fn no_link_read_returns_nested_regular_file_bytes() {
 fn raw_read_returns_the_bytes_of_a_file_with_a_nul() {
     let (_dir, repo) = fixture_with_a_staged_file("data.bin", "a\0b");
 
-    let read = read_working_tree_bytes_without_links(&repo, "data.bin", 3).unwrap();
+    let read = read_working_tree_bytes_without_links(&repo, &"data.bin".into(), 3).unwrap();
 
     assert_eq!(read, BoundedRead::Bytes(b"a\0b".to_vec()));
 }
@@ -45,7 +48,7 @@ fn raw_read_returns_the_bytes_of_a_file_with_a_nul() {
 fn raw_read_stops_at_a_file_over_the_limit() {
     let (_dir, repo) = fixture_with_a_staged_file("big.txt", "abcd");
 
-    let read = read_working_tree_bytes_without_links(&repo, "big.txt", 3).unwrap();
+    let read = read_working_tree_bytes_without_links(&repo, &"big.txt".into(), 3).unwrap();
 
     assert_eq!(read, BoundedRead::OverLimit);
 }
@@ -55,7 +58,7 @@ fn raw_read_reports_a_final_symlink_without_following_it() {
     let (dir, repo) = fixture_with_a_staged_file("target.txt", "DUMMY_SECRET");
     std::os::unix::fs::symlink("target.txt", dir.path().join("link.txt")).unwrap();
 
-    let read = read_working_tree_bytes_without_links(&repo, "link.txt", 64).unwrap();
+    let read = read_working_tree_bytes_without_links(&repo, &"link.txt".into(), 64).unwrap();
 
     assert_eq!(read, BoundedRead::Link);
 }
@@ -65,7 +68,7 @@ fn no_link_read_preserves_the_bare_repo_error() {
     let dir = TempDir::new().unwrap();
     let repo = git2::Repository::init_bare(dir.path()).unwrap();
 
-    let error = read_working_tree_file_without_links(&repo, "file.txt").unwrap_err();
+    let error = read_working_tree_file_without_links(&repo, &"file.txt".into()).unwrap_err();
 
     assert_eq!(error.code, Code::BareRepo);
 }
@@ -75,7 +78,7 @@ fn no_link_read_refuses_a_final_symlink() {
     let (dir, repo) = fixture_with_a_staged_file("target.txt", "DUMMY_SECRET");
     std::os::unix::fs::symlink("target.txt", dir.path().join("link.txt")).unwrap();
 
-    let error = read_working_tree_file_without_links(&repo, "link.txt").unwrap_err();
+    let error = read_working_tree_file_without_links(&repo, &"link.txt".into()).unwrap_err();
 
     assert_eq!(error.code, Code::NotFound);
     assert!(!error.message.contains("DUMMY_SECRET"));
@@ -86,7 +89,8 @@ fn no_link_read_refuses_a_symlinked_parent() {
     let (dir, repo) = fixture_with_a_staged_file("protected/secret.txt", "DUMMY_SECRET");
     std::os::unix::fs::symlink("protected", dir.path().join("alias")).unwrap();
 
-    let error = read_working_tree_file_without_links(&repo, "alias/secret.txt").unwrap_err();
+    let error =
+        read_working_tree_file_without_links(&repo, &"alias/secret.txt".into()).unwrap_err();
 
     assert_eq!(error.code, Code::NotFound);
     assert!(!error.message.contains("DUMMY_SECRET"));
@@ -97,7 +101,7 @@ fn no_link_read_reports_a_directory_as_not_found() {
     let (dir, repo) = fixture_with_a_staged_file("tracked.txt", "ordinary");
     fs::create_dir(dir.path().join("directory")).unwrap();
 
-    let error = read_working_tree_file_without_links(&repo, "directory").unwrap_err();
+    let error = read_working_tree_file_without_links(&repo, &"directory".into()).unwrap_err();
 
     assert_eq!(error.code, Code::NotFound);
 }
@@ -109,7 +113,7 @@ fn no_link_read_reports_permission_denied_as_io_error() {
     let original = fs::metadata(&path).unwrap().permissions();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o0)).unwrap();
 
-    let result = read_working_tree_file_without_links(&repo, "private.txt");
+    let result = read_working_tree_file_without_links(&repo, &"private.txt".into());
 
     fs::set_permissions(&path, original).unwrap();
     assert_eq!(result.unwrap_err().code, Code::IoError);
@@ -130,7 +134,7 @@ fn no_link_read_reports_a_fifo_as_not_found() {
         .open(dir.path().join("pipe"))
         .unwrap();
 
-    let result = read_tracked_working_tree_file(&repo, "pipe");
+    let result = read_tracked_working_tree_file(&repo, &"pipe".into());
 
     assert_eq!(result.unwrap_err().code, Code::NotFound);
 }
@@ -141,7 +145,7 @@ fn a_tracked_read_reports_an_index_it_cannot_read() {
     fs::write(dir.path().join(".git/index"), "not an index").unwrap();
     let reopened = git2::Repository::open(dir.path()).unwrap();
 
-    let error = read_tracked_working_tree_file(&reopened, "tracked.txt").unwrap_err();
+    let error = read_tracked_working_tree_file(&reopened, &"tracked.txt".into()).unwrap_err();
 
     assert_eq!(error.code, Code::GitError, "{error:?}");
 }
@@ -173,9 +177,9 @@ fn no_link_final_open_is_nonblocking() {
 }
 
 rejects_invalid_path! {
-    no_link_read_rejects_an_empty_path => "";
-    no_link_read_rejects_the_current_directory => ".";
-    no_link_read_rejects_a_parent_component => "../tracked.txt";
-    no_link_read_rejects_an_absolute_path => "/tracked.txt";
-    no_link_read_rejects_a_nul_byte => "a\0b";
+    no_link_read_rejects_an_empty_path => &"".into();
+    no_link_read_rejects_the_current_directory => &".".into();
+    no_link_read_rejects_a_parent_component => &"../tracked.txt".into();
+    no_link_read_rejects_an_absolute_path => &"/tracked.txt".into();
+    no_link_read_rejects_a_nul_byte => &"a\0b".into();
 }

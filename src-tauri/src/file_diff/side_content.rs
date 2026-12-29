@@ -2,7 +2,7 @@ use trunk_git::diff::{Hunk, hidden_whitespace_changes};
 use trunk_git::widen;
 use trunk_git::working_tree_file;
 
-use crate::syntax;
+use crate::syntax::FileName;
 
 #[derive(Clone, Copy)]
 pub(super) enum DiffSource {
@@ -11,8 +11,8 @@ pub(super) enum DiffSource {
     Commit,
 }
 
-pub(super) fn can_highlight(file_path: &str, hunks: &[Hunk]) -> bool {
-    !hunks.is_empty() && syntax::FileName::of(file_path).has_highlighter()
+pub(super) fn can_highlight(file_name: FileName<'_>, hunks: &[Hunk]) -> bool {
+    !hunks.is_empty() && file_name.has_highlighter()
 }
 
 pub(super) fn side_content(
@@ -79,7 +79,7 @@ fn unstaged_source(
         return Some(bytes);
     }
 
-    working_tree_file::working_tree_diff_source(repo, file.path()?.to_str()?, file.id())
+    working_tree_file::working_tree_diff_source(repo, &file.path_bytes()?.into(), file.id())
 }
 
 fn blob_content(repo: &git2::Repository, oid: git2::Oid) -> Option<Vec<u8>> {

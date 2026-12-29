@@ -4,7 +4,7 @@ use std::ops::Range;
 use crate::changed_run::ReportedLines;
 use crate::diff::{Hunk, Origin};
 use crate::error::{Code, TrunkError};
-use crate::git_path::display_git_path;
+use crate::git_path::GitPath;
 use crate::widen;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -156,13 +156,10 @@ fn last_newline(text: &[u8]) -> Option<&'static [u8]> {
     })
 }
 
-pub(super) fn stale_hunk(file_path: &[u8]) -> TrunkError {
+pub(super) fn stale_hunk(file_path: &GitPath) -> TrunkError {
     TrunkError::new(
         Code::StaleHunk,
-        format!(
-            "{} changed since its diff was shown",
-            display_git_path(file_path).text
-        ),
+        format!("{file_path} changed since its diff was shown"),
     )
 }
 

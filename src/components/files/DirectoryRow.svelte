@@ -3,8 +3,8 @@ import { treeIndent } from "../../lib/chrome-heights.js";
 import { hiddenIn } from "../../lib/diff/hidden-whitespace.js";
 import type { DirectoryNode } from "../../lib/files/build-tree.js";
 import { filesIn } from "../../lib/files/build-tree.js";
-import { displayPath } from "../../lib/files/file-status.js";
-import type { TallyMap } from "../../lib/review/comment-tallies.js";
+import { textPath } from "../../lib/files/file-status.js";
+import type { FileTallies } from "../../lib/review/comment-tallies.js";
 import { tallyInSubtree } from "../../lib/review/comment-tallies.js";
 import { tallyTotal } from "../../lib/review/review-filter.js";
 import FoldChevron from "../../lib/ui/FoldChevron.svelte";
@@ -23,7 +23,7 @@ interface Props {
 	ontoggle: () => void;
 	staging: RowStaging | null;
 	oncontextmenu: ((event: MouseEvent) => void) | null;
-	commentTallies: TallyMap;
+	commentTallies: FileTallies;
 	isLoading: boolean;
 }
 
@@ -101,7 +101,7 @@ function openMenu(event: MouseEvent) {
 			{node.name}
 		{/if}
 	</span>
-	{#if displayPath(node.path) !== node.path}
+	{#if textPath(node.path) === null}
 		<span
 			class="shrink-0 text-caption text-text-muted"
 			data-tooltip="This directory name contains bytes outside UTF-8"

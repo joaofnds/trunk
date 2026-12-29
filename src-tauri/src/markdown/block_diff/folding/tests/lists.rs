@@ -12,7 +12,7 @@ pub(super) fn list(markdown: &str) -> Container {
         markdown,
         Document {
             repo: &REPO,
-            path: "d.md",
+            path: &"d.md".into(),
             rev: &RevSpec::Head,
         },
     )

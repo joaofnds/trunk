@@ -91,7 +91,7 @@ fn is_refused_where_the_editor_shows_another() {
     let repository = merge_stopped_on_a_conflict();
     let before = read(&conflicted_between(["other", "ours", "theirs"]), "file.txt").unwrap();
     let shown = ShownBase {
-        file: "file.txt",
+        file: &"file.txt".into(),
         blob: before.base_oid.unwrap(),
     };
     let selection = MergeBaseSelection {

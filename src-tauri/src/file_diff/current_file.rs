@@ -1,6 +1,6 @@
 mod cache;
 
-use trunk_git::git_path::ShownOldPath;
+use trunk_git::git_path::{GitPath, ShownOldPath, ShownPath};
 use trunk_git::object_id::ObjectId;
 
 use super::highlighting::{MAX_SYNTAX_PARSE_LINES, enrich_file_diff};
@@ -14,7 +14,7 @@ pub(crate) use cache::CurrentSourceCache;
 
 /// `None` where the file cannot be cleaned as git does. A view with no id still shows
 /// the file and only skips the comparison with the version the credit reads.
-fn working_tree_id(repo: &git2::Repository, file_path: &str, bytes: &[u8]) -> Option<ObjectId> {
+fn working_tree_id(repo: &git2::Repository, file_path: &GitPath, bytes: &[u8]) -> Option<ObjectId> {
     let text = trunk_git::working_text::cleaned(repo, file_path, bytes)
         .ok()?
         .ok()?;
@@ -23,9 +23,9 @@ fn working_tree_id(repo: &git2::Repository, file_path: &str, bytes: &[u8]) -> Op
         .map(ObjectId::from)
 }
 
-fn binary_current_file_diff(file_path: &str, size: u64) -> FileDiff {
+fn binary_current_file_diff(path: ShownPath, size: u64) -> FileDiff {
     FileDiff {
-        path: file_path.into(),
+        path,
         old_path: ShownOldPath::default(),
         status: None,
         untracked: false,
@@ -43,15 +43,15 @@ fn binary_current_file_diff(file_path: &str, size: u64) -> FileDiff {
 
 /// Both sides carry `id`, since the view shows the one version on both.
 pub(super) fn build_current_file_diff(
-    file_path: &str,
+    path: ShownPath,
     bytes: Vec<u8>,
     id: Option<ObjectId>,
 ) -> FileDiff {
     let hunk = whole_file_hunk(&String::from_utf8_lossy(&bytes));
     let can_highlight = hunk.new_lines <= MAX_SYNTAX_PARSE_LINES
-        && syntax::FileName::of(file_path).has_highlighter();
+        && syntax::FileName::of(&path.text).has_highlighter();
     let mut file = FileDiff {
-        path: file_path.into(),
+        path,
         old_path: ShownOldPath::default(),
         status: None,
         untracked: false,

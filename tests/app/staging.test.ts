@@ -3,6 +3,7 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor, waitForSome } from "./harness/wait.js";
 import { fileOf } from "./histories/file-of.js";
+import { setupLookalikes, stageRawName } from "./histories/lookalike-names.js";
 
 const FILE = "src/main.ts";
 const MODIFIED_ROW = "M main.ts src";
@@ -222,5 +223,29 @@ describe("discarding every change", () => {
 		await app.settledAfterQuestions(1);
 
 		expect(app.repo.showsWorkingTreeRow()).toBe(false);
+	});
+});
+
+describe("a staged file whose name is not UTF-8", () => {
+	afterEach(teardown);
+
+	it("shows its change and unstages the lines picked in it", async () => {
+		const app = await setupLookalikes();
+		stageRawName(app.repo.path, "edited raw line\nstaged raw line\n");
+		await app.events.externalChange(app.repo.path);
+		await app.staging.open();
+
+		await app.staging.openStagedFile("f\\xff.md");
+		await waitFor("the staged line", () =>
+			app.staging.addedLines().includes("staged raw line"),
+		);
+		await app.staging.selectLines("staged raw line", "staged raw line");
+		await app.staging.unstageSelectedLines();
+
+		await app.elapseUntil(
+			"the file to leave the staged list",
+			() => app.staging.stagedFiles().length === 0,
+		);
+		expect(app.toasts()).toEqual([]);
 	});
 });

@@ -1,6 +1,7 @@
 use tauri::State;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 
 use super::on_repository;
 use crate::file_diff::{FileDiff, unstaged_file};
@@ -11,7 +12,7 @@ use crate::state::RepoState;
 pub(crate) async fn diff_unstaged(
     activity: crate::activity::Activity,
     path: RepoPath,
-    file_path: String,
+    file_path: GitPath,
     options: DiffRequestOptions,
     state: State<'_, RepoState>,
 ) -> Result<Option<FileDiff>, TrunkError> {

@@ -12,5 +12,7 @@ pub(super) fn is_read_into_memory(size: u64, options: u32) -> bool {
         .unwrap();
     register().unwrap();
 
-    !FilterList::load(&repo, "f", options).unwrap().is_empty()
+    !FilterList::load(&repo, &"f".into(), options)
+        .unwrap()
+        .is_empty()
 }

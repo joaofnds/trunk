@@ -35,7 +35,7 @@ pub(crate) fn of_tracked_file(
     selection: Selection,
 ) -> Result<ContentPin, TrunkError> {
     let not_text = || TrunkError::new(Code::NotFound, format!("{file_path} is not text"));
-    let bytes = match read_tracked_working_tree_file(repo, file_path)? {
+    let bytes = match read_tracked_working_tree_file(repo, &file_path.into())? {
         WorkingTreeFile::Binary { .. } => return Err(not_text()),
         WorkingTreeFile::Text(bytes) => bytes,
     };
@@ -60,7 +60,7 @@ pub(crate) fn text_of(
     repo: &git2::Repository,
     file_path: &str,
 ) -> Result<Option<String>, TrunkError> {
-    match read_working_tree_file_without_links(repo, file_path) {
+    match read_working_tree_file_without_links(repo, &file_path.into()) {
         Ok(WorkingTreeFile::Text(bytes)) => Ok(String::from_utf8(bytes).ok()),
         Err(unreadable) if unreadable.code == Code::IoError => Err(unreadable),
         Ok(WorkingTreeFile::Binary { .. }) | Err(_) => Ok(None),

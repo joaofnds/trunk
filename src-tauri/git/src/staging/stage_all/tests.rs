@@ -105,7 +105,7 @@ mod when_an_untracked_repository_is_nested_in_the_working_tree {
         let (dir, repo) = fixture();
         let commit = nested_repository(dir.path());
 
-        stage_paths(&repo, &["nested/"]).unwrap();
+        stage_paths(&repo, &["nested/".into()]).unwrap();
 
         assert_eq!(
             staged_commit(&repo),

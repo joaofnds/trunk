@@ -5,6 +5,7 @@ import {
 } from "../../__tests__/helpers/review/view-descriptors.js";
 import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
+import { pathKey } from "../files/file-status.js";
 import {
 	commentsForView,
 	indexFileThreads,
@@ -73,9 +74,9 @@ describe(commentsForView, () => {
 			.onLines({ commit_oid: "deadbeef", file_path: FILE, start_line: 10 })
 			.build();
 
-		expect(commentsForView([comment], commitView("deadbeef"), FILE)).toEqual([
-			comment,
-		]);
+		expect(
+			commentsForView([comment], commitView("deadbeef"), pathKey(FILE)),
+		).toEqual([comment]);
 	});
 
 	it("excludes a comment anchored to a different commit OID", () => {
@@ -83,9 +84,19 @@ describe(commentsForView, () => {
 			.onLines({ commit_oid: "other-oid", file_path: FILE, start_line: 10 })
 			.build();
 
-		expect(commentsForView([comment], commitView("deadbeef"), FILE)).toEqual(
-			[],
-		);
+		expect(
+			commentsForView([comment], commitView("deadbeef"), pathKey(FILE)),
+		).toEqual([]);
+	});
+
+	it("excludes the comments of a file whose name only reads the same", () => {
+		const comment = new ThreadBuilder({ id: aThreadId("c1") })
+			.onLines({ commit_oid: "deadbeef", file_path: FILE, start_line: 10 })
+			.build();
+
+		expect(
+			commentsForView([comment], commitView("deadbeef"), pathKey(FILE, [255])),
+		).toEqual([]);
 	});
 
 	it("matches an unstaged comment against the working_tree_snapshot", () => {
@@ -98,7 +109,7 @@ describe(commentsForView, () => {
 			.onLines({ commit_oid: "wt-oid", file_path: FILE, start_line: 3 })
 			.build();
 
-		expect(commentsForView([comment], view, FILE)).toEqual([comment]);
+		expect(commentsForView([comment], view, pathKey(FILE))).toEqual([comment]);
 	});
 
 	it("does not match an index-anchored comment in the unstaged view", () => {
@@ -111,7 +122,7 @@ describe(commentsForView, () => {
 			.onLines({ commit_oid: "idx-oid", file_path: FILE, start_line: 3 })
 			.build();
 
-		expect(commentsForView([comment], view, FILE)).toEqual([]);
+		expect(commentsForView([comment], view, pathKey(FILE))).toEqual([]);
 	});
 
 	it("matches a staged comment against the index_snapshot", () => {
@@ -124,7 +135,7 @@ describe(commentsForView, () => {
 			.onLines({ commit_oid: "idx-oid", file_path: FILE, start_line: 5 })
 			.build();
 
-		expect(commentsForView([comment], view, FILE)).toEqual([comment]);
+		expect(commentsForView([comment], view, pathKey(FILE))).toEqual([comment]);
 	});
 
 	it("returns [] for a conflicted view even with an OID-bearing anchor", () => {
@@ -137,7 +148,7 @@ describe(commentsForView, () => {
 			.onLines({ commit_oid: "deadbeef", file_path: FILE, start_line: 5 })
 			.build();
 
-		expect(commentsForView([comment], view, FILE)).toEqual([]);
+		expect(commentsForView([comment], view, pathKey(FILE))).toEqual([]);
 	});
 
 	it("returns [] when the resolved OID is null", () => {
@@ -150,7 +161,7 @@ describe(commentsForView, () => {
 			.onLines({ commit_oid: "wt-oid", file_path: FILE, start_line: 3 })
 			.build();
 
-		expect(commentsForView([comment], view, FILE)).toEqual([]);
+		expect(commentsForView([comment], view, pathKey(FILE))).toEqual([]);
 	});
 
 	it("excludes a comment anchored to a different file path", () => {
@@ -162,15 +173,17 @@ describe(commentsForView, () => {
 			})
 			.build();
 
-		expect(commentsForView([comment], commitView("deadbeef"), FILE)).toEqual(
-			[],
-		);
+		expect(
+			commentsForView([comment], commitView("deadbeef"), pathKey(FILE)),
+		).toEqual([]);
 	});
 
 	it("excludes commit-level notes (anchor null)", () => {
 		const note = new ThreadBuilder({ id: aThreadId("n1") }).build();
 
-		expect(commentsForView([note], commitView("deadbeef"), FILE)).toEqual([]);
+		expect(
+			commentsForView([note], commitView("deadbeef"), pathKey(FILE)),
+		).toEqual([]);
 	});
 
 	it("keeps only the matching comments out of a mixed list", () => {
@@ -193,7 +206,7 @@ describe(commentsForView, () => {
 			commentsForView(
 				[match, wrongOid, wrongFile, note],
 				commitView("deadbeef"),
-				FILE,
+				pathKey(FILE),
 			),
 		).toEqual([match]);
 	});
@@ -204,9 +217,9 @@ describe(commentsForView, () => {
 				.pinnedTo({ file_path: FILE, start_line: 3 })
 				.build();
 
-			expect(commentsForView([comment], currentFileView(), FILE)).toEqual([
-				comment,
-			]);
+			expect(
+				commentsForView([comment], currentFileView(), pathKey(FILE)),
+			).toEqual([comment]);
 		});
 
 		it("excludes a thread pinned to another file", () => {
@@ -214,7 +227,9 @@ describe(commentsForView, () => {
 				.pinnedTo({ file_path: "src/other.ts", start_line: 3 })
 				.build();
 
-			expect(commentsForView([comment], currentFileView(), FILE)).toEqual([]);
+			expect(
+				commentsForView([comment], currentFileView(), pathKey(FILE)),
+			).toEqual([]);
 		});
 
 		it("excludes a thread whose pinned block the file no longer holds", () => {
@@ -223,7 +238,9 @@ describe(commentsForView, () => {
 				.with({ resolved_start_line: null })
 				.build();
 
-			expect(commentsForView([comment], currentFileView(), FILE)).toEqual([]);
+			expect(
+				commentsForView([comment], currentFileView(), pathKey(FILE)),
+			).toEqual([]);
 		});
 
 		it("excludes an anchored thread on the same file", () => {
@@ -231,7 +248,9 @@ describe(commentsForView, () => {
 				.onLines({ commit_oid: "deadbeef", file_path: FILE, start_line: 10 })
 				.build();
 
-			expect(commentsForView([comment], currentFileView(), FILE)).toEqual([]);
+			expect(
+				commentsForView([comment], currentFileView(), pathKey(FILE)),
+			).toEqual([]);
 		});
 	});
 
@@ -240,9 +259,9 @@ describe(commentsForView, () => {
 			.pinnedTo({ file_path: FILE, start_line: 3 })
 			.build();
 
-		expect(commentsForView([comment], commitView("deadbeef"), FILE)).toEqual(
-			[],
-		);
+		expect(
+			commentsForView([comment], commitView("deadbeef"), pathKey(FILE)),
+		).toEqual([]);
 	});
 });
 

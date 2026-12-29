@@ -69,7 +69,7 @@ export function buildTree(files: readonly FilteredFile[]): TreeNode[] {
 
 class Directories {
 	readonly roots: GrowingNode[] = [];
-	readonly #byPath = new Map<string, GrowingDirectory>();
+	readonly #byPath = new Map<FileKey, GrowingDirectory>();
 	readonly #above = new Map<string, readonly GrowingDirectory[]>();
 
 	insert(file: FilteredFile): void {

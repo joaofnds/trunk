@@ -1,13 +1,7 @@
 import type { FileStatus } from "../command-replies.js";
 import { buildTree, collectFilePaths } from "../files/build-tree.js";
-import {
-	displayPath,
-	type FileKey,
-	fileKey,
-	pathKey,
-} from "../files/file-status.js";
+import { type FileKey, fileKey } from "../files/file-status.js";
 import type { MergePicksStore } from "../merge/merge-picks.js";
-import { showToast } from "../toast.svelte.js";
 import type { WorkingTree } from "./working-tree.svelte.js";
 import type {
 	StagingAction,
@@ -70,16 +64,6 @@ export class StagingSelection {
 	}
 
 	async open(path: FileKey, kind: StagingSection) {
-		if (!this.#canPreview(path, kind)) {
-			showToast(
-				kind === "conflicted"
-					? "Resolve filenames containing non-UTF-8 bytes with Git in the terminal."
-					: "Working-tree previews require UTF-8 filenames. Stage, unstage or discard this file from the file list.",
-				"error",
-			);
-			return;
-		}
-
 		this.view.onopen();
 		const open = this.view.diff.selected;
 		if (open?.path === path && open.kind === kind) return;
@@ -174,14 +158,6 @@ export class StagingSelection {
 		);
 	}
 
-	#canPreview(path: FileKey, kind: StagingSection): boolean {
-		const listed = this.view.tree
-			.files(kind)
-			.find((file) => fileKey(file) === path);
-
-		return displayPath(path) === path && !listed?.old_path_bytes;
-	}
-
 	#neighborOf(path: FileKey, section: StagingSection): FileKey | null {
 		const files = this.view.filtered(section) ?? this.view.tree.files(section);
 		const paths = this.view.treeView()
@@ -198,15 +174,12 @@ export class StagingSelection {
 		const repo = this.view.repository();
 		if (repo === null || !tree.known) return [];
 
-		const conflicted = new Set(
-			tree.files("conflicted").map((file) => file.path),
-		);
+		const conflicted = new Set(tree.files("conflicted").map(fileKey));
 
 		return mergePicks
 			.draftPaths(repo)
 			.filter(
 				(path) => !conflicted.has(path) && !mergePicks.isSaving({ repo, path }),
-			)
-			.map((path) => pathKey(path));
+			);
 	}
 }

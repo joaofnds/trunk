@@ -7,6 +7,7 @@ use super::under_index::{commits_under_index, index_over};
 use crate::diff::{DiffRequestOptions, commit_diff};
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
+use crate::git_path::GitPath;
 use crate::head;
 use crate::history_start::HistoryStart;
 use crate::line_origin::{Refusal, StartVersion, UncommittedChange, UncommittedVersion, Version};
@@ -44,7 +45,7 @@ pub(super) struct Chains<'r> {
 }
 
 impl Chains<'_> {
-    pub(super) fn shown(&self, shown: ShownFile, path: &str) -> Result<Version, Stop> {
+    pub(super) fn shown(&self, shown: ShownFile, path: &GitPath) -> Result<Version, Stop> {
         match shown {
             ShownFile::Commit(commit) => self.start(commit, path)?.ok_or_else(|| absent(path)),
             ShownFile::Head => {
@@ -60,19 +61,19 @@ impl Chains<'_> {
         }
     }
 
-    fn start(&self, commit: Oid, path: &str) -> Result<Option<Version>, Stop> {
+    fn start(&self, commit: Oid, path: &GitPath) -> Result<Option<Version>, Stop> {
         let tree = self.repo.find_commit(commit)?.tree()?;
 
         Ok(self.tree_text(&tree, path)?.map(|text| {
             Version::Start(StartVersion {
-                start: HistoryStart::new(commit, path),
+                start: HistoryStart::new(commit, path.clone()),
                 text,
             })
         }))
     }
 
-    fn tree_text(&self, tree: &git2::Tree<'_>, path: &str) -> Result<Option<Vec<u8>>, Stop> {
-        let Some(entry) = tree_entry::at(tree, Path::new(path))? else {
+    fn tree_text(&self, tree: &git2::Tree<'_>, path: &GitPath) -> Result<Option<Vec<u8>>, Stop> {
+        let Some(entry) = tree_entry::at(tree, path.as_path()?)? else {
             return Ok(None);
         };
 
@@ -95,7 +96,7 @@ impl Chains<'_> {
 
     /// Every version is diffed against the one index read here, as the staged view diffs
     /// HEAD.
-    fn index(&self, path: &str) -> Result<Version, Stop> {
+    fn index(&self, path: &GitPath) -> Result<Version, Stop> {
         let index = self.repo.index()?;
         let text = self.index_text(&index, path)?.ok_or_else(|| absent(path))?;
 
@@ -112,26 +113,28 @@ impl Chains<'_> {
         }))
     }
 
-    fn index_text(&self, index: &git2::Index, path: &str) -> Result<Option<Vec<u8>>, Stop> {
-        if let Some(entry) = index.get_path(Path::new(path), 0) {
+    fn index_text(&self, index: &git2::Index, path: &GitPath) -> Result<Option<Vec<u8>>, Stop> {
+        let place = path.as_path()?;
+        if let Some(entry) = index.get_path(place, 0) {
             refuse_special_mode(entry.mode)?;
             return self.blob_text(entry.id).map(Some);
         }
 
-        if is_conflicted(index, path) {
+        if is_conflicted(index, place) {
             return Err(Refusal::Conflicted.into());
         }
 
         Ok(None)
     }
 
-    fn working_tree(&self, path: &str) -> Result<Version, Stop> {
+    fn working_tree(&self, path: &GitPath) -> Result<Version, Stop> {
         self.working_tree_read(path).map(|(_, version)| version)
     }
 
-    fn working_tree_read(&self, path: &str) -> Result<(Vec<u8>, Version), Stop> {
+    fn working_tree_read(&self, path: &GitPath) -> Result<(Vec<u8>, Version), Stop> {
         let index = self.repo.index()?;
-        let entry = index.get_path(Path::new(path), 0);
+        let place = path.as_path()?;
+        let entry = index.get_path(place, 0);
         if let Some(entry) = &entry {
             match refuse_special_mode(entry.mode) {
                 Err(Stop::Refused(Refusal::Symlink))
@@ -152,7 +155,7 @@ impl Chains<'_> {
 
         let text = cleaned(self.repo, path, &bytes)?.map_err(Stop::Refused)?;
 
-        let (change, below) = if entry.is_some() || is_conflicted(&index, path) {
+        let (change, below) = if entry.is_some() || is_conflicted(&index, place) {
             let below = match self.index(path) {
                 Err(Stop::Refused(Refusal::Symlink)) => Vec::new(),
                 below => vec![below?],
@@ -173,7 +176,7 @@ impl Chains<'_> {
     fn over_parent(
         &self,
         commit: Oid,
-        path: &str,
+        path: &GitPath,
         change: UncommittedChange,
     ) -> Result<Version, Stop> {
         let commit = self.repo.find_commit(commit)?;
@@ -198,9 +201,9 @@ impl Chains<'_> {
         &self,
         diff: &git2::Diff<'_>,
         commit: Oid,
-        path: &str,
+        path: &GitPath,
     ) -> Result<Option<Version>, Stop> {
-        path_below(diff, path)?.map_or(Ok(None), |below| self.start(commit, &below))
+        path_below(diff, path).map_or(Ok(None), |below| self.start(commit, &below))
     }
 }
 
@@ -216,28 +219,23 @@ fn refuse_special_mode(mode: u32) -> Result<(), Stop> {
     Ok(())
 }
 
-fn is_conflicted(index: &git2::Index, path: &str) -> bool {
-    (1..=3).any(|stage| index.get_path(Path::new(path), stage).is_some())
+fn is_conflicted(index: &git2::Index, path: &Path) -> bool {
+    (1..=3).any(|stage| index.get_path(path, stage).is_some())
 }
 
-fn path_below(diff: &git2::Diff<'_>, path: &str) -> Result<Option<String>, Stop> {
+fn path_below(diff: &git2::Diff<'_>, path: &GitPath) -> Option<GitPath> {
     let delta = diff
         .deltas()
         .filter(|delta| delta.status() != Delta::Deleted)
-        .find(|delta| delta.new_file().path() == Some(Path::new(path)));
+        .find(|delta| delta.new_file().path_bytes() == Some(path.as_bytes()));
     match delta {
-        None => Ok(Some(path.to_owned())),
-        Some(delta) if matches!(delta.status(), Delta::Added | Delta::Untracked) => Ok(None),
-        Some(delta) => delta
-            .old_file()
-            .path_bytes()
-            .and_then(|old| std::str::from_utf8(old).ok())
-            .map(|old| Some(old.to_owned()))
-            .ok_or(Stop::Refused(Refusal::PathNotUtf8)),
+        None => Some(path.clone()),
+        Some(delta) if matches!(delta.status(), Delta::Added | Delta::Untracked) => None,
+        Some(delta) => delta.old_file().path_bytes().map(GitPath::from),
     }
 }
 
-fn absent(path: &str) -> Stop {
+fn absent(path: &GitPath) -> Stop {
     Stop::Failed(TrunkError::new(
         Code::NotFound,
         format!("no file at {path} on this side"),

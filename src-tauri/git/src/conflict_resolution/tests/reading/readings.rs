@@ -13,6 +13,10 @@ pub(super) fn merged_into(text: &str) -> [MergeRegion; 1] {
 }
 
 pub(super) fn read_to_take_a_side(repository: &TestRepository) -> Result<ConflictSides, Code> {
-    ConflictSides::read(&repository.repo(), "file.txt", MergeReadPurpose::Resolution)
-        .map_err(|error| error.code)
+    ConflictSides::read(
+        &repository.repo(),
+        &"file.txt".into(),
+        MergeReadPurpose::Resolution,
+    )
+    .map_err(|error| error.code)
 }

@@ -1,7 +1,7 @@
 import type { FileStatus } from "../command-replies.js";
 import { sidesOf } from "../files/diff-sides.js";
 import { copyEntry, pathMenuEntriesOf } from "../files/file-menu.js";
-import { displayPath, type FileKey, fileKey } from "../files/file-status.js";
+import { type FileKey, fileKey } from "../files/file-status.js";
 import { type ShownFile, shownFileOf } from "../files/shown-file.js";
 import { type MenuGroup, type MenuOpener, popupMenu } from "../native-menu.js";
 import { isUntracked } from "./file-discard.js";
@@ -113,7 +113,6 @@ export class StagingMenus {
 		];
 	}
 
-	/** A name the diff cannot show still lists its history. */
 	#history(section: StagingSide, file: FileStatus): MenuGroup {
 		const sides = sidesOf({ kind: section, commit: null });
 		const shown = shownFileOf(sides, file, { ofCommit: false });
@@ -123,8 +122,7 @@ export class StagingMenus {
 			{
 				text: "Show File History",
 				action: () => {
-					const previews = !file.path_bytes && !file.old_path_bytes;
-					if (previews) this.view.onselect(fileKey(file), section);
+					this.view.onselect(fileKey(file), section);
 					this.view.onfilehistory(shown);
 				},
 			},
@@ -134,7 +132,7 @@ export class StagingMenus {
 	#copies(path: FileKey, oldPath: string | null = null): MenuGroup {
 		return pathMenuEntriesOf({
 			repoPath: this.repo,
-			path: displayPath(path),
+			path,
 			oldPath,
 		}).map(copyEntry);
 	}

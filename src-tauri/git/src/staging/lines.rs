@@ -12,7 +12,7 @@ use crate::diff::{
 };
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
-use crate::git_path::{display_git_path, git_path};
+use crate::git_path::GitPath;
 use crate::write_gate;
 use index_edit::IndexEdit;
 
@@ -27,7 +27,7 @@ use index_edit::IndexEdit;
 /// write.
 pub fn stage_lines(
     repo: &Repository,
-    file_path: &[u8],
+    file_path: &GitPath,
     is_shown: impl Fn(&Hunk) -> bool,
     selection: LineSelection<'_>,
     options: &DiffRequestOptions,
@@ -56,7 +56,7 @@ pub fn stage_lines(
 /// As `stage_lines`, against the file's staged diff.
 pub fn unstage_lines(
     repo: &Repository,
-    file_path: &[u8],
+    file_path: &GitPath,
     is_shown: impl Fn(&Hunk) -> bool,
     selection: LineSelection<'_>,
     options: &DiffRequestOptions,
@@ -85,7 +85,7 @@ pub fn unstage_lines(
 /// working tree will not take the result.
 pub fn discard_lines(
     repo: &Repository,
-    file_path: &[u8],
+    file_path: &GitPath,
     is_shown: impl Fn(&Hunk) -> bool,
     selection: LineSelection<'_>,
     options: &DiffRequestOptions,
@@ -100,7 +100,7 @@ pub fn discard_lines(
 
 fn discard_from_working_tree(
     repo: &Repository,
-    file_path: &[u8],
+    file_path: &GitPath,
     is_shown: impl Fn(&Hunk) -> bool,
     selection: LineSelection<'_>,
     options: &DiffRequestOptions,
@@ -122,7 +122,7 @@ fn discard_from_working_tree(
     discard::revert_lines(
         repo,
         &root,
-        git_path(file_path)?,
+        file_path.as_path()?,
         original,
         patch,
         &selected,
@@ -131,7 +131,7 @@ fn discard_from_working_tree(
 
 fn unstaged_patch<'r>(
     repo: &'r Repository,
-    file_path: &[u8],
+    file_path: &GitPath,
     options: &DiffRequestOptions,
 ) -> Result<Patch<'r>, TrunkError> {
     patch_of_lines(&unstaged_view_diff(repo, file_path, options)?, file_path)
@@ -139,13 +139,13 @@ fn unstaged_patch<'r>(
 
 fn staged_patch<'r>(
     repo: &'r Repository,
-    file_path: &[u8],
+    file_path: &GitPath,
     options: &DiffRequestOptions,
 ) -> Result<Patch<'r>, TrunkError> {
     patch_of_lines(&staged_diff(repo, options)?, file_path)
 }
 
-fn patch_of_lines<'r>(diff: &Diff<'r>, file_path: &[u8]) -> Result<Patch<'r>, TrunkError> {
+fn patch_of_lines<'r>(diff: &Diff<'r>, file_path: &GitPath) -> Result<Patch<'r>, TrunkError> {
     let patch = match file_indices(diff, file_path).as_slice() {
         [] => Err(stale_hunk(file_path)),
         [index] => Patch::from_diff(diff, *index)?.ok_or_else(|| stale_hunk(file_path)),
@@ -162,7 +162,7 @@ fn patch_of_lines<'r>(diff: &Diff<'r>, file_path: &[u8]) -> Result<Patch<'r>, Tr
 }
 
 fn selected_lines(
-    file_path: &[u8],
+    file_path: &GitPath,
     patch: &Patch<'_>,
     is_shown: impl Fn(&Hunk) -> bool,
     selection: LineSelection<'_>,
@@ -189,13 +189,10 @@ fn a_side_is(kind: impl Fn(u32) -> bool, patch: &Patch<'_>) -> bool {
     kind(delta.old_file().mode().into()) || kind(delta.new_file().mode().into())
 }
 
-fn only_whole(file_path: &[u8], why: &str) -> TrunkError {
+fn only_whole(file_path: &GitPath, why: &str) -> TrunkError {
     TrunkError::new(
         Code::OnlyWhole,
-        format!(
-            "{} {why}, so its change cannot be taken in parts.",
-            display_git_path(file_path).text
-        ),
+        format!("{file_path} {why}, so its change cannot be taken in parts."),
     )
 }
 

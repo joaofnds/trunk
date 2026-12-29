@@ -3,7 +3,7 @@ mod addresses;
 use super::fixtures::{ChangedBlock, asking, asking_in, assert_has, diff_rows, file_rows};
 use crate::markdown::document::has_url_scheme;
 use crate::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks};
-use addresses::at_head;
+use addresses::path_beside;
 use std::fs;
 use trunk_git::rev_spec::RevSpec;
 use trunk_git::test_repo::fixture;
@@ -85,50 +85,53 @@ mod the_path_of_an_image {
     #[test]
     fn starts_at_the_document() {
         assert_eq!(
-            at_head("docs/README.md").path_of("img/logo.png"),
-            "docs/img/logo.png"
+            path_beside("docs/README.md", "img/logo.png"),
+            "docs/img/logo.png".into()
         );
     }
 
     #[test]
     fn climbs_out_of_the_document_folder() {
         assert_eq!(
-            at_head("docs/README.md").path_of("../assets/x.png"),
-            "assets/x.png"
+            path_beside("docs/README.md", "../assets/x.png"),
+            "assets/x.png".into()
         );
     }
 
     #[test]
     fn keeps_a_backslash_in_the_document_folder_as_part_of_its_name() {
         assert_eq!(
-            at_head("a\\b/README.md").path_of("logo.png"),
-            "a\\b/logo.png"
+            path_beside("a\\b/README.md", "logo.png"),
+            "a\\b/logo.png".into()
         );
     }
 
     #[test]
     fn stays_as_written_beside_a_document_at_the_root() {
-        assert_eq!(at_head("README.md").path_of("logo.png"), "logo.png");
+        assert_eq!(path_beside("README.md", "logo.png"), "logo.png".into());
     }
 
     #[test]
     fn starts_at_the_repository_root_after_a_slash() {
-        assert_eq!(at_head("docs/README.md").path_of("/root.png"), "root.png");
+        assert_eq!(
+            path_beside("docs/README.md", "/root.png"),
+            "root.png".into()
+        );
     }
 
     #[test]
     fn has_the_characters_its_address_encodes() {
         assert_eq!(
-            at_head("README.md").path_of("img/my%20logo%20%231.png"),
-            "img/my logo #1.png"
+            path_beside("README.md", "img/my%20logo%20%231.png"),
+            "img/my logo #1.png".into()
         );
     }
 
     #[test]
     fn leaves_out_the_query_and_the_fragment_of_its_address() {
         assert_eq!(
-            at_head("README.md").path_of("logo.svg?raw=true#gh-dark-mode-only"),
-            "logo.svg"
+            path_beside("README.md", "logo.svg?raw=true#gh-dark-mode-only"),
+            "logo.svg".into()
         );
     }
 }

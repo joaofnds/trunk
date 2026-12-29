@@ -3,6 +3,7 @@ use super::without_links::{
     open_regular_file_with,
 };
 use crate::error::{Code, TrunkError};
+use crate::git_path::GitPath;
 use crate::widen;
 use cap_std::fs::{Dir, File, Permissions};
 use std::io::{self, Read, Seek, Write};
@@ -19,7 +20,7 @@ impl<'a> WorkingTreeEdit<'a> {
     ///
     /// Returns `conflict_changed` when a regular file is no longer there, a link in its
     /// place included, and `io_error` when it will not read.
-    pub fn open(repo: &git2::Repository, input: &'a str) -> Result<Self, TrunkError> {
+    pub fn open(repo: &git2::Repository, input: &'a GitPath) -> Result<Self, TrunkError> {
         let path = ValidatedRelativePath::parse(input)?;
         let directory = open_parent(repo, &path).map_err(changed_when_gone)?;
         let mut file = open_regular_file(&directory, &path).map_err(changed_when_gone)?;

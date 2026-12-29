@@ -1,3 +1,4 @@
+use trunk_git::git_path::GitPath;
 use trunk_git::rev_spec::RevSpec;
 
 use super::document::Document;
@@ -9,8 +10,8 @@ pub(crate) struct MarkdownDiffRequest {
     /// Differs from `repo_path` for a window on another machine, which puts this machine in
     /// front and asks its own Trunk for each image by that name.
     pub asset_repo: RepoPath,
-    pub file_path: String,
-    pub old_path: Option<String>,
+    pub file_path: GitPath,
+    pub old_path: Option<GitPath>,
     pub before_rev: RevSpec,
     pub after_rev: RevSpec,
     pub ignore_whitespace: bool,
@@ -21,12 +22,12 @@ impl MarkdownDiffRequest {
     pub(super) fn before(&self) -> Document<'_> {
         Document {
             repo: &self.asset_repo,
-            path: self.old_path.as_deref().unwrap_or(&self.file_path),
+            path: self.old_path.as_ref().unwrap_or(&self.file_path),
             rev: &self.before_rev,
         }
     }
 
-    pub(super) fn after(&self) -> Document<'_> {
+    pub(super) const fn after(&self) -> Document<'_> {
         Document {
             repo: &self.asset_repo,
             path: &self.file_path,

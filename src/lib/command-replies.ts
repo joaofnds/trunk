@@ -44,7 +44,7 @@ export type CommittedLines = { readonly commit: CommitId, readonly source_path: 
 
 export type Conclusion = { readonly "kind": "committed" } | { readonly "kind": "skipped" } | { readonly "kind": "needs_message" } | { readonly "kind": "stopped" } & ConflictStop;
 
-export type ConfirmedFile = { readonly path: string, readonly revision: string, };
+export type ConfirmedFile = { readonly path: GitPath, readonly revision: string, };
 
 export type ConflictStop = { readonly operation: StoppedOperation, 
 /**
@@ -171,6 +171,8 @@ readonly number: number, readonly text: string, readonly written: number, };
 
 export type FontFamily = { readonly name: string, readonly monospace: boolean, };
 
+export type GitPath = string | ReadonlyArray<number>;
+
 export type GraphCommit = { readonly oid: CommitId, readonly short_oid: string, readonly summary: string, readonly body: string | null, readonly author_name: string, readonly author_email: string, readonly author_timestamp: number, readonly parent_oids: ReadonlyArray<CommitId>, readonly column: number, readonly color_index: number, readonly edges: ReadonlyArray<GraphEdge>, readonly refs: ReadonlyArray<RefLabel>, readonly is_head: boolean, readonly is_merge: boolean, readonly is_branch_tip: boolean, readonly is_stash: boolean, readonly in_head_chain: boolean, 
 /**
  * `None` when nothing points at the commit that opened this row's lane.
@@ -229,7 +231,7 @@ export type Mac = { readonly name: string, readonly online: boolean, readonly la
 
 export type Macs = { readonly "kind": "no_tailscale" } | { readonly "kind": "off", readonly why: string, } | { readonly "kind": "tagged" } | { readonly "kind": "no_magic_dns" } | { readonly "kind": "listed", readonly macs: ReadonlyArray<Mac>, readonly https: boolean, };
 
-export type MarkConfirmation = { readonly files: ReadonlyArray<ConfirmedFile>, readonly marked: ReadonlyArray<string>, };
+export type MarkConfirmation = { readonly files: ReadonlyArray<ConfirmedFile>, readonly marked: ReadonlyArray<ShownPath>, };
 
 export type MarkdownDiff = { readonly rows: ReadonlyArray<MarkdownRow>, 
 /**
@@ -292,7 +294,7 @@ readonly commit: OperationCommit | null, readonly progress: RebaseProgress | nul
 
 export type OperationCommit = { readonly oid: CommitId, readonly summary: string, };
 
-export type OriginRefusal = "binary" | "submodule" | "symlink" | "pathNotUtf8" | "tooLarge" | "conflicted" | "filterDriver" | "workingTreeEncoding" | "identCleanedDifferently" | "checkoutLinesDiffer";
+export type OriginRefusal = "binary" | "submodule" | "symlink" | "tooLarge" | "conflicted" | "filterDriver" | "workingTreeEncoding" | "identCleanedDifferently" | "checkoutLinesDiffer";
 
 export type OrphanReason = "CommitGone" | "FileGone" | "LineOutOfRange" | "ContentGone" | "Unreadable";
 
@@ -370,7 +372,17 @@ export type SharingState = { readonly sharing: SharingKind, readonly canTurnOn: 
 
 export type SharingTurnedOff = { readonly state: SharingState, readonly left: ReadonlyArray<string>, };
 
-export type ShownStart = { readonly commit: CommitId, readonly path: string, readonly lines: LineSpan | null, };
+export type ShownPath = { readonly path: string, 
+/**
+ * Set only when the shown path escapes some of its bytes.
+ */
+readonly path_bytes?: ReadonlyArray<number>, };
+
+export type ShownStart = { readonly commit: CommitId, readonly lines: LineSpan | null, readonly path: string, 
+/**
+ * Set only when the shown path escapes some of its bytes.
+ */
+readonly path_bytes?: ReadonlyArray<number>, };
 
 export type ShownStep = { readonly change: UncommittedChangeKind, };
 
@@ -410,7 +422,11 @@ export type ThreadId = string & { readonly [kind]: "ThreadId" };
 
 export type ThreadState = "open" | "addressed" | "done" | "dismissed";
 
-export type TrackedFile = { readonly path: string, readonly changed: boolean, };
+export type TrackedFile = { readonly changed: boolean, readonly path: string, 
+/**
+ * Set only when the shown path escapes some of its bytes.
+ */
+readonly path_bytes?: ReadonlyArray<number>, };
 
 export type UncommittedChangeKind = "staged" | "unstaged" | "untracked" | "stashed" | "snapshot";
 

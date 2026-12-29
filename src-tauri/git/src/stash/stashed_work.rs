@@ -6,7 +6,7 @@ use git2::{Index, IndexEntry, Repository, Tree};
 use super::{paths_of, would_overwrite};
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
-use crate::git_path::{display_git_path, git_path};
+use crate::git_path::{GitPath, git_path};
 use crate::status::{Change, ChangedFile, changed_files};
 use crate::tree_entry;
 
@@ -68,7 +68,7 @@ impl<'r> StashedWork<'r> {
             }
 
             if tree_entry::is_taken(head, path)? {
-                blocked.push(display_git_path(&entry.path).text);
+                blocked.push(GitPath::from(entry.path.as_slice()).to_string());
             } else {
                 restored.files.add(entry)?;
                 restored.untracked.push(path.to_owned());

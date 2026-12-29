@@ -1,9 +1,9 @@
 use crate::error::{Code, TrunkError};
+use crate::git_path::GitPath;
 use crate::head;
 use crate::rev_spec::RevSpec;
 use crate::tree_entry;
 use crate::working_tree_file::read_working_tree_bytes_or_link;
-use std::path::Path;
 
 /// Only the working tree touches the filesystem, so it alone refuses a path that leaves
 /// the repository through `..` or a link.
@@ -17,7 +17,7 @@ use std::path::Path;
 /// the index, a commit, a folder or a file's text will not read.
 pub fn read_file_at(
     repo: &git2::Repository,
-    file_path: &str,
+    file_path: &GitPath,
     rev: &RevSpec,
 ) -> Result<Vec<u8>, TrunkError> {
     match rev {
@@ -44,7 +44,7 @@ pub fn read_file_at(
 /// through a linked folder returns `not_found`.
 pub fn read_recorded_file_at(
     repo: &git2::Repository,
-    file_path: &str,
+    file_path: &GitPath,
     rev: &RevSpec,
 ) -> Result<Vec<u8>, TrunkError> {
     match rev {
@@ -53,19 +53,25 @@ pub fn read_recorded_file_at(
     }
 }
 
-fn read_working_tree_file(repo: &git2::Repository, file_path: &str) -> Result<Vec<u8>, TrunkError> {
+fn read_working_tree_file(
+    repo: &git2::Repository,
+    file_path: &GitPath,
+) -> Result<Vec<u8>, TrunkError> {
     let workdir = repo.workdir().ok_or_else(|| {
         TrunkError::new(Code::BareRepo, "cannot read working tree of a bare repo")
     })?;
     let root = workdir.canonicalize()?;
-    let target = root.join(file_path).canonicalize().map_err(|error| {
-        let code = if error.kind() == std::io::ErrorKind::NotFound {
-            Code::NotFound
-        } else {
-            Code::IoError
-        };
-        TrunkError::new(code, format!("{file_path}: {error}"))
-    })?;
+    let target = root
+        .join(file_path.as_path()?)
+        .canonicalize()
+        .map_err(|error| {
+            let code = if error.kind() == std::io::ErrorKind::NotFound {
+                Code::NotFound
+            } else {
+                Code::IoError
+            };
+            TrunkError::new(code, format!("{file_path}: {error}"))
+        })?;
     if !target.starts_with(&root) {
         return Err(TrunkError::new(
             Code::PathEscape,
@@ -76,7 +82,7 @@ fn read_working_tree_file(repo: &git2::Repository, file_path: &str) -> Result<Ve
     Ok(std::fs::read(&target)?)
 }
 
-fn read_head_blob(repo: &git2::Repository, file_path: &str) -> Result<Vec<u8>, TrunkError> {
+fn read_head_blob(repo: &git2::Repository, file_path: &GitPath) -> Result<Vec<u8>, TrunkError> {
     let tree = head::tree(repo)?.ok_or_else(|| {
         TrunkError::new(
             Code::NotFound,
@@ -87,10 +93,10 @@ fn read_head_blob(repo: &git2::Repository, file_path: &str) -> Result<Vec<u8>, T
     read_tree_blob(repo, &tree, file_path)
 }
 
-fn read_index_blob(repo: &git2::Repository, file_path: &str) -> Result<Vec<u8>, TrunkError> {
+fn read_index_blob(repo: &git2::Repository, file_path: &GitPath) -> Result<Vec<u8>, TrunkError> {
     let index = repo.index()?;
     let entry = index
-        .get_path(Path::new(file_path), 0)
+        .get_path(file_path.as_path()?, 0)
         .ok_or_else(|| TrunkError::new(Code::NotFound, format!("not in index: {file_path}")))?;
     let blob = repo.find_blob(entry.id)?;
 
@@ -100,9 +106,9 @@ fn read_index_blob(repo: &git2::Repository, file_path: &str) -> Result<Vec<u8>, 
 fn read_tree_blob(
     repo: &git2::Repository,
     tree: &git2::Tree,
-    file_path: &str,
+    file_path: &GitPath,
 ) -> Result<Vec<u8>, TrunkError> {
-    let entry = tree_entry::at(tree, Path::new(file_path))?
+    let entry = tree_entry::at(tree, file_path.as_path()?)?
         .ok_or_else(|| TrunkError::new(Code::NotFound, format!("not in tree: {file_path}")))?;
     let object = entry.to_object(repo)?;
     let blob = object

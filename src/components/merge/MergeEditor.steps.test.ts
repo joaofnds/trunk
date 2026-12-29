@@ -15,6 +15,7 @@ import { MergeEditorHost } from "../../__tests__/helpers/merge/merge-editor-host
 import { sidesOf } from "../../__tests__/helpers/merge/merge-sides.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import { MERGE_LINE_HEIGHT } from "../../lib/merge/merge-line-height.js";
 import { CONFLICT_HEADER_HEIGHT } from "../../lib/merge/merge-side-rows.js";
 import { TakenLines } from "../../lib/merge/taken-lines.js";
@@ -98,15 +99,25 @@ describe(MergeEditor, () => {
 	});
 
 	it("returns to the conflict the user left for a draft that is no longer conflicted", async () => {
-		host.picks.set({ repo: "/repo", path: "src/other.ts" }, "snapshot", {
-			taken: TakenLines.NONE,
-			draft: { text: "my unsaved output", typed: true },
-		});
+		host.picks.set(
+			{ repo: "/repo", path: pathKey("src/other.ts") },
+			"snapshot",
+			{
+				taken: TakenLines.NONE,
+				draft: { text: "my unsaved output", typed: true },
+			},
+		);
 		await host.open();
 		await press(NEXT);
 
-		await host.update({ filePath: "src/other.ts", unlistedDraft: true });
-		await host.update({ filePath: "src/main.ts", unlistedDraft: false });
+		await host.update({
+			filePath: pathKey("src/other.ts"),
+			unlistedDraft: true,
+		});
+		await host.update({
+			filePath: pathKey("src/main.ts"),
+			unlistedDraft: false,
+		});
 
 		expect(screen.getByText("2/3")).toBeVisible();
 	});

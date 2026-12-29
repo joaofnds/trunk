@@ -11,6 +11,7 @@ use crate::shown_hunk::ShownHunk;
 use crate::staging::test_staging::stage_paths;
 use crate::staging::{LineSelection, unstage_lines, unstage_paths};
 use crate::test_lines::numbered;
+use crate::test_repo::lookalikes::{self, NOT_UTF8, READS_THE_SAME};
 use crate::test_repo::{commit_files, fixture, stage, stage_move, staged_text};
 use rename_cases::{empty_selection_cases, staged_rename_cases};
 
@@ -19,7 +20,7 @@ fn unstaging_a_hunk_unstages_its_lines_alone() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some(&numbered(&[])))]);
     fs::write(dir.path().join("a"), numbered(&[2, 29])).unwrap();
-    stage_paths(&repo, &["a"]).unwrap();
+    stage_paths(&repo, &["a".into()]).unwrap();
     let first = staged_hunk(&repo, "a", 0);
 
     unstage_hunk(&repo, "a", &first).unwrap();
@@ -28,11 +29,22 @@ fn unstaging_a_hunk_unstages_its_lines_alone() {
 }
 
 #[test]
+fn unstaging_a_hunk_of_a_name_that_is_not_utf8_leaves_the_file_whose_name_reads_the_same() {
+    let repository = lookalikes::both_staged();
+    let repo = repository.repo();
+    let only = staged_hunk(&repo, NOT_UTF8, 0);
+
+    unstage_hunk(&repo, NOT_UTF8, &only).unwrap();
+
+    assert_eq!(repository.paths_staged_over_head(), [READS_THE_SAME]);
+}
+
+#[test]
 fn unstaging_one_line_of_a_hunk_unstages_that_line_alone() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\ntwo\n"))]);
     fs::write(dir.path().join("a"), "one\ntwo\nthree\nfour\n").unwrap();
-    stage_paths(&repo, &["a"]).unwrap();
+    stage_paths(&repo, &["a".into()]).unwrap();
     let only = staged_hunk(&repo, "a", 0);
 
     unstage_these_lines(&repo, "a", &only, &["+four\n"]).unwrap();
@@ -70,7 +82,7 @@ fn unstaging_a_line_added_after_an_unterminated_last_line_keeps_that_line_termin
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\ntwo"))]);
     fs::write(dir.path().join("a"), "one\ntwo\nthree\n").unwrap();
-    stage_paths(&repo, &["a"]).unwrap();
+    stage_paths(&repo, &["a".into()]).unwrap();
     let only = staged_hunk(&repo, "a", 0);
 
     unstage_these_lines(&repo, "a", &only, &["+three\n"]).unwrap();
@@ -95,9 +107,9 @@ fn unstaging_a_hunk_of_a_file_unstaged_since_shown_refuses_it() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("hello\n"))]);
     fs::write(dir.path().join("a"), "changed\n").unwrap();
-    stage_paths(&repo, &["a"]).unwrap();
+    stage_paths(&repo, &["a".into()]).unwrap();
     let shown = staged_hunk(&repo, "a", 0);
-    unstage_paths(&repo, &["a"]).unwrap();
+    unstage_paths(&repo, &["a".into()]).unwrap();
 
     let refused = unstage_hunk(&repo, "a", &shown);
 
@@ -112,11 +124,11 @@ fn unstaging_a_hunk_after_a_line_was_staged_above_it_unstages_that_hunk() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some(&numbered(&[])))]);
     fs::write(dir.path().join("a"), numbered(&[10, 25])).unwrap();
-    stage_paths(&repo, &["a"]).unwrap();
+    stage_paths(&repo, &["a".into()]).unwrap();
     let second = staged_hunk(&repo, "a", 1);
     let inserted = format!("inserted\n{}", numbered(&[10, 25]));
     fs::write(dir.path().join("a"), &inserted).unwrap();
-    stage_paths(&repo, &["a"]).unwrap();
+    stage_paths(&repo, &["a".into()]).unwrap();
 
     unstage_hunk(&repo, "a", &second).unwrap();
 
@@ -195,7 +207,7 @@ fn unstaging_a_hunk_of_an_executable_keeps_it_executable() {
     write_executable(dir.path(), "run", "one\n");
     commit_files(&repo, &[("run", Some("one\n"))]);
     fs::write(dir.path().join("run"), "one\ntwo\n").unwrap();
-    stage_paths(&repo, &["run"]).unwrap();
+    stage_paths(&repo, &["run".into()]).unwrap();
     let only = staged_hunk(&repo, "run", 0);
 
     unstage_hunk(&repo, "run", &only).unwrap();
@@ -223,7 +235,7 @@ fn unstaging_the_hunk_of_a_staged_deletion_stages_the_file_again() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\ntwo\n"))]);
     fs::remove_file(dir.path().join("a")).unwrap();
-    stage_paths(&repo, &["a"]).unwrap();
+    stage_paths(&repo, &["a".into()]).unwrap();
     let only = staged_hunk(&repo, "a", 0);
 
     unstage_hunk(&repo, "a", &only).unwrap();
@@ -236,7 +248,7 @@ fn unstaging_a_hunk_that_rewrites_an_unterminated_last_line_unstages_it() {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("a", Some("one\ntwo"))]);
     fs::write(dir.path().join("a"), "one\nTWO").unwrap();
-    stage_paths(&repo, &["a"]).unwrap();
+    stage_paths(&repo, &["a".into()]).unwrap();
     let only = staged_hunk(&repo, "a", 0);
 
     unstage_hunk(&repo, "a", &only).unwrap();

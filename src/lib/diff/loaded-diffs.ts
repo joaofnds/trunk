@@ -9,7 +9,7 @@ export interface LoadedDiff {
 
 interface LoadedDiffs<Source> {
 	readonly source: Source | null;
-	readonly byPath: ReadonlyMap<string, LoadedDiff>;
+	readonly byPath: ReadonlyMap<FileKey, LoadedDiff>;
 }
 
 interface DiffSlot<Source> {

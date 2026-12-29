@@ -6,6 +6,7 @@ use git2::build::CheckoutBuilder;
 use git2::{Oid, Repository, Signature};
 
 use super::{ShownFile, version_of};
+use crate::git_path::GitPath;
 use crate::history_start::HistoryStart;
 use crate::index_entry::index_entry;
 use crate::line_origin::{LineOrigin, OriginOptions, Refusal, UncommittedChange, line_origins};
@@ -27,7 +28,7 @@ pub(crate) fn refusal(repo: &Repository, shown: ShownFile, path: &str) -> Refusa
     version_of(repo, shown, &path.into()).unwrap().unwrap_err()
 }
 
-pub(crate) fn held(commit: Oid, path: &str, line: u32) -> LineOrigin {
+pub(crate) fn held(commit: Oid, path: impl Into<GitPath>, line: u32) -> LineOrigin {
     LineOrigin::Held {
         start: HistoryStart::new(commit, path),
         line,

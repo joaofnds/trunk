@@ -1,15 +1,19 @@
-import type { FileStatus } from "../command-replies.js";
+import type { FileStatus, GitPath } from "../command-replies.js";
 
 declare const keyed: unique symbol;
 
 /** Git can name a file in bytes that are not text, so two files' names can read
- *  the same. */
-export type FileKey = string & { readonly [keyed]: true };
+ *  the same. The type hides that a key is a string, since a key shown as a path
+ *  or sent as one is wrong for such a file. */
+export interface FileKey {
+	readonly [keyed]: true;
+}
 
 // Git forbids NUL in paths, so ordinary names keep their existing key even
 // when they spell exactly the same text as another name's byte escapes.
 export function pathKey(path: string, bytes?: readonly number[]): FileKey {
-	return (bytes ? `${path}\0${JSON.stringify(bytes)}` : path) as FileKey;
+	const key: unknown = bytes ? `${path}\0${JSON.stringify(bytes)}` : path;
+	return key as FileKey;
 }
 
 export function fileKey(
@@ -32,14 +36,28 @@ export function atEitherPath(
 	);
 }
 
-export function displayPath(key: FileKey): string {
-	const delimiter = key.indexOf("\0");
-	return delimiter < 0 ? key : key.slice(0, delimiter);
+function partsOf(key: FileKey) {
+	const written: unknown = key;
+	const text = String(written);
+	const delimiter = text.indexOf("\0");
+	if (delimiter < 0) return { path: text };
+
+	return { path: text.slice(0, delimiter), bytes: text.slice(delimiter + 1) };
 }
 
-export function gitPathArgument(key: FileKey): string | number[] {
-	const delimiter = key.indexOf("\0");
-	return delimiter < 0 ? key : JSON.parse(key.slice(delimiter + 1));
+export function displayPath(key: FileKey): string {
+	return partsOf(key).path;
+}
+
+/** Null where the name is not text, since some values hold a path as text. */
+export function textPath(key: FileKey): string | null {
+	const { path, bytes } = partsOf(key);
+	return bytes === undefined ? path : null;
+}
+
+export function gitPathArgument(key: FileKey): GitPath {
+	const { path, bytes } = partsOf(key);
+	return bytes === undefined ? path : JSON.parse(bytes);
 }
 
 export function filesUnder<File extends FileStatus>(

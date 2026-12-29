@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { FileKey } from "../../lib/files/file-status.js";
 import { chooserOffset } from "../../lib/merge/merge-chooser-offset.js";
 import type { OutputSeam, OutputSource } from "../../lib/merge/merge-output.js";
 import { OutputLines } from "../../lib/merge/merge-output-lines.svelte.js";
@@ -14,7 +15,7 @@ import OutputDecor from "./OutputDecor.svelte";
 import OutputPaint from "./OutputPaint.svelte";
 
 interface Props {
-	filePath: string;
+	filePath: FileKey;
 	text: string;
 	readonly: boolean;
 	lineHeight: number;

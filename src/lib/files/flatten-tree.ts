@@ -1,10 +1,11 @@
 import type { DirectoryNode, FileNode, TreeNode } from "./build-tree.js";
+import type { FileKey } from "./file-status.js";
 
 export interface FlatFileRow {
 	readonly type: "file";
 	readonly depth: number;
 	readonly node: FileNode;
-	readonly parentPath: string | null;
+	readonly parentPath: FileKey | null;
 }
 
 export interface FlatDirRow {
@@ -12,21 +13,21 @@ export interface FlatDirRow {
 	readonly depth: number;
 	readonly node: DirectoryNode;
 	readonly expanded: boolean;
-	readonly parentPath: string | null;
+	readonly parentPath: FileKey | null;
 }
 
 export type FlatRow = FlatFileRow | FlatDirRow;
 
 export function flattenTree(
 	nodes: readonly TreeNode[],
-	expanded: ReadonlySet<string>,
+	expanded: ReadonlySet<FileKey>,
 ): FlatRow[] {
 	const rows: FlatRow[] = [];
 
 	function append(
 		children: readonly TreeNode[],
 		depth: number,
-		parentPath: string | null,
+		parentPath: FileKey | null,
 	): void {
 		for (const node of children) {
 			if (node.type === "file") {
@@ -54,8 +55,8 @@ export function flattenTree(
 export function collectDirPaths(
 	nodes: readonly TreeNode[],
 	include?: (node: DirectoryNode) => boolean,
-): Set<string> {
-	const paths = new Set<string>();
+): Set<FileKey> {
+	const paths = new Set<FileKey>();
 	function collect(children: readonly TreeNode[]) {
 		for (const node of children) {
 			if (node.type === "directory") {

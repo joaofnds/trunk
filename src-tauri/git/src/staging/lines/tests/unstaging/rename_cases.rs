@@ -10,7 +10,7 @@ macro_rules! empty_selection_cases {
 
             unstage_lines(
                 &repo,
-                b"math-util",
+                &"math-util".into(),
                 |hunk| ShownHunk::of(&shown).matches(hunk),
                 LineSelection::Lines(&$indices),
                 &DiffRequestOptions::default(),

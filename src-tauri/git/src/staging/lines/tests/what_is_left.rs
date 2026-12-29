@@ -113,7 +113,7 @@ mod of_what_was_staged {
     #[test]
     fn something_while_the_mode_change_is_staged() {
         let (_dir, repo) = made_executable_and_rewritten();
-        stage_paths(&repo, &["a"]).unwrap();
+        stage_paths(&repo, &["a".into()]).unwrap();
         let only = staged_hunk(&repo, "a", 0);
 
         let left = unstage_hunk(&repo, "a", &only);

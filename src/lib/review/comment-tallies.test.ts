@@ -3,6 +3,7 @@ import { makeFile } from "../../__tests__/helpers/factories.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import type { ReviewSnapshots } from "../command-replies.js";
 import { buildTree } from "../files/build-tree.js";
+import { type FileKey, pathKey } from "../files/file-status.js";
 import {
 	buildCommentTallies,
 	commitOidOf,
@@ -242,8 +243,8 @@ describe(buildCommentTallies, () => {
 
 			expect(byCurrentFile).toEqual(
 				new Map([
-					["src/mixed.ts", { open: 1, addressed: 1 }],
-					["src/addressed.ts", { addressed: 1 }],
+					[pathKey("src/mixed.ts"), { open: 1, addressed: 1 }],
+					[pathKey("src/addressed.ts"), { addressed: 1 }],
 				]),
 			);
 		});
@@ -259,7 +260,7 @@ describe(buildCommentTallies, () => {
 				ALL_THREADS,
 			);
 
-			expect(byCurrentFile.has("a.ts")).toBe(false);
+			expect(byCurrentFile.has(pathKey("a.ts"))).toBe(false);
 		});
 
 		it("counts no comment left on a commit", () => {
@@ -313,8 +314,8 @@ describe(fileTalliesForOid, () => {
 
 		expect(fileTalliesForOid(byFile, "abc")).toEqual(
 			new Map([
-				["a.ts", { open: 1 }],
-				["dir/b.ts", { addressed: 1 }],
+				[pathKey("a.ts"), { open: 1 }],
+				[pathKey("dir/b.ts"), { addressed: 1 }],
 			]),
 		);
 	});
@@ -333,10 +334,10 @@ describe(tallyInSubtree, () => {
 			makeFile("src/components/b.ts"),
 			makeFile("README.md"),
 		]);
-		const tallies = new Map<string, ReviewTally>([
-			["src/lib/a.ts", { open: 2 }],
-			["src/components/b.ts", { open: 1, addressed: 2 }],
-			["README.md", { addressed: 1 }],
+		const tallies = new Map<FileKey, ReviewTally>([
+			[pathKey("src/lib/a.ts"), { open: 2 }],
+			[pathKey("src/components/b.ts"), { open: 1, addressed: 2 }],
+			[pathKey("README.md"), { addressed: 1 }],
 		]);
 
 		expect(tallyInSubtree(tree, tallies)).toEqual({ open: 3, addressed: 3 });
@@ -344,7 +345,9 @@ describe(tallyInSubtree, () => {
 
 	it("reads a file under directories drawn as one row", () => {
 		const tree = buildTree([makeFile("src/lib/utils/helper.ts")]);
-		const tallies = new Map([["src/lib/utils/helper.ts", { open: 4 }]]);
+		const tallies = new Map([
+			[pathKey("src/lib/utils/helper.ts"), { open: 4 }],
+		]);
 
 		expect(tallyInSubtree(tree, tallies)).toEqual({ open: 4 });
 	});

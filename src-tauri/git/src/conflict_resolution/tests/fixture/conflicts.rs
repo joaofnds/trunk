@@ -2,9 +2,12 @@ use std::path::Path;
 
 use git2::IndexEntry;
 
+use crate::test_repo::lookalikes::NOT_UTF8;
+use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use crate::test_repo::{RepositoryBuilder, TestRepository, conflict};
 
 const BASE: i32 = 1;
+const OURS: i32 = 2;
 const INCOMING: i32 = 3;
 
 pub(in super::super) fn conflicted_between(versions: [&str; 3]) -> TestRepository {
@@ -23,6 +26,25 @@ pub(in super::super) fn conflicted_files(paths: &[&str]) -> TestRepository {
     commit_each(&mut builder, paths, "ours");
 
     builder.with_conflict("feature").build()
+}
+
+/// The working tree lacks the file, since APFS refuses its name.
+pub(in super::super) fn conflicted_under_a_name_that_is_not_utf8() -> TestRepository {
+    let repository = merge_stopped_on_a_conflict();
+    let mut index = repository.repo().index().unwrap();
+    let named = Path::new("file.txt");
+    let sides = [BASE, OURS, INCOMING].map(|stage| IndexEntry {
+        path: NOT_UTF8.to_vec(),
+        ..index.get_path(named, stage).unwrap()
+    });
+
+    index.conflict_remove(named).unwrap();
+    for side in &sides {
+        index.add(side).unwrap();
+    }
+    index.write().unwrap();
+
+    repository
 }
 
 fn commit_each(builder: &mut RepositoryBuilder<TestRepository>, paths: &[&str], text: &str) {

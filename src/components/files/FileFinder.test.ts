@@ -13,10 +13,12 @@ import {
 	showFileFinder,
 } from "../../__tests__/helpers/files/shown-file-finder.js";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
+import { type FileKey, pathKey } from "../../lib/files/file-status.js";
 import FileFinder from "./FileFinder.svelte";
 
 const ROW = 30;
 const VIEWPORT = 120;
+const CAFE_IN_LATIN_1 = [99, 97, 102, 233];
 const manyFiles = Array.from({ length: 2000 }, (_, index) => ({
 	path: `src/file-${String(index).padStart(4, "0")}.ts`,
 	changed: false,
@@ -110,7 +112,7 @@ describe(FileFinder, () => {
 
 		it("counts its file's comments in an image named for assistive tech", () => {
 			showFileFinder({
-				commentTallies: new Map([["src/alpha.ts", { open: 2 }]]),
+				commentTallies: new Map([[pathKey("src/alpha.ts"), { open: 2 }]]),
 			});
 
 			expect(
@@ -120,7 +122,7 @@ describe(FileFinder, () => {
 
 		it("names the state its file's comments share", () => {
 			showFileFinder({
-				commentTallies: new Map([["src/alpha.ts", { open: 2 }]]),
+				commentTallies: new Map([[pathKey("src/alpha.ts"), { open: 2 }]]),
 			});
 
 			expect(
@@ -130,7 +132,9 @@ describe(FileFinder, () => {
 
 		it("counts comments that stand differently apart", () => {
 			showFileFinder({
-				commentTallies: new Map([["src/alpha.ts", { open: 2, addressed: 1 }]]),
+				commentTallies: new Map([
+					[pathKey("src/alpha.ts"), { open: 2, addressed: 1 }],
+				]),
 			});
 
 			const result = screen.getByRole("option", {
@@ -145,7 +149,7 @@ describe(FileFinder, () => {
 
 		it("shows no count for a file with no comment", () => {
 			showFileFinder({
-				commentTallies: new Map([["src/alpha.ts", { open: 2 }]]),
+				commentTallies: new Map([[pathKey("src/alpha.ts"), { open: 2 }]]),
 			});
 
 			const beta = screen.getByRole("option", { name: "src/beta.ts, changed" });
@@ -223,6 +227,19 @@ describe(FileFinder, () => {
 			);
 
 			expect(asked).toEqual(["open src/gamma.ts"]);
+		});
+
+		it("tells two files whose names read the same apart", async () => {
+			const twin = { path: "caf\\351", changed: false };
+			const chosen: FileKey[] = [];
+			showFileFinder({
+				files: [twin, { ...twin, path_bytes: CAFE_IN_LATIN_1 }],
+				onselect: (key) => chosen.push(key),
+			});
+
+			await pressInFinder("ArrowDown", "Enter");
+
+			expect(chosen).toEqual([pathKey("caf\\351", CAFE_IN_LATIN_1)]);
 		});
 	});
 

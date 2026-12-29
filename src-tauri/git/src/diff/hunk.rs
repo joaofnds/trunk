@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::error::TrunkError;
+use crate::git_path::GitPath;
 
 /// # Errors
 ///
@@ -85,7 +86,7 @@ impl Line {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PatchFile {
-    pub path: Vec<u8>,
+    pub path: GitPath,
     pub mode: u32,
 }
 
@@ -96,7 +97,7 @@ impl PatchFile {
         }
 
         Some(Arc::new(Self {
-            path: file.path_bytes()?.to_vec(),
+            path: file.path_bytes()?.into(),
             mode: file.mode().into(),
         }))
     }

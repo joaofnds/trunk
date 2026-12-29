@@ -7,6 +7,7 @@ use super::conflict::{MergeAttributes, conflict_entry, merge_revision};
 use super::index::stage_entry;
 use super::mode::mode_to_stage;
 use crate::error::{Code, TrunkError};
+use crate::git_path::{GitPath, ShownPath};
 use crate::git_process::UsersGit;
 use crate::index_change::change_index;
 use crate::working_tree_file::{self, ResolutionFile};
@@ -14,21 +15,21 @@ use crate::{conflicted_file, file_mode, staging};
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, TS)]
 pub struct ConfirmedFile {
-    pub path: String,
+    pub path: GitPath,
     pub revision: String,
 }
 
 #[derive(Debug, serde::Serialize, TS)]
 pub struct MarkConfirmation {
     pub files: Vec<ConfirmedFile>,
-    pub marked: Vec<String>,
+    pub marked: Vec<ShownPath>,
 }
 
 impl MarkConfirmation {
     /// # Errors
     ///
     /// Refuses missing conflicts and unreadable working entries.
-    pub fn read(repo: &git2::Repository, file_paths: &[String]) -> Result<Self, TrunkError> {
+    pub fn read(repo: &git2::Repository, file_paths: &[GitPath]) -> Result<Self, TrunkError> {
         let mut confirmation = Self {
             files: Vec::with_capacity(file_paths.len()),
             marked: Vec::new(),
@@ -36,7 +37,7 @@ impl MarkConfirmation {
         for path in file_paths {
             let snapshot = Snapshot::read(repo, path)?;
             if snapshot.marked {
-                confirmation.marked.push(path.clone());
+                confirmation.marked.push(path.into());
             }
             confirmation.files.push(ConfirmedFile {
                 path: path.clone(),
@@ -67,7 +68,7 @@ pub fn mark_resolved(
             Snapshot::validate(repo, file)?;
         }
         for ConfirmedFile { path, .. } in files {
-            stage_entry(index, path, objects.get(path.as_str()).copied())?;
+            stage_entry(index, path, objects.get(path).copied())?;
         }
 
         Ok(())
@@ -78,7 +79,7 @@ fn objects_to_stage<'a>(
     repo: &git2::Repository,
     files: &'a [ConfirmedFile],
     users_git: UsersGit,
-) -> Result<HashMap<&'a str, (git2::Oid, FileMode)>, TrunkError> {
+) -> Result<HashMap<&'a GitPath, (git2::Oid, FileMode)>, TrunkError> {
     let mut objects = HashMap::new();
     let mut regular = Vec::new();
     for file in files {
@@ -86,7 +87,7 @@ fn objects_to_stage<'a>(
             continue;
         };
 
-        let path = file.path.as_str();
+        let path = &file.path;
         match mode {
             FileMode::Link => {
                 objects.insert(path, (repo.blob(&bytes)?, mode));
@@ -98,7 +99,10 @@ fn objects_to_stage<'a>(
         }
     }
 
-    let paths: Vec<_> = regular.iter().map(|&(path, _)| path).collect();
+    let paths = regular
+        .iter()
+        .map(|&(path, _)| path.as_path())
+        .collect::<Result<Vec<_>, _>>()?;
     let converted = staging::converted(repo, &repo.index()?, &paths, users_git)?;
     objects.extend(
         regular
@@ -133,7 +137,7 @@ impl Snapshot {
         Ok(snapshot)
     }
 
-    fn read(repo: &git2::Repository, path: &str) -> Result<Self, TrunkError> {
+    fn read(repo: &git2::Repository, path: &GitPath) -> Result<Self, TrunkError> {
         let conflict = conflict_entry(repo, path)?;
         let working = ResolutionFile::read(repo, path)?;
         let attributes = MergeAttributes::read(repo, path)?;

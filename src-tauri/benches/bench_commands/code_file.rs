@@ -9,17 +9,27 @@ const FILE: &str = "diff-utils.ts";
 pub(crate) fn diff(criterion: &mut Criterion) {
     let bench_repo = edited_module();
 
-    criterion.bench_function("diff_ts_full_pipeline", |b| {
-        b.iter(|| unstaged_file(&bench_repo.open(), FILE, &DiffRequestOptions::default()).unwrap());
+    criterion.bench_function("diff_ts_full_pipeline", |bencher| {
+        bencher.iter(|| {
+            unstaged_file(
+                &bench_repo.open(),
+                &FILE.into(),
+                &DiffRequestOptions::default(),
+            )
+            .unwrap()
+        });
     });
 }
 
 pub(crate) fn enrich(criterion: &mut Criterion) {
     let bench_repo = edited_module();
-    let (raw, side) =
-        unstaged_diff_for_highlighting(&bench_repo.open(), FILE, &DiffRequestOptions::default())
-            .unwrap()
-            .unwrap();
+    let (raw, side) = unstaged_diff_for_highlighting(
+        &bench_repo.open(),
+        &FILE.into(),
+        &DiffRequestOptions::default(),
+    )
+    .unwrap()
+    .unwrap();
 
     criterion.bench_function("enrich_ts_new_perfile", |bencher| {
         bencher.iter(|| {

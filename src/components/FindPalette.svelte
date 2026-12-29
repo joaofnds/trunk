@@ -13,7 +13,7 @@ interface Props {
 	placeholder: string;
 	listLabel: string;
 	find: (query: string) => readonly T[];
-	keyOf: (entry: T) => string;
+	keyOf: (entry: T) => unknown;
 	empty: string;
 	rowLabel: (entry: T) => string;
 	row: Snippet<[T]>;

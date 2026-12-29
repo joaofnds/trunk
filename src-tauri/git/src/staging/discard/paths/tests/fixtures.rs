@@ -1,5 +1,6 @@
 use super::super::discard_all;
 use crate::error::TrunkError;
+use crate::git_path::GitPath;
 use crate::test_repo::TestRepository;
 
 pub(super) fn committed(path: &str, content: &str) -> TestRepository {
@@ -17,5 +18,14 @@ pub(super) fn edited(path: &str, from: &str, to: &str) -> TestRepository {
 }
 
 pub(super) fn discard_the_whole_list(repository: &TestRepository) -> Result<(), TrunkError> {
-    discard_all(&repository.repo(), &repository.changed_paths().unstaged)
+    discard_all(&repository.repo(), &listed(repository))
+}
+
+pub(super) fn listed(repository: &TestRepository) -> Vec<GitPath> {
+    repository
+        .changed_paths()
+        .unstaged
+        .iter()
+        .map(|path| path.as_str().into())
+        .collect()
 }

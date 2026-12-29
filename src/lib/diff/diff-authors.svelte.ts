@@ -3,6 +3,7 @@ import type { Detection } from "../command-arguments.js";
 import type { FileDiff } from "../command-replies.js";
 import type { PanelDiffKind } from "../files/diff-kind.js";
 import type { DiffSides } from "../files/diff-sides.js";
+import { fileKey } from "../files/file-status.js";
 import { BlameColumn } from "../history/blame-column.svelte.js";
 import { BlameSettings } from "../history/blame-settings.svelte.js";
 import { GitLineAuthors, type LineAuthor } from "../history/line-author.js";
@@ -113,11 +114,9 @@ export class DiffAuthors implements ShownAuthors {
 	 *  once that is known. */
 	readonly #fileToReadAhead = $derived.by(() => {
 		const file = this.view.file();
-		const known =
-			this.view.kind() !== "current_file" ||
-			this.#unstaged.last?.path === file?.path;
+		if (file === null || this.view.kind() !== "current_file") return file;
 
-		return known ? file : null;
+		return this.#unstaged.last?.path === fileKey(file) ? file : null;
 	});
 
 	constructor(private readonly view: DiffAuthorsView) {
@@ -125,7 +124,7 @@ export class DiffAuthors implements ShownAuthors {
 		this.#forgetOnReload();
 		this.#unstaged = new UnstagedChange({
 			repoPath: () => this.#repo,
-			path: () => this.#wholeFile?.path ?? null,
+			path: () => this.#wholeFile && fileKey(this.#wholeFile),
 			trackWrites: () => void this.#treeChanges,
 		});
 		this.#rereadOnNewAuthors();

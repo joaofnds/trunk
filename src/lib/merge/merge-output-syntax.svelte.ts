@@ -1,6 +1,7 @@
 import { onDestroy, untrack } from "svelte";
 import { CoalescedTask } from "../coalesced-task.js";
 import type { MergedSpan } from "../command-replies.js";
+import { type FileKey, gitPathArgument } from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import type { Scheduler } from "../scheduler.js";
 
@@ -8,20 +9,20 @@ import type { Scheduler } from "../scheduler.js";
 export type LineSpans = Readonly<Record<number, readonly MergedSpan[]>>;
 
 interface Highlighted {
-	readonly path: string;
+	readonly path: FileKey;
 	readonly lines: readonly string[];
 	readonly spans: LineSpans;
 }
 
 interface OutputSyntaxView {
-	readonly filePath: string;
+	readonly filePath: FileKey;
 	readonly lines: readonly string[] | null;
 }
 
 export class OutputSyntax {
 	readonly #view: OutputSyntaxView;
 	#highlighted = $state.raw<Highlighted | null>(null);
-	#unsupportedPath: string | null = null;
+	#unsupportedPath: FileKey | null = null;
 
 	constructor(view: OutputSyntaxView, scheduler: Scheduler) {
 		this.#view = view;
@@ -53,7 +54,7 @@ export class OutputSyntax {
 		}
 
 		const spans = await safeInvoke("highlight_merge_output", {
-			filePath,
+			filePath: gitPathArgument(filePath),
 			text,
 		});
 		if (spans === null) this.#unsupportedPath = filePath;

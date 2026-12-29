@@ -42,7 +42,7 @@ interface RowActions {
 /** A file is busy from the press until the status is read back, so no other
  *  action on it races this one. */
 export class StagingActions {
-	#busy = $state.raw<ReadonlySet<string>>(new Set());
+	#busy = $state.raw<ReadonlySet<FileKey>>(new Set());
 	readonly #unconfirmed = machineConnections()?.unconfirmed;
 	readonly ofRows: Readonly<Record<StagingSection, RowActions>> = {
 		conflicted: {
@@ -70,7 +70,7 @@ export class StagingActions {
 		private readonly view: StagingActionsView,
 	) {}
 
-	get busy(): ReadonlySet<string> {
+	get busy(): ReadonlySet<FileKey> {
 		return this.#busy;
 	}
 
@@ -308,7 +308,7 @@ export class StagingActions {
 			});
 		}
 		await this.view.tree.refresh();
-		const done = new Set<string>(paths);
+		const done = new Set(paths);
 		this.#busy = new Set(
 			Array.from(this.#busy).filter((path) => !done.has(path)),
 		);

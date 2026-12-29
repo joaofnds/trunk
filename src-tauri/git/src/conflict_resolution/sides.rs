@@ -10,6 +10,7 @@ use super::line_endings::LineEndings;
 use crate::conflicted_file::{self, MergeRegion, ReadError, Sides};
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
+use crate::git_path::GitPath;
 use crate::object_id::ObjectId;
 use crate::working_tree_file::WorkingTreeFile;
 
@@ -43,7 +44,7 @@ impl ConflictSides {
     /// conflict anymore.
     pub fn read(
         repo: &git2::Repository,
-        file_path: &str,
+        file_path: &GitPath,
         purpose: MergeReadPurpose,
     ) -> Result<Self, TrunkError> {
         if repo.workdir().is_none() {
@@ -100,7 +101,7 @@ fn displayable_base(conflict: &git2::IndexConflict) -> Option<ObjectId> {
         .map(|entry| entry.id.into())
 }
 
-fn read_working_text(repo: &git2::Repository, file_path: &str) -> Result<String, TrunkError> {
+fn read_working_text(repo: &git2::Repository, file_path: &GitPath) -> Result<String, TrunkError> {
     let text = match read_working_file(repo, file_path)? {
         WorkingTreeFile::Text(bytes) => String::from_utf8(bytes).ok(),
         WorkingTreeFile::Binary { .. } => None,
@@ -109,7 +110,7 @@ fn read_working_text(repo: &git2::Repository, file_path: &str) -> Result<String,
     text.ok_or_else(|| binary_conflict(file_path))
 }
 
-fn unreadable(file_path: &str, error: ReadError) -> TrunkError {
+fn unreadable(file_path: &GitPath, error: ReadError) -> TrunkError {
     match error {
         ReadError::UnclosedConflict => TrunkError::new(
             Code::UnclosedConflict,

@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use tauri::State;
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 
 use super::on_repository;
 use crate::file_diff::{CurrentSourceCache, FileDiff};
@@ -12,7 +13,7 @@ use crate::state::RepoState;
 pub(crate) async fn open_current_file(
     activity: crate::activity::Activity,
     path: RepoPath,
-    file_path: String,
+    file_path: GitPath,
     state: State<'_, RepoState>,
     cache: State<'_, CurrentSourceCache>,
 ) -> Result<FileDiff, TrunkError> {

@@ -17,7 +17,7 @@ use super::directories::open_parent;
 use super::same_file::{raw_blob, stable_during_diff};
 use crate::error::TrunkError;
 use crate::file_mode;
-use crate::git_path::git_path;
+use crate::git_path::GitPath;
 use crate::staging::selected_lines::stale_hunk;
 
 pub(in crate::staging) struct Entry<'a> {
@@ -32,11 +32,11 @@ pub(in crate::staging) struct Entry<'a> {
 impl<'a> Entry<'a> {
     pub(in crate::staging) fn before_diff(
         repo: &Repository,
-        raw: &'a [u8],
+        file_path: &'a GitPath,
     ) -> Result<Self, TrunkError> {
-        let unreadable = |error| changed_or_refused(raw, error);
-        let path = git_path(raw)?;
-        let name = path.file_name().ok_or_else(|| stale_hunk(raw))?;
+        let unreadable = |error| changed_or_refused(file_path, error);
+        let path = file_path.as_path()?;
+        let name = path.file_name().ok_or_else(|| stale_hunk(file_path))?;
         let parent = open_parent(repo, path).map_err(unreadable)?;
         #[cfg(windows)]
         let (reader, before) = windows::hold_open(&parent, name)?;
@@ -58,14 +58,14 @@ impl<'a> Entry<'a> {
         repo: &Repository,
         patch: Patch<'_>,
     ) -> Result<(), TrunkError> {
-        let raw = self.path.as_os_str().as_encoded_bytes();
-        let stale = || stale_hunk(raw);
-        let unreadable = |error| changed_or_refused(raw, error);
+        let shown = GitPath::from(self.path);
+        let stale = || stale_hunk(&shown);
+        let unreadable = |error| changed_or_refused(&shown, error);
         let file = patch.delta().new_file();
         // Git compares cleaned content. Match the directory entry across
         // that read, then check the raw bytes again at removal.
         if file.id().is_zero()
-            || file.path_bytes() != Some(raw)
+            || file.path_bytes() != Some(shown.as_bytes())
             || (self.before.is_file() && self.before.len() != file.size())
             || mode(&self.before) != file.mode()
         {

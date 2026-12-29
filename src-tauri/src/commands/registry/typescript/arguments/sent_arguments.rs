@@ -67,6 +67,7 @@ const ARGUMENTS: &[(&str, Add)] = by_signature![
     MergeReadPurpose,
     ObjectId,
     Option<CommitId>,
+    Option<GitPath>,
     Option<GraphRevision>,
     Option<ObjectId>,
     Option<NewMessage>,

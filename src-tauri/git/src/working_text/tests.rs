@@ -137,7 +137,7 @@ fn stores_every_ident_file_it_does_not_refuse_as_git_does() {
         configure(&repo, "* ident\n");
         std::fs::write(repo.workdir().unwrap().join("f"), &raw).unwrap();
 
-        let Ok(text) = cleaned(&repo, "f", &raw).unwrap() else {
+        let Ok(text) = cleaned(&repo, &"f".into(), &raw).unwrap() else {
             refused += 1;
             continue;
         };

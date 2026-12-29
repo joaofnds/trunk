@@ -15,9 +15,14 @@ function stagePath(repo: string, name: Buffer, text: string) {
 	});
 }
 
+const raw = Buffer.concat([Buffer.from([0x66, 0xff]), Buffer.from(".md")]);
+
+export function stageRawName(repo: string, text: string) {
+	stagePath(repo, raw, text);
+}
+
 export async function setupLookalikes() {
 	const app = await setup({ repo: { steps: [] } });
-	const raw = Buffer.concat([Buffer.from([0x66, 0xff]), Buffer.from(".md")]);
 	const sibling = Buffer.from("f�.md");
 	stagePath(app.repo.path, raw, "original raw line\n");
 	stagePath(app.repo.path, sibling, "sibling line\n");

@@ -15,12 +15,12 @@ pub(crate) fn hidden_in_unstaged(
     repo: &Repository,
     files: &[ChangedFile],
 ) -> Result<HiddenWhitespace, TrunkError> {
-    let edited: Vec<&GitPath> = edited(files).map(|file| &file.path).collect();
-    if edited.is_empty() {
+    if edited(files).next().is_none() {
         return Ok(HiddenWhitespace::new());
     }
 
-    let diff = unstaged_diff_of(repo, &edited, &ignoring_whitespace())?;
+    let paths = edited(files).map(|file| &file.path);
+    let diff = unstaged_diff_of(repo, paths, &ignoring_whitespace())?;
 
     hidden_in(repo, &diff, DiffSource::Unstaged)
 }

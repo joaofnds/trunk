@@ -7,7 +7,6 @@ pub enum Refusal {
     Binary,
     Submodule,
     Symlink,
-    PathNotUtf8,
     TooLarge,
     Conflicted,
     /// libgit2 does not run a `filter=` driver, Git LFS among them.

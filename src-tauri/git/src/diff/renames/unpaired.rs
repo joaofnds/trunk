@@ -3,8 +3,10 @@ use std::hash::Hash;
 
 use git2::{Delta, Diff, DiffDelta, Oid};
 
+use crate::git_path::GitPath;
+
 pub(super) struct File {
-    pub(super) path: Vec<u8>,
+    pub(super) path: GitPath,
     id: Oid,
     status: Delta,
 }
@@ -12,6 +14,7 @@ pub(super) struct File {
 impl File {
     fn name(&self) -> &[u8] {
         self.path
+            .as_bytes()
             .rsplit(|byte| *byte == b'/')
             .next()
             .unwrap_or_default()
@@ -52,7 +55,7 @@ impl Unpaired {
         self.deleted
             .iter()
             .chain(&self.added)
-            .map(|file| file.path.as_slice())
+            .map(|file| file.path.as_bytes())
             .collect()
     }
 
@@ -121,7 +124,7 @@ pub(super) fn other_paths<'d>(diff: &'d Diff<'_>) -> Vec<&'d [u8]> {
 
 fn file(delta: &DiffDelta<'_>, side: &git2::DiffFile<'_>) -> Option<File> {
     Some(File {
-        path: side.path_bytes()?.to_vec(),
+        path: side.path_bytes()?.into(),
         id: side.id(),
         status: delta.status(),
     })

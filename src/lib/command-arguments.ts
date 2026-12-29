@@ -1,7 +1,7 @@
 // Written by `just command-types` from the parameters the Rust commands declare. Change
 // the Rust command and run it again.
 
-import type { Anchor, BranchName, CommitId, ConfirmedFile, Draft, GraphRevision, LineSpan, ObjectId, RebaseSource, RemoteName, ReplyId, ReviewId, ThreadId, ThreadState, UpdatePermit } from "./command-replies.js";
+import type { Anchor, BranchName, CommitId, ConfirmedFile, Draft, GitPath, GraphRevision, LineSpan, ObjectId, RebaseSource, RemoteName, ReplyId, ReviewId, ThreadId, ThreadState, UpdatePermit } from "./command-replies.js";
 
 /** What sets one kind of text apart from another, so that a thread's id cannot stand in
  *  for its review's. No value in the window holds it. */
@@ -14,8 +14,6 @@ export type Detection = { readonly ignoreWhitespace: boolean, readonly moves: bo
 export type DiffRequestOptions = { readonly contextLines: number, readonly ignoreWhitespace: boolean, readonly showFullFile: boolean, };
 
 export type EditsInTheWay = "refuse" | "autostash";
-
-export type GitPath = string | ReadonlyArray<number>;
 
 export type IgnoreLists = "applied" | "leftOut";
 
@@ -65,7 +63,7 @@ export interface CommandArguments {
 	readonly archive_review: { readonly path: RepoPath; readonly reviewId: ReviewId };
 	readonly blame_settings: { readonly path: RepoPath };
 	readonly branch_hold: { readonly path: RepoPath; readonly branchName: BranchName };
-	readonly can_take_sides: { readonly path: RepoPath; readonly filePath: string };
+	readonly can_take_sides: { readonly path: RepoPath; readonly filePath: GitPath };
 	readonly cancel_remote_op: { readonly path: RepoPath };
 	readonly canonical_repo_path: { readonly path: RepoPath };
 	readonly checkout_branch: { readonly path: RepoPath; readonly branchName: BranchName; readonly editsInTheWay: EditsInTheWay };
@@ -94,13 +92,13 @@ export interface CommandArguments {
 	readonly delete_thread: { readonly path: RepoPath; readonly id: ThreadId };
 	readonly diff_commit_file: { readonly path: RepoPath; readonly oid: CommitId; readonly filePath: GitPath; readonly options: DiffRequestOptions };
 	readonly diff_compare_file: { readonly path: RepoPath; readonly baseOid: CommitId | null; readonly targetOid: CommitId; readonly filePath: GitPath; readonly options: DiffRequestOptions };
-	readonly diff_staged: { readonly path: RepoPath; readonly filePath: string; readonly options: DiffRequestOptions };
-	readonly diff_unstaged: { readonly path: RepoPath; readonly filePath: string; readonly options: DiffRequestOptions };
+	readonly diff_staged: { readonly path: RepoPath; readonly filePath: GitPath; readonly options: DiffRequestOptions };
+	readonly diff_unstaged: { readonly path: RepoPath; readonly filePath: GitPath; readonly options: DiffRequestOptions };
 	readonly discard_all: { readonly path: RepoPath; readonly filePaths: ReadonlyArray<GitPath> };
 	readonly discard_file: { readonly path: RepoPath; readonly filePath: GitPath };
 	readonly discard_files: { readonly path: RepoPath; readonly filePaths: ReadonlyArray<GitPath> };
-	readonly discard_hunk: { readonly path: RepoPath; readonly filePath: string; readonly hunk: ShownHunk; readonly options: DiffRequestOptions };
-	readonly discard_lines: { readonly path: RepoPath; readonly filePath: string; readonly hunk: ShownHunk; readonly lineIndices: ReadonlyArray<number>; readonly options: DiffRequestOptions };
+	readonly discard_hunk: { readonly path: RepoPath; readonly filePath: GitPath; readonly hunk: ShownHunk; readonly options: DiffRequestOptions };
+	readonly discard_lines: { readonly path: RepoPath; readonly filePath: GitPath; readonly hunk: ShownHunk; readonly lineIndices: ReadonlyArray<number>; readonly options: DiffRequestOptions };
 	readonly edit_reply: { readonly path: RepoPath; readonly id: ReplyId; readonly text: string };
 	readonly edit_thread: { readonly path: RepoPath; readonly id: ThreadId; readonly text: string };
 	readonly enclosing_repository: { readonly path: string };
@@ -117,9 +115,9 @@ export interface CommandArguments {
 	readonly get_draft: { readonly path: RepoPath };
 	readonly get_graph_prefix: { readonly path: RepoPath; readonly loaded: number };
 	readonly get_head_commit_message: { readonly path: RepoPath };
-	readonly get_merge_base: { readonly path: RepoPath; readonly filePath: string; readonly baseOid: ObjectId; readonly selection: MergeBaseSelection };
+	readonly get_merge_base: { readonly path: RepoPath; readonly filePath: GitPath; readonly baseOid: ObjectId; readonly selection: MergeBaseSelection };
 	readonly get_merge_message: { readonly path: RepoPath };
-	readonly get_merge_sides: { readonly path: RepoPath; readonly filePath: string; readonly purpose: MergeReadPurpose };
+	readonly get_merge_sides: { readonly path: RepoPath; readonly filePath: GitPath; readonly purpose: MergeReadPurpose };
 	readonly get_operation_state: { readonly path: RepoPath };
 	readonly get_push_target: { readonly path: RepoPath };
 	readonly get_rebase_todo: { readonly path: RepoPath; readonly target: RebasePreviewTarget };
@@ -133,7 +131,7 @@ export interface CommandArguments {
 	readonly git_push_force: { readonly path: RepoPath; readonly remote: RemoteName; readonly branch: BranchName };
 	readonly git_push_publish: { readonly path: RepoPath; readonly remote: RemoteName; readonly branch: BranchName };
 	readonly head_oid: { readonly path: RepoPath };
-	readonly highlight_merge_output: { readonly filePath: string; readonly text: string };
+	readonly highlight_merge_output: { readonly filePath: GitPath; readonly text: string };
 	readonly history_press: { readonly path: RepoPath; readonly side: RevSpec; readonly filePath: GitPath; readonly lines: LineSpan; readonly ignoreWhitespace: boolean; readonly shownId: ObjectId | null };
 	readonly is_worktree_dirty: { readonly path: RepoPath };
 	readonly line_credits: { readonly path: RepoPath; readonly side: RevSpec; readonly filePath: GitPath; readonly lines: LineSpan; readonly ignoreWhitespace: boolean; readonly shownId: ObjectId | null; readonly ignoreLists: IgnoreLists; readonly detection: Detection };
@@ -151,13 +149,13 @@ export interface CommandArguments {
 	readonly merge_abort: { readonly path: RepoPath };
 	readonly merge_branch_begin: { readonly path: RepoPath; readonly branch: RefName };
 	readonly merge_continue: { readonly path: RepoPath; readonly message: string };
-	readonly open_current_file: { readonly path: RepoPath; readonly filePath: string };
+	readonly open_current_file: { readonly path: RepoPath; readonly filePath: GitPath };
 	readonly open_repo: { readonly path: RepoPath };
 	readonly perf_append: { readonly lines: ReadonlyArray<string> };
 	readonly prefs_get: { readonly key: string };
 	readonly prefs_set: { readonly key: string; readonly value: unknown };
 	readonly prefs_set_tabs: { readonly writer: number, readonly revision: number, readonly tabs: unknown, readonly tabGroups: unknown, readonly activeTabId: string, };
-	readonly prepare_mark_resolved: { readonly path: RepoPath; readonly filePaths: ReadonlyArray<string> };
+	readonly prepare_mark_resolved: { readonly path: RepoPath; readonly filePaths: ReadonlyArray<GitPath> };
 	readonly publish_branch: { readonly path: RepoPath; readonly branch: BranchName };
 	readonly push_branch: { readonly path: RepoPath; readonly branch: BranchName };
 	readonly push_tag: { readonly path: RepoPath; readonly remote: RemoteName; readonly tagName: TagName };
@@ -177,7 +175,7 @@ export interface CommandArguments {
 	readonly rename_branch: { readonly path: RepoPath; readonly oldName: BranchName; readonly newName: string };
 	readonly rename_review: { readonly path: RepoPath; readonly reviewId: ReviewId; readonly title: string };
 	readonly render_comment_preview: { readonly text: string };
-	readonly render_markdown_diff: { readonly path: RepoPath; readonly assetRepo: RepoPath; readonly filePath: string; readonly oldPath: string | null; readonly beforeRev: RevSpec; readonly afterRev: RevSpec; readonly ignoreWhitespace: boolean; readonly contextLines: number };
+	readonly render_markdown_diff: { readonly path: RepoPath; readonly assetRepo: RepoPath; readonly filePath: GitPath; readonly oldPath: GitPath | null; readonly beforeRev: RevSpec; readonly afterRev: RevSpec; readonly ignoreWhitespace: boolean; readonly contextLines: number };
 	readonly reset_to_commit: { readonly path: RepoPath; readonly oid: CommitId; readonly mode: ResetMode };
 	readonly resolve_commit_hashes: { readonly path: RepoPath; readonly hashes: ReadonlyArray<string> };
 	readonly resolve_ref: { readonly path: RepoPath; readonly refName: string };
@@ -188,7 +186,7 @@ export interface CommandArguments {
 	readonly revert_commit_begin: { readonly path: RepoPath; readonly oid: CommitId };
 	readonly revert_continue: { readonly path: RepoPath; readonly message: string | null };
 	readonly save_draft: { readonly path: RepoPath; readonly draft: Draft };
-	readonly save_merge_result: { readonly path: RepoPath; readonly filePath: string; readonly content: string; readonly expectedRevision: string };
+	readonly save_merge_result: { readonly path: RepoPath; readonly filePath: GitPath; readonly content: string; readonly expectedRevision: string };
 	readonly search_commits: { readonly path: RepoPath; readonly query: string; readonly revision: GraphRevision };
 	readonly seed_review_range: { readonly path: RepoPath; readonly baseOid: CommitId; readonly tipOid: CommitId };
 	readonly send_review: { readonly path: RepoPath; readonly reviewId: ReviewId };
@@ -199,8 +197,8 @@ export interface CommandArguments {
 	readonly stage_all: { readonly path: RepoPath };
 	readonly stage_file: { readonly path: RepoPath; readonly filePath: GitPath };
 	readonly stage_files: { readonly path: RepoPath; readonly filePaths: ReadonlyArray<GitPath> };
-	readonly stage_hunk: { readonly path: RepoPath; readonly filePath: string; readonly hunk: ShownHunk; readonly options: DiffRequestOptions };
-	readonly stage_lines: { readonly path: RepoPath; readonly filePath: string; readonly hunk: ShownHunk; readonly lineIndices: ReadonlyArray<number>; readonly options: DiffRequestOptions };
+	readonly stage_hunk: { readonly path: RepoPath; readonly filePath: GitPath; readonly hunk: ShownHunk; readonly options: DiffRequestOptions };
+	readonly stage_lines: { readonly path: RepoPath; readonly filePath: GitPath; readonly hunk: ShownHunk; readonly lineIndices: ReadonlyArray<number>; readonly options: DiffRequestOptions };
 	readonly start_interactive_rebase: { readonly path: RepoPath; readonly source: RebaseSource; readonly baseOid: CommitId | null; readonly todoItems: ReadonlyArray<RebaseTodoAction> };
 	readonly stash_apply: { readonly path: RepoPath; readonly oid: CommitId };
 	readonly stash_drop: { readonly path: RepoPath; readonly oid: CommitId };
@@ -211,8 +209,8 @@ export interface CommandArguments {
 	readonly unstage_all: { readonly path: RepoPath };
 	readonly unstage_file: { readonly path: RepoPath; readonly filePath: GitPath };
 	readonly unstage_files: { readonly path: RepoPath; readonly filePaths: ReadonlyArray<GitPath> };
-	readonly unstage_hunk: { readonly path: RepoPath; readonly filePath: string; readonly hunk: ShownHunk; readonly options: DiffRequestOptions };
-	readonly unstage_lines: { readonly path: RepoPath; readonly filePath: string; readonly hunk: ShownHunk; readonly lineIndices: ReadonlyArray<number>; readonly options: DiffRequestOptions };
+	readonly unstage_hunk: { readonly path: RepoPath; readonly filePath: GitPath; readonly hunk: ShownHunk; readonly options: DiffRequestOptions };
+	readonly unstage_lines: { readonly path: RepoPath; readonly filePath: GitPath; readonly hunk: ShownHunk; readonly lineIndices: ReadonlyArray<number>; readonly options: DiffRequestOptions };
 	readonly updates_abort: { readonly token: UpdatePermit };
 	readonly updates_download: { readonly version: string };
 	readonly updates_drained: { readonly token: UpdatePermit };

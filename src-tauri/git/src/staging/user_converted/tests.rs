@@ -22,7 +22,7 @@ mod staging_chosen_files {
         let (dir, repo) = hiding_keys_with(HIDES);
         fs::write(dir.path().join("a.key"), "a secret\n").unwrap();
 
-        stage_paths(&repo, &["a.key"]).unwrap();
+        stage_paths(&repo, &["a.key".into()]).unwrap();
 
         assert_eq!(staged_text(&repo, "a.key").unwrap(), "a hidden\n");
     }
@@ -32,7 +32,7 @@ mod staging_chosen_files {
         let (dir, repo) = hiding_keys_with(HIDES);
         fs::write(dir.path().join("a.key"), "a secret\n").unwrap();
 
-        stage_paths(&repo, &["a.key"]).unwrap();
+        stage_paths(&repo, &["a.key".into()]).unwrap();
 
         let left = working_tree(&repo).unwrap();
         assert_eq!(left.staged, [file("a.key", Change::New)]);
@@ -47,7 +47,7 @@ mod staging_chosen_files {
         fs::write(dir.path().join("kept"), "2\n").unwrap();
         fs::write(dir.path().join("a.key"), "a secret\n").unwrap();
 
-        stage_paths(&repo, &["a.key", "gone", "kept"]).unwrap();
+        stage_paths(&repo, &["a.key".into(), "gone".into(), "kept".into()]).unwrap();
 
         assert_eq!(
             working_tree(&repo).unwrap().staged,
@@ -67,7 +67,7 @@ mod staging_chosen_files {
         fs::create_dir(dir.path().join("a")).unwrap();
         fs::write(dir.path().join("a/b.key"), "a secret\n").unwrap();
 
-        stage_paths(&repo, &["a/b.key", "a"]).unwrap();
+        stage_paths(&repo, &["a/b.key".into(), "a".into()]).unwrap();
 
         assert_eq!(staged_text(&repo, "a/b.key").unwrap(), "a hidden\n");
         assert_eq!(staged_text(&repo, "a"), None);
@@ -81,7 +81,7 @@ mod staging_chosen_files {
         fs::create_dir(dir.path().join("a")).unwrap();
         fs::write(dir.path().join("a/b.key"), "a secret\n").unwrap();
 
-        let refused = stage_paths(&repo, &["a/b.key"]);
+        let refused = stage_paths(&repo, &["a/b.key".into()]);
 
         assert_eq!(code(refused), Err(Code::IndexConflict));
         assert_eq!(staged_text(&repo, "a").unwrap(), "1\n");
@@ -93,7 +93,7 @@ mod staging_chosen_files {
         fs::remove_file(dir.path().join(".gitattributes")).unwrap();
         fs::write(dir.path().join("a.key"), "a secret\n").unwrap();
 
-        stage_paths(&repo, &["a.key"]).unwrap();
+        stage_paths(&repo, &["a.key".into()]).unwrap();
 
         assert_eq!(staged_text(&repo, "a.key").unwrap(), "a hidden\n");
     }
@@ -106,7 +106,7 @@ mod staging_chosen_files {
         commit_files(&repo, &[(".gitattributes", Some(attributes))]);
         fs::write(dir.path().join("a.key"), "a secret\r\n").unwrap();
 
-        stage_paths(&repo, &["a.key"]).unwrap();
+        stage_paths(&repo, &["a.key".into()]).unwrap();
 
         assert_eq!(staged_text(&repo, "a.key").unwrap(), "a hidden\r\n");
     }
@@ -123,7 +123,7 @@ mod staging_chosen_files {
         );
         fs::write(dir.path().join("a.txt"), b"h\0i\0\n\0").unwrap();
 
-        stage_paths(&repo, &["a.txt"]).unwrap();
+        stage_paths(&repo, &["a.txt".into()]).unwrap();
 
         assert_eq!(staged_text(&repo, "a.txt").unwrap(), "hi\n");
     }
@@ -134,7 +134,7 @@ mod staging_chosen_files {
         commit_files(&repo, &[(".gitattributes", Some("*.key filter=hide\n"))]);
         fs::write(dir.path().join("a.key"), "a secret\n").unwrap();
 
-        stage_paths(&repo, &["a.key"]).unwrap();
+        stage_paths(&repo, &["a.key".into()]).unwrap();
 
         assert_eq!(staged_text(&repo, "a.key").unwrap(), "a secret\n");
     }
@@ -145,7 +145,7 @@ mod staging_chosen_files {
         fs::write(dir.path().join("a"), "1\n").unwrap();
         fs::write(dir.path().join("a.key"), "a secret\n").unwrap();
 
-        let refused = stage_paths(&repo, &["a", "a.key"]);
+        let refused = stage_paths(&repo, &["a".into(), "a.key".into()]);
 
         assert_eq!(code(refused), Err(Code::StageFailed));
         assert_eq!(working_tree(&repo).unwrap().staged, []);
@@ -157,7 +157,7 @@ mod staging_chosen_files {
         conflict(&repo, "a.key", ["base\n", "ours\n", "theirs\n"]);
         fs::write(dir.path().join("a.key"), "a secret\n").unwrap();
 
-        let refused = stage_paths(&repo, &["a.key"]);
+        let refused = stage_paths(&repo, &["a.key".into()]);
 
         assert_eq!(code(refused), Err(Code::FileConflicted));
     }
@@ -230,7 +230,7 @@ mod when_another_git_stages_while_the_filter_runs {
         let (dir, repo) = hiding_keys_with(HIDES);
         fs::write(dir.path().join("a.key"), "a secret\n").unwrap();
 
-        staging::stage_paths(&repo, &["a.key"], |repo| {
+        staging::stage_paths(&repo, &["a.key".into()], |repo| {
             let other = another_git(repo);
             if staged_text(&other, "other").is_none() {
                 stage(&other, &[("other", "1\n")]);
@@ -249,7 +249,7 @@ mod when_another_git_stages_while_the_filter_runs {
         let (dir, repo) = hiding_keys_with(HIDES);
         fs::write(dir.path().join("a.key"), "a secret\n").unwrap();
 
-        let refused = staging::stage_paths(&repo, &["a.key"], |repo| {
+        let refused = staging::stage_paths(&repo, &["a.key".into()], |repo| {
             let other = another_git(repo);
             let before = staged_text(&other, "other").unwrap_or_default();
             stage(&other, &[("other", &format!("{before}again\n"))]);
@@ -276,7 +276,7 @@ mod acting_on_some_of_its_lines {
 
         let refused = stage_lines(
             &repo,
-            b"a.key",
+            &"a.key".into(),
             EVERY_HUNK,
             LineSelection::WholeHunk,
             &DiffRequestOptions::default(),
@@ -298,7 +298,7 @@ mod acting_on_some_of_its_lines {
 
         let refused = stage_lines(
             &repo,
-            b"a.txt",
+            &"a.txt".into(),
             EVERY_HUNK,
             LineSelection::WholeHunk,
             &DiffRequestOptions::default(),
@@ -315,7 +315,7 @@ mod acting_on_some_of_its_lines {
 
         let refused = discard_lines(
             &repo,
-            b"a.key",
+            &"a.key".into(),
             EVERY_HUNK,
             LineSelection::WholeHunk,
             &DiffRequestOptions::default(),

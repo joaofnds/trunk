@@ -2,6 +2,7 @@ use trunk_git::conflicted_file::MergeRegion;
 use trunk_git::widen;
 
 use crate::merge_editor::highlighting::{MergeLineSpans, MergePresentation, sides};
+use crate::syntax::FileName;
 use crate::word_spans::{FakeClock, WordDiffBudget};
 
 pub(super) fn replacements(ours: &[&str], theirs: &[&str]) -> MergeRegion {
@@ -23,7 +24,12 @@ pub(super) fn highlighted(file_path: &str, regions: &[MergeRegion]) -> MergePres
     let clock = FakeClock::stopped();
     let now = || clock.now();
 
-    sides(file_path, regions, WordDiffBudget::timed_by(&now)).unwrap()
+    sides(
+        FileName::of(file_path),
+        regions,
+        WordDiffBudget::timed_by(&now),
+    )
+    .unwrap()
 }
 
 pub(super) fn emphasis<'a>(lines: &MergeLineSpans, number: usize, ascii: &'a str) -> Vec<&'a str> {

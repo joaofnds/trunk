@@ -7,6 +7,7 @@ import type {
 	Thread,
 } from "../command-replies.js";
 import type { DiffKind } from "../files/diff-kind.js";
+import { type FileKey, textPath } from "../files/file-status.js";
 import type { LineNumbers } from "../files/shown-file.js";
 import { itemAt } from "../item-at.js";
 
@@ -29,8 +30,11 @@ export function resolveViewOid(view: ViewDescriptor): string | null {
 export function commentsForView(
 	comments: readonly Thread[],
 	view: ViewDescriptor,
-	filePath: string,
+	path: FileKey,
 ): Thread[] {
+	const filePath = textPath(path);
+	if (filePath === null) return [];
+
 	if (view.kind === "current_file") {
 		return comments.filter(
 			(c) =>

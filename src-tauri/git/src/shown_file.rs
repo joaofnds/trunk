@@ -23,8 +23,6 @@ pub enum ShownFile {
     Snapshot(Oid),
 }
 
-/// Refuses a path that is not UTF-8, whose lines Trunk does not follow.
-///
 /// # Errors
 ///
 /// When the side has no file at `path`, or libgit2 or the file system fails.
@@ -33,10 +31,6 @@ pub fn version_of(
     shown: ShownFile,
     path: &GitPath,
 ) -> Result<Result<Version, Refusal>, TrunkError> {
-    let Some(path) = path.as_text() else {
-        return Ok(Err(Refusal::PathNotUtf8));
-    };
-
     version_within(
         repo,
         shown,
@@ -57,7 +51,7 @@ struct Limits {
 fn version_within(
     repo: &Repository,
     shown: ShownFile,
-    path: &str,
+    path: &GitPath,
     limits: Limits,
 ) -> Result<Result<Version, Refusal>, TrunkError> {
     let chains = Chains {
@@ -73,7 +67,7 @@ fn version_within(
 
 fn followable(
     repo: &Repository,
-    path: &str,
+    path: &GitPath,
     version: Version,
     limits: &Limits,
 ) -> Result<Version, Stop> {

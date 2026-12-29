@@ -24,7 +24,7 @@ import {
 } from "../../__tests__/helpers/history/retry-histories.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
 import { recordReveals } from "../../__tests__/helpers/reveal-recorder.js";
-import { pathKey } from "../../lib/files/file-status.js";
+import { displayPath, pathKey } from "../../lib/files/file-status.js";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
 
 const RENAME = aFileChange("5eed000000000000000000000000000000000000", {
@@ -368,16 +368,14 @@ describe(FileHistoryPanel, () => {
 
 	describe("a history followed from another file", () => {
 		beforeEach(() => {
-			histories.seed(RETRY_TEST, [
-				aFileChange(TIP, { path: pathKey(RETRY_TEST.path) }),
-			]);
+			histories.seed(RETRY_TEST, [aFileChange(TIP, { path: RETRY_TEST.path })]);
 			histories.seedStarts(
-				{ side: { type: "commit", oid: TIP }, path: pathKey(RETRY_TEST.path) },
+				{ side: { type: "commit", oid: TIP }, path: RETRY_TEST.path },
 				[{ ...RETRY_TEST, change: TIP }],
 			);
 			histories.seedFiles(TIP, [
-				makeFile(RETRY.path),
-				makeFile(RETRY_TEST.path),
+				makeFile(displayPath(RETRY.path)),
+				makeFile(displayPath(RETRY_TEST.path)),
 			]);
 		});
 

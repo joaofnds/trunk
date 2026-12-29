@@ -1,8 +1,12 @@
+import type { ShownPath } from "../command-replies.js";
 import { ask } from "../dialog.js";
 import { type CouldNot, reportErrorToast } from "../error-report.js";
-import { displayPath, type FileKey } from "../files/file-status.js";
+import {
+	displayPath,
+	type FileKey,
+	gitPathArgument,
+} from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
-import { showToast } from "../toast.svelte.js";
 import { mergedOutput } from "./merge-output.js";
 import type { FilePlace, MergePicksStore } from "./merge-picks.js";
 import { reportUnsaved } from "./report-unsaved.js";
@@ -20,15 +24,7 @@ export class ConflictedFiles {
 	 *  editor, so the user agrees to lose that first and it is kept until git has
 	 *  taken the files. Answers whether they were staged, and rejects when git
 	 *  refused them. */
-	async markResolved(paths: readonly FileKey[], failure: CouldNot) {
-		if (paths.some((path) => displayPath(path) !== path)) {
-			showToast(
-				"Resolve filenames containing non-UTF-8 bytes with Git in the terminal.",
-				"error",
-			);
-			return false;
-		}
-
+	markResolved(paths: readonly FileKey[], failure: CouldNot): Promise<boolean> {
 		return this.#whileSaving(paths, async () => {
 			const resolution = await this.#readResolution(paths, failure);
 			if (resolution === null) return false;
@@ -48,12 +44,10 @@ export class ConflictedFiles {
 	}
 
 	async offersSides(path: FileKey): Promise<boolean> {
-		if (displayPath(path) !== path) return false;
-
 		try {
 			return await safeInvoke("can_take_sides", {
 				path: this.repo,
-				filePath: path,
+				filePath: gitPathArgument(path),
 			});
 		} catch (error) {
 			reportErrorToast(error, "Could not read the conflict");
@@ -65,11 +59,12 @@ export class ConflictedFiles {
 	 *  merged. Answers whether the file was resolved. */
 	takeSide(path: FileKey, side: MergeSide): Promise<boolean> {
 		return this.#whileSaving([path], async () => {
+			const filePath = gitPathArgument(path);
 			try {
 				const { regions, revision } = await safeInvoke("get_merge_sides", {
 					purpose: "resolution",
 					path: this.repo,
-					filePath: path,
+					filePath,
 				});
 				const replaces = await this.#replacesDraft(path, side);
 				if (!replaces) return false;
@@ -77,7 +72,7 @@ export class ConflictedFiles {
 				await safeInvoke("save_merge_result", {
 					expectedRevision: revision,
 					path: this.repo,
-					filePath: path,
+					filePath,
 					content: mergedOutput(regions, TakenLines.allOf(side, regions)),
 				});
 				this.picks.forget(this.#placeOf(path));
@@ -110,7 +105,7 @@ export class ConflictedFiles {
 		try {
 			return await safeInvoke("prepare_mark_resolved", {
 				path: this.repo,
-				filePaths: paths,
+				filePaths: paths.map(gitPathArgument),
 			});
 		} catch (error) {
 			reportErrorToast(error, failure);
@@ -122,7 +117,7 @@ export class ConflictedFiles {
 		const drafts = paths.filter((path) => this.#hasDraft(path));
 		if (drafts.length === 0) return true;
 
-		const named = drafts.slice(0, NAMES_SHOWN).join(", ");
+		const named = drafts.slice(0, NAMES_SHOWN).map(displayPath).join(", ");
 		const more = drafts.length > NAMES_SHOWN ? " and more" : "";
 
 		return ask(
@@ -139,7 +134,7 @@ export class ConflictedFiles {
 		if (!this.#hasDraft(path)) return true;
 
 		return ask(
-			`Replace your edited Output for ${path} with the ${side === "ours" ? "Current" : "Incoming"} resolution and stage it?`,
+			`Replace your edited Output for ${displayPath(path)} with the ${side === "ours" ? "Current" : "Incoming"} resolution and stage it?`,
 			{
 				title: "Replace Edited Output",
 				kind: "warning",
@@ -157,7 +152,7 @@ export class ConflictedFiles {
 	}
 }
 
-async function acceptsMarkers(marked: readonly string[]): Promise<boolean> {
+async function acceptsMarkers(marked: readonly ShownPath[]): Promise<boolean> {
 	if (marked.length === 0) return true;
 
 	const rest = marked.length - NAMES_SHOWN;
@@ -167,7 +162,7 @@ async function acceptsMarkers(marked: readonly string[]): Promise<boolean> {
 		[
 			`${one ? "This file still holds" : "These files still hold"} conflict markers:`,
 			"",
-			...marked.slice(0, NAMES_SHOWN),
+			...marked.slice(0, NAMES_SHOWN).map((shown) => shown.path),
 			...(rest > 0 ? [`and ${rest} more`] : []),
 			"",
 			`Mark ${one ? "it" : "them"} resolved anyway? The markers will be committed as content.`,

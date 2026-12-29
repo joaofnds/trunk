@@ -15,6 +15,7 @@ import type { HeldReply } from "../../__tests__/helpers/next-replies.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import type { CommandError } from "../../lib/command-replies.js";
+import { pathKey } from "../../lib/files/file-status.js";
 import MergeEditor from "./MergeEditor.svelte";
 
 let host: MergeEditorHost;
@@ -88,7 +89,7 @@ describe(MergeEditor, () => {
 		beforeEach(async () => {
 			host.seedResponse("highlight_merge_output", {});
 			host.holds(sidesOf(mergedRegion("first file")));
-			await host.open({ filePath: "old.ts" });
+			await host.open({ filePath: pathKey("old.ts") });
 			await typeOutput("draft for old.ts");
 			next = host.holdNextReply("get_merge_sides");
 			await host.showFile("new.ts");
@@ -135,7 +136,7 @@ describe(MergeEditor, () => {
 			"a.ts": sidesOf(mergedRegion("first file")),
 			"b.ts": sidesOf(mergedRegion("next file")),
 		});
-		await host.open({ filePath: "a.ts" });
+		await host.open({ filePath: pathKey("a.ts") });
 		host.holdNextReply("highlight_merge_output");
 
 		await host.showFile("b.ts");
@@ -148,7 +149,7 @@ describe(MergeEditor, () => {
 			code: "binary_conflict",
 			message: "binary.png is binary",
 		});
-		await host.open({ filePath: "binary.png" });
+		await host.open({ filePath: pathKey("binary.png") });
 		const refusal = screen.getByText(
 			"binary.png is binary, so resolve it outside the merge editor.",
 		);
@@ -171,7 +172,7 @@ describe(MergeEditor, () => {
 		beforeEach(async () => {
 			old = host.holdNextReply("get_merge_sides");
 			newer = host.holdNextReply("get_merge_sides");
-			await host.open({ filePath: "old.ts" });
+			await host.open({ filePath: pathKey("old.ts") });
 			await host.showFile("new.ts");
 		});
 

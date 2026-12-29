@@ -1,6 +1,7 @@
 import { CoalescedTask } from "../coalesced-task.js";
 import type { DiffRequestOptions } from "../command-arguments.js";
 import { LiveFileDiff } from "../diff/live-file-diff.svelte.js";
+import { displayPath, type FileKey } from "../files/file-status.js";
 import type { Scheduler } from "../scheduler.js";
 import {
 	altersOpenFiles,
@@ -38,7 +39,7 @@ export class OpenWorkingFiles {
 			...view,
 			read: readCurrentFile,
 			reads: () => true,
-			couldNotOpen: ({ path }) => `Could not open ${path}`,
+			couldNotOpen: ({ path }) => `Could not open ${displayPath(path)}`,
 			keepsLinesOnFailure: false,
 		});
 		this.#rendered = new CoalescedTask(view.scheduler, async () =>
@@ -81,7 +82,7 @@ export class OpenWorkingFiles {
 		this.current.dispose();
 	}
 
-	#paths(): string[] {
+	#paths(): FileKey[] {
 		const staged = this.staging.selected;
 		return [
 			staged?.kind === "conflicted" ? undefined : staged?.path,

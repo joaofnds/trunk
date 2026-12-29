@@ -109,11 +109,6 @@ const REFUSALS: Record<OriginRefusal, { label: string; detail: string }> = {
 		label: "Symbolic link",
 		detail: "A symbolic link holds only the path it points to.",
 	},
-	pathNotUtf8: {
-		label: "Path not UTF-8",
-		detail:
-			"This file's path, or a path it had, is not UTF-8, which Trunk cannot follow.",
-	},
 	tooLarge: {
 		label: "File too large",
 		detail: "This file is too large for Trunk to name who wrote each line.",

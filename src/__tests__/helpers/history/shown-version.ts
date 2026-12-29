@@ -2,7 +2,7 @@ import { render } from "@testing-library/svelte";
 import FileVersionView from "../../../components/history/FileVersionView.svelte";
 import { DiffPreferences } from "../../../lib/diff/diff-preferences.svelte.js";
 import { VersionRead } from "../../../lib/diff/file-version.svelte.js";
-import { pathKey } from "../../../lib/files/file-status.js";
+import { displayPath, pathKey } from "../../../lib/files/file-status.js";
 import { FileHistoryVisit } from "../../../lib/history/file-history-visit.svelte.js";
 import { added, hunkWith } from "../changed-file.js";
 import { clockContext } from "../clock-context.js";
@@ -19,14 +19,15 @@ export const TABLE = { commit: COMMIT, path: pathKey("src/table.ts") };
 export async function readingTheImplementation() {
 	const histories = new FakeFileHistories();
 	histories.seed(RETRY, [aFileChange(TIP)]);
-	histories.seed(RETRY_TEST, [
-		aFileChange(TIP, { path: pathKey(RETRY_TEST.path) }),
-	]);
+	histories.seed(RETRY_TEST, [aFileChange(TIP, { path: RETRY_TEST.path })]);
 	histories.seedStarts(
-		{ side: { type: "commit", oid: TIP }, path: pathKey(RETRY_TEST.path) },
+		{ side: { type: "commit", oid: TIP }, path: RETRY_TEST.path },
 		[{ ...RETRY_TEST, change: TIP }],
 	);
-	histories.seedFiles(TIP, [makeFile(RETRY.path), makeFile(RETRY_TEST.path)]);
+	histories.seedFiles(TIP, [
+		makeFile(displayPath(RETRY.path)),
+		makeFile(displayPath(RETRY_TEST.path)),
+	]);
 	const versions = new FakeFileVersions();
 	versions.seed(RETRY);
 	versions.seed(RETRY_TEST);

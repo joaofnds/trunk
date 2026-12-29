@@ -4,6 +4,7 @@ use crate::repo_path::RepoPath;
 use crate::state::RepoState;
 use tauri::State;
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 use trunk_git::rev_spec::RevSpec;
 
 #[tauri::command]
@@ -11,8 +12,8 @@ pub(crate) async fn render_markdown_diff(
     activity: crate::activity::Activity,
     path: RepoPath,
     asset_repo: RepoPath,
-    file_path: String,
-    old_path: Option<String>,
+    file_path: GitPath,
+    old_path: Option<GitPath>,
     before_rev: RevSpec,
     after_rev: RevSpec,
     ignore_whitespace: bool,

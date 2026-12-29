@@ -9,7 +9,7 @@ pub(super) fn workdir_hunks(before: &str, after: &str) -> Vec<DiffHunk> {
     let (dir, repo) = fixture_with_a_staged_file("f.txt", before);
     fs::write(dir.path().join("f.txt"), after).unwrap();
 
-    unstaged_file(&repo, "f.txt", &DiffRequestOptions::default())
+    unstaged_file(&repo, &"f.txt".into(), &DiffRequestOptions::default())
         .unwrap()
         .unwrap()
         .hunks

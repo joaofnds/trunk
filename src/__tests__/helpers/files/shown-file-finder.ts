@@ -6,6 +6,7 @@ import type {
 	TrackedFile,
 } from "../../../lib/command-replies.js";
 import { FILE_LABEL_STYLE } from "../../../lib/files/file-label-style.svelte.js";
+import { displayPath } from "../../../lib/files/file-status.js";
 
 const THREE_FILES: TrackedFile[] = [
 	{ path: "src/alpha.ts", changed: false },
@@ -24,7 +25,7 @@ export function showFileFinder(
 			files: THREE_FILES,
 			purpose: "comment",
 			commentTallies: new Map(),
-			onselect: (path) => asked.push(`open ${path}`),
+			onselect: (path) => asked.push(`open ${displayPath(path)}`),
 			onclose: () => asked.push("close"),
 			...props,
 		},

@@ -60,7 +60,7 @@ describe(flattenTree, () => {
 				positions: [],
 			};
 
-			const rows = flattenTree([directory], new Set(["src"]));
+			const rows = flattenTree([directory], new Set([pathKey("src")]));
 
 			expect(rows).toHaveLength(children.length + 1);
 			expect(rows.at(-1)?.node).toBe(file);
@@ -68,7 +68,7 @@ describe(flattenTree, () => {
 
 		it("returns directory row followed by children at depth+1", () => {
 			const tree = buildTree([makeFile("src/a.ts"), makeFile("src/b.ts")]);
-			const result = flattenTree(tree, new Set(["src"]));
+			const result = flattenTree(tree, new Set([pathKey("src")]));
 			expect(result).toHaveLength(3);
 			expect(result[0].type).toBe("directory");
 			expect((result[0] as FlatDirRow).expanded).toBe(true);
@@ -89,7 +89,7 @@ describe(flattenTree, () => {
 				makeFile("src/lib/utils/helper.ts"),
 				makeFile("src/lib/utils/other.ts"),
 			]);
-			const result = flattenTree(tree, new Set(["src/lib/utils"]));
+			const result = flattenTree(tree, new Set([pathKey("src/lib/utils")]));
 			expect(result).toHaveLength(3);
 			expect(result[0].type).toBe("directory");
 			expect(result[0].depth).toBe(0);
@@ -123,7 +123,10 @@ describe(flattenTree, () => {
 				compressedParents: [],
 				positions: [],
 			};
-			const result = flattenTree([dirA], new Set(["a", "a/b"]));
+			const result = flattenTree(
+				[dirA],
+				new Set([pathKey("a"), pathKey("a/b")]),
+			);
 			expect(result).toHaveLength(3);
 			expect(result[0].type).toBe("directory");
 			expect(result[0].depth).toBe(0);
@@ -161,7 +164,7 @@ describe(flattenTree, () => {
 				compressedParents: [],
 				positions: [],
 			};
-			const result = flattenTree([dirA], new Set(["a"]));
+			const result = flattenTree([dirA], new Set([pathKey("a")]));
 			expect(result).toHaveLength(2);
 			expect(result[0].type).toBe("directory");
 			expect((result[0] as FlatDirRow).expanded).toBe(true);
@@ -180,7 +183,7 @@ describe(flattenTree, () => {
 				makeFile("src/utils/helper.ts"),
 				makeFile("src/apple.ts"),
 			]);
-			const result = flattenTree(tree, new Set(["src"]));
+			const result = flattenTree(tree, new Set([pathKey("src")]));
 			expect(result).toHaveLength(4);
 			expect(result[0].type).toBe("directory");
 			expect(result[1].type).toBe("directory");
@@ -202,8 +205,8 @@ describe(collectDirPaths, () => {
 			makeFile("docs/readme.md"),
 		]);
 		const paths = collectDirPaths(tree);
-		expect(paths.has("src/lib")).toBe(true);
-		expect(paths.has("docs")).toBe(true);
+		expect(paths.has(pathKey("src/lib"))).toBe(true);
+		expect(paths.has(pathKey("docs"))).toBe(true);
 	});
 
 	it("does not include file paths", () => {

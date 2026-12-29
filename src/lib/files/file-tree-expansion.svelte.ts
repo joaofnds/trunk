@@ -1,20 +1,21 @@
 import type { DirectoryNode, TreeNode } from "./build-tree.js";
+import type { FileKey } from "./file-status.js";
 import { collectDirPaths } from "./flatten-tree.js";
 
 interface Expansion {
 	readonly expanded: boolean;
-	readonly exceptions: ReadonlySet<string>;
+	readonly exceptions: ReadonlySet<FileKey>;
 }
 
 const OPEN: Expansion = { expanded: true, exceptions: new Set() };
 const CLOSED: Expansion = { expanded: false, exceptions: new Set() };
-const NO_PATHS: ReadonlySet<string> = new Set();
+const NO_PATHS: ReadonlySet<FileKey> = new Set();
 
 export type DirectoryExpansion = "empty" | "expandable" | "expanded";
 
 export function describeExpansion(
-	folders: ReadonlySet<string>,
-	{ open }: { readonly open: ReadonlySet<string> },
+	folders: ReadonlySet<FileKey>,
+	{ open }: { readonly open: ReadonlySet<FileKey> },
 ): DirectoryExpansion {
 	if (folders.size === 0) return "empty";
 
@@ -53,14 +54,14 @@ export class FileTreeExpansion {
 
 	expandedPaths(
 		tree: readonly TreeNode[],
-		paths: ReadonlySet<string>,
-	): ReadonlySet<string> {
+		paths: ReadonlySet<FileKey>,
+	): ReadonlySet<FileKey> {
 		const { expanded, exceptions } = this.#current;
 		if (paths.size === 0) return paths;
 
 		if (exceptions.size === 0) return expanded ? paths : NO_PATHS;
 
-		const isOpen = (path: string) => expanded !== exceptions.has(path);
+		const isOpen = (path: FileKey) => expanded !== exceptions.has(path);
 		const openPaths = collectDirPaths(
 			tree,
 			(node) => isOpen(node.path) && node.compressedParents.every(isOpen),

@@ -1,4 +1,5 @@
 use std::fmt;
+use std::slice;
 
 use git2::Repository;
 use trunk_git::diff::Hunk;
@@ -29,11 +30,13 @@ impl Staging {
     /// Returns why the changes stayed where they were.
     pub fn run(&self, repo: &Repository) -> Result<(), Refusal> {
         match self {
-            Self::Stage(Part::File(path)) => {
-                Ok(stage_paths(repo, &[path.as_bytes()], git_process::on_path)?)
-            }
+            Self::Stage(Part::File(path)) => Ok(stage_paths(
+                repo,
+                slice::from_ref(path),
+                git_process::on_path,
+            )?),
             Self::Stage(Part::Hunk(path, shown)) => stage_hunk(repo, path, shown),
-            Self::Unstage(Part::File(path)) => Ok(unstage_paths(repo, &[path.as_bytes()])?),
+            Self::Unstage(Part::File(path)) => Ok(unstage_paths(repo, slice::from_ref(path))?),
             Self::Unstage(Part::Hunk(path, shown)) => unstage_hunk(repo, path, shown),
         }
     }
@@ -94,7 +97,7 @@ fn stage_hunk(repo: &Repository, path: &GitPath, shown: &Hunk) -> Result<(), Ref
     let shown = ShownHunk::of(shown);
     stage_lines(
         repo,
-        path.as_bytes(),
+        path,
         |hunk| shown.matches(hunk),
         LineSelection::WholeHunk,
         &view_options(),
@@ -107,7 +110,7 @@ fn unstage_hunk(repo: &Repository, path: &GitPath, shown: &Hunk) -> Result<(), R
     let shown = ShownHunk::of(shown);
     unstage_lines(
         repo,
-        path.as_bytes(),
+        path,
         |hunk| shown.matches(hunk),
         LineSelection::WholeHunk,
         &view_options(),

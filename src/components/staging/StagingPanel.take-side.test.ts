@@ -80,7 +80,7 @@ describe(StagingPanel, () => {
 		]);
 	});
 
-	it("offers neither side of a file whose name is not text", async () => {
+	it("offers either side of a file whose name is not text", async () => {
 		host.holds({
 			conflicted: [{ ...aConflict("caf\uFFFD"), path_bytes: CAFE_IN_LATIN_1 }],
 		});
@@ -89,8 +89,11 @@ describe(StagingPanel, () => {
 		await host.openMenuOn(fileRow("caf\uFFFD"));
 
 		expect(host.sidesOffered()).toEqual([
-			{ label: "Take All Current", enabled: false },
-			{ label: "Take All Incoming", enabled: false },
+			{ label: "Take All Current", enabled: true },
+			{ label: "Take All Incoming", enabled: true },
+		]);
+		expect(host.sent("can_take_sides")).toEqual([
+			{ path: "/repo", filePath: CAFE_IN_LATIN_1 },
 		]);
 	});
 

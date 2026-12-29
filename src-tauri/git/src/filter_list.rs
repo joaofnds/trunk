@@ -5,6 +5,7 @@ use git2::{Binding, Repository};
 use libgit2_sys::{git_blob, git_buf, git_buf_dispose, git_repository};
 
 use crate::error::{Code, TrunkError};
+use crate::git_path::GitPath;
 
 #[repr(C)]
 struct RawFilterList {
@@ -42,8 +43,12 @@ unsafe extern "C" {
 pub(crate) struct FilterList(*mut RawFilterList);
 
 impl FilterList {
-    pub(crate) fn load(repo: &Repository, path: &str, options: u32) -> Result<Self, TrunkError> {
-        let Ok(path) = CString::new(path) else {
+    pub(crate) fn load(
+        repo: &Repository,
+        path: &GitPath,
+        options: u32,
+    ) -> Result<Self, TrunkError> {
+        let Ok(path) = CString::new(path.as_bytes()) else {
             return Err(TrunkError::new(
                 Code::InvalidPath,
                 "a path cannot hold a NUL byte",

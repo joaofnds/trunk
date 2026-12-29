@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use trunk_git::error::{Code, TrunkError};
-use trunk_git::git_path::{GitPath, display_git_path};
+use trunk_git::git_path::GitPath;
 use trunk_git::line_origin::{LineOrigin, OriginOptions, Refusal, Version, line_origins};
 use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;
@@ -60,10 +60,7 @@ impl ShownLines {
         if redrawn || self.lines.last() > version.line_count() {
             return Err(TrunkError::new(
                 Code::VersionChanged,
-                format!(
-                    "{} changed since the view drew it.",
-                    display_git_path(self.path.as_bytes()).text
-                ),
+                format!("{} changed since the view drew it.", self.path),
             ));
         }
 
@@ -79,10 +76,7 @@ pub(crate) fn refuse_git_dir(path: &GitPath) -> Result<(), TrunkError> {
     {
         return Err(TrunkError::new(
             Code::InvalidPath,
-            format!(
-                "{} is inside Git's own directory.",
-                display_git_path(path.as_bytes()).text
-            ),
+            format!("{path} is inside Git's own directory."),
         ));
     }
 

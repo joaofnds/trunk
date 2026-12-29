@@ -15,8 +15,8 @@ fn reuses_the_last_current_source_for_the_same_path_and_bytes() {
     let (_dir, repo) = fixture_with_a_staged_file("main.rs", "let total = 1;\n");
     let cache = CurrentSourceCache::default();
 
-    let first = cache.current_file_diff(&repo, "main.rs").unwrap();
-    let second = cache.current_file_diff(&repo, "main.rs").unwrap();
+    let first = cache.current_file_diff(&repo, &"main.rs".into()).unwrap();
+    let second = cache.current_file_diff(&repo, &"main.rs".into()).unwrap();
 
     assert!(std::sync::Arc::ptr_eq(&first, &second));
     assert_ne!(
@@ -36,9 +36,11 @@ fn different_paths_with_identical_bytes_build_separate_current_sources() {
     index.write().unwrap();
     let cache = CurrentSourceCache::default();
 
-    let rust = cache.current_file_diff(&repo, "main.rs").unwrap();
-    let text = cache.current_file_diff(&repo, "notes.nolang").unwrap();
-    let rust_again = cache.current_file_diff(&repo, "main.rs").unwrap();
+    let rust = cache.current_file_diff(&repo, &"main.rs".into()).unwrap();
+    let text = cache
+        .current_file_diff(&repo, &"notes.nolang".into())
+        .unwrap();
+    let rust_again = cache.current_file_diff(&repo, &"main.rs".into()).unwrap();
 
     assert_eq!(text.path.text, "notes.nolang");
     assert_eq!(
@@ -53,11 +55,11 @@ fn different_paths_with_identical_bytes_build_separate_current_sources() {
 fn edited_bytes_replace_the_cached_current_source() {
     let (dir, repo) = fixture_with_a_staged_file("main.rs", "let total = 1;\n");
     let cache = CurrentSourceCache::default();
-    let first = cache.current_file_diff(&repo, "main.rs").unwrap();
+    let first = cache.current_file_diff(&repo, &"main.rs".into()).unwrap();
     fs::write(dir.path().join("main.rs"), "let total = 2;\n").unwrap();
 
-    let edited = cache.current_file_diff(&repo, "main.rs").unwrap();
-    let edited_again = cache.current_file_diff(&repo, "main.rs").unwrap();
+    let edited = cache.current_file_diff(&repo, &"main.rs".into()).unwrap();
+    let edited_again = cache.current_file_diff(&repo, &"main.rs".into()).unwrap();
 
     assert_eq!(contents(&edited), vec!["let total = 2;\n"]);
     assert!(!Arc::ptr_eq(&first, &edited));
@@ -70,7 +72,7 @@ fn the_current_file_carries_the_id_the_credit_reads_on_both_sides() {
     fs::write(dir.path().join(".gitattributes"), "*.txt text\n").unwrap();
     let cache = CurrentSourceCache::default();
 
-    let file = cache.current_file_diff(&repo, "notes.txt").unwrap();
+    let file = cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
 
     let cleaned = git2::Oid::hash_object(git2::ObjectType::Blob, b"one\ntwo\n").unwrap();
     assert_eq!(file.new_id, Some(cleaned.into()));
@@ -90,10 +92,10 @@ fn changed_attributes_replace_the_cached_current_source() {
         .set_bool("core.autocrlf", false)
         .unwrap();
     let cache = CurrentSourceCache::default();
-    let raw = cache.current_file_diff(&repo, "notes.txt").unwrap();
+    let raw = cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
     fs::write(dir.path().join(".gitattributes"), "*.txt text\n").unwrap();
 
-    let cleaned = cache.current_file_diff(&repo, "notes.txt").unwrap();
+    let cleaned = cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
 
     assert!(!Arc::ptr_eq(&raw, &cleaned));
     assert_ne!(raw.new_id, cleaned.new_id);
@@ -109,7 +111,7 @@ fn a_current_file_libgit2_cannot_clean_carries_no_id() {
     fs::write(dir.path().join(".gitattributes"), "*.txt filter=lfs\n").unwrap();
 
     let file = CurrentSourceCache::default()
-        .current_file_diff(&repo, "notes.txt")
+        .current_file_diff(&repo, &"notes.txt".into())
         .unwrap();
 
     assert_eq!(contents(&file), vec!["one\n"]);
@@ -122,10 +124,10 @@ fn different_raw_bytes_with_identical_decoded_text_replace_the_cache() {
     let (dir, repo) = fixture_with_a_staged_file("notes.txt", "initial\n");
     let cache = CurrentSourceCache::default();
     fs::write(dir.path().join("notes.txt"), [0xff]).unwrap();
-    let first = cache.current_file_diff(&repo, "notes.txt").unwrap();
+    let first = cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
     fs::write(dir.path().join("notes.txt"), [0xfe]).unwrap();
 
-    let second = cache.current_file_diff(&repo, "notes.txt").unwrap();
+    let second = cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
 
     assert_eq!(contents(&first), contents(&second));
     assert!(!Arc::ptr_eq(&first, &second));
@@ -136,11 +138,11 @@ fn a_payload_over_two_mib_is_returned_without_retention() {
     let content = "x".repeat(1_100_000);
     let (dir, repo) = fixture_with_a_staged_file("large.txt", "small\n");
     let cache = CurrentSourceCache::default();
-    cache.current_file_diff(&repo, "large.txt").unwrap();
+    cache.current_file_diff(&repo, &"large.txt".into()).unwrap();
     fs::write(dir.path().join("large.txt"), &content).unwrap();
 
-    let result = cache.current_file_diff(&repo, "large.txt").unwrap();
-    let again = cache.current_file_diff(&repo, "large.txt").unwrap();
+    let result = cache.current_file_diff(&repo, &"large.txt".into()).unwrap();
+    let again = cache.current_file_diff(&repo, &"large.txt".into()).unwrap();
 
     assert_eq!(result.hunks[0].lines[0].content.len(), content.len());
     assert!(!Arc::ptr_eq(&result, &again));
@@ -153,8 +155,8 @@ fn many_short_lines_exceed_the_output_collection_budget() {
     let (_dir, repo) = fixture_with_a_staged_file("many.txt", &content);
     let cache = CurrentSourceCache::default();
 
-    let first = cache.current_file_diff(&repo, "many.txt").unwrap();
-    let second = cache.current_file_diff(&repo, "many.txt").unwrap();
+    let first = cache.current_file_diff(&repo, &"many.txt".into()).unwrap();
+    let second = cache.current_file_diff(&repo, &"many.txt".into()).unwrap();
 
     assert_eq!(first.hunks[0].lines.len(), 30_000);
     assert!(!Arc::ptr_eq(&first, &second));
@@ -164,10 +166,12 @@ fn many_short_lines_exceed_the_output_collection_budget() {
 fn a_deleted_cached_file_is_refused() {
     let (dir, repo) = fixture_with_a_staged_file("notes.txt", "one\n");
     let cache = CurrentSourceCache::default();
-    cache.current_file_diff(&repo, "notes.txt").unwrap();
+    cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
     fs::remove_file(dir.path().join("notes.txt")).unwrap();
 
-    let error = cache.current_file_diff(&repo, "notes.txt").unwrap_err();
+    let error = cache
+        .current_file_diff(&repo, &"notes.txt".into())
+        .unwrap_err();
 
     assert_eq!(error.code, Code::NotFound);
 }
@@ -176,14 +180,16 @@ fn a_deleted_cached_file_is_refused() {
 fn a_deindexed_cached_file_is_refused() {
     let (_dir, repo) = fixture_with_a_staged_file("notes.txt", "one\n");
     let cache = CurrentSourceCache::default();
-    cache.current_file_diff(&repo, "notes.txt").unwrap();
+    cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
     let mut index = repo.index().unwrap();
     index
         .remove_path(std::path::Path::new("notes.txt"))
         .unwrap();
     index.write().unwrap();
 
-    let error = cache.current_file_diff(&repo, "notes.txt").unwrap_err();
+    let error = cache
+        .current_file_diff(&repo, &"notes.txt".into())
+        .unwrap_err();
 
     assert_eq!(error.code, Code::NotFound);
 }
@@ -193,12 +199,14 @@ fn a_deindexed_cached_file_is_refused() {
 fn a_symlink_replacing_a_cached_file_is_refused() {
     let (dir, repo) = fixture_with_a_staged_file("notes.txt", "one\n");
     let cache = CurrentSourceCache::default();
-    cache.current_file_diff(&repo, "notes.txt").unwrap();
+    cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
     fs::write(dir.path().join("secret.env"), "DUMMY_SECRET\n").unwrap();
     fs::remove_file(dir.path().join("notes.txt")).unwrap();
     std::os::unix::fs::symlink("secret.env", dir.path().join("notes.txt")).unwrap();
 
-    let error = cache.current_file_diff(&repo, "notes.txt").unwrap_err();
+    let error = cache
+        .current_file_diff(&repo, &"notes.txt".into())
+        .unwrap_err();
 
     assert_eq!(error.code, Code::NotFound);
     assert!(!error.message.contains("DUMMY_SECRET"));
@@ -208,12 +216,12 @@ fn a_symlink_replacing_a_cached_file_is_refused() {
 fn a_binary_transition_replaces_a_cached_text_view() {
     let (dir, repo) = fixture_with_a_staged_file("notes.txt", "one\n");
     let cache = CurrentSourceCache::default();
-    let text_before = cache.current_file_diff(&repo, "notes.txt").unwrap();
+    let text_before = cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
     fs::write(dir.path().join("notes.txt"), [0, 1, 2]).unwrap();
 
-    let binary = cache.current_file_diff(&repo, "notes.txt").unwrap();
+    let binary = cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
     fs::write(dir.path().join("notes.txt"), "one\n").unwrap();
-    let text_after = cache.current_file_diff(&repo, "notes.txt").unwrap();
+    let text_after = cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
 
     assert!(binary.is_binary);
     assert_eq!(binary.hunks, Vec::<crate::file_diff::DiffHunk>::new());
@@ -226,11 +234,11 @@ fn text_after_binary_is_read_and_cached_again() {
     let (dir, repo) = fixture_with_a_staged_file("notes.txt", "one\n");
     let cache = CurrentSourceCache::default();
     fs::write(dir.path().join("notes.txt"), [0, 1, 2]).unwrap();
-    cache.current_file_diff(&repo, "notes.txt").unwrap();
+    cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
     fs::write(dir.path().join("notes.txt"), "two\n").unwrap();
 
-    let text = cache.current_file_diff(&repo, "notes.txt").unwrap();
-    let text_again = cache.current_file_diff(&repo, "notes.txt").unwrap();
+    let text = cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
+    let text_again = cache.current_file_diff(&repo, &"notes.txt".into()).unwrap();
 
     assert_eq!(contents(&text), vec!["two\n"]);
     assert!(Arc::ptr_eq(&text, &text_again));
@@ -241,7 +249,7 @@ fn renders_every_line_of_an_unchanged_file_as_context() {
     let (_dir, repo) = fixture_with_a_staged_file("notes.txt", "one\ntwo\nthree\n");
 
     let fd = CurrentSourceCache::default()
-        .current_file_diff(&repo, "notes.txt")
+        .current_file_diff(&repo, &"notes.txt".into())
         .unwrap();
 
     assert_eq!(contents(&fd), vec!["one\n", "two\n", "three\n"]);
@@ -259,7 +267,7 @@ fn reads_a_nested_tracked_file_at_its_full_path() {
     let (_dir, repo) = fixture_with_a_staged_file("nested/notes.txt", "one\ntwo\n");
 
     let fd = CurrentSourceCache::default()
-        .current_file_diff(&repo, "nested/notes.txt")
+        .current_file_diff(&repo, &"nested/notes.txt".into())
         .unwrap();
 
     assert_eq!(fd.path.text, "nested/notes.txt");
@@ -271,7 +279,7 @@ fn numbers_lines_from_one_on_both_sides() {
     let (_dir, repo) = fixture_with_a_staged_file("notes.txt", "one\ntwo\n");
 
     let fd = CurrentSourceCache::default()
-        .current_file_diff(&repo, "notes.txt")
+        .current_file_diff(&repo, &"notes.txt".into())
         .unwrap();
 
     let numbers: Vec<(Option<u32>, Option<u32>)> = fd.hunks[0]
@@ -287,7 +295,7 @@ fn carries_a_hunk_spanning_the_whole_file() {
     let (_dir, repo) = fixture_with_a_staged_file("notes.txt", "one\ntwo\nthree\n");
 
     let fd = CurrentSourceCache::default()
-        .current_file_diff(&repo, "notes.txt")
+        .current_file_diff(&repo, &"notes.txt".into())
         .unwrap();
 
     let hunk = &fd.hunks[0];
@@ -307,7 +315,7 @@ fn syntax_highlights_the_content() {
     let (_dir, repo) = fixture_with_a_staged_file("main.rs", "let total = 1;\n");
 
     let fd = CurrentSourceCache::default()
-        .current_file_diff(&repo, "main.rs")
+        .current_file_diff(&repo, &"main.rs".into())
         .unwrap();
 
     assert!(
@@ -321,7 +329,7 @@ fn keeps_a_final_line_without_a_trailing_newline() {
     let (_dir, repo) = fixture_with_a_staged_file("notes.txt", "one\ntwo");
 
     let fd = CurrentSourceCache::default()
-        .current_file_diff(&repo, "notes.txt")
+        .current_file_diff(&repo, &"notes.txt".into())
         .unwrap();
 
     assert_eq!(contents(&fd), vec!["one\n", "two"]);
@@ -332,7 +340,7 @@ fn an_empty_file_has_no_hunks() {
     let (_dir, repo) = fixture_with_a_staged_file("empty.txt", "");
 
     let fd = CurrentSourceCache::default()
-        .current_file_diff(&repo, "empty.txt")
+        .current_file_diff(&repo, &"empty.txt".into())
         .unwrap();
 
     assert_eq!(fd.hunks, Vec::<crate::file_diff::DiffHunk>::new());
@@ -349,7 +357,7 @@ fn a_binary_file_is_flagged_and_carries_no_lines() {
     drop(index);
 
     let fd = CurrentSourceCache::default()
-        .current_file_diff(&repo, "blob.bin")
+        .current_file_diff(&repo, &"blob.bin".into())
         .unwrap();
 
     assert!(fd.is_binary);
@@ -367,7 +375,7 @@ fn a_binary_file_names_its_size_on_disk() {
     drop(index);
 
     let fd = CurrentSourceCache::default()
-        .current_file_diff(&repo, "blob.bin")
+        .current_file_diff(&repo, &"blob.bin".into())
         .unwrap();
 
     assert_eq!((fd.old_size, fd.new_size), (None, Some(3)));
@@ -395,12 +403,12 @@ fn a_path_escaping_the_repository_is_refused() {
     );
 
     let error = CurrentSourceCache::default()
-        .current_file_diff(&repo, &escape)
+        .current_file_diff(&repo, &escape.as_str().into())
         .unwrap_err();
 
     assert_eq!(
         error.code,
-        Code::NotFound,
+        Code::InvalidPath,
         "a path resolving outside the repository is refused"
     );
 }
@@ -418,7 +426,7 @@ fn a_tracked_symlink_into_the_repository_cannot_read_an_ignored_file() {
     drop(index);
 
     let error = CurrentSourceCache::default()
-        .current_file_diff(&repo, "leak.txt")
+        .current_file_diff(&repo, &"leak.txt".into())
         .unwrap_err();
 
     assert_eq!(
@@ -436,7 +444,7 @@ fn a_regular_index_entry_replaced_by_a_worktree_symlink_is_refused() {
     std::os::unix::fs::symlink("secret.env", dir.path().join("leak.txt")).unwrap();
 
     let error = CurrentSourceCache::default()
-        .current_file_diff(&repo, "leak.txt")
+        .current_file_diff(&repo, &"leak.txt".into())
         .unwrap_err();
 
     assert_eq!(error.code, Code::NotFound);
@@ -452,7 +460,7 @@ fn a_regular_index_entry_below_a_symlinked_parent_is_refused() {
     std::os::unix::fs::symlink(".git", dir.path().join("alias")).unwrap();
 
     let error = CurrentSourceCache::default()
-        .current_file_diff(&repo, "alias/private")
+        .current_file_diff(&repo, &"alias/private".into())
         .unwrap_err();
 
     assert_eq!(error.code, Code::NotFound);
@@ -469,7 +477,7 @@ fn an_untracked_file_inside_the_repository_is_refused() {
     drop(index);
 
     let error = CurrentSourceCache::default()
-        .current_file_diff(&repo, "untracked.txt")
+        .current_file_diff(&repo, &"untracked.txt".into())
         .unwrap_err();
 
     assert_eq!(error.code, Code::NotFound);
@@ -480,7 +488,7 @@ fn a_missing_file_is_not_found() {
     let (_dir, repo) = fixture_with_a_staged_file("present.txt", "one\n");
 
     let error = CurrentSourceCache::default()
-        .current_file_diff(&repo, "absent.txt")
+        .current_file_diff(&repo, &"absent.txt".into())
         .unwrap_err();
 
     assert_eq!(error.code, Code::NotFound);
@@ -492,7 +500,7 @@ fn a_tracked_file_missing_from_the_worktree_is_not_found() {
     fs::remove_file(dir.path().join("present.txt")).unwrap();
 
     let error = CurrentSourceCache::default()
-        .current_file_diff(&repo, "present.txt")
+        .current_file_diff(&repo, &"present.txt".into())
         .unwrap_err();
 
     assert_eq!(error.code, Code::NotFound);
@@ -505,7 +513,7 @@ fn a_tracked_file_replaced_by_a_directory_is_not_found() {
     fs::create_dir(dir.path().join("present.txt")).unwrap();
 
     let error = CurrentSourceCache::default()
-        .current_file_diff(&repo, "present.txt")
+        .current_file_diff(&repo, &"present.txt".into())
         .unwrap_err();
 
     assert_eq!(error.code, Code::NotFound);
@@ -519,7 +527,7 @@ fn an_unreadable_index_is_not_reported_as_a_missing_file() {
     let repo = git2::Repository::open(dir.path()).unwrap();
 
     let error = CurrentSourceCache::default()
-        .current_file_diff(&repo, "present.txt")
+        .current_file_diff(&repo, &"present.txt".into())
         .unwrap_err();
 
     assert_eq!(error.code, Code::GitError);

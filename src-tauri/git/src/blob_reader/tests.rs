@@ -5,21 +5,21 @@ use crate::test_repo::{commit_files, delete_loose_object, fixture, head_commit};
 #[test]
 fn reads_head_blob() {
     let (_dir, repo, _oid) = with_three_revs();
-    let bytes = read_file_at(&repo, "doc.md", &RevSpec::Head).unwrap();
+    let bytes = read_file_at(&repo, &"doc.md".into(), &RevSpec::Head).unwrap();
     assert_eq!(bytes, b"committed");
 }
 
 #[test]
 fn reads_index_blob() {
     let (_dir, repo, _oid) = with_three_revs();
-    let bytes = read_file_at(&repo, "doc.md", &RevSpec::Index).unwrap();
+    let bytes = read_file_at(&repo, &"doc.md".into(), &RevSpec::Index).unwrap();
     assert_eq!(bytes, b"staged");
 }
 
 #[test]
 fn reads_working_tree_file() {
     let (_dir, repo, _oid) = with_three_revs();
-    let bytes = read_file_at(&repo, "doc.md", &RevSpec::WorkingTree).unwrap();
+    let bytes = read_file_at(&repo, &"doc.md".into(), &RevSpec::WorkingTree).unwrap();
     assert_eq!(bytes, b"workdir");
 }
 
@@ -30,7 +30,7 @@ fn generic_working_tree_reads_follow_an_in_root_symlink() {
     std::fs::write(dir.path().join("target.md"), "linked target").unwrap();
     std::os::unix::fs::symlink("target.md", dir.path().join("link.md")).unwrap();
 
-    let bytes = read_file_at(&repo, "link.md", &RevSpec::WorkingTree).unwrap();
+    let bytes = read_file_at(&repo, &"link.md".into(), &RevSpec::WorkingTree).unwrap();
 
     assert_eq!(bytes, b"linked target");
 }
@@ -39,7 +39,7 @@ fn generic_working_tree_reads_follow_an_in_root_symlink() {
 fn a_missing_working_tree_file_reads_as_not_found() {
     let (_dir, repo, _oid) = with_three_revs();
 
-    let error = read_file_at(&repo, "gone.md", &RevSpec::WorkingTree).unwrap_err();
+    let error = read_file_at(&repo, &"gone.md".into(), &RevSpec::WorkingTree).unwrap_err();
 
     assert_eq!(error.code, Code::NotFound, "{error:?}");
 }
@@ -51,7 +51,7 @@ fn a_working_tree_file_the_os_cannot_resolve_is_an_io_error() {
     std::os::unix::fs::symlink("loop_b.md", dir.path().join("loop_a.md")).unwrap();
     std::os::unix::fs::symlink("loop_a.md", dir.path().join("loop_b.md")).unwrap();
 
-    let error = read_file_at(&repo, "loop_a.md", &RevSpec::WorkingTree).unwrap_err();
+    let error = read_file_at(&repo, &"loop_a.md".into(), &RevSpec::WorkingTree).unwrap_err();
 
     assert_eq!(error.code, Code::IoError, "{error:?}");
 }
@@ -60,7 +60,7 @@ fn a_working_tree_file_the_os_cannot_resolve_is_an_io_error() {
 fn reads_commit_blob() {
     let (_dir, repo, oid) = with_three_revs();
     let rev = RevSpec::Commit { oid: oid.into() };
-    let bytes = read_file_at(&repo, "doc.md", &rev).unwrap();
+    let bytes = read_file_at(&repo, &"doc.md".into(), &rev).unwrap();
     assert_eq!(bytes, b"committed");
 }
 
@@ -69,7 +69,7 @@ fn a_file_the_commit_lacks_reads_as_not_found() {
     let (_dir, repo, oid) = with_three_revs();
     let rev = RevSpec::Commit { oid: oid.into() };
 
-    let error = read_file_at(&repo, "gone.md", &rev).unwrap_err();
+    let error = read_file_at(&repo, &"gone.md".into(), &rev).unwrap_err();
 
     assert_eq!(error.code, Code::NotFound, "{error:?}");
 }
@@ -86,7 +86,7 @@ fn a_file_in_a_folder_the_repository_does_not_hold_is_not_read_as_absent() {
     };
     let reopened = git2::Repository::open(dir.path()).unwrap();
 
-    let error = read_file_at(&reopened, "docs/guide.md", &rev).unwrap_err();
+    let error = read_file_at(&reopened, &"docs/guide.md".into(), &rev).unwrap_err();
 
     assert_eq!(error.code, Code::GitError, "{error:?}");
 }
@@ -94,7 +94,7 @@ fn a_file_in_a_folder_the_repository_does_not_hold_is_not_read_as_absent() {
 #[test]
 fn empty_rev_reads_as_not_found() {
     let (_dir, repo, _oid) = with_three_revs();
-    let error = read_file_at(&repo, "doc.md", &RevSpec::Empty).unwrap_err();
+    let error = read_file_at(&repo, &"doc.md".into(), &RevSpec::Empty).unwrap_err();
     assert_eq!(
         error.code,
         Code::NotFound,
@@ -102,14 +102,29 @@ fn empty_rev_reads_as_not_found() {
     );
 }
 
+#[cfg(unix)]
 #[test]
-fn rejects_working_tree_path_escape() {
+fn a_link_that_leaves_the_repository_is_not_followed() {
+    let (dir, repo, _oid) = with_three_revs();
+    let outside = tempfile::tempdir().unwrap();
+    std::fs::write(outside.path().join("secret.md"), "secret").unwrap();
+    std::os::unix::fs::symlink(outside.path().join("secret.md"), dir.path().join("link.md"))
+        .unwrap();
+
+    let error = read_file_at(&repo, &"link.md".into(), &RevSpec::WorkingTree).unwrap_err();
+
+    assert_eq!(error.code, Code::PathEscape);
+}
+
+#[test]
+fn a_path_that_climbs_out_of_the_repository_is_invalid() {
     let (_dir, repo, _oid) = with_three_revs();
-    let error =
-        read_file_at(&repo, "../../../../../../etc/hosts", &RevSpec::WorkingTree).unwrap_err();
-    assert!(
-        error.code == Code::PathEscape || error.code == Code::NotFound,
-        "expected escape/not_found, got {:?}",
-        error.code
-    );
+    let error = read_file_at(
+        &repo,
+        &"../../../../../../etc/hosts".into(),
+        &RevSpec::WorkingTree,
+    )
+    .unwrap_err();
+
+    assert_eq!(error.code, Code::InvalidPath);
 }

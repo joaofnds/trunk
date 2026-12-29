@@ -3,6 +3,8 @@ mod tracked;
 use std::fs;
 
 use super::*;
+use crate::git_path::display_git_path;
+use crate::test_repo::lookalikes::{self, NOT_UTF8, READS_THE_SAME};
 use tracked::{paths, repo_tracking};
 
 #[test]
@@ -26,11 +28,11 @@ fn marks_changed_files() {
         files,
         vec![
             TrackedFile {
-                path: "edited.txt".to_string(),
+                path: "edited.txt".into(),
                 changed: true,
             },
             TrackedFile {
-                path: "untouched.txt".to_string(),
+                path: "untouched.txt".into(),
                 changed: false,
             },
         ]
@@ -58,6 +60,23 @@ fn lists_paths_in_sorted_order() {
     let files = tracked_files(&repo).unwrap();
 
     assert_eq!(paths(&files), vec!["README.md", "src/a.rs", "src/z.rs"]);
+}
+
+#[test]
+fn lists_a_name_that_is_not_utf8_beside_the_file_whose_name_reads_the_same() {
+    let repository = lookalikes::both_staged();
+
+    let files = tracked_files(&repository.repo()).unwrap();
+
+    let shown: Vec<_> = files.iter().map(|file| file.path.clone()).collect();
+    assert_eq!(
+        shown,
+        [
+            "anchor".into(),
+            READS_THE_SAME.into(),
+            display_git_path(NOT_UTF8)
+        ]
+    );
 }
 
 #[test]

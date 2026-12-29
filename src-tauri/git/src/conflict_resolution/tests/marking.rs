@@ -3,10 +3,14 @@ mod marks;
 use std::fs;
 use std::os::unix::fs::symlink;
 
-use super::fixture::{confirm, conflicted_files, is_conflicted, mark, record_every_side_as};
+use super::fixture::{
+    confirm, conflicted_files, conflicted_under_a_name_that_is_not_utf8, is_conflicted, mark,
+    record_every_side_as,
+};
 use crate::error::Code;
 use crate::git_process::on_path;
 use crate::operation::merge;
+use crate::test_repo::lookalikes::NOT_UTF8;
 use crate::test_repo::stops::merge_stopped_on_a_conflict;
 use marks::mark_file_txt;
 
@@ -16,7 +20,10 @@ mod asking_first {
 
     #[test]
     fn names_a_file_that_still_holds_a_conflict() {
-        assert_eq!(asks_about(&merge_stopped_on_a_conflict()), ["file.txt"]);
+        assert_eq!(
+            asks_about(&merge_stopped_on_a_conflict()),
+            ["file.txt".into()]
+        );
     }
 
     #[test]
@@ -28,7 +35,7 @@ mod asking_first {
             "<<<<<<<<< HEAD\nmain content\n=========\nfeature content\n>>>>>>>>> feature\n",
         );
 
-        assert_eq!(asks_about(&repository), ["file.txt"]);
+        assert_eq!(asks_about(&repository), ["file.txt".into()]);
     }
 
     #[test]
@@ -36,7 +43,7 @@ mod asking_first {
         let repository = merge_stopped_on_a_conflict();
         repository.write("file.txt", "main content\n");
 
-        assert_eq!(asks_about(&repository), Vec::<String>::new());
+        assert_eq!(asks_about(&repository), Vec::new());
     }
 
     #[test]
@@ -44,7 +51,7 @@ mod asking_first {
         let repository = merge_stopped_on_a_conflict();
         repository.write("file.txt", "Title\n=======\n");
 
-        assert_eq!(asks_about(&repository), Vec::<String>::new());
+        assert_eq!(asks_about(&repository), Vec::new());
     }
 
     #[test]
@@ -55,7 +62,7 @@ mod asking_first {
             "<<<<<<< HEAD\nmain\0\n=======\nfeature\0\n>>>>>>> feature\n",
         );
 
-        assert_eq!(asks_about(&repository), Vec::<String>::new());
+        assert_eq!(asks_about(&repository), Vec::new());
     }
 
     #[test]
@@ -63,7 +70,7 @@ mod asking_first {
         let repository = merge_stopped_on_a_conflict();
         fs::remove_file(repository.repo_path().join("file.txt")).unwrap();
 
-        assert_eq!(asks_about(&repository), Vec::<String>::new());
+        assert_eq!(asks_about(&repository), Vec::new());
     }
 
     #[test]
@@ -74,7 +81,7 @@ mod asking_first {
         fs::remove_file(&file).unwrap();
         symlink(target, file).unwrap();
 
-        assert_eq!(asks_about(&repository), Vec::<String>::new());
+        assert_eq!(asks_about(&repository), Vec::new());
     }
 }
 
@@ -95,6 +102,15 @@ fn stages_what_each_file_holds() {
         ["first", "third", "fourth"]
     );
     assert_eq!(repository.paths_staged_over_head(), paths);
+}
+
+#[test]
+fn resolves_a_name_that_is_not_utf8() {
+    let repository = conflicted_under_a_name_that_is_not_utf8();
+
+    mark(&repository, &confirm(&repository, &[NOT_UTF8])).unwrap();
+
+    assert!(!is_conflicted(&repository));
 }
 
 #[test]

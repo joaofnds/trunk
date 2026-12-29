@@ -2,6 +2,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::diff::renames::{Sides, paired_diff};
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 use trunk_git::status::{ChangedFile, changed_files};
 
 use super::FileDiff;
@@ -32,12 +33,12 @@ impl Comparison {
     pub fn file(
         self,
         repo: &git2::Repository,
-        file_path: impl AsRef<[u8]>,
+        file_path: &GitPath,
         options: &DiffRequestOptions,
     ) -> Result<Option<FileDiff>, TrunkError> {
         let diff = self.diff(repo, options)?;
 
-        diff_one_file(&diff, repo, file_path.as_ref(), DiffSource::Commit, options)
+        diff_one_file(&diff, repo, file_path, DiffSource::Commit, options)
     }
 
     /// # Errors

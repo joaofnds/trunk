@@ -5,7 +5,7 @@ use git2::{Blob, Index, IndexEntry, MergeFileInput, Repository, Status, Tree};
 
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
-use crate::git_path::display_git_path;
+use crate::git_path::GitPath;
 use crate::index_entry::index_entry;
 use crate::staging::{DiscardBatch, EmptyParent};
 use crate::status;
@@ -51,7 +51,7 @@ impl<'a> Cleaning<'a> {
             match file.with_only_the_unstaged_edit(work, *edit)? {
                 Some(entry) => plan.restore(path, &entry)?,
                 None => {
-                    inseparable.insert(display_git_path(path.as_os_str().as_encoded_bytes()).text);
+                    inseparable.insert(GitPath::from(path.as_path()).to_string());
                 }
             }
         }
@@ -69,7 +69,7 @@ impl<'a> Cleaning<'a> {
                     Code::Unsupported,
                     format!(
                         "Trunk cannot stash the submodule {}. Unstage it, then stash.",
-                        display_git_path(&head.path).text
+                        GitPath::from(head.path.as_slice())
                     ),
                 ));
             }

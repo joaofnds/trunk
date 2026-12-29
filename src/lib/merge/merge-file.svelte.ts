@@ -7,6 +7,11 @@ import {
 	type FailureWords,
 	failureWords,
 } from "../error-report.js";
+import {
+	displayPath,
+	type FileKey,
+	gitPathArgument,
+} from "../files/file-status.js";
 import { safeInvoke } from "../invoke.js";
 import { plural } from "../plural.js";
 import { TrunkError } from "../trunk-error.js";
@@ -23,7 +28,7 @@ interface MergeFileView {
 	readonly resolution: MergeResolution;
 	picks(): MergePicksStore;
 	repoPath(): string;
-	filePath(): string;
+	filePath(): FileKey;
 	unlistedDraft(): boolean;
 	position(): MergePosition | null;
 	onleave(): void;
@@ -145,7 +150,7 @@ export class MergeFile {
 
 			await safeInvoke("save_merge_result", {
 				path: open.repo,
-				filePath: open.path,
+				filePath: gitPathArgument(open.path),
 				expectedRevision: open.revision,
 				content: output,
 			});
@@ -193,7 +198,7 @@ export class MergeFile {
 		try {
 			const sides = await safeInvoke("get_merge_sides", {
 				path: place.repo,
-				filePath: place.path,
+				filePath: gitPathArgument(place.path),
 				purpose: "editor",
 			});
 			if (!stale()) this.#show(place, sides);
@@ -275,9 +280,9 @@ export class MergeFile {
 		this.#loading = false;
 	}
 
-	#askToStageAsShown(path: string): Promise<boolean> {
+	#askToStageAsShown(path: FileKey): Promise<boolean> {
 		return ask(
-			`${plural(this.view.resolution.unresolved, "conflict")} had no lines selected before you edited Output. Stage ${flattened(path)} exactly as shown and mark it resolved?`,
+			`${plural(this.view.resolution.unresolved, "conflict")} had no lines selected before you edited Output. Stage ${flattened(displayPath(path))} exactly as shown and mark it resolved?`,
 			{
 				title: "Review Manual Resolution",
 				kind: "warning",
