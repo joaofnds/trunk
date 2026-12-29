@@ -28,6 +28,20 @@ pub fn read_working_tree_file_without_links(
     read_validated_working_tree_file(repo, &path).map(WorkingTreeFile::classify)
 }
 
+/// A link gives the path it holds, which is what git records for one.
+pub(crate) fn read_working_tree_bytes_or_link(
+    repo: &git2::Repository,
+    file_path: &str,
+) -> Result<Vec<u8>, TrunkError> {
+    let path = ValidatedRelativePath::parse(file_path)?;
+    let directory = open_parent(repo, &path)?;
+    if is_link(&directory, &path) {
+        return read_link(&directory, &path);
+    }
+
+    read_regular_file(&directory, &path)
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum BoundedRead {
     Bytes(Vec<u8>),
@@ -44,10 +58,7 @@ pub(crate) fn read_working_tree_bytes_without_links(
 ) -> Result<BoundedRead, TrunkError> {
     let path = ValidatedRelativePath::parse(file_path)?;
     let directory = open_parent(repo, &path)?;
-    let is_link = directory
-        .symlink_metadata(path.file_name)
-        .is_ok_and(|metadata| metadata.file_type().is_symlink());
-    if is_link {
+    if is_link(&directory, &path) {
         return Ok(BoundedRead::Link);
     }
 
@@ -143,11 +154,37 @@ fn read_validated_working_tree_file(
     path: &ValidatedRelativePath<'_>,
 ) -> Result<Vec<u8>, TrunkError> {
     let directory = open_parent(repo, path)?;
-    let mut file = open_regular_file(&directory, path)?;
+
+    read_regular_file(&directory, path)
+}
+
+fn read_regular_file(
+    directory: &Dir,
+    path: &ValidatedRelativePath<'_>,
+) -> Result<Vec<u8>, TrunkError> {
+    let mut file = open_regular_file(directory, path)?;
     let mut bytes = Vec::new();
     file.read_to_end(&mut bytes)
         .map_err(|error| io_error(path.input, error))?;
+
     Ok(bytes)
+}
+
+fn is_link(directory: &Dir, path: &ValidatedRelativePath<'_>) -> bool {
+    directory
+        .symlink_metadata(path.file_name)
+        .is_ok_and(|metadata| metadata.file_type().is_symlink())
+}
+
+pub(super) fn read_link(
+    directory: &Dir,
+    path: &ValidatedRelativePath<'_>,
+) -> Result<Vec<u8>, TrunkError> {
+    let target = directory
+        .read_link_contents(path.file_name)
+        .map_err(|error| io_error(path.input, error))?;
+
+    Ok(target.as_os_str().as_encoded_bytes().to_vec())
 }
 
 pub(super) fn open_parent(

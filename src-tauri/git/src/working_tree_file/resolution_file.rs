@@ -1,4 +1,4 @@
-use super::without_links::{ValidatedRelativePath, io_error, open_regular_file};
+use super::without_links::{ValidatedRelativePath, io_error, open_regular_file, read_link};
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
 use cap_fs_ext::{DirExt, MetadataExt};
@@ -51,7 +51,7 @@ impl ResolutionFile {
         };
 
         if metadata.is_symlink() {
-            read_link(&parent, &path, &metadata)
+            read_link(&parent, &path).map(|target| Self::of(target, FileMode::Link, &metadata))
         } else if metadata.is_dir() {
             read_submodule(&parent, &path, &root.join(input))
         } else {
@@ -67,19 +67,6 @@ fn present<T>(input: &str, found: io::Result<T>) -> Result<Option<T>, TrunkError
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(io_error(input, error)),
     }
-}
-
-fn read_link(
-    parent: &Dir,
-    path: &ValidatedRelativePath<'_>,
-    metadata: &Metadata,
-) -> Result<ResolutionFile, TrunkError> {
-    let target = parent
-        .read_link_contents(path.file_name)
-        .map_err(|error| io_error(path.input, error))?;
-    let bytes = target.as_os_str().as_encoded_bytes().to_vec();
-
-    Ok(ResolutionFile::of(bytes, FileMode::Link, metadata))
 }
 
 fn read_submodule(

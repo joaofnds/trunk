@@ -4,7 +4,9 @@ mod without_links;
 
 pub use edit::WorkingTreeEdit;
 pub use resolution_file::ResolutionFile;
-pub(crate) use without_links::{BoundedRead, read_working_tree_bytes_without_links};
+pub(crate) use without_links::{
+    BoundedRead, read_working_tree_bytes_or_link, read_working_tree_bytes_without_links,
+};
 pub use without_links::{
     read_tracked_working_tree_file, read_working_tree_file_without_links, working_tree_diff_source,
 };

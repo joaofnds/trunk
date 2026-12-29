@@ -6,6 +6,8 @@ use std::fs;
 use trunk_git::blob_reader::test_repo::with_three_revs;
 use trunk_git::rev_spec::RevSpec;
 use trunk_git::test_repo::{commit_files, fixture, head_commit, stage, stage_move};
+#[cfg(unix)]
+use trunk_git::test_repo::{replace_with_a_link, stage_link};
 
 const DOCUMENT: &str = "# Title\n\nfirst paragraph\n\nsecond paragraph\n";
 
@@ -45,6 +47,35 @@ fn an_image_that_changed_between_two_commits_is_shown_on_both_sides() {
     assert_has(&image.before, "one.svg");
     assert_has(&image.after, "<img");
     assert_has(&image.after, "two.svg");
+}
+
+/// git records a link as the path it holds, so the file it points to is no part of the
+/// change.
+#[cfg(unix)]
+#[test]
+fn a_link_pointed_elsewhere_shows_both_targets() {
+    let (_dir, repo) = fixture();
+    commit_files(
+        &repo,
+        &[
+            ("guide.md", Some("guide")),
+            ("one.md", Some("first")),
+            ("two.md", Some("second")),
+        ],
+    );
+    stage_link(&repo, "guide.md", "one.md");
+    replace_with_a_link(&repo, "guide.md", "two.md");
+
+    let rows = file_rows(&asking_in(
+        &repo,
+        "guide.md",
+        RevSpec::Index,
+        RevSpec::WorkingTree,
+    ));
+
+    let target = ChangedBlock::only_one_in(&rows);
+    assert_eq!(words(&target.before), "one.md");
+    assert_eq!(words(&target.after), "two.md");
 }
 
 mod when_one_side_has_no_file {

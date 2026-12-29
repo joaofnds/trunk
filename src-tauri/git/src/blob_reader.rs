@@ -2,6 +2,7 @@ use crate::error::{Code, TrunkError};
 use crate::head;
 use crate::rev_spec::RevSpec;
 use crate::tree_entry;
+use crate::working_tree_file::read_working_tree_bytes_or_link;
 use std::path::Path;
 
 /// Only the working tree touches the filesystem, so it alone refuses a path that leaves
@@ -31,6 +32,24 @@ pub fn read_file_at(
             let tree = repo.find_commit(oid.oid())?.tree()?;
             read_tree_blob(repo, &tree, file_path)
         }
+    }
+}
+
+/// As [`read_file_at`], except that a link in the working tree reads as the path it
+/// holds, which is how every other revision reads one.
+///
+/// # Errors
+///
+/// Those of [`read_file_at`], except that a working-tree path outside the repository or
+/// through a linked folder returns `not_found`.
+pub fn read_recorded_file_at(
+    repo: &git2::Repository,
+    file_path: &str,
+    rev: &RevSpec,
+) -> Result<Vec<u8>, TrunkError> {
+    match rev {
+        RevSpec::WorkingTree => read_working_tree_bytes_or_link(repo, file_path),
+        _ => read_file_at(repo, file_path, rev),
     }
 }
 
