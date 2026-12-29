@@ -807,3 +807,15 @@ Changed baselines:
     tests/visual/baselines/graph-lanes__03-detached-old.png
     tests/visual/baselines/graph-lanes__12-author-vs-committer.png
     tests/visual/baselines/stash-lanes__13-detached-head.png
+
+## 2026-12-29
+
+A name with hyphens is measured in the parts WebKit lays out, so its label asks for the width it is drawn at. That widens the ref column by a fraction of a pixel, so the graph starts at another fraction and the edges of its rails and dots are smoothed differently. Accepted by João on 2026-12-29 from before and after pictures.
+
+Changed baselines:
+
+    tests/visual/baselines/graph-merges__04-three-topics.png
+    tests/visual/baselines/graph-merges__05-sequential-merges.png
+    tests/visual/baselines/graph-merges__09-column-saturation__graph-56px__panned-20px.png
+    tests/visual/baselines/graph-merges__09-column-saturation__graph-56px.png
+    tests/visual/baselines/graph-merges__09-column-saturation.png

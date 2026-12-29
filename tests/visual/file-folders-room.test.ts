@@ -1,5 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { LONGEST, lengtheningNames } from "./file-folders-driver.js";
+import {
+	hyphenatedFolder,
+	LONGEST,
+	lengtheningNames,
+} from "./file-folders-driver.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 
 /** The ellipsis and the last few letters of a folder. */
@@ -45,12 +49,18 @@ describe("the folder beside a file's name", () => {
 			expect(underPointer).toEqual(atRest);
 		}));
 
-	test("shows whole in the header of a diff with room to spare", (context) =>
-		harness.open(context, lengtheningNames(), async (folders) => {
-			const folder = await folders.inDiffHeader(0);
+	test.for([
+		{ kind: "a plain folder", scene: lengtheningNames },
+		{ kind: "a folder with hyphens", scene: hyphenatedFolder },
+	])(
+		"shows $kind whole in the header of a diff with room to spare",
+		({ scene }, context) =>
+			harness.open(context, scene(), async (folders) => {
+				const folder = await folders.inDiffHeader(0);
 
-			expect(folder.shown).toBeGreaterThanOrEqual(folder.whole);
-		}));
+				expect(folder.shown).toBeGreaterThanOrEqual(folder.whole);
+			}),
+	);
 
 	test("comes back whole in the header of a diff that grows", (context) =>
 		harness.open(context, lengtheningNames(), async (folders) => {

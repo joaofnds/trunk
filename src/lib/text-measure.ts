@@ -16,6 +16,10 @@ export interface TextFont {
 
 export type MeasureText = (text: string, font: TextFont) => number;
 
+/** Where WebKit may break a line of a name. It lays the letters after one out on their
+ *  own and kerns them to nothing before it, and a canvas kerns the whole text. */
+const AFTER_A_BREAK = /(?<=[-…])/;
+
 class FontWidths {
 	readonly #widths = new Map<string, number>();
 
@@ -30,7 +34,11 @@ class FontWidths {
 
 		context ??= createContext();
 		context.font = this.canvasFont;
-		const width = context.measureText(text).width / this.zoom;
+		let zoomed = 0;
+		for (const part of text.split(AFTER_A_BREAK)) {
+			zoomed += context.measureText(part).width;
+		}
+		const width = zoomed / this.zoom;
 		this.#widths.set(text, width);
 
 		return width;

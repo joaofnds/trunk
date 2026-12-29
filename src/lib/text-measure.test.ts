@@ -27,6 +27,13 @@ describe(measureTextWidth, () => {
 		expect(measureTextWidth("hello", FONT)).toBe(stubTextWidth("hello"));
 	});
 
+	it.each([
+		{ kind: "a hyphen", name: "fix-login-page" },
+		{ kind: "an ellipsis", name: "fix…page" },
+	])("kerns nothing after $kind, as a page draws it", ({ name }) => {
+		expect(measureTextWidth(name, FONT)).toBe(stubTextWidth(name));
+	});
+
 	it("measures in a font the user installed", async () => {
 		await drawPageIn({ interface: INSTALLED_FAMILY });
 

@@ -40,9 +40,12 @@ export function drawnApart(...pieces: string[]): number {
 	return drawnAsOne(...pieces) + pieces.length - 1;
 }
 
+const KERNED = /[-…](?=.)/g;
+
 /** Measures an installed family only on a canvas in the document, as WebKit
  *  does. Anywhere else the family is unknown and its fallback answers. A letter
- *  is as wide at every size, the extreme of a font that spaces small ones wider. */
+ *  is as wide at every size, the extreme of a font that spaces small ones wider,
+ *  and stands a pixel closer to a hyphen or an ellipsis before it. */
 class StubTextContext {
 	font = "";
 
@@ -53,7 +56,9 @@ class StubTextContext {
 			({ family }) => this.canvas.isConnected && this.font.includes(family),
 		);
 
-		return { width: (installed?.widthOf ?? stubTextWidth)(text) };
+		const kerning = text.match(KERNED)?.length ?? 0;
+
+		return { width: (installed?.widthOf ?? stubTextWidth)(text) - kerning };
 	}
 }
 

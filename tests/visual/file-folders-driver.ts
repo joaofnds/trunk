@@ -13,16 +13,17 @@ const NAMES = Array.from(
 
 const FOLDER = "src/components/review";
 
-const CHANGED: RepoSpec = {
-	steps: [
-		...NAMES.map((name) => written(name, "base\n")),
-		{ step: "commit", message: "base" },
-		...NAMES.map((name) => written(name, "change\n")),
-	],
-};
+function changedIn(folder: string, names: readonly string[]): RepoSpec {
+	const written = (content: string): readonly SpecStep[] =>
+		names.map((name) => ({ step: "file", path: `${folder}/${name}`, content }));
 
-function written(name: string, content: string): SpecStep {
-	return { step: "file", path: `${FOLDER}/${name}`, content };
+	return {
+		steps: [
+			...written("base\n"),
+			{ step: "commit", message: "base" },
+			...written("change\n"),
+		],
+	};
 }
 
 const LAST_ROW = ROWS - 1;
@@ -36,10 +37,25 @@ export const LONGEST = {
 /** Files of one folder whose names leave it less room from row to row, until they
  *  leave it none. */
 export function lengtheningNames(): Scene<FileFoldersDriver> {
+	return changedFiles(FOLDER, NAMES);
+}
+
+/** A file in a folder of hyphens beside letters a font sets closer to them. The page
+ *  draws the letters after a hyphen apart from it, so the name takes more room than one
+ *  text of the same letters. */
+export function hyphenatedFolder(): Scene<FileFoldersDriver> {
+	return changedFiles("T-T-T-T", ["note.ts"]);
+}
+
+function changedFiles(
+	folder: string,
+	names: readonly string[],
+): Scene<FileFoldersDriver> {
 	return async (app, signal) => {
-		await app.openRepository(CHANGED, signal);
+		await app.openRepository(changedIn(folder, names), signal);
 		const section = app.page.getByTestId("staging-unstaged-section");
-		await section.getByTestId("staging-file").nth(LAST_ROW).waitFor({ signal });
+		const last = section.getByTestId("staging-file").nth(names.length - 1);
+		await last.waitFor({ signal });
 
 		return new FileFoldersDriver(app, section, signal);
 	};
