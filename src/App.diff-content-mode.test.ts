@@ -61,7 +61,9 @@ describe(App, () => {
 
 			it("reports the failure", () => {
 				expect(
-					screen.getByText("Could not save diff content mode"),
+					screen.getByText(
+						"Could not save diff content mode: could not write diff_content_mode",
+					),
 				).toBeVisible();
 			});
 		});
@@ -82,7 +84,9 @@ describe(App, () => {
 
 			it("reports the failure", () => {
 				expect(
-					screen.getByText("Could not load diff content mode"),
+					screen.getByText(
+						"Could not load diff content mode: could not read diff_content_mode",
+					),
 				).toBeVisible();
 			});
 		});

@@ -47,14 +47,10 @@ fn this_trunk() -> semver::Version {
 
 /// The two ends must run one version (`docs/architecture/serve-wire.md`).
 fn opening(output: &mut impl BufRead, ours: &semver::Version) -> Result<Opening, Failure> {
-    let not_understood = || {
-        Failure::passing(
-            "its server's first message was not understood",
-            Unreached::Other,
-        )
-    };
-    let hello: Hello = serde_json::from_slice(&next_line(output)?).map_err(|_| not_understood())?;
-    let theirs = semver::Version::parse(&hello.trunk).map_err(|_| not_understood())?;
+    let hello: Hello = serde_json::from_slice(&next_line(output)?)
+        .map_err(|error| not_understood(&error.to_string()))?;
+    let theirs =
+        semver::Version::parse(&hello.trunk).map_err(|error| not_understood(&error.to_string()))?;
 
     match theirs.cmp(ours) {
         std::cmp::Ordering::Less => Err(Failure::needing_a_change(
@@ -74,6 +70,13 @@ fn opening(output: &mut impl BufRead, ours: &semver::Version) -> Result<Opening,
             max_request_bytes: hello.max_request_bytes,
         }),
     }
+}
+
+fn not_understood(why: &str) -> Failure {
+    Failure::passing(
+        format!("its server's first message was not understood: {why}"),
+        Unreached::Other,
+    )
 }
 
 #[derive(Deserialize)]

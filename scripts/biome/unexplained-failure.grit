@@ -1,0 +1,11 @@
+language js
+
+or {
+	`try { $body } catch { $said }`,
+	`try { $body } catch { $said } finally { $after }`,
+	`$promise.catch(() => $said)`,
+	`$promise.catch((): $answer => $said)`
+} as $reported where {
+	$said <: r"(?s).*Could not .*",
+	register_diagnostic(span = $reported, message = "A message that something failed leaves its reader guessing without the reason. Take the error and word it with failureReport or errorMessage in src/lib/error-report.")
+}

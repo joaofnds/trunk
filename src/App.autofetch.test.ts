@@ -195,7 +195,7 @@ describe(App, () => {
 
 			expect(
 				await screen.findByText(
-					"Could not load how often to fetch. Automatic fetch is off.",
+					"Could not load how often to fetch, so automatic fetch is off: unreadable",
 				),
 			).toBeVisible();
 		});

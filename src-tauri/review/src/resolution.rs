@@ -21,6 +21,18 @@ pub enum OrphanReason {
     Unreadable,
 }
 
+impl From<git2::Error> for OrphanReason {
+    fn from(_: git2::Error) -> Self {
+        Self::Unreadable
+    }
+}
+
+impl From<TrunkError> for OrphanReason {
+    fn from(_: TrunkError) -> Self {
+        Self::Unreadable
+    }
+}
+
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct CommentResolution {
     pub id: ThreadId,
@@ -111,11 +123,9 @@ fn classify_anchor(
         Side::New => commit.tree(),
         Side::Old if commit.parent_count() == 0 => return Err(OrphanReason::FileGone),
         Side::Old => commit.parent(0).and_then(|parent| parent.tree()),
-    }
-    .map_err(|_| OrphanReason::Unreadable)?;
+    }?;
 
-    let entry = tree_entry::at(&tree, Path::new(&anchor.lines.file_path))
-        .map_err(|_| OrphanReason::Unreadable)?
+    let entry = tree_entry::at(&tree, Path::new(&anchor.lines.file_path))?
         .filter(|entry| entry.kind() == Some(git2::ObjectType::Blob))
         .ok_or(OrphanReason::FileGone)?;
 
@@ -123,9 +133,7 @@ fn classify_anchor(
         return Ok(());
     }
 
-    let blob = repo
-        .find_blob(entry.id())
-        .map_err(|_| OrphanReason::Unreadable)?;
+    let blob = repo.find_blob(entry.id())?;
 
     // 1-based inclusive bounds matching the diff and full-file capture. `str::lines()`
     // does NOT count a trailing newline as a final empty line, so a comment on the
@@ -140,9 +148,7 @@ fn classify_anchor(
 }
 
 fn find_commit(repo: &git2::Repository, oid: CommitId) -> Result<git2::Commit<'_>, OrphanReason> {
-    commit::find(repo, oid.oid())
-        .map_err(|_| OrphanReason::Unreadable)?
-        .ok_or(OrphanReason::CommitGone)
+    commit::find(repo, oid.oid())?.ok_or(OrphanReason::CommitGone)
 }
 
 fn classify_pin(
@@ -150,9 +156,7 @@ fn classify_pin(
     scope: Scope,
     repo: &git2::Repository,
 ) -> Result<(), OrphanReason> {
-    let text = content_pin::text_of(repo, &pin.file_path)
-        .map_err(|_| OrphanReason::Unreadable)?
-        .ok_or(OrphanReason::FileGone)?;
+    let text = content_pin::text_of(repo, &pin.file_path)?.ok_or(OrphanReason::FileGone)?;
 
     if scope == Scope::WholeFile || pin.line_in(&text).is_some() {
         Ok(())

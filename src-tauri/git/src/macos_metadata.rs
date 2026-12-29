@@ -54,7 +54,11 @@ impl Acl {
 
     fn bytes(&self) -> io::Result<Vec<u8>> {
         let size = unsafe { acl_size(self.0.as_ptr()) };
-        let mut data = vec![0; usize::try_from(size).map_err(|_| io::Error::last_os_error())?];
+        let Ok(length) = usize::try_from(size) else {
+            return Err(io::Error::last_os_error());
+        };
+
+        let mut data = vec![0; length];
         if unsafe { acl_copy_ext(data.as_mut_ptr().cast(), self.0.as_ptr(), size) } != size {
             return Err(io::Error::last_os_error());
         }

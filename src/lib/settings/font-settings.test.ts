@@ -85,7 +85,9 @@ describe("font settings", () => {
 		await loaded;
 
 		expect(pageFonts()).toEqual({});
-		expect(messagesShown()).toEqual(["Could not load your fonts"]);
+		expect(messagesShown()).toEqual([
+			"Could not load your fonts: the disk is full",
+		]);
 	});
 
 	it("keeps drawing a font it could not save and says so", async () => {
@@ -96,7 +98,9 @@ describe("font settings", () => {
 		write.reject(UNAVAILABLE);
 
 		await vi.waitFor(() =>
-			expect(messagesShown()).toEqual(["Could not save your fonts"]),
+			expect(messagesShown()).toEqual([
+				"Could not save your fonts: the disk is full",
+			]),
 		);
 		expect(pageFonts()).toEqual({ interface: "Inter" });
 	});

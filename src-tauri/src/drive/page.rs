@@ -46,7 +46,7 @@ impl Page {
 
         heard
             .recv_timeout(MAIN_DEADLINE)
-            .map_err(|_| format!("the page heard no {event}"))?;
+            .map_err(|error| format!("the page heard no {event}: {error}"))?;
 
         Ok(value)
     }
@@ -156,9 +156,13 @@ pub(super) fn evaluate<R: Runtime>(app: &AppHandle<R>, page: &Page, js: &str) ->
         return Err(format!("eval: {e}").into());
     }
 
-    let reply = reply.recv_timeout(PAGE_DEADLINE).map_err(|_| {
+    let reply = reply.recv_timeout(PAGE_DEADLINE).map_err(|error| {
         page.forget(id);
-        format!("the page did not answer in {}s", PAGE_DEADLINE.as_secs())
+
+        format!(
+            "the page did not answer in {}s: {error}",
+            PAGE_DEADLINE.as_secs()
+        )
     })?;
 
     if reply.ok {

@@ -99,7 +99,12 @@ impl RemoteChecks<'_> {
         self.activity
             .spawn_blocking(move || RefState::read(&git2::Repository::open(location)?))
             .await
-            .map_err(|_| TrunkError::new(Code::SpawnError, "Ref state could not be read"))?
+            .map_err(|error| {
+                TrunkError::new(
+                    Code::SpawnError,
+                    format!("Ref state could not be read: {error}"),
+                )
+            })?
     }
 
     async fn fetch(&self, remote: &RemoteToCheck) -> Result<(), TrunkError> {

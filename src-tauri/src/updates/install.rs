@@ -144,8 +144,10 @@ fn save_window_state<R: Runtime>(app: &AppHandle<R>) -> Result<(), TrunkError> {
 
     result
         .recv_timeout(std::time::Duration::from_secs(10))
-        .map_err(|_| {
-            unsaved("Window state saving did not finish; the update was not installed".to_owned())
+        .map_err(|error| {
+            unsaved(format!(
+                "Window state saving did not finish, so the update was not installed: {error}"
+            ))
         })?
         .map_err(|error| {
             unsaved(format!(

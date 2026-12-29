@@ -72,7 +72,7 @@ fn a_download_the_signature_does_not_cover_is_never_ready() {
     assert_eq!(refused.phase, Phase::Available);
     assert_eq!(
         refused.message.as_deref(),
-        Some("The update is not signed for this copy of Trunk")
+        Some("The update is not signed for this copy of Trunk: The signature verification failed")
     );
     assert!(prepare(app.handle(), "2.0.0").is_err());
 }

@@ -68,10 +68,11 @@ struct Sending(tokio::sync::mpsc::UnboundedSender<Vec<u8>>);
 impl Write for Sending {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
         let message = &bytes[..bytes.len().min(64 * 1024)];
-        self.0
-            .send(message.to_vec())
-            .map(|()| message.len())
-            .map_err(|_| std::io::ErrorKind::BrokenPipe.into())
+        if self.0.send(message.to_vec()).is_err() {
+            return Err(std::io::ErrorKind::BrokenPipe.into());
+        }
+
+        Ok(message.len())
     }
 
     fn flush(&mut self) -> std::io::Result<()> {

@@ -2,6 +2,7 @@
 import Check from "@lucide/svelte/icons/check";
 import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
 import type { FontFamily } from "../../lib/command-replies.js";
+import { failureReport, showFailure } from "../../lib/error-report.js";
 import {
 	createFontFinder,
 	fontChoice,
@@ -13,7 +14,6 @@ import {
 	fontStack,
 	pageFonts,
 } from "../../lib/settings/page-fonts.svelte.js";
-import { showToast } from "../../lib/toast.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import SettingRow from "../../lib/ui/SettingRow.svelte";
 import SettingsGroup from "../../lib/ui/SettingsGroup.svelte";
@@ -49,8 +49,12 @@ const FONTS: readonly Font[] = [
 
 let choosing: Font | null = $state.raw(null);
 
-const installed = listFonts().catch((): readonly FontFamily[] => {
-	showToast("Could not list the installed fonts", "error");
+const installed = listFonts().catch((error): readonly FontFamily[] => {
+	showFailure(
+		failureReport("Could not list the installed fonts", error),
+		error,
+	);
+
 	return [];
 });
 </script>

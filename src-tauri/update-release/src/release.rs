@@ -45,8 +45,9 @@ impl Release<'_> {
         }
 
         let signature = decoded_signature(&package.signature).ok_or(Error::Signature(target))?;
-        key.verify(&package.bytes, &signature, false)
-            .map_err(|_| Error::Signature(target))?;
+        if key.verify(&package.bytes, &signature, false).is_err() {
+            return Err(Error::Signature(target));
+        }
 
         if !signed_for(&package.signature, target, &self.version) {
             return Err(Error::SignedForAnother(target));

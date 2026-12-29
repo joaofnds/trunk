@@ -12,5 +12,5 @@ pub(crate) async fn updates_abort<R: Runtime>(
 ) -> Result<UpdateStatus, TrunkError> {
     tauri::async_runtime::spawn_blocking(move || updates::abort(&app, &token))
         .await
-        .map_err(|_| stopped("The update could not be put off"))?
+        .map_err(|error| stopped("The update could not be put off", &error))?
 }

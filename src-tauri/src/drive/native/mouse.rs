@@ -96,7 +96,7 @@ fn give(webview: WebViewAddress, step: MouseStep) -> Result<()> {
 
     handled
         .recv_timeout(MAIN_DEADLINE)
-        .map_err(|_| "the page did not handle the mouse event".into())
+        .map_err(|error| format!("the page did not handle the mouse event: {error}").into())
 }
 
 fn send(view: &WKWebView, act: Act, event: &NSEvent) -> Result<()> {

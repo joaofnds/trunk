@@ -11,5 +11,5 @@ pub(crate) async fn updates_check<R: Runtime>(
     // The owned task settles its state even when a webview drops its IPC caller.
     tauri::async_runtime::spawn(updates::check(app))
         .await
-        .map_err(|_| stopped("The update check stopped unexpectedly"))?
+        .map_err(|error| stopped("The update check stopped unexpectedly", &error))?
 }

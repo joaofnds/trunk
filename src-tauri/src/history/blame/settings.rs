@@ -74,7 +74,7 @@ pub(crate) fn settings_version(dir: &Path) -> Result<BlameSettingsVersion, Trunk
 fn content(path: &Path) -> Content {
     let bytes = read_reported_size(path).map_err(|error| error.kind())?;
 
-    Oid::hash_object(ObjectType::Blob, &bytes).map_err(|_| ErrorKind::Other)
+    Oid::hash_object(ObjectType::Blob, &bytes).or(Err(ErrorKind::Other))
 }
 
 fn paths(repo: &Repository, name: &str) -> Result<Vec<String>, TrunkError> {

@@ -42,7 +42,13 @@ fn a_server_on_a_newer_trunk_is_refused_with_both_versions_and_how_to_update_thi
 fn a_first_message_with_a_version_that_is_none_is_not_understood() {
     let refusal = refusal_of_a_server_on("latest", &ours("0.79.2"));
 
-    assert_eq!(refusal.why, "its server's first message was not understood");
+    assert!(
+        refusal
+            .why
+            .starts_with("its server's first message was not understood: "),
+        "{}",
+        refusal.why
+    );
 }
 
 #[test]

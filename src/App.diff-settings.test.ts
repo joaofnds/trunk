@@ -54,7 +54,9 @@ describe(App, () => {
 
 			expect(await screen.findByTestId("commit-row")).toBeVisible();
 			expect(
-				await screen.findByText("Could not load diff settings"),
+				await screen.findByText(
+					"Could not load diff settings: could not read diff_word_wrap",
+				),
 			).toBeVisible();
 		});
 
@@ -100,7 +102,11 @@ describe(App, () => {
 			});
 
 			it("reports the failure", () => {
-				expect(screen.getByText("Could not save diff settings")).toBeVisible();
+				expect(
+					screen.getByText(
+						"Could not save diff settings: could not write diff_ignore_whitespace",
+					),
+				).toBeVisible();
 			});
 
 			it("keeps the setting in both diffs", async () => {

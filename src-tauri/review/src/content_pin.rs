@@ -35,9 +35,13 @@ pub(crate) fn of_tracked_file(
     selection: Selection,
 ) -> Result<ContentPin, TrunkError> {
     let not_text = || TrunkError::new(Code::NotFound, format!("{file_path} is not text"));
-    let text = match read_tracked_working_tree_file(repo, file_path)? {
+    let bytes = match read_tracked_working_tree_file(repo, file_path)? {
         WorkingTreeFile::Binary { .. } => return Err(not_text()),
-        WorkingTreeFile::Text(bytes) => String::from_utf8(bytes).map_err(|_| not_text())?,
+        WorkingTreeFile::Text(bytes) => bytes,
+    };
+
+    let Ok(text) = String::from_utf8(bytes) else {
+        return Err(not_text());
     };
 
     let file = TextFile {

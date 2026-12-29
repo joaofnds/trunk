@@ -80,10 +80,12 @@ pub fn git_path(bytes: &[u8]) -> Result<&Path, TrunkError> {
         Path::new(std::ffi::OsStr::from_bytes(bytes))
     };
     #[cfg(not(unix))]
-    let path =
-        Path::new(std::str::from_utf8(bytes).map_err(|_| {
-            TrunkError::new(Code::InvalidPath, "Invalid filename on this platform")
-        })?);
+    let path = Path::new(std::str::from_utf8(bytes).map_err(|error| {
+        TrunkError::new(
+            Code::InvalidPath,
+            format!("Invalid filename on this platform: {error}"),
+        )
+    })?);
 
     if bytes.is_empty()
         || bytes.contains(&0)

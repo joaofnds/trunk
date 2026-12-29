@@ -254,7 +254,8 @@
 				"./scripts/biome/empty-catch.grit",
 				"./scripts/biome/lone-spread.grit",
 				"./scripts/biome/readonly-members.grit",
-				"./scripts/biome/unbraced-body.grit"
+				"./scripts/biome/unbraced-body.grit",
+				"./scripts/biome/unexplained-failure.grit"
 			]
 		},
 		{

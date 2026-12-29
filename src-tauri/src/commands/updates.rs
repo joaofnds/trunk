@@ -24,6 +24,6 @@ pub(crate) use updates_ready::*;
 pub(crate) use updates_resume::*;
 pub(crate) use updates_status::*;
 
-fn stopped(message: &str) -> TrunkError {
-    TrunkError::new(Code::SpawnError, message)
+fn stopped(message: &str, error: &tauri::Error) -> TrunkError {
+    TrunkError::new(Code::SpawnError, format!("{message}: {error}"))
 }

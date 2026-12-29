@@ -13,7 +13,10 @@ pub(crate) async fn updates_install<R: Runtime>(
 ) -> Result<(), TrunkError> {
     tauri::async_runtime::spawn_blocking(move || updates::install(&app, &version, &token))
         .await
-        .map_err(|_| {
-            stopped("The installer stopped unexpectedly; quit Trunk and reinstall manually")
+        .map_err(|error| {
+            stopped(
+                "The installer stopped unexpectedly; quit Trunk and reinstall manually",
+                &error,
+            )
         })?
 }

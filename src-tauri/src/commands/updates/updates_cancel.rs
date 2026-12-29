@@ -10,5 +10,5 @@ pub(crate) async fn updates_cancel<R: Runtime>(
 ) -> Result<UpdateStatus, TrunkError> {
     tauri::async_runtime::spawn_blocking(move || updates::cancel(&app))
         .await
-        .map_err(|_| stopped("The update could not be cancelled"))
+        .map_err(|error| stopped("The update could not be cancelled", &error))
 }

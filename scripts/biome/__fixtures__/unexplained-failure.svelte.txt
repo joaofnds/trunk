@@ -1,0 +1,5 @@
+<script lang="ts">
+let { work, say }: { work: () => Promise<void>; say: (words: string) => void } = $props();
+work().catch(() => say("Could not save"));
+work().catch((error: unknown) => say(`Could not save: ${error}`));
+</script>

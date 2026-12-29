@@ -58,6 +58,6 @@ impl Network for FakeNetwork {
             .get(destination)
             .send()
             .await
-            .map_err(|_| undelivered("Fixture connection failed"))
+            .map_err(|error| undelivered(format!("Fixture connection failed: {error}")))
     }
 }

@@ -137,7 +137,10 @@ describe(BranchSidebar, () => {
 
 		await waitFor(() =>
 			expect(toastsShown()).toEqual([
-				{ message: "Could not save which refs are hidden", kind: "error" },
+				{
+					message: "Could not save which refs are hidden: disk full",
+					kind: "error",
+				},
 			]),
 		);
 		expect(graphs).toEqual([laidOut]);
@@ -287,7 +290,10 @@ describe(BranchSidebar, () => {
 
 			await waitFor(() => expect(settled).toBe(1));
 			expect(toastsShown()).toEqual([
-				{ message: "Could not load which refs are hidden", kind: "error" },
+				{
+					message: "Could not load which refs are hidden: disk full",
+					kind: "error",
+				},
 			]);
 		});
 	});

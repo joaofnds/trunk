@@ -218,5 +218,10 @@ async fn preflight(
     activity
         .spawn_blocking(move || trunk_git::fetch::preflight(&location))
         .await
-        .map_err(|_| TrunkError::new(Code::SpawnError, "Fetch configuration could not be read"))?
+        .map_err(|error| {
+            TrunkError::new(
+                Code::SpawnError,
+                format!("Fetch configuration could not be read: {error}"),
+            )
+        })?
 }

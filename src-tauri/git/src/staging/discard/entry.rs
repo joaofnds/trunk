@@ -12,6 +12,7 @@ use std::path::Path;
 use cap_std::fs::{Dir, Metadata};
 use git2::{FileMode, Patch, Repository};
 
+use super::changed_or_refused;
 use super::directories::open_parent;
 use super::same_file::{raw_blob, stable_during_diff};
 use crate::error::TrunkError;
@@ -33,14 +34,14 @@ impl<'a> Entry<'a> {
         repo: &Repository,
         raw: &'a [u8],
     ) -> Result<Self, TrunkError> {
-        let stale = || stale_hunk(raw);
+        let unreadable = |error| changed_or_refused(raw, error);
         let path = git_path(raw)?;
-        let name = path.file_name().ok_or_else(stale)?;
-        let parent = open_parent(repo, path).map_err(|_| stale())?;
+        let name = path.file_name().ok_or_else(|| stale_hunk(raw))?;
+        let parent = open_parent(repo, path).map_err(unreadable)?;
         #[cfg(windows)]
         let (reader, before) = windows::hold_open(&parent, name)?;
         #[cfg(unix)]
-        let before = parent.symlink_metadata(name).map_err(|_| stale())?;
+        let before = parent.symlink_metadata(name).map_err(unreadable)?;
 
         Ok(Self {
             parent,
@@ -59,6 +60,7 @@ impl<'a> Entry<'a> {
     ) -> Result<(), TrunkError> {
         let raw = self.path.as_os_str().as_encoded_bytes();
         let stale = || stale_hunk(raw);
+        let unreadable = |error| changed_or_refused(raw, error);
         let file = patch.delta().new_file();
         // Git compares cleaned content. Match the directory entry across
         // that read, then check the raw bytes again at removal.
@@ -72,11 +74,11 @@ impl<'a> Entry<'a> {
 
         // Release libgit2's mapping before checking for competing opens.
         drop(patch);
-        let blob = raw_blob(&self.parent, self.name, &self.before).map_err(|_| stale())?;
+        let blob = raw_blob(&self.parent, self.name, &self.before).map_err(unreadable)?;
         let after = self
             .parent
             .symlink_metadata(self.name)
-            .map_err(|_| stale())?;
+            .map_err(unreadable)?;
         if !stable_during_diff(&self.before, &after) {
             return Err(stale());
         }

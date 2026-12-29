@@ -211,7 +211,7 @@ describe(CommitGraph, () => {
 			await pressOnColumn(container, "author", "ArrowLeft");
 
 			expect(errorsShown()).toEqual([
-				"Could not save the graph's column widths",
+				"Could not save the graph's column widths: disk full",
 			]);
 			expect(columnWidth(container, "author")).toBe(before + 8);
 		});
@@ -224,7 +224,7 @@ describe(CommitGraph, () => {
 			await openReadGraph();
 
 			expect(errorsShown()).toEqual([
-				"Could not load the graph's column widths",
+				"Could not load the graph's column widths: disk full",
 			]);
 		});
 

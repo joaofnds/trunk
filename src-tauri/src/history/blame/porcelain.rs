@@ -65,7 +65,8 @@ struct Header {
 
 impl Header {
     fn parse(line: &[u8]) -> Result<Self, TrunkError> {
-        let text = std::str::from_utf8(line).map_err(|_| malformed("a header is not text"))?;
+        let text = std::str::from_utf8(line)
+            .map_err(|error| malformed(&format!("a header is not text: {error}")))?;
         let mut parts = text.split(' ');
         let commit = parts
             .next()
@@ -149,7 +150,7 @@ impl<'a> Fields<'a> {
 
         field
             .parse()
-            .map_err(|_| malformed(&format!("a time is not a number: {field}")))
+            .map_err(|error| malformed(&format!("a time is not a number: {field}: {error}")))
     }
 
     fn file(&self) -> Result<Option<File>, TrunkError> {

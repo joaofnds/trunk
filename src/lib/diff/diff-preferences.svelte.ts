@@ -3,6 +3,7 @@ import type {
 	DiffRequestOptions,
 	IgnoreLists,
 } from "../command-arguments.js";
+import { failureReport, showFailure } from "../error-report.js";
 import type { ContentMode, RenderMode } from "../files/diff-modes.js";
 import { PLAIN_DETECTION } from "../history/blame-options.js";
 import {
@@ -12,7 +13,6 @@ import {
 import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
 import { preference } from "../settings/preferences.js";
 import { savedBoolean, savedOption } from "../settings/saved-values.js";
-import { showToast } from "../toast.svelte.js";
 import { layoutModePreference } from "./diff-mode-preferences.js";
 
 const NAME = "diff settings";
@@ -111,8 +111,8 @@ export class DiffPreferences {
 			...this.#blameDetections,
 			[repoPath]: detection,
 		};
-		saveBlameDetection(repoPath, detection).catch(() =>
-			showToast(`Could not save ${NAME}`, "error"),
+		saveBlameDetection(repoPath, detection).catch((error) =>
+			showFailure(failureReport(`Could not save ${NAME}`, error), error),
 		);
 	}
 
@@ -123,8 +123,8 @@ export class DiffPreferences {
 	async #loadBlameDetections(): Promise<void> {
 		try {
 			this.#blameDetections = await readBlameDetections();
-		} catch {
-			showToast(`Could not load ${NAME}`, "error");
+		} catch (error) {
+			showFailure(failureReport(`Could not load ${NAME}`, error), error);
 		}
 	}
 }

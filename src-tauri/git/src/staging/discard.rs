@@ -75,6 +75,16 @@ pub(super) fn revert_lines(
     recorded_size::forget_outdated(repo, root, &[path])
 }
 
+/// Git showed a file at `path`, so one that is gone or is something else now has changed,
+/// where one Trunk may not read has not.
+fn changed_or_refused(path: &[u8], error: io::Error) -> TrunkError {
+    if error.kind() == io::ErrorKind::PermissionDenied {
+        failed(error)
+    } else {
+        stale_hunk(path)
+    }
+}
+
 fn failed(error: io::Error) -> TrunkError {
     TrunkError::new(Code::LineApplyFailed, error.to_string())
 }

@@ -1,4 +1,4 @@
-import { showToast } from "../toast.svelte.js";
+import { failureReport, showFailure } from "../error-report.js";
 import {
 	type FontRole,
 	type PageFonts,
@@ -35,8 +35,8 @@ export async function loadFonts(): Promise<void> {
 		const chosenMeanwhile = pageFonts();
 
 		setPageFonts({ ...saved, ...chosenMeanwhile });
-	} catch {
-		showToast("Could not load your fonts", "error");
+	} catch (error) {
+		showFailure(failureReport("Could not load your fonts", error), error);
 	}
 }
 
@@ -44,5 +44,7 @@ export function chooseFont(role: FontRole, family: string | undefined): void {
 	setPageFonts({ ...pageFonts(), [role]: family });
 	fontPreferences[role]
 		.save(family)
-		.catch(() => showToast("Could not save your fonts", "error"));
+		.catch((error) =>
+			showFailure(failureReport("Could not save your fonts", error), error),
+		);
 }

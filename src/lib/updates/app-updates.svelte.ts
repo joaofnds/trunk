@@ -6,7 +6,7 @@ import type {
 	UpdatePhase,
 	UpdateStatus,
 } from "../command-replies.js";
-import { type CouldNot, errorMessage } from "../error-report.js";
+import { type CouldNot, errorMessage, failureReport } from "../error-report.js";
 import { invokesSettled } from "../invoke.js";
 import { createOwnedTimer } from "../owned-timer.js";
 import { getScheduler } from "../scheduler.js";
@@ -296,9 +296,11 @@ export class AppUpdates {
 			return;
 		}
 
-		void updates.resume().catch(() => {
-			this.#error =
-				"Could not refresh repositories after preparing the update. Refresh before continuing.";
+		void updates.resume().catch((error) => {
+			this.#error = failureReport(
+				"Could not refresh repositories after preparing the update, so refresh before continuing",
+				error,
+			);
 		});
 	}
 

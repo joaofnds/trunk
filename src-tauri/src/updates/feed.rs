@@ -31,12 +31,16 @@ pub(super) fn offered<R: Runtime>(
     target: Target,
     feed: &[u8],
 ) -> Result<Option<Update>, TrunkError> {
-    let feed: Value =
-        serde_json::from_slice(feed).map_err(|_| untrusted("The update feed is not valid JSON"))?;
+    let feed: Value = serde_json::from_slice(feed)
+        .map_err(|error| untrusted(format!("The update feed is not valid JSON: {error}")))?;
 
     let update = updater(app, target)?
         .restore_update(feed)
-        .map_err(|_| untrusted("The update feed is invalid for this installation"))?;
+        .map_err(|error| {
+            untrusted(format!(
+                "The update feed is invalid for this installation: {error}"
+            ))
+        })?;
     #[cfg(target_os = "macos")]
     if let Some(update) = &update {
         mac_os::refuse_unsupported(update, mac_os::running())?;
@@ -50,12 +54,15 @@ fn updater<R: Runtime>(app: &AppHandle<R>, target: Target) -> Result<Updater, Tr
         .target(target.name())
         .endpoints(vec![FEED.parse().expect("static release URL")])
         .and_then(UpdaterBuilder::build)
-        .map_err(|_| untrusted("Could not initialize the updater"))
+        .map_err(|error| untrusted(format!("Could not initialize the updater: {error}")))
 }
 
+const NOT_SIGNED: &str = "The update is not signed for this copy of Trunk";
+
 pub(super) fn verify(update: &Update, bytes: &[u8]) -> Result<(), TrunkError> {
-    let refused = || untrusted("The update is not signed for this copy of Trunk");
-    update.verify(bytes).map_err(|_| refused())?;
+    update
+        .verify(bytes)
+        .map_err(|error| untrusted(format!("{NOT_SIGNED}: {error}")))?;
 
     let target = Target::try_from(update.target.clone()).expect("the updater was built for one");
     let version = update
@@ -63,7 +70,7 @@ pub(super) fn verify(update: &Update, bytes: &[u8]) -> Result<(), TrunkError> {
         .parse()
         .expect("the updater wrote it from a version");
     if !signed_for(&update.signature, target, &version) {
-        return Err(refused());
+        return Err(untrusted(NOT_SIGNED));
     }
 
     Ok(())

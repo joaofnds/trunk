@@ -25,11 +25,15 @@ import RebaseEditor from "./RebaseEditor.svelte";
 const WIDTHS = "rebase_column_widths";
 const VISIBILITY = "rebase_column_visibility";
 const NOT_LOADED = {
-	message: "Could not load the rebase editor's columns",
+	message: "Could not load the rebase editor's columns: disk full",
 	kind: "error",
 };
 const NOT_SAVED = {
 	message: "Could not save the rebase editor's columns",
+	kind: "error",
+};
+const SAVE_REFUSED = {
+	message: "Could not save the rebase editor's columns: disk full",
 	kind: "error",
 };
 
@@ -114,7 +118,7 @@ describe(RebaseEditor, () => {
 
 				await pressColumnEdge("Author", "ArrowRight");
 
-				await waitFor(() => expect(toastsShown()).toEqual([NOT_SAVED]));
+				await waitFor(() => expect(toastsShown()).toEqual([SAVE_REFUSED]));
 				expect(columnEdge("Author")).toHaveAttribute("aria-valuenow", "112");
 			});
 		});
@@ -169,7 +173,7 @@ describe(RebaseEditor, () => {
 
 				await dragColumnEdge("Author", 500, 480);
 
-				await waitFor(() => expect(toastsShown()).toEqual([NOT_SAVED]));
+				await waitFor(() => expect(toastsShown()).toEqual([SAVE_REFUSED]));
 				expect(columnEdge("Author")).toHaveAttribute("aria-valuenow", "140");
 			});
 		});
@@ -204,7 +208,7 @@ describe(RebaseEditor, () => {
 
 			await editor.chooseColumn("SHA");
 
-			await waitFor(() => expect(toastsShown()).toEqual([NOT_SAVED]));
+			await waitFor(() => expect(toastsShown()).toEqual([SAVE_REFUSED]));
 			expect(
 				screen.queryByRole("slider", { name: "Resize SHA column" }),
 			).toBeNull();

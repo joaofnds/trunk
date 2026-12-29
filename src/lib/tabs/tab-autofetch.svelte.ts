@@ -1,11 +1,11 @@
 import { onDestroy, onMount, untrack } from "svelte";
+import { failureReport, showFailure } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { perfEnabled, record } from "../perf.js";
 import { AutofetchScheduler } from "../remote/autofetch.js";
 import type { AutofetchReport } from "../remote/autofetch-status.js";
 import { fetchIntervalPreference } from "../remote/fetch-interval.js";
 import type { Scheduler } from "../scheduler.js";
-import { showToast } from "../toast.svelte.js";
 import type { WindowTabs } from "./window-tabs.svelte.js";
 
 interface TabAutofetchView {
@@ -49,11 +49,12 @@ export class TabAutofetch {
 		try {
 			const interval = await fetchIntervalPreference.read();
 			this.#schedule.setInterval(interval);
-		} catch {
-			showToast(
-				"Could not load how often to fetch. Automatic fetch is off.",
-				"error",
+		} catch (error) {
+			const report = failureReport(
+				"Could not load how often to fetch, so automatic fetch is off",
+				error,
 			);
+			showFailure(report, error);
 		}
 	}
 

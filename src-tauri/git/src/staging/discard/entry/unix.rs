@@ -10,8 +10,8 @@ use rustix::fs::{RenameFlags, renameat_with};
 use super::Entry;
 use crate::error::{Code, TrunkError};
 use crate::staging::discard::directories::open_parent;
-use crate::staging::discard::failed;
 use crate::staging::discard::same_file::{hash_file, open_regular, raw_blob, same_file};
+use crate::staging::discard::{changed_or_refused, failed};
 #[cfg(target_os = "macos")]
 use crate::staging::discard::{macos, same_file::stable_during_diff};
 use crate::staging::selected_lines::stale_hunk;
@@ -100,13 +100,15 @@ impl Entry<'_> {
     ) -> Result<(), TrunkError> {
         let parent = self.parent.dir_metadata().map_err(failed)?;
         let current = open_parent(repo, self.path).and_then(|dir| dir.dir_metadata());
-        let stale = || stale_hunk(self.path.as_os_str().as_encoded_bytes());
+        let raw = self.path.as_os_str().as_encoded_bytes();
+        let stale = || stale_hunk(raw);
         if !current.is_ok_and(|dir| dir.dev() == parent.dev() && dir.ino() == parent.ino()) {
             return Err(stale());
         }
 
         if self.before.is_file() {
-            let file = open_regular(private, original, &self.before).map_err(|_| stale())?;
+            let file = open_regular(private, original, &self.before)
+                .map_err(|error| changed_or_refused(raw, error))?;
             // A writer can follow the rename through its open descriptor. Check
             // before the last read so a save followed by close cannot slip past it.
             #[cfg(target_os = "macos")]

@@ -15,8 +15,8 @@ import {
 	DEFAULT_SIDEBAR_WIDTH,
 } from "./lib/repo/pane-preferences.js";
 
-const NOT_SAVED = "Could not save the side pane layout";
-const NOT_LOADED = "Could not load the side pane layout";
+const NOT_SAVED = "Could not save the side pane layout: could not write";
+const NOT_LOADED = "Could not load the side pane layout: could not read";
 
 const panes = [
 	{
@@ -93,7 +93,7 @@ describe(App, () => {
 			await fireEvent.keyDown(paneDivider(side.pane), { key: side.narrow });
 			await repliesShown();
 
-			expect(screen.getByText(NOT_SAVED)).toBeVisible();
+			expect(screen.getByText(`${NOT_SAVED} ${side.widthKey}`)).toBeVisible();
 			expect(paneWidth(side.pane)).toBe(292);
 		});
 
@@ -105,7 +105,9 @@ describe(App, () => {
 			await pressCommandWith(side.shortcut);
 			await repliesShown();
 
-			expect(screen.getByText(NOT_SAVED)).toBeVisible();
+			expect(
+				screen.getByText(`${NOT_SAVED} ${side.collapsedKey}`),
+			).toBeVisible();
 			expect(paneWidth(side.pane)).toBe(0);
 		});
 
@@ -168,7 +170,7 @@ describe(App, () => {
 				app.start();
 				await repliesShown();
 
-				expect(screen.getByText(NOT_LOADED)).toBeVisible();
+				expect(screen.getByText(`${NOT_LOADED} ${key}`)).toBeVisible();
 				expect(paneWidth("sidebar")).toBe(DEFAULT_SIDEBAR_WIDTH);
 				expect(paneWidth("detail pane")).toBe(DEFAULT_DETAIL_PANE_WIDTH);
 			},
@@ -247,7 +249,9 @@ describe(App, () => {
 			await pressCommandWith("j");
 			await repliesShown();
 
-			expect(screen.getByText(NOT_SAVED)).toBeVisible();
+			expect(
+				screen.getByText(`${NOT_SAVED} review_left_pane_collapsed`),
+			).toBeVisible();
 			expect(reviewsList()).toBeNull();
 		});
 

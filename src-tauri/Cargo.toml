@@ -218,6 +218,8 @@ allow_attributes_without_reason = "deny"
 
 # An `as` between numbers drops bits in silence, and one between pointers drops the type.
 as_conversions = "deny"
+# A closure that takes an error as `_` throws away why the thing failed.
+map_err_ignore = "deny"
 
 # Dropping a failure is written `let _ =`, where a reader sees that something was dropped.
 unused_result_ok = "deny"

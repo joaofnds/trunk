@@ -298,7 +298,7 @@ describe(App, () => {
 				await app.callRestartOff();
 
 				expect(within(app.panel()).getByRole("alert")).toHaveTextContent(
-					"Could not refresh repositories after preparing the update.",
+					"Could not refresh repositories after preparing the update, so refresh before continuing: unreadable",
 				);
 			});
 		});

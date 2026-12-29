@@ -117,9 +117,9 @@ pub(super) struct Departing(mpsc::SyncSender<Vec<u8>>);
 impl Write for Departing {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         let message = &bytes[..bytes.len().min(MESSAGE_BYTES)];
-        self.0
-            .send(message.to_vec())
-            .map_err(|_| io::Error::from(io::ErrorKind::BrokenPipe))?;
+        if self.0.send(message.to_vec()).is_err() {
+            return Err(io::ErrorKind::BrokenPipe.into());
+        }
 
         Ok(message.len())
     }

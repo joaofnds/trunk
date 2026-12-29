@@ -5,7 +5,7 @@ pub(crate) enum NoStatus {
     OutOfTime,
     Starting,
     NotConnected,
-    NotUnderstood,
+    NotUnderstood(serde_json::Error),
     NotRun(io::Error),
     Failed(String),
 }
@@ -25,8 +25,10 @@ impl fmt::Display for NoStatus {
             }
             Self::Starting => formatter.write_str("Tailscale on this machine is still starting"),
             Self::NotConnected => formatter.write_str("Tailscale is not connected on this machine"),
-            Self::NotUnderstood => formatter
-                .write_str("Tailscale on this machine said something Trunk does not understand"),
+            Self::NotUnderstood(error) => write!(
+                formatter,
+                "Tailscale on this machine said something Trunk does not understand: {error}"
+            ),
             Self::NotRun(error) => write!(
                 formatter,
                 "Tailscale could not be run on this machine: {error}"
@@ -39,6 +41,7 @@ impl fmt::Display for NoStatus {
 impl error::Error for NoStatus {
     fn source(&self) -> Option<&(dyn error::Error + 'static)> {
         match self {
+            Self::NotUnderstood(error) => Some(error),
             Self::NotRun(error) => Some(error),
             _ => None,
         }

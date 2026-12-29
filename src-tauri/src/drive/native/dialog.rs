@@ -60,7 +60,7 @@ fn await_dialog() -> Result<()> {
 
     receiver
         .recv_timeout(MAIN_DEADLINE)
-        .map_err(|_| "no dialog showed".into())
+        .map_err(|error| format!("no dialog showed: {error}").into())
 }
 
 fn observe_sheets() -> Retained<ProtocolObject<dyn NSObjectProtocol>> {

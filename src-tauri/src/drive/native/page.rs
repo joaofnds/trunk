@@ -91,7 +91,7 @@ pub(crate) fn snapshot(webview: WebViewAddress, path: &Path) -> Result<Value> {
 
     let (bytes, width, height) = receiver
         .recv_timeout(MAIN_DEADLINE)
-        .map_err(|_| "WebKit did not finish the snapshot")??;
+        .map_err(|error| format!("WebKit did not finish the snapshot: {error}"))??;
     std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
 
     Ok(json!({ "path": path, "width": width, "height": height }))

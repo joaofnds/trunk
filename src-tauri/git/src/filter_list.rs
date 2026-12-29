@@ -43,8 +43,13 @@ pub(crate) struct FilterList(*mut RawFilterList);
 
 impl FilterList {
     pub(crate) fn load(repo: &Repository, path: &str, options: u32) -> Result<Self, TrunkError> {
-        let path = CString::new(path)
-            .map_err(|_| TrunkError::new(Code::InvalidPath, "a path cannot hold a NUL byte"))?;
+        let Ok(path) = CString::new(path) else {
+            return Err(TrunkError::new(
+                Code::InvalidPath,
+                "a path cannot hold a NUL byte",
+            ));
+        };
+
         let mut list = ptr::null_mut();
         // SAFETY: `repo.raw()` is a live repository for the borrow, `path` outlives the
         // call, a null blob is allowed, and libgit2 writes `list` only on success.

@@ -51,7 +51,9 @@ describe(App, () => {
 
 			expect(await screen.findByTestId("commit-row")).toBeVisible();
 			expect(
-				await screen.findByText("Could not load your fonts"),
+				await screen.findByText(
+					"Could not load your fonts: could not read text_font",
+				),
 			).toBeVisible();
 		});
 	});

@@ -12,7 +12,7 @@ pub(super) struct Hold(pub(super) Mutex<Receiver<()>>);
 
 #[tauri::command]
 pub(super) async fn held(hold: State<'_, Hold>) -> Result<(), ()> {
-    hold.0.lock().unwrap().recv().map_err(|_| ())
+    hold.0.lock().unwrap().recv().or(Err(()))
 }
 
 #[tauri::command]

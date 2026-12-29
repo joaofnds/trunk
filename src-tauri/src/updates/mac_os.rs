@@ -26,7 +26,11 @@ pub(super) fn refuse_unsupported(update: &Update, running: Version) -> Result<()
         .split('.')
         .map(str::parse)
         .collect::<Result<Vec<u64>, _>>()
-        .map_err(|_| untrusted("The update feed names an unreadable macOS version"))?;
+        .map_err(|error| {
+            untrusted(format!(
+                "The update feed names an unreadable macOS version, {minimum}: {error}"
+            ))
+        })?;
     if needed.as_slice() > running.as_slice() {
         return Err(TrunkError::new(
             Code::UpdateUnsupported,

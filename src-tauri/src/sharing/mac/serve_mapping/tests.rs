@@ -1,5 +1,6 @@
 use super::*;
 use crate::sharing::agent::TARGET;
+use trunk_git::error::Code;
 
 #[test]
 fn a_port_serve_maps_to_trunks_listener_reads_as_its_target() {
@@ -20,11 +21,15 @@ fn a_port_serve_does_not_map_reads_as_none_whatever_else_it_maps() {
 fn a_serve_status_of_another_shape_is_not_understood() {
     let printed = br#"{"Web":{"m5p.tail1234.ts.net:47801":{"Handlers":[]}}}"#;
 
-    assert_eq!(
-        mapped_to(printed),
-        Err(unanswered(
-            "Tailscale said something Trunk does not understand about Serve"
-        ))
+    let refusal = mapped_to(printed).unwrap_err();
+
+    assert_eq!(refusal.code, Code::SharingUnanswered);
+    assert!(
+        refusal
+            .message
+            .starts_with("Tailscale said something Trunk does not understand about Serve: "),
+        "{}",
+        refusal.message
     );
 }
 

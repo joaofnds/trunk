@@ -9,9 +9,9 @@ use git2::{Config, Index, Repository, build::CheckoutBuilder};
 use super::destination::Destination;
 use super::directories::{descend, working_tree};
 use super::entry::{Entry, move_without_replacing};
-use super::failed;
 use super::reverted_file::RevertedFile;
 use super::same_file::{open_regular, stable_during_diff};
+use super::{changed_or_refused, failed};
 use crate::error::TrunkError;
 use crate::file_mode;
 use crate::staging::selected_lines::stale_hunk;
@@ -167,7 +167,9 @@ impl Destination<'_> {
             prepared,
             executable_bit,
         } = *checkout;
-        let stale = || stale_hunk(self.path.as_os_str().as_encoded_bytes());
+        let raw = self.path.as_os_str().as_encoded_bytes();
+        let stale = || stale_hunk(raw);
+        let unreadable = |error| changed_or_refused(raw, error);
         let name = self.path.file_name().ok_or_else(stale)?;
         let source = descend(prepared.try_clone().map_err(failed)?, self.path).map_err(failed)?;
         let Some(before) = &self.before else {
@@ -181,8 +183,8 @@ impl Destination<'_> {
             });
         };
 
-        let parent = descend(root.try_clone().map_err(failed)?, self.path).map_err(|_| stale())?;
-        let current = parent.symlink_metadata(name).map_err(|_| stale())?;
+        let parent = descend(root.try_clone().map_err(failed)?, self.path).map_err(unreadable)?;
+        let current = parent.symlink_metadata(name).map_err(unreadable)?;
         if !stable_during_diff(before, &current) {
             return Err(stale());
         }

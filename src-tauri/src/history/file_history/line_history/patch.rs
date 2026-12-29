@@ -60,7 +60,8 @@ struct Hunk {
 
 impl Hunk {
     fn opening(header: &[u8]) -> Result<Self, TrunkError> {
-        let (start, count) = new_side(header)?;
+        let (start, count) = new_side(header)
+            .ok_or_else(|| malformed("a hunk header does not say where its lines stand"))?;
 
         Ok(Self {
             start,
@@ -113,19 +114,14 @@ fn followed_with(lines: Option<FollowedLines>, left: &LeftLine<'_>) -> FollowedL
 }
 
 /// `header` starts past its opening `@@ `.
-fn new_side(header: &[u8]) -> Result<(u32, u32), TrunkError> {
-    let broken = || malformed("a hunk header does not say where its lines stand");
+fn new_side(header: &[u8]) -> Option<(u32, u32)> {
     let side = header
         .split(|byte| *byte == b' ')
-        .find_map(|part| part.strip_prefix(b"+"))
-        .ok_or_else(broken)?;
-    let side = std::str::from_utf8(side).map_err(|_| broken())?;
+        .find_map(|part| part.strip_prefix(b"+"))?;
+    let side = std::str::from_utf8(side).ok()?;
     let (start, count) = side.split_once(',').unwrap_or((side, "1"));
 
-    Ok((
-        start.parse().map_err(|_| broken())?,
-        count.parse().map_err(|_| broken())?,
-    ))
+    Some((start.parse().ok()?, count.parse().ok()?))
 }
 
 #[derive(Clone, Copy)]

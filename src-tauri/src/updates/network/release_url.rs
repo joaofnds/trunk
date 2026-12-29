@@ -4,7 +4,8 @@ use trunk_git::error::TrunkError;
 use super::untrusted;
 
 pub(super) fn release_url(value: &str) -> Result<Url, TrunkError> {
-    let url = Url::parse(value).map_err(|_| untrusted("Invalid update URL"))?;
+    let url =
+        Url::parse(value).map_err(|error| untrusted(format!("Invalid update URL: {error}")))?;
     let allowed_host = matches!(
         url.host_str(),
         Some(

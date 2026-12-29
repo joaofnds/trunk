@@ -101,12 +101,12 @@ fn displayable_base(conflict: &git2::IndexConflict) -> Option<ObjectId> {
 }
 
 fn read_working_text(repo: &git2::Repository, file_path: &str) -> Result<String, TrunkError> {
-    match read_working_file(repo, file_path)? {
-        WorkingTreeFile::Text(bytes) => {
-            String::from_utf8(bytes).map_err(|_| binary_conflict(file_path))
-        }
-        WorkingTreeFile::Binary { .. } => Err(binary_conflict(file_path)),
-    }
+    let text = match read_working_file(repo, file_path)? {
+        WorkingTreeFile::Text(bytes) => String::from_utf8(bytes).ok(),
+        WorkingTreeFile::Binary { .. } => None,
+    };
+
+    text.ok_or_else(|| binary_conflict(file_path))
 }
 
 fn unreadable(file_path: &str, error: ReadError) -> TrunkError {

@@ -1,12 +1,12 @@
 mod batches;
 mod restored_modes;
 
-use super::{DiscardBatch, EmptyParent};
+use super::{DiscardBatch, EmptyParent, Entry};
 use crate::diff::hunks_of;
 use crate::error::Code;
 use crate::staging::LineSelection;
 use crate::staging::selected_lines::SelectedLines;
-use crate::test_repo::{commit_files, fixture};
+use crate::test_repo::{HeldMode, commit_files, fixture};
 use batches::{restore_from_index, select};
 use restored_modes::Tool;
 use std::fs;
@@ -38,6 +38,18 @@ fn a_replacement_during_hunk_publication_reports_a_stale_diff() {
 
     assert_eq!(fs::read(notes).unwrap(), draft);
     assert_eq!(result.unwrap_err().code, Code::StaleHunk);
+}
+
+#[test]
+fn a_folder_that_may_not_be_read_is_not_a_changed_file() {
+    let (dir, repo) = fixture();
+    let folder = dir.path().join("folder");
+    fs::create_dir(&folder).unwrap();
+    let _closed = HeldMode::new(&folder, 0o000, 0o755);
+
+    let result = Entry::before_diff(&repo, b"folder/notes");
+
+    assert_eq!(result.err().unwrap().code, Code::LineApplyFailed);
 }
 
 #[test]

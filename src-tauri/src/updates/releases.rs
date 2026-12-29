@@ -48,16 +48,19 @@ struct GithubRelease {
 }
 
 pub(super) fn newer(bytes: &[u8], current: &str) -> Result<Option<Release>, TrunkError> {
-    let invalid = || untrusted("GitHub returned invalid release metadata");
-    let release: GithubRelease = serde_json::from_slice(bytes).map_err(|_| invalid())?;
-    let tag = release.tag_name.strip_prefix('v').ok_or_else(invalid)?;
-    let version = stable_version(tag).map_err(|_| invalid())?;
+    let release: GithubRelease =
+        serde_json::from_slice(bytes).map_err(|error| invalid(&error.to_string()))?;
+    let tag = release
+        .tag_name
+        .strip_prefix('v')
+        .ok_or_else(|| invalid("its tag does not start with v"))?;
+    let version = stable_version(tag).map_err(|error| invalid(&error.to_string()))?;
     if release.draft || release.prerelease {
-        return Err(invalid());
+        return Err(invalid("it is not a finished release"));
     }
 
     let installed = semver::Version::parse(current)
-        .map_err(|_| untrusted("The installed Trunk version is invalid"))?;
+        .map_err(|error| untrusted(format!("The installed Trunk version is invalid: {error}")))?;
     if version.cmp_precedence(&installed).is_le() {
         return Ok(None);
     }
@@ -66,6 +69,10 @@ pub(super) fn newer(bytes: &[u8], current: &str) -> Result<Option<Release>, Trun
         version: version.to_string(),
         notes: release.body.as_deref().map(shown_notes),
     }))
+}
+
+fn invalid(why: &str) -> TrunkError {
+    untrusted(format!("GitHub returned invalid release metadata: {why}"))
 }
 
 pub(super) fn shown_notes(body: &str) -> String {

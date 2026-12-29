@@ -12,5 +12,5 @@ pub(crate) async fn updates_drained<R: Runtime>(
 ) -> Result<(), TrunkError> {
     tauri::async_runtime::spawn_blocking(move || updates::drained(&app, &token))
         .await
-        .map_err(|_| stopped("Preparation stopped unexpectedly"))?
+        .map_err(|error| stopped("Preparation stopped unexpectedly", &error))?
 }

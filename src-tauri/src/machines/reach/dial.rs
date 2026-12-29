@@ -62,8 +62,9 @@ pub(super) async fn dial(
 }
 
 async fn upgrade(tcp: TcpStream, name: &str, trusted: ClientConfig) -> Result<Socket, Failure> {
-    let server = ServerName::try_from(name.to_owned())
-        .map_err(|_| needing_a_change(&format!("{name} is no name a machine can have")))?;
+    let server = ServerName::try_from(name.to_owned()).map_err(|error| {
+        needing_a_change(&format!("{name} is no name a machine can have: {error}"))
+    })?;
     let tls = TlsConnector::from(Arc::new(trusted))
         .connect(server, tcp)
         .await

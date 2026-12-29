@@ -124,7 +124,9 @@ describe(FontsSection, () => {
 
 		await fireEvent.keyDown(await typeFont(palette, "Inter"), { key: "Enter" });
 
-		expect(messagesShown()).toEqual(["Could not list the installed fonts"]);
+		expect(messagesShown()).toEqual([
+			"Could not list the installed fonts: the font server is gone",
+		]);
 		expect(pageFonts()).toEqual({ interface: "Inter" });
 	});
 });

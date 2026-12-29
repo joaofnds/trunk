@@ -1,3 +1,4 @@
+import { type CouldNot, failureReport, showFailure } from "../error-report.js";
 import { showToast } from "../toast.svelte.js";
 import { finishBeforeUpdate, type Preference } from "./preferences.js";
 
@@ -65,11 +66,15 @@ export class LoadedPreference<T> {
 	async #save(): Promise<void> {
 		const read = await this.load();
 		if (!read) {
-			this.#reportUnsaved();
+			showToast(this.#unsaved, "error");
 			return;
 		}
 
-		await this.preference.save(this.#value).catch(() => this.#reportUnsaved());
+		await this.preference
+			.save(this.#value)
+			.catch((error) =>
+				showFailure(failureReport(this.#unsaved, error), error),
+			);
 	}
 
 	async #take(): Promise<boolean> {
@@ -83,8 +88,8 @@ export class LoadedPreference<T> {
 		let saved: T;
 		try {
 			saved = await this.preference.read();
-		} catch {
-			showToast(`Could not load ${this.name}`, "error");
+		} catch (error) {
+			showFailure(failureReport(`Could not load ${this.name}`, error), error);
 			return false;
 		}
 
@@ -99,7 +104,7 @@ export class LoadedPreference<T> {
 		return true;
 	}
 
-	#reportUnsaved(): void {
-		showToast(`Could not save ${this.name}`, "error");
+	get #unsaved(): CouldNot {
+		return `Could not save ${this.name}`;
 	}
 }

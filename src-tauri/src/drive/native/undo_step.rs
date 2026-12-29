@@ -38,7 +38,7 @@ pub(super) fn end_the_undo_step(webview: WebViewAddress) -> Result<()> {
 
     closed
         .recv_timeout(MAIN_DEADLINE)
-        .map_err(|_| "AppKit never closed the last step of Undo".into())
+        .map_err(|error| format!("AppKit never closed the last step of Undo: {error}").into())
 }
 
 fn closing_of(steps: &NSUndoManager) -> mpsc::Receiver<()> {

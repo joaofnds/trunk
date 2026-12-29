@@ -58,7 +58,9 @@ describe(App, () => {
 
 			expect(buttonNamed(HIDE_THREADS)).toBeVisible();
 			expect(
-				screen.getByText("Could not load hidden review threads"),
+				screen.getByText(
+					"Could not load hidden review threads: could not read review_filter",
+				),
 			).toBeVisible();
 		});
 
@@ -94,7 +96,9 @@ describe(App, () => {
 
 			expect(buttonNamed(SHOW_THREADS)).toBeVisible();
 			expect(
-				screen.getByText("Could not save hidden review threads"),
+				screen.getByText(
+					"Could not save hidden review threads: could not write review_filter",
+				),
 			).toBeVisible();
 		});
 

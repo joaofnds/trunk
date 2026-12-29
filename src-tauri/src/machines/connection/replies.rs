@@ -101,10 +101,10 @@ struct Reason {
 fn next_message(output: &mut impl BufRead) -> std::io::Result<Line> {
     let line = next_line(output)?;
 
-    serde_json::from_slice(&line).map_err(|_| {
+    serde_json::from_slice(&line).map_err(|error| {
         std::io::Error::new(
             std::io::ErrorKind::InvalidData,
-            "its server wrote a line that is no message",
+            format!("its server wrote a line that is no message: {error}"),
         )
     })
 }

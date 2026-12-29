@@ -42,14 +42,17 @@ pub(super) fn load(dir: &Path) -> Result<Record, TrunkError> {
         return Err(unusable("Update state exceeds its supported size"));
     }
 
-    serde_json::from_slice(&bytes)
-        .map_err(|_| unusable("Update state is malformed; preserve it for recovery"))
+    serde_json::from_slice(&bytes).map_err(|error| {
+        unusable(format!(
+            "Update state is malformed; preserve it for recovery: {error}"
+        ))
+    })
 }
 
 pub(super) fn save(dir: &Path, record: &Record) -> Result<(), TrunkError> {
     load(dir)?;
-    let json =
-        serde_json::to_string(record).map_err(|_| unusable("Update state could not be encoded"))?;
+    let json = serde_json::to_string(record)
+        .map_err(|error| unusable(format!("Update state could not be encoded: {error}")))?;
     if widen::size(json.len()) > MAX_RECORD_BYTES {
         return Err(unusable("Update state exceeds its supported size"));
     }

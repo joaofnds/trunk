@@ -7,8 +7,10 @@ use super::program::unanswered;
 use crate::serve::SERVE_PORT;
 
 pub(super) fn mapped_to(printed: &[u8]) -> Result<Option<String>, TrunkError> {
-    let status: ServeStatus = serde_json::from_slice(printed).map_err(|_| {
-        unanswered("Tailscale said something Trunk does not understand about Serve")
+    let status: ServeStatus = serde_json::from_slice(printed).map_err(|error| {
+        unanswered(format!(
+            "Tailscale said something Trunk does not understand about Serve: {error}"
+        ))
     })?;
     let suffix = format!(":{SERVE_PORT}");
     let served = status

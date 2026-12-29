@@ -10,5 +10,10 @@ pub(crate) async fn updates_resume<R: Runtime>(app: AppHandle<R>) -> Result<(), 
         updates::resume_after_update(&app).map_err(TrunkError::from)
     })
     .await
-    .map_err(|_| stopped("Repositories could not be refreshed after the update was deferred"))?
+    .map_err(|error| {
+        stopped(
+            "Repositories could not be refreshed after the update was deferred",
+            &error,
+        )
+    })?
 }

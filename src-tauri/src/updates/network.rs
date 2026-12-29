@@ -71,10 +71,10 @@ async fn bounded<T: Send>(
         () = cancel.cancelled() => Err(cancelled()),
         result = tokio::time::timeout(duration, operation) => {
             if cancel.is_cancelled() {
-                Err(cancelled())
-            } else {
-                result.map_err(|_| undelivered("Update download timed out"))?
+                return Err(cancelled());
             }
+
+            result.unwrap_or_else(|_elapsed| Err(undelivered("Update download timed out")))
         }
     }
 }
@@ -102,9 +102,11 @@ async fn download(
                 .get(reqwest::header::LOCATION)
                 .and_then(|value| value.to_str().ok())
                 .ok_or_else(|| untrusted("Update service returned an invalid redirect"))?;
-            let destination = url
-                .join(location)
-                .map_err(|_| untrusted("Update service returned an invalid redirect"))?;
+            let destination = url.join(location).map_err(|error| {
+                untrusted(format!(
+                    "Update service returned an invalid redirect: {error}"
+                ))
+            })?;
             url = release_url(destination.as_str())?;
         } else {
             return read_body(response, limit, progress).await;
@@ -221,7 +223,7 @@ fn interrupted(what: &str, error: &reqwest::Error) -> TrunkError {
     undelivered(format!("{what}: {why}"))
 }
 
-pub(super) fn untrusted(message: &str) -> TrunkError {
+pub(super) fn untrusted(message: impl Into<String>) -> TrunkError {
     TrunkError::new(Code::UpdateUntrusted, message)
 }
 

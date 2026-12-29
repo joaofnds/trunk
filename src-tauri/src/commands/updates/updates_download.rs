@@ -11,5 +11,5 @@ pub(crate) async fn updates_download<R: Runtime>(
 ) -> Result<UpdateStatus, TrunkError> {
     tauri::async_runtime::spawn(async move { updates::download(app, &version).await })
         .await
-        .map_err(|_| stopped("The update download stopped unexpectedly"))?
+        .map_err(|error| stopped("The update download stopped unexpectedly", &error))?
 }

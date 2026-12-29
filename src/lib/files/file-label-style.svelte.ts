@@ -1,6 +1,7 @@
 import { getContext, onMount, setContext } from "svelte";
 import { subscribeToAppEvent } from "../app-event.js";
 import type { FileLabelStyle } from "../command-replies.js";
+import { failureReport, showFailure } from "../error-report.js";
 import { safeInvoke } from "../invoke.js";
 import { showToast } from "../toast.svelte.js";
 
@@ -26,8 +27,13 @@ export function provideFileLabelStyle(): void {
 	onMount(() => {
 		let disposed = false;
 		let chosen = false;
-		function reportLoadError() {
-			if (!disposed) showToast("Could not load file label style", "error");
+		function reportLoadError(error: unknown) {
+			if (disposed) return;
+
+			showFailure(
+				failureReport("Could not load file label style", error),
+				error,
+			);
 		}
 		const changes = subscribeToAppEvent("file-label-style-changed", (style) => {
 			chosen = true;
@@ -48,8 +54,8 @@ export function provideFileLabelStyle(): void {
 				const saved = await safeInvoke("get_file_label_style");
 				if (!disposed && !chosen) current = saved;
 			})
-			.catch(() => {
-				if (!chosen) reportLoadError();
+			.catch((error) => {
+				if (!chosen) reportLoadError(error);
 			});
 
 		return () => {

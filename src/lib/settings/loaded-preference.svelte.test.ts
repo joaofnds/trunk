@@ -102,7 +102,7 @@ describe(LoadedPreference, () => {
 
 		await zoom.keep();
 
-		expect(errorsShown()).toEqual(["Could not save the zoom level"]);
+		expect(errorsShown()).toEqual(["Could not save the zoom level: disk full"]);
 	});
 
 	it("keeps a choice made before the saved value was read through an update", async () => {
@@ -131,7 +131,7 @@ describe(LoadedPreference, () => {
 
 			expect([zoom.value, errorsShown()]).toEqual([
 				1,
-				["Could not load the zoom level"],
+				["Could not load the zoom level: unreadable"],
 			]);
 		});
 

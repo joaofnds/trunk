@@ -71,7 +71,11 @@ describe(App, () => {
 			});
 
 			it("reports the failure", () => {
-				expect(screen.getByText("Could not save the zoom level")).toBeVisible();
+				expect(
+					screen.getByText(
+						"Could not save the zoom level: could not write zoom_level",
+					),
+				).toBeVisible();
 			});
 		});
 
@@ -81,7 +85,9 @@ describe(App, () => {
 			app.start();
 			await repliesShown();
 
-			expect(screen.getByText("Could not change the zoom")).toBeVisible();
+			expect(
+				screen.getByText("Could not change the zoom: webview not found"),
+			).toBeVisible();
 		});
 
 		describe("when the saved level cannot be read", () => {
@@ -97,7 +103,11 @@ describe(App, () => {
 			});
 
 			it("reports the failure", () => {
-				expect(screen.getByText("Could not load the zoom level")).toBeVisible();
+				expect(
+					screen.getByText(
+						"Could not load the zoom level: could not read zoom_level",
+					),
+				).toBeVisible();
 			});
 		});
 	});

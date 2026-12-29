@@ -10,5 +10,5 @@ pub(crate) async fn updates_status<R: Runtime>(
 ) -> Result<UpdateStatus, TrunkError> {
     tauri::async_runtime::spawn_blocking(move || updates::status(&app))
         .await
-        .map_err(|_| stopped("The state of updates could not be read"))
+        .map_err(|error| stopped("The state of updates could not be read", &error))
 }

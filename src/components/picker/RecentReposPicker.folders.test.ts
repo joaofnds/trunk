@@ -241,7 +241,7 @@ describe(RecentReposPicker, () => {
 				await press(TOGGLE);
 
 				expect(errorsShown()).toEqual([
-					"Could not save the hidden folders setting",
+					"Could not save the hidden folders setting: disk full",
 				]);
 			});
 

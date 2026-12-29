@@ -29,7 +29,7 @@ pub(crate) struct Mac {
 
 impl Status {
     pub(crate) fn read(json: &[u8]) -> Result<Self, NoStatus> {
-        let printed: Printed = serde_json::from_slice(json).map_err(|_| NoStatus::NotUnderstood)?;
+        let printed: Printed = serde_json::from_slice(json).map_err(NoStatus::NotUnderstood)?;
         let ("Running", Some(own), Some(tailnet)) = (
             printed.backend_state.as_str(),
             printed.this_machine,

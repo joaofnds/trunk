@@ -22,10 +22,11 @@ pub(crate) struct PipeWriter(SyncSender<Vec<u8>>);
 
 impl Write for PipeWriter {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        self.0
-            .send(bytes.to_vec())
-            .map(|()| bytes.len())
-            .map_err(|_| std::io::ErrorKind::BrokenPipe.into())
+        if self.0.send(bytes.to_vec()).is_err() {
+            return Err(std::io::ErrorKind::BrokenPipe.into());
+        }
+
+        Ok(bytes.len())
     }
 
     fn flush(&mut self) -> std::io::Result<()> {
