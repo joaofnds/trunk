@@ -1,5 +1,5 @@
 import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
-import { isEnabled } from "../../../src/drive-gestures.js";
+import { isEnabled } from "../../../src/drive-targets.js";
 import {
 	THREAD_PRESETS,
 	type ThreadPreset,

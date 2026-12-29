@@ -6,7 +6,7 @@ import {
 } from "../../../src/__tests__/helpers/composer-parts.js";
 import { LINE_NUMBER } from "../../../src/__tests__/helpers/diff-parts.js";
 import { textOf } from "../../../src/__tests__/helpers/shown-text.js";
-import { isEnabled } from "../../../src/drive-gestures.js";
+import { isEnabled } from "../../../src/drive-targets.js";
 import { waitFor } from "../harness/wait.js";
 import {
 	enabledButton,

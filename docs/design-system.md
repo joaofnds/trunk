@@ -356,15 +356,15 @@ corner, and a tooltip that is its element's own text with no `data-tooltip-shows
 
 ### The catalog
 
-`src/lib/ui/Catalog.svelte` draws every token in `src/tokens.css` but the author colors and every primitive on
-one screen: color roles, graph lanes, the spacing scale, the type steps and weights, radius
-and elevation, then each primitive in every variant and size, with its disabled and pressed
-states. It reads the token names from `tokens.css` itself, so a new color, lane or space
-token appears without an edit. Nothing in the app mounts it. The visual suite captures it
-as its `catalog` baseline, with the text masked, so a change to a token or a primitive's
-paint fails `just visual` before any screen that uses it does
-(`docs/visual-regression.md`, The design catalog). To see it, start `bunx vite` and open
-`/tests/visual/page/catalog.html`.
+`src/lib/ui/Catalog.svelte` draws every token in `src/tokens.css` but the author colors and
+every primitive on one screen, from the samples in `src/lib/ui/catalog/`: color roles, graph
+lanes, the spacing scale, the type steps and weights, radius and elevation, then each
+primitive in every variant and size, with its disabled and pressed states. It reads the
+token names from `tokens.css` itself, so a new color, lane or space token appears without an
+edit. Nothing in the app mounts it. The visual suite captures it as its `catalog` baseline,
+with the text masked, so a change to a token or a primitive's paint fails `just visual`
+before any screen that uses it does (`docs/visual-regression.md`, The design catalog). To
+see it, start `bunx vite` and open `/tests/visual/page/catalog.html`.
 
 The same suite walks the catalog with Tab. It fails a stop whose focus
 draws the browser's own ring, or draws none of a 2px solid accent outline, an accent
@@ -378,9 +378,9 @@ the text color, and a primitive's focus classes switch the ring on.
 
 ### Adding a primitive
 
-1. Write its test first in `src/lib/ui/<Name>.test.ts`, with `@testing-library/svelte`: its role and name, the events it reports, and what each prop and state changes in the DOM it renders. Leave the box, the frame and the fill it has at rest to its section in `Catalog.svelte`, since the catalog's picture fails when one of them changes. Assert a class only where that picture cannot show it: a hover or a focus, a cursor, a transition, the color and weight of text, which the capture masks, and a shadow's blur, which the comparison lets drift.
+1. Write its test first in `src/lib/ui/<Name>.test.ts`, with `@testing-library/svelte`: its role and name, the events it reports, and what each prop and state changes in the DOM it renders. Leave the box, the frame and the fill it has at rest to its section of the catalog, since the catalog's picture fails when one of them changes. Assert a class only where that picture cannot show it: a hover or a focus, a cursor, a transition, the color and weight of text, which the capture masks, and a shadow's blur, which the comparison lets drift.
 2. Build it from utilities. Keep each class string in a `const` in its script, as `Button` does: `src/markup-classes.test.ts` reads those bindings, so a class the theme cannot generate fails there.
-3. Document it in the table above, and add a section to `Catalog.svelte` showing every variant, size and state, each label carrying `data-catalog-text`, and any primitive that draws a label from a prop wrapped in `data-catalog-labels` (`docs/visual-regression.md`, The design catalog). The catalog baseline then differs. Accept it with `just catalog-accept "<reason>"` when the user directed the change, once you have checked the new picture as `docs/visual-regression.md` says under Accepting a change.
+3. Document it in the table above, and add a section to the file of `src/lib/ui/catalog/` whose samples it belongs with, showing every variant, size and state, each label carrying `data-catalog-text`, and any primitive that draws a label from a prop wrapped in `data-catalog-labels` (`docs/visual-regression.md`, The design catalog). The catalog baseline then differs. Accept it with `just catalog-accept "<reason>"` when the user directed the change, once you have checked the new picture as `docs/visual-regression.md` says under Accepting a change.
 
 ## Guards
 

@@ -1,4 +1,4 @@
-import { isEnabled } from "../../../src/drive-gestures.js";
+import { isEnabled } from "../../../src/drive-targets.js";
 import { waitFor } from "../harness/wait.js";
 
 export class ToolbarDriver {

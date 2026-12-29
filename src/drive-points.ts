@@ -1,14 +1,13 @@
+import { nameOf, roleOf } from "./drive-names.js";
 import {
 	described,
 	findByRole,
 	isEnabled,
 	NotYet,
-	nameOf,
-	roleOf,
 	type Scope,
 	shownInstead,
 	type Target,
-} from "./drive-gestures.js";
+} from "./drive-targets.js";
 import { rangeOf, type TextSpan } from "./drive-text.js";
 import { itemAt, lastItem } from "./lib/item-at.js";
 

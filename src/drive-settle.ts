@@ -3,7 +3,7 @@
  * dialog slides in, which no change to the DOM marks the end of.
  */
 
-import { NotYet } from "./drive-gestures.js";
+import { NotYet } from "./drive-targets.js";
 import type { WaitLimit } from "./drive-wait-limit.js";
 
 export async function settled<T>(

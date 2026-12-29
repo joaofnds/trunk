@@ -1,5 +1,5 @@
 import type { FakeScheduler } from "../../../../tests/app/fakes/scheduler.js";
-import { NotYet } from "../../../drive-gestures.js";
+import { NotYet } from "../../../drive-targets.js";
 
 export function shownIn<T>(
 	delayMs: number,

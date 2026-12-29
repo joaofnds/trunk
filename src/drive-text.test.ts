@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { AmbiguousControl, NotYet } from "./drive-gestures.js";
+import { AmbiguousControl, NotYet } from "./drive-targets.js";
 import { rangeOf } from "./drive-text.js";
 
 afterEach(() => {

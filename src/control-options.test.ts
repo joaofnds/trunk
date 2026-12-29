@@ -22,9 +22,8 @@ const documented = readFileSync(
 );
 
 const controls = components
-	.filter(
-		(file) => file.startsWith("lib/ui/") && !file.endsWith("Catalog.svelte"),
-	)
+	.filter((file) => file.startsWith("lib/ui/"))
+	.filter((file) => !/\/(?:Catalog\.svelte|catalog\/.*)$/.test(file))
 	.map((file) => ({ file, control: basename(file, ".svelte") }));
 
 describe("a control's options", () => {

@@ -3,7 +3,7 @@ import {
 	landmark,
 	NotYet,
 	type Scope,
-} from "./drive-gestures.js";
+} from "./drive-targets.js";
 
 export interface TextSpan {
 	readonly from: string;

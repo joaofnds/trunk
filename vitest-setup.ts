@@ -3,7 +3,7 @@ import { configure } from "@testing-library/svelte";
 import { beforeEach, expect } from "vitest";
 import { dismissToasts } from "./src/__tests__/helpers/dismiss-toasts.js";
 import { fillInPlatform } from "./src/__tests__/helpers/fill-in-platform.js";
-import { isEnabled } from "./src/drive-gestures.js";
+import { isEnabled } from "./src/drive-targets.js";
 
 // A `findBy` or `waitFor` gives up after this long. The library's 1 s let a
 // machine busy with other work fail a RepoView mount that takes 250 ms at rest.

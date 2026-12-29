@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import type { Scope } from "../../src/drive-gestures.js";
+import type { Scope } from "../../src/drive-targets.js";
 import { itemAt } from "../../src/lib/item-at.js";
 import type { Click, Held } from "./mouse.js";
 

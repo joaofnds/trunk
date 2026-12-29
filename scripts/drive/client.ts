@@ -1,8 +1,8 @@
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import type { DriveHooks } from "../../src/drive.js";
-import type { Scope, Target } from "../../src/drive-gestures.js";
 import type { Point } from "../../src/drive-points.js";
+import type { Scope, Target } from "../../src/drive-targets.js";
 import type { TextSpan } from "../../src/drive-text.js";
 import {
 	type Click,

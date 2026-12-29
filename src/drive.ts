@@ -11,17 +11,7 @@ import { emit } from "@tauri-apps/api/event";
 import { Menu, type MenuOptions } from "@tauri-apps/api/menu";
 import type { OpenDialogOptions } from "@tauri-apps/plugin-dialog";
 import { openPanel } from "./drive-dialog.js";
-import {
-	click,
-	control,
-	nameOf,
-	namesOf,
-	pressKey,
-	rightClick,
-	type Scope,
-	type Target,
-	waitFor,
-} from "./drive-gestures.js";
+import { click, pressKey, rightClick } from "./drive-gestures.js";
 import {
 	itemAt,
 	type RecordedItem,
@@ -29,6 +19,7 @@ import {
 	type ShownItem,
 	shownAs,
 } from "./drive-menu.js";
+import { nameOf } from "./drive-names.js";
 import { openedLinks } from "./drive-opener.js";
 import {
 	fieldOf,
@@ -39,6 +30,13 @@ import {
 	selectionEnds,
 } from "./drive-points.js";
 import { settled } from "./drive-settle.js";
+import {
+	control,
+	namesOf,
+	type Scope,
+	type Target,
+	waitFor,
+} from "./drive-targets.js";
 import type { TextSpan } from "./drive-text.js";
 import { PAGE_WAIT } from "./drive-wait-limit.js";
 import { realScheduler } from "./lib/scheduler.js";

@@ -6,7 +6,7 @@ import {
 	ROW_CREDIT,
 } from "../../../src/__tests__/helpers/diff-parts.js";
 import { insideInert } from "../../../src/__tests__/helpers/inert.js";
-import { isEnabled } from "../../../src/drive-gestures.js";
+import { isEnabled } from "../../../src/drive-targets.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor, waitForSome } from "../harness/wait.js";
 import { openContextMenu, typeInto } from "./dom.js";

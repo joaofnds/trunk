@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { FakeScheduler } from "../tests/app/fakes/scheduler.js";
 import { drawnUntil } from "./__tests__/helpers/app/drawn-until.js";
 import { shownIn } from "./__tests__/helpers/app/shown-in.js";
-import { AmbiguousControl, NotYet } from "./drive-gestures.js";
 import { settled } from "./drive-settle.js";
+import { AmbiguousControl, NotYet } from "./drive-targets.js";
 
 describe(settled, () => {
 	const clock = new FakeScheduler();

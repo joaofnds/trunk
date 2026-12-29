@@ -1,5 +1,5 @@
 import { lastItem } from "../item-at.js";
-import type { StripGeometry } from "./strip-drop.js";
+import type { StripGeometry } from "./strip-geometry.js";
 import { chipKey } from "./strip-slots.js";
 
 interface StripElementsView {

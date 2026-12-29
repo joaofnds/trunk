@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { drawAt } from "./__tests__/helpers/app/hit-testing.js";
-
-import { NotYet } from "./drive-gestures.js";
 import {
 	fieldOf,
 	pointOver,
 	pointToDrag,
 	pointToPress,
 } from "./drive-points.js";
+import { NotYet } from "./drive-targets.js";
 
 afterEach(() => {
 	document.body.innerHTML = "";

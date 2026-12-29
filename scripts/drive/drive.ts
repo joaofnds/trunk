@@ -2,7 +2,7 @@
 
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { Target } from "../../src/drive-gestures.js";
+import type { Target } from "../../src/drive-targets.js";
 import { DriveError, type DriveRequest, Instance } from "./client.js";
 import {
 	type CommandLine,

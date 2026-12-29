@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { isEnabled } from "../../../drive-gestures.js";
+import { isEnabled } from "../../../drive-targets.js";
 import type { StagingSection } from "../../../lib/staging/working-tree-file.js";
 import { getByTooltip } from "../by-tooltip.js";
 import { press } from "../press-button.js";
