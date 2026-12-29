@@ -1,13 +1,13 @@
 {
-  "version": "0.89.2",
+  "version": "0.89.3",
   "files": {
     "aarch64-darwin": {
-      "url": "https://github.com/joaofnds/trunk/releases/download/v0.89.2/Trunk_0.89.2_aarch64.app.tar.gz",
-      "sha256": "0d78a96b4a0282516d0a649a2fcdde28db57b4b2d5d5a3ca9b9a447f16d588f8"
+      "url": "https://github.com/joaofnds/trunk/releases/download/v0.89.3/Trunk_0.89.3_aarch64.app.tar.gz",
+      "sha256": "5b256d20447addaf3f362268f0628e2e63398c1650761e361c56156ef269c7ed"
     },
     "x86_64-linux": {
-      "url": "https://github.com/joaofnds/trunk/releases/download/v0.89.2/Trunk_0.89.2_amd64.deb",
-      "sha256": "3b1b488844a054c658ec6a5fa20530d0b28b46e04fa4dcd24f566cfd82f89eb4"
+      "url": "https://github.com/joaofnds/trunk/releases/download/v0.89.3/Trunk_0.89.3_amd64.deb",
+      "sha256": "998ce7d69a9a2fb6565d356d6de1eaf06a93b93837823b956a546cb8423fa9f9"
     }
   }
 }
