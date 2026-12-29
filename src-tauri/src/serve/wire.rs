@@ -38,23 +38,27 @@ pub(crate) fn hello(home: &str, limits: &Limits) -> String {
     })
 }
 
+/// The viewing machine's number for a request, which the reply carries back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub(crate) struct RequestId(pub u64);
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Request {
     Beat,
     Command {
-        id: u64,
+        id: RequestId,
         name: String,
         arguments: Map<String, Value>,
     },
     Asset {
-        id: u64,
+        id: RequestId,
         url: String,
     },
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Malformed {
-    pub id: Option<u64>,
+    pub id: Option<RequestId>,
     pub reason: String,
 }
 
@@ -66,12 +70,12 @@ enum Line {
         _beat: u64,
     },
     Command {
-        id: u64,
+        id: RequestId,
         cmd: String,
         args: Map<String, Value>,
     },
     Asset {
-        id: u64,
+        id: RequestId,
         asset: String,
     },
 }
@@ -95,9 +99,9 @@ impl Request {
     }
 }
 
-fn id_of(line: &[u8]) -> Option<u64> {
+fn id_of(line: &[u8]) -> Option<RequestId> {
     let line: Value = serde_json::from_slice(line).ok()?;
-    line.get("id")?.as_u64()
+    line.get("id")?.as_u64().map(RequestId)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -152,7 +156,7 @@ pub(crate) enum RefusalCode {
 #[derive(Serialize)]
 struct RefusalLine {
     #[serde(skip_serializing_if = "Option::is_none")]
-    id: Option<u64>,
+    id: Option<RequestId>,
     refused: Reason,
 }
 
@@ -162,7 +166,7 @@ struct Reason {
     message: String,
 }
 
-pub(crate) fn refused(id: Option<u64>, refusal: &RequestRefusal) -> String {
+pub(crate) fn refused(id: Option<RequestId>, refusal: &RequestRefusal) -> String {
     encoded(&RefusalLine {
         id,
         refused: Reason {
@@ -173,13 +177,13 @@ pub(crate) fn refused(id: Option<u64>, refusal: &RequestRefusal) -> String {
 }
 
 /// `json` is spliced as it is: serde's compact form holds no raw newline.
-pub(crate) fn ok(id: u64, json: &str) -> String {
+pub(crate) fn ok(RequestId(id): RequestId, json: &str) -> String {
     format!(r#"{{"id":{id},"ok":{json}}}"#)
 }
 
 /// An error is written as JSON inside a string, because that is the only form in which a
 /// Trunk of v0.85 or older reads its message.
-pub(crate) fn failure(id: u64, error: &Value) -> String {
+pub(crate) fn failure(id: RequestId, error: &Value) -> String {
     let written = match error {
         Value::Object(_) => Value::String(error.to_string()),
         words => words.clone(),
@@ -188,7 +192,7 @@ pub(crate) fn failure(id: u64, error: &Value) -> String {
     encoded(&json!({ "id": id, "err": written }))
 }
 
-pub(crate) fn raw(id: u64, length: usize, mime: &str) -> String {
+pub(crate) fn raw(id: RequestId, length: usize, mime: &str) -> String {
     encoded(&json!({ "id": id, "bytes": length, "mime": mime }))
 }
 

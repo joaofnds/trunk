@@ -10,7 +10,7 @@ use serde_json::json;
 use super::*;
 use crate::machines::connection::fixture::Written;
 use crate::machines::connection::rejections::rejection;
-use crate::serve::wire;
+use crate::serve::wire::{self, RequestId};
 use crate::state::GraphRevision;
 use reading_in_parts::heard_while_reading;
 use reply_cases::{drops_the_app_event, misanswers, refusals};
@@ -19,7 +19,7 @@ use waiting::{answered_with, code_of, pushed, rejected_with, waiting_for_an_asse
 #[test]
 fn the_bytes_after_a_raw_reply_answer_its_request_whatever_they_hold() {
     let (link, bytes, answers) = waiting_for_an_asset_then_a_command();
-    let mut output = wire::raw(1, 4, "image/png").into_bytes();
+    let mut output = wire::raw(RequestId(1), 4, "image/png").into_bytes();
     output.extend(b"\n\x89\n{\n");
     output.extend(b"{\"id\":2,\"ok\":7}\n");
 
@@ -32,7 +32,7 @@ fn the_bytes_after_a_raw_reply_answer_its_request_whatever_they_hold() {
 #[test]
 fn a_raw_reply_nothing_waits_for_ends_what_is_read_before_its_bytes() {
     let (link, _bytes, _answers) = waiting_for_an_asset_then_a_command();
-    let mut output = wire::raw(9, 1, "image/png").into_bytes();
+    let mut output = wire::raw(RequestId(9), 1, "image/png").into_bytes();
     output.extend(b"\nx{\"id\":2,\"ok\":7}\n");
     let mut unread = output.as_slice();
 
@@ -54,7 +54,7 @@ fn a_line_of_more_than_one_kind_ends_what_is_read() {
 #[test]
 fn a_request_whose_raw_reply_is_cut_short_is_rejected_when_the_connection_ends() {
     let (link, bytes, _answers) = waiting_for_an_asset_then_a_command();
-    let mut output = wire::raw(1, usize::MAX, "image/png").into_bytes();
+    let mut output = wire::raw(RequestId(1), usize::MAX, "image/png").into_bytes();
     output.extend(b"\n\x89P");
 
     deliver(output.as_slice(), &link, |_| {}, &Heard::default());
@@ -81,7 +81,7 @@ fn a_failure_to_read_an_asset_rejects_its_request() {
 fn a_reply_of_the_other_kind_rejects_its_request() {
     let (link, bytes, answers) = waiting_for_an_asset_then_a_command();
     let mut output = b"{\"id\":1,\"ok\":7}\n".to_vec();
-    output.extend(wire::raw(2, 1, "application/octet-stream").into_bytes());
+    output.extend(wire::raw(RequestId(2), 1, "application/octet-stream").into_bytes());
     output.extend(b"\nx");
 
     deliver(output.as_slice(), &link, |_| {}, &Heard::default());
@@ -214,7 +214,7 @@ fn part_of_a_reply_is_heard_on_its_link_before_the_rest_arrives() {
 
 #[test]
 fn part_of_an_assets_bytes_is_heard_on_its_link_before_the_rest_arrives() {
-    let mut reply = wire::raw(1, 4, "image/png").into_bytes();
+    let mut reply = wire::raw(RequestId(1), 4, "image/png").into_bytes();
     reply.push(b'\n');
 
     let heard = heard_while_reading([reply, b"ab".to_vec(), b"cd".to_vec()]);

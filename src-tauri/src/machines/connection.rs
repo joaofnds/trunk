@@ -21,7 +21,7 @@ use serde_json::{Map, Value, json};
 
 use super::reach::{Carrier, Failure};
 use super::{Answer, Deadline, Heard, Listened, OutOfGrace, Settings, Timed};
-use crate::serve::wire::RefusalCode;
+use crate::serve::wire::{RefusalCode, RequestId};
 use beats::{every, keep_alive};
 use link::Link;
 use opening::{gives_up, read_opening};
@@ -175,7 +175,7 @@ impl Connection {
 
     fn write(
         &self,
-        request: impl FnOnce(u64) -> Value,
+        request: impl FnOnce(RequestId) -> Value,
         waiting: Waiting,
         admit: impl FnOnce() -> bool,
     ) {
@@ -190,7 +190,7 @@ impl Connection {
     /// write returns.
     fn sent(
         &self,
-        request: impl FnOnce(u64) -> Value,
+        request: impl FnOnce(RequestId) -> Value,
         waiting: Waiting,
         admit: impl FnOnce() -> bool,
     ) -> Result<(), (Waiting, Answer)> {

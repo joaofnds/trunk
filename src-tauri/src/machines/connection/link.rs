@@ -7,13 +7,14 @@ use serde_json::Value;
 
 use super::waiting::Waiting;
 use crate::machines::Answer;
+use crate::serve::wire::RequestId;
 
 /// The end requests are written to and the requests not yet answered each have a lock of
 /// their own, so an answer that arrives waits for no request being written. Whoever holds
 /// both took the one on the requests first.
 pub(super) struct Link {
     requests: Mutex<Requests>,
-    unanswered: Mutex<HashMap<u64, Waiting>>,
+    unanswered: Mutex<HashMap<RequestId, Waiting>>,
     ended: AtomicBool,
 }
 
@@ -23,8 +24,8 @@ pub(super) struct Requests {
 }
 
 impl Requests {
-    pub(super) const fn take_id(&mut self) -> u64 {
-        let id = self.next_id;
+    pub(super) const fn take_id(&mut self) -> RequestId {
+        let id = RequestId(self.next_id);
         self.next_id += 1;
 
         id
@@ -52,7 +53,7 @@ impl Link {
     }
 
     /// Held while a request is admitted, so the connection does not end in between.
-    pub(super) fn unanswered(&self) -> MutexGuard<'_, HashMap<u64, Waiting>> {
+    pub(super) fn unanswered(&self) -> MutexGuard<'_, HashMap<RequestId, Waiting>> {
         self.unanswered.lock().unwrap()
     }
 
@@ -67,17 +68,17 @@ impl Link {
         written
     }
 
-    pub(super) fn answer(&self, id: u64, answer: Answer) {
+    pub(super) fn answer(&self, id: RequestId, answer: Answer) {
         if let Some(waiting) = self.waiting_for(id) {
             waiting.answer(answer);
         }
     }
 
-    pub(super) fn is_waited_for(&self, id: u64) -> bool {
+    pub(super) fn is_waited_for(&self, id: RequestId) -> bool {
         self.unanswered().contains_key(&id)
     }
 
-    pub(super) fn waiting_for(&self, id: u64) -> Option<Waiting> {
+    pub(super) fn waiting_for(&self, id: RequestId) -> Option<Waiting> {
         self.unanswered().remove(&id)
     }
 

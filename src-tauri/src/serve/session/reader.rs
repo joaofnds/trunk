@@ -16,7 +16,7 @@ use crate::serve::PUSHED_EVENTS;
 use crate::serve::gate::{Gate, NotAdmitted, Place};
 use crate::serve::lines::{Line, Lines};
 use crate::serve::output::Output;
-use crate::serve::wire::{self, Request, RequestRefusal};
+use crate::serve::wire::{self, Request, RequestId, RequestRefusal};
 
 pub(super) struct Reader<R> {
     pub(super) lines: Lines<R>,
@@ -98,7 +98,7 @@ impl<R: Read> Reader<R> {
     fn start(
         &self,
         application: &Built,
-        id: u64,
+        id: RequestId,
         work: impl FnOnce(&Headless, Pending),
     ) -> ControlFlow<()> {
         let Some(pending) = self.admit(id) else {
@@ -120,7 +120,7 @@ impl<R: Read> Reader<R> {
         ControlFlow::Continue(())
     }
 
-    fn admit(&self, id: u64) -> Option<Pending> {
+    fn admit(&self, id: RequestId) -> Option<Pending> {
         match self.gate.admit() {
             Ok(place) => Some(Pending {
                 id,
@@ -139,7 +139,7 @@ impl<R: Read> Reader<R> {
         }
     }
 
-    fn refuse(&self, id: Option<u64>, refusal: &RequestRefusal) {
+    fn refuse(&self, id: Option<RequestId>, refusal: &RequestRefusal) {
         self.output.refusal(wire::refused(id, refusal));
     }
 }
@@ -177,7 +177,7 @@ fn push_repository_events(headless: &Headless, output: &Arc<Output>) {
 
 /// A command that panics drops this unanswered, and it then answers with a refusal.
 struct Pending {
-    id: u64,
+    id: RequestId,
     place: Option<Place>,
     output: Arc<Output>,
 }

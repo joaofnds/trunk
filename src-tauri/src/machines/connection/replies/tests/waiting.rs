@@ -8,7 +8,7 @@ use crate::machines::connection::link::Link;
 use crate::machines::connection::replies::deliver;
 use crate::machines::{Answer, Heard};
 use crate::repo_changed::RepoChanged;
-use crate::serve::wire;
+use crate::serve::wire::{self, RequestId};
 
 pub(super) fn pushed(name: &str, payload: &RepoChanged) -> String {
     wire::event(wire::Event {
@@ -59,7 +59,7 @@ pub(super) fn rejected_with(refusal: &wire::RequestRefusal<'_>) -> Value {
     let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
 
     deliver(
-        format!("{}\n", wire::refused(Some(2), refusal)).as_bytes(),
+        format!("{}\n", wire::refused(Some(RequestId(2)), refusal)).as_bytes(),
         &link,
         |_| {},
         &Heard::default(),

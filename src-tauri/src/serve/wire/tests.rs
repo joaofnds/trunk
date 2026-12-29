@@ -37,7 +37,7 @@ fn a_command_request_carries_its_id_its_name_and_its_arguments() {
     assert_eq!(
         request,
         Ok(Request::Command {
-            id: 7,
+            id: RequestId(7),
             name: "get_status".into(),
             arguments: arguments(json!({ "path": "/r" })),
         })
@@ -51,7 +51,7 @@ fn an_asset_request_carries_its_id_and_its_url() {
     assert_eq!(
         request,
         Ok(Request::Asset {
-            id: 8,
+            id: RequestId(8),
             url: "trunk-asset://localhost/a.png".into(),
         })
     );
@@ -73,14 +73,14 @@ fn a_line_that_is_not_json_is_malformed_and_names_no_request() {
 fn a_request_for_nothing_known_is_malformed_and_names_the_request() {
     let malformed = Request::parse(br#"{"id":9,"command":"get_status"}"#).unwrap_err();
 
-    assert_eq!(malformed.id, Some(9));
+    assert_eq!(malformed.id, Some(RequestId(9)));
 }
 
 #[test]
 fn a_command_without_arguments_is_malformed() {
     let malformed = Request::parse(br#"{"id":9,"cmd":"get_status"}"#).unwrap_err();
 
-    assert_eq!(malformed.id, Some(9));
+    assert_eq!(malformed.id, Some(RequestId(9)));
 }
 
 #[test]
@@ -89,12 +89,12 @@ fn a_request_that_is_both_a_command_and_an_asset_is_malformed() {
         Request::parse(br#"{"id":9,"cmd":"get_status","args":{},"asset":"trunk-asset://a"}"#)
             .unwrap_err();
 
-    assert_eq!(malformed.id, Some(9));
+    assert_eq!(malformed.id, Some(RequestId(9)));
 }
 
 #[test]
 fn a_reply_splices_the_commands_json_unchanged() {
-    let reply = ok(7, r#"{"b":1,"a":[2.50,"x"]}"#);
+    let reply = ok(RequestId(7), r#"{"b":1,"a":[2.50,"x"]}"#);
 
     assert_eq!(reply, r#"{"id":7,"ok":{"b":1,"a":[2.50,"x"]}}"#);
 }
@@ -102,7 +102,7 @@ fn a_reply_splices_the_commands_json_unchanged() {
 #[test]
 fn a_command_error_is_written_as_json_in_a_string() {
     let reply = failure(
-        7,
+        RequestId(7),
         &json!({ "code": "not_found", "message": "no such\nbranch" }),
     );
 
@@ -114,7 +114,7 @@ fn a_command_error_is_written_as_json_in_a_string() {
 
 #[test]
 fn a_rejection_in_plain_words_carries_those_words() {
-    let reply = failure(7, &json!("Could not list the folder"));
+    let reply = failure(RequestId(7), &json!("Could not list the folder"));
 
     assert_eq!(
         parsed(&reply),
@@ -124,7 +124,7 @@ fn a_rejection_in_plain_words_carries_those_words() {
 
 #[test]
 fn a_raw_reply_names_its_length_and_its_type() {
-    let reply = raw(8, 18234, "image/png");
+    let reply = raw(RequestId(8), 18234, "image/png");
 
     assert_eq!(
         parsed(&reply),
@@ -134,7 +134,10 @@ fn a_raw_reply_names_its_length_and_its_type() {
 
 #[test]
 fn a_refusal_names_the_request_and_says_why_in_a_code() {
-    let reply = refused(Some(7), &RequestRefusal::UnknownCommand("prefs_get"));
+    let reply = refused(
+        Some(RequestId(7)),
+        &RequestRefusal::UnknownCommand("prefs_get"),
+    );
 
     assert_eq!(
         parsed(&reply),
@@ -180,10 +183,10 @@ fn an_event_splices_its_payload_unchanged() {
 fn no_message_holds_a_raw_newline() {
     let messages = [
         hello("/Users/a\nda", &Limits::SHIPPED),
-        failure(1, &json!("two\nlines")),
-        raw(1, 2, "text/plain"),
+        failure(RequestId(1), &json!("two\nlines")),
+        raw(RequestId(1), 2, "text/plain"),
         refused(
-            Some(1),
+            Some(RequestId(1)),
             &RequestRefusal::Malformed("expected\nvalue".into()),
         ),
     ];

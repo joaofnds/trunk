@@ -10,7 +10,7 @@ use super::rejections::{mismatch, refused};
 use crate::machines::Heard;
 use crate::markup;
 use crate::repo_changed::{REPO_CHANGED, RepoChanged, WhatChanged};
-use crate::serve::wire::RefusalCode;
+use crate::serve::wire::{RefusalCode, RequestId};
 use crate::state::REVIEWS_CHANGED;
 
 /// A line that is not one message of the wire ends it, since nothing says what follows
@@ -66,22 +66,22 @@ pub(super) fn deliver(
 #[serde(untagged, deny_unknown_fields)]
 enum Line {
     Value {
-        id: u64,
+        id: RequestId,
         ok: Value,
     },
     Failure {
-        id: u64,
+        id: RequestId,
         #[serde(rename = "err")]
         error: Value,
     },
     Raw {
-        id: u64,
+        id: RequestId,
         bytes: u64,
         #[serde(rename = "mime")]
         _mime: String,
     },
     Refused {
-        id: Option<u64>,
+        id: Option<RequestId>,
         refused: Reason,
     },
     Event {
