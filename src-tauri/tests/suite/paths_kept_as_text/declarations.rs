@@ -5,7 +5,7 @@ use quote::ToTokens;
 use syn::visit::{self, Visit};
 use syn::{FieldsNamed, Item, Pat, PatType, Type};
 
-use crate::shipped_code::{is_test_only, items_of, shipped_files, workspace_crate_roots};
+use crate::shipped_code::{is_test_only, items_of, shipped_in_the_workspace, shown};
 
 const FILE_PATHS: [&str; 6] = [
     "earlier_path",
@@ -24,26 +24,24 @@ pub(super) fn text_paths_in(source: &str) -> Vec<String> {
 }
 
 pub(super) fn text_paths_in_the_workspace() -> Vec<String> {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-
-    workspace_crate_roots()
-        .iter()
-        .flat_map(|root| ["src/lib.rs", "src/main.rs"].map(|file| root.join(file)))
-        .filter(|file| file.is_file())
-        .flat_map(|root| shipped_files(&root))
-        .map(|file| file.strip_prefix(manifest).unwrap().to_owned())
+    shipped_in_the_workspace()
+        .into_iter()
         .filter(|file| !is_about_reviews(file))
         .flat_map(|file| {
-            text_paths_of(&manifest.join(&file))
+            let shown = shown(&file);
+
+            text_paths_of(&file)
                 .into_iter()
-                .map(move |found| format!("{}: {found}", file.display()))
+                .map(move |found| format!("{shown}: {found}"))
         })
         .collect()
 }
 
 /// A comment is refused on a file whose name is not UTF-8, so a review's paths are text.
 fn is_about_reviews(file: &Path) -> bool {
-    file.components().any(|part| part.as_os_str() == "review")
+    Path::new(&shown(file))
+        .components()
+        .any(|part| part.as_os_str() == "review")
 }
 
 fn text_paths_of(file: &Path) -> Vec<String> {

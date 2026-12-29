@@ -1,11 +1,11 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use proc_macro2::{TokenStream, TokenTree};
 use quote::ToTokens;
 use syn::visit::{self, Visit};
 use syn::{Attribute, FnArg, ImplItem, Item, ItemFn, ItemImpl, Pat, Signature, TraitItemFn};
 
-use crate::shipped_code::{is_test_only, items_of, shipped_files, workspace_crate_roots};
+use crate::shipped_code::{is_test_only, items_of, shipped_in_the_workspace, shown};
 
 const CONVENTIONS: [(&str, &str); 17] = [
     ("a", "b"),
@@ -36,25 +36,16 @@ pub(super) fn swappable_in(source: &str) -> Vec<String> {
 
 pub(super) fn swappable_in_the_workspace() -> Vec<String> {
     let mut reader = Reader::default();
-    let mut crate_roots = workspace_crate_roots();
-    crate_roots.retain(|root| !root.ends_with("fixtures"));
-    let programs = crate_roots
-        .iter()
-        .flat_map(|root| ["src/lib.rs", "src/main.rs"].map(|file| root.join(file)))
-        .filter(|file| file.is_file());
-    for file in programs.flat_map(|root| shipped_files(&root)) {
-        reader.read(file);
+    for file in shipped_in_the_workspace() {
+        if !shown(&file).starts_with("fixtures/") {
+            reader.read(file);
+        }
     }
-
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
 
     reader
         .found
         .into_iter()
-        .map(|Found { file, pair }| {
-            let file = file.strip_prefix(manifest).unwrap();
-            format!("{}: {pair}", file.display())
-        })
+        .map(|Found { file, pair }| format!("{}: {pair}", shown(&file)))
         .collect()
 }
 

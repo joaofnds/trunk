@@ -83,6 +83,12 @@ const RULES: readonly Rule[] = [
 		count: notOpenErrorsIn,
 	},
 	{
+		name: "inline-rust-tests",
+		why: "Tests written inside the file they test open with it every time. Declare #[cfg(test)] mod tests; at its end and move them to a file beside it.",
+		covers: (path) => /^src-tauri\/.*\.rs$/.test(path),
+		count: inlineTestsIn,
+	},
+	{
 		name: "long-files",
 		why: "A file holds one concept, and past 300 lines it usually holds a second. Each 50 lines more count as one. Move the second concept to a file named after it. Raise the count only when the file has no second concept, and say so in the commit.",
 		covers: isShippedCode,
@@ -95,6 +101,7 @@ const MOCK_FUNCTION = /\bvi\s*\.\s*(?:fn|spyOn)\b/g;
 const CITATIONS =
 	/\bTRUNK-\d+|\bD\d+\b|\bmilestone \d+|(?<![\w/])\/tmp\/|\b[\w-]+\.(?:rs|ts|svelte|css|md):\d+|\bdoc-\d+|\.boris\//g;
 const EM_DASH = /\u2014/g;
+const INLINE_TESTS = /^#\[cfg\(test\)\]\n(?:#\[.*\]\n)*mod \w+ \{/gm;
 const GUESSED_WAIT =
 	/\bawait\s+Promise\.resolve\(\)|\bnew Promise(?:<\w+>)?\(\s*\((\w+)\)\s*=>\s*setTimeout\(\1(?:,\s*[\d_]+)?\)/g;
 const JOINED_ABSENCE =
@@ -172,6 +179,10 @@ function opensDescribe(before: string, depth: number): boolean {
 
 /** What a file of Rust tests declares besides them. What one test declares inside
  *  itself stays with it, and so does a file that holds no test. */
+export function inlineTestsIn(source: string): number {
+	return source.match(INLINE_TESTS)?.length ?? 0;
+}
+
 export function rustHelpersIn(source: string): number {
 	const code = source.replace(RUST_COMMENT_OR_LITERAL, blanked);
 	const tests = countInModules(code, RUST_TEST);

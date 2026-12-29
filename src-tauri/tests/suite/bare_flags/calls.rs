@@ -1,12 +1,11 @@
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 
 use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{Expr, ExprCall, ExprMethodCall, File, FnArg, Lit, Macro, Signature, Token, Type};
 
-use crate::shipped_code::workspace_sources;
+use crate::shipped_code::{shown, workspace_sources};
 
 /// How a function that takes one value and keeps it is called. Its name says what the
 /// value is.
@@ -25,12 +24,11 @@ pub(super) fn bare_flags_in(source: &str) -> Vec<String> {
 }
 
 pub(super) fn bare_flags_in_the_workspace() -> Vec<String> {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let files: Vec<_> = workspace_sources()
         .into_iter()
         .map(|path| {
             let source = std::fs::read_to_string(&path).unwrap();
-            let shown = path.strip_prefix(manifest).unwrap().display().to_string();
+            let shown = shown(&path);
 
             (shown, syn::parse_file(&source).unwrap())
         })

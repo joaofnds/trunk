@@ -8,6 +8,8 @@ import { branchingTests } from "./branching-tests.js";
 import { type CodeFile, codeFile } from "./code-files.js";
 import { crowdedAreas } from "./crowded-areas.js";
 import { isSource } from "./file-kinds.js";
+import { filesOfAKind } from "./files-of-a-kind.js";
+import { hedgedTitles } from "./hedged-titles.js";
 import { misusedSteps } from "./misused-steps.js";
 import { crowdedStatements, unbrokenBodies } from "./paragraph-breaks.js";
 import { quotedSubjects } from "./quoted-subjects.js";
@@ -79,6 +81,14 @@ const RULES: readonly Rule[] = [
 				files.filter(isUnitTest).filter(({ path }) => path.startsWith("src/")),
 				new Set(paths),
 			),
+	},
+	{
+		why: "A test's name says what happens, in the present: no should, no full stop, and more than that it works.",
+		broken: (files) => hedgedTitles(files.filter(isUnitTest)),
+	},
+	{
+		why: "A file named by the kind of thing in it gathers what has nothing in common, and each change to one concept then edits it. Name it after the concept.",
+		broken: () => filesOfAKind(paths),
 	},
 	{
 		why: "These areas hold more comments than they may. A comment stays where the code would be misread or silently broken without it. A clearer name, a smaller function or a page under docs/ takes the place of any other.",

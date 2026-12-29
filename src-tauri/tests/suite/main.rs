@@ -36,6 +36,7 @@ mod swappable_arguments;
 mod test_programs;
 mod unclear_names;
 mod undeclared_sources;
+mod unexplained_panics;
 mod update_activity;
 mod watcher;
 mod workflows;

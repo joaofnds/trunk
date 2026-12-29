@@ -8,7 +8,7 @@ use syn::{
     ExprReturn, Item, Local, Pat, PatIdent,
 };
 
-use crate::shipped_code::{is_test_only, items_of, shipped_files, workspace_crate_roots};
+use crate::shipped_code::{is_test_only, items_of, shipped_in_the_workspace, shown};
 
 const LOOPS: [&str; 2] = ["for_each", "try_for_each"];
 
@@ -84,15 +84,10 @@ pub(super) fn misused_steps_in(source: &str) -> Vec<String> {
 }
 
 pub(super) fn misused_steps_in_the_workspace() -> Vec<String> {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-
-    workspace_crate_roots()
-        .iter()
-        .flat_map(|root| ["src/lib.rs", "src/main.rs"].map(|file| root.join(file)))
-        .filter(|file| file.is_file())
-        .flat_map(|root| shipped_files(&root))
+    shipped_in_the_workspace()
+        .into_iter()
         .flat_map(|file| {
-            let shown = file.strip_prefix(manifest).unwrap().display().to_string();
+            let shown = shown(&file);
 
             misused_steps_of(&file)
                 .into_iter()

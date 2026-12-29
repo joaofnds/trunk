@@ -1,8 +1,6 @@
-use std::path::Path;
-
 use super::abbreviations::Abbreviations;
 use super::declared::{DeclaredName, Life, declared_in};
-use crate::shipped_code::workspace_sources;
+use crate::shipped_code::{shown, workspace_sources};
 
 /// The lines a one-letter name may live, as `i` does in a short loop.
 const SHORT_LIFE: usize = 3;
@@ -14,14 +12,13 @@ const PLACE: [&str; 2] = ["x", "y"];
 const CONVERSIONS: [&str; 2] = ["as_str", "from_str"];
 
 pub(super) fn unclear_in_the_workspace() -> Vec<String> {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let abbreviations = Abbreviations::read();
 
     workspace_sources()
         .into_iter()
         .flat_map(|file| {
             let source = std::fs::read_to_string(&file).unwrap();
-            let shown = file.strip_prefix(manifest).unwrap().display().to_string();
+            let shown = shown(&file);
 
             unclear_in(&source, &abbreviations)
                 .into_iter()

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { importsIn } from "./folder-rings.js";
-import { helpersOfOneFeature } from "./one-feature-helpers.js";
+import { helpersOfOneFeature } from "./helpers-of-one-feature.js";
 import { repositoryFiles } from "./repository-files.js";
 
 describe("the test helpers several features share", () => {

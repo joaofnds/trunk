@@ -6,6 +6,7 @@ import {
 	emDashesIn,
 	guessedWaitsIn,
 	helpersIn,
+	inlineTestsIn,
 	joinedAbsencesIn,
 	mockFunctionsIn,
 	moduleMocksIn,
@@ -256,6 +257,20 @@ afterEach(() => cleanup());
 `;
 
 		expect(helpersIn(source)).toBe(0);
+	});
+});
+
+describe(inlineTestsIn, () => {
+	it("counts a module of tests written in the file it tests", () => {
+		const source = "fn a() {}\n\n#[cfg(test)]\nmod tests {\n}\n";
+
+		expect(inlineTestsIn(source)).toBe(1);
+	});
+
+	it("leaves out one that has a file of its own", () => {
+		const source = "fn a() {}\n\n#[cfg(test)]\nmod tests;\n";
+
+		expect(inlineTestsIn(source)).toBe(0);
 	});
 });
 

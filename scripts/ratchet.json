@@ -11,6 +11,7 @@
 	"test-file-helpers": {},
 	"rust-test-file-helpers": {},
 	"not-open-errors": {},
+	"inline-rust-tests": {},
 	"long-files": {
 		"src-tauri/tui/src/app.rs": 1,
 		"src/components/diff/DiffPanel.svelte": 3,

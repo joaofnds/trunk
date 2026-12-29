@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{
@@ -7,16 +5,14 @@ use syn::{
     TraitItemFn,
 };
 
-use crate::shipped_code::workspace_sources;
+use crate::shipped_code::{shown, workspace_sources};
 
 pub(super) fn crowded_in_the_workspace() -> Vec<String> {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-
     workspace_sources()
         .into_iter()
         .flat_map(|file| {
             let source = std::fs::read_to_string(&file).unwrap();
-            let shown = file.strip_prefix(manifest).unwrap().display().to_string();
+            let shown = shown(&file);
 
             crowded_in(&source)
                 .into_iter()

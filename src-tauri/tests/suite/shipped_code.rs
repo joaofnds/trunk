@@ -27,6 +27,25 @@ pub(crate) fn workspace_sources() -> Vec<PathBuf> {
         .collect()
 }
 
+/// What each crate's library and program compile outside a test build.
+pub(crate) fn shipped_in_the_workspace() -> Vec<PathBuf> {
+    workspace_crate_roots()
+        .iter()
+        .flat_map(|root| ["src/lib.rs", "src/main.rs"].map(|file| root.join(file)))
+        .filter(|file| file.is_file())
+        .flat_map(|root| shipped_files(&root))
+        .collect()
+}
+
+pub(crate) fn shown(file: &Path) -> String {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+
+    file.strip_prefix(manifest)
+        .expect("a file of the workspace")
+        .display()
+        .to_string()
+}
+
 pub(crate) fn shipped_files(root: &Path) -> Vec<PathBuf> {
     let mut files = vec![root.to_path_buf()];
     collect_declared(&items_of(root), root.parent().unwrap(), &mut files);

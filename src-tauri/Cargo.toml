@@ -224,6 +224,11 @@ map_err_ignore = "deny"
 # Dropping a failure is written `let _ =`, where a reader sees that something was dropped.
 unused_result_ok = "deny"
 
+# What is written to look into a bug or to be finished later never ships.
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
 # Tauri owns these signatures. A command's arguments are deserialized by value
 # and its injected state arrives by value, so neither can become a reference.
 # Serde's `skip_serializing_if` predicates must take `&T` for the same reason,

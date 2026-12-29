@@ -227,7 +227,17 @@
 		},
 		{
 			"includes": ["src/**", "!**/*.test.ts", "!src/__tests__/**"],
-			"plugins": ["./scripts/biome/html-sinks.grit"]
+			"plugins": ["./scripts/biome/html-sinks.grit"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noConsole": {
+							"level": "error",
+							"options": { "allow": ["error", "info", "warn"] }
+						}
+					}
+				}
+			}
 		},
 		{
 			"includes": [
